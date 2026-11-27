@@ -1,0 +1,11 @@
+已将 **A 股 Beta 行情机构中军与产业龙头独立策略体系蓝图** 完整写入 [research_institutional_blueprint.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_20261127/research_institutional_blueprint.md)，全文共 `38,759` 字符（`406` 行，`68,566` 字节），包含 `114` 个对齐本地 `PIT（点时点）` 库表的核心种子因子、`6` 个独立机构中军子策略原型、`Regime Router` 双引擎隔离架构与 `astock2` 防伪验收红线。
+
+核心交付内容摘要（供 `astock` PM、`astock2` RD 与 Buwen 直接推进编码）：
+
+1. **Beta 政体 `2×2` 状态机与本地 PIT 判别器**：拆解政策底流动性疯牛、产业周期供给瓶颈主升牛、缓涨业绩慢牛与狂热主升二波加速四象限，全部指标直接映射至 [feat.parquet](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtest/2026-09-29-wf/live/feat.parquet)、[stock_panel.parquet](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtest/2026-10-08-sector/stock_panel.parquet)、[flash_news_5y_pit.db](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/flash_news_5y_pit.db) 与 [zt_micro_tape_5y_pit.db](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/zt_micro_tape_5y_pit.db)。
+2. **四波次供应链传导机制**：从供给侧交期与估值伞角度拆解 `2025 至 2026` AI 算力硬件链与 `2020 至 2021` 新能源链，明确 `Wave 0`（[xbrl_master_pit_2009_2026.parquet](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtest/2026-11-09-us-earnings-macro-30y/data/xbrl_master_pit_2009_2026.parquet)）到 `Wave 4` 的财务拐点比例、互动易与调研增速阈值及龙头滞后剪刀差。
+3. **`114` 个买方种子因子库（`A01` 到 `H14`）**：覆盖估值 `PEG`/`G1` 至 `G4`、物理瓶颈会计杠杆、公募/龙虎榜/调研迁移、流动性甜区（`200 至 700 亿` 与 `1000 亿+`）、趋势与严重异动安全垫、海外映射与图谱扩散、雪球 vs 股吧认知背离及反陷阱排雷；并明确标出当前本地 `ir_survey_fulltext_5y_pit.db` 仅 `9` 条记录以及 A 股 5 年季报三表、每日估值、公募季报与质押数据须经 Baostock / AkShare 按 `ann_date` 补采的接口清单。
+4. **`IB1` 到 `IB6` 机构中军子策略原型与 V22.0 物理隔离**：六大原型全部配备 `MA20` 至 `MA30` 趋势、基本面证伪与散户狂热喷发退出引擎，彻底独立于 [fast_v22_shadow_today.py](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/fast_v22_shadow_today.py) 的 V22.0 游资体系，仅在顶层通过 `Regime Router` 动态划拨仓位权重。
+5. **`astock2` 千因子防伪红线**：锁定 `ann_date < T` 与 `ts < 09:15`、退市股纳池、[backfill_delisted_a_daily.py](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/backfill_delisted_a_daily.py) 与 `D12` 禁 `yfinance`、`D15` 不可买一字板剔除、双边 `30bps` 硬摩擦加动态大单滑点、`CSI300` / `CSI500` / `创业板指` 三基准超额，以及四周期滚动 `OOS（样本外）` 盲测要求。
+
+文件路径确认：`/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_20261127/research_institutional_blueprint.md`（`38,759` 字符）。

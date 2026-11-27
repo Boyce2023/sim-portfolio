@@ -1,0 +1,289 @@
+{
+  "generated_at": "2026-11-27 15:06:17",
+  "outputs": {
+    "fundamentals_parquet": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/a_fundamentals_pit_2015_2026.parquet",
+    "preannounce_parquet": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/a_earnings_preannounce_pit_2015_2026.parquet"
+  },
+  "fundamentals_summary": {
+    "total_rows": 238314,
+    "unique_stocks": 5850,
+    "report_date_min": "2014-12-31",
+    "report_date_max": "2026-09-30",
+    "notice_date_min": "2015-01-15",
+    "notice_date_max": "2026-11-26",
+    "notice_date_imputed_rows": 2,
+    "delisted_stocks_in_db": 255,
+    "delisted_stocks_covered": 254,
+    "bj_stocks_in_db": 342,
+    "bj_stocks_covered": 342,
+    "price_universe_total_codes": 5813,
+    "price_universe_covered_codes": 5812,
+    "price_universe_coverage_pct": 99.98,
+    "uncovered_sample_codes": [
+      "000562"
+    ],
+    "data_source_counts": {
+      "RPT_LICO_FN_CPD": 228575,
+      "RPT_F10_FINANCE_MAINFINADATA": 9739
+    }
+  },
+  "preannounce_summary": {
+    "total_rows": 151500,
+    "unique_stocks": 5534,
+    "delisted_stocks_covered": 19,
+    "report_date_min": "2014-12-31",
+    "report_date_max": "2026-12-31",
+    "notice_date_min": "2014-01-03",
+    "notice_date_max": "2026-11-18",
+    "notice_date_imputed_rows": 0
+  },
+  "yearly_fundamentals_coverage": {
+    "2014": {
+      "rows": 4514,
+      "unique_stocks": 4514,
+      "delisted_stocks": 253,
+      "bj_stocks": 247,
+      "notice_imputed_cnt": 0,
+      "min_notice_date": "2015-01-15",
+      "max_notice_date": "2019-04-25",
+      "missing_rate_pct": {
+        "BASIC_EPS": 6.29,
+        "WEIGHTAVG_ROE": 1.6,
+        "TOTAL_OPERATE_INCOME": 0.07,
+        "YSTZ": 6.62,
+        "PARENT_NETPROFIT": 0.0,
+        "SJLTZ": 6.56,
+        "XSMLL": 2.24,
+        "MGJYXJJE": 0.04
+      }
+    },
+    "2015": {
+      "rows": 14440,
+      "unique_stocks": 4602,
+      "delisted_stocks": 253,
+      "bj_stocks": 259,
+      "notice_imputed_cnt": 0,
+      "min_notice_date": "2015-04-07",
+      "max_notice_date": "2019-04-04",
+      "missing_rate_pct": {
+        "BASIC_EPS": 1.63,
+        "WEIGHTAVG_ROE": 2.34,
+        "TOTAL_OPERATE_INCOME": 0.07,
+        "YSTZ": 8.75,
+        "PARENT_NETPROFIT": 0.0,
+        "SJLTZ": 8.65,
+        "XSMLL": 2.24,
+        "MGJYXJJE": 5.08
+      }
+    },
+    "2016": {
+      "rows": 15944,
+      "unique_stocks": 4877,
+      "delisted_stocks": 250,
+      "bj_stocks": 270,
+      "notice_imputed_cnt": 0,
+      "min_notice_date": "2016-04-08",
+      "max_notice_date": "2020-04-03",
+      "missing_rate_pct": {
+        "BASIC_EPS": 1.68,
+        "WEIGHTAVG_ROE": 2.45,
+        "TOTAL_OPERATE_INCOME": 0.04,
+        "YSTZ": 10.82,
+        "PARENT_NETPROFIT": 0.0,
+        "SJLTZ": 10.71,
+        "XSMLL": 2.3,
+        "MGJYXJJE": 6.71
+      }
+    },
+    "2017": {
+      "rows": 17020,
+      "unique_stocks": 5227,
+      "delisted_stocks": 248,
+      "bj_stocks": 277,
+      "notice_imputed_cnt": 0,
+      "min_notice_date": "2017-04-05",
+      "max_notice_date": "2021-08-24",
+      "missing_rate_pct": {
+        "BASIC_EPS": 1.64,
+        "WEIGHTAVG_ROE": 2.06,
+        "TOTAL_OPERATE_INCOME": 0.04,
+        "YSTZ": 7.43,
+        "PARENT_NETPROFIT": 0.01,
+        "SJLTZ": 7.38,
+        "XSMLL": 2.32,
+        "MGJYXJJE": 3.82
+      }
+    },
+    "2018": {
+      "rows": 17671,
+      "unique_stocks": 5500,
+      "delisted_stocks": 248,
+      "bj_stocks": 274,
+      "notice_imputed_cnt": 0,
+      "min_notice_date": "2018-04-04",
+      "max_notice_date": "2022-05-09",
+      "missing_rate_pct": {
+        "BASIC_EPS": 2.22,
+        "WEIGHTAVG_ROE": 2.01,
+        "TOTAL_OPERATE_INCOME": 0.06,
+        "YSTZ": 5.0,
+        "PARENT_NETPROFIT": 0.01,
+        "SJLTZ": 4.92,
+        "XSMLL": 2.73,
+        "MGJYXJJE": 2.75
+      }
+    },
+    "2019": {
+      "rows": 19065,
+      "unique_stocks": 5665,
+      "delisted_stocks": 245,
+      "bj_stocks": 288,
+      "notice_imputed_cnt": 0,
+      "min_notice_date": "2019-04-08",
+      "max_notice_date": "2023-04-27",
+      "missing_rate_pct": {
+        "BASIC_EPS": 3.45,
+        "WEIGHTAVG_ROE": 4.75,
+        "TOTAL_OPERATE_INCOME": 0.08,
+        "YSTZ": 8.17,
+        "PARENT_NETPROFIT": 0.03,
+        "SJLTZ": 8.08,
+        "XSMLL": 4.2,
+        "MGJYXJJE": 5.98
+      }
+    },
+    "2020": {
+      "rows": 20591,
+      "unique_stocks": 5710,
+      "delisted_stocks": 240,
+      "bj_stocks": 302,
+      "notice_imputed_cnt": 0,
+      "min_notice_date": "2020-04-08",
+      "max_notice_date": "2023-12-31",
+      "missing_rate_pct": {
+        "BASIC_EPS": 2.33,
+        "WEIGHTAVG_ROE": 5.17,
+        "TOTAL_OPERATE_INCOME": 0.07,
+        "YSTZ": 8.09,
+        "PARENT_NETPROFIT": 0.01,
+        "SJLTZ": 7.97,
+        "XSMLL": 3.73,
+        "MGJYXJJE": 6.91
+      }
+    },
+    "2021": {
+      "rows": 21771,
+      "unique_stocks": 5727,
+      "delisted_stocks": 231,
+      "bj_stocks": 322,
+      "notice_imputed_cnt": 0,
+      "min_notice_date": "2021-04-07",
+      "max_notice_date": "2025-03-14",
+      "missing_rate_pct": {
+        "BASIC_EPS": 1.81,
+        "WEIGHTAVG_ROE": 5.29,
+        "TOTAL_OPERATE_INCOME": 0.09,
+        "YSTZ": 5.87,
+        "PARENT_NETPROFIT": 0.0,
+        "SJLTZ": 5.75,
+        "XSMLL": 3.46,
+        "MGJYXJJE": 5.53
+      }
+    },
+    "2022": {
+      "rows": 22466,
+      "unique_stocks": 5811,
+      "delisted_stocks": 220,
+      "bj_stocks": 358,
+      "notice_imputed_cnt": 1,
+      "min_notice_date": "2022-04-02",
+      "max_notice_date": "2026-03-20",
+      "missing_rate_pct": {
+        "BASIC_EPS": 1.08,
+        "WEIGHTAVG_ROE": 3.77,
+        "TOTAL_OPERATE_INCOME": 0.07,
+        "YSTZ": 3.59,
+        "PARENT_NETPROFIT": 0.01,
+        "SJLTZ": 3.45,
+        "XSMLL": 2.68,
+        "MGJYXJJE": 3.69
+      }
+    },
+    "2023": {
+      "rows": 22482,
+      "unique_stocks": 5797,
+      "delisted_stocks": 206,
+      "bj_stocks": 358,
+      "notice_imputed_cnt": 1,
+      "min_notice_date": "2023-04-07",
+      "max_notice_date": "2026-04-30",
+      "missing_rate_pct": {
+        "BASIC_EPS": 0.61,
+        "WEIGHTAVG_ROE": 2.41,
+        "TOTAL_OPERATE_INCOME": 0.05,
+        "YSTZ": 1.11,
+        "PARENT_NETPROFIT": 0.0,
+        "SJLTZ": 1.04,
+        "XSMLL": 2.37,
+        "MGJYXJJE": 1.65
+      }
+    },
+    "2024": {
+      "rows": 22662,
+      "unique_stocks": 5774,
+      "delisted_stocks": 184,
+      "bj_stocks": 358,
+      "notice_imputed_cnt": 0,
+      "min_notice_date": "2024-04-03",
+      "max_notice_date": "2026-06-18",
+      "missing_rate_pct": {
+        "BASIC_EPS": 0.29,
+        "WEIGHTAVG_ROE": 2.17,
+        "TOTAL_OPERATE_INCOME": 0.03,
+        "YSTZ": 1.57,
+        "PARENT_NETPROFIT": 0.0,
+        "SJLTZ": 1.49,
+        "XSMLL": 2.07,
+        "MGJYXJJE": 1.59
+      }
+    },
+    "2025": {
+      "rows": 22752,
+      "unique_stocks": 5747,
+      "delisted_stocks": 157,
+      "bj_stocks": 358,
+      "notice_imputed_cnt": 0,
+      "min_notice_date": "2025-04-08",
+      "max_notice_date": "2026-11-26",
+      "missing_rate_pct": {
+        "BASIC_EPS": 0.11,
+        "WEIGHTAVG_ROE": 1.85,
+        "TOTAL_OPERATE_INCOME": 0.02,
+        "YSTZ": 0.99,
+        "PARENT_NETPROFIT": 0.0,
+        "SJLTZ": 0.94,
+        "XSMLL": 1.94,
+        "MGJYXJJE": 0.84
+      }
+    },
+    "2026": {
+      "rows": 16936,
+      "unique_stocks": 5726,
+      "delisted_stocks": 137,
+      "bj_stocks": 358,
+      "notice_imputed_cnt": 0,
+      "min_notice_date": "2026-04-08",
+      "max_notice_date": "2026-11-26",
+      "missing_rate_pct": {
+        "BASIC_EPS": 0.14,
+        "WEIGHTAVG_ROE": 1.57,
+        "TOTAL_OPERATE_INCOME": 0.04,
+        "YSTZ": 0.08,
+        "PARENT_NETPROFIT": 0.0,
+        "SJLTZ": 0.0,
+        "XSMLL": 1.98,
+        "MGJYXJJE": 0.12
+      }
+    }
+  }
+}

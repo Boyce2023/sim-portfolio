@@ -1,18 +1,15 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
-"""RD051 Feature Engine: Strict PIT Self-Event Gene (Family A), Self-KNN (Family B), and Target Alignment."""
+"""RD051 Feature Engine: Strict PIT Self-Event Gene (Family A), Self-KNN (Family B), and Chunked Processing."""
 
+import gc
 import math
 from typing import Optional
 
 import numpy as np
 import pandas as pd
 
-KNN_SCALES_NOTE = "10d scaled by [0.05,0.05,0.04,0.06,0.25,0.04,0.40,0.30,0.15,0.04]"
-
-
-def _safe_mean(arr: np.ndarray) -> float:
-    return float(np.mean(arr)) if len(arr) > 0 else np.nan
+import _rd051_loader as ld
 
 
 def _eb_shrink(n: int, raw_mean: float, prior: float, m: float) -> float:
@@ -30,7 +27,6 @@ def _greedy_knn(
     k_max: int,
     min_gap: int = 10,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Select up to k_max nearest neighbors spaced >= min_gap bars apart."""
     if len(cand_indices) == 0 or not np.all(np.isfinite(q_vec)):
         return np.empty(0, dtype=np.int64), np.empty(0, dtype=np.float64)
     sub = knn_mat[cand_indices]
@@ -41,8 +37,7 @@ def _greedy_knn(
     diff = sub[valid] - q_vec[None, :]
     d2 = np.sum(diff * diff, axis=1, dtype=np.float64)
     order = np.argsort(d2, kind="mergesort")
-    picked = []
-    dists = []
+    picked, dists = [], []
     for pos in order:
         idx_h = int(c_use[pos])
         if all(abs(idx_h - p) >= min_gap for p in picked):
@@ -84,14 +79,7 @@ def _summarize_knn_outcomes(picked: np.ndarray, dists: np.ndarray, s: dict) -> d
     }
 
 
-def _compute_zt_gene(
-    zt_indices: np.ndarray,
-    s: dict,
-    idx_T: int,
-    max_gap: int,
-    win_bars: Optional[int] = None,
-) -> dict:
-    """Compute self ZT gene strictly using t_h <= idx_T - max_gap."""
+def _compute_zt_gene(zt_indices: np.ndarray, s: dict, idx_T: int, max_gap: int, win_bars: Optional[int] = None) -> dict:
     hi_cut = idx_T - max_gap
     lo_cut = (idx_T - win_bars) if win_bars is not None else 0
     sel = zt_indices[(zt_indices <= hi_cut) & (zt_indices >= lo_cut)]
@@ -109,87 +97,66 @@ def _compute_zt_gene(
     op_prem = o_n / c_h - 1.0
     n1_ret = c_n / c_h - 1.0
     intr = c_n / o_n - 1.0
-    n1_win = (n1_ret > 0.0).astype(np.float64)
     lb = s["is_zt"][nxt].astype(np.float64)
     damian = ((n1_ret < -0.05) | (intr < -0.06)).astype(np.float64)
-    yz_sh = float(np.mean(s["is_yizi_zt"][sel]))
-    last3 = float(np.mean(n1_ret[-3:]))
     return {
         "n": n,
         "open_prem": float(np.mean(op_prem)),
         "next1d_ret": float(np.mean(n1_ret)),
-        "next1d_wr": float(np.mean(n1_win)),
+        "next1d_wr": float(np.mean(n1_ret > 0.0)),
         "intraday_ret": float(np.mean(intr)),
         "lianban_rate": float(np.mean(lb)),
         "damian_rate": float(np.mean(damian)),
-        "last3_ret": last3,
-        "yizi_share": yz_sh,
+        "last3_ret": float(np.mean(n1_ret[-3:])),
+        "yizi_share": float(np.mean(s["is_yizi_zt"][sel])),
     }
 
 
-def _same_scene_mask_for_strategy(strat: str, s: dict) -> np.ndarray:
-    """Boolean mask of historical candidate buy-day analogs t_h where t_h >= 21 and t_h + 1 < len(dts)."""
-    m = len(s["dts"])
-    mask = np.zeros(m, dtype=bool)
+def _same_scene_indices(strat: str, s: dict) -> np.ndarray:
+    m = len(s["dts_int"])
     if m < 25:
-        return mask
+        return np.empty(0, dtype=np.int64)
     is_zt = s["is_zt"]
-    is_yz_zt = s["is_yizi_zt"]
-    is_dt = s["is_dt"]
-    ret_1d = s["ret_1d"]
-    open_pct = s["open_pct"]
-    streak = s["streak"]
-    is_20 = s["is_20"]
-    valid_t = (~s["is_ipo20"]) & (~s["is_split"]) & (~is_yz_zt)
+    valid_t = (~s["is_ipo20"]) & (~s["is_split"]) & (~s["is_yizi_zt"])
     valid_t[0:2] = False
-    valid_t[-1] = False  # need t_h + 1
+    valid_t[-1] = False
 
     prev_zt = np.roll(is_zt, 1); prev_zt[0] = False
-    prev_stk = np.roll(streak, 1); prev_stk[0] = 0
-    prev2_stk = np.roll(streak, 2); prev2_stk[:2] = 0
-    prev_dt = np.roll(is_dt, 1); prev_dt[0] = False
-    prev_ret = np.roll(ret_1d, 1); prev_ret[0] = np.nan
-    prev_20 = np.roll(is_20, 1); prev_20[0] = False
+    prev_stk = np.roll(s["streak"], 1); prev_stk[0] = 0
+    prev2_stk = np.roll(s["streak"], 2); prev2_stk[:2] = 0
+    prev_dt = np.roll(s["is_dt"], 1); prev_dt[0] = False
+    prev_ret = np.roll(s["ret_1d"], 1); prev_ret[0] = np.nan
+    prev_20 = np.roll(s["is_20"], 1); prev_20[0] = False
 
     if strat == "1to2":
         mask = valid_t & (prev_stk == 1)
-    elif strat == "2to3":
-        mask = valid_t & (prev_stk >= 2)
-    elif strat == "3to4":
-        # Prefer >=3 board history, fallback to >=2 if needed handled separately
+    elif strat in ("2to3", "3to4"):
         mask = valid_t & (prev_stk >= 2)
     elif strat == "pry":
         mask = valid_t & (prev_dt | (prev_ret <= -0.07))
     elif strat == "20cm":
-        surge = (prev_20 & prev_zt) | (prev_ret >= 0.10)
-        mask = valid_t & surge & (open_pct < 0.0)
+        mask = valid_t & ((prev_20 & prev_zt) | (prev_ret >= 0.10)) & (s["open_pct"] < 0.0)
     elif strat == "high":
         mask = valid_t & (prev2_stk >= 2) & (~prev_zt)
     else:
         raise ValueError(f"Unknown strategy: {strat}")
-    return mask
+    return np.flatnonzero(mask)
 
 
-def _knn2_precond_mask(strat: str, s: dict) -> np.ndarray:
-    """Boolean mask of historical days t_h matching same pre-condition for KNN-2."""
-    m = len(s["dts"])
-    mask = np.zeros(m, dtype=bool)
+def _knn2_indices(strat: str, s: dict) -> np.ndarray:
+    m = len(s["dts_int"])
     if m < 25:
-        return mask
+        return np.empty(0, dtype=np.int64)
     is_zt = s["is_zt"]
-    is_dt = s["is_dt"]
-    ret_1d = s["ret_1d"]
-    streak = s["streak"]
-    is_20 = s["is_20"]
     valid_t = (~s["is_ipo20"]) & (~s["is_split"]) & (~s["is_yizi_zt"])
     valid_t[0:20] = False
     valid_t[-1] = False
 
     prev_zt = np.roll(is_zt, 1); prev_zt[0] = False
-    prev2_stk = np.roll(streak, 2); prev2_stk[:2] = 0
-    prev_dt = np.roll(is_dt, 1); prev_dt[0] = False
-    prev_ret = np.roll(ret_1d, 1); prev_ret[0] = np.nan
-    prev_20 = np.roll(is_20, 1); prev_20[0] = False
+    prev2_stk = np.roll(s["streak"], 2); prev2_stk[:2] = 0
+    prev_dt = np.roll(s["is_dt"], 1); prev_dt[0] = False
+    prev_ret = np.roll(s["ret_1d"], 1); prev_ret[0] = np.nan
+    prev_20 = np.roll(s["is_20"], 1); prev_20[0] = False
 
     if strat in ("1to2", "2to3", "3to4"):
         mask = valid_t & prev_zt
@@ -199,270 +166,202 @@ def _knn2_precond_mask(strat: str, s: dict) -> np.ndarray:
         mask = valid_t & ((prev_20 & prev_zt) | (prev_ret >= 0.10))
     elif strat == "high":
         mask = valid_t & (prev2_stk >= 1) & (~prev_zt)
-    return mask
+    else:
+        mask = np.zeros(m, dtype=bool)
+    return np.flatnonzero(mask)
 
 
-def build_all_features(mp: pd.DataFrame, stock_data: dict[str, dict]) -> tuple[pd.DataFrame, dict]:
-    """Compute all 4 feature families + Day-T outcomes strictly PIT for every row in `mp`."""
-    # Precompute per-(code) ZT indices & per-(code, strat) same-scene & KNN-2 candidate indices
-    zt_idx_cache: dict[str, np.ndarray] = {}
-    scene_cache: dict[tuple[str, str], np.ndarray] = {}
-    scene3b_cache: dict[str, np.ndarray] = {}
-    knn1_cache: dict[str, np.ndarray] = {}
-    knn2_cache: dict[tuple[str, str], np.ndarray] = {}
+def _scene_stats(s: dict, idxs: np.ndarray) -> dict:
+    n = int(len(idxs))
+    if n == 0:
+        return {
+            "n": 0, "t0_intr": np.nan, "t0_red": np.nan, "t0_zt": np.nan,
+            "t1_ret": np.nan, "t1_wr": np.nan, "damian": np.nan, "last3_ret": np.nan,
+        }
+    ao = s["ao"][idxs]
+    ac0 = s["ac"][idxs]
+    ac1 = s["ac"][idxs + 1]
+    t0r = ac0 / ao - 1.0
+    t1r = ac1 / ao - 1.0
+    dam = ((t1r < -0.05) | (t0r < -0.06)).astype(np.float64)
+    return {
+        "n": n,
+        "t0_intr": float(np.mean(t0r)),
+        "t0_red": float(np.mean(ac0 > ao)),
+        "t0_zt": float(np.mean(s["is_zt"][idxs])),
+        "t1_ret": float(np.mean(t1r)),
+        "t1_wr": float(np.mean(t1r > 0.0)),
+        "damian": float(np.mean(dam)),
+        "last3_ret": float(np.mean(t1r[-3:])),
+    }
 
-    for c6, s in stock_data.items():
-        m = len(s["dts"])
-        valid_zt = np.flatnonzero(s["is_zt"] & (~s["is_ipo20"]) & (~s["is_split"]) & (np.arange(m) < m - 1))
-        zt_idx_cache[c6] = valid_zt
 
-        # KNN-1 valid indices: >= 20, not split, not IPO20, has t_h + 1
-        k1 = (~s["is_ipo20"]) & (~s["is_split"])
-        k1[:20] = False
-        k1[-1] = False
-        knn1_cache[c6] = np.flatnonzero(k1)
-
-        prev_stk = np.roll(s["streak"], 1); prev_stk[0] = 0
-        s3 = (~s["is_ipo20"]) & (~s["is_split"]) & (~s["is_yizi_zt"]) & (prev_stk >= 3)
-        s3[:3] = False; s3[-1] = False
-        scene3b_cache[c6] = np.flatnonzero(s3)
-
-        for st in ("1to2", "2to3", "3to4", "pry", "20cm", "high"):
-            scene_cache[(c6, st)] = np.flatnonzero(_same_scene_mask_for_strategy(st, s))
-            knn2_cache[(c6, st)] = np.flatnonzero(_knn2_precond_mask(st, s))
-
-    # Build causal expanding prior for same_scene EB shrinkage using settled rows in mp (exit_date < T)
-    # Sort mp by exit_date for O(N) causal sweep
+def build_all_features_chunked(mp: pd.DataFrame, end_cutoff: Optional[str] = None, n_chunks: int = 4) -> tuple[pd.DataFrame, dict, dict]:
+    """Process 2015+ price bars in `n_chunks` stock shards so Peak RSS stays strictly < 1.0 GB."""
     mp_work = mp.copy()
-    mp_work["_orig_idx"] = np.arange(len(mp_work))
+    mp_work["orig_idx"] = np.arange(len(mp_work), dtype=np.int64)
+    mp_work["bd_int"] = mp_work["bd"].str.replace("-", "", regex=False).astype(np.int32)
     mp_work["net_ret_030"] = np.where(
         mp_work["strategy"] == "20cm",
         mp_work["net_ret"].astype(float),
         (1.0 + mp_work["net_ret"].astype(float)) / 0.9980 * 0.9970 - 1.0,
     )
 
-    # Compute t0 outcomes first for every row so causal prior uses exact t0/t1_buy_ret
-    t0_intr = np.full(len(mp_work), np.nan, dtype=np.float64)
-    t0_c_gt_o = np.full(len(mp_work), np.nan, dtype=np.float64)
-    t0_is_zt = np.full(len(mp_work), np.nan, dtype=np.float64)
-    t0_h_vs_o = np.full(len(mp_work), np.nan, dtype=np.float64)
-    t0_cl_ret = np.full(len(mp_work), np.nan, dtype=np.float64)
-    t1_buy_ret = np.full(len(mp_work), np.nan, dtype=np.float64)
-    prior_days_arr = np.zeros(len(mp_work), dtype=np.int32)
-    matched_bar = np.zeros(len(mp_work), dtype=bool)
-    op_diff_arr = np.full(len(mp_work), np.nan, dtype=np.float64)
+    uniq_c6 = sorted(mp_work["c6"].unique().tolist())
+    ipo_min_map = ld.load_ipo_min_dates(uniq_c6, end_cutoff=end_cutoff)
+    st_set = ld.load_st_set()
 
-    for i, r in enumerate(mp_work.itertuples(index=False)):
-        s = stock_data.get(r.c6)
-        if s is None:
+    ad_all, dl_all = set(), set()
+    total_loaded = 0
+    total_splits = 0
+    raw_rows = []
+    chunk_size = max(1, (len(uniq_c6) + n_chunks - 1) // n_chunks)
+
+    for ci in range(n_chunks):
+        c_sub = uniq_c6[ci * chunk_size : (ci + 1) * chunk_size]
+        if not c_sub:
             continue
-        idx_T = s["dt_to_idx"].get(r.bd)
-        if idx_T is None:
-            continue
-        matched_bar[i] = True
-        prior_days_arr[i] = idx_T
-        t0_intr[i] = float(s["intraday_ret"][idx_T])
-        t0_c_gt_o[i] = float(s["ac"][idx_T] > s["ao"][idx_T])
-        t0_is_zt[i] = float(s["is_zt"][idx_T])
-        t0_h_vs_o[i] = float(s["high_vs_open"][idx_T])
-        t0_cl_ret[i] = float(s["ret_1d"][idx_T])
-        if idx_T + 1 < len(s["dts"]):
-            t1_buy_ret[i] = float(s["ac"][idx_T + 1] / s["ao"][idx_T] - 1.0)
-        if np.isfinite(s["open_pct"][idx_T]):
-            op_diff_arr[i] = abs(float(r.open_pct) - float(s["open_pct"][idx_T]))
+        sdata, ch_audit = ld.load_chunk_daily_bars(c_sub, ipo_min_map, st_set, end_cutoff=end_cutoff)
+        ad_all.update(ch_audit["ad"])
+        dl_all.update(ch_audit["dl"])
+        total_loaded += len(sdata)
+        total_splits += ch_audit["splits"]
 
-    mp_work["t0_intraday_ret"] = t0_intr
-    mp_work["t0_close_gt_open"] = t0_c_gt_o
-    mp_work["t0_is_zt"] = t0_is_zt
-    mp_work["t0_high_vs_open"] = t0_h_vs_o
-    mp_work["t0_close_ret"] = t0_cl_ret
-    mp_work["t1_open_buy_ret"] = t1_buy_ret
-    mp_work["prior_trading_days"] = prior_days_arr
-    mp_work["open_pct_abs_diff"] = op_diff_arr
+        # Precompute per-stock candidate arrays once per chunk
+        zt_c, sc_c, sc3_c, k1_c, k2_c = {}, {}, {}, {}, {}
+        for c6, s in sdata.items():
+            m = len(s["dts_int"])
+            zt_c[c6] = np.flatnonzero(s["is_zt"] & (~s["is_ipo20"]) & (~s["is_split"]) & (np.arange(m) < m - 1))
+            k1 = (~s["is_ipo20"]) & (~s["is_split"])
+            k1[:20] = False; k1[-1] = False
+            k1_c[c6] = np.flatnonzero(k1)
+            prev_stk = np.roll(s["streak"], 1); prev_stk[0] = 0
+            s3 = (~s["is_ipo20"]) & (~s["is_split"]) & (~s["is_yizi_zt"]) & (prev_stk >= 3)
+            s3[:3] = False; s3[-1] = False
+            sc3_c[c6] = np.flatnonzero(s3)
+            for st in ("1to2", "2to3", "3to4", "pry", "20cm", "high"):
+                sc_c[(c6, st)] = _same_scene_indices(st, s)
+                k2_c[(c6, st)] = _knn2_indices(st, s)
 
-    # Pre-index settled trades strictly by (strategy, exit_date < buy_date) and (code, exit_date < buy_date)
-    settled_rows = mp_work[(mp_work["sim_ok"] == 1) & mp_work["net_ret_030"].notna()].sort_values(["ed", "bd", "c6"]).reset_index(drop=True)
-    # Causal priors by unique (strategy, buy_date)
-    causal_priors: dict[tuple[str, str], dict] = {}
-    for st in ("1to2", "2to3", "3to4", "high", "pry", "20cm"):
-        st_set = settled_rows[settled_rows["strategy"] == st]
-        eds = st_set["ed"].to_numpy()
-        r_t1 = st_set["t1_open_buy_ret"].fillna(0.0).to_numpy(np.float64)
-        w_t1 = (r_t1 > 0.0).astype(np.float64)
-        r_t0 = st_set["t0_intraday_ret"].fillna(0.0).to_numpy(np.float64)
-        cs_r1 = np.concatenate(([0.0], np.cumsum(r_t1)))
-        cs_w1 = np.concatenate(([0.0], np.cumsum(w_t1)))
-        cs_r0 = np.concatenate(([0.0], np.cumsum(r_t0)))
-        for bd in mp_work.loc[mp_work["strategy"] == st, "bd"].unique():
-            k = int(np.searchsorted(eds, bd, side="left"))
-            # Damped toward neutral 0.0 / 0.50 with 10 pseudo-obs so early warmup is smooth & strictly causal
-            causal_priors[(st, bd)] = {
-                "p_ret": float(cs_r1[k] / (k + 10.0)),
-                "p_wr": float((cs_w1[k] + 5.0) / (k + 10.0)),
-                "p_t0": float(cs_r0[k] / (k + 10.0)),
-            }
+        mp_sub = mp_work[mp_work["c6"].isin(set(c_sub))]
+        for r in mp_sub[["orig_idx", "c6", "bd_int", "strategy", "open_pct"]].itertuples(index=False):
+            s = sdata.get(r.c6)
+            if s is None:
+                continue
+            dts_i = s["dts_int"]
+            idx_T = int(np.searchsorted(dts_i, r.bd_int))
+            if idx_T >= len(dts_i) or int(dts_i[idx_T]) != int(r.bd_int):
+                continue
 
-    # Index settled rows by code for hist_pool_self_ret & hist_pool_any_ret
-    pool_by_code: dict[str, list[tuple[str, str, float]]] = {}
-    for r in settled_rows.itertuples(index=False):
-        pool_by_code.setdefault(r.c6, []).append((r.ed, r.strategy, float(r.net_ret_030)))
+            t0_intr = float(s["intraday_ret"][idx_T])
+            t0_c_gt_o = float(s["ac"][idx_T] > s["ao"][idx_T])
+            t0_is_zt = float(s["is_zt"][idx_T])
+            t0_h_vs_o = float(s["high_vs_open"][idx_T])
+            t0_cl_ret = float(s["ret_1d"][idx_T])
+            t1_buy_r = float(s["ac"][idx_T + 1] / s["ao"][idx_T] - 1.0) if idx_T + 1 < len(dts_i) else np.nan
+            op_diff = abs(float(r.open_pct) - float(s["open_pct"][idx_T])) if np.isfinite(s["open_pct"][idx_T]) else np.nan
 
-    # Main per-row feature extraction
-    feat_rows = []
-    for r in mp_work.itertuples(index=False):
-        s = stock_data[r.c6]
-        idx_T = s["dt_to_idx"][r.bd]
-        st = r.strategy
-        pri = causal_priors[(st, r.bd)]
+            st = r.strategy
+            z_arr = zt_c[r.c6]
+            zg2_all = _compute_zt_gene(z_arr, s, idx_T, max_gap=2, win_bars=None)
+            zg2_3y = _compute_zt_gene(z_arr, s, idx_T, max_gap=2, win_bars=750)
+            zg10_all = _compute_zt_gene(z_arr, s, idx_T, max_gap=10, win_bars=None)
 
-        # 1) ZT Gene: gap>=2 (all & 3y) + gap>=10 (de-waved)
-        z_arr = zt_idx_cache[r.c6]
-        zg2_all = _compute_zt_gene(z_arr, s, idx_T, max_gap=2, win_bars=None)
-        zg2_3y = _compute_zt_gene(z_arr, s, idx_T, max_gap=2, win_bars=750)
-        zg10_all = _compute_zt_gene(z_arr, s, idx_T, max_gap=10, win_bars=None)
+            sc_arr = sc_c[(r.c6, st)]
+            ss2 = _scene_stats(s, sc_arr[sc_arr <= idx_T - 2])
+            ss10 = _scene_stats(s, sc_arr[sc_arr <= idx_T - 10])
+            sc3_arr = sc3_c[r.c6] if st == "3to4" else sc_arr
+            ss3b = _scene_stats(s, sc3_arr[sc3_arr <= idx_T - 2])
 
-        # 2) Same-Scene Self-Analogue (gap>=2 and gap>=10)
-        sc_arr = scene_cache[(r.c6, st)]
-        sc_g2 = sc_arr[sc_arr <= idx_T - 2]
-        sc_g10 = sc_arr[sc_arr <= idx_T - 10]
-        if st == "3to4":
-            sc3 = scene3b_cache[r.c6]
-            sc3_g2 = sc3[sc3 <= idx_T - 2]
-        else:
-            sc3_g2 = sc_g2
+            q_vec = s["knn_mat"][idx_T]
+            k1_cand = k1_c[r.c6]
+            k1_cand = k1_cand[k1_cand <= idx_T - 10]
+            p1_5, d1_5 = _greedy_knn(k1_cand, s["knn_mat"], q_vec, k_max=5, min_gap=10)
+            p1_10, d1_10 = _greedy_knn(k1_cand, s["knn_mat"], q_vec, k_max=10, min_gap=10)
+            ks1_5 = _summarize_knn_outcomes(p1_5, d1_5, s)
+            ks1_10 = _summarize_knn_outcomes(p1_10, d1_10, s)
 
-        def _scene_stats(idxs: np.ndarray) -> dict:
-            n = int(len(idxs))
-            if n == 0:
-                return {
-                    "n": 0, "t0_intr": np.nan, "t0_red": np.nan, "t0_zt": np.nan,
-                    "t1_ret": np.nan, "t1_wr": np.nan, "damian": np.nan, "last3_ret": np.nan,
-                }
-            ao = s["ao"][idxs]
-            ac0 = s["ac"][idxs]
-            ac1 = s["ac"][idxs + 1]
-            t0r = ac0 / ao - 1.0
-            t1r = ac1 / ao - 1.0
-            dam = ((t1r < -0.05) | (t0r < -0.06)).astype(np.float64)
-            return {
-                "n": n,
-                "t0_intr": float(np.mean(t0r)),
-                "t0_red": float(np.mean(ac0 > ao)),
-                "t0_zt": float(np.mean(s["is_zt"][idxs])),
-                "t1_ret": float(np.mean(t1r)),
-                "t1_wr": float(np.mean(t1r > 0.0)),
-                "damian": float(np.mean(dam)),
-                "last3_ret": float(np.mean(t1r[-3:])),
-            }
+            k2_cand = k2_c[(r.c6, st)]
+            k2_cand = k2_cand[k2_cand <= idx_T - 10]
+            p2_5, d2_5 = _greedy_knn(k2_cand, s["knn_mat"], q_vec, k_max=5, min_gap=10)
+            ks2_5 = _summarize_knn_outcomes(p2_5, d2_5, s)
 
-        ss2 = _scene_stats(sc_g2)
-        ss10 = _scene_stats(sc_g10)
-        ss3b = _scene_stats(sc3_g2)
+            raw_rows.append({
+                "orig_idx": int(r.orig_idx),
+                "matched_bar": 1,
+                "prior_trading_days": int(idx_T),
+                "open_pct_abs_diff": op_diff,
+                "t0_intraday_ret": t0_intr,
+                "t0_close_gt_open": t0_c_gt_o,
+                "t0_is_zt": t0_is_zt,
+                "t0_high_vs_open": t0_h_vs_o,
+                "t0_close_ret": t0_cl_ret,
+                "t1_open_buy_ret": t1_buy_r,
+                "hist_zt_n": zg2_all["n"],
+                "hist_zt_open_prem": zg2_all["open_prem"],
+                "hist_zt_next1d_ret": zg2_all["next1d_ret"],
+                "hist_zt_next1d_wr": zg2_all["next1d_wr"],
+                "hist_zt_intraday_ret": zg2_all["intraday_ret"],
+                "hist_zt_lianban_rate": zg2_all["lianban_rate"],
+                "hist_zt_damian_rate": zg2_all["damian_rate"],
+                "hist_zt_last3_ret": zg2_all["last3_ret"],
+                "hist_zt_yizi_share": zg2_all["yizi_share"],
+                "hist_zt_3y_n": zg2_3y["n"],
+                "hist_zt_3y_next1d_ret": zg2_3y["next1d_ret"],
+                "hist_zt_3y_next1d_wr": zg2_3y["next1d_wr"],
+                "hist_zt_3y_lianban_rate": zg2_3y["lianban_rate"],
+                "hist_zt_3y_damian_rate": zg2_3y["damian_rate"],
+                "hist_zt_g10_n": zg10_all["n"],
+                "hist_zt_g10_next1d_ret": zg10_all["next1d_ret"],
+                "hist_zt_g10_lianban_rate": zg10_all["lianban_rate"],
+                "hist_zt_g10_damian_rate": zg10_all["damian_rate"],
+                "same_scene_n": ss2["n"],
+                "same_scene_is_new_face": int(ss2["n"] == 0),
+                "same_scene_t0_intr": ss2["t0_intr"],
+                "same_scene_t0_red_wr": ss2["t0_red"],
+                "same_scene_zt_rate": ss2["t0_zt"],
+                "same_scene_t1_ret": ss2["t1_ret"],
+                "same_scene_t1_wr": ss2["t1_wr"],
+                "same_scene_damian_rate": ss2["damian"],
+                "same_scene_last3_ret": ss2["last3_ret"],
+                "same_scene_g10_n": ss10["n"],
+                "same_scene_g10_t1_ret": ss10["t1_ret"],
+                "same_scene_g10_damian_rate": ss10["damian"],
+                "same_scene_3b_n": ss3b["n"],
+                "same_scene_3b_t1_ret": ss3b["t1_ret"],
+                "knn1_k5_n": ks1_5["n"],
+                "knn1_k5_avg_dist": ks1_5["avg_dist"],
+                "knn1_k5_min_dist": ks1_5["min_dist"],
+                "knn1_k5_t0_intr": ks1_5["t0_intraday"],
+                "knn1_k5_t0_red_wr": ks1_5["t0_red_wr"],
+                "knn1_k5_t1_ret": ks1_5["t1_buy_ret"],
+                "knn1_k5_t1_w_ret": ks1_5["t1_w_ret"],
+                "knn1_k5_t1_wr": ks1_5["t1_wr"],
+                "knn1_k5_damian_rate": ks1_5["damian_rate"],
+                "knn1_k10_n": ks1_10["n"],
+                "knn1_k10_avg_dist": ks1_10["avg_dist"],
+                "knn1_k10_t0_intr": ks1_10["t0_intraday"],
+                "knn1_k10_t1_ret": ks1_10["t1_buy_ret"],
+                "knn1_k10_t1_wr": ks1_10["t1_wr"],
+                "knn1_k10_damian_rate": ks1_10["damian_rate"],
+                "knn2_n_avail": int(len(k2_cand)),
+                "knn2_k5_n": ks2_5["n"],
+                "knn2_k5_avg_dist": ks2_5["avg_dist"],
+                "knn2_k5_t0_intr": ks2_5["t0_intraday"],
+                "knn2_k5_t0_red_wr": ks2_5["t0_red_wr"],
+                "knn2_k5_t1_ret": ks2_5["t1_buy_ret"],
+                "knn2_k5_t1_w_ret": ks2_5["t1_w_ret"],
+                "knn2_k5_t1_wr": ks2_5["t1_wr"],
+                "knn2_k5_damian_rate": ks2_5["damian_rate"],
+            })
 
-        # 3) Same-strategy & any-strategy historical settled pool outcomes (exit_date < buy_date)
-        p_recs = pool_by_code.get(r.c6, [])
-        self_rets = [rv for edv, stv, rv in p_recs if edv < r.bd and stv == st]
-        any_rets = [rv for edv, stv, rv in p_recs if edv < r.bd]
+        del sdata, zt_c, sc_c, sc3_c, k1_c, k2_c
+        gc.collect()
 
-        # 4) KNN-1 (unconstrained, >=10d gap & spacing) and KNN-2 (pre-condition constrained)
-        q_vec = s["knn_mat"][idx_T]
-        k1_cands = knn1_cache[r.c6]
-        k1_cands = k1_cands[k1_cands <= idx_T - 10]
-        p1_5, d1_5 = _greedy_knn(k1_cands, s["knn_mat"], q_vec, k_max=5, min_gap=10)
-        p1_10, d1_10 = _greedy_knn(k1_cands, s["knn_mat"], q_vec, k_max=10, min_gap=10)
-        ks1_5 = _summarize_knn_outcomes(p1_5, d1_5, s)
-        ks1_10 = _summarize_knn_outcomes(p1_10, d1_10, s)
+    feat_raw = pd.DataFrame(raw_rows).sort_values("orig_idx").reset_index(drop=True)
+    mp_work = mp_work.sort_values("orig_idx").reset_index(drop=True)
+    assert len(feat_raw) == len(mp_work) and (feat_raw["orig_idx"] == mp_work["orig_idx"]).all()
 
-        k2_cands = knn2_cache[(r.c6, st)]
-        k2_cands = k2_cands[k2_cands <= idx_T - 10]
-        p2_5, d2_5 = _greedy_knn(k2_cands, s["knn_mat"], q_vec, k_max=5, min_gap=10)
-        ks2_5 = _summarize_knn_outcomes(p2_5, d2_5, s)
-
-        row_d = {
-            "_orig_idx": r._orig_idx,
-            # ZT Gene (gap>=2 all & 3y, gap>=10 all)
-            "hist_zt_n": zg2_all["n"],
-            "hist_zt_open_prem": zg2_all["open_prem"],
-            "hist_zt_next1d_ret": zg2_all["next1d_ret"],
-            "hist_zt_next1d_wr": zg2_all["next1d_wr"],
-            "hist_zt_intraday_ret": zg2_all["intraday_ret"],
-            "hist_zt_lianban_rate": zg2_all["lianban_rate"],
-            "hist_zt_damian_rate": zg2_all["damian_rate"],
-            "hist_zt_last3_ret": zg2_all["last3_ret"],
-            "hist_zt_yizi_share": zg2_all["yizi_share"],
-            "hist_zt_3y_n": zg2_3y["n"],
-            "hist_zt_3y_next1d_ret": zg2_3y["next1d_ret"],
-            "hist_zt_3y_next1d_wr": zg2_3y["next1d_wr"],
-            "hist_zt_3y_lianban_rate": zg2_3y["lianban_rate"],
-            "hist_zt_3y_damian_rate": zg2_3y["damian_rate"],
-            "hist_zt_g10_n": zg10_all["n"],
-            "hist_zt_g10_next1d_ret": zg10_all["next1d_ret"],
-            "hist_zt_g10_lianban_rate": zg10_all["lianban_rate"],
-            "hist_zt_g10_damian_rate": zg10_all["damian_rate"],
-            # Same-Scene Self-Analogue (gap>=2 & gap>=10 & EB shrunk)
-            "same_scene_n": ss2["n"],
-            "same_scene_is_new_face": int(ss2["n"] == 0),
-            "same_scene_t0_intr": ss2["t0_intr"],
-            "same_scene_t0_red_wr": ss2["t0_red"],
-            "same_scene_zt_rate": ss2["t0_zt"],
-            "same_scene_t1_ret": ss2["t1_ret"],
-            "same_scene_t1_wr": ss2["t1_wr"],
-            "same_scene_damian_rate": ss2["damian"],
-            "same_scene_last3_ret": ss2["last3_ret"],
-            "same_scene_ret_eb_m3": _eb_shrink(ss2["n"], ss2["t1_ret"], pri["p_ret"], 3.0),
-            "same_scene_ret_eb_m5": _eb_shrink(ss2["n"], ss2["t1_ret"], pri["p_ret"], 5.0),
-            "same_scene_wr_eb_m3": _eb_shrink(ss2["n"], ss2["t1_wr"], pri["p_wr"], 3.0),
-            "same_scene_t0_eb_m3": _eb_shrink(ss2["n"], ss2["t0_intr"], pri["p_t0"], 3.0),
-            "same_scene_g10_n": ss10["n"],
-            "same_scene_g10_t1_ret": ss10["t1_ret"],
-            "same_scene_g10_ret_eb_m3": _eb_shrink(ss10["n"], ss10["t1_ret"], pri["p_ret"], 3.0),
-            "same_scene_g10_damian_rate": ss10["damian"],
-            "same_scene_3b_n": ss3b["n"],
-            "same_scene_3b_t1_ret": ss3b["t1_ret"],
-            # Historical Pool Self Backtest
-            "hist_pool_self_n": len(self_rets),
-            "hist_pool_self_ret": float(np.mean(self_rets)) if self_rets else np.nan,
-            "hist_pool_self_wr": float(np.mean([x > 0 for x in self_rets])) if self_rets else np.nan,
-            "hist_pool_any_n": len(any_rets),
-            "hist_pool_any_ret": float(np.mean(any_rets)) if any_rets else np.nan,
-            # KNN-1 Top-5 & Top-10
-            "knn1_k5_n": ks1_5["n"],
-            "knn1_k5_avg_dist": ks1_5["avg_dist"],
-            "knn1_k5_min_dist": ks1_5["min_dist"],
-            "knn1_k5_t0_intr": ks1_5["t0_intraday"],
-            "knn1_k5_t0_red_wr": ks1_5["t0_red_wr"],
-            "knn1_k5_t1_ret": ks1_5["t1_buy_ret"],
-            "knn1_k5_t1_w_ret": ks1_5["t1_w_ret"],
-            "knn1_k5_t1_wr": ks1_5["t1_wr"],
-            "knn1_k5_damian_rate": ks1_5["damian_rate"],
-            "knn1_k5_ret_eb_m5": _eb_shrink(ks1_5["n"], ks1_5["t1_buy_ret"], pri["p_ret"], 5.0),
-            "knn1_k10_n": ks1_10["n"],
-            "knn1_k10_avg_dist": ks1_10["avg_dist"],
-            "knn1_k10_t0_intr": ks1_10["t0_intraday"],
-            "knn1_k10_t1_ret": ks1_10["t1_buy_ret"],
-            "knn1_k10_t1_wr": ks1_10["t1_wr"],
-            "knn1_k10_damian_rate": ks1_10["damian_rate"],
-            # KNN-2 Top-5 (precondition constrained)
-            "knn2_n_avail": int(len(k2_cands)),
-            "knn2_k5_n": ks2_5["n"],
-            "knn2_k5_avg_dist": ks2_5["avg_dist"],
-            "knn2_k5_t0_intr": ks2_5["t0_intraday"],
-            "knn2_k5_t0_red_wr": ks2_5["t0_red_wr"],
-            "knn2_k5_t1_ret": ks2_5["t1_buy_ret"],
-            "knn2_k5_t1_w_ret": ks2_5["t1_w_ret"],
-            "knn2_k5_t1_wr": ks2_5["t1_wr"],
-            "knn2_k5_damian_rate": ks2_5["damian_rate"],
-            "knn2_k5_ret_eb_m3": _eb_shrink(ks2_5["n"], ks2_5["t1_buy_ret"], pri["p_ret"], 3.0),
-            "knn2_k5_wr_eb_m3": _eb_shrink(ks2_5["n"], ks2_5["t1_wr"], pri["p_wr"], 3.0),
-            # Combined EB Shrinkage across ZT + SameScene + KNN2 (for composite exploration)
-            "zt_next1d_ret_eb_m5": _eb_shrink(zg2_all["n"], zg2_all["next1d_ret"], 0.0, 5.0),
-            "zt_lianban_eb_m5": _eb_shrink(zg2_all["n"], zg2_all["lianban_rate"], 0.25, 5.0),
-            "zt_damian_eb_m5": _eb_shrink(zg2_all["n"], zg2_all["damian_rate"], 0.25, 5.0),
-        }
-        feat_rows.append(row_d)
-
-    feat_df = pd.DataFrame(feat_rows).sort_values("_orig_idx").reset_index(drop=True)
-    mp_work = mp_work.sort_values("_orig_idx").reset_index(drop=True)
     base_cols = [
         "strategy", "buy_date", "entry_date", "exit_date", "sig_date", "code", "name",
         "c6", "bd", "ed", "sd", "base_score", "v20_score", "orig_score",
@@ -470,29 +369,123 @@ def build_all_features(mp: pd.DataFrame, stock_data: dict[str, dict]) -> tuple[p
         "buy_price", "exit_price", "open_pct", "plate", "pool_layer", "year", "is_oos_split",
         "oh_list_age", "oh_zt_cnt_1y", "oh_zt_cnt_3y", "oh_zt_cnt_5y",
         "oh_waves_3y_g15", "oh_trap_waves_3y", "oh_cool_days_since_last_zt",
-        "t0_intraday_ret", "t0_close_gt_open", "t0_is_zt", "t0_high_vs_open", "t0_close_ret", "t1_open_buy_ret",
-        "prior_trading_days", "open_pct_abs_diff",
     ]
-    out_df = pd.concat([mp_work[base_cols], feat_df.drop(columns=["_orig_idx"])], axis=1)
+    df_out = pd.concat([mp_work[base_cols], feat_raw.drop(columns=["orig_idx"])], axis=1)
 
+    # Strictly causal priors (exit_date < buy_date) and historical pool self backtest
+    settled = df_out[(df_out["sim_ok"] == 1) & df_out["net_ret_030"].notna()].sort_values(["ed", "bd", "c6"]).reset_index(drop=True)
+    causal_priors: dict[tuple[str, str], dict] = {}
+    for st in ("1to2", "2to3", "3to4", "high", "pry", "20cm"):
+        ss = settled[settled["strategy"] == st]
+        eds = ss["ed"].to_numpy()
+        r1 = ss["t1_open_buy_ret"].fillna(0.0).to_numpy(np.float64)
+        w1 = (r1 > 0.0).astype(np.float64)
+        r0 = ss["t0_intraday_ret"].fillna(0.0).to_numpy(np.float64)
+        cs_r1 = np.concatenate(([0.0], np.cumsum(r1)))
+        cs_w1 = np.concatenate(([0.0], np.cumsum(w1)))
+        cs_r0 = np.concatenate(([0.0], np.cumsum(r0)))
+        for bd in df_out.loc[df_out["strategy"] == st, "bd"].unique():
+            k = int(np.searchsorted(eds, bd, side="left"))
+            causal_priors[(st, bd)] = {
+                "p_ret": float(cs_r1[k] / (k + 10.0)),
+                "p_wr": float((cs_w1[k] + 5.0) / (k + 10.0)),
+                "p_t0": float(cs_r0[k] / (k + 10.0)),
+            }
+
+    pool_by_code: dict[str, list[tuple[str, str, float]]] = {}
+    for r in settled[["c6", "ed", "strategy", "net_ret_030"]].itertuples(index=False):
+        pool_by_code.setdefault(r.c6, []).append((r.ed, r.strategy, float(r.net_ret_030)))
+
+    n_rows = len(df_out)
+    eb_m3 = np.empty(n_rows, dtype=np.float64)
+    eb_m5 = np.empty(n_rows, dtype=np.float64)
+    eb_wr3 = np.empty(n_rows, dtype=np.float64)
+    eb_t03 = np.empty(n_rows, dtype=np.float64)
+    eb_g10_m3 = np.empty(n_rows, dtype=np.float64)
+    eb_k1_m5 = np.empty(n_rows, dtype=np.float64)
+    eb_k2_m3 = np.empty(n_rows, dtype=np.float64)
+    eb_k2_wr3 = np.empty(n_rows, dtype=np.float64)
+    eb_zt_r = np.empty(n_rows, dtype=np.float64)
+    eb_zt_lb = np.empty(n_rows, dtype=np.float64)
+    eb_zt_dm = np.empty(n_rows, dtype=np.float64)
+    hp_self_n = np.zeros(n_rows, dtype=np.int32)
+    hp_self_r = np.full(n_rows, np.nan, dtype=np.float64)
+    hp_self_w = np.full(n_rows, np.nan, dtype=np.float64)
+    hp_any_n = np.zeros(n_rows, dtype=np.int32)
+    hp_any_r = np.full(n_rows, np.nan, dtype=np.float64)
+
+    for i, r in enumerate(df_out[[
+        "strategy", "bd", "c6", "same_scene_n", "same_scene_t1_ret", "same_scene_t1_wr", "same_scene_t0_intr",
+        "same_scene_g10_n", "same_scene_g10_t1_ret", "knn1_k5_n", "knn1_k5_t1_ret", "knn2_k5_n", "knn2_k5_t1_ret", "knn2_k5_t1_wr",
+        "hist_zt_n", "hist_zt_next1d_ret", "hist_zt_lianban_rate", "hist_zt_damian_rate",
+    ]].itertuples(index=False)):
+        pri = causal_priors[(r.strategy, r.bd)]
+        eb_m3[i] = _eb_shrink(int(r.same_scene_n), float(r.same_scene_t1_ret), pri["p_ret"], 3.0)
+        eb_m5[i] = _eb_shrink(int(r.same_scene_n), float(r.same_scene_t1_ret), pri["p_ret"], 5.0)
+        eb_wr3[i] = _eb_shrink(int(r.same_scene_n), float(r.same_scene_t1_wr), pri["p_wr"], 3.0)
+        eb_t03[i] = _eb_shrink(int(r.same_scene_n), float(r.same_scene_t0_intr), pri["p_t0"], 3.0)
+        eb_g10_m3[i] = _eb_shrink(int(r.same_scene_g10_n), float(r.same_scene_g10_t1_ret), pri["p_ret"], 3.0)
+        eb_k1_m5[i] = _eb_shrink(int(r.knn1_k5_n), float(r.knn1_k5_t1_ret), pri["p_ret"], 5.0)
+        eb_k2_m3[i] = _eb_shrink(int(r.knn2_k5_n), float(r.knn2_k5_t1_ret), pri["p_ret"], 3.0)
+        eb_k2_wr3[i] = _eb_shrink(int(r.knn2_k5_n), float(r.knn2_k5_t1_wr), pri["p_wr"], 3.0)
+        eb_zt_r[i] = _eb_shrink(int(r.hist_zt_n), float(r.hist_zt_next1d_ret), 0.0, 5.0)
+        eb_zt_lb[i] = _eb_shrink(int(r.hist_zt_n), float(r.hist_zt_lianban_rate), 0.25, 5.0)
+        eb_zt_dm[i] = _eb_shrink(int(r.hist_zt_n), float(r.hist_zt_damian_rate), 0.25, 5.0)
+
+        recs = pool_by_code.get(r.c6, [])
+        sr = [rv for edv, stv, rv in recs if edv < r.bd and stv == r.strategy]
+        ar = [rv for edv, stv, rv in recs if edv < r.bd]
+        if sr:
+            hp_self_n[i] = len(sr)
+            hp_self_r[i] = float(np.mean(sr))
+            hp_self_w[i] = float(np.mean([x > 0 for x in sr]))
+        if ar:
+            hp_any_n[i] = len(ar)
+            hp_any_r[i] = float(np.mean(ar))
+
+    df_out["same_scene_ret_eb_m3"] = eb_m3
+    df_out["same_scene_ret_eb_m5"] = eb_m5
+    df_out["same_scene_wr_eb_m3"] = eb_wr3
+    df_out["same_scene_t0_eb_m3"] = eb_t03
+    df_out["same_scene_g10_ret_eb_m3"] = eb_g10_m3
+    df_out["knn1_k5_ret_eb_m5"] = eb_k1_m5
+    df_out["knn2_k5_ret_eb_m3"] = eb_k2_m3
+    df_out["knn2_k5_wr_eb_m3"] = eb_k2_wr3
+    df_out["zt_next1d_ret_eb_m5"] = eb_zt_r
+    df_out["zt_lianban_eb_m5"] = eb_zt_lb
+    df_out["zt_damian_eb_m5"] = eb_zt_dm
+    df_out["hist_pool_self_n"] = hp_self_n
+    df_out["hist_pool_self_ret"] = hp_self_r
+    df_out["hist_pool_self_wr"] = hp_self_w
+    df_out["hist_pool_any_n"] = hp_any_n
+    df_out["hist_pool_any_ret"] = hp_any_r
+
+    load_audit = {
+        "n_unique_codes_req": len(uniq_c6),
+        "n_loaded_stocks": total_loaded,
+        "n_in_a_daily": len(ad_all),
+        "n_in_a_delisted": len(dl_all),
+        "n_missing_stocks": len(set(uniq_c6) - (ad_all | dl_all)),
+        "n_delisted_split_gaps_fixed": total_splits,
+    }
     cov_audit = {
-        "n_pool_rows": int(len(out_df)),
-        "n_pass_official": int((out_df["is_pass_official"] == 1).sum()),
-        "n_sim_ok": int((out_df["sim_ok"] == 1).sum()),
-        "matched_buy_date_bars": int(matched_bar.sum()),
-        "matched_buy_date_pct": round(float(matched_bar.mean() * 100.0), 4),
-        "open_pct_max_abs_diff": round(float(np.nanmax(op_diff_arr)), 6),
-        "open_pct_gt_1e2_cnt": int(np.sum(op_diff_arr > 1e-2)),
-        "prior_days_min": int(out_df["prior_trading_days"].min()),
-        "prior_days_p01": float(out_df["prior_trading_days"].quantile(0.01)),
-        "prior_days_p05": float(out_df["prior_trading_days"].quantile(0.05)),
-        "prior_days_median": float(out_df["prior_trading_days"].median()),
-        "pct_ge_60_prior_days": round(float((out_df["prior_trading_days"] >= 60).mean() * 100.0), 2),
-        "pct_ge_250_prior_days": round(float((out_df["prior_trading_days"] >= 250).mean() * 100.0), 2),
-        "new_face_rate_zt_pct": round(float((out_df["hist_zt_n"] == 0).mean() * 100.0), 2),
-        "new_face_rate_same_scene_pct": round(float((out_df["same_scene_n"] == 0).mean() * 100.0), 2),
-        "new_face_rate_knn1_pct": round(float((out_df["knn1_k5_n"] == 0).mean() * 100.0), 2),
-        "new_face_rate_knn2_pct": round(float((out_df["knn2_k5_n"] == 0).mean() * 100.0), 2),
+        "n_pool_rows": int(len(df_out)),
+        "n_pass_official": int((df_out["is_pass_official"] == 1).sum()),
+        "n_sim_ok": int((df_out["sim_ok"] == 1).sum()),
+        "matched_buy_date_bars": int(df_out["matched_bar"].sum()),
+        "matched_buy_date_pct": round(float(df_out["matched_bar"].mean() * 100.0), 4),
+        "open_pct_max_abs_diff": round(float(df_out["open_pct_abs_diff"].max()), 6),
+        "open_pct_gt_1e2_cnt": int((df_out["open_pct_abs_diff"] > 1e-2).sum()),
+        "prior_days_min": int(df_out["prior_trading_days"].min()),
+        "prior_days_p01": float(df_out["prior_trading_days"].quantile(0.01)),
+        "prior_days_p05": float(df_out["prior_trading_days"].quantile(0.05)),
+        "prior_days_median": float(df_out["prior_trading_days"].median()),
+        "pct_ge_60_prior_days": round(float((df_out["prior_trading_days"] >= 60).mean() * 100.0), 2),
+        "pct_ge_250_prior_days": round(float((df_out["prior_trading_days"] >= 250).mean() * 100.0), 2),
+        "new_face_rate_zt_pct": round(float((df_out["hist_zt_n"] == 0).mean() * 100.0), 2),
+        "new_face_rate_same_scene_pct": round(float((df_out["same_scene_n"] == 0).mean() * 100.0), 2),
+        "new_face_rate_knn1_pct": round(float((df_out["knn1_k5_n"] == 0).mean() * 100.0), 2),
+        "new_face_rate_knn2_pct": round(float((df_out["knn2_k5_n"] == 0).mean() * 100.0), 2),
         "new_face_same_scene_by_strat": {
             st: {
                 "n_all": int(len(g)),
@@ -501,7 +494,7 @@ def build_all_features(mp: pd.DataFrame, stock_data: dict[str, dict]) -> tuple[p
                 "pass_n": int((g["is_pass_official"] == 1).sum()),
                 "pass_new_face_pct": round(float((g.loc[g["is_pass_official"] == 1, "same_scene_n"] == 0).mean() * 100.0), 2),
             }
-            for st, g in out_df.groupby("strategy")
+            for st, g in df_out.groupby("strategy")
         },
     }
-    return out_df, cov_audit
+    return df_out, load_audit, cov_audit

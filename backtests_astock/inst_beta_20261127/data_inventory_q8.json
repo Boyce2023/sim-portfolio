@@ -1,0 +1,6640 @@
+{
+  "audit_meta": {
+    "audit_date": "2026-11-27",
+    "auditor": "Q8底数信息完备门总审计官",
+    "project": "2015至2026 A股 Beta 行情机构中军与产业龙头千因子独立策略体系",
+    "yfinance_used": false,
+    "sqlite_mode": "file:...?mode=ro",
+    "q8_gate_verdict": "PASS_WITH_GAPS"
+  },
+  "three_line_assertions": [
+    "量价退市母体与行业龙虎榜底座已就绪：a_daily(5216只,1990-12-19至2026-11-26)拼a_delisted_daily(255只,2015-01-05至2026-07-16)实现5471只零幸存者偏差覆盖，且本地已有申万2021三级PIT(sw_stock.xls,5930只)、证监会行业PIT及2021至2026全量龙虎榜机构席位(70417条买/81125条卖)。",
+    "三大硬缺口与五处PIT暗坑必须先行补齐或防呆：本地缺失2015至2026季度财务报表(仅存2025Q3至2026Q2四期简表)、全市场历史PE/PB/PS估值与总市值(仅含流通股本oshare无total_mv)及公募基金持仓/个股两融明细；且a_daily复权公式为adj_close=close/qfq_factor(与README.html所写乘法相反)、a_delisted_daily的qfq_factor全为1.0、bj_daily/hk_daily断更于2026-09-08、notices与ir_qa的trade_date_avail对盘中记录未严格顺延、北向个股与总额日频自2024-08-16起停披。",
+    "另类文本库可支撑2021至2026五年机构审美因子(公告102.4万条、IR问答4.2万条、股吧753.7万条、快讯244.9万条、涨停微观10.3万条、开盘啦2192日)，2015至2020年窗口则缺乏文本库需以行情+财报+基金+两融+申万行业为主；Buwen点名16只经典牛股(核查605629系603629利通电子笔误)在a_daily、sw_stock、notices及kpl_plates实现16/16全覆盖。"
+  ],
+  "section1_price_and_delisted_universe": {
+    "files": {
+      "a_daily": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cn_hk_price_db/a_daily.parquet",
+        "size_mb": 584.41,
+        "columns": {
+          "date": "timestamp[ns]",
+          "ticker": "string",
+          "open": "double",
+          "high": "double",
+          "low": "double",
+          "close": "double",
+          "adj_close": "double",
+          "volume": "double",
+          "amount": "double",
+          "oshare": "double",
+          "turn": "double",
+          "qfq_factor": "double"
+        },
+        "total_rows": 16862484,
+        "total_tickers": 5216,
+        "total_dates": 8773,
+        "min_date": "1990-12-19",
+        "max_date": "2026-11-26",
+        "window_2015_2026_11_26": {
+          "rows": 11200887,
+          "tickers": 5216,
+          "dates": 2891,
+          "min_date": "2015-01-05",
+          "max_date": "2026-11-26"
+        },
+        "null_pct_overall": {
+          "date": 0.0,
+          "ticker": 0.0,
+          "open": 0.0,
+          "high": 0.0,
+          "low": 0.0,
+          "close": 0.0,
+          "adj_close": 0.0084,
+          "volume": 0.0005,
+          "amount": 0.0089,
+          "oshare": 0.0087,
+          "turn": 0.0089,
+          "qfq_factor": 0.0084
+        },
+        "null_pct_2015_2026": {
+          "date": 0.0,
+          "ticker": 0.0,
+          "open": 0.0,
+          "high": 0.0,
+          "low": 0.0,
+          "close": 0.0,
+          "adj_close": 0.0127,
+          "volume": 0.0007,
+          "amount": 0.0134,
+          "oshare": 0.0132,
+          "turn": 0.0134,
+          "qfq_factor": 0.0127
+        },
+        "qfq_check": {
+          "max_abs_err_close_mul_qfq_vs_adj": 7611.052158,
+          "max_abs_err_close_div_qfq_vs_adj": 0.0,
+          "latest_date_qfq_eq_1_pct": 100.0
+        },
+        "mv_and_share_cols": [
+          "oshare"
+        ],
+        "oshare_stats": {
+          "oshare_non_null_pct_2015_2026": 99.987,
+          "oshare_gt0_pct_2015_2026": 99.987
+        },
+        "low_count_days_lt50pct_median": [
+          {
+            "date": "2015-07-07",
+            "tickers": 1885
+          },
+          {
+            "date": "2015-07-08",
+            "tickers": 1387
+          },
+          {
+            "date": "2015-07-09",
+            "tickers": 1269
+          },
+          {
+            "date": "2015-07-10",
+            "tickers": 1322
+          },
+          {
+            "date": "2015-07-13",
+            "tickers": 1640
+          },
+          {
+            "date": "2015-07-14",
+            "tickers": 1868
+          }
+        ],
+        "yearly_2015_2026": {
+          "2015": {
+            "rows": 526813,
+            "tickers": 2577,
+            "days": 244,
+            "min_dt": "2015-01-05",
+            "max_dt": "2015-12-31"
+          },
+          "2016": {
+            "rows": 593642,
+            "tickers": 2803,
+            "days": 244,
+            "min_dt": "2016-01-04",
+            "max_dt": "2016-12-30"
+          },
+          "2017": {
+            "rows": 696210,
+            "tickers": 3231,
+            "days": 244,
+            "min_dt": "2017-01-03",
+            "max_dt": "2017-12-29"
+          },
+          "2018": {
+            "rows": 768277,
+            "tickers": 3337,
+            "days": 243,
+            "min_dt": "2018-01-02",
+            "max_dt": "2018-12-28"
+          },
+          "2019": {
+            "rows": 832421,
+            "tickers": 3539,
+            "days": 244,
+            "min_dt": "2019-01-02",
+            "max_dt": "2019-12-31"
+          },
+          "2020": {
+            "rows": 897145,
+            "tickers": 3934,
+            "days": 243,
+            "min_dt": "2020-01-02",
+            "max_dt": "2020-12-31"
+          },
+          "2021": {
+            "rows": 1013157,
+            "tickers": 4415,
+            "days": 243,
+            "min_dt": "2021-01-04",
+            "max_dt": "2021-12-31"
+          },
+          "2022": {
+            "rows": 1108044,
+            "tickers": 4760,
+            "days": 242,
+            "min_dt": "2022-01-04",
+            "max_dt": "2022-12-30"
+          },
+          "2023": {
+            "rows": 1181565,
+            "tickers": 4996,
+            "days": 242,
+            "min_dt": "2023-01-03",
+            "max_dt": "2023-12-29"
+          },
+          "2024": {
+            "rows": 1217114,
+            "tickers": 5073,
+            "days": 242,
+            "min_dt": "2024-01-02",
+            "max_dt": "2024-12-31"
+          },
+          "2025": {
+            "rows": 1241154,
+            "tickers": 5163,
+            "days": 243,
+            "min_dt": "2025-01-02",
+            "max_dt": "2025-12-31"
+          },
+          "2026": {
+            "rows": 1125345,
+            "tickers": 5216,
+            "days": 217,
+            "min_dt": "2026-01-05",
+            "max_dt": "2026-11-26"
+          }
+        }
+      },
+      "a_delisted_daily": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cn_hk_price_db/a_delisted_daily.parquet",
+        "size_mb": 16.27,
+        "columns": {
+          "date": "timestamp[ns]",
+          "ticker": "string",
+          "open": "double",
+          "high": "double",
+          "low": "double",
+          "close": "double",
+          "adj_close": "double",
+          "volume": "double",
+          "amount": "double",
+          "oshare": "double",
+          "turn": "double",
+          "qfq_factor": "double"
+        },
+        "total_rows": 480688,
+        "total_tickers": 255,
+        "total_dates": 2802,
+        "min_date": "2015-01-05",
+        "max_date": "2026-07-16",
+        "window_2015_2026_11_26": {
+          "rows": 480688,
+          "tickers": 255,
+          "dates": 2802,
+          "min_date": "2015-01-05",
+          "max_date": "2026-07-16"
+        },
+        "null_pct_overall": {
+          "date": 0.0,
+          "ticker": 0.0,
+          "open": 0.0,
+          "high": 0.0,
+          "low": 0.0,
+          "close": 0.0,
+          "adj_close": 0.0,
+          "volume": 1.5561,
+          "amount": 1.5561,
+          "oshare": 11.0523,
+          "turn": 0.0,
+          "qfq_factor": 0.0
+        },
+        "null_pct_2015_2026": {
+          "date": 0.0,
+          "ticker": 0.0,
+          "open": 0.0,
+          "high": 0.0,
+          "low": 0.0,
+          "close": 0.0,
+          "adj_close": 0.0,
+          "volume": 1.5561,
+          "amount": 1.5561,
+          "oshare": 11.0523,
+          "turn": 0.0,
+          "qfq_factor": 0.0
+        },
+        "qfq_check": {
+          "max_abs_err_close_mul_qfq_vs_adj": 0.0,
+          "max_abs_err_close_div_qfq_vs_adj": 0.0,
+          "latest_date_qfq_eq_1_pct": 100.0
+        },
+        "mv_and_share_cols": [
+          "oshare"
+        ],
+        "oshare_stats": {
+          "oshare_non_null_pct_2015_2026": 88.948,
+          "oshare_gt0_pct_2015_2026": 88.948
+        },
+        "low_count_days_lt50pct_median": [
+          {
+            "date": "2026-06-26",
+            "tickers": 9
+          },
+          {
+            "date": "2026-06-29",
+            "tickers": 7
+          },
+          {
+            "date": "2026-06-30",
+            "tickers": 7
+          },
+          {
+            "date": "2026-07-01",
+            "tickers": 7
+          },
+          {
+            "date": "2026-07-02",
+            "tickers": 7
+          },
+          {
+            "date": "2026-07-03",
+            "tickers": 5
+          },
+          {
+            "date": "2026-07-06",
+            "tickers": 4
+          },
+          {
+            "date": "2026-07-07",
+            "tickers": 4
+          },
+          {
+            "date": "2026-07-08",
+            "tickers": 4
+          },
+          {
+            "date": "2026-07-09",
+            "tickers": 4
+          },
+          {
+            "date": "2026-07-10",
+            "tickers": 3
+          },
+          {
+            "date": "2026-07-13",
+            "tickers": 3
+          },
+          {
+            "date": "2026-07-14",
+            "tickers": 1
+          },
+          {
+            "date": "2026-07-15",
+            "tickers": 1
+          },
+          {
+            "date": "2026-07-16",
+            "tickers": 1
+          }
+        ],
+        "yearly_2015_2026": {
+          "2015": {
+            "rows": 56340,
+            "tickers": 239,
+            "days": 244,
+            "min_dt": "2015-01-05",
+            "max_dt": "2015-12-31"
+          },
+          "2016": {
+            "rows": 56648,
+            "tickers": 234,
+            "days": 244,
+            "min_dt": "2016-01-04",
+            "max_dt": "2016-12-30"
+          },
+          "2017": {
+            "rows": 57190,
+            "tickers": 240,
+            "days": 244,
+            "min_dt": "2017-01-03",
+            "max_dt": "2017-12-29"
+          },
+          "2018": {
+            "rows": 57158,
+            "tickers": 237,
+            "days": 243,
+            "min_dt": "2018-01-02",
+            "max_dt": "2018-12-28"
+          },
+          "2019": {
+            "rows": 55608,
+            "tickers": 232,
+            "days": 244,
+            "min_dt": "2019-01-02",
+            "max_dt": "2019-12-31"
+          },
+          "2020": {
+            "rows": 52310,
+            "tickers": 223,
+            "days": 243,
+            "min_dt": "2020-01-02",
+            "max_dt": "2020-12-31"
+          },
+          "2021": {
+            "rows": 47609,
+            "tickers": 208,
+            "days": 243,
+            "min_dt": "2021-01-04",
+            "max_dt": "2021-12-31"
+          },
+          "2022": {
+            "rows": 39891,
+            "tickers": 189,
+            "days": 242,
+            "min_dt": "2022-01-04",
+            "max_dt": "2022-12-30"
+          },
+          "2023": {
+            "rows": 29741,
+            "tickers": 146,
+            "days": 242,
+            "min_dt": "2023-01-03",
+            "max_dt": "2023-12-29"
+          },
+          "2024": {
+            "rows": 18388,
+            "tickers": 101,
+            "days": 242,
+            "min_dt": "2024-01-02",
+            "max_dt": "2024-12-31"
+          },
+          "2025": {
+            "rows": 7969,
+            "tickers": 49,
+            "days": 243,
+            "min_dt": "2025-01-02",
+            "max_dt": "2025-12-31"
+          },
+          "2026": {
+            "rows": 1836,
+            "tickers": 19,
+            "days": 128,
+            "min_dt": "2026-01-05",
+            "max_dt": "2026-07-16"
+          }
+        }
+      },
+      "bj_daily": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cn_hk_price_db/bj_daily.parquet",
+        "size_mb": 9.78,
+        "columns": {
+          "date": "timestamp[ns]",
+          "ticker": "string",
+          "open": "double",
+          "high": "double",
+          "low": "double",
+          "close": "double",
+          "adj_close": "double",
+          "volume": "double",
+          "amount": "double",
+          "oshare": "double",
+          "turn": "double",
+          "qfq_factor": "double"
+        },
+        "total_rows": 287692,
+        "total_tickers": 342,
+        "total_dates": 2916,
+        "min_date": "2011-12-12",
+        "max_date": "2026-09-08",
+        "window_2015_2026_11_26": {
+          "rows": 287594,
+          "tickers": 342,
+          "dates": 2833,
+          "min_date": "2015-01-06",
+          "max_date": "2026-09-08"
+        },
+        "null_pct_overall": {
+          "date": 0.0,
+          "ticker": 0.0,
+          "open": 0.0,
+          "high": 0.0,
+          "low": 0.0,
+          "close": 0.0,
+          "adj_close": 0.0,
+          "volume": 0.0,
+          "amount": 0.0,
+          "oshare": 0.0,
+          "turn": 0.0,
+          "qfq_factor": 0.0
+        },
+        "null_pct_2015_2026": {
+          "date": 0.0,
+          "ticker": 0.0,
+          "open": 0.0,
+          "high": 0.0,
+          "low": 0.0,
+          "close": 0.0,
+          "adj_close": 0.0,
+          "volume": 0.0,
+          "amount": 0.0,
+          "oshare": 0.0,
+          "turn": 0.0,
+          "qfq_factor": 0.0
+        },
+        "qfq_check": {
+          "max_abs_err_close_mul_qfq_vs_adj": 538.333982,
+          "max_abs_err_close_div_qfq_vs_adj": 0.0,
+          "latest_date_qfq_eq_1_pct": 100.0
+        },
+        "mv_and_share_cols": [
+          "oshare"
+        ],
+        "oshare_stats": {
+          "oshare_non_null_pct_2015_2026": 100.0,
+          "oshare_gt0_pct_2015_2026": 100.0
+        },
+        "low_count_days_lt50pct_median": [
+          {
+            "date": "2020-06-19",
+            "tickers": 19
+          },
+          {
+            "date": "2020-06-30",
+            "tickers": 18
+          },
+          {
+            "date": "2020-07-01",
+            "tickers": 18
+          },
+          {
+            "date": "2020-07-02",
+            "tickers": 18
+          },
+          {
+            "date": "2020-07-03",
+            "tickers": 19
+          },
+          {
+            "date": "2020-07-06",
+            "tickers": 19
+          },
+          {
+            "date": "2020-07-08",
+            "tickers": 18
+          },
+          {
+            "date": "2020-07-09",
+            "tickers": 20
+          },
+          {
+            "date": "2020-07-15",
+            "tickers": 20
+          },
+          {
+            "date": "2020-07-17",
+            "tickers": 19
+          },
+          {
+            "date": "2020-07-20",
+            "tickers": 17
+          },
+          {
+            "date": "2020-07-21",
+            "tickers": 17
+          },
+          {
+            "date": "2020-07-22",
+            "tickers": 18
+          },
+          {
+            "date": "2020-07-23",
+            "tickers": 16
+          },
+          {
+            "date": "2020-07-24",
+            "tickers": 17
+          }
+        ],
+        "yearly_2015_2026": {
+          "2015": {
+            "rows": 1785,
+            "tickers": 26,
+            "days": 241,
+            "min_dt": "2015-01-06",
+            "max_dt": "2015-12-31"
+          },
+          "2016": {
+            "rows": 4282,
+            "tickers": 47,
+            "days": 240,
+            "min_dt": "2016-01-04",
+            "max_dt": "2016-12-30"
+          },
+          "2017": {
+            "rows": 3784,
+            "tickers": 54,
+            "days": 244,
+            "min_dt": "2017-01-03",
+            "max_dt": "2017-12-29"
+          },
+          "2018": {
+            "rows": 2836,
+            "tickers": 58,
+            "days": 243,
+            "min_dt": "2018-01-02",
+            "max_dt": "2018-12-28"
+          },
+          "2019": {
+            "rows": 3847,
+            "tickers": 59,
+            "days": 244,
+            "min_dt": "2019-01-02",
+            "max_dt": "2019-12-31"
+          },
+          "2020": {
+            "rows": 7927,
+            "tickers": 66,
+            "days": 243,
+            "min_dt": "2020-01-02",
+            "max_dt": "2020-12-31"
+          },
+          "2021": {
+            "rows": 13260,
+            "tickers": 77,
+            "days": 243,
+            "min_dt": "2021-01-04",
+            "max_dt": "2021-12-31"
+          },
+          "2022": {
+            "rows": 24291,
+            "tickers": 160,
+            "days": 242,
+            "min_dt": "2022-01-04",
+            "max_dt": "2022-12-30"
+          },
+          "2023": {
+            "rows": 48550,
+            "tickers": 237,
+            "days": 242,
+            "min_dt": "2023-01-03",
+            "max_dt": "2023-12-29"
+          },
+          "2024": {
+            "rows": 59965,
+            "tickers": 260,
+            "days": 242,
+            "min_dt": "2024-01-02",
+            "max_dt": "2024-12-31"
+          },
+          "2025": {
+            "rows": 65373,
+            "tickers": 286,
+            "days": 243,
+            "min_dt": "2025-01-02",
+            "max_dt": "2025-12-31"
+          },
+          "2026": {
+            "rows": 51694,
+            "tickers": 342,
+            "days": 166,
+            "min_dt": "2026-01-05",
+            "max_dt": "2026-09-08"
+          }
+        }
+      },
+      "hk_daily": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cn_hk_price_db/hk_daily.parquet",
+        "size_mb": 148.14,
+        "columns": {
+          "date": "timestamp[ns]",
+          "ticker": "string",
+          "open": "double",
+          "high": "double",
+          "low": "double",
+          "close": "double",
+          "adj_close": "double",
+          "volume": "double",
+          "amount": "double",
+          "oshare": "double",
+          "turn": "double",
+          "qfq_factor": "double"
+        },
+        "total_rows": 8478565,
+        "total_tickers": 2784,
+        "total_dates": 6987,
+        "min_date": "1998-06-01",
+        "max_date": "2026-09-08",
+        "window_2015_2026_11_26": {
+          "rows": 5010074,
+          "tickers": 2784,
+          "dates": 2874,
+          "min_date": "2015-01-02",
+          "max_date": "2026-09-08"
+        },
+        "null_pct_overall": {
+          "date": 0.0,
+          "ticker": 0.0,
+          "open": 0.0,
+          "high": 0.0,
+          "low": 0.0,
+          "close": 0.0,
+          "adj_close": 0.0,
+          "volume": 0.0,
+          "amount": 0.0,
+          "oshare": 100.0,
+          "turn": 100.0,
+          "qfq_factor": 0.0
+        },
+        "null_pct_2015_2026": {
+          "date": 0.0,
+          "ticker": 0.0,
+          "open": 0.0,
+          "high": 0.0,
+          "low": 0.0,
+          "close": 0.0,
+          "adj_close": 0.0,
+          "volume": 0.0,
+          "amount": 0.0,
+          "oshare": 100.0,
+          "turn": 100.0,
+          "qfq_factor": 0.0
+        },
+        "qfq_check": {
+          "max_abs_err_close_mul_qfq_vs_adj": 0.0,
+          "max_abs_err_close_div_qfq_vs_adj": 15770.163232,
+          "latest_date_qfq_eq_1_pct": 98.85
+        },
+        "mv_and_share_cols": [
+          "oshare"
+        ],
+        "oshare_stats": {
+          "oshare_non_null_pct_2015_2026": 0.0,
+          "oshare_gt0_pct_2015_2026": 0.0
+        },
+        "low_count_days_lt50pct_median": [],
+        "yearly_2015_2026": {
+          "2015": {
+            "rows": 327339,
+            "tickers": 1463,
+            "days": 247,
+            "min_dt": "2015-01-02",
+            "max_dt": "2015-12-31"
+          },
+          "2016": {
+            "rows": 335720,
+            "tickers": 1567,
+            "days": 245,
+            "min_dt": "2016-01-04",
+            "max_dt": "2016-12-30"
+          },
+          "2017": {
+            "rows": 369098,
+            "tickers": 1698,
+            "days": 246,
+            "min_dt": "2017-01-03",
+            "max_dt": "2017-12-29"
+          },
+          "2018": {
+            "rows": 389505,
+            "tickers": 1891,
+            "days": 246,
+            "min_dt": "2018-01-02",
+            "max_dt": "2018-12-31"
+          },
+          "2019": {
+            "rows": 402270,
+            "tickers": 2060,
+            "days": 246,
+            "min_dt": "2019-01-02",
+            "max_dt": "2019-12-31"
+          },
+          "2020": {
+            "rows": 432297,
+            "tickers": 2202,
+            "days": 248,
+            "min_dt": "2020-01-02",
+            "max_dt": "2020-12-31"
+          },
+          "2021": {
+            "rows": 522493,
+            "tickers": 2307,
+            "days": 247,
+            "min_dt": "2021-01-04",
+            "max_dt": "2021-12-31"
+          },
+          "2022": {
+            "rows": 437283,
+            "tickers": 2371,
+            "days": 246,
+            "min_dt": "2022-01-03",
+            "max_dt": "2022-12-30"
+          },
+          "2023": {
+            "rows": 436676,
+            "tickers": 2477,
+            "days": 243,
+            "min_dt": "2023-01-03",
+            "max_dt": "2023-12-29"
+          },
+          "2024": {
+            "rows": 467314,
+            "tickers": 2549,
+            "days": 246,
+            "min_dt": "2024-01-02",
+            "max_dt": "2024-12-31"
+          },
+          "2025": {
+            "rows": 516198,
+            "tickers": 2670,
+            "days": 246,
+            "min_dt": "2025-01-02",
+            "max_dt": "2025-12-31"
+          },
+          "2026": {
+            "rows": 373881,
+            "tickers": 2784,
+            "days": 168,
+            "min_dt": "2026-01-02",
+            "max_dt": "2026-09-08"
+          }
+        }
+      },
+      "overlap_a_vs_delisted": {
+        "a_daily_tickers": 5216,
+        "a_delisted_tickers": 255,
+        "overlap_tickers": [],
+        "overlap_count": 0,
+        "union_count": 5471
+      }
+    },
+    "price_details": {
+      "a_daily_pre2015_rows": 5661597,
+      "a_daily_2015plus_rows": 11200887,
+      "oshare_check": {
+        "300308": {
+          "last_dt": "2026-11-26",
+          "last_close": 430.18,
+          "last_adj_close": 430.18,
+          "last_qfq": 1.0,
+          "last_oshare": 1109937003.0,
+          "last_turn": 0.0417,
+          "last_vol": 46271300.0,
+          "implied_float_shares_from_vol_turn": 1109623501.2,
+          "oshare_circ_mv_yi": 4774.73,
+          "first15_dt": "2015-01-05",
+          "first15_close": 8.99,
+          "first15_adj": 4.481205782722635,
+          "first15_qfq": 2.006156475710421
+        },
+        "300750": {
+          "last_dt": "2026-11-26",
+          "last_close": 204.22,
+          "last_adj_close": 204.22,
+          "last_qfq": 1.0,
+          "last_oshare": 4260196510.0,
+          "last_turn": 0.0151,
+          "last_vol": 64201800.0,
+          "implied_float_shares_from_vol_turn": 4251774834.4,
+          "oshare_circ_mv_yi": 8700.17,
+          "first15_dt": "2018-06-11",
+          "first15_close": 36.2,
+          "first15_adj": 18.499153087534985,
+          "first15_qfq": 1.9568463393274
+        },
+        "601012": {
+          "last_dt": "2026-11-26",
+          "last_close": 10.69,
+          "last_adj_close": 10.69,
+          "last_qfq": 1.0,
+          "last_oshare": 7578061602.0,
+          "last_turn": 0.0083,
+          "last_vol": 62680200.0,
+          "implied_float_shares_from_vol_turn": 7551831325.3,
+          "oshare_circ_mv_yi": 810.09,
+          "first15_dt": "2015-01-05",
+          "first15_close": 21.2,
+          "first15_adj": 1.957601818812313,
+          "first15_qfq": 10.829577187899298
+        },
+        "603629": {
+          "last_dt": "2026-11-26",
+          "last_close": 56.68,
+          "last_adj_close": 56.68,
+          "last_qfq": 1.0,
+          "last_oshare": 360723399.99999994,
+          "last_turn": 0.0858,
+          "last_vol": 30935500.0,
+          "implied_float_shares_from_vol_turn": 360553613.1,
+          "oshare_circ_mv_yi": 204.46,
+          "first15_dt": "2018-12-24",
+          "first15_close": 27.78,
+          "first15_adj": 9.692357237534674,
+          "first15_qfq": 2.8661758248467177
+        }
+      },
+      "delisted_qfq_stats": {
+        "min_qfq": 1.0,
+        "max_qfq": 1.0,
+        "pct_qfq_eq1": 100.0,
+        "del_2015_tickers": 239,
+        "del_2025_tickers": 49,
+        "del_2026_tickers": 19,
+        "sample_delisted": {
+          "000004.SZ": {
+            "min": "2015-01-05",
+            "max": "2026-07-13",
+            "count": 2799
+          },
+          "000005.SZ": {
+            "min": "2015-01-05",
+            "max": "2024-04-26",
+            "count": 2265
+          },
+          "000018.SZ": {
+            "min": "2015-01-05",
+            "max": "2020-01-07",
+            "count": 1223
+          },
+          "000022.SZ": {
+            "min": "2015-01-05",
+            "max": "2018-12-25",
+            "count": 972
+          },
+          "000023.SZ": {
+            "min": "2015-01-05",
+            "max": "2024-09-02",
+            "count": 2352
+          }
+        }
+      },
+      "a_cal_2021_2026_days": 1429,
+      "a_cal_2018_0403_2026_days": 2099
+    },
+    "critical_findings": [
+      "a_daily与a_delisted_daily零代码重叠(overlap=0)，合并母体共5471只A股(5216只沪深在市+255只退市)，2015-01-01至2026-11-26共11,681,575行。",
+      "a_daily(沪深)与bj_daily(北交所)实测adj_close == close / qfq_factor(最大绝对误差0.0)，与README.html中close * qfq_factor相反，用错将导致历史收益率严重失真；hk_daily实测为adj_close == close * qfq_factor。",
+      "a_delisted_daily中qfq_factor 100%等于1.0(adj_close==close，即退市库为不复权原价)，且oshare缺失率11.0523%、volume/amount缺失率1.5561%。",
+      "无total_mv和circ_mv原生列；a_daily含流通股本oshare(2015至2026缺失率0.0132%)，经300308/300750/601012/603629实测close*oshare/1e8等于流通市值(亿元)，且oshare与volume/turn偏差小于0.4%；总市值total_mv与总股本本地缺失。",
+      "bj_daily(342只，止于2026-09-08)与hk_daily(2784只，止于2026-09-08)均滞后未同步至2026-11-26。"
+    ]
+  },
+  "section2_fundamentals_valuation_flow_inventory": {
+    "local_existing_assets": {
+      "industry_shenwan_2021_pit": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtest/2026-10-08-sector/sw_stock.xls",
+        "size_kb": 1139.0,
+        "rows": 12925,
+        "columns": [
+          "股票代码",
+          "计入日期",
+          "行业代码",
+          "更新日期"
+        ],
+        "unique_codes": 5930,
+        "min_in_date": "1990-01-01",
+        "max_in_date": "2026-09-24",
+        "target_16_hits": {
+          "300308": {
+            "rows": 4,
+            "latest_name": "",
+            "latest_ind_code": "730204",
+            "latest_in_dt": "2021-07-30"
+          },
+          "300394": {
+            "rows": 3,
+            "latest_name": "",
+            "latest_ind_code": "730204",
+            "latest_in_dt": "2021-07-30"
+          },
+          "300502": {
+            "rows": 3,
+            "latest_name": "",
+            "latest_ind_code": "730204",
+            "latest_in_dt": "2021-07-30"
+          },
+          "300570": {
+            "rows": 2,
+            "latest_name": "",
+            "latest_ind_code": "730204",
+            "latest_in_dt": "2021-07-30"
+          },
+          "002428": {
+            "rows": 2,
+            "latest_name": "",
+            "latest_ind_code": "240504",
+            "latest_in_dt": "2014-02-21"
+          },
+          "603678": {
+            "rows": 3,
+            "latest_name": "",
+            "latest_ind_code": "650501",
+            "latest_in_dt": "2021-07-30"
+          },
+          "300408": {
+            "rows": 1,
+            "latest_name": "",
+            "latest_ind_code": "270203",
+            "latest_in_dt": "2014-01-25"
+          },
+          "688183": {
+            "rows": 1,
+            "latest_name": "",
+            "latest_ind_code": "270202",
+            "latest_in_dt": "2021-02-05"
+          },
+          "002463": {
+            "rows": 2,
+            "latest_name": "",
+            "latest_ind_code": "270202",
+            "latest_in_dt": "2011-10-10"
+          },
+          "002938": {
+            "rows": 1,
+            "latest_name": "",
+            "latest_ind_code": "270202",
+            "latest_in_dt": "2018-09-18"
+          },
+          "603186": {
+            "rows": 1,
+            "latest_name": "",
+            "latest_ind_code": "270202",
+            "latest_in_dt": "2016-12-19"
+          },
+          "688146": {
+            "rows": 1,
+            "latest_name": "",
+            "latest_ind_code": "270103",
+            "latest_in_dt": "2023-03-31"
+          },
+          "603629": {
+            "rows": 2,
+            "latest_name": "",
+            "latest_ind_code": "270504",
+            "latest_in_dt": "2021-07-30"
+          },
+          "002929": {
+            "rows": 2,
+            "latest_name": "",
+            "latest_ind_code": "730103",
+            "latest_in_dt": "2021-07-30"
+          },
+          "300750": {
+            "rows": 2,
+            "latest_name": "",
+            "latest_ind_code": "630701",
+            "latest_in_dt": "2021-07-30"
+          },
+          "601012": {
+            "rows": 4,
+            "latest_name": "",
+            "latest_ind_code": "630502",
+            "latest_in_dt": "2022-07-29"
+          }
+        }
+      },
+      "industry_shenwan_code_table": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtest/2026-10-08-sector/sw_code.xls",
+        "size_kb": 72.0,
+        "rows": 511,
+        "columns": [
+          "行业代码",
+          "一级行业名称",
+          "二级行业名称",
+          "三级行业名称"
+        ]
+      },
+      "industry_csrc_pit_clean": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/csrc_industry_pit_clean.csv",
+        "size_kb": 645.6,
+        "rows": 6474,
+        "columns": [
+          "code",
+          "sec_code",
+          "code_name",
+          "industry",
+          "industryClassification",
+          "start_date",
+          "end_date"
+        ],
+        "unique_codes": 5558,
+        "start_date_min": "2021-01-01",
+        "start_date_max": "2026-11-12",
+        "end_date_min": "2021-01-04",
+        "end_date_max": "2026-11-16",
+        "target_16_hits": {
+          "300308": 1,
+          "300394": 1,
+          "300502": 1,
+          "300570": 1,
+          "002428": 1,
+          "603678": 1,
+          "300408": 1,
+          "688183": 1,
+          "002463": 1,
+          "002938": 1,
+          "603186": 1,
+          "688146": 1,
+          "603629": 1,
+          "002929": 1,
+          "300750": 1,
+          "601012": 1
+        }
+      },
+      "industry_csrc_l2_snapshot": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/csrc_industry_l2.csv",
+        "size_kb": 459.0,
+        "rows": 5558,
+        "columns": [
+          "updateDate",
+          "code",
+          "code_name",
+          "industry",
+          "industryClassification"
+        ],
+        "unique_codes": 5558,
+        "target_16_hits": {
+          "300308": 1,
+          "300394": 1,
+          "300502": 1,
+          "300570": 1,
+          "002428": 1,
+          "603678": 1,
+          "300408": 1,
+          "688183": 1,
+          "002463": 1,
+          "002938": 1,
+          "603186": 1,
+          "688146": 1,
+          "603629": 1,
+          "002929": 1,
+          "300750": 1,
+          "601012": 1
+        }
+      },
+      "fundamentals_recent_only_q1_2026": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtest/2026-08-24/fundamentals_q1_2026.csv",
+        "size_kb": 955.4,
+        "rows": 5901,
+        "columns": [
+          "序号",
+          "股票代码",
+          "股票简称",
+          "每股收益",
+          "营业总收入-营业总收入",
+          "营业总收入-同比增长",
+          "营业总收入-季度环比增长",
+          "净利润-净利润",
+          "净利润-同比增长",
+          "净利润-季度环比增长",
+          "每股净资产",
+          "净资产收益率",
+          "每股经营现金流量",
+          "销售毛利率",
+          "所处行业",
+          "最新公告日期"
+        ]
+      },
+      "fundamentals_recent_only_h1_2026": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtest/2026-08-24/fundamentals_h1_2026.csv",
+        "size_kb": 6.1,
+        "rows": 36,
+        "columns": [
+          "序号",
+          "股票代码",
+          "股票简称",
+          "每股收益",
+          "营业总收入-营业总收入",
+          "营业总收入-同比增长",
+          "营业总收入-季度环比增长",
+          "净利润-净利润",
+          "净利润-同比增长",
+          "净利润-季度环比增长",
+          "每股净资产",
+          "净资产收益率",
+          "每股经营现金流量",
+          "销售毛利率",
+          "所处行业",
+          "最新公告日期"
+        ]
+      },
+      "fundamentals_recent_only_yjbb_20260630": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtest/2026-08-24/yjbb_20260630_raw.csv",
+        "size_kb": 584.3,
+        "rows": 4004,
+        "columns": [
+          "序号",
+          "股票代码",
+          "股票简称",
+          "每股收益",
+          "营业总收入-营业总收入",
+          "营业总收入-同比增长",
+          "营业总收入-季度环比增长",
+          "净利润-净利润",
+          "净利润-同比增长",
+          "净利润-季度环比增长",
+          "每股净资产",
+          "净资产收益率",
+          "每股经营现金流量",
+          "销售毛利率",
+          "所处行业",
+          "最新公告日期"
+        ]
+      },
+      "lhb_buy_2021_2026": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtest/2026-10-20-lhasa/lhb_buy.parquet",
+        "size_mb": 14.7,
+        "rows_meta": 542283,
+        "columns": [
+          "TRADE_DATE",
+          "SECURITY_CODE",
+          "OPERATEDEPT_CODE",
+          "OPERATEDEPT_NAME",
+          "BUY",
+          "SELL",
+          "NET",
+          "EXPLANATION",
+          "CHANGE_TYPE",
+          "CHANGE_RATE",
+          "CLOSE_PRICE",
+          "TRADE_ID"
+        ]
+      },
+      "lhb_sell_2021_2026": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtest/2026-10-20-lhasa/lhb_sell.parquet",
+        "size_mb": 14.758,
+        "rows_meta": 542377,
+        "columns": [
+          "TRADE_DATE",
+          "SECURITY_CODE",
+          "OPERATEDEPT_CODE",
+          "OPERATEDEPT_NAME",
+          "BUY",
+          "SELL",
+          "NET",
+          "EXPLANATION",
+          "CHANGE_TYPE",
+          "CHANGE_RATE",
+          "CLOSE_PRICE",
+          "TRADE_ID"
+        ]
+      },
+      "lhb_clean_5y": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/rd016_famous_youzi_seats_20261117/clean_lhb_5y.parquet",
+        "size_mb": 26.011,
+        "rows_meta": 886463,
+        "columns": [
+          "TRADE_DATE",
+          "SECURITY_CODE",
+          "OPERATEDEPT_CODE",
+          "OPERATEDEPT_NAME",
+          "BUY",
+          "SELL",
+          "NET",
+          "EXPLANATION",
+          "TRADE_ID",
+          "side",
+          "date",
+          "stock_code",
+          "is_three",
+          "dept_code",
+          "dept_name"
+        ],
+        "date_col": "date",
+        "min_date": "2021-01-04",
+        "max_date": "2026-11-17",
+        "unique_dates": 1422
+      },
+      "lhb_org_daily_2020_2026": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/output/csrc_policy_100factors_20261114/national_team/v3_cache/lhb_org_daily_2020_2026.parquet",
+        "size_mb": 0.059,
+        "rows_meta": 1670,
+        "columns": [
+          "date",
+          "lhb_n",
+          "lhb_buy_yi",
+          "lhb_sell_yi",
+          "lhb_net_yi"
+        ],
+        "date_col": "date",
+        "min_date": "2020-01-02",
+        "max_date": "2026-11-24",
+        "unique_dates": 1670
+      },
+      "lhb_inst_seat_summary": {
+        "lhb_buy_inst_rows": 70417,
+        "lhb_sell_inst_rows": 81125,
+        "lhb_buy_inst_codes": 5052
+      },
+      "top10_freeholders_00_60_only": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/sandbox_lab/pit_top10_freeholders_cache.json",
+        "size_mb": 157.04,
+        "codes_count": 1355,
+        "prefix_counts": {
+          "00": 700,
+          "60": 655
+        },
+        "sample_key": "000010",
+        "sample_val": [
+          {
+            "SECUCODE": "000010.SZ",
+            "SECURITY_CODE": "000010",
+            "END_DATE": "2026-09-30 00:00:00",
+            "NOTICE_DATE": "2026-10-30 00:00:00",
+            "HOLDER_NAME": "湖南钜银私募基金管理有限公司-湖南钜银文丰一号私募证券投资基金",
+            "HOLD_NUM": 48837579,
+            "FREE_HOLDNUM_RATIO": 5.133000491569,
+            "HOLDER_RANK": 2,
+            "HOLDER_TYPE": "私募基金"
+          },
+          {
+            "SECUCODE": "000010.SZ",
+            "SECURITY_CODE": "000010",
+            "END_DATE": "2026-09-30 00:00:00",
+            "NOTICE_DATE": "2026-10-30 00:00:00",
+            "HOLDER_NAME": "张翠娜",
+            "HOLD_NUM": 21597400,
+            "FREE_HOLDNUM_RATIO": 2.269962334059,
+            "HOLDER_RANK": 5,
+            "HOLDER_TYPE": "个人"
+          }
+        ],
+        "min_date": null,
+        "max_date": null,
+        "unique_dates": 0,
+        "target_16_hits": {
+          "002428": {
+            "records": 500,
+            "min_dt": null,
+            "max_dt": null
+          },
+          "002463": {
+            "records": 500,
+            "min_dt": null,
+            "max_dt": null
+          },
+          "603186": {
+            "records": 420,
+            "min_dt": null,
+            "max_dt": null
+          },
+          "603629": {
+            "records": 330,
+            "min_dt": null,
+            "max_dt": null
+          },
+          "002929": {
+            "records": 370,
+            "min_dt": null,
+            "max_dt": null
+          }
+        }
+      },
+      "margin_market_sh_2010_2026": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/china_policy_macro_rd027/raw_cache/macro_china_market_margin_sh.parquet",
+        "size_mb": 0.212,
+        "rows_meta": 4027,
+        "columns": [
+          "日期",
+          "融资买入额",
+          "融资余额",
+          "融券卖出量",
+          "融券余量",
+          "融券余额",
+          "融资融券余额"
+        ],
+        "date_col": "日期",
+        "min_date": "2010-03-31",
+        "max_date": "2026-11-05",
+        "unique_dates": 4027
+      },
+      "margin_market_sz_2010_2026": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/china_policy_macro_rd027/raw_cache/macro_china_market_margin_sz.parquet",
+        "size_mb": 0.185,
+        "rows_meta": 3829,
+        "columns": [
+          "日期",
+          "融资买入额",
+          "融资余额",
+          "融券卖出量",
+          "融券余量",
+          "融券余额",
+          "融资融券余额"
+        ],
+        "date_col": "日期",
+        "min_date": "2010-03-31",
+        "max_date": "2026-11-05",
+        "unique_dates": 3829
+      },
+      "margin_account_info_2012_2026": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/china_policy_macro_rd027/raw_cache/stock_margin_account_info.parquet",
+        "size_mb": 0.222,
+        "rows_meta": 3435,
+        "columns": [
+          "日期",
+          "融资余额",
+          "融券余额",
+          "融资买入额",
+          "融券卖出额",
+          "证券公司数量",
+          "营业部数量",
+          "个人投资者数量",
+          "机构投资者数量",
+          "参与交易的投资者数量",
+          "有融资融券负债的投资者数量",
+          "担保物总价值",
+          "平均维持担保比例"
+        ],
+        "date_col": "日期",
+        "min_date": "2012-09-27",
+        "max_date": "2026-11-24",
+        "unique_dates": 3435
+      },
+      "margin_eligibility_rd049_cache": {
+        "exists": true,
+        "size_mb": 9.13,
+        "sz_dates_count": 359,
+        "sz_min": "2021-11-15",
+        "sz_max": "2026-11-11",
+        "sh_dates_count": 189,
+        "sh_min": "2021-11-18",
+        "sh_max": "2026-11-02"
+      },
+      "northbound_market_hist_em": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/china_policy_macro_rd027/raw_cache/stock_hsgt_hist_em.parquet",
+        "size_mb": 0.2,
+        "rows_meta": 2796,
+        "columns": [
+          "日期",
+          "当日成交净买额",
+          "买入成交额",
+          "卖出成交额",
+          "历史累计净买额",
+          "当日资金流入",
+          "当日余额",
+          "持股市值",
+          "领涨股",
+          "领涨股-涨跌幅",
+          "沪深300",
+          "沪深300-涨跌幅",
+          "领涨股-代码"
+        ],
+        "date_col": "日期",
+        "min_date": "2014-11-17",
+        "max_date": "2026-11-24",
+        "unique_dates": 2796
+      },
+      "etf_pit_daily_2020_2026": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/rd050_etf_auction_6strat_20261127/etf_pit_daily.parquet",
+        "size_mb": 8.027,
+        "rows_meta": 115943,
+        "columns": [
+          "dt",
+          "code",
+          "name",
+          "grp",
+          "fallback_code",
+          "open_qfq",
+          "high_qfq",
+          "low_qfq",
+          "close_qfq",
+          "volume",
+          "open_raw",
+          "close_raw",
+          "prev_close_qfq",
+          "prev_close_raw",
+          "etf_open_pct_qfq",
+          "etf_open_pct_raw",
+          "etf_intraday_ret",
+          "etf_ret_t1",
+          "etf_ret_5d",
+          "bar_idx",
+          "list_dt",
+          "pit_eligible",
+          "is_corp_action",
+          "etf_open_pct",
+          "csi1000_open_pct",
+          "csi300_open_pct",
+          "etf_open_ex_1000",
+          "etf_open_ex_300"
+        ],
+        "date_col": "dt",
+        "min_date": "2020-01-02",
+        "max_date": "2026-11-26",
+        "unique_dates": 1672,
+        "code_col": "code",
+        "unique_codes": 86,
+        "target_16_hits": {}
+      },
+      "etf_national_team_daily_2010_2026": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/output/csrc_policy_100factors_20261114/national_team/etf_national_team_daily.parquet",
+        "size_mb": 0.922,
+        "rows_meta": 4096,
+        "columns": [
+          "date",
+          "etf_tot_amt_yi",
+          "etf_net_flow_yi",
+          "etf_nt_weighted_flow_yi",
+          "etf_tot_aum_yi",
+          "etf_nt_weighted_aum_yi",
+          "etf_n_shares",
+          "etf_t1_flow_yi",
+          "etf_t2_flow_yi",
+          "etf_t3_flow_yi",
+          "etf_t1_wflow_yi",
+          "etf_t2_wflow_yi",
+          "etf_csi300_flow_yi",
+          "etf_sse50_flow_yi",
+          "etf_csi500_flow_yi",
+          "etf_csi1000_flow_yi",
+          "etf_chinext_flow_yi",
+          "etf_star50_flow_yi",
+          "etf_soetech_flow_yi",
+          "etf510300_close",
+          "etf510300_amt_yi",
+          "etf510300_amt_spike",
+          "etf510300_net_flow_yi",
+          "etf510300_flow_5d_yi",
+          "etf510300_aum_yi",
+          "etf510300_shares_wan",
+          "etf_amt_spike_20d",
+          "etf_net_flow_5d_yi",
+          "etf_net_flow_20d_yi",
+          "etf_nt_weighted_flow_5d_yi",
+          "etf_nt_weighted_flow_20d_yi",
+          "etf_300_minus_1000_flow_yi",
+          "etf_t1_minus_t2_flow_yi",
+          "etf_data_avail",
+          "nt_consec_buy_days",
+          "nt_tapering_stop"
+        ],
+        "date_col": "date",
+        "min_date": "2010-01-04",
+        "max_date": "2026-11-17",
+        "unique_dates": 4096
+      },
+      "etf_quarterly_scale_2004_2026": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/output/csrc_policy_100factors_20261114/national_team/etf_quarterly_scale.parquet",
+        "size_mb": 0.041,
+        "rows_meta": 1163,
+        "columns": [
+          "code",
+          "date",
+          "sub_yi",
+          "red_yi",
+          "shares_yi",
+          "nav_yi",
+          "inst_pct",
+          "retail_pct",
+          "internal_pct",
+          "total_shares_yi"
+        ],
+        "date_col": "date",
+        "min_date": "2004-12-30",
+        "max_date": "2026-09-30",
+        "unique_dates": 245,
+        "code_col": "code",
+        "unique_codes": 21,
+        "target_16_hits": {}
+      },
+      "reg_tox_notices_5y": {
+        "exists": true,
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/pit_reg_tox_notices_5y_complete.parquet",
+        "size_mb": 1.79,
+        "rows_meta": 44913,
+        "columns": [
+          "sec_code",
+          "pub_datetime_cst",
+          "title",
+          "adjunct_url"
+        ],
+        "code_col": "sec_code",
+        "unique_codes": 5421,
+        "target_16_hits": {
+          "603629": 18,
+          "601012": 12,
+          "300502": 10,
+          "300570": 9,
+          "688146": 8,
+          "603186": 8,
+          "300308": 7,
+          "300394": 7,
+          "002938": 6,
+          "002463": 6,
+          "002929": 5,
+          "603678": 3,
+          "300408": 3,
+          "300750": 3,
+          "688183": 2,
+          "002428": 1
+        }
+      }
+    },
+    "identified_gaps_and_verified_backfill_plans": [
+      {
+        "gap": "A股2015至2026全市场季度财务报表(利润表/资产负债表含合同负债预付款在建工程/现金流量表含CapEx/扣非净利/ROE/毛利率)",
+        "local_status": "缺失(本地仅存sim-portfolio/backtest/2026-08-24/下2025Q3至2026Q2四期yjbb简表)",
+        "smoke_tested_solution": "东财数据中心批量接口RPT_F10_FINANCE_GBALANCE / RPT_F10_FINANCE_GINCOME / RPT_F10_FINANCE_GCASHFLOW + ak.stock_yjbb_em(按REPORT_DATE分页拉全市场) + baostock query_profit_data/growth_data/balance_data兜底",
+        "smoke_result": "2015-03-31(3788~4051行)至2026-09-30(6796~6923行)全部实测连通，含NOTICE_DATE、CONTRACT_LIAB、PREPAYMENT、CIP、CONSTRUCT_LONG_ASSET、DEDUCT_PARENT_NETPROFIT、RESEARCH_EXPENSE；47个季度全量并发拉取仅需数分钟",
+        "pit_pitfall": "RPT_F10_FINANCE_*对同一(SECUCODE, REPORT_DATE)含追溯重述/IPO对比期行导致NOTICE_DATE延后(如2015Q1出现2016年NOTICE_DATE)，必须筛选合并报表并按最早NOTICE_DATE锚定PIT"
+      },
+      {
+        "gap": "2015至2026业绩预告(含业绩变动幅度与公告日期)",
+        "local_status": "本地无结构化表(cninfo_notices_5y_pit.db有2021至2026年68801条预告快报标题但缺2015至2020及结构化幅度)",
+        "smoke_tested_solution": "ak.stock_yjyg_em(date=YYYYMMDD)按季度批量拉取",
+        "smoke_result": "20150331(1406行,1.22s)、20251231(7829行,2.95s)、20260930(543行,0.60s)全部连通且自带公告日期",
+        "pit_pitfall": "需按公告日期<=信号日过滤，区分一季报/中报/三季报/年报预告"
+      },
+      {
+        "gap": "全市场2015至2026日频估值(PE_TTM/PB/PS_TTM/总股本/total_mv)",
+        "local_status": "完全缺失(a_daily仅含流通股本oshare)",
+        "smoke_tested_solution": "baostock query_history_k_data_plus(含date,close,peTTM,pbMRQ,psTTM,pcfNcfTTM,isST)补2015至2026全市场估值与isST，叠加baostock query_profit_data的totalShare与ak.stock_value_em(2018-01-02起日频总市值/PE/PB/PS/PEG)双源交叉校验",
+        "smoke_result": "baostock 2015-01-05至2026-11-26实测0.46s连通；stock_value_em 2018-01-02至2026-11-26实测0.50s返回2159行；stock_a_indicator_lg在新版akshare已下线不可用",
+        "pit_pitfall": "baostock约5400只单线程全拉较慢，建议用4至8个独立子进程分片并优先拉取中证全指/活跃样本池"
+      },
+      {
+        "gap": "2015至2026季度公募基金持仓(家数/持股数/占流通股比)",
+        "local_status": "完全缺失(本地仅pit_top10_freeholders_cache.json含00/60主板十大流通股东且30/688科创创业板覆盖为0)",
+        "smoke_tested_solution": "ak.stock_report_fund_hold(symbol='基金持仓', date=YYYYMMDD)按季批量拉取全市场",
+        "smoke_result": "20150331(2106行,2.40s)、20250930(3767行,3.25s)、20260930(3863行,3.47s)实测全通；单季仅需1次接口调用",
+        "pit_pitfall": "该接口不返回披露日，且Q1/Q3仅为前十大重仓、Q2/Q4含全持仓；必须强制硬延迟至财报披露截止日后可用(Q1->04-30, Q2->08-31, Q3->10-31, Q4->次年03-31)"
+      },
+      {
+        "gap": "个股级2015至2026融资融券余额与买入额",
+        "local_status": "缺失(本地仅市场汇总parquet及rd049标的名录缓存)",
+        "smoke_tested_solution": "ak.stock_margin_detail_sse(date)与ak.stock_margin_detail_szse(date)按交易日拉取(可用交易所直连并发加速)",
+        "smoke_result": "20150105(沪508行/深404行)至20261125(沪2000行/深2119行)均实测0.35~0.63s全通",
+        "pit_pitfall": "两融明细T日盘后公布，T+1日开盘前才可用(必须shift(1))"
+      },
+      {
+        "gap": "个股级北向资金(沪深股通持股/净买入)",
+        "local_status": "市场级stock_hsgt_hist_em.parquet存在但个股级缺失",
+        "smoke_tested_solution": "ak.stock_hsgt_individual_em仅可回溯2018-01-02至2024-08-16；2024-08-19起交易所停披日频改为季度披露，需用RPT_MUTUAL_HOLD_DET(按MARKET_CODE筛选沪深股通)或放弃个股北向作为全期核心因子",
+        "smoke_result": "stock_hsgt_hist_em与stock_hsgt_individual_em实测非空数据均截断于2024-08-16；stock_hsgt_hold_stock_em东财排行接口当前报NoneType异常",
+        "pit_pitfall": "严禁将北向日频因子外推至2024-08-19之后，样本外必崩"
+      },
+      {
+        "gap": "行业分类(申万2021+证监会)与2015至2020龙虎榜",
+        "local_status": "行业已完备(sw_stock.xls覆盖5930只1990至2026-09-24且带计入日期)；龙虎榜本地覆盖2021-01-04至2026-11-26，缺2015至2020",
+        "smoke_tested_solution": "行业直接复用sw_stock.xls+sw_code.xls+csrc_industry_pit_clean.csv(仅需补充2026-09-25至2026-11-26新股)；2015至2020龙虎榜可用ak.stock_lhb_detail_em按月拉取",
+        "smoke_result": "ak.stock_lhb_detail_em实测0.59s连通；ak.sw_index_first_info(31行)与sw_index_third_info(336行)连通(注ak.stock_board_industry_name_em在NO_PROXY下偶发RemoteDisconnected)",
+        "pit_pitfall": "使用sw_stock.xls必须按计入日期<=signal_date做PIT映射"
+      }
+    ]
+  },
+  "section3_alt_and_text_pit_dbs": {
+    "databases": {
+      "ir_survey_fulltext_5y_pit.db": {
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/ir_survey_fulltext_5y_pit.db",
+        "exists": true,
+        "size_mb": 0.102,
+        "size_bytes": 106496,
+        "tables": {
+          "ir_surveys": {
+            "rows": 9,
+            "columns": [
+              {
+                "name": "art_code",
+                "type": "TEXT"
+              },
+              {
+                "name": "ann_id",
+                "type": "TEXT"
+              },
+              {
+                "name": "sec_code",
+                "type": "TEXT"
+              },
+              {
+                "name": "sec_name",
+                "type": "TEXT"
+              },
+              {
+                "name": "title",
+                "type": "TEXT"
+              },
+              {
+                "name": "pub_datetime_cst",
+                "type": "TEXT"
+              },
+              {
+                "name": "notice_content",
+                "type": "TEXT"
+              },
+              {
+                "name": "attach_url",
+                "type": "TEXT"
+              },
+              {
+                "name": "page_size",
+                "type": "INTEGER"
+              },
+              {
+                "name": "created_at",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "pub_datetime_cst": {
+                "min": "2021-01-03 14:10:28",
+                "max": "2026-03-30 19:00:00",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "created_at": {
+                "min": "2026-11-11 12:55:41",
+                "max": "2026-11-11 13:07:00",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {
+              "art_code": {
+                "distinct_codes": 9,
+                "null_or_empty_cnt": 0
+              },
+              "sec_code": {
+                "distinct_codes": 5,
+                "null_or_empty_cnt": 0
+              }
+            },
+            "sample_rows": [
+              {
+                "art_code": "bt",
+                "ann_id": "bt_603393_2026-03-30_ce5319de30",
+                "sec_code": "603393",
+                "sec_name": "新天然气",
+                "title": "新天然气:投资者关系活动记录表-20260329",
+                "pub_datetime_cst": "2026-03-30 19:00:00",
+                "notice_content": "",
+                "attach_url": "",
+                "page_size": 1,
+                "created_at": "2026-11-11 12:55:41"
+              },
+              {
+                "art_code": "AN202101291455772082",
+                "ann_id": "AN202101291455772082_920368",
+                "sec_code": "920368",
+                "sec_name": "连城数控",
+                "title": "连城数控:关于接待机构投资者调研情况的公告",
+                "pub_datetime_cst": "2021-01-29 17:52:19",
+                "notice_content": "公告编号：2021-012 \n证券代码：835368        证券简称：连城数控        主办券商：开源证券 \n \n大连连城数控机器股份有限公司  \n关于接待机构投资者调研情况的公告 \n \n本公司及董事会全体成员保证公告内容的真...(len=1802)",
+                "attach_url": "https://pdf.dfcfw.com/pdf/H2_AN202101291455772082_1.pdf",
+                "page_size": 3,
+                "created_at": "2026-11-11 13:06:59"
+              }
+            ],
+            "target_16_hits": {}
+          },
+          "crawl_progress": {
+            "rows": 9,
+            "columns": [
+              {
+                "name": "art_code",
+                "type": "TEXT"
+              },
+              {
+                "name": "status",
+                "type": "TEXT"
+              },
+              {
+                "name": "char_count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "updated_at",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "updated_at": {
+                "min": "2026-11-11 13:02:15",
+                "max": "2026-11-11 13:07:00",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {
+              "art_code": {
+                "distinct_codes": 9,
+                "null_or_empty_cnt": 0
+              }
+            },
+            "sample_rows": [
+              {
+                "art_code": "bt",
+                "status": "FAIL",
+                "char_count": 0,
+                "updated_at": "2026-11-11 13:02:15"
+              },
+              {
+                "art_code": "AN202101291455772082",
+                "status": "OK",
+                "char_count": 1802,
+                "updated_at": "2026-11-11 13:06:59"
+              }
+            ],
+            "target_16_hits": {}
+          }
+        }
+      },
+      "cninfo_notices_5y_pit.db": {
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cninfo_notices_5y_pit.db",
+        "exists": true,
+        "size_mb": 332.621,
+        "size_bytes": 348778496,
+        "tables": {
+          "notices": {
+            "rows": 1024412,
+            "columns": [
+              {
+                "name": "ann_id",
+                "type": "TEXT"
+              },
+              {
+                "name": "sec_code",
+                "type": "TEXT"
+              },
+              {
+                "name": "sec_name",
+                "type": "TEXT"
+              },
+              {
+                "name": "title",
+                "type": "TEXT"
+              },
+              {
+                "name": "ann_type",
+                "type": "TEXT"
+              },
+              {
+                "name": "pub_ts_ms",
+                "type": "INTEGER"
+              },
+              {
+                "name": "pub_datetime_cst",
+                "type": "TEXT"
+              },
+              {
+                "name": "trade_date_avail",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "pub_ts_ms": {
+                "min": 1599818650000,
+                "max": 1795736948000,
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "pub_datetime_cst": {
+                "min": "2020-09-11 18:04:10",
+                "max": "2026-11-27 07:49:08",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "trade_date_avail": {
+                "min": "2020-09-14",
+                "max": "2026-11-27",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {
+              "sec_code": {
+                "distinct_codes": 6803,
+                "null_or_empty_cnt": 0
+              }
+            },
+            "sample_rows": [
+              {
+                "ann_id": "AN202101101449342870_600521",
+                "sec_code": "600521",
+                "sec_name": "华海药业",
+                "title": "600521:浙江华海药业股份有限公司董事集中竞价减持股份结果公告",
+                "ann_type": "股东/实际控制人股份减持",
+                "pub_ts_ms": 1610261369000,
+                "pub_datetime_cst": "2021-01-10 14:49:29",
+                "trade_date_avail": "2021-01-11"
+              },
+              {
+                "ann_id": "AN202109061514602385_920186",
+                "sec_code": "920186",
+                "sec_name": "中科仪",
+                "title": "中科仪:【2020】第059号中国科学院沈阳科学仪器股份有限公司关于问询函的回复(公司回复)",
+                "ann_type": "问询函回复公告",
+                "pub_ts_ms": 1631008507000,
+                "pub_datetime_cst": "2021-09-07 17:55:07",
+                "trade_date_avail": "2021-09-08"
+              }
+            ],
+            "target_16_hits": {
+              "300308": {
+                "rows": 351,
+                "min_dt": "2021-01-06",
+                "max_dt": "2026-11-26"
+              },
+              "300394": {
+                "rows": 315,
+                "min_dt": "2021-01-06",
+                "max_dt": "2026-11-23"
+              },
+              "300502": {
+                "rows": 218,
+                "min_dt": "2021-01-28",
+                "max_dt": "2026-11-19"
+              },
+              "300570": {
+                "rows": 148,
+                "min_dt": "2021-01-05",
+                "max_dt": "2026-11-23"
+              },
+              "002428": {
+                "rows": 185,
+                "min_dt": "2021-01-08",
+                "max_dt": "2026-11-18"
+              },
+              "603678": {
+                "rows": 185,
+                "min_dt": "2021-01-05",
+                "max_dt": "2026-11-23"
+              },
+              "300408": {
+                "rows": 195,
+                "min_dt": "2021-01-19",
+                "max_dt": "2026-11-24"
+              },
+              "688183": {
+                "rows": 256,
+                "min_dt": "2021-01-06",
+                "max_dt": "2026-11-23"
+              },
+              "002463": {
+                "rows": 248,
+                "min_dt": "2021-02-02",
+                "max_dt": "2026-11-23"
+              },
+              "002938": {
+                "rows": 271,
+                "min_dt": "2021-01-07",
+                "max_dt": "2026-11-23"
+              },
+              "603186": {
+                "rows": 209,
+                "min_dt": "2021-01-04",
+                "max_dt": "2026-11-26"
+              },
+              "688146": {
+                "rows": 108,
+                "min_dt": "2022-11-02",
+                "max_dt": "2026-11-11"
+              },
+              "603629": {
+                "rows": 185,
+                "min_dt": "2021-01-18",
+                "max_dt": "2026-11-24"
+              },
+              "002929": {
+                "rows": 175,
+                "min_dt": "2021-01-08",
+                "max_dt": "2026-11-17"
+              },
+              "300750": {
+                "rows": 291,
+                "min_dt": "2021-01-08",
+                "max_dt": "2026-11-27"
+              },
+              "601012": {
+                "rows": 244,
+                "min_dt": "2021-01-04",
+                "max_dt": "2026-11-26"
+              }
+            }
+          },
+          "done_dates": {
+            "rows": 54,
+            "columns": [
+              {
+                "name": "date_str",
+                "type": "TEXT"
+              },
+              {
+                "name": "count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "done_at",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "date_str": {
+                "min": "2021-01-01",
+                "max": "2026-12-01",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {},
+            "sample_rows": [
+              {
+                "date_str": "2021-01-11",
+                "count": 741,
+                "done_at": "2026-11-11 01:35:43"
+              },
+              {
+                "date_str": "2021-01-03",
+                "count": 3,
+                "done_at": "2026-11-11 01:35:44"
+              }
+            ]
+          }
+        }
+      },
+      "cninfo_ir_qa_5y_pit.db (data)": {
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cninfo_ir_qa_5y_pit.db",
+        "exists": true,
+        "size_mb": 361.004,
+        "size_bytes": 378540032,
+        "tables": {
+          "ir_qa": {
+            "rows": 42191,
+            "columns": [
+              {
+                "name": "announcement_id",
+                "type": "TEXT"
+              },
+              {
+                "name": "sec_code",
+                "type": "TEXT"
+              },
+              {
+                "name": "sec_name",
+                "type": "TEXT"
+              },
+              {
+                "name": "pub_datetime_cst",
+                "type": "TEXT"
+              },
+              {
+                "name": "trade_date_avail",
+                "type": "TEXT"
+              },
+              {
+                "name": "title",
+                "type": "TEXT"
+              },
+              {
+                "name": "adjunct_url",
+                "type": "TEXT"
+              },
+              {
+                "name": "full_text",
+                "type": "TEXT"
+              },
+              {
+                "name": "text_len",
+                "type": "INTEGER"
+              },
+              {
+                "name": "is_firstboard_window",
+                "type": "INTEGER"
+              },
+              {
+                "name": "fetched_at",
+                "type": "TEXT"
+              },
+              {
+                "name": "fetch_status",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "pub_datetime_cst": {
+                "min": "2021-01-20 17:16:41",
+                "max": "2026-11-26 19:27:07",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "trade_date_avail": {
+                "min": "2021-01-21",
+                "max": "2026-11-27",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {
+              "sec_code": {
+                "distinct_codes": 3267,
+                "null_or_empty_cnt": 0
+              }
+            },
+            "sample_rows": [
+              {
+                "announcement_id": "1209315464",
+                "sec_code": "300773",
+                "sec_name": "拉卡拉",
+                "pub_datetime_cst": "2021-02-28 22:43:48",
+                "trade_date_avail": "2021-03-01",
+                "title": "2021年1月28日-2月26日投资者关系活动记录表",
+                "adjunct_url": "finalpage/2021-02-28/1209315464.PDF",
+                "full_text": "证券代码：300773                          证券简称：拉卡拉 \n拉卡拉支付股份有限公司投资者关系活动记录表 \n编号：20210228001 \n投资者关系 \n活动类别 \n☑特定对象调研        ☑分析师会议...(len=3390)",
+                "text_len": 3390,
+                "is_firstboard_window": 0,
+                "fetched_at": "2026-11-11 21:03:30",
+                "fetch_status": "DONE"
+              },
+              {
+                "announcement_id": "1209314899",
+                "sec_code": "002459",
+                "sec_name": "晶澳科技",
+                "pub_datetime_cst": "2021-02-28 15:23:51",
+                "trade_date_avail": "2021-03-01",
+                "title": "投资者关系活动记录表（2021年2月25日)",
+                "adjunct_url": "finalpage/2021-02-28/1209314899.PDF",
+                "full_text": "证券代码：002459                                           证券简称：晶澳科技 \n晶澳太阳能科技股份有限公司投资者关系活动记录表 \n \n投资者关系活\n动类别 \n \n□特定对象调研       ...(len=1657)",
+                "text_len": 1657,
+                "is_firstboard_window": 0,
+                "fetched_at": "2026-11-11 21:03:30",
+                "fetch_status": "DONE"
+              }
+            ],
+            "target_16_hits": {
+              "300308": {
+                "rows": 21,
+                "min_dt": "2022-05-09",
+                "max_dt": "2026-11-04"
+              },
+              "300394": {
+                "rows": 37,
+                "min_dt": "2021-08-26",
+                "max_dt": "2026-10-30"
+              },
+              "300570": {
+                "rows": 5,
+                "min_dt": "2021-05-26",
+                "max_dt": "2026-11-02"
+              },
+              "002428": {
+                "rows": 45,
+                "min_dt": "2021-05-19",
+                "max_dt": "2026-11-11"
+              },
+              "300408": {
+                "rows": 7,
+                "min_dt": "2021-05-17",
+                "max_dt": "2026-04-20"
+              },
+              "002463": {
+                "rows": 161,
+                "min_dt": "2021-05-12",
+                "max_dt": "2026-11-11"
+              },
+              "002938": {
+                "rows": 46,
+                "min_dt": "2021-07-22",
+                "max_dt": "2026-10-30"
+              },
+              "002929": {
+                "rows": 35,
+                "min_dt": "2021-02-05",
+                "max_dt": "2026-11-04"
+              },
+              "300750": {
+                "rows": 33,
+                "min_dt": "2021-05-19",
+                "max_dt": "2026-10-21"
+              },
+              "601012": {
+                "rows": 3,
+                "min_dt": "2022-05-06",
+                "max_dt": "2022-06-22"
+              }
+            }
+          },
+          "meta_sync_status": {
+            "rows": 71,
+            "columns": [
+              {
+                "name": "month_str",
+                "type": "TEXT"
+              },
+              {
+                "name": "total_count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "synced_at",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {},
+            "code_stats": {},
+            "sample_rows": [
+              {
+                "month_str": "2021-02",
+                "total_count": 135,
+                "synced_at": "2026-11-11 20:51:07"
+              },
+              {
+                "month_str": "2021-01",
+                "total_count": 269,
+                "synced_at": "2026-11-11 20:51:14"
+              }
+            ]
+          }
+        }
+      },
+      "cninfo_ir_qa_5y_pit.db (data_5y)": {
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/data_5y/cninfo_ir_qa_5y_pit.db",
+        "exists": true,
+        "size_mb": 361.004,
+        "size_bytes": 378540032,
+        "tables": {
+          "ir_qa": {
+            "rows": 42191,
+            "columns": [
+              {
+                "name": "announcement_id",
+                "type": "TEXT"
+              },
+              {
+                "name": "sec_code",
+                "type": "TEXT"
+              },
+              {
+                "name": "sec_name",
+                "type": "TEXT"
+              },
+              {
+                "name": "pub_datetime_cst",
+                "type": "TEXT"
+              },
+              {
+                "name": "trade_date_avail",
+                "type": "TEXT"
+              },
+              {
+                "name": "title",
+                "type": "TEXT"
+              },
+              {
+                "name": "adjunct_url",
+                "type": "TEXT"
+              },
+              {
+                "name": "full_text",
+                "type": "TEXT"
+              },
+              {
+                "name": "text_len",
+                "type": "INTEGER"
+              },
+              {
+                "name": "is_firstboard_window",
+                "type": "INTEGER"
+              },
+              {
+                "name": "fetched_at",
+                "type": "TEXT"
+              },
+              {
+                "name": "fetch_status",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "pub_datetime_cst": {
+                "min": "2021-01-20 17:16:41",
+                "max": "2026-11-26 19:27:07",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "trade_date_avail": {
+                "min": "2021-01-21",
+                "max": "2026-11-27",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {
+              "sec_code": {
+                "distinct_codes": 3267,
+                "null_or_empty_cnt": 0
+              }
+            },
+            "sample_rows": [
+              {
+                "announcement_id": "1209315464",
+                "sec_code": "300773",
+                "sec_name": "拉卡拉",
+                "pub_datetime_cst": "2021-02-28 22:43:48",
+                "trade_date_avail": "2021-03-01",
+                "title": "2021年1月28日-2月26日投资者关系活动记录表",
+                "adjunct_url": "finalpage/2021-02-28/1209315464.PDF",
+                "full_text": "证券代码：300773                          证券简称：拉卡拉 \n拉卡拉支付股份有限公司投资者关系活动记录表 \n编号：20210228001 \n投资者关系 \n活动类别 \n☑特定对象调研        ☑分析师会议...(len=3390)",
+                "text_len": 3390,
+                "is_firstboard_window": 0,
+                "fetched_at": "2026-11-11 21:03:30",
+                "fetch_status": "DONE"
+              },
+              {
+                "announcement_id": "1209314899",
+                "sec_code": "002459",
+                "sec_name": "晶澳科技",
+                "pub_datetime_cst": "2021-02-28 15:23:51",
+                "trade_date_avail": "2021-03-01",
+                "title": "投资者关系活动记录表（2021年2月25日)",
+                "adjunct_url": "finalpage/2021-02-28/1209314899.PDF",
+                "full_text": "证券代码：002459                                           证券简称：晶澳科技 \n晶澳太阳能科技股份有限公司投资者关系活动记录表 \n \n投资者关系活\n动类别 \n \n□特定对象调研       ...(len=1657)",
+                "text_len": 1657,
+                "is_firstboard_window": 0,
+                "fetched_at": "2026-11-11 21:03:30",
+                "fetch_status": "DONE"
+              }
+            ],
+            "target_16_hits": {
+              "300308": {
+                "rows": 21,
+                "min_dt": "2022-05-09",
+                "max_dt": "2026-11-04"
+              },
+              "300394": {
+                "rows": 37,
+                "min_dt": "2021-08-26",
+                "max_dt": "2026-10-30"
+              },
+              "300570": {
+                "rows": 5,
+                "min_dt": "2021-05-26",
+                "max_dt": "2026-11-02"
+              },
+              "002428": {
+                "rows": 45,
+                "min_dt": "2021-05-19",
+                "max_dt": "2026-11-11"
+              },
+              "300408": {
+                "rows": 7,
+                "min_dt": "2021-05-17",
+                "max_dt": "2026-04-20"
+              },
+              "002463": {
+                "rows": 161,
+                "min_dt": "2021-05-12",
+                "max_dt": "2026-11-11"
+              },
+              "002938": {
+                "rows": 46,
+                "min_dt": "2021-07-22",
+                "max_dt": "2026-10-30"
+              },
+              "002929": {
+                "rows": 35,
+                "min_dt": "2021-02-05",
+                "max_dt": "2026-11-04"
+              },
+              "300750": {
+                "rows": 33,
+                "min_dt": "2021-05-19",
+                "max_dt": "2026-10-21"
+              },
+              "601012": {
+                "rows": 3,
+                "min_dt": "2022-05-06",
+                "max_dt": "2022-06-22"
+              }
+            }
+          },
+          "meta_sync_status": {
+            "rows": 71,
+            "columns": [
+              {
+                "name": "month_str",
+                "type": "TEXT"
+              },
+              {
+                "name": "total_count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "synced_at",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {},
+            "code_stats": {},
+            "sample_rows": [
+              {
+                "month_str": "2021-02",
+                "total_count": 135,
+                "synced_at": "2026-11-11 20:51:07"
+              },
+              {
+                "month_str": "2021-01",
+                "total_count": 269,
+                "synced_at": "2026-11-11 20:51:14"
+              }
+            ]
+          }
+        }
+      },
+      "xueqiu_guba_5y_pit.db": {
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/xueqiu_guba_5y_pit.db",
+        "exists": true,
+        "size_mb": 2099.211,
+        "size_bytes": 2201182208,
+        "tables": {
+          "xueqiu_posts": {
+            "rows": 123440,
+            "columns": [
+              {
+                "name": "post_id",
+                "type": "INTEGER"
+              },
+              {
+                "name": "symbol",
+                "type": "TEXT"
+              },
+              {
+                "name": "created_at",
+                "type": "INTEGER"
+              },
+              {
+                "name": "created_time_str",
+                "type": "TEXT"
+              },
+              {
+                "name": "text",
+                "type": "TEXT"
+              },
+              {
+                "name": "reply_count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "retweet_count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "fav_count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "query_term",
+                "type": "TEXT"
+              },
+              {
+                "name": "d1_date",
+                "type": "TEXT"
+              },
+              {
+                "name": "created_at_dt",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "created_at": {
+                "min": 1345537253000,
+                "max": 1794525694000,
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "created_time_str": {
+                "min": "2012-08-21 16:20:53",
+                "max": "2026-11-13 07:21:34",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "d1_date": {
+                "min": "2021-01-04",
+                "max": "2025-12-01",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "created_at_dt": {
+                "min": "2026-11-11 12:55:40",
+                "max": "2026-11-13 00:30:05",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {
+              "symbol": {
+                "distinct_codes": 2805,
+                "null_or_empty_cnt": 0
+              }
+            },
+            "sample_rows": [
+              {
+                "post_id": 22141707,
+                "symbol": "000829",
+                "created_at": 1345537253000,
+                "created_time_str": "2012-08-21 16:20:53",
+                "text": "#雪球投资人访谈系列#&nbsp;明曜投资的@曾昭雄&nbsp;一直以来被媒体誉为“不老的私募基金经理“。这一称号不仅是在赞誉其容颜不老，更是说其投资业绩“常青”。作为一名从事证券行业将近20年的“老兵”，曾昭雄先生的职业经历遍布交易所、券...(len=6199)",
+                "reply_count": 25,
+                "retweet_count": 19,
+                "fav_count": 49,
+                "query_term": "业绩增长",
+                "d1_date": "2021-08-02",
+                "created_at_dt": "2026-11-12 01:54:30"
+              },
+              {
+                "post_id": 23081355,
+                "symbol": "600973",
+                "created_at": 1361261950000,
+                "created_time_str": "2013-02-19 16:19:10",
+                "text": "高压/特高压设备上市公司：　　1. 特变电工 &nbsp;（600089 ） (600089.sh)，公司是中国最大的变压器产品基地，也是国内最大的高压变压器和电线电缆生产企业之一，变压器年产能1.7亿KVA，500KV级及以上高压、大容量...(len=4243)",
+                "reply_count": 14,
+                "retweet_count": 24,
+                "fav_count": 32,
+                "query_term": "电气设备",
+                "d1_date": "2021-11-17",
+                "created_at_dt": "2026-11-12 03:23:12"
+              }
+            ],
+            "target_16_hits": {
+              "300308": {
+                "rows": 37,
+                "min_dt": "1791620817000",
+                "max_dt": "1794487831000"
+              },
+              "300394": {
+                "rows": 37,
+                "min_dt": "1789640826000",
+                "max_dt": "1794446124000"
+              },
+              "300502": {
+                "rows": 26,
+                "min_dt": "1789218623000",
+                "max_dt": "1794462066000"
+              },
+              "002428": {
+                "rows": 58,
+                "min_dt": "1783178063000",
+                "max_dt": "1794434996000"
+              },
+              "603678": {
+                "rows": 38,
+                "min_dt": "1782278881000",
+                "max_dt": "1793155204000"
+              },
+              "002938": {
+                "rows": 38,
+                "min_dt": "1717718496000",
+                "max_dt": "1793774933000"
+              },
+              "603186": {
+                "rows": 57,
+                "min_dt": "1755466408000",
+                "max_dt": "1794467090000"
+              },
+              "603629": {
+                "rows": 46,
+                "min_dt": "1552104875000",
+                "max_dt": "1794438522000"
+              },
+              "002929": {
+                "rows": 35,
+                "min_dt": "1793932629000",
+                "max_dt": "1794398595000"
+              }
+            }
+          },
+          "guba_posts": {
+            "rows": 7536642,
+            "columns": [
+              {
+                "name": "post_id",
+                "type": "TEXT"
+              },
+              {
+                "name": "sec_code",
+                "type": "TEXT"
+              },
+              {
+                "name": "title",
+                "type": "TEXT"
+              },
+              {
+                "name": "author",
+                "type": "TEXT"
+              },
+              {
+                "name": "pub_time",
+                "type": "TEXT"
+              },
+              {
+                "name": "read_cnt",
+                "type": "INTEGER"
+              },
+              {
+                "name": "comment_cnt",
+                "type": "INTEGER"
+              },
+              {
+                "name": "d1_date",
+                "type": "TEXT"
+              },
+              {
+                "name": "page",
+                "type": "INTEGER"
+              },
+              {
+                "name": "created_at",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "pub_time": {
+                "min": "1996-06-06 00:00:00",
+                "max": "2026-11-12 09:05:07",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "d1_date": {
+                "min": "2021-01-04",
+                "max": "2026-11-10",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "created_at": {
+                "min": "2026-11-11 13:13:55",
+                "max": "2026-11-12 01:06:00",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {
+              "sec_code": {
+                "distinct_codes": 4490,
+                "null_or_empty_cnt": 0
+              }
+            },
+            "sample_rows": [
+              {
+                "post_id": "993790946",
+                "sec_code": "000738",
+                "title": "怎么要增发的股票都这个diao样。",
+                "author": "小步快走了",
+                "pub_time": "2021-01-07 10:32:14",
+                "read_cnt": 243,
+                "comment_cnt": 0,
+                "d1_date": "2021-01-04",
+                "page": 580,
+                "created_at": "2026-11-11 13:13:55"
+              },
+              {
+                "post_id": "993740163",
+                "sec_code": "000738",
+                "title": "超过科技。。。",
+                "author": "to1991",
+                "pub_time": "2021-01-07 09:49:01",
+                "read_cnt": 356,
+                "comment_cnt": 1,
+                "d1_date": "2021-01-04",
+                "page": 580,
+                "created_at": "2026-11-11 13:13:55"
+              }
+            ],
+            "target_16_hits": {
+              "300308": {
+                "rows": 382,
+                "min_dt": "2026-09-14 23:37:10",
+                "max_dt": "2026-09-30 18:24:14"
+              },
+              "300394": {
+                "rows": 283,
+                "min_dt": "2026-05-21 14:41:06",
+                "max_dt": "2026-06-16 12:18:45"
+              },
+              "300502": {
+                "rows": 365,
+                "min_dt": "2026-07-22 15:13:00",
+                "max_dt": "2026-08-10 15:58:19"
+              },
+              "300570": {
+                "rows": 254,
+                "min_dt": "2024-09-20 16:09:01",
+                "max_dt": "2024-10-29 11:45:30"
+              },
+              "002428": {
+                "rows": 501,
+                "min_dt": "2025-11-11 15:40:05",
+                "max_dt": "2026-11-04 16:03:08"
+              },
+              "603678": {
+                "rows": 955,
+                "min_dt": "2020-08-05 07:50:16",
+                "max_dt": "2023-07-03 14:47:02"
+              },
+              "002463": {
+                "rows": 512,
+                "min_dt": "2026-01-20 07:23:39",
+                "max_dt": "2026-11-05 09:31:20"
+              },
+              "002938": {
+                "rows": 1196,
+                "min_dt": "2021-10-24 16:31:25",
+                "max_dt": "2023-04-20 23:12:18"
+              },
+              "603186": {
+                "rows": 3101,
+                "min_dt": "2020-11-02 19:50:15",
+                "max_dt": "2026-11-04 18:11:50"
+              },
+              "603629": {
+                "rows": 265,
+                "min_dt": "2026-05-31 18:48:10",
+                "max_dt": "2026-06-02 10:27:15"
+              },
+              "002929": {
+                "rows": 1649,
+                "min_dt": "2021-08-30 21:29:11",
+                "max_dt": "2026-11-06 19:48:48"
+              },
+              "601012": {
+                "rows": 240,
+                "min_dt": "2026-03-13 14:38:53",
+                "max_dt": "2026-04-03 09:46:39"
+              }
+            }
+          },
+          "crawl_progress": {
+            "rows": 207441,
+            "columns": [
+              {
+                "name": "source",
+                "type": "TEXT"
+              },
+              {
+                "name": "task_key",
+                "type": "TEXT"
+              },
+              {
+                "name": "status",
+                "type": "TEXT"
+              },
+              {
+                "name": "count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "updated_at",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "updated_at": {
+                "min": "2026-11-11 12:55:31",
+                "max": "2026-11-13 03:34:36",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {},
+            "sample_rows": [
+              {
+                "source": "xueqiu",
+                "task_key": "000738_2021-01-04_军工",
+                "status": "OK",
+                "count": 0,
+                "updated_at": "2026-11-11 12:55:31"
+              },
+              {
+                "source": "xueqiu",
+                "task_key": "002013_2021-01-04_军工",
+                "status": "OK",
+                "count": 0,
+                "updated_at": "2026-11-11 12:55:32"
+              }
+            ]
+          }
+        }
+      },
+      "astock_community_5y_pit.db": {
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/astock_community_5y_pit.db",
+        "exists": true,
+        "size_mb": 293.629,
+        "size_bytes": 307892224,
+        "tables": {
+          "community_posts": {
+            "rows": 681916,
+            "columns": [
+              {
+                "name": "post_id",
+                "type": "TEXT"
+              },
+              {
+                "name": "source",
+                "type": "TEXT"
+              },
+              {
+                "name": "symbol",
+                "type": "TEXT"
+              },
+              {
+                "name": "pub_ts_ms",
+                "type": "INTEGER"
+              },
+              {
+                "name": "pub_datetime_cst",
+                "type": "TEXT"
+              },
+              {
+                "name": "title",
+                "type": "TEXT"
+              },
+              {
+                "name": "text",
+                "type": "TEXT"
+              },
+              {
+                "name": "author",
+                "type": "TEXT"
+              },
+              {
+                "name": "url",
+                "type": "TEXT"
+              },
+              {
+                "name": "reply_count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "like_count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "retweet_count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "created_at_iso",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "pub_ts_ms": {
+                "min": 1202140800000,
+                "max": 1795741200000,
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "pub_datetime_cst": {
+                "min": "2008-02-05 00:00:00",
+                "max": "2026-11-27 09:00:00",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "created_at_iso": {
+                "min": "2008-02-05 00:00:00",
+                "max": "2026-11-27 09:00:00",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {
+              "symbol": {
+                "distinct_codes": 2286,
+                "null_or_empty_cnt": 20012
+              }
+            },
+            "sample_rows": [
+              {
+                "post_id": "guba_1794467722",
+                "source": "guba",
+                "symbol": "002242",
+                "pub_ts_ms": 1794332940000,
+                "pub_datetime_cst": "2026-11-11 01:49:00",
+                "title": "2.34％对3天，能卡住的可能性，微乎其微了。",
+                "text": "2.34％对3天，能卡住的可能性，微乎其微了。",
+                "author": "赵嘉凯",
+                "url": "/news,002242,1794467722.html",
+                "reply_count": 0,
+                "like_count": 0,
+                "retweet_count": 0,
+                "created_at_iso": "2026-11-11T01:49:00+08:00"
+              },
+              {
+                "post_id": "guba_1794465537",
+                "source": "guba",
+                "symbol": "002242",
+                "pub_ts_ms": 1794372120000,
+                "pub_datetime_cst": "2026-11-11 12:42:00",
+                "title": "明天会直接水下5个点开吗",
+                "text": "明天会直接水下5个点开吗",
+                "author": "股友i812102D01",
+                "url": "/news,002242,1794465537.html",
+                "reply_count": 3,
+                "like_count": 0,
+                "retweet_count": 0,
+                "created_at_iso": "2026-11-11T12:42:00+08:00"
+              }
+            ],
+            "target_16_hits": {
+              "300308": {
+                "rows": 28,
+                "min_dt": "2026-11-03 19:38:00",
+                "max_dt": "2026-11-27 07:48:00"
+              },
+              "300394": {
+                "rows": 5,
+                "min_dt": "2026-11-11 14:22:13",
+                "max_dt": "2026-11-24 14:00:00"
+              },
+              "300502": {
+                "rows": 18,
+                "min_dt": "2026-11-11 13:20:27",
+                "max_dt": "2026-11-27 00:03:00"
+              },
+              "002428": {
+                "rows": 7,
+                "min_dt": "2026-11-11 14:38:57",
+                "max_dt": "2026-11-19 19:58:00"
+              },
+              "603678": {
+                "rows": 237,
+                "min_dt": "2020-08-12 10:41:31",
+                "max_dt": "2021-02-26 14:46:57"
+              },
+              "300408": {
+                "rows": 1,
+                "min_dt": "2026-11-20 03:09:00",
+                "max_dt": "2026-11-20 03:09:00"
+              },
+              "002463": {
+                "rows": 1,
+                "min_dt": "2026-11-21 08:00:00",
+                "max_dt": "2026-11-21 08:00:00"
+              },
+              "603186": {
+                "rows": 240,
+                "min_dt": "2020-11-02 19:50:15",
+                "max_dt": "2026-11-12 15:04:50"
+              },
+              "603629": {
+                "rows": 6,
+                "min_dt": "2026-11-11 09:31:37",
+                "max_dt": "2026-11-24 10:58:00"
+              },
+              "002929": {
+                "rows": 5,
+                "min_dt": "2026-11-11 05:38:21",
+                "max_dt": "2026-11-11 20:03:15"
+              },
+              "300750": {
+                "rows": 2,
+                "min_dt": "2026-11-24 04:24:00",
+                "max_dt": "2026-11-25 15:51:00"
+              }
+            }
+          },
+          "crawl_progress": {
+            "rows": 0,
+            "columns": [
+              {
+                "name": "source",
+                "type": "TEXT"
+              },
+              {
+                "name": "symbol",
+                "type": "TEXT"
+              },
+              {
+                "name": "last_max_id",
+                "type": "TEXT"
+              },
+              {
+                "name": "earliest_ts_ms",
+                "type": "INTEGER"
+              },
+              {
+                "name": "fetched_count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "status",
+                "type": "TEXT"
+              },
+              {
+                "name": "updated_at",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "earliest_ts_ms": {
+                "min": null,
+                "max": null,
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": null
+              },
+              "updated_at": {
+                "min": null,
+                "max": null,
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": null
+              }
+            },
+            "code_stats": {
+              "symbol": {
+                "distinct_codes": 0,
+                "null_or_empty_cnt": 0
+              }
+            },
+            "sample_rows": []
+          }
+        }
+      },
+      "astock_news_5y_pit.db": {
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/astock_news_5y_pit.db",
+        "exists": true,
+        "size_mb": 83.238,
+        "size_bytes": 87281664,
+        "tables": {
+          "news_pit": {
+            "rows": 107599,
+            "columns": [
+              {
+                "name": "id",
+                "type": "INTEGER"
+              },
+              {
+                "name": "source",
+                "type": "TEXT"
+              },
+              {
+                "name": "pub_datetime_cst",
+                "type": "TEXT"
+              },
+              {
+                "name": "pub_ts_ms",
+                "type": "INTEGER"
+              },
+              {
+                "name": "avail_trade_date",
+                "type": "TEXT"
+              },
+              {
+                "name": "title",
+                "type": "TEXT"
+              },
+              {
+                "name": "content",
+                "type": "TEXT"
+              },
+              {
+                "name": "url",
+                "type": "TEXT"
+              },
+              {
+                "name": "extra",
+                "type": "JSON"
+              },
+              {
+                "name": "created_at",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "pub_datetime_cst": {
+                "min": "2022-03-19 10:45:59",
+                "max": "2026-11-11 21:49:05",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "pub_ts_ms": {
+                "min": 1647657959000,
+                "max": 1794404945000,
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "avail_trade_date": {
+                "min": "2022-03-21",
+                "max": "2026-11-11",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "created_at": {
+                "min": "2026-11-10 17:38:07",
+                "max": "2026-11-11 14:05:03",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {},
+            "sample_rows": [
+              {
+                "id": 1,
+                "source": "sina_724",
+                "pub_datetime_cst": "2026-11-11 01:37:55",
+                "pub_ts_ms": 1794332275000,
+                "avail_trade_date": "2026-11-11",
+                "title": "纽约期银日内跌3%，现报51.11美元/盎司。",
+                "content": "纽约期银日内跌3%，现报51.11美元/盎司。",
+                "url": "sina_724_5206764",
+                "extra": "{\"doc_id\": \"5206764\", \"tag\": [{\"id\": \"5\", \"name\": \"\\u5e02\\u573a\"}]}",
+                "created_at": "2026-11-10 17:38:07"
+              },
+              {
+                "id": 2,
+                "source": "sina_724",
+                "pub_datetime_cst": "2026-11-11 01:35:03",
+                "pub_ts_ms": 1794332103000,
+                "avail_trade_date": "2026-11-11",
+                "title": "市场消息：SpaceX无法将员工骚扰指控提交仲裁。",
+                "content": "市场消息：SpaceX无法将员工骚扰指控提交仲裁。",
+                "url": "sina_724_5206763",
+                "extra": "{\"doc_id\": \"5206763\", \"tag\": [{\"id\": \"8\", \"name\": \"\\u5176\\u4ed6\"}]}",
+                "created_at": "2026-11-10 17:38:07"
+              }
+            ]
+          },
+          "done_dates": {
+            "rows": 0,
+            "columns": [
+              {
+                "name": "date_str",
+                "type": "TEXT"
+              },
+              {
+                "name": "source",
+                "type": "TEXT"
+              },
+              {
+                "name": "count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "status",
+                "type": "TEXT"
+              },
+              {
+                "name": "updated_at",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "date_str": {
+                "min": null,
+                "max": null,
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": null
+              },
+              "updated_at": {
+                "min": null,
+                "max": null,
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": null
+              }
+            },
+            "code_stats": {},
+            "sample_rows": []
+          }
+        }
+      },
+      "flash_news_5y_pit.db": {
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/flash_news_5y_pit.db",
+        "exists": true,
+        "size_mb": 6992.008,
+        "size_bytes": 7331651584,
+        "tables": {
+          "flash_news": {
+            "rows": 2449101,
+            "columns": [
+              {
+                "name": "news_id",
+                "type": "TEXT"
+              },
+              {
+                "name": "source",
+                "type": "TEXT"
+              },
+              {
+                "name": "pub_datetime_cst",
+                "type": "TEXT"
+              },
+              {
+                "name": "pub_ts_ms",
+                "type": "INTEGER"
+              },
+              {
+                "name": "is_weekend",
+                "type": "INTEGER"
+              },
+              {
+                "name": "title",
+                "type": "TEXT"
+              },
+              {
+                "name": "content",
+                "type": "TEXT"
+              },
+              {
+                "name": "raw_json",
+                "type": "TEXT"
+              },
+              {
+                "name": "created_at",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "pub_datetime_cst": {
+                "min": "2021-01-19 07:09:44",
+                "max": "2026-11-11 21:49:05",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "pub_ts_ms": {
+                "min": 1611011384000,
+                "max": 1794404945000,
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "created_at": {
+                "min": "2026-11-11 12:55:29",
+                "max": "2026-11-12 07:18:10",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {},
+            "sample_rows": [
+              {
+                "news_id": "5208438",
+                "source": "sina_724",
+                "pub_datetime_cst": "2026-11-11 20:55:14",
+                "pub_ts_ms": 1794401714000,
+                "is_weekend": 0,
+                "title": "奔驰CEO：全新电动E级将率先在华生产，中国为盈利修复核心",
+                "content": "梅赛德斯-奔驰集团CEO康林松表示，公司正推行“100%中国，为中国”战略，全新电动奔驰E级将成为首款在华生产的车型。奔驰正试图通过削减成本和提高生产率来恢复盈利能力，中国仍是其扭亏为盈计划的核心。",
+                "raw_json": "{\"id\": 5208438, \"zhibo_id\": 152, \"type\": 0, \"rich_text\": \"【奔驰CEO：全新电动E级将率先在华生产，中国为盈利修复核心】梅赛德斯-奔驰集团CEO康林松表示，公司正推行“100%中国，...(len=1224)",
+                "created_at": "2026-11-11 12:55:29"
+              },
+              {
+                "news_id": "5208437",
+                "source": "sina_724",
+                "pub_datetime_cst": "2026-11-11 20:55:03",
+                "pub_ts_ms": 1794401703000,
+                "is_weekend": 0,
+                "title": "俄乌就大规模换俘达成一致",
+                "content": "俄罗斯谈判代表团团长、俄总统助理梅金斯基11日在阿联酋首都阿布扎比宣布，俄罗斯与乌克兰在当天的俄美乌三方会谈中就大规模交换被俘人员达成一致，具体细节将于近期公布。",
+                "raw_json": "{\"id\": 5208437, \"zhibo_id\": 152, \"type\": 0, \"rich_text\": \"【俄乌就大规模换俘达成一致】俄罗斯谈判代表团团长、俄总统助理梅金斯基11日在阿联酋首都阿布扎比宣布，俄罗斯与乌克兰在当天的俄...(len=1572)",
+                "created_at": "2026-11-11 12:55:29"
+              }
+            ]
+          },
+          "crawl_progress": {
+            "rows": 567,
+            "columns": [
+              {
+                "name": "page",
+                "type": "INTEGER"
+              },
+              {
+                "name": "min_time",
+                "type": "TEXT"
+              },
+              {
+                "name": "max_time",
+                "type": "TEXT"
+              },
+              {
+                "name": "count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "status",
+                "type": "TEXT"
+              },
+              {
+                "name": "updated_at",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "min_time": {
+                "min": "2026-11-05 17:38:51",
+                "max": "2026-11-11 19:56:03",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "max_time": {
+                "min": "2026-11-05 18:21:57",
+                "max": "2026-11-11 20:55:14",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "updated_at": {
+                "min": "2026-11-11 12:55:29",
+                "max": "2026-11-11 13:24:56",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {},
+            "sample_rows": [
+              {
+                "page": 1,
+                "min_time": "2026-11-11 19:56:03",
+                "max_time": "2026-11-11 20:55:14",
+                "count": 100,
+                "status": "OK",
+                "updated_at": "2026-11-11 12:55:29"
+              },
+              {
+                "page": 2,
+                "min_time": "2026-11-11 19:20:29",
+                "max_time": "2026-11-11 19:55:27",
+                "count": 100,
+                "status": "OK",
+                "updated_at": "2026-11-11 12:55:31"
+              }
+            ]
+          },
+          "crawl_progress_cursor": {
+            "rows": 924,
+            "columns": [
+              {
+                "name": "cursor_id",
+                "type": "TEXT"
+              },
+              {
+                "name": "min_time",
+                "type": "TEXT"
+              },
+              {
+                "name": "max_time",
+                "type": "TEXT"
+              },
+              {
+                "name": "count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "status",
+                "type": "TEXT"
+              },
+              {
+                "name": "updated_at",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "min_time": {
+                "min": "2026-10-12 14:42:50",
+                "max": "2026-11-05 17:12:02",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "max_time": {
+                "min": "2026-10-12 15:04:49",
+                "max": "2026-11-05 17:38:43",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "updated_at": {
+                "min": "2026-11-11 13:27:05",
+                "max": "2026-11-11 13:48:52",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {},
+            "sample_rows": [
+              {
+                "cursor_id": "5195976",
+                "min_time": "2026-11-05 17:12:02",
+                "max_time": "2026-11-05 17:38:43",
+                "count": 50,
+                "status": "OK",
+                "updated_at": "2026-11-11 13:27:05"
+              },
+              {
+                "cursor_id": "5195924",
+                "min_time": "2026-11-05 16:50:25",
+                "max_time": "2026-11-05 17:11:54",
+                "count": 50,
+                "status": "OK",
+                "updated_at": "2026-11-11 13:27:07"
+              }
+            ]
+          },
+          "shard_progress": {
+            "rows": 5,
+            "columns": [
+              {
+                "name": "shard_name",
+                "type": "TEXT"
+              },
+              {
+                "name": "current_cursor",
+                "type": "INTEGER"
+              },
+              {
+                "name": "min_id",
+                "type": "INTEGER"
+              },
+              {
+                "name": "max_id",
+                "type": "INTEGER"
+              },
+              {
+                "name": "total_inserted",
+                "type": "INTEGER"
+              },
+              {
+                "name": "status",
+                "type": "TEXT"
+              },
+              {
+                "name": "updated_at",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "updated_at": {
+                "min": "2026-11-12 02:40:15",
+                "max": "2026-11-12 15:18:10",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {},
+            "sample_rows": [
+              {
+                "shard_name": "Shard-2025-2026",
+                "current_cursor": 4549960,
+                "min_id": 4550000,
+                "max_id": 5210000,
+                "total_inserted": 503973,
+                "status": "RUNNING",
+                "updated_at": "2026-11-12 02:40:15"
+              },
+              {
+                "shard_name": "Shard-2024",
+                "current_cursor": 3899995,
+                "min_id": 3900000,
+                "max_id": 4550000,
+                "total_inserted": 527145,
+                "status": "RUNNING",
+                "updated_at": "2026-11-12 07:24:44"
+              }
+            ]
+          }
+        }
+      },
+      "zt_micro_tape_5y_pit.db": {
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/zt_micro_tape_5y_pit.db",
+        "exists": true,
+        "size_mb": 55.656,
+        "size_bytes": 58359808,
+        "tables": {
+          "zt_micro_tape": {
+            "rows": 103392,
+            "columns": [
+              {
+                "name": "trade_date",
+                "type": "TEXT"
+              },
+              {
+                "name": "sec_code",
+                "type": "TEXT"
+              },
+              {
+                "name": "sec_name",
+                "type": "TEXT"
+              },
+              {
+                "name": "first_seal_time",
+                "type": "TEXT"
+              },
+              {
+                "name": "first_seal_ts",
+                "type": "INTEGER"
+              },
+              {
+                "name": "seal_amount",
+                "type": "REAL"
+              },
+              {
+                "name": "continuous_plate_tag",
+                "type": "TEXT"
+              },
+              {
+                "name": "board_count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "open_board_count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "plate_name",
+                "type": "TEXT"
+              },
+              {
+                "name": "reason_desc",
+                "type": "TEXT"
+              },
+              {
+                "name": "created_at",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "trade_date": {
+                "min": "2021-01-04",
+                "max": "2026-11-26",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "first_seal_time": {
+                "min": "09:17:15",
+                "max": "15:00:05",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "first_seal_ts": {
+                "min": 1609723500,
+                "max": 1795676200,
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "created_at": {
+                "min": "2026-11-11 12:55:30",
+                "max": "2026-11-26 10:25:11",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {
+              "sec_code": {
+                "distinct_codes": 5152,
+                "null_or_empty_cnt": 0
+              }
+            },
+            "sample_rows": [
+              {
+                "trade_date": "2021-01-04",
+                "sec_code": "000738",
+                "sec_name": "航发控制",
+                "first_seal_time": "13:53:33",
+                "first_seal_ts": 1609739613,
+                "seal_amount": 25599434.0,
+                "continuous_plate_tag": "首板",
+                "board_count": 1,
+                "open_board_count": 0,
+                "plate_name": "军工",
+                "reason_desc": "军工；习近平签署中央军委2021年1号命令，向全军发布开训动员令。2020年12月30日公告，拟定增募资不超过43.98亿元，将投资于航空发动机控制系统科研生产平台能力建设项目、中国航发北京航科轴桨发动机控制系统能力保障等项目。",
+                "created_at": "2026-11-11 12:55:30"
+              },
+              {
+                "trade_date": "2021-01-04",
+                "sec_code": "002013",
+                "sec_name": "中航机电",
+                "first_seal_time": "09:41:33",
+                "first_seal_ts": 1609724493,
+                "seal_amount": 101306448.0,
+                "continuous_plate_tag": "2连板",
+                "board_count": 2,
+                "open_board_count": 1,
+                "plate_name": "军工",
+                "reason_desc": "军工；习近平签署命令，发布新修订的《军队装备条例》，刺激军工走强。中国航空工业集团旗下,航空机电系统平台,中航机电旗下有八家子公司,十几家机电托管公司资产.",
+                "created_at": "2026-11-11 12:55:30"
+              }
+            ],
+            "target_16_hits": {
+              "300308": {
+                "rows": 4,
+                "min_dt": "2023-03-22",
+                "max_dt": "2024-10-08"
+              },
+              "300394": {
+                "rows": 6,
+                "min_dt": "2023-05-25",
+                "max_dt": "2025-08-28"
+              },
+              "300502": {
+                "rows": 6,
+                "min_dt": "2023-04-03",
+                "max_dt": "2025-07-15"
+              },
+              "300570": {
+                "rows": 9,
+                "min_dt": "2021-07-28",
+                "max_dt": "2026-08-17"
+              },
+              "002428": {
+                "rows": 43,
+                "min_dt": "2021-04-19",
+                "max_dt": "2026-11-04"
+              },
+              "603678": {
+                "rows": 20,
+                "min_dt": "2021-02-09",
+                "max_dt": "2026-07-21"
+              },
+              "688183": {
+                "rows": 6,
+                "min_dt": "2024-03-08",
+                "max_dt": "2026-05-26"
+              },
+              "002463": {
+                "rows": 33,
+                "min_dt": "2021-07-27",
+                "max_dt": "2026-11-18"
+              },
+              "002938": {
+                "rows": 24,
+                "min_dt": "2021-06-23",
+                "max_dt": "2026-08-04"
+              },
+              "603186": {
+                "rows": 47,
+                "min_dt": "2021-03-01",
+                "max_dt": "2026-11-04"
+              },
+              "688146": {
+                "rows": 6,
+                "min_dt": "2025-08-13",
+                "max_dt": "2026-06-04"
+              },
+              "603629": {
+                "rows": 55,
+                "min_dt": "2021-05-27",
+                "max_dt": "2026-11-18"
+              },
+              "002929": {
+                "rows": 35,
+                "min_dt": "2021-06-15",
+                "max_dt": "2026-11-18"
+              },
+              "601012": {
+                "rows": 5,
+                "min_dt": "2023-12-28",
+                "max_dt": "2026-01-23"
+              }
+            }
+          },
+          "crawl_progress": {
+            "rows": 1522,
+            "columns": [
+              {
+                "name": "trade_date",
+                "type": "TEXT"
+              },
+              {
+                "name": "stock_count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "status",
+                "type": "TEXT"
+              },
+              {
+                "name": "updated_at",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "trade_date": {
+                "min": "2021-01-04",
+                "max": "2026-11-26",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "updated_at": {
+                "min": "2026-11-11 12:55:30",
+                "max": "2026-11-26 10:25:11",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {},
+            "sample_rows": [
+              {
+                "trade_date": "2021-01-04",
+                "stock_count": 132,
+                "status": "OK",
+                "updated_at": "2026-11-11 12:55:30"
+              },
+              {
+                "trade_date": "2021-01-05",
+                "stock_count": 93,
+                "status": "OK",
+                "updated_at": "2026-11-11 12:55:33"
+              }
+            ]
+          }
+        }
+      },
+      "market_history.db": {
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/market_history.db",
+        "exists": true,
+        "size_mb": 0.0,
+        "size_bytes": 0,
+        "tables": {}
+      },
+      "kline_cache.db": {
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/kline_cache.db",
+        "exists": true,
+        "size_mb": 77.574,
+        "size_bytes": 81342464,
+        "tables": {
+          "daily_kline": {
+            "rows": 718221,
+            "columns": [
+              {
+                "name": "code",
+                "type": "TEXT"
+              },
+              {
+                "name": "date",
+                "type": "TEXT"
+              },
+              {
+                "name": "open",
+                "type": "REAL"
+              },
+              {
+                "name": "high",
+                "type": "REAL"
+              },
+              {
+                "name": "low",
+                "type": "REAL"
+              },
+              {
+                "name": "close",
+                "type": "REAL"
+              },
+              {
+                "name": "volume",
+                "type": "REAL"
+              }
+            ],
+            "date_stats": {
+              "date": {
+                "min": "2025-03-25",
+                "max": "2026-09-09",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {
+              "code": {
+                "distinct_codes": 2371,
+                "null_or_empty_cnt": 0
+              }
+            },
+            "sample_rows": [
+              {
+                "code": "301139",
+                "date": "2026-03-09",
+                "open": 18.3,
+                "high": 18.65,
+                "low": 18.2,
+                "close": 18.54,
+                "volume": 3127602.0
+              },
+              {
+                "code": "301139",
+                "date": "2026-03-10",
+                "open": 18.65,
+                "high": 19.63,
+                "low": 18.65,
+                "close": 19.34,
+                "volume": 5318100.0
+              }
+            ],
+            "target_16_hits": {
+              "300308": {
+                "rows": 358,
+                "min_dt": "2025-03-25",
+                "max_dt": "2026-09-09"
+              },
+              "300394": {
+                "rows": 358,
+                "min_dt": "2025-03-25",
+                "max_dt": "2026-09-09"
+              },
+              "300502": {
+                "rows": 358,
+                "min_dt": "2025-03-25",
+                "max_dt": "2026-09-09"
+              },
+              "300570": {
+                "rows": 358,
+                "min_dt": "2025-03-25",
+                "max_dt": "2026-09-09"
+              },
+              "002428": {
+                "rows": 358,
+                "min_dt": "2025-03-25",
+                "max_dt": "2026-09-09"
+              },
+              "603678": {
+                "rows": 358,
+                "min_dt": "2025-03-25",
+                "max_dt": "2026-09-09"
+              },
+              "300408": {
+                "rows": 354,
+                "min_dt": "2025-03-31",
+                "max_dt": "2026-09-09"
+              },
+              "688183": {
+                "rows": 354,
+                "min_dt": "2025-03-31",
+                "max_dt": "2026-09-09"
+              },
+              "002463": {
+                "rows": 311,
+                "min_dt": "2025-06-05",
+                "max_dt": "2026-09-09"
+              },
+              "002938": {
+                "rows": 349,
+                "min_dt": "2025-04-08",
+                "max_dt": "2026-09-09"
+              },
+              "603186": {
+                "rows": 354,
+                "min_dt": "2025-03-31",
+                "max_dt": "2026-09-09"
+              },
+              "688146": {
+                "rows": 357,
+                "min_dt": "2025-03-26",
+                "max_dt": "2026-09-09"
+              },
+              "603629": {
+                "rows": 358,
+                "min_dt": "2025-03-25",
+                "max_dt": "2026-09-09"
+              },
+              "300750": {
+                "rows": 311,
+                "min_dt": "2025-06-05",
+                "max_dt": "2026-09-09"
+              },
+              "601012": {
+                "rows": 311,
+                "min_dt": "2025-06-05",
+                "max_dt": "2026-09-09"
+              }
+            }
+          }
+        }
+      },
+      "notices.db (daban)": {
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtest/2026-08-24-daban/notices.db",
+        "exists": true,
+        "size_mb": 170.367,
+        "size_bytes": 178642944,
+        "tables": {
+          "notice": {
+            "rows": 924631,
+            "columns": [
+              {
+                "name": "code",
+                "type": "TEXT"
+              },
+              {
+                "name": "name",
+                "type": "TEXT"
+              },
+              {
+                "name": "title",
+                "type": "TEXT"
+              },
+              {
+                "name": "ntype",
+                "type": "TEXT"
+              },
+              {
+                "name": "ndate",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "ndate": {
+                "min": "2025-01-02",
+                "max": "2026-11-27",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {
+              "code": {
+                "distinct_codes": 6462,
+                "null_or_empty_cnt": 0
+              }
+            },
+            "sample_rows": [
+              {
+                "code": "000911",
+                "name": "*ST广糖",
+                "title": "广农糖业:广西农投糖业集团股份有限公司关于申请向特定对象发行股票的审核问询函回复及募集说明书等申请文件更新的提示性公告",
+                "ntype": "回复问询函公告",
+                "ndate": "2025-01-02"
+              },
+              {
+                "code": "920117",
+                "name": "龙鑫智能",
+                "title": "关于常州市龙鑫智能装备股份有限公司首次公开发行股票并上市辅导工作进展报告(第五期)",
+                "ntype": "辅导工作进展报告",
+                "ndate": "2025-01-02"
+              }
+            ],
+            "target_16_hits": {
+              "300308": {
+                "rows": 310,
+                "min_dt": "2025-01-10",
+                "max_dt": "2026-11-26"
+              },
+              "300394": {
+                "rows": 267,
+                "min_dt": "2025-01-17",
+                "max_dt": "2026-11-23"
+              },
+              "300502": {
+                "rows": 196,
+                "min_dt": "2025-01-10",
+                "max_dt": "2026-11-18"
+              },
+              "300570": {
+                "rows": 132,
+                "min_dt": "2025-01-20",
+                "max_dt": "2026-11-20"
+              },
+              "002428": {
+                "rows": 152,
+                "min_dt": "2025-01-23",
+                "max_dt": "2026-11-18"
+              },
+              "603678": {
+                "rows": 172,
+                "min_dt": "2025-01-03",
+                "max_dt": "2026-11-21"
+              },
+              "300408": {
+                "rows": 166,
+                "min_dt": "2025-01-15",
+                "max_dt": "2026-11-23"
+              },
+              "688183": {
+                "rows": 231,
+                "min_dt": "2025-01-21",
+                "max_dt": "2026-11-21"
+              },
+              "002463": {
+                "rows": 206,
+                "min_dt": "2025-01-06",
+                "max_dt": "2026-11-21"
+              },
+              "002938": {
+                "rows": 257,
+                "min_dt": "2025-01-07",
+                "max_dt": "2026-11-21"
+              },
+              "603186": {
+                "rows": 176,
+                "min_dt": "2025-01-03",
+                "max_dt": "2026-11-26"
+              },
+              "688146": {
+                "rows": 100,
+                "min_dt": "2025-01-10",
+                "max_dt": "2026-11-11"
+              },
+              "603629": {
+                "rows": 179,
+                "min_dt": "2025-03-14",
+                "max_dt": "2026-11-24"
+              },
+              "002929": {
+                "rows": 143,
+                "min_dt": "2025-01-15",
+                "max_dt": "2026-11-17"
+              },
+              "300750": {
+                "rows": 266,
+                "min_dt": "2025-01-17",
+                "max_dt": "2026-11-26"
+              },
+              "601012": {
+                "rows": 221,
+                "min_dt": "2025-01-02",
+                "max_dt": "2026-11-26"
+              }
+            }
+          },
+          "done": {
+            "rows": 443,
+            "columns": [
+              {
+                "name": "d",
+                "type": "TEXT"
+              },
+              {
+                "name": "n",
+                "type": "INT"
+              }
+            ],
+            "date_stats": {},
+            "code_stats": {},
+            "sample_rows": [
+              {
+                "d": "2025-01-02",
+                "n": 1345
+              },
+              {
+                "d": "2025-01-03",
+                "n": 2118
+              }
+            ]
+          }
+        }
+      },
+      "firstboard_5m_5y_pit.db": {
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/data_5y/firstboard_5m_5y_pit.db",
+        "exists": true,
+        "size_mb": 493.188,
+        "size_bytes": 517144576,
+        "tables": {
+          "firstboard_events": {
+            "rows": 70936,
+            "columns": [
+              {
+                "name": "trade_date",
+                "type": "TEXT"
+              },
+              {
+                "name": "sec_code",
+                "type": "TEXT"
+              },
+              {
+                "name": "sec_name",
+                "type": "TEXT"
+              },
+              {
+                "name": "first_seal_time",
+                "type": "TEXT"
+              },
+              {
+                "name": "first_seal_ts",
+                "type": "INTEGER"
+              },
+              {
+                "name": "seal_amount",
+                "type": "REAL"
+              },
+              {
+                "name": "continuous_plate_tag",
+                "type": "TEXT"
+              },
+              {
+                "name": "board_count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "open_board_count",
+                "type": "INTEGER"
+              },
+              {
+                "name": "plate_name",
+                "type": "TEXT"
+              },
+              {
+                "name": "reason_desc",
+                "type": "TEXT"
+              },
+              {
+                "name": "d1_date",
+                "type": "TEXT"
+              },
+              {
+                "name": "d2_date",
+                "type": "TEXT"
+              },
+              {
+                "name": "created_at",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "trade_date": {
+                "min": "2021-01-04",
+                "max": "2026-11-10",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "first_seal_time": {
+                "min": "09:17:15",
+                "max": "15:00:05",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "first_seal_ts": {
+                "min": 1609723500,
+                "max": 1794293787,
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "d1_date": {
+                "min": "2021-01-04",
+                "max": "2026-11-10",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "d2_date": {
+                "min": "2021-01-05",
+                "max": "2026-11-11",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "created_at": {
+                "min": "2026-11-11 13:53:55",
+                "max": "2026-11-11 16:51:10",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {
+              "sec_code": {
+                "distinct_codes": 5146,
+                "null_or_empty_cnt": 0
+              }
+            },
+            "sample_rows": [
+              {
+                "trade_date": "2021-01-04",
+                "sec_code": "000032",
+                "sec_name": "深桑达Ａ",
+                "first_seal_time": "13:41:06",
+                "first_seal_ts": 1609738866,
+                "seal_amount": 5620707.0,
+                "continuous_plate_tag": "首板",
+                "board_count": 1,
+                "open_board_count": 1,
+                "plate_name": "5G",
+                "reason_desc": "5G；互动平台回复：公司将加大国内 LED 公共照明节能改造市场和智慧照明应用工程市场的拓展力度，深度应用 5G、大数据、物联网等新技术，推进城市智慧路灯业务；同时，公司将加强与行业伙伴在轨道交通、5G等领域的市场拓展和解决方案、以及物联网...(len=130)",
+                "d1_date": "2021-01-04",
+                "d2_date": "2021-01-05",
+                "created_at": "2026-11-11 13:53:55"
+              },
+              {
+                "trade_date": "2021-01-04",
+                "sec_code": "000150",
+                "sec_name": "宜华健康",
+                "first_seal_time": "10:42:18",
+                "first_seal_ts": 1609728138,
+                "seal_amount": 38553716.0,
+                "continuous_plate_tag": "首板",
+                "board_count": 1,
+                "open_board_count": 0,
+                "plate_name": "其他",
+                "reason_desc": "养老概念；12月3日住建部等六部门：推动物业服务企业发展居家社区养老服务。公司收购亲和源58.33%股权,后者已开业和在建的养老社区已达15个。",
+                "d1_date": "2021-01-04",
+                "d2_date": "2021-01-05",
+                "created_at": "2026-11-11 13:53:55"
+              }
+            ],
+            "target_16_hits": {
+              "300308": {
+                "rows": 4,
+                "min_dt": "2023-03-22",
+                "max_dt": "2024-10-08"
+              },
+              "300394": {
+                "rows": 6,
+                "min_dt": "2023-05-25",
+                "max_dt": "2025-08-28"
+              },
+              "300502": {
+                "rows": 6,
+                "min_dt": "2023-04-03",
+                "max_dt": "2025-07-15"
+              },
+              "300570": {
+                "rows": 8,
+                "min_dt": "2021-07-28",
+                "max_dt": "2026-08-17"
+              },
+              "002428": {
+                "rows": 26,
+                "min_dt": "2021-04-19",
+                "max_dt": "2026-11-04"
+              },
+              "603678": {
+                "rows": 16,
+                "min_dt": "2021-02-09",
+                "max_dt": "2026-07-21"
+              },
+              "688183": {
+                "rows": 6,
+                "min_dt": "2024-03-08",
+                "max_dt": "2026-05-26"
+              },
+              "002463": {
+                "rows": 30,
+                "min_dt": "2021-07-27",
+                "max_dt": "2026-11-04"
+              },
+              "002938": {
+                "rows": 23,
+                "min_dt": "2021-06-23",
+                "max_dt": "2026-08-04"
+              },
+              "603186": {
+                "rows": 36,
+                "min_dt": "2021-03-01",
+                "max_dt": "2026-11-04"
+              },
+              "688146": {
+                "rows": 4,
+                "min_dt": "2025-08-13",
+                "max_dt": "2026-06-04"
+              },
+              "603629": {
+                "rows": 35,
+                "min_dt": "2021-05-27",
+                "max_dt": "2026-10-21"
+              },
+              "002929": {
+                "rows": 17,
+                "min_dt": "2021-06-15",
+                "max_dt": "2026-11-02"
+              },
+              "601012": {
+                "rows": 5,
+                "min_dt": "2023-12-28",
+                "max_dt": "2026-01-23"
+              }
+            }
+          },
+          "firstboard_5m_kline": {
+            "rows": 1967424,
+            "columns": [
+              {
+                "name": "trade_date",
+                "type": "TEXT"
+              },
+              {
+                "name": "sec_code",
+                "type": "TEXT"
+              },
+              {
+                "name": "bar_time",
+                "type": "TEXT"
+              },
+              {
+                "name": "day_type",
+                "type": "TEXT"
+              },
+              {
+                "name": "open",
+                "type": "REAL"
+              },
+              {
+                "name": "high",
+                "type": "REAL"
+              },
+              {
+                "name": "low",
+                "type": "REAL"
+              },
+              {
+                "name": "close",
+                "type": "REAL"
+              },
+              {
+                "name": "volume",
+                "type": "REAL"
+              },
+              {
+                "name": "amount",
+                "type": "REAL"
+              },
+              {
+                "name": "source",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "trade_date": {
+                "min": "2021-01-04",
+                "max": "2023-08-23",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "bar_time": {
+                "min": "2021-01-04 09:35:00",
+                "max": "2023-08-24 15:00:00",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {
+              "sec_code": {
+                "distinct_codes": 3997,
+                "null_or_empty_cnt": 0
+              }
+            },
+            "sample_rows": [
+              {
+                "trade_date": "2021-01-04",
+                "sec_code": "002507",
+                "bar_time": "2021-01-04 09:35:00",
+                "day_type": "D1",
+                "open": 42.45,
+                "high": 43.05,
+                "low": 42.44,
+                "close": 42.79,
+                "volume": 692800.0,
+                "amount": 29639955.0,
+                "source": "baostock_5m"
+              },
+              {
+                "trade_date": "2021-01-04",
+                "sec_code": "002507",
+                "bar_time": "2021-01-04 09:40:00",
+                "day_type": "D1",
+                "open": 42.82,
+                "high": 42.97,
+                "low": 42.44,
+                "close": 42.92,
+                "volume": 310698.0,
+                "amount": 13254794.0,
+                "source": "baostock_5m"
+              }
+            ],
+            "target_16_hits": {
+              "300308": {
+                "rows": 96,
+                "min_dt": "2023-05-18",
+                "max_dt": "2023-05-18"
+              },
+              "300394": {
+                "rows": 96,
+                "min_dt": "2023-05-25",
+                "max_dt": "2023-05-25"
+              },
+              "300502": {
+                "rows": 192,
+                "min_dt": "2023-04-03",
+                "max_dt": "2023-05-18"
+              },
+              "300570": {
+                "rows": 96,
+                "min_dt": "2021-07-28",
+                "max_dt": "2021-07-28"
+              },
+              "002428": {
+                "rows": 480,
+                "min_dt": "2021-04-19",
+                "max_dt": "2023-02-27"
+              },
+              "603678": {
+                "rows": 480,
+                "min_dt": "2021-02-09",
+                "max_dt": "2023-06-20"
+              },
+              "002463": {
+                "rows": 768,
+                "min_dt": "2021-07-27",
+                "max_dt": "2023-06-30"
+              },
+              "002938": {
+                "rows": 384,
+                "min_dt": "2021-11-01",
+                "max_dt": "2023-03-22"
+              },
+              "603186": {
+                "rows": 960,
+                "min_dt": "2021-03-01",
+                "max_dt": "2023-04-17"
+              },
+              "603629": {
+                "rows": 192,
+                "min_dt": "2021-06-30",
+                "max_dt": "2021-07-19"
+              },
+              "002929": {
+                "rows": 192,
+                "min_dt": "2021-06-15",
+                "max_dt": "2021-10-11"
+              }
+            }
+          },
+          "fetch_progress": {
+            "rows": 20170,
+            "columns": [
+              {
+                "name": "trade_date",
+                "type": "TEXT"
+              },
+              {
+                "name": "sec_code",
+                "type": "TEXT"
+              },
+              {
+                "name": "d1_bars",
+                "type": "INTEGER"
+              },
+              {
+                "name": "d2_bars",
+                "type": "INTEGER"
+              },
+              {
+                "name": "status",
+                "type": "TEXT"
+              },
+              {
+                "name": "updated_at",
+                "type": "TEXT"
+              }
+            ],
+            "date_stats": {
+              "trade_date": {
+                "min": "2021-01-04",
+                "max": "2023-08-23",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              },
+              "updated_at": {
+                "min": "2026-11-11 13:54:02",
+                "max": "2026-11-11 15:05:29",
+                "null_or_empty_cnt": 0,
+                "null_or_empty_pct": 0.0
+              }
+            },
+            "code_stats": {
+              "sec_code": {
+                "distinct_codes": 3972,
+                "null_or_empty_cnt": 0
+              }
+            },
+            "sample_rows": [
+              {
+                "trade_date": "2021-01-04",
+                "sec_code": "002507",
+                "d1_bars": 48,
+                "d2_bars": 48,
+                "status": "DONE",
+                "updated_at": "2026-11-11 13:54:02"
+              },
+              {
+                "trade_date": "2021-01-04",
+                "sec_code": "600097",
+                "d1_bars": 48,
+                "d2_bars": 48,
+                "status": "DONE",
+                "updated_at": "2026-11-11 13:54:02"
+              }
+            ],
+            "target_16_hits": {
+              "300308": {
+                "rows": 1,
+                "min_dt": "2023-05-18",
+                "max_dt": "2023-05-18"
+              },
+              "300394": {
+                "rows": 1,
+                "min_dt": "2023-05-25",
+                "max_dt": "2023-05-25"
+              },
+              "300502": {
+                "rows": 2,
+                "min_dt": "2023-04-03",
+                "max_dt": "2023-05-18"
+              },
+              "300570": {
+                "rows": 1,
+                "min_dt": "2021-07-28",
+                "max_dt": "2021-07-28"
+              },
+              "002428": {
+                "rows": 5,
+                "min_dt": "2021-04-19",
+                "max_dt": "2023-02-27"
+              },
+              "603678": {
+                "rows": 4,
+                "min_dt": "2021-02-09",
+                "max_dt": "2022-06-24"
+              },
+              "002463": {
+                "rows": 8,
+                "min_dt": "2021-07-27",
+                "max_dt": "2023-06-30"
+              },
+              "002938": {
+                "rows": 4,
+                "min_dt": "2021-11-01",
+                "max_dt": "2023-03-22"
+              },
+              "603186": {
+                "rows": 10,
+                "min_dt": "2021-03-01",
+                "max_dt": "2023-04-17"
+              },
+              "603629": {
+                "rows": 2,
+                "min_dt": "2021-06-30",
+                "max_dt": "2021-07-19"
+              },
+              "002929": {
+                "rows": 1,
+                "min_dt": "2021-10-11",
+                "max_dt": "2021-10-11"
+              }
+            }
+          }
+        }
+      },
+      "kpl_plates_2018_2026_merged.jsonl": {
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/kpl_plates_2018_2026_merged.jsonl",
+        "exists": true,
+        "size_mb": 9.716,
+        "line_days": 2192,
+        "unique_dates": 2192,
+        "min_date": "2018-04-03",
+        "max_date": "2026-11-26",
+        "empty_days": 93,
+        "total_plate_entries": 25842,
+        "total_stock_entries": 144271,
+        "top_keys": [
+          "date",
+          "plates"
+        ],
+        "plate_keys": [
+          "plate",
+          "stocks"
+        ],
+        "stock_entry_sample": [
+          "300637",
+          "扬帆新材",
+          "无",
+          "无"
+        ],
+        "target_16_hits": {
+          "300308": {
+            "appearances": 10,
+            "min_dt": "2018-04-24",
+            "max_dt": "2024-10-08"
+          },
+          "300394": {
+            "appearances": 17,
+            "min_dt": "2018-10-10",
+            "max_dt": "2025-08-28"
+          },
+          "300502": {
+            "appearances": 21,
+            "min_dt": "2018-04-18",
+            "max_dt": "2025-07-15"
+          },
+          "300570": {
+            "appearances": 16,
+            "min_dt": "2018-04-17",
+            "max_dt": "2026-08-17"
+          },
+          "002428": {
+            "appearances": 59,
+            "min_dt": "2019-01-07",
+            "max_dt": "2026-11-04"
+          },
+          "603678": {
+            "appearances": 23,
+            "min_dt": "2018-06-20",
+            "max_dt": "2026-07-21"
+          },
+          "300408": {
+            "appearances": 1,
+            "min_dt": "2020-06-22",
+            "max_dt": "2020-06-22"
+          },
+          "688183": {
+            "appearances": 6,
+            "min_dt": "2024-03-08",
+            "max_dt": "2026-05-26"
+          },
+          "002463": {
+            "appearances": 48,
+            "min_dt": "2018-08-24",
+            "max_dt": "2026-11-18"
+          },
+          "002938": {
+            "appearances": 30,
+            "min_dt": "2019-02-15",
+            "max_dt": "2026-08-04"
+          },
+          "603186": {
+            "appearances": 65,
+            "min_dt": "2018-07-18",
+            "max_dt": "2026-11-04"
+          },
+          "688146": {
+            "appearances": 6,
+            "min_dt": "2025-08-13",
+            "max_dt": "2026-06-04"
+          },
+          "603629": {
+            "appearances": 62,
+            "min_dt": "2019-01-09",
+            "max_dt": "2026-11-18"
+          },
+          "002929": {
+            "appearances": 39,
+            "min_dt": "2018-05-21",
+            "max_dt": "2026-11-18"
+          },
+          "300750": {
+            "appearances": 7,
+            "min_dt": "2018-07-12",
+            "max_dt": "2020-07-07"
+          },
+          "601012": {
+            "appearances": 13,
+            "min_dt": "2018-11-02",
+            "max_dt": "2026-01-23"
+          }
+        }
+      },
+      "kpl_plates_2016_2021.jsonl": {
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/kpl_plates_2016_2021.jsonl",
+        "exists": true,
+        "size_mb": 3.868,
+        "line_days": 859,
+        "unique_dates": 859,
+        "min_date": "2018-04-03",
+        "max_date": "2021-10-18",
+        "empty_days": 0,
+        "total_plate_entries": 9813,
+        "total_stock_entries": 56190,
+        "top_keys": [
+          "date",
+          "plates"
+        ],
+        "plate_keys": [
+          "plate",
+          "stocks"
+        ],
+        "stock_entry_sample": [
+          "300637",
+          "扬帆新材",
+          "无",
+          "无"
+        ]
+      },
+      "kpl_plates_5y_2021_2026_complete.jsonl": {
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/kpl_plates_5y_2021_2026_complete.jsonl",
+        "exists": true,
+        "size_mb": 6.732,
+        "line_days": 1510,
+        "unique_dates": 1510,
+        "min_date": "2021-01-04",
+        "max_date": "2026-11-10",
+        "empty_days": 93,
+        "total_plate_entries": 18438,
+        "total_stock_entries": 102735,
+        "top_keys": [
+          "date",
+          "plates"
+        ],
+        "plate_keys": [
+          "plate",
+          "stocks"
+        ],
+        "stock_entry_sample": [
+          "000738",
+          "航发控制",
+          "军工",
+          "军工"
+        ]
+      }
+    },
+    "pit_quality_details": {
+      "cninfo_ir_qa": {
+        "by_status": [
+          {
+            "status": "DONE",
+            "cnt": 41983,
+            "with_text_gt50": 41957
+          },
+          {
+            "status": "EMPTY",
+            "cnt": 97,
+            "with_text_gt50": 0
+          },
+          {
+            "status": "META_SYNC",
+            "cnt": 111,
+            "with_text_gt50": 0
+          }
+        ],
+        "by_year": [
+          {
+            "year": "2021",
+            "cnt": 4200,
+            "with_text_gt50": 4160
+          },
+          {
+            "year": "2022",
+            "cnt": 7950,
+            "with_text_gt50": 7923
+          },
+          {
+            "year": "2023",
+            "cnt": 7974,
+            "with_text_gt50": 7954
+          },
+          {
+            "year": "2024",
+            "cnt": 7979,
+            "with_text_gt50": 7967
+          },
+          {
+            "year": "2025",
+            "cnt": 7857,
+            "with_text_gt50": 7841
+          },
+          {
+            "year": "2026",
+            "cnt": 6231,
+            "with_text_gt50": 6112
+          }
+        ]
+      },
+      "cninfo_notices": {
+        "by_year": [
+          {
+            "year": "2020",
+            "cnt": 32,
+            "codes": 22
+          },
+          {
+            "year": "2021",
+            "cnt": 53867,
+            "codes": 5015
+          },
+          {
+            "year": "2022",
+            "cnt": 11754,
+            "codes": 3253
+          },
+          {
+            "year": "2023",
+            "cnt": 9049,
+            "codes": 2877
+          },
+          {
+            "year": "2024",
+            "cnt": 8296,
+            "codes": 2892
+          },
+          {
+            "year": "2025",
+            "cnt": 615807,
+            "codes": 6192
+          },
+          {
+            "year": "2026",
+            "cnt": 325607,
+            "codes": 6209
+          }
+        ],
+        "top20_ann_types": [
+          {
+            "ann_type": "其他",
+            "cnt": 125014
+          },
+          {
+            "ann_type": "管理办法/制度",
+            "cnt": 78573
+          },
+          {
+            "ann_type": "保荐/核查意见",
+            "cnt": 47520
+          },
+          {
+            "ann_type": "高管人员任职变动",
+            "cnt": 38834
+          },
+          {
+            "ann_type": "董事会决议公告",
+            "cnt": 36518
+          },
+          {
+            "ann_type": "法律意见书",
+            "cnt": 36304
+          },
+          {
+            "ann_type": "议事规则/实施细则",
+            "cnt": 33298
+          },
+          {
+            "ann_type": "调研活动",
+            "cnt": 28145
+          },
+          {
+            "ann_type": "召开股东大会通知",
+            "cnt": 25099
+          },
+          {
+            "ann_type": "专项说明/独立意见",
+            "cnt": 24602
+          },
+          {
+            "ann_type": "独立董事述职报告",
+            "cnt": 21230
+          },
+          {
+            "ann_type": "业绩预告:预增",
+            "cnt": 19152
+          },
+          {
+            "ann_type": "股东大会决议公告",
+            "cnt": 18509
+          },
+          {
+            "ann_type": "提供/对外担保公告",
+            "cnt": 17108
+          },
+          {
+            "ann_type": "监事会决议公告",
+            "cnt": 16796
+          },
+          {
+            "ann_type": "分配预案",
+            "cnt": 16416
+          },
+          {
+            "ann_type": "审计报告",
+            "cnt": 14047
+          },
+          {
+            "ann_type": "股东/实际控制人股份减持",
+            "cnt": 11309
+          },
+          {
+            "ann_type": "回购进展情况",
+            "cnt": 11272
+          },
+          {
+            "ann_type": "募集资金使用情况报告",
+            "cnt": 10965
+          }
+        ],
+        "earnings_forecast_or_express_rows": 68801
+      },
+      "xueqiu_guba": {
+        "xueqiu_by_created_year": [
+          {
+            "year": "2012",
+            "cnt": 1
+          },
+          {
+            "year": "2013",
+            "cnt": 19
+          },
+          {
+            "year": "2014",
+            "cnt": 71
+          },
+          {
+            "year": "2015",
+            "cnt": 215
+          },
+          {
+            "year": "2016",
+            "cnt": 358
+          },
+          {
+            "year": "2017",
+            "cnt": 526
+          },
+          {
+            "year": "2018",
+            "cnt": 1103
+          },
+          {
+            "year": "2019",
+            "cnt": 1981
+          },
+          {
+            "year": "2020",
+            "cnt": 1382
+          },
+          {
+            "year": "2021",
+            "cnt": 4498
+          },
+          {
+            "year": "2022",
+            "cnt": 7497
+          },
+          {
+            "year": "2023",
+            "cnt": 8398
+          },
+          {
+            "year": "2024",
+            "cnt": 9625
+          },
+          {
+            "year": "2025",
+            "cnt": 26528
+          },
+          {
+            "year": "2026",
+            "cnt": 61238
+          }
+        ],
+        "xueqiu_by_d1_year": [
+          {
+            "year": "2021",
+            "cnt": 70986,
+            "codes": 1811
+          },
+          {
+            "year": "2022",
+            "cnt": 13039,
+            "codes": 496
+          },
+          {
+            "year": "2023",
+            "cnt": 14113,
+            "codes": 555
+          },
+          {
+            "year": "2024",
+            "cnt": 16283,
+            "codes": 663
+          },
+          {
+            "year": "2025",
+            "cnt": 9019,
+            "codes": 423
+          }
+        ],
+        "guba_by_pub_year": [
+          {
+            "year": "1996",
+            "cnt": 1
+          },
+          {
+            "year": "1997",
+            "cnt": 2
+          },
+          {
+            "year": "2001",
+            "cnt": 2
+          },
+          {
+            "year": "2002",
+            "cnt": 1
+          },
+          {
+            "year": "2003",
+            "cnt": 1
+          },
+          {
+            "year": "2007",
+            "cnt": 1
+          },
+          {
+            "year": "2008",
+            "cnt": 5
+          },
+          {
+            "year": "2009",
+            "cnt": 7
+          },
+          {
+            "year": "2010",
+            "cnt": 4
+          },
+          {
+            "year": "2011",
+            "cnt": 7
+          },
+          {
+            "year": "2012",
+            "cnt": 1
+          },
+          {
+            "year": "2013",
+            "cnt": 44
+          },
+          {
+            "year": "2014",
+            "cnt": 9
+          },
+          {
+            "year": "2015",
+            "cnt": 70
+          },
+          {
+            "year": "2016",
+            "cnt": 29
+          },
+          {
+            "year": "2017",
+            "cnt": 41
+          },
+          {
+            "year": "2018",
+            "cnt": 49
+          },
+          {
+            "year": "2019",
+            "cnt": 73
+          },
+          {
+            "year": "2020",
+            "cnt": 10603
+          },
+          {
+            "year": "2021",
+            "cnt": 2403965
+          },
+          {
+            "year": "2022",
+            "cnt": 2683601
+          },
+          {
+            "year": "2023",
+            "cnt": 1709080
+          },
+          {
+            "year": "2024",
+            "cnt": 552983
+          },
+          {
+            "year": "2025",
+            "cnt": 45508
+          },
+          {
+            "year": "2026",
+            "cnt": 130555
+          }
+        ],
+        "guba_by_d1_year": [
+          {
+            "year": "2021",
+            "cnt": 2615362,
+            "codes": 3389
+          },
+          {
+            "year": "2022",
+            "cnt": 2637518,
+            "codes": 2986
+          },
+          {
+            "year": "2023",
+            "cnt": 1665584,
+            "codes": 2536
+          },
+          {
+            "year": "2024",
+            "cnt": 513493,
+            "codes": 1576
+          },
+          {
+            "year": "2026",
+            "cnt": 104685,
+            "codes": 379
+          }
+        ]
+      },
+      "astock_community": {
+        "by_source": [
+          {
+            "source": "eastmoney_guba",
+            "cnt": 662513,
+            "codes": 1851,
+            "min": "2008-02-05 00:00:00",
+            "max": "2026-11-27 08:59:00"
+          },
+          {
+            "source": "guba",
+            "cnt": 560,
+            "codes": 2,
+            "min": "2026-11-10 01:01:00",
+            "max": "2026-11-11 12:47:00"
+          },
+          {
+            "source": "jisilu",
+            "cnt": 557,
+            "codes": 12,
+            "min": "2026-11-15 08:19:00",
+            "max": "2026-11-27 09:00:00"
+          },
+          {
+            "source": "jiuyangongshe",
+            "cnt": 936,
+            "codes": 55,
+            "min": "2026-11-15 08:18:00",
+            "max": "2026-11-27 09:00:00"
+          },
+          {
+            "source": "taoguba",
+            "cnt": 1794,
+            "codes": 8,
+            "min": "2026-11-15 00:40:00",
+            "max": "2026-11-27 09:00:00"
+          },
+          {
+            "source": "xueqiu",
+            "cnt": 15556,
+            "codes": 979,
+            "min": "2015-08-03 12:34:11",
+            "max": "2026-11-27 09:00:00"
+          }
+        ],
+        "by_year": [
+          {
+            "year": "2008",
+            "cnt": 1,
+            "codes": 1
+          },
+          {
+            "year": "2013",
+            "cnt": 1,
+            "codes": 1
+          },
+          {
+            "year": "2015",
+            "cnt": 1,
+            "codes": 1
+          },
+          {
+            "year": "2016",
+            "cnt": 1,
+            "codes": 1
+          },
+          {
+            "year": "2017",
+            "cnt": 6,
+            "codes": 5
+          },
+          {
+            "year": "2018",
+            "cnt": 13,
+            "codes": 8
+          },
+          {
+            "year": "2019",
+            "cnt": 41,
+            "codes": 29
+          },
+          {
+            "year": "2020",
+            "cnt": 9111,
+            "codes": 858
+          },
+          {
+            "year": "2021",
+            "cnt": 538007,
+            "codes": 1317
+          },
+          {
+            "year": "2022",
+            "cnt": 34519,
+            "codes": 274
+          },
+          {
+            "year": "2023",
+            "cnt": 20443,
+            "codes": 186
+          },
+          {
+            "year": "2024",
+            "cnt": 17517,
+            "codes": 156
+          },
+          {
+            "year": "2025",
+            "cnt": 20849,
+            "codes": 193
+          },
+          {
+            "year": "2026",
+            "cnt": 41406,
+            "codes": 1114
+          }
+        ]
+      },
+      "astock_news": {
+        "by_source": [
+          {
+            "source": "sina_724",
+            "cnt": 107599,
+            "min": "2022-03-21",
+            "max": "2026-11-11"
+          }
+        ],
+        "by_year": [
+          {
+            "year": "2022",
+            "cnt": 6450
+          },
+          {
+            "year": "2023",
+            "cnt": 8550
+          },
+          {
+            "year": "2024",
+            "cnt": 11400
+          },
+          {
+            "year": "2025",
+            "cnt": 19450
+          },
+          {
+            "year": "2026",
+            "cnt": 61749
+          }
+        ]
+      },
+      "flash_news": {
+        "by_source": [
+          {
+            "source": "sina_724",
+            "cnt": 2449101,
+            "min": "2021-01-19 07:09:44",
+            "max": "2026-11-11 21:49:05"
+          }
+        ],
+        "by_year": [
+          {
+            "year": "2021",
+            "cnt": 303540
+          },
+          {
+            "year": "2022",
+            "cnt": 318600
+          },
+          {
+            "year": "2023",
+            "cnt": 359319
+          },
+          {
+            "year": "2024",
+            "cnt": 420905
+          },
+          {
+            "year": "2025",
+            "cnt": 514644
+          },
+          {
+            "year": "2026",
+            "cnt": 532093
+          }
+        ]
+      },
+      "zt_micro_tape": {
+        "by_year": [
+          {
+            "year": "2021",
+            "rows": 19789,
+            "days": 243
+          },
+          {
+            "year": "2022",
+            "rows": 17814,
+            "days": 242
+          },
+          {
+            "year": "2023",
+            "rows": 10237,
+            "days": 242
+          },
+          {
+            "year": "2024",
+            "rows": 20342,
+            "days": 242
+          },
+          {
+            "year": "2025",
+            "rows": 18127,
+            "days": 243
+          },
+          {
+            "year": "2026",
+            "rows": 17083,
+            "days": 217
+          }
+        ],
+        "missing_vs_a_cal_5y_cnt": 0,
+        "missing_samples": []
+      },
+      "kpl_plates_merged": {
+        "empty_dates_cnt": 93,
+        "empty_dates_min": "2022-01-03",
+        "empty_dates_max": "2026-10-07",
+        "empty_dates_sample": [
+          "2022-01-03",
+          "2022-01-31",
+          "2022-02-01",
+          "2022-02-02",
+          "2022-02-03",
+          "2022-02-04",
+          "2022-04-04",
+          "2022-04-05",
+          "2022-05-02",
+          "2022-05-03",
+          "2022-05-04",
+          "2022-06-03",
+          "2022-09-12",
+          "2022-10-03",
+          "2022-10-04"
+        ],
+        "missing_vs_a_cal_cnt": 0,
+        "missing_vs_a_cal_sample": []
+      }
+    }
+  },
+  "section4_target_16_stocks": {
+    "code_correction_605629": {
+      "queried_code": "605629",
+      "true_code": "603629",
+      "name": "利通电子",
+      "evidence": {
+        "a_daily_605629_rows": 0,
+        "a_daily_603629_rows": 1921,
+        "tencent_qt_605629_present": false,
+        "tencent_qt_603629": {
+          "valid": true,
+          "name": "利通电子",
+          "code": "603629",
+          "price": "62.35"
+        }
+      }
+    },
+    "coverage_matrix": [
+      {
+        "code": "300308",
+        "name": "中际旭创",
+        "a_daily_rows_all": 3387,
+        "a_daily_rows_2015_2026": 2727,
+        "a_daily_min_dt": "2012-04-10",
+        "a_daily_max_dt": "2026-11-26",
+        "oshare_null_pct": 0.0,
+        "sw2021_rows": 4,
+        "sw_latest": "通信/通信设备/通信网络设备及器件",
+        "sw_in_dt": "2021-07-30",
+        "csrc_rows": 1,
+        "csrc_latest": "C39计算机、通信和其他电子设备制造业",
+        "cninfo_notices_rows": 351,
+        "cninfo_ir_qa_rows": 21,
+        "ir_survey_fulltext_rows": 0,
+        "xueqiu_posts_rows": 37,
+        "guba_posts_rows": 382,
+        "astock_community_rows": 28,
+        "zt_micro_tape_rows": 4,
+        "kpl_plates_hits": 10,
+        "kline_cache_rows": 358,
+        "lhb_buy_2021_26_rows": 45,
+        "lhb_inst_buy_rows": 21,
+        "lhb_inst_sell_rows": 17,
+        "top10_freeholders_entries": 0,
+        "in_rd049_margin_cache": true
+      },
+      {
+        "code": "300394",
+        "name": "天孚通信",
+        "a_daily_rows_all": 2848,
+        "a_daily_rows_2015_2026": 2848,
+        "a_daily_min_dt": "2015-02-17",
+        "a_daily_max_dt": "2026-11-26",
+        "oshare_null_pct": 0.0,
+        "sw2021_rows": 3,
+        "sw_latest": "通信/通信设备/通信网络设备及器件",
+        "sw_in_dt": "2021-07-30",
+        "csrc_rows": 1,
+        "csrc_latest": "C39计算机、通信和其他电子设备制造业",
+        "cninfo_notices_rows": 315,
+        "cninfo_ir_qa_rows": 37,
+        "ir_survey_fulltext_rows": 0,
+        "xueqiu_posts_rows": 37,
+        "guba_posts_rows": 283,
+        "astock_community_rows": 5,
+        "zt_micro_tape_rows": 6,
+        "kpl_plates_hits": 17,
+        "kline_cache_rows": 358,
+        "lhb_buy_2021_26_rows": 75,
+        "lhb_inst_buy_rows": 36,
+        "lhb_inst_sell_rows": 47,
+        "top10_freeholders_entries": 0,
+        "in_rd049_margin_cache": true
+      },
+      {
+        "code": "300502",
+        "name": "新易盛",
+        "a_daily_rows_all": 2607,
+        "a_daily_rows_2015_2026": 2607,
+        "a_daily_min_dt": "2016-03-03",
+        "a_daily_max_dt": "2026-11-26",
+        "oshare_null_pct": 0.0,
+        "sw2021_rows": 3,
+        "sw_latest": "通信/通信设备/通信网络设备及器件",
+        "sw_in_dt": "2021-07-30",
+        "csrc_rows": 1,
+        "csrc_latest": "C39计算机、通信和其他电子设备制造业",
+        "cninfo_notices_rows": 218,
+        "cninfo_ir_qa_rows": 0,
+        "ir_survey_fulltext_rows": 0,
+        "xueqiu_posts_rows": 26,
+        "guba_posts_rows": 365,
+        "astock_community_rows": 18,
+        "zt_micro_tape_rows": 6,
+        "kpl_plates_hits": 21,
+        "kline_cache_rows": 358,
+        "lhb_buy_2021_26_rows": 60,
+        "lhb_inst_buy_rows": 26,
+        "lhb_inst_sell_rows": 21,
+        "top10_freeholders_entries": 0,
+        "in_rd049_margin_cache": true
+      },
+      {
+        "code": "300570",
+        "name": "太辰光",
+        "a_daily_rows_all": 2422,
+        "a_daily_rows_2015_2026": 2422,
+        "a_daily_min_dt": "2016-12-06",
+        "a_daily_max_dt": "2026-11-26",
+        "oshare_null_pct": 0.0,
+        "sw2021_rows": 2,
+        "sw_latest": "通信/通信设备/通信网络设备及器件",
+        "sw_in_dt": "2021-07-30",
+        "csrc_rows": 1,
+        "csrc_latest": "C39计算机、通信和其他电子设备制造业",
+        "cninfo_notices_rows": 148,
+        "cninfo_ir_qa_rows": 5,
+        "ir_survey_fulltext_rows": 0,
+        "xueqiu_posts_rows": 0,
+        "guba_posts_rows": 254,
+        "astock_community_rows": 0,
+        "zt_micro_tape_rows": 9,
+        "kpl_plates_hits": 16,
+        "kline_cache_rows": 358,
+        "lhb_buy_2021_26_rows": 80,
+        "lhb_inst_buy_rows": 31,
+        "lhb_inst_sell_rows": 29,
+        "top10_freeholders_entries": 0,
+        "in_rd049_margin_cache": true
+      },
+      {
+        "code": "002428",
+        "name": "云南锗业",
+        "a_daily_rows_all": 3983,
+        "a_daily_rows_2015_2026": 2883,
+        "a_daily_min_dt": "2010-06-08",
+        "a_daily_max_dt": "2026-11-26",
+        "oshare_null_pct": 0.0,
+        "sw2021_rows": 2,
+        "sw_latest": "有色金属/小金属/其他小金属",
+        "sw_in_dt": "2014-02-21",
+        "csrc_rows": 1,
+        "csrc_latest": "C32有色金属冶炼和压延加工业",
+        "cninfo_notices_rows": 185,
+        "cninfo_ir_qa_rows": 45,
+        "ir_survey_fulltext_rows": 0,
+        "xueqiu_posts_rows": 58,
+        "guba_posts_rows": 501,
+        "astock_community_rows": 7,
+        "zt_micro_tape_rows": 43,
+        "kpl_plates_hits": 59,
+        "kline_cache_rows": 358,
+        "lhb_buy_2021_26_rows": 200,
+        "lhb_inst_buy_rows": 60,
+        "lhb_inst_sell_rows": 64,
+        "top10_freeholders_entries": 500,
+        "in_rd049_margin_cache": true
+      },
+      {
+        "code": "603678",
+        "name": "火炬电子",
+        "a_daily_rows_all": 2860,
+        "a_daily_rows_2015_2026": 2860,
+        "a_daily_min_dt": "2015-01-26",
+        "a_daily_max_dt": "2026-11-26",
+        "oshare_null_pct": 0.0,
+        "sw2021_rows": 3,
+        "sw_latest": "国防军工/军工电子Ⅱ/军工电子Ⅲ",
+        "sw_in_dt": "2021-07-30",
+        "csrc_rows": 1,
+        "csrc_latest": "C39计算机、通信和其他电子设备制造业",
+        "cninfo_notices_rows": 185,
+        "cninfo_ir_qa_rows": 0,
+        "ir_survey_fulltext_rows": 0,
+        "xueqiu_posts_rows": 38,
+        "guba_posts_rows": 955,
+        "astock_community_rows": 237,
+        "zt_micro_tape_rows": 20,
+        "kpl_plates_hits": 23,
+        "kline_cache_rows": 358,
+        "lhb_buy_2021_26_rows": 50,
+        "lhb_inst_buy_rows": 15,
+        "lhb_inst_sell_rows": 22,
+        "top10_freeholders_entries": 0,
+        "in_rd049_margin_cache": true
+      },
+      {
+        "code": "300408",
+        "name": "三环集团",
+        "a_daily_rows_all": 2902,
+        "a_daily_rows_2015_2026": 2881,
+        "a_daily_min_dt": "2014-12-03",
+        "a_daily_max_dt": "2026-11-26",
+        "oshare_null_pct": 0.0,
+        "sw2021_rows": 1,
+        "sw_latest": "电子/元件/被动元件",
+        "sw_in_dt": "2014-01-25",
+        "csrc_rows": 1,
+        "csrc_latest": "C39计算机、通信和其他电子设备制造业",
+        "cninfo_notices_rows": 195,
+        "cninfo_ir_qa_rows": 7,
+        "ir_survey_fulltext_rows": 0,
+        "xueqiu_posts_rows": 0,
+        "guba_posts_rows": 0,
+        "astock_community_rows": 1,
+        "zt_micro_tape_rows": 0,
+        "kpl_plates_hits": 1,
+        "kline_cache_rows": 354,
+        "lhb_buy_2021_26_rows": 0,
+        "lhb_inst_buy_rows": 0,
+        "lhb_inst_sell_rows": 0,
+        "top10_freeholders_entries": 0,
+        "in_rd049_margin_cache": true
+      },
+      {
+        "code": "688183",
+        "name": "生益电子",
+        "a_daily_rows_all": 1396,
+        "a_daily_rows_2015_2026": 1396,
+        "a_daily_min_dt": "2021-02-25",
+        "a_daily_max_dt": "2026-11-26",
+        "oshare_null_pct": 0.0,
+        "sw2021_rows": 1,
+        "sw_latest": "电子/元件/印制电路板",
+        "sw_in_dt": "2021-02-05",
+        "csrc_rows": 1,
+        "csrc_latest": "C39计算机、通信和其他电子设备制造业",
+        "cninfo_notices_rows": 256,
+        "cninfo_ir_qa_rows": 0,
+        "ir_survey_fulltext_rows": 0,
+        "xueqiu_posts_rows": 0,
+        "guba_posts_rows": 0,
+        "astock_community_rows": 0,
+        "zt_micro_tape_rows": 6,
+        "kpl_plates_hits": 6,
+        "kline_cache_rows": 354,
+        "lhb_buy_2021_26_rows": 75,
+        "lhb_inst_buy_rows": 28,
+        "lhb_inst_sell_rows": 28,
+        "top10_freeholders_entries": 0,
+        "in_rd049_margin_cache": true
+      },
+      {
+        "code": "002463",
+        "name": "沪电股份",
+        "a_daily_rows_all": 3942,
+        "a_daily_rows_2015_2026": 2891,
+        "a_daily_min_dt": "2010-08-18",
+        "a_daily_max_dt": "2026-11-26",
+        "oshare_null_pct": 0.0,
+        "sw2021_rows": 2,
+        "sw_latest": "电子/元件/印制电路板",
+        "sw_in_dt": "2011-10-10",
+        "csrc_rows": 1,
+        "csrc_latest": "C39计算机、通信和其他电子设备制造业",
+        "cninfo_notices_rows": 248,
+        "cninfo_ir_qa_rows": 161,
+        "ir_survey_fulltext_rows": 0,
+        "xueqiu_posts_rows": 0,
+        "guba_posts_rows": 512,
+        "astock_community_rows": 1,
+        "zt_micro_tape_rows": 33,
+        "kpl_plates_hits": 48,
+        "kline_cache_rows": 311,
+        "lhb_buy_2021_26_rows": 185,
+        "lhb_inst_buy_rows": 87,
+        "lhb_inst_sell_rows": 104,
+        "top10_freeholders_entries": 500,
+        "in_rd049_margin_cache": true
+      },
+      {
+        "code": "002938",
+        "name": "鹏鼎控股",
+        "a_daily_rows_all": 1984,
+        "a_daily_rows_2015_2026": 1984,
+        "a_daily_min_dt": "2018-09-18",
+        "a_daily_max_dt": "2026-11-26",
+        "oshare_null_pct": 0.0,
+        "sw2021_rows": 1,
+        "sw_latest": "电子/元件/印制电路板",
+        "sw_in_dt": "2018-09-18",
+        "csrc_rows": 1,
+        "csrc_latest": "C39计算机、通信和其他电子设备制造业",
+        "cninfo_notices_rows": 271,
+        "cninfo_ir_qa_rows": 46,
+        "ir_survey_fulltext_rows": 0,
+        "xueqiu_posts_rows": 38,
+        "guba_posts_rows": 1196,
+        "astock_community_rows": 0,
+        "zt_micro_tape_rows": 24,
+        "kpl_plates_hits": 30,
+        "kline_cache_rows": 349,
+        "lhb_buy_2021_26_rows": 100,
+        "lhb_inst_buy_rows": 48,
+        "lhb_inst_sell_rows": 62,
+        "top10_freeholders_entries": 0,
+        "in_rd049_margin_cache": true
+      },
+      {
+        "code": "603186",
+        "name": "华正新材",
+        "a_daily_rows_all": 2403,
+        "a_daily_rows_2015_2026": 2403,
+        "a_daily_min_dt": "2017-01-03",
+        "a_daily_max_dt": "2026-11-26",
+        "oshare_null_pct": 0.0,
+        "sw2021_rows": 1,
+        "sw_latest": "电子/元件/印制电路板",
+        "sw_in_dt": "2016-12-19",
+        "csrc_rows": 1,
+        "csrc_latest": "C39计算机、通信和其他电子设备制造业",
+        "cninfo_notices_rows": 209,
+        "cninfo_ir_qa_rows": 0,
+        "ir_survey_fulltext_rows": 0,
+        "xueqiu_posts_rows": 57,
+        "guba_posts_rows": 3101,
+        "astock_community_rows": 240,
+        "zt_micro_tape_rows": 47,
+        "kpl_plates_hits": 65,
+        "kline_cache_rows": 354,
+        "lhb_buy_2021_26_rows": 140,
+        "lhb_inst_buy_rows": 18,
+        "lhb_inst_sell_rows": 20,
+        "top10_freeholders_entries": 420,
+        "in_rd049_margin_cache": false
+      },
+      {
+        "code": "688146",
+        "name": "中船特气",
+        "a_daily_rows_all": 869,
+        "a_daily_rows_2015_2026": 869,
+        "a_daily_min_dt": "2023-04-21",
+        "a_daily_max_dt": "2026-11-26",
+        "oshare_null_pct": 0.0,
+        "sw2021_rows": 1,
+        "sw_latest": "电子/半导体/半导体材料",
+        "sw_in_dt": "2023-03-31",
+        "csrc_rows": 1,
+        "csrc_latest": "C39计算机、通信和其他电子设备制造业",
+        "cninfo_notices_rows": 108,
+        "cninfo_ir_qa_rows": 0,
+        "ir_survey_fulltext_rows": 0,
+        "xueqiu_posts_rows": 0,
+        "guba_posts_rows": 0,
+        "astock_community_rows": 0,
+        "zt_micro_tape_rows": 6,
+        "kpl_plates_hits": 6,
+        "kline_cache_rows": 357,
+        "lhb_buy_2021_26_rows": 100,
+        "lhb_inst_buy_rows": 15,
+        "lhb_inst_sell_rows": 15,
+        "top10_freeholders_entries": 0,
+        "in_rd049_margin_cache": true
+      },
+      {
+        "code": "603629",
+        "name": "利通电子",
+        "a_daily_rows_all": 1921,
+        "a_daily_rows_2015_2026": 1921,
+        "a_daily_min_dt": "2018-12-24",
+        "a_daily_max_dt": "2026-11-26",
+        "oshare_null_pct": 0.0,
+        "sw2021_rows": 2,
+        "sw_latest": "电子/消费电子/消费电子零部件及组装",
+        "sw_in_dt": "2021-07-30",
+        "csrc_rows": 1,
+        "csrc_latest": "I65软件和信息技术服务业",
+        "cninfo_notices_rows": 185,
+        "cninfo_ir_qa_rows": 0,
+        "ir_survey_fulltext_rows": 0,
+        "xueqiu_posts_rows": 46,
+        "guba_posts_rows": 265,
+        "astock_community_rows": 6,
+        "zt_micro_tape_rows": 55,
+        "kpl_plates_hits": 62,
+        "kline_cache_rows": 358,
+        "lhb_buy_2021_26_rows": 270,
+        "lhb_inst_buy_rows": 0,
+        "lhb_inst_sell_rows": 7,
+        "top10_freeholders_entries": 330,
+        "in_rd049_margin_cache": false
+      },
+      {
+        "code": "002929",
+        "name": "润建股份",
+        "a_daily_rows_all": 2122,
+        "a_daily_rows_2015_2026": 2122,
+        "a_daily_min_dt": "2018-03-01",
+        "a_daily_max_dt": "2026-11-26",
+        "oshare_null_pct": 0.0,
+        "sw2021_rows": 2,
+        "sw_latest": "通信/通信服务/通信工程及服务",
+        "sw_in_dt": "2021-07-30",
+        "csrc_rows": 1,
+        "csrc_latest": "I65软件和信息技术服务业",
+        "cninfo_notices_rows": 175,
+        "cninfo_ir_qa_rows": 35,
+        "ir_survey_fulltext_rows": 0,
+        "xueqiu_posts_rows": 35,
+        "guba_posts_rows": 1649,
+        "astock_community_rows": 5,
+        "zt_micro_tape_rows": 35,
+        "kpl_plates_hits": 39,
+        "kline_cache_rows": 0,
+        "lhb_buy_2021_26_rows": 145,
+        "lhb_inst_buy_rows": 42,
+        "lhb_inst_sell_rows": 58,
+        "top10_freeholders_entries": 370,
+        "in_rd049_margin_cache": true
+      },
+      {
+        "code": "300750",
+        "name": "宁德时代",
+        "a_daily_rows_all": 2054,
+        "a_daily_rows_2015_2026": 2054,
+        "a_daily_min_dt": "2018-06-11",
+        "a_daily_max_dt": "2026-11-26",
+        "oshare_null_pct": 0.0,
+        "sw2021_rows": 2,
+        "sw_latest": "电力设备/电池/锂电池",
+        "sw_in_dt": "2021-07-30",
+        "csrc_rows": 1,
+        "csrc_latest": "C38电气机械和器材制造业",
+        "cninfo_notices_rows": 291,
+        "cninfo_ir_qa_rows": 33,
+        "ir_survey_fulltext_rows": 0,
+        "xueqiu_posts_rows": 0,
+        "guba_posts_rows": 0,
+        "astock_community_rows": 2,
+        "zt_micro_tape_rows": 0,
+        "kpl_plates_hits": 7,
+        "kline_cache_rows": 311,
+        "lhb_buy_2021_26_rows": 0,
+        "lhb_inst_buy_rows": 0,
+        "lhb_inst_sell_rows": 0,
+        "top10_freeholders_entries": 0,
+        "in_rd049_margin_cache": true
+      },
+      {
+        "code": "601012",
+        "name": "隆基绿能",
+        "a_daily_rows_all": 3514,
+        "a_daily_rows_2015_2026": 2879,
+        "a_daily_min_dt": "2012-04-11",
+        "a_daily_max_dt": "2026-11-26",
+        "oshare_null_pct": 0.0,
+        "sw2021_rows": 4,
+        "sw_latest": "电力设备/光伏设备/光伏电池组件",
+        "sw_in_dt": "2022-07-29",
+        "csrc_rows": 1,
+        "csrc_latest": "C38电气机械和器材制造业",
+        "cninfo_notices_rows": 244,
+        "cninfo_ir_qa_rows": 3,
+        "ir_survey_fulltext_rows": 0,
+        "xueqiu_posts_rows": 0,
+        "guba_posts_rows": 240,
+        "astock_community_rows": 0,
+        "zt_micro_tape_rows": 5,
+        "kpl_plates_hits": 13,
+        "kline_cache_rows": 311,
+        "lhb_buy_2021_26_rows": 10,
+        "lhb_inst_buy_rows": 5,
+        "lhb_inst_sell_rows": 7,
+        "top10_freeholders_entries": 0,
+        "in_rd049_margin_cache": true
+      }
+    ]
+  },
+  "smoke_tests_raw": {
+    "tencent_code_check_605629_vs_603629": {
+      "v_sh603629": {
+        "valid": true,
+        "name": "利通电子",
+        "code": "603629",
+        "price": "62.35"
+      },
+      "v_sz300308": {
+        "valid": true,
+        "name": "中际旭创",
+        "code": "300308",
+        "price": "516.15"
+      }
+    },
+    "eastmoney_RPT_LICO_FN_CPD_300308": {
+      "ok": false,
+      "rows": 0,
+      "sample_keys": [],
+      "dates": []
+    },
+    "ak.stock_yjbb_em_20250930": {
+      "ok": true,
+      "elapsed_s": 7.47,
+      "rows": 5991,
+      "cols": [
+        "序号",
+        "股票代码",
+        "股票简称",
+        "每股收益",
+        "营业总收入-营业总收入",
+        "营业总收入-同比增长",
+        "营业总收入-季度环比增长",
+        "净利润-净利润",
+        "净利润-同比增长",
+        "净利润-季度环比增长",
+        "每股净资产",
+        "净资产收益率",
+        "每股经营现金流量",
+        "销售毛利率",
+        "所处行业",
+        "最新公告日期"
+      ],
+      "col_count": 16,
+      "date_col": "最新公告日期",
+      "min_dt": "2025-10-13",
+      "max_dt": "2026-11-26"
+    },
+    "ak.stock_financial_abstract_ths_300308": {
+      "ok": true,
+      "elapsed_s": 0.4,
+      "rows": 66,
+      "cols": [
+        "报告期",
+        "净利润",
+        "净利润同比增长率",
+        "扣非净利润",
+        "扣非净利润同比增长率",
+        "营业总收入",
+        "营业总收入同比增长率",
+        "基本每股收益",
+        "每股净资产",
+        "每股资本公积金",
+        "每股未分配利润",
+        "每股经营现金流",
+        "销售净利率",
+        "销售毛利率",
+        "净资产收益率",
+        "净资产收益率-摊薄",
+        "营业周期",
+        "存货周转率",
+        "存货周转天数",
+        "应收账款周转天数",
+        "流动比率",
+        "速动比率",
+        "保守速动比率",
+        "产权比率",
+        "资产负债率"
+      ],
+      "col_count": 25,
+      "date_col": "报告期",
+      "min_dt": "2008-12-31",
+      "max_dt": "2026-09-30"
+    },
+    "ak.stock_profit_sheet_by_report_em_SZ300308": {
+      "ok": true,
+      "elapsed_s": 2.69,
+      "rows": 66,
+      "cols": [
+        "SECUCODE",
+        "SECURITY_CODE",
+        "SECURITY_NAME_ABBR",
+        "ORG_CODE",
+        "ORG_TYPE",
+        "REPORT_DATE",
+        "REPORT_TYPE",
+        "REPORT_DATE_NAME",
+        "SECURITY_TYPE_CODE",
+        "NOTICE_DATE",
+        "UPDATE_DATE",
+        "CURRENCY",
+        "TOTAL_OPERATE_INCOME",
+        "TOTAL_OPERATE_INCOME_YOY",
+        "OPERATE_INCOME",
+        "OPERATE_INCOME_YOY",
+        "INTEREST_INCOME",
+        "INTEREST_INCOME_YOY",
+        "EARNED_PREMIUM",
+        "EARNED_PREMIUM_YOY",
+        "FEE_COMMISSION_INCOME",
+        "FEE_COMMISSION_INCOME_YOY",
+        "OTHER_BUSINESS_INCOME",
+        "OTHER_BUSINESS_INCOME_YOY",
+        "TOI_OTHER"
+      ],
+      "col_count": 203,
+      "date_col": "REPORT_DATE",
+      "min_dt": "2008-12-31",
+      "max_dt": "2026-09-30"
+    },
+    "ak.stock_balance_sheet_by_report_em_SZ300308": {
+      "ok": true,
+      "elapsed_s": 2.42,
+      "rows": 64,
+      "cols": [
+        "SECUCODE",
+        "SECURITY_CODE",
+        "SECURITY_NAME_ABBR",
+        "ORG_CODE",
+        "ORG_TYPE",
+        "REPORT_DATE",
+        "REPORT_TYPE",
+        "REPORT_DATE_NAME",
+        "SECURITY_TYPE_CODE",
+        "NOTICE_DATE",
+        "UPDATE_DATE",
+        "CURRENCY",
+        "ACCEPT_DEPOSIT_INTERBANK",
+        "ACCOUNTS_PAYABLE",
+        "ACCOUNTS_RECE",
+        "ACCRUED_EXPENSE",
+        "ADVANCE_RECEIVABLES",
+        "AGENT_TRADE_SECURITY",
+        "AGENT_UNDERWRITE_SECURITY",
+        "AMORTIZE_COST_FINASSET",
+        "AMORTIZE_COST_FINLIAB",
+        "AMORTIZE_COST_NCFINASSET",
+        "AMORTIZE_COST_NCFINLIAB",
+        "APPOINT_FVTPL_FINASSET",
+        "APPOINT_FVTPL_FINLIAB"
+      ],
+      "col_count": 319,
+      "date_col": "REPORT_DATE",
+      "min_dt": "2008-12-31",
+      "max_dt": "2026-09-30"
+    },
+    "ak.stock_cash_flow_sheet_by_report_em_SZ300308": {
+      "ok": true,
+      "elapsed_s": 1.98,
+      "rows": 66,
+      "cols": [
+        "SECUCODE",
+        "SECURITY_CODE",
+        "SECURITY_NAME_ABBR",
+        "ORG_CODE",
+        "ORG_TYPE",
+        "REPORT_DATE",
+        "REPORT_TYPE",
+        "REPORT_DATE_NAME",
+        "SECURITY_TYPE_CODE",
+        "NOTICE_DATE",
+        "UPDATE_DATE",
+        "CURRENCY",
+        "SALES_SERVICES",
+        "DEPOSIT_INTERBANK_ADD",
+        "LOAN_PBC_ADD",
+        "OFI_BF_ADD",
+        "RECEIVE_ORIGIC_PREMIUM",
+        "RECEIVE_REINSURE_NET",
+        "INSURED_INVEST_ADD",
+        "DISPOSAL_TFA_ADD",
+        "RECEIVE_INTEREST_COMMISSION",
+        "BORROW_FUND_ADD",
+        "LOAN_ADVANCE_REDUCE",
+        "REPO_BUSINESS_ADD",
+        "RECEIVE_TAX_REFUND"
+      ],
+      "col_count": 254,
+      "date_col": "REPORT_DATE",
+      "min_dt": "2008-12-31",
+      "max_dt": "2026-09-30"
+    },
+    "ak.stock_yjyg_em_20251231": {
+      "ok": true,
+      "elapsed_s": 2.95,
+      "rows": 7829,
+      "cols": [
+        "序号",
+        "股票代码",
+        "股票简称",
+        "预测指标",
+        "业绩变动",
+        "预测数值",
+        "业绩变动幅度",
+        "业绩变动原因",
+        "预告类型",
+        "上年同期值",
+        "公告日期"
+      ],
+      "col_count": 11,
+      "date_col": "公告日期",
+      "min_dt": "2024-09-06",
+      "max_dt": "2026-04-29"
+    },
+    "ak.stock_value_em_300308": {
+      "ok": true,
+      "elapsed_s": 0.5,
+      "rows": 2159,
+      "cols": [
+        "数据日期",
+        "当日收盘价",
+        "当日涨跌幅",
+        "总市值",
+        "流通市值",
+        "总股本",
+        "流通股本",
+        "PE(TTM)",
+        "PE(静)",
+        "市净率",
+        "PEG值",
+        "市现率",
+        "市销率"
+      ],
+      "col_count": 13,
+      "date_col": "数据日期",
+      "min_dt": "2018-01-02",
+      "max_dt": "2026-11-26"
+    },
+    "ak.stock_a_indicator_lg_300308": {
+      "ok": false,
+      "elapsed_s": 0.0,
+      "error": "AttributeError: module 'akshare' has no attribute 'stock_a_indicator_lg'"
+    },
+    "ak.stock_zh_valuation_baidu_300308": {
+      "ok": true,
+      "elapsed_s": 0.29,
+      "rows": 731,
+      "cols": [
+        "date",
+        "value"
+      ],
+      "col_count": 2,
+      "date_col": "date",
+      "min_dt": "2016-11-28",
+      "max_dt": "2026-11-26"
+    },
+    "ak.stock_board_industry_name_em": {
+      "ok": false,
+      "elapsed_s": 5.1,
+      "error": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"
+    },
+    "ak.stock_report_fund_hold_20250930": {
+      "ok": true,
+      "elapsed_s": 3.25,
+      "rows": 3767,
+      "cols": [
+        "序号",
+        "股票代码",
+        "股票简称",
+        "持有基金家数",
+        "持股总数",
+        "持股市值",
+        "持股变化",
+        "持股变动数值",
+        "持股变动比例"
+      ],
+      "col_count": 9
+    },
+    "ak.stock_hsgt_hold_stock_em_300308": {
+      "ok": false,
+      "elapsed_s": 0.43,
+      "error": "TypeError: 'NoneType' object is not subscriptable"
+    },
+    "ak.stock_hsgt_individual_em_300308": {
+      "ok": true,
+      "elapsed_s": 1.41,
+      "rows": 1491,
+      "cols": [
+        "持股日期",
+        "当日收盘价",
+        "当日涨跌幅",
+        "持股数量",
+        "持股市值",
+        "持股数量占A股百分比",
+        "今日增持股数",
+        "今日增持资金",
+        "今日持股市值变化"
+      ],
+      "col_count": 9,
+      "date_col": "持股日期",
+      "min_dt": "2018-01-02",
+      "max_dt": "2024-08-16"
+    },
+    "ak.stock_margin_detail_szse_20261125": {
+      "ok": true,
+      "elapsed_s": 0.35,
+      "rows": 2119,
+      "cols": [
+        "证券代码",
+        "证券简称",
+        "融资买入额",
+        "融资余额",
+        "融券卖出量",
+        "融券余量",
+        "融券余额",
+        "融资融券余额"
+      ],
+      "col_count": 8
+    },
+    "ak.stock_margin_detail_sse_20261125": {
+      "ok": true,
+      "elapsed_s": 0.63,
+      "rows": 2000,
+      "cols": [
+        "信用交易日期",
+        "标的证券代码",
+        "标的证券简称",
+        "融资余额",
+        "融资买入额",
+        "融资偿还额",
+        "融券余量",
+        "融券卖出量",
+        "融券偿还量"
+      ],
+      "col_count": 9
+    },
+    "ak.stock_lhb_detail_em_20261125": {
+      "ok": true,
+      "elapsed_s": 0.59,
+      "rows": 77,
+      "cols": [
+        "序号",
+        "代码",
+        "名称",
+        "上榜日",
+        "解读",
+        "收盘价",
+        "涨跌幅",
+        "龙虎榜净买额",
+        "龙虎榜买入额",
+        "龙虎榜卖出额",
+        "龙虎榜成交额",
+        "市场总成交额",
+        "净买额占总成交比",
+        "成交额占总成交比",
+        "换手率",
+        "流通市值",
+        "上榜原因",
+        "上榜后1日",
+        "上榜后2日",
+        "上榜后5日",
+        "上榜后10日"
+      ],
+      "col_count": 21,
+      "date_col": "上榜日",
+      "min_dt": "2026-11-25",
+      "max_dt": "2026-11-25"
+    },
+    "baostock_300308": {
+      "login_err_code": "0",
+      "login_err_msg": "success",
+      "ok": true,
+      "elapsed_s": 0.46,
+      "profit_2025q3_rows": 1,
+      "profit_fields": [
+        "code",
+        "pubDate",
+        "statDate",
+        "roeAvg",
+        "npMargin",
+        "gpMargin",
+        "netProfit",
+        "epsTTM",
+        "MBRevenue",
+        "totalShare",
+        "liqaShare"
+      ],
+      "profit_sample": [
+        "sz.300308",
+        "2025-10-31",
+        "2025-09-30",
+        "0.313331",
+        "0.302731",
+        "0.407411",
+        "7569731091.520000",
+        "7.695633",
+        "",
+        "1111118334.00",
+        "1105500482.00"
+      ],
+      "kline_val_rows": 19,
+      "kline_fields": [
+        "date",
+        "code",
+        "close",
+        "peTTM",
+        "pbMRQ",
+        "psTTM",
+        "pcfNcfTTM",
+        "isST"
+      ],
+      "kline_sample": [
+        "2026-11-26",
+        "sz.300308",
+        "430.1800",
+        "19.561752",
+        "5.369828",
+        "6.121041",
+        "11.076460",
+        "0"
+      ],
+      "ind_rows": 1,
+      "ind_sample": [
+        "2026-11-23",
+        "sz.300308",
+        "中际旭创",
+        "C39计算机、通信和其他电子设备制造业",
+        "证监会行业分类"
+      ]
+    },
+    "yjbb_em_20150331": {
+      "ok": true,
+      "elapsed_s": 4.28,
+      "rows": 3265,
+      "cols": [
+        "序号",
+        "股票代码",
+        "股票简称",
+        "每股收益",
+        "营业总收入-营业总收入",
+        "营业总收入-同比增长",
+        "营业总收入-季度环比增长",
+        "净利润-净利润",
+        "净利润-同比增长",
+        "净利润-季度环比增长",
+        "每股净资产",
+        "净资产收益率",
+        "每股经营现金流量",
+        "销售毛利率",
+        "所处行业",
+        "最新公告日期"
+      ]
+    },
+    "yjbb_em_20260930": {
+      "ok": true,
+      "elapsed_s": 6.14,
+      "rows": 5823,
+      "cols": [
+        "序号",
+        "股票代码",
+        "股票简称",
+        "每股收益",
+        "营业总收入-营业总收入",
+        "营业总收入-同比增长",
+        "营业总收入-季度环比增长",
+        "净利润-净利润",
+        "净利润-同比增长",
+        "净利润-季度环比增长",
+        "每股净资产",
+        "净资产收益率",
+        "每股经营现金流量",
+        "销售毛利率",
+        "所处行业",
+        "最新公告日期"
+      ]
+    },
+    "lrb_em_20150331": {
+      "ok": true,
+      "elapsed_s": 3.02,
+      "rows": 2784,
+      "cols": [
+        "序号",
+        "股票代码",
+        "股票简称",
+        "净利润",
+        "净利润同比",
+        "营业总收入",
+        "营业总收入同比",
+        "营业总支出-营业支出",
+        "营业总支出-销售费用",
+        "营业总支出-管理费用",
+        "营业总支出-财务费用",
+        "营业总支出-营业总支出",
+        "营业利润",
+        "利润总额",
+        "公告日期"
+      ]
+    },
+    "lrb_em_20260930": {
+      "ok": true,
+      "elapsed_s": 6.13,
+      "rows": 5227,
+      "cols": [
+        "序号",
+        "股票代码",
+        "股票简称",
+        "净利润",
+        "净利润同比",
+        "营业总收入",
+        "营业总收入同比",
+        "营业总支出-营业支出",
+        "营业总支出-销售费用",
+        "营业总支出-管理费用",
+        "营业总支出-财务费用",
+        "营业总支出-营业总支出",
+        "营业利润",
+        "利润总额",
+        "公告日期"
+      ]
+    },
+    "zcfz_em_20150331": {
+      "ok": true,
+      "elapsed_s": 3.6,
+      "rows": 2657,
+      "cols": [
+        "序号",
+        "股票代码",
+        "股票简称",
+        "资产-货币资金",
+        "资产-应收账款",
+        "资产-存货",
+        "资产-总资产",
+        "资产-总资产同比",
+        "负债-应付账款",
+        "负债-预收账款",
+        "负债-总负债",
+        "负债-总负债同比",
+        "资产负债率",
+        "股东权益合计",
+        "公告日期"
+      ]
+    },
+    "zcfz_em_20260930": {
+      "ok": true,
+      "elapsed_s": 4.5,
+      "rows": 5227,
+      "cols": [
+        "序号",
+        "股票代码",
+        "股票简称",
+        "资产-货币资金",
+        "资产-应收账款",
+        "资产-存货",
+        "资产-总资产",
+        "资产-总资产同比",
+        "负债-应付账款",
+        "负债-预收账款",
+        "负债-总负债",
+        "负债-总负债同比",
+        "资产负债率",
+        "股东权益合计",
+        "公告日期"
+      ]
+    },
+    "xjll_em_20150331": {
+      "ok": true,
+      "elapsed_s": 4.89,
+      "rows": 2785,
+      "cols": [
+        "序号",
+        "股票代码",
+        "股票简称",
+        "净现金流-净现金流",
+        "净现金流-同比增长",
+        "经营性现金流-现金流量净额",
+        "经营性现金流-净现金流占比",
+        "投资性现金流-现金流量净额",
+        "投资性现金流-净现金流占比",
+        "融资性现金流-现金流量净额",
+        "融资性现金流-净现金流占比",
+        "公告日期"
+      ]
+    },
+    "xjll_em_20260930": {
+      "ok": true,
+      "elapsed_s": 7.88,
+      "rows": 5227,
+      "cols": [
+        "序号",
+        "股票代码",
+        "股票简称",
+        "净现金流-净现金流",
+        "净现金流-同比增长",
+        "经营性现金流-现金流量净额",
+        "经营性现金流-净现金流占比",
+        "投资性现金流-现金流量净额",
+        "投资性现金流-净现金流占比",
+        "融资性现金流-现金流量净额",
+        "融资性现金流-净现金流占比",
+        "公告日期"
+      ]
+    },
+    "yjyg_em_20150331": {
+      "ok": true,
+      "elapsed_s": 1.22,
+      "rows": 1406,
+      "cols": [
+        "序号",
+        "股票代码",
+        "股票简称",
+        "预测指标",
+        "业绩变动",
+        "预测数值",
+        "业绩变动幅度",
+        "业绩变动原因",
+        "预告类型",
+        "上年同期值",
+        "公告日期"
+      ]
+    },
+    "yjyg_em_20260930": {
+      "ok": true,
+      "elapsed_s": 0.6,
+      "rows": 543,
+      "cols": [
+        "序号",
+        "股票代码",
+        "股票简称",
+        "预测指标",
+        "业绩变动",
+        "预测数值",
+        "业绩变动幅度",
+        "业绩变动原因",
+        "预告类型",
+        "上年同期值",
+        "公告日期"
+      ]
+    },
+    "stock_value_em_300308_range": {
+      "rows": 2159,
+      "min_dt": "2018-01-02",
+      "max_dt": "2026-11-26",
+      "cols": [
+        "数据日期",
+        "当日收盘价",
+        "当日涨跌幅",
+        "总市值",
+        "流通市值",
+        "总股本",
+        "流通股本",
+        "PE(TTM)",
+        "PE(静)",
+        "市净率",
+        "PEG值",
+        "市现率",
+        "市销率"
+      ]
+    },
+    "stock_zh_valuation_baidu_pe_all": {
+      "rows": 668,
+      "min_dt": "2012-04-17",
+      "max_dt": "2026-11-26",
+      "cols": [
+        "date",
+        "value"
+      ]
+    },
+    "baostock_2015_300308": {
+      "kline_2015_rows": 12,
+      "kline_sample": [
+        "2015-01-05",
+        "sz.300308",
+        "8.9900",
+        "-3751.423500",
+        "3.662654",
+        "17.697582",
+        "63.757130",
+        "0"
+      ],
+      "profit_2015q1_sample": {
+        "code": "sz.300308",
+        "pubDate": "2015-04-25",
+        "statDate": "2015-03-31",
+        "roeAvg": "-0.007044",
+        "npMargin": "-0.199774",
+        "gpMargin": "0.158513",
+        "netProfit": "-3833260.060000",
+        "epsTTM": "-0.001410",
+        "MBRevenue": "",
+        "totalShare": "216010800.00",
+        "liqaShare": "112630500.00"
+      },
+      "growth_2015q1_sample": {
+        "code": "sz.300308",
+        "pubDate": "2015-04-25",
+        "statDate": "2015-03-31",
+        "YOYEquity": "0.017296",
+        "YOYAsset": "-0.105940",
+        "YOYNI": "-1.826685",
+        "YOYEPSBasic": "-1.500000",
+        "YOYPNI": "-1.826685"
+      },
+      "balance_2015q1_sample": {
+        "code": "sz.300308",
+        "pubDate": "2015-04-25",
+        "statDate": "2015-03-31",
+        "currentRatio": "3.888687",
+        "quickRatio": "2.886526",
+        "cashRatio": "2.001451",
+        "YOYLiability": "-0.441099",
+        "liabilityToAsset": "0.168061",
+        "assetToEquity": "1.202011"
+      }
+    },
+    "sw_index_first_info": {
+      "ok": true,
+      "elapsed_s": 4.6,
+      "rows": 31,
+      "cols": [
+        "行业代码",
+        "行业名称",
+        "成份个数",
+        "静态市盈率",
+        "TTM(滚动)市盈率",
+        "市净率",
+        "静态股息率"
+      ]
+    },
+    "sw_index_third_info": {
+      "ok": true,
+      "elapsed_s": 2.78,
+      "rows": 336,
+      "cols": [
+        "行业代码",
+        "行业名称",
+        "上级行业",
+        "成份个数",
+        "静态市盈率",
+        "TTM(滚动)市盈率",
+        "市净率",
+        "静态股息率"
+      ]
+    },
+    "stock_board_industry_summary_ths": {
+      "ok": true,
+      "elapsed_s": 0.37,
+      "rows": 90,
+      "cols": [
+        "序号",
+        "板块",
+        "涨跌幅",
+        "总成交量",
+        "总成交额",
+        "净流入",
+        "上涨家数",
+        "下跌家数",
+        "均价",
+        "领涨股",
+        "领涨股-最新价",
+        "领涨股-涨跌幅"
+      ]
+    },
+    "stock_institute_hold_20253": {
+      "ok": false,
+      "elapsed_s": 0.23,
+      "rows": 0,
+      "cols": [
+        "证券代码",
+        "证券简称",
+        "机构数",
+        "机构数变化",
+        "持股比例",
+        "持股比例增幅",
+        "占流通股比例",
+        "占流通股比例增幅"
+      ]
+    },
+    "stock_report_fund_hold_20150331": {
+      "ok": true,
+      "elapsed_s": 2.4,
+      "rows": 2106,
+      "cols": [
+        "序号",
+        "股票代码",
+        "股票简称",
+        "持有基金家数",
+        "持股总数",
+        "持股市值",
+        "持股变化",
+        "持股变动数值",
+        "持股变动比例"
+      ]
+    },
+    "stock_report_fund_hold_20260930": {
+      "ok": true,
+      "elapsed_s": 3.47,
+      "rows": 3863,
+      "cols": [
+        "序号",
+        "股票代码",
+        "股票简称",
+        "持有基金家数",
+        "持股总数",
+        "持股市值",
+        "持股变化",
+        "持股变动数值",
+        "持股变动比例"
+      ]
+    },
+    "stock_fund_stock_holder_300308": {
+      "ok": true,
+      "elapsed_s": 0.44,
+      "rows": 997,
+      "cols": [
+        "基金名称",
+        "基金代码",
+        "持仓数量",
+        "占流通股比例",
+        "持股市值",
+        "占净值比例",
+        "截止日期"
+      ]
+    },
+    "stock_margin_sse_20150105_20150110": {
+      "ok": true,
+      "elapsed_s": 0.16,
+      "rows": 5,
+      "cols": [
+        "信用交易日期",
+        "融资余额",
+        "融资买入额",
+        "融券余量",
+        "融券余量金额",
+        "融券卖出量",
+        "融资融券余额"
+      ]
+    },
+    "stock_margin_detail_szse_20210104": {
+      "ok": true,
+      "elapsed_s": 0.24,
+      "rows": 902,
+      "cols": [
+        "证券代码",
+        "证券简称",
+        "融资买入额",
+        "融资余额",
+        "融券卖出量",
+        "融券余量",
+        "融券余额",
+        "融资融券余额"
+      ]
+    },
+    "stock_hsgt_hold_stock_em_quarterly_north": {
+      "ok": false,
+      "elapsed_s": 0.46,
+      "error": "'NoneType' object is not subscriptable"
+    }
+  }
+}

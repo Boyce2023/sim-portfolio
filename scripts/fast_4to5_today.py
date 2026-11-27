@@ -32,6 +32,7 @@ import sqlite3
 import ssl
 import sys
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Optional
 
 import numpy as np
@@ -56,6 +57,7 @@ LHB_SELL_PATH = f"{SIM_DIR}/backtest/2026-10-20-lhasa/lhb_sell.parquet"
 KPL_JSONL = f"{DATA_DIR}/kpl_plates_2018_2026_merged.jsonl"
 ZDJK_DIR = f"{DATA_DIR}/kpl/zdjk"
 LEDGER_CSV = f"{SIM_DIR}/backtests_astock2/p3_deep_100/w2_4to5_v20_ledger.csv"
+V22_LEDGER_JSONL = f"{DATA_DIR}/shadow_v22_ledger.jsonl"
 V21_LEDGER_JSONL = f"{DATA_DIR}/shadow_4piece_2w_ledger.jsonl"
 
 # 代码级硬锁：绝不允许将门槛下调至 <= 108 悬崖区
@@ -125,15 +127,23 @@ def _next_weekday(dt_s: str) -> str:
     return d.isoformat()
 
 
-def fetch_tencent_batch(codes: list[str]) -> dict[str, dict[str, Any]]:
-    """腾讯实时行情批量抓取（ProxyHandler({}) 绕过代理，零 yfinance）."""
-    uniq = sorted({str(c).zfill(6) for c in codes if c})
-    if not uniq:
-        return {}
+def _check_tencent_close_date() -> tuple[str, int]:
+    """查询腾讯沪深300快照日期与时分，判断 15:05 收盘是否已可热补全。"""
+    try:
+        raw = _http_get_text("http://qt.gtimg.cn/q=sh000300", timeout=2.5)
+        p = raw.split("~")
+        dt14 = str(p[30]).strip() if len(p) > 30 else ""
+        q_dt = f"{dt14[:4]}-{dt14[4:6]}-{dt14[6:8]}" if len(dt14) >= 8 and dt14[:8].isdigit() else ""
+        q_hhmm = int(dt14[8:12]) if len(dt14) >= 12 and dt14[8:12].isdigit() else 0
+        return q_dt, q_hhmm
+    except Exception:
+        return "", 0
+
+
+def _fetch_tencent_chunk(ch: list[str]) -> dict[str, dict[str, Any]]:
     res: dict[str, dict[str, Any]] = {}
-    for i in range(0, len(uniq), 60):
-        ch = uniq[i : i + 60]
-        q_list = [f"{'sh' if c.startswith(('6', '9')) else 'sz'}{c}" for c in ch]
+    q_list = [f"{'sh' if c.startswith(('6', '9')) else 'sz'}{c}" for c in ch]
+    for _ in range(2):
         try:
             txt = _http_get_text(f"http://qt.gtimg.cn/q={','.join(q_list)}", timeout=2.5)
             for line in txt.strip().split(";"):
@@ -147,9 +157,12 @@ def fetch_tencent_batch(codes: list[str]) -> dict[str, dict[str, Any]]:
                 cur = float(p[3] or 0.0)
                 pc = float(p[4] or 0.0)
                 opn = float(p[5] or 0.0)
+                vol_shares = float(p[6] or 0.0) * 100.0
                 hi = float(p[33] or 0.0)
                 lo = float(p[34] or 0.0)
-                amt_yi = float(p[37] or 0.0) / 10000.0
+                amt_raw = float(p[37] or 0.0)
+                amt_yi = amt_raw / 10000.0
+                trn_dec = float(p[38] or 0.0) / 100.0
                 b1 = float(p[10] or 0.0)
                 s1 = float(p[20] or 0.0)
                 dt14 = str(p[30]).strip()
@@ -176,6 +189,9 @@ def fetch_tencent_batch(codes: list[str]) -> dict[str, dict[str, Any]]:
                     "open_pct": op_pct,
                     "cur_pct": cur_pct,
                     "amt_yi": amt_yi,
+                    "amount": amt_raw * 10000.0,
+                    "turn": trn_dec,
+                    "volume": vol_shares,
                     "b1": b1,
                     "s1": s1,
                     "zt_px": zt_px,
@@ -186,9 +202,91 @@ def fetch_tencent_batch(codes: list[str]) -> dict[str, dict[str, Any]]:
                     "is_yizi": is_yz,
                     "q_dt": q_dt,
                 }
+            if res:
+                return res
         except Exception:
             pass
     return res
+
+
+def fetch_tencent_batch(codes: list[str], max_workers: int = 24, batch_size: int = 80) -> dict[str, dict[str, Any]]:
+    """腾讯实时行情并发批量抓取（ProxyHandler({}) 绕过代理，零 yfinance）."""
+    uniq = sorted({str(c).zfill(6) for c in codes if c})
+    if not uniq:
+        return {}
+    chunks = [uniq[i : i + batch_size] for i in range(0, len(uniq), batch_size)]
+    if len(chunks) == 1:
+        return _fetch_tencent_chunk(chunks[0])
+    res: dict[str, dict[str, Any]] = {}
+    with ThreadPoolExecutor(max_workers=max_workers) as ex:
+        for f in as_completed([ex.submit(_fetch_tencent_chunk, ch) for ch in chunks]):
+            res.update(f.result())
+    return res
+
+
+def _fetch_post_close_patch_rows(max_p_date: str, q_dt: str) -> list[dict[str, Any]]:
+    """15:05 至 a_daily.parquet 落盘期间，拉取全市场腾讯收盘快照热补全当日日线。"""
+    last_df = (
+        ds.dataset(A_DAILY, format="parquet")
+        .scanner(
+            columns=["date", "ticker", "close", "adj_close", "oshare"],
+            filter=ds.field("date") == ds.scalar(datetime.date.fromisoformat(max_p_date)),
+        )
+        .to_table()
+        .to_pandas()
+    )
+    if last_df.empty:
+        return []
+    last_df["c6"] = last_df["ticker"].astype(str).str[:6]
+    suf = last_df["ticker"].astype(str).str[-3:]
+    last_df = last_df[last_df["c6"].str.startswith(("00", "60", "30", "688", "689")) & suf.isin([".SH", ".SZ"])].drop_duplicates("c6")
+    c_list = last_df["c6"].tolist()
+    tk_map = dict(zip(last_df["c6"], last_df["ticker"]))
+    osh_map = dict(zip(last_df["c6"], last_df["oshare"]))
+    prev_adjc_map = {
+        r.c6: (float(r.adj_close) if pd.notna(r.adj_close) and float(r.adj_close) > 0 else float(r.close or 0.0))
+        for r in last_df.itertuples(index=False)
+    }
+    prev_adjf_map = {
+        r.c6: (float(r.adj_close) / float(r.close) if (pd.notna(r.adj_close) and pd.notna(r.close) and float(r.close) > 0) else 1.0)
+        for r in last_df.itertuples(index=False)
+    }
+    live_q = fetch_tencent_batch(c_list, max_workers=24, batch_size=80)
+    q_ts = pd.Timestamp(q_dt)
+    patch_rows: list[dict[str, Any]] = []
+    for c in c_list:
+        q = live_q.get(c)
+        if not q or q.get("q_dt") != q_dt or float(q.get("cur", 0.0) or 0.0) <= 0:
+            continue
+        px = float(q["cur"])
+        pre_c = float(q.get("pre_c", 0.0) or 0.0)
+        opx = float(q.get("raw_open") or q.get("open") or px)
+        hi_v = float(q.get("high") or px)
+        lo_v = float(q.get("low") or px)
+        amt_v = float(q.get("amount", 0.0) or 0.0)
+        vol_v = float(q.get("volume", 0.0) or 0.0)
+        if vol_v <= 0 and amt_v > 0 and px > 0:
+            vol_v = amt_v / px
+        osh = float(osh_map.get(c, 0.0) or 0.0)
+        trn_v = float(q.get("turn", 0.0) or 0.0)
+        if trn_v <= 0 and osh > 0 and vol_v > 0:
+            trn_v = vol_v / osh
+        p_adjc = prev_adjc_map.get(c, 0.0)
+        adjc = (px * (p_adjc / pre_c)) if (p_adjc > 0 and pre_c > 0) else (px * prev_adjf_map.get(c, 1.0))
+        patch_rows.append({
+            "date": q_ts,
+            "ticker": tk_map[c],
+            "open": opx,
+            "high": hi_v,
+            "low": lo_v,
+            "close": px,
+            "adj_close": adjc,
+            "volume": vol_v,
+            "turn": trn_v,
+            "oshare": osh,
+            "amount": amt_v,
+        })
+    return patch_rows
 
 
 def _fetch_tencent_kline_stock(c6: str, limit: int = 30) -> list[dict[str, Any]]:
@@ -441,8 +539,8 @@ def _load_lhb_features(codes: set[str], sig_date: str) -> dict[str, dict[str, An
     return out
 
 
-def _compute_env_and_bars_slice(sig_date: str) -> dict[str, Any]:
-    """扫描近 ~45 天 a_daily，计算连板、f47 反包率、d4 全市场核按钮数与当日 3 板股池."""
+def _compute_env_and_bars_slice(sig_date: str, extra_rows: Optional[list[dict[str, Any]]] = None) -> dict[str, Any]:
+    """扫描近 ~45 天 a_daily（叠加可选盘后腾讯补丁），计算连板、f47 反包率、d4 全市场核按钮数与当日 3 板股池."""
     st_set = _load_st_set()
     end_d = datetime.date.fromisoformat(sig_date)
     start_d = end_d - datetime.timedelta(days=50)
@@ -453,11 +551,22 @@ def _compute_env_and_bars_slice(sig_date: str) -> dict[str, Any]:
         .to_table()
         .to_pandas()
     )
-    df["dt_str"] = df["date"].dt.strftime("%Y-%m-%d")
+    max_df_dt = df["date"].max().strftime("%Y-%m-%d") if not df.empty else ""
+    patch_use = extra_rows
+    if patch_use is None and max_df_dt and sig_date > max_df_dt:
+        q_dt, q_hhmm = _check_tencent_close_date()
+        if q_dt == sig_date and q_hhmm >= 1500:
+            cand_patch = _fetch_post_close_patch_rows(max_df_dt, sig_date)
+            if len(cand_patch) >= 2000:
+                patch_use = cand_patch
+    if patch_use:
+        df = pd.concat([df, pd.DataFrame(patch_use)], ignore_index=True)
+
+    df["dt_str"] = pd.to_datetime(df["date"]).dt.strftime("%Y-%m-%d")
     df["c6"] = df["ticker"].astype(str).str[:6]
     suf = df["ticker"].astype(str).str[-3:]
     df = df[df["c6"].str.startswith(("00", "60", "30", "688", "689")) & suf.isin([".SH", ".SZ"]) & (df["close"] > 0)].copy()
-    df = df.sort_values(["c6", "dt_str"]).drop_duplicates(["c6", "dt_str"], keep="first").reset_index(drop=True)
+    df = df.sort_values(["c6", "dt_str"]).drop_duplicates(["c6", "dt_str"], keep="last").reset_index(drop=True)
 
     g = df.groupby("c6", sort=False)
     pa = g["adj_close"].shift(1)
@@ -547,26 +656,79 @@ def _load_kpl_plate_3b_map(sig_date: str, s3_codes: set[str], target_codes: set[
     return out
 
 
-def _check_is_held_3to4(c6: str, sig_date: str) -> tuple[bool, float]:
-    """只读检查历史影子/实盘是否已在 sig_date 持有该票三进四（废除 85 分伪缓存回退）."""
-    is_held = False
-    d4_v34 = -999.0
-    if os.path.exists(V21_LEDGER_JSONL):
+def _parse_pick_str_3to4(pick_s: str) -> tuple[str, float]:
+    """兼容解析历史账本中仅记录字符串选股的 3to4 代码与分数。"""
+    if not pick_s or "三进四" not in pick_s:
+        return "", -999.0
+    m = re.search(r"三进四[^\d]*(\d{6})\b", pick_s)
+    if not m:
+        return "", -999.0
+    code_hit = m.group(1).zfill(6)
+    m_sc = re.search(rf"{code_hit}[^(]*\((\d+(?:\.\d+)?)分", pick_s)
+    sc = float(m_sc.group(1)) if m_sc else -999.0
+    return code_hit, sc
+
+
+def _check_is_held_3to4(
+    c6: str,
+    sig_date: str,
+    v22_ledger_path: Optional[str] = None,
+    v21_ledger_path: Optional[str] = None,
+) -> tuple[bool, float]:
+    """只读检查 V22 主账本（优先，含字符串兜底）及未覆盖历史日 V21 账本是否已在 sig_date 持有该票三进四。"""
+    c6 = str(c6).zfill(6)
+    p_v22 = V22_LEDGER_JSONL if v22_ledger_path is None else v22_ledger_path
+    p_v21 = V21_LEDGER_JSONL if v21_ledger_path is None else v21_ledger_path
+
+    v22_rows = []
+    if p_v22 and os.path.exists(p_v22):
         try:
-            with open(V21_LEDGER_JSONL, encoding="utf-8") as f:
+            with open(p_v22, encoding="utf-8") as f:
                 for ln in f:
                     if not ln.strip():
                         continue
                     o = json.loads(ln)
                     if str(o.get("date", "")) == sig_date:
-                        pk = o.get("shadow_pick_obj") or o.get("v20_pick_obj") or {}
-                        if pk.get("strategy") == "3to4" and str(pk.get("code", "")).zfill(6) == c6:
-                            is_held = True
-                            if pk.get("score") is not None:
-                                d4_v34 = float(pk["score"])
+                        v22_rows.append(o)
+        except Exception:
+            v22_rows = []
+
+    if v22_rows:
+        live_rows = [o for o in v22_rows if o.get("mode") == "0925_live"]
+        for o in (live_rows if live_rows else v22_rows):
+            if "v22_pick_obj" in o:
+                pk = o.get("v22_pick_obj")
+                if isinstance(pk, dict) and pk.get("strategy") == "3to4" and str(pk.get("code", "")).zfill(6) == c6:
+                    sc = float(pk["score"]) if pk.get("score") is not None else -999.0
+                    return True, sc
+            else:
+                code_hit, sc = _parse_pick_str_3to4(str(o.get("v22_pick") or ""))
+                if code_hit == c6:
+                    return True, sc
+        return False, -999.0
+
+    if p_v21 and os.path.exists(p_v21):
+        try:
+            v21_rows = []
+            with open(p_v21, encoding="utf-8") as f:
+                for ln in f:
+                    if not ln.strip():
+                        continue
+                    o = json.loads(ln)
+                    if str(o.get("date", "")) == sig_date:
+                        v21_rows.append(o)
+            live_v21 = [o for o in v21_rows if o.get("mode") == "0925_live"]
+            for o in (live_v21 if live_v21 else v21_rows):
+                pk = o.get("shadow_pick_obj") or o.get("v20_pick_obj")
+                if isinstance(pk, dict) and pk.get("strategy") == "3to4" and str(pk.get("code", "")).zfill(6) == c6:
+                    sc = float(pk["score"]) if pk.get("score") is not None else -999.0
+                    return True, sc
+                code_hit, sc = _parse_pick_str_3to4(str(o.get("shadow_pick") or o.get("v20_pick") or ""))
+                if code_hit == c6:
+                    return True, sc
         except Exception:
             pass
-    return is_held, d4_v34
+    return False, -999.0
 
 
 def score_fixed_4to5_row(
@@ -710,7 +872,11 @@ def score_fixed_4to5_row(
     }
 
 
-def enrich_4to5_cache_if_needed(cache: dict[str, Any], allow_online: bool = True) -> dict[str, Any]:
+def enrich_4to5_cache_if_needed(
+    cache: dict[str, Any],
+    allow_online: bool = True,
+    precomputed_env: Optional[dict[str, Any]] = None,
+) -> dict[str, Any]:
     """
     内存兜底补全：若磁盘上的 `4to5_premarket_cache.json` 缺少 RD048 SJ114 新字段，
     立即基于 `a_daily.parquet` + `zt_micro_tape_5y_pit.db?mode=ro` + `cninfo_notices_5y_pit.db?mode=ro`
@@ -727,7 +893,7 @@ def enrich_4to5_cache_if_needed(cache: dict[str, Any], allow_online: bool = True
         cache["schema_v"] = 2
         return cache
 
-    env = _compute_env_and_bars_slice(sig_date)
+    env = precomputed_env if precomputed_env is not None else _compute_env_and_bars_slice(sig_date)
     df = env["df"]
     cset = {str(c["code"]).zfill(6) for c in cands}
     lhb_map = _load_lhb_features(cset, sig_date)
@@ -826,16 +992,37 @@ def enrich_4to5_cache_if_needed(cache: dict[str, Any], allow_online: bool = True
 
 
 def build_premarket_cache(verbose: bool = True, as_of: Optional[str] = None, allow_online: Optional[bool] = None) -> dict[str, Any]:
-    """盘后/盘前构建完整 RD048 SJ114 4to5 盘前缓存（零 yfinance）."""
+    """盘后/盘前构建完整 RD048 SJ114 4to5 盘前缓存（含 15:05 腾讯收盘快照热补全，零 yfinance）."""
     t0 = pd.Timestamp.now()
     ad_tbl = ds.dataset(A_DAILY, format="parquet").scanner(
         columns=["date"], filter=ds.field("date") >= pd.Timestamp("2026-10-15")
     ).to_table().to_pandas()
     ad_dts = sorted(ad_tbl["date"].dt.strftime("%Y-%m-%d").unique().tolist())
-    sig_date = as_of or ad_dts[-1]
+    max_p_date = ad_dts[-1]
+    patched_today = False
+    patch_rows: list[dict[str, Any]] = []
+
+    if as_of:
+        sig_date = as_of
+    else:
+        now = datetime.datetime.now()
+        now_hm = now.hour * 100 + now.minute
+        today_s = now.strftime("%Y-%m-%d")
+        q_dt, q_hhmm = _check_tencent_close_date()
+        if q_dt > max_p_date and q_hhmm >= 1500 and (now.weekday() >= 5 or q_dt < today_s or now_hm >= 1505):
+            cand_patch = _fetch_post_close_patch_rows(max_p_date, q_dt)
+            if len(cand_patch) >= 2000:
+                patch_rows = cand_patch
+                patched_today = True
+                sig_date = q_dt
+            else:
+                print(f"[WARN] fast_4to5 close patch skipped: {len(cand_patch)} < 2000 rows", file=sys.stderr)
+                sig_date = max_p_date
+        else:
+            sig_date = max_p_date
     buy_date = _next_weekday(sig_date)
 
-    env = _compute_env_and_bars_slice(sig_date)
+    env = _compute_env_and_bars_slice(sig_date, extra_rows=patch_rows if patched_today else None)
     df = env["df"]
     sig_10 = env["sig_df"]
     b4_df = sig_10[sig_10["streak"] == 4].copy()
@@ -891,11 +1078,12 @@ def build_premarket_cache(verbose: bool = True, as_of: Optional[str] = None, all
         "built_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "sig_date": sig_date,
         "buy_date": buy_date,
+        "patched_today": patched_today,
         "mkt_max_board": env["mkt_max_b"],
         "candidates": base_cands,
     }
     on_flag = (not bool(as_of)) if allow_online is None else bool(allow_online)
-    enriched = enrich_4to5_cache_if_needed(skeleton, allow_online=on_flag)
+    enriched = enrich_4to5_cache_if_needed(skeleton, allow_online=on_flag, precomputed_env=env)
     enriched["build_time_sec"] = round((pd.Timestamp.now() - t0).total_seconds(), 3)
 
     if not as_of:

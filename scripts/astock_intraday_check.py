@@ -9,11 +9,13 @@
        - 深市主板 (00xxxx)   -> 深证A股指数 (sz399107)
        - 创业板   (300/301)  -> 创业板综指   (sz399102)
   3. 拉取东财公告接口核查近 10 个交易日内已披露的「股票交易异常波动公告」次数，预警「10日4次同向严重异动」风险
-  4. 可选 --strategy 参数输出对应现役策略的盘中买点撤单窗与出场盯盘铁律：
+  4. 可选 --strategy 参数输出对应现役 V22.0 七大策略的盘中买点撤单窗与出场盯盘铁律：
        - s_3to4 (三进四 V4.1): 09:30至10:30 突破条件单有效窗口；连板期7因子风险开关命中>=1收紧13:45护利至+7.0%(0命中+5.0%)
-       - s_1to2 (一进二 V19): 封二板次日暗牌区 ([-6.5%, +2.5%] 且 雪球<4帖 且 封成比<25%或缺失) 豁免 10:30 破分时均价线弱斩
+       - s_1to2 (一进二 V20): 封二板次日暗牌区 ([-6.5%, +2.5%] 且 雪球<4帖 且 封成比<25%或缺失) 豁免 10:30 破分时均价线弱斩
        - s_2to3 (二进三 V2.1): 未封三板次日不割 09:25 地板，14:55 清仓；封三板极高开 >+9.2% 非一字 09:25 止盈，否则 13:45 摸+8.5%破+6.5%护利
        - s_pry  (超跌撬板 V2.1): 09:25<5家熔断 + T+1放飞兼14:55跌1.5%清 + 强阳/止血+3% + T+2~T+4阶梯
+       - s_20cm (20cm深水错杀 V1.1): 四分支动态卖树 + +0.30%穿价缓冲 + inst_dt 机构净卖/跌停家数压紧至+7%开关
+       - s_4to5 (四进五 V22.0 RD048+E4_DtDefer): 跌停封死顺延 DtDefer + 13:45护利 + 首次真阳免死1次
 
 用法：
   /opt/homebrew/bin/python3.13 sim-portfolio/scripts/astock_intraday_check.py 600838 000678
@@ -76,6 +78,16 @@ STRATEGY_INTRADAY_RULES = {
         "buy_window": "09:25 集合竞价直买（0.0%~+5.0%）",
         "exit_rule": "每日09:25全场竞价涨停<5家熔断清仓；T+1放飞涨停(未板且非D0强真阳CLV>=0.70豁免则14:55跌>1.5%清，D0跌停T+1 09:25止损)；强真阳/昨跌停<10家各+3%(封顶18%)；T+2挂dyn_tp+加成，T+3降+5%+加成，T+4降+2%+加成收盘必清",
     },
+    "s_20cm": {
+        "name": "20cm深水错杀 V1.1",
+        "buy_window": "09:25 集合竞价低开 [-10.0%, -3.0%] 非一字直买（V22 S>=80 入二梯队，76至79仅观察；昨20cm涨停>=16家空仓熔断）",
+        "exit_rule": "四分支动态卖树(+0.30%穿价缓冲 high>=target*1.003): ①D1涨停次日起首个非涨停日收盘卖(跌停顺延); ②D1强真阳(收>=开+6%且CLV>=0.65) D2挂+12%止盈无风控延持D3; ③D1温和震荡 D2挂clip(1.5*|低开|,6%,15%)止盈否则收盘清; ④D1深阴/跌停(<=开-5%或跌停)禁D2 09:25割持至D2收盘; inst_dt机构跌停开关(D1机构净卖>2000万/20cm跌停>=3/10cm跌停>=20)压紧上限至+7%并关闭D3延持",
+    },
+    "s_4to5": {
+        "name": "四进五 V22.0",
+        "buy_window": "仅V21+P2全空仓时Pos5补位，09:25 甜区 [+2.0%, +7.5%] 非一字直买（门槛114分硬锁>=110分，异动余量>=12%）",
+        "exit_rule": "E4_DtDefer规则: ①买入当日未封板仅当收>=开且收>=昨收且次日竞价>=+0.5%留至收盘反包(否则09:25清); ②连板期次日起走13:45摸+8.5%回落破+6.5%/+5.0%护利与首次真阳(收>开且>=昨收)断板免死1次; ③遇跌停封死不可卖(DtDefer)卖单顺延至下一非一字跌停交易日09:25开盘清仓",
+    },
 }
 
 
@@ -87,7 +99,9 @@ def build_strategy_intraday_hint(
     sealed_board: bool | None = None,
 ) -> list[str]:
     """根据策略ID与实时报价生成盘中盯盘与撤单提醒。"""
-    sid = strategy_id.strip().lower()
+    sid_raw = strategy_id.strip().lower()
+    alias_map = {"s_20cm_deepopen": "s_20cm", "20cm": "s_20cm", "4to5": "s_4to5", "3to4": "s_3to4", "2to3": "s_2to3", "1to2": "s_1to2", "high": "s_high", "pry": "s_pry"}
+    sid = alias_map.get(sid_raw, sid_raw)
     targets = list(STRATEGY_INTRADAY_RULES.keys()) if sid == "all" else ([sid] if sid in STRATEGY_INTRADAY_RULES else [])
     if not targets:
         return []
@@ -97,6 +111,7 @@ def build_strategy_intraday_hint(
     now_p = float(quote.get("now", 0.0))
     open_p = float(quote.get("open", 0.0)) or now_p
     zt_p = float(quote.get("zt_price", 0.0)) or (round(prev_c * 1.10, 2) if prev_c > 0 else 999.0)
+    dt_p = float(quote.get("dt_price", 0.0)) or (round(prev_c * 0.90, 2) if prev_c > 0 else 0.0)
     is_yz = bool(open_p >= zt_p - 0.005 and quote.get("bid1_vol", 0) > 0 and quote.get("ask1_vol", 0) == 0)
 
     hints: list[str] = []
@@ -131,7 +146,7 @@ def build_strategy_intraday_hint(
                 m1_msg = f"今开{op_pct*100:+.2f}%落入[-6.5%,+2.5%]（{xq_hint}），须同时满足雪球<4帖且D2封成比<25%(或缺失)方豁免 10:30 破均线弱斩"
             else:
                 m1_msg = "若为封二板次日且不在暗牌豁免区，10:30 未封且破分时均价线则 10:35 全卖，14:30 后炸板抢跑"
-            hints.append(f"[s_1to2 一进二 V19] {m1_msg}")
+            hints.append(f"[s_1to2 一进二 V20] {m1_msg}")
         elif k == "s_2to3":
             p92 = round(prev_c * 1.092, 2) if prev_c > 0 else 0.0
             p85 = round(prev_c * 1.085, 2) if prev_c > 0 else 0.0
@@ -166,6 +181,51 @@ def build_strategy_intraday_hint(
                 f"[s_pry 超跌撬板 V2.1] 实时CLV={clv:.3f}(收阳且>=0.70激活+3%兼免T+1弱斩) | "
                 f"14:55跌1.5%弱斩线={weak_cut_px:.2f}元 | 离场: {rule['exit_rule']}"
             )
+        elif k == "s_20cm":
+            d1_body = (now_p / open_p - 1.0) if (open_p > 0 and now_p > 0) else 0.0
+            clv20 = (now_p - low_p) / (high_p - low_p) if (high_p > low_p > 0) else 0.5
+            p12_t = round(prev_c * 1.12, 2) if prev_c > 0 else 0.0
+            p12_buf = round(min(p12_t * 1.003, zt_p - 0.01), 2) if (prev_c > 0 and zt_p > 0) else 0.0
+            p07_t = round(prev_c * 1.07, 2) if prev_c > 0 else 0.0
+            p07_buf = round(min(p07_t * 1.003, zt_p - 0.01), 2) if (prev_c > 0 and zt_p > 0) else 0.0
+            adp_r = min(0.15, max(0.06, 1.5 * abs(op_pct)))
+            p_adp = round(prev_c * (1.0 + adp_r), 2) if prev_c > 0 else 0.0
+            p_adp_buf = round(min(p_adp * 1.003, zt_p - 0.01), 2) if (prev_c > 0 and zt_p > 0) else 0.0
+            if now_p >= zt_p - 0.011:
+                b_hint = f"分支①涨停续骑({zt_p:.2f}元) -> 次日起首个非涨停日收盘卖(20cm跌停顺延)"
+            elif d1_body <= -0.05 or (dt_p > 0 and now_p <= dt_p + 0.011):
+                b_hint = f"分支④深阴/跌停(实体{d1_body*100:+.2f}%) -> 严禁D2 09:25恐慌斩，持至D2收盘平仓(跌停顺延)"
+            elif d1_body >= 0.06 and clv20 >= 0.65:
+                b_hint = f"分支②强真阳(实体{d1_body*100:+.2f}%,CLV={clv20:.2f}) -> D2挂+12%={p12_t:.2f}(+0.30%穿价{p12_buf:.2f})，若inst_dt触发压紧至+7%={p07_t:.2f}(穿价{p07_buf:.2f})且禁D3延持"
+            else:
+                b_hint = f"分支③温和震荡(实体{d1_body*100:+.2f}%) -> 若D2看昨收参考: 强真阳+12%={p12_t:.2f}(穿价{p12_buf:.2f}) / inst_dt上限+7%={p07_t:.2f}(穿价{p07_buf:.2f}) / 自适应+{adp_r*100:.1f}%={p_adp:.2f}(穿价{p_adp_buf:.2f})"
+            hints.append(
+                f"[s_20cm 20cm深水错杀 V1.1] {b_hint} | inst_dt开关: D1机构净卖>2000万或20cm跌停>=3家或10cm跌停>=20家压紧+7%并禁D3延持"
+            )
+        elif k == "s_4to5":
+            p85 = round(prev_c * 1.085, 2) if prev_c > 0 else 0.0
+            p65 = round(prev_c * 1.065, 2) if prev_c > 0 else 0.0
+            p50 = round(prev_c * 1.050, 2) if prev_c > 0 else 0.0
+            p05 = round(prev_c * 1.005, 2) if prev_c > 0 else 0.0
+            is_dt_locked = bool(dt_p > 0 and now_p <= dt_p + 0.011 and quote.get("bid1_vol", 0) == 0 and quote.get("ask1_vol", 0) > 0)
+            is_zt_cur = bool(zt_p > 0 and now_p >= zt_p - 0.011)
+            is_true_yang = bool(now_p > open_p and now_p >= prev_c)
+            now_hm = datetime.datetime.now().hour * 100 + datetime.datetime.now().minute
+            guard_hit = (prev_c > 0) and (high_p >= p85) and (now_p <= p65) and (not is_zt_cur)
+            if is_dt_locked:
+                s45_msg = f"🚨【DtDefer 跌停不可卖顺延】当前跌停封死({dt_p:.2f}元)无法成交，卖单顺延至下一非一字跌停交易日09:25开盘清仓！"
+            elif is_zt_cur:
+                s45_msg = f"涨停封板中({zt_p:.2f}元)，继续持仓；次日留意首次真阳免死1次(收>开且>={prev_c:.2f})与13:45护利"
+            elif guard_hit and now_hm >= 1345:
+                s45_msg = f"🚨已触发13:45后摸+8.5%({p85:.2f})回落破+6.5%({p65:.2f})护利止盈(未封板) -> 锁利清仓(封死跌停则DtDefer顺延)！"
+            elif is_true_yang:
+                s45_msg = f"当前未封板但呈真阳(现{now_p:.2f}>开{open_p:.2f}且>=昨收{prev_c:.2f}) -> 若未用过免死则触发首次真阳免死1天，若转阴破昨收则15:00清(跌停DtDefer顺延)"
+            else:
+                s45_msg = (
+                    f"13:45护利(摸+8.5%={p85:.2f} 破+6.5%={p65:.2f}/+5.0%={p50:.2f}) | 真阳免死(收>开且>={prev_c:.2f}) | "
+                    f"Day0未封次日+0.5%({p05:.2f}) | 跌停顺延线={dt_p:.2f}元(DtDefer)"
+                )
+            hints.append(f"[s_4to5 四进五 V22.0] {s45_msg}")
         else:
             hints.append(f"[{k} {rule['name']}] 买窗: {rule['buy_window']} | 离场: {rule['exit_rule']}")
     return hints
@@ -401,7 +461,7 @@ def main():
     ap = argparse.ArgumentParser(description="A股盘中1秒异动与竞价只读核查")
     ap.add_argument("tickers", nargs="+", help="股票代码，如 600838 000678")
     ap.add_argument("--json", action="store_true", help="输出JSON")
-    ap.add_argument("--strategy", type=str, default="", help="附加策略盘中盯盘与撤单提醒: s_high/s_3to4/s_1to2/s_2to3/s_pry/all")
+    ap.add_argument("--strategy", type=str, default="", help="附加策略盘中盯盘与撤单提醒: s_high/s_3to4/s_1to2/s_2to3/s_pry/s_20cm/s_4to5/all")
     ap.add_argument("--xq-cnt", type=int, default=None, help="可选：s_1to2 D1~D3 09:25前雪球帖数，用于判定暗牌豁免")
     ap.add_argument("--d2-seal-ratio", type=float, default=None, help="可选：s_1to2 D2封成比 (如0.18)，用于判定暗牌豁免")
     ap.add_argument("--sealed-board", type=str, default="", choices=["", "yes", "no"], help="可选：s_2to3 前日是否封死三板 (yes/no)")

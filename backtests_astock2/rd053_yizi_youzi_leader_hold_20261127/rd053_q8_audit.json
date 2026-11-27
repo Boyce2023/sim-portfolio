@@ -1,0 +1,742 @@
+{
+  "parity_net030": {
+    "n_checked": 3927,
+    "max_abs_diff_net030": 0.0019225217701221986,
+    "p99_abs_diff_net030": 0.00046295523497410845
+  },
+  "market_yizi_pool_stats": {
+    "days_with_any_yizi_leader": 1362,
+    "total_yizi_leader_stock_days": 6489,
+    "streak_ge3_stock_days": 3778,
+    "streak_ge5_stock_days": 1051
+  },
+  "official_1195_all7": {
+    "n_trades_t0": 1195,
+    "n_trades_tp1": 1195,
+    "n_rows": 4017,
+    "tp1_cyz_cov_pct": 27.78,
+    "tp1_myz_cov_pct": 97.41,
+    "tp1_t0_cyz_dead_cnt": 59,
+    "tp1_t0_myz_dead_cnt": 402,
+    "my_dt_yizi_days": 6,
+    "my_dt_opn_days": 52,
+    "my_dt_cls_days": 185,
+    "by_strategy_tp1": {
+      "1to2": {
+        "n_trades": 132,
+        "cyz_cov_pct": 56.1,
+        "cyz_ge3_pct": 37.1,
+        "myz_cov_pct": 97.7,
+        "cyz_state_0925": {
+          "NO_LEADER": 58,
+          "A_YIZI_OPEN": 36,
+          "B_HIGH_OPEN": 27,
+          "C_LOW_NUKE_OPEN": 11
+        },
+        "myz_state_0925": {
+          "B_HIGH_OPEN": 53,
+          "A_YIZI_OPEN": 52,
+          "C_LOW_NUKE_OPEN": 24,
+          "NO_LEADER": 3
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 58,
+          "B_HIGH_OPEN": 27,
+          "A_YIZI_HELD_ALLDAY": 15,
+          "D_YIZI_CRACK_RESEAL": 13,
+          "C_LOW_NUKE_OPEN": 11,
+          "D_YIZI_CRACK_BROKEN": 8
+        },
+        "myz_state_eod": {
+          "B_HIGH_OPEN": 53,
+          "A_YIZI_HELD_ALLDAY": 35,
+          "C_LOW_NUKE_OPEN": 24,
+          "D_YIZI_CRACK_RESEAL": 13,
+          "D_YIZI_CRACK_BROKEN": 4,
+          "NO_LEADER": 3
+        }
+      },
+      "20cm": {
+        "n_trades": 292,
+        "cyz_cov_pct": 33.2,
+        "cyz_ge3_pct": 23.6,
+        "myz_cov_pct": 96.2,
+        "cyz_state_0925": {
+          "NO_LEADER": 195,
+          "A_YIZI_OPEN": 41,
+          "B_HIGH_OPEN": 33,
+          "C_LOW_NUKE_OPEN": 23
+        },
+        "myz_state_0925": {
+          "A_YIZI_OPEN": 114,
+          "B_HIGH_OPEN": 96,
+          "C_LOW_NUKE_OPEN": 68,
+          "NO_LEADER": 11,
+          "HALTED_OR_MISSING": 3
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 195,
+          "B_HIGH_OPEN": 33,
+          "A_YIZI_HELD_ALLDAY": 24,
+          "C_LOW_NUKE_OPEN": 23,
+          "D_YIZI_CRACK_RESEAL": 11,
+          "D_YIZI_CRACK_BROKEN": 6
+        },
+        "myz_state_eod": {
+          "B_HIGH_OPEN": 96,
+          "A_YIZI_HELD_ALLDAY": 69,
+          "C_LOW_NUKE_OPEN": 68,
+          "D_YIZI_CRACK_RESEAL": 30,
+          "D_YIZI_CRACK_BROKEN": 15,
+          "NO_LEADER": 11,
+          "HALTED_OR_MISSING": 3
+        }
+      },
+      "2to3": {
+        "n_trades": 138,
+        "cyz_cov_pct": 23.2,
+        "cyz_ge3_pct": 15.2,
+        "myz_cov_pct": 94.2,
+        "cyz_state_0925": {
+          "NO_LEADER": 106,
+          "B_HIGH_OPEN": 15,
+          "A_YIZI_OPEN": 12,
+          "C_LOW_NUKE_OPEN": 5
+        },
+        "myz_state_0925": {
+          "A_YIZI_OPEN": 62,
+          "B_HIGH_OPEN": 47,
+          "C_LOW_NUKE_OPEN": 21,
+          "NO_LEADER": 8
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 106,
+          "B_HIGH_OPEN": 15,
+          "D_YIZI_CRACK_RESEAL": 5,
+          "C_LOW_NUKE_OPEN": 5,
+          "A_YIZI_HELD_ALLDAY": 4,
+          "D_YIZI_CRACK_BROKEN": 3
+        },
+        "myz_state_eod": {
+          "B_HIGH_OPEN": 47,
+          "A_YIZI_HELD_ALLDAY": 35,
+          "C_LOW_NUKE_OPEN": 21,
+          "D_YIZI_CRACK_RESEAL": 21,
+          "NO_LEADER": 8,
+          "D_YIZI_CRACK_BROKEN": 6
+        }
+      },
+      "3to4": {
+        "n_trades": 115,
+        "cyz_cov_pct": 45.2,
+        "cyz_ge3_pct": 34.8,
+        "myz_cov_pct": 96.5,
+        "cyz_state_0925": {
+          "NO_LEADER": 63,
+          "C_LOW_NUKE_OPEN": 20,
+          "B_HIGH_OPEN": 18,
+          "A_YIZI_OPEN": 14
+        },
+        "myz_state_0925": {
+          "A_YIZI_OPEN": 43,
+          "C_LOW_NUKE_OPEN": 34,
+          "B_HIGH_OPEN": 34,
+          "NO_LEADER": 4
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 63,
+          "C_LOW_NUKE_OPEN": 20,
+          "B_HIGH_OPEN": 18,
+          "A_YIZI_HELD_ALLDAY": 9,
+          "D_YIZI_CRACK_RESEAL": 3,
+          "D_YIZI_CRACK_BROKEN": 2
+        },
+        "myz_state_eod": {
+          "C_LOW_NUKE_OPEN": 34,
+          "B_HIGH_OPEN": 34,
+          "A_YIZI_HELD_ALLDAY": 26,
+          "D_YIZI_CRACK_RESEAL": 9,
+          "D_YIZI_CRACK_BROKEN": 8,
+          "NO_LEADER": 4
+        }
+      },
+      "4to5": {
+        "n_trades": 37,
+        "cyz_cov_pct": 43.2,
+        "cyz_ge3_pct": 27.0,
+        "myz_cov_pct": 97.3,
+        "cyz_state_0925": {
+          "NO_LEADER": 21,
+          "A_YIZI_OPEN": 7,
+          "B_HIGH_OPEN": 7,
+          "C_LOW_NUKE_OPEN": 2
+        },
+        "myz_state_0925": {
+          "A_YIZI_OPEN": 19,
+          "B_HIGH_OPEN": 11,
+          "C_LOW_NUKE_OPEN": 6,
+          "NO_LEADER": 1
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 21,
+          "B_HIGH_OPEN": 7,
+          "A_YIZI_HELD_ALLDAY": 5,
+          "C_LOW_NUKE_OPEN": 2,
+          "D_YIZI_CRACK_RESEAL": 2
+        },
+        "myz_state_eod": {
+          "B_HIGH_OPEN": 11,
+          "A_YIZI_HELD_ALLDAY": 10,
+          "D_YIZI_CRACK_RESEAL": 7,
+          "C_LOW_NUKE_OPEN": 6,
+          "D_YIZI_CRACK_BROKEN": 2,
+          "NO_LEADER": 1
+        }
+      },
+      "high": {
+        "n_trades": 46,
+        "cyz_cov_pct": 28.3,
+        "cyz_ge3_pct": 17.4,
+        "myz_cov_pct": 95.7,
+        "cyz_state_0925": {
+          "NO_LEADER": 33,
+          "B_HIGH_OPEN": 6,
+          "A_YIZI_OPEN": 4,
+          "C_LOW_NUKE_OPEN": 3
+        },
+        "myz_state_0925": {
+          "A_YIZI_OPEN": 19,
+          "B_HIGH_OPEN": 15,
+          "C_LOW_NUKE_OPEN": 10,
+          "NO_LEADER": 2
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 33,
+          "B_HIGH_OPEN": 6,
+          "A_YIZI_HELD_ALLDAY": 4,
+          "C_LOW_NUKE_OPEN": 3
+        },
+        "myz_state_eod": {
+          "B_HIGH_OPEN": 15,
+          "A_YIZI_HELD_ALLDAY": 13,
+          "C_LOW_NUKE_OPEN": 10,
+          "D_YIZI_CRACK_RESEAL": 4,
+          "NO_LEADER": 2,
+          "D_YIZI_CRACK_BROKEN": 2
+        }
+      },
+      "pry": {
+        "n_trades": 435,
+        "cyz_cov_pct": 11.0,
+        "cyz_ge3_pct": 6.2,
+        "myz_cov_pct": 99.5,
+        "cyz_state_0925": {
+          "NO_LEADER": 387,
+          "A_YIZI_OPEN": 24,
+          "B_HIGH_OPEN": 18,
+          "C_LOW_NUKE_OPEN": 6
+        },
+        "myz_state_0925": {
+          "B_HIGH_OPEN": 322,
+          "A_YIZI_OPEN": 104,
+          "C_LOW_NUKE_OPEN": 7,
+          "NO_LEADER": 2
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 387,
+          "B_HIGH_OPEN": 18,
+          "A_YIZI_HELD_ALLDAY": 10,
+          "D_YIZI_CRACK_BROKEN": 7,
+          "D_YIZI_CRACK_RESEAL": 7,
+          "C_LOW_NUKE_OPEN": 6
+        },
+        "myz_state_eod": {
+          "B_HIGH_OPEN": 322,
+          "A_YIZI_HELD_ALLDAY": 87,
+          "D_YIZI_CRACK_BROKEN": 13,
+          "C_LOW_NUKE_OPEN": 7,
+          "D_YIZI_CRACK_RESEAL": 4,
+          "NO_LEADER": 2
+        }
+      }
+    }
+  },
+  "official_1158_6strat": {
+    "n_trades_t0": 1158,
+    "n_trades_tp1": 1158,
+    "n_rows": 3887,
+    "tp1_cyz_cov_pct": 27.29,
+    "tp1_myz_cov_pct": 97.41,
+    "tp1_t0_cyz_dead_cnt": 55,
+    "tp1_t0_myz_dead_cnt": 394,
+    "my_dt_yizi_days": 6,
+    "my_dt_opn_days": 45,
+    "my_dt_cls_days": 171,
+    "by_strategy_tp1": {
+      "1to2": {
+        "n_trades": 132,
+        "cyz_cov_pct": 56.1,
+        "cyz_ge3_pct": 37.1,
+        "myz_cov_pct": 97.7,
+        "cyz_state_0925": {
+          "NO_LEADER": 58,
+          "A_YIZI_OPEN": 36,
+          "B_HIGH_OPEN": 27,
+          "C_LOW_NUKE_OPEN": 11
+        },
+        "myz_state_0925": {
+          "B_HIGH_OPEN": 53,
+          "A_YIZI_OPEN": 52,
+          "C_LOW_NUKE_OPEN": 24,
+          "NO_LEADER": 3
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 58,
+          "B_HIGH_OPEN": 27,
+          "A_YIZI_HELD_ALLDAY": 15,
+          "D_YIZI_CRACK_RESEAL": 13,
+          "C_LOW_NUKE_OPEN": 11,
+          "D_YIZI_CRACK_BROKEN": 8
+        },
+        "myz_state_eod": {
+          "B_HIGH_OPEN": 53,
+          "A_YIZI_HELD_ALLDAY": 35,
+          "C_LOW_NUKE_OPEN": 24,
+          "D_YIZI_CRACK_RESEAL": 13,
+          "D_YIZI_CRACK_BROKEN": 4,
+          "NO_LEADER": 3
+        }
+      },
+      "20cm": {
+        "n_trades": 292,
+        "cyz_cov_pct": 33.2,
+        "cyz_ge3_pct": 23.6,
+        "myz_cov_pct": 96.2,
+        "cyz_state_0925": {
+          "NO_LEADER": 195,
+          "A_YIZI_OPEN": 41,
+          "B_HIGH_OPEN": 33,
+          "C_LOW_NUKE_OPEN": 23
+        },
+        "myz_state_0925": {
+          "A_YIZI_OPEN": 114,
+          "B_HIGH_OPEN": 96,
+          "C_LOW_NUKE_OPEN": 68,
+          "NO_LEADER": 11,
+          "HALTED_OR_MISSING": 3
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 195,
+          "B_HIGH_OPEN": 33,
+          "A_YIZI_HELD_ALLDAY": 24,
+          "C_LOW_NUKE_OPEN": 23,
+          "D_YIZI_CRACK_RESEAL": 11,
+          "D_YIZI_CRACK_BROKEN": 6
+        },
+        "myz_state_eod": {
+          "B_HIGH_OPEN": 96,
+          "A_YIZI_HELD_ALLDAY": 69,
+          "C_LOW_NUKE_OPEN": 68,
+          "D_YIZI_CRACK_RESEAL": 30,
+          "D_YIZI_CRACK_BROKEN": 15,
+          "NO_LEADER": 11,
+          "HALTED_OR_MISSING": 3
+        }
+      },
+      "2to3": {
+        "n_trades": 138,
+        "cyz_cov_pct": 23.2,
+        "cyz_ge3_pct": 15.2,
+        "myz_cov_pct": 94.2,
+        "cyz_state_0925": {
+          "NO_LEADER": 106,
+          "B_HIGH_OPEN": 15,
+          "A_YIZI_OPEN": 12,
+          "C_LOW_NUKE_OPEN": 5
+        },
+        "myz_state_0925": {
+          "A_YIZI_OPEN": 62,
+          "B_HIGH_OPEN": 47,
+          "C_LOW_NUKE_OPEN": 21,
+          "NO_LEADER": 8
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 106,
+          "B_HIGH_OPEN": 15,
+          "D_YIZI_CRACK_RESEAL": 5,
+          "C_LOW_NUKE_OPEN": 5,
+          "A_YIZI_HELD_ALLDAY": 4,
+          "D_YIZI_CRACK_BROKEN": 3
+        },
+        "myz_state_eod": {
+          "B_HIGH_OPEN": 47,
+          "A_YIZI_HELD_ALLDAY": 35,
+          "C_LOW_NUKE_OPEN": 21,
+          "D_YIZI_CRACK_RESEAL": 21,
+          "NO_LEADER": 8,
+          "D_YIZI_CRACK_BROKEN": 6
+        }
+      },
+      "3to4": {
+        "n_trades": 115,
+        "cyz_cov_pct": 45.2,
+        "cyz_ge3_pct": 34.8,
+        "myz_cov_pct": 96.5,
+        "cyz_state_0925": {
+          "NO_LEADER": 63,
+          "C_LOW_NUKE_OPEN": 20,
+          "B_HIGH_OPEN": 18,
+          "A_YIZI_OPEN": 14
+        },
+        "myz_state_0925": {
+          "A_YIZI_OPEN": 43,
+          "C_LOW_NUKE_OPEN": 34,
+          "B_HIGH_OPEN": 34,
+          "NO_LEADER": 4
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 63,
+          "C_LOW_NUKE_OPEN": 20,
+          "B_HIGH_OPEN": 18,
+          "A_YIZI_HELD_ALLDAY": 9,
+          "D_YIZI_CRACK_RESEAL": 3,
+          "D_YIZI_CRACK_BROKEN": 2
+        },
+        "myz_state_eod": {
+          "C_LOW_NUKE_OPEN": 34,
+          "B_HIGH_OPEN": 34,
+          "A_YIZI_HELD_ALLDAY": 26,
+          "D_YIZI_CRACK_RESEAL": 9,
+          "D_YIZI_CRACK_BROKEN": 8,
+          "NO_LEADER": 4
+        }
+      },
+      "high": {
+        "n_trades": 46,
+        "cyz_cov_pct": 28.3,
+        "cyz_ge3_pct": 17.4,
+        "myz_cov_pct": 95.7,
+        "cyz_state_0925": {
+          "NO_LEADER": 33,
+          "B_HIGH_OPEN": 6,
+          "A_YIZI_OPEN": 4,
+          "C_LOW_NUKE_OPEN": 3
+        },
+        "myz_state_0925": {
+          "A_YIZI_OPEN": 19,
+          "B_HIGH_OPEN": 15,
+          "C_LOW_NUKE_OPEN": 10,
+          "NO_LEADER": 2
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 33,
+          "B_HIGH_OPEN": 6,
+          "A_YIZI_HELD_ALLDAY": 4,
+          "C_LOW_NUKE_OPEN": 3
+        },
+        "myz_state_eod": {
+          "B_HIGH_OPEN": 15,
+          "A_YIZI_HELD_ALLDAY": 13,
+          "C_LOW_NUKE_OPEN": 10,
+          "D_YIZI_CRACK_RESEAL": 4,
+          "NO_LEADER": 2,
+          "D_YIZI_CRACK_BROKEN": 2
+        }
+      },
+      "pry": {
+        "n_trades": 435,
+        "cyz_cov_pct": 11.0,
+        "cyz_ge3_pct": 6.2,
+        "myz_cov_pct": 99.5,
+        "cyz_state_0925": {
+          "NO_LEADER": 387,
+          "A_YIZI_OPEN": 24,
+          "B_HIGH_OPEN": 18,
+          "C_LOW_NUKE_OPEN": 6
+        },
+        "myz_state_0925": {
+          "B_HIGH_OPEN": 322,
+          "A_YIZI_OPEN": 104,
+          "C_LOW_NUKE_OPEN": 7,
+          "NO_LEADER": 2
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 387,
+          "B_HIGH_OPEN": 18,
+          "A_YIZI_HELD_ALLDAY": 10,
+          "D_YIZI_CRACK_BROKEN": 7,
+          "D_YIZI_CRACK_RESEAL": 7,
+          "C_LOW_NUKE_OPEN": 6
+        },
+        "myz_state_eod": {
+          "B_HIGH_OPEN": 322,
+          "A_YIZI_HELD_ALLDAY": 87,
+          "D_YIZI_CRACK_BROKEN": 13,
+          "C_LOW_NUKE_OPEN": 7,
+          "D_YIZI_CRACK_RESEAL": 4,
+          "NO_LEADER": 2
+        }
+      }
+    }
+  },
+  "buyable_all": {
+    "n_trades_t0": 3988,
+    "n_trades_tp1": 3986,
+    "n_rows": 12821,
+    "tp1_cyz_cov_pct": 28.98,
+    "tp1_myz_cov_pct": 97.14,
+    "tp1_t0_cyz_dead_cnt": 220,
+    "tp1_t0_myz_dead_cnt": 961,
+    "my_dt_yizi_days": 40,
+    "my_dt_opn_days": 205,
+    "my_dt_cls_days": 719,
+    "by_strategy_tp1": {
+      "1to2": {
+        "n_trades": 447,
+        "cyz_cov_pct": 53.2,
+        "cyz_ge3_pct": 37.1,
+        "myz_cov_pct": 98.9,
+        "cyz_state_0925": {
+          "NO_LEADER": 209,
+          "A_YIZI_OPEN": 112,
+          "B_HIGH_OPEN": 84,
+          "C_LOW_NUKE_OPEN": 42
+        },
+        "myz_state_0925": {
+          "A_YIZI_OPEN": 213,
+          "B_HIGH_OPEN": 151,
+          "C_LOW_NUKE_OPEN": 77,
+          "NO_LEADER": 5,
+          "HALTED_OR_MISSING": 1
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 209,
+          "B_HIGH_OPEN": 84,
+          "A_YIZI_HELD_ALLDAY": 63,
+          "C_LOW_NUKE_OPEN": 42,
+          "D_YIZI_CRACK_RESEAL": 31,
+          "D_YIZI_CRACK_BROKEN": 18
+        },
+        "myz_state_eod": {
+          "B_HIGH_OPEN": 151,
+          "A_YIZI_HELD_ALLDAY": 148,
+          "C_LOW_NUKE_OPEN": 77,
+          "D_YIZI_CRACK_RESEAL": 42,
+          "D_YIZI_CRACK_BROKEN": 23,
+          "NO_LEADER": 5,
+          "HALTED_OR_MISSING": 1
+        }
+      },
+      "20cm": {
+        "n_trades": 809,
+        "cyz_cov_pct": 29.9,
+        "cyz_ge3_pct": 21.4,
+        "myz_cov_pct": 96.3,
+        "cyz_state_0925": {
+          "NO_LEADER": 567,
+          "A_YIZI_OPEN": 100,
+          "B_HIGH_OPEN": 83,
+          "C_LOW_NUKE_OPEN": 59
+        },
+        "myz_state_0925": {
+          "A_YIZI_OPEN": 325,
+          "B_HIGH_OPEN": 262,
+          "C_LOW_NUKE_OPEN": 188,
+          "NO_LEADER": 30,
+          "HALTED_OR_MISSING": 4
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 567,
+          "B_HIGH_OPEN": 83,
+          "A_YIZI_HELD_ALLDAY": 60,
+          "C_LOW_NUKE_OPEN": 59,
+          "D_YIZI_CRACK_RESEAL": 28,
+          "D_YIZI_CRACK_BROKEN": 12
+        },
+        "myz_state_eod": {
+          "B_HIGH_OPEN": 262,
+          "A_YIZI_HELD_ALLDAY": 200,
+          "C_LOW_NUKE_OPEN": 188,
+          "D_YIZI_CRACK_RESEAL": 84,
+          "D_YIZI_CRACK_BROKEN": 41,
+          "NO_LEADER": 30,
+          "HALTED_OR_MISSING": 4
+        }
+      },
+      "2to3": {
+        "n_trades": 1531,
+        "cyz_cov_pct": 27.8,
+        "cyz_ge3_pct": 21.2,
+        "myz_cov_pct": 96.5,
+        "cyz_state_0925": {
+          "NO_LEADER": 1106,
+          "A_YIZI_OPEN": 193,
+          "B_HIGH_OPEN": 147,
+          "C_LOW_NUKE_OPEN": 84,
+          "HALTED_OR_MISSING": 1
+        },
+        "myz_state_0925": {
+          "A_YIZI_OPEN": 741,
+          "B_HIGH_OPEN": 440,
+          "C_LOW_NUKE_OPEN": 288,
+          "NO_LEADER": 54,
+          "HALTED_OR_MISSING": 8
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 1106,
+          "B_HIGH_OPEN": 147,
+          "A_YIZI_HELD_ALLDAY": 112,
+          "C_LOW_NUKE_OPEN": 84,
+          "D_YIZI_CRACK_RESEAL": 55,
+          "D_YIZI_CRACK_BROKEN": 26,
+          "HALTED_OR_MISSING": 1
+        },
+        "myz_state_eod": {
+          "B_HIGH_OPEN": 440,
+          "A_YIZI_HELD_ALLDAY": 421,
+          "C_LOW_NUKE_OPEN": 288,
+          "D_YIZI_CRACK_RESEAL": 201,
+          "D_YIZI_CRACK_BROKEN": 119,
+          "NO_LEADER": 54,
+          "HALTED_OR_MISSING": 8
+        }
+      },
+      "3to4": {
+        "n_trades": 317,
+        "cyz_cov_pct": 43.5,
+        "cyz_ge3_pct": 33.1,
+        "myz_cov_pct": 98.1,
+        "cyz_state_0925": {
+          "NO_LEADER": 179,
+          "A_YIZI_OPEN": 54,
+          "C_LOW_NUKE_OPEN": 42,
+          "B_HIGH_OPEN": 42
+        },
+        "myz_state_0925": {
+          "A_YIZI_OPEN": 140,
+          "B_HIGH_OPEN": 100,
+          "C_LOW_NUKE_OPEN": 71,
+          "NO_LEADER": 6
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 179,
+          "C_LOW_NUKE_OPEN": 42,
+          "B_HIGH_OPEN": 42,
+          "A_YIZI_HELD_ALLDAY": 37,
+          "D_YIZI_CRACK_RESEAL": 13,
+          "D_YIZI_CRACK_BROKEN": 4
+        },
+        "myz_state_eod": {
+          "B_HIGH_OPEN": 100,
+          "A_YIZI_HELD_ALLDAY": 85,
+          "C_LOW_NUKE_OPEN": 71,
+          "D_YIZI_CRACK_RESEAL": 36,
+          "D_YIZI_CRACK_BROKEN": 19,
+          "NO_LEADER": 6
+        }
+      },
+      "4to5": {
+        "n_trades": 61,
+        "cyz_cov_pct": 39.3,
+        "cyz_ge3_pct": 26.2,
+        "myz_cov_pct": 96.7,
+        "cyz_state_0925": {
+          "NO_LEADER": 37,
+          "A_YIZI_OPEN": 10,
+          "B_HIGH_OPEN": 10,
+          "C_LOW_NUKE_OPEN": 4
+        },
+        "myz_state_0925": {
+          "A_YIZI_OPEN": 27,
+          "B_HIGH_OPEN": 21,
+          "C_LOW_NUKE_OPEN": 11,
+          "NO_LEADER": 2
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 37,
+          "B_HIGH_OPEN": 10,
+          "A_YIZI_HELD_ALLDAY": 8,
+          "C_LOW_NUKE_OPEN": 4,
+          "D_YIZI_CRACK_RESEAL": 2
+        },
+        "myz_state_eod": {
+          "B_HIGH_OPEN": 21,
+          "A_YIZI_HELD_ALLDAY": 15,
+          "C_LOW_NUKE_OPEN": 11,
+          "D_YIZI_CRACK_RESEAL": 8,
+          "D_YIZI_CRACK_BROKEN": 4,
+          "NO_LEADER": 2
+        }
+      },
+      "high": {
+        "n_trades": 62,
+        "cyz_cov_pct": 29.0,
+        "cyz_ge3_pct": 16.1,
+        "myz_cov_pct": 96.8,
+        "cyz_state_0925": {
+          "NO_LEADER": 44,
+          "B_HIGH_OPEN": 7,
+          "A_YIZI_OPEN": 7,
+          "C_LOW_NUKE_OPEN": 4
+        },
+        "myz_state_0925": {
+          "A_YIZI_OPEN": 29,
+          "C_LOW_NUKE_OPEN": 16,
+          "B_HIGH_OPEN": 15,
+          "NO_LEADER": 2
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 44,
+          "B_HIGH_OPEN": 7,
+          "A_YIZI_HELD_ALLDAY": 7,
+          "C_LOW_NUKE_OPEN": 4
+        },
+        "myz_state_eod": {
+          "A_YIZI_HELD_ALLDAY": 18,
+          "C_LOW_NUKE_OPEN": 16,
+          "B_HIGH_OPEN": 15,
+          "D_YIZI_CRACK_RESEAL": 8,
+          "D_YIZI_CRACK_BROKEN": 3,
+          "NO_LEADER": 2
+        }
+      },
+      "pry": {
+        "n_trades": 759,
+        "cyz_cov_pct": 9.2,
+        "cyz_ge3_pct": 5.5,
+        "myz_cov_pct": 98.0,
+        "cyz_state_0925": {
+          "NO_LEADER": 689,
+          "A_YIZI_OPEN": 38,
+          "B_HIGH_OPEN": 23,
+          "C_LOW_NUKE_OPEN": 9
+        },
+        "myz_state_0925": {
+          "B_HIGH_OPEN": 430,
+          "A_YIZI_OPEN": 285,
+          "C_LOW_NUKE_OPEN": 28,
+          "NO_LEADER": 15,
+          "HALTED_OR_MISSING": 1
+        },
+        "cyz_state_eod": {
+          "NO_LEADER": 689,
+          "B_HIGH_OPEN": 23,
+          "A_YIZI_HELD_ALLDAY": 19,
+          "D_YIZI_CRACK_RESEAL": 11,
+          "C_LOW_NUKE_OPEN": 9,
+          "D_YIZI_CRACK_BROKEN": 8
+        },
+        "myz_state_eod": {
+          "B_HIGH_OPEN": 430,
+          "A_YIZI_HELD_ALLDAY": 149,
+          "D_YIZI_CRACK_RESEAL": 91,
+          "D_YIZI_CRACK_BROKEN": 45,
+          "C_LOW_NUKE_OPEN": 28,
+          "NO_LEADER": 15,
+          "HALTED_OR_MISSING": 1
+        }
+      }
+    }
+  },
+  "peak_rss_mb": 1464.6
+}

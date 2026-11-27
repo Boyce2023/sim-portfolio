@@ -1,0 +1,84 @@
+{
+  "task": "RD051 Step 1 Q8 Audit & Feature Build",
+  "elapsed_sec": 57.0,
+  "peak_rss_mb": 1745.5,
+  "d12_yfinance_imported": false,
+  "load_audit": {
+    "n_unique_codes_req": 2283,
+    "n_loaded_stocks": 2283,
+    "n_in_a_daily": 2244,
+    "n_in_a_delisted": 39,
+    "n_missing_stocks": 0,
+    "n_delisted_split_gaps_fixed": 27
+  },
+  "coverage_audit": {
+    "n_pool_rows": 4183,
+    "n_pass_official": 1158,
+    "n_sim_ok": 3927,
+    "matched_buy_date_bars": 4183,
+    "matched_buy_date_pct": 100.0,
+    "open_pct_max_abs_diff": 0.007432,
+    "open_pct_gt_1e2_cnt": 0,
+    "prior_days_min": 3,
+    "prior_days_p01": 31.0,
+    "prior_days_p05": 246.4000000000001,
+    "prior_days_median": 1810.0,
+    "pct_ge_60_prior_days": 98.28,
+    "pct_ge_250_prior_days": 94.98,
+    "new_face_rate_zt_pct": 2.77,
+    "new_face_rate_same_scene_pct": 4.35,
+    "new_face_rate_knn1_pct": 0.96,
+    "new_face_rate_knn2_pct": 2.41,
+    "new_face_same_scene_by_strat": {
+      "1to2": {
+        "n_all": 703,
+        "n_new_face": 0,
+        "pct_new_face": 0.0,
+        "pass_n": 132,
+        "pass_new_face_pct": 0.0
+      },
+      "20cm": {
+        "n_all": 809,
+        "n_new_face": 80,
+        "pct_new_face": 9.89,
+        "pass_n": 292,
+        "pass_new_face_pct": 9.93
+      },
+      "2to3": {
+        "n_all": 1532,
+        "n_new_face": 90,
+        "pct_new_face": 5.87,
+        "pass_n": 138,
+        "pass_new_face_pct": 2.17
+      },
+      "3to4": {
+        "n_all": 318,
+        "n_new_face": 8,
+        "pct_new_face": 2.52,
+        "pass_n": 115,
+        "pass_new_face_pct": 0.0
+      },
+      "high": {
+        "n_all": 62,
+        "n_new_face": 0,
+        "pct_new_face": 0.0,
+        "pass_n": 46,
+        "pass_new_face_pct": 0.0
+      },
+      "pry": {
+        "n_all": 759,
+        "n_new_face": 4,
+        "pct_new_face": 0.53,
+        "pass_n": 435,
+        "pass_new_face_pct": 0.23
+      }
+    }
+  },
+  "truncation_2024_12_31": {
+    "n_rows_le_2024": 2852,
+    "n_numeric_cols_checked": 101,
+    "n_nan_mismatch": 0,
+    "max_abs_diff": 0.0,
+    "pass": true
+  }
+}

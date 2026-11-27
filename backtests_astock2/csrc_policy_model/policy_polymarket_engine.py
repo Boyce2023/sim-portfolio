@@ -13,6 +13,8 @@ import json
 import os
 import sys
 import warnings
+from datetime import datetime
+from zoneinfo import ZoneInfo
 warnings.filterwarnings("ignore")
 
 import numpy as np
@@ -23,12 +25,19 @@ from sklearn.metrics import brier_score_loss, log_loss, roc_auc_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
+TZ_CST = ZoneInfo("Asia/Shanghai")
 ROOT = "/Users/huaichuaibeimeng/claude-projects"
 POLY_DIR = os.path.join(ROOT, "output/csrc_policy_100factors_20261114/policy_polymarket_v1")
 V2_EV_PQ = os.path.join(POLY_DIR, "master_events_v2_20261125.parquet")
 V2_MP_PQ = os.path.join(POLY_DIR, "daily_market_panel_v2_20261124.parquet")
 AUDIT_OUT = os.path.join(POLY_DIR, "polymarket_4track_backtest_audit.json")
-AS_OF_DATE = "2026-11-25"
+
+
+def get_as_of_date() -> str:
+    return datetime.now(TZ_CST).strftime("%Y-%m-%d")
+
+
+AS_OF_DATE = get_as_of_date()
 
 
 # ==============================================================================
@@ -265,13 +274,14 @@ class Track1Model:
         return p_lr, p_eb, p_ens
 
 
-def run_track1(ev: pd.DataFrame) -> tuple[dict, dict]:
+def run_track1(ev: pd.DataFrame, as_of_date: str = None) -> tuple[dict, dict]:
+    as_of = as_of_date or get_as_of_date()
     nh = prepare_track1_df(ev)
     models = {}
     contracts = {}
 
     for h in [30, 60, 90]:
-        cutoff_dt = (pd.Timestamp(AS_OF_DATE) - pd.Timedelta(days=h)).strftime("%Y-%m-%d")
+        cutoff_dt = (pd.Timestamp(as_of) - pd.Timedelta(days=h)).strftime("%Y-%m-%d")
         matured = nh[nh["event_date"] <= cutoff_dt].copy()
         censored_n = int((nh["event_date"] > cutoff_dt).sum())
 
@@ -309,7 +319,7 @@ def run_track1(ev: pd.DataFrame) -> tuple[dict, dict]:
         }
 
     # Kaplan-Meier lead-time distributions by action_verb_stage & authority_level
-    as_of_ts = pd.Timestamp(AS_OF_DATE)
+    as_of_ts = pd.Timestamp(as_of)
     obs_event = (nh["min_policy_lead_days"] >= 1).astype(int).to_numpy()
     durations = np.array([
         int(r["min_policy_lead_days"]) if r["min_policy_lead_days"] >= 1
@@ -697,7 +707,8 @@ def run_track3(wk: pd.DataFrame) -> tuple[dict, dict]:
 # ==============================================================================
 # TRACK 4: POLITBURO & CENTRAL ECON CONF FORECASTING (F008 / F009 + FOLLOW-UP)
 # ==============================================================================
-def run_track4(ev: pd.DataFrame) -> tuple[dict, dict]:
+def run_track4(ev: pd.DataFrame, as_of_date: str = None) -> tuple[dict, dict]:
+    as_of = as_of_date or get_as_of_date()
     df = ev.sort_values("event_date").reset_index(drop=True).copy()
     pb = df[df["authority_level"] == "POLITBURO"].sort_values("event_date").copy().reset_index(drop=True)
     kw_cap = pb["quotes_joined"].fillna("").str.contains("资本市场|股市|股票|投资者", regex=True)
@@ -789,7 +800,7 @@ def run_track4(ev: pd.DataFrame) -> tuple[dict, dict]:
     conf["tech_or_ma_pos"] = ((conf["tech_innovation_support"] >= 1) | (conf["ma_restructuring_support"] >= 1)).astype(int)
     conf["rescue_pos"] = (conf["market_rescue_signal"] >= 1).astype(int)
 
-    cutoff_30 = (pd.Timestamp(AS_OF_DATE) - pd.Timedelta(days=30)).strftime("%Y-%m-%d")
+    cutoff_30 = (pd.Timestamp(as_of) - pd.Timedelta(days=30)).strftime("%Y-%m-%d")
     conf_mat = conf[conf["event_date"] <= cutoff_30].copy()
     conf_is = conf_mat[conf_mat["event_date"] <= "2020-12-31"]
     conf_oos = conf_mat[conf_mat["event_date"] >= "2021-01-01"]
@@ -851,24 +862,26 @@ def run_track4(ev: pd.DataFrame) -> tuple[dict, dict]:
     }
 
 
-def run_all_tracks():
+def run_all_tracks(as_of_date: str = None):
+    as_of = as_of_date or get_as_of_date()
     ev = pd.read_parquet(V2_EV_PQ)
     mp = pd.read_parquet(V2_MP_PQ)
     wk = build_weekly_panel(mp, ev)
 
-    t1_res, t1_mdl = run_track1(ev)
+    t1_res, t1_mdl = run_track1(ev, as_of_date=as_of)
     t2_res, t2_mdl = run_track2(wk)
     t3_res, t3_mdl = run_track3(wk)
-    t4_res, t4_mdl = run_track4(ev)
+    t4_res, t4_mdl = run_track4(ev, as_of_date=as_of)
 
+    panel_max_dt = str(mp["date"].max())
     audit = {
         "meta": {
             "engine": "China Policy Polymarket Prediction Engine V1.0 (RD026)",
-            "as_of_date": AS_OF_DATE,
-            "panel_max_date": str(mp["date"].max()),
+            "as_of_date": as_of,
+            "panel_max_date": panel_max_dt,
             "events_total": int(len(ev)),
             "is_window": "2000-01-01 ~ 2020-12-31 (Track 2B: 2017-2022, Track 3: 2015-2020, Notices: 2025)",
-            "oos_window": "2021-01-01 ~ 2026-11-24 (Track 2B: 2023-2026, Notices: 2026)",
+            "oos_window": f"2021-01-01 ~ {panel_max_dt} (Track 2B: 2023-2026, Notices: 2026)",
             "pit_guarantees": [
                 "Track 1 strictly enforces lead >= 1 day (zero same-day HARD_ACTION_NOW leakage).",
                 "Track 2 & 3 use weekly non-overlapping Friday decision points and strict (i, i+H] forward windows.",

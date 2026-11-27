@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """RD051 Step 1: Q8 Data Completeness Audit + Feature Parquet Build + 2024-12-31 Physical Truncation Proof."""
 
+import gc
 import json
 import os
 import resource
@@ -30,25 +31,18 @@ def rss_mb() -> float:
 
 def main():
     t0 = time.time()
-    print("[Step 1.1] Loading master pool & filtered 2015..2026 daily bars (full) ...", flush=True)
+    print("[Step 1.1] Loading master pool & computing chunked PIT features (full) ...", flush=True)
     mp_full = ld.load_master_pool(end_cutoff=None)
-    sdata_full, load_audit = ld.load_filtered_daily_bars(mp_full["c6"].tolist(), end_cutoff=None)
-    print(f"  Loaded {load_audit['n_loaded_stocks']} stocks (delisted={load_audit['n_in_a_delisted']}, missing={load_audit['n_missing_stocks']}) | RSS={rss_mb()} MB", flush=True)
-
-    feat_full, cov_audit = ft.build_all_features(mp_full, sdata_full)
+    feat_full, load_audit, cov_audit = ft.build_all_features_chunked(mp_full, end_cutoff=None, n_chunks=4)
     feat_pq = f"{OUT_DIR}/rd051_self_pattern_features_pit.parquet"
     feat_full.to_parquet(feat_pq, index=False)
+    print(f"  Loaded {load_audit['n_loaded_stocks']} stocks (delisted={load_audit['n_in_a_delisted']}, missing={load_audit['n_missing_stocks']}, splits_fixed={load_audit['n_delisted_split_gaps_fixed']})", flush=True)
     print(f"  Saved {feat_pq} ({feat_full.shape}) | RSS={rss_mb()} MB", flush=True)
-
-    # Free full stock bars before truncation test
-    del sdata_full
-    import gc
     gc.collect()
 
     print("[Step 1.2] Running 2024-12-31 Physical Truncation Proof ...", flush=True)
     mp_tr = ld.load_master_pool(end_cutoff="2024-12-31")
-    sdata_tr, _ = ld.load_filtered_daily_bars(mp_tr["c6"].tolist(), end_cutoff="2024-12-31")
-    feat_tr, _ = ft.build_all_features(mp_tr, sdata_tr)
+    feat_tr, _, _ = ft.build_all_features_chunked(mp_tr, end_cutoff="2024-12-31", n_chunks=4)
 
     f_sub = feat_full[feat_full["bd"] <= "2024-12-31"].sort_values(["bd", "strategy", "c6"]).reset_index(drop=True)
     t_sub = feat_tr.sort_values(["bd", "strategy", "c6"]).reset_index(drop=True)
@@ -77,8 +71,9 @@ def main():
                 max_diff = d
                 worst_col = c
 
-    print(f"  [Truncation 2024-12-31] rows={len(t_sub)} | cols={len(feat_cols_check)} | nan_mismatch={n_nan_mismatch} | max_abs_diff={max_diff:.3e} ({worst_col})", flush=True)
+    print(f"  [Truncation 2024-12-31] rows={len(t_sub)} | cols={len(feat_cols_check)} | nan_mismatch={n_nan_mismatch} | max_abs_diff={max_diff:.3e} ({worst_col}) | RSS={rss_mb()} MB", flush=True)
     assert n_nan_mismatch == 0 and max_diff == 0.0, f"Truncation leak: nan={n_nan_mismatch}, diff={max_diff} in {worst_col}"
+    assert rss_mb() < 2048.0, f"Peak RSS {rss_mb()} MB >= 2.0 GB!"
 
     audit = {
         "task": "RD051 Step 1 Q8 Audit & Feature Build",

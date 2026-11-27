@@ -1,9 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy || true
+export NO_PROXY="*"
+
 LOCKFILE="/tmp/astock2_policy_daily_sync.lock"
 PY="/opt/homebrew/bin/python3.13"
 DIR="/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/csrc_policy_model"
+RD027_DIR="/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/china_policy_macro_rd027"
 LOG="/tmp/astock2_policy_daily_sync.log"
 DRY_RUN=0
 if [[ "${1:-}" == "--dry-run" ]]; then
@@ -49,14 +53,19 @@ run_with_retry() {
 cd "$DIR"
 if [[ $DRY_RUN -eq 1 ]]; then
   "$PY" "$DIR/policy_polymarket_ingest_v2.py" --status
+  "$PY" "$DIR/auto_policy_news_ingest.py" --dry-run
   run_with_retry "V3_NT_Monitor" "$PY" "$DIR/csrc_national_team_monitor.py" --today
-  run_with_retry "Policy_Ingest_V2" "$PY" "$DIR/policy_polymarket_ingest_v2.py"
+  run_with_retry "Auto_Policy_News_Watch" "$PY" "$DIR/auto_policy_news_ingest.py"
+  run_with_retry "Policy_Ingest_V2" "$PY" "$DIR/policy_polymarket_ingest_v2.py" --refresh-panel
   run_with_retry "Polymarket_Board" "$PY" "$DIR/policy_polymarket_board.py"
-  echo "[DRY-RUN] All 3 pipeline targets & --status check PASSED."
+  run_with_retry "Tool1_Waterpool_Live" "$PY" "$RD027_DIR/run_tool1_waterpool_regime_dashboard.py" --live-only
+  echo "[DRY-RUN] All 5 pipeline targets, news dry-run & --status check PASSED."
   exit 0
 fi
 
 run_with_retry "V3_NT_Monitor" "$PY" "$DIR/csrc_national_team_monitor.py" --today
-run_with_retry "Policy_Ingest_V2" "$PY" "$DIR/policy_polymarket_ingest_v2.py"
+run_with_retry "Auto_Policy_News_Watch" "$PY" "$DIR/auto_policy_news_ingest.py"
+run_with_retry "Policy_Ingest_V2" "$PY" "$DIR/policy_polymarket_ingest_v2.py" --refresh-panel
 run_with_retry "Polymarket_Board" "$PY" "$DIR/policy_polymarket_board.py"
-echo "[$(date "+%F %T")] Daily policy & NT EOD sync COMPLETE."
+run_with_retry "Tool1_Waterpool_Live" "$PY" "$RD027_DIR/run_tool1_waterpool_regime_dashboard.py" --live-only
+echo "[$(date "+%F %T")] Daily policy, NT & Tool1 EOD sync COMPLETE."

@@ -1742,6 +1742,53 @@ def print_premarket(cache_obj: dict = None):
     print(f"[premarket] 读取打印耗时={time.time()-t0:.3f}s")
 
 
+def _resolve_monday_and_gap(cache_obj: dict) -> tuple[bool, int]:
+    """优先使用缓存自带的 next_dt / is_monday / gap_days；仅当缓存缺失时才回退系统日期，防周末看旧缓存误判周一。"""
+    d1_dt_str = str(cache_obj.get("d1_date") or "")[:10]
+    next_dt_str = str(cache_obj.get("next_dt") or "")[:10]
+    raw_gap = cache_obj.get("gap_days")
+    raw_mon = cache_obj.get("is_monday")
+
+    gap_days: int | None = None
+    if raw_gap is not None:
+        try:
+            gap_days = int(raw_gap)
+        except Exception:
+            gap_days = None
+
+    if gap_days is None and next_dt_str and d1_dt_str:
+        try:
+            gap_days = max(1, (datetime.date.fromisoformat(next_dt_str) - datetime.date.fromisoformat(d1_dt_str)).days)
+        except Exception:
+            gap_days = None
+
+    if raw_mon is not None:
+        is_mon = bool(raw_mon)
+        if gap_days is None:
+            gap_days = 3 if is_mon else 1
+        return is_mon, gap_days
+
+    if next_dt_str:
+        try:
+            nxt_d = datetime.date.fromisoformat(next_dt_str)
+            if gap_days is None:
+                gap_days = 3 if nxt_d.weekday() == 0 else 1
+            return (nxt_d.weekday() == 0) or (gap_days >= 3), gap_days
+        except Exception:
+            pass
+
+    if gap_days is not None:
+        return (gap_days >= 3), gap_days
+
+    today_d = datetime.date.today()
+    try:
+        d1_d = datetime.date.fromisoformat(d1_dt_str) if d1_dt_str else today_d
+        fb_gap = (today_d - d1_d).days if today_d > d1_d else 1
+    except Exception:
+        fb_gap = 1
+    return (fb_gap >= 3), fb_gap
+
+
 def check_live(mock_open: str = ""):
     t0 = time.time()
     if not os.path.exists(CACHE_PATH):
@@ -1761,14 +1808,7 @@ def check_live(mock_open: str = ""):
                 mock_map[k_m.strip().zfill(6)] = float(v_m.strip())
 
     d1_dt_str = cache_obj.get("d1_date", "")
-    today_d = datetime.date.today()
-    try:
-        d1_d = datetime.date.fromisoformat(d1_dt_str) if d1_dt_str else today_d
-        gap_days = (today_d - d1_d).days if today_d > d1_d else int(cache_obj.get("gap_days", 1))
-    except Exception as e:
-        sys.stderr.write(f"[WARN] 交易日间隔计算异常: {e}\n")
-        gap_days = 1
-    is_monday = bool(cache_obj.get("is_monday", False)) if gap_days <= 0 else (gap_days >= 3)
+    is_monday, gap_days = _resolve_monday_and_gap(cache_obj)
 
     mkt = cache_obj.get("mkt_sentiment", {})
     d1_seal_rate = float(mkt.get("d1_1to2_seal_rate", 0.55))
@@ -2102,13 +2142,7 @@ def evaluate_1to2_v19_df(cache_obj: dict, quotes_map: dict, mock_map: dict = Non
     mock_map = mock_map or {}
     cands = [dict(x) for x in cache_obj.get("candidates", [])]
     d1_dt_str = cache_obj.get("d1_date", "")
-    today_d = datetime.date.today()
-    try:
-        d1_d = datetime.date.fromisoformat(d1_dt_str) if d1_dt_str else today_d
-        gap_days = (today_d - d1_d).days if today_d > d1_d else int(cache_obj.get("gap_days", 1))
-    except Exception:
-        gap_days = 1
-    is_monday = bool(cache_obj.get("is_monday", False)) if gap_days <= 0 else (gap_days >= 3)
+    is_monday, gap_days = _resolve_monday_and_gap(cache_obj)
 
     mkt = cache_obj.get("mkt_sentiment", {})
     d1_seal_rate = float(mkt.get("d1_1to2_seal_rate", 0.55))

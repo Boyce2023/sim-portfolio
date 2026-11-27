@@ -10,10 +10,13 @@ Outputs:
   - output/csrc_policy_100factors_20261114/policy_polymarket_v1/live_polymarket_board_20261125.json
   - output/csrc_policy_100factors_20261114/policy_polymarket_v1/live_predictions_ledger.json
 """
+import argparse
+from datetime import datetime
 import json
 import os
 import sys
 import warnings
+from zoneinfo import ZoneInfo
 warnings.filterwarnings("ignore")
 
 import numpy as np
@@ -24,11 +27,17 @@ THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, THIS_DIR)
 import policy_polymarket_engine as eng
 
+TZ_CST = ZoneInfo("Asia/Shanghai")
 ROOT = "/Users/huaichuaibeimeng/claude-projects"
 POLY_DIR = os.path.join(ROOT, "output/csrc_policy_100factors_20261114/policy_polymarket_v1")
 BOARD_OUT = os.path.join(POLY_DIR, "live_polymarket_board_20261125.json")
+BOARD_LATEST = os.path.join(POLY_DIR, "live_polymarket_board_latest.json")
 LEDGER_OUT = os.path.join(POLY_DIR, "live_predictions_ledger.json")
-AS_OF_DATE = "2026-11-25"
+AS_OF_DATE = datetime.now(TZ_CST).strftime("%Y-%m-%d")
+
+
+def _add_trading_days(date_str: str, n_td: int) -> str:
+    return str(np.busday_offset(date_str, n_td, roll="forward"))
 
 
 def _logit(p: float) -> float:
@@ -90,8 +99,9 @@ def _verdict_tag(bss: float, override: str = None) -> str:
     return "弱有效参考"
 
 
-def build_latest_daily_row(mp: pd.DataFrame, ev: pd.DataFrame) -> pd.DataFrame:
-    """Build exact PIT weekly-format feature row as of latest panel close (2026-11-24)."""
+def build_latest_daily_row(mp: pd.DataFrame, ev: pd.DataFrame, as_of_date: str = None) -> pd.DataFrame:
+    """Build exact PIT weekly-format feature row as of latest panel close + known live events <= as_of_date."""
+    as_of = as_of_date or datetime.now(TZ_CST).strftime("%Y-%m-%d")
     p = mp.sort_values("date").reset_index(drop=True).copy()
     dates = p["date"].tolist()
     ev_m = eng.map_events_to_trade_obs_idx(ev, dates)
@@ -104,6 +114,15 @@ def build_latest_daily_row(mp: pd.DataFrame, ev: pd.DataFrame) -> pd.DataFrame:
     p["broken_rate_5d"] = p["broken_rate"].rolling(5, min_periods=1).mean()
     p["micro_lvl"] = (1.0 + p["micro30_cc_ret"].fillna(0.0)).cumprod()
     p["micro_ret_20d"] = p["micro_lvl"] / p["micro_lvl"].shift(20) - 1.0
+
+    # Safe ffill fallback for state/snapshot fields in case a_daily or V3 lags
+    for col in [
+        "bench_dd_60d", "bench_ret_20d", "amount_pct_250d", "bench_vol_20d",
+        "zt_cnt_5d", "dt_cnt_5d", "max_streak_5d", "broken_rate_5d", "micro_ret_20d",
+        "v3_score_eod", "v3_score_live", "etf22_wflow_5d", "notices_sev_abn_5d", "total_amount_yi",
+    ]:
+        if col in p.columns:
+            p[col] = p[col].ffill()
 
     i = len(p) - 1
     r = p.iloc[i]
@@ -123,10 +142,14 @@ def build_latest_daily_row(mp: pd.DataFrame, ev: pd.DataFrame) -> pd.DataFrame:
     )
     m_3b = (ev_m["speculation_fraud_crackdown"] >= 1) | (ev_m["quant_short_selling_tightening"] >= 1)
 
-    rec_10d = int(np.sum((ev_m["obs_idx"] >= i - 9) & (ev_m["obs_idx"] <= i)))
-    past_2a = ev_m[m_2a & (ev_m["obs_idx"] <= i)]
+    known_ev = (ev_m["obs_idx"] <= i) | (ev_m["event_date"].astype(str).str[:10] <= as_of)
+    rec_10d = int(np.sum((ev_m["obs_idx"] >= i - 9) & known_ev))
+    pos_ev_mask = (ev_m["market_rescue_signal"].fillna(0) + ev_m["liquidity_long_term_capital"].fillna(0)) >= 2
+    pos_cluster_10d_latest = int(np.sum(pos_ev_mask & (ev_m["obs_idx"] >= i - 9) & known_ev))
+
+    past_2a = ev_m[m_2a & known_ev]
     d_last_2a = max(0, (d_ts - pd.Timestamp(past_2a["event_date"].max())).days) if len(past_2a) else 365
-    past_reg = ev_m[(m_3a | m_3b) & (ev_m["obs_idx"] <= i)]
+    past_reg = ev_m[(m_3a | m_3b) & known_ev]
     d_last_reg = max(0, (d_ts - pd.Timestamp(past_reg["event_date"].max())).days) if len(past_reg) else 365
 
     m, day = d_ts.month, d_ts.day
@@ -136,33 +159,37 @@ def build_latest_daily_row(mp: pd.DataFrame, ev: pd.DataFrame) -> pd.DataFrame:
         or (m == 9 and day >= 20) or (m == 1 and day >= 15)
     )
 
+    def _safe_float(val, default=0.0):
+        return float(val) if pd.notna(val) else float(default)
+
     row = {
         "t_idx": int(i),
         "date": d_str,
-        "dd_60d": float(r["bench_dd_60d"]),
-        "ret_20d": float(r["bench_ret_20d"]),
-        "amt_pct_250d": float(r["amount_pct_250d"]),
-        "vol_20d": float(r["bench_vol_20d"]),
-        "zt_cnt_5d": float(r["zt_cnt_5d"]),
-        "dt_cnt_5d": float(r["dt_cnt_5d"]),
-        "max_streak_5d": float(r["max_streak_5d"]),
-        "broken_rate_5d": float(r["broken_rate_5d"]),
-        "micro_ret_20d": float(r["micro_ret_20d"]),
+        "dd_60d": _safe_float(r["bench_dd_60d"], 0.0),
+        "ret_20d": _safe_float(r["bench_ret_20d"], 0.0),
+        "amt_pct_250d": _safe_float(r["amount_pct_250d"], 0.5),
+        "vol_20d": _safe_float(r["bench_vol_20d"], 0.15),
+        "zt_cnt_5d": _safe_float(r["zt_cnt_5d"], 50.0),
+        "dt_cnt_5d": _safe_float(r["dt_cnt_5d"], 10.0),
+        "max_streak_5d": _safe_float(r["max_streak_5d"], 4.0),
+        "broken_rate_5d": _safe_float(r["broken_rate_5d"], 0.25),
+        "micro_ret_20d": _safe_float(r["micro_ret_20d"], 0.0),
         "recent_10d_policy_cnt": rec_10d,
+        "pos_cluster_10d_latest": pos_cluster_10d_latest,
         "log_days_since_hard_rescue": float(np.log1p(min(d_last_2a, 365))),
         "days_since_hard_rescue": int(d_last_2a),
         "log_days_since_reg": float(np.log1p(min(d_last_reg, 365))),
         "days_since_reg": int(d_last_reg),
         "c300_below_ma20": int(r["c300_below_ma20"]),
         "near_conf_or_holiday": near_conf_hol,
-        "v3_score_eod": float(r["v3_score_eod"]),
-        "v3_score_live": float(r["v3_score_live"]),
-        "etf22_wflow_5d_100yi": float(r["etf22_wflow_5d"]) / 100.0,
-        "etf22_wflow_5d_yi": float(r["etf22_wflow_5d"]),
-        "notices_sev_abn_5d": float(r["notices_sev_abn_5d"]) if pd.notna(r.get("notices_sev_abn_5d")) else 1.0,
-        "csi300_close": float(r["csi300_close"]),
-        "sh_comp_close": float(r["sh_comp_close"]),
-        "total_amount_yi": float(r["total_amount_yi"]),
+        "v3_score_eod": _safe_float(r["v3_score_eod"], 20.0),
+        "v3_score_live": _safe_float(r["v3_score_live"], 20.0),
+        "etf22_wflow_5d_100yi": _safe_float(r["etf22_wflow_5d"], 0.0) / 100.0,
+        "etf22_wflow_5d_yi": _safe_float(r["etf22_wflow_5d"], 0.0),
+        "notices_sev_abn_5d": _safe_float(r.get("notices_sev_abn_5d"), 1.0),
+        "csi300_close": _safe_float(r["csi300_close"], 0.0),
+        "sh_comp_close": _safe_float(r["sh_comp_close"], 0.0),
+        "total_amount_yi": _safe_float(r["total_amount_yi"], 0.0),
     }
     return pd.DataFrame([row])
 
@@ -331,10 +358,13 @@ def run_historical_replays(audit: dict, ctx: dict) -> list:
     return replays
 
 
-def build_live_contracts(audit: dict, ctx: dict) -> tuple[list, dict]:
+def build_live_contracts(audit: dict, ctx: dict, as_of_date: str = None) -> tuple[list, dict]:
+    as_of = as_of_date or datetime.now(TZ_CST).strftime("%Y-%m-%d")
+    deadline_20td = _add_trading_days(as_of, 20)
+    deadline_10td = _add_trading_days(as_of, 10)
     ev, mp, wk = ctx["ev"], ctx["mp"], ctx["wk"]
     nh = eng.prepare_track1_df(ev)
-    live_wk = build_latest_daily_row(mp, ev)
+    live_wk = build_latest_daily_row(mp, ev, as_of_date=as_of)
     lw = live_wk.iloc[0]
 
     # Matured IS dfs for bootstrap CIs
@@ -379,7 +409,7 @@ def build_live_contracts(audit: dict, ctx: dict) -> tuple[list, dict]:
             "up_15pp": "12月中央经济工作会议点名创业板改革/做市商，或12月下旬证监会通报意见反馈完毕即将发布（动词升至IMMINENT_RULE）",
             "down_15pp": "若12月下旬市场大涨脱离承压区或监管公告延长征求意见期限至春节后",
         },
-        "created_at": AS_OF_DATE,
+        "created_at": as_of,
         "status": "OPEN",
         "resolved_outcome": None,
     })
@@ -414,7 +444,7 @@ def build_live_contracts(audit: dict, ctx: dict) -> tuple[list, dict]:
             "up_15pp": "证监会发布量化或减持专项征求意见稿（升阶至DRAFT_CONSULT），或微盘股再现单月涨超15%触发监管表态",
             "down_15pp": "至2027年1月中旬证监会年度工作会议仍只提两融/长钱而未将量化减持列为近期任务",
         },
-        "created_at": AS_OF_DATE,
+        "created_at": as_of,
         "status": "OPEN",
         "resolved_outcome": None,
     })
@@ -461,7 +491,7 @@ def build_live_contracts(audit: dict, ctx: dict) -> tuple[list, dict]:
             "up_15pp": "12月上旬沪深300跌破3800点（60日回撤超18%）或会议前一周央媒再发稳住股市社论",
             "down_15pp": "会前若强反弹收复4200点且11-22新政后市场自发企稳，12月会议可能缩减金融段落专注明年财政与内需（触发F009预警）",
         },
-        "created_at": AS_OF_DATE,
+        "created_at": as_of,
         "status": "OPEN",
         "resolved_outcome": None,
     })
@@ -497,7 +527,7 @@ def build_live_contracts(audit: dict, ctx: dict) -> tuple[list, dict]:
             "up_15pp": "12月政治局会议及中央经济工作会议明确要求「稳住股市」或「打通中长期资金入市卡点」",
             "down_15pp": "12月两大重磅会议均未单列资本市场部署（F009情景落地）",
         },
-        "created_at": AS_OF_DATE,
+        "created_at": as_of,
         "status": "OPEN",
         "resolved_outcome": None,
     })
@@ -507,38 +537,34 @@ def build_live_contracts(audit: dict, ctx: dict) -> tuple[list, dict]:
     # ------------------------------------------------------------------
     m2a = ctx["t2"]["m2a"]
     p_2a_is_mdl = float(m2a.predict(live_wk)[0])
-    # Also compute strict PIT expanding model (up to 2026-10-27 matured) for honest regime-shift contrast
     d2a_all = wk[(wk["y_2a"] >= 0) & (wk["dd_60d"].notna())].copy()
     m2a_exp = eng.WeeklyStressModel(m2a.feat_cols, bucket_fn=eng._stress_bucket, c_reg=0.25).fit(d2a_all, "y_2a")
     p_2a_exp_mdl = float(m2a_exp.predict(live_wk)[0])
-    # Primary quoted probability uses IS-calibrated model for strict consistency with OOS table, OR 50/50 blend?
-    # Wait: prompt says "基于上述训练好的严格PIT校准模型", so keep IS-calibrated model as model_prob_pct and report 2024-2026 regime shift clearly!
-    # Wait: let's check what p_2a_is_mdl vs p_2a_exp_mdl are! Let's report p_2a_exp_mdl or p_2a_is_mdl cleanly; wait: if Track 2A trained on IS<=2020 gives ~40% while expanding PIT (all resolved data <= 2026-10-27) gives ~65%, let's check both in Python!
-    # Actually using expanding PIT up to 2026-10-27 for live board AND quoting IS BSS=+0.0382 (or reporting IS-model prob directly) - let's inspect both numbers!
-    # For now let's keep strict IS-trained model as primary OR let's see what ci_90 gives. Let's inspect in a run!
     ci_pm05 = _bootstrap_ci_weekly(is_2a, live_wk, m2a.feat_cols, eng._stress_bucket, "y_2a", 0.25, n_boot=200, seed=105)
     bss_t2a = audit["track2"]["contracts"]["2A_hard_rescue_20td"]["oos_2021_2026"]["bss"]
+    sc_latest = ev[(ev["authority_level"] == "STATE_COUNCIL_EXEC") & (ev["event_date"] >= "2026-11-26")]
+    sc_note = f"；{sc_latest.iloc[-1]['event_date']}国常会再提类平准基金，近10日政策簇={int(lw['recent_10d_policy_cnt'])}次" if len(sc_latest) else f"；近10日政策簇={int(lw['recent_10d_policy_cnt'])}次"
     contracts.append({
         "contract_id": "PM-05",
         "track": "Track 2A",
-        "question": "2026-12-25 前（未来20交易日）是否再出台新一轮「央行/证监会/交易所」逆周期硬稳市工具？",
-        "deadline": "2026-12-25",
-        "resolution_criteria": "2026-11-25至2026-12-25期间任意交易日，央行/证监会/财政部/汇金/交易所出台新一项实质性稳市硬规则或流动性工具即结算为 YES。",
+        "question": f"{deadline_20td} 前（未来20交易日）是否再出台新一轮「央行/证监会/交易所」逆周期硬稳市工具？",
+        "deadline": deadline_20td,
+        "resolution_criteria": f"{as_of}至{deadline_20td}期间任意交易日，央行/证监会/财政部/汇金/交易所出台新一项实质性稳市硬规则或流动性工具即结算为 YES。",
         "base_rate_pct": audit["track2"]["contracts"]["2A_hard_rescue_20td"]["oos_2021_2026"]["base_pred_pct"],
         "model_prob_pct": round(p_2a_is_mdl * 100.0, 1),
         "ci_90_pct": ci_pm05,
         "track_oos_bss": bss_t2a,
         "model_verdict": _verdict_tag(bss_t2a),
         "key_drivers": [
-            f"IS校准模型预测={p_2a_is_mdl*100:.1f}%（若按截至2026-10-27全部已结算历史扩展训练，因2024至2026政策高频体制基准升至72.4%，扩展PIT概率可达{p_2a_exp_mdl*100:.1f}%）",
-            f"盘面承压：沪深300 60日回撤{lw['dd_60d']*100:.1f}%、成交额250日分位{lw['amt_pct_250d']*100:.1f}%、仍在MA20下方",
-            f"冷却期约束：11月22日刚落地降保证金至80%及降费27.6亿（距今仅{int(lw['days_since_hard_rescue'])}天），短期工具连发边际降温",
+            f"IS校准模型预测={p_2a_is_mdl*100:.1f}%（扩展全样本PIT概率={p_2a_exp_mdl*100:.1f}%，2024至2026政策高频体制基准升至72.4%）",
+            f"盘面承压：沪深300 60日回撤{lw['dd_60d']*100:.1f}%、成交额250日分位{lw['amt_pct_250d']*100:.1f}%、{'低于' if lw['c300_below_ma20'] else '高于'}MA20",
+            f"冷却与政策簇：距上次硬稳市落地{int(lw['days_since_hard_rescue'])}天{sc_note}",
         ],
         "flip_triggers": {
             "up_15pp": "未来两周沪深300放量跌破3800点且单日跌停超100家，或12月政治局会议直接点名加码流动性工具",
             "down_15pp": "11月30日80%融资保证金生效后成交额回升至2万亿以上且沪深300站回MA20",
         },
-        "created_at": AS_OF_DATE,
+        "created_at": as_of,
         "status": "OPEN",
         "resolved_outcome": None,
     })
@@ -553,9 +579,9 @@ def build_live_contracts(audit: dict, ctx: dict) -> tuple[list, dict]:
     contracts.append({
         "contract_id": "PM-06",
         "track": "Track 2B",
-        "question": "2026-12-25 前（未来20交易日）国家队 V3.0 评分是否再次触及 >= 60 分重手护盘？",
-        "deadline": "2026-12-25",
-        "resolution_criteria": "2026-11-25至2026-12-25任意交易日，csrc_v3_backtest_calibrate 盘中或盘后V3评分 >= 60 分即结算为 YES。",
+        "question": f"{deadline_20td} 前（未来20交易日）国家队 V3.0 评分是否再次触及 >= 60 分重手护盘？",
+        "deadline": deadline_20td,
+        "resolution_criteria": f"{as_of}至{deadline_20td}任意交易日，csrc_v3_backtest_calibrate 盘中或盘后V3评分 >= 60 分即结算为 YES。",
         "base_rate_pct": audit["track2"]["contracts"]["2B_v3_ge60_20td"]["oos_2023_2026"]["base_pred_pct"],
         "model_prob_pct": round(p_2b_is_mdl * 100.0, 1),
         "ci_90_pct": ci_pm06,
@@ -563,14 +589,14 @@ def build_live_contracts(audit: dict, ctx: dict) -> tuple[list, dict]:
         "model_verdict": _verdict_tag(bss_t2b),
         "key_drivers": [
             f"2024至2026 OOS高度有效子轨（2024至2026 BSS=+0.1088，AUC=0.774；全OOS BSS={bss_t2b:+.4f}，校准误差ECE仅6.61%）",
-            f"当前V3状态：11月24日盘后V3回落至{int(lw['v3_score_eod'])}分（11月20日刚脉冲至82分），近5日22只ETF纯净净申购高达{lw['etf22_wflow_5d_yi']:+.1f}亿元",
-            f"弱势托底背景仍在：沪深300 60日回撤{lw['dd_60d']*100:.1f}%，若再度下探随时触发二队共振托底",
+            f"当前V3状态：{lw['date']}盘后V3={int(lw['v3_score_eod'])}分（实时={int(lw['v3_score_live'])}分），近5日22只ETF纯净净申购高达{lw['etf22_wflow_5d_yi']:+.1f}亿元",
+            f"弱势托底背景：沪深300 60日回撤{lw['dd_60d']*100:.1f}%，近10日政策密度={int(lw['recent_10d_policy_cnt'])}次",
         ],
         "flip_triggers": {
             "up_15pp": "单日宽基ETF量比放大至1.5倍以上叠加大盘拉下影，或跌破11月20日低点(3954点)",
             "down_15pp": "国家队连续5个交易日净赎回超250亿元且沪深300放量站稳MA20上方",
         },
-        "created_at": AS_OF_DATE,
+        "created_at": as_of,
         "status": "OPEN",
         "resolved_outcome": None,
     })
@@ -585,12 +611,15 @@ def build_live_contracts(audit: dict, ctx: dict) -> tuple[list, dict]:
     ci_pm07_n = _bootstrap_ci_weekly(is_3a_n, live_wk, m3a_n.feat_cols, eng._heat_bucket, "y_3a_notices", 0.25, n_boot=200, seed=107)
     bss_t3a_macro = audit["track3"]["contracts"]["3A_exchange_surveillance_10td"]["oos_2021_2026"]["bss"]
     bss_t3a_notices = audit["track3"]["contracts"]["3A_notices_dense_10td"]["oos_2026"]["bss"]
+    mp_tail5 = mp.sort_values("date").tail(5)
+    pk_row = mp_tail5.loc[mp_tail5["zt_cnt"].idxmax()] if mp_tail5["zt_cnt"].notna().any() else mp_tail5.iloc[-1]
+    pk_zt_val = int(pk_row["zt_cnt"]) if pd.notna(pk_row["zt_cnt"]) else int(lw["zt_cnt_5d"])
     contracts.append({
         "contract_id": "PM-07",
         "track": "Track 3A",
-        "question": "2026-12-09 前（未来10个交易日）沪深交易所是否启动新一轮重点监控点名或连板妖股停牌核查？",
-        "deadline": "2026-12-09",
-        "resolution_criteria": "2026-11-25至2026-12-09期间交易所周五自律监管动态新增点名重点监控个股，或上市公司公告停牌核查（不含复牌结果公告）即结算为 YES。",
+        "question": f"{deadline_10td} 前（未来10个交易日）沪深交易所是否启动新一轮重点监控点名或连板妖股停牌核查？",
+        "deadline": deadline_10td,
+        "resolution_criteria": f"{as_of}至{deadline_10td}期间交易所周五自律监管动态新增点名重点监控个股，或上市公司公告停牌核查（不含复牌结果公告）即结算为 YES。",
         "base_rate_pct": audit["track3"]["contracts"]["3A_notices_dense_10td"]["oos_2026"]["base_pred_pct"],
         "model_prob_pct": round(p_3a_notices * 100.0, 1),
         "ci_90_pct": ci_pm07_n,
@@ -599,13 +628,13 @@ def build_live_contracts(audit: dict, ctx: dict) -> tuple[list, dict]:
         "key_drivers": [
             f"诚实警示：Track3A宏观测算(2015至2026)样本外BSS={bss_t3a_macro:+.4f}属低技能（宏观版仅给{p_3a_macro*100:.1f}%），主因交易所特停取决于个股100%/200%偏离度触发而非全市场涨停数",
             f"改采notices.db全量停牌核查高频子轨(2025->2026 OOS BSS={bss_t3a_notices:+.4f})给出{p_3a_notices*100:.1f}%",
-            f"实时短线温度：11月23日涨停骤增至152家（近5日均值{lw['zt_cnt_5d']:.1f}家、最高{int(lw['max_streak_5d'])}连板），11月25日北纬科技已发严重异常波动公告",
+            f"实时短线温度：近5日涨停峰值{pk_row['date']}达{pk_zt_val}家（近5日均值{lw['zt_cnt_5d']:.1f}家、最高{int(lw['max_streak_5d'])}连板，近5日严重异常波动公告{int(lw['notices_sev_abn_5d'])}条）",
         ],
         "flip_triggers": {
             "up_15pp": "市场出现7连板以上高度龙或10日偏离超100%个股突破3家",
             "down_15pp": "最高连板高度被压制在4板以内且日均涨停回落至40家以下",
         },
-        "created_at": AS_OF_DATE,
+        "created_at": as_of,
         "status": "OPEN",
         "resolved_outcome": None,
     })
@@ -616,17 +645,19 @@ def build_live_contracts(audit: dict, ctx: dict) -> tuple[list, dict]:
     ce_all = ctx["t4"]["ce"]
     ce_pos = ((ce_all["market_rescue_signal"] >= 1) | (ce_all["tech_innovation_support"] >= 1)).astype(int)
     ce_year_end_cluster = (ce_pos == 1) & (ce_all["min_policy_lead_days"] >= 1) & (ce_all["min_policy_lead_days"] <= 20)
-    # Empirical Bayes update given current active policy cluster & market stress
     p_hist_upg = float(ce_year_end_cluster.mean())
     n_ce = len(ce_all)
     k_ce = int(ce_year_end_cluster.sum())
-    # Combine CEWC positive tone conditional probability (~50-65% in 2024-2025) with short-window cluster
-    # Also test 2024 & 2025 CEWC: both had positive market signal AND 19d/20d lead!
     a_ce, b_ce = 4.0 * 0.35 + k_ce, 4.0 * 0.65 + (n_ce - k_ce)
-    # Adjust slightly upward (+1 weighted pseudo-obs from 2024-2025 recent regime & current dd60=-14.4%)
     recent_ce_rate = float(ce_year_end_cluster[ce_all["event_date"] >= "2021-01-01"].mean())
     p_pm08 = 0.65 * (a_ce / (a_ce + b_ce)) + 0.35 * recent_ce_rate
     ci_pm08 = [round(float(beta_dist.ppf(0.05, a_ce, b_ce)) * 100.0, 1), round(float(beta_dist.ppf(0.95, a_ce, b_ce)) * 100.0, 1)]
+    sc_extra_note = ""
+    if len(sc_latest):
+        r_sc = nh[nh["master_id"] == sc_latest.iloc[-1]["master_id"]]
+        if len(r_sc):
+            _, _, p30_sc = ctx["t1"]["Y_30d"].predict_components(r_sc)
+            sc_extra_note = f"；{sc_latest.iloc[-1]['event_date']}国常会再提类平准基金(Track1 30日落地概率={p30_sc[0]*100:.1f}%)"
     contracts.append({
         "contract_id": "PM-08",
         "track": "Track 4B / Track 1",
@@ -639,15 +670,15 @@ def build_live_contracts(audit: dict, ctx: dict) -> tuple[list, dict]:
         "track_oos_bss": bss_t4b,
         "model_verdict": _verdict_tag(bss_t4b, "中校准"),
         "key_drivers": [
-            f"历史22次中央经济工作会议中{k_ce}次({p_hist_upg*100:.1f}%)出现会后20天内（年底前）立刻配套部委硬文件簇，2024与2025连续两年均在会后19至20天内兑现",
-            f"当前11月6日国常会已明确提出「加强跨年度政策衔接」，且近期政策簇密度(pos_cluster_10d=7)处于年内高位",
+            f"历史{n_ce}次中央经济工作会议中{k_ce}次({p_hist_upg*100:.1f}%)出现会后20天内（年底前）立刻配套部委硬文件簇，2024与2025连续两年均在会后19至20天内兑现",
+            f"11月6日国常会已提跨年度政策衔接{sc_extra_note}，近10日积极政策簇={int(lw['pos_cluster_10d_latest'])}次",
             "时间窗口约束：会议通常在12月10日至16日召开，距12月31日仅有15至20天窗口，大量落实将延至明年1月(PM-04)",
         ],
         "flip_triggers": {
             "up_15pp": "会议12月10日前提前召开且公报出现「超常规」「大力提振」新措辞，留足20天以上部委发文窗口",
             "down_15pp": "会议拖至12月中旬后期且侧重防风险调结构，部委落实顺延至2027年1月",
         },
-        "created_at": AS_OF_DATE,
+        "created_at": as_of,
         "status": "OPEN",
         "resolved_outcome": None,
     })
@@ -670,7 +701,8 @@ def build_live_contracts(audit: dict, ctx: dict) -> tuple[list, dict]:
     return contracts, snap
 
 
-def update_ledger(contracts: list):
+def update_ledger(contracts: list, as_of_date: str = None):
+    as_of = as_of_date or datetime.now(TZ_CST).strftime("%Y-%m-%d")
     if os.path.exists(LEDGER_OUT):
         try:
             existing = json.load(open(LEDGER_OUT, "r", encoding="utf-8"))
@@ -688,7 +720,7 @@ def update_ledger(contracts: list):
     merged = [by_id[k] for k in sorted(by_id.keys())]
     ledger = {
         "ledger_version": "V1.0",
-        "updated_at": AS_OF_DATE,
+        "updated_at": as_of,
         "total_contracts": len(merged),
         "open_count": sum(1 for x in merged if x.get("status") == "OPEN"),
         "resolved_count": sum(1 for x in merged if x.get("status") != "OPEN"),
@@ -700,32 +732,39 @@ def update_ledger(contracts: list):
 
 
 def main():
-    audit, ctx = eng.run_all_tracks()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--as-of-date", default=None, help="Explicit board as-of date YYYY-MM-DD (default: today CST)")
+    args = ap.parse_args()
+    as_of = args.as_of_date or datetime.now(TZ_CST).strftime("%Y-%m-%d")
+    board_dated = os.path.join(POLY_DIR, f"live_polymarket_board_{as_of.replace('-', '')}.json")
+
+    audit, ctx = eng.run_all_tracks(as_of_date=as_of)
     replays = run_historical_replays(audit, ctx)
-    contracts, snap = build_live_contracts(audit, ctx)
-    ledger = update_ledger(contracts)
+    contracts, snap = build_live_contracts(audit, ctx, as_of_date=as_of)
+    ledger = update_ledger(contracts, as_of_date=as_of)
 
     board = {
         "engine": "China Policy Polymarket Prediction Engine V1.0 (RD026)",
-        "as_of_date": AS_OF_DATE,
+        "as_of_date": as_of,
         "market_snapshot": snap,
         "historical_replays": replays,
         "live_contracts": contracts,
     }
-    with open(BOARD_OUT, "w", encoding="utf-8") as f:
-        json.dump(board, f, ensure_ascii=False, indent=2)
+    for out_p in (BOARD_OUT, BOARD_LATEST, board_dated):
+        with open(out_p, "w", encoding="utf-8") as f:
+            json.dump(board, f, ensure_ascii=False, indent=2)
 
     print(f"\n=== HISTORICAL ZERO-LOOKAHEAD REPLAYS ({len(replays)}) ===")
     for rp in replays:
         print(f"  {rp['replay_date']} | {rp['landmark']} | IS={rp['is_model_prob_pct']}% | ExpPIT={rp['expanding_pit_prob_pct']}% -> {rp['actual_outcome']}")
 
-    print(f"\n=== LIVE POLYMARKET BOARD ({AS_OF_DATE}, {len(contracts)} CONTRACTS) ===")
+    print(f"\n=== LIVE POLYMARKET BOARD ({as_of}, {len(contracts)} CONTRACTS) ===")
     for c in contracts:
         print(
             f"  {c['contract_id']} [{c['track']}] P={c['model_prob_pct']}% (Base={c['base_rate_pct']}%, 90%CI={c['ci_90_pct']}, "
             f"BSS={c['track_oos_bss']:+.4f}, {c['model_verdict']}) | {c['deadline']} | {c['question']}"
         )
-    print(f"\nSaved board -> {BOARD_OUT}")
+    print(f"\nSaved board -> {BOARD_LATEST}, {board_dated}, {BOARD_OUT}")
     print(f"Saved ledger -> {LEDGER_OUT} (open={ledger['open_count']})")
 
 

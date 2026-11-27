@@ -6,6 +6,7 @@ Strictly D12 compliant (zero yfinance), strict PIT alignment, weekly Friday -> M
 execution with 0.30% two-way transaction cost (0.15% per side on equity turnover).
 All rules & thresholds strictly locked on IS (2005-2020) and blind-tested on OOS (2021-2026.11).
 """
+import argparse
 import json
 import os
 import sys
@@ -25,6 +26,7 @@ PILLAR_DIR = cm.OUT_PILLAR_DIR
 OUT_DIR = os.path.join(ROOT, "output/china_policy_macro_rd027_20261125/wave2_practical")
 os.makedirs(OUT_DIR, exist_ok=True)
 OUT_JSON = os.path.join(OUT_DIR, "tool1_waterpool_regime_audit.json")
+LIVE_OUT_JSON = os.path.join(OUT_DIR, "tool1_waterpool_live_latest.json")
 
 ONE_WAY_COST = 0.0015  # 0.15% one-way -> 0.30% round-trip
 
@@ -193,17 +195,28 @@ def compute_waterpool_regime_panel(include_nov2026_mtd: bool = False) -> pd.Data
     for c in wp_cols:
         p[c] = wp_j[c].values
 
+    bd_cols = ["pct_above_ma20", "pct_above_ma60", "pct_above_ma200", "pct_new_low_250d",
+               "erp_csi300_pct", "erp_all_a_median_pct", "erp_csi300_pct_5y", "erp_all_a_pct_5y",
+               "amount_pct_250d", "etf_nt_weighted_flow_yi", "margin_balance_yi"]
+    mp4_cols = ["cn_m1_m2_diff", "cn_m1_m2_diff_mom", "cn_m1_yoy_mom", "cn_pmi_mfg",
+                "cn_policy_rate_1y", "cn_bond_10y", "us_dgs10", "cn_us_10y_spread_bp", "usdcny", "usdcny_chg_60d"]
     p = p.merge(
-        bd[["date_str", "pct_above_ma20", "pct_above_ma60", "pct_above_ma200", "pct_new_low_250d",
-            "erp_csi300_pct", "erp_all_a_median_pct", "erp_csi300_pct_5y", "erp_all_a_pct_5y",
-            "amount_pct_250d", "etf_nt_weighted_flow_yi", "margin_balance_yi"]],
+        bd[["date_str"] + bd_cols],
         left_on="date", right_on="date_str", how="left", suffixes=("", "_bd"),
     )
     p = p.merge(
-        mp4[["date_str", "cn_m1_m2_diff", "cn_m1_m2_diff_mom", "cn_m1_yoy_mom", "cn_pmi_mfg",
-             "cn_policy_rate_1y", "cn_bond_10y", "us_dgs10", "cn_us_10y_spread_bp", "usdcny", "usdcny_chg_60d"]],
+        mp4[["date_str"] + mp4_cols],
         left_on="date", right_on="date_str", how="left", suffixes=("", "_mp4"),
     )
+    # Forward-fill Pillar 1 breadth/ERP & Pillar 4 macro pain only on dates past pillar max date
+    bd_max = bd["date_str"].max()
+    mp4_max = mp4["date_str"].max()
+    for c in bd_cols:
+        if c in p.columns:
+            p.loc[p["date"] > bd_max, c] = p[c].ffill().loc[p["date"] > bd_max]
+    for c in mp4_cols:
+        if c in p.columns:
+            p.loc[p["date"] > mp4_max, c] = p[c].ffill().loc[p["date"] > mp4_max]
 
     p_dates = p["date"].tolist()
     p_d2i = {d: i for i, d in enumerate(p_dates)}
@@ -412,8 +425,63 @@ def run_weekly_backtest(p: pd.DataFrame) -> dict:
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--live-only", action="store_true", help="Refresh live Waterpool snapshot only without overwriting historical audit JSON")
+    args = ap.parse_args()
+
     p_pit = compute_waterpool_regime_panel(include_nov2026_mtd=False)
     p_mtd = compute_waterpool_regime_panel(include_nov2026_mtd=True)
+
+    def _extract_snapshot(df_row: pd.Series, wp_tag: str) -> dict:
+        return {
+            "date": str(df_row["date"]),
+            "waterpool_month_used": f"{df_row['month']} ({wp_tag})",
+            "total_score": int(df_row["waterpool_regime_score"]),
+            "regime_label": str(df_row["regime_label"]),
+            "target_equity_weight_pct": 100 if int(df_row["waterpool_regime_score"]) >= 70 else (70 if int(df_row["waterpool_regime_score"]) >= 50 else (30 if int(df_row["waterpool_regime_score"]) >= 30 else 0)),
+            "breakdown": {
+                "A_physical_gates_25": {
+                    "score": int(df_row["gate_score"]),
+                    "gate1_bleed_valve_7": int(df_row["gate1_bleed"]),
+                    "gate2_balance_sheet_10": int(df_row["gate2_balance_sheet"]),
+                    "gate3_top_level_8": int(df_row["gate3_top_level"]),
+                    "gate4_freeze_flag": int(df_row["gate4_freeze_flag"]),
+                },
+                "B_waterpool_ledger_20": int(df_row["waterpool_score"]),
+                "C_breadth_erp_25": int(df_row["breadth_erp_score"]),
+                "D_top_meetings_diff_15": int(df_row["meeting_diff_score"]),
+                "E_macro_pain_cn_us_15": int(df_row["macro_constraint_score"]),
+            },
+            "raw_diagnostics": {
+                "csi300_close": round(float(df_row["csi300_close"]), 2),
+                "pct_above_ma200_pct": round(float(df_row["pct_above_ma200"]) * 100.0, 2) if pd.notna(df_row["pct_above_ma200"]) else None,
+                "erp_csi300_pct": round(float(df_row["erp_csi300_pct"]), 2) if pd.notna(df_row["erp_csi300_pct"]) else None,
+                "erp_all_a_median_pct": round(float(df_row["erp_all_a_median_pct"]), 2) if pd.notna(df_row["erp_all_a_median_pct"]) else None,
+                "net_waterpool_trading_pct_mcap": round(float(df_row["net_waterpool_trading_pct_mcap"]), 4) if pd.notna(df_row["net_waterpool_trading_pct_mcap"]) else None,
+                "eq_supply_pct_mcap": round(float(df_row["eq_supply_pct_mcap"]), 4) if pd.notna(df_row["eq_supply_pct_mcap"]) else None,
+                "cn_m1_m2_diff": round(float(df_row["cn_m1_m2_diff"]), 2) if pd.notna(df_row["cn_m1_m2_diff"]) else None,
+                "cn_us_10y_spread_bp": round(float(df_row["cn_us_10y_spread_bp"]), 1) if pd.notna(df_row["cn_us_10y_spread_bp"]) else None,
+                "usdcny_chg_60d": round(float(df_row["usdcny_chg_60d"]), 4) if pd.notna(df_row["usdcny_chg_60d"]) else None,
+                "latest_top_meeting": df_row["latest_meeting"],
+                "v3_max_10d": int(df_row["v3_max_10d"]) if pd.notna(df_row["v3_max_10d"]) else None,
+            },
+        }
+
+    latest_mkt_dt = str(p_pit["date"].iloc[-1])
+    snap_pit = _extract_snapshot(p_pit.iloc[-1], f"strict_completed_month_available_le_{latest_mkt_dt}")
+    snap_mtd = _extract_snapshot(p_mtd.iloc[-1], "nov_mtd_available_live")
+
+    if args.live_only:
+        live_doc = {
+            "tool": "Tool 1: China Policy Waterpool Regime Dashboard Live Snapshot",
+            "latest_market_date": latest_mkt_dt,
+            "pit_completed_month": snap_pit,
+            "with_nov_mtd": snap_mtd,
+        }
+        with open(LIVE_OUT_JSON, "w", encoding="utf-8") as f:
+            json.dump(live_doc, f, ensure_ascii=False, indent=2)
+        print(f"[Tool1-Live] {latest_mkt_dt} PIT Score={snap_pit['total_score']} [{snap_pit['regime_label']}] (A={snap_pit['breakdown']['A_physical_gates_25']['score']}, B={snap_pit['breakdown']['B_waterpool_ledger_20']}, C={snap_pit['breakdown']['C_breadth_erp_25']}, D={snap_pit['breakdown']['D_top_meetings_diff_15']}, E={snap_pit['breakdown']['E_macro_pain_cn_us_15']}) | Saved -> {LIVE_OUT_JSON}")
+        return
 
     bt_out = run_weekly_backtest(p_pit)
 
@@ -454,50 +522,12 @@ def main():
                 "E_macro_fx": int(r["macro_constraint_score"]),
             })
 
-    def _extract_snapshot(df_row: pd.Series, wp_tag: str) -> dict:
-        return {
-            "date": str(df_row["date"]),
-            "waterpool_month_used": f"{df_row['month']} ({wp_tag})",
-            "total_score": int(df_row["waterpool_regime_score"]),
-            "regime_label": str(df_row["regime_label"]),
-            "target_equity_weight_pct": 100 if int(df_row["waterpool_regime_score"]) >= 70 else (70 if int(df_row["waterpool_regime_score"]) >= 50 else (30 if int(df_row["waterpool_regime_score"]) >= 30 else 0)),
-            "breakdown": {
-                "A_physical_gates_25": {
-                    "score": int(df_row["gate_score"]),
-                    "gate1_bleed_valve_7": int(df_row["gate1_bleed"]),
-                    "gate2_balance_sheet_10": int(df_row["gate2_balance_sheet"]),
-                    "gate3_top_level_8": int(df_row["gate3_top_level"]),
-                    "gate4_freeze_flag": int(df_row["gate4_freeze_flag"]),
-                },
-                "B_waterpool_ledger_20": int(df_row["waterpool_score"]),
-                "C_breadth_erp_25": int(df_row["breadth_erp_score"]),
-                "D_top_meetings_diff_15": int(df_row["meeting_diff_score"]),
-                "E_macro_pain_cn_us_15": int(df_row["macro_constraint_score"]),
-            },
-            "raw_diagnostics": {
-                "csi300_close": round(float(df_row["csi300_close"]), 2),
-                "pct_above_ma200_pct": round(float(df_row["pct_above_ma200"]) * 100.0, 2),
-                "erp_csi300_pct": round(float(df_row["erp_csi300_pct"]), 2),
-                "erp_all_a_median_pct": round(float(df_row["erp_all_a_median_pct"]), 2),
-                "net_waterpool_trading_pct_mcap": round(float(df_row["net_waterpool_trading_pct_mcap"]), 4),
-                "eq_supply_pct_mcap": round(float(df_row["eq_supply_pct_mcap"]), 4),
-                "cn_m1_m2_diff": round(float(df_row["cn_m1_m2_diff"]), 2),
-                "cn_us_10y_spread_bp": round(float(df_row["cn_us_10y_spread_bp"]), 1),
-                "usdcny_chg_60d": round(float(df_row["usdcny_chg_60d"]), 4),
-                "latest_top_meeting": df_row["latest_meeting"],
-                "v3_max_10d": int(df_row["v3_max_10d"]),
-            },
-        }
-
-    snap_pit = _extract_snapshot(p_pit.iloc[-1], "strict_completed_month_available_le_2026-11-24")
-    snap_mtd = _extract_snapshot(p_mtd.iloc[-1], "nov_mtd_available_2026-11-25")
-
     audit = {
         "meta": {
             "tool": "Tool 1: China Policy Waterpool Regime Dashboard V1.0 (0-100 Integer)",
             "d12_compliant": True,
             "is_window": "2005-04-15 ~ 2020-12-31",
-            "oos_window": "2021-01-01 ~ 2026-11-24",
+            "oos_window": f"2021-01-01 ~ {latest_mkt_dt}",
             "execution": "Weekly Friday close signal -> Next Monday open execution, two-way 0.30% equity cost + 10Y CGB yield accrual",
         },
         "current_2026_11_24_pit_completed_month": snap_pit,
@@ -510,13 +540,13 @@ def main():
         json.dump(audit, f, ensure_ascii=False, indent=2)
 
     print("=== TOOL 1: WATERPOOL REGIME DASHBOARD V1.0 ===")
-    print(f"2026-11-24 Strict PIT (2026-10 WP): Score={snap_pit['total_score']} [{snap_pit['regime_label']}] | "
+    print(f"{latest_mkt_dt} Strict PIT (2026-10 WP): Score={snap_pit['total_score']} [{snap_pit['regime_label']}] | "
           f"A={snap_pit['breakdown']['A_physical_gates_25']['score']}/25 "
           f"B={snap_pit['breakdown']['B_waterpool_ledger_20']}/20 "
           f"C={snap_pit['breakdown']['C_breadth_erp_25']}/25 "
           f"D={snap_pit['breakdown']['D_top_meetings_diff_15']}/15 "
           f"E={snap_pit['breakdown']['E_macro_pain_cn_us_15']}/15")
-    print(f"2026-11-25 With Nov-MTD (2026-11 WP): Score={snap_mtd['total_score']} [{snap_mtd['regime_label']}] | "
+    print(f"With Nov-MTD (2026-11 WP): Score={snap_mtd['total_score']} [{snap_mtd['regime_label']}] | "
           f"B={snap_mtd['breakdown']['B_waterpool_ledger_20']}/20")
     for wn, wd in bt_out["backtest_windows"].items():
         print(f"\n[{wn}]")

@@ -1,6 +1,6 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
-"""RD051 Data Loader: Memory-Safe Filtered PyArrow Loading + Q8 Coverage + Split-Safe Causal Price Bars."""
+"""RD051 Data Loader: Memory-Safe Chunked PyArrow Loading (<500 MB RSS) + Split-Safe Causal Price Bars."""
 
 import gc
 import json
@@ -12,6 +12,10 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.dataset as ds
+
+pa.set_cpu_count(1)
+pa.set_io_thread_count(1)
+pa.set_memory_pool(pa.system_memory_pool())
 
 assert "yfinance" not in sys.modules, "D12 violation"
 sys.dont_write_bytecode = True
@@ -37,7 +41,7 @@ def load_master_pool(end_cutoff: Optional[str] = None) -> pd.DataFrame:
     return mp
 
 
-def _load_st_set() -> set[str]:
+def load_st_set() -> set[str]:
     if not os.path.exists(ST_JSON):
         return set()
     with open(ST_JSON, encoding="utf-8") as f:
@@ -46,52 +50,77 @@ def _load_st_set() -> set[str]:
     return {str(x)[-6:].zfill(6) for x in codes}
 
 
-def load_filtered_daily_bars(codes: list[str], end_cutoff: Optional[str] = None) -> tuple[dict[str, dict], dict]:
-    """
-    Load 2015-01-01..end_cutoff daily bars ONLY for `codes` using pyarrow.dataset pushdown filters.
-    Returns per-stock contiguous numpy arrays + Q8 loader audit dictionary.
-    """
+def load_ipo_min_dates(codes: list[str], end_cutoff: Optional[str] = None) -> dict[str, int]:
+    """Stream date+ticker from a_daily once in small batches to find earliest date YYYYMMDD per ticker."""
     uniq_c6 = sorted({str(c).zfill(6) for c in codes})
     tks = sorted({f"{c}.SH" for c in uniq_c6} | {f"{c}.SZ" for c in uniq_c6})
+    ts_end = pd.Timestamp(end_cutoff) if end_cutoff else pd.Timestamp("2026-11-26")
+    flt_ipo = ds.field("ticker").isin(tks) & (ds.field("date") <= ts_end)
+    scanner = ds.dataset(A_DAILY_PQ, format="parquet").scanner(columns=["date", "ticker"], filter=flt_ipo, batch_size=131072)
+    ipo_min: dict[str, int] = {}
+    for batch in scanner.to_batches():
+        dfb = batch.to_pandas()
+        if dfb.empty:
+            continue
+        dfb["c6"] = dfb["ticker"].astype(str).str[:6]
+        dt_i = dfb["date"].dt.year * 10000 + dfb["date"].dt.month * 100 + dfb["date"].dt.day
+        dfb["dt_int"] = dt_i.astype(np.int32)
+        for c6, mval in dfb.groupby("c6")["dt_int"].min().items():
+            iv = int(mval)
+            if c6 not in ipo_min or iv < ipo_min[c6]:
+                ipo_min[c6] = iv
+    gc.collect()
+    pa.default_memory_pool().release_unused()
+    return ipo_min
+
+
+def load_chunk_daily_bars(
+    chunk_codes: list[str],
+    ipo_min_map: dict[str, int],
+    st_set: set[str],
+    end_cutoff: Optional[str] = None,
+) -> tuple[dict[str, dict], dict]:
+    """Load 2015+ daily bars ONLY for `chunk_codes` and build causal numpy arrays."""
+    tks = sorted({f"{c}.SH" for c in chunk_codes} | {f"{c}.SZ" for c in chunk_codes})
     ts_start = pd.Timestamp("2015-01-01")
     ts_end = pd.Timestamp(end_cutoff) if end_cutoff else pd.Timestamp("2026-11-26")
-
-    # 1. Determine true IPO date (min date in a_daily across 1990..end_cutoff) to protect pre-2015 listings
-    flt_ipo = ds.field("ticker").isin(tks) & (ds.field("date") <= ts_end)
-    ipo_tbl = ds.dataset(A_DAILY_PQ, format="parquet").scanner(columns=["date", "ticker"], filter=flt_ipo).to_table().to_pandas()
-    ipo_tbl["c6"] = ipo_tbl["ticker"].astype(str).str[:6]
-    ipo_min_map = ipo_tbl.groupby("c6")["date"].min().dt.strftime("%Y-%m-%d").to_dict()
-    del ipo_tbl
-    gc.collect()
-
-    # 2. Load 2015+ bars from a_daily and a_delisted_daily
-    cols = ["date", "ticker", "open", "high", "low", "close", "adj_close", "volume", "amount", "turn", "qfq_factor"]
+    cols = ["date", "ticker", "open", "high", "low", "close", "adj_close", "amount", "turn"]
     flt_bars = ds.field("ticker").isin(tks) & (ds.field("date") >= ts_start) & (ds.field("date") <= ts_end)
 
-    ad_df = ds.dataset(A_DAILY_PQ, format="parquet").scanner(columns=cols, filter=flt_bars).to_table().to_pandas()
-    ad_df["is_delisted_src"] = 0
-    dl_df = ds.dataset(A_DELIST_PQ, format="parquet").scanner(columns=cols, filter=flt_bars).to_table().to_pandas()
-    dl_df["is_delisted_src"] = 1
+    parts = []
+    ad_codes: set[str] = set()
+    dl_codes: set[str] = set()
+    for ppath, dl_flag in ((A_DAILY_PQ, 0), (A_DELIST_PQ, 1)):
+        sc = ds.dataset(ppath, format="parquet").scanner(columns=cols, filter=flt_bars, batch_size=65536)
+        for batch in sc.to_batches():
+            dfb = batch.to_pandas()
+            if dfb.empty:
+                continue
+            dfb["c6"] = dfb["ticker"].astype(str).str[:6]
+            dfb["dt_int"] = (dfb["date"].dt.year * 10000 + dfb["date"].dt.month * 100 + dfb["date"].dt.day).astype(np.int32)
+            dfb["is_dl"] = np.int8(dl_flag)
+            if dl_flag == 0:
+                ad_codes.update(dfb["c6"].unique())
+            else:
+                dl_codes.update(dfb["c6"].unique())
+            parts.append(dfb[["c6", "dt_int", "open", "high", "low", "close", "adj_close", "amount", "turn", "is_dl"]])
 
-    ad_codes = set(ad_df["ticker"].astype(str).str[:6])
-    dl_codes = set(dl_df["ticker"].astype(str).str[:6])
-
-    bars = pd.concat([ad_df, dl_df], ignore_index=True)
-    del ad_df, dl_df
+    bars = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+    del parts
     gc.collect()
     pa.default_memory_pool().release_unused()
 
-    bars["c6"] = bars["ticker"].astype(str).str[:6]
-    bars["dt"] = pd.to_datetime(bars["date"]).dt.strftime("%Y-%m-%d")
-    bars = bars[(bars["close"] > 0) & (bars["open"] > 0) & (bars["adj_close"] > 0)].copy()
-    bars = bars.sort_values(["c6", "dt", "is_delisted_src"]).drop_duplicates(["c6", "dt"], keep="first").reset_index(drop=True)
+    if bars.empty:
+        return {}, {"ad": set(), "dl": set(), "splits": 0}
 
-    st_set = _load_st_set()
+    bars = bars[(bars["close"] > 0) & (bars["open"] > 0) & (bars["adj_close"] > 0)].copy()
+    bars = bars.sort_values(["c6", "dt_int", "is_dl"]).drop_duplicates(["c6", "dt_int"], keep="first").reset_index(drop=True)
+
     stock_data: dict[str, dict] = {}
     n_split_fixed = 0
 
     for c6, grp in bars.groupby("c6", sort=False):
-        dts = grp["dt"].to_numpy()
+        dts_int = grp["dt_int"].to_numpy(np.int32)
         op = grp["open"].to_numpy(np.float64)
         hi = grp["high"].to_numpy(np.float64)
         lo = grp["low"].to_numpy(np.float64)
@@ -99,10 +128,9 @@ def load_filtered_daily_bars(codes: list[str], end_cutoff: Optional[str] = None)
         ac = grp["adj_close"].to_numpy(np.float64)
         amt = grp["amount"].to_numpy(np.float64)
         trn = grp["turn"].to_numpy(np.float64)
-        is_dl = int(grp["is_delisted_src"].iloc[0])
-        m = len(dts)
+        is_dl = int(grp["is_dl"].iloc[0])
+        m = len(dts_int)
 
-        # Price adjustment: a_daily uses exact adj_close/close ratio; a_delisted_daily (qfq=1) applies causal split detection
         adj_f = ac / cl
         ao = op * adj_f
         ah = hi * adj_f
@@ -115,7 +143,7 @@ def load_filtered_daily_bars(codes: list[str], end_cutoff: Optional[str] = None)
             for i in range(1, m):
                 raw_op_r = op[i] / cl[i - 1]
                 raw_intraday = abs(cl[i] / op[i] - 1.0)
-                if 0.28 <= raw_op_r <= 0.78 and cl[i] >= 2.0 and raw_intraday <= 0.11 and dts[i] < "2023-01-01":
+                if 0.28 <= raw_op_r <= 0.78 and cl[i] >= 2.0 and raw_intraday <= 0.11 and dts_int[i] < 20230101:
                     cum_sp *= (cl[i - 1] / op[i])
                     is_split_day[i] = True
                     n_split_fixed += 1
@@ -124,14 +152,12 @@ def load_filtered_daily_bars(codes: list[str], end_cutoff: Optional[str] = None)
                 al[i] *= cum_sp
                 ac_use[i] *= cum_sp
 
-        # Returns & prev_close_raw
         prev_ac = np.empty(m, dtype=np.float64)
         prev_ac[0] = np.nan
         prev_ac[1:] = ac_use[:-1]
         ret_1d = np.where(np.isfinite(prev_ac) & (prev_ac > 0), ac_use / prev_ac - 1.0, np.nan)
         open_pct = np.where(np.isfinite(prev_ac) & (prev_ac > 0), ao / prev_ac - 1.0, np.nan)
 
-        # Ex-dividend adjusted prev_close in raw price units for exact limit-up/down tick rounding
         prev_close_raw = np.empty(m, dtype=np.float64)
         prev_close_raw[0] = np.nan
         if is_dl == 0:
@@ -139,21 +165,18 @@ def load_filtered_daily_bars(codes: list[str], end_cutoff: Optional[str] = None)
         else:
             prev_close_raw[1:] = np.where(is_split_day[1:], op[1:], cl[:-1])
 
-        # Effective split-invariant volume (RMB amount / adjusted close) and turnover
         eff_vol = np.where((amt > 0) & (ac_use > 0), amt / ac_use, np.nan)
         turn_clean = np.where(np.isfinite(trn) & (trn > 0), trn, eff_vol)
 
-        # IPO age: pre-2015 stocks are mature (>=9999 bars)
-        ipo_dt = ipo_min_map.get(c6, dts[0] if len(dts) else "2015-01-01")
-        is_mature_pre2015 = ipo_dt < "2015-01-01"
+        ipo_int = ipo_min_map.get(c6, int(dts_int[0]) if m else 20150101)
+        is_mature_pre2015 = ipo_int < 20150101
         bar_age = np.arange(m, dtype=np.int32) + (9999 if is_mature_pre2015 else 0)
         is_ipo20 = bar_age < 20
 
-        # Historical limit rules: 688/689 always 20%; 300/301 20% from 2020-08-24 onward, 10% prior
         if c6.startswith(("688", "689")):
             is_20 = np.ones(m, dtype=bool)
         elif c6.startswith(("300", "301")):
-            is_20 = dts >= "2020-08-24"
+            is_20 = dts_int >= 20200824
         else:
             is_20 = np.zeros(m, dtype=bool)
 
@@ -161,9 +184,7 @@ def load_filtered_daily_bars(codes: list[str], end_cutoff: Optional[str] = None)
         zt_px = np.round(prev_close_raw * (1.0 + lim), 2)
         dt_px = np.round(prev_close_raw * (1.0 - lim), 2)
         valid_p = np.isfinite(prev_close_raw) & (prev_close_raw > 0) & (~is_ipo20) & (~is_split_day)
-
-        # Post-2026-07-06 ST stocks also have 10% limit; exclude known 2026 ST on >=2026-07-06 cleanly
-        st_block = (dts >= "2026-07-06") & (c6 in st_set)
+        st_block = (dts_int >= 20260706) & (c6 in st_set)
         valid_lim = valid_p & (~st_block)
 
         is_zt = valid_lim & (cl >= zt_px - 0.005) & (cl >= hi - 1e-4)
@@ -177,12 +198,10 @@ def load_filtered_daily_bars(codes: list[str], end_cutoff: Optional[str] = None)
             cur_s = (cur_s + 1) if is_zt[i] else 0
             streak[i] = cur_s
 
-        # 10-dim causal KNN feature matrix at day T (strictly using <= T-1 bars + T open_pct)
         hl_rng = hi - lo
         upper_shad = np.where(hl_rng > 1e-6, (hi - np.maximum(op, cl)) / hl_rng, 0.0)
         body = np.where(op > 0, cl / op - 1.0, 0.0)
 
-        # Trailing 20d avg volume [i-20..i-1] (at bar i, evaluated for bar i's T-1 shift)
         vol_ma20_prev = np.full(m, np.nan, dtype=np.float64)
         ev_valid = np.where(np.isfinite(eff_vol), eff_vol, 0.0)
         ev_cnt = np.where(np.isfinite(eff_vol), 1.0, 0.0)
@@ -207,7 +226,6 @@ def load_filtered_daily_bars(codes: list[str], end_cutoff: Optional[str] = None)
             if w_hi > 0:
                 dd60_hi[i] = ac_use[i] / w_hi - 1.0
 
-        # Assemble KNN feature vector for index t (uses t-1, t-2, t-3, t-4..t-5, and open_pct[t])
         knn_mat = np.full((m, 10), np.nan, dtype=np.float32)
         if m >= 25:
             idx = np.arange(20, m)
@@ -225,13 +243,10 @@ def load_filtered_daily_bars(codes: list[str], end_cutoff: Optional[str] = None)
             scales = np.array([0.05, 0.05, 0.04, 0.06, 0.25, 0.04, 0.40, 0.30, 0.15, 0.04], dtype=np.float32)
             knn_mat[idx] = (raw_mat / scales).astype(np.float32)
 
-        dt_to_idx = {str(d): i for i, d in enumerate(dts)}
         stock_data[c6] = {
-            "dts": dts,
-            "dt_to_idx": dt_to_idx,
+            "dts_int": dts_int,
             "ao": ao,
             "ah": ah,
-            "al": al,
             "ac": ac_use,
             "ret_1d": ret_1d,
             "open_pct": open_pct,
@@ -241,25 +256,13 @@ def load_filtered_daily_bars(codes: list[str], end_cutoff: Optional[str] = None)
             "is_zt": is_zt,
             "is_yizi_zt": is_yizi_zt,
             "is_dt": is_dt,
-            "is_yizi_dt": is_yizi_dt,
             "is_ipo20": is_ipo20,
             "is_split": is_split_day,
             "streak": streak,
             "knn_mat": knn_mat,
-            "is_dl": is_dl,
-            "ipo_dt": ipo_dt,
         }
 
     del bars
     gc.collect()
     pa.default_memory_pool().release_unused()
-
-    audit = {
-        "n_unique_codes_req": len(uniq_c6),
-        "n_loaded_stocks": len(stock_data),
-        "n_in_a_daily": len(ad_codes),
-        "n_in_a_delisted": len(dl_codes),
-        "n_missing_stocks": len(set(uniq_c6) - set(stock_data.keys())),
-        "n_delisted_split_gaps_fixed": n_split_fixed,
-    }
-    return stock_data, audit
+    return stock_data, {"ad": ad_codes, "dl": dl_codes, "splits": n_split_fixed}
