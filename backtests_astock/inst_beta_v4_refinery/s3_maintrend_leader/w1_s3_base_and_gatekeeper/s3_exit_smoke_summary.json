@@ -1,0 +1,74 @@
+{
+  "cutoff_date": null,
+  "signal_rows": 100587,
+  "peak_rss_mb": 1216.2,
+  "E6_STAGED_V4": {
+    "config_id": "S3_BASE_SMOKE_E6",
+    "mode": "E6_STAGED_V4",
+    "one_way_bps": 30.0,
+    "n_parent_trades": 511,
+    "n_trade_legs": 516,
+    "trimmed_trades": 5,
+    "trim_rate": 0.0098,
+    "parent_win_rate": 0.2603,
+    "parent_mean_ret": -0.0167,
+    "hold_days_median": 17.0,
+    "hold_days_mean": 24.42,
+    "dt_defer_total_days": 21,
+    "washout_shield_total_days": 2880,
+    "cagr": -0.2344,
+    "sharpe": -0.492,
+    "max_dd": -0.9715,
+    "final_nav": 0.0604,
+    "final_reason_counts": {
+      "E6_EARLY_STOP_12PCT": 232,
+      "E6_TRAIL_MA60_FLOOR": 126,
+      "E6_EXIT05_HV_BREAK_MA30": 60,
+      "E6_EXIT04_GM_CRACK": 38,
+      "E6_EXIT02_INV_SCISSORS": 26,
+      "E6_EXIT03_PREANN_DECEL": 21,
+      "EOD_OPEN": 5,
+      "E6_EXIT01_PM_11PLUS_CUT": 2,
+      "E6_HORIZON_180D": 1
+    },
+    "trim_reason_counts": {
+      "E6_TRIM01_XQ_CROWD": 2,
+      "E6_TRIM03_INDREP_P95": 2,
+      "E6_TRIM02_GUBA_EUPH": 1
+    },
+    "skipped_counts": {
+      "ALREADY_HELD": 172,
+      "SW2_CAP": 21,
+      "NO_T1_BAR": 2,
+      "UNBUYABLE_T1": 5
+    }
+  },
+  "E0_FIXED_60D": {
+    "config_id": "S3_BASE_SMOKE_E0_60D",
+    "mode": "E0_FIXED_HOLD",
+    "one_way_bps": 30.0,
+    "n_parent_trades": 216,
+    "n_trade_legs": 216,
+    "trimmed_trades": 0,
+    "trim_rate": 0.0,
+    "parent_win_rate": 0.3843,
+    "parent_mean_ret": -0.0348,
+    "hold_days_median": 60.0,
+    "hold_days_mean": 60.23,
+    "dt_defer_total_days": 0,
+    "washout_shield_total_days": 0,
+    "cagr": -0.1764,
+    "sharpe": -0.318,
+    "max_dd": -0.9034,
+    "final_nav": 0.1302,
+    "final_reason_counts": {
+      "E0_HOLD_60D": 211,
+      "EOD_OPEN": 5
+    },
+    "trim_reason_counts": {},
+    "skipped_counts": {
+      "ALREADY_HELD": 37,
+      "SW2_CAP": 1
+    }
+  }
+}

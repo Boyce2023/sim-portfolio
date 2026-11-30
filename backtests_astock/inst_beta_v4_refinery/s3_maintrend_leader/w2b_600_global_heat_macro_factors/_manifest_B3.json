@@ -1,0 +1,866 @@
+[
+  {
+    "factor": "b3_r01_uniq30_sweet_bell",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Unique broker 30d count inverted-U sweet bell (mu=2)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r02_uniq60_sweet_bell",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Unique broker 60d count inverted-U sweet bell (mu=3)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r03_uniq90_sweet_bell",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Unique broker 90d count inverted-U sweet bell (mu=4)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r04_cov30_sweet_bell",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Report count 30d inverted-U sweet bell (mu=2.5)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r05_zone_1_4_30d",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Cold-start 1-4 unique brokers in 30d x low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r06_zone_1_4_60d",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Cold-start 1-4 unique brokers in 60d x 250d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r07_zone_1_5_90d",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "1-5 unique brokers in 90d x breakout proximity",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r08_sweet30_x_lowpos",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "30d sweet coverage x 120d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r09_sweet60_x_low250",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "60d sweet coverage x 250d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r10_sweet30_x_brk120",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "30d sweet coverage x 120d breakout proximity",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r11_sweet60_x_trend",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "60d sweet coverage x MA20>MA60 uptrend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r12_sweet60_x_sw2_rs",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "60d sweet coverage x intra-SW2 60d leader",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r13_sweet30_x_lowvol",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "30d sweet coverage x low volatility",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r14_sweet60_x_lowtrn",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "60d sweet coverage x low turnover",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r15_sweet90_x_shrink",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "90d sweet coverage x volume-dry consolidation",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r16_sweet60_x_washout",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "60d sweet coverage x washout ratio",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r17_anti_cov_crowding30",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Shield: >6 unique brokers in 30d crowding",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r18_anti_cov_crowding60",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Shield: >10 unique brokers in 60d crowding",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r19_anti_cov_p95_chasing",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Shield against top-10% broker crowding x high-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r20_cov_surprise_5v180",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "5d coverage spike over 180d baseline (non-p95)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r21_cov_acc_30v180",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "30d vs 180d broker coverage acceleration (non-p95)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r22_cov_acc_10v60",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "10d vs 60d broker coverage acceleration (non-p95)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r23_cov_per_logmcap_bell",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Coverage normalized by log float mcap inverted-U",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r24_cov_persist_vs_burst",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Broker breadth per report x 30d sweet bell",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r25_first_cov_30d",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "First-coverage report count in 30d",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r26_first_cov_60d",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "First-coverage report count in 60d",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r27_first30_x_lowpos",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "First coverage 30d x 120d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r28_first60_x_low250",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "First coverage 60d x 250d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r29_first30_x_brk120",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "First coverage 30d x 120d breakout",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r30_first60_x_trend",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "First coverage 60d x MA20>MA60 trend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r31_first60_x_cold_base",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "True cold-start first coverage (<=4 reports in 180d)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r32_first30_x_amt_ignite",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "First coverage 30d x low-pos volume ignition",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r33_first60_x_lowvol",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "First coverage 60d x low volatility",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r34_first60_x_sw2_rs",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "First coverage 60d x intra-SW2 leader",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r35_first30_x_no95",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "First coverage 30d gated below 90th pct crowding",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r36_first_share_60d",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Share of first-coverage reports in 60d",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r37_upgrade_30d",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Rating upgrade density in 30d",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r38_upgrade_60d",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Rating upgrade density in 60d",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r39_upgrade_90d",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Rating upgrade density in 90d",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r40_upg_net_minus_dng60",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Net rating upgrades minus downgrades in 60d",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r41_upg60_x_lowpos",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Rating upgrades 60d x 120d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r42_upg60_x_brk120",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Rating upgrades 60d x 120d breakout",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r43_upg90_x_trend",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Rating upgrades 90d x uptrend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r44_upg60_x_sweet",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Rating upgrades 60d x sweet coverage zone",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r45_anti_downgrade60",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Shield against broker rating downgrades in 60d",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r46_buy_share60_x_sweet",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Buy-rating share 60d x sweet coverage bell",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r47_first_plus_upg_60d",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Combined first-coverage + upgrade catalyst (non-p95)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r48_first_plus_upg_x_low",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "First-cov + upgrade x low250 x low-vol",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r49_top_broker_30d",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Top-18 institutional broker reports 30d (non-p95)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r50_top_broker_60d",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Top-18 institutional broker reports 60d (non-p95)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r51_top_broker_share30",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Top broker share of 30d coverage",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r52_top_broker_share60",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Top broker share of 60d coverage",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r53_top_broker_share90",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Top broker share of 90d coverage",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r54_top_shr60_x_sweet",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Top broker share 60d x sweet coverage zone",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r55_top_shr60_x_lowpos",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Top broker share 60d x 120d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r56_top_shr60_x_brk120",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Top broker share 60d x 120d breakout",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r57_top_shr60_x_trend",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Top broker share 60d x MA20>MA60 uptrend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r58_top_acc_30v90",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Top broker coverage 30v90 acceleration (non-p95)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r59_top_acc_x_lowpos",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Top broker acceleration x 120d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r60_top_2nd_order_accel",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Top broker coverage 2nd-order acceleration (30-60)-(60-90)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r61_cov_2nd_order_accel",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "All broker coverage 2nd-order acceleration (10-30)-(30-90)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r62_cov_2nd_order_x_low",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "All broker 2nd-order acceleration x 250d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r63_top_minus_nontop_slp",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Rising top-broker migration (30d vs 90d share)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r64_top_x_first_cov60",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Top broker share x first-coverage event",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r65_top_x_upg60",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Top broker share x rating upgrade",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r66_top_x_sw2_rs",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Top broker share x intra-SW2 60d leader",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r67_top_x_lowtrn",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Top broker share x low stock turnover",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r68_top_x_lowvol",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Top broker share x low stock volatility",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r69_cov_persist_60_90",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Sustained early coverage accumulation inside 90d sweet zone",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r70_cov_rank_in_sw2",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Within-SW2 relative rank of 60d sweet coverage",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r71_top_rank_in_sw2",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Within-SW2 relative rank of top-broker share",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r72_cov_stealth_build",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Cold-start 1-4 coverage during volume-dry consolidation",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r73_ind_acc_20v60_no95",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "SW2 industry report 20v60 acceleration (<95th pct crowding)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r74_ind_shr_slp_20v60_no95",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "SW2 industry report share slope 20v60 (<95th pct)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r75_ind_top_shr_no95",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "SW2 industry top-broker share (<95th pct)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r76_ind_sweet30_bell",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Industry report 30d rank inverted-U sweet zone (mu=0.65)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r77_ind_acc_x_sw2_rs",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Industry report accel x intra-SW2 60d leader",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r78_ind_acc_x_sw2_brk",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Industry report accel x intra-SW2 120d breakout",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r79_ind_acc_x_lowpos",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Industry report accel x stock 120d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r80_ind_acc_x_trend",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Industry report accel x MA20>MA60 uptrend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r81_ind_acc_x_cold_stk",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Industry report accel x uncovered low-turn stock catch-up",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r82_ind_acc_x_stk_sweet",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Industry report accel x stock 30d sweet coverage",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r83_ind_shr_slp_x_first",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Industry report share slope x stock first coverage",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r84_ind_shr_slp_x_top_stk",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Industry report share slope x stock top-broker share",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r85_ind_shr_slp_x_lowvol",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Industry report share slope x low-vol stock",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r86_ind_top_x_sw2_rs",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Industry top-broker share x intra-SW2 leader",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r87_ind_top_x_lowtrn",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Industry top-broker share x low turnover",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r88_ind_5v60_surge_no95",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Industry report 5v60 short ignition (<95th pct)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r89_ind_5v60_x_lowpos",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Industry 5v60 ignition x 250d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r90_anti_ind_p95_euphoria",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Shield against >92nd-pct industry report crowding",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r91_ind_vs_stk_cov_gap",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Industry research heating ahead of stock coverage",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r92_ind_sweet_x_r20",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Industry report sweet zone x 20d stock momentum",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r93_ind_sweet_x_washout",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Industry report sweet zone x washout ratio",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r94_dual_ind_stk_2nd_accel",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Dual industry + stock broker 2nd-order acceleration",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r95_dual_research_quality",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "Dual top-broker stock + industry quality x low-vol",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b3_r96_s3_broker_master",
+    "domain": "B3_Broker_Report_Consensus",
+    "desc": "S3 broker & industry research consensus composite",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  }
+]

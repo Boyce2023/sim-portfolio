@@ -1,0 +1,9 @@
+已完成 Wave 3 Deliverable 1 的两份跨策略协同交付件，100 条交叉因子规则已通过 265 因子全库校验且全部严守无前视 `PIT`（点时点）与 D8 买方口径。
+
+1. **协同蓝图落地**：[cross_strategy_synergy_blueprint.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave3_cross_and_live/cross_strategy_synergy_blueprint.md)（`20,864` 字节）已完整定义三条协同主干规则。
+   * **`S2/S3 -> S1` 升级接力**：在 `S1` 建仓后 `T+3` 至 `T+10` 窗口，联合 `pit_flash_ir_industry_heat`、`W1` 至 `W4` 真伪评分（`>= 72` 分、`W1 >= 18`、`W2 >= 16`、`W3 >= 10`、`float_mv_yi >= 60`）与 `E_DUAL` 公募共识将真主线龙头无缝移交 `S3` 持有 `40` 至 `90` 天，同时用 `S3_D8_04` 彻底封堵 `6–10` / `11–15` 家拥挤死亡区与 `2021Q4–2023` 光伏锂电式滞后高增陷阱。
+   * **`S1 -> S2/S3` 提前点火与防雷护盾**：利用 `pos_cluster_10d >= 2`、`entry_amt_ratio_20d >= 1.20` 与国家队 `V3` 雷达提前 `5` 至 `15` 天解锁 `S2/S3` 建仓权限，并用 `S1_D1_09` 纯口号陷阱、`S1_D4_04` 强平未完、`S1_D7_09` 国家队撤退与 `S1_D9_03` 监管降温在假 `Beta` 期提前降仓。
+   * **5 态 `PIT` 政体路由与 `V22.0` 物理隔离**：建立 State 1 至 State 5 动态仓位权重矩阵与冲突日四条硬仲裁铁律（涵盖 `DEF_01..30` 医药防守、消费刺激例外及 `tmt20d <= -8%` 切回进攻门），并与 `V22.0` 游资打板七策略体系保持资金、连板通道与代码只读物理隔离。
+2. **100 条可编程联动规则落地**：[cross_strategy_pairs_100.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave3_cross_and_live/cross_strategy_pairs_100.json)（`77,112` 字节）已通过 `/opt/homebrew/bin/python3.13` 自动化校验。
+   * **结构与比例精确达标**：共 `100` 条规则（`G1_S2S3_upgrade_S1` `35` 条、`G2_S1_ignite_shield_S2S3` `35` 条、`G3_regime_router_conflict_relay` `30` 条），其中 `P0` `85` 条、`P1` `15` 条，覆盖 `144` 个不重复真实因子。
+   * **全量因子与合规校验通过**：全部 `factor_a_id` 与 `factor_b_id` `100%` 命中本地 `265` 因子库（`S1` `105` + `S2` `80` + `S3` `80`），零 `akshare`/`yfinance` 引入，零卖方目标价字段，零重复组合。

@@ -1,0 +1,1181 @@
+{
+  "strategy_id": "V3_0_LONG_TERM_STRATEGY",
+  "seal_date": "2026/11/29",
+  "cutoff_date": "2026-11-27",
+  "architecture": {
+    "mode": "DUAL_SLOT_50_50",
+    "slot1_50pct": {
+      "sub_strategies": [
+        "POLICY_V3 (thr>=133, max_hold=20)",
+        "ROTATION_V3 (thr>=91, max_hold=60)"
+      ],
+      "arbiter": "A3b (excess_score = score - thr), holding_no_preempt"
+    },
+    "slot2_50pct": {
+      "sub_strategies": [
+        "MAINTREND_V3 (thr>=118, max_hold=150, g1b_bear_switch)"
+      ]
+    },
+    "single_slot_control": "SINGLE_100_A3B (POLICY_V3 + ROTATION_V3 + MAINTREND_V3)"
+  },
+  "metrics": {
+    "POLICY_V3": {
+      "IS_21_24": {
+        "n_trades": 9,
+        "n_s1": 9,
+        "n_s2": 0,
+        "n_s3": 0,
+        "mfe60_ge40_vol2x_cnt": 4,
+        "mfe60_ge40_vol2x_pct": 44.44,
+        "mfe60_ge40_cnt": 4,
+        "mfe60_ge40_pct": 44.44,
+        "mfe40_ge20_cnt": 5,
+        "mfe40_ge20_pct": 55.56,
+        "mfe30_ge30_cnt": 4,
+        "mfe30_ge30_pct": 44.44,
+        "med_mfe60_pct": 24.93,
+        "mean_mfe60_pct": 45.93,
+        "max_mfe60_pct": 156.53,
+        "med_mfe30_pct": 24.93,
+        "mean_mfe30_pct": 43.49,
+        "flop20_lt5_cnt": 2,
+        "flop20_lt5_pct": 22.22,
+        "avg_hold_days": 19.2,
+        "annual_dragons_60d40_2x": 1.0,
+        "annual_dragons_60d40": 1.0
+      },
+      "OOS_25_26": {
+        "n_trades": 3,
+        "n_s1": 3,
+        "n_s2": 0,
+        "n_s3": 0,
+        "mfe60_ge40_vol2x_cnt": 0,
+        "mfe60_ge40_vol2x_pct": 0.0,
+        "mfe60_ge40_cnt": 0,
+        "mfe60_ge40_pct": 0.0,
+        "mfe40_ge20_cnt": 3,
+        "mfe40_ge20_pct": 100.0,
+        "mfe30_ge30_cnt": 1,
+        "mfe30_ge30_pct": 33.33,
+        "med_mfe60_pct": 31.83,
+        "mean_mfe60_pct": 29.09,
+        "max_mfe60_pct": 34.88,
+        "med_mfe30_pct": 27.14,
+        "mean_mfe30_pct": 27.53,
+        "flop20_lt5_cnt": 0,
+        "flop20_lt5_pct": 0.0,
+        "avg_hold_days": 20.0,
+        "annual_dragons_60d40_2x": 0.0,
+        "annual_dragons_60d40": 0.0
+      },
+      "FIVE_Y_22_26": {
+        "n_trades": 11,
+        "n_s1": 11,
+        "n_s2": 0,
+        "n_s3": 0,
+        "mfe60_ge40_vol2x_cnt": 4,
+        "mfe60_ge40_vol2x_pct": 36.36,
+        "mfe60_ge40_cnt": 4,
+        "mfe60_ge40_pct": 36.36,
+        "mfe40_ge20_cnt": 8,
+        "mfe40_ge20_pct": 72.73,
+        "mfe30_ge30_cnt": 5,
+        "mfe30_ge30_pct": 45.45,
+        "med_mfe60_pct": 31.83,
+        "mean_mfe60_pct": 44.02,
+        "max_mfe60_pct": 156.53,
+        "med_mfe30_pct": 27.14,
+        "mean_mfe30_pct": 41.6,
+        "flop20_lt5_cnt": 2,
+        "flop20_lt5_pct": 18.18,
+        "avg_hold_days": 19.4,
+        "annual_dragons_60d40_2x": 0.82,
+        "annual_dragons_60d40": 0.82
+      },
+      "util_pct": 16.3
+    },
+    "ROTATION_V3": {
+      "IS_21_24": {
+        "n_trades": 21,
+        "n_s1": 0,
+        "n_s2": 21,
+        "n_s3": 0,
+        "mfe60_ge40_vol2x_cnt": 8,
+        "mfe60_ge40_vol2x_pct": 38.1,
+        "mfe60_ge40_cnt": 8,
+        "mfe60_ge40_pct": 38.1,
+        "mfe40_ge20_cnt": 9,
+        "mfe40_ge20_pct": 42.86,
+        "mfe30_ge30_cnt": 8,
+        "mfe30_ge30_pct": 38.1,
+        "med_mfe60_pct": 17.1,
+        "mean_mfe60_pct": 46.02,
+        "max_mfe60_pct": 173.62,
+        "med_mfe30_pct": 15.21,
+        "mean_mfe30_pct": 36.24,
+        "flop20_lt5_cnt": 4,
+        "flop20_lt5_pct": 19.05,
+        "avg_hold_days": 29.0,
+        "annual_dragons_60d40_2x": 2.0,
+        "annual_dragons_60d40": 2.0
+      },
+      "OOS_25_26": {
+        "n_trades": 9,
+        "n_s1": 0,
+        "n_s2": 9,
+        "n_s3": 0,
+        "mfe60_ge40_vol2x_cnt": 5,
+        "mfe60_ge40_vol2x_pct": 55.56,
+        "mfe60_ge40_cnt": 5,
+        "mfe60_ge40_pct": 55.56,
+        "mfe40_ge20_cnt": 5,
+        "mfe40_ge20_pct": 55.56,
+        "mfe30_ge30_cnt": 4,
+        "mfe30_ge30_pct": 44.44,
+        "med_mfe60_pct": 43.57,
+        "mean_mfe60_pct": 60.75,
+        "max_mfe60_pct": 159.03,
+        "med_mfe30_pct": 22.51,
+        "mean_mfe30_pct": 36.77,
+        "flop20_lt5_cnt": 2,
+        "flop20_lt5_pct": 22.22,
+        "avg_hold_days": 31.8,
+        "annual_dragons_60d40_2x": 2.62,
+        "annual_dragons_60d40": 2.62
+      },
+      "FIVE_Y_22_26": {
+        "n_trades": 21,
+        "n_s1": 0,
+        "n_s2": 21,
+        "n_s3": 0,
+        "mfe60_ge40_vol2x_cnt": 10,
+        "mfe60_ge40_vol2x_pct": 47.62,
+        "mfe60_ge40_cnt": 10,
+        "mfe60_ge40_pct": 47.62,
+        "mfe40_ge20_cnt": 11,
+        "mfe40_ge20_pct": 52.38,
+        "mfe30_ge30_cnt": 10,
+        "mfe30_ge30_pct": 47.62,
+        "med_mfe60_pct": 34.35,
+        "mean_mfe60_pct": 59.45,
+        "max_mfe60_pct": 173.62,
+        "med_mfe30_pct": 22.51,
+        "mean_mfe30_pct": 44.16,
+        "flop20_lt5_cnt": 4,
+        "flop20_lt5_pct": 19.05,
+        "avg_hold_days": 32.5,
+        "annual_dragons_60d40_2x": 2.04,
+        "annual_dragons_60d40": 2.04
+      },
+      "util_pct": 62.6
+    },
+    "MAINTREND_V3": {
+      "IS_21_24": {
+        "n_trades": 17,
+        "n_s1": 0,
+        "n_s2": 0,
+        "n_s3": 17,
+        "mfe60_ge40_vol2x_cnt": 7,
+        "mfe60_ge40_vol2x_pct": 41.18,
+        "mfe60_ge40_cnt": 7,
+        "mfe60_ge40_pct": 41.18,
+        "mfe40_ge20_cnt": 11,
+        "mfe40_ge20_pct": 64.71,
+        "mfe30_ge30_cnt": 9,
+        "mfe30_ge30_pct": 52.94,
+        "med_mfe60_pct": 36.31,
+        "mean_mfe60_pct": 51.72,
+        "max_mfe60_pct": 203.13,
+        "med_mfe30_pct": 31.45,
+        "mean_mfe30_pct": 40.4,
+        "flop20_lt5_cnt": 1,
+        "flop20_lt5_pct": 5.88,
+        "avg_hold_days": 16.6,
+        "annual_dragons_60d40_2x": 1.75,
+        "annual_dragons_60d40": 1.75
+      },
+      "OOS_25_26": {
+        "n_trades": 9,
+        "n_s1": 0,
+        "n_s2": 0,
+        "n_s3": 9,
+        "mfe60_ge40_vol2x_cnt": 6,
+        "mfe60_ge40_vol2x_pct": 66.67,
+        "mfe60_ge40_cnt": 6,
+        "mfe60_ge40_pct": 66.67,
+        "mfe40_ge20_cnt": 6,
+        "mfe40_ge20_pct": 66.67,
+        "mfe30_ge30_cnt": 5,
+        "mfe30_ge30_pct": 55.56,
+        "med_mfe60_pct": 48.23,
+        "mean_mfe60_pct": 70.04,
+        "max_mfe60_pct": 159.89,
+        "med_mfe30_pct": 44.89,
+        "mean_mfe30_pct": 38.78,
+        "flop20_lt5_cnt": 1,
+        "flop20_lt5_pct": 11.11,
+        "avg_hold_days": 20.3,
+        "annual_dragons_60d40_2x": 3.15,
+        "annual_dragons_60d40": 3.15
+      },
+      "FIVE_Y_22_26": {
+        "n_trades": 19,
+        "n_s1": 0,
+        "n_s2": 0,
+        "n_s3": 19,
+        "mfe60_ge40_vol2x_cnt": 11,
+        "mfe60_ge40_vol2x_pct": 57.89,
+        "mfe60_ge40_cnt": 11,
+        "mfe60_ge40_pct": 57.89,
+        "mfe40_ge20_cnt": 12,
+        "mfe40_ge20_pct": 63.16,
+        "mfe30_ge30_cnt": 11,
+        "mfe30_ge30_pct": 57.89,
+        "med_mfe60_pct": 45.5,
+        "mean_mfe60_pct": 63.98,
+        "max_mfe60_pct": 203.13,
+        "med_mfe30_pct": 34.64,
+        "mean_mfe30_pct": 42.8,
+        "flop20_lt5_cnt": 1,
+        "flop20_lt5_pct": 5.26,
+        "avg_hold_days": 18.3,
+        "annual_dragons_60d40_2x": 2.24,
+        "annual_dragons_60d40": 2.24
+      },
+      "util_pct": 32.5
+    },
+    "SLOT1_POLICY_ROT_V3": {
+      "IS_21_24": {
+        "n_trades": 28,
+        "n_s1": 7,
+        "n_s2": 21,
+        "n_s3": 0,
+        "mfe60_ge40_vol2x_cnt": 10,
+        "mfe60_ge40_vol2x_pct": 35.71,
+        "mfe60_ge40_cnt": 10,
+        "mfe60_ge40_pct": 35.71,
+        "mfe40_ge20_cnt": 12,
+        "mfe40_ge20_pct": 42.86,
+        "mfe30_ge30_cnt": 10,
+        "mfe30_ge30_pct": 35.71,
+        "med_mfe60_pct": 17.38,
+        "mean_mfe60_pct": 36.74,
+        "max_mfe60_pct": 139.61,
+        "med_mfe30_pct": 16.16,
+        "mean_mfe30_pct": 29.89,
+        "flop20_lt5_cnt": 7,
+        "flop20_lt5_pct": 25.0,
+        "avg_hold_days": 25.5,
+        "annual_dragons_60d40_2x": 2.5,
+        "annual_dragons_60d40": 2.5
+      },
+      "OOS_25_26": {
+        "n_trades": 11,
+        "n_s1": 2,
+        "n_s2": 9,
+        "n_s3": 0,
+        "mfe60_ge40_vol2x_cnt": 5,
+        "mfe60_ge40_vol2x_pct": 45.45,
+        "mfe60_ge40_cnt": 5,
+        "mfe60_ge40_pct": 45.45,
+        "mfe40_ge20_cnt": 7,
+        "mfe40_ge20_pct": 63.64,
+        "mfe30_ge30_cnt": 5,
+        "mfe30_ge30_pct": 45.45,
+        "med_mfe60_pct": 34.88,
+        "mean_mfe60_pct": 55.77,
+        "max_mfe60_pct": 159.03,
+        "med_mfe30_pct": 27.14,
+        "mean_mfe30_pct": 35.73,
+        "flop20_lt5_cnt": 2,
+        "flop20_lt5_pct": 18.18,
+        "avg_hold_days": 29.6,
+        "annual_dragons_60d40_2x": 2.62,
+        "annual_dragons_60d40": 2.62
+      },
+      "FIVE_Y_22_26": {
+        "n_trades": 30,
+        "n_s1": 9,
+        "n_s2": 21,
+        "n_s3": 0,
+        "mfe60_ge40_vol2x_cnt": 12,
+        "mfe60_ge40_vol2x_pct": 40.0,
+        "mfe60_ge40_cnt": 12,
+        "mfe60_ge40_pct": 40.0,
+        "mfe40_ge20_cnt": 16,
+        "mfe40_ge20_pct": 53.33,
+        "mfe30_ge30_cnt": 13,
+        "mfe30_ge30_pct": 43.33,
+        "med_mfe60_pct": 32.4,
+        "mean_mfe60_pct": 45.92,
+        "max_mfe60_pct": 159.03,
+        "med_mfe30_pct": 23.72,
+        "mean_mfe30_pct": 35.51,
+        "flop20_lt5_cnt": 7,
+        "flop20_lt5_pct": 23.33,
+        "avg_hold_days": 27.6,
+        "annual_dragons_60d40_2x": 2.45,
+        "annual_dragons_60d40": 2.45
+      },
+      "util_pct": 72.7,
+      "n_same_day_collisions": 1,
+      "n_holding_mutex": 29
+    },
+    "DUAL_SLOT_50_50": {
+      "IS_21_24": {
+        "n_trades": 45,
+        "n_s1": 7,
+        "n_s2": 21,
+        "n_s3": 17,
+        "mfe60_ge40_vol2x_cnt": 17,
+        "mfe60_ge40_vol2x_pct": 37.78,
+        "mfe60_ge40_cnt": 17,
+        "mfe60_ge40_pct": 37.78,
+        "mfe40_ge20_cnt": 23,
+        "mfe40_ge20_pct": 51.11,
+        "mfe30_ge30_cnt": 19,
+        "mfe30_ge30_pct": 42.22,
+        "med_mfe60_pct": 32.97,
+        "mean_mfe60_pct": 42.4,
+        "max_mfe60_pct": 203.13,
+        "med_mfe30_pct": 23.04,
+        "mean_mfe30_pct": 33.86,
+        "flop20_lt5_cnt": 8,
+        "flop20_lt5_pct": 17.78,
+        "avg_hold_days": 22.1,
+        "annual_dragons_60d40_2x": 4.25,
+        "annual_dragons_60d40": 4.25
+      },
+      "OOS_25_26": {
+        "n_trades": 20,
+        "n_s1": 2,
+        "n_s2": 9,
+        "n_s3": 9,
+        "mfe60_ge40_vol2x_cnt": 11,
+        "mfe60_ge40_vol2x_pct": 55.0,
+        "mfe60_ge40_cnt": 11,
+        "mfe60_ge40_pct": 55.0,
+        "mfe40_ge20_cnt": 13,
+        "mfe40_ge20_pct": 65.0,
+        "mfe30_ge30_cnt": 10,
+        "mfe30_ge30_pct": 50.0,
+        "med_mfe60_pct": 44.46,
+        "mean_mfe60_pct": 62.19,
+        "max_mfe60_pct": 159.89,
+        "med_mfe30_pct": 29.0,
+        "mean_mfe30_pct": 37.1,
+        "flop20_lt5_cnt": 3,
+        "flop20_lt5_pct": 15.0,
+        "avg_hold_days": 25.4,
+        "annual_dragons_60d40_2x": 5.77,
+        "annual_dragons_60d40": 5.77
+      },
+      "FIVE_Y_22_26": {
+        "n_trades": 49,
+        "n_s1": 9,
+        "n_s2": 21,
+        "n_s3": 19,
+        "mfe60_ge40_vol2x_cnt": 23,
+        "mfe60_ge40_vol2x_pct": 46.94,
+        "mfe60_ge40_cnt": 23,
+        "mfe60_ge40_pct": 46.94,
+        "mfe40_ge20_cnt": 28,
+        "mfe40_ge20_pct": 57.14,
+        "mfe30_ge30_cnt": 24,
+        "mfe30_ge30_pct": 48.98,
+        "med_mfe60_pct": 34.88,
+        "mean_mfe60_pct": 52.92,
+        "max_mfe60_pct": 203.13,
+        "med_mfe30_pct": 27.14,
+        "mean_mfe30_pct": 38.33,
+        "flop20_lt5_cnt": 8,
+        "flop20_lt5_pct": 16.33,
+        "avg_hold_days": 24.0,
+        "annual_dragons_60d40_2x": 4.69,
+        "annual_dragons_60d40": 4.69
+      },
+      "util_pct": 52.6,
+      "slot1_util_pct": 72.7,
+      "slot2_util_pct": 32.5,
+      "n_raw": 65,
+      "n_unique": 65,
+      "n_same_ticker_overlap": 0,
+      "n_slot1_same_day_collisions": 1,
+      "n_slot1_holding_mutex": 29,
+      "n_cross_slot_same_day": 4
+    },
+    "SINGLE_100_A3B_CTRL": {
+      "IS_21_24": {
+        "n_trades": 26,
+        "n_s1": 7,
+        "n_s2": 17,
+        "n_s3": 2,
+        "mfe60_ge40_vol2x_cnt": 9,
+        "mfe60_ge40_vol2x_pct": 34.62,
+        "mfe60_ge40_cnt": 9,
+        "mfe60_ge40_pct": 34.62,
+        "mfe40_ge20_cnt": 10,
+        "mfe40_ge20_pct": 38.46,
+        "mfe30_ge30_cnt": 9,
+        "mfe30_ge30_pct": 34.62,
+        "med_mfe60_pct": 16.81,
+        "mean_mfe60_pct": 37.13,
+        "max_mfe60_pct": 158.65,
+        "med_mfe30_pct": 15.01,
+        "mean_mfe30_pct": 27.99,
+        "flop20_lt5_cnt": 7,
+        "flop20_lt5_pct": 26.92,
+        "avg_hold_days": 27.5,
+        "annual_dragons_60d40_2x": 2.25,
+        "annual_dragons_60d40": 2.25
+      },
+      "OOS_25_26": {
+        "n_trades": 11,
+        "n_s1": 1,
+        "n_s2": 10,
+        "n_s3": 0,
+        "mfe60_ge40_vol2x_cnt": 5,
+        "mfe60_ge40_vol2x_pct": 45.45,
+        "mfe60_ge40_cnt": 5,
+        "mfe60_ge40_pct": 45.45,
+        "mfe40_ge20_cnt": 6,
+        "mfe40_ge20_pct": 54.55,
+        "mfe30_ge30_cnt": 5,
+        "mfe30_ge30_pct": 45.45,
+        "med_mfe60_pct": 34.88,
+        "mean_mfe60_pct": 54.2,
+        "max_mfe60_pct": 159.03,
+        "med_mfe30_pct": 22.51,
+        "mean_mfe30_pct": 34.59,
+        "flop20_lt5_cnt": 2,
+        "flop20_lt5_pct": 18.18,
+        "avg_hold_days": 29.8,
+        "annual_dragons_60d40_2x": 2.62,
+        "annual_dragons_60d40": 2.62
+      },
+      "FIVE_Y_22_26": {
+        "n_trades": 28,
+        "n_s1": 8,
+        "n_s2": 19,
+        "n_s3": 1,
+        "mfe60_ge40_vol2x_cnt": 12,
+        "mfe60_ge40_vol2x_pct": 42.86,
+        "mfe60_ge40_cnt": 12,
+        "mfe60_ge40_pct": 42.86,
+        "mfe40_ge20_cnt": 14,
+        "mfe40_ge20_pct": 50.0,
+        "mfe30_ge30_cnt": 12,
+        "mfe30_ge30_pct": 42.86,
+        "med_mfe60_pct": 24.74,
+        "mean_mfe60_pct": 45.15,
+        "max_mfe60_pct": 159.03,
+        "med_mfe30_pct": 19.84,
+        "mean_mfe30_pct": 33.67,
+        "flop20_lt5_cnt": 7,
+        "flop20_lt5_pct": 25.0,
+        "avg_hold_days": 29.6,
+        "annual_dragons_60d40_2x": 2.45,
+        "annual_dragons_60d40": 2.45
+      },
+      "util_pct": 73.0,
+      "n_same_day_collisions": 7,
+      "n_holding_mutex": 208
+    }
+  },
+  "open_positions_eod": {
+    "POLICY_V3": [],
+    "ROTATION_V3": [],
+    "MAINTREND_V3": [],
+    "SLOT1_POLICY_ROT_V3": [],
+    "DUAL_SLOT_50_50": []
+  },
+  "live_signal_20261130": {
+    "cutoff_date": "2026-11-27",
+    "next_trade_date": "2026/11/30",
+    "rss_mb": 1501.3,
+    "max_close_verify_diff": 0.0,
+    "policy_v3": {
+      "macro": {
+        "sched_valve": 1,
+        "w1_exempt": 1.0,
+        "surge": true,
+        "csi300_cc_ret_pct": 4.17,
+        "chinext_cc_ret_pct": 11.61,
+        "up_ratio_pct": 96.27,
+        "amt_ratio20": 1.24,
+        "wp_inj": 1.75,
+        "n_eligible": 1320,
+        "n_passed": 42
+      },
+      "top5": [
+        {
+          "rank": 1,
+          "ticker": "301306.SZ",
+          "code": "301306",
+          "name": "西测测试",
+          "sw2": "军工电子Ⅱ",
+          "score": 161,
+          "thr": 133,
+          "excess": 28,
+          "passed": true,
+          "close_raw": 62.69,
+          "r20_pct": -25.03,
+          "sweet_lo": 61.44,
+          "sweet_hi": 65.2,
+          "ban_cap_pct": 8,
+          "ban_px": 67.71,
+          "breakdown": {
+            "R1_us_scissors": 16,
+            "R2_light_chip_wash": 16,
+            "R3_inst_lead3": 14,
+            "R4_policy_llm": 12,
+            "R5_pos180_dd60": 22,
+            "R6_20cm_ign": 14,
+            "R7_beta": 9,
+            "R8_dual_scenario": 8,
+            "R9_cap_funnel": 0,
+            "R10_anti_chase_dist": 0
+          },
+          "r1_pct": 10.21,
+          "dd60_pct": -38.05,
+          "pos180": 0.064,
+          "amt20_yi": 3.69,
+          "amt_yi": 4.02,
+          "notices_7d": [
+            {
+              "date": "2026-11-24",
+              "type": "其他",
+              "title": "西测测试:关于中证中小投资者服务中心有限责任公司公开征集表决权的公告"
+            },
+            {
+              "date": "2026-11-23",
+              "type": "召开股东大会通知",
+              "title": "西测测试:关于召开2026年第二次临时股东会的通知"
+            },
+            {
+              "date": "2026-11-23",
+              "type": "高管人员任职变动",
+              "title": "西测测试:关于部分独立董事离任暨补选独立董事、董事会专门委员会委员及聘任证券事务代表的公告"
+            },
+            {
+              "date": "2026-11-23",
+              "type": "高管人员任职变动",
+              "title": "西测测试:第三届董事会第十二次会议决议公告"
+            },
+            {
+              "date": "2026-11-23",
+              "type": "独立董事提名人声明",
+              "title": "西测测试:独立董事提名人声明与承诺(张若南)"
+            },
+            {
+              "date": "2026-11-23",
+              "type": "独立董事候选人声明",
+              "title": "西测测试:独立董事候选人声明与承诺(张若南)"
+            },
+            {
+              "date": "2026-11-23",
+              "type": "独立董事候选人声明",
+              "title": "西测测试:独立董事候选人声明与承诺(任海云)"
+            },
+            {
+              "date": "2026-11-23",
+              "type": "独立董事提名人声明",
+              "title": "西测测试:独立董事提名人声明与承诺(任海云)"
+            }
+          ]
+        },
+        {
+          "rank": 2,
+          "ticker": "301086.SZ",
+          "code": "301086",
+          "name": "鸿富瀚",
+          "sw2": "消费电子",
+          "score": 156,
+          "thr": 133,
+          "excess": 23,
+          "passed": true,
+          "close_raw": 96.48,
+          "r20_pct": -22.82,
+          "sweet_lo": 94.55,
+          "sweet_hi": 100.34,
+          "ban_cap_pct": 8,
+          "ban_px": 104.2,
+          "breakdown": {
+            "R1_us_scissors": 9,
+            "R2_light_chip_wash": 16,
+            "R3_inst_lead3": 14,
+            "R4_policy_llm": 0,
+            "R5_pos180_dd60": 22,
+            "R6_20cm_ign": 18,
+            "R7_beta": 9,
+            "R8_dual_scenario": 8,
+            "R9_cap_funnel": 10,
+            "R10_anti_chase_dist": 0
+          },
+          "r1_pct": 20.0,
+          "dd60_pct": -45.18,
+          "pos180": 0.121,
+          "amt20_yi": 4.27,
+          "amt_yi": 4.97,
+          "notices_7d": [
+            {
+              "date": "2026-11-27",
+              "type": "回购进展情况",
+              "title": "鸿富瀚:回购股份事项前十名股东及前十名无限售条件股东持股情况的公告"
+            },
+            {
+              "date": "2026-11-27",
+              "type": "回购预案",
+              "title": "鸿富瀚:回购公司股份方案的公告暨回购报告书"
+            },
+            {
+              "date": "2026-11-27",
+              "type": "董事会决议公告",
+              "title": "鸿富瀚:第三届董事会第十二次会议决议公告"
+            },
+            {
+              "date": "2026-11-25",
+              "type": "高管人员任职变动",
+              "title": "鸿富瀚:第三届董事会第十一次会议决议公告"
+            },
+            {
+              "date": "2026-11-25",
+              "type": "签订协议",
+              "title": "鸿富瀚:关于开立募集资金专户并签署四方监管协议的公告"
+            },
+            {
+              "date": "2026-11-25",
+              "type": "募集资金使用情况报告",
+              "title": "鸿富瀚:关于使用自有资金支付募投项目部分款项并以募集资金等额置换的公告"
+            },
+            {
+              "date": "2026-11-25",
+              "type": "高管人员任职变动",
+              "title": "鸿富瀚:关于变更公司财务总监的公告"
+            },
+            {
+              "date": "2026-11-25",
+              "type": "回购预案",
+              "title": "鸿富瀚:关于控股股东、实际控制人、董事长兼总经理提议公司回购股份的公告"
+            },
+            {
+              "date": "2026-11-25",
+              "type": "保荐/核查意见",
+              "title": "鸿富瀚:中信建投证券股份有限公司关于深圳市鸿富瀚科技股份有限公司使用自有资金支付募投项目部分款项并以募集资金等额置换的核查意见"
+            },
+            {
+              "date": "2026-11-23",
+              "type": "提供/对外担保公告",
+              "title": "鸿富瀚:关于为子公司提供担保的进展公告"
+            }
+          ]
+        },
+        {
+          "rank": 3,
+          "ticker": "688661.SH",
+          "code": "688661",
+          "name": "和林微纳",
+          "sw2": "半导体",
+          "score": 151,
+          "thr": 133,
+          "excess": 18,
+          "passed": true,
+          "close_raw": 51.81,
+          "r20_pct": -28.73,
+          "sweet_lo": 50.77,
+          "sweet_hi": 53.88,
+          "ban_cap_pct": 8,
+          "ban_px": 55.95,
+          "breakdown": {
+            "R1_us_scissors": -14,
+            "R2_light_chip_wash": 16,
+            "R3_inst_lead3": 14,
+            "R4_policy_llm": 12,
+            "R5_pos180_dd60": 22,
+            "R6_20cm_ign": 18,
+            "R7_beta": 9,
+            "R8_dual_scenario": 14,
+            "R9_cap_funnel": 10,
+            "R10_anti_chase_dist": 0
+          },
+          "r1_pct": 18.13,
+          "dd60_pct": -54.21,
+          "pos180": 0.085,
+          "amt20_yi": 3.66,
+          "amt_yi": 4.12,
+          "notices_7d": []
+        },
+        {
+          "rank": 4,
+          "ticker": "300762.SZ",
+          "code": "300762",
+          "name": "上海瀚讯",
+          "sw2": "军工电子Ⅱ",
+          "score": 150,
+          "thr": 133,
+          "excess": 17,
+          "passed": true,
+          "close_raw": 18.83,
+          "r20_pct": -18.48,
+          "sweet_lo": 18.45,
+          "sweet_hi": 19.58,
+          "ban_cap_pct": 8,
+          "ban_px": 20.34,
+          "breakdown": {
+            "R1_us_scissors": 9,
+            "R2_light_chip_wash": 16,
+            "R3_inst_lead3": 14,
+            "R4_policy_llm": 12,
+            "R5_pos180_dd60": 22,
+            "R6_20cm_ign": 14,
+            "R7_beta": 5,
+            "R8_dual_scenario": 8,
+            "R9_cap_funnel": 0,
+            "R10_anti_chase_dist": 0
+          },
+          "r1_pct": 12.49,
+          "dd60_pct": -35.18,
+          "pos180": 0.072,
+          "amt20_yi": 4.77,
+          "amt_yi": 5.51,
+          "notices_7d": []
+        },
+        {
+          "rank": 5,
+          "ticker": "301005.SZ",
+          "code": "301005",
+          "name": "超捷股份",
+          "sw2": "汽车零部件",
+          "score": 148,
+          "thr": 133,
+          "excess": 15,
+          "passed": true,
+          "close_raw": 42.82,
+          "r20_pct": -25.01,
+          "sweet_lo": 41.96,
+          "sweet_hi": 44.53,
+          "ban_cap_pct": 8,
+          "ban_px": 46.25,
+          "breakdown": {
+            "R1_us_scissors": 9,
+            "R2_light_chip_wash": 16,
+            "R3_inst_lead3": 14,
+            "R4_policy_llm": 4,
+            "R5_pos180_dd60": 22,
+            "R6_20cm_ign": 14,
+            "R7_beta": 5,
+            "R8_dual_scenario": 14,
+            "R9_cap_funnel": 0,
+            "R10_anti_chase_dist": 0
+          },
+          "r1_pct": 11.39,
+          "dd60_pct": -38.57,
+          "pos180": 0.053,
+          "amt20_yi": 5.97,
+          "amt_yi": 5.46,
+          "notices_7d": [
+            {
+              "date": "2026-11-23",
+              "type": "公司注册资本变更",
+              "title": "超捷股份:超捷紧固系统(上海)股份有限公司关于完成工商变更登记并换发营业执照的公告"
+            }
+          ]
+        }
+      ]
+    },
+    "rotation_v3": {
+      "macro": {
+        "g1c": false,
+        "rebound_ok": true,
+        "gate_open": false,
+        "n_eligible": 1666,
+        "n_bare_passed": 4
+      },
+      "top5": [
+        {
+          "rank": 1,
+          "ticker": "300829.SZ",
+          "code": "300829",
+          "name": "金丹科技",
+          "sw2": "化学制品",
+          "score": 96,
+          "thr": 91,
+          "excess": 5,
+          "passed": true,
+          "close_raw": 35.36,
+          "r20_pct": 45.28,
+          "sweet_lo": 34.65,
+          "sweet_hi": 36.77,
+          "ban_cap_pct": 5,
+          "ban_px": 37.13,
+          "amt_yi": 15.5,
+          "notices_7d": []
+        },
+        {
+          "rank": 2,
+          "ticker": "301413.SZ",
+          "code": "301413",
+          "name": "安培龙",
+          "sw2": "通用设备",
+          "score": 94,
+          "thr": 91,
+          "excess": 3,
+          "passed": true,
+          "close_raw": 93.9,
+          "r20_pct": 30.63,
+          "sweet_lo": 92.02,
+          "sweet_hi": 97.66,
+          "ban_cap_pct": 5,
+          "ban_px": 98.6,
+          "amt_yi": 18.58,
+          "notices_7d": [
+            {
+              "date": "2026-11-26",
+              "type": "董事会决议公告",
+              "title": "安培龙:第四届董事会第二十一次会议决议公告"
+            },
+            {
+              "date": "2026-11-26",
+              "type": "其他",
+              "title": "安培龙:关于2027年度开展套期保值金融衍生品业务的可行性报告"
+            },
+            {
+              "date": "2026-11-26",
+              "type": "其他",
+              "title": "安培龙:关于董事、高级管理人员薪酬方案的公告"
+            },
+            {
+              "date": "2026-11-26",
+              "type": "投资理财",
+              "title": "安培龙:关于2027年度使用闲置自有资金购买理财产品的公告"
+            },
+            {
+              "date": "2026-11-26",
+              "type": "保荐/核查意见",
+              "title": "安培龙:华泰联合证券有限责任公司关于深圳安培龙科技股份有限公司2027年度向银行等金融机构申请综合授信额度及担保暨关联交易的核查意见"
+            },
+            {
+              "date": "2026-11-26",
+              "type": "保荐/核查意见",
+              "title": "安培龙:华泰联合证券有限责任公司关于深圳安培龙科技股份有限公司2027年度使用闲置自有资金购买理财产品的核查意见"
+            },
+            {
+              "date": "2026-11-26",
+              "type": "借贷",
+              "title": "安培龙:关于2027年度向银行等金融机构申请综合授信额度及担保暨关联交易的公告"
+            },
+            {
+              "date": "2026-11-26",
+              "type": "保荐/核查意见",
+              "title": "安培龙:华泰联合证券有限责任公司关于深圳安培龙科技股份有限公司2027年度开展金融衍生品业务的核查意见"
+            },
+            {
+              "date": "2026-11-26",
+              "type": "其他",
+              "title": "安培龙:关于2027年度开展套期保值金融衍生品业务的公告"
+            },
+            {
+              "date": "2026-11-26",
+              "type": "保荐/核查意见",
+              "title": "安培龙:华泰联合证券有限责任公司关于深圳安培龙科技股份有限公司使用自有资金支付募投项目部分款项及发行费用并以募集资金等额置换的核查意见"
+            },
+            {
+              "date": "2026-11-26",
+              "type": "募集资金使用情况报告",
+              "title": "安培龙:关于使用自有资金支付募投项目部分款项及发行费用并以募集资金等额置换的公告"
+            },
+            {
+              "date": "2026-11-26",
+              "type": "召开股东大会通知",
+              "title": "安培龙:关于召开2026年第四次临时股东会的通知"
+            },
+            {
+              "date": "2026-11-25",
+              "type": "股票交易异常波动",
+              "title": "安培龙:关于股票交易异常波动的公告"
+            }
+          ]
+        },
+        {
+          "rank": 3,
+          "ticker": "301251.SZ",
+          "code": "301251",
+          "name": "威尔高",
+          "sw2": "元件",
+          "score": 94,
+          "thr": 91,
+          "excess": 3,
+          "passed": true,
+          "close_raw": 49.25,
+          "r20_pct": -0.77,
+          "sweet_lo": 48.27,
+          "sweet_hi": 51.22,
+          "ban_cap_pct": 8,
+          "ban_px": 53.19,
+          "amt_yi": 8.06,
+          "notices_7d": []
+        },
+        {
+          "rank": 4,
+          "ticker": "300324.SZ",
+          "code": "300324",
+          "name": "旋极信息",
+          "sw2": "计算机设备",
+          "score": 91,
+          "thr": 91,
+          "excess": 0,
+          "passed": true,
+          "close_raw": 6.05,
+          "r20_pct": 98.36,
+          "sweet_lo": 5.93,
+          "sweet_hi": 6.29,
+          "ban_cap_pct": 5,
+          "ban_px": 6.35,
+          "amt_yi": 30.48,
+          "notices_7d": []
+        },
+        {
+          "rank": 5,
+          "ticker": "301282.SZ",
+          "code": "301282",
+          "name": "金禄电子",
+          "sw2": "元件",
+          "score": 90,
+          "thr": 91,
+          "excess": -1,
+          "passed": false,
+          "close_raw": 41.3,
+          "r20_pct": 29.0,
+          "sweet_lo": 40.47,
+          "sweet_hi": 42.95,
+          "ban_cap_pct": 5,
+          "ban_px": 43.36,
+          "amt_yi": 16.49,
+          "notices_7d": []
+        }
+      ]
+    },
+    "maintrend_v3": {
+      "macro": {
+        "g1b": false,
+        "gate_open": false,
+        "n_eligible": 1666,
+        "n_bare_passed": 0
+      },
+      "top5": [
+        {
+          "rank": 1,
+          "ticker": "301391.SZ",
+          "code": "301391",
+          "name": "卡莱特",
+          "sw2": "计算机设备",
+          "score": 110,
+          "thr": 118,
+          "excess": -8,
+          "passed": false,
+          "close_raw": 68.8,
+          "r20_pct": 108.17,
+          "sweet_lo": 67.42,
+          "sweet_hi": 71.55,
+          "ban_cap_pct": 5,
+          "ban_px": 72.24,
+          "amt_yi": 10.38,
+          "notices_7d": [
+            {
+              "date": "2026-11-23",
+              "type": "募集资金使用情况报告",
+              "title": "卡莱特:关于注销部分募集资金专户的公告"
+            },
+            {
+              "date": "2026-11-20",
+              "type": "法律意见书",
+              "title": "卡莱特:广东信达律师事务所关于卡莱特云科技股份有限公司2026年第一次临时股东会法律意见书"
+            },
+            {
+              "date": "2026-11-20",
+              "type": "股权激励进展公告",
+              "title": "卡莱特:关于2025年股票期权激励计划部分股票期权注销完成的公告"
+            },
+            {
+              "date": "2026-11-20",
+              "type": "股东大会决议公告",
+              "title": "卡莱特:2026年第一次临时股东会决议公告"
+            }
+          ]
+        },
+        {
+          "rank": 2,
+          "ticker": "300893.SZ",
+          "code": "300893",
+          "name": "松原安全",
+          "sw2": "汽车零部件",
+          "score": 104,
+          "thr": 118,
+          "excess": -14,
+          "passed": false,
+          "close_raw": 17.95,
+          "r20_pct": 26.77,
+          "sweet_lo": 17.59,
+          "sweet_hi": 18.67,
+          "ban_cap_pct": 5,
+          "ban_px": 18.85,
+          "amt_yi": 3.78,
+          "notices_7d": [
+            {
+              "date": "2026-11-26",
+              "type": "回购实施公告",
+              "title": "松原安全:关于首次实施回购公司股份的公告"
+            }
+          ]
+        },
+        {
+          "rank": 3,
+          "ticker": "300473.SZ",
+          "code": "300473",
+          "name": "德尔股份",
+          "sw2": "汽车零部件",
+          "score": 103,
+          "thr": 118,
+          "excess": -15,
+          "passed": false,
+          "close_raw": 52.8,
+          "r20_pct": 38.33,
+          "sweet_lo": 51.74,
+          "sweet_hi": 54.91,
+          "ban_cap_pct": 5,
+          "ban_px": 55.44,
+          "amt_yi": 7.46,
+          "notices_7d": []
+        },
+        {
+          "rank": 4,
+          "ticker": "688729.SH",
+          "code": "688729",
+          "name": "屹唐股份",
+          "sw2": "半导体",
+          "score": 103,
+          "thr": 118,
+          "excess": -15,
+          "passed": false,
+          "close_raw": 22.52,
+          "r20_pct": 29.5,
+          "sweet_lo": 22.07,
+          "sweet_hi": 23.42,
+          "ban_cap_pct": 5,
+          "ban_px": 23.65,
+          "amt_yi": 12.96,
+          "notices_7d": []
+        },
+        {
+          "rank": 5,
+          "ticker": "300324.SZ",
+          "code": "300324",
+          "name": "旋极信息",
+          "sw2": "计算机设备",
+          "score": 102,
+          "thr": 118,
+          "excess": -16,
+          "passed": false,
+          "close_raw": 6.05,
+          "r20_pct": 98.36,
+          "sweet_lo": 5.93,
+          "sweet_hi": 6.29,
+          "ban_cap_pct": 5,
+          "ban_px": 6.35,
+          "amt_yi": 30.48,
+          "notices_7d": []
+        }
+      ]
+    }
+  },
+  "gates": {
+    "truncation_20241231": {
+      "cutoff_date": "2024-12-31",
+      "trunc_dates_count": 969,
+      "max_abs_diff": 0.0,
+      "total_trade_mismatches": 0,
+      "per_portfolio": {
+        "POLICY_V3": {
+          "max_abs_diff": 0.0,
+          "mismatches": 0,
+          "n_closed": 9,
+          "n_open": 0
+        },
+        "ROTATION_V3": {
+          "max_abs_diff": 0.0,
+          "mismatches": 0,
+          "n_closed": 20,
+          "n_open": 1
+        },
+        "MAINTREND_V3": {
+          "max_abs_diff": 0.0,
+          "mismatches": 0,
+          "n_closed": 17,
+          "n_open": 0
+        },
+        "SLOT1_POLICY_ROT_V3": {
+          "max_abs_diff": 0.0,
+          "mismatches": 0,
+          "n_closed": 27,
+          "n_open": 1
+        },
+        "DUAL_SLOT_50_50": {
+          "max_abs_diff": 0.0,
+          "mismatches": 0,
+          "n_closed": 44,
+          "n_open": 1
+        },
+        "SINGLE_100_A3B_CTRL": {
+          "max_abs_diff": 0.0,
+          "mismatches": 0,
+          "n_closed": 25,
+          "n_open": 1
+        }
+      },
+      "trunc_export_rss_mb": {
+        "s1": 1292.1,
+        "s2": 1356.5,
+        "s3": 1014.2,
+        "bundle": 223.6
+      },
+      "trunc_sim_rss_mb": 197.1,
+      "elapsed_sec": 92.3,
+      "passed": true
+    },
+    "kline_recon": {
+      "n_trades": 74,
+      "max_rel_err_pct": 1.2e-05,
+      "passed": true
+    },
+    "export_rss_mb": {
+      "s1": 490.4,
+      "s2": 1593.9,
+      "s3": 1163.6,
+      "bundle": 359.8
+    },
+    "sim_rss_mb": 476.6,
+    "live_rss_mb": 1501.3
+  },
+  "total_elapsed_sec": 144.4,
+  "static_audit": {
+    "files_scanned": [
+      "CURRENT_MANIFEST.md",
+      "V3_0_SCORECARD_MANUAL.md",
+      "_v3_live.py",
+      "_v3_md.py",
+      "_v3_seal_sim.py",
+      "monday_20261130_v3_action_card.md",
+      "run_v3_long_term_seal.py",
+      "summary.json",
+      "trades_5y_dual_slot_v3.csv",
+      "trades_5y_maintrend_v3.csv",
+      "trades_5y_policy_v3.csv",
+      "trades_5y_rotation_v3.csv",
+      "trades_5y_slot1_policy_rot_v3.csv",
+      "v3_all_5y_trade_lists.md"
+    ],
+    "forbidden_hits_count": 0,
+    "forbidden_hits": [],
+    "passed": true
+  }
+}

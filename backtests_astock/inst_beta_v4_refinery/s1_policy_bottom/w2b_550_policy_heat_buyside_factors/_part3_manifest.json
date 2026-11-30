@@ -1,0 +1,1242 @@
+[
+  {
+    "factor": "d6_us_map_ret_1d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "Mapped US sector 1d return (us_date < T)",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_map_ret_3d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "Mapped US sector 3d return",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_map_ret_5d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "Mapped US sector 5d return",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_scis_us_minus_sw2_5d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US sector 5d minus A-share SW2 5d scissors",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_scis_us_minus_stk_5d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US sector 5d minus stock 5d scissors",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_map_ret_20d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "Mapped US sector 20d return",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_scis_us_minus_sw2_20d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US sector 20d minus A-share SW2 20d scissors",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_scis_us_minus_stk_20d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US sector 20d minus stock 20d scissors",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_scis_us_stk_20d_x_spk",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US-stock 20d scissors x T0 vol spike",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_map_ret_60d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "Mapped US sector 60d return",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_scis_us_minus_sw2_60d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US sector 60d minus A-share SW2 60d scissors",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_scis_us_sw2_60d_x_prevldr",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US-SW2 60d scissors x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_ext_scissors_x_in_sw2",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US-SW2 60d scissors x intra-SW2 leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_scis_us_minus_stk_60d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US sector 60d minus stock 60d scissors",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_scis_us_stk_60d_x_roe",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US-stock 60d scissors x ROE quality",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_map_accel_5v60",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US mapped sector 5d vs 60d acceleration",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_ai_sync_x_prevldr",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US synced 20d+60d boom x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_map_resilience_dd60",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "Mapped US sector 60d resilience (1 + dd60)",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_ext_dd60_vs_a_dd60_gap",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "External sector near-highs minus A-share stock dd60",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_ext_resilient_x_wrongkill120",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US resilient near-highs x A-share deep dd60 x fund",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_hk_map_ret_1d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "Mapped HK sector 1d return (hk_date < T)",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_hk_map_ret_3d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "Mapped HK sector 3d return",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_hk_map_ret_5d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "Mapped HK sector 5d return",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_scis_hk_minus_sw2_5d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "HK sector 5d minus A-share SW2 5d scissors",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_hk_map_ret_20d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "Mapped HK sector 20d return",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_scis_hk_minus_sw2_20d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "HK sector 20d minus A-share SW2 20d scissors",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_scis_hk_minus_stk_20d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "HK sector 20d minus stock 20d scissors",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_hk_map_accel_3v20",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "HK mapped sector 3d vs 20d inflection",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_hk_tech_turn_x_dd60",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "HK Tech short-term turnaround x 20cm dd60",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_minus_hk_gap20",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US 20d minus HK 20d offshore China liquidity discount",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_minus_hk_gap20_x_growth",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US-HK 20d gap x 20cm prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_hk_map_ret_60d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "Mapped HK sector 60d return",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_scis_hk_minus_sw2_60d",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "HK sector 60d minus A-share SW2 60d scissors",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_hk_map_open_gap_T",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "Mapped HK same-day 09:30 open gap",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_hk_open_gap_x_20cm",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "HK same-day 09:30 gap x 20cm vol spike",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_boom60_x_stk_dd60",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US 60d boom x A-share stock dd60 wrongkill",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_boom20_x_stk_dd60",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US 20d boom x A-share stock dd60 wrongkill",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_boom60_x_prevldr",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US 60d boom x A-share prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_boom60_x_roe_dd60",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US 60d boom x ROE x dd60",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_boom20_x_fund_dd60",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US 20d boom x mutual fund x dd60",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_hk_boom20_x_stk_dd60",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "HK 20d boom x A-share stock dd60",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_hk_boom60_x_prevldr",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "HK 60d boom x A-share prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_ext_dual_boom60_x_wrongkill",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "Dual US+HK 60d boom x A-share wrongkill quality",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_ext_boom_x_cl_yoy",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US 60d boom x A-share contract liabilities YoY",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_ext_boom_x_rd",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US 60d boom x A-share R&D intensity",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_ext_boom_x_20cm_spk",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US 60d boom x 20cm T0 vol spike",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_d6_cross_market_composite",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "Domain 6 composite cross-market scissors & wrongkill",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_hk_tech_3d_lead_x_20cm",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "HK Tech 3d lead x 20cm oversold",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_hk_tech_5d_x_tmt_prevldr",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "HK Tech 5d strength x TMT prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_hk_broad_vs_csi300_3d_x_20cm",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "HK Broad vs CSI300 3d lead x 20cm mr40",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_semi_20d_x_a_semi_dd",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US AI/Semi 20d x A-share Semi dd60",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_semi_60d_x_a_semi_ldr",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US AI/Semi 60d x A-share Semi prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_dcpow_60d_x_a_grid_dd",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US DC-Power 60d x A-share Grid/Power dd60",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_cloud_20d_x_a_sw_dd",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US Cloud/SW 20d x A-share Software dd60",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_adr_5d_lead_x_20cm",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US China ADR 5d lead x 20cm mr40",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_adr_3d_x_prevldr",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US China ADR 3d early bounce x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_pharma_60d_x_a_pharma_dd",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US Pharma 60d x A-share Pharma dd60",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_hk_fin_5d_x_a_brkfin",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "HK Financials 5d x A-share Brk/Fin spike",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_hk_ev_20d_x_a_ev_dd",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "HK EV 20d x A-share Auto/EV dd60",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d6_us_mat_60d_x_a_mat_dd",
+    "domain": "D6_HK_US_CrossMarket_Scissors",
+    "desc": "US Materials 60d x A-share Metals/Chem dd60",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_flag_clean_non_u",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Gate: exclude -U/-UW/-WD unprofitable STAR",
+    "granularity": "binary",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_flag_clean_rev_deduct",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Gate: exclude weak rev & weak deduct-NP + neg preannounce",
+    "granularity": "binary",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_flag_strong_rev10_deduct5",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Gate: strict rev_yoy>=10 & np_yoy>=5 & deduct_NP>0",
+    "granularity": "binary",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_flag_clean_non_monster",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Gate: exclude consecutive one-word & >=4 ZT monsters",
+    "granularity": "binary",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_flag_clean_goodwill_lev",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Gate: exclude ST, goodwill>25%, lev>85%",
+    "granularity": "binary",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_flag_clean_reg_tox_180d",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Gate: zero regulatory toxic/reduction/inquiry notices (2021+)",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_flag_clean_no_unlock_60d",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Gate: zero restricted unlock notices 60d (2021+)",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_flag_clean_no_blowoff_3x",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Gate: exclude T0 blow-off volume >=3x",
+    "granularity": "binary",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_flag_clean_no_blowoff_25x",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Gate: exclude T0 >=2.5x or long upper shadow dist",
+    "granularity": "binary",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_flag_clean_sweet_vol_t0",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Gate: T0 sweet-spot volume 1.1x..3.0x",
+    "granularity": "binary",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_flag_clean_no_overgap",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Gate: exclude T0 gap >= 3.5%",
+    "granularity": "binary",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_flag_clean_oversold_exmicro",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Gate: oversold dd60<=-5% & TMV>=25yi",
+    "granularity": "binary",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_single_no_u_x_ldr",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Base leader minus -U",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_single_no_weak_rd_x_ldr",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Base leader minus weak rev+deduct",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_single_strong_rev10_x_ldr",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Base leader + strict rev>=10 & ded>=5",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_single_no_monster_x_ldr",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Base leader minus one-word monsters",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_single_no_gw_lev_x_ldr",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Base leader minus goodwill/lev mines",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_single_no_reg_tox_x_ldr",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Base leader minus reg_tox/reduction/inquiry (2021+)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_single_no_unlock_x_ldr",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Base leader minus 60d unlock notices (2021+)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_single_no_blowoff3x_x_ldr",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Base leader minus T0 >3x blow-off",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_single_no_overgap_x_ldr",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Base leader minus T0 over-gap >=3.5%",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_single_oversold_exmicro_x_ldr",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Base leader + dd60<=-5% & TMV>=25yi",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_prog_s0_unfiltered_ldr",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Progressive Step 0: unfiltered prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_prog_s1_no_u",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Progressive Step 1: Step0 + no -U",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_prog_s2_no_u_rev_ded",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Progressive Step 2: Step1 + no weak rev/deduct",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_prog_s3_plus_no_monster",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Progressive Step 3: Step2 + no one-word monsters",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_prog_s4_plus_no_gw_lev",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Progressive Step 4: Step3 + no goodwill/lev/ST",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_prog_s5_plus_no_blowoff3x",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Progressive Step 5: Step4 + no T0 >3x blowoff",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_prog_s6_plus_gap_oversold",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Progressive Step 6: Step5 + gap<3.5% & dd60<=-5% & >=25yi",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_prog_s7_all_gates_strict_10y",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Progressive Step 7: strict positive rev & deduct_NP & amt>=1x",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_prog_s7b_all_gates_20cm_boost",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Progressive Step 6 x 20cm boost",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_prog_s7c_all_gates_cl_rd_roe",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Progressive Step 6 with backlog + ROE",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_prog_s7d_all_gates_v2_spk",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Progressive Step 6 with moderate T0 spike",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_prog_s7e_strict_20cm",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Strict Step 7 x 20cm elastic prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_prog_s7f_strict_sweetvol",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Progressive Step 6 + sweet T0 vol 1.1x..3.0x",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_prog_s7g_strict_rev10_ded5",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Progressive Step 6 + rev>=10 & deduct>=5",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_prog_s8_plus_21p_reg_unlock",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Progressive Step 8: Step6 + zero reg_tox & zero unlock (2021+)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_gt7_x_clean6_ldr",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "GT7 trigger x Step6 clean prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_gt7_x_clean7_strict",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "GT7 trigger x Step7 strict clean leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_gt7_x_clean_20cm",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "GT7 trigger x Step6 clean 20cm leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_gt10_x_clean6_ldr",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "GT10 trigger x Step6 clean prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_gt10_x_clean7_strict",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "GT10 trigger x Step7 strict clean leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_gt10_x_clean_20cm",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "GT10 trigger x Step6 clean 20cm leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_cluster_f6_x_clean6_ldr",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "PolicyCluster F6_01 x Step6 clean prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_cluster_f6_x_clean7_strict",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "PolicyCluster F6_01 x Step7 strict clean leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_cluster_f6_x_clean_20cm",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "PolicyCluster F6_01 x Step6 clean 20cm leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_f7_20_x_clean6_ldr",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "F7_20 HeavyPolicyV3 x Step6 clean prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_f7_20_x_clean_20cm",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "F7_20 HeavyPolicyV3 x Step6 clean 20cm leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_s1_eod60_x_clean6_ldr",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "S1_EOD_ge60 trigger x Step6 clean prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_s1_eod60_x_clean7_strict",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "S1_EOD_ge60 trigger x Step7 strict clean leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_s1_eod60_x_clean_cl",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "S1_EOD_ge60 trigger x Step6 clean backlog+ROE",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_tri_x_clean6_ldr",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Research Triangle (dd60<=-8&amt>=1.2&cl>=2) x Step6 clean",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_tri_x_clean7_strict",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Research Triangle x Step7 strict clean",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_tri_x_clean_20cm",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Research Triangle x Step6 clean 20cm",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_4g3_x_clean6_ldr",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "4-Gate >=3 trigger x Step6 clean prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_any_golden_x_clean6",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Any Golden Trigger x Step6 clean leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_any_golden_x_clean7",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Any Golden Trigger x Step7 strict clean",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_any_golden_x_clean_20cm",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Any Golden Trigger x Step6 clean 20cm",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_any_golden_x_clean_sw2",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Any Golden Trigger x Step6 clean intra-SW2",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_any_golden_x_clean_cl",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Any Golden Trigger x Step6 clean backlog+ROE",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_any_golden_x_clean8_21p",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Any Golden Trigger x Step8 (zero reg_tox+unlock, 2021+)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_clean6_x_not_hot_mkt",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Step6 clean leader x non-overheated market (CSI300_20d<8%)",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_clean6_x_cl10_intensity",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Step6 clean leader x causal policy cluster intensity",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_clean6_x_rwt5_intensity",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Step6 clean leader x authority rescue weight 5d",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d7_clean_golden_master_score",
+    "domain": "D7_PolicyTrigger_Gate_Combos",
+    "desc": "Domain 7 Master Clean Golden Trigger Composite",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4b_br_cov_surge_15v45",
+    "domain": "D4B_BrokerReports_Coverage_PIT",
+    "desc": "Broker report 15d surge vs prior 45d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4b_br_cov_cnt_30d",
+    "domain": "D4B_BrokerReports_Coverage_PIT",
+    "desc": "Broker reports 30d log count (2021+)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4b_br_cs_share_30d",
+    "domain": "D4B_BrokerReports_Coverage_PIT",
+    "desc": "Broker report de-drifted 30d cross-sectional share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4b_br_cov_x_20cm_spk",
+    "domain": "D4B_BrokerReports_Coverage_PIT",
+    "desc": "Broker coverage 30d x 20cm T0 vol spike",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4b_br_cov_surge_30v90",
+    "domain": "D4B_BrokerReports_Coverage_PIT",
+    "desc": "Broker report 30d surge vs prior 90d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4b_br_cov_surge_x_prevldr",
+    "domain": "D4B_BrokerReports_Coverage_PIT",
+    "desc": "Broker coverage 30v90 surge x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4b_br_cov_cnt_60d",
+    "domain": "D4B_BrokerReports_Coverage_PIT",
+    "desc": "Broker reports 60d log count (2021+)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4b_br_first_cov_30d",
+    "domain": "D4B_BrokerReports_Coverage_PIT",
+    "desc": "Broker first-coverage count 30d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4b_br_first_cov_x_dd60",
+    "domain": "D4B_BrokerReports_Coverage_PIT",
+    "desc": "Broker first-coverage x stock dd60",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4b_br_first_cov_x_clean6",
+    "domain": "D4B_BrokerReports_Coverage_PIT",
+    "desc": "Broker surge+first_cov x Step6 mine-free shield",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4b_br_first_cov_60d",
+    "domain": "D4B_BrokerReports_Coverage_PIT",
+    "desc": "Broker first-coverage count 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4b_br_rating_buy_ratio_60d",
+    "domain": "D4B_BrokerReports_Coverage_PIT",
+    "desc": "Broker Buy minus Neutral/Sell ratio 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4b_br_eps_y1_rev_60v120",
+    "domain": "D4B_BrokerReports_Coverage_PIT",
+    "desc": "Broker consensus EPS_y1 revision 60d vs prior 120d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4b_br_eps_rev_x_dd60",
+    "domain": "D4B_BrokerReports_Coverage_PIT",
+    "desc": "Broker EPS_y1 upward revision x stock dd60",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4b_br_distinct_org_30d",
+    "domain": "D4B_BrokerReports_Coverage_PIT",
+    "desc": "Distinct brokerages covering stock over 30d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4c_ir_ind_stk_cov_30d",
+    "domain": "D4C_IndustryReports_ConceptBiz_PIT",
+    "desc": "Industry-tagged broker reports stock 30d log count (2021+)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4c_ir_ind_stk_surge_30v90",
+    "domain": "D4C_IndustryReports_ConceptBiz_PIT",
+    "desc": "Industry-tagged broker reports stock 30d surge vs 90d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4c_ir_ind_stk_surge_x_prevldr",
+    "domain": "D4C_IndustryReports_ConceptBiz_PIT",
+    "desc": "Industry-tagged stock 30v90 surge x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4c_ir_ind_first_cov_30d",
+    "domain": "D4C_IndustryReports_ConceptBiz_PIT",
+    "desc": "Industry-tagged broker first-coverage count 30d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4c_ir_ind_buy_minus_neg_60d",
+    "domain": "D4C_IndustryReports_ConceptBiz_PIT",
+    "desc": "Industry-tagged broker Buy minus Neutral/Sell ratio 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4c_ir_ind_sw2_share_20d",
+    "domain": "D4C_IndustryReports_ConceptBiz_PIT",
+    "desc": "SW2 industry-report de-drifted 20d share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4c_ir_ind_sw2_surge_20v60",
+    "domain": "D4C_IndustryReports_ConceptBiz_PIT",
+    "desc": "SW2 industry-report 20d/60d share surge",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4c_ir_ind_sw2_surge_x_dd60",
+    "domain": "D4C_IndustryReports_ConceptBiz_PIT",
+    "desc": "SW2 industry-report 20v60 surge x stock dd60",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4c_kpl_concept_add_60d",
+    "domain": "D4C_IndustryReports_ConceptBiz_PIT",
+    "desc": "KPL first-add concept count 60d (PIT non-imputed)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4c_kpl_emerging_add_60d",
+    "domain": "D4C_IndustryReports_ConceptBiz_PIT",
+    "desc": "KPL emerging-year new concept count 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4c_kpl_emerging_x_20cm_spk",
+    "domain": "D4C_IndustryReports_ConceptBiz_PIT",
+    "desc": "KPL emerging concept 60d x 20cm T0 vol spike",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4c_ir_concept_first_30d",
+    "domain": "D4C_IndustryReports_ConceptBiz_PIT",
+    "desc": "Broker report first concept mention count 30d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4c_ir_concept_x_dd60",
+    "domain": "D4C_IndustryReports_ConceptBiz_PIT",
+    "desc": "Broker report first concept mention x stock dd60",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4c_mainop_hardtech_rev_pct",
+    "domain": "D4C_IndustryReports_ConceptBiz_PIT",
+    "desc": "MAINOP PIT hardtech/AI/chip/grid product revenue share (0-1)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d4c_mainop_top_gm_x_ht_rev",
+    "domain": "D4C_IndustryReports_ConceptBiz_PIT",
+    "desc": "MAINOP max product GM x hardtech rev share x dd60",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  }
+]

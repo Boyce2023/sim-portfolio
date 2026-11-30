@@ -1,0 +1,258 @@
+[
+  {
+    "factor": "d5_pol_wrongkill_base_no_u",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "D5 Stage1: Wrongkill prev-leader excluding -U/ST/neg-preann",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_pol_wrongkill_x_br_dense60",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "D5 Stage2: Stage1 + >=2 broker reports in 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_pol_wrongkill_x_br_eps_intact",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "D5 Stage3: Stage2 + EPS intact (>=-5%) & zero miss",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_pol_wrongkill_x_br_intact_20cm",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "D5 Stage4: Stage3 + 20cm boost + sweet vol + gap<3.5%",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_pol_wrongkill_x_br_any_20cm",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "D5 Stage4b: >=1 intact broker + 20cm + sweet vol + gap<3.5%",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_pol_wrongkill_x_fc_confirm",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "D5: Wrongkill + 60d first-coverage & EPS intact",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_pol_wrongkill_x_top_org",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "D5: Wrongkill + Top-18 broker intact coverage",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_pol_wrongkill_x_cold_breakout",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "D5: Wrongkill + cold-start broker breakout",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_pol_wrongkill_x_anti_crowd",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "D5: Wrongkill + sweet-spot 2..10 brokers (anti-crowding)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_pol_20cm_oversold_x_br_intact",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "D5: 20cm deep oversold + intact broker coverage",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_f6_16_x_wrongkill_br_intact",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "F6_16 trigger x wrongkill + dense intact broker",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_f6_16_x_wrongkill_br_20cm",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "F6_16 trigger x wrongkill + 20cm + dense intact broker",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_v3pol_x_wrongkill_br_intact",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "V3Pol_Combo trigger x wrongkill + dense intact broker",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_v3pol_x_wrongkill_br_20cm",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "V3Pol_Combo trigger x wrongkill + 20cm + dense intact broker",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_s1_eod60_x_wrongkill_br_intact",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "S1_EOD_ge60 trigger x wrongkill + dense intact broker",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_s1_eod60_x_wrongkill_br_20cm",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "S1_EOD_ge60 trigger x wrongkill + 20cm + dense intact broker",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_f6_01_x_wrongkill_br_intact",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "F6_01 trigger x wrongkill + dense intact broker",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_golden_x_wrongkill_br_intact",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "Any Golden Trigger x wrongkill + dense intact broker",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_golden_x_wrongkill_br_20cm",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "Any Golden Trigger x wrongkill + 20cm + dense intact broker",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_pol_wrongkill_x_br_lead_ice",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "D5: Wrongkill + intact broker + non-crowded retail",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_f6_16_x_br_lead_ice",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "F6_16 trigger x intact broker lead over retail",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_v3pol_x_br_lead_ice",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "V3Pol_Combo trigger x intact broker lead over retail",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_pol_wrongkill_x_ind_rep",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "D5: Wrongkill + intact broker + SW2 industry report surge",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_pol_anti_ind_poison",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "D5 Wave5: Wrongkill + intact broker excluding SW2 p95 ind poison",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_golden_master_composite",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "W2C Master Policy Bottom x Broker/EPS/Concept Composite",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_pol_wrongkill_x_kpl_clean",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "D5: Wrongkill + clean non-stamp KPL new concept 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_pol_wrongkill_x_mainop_gm",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "D5: Wrongkill + intact broker + MAINOP gross margin",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_pol_concept_x_br_x_ir_tri",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "D5: Wrongkill + intact broker + KPL concept + SW2 IR",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_f6_16_x_kpl_clean_br",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "F6_16 trigger x clean KPL concept + intact broker",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_v3pol_x_kpl_clean_br",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "V3Pol_Combo trigger x clean KPL concept + intact broker",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_s1_eod60_x_kpl_clean_br",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "S1_EOD_ge60 trigger x clean KPL concept + intact broker",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d5_pol_low_kpl_core_prod30",
+    "domain": "D5_PolicyBottom_Broker_Concept_Resonance",
+    "desc": "D5 Wave5: Wrongkill + clean KPL first-add + core product >=30%",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  }
+]

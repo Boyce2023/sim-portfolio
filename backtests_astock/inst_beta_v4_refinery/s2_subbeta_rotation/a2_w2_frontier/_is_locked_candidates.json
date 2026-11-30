@@ -1,0 +1,1626 @@
+{
+  "locked_rule": "Strictly selected from IS (2016-2023) before loading 2024-2026",
+  "single_configs": [
+    {
+      "config_id": "S2_SHD_A_R8F40_F15",
+      "gap_lo": -0.035,
+      "gap_hi": 0.05,
+      "use_w6": true,
+      "use_ind_exit": true,
+      "enable_m2a": true,
+      "enable_m2b": false,
+      "enable_m3": false,
+      "enable_mtmt": false,
+      "mtmt_in_bear": true,
+      "bear_cut_weak": false,
+      "m1": {
+        "pe_max": 90.0,
+        "r20_max": 0.18,
+        "r5_max": 0.06,
+        "pma_min": 0.4,
+        "score_min": 0.95,
+        "w_sec": 0.45
+      },
+      "m2a": {
+        "pe_max": 80.0,
+        "r20_max": 0.16,
+        "r5_max": 0.05,
+        "score_min": 1.25
+      },
+      "m2b": {
+        "pe_max": 70.0,
+        "r20_max": 0.1,
+        "r5_max": 0.04,
+        "score_min": 0.6
+      },
+      "m3": {
+        "score_min": 9.9
+      },
+      "mtmt": {
+        "score_min": 0.85,
+        "req_ab10": false
+      },
+      "slots": {
+        "MODE_1_UNIPOLAR": {
+          "max_s": 2,
+          "w_slot": 0.5,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2A_BULL": {
+          "max_s": 2,
+          "w_slot": 0.5,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2B_CHOP": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_TMT_OVERSOLD": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_3_PHARMA": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_CONS": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_DIV": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        }
+      },
+      "exits": {
+        "MODE_1_UNIPOLAR": {
+          "type": "AsymTail",
+          "chk_day": 18,
+          "promo_ret": 0.01,
+          "floor_ret": 0.03,
+          "trail": 0.15,
+          "max_hold": 75,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.15,
+          "ratch_trig": 0.08,
+          "ratch_floor": 0.04,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_2A_BULL": {
+          "type": "Fixed",
+          "H": 15,
+          "sniper_min_ret": 0.12
+        },
+        "MODE_2B_CHOP": {
+          "type": "AsymTail",
+          "chk_day": 10,
+          "promo_ret": 0.02,
+          "floor_ret": 0.02,
+          "trail": 0.1,
+          "max_hold": 25,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.1,
+          "ratch_trig": 0.06,
+          "ratch_floor": 0.03,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_TMT_OVERSOLD": {
+          "type": "Fixed",
+          "H": 8,
+          "sniper_min_ret": 0.1
+        },
+        "MODE_3_PHARMA": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_CONS": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_DIV": {
+          "type": "Fixed",
+          "H": 5
+        }
+      },
+      "mtmt_stab_r5": -0.02,
+      "tier": "Shield"
+    },
+    {
+      "config_id": "S2_SHD_B_R8F40_F20",
+      "gap_lo": -0.035,
+      "gap_hi": 0.05,
+      "use_w6": true,
+      "use_ind_exit": true,
+      "enable_m2a": true,
+      "enable_m2b": false,
+      "enable_m3": false,
+      "enable_mtmt": false,
+      "mtmt_in_bear": true,
+      "bear_cut_weak": false,
+      "m1": {
+        "pe_max": 90.0,
+        "r20_max": 0.18,
+        "r5_max": 0.06,
+        "pma_min": 0.4,
+        "score_min": 0.95,
+        "w_sec": 0.45
+      },
+      "m2a": {
+        "pe_max": 80.0,
+        "r20_max": 0.16,
+        "r5_max": 0.05,
+        "score_min": 1.25
+      },
+      "m2b": {
+        "pe_max": 70.0,
+        "r20_max": 0.1,
+        "r5_max": 0.04,
+        "score_min": 0.6
+      },
+      "m3": {
+        "score_min": 9.9
+      },
+      "mtmt": {
+        "score_min": 0.85,
+        "req_ab10": false
+      },
+      "slots": {
+        "MODE_1_UNIPOLAR": {
+          "max_s": 2,
+          "w_slot": 0.5,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2A_BULL": {
+          "max_s": 2,
+          "w_slot": 0.5,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2B_CHOP": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_TMT_OVERSOLD": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_3_PHARMA": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_CONS": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_DIV": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        }
+      },
+      "exits": {
+        "MODE_1_UNIPOLAR": {
+          "type": "AsymTail",
+          "chk_day": 18,
+          "promo_ret": 0.01,
+          "floor_ret": 0.03,
+          "trail": 0.15,
+          "max_hold": 75,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.15,
+          "ratch_trig": 0.08,
+          "ratch_floor": 0.04,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_2A_BULL": {
+          "type": "Fixed",
+          "H": 20,
+          "sniper_min_ret": 0.14
+        },
+        "MODE_2B_CHOP": {
+          "type": "AsymTail",
+          "chk_day": 10,
+          "promo_ret": 0.02,
+          "floor_ret": 0.02,
+          "trail": 0.1,
+          "max_hold": 25,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.1,
+          "ratch_trig": 0.06,
+          "ratch_floor": 0.03,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_TMT_OVERSOLD": {
+          "type": "Fixed",
+          "H": 8,
+          "sniper_min_ret": 0.1
+        },
+        "MODE_3_PHARMA": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_CONS": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_DIV": {
+          "type": "Fixed",
+          "H": 5
+        }
+      },
+      "mtmt_stab_r5": -0.02,
+      "tier": "Shield"
+    },
+    {
+      "config_id": "S2_SHD_C_R8F40_F15_M3",
+      "gap_lo": -0.035,
+      "gap_hi": 0.05,
+      "use_w6": true,
+      "use_ind_exit": true,
+      "enable_m2a": true,
+      "enable_m2b": false,
+      "enable_m3": true,
+      "enable_mtmt": false,
+      "mtmt_in_bear": true,
+      "bear_cut_weak": false,
+      "m1": {
+        "pe_max": 90.0,
+        "r20_max": 0.18,
+        "r5_max": 0.06,
+        "pma_min": 0.4,
+        "score_min": 0.95,
+        "w_sec": 0.45
+      },
+      "m2a": {
+        "pe_max": 80.0,
+        "r20_max": 0.16,
+        "r5_max": 0.05,
+        "score_min": 1.25
+      },
+      "m2b": {
+        "pe_max": 70.0,
+        "r20_max": 0.1,
+        "r5_max": 0.04,
+        "score_min": 0.6
+      },
+      "m3": {
+        "score_min": 0.5
+      },
+      "mtmt": {
+        "score_min": 0.85,
+        "req_ab10": false
+      },
+      "slots": {
+        "MODE_1_UNIPOLAR": {
+          "max_s": 2,
+          "w_slot": 0.5,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2A_BULL": {
+          "max_s": 2,
+          "w_slot": 0.5,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2B_CHOP": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_TMT_OVERSOLD": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_3_PHARMA": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_CONS": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_DIV": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        }
+      },
+      "exits": {
+        "MODE_1_UNIPOLAR": {
+          "type": "AsymTail",
+          "chk_day": 18,
+          "promo_ret": 0.01,
+          "floor_ret": 0.03,
+          "trail": 0.15,
+          "max_hold": 75,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.15,
+          "ratch_trig": 0.08,
+          "ratch_floor": 0.04,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_2A_BULL": {
+          "type": "Fixed",
+          "H": 15,
+          "sniper_min_ret": 0.12
+        },
+        "MODE_2B_CHOP": {
+          "type": "AsymTail",
+          "chk_day": 10,
+          "promo_ret": 0.02,
+          "floor_ret": 0.02,
+          "trail": 0.1,
+          "max_hold": 25,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.1,
+          "ratch_trig": 0.06,
+          "ratch_floor": 0.03,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_TMT_OVERSOLD": {
+          "type": "Fixed",
+          "H": 8,
+          "sniper_min_ret": 0.1
+        },
+        "MODE_3_PHARMA": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_CONS": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_DIV": {
+          "type": "Fixed",
+          "H": 5
+        }
+      },
+      "mtmt_stab_r5": -0.02,
+      "tier": "Shield"
+    },
+    {
+      "config_id": "S2_SHD_D_R8F40_F15_TMT",
+      "gap_lo": -0.035,
+      "gap_hi": 0.05,
+      "use_w6": true,
+      "use_ind_exit": true,
+      "enable_m2a": true,
+      "enable_m2b": false,
+      "enable_m3": false,
+      "enable_mtmt": true,
+      "mtmt_in_bear": true,
+      "bear_cut_weak": false,
+      "m1": {
+        "pe_max": 90.0,
+        "r20_max": 0.18,
+        "r5_max": 0.06,
+        "pma_min": 0.4,
+        "score_min": 0.95,
+        "w_sec": 0.45
+      },
+      "m2a": {
+        "pe_max": 80.0,
+        "r20_max": 0.16,
+        "r5_max": 0.05,
+        "score_min": 1.25
+      },
+      "m2b": {
+        "pe_max": 70.0,
+        "r20_max": 0.1,
+        "r5_max": 0.04,
+        "score_min": 0.6
+      },
+      "m3": {
+        "score_min": 9.9
+      },
+      "mtmt": {
+        "score_min": 0.85,
+        "req_ab10": false
+      },
+      "slots": {
+        "MODE_1_UNIPOLAR": {
+          "max_s": 2,
+          "w_slot": 0.5,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2A_BULL": {
+          "max_s": 2,
+          "w_slot": 0.5,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2B_CHOP": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_TMT_OVERSOLD": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_3_PHARMA": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_CONS": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_DIV": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        }
+      },
+      "exits": {
+        "MODE_1_UNIPOLAR": {
+          "type": "AsymTail",
+          "chk_day": 18,
+          "promo_ret": 0.01,
+          "floor_ret": 0.03,
+          "trail": 0.15,
+          "max_hold": 75,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.15,
+          "ratch_trig": 0.08,
+          "ratch_floor": 0.04,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_2A_BULL": {
+          "type": "Fixed",
+          "H": 15,
+          "sniper_min_ret": 0.12
+        },
+        "MODE_2B_CHOP": {
+          "type": "AsymTail",
+          "chk_day": 10,
+          "promo_ret": 0.02,
+          "floor_ret": 0.02,
+          "trail": 0.1,
+          "max_hold": 25,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.1,
+          "ratch_trig": 0.06,
+          "ratch_floor": 0.03,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_TMT_OVERSOLD": {
+          "type": "Fixed",
+          "H": 8,
+          "sniper_min_ret": 0.1
+        },
+        "MODE_3_PHARMA": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_CONS": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_DIV": {
+          "type": "Fixed",
+          "H": 5
+        }
+      },
+      "mtmt_stab_r5": -0.02,
+      "tier": "Shield"
+    },
+    {
+      "config_id": "S2_BAL_A_B100_F15",
+      "gap_lo": -0.035,
+      "gap_hi": 0.05,
+      "use_w6": true,
+      "use_ind_exit": true,
+      "enable_m2a": true,
+      "enable_m2b": false,
+      "enable_m3": false,
+      "enable_mtmt": false,
+      "mtmt_in_bear": true,
+      "bear_cut_weak": false,
+      "m1": {
+        "pe_max": 90.0,
+        "r20_max": 0.18,
+        "r5_max": 0.06,
+        "pma_min": 0.4,
+        "score_min": 0.95,
+        "w_sec": 0.45
+      },
+      "m2a": {
+        "pe_max": 80.0,
+        "r20_max": 0.16,
+        "r5_max": 0.05,
+        "score_min": 1.25
+      },
+      "m2b": {
+        "pe_max": 70.0,
+        "r20_max": 0.1,
+        "r5_max": 0.04,
+        "score_min": 0.6
+      },
+      "m3": {
+        "score_min": 9.9
+      },
+      "mtmt": {
+        "score_min": 0.85,
+        "req_ab10": false
+      },
+      "slots": {
+        "MODE_1_UNIPOLAR": {
+          "max_s": 2,
+          "w_slot": 0.5,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2A_BULL": {
+          "max_s": 2,
+          "w_slot": 0.5,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2B_CHOP": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_TMT_OVERSOLD": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_3_PHARMA": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_CONS": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_DIV": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        }
+      },
+      "exits": {
+        "MODE_1_UNIPOLAR": {
+          "type": "AsymTail",
+          "chk_day": 20,
+          "promo_ret": 0.02,
+          "floor_ret": 0.03,
+          "trail": 0.18,
+          "max_hold": 100,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.18,
+          "ratch_trig": 0.1,
+          "ratch_floor": 0.045,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_2A_BULL": {
+          "type": "Fixed",
+          "H": 15,
+          "sniper_min_ret": 0.12
+        },
+        "MODE_2B_CHOP": {
+          "type": "AsymTail",
+          "chk_day": 10,
+          "promo_ret": 0.02,
+          "floor_ret": 0.02,
+          "trail": 0.1,
+          "max_hold": 25,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.1,
+          "ratch_trig": 0.06,
+          "ratch_floor": 0.03,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_TMT_OVERSOLD": {
+          "type": "Fixed",
+          "H": 8,
+          "sniper_min_ret": 0.1
+        },
+        "MODE_3_PHARMA": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_CONS": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_DIV": {
+          "type": "Fixed",
+          "H": 5
+        }
+      },
+      "mtmt_stab_r5": -0.02,
+      "tier": "Balanced"
+    },
+    {
+      "config_id": "S2_BAL_B_B100_F20S3",
+      "gap_lo": -0.035,
+      "gap_hi": 0.05,
+      "use_w6": true,
+      "use_ind_exit": true,
+      "enable_m2a": true,
+      "enable_m2b": false,
+      "enable_m3": false,
+      "enable_mtmt": false,
+      "mtmt_in_bear": true,
+      "bear_cut_weak": false,
+      "m1": {
+        "pe_max": 90.0,
+        "r20_max": 0.18,
+        "r5_max": 0.06,
+        "pma_min": 0.4,
+        "score_min": 0.95,
+        "w_sec": 0.45
+      },
+      "m2a": {
+        "pe_max": 80.0,
+        "r20_max": 0.16,
+        "r5_max": 0.05,
+        "score_min": 1.2
+      },
+      "m2b": {
+        "pe_max": 70.0,
+        "r20_max": 0.1,
+        "r5_max": 0.04,
+        "score_min": 0.6
+      },
+      "m3": {
+        "score_min": 9.9
+      },
+      "mtmt": {
+        "score_min": 0.85,
+        "req_ab10": false
+      },
+      "slots": {
+        "MODE_1_UNIPOLAR": {
+          "max_s": 2,
+          "w_slot": 0.5,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2A_BULL": {
+          "max_s": 3,
+          "w_slot": 0.333,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2B_CHOP": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_TMT_OVERSOLD": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_3_PHARMA": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_CONS": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_DIV": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        }
+      },
+      "exits": {
+        "MODE_1_UNIPOLAR": {
+          "type": "AsymTail",
+          "chk_day": 20,
+          "promo_ret": 0.02,
+          "floor_ret": 0.03,
+          "trail": 0.18,
+          "max_hold": 100,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.18,
+          "ratch_trig": 0.1,
+          "ratch_floor": 0.045,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_2A_BULL": {
+          "type": "Fixed",
+          "H": 20,
+          "sniper_min_ret": 0.14
+        },
+        "MODE_2B_CHOP": {
+          "type": "AsymTail",
+          "chk_day": 10,
+          "promo_ret": 0.02,
+          "floor_ret": 0.02,
+          "trail": 0.1,
+          "max_hold": 25,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.1,
+          "ratch_trig": 0.06,
+          "ratch_floor": 0.03,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_TMT_OVERSOLD": {
+          "type": "Fixed",
+          "H": 8,
+          "sniper_min_ret": 0.1
+        },
+        "MODE_3_PHARMA": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_CONS": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_DIV": {
+          "type": "Fixed",
+          "H": 5
+        }
+      },
+      "mtmt_stab_r5": -0.02,
+      "tier": "Balanced"
+    },
+    {
+      "config_id": "S2_BST_A_B100_F15",
+      "gap_lo": -0.035,
+      "gap_hi": 0.05,
+      "use_w6": true,
+      "use_ind_exit": true,
+      "enable_m2a": true,
+      "enable_m2b": false,
+      "enable_m3": false,
+      "enable_mtmt": false,
+      "mtmt_in_bear": true,
+      "bear_cut_weak": false,
+      "m1": {
+        "pe_max": 90.0,
+        "r20_max": 0.18,
+        "r5_max": 0.06,
+        "pma_min": 0.4,
+        "score_min": 0.6,
+        "w_sec": 0.45
+      },
+      "m2a": {
+        "pe_max": 80.0,
+        "r20_max": 0.16,
+        "r5_max": 0.05,
+        "score_min": 1.25
+      },
+      "m2b": {
+        "pe_max": 70.0,
+        "r20_max": 0.1,
+        "r5_max": 0.04,
+        "score_min": 0.6
+      },
+      "m3": {
+        "score_min": 9.9
+      },
+      "mtmt": {
+        "score_min": 0.85,
+        "req_ab10": false
+      },
+      "slots": {
+        "MODE_1_UNIPOLAR": {
+          "max_s": 1,
+          "w_slot": 1.0,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2A_BULL": {
+          "max_s": 2,
+          "w_slot": 0.5,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2B_CHOP": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_TMT_OVERSOLD": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_3_PHARMA": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_CONS": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_DIV": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        }
+      },
+      "exits": {
+        "MODE_1_UNIPOLAR": {
+          "type": "AsymTail",
+          "chk_day": 20,
+          "promo_ret": 0.02,
+          "floor_ret": 0.03,
+          "trail": 0.18,
+          "max_hold": 100,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.18,
+          "ratch_trig": 0.1,
+          "ratch_floor": 0.045,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_2A_BULL": {
+          "type": "Fixed",
+          "H": 15,
+          "sniper_min_ret": 0.12
+        },
+        "MODE_2B_CHOP": {
+          "type": "AsymTail",
+          "chk_day": 10,
+          "promo_ret": 0.02,
+          "floor_ret": 0.02,
+          "trail": 0.1,
+          "max_hold": 25,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.1,
+          "ratch_trig": 0.06,
+          "ratch_floor": 0.03,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_TMT_OVERSOLD": {
+          "type": "Fixed",
+          "H": 8,
+          "sniper_min_ret": 0.1
+        },
+        "MODE_3_PHARMA": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_CONS": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_DIV": {
+          "type": "Fixed",
+          "H": 5
+        }
+      },
+      "mtmt_stab_r5": -0.02,
+      "tier": "Burst"
+    },
+    {
+      "config_id": "S2_BST_B_B110_F15",
+      "gap_lo": -0.035,
+      "gap_hi": 0.05,
+      "use_w6": true,
+      "use_ind_exit": true,
+      "enable_m2a": true,
+      "enable_m2b": false,
+      "enable_m3": false,
+      "enable_mtmt": false,
+      "mtmt_in_bear": true,
+      "bear_cut_weak": false,
+      "m1": {
+        "pe_max": 90.0,
+        "r20_max": 0.18,
+        "r5_max": 0.06,
+        "pma_min": 0.4,
+        "score_min": 0.6,
+        "w_sec": 0.45
+      },
+      "m2a": {
+        "pe_max": 80.0,
+        "r20_max": 0.16,
+        "r5_max": 0.05,
+        "score_min": 1.25
+      },
+      "m2b": {
+        "pe_max": 70.0,
+        "r20_max": 0.1,
+        "r5_max": 0.04,
+        "score_min": 0.6
+      },
+      "m3": {
+        "score_min": 9.9
+      },
+      "mtmt": {
+        "score_min": 0.85,
+        "req_ab10": false
+      },
+      "slots": {
+        "MODE_1_UNIPOLAR": {
+          "max_s": 1,
+          "w_slot": 1.0,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2A_BULL": {
+          "max_s": 2,
+          "w_slot": 0.5,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2B_CHOP": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_TMT_OVERSOLD": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_3_PHARMA": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_CONS": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_DIV": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        }
+      },
+      "exits": {
+        "MODE_1_UNIPOLAR": {
+          "type": "AsymTail",
+          "chk_day": 20,
+          "promo_ret": 0.02,
+          "floor_ret": 0.03,
+          "trail": 0.18,
+          "max_hold": 110,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.18,
+          "ratch_trig": 0.1,
+          "ratch_floor": 0.045,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_2A_BULL": {
+          "type": "Fixed",
+          "H": 15,
+          "sniper_min_ret": 0.12
+        },
+        "MODE_2B_CHOP": {
+          "type": "AsymTail",
+          "chk_day": 10,
+          "promo_ret": 0.02,
+          "floor_ret": 0.02,
+          "trail": 0.1,
+          "max_hold": 25,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.1,
+          "ratch_trig": 0.06,
+          "ratch_floor": 0.03,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_TMT_OVERSOLD": {
+          "type": "Fixed",
+          "H": 8,
+          "sniper_min_ret": 0.1
+        },
+        "MODE_3_PHARMA": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_CONS": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_DIV": {
+          "type": "Fixed",
+          "H": 5
+        }
+      },
+      "mtmt_stab_r5": -0.02,
+      "tier": "Burst"
+    },
+    {
+      "config_id": "S2_BST_C_B105_T20",
+      "gap_lo": -0.035,
+      "gap_hi": 0.05,
+      "use_w6": true,
+      "use_ind_exit": true,
+      "enable_m2a": true,
+      "enable_m2b": false,
+      "enable_m3": false,
+      "enable_mtmt": false,
+      "mtmt_in_bear": true,
+      "bear_cut_weak": false,
+      "m1": {
+        "pe_max": 90.0,
+        "r20_max": 0.18,
+        "r5_max": 0.06,
+        "pma_min": 0.4,
+        "score_min": 0.6,
+        "w_sec": 0.45
+      },
+      "m2a": {
+        "pe_max": 80.0,
+        "r20_max": 0.16,
+        "r5_max": 0.05,
+        "score_min": 1.25
+      },
+      "m2b": {
+        "pe_max": 70.0,
+        "r20_max": 0.1,
+        "r5_max": 0.04,
+        "score_min": 0.6
+      },
+      "m3": {
+        "score_min": 9.9
+      },
+      "mtmt": {
+        "score_min": 0.85,
+        "req_ab10": false
+      },
+      "slots": {
+        "MODE_1_UNIPOLAR": {
+          "max_s": 1,
+          "w_slot": 1.0,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2A_BULL": {
+          "max_s": 2,
+          "w_slot": 0.5,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2B_CHOP": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_TMT_OVERSOLD": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_3_PHARMA": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_CONS": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_DIV": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        }
+      },
+      "exits": {
+        "MODE_1_UNIPOLAR": {
+          "type": "AsymTail",
+          "chk_day": 20,
+          "promo_ret": 0.02,
+          "floor_ret": 0.03,
+          "trail": 0.2,
+          "max_hold": 105,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.2,
+          "ratch_trig": 0.12,
+          "ratch_floor": 0.05,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_2A_BULL": {
+          "type": "Fixed",
+          "H": 15,
+          "sniper_min_ret": 0.12
+        },
+        "MODE_2B_CHOP": {
+          "type": "AsymTail",
+          "chk_day": 10,
+          "promo_ret": 0.02,
+          "floor_ret": 0.02,
+          "trail": 0.1,
+          "max_hold": 25,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.1,
+          "ratch_trig": 0.06,
+          "ratch_floor": 0.03,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_TMT_OVERSOLD": {
+          "type": "Fixed",
+          "H": 8,
+          "sniper_min_ret": 0.1
+        },
+        "MODE_3_PHARMA": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_CONS": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_DIV": {
+          "type": "Fixed",
+          "H": 5
+        }
+      },
+      "mtmt_stab_r5": -0.02,
+      "tier": "Burst"
+    },
+    {
+      "config_id": "S2_BST_D_B90_T16_M3",
+      "gap_lo": -0.035,
+      "gap_hi": 0.05,
+      "use_w6": true,
+      "use_ind_exit": true,
+      "enable_m2a": true,
+      "enable_m2b": false,
+      "enable_m3": true,
+      "enable_mtmt": false,
+      "mtmt_in_bear": true,
+      "bear_cut_weak": false,
+      "m1": {
+        "pe_max": 90.0,
+        "r20_max": 0.18,
+        "r5_max": 0.06,
+        "pma_min": 0.4,
+        "score_min": 0.6,
+        "w_sec": 0.45
+      },
+      "m2a": {
+        "pe_max": 80.0,
+        "r20_max": 0.16,
+        "r5_max": 0.05,
+        "score_min": 1.25
+      },
+      "m2b": {
+        "pe_max": 70.0,
+        "r20_max": 0.1,
+        "r5_max": 0.04,
+        "score_min": 0.6
+      },
+      "m3": {
+        "score_min": 0.7
+      },
+      "mtmt": {
+        "score_min": 0.85,
+        "req_ab10": false
+      },
+      "slots": {
+        "MODE_1_UNIPOLAR": {
+          "max_s": 1,
+          "w_slot": 1.0,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2A_BULL": {
+          "max_s": 2,
+          "w_slot": 0.5,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2B_CHOP": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_TMT_OVERSOLD": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_3_PHARMA": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_CONS": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_DIV": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        }
+      },
+      "exits": {
+        "MODE_1_UNIPOLAR": {
+          "type": "AsymTail",
+          "chk_day": 20,
+          "promo_ret": 0.02,
+          "floor_ret": 0.03,
+          "trail": 0.16,
+          "max_hold": 90,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.18,
+          "ratch_trig": 0.1,
+          "ratch_floor": 0.045,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_2A_BULL": {
+          "type": "Fixed",
+          "H": 15,
+          "sniper_min_ret": 0.12
+        },
+        "MODE_2B_CHOP": {
+          "type": "AsymTail",
+          "chk_day": 10,
+          "promo_ret": 0.02,
+          "floor_ret": 0.02,
+          "trail": 0.1,
+          "max_hold": 25,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.1,
+          "ratch_trig": 0.06,
+          "ratch_floor": 0.03,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_TMT_OVERSOLD": {
+          "type": "Fixed",
+          "H": 8,
+          "sniper_min_ret": 0.1
+        },
+        "MODE_3_PHARMA": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_CONS": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_DIV": {
+          "type": "Fixed",
+          "H": 5
+        }
+      },
+      "mtmt_stab_r5": -0.02,
+      "tier": "Burst"
+    },
+    {
+      "config_id": "S2_BST_E_B110_M3",
+      "gap_lo": -0.035,
+      "gap_hi": 0.05,
+      "use_w6": true,
+      "use_ind_exit": true,
+      "enable_m2a": true,
+      "enable_m2b": false,
+      "enable_m3": true,
+      "enable_mtmt": false,
+      "mtmt_in_bear": true,
+      "bear_cut_weak": false,
+      "m1": {
+        "pe_max": 90.0,
+        "r20_max": 0.18,
+        "r5_max": 0.06,
+        "pma_min": 0.4,
+        "score_min": 0.6,
+        "w_sec": 0.45
+      },
+      "m2a": {
+        "pe_max": 80.0,
+        "r20_max": 0.16,
+        "r5_max": 0.05,
+        "score_min": 1.25
+      },
+      "m2b": {
+        "pe_max": 70.0,
+        "r20_max": 0.1,
+        "r5_max": 0.04,
+        "score_min": 0.6
+      },
+      "m3": {
+        "score_min": 0.7
+      },
+      "mtmt": {
+        "score_min": 0.85,
+        "req_ab10": false
+      },
+      "slots": {
+        "MODE_1_UNIPOLAR": {
+          "max_s": 1,
+          "w_slot": 1.0,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2A_BULL": {
+          "max_s": 2,
+          "w_slot": 0.5,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_2B_CHOP": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_TMT_OVERSOLD": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 1,
+          "max_per_sw2": 1
+        },
+        "MODE_3_PHARMA": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_CONS": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        },
+        "MODE_3_DIV": {
+          "max_s": 2,
+          "w_slot": 0.35,
+          "cad": 5,
+          "max_per_day": 2,
+          "max_per_sw2": 0
+        }
+      },
+      "exits": {
+        "MODE_1_UNIPOLAR": {
+          "type": "AsymTail",
+          "chk_day": 20,
+          "promo_ret": 0.02,
+          "floor_ret": 0.03,
+          "trail": 0.18,
+          "max_hold": 110,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.18,
+          "ratch_trig": 0.1,
+          "ratch_floor": 0.045,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_2A_BULL": {
+          "type": "Fixed",
+          "H": 15,
+          "sniper_min_ret": 0.12
+        },
+        "MODE_2B_CHOP": {
+          "type": "AsymTail",
+          "chk_day": 10,
+          "promo_ret": 0.02,
+          "floor_ret": 0.02,
+          "trail": 0.1,
+          "max_hold": 25,
+          "cat_sl": 0.99,
+          "sniper_min_ret": 0.1,
+          "ratch_trig": 0.06,
+          "ratch_floor": 0.03,
+          "req_ma_promo": false,
+          "ma_conf": 0
+        },
+        "MODE_TMT_OVERSOLD": {
+          "type": "Fixed",
+          "H": 8,
+          "sniper_min_ret": 0.1
+        },
+        "MODE_3_PHARMA": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_CONS": {
+          "type": "Fixed",
+          "H": 5
+        },
+        "MODE_3_DIV": {
+          "type": "Fixed",
+          "H": 5
+        }
+      },
+      "mtmt_stab_r5": -0.02,
+      "tier": "Burst"
+    }
+  ],
+  "blends": [
+    [
+      "S2_DR40_SHDA_x_BSTA",
+      "S2_SHD_A_R8F40_F15",
+      "S2_BST_A_B100_F15",
+      0.4
+    ],
+    [
+      "S2_DR50_SHDA_x_BSTB",
+      "S2_SHD_A_R8F40_F15",
+      "S2_BST_B_B110_F15",
+      0.5
+    ],
+    [
+      "S2_DR40_SHDA_x_BSTB",
+      "S2_SHD_A_R8F40_F15",
+      "S2_BST_B_B110_F15",
+      0.4
+    ],
+    [
+      "S2_DR50_SHDB_x_BSTB",
+      "S2_SHD_B_R8F40_F20",
+      "S2_BST_B_B110_F15",
+      0.5
+    ]
+  ]
+}

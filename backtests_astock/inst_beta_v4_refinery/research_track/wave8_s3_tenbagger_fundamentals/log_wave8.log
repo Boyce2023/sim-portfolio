@@ -1,0 +1,25 @@
+[12:53:56] Starting Wave 8 S3 Primary-Uptrend Fundamental Forensics (2016-2024 Train ONLY)... (RSS=99.6 MB)
+[12:53:56] Discovering 2015-2024 dates & tickers... (RSS=99.6 MB)
+[12:53:59] Loading sw_2021_pit_clean.parquet (strict causal date-range join)... (RSS=239.7 MB)
+[12:53:59] Building true single-quarter (_q) & TTM three-statements PIT engine... (RSS=239.7 MB)
+[12:53:59] Three-statements PIT ready for 5327 stocks (RSS=927.4 MB)
+[12:53:59] Loading deduplicated a_earnings_preannounce_pit (归属于上市公司股东的净利润 ONLY)... (RSS=927.4 MB)
+[12:54:00] Preannounce PIT ready for 4971 stocks (RSS=933.0 MB)
+[12:54:00] Loading MAINOP_PRODUCT_PIT (strictly mainop_type=='2', imputed==0, >=2 prior disclosures)... (RSS=933.0 MB)
+[12:54:02] MAINOP PIT ready for 5028 stocks (RSS=1000.9 MB)
+[12:54:02] Loading top50_pm_quarterly_consensus (prev_year_top50_pit ONLY)... (RSS=1000.9 MB)
+[12:54:02] PM consensus PIT ready for 2023 stocks (RSS=1000.9 MB)
+[12:54:02正在运行内联精简版实证与三份交付件全套校验，等待完成通知。
+**Wave 8 `S3_MainTrendLeader` 十年机构主升浪基本面解剖与 80 个跨行业钢因子已严格按 `2016-01-01` 至 `2024-12-31` 训练窗口交付完毕，实证核心结论是：控制相同行业与同周突破形态后，真主升浪胜出的核心引擎是「库存负剪刀差叠加单季毛利扩张」与「费用率下降释放经营杠杆」（将胜率从 `36.79%` 拉升至 `47.55%`，`1.293x` 提升），低 `PE` 高同比旧王触发 `>= 2` 条物理裂痕后 120 日跌超 `25%` 崩盘率高达 `41.73%`（`2021Q4 至 2023Q4` 高达 `46.18%`，替组合砍掉 `16.07pp` 崩盘风险），而涨超 `40%` 后的第 `30` 至 `90` 日必须按「库存剪刀差 `> +20pp`」或「业绩预告减速 `> 15pp`」止盈，单季毛利略降单独触发仅适合减半观察。**
+
+### 一、交付清单与硬约束核验
+- **十年主升浪解剖报告**：[s3_maintrend_winners_anatomy.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave8_s3_tenbagger_fundamentals/s3_maintrend_winners_anatomy.md)（`120` 行，完整回答四大买方核心问题）
+- **实证统计底座**：[s3_winners_vs_fakes_stats.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave8_s3_tenbagger_fundamentals/s3_winners_vs_fakes_stats.json)（`/opt/homebrew/bin/python3.13` 流式运行 `13.2s`，峰值 `RSS = 1,722.0 MB < 2.0 GB`）
+- **80 个跨行业钢因子库**：[wave8_s3_fundamental_factors_80.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave8_s3_tenbagger_fundamentals/wave8_s3_fundamental_factors_80.json)（精确 `80` 条，8 域各 `10` 条，含全部 `10` 个必填字段；零行业名称硬编码、零卖方目标价或评级、零禁用未来列）
+- **运行日志**：[log_wave8.log](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave8_s3_tenbagger_fundamentals/log_wave8.log)
+
+### 二、四大买方核心问题关键实证摘要
+1. **Q1（启动前 DNA：`465` 匹配主升浪 vs `799` 同业同周假突破，基准胜率 `36.79%`）**：全市场（含退市股，剔除 `isST == 1`）共捕获 `739` 次去重机构主升浪（`60d` 均值 `+60.51%`，`90d` 均值 `+80.65%`；假突破对照 `60d` `-10.50%`，`90d` `-11.35%`）。最强组合为 `inv_yoy - rev_yoy <= -10pp` 叠加 `gm_q_chg_qoq >= +1.0pp`（精准度 **`47.55%`**，`1.293x` 提升，`90d +32.34%`），其次为经营杠杆点燃（**`43.45%`**，`1.181x`）、营收同比加速 `>= +10pp`（**`41.80%`**，`1.136x`）、单季毛利 `>= +1.5pp`（**`41.51%`**，`1.128x`）、正面预告中枢 `>= +50%`（**`40.78%`**）与合同负债环比 `>= +20%`（**`40.13%`**）。
+2. **Q2（跨行业旧王杀手：`2,981` 笔低 `PE < 20x` + 高 `YoY > 50%`）**：全样本 120 日均值 `-2.89%`、`<= -25%` 暴跌率 `32.51%`。触发 `>= 2` 条物理裂痕（`n = 496`）后 120 日均值跌至 **`-6.99%`**、`<= -25%` 暴跌率飙升至 **`41.73%`**；在 `2021Q4 至 2023Q4` 周期顶窗内（`n = 1,356`），零行业硬编码的 `>= 2` 裂痕组（`n = 275`）`<= -25%` 暴跌率高达 **`46.18%`**（`120d` 均值 `-10.08%`），较零裂痕组（`30.11%`）直接消除 **`16.07pp`** 重大崩盘风险。
+3. **Q3（主升浪第 `30` 至 `90` 日基本面离场）**：在已涨超 `40%` 后的新公告窗口中，无裂痕对照组后续 60 日均值 `+4.17%`（误杀基准 `27.31%`）；新触发 `inv_yoy - rev_yoy > +20pp`（`n = 102`）后 60 日均值降至 **`-3.06%`**（误杀降至 **`18.63%`**），触发业绩预告减速或负面（`n = 83`）后续 `-15%` 暴跌规避率升至 **`36.14%`**（误杀降至 **`18.07%`**），双裂痕共振（`n = 74`）后续 60 日均值 **`-0.72%`**；单纯单季毛利 `< -1.5pp` 后续仍涨 `+4.28%`，只宜减半观察。
+4. **Q4（三大风格集群估值与质量门槛）**：`tech_growth` 以 `rev_q_yoy% / psTTM`（`AUROC 0.6007`）与 `rev_q_yoy >= 25% & psTTM <= 10x`（胜率 **`44.09%`**，`90d +29.10%`）为核心，严禁踏入 `PEG` `1.2` 至 `2.0` 估值死区（胜率仅 `20.93%`）；`hard_cyclical` 卡 `pbMRQ <= 2.5 & gm_qoq >= +1.0pp`（**`41.86%`**，`90d +28.07%`）；`consumer_pharma` 重点抓 `ocf_to_ni_ttm`（中位数 `1.371x` vs `1.160x`），纯消费 `ocf_to_ni >= 0.8 & gm_qoq >= +1.0pp` 胜率达 **`44.74%`**（`90d +24.68%`）。

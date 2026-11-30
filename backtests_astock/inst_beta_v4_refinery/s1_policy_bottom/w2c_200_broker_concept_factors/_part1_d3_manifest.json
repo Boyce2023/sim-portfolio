@@ -1,0 +1,322 @@
+[
+  {
+    "factor": "d3_br_sh5_minus_xq_sh5",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Broker 5d share minus Xueqiu 5d share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_br_rk5_minus_xq_rk5",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Rank(Broker 5d share) minus Rank(Xueqiu 5d share)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_br_sh20_minus_xq_sh20",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Broker 20d share minus Xueqiu 20d share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_br_rk20_minus_xq_rk20",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Rank(Broker 20d share) minus Rank(Xueqiu 20d share)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_br_rk20_minus_gb_rk20",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Rank(Broker 20d share) minus Rank(Guba 20d share)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_br_surge_minus_xq_surge",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Broker 20v180 surge rank minus Xueqiu 5v60 surge rank",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_br_decel_from_crowd",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Coverage momentum shift among crowded >12 broker names",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_br_sh30_minus_xq_sh20",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Broker 30d share minus Xueqiu 20d share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_anti_crowd_peak_ratio",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Anti-peak ratio when already >15 total 180d reports",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_br_rk30_minus_xq_rk20",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Rank(Broker 30d share) minus Rank(Xueqiu 20d share)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_br_rk30_minus_xq_eng20",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Rank(Broker 30d share) minus Rank(Xueqiu engagement 20d)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_fc_rk30_minus_xq_rk20",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Rank(First-coverage 30d share) minus Rank(Xueqiu 20d)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_uniq_org30_minus_xq_rk20",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Rank(Broker 30d cnt) minus Rank(Xueqiu 20d)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_br_early_stealth_flag",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Golden stealth: top-30% broker cov + bottom-45% Xueqiu",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_fc_early_stealth_flag",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Golden stealth: first-cov 30d + quiet Xueqiu",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_br_lead_xq_lag_x_dd60",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Broker-lead minus Xueqiu-lag x dd60 oversold",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_br_lead_xq_lag_x_prevldr",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Broker-lead minus Xueqiu-lag x prev-leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_fc_lead_xq_lag_x_dd60",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "First-coverage minus Xueqiu-lag x dd60 oversold",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_anti_crowd_br_xq_overheat",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Anti-overheat penalty when both broker & Xueqiu top 15%",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_br_rk30_minus_sw2_retail",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Rank(Broker 30d share) minus SW2 retail lag pct rank",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_sw2_br_sh_minus_retail_sh",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "SW2 broker 20d share minus SW2 retail share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_sw2_br_z60_minus_retail_z",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "SW2 broker 60d Z-score minus SW2 retail lag Z-score",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_sw2_br_overcrowd_pen",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "SW2 sector broker+retail simultaneous overheat penalty",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_br_x_sw2_ir_surge",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Stock broker 30d rank x SW2 IR surge",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_br_x_sw2_inst_lead",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Stock broker 30d rank x SW2 institutional lead Z",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_fc_x_sw2_inst_lead",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "First-coverage 30d rank x SW2 institutional lead Z",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_sw2_br_z_x_flash_z",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "SW2 broker Z60 x SW2 Flash heat Z60",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_tri_inst_vs_retail_gap",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Tri-institutional lead minus retail lag",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_br_lead_sw2_ret_x_spk",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Broker-lead vs SW2 retail x T0 volume spike",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_br_lead_sw2_ret_x_dd60",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Broker-lead vs SW2 retail x dd60 oversold",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_br_lead_x_xq_ice_x_20cm",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "20cm elastic x broker-lead vs retail-lag x dd60",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_anti_crowd_gt15_pen",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Anti-crowding penalty when >15 unique brokers in 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_anti_crowd_le15_flag",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Binary filter: <=15 unique brokers in 60d",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_anti_crowd_gt10_non_ov",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Penalty for >10 brokers without deep pullback",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_sweet_spot_2_to_8_orgs",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Institutional sweet-spot: 2..8 unique brokers in 60d",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_sweet_spot_2_to_8_x_dd60",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Broker sweet-spot 2..8 x dd60 oversold",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_sweet_spot_2_to_10_x_xq_ice",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Broker sweet-spot 2..10 x Xueqiu/SW2 retail ice-point",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_sweet_spot_x_prevldr",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Broker sweet-spot 2..8 x prev-leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_anti_150yi_zt_xq_mine",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Wave4 Hard Mine: >=150yi cap + >=8.5% surge + Xueqiu >=2x buzz penalty",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d3_clean_anti_150yi_x_prevldr",
+    "domain": "D3_BrokerLead_RetailLag_Scissor",
+    "desc": "Prev-leader excluding >=150yi + ZT + Xueqiu buzz mine",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  }
+]

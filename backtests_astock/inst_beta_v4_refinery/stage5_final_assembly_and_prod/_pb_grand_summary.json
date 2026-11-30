@@ -1,0 +1,52 @@
+{
+  "config_id": "INSTBETA_V4_GRAND_CHAMPION",
+  "architecture": "PARADIGM_B_FOA_ANNUAL_REBAL_30_40_30",
+  "double_audit_verdict": "PASS",
+  "block_reasons": [],
+  "warn_reasons": [],
+  "module_statuses": {
+    "a_cross_era_industry": "PASS",
+    "b_calendar_regimes": "PASS",
+    "c_walk_forward": "PASS",
+    "d_parameter_plateau": "PASS",
+    "e_bear_and_valve": "PASS",
+    "f_d15_and_execution": "PASS"
+  },
+  "walk_forward_summary": {
+    "wf_ret_pct": 3528.43,
+    "wf_csi300_pct": 34.96,
+    "wf_excess_pct": 3493.48,
+    "wf_mdd_pct": -14.68,
+    "wf_calmar": 3.93,
+    "pos_excess_years": "8/8",
+    "stability_score": 69.2
+  },
+  "plateau_summary": {
+    "status": "PASS",
+    "n_points": 15,
+    "pass_count": 15,
+    "pass_rate_pct": 100.0,
+    "min_ret_retention_pct": 99.2,
+    "median_ret_retention_pct": 119.3,
+    "cliff_drop_detected": false
+  },
+  "truncation_20241231": {
+    "config_id": "INSTBETA_V4_GRAND_CHAMPION (PB_ANN_30_40_30)",
+    "cutoff_date": "2024-12-31",
+    "n_trunc_days": 2187,
+    "trunc_end_date": "2024-12-31",
+    "closed_trades_le_cutoff_full": 468,
+    "closed_trades_le_cutoff_trunc": 468,
+    "open_slots_at_cutoff": 11,
+    "max_abs_diff": 0.0,
+    "max_abs_ann_nav_diff": 0.0,
+    "max_abs_ann_ret_diff": 0.0,
+    "max_abs_const_nav_diff": 0.0,
+    "trade_mismatches": 0,
+    "slot_mismatches": 0,
+    "child_peak_rss_mb": 1103.7,
+    "status": "PASS"
+  },
+  "peak_rss_mb": 1470.4,
+  "elapsed_sec": 14.23
+}

@@ -1,0 +1,160 @@
+{
+  "version": "InstBeta_V2.0_FourDomain_FullFusion",
+  "Regime_Router_V2": {
+    "cn_name": "V2 四域全融合多策略总控路由器 (SmartUnion + Multi-Strategy Resonance)",
+    "beta_valve": "V2_Valve_H_Cash1d (分板块10/20/30cm独立开关 + 15d政策底部快车道 + 冰点天量刹车 + 关阀1d清仓)",
+    "entry_floor": 71.0,
+    "gap_gate": [
+      -0.03,
+      0.04
+    ],
+    "preferred_exit_1slot": "E7_Hybrid_Champion (FastCut7d-7% / BE+12%->-2% / WideTrail15%+MA30 / ClimaxDist / SmartSwap)",
+    "preferred_exit_3slot": "E7_Hybrid_Champion (主推3仓) / V2_Valve_H_DynTier (防御低回撤档)",
+    "blend_rules": {
+      "SURGE_WEEK1_or_WAVE2_REIGNITE": "0.55*IB1 + 0.45*IB3 + 2.0 (双确认); 单通IB1或IB3-2",
+      "INDUSTRY_CYCLE_or_MANIA_BULL": "0.55*IB3 + 0.30*IB2 + 0.15*max(IB4,IB3) + 2.0 (双确认); 单通IB3或IB2-2",
+      "DUAL_ENGINE": "0.45*IB2 + 0.55*IB3 + 2.0 (双确认); 单通IB3-1或IB2-2",
+      "SLOW_TREND_or_DEFENSIVE": "0.40*IB5 + 0.60*IB3 + 2.0 (双确认); 单通IB3-1或IB5-2"
+    }
+  },
+  "IB1_PolicySurge": {
+    "cn_name": "V2 政策底首周机构中军抢筹打分表",
+    "horizon": "10-20d",
+    "target_regime": "SURGE_WEEK1 / WAVE2_REIGNITE / V2 policy_rev_fast_lane==1",
+    "entry_floor": 75.0,
+    "gap_gate": [
+      -0.03,
+      0.04
+    ],
+    "preferred_exit": "Fixed_20d (V2实证最优)",
+    "weights": {
+      "1_景气成长与预告隐含EP(rev/eps/RevPS/pre_ep[W2B])": 28,
+      "2_起爆细分与20cm弹性(sw3_ignit/in_sw3/20cm)": 22,
+      "3_流动性反拥挤与非主ETF超涨(amt20/mcap/LHB/stk_etf60[W2C])": 19,
+      "4_左侧超跌修复空间(c_ma60/ret20_pre未透支)": 20,
+      "5_温和放量非一字阳线(amt_spike/不封板大阳)": 11
+    },
+    "v2_upgrades": [
+      "硬剔除交易所未盈利 -U/-UW 壳股 (`is_u_pit`)",
+      "+W2B `f5_pre_implied_ep` (+3.0 centered rank): 预告隐含收益率",
+      "+W2C `-f5_stk_minus_pri_etf_60d_t1` (+1.5 centered rank): 防追高已透支主题ETF个股"
+    ]
+  },
+  "IB2_MainTrend": {
+    "cn_name": "V2 两阶段细分子行业主升总龙头打分表",
+    "horizon": "20-60d+",
+    "target_regime": "V2_Valve_H==1 (尤适 DUAL_ENGINE / INDUSTRY_CYCLE)",
+    "entry_floor": 72.0,
+    "gap_gate": [
+      -0.03,
+      0.04
+    ],
+    "preferred_exit": "E7_Hybrid_Champion (1仓与3仓均全面碾压MA20)",
+    "weights": {
+      "1_Stage1_细分子行业景气起爆(sw3_ignit/sw3_prosperity[W2B]/sw2_lag)": 24,
+      "2_Stage2_子行业龙一强度与站上均线(in_sw3_ret20/ret5/放量)": 24,
+      "3_三表连加速与双拐点(CL/RevAccel/np_accel_streak[W2C]/dbl_inflect[W2B]/GP)": 25,
+      "4_两融锁筹与机构容量(rz_amt20[W2B增强]/in_sw3_fmv/amt20/no_climax)": 16,
+      "5_雪球极致反拥挤与调研LHB(anti_xq60[W2C]/ir/LHB)": 11
+    },
+    "v2_upgrades": [
+      "硬剔除交易所未盈利 -U/-UW 壳股 (`is_u_pit`)",
+      "+W2B `f4_rzye_to_amt20` (+3.5 centered rank): 高融资锁仓低换手筹码加速",
+      "+W2C `-f4_xq_cnt_60d` (+3.0 centered rank, default 0.65): 雪球60日热度反向排雷",
+      "+W2C `f1_np_accel_streak` (+2.5 centered rank): 连续单季净利润加速连胜",
+      "+W2B `f6_sw3_prosperity_combo` (+2.0 centered rank): 小Beta申万三级景气综合(C16=0.729)",
+      "+W2B `f1_dbl_inflect_score` (+1.5 centered rank): 订单+毛利率双拐点"
+    ]
+  },
+  "IB3_SubBetaRotation": {
+    "cn_name": "V2 大Beta内切小Beta轮动（细分子行业龙一轮动器）",
+    "horizon": "10-30d",
+    "target_regime": "V2_Valve_H==1 (全天候主力轮动核心)",
+    "entry_floor": 70.0,
+    "gap_gate": [
+      -0.03,
+      0.04
+    ],
+    "preferred_exit": "E7_Hybrid_Champion (1仓+2690.8%, Sh 1.53; 3仓+861.3%, Sh 1.46)",
+    "weights": {
+      "1_Stage1_小Beta细分起爆动量(sw3_ignit+sw2_combo_lag20)": 28,
+      "2_Stage2_子行业龙一RS与扩散卡位(in_sw3_ret20/ret5/fmv/L2扩散)": 28,
+      "3_订单与盈利剪刀差验证(CL_qoq/RevPS_scissor/RevAccel/preann)": 20,
+      "4_非连板放量与流动性未枯竭(amt_spike/amt20_60/no_climax20)": 14,
+      "5_买方催化与防蹭概念排雷(anti_concept[W2C]/anti_crowd/ir/LHB)": 10
+    },
+    "v2_upgrades": [
+      "硬剔除交易所未盈利 -U/-UW 壳股 (`is_u_pit`; 保留高增长扭亏真龙一不误杀22.6%大波段)",
+      "+W2C `-f5_etf_all_concept_cnt_t1` (+2.0 centered rank, default 0.55): 多概念蹭热点反拥挤排雷"
+    ]
+  },
+  "IB4_USMappingScissor": {
+    "cn_name": "V2 海外映射滞涨剪刀差与M3三重共振打分表",
+    "horizon": "20-40d",
+    "target_regime": "V2_Valve_H==1 (DUAL_ENGINE / INDUSTRY_CYCLE / 美股映射)",
+    "entry_floor": 65.0,
+    "gap_gate": [
+      -0.03,
+      0.04
+    ],
+    "preferred_exit": "E7_Hybrid_Champion",
+    "weights": {
+      "1_海外链滞涨剪刀差与AI光/VIX共振(us_lag/ai_optic[W2C增强]/vix_tech[W2C])": 34,
+      "2_两融锁筹与反公募拥挤(rzye_amt20[W2B]/anti_crowd_qoq/hp)": 22,
+      "3_细分子行业起爆与量价同步(sw3_ignit/ret_vol_corr20/in_sw3_ret20)": 18,
+      "4_海外链订单毛利双拐点(dbl_inflect[W2B]/CL_qoq/RevAccel/RevPS)": 16,
+      "5_低特质波动与机构流动性(neg_ivol_60d/amt20)": 10
+    },
+    "v2_upgrades": [
+      "硬剔除交易所未盈利 -U/-UW 壳股 (`is_u_pit`)",
+      "+W2B `f4_rzye_to_amt20` (+3.5) + `f1_dbl_inflect_score` (+3.0)",
+      "+W2C `f5_ai_optic_ex20_x_ai` (+2.0) + `f6_rd049_us_vix_x_tech` (+2.0)"
+    ]
+  },
+  "IB5_SlowBullQuality": {
+    "cn_name": "V2 缓涨慢牛动态现金流估值与二波回踩打分表",
+    "horizon": "20-60d",
+    "target_regime": "V2_Valve_H_tier==1 降仓防守档 / SLOW_TREND_BULL / DEFENSIVE_FLAT",
+    "entry_floor": 75.0,
+    "gap_gate": [
+      -0.03,
+      0.04
+    ],
+    "preferred_exit": "E6_TimeStop_DeadMoney (V2实战最优; 替换静态PB/ROE后由-9.2%逆转为+273.5%)",
+    "weights": {
+      "1_动态现金流估值与营收PS剪刀差(gp3y/cfp_sw2[W2B]/rev_ps[W2B],减半PB/ROE)": 26,
+      "2_三表订单与现金流质量(CL_qoq/FCF_rev/OCF_NP)": 22,
+      "3_二波缩量回踩与筹码集中(wave2_ma30_dry_combo/chip_conc_250d)": 20,
+      "4_低波动吸筹与调研反拥挤(neg_ivol/no_climax/anti_ir_breadth20[W2C])": 17,
+      "5_稳健融资与行业协同(rzye_amt20/sw3_ignit)": 15
+    },
+    "v2_upgrades": [
+      "硬剔除交易所未盈利 -U/-UW 壳股 (`is_u_pit`)",
+      "-3.0 削减 OOS 拖累的静态 `PB/ROE` 残差",
+      "+W2B `f2_cfp_ttm_sw2_pct` (+2.0) + `f2_rev_vs_ps_scissors` (+2.0): 申万二级行业内自由现金流估值",
+      "+W2C `-f1_ir_breadth_in_sw2_20d` (+2.5, default 0.50): 机构调研扎堆反拥挤"
+    ]
+  },
+  "IB6_30cmPolicyRocket": {
+    "cn_name": "V2 政策反转期30cm北交所高弹性独立卫星打分表",
+    "horizon": "5-15d",
+    "target_regime": "V2_Valve_H_30cm==1 (BJ>MA10 & 成交>=50亿 & 全市场占比<=2.5%防过热)",
+    "entry_floor": 78.0,
+    "gap_gate": [
+      -0.03,
+      0.04
+    ],
+    "preferred_exit": "E7_Hybrid_Champion (125bps 魔鬼压测 5Y +62.9%, MDD -11.0%, Sh 0.79)",
+    "weights": {
+      "1_盈利成长与毛利估值性价比(gp_yield_3y/rev_q_yoy/deduct_eps/CL)": 28,
+      "2_北交所成交占比逃顶反拥挤与流动性(amt20/fmv/anti_bj_share[W2C])": 27,
+      "3_20cm领涨补涨剪刀差与海外映射(bj_vs_20cm_lag5[W2C]/us_lag/sw3)": 27,
+      "4_趋势动量与低波控险(ret_20d/amt_spike/neg_ivol_60d)": 18
+    },
+    "v2_upgrades": [
+      "硬剔除未盈利 -U/-UW (`is_u_pit`)",
+      "+W2C `-f5_bj_amt_share_t1` (+4.0 centered rank): 北交所单票成交拥挤逃顶雷达",
+      "+W2C `f5_stk_vs_20cm_leader_lag_5d` (+5.0 centered rank): 30cm相对20cm龙头5日补涨剪刀差"
+    ]
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "config_id": "INSTBETA_V4_DYNAMIC_SLOT_CHAMPION",
+  "architecture": "PARADIGM_A_SCORE_RANK_S5_CV0_SW2_1_SUP99",
+  "metrics": {
+    "n_trade_legs": 293,
+    "ret_pct": 4094.17,
+    "csi300_ret_pct": 9.05,
+    "excess_vs_csi300_pp": 4085.12,
+    "cagr_pct": 40.9,
+    "mdd_pct": -27.65,
+    "calmar": 1.48,
+    "sharpe": 1.5,
+    "wr_pct": 56.0,
+    "pl_ratio": 2.68,
+    "avg_exposure_pct": 71.8,
+    "by_strategy": {
+      "S1": {
+        "n_legs": 28,
+        "wr_pct": 92.9,
+        "mean_ret_pct": 17.29,
+        "sum_alloc_ret_pct": 96.85
+      },
+      "S2": {
+        "n_legs": 122,
+        "wr_pct": 56.6,
+        "mean_ret_pct": 3.68,
+        "sum_alloc_ret_pct": 89.85
+      },
+      "S3": {
+        "n_legs": 143,
+        "wr_pct": 48.3,
+        "mean_ret_pct": 12.84,
+        "sum_alloc_ret_pct": 272.87
+      }
+    }
+  },
+  "conflict_stats": {
+    "s1_cooling_valve_bypassed_entries": 0,
+    "s1_cooling_valve_bypassed_holds": 0,
+    "non_s1_blocked_by_cooling_valve": 0,
+    "non_s1_forced_exit_cooling_valve": 0,
+    "blocked_by_sw2_cap": 23,
+    "blocked_by_super_sector_cap": 0,
+    "blocked_by_anti_churn_lock": 142,
+    "waterfall_step3_s2_evictions": 15,
+    "waterfall_step4_s3_evictions": 13,
+    "partial_exits_executed": 20,
+    "s1_to_s3_upgrades": 0,
+    "skipped_full_locked": 142,
+    "dt_deferred_exits": 0
+  },
+  "double_audit_verdict": "PASS",
+  "block_reasons": [],
+  "warn_reasons": [],
+  "module_statuses": {
+    "a_cross_era_industry": "PASS",
+    "b_calendar_regimes": "PASS",
+    "c_walk_forward": "PASS",
+    "d_parameter_plateau": "PASS",
+    "e_bear_and_valve": "PASS",
+    "f_d15_and_execution": "PASS"
+  },
+  "walk_forward_summary": {
+    "wf_ret_pct": 1815.12,
+    "wf_csi300_pct": 34.96,
+    "wf_excess_pct": 1780.16,
+    "wf_mdd_pct": -27.65,
+    "wf_calmar": 1.64,
+    "pos_excess_years": "8/8",
+    "stability_score": 90.9
+  },
+  "plateau_summary": {
+    "status": "PASS",
+    "n_points": 14,
+    "pass_count": 14,
+    "pass_rate_pct": 100.0,
+    "min_ret_retention_pct": 68.3,
+    "median_ret_retention_pct": 100.0,
+    "cliff_drop_detected": false
+  },
+  "truncation_20241231": {
+    "config_id": "INSTBETA_V4_DYNAMIC_SLOT_CHAMPION",
+    "cutoff_date": "2024-12-31",
+    "n_trunc_days": 2187,
+    "trunc_end_date": "2024-12-31",
+    "closed_trades_le_cutoff_full": 219,
+    "closed_trades_le_cutoff_trunc": 219,
+    "open_slots_at_cutoff": 5,
+    "max_abs_diff": 0.0,
+    "max_abs_nav_diff": 0.0,
+    "max_abs_daily_ret_diff": 6.938893903907228e-18,
+    "max_closed_trade_ret_diff": 0.0,
+    "trade_mismatches": 0,
+    "slot_mismatches": 0,
+    "child_peak_rss_mb": 828.7,
+    "status": "PASS"
+  },
+  "peak_rss_mb": 1291.9,
+  "elapsed_sec": 18.28
+}

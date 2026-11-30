@@ -1,0 +1,20 @@
+[13:29:25 | RSS=98.7MB] === Starting Wave 10 Task 10B Empirical Analysis (Memory-Safe Streaming) ===
+[13:29:25 | RSS=98.7MB] Step 2A: Streaming 2026 live auction.db capacity & slippage verification (mode=ro)...
+[13:29:32 | RSS=319.8MB] Loaded 272,956 09:25 snapf rows across 53 dates (2026-09-08 to 2026-11-23)
+[13:29:35 | RSS=1319.9MB] Step 1A: Discovering 2015-06 to 2024-12 ticker & date grid...
+[13:29:40 | RSS=1319.9MB] Grid: n_s=5324, n_t=2333, eval_t=[146 (2016-01-04), 2291 (2024-11-04)]
+[13:29:40 | RSS=1319.9已调整执行顺序与流式批次大小并重跑 `run_task10b_microstructure.py`，等待任务结束以核验峰值内存（`RSS < 2.0 GB`）与全部统计输出。
+已完成 Wave 10 Task 10B 实证交付，结论如下：`10cm` 主板最优 `09:25` 甜区为 `负 2.0% 至 +2.0%`（`20d exEW +0.240%`，唯一正超额档），`20cm` 创业/科创板在常态可放宽至 `负 2.0% 至 +4.0%`、在政策底爆发窗口可放宽至 `+5.5%`；常态周与 `10cm` 突破高开 `> +4%` 必须直接放弃（回踩仍亏 `负 1.807%` 至 `负 2.336%`），仅政策底爆发与 `20cm` 突破高开 `> +4%` 启用 `Mode C`（`T+1 至 T+3` 等回踩至 `<= T0 收盘 * 1.02`）可分别逆袭 `+2.730%` 至 `+5.618%` 与 `+0.394%` 的 `20d exEW`；`2026` 年 `auction.db` 实测 `amt20 >= 2 亿` 标的 `09:25` 竞价中位仅 `191.0 万元`（占全天 `0.49%`），要将单笔冲击压在 `< 15 bps`（`<= 5%` 竞价成交额），`2 至 5 亿`、`>= 5 亿` 与 `>= 10 亿` 池的 `09:25` 单票上限分别为 `5.1 万`、`23.9 万` 与 `49.5 万元`，超额部分须拆入 `09:30 至 09:45` 连续竞价限价完成。
+
+### 核心实证与合规核验摘要
+
+1. **交付文件（全部落盘并校验通过）**
+   - 执行手册：[entry_microstructure_10_60d.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave10_portfolio_and_execution/entry_microstructure_10_60d.md)（`20,140` 字节，含 `S1` / `S2` / `S3` 即插即用限价总表）
+   - 机器参数库：[entry_microstructure_stats.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave10_portfolio_and_execution/entry_microstructure_stats.json)（`350,548` 字节，含 `execution_limit_table`）
+   - 计算脚本与日志：[run_task10b_microstructure.py](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave10_portfolio_and_execution/run_task10b_microstructure.py) · [log_task10b_microstructure.log](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave10_portfolio_and_execution/log_task10b_microstructure.log)
+2. **硬约束与 `PIT（点时点）` 审计**
+   - 解释器 `/opt/homebrew/bin/python3.13`，运行耗时 `36.6 秒`，峰值内存 `RSS = 1,982.6 MB`（严格 `< 2.0 GB`）；全程无 `akshare` / `yfinance` 导入；`auction.db` 全程使用 `mode=ro`（`uri=True`）；`D8` 零卖方目标价；训练窗口严格截断至 `2016-01-04` 至 `2024-11-04`（所有 `10d/20d/40d` 前向退出 `<= 2024-12-31`），共覆盖 `1,802,218` 条合格机构观测（`10cm` 主板 `1,490,085` 条、`20cm` 创业/科创 `312,133` 条）。
+3. **关键实证亮点**
+   - **`10cm` vs `20cm` 开盘跳空剪刀差**：`10cm` 主板 `0% 至 +2%` 拿下全场最高 `20d exEW +0.335%`，一旦 `> +4%` 则 `20d exEW` 跌至 `负 1.704%`（`> +7%` 跌至 `负 3.886%`、当日即回吐 `负 2.681%`）；`20cm` 在 `+2% 至 +4%` 同板超额 `brdExEW` 仍接近平盘（`负 0.062%`），且在 `S1` 政策底窗口 `+4% 至 +7%` 日内继续拉升 `+4.532%`、`20d exEW +3.116%`。
+   - **三场景 `Mode A / B / C` 对决**：`Mode B`（`14:50` 尾盘）在常态周与政策底窗口均跑输 `Mode A` 开盘甜区（`20d exEW` 分别落后 `13.0 bps` 与 `49.6 bps`）；`Mode C` 必须严格分场景开关，`S1` 政策底高开 `> +4%` 等回踩 `+2%` 的 `20d exEW` 高达 `+2.730%`（`20cm` 达 `+5.229%`，`> +5%` 达 `+7.031%`），而常态周高开回踩反亏 `负 2.025%` 至 `负 2.336%`。
+   - **`2026` 竞价容量与高开流动性幻觉**：`2026-09-08` 至 `2026-11-23`（`48` 个匹配日、`snapf 09:25` 与开盘价匹配率 `100.0%`）实测，`gap > +4%` 标的 `09:25` 竞价中位成交 `2,658.5 万元`，但 `[负 2%, +4%]` 甜区标的 `09:25` 中位成交额仅 `162.0 万元`（全天占比 `0.44%`）；若 `200 万元` 直接在 `09:25` 单笔申报，`amt20 >= 2 亿` 池中仅 `7.3%` 的标的能把竞价参与度压在 `10%` 以内，必须按流动性分层限额执行并拆单至连续竞价前 `15` 分钟。

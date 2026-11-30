@@ -1,0 +1,974 @@
+[
+  {
+    "factor": "b2_h01_3layer_lead_sw2",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SW2 3-layer inst lead minus retail lag",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h02_3layer_lead_sub",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SUB_THEME 3-layer inst lead minus retail lag",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h03_3layer_lead_blend",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SW2+SUB_THEME blended 3-layer inst lead minus retail lag",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h04_3layer_lead_t1_blend",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "T-1 lagged 3-layer inst lead minus retail lag",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h05_2layer_lead_sw2",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SW2 2-layer inst lead minus retail lag",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h06_2layer_lead_sub",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SUB_THEME 2-layer inst lead minus retail lag",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h07_3layer_inst_z_sw2",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SW2 3-layer institutional lead z-score",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h08_3layer_inst_z_sub",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SUB_THEME 3-layer institutional lead z-score",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h09_3layer_inst_z_blend",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Blended 3-layer institutional lead z-score",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h10_3layer_inst_z_t1",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "T-1 3-layer institutional lead z-score",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h11_3layer_lead_slp5",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "5d acceleration of 3-layer inst lead minus retail lag",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h12_3layer_lead_slp10",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "10d acceleration of 3-layer inst lead minus retail lag",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h13_3layer_lead_ma5",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "5d smoothed 3-layer inst lead minus retail lag",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h14_3layer_lead_x_lowpos",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "3-layer inst lead x stock 120d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h15_3layer_lead_x_low250",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "3-layer inst lead x stock 250d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h16_3layer_lead_x_sw2_rs",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "3-layer inst lead x within-SW2 60d relative strength",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h17_3layer_lead_x_sw2_brk",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "3-layer inst lead x within-SW2 120d breakout leader",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h18_3layer_lead_x_lowtrn",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "3-layer inst lead x low turnover uncrowded stock",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h19_3layer_lead_x_lowvol",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "3-layer inst lead x low-volatility steady leader",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h20_3layer_lead_x_trend",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "3-layer inst lead x MA20>MA60 uptrend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h21_3layer_lead_x_clean_k",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "3-layer inst lead x clean-candle absorption",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h22_3layer_lead_x_washout",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "3-layer inst lead x washout shrink-down volume",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h23_3layer_sub_minus_sw2",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SUB_THEME minus SW2 3-layer lead niche divergence",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h24_early_gold_3layer_x_rs",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Early institutional golden flag x intra-sector RS",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h25_flash_dedrift_5v60_sw2",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SW2 flash share de-drifted slope (5d - 60d)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h26_flash_dedrift_5v120_sw2",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SW2 flash share de-drifted slope (5d - 120d)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h27_flash_dedrift_5v60_sub",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SUB_THEME flash share de-drifted slope (5d - 60d)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h28_flash_slp5_x_lowpos",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Flash share 5d-60d ignition x 120d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h29_flash_slp120_x_low250",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Flash share 5v120 surge x 250d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h30_surge_5v60_sw2",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SW2 flash surge ratio 5d vs 60d",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h31_surge_5v60_sub",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SUB_THEME flash surge ratio 5d vs 60d",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h32_surge_5v60_x_lowpos",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Blended flash 5v60 surge x stock low-pos rank",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h33_overnight_burst_sw2",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SW2 overnight/BMO flash burst",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h34_overnight_burst_sub",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SUB_THEME overnight/BMO flash burst",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h35_overnight_burst_x_lowpos",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Overnight flash burst x low-pos x anti-euphoria",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h36_overnight_share_x_sw2_rs",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Overnight news concentration x intra-SW2 20d leader",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h37_ir_share_slp_5v60_sw2",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SW2 IR share de-drifted slope (5d - 60d)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h38_ir_share_slp_5v60_sub",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SUB_THEME IR share de-drifted slope (5d - 60d)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h39_ir_surge20v60_sw2",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SW2 IR share surge 20d vs 60d",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h40_ir_surge_z60_blend",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Blended IR surge 60d z-score",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h41_ir_surge_z60_x_lowpos",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "IR surge 60d z-score x stock 120d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h42_ir_surge_t1_x_trend",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "T-1 IR surge z-score x MA20>MA60 trend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h43_flash_x_ir_res_sw2",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SW2 flash x IR resonance",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h44_flash_x_ir_res_sub",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SUB_THEME flash x IR resonance",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h45_flash_x_ir_res_x_low",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Blended flash x IR resonance x 250d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h46_stk_ir_acc_5v60",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Stock CNINFO IR QA 5d vs 60d ignition acceleration",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h47_stk_ir_acc_x_sec_ir",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Stock IR acceleration x sector IR surge resonance",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h48_stk_ir_20v60_x_lowpos",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Stock IR 20v60 acceleration x low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h49_flash_20v60_x_shrink",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SW2 20v60 heat build x stock shrink-vol consolidation",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h50_mainline_z120_x_lowpos",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "20d mainline heat z120 x 250d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h51_bell_hz60_sw2",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Inverted-U SW2 heat_z_60d bell (mu=1.0) x retail<90%",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h52_bell_hz60_sub",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Inverted-U SUB_THEME heat_z_60d bell x retail<90%",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h53_bell_hz60_blend_soft",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Inverted-U blended heat_z_60d bell x soft euphoria shield",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h54_bell_hz60_x_sw2_rs",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Sweet-zone SW2 heat x intra-SW2 60d leader",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h55_bell_hz60_x_lowtrn",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Sweet-zone heat x low-turnover stock",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h56_bell_hz60_x_trend",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Sweet-zone heat x MA20>MA60 uptrend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h57_bell_inst_rk_x_no95",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Inverted-U inst_lead_pct_rank (mu=0.65) x flash<=p95",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h58_bell_fsh_rk_x_no95",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Inverted-U share_pct_rank_5d (mu=0.65) x retail<90%",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h59_bell_hz20_sw2",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Inverted-U heat_z_20d bell (mu=0.8) x anti-euphoria",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h60_sweet_heat_1_25_mask",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Sweet-zone heat_z in [0.3,2.2] & retail<85% x SW2 leader",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h61_anti_retail_p95_spike",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Shield against retail euphoria >85% x high stock pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h62_anti_retail_lag_z_hi",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Shield against retail_lag_z > 1.2 x high stock turnover",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h63_anti_flash_p95_crowding",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Shield against SW2 flash_share > p92 crowd chase",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h64_anti_retail_share_div",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Shield: retail sector share overheating over flash",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h65_mainline_bell_x_lowvol",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Mainline z120 sweet bell x low-vol stock",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h66_top5_days20_sweet",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Inverted-U top5 heat days in 20d (sweet=6 days)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h67_top5_days60_sweet",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Inverted-U top5 heat days in 60d (sweet=15d) x trend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h68_top3_streak_early",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Early top3 streak (1-4 days) x low-pos non-euphoria",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h69_anti_long_streak_overheat",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Shield against >8d top3 streak exhaustion",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h70_lead3_gated_no_p95",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "3-layer inst lead gated by retail<90% & flash<=p95",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h71_inst3_gated_no_p95",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "3-layer inst z gated by retail<90% & flash<=p95",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h72_broker_shr_z60_sweet",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Broker report share z60 inverted-U bell x anti-euphoria",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h73_broker_first_cov_shr_x_low",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Sector broker first-coverage share x stock low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h74_heat_diff_20_vs_60_bell",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Heat 20d vs 60d acceleration sweet bell",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h75_surgerk_sweet_x_dhi",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Surge pct rank sweet (0.70) x intra-SW2 breakout",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h76_mainline_t1_bell_x_lowtrn",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "T-1 mainline bell x low turnover",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h77_inst_pct_minus_ret_pct",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Institutional rank minus retail rank spread",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h78_inst_pct_minus_ret_x_brk",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Inst-minus-retail rank spread x intra-SW2 breakout",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h79_hot_sw2_x_in_r60",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Early-inst hot SW2 x intra-SW2 60d leader",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h80_hot_sw2_x_in_r20",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Early-inst hot SW2 x intra-SW2 20d leader",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h81_hot_sw2_x_in_lowtrn",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Early-inst hot SW2 x intra-SW2 low-turnover stealth stock",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h82_hot_sw2_x_in_brk120",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Early-inst hot SW2 x intra-SW2 120d high proximity",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h83_hot_sw2_x_laggard_bull",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Early-inst hot SW2 x uptrending intra-sector catch-up",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h84_hot_sw2_x_stk_ir_acc",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Hot early-inst sector x stock IR QA acceleration",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h85_hot_sw2_x_stk_ir20",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Hot early-inst sector x stock 20d IR QA breadth",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h86_hot_x_lowpos_bull",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Hot early-inst sector x stock low-pos uptrend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h87_hot_x_lowvol_trend",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Hot early-inst sector x low-vol trend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h88_hot_x_shrink_consol",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Hot early-inst sector x clean shrink-vol consolidation",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h89_hot_x_washout_pb",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Hot early-inst sector x 5d washout pullback",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h90_hot_x_amt_ignite",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Hot early-inst sector x low-pos volume ignition",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h91_sw2_ew_r20_x_lead3",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SW2 20d momentum confirmed by 3-layer inst lead",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h92_sw2_ew_r5_pullback_hot",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Hot inst-led SW2 short 5d sector dip",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h93_stk_vs_sw2_mom_x_res",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Stock excess over SW2 20d x flash*IR resonance",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h94_sw2_vs_stk_laggard_res",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SW2 hot-inst relay catch-up (sector ahead of stock)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h95_lead3_x_avail_layers",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "3-layer inst lead scaled by active source layers",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h96_flash_1d_z60_x_lowpos",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Single-day flash spike z60 x low-pos anti-euphoria",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h97_broker_ir_flash_tri_z",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Tri-channel z-score (broker+IR+flash) x anti-euphoria",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h98_inst_lead_persist_20d",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "20d persistent 3-layer inst lead x anti-euphoria",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h99_inst_lead_accel_5v20",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "3-layer inst lead 5d-vs-20d acceleration",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h100_ir_vs_retail_z_spread",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "IR institutional surge z minus retail lag z",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h101_flash_vs_retail_z_spread",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Flash heat z60 minus retail lag z",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h102_sub_minus_sw2_ir_surge",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "SUB_THEME minus SW2 IR institutional surge",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h103_hot_sub_x_stk_r40",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Hot early-inst SUB_THEME x 40d momentum",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h104_hot_sub_x_dhi250",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Hot early-inst SUB_THEME x 250d breakout",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h105_t1_gold_x_lowtrn_rs",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "T-1 early golden flag x intra-SW2 low-turn leader",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h106_anti_hot_high_turn_trap",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Shield against retail-hot + high-turn + high-pos trap",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h107_bell_heat_x_midpos_steady",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "Sweet-zone heat x mid-low 250d pos x low vol",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b2_h108_s3_3layer_heat_master",
+    "domain": "B2_3Layer_Heat_EarlyIgnition",
+    "desc": "S3 3-layer heat & early-ignition composite",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  }
+]

@@ -1,0 +1,78 @@
+{
+  "schema_version": "stage4b_trunc_20241231_proof_v1",
+  "cutoff_date": "2024-12-31",
+  "status": "PASS",
+  "max_abs_diff": 0.0,
+  "raw_float64_max_abs_diff": 2.842170943040401e-14,
+  "trade_mismatches": 0,
+  "direction_a": {
+    "direction": "Direction_A_S1S2A2_to_S3",
+    "cutoff_date": "2024-12-31",
+    "trunc_dates": 2187,
+    "dir_a_extra_feat_max_diff": 0.0,
+    "checks": {
+      "S3_SEALED": {
+        "mismatches": 0,
+        "max_diff": 0.0,
+        "raw_ulp": 2.842170943040401e-14,
+        "n_ent": 225,
+        "n_cls": 217
+      },
+      "A1_SW2_PROSP_w20": {
+        "mismatches": 0,
+        "max_diff": 0.0,
+        "raw_ulp": 2.842170943040401e-14,
+        "n_ent": 232,
+        "n_cls": 224
+      },
+      "A2_S1_RES_PW20_w10": {
+        "mismatches": 0,
+        "max_diff": 0.0,
+        "raw_ulp": 2.842170943040401e-14,
+        "n_ent": 227,
+        "n_cls": 219
+      },
+      "A3_Cap_80_20": {
+        "mismatches": 0,
+        "max_diff": 0.0,
+        "raw_ulp": 0.0
+      }
+    },
+    "raw_float64_max_abs_diff": 2.842170943040401e-14,
+    "max_abs_diff": 0.0,
+    "trade_mismatches": 0,
+    "status": "PASS",
+    "peak_rss_mb": 1481.3,
+    "elapsed_sec": 80.61
+  },
+  "direction_b1": {
+    "direction": "Direction_B1_S3_to_S1_upgraded",
+    "cutoff_date": "2024-12-31",
+    "trunc_dates": 2187,
+    "s3_w2a_matrix_max_diff": 0.0,
+    "sealed_s1_upg_trades_pre_241231": 36,
+    "cand_b1_w15_trades_pre_241231": 36,
+    "raw_float64_max_abs_diff": 9.71445146547012e-17,
+    "max_abs_diff": 0.0,
+    "trade_mismatches": 0,
+    "status": "PASS",
+    "peak_rss_mb": 804.6,
+    "elapsed_sec": 213.8
+  },
+  "direction_b2": {
+    "direction": "Direction_B2_S3_to_S2_upgraded",
+    "cutoff_date": "2024-12-31",
+    "trunc_dates": 2187,
+    "s3_on_s2_matrix_max_diff": 0.0,
+    "sealed_s2_upg_trades_pre_241231": 218,
+    "cand_b2_newface_w10_trades_pre_241231": 218,
+    "raw_float64_max_abs_diff": 0.0,
+    "max_abs_diff": 0.0,
+    "trade_mismatches": 0,
+    "status": "PASS",
+    "peak_rss_mb": 1312.5,
+    "elapsed_sec": 57.66
+  },
+  "peak_rss_mb": 1481.3,
+  "elapsed_sec": 0.0
+}

@@ -1,0 +1,19 @@
+已完成 Wave 1 Deliverable 2 的两份生产级交付文件并通过 JSON 与正则编译校验，核心实证结论是「医药胜过消费」只在科技高位刚破位时成立且必须避开深跌末期追切。
+
+### 核心实证发现与防伪框架
+
+1. **四维防伪与 S2 / S3 分流规则**（详见 [chain_product_concept_rules.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/chain_product_concept_rules.md)）
+   - **主营分产品纯度**：用前二产品集中度、首次拆行高毛利增速及毛利率与研发同向扩张锁定真切入，一票否决低毛利高营收的贴牌贸易陷阱。
+   - **互动易与公告双词典**：在 `cninfo_ir_qa_5y_pit.db`（`42,196` 条）`<= 2024-12-31` 抽样 `5,000` 条实测硬实锤命中 `19.9%`、软推诿命中 `26.6%`、同文重叠 `309` 条，因此内置句级 `12` 字符否定词窗口拦截「尚未批量出货」类假阳性。
+   - **券商首次覆盖与概念首次纳入**：冷启动 `180` 天 `0` 至 `1` 篇跃升至 `30` 天 `>= 3` 家券商共振并严守 D8 禁用目标价；概念首次纳入 `T+0` 至 `T+15` 须见 `amt_ratio_20d >= 1.80` 与机构净买，过滤挂牌 `> 18` 个概念的一日游杂毛。
+   - **综合评分分流**：总分 `>= 72` 且高纯度大市值瓶颈票进入 `S3_MainTrendLeader`（拿 `2` 至 `4` 个月），`52` 至 `71` 分或初切入新面孔进入 `S2_SubBetaRotation`（吃 `10` 至 `25` 个交易日轮动）。
+
+2. **科技暴跌切医药防守的条件边界（Train `<= 2024-12-31`）**
+   - **早期破位窗口成立**：`daily_market_panel_2000_20261125.parquet` 中，在 `2019` 至 `2024` 年 `tmt_info` 满足前期高拥挤且短线破位（`prior60 > +5%` 且 `prior10 < -5%`，`n=48`）时，未来 `10` 日 `pharma` 均值 `+0.57%`，跑赢 `baijiu`（`-0.56%`，胜率 `64.6%`）与 `cons_opt`（`-0.51%`，胜率 `60.4%`）；`2024` 年 `7` 月回撤中 `pharma` 仅 `-2.20%` 显著胜过 `baijiu`（`-9.99%`）。
+   - **两大反例红线**：若遇强内需刺激或医药整顿（如 `2023` 年 `7` 月），`baijiu`（`+9.22%`）反杀 `pharma`（`+1.52%`）；若等 `tmt_info` 已暴跌 `> 8%` 且医药超额 `> +4%` 才追切（`n=159`），未来 `20` 日 `tmt_info` 反弹 `+1.47%` 而医药 `-0.31%`（胜率仅 `34.0%`），此时必须触发反向切回科技信号。
+
+### 交付物与校验结果
+
+- 研究规范文档：[chain_product_concept_rules.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/chain_product_concept_rules.md)（含本地 `PIT（点时点）` 数据源台账、四维防伪法则、状态机及 `DEF_01` 至 `DEF_30` 全套可编码因子）。
+- 机器可解析规则库：[chain_product_concept_rules.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/chain_product_concept_rules.json)（已通过 `/opt/homebrew/bin/python3.13 -m json.tool` 语法校验，完成 `12` 组正则表达式编译及 `DEF_01` 至 `DEF_30` 完整字段核验）。
+- Wave 0 待落盘说明：`20.4` 万条东财研报库、`10` 年概念首次纳入库与分产品明细库目前在 JSON 中已对齐目标接口并附带基于 `ir_qa`、`notices`、`kpl_plates` 与 `three_statements` 的在线 `PIT（点时点）` 代理映射。

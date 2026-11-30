@@ -1,0 +1,794 @@
+[
+  {
+    "factor": "b5_m01_rescue21_60_x_dhi120",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Rescue 21-60d golden window x 120d high breakout / off-win low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m02_rescue21_60_x_trend_lead",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Rescue 21-60d x S3 trend leader / off-win low-vol defense",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m03_rescue21_60_x_stealth_brk",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Rescue 21-60d x shrink-vol breakout / off-win low turnover",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m04_rescue21_60_x_bkt_rs",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Rescue 21-60d x 7-bucket agnostic leader / off-win low vol",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m05_rescue21_60_x_amt_surge",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Rescue 21-60d x volume-confirmed breakout",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m06_rescue21_60_x_pullback",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Rescue 21-60d x trend pullback leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m07_rescue0_20_x_washout",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Rescue 0-20d acute window x low-pos washout / off-win steady trend",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m08_rescue0_20_x_shrink_low",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Rescue 0-20d x volume-dry low-pos turnaround",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m09_rescue10_60_x_r40",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Rescue 10-60d x 40d momentum / off-win low vol",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m10_rescue10_60_x_sw2_rs",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Rescue 10-60d x within-SW2 60d relative strength",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m11_rescue0_60_x_steady",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Rescue 0-60d x steady low-vol trend",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m12_rescue_gt120_x_def_shield",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Post-rescue >120d decay regime x low-vol/low-turn defense",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m13_p2_win21_60_x_trend",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Policy event 21-60d positive window x trend leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m14_p2_win21_60_x_bkt_mom",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Policy event 21-60d x 7-bucket 60d momentum x 250d proximity",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m15_p2_win0_30_x_brk120",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Policy event 0-30d window x early bull breakout",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m16_p2_tight_anti_high",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Tightening 0-45d window shield against high-pos stocks",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m17_p2_stance_x_r60",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Policy macro stance score x 60d trend / low-vol switch",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m18_p2_equp_x_bkt60",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Equity policy upgrade x 7-bucket agnostic trend",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m19_rescue_pure_gate_21_60_brk",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Pure rescue 21-60d window x low-turnover 250d breakout",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m20_rescue_pure_gate_10_60_bkt",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Pure rescue 10-60d window x 7-bucket rotation leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m21_hard_rescue_decay_x_r40",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Exponential hard-rescue decay kernel x 40d momentum",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m22_policy_rescue20_x_clean_k",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "20d policy rescue flag x clean-candle breakout",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m23_policy_cat20_x_bkt_bread",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "20d policy catalyst x 7-bucket breadth x SW2 alpha",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m24_macro_pain_contrarian",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Macro pain regime x low-pos washout / normal trend",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m25_cx_bull_x_r60",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "ChiNext > MA20 & > MA60 window x 60d leader / off-win low vol",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m26_cx_bull_x_r90",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "ChiNext bull window x 90d long trend / off-win defense",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m27_cx_bull_x_bkt_rs",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "ChiNext bull window x 7-bucket agnostic trend leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m28_cx_bull_x_dhi250",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "ChiNext bull window x clean 250d high breakout",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m29_c300_bull_x_steady",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "CSI300 > MA20 & > MA60 x steady low-vol trend",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m30_c1k_bull_x_pullback",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "CSI1000 > MA20 & > MA60 x pullback trend leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m31_gw_w8_golden_x_trend",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "W8 multi-index golden window x S3 trend leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m32_gw_w8_golden_x_bkt60",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "W8 golden window x 7-bucket sector + within-SW2 leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m33_n_idx_ab60_x_r40",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Fraction of 5 major indices > MA60 x 40d momentum / low-vol switch",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m34_n_idx_ab60_x_brk",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Multi-index > MA60 breadth x early bull breakout",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m35_cx_minus_c300_r20_x_growth_beta",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "ChiNext vs CSI300 20d relative spread x 60d momentum / defense",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m36_c1k_minus_c300_x_stealth",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Small-vs-large 20d spread x stealth shrink-vol breakout",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m37_breadth_ab60_x_r60",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "All-A pct above MA60 x 60d trend / off-win defense",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m38_breadth_ab20_sweet_x_r40",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Market breadth MA20 inverted-U mid-zone x 40d trend",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m39_sw2_ab20_ratio_x_bkt_rs",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "SW2 breadth above MA20 ratio x 7-bucket agnostic trend",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m40_cx_bull_pure_brk250",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Pure ChiNext bull window x full bull-aligned 250d breakout",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m41_mkt_size_spread_x_lowvol",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Market large-vs-micro spread condition x stock trend/lowpos",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m42_zt_minus_dt_x_clean_brk",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Market limit-up minus limit-down ratio x clean breakout",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m43_cx_bull_x_lowvol_trend",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "ChiNext bull x steady high-Sharpe trend / off-win deep defense",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m44_gw_w8_x_washout_rel",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "W8 golden window x within-bucket washout leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m45_macro_trend_score_x_r60",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "MV2 macro trend score x 60d leader / low-vol switch",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m46_idx_bull_combo_x_bkt_bread",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Dual ChiNext/C1000 bull x 7-bucket breadth & momentum",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m47_amt250_s30_70_x_trend",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Market amt 250d pct [30%-70%] golden band x S3 trend leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m48_amt250_s30_70_x_bkt60",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Market amt [30%-70%] x 7-bucket 60d leader / off-band low vol",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m49_amt250_s30_85_x_steady",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Market amt [30%-85%] x steady trend / defense",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m50_amt750_s30_70_x_r60",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Market 3Y amt [30%-70%] golden band x clean 60d leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m51_amt_bell_continuous_x_trend",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Continuous inverted-U market turnover bell (center=0.55) x trend",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m52_amt_bell_continuous_x_bkt",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Continuous market turnover bell x 7-bucket & SW2 momentum",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m53_cx_bull_x_amt_sweet_x_r60",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "ChiNext bull x amt sweet [30%-70%] x 250d main-trend breakout",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m54_cx_bull_x_amt_sweet_x_bkt",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "ChiNext bull x amt sweet x 7-bucket agnostic leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m55_amt_frenzy_shield_lowvol",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Market turnover >90% frenzy shield: flee high-turn/high-vol",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m56_amt_frenzy_anti_upsh",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Market turnover >90% frenzy shield against upper-shadow blowoff",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m57_amt_cold_lt25_x_stealth",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Cold market amt <25% x stealth shrink-vol / low-vol accumulation",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m58_amt_sweet_x_washout_brk",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Amt golden band [30%-70%] x washout breakout",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m59_amt_ratio20_mid_x_r40",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Market amt ratio20 inverted-U (~1.10x) x 40d momentum",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m60_amt_sweet_pure_brk",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Pure amt sweet [30%-85%] x clean 120d breakout",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m61_amt_bell_x_r90_lowvol",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Market turnover bell x 90d low-vol leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m62_amt_sweet_x_sw2_rel",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Market amt sweet x within-SW2 clean momentum",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m63_amt_3y_bell_x_pullback",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "3Y market amt bell x pullback leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m64_turn_250_bell_x_trend",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Market 250d turnover bell x S3 trend leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m65_amt_cold_lt25_x_bkt_bread",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Cold market <25% x resilient 7-bucket breadth & low turn",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m66_amt_s30_70_x_r40_lowvol",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Market amt sweet x balanced 40d trend & low vol",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m67_wp_pct3y_x_bkt_rs",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Monthly waterpool 3Y pct (+10d PIT) x 7-bucket agnostic trend",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m68_wp_pct3y_x_trend_lead",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Monthly waterpool 3Y pct x S3 trend leader / low-vol switch",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m69_wp_val_x_stealth_brk",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Monthly net waterpool level x stealth breakout",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m70_wp_etf22_x_bkt_mom20",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "National team ETF22 monthly flow x 7-bucket 20d/60d trend",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m71_wp_margin_x_dhi250",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Monthly margin net flow (+10d PIT) x clean 250d breakout",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m72_wp_ins_calm_x_r60",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Low insider selling waterpool x 60d washout trend",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m73_rd029_s2_x_trend_lead",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "rd029 4Gate dynamic exit weight x S3 trend leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m74_rd029_s2_x_bkt_rs",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "rd029 4Gate dynamic exit weight x 7-bucket agnostic trend",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m75_rd029_s3a_x_steady",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "rd029 policy escape weight x steady trend",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m76_rd029_s3b_x_bkt_bread",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "rd029 vol-scaled escape x 7-bucket breadth x 60d trend",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m77_br_on_x_brk120",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Beta regime on (T-1) x early bull breakout",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m78_br_int_x_bkt_mom60",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Beta intensity [0-1] x 7-bucket 60d momentum x 120d breakout",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m79_br_4gate_x_pullback",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "4-gate macro count x trend pullback leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m80_mv2_m1_dual_x_bkt_rs",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "MV2 dual-lock regime (T-1) x 7-bucket agnostic leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m81_mv2_fast_x_r40",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "MV2 fast-lane W6 regime x 40d 120d-breakout",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m82_erp_3y_x_lowpos_rev",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "CSI300 ERP 3Y pct x low-pos washout / low-ERP momentum",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m83_cn_m1m2_x_bkt_rs",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "CN M1-M2 liquidity scissors x 7-bucket agnostic momentum",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m84_cn_bond10y_low_x_growth_brk",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Low CN 10Y yield regime x 60d 250d-high trend",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m85_wp_3m_x_bkt_bread",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "3M waterpool flow (+10d PIT) x 7-bucket breadth & SW2 RS",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m86_wp_buyback_x_lowtrn",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "Market buyback-to-drain ratio x low-turnover 60d trend",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m87_4gate_sum_x_steady",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "4-gate macro sum x steady trend / defense",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b5_m88_s3_macro_golden_combo",
+    "domain": "B5_Macro_Policy_GoldenWindow_Interaction",
+    "desc": "S3 macro policy golden window 4-pillar composite",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  }
+]

@@ -1,0 +1,225 @@
+{
+  "schema_version": "inst_beta_v4_s3_exit_rules_v4",
+  "strategy": "S3_MainTrendLeader",
+  "generated_at": "2026-11-28",
+  "source_stats_file": "s3_exit_empirical_stats.json",
+  "pit_and_execution_contract": {
+    "train_window": "2016-01-01 to 2024-12-31",
+    "max_ignition_date_train": "2024-08-16",
+    "max_hold_horizon_trading_days": 180,
+    "evaluation_timestamp": "EOD T (15:00:00 CST cutoff)",
+    "execution_timestamp": "T+1 adj_open (raw_open / qfq_factor)",
+    "round_trip_friction_bps": 30,
+    "limit_down_deferral": "If T+1 is suspended or one-word limit-down locked, defer execution to first subsequent tradable non-limit-down-locked adj_open",
+    "pit_guards": [
+      "ZERO akshare / yfinance",
+      "SQLite xueqiu_guba_5y_pit.db & zt_micro_tape_5y_pit.db strictly mode=ro",
+      "a_three_statements_pit true single-quarter _q de-cumulated within fiscal year on NOTICE_DATE <= T",
+      "a_earnings_preannounce_pit filtered strictly to 归属于上市公司股东的净利润 on NOTICE_DATE <= T",
+      "xueqiu_posts created_time_str <= T 15:00:00; guba_posts pub_time <= T 15:00:00 (post-15:00 shifts to T+1 EOD)",
+      "a_industry_reports_5y_pit exclude 头豹研究院 and publish_date <= T (strictly < T+1 open)",
+      "top50_pm_quarterly_consensus strictly pool_type == 'prev_year_top50_pit' and pit_avail_date <= T",
+      "ZERO D8 sell-side ratings or target prices"
+    ]
+  },
+  "state_machine_priority_order": [
+    "1_EARLY_STOP_KILL_FAKE_BREAKOUT",
+    "2_TERMINAL_100_EXIT",
+    "3_STAGED_TRIM_50_BLOWOFF",
+    "4_WASHOUT_HOLD_SHIELD",
+    "5_TRAILING_MA_SAFETY_NET",
+    "6_HORIZON_CAP_EXIT"
+  ],
+  "early_stop_rules": {
+    "description": "Kill fake breakouts rapidly before they bleed down -25% to -40%, while never interfering once a winner establishes >= +15% cushion.",
+    "active_when": "unrealized_gain_vs_entry_open < 0.15",
+    "primary_stop_loss_pct": -0.12,
+    "tight_variant_stop_loss_pct": -0.10,
+    "selected_production_threshold": -0.12,
+    "condition_eod_T": "(adj_close[T] / entry_adj_open - 1.0) < 0.15 AND (adj_close[T] / entry_adj_open - 1.0) <= -0.12",
+    "action_T1_open": "EXIT_100_PCT",
+    "empirical_rationale": "On Wave 8 DNA-gated S3 pool (n=3,607), adding -12% early stop lifts 5-slot Sharpe from -0.099 (E5) to +0.078 (E6_ES12) and +0.114 (E6_V4_Production), cuts MaxDD from -63.36% to -56.44%, and preserves 72.30% win rate and +40.71% mean (+37.62% median) return on winners."
+  },
+  "washout_hold_shield": {
+    "description": "Explicitly blocks MA20/MA30 panic selling during mid-trend shakeouts. 93.78% of Wave 8 winners suffer >=10% and 48.78% suffer >=20% mid-trend drawdowns before peak (median peak at day 90, +127.57%); 87.37% of shrunk-volume MA20 breaks and 85.93% of shrunk-volume MA30 breaks in the first 60 days recover to new highs.",
+    "applies_when": "NOT triggered by early_stop_rules AND NOT triggered by terminal_100_exit_triggers",
+    "shield_conditions": [
+      {
+        "rule_id": "SHIELD_01_SHRUNK_VOL_MA20_MA30_DIP",
+        "condition_eod_T": "adj_close[T] >= ma60[T] AND amt_ratio_20d[T] <= 0.85 AND turn[T] < 0.12",
+        "action": "HOLD_OVERRIDE_IGNORE_MA20_MA30_BREAK",
+        "empirical_new_high_recovery_first60d": {
+          "MA20_shrunk_085": 0.8737,
+          "MA20_shrunk_fwd60d_mean": 0.5005,
+          "MA30_shrunk_085": 0.8593,
+          "MA30_shrunk_fwd60d_mean": 0.5441
+        }
+      },
+      {
+        "rule_id": "SHIELD_02_MODERATE_VOL_ABOVE_MA60",
+        "condition_eod_T": "adj_close[T] >= ma60[T] AND amt_ratio_20d[T] < 2.0 AND turn[T] < 0.12 AND xq_cnt_5d[T] < 2 AND NOT (gb_cnt_5d[T] >= 3 AND gb_euph_5d[T] >= 0.25)",
+        "action": "HOLD_ON_WIDE_MA60_TRAIL",
+        "empirical_new_high_recovery_first60d": {
+          "MA30_moderate_vol": 0.905,
+          "MA30_moderate_fwd60d_mean": 0.558,
+          "MA60_moderate_vol": 0.9558
+        }
+      }
+    ]
+  },
+  "staged_trim_50_triggers": {
+    "description": "Once unrealized gain >= +40%, sell 50% (once per trade) into retail/sell-side euphoria spikes to lock alpha and drop residual position cost basis, while letting the remaining 50% ride the wide trend.",
+    "max_trims_per_trade": 1,
+    "min_unrealized_gain_gate": 0.40,
+    "action_T1_open": "TRIM_50_PCT_HOLD_50_PCT",
+    "triggers": [
+      {
+        "rule_id": "TRIM_01_XUEQIU_5D_CHATTER",
+        "source": "xueqiu_guba_5y_pit.db (xueqiu_posts, mode=ro)",
+        "condition_eod_T": "gain_unr >= 0.40 AND xq_cnt_5d[T] >= 2",
+        "empirical_stats": {
+          "n_trigger": 59,
+          "post_exit_60d_mean": -0.1111,
+          "post_exit_60d_median": -0.1487,
+          "crash_15pct_avoided_rate": 0.7458,
+          "crash_20pct_avoided_rate": 0.6102,
+          "false_sell_of_all_shakeouts_pct": 0.0062
+        }
+      },
+      {
+        "rule_id": "TRIM_02_GUBA_5D_EUPHORIA",
+        "source": "xueqiu_guba_5y_pit.db (guba_posts, mode=ro)",
+        "condition_eod_T": "gain_unr >= 0.40 AND gb_cnt_5d[T] >= 3 AND gb_euph_5d[T] >= 0.25",
+        "empirical_stats": {
+          "n_trigger": 185,
+          "post_exit_60d_mean": -0.0708,
+          "post_exit_60d_median": -0.1013,
+          "crash_15pct_avoided_rate": 0.6378,
+          "crash_20pct_avoided_rate": 0.5243,
+          "false_sell_of_all_shakeouts_pct": 0.0408
+        }
+      },
+      {
+        "rule_id": "TRIM_03_INDREP_30D_P95_TMT_AWARE",
+        "source": "a_industry_reports_5y_pit.parquet + sw_2021_pit_clean.parquet",
+        "condition_eod_T": "gain_unr >= 0.40 AND sw2_indrep_share30d_pct250[T] >= 0.95 AND (NOT is_tmt[T] OR turn[T] >= 0.10 OR adj_close[T] < ma20[T])",
+        "empirical_stats": {
+          "n_trigger_unconditional_gain40": 889,
+          "precision_top_vs_shakeout": 0.6406,
+          "no_new_high_rate": 0.7278,
+          "post_exit_60d_mean": -0.0676,
+          "post_exit_60d_median": -0.1198,
+          "crash_15pct_avoided_rate": 0.7075
+        }
+      }
+    ]
+  },
+  "terminal_100_exit_triggers": {
+    "description": "Hard 100% liquidation of all remaining shares on fundamental falsification, crowded Top-50 PM institutional exit, or heavy-volume structural breakdown.",
+    "action_T1_open": "EXIT_100_PCT",
+    "triggers": [
+      {
+        "rule_id": "EXIT_01_PM_CROWDED_11PLUS_CUT",
+        "family": "Institutional_Crowding_Top",
+        "condition_eod_T": "pm_n_hold[T] >= 11 AND pm_weight_chg_pp[T] < -1.0",
+        "note": "Do NOT exit on pm_n_hold 1..10 cut alone (+16.9% to +20.1% fwd 60d); only >=11 saturated PMs cutting >=1pp is a 100% precision terminal top.",
+        "empirical_stats": {
+          "n_trigger": 6,
+          "precision_top_vs_shakeout": 1.0,
+          "post_exit_60d_mean": -0.2482,
+          "crash_20pct_avoided_rate": 1.0
+        }
+      },
+      {
+        "rule_id": "EXIT_02_FUND_INVENTORY_SCISSORS",
+        "family": "Wave8_Fundamental_Falsification",
+        "condition_eod_T": "(inv_yoy[T] - rev_q_yoy[T]) > 0.20 AND (fresh_stmt_notice_after_entry OR new_post_entry_deterioration) AND (gain_unr >= 0.25 OR adj_close[T] < ma20[T])",
+        "empirical_stats": {
+          "n_trigger_gain40": 1789,
+          "post_exit_60d_mean": -0.0165,
+          "post_exit_60d_median": -0.0651,
+          "crash_15pct_avoided_rate": 0.5813
+        }
+      },
+      {
+        "rule_id": "EXIT_03_FUND_PREANNOUNCE_DECEL",
+        "family": "Wave8_Fundamental_Falsification",
+        "condition_eod_T": "preann_net_profit_decel_gt_15pp_or_negative_type AND (gain_unr >= 0.25 OR adj_close[T] < ma20[T])",
+        "empirical_stats": {
+          "n_trigger": 404,
+          "no_new_high_rate": 0.4975,
+          "crash_15pct_avoided_rate": 0.4505
+        }
+      },
+      {
+        "rule_id": "EXIT_04_FUND_GM_CRACK_WITH_TAPE_CONFIRM",
+        "family": "Wave8_Fundamental_Falsification",
+        "condition_eod_T": "gm_q_chg_qoq[T] < -0.02 AND (amt_ratio_20d[T] >= 1.5 OR turn[T] >= 0.10 OR adj_close[T] < ma20[T]) AND (fresh_stmt_notice_after_entry OR new_post_entry_deterioration) AND (gain_unr >= 0.25 OR adj_close[T] < ma20[T])",
+        "empirical_stats": {
+          "n_trigger": 3017,
+          "no_new_high_rate": 0.5138,
+          "crash_15pct_avoided_rate": 0.4531
+        }
+      },
+      {
+        "rule_id": "EXIT_05_HEAVY_VOL_BREAK_MA30",
+        "family": "Price_Volume_Distribution",
+        "condition_eod_T": "adj_close[T] < ma30[T] AND (amt_ratio_20d[T] >= 2.0 OR turn[T] >= 0.12)",
+        "empirical_stats": {
+          "n_trigger": 678,
+          "precision_top_vs_shakeout": 0.6024,
+          "no_new_high_rate": 0.7596,
+          "post_exit_60d_median": -0.0531,
+          "false_sell_of_all_shakeouts_pct": 0.03,
+          "crash_15pct_avoided_rate": 0.5619
+        }
+      }
+    ]
+  },
+  "trailing_ma_rules": {
+    "description": "Wide MA60 structural floor replaces tight MA20/MA30 stops, cutting premature sell-outs on winners from 92.16% (MA20) down to 50.41% (MA60) / 71.22% (E6_V4_Production) and lifting median winner return by +32.33pp (+5.29% -> +37.62%).",
+    "banned_standalone_exits_for_s3": [
+      "PURE_MA20_EXIT (only +19.44% mean / +5.29% median on winners; 92.16% premature sell-out rate)",
+      "PURE_MA30_EXIT (only +28.04% mean / +12.80% median on winners; 84.05% premature sell-out rate)",
+      "UNFILTERED_SINGLE_DAY_BIG_RED_EXIT (63.00% false-sell trigger rate on heavy-vol <= -5% days)"
+    ],
+    "primary_trend_floor": {
+      "rule_id": "TRAIL_MA60_HARD_FLOOR",
+      "condition_eod_T": "adj_close[T] < ma60[T]",
+      "action_T1_open": "EXIT_100_PCT",
+      "empirical_stats": {
+        "n_trigger": 5255,
+        "precision_top_vs_shakeout": 0.6025,
+        "no_new_high_rate": 0.8006,
+        "post_exit_60d_median": -0.0156
+      }
+    },
+    "secondary_heavy_distribution_trail": {
+      "rule_id": "TRAIL_MA30_HEAVY_VOL",
+      "condition_eod_T": "adj_close[T] < ma30[T] AND (amt_ratio_20d[T] >= 2.0 OR turn[T] >= 0.12)",
+      "action_T1_open": "EXIT_100_PCT"
+    },
+    "horizon_cap": {
+      "max_trading_days": 180,
+      "action": "CLOSE_OR_RELAY_HANDOFF_EVALUATION"
+    }
+  },
+  "empirical_architecture_comparison_summary": {
+    "recommended_engine": "E6_V4_Production",
+    "winners_n740": {
+      "E1_MA20_mean_median_capture": [0.1944, 0.0529, 0.1326],
+      "E2_MA30_mean_median_capture": [0.2804, 0.128, 0.1912],
+      "E3_MA60_mean_median_capture": [0.4954, 0.4501, 0.3378],
+      "E4_OneShot_mean_median_capture": [0.2547, 0.0906, 0.1737],
+      "E5_Staged50_MA60Wide_mean_median_capture": [0.3968, 0.36, 0.2706],
+      "E6_Hybrid_MA60Wide_ES12_mean_median_capture": [0.3724, 0.3202, 0.2539],
+      "E6_V4_Production_mean_median_capture": [0.4071, 0.3762, 0.2776]
+    },
+    "wave8_dna_gated_s3_pool_n3607": {
+      "E1_MA20_mean_wr_payoff_cagr_mdd": [-0.0024, 0.2991, 2.223, -0.0971, -0.6806],
+      "E3_MA60_mean_wr_payoff_cagr_mdd": [-0.0045, 0.2783, 2.43, -0.0574, -0.6673],
+      "E6_Hybrid_MA60Wide_ES12_mean_wr_payoff_cagr_mdd": [0.0034, 0.3191, 2.252, -0.0224, -0.567],
+      "E6_V4_Production_mean_wr_payoff_cagr_mdd": [0.0058, 0.2989, 2.558, -0.0118, -0.5644]
+    }
+  }
+}

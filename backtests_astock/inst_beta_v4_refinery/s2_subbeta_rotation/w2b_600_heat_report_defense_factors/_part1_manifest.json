@@ -1,0 +1,1479 @@
+[
+  {
+    "factor": "b1_sw2_lmr_3layer",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 3-layer inst lead minus retail lag",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_lmr_3layer_t1",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 3-layer LMR morning t1",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_inst_lead_z_3layer",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 3-layer institutional lead Z",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_inst_lead_3l_t1",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 3-layer institutional lead Z t1",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_lmr_3l_minus_2l",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 3-layer minus 2-layer LMR spread",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_lmr_3l_chg5",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 3-layer LMR 5d velocity",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_lmr_3l_chg10",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 3-layer LMR 10d velocity",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_lmr_3l_ma5",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 3-layer LMR 5d smoothed",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_lmr_3l_ma20",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 3-layer LMR 20d smoothed",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_lmr_3l_accel5_20",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 3-layer LMR 5d vs 20d acceleration",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_lmr_3layer",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME 3-layer inst lead minus retail lag",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_lmr_3layer_t1",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME 3-layer LMR t1",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_inst_lead_z_3l",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME 3-layer institutional lead Z",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_lmr_3l_minus_2l",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME 3-layer minus 2-layer LMR",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_lmr_3l_chg5",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME 3-layer LMR 5d velocity",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_lmr_3l_chg20",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME 3-layer LMR 20d velocity",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_lmr_3l_ma5",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME 3-layer LMR 5d smoothed",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_dual_lmr_3l_blend",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "50/50 blended SW2+SUB 3-layer LMR rank",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_minus_sw2_lmr_3l",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB minus SW2 3-layer LMR niche focus",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_max_lmr_3l",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "Max matched SUB_THEME 3-layer LMR",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_inst_lead_pct_rk",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 institutional lead pct rank",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_retail_lag_pct_rk",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 retail lag pct rank",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_1m_retail_rk",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 1 - retail crowding pct rank",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_inst_pct_rk",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME institutional lead pct rank",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_retail_pct_rk",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME retail lag pct rank",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_lmr_3l_in_sw1_rk",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 3-layer LMR rank within parent SW1",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_flash_sh120",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 120d structural flash share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_mainline_20v120_z",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 20d vs 120d mainline Z",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_mainline_20v120_t1",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 20d vs 120d mainline Z t1",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_flash_5v120_surge",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 5d vs 120d flash surge",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_flash_sh120",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME 120d structural flash share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_mainline_20v120_z",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME 20d vs 120d mainline Z",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_flash_5v120_surge",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME 5d vs 120d flash surge",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_mainline_5d_chg",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME mainline 20v120 5d delta",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_mainline120_x_pull5",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 120d mainline x 5d pullback",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_mainline120_x_pull5",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME 120d mainline x 5d pullback",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_mainline120_x_low_r20",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 120d mainline x non-overheated r20<8% dd60",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_mainline120_x_low_r20",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME 120d mainline x r20<8% dd60",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_mainline120_x_vol_dry",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 120d mainline x dry-vol quiet accumulation",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_mainline120_x_vol_dry",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME 120d mainline x dry-vol quiet accumulation",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_mainline120_x_dd60",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 120d mainline x dd60 oversold",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_mainline120_x_prevldr",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME 120d mainline x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_top5_days_60d",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 top5 heat days in 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_top5_days_60d",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME top5 heat days in 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_top3_streak_20d",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 top3 heat days in 20d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_top3_streak_20d",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME top3 heat days in 20d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_flash_sh5_div_120",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 flash 5d/120d structural share ratio",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_flash_sh5_div_120",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME flash 5d/120d share ratio",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_mainline_unpriced_gap",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 120d mainline rank minus sector 20d return rank",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_heat_accel_5v60_x_pull",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 5v60 heat surge x 5d pullback",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_ov_burst_guard",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 overnight flash burst (flash_avail guarded)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_ov_share",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 overnight flash share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_bmo_ratio",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 BMO pre-market flash density ratio",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_ov_cnt_ratio",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 overnight flash density ratio",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_ov_burst_guard",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME overnight flash burst",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_ov_share",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME overnight flash share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_bmo_ratio",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME BMO pre-market flash density ratio",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_ov_cnt_ratio",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME overnight flash density ratio",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_ir_ov_cnt_norm",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 overnight IR Q&A log count",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_ir_ov_cnt_norm",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME overnight IR Q&A log count",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_ov_burst_x_low_ret",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 overnight burst x low retail lag",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_ov_burst_x_low_ret",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME overnight burst x low retail lag",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_ov_burst_x_spk1",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 overnight burst x T0 volume spike",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_ir_cnt_5v20_ratio",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 IR Q&A 5d vs 20d velocity ratio",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_ir_cnt_5v20_ratio",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME IR Q&A 5d vs 20d velocity ratio",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_ir_share_5v60_diff",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 IR share 5d minus 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_broker_cov_share_h",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 heat-layer broker report share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_broker_z60_h",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 heat-layer broker report Z60",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_broker_fc_share_h",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 heat-layer broker first-coverage share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_broker_fc_share_h",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME heat-layer broker first-cov share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_broker_fc_x_ir",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 first-cov share x IR Q&A surge",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_3l_flash_ir_br",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME 3-layer composite (Flash + IR + Broker Z60)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_reg_hhi5_x_sw2_lmr",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 heat HHI 5d x SW2 3L LMR",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_reg_hhi20_x_sub_lmr",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "Market heat HHI 20d x SUB 3L LMR",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_reg_jacc20_x_sub_ml",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "Top3 Jaccard 20d x SUB mainline 20v120",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_reg_jacc5_x_sw2_3l",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 Top3 Jaccard 5d x SW2 3L LMR",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_reg_unip_t1_x_sub_3l",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "Unipolar regime t1 x SUB 3L LMR x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_reg_fast_t1_x_sw2_pull",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "FastRot regime t1 x SW2 3L LMR x 5d pullback",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_reg_cold_t1_x_ovb",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "ColdDispersed regime t1 x overnight burst x dd60",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_reg_low_ent_x_3l",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "Low heat entropy (concentrated mainline) x dual 3L LMR",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_reg_turn_low_x_sub_acc",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "Low leadership turnover x SUB heat acceleration",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_reg_streak1_x_sub_ml",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "Top1 streak days x SUB mainline 20v120",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_reg_20v120_streak_x_mid",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "Top1 20v120 streak x SUB mainline x <150yi",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_reg_top1_sh20_x_in_sw2",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "Top1 share 20d x SW2 heat Z60 x intra-SW2 leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_reg_top3_j20v120_x_sub",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "Top5 20v120 Jaccard x SUB 3L LMR",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_reg_nsurg_anti_whack",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "Anti-whack-a-mole when >=9 themes surge simultaneously",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_reg_surge_hhi5_x_brk",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "Surge HHI 5d x SW2 heat surge x vol spike",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_top5_20d_x_jacc",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 top5-in-20d persistence x Jaccard20",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_top5_20d_x_jacc",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB top5-in-20d persistence x Jaccard20",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_heat_accel_x_hhi",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 flash 5v20 accel x SW2 HHI 5d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_heat_accel_x_hhi",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB flash 5v20 accel x heat HHI 5d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_flashir_x_unip",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 flash*IR resonance x unipolar regime",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_flashir_x_unip",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB flash*IR resonance x unipolar regime",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_reg_mkt_top1z_x_20cm",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "Market top1 surge Z x 20cm x SUB 3L LMR",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_golden_flag",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 early institutional golden flag (inst>=85% & retail<=65%)",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_golden_flag",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB_THEME early institutional golden flag",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_golden_t1_x_mid_army",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 golden t1 x intra-SW2 40-80% mid-army <150yi",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_golden_x_mid_army",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB golden x intra-SW2 40-80% mid-army <150yi",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_golden_x_low_r20",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 golden x non-extended r20<12% x intra-SW2 5d rank",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_golden_x_low_r20",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB golden x non-extended r20<12% x intra-SW2 5d rank",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_golden_x_pull5",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 golden x 5d pullback x quiet retail",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_golden_x_pull5",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB golden x 5d pullback x quiet retail",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_golden_x_midcap",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 golden x 30-150yi midcap x dd60",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_golden_x_vol_break",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 golden x 5d volume breakout (non-overchased)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_golden_x_vol_break",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB golden x 5d volume breakout (non-overchased)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_dual_golden_union",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "Union of SW2 & SUB early_inst_golden_flag",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_dual_golden_mid_army_score",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "Dual golden x intra-SW2 leader non-extended",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_mingmen_x_sub_lmr_3l",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "ProductTree is_mingmen bottleneck x SUB 3L LMR",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_ptree_x_sub_golden",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "ProductTree mapped stock x SUB golden x cold retail",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_mingmen_x_sw2_mainline",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "ProductTree is_mingmen x SW2 120d mainline non-extended",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_3l_x_non_overheat_mid",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 3L LMR x non-overheated non-megacap",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_3l_x_non_overheat_mid",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB 3L LMR x non-overheated non-megacap",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_3l_x_clv5",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 3L LMR x 5d close-location-value",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sub_3l_x_20cm_mid",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SUB 3L LMR x 20cm x <150yi",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_sw2_golden_x_3l_pull",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "SW2 golden x 3L LMR x non-chased r20",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b1_heat_3l_master_comp",
+    "domain": "B1_Heat_3Layer_InstLead",
+    "desc": "Master 3-layer heat + 120d mainline + overnight anti-chase",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b2_sw2_desoe_str_5d",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 de-SOE 5d composite strength",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_desoe_str_20d",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 de-SOE 20d composite strength",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_desoe_str_rk",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 de-SOE strength percentile rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_desoe_20d_t1",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 de-SOE 20d strength t1",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_desoe_rk_t1",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 de-SOE strength rank t1",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_desoe_5d_chg5",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 de-SOE 5d strength acceleration",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_desoe_20d_chg5",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 de-SOE 20d strength 5d slope",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_desoe_str_5d",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 de-SOE 5d composite strength",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_desoe_str_20d",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 de-SOE 20d composite strength",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_desoe_str_rk",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 de-SOE strength percentile rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_desoe_5d_chg5",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 de-SOE 5d strength acceleration",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_minus_sw2_desoe_rk",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 minus SW2 de-SOE rank spread",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_ex3_minus_cap_20d",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 ex-top3 EW minus cap-weighted 20d return (anti-SOE drag)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_ex3_minus_cap_20d",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 ex-top3 EW minus cap-weighted 20d return",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_ex3_minus_cap_chg5",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 ex3-minus-cap 5d shift",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_ex3_ex_ew_20d",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 ex-top3 EW minus all-stock EW 20d",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_cs_rk_ex3_r20",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 cross-sect rank of ex-top3 20d ret",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_cs_rk_ex3_r60",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 cross-sect rank of ex-top3 60d ret",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_cs_rk_ex3_r20",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 cross-sect rank of ex-top3 20d ret",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_cs_rk_med_r20",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 cross-sect rank of median member 20d ret",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_cs_rk_med_r20",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 cross-sect rank of median member 20d ret",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_cs_rk_t5amt_r20",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 cross-sect rank of top5-amount 20d ret",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_ex3_pct_ma20",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 ex-top3 share above MA20",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_ex3_pct_ma20",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 ex-top3 share above MA20",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_ex3_pma20_chg5",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 ex-top3 breadth above MA20 5d jump",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_ex3_pma20_chg5",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 ex-top3 breadth above MA20 5d jump",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_ex3_pma20_minus_all",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 ex-top3 breadth minus headline breadth",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_pma20_accel5",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 MA20 breadth 5d second-derivative accel",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_pma10_chg5",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 MA10 breadth 5d change",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_pct_ma5",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 fast share above MA5",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_up_ratio_1d",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 daily advance ratio",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_zt_pct_1d",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 daily limit-up pct",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_zt_pct_1d",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 daily limit-up pct",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_zt_cnt_5d",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 5d cumulative limit-up count",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_nh20_pct",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 20d new-high stock pct",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_nh20_pct",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 20d new-high stock pct",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_nh60_pct",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 60d new-high stock pct",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_nh20_chg5",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 20d new-high pct 5d delta",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_cs_rk_zt_pct",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 ZT pct cross-sect rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_cs_rk_pma20",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 MA20 breadth cross-sect rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_wave2_breadth_20_55_slope",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 20%-55% Wave-2 diffusion sweet spot slope",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_wave2_breadth_20_55_slope",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 20%-55% Wave-2 diffusion sweet spot slope",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_d1_minus_stk_sw2_20d",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 Dragon-1 top5 strong ret20 minus stock r20",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_d1_minus_stk_sw3_20d",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 Dragon-1 top5 strong ret20 minus stock r20",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_d1_amt_minus_stk_sw2_20d",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 top5 liquid leader ret20 minus stock r20",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_d1_minus_stk_sw2_5d",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 Dragon-1 top5 strong ret5 minus stock r5",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_t5amt_minus_med20",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 liquid leader vs median stock 20d gap",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_t5str_minus_med20",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 Dragon-1 vs median stock 20d dispersion",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_t5str_minus_med20",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 Dragon-1 vs median stock 20d dispersion",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_d1_brk_x_follower_spk",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "Dragon-1>=12% breakout -> follower vol ignition",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_d1_brk_x_follower_spk",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 Dragon-1>=12% -> follower vol ignition",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_d1_lag5_x_ex3_br_rise",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "Lagged 5d SW2 Dragon-1 x rising ex-top3 breadth",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_d1_lag5_x_ex3_br_rise",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "Lagged 5d SW3 Dragon-1 x rising ex-top3 breadth",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_d1_x_follower_r5_pos",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "Dragon-1 catchup gap x stock T0 5d positive launch",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_d1_x_mv_3_10x",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "3x-10x smaller MV than SW2 top3 leader x catchup gap",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_minus_sw2_ex3_r20",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 minus SW2 ex-top3 20d return spread",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_minus_sw2_med_r20",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 minus SW2 median 20d return spread",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_t5a_x_ex3_gap",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 top5amt strength x ex-top3 catchup vs top5amt",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_med10_vs_t5a10",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 10d median vs top5amt diffusion speed",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_med10_vs_t5a10",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 10d median vs top5amt diffusion speed",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_ex3_10d_x_stk_dd60",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 ex-top3 10d strength x stock dd60 pullback",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_ex3_10d_x_stk_dd60",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 ex-top3 10d strength x stock dd60 pullback",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_ex3_5d_x_in_sw2_mid",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 ex-top3 5d strength x intra-SW2 mid-rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_d1_lag_x_prevldr",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 Dragon-1 strength x lagging prev_leader rebound",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_top3_mv_conc",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 top-3 MV concentration",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_top3_mv_conc",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 top-3 MV concentration",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_desoe_x_dispersed_mv",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 de-SOE rank x low MV concentration (non-monopoly)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_ret20_disp",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 intra-industry 20d return dispersion",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_ret20_disp",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 intra-industry 20d return dispersion",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_anti_wave4_crowded_veto",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "Anti Wave-4 climax: sector breadth >78% & top-20% chased",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_anti_sw3_crowded_veto",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "Anti SW3 crowded climax >80% breadth & top-15% r20",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_anti_nh60_climax_chase",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "Penalty: high 60d new-high sector pct x chased r20",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_anti_old_king_stalled",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "Penalty: extended 120d sector old-king breaking down",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_ex3_cap_x_non_chased",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 ex-top3 minus cap x anti-chased r20",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_ex3_cap_x_non_chased",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 ex-top3 minus cap x anti-chased r20",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_disp_x_anti_climax",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "High intra-SW2 dispersion x pre-climax pullback",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_mkt_disp_x_desoe_sw2",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "Market SW2 dispersion x SW2 de-SOE rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_mkt_jacc20_x_desoe_sw3",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "Market SW2 Jaccard20 x SW3 de-SOE rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_mkt_fast_jacc5_x_ex3_5",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "Fast rotation low Jaccard5 x SW2 ex-top3 5d",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_anti_mega_top3_crowding",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "Penalty for mega-caps in top3-concentrated SW2",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_amt_sh_z60",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 turnover share Z60",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_amt_sh_z60",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 turnover share Z60",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_minus_sw2_ash_z60",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 minus SW2 turnover share Z60",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_amt_sh_z60_chg5",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 turnover share Z60 5d acceleration",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_amt_sh_surge_5v60",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 turnover share 5d/60d surge",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_amt_sh_surge_5v60",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 turnover share 5d/60d surge",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_amt_sh_surge_20v60",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 turnover share 20d/60d surge",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_amt_sh_surge_20v60",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 turnover share 20d/60d surge",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_cs_rk_amt_5v60",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 cross-sect rank of 5v60 share surge",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_cs_rk_amt_20v60",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 cross-sect rank of 20v60 amt surge",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_amt_1v20",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 1d vs 20d raw turnover surge",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_amt_5v20",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 5d vs 20d raw turnover surge",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_ash_z60_x_desoe",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 turnover share Z60 x de-SOE rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw3_ash_z60_x_desoe",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW3 turnover share Z60 x de-SOE rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "b2_sw2_liq_funnel_x_in_sw2_mid",
+    "domain": "B2_DeSOE_SW23_Micro_Diff",
+    "desc": "SW2 5v60 liquidity funnel x mid-army anti-chase",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  }
+]

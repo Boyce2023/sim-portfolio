@@ -1,0 +1,149 @@
+{
+  "schema_version": "instbeta_v4_prod_config_v1",
+  "sealed_at_cst": "2026-11-28 17:20:00",
+  "isolation_guard": "INSTBETA_V4_ONLY_NO_V22",
+  "auto_order_disabled": true,
+  "manual_review_only": true,
+  "forbidden_v22_patterns": [
+    "real_broker_trades_cn.json",
+    "portfolio_state.json",
+    "strategy_astock.md",
+    "sim-portfolio/scripts/",
+    "sim-portfolio/backtests_astock/v22"
+  ],
+  "runtime_constraints": {
+    "omp_num_threads": 1,
+    "openblas_num_threads": 1,
+    "sqlite_mode": "ro",
+    "qfq_formula": "close / qfq_factor",
+    "forbidden_libraries": ["akshare", "yfinance"],
+    "premarket_sla_sec": 5.0,
+    "peak_rss_limit_mb": 1800.0
+  },
+  "grand_champion": {
+    "config_id": "INSTBETA_V4_GRAND_CHAMPION",
+    "paradigm": "B_FOA_ANNUAL_REBAL_30_40_30",
+    "rebalance_freq": "ANNUAL_JAN1",
+    "sleeve_weights": {
+      "S1": 0.30,
+      "S2": 0.40,
+      "S3": 0.30
+    },
+    "sleeves": {
+      "S1": {
+        "name": "政策底极速反转 (S1_V41_W1_KS + Stage4A FuseBurst__S2_PM_FUND__w15)",
+        "allocation_weight": 0.30,
+        "native_max_slots": 4,
+        "native_slot_weight_pct_of_total": 7.5,
+        "sealed_trades_csv": "sim-portfolio/backtests_astock/inst_beta_v4_refinery/stage4_cross_strategy_synergy/s1_x_s2_factor_meeting/s1_upgraded_trades_10y.csv",
+        "sealed_nav_parquet": "sim-portfolio/backtests_astock/inst_beta_v4_refinery/stage4_cross_strategy_synergy/s1_x_s2_factor_meeting/s1_upgraded_daily_nav.parquet",
+        "monday_card_csv": "sim-portfolio/backtests_astock/inst_beta_v4_refinery/s1_policy_bottom/s1_v41_double_audit_final/monday_20261130_s1_v41_final_card.csv",
+        "cooling_valve_exempt": true,
+        "macro_gate_source": "W1_WEEKLY_WATERPOOL_SHIELD + W1B_DAILY_FAST_REENTRY"
+      },
+      "S2": {
+        "name": "细分主线轮动 (S2_V4_FINAL_SEALED + Stage4A C4_GlobalPolPulse__w30)",
+        "allocation_weight": 0.40,
+        "native_max_slots": 2,
+        "native_slot_weight_pct_of_total": 20.0,
+        "sealed_trades_csv": "sim-portfolio/backtests_astock/inst_beta_v4_refinery/stage4_cross_strategy_synergy/s1_x_s2_factor_meeting/s2_upgraded_trades_10y.csv",
+        "sealed_nav_parquet": "sim-portfolio/backtests_astock/inst_beta_v4_refinery/stage4_cross_strategy_synergy/s1_x_s2_factor_meeting/s2_upgraded_daily_nav.parquet",
+        "monday_card_csv": "sim-portfolio/backtests_astock/inst_beta_v4_refinery/s2_subbeta_rotation/s2_v4_final_seal/monday_20261130_s2_sealed_battle_card.csv",
+        "cooling_valve_exempt": false,
+        "macro_gate_source": "S2_4STATE_REGIME_BEAR_FREEZE_T1"
+      },
+      "S3": {
+        "name": "主升趋势龙头 (S3_V4_FINAL_SEALED E6_STAGED_V4 Dual-Rail)",
+        "allocation_weight": 0.30,
+        "native_max_slots": 8,
+        "native_slot_weight_pct_of_total": 3.75,
+        "sealed_trades_csv": "sim-portfolio/backtests_astock/inst_beta_v4_refinery/s3_maintrend_leader/s3_v4_final_seal/s3_v4_final_trades_10y.csv",
+        "sealed_nav_parquet": "sim-portfolio/backtests_astock/inst_beta_v4_refinery/s3_maintrend_leader/s3_v4_final_seal/s3_v4_final_daily_nav.parquet",
+        "monday_card_csv": "sim-portfolio/backtests_astock/inst_beta_v4_refinery/s3_maintrend_leader/s3_v4_final_seal/monday_20261130_s3_sealed_battle_card.csv",
+        "challenger_a2_trades_csv": "sim-portfolio/backtests_astock/inst_beta_v4_refinery/s3_maintrend_leader/a2_s3_frontier_challenger/a2_s3_frontier_trades_10y.csv",
+        "cooling_valve_exempt": false,
+        "macro_gate_source": "CHINEXT_GT20_GT60_EOD + WAVE10A_COOLING_VALVE"
+      }
+    },
+    "verified_audit_metrics": {
+      "double_audit_layer2": "PASS (0 BLOCK / 0 WARN)",
+      "truncation_20241231_max_abs_diff": 0.0,
+      "ret_10y_30bps_ann_rebal_pct": 4903.34,
+      "cagr_10y_pct": 43.20,
+      "mdd_10y_pct": -15.51,
+      "calmar_10y": 2.78,
+      "sharpe_10y": 2.01,
+      "oos2426_ret_pct": 317.45,
+      "oos2426_excess_pp": 299.04,
+      "ret_80bps_10y_pct": 3956.07,
+      "retent_80_vs_30_pct": 80.7,
+      "wf_2019_2026_excess_pct": 3493.48,
+      "wf_pos_excess_years": "8/8",
+      "plateau_pass_rate_pct": 100.0
+    }
+  },
+  "dynamic_slot_companion_champion": {
+    "config_id": "INSTBETA_V4_DYNAMIC_SLOT_CHAMPION",
+    "paradigm": "A_SHARED_SLOT_S5_SCORE_RANK",
+    "router_params": {
+      "max_slots": 5,
+      "slot_weight_pct": 20.0,
+      "priority_mode": "SCORE_RANK",
+      "max_same_sw2": 1,
+      "max_same_super_sector": 99,
+      "enable_cooling_valve": false,
+      "exempt_s1_cooling_valve": true,
+      "enable_s1_to_s3_upgrade": true,
+      "anti_churn_gain_lock": 0.25,
+      "anti_churn_score_adv": 30.0
+    },
+    "verified_audit_metrics": {
+      "double_audit_layer2": "PASS (0 BLOCK / 0 WARN)",
+      "truncation_20241231_max_abs_diff": 0.0,
+      "ret_10y_30bps_pct": 4094.17,
+      "cagr_10y_pct": 40.90,
+      "mdd_10y_pct": -27.65,
+      "calmar_10y": 1.48,
+      "sharpe_10y": 1.50,
+      "oos2426_ret_pct": 192.21,
+      "retent_80_vs_30_pct": 76.4
+    }
+  },
+  "execution_rules": {
+    "wave10b_0925_auction_caps_wan": {
+      "tier_2_to_5yi": 5.1,
+      "tier_5_to_10yi": 23.9,
+      "tier_10_to_20yi": 49.5,
+      "tier_ge_20yi": 99.9,
+      "s1_20cm_snapshot_ref_wan": [7.2, 20.6, 46.4, 151.3],
+      "continuous_split_window": "09:30-09:45",
+      "min_amt20_yi": 2.0
+    },
+    "open_gap_sweet_bands_pct": {
+      "S1_all": {"lo": -2.5, "hi": 4.0, "abort": 5.0, "mode_c_dip": 2.0, "mode_b_allowed": false},
+      "S2_10cm": {"lo": -2.0, "hi": 3.0, "abort": 3.0, "mode_c_dip": null, "mode_b_allowed": true},
+      "S2_20cm": {"lo": -2.0, "hi": 4.0, "abort": 4.0, "mode_c_dip": 1.0, "mode_b_allowed": true},
+      "S3_10cm": {"lo": -2.0, "hi": 2.0, "abort": 2.0, "mode_c_dip": null, "mode_b_allowed": true},
+      "S3_20cm": {"lo": -2.0, "hi": 4.0, "abort": 4.0, "mode_c_dip": 1.0, "mode_b_allowed": true}
+    },
+    "kill_switch": {
+      "engine": "shared_audit_engine/pit_kill_switch_v4.py",
+      "mode": "full_pit",
+      "live_db_refresh": true,
+      "cninfo_preopen_cutoff_hhmmss": "09:19:59"
+    }
+  },
+  "paths": {
+    "shadow_ledger_json": "sim-portfolio/instbeta_v4_live/instbeta_v4_shadow_ledger.json",
+    "weekly_factor_parquet": "output/china_policy_macro_rd027_20261125/wave2_factors/master_weekly_1000factors_pit.parquet",
+    "pb_daily_parquet": "sim-portfolio/backtests_astock/inst_beta_v4_refinery/s1_policy_bottom/w1_data_and_events/policy_bottom_daily_pit_2016_2026.parquet",
+    "w1b_daily_parquet": "sim-portfolio/backtests_astock/inst_beta_v4_refinery/s1_policy_bottom/w1b_policy_llm_and_pm_leaders/w1b_daily_pit_panel_2016_2026.parquet",
+    "s2_regime_parquet": "sim-portfolio/backtests_astock/inst_beta_v4_refinery/s2_subbeta_rotation/a2_w1b_regime_and_defense/s2_4state_regime_2016_2026_pit.parquet",
+    "macro_v2_parquet": "sim-portfolio/backtests_astock/inst_beta_20261127/v2_upgrade/astock2_v2_track/macro_trend_beta_valve_v2_pit.parquet",
+    "a_daily_parquet": "sim-portfolio/data/cn_hk_price_db/a_daily.parquet",
+    "wave13b_sector_map_md": "sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave13_supply_fcf_and_live_map/live_20261127_sector_regime_map.md",
+    "output_live_card_md": "sim-portfolio/instbeta_v4_live/monday_20261130_instbeta_v4_combined_card.md",
+    "output_live_card_json": "sim-portfolio/instbeta_v4_live/monday_20261130_instbeta_v4_combined_card.json",
+    "output_stage5_card_md": "sim-portfolio/backtests_astock/inst_beta_v4_refinery/stage5_final_assembly_and_prod/monday_20261130_instbeta_v4_combined_card.md"
+  }
+}

@@ -1,0 +1,1842 @@
+[
+  {
+    "factor": "d1_route1_nt_pboc_prevldr",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Route 1 weight x prev_leader score",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_route2_margin_brkfin",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Route 2 weight x broker_fintech elastic score",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_route3_tech_policy_named",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Route 3 weight x policy_named hardtech score",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_route_3way_composite",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Dynamic 3-Way Capital Routing Law composite",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_route_3way_x_mr40",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "3-Way Routing x prev-wave mr40",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_route_3way_x_dd120",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "3-Way Routing x dd120 depth",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_route_phase1_day0_3_brk",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Day 0-3 Phase1 broker/fintech router",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_route_phase2_day4_15_tech",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Day 4-18 Phase2 hardtech handoff router",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_route_phase_shift_alpha",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Phase-switching Day0-3 Brk -> Day4+ Tech",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_ns_direct_match_raw",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Policy named-sector direct SW match score",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_ns_match_x_mr40",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Policy named-sector match x prev-wave mr40",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_ns_match_x_dd120",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Policy named-sector match x dd120",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_ns_match_x_spk",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Policy named-sector match x T0 vol spike",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_ns_match_x_20cm",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Policy named-sector match x 20cm T0 return",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_ns_semi_x_hardtech_dd",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Policy Semi/AI named x Semi/AI dd120",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_ns_semi_x_20cm_rd",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Policy Semi/AI named x 20cm RD",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_ns_brk_x_beta",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Policy Brk named x Brk/Fin beta",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_ns_neb_x_oversold",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Policy NE/Bio named x NE/Bio dd120",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_ns_soe_x_pbinv",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Policy SOE/Div named x 1/PB",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_ns_ma_x_midcap",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Policy M&A named x 30-200yi dd120",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_ns_re_x_dd60",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Policy RealEstate named x RE dd60",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_ns_micro_crackdown_pen",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Negative micro-speculation crackdown penalty",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_ns_chinext_growth_x_20cm",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "ChiNext/Growth named x 20cm mr40",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_ns_bank_ins_x_div",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Bank/Ins named x low PB",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_pboc_x_cash_mv",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "PBOC SFISF/Relending x net cash/MV",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_pboc_x_prevldr",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "PBOC SFISF x prev_leader score",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_pboc_x_roe_pbinv",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "PBOC SFISF x ROE & 1/PB",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_margin_x_brk_r1",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Margin Brokerage lever x Brk/Fin T0 return",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_margin_x_beta_spk",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Margin Brokerage lever x Brk/Fin beta*vol",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_huijin_x_large_dd",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Huijin Buy lever x large-cap dd60",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_huijin_x_fund_prev",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Huijin Buy lever x institutional prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_techref_x_semi_20cm",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Tech Board Reform x Semi/AI 20cm mr40",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_techref_x_rd_cl",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Tech Board Reform x Hardtech RD+Backlog",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_techref_x_sw2_ldr",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Tech Board Reform x Hardtech intra-SW2 rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_mareform_x_mid_tech",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "M&A Reform x 30-200yi Tech/Mfg dd120",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_mareform_x_low_fund",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "M&A Reform x midcap low-fund vol spike",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_divbuy_x_cash_pbinv",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Dividend/Buyback lever x net cash + 1/PB",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_divbuy_x_roe_large",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Dividend/Buyback lever x ROE + large cap",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_fiscal_x_soe_bank",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Fiscal/SASAC lever x SOE/Bank value",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_fiscal_x_ex_micro",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Fiscal/SASAC lever x ex-micro prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_ipopause_x_subnew",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "IPO Tightening x Sub-new oversold",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_ipopause_x_growth20",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "IPO Tightening x small/mid 20cm spike",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_qshort_x_rqmv",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Quant/Short Rule x short-interest squeeze",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_qshort_x_20cm_dd",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Quant/Short Rule x 20cm deep drawdown",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_stamp_x_brk_amt",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Stamp Duty lever x Brk/Fin + turnover",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_reduction_veto_adj",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Reduction Rule standalone caution adj",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_delist_wuqing_quality",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Delisting/Wuqing era quality & cap shield",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_hard_cnt_total_x_ldr",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Distinct 10d hard levers x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_auth_div_x_ldr",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Distinct 10d rescue authorities x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hl_hard_minus_verbal_x_dd",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Hard-minus-verbal rescue x dd120",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_cl10_x_dd60",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Causal policy cluster 10d x stock dd60",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_cl10_x_dd120",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Causal policy cluster 10d x stock dd120",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_cl10_x_mr40",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Causal policy cluster 10d x prev-wave mr40",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_cl10_x_prevldr",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Causal policy cluster 10d x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_cl10_x_20cm_mr40",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Causal policy cluster 10d x 20cm mr40",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_cl10_x_spk",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Causal policy cluster 10d x T0 vol spike",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_cl10_x_in_sw2",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Causal policy cluster 10d x intra-SW2 leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_cl5_x_dd120",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Causal policy cluster 5d x stock dd120",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_cl20_x_prevldr",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Causal policy cluster 20d x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_rwt5_x_mr40_dd120",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Rescue weight 5d x (mr40+dd120)",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_rwt10_x_prevldr",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "LLM rescue weight 10d x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_hr5_x_20cm_dd",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Hard action rescue 5d x 20cm dd120",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_topauth_x_fund",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Top authority rescue 10d x mutual fund hold",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_topauth_x_prevldr",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Top authority rescue 10d x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_joint_x_sw2_ldr",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Joint ministry rescue 10d x intra-SW2 rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_bmo_open_rw_x_r1",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "BMO policy rescue weight x T0 return",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_intraday_amc_surp_x_spk",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Intraday/AMC policy surprise x T0 spike",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_sc_liq_x_large_prev",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Long-term capital score x large prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_sc_ipo_x_20cm_mid",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "IPO supply tightening score x 20cm dd60",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_sc_div_x_cash",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Dividend/Buyback score x net cash",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_sc_tech_x_rd",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Tech innovation score x R&D intensity",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_sc_brk_x_brkfin",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Broker/IB score x Brk/Fin beta",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_p2_eq_upgrade_x_prevldr",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "P2 Top-meeting equity upgrade x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_p2_eq_upgrade_x_brk",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "P2 equity upgrade x Brk/Fin beta",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_p2_surp_x_hardtech",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "P2 positive surprise x Hardtech dd120",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_p2_tone_eq_x_20cm",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "P2 tone_equity x 20cm mr40",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_p2_mon_fisc_x_soe_cyc",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "P2 monetary+fiscal x SOE/Cyclical 1/PB",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_p2_new_theme_x_20cm",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "P2 first_mention_new_theme x 20cm vol spike",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_p3_sector_green_60d",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Pillar3 sector-exact GREEN intensity 60d",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_p3_sector_red_60d_neg",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Pillar3 sector-exact RED crackdown penalty",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_p3_sector_net_60d",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Pillar3 sector-exact Net (Green - 1.5*Red)",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_p3_green_x_dd120",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Pillar3 Green Light x stock dd120",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_p3_green_x_mr40",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Pillar3 Green Light x prev-wave mr40",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_p3_green_x_prevldr",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Pillar3 Green Light x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_p3_green_x_20cm_spk",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Pillar3 Green Light x 20cm vol spike",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_p3_green_x_cl_yoy",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Pillar3 Green Light x contract_liab YoY",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_p3_net_x_r1",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Pillar3 Net Light x T0 return",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_p3_mkt_green_minus_red_x_growth",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Market P3 Green-Red x Hardtech mr40",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_p3_green_x_no_red_shield",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Pillar3 Green without Red x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_p3_red_x_overheated",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Pillar3 Red x non-oversold danger",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_v3_eod_x_prevldr",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "V3_eod x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_v3_eod_x_dd120",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "V3_eod x dd120",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_v3_live_jump_x_r1",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "V3_live jump x T0 return",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_v3_t2_expansion_x_mid",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "T2 small-cap ETF expansion x mid/small mr40",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_v3_t1_flow_x_large",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "T1 large-cap ETF flow x large prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_v3_300_minus_1000_x_size",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "ETF 300-1000 flow diff x float MV",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_if0_discount_x_prevldr",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "IF0 deep discount x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_nt_tapering_x_large_pen",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "NT tapering stop penalty on large weights",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_big4_siphon_avoid",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Avoid bank siphon crowd on non-surge",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_crisis_ew_gap_x_20cm",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Crisis small-cap forced-sale gap x 20cm dd120",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_crisis_margin_stab_x_beta",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Market margin stabilization x beta",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_crisis_dt_flush_x_prevldr",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Post limit-down flush intensity x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_crisis_pain_x_quality",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Macro pain score x quality institutional floor",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_crisis_erp5_x_pbinv",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "CSI300 ERP 5y pct x 1/PB + dd120",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_crisis_vix_x_prevldr",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "US VIX panic x A-share prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_crisis_fx_ease_x_growth",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "RMB appreciation easing x Hardtech",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_wp_valve_shut_x_20cm",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Waterpool IPO valve shut x 20cm mr40",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_four_gate_x_prevldr",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "4-Gate count x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_four_gate_x_20cm_spk",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "4-Gate count x 20cm vol spike",
+    "granularity": "continuous",
+    "era_scope": "10y_full",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_fn_ov_policy_z_x_r1",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Flash overnight policy Z x T0 return",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_fn_ov_policy_z_x_prevldr",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Flash overnight policy Z x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_fn_ov_nt_z_x_large",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Flash overnight NT entity Z x large dd60",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_fn_tech_z_x_hardtech",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Flash tech policy Z x Hardtech mr40",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_fn_res_z_x_dd120",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Flash overnight rescue Z x dd120",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d1_fn_crackdown_z_x_micro_pen",
+    "domain": "D1_PolicyLLM_820_Routing",
+    "desc": "Flash crackdown Z penalty on micro caps",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_flash_share_1d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 daily de-drifted flash share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_flash_share_5d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 5d de-drifted flash share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_flash_share_20d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 20d de-drifted flash share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_heat_accel_1d_vs_5d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 1d flash share acceleration vs 5d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_heat_accel_5d_vs_20d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 5d flash share acceleration vs 20d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_flash_share_60d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 60d de-drifted flash share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_overnight_share",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 overnight pre-0920 flash share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_overnight_burst",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 overnight burst vs 60d baseline",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_ov_burst_x_stk_r1",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 overnight burst x stock T0 return",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_surge_5v60",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 flash share 5d/60d surge",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_surge_5v120",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 flash share 5d/120d surge",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_heat_z_20d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 heat Z-score 20d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_heat_z_60d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 heat Z-score 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_heat_z_diff_60_20",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 heat Z 20d minus 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_flash_1d_z_60d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 1d flash Z-score vs 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_share_pct_rk_5d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 5d share cross-sectional pct rank",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_surge_pct_rk_60d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 60d surge cross-sectional pct rank",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_heat_minus_ret_rk",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 heat surge rank minus 5d price return rank (unpriced catalyst)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_heat_x_oversold_20d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 heat surge x SW2 20d oversold",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_heat_x_stk_in_sw2",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 heat surge x stock intra-SW2 leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_heat_x_stk_amt_spk",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 heat surge x stock T0 vol spike",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_top3_streak",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 consecutive days in Top-3 heat",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_top5_days_20d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 days in Top-5 over 20d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_top5_days_60d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 days in Top-5 over 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_ir_share_5d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 5d IR Q&A cross-sectional share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_ir_share_20d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 20d IR Q&A cross-sectional share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_ir_surge_20v60",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 IR share 20d/60d surge",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_ir_surge_z_60d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 IR Q&A surge Z-score 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_ir_x_oversold_20d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 IR Q&A surge x SW2 20d oversold",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_flash_x_ir_res",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 flash x IR positive resonance",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_inst_ind_lead_z",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 institutional/industry lead Z",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_retail_lag_z",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 retail Xueqiu/Guba lag Z",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_neg_retail_lag_z",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 negated retail crowding Z (low retail)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_inst_vs_retail_ratio",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 inst lead / retail lag ratio",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_inst_lead_minus_retail",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 Inst_Lead_Minus_Retail_Lag",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_lmr_5d_chg",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 Inst_Lead_Minus_Retail_Lag 5d change",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_lmr_x_mr40",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 Inst_Lead_Minus_Retail x mr40",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_lmr_x_dd120",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 Inst_Lead_Minus_Retail x dd120",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_lmr_x_fund",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 Inst_Lead_Minus_Retail x mutual fund hold",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_lmr_x_in_sw2",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 Inst_Lead_Minus_Retail x intra-SW2 leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_lmr_x_spk",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 Inst_Lead_Minus_Retail x T0 vol spike",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_inst_minus_retail_pcrk",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 inst_lead_pct - retail_lag_pct",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_ir_lead_x_retail_ice",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 IR institutional surge x retail silence",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_gold_x_mr40",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 early_inst_golden x prev-wave mr40",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_gold_x_dd120",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 early_inst_golden x dd120",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_gold_x_prevldr",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 early_inst_golden x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sw2_gold_x_20cm_spk",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 early_inst_golden x 20cm vol spike",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_inst_ind_lead_z",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME institutional/industry lead Z",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_retail_lag_z",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME retail lag Z",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_inst_lead_minus_retail",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME Inst_Lead_Minus_Retail_Lag",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_lmr_5d_chg",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME Inst_Lead_Minus_Retail_Lag 5d change",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_lmr_x_prevldr",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME Inst_Lead_Minus_Retail x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_lmr_x_20cm_spk",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME Inst_Lead_Minus_Retail x 20cm vol spike",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_dual_sw2_sub_lmr_avg",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "Blended SW2+SUB Inst_Lead_Minus_Retail rank",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_dual_lmr_x_prevldr",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "Blended SW2+SUB LMR x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_inst_minus_retail_pcrk",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME inst_lead_pct - retail_lag_pct",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_ir_lead_x_retail_ice",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME IR surge x retail silence",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_gold_x_mr40",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME early_inst_golden x mr40",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_gold_x_dd120",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME early_inst_golden x dd120",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_gold_x_prevldr",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME early_inst_golden x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_flash_share_5d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME 5d de-drifted flash share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_heat_z_20d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME heat Z-score 20d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_heat_z_60d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME heat Z-score 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_heat_z_60d_max",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "Max matched SUB_THEME heat Z-score 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_surge_5v60",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME flash share 5d/60d surge",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_overnight_burst",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME overnight burst",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_ir_surge_z_60d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME IR Q&A surge Z 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_ir_x_dd60",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME IR surge Z x stock dd60",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_flash_x_ir_res",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME flash x IR resonance",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_res_x_prevldr",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME flash*IR resonance x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_top3_streak",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME consecutive Top-3 days",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_t3_x_ldr",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME Top3 streak x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_top5_days_20d",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME Top-5 days in 20d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_t5_20_x_mr40",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME Top5 days 20d x mr40",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_minus_sw2_heat_z60",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME minus SW2 heat Z60 (niche focus inside SW2)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_minus_sw2_inst_lead",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME minus SW2 institutional lead",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_max_sub_sw2_heat_z60",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "Max(SUB_THEME, SW2) heat Z60",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_heat_x_mr40",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME heat Z60 x mr40",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_heat_x_dd120",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME heat Z60 x dd120",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_heat_x_20cm",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME heat Z60 x 20cm T0 return",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_heat_x_in_sw2",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME heat Z60 x intra-SW2 leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_heat_x_spk",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME heat Z60 x T0 vol spike",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_ov_burst_x_prevldr",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME overnight burst x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_heat_x_rd",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME heat Z60 x R&D intensity",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_sub_heat_x_cl",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME heat Z60 x contract liabilities YoY",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_reg_unipolar_x_sub_t3",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "Unipolar regime x SUB_THEME Top3 streak x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_reg_unipolar_x_sw2_t5",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "Unipolar regime x SW2 Top5_60d x intra-SW2 rank",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_reg_fastrot_x_ov_burst",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "Fast-rotation regime x overnight burst x T0 vol spike",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_reg_fastrot_x_lmr",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "Fast-rotation regime x LMR x stock dd60",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_reg_hhi20_x_sub_hz60",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "Market heat HHI 20d x SUB_THEME heat",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_reg_hhi5_x_sw2_hz60",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 heat HHI 5d x SW2 heat",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_reg_low_ent_x_mainline",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "Low heat entropy (concentrated mainline) x heat x mr40",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_reg_jacc20_x_streak",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "Top3 stability Jaccard 20d x streak x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_reg_low_jacc5_x_fresh",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "Low Jaccard (theme rotation) x 1d flash surge x T0 return",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_reg_top3sh_x_leader",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "Top3 share 20d x SUB_THEME heat x intra-SW2 leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_reg_nsurg_x_20cm_dd",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "N surging themes x 20cm dd120",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_res_sw2_hz60_x_prevldr",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 heat Z60 x prev_leader wronged",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_res_sub_hz60_x_prevldr",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME heat Z60 x prev_leader wronged",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_res_sw2_hz60_x_mr40_dd120",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 heat Z60 x (mr40 + dd120)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_res_sub_hz60_x_mr40_dd120",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME heat Z60 x (mr40 + dd120)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_res_sw2_hz60_x_fund_dd",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 heat Z60 x mutual fund x dd120",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_res_sub_hz60_x_roe_dd",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME heat Z60 x ROE x dd120",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_res_sw2_irz_x_prevldr",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 IR Q&A surge x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_res_sw2_flashir_x_prevldr",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 flash*IR resonance x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_res_sw2_lmr_x_20cm_prevldr",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 Inst_Lead_Minus_Retail x 20cm prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_res_sw2_lmr_x_roe_dd120",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 LMR x ROE + dd120",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_res_sw2_ovb_x_prevldr",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 overnight burst x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_res_sub_ovb_x_20cm_dd",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME overnight burst x 20cm dd120",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_res_sw2_s5_120_x_prevldr",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 5v120 share surge x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_res_sub_s5_60_x_prevldr",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME 5v60 share surge x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_res_sw2_heat_x_cash",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 heat Z60 x net cash/MV",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_res_sw2_heat_x_beta",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 heat Z60 x 120d beta",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_res_sub_heat_x_beta",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SUB_THEME heat Z60 x 120d beta",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_res_sw2_heat_x_low_pb",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "SW2 heat Z60 x 1/PB",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  },
+  {
+    "factor": "d2_res_heat_x_policy_tri",
+    "domain": "D2_IndustryHeat_InstLead_RetailLag",
+    "desc": "Blended heat x prev_leader x T0 vol spike",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only",
+    "hyp_id": ""
+  }
+]

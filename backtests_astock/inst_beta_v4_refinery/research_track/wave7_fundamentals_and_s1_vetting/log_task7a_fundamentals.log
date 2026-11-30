@@ -1,0 +1,54 @@
+[12:32:22] Starting Wave 7 Task 7A Empirical Fundamental & Supply-Cycle Study (Train 2016-2024 ONLY)
+[12:32:22] === STEP 0: PIT AUDIT ===
+[12:32:22] PIT Audit complete. RSS=191.6 MB
+[12:32:22] Loading CSI300 benchmark...
+[12:32:22] Streaming daily prices (a_daily + a_delisted_daily) in compact arrays...
+[12:32:24] Price rows loaded: 9,118,666, RSS=1102.9 MB
+[12:32:25] Streaming valuation & isST (projected columns, 2016-2024)...
+[12:32:39] Valuation aligned onto price grid. RSS=1606.7 MB
+[12:32:39] Market engine ready. RSS=1793.3 MB
+[12:32:39] === PILLAR 1: THREE正在完成最终低内存版实证统计跑批（核验峰值内存严格 `< 2.0 GB`），等待结果回传。
+**Wave 7 Task 7A 六大板块基本面真拐点、CapEx 供给周期与第二成长曲线全量实证及 `100` 因子清单已严格按 `2016-01-01` 至 `2024-12-31` 训练窗口交付完毕，核心结论是：A 股六大板块绝不能套用同一把会计尺子，`CapEx` 扩产与单季毛利率拐点仅在硬科技与高端制造低位有效、在医药消费全线跑输，预收订单增速是实体产业链通用真拐点但在金融非银反转，`MAINOP` 高毛利第二曲线必须严卡 `prior_ret60 < 15%`（硬科技 `120d exEW +6.1%`，高位追涨暴跌 `-14.85%`），动态 `PEG`（`G1–G3`）在 `0.8` 至 `1.2` 黄金带跑赢显著高于 `< 0.8`。**
+
+### 一、交付清单与资源合规核验
+- **实战手册**：[fundamental_inflection_and_capex_playbook.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave7_fundamentals_and_s1_vetting/fundamental_inflection_and_capex_playbook.md)（`140` 行，覆盖 `PIT（点时点）` 排雷、六大板块实证矩阵与 `S2/S3` 部署蓝图）
+- **`100` 因子清单**：[wave7_fundamental_factors_100.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave7_fundamentals_and_s1_vetting/wave7_fundamental_factors_100.json)（精确 `100` 个：`FN_D1` `14`、`FN_D2` `12`、`FN_D3` `12`、`FN_D4` `12`、`FN_D5` `10`、`FN_D6` `10`、`FN_D7` `15`、`FN_D8` `15`，逐项包含全部 `11` 个必填字段）
+- **统计底座与日志**：[wave7_fundamental_stats.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave7_fundamentals_and_s1_vetting/wave7_fundamental_stats.json) 与 [log_task7a_fundamentals.log](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave7_fundamentals_and_s1_vetting/log_task7a_fundamentals.log)（`/opt/homebrew/bin/python3.13` 流式运行 `22.8s`，峰值 `RSS = 1,906.83 MB < 2.0 GB`；零 `akshare`/`yfinance`、零未来函数列、零卖方目标价或评级）
+
+### 二、关键 `PIT（点时点）` 审计与实证核心发现
+1. **`PIT` 底座五大排雷**：[a_three_statements_pit_2015_2026.parquet](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/a_three_statements_pit_2015_2026.parquet) 中 `is_restated == 1` 占 `87.3%`（`209,860` 行），`100%` 对应 `UPDATE_DATE > NOTICE_DATE_MIN`（次年对比列覆盖），且 `5,486` 行存在 `NOTICE_DATE > NOTICE_DATE_MIN`（`21` 行跨 `2024-12-31` 边界）；损益表与现金流量表全为 `YTD` 累计口径，已按同财年连续季度还原为单季值与 `TTM`。 [a_earnings_preannounce_pit_2015_2026.parquet](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/a_earnings_preannounce_pit_2015_2026.parquet) 中 `IS_LATEST` 全为 `'T'`（修正公告覆盖初版）且 `notice_date_imputed` 全为 `0`，必须锁定 `PREDICT_FINANCE == '归属于上市公司股东的净利润'` 去重。
+2. **`CapEx` 供给周期分化**：`capex_to_rev` 同比扩大 `+5pp` 在低位（`prior_ret120 < 10%`）的硬科技（`120d exEW +3.0%`，胜率 `51.0%`）与高端制造（`+2.8%`）有效；高位（`prior_ret120 >= 30%`）扩产在硬科技（`-5.7%`）与高端制造（`-6.2%`）惨跌；医药（`-1.4%`）与消费（`-1.3%`）即使低位扩产也呈负超额。
+3. **订单、毛利拐点与库存现金流剪刀差**：`contract_liab_qoq >= 20%` 叠加营收 `>= 15%` 在硬科技（`120d exEW +4.3%`）、硬周期（`+3.3%`）、高端制造（`+3.3%`）全面生效，金融非银失效（`-2.2%`）；主动补库 vs 死库存见顶在硬科技拉开 `5.0pp` 剪刀差（`+5.0%` vs `-0.0%`），在硬周期拉开 `7.0pp`（`+3.7%` vs `-3.3%`）；医药最大排雷信号为 `OCF/NI < 0.3`（`-3.9% exEW`）与 `AR - Rev > 20pp`（`-2.2% exEW`）。
+4. **`MAINOP` 第二成长曲线与动态 `PEG`**：高毛利第二曲线在低位（`prior_ret60 < 15%`）带动硬科技 `120d exEW +6.1%`（`59.1%` 胜率），医药高毛利单品跨越 `>= 30%` 营收达 `+8.5% exEW`，硬周期全线负超额（`-3.3%` 至 `-4.9%`），高位追买（`ret60 >= 25%`）暴跌 `-14.85% exEW`。业绩预告 `G1` 动态 `PEG` `0.8` 至 `1.2` 全样本 `120d exEW +3.77%`（医药 `+9.0%`、硬科技 `+4.3%`、高端制造 `+3.8%`），`PEG > 2.0` 跌至 `-0.69%`。
+27% exEW= +0.35%
+[12:32:43]   [P2] new_product_5_to_20pct_gm_ge_10pp     : 120d n=  591 win= 45.5% mean= +2.18% exCSI= +5.66% exEW= -0.75%
+[12:32:43]   [P2] new_product_5pct_plus_gm_lt_0         : 120d n= 1552 win= 45.9% mean= +2.98% exCSI= +6.96% exEW= +0.78%
+[12:32:43]   [P2] cross_15pct_from_lt10_all             : 120d n= 2926 win= 45.1% mean= +2.35% exCSI= +6.23% exEW= +0.22%
+[12:32:43]   [P2] cross_15pct_gm_ge_10pp                : 120d n=  731 win= 45.0% mean= +2.40% exCSI= +6.32% exEW= +0.62%
+[12:32:43]   [P2] cross_30pct_gm_ge_10pp                : 120d n=  422 win= 41.7% mean= +0.91% exCSI= +4.59% exEW= -0.61%
+[12:32:43]   [P2] high_gm_second_curve_ge_15pct_or_new  : 120d n= 1157 win= 44.9% mean= +2.22% exCSI= +5.87% exEW= +0.02%
+[12:32:43]   [P2] high_gm_second_curve_low_pos          : 120d n=  919 win= 48.0% mean= +4.55% exCSI= +8.03% exEW= +2.13%
+[12:32:43]   [P2] high_gm_second_curve_high_chase       : 120d n=  128 win= 23.4% mean=-12.70% exCSI= -8.40% exEW=-14.85%
+[12:32:43]   [P2] low_gm_revenue_stuffing               : 120d n= 1440 win= 47.0% mean= +2.20% exCSI= +6.11% exEW= +0.69%
+[12:32:43]   [P2] low_gm_stuffing_high_pos              : 120d n=  184 win= 27.7% mean= -7.90% exCSI= -2.93% exEW= -9.10%
+[12:32:43]   [P2] high_purity_hhi_ge_060                : 120d n= 6288 win= 45.2% mean= +2.01% exCSI= +5.60% exEW= +0.72%
+[12:32:43] === PILLAR 3: PRE-ANNOUNCE + DYNAMIC BUY-SIDE PEG (G1-G3 ONLY, 2016-2024 TRAIN) ===
+[12:32:44]   [P3] ea_all_baseline               : 60d n=46631 win= 45.2% exEW=+1.13% | 120d win= 44.5% exEW=+1.74%
+[12:32:44]   [P3] ea_positive_all               : 60d n=28054 win= 45.4% exEW=+2.11% | 120d win= 44.6% exEW=+2.65%
+[12:32:44]   [P3] ea_yuzeng_only                : 60d n=14691 win= 44.8% exEW=+1.45% | 120d win= 44.1% exEW=+2.18%
+[12:32:44]   [P3] ea_lvezeng_only               : 60d n= 7617 win= 46.5% exEW=+3.00% | 120d win= 45.2% exEW=+3.20%
+[12:32:44]   [P3] ea_niukui_turnaround          : 60d n= 3856 win= 46.9% exEW=+1.50% | 120d win= 46.6% exEW=+2.85%
+[12:32:44]   [P3] ea_negative_all               : 60d n=16320 win= 45.0% exEW=-0.34% | 120d win= 44.5% exEW=+0.29%
+[12:32:44]   [P3] ea_g1_ge_50pct                : 60d n=17240 win= 45.2% exEW=+1.34% | 120d win= 44.5% exEW=+2.14%
+[12:32:44]   [P3] ea_g1_ge_100pct               : 60d n=11260 win= 45.3% exEW=+1.31% | 120d win= 44.4% exEW=+1.89%
+[12:32:44]   [P3] ea_g1_ge_50_low_pos           : 60d n=12741 win= 46.6% exEW=+1.23% | 120d win= 44.9% exEW=+1.95%
+[12:32:44]   [P3] ea_g1_ge_50_high_chase        : 60d n= 1282 win= 40.2% exEW=+0.40% | 120d win= 43.0% exEW=+0.93%
+[12:32:44]   [P3] peg_g1_0_to_08                : 60d n=12728 win= 46.1% exEW=+1.28% | 120d win= 45.2% exEW=+1.92%
+[12:32:44]   [P3] peg_g1_08_to_12               : 60d n= 2587 win= 47.4% exEW=+2.09% | 120d win= 46.5% exEW=+3.77%
+[12:32:44]   [P3] peg_g1_gt_20                  : 60d n= 4061 win= 40.4% exEW=-0.36% | 120d win= 38.8% exEW=-0.69%
+[12:32:44]   [P3] peg_blend_0_to_08             : 60d n=12606 win= 46.0% exEW=+1.15% | 120d win= 44.8% exEW=+1.71%
+[12:32:44]   Computing full-universe PIT G3 PEG on actual earnings filings...
+[12:32:45]   [P3-TS] ts_g3_peg_0_to_08          : 120d n=23176 win= 45.6% mean= +3.16% exCSI= +2.44% exEW= +1.04%
+[12:32:45]   [P3-TS] ts_g3_peg_08_to_12         : 120d n= 6003 win= 45.8% mean= +2.46% exCSI= +1.13% exEW= +1.35%
+[12:32:45]   [P3-TS] ts_g3_peg_gt_20            : 120d n=10166 win= 41.3% mean= -0.62% exCSI= -2.71% exEW= -0.94%
+[12:32:45] Saved stats to /Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave7_fundamentals_and_s1_vetting/wave7_fundamental_stats.json. Peak RSS=1906.8 MB, Elapsed=22.8s

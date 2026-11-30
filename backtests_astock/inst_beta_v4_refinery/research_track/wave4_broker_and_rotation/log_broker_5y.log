@@ -1,0 +1,23 @@
+Running the 2021-2024 strict PIT empirical analysis across `a_broker_reports_5y_pit.parquet`, daily price/valuation panels, and `xueqiu_guba_5y_pit.db` (`task-53`). Waiting for completion to inspect the exact stats dump.
+Running the vacuum-window vs earnings-month and same-broker paired EPS revision breakdown (`task-80`). Waiting for results.
+已完成 Wave 4 Deliverable 1：盲买卖方研报必输（`2021` 至 `2024` 全样本 `20d` 跑输全市场等权 `-1.36%`、`60d` 跑输 `-3.04%`），卖方研报在 `S1/S2/S3` 中的真正阿尔法集中在 **「180 天零覆盖后的 2 至 5 家集群破冰 × 股吧 `50%–80%` 温热甜区」「`电池/休闲食品/电网设备` 等长景气行业低位业绩上修」「`p95` 拥挤度 + 高位高热见顶一票否决」** 三条硬规律。
+
+### 一、交付文件与硬合规校验
+* 买方实证解剖报告：[broker_reports_5y_buyside_anatomy.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave4_broker_and_rotation/broker_reports_5y_buyside_anatomy.md)（`24,674` 字节）
+* 60 因子严格 `PIT（点时点）` 规则库：[broker_report_factors_60.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave4_broker_and_rotation/broker_report_factors_60.json)（`62,583` 字节，已校验恰好 `60` 因子、`6` 域各 `10` 条、`P0` `42` 条/`P1` `18` 条、策略覆盖 `S2` `25`/`S3` `21`/`ALL` `12`/`S1` `2`、零 `D8` 卖方目标价或评级买入依据）
+* 全量实证统计底账：[broker_reports_5y_stats.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave4_broker_and_rotation/broker_reports_5y_stats.json)（`119,793` 字节，严格截断 `cutoff_date = 2024-12-31`、`entry_date = next_trade_date > publish_date`、全过程零 `akshare`/`yfinance`、SQLite 全走 `mode=ro`）
+
+### 二、核心实证发现（`2021-01-01` 至 `2024-12-31` 严格 `PIT（点时点）`）
+1. **底层数据两大隐形坑审计**：
+   * `eps_pred_y0/y1/y2` 在 `2021` 至 `2023` 年几乎全空，自 `2024-03` 起 `eps_pred_y0`（对应 `2026E`）填充率跳至 `92.8%`（`17,058` 条），且必须先用 `T-1` 日 `qfq_factor` 归一化消除除权拆股伪下调（如 `300308` 除权前 `11.075` 降至除权后 `7.966` 实际为 `+0.3%` 持平）。
+   * `guba_posts` 在 `2021-01` 至 `2024-03` 覆盖 `936` 至 `1,566` 只/月，但 `2024-04` 起降至约 `30` 只/月；所有股吧分位必须限定在 `guba_180d > 0` 活跃池内计算并双向校验。
+2. **冷启动破冰（`0 -> 2..5` 家）与散户领先周期**：
+   * 常规高频覆盖（过去 `180d >= 5` 篇，`n=38,762`）`60d` 跑输等权 `-4.57%`；冷启动集群破冰（`[31..210]d` 零覆盖 -> `30d` 内 `2..5` 家，`n=856`）`60d` 均值升至 **`+4.83%`**（`exCSI +5.39%`、`exEW +0.87%`），在 `COLD_DISPERSED` 政体下 `20d` 胜率达 **`55.5%`**（均值 **`+5.07%`**）。
+   * **机构 × 股吧倒 U 型甜区**：冷启动首覆叠加股吧 **`50%–80%` 温热区**（`n=422`）`20d` 胜率 **`53.8%`**（`exEW +3.39%`）、`60d` 胜率 **`55.2%`**（`exEW +4.04%`），集群 `2..5` 家在温热区 `60d` 均值 **`+8.01%`**（`exEW +4.69%`）；若股吧已 `>= 80%` 过热则反转暴跌（集群 `60d exEW -6.64%`）。
+   * **机构领先散户精确天数**：对 `717` 次股吧死冷（`< 50pct`）状态下的券商冷启动破冰追踪 `60` 天，`28.5%` 随后触发股吧 `5d` 热度冲破 `80th pct`，机构中位数领先散户 **`27.0` 个交易日**（`IQR 14.0` 至 `41.3` 天）；`20d` 股吧突破 `70th / 80th pct` 中位数分别领先 **`30.0` / `33.0` 个交易日**。
+3. **`EPS` 修正流与行业有效性分化**：
+   * 无论 `2024` 同券商配对数值修正还是 `2021-2024` 全期标题代理，**高位追涨 `超预期` / `EPS` 上修都是重灾区**：`prior_ret60 >= 30%` 时 `2021-2024` 标题上修 `60d` 胜率仅 **`32.4%`**（`exEW -5.30%`），`2024` 数值上修 `20d exEW` 仅 **`-5.07%`**（跑赢等权仅 `20.0%`）；显式下调评级（`rating_change_code == 1`）`60d` 胜率跌至 `42.2%`（`exEW -3.50%`）。
+   * **行业分化极剧烈**：**`A` 类长景气行业**（`电池` `60d` 上下修差 **`+14.41%`**、`休闲食品` `2024` 上修 `20d exEW +7.49%`、`电网设备` `60d` 差 `+7.73%`）上修有效、下修必避；**`B` 类快周期硬件**（`光伏设备` `20d` 上下修差 `-3.87%`、`半导体` `-3.20%`、`消费电子` `-4.28%`、`汽车零部件` `-2.53%`、`IT服务Ⅱ` `-6.69%`）卖方上修常滞后见顶，禁止高位追买。
+4. **研报拥挤度 `95th` 分位逃顶**：
+   * 个股研报占比达 `95th pct` 且 `prior_ret60 >= 30%` 时，`60d` 胜率跌至 **`30.1%`**（均值 **`-7.04%`**）；若再叠加 `guba >= 80%` 三重拥挤（横截面 `p95`），`20d` 胜率暴跌至 **`21.1%`**（均值 `-6.07%`，`exEW -5.77%`），`60d` 均值 **`-10.10%`**（中位数 `-13.89%`）。
+   * 行业级 `p95` 在低位（`ind_ret60 < 10%`）代表板块再发现（`60d` 胜率 `50.2%`，`exCSI +1.31%`），但在高位（`ind_ret60 >= 20%`）`60d` 胜率仅 **`12.5%`**（均值 `-8.03%`）。

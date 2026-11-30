@@ -1,0 +1,212 @@
+{
+  "version": "Wave3A_InstBeta_Scorecards_v1",
+  "generated_date": "2026-11-27",
+  "universe_notes": "Strict PIT A-share (adj_close = close / qfq_factor, isST==0, incl 255 delisted + BSE patch), T-1 signal -> T open buy (30bps RT + 50bps stress).",
+  "red_team_veto_rules": {
+    "fund_hold_pct_float_cap": "< 25.0%",
+    "notice_veto": "real_reg_tox_120d == 0 & f2_not_unlock_20d == 0 & not_resign_45d == False (plus -6pt active reduce_60d penalty)",
+    "single_q_deterioration_veto": "NOT ((f2_trap_gm_collapse_h09 >= 1 & ocf/np < 0) OR (gm_qoq < -5pp & np_qoq < -20% & ocf/np < 0)) (plus -8pt GM/NP warning penalty)"
+  },
+  "scorecards": {
+    "IB1_PolicySurge": {
+      "cn_name": "政策底首周机构中军抢筹打分表",
+      "horizon": "10-20d",
+      "target_regime": "SURGE_WEEK1 / WAVE2_REIGNITE / 高放量脉冲 (mkt_amt_ratio20>=1.25 & is_beta_on)",
+      "gap_gate": [
+        -0.03,
+        0.05
+      ],
+      "preferred_exit": "Fixed_20d (实证5Y最优) / Fixed_10d",
+      "weights": {
+        "1_景气成长与估值剪刀差(rev/deduct_np/RevPS/preann)": 25,
+        "2_起爆细分子行业与20cm弹性(sw3_ignit/in_sw3/20cm)": 22,
+        "3_机构流动性与反过度拥挤(amt20/mcap甜区/LHB/低拥挤)": 18,
+        "4_左侧超跌修复空间(c_ma60/ret_20d_pre未透支)": 20,
+        "5_温和放量非一字阳线(amt_spike/不封板大阳)": 15
+      },
+      "hard_gates": [
+        "非BJ, 非ST, list_days>=120, amt20>=3亿, float_mv>=80亿(实盘>=100亿)",
+        "ret_1d>=+2%, amt_spike<2.50, hold_pct_float<25%, 无单季毛利骤降+负OCF恶化",
+        "实盘全量开启120d公告黑名单(监管/解禁/辞任/减持)"
+      ]
+    },
+    "IB2_MainTrend": {
+      "cn_name": "两阶段细分子行业主升总龙头打分表",
+      "horizon": "20-60d+",
+      "target_regime": "is_beta_on==1 (尤适 DUAL_ENGINE / INDUSTRY_CYCLE / 主升浪)",
+      "gap_gate": [
+        -0.03,
+        0.06
+      ],
+      "preferred_exit": "MA20_1d (实证1仓最优) / MA20_2d (3仓优选)",
+      "weights": {
+        "1_Stage1_细分子行业景气起爆(sw3_ignit/sw2_prosperity)": 22,
+        "2_Stage2_子行业内部龙一强度与站上均线(in_sw3_ret20/ret5/放量)": 24,
+        "3_三表先导订单与业绩加速度(CL_qoq/RevAccel/GPYield/预增)": 24,
+        "4_机构容量与无脉冲趋势(in_sw3_fmv/amt20/rzye_amt20/no_climax)": 16,
+        "5_买方关注与低公募拥挤(ir_prosperity/LHB/anti_crowd)": 14
+      },
+      "hard_gates": [
+        "Stage1: sw3_ignit_score>=0.75 (Top25%起爆细分) 或 sw2_sector_score>=0.80",
+        "Stage2: (in_sw3_ret20>=0.65 或 in_sw3_ret5>=0.72&ret20>=0.50) & c_ma20>=-2% & zt_cnt_5d<=2",
+        "非BJ, list_days>=120, amt20>=3亿, float_mv>=60亿且(>=100亿或细分市值前35%)",
+        "Red-Team: hold_pct_float<25%, 无毛利崩溃+负OCF (实盘+120d公告黑名单)"
+      ]
+    },
+    "IB3_SubBetaRotation": {
+      "cn_name": "大Beta内切小Beta轮动（两阶段细分子行业龙一轮动器）",
+      "horizon": "10-30d (Regime_Defense / Hyst_Swap_15 / Fixed_10d)",
+      "target_regime": "is_beta_on==1 (大Beta开火期内的高频小Beta切换核心)",
+      "gap_gate": [
+        -0.03,
+        0.06
+      ],
+      "preferred_exit": "Regime_Defense / Fixed_10d (OOS爆发) / Hyst_Swap_15 (协同Router最优)",
+      "weights": {
+        "1_Stage1_小Beta细分起爆动量(sw3_ignit+sw2_combo_lag20)": 28,
+        "2_Stage2_子行业龙一RS与扩散卡位(in_sw3_ret20/ret5/in_sw3_fmv/L2扩散)": 28,
+        "3_订单与盈利剪刀差验证(CL_qoq/RevPS_scissor/RevAccel/preann)": 20,
+        "4_非连板放量与流动性未枯竭(amt_spike/amt20_60/no_climax20)": 14,
+        "5_买方催化与反公募拥挤(anti_crowd_cnt_qoq/ir/LHB)": 10
+      },
+      "hard_gates": [
+        "Stage1: 严格锁死 sw3_ignit_score>=0.78 (全市场Top22%机构容量级起爆细分子行业)",
+        "Stage2: (in_sw3_ret20>=0.65 或 in_sw3_ret5>=0.72&ret20>=0.50) & in_sw3_fmv>=0.40 & c_ma20>=-2%",
+        "非BJ, list_days>=120, amt20>=2.5亿, float_mv>=50亿, amt20_60>=0.75, zt_cnt_5d<=2",
+        "Red-Team: hold_pct_float<25%, 无毛利崩溃+负OCF (实盘+120d公告黑名单)"
+      ]
+    },
+    "IB4_USMappingScissor": {
+      "cn_name": "海外映射滞涨剪刀差与M3三重共振打分表",
+      "horizon": "20-40d",
+      "target_regime": "is_beta_on==1 (DUAL_ENGINE / INDUSTRY_CYCLE / 美股硬科技映射窗口)",
+      "gap_gate": [
+        -0.03,
+        0.06
+      ],
+      "preferred_exit": "Trail_12pct (实证最优) / MA20_2d",
+      "weights": {
+        "1_海外链滞涨剪刀差与AI光映射(us_lag_20d/60d/ai_optic_ex20)": 30,
+        "2_反公募过度拥挤(anti_crowd_cnt_qoq/anti_crowd_hp, M3协同核)": 20,
+        "3_细分子行业起爆与量价同步(sw3_ignit/ret_vol_corr20/in_sw3_ret20)": 20,
+        "4_海外链订单与景气剪刀差(CL_qoq/RevAccel/RevPS_scissor)": 18,
+        "5_低特质波动与机构流动性(neg_ivol_60d/amt20)": 12
+      },
+      "hard_gates": [
+        "us_chain_id>=0 (真正隶属AI算力光模块/半导体/电网/铜金油/果链/医药海外映射链)",
+        "f5_us_lag_scissor_20d > -0.15 且 c_ma20>=-3% (确认趋势企稳不接飞刀)",
+        "非BJ, list_days>=120, amt20>=2.5亿, float_mv>=60亿, zt_cnt_5d<=2, Red-Team全过"
+      ]
+    },
+    "IB5_SlowBullQuality": {
+      "cn_name": "缓涨慢牛动态估值残差与二波回踩打分表",
+      "horizon": "20-60d",
+      "target_regime": "SLOW_TREND_BULL / WAVE2_REIGNITE / DEFENSIVE_FLAT (is_beta_on==1)",
+      "gap_gate": [
+        -0.03,
+        0.05
+      ],
+      "preferred_exit": "Regime_Defense (全5期正收益最优) / Hyst_Swap_15",
+      "weights": {
+        "1_动态估值残差与毛利性价比(gp_yield_3y/RevPS_scissor/pb_roe_resid)": 25,
+        "2_三表订单与现金流质量(CL_qoq/FCF_rev/OCF_NP)": 22,
+        "3_二波缩量回踩均线蓄势(wave2_ma30_dry_combo/chip_conc_250d)": 20,
+        "4_低特质波动与无脉冲吸筹(neg_ivol_60d/no_climax_120d)": 18,
+        "5_稳健融资杠杆比与行业协同(rzye_to_amt20/sw3_ignit)": 15
+      },
+      "hard_gates": [
+        "非BJ, list_days>=120, amt20>=2.5亿, float_mv>=80亿",
+        "rev_q_yoy>=0% & deduct_eps_yoy>=-10% & c_ma60>=-8% & c_ma20>=-5% (剔除零增长躺平银行)",
+        "Red-Team: hold_pct_float<25%, 无毛利崩溃+负OCF (实盘+120d公告黑名单)"
+      ]
+    },
+    "IB6_30cmPolicyRocket": {
+      "cn_name": "政策反转期30cm北交所高弹性独立卫星打分表",
+      "horizon": "5-15d",
+      "target_regime": "STRICT POLICY SWITCH ONLY (POLICY/DUAL & SURGE/WAVE2 或 bj30_amt>=80亿&r5>=3%; 其余时段强制空仓!)",
+      "gap_gate": [
+        -0.03,
+        0.08
+      ],
+      "preferred_exit": "MA10_1d (实证最优) / MA20_2d",
+      "weights": {
+        "1_盈利成长与毛利估值性价比(gp_yield_3y/rev_q_yoy/deduct_eps_yoy/CL_qoq)": 30,
+        "2_北交所核心流动性承载(amt20_rank/float_mv)": 25,
+        "3_海外映射与细分子行业景气(us_lag_20d/sw3_ignit)": 25,
+        "4_趋势动量与低波控险(ret_20d/amt_spike/neg_ivol_60d)": 20
+      },
+      "hard_gates": [
+        "board_type==2 (30cm北交所), amt20>=0.5亿 (5000万硬门槛), list_days>=60",
+        "strict_policy_switch==1 (狂热/慢牛/Beta关闭期间自动切现金)",
+        "Red-Team: hold_pct_float<25%, 无毛利崩溃+负OCF (实盘+120d公告黑名单)"
+      ]
+    }
+  },
+  "empirical_optimal_5y_1slot": {
+    "IB1_PolicySurge": {
+      "best_1slot_exit": "Fixed_20d",
+      "5Y_cagr_pct": 20.97,
+      "5Y_mdd_pct": -51.73,
+      "5Y_sharpe": 0.66,
+      "5Y_calmar": 0.41
+    },
+    "IB2_MainTrend": {
+      "best_1slot_exit": "MA20_1d",
+      "5Y_cagr_pct": 12.78,
+      "5Y_mdd_pct": -70.3,
+      "5Y_sharpe": 0.49,
+      "5Y_calmar": 0.18
+    },
+    "IB3_SubBetaRotation": {
+      "best_1slot_exit": "Regime_Defense",
+      "5Y_cagr_pct": 13.75,
+      "5Y_mdd_pct": -85.59,
+      "5Y_sharpe": 0.51,
+      "5Y_calmar": 0.16
+    },
+    "IB4_USMappingScissor": {
+      "best_1slot_exit": "Trail_12pct",
+      "5Y_cagr_pct": 8.67,
+      "5Y_mdd_pct": -63.77,
+      "5Y_sharpe": 0.41,
+      "5Y_calmar": 0.14
+    },
+    "IB5_SlowBullQuality": {
+      "best_1slot_exit": "Regime_Defense",
+      "5Y_cagr_pct": 8.56,
+      "5Y_mdd_pct": -42.13,
+      "5Y_sharpe": 0.43,
+      "5Y_calmar": 0.2
+    },
+    "IB6_30cmPolicyRocket": {
+      "best_1slot_exit": "MA10_1d",
+      "5Y_cagr_pct": 0.28,
+      "5Y_mdd_pct": -60.68,
+      "5Y_sharpe": 0.19,
+      "5Y_calmar": 0.0
+    },
+    "Regime_Router": {
+      "best_1slot_exit": "Hyst_Swap_15",
+      "5Y_cagr_pct": 17.21,
+      "5Y_mdd_pct": -62.53,
+      "5Y_sharpe": 0.56,
+      "5Y_calmar": 0.28
+    },
+    "Router85_Plus_IB6_15_1slot": {
+      "best_1slot_exit": "HystSwap15+BJ60bps",
+      "5Y_cagr_pct": 17.22,
+      "5Y_mdd_pct": -61.65,
+      "5Y_sharpe": 0.56,
+      "5Y_calmar": 0.28
+    }
+  },
+  "subsector_leader_capture_audit": {
+    "total_60pct_sw3_leader_waves_2021_2026": 813,
+    "top3_signal_captured": 157,
+    "top3_signal_recall_pct": 19.3,
+    "actual_portfolio_bought": 87,
+    "actual_portfolio_recall_pct": 10.7,
+    "combined_recall_pct": 21.0,
+    "total_captured_gt18pct_trades": 484
+  }
+}

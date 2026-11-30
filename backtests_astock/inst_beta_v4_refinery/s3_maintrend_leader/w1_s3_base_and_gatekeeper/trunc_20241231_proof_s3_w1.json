@@ -1,0 +1,44 @@
+{
+  "cutoff_date": "2024-12-31",
+  "status": "PASS_ZERO_LEAKAGE",
+  "max_abs_diff": 0.0,
+  "nan_mask_mismatches": 0,
+  "trade_mismatches": 0,
+  "subprocess_peak_rss_mb": 1367.5,
+  "verifier_peak_rss_mb": 1159.2,
+  "macro_panel_check": {
+    "label": "macro_golden_panel",
+    "rows_compared": 2187,
+    "common_cols": 1551,
+    "keys_exact_match": true,
+    "max_abs_diff": 0.0,
+    "nan_mask_mismatches": 0,
+    "mismatch_cols": {}
+  },
+  "base_panel_check": {
+    "label": "base_panel",
+    "rows_compared": 4737661,
+    "common_cols": 184,
+    "keys_exact_match": true,
+    "max_abs_diff": 0.0,
+    "nan_mask_mismatches": 0,
+    "mismatch_cols": {}
+  },
+  "e6_smoke_check": {
+    "completed_legs_compared": 418,
+    "entries_compared": 421,
+    "trade_mismatches": 0,
+    "entry_mismatches": 0,
+    "nav_max_abs_diff": 0.0,
+    "ret_max_abs_diff": 0.0,
+    "cutoff_eod_liq_nav_diff": 0.00014320846739990234
+  },
+  "subprocess_build_tail": [
+    "  batch 45: tickers_done=5400/5588 | rows=4732953 | RSS=1367.5 MB",
+    "  batch 47: tickers_done=5588/5588 | rows=4737661 | RSS=1367.5 MB",
+    "[S3Base] DONE in 252.31s | rows=4737661 cols=186 | size=1107.22 MB | peak_RSS=1367.5 MB"
+  ],
+  "subprocess_exit_tail": [
+    "[ExitSmoke] signals=61724 | E6: trades=421 trims=2 CAGR=-29.59% | E0_60D: CAGR=-20.41% | RSS=1058.6 MB"
+  ]
+}

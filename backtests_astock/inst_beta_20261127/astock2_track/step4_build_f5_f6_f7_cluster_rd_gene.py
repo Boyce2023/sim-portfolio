@@ -127,8 +127,10 @@ def prepare_pit_name_events(cutoff: str, cal_dates: np.ndarray):
     del df_nm
 
     csrc = pd.read_csv(cm.DATA_DIR / "csrc_industry_pit_clean.csv")
-    csrc = csrc[csrc["start_date"].astype(str).str.slice(0, 10) <= cutoff]
+    csrc = csrc[csrc["start_date"].astype(str).str.slice(0, 10) <= cutoff].copy()
     csrc["c6"] = csrc["sec_code"].astype(str).str.zfill(6)
+    csrc["sd"] = csrc["start_date"].astype(str).str.slice(0, 10)
+    csrc = csrc.sort_values(["c6", "sd"]).drop_duplicates("c6", keep="first")
     csrc_nm_map = dict(zip(csrc["c6"], csrc["code_name"].fillna("").astype(str).str.replace(r"^(\*ST|ST|N|C)", "", regex=True)))
     del csrc
     return nm_ev_map, nm_vocab, csrc_nm_map
@@ -467,12 +469,14 @@ def _worker_f5_21(cutoff: str, tag: str) -> None:
     c6_to_s21: dict[str, int] = {}
     b_di, b_si, b_pe = [], [], []
     b_r5, b_r20, b_r60, b_ma, b_hi, b_mc, b_am, b_i20 = [], [], [], [], [], [], [], []
+    etf_live = np.any(np.isfinite(etf_cube), axis=2)
     for batch in pf_u.iter_batches(batch_size=350_000, columns=u_cols):
         dfb = batch.to_pandas()
         sub = dfb[dfb["dt"] >= "2021-01-04"]
         if sub.empty:
             del dfb, sub; continue
-        b_di.append(np.array([dt21_to_i[d] for d in sub["dt"].to_numpy()], dtype=np.int32))
+        di_b = np.array([dt21_to_i[d] for d in sub["dt"].to_numpy()], dtype=np.int32)
+        b_di.append(di_b)
         s_ids = np.empty(len(sub), dtype=np.int32)
         for idx_s, c in enumerate(sub["c6"].to_numpy()):
             si = c6_to_s21.get(c)
@@ -483,9 +487,14 @@ def _worker_f5_21(cutoff: str, tag: str) -> None:
         sw3_b = sub["sw3_id"].to_numpy(dtype=np.int32)
         sw2_b = sub["sw2_id"].to_numpy(dtype=np.int32)
         cs_b = sub["csrc_id"].to_numpy(dtype=np.int32)
-        pe_b = np.where(sw3_b >= 0, sw3_to_eid[np.maximum(sw3_b, 0)], -1)
-        m2 = (pe_b < 0) & (sw2_b >= 0); pe_b[m2] = sw2_to_eid[sw2_b[m2]]
-        mc = (pe_b < 0) & (cs_b >= 0); pe_b[mc] = csrc_to_eid[cs_b[mc]]
+        e3 = np.where(sw3_b >= 0, sw3_to_eid[np.maximum(sw3_b, 0)], -1)
+        pe_b = np.where((e3 >= 0) & etf_live[di_b, np.maximum(e3, 0)], e3, -1)
+        e2 = np.where(sw2_b >= 0, sw2_to_eid[np.maximum(sw2_b, 0)], -1)
+        m2 = (pe_b < 0) & (e2 >= 0) & etf_live[di_b, np.maximum(e2, 0)]
+        pe_b[m2] = e2[m2]
+        ec = np.where(cs_b >= 0, csrc_to_eid[np.maximum(cs_b, 0)], -1)
+        mc = (pe_b < 0) & (ec >= 0) & etf_live[di_b, np.maximum(ec, 0)]
+        pe_b[mc] = ec[mc]
         b_pe.append(pe_b.astype(np.int16))
         b_r5.append(sub["ret_5d_t1"].to_numpy(dtype=np.float32))
         b_r20.append(sub["ret_20d_t1"].to_numpy(dtype=np.float32))
@@ -508,16 +517,20 @@ def _worker_f5_21(cutoff: str, tag: str) -> None:
 
     generic_kpl = set(sec_map.get("generic_excluded_tags", []))
     c_rules = [(rule["keywords"], ec_to_id.get(rule["etf_code"], -1)) for rule in sec_map["concept_rules"] if ec_to_id.get(rule["etf_code"], -1) >= 0]
-    plate_to_eid: dict[str, int] = {}
+    plate_to_cands: dict[str, list[int]] = {}
 
-    def map_plate_eid(pl: str) -> int:
-        if pl in plate_to_eid: return plate_to_eid[pl]
-        if pl in generic_kpl:
-            plate_to_eid[pl] = -1; return -1
-        for kws, eid in c_rules:
-            if any(kw in pl for kw in kws):
-                plate_to_eid[pl] = eid; return eid
-        plate_to_eid[pl] = -1; return -1
+    def map_plate_eid(d: int, pl: str) -> int:
+        cands = plate_to_cands.get(pl)
+        if cands is None:
+            if pl in generic_kpl:
+                cands = []
+            else:
+                cands = [eid for kws, eid in c_rules if any(kw in pl for kw in kws)]
+            plate_to_cands[pl] = cands
+        for eid in cands:
+            if etf_live[d, eid]:
+                return eid
+        return -1
 
     kpl_by_day_stocks: dict[int, list[tuple[str, int, int]]] = defaultdict(list)
     for kp in (cm.DATA_DIR / "kpl_plates_2018_2026_merged.jsonl",):
@@ -621,10 +634,10 @@ def _worker_f5_21(cutoff: str, tag: str) -> None:
             kpl_arrs["f5_kpl_leader_lag_5d_t1"][rid] = r5m - float(u_r5_arr[rid])
             kpl_arrs["f5_kpl_leader_lag_20d_t1"][rid] = r20m - float(u_r20_arr[rid])
 
-            eids = sorted({map_plate_eid(p) for p in plist if map_plate_eid(p) >= 0})
+            eids = sorted({eid for eid in (map_plate_eid(d, p) for p in plist) if eid >= 0})
             if eids:
                 kpl_arrs["f5_etf_all_concept_cnt_t1"][rid] = float(len(eids))
-                best_eid = map_plate_eid(best_p)
+                best_eid = map_plate_eid(d, best_p)
                 if best_eid < 0: best_eid = eids[0]
                 kpl_arrs["f5_etf_hyped_ret_5d_t1"][rid] = etf_cube[d, best_eid, 1]
                 kpl_arrs["f5_etf_hyped_ret_20d_t1"][rid] = etf_cube[d, best_eid, 2]
@@ -770,21 +783,7 @@ def _worker_f6(cutoff: str, tag: str) -> None:
     cal_dates = np.array(json.load(open(cm.CACHE_DIR / f"cal_{tag}.json")), dtype=str)
     l1_names, l2_short, l3_short, csrc_prefs, _ = load_ind_vocabs(cutoff)
 
-    univ = pd.read_parquet(
-        cm.CACHE_DIR / f"univ_{tag}.parquet",
-        columns=["dt", "date_idx", "c6", "mcap_yi_t1", "mcap_pct_t1", "ret_1d_t1", "ret_5d_t1", "ret_20d_t1",
-                 "is_20cm", "is_cyb", "is_kcb", "is_bj", "sw1_id", "sw2_id", "csrc_id"],
-    )
-    pit_names, _, _ = build_pit_names_and_themes(cutoff, cal_dates, l2_short, csrc_prefs, univ)
-    n_u = len(univ)
-
-    # 1. Map each stock to Pillar3 sector_code (via PIT SW1/SW2/CSRC + PIT name)
-    # 14 sector_codes in pillar3: NEW_ENERGY, SEMI_HARDTECH, TMT_AI_MEDIA, CENTRAL_SOE_DIV, BROKERAGE,
-    # REAL_ESTATE, MICRO_SHELL, EDU_INTERNET, PHARMA, SUPPLY_CYCLICAL, BANK, DEFENSE_AERO, CONS_OPT, CONSUMPTION_BAIJIU
-    sw1_arr = univ["sw1_id"].to_numpy(dtype=np.int32)
-    sw2_arr = univ["sw2_id"].to_numpy(dtype=np.int32)
-    cs_arr = univ["csrc_id"].to_numpy(dtype=np.int32)
-    mcap_arr = univ["mcap_yi_t1"].to_numpy(dtype=np.float32)
+    pre_nm = prepare_pit_name_events(cutoff, cal_dates)
 
     p3 = pd.read_parquet(cm.ROOT / "output/china_policy_macro_rd027_20261125/data_pillars/pillar3_sector_traffic_lights.parquet")
     p3["tdt"] = pd.to_datetime(p3["tradable_date"]).dt.strftime("%Y-%m-%d")
@@ -851,38 +850,6 @@ def _worker_f6(cutoff: str, tag: str) -> None:
         if any(k in nm for k in ("中国", "中铁", "中建", "中交", "中车", "中船", "中核", "华能", "华电", "大唐", "国电")): return "CENTRAL_SOE_DIV"
         return "CENTRAL_SOE_DIV" if mc >= 300 else "MICRO_SHELL"
 
-    # Pre-cache (sw1, sw2) base mapping
-    sw_pair_p3 = {}
-    for i1, s1 in enumerate(l1_names):
-        for i2, s2 in enumerate(l2_short):
-            sw_pair_p3[(i1, i2)] = sw_to_p3_name(s1, s2, "", 100.0)
-
-    u_p3_sid = np.zeros(n_u, dtype=np.int16)
-    is_soe_proxy = np.zeros(n_u, dtype=np.float32)
-    is_tech_proxy = np.zeros(n_u, dtype=np.float32)
-    is_cyc_proxy = np.zeros(n_u, dtype=np.float32)
-    is_pharma_proxy = np.zeros(n_u, dtype=np.float32)
-    is_ev_proxy = np.zeros(n_u, dtype=np.float32)
-    is_gold_cu_proxy = np.zeros(n_u, dtype=np.float32)
-
-    for i in range(n_u):
-        i1, i2 = int(sw1_arr[i]), int(sw2_arr[i])
-        s1 = l1_names[i1] if i1 >= 0 else ""
-        s2 = l2_short[i2] if i2 >= 0 else ""
-        nm = str(pit_names[i] or "")
-        mc = float(mcap_arr[i])
-        sc = sw_to_p3_name(s1, s2, nm, mc)
-        u_p3_sid[i] = p3_sec_to_id.get(sc, 0)
-        if any(k in nm for k in ("中国", "中铁", "中建", "中交", "中车", "中船", "中核", "华能", "华电", "大唐", "国电", "工行", "建行", "农行", "中海", "中煤")):
-            is_soe_proxy[i] = 1.0
-        if s1 in ("电子", "计算机", "通信", "传媒"): is_tech_proxy[i] = 1.0
-        if s1 in ("有色金属", "煤炭", "钢铁", "石油石化", "基础化工"): is_cyc_proxy[i] = 1.0
-        if s1 == "医药生物": is_pharma_proxy[i] = 1.0
-        if s1 in ("汽车", "电力设备"): is_ev_proxy[i] = 1.0
-        if s2 in ("工业金属", "贵金属", "小金属", "能源金属"): is_gold_cu_proxy[i] = 1.0
-    del pit_names; gc.collect()
-
-    u_di = univ["date_idx"].to_numpy(dtype=np.int32)
     # 2. National Team ETF daily + RD049 daily regime (strictly <= T-1!)
     nt_df = pd.read_parquet(cm.ROOT / "output/csrc_policy_100factors_20261114/national_team/etf_national_team_daily.parquet")
     nt_df["dt"] = pd.to_datetime(nt_df["date"]).dt.strftime("%Y-%m-%d")
@@ -969,18 +936,16 @@ def _worker_f6(cutoff: str, tag: str) -> None:
         # Map us_dt strictly < T: use (us_dt + ' 23:59:59') -> searchsorted('right') in cal_dates -> always strictly > us_dt!
         # Wait: if us_dt = '2024-12-30' (Monday), US closes 2024-12-31 05:00 CST -> available on China '2024-12-31' (right index of '2024-12-30')!
         # If us_dt = '2024-12-31', right index of '2024-12-31' is >= len(cal_dates) when cutoff='2024-12-31'!
-        cal_df = pd.DataFrame({"dt": cal_dates, "di": np.arange(n_cal, dtype=np.int32)})
-        cal_df["us_max_dt"] = (pd.to_datetime(cal_df["dt"]) - pd.Timedelta(days=1)).dt.strftime("%Y-%m-%d")
+        us_max_arr = (pd.to_datetime(cal_dates) - pd.Timedelta(days=1)).strftime("%Y-%m-%d").to_numpy(dtype=str)
         out_cube = np.full((n_cal, len(tickers), 4), np.nan, dtype=np.float32)
         for ti, tk in enumerate(tickers):
             sub = df_in[df_in["ticker"] == tk].sort_values("us_dt")
             if sub.empty: continue
-            m = pd.merge_asof(cal_df[["di", "us_max_dt"]], sub[["us_dt", "r1", "r5", "r20", "r60"]],
-                              left_on="us_max_dt", right_on="us_dt", direction="backward")
-            out_cube[:, ti, 0] = m["r1"].to_numpy(dtype=np.float32)
-            out_cube[:, ti, 1] = m["r5"].to_numpy(dtype=np.float32)
-            out_cube[:, ti, 2] = m["r20"].to_numpy(dtype=np.float32)
-            out_cube[:, ti, 3] = m["r60"].to_numpy(dtype=np.float32)
+            sub_dt = sub["us_dt"].to_numpy(dtype=str)
+            pos = np.searchsorted(sub_dt, us_max_arr, side="right") - 1
+            ok = pos >= 0
+            vals = sub[["r1", "r5", "r20", "r60"]].to_numpy(dtype=np.float32)
+            out_cube[ok, ti, :] = vals[pos[ok]]
         return out_cube
 
     all_us_tks = us_etf_tickers + us_stk_tickers
@@ -990,100 +955,182 @@ def _worker_f6(cutoff: str, tag: str) -> None:
     comm_tk_id = {t: i for i, t in enumerate(comm_files)}
     del us_df, comm_df; gc.collect()
 
-    # Map each stock to US Chain Group (0..7, -1) and Commodity Driver (0..9, -1) + direction (+1/-1)
-    u_us_gid = np.full(n_u, -1, dtype=np.int8)
-    u_comm_id = np.full(n_u, -1, dtype=np.int8)
-    u_comm_dir = np.ones(n_u, dtype=np.float32)
-
-    # Precompute CSRC prefix string lookup
-    csrc_pref_by_id = {i: s for i, s in enumerate(csrc_prefs)}
-    for i in range(n_u):
-        i1, i2, ic = int(sw1_arr[i]), int(sw2_arr[i]), int(cs_arr[i])
-        s1 = l1_names[i1] if i1 >= 0 else ""
-        s2 = l2_short[i2] if i2 >= 0 else ""
-        cp = csrc_pref_by_id.get(ic, "")
-        # US chain groups: 0=SMH, 1=AAPL, 2=TSLA/DRIV, 3=ETN, 4=XBI, 5=COPX, 6=ITA, 7=QQQ
-        if s2 in ("半导体", "元件") or cp in ("C39",): u_us_gid[i] = 0
-        if s2 in ("消费电子", "光学光电子"): u_us_gid[i] = 1
-        elif s1 in ("汽车",) or s2 in ("电池", "自动化设备"): u_us_gid[i] = 2
-        elif s2 in ("电网设备", "电力"): u_us_gid[i] = 3
-        elif s1 == "医药生物": u_us_gid[i] = 4
-        elif s2 in ("工业金属", "贵金属", "小金属"): u_us_gid[i] = 5
-        elif s1 == "国防军工": u_us_gid[i] = 6
-        elif s1 in ("计算机", "传媒"): u_us_gid[i] = 7
-
-        # Commodity mapping
-        if s2 in ("工业金属", "小金属"): u_comm_id[i] = comm_tk_id["HG_F"]
-        elif s2 == "贵金属": u_comm_id[i] = comm_tk_id["GC_F"]
-        elif s1 == "石油石化" or s2 in ("化学原料", "化学制品", "煤炭开采"): u_comm_id[i] = comm_tk_id["CL_F"]
-        elif s2 == "燃气Ⅱ": u_comm_id[i] = comm_tk_id["NG_F"]
-        elif s1 == "农林牧渔": u_comm_id[i] = comm_tk_id["ZC_F"]
-        elif s1 in ("交通运输", "航空机场"):
-            u_comm_id[i] = comm_tk_id["CL_F"]; u_comm_dir[i] = -1.0  # oil up hurts airlines
-        elif s1 in ("电子", "计算机", "通信"):
-            u_comm_id[i] = comm_tk_id["NQ_F"]
-
     us_bench_tks = ["SMH", "AAPL", "DRIV", "ETN", "XBI", "COPX", "ITA", "QQQ"]
     us_bench_ids = np.array([us_tk_id[t] for t in us_bench_tks], dtype=np.int32)
     us_drv_tks = ["NVDA", "AAPL", "TSLA", "ETN", "LLY", "FCX", "LMT", "MSFT"]
     us_drv_ids = np.array([us_tk_id[t] for t in us_drv_tks], dtype=np.int32)
 
-    # Also compute causal 120d rolling correlation & beta between stock T-1 return and matched US/Comm return!
-    # Wait: compute inside chunked year loop? No, 120d rolling correlation needs contiguous stock history!
-    # Let's compute 120d rolling corr/beta across univ sorted by (c6, date_idx) using ONLY ret_1d_t1 and matched us/comm r1!
-    # Memory: 10.8M * 4 * 4 bytes = 170 MB! Totally tiny!
+    # Stream univ in 350k Arrow batches -> compute P3/SOE/US/Comm tags per batch (< 1.1 GB Peak RSS!)
+    csrc_pref_by_id = {i: s for i, s in enumerate(csrc_prefs)}
+    soe_kws = ("中国", "中铁", "中建", "中交", "中车", "中船", "中核", "华能", "华电", "大唐", "国电", "工行", "建行", "农行", "中海", "中煤")
+    sw_triple_cache: dict[tuple[int, int, int], tuple[int, int, float, int, int, int, int, int]] = {}
+    def get_ind_flags(i1: int, i2: int, ic: int):
+        v = sw_triple_cache.get((i1, i2, ic))
+        if v is not None:
+            return v
+        s1 = l1_names[i1] if i1 >= 0 else ""
+        s2 = l2_short[i2] if i2 >= 0 else ""
+        cp = csrc_pref_by_id.get(ic, "")
+        ug = -1
+        if s2 in ("半导体", "元件") or cp in ("C39",): ug = 0
+        if s2 in ("消费电子", "光学光电子"): ug = 1
+        elif s1 in ("汽车",) or s2 in ("电池", "自动化设备"): ug = 2
+        elif s2 in ("电网设备", "电力"): ug = 3
+        elif s1 == "医药生物": ug = 4
+        elif s2 in ("工业金属", "贵金属", "小金属"): ug = 5
+        elif s1 == "国防军工": ug = 6
+        elif s1 in ("计算机", "传媒"): ug = 7
+        cm_id, cm_dir = -1, 1.0
+        if s2 in ("工业金属", "小金属"): cm_id = comm_tk_id["HG_F"]
+        elif s2 == "贵金属": cm_id = comm_tk_id["GC_F"]
+        elif s1 == "石油石化" or s2 in ("化学原料", "化学制品", "煤炭开采"): cm_id = comm_tk_id["CL_F"]
+        elif s2 == "燃气Ⅱ": cm_id = comm_tk_id["NG_F"]
+        elif s1 == "农林牧渔": cm_id = comm_tk_id["ZC_F"]
+        elif s1 in ("交通运输", "航空机场"): cm_id = comm_tk_id["CL_F"]; cm_dir = -1.0
+        elif s1 in ("电子", "计算机", "通信"): cm_id = comm_tk_id["NQ_F"]
+        tc = 1 if s1 in ("电子", "计算机", "通信", "传媒") else 0
+        cy = 1 if s1 in ("有色金属", "煤炭", "钢铁", "石油石化", "基础化工") else 0
+        ph = 1 if s1 == "医药生物" else 0
+        ev = 1 if s1 in ("汽车", "电力设备") else 0
+        gc_f = 1 if s2 in ("工业金属", "贵金属", "小金属", "能源金属") else 0
+        res = (ug, cm_id, cm_dir, tc, cy, ph, ev, gc_f)
+        sw_triple_cache[(i1, i2, ic)] = res
+        return res
+
+    pf_u6 = pq.ParquetFile(cm.CACHE_DIR / f"univ_{tag}.parquet")
+    u6_cols = ["date_idx", "c6", "mcap_yi_t1", "mcap_pct_t1", "ret_1d_t1", "ret_5d_t1", "ret_20d_t1",
+               "is_20cm", "is_cyb", "is_kcb", "sw1_id", "sw2_id", "csrc_id"]
+    stocks_u: list[str] = []
+    c6_to_si_u: dict[str, int] = {}
+    l_di, l_si, l_r1, l_r5, l_r20, l_pct = [], [], [], [], [], []
+    l_i20, l_cyb, l_kcb = [], [], []
+    l_p3, l_soe, l_tc, l_cy, l_ph, l_ev, l_gcu = [], [], [], [], [], [], []
+    l_ug, l_cm, l_cmd = [], [], []
+
+    for batch in pf_u6.iter_batches(batch_size=350_000, columns=u6_cols):
+        dfb = batch.to_pandas()
+        nb = len(dfb)
+        pit_b, _, _ = eval_pit_names_and_themes(pre_nm, l2_short, dfb)
+        sw1_b = dfb["sw1_id"].to_numpy(dtype=np.int32)
+        sw2_b = dfb["sw2_id"].to_numpy(dtype=np.int32)
+        cs_b = dfb["csrc_id"].to_numpy(dtype=np.int32)
+        mc_b = dfb["mcap_yi_t1"].to_numpy(dtype=np.float32)
+
+        si_b = np.empty(nb, dtype=np.int32)
+        p3_b = np.zeros(nb, dtype=np.int16)
+        soe_b = np.zeros(nb, dtype=np.int8); tc_b = np.zeros(nb, dtype=np.int8); cy_b = np.zeros(nb, dtype=np.int8)
+        ph_b = np.zeros(nb, dtype=np.int8); ev_b = np.zeros(nb, dtype=np.int8); gcu_b = np.zeros(nb, dtype=np.int8)
+        ug_b = np.full(nb, -1, dtype=np.int8); cm_b = np.full(nb, -1, dtype=np.int8); cmd_b = np.ones(nb, dtype=np.float32)
+
+        for i, c in enumerate(dfb["c6"].to_numpy()):
+            si = c6_to_si_u.get(c)
+            if si is None:
+                si = len(stocks_u); stocks_u.append(c); c6_to_si_u[c] = si
+            si_b[i] = si
+            i1, i2, ic = int(sw1_b[i]), int(sw2_b[i]), int(cs_b[i])
+            s1 = l1_names[i1] if i1 >= 0 else ""
+            s2 = l2_short[i2] if i2 >= 0 else ""
+            nm = str(pit_b[i] or "")
+            p3_b[i] = p3_sec_to_id.get(sw_to_p3_name(s1, s2, nm, float(mc_b[i])), 0)
+            if any(k in nm for k in soe_kws):
+                soe_b[i] = 1
+            ug, cm_id, cm_dir, tc, cy, ph, ev, gcf = get_ind_flags(i1, i2, ic)
+            ug_b[i] = ug; cm_b[i] = cm_id; cmd_b[i] = cm_dir
+            tc_b[i] = tc; cy_b[i] = cy; ph_b[i] = ph; ev_b[i] = ev; gcu_b[i] = gcf
+
+        l_di.append(dfb["date_idx"].to_numpy(dtype=np.int32))
+        l_si.append(si_b)
+        l_r1.append(dfb["ret_1d_t1"].to_numpy(dtype=np.float32))
+        l_r5.append(dfb["ret_5d_t1"].to_numpy(dtype=np.float32))
+        l_r20.append(dfb["ret_20d_t1"].to_numpy(dtype=np.float32))
+        l_pct.append(dfb["mcap_pct_t1"].to_numpy(dtype=np.float32))
+        l_i20.append(dfb["is_20cm"].to_numpy(dtype=np.int8))
+        l_cyb.append(dfb["is_cyb"].to_numpy(dtype=np.int8))
+        l_kcb.append(dfb["is_kcb"].to_numpy(dtype=np.int8))
+        l_p3.append(p3_b); l_soe.append(soe_b); l_tc.append(tc_b); l_cy.append(cy_b)
+        l_ph.append(ph_b); l_ev.append(ev_b); l_gcu.append(gcu_b)
+        l_ug.append(ug_b); l_cm.append(cm_b); l_cmd.append(cmd_b)
+        del dfb, pit_b
+
+    del pf_u6, pre_nm
+    u_di = np.concatenate(l_di); u_si = np.concatenate(l_si)
+    u_r1 = np.concatenate(l_r1); u_r5 = np.concatenate(l_r5); u_r20 = np.concatenate(l_r20); u_pct = np.concatenate(l_pct)
+    u_is20 = np.concatenate(l_i20); u_cyb = np.concatenate(l_cyb); u_kcb = np.concatenate(l_kcb)
+    u_p3_sid = np.concatenate(l_p3)
+    is_soe_proxy = np.concatenate(l_soe); is_tech_proxy = np.concatenate(l_tc); is_cyc_proxy = np.concatenate(l_cy)
+    is_pharma_proxy = np.concatenate(l_ph); is_ev_proxy = np.concatenate(l_ev); is_gold_cu_proxy = np.concatenate(l_gcu)
+    u_us_gid = np.concatenate(l_ug); u_comm_id = np.concatenate(l_cm); u_comm_dir = np.concatenate(l_cmd)
+    del l_di, l_si, l_r1, l_r5, l_r20, l_pct, l_i20, l_cyb, l_kcb, l_p3, l_soe, l_tc, l_cy, l_ph, l_ev, l_gcu, l_ug, l_cm, l_cmd, p3
+    n_u = len(u_di)
+    stocks_u_arr = np.array(stocks_u, dtype=object)
+    cal_dates_obj = cal_dates.astype(object)
+    pa.default_memory_pool().release_unused()
+    gc.collect()
+
     us_r1_matched = np.where(u_us_gid >= 0, us_cube[u_di, us_bench_ids[np.maximum(u_us_gid, 0)], 0], np.nan).astype(np.float32)
     comm_r1_matched = np.where(u_comm_id >= 0, comm_cube[u_di, np.maximum(u_comm_id, 0), 0] * u_comm_dir, np.nan).astype(np.float32)
 
-    tmp_c = pd.DataFrame({
-        "_row": np.arange(n_u, dtype=np.int32),
-        "c6": univ["c6"].to_numpy(),
-        "di": u_di,
-        "sr1": univ["ret_1d_t1"].to_numpy(dtype=np.float32),
-        "ur1": us_r1_matched,
-        "cr1": comm_r1_matched,
-    }).sort_values(["c6", "di"])
-    gc6 = tmp_c.groupby("c6", sort=False)
-    us_corr120 = gc6.apply(lambda g: g["sr1"].rolling(120, min_periods=40).corr(g["ur1"]), include_groups=False).reset_index(level=0, drop=True).to_numpy(dtype=np.float32) if False else None
-    # Vectorized rolling covariance/corr without slow groupby.apply!
-    # cov(X,Y) = mean(XY) - mean(X)mean(Y) -> 3x faster and O(N)!
-    def fast_roll_corr_beta(s1: pd.Series, s2: pd.Series, c6_ser: pd.Series, w: int = 120):
-        xy = (s1 * s2).groupby(c6_ser, sort=False).transform(lambda s: s.rolling(w, min_periods=40).mean())
-        mx = s1.groupby(c6_ser, sort=False).transform(lambda s: s.rolling(w, min_periods=40).mean())
-        my = s2.groupby(c6_ser, sort=False).transform(lambda s: s.rolling(w, min_periods=40).mean())
-        vx = (s1 * s1).groupby(c6_ser, sort=False).transform(lambda s: s.rolling(w, min_periods=40).mean()) - mx * mx
-        vy = (s2 * s2).groupby(c6_ser, sort=False).transform(lambda s: s.rolling(w, min_periods=40).mean()) - my * my
-        cov = xy - mx * my
-        corr = (cov / np.sqrt(np.maximum(vx * vy, 1e-12))).clip(-1.0, 1.0)
-        beta = (cov / np.maximum(vy, 1e-8)).clip(-5.0, 5.0)
-        return corr.to_numpy(dtype=np.float32), beta.to_numpy(dtype=np.float32)
+    order = np.lexsort((u_di, u_si)).astype(np.int32)
+    si_s = u_si[order]
+    chg = np.flatnonzero(si_s[1:] != si_s[:-1]) + 1
+    bds = np.concatenate(([0], chg, [n_u]))
+    del si_s, chg
 
-    u_c120_s, u_b120_s = fast_roll_corr_beta(tmp_c["sr1"], tmp_c["ur1"], tmp_c["c6"], 120)
-    c_c120_s, c_b120_s = fast_roll_corr_beta(tmp_c["sr1"], tmp_c["cr1"], tmp_c["c6"], 120)
-    inv_ord = tmp_c["_row"].to_numpy()
-    us_corr120 = np.empty(n_u, dtype=np.float32); us_corr120[inv_ord] = u_c120_s
-    us_beta120 = np.empty(n_u, dtype=np.float32); us_beta120[inv_ord] = u_b120_s
-    comm_beta120 = np.empty(n_u, dtype=np.float32); comm_beta120[inv_ord] = c_b120_s
-    del tmp_c, u_c120_s, u_b120_s, c_c120_s, c_b120_s, us_r1_matched, comm_r1_matched
+    def fast_roll_corr_beta_np(x_unsort: np.ndarray, y_unsort: np.ndarray, w: int = 120):
+        corr_out = np.full(n_u, np.nan, dtype=np.float32)
+        beta_out = np.full(n_u, np.nan, dtype=np.float32)
+        xs = x_unsort[order]
+        ys = y_unsort[order]
+        vs = np.isfinite(xs) & np.isfinite(ys)
+        corr_s = np.full(n_u, np.nan, dtype=np.float32)
+        beta_s = np.full(n_u, np.nan, dtype=np.float32)
+        for bi in range(len(bds) - 1):
+            b0, b1 = int(bds[bi]), int(bds[bi + 1])
+            m = b1 - b0
+            if m < 40:
+                continue
+            v_b = vs[b0:b1]
+            x_b = np.where(v_b, xs[b0:b1], 0.0).astype(np.float64)
+            y_b = np.where(v_b, ys[b0:b1], 0.0).astype(np.float64)
+            cs_n = np.cumsum(v_b.astype(np.int32))
+            cs_x = np.cumsum(x_b)
+            cs_y = np.cumsum(y_b)
+            cs_xx = np.cumsum(x_b * x_b)
+            cs_yy = np.cumsum(y_b * y_b)
+            cs_xy = np.cumsum(x_b * y_b)
+            cnt = cs_n.copy(); sx = cs_x.copy(); sy = cs_y.copy()
+            sxx = cs_xx.copy(); syy = cs_yy.copy(); sxy = cs_xy.copy()
+            if m > w:
+                cnt[w:] -= cs_n[:-w]; sx[w:] -= cs_x[:-w]; sy[w:] -= cs_y[:-w]
+                sxx[w:] -= cs_xx[:-w]; syy[w:] -= cs_yy[:-w]; sxy[w:] -= cs_xy[:-w]
+            ok = cnt >= 40
+            if not np.any(ok):
+                continue
+            cf = cnt[ok].astype(np.float64)
+            mx = sx[ok] / cf; my = sy[ok] / cf
+            cov = sxy[ok] / cf - mx * my
+            vx = np.maximum(sxx[ok] / cf - mx * mx, 0.0)
+            vy = np.maximum(syy[ok] / cf - my * my, 0.0)
+            corr_s[b0:b1][ok] = np.clip(cov / np.sqrt(np.maximum(vx * vy, 1e-12)), -1.0, 1.0).astype(np.float32)
+            beta_s[b0:b1][ok] = np.clip(cov / np.maximum(vy, 1e-8), -5.0, 5.0).astype(np.float32)
+        corr_out[order] = corr_s
+        beta_out[order] = beta_s
+        del xs, ys, vs, corr_s, beta_s
+        return corr_out, beta_out
+
+    us_corr120, us_beta120 = fast_roll_corr_beta_np(u_r1, us_r1_matched, 120)
+    _, comm_beta120 = fast_roll_corr_beta_np(u_r1, comm_r1_matched, 120)
+    del order, bds, us_r1_matched, comm_r1_matched
     gc.collect()
     cm.check_mem_guard("F6 computed rolling cross-market betas")
 
     # Write F6 (70 factors) in 500k batches -> covers BOTH 2015-2026 long AND 2021-2026!
-    u_dt_s = univ["dt"].to_numpy(); u_c6_s = univ["c6"].to_numpy()
-    u_r1 = univ["ret_1d_t1"].to_numpy(dtype=np.float32)
-    u_r5 = univ["ret_5d_t1"].to_numpy(dtype=np.float32)
-    u_r20 = univ["ret_20d_t1"].to_numpy(dtype=np.float32)
-    u_pct = univ["mcap_pct_t1"].to_numpy(dtype=np.float32)
-    u_is20 = univ["is_20cm"].to_numpy(dtype=np.float32)
-    u_cyb = univ["is_cyb"].to_numpy(dtype=np.float32)
-    u_kcb = univ["is_kcb"].to_numpy(dtype=np.float32)
-
     out_p = cm.CACHE_DIR / f"f6_long_{tag}.parquet"
     writer = None; bs = 500_000
     for s in range(0, n_u, bs):
         e = min(s + bs, n_u)
         di_c = u_di[s:e]; sid_c = u_p3_sid[s:e]
-        df_c = pd.DataFrame({"dt": u_dt_s[s:e], "c6": u_c6_s[s:e]})
+        df_c = pd.DataFrame({"dt": cal_dates_obj[di_c], "c6": stocks_u_arr[u_si[s:e]]})
 
         # Pillar3 (18)
         df_c["f6_p3_green_20d"] = p3_gr20[di_c, sid_c]
@@ -1231,18 +1278,12 @@ def _worker_f7(cutoff: str, tag: str) -> None:
     cal_dates = np.array(json.load(open(cm.CACHE_DIR / f"cal_{tag}.json")), dtype=str)
     l1_names, l2_short, l3_short, csrc_prefs, _ = load_ind_vocabs(cutoff)
 
-    univ = pd.read_parquet(
-        cm.CACHE_DIR / f"univ_{tag}.parquet",
-        columns=["dt", "date_idx", "c6", "mcap_yi_t1", "mcap_pct_t1", "amt20_yi_t1", "turn5_t1", "turn20_t1", "turn60_t1",
-                 "ret_1d_t1", "list_days_t1", "list_cal_days", "is_20cm", "is_bj", "sw1_id", "sw2_id"],
-    )
-    pit_names, nm_ver, _ = build_pit_names_and_themes(cutoff, cal_dates, l2_short, csrc_prefs, univ)
-    n_u = len(univ)
+    pre_nm = prepare_pit_name_events(cutoff, cal_dates)
+    u_c6_only = pd.read_parquet(cm.CACHE_DIR / f"univ_{tag}.parquet", columns=["c6"])
+    stocks = sorted(u_c6_only["c6"].unique())
+    del u_c6_only
+    pa.default_memory_pool().release_unused(); gc.collect()
 
-    # Pre-scan 1y IR & Pre-profit presence strictly <= T-1 (causal 250d binary)
-    # Wait: read from ir_qa & notices <= cutoff quickly into (n_cal, n_stocks) boolean or set?
-    # Even simpler: only need 1y presence! Build compact set of (c6, avail_idx) from ir_qa & preprofit notices
-    stocks = sorted(univ["c6"].unique())
     c6_to_s = {c: i for i, c in enumerate(stocks)}
     n_cal = len(cal_dates)
     g_ir = np.zeros((n_cal, len(stocks)), dtype=np.int8)
@@ -1271,29 +1312,33 @@ def _worker_f7(cutoff: str, tag: str) -> None:
     pp_250[250:] = pp_250[250:] - pp_250[:-250]
     del g_pp, pp_rows
 
-    u_di = univ["date_idx"].to_numpy(dtype=np.int32)
-    u_si = np.array([c6_to_s[c] for c in univ["c6"].to_numpy()], dtype=np.int32)
-    has_ir_1y = (ir_250[u_di, u_si] > 0).astype(np.float32)
-    has_pp_1y = (pp_250[u_di, u_si] > 0).astype(np.float32)
-    del ir_250, pp_250
-
-    # Precompute unique pit_name -> 14 gene bits + char len
-    uniq_nms = set(str(x or "") for x in pit_names)
+    uniq_nms = set(pre_nm[1]) | set(pre_nm[2].values()) | {""}
     nm_gene_cache: dict[str, tuple[int, ...]] = {}
     for nm in uniq_nms:
-        bits = [1 if rx.search(nm) else 0 for _, rx in RE_NAME_GENES]
-        bits.append(len(nm))
-        nm_gene_cache[nm] = tuple(bits)
+        s_nm = str(nm or "")
+        bits = [1 if rx.search(s_nm) else 0 for _, rx in RE_NAME_GENES]
+        bits.append(len(s_nm))
+        nm_gene_cache[s_nm] = tuple(bits)
 
-    # Write F7 yearly so groupbys (sw2_id rank/median) run cleanly < 600 MB RAM!
+    f7_cols = ["dt", "date_idx", "c6", "mcap_yi_t1", "mcap_pct_t1", "amt20_yi_t1", "turn5_t1", "turn20_t1", "turn60_t1",
+               "ret_1d_t1", "list_days_t1", "list_cal_days", "is_20cm", "sw1_id", "sw2_id"]
     out_p = cm.CACHE_DIR / f"f7_long_{tag}.parquet"
     writer = None
-    univ["_has_ir"] = has_ir_1y; univ["_has_pp"] = has_pp_1y; univ["_nm_ver"] = nm_ver
-    univ["_pit_nm"] = pit_names
-    del has_ir_1y, has_pp_1y, nm_ver, pit_names
 
-    for yr in sorted(univ["dt"].str.slice(0, 4).unique()):
-        df = univ[univ["dt"].str.slice(0, 4) == yr].copy().reset_index(drop=True)
+    for yr in sorted({str(d)[:4] for d in cal_dates}):
+        df = pd.read_parquet(
+            cm.CACHE_DIR / f"univ_{tag}.parquet",
+            columns=f7_cols,
+            filters=[("dt", ">=", f"{yr}-01-01"), ("dt", "<=", f"{yr}-12-31")],
+        )
+        if df.empty:
+            continue
+        df = df.reset_index(drop=True)
+        pit_names, nm_ver, _ = eval_pit_names_and_themes(pre_nm, l2_short, df)
+        y_di = df["date_idx"].to_numpy(dtype=np.int32)
+        y_si = np.array([c6_to_s[c] for c in df["c6"].to_numpy()], dtype=np.int32)
+        has_ir_1y = (ir_250[y_di, y_si] > 0).astype(np.float32)
+        has_pp_1y = (pp_250[y_di, y_si] > 0).astype(np.float32)
         mc = df["mcap_yi_t1"].to_numpy(dtype=np.float32)
         log_mc = np.log(np.maximum(mc, 0.1)).astype(np.float32)
         amt20 = df["amt20_yi_t1"].to_numpy(dtype=np.float32)
@@ -1350,8 +1395,7 @@ def _worker_f7(cutoff: str, tag: str) -> None:
         out["f7_is_defense_sector"] = (s1_arr == "国防军工").astype(np.float32)
 
         # Name genes (15 + 8 = 23)
-        nms = df["_pit_nm"].to_numpy(dtype=object)
-        mat = np.array([nm_gene_cache.get(str(x or ""), (0,) * 15) for x in nms], dtype=np.float32)
+        mat = np.array([nm_gene_cache.get(str(x or ""), (0,) * 15) for x in pit_names], dtype=np.float32)
         for gi, (gnm, _) in enumerate(RE_NAME_GENES):
             out[f"f7_gene_{gnm}"] = mat[:, gi]
         out["f7_gene_name_len"] = mat[:, 14]
@@ -1362,9 +1406,9 @@ def _worker_f7(cutoff: str, tag: str) -> None:
         out["f7_gene_new_econ_score"] = new_ec.astype(np.float32)
         out["f7_gene_old_econ_score"] = old_ec.astype(np.float32)
         out["f7_gene_inst_aesthetic"] = (new_ec - 0.5 * old_ec).astype(np.float32)
-        out["f7_pit_name_changed_flag"] = (df["_nm_ver"].to_numpy(dtype=np.float32) >= 2.0).astype(np.float32)
-        out["f7_has_ir_1y_flag"] = df["_has_ir"].to_numpy(dtype=np.float32)
-        out["f7_has_preprofit_1y_flag"] = df["_has_pp"].to_numpy(dtype=np.float32)
+        out["f7_pit_name_changed_flag"] = (nm_ver >= 2.0).astype(np.float32)
+        out["f7_has_ir_1y_flag"] = has_ir_1y
+        out["f7_has_preprofit_1y_flag"] = has_pp_1y
         out["f7_is_20cm_x_hardtech_gene"] = (df["is_20cm"].to_numpy(dtype=np.float32) * (ht_cnt > 0)).astype(np.float32)
 
         tbl = pa.Table.from_pandas(out, preserve_index=False)

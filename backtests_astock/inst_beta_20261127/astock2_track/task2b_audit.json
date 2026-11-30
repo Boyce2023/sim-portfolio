@@ -1,0 +1,1615 @@
+{
+  "task": "2B_500_Plus_Inst_Alt_Factors",
+  "total_factors_2021_2026": 601,
+  "total_factors_long_2015_2026": 228,
+  "family_distribution": {
+    "F5_SECTOR_ETF_CLUSTER": 115,
+    "F1_IR_QA": 94,
+    "F2_NOTICES_REG": 94,
+    "F3_INST_HOLDINGS_LHB": 90,
+    "F4_SENTIMENT_NEWS": 83,
+    "F6_RD_CROSSMARKET": 70,
+    "F7_GENE_SIZE_STRUCT": 55
+  },
+  "universe_audit": {
+    "cutoff": "2026-11-26",
+    "rows_2015_2026": 10872369,
+    "rows_2021_2026": 6462413,
+    "rows_inst_100y_21": 3442859,
+    "rows_inst_200y_21": 932245,
+    "rows_20cm_core_21": 383656,
+    "rows_30cm_bj_21": 232583,
+    "rows_30cm_bj_liq_21": 69631,
+    "codes_2015_2026": 5769,
+    "codes_2021_2026": 5426,
+    "bj_median_amt_wan": 1978.2440185546875,
+    "bj_median_mcap_yi": 7.57781982421875,
+    "peak_rss_mb": 1873.0
+  },
+  "assembly_and_truncation_2024_12_31": {
+    "full_500_cols": 601,
+    "full_long_cols": 228,
+    "out_500_mb": 2412.7,
+    "out_long_mb": 2240.64,
+    "truncation_2024_12_31": {
+      "panel_500": {
+        "label": "500_2021_2026",
+        "rows_le_20241231": 4219240,
+        "columns_checked": 609,
+        "nan_mask_mismatches": 0,
+        "max_abs_diff": 0.0,
+        "worst_col": "",
+        "zero_leakage_pass": true,
+        "elapsed_sec": 29.54
+      },
+      "panel_long": {
+        "label": "long_2015_2026",
+        "rows_le_20241231": 8629196,
+        "columns_checked": 236,
+        "nan_mask_mismatches": 0,
+        "max_abs_diff": 0.0,
+        "worst_col": "",
+        "zero_leakage_pass": true,
+        "elapsed_sec": 24.65
+      }
+    }
+  },
+  "q8_5_anti_mine_verifications": {
+    "1_adj_direction_and_bj_end": "Verified adj_close = close / qfq_factor -> adj_open = open * (adj_close / close); forward returns use adj_close / adj_open - 1. bj_daily ends 2026-09-08.",
+    "2_top10_mainboard_nan_mask": "All f3_top10_* factors explicitly masked as NaN for ALL ChiNext/STAR 20cm (300/301/688) and BSE 30cm (920) and uncovered 00/60 stocks.",
+    "3_strict_0920_pit_realignment": "Ignored DB trade_date_avail completely; recomputed avail_idx strictly from raw pub_datetime_cst (< 09:20:00 -> D, >= 09:20:00 -> next trading day).",
+    "4_xueqiu_guba_crawl_bias_mask": "Used created_time_str / pub_time (never d1_date); applied strict causal coverage mask (NaN when uncovered or daily active <100/150, preventing 2025 Guba 0-fill distortion); included full-market flash_news & community controls.",
+    "5_zero_yfinance_zero_akshare_ro_sqlite": "100% local DBs via mode=ro URI; Peak RSS < 2.2 GB verified."
+  },
+  "db_yearly_coverage_2021_2026": {
+    "cninfo_ir_qa_5y_pit.db": {
+      "2021": {
+        "rows": 4200,
+        "distinct_codes": 943
+      },
+      "2022": {
+        "rows": 7950,
+        "distinct_codes": 1907
+      },
+      "2023": {
+        "rows": 7974,
+        "distinct_codes": 1632
+      },
+      "2024": {
+        "rows": 7979,
+        "distinct_codes": 1700
+      },
+      "2025": {
+        "rows": 7857,
+        "distinct_codes": 1809
+      },
+      "2026": {
+        "rows": 6231,
+        "distinct_codes": 1739
+      }
+    },
+    "cninfo_notices_5y_pit.db": {
+      "2021": {
+        "rows": 52830,
+        "distinct_codes": 5003
+      },
+      "2022": {
+        "rows": 11751,
+        "distinct_codes": 3252
+      },
+      "2023": {
+        "rows": 9036,
+        "distinct_codes": 2875
+      },
+      "2024": {
+        "rows": 8296,
+        "distinct_codes": 2891
+      },
+      "2025": {
+        "rows": 619690,
+        "distinct_codes": 6197
+      },
+      "2026": {
+        "rows": 321712,
+        "distinct_codes": 6204
+      }
+    },
+    "xueqiu_guba_5y_pit.db:xueqiu": {
+      "2021": {
+        "rows": 4498,
+        "distinct_codes": 827
+      },
+      "2022": {
+        "rows": 7497,
+        "distinct_codes": 1157
+      },
+      "2023": {
+        "rows": 8398,
+        "distinct_codes": 1295
+      },
+      "2024": {
+        "rows": 9625,
+        "distinct_codes": 1558
+      },
+      "2025": {
+        "rows": 26528,
+        "distinct_codes": 2182
+      },
+      "2026": {
+        "rows": 61238,
+        "distinct_codes": 2625
+      }
+    },
+    "xueqiu_guba_5y_pit.db:guba": {
+      "2021": {
+        "rows": 2403965,
+        "distinct_codes": 2913
+      },
+      "2022": {
+        "rows": 2683601,
+        "distinct_codes": 3059
+      },
+      "2023": {
+        "rows": 1709080,
+        "distinct_codes": 2770
+      },
+      "2024": {
+        "rows": 552983,
+        "distinct_codes": 1680
+      },
+      "2025": {
+        "rows": 45508,
+        "distinct_codes": 193
+      },
+      "2026": {
+        "rows": 130555,
+        "distinct_codes": 467
+      }
+    },
+    "astock_community_5y_pit.db": {
+      "2021": {
+        "rows": 538007,
+        "distinct_codes": 1317
+      },
+      "2022": {
+        "rows": 34519,
+        "distinct_codes": 274
+      },
+      "2023": {
+        "rows": 20443,
+        "distinct_codes": 186
+      },
+      "2024": {
+        "rows": 17517,
+        "distinct_codes": 156
+      },
+      "2025": {
+        "rows": 20849,
+        "distinct_codes": 193
+      },
+      "2026": {
+        "rows": 41406,
+        "distinct_codes": 1114
+      }
+    },
+    "astock_news_5y_pit.db": {
+      "2022": {
+        "rows": 6450,
+        "distinct_codes": 1
+      },
+      "2023": {
+        "rows": 8550,
+        "distinct_codes": 1
+      },
+      "2024": {
+        "rows": 11400,
+        "distinct_codes": 1
+      },
+      "2025": {
+        "rows": 19450,
+        "distinct_codes": 1
+      },
+      "2026": {
+        "rows": 61749,
+        "distinct_codes": 1
+      }
+    }
+  },
+  "top30_univ_inst_200y_oos_20d": [
+    {
+      "factor": "f4_xq_cnt_20d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.0495,
+      "ic_oos": -0.11948,
+      "icir_oos": -1.0124,
+      "ic_924_boom": -0.08721,
+      "ls_q20_oos_pct": -3.301,
+      "top20_ex300_oos_pct": -2.835,
+      "annual_ic_list": "[-0.06787, -0.0442, -0.05116, -0.04426, -0.09502, -0.14951]"
+    },
+    {
+      "factor": "f4_xq_cnt_60d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.0538,
+      "ic_oos": -0.11137,
+      "icir_oos": -0.751,
+      "ic_924_boom": -0.1206,
+      "ls_q20_oos_pct": -3.538,
+      "top20_ex300_oos_pct": -2.773,
+      "annual_ic_list": "[-0.03295, -0.02433, -0.05088, -0.09626, -0.07535, -0.15557]"
+    },
+    {
+      "factor": "f4_xq_inter_20d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.03974,
+      "ic_oos": -0.10199,
+      "icir_oos": -0.9523,
+      "ic_924_boom": -0.04906,
+      "ls_q20_oos_pct": -2.975,
+      "top20_ex300_oos_pct": -2.659,
+      "annual_ic_list": "[-0.03858, -0.01372, -0.06351, -0.04285, -0.0819, -0.12665]"
+    },
+    {
+      "factor": "f4_xq_inter_20d_rank",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.03974,
+      "ic_oos": -0.10199,
+      "icir_oos": -0.9523,
+      "ic_924_boom": -0.04906,
+      "ls_q20_oos_pct": -2.975,
+      "top20_ex300_oos_pct": -2.659,
+      "annual_ic_list": "[-0.03858, -0.01372, -0.06351, -0.04285, -0.0819, -0.12665]"
+    },
+    {
+      "factor": "f4_xq_cnt_5d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.06729,
+      "ic_oos": -0.09189,
+      "icir_oos": -0.8286,
+      "ic_924_boom": -0.08334,
+      "ls_q20_oos_pct": -2.245,
+      "top20_ex300_oos_pct": -2.358,
+      "annual_ic_list": "[-0.06228, -0.09314, -0.05199, -0.05718, -0.0667, -0.12281]"
+    },
+    {
+      "factor": "f4_xq_inter_60d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.04858,
+      "ic_oos": -0.08611,
+      "icir_oos": -0.6664,
+      "ic_924_boom": -0.11777,
+      "ls_q20_oos_pct": -3.05,
+      "top20_ex300_oos_pct": -2.474,
+      "annual_ic_list": "[-0.01114, 0.00138, -0.06579, -0.09943, -0.05138, -0.12873]"
+    },
+    {
+      "factor": "f4_xq_inter_5d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.04628,
+      "ic_oos": -0.07784,
+      "icir_oos": -0.7162,
+      "ic_924_boom": -0.04067,
+      "ls_q20_oos_pct": -2.223,
+      "top20_ex300_oos_pct": -2.503,
+      "annual_ic_list": "[-0.04689, -0.0554, -0.03863, -0.04373, -0.05519, -0.10565]"
+    },
+    {
+      "factor": "f4_xq_burst_ratio_5v60",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.06537,
+      "ic_oos": -0.07352,
+      "icir_oos": -0.7115,
+      "ic_924_boom": -0.07449,
+      "ls_q20_oos_pct": -1.703,
+      "top20_ex300_oos_pct": -1.815,
+      "annual_ic_list": "[-0.05726, -0.0932, -0.04887, -0.05576, -0.05661, -0.09426]"
+    },
+    {
+      "factor": "f6_p3_red_120d",
+      "family": "F6_RD_CROSSMARKET",
+      "sub_family": "rd027_pillar3_traffic",
+      "ic_is": 0.0153,
+      "ic_oos": -0.07186,
+      "icir_oos": -0.6363,
+      "ic_924_boom": 0.0384,
+      "ls_q20_oos_pct": -1.766,
+      "top20_ex300_oos_pct": -1.125,
+      "annual_ic_list": "[-0.00655, 0.09962, 0.04095, -0.02314, -0.07186, null]"
+    },
+    {
+      "factor": "f5_etf_all_concept_cnt_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "rd050_industry_etf",
+      "ic_is": -0.05181,
+      "ic_oos": -0.07157,
+      "icir_oos": -0.4391,
+      "ic_924_boom": -0.04758,
+      "ls_q20_oos_pct": -0.951,
+      "top20_ex300_oos_pct": -0.365,
+      "annual_ic_list": "[-0.04874, -0.04186, -0.06956, -0.04708, -0.04848, -0.09991]"
+    },
+    {
+      "factor": "f5_kpl_cnt_40d",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "kpl_concept_cluster",
+      "ic_is": -0.05244,
+      "ic_oos": -0.07133,
+      "icir_oos": -0.4373,
+      "ic_924_boom": -0.05737,
+      "ls_q20_oos_pct": -0.958,
+      "top20_ex300_oos_pct": -0.369,
+      "annual_ic_list": "[-0.04303, -0.04478, -0.07105, -0.05091, -0.04717, -0.10099]"
+    },
+    {
+      "factor": "f4_xq_accel_20v60",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.02498,
+      "ic_oos": -0.06725,
+      "icir_oos": -0.7432,
+      "ic_924_boom": 0.04373,
+      "ls_q20_oos_pct": -2.029,
+      "top20_ex300_oos_pct": -2.953,
+      "annual_ic_list": "[-0.08273, -0.03717, -0.02069, 0.01085, -0.06528, -0.06967]"
+    },
+    {
+      "factor": "f3_lhb_on_cnt_60d",
+      "family": "F3_INST_HOLDINGS_LHB",
+      "sub_family": "lhb_seats",
+      "ic_is": -0.05408,
+      "ic_oos": -0.06182,
+      "icir_oos": -0.315,
+      "ic_924_boom": -0.07475,
+      "ls_q20_oos_pct": -0.43,
+      "top20_ex300_oos_pct": 0.104,
+      "annual_ic_list": "[-0.03813, -0.04148, -0.07907, -0.05762, -0.0206, -0.11241]"
+    },
+    {
+      "factor": "f6_p3_days_since_red",
+      "family": "F6_RD_CROSSMARKET",
+      "sub_family": "rd027_pillar3_traffic",
+      "ic_is": -0.00408,
+      "ic_oos": 0.06113,
+      "icir_oos": 0.6936,
+      "ic_924_boom": -0.02667,
+      "ls_q20_oos_pct": 2.802,
+      "top20_ex300_oos_pct": 0.785,
+      "annual_ic_list": "[-0.00213, -0.01232, -0.0396, 0.03193, 0.06295, 0.05643]"
+    },
+    {
+      "factor": "f3_insur_cnt",
+      "family": "F3_INST_HOLDINGS_LHB",
+      "sub_family": "top10_freeholders",
+      "ic_is": 0.02048,
+      "ic_oos": 0.06081,
+      "icir_oos": 0.6092,
+      "ic_924_boom": 0.05912,
+      "ls_q20_oos_pct": 1.637,
+      "top20_ex300_oos_pct": 1.636,
+      "annual_ic_list": "[-0.00393, 0.05765, -0.00895, 0.03726, 0.06643, 0.05391]"
+    },
+    {
+      "factor": "f5_rd047_score_max_20d_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "rd047_main_theme",
+      "ic_is": -0.07561,
+      "ic_oos": -0.06038,
+      "icir_oos": -0.2465,
+      "ic_924_boom": -0.07349,
+      "ls_q20_oos_pct": -0.089,
+      "top20_ex300_oos_pct": 0.073,
+      "annual_ic_list": "[-0.07274, -0.09853, -0.0698, -0.06137, -0.01934, -0.11075]"
+    },
+    {
+      "factor": "f6_comm_zb_ret20_x_tech",
+      "family": "F6_RD_CROSSMARKET",
+      "sub_family": "global_commodities",
+      "ic_is": -0.01381,
+      "ic_oos": -0.06026,
+      "icir_oos": -0.2567,
+      "ic_924_boom": -0.00563,
+      "ls_q20_oos_pct": -1.727,
+      "top20_ex300_oos_pct": -0.078,
+      "annual_ic_list": "[-0.00554, 0.02581, -0.06138, -0.01438, -0.09485, -0.01751]"
+    },
+    {
+      "factor": "f5_kpl_leader200_hi20_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "kpl_concept_cluster",
+      "ic_is": -0.04606,
+      "ic_oos": -0.0598,
+      "icir_oos": -0.3761,
+      "ic_924_boom": -0.04822,
+      "ls_q20_oos_pct": -0.773,
+      "top20_ex300_oos_pct": -0.286,
+      "annual_ic_list": "[-0.02789, -0.04883, -0.0558, -0.05233, -0.04801, -0.0741]"
+    },
+    {
+      "factor": "f3_inst_minus_indiv",
+      "family": "F3_INST_HOLDINGS_LHB",
+      "sub_family": "top10_freeholders",
+      "ic_is": 0.02614,
+      "ic_oos": 0.05881,
+      "icir_oos": 0.5801,
+      "ic_924_boom": -0.0366,
+      "ls_q20_oos_pct": 1.177,
+      "top20_ex300_oos_pct": 0.644,
+      "annual_ic_list": "[0.02906, 0.01189, 0.04283, 0.02079, 0.05076, 0.06868]"
+    },
+    {
+      "factor": "f3_lhb_days_since_inst_buy",
+      "family": "F3_INST_HOLDINGS_LHB",
+      "sub_family": "lhb_seats",
+      "ic_is": 0.03751,
+      "ic_oos": 0.05813,
+      "icir_oos": 0.2726,
+      "ic_924_boom": 0.02413,
+      "ls_q20_oos_pct": 0.626,
+      "top20_ex300_oos_pct": 0.584,
+      "annual_ic_list": "[0.02788, 0.01637, 0.08287, 0.02293, 0.01756, 0.10792]"
+    },
+    {
+      "factor": "f5_kpl_leader_lag_20d_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "kpl_concept_cluster",
+      "ic_is": 0.04125,
+      "ic_oos": 0.05779,
+      "icir_oos": 0.3733,
+      "ic_924_boom": 0.04416,
+      "ls_q20_oos_pct": 0.945,
+      "top20_ex300_oos_pct": 0.174,
+      "annual_ic_list": "[0.03748, 0.05115, 0.04153, 0.03484, 0.04717, 0.07082]"
+    },
+    {
+      "factor": "f3_insur_rat",
+      "family": "F3_INST_HOLDINGS_LHB",
+      "sub_family": "top10_freeholders",
+      "ic_is": 0.0207,
+      "ic_oos": 0.05559,
+      "icir_oos": 0.5624,
+      "ic_924_boom": 0.0542,
+      "ls_q20_oos_pct": 1.046,
+      "top20_ex300_oos_pct": 1.045,
+      "annual_ic_list": "[-0.00249, 0.05631, -0.01177, 0.04086, 0.06361, 0.04574]"
+    },
+    {
+      "factor": "f5_etf_hyped_vs_stk_lag_5d",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "rd050_industry_etf",
+      "ic_is": 0.04029,
+      "ic_oos": 0.05537,
+      "icir_oos": 0.343,
+      "ic_924_boom": 0.04427,
+      "ls_q20_oos_pct": 0.965,
+      "top20_ex300_oos_pct": -0.044,
+      "annual_ic_list": "[0.01589, 0.0326, 0.03665, 0.07634, 0.05163, 0.05997]"
+    },
+    {
+      "factor": "f3_hk_rat",
+      "family": "F3_INST_HOLDINGS_LHB",
+      "sub_family": "top10_freeholders",
+      "ic_is": 0.01724,
+      "ic_oos": 0.05536,
+      "icir_oos": 0.4327,
+      "ic_924_boom": 0.08617,
+      "ls_q20_oos_pct": 1.942,
+      "top20_ex300_oos_pct": 1.248,
+      "annual_ic_list": "[-0.00135, 0.01117, 0.00673, 0.05247, 0.03938, 0.07496]"
+    },
+    {
+      "factor": "f5_rd047_s_cat_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "rd047_main_theme",
+      "ic_is": -0.02605,
+      "ic_oos": -0.0553,
+      "icir_oos": -0.5737,
+      "ic_924_boom": 0.03719,
+      "ls_q20_oos_pct": -1.811,
+      "top20_ex300_oos_pct": -0.644,
+      "annual_ic_list": "[-0.02406, -0.02556, -0.03687, -0.01771, -0.02218, -0.09595]"
+    },
+    {
+      "factor": "f5_rd047_s_sent_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "rd047_main_theme",
+      "ic_is": -0.04968,
+      "ic_oos": -0.05457,
+      "icir_oos": -0.2648,
+      "ic_924_boom": -0.02563,
+      "ls_q20_oos_pct": -0.182,
+      "top20_ex300_oos_pct": 0.163,
+      "annual_ic_list": "[-0.02702, -0.08016, -0.05352, -0.038, -0.02506, -0.09079]"
+    },
+    {
+      "factor": "f6_us_lag_20d",
+      "family": "F6_RD_CROSSMARKET",
+      "sub_family": "rd048b_us_supply_chain",
+      "ic_is": 0.02346,
+      "ic_oos": 0.0533,
+      "icir_oos": 0.2415,
+      "ic_924_boom": 0.04505,
+      "ls_q20_oos_pct": 0.504,
+      "top20_ex300_oos_pct": 1.219,
+      "annual_ic_list": "[0.03311, 0.03269, -0.00238, 0.0304, 0.05415, 0.05225]"
+    },
+    {
+      "factor": "f3_inst_rat",
+      "family": "F3_INST_HOLDINGS_LHB",
+      "sub_family": "top10_freeholders",
+      "ic_is": -0.0378,
+      "ic_oos": 0.05282,
+      "icir_oos": 0.4783,
+      "ic_924_boom": -0.00257,
+      "ls_q20_oos_pct": 1.762,
+      "top20_ex300_oos_pct": 1.214,
+      "annual_ic_list": "[0.02837, -0.04855, -0.09217, -0.03912, 0.0639, 0.03921]"
+    },
+    {
+      "factor": "f5_rd047_dyn_minus_sw3_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "rd047_main_theme",
+      "ic_is": -0.04643,
+      "ic_oos": -0.05227,
+      "icir_oos": -0.4094,
+      "ic_924_boom": -0.04945,
+      "ls_q20_oos_pct": -0.642,
+      "top20_ex300_oos_pct": -0.184,
+      "annual_ic_list": "[-0.0291, -0.0478, -0.04108, -0.06773, -0.03892, -0.06866]"
+    },
+    {
+      "factor": "f3_lhb_on_cnt_20d",
+      "family": "F3_INST_HOLDINGS_LHB",
+      "sub_family": "lhb_seats",
+      "ic_is": -0.05222,
+      "ic_oos": -0.05211,
+      "icir_oos": -0.3828,
+      "ic_924_boom": -0.06489,
+      "ls_q20_oos_pct": -0.396,
+      "top20_ex300_oos_pct": 0.042,
+      "annual_ic_list": "[-0.05114, -0.03604, -0.05737, -0.06433, -0.03756, -0.06997]"
+    }
+  ],
+  "top15_univ_inst_200y_oos_60d": [
+    {
+      "factor": "f4_xq_cnt_60d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.06558,
+      "ic_oos": -0.18019,
+      "icir_oos": -1.524,
+      "ic_924_boom": -0.15199,
+      "ls_q20_oos_pct": -9.264,
+      "top20_ex300_oos_pct": -6.793,
+      "annual_ic_list": "[-0.05647, -0.06977, -0.03926, -0.09211, -0.14855, -0.22885]"
+    },
+    {
+      "factor": "f4_xq_cnt_20d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.05738,
+      "ic_oos": -0.15781,
+      "icir_oos": -1.3522,
+      "ic_924_boom": -0.10665,
+      "ls_q20_oos_pct": -7.559,
+      "top20_ex300_oos_pct": -6.149,
+      "annual_ic_list": "[-0.09304, -0.04916, -0.0516, -0.05413, -0.11263, -0.22729]"
+    },
+    {
+      "factor": "f4_xq_inter_20d_rank",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.04298,
+      "ic_oos": -0.12938,
+      "icir_oos": -1.1347,
+      "ic_924_boom": -0.1091,
+      "ls_q20_oos_pct": -6.032,
+      "top20_ex300_oos_pct": -5.417,
+      "annual_ic_list": "[-0.10533, 0.01538, -0.0548, -0.05951, -0.08598, -0.19613]"
+    },
+    {
+      "factor": "f4_xq_inter_20d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.04298,
+      "ic_oos": -0.12938,
+      "icir_oos": -1.1347,
+      "ic_924_boom": -0.1091,
+      "ls_q20_oos_pct": -6.032,
+      "top20_ex300_oos_pct": -5.417,
+      "annual_ic_list": "[-0.10533, 0.01538, -0.0548, -0.05951, -0.08598, -0.19613]"
+    },
+    {
+      "factor": "f6_p3_red_120d",
+      "family": "F6_RD_CROSSMARKET",
+      "sub_family": "rd027_pillar3_traffic",
+      "ic_is": 0.00563,
+      "ic_oos": -0.12595,
+      "icir_oos": -1.7768,
+      "ic_924_boom": 0.03597,
+      "ls_q20_oos_pct": -8.968,
+      "top20_ex300_oos_pct": -5.667,
+      "annual_ic_list": "[-0.01042, 0.05744, 0.03535, -0.03345, -0.12595, null]"
+    },
+    {
+      "factor": "f4_xq_inter_60d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.045,
+      "ic_oos": -0.12066,
+      "icir_oos": -1.0206,
+      "ic_924_boom": -0.14,
+      "ls_q20_oos_pct": -6.346,
+      "top20_ex300_oos_pct": -5.147,
+      "annual_ic_list": "[-0.10869, -0.03258, -0.01378, -0.05786, -0.07336, -0.1934]"
+    },
+    {
+      "factor": "f4_xq_cnt_5d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.06596,
+      "ic_oos": -0.11604,
+      "icir_oos": -0.9998,
+      "ic_924_boom": -0.0988,
+      "ls_q20_oos_pct": -5.097,
+      "top20_ex300_oos_pct": -5.422,
+      "annual_ic_list": "[-0.09522, -0.0688, -0.06848, -0.04745, -0.08763, -0.15974]"
+    },
+    {
+      "factor": "f5_kpl_cnt_40d",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "kpl_concept_cluster",
+      "ic_is": -0.07298,
+      "ic_oos": -0.10756,
+      "icir_oos": -0.6649,
+      "ic_924_boom": -0.09584,
+      "ls_q20_oos_pct": -2.197,
+      "top20_ex300_oos_pct": -0.436,
+      "annual_ic_list": "[-0.05528, -0.0864, -0.1069, -0.04343, -0.04847, -0.19845]"
+    },
+    {
+      "factor": "f5_rd047_s_cat_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "rd047_main_theme",
+      "ic_is": -0.02964,
+      "ic_oos": -0.10711,
+      "icir_oos": -0.9022,
+      "ic_924_boom": 0.05921,
+      "ls_q20_oos_pct": -5.583,
+      "top20_ex300_oos_pct": -1.576,
+      "annual_ic_list": "[-0.03341, -0.02476, -0.02835, -0.03205, -0.0418, -0.20754]"
+    },
+    {
+      "factor": "f5_etf_all_concept_cnt_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "rd050_industry_etf",
+      "ic_is": -0.07383,
+      "ic_oos": -0.10703,
+      "icir_oos": -0.6689,
+      "ic_924_boom": -0.086,
+      "ls_q20_oos_pct": -2.225,
+      "top20_ex300_oos_pct": -0.472,
+      "annual_ic_list": "[-0.06595, -0.08136, -0.10495, -0.04308, -0.04879, -0.19661]"
+    },
+    {
+      "factor": "f4_xq_inter_5d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.04539,
+      "ic_oos": -0.10198,
+      "icir_oos": -0.9647,
+      "ic_924_boom": -0.07796,
+      "ls_q20_oos_pct": -5.252,
+      "top20_ex300_oos_pct": -5.975,
+      "annual_ic_list": "[-0.08177, -0.01731, -0.05398, -0.04859, -0.0769, -0.14055]"
+    },
+    {
+      "factor": "f5_rd047_score_max_20d_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "rd047_main_theme",
+      "ic_is": -0.08805,
+      "ic_oos": -0.10184,
+      "icir_oos": -0.4666,
+      "ic_924_boom": -0.05011,
+      "ls_q20_oos_pct": -0.359,
+      "top20_ex300_oos_pct": 0.056,
+      "annual_ic_list": "[-0.11433, -0.11853, -0.0917, -0.02763, -0.03509, -0.20449]"
+    },
+    {
+      "factor": "f3_lhb_on_cnt_60d",
+      "family": "F3_INST_HOLDINGS_LHB",
+      "sub_family": "lhb_seats",
+      "ic_is": -0.06199,
+      "ic_oos": -0.10156,
+      "icir_oos": -0.5552,
+      "ic_924_boom": -0.04823,
+      "ls_q20_oos_pct": -0.291,
+      "top20_ex300_oos_pct": 1.22,
+      "annual_ic_list": "[-0.02965, -0.06522, -0.10502, -0.04807, -0.03031, -0.21116]"
+    },
+    {
+      "factor": "f5_rd047_dyn_score_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "rd047_main_theme",
+      "ic_is": -0.07346,
+      "ic_oos": -0.09915,
+      "icir_oos": -0.4859,
+      "ic_924_boom": -0.0112,
+      "ls_q20_oos_pct": -0.856,
+      "top20_ex300_oos_pct": 0.12,
+      "annual_ic_list": "[-0.09097, -0.10404, -0.06542, -0.0334, -0.04528, -0.18201]"
+    },
+    {
+      "factor": "f3_lhb_days_since_inst_buy",
+      "family": "F3_INST_HOLDINGS_LHB",
+      "sub_family": "lhb_seats",
+      "ic_is": 0.05282,
+      "ic_oos": 0.09421,
+      "icir_oos": 0.4675,
+      "ic_924_boom": -0.00703,
+      "ls_q20_oos_pct": 0.089,
+      "top20_ex300_oos_pct": 1.307,
+      "annual_ic_list": "[0.02858, 0.0588, 0.11622, 0.00769, 0.03931, 0.17864]"
+    }
+  ],
+  "top15_univ_20cm_core_oos_20d": [
+    {
+      "factor": "f4_xq_inter_20d_rank",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.06503,
+      "ic_oos": -0.13697,
+      "icir_oos": -0.8372,
+      "ic_924_boom": -0.06503,
+      "ls_q20_oos_pct": -4.176,
+      "top20_ex300_oos_pct": -4.845,
+      "annual_ic_list": "[null, null, null, -0.06503, -0.13942, -0.13422]"
+    },
+    {
+      "factor": "f4_xq_inter_20d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.06503,
+      "ic_oos": -0.13697,
+      "icir_oos": -0.8372,
+      "ic_924_boom": -0.06503,
+      "ls_q20_oos_pct": -4.176,
+      "top20_ex300_oos_pct": -4.845,
+      "annual_ic_list": "[null, null, null, -0.06503, -0.13942, -0.13422]"
+    },
+    {
+      "factor": "f4_xq_cnt_20d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.08291,
+      "ic_oos": -0.13468,
+      "icir_oos": -0.8321,
+      "ic_924_boom": -0.08291,
+      "ls_q20_oos_pct": -3.449,
+      "top20_ex300_oos_pct": -3.959,
+      "annual_ic_list": "[null, null, null, -0.08291, -0.12435, -0.14626]"
+    },
+    {
+      "factor": "f4_xq_inter_5d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": 0.11309,
+      "ic_oos": -0.1184,
+      "icir_oos": -0.6724,
+      "ic_924_boom": 0.11309,
+      "ls_q20_oos_pct": -3.116,
+      "top20_ex300_oos_pct": -4.34,
+      "annual_ic_list": "[null, null, null, 0.11309, -0.14106, -0.09299]"
+    },
+    {
+      "factor": "f4_xq_cnt_5d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": 0.15634,
+      "ic_oos": -0.11742,
+      "icir_oos": -0.629,
+      "ic_924_boom": 0.15634,
+      "ls_q20_oos_pct": -2.653,
+      "top20_ex300_oos_pct": -3.766,
+      "annual_ic_list": "[null, null, null, 0.15634, -0.12303, -0.11113]"
+    },
+    {
+      "factor": "f4_xq_accel_20v60",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": 0.05251,
+      "ic_oos": -0.10697,
+      "icir_oos": -0.6133,
+      "ic_924_boom": 0.05251,
+      "ls_q20_oos_pct": -3.038,
+      "top20_ex300_oos_pct": -4.193,
+      "annual_ic_list": "[null, null, null, 0.05251, -0.14078, -0.06906]"
+    },
+    {
+      "factor": "f4_xq_cnt_60d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.23209,
+      "ic_oos": -0.10368,
+      "icir_oos": -0.6147,
+      "ic_924_boom": -0.23209,
+      "ls_q20_oos_pct": -3.428,
+      "top20_ex300_oos_pct": -4.224,
+      "annual_ic_list": "[null, null, null, -0.23209, -0.0668, -0.14503]"
+    },
+    {
+      "factor": "f4_xq_burst_ratio_5v60",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": 0.19182,
+      "ic_oos": -0.10239,
+      "icir_oos": -0.5631,
+      "ic_924_boom": 0.19182,
+      "ls_q20_oos_pct": -2.159,
+      "top20_ex300_oos_pct": -3.272,
+      "annual_ic_list": "[null, null, null, 0.19182, -0.1147, -0.08858]"
+    },
+    {
+      "factor": "f4_xq_inter_60d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.15042,
+      "ic_oos": -0.08395,
+      "icir_oos": -0.48,
+      "ic_924_boom": -0.15042,
+      "ls_q20_oos_pct": -2.695,
+      "top20_ex300_oos_pct": -4.118,
+      "annual_ic_list": "[null, null, null, -0.15042, -0.05324, -0.11839]"
+    },
+    {
+      "factor": "f5_rd047_s_cat_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "rd047_main_theme",
+      "ic_is": -0.00221,
+      "ic_oos": -0.08001,
+      "icir_oos": -0.6808,
+      "ic_924_boom": 0.05053,
+      "ls_q20_oos_pct": -2.61,
+      "top20_ex300_oos_pct": -0.506,
+      "annual_ic_list": "[-0.02572, -0.02566, 0.009, 0.03355, -0.06012, -0.10443]"
+    },
+    {
+      "factor": "f6_p3_green_120d",
+      "family": "F6_RD_CROSSMARKET",
+      "sub_family": "rd027_pillar3_traffic",
+      "ic_is": 0.02676,
+      "ic_oos": -0.07948,
+      "icir_oos": -0.6089,
+      "ic_924_boom": 0.00673,
+      "ls_q20_oos_pct": -3.07,
+      "top20_ex300_oos_pct": -1.225,
+      "annual_ic_list": "[0.01749, -0.01181, 0.01724, 0.07955, -0.06556, -0.09656]"
+    },
+    {
+      "factor": "f6_p3_net_pol_120d",
+      "family": "F6_RD_CROSSMARKET",
+      "sub_family": "rd027_pillar3_traffic",
+      "ic_is": 0.00943,
+      "ic_oos": -0.07878,
+      "icir_oos": -0.5896,
+      "ic_924_boom": 0.00456,
+      "ls_q20_oos_pct": -3.552,
+      "top20_ex300_oos_pct": -1.732,
+      "annual_ic_list": "[-0.01861, -0.00953, -0.00678, 0.07275, -0.06384, -0.09711]"
+    },
+    {
+      "factor": "f5_kpl_leader_lag_20d_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "kpl_concept_cluster",
+      "ic_is": 0.05608,
+      "ic_oos": 0.07348,
+      "icir_oos": 0.3648,
+      "ic_924_boom": 0.04563,
+      "ls_q20_oos_pct": 0.579,
+      "top20_ex300_oos_pct": 0.548,
+      "annual_ic_list": "[0.15955, 0.2472, -0.08269, 0.07997, 0.0412, 0.11311]"
+    },
+    {
+      "factor": "f3_lhb_on_cnt_60d",
+      "family": "F3_INST_HOLDINGS_LHB",
+      "sub_family": "lhb_seats",
+      "ic_is": -0.0354,
+      "ic_oos": -0.06893,
+      "icir_oos": -0.4705,
+      "ic_924_boom": -0.08462,
+      "ls_q20_oos_pct": -0.699,
+      "top20_ex300_oos_pct": 0.343,
+      "annual_ic_list": "[-0.02971, -0.02678, -0.05345, -0.03165, -0.06831, -0.0697]"
+    },
+    {
+      "factor": "f5_sw2_leader_lag_20d_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "sw_leader_diffusion",
+      "ic_is": 0.0244,
+      "ic_oos": 0.06719,
+      "icir_oos": 0.5161,
+      "ic_924_boom": 0.04576,
+      "ls_q20_oos_pct": 1.376,
+      "top20_ex300_oos_pct": 1.586,
+      "annual_ic_list": "[0.0459, 0.04195, 0.00491, 0.00477, 0.066, 0.06865]"
+    }
+  ],
+  "top15_univ_30cm_bj_oos_20d": [
+    {
+      "factor": "f5_bj_amt_share_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "board_20cm_30cm_elasticity",
+      "ic_is": -0.13257,
+      "ic_oos": -0.17088,
+      "icir_oos": -0.8677,
+      "ic_924_boom": -0.24106,
+      "ls_q20_oos_pct": -3.333,
+      "top20_ex300_oos_pct": -2.0,
+      "annual_ic_list": "[-0.18078, -0.09162, -0.13029, -0.1716, -0.17825, -0.15869]"
+    },
+    {
+      "factor": "f7_log_amt20_t1",
+      "family": "F7_GENE_SIZE_STRUCT",
+      "sub_family": "mcap_capacity_sweetspot",
+      "ic_is": -0.12875,
+      "ic_oos": -0.14466,
+      "icir_oos": -0.6783,
+      "ic_924_boom": -0.17314,
+      "ls_q20_oos_pct": -2.69,
+      "top20_ex300_oos_pct": -1.525,
+      "annual_ic_list": "[-0.19862, -0.11158, -0.13694, -0.13166, -0.14026, -0.15194]"
+    },
+    {
+      "factor": "f7_turn20_t1",
+      "family": "F7_GENE_SIZE_STRUCT",
+      "sub_family": "mcap_capacity_sweetspot",
+      "ic_is": -0.0778,
+      "ic_oos": -0.14108,
+      "icir_oos": -0.8908,
+      "ic_924_boom": -0.06304,
+      "ls_q20_oos_pct": -2.933,
+      "top20_ex300_oos_pct": -1.467,
+      "annual_ic_list": "[0.14207, -0.16666, -0.00171, -0.08412, -0.12219, -0.17232]"
+    },
+    {
+      "factor": "f5_bj_liq_50m_flag_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "board_20cm_30cm_elasticity",
+      "ic_is": -0.10574,
+      "ic_oos": -0.13133,
+      "icir_oos": -0.8494,
+      "ic_924_boom": -0.13618,
+      "ls_q20_oos_pct": -1.999,
+      "top20_ex300_oos_pct": -0.69,
+      "annual_ic_list": "[-0.13899, -0.08568, -0.09639, -0.1254, -0.12678, -0.13885]"
+    },
+    {
+      "factor": "f6_us_lag_20d",
+      "family": "F6_RD_CROSSMARKET",
+      "sub_family": "rd048b_us_supply_chain",
+      "ic_is": 0.05307,
+      "ic_oos": 0.1311,
+      "icir_oos": 0.7789,
+      "ic_924_boom": 0.17798,
+      "ls_q20_oos_pct": 3.34,
+      "top20_ex300_oos_pct": 1.323,
+      "annual_ic_list": "[-0.10728, -0.03581, 0.03692, 0.17202, 0.13787, 0.1199]"
+    },
+    {
+      "factor": "f7_amt_per_mcap_20d_t1",
+      "family": "F7_GENE_SIZE_STRUCT",
+      "sub_family": "mcap_capacity_sweetspot",
+      "ic_is": -0.07191,
+      "ic_oos": -0.12978,
+      "icir_oos": -0.813,
+      "ic_924_boom": -0.02743,
+      "ls_q20_oos_pct": -2.465,
+      "top20_ex300_oos_pct": -1.137,
+      "annual_ic_list": "[0.14115, -0.16569, 0.00215, -0.07068, -0.1073, -0.16695]"
+    },
+    {
+      "factor": "f7_amt20_ind_rank_t1",
+      "family": "F7_GENE_SIZE_STRUCT",
+      "sub_family": "mcap_capacity_sweetspot",
+      "ic_is": -0.09293,
+      "ic_oos": -0.11031,
+      "icir_oos": -0.7021,
+      "ic_924_boom": -0.15813,
+      "ls_q20_oos_pct": -1.955,
+      "top20_ex300_oos_pct": -0.71,
+      "annual_ic_list": "[-0.02819, -0.05795, -0.09739, -0.12906, -0.10207, -0.12393]"
+    },
+    {
+      "factor": "f7_amt20_gt_1y",
+      "family": "F7_GENE_SIZE_STRUCT",
+      "sub_family": "mcap_capacity_sweetspot",
+      "ic_is": -0.11085,
+      "ic_oos": -0.10974,
+      "icir_oos": -0.6349,
+      "ic_924_boom": -0.18148,
+      "ls_q20_oos_pct": -1.683,
+      "top20_ex300_oos_pct": -0.966,
+      "annual_ic_list": "[-0.26927, -0.108, -0.07762, -0.11683, -0.1243, -0.08569]"
+    },
+    {
+      "factor": "f3_lhb_on_cnt_60d",
+      "family": "F3_INST_HOLDINGS_LHB",
+      "sub_family": "lhb_seats",
+      "ic_is": -0.06566,
+      "ic_oos": -0.10669,
+      "icir_oos": -0.8479,
+      "ic_924_boom": -0.13621,
+      "ls_q20_oos_pct": -1.614,
+      "top20_ex300_oos_pct": -1.208,
+      "annual_ic_list": "[0.11763, -0.06988, -0.04528, -0.09772, -0.09901, -0.11938]"
+    },
+    {
+      "factor": "f7_turn20_ind_rank_t1",
+      "family": "F7_GENE_SIZE_STRUCT",
+      "sub_family": "mcap_capacity_sweetspot",
+      "ic_is": -0.06927,
+      "ic_oos": -0.10644,
+      "icir_oos": -1.0178,
+      "ic_924_boom": -0.0364,
+      "ls_q20_oos_pct": -2.311,
+      "top20_ex300_oos_pct": -1.004,
+      "annual_ic_list": "[0.25744, -0.1513, -0.0202, -0.06466, -0.08943, -0.13456]"
+    },
+    {
+      "factor": "f4_fn_pos_20d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "flash_news_pit",
+      "ic_is": -0.0564,
+      "ic_oos": -0.10638,
+      "icir_oos": -1.0665,
+      "ic_924_boom": -0.11664,
+      "ls_q20_oos_pct": -1.644,
+      "top20_ex300_oos_pct": -1.173,
+      "annual_ic_list": "[-0.08259, -0.01897, -0.06919, -0.07876, -0.10429, -0.10984]"
+    },
+    {
+      "factor": "f5_stk_minus_pri_etf_20d_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "sw_leader_diffusion",
+      "ic_is": -0.06315,
+      "ic_oos": -0.10326,
+      "icir_oos": -0.8526,
+      "ic_924_boom": -0.19494,
+      "ls_q20_oos_pct": -2.457,
+      "top20_ex300_oos_pct": -1.659,
+      "annual_ic_list": "[-0.15592, 0.00579, -0.06889, -0.11832, -0.11871, -0.07772]"
+    },
+    {
+      "factor": "f3_lhb_on_cnt_20d",
+      "family": "F3_INST_HOLDINGS_LHB",
+      "sub_family": "lhb_seats",
+      "ic_is": -0.05531,
+      "ic_oos": -0.1029,
+      "icir_oos": -0.9069,
+      "ic_924_boom": -0.15473,
+      "ls_q20_oos_pct": -1.829,
+      "top20_ex300_oos_pct": -1.517,
+      "annual_ic_list": "[0.02421, -0.00586, -0.04028, -0.11365, -0.10505, -0.09933]"
+    },
+    {
+      "factor": "f3_lhb_lhasa_share_60d",
+      "family": "F3_INST_HOLDINGS_LHB",
+      "sub_family": "lhb_seats",
+      "ic_is": -0.06886,
+      "ic_oos": -0.10166,
+      "icir_oos": -0.8654,
+      "ic_924_boom": -0.1285,
+      "ls_q20_oos_pct": -1.962,
+      "top20_ex300_oos_pct": -1.555,
+      "annual_ic_list": "[0.25486, -0.09298, -0.04362, -0.09876, -0.10222, -0.10073]"
+    },
+    {
+      "factor": "f5_stk_to_a_theme_lag_20d_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "board_20cm_30cm_elasticity",
+      "ic_is": 0.07468,
+      "ic_oos": 0.10083,
+      "icir_oos": 0.7241,
+      "ic_924_boom": 0.21067,
+      "ls_q20_oos_pct": 2.303,
+      "top20_ex300_oos_pct": 0.501,
+      "annual_ic_list": "[0.11524, 0.00732, 0.06618, 0.14701, 0.11141, 0.08335]"
+    }
+  ],
+  "top15_univ_30cm_bj_924_20d": [
+    {
+      "factor": "f5_stk_to_a_theme_lag_20d_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "board_20cm_30cm_elasticity",
+      "ic_is": 0.07468,
+      "ic_oos": 0.10083,
+      "icir_oos": 0.7241,
+      "ic_924_boom": 0.21067,
+      "ls_q20_oos_pct": 2.303,
+      "top20_ex300_oos_pct": 0.501,
+      "annual_ic_list": "[0.11524, 0.00732, 0.06618, 0.14701, 0.11141, 0.08335]"
+    },
+    {
+      "factor": "f5_stk_vs_20cm_leader_lag_20d",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "board_20cm_30cm_elasticity",
+      "ic_is": 0.08191,
+      "ic_oos": 0.08695,
+      "icir_oos": 0.7484,
+      "ic_924_boom": 0.1907,
+      "ls_q20_oos_pct": 1.997,
+      "top20_ex300_oos_pct": 0.559,
+      "annual_ic_list": "[0.12521, 0.05107, 0.05498, 0.13594, 0.10215, 0.06183]"
+    },
+    {
+      "factor": "f6_rd049_zt_boom_x_small",
+      "family": "F6_RD_CROSSMARKET",
+      "sub_family": "rd029_nt_rd049_regime",
+      "ic_is": 0.08175,
+      "ic_oos": 0.06031,
+      "icir_oos": 0.3356,
+      "ic_924_boom": 0.18335,
+      "ls_q20_oos_pct": 1.429,
+      "top20_ex300_oos_pct": 1.025,
+      "annual_ic_list": "[0.29, -0.02446, 0.16937, 0.08226, 0.06875, 0.04636]"
+    },
+    {
+      "factor": "f5_sw2_leader_lag_20d_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "sw_leader_diffusion",
+      "ic_is": 0.05938,
+      "ic_oos": 0.07465,
+      "icir_oos": 0.6544,
+      "ic_924_boom": 0.17984,
+      "ls_q20_oos_pct": 1.491,
+      "top20_ex300_oos_pct": 0.184,
+      "annual_ic_list": "[0.16372, 0.01062, 0.05542, 0.10304, 0.10377, 0.02652]"
+    },
+    {
+      "factor": "f6_us_lag_20d",
+      "family": "F6_RD_CROSSMARKET",
+      "sub_family": "rd048b_us_supply_chain",
+      "ic_is": 0.05307,
+      "ic_oos": 0.1311,
+      "icir_oos": 0.7789,
+      "ic_924_boom": 0.17798,
+      "ls_q20_oos_pct": 3.34,
+      "top20_ex300_oos_pct": 1.323,
+      "annual_ic_list": "[-0.10728, -0.03581, 0.03692, 0.17202, 0.13787, 0.1199]"
+    },
+    {
+      "factor": "f5_sw3_leader_lag_20d_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "sw_leader_diffusion",
+      "ic_is": 0.07102,
+      "ic_oos": 0.08277,
+      "icir_oos": 0.7389,
+      "ic_924_boom": 0.17694,
+      "ls_q20_oos_pct": 2.528,
+      "top20_ex300_oos_pct": 0.897,
+      "annual_ic_list": "[0.11265, 0.0307, 0.06271, 0.11603, 0.10715, 0.04246]"
+    },
+    {
+      "factor": "f6_comm_lag_20d_t1",
+      "family": "F6_RD_CROSSMARKET",
+      "sub_family": "global_commodities",
+      "ic_is": 0.08299,
+      "ic_oos": 0.0864,
+      "icir_oos": 0.4317,
+      "ic_924_boom": 0.16282,
+      "ls_q20_oos_pct": 1.412,
+      "top20_ex300_oos_pct": 0.898,
+      "annual_ic_list": "[null, 0.00928, 0.0992, 0.1353, 0.11868, 0.03303]"
+    },
+    {
+      "factor": "f5_stk_to_a_theme_lag_5d_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "board_20cm_30cm_elasticity",
+      "ic_is": 0.05469,
+      "ic_oos": 0.07556,
+      "icir_oos": 0.6108,
+      "ic_924_boom": 0.16202,
+      "ls_q20_oos_pct": 1.511,
+      "top20_ex300_oos_pct": -0.221,
+      "annual_ic_list": "[-0.08892, 0.00799, 0.06415, 0.10438, 0.08535, 0.05939]"
+    },
+    {
+      "factor": "f6_us_lag_5d",
+      "family": "F6_RD_CROSSMARKET",
+      "sub_family": "rd048b_us_supply_chain",
+      "ic_is": 0.04799,
+      "ic_oos": 0.08716,
+      "icir_oos": 0.5597,
+      "ic_924_boom": 0.15235,
+      "ls_q20_oos_pct": 2.439,
+      "top20_ex300_oos_pct": 0.557,
+      "annual_ic_list": "[-0.13525, -0.00704, 0.05731, 0.10961, 0.09392, 0.07597]"
+    },
+    {
+      "factor": "f5_etf_pri_flow_x_stk_lag_5d",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "rd050_industry_etf",
+      "ic_is": 0.05716,
+      "ic_oos": 0.07296,
+      "icir_oos": 0.7108,
+      "ic_924_boom": 0.14375,
+      "ls_q20_oos_pct": 1.908,
+      "top20_ex300_oos_pct": 0.335,
+      "annual_ic_list": "[-0.02596, 0.01595, 0.06747, 0.09528, 0.08431, 0.0542]"
+    },
+    {
+      "factor": "f5_sw3_leader_lag_5d_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "sw_leader_diffusion",
+      "ic_is": 0.06074,
+      "ic_oos": 0.06358,
+      "icir_oos": 0.6514,
+      "ic_924_boom": 0.14281,
+      "ls_q20_oos_pct": 1.867,
+      "top20_ex300_oos_pct": 0.478,
+      "annual_ic_list": "[-0.03647, 0.0259, 0.07168, 0.09309, 0.07813, 0.03953]"
+    },
+    {
+      "factor": "f5_mcap_discount_to_a_theme",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "board_20cm_30cm_elasticity",
+      "ic_is": 0.07981,
+      "ic_oos": 0.0511,
+      "icir_oos": 0.3152,
+      "ic_924_boom": 0.14245,
+      "ls_q20_oos_pct": -0.146,
+      "top20_ex300_oos_pct": -0.353,
+      "annual_ic_list": "[0.31616, -0.03286, 0.16729, 0.0845, 0.05173, 0.05007]"
+    },
+    {
+      "factor": "f6_comm_lag_5d_t1",
+      "family": "F6_RD_CROSSMARKET",
+      "sub_family": "global_commodities",
+      "ic_is": 0.06419,
+      "ic_oos": 0.06455,
+      "icir_oos": 0.3399,
+      "ic_924_boom": 0.14236,
+      "ls_q20_oos_pct": 1.607,
+      "top20_ex300_oos_pct": 0.305,
+      "annual_ic_list": "[null, -0.00606, 0.08274, 0.11095, 0.08901, 0.02412]"
+    },
+    {
+      "factor": "f5_stk_vs_20cm_leader_lag_5d",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "board_20cm_30cm_elasticity",
+      "ic_is": 0.06482,
+      "ic_oos": 0.07385,
+      "icir_oos": 0.7382,
+      "ic_924_boom": 0.14031,
+      "ls_q20_oos_pct": 1.756,
+      "top20_ex300_oos_pct": 0.27,
+      "annual_ic_list": "[-0.01957, 0.03987, 0.06825, 0.09366, 0.0862, 0.05342]"
+    },
+    {
+      "factor": "f5_sw2_leader_lag_5d_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "sw_leader_diffusion",
+      "ic_is": 0.05335,
+      "ic_oos": 0.05997,
+      "icir_oos": 0.6009,
+      "ic_924_boom": 0.13543,
+      "ls_q20_oos_pct": 1.485,
+      "top20_ex300_oos_pct": 0.159,
+      "annual_ic_list": "[-0.01346, 0.01201, 0.06617, 0.08766, 0.077, 0.03183]"
+    }
+  ],
+  "top10_cap_p95_100_oos_20d": [
+    {
+      "factor": "f3_indiv_cnt",
+      "family": "F3_INST_HOLDINGS_LHB",
+      "sub_family": "top10_freeholders",
+      "ic_is": -0.07427,
+      "ic_oos": -0.12748,
+      "icir_oos": -0.7858,
+      "ic_924_boom": -0.01371,
+      "ls_q20_oos_pct": -2.497,
+      "top20_ex300_oos_pct": -0.984,
+      "annual_ic_list": "[-0.50334, -0.06796, -0.04182, -0.0611, -0.10017, -0.161]"
+    },
+    {
+      "factor": "f3_indiv_rat",
+      "family": "F3_INST_HOLDINGS_LHB",
+      "sub_family": "top10_freeholders",
+      "ic_is": -0.0699,
+      "ic_oos": -0.12284,
+      "icir_oos": -0.7263,
+      "ic_924_boom": 0.02335,
+      "ls_q20_oos_pct": -3.171,
+      "top20_ex300_oos_pct": -1.659,
+      "annual_ic_list": "[-0.47826, -0.07088, -0.05117, -0.03881, -0.10013, -0.15071]"
+    },
+    {
+      "factor": "f3_esop_flag",
+      "family": "F3_INST_HOLDINGS_LHB",
+      "sub_family": "top10_freeholders",
+      "ic_is": -0.05862,
+      "ic_oos": 0.09216,
+      "icir_oos": 0.455,
+      "ic_924_boom": -0.14478,
+      "ls_q20_oos_pct": 3.582,
+      "top20_ex300_oos_pct": 3.646,
+      "annual_ic_list": "[0.00104, -0.05779, -0.03416, -0.09139, 0.10113, 0.08115]"
+    },
+    {
+      "factor": "f4_xq_net_sent_20d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": 0.14341,
+      "ic_oos": -0.0899,
+      "icir_oos": -0.5133,
+      "ic_924_boom": 0.09402,
+      "ls_q20_oos_pct": -2.297,
+      "top20_ex300_oos_pct": -2.151,
+      "annual_ic_list": "[null, null, null, 0.14341, -0.11054, -0.06697]"
+    },
+    {
+      "factor": "f3_esop_rat",
+      "family": "F3_INST_HOLDINGS_LHB",
+      "sub_family": "top10_freeholders",
+      "ic_is": -0.05911,
+      "ic_oos": 0.08986,
+      "icir_oos": 0.4485,
+      "ic_924_boom": -0.15584,
+      "ls_q20_oos_pct": 3.582,
+      "top20_ex300_oos_pct": 3.646,
+      "annual_ic_list": "[-0.00469, -0.05655, -0.03346, -0.09406, 0.09682, 0.08132]"
+    },
+    {
+      "factor": "f4_xq_inter_20d_rank",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": 0.00735,
+      "ic_oos": -0.08467,
+      "icir_oos": -0.4353,
+      "ic_924_boom": -0.03757,
+      "ls_q20_oos_pct": -2.396,
+      "top20_ex300_oos_pct": -2.363,
+      "annual_ic_list": "[null, null, null, 0.00735, -0.102, -0.06384]"
+    },
+    {
+      "factor": "f4_xq_inter_20d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": 0.00735,
+      "ic_oos": -0.08467,
+      "icir_oos": -0.4353,
+      "ic_924_boom": -0.03757,
+      "ls_q20_oos_pct": -2.396,
+      "top20_ex300_oos_pct": -2.363,
+      "annual_ic_list": "[null, null, null, 0.00735, -0.102, -0.06384]"
+    },
+    {
+      "factor": "f4_xq_cnt_60d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.03044,
+      "ic_oos": -0.08282,
+      "icir_oos": -0.3809,
+      "ic_924_boom": -0.01637,
+      "ls_q20_oos_pct": -2.792,
+      "top20_ex300_oos_pct": -2.015,
+      "annual_ic_list": "[null, null, null, -0.03044, -0.07423, -0.09328]"
+    },
+    {
+      "factor": "f4_xq_inter_60d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.06583,
+      "ic_oos": -0.07819,
+      "icir_oos": -0.329,
+      "ic_924_boom": -0.08153,
+      "ls_q20_oos_pct": -2.619,
+      "top20_ex300_oos_pct": -2.076,
+      "annual_ic_list": "[null, null, null, -0.06583, -0.08422, -0.07084]"
+    },
+    {
+      "factor": "f5_etf_hyped_vs_stk_lag_5d",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "rd050_industry_etf",
+      "ic_is": 0.04285,
+      "ic_oos": 0.07615,
+      "icir_oos": 0.3455,
+      "ic_924_boom": -0.03617,
+      "ls_q20_oos_pct": 1.818,
+      "top20_ex300_oos_pct": 0.412,
+      "annual_ic_list": "[0.06479, 0.02445, 0.02508, 0.05045, 0.07386, 0.07821]"
+    }
+  ],
+  "top10_cap_p00_50_oos_20d": [
+    {
+      "factor": "f5_bj_amt_share_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "board_20cm_30cm_elasticity",
+      "ic_is": -0.12985,
+      "ic_oos": -0.17334,
+      "icir_oos": -0.8948,
+      "ic_924_boom": -0.23426,
+      "ls_q20_oos_pct": -3.305,
+      "top20_ex300_oos_pct": -1.985,
+      "annual_ic_list": "[-0.09067, -0.10539, -0.1133, -0.17426, -0.17742, -0.16658]"
+    },
+    {
+      "factor": "f5_bj_liq_50m_flag_t1",
+      "family": "F5_SECTOR_ETF_CLUSTER",
+      "sub_family": "board_20cm_30cm_elasticity",
+      "ic_is": -0.10669,
+      "ic_oos": -0.13468,
+      "icir_oos": -0.9004,
+      "ic_924_boom": -0.13026,
+      "ls_q20_oos_pct": -2.023,
+      "top20_ex300_oos_pct": -0.709,
+      "annual_ic_list": "[0.01312, -0.11641, -0.08297, -0.13031, -0.1274, -0.14672]"
+    },
+    {
+      "factor": "f7_turn20_t1",
+      "family": "F7_GENE_SIZE_STRUCT",
+      "sub_family": "mcap_capacity_sweetspot",
+      "ic_is": -0.1155,
+      "ic_oos": -0.11805,
+      "icir_oos": -0.7494,
+      "ic_924_boom": -0.12581,
+      "ls_q20_oos_pct": -1.698,
+      "top20_ex300_oos_pct": 0.255,
+      "annual_ic_list": "[-0.14649, -0.13126, -0.10494, -0.07919, -0.11136, -0.12626]"
+    },
+    {
+      "factor": "f7_amt_per_mcap_20d_t1",
+      "family": "F7_GENE_SIZE_STRUCT",
+      "sub_family": "mcap_capacity_sweetspot",
+      "ic_is": -0.11149,
+      "ic_oos": -0.11353,
+      "icir_oos": -0.718,
+      "ic_924_boom": -0.11905,
+      "ls_q20_oos_pct": -1.606,
+      "top20_ex300_oos_pct": 0.323,
+      "annual_ic_list": "[-0.14269, -0.12706, -0.10272, -0.07337, -0.10595, -0.12284]"
+    },
+    {
+      "factor": "f7_log_amt20_t1",
+      "family": "F7_GENE_SIZE_STRUCT",
+      "sub_family": "mcap_capacity_sweetspot",
+      "ic_is": -0.11494,
+      "ic_oos": -0.10939,
+      "icir_oos": -0.7416,
+      "ic_924_boom": -0.15567,
+      "ls_q20_oos_pct": -1.539,
+      "top20_ex300_oos_pct": 0.157,
+      "annual_ic_list": "[-0.14421, -0.0964, -0.13856, -0.08047, -0.12569, -0.08938]"
+    },
+    {
+      "factor": "f4_xq_cnt_20d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.08885,
+      "ic_oos": -0.10721,
+      "icir_oos": -1.8933,
+      "ic_924_boom": -0.083,
+      "ls_q20_oos_pct": -2.268,
+      "top20_ex300_oos_pct": -0.794,
+      "annual_ic_list": "[-0.10129, -0.09395, -0.10204, -0.05809, -0.11229, -0.10097]"
+    },
+    {
+      "factor": "f4_xq_cnt_60d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.08025,
+      "ic_oos": -0.1036,
+      "icir_oos": -1.6515,
+      "ic_924_boom": -0.05567,
+      "ls_q20_oos_pct": -2.905,
+      "top20_ex300_oos_pct": -1.22,
+      "annual_ic_list": "[-0.09506, -0.08252, -0.10403, -0.03933, -0.11507, -0.08951]"
+    },
+    {
+      "factor": "f4_xq_cnt_5d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.08814,
+      "ic_oos": -0.10314,
+      "icir_oos": -1.9784,
+      "ic_924_boom": -0.07697,
+      "ls_q20_oos_pct": -2.358,
+      "top20_ex300_oos_pct": -1.157,
+      "annual_ic_list": "[-0.08999, -0.10084, -0.09487, -0.06687, -0.11413, -0.08965]"
+    },
+    {
+      "factor": "f4_comm_smart_cnt_20d",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "community",
+      "ic_is": -0.07734,
+      "ic_oos": -0.0997,
+      "icir_oos": -0.3629,
+      "ic_924_boom": NaN,
+      "ls_q20_oos_pct": -2.073,
+      "top20_ex300_oos_pct": -4.529,
+      "annual_ic_list": "[-0.10687, -0.09156, -0.02733, -0.40853, -0.10608, -0.09552]"
+    },
+    {
+      "factor": "f4_xq_inter_20d_rank",
+      "family": "F4_SENTIMENT_NEWS",
+      "sub_family": "xueqiu",
+      "ic_is": -0.08456,
+      "ic_oos": -0.0996,
+      "icir_oos": -1.542,
+      "ic_924_boom": -0.04715,
+      "ls_q20_oos_pct": -2.026,
+      "top20_ex300_oos_pct": -0.775,
+      "annual_ic_list": "[-0.09073, -0.10131, -0.09869, -0.04747, -0.10599, -0.09176]"
+    }
+  ],
+  "top15_long_2015_2020_inst_200y_20d": [
+    {
+      "factor": "f7_turn20_t1",
+      "ic_2015_2020": -0.06667
+    },
+    {
+      "factor": "f7_amt_per_mcap_20d_t1",
+      "ic_2015_2020": -0.06272
+    },
+    {
+      "factor": "f6_p3_is_red_active_60d",
+      "ic_2015_2020": -0.05052
+    },
+    {
+      "factor": "f6_p3_red_60d",
+      "ic_2015_2020": -0.05052
+    },
+    {
+      "factor": "f7_log_amt20_t1",
+      "ic_2015_2020": -0.03815
+    },
+    {
+      "factor": "f7_mcap_band_200_700",
+      "ic_2015_2020": -0.03646
+    },
+    {
+      "factor": "f7_mcap_band_700_plus",
+      "ic_2015_2020": 0.03646
+    },
+    {
+      "factor": "f7_amt20_gt_5y",
+      "ic_2015_2020": -0.03522
+    },
+    {
+      "factor": "f7_mcap_sweet_gauss_350y",
+      "ic_2015_2020": -0.03225
+    },
+    {
+      "factor": "f6_p3_green_x_mcap_rank",
+      "ic_2015_2020": 0.03135
+    },
+    {
+      "factor": "f7_amt20_gt_10y",
+      "ic_2015_2020": -0.02909
+    },
+    {
+      "factor": "f6_p3_net_pol_60d",
+      "ic_2015_2020": 0.02863
+    },
+    {
+      "factor": "f7_log_mcap_t1",
+      "ic_2015_2020": 0.02857
+    },
+    {
+      "factor": "f7_mcap_pct_rank_t1",
+      "ic_2015_2020": 0.02857
+    },
+    {
+      "factor": "f7_mcap_sweet_gauss_150y",
+      "ic_2015_2020": -0.02857
+    }
+  ],
+  "peak_rss_mb": 243.3
+}

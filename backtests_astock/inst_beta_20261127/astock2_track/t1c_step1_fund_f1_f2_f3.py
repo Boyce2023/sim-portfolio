@@ -566,9 +566,9 @@ def _worker_phase_c_shard(sid: int, tmp_dir_s: str) -> None:
     cm.check_mem_guard(f"Step1 Shard {sid+1}/{N_SHARDS}")
 
 
-def _worker_phase_d_year(yr: int, tmp_dir_s: str) -> None:
+def _worker_phase_d_half(yr: int, hi: int, s_d: str, e_d: str, tmp_dir_s: str) -> None:
     tmp_dir = Path(tmp_dir_s)
-    flt = [("dt", ">=", f"{yr}-01-01"), ("dt", "<=", f"{yr}-12-31")]
+    flt = [("dt", ">=", s_d), ("dt", "<=", e_d)]
     parts = []
     for sid in range(N_SHARDS):
         pp = tmp_dir / f"proc_{sid}.parquet"
@@ -579,7 +579,9 @@ def _worker_phase_d_year(yr: int, tmp_dir_s: str) -> None:
     if not parts:
         return
     ydf = pd.concat(parts, ignore_index=True).sort_values(["dt", "c6"]).reset_index(drop=True)
-    del parts; gc.collect()
+    del parts
+    pa.default_memory_pool().release_unused()
+    gc.collect()
 
     g_di = ydf.groupby("di", sort=False)
     g_sw = ydf.groupby(["di", "sw2"], sort=False)
@@ -668,11 +670,13 @@ def _worker_phase_d_year(yr: int, tmp_dir_s: str) -> None:
     c_f2 = ["dt", "c6"] + sorted([c for c in ydf.columns if c.startswith("f2_")])
     c_f3 = ["dt", "c6"] + sorted([c for c in ydf.columns if c.startswith("f3_")])
 
-    ydf[c_f1].to_parquet(tmp_dir / f"f1_{yr}.parquet", index=False, compression="snappy")
-    ydf[c_f2].to_parquet(tmp_dir / f"f2_{yr}.parquet", index=False, compression="snappy")
-    ydf[c_f3].to_parquet(tmp_dir / f"f3_{yr}.parquet", index=False, compression="snappy")
-    del ydf; gc.collect()
-    cm.check_mem_guard(f"Step1 Year {yr}")
+    ydf[c_f1].to_parquet(tmp_dir / f"f1_{yr}_h{hi}.parquet", index=False, compression="snappy")
+    ydf[c_f2].to_parquet(tmp_dir / f"f2_{yr}_h{hi}.parquet", index=False, compression="snappy")
+    ydf[c_f3].to_parquet(tmp_dir / f"f3_{yr}_h{hi}.parquet", index=False, compression="snappy")
+    del ydf
+    pa.default_memory_pool().release_unused()
+    gc.collect()
+    cm.check_mem_guard(f"Step1 {yr} H{hi+1}")
 
 
 def _worker_phase_d_stitch(cutoff: str, tag: str, tmp_dir_s: str) -> None:
@@ -681,15 +685,18 @@ def _worker_phase_d_stitch(cutoff: str, tag: str, tmp_dir_s: str) -> None:
         out_p = cm.CACHE_DIR / f"fam_{prefix}_{tag}.parquet"
         writer = None
         for yr in range(2015, int(cutoff[:4]) + 1):
-            yp = tmp_dir / f"{prefix}_{yr}.parquet"
-            if not yp.exists(): continue
-            pf = pq.ParquetFile(yp)
-            for b in pf.iter_batches(batch_size=120_000):
-                tbl = pa.Table.from_batches([b])
-                if writer is None:
-                    writer = pq.ParquetWriter(out_p, tbl.schema, compression="snappy")
-                writer.write_table(tbl)
-            yp.unlink(missing_ok=True)
+            for hi in (0, 1):
+                yp = tmp_dir / f"{prefix}_{yr}_h{hi}.parquet"
+                if not yp.exists(): continue
+                pf = pq.ParquetFile(yp)
+                for b in pf.iter_batches(batch_size=120_000):
+                    tbl = pa.Table.from_batches([b])
+                    if writer is None:
+                        writer = pq.ParquetWriter(out_p, tbl.schema, compression="snappy", use_dictionary=["dt", "c6"])
+                    writer.write_table(tbl)
+                del pf
+                yp.unlink(missing_ok=True)
+                pa.default_memory_pool().release_unused()
         if writer:
             writer.close()
     cm.check_mem_guard("Step1 Phase D stitch")
@@ -723,9 +730,11 @@ def main():
     for sid in range(N_SHARDS):
         run_step(_worker_phase_c_shard, sid, str(tmp_dir))
 
-    print(f"[1C-Step1] Phase D (yearly spawn workers + stitch)...", flush=True)
+    print(f"[1C-Step1] Phase D (half-year spawn workers + stitch)...", flush=True)
     for yr in range(2015, int(cutoff[:4]) + 1):
-        run_step(_worker_phase_d_year, yr, str(tmp_dir))
+        for hi, (sd, ed) in enumerate(((f"{yr}-01-01", f"{yr}-06-30"), (f"{yr}-07-01", f"{yr}-12-31"))):
+            if sd <= cutoff:
+                run_step(_worker_phase_d_half, yr, hi, sd, min(ed, cutoff), str(tmp_dir))
     run_step(_worker_phase_d_stitch, cutoff, tag, str(tmp_dir))
 
     shutil.rmtree(tmp_dir, ignore_errors=True)

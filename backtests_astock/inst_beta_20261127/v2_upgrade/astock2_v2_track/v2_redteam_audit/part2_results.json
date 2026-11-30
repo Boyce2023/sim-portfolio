@@ -1,0 +1,843 @@
+{
+  "rss_mb": 758.1,
+  "elapsed_sec": 1.66,
+  "wave2c_audit": {
+    "steel_18_used_in_scorecards_v2": [
+      "f4_xq_cnt_60d",
+      "f5_bj_amt_share_t1",
+      "f5_etf_all_concept_cnt_t1",
+      "f5_ai_optic_ex20_x_ai",
+      "f5_stk_vs_20cm_leader_lag_5d",
+      "f5_stk_minus_pri_etf_60d_t1",
+      "f6_rd049_us_vix_x_tech",
+      "f1_np_accel_streak",
+      "f1_ir_breadth_in_sw2_20d"
+    ],
+    "steel_18_omitted_count": 9,
+    "steel_18_omitted": [
+      {
+        "rank": 4,
+        "factor": "f4_fn_net_sent_20d",
+        "scope": "ALL_A",
+        "oos_ic": 0.07162,
+        "role": "拥挤排雷",
+        "has_alt_npy": true
+      },
+      {
+        "rank": 8,
+        "factor": "f6_us_in_chain_flag",
+        "scope": "20CM",
+        "oos_ic": 0.05046,
+        "role": "起爆",
+        "has_alt_npy": true
+      },
+      {
+        "rank": 11,
+        "factor": "f4_sw1_pre_pos_rate_20d",
+        "scope": "20CM",
+        "oos_ic": 0.07466,
+        "role": "起爆",
+        "has_alt_npy": true
+      },
+      {
+        "rank": 12,
+        "factor": "f3_top10_free_qoq",
+        "scope": "MAINBOARD_ONLY_OR_AUX",
+        "oos_ic": 0.02251,
+        "role": "打底",
+        "has_alt_npy": true
+      },
+      {
+        "rank": 14,
+        "factor": "f1_rev_q_vs_ttm_accel",
+        "scope": "ALL_A",
+        "oos_ic": 0.02053,
+        "role": "打底",
+        "has_alt_npy": true
+      },
+      {
+        "rank": 15,
+        "factor": "f6_p3_net_pol_120d",
+        "scope": "ALL_A",
+        "oos_ic": 0.03466,
+        "role": "拥挤排雷",
+        "has_alt_npy": true
+      },
+      {
+        "rank": 16,
+        "factor": "f5_etf_pri_ret_20d_t1",
+        "scope": "ALL_A",
+        "oos_ic": 0.03846,
+        "role": "拥挤排雷",
+        "has_alt_npy": true
+      },
+      {
+        "rank": 17,
+        "factor": "f6_comm_zb_ret20_x_tech",
+        "scope": "ALL_A",
+        "oos_ic": 0.06026,
+        "role": "起爆",
+        "has_alt_npy": true
+      },
+      {
+        "rank": 18,
+        "factor": "f1_ir_prosperity_ind_rank_60d",
+        "scope": "ALL_A",
+        "oos_ic": 0.03184,
+        "role": "打底",
+        "has_alt_npy": true
+      }
+    ],
+    "alt_npy_coverage": {
+      "f4_xq_cnt_60d": {
+        "in_scorecards_v2": true,
+        "pre21_cov_pct": 0.0,
+        "post21_cov_pct": 16.08
+      },
+      "f5_bj_amt_share_t1": {
+        "in_scorecards_v2": true,
+        "pre21_cov_pct": 0.2,
+        "post21_cov_pct": 3.37
+      },
+      "f5_etf_all_concept_cnt_t1": {
+        "in_scorecards_v2": true,
+        "pre21_cov_pct": 0.0,
+        "post21_cov_pct": 77.6
+      },
+      "f4_fn_net_sent_20d": {
+        "in_scorecards_v2": false,
+        "pre21_cov_pct": 0.0,
+        "post21_cov_pct": 77.6
+      },
+      "f5_stk_vs_20cm_leader_lag_5d": {
+        "in_scorecards_v2": true,
+        "pre21_cov_pct": 0.0,
+        "post21_cov_pct": 68.14
+      },
+      "f5_stk_minus_pri_etf_60d_t1": {
+        "in_scorecards_v2": true,
+        "pre21_cov_pct": 0.0,
+        "post21_cov_pct": 72.26
+      },
+      "f6_us_in_chain_flag": {
+        "in_scorecards_v2": false,
+        "pre21_cov_pct": 0.0,
+        "post21_cov_pct": 77.6
+      },
+      "f6_rd049_us_vix_x_tech": {
+        "in_scorecards_v2": true,
+        "pre21_cov_pct": 0.0,
+        "post21_cov_pct": 77.6
+      },
+      "f1_np_accel_streak": {
+        "in_scorecards_v2": true,
+        "pre21_cov_pct": 50.14,
+        "post21_cov_pct": 77.79
+      },
+      "f4_sw1_pre_pos_rate_20d": {
+        "in_scorecards_v2": false,
+        "pre21_cov_pct": 51.76,
+        "post21_cov_pct": 77.79
+      },
+      "f3_top10_free_qoq": {
+        "in_scorecards_v2": false,
+        "pre21_cov_pct": 0.0,
+        "post21_cov_pct": 43.73
+      },
+      "f1_ir_breadth_in_sw2_20d": {
+        "in_scorecards_v2": true,
+        "pre21_cov_pct": 0.0,
+        "post21_cov_pct": 74.17
+      },
+      "f1_rev_q_vs_ttm_accel": {
+        "in_scorecards_v2": false,
+        "pre21_cov_pct": 50.11,
+        "post21_cov_pct": 77.75
+      },
+      "f6_p3_net_pol_120d": {
+        "in_scorecards_v2": false,
+        "pre21_cov_pct": 0.0,
+        "post21_cov_pct": 77.6
+      },
+      "f5_etf_pri_ret_20d_t1": {
+        "in_scorecards_v2": false,
+        "pre21_cov_pct": 0.0,
+        "post21_cov_pct": 73.6
+      },
+      "f6_comm_zb_ret20_x_tech": {
+        "in_scorecards_v2": false,
+        "pre21_cov_pct": 0.0,
+        "post21_cov_pct": 77.6
+      },
+      "f1_ir_prosperity_ind_rank_60d": {
+        "in_scorecards_v2": false,
+        "pre21_cov_pct": 0.0,
+        "post21_cov_pct": 74.17
+      }
+    },
+    "value_parity_20261126_vs_wave2c_parquet": {
+      "f4_xq_cnt_60d": {
+        "max_abs_diff_20261126": 0.0,
+        "nan_mismatch": 0,
+        "n_both": 2078
+      },
+      "f5_etf_all_concept_cnt_t1": {
+        "max_abs_diff_20261126": 0.0,
+        "nan_mismatch": 0,
+        "n_both": 4729
+      },
+      "f5_stk_minus_pri_etf_60d_t1": {
+        "max_abs_diff_20261126": 0.0,
+        "nan_mismatch": 0,
+        "n_both": 4729
+      },
+      "f1_ir_breadth_in_sw2_20d": {
+        "max_abs_diff_20261126": 0.0,
+        "nan_mismatch": 0,
+        "n_both": 4729
+      },
+      "f1_np_accel_streak": {
+        "max_abs_diff_20261126": 0.0,
+        "nan_mismatch": 0,
+        "n_both": 5061
+      },
+      "f6_rd049_us_vix_x_tech": {
+        "max_abs_diff_20261126": 0.0,
+        "nan_mismatch": 0,
+        "n_both": 4729
+      },
+      "f5_bj_amt_share_t1": {
+        "max_abs_diff_20261126": -1.0,
+        "nan_mismatch": 332,
+        "n_both": 0
+      },
+      "f5_stk_vs_20cm_leader_lag_5d": {
+        "max_abs_diff_20261126": 0.0,
+        "nan_mismatch": 0,
+        "n_both": 4377
+      }
+    }
+  },
+  "truncation_20241231_audit": {
+    "checked_days": 39,
+    "max_abs_diff_per_strategy": {
+      "IB1_PolicySurge": 0.0,
+      "IB2_MainTrend": 0.0,
+      "IB3_SubBetaRotation": 0.0,
+      "IB4_USMappingScissor": 0.0,
+      "IB5_SlowBullQuality": 0.0,
+      "IB6_30cmPolicyRocket": 0.0,
+      "Regime_Router": 0.0
+    },
+    "max_abs_diff_all": 0.0,
+    "top10_order_mismatches": 0,
+    "cninfo_alt_rate_by_era": {
+      "15_20": {
+        "reg_tox_pos_rate_pct": 0.0,
+        "reduce60_pos_rate_pct": 0.0,
+        "unlock20_pos_rate_pct": 0.0
+      },
+      "IS_21_24": {
+        "reg_tox_pos_rate_pct": 2.274,
+        "reduce60_pos_rate_pct": 0.782,
+        "unlock20_pos_rate_pct": 0.092
+      },
+      "OOS_25_26": {
+        "reg_tox_pos_rate_pct": 4.723,
+        "reduce60_pos_rate_pct": 17.588,
+        "unlock20_pos_rate_pct": 3.271
+      }
+    },
+    "caveat_static_is_u_col": "run_trunc_check slices array handles up to t_cut, but _load_is_u_col reads 2026-11-27 stock names (not PIT 2024-12-31 names)"
+  },
+  "monday_live_forensics": {
+    "old_4_mines_check": {
+      "江波龙": {
+        "in_today_features": [
+          {
+            "c6": "301308",
+            "name": "江波龙",
+            "is_tradable": 1,
+            "is_st_live": 0
+          }
+        ],
+        "in_monday_v2_top_lists": []
+      },
+      "联讯仪器": {
+        "in_today_features": [
+          {
+            "c6": "688808",
+            "name": "联讯仪器",
+            "is_tradable": 1,
+            "is_st_live": 0
+          }
+        ],
+        "in_monday_v2_top_lists": []
+      },
+      "芯联集成": {
+        "in_today_features": [
+          {
+            "c6": "688469",
+            "name": "芯联集成-U",
+            "is_tradable": 1,
+            "is_st_live": 0
+          }
+        ],
+        "in_monday_v2_top_lists": []
+      },
+      "国科微": {
+        "in_today_features": [
+          {
+            "c6": "300672",
+            "name": "国科微",
+            "is_tradable": 1,
+            "is_st_live": 0
+          }
+        ],
+        "in_monday_v2_top_lists": [
+          {
+            "strategy": "Regime_Router_V2",
+            "rank": 12,
+            "score_0_100": 81.69,
+            "clears_v2_floor": 1,
+            "redteam_badge": "RED",
+            "auto_notes": "质押;今日已涨停"
+          }
+        ]
+      }
+    },
+    "total_rows_checked": 87,
+    "clearing_floor_rows": 45,
+    "clearing_floor_RED_count": 20,
+    "clearing_floor_RED_unique": [
+      {
+        "strategy": "Regime_Router_V2",
+        "rank": 7,
+        "c6": "688536",
+        "name": "思瑞浦",
+        "score_0_100": 84.49,
+        "v2_badge": "双席GREEN共振",
+        "red_flags": "120d辞任(1)"
+      },
+      {
+        "strategy": "Regime_Router_V2",
+        "rank": 10,
+        "c6": "301396",
+        "name": "宏景科技",
+        "score_0_100": 83.53,
+        "v2_badge": "YELLOW",
+        "red_flags": "1127已涨停(次日极易一字/核按钮)"
+      },
+      {
+        "strategy": "Regime_Router_V2",
+        "rank": 11,
+        "c6": "300442",
+        "name": "润泽科技",
+        "score_0_100": 82.44,
+        "v2_badge": "GREEN",
+        "red_flags": "重大资产重组/可转债终止撤回(2026-11-27:润泽科技:中国国际金融股份有限公司)"
+      },
+      {
+        "strategy": "Regime_Router_V2",
+        "rank": 12,
+        "c6": "300672",
+        "name": "国科微",
+        "score_0_100": 81.69,
+        "v2_badge": "RED",
+        "red_flags": "1127已涨停(次日极易一字/核按钮); 120d质押(2026-09-03:国科微:关于股东股份质押的公告)"
+      },
+      {
+        "strategy": "IB1_PolicySurge",
+        "rank": 9,
+        "c6": "688536",
+        "name": "思瑞浦",
+        "score_0_100": 84.49,
+        "v2_badge": "双席GREEN共振",
+        "red_flags": "120d辞任(1)"
+      },
+      {
+        "strategy": "IB1_PolicySurge",
+        "rank": 11,
+        "c6": "301396",
+        "name": "宏景科技",
+        "score_0_100": 83.53,
+        "v2_badge": "YELLOW",
+        "red_flags": "1127已涨停(次日极易一字/核按钮)"
+      },
+      {
+        "strategy": "IB1_PolicySurge",
+        "rank": 12,
+        "c6": "300236",
+        "name": "上海新阳",
+        "score_0_100": 82.64,
+        "v2_badge": "YELLOW",
+        "red_flags": "120d质押(2026-11-10:上海新阳:关于实际控制人部分股份质)"
+      },
+      {
+        "strategy": "IB2_MainTrend",
+        "rank": 1,
+        "c6": "603078",
+        "name": "江化微",
+        "score_0_100": 72.81,
+        "v2_badge": "YELLOW",
+        "red_flags": "1127已涨停(次日极易一字/核按钮); 120d辞任(1)"
+      },
+      {
+        "strategy": "IB3_SubBetaRotation",
+        "rank": 1,
+        "c6": "688019",
+        "name": "安集科技",
+        "score_0_100": 71.37,
+        "v2_badge": "YELLOW",
+        "red_flags": "1127已涨停(次日极易一字/核按钮)"
+      },
+      {
+        "strategy": "IB3_SubBetaRotation",
+        "rank": 3,
+        "c6": "301165",
+        "name": "锐捷网络",
+        "score_0_100": 70.84,
+        "v2_badge": "YELLOW",
+        "red_flags": "9M_OCF负(-3.09)+Q3扣非崩(-32.4%)"
+      },
+      {
+        "strategy": "IB3_SubBetaRotation",
+        "rank": 6,
+        "c6": "603078",
+        "name": "江化微",
+        "score_0_100": 70.41,
+        "v2_badge": "YELLOW",
+        "red_flags": "1127已涨停(次日极易一字/核按钮); 120d辞任(1)"
+      },
+      {
+        "strategy": "IB4_USMappingScissor",
+        "rank": 1,
+        "c6": "000021",
+        "name": "深科技",
+        "score_0_100": 78.85,
+        "v2_badge": "YELLOW",
+        "red_flags": "1127已涨停(次日极易一字/核按钮); 120d辞任(1)"
+      },
+      {
+        "strategy": "IB4_USMappingScissor",
+        "rank": 2,
+        "c6": "002402",
+        "name": "和而泰",
+        "score_0_100": 77.12,
+        "v2_badge": "YELLOW",
+        "red_flags": "120d质押(2026-08-26:和而泰:关于实际控制人部分股份质押); 9M_OCF负(-0.43)+Q3扣非崩(-70.5%); Q3单季扣非环比暴跌(-70.5%)"
+      },
+      {
+        "strategy": "IB4_USMappingScissor",
+        "rank": 3,
+        "c6": "002456",
+        "name": "欧菲光",
+        "score_0_100": 69.92,
+        "v2_badge": "YELLOW",
+        "red_flags": "120d辞任(1); 9M_OCF负(-0.81)+Q3扣非崩(-227.6%); 营收大幅负增长(-25.8%); Q3单季扣非环比暴跌(-227.6%)"
+      },
+      {
+        "strategy": "IB4_USMappingScissor",
+        "rank": 5,
+        "c6": "300088",
+        "name": "长信科技",
+        "score_0_100": 67.7,
+        "v2_badge": "YELLOW",
+        "red_flags": "9M_OCF负(-4.16)+Q3扣非崩(-105.3%); 营收大幅负增长(-20.8%); Q3单季扣非环比暴跌(-105.3%)"
+      },
+      {
+        "strategy": "IB4_USMappingScissor",
+        "rank": 6,
+        "c6": "603456",
+        "name": "九洲药业",
+        "score_0_100": 65.23,
+        "v2_badge": "GREEN",
+        "red_flags": "120d质押(2026-11-11:九洲药业:浙江九洲药业股份有限公司)"
+      },
+      {
+        "strategy": "IB5_SlowBullQuality",
+        "rank": 1,
+        "c6": "002230",
+        "name": "科大讯飞",
+        "score_0_100": 80.6,
+        "v2_badge": "GREEN",
+        "red_flags": "Q3单季扣非环比暴跌(-160.9%)"
+      },
+      {
+        "strategy": "IB5_SlowBullQuality",
+        "rank": 2,
+        "c6": "002352",
+        "name": "顺丰控股",
+        "score_0_100": 76.37,
+        "v2_badge": "YELLOW",
+        "red_flags": "120d辞任(2); 120d质押(2026-11-27:顺丰控股:关于控股股东部分A股股份)"
+      },
+      {
+        "strategy": "IB5_SlowBullQuality",
+        "rank": 3,
+        "c6": "600309",
+        "name": "万华化学",
+        "score_0_100": 75.36,
+        "v2_badge": "YELLOW",
+        "red_flags": "120d质押(2026-11-07:万华化学:万华化学关于持股5%以上)"
+      },
+      {
+        "strategy": "IB5_SlowBullQuality",
+        "rank": 4,
+        "c6": "300496",
+        "name": "中科创达",
+        "score_0_100": 75.28,
+        "v2_badge": "YELLOW",
+        "red_flags": "9M_OCF负(-0.05)+Q3扣非崩(-51.1%); Q3单季扣非环比暴跌(-51.1%)"
+      }
+    ],
+    "clearing_floor_PURE_GREEN": [
+      {
+        "strategy": "Regime_Router_V2",
+        "rank": 2,
+        "c6": "300373",
+        "name": "扬杰科技",
+        "board": "20cm",
+        "score_0_100": 88.72,
+        "v2_badge": "双席GREEN共振",
+        "list_days": 3096,
+        "pe_use": 24.4,
+        "peg_t0": 0.64,
+        "hold_pct_float": 2.71,
+        "min_lot_yuan": 6820.0
+      },
+      {
+        "strategy": "IB1_PolicySurge",
+        "rank": 3,
+        "c6": "300373",
+        "name": "扬杰科技",
+        "board": "20cm",
+        "score_0_100": 88.72,
+        "v2_badge": "双席GREEN共振",
+        "list_days": 3096,
+        "pe_use": 24.4,
+        "peg_t0": 0.64,
+        "hold_pct_float": 2.71,
+        "min_lot_yuan": 6820.0
+      },
+      {
+        "strategy": "IB1_PolicySurge",
+        "rank": 6,
+        "c6": "300623",
+        "name": "捷捷微电",
+        "board": "20cm",
+        "score_0_100": 85.71,
+        "v2_badge": "双席GREEN共振",
+        "list_days": 2339,
+        "pe_use": 29.7,
+        "peg_t0": 0.42,
+        "hold_pct_float": 4.26,
+        "min_lot_yuan": 2542.0
+      },
+      {
+        "strategy": "IB3_SubBetaRotation",
+        "rank": 2,
+        "c6": "300623",
+        "name": "捷捷微电",
+        "board": "20cm",
+        "score_0_100": 70.96,
+        "v2_badge": "双席GREEN共振",
+        "list_days": 2339,
+        "pe_use": 29.7,
+        "peg_t0": 0.42,
+        "hold_pct_float": 4.26,
+        "min_lot_yuan": 2542.0
+      }
+    ],
+    "spotlight_checks": [
+      {
+        "c6": "300199",
+        "name": "翰宇药业",
+        "board": "20cm",
+        "list_days": 3770,
+        "first_trade_date": "2011-04-07",
+        "v2_badge": "YELLOW",
+        "indep_redteam_light": "YELLOW",
+        "red_flags": "",
+        "yellow_flags": "step4_live定增/H股(定增/H股(2026-10-13))",
+        "q3_raw_9m_ocf_yi": 3.784,
+        "q3_raw_9m_np_yi": 4.366,
+        "q3_ar_yoy_pct": 277.3,
+        "cninfo_reduce_hits": "",
+        "cninfo_unlock_hits": "",
+        "cninfo_pledge_hits": "",
+        "cninfo_dilution_hits": ""
+      },
+      {
+        "c6": "300373",
+        "name": "扬杰科技",
+        "board": "20cm",
+        "list_days": 3096,
+        "first_trade_date": "2014-01-23",
+        "v2_badge": "双席GREEN共振",
+        "indep_redteam_light": "GREEN",
+        "red_flags": "",
+        "yellow_flags": "",
+        "q3_raw_9m_ocf_yi": 8.685,
+        "q3_raw_9m_np_yi": 12.333,
+        "q3_ar_yoy_pct": 29.3,
+        "cninfo_reduce_hits": "",
+        "cninfo_unlock_hits": "",
+        "cninfo_pledge_hits": "",
+        "cninfo_dilution_hits": ""
+      },
+      {
+        "c6": "300661",
+        "name": "圣邦股份",
+        "board": "20cm",
+        "list_days": 2284,
+        "first_trade_date": "2017-06-06",
+        "v2_badge": "YELLOW",
+        "indep_redteam_light": "YELLOW",
+        "red_flags": "",
+        "yellow_flags": "step4_live定增/H股(定增/H股(2026-11-23))",
+        "q3_raw_9m_ocf_yi": 7.924,
+        "q3_raw_9m_np_yi": 7.389,
+        "q3_ar_yoy_pct": 97.9,
+        "cninfo_reduce_hits": "",
+        "cninfo_unlock_hits": "",
+        "cninfo_pledge_hits": "",
+        "cninfo_dilution_hits": ""
+      },
+      {
+        "c6": "300037",
+        "name": "新宙邦",
+        "board": "20cm",
+        "list_days": 4070,
+        "first_trade_date": "2010-01-08",
+        "v2_badge": "YELLOW",
+        "indep_redteam_light": "YELLOW",
+        "red_flags": "",
+        "yellow_flags": "step4_live定增/H股(定增/H股(2026-10-09))",
+        "q3_raw_9m_ocf_yi": 20.589,
+        "q3_raw_9m_np_yi": 15.424,
+        "q3_ar_yoy_pct": 102.0,
+        "cninfo_reduce_hits": "",
+        "cninfo_unlock_hits": "",
+        "cninfo_pledge_hits": "",
+        "cninfo_dilution_hits": ""
+      },
+      {
+        "c6": "688766",
+        "name": "普冉股份",
+        "board": "20cm",
+        "list_days": 1268,
+        "first_trade_date": "2021-08-23",
+        "v2_badge": "YELLOW",
+        "indep_redteam_light": "YELLOW",
+        "red_flags": "",
+        "yellow_flags": "120d定增/H股/并购配募(2026-11-25:普冉股份:普冉半导体(上海)股)",
+        "q3_raw_9m_ocf_yi": 16.022,
+        "q3_raw_9m_np_yi": 15.549,
+        "q3_ar_yoy_pct": 258.7,
+        "cninfo_reduce_hits": "",
+        "cninfo_unlock_hits": "",
+        "cninfo_pledge_hits": "",
+        "cninfo_dilution_hits": "2026-11-25:普冉股份:普冉半导体(上海)股份有限公司关于发行股份、可转换公司债券及支付现金购买资产并募集配套资金之发 | 2026-11-25:普冉股份:普冉半导体(上海)股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金实施情况"
+      },
+      {
+        "c6": "688385",
+        "name": "复旦微电",
+        "board": "20cm",
+        "list_days": 1281,
+        "first_trade_date": "2021-08-04",
+        "v2_badge": "YELLOW",
+        "indep_redteam_light": "YELLOW",
+        "red_flags": "",
+        "yellow_flags": "step4_live定增/H股(定增/H股(2026-11-24))",
+        "q3_raw_9m_ocf_yi": 7.955,
+        "q3_raw_9m_np_yi": 10.605,
+        "q3_ar_yoy_pct": 16.5,
+        "cninfo_reduce_hits": "",
+        "cninfo_unlock_hits": "",
+        "cninfo_pledge_hits": "",
+        "cninfo_dilution_hits": ""
+      },
+      {
+        "c6": "688536",
+        "name": "思瑞浦",
+        "board": "20cm",
+        "list_days": 1490,
+        "first_trade_date": "2020-09-21",
+        "v2_badge": "双席GREEN共振",
+        "indep_redteam_light": "RED",
+        "red_flags": "120d辞任(1)",
+        "yellow_flags": "",
+        "q3_raw_9m_ocf_yi": 5.542,
+        "q3_raw_9m_np_yi": 6.103,
+        "q3_ar_yoy_pct": 78.7,
+        "cninfo_reduce_hits": "",
+        "cninfo_unlock_hits": "",
+        "cninfo_pledge_hits": "",
+        "cninfo_dilution_hits": ""
+      },
+      {
+        "c6": "300620",
+        "name": "光库科技",
+        "board": "20cm",
+        "list_days": 2342,
+        "first_trade_date": "2017-03-10",
+        "v2_badge": "YELLOW",
+        "indep_redteam_light": "YELLOW",
+        "red_flags": "",
+        "yellow_flags": "120d定增/H股/并购配募(2026-11-25:光库科技:关于延长公司发行股份); 9M_OCF负(-0.45)",
+        "q3_raw_9m_ocf_yi": -1.304,
+        "q3_raw_9m_np_yi": 2.907,
+        "q3_ar_yoy_pct": 78.7,
+        "cninfo_reduce_hits": "",
+        "cninfo_unlock_hits": "",
+        "cninfo_pledge_hits": "",
+        "cninfo_dilution_hits": "2026-11-25:光库科技:关于延长公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金暨关联交易股东会决议有效期 | 2026-11-23:光库科技:珠海光库科技股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金暨关联交易之资"
+      },
+      {
+        "c6": "688099",
+        "name": "晶晨股份",
+        "board": "20cm",
+        "list_days": 1760,
+        "first_trade_date": "2019-08-08",
+        "v2_badge": "YELLOW",
+        "indep_redteam_light": "YELLOW",
+        "red_flags": "",
+        "yellow_flags": "公募偏拥挤(23.6%); 120d定增/H股/并购配募(2026-09-01:晶晨股份:晶晨股份关于发行境外); 9M_OCF负(-0.60)",
+        "q3_raw_9m_ocf_yi": -7.71,
+        "q3_raw_9m_np_yi": 12.936,
+        "q3_ar_yoy_pct": 303.1,
+        "cninfo_reduce_hits": "",
+        "cninfo_unlock_hits": "",
+        "cninfo_pledge_hits": "",
+        "cninfo_dilution_hits": "2026-09-01:晶晨股份:晶晨股份关于发行境外上市股份(H股)获得中国证监会备案的公告"
+      },
+      {
+        "c6": "301396",
+        "name": "宏景科技",
+        "board": "20cm",
+        "list_days": 974,
+        "first_trade_date": "2022-11-11",
+        "v2_badge": "YELLOW",
+        "indep_redteam_light": "RED",
+        "red_flags": "1127已涨停(次日极易一字/核按钮)",
+        "yellow_flags": "120d定增/H股/并购配募(2026-08-15:宏景科技:关于延长公司2025)",
+        "q3_raw_9m_ocf_yi": 27.212,
+        "q3_raw_9m_np_yi": 3.117,
+        "q3_ar_yoy_pct": -10.7,
+        "cninfo_reduce_hits": "",
+        "cninfo_unlock_hits": "",
+        "cninfo_pledge_hits": "",
+        "cninfo_dilution_hits": "2026-08-15:宏景科技:关于延长公司2025年度向特定对象发行A股股票决议有效期及相关授权有效期的公告 | 2026-08-14:宏景科技:关于2025年度权益分派实施后调整向特定对象发行股票发行数量上限的公告"
+      },
+      {
+        "c6": "300442",
+        "name": "润泽科技",
+        "board": "20cm",
+        "list_days": 2795,
+        "first_trade_date": "2015-04-24",
+        "v2_badge": "GREEN",
+        "indep_redteam_light": "RED",
+        "red_flags": "重大资产重组/可转债终止撤回(2026-11-27:润泽科技:中国国际金融股份有限公司)",
+        "yellow_flags": "120d定增/H股/并购配募(2026-11-27:润泽科技:中国国际金融股份有限)",
+        "q3_raw_9m_ocf_yi": 45.08,
+        "q3_raw_9m_np_yi": 18.025,
+        "q3_ar_yoy_pct": -9.9,
+        "cninfo_reduce_hits": "",
+        "cninfo_unlock_hits": "",
+        "cninfo_pledge_hits": "",
+        "cninfo_dilution_hits": "2026-11-27:润泽科技:中国国际金融股份有限公司关于润泽智算科技集团股份有限公司终止发行可转换公司债券购买资产并募集配 | 2026-11-27:润泽科技:华泰联合证券有限责任公司关于润泽智算科技集团股份有限公司终止发行可转换公司债券购买资产并募集配"
+      },
+      {
+        "c6": "300672",
+        "name": "国科微",
+        "board": "20cm",
+        "list_days": 2260,
+        "first_trade_date": "2017-07-12",
+        "v2_badge": "RED",
+        "indep_redteam_light": "RED",
+        "red_flags": "1127已涨停(次日极易一字/核按钮); 120d质押(2026-09-03:国科微:关于股东股份质押的公告)",
+        "yellow_flags": "Q3毛利率环比-3.5pp",
+        "q3_raw_9m_ocf_yi": 7.636,
+        "q3_raw_9m_np_yi": 4.251,
+        "q3_ar_yoy_pct": -11.9,
+        "cninfo_reduce_hits": "",
+        "cninfo_unlock_hits": "",
+        "cninfo_pledge_hits": "2026-09-03:国科微:关于股东股份质押的公告",
+        "cninfo_dilution_hits": ""
+      },
+      {
+        "c6": "688017",
+        "name": "绿的谐波",
+        "board": "20cm",
+        "list_days": 1506,
+        "first_trade_date": "2020-08-28",
+        "v2_badge": "YELLOW",
+        "indep_redteam_light": "YELLOW",
+        "red_flags": "",
+        "yellow_flags": "120d定增/H股/并购配募(2026-08-27:绿的谐波:关于筹划发行H股股票); 9M_OCF负(-0.58); 超高PE(314.4x); 高PEG(8.22); 科创200股高门槛(52400元)",
+        "q3_raw_9m_ocf_yi": -0.713,
+        "q3_raw_9m_np_yi": 1.221,
+        "q3_ar_yoy_pct": 46.2,
+        "cninfo_reduce_hits": "",
+        "cninfo_unlock_hits": "",
+        "cninfo_pledge_hits": "",
+        "cninfo_dilution_hits": "2026-08-27:绿的谐波:关于筹划发行H股股票并在香港联合交易所有限公司上市的提示性公告"
+      },
+      {
+        "c6": "300623",
+        "name": "捷捷微电",
+        "board": "20cm",
+        "list_days": 2339,
+        "first_trade_date": "2017-03-14",
+        "v2_badge": "双席GREEN共振",
+        "indep_redteam_light": "GREEN",
+        "red_flags": "",
+        "yellow_flags": "",
+        "q3_raw_9m_ocf_yi": 10.434,
+        "q3_raw_9m_np_yi": 5.924,
+        "q3_ar_yoy_pct": 28.5,
+        "cninfo_reduce_hits": "",
+        "cninfo_unlock_hits": "",
+        "cninfo_pledge_hits": "",
+        "cninfo_dilution_hits": ""
+      },
+      {
+        "c6": "300346",
+        "name": "南大光电",
+        "board": "20cm",
+        "list_days": 3448,
+        "first_trade_date": "2012-08-07",
+        "v2_badge": "GREEN",
+        "indep_redteam_light": "YELLOW",
+        "red_flags": "",
+        "yellow_flags": "Q3毛利率环比-3.2pp",
+        "q3_raw_9m_ocf_yi": 5.209,
+        "q3_raw_9m_np_yi": 3.593,
+        "q3_ar_yoy_pct": 47.9,
+        "cninfo_reduce_hits": "",
+        "cninfo_unlock_hits": "",
+        "cninfo_pledge_hits": "",
+        "cninfo_dilution_hits": ""
+      },
+      {
+        "c6": "920186",
+        "name": "中科仪",
+        "board": "30cm_BJ",
+        "list_days": 142,
+        "first_trade_date": "2026-04-29",
+        "v2_badge": "GREEN",
+        "indep_redteam_light": "RED",
+        "red_flags": "次新股(上市仅142天)",
+        "yellow_flags": "",
+        "q3_raw_9m_ocf_yi": 0.005,
+        "q3_raw_9m_np_yi": 12.622,
+        "q3_ar_yoy_pct": 89.4,
+        "cninfo_reduce_hits": "",
+        "cninfo_unlock_hits": "",
+        "cninfo_pledge_hits": "",
+        "cninfo_dilution_hits": ""
+      }
+    ]
+  }
+}

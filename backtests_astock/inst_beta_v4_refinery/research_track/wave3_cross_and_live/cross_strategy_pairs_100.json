@@ -1,0 +1,1733 @@
+{
+  "metadata": {
+    "deliverable": "Wave 3 Deliverable 1",
+    "version": "1.0.0",
+    "created_at": "2026-11-28",
+    "total_pairs": 100,
+    "group_counts": {
+      "G1_S2S3_upgrade_S1": 35,
+      "G2_S1_ignite_shield_S2S3": 35,
+      "G3_regime_router_conflict_relay": 30
+    },
+    "factor_pool_verified": {
+      "S1_count": 105,
+      "S2_count": 80,
+      "S3_count": 80,
+      "total_pool": 265,
+      "real_id_match_pct": 100.0
+    },
+    "pit_compliance": {
+      "zero_lookahead": true,
+      "truncation_parity_cutoff": "2024-12-31",
+      "daily_decision_cutoff_cst": "09:20:00",
+      "sqlite_mode": "ro",
+      "forbidden_libraries": [
+        "akshare",
+        "yfinance"
+      ],
+      "d8_no_sellside_target_price": true,
+      "v22_physical_isolation": true
+    }
+  },
+  "pairs": [
+    {
+      "pair_id": "CS_G1_001",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S2_D2_01",
+      "factor_b_id": "S1_D10_01",
+      "interaction_type": "weight_boost",
+      "formula_pit": "S1_entry_score * (1.0 + 0.35 * clip(S2_D2_01_inst_lead_minus_retail_lag_t1, 0.0, 2.0)) when S1_D10_01 == 1",
+      "pit_guard": "pit_flash_ir_industry_heat _t1 cols shifted <= T-1; policy events mapped to tall_idx <= T",
+      "economic_mechanism": "在政策底黄金三共振期，优先加仓机构先导热度显著领先散户滞后热度的SW2赛道，避免纯散户跟风假弹性。",
+      "regime_states": [
+        "State_1_PolicyBurst"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_002",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S2_D2_02",
+      "factor_b_id": "S1_D10_06",
+      "interaction_type": "handoff",
+      "formula_pit": "S1_to_S3_candidate = 1 if (S1_D10_06 > 0 and S2_D2_02_early_inst_golden_flag_t1 == 1 and hold_days in [3,10]) else 0",
+      "pit_guard": "early_inst_golden_flag_t1 strict <= T-1; days_since_hard_rescue causal on T",
+      "economic_mechanism": "S1政策点名科技二阶段切入时若命中S2早期机构黄金旗标，T+3至T+10保留升舱观察资格而不机械短卖。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_003",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S2_D2_03",
+      "factor_b_id": "S1_D2_01",
+      "interaction_type": "multiply",
+      "formula_pit": "clip(S2_D2_03_flash_x_ir_resonance_t1, 0.0, 3.0) * S1_D2_01_named_sector_match",
+      "pit_guard": "flash_x_ir_resonance_t1 <= T-1; master_events named_sectors mapped <= T",
+      "economic_mechanism": "政策点名行业与快讯x互动易双共振叠加，从产业验证端确认政策资金将演变为真实产业趋势。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_004",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S2_D2_09",
+      "factor_b_id": "S1_D10_11",
+      "interaction_type": "exit_override",
+      "formula_pit": "force_S1_short_take_profit = 1 if (S2_D2_09_retail_lag_blowoff == 1 and Authenticity_Score < 72) else keep_S1_D10_11",
+      "pit_guard": "retail_lag_z_t1 <= T-1; Authenticity_Score computed from NOTICE_DATE < T and pub_datetime_cst < T 09:20:00",
+      "economic_mechanism": "若S1持仓散户情绪提前高潮吹哨而无S3级供应链壁垒背书，推翻S1宽止盈指令，按5至15天纯反弹兑现。",
+      "regime_states": [
+        "State_1_PolicyBurst"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_005",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S2_D4_05",
+      "factor_b_id": "S1_D3_01",
+      "interaction_type": "gate",
+      "formula_pit": "S1_D3_01_flagship_dd60 * (1.0 + 0.25 * clip(S2_D4_05_ir_hard_verify_net_30d, 0.0, 6.0)) * (1 - int(S2_D4_05 < 0))",
+      "pit_guard": "ir_qa pub_datetime_cst < T 09:20:00 with 12-char negation guard; price <= T-1",
+      "economic_mechanism": "S1抄底前周期超跌旗舰时，用带否定词窗口的互动易硬实锤净分过滤基本面已证伪的伪龙头。",
+      "regime_states": [
+        "State_1_PolicyBurst"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_006",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S2_D4_04",
+      "factor_b_id": "S1_D10_04",
+      "interaction_type": "veto",
+      "formula_pit": "veto_S1_reentry = 1 if S2_D4_04_trading_pass_through_trap == 1 else 0",
+      "pit_guard": "three_statements NOTICE_DATE < T; daily price <= T-1",
+      "economic_mechanism": "一票否决表面高营收增速但低毛利低研发低现金流的贴牌贸易假旗舰，防止在政策底错当核心资产接盘。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_007",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S2_D3_01",
+      "factor_b_id": "S1_D2_10",
+      "interaction_type": "weight_boost",
+      "formula_pit": "S1_theme_novelty_boost = (1.0 + 0.5 * S2_D3_01_true_first_inclusion_250d) * S1_D2_10_policy_novelty",
+      "pit_guard": "kpl_plates incremental snapshot date <= T-1; policy novelty causal on T",
+      "economic_mechanism": "政策首次提及新主线叠加250日纯净概念首次纳入，在S1窗口精准捕获首批新增映射弹性标的。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P1"
+    },
+    {
+      "pair_id": "CS_G1_008",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S2_D3_07",
+      "factor_b_id": "S1_D7_01",
+      "interaction_type": "veto",
+      "formula_pit": "veto_20cm_overflow = 1 if S2_D3_07_concept_collector_over18 == 1 else 0",
+      "pit_guard": "kpl_plates active_concepts_250d <= T-1; zt_micro_tape <= T-1",
+      "economic_mechanism": "在S1 20cm溢出弹性阶段，直接剔除挂牌超18个热门概念且无主营支撑的概念集邮杂毛，防一日游回撤。",
+      "regime_states": [
+        "State_1_PolicyBurst"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_009",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S2_D3_09",
+      "factor_b_id": "S1_D6_02",
+      "interaction_type": "veto",
+      "formula_pit": "veto_burst_volume = 1 if S2_D3_09_one_day_trip_recidivist == 1 else 0",
+      "pit_guard": "kpl_plates & a_daily historical winrate strictly causal up to T-1",
+      "economic_mechanism": "拦截历史屡次脉冲放量后T+1至T+5连续砸盘的一日游惯犯，避免S1首次放量信号被假突破欺骗。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_010",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S2_D4_08",
+      "factor_b_id": "S1_D10_09",
+      "interaction_type": "weight_boost",
+      "formula_pit": "S1_20cm_dip_weight = S1_D10_09 * (1.0 + 0.40 * S2_D4_08_first_broker_coverage_inflection)",
+      "pit_guard": "ir_survey_fulltext & ir_qa pub_datetime_cst < T 09:20:00; price <= T-1",
+      "economic_mechanism": "20cm科技股在政策底Day 2至Day 5分歧洗盘低吸时，若叠加近30日跨券商首次覆盖突变，显著提升二波胜率与仓位。",
+      "regime_states": [
+        "State_1_PolicyBurst"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_011",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S2_D4_10",
+      "factor_b_id": "S1_D10_11",
+      "interaction_type": "handoff",
+      "formula_pit": "handoff_S1_to_S2 = 1 if (hold_days in [5,12] and S1_D10_11 == 1 and 52 <= Authenticity_Score < 72) else 0",
+      "pit_guard": "Authenticity_Score strict <= T-1 / < T 09:20:00; S1_D10_11 <= T-1",
+      "economic_mechanism": "S1买入后T+5至T+12进入体制切换但真伪分处于52至71分中继区间时，平滑移交S2持有10至25天吃重估，等待季报验证。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_012",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S2_D5_02",
+      "factor_b_id": "S1_D2_07",
+      "interaction_type": "multiply",
+      "formula_pit": "S1_D2_07_ma_smid_fit * S2_D5_02_mv_elasticity_3x10x * (1 - S2_D3_07)",
+      "pit_guard": "valuation float_mv_yi <= T-1; ma_reform causal <= T",
+      "economic_mechanism": "并购重组政策脉冲期，用S2 3x至10x市值弹性比与概念专一性优选板块二线高质量补涨标的。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_3_FastRotation"
+      ],
+      "priority": "P1"
+    },
+    {
+      "pair_id": "CS_G1_013",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S2_D2_08",
+      "factor_b_id": "S1_D5_04",
+      "interaction_type": "multiply",
+      "formula_pit": "clip(S2_D2_08_broker_survey_vs_retail_lag, 0.0, 3.0) * S1_D5_04_survey_intensity_60d",
+      "pit_guard": "ir_survey_fulltext & ir_qa < T 09:20:00; retail_lag_z_t1 <= T-1",
+      "economic_mechanism": "S1参考60日调研密度时扣除散户滞后热度，确保调研热度来自买方先手挖掘而非散户高位接盘。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P1"
+    },
+    {
+      "pair_id": "CS_G1_014",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S2_D7_02",
+      "factor_b_id": "S1_D7_02",
+      "interaction_type": "gate",
+      "formula_pit": "S1_D7_02_20cm_washout_buy * S2_D7_02_pullback_ma5_ma10_shrinking_vol",
+      "pit_guard": "all daily OHLCV and MAs strictly <= T-1",
+      "economic_mechanism": "把S1 20cm Day3洗盘买点与S2首次缩量回踩MA5/MA10对齐，精确锁定缩量企稳且未破20日线的低吸窗口。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_015",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S2_D7_04",
+      "factor_b_id": "S1_D6_10",
+      "interaction_type": "exit_override",
+      "formula_pit": "S1_urgent_exit = 1 if (S1_D6_10_upper_shadow == 1 or S2_D7_04_shooting_star_dist == 1) else 0",
+      "pit_guard": "daily OHLC and amount strictly <= T-1",
+      "economic_mechanism": "S1与S2放量长上影派发指标双线联防，在政策底脉冲高潮出现避雷针放量派发时立即触发提前锁盈。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_016",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D6_01",
+      "factor_b_id": "S1_D10_11",
+      "interaction_type": "handoff",
+      "formula_pit": "upgrade_S1_to_S3 = 1 if (hold_days in [3,10] and S1_D10_11 == 1 and S3_D6_01_auth_gate72 == 1 and S3_D8_04 == 0) else 0",
+      "pit_guard": "Authenticity >= 72 (W1>=18, W2>=16, W3>=10, float_mv>=60) strict <= T-1; S1_D10_11 <= T-1",
+      "economic_mechanism": "核心升级门：S1进入体制切换且T+3至T+10期间标的通过S3 72分供应链真伪硬门且非旧王陷阱，无缝转交S3长拿40至90天。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_017",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D6_02",
+      "factor_b_id": "S1_D2_04",
+      "interaction_type": "multiply",
+      "formula_pit": "S1_D2_04_tech_reform_router * S3_D6_02_top_segment_purity_hhi",
+      "pit_guard": "three_statements NOTICE_DATE < T; ir_qa < T 09:20:00",
+      "economic_mechanism": "科创/创业板改革直接催化的硬科技标的中，用前二主营产品集中度HHI>=0.65与主线纯度>=35%筛选出真核心瓶颈龙头。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_018",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D2_01",
+      "factor_b_id": "S1_D5_03",
+      "interaction_type": "gate",
+      "formula_pit": "S1_D5_03_top50_overlap * S3_D2_01_early_sweetspot_3to10_hold",
+      "pit_guard": "top50_pm_quarterly_consensus pool_type=prev_year_top50_pit, pit_avail_date <= T-1",
+      "economic_mechanism": "把S1含糊的Top50重叠度精确锁死在3至10家早期甜区共振，确保既有机构底仓背书又未进入拥挤死亡区。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_019",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D3_01",
+      "factor_b_id": "S1_D5_05",
+      "interaction_type": "weight_boost",
+      "formula_pit": "S1_inst_entry_boost = S1_D5_05 * (1.0 + 0.60 * S3_D3_01_track_switch_0to2_flip_3plus)",
+      "pit_guard": "prev_year_top50_pit pit_avail_date <= T-1; a_fund_holdings pit_avail_date < T",
+      "economic_mechanism": "E_DUAL引擎1核心协同：前四季<=2家冷门股在最近季报刚被3至10家冠军基金集体新进，叠加S1政策底共振，直接给最高仓位并优先转S3。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_020",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D2_06",
+      "factor_b_id": "S1_D5_02",
+      "interaction_type": "multiply",
+      "formula_pit": "S1_D5_02_fund_underweight_rebound * S3_D2_06_low_to_rising_inst_inflection",
+      "pit_guard": "a_fund_holdings pit_avail_date < T; zero lookahead",
+      "economic_mechanism": "E_DUAL引擎2协同：全市场公募前期低配且刚出现户数与持仓占比双拐点，与S1低配回补共振，破解上年冠军风格盲区。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_021",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D4_01",
+      "factor_b_id": "S1_D8_10",
+      "interaction_type": "weight_boost",
+      "formula_pit": "S1_margin_quality = S1_D8_10 + 0.5 * clip(S3_D4_01_seq_gm_expansion_xsmll, -2.0, 5.0)",
+      "pit_guard": "a_fundamentals & a_three_statements NOTICE_DATE <= T-1",
+      "economic_mechanism": "在S1估值毛利护城河之上引入单季毛利率环比扩张XSMLL，识别政策底后具备产品涨价或格局优化能力的真成长龙。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_022",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D4_02",
+      "factor_b_id": "S1_D8_06",
+      "interaction_type": "multiply",
+      "formula_pit": "S1_D8_06_contract_liab_rank * (1.0 + clip(S3_D4_02_contract_liab_yoy_qoq, 0.0, 2.0))",
+      "pit_guard": "a_three_statements NOTICE_DATE <= T-1",
+      "economic_mechanism": "主线爆发前夜看订单不看滞后EPS：合同负债同比+环比双加速直接决定S1反弹能否演变为S3业绩主升浪。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_023",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D4_04",
+      "factor_b_id": "S1_D10_14",
+      "interaction_type": "gate",
+      "formula_pit": "S1_D10_14 * (1.0 if S3_D4_04_order_backed_cip > 0 else 0.3)",
+      "pit_guard": "a_three_statements NOTICE_DATE <= T-1; ir_survey < T 09:20:00",
+      "economic_mechanism": "要求高资本开支必须有合同负债增长和毛利稳中有升双重背书，区分「2020新能源式有效扩产」与「2022光伏式盲目扩产」。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_024",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D4_06",
+      "factor_b_id": "S1_D8_02",
+      "interaction_type": "gate",
+      "formula_pit": "S1_D8_02_pe_discount * (1.0 + 0.40 * max(0.0, S3_D4_06_peg_g1_under_1_5))",
+      "pit_guard": "valuation <= T-1; fundamentals & preannounce NOTICE_DATE <= T-1; D8 zero target price",
+      "economic_mechanism": "严守D8零目标价口径，用实际扣非增速G1计算的PEG<=1.5锚定S1低估安全边际，排除无业绩增长的纯低估值陷阱。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_025",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D4_07",
+      "factor_b_id": "S1_D8_08",
+      "interaction_type": "weight_boost",
+      "formula_pit": "(1.0 if S1_D8_08 > 0 else 0.5) * (1.0 + 0.35 * max(0.0, S3_D4_07_peg_g3_under_1_2))",
+      "pit_guard": "preannounce & fundamentals NOTICE_DATE <= T-1; valuation <= T-1",
+      "economic_mechanism": "业绩预增护盾叠加单季环比年化G3增速PEG<1.2，在S1窗口精准锁定环比景气骤然加速的S3潜力接力龙。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_026",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D6_04",
+      "factor_b_id": "S1_D2_02",
+      "interaction_type": "multiply",
+      "formula_pit": "S1_D2_02_pillar3_green * (1.0 + clip(S3_D6_04_us_hyperscaler_capex_rev, 0.0, 1.5))",
+      "pit_guard": "US xbrl_master_pit filed <= T-1; pillar3 causal <= T",
+      "economic_mechanism": "国内部委产业绿灯叠加美股云巨头CapEx与算力龙头营收加速（严格filed<=T-1），海内外共振强化A股硬件S1升舱S3确定性。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_027",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D6_06",
+      "factor_b_id": "S1_D9_06",
+      "interaction_type": "multiply",
+      "formula_pit": "S1_D9_06_ir_policy_matches * max(0.0, S3_D6_06_ir_notice_hard_verify_60d)",
+      "pit_guard": "ir_qa & notices pub_datetime_cst < T 09:20:00 with 12-char negation guard",
+      "economic_mechanism": "将S1政策关键词响应度升级为带否定词防呆的硬实锤净分（批量出货/定点/重大合同），拦截空口响应政策蹭热度的伪标。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_028",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D1_06",
+      "factor_b_id": "S1_D5_06",
+      "interaction_type": "gate",
+      "formula_pit": "S1_D5_06_capacity_fit * S3_D1_06_200_to_1200yi_sweetspot",
+      "pit_guard": "valuation float_mv_yi and amt20 strictly <= T-1",
+      "economic_mechanism": "将S1流动性容量门对齐Top50 PM审美中枢（200至1200亿核心甜区、日均成交>=5亿），确保后续主升段机构资金顺畅进出。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_029",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D5_01",
+      "factor_b_id": "S1_D10_04",
+      "interaction_type": "veto",
+      "formula_pit": "block_S3_handoff = 1 if S3_D5_01_top50_pm_crowding_ge12 == 1 else 0; cap_S1_hold_days = 10",
+      "pit_guard": "prev_year_top50_pit pit_avail_date <= T-1",
+      "economic_mechanism": "防止S1抄底老旗舰在6-10/11-15家拥挤死亡区恋战：命中Top50 PM拥挤饱和者严禁转交S3，强制10日内获利了结。",
+      "regime_states": [
+        "State_1_PolicyBurst"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_030",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D5_02",
+      "factor_b_id": "S1_D3_02",
+      "interaction_type": "veto",
+      "formula_pit": "block_S1_reentry_upgrade = 1 if S3_D5_02_top50_pm_net_weight_exit == 1 else 0",
+      "pit_guard": "prev_year_top50_pit pit_avail_date <= T-1; daily price <= T-1",
+      "economic_mechanism": "距离250日高点深跌的质量旗舰若在最新披露季报已被上年冠军基金净减仓>=2家且权重下降，判为筹码瓦解期，不作S3主升配置。",
+      "regime_states": [
+        "State_1_PolicyBurst"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_031",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D5_03",
+      "factor_b_id": "S1_D8_02",
+      "interaction_type": "veto",
+      "formula_pit": "veto_value_trap = 1 if S3_D5_03_high_roe_low_pe_cyclical_peak == 1 else 0",
+      "pit_guard": "fundamentals NOTICE_DATE <= T-1; valuation peTTM_pit <= T-1",
+      "economic_mechanism": "专治2021Q4-2023周期顶幻觉：ROE>=20%且PE<=15x看似便宜但单季毛利或利润环比转负，一票否决升级S3，仅作短抽处理。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_032",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D5_05",
+      "factor_b_id": "S1_D10_04",
+      "interaction_type": "veto",
+      "formula_pit": "block_S3_handoff = 1 if S3_D5_05_gm_qoq_decel_while_yoy_boom == 1 else 0",
+      "pit_guard": "fundamentals NOTICE_DATE <= T-1",
+      "economic_mechanism": "当期同比利润仍高增>=30%但单季毛利率已连续环比恶化时，识别出锂电光伏式滞后高增陷阱，禁止S1转交S3长拿。",
+      "regime_states": [
+        "State_1_PolicyBurst"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_033",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D8_04",
+      "factor_b_id": "S1_D3_01",
+      "interaction_type": "veto",
+      "formula_pit": "if S3_D8_04_anti_old_king_composite_veto == 1: downgrade_to_S1_max_10d_exit()",
+      "pit_guard": "prev_year_top50_pit <= T-1; fundamentals <= T-1; price <= T-1",
+      "economic_mechanism": "把S3旧王复合一票否决门前置接入S1复出筛查，从源头彻底杜绝政策底抄底「跌跌不休旧赛道拥挤白马」的惨案。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_034",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D7_01",
+      "factor_b_id": "S1_D10_11",
+      "interaction_type": "handoff",
+      "formula_pit": "exit_controller = S3_D7_01_ma20_2day_plus_ma30 if S1_upgraded_to_S3 == 1 else S1_exit",
+      "pit_guard": "all daily prices & MAs strictly <= T-1",
+      "economic_mechanism": "完成S1向S3交接后，立即将退出控制器由S1短线止盈切换为S3连续两日破MA20+MA30趋势宽跟踪，护航吃满40至90天主升段。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G1_035",
+      "group": "G1_S2S3_upgrade_S1",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D7_06",
+      "factor_b_id": "S1_D10_11",
+      "interaction_type": "handoff",
+      "formula_pit": "stop_loss_rule = S3_D7_06_chandelier_3x_atr20 if S1_upgraded_to_S3 == 1 else S1_fixed_stop",
+      "pit_guard": "ATR20 & max_high_since_entry strictly <= T-1",
+      "economic_mechanism": "升舱S3后将S1窄止损升级为3倍ATR20吊灯止盈止损，给予20cm硬科技趋势龙足够的日内波动容错空间不被洗下车。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P1"
+    },
+    {
+      "pair_id": "CS_G2_001",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S1_D1_01",
+      "factor_b_id": "S2_D8_01",
+      "interaction_type": "weight_boost",
+      "formula_pit": "S2_ignite_mult = 1.40 if (S1_D1_01_cluster_10d >= 2 and S2_D8_01_golden_4pillar > 0) else 1.0",
+      "pit_guard": "policy cluster causal <= T; S2_D8_01 features <= T-1 / < T 09:20:00",
+      "economic_mechanism": "S1 10日政策簇集（>=2条救市）直接为S2四柱黄金点火提供宏观水龙头确认，加速提前5至15天建仓。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_002",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D1_01",
+      "factor_b_id": "S3_D1_01",
+      "interaction_type": "gate",
+      "formula_pit": "bypass_ma120_lag = 1 if (S1_D1_01 >= 2 and S1_D6_01 >= 1.20 and adj_close[T-1] > ma20[T-1]) else S3_D1_01",
+      "pit_guard": "policy cluster <= T; price & MA20 <= T-1",
+      "economic_mechanism": "解除S3在暴跌反转期必须等待MA60>MA120完全多头排列的滞后枷锁：政策簇+放量即允许站上MA20提前建仓，省去10至15天踏空。",
+      "regime_states": [
+        "State_1_PolicyBurst"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_003",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D1_03",
+      "factor_b_id": "S3_D4_10",
+      "interaction_type": "weight_boost",
+      "formula_pit": "S3_continuation_boost = (1.0 + 0.30 * S1_D1_03_pboc_hard_tool_20d) * S3_D4_10_flagship_stickiness",
+      "pit_guard": "master_events PBOC_SFISF/hard tool <= T; prev_year_top50_pit <= T-1",
+      "economic_mechanism": "央行互换便利与再贷款硬流动性工具落地时（训练集20d tmt胜率90.9%），对S3高粘性核心资产给予仓位放大。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_004",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S1_D1_05",
+      "factor_b_id": "S2_D5_04",
+      "interaction_type": "multiply",
+      "formula_pit": "(1.0 if S1_D1_05_nt_v3_live == 1 else 0.5) * S2_D5_04_sw2_breadth_wave2_slope",
+      "pit_guard": "etf_national_team causal 20d shift(1) baseline; sw2 breadth <= T-1",
+      "economic_mechanism": "国家队V3雷达实时触发（>=60且单日跃升>=15）直接点亮S2二级行业Wave-2扩散斜率，抓住系统性反弹的最强扩散波。",
+      "regime_states": [
+        "State_1_PolicyBurst"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_005",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S1_D1_06",
+      "factor_b_id": "S2_D5_02",
+      "interaction_type": "weight_boost",
+      "formula_pit": "S2_follower_boost = (1.0 + 0.45 * (S1_D1_06_nt_smallcap_exp > 0)) * S2_D5_02_mv_elasticity",
+      "pit_guard": "etf flows CSI500/1000 vs CSI300 <= T-1; valuation <= T-1",
+      "economic_mechanism": "当汇金及平准买盘从中证300向中证500/1000小盘ETF扩容（如2024-02-06），S2 3x至10x中小成长补涨弹性瞬间拉满。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_006",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D1_06",
+      "factor_b_id": "S3_D3_10",
+      "interaction_type": "multiply",
+      "formula_pit": "(1.0 + 0.35 * (S1_D1_06_nt_smallcap_exp > 0)) * S3_D3_10_newface_60_350yi_band",
+      "pit_guard": "etf flows <= T-1; float_mv_yi <= T-1",
+      "economic_mechanism": "平准资金向中小盘宽基扩散直接滋养60至350亿市值甜区的S3换道新面孔龙头，降低流动性抽血折价。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P1"
+    },
+    {
+      "pair_id": "CS_G2_007",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S1_D2_04",
+      "factor_b_id": "S2_D7_10",
+      "interaction_type": "multiply",
+      "formula_pit": "S1_D2_04_tech_board_reform * S2_D7_10_20cm_elasticity_scaler",
+      "pit_guard": "master_events tech reform <= T; board_type & realized_vol <= T-1",
+      "economic_mechanism": "科创板/创业板深改与硬科技支持政策落地时，同步激活S2 20cm弹性放大器，重点配置科创/创业核心硬科技。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_008",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D2_04",
+      "factor_b_id": "S3_D1_03",
+      "interaction_type": "weight_boost",
+      "formula_pit": "S3_20cm_trend_score = S3_D1_03 * (1.0 + 0.30 * (S1_D2_04_tech_board_reform > 0))",
+      "pit_guard": "master_events <= T; daily price & board_type <= T-1",
+      "economic_mechanism": "政策改革重塑科创与创业板估值天花板时，加权S3顺滑20cm机构趋势（高夏普低波动爬坡）龙头仓位。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_009",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D10_15",
+      "factor_b_id": "S3_D8_02",
+      "interaction_type": "gate",
+      "formula_pit": "early_tech_ignite = 1 if (S1_D10_15_non_distress_tech_reform == 1 and S3_D8_02 > 0) else 0",
+      "pit_guard": "master_events & market panel <= T-1",
+      "economic_mechanism": "非恐慌牛市延续期（如2026-04）无需等大盘-8%深坑，S1非危机科技改革分支直接给S3换道新面孔栈点火。",
+      "regime_states": [
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_010",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S1_D2_02",
+      "factor_b_id": "S2_D2_02",
+      "interaction_type": "multiply",
+      "formula_pit": "(1.0 + 0.30 * S1_D2_02_pillar3_green_60d) * S2_D2_02_early_inst_golden_flag",
+      "pit_guard": "pillar3_sector_traffic_lights <= T; industry heat _t1 <= T-1",
+      "economic_mechanism": "部委产业政策绿灯与S2机构先导黄金旗标同向共振，提前确认该SW2细分具备跨月度级别持续性。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_011",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D2_02",
+      "factor_b_id": "S3_D1_08",
+      "interaction_type": "weight_boost",
+      "formula_pit": "S3_mainline_gate = S3_D1_08 * (1.0 + 0.25 * clip(S1_D2_02_pillar3_green_60d, 0, 3))",
+      "pit_guard": "pillar3 <= T; pit_flash_ir_industry_heat <= T-1",
+      "economic_mechanism": "行业级部委绿灯为S3单极主线提供长期产业政策背书，延长主升龙持仓容忍度。",
+      "regime_states": [
+        "State_2_Unipolar"
+      ],
+      "priority": "P1"
+    },
+    {
+      "pair_id": "CS_G2_012",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S1_D6_01",
+      "factor_b_id": "S2_D3_02",
+      "interaction_type": "multiply",
+      "formula_pit": "S2_D3_02_first_inc_t0_t15 * clip(S1_D6_01_mkt_amt_ratio20, 0.8, 2.5)",
+      "pit_guard": "kpl_plates & amount <= T-1; market amt ratio20 <= T-1",
+      "economic_mechanism": "全市场成交额爆量叠加个股首次纳入主线概念[T+0, T+15]，避免在全市场缩量冰点期错买无效概念首纳。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_013",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S1_D9_01",
+      "factor_b_id": "S2_D2_04",
+      "interaction_type": "multiply",
+      "formula_pit": "clip(S1_D9_01_fn_ov_policy_pulse_z20, 0.0, 4.0) * clip(S2_D2_04_overnight_bmo_flash_burst, 0.0, 4.0)",
+      "pit_guard": "flash_news_5y_pit pub_datetime_cst < T 09:20:00",
+      "economic_mechanism": "隔夜宏观政策电报爆发与行业隔夜盘前电报爆发双重聚焦，在09:25集合竞价前精准锁定当日最核心轮动主线。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_014",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D8_08",
+      "factor_b_id": "S3_D4_05",
+      "interaction_type": "gate",
+      "formula_pit": "early_earnings_pre_entry = 1 if (S1_D8_08 == 1 and S3_D4_05 >= 0.30) else 0",
+      "pit_guard": "a_earnings_preannounce_pit NOTICE_DATE < T",
+      "economic_mechanism": "配合top50_pm手册E2d规则，利用业绩预告预增中枢>=30%在季报正式披露前1个月提前卡位S3潜力标的。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_015",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D9_04",
+      "factor_b_id": "S3_D4_09",
+      "interaction_type": "weight_boost",
+      "formula_pit": "S3_cash_moat_boost = S3_D4_09 * (1.0 + 0.35 * S1_D9_04_cninfo_buyback_increase_10d)",
+      "pit_guard": "cninfo_notices pub_datetime_cst < T 09:20:00; three_statements NOTICE_DATE <= T-1",
+      "economic_mechanism": "回购增持再贷款政策期，高质量现金流（OCF/NI>=0.7）叠加实控人增持回购公告，强化S3底仓抗跌与机构配置信心。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P1"
+    },
+    {
+      "pair_id": "CS_G2_016",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S1_D9_05",
+      "factor_b_id": "S2_D3_06",
+      "interaction_type": "multiply",
+      "formula_pit": "(1.0 + 0.50 * S1_D9_05_cninfo_ma_notice_20d) * S2_D3_06_first_inc_with_ir_notice",
+      "pit_guard": "cninfo_notices & ir_qa < T 09:20:00; kpl_plates <= T-1",
+      "economic_mechanism": "并购六条政策窗口下，真并购重组公告与首次概念纳入交叉印证，把伪重组壳炒作过滤为真产业链整合波段。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_3_FastRotation"
+      ],
+      "priority": "P1"
+    },
+    {
+      "pair_id": "CS_G2_017",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D7_05",
+      "factor_b_id": "S3_D1_05",
+      "interaction_type": "weight_boost",
+      "formula_pit": "S3_lhb_boost = S3_D1_05 * (1.0 + 0.30 * S1_D7_05_huijin_t1_t2_sync)",
+      "pit_guard": "etf_national_team & lhb_stockday strictly <= T-1",
+      "economic_mechanism": "国家队T1与T2宽基同步净流入托底期，个股龙虎榜机构净买入簇集更可信，大胆跟随机构席位建仓。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P1"
+    },
+    {
+      "pair_id": "CS_G2_018",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D10_08",
+      "factor_b_id": "S3_D3_03",
+      "interaction_type": "multiply",
+      "formula_pit": "S1_D10_08_deleverage_clean_chip * S3_D3_03_minimal_overhead_500d",
+      "pit_guard": "a_margin_pit & daily price <= T-1; cninfo_notices < T 09:20:00",
+      "economic_mechanism": "两融去杠杆出清+公司回购叠加500日无套牢阻力区，是极轻筹码S3换道新面孔在政策反转后爆发力最强的结构。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_019",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S1_D1_09",
+      "factor_b_id": "S2_D8_01",
+      "interaction_type": "veto",
+      "formula_pit": "veto_S2_entry = 1 if (S1_D1_09_verbal_only_slogan_trap == 1 and S1_D6_01 < 1.15) else 0",
+      "pit_guard": "master_events causal <= T; market amt ratio20 <= T-1",
+      "economic_mechanism": "护盾拦截：遇到无硬工具且缩量的孤立口头表态（训练集20d赔钱陷阱），强制拦截S2当日因脉冲误发的追高买单。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_3_FastRotation",
+        "State_5_BearFreeze"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_020",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D1_09",
+      "factor_b_id": "S3_D8_02",
+      "interaction_type": "veto",
+      "formula_pit": "freeze_S3_new_entries = 1 if S1_D1_09_verbal_only_slogan_trap == 1 else 0",
+      "pit_guard": "master_events causal <= T",
+      "economic_mechanism": "口头表态未落地实体资金前，暂停S3新开单，防止把弱市政策反抽误判为新一轮主升起爆。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_5_BearFreeze"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_021",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S1_D1_10",
+      "factor_b_id": "S2_D5_01",
+      "interaction_type": "veto",
+      "formula_pit": "veto_catchup_entry = 1 if S1_D1_10_reduction_crackdown_false_bottom == 1 else 0",
+      "pit_guard": "master_events & etf v3 <= T-1",
+      "economic_mechanism": "单纯减持新规或查减持在熊市半山腰胜率仅41%，触发时禁止S2去追高位旗舰带动下的跟风补涨。",
+      "regime_states": [
+        "State_3_FastRotation",
+        "State_5_BearFreeze"
+      ],
+      "priority": "P1"
+    },
+    {
+      "pair_id": "CS_G2_022",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S1_D4_04",
+      "factor_b_id": "S2_D8_02",
+      "interaction_type": "veto",
+      "formula_pit": "halt_S2_offense = 1 if S1_D4_04_market_margin_crash_veto == 1 else 0",
+      "pit_guard": "pillar1_market_breadth_daily margin_chg_20d_pct <= T-1",
+      "economic_mechanism": "全市场两融20日暴跌超8%代表强平连环踩踏未完（如2024-02-04），一票冻结S2进攻开仓直到跌停数收敛。",
+      "regime_states": [
+        "State_5_BearFreeze",
+        "State_1_PolicyBurst"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_023",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D4_04",
+      "factor_b_id": "S3_D8_03",
+      "interaction_type": "veto",
+      "formula_pit": "halt_S3_new_entries = 1 if S1_D4_04_market_margin_crash_veto == 1 else 0",
+      "pit_guard": "margin_chg_20d_pct <= T-1",
+      "economic_mechanism": "市场系统性去杠杆踩踏期间，强行暂停S3延续龙新增仓位，避免核心大盘成长股遭流动性无差别砍仓。",
+      "regime_states": [
+        "State_5_BearFreeze",
+        "State_1_PolicyBurst"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_024",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S1_D4_05",
+      "factor_b_id": "S2_D7_02",
+      "interaction_type": "gate",
+      "formula_pit": "allow_dip_buy = 1 if S1_D4_05_limit_down_convergence <= 0.50 else 0",
+      "pit_guard": "dt_cnt <= T-1",
+      "economic_mechanism": "只允许在全市场跌停数收敛至5日峰值一半以下后，才开放S2回踩MA5/MA10低吸买点，拒绝在飞刀下落途中接盘。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_5_BearFreeze"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_025",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S1_D6_04",
+      "factor_b_id": "S2_D7_01",
+      "interaction_type": "veto",
+      "formula_pit": "veto_S2_chase = 1 if S1_D6_04_over_gapped_killer == 1 else 0",
+      "pit_guard": "auction open_T1 vs close_T on 09:25 pre-trade; benchmark gap <= 09:25",
+      "economic_mechanism": "全市场指数高开>=2.0%或个股高开>=3.5%时（如2023-08-28），同步禁止S2追高开突破，防止吃高开低走大阴线。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_026",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D10_03",
+      "factor_b_id": "S3_D8_02",
+      "interaction_type": "veto",
+      "formula_pit": "skip_entry_today = 1 if S1_D10_03_high_gap_kill == 0 else 0",
+      "pit_guard": "09:25 auction gap known prior to 09:30 order execution",
+      "economic_mechanism": "S3换道新面孔若遇S1大幅高开耗竭日同样严禁开盘追买，延后至T+2至T+3缩量回踩再介入。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_027",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S1_D7_09",
+      "factor_b_id": "S2_D7_06",
+      "interaction_type": "exit_override",
+      "formula_pit": "tighten_S2_cap_pct = 0.70; accelerate_profit_take = 1 if S1_D7_09_nt_tapering_stop == 1 else 0",
+      "pit_guard": "etf_national_team daily flow <= T-1",
+      "economic_mechanism": "国家队连续大额托底后出现流出归零信号（nt_tapering_stop==1），预警政策底Beta托力撤退，主动缩减S2仓位30%防阴跌。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_028",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D7_09",
+      "factor_b_id": "S3_D7_01",
+      "interaction_type": "gate",
+      "formula_pit": "if S1_D7_09_nt_tapering_stop == 1: tighten_trail_to_MA10_for_subscore_lt_80()",
+      "pit_guard": "etf_national_team <= T-1; Authenticity_Score <= T-1",
+      "economic_mechanism": "国家队护盘资金阶段撤退时，要求S3二线标的收紧跟踪止盈线至MA10，仅保留80分以上绝对高壁垒真龙头宽持。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P1"
+    },
+    {
+      "pair_id": "CS_G2_029",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S1_D2_03",
+      "factor_b_id": "S2_D8_01",
+      "interaction_type": "veto",
+      "formula_pit": "veto_sector_S2 = 1 if S1_D2_03_pillar3_red_crackdown == 1 else 0",
+      "pit_guard": "pillar3_sector_traffic_lights & master_events <= T",
+      "economic_mechanism": "Pillar3行业红灯或监管点名严打行业，20日内一票否决该行业内所有S2轮动做多信号，严防接监管飞刀。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar",
+        "State_3_FastRotation",
+        "State_4_TechCrashDefense"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_030",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D2_03",
+      "factor_b_id": "S3_D7_05",
+      "interaction_type": "exit_override",
+      "formula_pit": "force_S3_trim_half = 1 if S1_D2_03_pillar3_red_crackdown == 1 else 0",
+      "pit_guard": "pillar3_sector_traffic_lights <= T",
+      "economic_mechanism": "在持S3主线行业突然遭遇部委级红灯监管严打时，先强制减半仓风控，不等待滞后均线破位才反应。",
+      "regime_states": [
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_031",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S1_D9_03",
+      "factor_b_id": "S2_D7_06",
+      "interaction_type": "exit_override",
+      "formula_pit": "cut_S2_exposure_50pct = 1 if S1_D9_03_regulatory_crackdown_spike == 1 else 0",
+      "pit_guard": "flash_news & cninfo_notices pub_datetime_cst < T 09:20:00",
+      "economic_mechanism": "监管严打快讯Z值>=2.5或异常监管公告激增>=p90时，代表监管给题材炒作降温，立即将S2轮动敞口腰斩降仓。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_032",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D9_03",
+      "factor_b_id": "S3_D7_02",
+      "interaction_type": "gate",
+      "formula_pit": "tighten_anomaly_headroom_buffer = 0.25 if S1_D9_03_regulatory_crackdown_spike == 1 else 0.0",
+      "pit_guard": "flash_news < T 09:20:00; close_raw <= T-1",
+      "economic_mechanism": "监管降温周期内收紧S3 10日100%/30日200%严重异动余量护栏，防止高标龙头触及监管停牌或暴力核按钮。",
+      "regime_states": [
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_033",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S1_D9_09",
+      "factor_b_id": "S2_D7_09",
+      "interaction_type": "exit_override",
+      "formula_pit": "instant_exit_T0_open = 1 if (S1_D9_09_toxic_notice == 1 or S2_D7_09 == 1) else 0",
+      "pit_guard": "pit_reg_tox_notices & cninfo_notices pub_datetime_cst < T 09:20:00",
+      "economic_mechanism": "立案、处罚、问询函、业绩下修或实控人减持毒公告零容忍联防，跨策略一律次日开盘无条件清仓。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar",
+        "State_3_FastRotation",
+        "State_4_TechCrashDefense",
+        "State_5_BearFreeze"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_034",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D10_12",
+      "factor_b_id": "S3_D6_10",
+      "interaction_type": "veto",
+      "formula_pit": "hard_reject_stock = 1 if (S1_D10_12_toxic_microcap_veto == 1 or S3_D6_10 == 1) else 0",
+      "pit_guard": "valuation isST <= T-1; notices < T 09:20:00; kpl_plates <= T-1",
+      "economic_mechanism": "ST边缘、毒公告及微盘负面监管点名标的跨策略永久拉黑，绝不以「主升龙头」名义绕过毒瘤过滤。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G2_035",
+      "group": "G2_S1_ignite_shield_S2S3",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D7_10",
+      "factor_b_id": "S3_D1_06",
+      "interaction_type": "gate",
+      "formula_pit": "scale_down_largecap_beta = 0.80 if S1_D7_10_if0_hedging_drag == 1 else 1.0",
+      "pit_guard": "etf_national_team & IF0 spike <= T-1",
+      "economic_mechanism": "出现ETF放量但IF0同步放量对冲拖累（非真实多头增量）的伪托底特征时，下调S3大盘权重股仓位系数至0.80防假Beta回撤。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_3_FastRotation"
+      ],
+      "priority": "P1"
+    },
+    {
+      "pair_id": "CS_G3_001",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "RegimeRouter_5State",
+      "factor_a_id": "S1_D10_01",
+      "factor_b_id": "S2_D1_10",
+      "interaction_type": "gate",
+      "formula_pit": "regime_state = State_1 if S1_D10_01 == 1 else (State_5 if (S2_D1_10 == 1 and pct_above_ma20[T-1] < 0.20) else eval_other)",
+      "pit_guard": "policy_bottom_daily <= T; breadth_daily <= T-1",
+      "economic_mechanism": "最高优先级仲裁：冰点地量期只要出现S1黄金三共振，立刻把状态机从State_5全面熊市冰点切换为State_1政策托底大爆发。",
+      "regime_states": [
+        "State_5_BearFreeze",
+        "State_1_PolicyBurst"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_002",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "RegimeRouter_5State",
+      "factor_a_id": "S1_D10_07",
+      "factor_b_id": "S2_D6_07",
+      "interaction_type": "gate",
+      "formula_pit": "regime_state = State_1 if (S1_D10_07_v3_plus_fn == 1 and S1_D4_04 == 0) else (State_5 if S2_D6_07_panic_floor == 1 else eval_other)",
+      "pit_guard": "v3_score_live <= T-1; flash_news < T 09:20:00; breadth_daily <= T-1",
+      "economic_mechanism": "国家队V3>=65叠加隔夜政策电报脉冲可直接击穿红利恐慌底切入State_1；若无托底且广度<25%，则保持State_5/红利保护。",
+      "regime_states": [
+        "State_5_BearFreeze",
+        "State_1_PolicyBurst",
+        "State_4_TechCrashDefense"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_003",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "RegimeRouter_5State",
+      "factor_a_id": "S1_D10_10",
+      "factor_b_id": "S2_D1_10",
+      "interaction_type": "exit_override",
+      "formula_pit": "if (regime == State_1 and S1_D10_10_false_bounce_day3 == 1 and S2_D1_10 == 1): revert_to_State_5_and_clear()",
+      "pit_guard": "mkt_amt_ratio20 <= T-1; breadth_daily <= T-1",
+      "economic_mechanism": "假政策底熔断回退：若State_1建仓后T+3全市场量能缩回<1.10x且广度退潮，立即切回State_5冰点空仓保命。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_5_BearFreeze"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_004",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S2_D1_01",
+      "factor_b_id": "S3_D1_08",
+      "interaction_type": "gate",
+      "formula_pit": "regime_state = State_2_Unipolar if (S2_D1_01 == 1 and S3_D1_08 >= 1.5 and S2_D6_01 == 0) else State_3",
+      "pit_guard": "pit_flash_ir_regime_daily _t1 <= T-1; industry_heat <= T-1",
+      "economic_mechanism": "文本主线体制为UNIPOLAR_MAINLINE且SW2主线Z值>=1.5、未触发科技早期破位，正式锁定State_2单极主升（S3仓位升至55-65%）。",
+      "regime_states": [
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_005",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S2_D1_03",
+      "factor_b_id": "S3_D8_01",
+      "interaction_type": "gate",
+      "formula_pit": "allow_S3_55to65pct_budget = 1 if (S2_D1_03_top3_jaccard >= 0.35 and S3_D8_01 in [1,2]) else 0",
+      "pit_guard": "top3_jaccard _t1 <= T-1; S3_D8_01 causal <= T-1",
+      "economic_mechanism": "前3主线Jaccard持续留存度确认主线不漂移，配合S3显式机制路由锁死State_2重仓主升赛道龙头。",
+      "regime_states": [
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_006",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S2_D1_04",
+      "factor_b_id": "S3_D1_08",
+      "interaction_type": "gate",
+      "formula_pit": "downgrade_State_2_to_State_3 = 1 if (S2_D1_04_leader_churn_fastrot == 1 and S3_D1_08 < 1.0) else 0",
+      "pit_guard": "leader_turnover_20d_t1 <= T-1; mainline_20d_z120_t1 <= T-1",
+      "economic_mechanism": "当20日龙头更替率>=0.58且第一主线动量跌破1.0，State_2退化为State_3快轮：S3仓位砍至15-25%，S2切入缩仓狙击模式。",
+      "regime_states": [
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_007",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S2_D1_09",
+      "factor_b_id": "S3_D7_10",
+      "interaction_type": "exit_override",
+      "formula_pit": "trim_S3_stalled_positions = 1 if (S2_D1_09_surging_dispersion >= 1 and S3_D7_10_25d_stall == 1) else 0",
+      "pit_guard": "n_surging_themes_z15_shift1 <= T-1; daily price <= T-1",
+      "economic_mechanism": "市场热点高度分散进入电风扇快轮（>=9个热点同日飙升但龙头Z<2.2）时，加速清理S3停滞25日未新高的僵持仓位腾挪现金。",
+      "regime_states": [
+        "State_3_FastRotation"
+      ],
+      "priority": "P1"
+    },
+    {
+      "pair_id": "CS_G3_008",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S2_D6_01",
+      "factor_b_id": "S1_D10_11",
+      "interaction_type": "gate",
+      "formula_pit": "enter_State_4_Defense = 1 if (S2_D6_01_crowded_tech_early_break == 1 and S2_D6_08 == 0 and S1_D10_01 == 0) else 0",
+      "pit_guard": "daily_market_panel & sw2 turnover share <= T-1; policy_bottom <= T",
+      "economic_mechanism": "科技高位拥挤刚刚跌破10日-4%与MA20（且未跌超-8%、无政策底救市）时，触发State_4科技暴跌防守状态，切停科技追高。",
+      "regime_states": [
+        "State_4_TechCrashDefense"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_009",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S2_D6_02",
+      "factor_b_id": "S3_D6_01",
+      "interaction_type": "multiply",
+      "formula_pit": "State_4A_pharma_pick = (S2_D6_01 * S2_D6_02_pharma_flow_spread * (1 - S2_D6_05) * (1 - S2_D6_06)) * (Authenticity_Score >= 52)",
+      "pit_guard": "daily_market_panel <= T-1; macro_pain <= T-1; Authenticity_Score <= T-1",
+      "economic_mechanism": "State_4A医药进攻性防守选股法则：确认资金流向医药>白酒消费且无反腐/强消费刺激时，只买医药内部具备BD/临床硬实锤标的（64.6%胜率）。",
+      "regime_states": [
+        "State_4_TechCrashDefense"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_010",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S2_D6_06",
+      "factor_b_id": "S1_D2_09",
+      "interaction_type": "gate",
+      "formula_pit": "route_State_4B_Cons_Div = 1 if (S2_D6_06_macro_stimulus_cons_override == 1 or S2_D6_05_pharma_antipolicy == 1) else 0",
+      "pit_guard": "macro_pain <= T-1; flash_news & master_events < T 09:20:00",
+      "economic_mechanism": "例外支路State_4B（防2023-07反杀）：遇到政治局扩内需消费强刺激（DEF_23==1）或医药反腐2.5西格玛黑天鹅（DEF_21>=2.5），绕开医药切向消费与红利。",
+      "regime_states": [
+        "State_4_TechCrashDefense"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_011",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S2_D6_08",
+      "factor_b_id": "S3_D1_06",
+      "interaction_type": "veto",
+      "formula_pit": "ban_new_pharma_defense = 1 if S2_D6_08_tmt_neg8_oversold_trap == 1 else 0",
+      "pit_guard": "tmt_info_close <= T-1",
+      "economic_mechanism": "晚段防错红线：当TMT 20日已跌超-8%（DEF_25==1，实证切医药胜率骤降至26.7%），严禁再新切医药防守，防止在科技底部反向踩空。",
+      "regime_states": [
+        "State_4_TechCrashDefense"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_012",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S2_D6_09",
+      "factor_b_id": "S2_D6_10",
+      "interaction_type": "handoff",
+      "formula_pit": "rotate_back_State_2_or_3 = 1 if (S2_D6_09_pharma_excess_peak == 1 and S2_D6_10_tech_reignite >= 2) else 0",
+      "pit_guard": "daily_market_panel <= T-1; flash_news & ir_qa < T 09:20:00",
+      "economic_mechanism": "防守解除切回进攻（S3_ROTATE_BACK_TECH）：TMT跌透-8%且医药超额>=+4%兑现，叠加科技龙头站回MA20或催化重燃>=2项，立刻清医药切回S2/S3科技瓶颈龙头。",
+      "regime_states": [
+        "State_4_TechCrashDefense",
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_013",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D10_01",
+      "factor_b_id": "S3_D8_02",
+      "interaction_type": "gate",
+      "formula_pit": "same_day_owner = S1 if (State == State_1 and days_since_policy_bottom <= 5) else S3",
+      "pit_guard": "policy_bottom_daily <= T; S3_D8_02 <= T-1",
+      "economic_mechanism": "冲突日铁律二：State_1爆发前5日同票同时命中S1与S3时，优先划归S1管理入场与T+3防假底止损，T+5后达标再移交S3。",
+      "regime_states": [
+        "State_1_PolicyBurst"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_014",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S2_D8_10",
+      "factor_b_id": "S3_D8_03",
+      "interaction_type": "handoff",
+      "formula_pit": "graduate_S2_to_S3 = 1 if (S2_D8_10_graduation_trigger == 1 and S3_D8_04 == 0) else 0",
+      "pit_guard": "three_statements NOTICE_DATE < T; valuation <= T-1; Authenticity >= 72",
+      "economic_mechanism": "S2毕业接力S3：S2持仓10至25日盈利>=15%且新财报NOTICE_DATE落地验证W1>=18、总分>=72、市值>=60亿且非旧王陷阱，无缝转交S3长拿。",
+      "regime_states": [
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_015",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S2_D3_02",
+      "factor_b_id": "S3_D6_01",
+      "interaction_type": "gate",
+      "formula_pit": "same_day_owner = S2 if (S2_D3_02_first_inc_t0_t15 == 1 or broker_first_cov_30d == 1) else (S3 if S3_D6_01 == 1 else S2)",
+      "pit_guard": "kpl_plates <= T-1; ir_survey < T 09:20:00; Authenticity <= T-1",
+      "economic_mechanism": "冲突日铁律三：依据chain_product_concept_rules分流矩阵，即使总分>=72，若处于首次概念纳入[T+0,T+15]或首次覆盖<=30d先入S2吃首波弹性再毕业进S3。",
+      "regime_states": [
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_016",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S3_D1_06",
+      "factor_b_id": "S2_D5_02",
+      "interaction_type": "gate",
+      "formula_pit": "same_day_owner = S3 if (float_mv_yi >= 150 and S3_D6_01 == 1) else (S2 if S2_D5_02 == 1 else S3)",
+      "pit_guard": "valuation float_mv_yi <= T-1",
+      "economic_mechanism": "容量分层仲裁：150亿以上核心大容量龙头划归S3占15%单票主升仓；25至150亿且与旗舰形成3x-10x市值弹性比标的划归S2打Wave-2扩散。",
+      "regime_states": [
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_017",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S1_D10_05",
+      "factor_b_id": "S2_D8_02",
+      "interaction_type": "gate",
+      "formula_pit": "priority_State1_D1_10 = S1 if (S1_D10_05_broker_fintech_burst > 0 and hold_days <= 10) else S2",
+      "pit_guard": "master_events <= T; sw_l2 <= T-1",
+      "economic_mechanism": "State_1前10日券商与金融科技脉冲（训练集10d胜率100%）拥有绝对资金优先权，Phase-2第6至10日起逐步将槽位让渡给S2/S3科技主线。",
+      "regime_states": [
+        "State_1_PolicyBurst"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_018",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S2_D8_03",
+      "factor_b_id": "S3_D4_06",
+      "interaction_type": "gate",
+      "formula_pit": "State_3_budget_split: S2_sniper = 0.45, S3_low_peg = 0.20 if (S2_D8_03 > 0 and S3_D4_06 > 0) else 0.0",
+      "pit_guard": "regime_daily <= T-1; PEG_G1 <= T-1",
+      "economic_mechanism": "State_3无主线快轮期仓位仲裁：把主力仓位分配给S2_D8_03缩仓快进快出狙击，S3仅保留PEG_G1<1.5的低估值真业绩底仓。",
+      "regime_states": [
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_019",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S3_D7_02",
+      "factor_b_id": "S2_D5_01",
+      "interaction_type": "handoff",
+      "formula_pit": "rotate_leader_to_follower = 1 if (S3_D7_02_anomaly_headroom < 0.15 and S2_D5_01_follower_lag >= 0.15) else 0",
+      "pit_guard": "close_raw <= T-1; daily price <= T-1",
+      "economic_mechanism": "接力替补机制：当S3核心龙头触及10日100%/30日200%严重异动余量不足15%而被迫控仓时，将溢出资金引导至S2同细分滞涨补涨龙。",
+      "regime_states": [
+        "State_2_Unipolar"
+      ],
+      "priority": "P1"
+    },
+    {
+      "pair_id": "CS_G3_020",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S1_PolicyBottom",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S1_D7_07",
+      "factor_b_id": "S3_D1_04",
+      "interaction_type": "gate",
+      "formula_pit": "v22_isolation_guard = 1 if (S1_D7_07_oneword_filter == 0 and S3_D1_04_low_zt_dep > 0) else 0",
+      "pit_guard": "buyable_T1 at 09:25; zt_micro_tape <= T-1",
+      "economic_mechanism": "与V22.0游资打板体系正交隔离门：拒绝一字板与高连板依赖股，保证InstBeta V4不与V22.0在连板接力段共车自冲。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_021",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S2_D7_01",
+      "factor_b_id": "S1_D7_02",
+      "interaction_type": "gate",
+      "formula_pit": "post_v22_dip_entry = 1 if (S2_D7_01_no_oneword == 1 and S1_D7_02_dip_buy == 1 and not_in_v22_today_list) else 0",
+      "pit_guard": "zt_micro_tape <= T-1; V22.0 09:25 lock list read-only exclusion",
+      "economic_mechanism": "物理隔离落地规则：V22.0当日09:25锁定的连板股InstBeta当日本人退避，仅在其脱离连板期回踩企稳后由S1/S2独立接入。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_022",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S2_SubBetaRotation",
+      "target_strategy": "S3_MainTrendLeader",
+      "factor_a_id": "S2_D7_06",
+      "factor_b_id": "S3_D7_05",
+      "interaction_type": "exit_override",
+      "formula_pit": "cross_exit_sector_collapse = 1 if (S2_D7_06_sw2_breadth_collapse == 1 and S3_D7_05_leader_rs_break == 1) else 0",
+      "pit_guard": "industry_heat & daily prices strictly <= T-1",
+      "economic_mechanism": "主线证伪全线联防：二级行业宽度塌缩（MA20上占比骤降>=25pp）叠加龙头RS破位，触发S2快砍与S3撤退同步执行。",
+      "regime_states": [
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_023",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S3_D7_07",
+      "factor_b_id": "S2_D7_05",
+      "interaction_type": "exit_override",
+      "formula_pit": "inst_flip_lhasa_exit = 1 if (S3_D7_07_lhb_inst_sell_lhasa == 1 or S2_D7_05_lhasa_dominance == 1) else 0",
+      "pit_guard": "lhb_stockday_5y_pit dt <= T-1 (post-close 17:00)",
+      "economic_mechanism": "机构席位反手净卖出且散户拉萨系席位占比飙升（>=35%-45%），代表筹码已由机构派发给散户，S2与S3同步减仓或清仓。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_024",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S3_D7_03",
+      "factor_b_id": "S2_D8_09",
+      "interaction_type": "exit_override",
+      "formula_pit": "retail_climax_exit = 1 if (S3_D7_03_guba_frenzy_highturn == 1 or S2_D8_09_retail_climax_wick == 1) else 0",
+      "pit_guard": "xueqiu_guba < T 09:20:00; industry_heat <= T-1; OHLCV <= T-1",
+      "economic_mechanism": "股吧发帖Z>=2.5或散户滞后热度>=2.0叠加放量阴线/长上影，S2立即清仓、S3至少先止盈一半锁利润。",
+      "regime_states": [
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_025",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S1_PolicyBottom",
+      "factor_a_id": "S3_D7_04",
+      "factor_b_id": "S1_D6_10",
+      "interaction_type": "exit_override",
+      "formula_pit": "climax_exhaustion_trim = 1 if (S3_D7_04_climax_upper_shadow == 1 or S1_D6_10 == 1) else 0",
+      "pit_guard": "daily OHLCV and amt20 <= T-1",
+      "economic_mechanism": "主升35%至40%以上高位出现两倍均量长上影避雷针，S1全清、S3触发高位减半保护浮盈。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_026",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S3_D7_09",
+      "factor_b_id": "S2_D7_09",
+      "interaction_type": "exit_override",
+      "formula_pit": "immediate_liquidate = 1 if (S3_D7_09_ir_denial_or_toxic == 1 or S2_D7_09_toxic_reduce == 1) else 0",
+      "pit_guard": "cninfo_ir_qa & cninfo_notices pub_datetime_cst < T 09:20:00",
+      "economic_mechanism": "互动易澄清否认（尚未形成收入/无直接合作）或监管毒公告/大股东减持一经披露，S1/S2/S3全线次日开盘市价清仓。",
+      "regime_states": [
+        "State_1_PolicyBurst",
+        "State_2_Unipolar",
+        "State_3_FastRotation",
+        "State_4_TechCrashDefense",
+        "State_5_BearFreeze"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_027",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S3_D5_07",
+      "factor_b_id": "S2_D2_09",
+      "interaction_type": "exit_override",
+      "formula_pit": "crowd_overheat_exit = 1 if (S3_D5_07_guba_exceeds_inst > 1.5 and S2_D2_09_retail_blowoff == 1) else 0",
+      "pit_guard": "industry_heat _t1 <= T-1; xueqiu_guba < T 09:20:00",
+      "economic_mechanism": "产业基本面研报/调研热度停滞但散户股吧情绪全面反超机构热度，确认抱团末端击鼓传花，协同触发逢高减退。",
+      "regime_states": [
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_028",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S3_D5_10",
+      "factor_b_id": "S2_D7_06",
+      "interaction_type": "exit_override",
+      "formula_pit": "sector_exodus_lockout = 1 if S3_D5_10_sw2_top50_mass_exodus == 1 else 0; block_S2_catchup_in_sw2()",
+      "pit_guard": "prev_year_top50_pit pit_avail_date <= T-1; sw2 breadth <= T-1",
+      "economic_mechanism": "当某个二级行业在Top50冠军基金池单季持仓人数骤降>=35%且净减仓时（如2023Q1新能源），同步禁止S2在该行业做任何补涨轮动。",
+      "regime_states": [
+        "State_2_Unipolar",
+        "State_3_FastRotation",
+        "State_5_BearFreeze"
+      ],
+      "priority": "P0"
+    },
+    {
+      "pair_id": "CS_G3_029",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S3_D7_08",
+      "factor_b_id": "S2_D7_07",
+      "interaction_type": "exit_override",
+      "formula_pit": "leverage_climax_stop = 1 if (S3_D7_08_margin_crowding_break == 1 and S2_D7_07_ma10_atr_stop == 1) else 0",
+      "pit_guard": "a_margin_pit <= T-1; daily price & ATR <= T-1",
+      "economic_mechanism": "两融余额占流通市值达历史90%分位且单日融资买入Z>=2.5后跌破MA10，触发杠杆踩踏预警，S2与S3强制联动止损。",
+      "regime_states": [
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P1"
+    },
+    {
+      "pair_id": "CS_G3_030",
+      "group": "G3_regime_router_conflict_relay",
+      "source_strategy": "S3_MainTrendLeader",
+      "target_strategy": "S2_SubBetaRotation",
+      "factor_a_id": "S3_D8_10",
+      "factor_b_id": "S2_D8_07",
+      "interaction_type": "handoff",
+      "formula_pit": "if (S3_D8_10_exit_hazard >= 0.75 and S2_D8_07_rebound_back_tech > 0): rotate_old_leader_to_new_tech()",
+      "pit_guard": "all hazard and tech reignite components strictly <= T-1 / < T 09:20:00",
+      "economic_mechanism": "跨周期新老主线终极接力：老主线龙头触发S3复合离场高危分（>=0.75）的同时，若TMT超跌出清后科技新瓶颈重燃，将资金直接由旧主线接力切换至新一轮科技主线。",
+      "regime_states": [
+        "State_4_TechCrashDefense",
+        "State_2_Unipolar",
+        "State_3_FastRotation"
+      ],
+      "priority": "P0"
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "schema_version": "inst_beta_v4_portfolio_rules_v4",
+  "generated_at": "2026-11-28",
+  "pit_and_compliance": {
+    "execution_convention": "Signal evaluated EOD T -> executed T+1 adj_open (raw_open / qfq_factor); 30 bps round-trip friction (15 bps per side)",
+    "hard_exclusions": [
+      "isST == 1 (a_valuation_isst_pit_2015_2026.parquet)",
+      "amt20_yi < 2.0 (20-day mean turnover < 2.0e8 RMB)",
+      "float_mv_yi < 50.0 (institutional baseline; >= 60-80亿 for S3)",
+      "unbuyable_t1_limit_up (adj_low[T+1] >= adj_high[T+1]*0.999 AND adj_open[T+1] >= adj_close[T]*1.095)",
+      "zero_d8_sellside_ratings_or_target_prices"
+    ],
+    "train_oos_discipline": {
+      "slot_corr_swap_window": "2016-01-04 to 2024-12-31",
+      "cooling_valve_in_sample_fit": "2016-01-04 to 2023-12-29",
+      "cooling_valve_blind_oos_test": "2024-01-02 to 2026-11-27"
+    }
+  },
+  "slot_architecture": {
+    "single_entry_black_swan_baseline": {
+      "universe": "Non-ST, amt20 >= 2.0亿, float_mv >= 50亿, Wave 8 Quality-Trend (2016-2024, n=52,158 buyable entries)",
+      "5d_ret_le_neg15pct_rate_pct": 0.844,
+      "5d_ret_le_neg10pct_rate_pct": 4.8,
+      "worst_5d_shock_1slot_h10d_pct": -37.65
+    },
+    "combined_3_strategy_portfolio": {
+      "target_active_slots": 5,
+      "min_slots": 3,
+      "max_slots": 6,
+      "single_position_hard_cap_pct": 20.0,
+      "single_position_s3_high_conviction_cap_pct": 25.0,
+      "equal_weight_slice_pct": 20.0,
+      "rationale": "At H=20d, 5 slots cuts MaxDD by +26.25 pp (-65.33% -> -39.08%), lifts Sharpe (+0.534 to 0.716), and lifts CAGR (+17.17 pp to +17.22%) vs 1 slot; at H=60d, 5 slots cuts MaxDD by +33.75 pp (-80.46% -> -46.71%). Beyond 5-6 slots in a concentrated A-share alpha book dilutes top-decile selection."
+    },
+    "strategy_level_specs": {
+      "S1_PolicyBottom": {
+        "target_slots": "2 to 3 (within 5-slot combined cap)",
+        "hold_horizon_trading_days": "5 to 15 (T+3 fake-bottom cut; Day 5-10 upgrade path to S3)",
+        "max_single_name_weight_pct": 20.0,
+        "state1_policy_burst_budget_pct": "45 to 60"
+      },
+      "S2_SubBetaRotation": {
+        "target_slots": "2 to 3 (3 to 5 standalone)",
+        "hold_horizon_trading_days": "10 to 25 (exit at 10d if zero excess vs benchmark)",
+        "max_single_name_weight_pct": 20.0,
+        "fast_rotation_state3_cap_pct": 12.0,
+        "unipolar_state2_budget_pct": "25 to 35"
+      },
+      "S3_MainTrendLeader": {
+        "target_slots": "3 (up to 4 in State 2 Unipolar Uptrend; 5 standalone with SW2 cap)",
+        "hold_horizon_trading_days": "40 to 90 (up to 120d while MA20 intact, no Wave 8 crack, no Xueqiu blowoff)",
+        "max_single_name_weight_pct": 25.0,
+        "unipolar_state2_budget_pct": "55 to 65"
+      }
+    }
+  },
+  "correlation_caps": {
+    "empirical_pairwise_corr_2016_2024": {
+      "crash_day_definition": "CSI300_cc_ret <= -0.015 (n=160 crash days vs 2,027 normal days across 3,928 institutional stocks)",
+      "same_sw3_crash_vs_normal": [0.4526, 0.3696],
+      "same_sw2_all_crash_vs_normal": [0.4288, 0.3534],
+      "same_super_sector_diff_sw2_crash_vs_normal": [0.3404, 0.2725],
+      "diff_super_sector_crash_vs_normal": [0.2372, 0.1597]
+    },
+    "hard_portfolio_caps": {
+      "max_slots_same_sw3": 1,
+      "max_slots_same_sw2": 1,
+      "max_slots_same_sw2_emergency_unipolar_override": 2,
+      "max_weight_same_sw2_pct": 25.0,
+      "max_weight_same_sw2_unipolar_cap_pct": 35.0,
+      "max_slots_same_super_sector": 2,
+      "max_weight_same_super_sector_pct": 45.0
+    },
+    "tail_risk_justification": "Holding 2-3 same-SW2 stocks increases crash-day CVaR 5% loss to -9.61%..-9.95% and P(1d drop <= -6%) to 15.62% (worst day -15.00%), vs 3 distinct Super-Sectors CVaR 5% of -9.01%, P(1d drop <= -6%) of 12.27%, and P(1d drop <= -5%) reduced from 21.95% to 18.91%."
+  },
+  "anti_churning_swap_barriers": {
+    "forced_exit_overrides_bypass_barrier": [
+      "Wave 8 severe fundamental crack: >= 2 of (gm_q_chg_qoq < -0.02, inv_yoy - rev_q_yoy > 0.20, ORG_TYPE=='通用' and ocf_to_ni_ttm < 0.40) OR gm_q_chg_qoq < -0.06",
+      "Wave 6 Xueqiu retail blowoff: xq_cnt_5d >= 2 (created_time_str <= T 15:00:00, shifted +1d if post-15:00)",
+      "Trend breakdown: adj_close < ma20 * 0.97",
+      "Wave 9 hard-veto toxic notice / regulatory inquiry / controller reduction + GM drop (KS_09..KS_15)"
+    ],
+    "healthy_holding_swap_barriers_by_unrealized_gain": [
+      {
+        "unrealized_gain_tier": "0% to +10% (incubating)",
+        "min_candidate_score_advantage_pct_pts": 30,
+        "recommended_action": "Hold unless candidate leads by >= +30 percentile pts OR regime switches to State 4/5"
+      },
+      {
+        "unrealized_gain_tier": "+10% to +25% (confirmed trend)",
+        "min_candidate_score_advantage_pct_pts": 30,
+        "recommended_action": "Hold; empirical 20d/40d hold (+1.29%/+1.78%) beats +0..+20pt swaps (+0.79%/+0.63%, up to +1.81pp 40d drag)"
+      },
+      {
+        "unrealized_gain_tier": "+25% to +50% (established winner)",
+        "min_candidate_score_advantage_pct_pts": null,
+        "locked_no_voluntary_swap": true,
+        "regime_switch_override": "Only exit on State 4 Tech-Crash Defensive Switch (if TMT) or State 5 Bear Freeze or forced_exit_overrides"
+      },
+      {
+        "unrealized_gain_tier": ">= +50% (core tenbagger runner)",
+        "min_candidate_score_advantage_pct_pts": null,
+        "locked_no_voluntary_swap": true,
+        "regime_switch_override": "NEVER swap for a fresh candidate; protect right-tail convexity until MA20/30 break, Wave 8 crack, or Wave 6 blowoff"
+      }
+    ],
+    "empirical_churn_drag_summary": {
+      "zero_barrier_daily_cagr_pct": 0.82,
+      "zero_barrier_weekly_cagr_pct": 4.76,
+      "barrier_plus30pt_weekly_cagr_pct": 17.04,
+      "no_swap_while_healthy_cagr_pct": 23.52,
+      "daily_churn_drag_vs_healthy_hold_pp_yr": -22.70,
+      "weekly_churn_drag_vs_healthy_hold_pp_yr": -18.76
+    }
+  },
+  "global_3tier_cooling_valve": {
+    "calibration_protocol": "Parameters fit strictly on 2016-2023 IS; blind-tested on 2024-2026 OOS with zero refit.",
+    "exact_source_tables_and_columns": {
+      "daily_market_and_nt": {
+        "file": "policy_bottom_daily_pit_2016_2026.parquet",
+        "columns": ["date", "pct_above_ma60", "mkt_amt_pct250", "csi300_close", "csi300_ma60", "csi300_cc_ret", "ew_lvl", "v3_score_eod"]
+      },
+      "daily_policy_llm": {
+        "file": "w1b_daily_pit_panel_2016_2026.parquet",
+        "columns": ["date", "llm_is_hard_action_rescue_1d", "llm_is_strong_rescue_5d"]
+      },
+      "weekly_waterpool_1000factors": {
+        "file": "master_weekly_1000factors_pit.parquet",
+        "pit_join": "Backward merge_asof on entry_date <= T (Monday open tradable date of Friday EOD factor)",
+        "columns": ["entry_date", "gate_g2_drain_welded", "wp_net_waterpool_trading_mcap_3m"]
+      }
+    },
+    "derived_pit_features_at_EOD_T": {
+      "ew_ma20": "20d rolling mean of ew_lvl",
+      "ew_ma60": "60d rolling mean of ew_lvl",
+      "ma60_3d_ma": "3d rolling mean of pct_above_ma60",
+      "amt_3d_ma": "3d rolling mean of mkt_amt_pct250",
+      "csi_ret5d": "csi300_close[T] / csi300_close[T-5] - 1"
+    },
+    "locked_thresholds": {
+      "p_low": 0.25,
+      "p_mid": 0.35,
+      "amt_cut": 0.25,
+      "wp3m_cut": -0.35,
+      "ovr_ttl_days": 10,
+      "min_hold_days": 3
+    },
+    "tier_rules_evaluated_EOD_T_execute_T1_open": {
+      "tier_0_cool_off_cash_0pct": {
+        "target_gross_exposure": 0.0,
+        "trigger": "(pct_above_ma60 < 0.25) AND (amt_3d_ma < 0.25) AND (ew_lvl < ew_ma60 OR csi300_close < csi300_ma60) AND (gate_g2_drain_welded == 1 OR wp_net_waterpool_trading_mcap_3m < -0.35)"
+      },
+      "tier_1_half_defensive_50pct": {
+        "target_gross_exposure": 0.5,
+        "trigger": "(ma60_3d_ma < 0.35) AND (ew_lvl < ew_ma60) AND (amt_3d_ma < 0.25 OR gate_g2_drain_welded == 1) AND NOT tier_0"
+      },
+      "tier_2_full_risk_on_100pct": {
+        "target_gross_exposure": 1.0,
+        "trigger": "Default when neither Tier 0 nor Tier 1 active; exiting Tier 0/1 requires hysteresis recovery (pct_above_ma60 >= 0.35 OR (mkt_amt_pct250 >= 0.45 AND ew_lvl > ew_ma20)) and min_hold >= 3d"
+      }
+    },
+    "fast_reentry_override_policy_bottoms": {
+      "trigger_eod_T": "((llm_is_hard_action_rescue_1d >= 1 OR llm_is_strong_rescue_5d >= 1) AND (v3_score_eod >= 65 OR mkt_amt_pct250 >= 0.50 OR csi300_cc_ret >= 0.02)) OR (v3_score_eod >= 70 AND csi300_cc_ret >= 0.015)",
+      "immediate_action_T1_open": "Lift exposure immediately to 50% (Tier 1); upgrade immediately to 100% (Tier 2) if (mkt_amt_pct250 >= 0.50 AND (pct_above_ma60 >= 0.25 OR csi_ret5d > 0.015)) OR (pct_above_ma60 >= 0.35)",
+      "ttl_decay_guard": "Override lasts ovr_ttl = 10 trading days; if breadth/volume fail to confirm (e.g. 2026-11 dead-cat bounce), decays automatically back to underlying Tier 0/1 cooling weight.",
+      "verified_bottom_lags_trading_days": {
+        "2020_03_23": 0,
+        "2022_04_26": 1,
+        "2024_02_05_oos": 0,
+        "2024_09_24_oos": 0
+      }
+    }
+  }
+}

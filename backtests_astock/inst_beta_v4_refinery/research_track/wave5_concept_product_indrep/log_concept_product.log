@@ -1,0 +1,22 @@
+root agent idle; waiting for 1 background task(s) to finish
+正在后台运行 `2021-01-01` 至 `2024-12-31` 严格 `PIT（点时点）` 实证分析脚本（`task-57`），完成后立即读取结果并生成交付文件。
+正在后台运行混杂变量剥离二轮实证（市值分层基准、非追高位置控制与次新股剔除，任务 `task-72`），完成后即刻汇总结果并生成交付件。
+已完成 Wave 5 Deliverable 1：**盲买 `KPL` 概念首次纳入股是稳定负阿尔法陷阱（`2021` 至 `2024` 全样本 `12,180` 笔可交易事件 `20d exEW` 跑输 `-3.10%`、`60d exEW` 跑输 `-4.68%`），只有「成熟低位（`prior_ret20 < 5%` 或 `ret5 <= 0%`）首纳配 `>= 30%` 核心产品」、「`MAINOP` 首次拆行 `5%` 至 `20%` 新产品拐点」与「先 `KPL` 首纳、后互动易 `cninfo_ir_qa` 同概念确认」三条规则贡献真实超额。**
+
+### 一、交付文件与合规校验
+* 买方实证解剖报告：[concept_product_pit_anatomy.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave5_concept_product_indrep/concept_product_pit_anatomy.md)（`25,511` 字节，已通过零破折号/连字符校验）
+* 60 因子严格 `PIT（点时点）` 规则库：[concept_product_factors_60.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave5_concept_product_indrep/concept_product_factors_60.json)（`47,729` 字节，已校验恰好 `60` 因子、`6` 域各 `10` 条、`P0` `38` 条 / `P1` `22` 条、策略分布 `S3` `24` / `S2` `17` / `ALL` `16` / `S1` `3`、零禁用未来列、零 `D8` 卖方目标价或评级依据）
+* 全量实证统计底账：[concept_product_pit_stats.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave5_concept_product_indrep/concept_product_pit_stats.json)（`165,381` 字节，物理截断于 `2024-12-31`，入场严格为 `next_trade_date > pit_avail_date` 且 `entry_t + H <= 2024-12-31`，全程零 `akshare`/`yfinance`）
+
+### 二、核心实证发现（`2021-01-01` 至 `2024-12-31` 严格 `PIT（点时点）`）
+1. **三大未来函数列审计与强制封杀**：
+   * [a_concept_business_pit.parquet](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/a_concept_business_pit.parquet)（`413,091` 行）中 `KPL_CONCEPT_FIRST_ADD_PIT` 在 `2021` 至 `2024` 有 `3,126 / 14,564`（`21.5%`）行的 `last_seen_date > 2024-12-31`，且 `total_appear_days` 统计至 `2026-11-27`；`is_emerging_year_add` 在 `MAINOP` 与 `IR/BR` 中全为 `False`。三列已全部封杀禁用，统一改用 `<= pit_avail_date` 严格因果计算。
+   * `MAINOP_PRODUCT_PIT` 全部 `345,415` 行满足 `pit_avail_date > report_date`（中位滞后 `86` 天），分析严格锁定 `mainop_type == '2'`（按产品）、`notice_date_imputed == 0` 并剔除 `43,514` 行「其他/抵销」汇总项。
+2. **`KPL` 概念首次纳入正反筛选规律**：
+   * **陷阱端**：追高纳入（`prior_ret20 >= 25%`，`n=3,511`）`5d` 均值 `-3.24%`、`60d exEW -6.72%`；次新股（`< 180d`，`n=641`）`60d` 跑输同市值基准 `-10.66%`；近 `180` 天新增 `>= 3` 个概念的高频集邮股（`n=376`）`20d` 胜率仅 `29.0%`、`60d exEW -8.21%`；`SW2` 散户滞后热度过热（`retail_lag_z > 1.0`）时接盘 `60d exEW -6.70%`。
+   * **阿尔法端**：剔除次新后在回调首纳（`prior_ret5 <= 0%`，`n=664`）`5d` 胜率达 `61.3%`（`+4.46%`，`exCSI +3.90%`）；低位（`prior_ret20 < 5%`）配核心产品匹配（`>= 30%`，`n=421`）`20d` 均值 `+5.17%`（`exCSI +5.03%`，`exCap +0.89%`），跑赢同低位无匹配边缘股 `+2.46%` 同市值超额；控制低位与次新后，`1` 至 `3` 个清爽概念（`+1.72%` `5d`、`+3.69%` `20d`）胜过 `>= 8` 个集邮股（`+0.56%` `5d`、`+2.52%` `20d`）。
+3. **`MAINOP` 新产品线 `5%` 至 `20%` 黄金拐点**：
+   * 要求此前至少已有 `>= 2` 期财报后再识别全新拆行产品：`5%` 至 `20%` 占比区间（`n=1,560`）带来 `60d exEW +1.53%`（`120d +1.53%`），低位股更达 `60d +9.77%`（`exCap +1.41%`）、`120d exCap +1.50%`；而 `< 5%` 新业务（`n=2,001`）`60d exEW -0.69%`，大盘股（`>= 150` 亿）高毛利跳升（`>= +2 pct`）反而 `60d` 跑输同市值 `-2.07%`。
+4. **跨源时序共振（「先 `KPL` 后 `IR/BR`」vs「先 `IR/BR` 后 `KPL`」）**：
+   * 独立 `cninfo_ir_qa` 概念提及在 `< 50` 亿小盘股上 `20d` 胜率 `59.4%`（`+4.71%`，`exCap +1.45%`）、`60d` `+8.96%`（`exCap +1.20%`）；小盘首次研报概念提及 `60d` 均值 `+15.43%`（`exCap +6.54%`）。
+   * **时序决定方向**：「先入 `KPL` 概念、后获 `IR/BR` 同概念确认」（`n=1,791`）`60d` 胜率 `53.1%`、均值 `+6.97%`（`exCSI +8.31%`、`exEW +1.77%`）；「先 `IR/BR` 提及 `60d` 内再入 `KPL`」（`n=83`）则是 `20d` 胜率 `22.9%`（`-5.18%`）、`60d` 胜率 `19.8%`（`-7.54%`）的见光死卖点。

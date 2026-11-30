@@ -10,8 +10,10 @@ Step 6 (Fast Vectorized Year-by-Batch Streaming < 1.4 GB Peak RSS):
 3) Evaluates 2015-2026 long-horizon table (2015-2020 vs 2021-2024 vs 2025-2026).
 4) Writes inst_alt_factors_ic_leaderboard.csv and comprehensive task2b_audit.json.
 """
+import argparse
 import gc
 import json
+import multiprocessing as mp
 import sys
 import time
 import warnings
@@ -174,9 +176,9 @@ def eval_day_slice(
     dense_idx = np.flatnonzero(cnt_x == n_obs)
     part_idx = np.flatnonzero((cnt_x >= 15) & (cnt_x < n_obs))
 
-    # 1. Rank IC on dense columns (zero NaNs in X_s)
+    # 1. Rank IC on dense columns (zero NaNs in X_s, pure scipy rankdata 2D)
     if len(dense_idx) > 0:
-        xr = pd.DataFrame(X_s[:, dense_idx]).rank(method="average").to_numpy(dtype=np.float64)
+        xr = rankdata(X_s[:, dense_idx], method="average", axis=0)
         xr -= xr.mean(axis=0, keepdims=True)
         xn = np.linalg.norm(xr, axis=0)
         ok_x = xn > 1e-9
@@ -189,8 +191,7 @@ def eval_day_slice(
             if r_fin.all():
                 ic[dense_idx, h_i] = xr.T @ yr
             else:
-                # Re-center xr on r_fin rows
-                sub_xr = pd.DataFrame(X_s[r_fin][:, dense_idx]).rank(method="average").to_numpy(dtype=np.float64)
+                sub_xr = rankdata(X_s[r_fin][:, dense_idx], method="average", axis=0)
                 sub_xr -= sub_xr.mean(axis=0, keepdims=True)
                 sxn = np.linalg.norm(sub_xr, axis=0)
                 sok = sxn > 1e-9
@@ -198,27 +199,40 @@ def eval_day_slice(
                 sub_xr[:, ~sok] = np.nan
                 ic[dense_idx, h_i] = sub_xr.T @ yr
 
-    # 2. Rank IC on partial-NaN columns
-    for j in part_idx:
-        col = X_s[:, j]
-        mx = fin_x[:, j]
-        for h_i in range(4):
-            m = mx & np.isfinite(R_s[:, h_i])
-            if m.sum() < 15:
-                continue
-            xv = rankdata(col[m], method="average")
-            xv -= xv.mean()
-            xnv = np.linalg.norm(xv)
-            if xnv <= 1e-9:
-                continue
-            yv = rankdata(R_s[m, h_i], method="average")
-            yv -= yv.mean()
-            ynv = np.linalg.norm(yv)
-            if ynv <= 1e-9:
-                continue
-            ic[j, h_i] = float(np.dot(xv / xnv, yv / ynv))
+    # 2. Rank IC on partial-NaN columns (grouped by identical finite mask -> ~20x faster!)
+    if len(part_idx) > 0:
+        mask_groups: dict[bytes, list[int]] = {}
+        for j in part_idx:
+            mask_groups.setdefault(fin_x[:, j].tobytes(), []).append(int(j))
+        for gcols in mask_groups.values():
+            grp_arr = np.asarray(gcols, dtype=np.int32)
+            mx = fin_x[:, grp_arr[0]]
+            for h_i in range(4):
+                m = mx & np.isfinite(R_s[:, h_i])
+                if m.sum() < 15:
+                    continue
+                yv = rankdata(R_s[m, h_i], method="average")
+                yv -= yv.mean()
+                ynv = np.linalg.norm(yv)
+                if ynv <= 1e-9:
+                    continue
+                yv /= ynv
+                if len(grp_arr) == 1:
+                    xv = rankdata(X_s[m, grp_arr[0]], method="average")
+                    xv -= xv.mean()
+                    xnv = np.linalg.norm(xv)
+                    if xnv > 1e-9:
+                        ic[grp_arr[0], h_i] = float(np.dot(xv / xnv, yv))
+                else:
+                    sub_xr = rankdata(X_s[m][:, grp_arr], method="average", axis=0)
+                    sub_xr -= sub_xr.mean(axis=0, keepdims=True)
+                    sxn = np.linalg.norm(sub_xr, axis=0)
+                    sok = sxn > 1e-9
+                    sub_xr[:, sok] /= sxn[sok]
+                    sub_xr[:, ~sok] = np.nan
+                    ic[grp_arr, h_i] = sub_xr.T @ yv
 
-    # 3. Top 20% vs Bottom 20% & Top 20% Ex300 / Ex500 (vectorized over all valid columns)
+    # 3. Top 20% vs Bottom 20% & Top 20% Ex300 / Ex500 (fully vectorized!)
     valid_cols = np.flatnonzero(cnt_x >= 15)
     if len(valid_cols) > 0:
         Xv = X_s[:, valid_cols]
@@ -226,26 +240,16 @@ def eval_day_slice(
         xmax = np.nanmax(Xv, axis=0)
         xmin = np.nanmin(Xv, axis=0)
 
-        top_m = np.zeros((n_obs, len(valid_cols)), dtype=np.float64)
-        bot_m = np.zeros((n_obs, len(valid_cols)), dtype=np.float64)
-        for idx_k in range(len(valid_cols)):
-            if xmax[idx_k] <= xmin[idx_k] + 1e-12:
-                continue
-            col = Xv[:, idx_k]
-            if q80[idx_k] > q20[idx_k] + 1e-12:
-                tm = col >= q80[idx_k]
-                bm = col <= q20[idx_k]
-            else:
-                # Sparse binary/event: separate strictly > q20 vs <= q20
-                if xmax[idx_k] > q20[idx_k] + 1e-12:
-                    tm = col > q20[idx_k]
-                    bm = col <= q20[idx_k]
-                else:
-                    tm = col >= q80[idx_k]
-                    bm = col < q80[idx_k]
-            if tm.sum() >= 2 and bm.sum() >= 2:
-                top_m[:, idx_k] = tm.astype(np.float64)
-                bot_m[:, idx_k] = bm.astype(np.float64)
+        diff_r = (xmax - xmin) > 1e-12
+        is_std = (q80 - q20) > 1e-12
+        hi_gt_q20 = xmax > (q20 + 1e-12)
+        tm = np.where(is_std[None, :], Xv >= q80[None, :], np.where(hi_gt_q20[None, :], Xv > q20[None, :], Xv >= q80[None, :]))
+        bm = np.where(is_std[None, :], Xv <= q20[None, :], np.where(hi_gt_q20[None, :], Xv <= q20[None, :], Xv < q80[None, :]))
+        tm &= diff_r[None, :]
+        bm &= diff_r[None, :]
+        ok_cnt = (tm.sum(axis=0) >= 2) & (bm.sum(axis=0) >= 2)
+        top_m = (tm & ok_cnt[None, :]).astype(np.float64)
+        bot_m = (bm & ok_cnt[None, :]).astype(np.float64)
 
         for h_i in range(4):
             r_col = R_s[:, h_i]
@@ -269,7 +273,203 @@ def eval_day_slice(
     return ic, ls, t_ex300, t_ex500
 
 
+def _eval_year_worker(yr: str, yr_rgs: list[int], factor_cols: list[str], out_npz_s: str) -> None:
+    t_yr = time.time()
+    p_500 = cm.TRACK_DIR / "inst_alt_factors_500_pit.parquet"
+    p_univ = cm.CACHE_DIR / "univ_full.parquet"
+    u_cols = ["dt", "is_bj", "is_20cm", "mcap_yi_t1", "amt5_yi_t1", "amt20_yi_t1", "mcap_pct_t1"] + \
+             [f"fwd_ret_{h}d" for h in HORIZONS] + [f"fwd_ex300_{h}d" for h in HORIZONS] + [f"fwd_ex500_{h}d" for h in HORIZONS]
+    d0 = "2021-01-04" if yr == "2021" else f"{yr}-01-01"
+    d1 = f"{yr}-12-31"
+    yr_u = pd.read_parquet(p_univ, columns=u_cols, filters=[("dt", ">=", d0), ("dt", "<=", d1)]).reset_index(drop=True)
+    pa.default_memory_pool().release_unused()
+
+    pf_500 = pq.ParquetFile(p_500)
+    dt_500 = pf_500.read_row_groups(yr_rgs, columns=["dt"]).combine_chunks()["dt"].to_numpy()
+    yr_dts = yr_u["dt"].to_numpy()
+    assert len(dt_500) == len(yr_dts) and (dt_500 == yr_dts).all(), f"Year {yr} alignment mismatch"
+    del dt_500
+    pa.default_memory_pool().release_unused()
+
+    masks_yr = make_slice_masks(yr_u)
+    mask_200y_yr = masks_yr["UNIV_INST_200Y"]
+    tot_all = int(len(yr_u))
+    tot_200 = int(mask_200y_yr.sum())
+
+    uniq_dts, dt_inv = np.unique(yr_dts, return_inverse=True)
+    n_dy = len(uniq_dts)
+    is_924 = (uniq_dts >= "2024-09-24") & (uniq_dts <= "2024-12-31")
+    R_yr = yr_u[[f"fwd_ret_{h}d" for h in HORIZONS]].to_numpy(dtype=np.float64)
+    EX3_yr = yr_u[[f"fwd_ex300_{h}d" for h in HORIZONS]].to_numpy(dtype=np.float64)
+    EX5_yr = yr_u[[f"fwd_ex500_{h}d" for h in HORIZONS]].to_numpy(dtype=np.float64)
+    del yr_u; gc.collect()
+
+    day_rows = [np.flatnonzero(dt_inv == d) for d in range(n_dy)]
+    day_slice_idx = []
+    day_yr_cache = []
+    n_sl = len(SLICE_NAMES)
+    for d in range(n_dy):
+        dr_loc = day_rows[d]
+        sl_list = []
+        yr_c_list = []
+        for s_nm in SLICE_NAMES:
+            loc_r = dr_loc[masks_yr[s_nm][dr_loc]]
+            sl_list.append(loc_r)
+            if len(loc_r) < 15:
+                yr_c_list.append(None)
+                continue
+            R_ds = R_yr[loc_r]
+            c_h = []
+            for h_i in range(4):
+                rf = np.isfinite(R_ds[:, h_i])
+                if rf.sum() < 15:
+                    c_h.append((None, None))
+                else:
+                    yr_v = rankdata(R_ds[rf, h_i], method="average")
+                    yr_v -= yr_v.mean()
+                    yn = np.linalg.norm(yr_v)
+                    c_h.append((None, None) if yn <= 1e-9 else (rf, yr_v / yn))
+            yr_c_list.append(c_h)
+        day_slice_idx.append(sl_list)
+        day_yr_cache.append(yr_c_list)
+    del masks_yr, day_rows
+
+    n_f_tot = len(factor_cols)
+    # Accumulate 2 periods locally: 0=this year, 1=924_boom
+    ic_sum = np.zeros((n_f_tot, n_sl, 2, 4), dtype=np.float64)
+    ic_sq = np.zeros((n_f_tot, n_sl, 2, 4), dtype=np.float64)
+    ic_cnt = np.zeros((n_f_tot, n_sl, 2, 4), dtype=np.int32)
+    ls_sum = np.zeros((n_f_tot, n_sl, 2, 4), dtype=np.float64)
+    ls_cnt = np.zeros((n_f_tot, n_sl, 2, 4), dtype=np.int32)
+    ex3_sum = np.zeros((n_f_tot, n_sl, 2, 4), dtype=np.float64)
+    ex3_cnt = np.zeros((n_f_tot, n_sl, 2, 4), dtype=np.int32)
+    ex5_sum = np.zeros((n_f_tot, n_sl, 2, 4), dtype=np.float64)
+    ex5_cnt = np.zeros((n_f_tot, n_sl, 2, 4), dtype=np.int32)
+    fin_cnt = np.zeros(n_f_tot, dtype=np.int64)
+    nz_cnt = np.zeros(n_f_tot, dtype=np.int64)
+    fin200_cnt = np.zeros(n_f_tot, dtype=np.int64)
+
+    batch_sz = 35
+    for f_start in range(0, n_f_tot, batch_sz):
+        f_end = min(f_start + batch_sz, n_f_tot)
+        bcols = factor_cols[f_start:f_end]
+        tb = pf_500.read_row_groups(yr_rgs, columns=bcols).combine_chunks()
+        X_yr = np.column_stack([tb[c].to_numpy(zero_copy_only=False) for c in bcols]).astype(np.float32, copy=False)
+        del tb
+        pa.default_memory_pool().release_unused()
+
+        fin_b = np.isfinite(X_yr)
+        fin_cnt[f_start:f_end] += fin_b.sum(axis=0)
+        nz_cnt[f_start:f_end] += (fin_b & (np.abs(np.nan_to_num(X_yr)) > 1e-12)).sum(axis=0)
+        fin200_cnt[f_start:f_end] += fin_b[mask_200y_yr].sum(axis=0)
+
+        for d in range(n_dy):
+            pids = (0, 1) if is_924[d] else (0,)
+            for s_i in range(n_sl):
+                loc_r = day_slice_idx[d][s_i]
+                if len(loc_r) < 15:
+                    continue
+                ic, ls, e3, e5 = eval_day_slice(X_yr[loc_r], R_yr[loc_r], EX3_yr[loc_r], EX5_yr[loc_r], day_yr_cache[d][s_i])
+                for pid in pids:
+                    ok_ic = np.isfinite(ic)
+                    ic_sum[f_start:f_end, s_i, pid][ok_ic] += ic[ok_ic]
+                    ic_sq[f_start:f_end, s_i, pid][ok_ic] += ic[ok_ic] ** 2
+                    ic_cnt[f_start:f_end, s_i, pid][ok_ic] += 1
+                    ok_ls = np.isfinite(ls)
+                    ls_sum[f_start:f_end, s_i, pid][ok_ls] += ls[ok_ls]
+                    ls_cnt[f_start:f_end, s_i, pid][ok_ls] += 1
+                    ok_e3 = np.isfinite(e3)
+                    ex3_sum[f_start:f_end, s_i, pid][ok_e3] += e3[ok_e3]
+                    ex3_cnt[f_start:f_end, s_i, pid][ok_e3] += 1
+                    ok_e5 = np.isfinite(e5)
+                    ex5_sum[f_start:f_end, s_i, pid][ok_e5] += e5[ok_e5]
+                    ex5_cnt[f_start:f_end, s_i, pid][ok_e5] += 1
+        del X_yr, fin_b
+        gc.collect()
+
+    np.savez_compressed(
+        out_npz_s,
+        ic_sum=ic_sum, ic_sq=ic_sq, ic_cnt=ic_cnt,
+        ls_sum=ls_sum, ls_cnt=ls_cnt,
+        ex3_sum=ex3_sum, ex3_cnt=ex3_cnt,
+        ex5_sum=ex5_sum, ex5_cnt=ex5_cnt,
+        fin_cnt=fin_cnt, nz_cnt=nz_cnt, fin200_cnt=fin200_cnt,
+        tot_all=np.array([tot_all], dtype=np.int64),
+        tot_200=np.array([tot_200], dtype=np.int64),
+    )
+    cm.check_mem_guard(f"Step6 Year {yr}")
+    print(f"[Step6] Year {yr} done in {time.time()-t_yr:.1f}s | RSS={cm.rss_mb()} MB", flush=True)
+
+
+def _eval_long_worker(long_fcols: list[str], out_json_s: str) -> None:
+    p_univ = cm.CACHE_DIR / "univ_full.parquet"
+    p_long = cm.TRACK_DIR / "inst_alt_factors_long_2015_2026_pit.parquet"
+    pf_long = pq.ParquetFile(p_long)
+    yr_rgs: dict[str, list[int]] = {str(y): [] for y in range(2015, 2021)}
+    for rg in range(pf_long.num_row_groups):
+        dt0 = str(pf_long.read_row_group(rg, columns=["dt"])["dt"][0].as_py())[:4]
+        if dt0 in yr_rgs:
+            yr_rgs[dt0].append(rg)
+
+    n_lc = len(long_fcols)
+    s_ic = np.zeros(n_lc, dtype=np.float64)
+    c_ic = np.zeros(n_lc, dtype=np.int32)
+
+    for yr in ("2015", "2016", "2017", "2018", "2019", "2020"):
+        u_yr = pd.read_parquet(
+            p_univ, columns=["dt", "is_bj", "mcap_yi_t1", "fwd_ret_20d"],
+            filters=[("dt", ">=", f"{yr}-01-01"), ("dt", "<=", f"{yr}-12-31")],
+        ).reset_index(drop=True)
+        dt_l = pf_long.read_row_groups(yr_rgs[yr], columns=["dt"]).combine_chunks()["dt"].to_numpy()
+        assert len(dt_l) == len(u_yr) and (dt_l == u_yr["dt"].to_numpy()).all(), f"Long {yr} alignment mismatch"
+        del dt_l
+
+        u_200 = (u_yr["is_bj"].to_numpy() == 0) & (u_yr["mcap_yi_t1"].to_numpy() >= 200.0)
+        r_yr = u_yr["fwd_ret_20d"].to_numpy(dtype=np.float64)
+        uniq_d, inv_d = np.unique(u_yr["dt"].to_numpy(), return_inverse=True)
+        d_rows = [np.flatnonzero((inv_d == d) & u_200) for d in range(len(uniq_d))]
+        del u_yr, u_200; pa.default_memory_pool().release_unused(); gc.collect()
+
+        for b_s in range(0, n_lc, 35):
+            b_e = min(b_s + 35, n_lc)
+            bcols = long_fcols[b_s:b_e]
+            tb = pf_long.read_row_groups(yr_rgs[yr], columns=bcols).combine_chunks()
+            Xl = np.column_stack([tb[c].to_numpy(zero_copy_only=False) for c in bcols]).astype(np.float32, copy=False)
+            del tb; pa.default_memory_pool().release_unused()
+            for dr in d_rows:
+                if len(dr) < 20: continue
+                r_loc = r_yr[dr]; rf = np.isfinite(r_loc)
+                if rf.sum() < 20: continue
+                sub_r = dr[rf]
+                yr_v = rankdata(r_yr[sub_r], method="average"); yr_v -= yr_v.mean(); yr_v /= (np.linalg.norm(yr_v) + 1e-12)
+                X_loc = Xl[sub_r]
+                fin = np.isfinite(X_loc)
+                dense = np.flatnonzero(fin.sum(axis=0) == len(sub_r))
+                if len(dense) > 0:
+                    xr = rankdata(X_loc[:, dense], method="average", axis=0)
+                    xr -= xr.mean(axis=0, keepdims=True)
+                    xn = np.linalg.norm(xr, axis=0)
+                    ok = xn > 1e-9; xr[:, ok] /= xn[ok]; xr[:, ~ok] = np.nan
+                    c_vec = xr.T @ yr_v
+                    ok_c = np.isfinite(c_vec)
+                    s_ic[b_s + dense[ok_c]] += c_vec[ok_c]
+                    c_ic[b_s + dense[ok_c]] += 1
+            del Xl; gc.collect()
+        del r_yr, d_rows; gc.collect()
+
+    long_15_20_ic = {
+        col: (round(float(s_ic[k] / c_ic[k]), 5) if c_ic[k] > 50 else None)
+        for k, col in enumerate(long_fcols)
+    }
+    with open(out_json_s, "w", encoding="utf-8") as f:
+        json.dump(long_15_20_ic, f)
+    cm.check_mem_guard("Step6 long 2015-2020")
+
+
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--finalize-only", action="store_true")
+    args = ap.parse_args()
     t0 = time.time()
     p_500 = cm.TRACK_DIR / "inst_alt_factors_500_pit.parquet"
     p_univ = cm.CACHE_DIR / "univ_full.parquet"
@@ -279,135 +479,72 @@ def main():
     factor_cols = [c for c in all_cols if c not in meta_cols]
     long_cols_set = set(pq.ParquetFile(cm.TRACK_DIR / "inst_alt_factors_long_2015_2026_pit.parquet").schema_arrow.names) - set(meta_cols)
     n_f_tot = len(factor_cols)
+    if args.finalize_only:
+        catalog = json.load(open(cm.TRACK_DIR / "inst_alt_factors_catalog.json", encoding="utf-8"))
+        lb_df = pd.read_csv(cm.TRACK_DIR / "inst_alt_factors_ic_leaderboard.csv")
+        _finalize_audit(factor_cols, sorted(long_cols_set), catalog, lb_df, t0)
+        return
     print(f"[Step6] Evaluating {n_f_tot} factors across {len(SLICE_NAMES)} slices x 4 horizons...", flush=True)
 
-    # Load universe metadata + fwd returns for 2021-2026 (~450 MB)
-    u_cols = ["dt", "is_bj", "is_20cm", "mcap_yi_t1", "amt5_yi_t1", "amt20_yi_t1", "mcap_pct_t1"] + \
-             [f"fwd_ret_{h}d" for h in HORIZONS] + [f"fwd_ex300_{h}d" for h in HORIZONS] + [f"fwd_ex500_{h}d" for h in HORIZONS]
-    univ21 = pd.read_parquet(p_univ, columns=u_cols, filters=[("dt", ">=", "2021-01-04")]).reset_index(drop=True)
-    dts_21 = univ21["dt"].to_numpy()
-    yrs_21 = univ21["dt"].str.slice(0, 4).to_numpy()
-    masks_all = make_slice_masks(univ21)
-    cm.check_mem_guard("Step6 loaded univ21")
+    # Map row groups of p_500 by year and evaluate each year in an isolated subprocess (< 950 MB RSS!)
+    yr_rgs_map: dict[str, list[int]] = {y: [] for y in YEARS_21}
+    for rg in range(pf_500.num_row_groups):
+        dt0 = str(pf_500.read_row_group(rg, columns=["dt"])["dt"][0].as_py())[:4]
+        if dt0 in yr_rgs_map:
+            yr_rgs_map[dt0].append(rg)
+    del pf_500
 
-    # Accumulators: [n_f, n_slice, n_period, 4] -> periods: 0=2021, 1=2022, 2=2023, 3=2024, 4=2025, 5=2026, 6=924_boom
     n_sl = len(SLICE_NAMES)
     n_per = 7
     ic_sum = np.zeros((n_f_tot, n_sl, n_per, 4), dtype=np.float64)
     ic_sq = np.zeros((n_f_tot, n_sl, n_per, 4), dtype=np.float64)
     ic_cnt = np.zeros((n_f_tot, n_sl, n_per, 4), dtype=np.int32)
-
     ls_sum = np.zeros((n_f_tot, n_sl, n_per, 4), dtype=np.float64)
     ls_cnt = np.zeros((n_f_tot, n_sl, n_per, 4), dtype=np.int32)
     ex3_sum = np.zeros((n_f_tot, n_sl, n_per, 4), dtype=np.float64)
     ex3_cnt = np.zeros((n_f_tot, n_sl, n_per, 4), dtype=np.int32)
     ex5_sum = np.zeros((n_f_tot, n_sl, n_per, 4), dtype=np.float64)
     ex5_cnt = np.zeros((n_f_tot, n_sl, n_per, 4), dtype=np.int32)
-
-    # Coverage / missingness accumulators for catalog
     fin_all_cnt = np.zeros(n_f_tot, dtype=np.int64)
     nz_all_cnt = np.zeros(n_f_tot, dtype=np.int64)
     fin_200_cnt = np.zeros(n_f_tot, dtype=np.int64)
-    tot_all_rows = len(univ21)
-    tot_200_rows = int(masks_all["UNIV_INST_200Y"].sum())
-    mask_200y_global = masks_all["UNIV_INST_200Y"]
+    tot_all_rows = 0
+    tot_200_rows = 0
 
-    # Process year by year (2021..2026) and in factor batches of 75 cols
-    batch_sz = 75
-    yr_to_pid = {y: i for i, y in enumerate(YEARS_21)}
+    ctx = mp.get_context("spawn")
+    for pid_yr, yr in enumerate(YEARS_21):
+        npz_p = cm.CACHE_DIR / f"_tmp_s6_{yr}.npz"
+        p = ctx.Process(target=_eval_year_worker, args=(yr, yr_rgs_map[yr], factor_cols, str(npz_p)))
+        p.start(); p.join()
+        if p.exitcode != 0:
+            raise RuntimeError(f"Step6 _eval_year_worker({yr}) failed exitcode={p.exitcode}")
+        with np.load(npz_p) as d:
+            ic_sum[:, :, pid_yr, :] = d["ic_sum"][:, :, 0, :]
+            ic_sq[:, :, pid_yr, :] = d["ic_sq"][:, :, 0, :]
+            ic_cnt[:, :, pid_yr, :] = d["ic_cnt"][:, :, 0, :]
+            ls_sum[:, :, pid_yr, :] = d["ls_sum"][:, :, 0, :]
+            ls_cnt[:, :, pid_yr, :] = d["ls_cnt"][:, :, 0, :]
+            ex3_sum[:, :, pid_yr, :] = d["ex3_sum"][:, :, 0, :]
+            ex3_cnt[:, :, pid_yr, :] = d["ex3_cnt"][:, :, 0, :]
+            ex5_sum[:, :, pid_yr, :] = d["ex5_sum"][:, :, 0, :]
+            ex5_cnt[:, :, pid_yr, :] = d["ex5_cnt"][:, :, 0, :]
+            if yr == "2024":
+                ic_sum[:, :, 6, :] = d["ic_sum"][:, :, 1, :]
+                ic_sq[:, :, 6, :] = d["ic_sq"][:, :, 1, :]
+                ic_cnt[:, :, 6, :] = d["ic_cnt"][:, :, 1, :]
+                ls_sum[:, :, 6, :] = d["ls_sum"][:, :, 1, :]
+                ls_cnt[:, :, 6, :] = d["ls_cnt"][:, :, 1, :]
+                ex3_sum[:, :, 6, :] = d["ex3_sum"][:, :, 1, :]
+                ex3_cnt[:, :, 6, :] = d["ex3_cnt"][:, :, 1, :]
+                ex5_sum[:, :, 6, :] = d["ex5_sum"][:, :, 1, :]
+                ex5_cnt[:, :, 6, :] = d["ex5_cnt"][:, :, 1, :]
+            fin_all_cnt += d["fin_cnt"]
+            nz_all_cnt += d["nz_cnt"]
+            fin_200_cnt += d["fin200_cnt"]
+            tot_all_rows += int(d["tot_all"][0])
+            tot_200_rows += int(d["tot_200"][0])
+        npz_p.unlink(missing_ok=True)
 
-    for yr in YEARS_21:
-        t_yr = time.time()
-        yr_idx = np.flatnonzero(yrs_21 == yr)
-        yr_u = univ21.iloc[yr_idx]
-        yr_dts = dts_21[yr_idx]
-        uniq_dts, dt_inv = np.unique(yr_dts, return_inverse=True)
-        n_dy = len(uniq_dts)
-        pid_yr = yr_to_pid[yr]
-        is_924 = (uniq_dts >= "2024-09-24") & (uniq_dts <= "2024-12-31")
-
-        R_yr = yr_u[[f"fwd_ret_{h}d" for h in HORIZONS]].to_numpy(dtype=np.float64)
-        EX3_yr = yr_u[[f"fwd_ex300_{h}d" for h in HORIZONS]].to_numpy(dtype=np.float64)
-        EX5_yr = yr_u[[f"fwd_ex500_{h}d" for h in HORIZONS]].to_numpy(dtype=np.float64)
-
-        day_rows = [np.flatnonzero(dt_inv == d) for d in range(n_dy)]
-        day_slice_idx = []
-        day_yr_cache = []
-        for d in range(n_dy):
-            dr = yr_idx[day_rows[d]]
-            sl_list = []
-            yr_c_list = []
-            for s_i, s_nm in enumerate(SLICE_NAMES):
-                m_loc = masks_all[s_nm][dr]
-                loc_r = day_rows[d][m_loc]
-                sl_list.append(loc_r)
-                if len(loc_r) < 15:
-                    yr_c_list.append(None)
-                    continue
-                R_ds = R_yr[loc_r]
-                c_h = []
-                for h_i in range(4):
-                    rf = np.isfinite(R_ds[:, h_i])
-                    if rf.sum() < 15:
-                        c_h.append((None, None))
-                    else:
-                        yr_v = rankdata(R_ds[rf, h_i], method="average")
-                        yr_v -= yr_v.mean()
-                        yn = np.linalg.norm(yr_v)
-                        if yn <= 1e-9:
-                            c_h.append((None, None))
-                        else:
-                            c_h.append((rf, yr_v / yn))
-                yr_c_list.append(c_h)
-            day_slice_idx.append(sl_list)
-            day_yr_cache.append(yr_c_list)
-
-        # Evaluate factor batches for this year
-        for f_start in range(0, n_f_tot, batch_sz):
-            f_end = min(f_start + batch_sz, n_f_tot)
-            bcols = factor_cols[f_start:f_end]
-            df_b = pd.read_parquet(p_500, columns=bcols, filters=[("dt", ">=", f"{yr}-01-01"), ("dt", "<=", f"{yr}-12-31")])
-            X_yr = df_b.to_numpy(dtype=np.float32)
-            del df_b
-
-            # Coverage stats
-            fin_b = np.isfinite(X_yr)
-            fin_all_cnt[f_start:f_end] += fin_b.sum(axis=0)
-            nz_all_cnt[f_start:f_end] += (fin_b & (np.abs(np.nan_to_num(X_yr)) > 1e-12)).sum(axis=0)
-            fin_200_cnt[f_start:f_end] += fin_b[mask_200y_global[yr_idx]].sum(axis=0)
-
-            for d in range(n_dy):
-                p_ids = [pid_yr, 6] if is_924[d] else [pid_yr]
-                for s_i in range(n_sl):
-                    loc_r = day_slice_idx[d][s_i]
-                    if len(loc_r) < 15:
-                        continue
-                    ic, ls, e3, e5 = eval_day_slice(X_yr[loc_r], R_yr[loc_r], EX3_yr[loc_r], EX5_yr[loc_r], day_yr_cache[d][s_i])
-                    for pid in p_ids:
-                        ok_ic = np.isfinite(ic)
-                        ic_sum[f_start:f_end, s_i, pid][ok_ic] += ic[ok_ic]
-                        ic_sq[f_start:f_end, s_i, pid][ok_ic] += ic[ok_ic] ** 2
-                        ic_cnt[f_start:f_end, s_i, pid][ok_ic] += 1
-
-                        ok_ls = np.isfinite(ls)
-                        ls_sum[f_start:f_end, s_i, pid][ok_ls] += ls[ok_ls]
-                        ls_cnt[f_start:f_end, s_i, pid][ok_ls] += 1
-
-                        ok_e3 = np.isfinite(e3)
-                        ex3_sum[f_start:f_end, s_i, pid][ok_e3] += e3[ok_e3]
-                        ex3_cnt[f_start:f_end, s_i, pid][ok_e3] += 1
-
-                        ok_e5 = np.isfinite(e5)
-                        ex5_sum[f_start:f_end, s_i, pid][ok_e5] += e5[ok_e5]
-                        ex5_cnt[f_start:f_end, s_i, pid][ok_e5] += 1
-
-            del X_yr
-            pa.default_memory_pool().release_unused()
-            gc.collect()
-        print(f"[Step6] Year {yr} done in {time.time()-t_yr:.1f}s | RSS={cm.rss_mb()} MB", flush=True)
-
-    del univ21, masks_all
-    gc.collect()
     cm.check_mem_guard("Step6 evaluated 2021-2026")
 
     # 1. Build inst_alt_factors_catalog.json
@@ -502,46 +639,19 @@ def main():
     lb_df.to_csv(lb_path, index=False)
     print(f"[Step6] Saved {lb_path} rows={len(lb_df)} in {time.time()-t0:.1f}s", flush=True)
 
-    # 3. Quick Long 2015-2020 vs 2021-2026 validation on 20d horizon for UNIV_INST_200Y & ALL
-    p_long = cm.TRACK_DIR / "inst_alt_factors_long_2015_2026_pit.parquet"
-    long_fcols = sorted(long_cols_set)
-    u15 = pd.read_parquet(p_univ, columns=["dt", "is_bj", "mcap_yi_t1", "fwd_ret_20d"], filters=[("dt", "<", "2021-01-04")]).reset_index(drop=True)
-    # Sample 1/5th days or run exact 2015-2020 fast across 3 batches
-    dts15 = u15["dt"].to_numpy()
-    u15_200 = (u15["is_bj"].to_numpy() == 0) & (u15["mcap_yi_t1"].to_numpy() >= 200.0)
-    r15 = u15["fwd_ret_20d"].to_numpy(dtype=np.float64)
-    uniq15, inv15 = np.unique(dts15, return_inverse=True)
-    d_rows15 = [np.flatnonzero((inv15 == d) & u15_200) for d in range(len(uniq15))]
-    del u15; gc.collect()
+    _finalize_audit(factor_cols, sorted(long_cols_set), catalog, lb_df, t0)
 
-    long_15_20_ic = {}
-    for b_s in range(0, len(long_fcols), 75):
-        bcols = long_fcols[b_s : b_s + 75]
-        df_l = pd.read_parquet(p_long, columns=bcols, filters=[("dt", "<", "2021-01-04")])
-        Xl = df_l.to_numpy(dtype=np.float32)
-        del df_l
-        s_ic = np.zeros(len(bcols)); c_ic = np.zeros(len(bcols), dtype=np.int32)
-        for d_idx in range(0, len(uniq15), 1):
-            dr = d_rows15[d_idx]
-            if len(dr) < 20: continue
-            r_loc = r15[dr]; rf = np.isfinite(r_loc)
-            if rf.sum() < 20: continue
-            sub_r = dr[rf]
-            yr_v = rankdata(r15[sub_r], method="average"); yr_v -= yr_v.mean(); yr_v /= (np.linalg.norm(yr_v) + 1e-12)
-            X_loc = Xl[sub_r]
-            fin = np.isfinite(X_loc)
-            dense = np.flatnonzero(fin.sum(axis=0) == len(sub_r))
-            if len(dense) > 0:
-                xr = pd.DataFrame(X_loc[:, dense]).rank(method="average").to_numpy(dtype=np.float64)
-                xr -= xr.mean(axis=0, keepdims=True)
-                xn = np.linalg.norm(xr, axis=0)
-                ok = xn > 1e-9; xr[:, ok] /= xn[ok]; xr[:, ~ok] = np.nan
-                c_vec = xr.T @ yr_v
-                ok_c = np.isfinite(c_vec)
-                s_ic[dense[ok_c]] += c_vec[ok_c]; c_ic[dense[ok_c]] += 1
-        for k, col in enumerate(bcols):
-            long_15_20_ic[col] = round(float(s_ic[k] / c_ic[k]), 5) if c_ic[k] > 50 else None
-        del Xl; gc.collect()
+
+def _finalize_audit(factor_cols: list[str], long_fcols: list[str], catalog: list[dict], lb_df: pd.DataFrame, t0: float) -> None:
+    ctx = mp.get_context("spawn")
+    # 3. Quick Long 2015-2020 vs 2021-2026 validation on 20d horizon for UNIV_INST_200Y & ALL
+    long_json_p = cm.CACHE_DIR / "_tmp_s6_long.json"
+    pl_proc = ctx.Process(target=_eval_long_worker, args=(long_fcols, str(long_json_p)))
+    pl_proc.start(); pl_proc.join()
+    if pl_proc.exitcode != 0:
+        raise RuntimeError(f"Step6 _eval_long_worker failed exitcode={pl_proc.exitcode}")
+    long_15_20_ic = json.load(open(long_json_p))
+    long_json_p.unlink(missing_ok=True)
 
     # 4. Build comprehensive task2b_audit.json
     univ_audit = json.load(open(cm.CACHE_DIR / "univ_full_audit.json"))

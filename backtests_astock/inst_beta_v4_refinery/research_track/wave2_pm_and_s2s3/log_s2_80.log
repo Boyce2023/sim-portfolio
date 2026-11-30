@@ -1,0 +1,10 @@
+Wave 2 交付物 2 已完成并校验通过，共产出 `80` 个严格 `PIT（点时点）` 零前视的 `S2_SubBetaRotation` 可编程因子与配套设计说明。
+
+### 交付文件与校验结果
+1. [s2_rotation_hypotheses_80.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave2_pm_and_s2s3/s2_rotation_hypotheses_80.json)：通过 `python3.13 -m json.tool` 与全字段断言校验，总计 `80` 个因子，严格落入 `8` 个正交域（每域恰好 `10` 个），包含 `59` 个 `P0` 与 `21` 个 `P1`（正向 `56` 个、负向/否决 `24` 个），`regime_scope` 覆盖 `all`（`45`）、`unipolar`（`15`）、`tech_crash_defensive`（`12`）与 `fast_rotation`（`8`）。
+2. [s2_rotation_design_notes.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave2_pm_and_s2s3/s2_rotation_design_notes.md)：汇总 `<= 2024-12-31` 训练集实证边界、实盘表字段映射及 `Wave 0` 代理降级契约。
+
+### `<= 2024-12-31` 实证底座核验要点
+1. **数据列实测**：[pit_flash_ir_industry_heat_2021_2026.parquet](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/pit_flash_ir_industry_heat_2021_2026.parquet) 在 `trade_date <= '2024-12-31'` 共 `185,079` 行、`70` 列（`SW2` `131` 个、`SUB_THEME` `60` 个）。其中 `early_inst_golden_flag_t1 == 1`（`n=6,997`）对应 `SW2` 未来 `20d` 等权收益均值 `+1.01%`（对比基准 `+0.75%`），而 `retail_lag_z_t1 > 2.0`（`n=6,114`）未来 `5d` 跌至 `-0.01%`。另实测 `broker_report_avail_flag` 在 `<= 2024-12-31` 全为 `0`，因此 `S2_D2_08` 与 `S2_D4_08/09` 均已绑定 `ir_survey_fulltext_5y_pit.db` 与 `cninfo_ir_qa_5y_pit.db` 实时代理，且严守 `D8` 不抽取任何卖方目标价或评级。
+2. **体制与防守切换继承**：[pit_flash_ir_regime_daily_2021_2026.parquet](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/pit_flash_ir_regime_daily_2021_2026.parquet) 在 `<= 2024-12-31` 共 `969` 天（`UNIPOLAR_MAINLINE` `439` 天、`FAST_ROTATION` `239` 天）。防守域 `S2_D6` 完整嵌入 [chain_product_concept_rules.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/chain_product_concept_rules.json) 的 `<= 2024-12-31` 规律：科技高位早期破位切医药（`n=48`，胜率白酒 `64.6%`）、强刺激切回消费 `S1B` 门控、以及 `tmt20d <= -8%` 禁止追空并反向切回科技（`n=60` 医药胜率仅 `26.7%`）。
+3. **合规守则**：全部规则零 `akshare`/`yfinance`、全部 `SQLite` 声明 `mode=ro`、零 `2025–2026` 样本外泄漏、零个股名单硬编码。

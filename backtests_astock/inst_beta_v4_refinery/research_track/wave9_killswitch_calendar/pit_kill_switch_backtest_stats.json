@@ -1,0 +1,448 @@
+{
+  "generated_at": "2026-11-28 13:16:17",
+  "train_window": "2016-01-01 to 2024-12-31",
+  "universe_filter": "non-ST (isST==0), amt20_yi >= 2.0, buyable T+1 adj_open, T+61 <= 2024-12-31",
+  "baseline_2016_2024": {
+    "inst_obs_count": 1820402,
+    "crash_rate_le_minus20pct": 17.83,
+    "winner_obs_count_20d_grid": 5071
+  },
+  "baseline_2021_2024": {
+    "crash_rate_le_minus20pct": 18.93,
+    "winner_obs_count_20d_grid": 2915
+  },
+  "ks03_active_restock_control": {
+    "n_triggers": 4869,
+    "fwd60_exew_mean": 1.85,
+    "fwd60_exew_median": -1.81,
+    "left_tail_crash_rate": 15.86,
+    "baseline_crash_rate": 17.83,
+    "crash_lift": 0.889,
+    "winner_false_kill_rate": 4.79,
+    "winner_obs_total": 5071,
+    "winner_obs_killed": 243,
+    "baseline_exew_mean": -0.0
+  },
+  "ks12_notice_only_2021_2024": {
+    "n_triggers": 55,
+    "fwd60_exew_mean": -3.65,
+    "fwd60_exew_median": -8.11,
+    "left_tail_crash_rate": 29.09,
+    "baseline_crash_rate": 18.93,
+    "crash_lift": 1.537,
+    "winner_false_kill_rate": 0.07,
+    "winner_obs_total": 2915,
+    "winner_obs_killed": 2,
+    "baseline_exew_mean": 0.0
+  },
+  "ks14_120d_exew_pct": -1.45,
+  "rules": {
+    "KS_01": {
+      "coverage_start_date": "2016-01-01",
+      "before_exemption": {
+        "n_triggers": 9182,
+        "fwd60_exew_mean": -1.65,
+        "fwd60_exew_median": -4.79,
+        "left_tail_crash_rate": 21.79,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 1.222,
+        "winner_false_kill_rate": 8.12,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 412,
+        "baseline_exew_mean": -0.0
+      },
+      "after_exemption": {
+        "n_triggers": 6560,
+        "fwd60_exew_mean": -1.58,
+        "fwd60_exew_median": -4.81,
+        "left_tail_crash_rate": 22.5,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 1.262,
+        "winner_false_kill_rate": 5.56,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 282,
+        "baseline_exew_mean": -0.0
+      }
+    },
+    "KS_02": {
+      "coverage_start_date": "2016-01-01",
+      "before_exemption": {
+        "n_triggers": 6214,
+        "fwd60_exew_mean": 1.13,
+        "fwd60_exew_median": -3.27,
+        "left_tail_crash_rate": 18.44,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 1.034,
+        "winner_false_kill_rate": 7.38,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 374,
+        "baseline_exew_mean": -0.0
+      },
+      "after_exemption": {
+        "n_triggers": 202,
+        "fwd60_exew_mean": -2.86,
+        "fwd60_exew_median": -5.34,
+        "left_tail_crash_rate": 22.28,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 1.249,
+        "winner_false_kill_rate": 0.06,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 3,
+        "baseline_exew_mean": -0.0
+      }
+    },
+    "KS_03": {
+      "coverage_start_date": "2016-01-01",
+      "before_exemption": {
+        "n_triggers": 5100,
+        "fwd60_exew_mean": -1.93,
+        "fwd60_exew_median": -4.83,
+        "left_tail_crash_rate": 24.45,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 1.371,
+        "winner_false_kill_rate": 4.73,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 240,
+        "baseline_exew_mean": -0.0
+      },
+      "after_exemption": {
+        "n_triggers": 1841,
+        "fwd60_exew_mean": -1.84,
+        "fwd60_exew_median": -5.4,
+        "left_tail_crash_rate": 25.86,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 1.45,
+        "winner_false_kill_rate": 1.85,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 94,
+        "baseline_exew_mean": -0.0
+      }
+    },
+    "KS_04": {
+      "coverage_start_date": "2016-01-01",
+      "before_exemption": {
+        "n_triggers": 10153,
+        "fwd60_exew_mean": -1.19,
+        "fwd60_exew_median": -4.03,
+        "left_tail_crash_rate": 19.87,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 1.114,
+        "winner_false_kill_rate": 7.3,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 370,
+        "baseline_exew_mean": -0.0
+      },
+      "after_exemption": {
+        "n_triggers": 4510,
+        "fwd60_exew_mean": -1.99,
+        "fwd60_exew_median": -5.7,
+        "left_tail_crash_rate": 25.85,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 1.45,
+        "winner_false_kill_rate": 4.06,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 206,
+        "baseline_exew_mean": -0.0
+      }
+    },
+    "KS_05": {
+      "coverage_start_date": "2016-01-01",
+      "before_exemption": {
+        "n_triggers": 5669,
+        "fwd60_exew_mean": -1.69,
+        "fwd60_exew_median": -4.92,
+        "left_tail_crash_rate": 21.33,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 1.196,
+        "winner_false_kill_rate": 4.44,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 225,
+        "baseline_exew_mean": -0.0
+      },
+      "after_exemption": {
+        "n_triggers": 2841,
+        "fwd60_exew_mean": -2.06,
+        "fwd60_exew_median": -5.36,
+        "left_tail_crash_rate": 22.84,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 1.281,
+        "winner_false_kill_rate": 2.11,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 107,
+        "baseline_exew_mean": -0.0
+      }
+    },
+    "KS_06": {
+      "coverage_start_date": "2016-01-01",
+      "before_exemption": {
+        "n_triggers": 10057,
+        "fwd60_exew_mean": -0.72,
+        "fwd60_exew_median": -4.49,
+        "left_tail_crash_rate": 20.36,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 1.142,
+        "winner_false_kill_rate": 11.44,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 580,
+        "baseline_exew_mean": -0.0
+      },
+      "after_exemption": {
+        "n_triggers": 3035,
+        "fwd60_exew_mean": -2.3,
+        "fwd60_exew_median": -5.71,
+        "left_tail_crash_rate": 23.03,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 1.292,
+        "winner_false_kill_rate": 2.92,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 148,
+        "baseline_exew_mean": -0.0
+      }
+    },
+    "KS_08": {
+      "coverage_start_date": "2016-01-01",
+      "before_exemption": {
+        "n_triggers": 10510,
+        "fwd60_exew_mean": -0.16,
+        "fwd60_exew_median": -1.37,
+        "left_tail_crash_rate": 11.99,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 0.672,
+        "winner_false_kill_rate": 5.46,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 277,
+        "baseline_exew_mean": -0.0
+      },
+      "after_exemption": {
+        "n_triggers": 930,
+        "fwd60_exew_mean": -4.6,
+        "fwd60_exew_median": -6.99,
+        "left_tail_crash_rate": 29.78,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 1.67,
+        "winner_false_kill_rate": 1.03,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 52,
+        "baseline_exew_mean": -0.0
+      }
+    },
+    "KS_07": {
+      "coverage_start_date": "2016-01-01",
+      "before_exemption": {
+        "n_triggers": 7176,
+        "fwd60_exew_mean": -2.27,
+        "fwd60_exew_median": -5.32,
+        "left_tail_crash_rate": 23.34,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 1.309,
+        "winner_false_kill_rate": 5.94,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 301,
+        "baseline_exew_mean": -0.0
+      },
+      "after_exemption": {
+        "n_triggers": 2322,
+        "fwd60_exew_mean": -4.24,
+        "fwd60_exew_median": -7.62,
+        "left_tail_crash_rate": 27.86,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 1.563,
+        "winner_false_kill_rate": 1.99,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 101,
+        "baseline_exew_mean": -0.0
+      }
+    },
+    "KS_09": {
+      "coverage_start_date": "2021-01-01",
+      "before_exemption": {
+        "n_triggers": 223,
+        "fwd60_exew_mean": 1.74,
+        "fwd60_exew_median": -3.69,
+        "left_tail_crash_rate": 17.94,
+        "baseline_crash_rate": 18.93,
+        "crash_lift": 0.948,
+        "winner_false_kill_rate": 1.03,
+        "winner_obs_total": 2915,
+        "winner_obs_killed": 30,
+        "baseline_exew_mean": 0.0
+      },
+      "after_exemption": {
+        "n_triggers": 6,
+        "fwd60_exew_mean": -1.14,
+        "fwd60_exew_median": -1.42,
+        "left_tail_crash_rate": 0.0,
+        "baseline_crash_rate": 18.93,
+        "crash_lift": 0.0,
+        "winner_false_kill_rate": 0.07,
+        "winner_obs_total": 2915,
+        "winner_obs_killed": 2,
+        "baseline_exew_mean": 0.0
+      }
+    },
+    "KS_10": {
+      "coverage_start_date": "2021-01-01",
+      "before_exemption": {
+        "n_triggers": 2716,
+        "fwd60_exew_mean": 1.04,
+        "fwd60_exew_median": -4.38,
+        "left_tail_crash_rate": 20.36,
+        "baseline_crash_rate": 18.93,
+        "crash_lift": 1.076,
+        "winner_false_kill_rate": 9.02,
+        "winner_obs_total": 2915,
+        "winner_obs_killed": 263,
+        "baseline_exew_mean": 0.0
+      },
+      "after_exemption": {
+        "n_triggers": 525,
+        "fwd60_exew_mean": 1.09,
+        "fwd60_exew_median": -5.16,
+        "left_tail_crash_rate": 21.71,
+        "baseline_crash_rate": 18.93,
+        "crash_lift": 1.147,
+        "winner_false_kill_rate": 1.23,
+        "winner_obs_total": 2915,
+        "winner_obs_killed": 36,
+        "baseline_exew_mean": 0.0
+      }
+    },
+    "KS_11": {
+      "coverage_start_date": "2021-01-01",
+      "before_exemption": {
+        "n_triggers": 1291,
+        "fwd60_exew_mean": -1.95,
+        "fwd60_exew_median": -4.8,
+        "left_tail_crash_rate": 26.57,
+        "baseline_crash_rate": 18.93,
+        "crash_lift": 1.404,
+        "winner_false_kill_rate": 3.29,
+        "winner_obs_total": 2915,
+        "winner_obs_killed": 96,
+        "baseline_exew_mean": 0.0
+      },
+      "after_exemption": {
+        "n_triggers": 862,
+        "fwd60_exew_mean": -2.63,
+        "fwd60_exew_median": -5.27,
+        "left_tail_crash_rate": 27.49,
+        "baseline_crash_rate": 18.93,
+        "crash_lift": 1.453,
+        "winner_false_kill_rate": 1.75,
+        "winner_obs_total": 2915,
+        "winner_obs_killed": 51,
+        "baseline_exew_mean": 0.0
+      }
+    },
+    "KS_12": {
+      "coverage_start_date": "2016-01-01",
+      "before_exemption": {
+        "n_triggers": 901,
+        "fwd60_exew_mean": -5.31,
+        "fwd60_exew_median": -8.5,
+        "left_tail_crash_rate": 29.08,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 1.631,
+        "winner_false_kill_rate": 0.75,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 38,
+        "baseline_exew_mean": -0.0
+      },
+      "after_exemption": {
+        "n_triggers": 542,
+        "fwd60_exew_mean": -7.57,
+        "fwd60_exew_median": -10.55,
+        "left_tail_crash_rate": 35.24,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 1.976,
+        "winner_false_kill_rate": 0.2,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 10,
+        "baseline_exew_mean": -0.0
+      }
+    },
+    "KS_13": {
+      "coverage_start_date": "2021-01-01",
+      "before_exemption": {
+        "n_triggers": 272,
+        "fwd60_exew_mean": -1.8,
+        "fwd60_exew_median": -5.54,
+        "left_tail_crash_rate": 22.06,
+        "baseline_crash_rate": 18.93,
+        "crash_lift": 1.165,
+        "winner_false_kill_rate": 1.2,
+        "winner_obs_total": 2915,
+        "winner_obs_killed": 35,
+        "baseline_exew_mean": 0.0
+      },
+      "after_exemption": {
+        "n_triggers": 87,
+        "fwd60_exew_mean": -3.94,
+        "fwd60_exew_median": -6.88,
+        "left_tail_crash_rate": 26.44,
+        "baseline_crash_rate": 18.93,
+        "crash_lift": 1.397,
+        "winner_false_kill_rate": 0.51,
+        "winner_obs_total": 2915,
+        "winner_obs_killed": 15,
+        "baseline_exew_mean": 0.0
+      }
+    },
+    "KS_14": {
+      "coverage_start_date": "2016-01-01",
+      "before_exemption": {
+        "n_triggers": 2627,
+        "fwd60_exew_mean": 0.26,
+        "fwd60_exew_median": -3.12,
+        "left_tail_crash_rate": 15.11,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 0.848,
+        "winner_false_kill_rate": 1.74,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 88,
+        "baseline_exew_mean": -0.0
+      },
+      "after_exemption": {
+        "n_triggers": 244,
+        "fwd60_exew_mean": -1.54,
+        "fwd60_exew_median": -4.42,
+        "left_tail_crash_rate": 17.62,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 0.988,
+        "winner_false_kill_rate": 0.08,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 4,
+        "baseline_exew_mean": -0.0
+      }
+    },
+    "KS_15": {
+      "coverage_start_date": "2016-01-01",
+      "before_exemption": {
+        "n_triggers": 622,
+        "fwd60_exew_mean": -9.41,
+        "fwd60_exew_median": -11.65,
+        "left_tail_crash_rate": 41.0,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 2.299,
+        "winner_false_kill_rate": 0.14,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 7,
+        "baseline_exew_mean": -0.0
+      },
+      "after_exemption": {
+        "n_triggers": 427,
+        "fwd60_exew_mean": -15.13,
+        "fwd60_exew_median": -17.87,
+        "left_tail_crash_rate": 53.4,
+        "baseline_crash_rate": 17.83,
+        "crash_lift": 2.994,
+        "winner_false_kill_rate": 0.04,
+        "winner_obs_total": 5071,
+        "winner_obs_killed": 2,
+        "baseline_exew_mean": -0.0
+      }
+    }
+  },
+  "eval_peak_rss_mb": 1271.8,
+  "elapsed_sec": 6.5
+}

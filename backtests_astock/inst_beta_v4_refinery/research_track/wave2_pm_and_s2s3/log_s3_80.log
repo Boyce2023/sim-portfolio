@@ -1,0 +1,8 @@
+已完成 Wave 2 交付件 3：在严格 `<= 2024-12-31` `PIT（点时点）` 约束下写出 `S3_MainTrendLeader` 的 80 个正交可编程因子与设计笔记，已通过 `/opt/homebrew/bin/python3.13 -m json.tool` 与全字段断言校验。
+
+- 因子库：[s3_maintrend_hypotheses_80.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave2_pm_and_s2s3/s3_maintrend_hypotheses_80.json)（总计 `80` 条，8 个正交域每域精确 `10` 条；`P0` `60` 条、`P1` `20` 条；`all` `42` 条、`continuation_flagship` `13` 条、`anti_old_king` `13` 条、`track_switch_newface` `12` 条）。
+- 设计笔记：[s3_maintrend_design_notes.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave2_pm_and_s2s3/s3_maintrend_design_notes.md)（归纳了 `<= 2024-12-31` 实证底座：换道拐点 `277` 次、延续龙头 `551` 次、以及 `2021-Q3` 至 `2023-Q1` 光伏锂电公募抱团从 `208` 人次塌陷至 `25` 人次的反旧王硬过滤门）。
+
+硬约束核验结果：
+1. 全库仅引用已核验的本地表与精确列名（[top50_pm_quarterly_consensus_2016_2026.parquet](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v3_pm_reflection_20261127/top50_pm_quarterly_consensus_2016_2026.parquet) 严格锁定 `pool_type == 'prev_year_top50_pit'` 与 `pit_avail_date <= '2024-12-31'`，[pit_flash_ir_industry_heat_2021_2026.parquet](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/pit_flash_ir_industry_heat_2021_2026.parquet) 仅取 `trade_date <= T-1`，美股 [xbrl_master_pit_2009_2026.parquet](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtest/2026-11-09-us-earnings-macro-30y/data/xbrl_master_pit_2009_2026.parquet) 仅按 `filed <= T-1` 截断）。
+2. 所有 SQLite 检索规则均要求 `mode=ro`（`uri=True`），零 `akshare`/`yfinance`，零卖方目标价（`PEG` 仅用 `G1`/`G3`），零 2025 至 2026 样本外泄漏，零事后股票名单硬编码。

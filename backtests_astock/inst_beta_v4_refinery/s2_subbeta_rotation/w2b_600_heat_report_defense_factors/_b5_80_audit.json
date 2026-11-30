@@ -1,0 +1,725 @@
+{
+  "total_encoded": 80,
+  "audit": [
+    {
+      "factor_id": "S2_D1_01",
+      "factor": "b5_S2_D1_01",
+      "domain": "S2_D1_regime_unipolar_vs_fastrot",
+      "name": "Unipolar_Mainline_Text_Regime_Score",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "UNIPOLAR_MAINLINE favors mainline cohort; negative flips off chase"
+    },
+    {
+      "factor_id": "S2_D1_02",
+      "factor": "b5_S2_D1_02",
+      "domain": "S2_D1_regime_unipolar_vs_fastrot",
+      "name": "SW2_Heat_HHI_Concentration_Ratio",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "SW2 heat HHI concentration ratio x mainline cohort"
+    },
+    {
+      "factor_id": "S2_D1_03",
+      "factor": "b5_S2_D1_03",
+      "domain": "S2_D1_regime_unipolar_vs_fastrot",
+      "name": "Top3_Theme_Jaccard_Persistence",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Top3 theme Jaccard persistence x mainline cohort"
+    },
+    {
+      "factor_id": "S2_D1_04",
+      "factor": "b5_S2_D1_04",
+      "domain": "S2_D1_regime_unipolar_vs_fastrot",
+      "name": "Leader_Turnover_Churn_FastRot_Flag",
+      "expected_direction": "negative",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "FastRot churn gate penalizes extended chasing (negative direction)"
+    },
+    {
+      "factor_id": "S2_D1_07",
+      "factor": "b5_S2_D1_07",
+      "domain": "S2_D1_regime_unipolar_vs_fastrot",
+      "name": "Theme_Heat_Entropy_Normalized_20d",
+      "expected_direction": "negative",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Elevated theme heat entropy penalizes multi-week breakout chase"
+    },
+    {
+      "factor_id": "S2_D1_08",
+      "factor": "b5_S2_D1_08",
+      "domain": "S2_D1_regime_unipolar_vs_fastrot",
+      "name": "Empirical_Theme_HalfLife_Decay_Days",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Empirical theme half-life decay x mainline cohort"
+    },
+    {
+      "factor_id": "S2_D1_09",
+      "factor": "b5_S2_D1_09",
+      "domain": "S2_D1_regime_unipolar_vs_fastrot",
+      "name": "Surging_Theme_Count_Dispersion_Gate",
+      "expected_direction": "negative",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Surging theme count dispersion gate penalizes chase"
+    },
+    {
+      "factor_id": "S2_D1_10",
+      "factor": "b5_S2_D1_10",
+      "domain": "S2_D1_regime_unipolar_vs_fastrot",
+      "name": "Shrinking_Turnover_FastRot_Tactical_Gate",
+      "expected_direction": "negative",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Shrinking turnover fast-rot tactical gate penalizes chase"
+    },
+    {
+      "factor_id": "S2_D2_01",
+      "factor": "b5_S2_D2_01",
+      "domain": "S2_D2_inst_lead_retail_lag_heat",
+      "name": "Inst_Lead_Minus_Retail_Lag_Spread",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "inst_lead_minus_retail_lag_t1 directly"
+    },
+    {
+      "factor_id": "S2_D2_02",
+      "factor": "b5_S2_D2_02",
+      "domain": "S2_D2_inst_lead_retail_lag_heat",
+      "name": "Early_Inst_Golden_Flag_Signal",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "early_inst_golden_flag_t1 * (inst_rk_lag1 - retail_rk_lag1)"
+    },
+    {
+      "factor_id": "S2_D2_03",
+      "factor": "b5_S2_D2_03",
+      "domain": "S2_D2_inst_lead_retail_lag_heat",
+      "name": "Flash_X_IR_Dual_Resonance",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "flash_x_ir_resonance_t1"
+    },
+    {
+      "factor_id": "S2_D2_04",
+      "factor": "b5_S2_D2_04",
+      "domain": "S2_D2_inst_lead_retail_lag_heat",
+      "name": "Overnight_BMO_Flash_Burst_Lead",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Overnight/BMO flash burst lead"
+    },
+    {
+      "factor_id": "S2_D2_05",
+      "factor": "b5_S2_D2_05",
+      "domain": "S2_D2_inst_lead_retail_lag_heat",
+      "name": "IR_Surge_Z60_And_20v60_Accel",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "IR surge Z60 + 20v60 share accel"
+    },
+    {
+      "factor_id": "S2_D2_06",
+      "factor": "b5_S2_D2_06",
+      "domain": "S2_D2_inst_lead_retail_lag_heat",
+      "name": "DeDrifted_Mainline_20d_Z120_Impulse",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "De-drifted mainline 20d z120 impulse"
+    },
+    {
+      "factor_id": "S2_D2_07",
+      "factor": "b5_S2_D2_07",
+      "domain": "S2_D2_inst_lead_retail_lag_heat",
+      "name": "SW2_Flash_Top3_Streak_Momentum",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "SW2 flash top3 streak momentum"
+    },
+    {
+      "factor_id": "S2_D2_08",
+      "factor": "b5_S2_D2_08",
+      "domain": "S2_D2_inst_lead_retail_lag_heat",
+      "name": "Broker_Survey_Lead_Proxy_vs_Retail_Lag",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Broker/survey lead z minus retail lag z"
+    },
+    {
+      "factor_id": "S2_D2_09",
+      "factor": "b5_S2_D2_09",
+      "domain": "S2_D2_inst_lead_retail_lag_heat",
+      "name": "Retail_Lag_BlowOff_Exit_Trigger",
+      "expected_direction": "negative",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Retail lag blowoff climax exit trigger (negative)"
+    },
+    {
+      "factor_id": "S2_D2_10",
+      "factor": "b5_S2_D2_10",
+      "domain": "S2_D2_inst_lead_retail_lag_heat",
+      "name": "Retail_Crowding_Overheat_Velocity_Veto",
+      "expected_direction": "negative",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Retail crowding overheat velocity veto (negative)"
+    },
+    {
+      "factor_id": "S2_D1_05",
+      "factor": "b5_S2_D1_05",
+      "domain": "S2_D1_regime_unipolar_vs_fastrot",
+      "name": "Top2_SW2_Turnover_Share_Concentration",
+      "expected_direction": "positive",
+      "era_scope": "10y_full",
+      "cs_mapping": "Top2 SW2 turnover share concentration x mainline cohort"
+    },
+    {
+      "factor_id": "S2_D1_06",
+      "factor": "b5_S2_D1_06",
+      "domain": "S2_D1_regime_unipolar_vs_fastrot",
+      "name": "Cross_SW2_Return_Dispersion_10d",
+      "expected_direction": "positive",
+      "era_scope": "10y_full",
+      "cs_mapping": "Cross-SW2 10d return dispersion / ew_vol x mainline cohort"
+    },
+    {
+      "factor_id": "S2_D5_01",
+      "factor": "b5_S2_D5_01",
+      "domain": "S2_D5_subsector_diffusion_catchup",
+      "name": "Flagship_Breakout_Follower_Lag_Spread",
+      "expected_direction": "positive",
+      "era_scope": "10y_full",
+      "cs_mapping": "Flagship >=15% 10d breakout minus stock 10d ret"
+    },
+    {
+      "factor_id": "S2_D5_02",
+      "factor": "b5_S2_D5_02",
+      "domain": "S2_D5_subsector_diffusion_catchup",
+      "name": "Leader_To_Follower_MV_Elasticity_3x10x",
+      "expected_direction": "positive",
+      "era_scope": "10y_full",
+      "cs_mapping": "Leader-to-follower 3x..10x MV elasticity & >=25yi"
+    },
+    {
+      "factor_id": "S2_D5_03",
+      "factor": "b5_S2_D5_03",
+      "domain": "S2_D5_subsector_diffusion_catchup",
+      "name": "Follower_Rel_Lag_With_Volume_Breakout",
+      "expected_direction": "positive",
+      "era_scope": "10y_full",
+      "cs_mapping": "Follower relative 10d lag + >=1.8x volume up breakout"
+    },
+    {
+      "factor_id": "S2_D5_04",
+      "factor": "b5_S2_D5_04",
+      "domain": "S2_D5_subsector_diffusion_catchup",
+      "name": "SW2_Breadth_Diffusion_Wave2_Slope",
+      "expected_direction": "positive",
+      "era_scope": "10y_full",
+      "cs_mapping": "SW2 Wave-2 breadth 20%-55% slope"
+    },
+    {
+      "factor_id": "S2_D5_05",
+      "factor": "b5_S2_D5_05",
+      "domain": "S2_D5_subsector_diffusion_catchup",
+      "name": "Subsector_Bottleneck_Valuation_Discount",
+      "expected_direction": "positive",
+      "era_scope": "10y_full",
+      "cs_mapping": "Subsector bottleneck PIT PS discount vs flagship"
+    },
+    {
+      "factor_id": "S2_D5_09",
+      "factor": "b5_S2_D5_09",
+      "domain": "S2_D5_subsector_diffusion_catchup",
+      "name": "Margin_Buying_Rotation_To_Wave2_Laggard",
+      "expected_direction": "positive",
+      "era_scope": "10y_full",
+      "cs_mapping": "Stock vs flagship 5d margin net-buy intensity"
+    },
+    {
+      "factor_id": "S2_D7_01",
+      "factor": "b5_S2_D7_01",
+      "domain": "S2_D7_rotation_micro_and_exit",
+      "name": "Healthy_Breakout_No_OneWord_Lockup_Gate",
+      "expected_direction": "positive",
+      "era_scope": "10y_full",
+      "cs_mapping": "Healthy bullish candle 2%-18% turnover ex one-word YZ"
+    },
+    {
+      "factor_id": "S2_D7_02",
+      "factor": "b5_S2_D7_02",
+      "domain": "S2_D7_rotation_micro_and_exit",
+      "name": "First_Pullback_To_MA5_MA10_Shrinking_Vol",
+      "expected_direction": "positive",
+      "era_scope": "10y_full",
+      "cs_mapping": "First pullback to rising MA5/MA10 with shrinking vol"
+    },
+    {
+      "factor_id": "S2_D7_04",
+      "factor": "b5_S2_D7_04",
+      "domain": "S2_D7_rotation_micro_and_exit",
+      "name": "Upper_Shadow_Shooting_Star_Distribution_Veto",
+      "expected_direction": "negative",
+      "era_scope": "10y_full",
+      "cs_mapping": "Upper shadow >=60% + >=2.5x vol distribution veto (negative)"
+    },
+    {
+      "factor_id": "S2_D7_06",
+      "factor": "b5_S2_D7_06",
+      "domain": "S2_D7_rotation_micro_and_exit",
+      "name": "Sector_Failure_Breadth_Collapse_FastCut",
+      "expected_direction": "negative",
+      "era_scope": "10y_full",
+      "cs_mapping": "Sector failure breadth collapse or flagship -7% cut (negative)"
+    },
+    {
+      "factor_id": "S2_D7_07",
+      "factor": "b5_S2_D7_07",
+      "domain": "S2_D7_rotation_micro_and_exit",
+      "name": "ATR_Trailing_Profit_Lock_And_MA10_Stop",
+      "expected_direction": "negative",
+      "era_scope": "10y_full",
+      "cs_mapping": "2-day close below MA10 structural breakdown cut (negative)"
+    },
+    {
+      "factor_id": "S2_D7_10",
+      "factor": "b5_S2_D7_10",
+      "domain": "S2_D7_rotation_micro_and_exit",
+      "name": "20cm_ChiNext_Star_Elasticity_Scaler",
+      "expected_direction": "positive",
+      "era_scope": "10y_full",
+      "cs_mapping": "20cm ChiNext/STAR elasticity scaler"
+    },
+    {
+      "factor_id": "S2_D6_01",
+      "factor": "b5_S2_D6_01",
+      "domain": "S2_D6_tech_crash_defensive_switch",
+      "name": "Crowded_Tech_Early_Break_Trigger",
+      "expected_direction": "positive",
+      "era_scope": "10y_full",
+      "cs_mapping": "Crowded tech early break trigger -> Pharma preference"
+    },
+    {
+      "factor_id": "S2_D6_02",
+      "factor": "b5_S2_D6_02",
+      "domain": "S2_D6_tech_crash_defensive_switch",
+      "name": "Pharma_vs_Baijiu_Cons_Rel_Flow_Spread",
+      "expected_direction": "positive",
+      "era_scope": "10y_full",
+      "cs_mapping": "Pharma vs Baijiu/Cons relative flow spread -> Pharma"
+    },
+    {
+      "factor_id": "S2_D6_03",
+      "factor": "b5_S2_D6_03",
+      "domain": "S2_D6_tech_crash_defensive_switch",
+      "name": "Pharma_Fund_Underweight_5y_Contrarian",
+      "expected_direction": "positive",
+      "era_scope": "10y_full",
+      "cs_mapping": "Pharma fund underweight 5y contrarian"
+    },
+    {
+      "factor_id": "S2_D6_07",
+      "factor": "b5_S2_D6_07",
+      "domain": "S2_D6_tech_crash_defensive_switch",
+      "name": "Systemic_Liquidity_Panic_CSI_Div_Floor",
+      "expected_direction": "negative",
+      "era_scope": "10y_full",
+      "cs_mapping": "Systemic liquidity panic -> exit Pharma to CSI Div (negative for Pharma)"
+    },
+    {
+      "factor_id": "S2_D6_08",
+      "factor": "b5_S2_D6_08",
+      "domain": "S2_D6_tech_crash_defensive_switch",
+      "name": "Late_Stage_TMT_Neg8_Oversold_Trap_Veto",
+      "expected_direction": "negative",
+      "era_scope": "10y_full",
+      "cs_mapping": "Late-stage TMT -8% trap veto: penalize Pharma & favor TMT"
+    },
+    {
+      "factor_id": "S2_D6_09",
+      "factor": "b5_S2_D6_09",
+      "domain": "S2_D6_tech_crash_defensive_switch",
+      "name": "Pharma_Excess_Over_TMT_Peak_Reversal_Back_Tech",
+      "expected_direction": "positive",
+      "era_scope": "10y_full",
+      "cs_mapping": "Pharma excess peak + TMT selling exhaustion -> rotate back to Tech"
+    },
+    {
+      "factor_id": "S2_D3_01",
+      "factor": "b5_S2_D3_01",
+      "domain": "S2_D3_concept_first_inclusion",
+      "name": "True_First_Inclusion_250d_Novelty_Flag",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "True first concept inclusion after >=250d absence"
+    },
+    {
+      "factor_id": "S2_D3_02",
+      "factor": "b5_S2_D3_02",
+      "domain": "S2_D3_concept_first_inclusion",
+      "name": "First_Inclusion_SweetSpot_T0_T15_Window",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "T+0..T+15 sweet-spot x >=1.8x volume"
+    },
+    {
+      "factor_id": "S2_D3_03",
+      "factor": "b5_S2_D3_03",
+      "domain": "S2_D3_concept_first_inclusion",
+      "name": "First_Inclusion_LHB_Inst_NonLhasa_Quality",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "First inclusion x LHB inst net>0 & Lhasa<35%"
+    },
+    {
+      "factor_id": "S2_D3_04",
+      "factor": "b5_S2_D3_04",
+      "domain": "S2_D3_concept_first_inclusion",
+      "name": "Fresh_Theme_Cohort_Breadth_Resonance",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Fresh theme cohort 5d breadth x amount share"
+    },
+    {
+      "factor_id": "S2_D3_05",
+      "factor": "b5_S2_D3_05",
+      "domain": "S2_D3_concept_first_inclusion",
+      "name": "Concept_Inclusion_With_SW2_Heat_Sync",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "First inclusion x SW2 heat >=1.0z & inst_lead > retail_lag"
+    },
+    {
+      "factor_id": "S2_D3_06",
+      "factor": "b5_S2_D3_06",
+      "domain": "S2_D3_concept_first_inclusion",
+      "name": "First_Inclusion_With_45d_IR_Notice_Confirm",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "First inclusion x 45d net IR+Notice confirm"
+    },
+    {
+      "factor_id": "S2_D3_07",
+      "factor": "b5_S2_D3_07",
+      "domain": "S2_D3_concept_first_inclusion",
+      "name": "Serial_Concept_Collector_Over18_Veto",
+      "expected_direction": "negative",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Serial >18 concepts collector w/o product match veto (negative)"
+    },
+    {
+      "factor_id": "S2_D3_08",
+      "factor": "b5_S2_D3_08",
+      "domain": "S2_D3_concept_first_inclusion",
+      "name": "Concept_Focus_Purity_Le12_Bonus",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Concept focus <=12 purity bonus"
+    },
+    {
+      "factor_id": "S2_D3_09",
+      "factor": "b5_S2_D3_09",
+      "domain": "S2_D3_concept_first_inclusion",
+      "name": "One_Day_Trip_Fade_Recidivist_Veto",
+      "expected_direction": "negative",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Habitual 1-day-trip fade recidivist veto (negative)"
+    },
+    {
+      "factor_id": "S2_D3_10",
+      "factor": "b5_S2_D3_10",
+      "domain": "S2_D3_concept_first_inclusion",
+      "name": "Stale_Inclusion_Decay_Post25d_Exit",
+      "expected_direction": "negative",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Stale post-25d decay without new notice/product upgrade (negative)"
+    },
+    {
+      "factor_id": "S2_D4_01",
+      "factor": "b5_S2_D4_01",
+      "domain": "S2_D4_product_ir_authenticity",
+      "name": "Product_Revenue_HHI_Top2_Purity",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Product top-2 revenue HHI purity"
+    },
+    {
+      "factor_id": "S2_D4_02",
+      "factor": "b5_S2_D4_02",
+      "domain": "S2_D4_product_ir_authenticity",
+      "name": "New_Product_Split_Emergence_Event",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "New product line breakout >=25% GM & <=120d"
+    },
+    {
+      "factor_id": "S2_D4_03",
+      "factor": "b5_S2_D4_03",
+      "domain": "S2_D4_product_ir_authenticity",
+      "name": "GM_RD_Capex_CoExpansion_Score",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "GM+RD+CapEx+ContractLiab co-expansion [0..4]"
+    },
+    {
+      "factor_id": "S2_D4_04",
+      "factor": "b5_S2_D4_04",
+      "domain": "S2_D4_product_ir_authenticity",
+      "name": "Trading_PassThrough_Trap_Veto",
+      "expected_direction": "negative",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Trading pass-through trap veto (negative)"
+    },
+    {
+      "factor_id": "S2_D4_05",
+      "factor": "b5_S2_D4_05",
+      "domain": "S2_D4_product_ir_authenticity",
+      "name": "IR_Hard_Verify_Net_Score_Decay30d",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "IR hard verify net score 30d decay (negation guarded)"
+    },
+    {
+      "factor_id": "S2_D4_06",
+      "factor": "b5_S2_D4_06",
+      "domain": "S2_D4_product_ir_authenticity",
+      "name": "Notice_Major_Contract_Cert_Pulse_60d",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Notice major contract 60d pulse minus 40*toxic"
+    },
+    {
+      "factor_id": "S2_D4_07",
+      "factor": "b5_S2_D4_07",
+      "domain": "S2_D4_product_ir_authenticity",
+      "name": "Negated_Hard_Claim_Trap_Flag",
+      "expected_direction": "negative",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Negated hard-claim trap count (negative)"
+    },
+    {
+      "factor_id": "S2_D4_08",
+      "factor": "b5_S2_D4_08",
+      "domain": "S2_D4_product_ir_authenticity",
+      "name": "First_Time_Broker_Coverage_Inflection",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "First-time >=3 broker coverage inflection"
+    },
+    {
+      "factor_id": "S2_D4_09",
+      "factor": "b5_S2_D4_09",
+      "domain": "S2_D4_product_ir_authenticity",
+      "name": "Broker_Survey_Theme_Migration_Rate",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Broker/IR title migration rate 30d vs 180d"
+    },
+    {
+      "factor_id": "S2_D4_10",
+      "factor": "b5_S2_D4_10",
+      "domain": "S2_D4_product_ir_authenticity",
+      "name": "Composite_S2_Authenticity_Band_Gate",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Composite S2 Authenticity band [52..71 or early >=72]"
+    },
+    {
+      "factor_id": "S2_D5_06",
+      "factor": "b5_S2_D5_06",
+      "domain": "S2_D5_subsector_diffusion_catchup",
+      "name": "Chain_Upstream_Downstream_Echo_Lag",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Upstream lagged heat z x downstream surge"
+    },
+    {
+      "factor_id": "S2_D5_07",
+      "factor": "b5_S2_D5_07",
+      "domain": "S2_D5_subsector_diffusion_catchup",
+      "name": "Top50_PM_CrossOver_Diffusion_Signal",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Top50 PM flagship crossover x new_add/LHB_inst"
+    },
+    {
+      "factor_id": "S2_D5_08",
+      "factor": "b5_S2_D5_08",
+      "domain": "S2_D5_subsector_diffusion_catchup",
+      "name": "Follower_ZT_FirstBoard_Echo_After_Leader",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Follower clean first ZT within 3d of flagship >=2 board"
+    },
+    {
+      "factor_id": "S2_D5_10",
+      "factor": "b5_S2_D5_10",
+      "domain": "S2_D5_subsector_diffusion_catchup",
+      "name": "Late_Wave4_Crowded_Diffusion_Veto",
+      "expected_direction": "negative",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Late Wave-4 crowded <25yi unverified veto (negative)"
+    },
+    {
+      "factor_id": "S2_D6_04",
+      "factor": "b5_S2_D6_04",
+      "domain": "S2_D6_tech_crash_defensive_switch",
+      "name": "Pharma_BD_NMPA_Catalyst_Over_VBP_Score",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Pharma BD/NMPA catalyst over VBP score"
+    },
+    {
+      "factor_id": "S2_D6_05",
+      "factor": "b5_S2_D6_05",
+      "domain": "S2_D6_tech_crash_defensive_switch",
+      "name": "Pharma_AntiPolicy_2p5Sigma_Veto",
+      "expected_direction": "negative",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Pharma anti-policy >=2.5sigma circuit-breaker veto"
+    },
+    {
+      "factor_id": "S2_D6_06",
+      "factor": "b5_S2_D6_06",
+      "domain": "S2_D6_tech_crash_defensive_switch",
+      "name": "Macro_CPI_Weakness_vs_Stimulus_Cons_Override",
+      "expected_direction": "negative",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Macro stimulus/CPI consumer override over Pharma"
+    },
+    {
+      "factor_id": "S2_D6_10",
+      "factor": "b5_S2_D6_10",
+      "domain": "S2_D6_tech_crash_defensive_switch",
+      "name": "Tech_Reignite_MA20_Reclaim_Confirmation",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Tech reignite MA20 reclaim + wire/IR + Pharma break confirmation"
+    },
+    {
+      "factor_id": "S2_D7_03",
+      "factor": "b5_S2_D7_03",
+      "domain": "S2_D7_rotation_micro_and_exit",
+      "name": "Clean_Seal_Quality_20cm_10cm_Liquidity",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Clean seal <=2 opens <=14:00 & >=300M RMB liquidity"
+    },
+    {
+      "factor_id": "S2_D7_05",
+      "factor": "b5_S2_D7_05",
+      "domain": "S2_D7_rotation_micro_and_exit",
+      "name": "LHB_Lhasa_Retail_Dominance_Exit_Flag",
+      "expected_direction": "negative",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "LHB Lhasa >=45% & inst_net <=0 exit flag (negative)"
+    },
+    {
+      "factor_id": "S2_D7_08",
+      "factor": "b5_S2_D7_08",
+      "domain": "S2_D7_rotation_micro_and_exit",
+      "name": "Time_Decay_No_FollowThrough_10d_Exit",
+      "expected_direction": "negative",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "10d lag behind SW2 as heat cools exit (negative)"
+    },
+    {
+      "factor_id": "S2_D7_09",
+      "factor": "b5_S2_D7_09",
+      "domain": "S2_D7_rotation_micro_and_exit",
+      "name": "Toxic_Notice_And_Insider_Reduce_Instant_Exit",
+      "expected_direction": "negative",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "24h toxic notice & insider reduce instant exit (negative)"
+    },
+    {
+      "factor_id": "S2_D8_01",
+      "factor": "b5_S2_D8_01",
+      "domain": "S2_D8_nonlinear_resonances_s2",
+      "name": "Golden_S2_Four_Pillar_Ignition",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Golden S2 4-pillar ignition"
+    },
+    {
+      "factor_id": "S2_D8_02",
+      "factor": "b5_S2_D8_02",
+      "domain": "S2_D8_nonlinear_resonances_s2",
+      "name": "Unipolar_Opportunity_Year_Wave2_Punch",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Unipolar opportunity year Wave-2 punch"
+    },
+    {
+      "factor_id": "S2_D8_03",
+      "factor": "b5_S2_D8_03",
+      "domain": "S2_D8_nonlinear_resonances_s2",
+      "name": "FastRot_Sniper_SmallPosition_Gate",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "FastRot sniper >=60 auth + >=1.5 LMR + pullback"
+    },
+    {
+      "factor_id": "S2_D8_04",
+      "factor": "b5_S2_D8_04",
+      "domain": "S2_D8_nonlinear_resonances_s2",
+      "name": "FastRot_False_Breakout_Trap_Veto",
+      "expected_direction": "negative",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "FastRot false breakout >=2.2x vol chase trap veto (negative)"
+    },
+    {
+      "factor_id": "S2_D8_05",
+      "factor": "b5_S2_D8_05",
+      "domain": "S2_D8_nonlinear_resonances_s2",
+      "name": "Inst_Lead_X_First_Broker_Survey_X_New_Split",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Inst lead x first broker survey x new product split"
+    },
+    {
+      "factor_id": "S2_D8_06",
+      "factor": "b5_S2_D8_06",
+      "domain": "S2_D8_nonlinear_resonances_s2",
+      "name": "Tech_Crash_To_Authentic_Pharma_BD_Combo",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Tech crash -> authentic BD/NMPA Pharma combo"
+    },
+    {
+      "factor_id": "S2_D8_07",
+      "factor": "b5_S2_D8_07",
+      "domain": "S2_D8_nonlinear_resonances_s2",
+      "name": "Oversold_Rebound_Back_To_Tech_Bottleneck",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Oversold rebound back to >=60-auth Tech bottleneck"
+    },
+    {
+      "factor_id": "S2_D8_08",
+      "factor": "b5_S2_D8_08",
+      "domain": "S2_D8_nonlinear_resonances_s2",
+      "name": "LHB_Inst_X_IR_Hard_Verify_X_No_Retail_Blowoff",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "LHB inst x IR hard verify x uncrowded retail"
+    },
+    {
+      "factor_id": "S2_D8_09",
+      "factor": "b5_S2_D8_09",
+      "domain": "S2_D8_nonlinear_resonances_s2",
+      "name": "Retail_Climax_Plus_Upper_Wick_Exit_Override",
+      "expected_direction": "negative",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "Retail climax + upper wick / Lhasa distribution exit (negative)"
+    },
+    {
+      "factor_id": "S2_D8_10",
+      "factor": "b5_S2_D8_10",
+      "domain": "S2_D8_nonlinear_resonances_s2",
+      "name": "S2_To_S3_Graduation_Handoff_Trigger",
+      "expected_direction": "positive",
+      "era_scope": "2021_plus_only",
+      "cs_mapping": "S2-to-S3 graduation readiness >=72 auth & >=60yi"
+    }
+  ]
+}

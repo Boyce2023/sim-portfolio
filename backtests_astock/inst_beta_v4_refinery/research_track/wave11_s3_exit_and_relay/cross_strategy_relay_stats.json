@@ -1,0 +1,3417 @@
+{
+  "metadata": {
+    "deliverable": "Wave11_Task11B_Cross_Strategy_Relay_Stats",
+    "generated_at": "2026-11-28 14:01:13",
+    "train_window": "2016-01-04 to 2024-12-31 (strict PIT, t+H <= 2024-12-31)",
+    "blind_oos_window": "2025-01-02 to 2026-11-27 (non-tuned check)",
+    "eval_peak_rss_mb": 822.3,
+    "elapsed_sec": 4.9,
+    "pit_compliance": {
+      "zero_akshare_yfinance": true,
+      "sqlite_mode_ro": true,
+      "zero_d8_sellside_ratings": true,
+      "friction_rt_bps": 30,
+      "isolation_from_v22_youzi": true
+    }
+  },
+  "study1_post_bottom_relay_anatomy": {
+    "train_2016_2024": {
+      "summary": {
+        "csi300_bench": {
+          "D0_10": {
+            "n_eps": 7,
+            "mean_pct": 6.88
+          },
+          "D11_20": {
+            "n_eps": 7,
+            "mean_pct": 1.01
+          },
+          "D21_45": {
+            "n_eps": 7,
+            "mean_pct": 3.97
+          },
+          "D46_90": {
+            "n_eps": 6,
+            "mean_pct": 4.58
+          },
+          "D91_120": {
+            "n_eps": 6,
+            "mean_pct": 0.39
+          }
+        },
+        "S1_OVERSOLD": {
+          "D0_10": {
+            "n": 37,
+            "raw_mean_pct": 9.85,
+            "excess_csi300_pct": 2.91,
+            "win_rate_pct": 78.4,
+            "excess_win_rate_pct": 64.9
+          },
+          "D11_20": {
+            "n": 46,
+            "raw_mean_pct": -2.07,
+            "excess_csi300_pct": -3.06,
+            "win_rate_pct": 41.3,
+            "excess_win_rate_pct": 34.8
+          },
+          "D21_45": {
+            "n": 38,
+            "raw_mean_pct": 6.03,
+            "excess_csi300_pct": 2.45,
+            "win_rate_pct": 50.0,
+            "excess_win_rate_pct": 44.7
+          },
+          "D46_90": {
+            "n": 29,
+            "raw_mean_pct": 1.2,
+            "excess_csi300_pct": -0.98,
+            "win_rate_pct": 41.4,
+            "excess_win_rate_pct": 34.5
+          },
+          "D91_120": {
+            "n": 28,
+            "raw_mean_pct": -5.9,
+            "excess_csi300_pct": -7.58,
+            "win_rate_pct": 35.7,
+            "excess_win_rate_pct": 17.9
+          }
+        },
+        "S2_ROTATION": {
+          "D0_10": {
+            "n": 10,
+            "raw_mean_pct": 1.63,
+            "excess_csi300_pct": -1.94,
+            "win_rate_pct": 80.0,
+            "excess_win_rate_pct": 20.0
+          },
+          "D11_20": {
+            "n": 13,
+            "raw_mean_pct": 3.29,
+            "excess_csi300_pct": 1.77,
+            "win_rate_pct": 84.6,
+            "excess_win_rate_pct": 84.6
+          },
+          "D21_45": {
+            "n": 21,
+            "raw_mean_pct": 1.43,
+            "excess_csi300_pct": -5.26,
+            "win_rate_pct": 57.1,
+            "excess_win_rate_pct": 19.0
+          },
+          "D46_90": {
+            "n": 17,
+            "raw_mean_pct": -2.17,
+            "excess_csi300_pct": 0.93,
+            "win_rate_pct": 29.4,
+            "excess_win_rate_pct": 41.2
+          },
+          "D91_120": {
+            "n": 7,
+            "raw_mean_pct": -0.34,
+            "excess_csi300_pct": 6.88,
+            "win_rate_pct": 42.9,
+            "excess_win_rate_pct": 71.4
+          }
+        },
+        "S3_MAINTREND": {
+          "D0_10": {
+            "n": 19,
+            "raw_mean_pct": 9.66,
+            "excess_csi300_pct": 0.07,
+            "win_rate_pct": 84.2,
+            "excess_win_rate_pct": 52.6
+          },
+          "D11_20": {
+            "n": 31,
+            "raw_mean_pct": 3.86,
+            "excess_csi300_pct": 2.32,
+            "win_rate_pct": 71.0,
+            "excess_win_rate_pct": 54.8
+          },
+          "D21_45": {
+            "n": 45,
+            "raw_mean_pct": 8.49,
+            "excess_csi300_pct": 3.85,
+            "win_rate_pct": 60.0,
+            "excess_win_rate_pct": 53.3
+          },
+          "D46_90": {
+            "n": 29,
+            "raw_mean_pct": -0.97,
+            "excess_csi300_pct": 0.06,
+            "win_rate_pct": 27.6,
+            "excess_win_rate_pct": 37.9
+          },
+          "D91_120": {
+            "n": 41,
+            "raw_mean_pct": -4.16,
+            "excess_csi300_pct": -3.23,
+            "win_rate_pct": 34.1,
+            "excess_win_rate_pct": 31.7
+          }
+        },
+        "PHARMA_DEF": {
+          "D0_10": {
+            "n": 56,
+            "raw_mean_pct": 8.41,
+            "excess_csi300_pct": 1.53,
+            "win_rate_pct": 91.1,
+            "excess_win_rate_pct": 64.3
+          },
+          "D11_20": {
+            "n": 42,
+            "raw_mean_pct": 0.1,
+            "excess_csi300_pct": -0.95,
+            "win_rate_pct": 61.9,
+            "excess_win_rate_pct": 50.0
+          },
+          "D21_45": {
+            "n": 50,
+            "raw_mean_pct": 5.82,
+            "excess_csi300_pct": 2.14,
+            "win_rate_pct": 62.0,
+            "excess_win_rate_pct": 50.0
+          },
+          "D46_90": {
+            "n": 48,
+            "raw_mean_pct": 7.16,
+            "excess_csi300_pct": 2.58,
+            "win_rate_pct": 52.1,
+            "excess_win_rate_pct": 56.2
+          },
+          "D91_120": {
+            "n": 48,
+            "raw_mean_pct": 5.46,
+            "excess_csi300_pct": 5.08,
+            "win_rate_pct": 72.9,
+            "excess_win_rate_pct": 66.7
+          }
+        },
+        "TECH_TMT": {
+          "D0_10": {
+            "n": 56,
+            "raw_mean_pct": 9.72,
+            "excess_csi300_pct": 2.84,
+            "win_rate_pct": 91.1,
+            "excess_win_rate_pct": 64.3
+          },
+          "D11_20": {
+            "n": 56,
+            "raw_mean_pct": 0.42,
+            "excess_csi300_pct": -0.59,
+            "win_rate_pct": 57.1,
+            "excess_win_rate_pct": 48.2
+          },
+          "D21_45": {
+            "n": 56,
+            "raw_mean_pct": 7.79,
+            "excess_csi300_pct": 3.83,
+            "win_rate_pct": 64.3,
+            "excess_win_rate_pct": 51.8
+          },
+          "D46_90": {
+            "n": 48,
+            "raw_mean_pct": 9.14,
+            "excess_csi300_pct": 4.55,
+            "win_rate_pct": 52.1,
+            "excess_win_rate_pct": 56.2
+          },
+          "D91_120": {
+            "n": 48,
+            "raw_mean_pct": -2.17,
+            "excess_csi300_pct": -2.56,
+            "win_rate_pct": 37.5,
+            "excess_win_rate_pct": 33.3
+          }
+        }
+      },
+      "episodes": [
+        {
+          "episode": "2016-02",
+          "t0_date": "2016-02-01",
+          "desc": "2016-02 Crash Trough",
+          "windows": {
+            "D0_10": {
+              "csi300_ret_pct": 7.43,
+              "S1_OVERSOLD": {
+                "n": 8,
+                "mean_pct": 15.47,
+                "excess_csi300_pct": 8.03,
+                "wr_pct": 100.0
+              },
+              "S2_ROTATION": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "S3_MAINTREND": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 5.82,
+                "excess_csi300_pct": -1.62,
+                "wr_pct": 100.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 12.54,
+                "excess_csi300_pct": 5.11,
+                "wr_pct": 100.0
+              }
+            },
+            "D11_20": {
+              "csi300_ret_pct": -0.55,
+              "S1_OVERSOLD": {
+                "n": 8,
+                "mean_pct": -18.43,
+                "excess_csi300_pct": -17.88,
+                "wr_pct": 0.0
+              },
+              "S2_ROTATION": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "S3_MAINTREND": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "PHARMA_DEF": {
+                "n": 5,
+                "mean_pct": -9.68,
+                "excess_csi300_pct": -9.13,
+                "wr_pct": 20.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": -13.69,
+                "excess_csi300_pct": -13.14,
+                "wr_pct": 12.5
+              }
+            },
+            "D21_45": {
+              "csi300_ret_pct": 4.44,
+              "S1_OVERSOLD": {
+                "n": 8,
+                "mean_pct": 17.31,
+                "excess_csi300_pct": 12.86,
+                "wr_pct": 87.5
+              },
+              "S2_ROTATION": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "S3_MAINTREND": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "PHARMA_DEF": {
+                "n": 3,
+                "mean_pct": 13.26,
+                "excess_csi300_pct": 8.82,
+                "wr_pct": 100.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 21.58,
+                "excess_csi300_pct": 17.14,
+                "wr_pct": 100.0
+              }
+            },
+            "D46_90": {
+              "csi300_ret_pct": -3.8,
+              "S1_OVERSOLD": {
+                "n": 8,
+                "mean_pct": -4.28,
+                "excess_csi300_pct": -0.49,
+                "wr_pct": 37.5
+              },
+              "S2_ROTATION": {
+                "n": 5,
+                "mean_pct": -10.13,
+                "excess_csi300_pct": -6.34,
+                "wr_pct": 20.0
+              },
+              "S3_MAINTREND": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 1.69,
+                "excess_csi300_pct": 5.49,
+                "wr_pct": 62.5
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": -2.4,
+                "excess_csi300_pct": 1.4,
+                "wr_pct": 50.0
+              }
+            },
+            "D91_120": {
+              "csi300_ret_pct": 2.62,
+              "S1_OVERSOLD": {
+                "n": 8,
+                "mean_pct": -0.01,
+                "excess_csi300_pct": -2.63,
+                "wr_pct": 37.5
+              },
+              "S2_ROTATION": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": 2.07,
+                "excess_csi300_pct": -0.55,
+                "wr_pct": 62.5
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 7.51,
+                "excess_csi300_pct": 4.89,
+                "wr_pct": 75.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 1.47,
+                "excess_csi300_pct": -1.15,
+                "wr_pct": 50.0
+              }
+            }
+          }
+        },
+        {
+          "episode": "2018-10",
+          "t0_date": "2018-10-19",
+          "desc": "2018-10 Liu He + Regulators Joint Rescue",
+          "windows": {
+            "D0_10": {
+              "csi300_ret_pct": 3.48,
+              "S1_OVERSOLD": {
+                "n": 8,
+                "mean_pct": -1.57,
+                "excess_csi300_pct": -5.04,
+                "wr_pct": 50.0
+              },
+              "S2_ROTATION": {
+                "n": 7,
+                "mean_pct": 1.85,
+                "excess_csi300_pct": -1.63,
+                "wr_pct": 85.7
+              },
+              "S3_MAINTREND": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 3.86,
+                "excess_csi300_pct": 0.39,
+                "wr_pct": 62.5
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 2.89,
+                "excess_csi300_pct": -0.58,
+                "wr_pct": 62.5
+              }
+            },
+            "D11_20": {
+              "csi300_ret_pct": -0.33,
+              "S1_OVERSOLD": {
+                "n": 8,
+                "mean_pct": 1.65,
+                "excess_csi300_pct": 1.98,
+                "wr_pct": 62.5
+              },
+              "S2_ROTATION": {
+                "n": 2,
+                "mean_pct": -0.86,
+                "excess_csi300_pct": -0.53,
+                "wr_pct": 50.0
+              },
+              "S3_MAINTREND": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "PHARMA_DEF": {
+                "n": 4,
+                "mean_pct": -0.61,
+                "excess_csi300_pct": -0.28,
+                "wr_pct": 50.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 2.46,
+                "excess_csi300_pct": 2.78,
+                "wr_pct": 62.5
+              }
+            },
+            "D21_45": {
+              "csi300_ret_pct": -7.47,
+              "S1_OVERSOLD": {
+                "n": 6,
+                "mean_pct": -13.71,
+                "excess_csi300_pct": -6.24,
+                "wr_pct": 0.0
+              },
+              "S2_ROTATION": {
+                "n": 5,
+                "mean_pct": -13.43,
+                "excess_csi300_pct": -5.97,
+                "wr_pct": 0.0
+              },
+              "S3_MAINTREND": {
+                "n": 5,
+                "mean_pct": -4.96,
+                "excess_csi300_pct": 2.51,
+                "wr_pct": 20.0
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": -17.68,
+                "excess_csi300_pct": -10.21,
+                "wr_pct": 0.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": -12.74,
+                "excess_csi300_pct": -5.28,
+                "wr_pct": 0.0
+              }
+            },
+            "D46_90": {
+              "csi300_ret_pct": 26.77,
+              "S1_OVERSOLD": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "S2_ROTATION": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "S3_MAINTREND": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 28.66,
+                "excess_csi300_pct": 1.89,
+                "wr_pct": 100.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 40.24,
+                "excess_csi300_pct": 13.47,
+                "wr_pct": 100.0
+              }
+            },
+            "D91_120": {
+              "csi300_ret_pct": 6.86,
+              "S1_OVERSOLD": {
+                "n": 4,
+                "mean_pct": -2.89,
+                "excess_csi300_pct": -9.75,
+                "wr_pct": 50.0
+              },
+              "S2_ROTATION": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": 5.85,
+                "excess_csi300_pct": -1.01,
+                "wr_pct": 62.5
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 10.26,
+                "excess_csi300_pct": 3.4,
+                "wr_pct": 100.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 0.66,
+                "excess_csi300_pct": -6.2,
+                "wr_pct": 37.5
+              }
+            }
+          }
+        },
+        {
+          "episode": "2019-01",
+          "t0_date": "2019-01-04",
+          "desc": "2019-01 RRR Cut Reversal Launch",
+          "windows": {
+            "D0_10": {
+              "csi300_ret_pct": 3.79,
+              "S1_OVERSOLD": {
+                "n": 6,
+                "mean_pct": 3.64,
+                "excess_csi300_pct": -0.15,
+                "wr_pct": 100.0
+              },
+              "S2_ROTATION": {
+                "n": 3,
+                "mean_pct": 1.12,
+                "excess_csi300_pct": -2.67,
+                "wr_pct": 66.7
+              },
+              "S3_MAINTREND": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 5.66,
+                "excess_csi300_pct": 1.87,
+                "wr_pct": 87.5
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 6.49,
+                "excess_csi300_pct": 2.7,
+                "wr_pct": 100.0
+              }
+            },
+            "D11_20": {
+              "csi300_ret_pct": 2.17,
+              "S1_OVERSOLD": {
+                "n": 8,
+                "mean_pct": -2.62,
+                "excess_csi300_pct": -4.79,
+                "wr_pct": 12.5
+              },
+              "S2_ROTATION": {
+                "n": 8,
+                "mean_pct": 4.22,
+                "excess_csi300_pct": 2.05,
+                "wr_pct": 100.0
+              },
+              "S3_MAINTREND": {
+                "n": 1,
+                "mean_pct": 5.53,
+                "excess_csi300_pct": 3.35,
+                "wr_pct": 100.0
+              },
+              "PHARMA_DEF": {
+                "n": 1,
+                "mean_pct": -1.0,
+                "excess_csi300_pct": -3.18,
+                "wr_pct": 0.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 2.46,
+                "excess_csi300_pct": 0.28,
+                "wr_pct": 50.0
+              }
+            },
+            "D21_45": {
+              "csi300_ret_pct": 15.86,
+              "S1_OVERSOLD": {
+                "n": 5,
+                "mean_pct": 31.54,
+                "excess_csi300_pct": 15.68,
+                "wr_pct": 100.0
+              },
+              "S2_ROTATION": {
+                "n": 8,
+                "mean_pct": 7.91,
+                "excess_csi300_pct": -7.95,
+                "wr_pct": 87.5
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": 23.7,
+                "excess_csi300_pct": 7.84,
+                "wr_pct": 100.0
+              },
+              "PHARMA_DEF": {
+                "n": 7,
+                "mean_pct": 27.07,
+                "excess_csi300_pct": 11.21,
+                "wr_pct": 100.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 36.67,
+                "excess_csi300_pct": 20.81,
+                "wr_pct": 100.0
+              }
+            },
+            "D46_90": {
+              "csi300_ret_pct": -4.5,
+              "S1_OVERSOLD": {
+                "n": 1,
+                "mean_pct": -31.97,
+                "excess_csi300_pct": -27.47,
+                "wr_pct": 0.0
+              },
+              "S2_ROTATION": {
+                "n": 2,
+                "mean_pct": -0.45,
+                "excess_csi300_pct": 4.04,
+                "wr_pct": 50.0
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": -13.16,
+                "excess_csi300_pct": -8.66,
+                "wr_pct": 12.5
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": -6.29,
+                "excess_csi300_pct": -1.8,
+                "wr_pct": 12.5
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": -16.24,
+                "excess_csi300_pct": -11.74,
+                "wr_pct": 0.0
+              }
+            },
+            "D91_120": {
+              "csi300_ret_pct": 8.11,
+              "S1_OVERSOLD": {
+                "n": 5,
+                "mean_pct": 2.78,
+                "excess_csi300_pct": -5.33,
+                "wr_pct": 80.0
+              },
+              "S2_ROTATION": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "S3_MAINTREND": {
+                "n": 1,
+                "mean_pct": 15.31,
+                "excess_csi300_pct": 7.2,
+                "wr_pct": 100.0
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 6.93,
+                "excess_csi300_pct": -1.18,
+                "wr_pct": 75.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 6.09,
+                "excess_csi300_pct": -2.03,
+                "wr_pct": 87.5
+              }
+            }
+          }
+        },
+        {
+          "episode": "2020-03",
+          "t0_date": "2020-03-23",
+          "desc": "2020-03 COVID Trough Bottom",
+          "windows": {
+            "D0_10": {
+              "csi300_ret_pct": 4.94,
+              "S1_OVERSOLD": {
+                "n": 1,
+                "mean_pct": -8.22,
+                "excess_csi300_pct": -13.16,
+                "wr_pct": 0.0
+              },
+              "S2_ROTATION": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "S3_MAINTREND": {
+                "n": 3,
+                "mean_pct": 6.07,
+                "excess_csi300_pct": 1.13,
+                "wr_pct": 66.7
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 8.78,
+                "excess_csi300_pct": 3.84,
+                "wr_pct": 100.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 4.25,
+                "excess_csi300_pct": -0.69,
+                "wr_pct": 75.0
+              }
+            },
+            "D11_20": {
+              "csi300_ret_pct": 0.34,
+              "S1_OVERSOLD": {
+                "n": 8,
+                "mean_pct": -0.36,
+                "excess_csi300_pct": -0.7,
+                "wr_pct": 37.5
+              },
+              "S2_ROTATION": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": 3.59,
+                "excess_csi300_pct": 3.26,
+                "wr_pct": 87.5
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 3.87,
+                "excess_csi300_pct": 3.53,
+                "wr_pct": 100.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 1.6,
+                "excess_csi300_pct": 1.27,
+                "wr_pct": 75.0
+              }
+            },
+            "D21_45": {
+              "csi300_ret_pct": 2.97,
+              "S1_OVERSOLD": {
+                "n": 8,
+                "mean_pct": -4.67,
+                "excess_csi300_pct": -7.64,
+                "wr_pct": 25.0
+              },
+              "S2_ROTATION": {
+                "n": 5,
+                "mean_pct": 0.25,
+                "excess_csi300_pct": -2.73,
+                "wr_pct": 60.0
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": 10.62,
+                "excess_csi300_pct": 7.65,
+                "wr_pct": 87.5
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 6.86,
+                "excess_csi300_pct": 3.88,
+                "wr_pct": 75.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 5.21,
+                "excess_csi300_pct": 2.24,
+                "wr_pct": 75.0
+              }
+            },
+            "D46_90": {
+              "csi300_ret_pct": 22.04,
+              "S1_OVERSOLD": {
+                "n": 8,
+                "mean_pct": 29.8,
+                "excess_csi300_pct": 7.76,
+                "wr_pct": 100.0
+              },
+              "S2_ROTATION": {
+                "n": 2,
+                "mean_pct": 33.28,
+                "excess_csi300_pct": 11.24,
+                "wr_pct": 100.0
+              },
+              "S3_MAINTREND": {
+                "n": 5,
+                "mean_pct": 55.36,
+                "excess_csi300_pct": 33.32,
+                "wr_pct": 100.0
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 30.35,
+                "excess_csi300_pct": 8.31,
+                "wr_pct": 100.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 34.15,
+                "excess_csi300_pct": 12.1,
+                "wr_pct": 100.0
+              }
+            },
+            "D91_120": {
+              "csi300_ret_pct": -1.65,
+              "S1_OVERSOLD": {
+                "n": 3,
+                "mean_pct": -24.28,
+                "excess_csi300_pct": -22.63,
+                "wr_pct": 0.0
+              },
+              "S2_ROTATION": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": -11.89,
+                "excess_csi300_pct": -10.24,
+                "wr_pct": 0.0
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 4.16,
+                "excess_csi300_pct": 5.81,
+                "wr_pct": 75.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": -6.19,
+                "excess_csi300_pct": -4.53,
+                "wr_pct": 12.5
+              }
+            }
+          }
+        },
+        {
+          "episode": "2022-04",
+          "t0_date": "2022-04-26",
+          "desc": "2022-04 Shanghai Lockdown Policy Trough",
+          "windows": {
+            "D0_10": {
+              "csi300_ret_pct": 6.84,
+              "S1_OVERSOLD": {
+                "n": 4,
+                "mean_pct": -1.62,
+                "excess_csi300_pct": -8.46,
+                "wr_pct": 25.0
+              },
+              "S2_ROTATION": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "S3_MAINTREND": {
+                "n": 2,
+                "mean_pct": 6.5,
+                "excess_csi300_pct": -0.33,
+                "wr_pct": 50.0
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 10.0,
+                "excess_csi300_pct": 3.16,
+                "wr_pct": 87.5
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 12.66,
+                "excess_csi300_pct": 5.83,
+                "wr_pct": 100.0
+              }
+            },
+            "D11_20": {
+              "csi300_ret_pct": 0.15,
+              "S1_OVERSOLD": {
+                "n": 2,
+                "mean_pct": -16.82,
+                "excess_csi300_pct": -16.97,
+                "wr_pct": 0.0
+              },
+              "S2_ROTATION": {
+                "n": 2,
+                "mean_pct": 5.96,
+                "excess_csi300_pct": 5.81,
+                "wr_pct": 100.0
+              },
+              "S3_MAINTREND": {
+                "n": 6,
+                "mean_pct": -1.2,
+                "excess_csi300_pct": -1.35,
+                "wr_pct": 66.7
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": -1.5,
+                "excess_csi300_pct": -1.64,
+                "wr_pct": 50.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": -1.14,
+                "excess_csi300_pct": -1.28,
+                "wr_pct": 37.5
+              }
+            },
+            "D21_45": {
+              "csi300_ret_pct": 12.05,
+              "S1_OVERSOLD": {
+                "n": 4,
+                "mean_pct": 35.16,
+                "excess_csi300_pct": 23.11,
+                "wr_pct": 100.0
+              },
+              "S2_ROTATION": {
+                "n": 3,
+                "mean_pct": 10.89,
+                "excess_csi300_pct": -1.16,
+                "wr_pct": 66.7
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": 16.42,
+                "excess_csi300_pct": 4.37,
+                "wr_pct": 62.5
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 25.98,
+                "excess_csi300_pct": 13.93,
+                "wr_pct": 100.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 7.04,
+                "excess_csi300_pct": -5.01,
+                "wr_pct": 87.5
+              }
+            },
+            "D46_90": {
+              "csi300_ret_pct": -10.68,
+              "S1_OVERSOLD": {
+                "n": 6,
+                "mean_pct": -15.36,
+                "excess_csi300_pct": -4.68,
+                "wr_pct": 0.0
+              },
+              "S2_ROTATION": {
+                "n": 6,
+                "mean_pct": -7.29,
+                "excess_csi300_pct": 3.38,
+                "wr_pct": 16.7
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": -16.08,
+                "excess_csi300_pct": -5.4,
+                "wr_pct": 12.5
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": -7.98,
+                "excess_csi300_pct": 2.7,
+                "wr_pct": 0.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": -1.62,
+                "excess_csi300_pct": 9.05,
+                "wr_pct": 37.5
+              }
+            },
+            "D91_120": {
+              "csi300_ret_pct": -9.72,
+              "S1_OVERSOLD": {
+                "n": 1,
+                "mean_pct": -28.12,
+                "excess_csi300_pct": -18.4,
+                "wr_pct": 0.0
+              },
+              "S2_ROTATION": {
+                "n": 4,
+                "mean_pct": -4.1,
+                "excess_csi300_pct": 5.62,
+                "wr_pct": 25.0
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": -5.6,
+                "excess_csi300_pct": 4.12,
+                "wr_pct": 37.5
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 2.1,
+                "excess_csi300_pct": 11.82,
+                "wr_pct": 50.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": -5.12,
+                "excess_csi300_pct": 4.6,
+                "wr_pct": 25.0
+              }
+            }
+          }
+        },
+        {
+          "episode": "2024-02",
+          "t0_date": "2024-02-05",
+          "desc": "2024-02 Huijin ETF Rescue + CSRC Quant Curbs",
+          "windows": {
+            "D0_10": {
+              "csi300_ret_pct": 9.88,
+              "S1_OVERSOLD": {
+                "n": 2,
+                "mean_pct": 12.99,
+                "excess_csi300_pct": 3.11,
+                "wr_pct": 100.0
+              },
+              "S2_ROTATION": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "S3_MAINTREND": {
+                "n": 6,
+                "mean_pct": 15.51,
+                "excess_csi300_pct": 5.64,
+                "wr_pct": 100.0
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 12.96,
+                "excess_csi300_pct": 3.08,
+                "wr_pct": 100.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 15.23,
+                "excess_csi300_pct": 5.35,
+                "wr_pct": 100.0
+              }
+            },
+            "D11_20": {
+              "csi300_ret_pct": 2.7,
+              "S1_OVERSOLD": {
+                "n": 8,
+                "mean_pct": 9.09,
+                "excess_csi300_pct": 6.39,
+                "wr_pct": 75.0
+              },
+              "S2_ROTATION": {
+                "n": 1,
+                "mean_pct": -1.26,
+                "excess_csi300_pct": -3.96,
+                "wr_pct": 0.0
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": 1.87,
+                "excess_csi300_pct": -0.84,
+                "wr_pct": 75.0
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 2.37,
+                "excess_csi300_pct": -0.33,
+                "wr_pct": 62.5
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 5.63,
+                "excess_csi300_pct": 2.93,
+                "wr_pct": 75.0
+              }
+            },
+            "D21_45": {
+              "csi300_ret_pct": -1.22,
+              "S1_OVERSOLD": {
+                "n": 6,
+                "mean_pct": -12.6,
+                "excess_csi300_pct": -11.38,
+                "wr_pct": 16.7
+              },
+              "S2_ROTATION": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": 2.71,
+                "excess_csi300_pct": 3.93,
+                "wr_pct": 50.0
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": -8.34,
+                "excess_csi300_pct": -7.12,
+                "wr_pct": 12.5
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": -0.58,
+                "excess_csi300_pct": 0.64,
+                "wr_pct": 62.5
+              }
+            },
+            "D46_90": {
+              "csi300_ret_pct": -2.35,
+              "S1_OVERSOLD": {
+                "n": 6,
+                "mean_pct": -7.55,
+                "excess_csi300_pct": -5.2,
+                "wr_pct": 16.7
+              },
+              "S2_ROTATION": {
+                "n": 2,
+                "mean_pct": -4.03,
+                "excess_csi300_pct": -1.68,
+                "wr_pct": 0.0
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": -8.87,
+                "excess_csi300_pct": -6.53,
+                "wr_pct": 12.5
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": -3.47,
+                "excess_csi300_pct": -1.13,
+                "wr_pct": 37.5
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 0.7,
+                "excess_csi300_pct": 3.04,
+                "wr_pct": 25.0
+              }
+            },
+            "D91_120": {
+              "csi300_ret_pct": -3.89,
+              "S1_OVERSOLD": {
+                "n": 7,
+                "mean_pct": -9.49,
+                "excess_csi300_pct": -5.6,
+                "wr_pct": 14.3
+              },
+              "S2_ROTATION": {
+                "n": 3,
+                "mean_pct": 4.67,
+                "excess_csi300_pct": 8.56,
+                "wr_pct": 66.7
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": -13.67,
+                "excess_csi300_pct": -9.78,
+                "wr_pct": 0.0
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 1.82,
+                "excess_csi300_pct": 5.71,
+                "wr_pct": 62.5
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": -9.94,
+                "excess_csi300_pct": -6.05,
+                "wr_pct": 12.5
+              }
+            }
+          }
+        },
+        {
+          "episode": "2024-09",
+          "t0_date": "2024-09-24",
+          "desc": "2024-09-24 SCIO Bazooka Launch",
+          "windows": {
+            "D0_10": {
+              "csi300_ret_pct": 11.82,
+              "S1_OVERSOLD": {
+                "n": 8,
+                "mean_pct": 27.51,
+                "excess_csi300_pct": 15.69,
+                "wr_pct": 100.0
+              },
+              "S2_ROTATION": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": 7.41,
+                "excess_csi300_pct": -4.41,
+                "wr_pct": 87.5
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 11.8,
+                "excess_csi300_pct": -0.02,
+                "wr_pct": 100.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 13.98,
+                "excess_csi300_pct": 2.16,
+                "wr_pct": 100.0
+              }
+            },
+            "D11_20": {
+              "csi300_ret_pct": 2.58,
+              "S1_OVERSOLD": {
+                "n": 4,
+                "mean_pct": 5.9,
+                "excess_csi300_pct": 3.32,
+                "wr_pct": 100.0
+              },
+              "S2_ROTATION": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": 9.72,
+                "excess_csi300_pct": 7.14,
+                "wr_pct": 50.0
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 2.27,
+                "excess_csi300_pct": -0.31,
+                "wr_pct": 75.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 5.6,
+                "excess_csi300_pct": 3.02,
+                "wr_pct": 87.5
+              }
+            },
+            "D21_45": {
+              "csi300_ret_pct": 1.13,
+              "S1_OVERSOLD": {
+                "n": 1,
+                "mean_pct": -12.57,
+                "excess_csi300_pct": -13.7,
+                "wr_pct": 0.0
+              },
+              "S2_ROTATION": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": -2.57,
+                "excess_csi300_pct": -3.7,
+                "wr_pct": 25.0
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 0.89,
+                "excess_csi300_pct": -0.24,
+                "wr_pct": 75.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": -2.63,
+                "excess_csi300_pct": -3.75,
+                "wr_pct": 25.0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "blind_2025_2026": {
+      "summary": {
+        "csi300_bench": {
+          "D0_10": {
+            "n_eps": 1,
+            "mean_pct": 5.47
+          },
+          "D11_20": {
+            "n_eps": 1,
+            "mean_pct": 1.66
+          },
+          "D21_45": {
+            "n_eps": 1,
+            "mean_pct": 0.22
+          },
+          "D46_90": {
+            "n_eps": 1,
+            "mean_pct": 9.46
+          },
+          "D91_120": {
+            "n_eps": 1,
+            "mean_pct": 9.15
+          }
+        },
+        "S1_OVERSOLD": {
+          "D0_10": {
+            "n": 8,
+            "raw_mean_pct": 17.01,
+            "excess_csi300_pct": 11.54,
+            "win_rate_pct": 100.0,
+            "excess_win_rate_pct": 87.5
+          },
+          "D11_20": {
+            "n": 6,
+            "raw_mean_pct": 0.69,
+            "excess_csi300_pct": -0.97,
+            "win_rate_pct": 66.7,
+            "excess_win_rate_pct": 50.0
+          },
+          "D21_45": {
+            "n": 2,
+            "raw_mean_pct": -5.11,
+            "excess_csi300_pct": -5.34,
+            "win_rate_pct": 50.0,
+            "excess_win_rate_pct": 50.0
+          },
+          "D46_90": {
+            "n": 8,
+            "raw_mean_pct": 25.67,
+            "excess_csi300_pct": 16.21,
+            "win_rate_pct": 100.0,
+            "excess_win_rate_pct": 75.0
+          },
+          "D91_120": {
+            "n": 8,
+            "raw_mean_pct": 1.07,
+            "excess_csi300_pct": -8.08,
+            "win_rate_pct": 50.0,
+            "excess_win_rate_pct": 37.5
+          }
+        },
+        "S2_ROTATION": {
+          "D0_10": {
+            "n": 0
+          },
+          "D11_20": {
+            "n": 4,
+            "raw_mean_pct": 4.97,
+            "excess_csi300_pct": 3.31,
+            "win_rate_pct": 75.0,
+            "excess_win_rate_pct": 75.0
+          },
+          "D21_45": {
+            "n": 4,
+            "raw_mean_pct": -1.73,
+            "excess_csi300_pct": -1.95,
+            "win_rate_pct": 25.0,
+            "excess_win_rate_pct": 25.0
+          },
+          "D46_90": {
+            "n": 1,
+            "raw_mean_pct": 26.7,
+            "excess_csi300_pct": 17.24,
+            "win_rate_pct": 100.0,
+            "excess_win_rate_pct": 100.0
+          },
+          "D91_120": {
+            "n": 4,
+            "raw_mean_pct": -6.48,
+            "excess_csi300_pct": -15.63,
+            "win_rate_pct": 0.0,
+            "excess_win_rate_pct": 0.0
+          }
+        },
+        "S3_MAINTREND": {
+          "D0_10": {
+            "n": 8,
+            "raw_mean_pct": -1.19,
+            "excess_csi300_pct": -6.66,
+            "win_rate_pct": 50.0,
+            "excess_win_rate_pct": 37.5
+          },
+          "D11_20": {
+            "n": 8,
+            "raw_mean_pct": -1.23,
+            "excess_csi300_pct": -2.89,
+            "win_rate_pct": 37.5,
+            "excess_win_rate_pct": 37.5
+          },
+          "D21_45": {
+            "n": 8,
+            "raw_mean_pct": 3.94,
+            "excess_csi300_pct": 3.72,
+            "win_rate_pct": 50.0,
+            "excess_win_rate_pct": 50.0
+          },
+          "D46_90": {
+            "n": 8,
+            "raw_mean_pct": 32.42,
+            "excess_csi300_pct": 22.96,
+            "win_rate_pct": 87.5,
+            "excess_win_rate_pct": 75.0
+          },
+          "D91_120": {
+            "n": 8,
+            "raw_mean_pct": 9.09,
+            "excess_csi300_pct": -0.06,
+            "win_rate_pct": 62.5,
+            "excess_win_rate_pct": 37.5
+          }
+        },
+        "PHARMA_DEF": {
+          "D0_10": {
+            "n": 8,
+            "raw_mean_pct": 5.34,
+            "excess_csi300_pct": -0.13,
+            "win_rate_pct": 87.5,
+            "excess_win_rate_pct": 37.5
+          },
+          "D11_20": {
+            "n": 8,
+            "raw_mean_pct": -1.99,
+            "excess_csi300_pct": -3.65,
+            "win_rate_pct": 37.5,
+            "excess_win_rate_pct": 25.0
+          },
+          "D21_45": {
+            "n": 8,
+            "raw_mean_pct": 8.04,
+            "excess_csi300_pct": 7.81,
+            "win_rate_pct": 50.0,
+            "excess_win_rate_pct": 50.0
+          },
+          "D46_90": {
+            "n": 8,
+            "raw_mean_pct": 5.04,
+            "excess_csi300_pct": -4.42,
+            "win_rate_pct": 75.0,
+            "excess_win_rate_pct": 25.0
+          },
+          "D91_120": {
+            "n": 8,
+            "raw_mean_pct": 3.16,
+            "excess_csi300_pct": -5.99,
+            "win_rate_pct": 50.0,
+            "excess_win_rate_pct": 25.0
+          }
+        },
+        "TECH_TMT": {
+          "D0_10": {
+            "n": 8,
+            "raw_mean_pct": 9.69,
+            "excess_csi300_pct": 4.22,
+            "win_rate_pct": 100.0,
+            "excess_win_rate_pct": 75.0
+          },
+          "D11_20": {
+            "n": 8,
+            "raw_mean_pct": 2.45,
+            "excess_csi300_pct": 0.79,
+            "win_rate_pct": 87.5,
+            "excess_win_rate_pct": 50.0
+          },
+          "D21_45": {
+            "n": 8,
+            "raw_mean_pct": -3.02,
+            "excess_csi300_pct": -3.25,
+            "win_rate_pct": 0.0,
+            "excess_win_rate_pct": 0.0
+          },
+          "D46_90": {
+            "n": 8,
+            "raw_mean_pct": 7.39,
+            "excess_csi300_pct": -2.07,
+            "win_rate_pct": 87.5,
+            "excess_win_rate_pct": 37.5
+          },
+          "D91_120": {
+            "n": 8,
+            "raw_mean_pct": 16.16,
+            "excess_csi300_pct": 7.01,
+            "win_rate_pct": 75.0,
+            "excess_win_rate_pct": 37.5
+          }
+        }
+      },
+      "episodes": [
+        {
+          "episode": "2025-04",
+          "t0_date": "2025-04-08",
+          "desc": "2025-04 Tariff Crash Huijin Rescue (Blind)",
+          "windows": {
+            "D0_10": {
+              "csi300_ret_pct": 5.47,
+              "S1_OVERSOLD": {
+                "n": 8,
+                "mean_pct": 17.01,
+                "excess_csi300_pct": 11.54,
+                "wr_pct": 100.0
+              },
+              "S2_ROTATION": {
+                "n": 0,
+                "mean_pct": null,
+                "excess_csi300_pct": null,
+                "wr_pct": null
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": -1.19,
+                "excess_csi300_pct": -6.66,
+                "wr_pct": 50.0
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 5.34,
+                "excess_csi300_pct": -0.13,
+                "wr_pct": 87.5
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 9.69,
+                "excess_csi300_pct": 4.22,
+                "wr_pct": 100.0
+              }
+            },
+            "D11_20": {
+              "csi300_ret_pct": 1.66,
+              "S1_OVERSOLD": {
+                "n": 6,
+                "mean_pct": 0.69,
+                "excess_csi300_pct": -0.97,
+                "wr_pct": 66.7
+              },
+              "S2_ROTATION": {
+                "n": 4,
+                "mean_pct": 4.97,
+                "excess_csi300_pct": 3.31,
+                "wr_pct": 75.0
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": -1.23,
+                "excess_csi300_pct": -2.89,
+                "wr_pct": 37.5
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": -1.99,
+                "excess_csi300_pct": -3.65,
+                "wr_pct": 37.5
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 2.45,
+                "excess_csi300_pct": 0.79,
+                "wr_pct": 87.5
+              }
+            },
+            "D21_45": {
+              "csi300_ret_pct": 0.22,
+              "S1_OVERSOLD": {
+                "n": 2,
+                "mean_pct": -5.11,
+                "excess_csi300_pct": -5.34,
+                "wr_pct": 50.0
+              },
+              "S2_ROTATION": {
+                "n": 4,
+                "mean_pct": -1.73,
+                "excess_csi300_pct": -1.95,
+                "wr_pct": 25.0
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": 3.94,
+                "excess_csi300_pct": 3.72,
+                "wr_pct": 50.0
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 8.04,
+                "excess_csi300_pct": 7.81,
+                "wr_pct": 50.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": -3.02,
+                "excess_csi300_pct": -3.25,
+                "wr_pct": 0.0
+              }
+            },
+            "D46_90": {
+              "csi300_ret_pct": 9.46,
+              "S1_OVERSOLD": {
+                "n": 8,
+                "mean_pct": 25.67,
+                "excess_csi300_pct": 16.21,
+                "wr_pct": 100.0
+              },
+              "S2_ROTATION": {
+                "n": 1,
+                "mean_pct": 26.7,
+                "excess_csi300_pct": 17.24,
+                "wr_pct": 100.0
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": 32.42,
+                "excess_csi300_pct": 22.96,
+                "wr_pct": 87.5
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 5.04,
+                "excess_csi300_pct": -4.42,
+                "wr_pct": 75.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 7.39,
+                "excess_csi300_pct": -2.07,
+                "wr_pct": 87.5
+              }
+            },
+            "D91_120": {
+              "csi300_ret_pct": 9.15,
+              "S1_OVERSOLD": {
+                "n": 8,
+                "mean_pct": 1.07,
+                "excess_csi300_pct": -8.08,
+                "wr_pct": 50.0
+              },
+              "S2_ROTATION": {
+                "n": 4,
+                "mean_pct": -6.48,
+                "excess_csi300_pct": -15.63,
+                "wr_pct": 0.0
+              },
+              "S3_MAINTREND": {
+                "n": 8,
+                "mean_pct": 9.09,
+                "excess_csi300_pct": -0.06,
+                "wr_pct": 62.5
+              },
+              "PHARMA_DEF": {
+                "n": 8,
+                "mean_pct": 3.16,
+                "excess_csi300_pct": -5.99,
+                "wr_pct": 50.0
+              },
+              "TECH_TMT": {
+                "n": 8,
+                "mean_pct": 16.16,
+                "excess_csi300_pct": 7.01,
+                "wr_pct": 75.0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "sealed_strategy_reference": {
+      "S1_V4_sealed_train_2016_2024": {
+        "n_trades": 132,
+        "mean_ret_pct": 24.16,
+        "win_rate_pct": 90.9,
+        "mean_hold_days": 16.2
+      },
+      "S2_DR40_sealed_train_2016_2024": {
+        "n_trades": 1125,
+        "mean_ret_pct": 5.45,
+        "win_rate_pct": 62.9,
+        "mean_hold_days": 21.2
+      }
+    }
+  },
+  "study2_5state_distribution_and_proxies": {
+    "train_2016_2024": {
+      "total_days": 2187,
+      "states": {
+        "S1_POLICY_BURST": {
+          "days": 181,
+          "pct_days": 8.28,
+          "csi300_next_day_ann_pct": 87.3,
+          "csi300_fwd_10d_pct": 0.09,
+          "csi300_fwd_20d_pct": 0.3,
+          "ew_fwd_10d_pct": 1.49,
+          "ew_fwd_20d_pct": 3.3,
+          "cohorts": {
+            "S1_OVERSOLD": {
+              "H5": {
+                "n": 124,
+                "mean_pct": 1.86,
+                "wr_pct": 56.5
+              },
+              "H10": {
+                "n": 124,
+                "mean_pct": 0.69,
+                "wr_pct": 48.4
+              },
+              "H20": {
+                "n": 124,
+                "mean_pct": 2.95,
+                "wr_pct": 46.8
+              }
+            },
+            "S2_ROTATION": {
+              "H5": {
+                "n": 76,
+                "mean_pct": 1.24,
+                "wr_pct": 48.7
+              },
+              "H10": {
+                "n": 76,
+                "mean_pct": 1.03,
+                "wr_pct": 51.3
+              },
+              "H20": {
+                "n": 76,
+                "mean_pct": -1.25,
+                "wr_pct": 36.8
+              }
+            },
+            "S3_MAINTREND": {
+              "H5": {
+                "n": 125,
+                "mean_pct": 0.74,
+                "wr_pct": 52.0
+              },
+              "H10": {
+                "n": 125,
+                "mean_pct": 0.94,
+                "wr_pct": 48.0
+              },
+              "H20": {
+                "n": 125,
+                "mean_pct": 0.33,
+                "wr_pct": 44.0
+              }
+            },
+            "PHARMA_DEF": {
+              "H5": {
+                "n": 180,
+                "mean_pct": 0.43,
+                "wr_pct": 50.0
+              },
+              "H10": {
+                "n": 180,
+                "mean_pct": -0.15,
+                "wr_pct": 49.4
+              },
+              "H20": {
+                "n": 180,
+                "mean_pct": -0.26,
+                "wr_pct": 42.8
+              }
+            },
+            "TECH_TMT": {
+              "H5": {
+                "n": 183,
+                "mean_pct": 0.77,
+                "wr_pct": 54.1
+              },
+              "H10": {
+                "n": 183,
+                "mean_pct": -0.32,
+                "wr_pct": 45.9
+              },
+              "H20": {
+                "n": 183,
+                "mean_pct": -0.45,
+                "wr_pct": 41.0
+              }
+            }
+          }
+        },
+        "S2_FAST_ROTATION": {
+          "days": 876,
+          "pct_days": 40.05,
+          "csi300_next_day_ann_pct": 10.82,
+          "csi300_fwd_10d_pct": 0.13,
+          "csi300_fwd_20d_pct": 0.09,
+          "ew_fwd_10d_pct": -0.0,
+          "ew_fwd_20d_pct": 0.04,
+          "cohorts": {
+            "S1_OVERSOLD": {
+              "H5": {
+                "n": 500,
+                "mean_pct": -1.1,
+                "wr_pct": 39.0
+              },
+              "H10": {
+                "n": 500,
+                "mean_pct": -1.28,
+                "wr_pct": 40.0
+              },
+              "H20": {
+                "n": 500,
+                "mean_pct": -2.77,
+                "wr_pct": 35.8
+              }
+            },
+            "S2_ROTATION": {
+              "H5": {
+                "n": 478,
+                "mean_pct": 0.03,
+                "wr_pct": 45.4
+              },
+              "H10": {
+                "n": 478,
+                "mean_pct": -0.0,
+                "wr_pct": 46.7
+              },
+              "H20": {
+                "n": 478,
+                "mean_pct": -0.07,
+                "wr_pct": 43.9
+              }
+            },
+            "S3_MAINTREND": {
+              "H5": {
+                "n": 808,
+                "mean_pct": 0.09,
+                "wr_pct": 44.1
+              },
+              "H10": {
+                "n": 808,
+                "mean_pct": 0.68,
+                "wr_pct": 49.3
+              },
+              "H20": {
+                "n": 808,
+                "mean_pct": 1.0,
+                "wr_pct": 49.3
+              }
+            },
+            "PHARMA_DEF": {
+              "H5": {
+                "n": 850,
+                "mean_pct": 0.29,
+                "wr_pct": 48.2
+              },
+              "H10": {
+                "n": 850,
+                "mean_pct": 0.38,
+                "wr_pct": 47.8
+              },
+              "H20": {
+                "n": 849,
+                "mean_pct": 0.24,
+                "wr_pct": 45.8
+              }
+            },
+            "TECH_TMT": {
+              "H5": {
+                "n": 865,
+                "mean_pct": 0.46,
+                "wr_pct": 47.2
+              },
+              "H10": {
+                "n": 865,
+                "mean_pct": 1.07,
+                "wr_pct": 50.2
+              },
+              "H20": {
+                "n": 865,
+                "mean_pct": 1.82,
+                "wr_pct": 53.1
+              }
+            }
+          }
+        },
+        "S3_UNIPOLAR_MAINTREND": {
+          "days": 315,
+          "pct_days": 14.4,
+          "csi300_next_day_ann_pct": 49.3,
+          "csi300_fwd_10d_pct": -0.27,
+          "csi300_fwd_20d_pct": 0.42,
+          "ew_fwd_10d_pct": 0.48,
+          "ew_fwd_20d_pct": 1.61,
+          "cohorts": {
+            "S1_OVERSOLD": {
+              "H5": {
+                "n": 238,
+                "mean_pct": -1.14,
+                "wr_pct": 39.5
+              },
+              "H10": {
+                "n": 238,
+                "mean_pct": -1.19,
+                "wr_pct": 38.7
+              },
+              "H20": {
+                "n": 238,
+                "mean_pct": -1.43,
+                "wr_pct": 41.6
+              }
+            },
+            "S2_ROTATION": {
+              "H5": {
+                "n": 163,
+                "mean_pct": 0.2,
+                "wr_pct": 50.3
+              },
+              "H10": {
+                "n": 163,
+                "mean_pct": -0.11,
+                "wr_pct": 45.4
+              },
+              "H20": {
+                "n": 163,
+                "mean_pct": -0.44,
+                "wr_pct": 41.1
+              }
+            },
+            "S3_MAINTREND": {
+              "H5": {
+                "n": 305,
+                "mean_pct": 0.04,
+                "wr_pct": 46.9
+              },
+              "H10": {
+                "n": 305,
+                "mean_pct": 1.02,
+                "wr_pct": 48.2
+              },
+              "H20": {
+                "n": 305,
+                "mean_pct": 3.85,
+                "wr_pct": 51.1
+              }
+            },
+            "PHARMA_DEF": {
+              "H5": {
+                "n": 302,
+                "mean_pct": -0.37,
+                "wr_pct": 51.0
+              },
+              "H10": {
+                "n": 302,
+                "mean_pct": -0.13,
+                "wr_pct": 50.0
+              },
+              "H20": {
+                "n": 302,
+                "mean_pct": 1.63,
+                "wr_pct": 53.6
+              }
+            },
+            "TECH_TMT": {
+              "H5": {
+                "n": 312,
+                "mean_pct": 0.1,
+                "wr_pct": 46.5
+              },
+              "H10": {
+                "n": 312,
+                "mean_pct": -0.43,
+                "wr_pct": 42.0
+              },
+              "H20": {
+                "n": 312,
+                "mean_pct": 1.0,
+                "wr_pct": 43.3
+              }
+            }
+          }
+        },
+        "S4_TECH_DEFENSIVE_PHARMA": {
+          "days": 54,
+          "pct_days": 2.47,
+          "csi300_next_day_ann_pct": -57.14,
+          "csi300_fwd_10d_pct": -0.38,
+          "csi300_fwd_20d_pct": -0.33,
+          "ew_fwd_10d_pct": -1.38,
+          "ew_fwd_20d_pct": -2.07,
+          "cohorts": {
+            "S1_OVERSOLD": {
+              "H5": {
+                "n": 10,
+                "mean_pct": -3.36,
+                "wr_pct": 40.0
+              },
+              "H10": {
+                "n": 10,
+                "mean_pct": -6.01,
+                "wr_pct": 20.0
+              },
+              "H20": {
+                "n": 10,
+                "mean_pct": -5.74,
+                "wr_pct": 30.0
+              }
+            },
+            "S2_ROTATION": {
+              "H5": {
+                "n": 22,
+                "mean_pct": -1.52,
+                "wr_pct": 50.0
+              },
+              "H10": {
+                "n": 22,
+                "mean_pct": -2.67,
+                "wr_pct": 27.3
+              },
+              "H20": {
+                "n": 22,
+                "mean_pct": -4.48,
+                "wr_pct": 18.2
+              }
+            },
+            "S3_MAINTREND": {
+              "H5": {
+                "n": 41,
+                "mean_pct": 0.63,
+                "wr_pct": 58.5
+              },
+              "H10": {
+                "n": 41,
+                "mean_pct": 1.85,
+                "wr_pct": 61.0
+              },
+              "H20": {
+                "n": 41,
+                "mean_pct": 1.57,
+                "wr_pct": 53.7
+              }
+            },
+            "PHARMA_DEF": {
+              "H5": {
+                "n": 50,
+                "mean_pct": 0.38,
+                "wr_pct": 56.0
+              },
+              "H10": {
+                "n": 50,
+                "mean_pct": 0.03,
+                "wr_pct": 44.0
+              },
+              "H20": {
+                "n": 49,
+                "mean_pct": -0.27,
+                "wr_pct": 38.8
+              }
+            },
+            "TECH_TMT": {
+              "H5": {
+                "n": 50,
+                "mean_pct": 0.08,
+                "wr_pct": 42.0
+              },
+              "H10": {
+                "n": 50,
+                "mean_pct": -0.27,
+                "wr_pct": 42.0
+              },
+              "H20": {
+                "n": 50,
+                "mean_pct": 0.1,
+                "wr_pct": 42.0
+              }
+            }
+          }
+        },
+        "S5_BEAR_COOLOFF": {
+          "days": 761,
+          "pct_days": 34.8,
+          "csi300_next_day_ann_pct": -40.81,
+          "csi300_fwd_10d_pct": 0.37,
+          "csi300_fwd_20d_pct": 0.54,
+          "ew_fwd_10d_pct": 0.44,
+          "ew_fwd_20d_pct": 0.59,
+          "cohorts": {
+            "S1_OVERSOLD": {
+              "H5": {
+                "n": 478,
+                "mean_pct": -0.5,
+                "wr_pct": 43.9
+              },
+              "H10": {
+                "n": 478,
+                "mean_pct": -0.29,
+                "wr_pct": 48.1
+              },
+              "H20": {
+                "n": 478,
+                "mean_pct": -0.2,
+                "wr_pct": 47.5
+              }
+            },
+            "S2_ROTATION": {
+              "H5": {
+                "n": 372,
+                "mean_pct": -0.54,
+                "wr_pct": 45.4
+              },
+              "H10": {
+                "n": 372,
+                "mean_pct": -0.39,
+                "wr_pct": 46.0
+              },
+              "H20": {
+                "n": 372,
+                "mean_pct": 0.85,
+                "wr_pct": 49.7
+              }
+            },
+            "S3_MAINTREND": {
+              "H5": {
+                "n": 601,
+                "mean_pct": -0.26,
+                "wr_pct": 45.4
+              },
+              "H10": {
+                "n": 601,
+                "mean_pct": -0.14,
+                "wr_pct": 45.4
+              },
+              "H20": {
+                "n": 601,
+                "mean_pct": -0.11,
+                "wr_pct": 44.4
+              }
+            },
+            "PHARMA_DEF": {
+              "H5": {
+                "n": 736,
+                "mean_pct": 0.01,
+                "wr_pct": 50.8
+              },
+              "H10": {
+                "n": 736,
+                "mean_pct": 0.43,
+                "wr_pct": 50.0
+              },
+              "H20": {
+                "n": 736,
+                "mean_pct": 1.38,
+                "wr_pct": 54.3
+              }
+            },
+            "TECH_TMT": {
+              "H5": {
+                "n": 760,
+                "mean_pct": -0.01,
+                "wr_pct": 50.0
+              },
+              "H10": {
+                "n": 760,
+                "mean_pct": 0.15,
+                "wr_pct": 50.0
+              },
+              "H20": {
+                "n": 760,
+                "mean_pct": 0.02,
+                "wr_pct": 47.4
+              }
+            }
+          }
+        }
+      },
+      "tmt_oversold_reversal_gate": {
+        "days": 289,
+        "cohorts": {
+          "TECH_TMT": {
+            "H10": {
+              "n": 290,
+              "mean_pct": 2.29,
+              "wr_pct": 59.3
+            },
+            "H20": {
+              "n": 290,
+              "mean_pct": 2.73,
+              "wr_pct": 60.0
+            }
+          },
+          "PHARMA_DEF": {
+            "H10": {
+              "n": 281,
+              "mean_pct": 0.99,
+              "wr_pct": 56.2
+            },
+            "H20": {
+              "n": 281,
+              "mean_pct": 1.84,
+              "wr_pct": 57.7
+            }
+          }
+        }
+      }
+    },
+    "blind_2025_2026": {
+      "total_days": 461,
+      "states": {
+        "S1_POLICY_BURST": {
+          "days": 53,
+          "pct_days": 11.5,
+          "csi300_next_day_ann_pct": 7.35,
+          "csi300_fwd_10d_pct": 0.55,
+          "csi300_fwd_20d_pct": 1.51,
+          "ew_fwd_10d_pct": 2.49,
+          "ew_fwd_20d_pct": 6.25,
+          "cohorts": {
+            "S1_OVERSOLD": {
+              "H5": {
+                "n": 35,
+                "mean_pct": -2.26,
+                "wr_pct": 31.4
+              },
+              "H10": {
+                "n": 35,
+                "mean_pct": 0.41,
+                "wr_pct": 54.3
+              },
+              "H20": {
+                "n": 35,
+                "mean_pct": -2.78,
+                "wr_pct": 45.7
+              }
+            },
+            "S2_ROTATION": {
+              "H5": {
+                "n": 13,
+                "mean_pct": 0.99,
+                "wr_pct": 46.2
+              },
+              "H10": {
+                "n": 13,
+                "mean_pct": 4.98,
+                "wr_pct": 69.2
+              },
+              "H20": {
+                "n": 13,
+                "mean_pct": 9.05,
+                "wr_pct": 61.5
+              }
+            },
+            "S3_MAINTREND": {
+              "H5": {
+                "n": 37,
+                "mean_pct": -0.74,
+                "wr_pct": 40.5
+              },
+              "H10": {
+                "n": 37,
+                "mean_pct": -0.74,
+                "wr_pct": 45.9
+              },
+              "H20": {
+                "n": 37,
+                "mean_pct": 1.79,
+                "wr_pct": 51.4
+              }
+            },
+            "PHARMA_DEF": {
+              "H5": {
+                "n": 40,
+                "mean_pct": -0.7,
+                "wr_pct": 57.5
+              },
+              "H10": {
+                "n": 40,
+                "mean_pct": 0.92,
+                "wr_pct": 60.0
+              },
+              "H20": {
+                "n": 40,
+                "mean_pct": 1.63,
+                "wr_pct": 65.0
+              }
+            },
+            "TECH_TMT": {
+              "H5": {
+                "n": 40,
+                "mean_pct": -1.28,
+                "wr_pct": 52.5
+              },
+              "H10": {
+                "n": 40,
+                "mean_pct": 0.25,
+                "wr_pct": 70.0
+              },
+              "H20": {
+                "n": 40,
+                "mean_pct": 0.8,
+                "wr_pct": 62.5
+              }
+            }
+          }
+        },
+        "S2_FAST_ROTATION": {
+          "days": 192,
+          "pct_days": 41.65,
+          "csi300_next_day_ann_pct": 18.63,
+          "csi300_fwd_10d_pct": 0.58,
+          "csi300_fwd_20d_pct": 1.82,
+          "ew_fwd_10d_pct": 0.46,
+          "ew_fwd_20d_pct": 1.9,
+          "cohorts": {
+            "S1_OVERSOLD": {
+              "H5": {
+                "n": 172,
+                "mean_pct": 1.56,
+                "wr_pct": 50.0
+              },
+              "H10": {
+                "n": 172,
+                "mean_pct": 1.42,
+                "wr_pct": 54.1
+              },
+              "H20": {
+                "n": 172,
+                "mean_pct": 1.08,
+                "wr_pct": 52.9
+              }
+            },
+            "S2_ROTATION": {
+              "H5": {
+                "n": 119,
+                "mean_pct": 1.45,
+                "wr_pct": 55.5
+              },
+              "H10": {
+                "n": 119,
+                "mean_pct": 3.22,
+                "wr_pct": 59.7
+              },
+              "H20": {
+                "n": 119,
+                "mean_pct": 5.2,
+                "wr_pct": 63.9
+              }
+            },
+            "S3_MAINTREND": {
+              "H5": {
+                "n": 187,
+                "mean_pct": 0.79,
+                "wr_pct": 48.7
+              },
+              "H10": {
+                "n": 187,
+                "mean_pct": 2.19,
+                "wr_pct": 52.9
+              },
+              "H20": {
+                "n": 187,
+                "mean_pct": 4.74,
+                "wr_pct": 61.0
+              }
+            },
+            "PHARMA_DEF": {
+              "H5": {
+                "n": 195,
+                "mean_pct": -0.05,
+                "wr_pct": 48.7
+              },
+              "H10": {
+                "n": 195,
+                "mean_pct": -0.24,
+                "wr_pct": 46.2
+              },
+              "H20": {
+                "n": 195,
+                "mean_pct": 0.98,
+                "wr_pct": 51.3
+              }
+            },
+            "TECH_TMT": {
+              "H5": {
+                "n": 195,
+                "mean_pct": 0.83,
+                "wr_pct": 51.3
+              },
+              "H10": {
+                "n": 195,
+                "mean_pct": 1.03,
+                "wr_pct": 52.3
+              },
+              "H20": {
+                "n": 195,
+                "mean_pct": 3.68,
+                "wr_pct": 59.0
+              }
+            }
+          }
+        },
+        "S3_UNIPOLAR_MAINTREND": {
+          "days": 124,
+          "pct_days": 26.9,
+          "csi300_next_day_ann_pct": 45.9,
+          "csi300_fwd_10d_pct": 0.04,
+          "csi300_fwd_20d_pct": -0.67,
+          "ew_fwd_10d_pct": 0.26,
+          "ew_fwd_20d_pct": -0.69,
+          "cohorts": {
+            "S1_OVERSOLD": {
+              "H5": {
+                "n": 113,
+                "mean_pct": -1.7,
+                "wr_pct": 41.6
+              },
+              "H10": {
+                "n": 113,
+                "mean_pct": -2.47,
+                "wr_pct": 34.5
+              },
+              "H20": {
+                "n": 113,
+                "mean_pct": -3.59,
+                "wr_pct": 31.0
+              }
+            },
+            "S2_ROTATION": {
+              "H5": {
+                "n": 67,
+                "mean_pct": 0.09,
+                "wr_pct": 49.3
+              },
+              "H10": {
+                "n": 67,
+                "mean_pct": -0.34,
+                "wr_pct": 41.8
+              },
+              "H20": {
+                "n": 67,
+                "mean_pct": -1.97,
+                "wr_pct": 31.3
+              }
+            },
+            "S3_MAINTREND": {
+              "H5": {
+                "n": 125,
+                "mean_pct": 0.89,
+                "wr_pct": 50.4
+              },
+              "H10": {
+                "n": 125,
+                "mean_pct": 1.22,
+                "wr_pct": 47.2
+              },
+              "H20": {
+                "n": 125,
+                "mean_pct": 2.15,
+                "wr_pct": 50.4
+              }
+            },
+            "PHARMA_DEF": {
+              "H5": {
+                "n": 125,
+                "mean_pct": -0.54,
+                "wr_pct": 35.2
+              },
+              "H10": {
+                "n": 125,
+                "mean_pct": -1.42,
+                "wr_pct": 30.4
+              },
+              "H20": {
+                "n": 125,
+                "mean_pct": -3.82,
+                "wr_pct": 23.2
+              }
+            },
+            "TECH_TMT": {
+              "H5": {
+                "n": 125,
+                "mean_pct": 0.37,
+                "wr_pct": 45.6
+              },
+              "H10": {
+                "n": 125,
+                "mean_pct": 1.04,
+                "wr_pct": 41.6
+              },
+              "H20": {
+                "n": 125,
+                "mean_pct": -0.37,
+                "wr_pct": 40.0
+              }
+            }
+          }
+        },
+        "S4_TECH_DEFENSIVE_PHARMA": {
+          "days": 16,
+          "pct_days": 3.47,
+          "csi300_next_day_ann_pct": -86.62,
+          "csi300_fwd_10d_pct": 0.03,
+          "csi300_fwd_20d_pct": -1.06,
+          "ew_fwd_10d_pct": -2.43,
+          "ew_fwd_20d_pct": -1.61,
+          "cohorts": {
+            "S1_OVERSOLD": {
+              "H5": {
+                "n": 18,
+                "mean_pct": -6.75,
+                "wr_pct": 16.7
+              },
+              "H10": {
+                "n": 18,
+                "mean_pct": -10.25,
+                "wr_pct": 27.8
+              },
+              "H20": {
+                "n": 18,
+                "mean_pct": -7.46,
+                "wr_pct": 38.9
+              }
+            },
+            "S2_ROTATION": {
+              "H5": {
+                "n": 9,
+                "mean_pct": 0.83,
+                "wr_pct": 77.8
+              },
+              "H10": {
+                "n": 9,
+                "mean_pct": 1.74,
+                "wr_pct": 66.7
+              },
+              "H20": {
+                "n": 9,
+                "mean_pct": 0.37,
+                "wr_pct": 66.7
+              }
+            },
+            "S3_MAINTREND": {
+              "H5": {
+                "n": 18,
+                "mean_pct": -2.79,
+                "wr_pct": 38.9
+              },
+              "H10": {
+                "n": 18,
+                "mean_pct": -6.07,
+                "wr_pct": 22.2
+              },
+              "H20": {
+                "n": 18,
+                "mean_pct": -9.41,
+                "wr_pct": 33.3
+              }
+            },
+            "PHARMA_DEF": {
+              "H5": {
+                "n": 20,
+                "mean_pct": -0.13,
+                "wr_pct": 50.0
+              },
+              "H10": {
+                "n": 20,
+                "mean_pct": 0.5,
+                "wr_pct": 60.0
+              },
+              "H20": {
+                "n": 20,
+                "mean_pct": 1.27,
+                "wr_pct": 65.0
+              }
+            },
+            "TECH_TMT": {
+              "H5": {
+                "n": 20,
+                "mean_pct": -4.38,
+                "wr_pct": 20.0
+              },
+              "H10": {
+                "n": 20,
+                "mean_pct": -3.61,
+                "wr_pct": 25.0
+              },
+              "H20": {
+                "n": 20,
+                "mean_pct": -5.23,
+                "wr_pct": 30.0
+              }
+            }
+          }
+        },
+        "S5_BEAR_COOLOFF": {
+          "days": 76,
+          "pct_days": 16.49,
+          "csi300_next_day_ann_pct": -82.53,
+          "csi300_fwd_10d_pct": -1.12,
+          "csi300_fwd_20d_pct": -2.38,
+          "ew_fwd_10d_pct": 0.14,
+          "ew_fwd_20d_pct": -0.15,
+          "cohorts": {
+            "S1_OVERSOLD": {
+              "H5": {
+                "n": 61,
+                "mean_pct": 1.31,
+                "wr_pct": 52.5
+              },
+              "H10": {
+                "n": 61,
+                "mean_pct": -1.04,
+                "wr_pct": 54.1
+              },
+              "H20": {
+                "n": 61,
+                "mean_pct": -8.71,
+                "wr_pct": 31.1
+              }
+            },
+            "S2_ROTATION": {
+              "H5": {
+                "n": 37,
+                "mean_pct": 0.48,
+                "wr_pct": 59.5
+              },
+              "H10": {
+                "n": 37,
+                "mean_pct": -0.29,
+                "wr_pct": 62.2
+              },
+              "H20": {
+                "n": 37,
+                "mean_pct": -3.87,
+                "wr_pct": 37.8
+              }
+            },
+            "S3_MAINTREND": {
+              "H5": {
+                "n": 58,
+                "mean_pct": -2.43,
+                "wr_pct": 34.5
+              },
+              "H10": {
+                "n": 58,
+                "mean_pct": -4.02,
+                "wr_pct": 39.7
+              },
+              "H20": {
+                "n": 58,
+                "mean_pct": -6.44,
+                "wr_pct": 25.9
+              }
+            },
+            "PHARMA_DEF": {
+              "H5": {
+                "n": 70,
+                "mean_pct": -0.74,
+                "wr_pct": 42.9
+              },
+              "H10": {
+                "n": 70,
+                "mean_pct": -0.67,
+                "wr_pct": 51.4
+              },
+              "H20": {
+                "n": 70,
+                "mean_pct": 0.17,
+                "wr_pct": 55.7
+              }
+            },
+            "TECH_TMT": {
+              "H5": {
+                "n": 70,
+                "mean_pct": -0.79,
+                "wr_pct": 42.9
+              },
+              "H10": {
+                "n": 70,
+                "mean_pct": -4.55,
+                "wr_pct": 40.0
+              },
+              "H20": {
+                "n": 70,
+                "mean_pct": -7.55,
+                "wr_pct": 37.1
+              }
+            }
+          }
+        }
+      },
+      "tmt_oversold_reversal_gate": {
+        "days": 71,
+        "cohorts": {
+          "TECH_TMT": {
+            "H10": {
+              "n": 60,
+              "mean_pct": -0.38,
+              "wr_pct": 60.0
+            },
+            "H20": {
+              "n": 60,
+              "mean_pct": 2.62,
+              "wr_pct": 58.3
+            }
+          },
+          "PHARMA_DEF": {
+            "H10": {
+              "n": 60,
+              "mean_pct": -0.43,
+              "wr_pct": 50.0
+            },
+            "H20": {
+              "n": 60,
+              "mean_pct": 1.58,
+              "wr_pct": 56.7
+            }
+          }
+        }
+      }
+    }
+  },
+  "study3_conflict_priority_simulations": {
+    "train_2016_2024": {
+      "PROD_5STATE_PROTECT_S3": {
+        "mode": "PROD_5STATE_PROTECT_S3",
+        "portfolio_metrics": {
+          "n_days": 2186,
+          "total_ret_pct": 137.61,
+          "cagr_pct": 10.06,
+          "ann_vol_pct": 26.65,
+          "sharpe": 0.489,
+          "max_dd_pct": -58.8,
+          "calmar": 0.171,
+          "bench_ret_pct": 18.14,
+          "excess_ret_pct": 119.47
+        },
+        "trade_stats": {
+          "n_trades": 558,
+          "win_rate_pct": 35.7,
+          "mean_trade_ret_pct": 1.26,
+          "by_strategy": {
+            "PHARMA": {
+              "n": 18,
+              "win_rate_pct": 50.0,
+              "mean_ret_pct": 1.42,
+              "mean_hold_days": 4.6
+            },
+            "S1": {
+              "n": 74,
+              "win_rate_pct": 33.8,
+              "mean_ret_pct": -0.13,
+              "mean_hold_days": 7.7
+            },
+            "S2": {
+              "n": 262,
+              "win_rate_pct": 39.7,
+              "mean_ret_pct": 0.79,
+              "mean_hold_days": 12.4
+            },
+            "S3": {
+              "n": 204,
+              "win_rate_pct": 29.9,
+              "mean_ret_pct": 2.34,
+              "mean_hold_days": 16.8
+            }
+          },
+          "upgraded_s1_to_s3": {
+            "n": 2,
+            "win_rate_pct": 100.0,
+            "mean_ret_pct": 36.07,
+            "mean_hold_days": 26.5
+          }
+        },
+        "conflict_events": {
+          "case_a_s3_protected": 28,
+          "case_a_s2_evicted": 3,
+          "case_a_s3_killed_naive": 0,
+          "case_b_same_day_multi_sig": 1210,
+          "case_c_s1_to_s3_upgrades": 2,
+          "case_d_tech_rotated_to_pharma": 24,
+          "case_d_tech_s3_preserved": 1,
+          "case_d_tmt_oversold_rebound": 5
+        }
+      },
+      "ABL_NAIVE_LIQ_S3_FOR_S1": {
+        "mode": "ABL_NAIVE_LIQ_S3_FOR_S1",
+        "portfolio_metrics": {
+          "n_days": 2186,
+          "total_ret_pct": 125.67,
+          "cagr_pct": 9.43,
+          "ann_vol_pct": 26.38,
+          "sharpe": 0.47,
+          "max_dd_pct": -58.8,
+          "calmar": 0.16,
+          "bench_ret_pct": 18.14,
+          "excess_ret_pct": 107.53
+        },
+        "trade_stats": {
+          "n_trades": 567,
+          "win_rate_pct": 36.3,
+          "mean_trade_ret_pct": 1.11,
+          "by_strategy": {
+            "PHARMA": {
+              "n": 18,
+              "win_rate_pct": 55.6,
+              "mean_ret_pct": 2.0,
+              "mean_hold_days": 4.6
+            },
+            "S1": {
+              "n": 74,
+              "win_rate_pct": 37.8,
+              "mean_ret_pct": 0.75,
+              "mean_hold_days": 7.9
+            },
+            "S2": {
+              "n": 258,
+              "win_rate_pct": 39.5,
+              "mean_ret_pct": 0.71,
+              "mean_hold_days": 12.6
+            },
+            "S3": {
+              "n": 217,
+              "win_rate_pct": 30.4,
+              "mean_ret_pct": 1.65,
+              "mean_hold_days": 15.7
+            }
+          },
+          "upgraded_s1_to_s3": {
+            "n": 3,
+            "win_rate_pct": 66.7,
+            "mean_ret_pct": 13.21,
+            "mean_hold_days": 10.0
+          }
+        },
+        "conflict_events": {
+          "case_a_s3_protected": 0,
+          "case_a_s2_evicted": 0,
+          "case_a_s3_killed_naive": 7,
+          "case_b_same_day_multi_sig": 1210,
+          "case_c_s1_to_s3_upgrades": 3,
+          "case_d_tech_rotated_to_pharma": 25,
+          "case_d_tech_s3_preserved": 1,
+          "case_d_tmt_oversold_rebound": 5
+        }
+      },
+      "ABL_STATIC_EQ_PRIORITY": {
+        "mode": "ABL_STATIC_EQ_PRIORITY",
+        "portfolio_metrics": {
+          "n_days": 2186,
+          "total_ret_pct": 114.82,
+          "cagr_pct": 8.83,
+          "ann_vol_pct": 26.48,
+          "sharpe": 0.448,
+          "max_dd_pct": -59.98,
+          "calmar": 0.147,
+          "bench_ret_pct": 18.14,
+          "excess_ret_pct": 96.67
+        },
+        "trade_stats": {
+          "n_trades": 556,
+          "win_rate_pct": 35.1,
+          "mean_trade_ret_pct": 1.15,
+          "by_strategy": {
+            "PHARMA": {
+              "n": 15,
+              "win_rate_pct": 53.3,
+              "mean_ret_pct": 0.86,
+              "mean_hold_days": 3.9
+            },
+            "S1": {
+              "n": 60,
+              "win_rate_pct": 36.7,
+              "mean_ret_pct": 1.03,
+              "mean_hold_days": 8.0
+            },
+            "S2": {
+              "n": 269,
+              "win_rate_pct": 38.7,
+              "mean_ret_pct": 0.53,
+              "mean_hold_days": 12.3
+            },
+            "S3": {
+              "n": 212,
+              "win_rate_pct": 28.8,
+              "mean_ret_pct": 2.0,
+              "mean_hold_days": 16.4
+            }
+          },
+          "upgraded_s1_to_s3": {
+            "n": 3,
+            "win_rate_pct": 66.7,
+            "mean_ret_pct": 22.93,
+            "mean_hold_days": 23.0
+          }
+        },
+        "conflict_events": {
+          "case_a_s3_protected": 28,
+          "case_a_s2_evicted": 4,
+          "case_a_s3_killed_naive": 0,
+          "case_b_same_day_multi_sig": 1210,
+          "case_c_s1_to_s3_upgrades": 3,
+          "case_d_tech_rotated_to_pharma": 18,
+          "case_d_tech_s3_preserved": 1,
+          "case_d_tmt_oversold_rebound": 4
+        }
+      },
+      "ABL_NO_S1_TO_S3_HANDOFF": {
+        "mode": "ABL_NO_S1_TO_S3_HANDOFF",
+        "portfolio_metrics": {
+          "n_days": 2186,
+          "total_ret_pct": 126.18,
+          "cagr_pct": 9.46,
+          "ann_vol_pct": 26.88,
+          "sharpe": 0.467,
+          "max_dd_pct": -58.8,
+          "calmar": 0.161,
+          "bench_ret_pct": 18.14,
+          "excess_ret_pct": 108.04
+        },
+        "trade_stats": {
+          "n_trades": 564,
+          "win_rate_pct": 35.8,
+          "mean_trade_ret_pct": 1.2,
+          "by_strategy": {
+            "PHARMA": {
+              "n": 18,
+              "win_rate_pct": 50.0,
+              "mean_ret_pct": 1.42,
+              "mean_hold_days": 4.6
+            },
+            "S1": {
+              "n": 76,
+              "win_rate_pct": 36.8,
+              "mean_ret_pct": 0.74,
+              "mean_hold_days": 7.8
+            },
+            "S2": {
+              "n": 264,
+              "win_rate_pct": 39.0,
+              "mean_ret_pct": 0.75,
+              "mean_hold_days": 12.4
+            },
+            "S3": {
+              "n": 206,
+              "win_rate_pct": 30.1,
+              "mean_ret_pct": 1.94,
+              "mean_hold_days": 16.4
+            }
+          },
+          "upgraded_s1_to_s3": {
+            "n": 0,
+            "win_rate_pct": 0.0,
+            "mean_ret_pct": 0.0,
+            "mean_hold_days": 0.0
+          }
+        },
+        "conflict_events": {
+          "case_a_s3_protected": 26,
+          "case_a_s2_evicted": 4,
+          "case_a_s3_killed_naive": 0,
+          "case_b_same_day_multi_sig": 1210,
+          "case_c_s1_to_s3_upgrades": 0,
+          "case_d_tech_rotated_to_pharma": 24,
+          "case_d_tech_s3_preserved": 1,
+          "case_d_tmt_oversold_rebound": 5
+        }
+      },
+      "ABL_BLANKET_TECH_SELL_S4": {
+        "mode": "ABL_BLANKET_TECH_SELL_S4",
+        "portfolio_metrics": {
+          "n_days": 2186,
+          "total_ret_pct": 124.85,
+          "cagr_pct": 9.38,
+          "ann_vol_pct": 26.61,
+          "sharpe": 0.467,
+          "max_dd_pct": -58.8,
+          "calmar": 0.16,
+          "bench_ret_pct": 18.14,
+          "excess_ret_pct": 106.71
+        },
+        "trade_stats": {
+          "n_trades": 562,
+          "win_rate_pct": 36.1,
+          "mean_trade_ret_pct": 1.2,
+          "by_strategy": {
+            "PHARMA": {
+              "n": 19,
+              "win_rate_pct": 52.6,
+              "mean_ret_pct": 1.87,
+              "mean_hold_days": 4.7
+            },
+            "S1": {
+              "n": 74,
+              "win_rate_pct": 35.1,
+              "mean_ret_pct": -0.02,
+              "mean_hold_days": 7.8
+            },
+            "S2": {
+              "n": 263,
+              "win_rate_pct": 39.9,
+              "mean_ret_pct": 0.77,
+              "mean_hold_days": 12.4
+            },
+            "S3": {
+              "n": 206,
+              "win_rate_pct": 30.1,
+              "mean_ret_pct": 2.11,
+              "mean_hold_days": 16.6
+            }
+          },
+          "upgraded_s1_to_s3": {
+            "n": 2,
+            "win_rate_pct": 100.0,
+            "mean_ret_pct": 36.07,
+            "mean_hold_days": 26.5
+          }
+        },
+        "conflict_events": {
+          "case_a_s3_protected": 27,
+          "case_a_s2_evicted": 4,
+          "case_a_s3_killed_naive": 0,
+          "case_b_same_day_multi_sig": 1210,
+          "case_c_s1_to_s3_upgrades": 2,
+          "case_d_tech_rotated_to_pharma": 25,
+          "case_d_tech_s3_preserved": 0,
+          "case_d_tmt_oversold_rebound": 5
+        }
+      },
+      "ABL_NO_DEFENSE_S4_CASH": {
+        "mode": "ABL_NO_DEFENSE_S4_CASH",
+        "portfolio_metrics": {
+          "n_days": 2186,
+          "total_ret_pct": 155.03,
+          "cagr_pct": 10.92,
+          "ann_vol_pct": 26.92,
+          "sharpe": 0.516,
+          "max_dd_pct": -56.32,
+          "calmar": 0.194,
+          "bench_ret_pct": 18.14,
+          "excess_ret_pct": 136.89
+        },
+        "trade_stats": {
+          "n_trades": 520,
+          "win_rate_pct": 35.4,
+          "mean_trade_ret_pct": 1.44,
+          "by_strategy": {
+            "S1": {
+              "n": 73,
+              "win_rate_pct": 35.6,
+              "mean_ret_pct": 0.2,
+              "mean_hold_days": 7.8
+            },
+            "S2": {
+              "n": 254,
+              "win_rate_pct": 39.4,
+              "mean_ret_pct": 0.76,
+              "mean_hold_days": 12.5
+            },
+            "S3": {
+              "n": 193,
+              "win_rate_pct": 30.1,
+              "mean_ret_pct": 2.79,
+              "mean_hold_days": 18.4
+            }
+          },
+          "upgraded_s1_to_s3": {
+            "n": 4,
+            "win_rate_pct": 100.0,
+            "mean_ret_pct": 28.13,
+            "mean_hold_days": 25.2
+          }
+        },
+        "conflict_events": {
+          "case_a_s3_protected": 27,
+          "case_a_s2_evicted": 4,
+          "case_a_s3_killed_naive": 0,
+          "case_b_same_day_multi_sig": 1210,
+          "case_c_s1_to_s3_upgrades": 4,
+          "case_d_tech_rotated_to_pharma": 0,
+          "case_d_tech_s3_preserved": 0,
+          "case_d_tmt_oversold_rebound": 0
+        }
+      }
+    },
+    "blind_2025_2026": {
+      "PROD_5STATE_PROTECT_S3": {
+        "mode": "PROD_5STATE_PROTECT_S3",
+        "portfolio_metrics": {
+          "n_days": 460,
+          "total_ret_pct": 55.6,
+          "cagr_pct": 26.19,
+          "ann_vol_pct": 31.61,
+          "sharpe": 0.894,
+          "max_dd_pct": -27.67,
+          "calmar": 0.946,
+          "bench_ret_pct": 2.19,
+          "excess_ret_pct": 53.41
+        },
+        "trade_stats": {
+          "n_trades": 150,
+          "win_rate_pct": 36.0,
+          "mean_trade_ret_pct": 2.0,
+          "by_strategy": {
+            "PHARMA": {
+              "n": 6,
+              "win_rate_pct": 66.7,
+              "mean_ret_pct": 0.1,
+              "mean_hold_days": 5.8
+            },
+            "S1": {
+              "n": 13,
+              "win_rate_pct": 30.8,
+              "mean_ret_pct": -1.36,
+              "mean_hold_days": 6.9
+            },
+            "S2": {
+              "n": 60,
+              "win_rate_pct": 43.3,
+              "mean_ret_pct": 3.24,
+              "mean_hold_days": 13.0
+            },
+            "S3": {
+              "n": 71,
+              "win_rate_pct": 28.2,
+              "mean_ret_pct": 1.73,
+              "mean_hold_days": 15.4
+            }
+          },
+          "upgraded_s1_to_s3": {
+            "n": 4,
+            "win_rate_pct": 25.0,
+            "mean_ret_pct": -1.3,
+            "mean_hold_days": 15.8
+          }
+        },
+        "conflict_events": {
+          "case_a_s3_protected": 4,
+          "case_a_s2_evicted": 4,
+          "case_a_s3_killed_naive": 0,
+          "case_b_same_day_multi_sig": 343,
+          "case_c_s1_to_s3_upgrades": 4,
+          "case_d_tech_rotated_to_pharma": 4,
+          "case_d_tech_s3_preserved": 5,
+          "case_d_tmt_oversold_rebound": 1
+        }
+      },
+      "ABL_NAIVE_LIQ_S3_FOR_S1": {
+        "mode": "ABL_NAIVE_LIQ_S3_FOR_S1",
+        "portfolio_metrics": {
+          "n_days": 460,
+          "total_ret_pct": 58.95,
+          "cagr_pct": 27.61,
+          "ann_vol_pct": 31.67,
+          "sharpe": 0.928,
+          "max_dd_pct": -27.13,
+          "calmar": 1.018,
+          "bench_ret_pct": 2.19,
+          "excess_ret_pct": 56.76
+        },
+        "trade_stats": {
+          "n_trades": 147,
+          "win_rate_pct": 38.1,
+          "mean_trade_ret_pct": 1.75,
+          "by_strategy": {
+            "PHARMA": {
+              "n": 6,
+              "win_rate_pct": 66.7,
+              "mean_ret_pct": 0.1,
+              "mean_hold_days": 5.8
+            },
+            "S1": {
+              "n": 13,
+              "win_rate_pct": 30.8,
+              "mean_ret_pct": -1.66,
+              "mean_hold_days": 6.9
+            },
+            "S2": {
+              "n": 58,
+              "win_rate_pct": 48.3,
+              "mean_ret_pct": 3.56,
+              "mean_hold_days": 13.3
+            },
+            "S3": {
+              "n": 70,
+              "win_rate_pct": 28.6,
+              "mean_ret_pct": 1.02,
+              "mean_hold_days": 15.7
+            }
+          },
+          "upgraded_s1_to_s3": {
+            "n": 4,
+            "win_rate_pct": 25.0,
+            "mean_ret_pct": -1.05,
+            "mean_hold_days": 16.0
+          }
+        },
+        "conflict_events": {
+          "case_a_s3_protected": 0,
+          "case_a_s2_evicted": 0,
+          "case_a_s3_killed_naive": 2,
+          "case_b_same_day_multi_sig": 343,
+          "case_c_s1_to_s3_upgrades": 4,
+          "case_d_tech_rotated_to_pharma": 4,
+          "case_d_tech_s3_preserved": 5,
+          "case_d_tmt_oversold_rebound": 1
+        }
+      },
+      "ABL_NO_S1_TO_S3_HANDOFF": {
+        "mode": "ABL_NO_S1_TO_S3_HANDOFF",
+        "portfolio_metrics": {
+          "n_days": 460,
+          "total_ret_pct": 79.69,
+          "cagr_pct": 36.11,
+          "ann_vol_pct": 29.81,
+          "sharpe": 1.184,
+          "max_dd_pct": -19.49,
+          "calmar": 1.853,
+          "bench_ret_pct": 2.19,
+          "excess_ret_pct": 77.5
+        },
+        "trade_stats": {
+          "n_trades": 141,
+          "win_rate_pct": 41.8,
+          "mean_trade_ret_pct": 2.16,
+          "by_strategy": {
+            "PHARMA": {
+              "n": 5,
+              "win_rate_pct": 60.0,
+              "mean_ret_pct": -0.18,
+              "mean_hold_days": 5.8
+            },
+            "S1": {
+              "n": 17,
+              "win_rate_pct": 41.2,
+              "mean_ret_pct": 0.41,
+              "mean_hold_days": 8.4
+            },
+            "S2": {
+              "n": 59,
+              "win_rate_pct": 49.2,
+              "mean_ret_pct": 2.68,
+              "mean_hold_days": 13.2
+            },
+            "S3": {
+              "n": 60,
+              "win_rate_pct": 33.3,
+              "mean_ret_pct": 2.33,
+              "mean_hold_days": 17.5
+            }
+          },
+          "upgraded_s1_to_s3": {
+            "n": 0,
+            "win_rate_pct": 0.0,
+            "mean_ret_pct": 0.0,
+            "mean_hold_days": 0.0
+          }
+        },
+        "conflict_events": {
+          "case_a_s3_protected": 4,
+          "case_a_s2_evicted": 4,
+          "case_a_s3_killed_naive": 0,
+          "case_b_same_day_multi_sig": 343,
+          "case_c_s1_to_s3_upgrades": 0,
+          "case_d_tech_rotated_to_pharma": 5,
+          "case_d_tech_s3_preserved": 5,
+          "case_d_tmt_oversold_rebound": 1
+        }
+      },
+      "ABL_BLANKET_TECH_SELL_S4": {
+        "mode": "ABL_BLANKET_TECH_SELL_S4",
+        "portfolio_metrics": {
+          "n_days": 460,
+          "total_ret_pct": 75.82,
+          "cagr_pct": 34.56,
+          "ann_vol_pct": 30.89,
+          "sharpe": 1.115,
+          "max_dd_pct": -27.67,
+          "calmar": 1.249,
+          "bench_ret_pct": 2.19,
+          "excess_ret_pct": 73.63
+        },
+        "trade_stats": {
+          "n_trades": 151,
+          "win_rate_pct": 37.7,
+          "mean_trade_ret_pct": 2.39,
+          "by_strategy": {
+            "PHARMA": {
+              "n": 8,
+              "win_rate_pct": 62.5,
+              "mean_ret_pct": -0.34,
+              "mean_hold_days": 6.2
+            },
+            "S1": {
+              "n": 12,
+              "win_rate_pct": 33.3,
+              "mean_ret_pct": -0.45,
+              "mean_hold_days": 7.7
+            },
+            "S2": {
+              "n": 59,
+              "win_rate_pct": 45.8,
+              "mean_ret_pct": 3.7,
+              "mean_hold_days": 13.1
+            },
+            "S3": {
+              "n": 72,
+              "win_rate_pct": 29.2,
+              "mean_ret_pct": 2.08,
+              "mean_hold_days": 15.0
+            }
+          },
+          "upgraded_s1_to_s3": {
+            "n": 3,
+            "win_rate_pct": 33.3,
+            "mean_ret_pct": -1.62,
+            "mean_hold_days": 16.7
+          }
+        },
+        "conflict_events": {
+          "case_a_s3_protected": 5,
+          "case_a_s2_evicted": 4,
+          "case_a_s3_killed_naive": 0,
+          "case_b_same_day_multi_sig": 343,
+          "case_c_s1_to_s3_upgrades": 3,
+          "case_d_tech_rotated_to_pharma": 6,
+          "case_d_tech_s3_preserved": 0,
+          "case_d_tmt_oversold_rebound": 2
+        }
+      }
+    }
+  },
+  "latest_signal_reading": {
+    "signal_eod_date": "2026-11-27",
+    "state_5_eod": "S1_POLICY_BURST",
+    "valve_weight_eod": 0.5,
+    "s1_raw_trig_eod": true,
+    "s1_burst_window_eod": true,
+    "tmt_oversold_rebound_eod": 0,
+    "pct_above_ma60": 0.1308,
+    "mkt_amt_pct250": 0.352,
+    "v3_score_eod": 49.0,
+    "csi300_cc_ret_pct": 4.17
+  }
+}

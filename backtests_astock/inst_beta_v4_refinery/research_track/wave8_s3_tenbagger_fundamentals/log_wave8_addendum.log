@@ -1,0 +1,61 @@
+[13:01:36] Starting Wave 8 Addendum Empirical Engine (2016-2024 Train ONLY) (RSS=95.6 MB)
+[13:01:36] Grid loaded: T_all=2676 (2014-01-02..2024-12-31), T_ev=2097 (2016-01-04..2024-08-16), N=5585 (RSS=111.0 MB)
+[13:01:40] S3 Winners reproduced: 741 (inst_cap stock-days=1298348, s3_elig stock-days=206924) (RSS=1389.8 MB)
+[13:01:40] Monthly non-overlapping grid dat正在补全 `p2_surprise_pos_20d` 后重新完成宏观窗口统计计算。
+**`Wave 8` 增补实证与三份核心交付件已全部更新并校验通过，核心结论是：机构主升浪的基本面与筹码结构绝大多数呈显著的「倒 U 型中间甜区」（单季毛利率 `25%` 至 `40%`、营收同比 `15%` 至 `100%`、扣非净利 `30%` 至 `80%`、`CapEx/Rev` `5%` 至 `15%`、Top 50 基金持股 `3` 至 `5` 家、流通市值 `80` 亿至 `500` 亿、卖方 30 日覆盖 `0` 至 `4` 家、20 日放量 `< 1.3x`），右尾一旦进入过热与一致预期拥挤区（如营收 `> +100%`、`CapEx/Rev > 60%`、30 日卖方覆盖 `>= 9` 家、换手 `> 3.5x`）`90` 日超额收益骤降至 `-4.76%` 至 `-6.53%`；宏观底座上，硬核救市后「第 `21` 至 `60` 日发酵窗口」（`0.832` 只/千机构股票日）叠加创业板指多头（吸纳 `60.59%` 主升龙）、成交额 `30%` 至 `90%` 分位以及科技并购支持窗口（`0.856` 只/千机构股票日）才是主升龙喷发的真正黄金期。**
+
+### 一、交付清单与合规校验结果
+- **主升浪解剖报告**：[s3_maintrend_winners_anatomy.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave8_s3_tenbagger_fundamentals/s3_maintrend_winners_anatomy.md)（共 `260` 行，完整保留原有内容并在末尾无缝追加 **Section 五（增补）：倒 U 型中间甜区边界实证矩阵** 与 **Section 六（增补）：主升龙启动的大盘底座与政策宏观黄金期背景**）
+- **实证统计底座**：[s3_winners_vs_fakes_stats.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave8_s3_tenbagger_fundamentals/s3_winners_vs_fakes_stats.json)（已合并 `Q5_inverted_u_sweet_spots` 与 `Q6_macro_policy_golden_windows`，保留全部既有 `Q1` 至 `Q4` 结构；已通过 `/opt/homebrew/bin/python3.13 -m json.tool` 校验）
+- **80 因子钢库**：[wave8_s3_fundamental_factors_80.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave8_s3_tenbagger_fundamentals/wave8_s3_fundamental_factors_80.json)（精确保留 `80` 条跨行业因子，新增顶层 `inverted_u_sweet_spot_boundaries` 与 `macro_golden_window_gates`，并为全部 `80` 条因子标注 `response_shape`、`sweet_spot_band` 与 `overheat_danger_zone`；已通过 `/opt/homebrew/bin/python3.13 -m json.tool` 校验）
+- **运行日志与资源硬限**：[log_wave8_addendum.log](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave8_s3_tenbagger_fundamentals/log_wave8_addendum.log)（严格截断于 `2016-01-01` 至 `2024-12-31`，最晚启动日 `2024-08-16`，复现 `741` 只去重 `S3` 主升龙，耗时 `15.14s`，峰值 `RSS = 1,668.2 MB < 2.0 GB`；零 `akshare` / `yfinance`、零 D8 评级或目标价）
+
+### 二、核心实证摘要
+1. **Block A（倒 U 型甜区 vs 左右两尾陷阱，`n = 65,187` 机构月度样本 / `88,677` 全流动性样本 / `34,605` 2021 至 2024 卖方样本 / `26,073` `S3` 突破验证）**：
+   - **成长与毛利**：`rev_q_yoy` 在 `15%` 至 `40%` 取得最佳 `60d/90d exEW`（`-0.63% / -1.04%`），`40%` 至 `100%` 主升命中升至 `4.20%`，而 `> 100%` 右尾跌至 `-5.03%` 且 `-25%` 回撤爆仓率飙升至 `34.16%`；`np_q_yoy` 在 `30%` 至 `80%` 最优（`60d/90d exEW -0.57% / -1.00%`）；`gm_q` 在 `25%` 至 `40%` 于 `60d/90d exEW`（`-0.86% / -1.22%`）与主升命中（`3.61%`；`S3` `4.54%`）同时夺冠，显著优于 `< 15%`（`-2.60%`）与 `55%` 至 `70%`（`-3.98%`）。
+   - **扩产周期**：`capex_to_rev_q` 在 `5%` 至 `15%` 甜区最优（`90d exEW -1.21%`，裸收益 `+0.42%`），`> 60%` 跌至 `-6.27%`（爆仓率 `34.85%`）；`cip_to_fa` 在 `15%` 至 `30%` 甜区最优（`90d exEW -1.22%`），`> 60%` 跌至 `-4.22%`（爆仓率 `33.63%`）。
+   - **筹码、市值与换手**：`prev_year_top50_pit` 持股 `3` 至 `5` 家达到 `60d/90d exEW` 峰值（`+1.43% / +1.04%`），`>= 11` 家命中跌至 `1.98%`；30 日卖方覆盖 `>= 9` 家时 `90d exEW` 塌方至 `-6.53%`，月度命中降至 `0.56%`（`S3` 突破池 `n = 76` 命中率为 `0.00%`，爆仓 `43.42%`）；流通市值 `80` 亿至 `200` 亿夺得最高主升命中率（`3.96%`；`S3` `4.53%`），`< 80` 亿爆仓率 `41.19%` 而 `> 1000` 亿命中跌至 `1.17%`；20 日换手放大 `> 3.5x` 属于典型放量出货陷阱（`90d exEW -4.76%`，爆仓 `32.14%`；`S3` 爆仓 `38.99%`）。
+2. **Block B（大盘与政策宏观黄金窗口，`2,097` 交易日、`1,298,348` 机构股票日、`206,924` `S3` 突破日）**：
+   - **救市后黄金发酵期**：`days_since_hard_rescue` 第 `21` 至 `60` 日主升龙密度达 `0.832` 只/千机构股票日（`S3` 突破转化 `5.35‰`，机构基线 `90d +4.78%`），为 `0` 至 `20` 日脉冲期（`0.352`）的 `2.36x`；`days_since_top_rescue > 120d` 枯水期密度跌至 `0.249`（基线 `90d -7.71%`）。
+   - **宽基与成交水温**：`ChiNext > MA20 & > MA60` 捕获 `60.59%`（`449 / 741` 只）主升龙（密度 `0.969` vs 熊市 `0.269`）；`CSI300` 处于 `> MA20 & < MA60` 反弹窗口时 `S3` 转化率冲至 `6.07‰`；全市场成交额 `250` 日分位 `70%` 至 `90%` 密度峰值 `0.787`，突破 `90%` 过热区后 `S3` 转化率腰斩至 `2.25‰` 且基线 `90d` 暴跌至 `-5.19%`。
+   - **政策杠杆**：20 日内存在科技革新或并购重组支持窗口时吸纳 `48.18%`（`357 / 741` 只）主升龙（密度 `0.856`），大幅压过纯严监管紧缩窗口（`0.435`，基线 `90d -6.04%`）；`P2` 政策冲突窗口基线 `90d` 暴跌至 `-14.65%`。
+[days_since_hard_rescue]
+  0-20d_post_policy_burst          | days= 569 | win=128 | dens/1k_inst=0.352 | dens/1k_s3=2.85 | inst90=1.57% | win90=80.22%
+  21-60d_golden_fermentation       | days= 437 | win=199 | dens/1k_inst=0.832 | dens/1k_s3=5.35 | inst90=4.78% | win90=80.78%
+  61-120d_mid_cycle                | days= 473 | win=158 | dens/1k_inst=0.538 | dens/1k_s3=2.4 | inst90=-4.5% | win90=71.85%
+  >120d_policy_drought             | days= 618 | win=256 | dens/1k_inst=0.638 | dens/1k_s3=4.35 | inst90=-3.52% | win90=87.12%
+[days_since_top_rescue]
+  0-20d_post_policy_burst          | days= 673 | win=222 | dens/1k_inst=0.574 | dens/1k_s3=4.14 | inst90=2.54% | win90=74.19%
+  21-60d_golden_fermentation       | days= 603 | win=300 | dens/1k_inst=0.815 | dens/1k_s3=4.49 | inst90=0.73% | win90=85.08%
+  61-120d_mid_cycle                | days= 352 | win=145 | dens/1k_inst=0.59 | dens/1k_s3=3.46 | inst90=0.08% | win90=80.25%
+  >120d_policy_drought             | days= 469 | win= 74 | dens/1k_inst=0.249 | dens/1k_s3=1.66 | inst90=-7.71% | win90=86.05%
+[days_since_master_events_rescue]
+  0-20d_post_policy_burst          | days= 994 | win=305 | dens/1k_inst=0.525 | dens/1k_s3=3.93 | inst90=1.18% | win90=84.08%
+  21-60d_golden_fermentation       | days= 547 | win=305 | dens/1k_inst=0.894 | dens/1k_s3=4.58 | inst90=-0.65% | win90=80.01%
+  61-120d_mid_cycle                | days= 369 | win= 81 | dens/1k_inst=0.318 | dens/1k_s3=1.8 | inst90=-3.95% | win90=62.1%
+  >120d_policy_drought             | days= 187 | win= 50 | dens/1k_inst=0.408 | dens/1k_s3=2.82 | inst90=-3.81% | win90=98.37%
+[csi300_trend]
+  Bull_(>MA20 & >MA60)             | days= 807 | win=365 | dens/1k_inst=0.733 | dens/1k_s3=3.09 | inst90=-2.65% | win90=76.69%
+  Rebound_(>MA20 & <MA60)          | days= 245 | win=117 | dens/1k_inst=0.837 | dens/1k_s3=6.07 | inst90=4.42% | win90=82.67%
+  Pullback_(<MA20 & >MA60)         | days= 235 | win= 63 | dens/1k_inst=0.403 | dens/1k_s3=3.07 | inst90=-1.14% | win90=84.56%
+  Bear_(<MA20 & <MA60)             | days= 810 | win=196 | dens/1k_inst=0.389 | dens/1k_s3=4.01 | inst90=-0.04% | win90=86.76%
+[chinext_trend]
+  Bull_(>MA20 & >MA60)             | days= 714 | win=449 | dens/1k_inst=0.969 | dens/1k_s3=3.94 | inst90=-1.87% | win90=79.74%
+  Rebound_(>MA20 & <MA60)          | days= 289 | win= 86 | dens/1k_inst=0.516 | dens/1k_s3=3.92 | inst90=0.49% | win90=80.7%
+  Pullback_(<MA20 & >MA60)         | days= 198 | win= 63 | dens/1k_inst=0.463 | dens/1k_s3=3.1 | inst90=1.14% | win90=92.68%
+  Bear_(<MA20 & <MA60)             | days= 896 | win=143 | dens/1k_inst=0.269 | dens/1k_s3=2.81 | inst90=-0.76% | win90=79.81%
+[mkt_amt_pct250]
+  <30%_Ice                         | days= 704 | win=110 | dens/1k_inst=0.295 | dens/1k_s3=3.18 | inst90=0.43% | win90=84.57%
+  30-70%_Mild_Expansion            | days= 789 | win=308 | dens/1k_inst=0.63 | dens/1k_s3=4.17 | inst90=0.48% | win90=79.63%
+  70-90%_Active_Bull               | days= 417 | win=225 | dens/1k_inst=0.787 | dens/1k_s3=4.09 | inst90=-2.23% | win90=82.7%
+  >90%_Overheated_Frenzy           | days= 187 | win= 98 | dens/1k_inst=0.651 | dens/1k_s3=2.25 | inst90=-5.19% | win90=77.13%
+[policy_lever_window_20d]
+  1_Capital_Liquidity_PBOC_Rescue  | days= 734 | win=198 | dens/1k_inst=0.416 | dens/1k_s3=3.38 | inst90=0.44% | win90=78.35%
+  2_Tech_MA_Reform_Support         | days= 686 | win=357 | dens/1k_inst=0.856 | dens/1k_s3=4.35 | inst90=0.35% | win90=86.72%
+  3_Pure_Crackdown_Tightening      | days= 358 | win= 93 | dens/1k_inst=0.435 | dens/1k_s3=2.49 | inst90=-6.04% | win90=71.53%
+  4_Policy_Neutral_Quiet           | days= 319 | win= 93 | dens/1k_inst=0.486 | dens/1k_s3=3.23 | inst90=-1.32% | win90=73.87%
+[p2_policy_shock_20d]
+  Positive_Policy_Surprise_20d     | days= 130 | win= 45 | dens/1k_inst=0.606 | dens/1k_s3=5.39 | inst90=6.26% | win90=82.36%
+  Mixed_Policy_20d                 | days=  50 | win= 11 | dens/1k_inst=0.387 | dens/1k_s3=2.26 | inst90=-14.65% | win90=59.97%
+  No_P2_Shock_20d                  | days=1584 | win=581 | dens/1k_inst=0.588 | dens/1k_s3=3.62 | inst90=-0.95% | win90=79.24%
+  Net_Tightening_Shock_20d         | days= 333 | win=104 | dens/1k_inst=0.501 | dens/1k_s3=3.11 | inst90=-0.7% | win90=92.25%

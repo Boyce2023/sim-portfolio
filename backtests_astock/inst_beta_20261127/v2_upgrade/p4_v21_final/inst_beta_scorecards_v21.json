@@ -1,0 +1,325 @@
+{
+  "version": "InstBeta_V2.1_Plateau65_A2Valve_PITStar",
+  "Regime_Router_V21": {
+    "cn_name": "V2.1 四域全融合多策略总控路由器 (fl=65宽高原 + astock2双锁总阀 + 3仓机构主口径)",
+    "beta_valve": "astock2 v2_fusion_p1_a2 (主战总阀: P1_E x A2_Ch1趋势 + Ch2政策底部6日快车道 + Ch3熊市冰点冷却; 对照: v2_m2_binary_full)",
+    "primary_slots": 3,
+    "entry_floor": 65.0,
+    "plateau_verified": [
+      63.0,
+      65.0,
+      67.0
+    ],
+    "gap_gate": [
+      -0.03,
+      0.04
+    ],
+    "preferred_exit_3slot": "E7_Hybrid_Champion (FastCut7d-7% / BE+12%->-2% / WideTrail15%+MA30 / ClimaxDist / SmartSwap)",
+    "preferred_exit_1slot": "E7_Hybrid_Champion",
+    "blend_rules": {
+      "SURGE_WEEK1_or_WAVE2_REIGNITE": "0.55*IB1 + 0.45*IB3 + 2.0 (双确认); 单通IB1或IB3-2",
+      "INDUSTRY_CYCLE_or_MANIA_BULL": "0.55*IB3 + 0.30*IB2 + 0.15*max(IB4,IB3) + 2.0 (双确认); 单通IB3或IB2-2",
+      "DUAL_ENGINE": "0.45*IB2 + 0.55*IB3 + 2.0 (双确认); 单通IB3-1或IB2-2",
+      "SLOW_TREND_or_DEFENSIVE": "0.40*IB5 + 0.60*IB3 + 2.0 (双确认); 单通IB3-1或IB5-2"
+    }
+  },
+  "IB1_PolicySurge": {
+    "cn_name": "V2.1 政策底首周机构中军抢筹打分表",
+    "horizon": "10-20d",
+    "target_regime": "SURGE_WEEK1 / WAVE2_REIGNITE / A2_Ch2_FastLane",
+    "entry_floor": 75.0,
+    "gap_gate": [
+      -0.03,
+      0.04
+    ],
+    "preferred_exit": "Fixed_20d",
+    "weights": {
+      "1_景气成长与预告隐含EP": 28,
+      "2_起爆细分与20cm弹性": 22,
+      "3_流动性反拥挤与非主ETF超涨": 19,
+      "4_左侧超跌修复空间": 20,
+      "5_温和放量非一字阳线": 11
+    },
+    "v21_upgrades": [
+      "严格 PIT 科创/创业注册制未盈利标记 `pit_unprofitable_star`（零静态11-27名录前视）",
+      "实盘门禁补全涨停/质押/终止重组/董事辞任/询价转让与23:59晚间公告全覆盖"
+    ]
+  },
+  "IB2_MainTrend": {
+    "cn_name": "V2.1 两阶段细分子行业主升总龙头打分表",
+    "horizon": "20-60d+",
+    "target_regime": "v2_fusion_p1_a2==1 / v2_m2_binary_full==1",
+    "entry_floor": 72.0,
+    "gap_gate": [
+      -0.03,
+      0.04
+    ],
+    "preferred_exit": "E7_Hybrid_Champion",
+    "weights": {
+      "1_Stage1_细分子行业景气起爆": 24,
+      "2_Stage2_子行业龙一强度与站上均线": 24,
+      "3_三表连加速与双拐点": 25,
+      "4_两融锁筹与机构容量": 16,
+      "5_雪球极致反拥挤与调研LHB": 11
+    }
+  },
+  "IB3_SubBetaRotation": {
+    "cn_name": "V2.1 大Beta内切小Beta轮动（细分子行业龙一轮动器）",
+    "horizon": "10-30d",
+    "target_regime": "v2_fusion_p1_a2==1 / v2_m2_binary_full==1",
+    "entry_floor": 70.0,
+    "gap_gate": [
+      -0.03,
+      0.04
+    ],
+    "preferred_exit": "E7_Hybrid_Champion",
+    "weights": {
+      "1_Stage1_小Beta细分起爆动量": 28,
+      "2_Stage2_子行业龙一RS与扩散卡位": 28,
+      "3_订单与盈利剪刀差验证": 20,
+      "4_非连板放量与流动性未枯竭": 14,
+      "5_买方催化与防蹭概念排雷": 10
+    }
+  },
+  "IB4_USMappingScissor": {
+    "cn_name": "V2.1 海外映射滞涨剪刀差与M3三重共振打分表",
+    "horizon": "20-40d",
+    "target_regime": "v2_fusion_p1_a2==1 / 美股映射",
+    "entry_floor": 65.0,
+    "gap_gate": [
+      -0.03,
+      0.04
+    ],
+    "preferred_exit": "E7_Hybrid_Champion",
+    "weights": {
+      "1_海外链滞涨剪刀差与AI光/VIX共振": 34,
+      "2_两融锁筹与反公募拥挤": 22,
+      "3_细分子行业起爆与量价同步": 18,
+      "4_海外链订单毛利双拐点": 16,
+      "5_低特质波动与机构流动性": 10
+    }
+  },
+  "IB5_SlowBullQuality": {
+    "cn_name": "V2.1 缓涨慢牛动态现金流估值与二波回踩打分表",
+    "horizon": "20-60d",
+    "target_regime": "v2_fusion_p1_a2==1 / SLOW_TREND_BULL",
+    "entry_floor": 75.0,
+    "gap_gate": [
+      -0.03,
+      0.04
+    ],
+    "preferred_exit": "E6_TimeStop_DeadMoney",
+    "weights": {
+      "1_动态现金流估值与营收PS剪刀差": 26,
+      "2_三表订单与现金流质量": 22,
+      "3_二波缩量回踩与筹码集中": 20,
+      "4_低波动吸筹与调研反拥挤": 17,
+      "5_稳健融资与行业协同": 15
+    }
+  },
+  "IB6_30cmPolicyRocket": {
+    "cn_name": "V2.1 政策反转期30cm北交所高弹性独立卫星 (对接 astock2 ib6_v2_engine 过热逃顶版)",
+    "horizon": "5-15d",
+    "target_regime": "sw_a2_ma10_esc==1 / sw_fus_ma10_esc==1 (BJ>MA10 & 成交>=25亿 & f5_bj_amt_share 逃顶锁==0)",
+    "entry_floor": 78.0,
+    "satellite_engine": "astock2_v2_track/ib6_v2_engine.py (Trail_15pct, 2 slots, 80bps/120bps verified)",
+    "gap_gate": [
+      -0.03,
+      0.04
+    ],
+    "preferred_exit": "Trail_15pct + bj_escape_lock",
+    "weights": {
+      "ib6_v2_engine": "30% us_lag_20d + 22% stk_to_a_theme_lag_20d + 18% anti_bj_amt_share + 14% bp_pit + 8% fund + 8% anti_ret20"
+    }
+  },
+  "empirical_primary_valve_selected": "v2_fusion_p1_a2",
+  "v21_plateau_summary_3slot": [
+    {
+      "valve": "v2_fusion_p1_a2",
+      "slots": 3,
+      "fl": 63.0,
+      "Guard_15_20_pct": 47.7,
+      "Guard_Sharpe": 0.38,
+      "Guard_MDD": -52.97,
+      "IS_21_24_pct": 42.31,
+      "OOS_25_26_pct": 93.05,
+      "OOS_ex2_pct": 53.63,
+      "5Y_21_26_pct": 174.74,
+      "5Y_ex2_pct": 110.94,
+      "5Y_MDD": -38.41,
+      "5Y_Sharpe": 0.81,
+      "12Y_15_26_pct": 305.78,
+      "all_3_eras_pos": true
+    },
+    {
+      "valve": "v2_fusion_p1_a2",
+      "slots": 3,
+      "fl": 65.0,
+      "Guard_15_20_pct": 43.12,
+      "Guard_Sharpe": 0.36,
+      "Guard_MDD": -54.11,
+      "IS_21_24_pct": 24.47,
+      "OOS_25_26_pct": 84.06,
+      "OOS_ex2_pct": 47.14,
+      "5Y_21_26_pct": 129.09,
+      "5Y_ex2_pct": 75.38,
+      "5Y_MDD": -38.41,
+      "5Y_Sharpe": 0.68,
+      "12Y_15_26_pct": 227.87,
+      "all_3_eras_pos": true
+    },
+    {
+      "valve": "v2_fusion_p1_a2",
+      "slots": 3,
+      "fl": 67.0,
+      "Guard_15_20_pct": 16.5,
+      "Guard_Sharpe": 0.23,
+      "Guard_MDD": -55.42,
+      "IS_21_24_pct": 31.93,
+      "OOS_25_26_pct": 84.06,
+      "OOS_ex2_pct": 47.14,
+      "5Y_21_26_pct": 142.84,
+      "5Y_ex2_pct": 85.27,
+      "5Y_MDD": -38.71,
+      "5Y_Sharpe": 0.73,
+      "12Y_15_26_pct": 182.91,
+      "all_3_eras_pos": true
+    },
+    {
+      "valve": "v2_fusion_p1_a2",
+      "slots": 3,
+      "fl": 71.0,
+      "Guard_15_20_pct": 3.31,
+      "Guard_Sharpe": 0.13,
+      "Guard_MDD": -41.83,
+      "IS_21_24_pct": 42.17,
+      "OOS_25_26_pct": 56.73,
+      "OOS_ex2_pct": 32.97,
+      "5Y_21_26_pct": 122.83,
+      "5Y_ex2_pct": 67.59,
+      "5Y_MDD": -36.87,
+      "5Y_Sharpe": 0.69,
+      "12Y_15_26_pct": 130.21,
+      "all_3_eras_pos": true
+    },
+    {
+      "valve": "v2_fusion_p1_a2_tiered",
+      "slots": 3,
+      "fl": 65.0,
+      "Guard_15_20_pct": 44.19,
+      "Guard_Sharpe": 0.36,
+      "Guard_MDD": -54.03,
+      "IS_21_24_pct": 17.59,
+      "OOS_25_26_pct": 83.79,
+      "OOS_ex2_pct": 46.69,
+      "5Y_21_26_pct": 116.11,
+      "5Y_ex2_pct": 69.64,
+      "5Y_MDD": -38.48,
+      "5Y_Sharpe": 0.65,
+      "12Y_15_26_pct": 211.61,
+      "all_3_eras_pos": true
+    },
+    {
+      "valve": "v2_m2_binary_full",
+      "slots": 3,
+      "fl": 63.0,
+      "Guard_15_20_pct": 41.71,
+      "Guard_Sharpe": 0.35,
+      "Guard_MDD": -50.78,
+      "IS_21_24_pct": 10.1,
+      "OOS_25_26_pct": 93.84,
+      "OOS_ex2_pct": 54.67,
+      "5Y_21_26_pct": 113.42,
+      "5Y_ex2_pct": 63.6,
+      "5Y_MDD": -45.97,
+      "5Y_Sharpe": 0.65,
+      "12Y_15_26_pct": 202.45,
+      "all_3_eras_pos": true
+    },
+    {
+      "valve": "v2_m2_binary_full",
+      "slots": 3,
+      "fl": 65.0,
+      "Guard_15_20_pct": 55.87,
+      "Guard_Sharpe": 0.41,
+      "Guard_MDD": -51.97,
+      "IS_21_24_pct": -3.7,
+      "OOS_25_26_pct": 93.84,
+      "OOS_ex2_pct": 54.67,
+      "5Y_21_26_pct": 86.66,
+      "5Y_ex2_pct": 42.02,
+      "5Y_MDD": -45.97,
+      "5Y_Sharpe": 0.55,
+      "12Y_15_26_pct": 190.94,
+      "all_3_eras_pos": false
+    },
+    {
+      "valve": "v2_m2_binary_full",
+      "slots": 3,
+      "fl": 67.0,
+      "Guard_15_20_pct": 26.84,
+      "Guard_Sharpe": 0.28,
+      "Guard_MDD": -53.35,
+      "IS_21_24_pct": 1.34,
+      "OOS_25_26_pct": 84.5,
+      "OOS_ex2_pct": 47.24,
+      "5Y_21_26_pct": 86.97,
+      "5Y_ex2_pct": 41.88,
+      "5Y_MDD": -46.62,
+      "5Y_Sharpe": 0.56,
+      "12Y_15_26_pct": 137.16,
+      "all_3_eras_pos": true
+    },
+    {
+      "valve": "v2_m2_binary_full",
+      "slots": 3,
+      "fl": 71.0,
+      "Guard_15_20_pct": 5.87,
+      "Guard_Sharpe": 0.15,
+      "Guard_MDD": -39.7,
+      "IS_21_24_pct": 6.49,
+      "OOS_25_26_pct": 59.65,
+      "OOS_ex2_pct": 35.38,
+      "5Y_21_26_pct": 70.01,
+      "5Y_ex2_pct": 27.93,
+      "5Y_MDD": -46.91,
+      "5Y_Sharpe": 0.51,
+      "12Y_15_26_pct": 80.0,
+      "all_3_eras_pos": true
+    },
+    {
+      "valve": "P1_Valve_H_V20_Ref",
+      "slots": 3,
+      "fl": 65.0,
+      "Guard_15_20_pct": -9.36,
+      "Guard_Sharpe": 0.05,
+      "Guard_MDD": -53.14,
+      "IS_21_24_pct": 42.04,
+      "OOS_25_26_pct": 293.61,
+      "OOS_ex2_pct": 166.43,
+      "5Y_21_26_pct": 459.08,
+      "5Y_ex2_pct": 303.6,
+      "5Y_MDD": -29.6,
+      "5Y_Sharpe": 1.08,
+      "12Y_15_26_pct": 406.73,
+      "all_3_eras_pos": false
+    },
+    {
+      "valve": "P1_Valve_H_V20_Ref",
+      "slots": 3,
+      "fl": 71.0,
+      "Guard_15_20_pct": -24.01,
+      "Guard_Sharpe": -0.12,
+      "Guard_MDD": -52.3,
+      "IS_21_24_pct": 267.02,
+      "OOS_25_26_pct": 180.42,
+      "OOS_ex2_pct": 90.97,
+      "5Y_21_26_pct": 929.19,
+      "5Y_ex2_pct": 619.87,
+      "5Y_MDD": -22.65,
+      "5Y_Sharpe": 1.45,
+      "12Y_15_26_pct": 682.07,
+      "all_3_eras_pos": false
+    }
+  ]
+}

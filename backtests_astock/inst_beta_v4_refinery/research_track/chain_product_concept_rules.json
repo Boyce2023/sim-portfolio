@@ -1,0 +1,324 @@
+{
+  "metadata": {
+    "deliverable": "Wave 1 Deliverable 2",
+    "strategies": ["S2_SubBetaRotation", "S3_MainTrendLeader"],
+    "version": "1.0.0",
+    "created_at": "2026-11-28",
+    "pit_compliance": {
+      "zero_lookahead": true,
+      "truncation_parity_cutoff": "2024-12-31",
+      "daily_decision_cutoff_cst": "09:20:00",
+      "post_0920_shift_to": "T+1",
+      "sqlite_mode": "ro",
+      "forbidden_libraries": ["akshare", "yfinance"],
+      "d8_no_sellside_target_price": true,
+      "zero_posthoc_stock_hardcoding": true
+    }
+  },
+  "data_sources": {
+    "cninfo_ir_qa": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cninfo_ir_qa_5y_pit.db",
+      "table": "ir_qa",
+      "status": "verified_live",
+      "rows": 42196,
+      "date_range": ["2021-01-21", "2026-11-30"],
+      "columns": ["announcement_id", "sec_code", "sec_name", "pub_datetime_cst", "trade_date_avail", "title", "adjunct_url", "full_text", "text_len", "is_firstboard_window", "fetched_at", "fetch_status"],
+      "pit_guard": "pub_datetime_cst < T 09:20:00 -> T; else T+1; fetch_status='DONE'"
+    },
+    "cninfo_notices": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cninfo_notices_5y_pit.db",
+      "table": "notices",
+      "status": "verified_live",
+      "rows": 1026458,
+      "date_range": ["2020-09-14", "2026-11-30"],
+      "columns": ["ann_id", "sec_code", "sec_name", "title", "ann_type", "pub_ts_ms", "pub_datetime_cst", "trade_date_avail"],
+      "pit_guard": "pub_datetime_cst < T 09:20:00 -> T; else T+1"
+    },
+    "flash_news": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/flash_news_5y_pit.db",
+      "table": "flash_news",
+      "status": "verified_live",
+      "rows": 2449101,
+      "date_range": ["2021-01-19", "2026-11-11"],
+      "columns": ["news_id", "source", "pub_datetime_cst", "pub_ts_ms", "is_weekend", "title", "content", "raw_json", "created_at"],
+      "pit_guard": "pub_datetime_cst < T 09:20:00 -> T; else T+1"
+    },
+    "xueqiu_guba": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/xueqiu_guba_5y_pit.db",
+      "tables": {
+        "xueqiu_posts": {"rows": 123440, "date_range": ["2012-08-21", "2026-11-13"], "columns": ["post_id", "symbol", "created_at", "created_time_str", "text", "reply_count", "retweet_count", "fav_count", "query_term", "d1_date"]},
+        "guba_posts": {"rows": 7536642, "date_range": ["1996-06-06", "2026-11-12"], "columns": ["post_id", "sec_code", "title", "author", "pub_time", "read_cnt", "comment_cnt", "d1_date"]}
+      },
+      "status": "verified_live",
+      "pit_guard": "timestamp < T 09:20:00 -> T; apply causal coverage mask for crawl gaps"
+    },
+    "three_statements_pit": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/a_three_statements_pit_2015_2026.parquet",
+      "status": "verified_live",
+      "columns": ["code", "report_date", "NOTICE_DATE", "TOTAL_OPERATE_INCOME", "RESEARCH_EXPENSE", "gross_margin", "capex_to_rev", "contract_liab_yoy", "contract_liab_qoq", "inv_to_rev", "rd_to_rev", "ocf_to_ni", "rev_yoy", "np_yoy"],
+      "pit_guard": "NOTICE_DATE < T"
+    },
+    "preannounce_pit": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/a_earnings_preannounce_pit_2015_2026.parquet",
+      "status": "verified_live",
+      "columns": ["SECURITY_CODE", "REPORT_DATE", "NOTICE_DATE", "PREDICT_TYPE", "ADD_AMP_LOWER", "ADD_AMP_UPPER", "CHANGE_REASON_EXPLAIN"],
+      "pit_guard": "NOTICE_DATE < T"
+    },
+    "fund_holdings_pit": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/a_fund_holdings_pit_2015_2026.parquet",
+      "status": "verified_live",
+      "columns": ["code", "report_date", "pit_avail_date", "fund_cnt", "hold_mv", "hold_pct_float", "fund_cnt_qoq", "hold_pct_float_qoq", "new_inst_entry"],
+      "pit_guard": "pit_avail_date < T"
+    },
+    "valuation_pit": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/a_valuation_isst_pit_2015_2026.parquet",
+      "status": "verified_live",
+      "columns": ["date", "code", "close", "float_mv_yi", "total_mv_yi", "isST", "peTTM_pit", "pbMRQ_pit", "psTTM_pit"],
+      "pit_guard": "date <= T-1"
+    },
+    "lhb_stockday_pit": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/rd035_grand_wf_scorecard_20261125/_cache/lhb_stockday_5y_pit_20241231.parquet",
+      "full_path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/rd035_grand_wf_scorecard_20261125/_cache/lhb_stockday_5y_pit_20261125.parquet",
+      "status": "verified_live",
+      "columns": ["dt", "c6", "lhb_inst_net_yi", "lhb_bayes_t2", "lhb_has_good_yz", "lhb_net_yi", "lhb_buy_yi", "lhb_on", "lhb_lhasa_share"],
+      "pit_guard": "dt <= T-1 (published post-close 17:00)"
+    },
+    "kpl_plates": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/kpl_plates_2018_2026_merged.jsonl",
+      "status": "verified_live",
+      "pit_guard": "date <= T-1"
+    },
+    "daily_market_panel": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/output/china_policy_macro_rd027_20261125/rd029_daybyday_etf/cache/daily_market_panel_2000_20261125.parquet",
+      "status": "verified_live",
+      "pit_guard": "date <= T-1"
+    },
+    "breadth_daily": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/output/china_policy_macro_rd027_20261125/rd029_daybyday_etf/cache/breadth_daily_2005_20261125.parquet",
+      "status": "verified_live",
+      "pit_guard": "available_date <= T-1"
+    },
+    "macro_pain_daily": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/output/china_policy_macro_rd027_20261125/rd029_daybyday_etf/cache/macro_pain_daily_2005_20261125.parquet",
+      "status": "verified_live",
+      "pit_guard": "macro release lag already embedded in daily panel; date <= T-1"
+    },
+    "wave0_pending_interfaces": {
+      "status": "wave0_pending_with_live_proxy",
+      "em_research_reports_pit": {
+        "target_rows": 204000,
+        "live_proxy": "cninfo_ir_qa_5y_pit.db (RE_TOP_BROK + inst_n) + cninfo_notices_5y_pit.db (ann_type='调研活动')"
+      },
+      "concept_inclusion_history_pit": {
+        "target_horizon": "10y",
+        "live_proxy": "kpl_plates_2018_2026_merged.jsonl incremental first-seen date"
+      },
+      "main_product_rev_pit": {
+        "target": "granular product segment revenue & gross margin by NOTICE_DATE",
+        "live_proxy": "a_three_statements_pit_2015_2026.parquet + product_tree_map.json (gated by ir_qa/notices)"
+      }
+    }
+  },
+  "ir_hard_verify_keywords": {
+    "source_dbs": ["cninfo_ir_qa_5y_pit.db", "cninfo_notices_5y_pit.db"],
+    "half_life_days": {"ir_qa": 30, "notices": 60},
+    "negation_guard_window": {
+      "lookback_chars": 12,
+      "lookahead_chars": 8,
+      "negation_regex": "(未|尚未|暂未|没有|并不|不再|取消|终止|未能|难以|尚不具备|暂不)",
+      "on_negation_action": "zero_hard_score_and_add_evasion_penalty_3.0"
+    },
+    "groups": [
+      {
+        "group_id": "HARD_MASS_DELIVERY",
+        "weight": 4.0,
+        "regex": "(批量出货|批量供货|批量交付|量产交付|正式量产|规模化供货|大批量生产|商业化放量)"
+      },
+      {
+        "group_id": "HARD_DESIGN_WIN_CERT",
+        "weight": 3.5,
+        "regex": "(取得定点|获得定点|已定点|定点通知书|中标通知书|认证通过|通过认证|通过.{0,10}验证|进入.{0,12}供应链|大客户导入|NMPA.{0,8}获批|FDA.{0,8}获批|CE认证|AEC-Q)"
+      },
+      {
+        "group_id": "HARD_FULL_CAP_EXPAND",
+        "weight": 3.0,
+        "regex": "(满产|满负荷生产|产能利用率[达到超过在]?\\s*[89]\\d%|供不应求|排产饱满|在手订单充足|订单饱满|项目投产|正式投产|产能爬坡)"
+      },
+      {
+        "group_id": "HARD_CONTRACT_ACCEPTANCE",
+        "weight": 4.5,
+        "regex": "(签订.{0,10}重大合同|合同金额.{0,12}[万亿]元|中标金额|签约金额|大客户验收|通过验收|已形成.{0,8}(?:批量)?销售|已产生.{0,8}(?:营业)?收入)"
+      }
+    ],
+    "notice_title_boost_regex": "(重大合同|中标|定点|扩产|投产|新设|增资|收购|获批|临床试验|注册批件|FDA|NMPA|CE认证|预增|大幅上升)",
+    "toxic_notice_veto_regex": "(立案|处罚|问询函|关注函|警示函|退市风险|终止上市|违约|诉讼|业绩下修|大幅下降|首亏|续亏|高管.{0,6}减持|控股股东.{0,6}减持)"
+  },
+  "ir_evasion_penalty_keywords": {
+    "source_dbs": ["cninfo_ir_qa_5y_pit.db", "cninfo_notices_5y_pit.db"],
+    "half_life_days": 30,
+    "groups": [
+      {
+        "group_id": "SOFT_VAGUE_INTEREST",
+        "penalty": -2.5,
+        "regex": "(积极关注|密切关注|持续关注|保持关注|积极跟踪|探讨合作|推进前期沟通|意向性框架协议)"
+      },
+      {
+        "group_id": "SOFT_EARLY_TRIAL",
+        "penalty": -3.5,
+        "regex": "(送样阶段|样品测试阶段|验证阶段|小批量试产|中试阶段|实验室阶段|尚处于研发|技术储备阶段|距离量产尚需)"
+      },
+      {
+        "group_id": "SOFT_NO_REV_OR_DENIAL",
+        "penalty": -4.5,
+        "regex": "(尚未形成.{0,10}(?:收入|营收|规模)|暂未形成.{0,10}(?:收入|销售)|尚未产生利润|占(?:公司)?(?:营业)?收入比例?(?:较|极)小|占比不足\\s*[123]%|对.{0,12}(?:业绩|收入)影响较小|未直接供货|暂未直接|无直接合作|不涉及.{0,10}业务|暂无相关业务|存在(?:较大)?不确定性)"
+      }
+    ]
+  },
+  "product_purity_rules": {
+    "pit_date_field": "NOTICE_DATE",
+    "pit_guard": "NOTICE_DATE < T",
+    "max_score": 30,
+    "metrics": {
+      "prod_hhi_top2": {
+        "formula": "sum((rev_i / total_rev)^2)",
+        "top2_share_min_s3": 0.65,
+        "mainline_rev_share_min_s3": 0.35,
+        "mainline_rev_share_min_s2": 0.10,
+        "reject_if_below": 0.05
+      },
+      "new_product_split_emergence": {
+        "lookback_semesters": 4,
+        "min_new_prod_gm_pct": 25.0,
+        "min_new_prod_yoy_pct": 50.0,
+        "signal_ttl_trading_days": 120,
+        "score": 10
+      },
+      "margin_rd_co_expansion": {
+        "gm_yoy_delta_min_pct": 2.0,
+        "rd_to_rev_min_pct": 4.0,
+        "capex_to_rev_min_pct": 6.0,
+        "contract_liab_yoy_min": 0.15,
+        "score": 10
+      },
+      "trading_pass_through_trap_veto": {
+        "condition": "rev_yoy >= 0.30 AND gross_margin < 12.0 AND gm_yoy_delta < 0 AND rd_to_rev < 2.0 AND ocf_to_ni < 0.30",
+        "penalty": -30,
+        "action": "exclude_from_s2_s3"
+      }
+    }
+  },
+  "broker_first_coverage_rules": {
+    "d8_ban_target_prices": true,
+    "banned_extract_regex": "(目标价|合理价值|合理估值区间|目标市值|买入评级|增持评级|强烈推荐)",
+    "allowed_extract_topics": ["order_revision", "capacity_bottleneck", "customer_qualification", "unit_value_content", "schedule_utilization"],
+    "max_score": 20,
+    "inflection_rule": {
+      "baseline_window_days": [-180, -31],
+      "baseline_max_reports": 1,
+      "surge_window_days": [-30, -1],
+      "surge_min_distinct_brokers": 3,
+      "score": 12
+    },
+    "title_theme_migration": {
+      "formula": "share_theme_titles_30d - share_theme_titles_180d_base",
+      "min_delta": 0.50,
+      "score": 8
+    },
+    "live_proxy_mapping": {
+      "db": "cninfo_ir_qa_5y_pit.db",
+      "broker_regex": "(中信证券|中信建投|中金公司|华泰证券|国泰君安|海通证券|广发证券|招商证券|兴业证券|申万宏源|长江证券|天风证券|东吴证券|民生证券|开源证券|国盛证券|国金证券|浙商证券|方正证券)",
+      "proxy_threshold": "distinct_top_brokers_30d >= 3 OR (inst_n_30d >= 20 AND inst_n_prev180d <= 5)"
+    }
+  },
+  "concept_inclusion_filters": {
+    "pit_guard": "strict incremental daily snapshot dt <= T-1; zero retrospective backfill",
+    "max_score": 20,
+    "true_first_inclusion": {
+      "prior_absent_days": 250,
+      "eval_window_days": [0, 15],
+      "amt_ratio_20d_min": 1.80,
+      "lhb_inst_net_yi_min": 0.0,
+      "lhb_lhasa_share_max": 0.35,
+      "require_positive_ir_notice_45d": true,
+      "scores": {"volume_confirm": 8, "lhb_inst_quality": 7, "focus_bonus_cnt_le_12": 5}
+    },
+    "concept_collector_veto": {
+      "max_active_concepts": 18,
+      "one_day_trip_lookback_events": 2,
+      "one_day_trip_t1_to_t5_winrate_min": 0.35,
+      "one_day_trip_spike_fade_rate_max": 0.70,
+      "penalty": -25
+    }
+  },
+  "authenticity_scoring_formula": {
+    "range": [0, 100],
+    "formula": "clip(W1_Product_30 + W2_IR_Notice_30 + W3_Broker_Survey_20 + W4_Concept_Tape_20 + Penalty_Veto, 0, 100)",
+    "routing": {
+      "S3_MainTrendLeader": {
+        "min_total_score": 72,
+        "min_w1_product": 18,
+        "min_w2_ir_notice": 16,
+        "min_w3_broker": 10,
+        "min_float_mv_yi": 60.0,
+        "hold_horizon_trading_days": [40, 90]
+      },
+      "S2_SubBetaRotation": {
+        "total_score_range": [52, 71],
+        "upgrade_override_note": "score >= 72 but within T+0..T+15 first concept inclusion or <= 30d first broker coverage enters S2 first",
+        "hold_horizon_trading_days": [10, 25]
+      },
+      "REJECT": {
+        "max_total_score_exclusive": 52,
+        "veto_triggers": ["trading_pass_through_trap", "toxic_notice_veto", "concept_collector_with_zero_hard_verify"]
+      }
+    }
+  },
+  "defensive_rotation_state_machine": {
+    "empirical_train_findings_le_20241231": {
+      "crowded_early_break_2019_2024_fwd10d": {"n": 48, "pharma": 0.0057, "baijiu": -0.0056, "cons_opt": -0.0051, "tmt_info": -0.0065, "win_ph_vs_bj": 0.646, "win_ph_vs_co": 0.604, "win_ph_vs_tmt": 0.583},
+      "july_2024_episode": {"pharma": -0.0220, "baijiu": -0.0999, "cons_opt": -0.0411, "csi_div": -0.0566, "tmt_info": -0.0145},
+      "july_2023_counter_episode_stimulus": {"pharma": 0.0152, "baijiu": 0.0922, "cons_opt": 0.0480, "tmt_info": -0.0460},
+      "late_stage_oversold_trap_tmt20d_lt_neg8_2023_2024_fwd20d": {"n": 60, "pharma": 0.0033, "tmt_info": 0.0452, "win_ph_vs_tmt": 0.267},
+      "exhaustion_exit_r3_tmt20_lt_neg8_and_ph_ex_gt_4_fwd20d": {"n": 159, "pharma": -0.0031, "tmt_info": 0.0147, "win_ph_vs_tmt": 0.340}
+    },
+    "states": ["S0_TECH_ATTACK", "S1_DEFENSE_PHARMA", "S1B_MACRO_CONS_DIV", "S2_DIV_CASH_FLOOR", "S3_ROTATE_BACK_TECH"],
+    "transitions": [
+      {"from": "S0_TECH_ATTACK", "to": "S1_DEFENSE_PHARMA", "rule": "DEF_01 > 0.05 AND DEF_03 < -0.04 AND DEF_04 == 1 AND DEF_21 < 2.5 AND DEF_23 == 0 AND DEF_09 > 0"},
+      {"from": "S0_TECH_ATTACK", "to": "S1B_MACRO_CONS_DIV", "rule": "DEF_03 < -0.04 AND (DEF_23 == 1 OR DEF_21 >= 2.5)"},
+      {"from": "S1_DEFENSE_PHARMA", "to": "S2_DIV_CASH_FLOOR", "rule": "DEF_24_spread > 0.04 AND DEF_08_pct_above_ma20 < 0.25"},
+      {"from": "S1_DEFENSE_PHARMA", "to": "S3_ROTATE_BACK_TECH", "rule": "count_true([DEF_25, DEF_26, DEF_27, DEF_28, DEF_29, DEF_30]) >= 2"}
+    ]
+  },
+  "defensive_rotation_factors": [
+    {"id": "DEF_01", "name": "tmt_prior60_crowd", "module": "tech_crowding_break", "formula": "tmt_info_close[T-1] / tmt_info_close[T-61] - 1", "window_days": 60, "direction": 1, "threshold_hint": "> 0.05", "source": "daily_market_panel_2000_20261125.parquet", "columns_used": ["date", "tmt_info_close"], "pit_guard": "date <= T-1"},
+    {"id": "DEF_02", "name": "tmt_turnover_share_pct", "module": "tech_crowding_break", "formula": "pct_rank_250d(sum_amt_sw1_tmt / total_amount_stk_yi)", "window_days": 250, "direction": 1, "threshold_hint": ">= 0.80", "source": "a_valuation_isst_pit_2015_2026.parquet + breadth_daily", "columns_used": ["date", "code", "total_amount_stk_yi"], "pit_guard": "date <= T-1"},
+    {"id": "DEF_03", "name": "tmt_early_break_10d", "module": "tech_crowding_break", "formula": "tmt_info_close[T-1] / tmt_info_close[T-11] - 1", "window_days": 10, "direction": -1, "threshold_hint": "< -0.04", "source": "daily_market_panel_2000_20261125.parquet", "columns_used": ["date", "tmt_info_close"], "pit_guard": "date <= T-1"},
+    {"id": "DEF_04", "name": "tmt_ma20_break_flag", "module": "tech_crowding_break", "formula": "1 if tmt_info_close[T-1] < mean(tmt_info_close[T-20:T]) else 0", "window_days": 20, "direction": 1, "threshold_hint": "== 1", "source": "daily_market_panel_2000_20261125.parquet", "columns_used": ["date", "tmt_info_close"], "pit_guard": "date <= T-1"},
+    {"id": "DEF_05", "name": "chinext_semi_resonance_drop_5d", "module": "tech_crowding_break", "formula": "0.5*(chinext_ret_5d) + 0.5*(semi_etf_ret_5d)", "window_days": 5, "direction": -1, "threshold_hint": "< -0.035", "source": "daily_market_panel_2000_20261125.parquet", "columns_used": ["date", "chinext_close", "semi_etf_close"], "pit_guard": "date <= T-1"},
+    {"id": "DEF_06", "name": "tech_zt_broken_and_streak_collapse", "module": "tech_crowding_break", "formula": "zscore_60d(broken_rate_5d_chg) - zscore_60d(max_zt_streak_5d_chg)", "window_days": 5, "direction": 1, "threshold_hint": "> 1.0", "source": "daily_market_panel_2000_20261125.parquet + zt_micro_tape_5y_pit.db", "columns_used": ["broken_rate", "max_zt_streak", "trade_date"], "pit_guard": "trade_date <= T-1"},
+    {"id": "DEF_07", "name": "tech_margin_repay_slope_5d", "module": "tech_crowding_break", "formula": "sum_5d(margin_net_buy_tmt) / sum_5d(float_mv_tmt)", "window_days": 5, "direction": -1, "threshold_hint": "< -0.002", "source": "a_margin_pit_2015_2026.parquet + sw_2021_pit_clean.parquet", "columns_used": ["date", "code", "sw1"], "pit_guard": "date <= T-1"},
+    {"id": "DEF_08", "name": "mkt_breadth_ma20_and_amt_shock", "module": "tech_crowding_break", "formula": "pct_above_ma20[T-1] - pct_above_ma20[T-6]", "window_days": 5, "direction": -1, "threshold_hint": "< -0.15", "source": "breadth_daily_2005_20261125.parquet", "columns_used": ["date_str", "pct_above_ma20", "amount_pct_250d"], "pit_guard": "date_str <= T-1"},
+    {"id": "DEF_09", "name": "pharma_vs_cons_5d_amt_share_shift", "module": "pharma_vs_cons_flow", "formula": "chg_5d(amt_share_pharma) - chg_5d(amt_share_cons_baijiu)", "window_days": 5, "direction": 1, "threshold_hint": "> 0.003", "source": "a_valuation_isst_pit_2015_2026.parquet + sw_2021_pit_clean.parquet", "columns_used": ["date", "code", "sw1"], "pit_guard": "date <= T-1"},
+    {"id": "DEF_10", "name": "pharma_vs_baijiu_rel_str_5d", "module": "pharma_vs_cons_flow", "formula": "ret_pharma_5d[T-1] - ret_baijiu_5d[T-1]", "window_days": 5, "direction": 1, "threshold_hint": "> 0.01", "source": "daily_market_panel_2000_20261125.parquet", "columns_used": ["date", "pharma_close", "baijiu_close"], "pit_guard": "date <= T-1"},
+    {"id": "DEF_11", "name": "pharma_vs_consopt_rel_str_10d", "module": "pharma_vs_cons_flow", "formula": "ret_pharma_10d[T-1] - ret_cons_opt_10d[T-1]", "window_days": 10, "direction": 1, "threshold_hint": "> 0.01", "source": "daily_market_panel_2000_20261125.parquet", "columns_used": ["date", "pharma_close", "cons_opt_close"], "pit_guard": "date <= T-1"},
+    {"id": "DEF_12", "name": "pharma_vs_tmt_5d_spread", "module": "pharma_vs_cons_flow", "formula": "ret_pharma_5d[T-1] - ret_tmt_info_5d[T-1]", "window_days": 5, "direction": 1, "threshold_hint": "0.01 to 0.06", "source": "daily_market_panel_2000_20261125.parquet", "columns_used": ["date", "pharma_close", "tmt_info_close"], "pit_guard": "date <= T-1"},
+    {"id": "DEF_13", "name": "pharma_fund_underweight_5y_pct", "module": "pharma_vs_cons_flow", "formula": "pct_rank_5y(sum_hold_mv_pharma / total_fund_hold_mv)", "window_days": 1250, "direction": -1, "threshold_hint": "< 0.35", "source": "a_fund_holdings_pit_2015_2026.parquet + sw_2021_pit_clean.parquet", "columns_used": ["code", "pit_avail_date", "hold_mv"], "pit_guard": "pit_avail_date < T"},
+    {"id": "DEF_14", "name": "pharma_vs_cons_fund_qoq_diff", "module": "pharma_vs_cons_flow", "formula": "mean(fund_cnt_qoq_pharma) - mean(fund_cnt_qoq_cons)", "window_days": 60, "direction": 1, "threshold_hint": "> 0", "source": "a_fund_holdings_pit_2015_2026.parquet", "columns_used": ["code", "pit_avail_date", "fund_cnt_qoq"], "pit_guard": "pit_avail_date < T"},
+    {"id": "DEF_15", "name": "pharma_vs_tmt_margin_inflow_spread", "module": "pharma_vs_cons_flow", "formula": "margin_net_buy_ratio_5d(pharma) - margin_net_buy_ratio_5d(tmt)", "window_days": 5, "direction": 1, "threshold_hint": "> 0", "source": "a_margin_pit_2015_2026.parquet", "columns_used": ["date", "code"], "pit_guard": "date <= T-1"},
+    {"id": "DEF_16", "name": "pharma_lhb_inst_share_10d", "module": "pharma_vs_cons_flow", "formula": "count_10d(lhb_inst_net_yi > 0 in pharma) / max(1, count_10d(lhb_inst_net_yi > 0 all))", "window_days": 10, "direction": 1, "threshold_hint": "> 0.12", "source": "lhb_stockday_5y_pit_20241231.parquet + sw_2021_pit_clean.parquet", "columns_used": ["dt", "c6", "lhb_inst_net_yi"], "pit_guard": "dt <= T-1"},
+    {"id": "DEF_17", "name": "pharma_vs_cons_preannounce_pos_diff", "module": "pharma_catalyst_macro_gate", "formula": "share_pos_preannounce_30d(pharma) - share_pos_preannounce_30d(cons)", "window_days": 30, "direction": 1, "threshold_hint": "> 0.10", "source": "a_earnings_preannounce_pit_2015_2026.parquet", "columns_used": ["SECURITY_CODE", "NOTICE_DATE", "PREDICT_TYPE"], "pit_guard": "NOTICE_DATE < T"},
+    {"id": "DEF_18", "name": "pharma_nmpa_bd_notice_density_20d", "module": "pharma_catalyst_macro_gate", "formula": "count_20d(notices matching 获批|临床试验|注册批件|BD|授权 in pharma) / n_pharma_stocks", "window_days": 20, "direction": 1, "threshold_hint": "zscore > 0.5", "source": "cninfo_notices_5y_pit.db", "columns_used": ["sec_code", "title", "pub_datetime_cst"], "pit_guard": "pub_datetime_cst < T 09:20:00"},
+    {"id": "DEF_19", "name": "pharma_ir_survey_accel_15d", "module": "pharma_catalyst_macro_gate", "formula": "count_15d(ir_qa in pharma) / max(1, count_prev_45d(ir_qa in pharma)/3) - 1", "window_days": 15, "direction": 1, "threshold_hint": "> 0.25", "source": "cninfo_ir_qa_5y_pit.db", "columns_used": ["sec_code", "pub_datetime_cst"], "pit_guard": "pub_datetime_cst < T 09:20:00"},
+    {"id": "DEF_20", "name": "pharma_flash_bd_vs_vbp_sentiment", "module": "pharma_catalyst_macro_gate", "formula": "count_10d(创新药|出海|BD|授权) - count_10d(集采降价|医疗反腐|医保谈判大幅降价)", "window_days": 10, "direction": 1, "threshold_hint": "> 0", "source": "flash_news_5y_pit.db", "columns_used": ["pub_datetime_cst", "title", "content"], "pit_guard": "pub_datetime_cst < T 09:20:00"},
+    {"id": "DEF_21", "name": "pharma_antipolicy_veto_z", "module": "pharma_catalyst_macro_gate", "formula": "zscore_180d(count_5d(医疗反腐|医药领域腐败|集采拟中选降价超))", "window_days": 5, "direction": -1, "threshold_hint": "< 2.5 (veto if >= 2.5)", "source": "flash_news_5y_pit.db + cninfo_notices_5y_pit.db", "columns_used": ["pub_datetime_cst", "content", "title"], "pit_guard": "pub_datetime_cst < T 09:20:00"},
+    {"id": "DEF_22", "name": "macro_cpi_yoy_weak_demand_gate", "module": "pharma_catalyst_macro_gate", "formula": "cn_cpi_yoy[T-1]", "window_days": 1, "direction": -1, "threshold_hint": "< 1.2 favors pharma over baijiu", "source": "macro_pain_daily_2005_20261125.parquet", "columns_used": ["date_str", "cn_cpi_yoy", "cn_ppi_minus_cpi"], "pit_guard": "date_str <= T-1"},
+    {"id": "DEF_23", "name": "macro_stimulus_cons_override_flag", "module": "pharma_catalyst_macro_gate", "formula": "1 if count_10d(扩大内需|促进消费|政治局稳增长|家电以旧换新) >= 3 else 0", "window_days": 10, "direction": -1, "threshold_hint": "== 0 for pharma; == 1 routes to S1B_cons", "source": "flash_news_5y_pit.db + master_events_v2_20261125.parquet", "columns_used": ["pub_datetime_cst", "content"], "pit_guard": "pub_datetime_cst < T 09:20:00"},
+    {"id": "DEF_24", "name": "csi_div_panic_floor_spread", "module": "pharma_catalyst_macro_gate", "formula": "ret_csi_div_10d[T-1] - ret_pharma_10d[T-1]", "window_days": 10, "direction": -1, "threshold_hint": "if > 0.04 and pct_above_ma20 < 0.25 -> S2_div_floor", "source": "daily_market_panel_2000_20261125.parquet + breadth_daily", "columns_used": ["csi_div_close", "pharma_close", "pct_above_ma20"], "pit_guard": "date <= T-1"},
+    {"id": "DEF_25", "name": "tmt_oversold_20d_exhaust_flag", "module": "reverse_exit_to_tech", "formula": "1 if (tmt_info_close[T-1]/tmt_info_close[T-21]-1) <= -0.08 else 0", "window_days": 20, "direction": 1, "threshold_hint": "== 1 triggers exit watch", "source": "daily_market_panel_2000_20261125.parquet", "columns_used": ["date", "tmt_info_close"], "pit_guard": "date <= T-1"},
+    {"id": "DEF_26", "name": "pharma_excess_over_tmt_20d_peak", "module": "reverse_exit_to_tech", "formula": "1 if (ret_pharma_20d[T-1] - ret_tmt_info_20d[T-1]) >= 0.04 else 0", "window_days": 20, "direction": 1, "threshold_hint": "== 1 (with DEF_25 empirical P(ph>tmt)=34.0%)", "source": "daily_market_panel_2000_20261125.parquet", "columns_used": ["date", "pharma_close", "tmt_info_close"], "pit_guard": "date <= T-1"},
+    {"id": "DEF_27", "name": "tmt_turnover_reset_60d_pct", "module": "reverse_exit_to_tech", "formula": "pct_rank_60d(amt_share_tmt[T-1])", "window_days": 60, "direction": -1, "threshold_hint": "< 0.30 means tech selling exhausted", "source": "a_valuation_isst_pit_2015_2026.parquet", "columns_used": ["date", "code"], "pit_guard": "date <= T-1"},
+    {"id": "DEF_28", "name": "tmt_top20_reclaim_ma20_5d_chg", "module": "reverse_exit_to_tech", "formula": "chg_5d(share_top20_tmt_above_ma20)", "window_days": 20, "direction": 1, "threshold_hint": ">= 0.20 confirms tech rebound", "source": "a_valuation_isst_pit_2015_2026.parquet", "columns_used": ["date", "code", "close"], "pit_guard": "date <= T-1"},
+    {"id": "DEF_29", "name": "pharma_leader_distrib_and_reduce", "module": "reverse_exit_to_tech", "formula": "1 if (broken_rate_pharma_5d >= 0.35 OR count_5d(notices_reduce in pharma) >= p90) else 0", "window_days": 5, "direction": 1, "threshold_hint": "== 1 pharma defense topping", "source": "zt_micro_tape_5y_pit.db + cninfo_notices_5y_pit.db", "columns_used": ["trade_date", "sec_code", "ann_type"], "pit_guard": "trade_date <= T-1; pub_datetime_cst < T 09:20:00"},
+    {"id": "DEF_30", "name": "tech_catalyst_reignite_pulse_5d", "module": "reverse_exit_to_tech", "formula": "zscore_60d(count_5d(flash_news_pos_tech) + count_5d(ir_qa_tech_hard_verify))", "window_days": 5, "direction": 1, "threshold_hint": "> 1.0 tech narrative reignites", "source": "flash_news_5y_pit.db + cninfo_ir_qa_5y_pit.db", "columns_used": ["pub_datetime_cst", "content", "full_text"], "pit_guard": "pub_datetime_cst < T 09:20:00"}
+  ]
+}

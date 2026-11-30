@@ -1,0 +1,29 @@
+[shards] built in 18.1s, rss=1275.7MB
+[merged_events] rows=12,040 (stress=10,524, quiet=1,516), rss=1889.6MB
+[social] xueqiu+guba attached in 8.5s
+[DONE] Saved /Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave6_exits_and_blowoffs/top_blowoff_exit_stats.json | peak_rss=1889.6MB | runtime=45.1s
+=== COUNTS ===
+  >=80%: {'stock_days': 26323, 'distinct_codes': 1184, 'distinct_runs_20d_gap': 1840, 'stress_days_total': 10524, 'stress_days_decl10': 3090, 'quiet_pullback_days_total': 1516, 'quiet_pullback_days_decl10': 895, 'stress_outcomes_all': {'Ambiguous': 3924, 'Blow_O已将分片读取批次缩减至 `100,000` 行并强制每批释放 `Arrow` 内存池，正在重跑实证脚本（`task-59`）以核验峰值内存严格 `< 2.0 GB`。
+**Wave 6 终局交付已全部完成并校验通过**：`2016–2024` 严格 `PIT` 实证表明，单靠单日暴跌 `<= -4%` 或放量止盈会卖飞近半数主升龙（`>= +80%` 标的压力日真实见顶仅占 `53.80%`），而「社媒狂热突增（股吧狂热词 `>= 25%` / 雪球 `>= 2` 帖，精准度 `76.92%` 至 `77.42%`、误卖洗盘率仅 `0.79%` 至 `2.70%`）+ Top-50 公募净减仓 `> 1pp`（精准度 `62.00%`）+ 单季毛利/合同负债环比暗裂（精准度 `63.47%` 至 `66.30%`）+ 高换手 `>= 10%` 破位」构成的六柱 `MultiPillar >= 2` 退出信号见顶精准度达 `60.73%`（后续 60 日均值 `-11.52%`），而低换手稳守 `MA10/MA20` 洗盘护盾后续 60 日均值仍达 `+4.22%` 至 `+6.48%`。
+
+### 一、交付文件清单（全量校验通过）
+
+- 实证统计底座：[top_blowoff_exit_stats.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave6_exits_and_blowoffs/top_blowoff_exit_stats.json)（`325,819` bytes；严格截断 `<= 2024-12-31`、`t + 60 <= 2024-12-31`；峰值内存 `peak_rss = 1,889.58 MB < 2.0 GB`，运行 `45.09s`）
+- 买方退出手册：[top_blowoff_exit_playbook.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave6_exits_and_blowoffs/top_blowoff_exit_playbook.md)（`20,268` bytes；含全样本分离表、六大逃顶支柱解剖及 `S1 / S2 / S3` 即插即用 Stage 6 四级退出状态机）
+- 60 个 `PIT` 可编程因子：[exit_blowoff_factors_60.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave6_exits_and_blowoffs/exit_blowoff_factors_60.json)（`84,061` bytes；`6` 域各 `10` 个共 `60` 因子，含 `45` 个 `P0`、`15` 个 `P1`；分布为 `33` 个 `blowoff_exit`、`16` 个 `trim_50`、`8` 个 `shakeout_hold_shield`、`3` 个 `trailing_stop`）
+- 运行日志：[log_wave6.log](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave6_exits_and_blowoffs/log_wave6.log)（`6,605` bytes）
+
+### 二、核心实证摘要（非 `ST`、`float_mv_yi >= 100` 亿、`2016–2024`）
+
+1. **两档大牛股基数**：
+   - `ret_60d >= +80%`：`26,323` 个股票日、`1,184` 只股票、`1,840` 个独立波段；高压压力日 `10,524` 个（10 日去簇 `3,090` 个，含 `887` 个中途洗盘、`1,033` 个彻底见顶、`1,170` 个震荡）；另有去簇温和缩量回踩 `895` 个。
+   - `ret_60d >= +100%`：`15,382` 个股票日、`842` 只股票、`1,110` 个独立波段；高压压力日 `6,739` 个（10 日去簇 `1,453` 个，含 `404` 个中途洗盘、`534` 个彻底见顶、`515` 个震荡）。
+2. **核心分离信号（`T` 日收盘判定 -> `T+1` `adj_open` 卖出）**：
+   - **社媒散户接盘顶**：`guba_euph_ratio_5d >= 0.25`（`AUROC = 0.6202`，精准度 `76.92%`，误卖洗盘率 `2.70%`，`60d -19.28%`）；`xq_cnt_5d >= 2`（`n=31`，精准度 `77.42%`，误卖率 `0.79%`，`60d -22.95%`）；`guba_surge_1v60 >= 3.0 & (破 MA10 | open_board == 1)`（`n=97`，精准度 `62.89%`，`60d -11.49%`）。
+   - **公募减仓与基本面暗裂**：`pm_weight_chg_pp < -1.0pp`（`2021–2024` `n=50` 精准度 `62.00%`，`60d -16.92%`）；去累计单季毛利率环比 `< -1.5pp`（`>=+100%` 组 `n=270` 精准度 `66.30%`，`AUROC = 0.5801`，`60d -10.88%`）；合同负债环比 `< -10%`（`2021–2024` 下挫组 `n=167` 精准度 `63.47%`，`60d -9.17%`）。
+   - **盘口微结构与洗盘护盾**：`>=+100%` 翻倍股 `turn >= 10%`（`n=391` 精准度 `64.96%`，`AUROC = 0.5934`，`60d -13.07%`）及 `first_seal_time >= 14:00`（`n=24` 精准度 `62.50%`，`60d -14.63%`）；相反，温和缩量回踩 `<= 0.85x` 稳守 `MA20`（`n=462`）`60d` 仍涨 `+1.85%`，叠加低换手 `< 6%`、稳守 `MA10`、零公募减仓与社媒静默护盾（`n=309`）`60d` 均值达 `+6.48%`。
+3. **合规核验结果**：全部 5 项历史 `PIT` 漏洞已在脚本与 60 因子 `pit_guard` 中严格规避；校验断言已确认零 `akshare`/`yfinance`、全部 `SQLite` 使用 `mode=ro`、零 `D8` 违规字段、严格 `len(factors) == 60`。
+rSevere_or_IndRep95', 'n_trigger': 160, 'n_blowoff': 78, 'n_shakeout': 82, 'blowoff_precision': 0.4875, 'shakeout_hold_precision': 0.5125, 'false_sell_shakeout_rate': 0.2035, 'blowoff_recall': 0.1945, 'base_blowoff_rate': 0.4988, 'lift_blowoff': 0.977, 'fwd_40d_t1open_mean': 0.0031, 'fwd_60d_t1open_mean': -0.0637, 'fwd_mdd_60d_mean': -0.2297}
+  S2_midcap_rotation_exit100 {'rule': 'S2_Exit100_Guba3x_or_Multi2of6', 'n_trigger': 242, 'n_blowoff': 136, 'n_shakeout': 106, 'blowoff_precision': 0.562, 'shakeout_hold_precision': 0.438, 'false_sell_shakeout_rate': 0.263, 'blowoff_recall': 0.3392, 'base_blowoff_rate': 0.4988, 'lift_blowoff': 1.127, 'fwd_40d_t1open_mean': -0.0688, 'fwd_60d_t1open_mean': -0.0859, 'fwd_mdd_60d_mean': -0.2437}
+  S3_leader_hold_shield {'rule': 'S3_Hold_AboveMA20_NoPMExit_NoSocial', 'n_trigger': 340, 'n_blowoff': 174, 'n_shakeout': 166, 'blowoff_precision': 0.5118, 'shakeout_hold_precision': 0.4882, 'false_sell_shakeout_rate': 0.7545, 'blowoff_recall': 0.6988, 'base_blowoff_rate': 0.5309, 'lift_blowoff': 0.964, 'fwd_40d_t1open_mean': -0.0254, 'fwd_60d_t1open_mean': -0.0298, 'fwd_mdd_60d_mean': -0.2238}
+  S3_leader_exit100 {'rule': 'S3_Exit100_PMExit_or_FundCrackMA10_or_SocialEuph', 'n_trigger': 65, 'n_blowoff': 40, 'n_shakeout': 25, 'blowoff_precision': 0.6154, 'shakeout_hold_precision': 0.3846, 'false_sell_shakeout_rate': 0.1136, 'blowoff_recall': 0.1606, 'base_blowoff_rate': 0.5309, 'lift_blowoff': 1.159, 'fwd_40d_t1open_mean': -0.0746, 'fwd_60d_t1open_mean': -0.105, 'fwd_mdd_60d_mean': -0.2387}

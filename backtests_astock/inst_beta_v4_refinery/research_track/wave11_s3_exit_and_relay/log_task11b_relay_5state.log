@@ -1,0 +1,34 @@
+[14:01:08 | RSS=103.6MB] === Task 11B Phase EVAL (mmap_mode='r', Strict PIT, <2GB RSS) ===
+[14:01:08 | RSS=103.6MB] Building 5-state PIT daily regime table (2016-01-04 .. 2026-11-27)...
+[14:01:08 | RSS=125.5MB] Running Study 1: Post-Bottom Temporal Relay Anatomy...
+[14:01:08 | RSS=160.4MB] Running Study 2: 5-State PIT Distribution & Proxy Performance...
+[14:01:09 | RSS=554.9MB] Running Study 3: Combined 5-Slot Portfolio & Conflict-Day Priority Engine Ablations...
+[14:01:09 | RSS=554.9MB]   Simulating PROD_5STATE_PROTECT_S3 (2016-2024 Train)...
+[14:01:09 | RSS=766.0MB]   Simulating ABL_NAIVE_LIQ_S3_FOR_S1 (2016-2024 Train)...
+[14:01:10 | RSS=766.2MB]   Simulating ABL_STATIC_EQ_PRIORITY (2016-2024 Train)...
+[14:01:10 | RSS=766两阶段内存隔离版 `run_task11b_relay_5state.py`（`--phase build && --phase eval`）已在后台启动，Step 1 峰值仅 `491.2 MB`，完成后我将立即检查全部数据并生成最终规范文件。
+**Wave 11 Task 11B is complete and verified: across `2016–2024` strict PIT (`T+1 adj_open`, `30 bps` RT friction), the 3 Institutional Beta sleeves execute a sequential post-bottom relay (`S1` `D0–10` `+9.85%` -> `S2` `D11–20` `+3.29%` -> `S3` `D21–45` `+8.49%`), and our 5-state router + 4-case conflict engine delivers `+137.75%` (`+10.06%` CAGR, `+119.61%` excess vs CSI300), outperforming naive S3 liquidation by `+11.94 pp`, static priority by `+22.65 pp`, no S1-to-S3 handoff by `+11.43 pp`, and blanket Tech liquidation by `+12.76 pp`.**
+
+### Verified Deliverables & Compliance
+* [cross_strategy_relay_5state.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave11_s3_exit_and_relay/cross_strategy_relay_5state.md) — Empirical 5-state relay & conflict-day decision manual
+* [cross_strategy_relay_rules.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave11_s3_exit_and_relay/cross_strategy_relay_rules.json) — Validated machine-readable rules (`five_state_pit_definitions`, `five_state_allocation_matrix`, `conflict_day_priority_engine`, `same_ticker_handoff_rules`, `capital_sourcing_waterfall`)
+* [cross_strategy_relay_stats.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave11_s3_exit_and_relay/cross_strategy_relay_stats.json) — Full empirical statistics (`2016–2024` PIT train + non-tuned `2025–2026` blind check)
+* [run_task11b_relay_5state.py](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave11_s3_exit_and_relay/run_task11b_relay_5state.py) & [log_task11b_relay_5state.log](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave11_s3_exit_and_relay/log_task11b_relay_5state.log) — 2-phase execution (`build` Peak RSS `1,807.5 MB`, `eval` Peak RSS `822.3 MB`, strictly `< 2.0 GB`; zero `akshare`/`yfinance`; SQLite `mode=ro`; zero D8 ratings/targets; 100% isolated from V22.0 youzi)
+
+### Key Empirical Findings (`2016–2024` PIT)
+1. **Post-Bottom Relay (`7` Major Bottoms `2016-02..2024-09`)**:
+   * `D0–10`: `S1_OVERSOLD` leads at `+9.85%` (`+2.91%` excess vs CSI300, `78.4%` WR; `2025-04` blind `+17.01%` / `100%` WR), then fades to `-2.07%` (`-3.06%` excess) in `D11–20`.
+   * `D11–20`: `S2_ROTATION` (`+3.29%` / `+1.77%` excess, `84.6%` WR) and `S3_MAINTREND` (`+3.86%` / `+2.32%` excess, `71.0%` WR) take over.
+   * `D21–45`: `S3_MAINTREND` dominates at `+8.49%` (`+3.85%` excess, `60.0%` WR; `2025-04` blind `D46–90` `+32.42%` / `+22.96%` excess).
+2. **5-State PIT Distribution (`2,187` Train Days / `461` Blind Days) & Cohort Winners**:
+   * `S1_POLICY_BURST`: `8.28%` train (`21.69%` blind) -> `S1_OVERSOLD` `H5` `+1.86%` (`56.5%` WR), `H20` `+2.95%` (target `3 S1 / 1 S2 / 1 S3`).
+   * `S2_FAST_ROTATION`: `40.05%` train (`35.79%` blind) -> `TECH_TMT` `H20` `+1.84%`, `S3` `H20` `+1.01%` (target `3 S2 / 2 S3`).
+   * `S3_UNIPOLAR_MAINTREND`: `14.40%` train (`25.81%` blind) -> `S3_MAINTREND` `H20` `+3.85%` (`51.1%` WR) (target `4 S3 / 1 S2`).
+   * `S4_TECH_DEFENSIVE_PHARMA`: `2.47%` train (`3.25%` blind) -> `PHARMA_DEF` `H5` `+0.38%` (`56.0%` WR) & un-cracked `S3` `H10` `+1.85%` (`61.0%` WR); `tmt20d < -8%` gate flips immediately back to `TECH_TMT` (`+2.73%` `H20`, `60.0%` WR).
+   * `S5_BEAR_COOLOFF`: `34.80%` train (`13.45%` blind; blind `CSI300 20d` `-3.35%`) -> `80%–100%` Cash (`0%` in Valve Tier 0).
+3. **4 Conflict Scenarios (`PROD_5STATE_PROTECT_S3` `+137.75%` vs Ablations)**:
+   * **Case A**: Protecting healthy `S3 >= +15%` via the 4-step capital waterfall outperforms naive `S3` liquidation by `+11.94 pp` (`S3` trade mean `+2.34%` vs `+1.65%`).
+   * **Case B**: State-dependent slot routing outperforms static priority across `1,210` multi-signal days by `+22.65 pp`.
+   * **Case C**: Wave 8-authentic `S1 -> S3` in-place upgrade handoff (`T+5..T+10`) adds `+11.43 pp` (upgraded trades averaged `+36.07%`, `100%` WR).
+   * **Case D**: Selective Tech-to-Pharma rotation (`5–10d` cap) preserves un-cracked `S3` leaders and beats blanket Tech exit by `+12.76 pp`.
+4. **Live Signal (`2026-11-27` EOD -> `2026-11-30` Open)**: Active state is `S1_POLICY_BURST` (`valve_weight_eod = 0.5`), initiating `50%` gross equity (`30%` `S1` + `20%` `S3` reserve + `50%` Cash) at `09:25` open within the `[-2.5%, +4.0%]` gap band.

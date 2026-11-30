@@ -435,7 +435,9 @@ def _extract_compact_ref_tails(cutoff_dt: str) -> dict:
 
     me_p = f"{ROOT}/output/csrc_policy_100factors_20261114/policy_polymarket_v1/master_events_v2_20261125.parquet"
     me = pd.read_parquet(me_p, columns=["tradable_date", "speculation_fraud_crackdown", "share_reduction_crackdown"])
-    me["td"] = pd.to_datetime(me["tradable_date"]).dt.strftime("%Y-%m-%d")
+    _td = pd.to_datetime(me["tradable_date"], errors="coerce")
+    me = me[_td.notna()].copy()
+    me["td"] = _td[_td.notna()].dt.strftime("%Y-%m-%d")
     me = me[me["td"] >= "2026-10-01"].copy()
     me["is_crack"] = ((me["speculation_fraud_crackdown"].fillna(0) > 0) | (me["share_reduction_crackdown"].fillna(0) > 0)).astype(float)
     crack_by_dt = me.groupby("td")["is_crack"].sum().to_dict()

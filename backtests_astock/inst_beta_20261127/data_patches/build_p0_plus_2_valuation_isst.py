@@ -109,8 +109,8 @@ def _bs_fetch_one(args: tuple[str, str]) -> tuple[str, str, int]:
 def build_priority_queue() -> tuple[pd.DataFrame, list[tuple[str, str]], set[str], set[str], set[str], set[str]]:
     d1 = pd.read_parquet(f"{DATA_DIR}/cn_hk_price_db/a_daily.parquet", columns=["date", "ticker", "close", "oshare", "amount"])
     d2 = pd.read_parquet(f"{DATA_DIR}/cn_hk_price_db/a_delisted_daily.parquet", columns=["date", "ticker", "close", "oshare", "amount"])
-    d1 = d1[d1["date"] >= "2015-01-01"].copy()
-    d2 = d2[d2["date"] >= "2015-01-01"].copy()
+    d1 = d1[(d1["date"] >= "2015-01-01") & (d1["date"] <= "2026-11-26")].copy()
+    d2 = d2[(d2["date"] >= "2015-01-01") & (d2["date"] <= "2026-11-26")].copy()
     d1["is_delisted_src"] = np.int8(0)
     d2["is_delisted_src"] = np.int8(1)
     panel = pd.concat([d1, d2], ignore_index=True)

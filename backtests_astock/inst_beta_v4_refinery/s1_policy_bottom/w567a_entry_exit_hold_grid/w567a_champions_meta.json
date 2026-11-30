@@ -1,0 +1,110 @@
+[
+  {
+    "rank": 1,
+    "config_id": "SYN_F6_01_Sel6_Semi20_Qual_S1_ClusterRelay_Win5_Slots_2_Fixed_20d",
+    "exit_family": "Fixed",
+    "cfg": {
+      "trigger": "F6_01",
+      "archetype": "Sel6_Semi20_Qual",
+      "stage2_archetype": null,
+      "entry_mode": "ClusterRelay_Win5",
+      "slot_mode": "Slots_2",
+      "gap_lo": -0.025,
+      "gap_hi": 0.055,
+      "exit_mode": "Fixed_20d",
+      "exit_params": {},
+      "min_relay_up": 0.65,
+      "relay_gap": 5
+    }
+  },
+  {
+    "rank": 2,
+    "config_id": "SYN_F6_16_D_20cm_Oversold_S1_T1_Only_Slots_2_RegAd_B7_W15_M30",
+    "exit_family": "F6_RegimeAdapt",
+    "cfg": {
+      "trigger": "F6_16",
+      "archetype": "D_20cm_Oversold",
+      "stage2_archetype": null,
+      "entry_mode": "T1_Only",
+      "slot_mode": "Slots_2",
+      "gap_lo": -0.025,
+      "gap_hi": 0.055,
+      "exit_mode": "RegimeAdapt_S0",
+      "exit_params": {
+        "dynamic_regime": true,
+        "bear_mode": "Fixed_7d",
+        "bear_sl": 0.12,
+        "bull_trail": 0.15,
+        "bull_ma": "MA30",
+        "bull_ma_conf": 2,
+        "bull_sl": 0.15,
+        "bull_be": -0.05
+      },
+      "min_relay_up": 0.65,
+      "relay_gap": 5
+    }
+  },
+  {
+    "rank": 3,
+    "config_id": "S5A_extra_F6_16_Sel6_Semi20_Qual",
+    "exit_family": "Fixed",
+    "cfg": {
+      "trigger": "F6_16",
+      "archetype": "Sel6_Semi20_Qual",
+      "stage2_archetype": null,
+      "entry_mode": "T1_Only",
+      "slot_mode": "Slots_2",
+      "gap_lo": -0.025,
+      "gap_hi": 0.055,
+      "exit_mode": "Fixed_20d",
+      "exit_params": {},
+      "min_relay_up": 0.65,
+      "relay_gap": 5
+    }
+  },
+  {
+    "rank": 4,
+    "config_id": "S5A_F6_01_AB_Top50PM_x_PrevMom_Fixed_10d",
+    "exit_family": "Fixed",
+    "cfg": {
+      "trigger": "F6_01",
+      "archetype": "AB_Top50PM_x_PrevMom",
+      "stage2_archetype": null,
+      "entry_mode": "T1_Only",
+      "slot_mode": "Slots_2",
+      "gap_lo": -0.025,
+      "gap_hi": 0.055,
+      "exit_mode": "Fixed_10d",
+      "exit_params": {},
+      "min_relay_up": 0.65,
+      "relay_gap": 5
+    }
+  },
+  {
+    "rank": 5,
+    "config_id": "SYN_F6_16_D_Tech20_AllYrs_toB_Tech20_PrevMom_AllYrs_ClusterRelay_Win5_DynSlot_1_2_RegAd_B7_W15_M30",
+    "exit_family": "F6_RegimeAdapt",
+    "cfg": {
+      "trigger": "F6_16",
+      "archetype": "D_Tech20_AllYrs",
+      "stage2_archetype": "B_Tech20_PrevMom_AllYrs",
+      "entry_mode": "ClusterRelay_Win5",
+      "slot_mode": "DynSlot_1_2",
+      "gap_lo": -0.025,
+      "gap_hi": 0.055,
+      "exit_mode": "RegimeAdapt_S0",
+      "exit_params": {
+        "dynamic_regime": true,
+        "bear_mode": "Fixed_7d",
+        "bear_sl": 0.12,
+        "bull_trail": 0.15,
+        "bull_ma": "MA30",
+        "bull_ma_conf": 2,
+        "bull_sl": 0.15,
+        "bull_be": -0.05
+      },
+      "min_relay_up": 0.65,
+      "relay_gap": 5
+    }
+  }
+]

@@ -1,0 +1,4412 @@
+[
+  {
+    "factor": "a1_rev_q_yoy",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D1_04 single-Q revenue YoY",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_rev_q_qoq",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D1_03 single-Q revenue QoQ",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_rev_q_accel",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Single-Q revenue YoY acceleration",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_rev_q_accel10_g15",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D1_02 rev accel>=10pp & YoY>=15%",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_rev_4q_hi",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D1_09 single-Q rev 4Q high breakout",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_rev_ttm_yoy",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "TTM revenue YoY",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_ystz_quick",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Quick report rev YoY YSTZ",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_yshz_quick",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Quick report rev QoQ YSHZ",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_gm_q",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Single-Q gross margin",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_gm_q_qoq",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Single-Q GM QoQ delta (S3NW_25)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_gm_q_yoy",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Single-Q GM YoY delta",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_gm_q_inflect150",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D1_01 GM QoQ >= +150bps",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_gm_first_pos_turn",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D1_05 first GM turn >= +200bps",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_gm_consec_2q",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D1_06 2Q consec GM expansion",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_gm_dual_yoy_qoq",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D1_10 dual YoY & QoQ GM expansion",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_gm_above_4q_mean",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3NW_26 GM breakout above trailing 4Q mean",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_gp_q_yoy",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D1_07 single-Q gross profit dollar YoY",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_gp_ttm_yoy",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "TTM gross profit dollar YoY",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_opm_q",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Single-Q operating margin",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_opm_q_qoq",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Single-Q operating margin QoQ delta",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_opm_q_yoy",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Single-Q operating margin YoY delta",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_gm_q_seq_norm",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Normalized GM QoQ relative jump",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_rev_q_yoy_x_gm_qoq",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Top-line growth x GM expansion flywheel",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_xsmll_quick",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Quick report gross margin XSMLL",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_dnp_q_yoy",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Single-Q recurring deduct NP YoY",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_dnp_q_qoq",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D1_08 single-Q deduct NP QoQ",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_dnp_q_accel",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Single-Q deduct NP YoY acceleration",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_dnp_ttm_yoy",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "TTM deduct NP YoY",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_np_q_yoy",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Single-Q parent NP YoY",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_deduct_np_ratio_q",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Single-Q deduct NP / parent NP ratio",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_deduct_np_purity_85",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D3_06 core profit purity >=85%",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_sjltz_quick",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Quick report NP YoY SJLTZ",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_sjlhz_quick",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Quick report NP QoQ SJLHZ",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_sjlhz_runrate_ann",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "G3 sequential annualized run-rate from SJLHZ",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_dnp_vs_rev_yoy_spread",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Deduct NP YoY minus Rev YoY operating leverage",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_dnp_accel_pos_gate",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Deduct NP accel>=15pp & YoY>=20%",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_core_profit_turnaround",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Core recurring profit & sales inflection",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_gp_minus_opex_turn",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "GP growth amplified by OpEx compression",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_neg_inv_scissors",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D2_03 rev_q_yoy - inv_yoy clean scissors",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_active_restock_gm_hold",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D2_04 active restock with margin hold",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_inv_cq_yoy_comp",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D2_09 inventory days-on-cost compression",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_inv_rq_yoy_comp",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Inventory-to-revenue YoY compression",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_cl_qoq",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Contract liabilities QoQ growth",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_cl_yoy",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Contract liabilities YoY growth",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_cl_accel",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Contract liabilities QoQ acceleration",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_cl_pulse20",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D2_01 contract liab QoQ >= 20%",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_cl_x_rev_confirm",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D2_02 backlog surge + rev YoY>=15%",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_cl_to_rev_q",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D2_05 order backlog coverage ratio",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_cl_to_rev_yoy",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3NW_29 contract liab/rev YoY change",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_cl_to_rev_qoq",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Contract liab/rev QoQ change",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_prep_to_cost_qoq",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Prepayment-to-COGS QoQ delta",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_prep_to_rev_yoy",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3_D4_03 prepayment/rev YoY supply lock-in",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_prep_surge_confirm",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D2_08 upstream prepayment surge",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_ar_vs_rev_clean",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Receivables vs revenue negative scissors",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_ar_rq_comp",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "AR/Revenue YoY collection improvement",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_ar_clean_gate",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D3_07 AR discipline gate",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_cip_to_fa",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "CIP to Fixed Assets ratio",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_cip_to_fa_yoy",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3NW_30 CIP/FA YoY expansion",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_cip_gm_cl_backed",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D2_07 order+GM backed CIP build",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_early_capex_low_pos",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D2_06 early CapEx build before surge",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_opex_ratio_q_neg",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Lower single-Q OpEx ratio",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_opex_yoy_comp",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D3_02 OpEx ratio YoY compression",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_opex_qoq_comp",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "OpEx ratio QoQ compression",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_op_leverage_ign",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D3_01 OpEx drop + GM turn ignition",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_sale_exp_comp",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D3_08 sales expense efficiency",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_mgmt_exp_comp",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Management expense ratio compression",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_rd_ratio_q",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Single-Q R&D intensity (NaN pre-2018Q3)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_rd_yoy_chg",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Single-Q R&D intensity YoY delta",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_rd_x_ocf_gate",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D3_03 R&D>=6% backed by OCF",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_rd_x_gm_expand",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3_D6_07 R&D moat + GM YoY>=2pp",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_ocf_to_ni_q",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Single-Q OCF/NI cash conversion",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_ocf_to_ni_ttm",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D3_04 TTM OCF/NI quality anchor",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_fcf_to_rev_chg",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D3_05 FCF/Rev TTM YoY inflection",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_net_cash_to_liab",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D3_09 Cash/Liabilities buffer",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_roe_ttm_yoy_chg",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D3_10 ROE TTM YoY improvement",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_aturn_roa_dupont",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "DuPont asset turnover + ROA inflection",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_pre_amp_mid_90d",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D4_02 preannounce amp midpoint 90d",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_pre_pos_surprise_50",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D4_01 positive preannounce beat >=50%",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_pre_lvezeng",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D4_03 steady beat LveZeng",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_pre_niukui",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D4_04 turnaround Niukui",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_pre_accel_vs_stmt",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D4_05 preannounce beat vs prior NP YoY",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_pre_narrow_high_conf",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D4_10 narrow-range >=30% preannounce",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_pre_fresh_decay",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Exponential decay preannounce surprise pulse",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_pre_tightness",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Preannounce guidance tightness precision",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_pre_anti_decel_health",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Anti-decel/miss preannounce health score",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_midrun_no_inv_crack",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D6_02 inverse inventory glut crack shield",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_midrun_no_gm_crack",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D6_03 inverse GM collapse crack shield",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_midrun_no_backlog_drop",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D6_08 inverse backlog drop shield",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_midrun_clean_hold_score",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D6_10 mid-run fundamental hold cleanliness",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_w8_tri_inflection_cont",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "5-pillar continuous fundamental inflection rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_mainop_hhi",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D4_09 MAINOP product HHI purity (2021+)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "a1_mainop_higm30_sh",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "MAINOP >=30% GM product share (2021+)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "a1_mainop_higm30_chg",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D4_06/S3NW_32 high-GM share expansion (2021+)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "a1_mainop_sec_curve_chg",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D4_07 2nd-largest product expansion (2021+)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "a1_mainop_new_prod_sh",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3NW_31 brand-new MAINOP product rev share (2021+)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "a1_mainop_wavg_gm",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "MAINOP revenue-weighted gross margin (2021+)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "a1_mainop_higm_low_pos",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D4_08 high-GM upgrade at low 60d pos (2021+)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "a1_mainop_triad",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "S3F_D8_09 2nd-curve GM+OCF triad (2021+)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "a1_sw2_rk_rev_q_yoy",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Intra-SW2 rank of rev_q_yoy",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_sw2_rk_rev_q_accel",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Intra-SW2 rank of rev_q_accel",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_sw2_rk_gm_q_qoq",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Intra-SW2 rank of gm_q_qoq",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_sw2_rk_gm_q_yoy",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Intra-SW2 rank of gm_q_yoy",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_sw2_rk_dnp_q_yoy",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Intra-SW2 rank of dnp_q_yoy",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_sw2_rk_neg_inv_sc",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Intra-SW2 rank of neg_inv_sc",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_sw2_rk_cl_qoq",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Intra-SW2 rank of cl_qoq",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_sw2_rk_opex_comp",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Intra-SW2 rank of opex_comp",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_sw2_rk_ocf_ni_t",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Intra-SW2 rank of ocf_ni_t",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_sw2_rk_roe_chg",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Intra-SW2 rank of roe_chg",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_sw2_rk_gp_yoy",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Intra-SW2 rank of gp_yoy",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_sw3_rk_gm_q_qoq",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Intra-SW3 rank of gm_q_qoq",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_sw3_rk_rev_q_yoy",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Intra-SW3 rank of rev_q_yoy",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a1_sw3_rk_neg_inv_sc",
+    "domain": "A1_Tenbagger_Inflection",
+    "desc": "Intra-SW3 rank of neg_inv_sc",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_rev_q_yoy",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated sweet_zone_inv mu=0.75 on rev_q_yoy",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_rev_q_qoq",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.65 on rev_q_qoq",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_dnp_q_yoy",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated sweet_zone_inv mu=0.65 on dnp_q_yoy",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_gp_q_yoy",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated sweet_zone_inv mu=0.75 on gp_q_yoy",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_gm_q",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.65 on gm_q",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_gm_q_qoq",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.65 on gm_q_qoq",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_opm_q",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.75 on opm_q",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_cap_rt",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.75 on cap_rt",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_cap_rq",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated sweet_zone_inv mu=0.65 on cap_rq",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_cip_fa",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated sweet_zone_inv mu=0.75 on cip_fa",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_inv_yoy",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated sweet_zone_inv mu=0.35 on inv_yoy",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_neg_inv_sc",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated sweet_zone_inv mu=0.75 on neg_inv_sc",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_opex_rq",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.25 on opex_rq",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_rd_rq",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.75 on rd_rq",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_ocf_ni_t",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.75 on ocf_ni_t",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_fcf_rt",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.75 on fcf_rt",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_fcf_ev",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated sweet_zone_inv mu=0.75 on fcf_ev",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_roic_t",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.75 on roic_t",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_roe_t",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.75 on roe_t",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_cl_rq",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated sweet_zone_inv mu=0.45 on cl_rq",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_ar_rq",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.25 on ar_rq",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_fmv",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.75 on fmv",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_tmv",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.75 on tmv",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_pe_pit",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.25 on pe_pit",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_pb_pit",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.25 on pb_pit",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_ps_pit",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.25 on ps_pit",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_peg_g3",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.35 on peg_g3",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_dat12_yield",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated sweet_zone_inv mu=0.75 on dat12_yield",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_amt_ratio_20",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.45 on amt_ratio_20",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_turn20",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.25 on turn20",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_vol60",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.25 on vol60",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_r20",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated sweet_zone_inv mu=0.35 on r20",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_r60",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.25 on r60",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_r120",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated sweet_zone_inv mu=0.55 on r120",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_pos250",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated sweet_zone_inv mu=0.75 on pos250",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_is_days_listed",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "IS-only calibrated bell mu=0.65 on days_listed",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_rev_q_yoy",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.65 on rev_q_yoy",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_dnp_q_yoy",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.75 on dnp_q_yoy",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_gm_q",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.65 on gm_q",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_gm_q_qoq",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.65 on gm_q_qoq",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_cap_rt",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.75 on cap_rt",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_cip_fa",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.55 on cip_fa",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_inv_yoy",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.55 on inv_yoy",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_opex_rq",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.35 on opex_rq",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_ocf_ni_t",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.75 on ocf_ni_t",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_fcf_ev",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.75 on fcf_ev",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_roic_t",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.65 on roic_t",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_roe_t",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.75 on roe_t",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_fmv",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.75 on fmv",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_pe_pit",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.25 on pe_pit",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_pb_pit",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.25 on pb_pit",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_ps_pit",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.25 on ps_pit",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_amt_ratio_20",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.55 on amt_ratio_20",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_vol60",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.25 on vol60",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_r60",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.45 on r60",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_sw2is_dat12_yield",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 IS-calibrated sweet_zone_inv mu=0.75 on dat12_yield",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_rev_15_40_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Rev YoY 15-40% inverted-U sweet spot (vs >100% tail)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_rev_20_60_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Rev YoY 20-60% growth sweet spot",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_dnp_30_80_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Deduct NP YoY 30-80% sweet spot (vs >200% peak)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_gm_25_40_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Single-Q GM 25-40% sweet spot (vs >55% peak)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_gm_qoq_01_05_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "GM QoQ +1..+5pp sustainable turn",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_capex_rev_05_15",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "CapEx/Rev TTM 5-15% sweet spot (vs >25% glut)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_cip_fa_15_30",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "CIP/FA 15-30% productive expansion sweet spot",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_roic_16pct_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "SFCF_15 ROIC ~16% inverted-U sweet spot",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_roe_12_25_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "ROE 12-25% quality compounder band",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_fmv_80_500_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Float MV 80-500yi elasticity band",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_fmv_200_1200_inst",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "S3_D1_06 Float MV 200-1200yi inst sweet spot",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_fmv_60_350_newface",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "S3_D3_10 Float MV 60-350yi new-face band",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_amt_ratio_08_13",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Gentle volume 0.8-1.3x sweet spot (vs >2.5x climax)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_amt_ratio_10_18",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Healthy breakout volume 1.0-1.8x",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_turn_2_7_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "20d turnover 2-7% sweet spot",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_pm_cnt_3_5_early",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Top50 PM 3-5 latent consensus sweet spot",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_pm_cnt_3_10_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "S3_D2_01 Top50 PM 3-10 sweet spot",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_pm_wt_2_6_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Top50 PM avg NAV weight 2-6% conviction band",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_peg_04_12_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "S3F_D7_10 PEG 0.4-1.2 growth-adjusted sweet spot",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_pe_15_40_growth",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "PE_pit 15-40x avoiding <8x trap & >80x bubble",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_pb_15_45_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "PB_pit 1.5-4.5x band",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_ps_15_60_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "PS_pit 1.5-6.0x band",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_pos250_55_88",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "250d price position 55-88% rising zone",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_r60_05_30_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "60d return +5..+30% steady climb before climax",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_r250_00_50_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "250d return 0..+50% avoiding >100% old king",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_dd2y_15_45_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "S3NW_10 2Y pullback 15-45% Wave-2 sweet spot",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_vol60_25_45_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "60d realized vol 25-45% trendable band",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_days_listed_1to5y",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "S3_D3_02 listing age 1-5Y light chip",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_ocf_ni_08_18",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "OCF/NI 0.8-1.8 healthy cash conversion",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_div_yield_2_5",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Dividend yield 2-5% quality income",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_inv_scissors_05_40",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Neg inventory scissors +5..+40% healthy demand",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_cl_rev_05_35",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Contract liab / Rev_q 5-35% order visibility",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_ded_ratio_75_105",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Deduct/Parent NP 0.75-1.05 purity",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_fh_hold_2_10",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Broad fund float hold 2-10% pre-crowding",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_amt20_3_25",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Amt20 3-25yi liquid institutional band",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_comp_fund_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Composite 5-axis fundamental inverted-U sweet spot",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_comp_chip_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Composite 5-axis chip/cap/price inverted-U sweet spot",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_dual_sweet_anti_overheat",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Dual sweet spot minus right-tail overheat penalties",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_sw2_growth_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 growth rank 45-88% sweet spot",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a2_phys_sw2_margin_sweet",
+    "domain": "A2_InvertedU_Fundamental_Sweet",
+    "desc": "Intra-SW2 margin rank 45-90% sweet spot",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw01_not_top30_4q",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_01 4Q absent from Top30 PM crowding pool",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw02_newface_pm1_5",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_02 clean new-face 1-5 Top50 PM stealth",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw03_pm_stealth_1_2",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "New-face 1-2 PM ultra-stealth",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw04_pm_early_3_5",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "New-face 3-5 PM early consensus",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw05_fresh_entry_wt",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_04 new-face PM weight change",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw06_nh_ratio_newface",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_05 new-face new/heavy add ratio",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw07_newface_pos120_sweet",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_06 new-face 120d position ~0.65 sweet",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw08_newface_amt_pulse",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_07 new-face 5v60d volume awakening",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw09_zero_to_one_pm",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_08 0->1+ Top50 PM heavy icebreaker",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw10_zero2two_to_3plus_flip",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D3_01 4Q<=2 -> 3..10 PM track switch flip",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw11_pure_fresh_4q_pm_cnt",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Pure 4Q-zero fresh PM initiation count",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw12_fresh_entry_share",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D3_05 forced fresh-entry share (>=2 new)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw13_rank_conv_density",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D2_08 mean(11-rank) conviction of new/heavy adds",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw14_dormant_turn_awake",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D3_08 dormant base turnover awakening",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw15_dd_2y_depth",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_09 2Y peak-to-trough drawdown depth",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw16_mod_reset_15_45",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_10 moderate 15-45% drawdown sweet gate",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw17_former_leader_mod_reset",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Former leader moderate 15-45% Wave-2 reset",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw18_pe_comp2y",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_11 2Y PE_pit compression ratio",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw19_pb_comp2y",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_12 2Y PB_pit compression ratio",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw20_ps_comp2y",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_13 2Y PS_pit compression ratio",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw21_days_below_ma60_250",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_14 250d base-building days below MA60",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw22_pb_comp_noncrash",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_15 PB compression without >=50% crash",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw23_pb_low_5y_clean",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_16 5Y low PB regression non-crash",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw24_pe_low_3y_clean",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "3Y low PE regression non-crash",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw25_val_comp_max",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Max 2Y PE/PB/PS compression ratio",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw26_anti_50pct_deadcat_reset",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_33 safety vs >=50% former-king crash trap",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw27_pm_drop_from_peak",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_17 Top50 PM count drop from 12Q peak",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw28_wt_drop_from_peak",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_18 Top50 PM sum weight drop from 12Q peak",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw29_q_since_top30",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_19 cooling quarters since Top30",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw30_hard_clear_gate",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_20 PM halved & <6 & out of Top30",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw31_readd_after_clear",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_21 marginal PM re-entry after clearing",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw32_cleared_1to5_nh_ratio",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_22 cleared 1-5 PM new/heavy add share",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw33_avg_wt_slope_cleared",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_23 surviving PM avg weight slope after halving",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw34_avg_wt_qoq_cont",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Continuous surviving PM avg NAV weight QoQ slope",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw35_neg_wt_streak_exhaust",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_24 PM selling exhaustion reversal",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw36_cleared_x_mod_dd",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Cleared PM x moderate DD x surviving weight recovery",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw37_former_anti_abandoned_0",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_34 safety vs zero-PM abandoned shell",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw38_former_anti_unclear_trap",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_35 safety vs trapped un-cleared PMs",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw39_former_anti_3stmt_story",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_36 safety vs 3-statement decaying ex-king",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw40_former_anti_pre_decel",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_37 safety vs ex-king preann decel trap",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw41_wave2_3gate_baseline",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_38 classic 3-gate Wave-2 leader",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw42_wave2_5dim_health",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_39 Wave-2 5-dim composite health",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw43_dual_track_optimal",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3NW_40 optimal dual-track NewFace vs Wave-2",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_nw44_wave2_cont_soft",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Smooth continuous Wave-2 clearing x conviction",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_early_3_10_nh3",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D2_01 3-10 PMs & >=3 new/heavy adds",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_nh_breadth_intensity",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D2_02 PM new/heavy add breadth intensity",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_avg_nav_wt_core",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D2_03 Top50 PM avg NAV weight core",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_wchg_qoq_accel",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D2_04 Top50 PM weight change QoQ acceleration",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_anchor_max_wt",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D2_05 single Top50 PM anchor max NAV weight",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_2q_seq_accum",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D2_10 2Q consecutive PM accumulation",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_cur_cnt",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Current prev_year Top50 PM headcount",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_cur_wt_sum",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Current prev_year Top50 PM total NAV weight",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_cur_wchg",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Current Top50 PM aggregate weight QoQ change (pp)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_edual_early_1_5",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "E_DUAL 1-5 latent PM engine",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_edual_mid_6_10",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "E_DUAL 6-10 momentum PM engine",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_edual_composite",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "E_DUAL dual-engine PM aesthetic composite",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_smart_lead_vs_broad",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D2_07 Top50 PM penetration vs broad fund count",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_sw2_inflow_share",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D2_09 SW2 industry PM weight inflow concentration",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_sw2_no_exodus",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D5_10 safety shield against >=35% SW2 PM mass exodus",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_anti_crowd_decay",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "PM headcount change minus crowded >=12 selling",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_net_add_minus_red",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Net heavy-add minus reduce count ratio",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_wt_per_fund_ratio",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "PM dollar conviction density per holder",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_persistence_4q",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D4_10 continuation flagship PM stickiness",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_fh_cnt_yoy",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Broad fund holder count YoY (Q1-Q1/Q2-Q2 safe)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_fh_hpf_yoy",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Broad fund float ownership % YoY",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_fh_low_to_rising_inflect",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D2_06 low-to-rising broad fund ownership inflection",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_fh_underweight_base",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D3_04 prior cycle broad fund underweight <=2.5%",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_fh_semi_cnt",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Q2/Q4 full-holdings fund count (semi-annual safe)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_fh_semi_hpf",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Q2/Q4 full-holdings % float (semi-annual safe)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_fh_semi_hpf_chg",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Q2/Q4 full-holdings semi-annual ownership delta",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_fh_anti_overhang_exit",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D5_09 safety vs >=12% legacy fund overhang",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_fh_vs_pm_divergence",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Smart Top50 PM adding while broad fund underweight",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_chip_light_young_under3y",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Young <3Y light chip + early Top50 PM",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_chip_low_trapped_clean_air",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D3_03 minimal 500d-60d overhead trapped supply",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_chip_sw2_rk_pm_wchg",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Intra-SW2 rank of pm_wchg",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_chip_sw2_rk_pm_cnt",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Intra-SW2 rank of pm_cnt",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_chip_sw2_rk_fh_yoy",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Intra-SW2 rank of fh_yoy",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_chip_sw2_rk_avg_wt",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Intra-SW2 rank of avg_wt",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_chip_sw2_rk_pm_drop",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Intra-SW2 rank of pm_drop",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_chip_sw2_rk_dd2y_sweet",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Intra-SW2 rank of dd2y_sweet",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_no_ok_gm_crack",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3F_D5_01 safety vs low-PE high-YoY GM crack",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_no_ok_inv_glut",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3F_D5_02 safety vs low-PE high-YoY inventory glut",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_no_ok_ocf_collapse",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3F_D5_03 safety vs low-PE paper profit OCF collapse",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_no_ok_capex3y_100",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3F_D5_04 safety vs 3Y CapEx peak post-100% surge",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_no_ok_pm_distrib",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3F_D5_05 safety vs low-PE crowded PM net sell",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_zero_ok_cracks",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3F_D5_06/D8_06 zero old-king crack safety score",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_no_high_pb_cip_glut",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3F_D5_07 safety vs high-PB CIP overbuild",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_no_high_roe_low_pe_trap",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D5_03 safety vs peak-ROE low-PE cyclical trap",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_no_2q_gm_decel_boom",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D5_05 safety vs 2Q GM decel despite EPS boom",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_no_ma60_rs_collapse",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D5_06 safety vs MA60+RS collapse despite EPS boom",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_no_passthrough_reseller",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D6_08 safety vs low-margin trading reseller",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_no_pm_crowd_sat",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D5_01 safety vs Top50 PM saturation peak",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_no_pm_net_exit",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D5_02 safety vs >=2 Top50 PM net exit",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_no_capex_glut_cliff",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D5_04 safety vs CapEx glut + falling GM",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_no_inv_pile_weak_px",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D5_08 safety vs rising inv/rev + weak price",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_composite_hard_veto",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "S3_D8_04 anti-old-king composite safety veto",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_cont_crack_deduction",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Continuous quality minus crack deduction",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_low_pe_genuine_check",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Separates genuine low-PE leaders from old-king traps",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_anti_goodwill_bloat",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Safety vs goodwill bloat during margin dip",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_shield_anti_ar_bloat",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Safety vs receivables bloat when price lags",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_cont_conviction_x_safety",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "PM conviction density gated by old-king safety",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_pm_early_x_clean_air",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "E_DUAL early PM x minimal trapped overhead",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_newface_x_turn_awake",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "NewFace latent PM x turnover awakening",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_wave2_x_gm_turn",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Moderate reset x PM clear x GM/wt recovery",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_chip_sw2_rk_nh_ratio",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Intra-SW2 rank of PM new/heavy add ratio",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a3_chip_sw2_rk_clean_air",
+    "domain": "A3_NewFace_vs_Wave2_PM",
+    "desc": "Intra-SW2 rank of clean overhead supply",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf01_sw2_capex_3y_low",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_01 SW2 CapEx/FA 3Y low pct",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf02_sw2_capex_yoy_neg",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_02 SW2 CapEx YoY contraction",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf03_sw2_cip_yoy_neg",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_03 SW2 CIP YoY contraction",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf04_sw2_cip_down_q",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_04 SW2 consecutive CIP contraction quarters",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf05_sw2_fcip_decel",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_05 SW2 FA+CIP growth deceleration",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf06_ind_low_gm_up",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_06 tight SW2 supply x stock GM expansion",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf07_ind_low_share_up",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_07 tight SW2 supply x market share gain",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf08_capex_self_gm_up",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_08 CapEx discipline + GM expansion",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf09_fcf_ev_yield",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_09 FCF/EV cash flow yield",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf10_fcf_to_np",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_10 FCF/NetProfit cash conversion",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf11_fcf_pos_streak",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_11 consecutive positive FCF quarters",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf12_ocf_to_np",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_12 OCF/NetProfit cash purity",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf13_capex_ocf_retain",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_13 OCF retained after CapEx",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf14_net_cash_mv",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_14 net cash to total MV ratio",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf15_roic_sweet_dev",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_15 ROIC inverted-U ~16% sweet spot",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf16_cashcow_composite",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_16 true cash-cow anti-trap composite",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf17_div_yield_12m",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_17 12m causal cash dividend yield dat12",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf18_div_3y_stab",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_18 3-year consecutive cash dividend stability",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf19_fcf_div_cov",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_19 FCF dividend coverage ratio",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf20_fcf_adj_div",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_20 FCF-covered real dividend yield",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf21_div_low_vol",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_21 dividend + low volatility ballast",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf22_bs_imp_net_ret",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_22 balance-sheet implied net capital return",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf23_div_low_pb",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_23 high dividend + low PB_pit margin",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf24_div_amt_yoy",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_24 cash dividend amount YoY growth",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf25_bb_cancel_120",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_25 true buyback-cancel 120d (cninfo_sparse)",
+    "granularity": "continuous",
+    "era_scope": "cninfo_sparse"
+  },
+  {
+    "factor": "a4_sfcf26_bb_exec_90",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_26 true buyback-exec 90d (cninfo_sparse)",
+    "granularity": "continuous",
+    "era_scope": "cninfo_sparse"
+  },
+  {
+    "factor": "a4_sfcf27_no_hype_bb_plan_90",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_27 safety vs hype buyback plan (cninfo_sparse)",
+    "granularity": "continuous",
+    "era_scope": "cninfo_sparse"
+  },
+  {
+    "factor": "a4_sfcf28_inc_exec_low_90",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_28 true insider buy at low pos (cninfo_sparse)",
+    "granularity": "continuous",
+    "era_scope": "cninfo_sparse"
+  },
+  {
+    "factor": "a4_sfcf29_no_hype_inc_plan_90",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_29 safety vs hype insider plan (cninfo_sparse)",
+    "granularity": "continuous",
+    "era_scope": "cninfo_sparse"
+  },
+  {
+    "factor": "a4_sfcf30_no_reduce_90",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_30 safety vs major shareholder reduction (cninfo_sparse)",
+    "granularity": "continuous",
+    "era_scope": "cninfo_sparse"
+  },
+  {
+    "factor": "a4_sfcf31_net_sh_ret_score",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_31 net true-vs-hype shareholder action score (cninfo_sparse)",
+    "granularity": "continuous",
+    "era_scope": "cninfo_sparse"
+  },
+  {
+    "factor": "a4_sfcf32_div_impl_fcf_cov",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_32 dividend impl notice + FCF cover (cninfo_sparse)",
+    "granularity": "continuous",
+    "era_scope": "cninfo_sparse"
+  },
+  {
+    "factor": "a4_sfcf33_low_pe_fcf_dual",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_33 earnings yield + FCF/EV dual core",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf34_fcf_plus_div_yield",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_34 FCF/EV + cash dividend dual yield",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf35_ind_tight_fcf_cow",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_35 SW2 supply trough + FCF/EV",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf36_div_low_vol_low_dd",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_36 dividend + low vol + low DD shield",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf37_ocf_ncash_roic",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_37 OCF/NI + net cash + ROIC sweet",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf38_anti_trap_floor",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_38 anti-value-trap fundamental floor",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf39_ind_clear_moat",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_39 industry clearing leader share + GM moat",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sfcf40_all_weather_ballast",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SFCF_40 all-weather non-tech ballast total score",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw3_scarcity_inv_cnt",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "S3_D6_03 SW3 niche scarcity inverse peer count",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw3_capex_yoy_neg",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SW3 sub-industry CapEx YoY contraction",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw3_cip_yoy_neg",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SW3 sub-industry CIP YoY contraction",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw3_rev_share",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SW3 niche revenue dominance share",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw3_rev_share_yoy",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SW3 leader revenue share YoY expansion",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw2_rev_share",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SW2 industry revenue dominance share",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw3_tight_x_share_up",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SW3 tight supply x share expansion",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw3_tight_x_gm_up",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SW3 CIP contraction x stock GM gain",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw2_gp_minus_capex_spread",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SW2 GP growth minus CapEx growth tightness spread",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw3_capex_vs_stock_gm",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SW3 CapEx contraction x stock GM inflection",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw2_rk_capex_disc",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Intra-SW2 CapEx self-discipline rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw2_rk_roic_sweet",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Intra-SW2 ROIC sweet-spot rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw2_rk_fcf_ev",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Intra-SW2 FCF/EV rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw2_rk_dy",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Intra-SW2 cash dividend yield rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw3_rk_fcf_ev",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Intra-SW3 FCF/EV rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw3_rk_roic",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Intra-SW3 absolute ROIC rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_fcf_to_mv",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "FCF_TTM / Total MV yield",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_fcf_to_rev",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "FCF_TTM / Revenue_TTM margin",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_fcf_margin_yoy",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "FCF margin YoY expansion",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_gp_to_ev",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Novy-Marx Gross Profit TTM / EV",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_ocf_to_ev",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Operating Cash Flow TTM / EV",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_ebit_proxy_to_ev",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "EBIT_proxy / EV yield",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_capex_to_gp_neg",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Low CapEx burden per unit Gross Profit",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_post_capex_harvest",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Post-CapEx harvesting inflection (CapEx down + GP up)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_ocf_minus_capex_rev_gap",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "OCF/Rev minus CapEx/Rev cash surplus margin",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_capex_self_fund_ratio",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "OCF self-funding ratio over CapEx",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_net_cash_to_ev",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Net Cash / EV valuation cushion",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_low_debt_high_fcf",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Fortress balance sheet x FCF/EV",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_wc_opm_cash_power",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Upstream/downstream negative working-cap float power",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_wc_eff_yoy_gain",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Working capital YoY efficiency liberation",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_fcf_roic_joint",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "High FCF yield x high ROIC quality",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_asset_light_compounder",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Asset-light gross-margin compounding efficiency",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sustainable_div_cap",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "FCF-backed sustainable dividend floor min(DY, FCF/MV)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_total_sh_yield_fcf_bs",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Cash dividend + balance-sheet net return yield",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_fcf_minus_div_surplus",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Excess FCF yield above cash dividend payout",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_div_clean_non_cyc_peak",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Dividend yield excluding shrinking margin/sales traps",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_div_growth_yoy_clean",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Consistent 3Y+ dividend payer YoY payout growth",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_div_3y_stab_x_gm",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "3Y dividend continuity x gross margin moat",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_ev_gp_low_vol_ballast",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "GP/EV quality x low-vol ballast",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw2_rk_dy_x_fcf",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Intra-SW2 FCF-adjusted dividend yield rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw2_rk_wc_neg",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Intra-SW2 negative working capital float rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw2_rk_net_cash",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Intra-SW2 net cash / MV rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw2_rk_ocf_ev",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Intra-SW2 OCF/EV rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw2_rk_gp_ev",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Intra-SW2 Gross Profit/EV rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_roic_x_gm_moat",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "ROIC x Gross Margin structural moat",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_low_vol_fcf_ev",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Low-vol FCF/EV compounder",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_low_dd120_high_fcf",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Low 120d drawdown + high FCF/EV",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw2_supply_tight_x_roic",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SW2 supply trough x ROIC sweet spot",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw2_supply_tight_x_gp",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "SW2 supply trough x GP/EV profitability",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_clean_balance_sheet_score",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Clean balance sheet (low GW, low AR, net cash, OCF)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_div_reinvest_compound",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "Total return: dividend yield + retained ROE compounding",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_ballast_vs_overcapex",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "FCF/EV harvesting minus capital intensity",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_sw2_share_gainer_fcf_pos",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "FCF-positive SW2 market-share gainer",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a4_grand_moat_composite",
+    "domain": "A4_Supply_FCF_Dividend_Ballast",
+    "desc": "A4 Grand Supply-FCF-Moat composite",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ma_bull_20_60_120",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Bull stack close>MA20>MA60>MA120",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ma_bull_5_10_20_60",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Mid-short stack MA5>MA10>MA20>MA60",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ma_full_stack_spread",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "S3_D1_01 ordered MA stack spread (MA20-MA120)/MA120",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ma_spread_20_60",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "MA20/MA60 spread",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ma_spread_60_120",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "MA60/MA120 spread",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ma_spread_60_250",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "MA60/MA250 secular spread",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ma20_slope10",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "MA20 10d slope",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ma60_slope10",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "MA60 10d slope",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ma120_slope10",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "MA120 10d slope",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ma_slope_accel_20v60",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "MA20 slope minus MA60 slope acceleration",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ma_golden_spread_ac_60",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Close distance above MA60",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ma_ac_vs_ma250",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Close distance above MA250",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ma_ribbon_order_score",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "MA ribbon alignment fraction",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ma60_launchpad",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "MA60 support launchpad ignition",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ma_bull_x_ma60_up",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Bull trend x rising MA60 slope",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ma_compress_before_exp",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "MA20/MA60 coiled compression above MA60",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ma20_hold_40d_integrity",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "S3_D1_09 MA20 shallow pullback integrity 40d",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_above_ma20_not_overext",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Above MA20 without short-term climax overextension",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_dist_high_60d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Proximity to 60d high",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_dist_high_120d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Proximity to 120d high",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_dist_high_250d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Proximity to 52W 250d high",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_dist_ath",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Proximity to expanding all-time high",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_near_250d_high_95",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Within 5% of 52W high with 20d strength",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_breakout_ath_clean",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "S3_D1_02 52W & ATH breakout persistence",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_gain_from_low_60d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Gain off 60d low",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_gain_from_low_120d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Gain off 120d low",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_gain_from_low_250d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Gain off 250d low",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_pos_in_60d_range",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "60d range position",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_pos_in_120d_range",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "120d range position",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_pos_in_250d_range",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "250d range position",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_overhead_clean_air_500d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "1 - overhead trapped volume fraction [T-500..T-60]",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_vcp_range_tight_60v250",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "VCP volatility contraction 60d range vs 250d range",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_breakout_after_base",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Fresh 60d breakout emerging from MA60 base",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_pocket_pivot_amt_x_pos",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Pocket pivot accumulation near highs",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_breakout_pool_core",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "S3 breakout pool momentum core",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_fresh_breakout_no_chase",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "120d high breakout without 20d over-chasing",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_clean_air_x_ma_stack",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Clean overhead air x MA20>MA60>MA120 bull stack",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_low_dd60_resilience",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Shallow 60d drawdown resilience above MA60",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ir_20d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "20d trend Information Ratio",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ir_60d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "60d trend Information Ratio",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ir_120d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "120d trend Information Ratio",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ir_250d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "250d trend Information Ratio",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_smooth_20cm_ir",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "S3_D1_03 smooth 20cm institutional trend IR",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sortino_60d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "60d upside-vs-downside Sortino climb",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_trend_r2_40d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "40d signed log-price path R^2 smoothness",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_trend_r2_60d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "60d signed log-price path R^2 smoothness",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_r2_x_ir_60d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "60d trend R^2 x Information Ratio",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_low_zt_climb_40d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "S3_D1_04 steady 40d trend with low limit-up dependency",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_low_yz_inst_climb",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Steady 60d trend excluding one-word Yizi spikes",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_washout_up_vs_dn_10d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "10d up-day vs down-day amount asymmetry",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_washout_up_vs_dn_40d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "S3_D1_07 40d institutional volume expansion on up-days",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_shrink_vol_pullback",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Low-volume pullback resilience above MA60",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_gentle_vol_exp_5v60",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Healthy 5v60 volume ramp without climax spike",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_anti_climax_exhaustion",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "S3_D7_04 shield against 2x-volume extended exhaustion",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_low_vol_uptrend_qual",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Return stability per unit 60d volatility",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_dnvol_vs_totvol_ratio",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Asymmetric downside volatility compression",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_anom_headroom",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "S3_D7_02 severe-anomaly regulatory cooling headroom",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_anom_headroom_x_ir",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Trend IR scaled by remaining anomaly runway",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_amt20_inst_sweet",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Institutional liquidity 3-30yi sweet band",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_ret_stab_20_60_120",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Multi-horizon positive return consistency",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_trend_persist_60d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Path R^2 x MA20 support persistence",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_e6_friendly_composite",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "E6 anti-premature-sell trend smoothness composite",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_rs_cs_r20",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "CS Rank of 20d return",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_rs_cs_r40",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "CS Rank of 40d return",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_rs_cs_r60",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "CS Rank of 60d return",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_rs_cs_r120",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "CS Rank of 120d return",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_rs_cs_r250",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "CS Rank of 250d return",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_rs_60d_accel_20d",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "S3_D1_10 60d RS cross-sectional rank acceleration",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_rs_20_vs_120_ign",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Short-vs-medium 20d-120d RS leadership shift",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_rs_60_vs_250_inflect",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "60d-vs-250d secular RS transition",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_rs_multi_h_comp",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Multi-horizon cross-sectional RS score",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_non_extreme_rs_sweet",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Inverted-U 60d RS sweet spot (top 6-45%, avoids blow-off top 5%)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw2_ex_r20",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Excess r20 vs causal SW2 mean",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw2_ex_r40",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Excess r40 vs causal SW2 mean",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw2_ex_r60",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Excess r60 vs causal SW2 mean",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw2_ex_r120",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Excess r120 vs causal SW2 mean",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw2_rk_r20",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Intra-SW2 rank of r20",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw2_rk_r60",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Intra-SW2 rank of r60",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw2_rk_r120",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Intra-SW2 rank of r120",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw2_rk_ir60",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Intra-SW2 rank of ir60",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw2_rk_r2_60",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Intra-SW2 rank of r2_60",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw2_rk_dist250",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Intra-SW2 rank of dist250",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw2_rk_clean_air",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Intra-SW2 rank of clean_air",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw2_rk_washout40",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Intra-SW2 rank of washout40",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw2_rk_ma_spread",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Intra-SW2 rank of ma_spread",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw2_rk_anom_hr",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Intra-SW2 rank of anom_hr",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw3_ex_r20",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Excess r20 vs causal SW3 mean",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw3_ex_r60",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Excess r60 vs causal SW3 mean",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw3_ex_r120",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Excess r120 vs causal SW3 mean",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw3_rk_r60",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Intra-SW3 rank of r60",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw3_rk_ir60",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Intra-SW3 rank of ir60",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw3_rk_r2_60",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Intra-SW3 rank of r2_60",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw3_rk_dist250",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Intra-SW3 rank of dist250",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw3_rk_clean_air",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Intra-SW3 rank of clean_air",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_sw2_sector_mom_r60",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "Causal SW2 sector equal-weight 60d momentum",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a5_trend_grand_composite",
+    "domain": "A5_Trend_Structure_Breakout",
+    "desc": "A5 grand S3 trend structure & breakout composite",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_g1_growth_rate",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "G1 realized deduct / positive preannounce growth %",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_peg_g1_inv",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "S3_D4_06 1.5 - PEG_G1 growth-adjusted value",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_peg_g1_sweet_gate",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "PEG_G1 0.3-1.2 sweet spot gate",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_pre_imp_ep",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "G1 management preannounce implied annual E/P yield",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_g1_lynch_total_yield",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Lynch earnings yield + G1 growth score",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_sw2_rk_peg_g1",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Intra-SW2 rank of PEG_G1 value",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_g1_minus_pe_spread",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "G1 growth rank minus PE_pit rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_g1_growth_to_ps",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "G1 growth / PS_pit efficiency",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_g1_peg_x_ocf",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "G1 PEG gated by OCF/NI >= 0.60",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_sw3_rk_peg_g1",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Intra-SW3 rank of PEG_G1 value",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_g2_order_growth",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "G2 order-backlog backed revenue growth %",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_peg_g2_inv",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "1.5 - PEG_G2 order-backed growth valuation",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_ev_gp_order_adj",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "GP/EV adjusted by contract liability inflow",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_cl_backlog_to_ps",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Order backlog per unit PS_pit",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_sw2_rk_peg_g2",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Intra-SW2 rank of PEG_G2 value",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_g2_minus_ps_spread",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "G2 order-growth rank minus PS_pit rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_g2_prep_backed_gp_ev",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "GP/EV adjusted by prepayment supply lock-in",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_sw2_rk_ev_gp_order",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Intra-SW2 order-adjusted GP/EV rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_g3_seq_runrate",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "G3 sequential annualized NP run-rate %",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_peg_g3_yoy_inv",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "1.5 - PEG_G3 (realized YoY)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_peg_g3_seq_inv",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "S3_D4_07 1.2 - PEG_G3 (sequential run-rate)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_peg_g3_blend_inv",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "1.5 - PEG_G3 (YoY + sequential blend)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_peg_g3_sweet_04_12",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "S3F_D7_10 PEG_G3 0.4-1.2 sweet spot",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_anti_peg_12_20_deadzone",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "S3F_D7_04 shield vs 1.2-2.0 PEG valuation deadzone",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_anti_sub02_cyc_trap",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Anti-sub-0.25 optical PEG cyclical trap shield",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_sw2_rk_peg_g3",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Intra-SW2 rank of PEG_G3",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_sw3_rk_peg_g3",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Intra-SW3 rank of PEG_G3",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_rev_growth_to_ps",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "S3F_D7_02 Rev growth % / PS_pit",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_gm_matched_ps",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Gross Margin % / PS_pit valuation profitability match",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_rule40_vs_ps",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "(RevYoY + OpMargin)% / PS_pit efficiency",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_fcf_ev_plus_g3",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "FCF/EV yield + 0.5 * sequential G3 run-rate",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_justified_pb_roe_sw2",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Intra-SW2 ROE rank minus PB rank justified PB residual",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_pe_repair_with_gm_turn",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "2Y PE compression backed by GM QoQ turn",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_ps_repair_with_rev_accel",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "2Y PS compression backed by Rev acceleration",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_g4_ind_validated_g",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "G4 stock + SW2 peer median gross-profit growth %",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_peg_g4_inv",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "1.5 - PEG_G4 industry-validated growth valuation",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_sw2_rk_peg_g4",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Intra-SW2 rank of PEG_G4",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_g4_rev_to_ps_sw2",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Intra-SW2 G4 growth / PS_pit",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_tech_peg_le12",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "S3F_D7_01 TechGrowth dynamic PEG <= 1.2",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_tech_rev_ps_scissor",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "S3F_D7_02 TechGrowth Rev growth / PS_pit",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_tech_highg_ps_le10",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "S3F_D7_03 TechGrowth high-growth PS<=10",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_cyc_gm_turn_anchor",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "S3F_D7_05 HardCyclical GM QoQ inflection",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_cyc_lowpb_gm_turn",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "S3F_D7_06 HardCyclical PB<=2.5 + GM turn",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_cyc_anti_inv_capex_glut",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "S3F_D7_07 HardCyclical anti-glut shield",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_cons_ocf_gm_turn",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "S3F_D7_08 ConsumerPharma OCF>=0.8 + GM turn",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_cons_ocf_anchor",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "S3F_D7_09 ConsumerPharma OCF/NI quality",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_cluster_routed_ruler",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "S3F_D8_07 style-cluster routed valuation ruler",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_sw2_rk_gp_ev_val",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Intra-SW2 Gross Profit / EV rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_sw2_rk_fcf_plus_g3",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Intra-SW2 FCF + G3 growth rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_sw2_rk_justified_pb",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Intra-SW2 ROE/PB value-creation rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_sw2_rk_rev_ps",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Intra-SW2 RevGrowth / PS rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_sw2_rk_gm_ps",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Intra-SW2 GrossMargin / PS rank",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_ev_gp_x_gm_qoq",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "GP/EV amplified by margin expansion",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_g1g2g3g4_min_peg_inv",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Conservative 1.5 - PE / min(G1..G4)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_g1g2g3g4_mean_peg_inv",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "Consensus 1.5 - PE / mean(G1..G4)",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a6_grand_valuation_composite",
+    "domain": "A6_Valuation_PEG_G1G4",
+    "desc": "A6 grand D8-compliant G1..G4 valuation composite",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_w8_d801_invsc_x_gm_turn",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "S3F_D8_01 neg inv scissors x GM turn",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_w8_d802_opex_gm_rev_accel",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "S3F_D8_02 OpEx leverage + GM turn + Rev accel",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_w8_d803_backlog_gm_cash",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "S3F_D8_03 contract liab + GM + OCF triple confirm",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_w8_d804_preann_beat_clean_inv",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "S3F_D8_04 preannounce beat >=50% + clean inv",
+    "granularity": "binary",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_w8_d805_pm_early_x_inflect",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "S3F_D8_05 early Top50 PM x GM/rev inflection",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_w8_d806_zero_crack_x_e6",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "S3F_D8_06 zero old-king crack x smooth E6 trend",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_w8_d807_routed_val_x_trend",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "S3F_D8_07 cluster-routed valuation x trend",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_w8_d808_inflect_plus_safety",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "S3F_D8_10 fundamental alpha minus old-king trap net",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_w8_d809_preann_x_backlog_x_gm",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Preannounce strength x GM/order inflection",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_w8_d810_op_flywheel_cont",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Continuous 3-way fundamental operating flywheel",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a3_newface_x_gm_turn",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Track-switch new face x GM QoQ inflection",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a3_newface_x_inv_sc",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Track-switch new face x negative inventory scissors",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a3_newface_x_backlog",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Track-switch new face x contract liability surge",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a3_newface_x_preann",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Track-switch new face x earnings preannounce",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a3_newface_x_opex_lev",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Track-switch new face x OpEx ratio compression",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a3_newface_full_stack",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Wave 2 S3_D8_02 NewFace full-stack resonance",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a3_wave2_x_gm_turn",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Old-leader Wave-2 reset x GM turn x surviving PM slope",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a3_wave2_x_inv_sc",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Old-leader Wave-2 reset x clean inventory scissors",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a3_wave2_x_backlog",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Old-leader Wave-2 reset x order backlog expansion",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a3_wave2_full_stack",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Wave 2 S3_D8_03 continuation flagship stack",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a3_pm_early_x_gp_yoy",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Top50 PM weight add x gross profit YoY surge",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a3_pm_conv_x_ocf",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Top50 PM NAV conviction x OCF cash conversion",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a3_fresh4q_x_rev_accel",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Under-owned <=2 PM x revenue YoY acceleration",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a3_fh_lowbase_x_gm",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Low broad-fund base x GM QoQ expansion",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a3_young_chip_x_inflect",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Young <5Y light chip x GM/inventory inflection",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a4a5_sw2_tight_x_break250",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "SW2 supply trough x 52W breakout",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a4a5_sw2_tight_x_r2ir",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "SW2 supply trough x smooth trend R2*IR",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a4a5_sw2_tight_x_bull_ma",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "SW2 supply trough x Bull MA stack",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a4a5_sw3_scarcity_x_trend",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "SW3 niche scarcity x clean breakout trend",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a4a5_sw3_tight_x_clean_air",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "SW3 CapEx contraction x minimal overhead trapped supply",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a4a5_sw2_cip_dn_x_rs60",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "SW2 consecutive CIP contraction x 60d RS",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a4a5_fcf_ev_x_r2ir",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "High FCF/EV cash cow x smooth trend R2*IR",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a4a5_fcf_ev_x_washout",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "High FCF/EV x institutional volume washout",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a4a5_fcf_ev_x_clean_air",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "High FCF/EV x clean overhead air",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a4a5_div_x_bull_ma",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Cash dividend yield x bull MA primary trend",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a4a5_div_x_low_vol_climb",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Dividend low-vol steady trend climber",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a4a5_gp_ev_x_r2ir",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Novy-Marx GP/EV x smooth trend R2*IR",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a4a5_roic_sweet_x_break",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "ROIC 16% sweet spot x 52W breakout",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a4a5_share_gain_x_ir60",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "SW2 leader share x 60d trend IR",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a4a5_supply_cash_break_comp",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "4-pillar supply-trough + FCF + smooth breakout",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a2a3_fund_sweet_x_low_crowd",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Inverted-U rev/GM sweet spot x low PM crowding",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a2a3_fmv_sweet_x_pm_early",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "80-500yi float sweet spot x 3-10 PM adding",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a2a3_gentle_vol_x_newface",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Gentle 0.8-1.3x accumulation x low crowding x smooth trend",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a2a4_capex_sweet_x_fcf",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "CapEx 5-15% sweet spot x FCF/EV",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a2a4_roic_sweet_x_supply",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "ROIC 16% bell x SW2 supply trough",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a2a5_sweet_fund_x_e6_trend",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Inverted-U rev/GM sweet spot x E6 smooth trend",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a2a5_fmv_sweet_x_r2ir",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "80-500yi elasticity band x smooth 60d trend",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a2a5_pos250_sweet_x_gm",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Mid-climb 250d price zone x GM turn",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a2a5_dnp_sweet_x_washout",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Deduct NP 30-80% sweet spot x washout resilience",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a2a6_gm_sweet_x_peg3",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "GM 25-40% sweet spot x G3 PEG value",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a2a6_rev_sweet_x_peg4",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Rev 15-40% sweet spot x G4 industry-validated PEG",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a2a3_dd2y_sweet_x_pm_slope",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "15-45% Wave-2 pullback sweet spot x surviving PM slope",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a2a4_div_sweet_x_fcf_cov",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "2-5% quality dividend sweet spot x FCF/EV",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a2a5_vol_sweet_x_anom_hr",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "25-45% vol sweet spot x regulatory anomaly headroom",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a2_anti_overheat_x_all",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Sweet-spot quartet gated by anti-overheat & old-king shield",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a6_gm_turn_x_peg1",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "GM QoQ turn x G1 PEG value",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a6_inv_sc_x_peg3",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Negative inventory scissors x G3 PEG value",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a6_backlog_x_peg4",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Contract liability surge x G4 PEG value",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a4a6_moat_growth_peg",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Margin turn + FCF/EV + G4 PEG + clean inventory",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a5a6_smooth_20cm_x_peg",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Smooth 20cm trend x G3 PEG value",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a5a6_break_x_routed_val",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Breakout structure x cluster-routed valuation",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a3a5a6_newface_trend_peg",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "NewFace x E6 smooth trend x G3 PEG",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a3a5_pm_conv_x_clean_air",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "PM NAV conviction x clean overhead x washout resilience",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a3a5_low_zt_x_pm_add",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Low-ZT steady trend x Top50 PM add x zero cracks",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a4a6_fcf_x_g4_peg_x_tight",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Supply trough + FCF/EV + G4 PEG defensive alpha",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a4a5_sw2_leader_moat",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Intra-SW2 triple leader: GM turn x FCF/EV x 60d IR",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_a1a3a5_sw2_alpha_leader",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "Intra-SW2 clean-inv x PM-add x clean-overhead leader",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_all_era_growth_ballast_blend",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "6-Era Balanced Growth + Cash Ballast + Smooth Trend",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_all_era_inflect_plus_supply",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "6-Era Inflection + Supply Contraction + Trend Master",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  },
+  {
+    "factor": "a7_w2a_grand_steel_composite",
+    "domain": "A7_CrossDomain_PreInteraction",
+    "desc": "W2A 7-Domain Grand Steel Composite",
+    "granularity": "continuous",
+    "era_scope": "10y_full"
+  }
+]

@@ -1,0 +1,866 @@
+[
+  {
+    "factor": "b4_c01_new_prod_share",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "New-product revenue share from latest PIT mainop snapshot",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c02_new_prod_ge30",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Second-curve new product share >=30% x breakout proximity",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c03_new_prod_ge30_lowpos",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Second-curve new product >=30% x 250d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c04_new_prod_ge15_trend",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "New product >=15% x MA20>MA60 uptrend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c05_sec_prod_jump",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Max single-product revenue share jump vs prior PIT snapshot",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c06_sec_jump_x_dhi120",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Product share jump x 120d breakout proximity",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c07_sec_jump_x_lowpos",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Product share jump x 120d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c08_mix_churn_x_trend",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Mainop product mix churn x uptrend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c09_mix_churn_x_gm_up",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Product mix shift paired with gross-margin upgrade",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c10_gm_upgrade_x_lowvol",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Mainop weighted gross-margin expansion x low vol",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c11_top_gm_x_new_prod",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "High gross margin x 2nd-curve expansion",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c12_shift_recency_decay",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Recency kernel (90d) of >=15% mainop shift",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c13_shift_recency_x_brk",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Recent mainop shift x 250d breakout",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c14_shift_recency_x_sw2_rs",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Recent mainop shift x intra-SW2 60d leader",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c15_hhi_sweet_zone",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Product concentration HHI inverted-U sweet zone (focused 2-3 lines)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c16_nprods_bell",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Product line count inverted-U sweet bell",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c17_top1_share_sweet",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Top-1 product share sweet zone x GM expansion",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c18_2nd_curve_x_lowtrn",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "2nd-curve mainop share x low-turnover accumulation",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c19_2nd_curve_x_shrink",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "2nd-curve mainop share x shrink-vol consolidation",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c20_2nd_curve_x_nonjunk",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "2nd-curve mainop shift x fundamental quality non-junk",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c21_2nd_curve_x_amt_ignite",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "2nd-curve >=15% x low-pos volume ignition",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c22_mix_shift_in_sw2",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Within-SW2 rank of 2nd-curve mainop transformation",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c23_gm_upgrade_in_sw2",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Within-SW2 rank of mainop gross margin change",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c24_2nd_curve_x_r60",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "2nd-curve mainop shift confirmed by 60d trend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c25_anti_legacy_monolith",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Shield against stagnant >85% single-legacy shrinking margin",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c26_2nd_curve_x_qa2",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "PIT mainop 2nd-curve x IR QA 2nd-curve disclosures",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c27_2nd_curve_x_ir_mention",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "PIT mainop 2nd-curve x broker concept mention",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c28_mainop_master_score",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Mainop 2nd-curve composite score",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c29_kpl_add_20d",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "KPL first concept additions in past 20d (<=T-1)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c30_kpl_add_60d",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "KPL first concept additions in past 60d (<=T-1)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c31_kpl_add_20d_low250",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Low-pos KPL first concept add 20d x (1 - pos250)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c32_kpl_add_60d_low250",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Low-pos KPL first concept add 60d x (1 - pos250)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c33_kpl_add_60d_brk120",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "KPL first concept add 60d x 120d breakout proximity",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c34_kpl_add_60d_trend",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "KPL first concept add 60d x MA20>MA60 trend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c35_kpl_add_nonjunk",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "KPL concept add filtered by liquidity & PE>0 non-junk",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c36_kpl_add_lowpos_nonjunk",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Low-pos KPL first add x non-junk quality filter",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c37_kpl_add_5d_ignition",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Fresh 5d KPL first concept ignition x low-pos uptrend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c38_kpl_add_amt_ignite",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "KPL first concept add 20d x low-pos volume surge",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c39_kpl_add_lowtrn",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "KPL first add 60d x low-turnover institutional entry",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c40_kpl_add_lowvol",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "KPL first add 60d x low-volatility steady trend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c41_kpl_add_sw2_rs",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "KPL first add 60d x intra-SW2 60d leader",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c42_kpl_real_match_60d",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Causal KPL-to-Mainop product match 60d x breakout",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c43_kpl_real_match_250d",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Causal KPL-to-Mainop real business match x low250 trend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c44_kpl_real_match_nonjunk",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Real mainop-backed concept match x non-junk",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c45_kpl_real_ge30_gate",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Binary >=30% mainop-backed KPL concept x SW2 RS",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c46_anti_pure_theme_junk",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Shield against zero-mainop junk concept turnover hype",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c47_anti_kpl_highpos_chase",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Shield against chasing KPL add at >70% 120d position",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c48_kpl_cum_sweet_bell",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Cumulative KPL concepts inverted-U sweet zone (focused 2-7)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c49_kpl_cum_anti_serial_pumper",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Shield against >12-concept serial concept-chaser junk",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c50_kpl_accel_20v120",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "KPL concept addition acceleration 20v120 x low250",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c51_kpl_x_2nd_curve",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "KPL concept addition backed by mainop 2nd curve",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c52_kpl_real_x_shrink",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Real mainop-backed KPL concept x shrink consolidation",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c53_kpl_add_clean_k",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "KPL first add x low-vol non-junk",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c54_kpl_cum_x_2nd_curve",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Concept ecosystem breadth x PIT 2nd-curve revenue shift",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c55_ir_mention_20d",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Broker report concept mentions 20d x non-junk",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c56_ir_mention_60d",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Broker report concept mentions 60d x non-junk",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c57_ir_mention_acc",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Broker concept mention acceleration 20v180",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c58_ir_mention_x_lowpos",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Broker concept mentions 60d x 250d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c59_ir_mention_x_brk120",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Broker concept mentions x 120d breakout",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c60_ir_mention_x_trend",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Broker concept mentions x uptrend non-junk",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c61_ir_mention_sweet",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Broker concept mention sweet zone (1-4 mentions)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c62_qa_2nd_20d",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "CNINFO IR QA 2nd-curve/ramp disclosures 20d",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c63_qa_2nd_60d",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "CNINFO IR QA 2nd-curve/ramp disclosures 60d",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c64_qa_2nd_share60",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Share of CNINFO IR QAs mentioning 2nd-curve/orders in 60d",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c65_qa_acc_20v60",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "CNINFO IR QA frequency acceleration 20v60",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c66_qa_2nd_acc_20v60",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "CNINFO IR QA 2nd-curve frequency acceleration 20v60",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c67_qa_2nd_x_lowpos",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "IR QA 2nd-curve disclosures x 250d low-pos non-junk",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c68_qa_2nd_x_brk120",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "IR QA 2nd-curve disclosures x 120d breakout",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c69_qa_2nd_x_sw2_rs",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "IR QA 2nd-curve disclosures x intra-SW2 leader",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c70_qa_tot_sweet",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "CNINFO IR QA activity sweet zone x liquidity",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c71_qa_2nd_x_lowvol",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "IR QA 2nd-curve x low volatility",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c72_qa_2nd_x_shrink",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "IR QA 2nd-curve x shrink consolidation",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c73_qa_shr_x_lowpos",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "IR QA 2nd-curve share x 120d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c74_ir_mention_x_qa2",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Cross-source resonance: broker concept mention x IR QA 2nd curve",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c75_kpl_x_ir_mention",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Cross-source resonance: KPL first add x broker concept mention",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c76_kpl_x_qa2",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Cross-source resonance: KPL first add x IR QA 2nd curve",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c77_tri_concept_resonance",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Tri-source concept resonance (KPL + Broker + IR QA) x non-junk",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c78_tri_concept_x_trend",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Tri-source concept resonance x uptrend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c79_res_core_x_dhi250",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Concept resonance x 250d high proximity non-junk",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c80_res_core_x_low250",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Concept resonance x 250d low-pos non-junk",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c81_res_core_x_sw2_rs",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Concept resonance x intra-SW2 60d relative strength",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c82_res_core_x_r20",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Concept resonance x 20d momentum non-junk",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c83_res_core_x_r60",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Concept resonance x 60d momentum non-junk",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c84_res_core_x_lowtrn",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Concept resonance x low-turnover institutional build",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c85_res_core_x_lowvol",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Concept resonance x low-volatility steady advance",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c86_res_core_x_mainop",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Concept resonance anchored by mainop 2nd-curve shift",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c87_res_core_x_gm_up",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Concept resonance x gross-margin expansion",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c88_real_kpl_vs_pure_ir",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Mainop-backed KPL concept over unbacked narrative",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c89_anti_junk_hype_concept",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Shield: zero-mainop concept + high vol + high pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c90_sw2_rank_res_core",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Within-SW2 rank of verified concept resonance",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c91_liq_gated_newface_theme",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Top-60% liquidity gated concept ignition at low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c92_2nd_curve_x_qa_acc",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "PIT 2nd-curve x IR QA 2nd-curve acceleration",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c93_2nd_curve_x_im_acc",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "PIT 2nd-curve x broker concept mention acceleration",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c94_concept_diffusion_20v180",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Concept attention diffusion 20d vs 150d baseline (non-junk)",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c95_2nd_curve_breakout_combo",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "Mainop >=15% + KPL real match + 250d breakout + non-junk",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b4_c96_s3_concept_2ndcurve_master",
+    "domain": "B4_Concept_MainOp_2ndCurve",
+    "desc": "S3 2nd-curve & PIT concept master composite",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  }
+]

@@ -1,0 +1,871 @@
+{
+  "strategy_id": "S1_POLICY_CARD_V1_SHALLOW",
+  "cutoff_date": "2026-11-27",
+  "base_score": 50,
+  "entry_threshold": 95,
+  "exit_mode_locked": "A_10D_CLIMAX",
+  "tuning_2020_2024_30bps": {
+    "n_trades": 21,
+    "win_rate_pct": 61.9,
+    "profit_loss_ratio": 2.864,
+    "mean_ret_pct": 10.91,
+    "median_ret_pct": 8.76,
+    "ret_pct": 534.35,
+    "csi300_pct": -3.95,
+    "excess_pct": 538.29,
+    "mdd_pct": -38.19,
+    "true_dragon_hits": 5,
+    "true_dragon_hit_rate_pct": 23.81,
+    "median_top1_ret_pct": 85.89,
+    "median_top5_med_ret_pct": 49.32,
+    "median_top20_med_ret_pct": 32.53,
+    "median_gap_to_top1_pct": 73.25,
+    "median_gap_to_top5_med_pct": 43.24,
+    "median_gap_to_top20_med_pct": 30.08
+  },
+  "tuning_2020_2024_80bps": {
+    "n_trades": 21,
+    "win_rate_pct": 57.14,
+    "profit_loss_ratio": 3.206,
+    "mean_ret_pct": 10.35,
+    "median_ret_pct": 8.22,
+    "ret_pct": 483.99,
+    "csi300_pct": -3.95,
+    "excess_pct": 487.93,
+    "mdd_pct": -38.5,
+    "true_dragon_hits": 5,
+    "true_dragon_hit_rate_pct": 23.81,
+    "median_top1_ret_pct": 84.96,
+    "median_top5_med_ret_pct": 48.57,
+    "median_top20_med_ret_pct": 31.87,
+    "median_gap_to_top1_pct": 72.88,
+    "median_gap_to_top5_med_pct": 43.02,
+    "median_gap_to_top20_med_pct": 29.93
+  },
+  "blind_2025_2026_30bps": {
+    "n_trades": 10,
+    "win_rate_pct": 70.0,
+    "profit_loss_ratio": 0.7,
+    "mean_ret_pct": 1.97,
+    "median_ret_pct": 3.06,
+    "ret_pct": 0.17,
+    "csi300_pct": 3.26,
+    "excess_pct": -3.08,
+    "mdd_pct": -32.09,
+    "true_dragon_hits": 0,
+    "true_dragon_hit_rate_pct": 0.0,
+    "median_top1_ret_pct": 81.06,
+    "median_top5_med_ret_pct": 68.37,
+    "median_top20_med_ret_pct": 51.15,
+    "median_gap_to_top1_pct": 72.55,
+    "median_gap_to_top5_med_pct": 63.51,
+    "median_gap_to_top20_med_pct": 48.84
+  },
+  "blind_2025_2026_80bps": {
+    "n_trades": 10,
+    "win_rate_pct": 70.0,
+    "profit_loss_ratio": 0.621,
+    "mean_ret_pct": 1.46,
+    "median_ret_pct": 2.54,
+    "ret_pct": -3.52,
+    "csi300_pct": 3.26,
+    "excess_pct": -6.78,
+    "mdd_pct": -32.43,
+    "true_dragon_hits": 0,
+    "true_dragon_hit_rate_pct": 0.0,
+    "median_top1_ret_pct": 80.15,
+    "median_top5_med_ret_pct": 67.52,
+    "median_top20_med_ret_pct": 50.39,
+    "median_gap_to_top1_pct": 72.19,
+    "median_gap_to_top5_med_pct": 63.19,
+    "median_gap_to_top20_med_pct": 48.59
+  },
+  "display_5y_2022_2026_30bps": {
+    "n_trades": 26,
+    "win_rate_pct": 69.23,
+    "profit_loss_ratio": 1.73,
+    "mean_ret_pct": 9.29,
+    "median_ret_pct": 4.85,
+    "ret_pct": 468.84,
+    "csi300_pct": -17.76,
+    "excess_pct": 486.59,
+    "mdd_pct": -38.19,
+    "true_dragon_hits": 5,
+    "true_dragon_hit_rate_pct": 19.23,
+    "median_top1_ret_pct": 74.69,
+    "median_top5_med_ret_pct": 57.47,
+    "median_top20_med_ret_pct": 38.14,
+    "median_gap_to_top1_pct": 69.99,
+    "median_gap_to_top5_med_pct": 48.22,
+    "median_gap_to_top20_med_pct": 35.06
+  },
+  "display_5y_2022_2026_80bps": {
+    "n_trades": 26,
+    "win_rate_pct": 69.23,
+    "profit_loss_ratio": 1.604,
+    "mean_ret_pct": 8.74,
+    "median_ret_pct": 4.33,
+    "ret_pct": 414.57,
+    "csi300_pct": -17.76,
+    "excess_pct": 432.32,
+    "mdd_pct": -38.5,
+    "true_dragon_hits": 5,
+    "true_dragon_hit_rate_pct": 19.23,
+    "median_top1_ret_pct": 73.81,
+    "median_top5_med_ret_pct": 56.67,
+    "median_top20_med_ret_pct": 37.45,
+    "median_gap_to_top1_pct": 69.64,
+    "median_gap_to_top5_med_pct": 47.98,
+    "median_gap_to_top20_med_pct": 34.89
+  },
+  "full_2020_2026_30bps": {
+    "n_trades": 31,
+    "win_rate_pct": 64.52,
+    "profit_loss_ratio": 2.009,
+    "mean_ret_pct": 8.03,
+    "median_ret_pct": 4.58,
+    "ret_pct": 535.44,
+    "csi300_pct": -0.82,
+    "excess_pct": 536.26,
+    "mdd_pct": -38.19,
+    "true_dragon_hits": 5,
+    "true_dragon_hit_rate_pct": 16.13,
+    "median_top1_ret_pct": 82.84,
+    "median_top5_med_ret_pct": 60.45,
+    "median_top20_med_ret_pct": 39.98,
+    "median_gap_to_top1_pct": 73.25,
+    "median_gap_to_top5_med_pct": 52.26,
+    "median_gap_to_top20_med_pct": 37.09
+  },
+  "full_2020_2026_80bps": {
+    "n_trades": 31,
+    "win_rate_pct": 61.29,
+    "profit_loss_ratio": 2.114,
+    "mean_ret_pct": 7.48,
+    "median_ret_pct": 4.05,
+    "ret_pct": 463.41,
+    "csi300_pct": -0.82,
+    "excess_pct": 464.22,
+    "mdd_pct": -38.5,
+    "true_dragon_hits": 5,
+    "true_dragon_hit_rate_pct": 16.13,
+    "median_top1_ret_pct": 81.93,
+    "median_top5_med_ret_pct": 59.64,
+    "median_top20_med_ret_pct": 39.27,
+    "median_gap_to_top1_pct": 72.88,
+    "median_gap_to_top5_med_pct": 51.99,
+    "median_gap_to_top20_med_pct": 36.91
+  },
+  "exit_b_compare": {
+    "tuning_2020_2024_30bps": {
+      "n_trades": 12,
+      "win_rate_pct": 41.67,
+      "profit_loss_ratio": 1.401,
+      "mean_ret_pct": 0.0,
+      "median_ret_pct": -2.49,
+      "ret_pct": -12.08,
+      "csi300_pct": -3.95,
+      "excess_pct": -8.14,
+      "mdd_pct": -51.06,
+      "true_dragon_hits": 0,
+      "true_dragon_hit_rate_pct": 0.0,
+      "median_top1_ret_pct": 127.1,
+      "median_top5_med_ret_pct": 81.28,
+      "median_top20_med_ret_pct": 47.0,
+      "median_gap_to_top1_pct": 121.81,
+      "median_gap_to_top5_med_pct": 75.28,
+      "median_gap_to_top20_med_pct": 41.41
+    },
+    "blind_2025_2026_30bps": {
+      "n_trades": 5,
+      "win_rate_pct": 40.0,
+      "profit_loss_ratio": 0.988,
+      "mean_ret_pct": -2.46,
+      "median_ret_pct": -1.39,
+      "ret_pct": -18.25,
+      "csi300_pct": 3.26,
+      "excess_pct": -21.51,
+      "mdd_pct": -48.4,
+      "true_dragon_hits": 0,
+      "true_dragon_hit_rate_pct": 0.0,
+      "median_top1_ret_pct": 159.35,
+      "median_top5_med_ret_pct": 66.48,
+      "median_top20_med_ret_pct": 54.2,
+      "median_gap_to_top1_pct": 162.3,
+      "median_gap_to_top5_med_pct": 73.68,
+      "median_gap_to_top20_med_pct": 66.18
+    },
+    "display_5y_2022_2026_30bps": {
+      "n_trades": 14,
+      "win_rate_pct": 35.71,
+      "profit_loss_ratio": 1.481,
+      "mean_ret_pct": -1.13,
+      "median_ret_pct": -2.84,
+      "ret_pct": -30.54,
+      "csi300_pct": -17.76,
+      "excess_pct": -12.78,
+      "mdd_pct": -48.4,
+      "true_dragon_hits": 0,
+      "true_dragon_hit_rate_pct": 0.0,
+      "median_top1_ret_pct": 127.1,
+      "median_top5_med_ret_pct": 73.37,
+      "median_top20_med_ret_pct": 47.0,
+      "median_gap_to_top1_pct": 121.81,
+      "median_gap_to_top5_med_pct": 72.85,
+      "median_gap_to_top20_med_pct": 49.77
+    }
+  },
+  "yearly_2020_2026": {
+    "2020": {
+      "n_trades": 2,
+      "win_rate_pct": 50.0,
+      "profit_loss_ratio": 3.77,
+      "mean_ret_pct": 6.32,
+      "median_ret_pct": 6.32,
+      "ret_pct": 14.18,
+      "csi300_pct": 27.21,
+      "excess_pct": -13.03,
+      "mdd_pct": -10.14,
+      "true_dragon_hits": 0,
+      "true_dragon_hit_rate_pct": 0.0,
+      "median_top1_ret_pct": 102.23,
+      "median_top5_med_ret_pct": 55.8,
+      "median_top20_med_ret_pct": 44.08,
+      "median_gap_to_top1_pct": 95.91,
+      "median_gap_to_top5_med_pct": 49.48,
+      "median_gap_to_top20_med_pct": 37.77
+    },
+    "2021": {
+      "n_trades": 3,
+      "win_rate_pct": 33.33,
+      "profit_loss_ratio": 0.173,
+      "mean_ret_pct": -1.76,
+      "median_ret_pct": -1.97,
+      "ret_pct": -2.16,
+      "csi300_pct": -5.2,
+      "excess_pct": 3.03,
+      "mdd_pct": -18.39,
+      "true_dragon_hits": 0,
+      "true_dragon_hit_rate_pct": 0.0,
+      "median_top1_ret_pct": 85.89,
+      "median_top5_med_ret_pct": 75.82,
+      "median_top20_med_ret_pct": 43.36,
+      "median_gap_to_top1_pct": 89.71,
+      "median_gap_to_top5_med_pct": 79.63,
+      "median_gap_to_top20_med_pct": 47.17
+    },
+    "2022": {
+      "n_trades": 2,
+      "win_rate_pct": 50.0,
+      "profit_loss_ratio": 3.658,
+      "mean_ret_pct": 4.42,
+      "median_ret_pct": 4.42,
+      "ret_pct": 14.26,
+      "csi300_pct": -21.63,
+      "excess_pct": 35.89,
+      "mdd_pct": -13.09,
+      "true_dragon_hits": 0,
+      "true_dragon_hit_rate_pct": 0.0,
+      "median_top1_ret_pct": 89.97,
+      "median_top5_med_ret_pct": 59.2,
+      "median_top20_med_ret_pct": 37.03,
+      "median_gap_to_top1_pct": 85.56,
+      "median_gap_to_top5_med_pct": 54.78,
+      "median_gap_to_top20_med_pct": 32.6
+    },
+    "2023": {
+      "n_trades": 6,
+      "win_rate_pct": 66.67,
+      "profit_loss_ratio": 1.99,
+      "mean_ret_pct": 7.18,
+      "median_ret_pct": 6.09,
+      "ret_pct": 69.37,
+      "csi300_pct": -11.38,
+      "excess_pct": 80.75,
+      "mdd_pct": -21.01,
+      "true_dragon_hits": 2,
+      "true_dragon_hit_rate_pct": 33.33,
+      "median_top1_ret_pct": 62.41,
+      "median_top5_med_ret_pct": 46.36,
+      "median_top20_med_ret_pct": 31.52,
+      "median_gap_to_top1_pct": 59.41,
+      "median_gap_to_top5_med_pct": 38.62,
+      "median_gap_to_top20_med_pct": 20.57
+    },
+    "2024": {
+      "n_trades": 8,
+      "win_rate_pct": 75.0,
+      "profit_loss_ratio": 1.971,
+      "mean_ret_pct": 21.23,
+      "median_ret_pct": 13.61,
+      "ret_pct": 193.44,
+      "csi300_pct": 14.68,
+      "excess_pct": 178.76,
+      "mdd_pct": -38.19,
+      "true_dragon_hits": 3,
+      "true_dragon_hit_rate_pct": 37.5,
+      "median_top1_ret_pct": 81.98,
+      "median_top5_med_ret_pct": 62.56,
+      "median_top20_med_ret_pct": 40.6,
+      "median_gap_to_top1_pct": 49.71,
+      "median_gap_to_top5_med_pct": 36.87,
+      "median_gap_to_top20_med_pct": 23.28
+    },
+    "2025": {
+      "n_trades": 6,
+      "win_rate_pct": 66.67,
+      "profit_loss_ratio": 2.414,
+      "mean_ret_pct": 1.55,
+      "median_ret_pct": 1.04,
+      "ret_pct": 4.97,
+      "csi300_pct": 17.66,
+      "excess_pct": -12.69,
+      "mdd_pct": -17.87,
+      "true_dragon_hits": 0,
+      "true_dragon_hit_rate_pct": 0.0,
+      "median_top1_ret_pct": 74.69,
+      "median_top5_med_ret_pct": 64.28,
+      "median_top20_med_ret_pct": 43.37,
+      "median_gap_to_top1_pct": 72.3,
+      "median_gap_to_top5_med_pct": 62.36,
+      "median_gap_to_top20_med_pct": 41.97
+    },
+    "2026": {
+      "n_trades": 4,
+      "win_rate_pct": 75.0,
+      "profit_loss_ratio": 0.454,
+      "mean_ret_pct": 2.6,
+      "median_ret_pct": 10.74,
+      "ret_pct": -4.57,
+      "csi300_pct": -12.24,
+      "excess_pct": 7.67,
+      "mdd_pct": -32.09,
+      "true_dragon_hits": 0,
+      "true_dragon_hit_rate_pct": 0.0,
+      "median_top1_ret_pct": 84.61,
+      "median_top5_med_ret_pct": 72.33,
+      "median_top20_med_ret_pct": 58.41,
+      "median_gap_to_top1_pct": 74.56,
+      "median_gap_to_top5_med_pct": 66.53,
+      "median_gap_to_top20_med_pct": 51.45
+    }
+  },
+  "recall_eval": {
+    "min_hold_days": 5,
+    "calendar_path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/astock_beta_v1/common/dragon_calendar_2020_2026.parquet",
+    "n_input_trades": 31,
+    "total_dragon_events": 415,
+    "caught_events": 1,
+    "recall_rate": 0.0024,
+    "recall_rate_pct": 0.24,
+    "months_total": 83,
+    "months_caught_any": 1,
+    "month_recall_rate_pct": 1.2,
+    "by_year": {
+      "2020": {
+        "total_dragon_events": 60,
+        "caught_events": 0,
+        "recall_rate": 0.0,
+        "recall_rate_pct": 0.0,
+        "months_total": 12,
+        "months_caught_any": 0
+      },
+      "2021": {
+        "total_dragon_events": 60,
+        "caught_events": 0,
+        "recall_rate": 0.0,
+        "recall_rate_pct": 0.0,
+        "months_total": 12,
+        "months_caught_any": 0
+      },
+      "2022": {
+        "total_dragon_events": 60,
+        "caught_events": 0,
+        "recall_rate": 0.0,
+        "recall_rate_pct": 0.0,
+        "months_total": 12,
+        "months_caught_any": 0
+      },
+      "2023": {
+        "total_dragon_events": 60,
+        "caught_events": 0,
+        "recall_rate": 0.0,
+        "recall_rate_pct": 0.0,
+        "months_total": 12,
+        "months_caught_any": 0
+      },
+      "2024": {
+        "total_dragon_events": 60,
+        "caught_events": 1,
+        "recall_rate": 0.0167,
+        "recall_rate_pct": 1.67,
+        "months_total": 12,
+        "months_caught_any": 1
+      },
+      "2025": {
+        "total_dragon_events": 60,
+        "caught_events": 0,
+        "recall_rate": 0.0,
+        "recall_rate_pct": 0.0,
+        "months_total": 12,
+        "months_caught_any": 0
+      },
+      "2026": {
+        "total_dragon_events": 55,
+        "caught_events": 0,
+        "recall_rate": 0.0,
+        "recall_rate_pct": 0.0,
+        "months_total": 11,
+        "months_caught_any": 0
+      }
+    },
+    "by_regime": {
+      "sustained_mainline": {
+        "total_events": 56,
+        "caught_events": 0,
+        "recall_rate": 0.0,
+        "recall_rate_pct": 0.0
+      },
+      "rotation": {
+        "total_events": 354,
+        "caught_events": 1,
+        "recall_rate": 0.0028,
+        "recall_rate_pct": 0.28
+      },
+      "unknown_latest_month": {
+        "total_events": 5,
+        "caught_events": 0,
+        "recall_rate": 0.0,
+        "recall_rate_pct": 0.0
+      }
+    },
+    "caught_count": 1,
+    "caught_details": [
+      {
+        "month": "2024-11",
+        "rank": 3,
+        "ticker": "300377.SZ",
+        "name": "赢时胜",
+        "ret_pct": 110.34,
+        "sw1": "计算机",
+        "sw2": "软件开发",
+        "held_days_in_month": 6,
+        "next_month_in_top5pct": false
+      }
+    ]
+  },
+  "kline_recon": {
+    "n_trades": 31,
+    "max_rel_err_pct": 8e-06,
+    "passed": true
+  },
+  "monday_20261130": {
+    "macro_gate": {
+      "signal_date": "2026-11-27",
+      "execution_date": "2026-11-30",
+      "ladder": true,
+      "surge_exempt": true,
+      "sched_valve": 1,
+      "csi300_r1_pct": 4.17,
+      "chinext_r1_pct": 11.61,
+      "up_ratio_pct": 96.3,
+      "amt_ratio20": 1.243,
+      "c3_prev5_pct": -2.12,
+      "bench_dd60_pct": -12.15,
+      "n_clean_candidates": 1320,
+      "n_above_threshold": 430
+    },
+    "top5": [
+      {
+        "rank": 1,
+        "code": "301396",
+        "ticker": "301396.SZ",
+        "name": "宏景科技",
+        "sw1": "计算机",
+        "sw2": "IT服务Ⅱ",
+        "score": 133,
+        "passes_threshold": true,
+        "close_1127": 115.45,
+        "sweet_low_px": 112.56,
+        "sweet_high_px": 120.07,
+        "ban_chase_px": 121.22,
+        "breakdown": {
+          "R1_oversold": 12,
+          "R2_ign_20cm": 18,
+          "R3_beta": 8,
+          "R4_vol_spike": 5,
+          "R5_prev_leader": 10,
+          "R6_policy_llm": 8,
+          "R7_us_scissors": -4,
+          "R8_sw2_cap_inst": 12,
+          "R9_pm_new": 3,
+          "R10a_scen_old_dragon": 6,
+          "R10b_scen_light_chip": 5,
+          "R11_anti_crowd_pos": 0
+        },
+        "raw": {
+          "r1_pct": 20.0,
+          "dd60_pct": -40.79,
+          "dd120_pct": -65.18,
+          "r20_pct": 13.15,
+          "pos120": 0.092,
+          "bc3": 3.67,
+          "aspk": 2.12,
+          "mr40_pct": 274.8,
+          "pol_sc": 7.0,
+          "us_scis_pct": -25.07,
+          "sw2_inst_l3": null,
+          "pm_na": 1,
+          "fh_cnt": 22,
+          "amt20_yi": 18.13,
+          "fmv_yi": 163.4,
+          "is_20cm": true
+        },
+        "recent_notices": [
+          {
+            "dt": "2026-11-27 18:03",
+            "title": "宏景科技:回购报告书"
+          },
+          {
+            "dt": "2026-11-27 18:01",
+            "title": "宏景科技:关于首次回购公司股份的公告"
+          },
+          {
+            "dt": "2026-11-27 18:01",
+            "title": "宏景科技:关于回购股份事项前十名股东及前十名无限售条件股东持股情况的公告"
+          }
+        ]
+      },
+      {
+        "rank": 2,
+        "code": "300672",
+        "ticker": "300672.SZ",
+        "name": "国科微",
+        "sw1": "电子",
+        "sw2": "半导体",
+        "score": 133,
+        "passes_threshold": true,
+        "close_1127": 117.88,
+        "sweet_low_px": 114.93,
+        "sweet_high_px": 122.6,
+        "ban_chase_px": 123.77,
+        "breakdown": {
+          "R1_oversold": 12,
+          "R2_ign_20cm": 18,
+          "R3_beta": 8,
+          "R4_vol_spike": 5,
+          "R5_prev_leader": 10,
+          "R6_policy_llm": 8,
+          "R7_us_scissors": -4,
+          "R8_sw2_cap_inst": 12,
+          "R9_pm_new": 3,
+          "R10a_scen_old_dragon": 6,
+          "R10b_scen_light_chip": 5,
+          "R11_anti_crowd_pos": 0
+        },
+        "raw": {
+          "r1_pct": 20.0,
+          "dd60_pct": -41.98,
+          "dd120_pct": -64.34,
+          "r20_pct": 1.95,
+          "pos120": 0.09,
+          "bc3": 3.41,
+          "aspk": 1.26,
+          "mr40_pct": 111.9,
+          "pol_sc": 7.0,
+          "us_scis_pct": -27.62,
+          "sw2_inst_l3": null,
+          "pm_na": 1,
+          "fh_cnt": 42,
+          "amt20_yi": 10.99,
+          "fmv_yi": 247.9,
+          "is_20cm": true
+        },
+        "recent_notices": [
+          {
+            "dt": "2026-11-27 17:28",
+            "title": "国科微:第四届董事会第十九次会议决议公告"
+          },
+          {
+            "dt": "2026-11-27 17:28",
+            "title": "国科微:关于召开2026年第二次临时股东会的通知"
+          },
+          {
+            "dt": "2026-11-27 17:26",
+            "title": "国科微:关于回购公司股份方案的公告"
+          }
+        ]
+      },
+      {
+        "rank": 3,
+        "code": "688661",
+        "ticker": "688661.SH",
+        "name": "和林微纳",
+        "sw1": "电子",
+        "sw2": "半导体",
+        "score": 133,
+        "passes_threshold": true,
+        "close_1127": 51.81,
+        "sweet_low_px": 50.51,
+        "sweet_high_px": 53.88,
+        "ban_chase_px": 54.4,
+        "breakdown": {
+          "R1_oversold": 17,
+          "R2_ign_20cm": 18,
+          "R3_beta": 8,
+          "R4_vol_spike": 5,
+          "R5_prev_leader": 10,
+          "R6_policy_llm": 8,
+          "R7_us_scissors": 0,
+          "R8_sw2_cap_inst": 12,
+          "R9_pm_new": 0,
+          "R10a_scen_old_dragon": 0,
+          "R10b_scen_light_chip": 5,
+          "R11_anti_crowd_pos": 0
+        },
+        "raw": {
+          "r1_pct": 18.13,
+          "dd60_pct": -54.21,
+          "dd120_pct": -70.29,
+          "r20_pct": -28.73,
+          "pos120": 0.085,
+          "bc3": 3.08,
+          "aspk": 1.31,
+          "mr40_pct": 118.9,
+          "pol_sc": 7.0,
+          "us_scis_pct": 3.06,
+          "sw2_inst_l3": null,
+          "pm_na": 0,
+          "fh_cnt": 16,
+          "amt20_yi": 3.66,
+          "fmv_yi": 78.7,
+          "is_20cm": true
+        },
+        "recent_notices": []
+      },
+      {
+        "rank": 4,
+        "code": "688766",
+        "ticker": "688766.SH",
+        "name": "普冉股份",
+        "sw1": "电子",
+        "sw2": "半导体",
+        "score": 130,
+        "passes_threshold": true,
+        "close_1127": 198.49,
+        "sweet_low_px": 193.53,
+        "sweet_high_px": 206.43,
+        "ban_chase_px": 208.41,
+        "breakdown": {
+          "R1_oversold": 17,
+          "R2_ign_20cm": 18,
+          "R3_beta": 8,
+          "R4_vol_spike": 5,
+          "R5_prev_leader": 10,
+          "R6_policy_llm": 8,
+          "R7_us_scissors": -4,
+          "R8_sw2_cap_inst": 12,
+          "R9_pm_new": 0,
+          "R10a_scen_old_dragon": 6,
+          "R10b_scen_light_chip": 0,
+          "R11_anti_crowd_pos": 0
+        },
+        "raw": {
+          "r1_pct": 16.44,
+          "dd60_pct": -53.95,
+          "dd120_pct": -77.19,
+          "r20_pct": -20.92,
+          "pos120": 0.044,
+          "bc3": 4.07,
+          "aspk": 1.17,
+          "mr40_pct": 221.0,
+          "pol_sc": 7.0,
+          "us_scis_pct": -4.75,
+          "sw2_inst_l3": null,
+          "pm_na": 0,
+          "fh_cnt": 120,
+          "amt20_yi": 24.19,
+          "fmv_yi": 295.2,
+          "is_20cm": true
+        },
+        "recent_notices": [
+          {
+            "dt": "2026-11-25 18:34",
+            "title": "普冉股份:普冉半导体(上海)股份有限公司验资报告"
+          },
+          {
+            "dt": "2026-11-25 18:34",
+            "title": "普冉股份:普冉半导体(上海)股份有限公司关于召开2026年第三季度业绩说明会的公告"
+          },
+          {
+            "dt": "2026-11-25 18:33",
+            "title": "普冉股份:普冉半导体(上海)股份有限公司关于发行股份、可转换公司债券及支付现金购买资产并募集配套资金之发行结果暨股本变动公告"
+          }
+        ]
+      },
+      {
+        "rank": 5,
+        "code": "688141",
+        "ticker": "688141.SH",
+        "name": "杰华特",
+        "sw1": "电子",
+        "sw2": "半导体",
+        "score": 130,
+        "passes_threshold": true,
+        "close_1127": 66.52,
+        "sweet_low_px": 64.86,
+        "sweet_high_px": 69.18,
+        "ban_chase_px": 69.85,
+        "breakdown": {
+          "R1_oversold": 12,
+          "R2_ign_20cm": 18,
+          "R3_beta": 8,
+          "R4_vol_spike": 5,
+          "R5_prev_leader": 10,
+          "R6_policy_llm": 8,
+          "R7_us_scissors": -4,
+          "R8_sw2_cap_inst": 12,
+          "R9_pm_new": 0,
+          "R10a_scen_old_dragon": 6,
+          "R10b_scen_light_chip": 5,
+          "R11_anti_crowd_pos": 0
+        },
+        "raw": {
+          "r1_pct": 20.01,
+          "dd60_pct": -46.88,
+          "dd120_pct": -62.42,
+          "r20_pct": 3.15,
+          "pos120": 0.111,
+          "bc3": 3.37,
+          "aspk": 1.26,
+          "mr40_pct": 132.7,
+          "pol_sc": 7.0,
+          "us_scis_pct": -28.82,
+          "sw2_inst_l3": null,
+          "pm_na": 0,
+          "fh_cnt": 37,
+          "amt20_yi": 13.78,
+          "fmv_yi": 302.6,
+          "is_20cm": true
+        },
+        "recent_notices": [
+          {
+            "dt": "2026-11-17 17:21",
+            "title": "杰华特:关于控股股东的一致行动人首次增持公司股份暨增持计划实施进展公告"
+          },
+          {
+            "dt": "2026-11-10 19:00",
+            "title": "杰华特:2026年第三次临时股东会决议公告"
+          },
+          {
+            "dt": "2026-11-10 19:00",
+            "title": "杰华特:北京竞天公诚(杭州)律师事务所关于杰华特微电子股份有限公司2026年第三次临时股东会的法律意见书"
+          }
+        ]
+      }
+    ],
+    "gov_blocked_sample": [
+      {
+        "code": "000833",
+        "name": "粤桂股份",
+        "tags": [
+          "GOV_EXEC_LEAVE"
+        ]
+      },
+      {
+        "code": "000973",
+        "name": "佛塑科技",
+        "tags": [
+          "GOV_EXEC_LEAVE"
+        ]
+      },
+      {
+        "code": "002179",
+        "name": "中航光电",
+        "tags": [
+          "GOV_EXEC_LEAVE"
+        ]
+      },
+      {
+        "code": "002434",
+        "name": "万里扬",
+        "tags": [
+          "GOV_EXEC_LEAVE"
+        ]
+      },
+      {
+        "code": "002488",
+        "name": "金固股份",
+        "tags": [
+          "GOV_EXEC_LEAVE"
+        ]
+      },
+      {
+        "code": "002580",
+        "name": "圣阳股份",
+        "tags": [
+          "GOV_EXEC_LEAVE"
+        ]
+      },
+      {
+        "code": "300053",
+        "name": "航宇微",
+        "tags": [
+          "GOV_EXEC_LEAVE"
+        ]
+      },
+      {
+        "code": "300534",
+        "name": "陇神戎发",
+        "tags": [
+          "GOV_EXEC_LEAVE"
+        ]
+      },
+      {
+        "code": "300779",
+        "name": "惠城环保",
+        "tags": [
+          "GOV_EXEC_LEAVE"
+        ]
+      },
+      {
+        "code": "301292",
+        "name": "海科新源",
+        "tags": [
+          "GOV_EXEC_LEAVE"
+        ]
+      }
+    ]
+  },
+  "peak_rss_mb": 495.8,
+  "elapsed_sec": 5.2,
+  "truncation_20241231_proof": {
+    "cutoff_date": "2024-12-31",
+    "trunc_dates_count": 2187,
+    "n_trades_full_le_20241231": 21,
+    "n_trades_trunc": 21,
+    "trade_mismatches": 0,
+    "max_abs_diff": 0.0,
+    "cum_ret_abs_diff": 0.0,
+    "child_peak_rss_mb": 1507.6,
+    "parent_peak_rss_mb": 495.8,
+    "elapsed_sec": 54.2,
+    "passed": true
+  },
+  "static_nofin_audit": {
+    "files_scanned": [
+      "WORKLOG.md",
+      "monday_20261130.md",
+      "run_s1_scorecard.py",
+      "s1_card_data.py",
+      "s1_factor_health_2020_2024.py",
+      "scorecard.md",
+      "summary.json",
+      "trades_5y.csv",
+      "trades_full_2020_2026.csv"
+    ],
+    "forbidden_hits_count": 0,
+    "forbidden_hits": [],
+    "passed": true
+  }
+}

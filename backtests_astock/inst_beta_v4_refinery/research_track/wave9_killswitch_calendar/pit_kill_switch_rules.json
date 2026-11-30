@@ -1,0 +1,628 @@
+[
+  {
+    "rule_id": "KS_01",
+    "category": "Financial_Accounting",
+    "severity": "HARD_VETO",
+    "name": "Single_Quarter_Gross_Margin_Cliff",
+    "source_table": "a_three_statements_pit_2015_2026.parquet + sw_2021_pit_clean.parquet",
+    "exact_columns": [
+      "code",
+      "report_date",
+      "NOTICE_DATE",
+      "ORG_TYPE",
+      "OPERATE_INCOME",
+      "TOTAL_OPERATE_INCOME",
+      "OPERATE_COST",
+      "DEDUCT_PARENT_NETPROFIT",
+      "sw1",
+      "industry_code",
+      "start_date",
+      "end_date"
+    ],
+    "coverage_start_date": "2016-01-01",
+    "pit_guard": "Align strictly on NOTICE_DATE <= T (next_trade_date > NOTICE_DATE); de-accumulate YTD revenue and cost to true single-quarter (_q) within same fiscal year; causal SW2021 join start_date <= T <= end_date.",
+    "trigger_formula_pit": "(gm_q[T] - gm_q[T-1Q] <= -0.06) and (gm_q[T] - gm_q[T-4Q] <= -0.03) and (ORG_TYPE == \"通用\") and (gm_q[T-1Q] > 0.0) and (gm_q[T] > -0.50) and not (deduct_np_q[T] > 0 and deduct_np_q[T-1Q] < 0)",
+    "sector_exemptions": [
+      "sw1 in {\"银行\", \"非银金融\", \"房地产\", \"建筑装饰\"}",
+      "ORG_TYPE != \"通用\"",
+      "Turnaround-from-negative (gm_q[T-1Q] <= 0 or deduct_np_q flips negative->positive)"
+    ],
+    "empirical_train_stats": {
+      "n": 6560,
+      "fwd60_exew": -1.58,
+      "fwd60_exew_median": -4.81,
+      "left_tail_crash_rate": 22.5,
+      "crash_lift": 1.262,
+      "winner_false_kill_rate": 5.56,
+      "before_exemption": {
+        "n": 9182,
+        "fwd60_exew": -1.65,
+        "fwd60_exew_median": -4.79,
+        "left_tail_crash_rate": 21.79,
+        "crash_lift": 1.222,
+        "winner_false_kill_rate": 8.12
+      }
+    },
+    "real_case_origin": "江波龙 (-16.5pp Q3 GM cliff), 东岳硅材 (-6.78pp Q3 GM cliff), 深科达 (-6.23pp Q3 GM cliff)"
+  },
+  {
+    "rule_id": "KS_02",
+    "category": "Financial_Accounting",
+    "severity": "HARD_VETO",
+    "name": "Low_Base_Fake_Boom_Illusion",
+    "source_table": "a_three_statements_pit_2015_2026.parquet + a_earnings_preannounce_pit_2015_2026.parquet + sw_2021_pit_clean.parquet",
+    "exact_columns": [
+      "code",
+      "report_date",
+      "NOTICE_DATE",
+      "PARENT_NETPROFIT",
+      "DEDUCT_PARENT_NETPROFIT",
+      "OPERATE_INCOME",
+      "OPERATE_COST",
+      "PREDICT_FINANCE",
+      "ADD_AMP_LOWER",
+      "ADD_AMP_UPPER"
+    ],
+    "coverage_start_date": "2016-01-01",
+    "pit_guard": "NOTICE_DATE <= T; deduplicate preannounce strictly on PREDICT_FINANCE == \"归属于上市公司股东的净利润\"; de-accumulate YTD flows to _q; exclude Q1 seasonal trough distortion.",
+    "trigger_formula_pit": "(np_q_yoy[T] >= 2.0) and (np_q[T-4Q] <= 0 or deduct_np_q[T-4Q] <= 0 or abs(np_q[T-4Q]) < 0.15 * mean(|np_q[T-8Q..T-5Q]|)) and (deduct_np_q_qoq[T] < -0.25) and (gm_q_chg_qoq[T] < -0.04) and (q_num != 1) and (prior_ret120 >= 0.0)",
+    "sector_exemptions": [
+      "sw1 in {\"银行\", \"非银金融\", \"农林牧渔\"}",
+      "Q1 seasonal base distortion (q_num == 1)",
+      "Beaten-down deep turnaround (prior_ret120 < 0 or gm_q_chg_qoq >= -0.04)"
+    ],
+    "empirical_train_stats": {
+      "n": 202,
+      "fwd60_exew": -2.86,
+      "fwd60_exew_median": -5.34,
+      "left_tail_crash_rate": 22.28,
+      "crash_lift": 1.249,
+      "winner_false_kill_rate": 0.06,
+      "before_exemption": {
+        "n": 6214,
+        "fwd60_exew": 1.13,
+        "fwd60_exew_median": -3.27,
+        "left_tail_crash_rate": 18.44,
+        "crash_lift": 1.034,
+        "winner_false_kill_rate": 7.38
+      }
+    },
+    "real_case_origin": "东岳硅材 (2025-07-20 fire-shutdown low base -> fake +491.9% YoY while Q3 deduct NP -48.7% QoQ and GM -6.78pp QoQ)"
+  },
+  {
+    "rule_id": "KS_03",
+    "category": "Financial_Accounting",
+    "severity": "HARD_VETO",
+    "name": "Dead_Inventory_Surge_Plus_Cash_Burn",
+    "source_table": "a_three_statements_pit_2015_2026.parquet + sw_2021_pit_clean.parquet",
+    "exact_columns": [
+      "code",
+      "report_date",
+      "NOTICE_DATE",
+      "INVENTORY",
+      "OPERATE_INCOME",
+      "TOTAL_OPERATE_INCOME",
+      "OPERATE_COST",
+      "NETCASH_OPERATE",
+      "PARENT_NETPROFIT"
+    ],
+    "coverage_start_date": "2016-01-01",
+    "pit_guard": "NOTICE_DATE <= T; use _q revenue & GM and 4-quarter rolling TTM OCF/NI; separate good active restocking (inv_yoy>15% & rev_yoy>=inv_yoy-5pp & gm_qoq>=0 & ocf/ni>=0.6 -> +1.85% exEW, 0.89x crash).",
+    "trigger_formula_pit": "(inv_yoy[T] > 0.35) and ((inv_yoy[T] - rev_q_yoy[T]) > 0.20) and (ocf_to_ni_ttm[T] < 0.35 or ocf_ttm[T] < 0) and (gm_q_chg_qoq[T] < -0.015)",
+    "sector_exemptions": [
+      "sw1 in {\"房地产\", \"建筑装饰\", \"国防军工\", \"银行\", \"非银金融\"}",
+      "Active restocking control (gm_q_chg_qoq >= 0 and rev_q_yoy >= inv_yoy - 0.05 and ocf_to_ni_ttm >= 0.60)"
+    ],
+    "empirical_train_stats": {
+      "n": 1841,
+      "fwd60_exew": -1.84,
+      "fwd60_exew_median": -5.4,
+      "left_tail_crash_rate": 25.86,
+      "crash_lift": 1.45,
+      "winner_false_kill_rate": 1.85,
+      "before_exemption": {
+        "n": 5100,
+        "fwd60_exew": -1.93,
+        "fwd60_exew_median": -4.83,
+        "left_tail_crash_rate": 24.45,
+        "crash_lift": 1.371,
+        "winner_false_kill_rate": 4.73
+      }
+    },
+    "real_case_origin": "江波龙 (+234% inventory surge + -22.7亿 OCF + -16.5pp GM cliff)"
+  },
+  {
+    "rule_id": "KS_04",
+    "category": "Financial_Accounting",
+    "severity": "HARD_VETO",
+    "name": "Severe_Cash_Flow_Bleeding",
+    "source_table": "a_three_statements_pit_2015_2026.parquet + sw_2021_pit_clean.parquet",
+    "exact_columns": [
+      "code",
+      "report_date",
+      "NOTICE_DATE",
+      "ORG_TYPE",
+      "NETCASH_OPERATE",
+      "PARENT_NETPROFIT"
+    ],
+    "coverage_start_date": "2016-01-01",
+    "pit_guard": "NOTICE_DATE <= T; de-accumulate YTD NETCASH_OPERATE to true single-quarter ocf_q within same fiscal year and require consecutive 4-quarter ocf_ttm < 0.",
+    "trigger_formula_pit": "(ocf_q[T] < 0) and (ocf_q[T-1Q] < 0) and (NETCASH_OPERATE_ytd[T] < 0) and (ocf_ttm[T] < 0) and (np_ttm[T] > 0) and (ORG_TYPE == \"通用\")",
+    "sector_exemptions": [
+      "sw1 in {\"银行\", \"非银金融\", \"建筑装饰\", \"房地产\", \"国防军工\"}",
+      "ORG_TYPE != \"通用\"",
+      "Heavy-CapEx ramp with positive operating cash flow (ocf_ttm >= 0 where only FCF is negative)"
+    ],
+    "empirical_train_stats": {
+      "n": 4510,
+      "fwd60_exew": -1.99,
+      "fwd60_exew_median": -5.7,
+      "left_tail_crash_rate": 25.85,
+      "crash_lift": 1.45,
+      "winner_false_kill_rate": 4.06,
+      "before_exemption": {
+        "n": 10153,
+        "fwd60_exew": -1.19,
+        "fwd60_exew_median": -4.03,
+        "left_tail_crash_rate": 19.87,
+        "crash_lift": 1.114,
+        "winner_false_kill_rate": 7.3
+      }
+    },
+    "real_case_origin": "朗科科技 (consecutive negative single-quarter OCF, Q3 -1.02亿, YTD OCF -0.91亿 despite positive headline earnings)"
+  },
+  {
+    "rule_id": "KS_05",
+    "category": "Financial_Accounting",
+    "severity": "DOWNGRADE_HALF",
+    "name": "Contract_Liabilities_Prepaid_Order_Collapse",
+    "source_table": "a_three_statements_pit_2015_2026.parquet + sw_2021_pit_clean.parquet",
+    "exact_columns": [
+      "code",
+      "report_date",
+      "NOTICE_DATE",
+      "CONTRACT_LIAB",
+      "ADVANCE_RECEIVABLES",
+      "contract_liab_eff",
+      "OPERATE_INCOME",
+      "OPERATE_COST"
+    ],
+    "coverage_start_date": "2016-01-01",
+    "pit_guard": "NOTICE_DATE <= T; use unified contract_liab_eff (CONTRACT_LIAB + ADVANCE_RECEIVABLES); require prior order-book materiality >= 2% of quarterly revenue.",
+    "trigger_formula_pit": "(cl_qoq[T] <= -0.35) and (cl_yoy[T] <= -0.15) and ((cl_eff[T-1Q] / rev_q[T-1Q]) >= 0.02) and not (rev_q_yoy[T] >= 0.30 and gm_q_chg_qoq[T] >= 0.0)",
+    "sector_exemptions": [
+      "sw1 in {\"银行\", \"非银金融\", \"美容护理\", \"纺织服饰\", \"商贸零售\", \"社会服务\", \"交通运输\", \"公用事业\", \"石油石化\", \"钢铁\", \"煤炭\", \"有色金属\", \"农林牧渔\"}",
+      "Structurally tiny order book (cl_eff[T-1Q] / rev_q[T-1Q] < 0.02)",
+      "Healthy order-to-revenue delivery conversion (rev_q_yoy >= 0.30 and gm_q_chg_qoq >= 0)"
+    ],
+    "empirical_train_stats": {
+      "n": 2841,
+      "fwd60_exew": -2.06,
+      "fwd60_exew_median": -5.36,
+      "left_tail_crash_rate": 22.84,
+      "crash_lift": 1.281,
+      "winner_false_kill_rate": 2.11,
+      "before_exemption": {
+        "n": 5669,
+        "fwd60_exew": -1.69,
+        "fwd60_exew_median": -4.92,
+        "left_tail_crash_rate": 21.33,
+        "crash_lift": 1.196,
+        "winner_false_kill_rate": 4.44
+      }
+    },
+    "real_case_origin": "朗科科技 (-69.4% contract liabilities QoQ + negative OCF)"
+  },
+  {
+    "rule_id": "KS_06",
+    "category": "Financial_Accounting",
+    "severity": "DOWNGRADE_HALF",
+    "name": "Non_Recurring_Profit_Subsidy_Illusion",
+    "source_table": "a_three_statements_pit_2015_2026.parquet + sw_2021_pit_clean.parquet",
+    "exact_columns": [
+      "code",
+      "report_date",
+      "NOTICE_DATE",
+      "ORG_TYPE",
+      "PARENT_NETPROFIT",
+      "DEDUCT_PARENT_NETPROFIT",
+      "NETCASH_OPERATE"
+    ],
+    "coverage_start_date": "2016-01-01",
+    "pit_guard": "NOTICE_DATE <= T; compute 4-quarter rolling TTM PARENT_NETPROFIT and DEDUCT_PARENT_NETPROFIT from de-accumulated _q flows.",
+    "trigger_formula_pit": "(np_ttm[T] > 0) and (deduct_np_ttm[T] <= 0 or deduct_np_ttm[T] / np_ttm[T] < 0.30) and (ocf_to_ni_ttm[T] < 0.80) and (ORG_TYPE == \"通用\") and not (deduct_np_q[T] > 0 and deduct_np_q_qoq[T] > 0.25)",
+    "sector_exemptions": [
+      "sw1 in {\"银行\", \"非银金融\"}",
+      "sw1 in {\"公用事业\", \"交通运输\", \"环保\"} when ocf_to_ni_ttm >= 1.0",
+      "Latest single quarter operational inflection (deduct_np_q > 0 and deduct_np_q_qoq > 0.25)"
+    ],
+    "empirical_train_stats": {
+      "n": 3035,
+      "fwd60_exew": -2.3,
+      "fwd60_exew_median": -5.71,
+      "left_tail_crash_rate": 23.03,
+      "crash_lift": 1.292,
+      "winner_false_kill_rate": 2.92,
+      "before_exemption": {
+        "n": 10057,
+        "fwd60_exew": -0.72,
+        "fwd60_exew_median": -4.49,
+        "left_tail_crash_rate": 20.36,
+        "crash_lift": 1.142,
+        "winner_false_kill_rate": 11.44
+      }
+    },
+    "real_case_origin": "A-share subsidy/disposal-gain PE illusion traps masking negative core operations"
+  },
+  {
+    "rule_id": "KS_07",
+    "category": "Financial_Accounting",
+    "severity": "HARD_VETO",
+    "name": "Goodwill_Bomb_And_Impairment_Overhang",
+    "source_table": "a_three_statements_pit_2015_2026.parquet + cninfo_notices_5y_pit.db + pit_reg_tox_notices_5y_complete.parquet",
+    "exact_columns": [
+      "code",
+      "report_date",
+      "NOTICE_DATE",
+      "GOODWILL",
+      "TOTAL_PARENT_EQUITY",
+      "DEDUCT_PARENT_NETPROFIT",
+      "NETCASH_OPERATE",
+      "title",
+      "trade_date_avail",
+      "pub_datetime_cst"
+    ],
+    "coverage_start_date": "2016-01-01",
+    "pit_guard": "Statements on NOTICE_DATE <= T; notices strictly trade_date_avail <= T (post-15:00 shifted to T+1); SQLite mode=ro.",
+    "trigger_formula_pit": "((GOODWILL[T] / TOTAL_PARENT_EQUITY[T] >= 0.30 and deduct_np_q_yoy[T] <= -0.25) or (impairment_notice_60d[T] and gm_q_chg_qoq[T] < 0))",
+    "sector_exemptions": [
+      "sw1 in {\"银行\", \"非银金融\"}",
+      "sw1 in {\"石油石化\", \"公用事业\", \"食品饮料\", \"家用电器\"} when ocf_to_ni_ttm >= 1.0"
+    ],
+    "empirical_train_stats": {
+      "n": 2322,
+      "fwd60_exew": -4.24,
+      "fwd60_exew_median": -7.62,
+      "left_tail_crash_rate": 27.86,
+      "crash_lift": 1.563,
+      "winner_false_kill_rate": 1.99,
+      "before_exemption": {
+        "n": 7176,
+        "fwd60_exew": -2.27,
+        "fwd60_exew_median": -5.32,
+        "left_tail_crash_rate": 23.34,
+        "crash_lift": 1.309,
+        "winner_false_kill_rate": 5.94
+      }
+    },
+    "real_case_origin": "深科达 (goodwill/impairment overhang) & A-share serial M&A goodwill write-off disasters"
+  },
+  {
+    "rule_id": "KS_08",
+    "category": "Financial_Accounting",
+    "severity": "HARD_VETO",
+    "name": "Debt_Liquidity_Solvency_Stress",
+    "source_table": "a_three_statements_pit_2015_2026.parquet + sw_2021_pit_clean.parquet",
+    "exact_columns": [
+      "code",
+      "report_date",
+      "NOTICE_DATE",
+      "ORG_TYPE",
+      "TOTAL_LIABILITIES",
+      "TOTAL_ASSETS",
+      "MONETARYFUNDS",
+      "NETCASH_OPERATE"
+    ],
+    "coverage_start_date": "2016-01-01",
+    "pit_guard": "NOTICE_DATE <= T; causal SW2021 join start_date <= T <= end_date; verify cash crunch via MONETARYFUNDS/ASSETS and negative OCF.",
+    "trigger_formula_pit": "(TOTAL_LIABILITIES[T] / TOTAL_ASSETS[T] >= 0.75) and (ORG_TYPE == \"通用\") and (MONETARYFUNDS[T] / TOTAL_ASSETS[T] < 0.08) and (ocf_ttm[T] < 0 or MONETARYFUNDS[T] / TOTAL_LIABILITIES[T] < 0.12)",
+    "sector_exemptions": [
+      "sw1 in {\"银行\", \"非银金融\", \"公用事业\", \"建筑装饰\", \"交通运输\", \"房地产\"}",
+      "ORG_TYPE != \"通用\""
+    ],
+    "empirical_train_stats": {
+      "n": 930,
+      "fwd60_exew": -4.6,
+      "fwd60_exew_median": -6.99,
+      "left_tail_crash_rate": 29.78,
+      "crash_lift": 1.67,
+      "winner_false_kill_rate": 1.03,
+      "before_exemption": {
+        "n": 10510,
+        "fwd60_exew": -0.16,
+        "fwd60_exew_median": -1.37,
+        "left_tail_crash_rate": 11.99,
+        "crash_lift": 0.672,
+        "winner_false_kill_rate": 5.46
+      }
+    },
+    "real_case_origin": "High-leverage cash-crunch defaults (exempting structural leverage in Financials/Utilities/Construction flips crash lift 0.67x -> 1.67x)"
+  },
+  {
+    "rule_id": "KS_09",
+    "category": "Notice_Governance_Supply",
+    "severity": "HARD_VETO",
+    "name": "Core_Exec_CFO_CoreTech_Resignation_Cluster",
+    "source_table": "cninfo_notices_5y_pit.db (mode=ro) + pit_reg_tox_notices_5y_complete.parquet + a_valuation_isst_pit_2015_2026.parquet",
+    "exact_columns": [
+      "sec_code",
+      "title",
+      "ann_type",
+      "pub_datetime_cst",
+      "trade_date_avail",
+      "total_mv_yi"
+    ],
+    "coverage_start_date": "2021-01-01",
+    "pit_guard": "Strict trade_date_avail <= T (post-15:00 shifted to T+1); SQLite mode=ro. Note: cninfo_notices_5y_pit covers 2021 & 2025-2026 fully for 高管人员任职变动 (2022-2024 sparse in local DB).",
+    "trigger_formula_pit": "within_90d_non_routine_exec_resign_count >= 2 or (resign_title matches \"财务总监|财务负责人|CFO|核心技术|总工程师|生产总监|技术总监\" and not matches \"独立董事|监事|证券事务代表|职工代表|届满|换届|退休|工作调动\")",
+    "sector_exemptions": [
+      "Routine board expiration/rotation (届满|换届|退休|工作调动|独立董事|监事)",
+      "Large-cap SOE financials/utilities/transport (sw1 in {\"银行\",\"非银金融\",\"公用事业\",\"交通运输\"} and total_mv_yi >= 500)"
+    ],
+    "empirical_train_stats": {
+      "n": 6,
+      "fwd60_exew": -1.14,
+      "fwd60_exew_median": -1.42,
+      "left_tail_crash_rate": 0.0,
+      "crash_lift": 0.0,
+      "winner_false_kill_rate": 0.07,
+      "before_exemption": {
+        "n": 223,
+        "fwd60_exew": 1.74,
+        "fwd60_exew_median": -3.69,
+        "left_tail_crash_rate": 17.94,
+        "crash_lift": 0.948,
+        "winner_false_kill_rate": 1.03
+      }
+    },
+    "real_case_origin": "中船特气 (2026-11-27 Fri 17:50 director/core-tech resignation after two Nov VP resignations) & 江波龙 / 朗科科技"
+  },
+  {
+    "rule_id": "KS_10",
+    "category": "Notice_Governance_Supply",
+    "severity": "HARD_VETO",
+    "name": "Active_Controller_Major_Holder_Reduction_Window",
+    "source_table": "cninfo_notices_5y_pit.db (mode=ro) + pit_reg_tox_notices_5y_complete.parquet + a_three_statements_pit_2015_2026.parquet",
+    "exact_columns": [
+      "sec_code",
+      "title",
+      "ann_type",
+      "trade_date_avail",
+      "pub_datetime_cst",
+      "OPERATE_INCOME",
+      "OPERATE_COST",
+      "adj_close"
+    ],
+    "coverage_start_date": "2021-01-01",
+    "pit_guard": "Chronological state machine on trade_date_avail <= T: plan notice opens 180d window, completion/expiration/termination notice closes window immediately; post-15:00 shifted to T+1.",
+    "trigger_formula_pit": "open_reduction_plan_180d(controller_or_5pct_or_exec, no_completion_notice) and (gm_q_chg_qoq[T] < -0.03 or (close[T] < ma20[T] and gm_q_chg_qoq[T] < -0.015)) and not (gm_q_chg_qoq[T] >= 0.02 and rev_q_yoy[T] >= 0.25)",
+    "sector_exemptions": [
+      "Closed plans (结果|完成|完毕|届满|终止|实施情况)",
+      "Commitment not to reduce / buyback / increase (不减持|增持|回购)",
+      "Strong earnings acceleration absorbing VC/PE exits (gm_q_chg_qoq >= +2pp and rev_q_yoy >= 25%)"
+    ],
+    "empirical_train_stats": {
+      "n": 525,
+      "fwd60_exew": 1.09,
+      "fwd60_exew_median": -5.16,
+      "left_tail_crash_rate": 21.71,
+      "crash_lift": 1.147,
+      "winner_false_kill_rate": 1.23,
+      "before_exemption": {
+        "n": 2716,
+        "fwd60_exew": 1.04,
+        "fwd60_exew_median": -4.38,
+        "left_tail_crash_rate": 20.36,
+        "crash_lift": 1.076,
+        "winner_false_kill_rate": 9.02
+      }
+    },
+    "real_case_origin": "深科达 (open 2026-06-25 controller/major-holder reduction plan 155d active + -6.23pp Q3 GM cliff)"
+  },
+  {
+    "rule_id": "KS_11",
+    "category": "Notice_Governance_Supply",
+    "severity": "HARD_VETO",
+    "name": "Regulatory_Investigation_Warning_Inquiry_Delisting",
+    "source_table": "pit_reg_tox_notices_5y_complete.parquet + cninfo_notices_5y_pit.db (mode=ro)",
+    "exact_columns": [
+      "sec_code",
+      "title",
+      "ann_type",
+      "pub_datetime_cst",
+      "trade_date_avail"
+    ],
+    "coverage_start_date": "2021-01-01",
+    "pit_guard": "Strict pub_datetime_cst / trade_date_avail <= T (post-15:00 shifted to T+1); SQLite mode=ro.",
+    "trigger_formula_pit": "within_60d_notice matches (\"立案调查|立案告知书|中国证监会立案|警示函|监管函|监管工作函|监管关注|实施退市风险警示|退市风险\") or (within_60d_notice matches \"问询函|关注函\" and not matches \"向特定对象发行|再融资|可转债|发行股份|IPO|首发\" and (ocf_to_ni_ttm < 0.80 or gm_q_chg_qoq < 0))",
+    "sector_exemptions": [
+      "Routine capital-market financing/M&A review inquiries (再融资/可转债/IPO/发行股份审核问询函) when ocf_to_ni_ttm >= 0.80 and gm_q_chg_qoq >= 0"
+    ],
+    "empirical_train_stats": {
+      "n": 862,
+      "fwd60_exew": -2.63,
+      "fwd60_exew_median": -5.27,
+      "left_tail_crash_rate": 27.49,
+      "crash_lift": 1.453,
+      "winner_false_kill_rate": 1.75,
+      "before_exemption": {
+        "n": 1291,
+        "fwd60_exew": -1.95,
+        "fwd60_exew_median": -4.8,
+        "left_tail_crash_rate": 26.57,
+        "crash_lift": 1.404,
+        "winner_false_kill_rate": 3.29
+      }
+    },
+    "real_case_origin": "CSRC立案/警示函/退市风险警示 (27.49% 60d crash rate, 1.45x lift; routine refinancing inquiries exempted)"
+  },
+  {
+    "rule_id": "KS_12",
+    "category": "Notice_Governance_Supply",
+    "severity": "HARD_VETO",
+    "name": "Massive_IPO_Lockup_Low_Float_Overhang",
+    "source_table": "a_valuation_isst_pit_2015_2026.parquet + cninfo_notices_5y_pit.db (mode=ro) + pit_reg_tox_notices_5y_complete.parquet",
+    "exact_columns": [
+      "date",
+      "code",
+      "float_mv_yi",
+      "total_mv_yi",
+      "peTTM_pit",
+      "sec_code",
+      "title",
+      "ann_type",
+      "trade_date_avail"
+    ],
+    "coverage_start_date": "2016-01-01",
+    "pit_guard": "float_ratio = float_mv_yi / total_mv_yi PIT on T; unlock notice strictly trade_date_avail <= T; causal IPO 1yr window strictly from first_trade_date <= T (zero future date leak).",
+    "trigger_formula_pit": "(float_mv_yi[T] / total_mv_yi[T] < 0.25) and (unlock_notice_60d[T] or (200 <= trading_days_since_ipo[T] <= 265 and (peTTM_pit[T] > 40 or peTTM_pit[T] < 0 or ocf_to_ni_ttm[T] < 0.6)))",
+    "sector_exemptions": [
+      "Normal float structure (float_mv_yi / total_mv_yi >= 0.25)",
+      "Reasonably valued cash-generative recent IPOs (0 < peTTM_pit <= 40 and ocf_to_ni_ttm >= 0.60 when no imminent unlock notice)"
+    ],
+    "empirical_train_stats": {
+      "n": 542,
+      "fwd60_exew": -7.57,
+      "fwd60_exew_median": -10.55,
+      "left_tail_crash_rate": 35.24,
+      "crash_lift": 1.976,
+      "winner_false_kill_rate": 0.2,
+      "before_exemption": {
+        "n": 901,
+        "fwd60_exew": -5.31,
+        "fwd60_exew_median": -8.5,
+        "left_tail_crash_rate": 29.08,
+        "crash_lift": 1.631,
+        "winner_false_kill_rate": 0.75
+      }
+    },
+    "real_case_origin": "长鑫科技 / ultra-low-float <25% IPO restricted share unlock overhang (35.24% crash rate, 1.98x lift, -10.55% median exEW)"
+  },
+  {
+    "rule_id": "KS_13",
+    "category": "Notice_Governance_Supply",
+    "severity": "HARD_VETO",
+    "name": "Failed_MA_Termination_Or_High_Pledge_Crisis",
+    "source_table": "cninfo_notices_5y_pit.db (mode=ro) + pit_reg_tox_notices_5y_complete.parquet",
+    "exact_columns": [
+      "sec_code",
+      "title",
+      "ann_type",
+      "trade_date_avail",
+      "pub_datetime_cst",
+      "total_mv_yi"
+    ],
+    "coverage_start_date": "2021-01-01",
+    "pit_guard": "Strict trade_date_avail <= T (post-15:00 shifted to T+1); SQLite mode=ro.",
+    "trigger_formula_pit": "within_60d_notice matches \"终止.*(重大资产重组|发行股份购买|重组|并购)\" (unless total_mv_yi >= 300 & ocf/ni >= 1.0 & debt_to_assets < 0.50) or (pledge_notice_within_60d and not matches \"解除质押\" and (matches \"补充质押|冻结|轮候|平仓|违约|50%|60%|70%|80%\" or count_60d >= 2))",
+    "sector_exemptions": [
+      "Routine pledge release (解除质押)",
+      "Single non-stress routine pledge",
+      "Large-cap low-debt cash-cow strategic M&A adjustment (total_mv_yi >= 300 and ocf_to_ni_ttm >= 1.0 and debt_to_assets < 0.50)"
+    ],
+    "empirical_train_stats": {
+      "n": 87,
+      "fwd60_exew": -3.94,
+      "fwd60_exew_median": -6.88,
+      "left_tail_crash_rate": 26.44,
+      "crash_lift": 1.397,
+      "winner_false_kill_rate": 0.51,
+      "before_exemption": {
+        "n": 272,
+        "fwd60_exew": -1.8,
+        "fwd60_exew_median": -5.54,
+        "left_tail_crash_rate": 22.06,
+        "crash_lift": 1.165,
+        "winner_false_kill_rate": 1.2
+      }
+    },
+    "real_case_origin": "A-share terminated restructuring & controlling-shareholder margin-call / supplemental pledge spirals"
+  },
+  {
+    "rule_id": "KS_14",
+    "category": "Crowding_ValueTrap",
+    "severity": "DOWNGRADE_HALF",
+    "name": "Cyclical_Peak_Low_PE_High_YoY_Value_Trap",
+    "source_table": "a_valuation_isst_pit_2015_2026.parquet + a_three_statements_pit_2015_2026.parquet + top50_pm_quarterly_consensus_2016_2026.parquet",
+    "exact_columns": [
+      "peTTM_pit",
+      "pbMRQ_pit",
+      "rev_q_yoy",
+      "np_q_yoy",
+      "gm_q_chg_qoq",
+      "gm_q_chg_yoy",
+      "inv_yoy",
+      "cl_qoq",
+      "pool_type",
+      "pit_avail_date",
+      "n_top_pm_hold",
+      "sum_weight_chg_pp"
+    ],
+    "coverage_start_date": "2016-01-01",
+    "pit_guard": "Top50 PM strictly pool_type == \"prev_year_top50_pit\" and pit_avail_date <= T; statements NOTICE_DATE <= T; valuation PIT on T.",
+    "trigger_formula_pit": "(0 < peTTM_pit[T] < 20) and (rev_q_yoy[T] > 0.50 or np_q_yoy[T] > 0.50) and (gm_q_chg_qoq[T] < -0.02) and (prior_ret120[T] >= 0.15) and (pm_sum_weight_chg_pp < 0 or pm_hold_chg < 0 or inv_yoy - rev_q_yoy > 0.15 or cl_qoq <= -0.15)",
+    "sector_exemptions": [
+      "sw1 == \"银行\"",
+      "Low-PB order-rebound trough (pbMRQ_pit <= 1.2 and cl_qoq >= 0.15)",
+      "Transient seasonal QoQ dip while YoY GM still expanding (gm_q_chg_yoy > +0.02)"
+    ],
+    "empirical_train_stats": {
+      "n": 244,
+      "fwd60_exew": -1.54,
+      "fwd60_exew_median": -4.42,
+      "left_tail_crash_rate": 17.62,
+      "crash_lift": 0.988,
+      "winner_false_kill_rate": 0.08,
+      "before_exemption": {
+        "n": 2627,
+        "fwd60_exew": 0.26,
+        "fwd60_exew_median": -3.12,
+        "left_tail_crash_rate": 15.11,
+        "crash_lift": 0.848,
+        "winner_false_kill_rate": 1.74
+      }
+    },
+    "real_case_origin": "2021Q4-2023Q4 cyclical-peak old-king traps (Coal/Chemicals/Shipping/Solar low PE + high trailing YoY while sequential GM breaks & Top50 PMs exit)"
+  },
+  {
+    "rule_id": "KS_15",
+    "category": "Crowding_ValueTrap",
+    "severity": "HARD_VETO",
+    "name": "Extreme_PM_Crowding_Exit_And_Retail_Takeover_Poison",
+    "source_table": "top50_pm_quarterly_consensus_2016_2026.parquet + xueqiu_guba_5y_pit.db (mode=ro) + a_daily.parquet",
+    "exact_columns": [
+      "pool_type",
+      "pit_avail_date",
+      "stock_code",
+      "n_top_pm_hold",
+      "sum_weight_chg_pp",
+      "symbol",
+      "created_time_str",
+      "close"
+    ],
+    "coverage_start_date": "2016-01-01",
+    "pit_guard": "PM pool strictly prev_year_top50_pit on pit_avail_date <= T; Xueqiu strictly created_time_str <= T 15:00 (post-15:00 shifted to T+1); SQLite mode=ro.",
+    "trigger_formula_pit": "((n_top_pm_hold_prev_year >= 12 and sum_weight_chg_pp < -1.0) or (is_limit_up[T] and xq_cnt_5d[T <= 15:00] >= 2)) and not (prior_ret120[T] < 0.20 and gm_q_chg_qoq[T] >= 0.02 and ocf_to_ni_ttm[T] >= 0.80 and n_top_pm_hold_prev_year < 12)",
+    "sector_exemptions": [
+      "Low-position clean fundamental breakout (prior_ret120 < 20% and gm_q_chg_qoq >= +2pp and ocf_to_ni_ttm >= 0.80 and n_top_pm_hold < 12)",
+      "Early PM accumulation (sum_weight_chg_pp >= 0)"
+    ],
+    "empirical_train_stats": {
+      "n": 427,
+      "fwd60_exew": -15.13,
+      "fwd60_exew_median": -17.87,
+      "left_tail_crash_rate": 53.4,
+      "crash_lift": 2.994,
+      "winner_false_kill_rate": 0.04,
+      "before_exemption": {
+        "n": 622,
+        "fwd60_exew": -9.41,
+        "fwd60_exew_median": -11.65,
+        "left_tail_crash_rate": 41.0,
+        "crash_lift": 2.299,
+        "winner_false_kill_rate": 0.14
+      }
+    },
+    "real_case_origin": "Institutional consensus unwind + retail Xueqiu limit-up climax blowoff (53.40% 60d crash rate, 2.99x lift, -15.13% mean exEW, 0.04% winner false-kill)"
+  }
+]

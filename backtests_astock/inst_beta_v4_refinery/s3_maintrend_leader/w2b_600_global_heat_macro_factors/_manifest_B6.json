@@ -1,0 +1,596 @@
+[
+  {
+    "factor": "b6_s01_pm_cnt_3_5_sweet_bell",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Top50 PM holder count inverted-U sweet zone (center=4, 3-5 sweet)",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s02_pm_zone_3_5_x_lowpos",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Top50 PM 3-5 sweet zone x 120d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s03_pm_zone_3_5_x_trend",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Top50 PM 3-5 sweet zone x uptrend intra-SW2 leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s04_anti_pm_overcrowd_ge8",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Retreat shield: Top50 PM >=8 crowded hug x high-pos",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s05_anti_pm_wt_overcrowd",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Shield: extreme PM weight >20% with net reduction",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s06_pm_fresh_build_uncrowded",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Top50 PM new entry / heavy add while still <=6 holders",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s07_pm_wt_chg_x_lowcrowd",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Top50 PM weight increase in uncrowded uptrend",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s08_fh_cnt_sweet_bell",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "All-fund holder count log inverted-U sweet zone (~5-18 funds)",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s09_fh_sweet_x_lowpos",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Fund holder sweet zone x 120d low-pos",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s10_fh_sweet_x_qoq_add",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Fund holder sweet zone x positive QoQ fund addition",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s11_fh_new_inst_entry_low",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "New institutional fund entry at uncrowded <=25 funds",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s12_anti_fh_crowd_p95",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Shield: top-10% fund ownership start of QoQ trimming",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s13_anti_fh_extreme_pct",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Shield: >15% float held by funds with high turnover",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s14_pm_minus_fh_stealth",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Smart Top50 PM conviction ahead of broad mutual fund hug",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s15_margin_pct250_bell",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Margin balance 250d pct inverted-U sweet zone (mu=0.55)",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s16_anti_margin_p90_hi",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Leverage crowding shield: margin >90th pct x high stock pos",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s17_anti_margin_mcap_spike",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Shield: elevated margin/float_mv at 250d high",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s18_margin_bell_x_trend",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Margin sweet zone x uptrend intra-SW2 leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s19_margin_net5_contra_dip",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Anti-leveraged dip chasing vs clean margin reset",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s20_margin_calm_x_brk120",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Low-leverage non-crowded 120d trend breakout",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s21_margin_net20_sweet_low",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Modest steady margin inflow at low position",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s22_chip_lockup_up_shrink",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Chip lockup: uptrend shrink-volume near 120d high",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s23_chip_lockup_consol_dry",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Extreme volume dry-up consolidation inside 60d leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s24_chip_lockup_lowtrn_in_sw2",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Intra-SW2 low-turnover locked-up trend leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s25_chip_lockup_washout",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Shrink-vol washout (low down-vol/up-vol) above base",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s26_anti_blowoff_hi_vol_shdw",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Blowoff shield: high-pos x huge-vol x long upper shadow",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s27_anti_blowoff_trn_spike_hi",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Blowoff shield: >1.3x turnover spike + >65% pos + upper shadow",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s28_anti_churn_no_gain",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Stalling high-turnover distribution at high pos",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s29_anti_giant_amt_top",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Giant >=2x volume at >=80% 250d top with upper shadow",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s30_clean_advance_lockup",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Clean candle + low turnover + 60d steady advance",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s31_anti_hi_vol60_trn_crowd",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Double crowding shield: high vol60 x high turnover",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s32_anti_5d_blowoff_chase",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Short-term >10% 5d blowoff spike with upper shadow",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s33_lockup_trend_vs_crowd",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Net chip lockup score minus high-pos blowoff risk",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s34_stealth_high_breakout",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Breakout to 120d high with shrink volume and clean candles",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s35_anti_crowded_leader_top",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Crowded institutional top + high turnover exit alert",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s36_pm_sweet_x_lockup",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Top50 PM 3-5 sweet zone x locked-up clean price action",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s37_uncrowded_lowvol_trend",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Low-vol + low-turn + uptrend intra-SW2 leader",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s38_s3_anticrowd_10y_master",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "S3 10Y institutional anti-crowding & chip-lockup master",
+    "granularity": "continuous",
+    "coverage_tier": "FULL_10Y_2016_2026",
+    "coverage_start_date": "2016-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s39_anti_xq_20d_cs_rank",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Contrarian: low Xueqiu 20d cross-sectional attention",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s40_anti_xq_60d_cs_rank",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Contrarian: low Xueqiu 60d cross-sectional attention",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s41_anti_xq_roll250_pct",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Contrarian: Xueqiu 20d own 250d rolling percentile anti-chase",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s42_anti_xq_p90_hi_pos",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Shield: Xueqiu >90th pct crowd frenzy at high stock pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s43_anti_xq_5d_surge",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Shield against Xueqiu 5v60 viral buzz spike",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s44_xq_quiet_trend_leader",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Quiet Xueqiu stealth 60d trend leader",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s45_xq_quiet_in_sw2",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Low Xueqiu attention among intra-SW2 leaders",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s46_xq_sweet_mid_zone",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Xueqiu moderate attention sweet zone (p45) x uptrend",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s47_anti_gb_20d_cs_rank",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Contrarian: low Guba 20d retail board noise",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s48_anti_gb_60d_cs_rank",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Contrarian: low Guba 60d retail board noise",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s49_anti_gb_roll250_pct",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Contrarian: Guba 20d own 250d rolling percentile",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s50_anti_gb_p90_hi_pos",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Shield: Guba >90th pct retail frenzy at high pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s51_anti_gb_5d_surge",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Shield against Guba 5v60 retail sentiment spike",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s52_anti_gb_euphoria_shr20",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Shield against Guba 20d euphoria-keyword share",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s53_anti_gb_euphoria_5d_hi",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Shield: Guba 5d euphoria keywords at high pos",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s54_gb_quiet_brk120",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Low Guba noise 120d trend breakout",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s55_gb_quiet_shrink",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Quiet Guba + volume-dry consolidation",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s56_anti_dual_social_crowd",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Dual Xueqiu+Guba retail crowding rank penalty",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s57_anti_dual_social_p95_top",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Dual social >85th pct retail climax shield at top",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s58_social_stealth_leader",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Stealth trend leader ignored by both Xueqiu and Guba",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s59_inst_over_retail_xq_gap",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Institutional sweet-zone minus Xueqiu buzz spread",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s60_inst_over_retail_gb_gap",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Institutional sweet-zone minus Guba noise spread",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s61_anti_xq_roll_x_trn",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Own-history Xueqiu spike >p70 x high turnover",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s62_anti_gb_roll_x_upsh",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Own-history Guba spike >p70 x upper-shadow distribution",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s63_anti_euph_x_vol_surge",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Guba euphoria x volume surge at high pos shield",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s64_xq_minus_gb_quality",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Xueqiu-over-Guba institutional/retail mix x low vol",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s65_gb_quiet_lowpos_rev",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "Dead Guba board + low-pos washout absorption",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  },
+  {
+    "factor": "b6_s66_s3_social_anticrowd_5y",
+    "domain": "B6_AntiCrowding_Blowoff_Shield",
+    "desc": "S3 5Y social anti-crowding & quiet trend composite",
+    "granularity": "continuous",
+    "coverage_tier": "ALT_5Y_2021_2026",
+    "coverage_start_date": "2021-01-04",
+    "direction": 1
+  }
+]

@@ -11,6 +11,7 @@ for k in list(os.environ.keys()):
 os.environ["NO_PROXY"] = "*"
 
 import concurrent.futures
+import datetime as dt
 import json
 import sys
 import time
@@ -89,7 +90,7 @@ def _make_session() -> requests.Session:
     return s
 
 
-def _query_em(sess: requests.Session, report_name: str, columns: str, filt: str, page: int, page_size: int = 500, retries: int = 6) -> dict:
+def _query_em(sess: requests.Session, report_name: str, columns: str, filt: str, page: int, page_size: int = 500, retries: int = 6, sort_cols: str = "", sort_types: str = "") -> dict:
     params = {
         "reportName": report_name,
         "columns": columns,
@@ -97,6 +98,9 @@ def _query_em(sess: requests.Session, report_name: str, columns: str, filt: str,
         "pageNumber": str(page),
         "pageSize": str(page_size),
     }
+    if sort_cols:
+        params["sortColumns"] = sort_cols
+        params["sortTypes"] = sort_types
     for att in range(retries):
         try:
             r = sess.get(URL, params=params, timeout=25)
@@ -121,6 +125,35 @@ def _fetch_all_pages(sess: requests.Session, report_name: str, columns: str, fil
         resp = _query_em(sess, report_name, columns, filt, pg)
         rows.extend(resp.get("data") or [])
     return rows
+
+
+def _fetch_eq_range_safe(start_d: str, end_d: str, ex: concurrent.futures.ThreadPoolExecutor) -> tuple[list[dict], int]:
+    """Fetch RPT_F10_EH_EQUITY within END_DATE range using deterministic sort and adaptive bisection (<= 90 pages/slice)."""
+    cols = "SECURITY_CODE,SECUCODE,SECURITY_TYPE_CODE,END_DATE,NOTICE_DATE,TOTAL_SHARES,TOTAL_A_SHARES,LISTED_A_SHARES,UNLIMITED_SHARES,LIMITED_SHARES"
+    filt = f'(SECURITY_TYPE_CODE in ("058001001","058001008"))(END_DATE>=\'{start_d}\')(END_DATE<=\'{end_d}\')'
+    sess = _make_session()
+    res1 = _query_em(sess, "RPT_F10_EH_EQUITY", cols, filt, 1, sort_cols="END_DATE,SECURITY_CODE", sort_types="1,1")
+    exp_cnt = int(res1.get("count") or 0)
+    pages = int(res1.get("pages") or 0)
+    if pages == 0 or exp_cnt == 0:
+        return [], 0
+    if pages > 90 and start_d < end_d:
+        d1 = dt.date.fromisoformat(start_d)
+        d2 = dt.date.fromisoformat(end_d)
+        mid = d1 + dt.timedelta(days=(d2 - d1).days // 2)
+        l_rows, l_cnt = _fetch_eq_range_safe(start_d, mid.isoformat(), ex)
+        r_rows, r_cnt = _fetch_eq_range_safe((mid + dt.timedelta(days=1)).isoformat(), end_d, ex)
+        return l_rows + r_rows, l_cnt + r_cnt
+
+    rows = list(res1.get("data") or [])
+    if pages > 1:
+        def _pg(p: int) -> list[dict]:
+            s = _make_session()
+            return list(_query_em(s, "RPT_F10_EH_EQUITY", cols, filt, p, sort_cols="END_DATE,SECURITY_CODE", sort_types="1,1").get("data") or [])
+
+        for chunk in ex.map(_pg, range(2, pages + 1)):
+            rows.extend(chunk)
+    return rows, exp_cnt
 
 
 def fetch_quarter_task(args: tuple[str, str]) -> tuple[str, str, int]:
@@ -168,21 +201,21 @@ def fetch_eh_equity() -> pd.DataFrame:
     if os.path.exists(cp) and os.path.getsize(cp) > 0:
         return pd.read_parquet(cp)
 
-    sess = _make_session()
-    cols = "SECURITY_CODE,SECUCODE,SECURITY_TYPE_CODE,END_DATE,NOTICE_DATE,TOTAL_SHARES,TOTAL_A_SHARES,LISTED_A_SHARES,UNLIMITED_SHARES,LIMITED_SHARES"
-    filt = '(SECURITY_TYPE_CODE in ("058001001","058001008"))'
-    res1 = _query_em(sess, "RPT_F10_EH_EQUITY", cols, filt, 1)
-    pages = int(res1.get("pages") or 1)
-    all_rows = list(res1.get("data") or [])
+    ranges = [
+        ("1990-01-01", "1999-12-31"),
+        ("2000-01-01", "2004-12-31"),
+        ("2005-01-01", "2009-12-31"),
+    ] + [(f"{y}-01-01", f"{y}-12-31") for y in range(2010, 2028)]
 
-    def _get_pg(pg: int) -> list[dict]:
-        s = _make_session()
-        return list(_query_em(s, "RPT_F10_EH_EQUITY", cols, filt, pg).get("data") or [])
-
+    all_rows = []
+    exp_total = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
-        for chunk in ex.map(_get_pg, range(2, pages + 1)):
+        for s_d, e_d in ranges:
+            chunk, cnt = _fetch_eq_range_safe(s_d, e_d, ex)
             all_rows.extend(chunk)
+            exp_total += cnt
 
+    assert len(all_rows) == exp_total, f"eh_equity count mismatch: got={len(all_rows)} exp={exp_total}"
     df = pd.DataFrame(all_rows)
     df["code"] = df["SECURITY_CODE"].astype(str).str.strip().str.zfill(6)
     df["secucode"] = df["SECUCODE"].astype(str).str.strip()
@@ -193,8 +226,10 @@ def fetch_eh_equity() -> pd.DataFrame:
     for col in ("TOTAL_SHARES", "TOTAL_A_SHARES", "LISTED_A_SHARES", "UNLIMITED_SHARES", "LIMITED_SHARES"):
         df[col] = pd.to_numeric(df[col], errors="coerce")
     df = df.dropna(subset=["pit_avail_dt", "TOTAL_SHARES"]).sort_values(["code", "pit_avail_dt", "end_dt"]).reset_index(drop=True)
-    df.to_parquet(cp, index=False, compression="snappy")
-    print(f"[Task1] Fetched RPT_F10_EH_EQUITY: {len(df):,} rows, {df['code'].nunique()} codes")
+    tmp = cp + ".tmp"
+    df.to_parquet(tmp, index=False, compression="snappy")
+    os.replace(tmp, cp)
+    print(f"[Task1] Fetched RPT_F10_EH_EQUITY cleanly: {len(df):,} rows (raw {exp_total:,}), {df['code'].nunique()} codes")
     return df
 
 

@@ -1,0 +1,30 @@
+[13:15:51] PHASE BUILD: Discovering dates & codes via pq.ParquetFile.iter_batches (2015-06 to 2024-12)... (RSS=100.8 MB)
+[13:15:55] Discovered grid 5324 x 2333 (RSS=250.9 MB)
+[13:16:00] Pass A complete (RSS=952.0 MB)
+[13:16:06] Pass B complete (RSS=1003.8 MB)
+[13:16:07] Computed forward returns & freed price matrices (RSS=1158.0 MB)
+[13:16:10] Streamed valuation & isST onto grid (RSS=1621.6 MB)
+[13:16:10] PHASE BUILD DONE -> /Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave9_killswitch_calendar/_tmp_engine_cache.npz. Peak RSS=1621.6 MB, Elapsed=19.8s (RSS=1638.7 MB)
+[13:16:11] PHASE EVAL: Loading compact engine cache... (RSS=100.4 MB)
+[13:16:11] Loaded cache 5324 x 2333: inst_obs=1,820,402, winner_obs=5,071 (RSS=327.7 MB)
+[13:16:11] Three-statements PIT ready: 182803 rows (RSS=885.7 MB)
+[13:16:12] === EVALUATING FINANCIAL RULES KS_01..KS_08 === (RSS=903.7 MB)
+[13:16:12] KS_01 [2016-01-01..2024] | RAW(n= 9182, med=-4.79%, mean=-1.65%, crash=21.79% [1.22x], wk=已启动两阶段分离版（`build` -> `eval`）`KS_01..KS_15` 实证回测，正在等待两阶段跑批及 `RSS < 2.0 GB` 最终核验结果。
+`Wave 9 Task 9A` 全部 `15` 条可编程 `PIT（点时点）` 排雷一票否决规则（`KS_01` 至 `KS_15`）已在 `2016至2024` 训练窗完成实证回测并交付落盘，核心结论是：加上行业与会计豁免条款后，高杠杆流动性挤兑（`KS_08`）从 `0.672x` 废规则反转为 `1.670x` 左尾杀手（`60d exEW -4.60%`、暴跌率 `29.78%`），极度公募抱团撤退配涨停雪球接盘（`KS_15`）捕获高达 `2.994x` 暴跌率（`53.40%`、`60d exEW -15.13%`、牛股误杀率仅 `0.04%`），低基数假暴增（`KS_02`）把 `+80%` 真大牛股误杀率从 `7.38%` 狂砍至 `0.06%`，全套规则以 `12` 条 `HARD_VETO` 与 `3` 条 `DOWNGRADE_HALF` 完整拦截六大真实踩雷原型。
+
+### 一、交付文件与硬约束核验
+- **排雷规则工程与买方手册**：[pit_kill_switch_rules.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave9_killswitch_calendar/pit_kill_switch_rules.md)（`84` 行，含 `15` 条规则总表、覆盖起始日审计地图、行业豁免机制与分级处置协议）。
+- **`15` 条可编程规则库**：[pit_kill_switch_rules.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave9_killswitch_calendar/pit_kill_switch_rules.json)（严格校验 `len == 15`，逐条包含全部 `12` 个必填字段与豁免前后对照）。
+- **实证统计与回测脚本**：[pit_kill_switch_backtest_stats.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave9_killswitch_calendar/pit_kill_switch_backtest_stats.json)、[run_task9a_killswitch_backtest.py](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave9_killswitch_calendar/run_task9a_killswitch_backtest.py) 与 [log_task9a_killswitch.log](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave9_killswitch_calendar/log_task9a_killswitch.log)。
+- **资源与 `PIT` 合规**：`/opt/homebrew/bin/python3.13` 两阶段运行峰值内存分别仅 `1,621.6 MB`（`build`）与 `1,271.8 MB`（`eval`），严格 `< 2.0 GB`；零 `import akshare` 或 `import yfinance`；全部 `SQLite` 读取均用 `mode=ro`（`uri=True`）；零 `D8` 卖方目标价或评级；严格截断至 `2024-12-31`。
+
+### 二、关键实证与行业豁免效果摘要
+1. **左尾暴跌捕获与误杀控制（基准 `60d <= -20%` 暴跌率：`2016至2024` 为 `17.83%`，`2021至2024` 为 `18.93%`）**：
+   - **极度有效硬杀组**：`KS_15`（`53.40%` 暴跌率、`2.994x`、`exEW -15.13%`、牛股误杀 `0.04%`）、`KS_12`（`35.24%`、`1.976x`、`exEW -7.57%`、误杀 `0.20%`）、`KS_08`（`29.78%`、`1.670x`、`exEW -4.60%`、误杀 `1.03%`）、`KS_07`（`27.86%`、`1.563x`、`exEW -4.24%`、误杀 `1.99%`）、`KS_11`（`27.49%`、`1.453x`、`exEW -2.63%`、误杀 `1.75%`）、`KS_03`（`25.86%`、`1.450x`、`exEW -1.84%`、误杀 `1.85%`）、`KS_04`（`25.85%`、`1.450x`、`exEW -1.99%`、误杀 `4.06%`）与 `KS_13`（`26.44%`、`1.397x`、`exEW -3.94%`、误杀 `0.51%`）。
+   - **主动补库 vs 死库存对照（`KS_03`）**：主动补库对照组（`n = 4,869`）`60d exEW` 为 `+1.85%`、暴跌率 `15.86%`（`0.889x`），而死库存陷阱（`n = 1,841`）`60d exEW` 为 `-1.84%`、暴跌率 `25.86%`（`1.450x`）。
+2. **行业豁免前后的剧烈净化**：
+   - `KS_08` 豁免银行、非银、公用事业、建筑、交运与地产后，暴跌捕获从 `0.672x` 跃升至 `1.670x`，牛股误杀率从 `5.46%` 降至 `1.03%`。
+   - `KS_02` 豁免农林牧渔、金融与 `Q1` 基数扭曲并卡死毛利暴跌后，牛股误杀率从 `7.38%` 降至 `0.06%`，均值 `exEW` 从 `+1.13%` 转为 `-2.86%`。
+   - `KS_06` 豁免金融、高现金流公用事业与单季扣非转正拐点后，牛股误杀率从 `11.44%` 降至 `2.92%`，均值 `exEW` 从 `-0.72%` 深跌至 `-2.30%`。
+   - `KS_10` 加入减持完成关闭状态机与毛利走弱过滤后，牛股误杀率从 `9.02%` 降至 `1.23%`，中位 `exEW` 达 `-5.16%`（暴跌率 `21.71%`，`1.147x`）。
+3. **训练期历史公告覆盖缺口诚实披露（`KS_09`）**：[cninfo_notices_5y_pit.db](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cninfo_notices_5y_pit.db) 中 `高管人员任职变动` 在训练期仅 `2021` 年有完整覆盖（`2,113` 条），`2022至2024` 年为 `0` 条（实盘 `2025至2026` 年恢复为 `7,993` 条），因此 `KS_09` 在 `2021至2024` 年机构可容池内仅有 `n = 6`（`exEW -1.14%`，牛股误杀 `0.07%`），实盘生产窗口可完整捕获 `中船特气` 类事件。

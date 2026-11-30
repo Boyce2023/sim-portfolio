@@ -412,34 +412,71 @@ def _worker_pass2_shards(cutoff: str, shard_dir_s: str, meta_path_s: str, pre_pa
     cm.check_mem_guard("Step0 Pass2 shards")
 
 
-def _worker_pass3_finalize(cutoff: str, tag: str, meta_path_s: str, pre_path_s: str) -> None:
-    meta = json.load(open(meta_path_s, encoding="utf-8"))
-    cal_dates = meta["cal_dates"]
-
+def _worker_pass3a_split(cutoff: str, tag: str, pre_path_s: str, hy_dir_s: str) -> None:
     pre_path = Path(pre_path_s)
-    hy_dir = cm.CACHE_DIR / f"_tmp_hy_{tag}"
+    hy_dir = Path(hy_dir_s)
     if hy_dir.exists():
         shutil.rmtree(hy_dir)
     hy_dir.mkdir(parents=True, exist_ok=True)
 
     bkt_writers: dict[str, pq.ParquetWriter] = {}
     pf = pq.ParquetFile(pre_path)
-    for batch in pf.iter_batches(batch_size=100_000):
+    for batch in pf.iter_batches(batch_size=60_000, use_threads=False):
         bdf = batch.to_pandas()
         yrs = pd.to_numeric(bdf["dt"].str.slice(0, 4), errors="coerce").fillna(2015).astype(int)
-        bkts = ((yrs - 2015) // 3).clip(0, 3).astype(str)
+        bkts = ((yrs - 2015) // 2).clip(0, 5).astype(str)
         for bk, grp in bdf.groupby(bkts, sort=False):
             tbl = pa.Table.from_pandas(grp, preserve_index=False)
             if bk not in bkt_writers:
-                bkt_writers[bk] = pq.ParquetWriter(hy_dir / f"b_{bk}.parquet", tbl.schema, compression="snappy")
+                bkt_writers[bk] = pq.ParquetWriter(hy_dir / f"b_{bk}.parquet", tbl.schema, compression="snappy", use_dictionary=["dt", "c6"])
             bkt_writers[bk].write_table(tbl)
         del bdf
         pa.default_memory_pool().release_unused()
+        gc.collect()
     for w in bkt_writers.values():
         w.close()
-    del bkt_writers
+    del bkt_writers, pf
     pre_path.unlink(missing_ok=True)
     gc.collect()
+    cm.check_mem_guard("Step0 Pass3a split")
+
+
+def _worker_pass3b_bucket(bk: str, hy_dir_s: str) -> None:
+    hy_dir = Path(hy_dir_s)
+    bp = hy_dir / f"b_{bk}.parquet"
+    b_df = pd.read_parquet(bp)
+    b_df["_hy"] = b_df["dt"].str.slice(0, 4) + "_" + np.where(b_df["dt"].str.slice(5, 7) <= "06", "H1", "H2")
+    hy_keys = sorted(b_df["_hy"].unique())
+    stats = []
+    for hy in hy_keys:
+        ydf = b_df[b_df["_hy"] == hy].drop(columns=["_hy"]).sort_values(["dt", "c6"]).reset_index(drop=True)
+        ydf["mcap_pct_t1"] = ydf.groupby("date_idx", sort=False)["mcap_yi_t1"].rank(pct=True, method="average").astype(np.float32)
+        tbl = pa.Table.from_pandas(ydf, preserve_index=False)
+        out_hy = hy_dir / f"hy_{hy}.parquet"
+        pq.write_table(tbl, out_hy, compression="snappy", use_dictionary=["dt", "c6"], row_group_size=120_000)
+        c15 = ydf["c6"].unique().tolist()
+        n_y = int(len(ydf))
+        n_bj = int(((ydf["is_bj"] == 1) & (ydf["dt"] >= "2026-09-09")).sum()) if int(hy[:4]) >= 2021 else 0
+        stats.append({"hy": hy, "file": str(out_hy), "rows": n_y, "bj_post0908": n_bj, "codes": c15})
+        del ydf, tbl
+        pa.default_memory_pool().release_unused()
+    del b_df
+    bp.unlink(missing_ok=True)
+    gc.collect()
+    with open(hy_dir / f"stats_{bk}.json", "w", encoding="utf-8") as f:
+        json.dump(stats, f)
+    cm.check_mem_guard(f"Step0 Pass3b bkt {bk}")
+
+
+def _worker_pass3c_stitch(cutoff: str, tag: str, meta_path_s: str, hy_dir_s: str) -> None:
+    meta = json.load(open(meta_path_s, encoding="utf-8"))
+    cal_dates = meta["cal_dates"]
+    hy_dir = Path(hy_dir_s)
+
+    all_stats = []
+    for sp in sorted(hy_dir.glob("stats_*.json")):
+        all_stats.extend(json.load(open(sp, encoding="utf-8")))
+    all_stats.sort(key=lambda x: x["hy"])
 
     out_path = cm.CACHE_DIR / f"univ_{tag}.parquet"
     audit = {
@@ -448,30 +485,23 @@ def _worker_pass3_finalize(cutoff: str, tag: str, meta_path_s: str, pre_path_s: 
     }
     codes15, codes21 = set(), set()
     final_writer = None
-    for bk in sorted(p.stem.split("_")[1] for p in hy_dir.glob("b_*.parquet")):
-        b_df = pd.read_parquet(hy_dir / f"b_{bk}.parquet")
-        b_df["_hy"] = b_df["dt"].str.slice(0, 4) + "_" + np.where(b_df["dt"].str.slice(5, 7) <= "06", "H1", "H2")
-        hy_keys = sorted(b_df["_hy"].unique())
-        for hy in hy_keys:
-            ydf = b_df[b_df["_hy"] == hy].drop(columns=["_hy"]).sort_values(["dt", "c6"]).reset_index(drop=True)
-            ydf["mcap_pct_t1"] = ydf.groupby("date_idx", sort=False)["mcap_yi_t1"].rank(pct=True, method="average").astype(np.float32)
-            tbl = pa.Table.from_pandas(ydf, preserve_index=False)
-            if final_writer is None:
-                final_writer = pq.ParquetWriter(out_path, tbl.schema, compression="snappy")
-            final_writer.write_table(tbl, row_group_size=150_000)
-            audit["rows_2015_2026"] += int(len(ydf))
-            codes15.update(ydf["c6"].unique())
-            if int(hy[:4]) >= 2021:
-                audit["rows_2021_2026"] += int(len(ydf))
-                codes21.update(ydf["c6"].unique())
-                audit["rows_bj_post0908"] += int(((ydf["is_bj"] == 1) & (ydf["dt"] >= "2026-09-09")).sum())
-            del ydf, tbl
-        del b_df
+    for st in all_stats:
+        tbl = pq.read_table(st["file"])
+        if final_writer is None:
+            final_writer = pq.ParquetWriter(out_path, tbl.schema, compression="snappy", use_dictionary=["dt", "c6"])
+        final_writer.write_table(tbl, row_group_size=120_000)
+        Path(st["file"]).unlink(missing_ok=True)
+        audit["rows_2015_2026"] += st["rows"]
+        codes15.update(st["codes"])
+        if int(st["hy"][:4]) >= 2021:
+            audit["rows_2021_2026"] += st["rows"]
+            codes21.update(st["codes"])
+            audit["rows_bj_post0908"] += st["bj_post0908"]
+        del tbl
         pa.default_memory_pool().release_unused()
         gc.collect()
     if final_writer:
         final_writer.close()
-    shutil.rmtree(hy_dir, ignore_errors=True)
 
     with open(cm.CACHE_DIR / f"cal_{tag}.json", "w", encoding="utf-8") as f:
         json.dump(cal_dates, f)
@@ -480,7 +510,7 @@ def _worker_pass3_finalize(cutoff: str, tag: str, meta_path_s: str, pre_path_s: 
     audit["peak_rss_mb"] = cm.rss_mb()
     with open(cm.CACHE_DIR / f"univ_{tag}_audit.json", "w", encoding="utf-8") as f:
         json.dump(audit, f, indent=2, ensure_ascii=False)
-    cm.check_mem_guard("Step0 Pass3 finalize")
+    cm.check_mem_guard("Step0 Pass3c stitch")
 
 
 def run_step(fn, *args):
@@ -502,6 +532,7 @@ def main():
     shard_dir = cm.CACHE_DIR / f"_tmp_shards_{tag}"
     meta_path = cm.CACHE_DIR / f"_tmp_meta_{tag}.json"
     pre_path = cm.CACHE_DIR / f"_tmp_univ_pre_{tag}.parquet"
+    hy_dir = cm.CACHE_DIR / f"_tmp_hy_{tag}"
 
     print(f"[1C-Step0] Pass 1/3 splitting price parquet for {cutoff}...", flush=True)
     run_step(_worker_pass1_split, cutoff, str(shard_dir), str(meta_path))
@@ -509,7 +540,11 @@ def main():
     run_step(_worker_pass2_shards, cutoff, str(shard_dir), str(meta_path), str(pre_path))
     shutil.rmtree(shard_dir, ignore_errors=True)
     print(f"[1C-Step0] Pass 3/3 ranking & writing sorted universe...", flush=True)
-    run_step(_worker_pass3_finalize, cutoff, tag, str(meta_path), str(pre_path))
+    run_step(_worker_pass3a_split, cutoff, tag, str(pre_path), str(hy_dir))
+    for bk in sorted(p.stem.split("_")[1] for p in hy_dir.glob("b_*.parquet")):
+        run_step(_worker_pass3b_bucket, bk, str(hy_dir))
+    run_step(_worker_pass3c_stitch, cutoff, tag, str(meta_path), str(hy_dir))
+    shutil.rmtree(hy_dir, ignore_errors=True)
     meta_path.unlink(missing_ok=True)
     audit = json.load(open(cm.CACHE_DIR / f"univ_{tag}_audit.json"))
     print(f"[1C-Step0] DONE in {time.time()-t0:.1f}s | {json.dumps(audit, ensure_ascii=False)}", flush=True)

@@ -1,0 +1,12 @@
+{
+  "cutoff_date": "2024-12-31",
+  "n_rows_full": 2891,
+  "n_rows_trunc": 2431,
+  "n_cols_checked": 187,
+  "passed_zero_diff": true,
+  "max_abs_diff": 0.0,
+  "numeric_diff_cols": {},
+  "string_mismatch_cols": {},
+  "t1_usage_spec": "Columns without `_t1` are day T close values (used by backtest_engine which shifts by t-1); `*_t1` columns are pre-shifted for day T 09:30 open execution. Row 2026-11-26 holds close state for 2026-11-27 open.",
+  "peak_rss_mb": 1201.7
+}

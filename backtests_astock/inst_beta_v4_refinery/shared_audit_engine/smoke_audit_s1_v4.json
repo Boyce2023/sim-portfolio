@@ -1,0 +1,2149 @@
+{
+  "config_id": "DUAL_RAIL_25_75_V4_FINAL",
+  "overall_verdict": "WARN",
+  "n_trades": 59,
+  "base_bps": 30,
+  "block_reasons": [],
+  "warn_reasons": [
+    "[c_walk_forward] WARN"
+  ],
+  "modules": {
+    "a_cross_era_industry": {
+      "status": "PASS",
+      "strategy_scope": "s1_policy_bottom_20cm",
+      "active_eras_count": 5,
+      "tmt_trade_share_pct": 49.2,
+      "tmt_pos_pnl_share_pct": 38.4,
+      "sw1_hhi": 0.1479,
+      "sw2_hhi": 0.0738,
+      "top5_sw1_overall": [
+        {
+          "sw1": "电子",
+          "n": 17,
+          "pct": 28.8
+        },
+        {
+          "sw1": "医药生物",
+          "n": 9,
+          "pct": 15.3
+        },
+        {
+          "sw1": "计算机",
+          "n": 7,
+          "pct": 11.9
+        },
+        {
+          "sw1": "电力设备",
+          "n": 6,
+          "pct": 10.2
+        },
+        {
+          "sw1": "美容护理",
+          "n": 5,
+          "pct": 8.5
+        }
+      ],
+      "top5_sw2_overall": [
+        {
+          "sw2": "半导体",
+          "n": 11,
+          "pct": 18.6
+        },
+        {
+          "sw2": "消费电子",
+          "n": 6,
+          "pct": 10.2
+        },
+        {
+          "sw2": "软件开发",
+          "n": 4,
+          "pct": 6.8
+        },
+        {
+          "sw2": "化学制药",
+          "n": 4,
+          "pct": 6.8
+        },
+        {
+          "sw2": "计算机设备",
+          "n": 3,
+          "pct": 5.1
+        }
+      ],
+      "eras": [
+        {
+          "era": "Era1_2016_2017_消费白马",
+          "window": "2016-01-04..2017-12-31",
+          "n_trades": 0,
+          "wr_pct": null,
+          "mean_ret_pct": null,
+          "era_ret_pct": 0.0,
+          "csi300_pct": 8.2,
+          "excess_pct": -8.2,
+          "era_mdd_pct": 0.0,
+          "tmt_share_pct": 0.0,
+          "top3_sw1": [],
+          "top3_sw2": [],
+          "pos_excess_share_pct": 0.0
+        },
+        {
+          "era": "Era2_2019_2020_医药消费",
+          "window": "2019-01-02..2020-12-31",
+          "n_trades": 2,
+          "wr_pct": 100.0,
+          "mean_ret_pct": 6.65,
+          "era_ret_pct": 6.7,
+          "csi300_pct": 73.1,
+          "excess_pct": -66.4,
+          "era_mdd_pct": -11.8,
+          "tmt_share_pct": 0.0,
+          "top3_sw1": [
+            {
+              "sw1": "机械设备",
+              "n": 2,
+              "pct": 100.0
+            }
+          ],
+          "top3_sw2": [
+            {
+              "sw2": "轨交设备Ⅱ",
+              "n": 2,
+              "pct": 100.0
+            }
+          ],
+          "pos_excess_share_pct": 0.0
+        },
+        {
+          "era": "Era3_2021_新能源与周期",
+          "window": "2021-01-04..2021-12-31",
+          "n_trades": 7,
+          "wr_pct": 85.7,
+          "mean_ret_pct": 13.57,
+          "era_ret_pct": 33.2,
+          "csi300_pct": -5.2,
+          "excess_pct": 38.4,
+          "era_mdd_pct": -12.6,
+          "tmt_share_pct": 28.6,
+          "top3_sw1": [
+            {
+              "sw1": "医药生物",
+              "n": 3,
+              "pct": 42.9
+            },
+            {
+              "sw1": "电子",
+              "n": 2,
+              "pct": 28.6
+            },
+            {
+              "sw1": "国防军工",
+              "n": 1,
+              "pct": 14.3
+            }
+          ],
+          "top3_sw2": [
+            {
+              "sw2": "医药生物",
+              "n": 3,
+              "pct": 42.9
+            },
+            {
+              "sw2": "半导体",
+              "n": 2,
+              "pct": 28.6
+            },
+            {
+              "sw2": "航天装备Ⅱ",
+              "n": 1,
+              "pct": 14.3
+            }
+          ],
+          "pos_excess_share_pct": 6.8
+        },
+        {
+          "era": "Era4_2022_煤炭能源",
+          "window": "2022-01-04..2022-12-31",
+          "n_trades": 3,
+          "wr_pct": 100.0,
+          "mean_ret_pct": 111.19,
+          "era_ret_pct": 87.9,
+          "csi300_pct": -21.6,
+          "excess_pct": 109.6,
+          "era_mdd_pct": -3.9,
+          "tmt_share_pct": 0.0,
+          "top3_sw1": [
+            {
+              "sw1": "电力设备",
+              "n": 2,
+              "pct": 66.7
+            },
+            {
+              "sw1": "美容护理",
+              "n": 1,
+              "pct": 33.3
+            }
+          ],
+          "top3_sw2": [
+            {
+              "sw2": "电池",
+              "n": 2,
+              "pct": 66.7
+            },
+            {
+              "sw2": "医疗美容",
+              "n": 1,
+              "pct": 33.3
+            }
+          ],
+          "pos_excess_share_pct": 19.4
+        },
+        {
+          "era": "Era5_2023_红利高股息中特估",
+          "window": "2023-01-03..2023-12-31",
+          "n_trades": 12,
+          "wr_pct": 91.7,
+          "mean_ret_pct": 7.67,
+          "era_ret_pct": 40.4,
+          "csi300_pct": -11.4,
+          "excess_pct": 51.7,
+          "era_mdd_pct": -5.2,
+          "tmt_share_pct": 8.3,
+          "top3_sw1": [
+            {
+              "sw1": "美容护理",
+              "n": 4,
+              "pct": 33.3
+            },
+            {
+              "sw1": "电力设备",
+              "n": 3,
+              "pct": 25.0
+            },
+            {
+              "sw1": "医药生物",
+              "n": 3,
+              "pct": 25.0
+            }
+          ],
+          "top3_sw2": [
+            {
+              "sw2": "化学制药",
+              "n": 3,
+              "pct": 25.0
+            },
+            {
+              "sw2": "其他电源设备Ⅱ",
+              "n": 2,
+              "pct": 16.7
+            },
+            {
+              "sw2": "化妆品",
+              "n": 2,
+              "pct": 16.7
+            }
+          ],
+          "pos_excess_share_pct": 9.1
+        },
+        {
+          "era": "Era6_2024_2026_科技制造",
+          "window": "2024-01-02..2026-11-27",
+          "n_trades": 35,
+          "wr_pct": 80.0,
+          "mean_ret_pct": 11.57,
+          "era_ret_pct": 384.3,
+          "csi300_pct": 18.4,
+          "excess_pct": 365.9,
+          "era_mdd_pct": -35.9,
+          "tmt_share_pct": 74.3,
+          "top3_sw1": [
+            {
+              "sw1": "电子",
+              "n": 14,
+              "pct": 40.0
+            },
+            {
+              "sw1": "计算机",
+              "n": 7,
+              "pct": 20.0
+            },
+            {
+              "sw1": "传媒",
+              "n": 3,
+              "pct": 8.6
+            }
+          ],
+          "top3_sw2": [
+            {
+              "sw2": "半导体",
+              "n": 8,
+              "pct": 22.9
+            },
+            {
+              "sw2": "消费电子",
+              "n": 6,
+              "pct": 17.1
+            },
+            {
+              "sw2": "软件开发",
+              "n": 4,
+              "pct": 11.4
+            }
+          ],
+          "pos_excess_share_pct": 64.7
+        }
+      ],
+      "cross_era_health_gate": {
+        "n_scored": 59,
+        "mean_score": 49.5,
+        "median_score": 48.0,
+        "buckets": {
+          "PASS": {
+            "n_trades": 14,
+            "share_pct": 23.7,
+            "wr_pct": 78.6,
+            "mean_ret_pct": 9.92
+          },
+          "WATCH_REDUCE_HALF": {
+            "n_trades": 22,
+            "share_pct": 37.3,
+            "wr_pct": 77.3,
+            "mean_ret_pct": 9.16
+          },
+          "FAIL_VETO": {
+            "n_trades": 23,
+            "share_pct": 39.0,
+            "wr_pct": 95.7,
+            "mean_ret_pct": 26.01
+          }
+        },
+        "pass_minus_fail_mean_pp": -16.09,
+        "april_guillotine_audit": {
+          "entries_mar20_apr30_cnt": 7,
+          "pure_story_trap_triggered_cnt": 6,
+          "trap_mean_ret_pct": 68.89,
+          "clean_apr_mean_ret_pct": 2.5
+        }
+      },
+      "warnings": [],
+      "blocks": []
+    },
+    "b_calendar_regimes": {
+      "status": "PASS",
+      "by_entry_date": {
+        "EARNINGS_VERIFY_4_8_10": {
+          "n_trades": 18,
+          "share_pct": 30.5,
+          "wr_pct": 88.9,
+          "mean_ret_pct": 30.04,
+          "pl_ratio": 10.2,
+          "sum_alloc_ret_pct": 220.1
+        },
+        "VACUUM_11_3": {
+          "n_trades": 26,
+          "share_pct": 44.1,
+          "wr_pct": 76.9,
+          "mean_ret_pct": 3.91,
+          "pl_ratio": 0.78,
+          "sum_alloc_ret_pct": 46.6
+        },
+        "TRANSITION_5_6_7_9": {
+          "n_trades": 15,
+          "share_pct": 25.4,
+          "wr_pct": 93.3,
+          "mean_ret_pct": 19.76,
+          "pl_ratio": 57.92,
+          "sum_alloc_ret_pct": 105.5
+        }
+      },
+      "by_holding_day_mtm": {
+        "EARNINGS_VERIFY_4_8_10": {
+          "total_days": 649,
+          "active_days": 85,
+          "avg_exposure_pct": 12.7,
+          "cum_ret_pct": 98.3,
+          "csi300_cum_ret_pct": -14.9,
+          "excess_pct": 113.2,
+          "active_day_win_pct": 56.5,
+          "regime_mdd_pct": -12.6
+        },
+        "VACUUM_11_3": {
+          "total_days": 1093,
+          "active_days": 206,
+          "avg_exposure_pct": 15.9,
+          "cum_ret_pct": 98.5,
+          "csi300_cum_ret_pct": 4.7,
+          "excess_pct": 93.8,
+          "active_day_win_pct": 49.5,
+          "regime_mdd_pct": -27.8
+        },
+        "TRANSITION_5_6_7_9": {
+          "total_days": 906,
+          "active_days": 158,
+          "avg_exposure_pct": 14.4,
+          "cum_ret_pct": 372.1,
+          "csi300_cum_ret_pct": 22.5,
+          "excess_pct": 349.6,
+          "active_day_win_pct": 60.8,
+          "regime_mdd_pct": -24.2
+        }
+      },
+      "wave9_four_seasons_entry": {
+        "S1_APR_GUILLOTINE": {
+          "n_trades": 7,
+          "share_pct": 11.9,
+          "wr_pct": 100.0,
+          "mean_ret_pct": 59.41,
+          "pl_ratio": 99.0,
+          "sum_alloc_ret_pct": 145.5
+        },
+        "S2_MIDSUMMER_EA": {
+          "n_trades": 8,
+          "share_pct": 13.6,
+          "wr_pct": 87.5,
+          "mean_ret_pct": 8.5,
+          "pl_ratio": 26.68,
+          "sum_alloc_ret_pct": 30.7
+        },
+        "S3_OCT_SWITCH": {
+          "n_trades": 11,
+          "share_pct": 18.6,
+          "wr_pct": 63.6,
+          "mean_ret_pct": 4.05,
+          "pl_ratio": 1.25,
+          "sum_alloc_ret_pct": 34.4
+        },
+        "S4_VACUUM_SPRING": {
+          "n_trades": 24,
+          "share_pct": 40.7,
+          "wr_pct": 83.3,
+          "mean_ret_pct": 5.52,
+          "pl_ratio": 1.0,
+          "sum_alloc_ret_pct": 62.1
+        },
+        "INTER_SEASON": {
+          "n_trades": 9,
+          "share_pct": 15.3,
+          "wr_pct": 100.0,
+          "mean_ret_pct": 30.87,
+          "pl_ratio": 99.0,
+          "sum_alloc_ret_pct": 99.5
+        }
+      },
+      "wave9_four_seasons_holding_mtm": {
+        "S1_APR_GUILLOTINE": {
+          "total_days": 274,
+          "active_days": 34,
+          "avg_exposure_pct": 12.4,
+          "cum_ret_pct": 49.2,
+          "csi300_cum_ret_pct": 6.6,
+          "excess_pct": 42.6,
+          "active_day_win_pct": 58.8,
+          "regime_mdd_pct": -10.9
+        },
+        "S2_MIDSUMMER_EA": {
+          "total_days": 487,
+          "active_days": 58,
+          "avg_exposure_pct": 9.3,
+          "cum_ret_pct": 45.4,
+          "csi300_cum_ret_pct": 0.2,
+          "excess_pct": 45.3,
+          "active_day_win_pct": 55.2,
+          "regime_mdd_pct": -12.6
+        },
+        "S3_OCT_SWITCH": {
+          "total_days": 252,
+          "active_days": 55,
+          "avg_exposure_pct": 20.3,
+          "cum_ret_pct": 39.5,
+          "csi300_cum_ret_pct": 4.3,
+          "excess_pct": 35.2,
+          "active_day_win_pct": 58.2,
+          "regime_mdd_pct": -10.7
+        },
+        "S4_VACUUM_SPRING": {
+          "total_days": 896,
+          "active_days": 177,
+          "avg_exposure_pct": 16.4,
+          "cum_ret_pct": 50.8,
+          "csi300_cum_ret_pct": -12.5,
+          "excess_pct": 63.2,
+          "active_day_win_pct": 48.0,
+          "regime_mdd_pct": -26.5
+        },
+        "INTER_SEASON": {
+          "total_days": 739,
+          "active_days": 125,
+          "avg_exposure_pct": 14.7,
+          "cum_ret_pct": 307.4,
+          "csi300_cum_ret_pct": 11.9,
+          "excess_pct": 295.5,
+          "active_day_win_pct": 61.6,
+          "regime_mdd_pct": -24.8
+        }
+      },
+      "april_guillotine_audit": {
+        "entries_mar20_apr30_cnt": 7,
+        "pure_story_trap_triggered_cnt": 6,
+        "trap_mean_ret_pct": 68.89,
+        "clean_apr_mean_ret_pct": 2.5
+      },
+      "wave9_seasonal_multipliers": {
+        "S1_APR_GUILLOTINE": {
+          "label": "4月年报一季报死刑季 (4月决断)",
+          "date_ranges_mmdd": [
+            [
+              "03-25",
+              "04-30"
+            ]
+          ],
+          "strategy_overrides": {
+            "S1_PolicyBottom": {
+              "require_ocf_ni_ge": 0.4,
+              "veto_negative_ea": true,
+              "position_scale": 0.75
+            },
+            "S2_SubBetaRotation": {
+              "fundamental_weight_mult": 1.8,
+              "pure_heat_weight_mult": 0.4,
+              "position_scale": 0.85
+            },
+            "S3_MainTrendLeader": {
+              "min_health_score": 70.0,
+              "veto_ret60_pure_story": true,
+              "position_scale": 0.9
+            }
+          }
+        },
+        "S2_MIDSUMMER_EA": {
+          "label": "7-8月中报预增验证季",
+          "date_ranges_mmdd": [
+            [
+              "07-01",
+              "08-31"
+            ]
+          ],
+          "strategy_overrides": {
+            "S1_PolicyBottom": {
+              "position_scale": 1.1,
+              "low_chase_ret20_cap": 0.12
+            },
+            "S2_SubBetaRotation": {
+              "valuation_discipline_mult": 1.5,
+              "conditional_early_pharma_defense": true,
+              "position_scale": 1.0
+            },
+            "S3_MainTrendLeader": {
+              "min_health_score": 65.0,
+              "cap_ps_ttm": 15.0,
+              "position_scale": 0.95
+            }
+          }
+        },
+        "S3_OCT_SWITCH": {
+          "label": "10月三季报估值切换季",
+          "date_ranges_mmdd": [
+            [
+              "10-10",
+              "11-10"
+            ]
+          ],
+          "strategy_overrides": {
+            "S1_PolicyBottom": {
+              "position_scale": 1.0,
+              "avoid_crowded_ret60_ge25": true
+            },
+            "S2_SubBetaRotation": {
+              "lagging_yoy_weight_mult": 0.2,
+              "low_pe_seq_inflection_mult": 1.8,
+              "position_scale": 0.9
+            },
+            "S3_MainTrendLeader": {
+              "min_health_score": 65.0,
+              "veto_ret60_ge25_with_high_yoy": true,
+              "position_scale": 0.85
+            }
+          }
+        },
+        "S4_VACUUM_SPRING": {
+          "label": "11-3月业绩真空与跨年春季躁动期",
+          "date_ranges_mmdd": [
+            [
+              "11-15",
+              "12-31"
+            ],
+            [
+              "01-01",
+              "03-20"
+            ]
+          ],
+          "strategy_overrides": {
+            "S1_PolicyBottom": {
+              "position_scale": 1.15
+            },
+            "S2_SubBetaRotation": {
+              "inst_heat_weight_mult": 1.6,
+              "mainop_2nd_curve_mult": 1.5,
+              "position_scale": 1.1
+            },
+            "S3_MainTrendLeader": {
+              "min_health_score": 65.0,
+              "position_scale": 1.05
+            }
+          }
+        },
+        "INTER_SEASON": {
+          "label": "跨季常规过渡窗 (03-21~03-24, 05-01~06-30, 09-01~10-09)",
+          "date_ranges_mmdd": [
+            [
+              "03-21",
+              "03-24"
+            ],
+            [
+              "05-01",
+              "06-30"
+            ],
+            [
+              "09-01",
+              "10-09"
+            ]
+          ],
+          "strategy_overrides": {}
+        }
+      },
+      "warnings": [],
+      "blocks": []
+    },
+    "c_walk_forward": {
+      "status": "WARN",
+      "years": [
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "wf_ret_pct": 6.79,
+      "wf_csi300_pct": 34.96,
+      "wf_excess_pct": -28.17,
+      "wf_mdd_pct": -28.07,
+      "wf_calmar": 0.03,
+      "wf_sharpe": 0.13,
+      "pos_excess_years": "2/8",
+      "mu_star_cv": 0.0,
+      "max_step_drift": 0.0,
+      "stability_score": 25.0,
+      "fixed_is_comparison": {},
+      "yearly": [
+        {
+          "year": 2019,
+          "train_cutoff": "2018-12-31",
+          "locked_params": {
+            "mu_star": 65.0,
+            "train_sharpe": -0.25
+          },
+          "n_trades": 15,
+          "wr_pct": 51.5,
+          "ret_pct": 27.48,
+          "csi300_pct": 36.07,
+          "excess_pct": -8.59,
+          "mdd_pct": -5.67
+        },
+        {
+          "year": 2020,
+          "train_cutoff": "2019-12-31",
+          "locked_params": {
+            "mu_star": 65.0,
+            "train_sharpe": 0.41
+          },
+          "n_trades": 15,
+          "wr_pct": 52.1,
+          "ret_pct": 0.46,
+          "csi300_pct": 27.21,
+          "excess_pct": -26.75,
+          "mdd_pct": -13.88
+        },
+        {
+          "year": 2021,
+          "train_cutoff": "2020-12-31",
+          "locked_params": {
+            "mu_star": 65.0,
+            "train_sharpe": 0.35
+          },
+          "n_trades": 20,
+          "wr_pct": 50.7,
+          "ret_pct": -9.03,
+          "csi300_pct": -5.2,
+          "excess_pct": -3.83,
+          "mdd_pct": -15.66
+        },
+        {
+          "year": 2022,
+          "train_cutoff": "2021-12-31",
+          "locked_params": {
+            "mu_star": 65.0,
+            "train_sharpe": 0.18
+          },
+          "n_trades": 15,
+          "wr_pct": 46.0,
+          "ret_pct": -1.31,
+          "csi300_pct": -21.63,
+          "excess_pct": 20.32,
+          "mdd_pct": -12.77
+        },
+        {
+          "year": 2023,
+          "train_cutoff": "2022-12-31",
+          "locked_params": {
+            "mu_star": 65.0,
+            "train_sharpe": 0.15
+          },
+          "n_trades": 16,
+          "wr_pct": 38.8,
+          "ret_pct": -10.41,
+          "csi300_pct": -11.38,
+          "excess_pct": 0.96,
+          "mdd_pct": -15.38
+        },
+        {
+          "year": 2024,
+          "train_cutoff": "2023-12-31",
+          "locked_params": {
+            "mu_star": 65.0,
+            "train_sharpe": 0.02
+          },
+          "n_trades": 12,
+          "wr_pct": 51.0,
+          "ret_pct": 8.06,
+          "csi300_pct": 14.68,
+          "excess_pct": -6.62,
+          "mdd_pct": -11.34
+        },
+        {
+          "year": 2025,
+          "train_cutoff": "2024-12-31",
+          "locked_params": {
+            "mu_star": 65.0,
+            "train_sharpe": 0.09
+          },
+          "n_trades": 16,
+          "wr_pct": 54.6,
+          "ret_pct": 13.96,
+          "csi300_pct": 17.66,
+          "excess_pct": -3.7,
+          "mdd_pct": -5.8
+        },
+        {
+          "year": 2026,
+          "train_cutoff": "2025-12-31",
+          "locked_params": {
+            "mu_star": 65.0,
+            "train_sharpe": 0.19
+          },
+          "n_trades": 19,
+          "wr_pct": 44.9,
+          "ret_pct": -15.81,
+          "csi300_pct": -12.24,
+          "excess_pct": -3.56,
+          "mdd_pct": -18.41
+        }
+      ]
+    },
+    "d_parameter_plateau": {
+      "status": "PASS",
+      "plateau_pass": true,
+      "n_points": 19,
+      "pass_count": 19,
+      "pass_rate_pct": 100.0,
+      "base_ret_pct": 1758.5,
+      "min_neighbor_ret_pct": 395.0,
+      "median_neighbor_ret_pct": 1159.7,
+      "min_ret_retention_pct": 25.1,
+      "median_ret_retention_pct": 97.5,
+      "max_wr_drop_pp": 17.5,
+      "cliff_drop_detected": false,
+      "points_sample": [
+        {
+          "leg": "DUAL_RAIL_25_75_V4_FINAL",
+          "param": "DUAL_RAIL_25_75_V4_FINAL:w_sh=20/80",
+          "ret_pct": 2072.3,
+          "wr_pct": 84.7,
+          "anchor_ret_pct": 2010.3,
+          "ret_retent_pct": 103.1,
+          "wr_drop_pp": 0.0,
+          "oos_ex": 419.8,
+          "pass": true
+        },
+        {
+          "leg": "DUAL_RAIL_25_75_V4_FINAL",
+          "param": "DUAL_RAIL_25_75_V4_FINAL:w_sh=30/70",
+          "ret_pct": 1947.8,
+          "wr_pct": 84.7,
+          "anchor_ret_pct": 2010.3,
+          "ret_retent_pct": 96.9,
+          "wr_drop_pp": 0.0,
+          "oos_ex": 389.0,
+          "pass": true
+        },
+        {
+          "leg": "DUAL_RAIL_25_75_V4_FINAL",
+          "param": "DUAL_RAIL_25_75_V4_FINAL:w_sh=35/65",
+          "ret_pct": 1884.9,
+          "wr_pct": 84.7,
+          "anchor_ret_pct": 2010.3,
+          "ret_retent_pct": 93.8,
+          "wr_drop_pp": 0.0,
+          "oos_ex": 374.0,
+          "pass": true
+        },
+        {
+          "leg": "SHIELD_V4",
+          "param": "SHIELD_V4:PLAT_GAP_M15",
+          "ret_pct": 1061.3,
+          "wr_pct": 90.5,
+          "anchor_ret_pct": 1083.7,
+          "ret_retent_pct": 97.9,
+          "wr_drop_pp": 0.0,
+          "oos_ex": 191.8,
+          "pass": true
+        },
+        {
+          "leg": "SHIELD_V4",
+          "param": "SHIELD_V4:PLAT_GAP_P15",
+          "ret_pct": 865.8,
+          "wr_pct": 85.7,
+          "anchor_ret_pct": 1083.7,
+          "ret_retent_pct": 79.9,
+          "wr_drop_pp": 4.8,
+          "oos_ex": 142.7,
+          "pass": true
+        },
+        {
+          "leg": "SHIELD_V4",
+          "param": "SHIELD_V4:PLAT_EXIT_M15",
+          "ret_pct": 1137.3,
+          "wr_pct": 90.5,
+          "anchor_ret_pct": 1083.7,
+          "ret_retent_pct": 104.9,
+          "wr_drop_pp": 0.0,
+          "oos_ex": 210.9,
+          "pass": true
+        },
+        {
+          "leg": "SHIELD_V4",
+          "param": "SHIELD_V4:PLAT_EXIT_P15",
+          "ret_pct": 395.0,
+          "wr_pct": 90.5,
+          "anchor_ret_pct": 1083.7,
+          "ret_retent_pct": 36.4,
+          "wr_drop_pp": 0.0,
+          "oos_ex": 220.5,
+          "pass": true
+        },
+        {
+          "leg": "SHIELD_V4",
+          "param": "SHIELD_V4:PLAT_CHK_9D",
+          "ret_pct": 1488.9,
+          "wr_pct": 87.0,
+          "anchor_ret_pct": 1083.7,
+          "ret_retent_pct": 137.4,
+          "wr_drop_pp": 3.5,
+          "oos_ex": 354.9,
+          "pass": true
+        },
+        {
+          "leg": "SHIELD_V4",
+          "param": "SHIELD_V4:PLAT_CHK_11D",
+          "ret_pct": 808.1,
+          "wr_pct": 81.0,
+          "anchor_ret_pct": 1083.7,
+          "ret_retent_pct": 74.6,
+          "wr_drop_pp": 9.5,
+          "oos_ex": 149.2,
+          "pass": true
+        },
+        {
+          "leg": "SHIELD_V4",
+          "param": "SHIELD_V4:PLAT_W2B_M20",
+          "ret_pct": 938.2,
+          "wr_pct": 90.5,
+          "anchor_ret_pct": 1083.7,
+          "ret_retent_pct": 86.6,
+          "wr_drop_pp": 0.0,
+          "oos_ex": 160.9,
+          "pass": true
+        },
+        {
+          "leg": "SHIELD_V4",
+          "param": "SHIELD_V4:PLAT_W2B_P20",
+          "ret_pct": 1159.7,
+          "wr_pct": 90.0,
+          "anchor_ret_pct": 1083.7,
+          "ret_retent_pct": 107.0,
+          "wr_drop_pp": 0.5,
+          "oos_ex": 216.6,
+          "pass": true
+        },
+        {
+          "leg": "BURST_V4_A",
+          "param": "BURST_V4_A:PLAT_GAP_M15",
+          "ret_pct": 2303.3,
+          "wr_pct": 81.6,
+          "anchor_ret_pct": 2312.0,
+          "ret_retent_pct": 99.6,
+          "wr_drop_pp": 0.0,
+          "oos_ex": 481.8,
+          "pass": true
+        },
+        {
+          "leg": "BURST_V4_A",
+          "param": "BURST_V4_A:PLAT_GAP_P15",
+          "ret_pct": 2312.0,
+          "wr_pct": 81.6,
+          "anchor_ret_pct": 2312.0,
+          "ret_retent_pct": 100.0,
+          "wr_drop_pp": 0.0,
+          "oos_ex": 484.0,
+          "pass": true
+        },
+        {
+          "leg": "BURST_V4_A",
+          "param": "BURST_V4_A:PLAT_EXIT_M15",
+          "ret_pct": 2452.7,
+          "wr_pct": 81.6,
+          "anchor_ret_pct": 2312.0,
+          "ret_retent_pct": 106.1,
+          "wr_drop_pp": 0.0,
+          "oos_ex": 518.0,
+          "pass": true
+        },
+        {
+          "leg": "BURST_V4_A",
+          "param": "BURST_V4_A:PLAT_EXIT_P15",
+          "ret_pct": 1043.8,
+          "wr_pct": 77.5,
+          "anchor_ret_pct": 2312.0,
+          "ret_retent_pct": 45.1,
+          "wr_drop_pp": 4.1,
+          "oos_ex": 484.0,
+          "pass": true
+        },
+        {
+          "leg": "BURST_V4_A",
+          "param": "BURST_V4_A:PLAT_CHK_9D",
+          "ret_pct": 1071.4,
+          "wr_pct": 75.6,
+          "anchor_ret_pct": 2312.0,
+          "ret_retent_pct": 46.3,
+          "wr_drop_pp": 6.0,
+          "oos_ex": 276.5,
+          "pass": true
+        },
+        {
+          "leg": "BURST_V4_A",
+          "param": "BURST_V4_A:PLAT_CHK_11D",
+          "ret_pct": 579.3,
+          "wr_pct": 64.1,
+          "anchor_ret_pct": 2312.0,
+          "ret_retent_pct": 25.1,
+          "wr_drop_pp": 17.5,
+          "oos_ex": 169.6,
+          "pass": true
+        },
+        {
+          "leg": "BURST_V4_A",
+          "param": "BURST_V4_A:PLAT_W2B_M20",
+          "ret_pct": 2254.5,
+          "wr_pct": 81.6,
+          "anchor_ret_pct": 2312.0,
+          "ret_retent_pct": 97.5,
+          "wr_drop_pp": 0.0,
+          "oos_ex": 470.0,
+          "pass": true
+        },
+        {
+          "leg": "BURST_V4_A",
+          "param": "BURST_V4_A:PLAT_W2B_P20",
+          "ret_pct": 2280.0,
+          "wr_pct": 81.6,
+          "anchor_ret_pct": 2312.0,
+          "ret_retent_pct": 98.6,
+          "wr_drop_pp": 0.0,
+          "oos_ex": 476.2,
+          "pass": true
+        }
+      ]
+    },
+    "e_bear_and_valve": {
+      "status": "PASS",
+      "bear_intervals": [
+        {
+          "interval": "Bear1_2018_全年熊市",
+          "window": "2018-01-02..2018-12-28",
+          "n_trades": 0,
+          "ret_pct": 0.0,
+          "csi300_pct": -25.3,
+          "excess_pct": 25.3,
+          "wr_pct": null,
+          "mean_pct": null,
+          "pl_ratio": null,
+          "mdd_pct": 0.0,
+          "calmar": 0.0,
+          "sharpe": 0.0,
+          "avg_exposure_pct": 0.0,
+          "ex_top1_pct": 0.0,
+          "ex_top2_pct": 0.0,
+          "ex_top3_pct": 0.0
+        },
+        {
+          "interval": "Bear2_2022_俄乌加息熊市",
+          "window": "2022-01-04..2022-12-30",
+          "n_trades": 3,
+          "ret_pct": 87.9,
+          "csi300_pct": -21.6,
+          "excess_pct": 109.6,
+          "wr_pct": 100.0,
+          "mean_pct": 111.19,
+          "pl_ratio": 99.0,
+          "mdd_pct": -3.9,
+          "calmar": 22.68,
+          "sharpe": 3.07,
+          "avg_exposure_pct": 14.6,
+          "ex_top1_pct": 16.0,
+          "ex_top2_pct": -18.0,
+          "ex_top3_pct": 0.0
+        },
+        {
+          "interval": "Bear3_2023H2_2024H1_出清熊市",
+          "window": "2023-07-03..2024-06-28",
+          "n_trades": 14,
+          "ret_pct": 78.6,
+          "csi300_pct": -9.9,
+          "excess_pct": 88.5,
+          "wr_pct": 92.9,
+          "mean_pct": 9.85,
+          "pl_ratio": 2.73,
+          "mdd_pct": -12.0,
+          "calmar": 6.65,
+          "sharpe": 2.18,
+          "avg_exposure_pct": 37.3,
+          "ex_top1_pct": 50.7,
+          "ex_top2_pct": 41.9,
+          "ex_top3_pct": 24.4
+        },
+        {
+          "interval": "Bear4_2026Q4_秋急跌调整",
+          "window": "2026-09-01..2026-11-27",
+          "n_trades": 8,
+          "ret_pct": -21.5,
+          "csi300_pct": -12.2,
+          "excess_pct": -9.4,
+          "wr_pct": 25.0,
+          "mean_pct": -6.7,
+          "pl_ratio": 0.57,
+          "mdd_pct": -28.2,
+          "calmar": -2.2,
+          "sharpe": -2.02,
+          "avg_exposure_pct": 50.9,
+          "ex_top1_pct": -23.4,
+          "ex_top2_pct": -24.6,
+          "ex_top3_pct": -23.7
+        }
+      ],
+      "cooling_valve_ablation": {
+        "mode": "COUNTERFACTUAL_V2_FREEZE_CHECK",
+        "trades_entered_during_v2_freeze": 45,
+        "actual_10y_ret_pct": 1758.5,
+        "actual_10y_mdd_pct": -35.9,
+        "actual_10y_calmar": 0.86,
+        "v2_gated_10y_ret_pct": 167.9,
+        "v2_gated_10y_mdd_pct": -11.5,
+        "v2_gated_10y_calmar": 0.82,
+        "mean_bear_mdd_actual_pct": -11.0,
+        "mean_bear_mdd_v2_gated_pct": -2.9,
+        "bull_window_delta_v2_gated_pp": -120.6
+      },
+      "warnings": [],
+      "blocks": []
+    },
+    "f_d15_and_execution": {
+      "status": "PASS",
+      "kline_integrity": {
+        "max_adj_close_div_qfq_diff": 0.0,
+        "delisted_qfq_ne_1_cnt": 0,
+        "max_ret_diff_pct": 3e-05,
+        "recon_mismatches_ge_5bps": 0,
+        "zt_open_violations": 0,
+        "dt_open_violations": 0,
+        "dt_defer_stats": {
+          "deferred_trades_cnt": 0,
+          "max_defer_days": 0
+        },
+        "daily_nav_recon_max_diff": null,
+        "spot_checks": [
+          {
+            "ticker": "688009.SH",
+            "entry_date": "2020-02-05",
+            "exit_date": "2020-03-02",
+            "raw_open_entry": 5.88,
+            "qfq_entry": 1.2536,
+            "rep_ret_pct": 6.652,
+            "recon_ret_pct": 6.652,
+            "diff_bps": 0.0
+          },
+          {
+            "ticker": "688009.SH",
+            "entry_date": "2020-02-05",
+            "exit_date": "2020-03-02",
+            "raw_open_entry": 5.88,
+            "qfq_entry": 1.2536,
+            "rep_ret_pct": 6.652,
+            "recon_ret_pct": 6.652,
+            "diff_bps": 0.0
+          },
+          {
+            "ticker": "688019.SH",
+            "entry_date": "2021-05-26",
+            "exit_date": "2021-06-15",
+            "raw_open_entry": 215.75,
+            "qfq_entry": 4.0385,
+            "rep_ret_pct": 5.259,
+            "recon_ret_pct": 5.259,
+            "diff_bps": 0.0
+          },
+          {
+            "ticker": "300722.SZ",
+            "entry_date": "2021-05-26",
+            "exit_date": "2021-07-02",
+            "raw_open_entry": 45.2,
+            "qfq_entry": 1.6324,
+            "rep_ret_pct": 8.568,
+            "recon_ret_pct": 8.568,
+            "diff_bps": 0.0
+          },
+          {
+            "ticker": "688019.SH",
+            "entry_date": "2021-05-26",
+            "exit_date": "2021-06-15",
+            "raw_open_entry": 215.75,
+            "qfq_entry": 4.0385,
+            "rep_ret_pct": 5.259,
+            "recon_ret_pct": 5.259,
+            "diff_bps": 0.0
+          },
+          {
+            "ticker": "688390.SH",
+            "entry_date": "2021-06-15",
+            "exit_date": "2021-07-23",
+            "raw_open_entry": 262.5,
+            "qfq_entry": 2.7937,
+            "rep_ret_pct": 70.915,
+            "recon_ret_pct": 70.915,
+            "diff_bps": 0.0
+          },
+          {
+            "ticker": "688063.SH",
+            "entry_date": "2022-04-27",
+            "exit_date": "2022-07-11",
+            "raw_open_entry": 151.01,
+            "qfq_entry": 1.4603,
+            "rep_ret_pct": 165.542,
+            "recon_ret_pct": 165.542,
+            "diff_bps": 0.003
+          },
+          {
+            "ticker": "300428.SZ",
+            "entry_date": "2023-02-07",
+            "exit_date": "2023-02-21",
+            "raw_open_entry": 31.28,
+            "qfq_entry": 1.0509,
+            "rep_ret_pct": 3.27,
+            "recon_ret_pct": 3.27,
+            "diff_bps": 0.001
+          },
+          {
+            "ticker": "300957.SZ",
+            "entry_date": "2023-10-30",
+            "exit_date": "2023-11-13",
+            "raw_open_entry": 76.72,
+            "qfq_entry": 1.0468,
+            "rep_ret_pct": 0.766,
+            "recon_ret_pct": 0.766,
+            "diff_bps": 0.0
+          },
+          {
+            "ticker": "300130.SZ",
+            "entry_date": "2024-01-26",
+            "exit_date": "2024-02-19",
+            "raw_open_entry": 20.18,
+            "qfq_entry": 1.0891,
+            "rep_ret_pct": 9.186,
+            "recon_ret_pct": 9.186,
+            "diff_bps": 0.0
+          },
+          {
+            "ticker": "688036.SH",
+            "entry_date": "2024-09-23",
+            "exit_date": "2024-10-08",
+            "raw_open_entry": 86.22,
+            "qfq_entry": 1.0765,
+            "rep_ret_pct": 49.747,
+            "recon_ret_pct": 49.747,
+            "diff_bps": 0.001
+          },
+          {
+            "ticker": "300622.SZ",
+            "entry_date": "2024-10-28",
+            "exit_date": "2024-11-19",
+            "raw_open_entry": 28.1,
+            "qfq_entry": 1.8925,
+            "rep_ret_pct": 60.798,
+            "recon_ret_pct": 60.798,
+            "diff_bps": 0.001
+          }
+        ]
+      },
+      "liquidity_and_auction": {
+        "signal_amt20_checked": 59,
+        "signal_amt20_min_yi": 2.0,
+        "signal_amt20_lt_2yi_cnt": 0,
+        "t1_amt_min_yi": 2.01,
+        "t1_amt_med_yi": 6.44,
+        "imp_50w_med_bps": 22.2,
+        "imp_200w_med_bps": 44.3,
+        "imp_1000w_med_bps": 119.6,
+        "auction_0925_checked": 8,
+        "auction_0925_samples": [
+          {
+            "entry_date": "2026-10-12",
+            "ticker": "300785.SZ",
+            "ts": "09:25:03",
+            "au_price": 35.61,
+            "open_match_wan": 630.0,
+            "t1_amt_yi": 6.43
+          },
+          {
+            "entry_date": "2026-10-12",
+            "ticker": "301269.SZ",
+            "ts": "09:25:06",
+            "au_price": 91.9,
+            "open_match_wan": 553.0,
+            "t1_amt_yi": 16.02
+          },
+          {
+            "entry_date": "2026-10-12",
+            "ticker": "301269.SZ",
+            "ts": "09:25:06",
+            "au_price": 91.9,
+            "open_match_wan": 553.0,
+            "t1_amt_yi": 16.02
+          },
+          {
+            "entry_date": "2026-11-05",
+            "ticker": "301626.SZ",
+            "ts": "09:25:03",
+            "au_price": 215.9,
+            "open_match_wan": 337.0,
+            "t1_amt_yi": 5.42
+          },
+          {
+            "entry_date": "2026-11-05",
+            "ticker": "301626.SZ",
+            "ts": "09:25:03",
+            "au_price": 215.9,
+            "open_match_wan": 337.0,
+            "t1_amt_yi": 5.42
+          },
+          {
+            "entry_date": "2026-11-20",
+            "ticker": "688347.SH",
+            "ts": "09:25:03",
+            "au_price": 197.88,
+            "open_match_wan": 8500.0,
+            "t1_amt_yi": 67.5
+          },
+          {
+            "entry_date": "2026-11-20",
+            "ticker": "688981.SH",
+            "ts": "09:25:06",
+            "au_price": 119.7,
+            "open_match_wan": 7627.0,
+            "t1_amt_yi": 88.28
+          },
+          {
+            "entry_date": "2026-11-20",
+            "ticker": "688172.SH",
+            "ts": "09:25:03",
+            "au_price": 37.03,
+            "open_match_wan": 2468.0,
+            "t1_amt_yi": 13.95
+          }
+        ]
+      },
+      "truncation_20241231": {
+        "status": "PASS",
+        "max_abs_diff": 0.0,
+        "trade_mismatches": 0
+      },
+      "retention_80_vs_30_pct": 88.9,
+      "stress_30_50_80": {
+        "bps_30": {
+          "IS_16_23": {
+            "n_trades": 24,
+            "ret_pct": 274.9,
+            "csi300_pct": -7.9,
+            "excess_pct": 282.8,
+            "wr_pct": 91.7,
+            "mean_pct": 22.25,
+            "pl_ratio": 11.2,
+            "mdd_pct": -12.6,
+            "calmar": 1.43,
+            "sharpe": 1.3,
+            "avg_exposure_pct": 8.3,
+            "ex_top1_pct": 165.1,
+            "ex_top2_pct": 63.6,
+            "ex_top3_pct": 29.9
+          },
+          "OOS_24_26": {
+            "n_trades": 35,
+            "ret_pct": 384.3,
+            "csi300_pct": 18.4,
+            "excess_pct": 365.9,
+            "wr_pct": 80.0,
+            "mean_pct": 11.57,
+            "pl_ratio": 1.77,
+            "mdd_pct": -35.9,
+            "calmar": 2.02,
+            "sharpe": 1.5,
+            "avg_exposure_pct": 30.5,
+            "ex_top1_pct": 291.7,
+            "ex_top2_pct": 169.0,
+            "ex_top3_pct": 126.7
+          },
+          "IS_16_24": {
+            "n_trades": 36,
+            "ret_pct": 1133.1,
+            "csi300_pct": 5.6,
+            "excess_pct": 1127.5,
+            "wr_pct": 91.7,
+            "mean_pct": 23.32,
+            "pl_ratio": 16.04,
+            "mdd_pct": -12.6,
+            "calmar": 2.56,
+            "sharpe": 1.42,
+            "avg_exposure_pct": 11.4,
+            "ex_top1_pct": 772.2,
+            "ex_top2_pct": 438.1,
+            "ex_top3_pct": 327.3
+          },
+          "OOS_25_26": {
+            "n_trades": 23,
+            "ret_pct": 50.7,
+            "csi300_pct": 3.3,
+            "excess_pct": 47.5,
+            "wr_pct": 73.9,
+            "mean_pct": 4.31,
+            "pl_ratio": 0.88,
+            "mdd_pct": -35.9,
+            "calmar": 0.67,
+            "sharpe": 0.76,
+            "avg_exposure_pct": 29.9,
+            "ex_top1_pct": 29.7,
+            "ex_top2_pct": 23.1,
+            "ex_top3_pct": 14.1
+          },
+          "Recent_3Y": {
+            "n_trades": 35,
+            "ret_pct": 384.3,
+            "csi300_pct": 18.4,
+            "excess_pct": 365.9,
+            "wr_pct": 80.0,
+            "mean_pct": 11.57,
+            "pl_ratio": 1.77,
+            "mdd_pct": -35.9,
+            "calmar": 2.02,
+            "sharpe": 1.5,
+            "avg_exposure_pct": 30.5,
+            "ex_top1_pct": 291.7,
+            "ex_top2_pct": 169.0,
+            "ex_top3_pct": 126.7
+          },
+          "Full_10Y": {
+            "n_trades": 59,
+            "ret_pct": 1758.5,
+            "csi300_pct": 9.1,
+            "excess_pct": 1749.5,
+            "wr_pct": 84.7,
+            "mean_pct": 15.91,
+            "pl_ratio": 2.56,
+            "mdd_pct": -35.9,
+            "calmar": 0.86,
+            "sharpe": 1.2,
+            "avg_exposure_pct": 14.6,
+            "ex_top1_pct": 1214.5,
+            "ex_top2_pct": 711.0,
+            "ex_top3_pct": 543.9
+          },
+          "yr2016": {
+            "n_trades": 0,
+            "ret_pct": 0.0,
+            "csi300_pct": -11.2,
+            "excess_pct": 11.2,
+            "wr_pct": null,
+            "mean_pct": null,
+            "pl_ratio": null,
+            "mdd_pct": 0.0,
+            "calmar": 0.0,
+            "sharpe": 0.0,
+            "avg_exposure_pct": 0.0,
+            "ex_top1_pct": 0.0,
+            "ex_top2_pct": 0.0,
+            "ex_top3_pct": 0.0
+          },
+          "yr2017": {
+            "n_trades": 0,
+            "ret_pct": 0.0,
+            "csi300_pct": 21.8,
+            "excess_pct": -21.8,
+            "wr_pct": null,
+            "mean_pct": null,
+            "pl_ratio": null,
+            "mdd_pct": 0.0,
+            "calmar": 0.0,
+            "sharpe": 0.0,
+            "avg_exposure_pct": 0.0,
+            "ex_top1_pct": 0.0,
+            "ex_top2_pct": 0.0,
+            "ex_top3_pct": 0.0
+          },
+          "yr2018": {
+            "n_trades": 0,
+            "ret_pct": 0.0,
+            "csi300_pct": -25.3,
+            "excess_pct": 25.3,
+            "wr_pct": null,
+            "mean_pct": null,
+            "pl_ratio": null,
+            "mdd_pct": 0.0,
+            "calmar": 0.0,
+            "sharpe": 0.0,
+            "avg_exposure_pct": 0.0,
+            "ex_top1_pct": 0.0,
+            "ex_top2_pct": 0.0,
+            "ex_top3_pct": 0.0
+          },
+          "yr2019": {
+            "n_trades": 0,
+            "ret_pct": 0.0,
+            "csi300_pct": 36.1,
+            "excess_pct": -36.1,
+            "wr_pct": null,
+            "mean_pct": null,
+            "pl_ratio": null,
+            "mdd_pct": 0.0,
+            "calmar": 0.0,
+            "sharpe": 0.0,
+            "avg_exposure_pct": 0.0,
+            "ex_top1_pct": 0.0,
+            "ex_top2_pct": 0.0,
+            "ex_top3_pct": 0.0
+          },
+          "yr2020": {
+            "n_trades": 2,
+            "ret_pct": 6.7,
+            "csi300_pct": 27.2,
+            "excess_pct": -20.6,
+            "wr_pct": 100.0,
+            "mean_pct": 6.65,
+            "pl_ratio": 99.0,
+            "mdd_pct": -11.8,
+            "calmar": 0.56,
+            "sharpe": 0.47,
+            "avg_exposure_pct": 7.8,
+            "ex_top1_pct": 1.6,
+            "ex_top2_pct": 0.0,
+            "ex_top3_pct": 0.0
+          },
+          "yr2021": {
+            "n_trades": 7,
+            "ret_pct": 33.2,
+            "csi300_pct": -5.2,
+            "excess_pct": 38.4,
+            "wr_pct": 85.7,
+            "mean_pct": 13.57,
+            "pl_ratio": 43.43,
+            "mdd_pct": -12.6,
+            "calmar": 2.64,
+            "sharpe": 1.5,
+            "avg_exposure_pct": 16.5,
+            "ex_top1_pct": 5.8,
+            "ex_top2_pct": 2.5,
+            "ex_top3_pct": 0.5
+          },
+          "yr2022": {
+            "n_trades": 3,
+            "ret_pct": 87.9,
+            "csi300_pct": -21.6,
+            "excess_pct": 109.6,
+            "wr_pct": 100.0,
+            "mean_pct": 111.19,
+            "pl_ratio": 99.0,
+            "mdd_pct": -3.9,
+            "calmar": 22.68,
+            "sharpe": 3.07,
+            "avg_exposure_pct": 14.6,
+            "ex_top1_pct": 16.0,
+            "ex_top2_pct": -18.0,
+            "ex_top3_pct": 0.0
+          },
+          "yr2023": {
+            "n_trades": 12,
+            "ret_pct": 40.4,
+            "csi300_pct": -11.4,
+            "excess_pct": 51.7,
+            "wr_pct": 91.7,
+            "mean_pct": 7.67,
+            "pl_ratio": 2.18,
+            "mdd_pct": -5.2,
+            "calmar": 7.85,
+            "sharpe": 2.17,
+            "avg_exposure_pct": 27.9,
+            "ex_top1_pct": 18.4,
+            "ex_top2_pct": 11.5,
+            "ex_top3_pct": 2.1
+          },
+          "yr2024": {
+            "n_trades": 12,
+            "ret_pct": 221.3,
+            "csi300_pct": 14.7,
+            "excess_pct": 206.7,
+            "wr_pct": 91.7,
+            "mean_pct": 25.47,
+            "pl_ratio": 66.75,
+            "mdd_pct": -11.5,
+            "calmar": 19.41,
+            "sharpe": 2.61,
+            "avg_exposure_pct": 31.7,
+            "ex_top1_pct": 159.9,
+            "ex_top2_pct": 78.5,
+            "ex_top3_pct": 50.4
+          },
+          "yr2025": {
+            "n_trades": 10,
+            "ret_pct": 51.9,
+            "csi300_pct": 17.7,
+            "excess_pct": 34.2,
+            "wr_pct": 100.0,
+            "mean_pct": 10.0,
+            "pl_ratio": 99.0,
+            "mdd_pct": -10.7,
+            "calmar": 4.86,
+            "sharpe": 1.51,
+            "avg_exposure_pct": 23.9,
+            "ex_top1_pct": 30.8,
+            "ex_top2_pct": 24.1,
+            "ex_top3_pct": 15.0
+          },
+          "yr2026": {
+            "n_trades": 13,
+            "ret_pct": -1.1,
+            "csi300_pct": -12.2,
+            "excess_pct": 11.1,
+            "wr_pct": 53.8,
+            "mean_pct": -0.07,
+            "pl_ratio": 0.85,
+            "mdd_pct": -35.9,
+            "calmar": -0.03,
+            "sharpe": 0.19,
+            "avg_exposure_pct": 35.1,
+            "ex_top1_pct": -13.8,
+            "ex_top2_pct": -17.8,
+            "ex_top3_pct": -19.7
+          }
+        },
+        "bps_50": {
+          "IS_16_23": {
+            "n_trades": 24,
+            "ret_pct": 268.6,
+            "csi300_pct": -7.9,
+            "excess_pct": 276.5,
+            "wr_pct": 91.7,
+            "mean_pct": 22.0,
+            "pl_ratio": 10.18,
+            "mdd_pct": -12.7,
+            "calmar": 1.4,
+            "sharpe": 1.28,
+            "avg_exposure_pct": 8.3,
+            "ex_top1_pct": 160.9,
+            "ex_top2_pct": 61.2,
+            "ex_top3_pct": 28.1
+          },
+          "OOS_24_26": {
+            "n_trades": 35,
+            "ret_pct": 371.2,
+            "csi300_pct": 18.4,
+            "excess_pct": 352.8,
+            "wr_pct": 80.0,
+            "mean_pct": 11.34,
+            "pl_ratio": 1.71,
+            "mdd_pct": -36.5,
+            "calmar": 1.94,
+            "sharpe": 1.48,
+            "avg_exposure_pct": 30.5,
+            "ex_top1_pct": 281.5,
+            "ex_top2_pct": 162.4,
+            "ex_top3_pct": 121.4
+          },
+          "IS_16_24": {
+            "n_trades": 36,
+            "ret_pct": 1100.6,
+            "csi300_pct": 5.6,
+            "excess_pct": 1095.0,
+            "wr_pct": 91.7,
+            "mean_pct": 23.08,
+            "pl_ratio": 14.14,
+            "mdd_pct": -12.7,
+            "calmar": 2.51,
+            "sharpe": 1.41,
+            "avg_exposure_pct": 11.4,
+            "ex_top1_pct": 750.0,
+            "ex_top2_pct": 425.1,
+            "ex_top3_pct": 317.3
+          },
+          "OOS_25_26": {
+            "n_trades": 23,
+            "ret_pct": 48.1,
+            "csi300_pct": 3.3,
+            "excess_pct": 44.8,
+            "wr_pct": 73.9,
+            "mean_pct": 4.1,
+            "pl_ratio": 0.85,
+            "mdd_pct": -36.5,
+            "calmar": 0.63,
+            "sharpe": 0.74,
+            "avg_exposure_pct": 29.9,
+            "ex_top1_pct": 27.7,
+            "ex_top2_pct": 21.2,
+            "ex_top3_pct": 12.4
+          },
+          "Recent_3Y": {
+            "n_trades": 35,
+            "ret_pct": 371.2,
+            "csi300_pct": 18.4,
+            "excess_pct": 352.8,
+            "wr_pct": 80.0,
+            "mean_pct": 11.34,
+            "pl_ratio": 1.71,
+            "mdd_pct": -36.5,
+            "calmar": 1.94,
+            "sharpe": 1.48,
+            "avg_exposure_pct": 30.5,
+            "ex_top1_pct": 281.5,
+            "ex_top2_pct": 162.4,
+            "ex_top3_pct": 121.4
+          },
+          "Full_10Y": {
+            "n_trades": 59,
+            "ret_pct": 1678.0,
+            "csi300_pct": 9.1,
+            "excess_pct": 1668.9,
+            "wr_pct": 84.7,
+            "mean_pct": 15.68,
+            "pl_ratio": 2.47,
+            "mdd_pct": -36.5,
+            "calmar": 0.83,
+            "sharpe": 1.19,
+            "avg_exposure_pct": 14.6,
+            "ex_top1_pct": 1158.7,
+            "ex_top2_pct": 677.6,
+            "ex_top3_pct": 518.0
+          },
+          "yr2016": {
+            "n_trades": 0,
+            "ret_pct": 0.0,
+            "csi300_pct": -11.2,
+            "excess_pct": 11.2,
+            "wr_pct": null,
+            "mean_pct": null,
+            "pl_ratio": null,
+            "mdd_pct": 0.0,
+            "calmar": 0.0,
+            "sharpe": 0.0,
+            "avg_exposure_pct": 0.0,
+            "ex_top1_pct": 0.0,
+            "ex_top2_pct": 0.0,
+            "ex_top3_pct": 0.0
+          },
+          "yr2017": {
+            "n_trades": 0,
+            "ret_pct": 0.0,
+            "csi300_pct": 21.8,
+            "excess_pct": -21.8,
+            "wr_pct": null,
+            "mean_pct": null,
+            "pl_ratio": null,
+            "mdd_pct": 0.0,
+            "calmar": 0.0,
+            "sharpe": 0.0,
+            "avg_exposure_pct": 0.0,
+            "ex_top1_pct": 0.0,
+            "ex_top2_pct": 0.0,
+            "ex_top3_pct": 0.0
+          },
+          "yr2018": {
+            "n_trades": 0,
+            "ret_pct": 0.0,
+            "csi300_pct": -25.3,
+            "excess_pct": 25.3,
+            "wr_pct": null,
+            "mean_pct": null,
+            "pl_ratio": null,
+            "mdd_pct": 0.0,
+            "calmar": 0.0,
+            "sharpe": 0.0,
+            "avg_exposure_pct": 0.0,
+            "ex_top1_pct": 0.0,
+            "ex_top2_pct": 0.0,
+            "ex_top3_pct": 0.0
+          },
+          "yr2019": {
+            "n_trades": 0,
+            "ret_pct": 0.0,
+            "csi300_pct": 36.1,
+            "excess_pct": -36.1,
+            "wr_pct": null,
+            "mean_pct": null,
+            "pl_ratio": null,
+            "mdd_pct": 0.0,
+            "calmar": 0.0,
+            "sharpe": 0.0,
+            "avg_exposure_pct": 0.0,
+            "ex_top1_pct": 0.0,
+            "ex_top2_pct": 0.0,
+            "ex_top3_pct": 0.0
+          },
+          "yr2020": {
+            "n_trades": 2,
+            "ret_pct": 6.4,
+            "csi300_pct": 27.2,
+            "excess_pct": -20.8,
+            "wr_pct": 100.0,
+            "mean_pct": 6.44,
+            "pl_ratio": 99.0,
+            "mdd_pct": -11.8,
+            "calmar": 0.54,
+            "sharpe": 0.45,
+            "avg_exposure_pct": 7.8,
+            "ex_top1_pct": 1.5,
+            "ex_top2_pct": 0.0,
+            "ex_top3_pct": 0.0
+          },
+          "yr2021": {
+            "n_trades": 7,
+            "ret_pct": 32.6,
+            "csi300_pct": -5.2,
+            "excess_pct": 37.8,
+            "wr_pct": 85.7,
+            "mean_pct": 13.35,
+            "pl_ratio": 27.72,
+            "mdd_pct": -12.7,
+            "calmar": 2.58,
+            "sharpe": 1.48,
+            "avg_exposure_pct": 16.5,
+            "ex_top1_pct": 5.4,
+            "ex_top2_pct": 2.2,
+            "ex_top3_pct": 0.3
+          },
+          "yr2022": {
+            "n_trades": 3,
+            "ret_pct": 87.6,
+            "csi300_pct": -21.6,
+            "excess_pct": 109.2,
+            "wr_pct": 100.0,
+            "mean_pct": 110.77,
+            "pl_ratio": 99.0,
+            "mdd_pct": -3.9,
+            "calmar": 22.59,
+            "sharpe": 3.06,
+            "avg_exposure_pct": 14.6,
+            "ex_top1_pct": 15.9,
+            "ex_top2_pct": -18.0,
+            "ex_top3_pct": 0.0
+          },
+          "yr2023": {
+            "n_trades": 12,
+            "ret_pct": 39.2,
+            "csi300_pct": -11.4,
+            "excess_pct": 50.6,
+            "wr_pct": 91.7,
+            "mean_pct": 7.45,
+            "pl_ratio": 2.03,
+            "mdd_pct": -5.4,
+            "calmar": 7.35,
+            "sharpe": 2.12,
+            "avg_exposure_pct": 27.9,
+            "ex_top1_pct": 17.6,
+            "ex_top2_pct": 10.8,
+            "ex_top3_pct": 1.5
+          },
+          "yr2024": {
+            "n_trades": 12,
+            "ret_pct": 218.2,
+            "csi300_pct": 14.7,
+            "excess_pct": 203.5,
+            "wr_pct": 91.7,
+            "mean_pct": 25.22,
+            "pl_ratio": 44.76,
+            "mdd_pct": -11.5,
+            "calmar": 19.13,
+            "sharpe": 2.59,
+            "avg_exposure_pct": 31.7,
+            "ex_top1_pct": 157.6,
+            "ex_top2_pct": 77.2,
+            "ex_top3_pct": 49.5
+          },
+          "yr2025": {
+            "n_trades": 10,
+            "ret_pct": 50.8,
+            "csi300_pct": 17.7,
+            "excess_pct": 33.1,
+            "wr_pct": 100.0,
+            "mean_pct": 9.78,
+            "pl_ratio": 99.0,
+            "mdd_pct": -10.7,
+            "calmar": 4.76,
+            "sharpe": 1.49,
+            "avg_exposure_pct": 23.9,
+            "ex_top1_pct": 30.0,
+            "ex_top2_pct": 23.4,
+            "ex_top3_pct": 14.5
+          },
+          "yr2026": {
+            "n_trades": 13,
+            "ret_pct": -2.1,
+            "csi300_pct": -12.2,
+            "excess_pct": 10.2,
+            "wr_pct": 53.8,
+            "mean_pct": -0.27,
+            "pl_ratio": 0.81,
+            "mdd_pct": -36.5,
+            "calmar": -0.06,
+            "sharpe": 0.16,
+            "avg_exposure_pct": 35.1,
+            "ex_top1_pct": -14.5,
+            "ex_top2_pct": -18.4,
+            "ex_top3_pct": -20.3
+          }
+        },
+        "bps_80": {
+          "IS_16_23": {
+            "n_trades": 24,
+            "ret_pct": 259.3,
+            "csi300_pct": -7.9,
+            "excess_pct": 267.2,
+            "wr_pct": 91.7,
+            "mean_pct": 21.64,
+            "pl_ratio": 8.92,
+            "mdd_pct": -12.8,
+            "calmar": 1.35,
+            "sharpe": 1.26,
+            "avg_exposure_pct": 8.3,
+            "ex_top1_pct": 154.8,
+            "ex_top2_pct": 57.7,
+            "ex_top3_pct": 25.5
+          },
+          "OOS_24_26": {
+            "n_trades": 35,
+            "ret_pct": 352.3,
+            "csi300_pct": 18.4,
+            "excess_pct": 333.8,
+            "wr_pct": 80.0,
+            "mean_pct": 11.01,
+            "pl_ratio": 1.63,
+            "mdd_pct": -37.4,
+            "calmar": 1.83,
+            "sharpe": 1.44,
+            "avg_exposure_pct": 30.5,
+            "ex_top1_pct": 266.7,
+            "ex_top2_pct": 152.9,
+            "ex_top3_pct": 113.6
+          },
+          "IS_16_24": {
+            "n_trades": 36,
+            "ret_pct": 1053.5,
+            "csi300_pct": 5.6,
+            "excess_pct": 1047.8,
+            "wr_pct": 91.7,
+            "mean_pct": 22.71,
+            "pl_ratio": 11.96,
+            "mdd_pct": -12.8,
+            "calmar": 2.43,
+            "sharpe": 1.39,
+            "avg_exposure_pct": 11.4,
+            "ex_top1_pct": 717.7,
+            "ex_top2_pct": 406.1,
+            "ex_top3_pct": 302.8
+          },
+          "OOS_25_26": {
+            "n_trades": 23,
+            "ret_pct": 44.2,
+            "csi300_pct": 3.3,
+            "excess_pct": 41.0,
+            "wr_pct": 73.9,
+            "mean_pct": 3.79,
+            "pl_ratio": 0.8,
+            "mdd_pct": -37.4,
+            "calmar": 0.57,
+            "sharpe": 0.7,
+            "avg_exposure_pct": 29.9,
+            "ex_top1_pct": 24.6,
+            "ex_top2_pct": 18.4,
+            "ex_top3_pct": 10.0
+          },
+          "Recent_3Y": {
+            "n_trades": 35,
+            "ret_pct": 352.3,
+            "csi300_pct": 18.4,
+            "excess_pct": 333.8,
+            "wr_pct": 80.0,
+            "mean_pct": 11.01,
+            "pl_ratio": 1.63,
+            "mdd_pct": -37.4,
+            "calmar": 1.83,
+            "sharpe": 1.44,
+            "avg_exposure_pct": 30.5,
+            "ex_top1_pct": 266.7,
+            "ex_top2_pct": 152.9,
+            "ex_top3_pct": 113.6
+          },
+          "Full_10Y": {
+            "n_trades": 59,
+            "ret_pct": 1563.7,
+            "csi300_pct": 9.1,
+            "excess_pct": 1554.6,
+            "wr_pct": 84.7,
+            "mean_pct": 15.33,
+            "pl_ratio": 2.35,
+            "mdd_pct": -37.4,
+            "calmar": 0.79,
+            "sharpe": 1.16,
+            "avg_exposure_pct": 14.6,
+            "ex_top1_pct": 1079.5,
+            "ex_top2_pct": 629.9,
+            "ex_top3_pct": 481.0
+          },
+          "yr2016": {
+            "n_trades": 0,
+            "ret_pct": 0.0,
+            "csi300_pct": -11.2,
+            "excess_pct": 11.2,
+            "wr_pct": null,
+            "mean_pct": null,
+            "pl_ratio": null,
+            "mdd_pct": 0.0,
+            "calmar": 0.0,
+            "sharpe": 0.0,
+            "avg_exposure_pct": 0.0,
+            "ex_top1_pct": 0.0,
+            "ex_top2_pct": 0.0,
+            "ex_top3_pct": 0.0
+          },
+          "yr2017": {
+            "n_trades": 0,
+            "ret_pct": 0.0,
+            "csi300_pct": 21.8,
+            "excess_pct": -21.8,
+            "wr_pct": null,
+            "mean_pct": null,
+            "pl_ratio": null,
+            "mdd_pct": 0.0,
+            "calmar": 0.0,
+            "sharpe": 0.0,
+            "avg_exposure_pct": 0.0,
+            "ex_top1_pct": 0.0,
+            "ex_top2_pct": 0.0,
+            "ex_top3_pct": 0.0
+          },
+          "yr2018": {
+            "n_trades": 0,
+            "ret_pct": 0.0,
+            "csi300_pct": -25.3,
+            "excess_pct": 25.3,
+            "wr_pct": null,
+            "mean_pct": null,
+            "pl_ratio": null,
+            "mdd_pct": 0.0,
+            "calmar": 0.0,
+            "sharpe": 0.0,
+            "avg_exposure_pct": 0.0,
+            "ex_top1_pct": 0.0,
+            "ex_top2_pct": 0.0,
+            "ex_top3_pct": 0.0
+          },
+          "yr2019": {
+            "n_trades": 0,
+            "ret_pct": 0.0,
+            "csi300_pct": 36.1,
+            "excess_pct": -36.1,
+            "wr_pct": null,
+            "mean_pct": null,
+            "pl_ratio": null,
+            "mdd_pct": 0.0,
+            "calmar": 0.0,
+            "sharpe": 0.0,
+            "avg_exposure_pct": 0.0,
+            "ex_top1_pct": 0.0,
+            "ex_top2_pct": 0.0,
+            "ex_top3_pct": 0.0
+          },
+          "yr2020": {
+            "n_trades": 2,
+            "ret_pct": 6.1,
+            "csi300_pct": 27.2,
+            "excess_pct": -21.1,
+            "wr_pct": 100.0,
+            "mean_pct": 6.12,
+            "pl_ratio": 99.0,
+            "mdd_pct": -11.8,
+            "calmar": 0.52,
+            "sharpe": 0.44,
+            "avg_exposure_pct": 7.8,
+            "ex_top1_pct": 1.5,
+            "ex_top2_pct": 0.0,
+            "ex_top3_pct": 0.0
+          },
+          "yr2021": {
+            "n_trades": 7,
+            "ret_pct": 31.8,
+            "csi300_pct": -5.2,
+            "excess_pct": 36.9,
+            "wr_pct": 85.7,
+            "mean_pct": 13.01,
+            "pl_ratio": 17.75,
+            "mdd_pct": -12.8,
+            "calmar": 2.48,
+            "sharpe": 1.45,
+            "avg_exposure_pct": 16.5,
+            "ex_top1_pct": 4.9,
+            "ex_top2_pct": 1.8,
+            "ex_top3_pct": 0.0
+          },
+          "yr2022": {
+            "n_trades": 3,
+            "ret_pct": 87.0,
+            "csi300_pct": -21.6,
+            "excess_pct": 108.6,
+            "wr_pct": 100.0,
+            "mean_pct": 110.14,
+            "pl_ratio": 99.0,
+            "mdd_pct": -3.9,
+            "calmar": 22.44,
+            "sharpe": 3.06,
+            "avg_exposure_pct": 14.6,
+            "ex_top1_pct": 15.7,
+            "ex_top2_pct": -18.0,
+            "ex_top3_pct": 0.0
+          },
+          "yr2023": {
+            "n_trades": 12,
+            "ret_pct": 37.4,
+            "csi300_pct": -11.4,
+            "excess_pct": 48.8,
+            "wr_pct": 91.7,
+            "mean_pct": 7.13,
+            "pl_ratio": 1.83,
+            "mdd_pct": -5.8,
+            "calmar": 6.51,
+            "sharpe": 2.05,
+            "avg_exposure_pct": 27.9,
+            "ex_top1_pct": 16.4,
+            "ex_top2_pct": 9.8,
+            "ex_top3_pct": 0.7
+          },
+          "yr2024": {
+            "n_trades": 12,
+            "ret_pct": 213.6,
+            "csi300_pct": 14.7,
+            "excess_pct": 198.9,
+            "wr_pct": 91.7,
+            "mean_pct": 24.85,
+            "pl_ratio": 29.76,
+            "mdd_pct": -11.5,
+            "calmar": 18.72,
+            "sharpe": 2.56,
+            "avg_exposure_pct": 31.7,
+            "ex_top1_pct": 154.2,
+            "ex_top2_pct": 75.3,
+            "ex_top3_pct": 48.1
+          },
+          "yr2025": {
+            "n_trades": 10,
+            "ret_pct": 49.0,
+            "csi300_pct": 17.7,
+            "excess_pct": 31.4,
+            "wr_pct": 100.0,
+            "mean_pct": 9.45,
+            "pl_ratio": 99.0,
+            "mdd_pct": -10.7,
+            "calmar": 4.6,
+            "sharpe": 1.45,
+            "avg_exposure_pct": 23.9,
+            "ex_top1_pct": 28.8,
+            "ex_top2_pct": 22.4,
+            "ex_top3_pct": 13.7
+          },
+          "yr2026": {
+            "n_trades": 13,
+            "ret_pct": -3.5,
+            "csi300_pct": -12.2,
+            "excess_pct": 8.7,
+            "wr_pct": 53.8,
+            "mean_pct": -0.57,
+            "pl_ratio": 0.77,
+            "mdd_pct": -37.4,
+            "calmar": -0.11,
+            "sharpe": 0.12,
+            "avg_exposure_pct": 35.1,
+            "ex_top1_pct": -15.6,
+            "ex_top2_pct": -19.4,
+            "ex_top3_pct": -21.1
+          }
+        }
+      },
+      "warnings": [],
+      "blocks": []
+    }
+  },
+  "kill_switch_overlay": {
+    "fundamental_only": {
+      "hard_kill_cnt": 5,
+      "hard_kill_pct": 8.5,
+      "soft_warn_cnt": 5,
+      "killed_mean_ret_pct": -3.21,
+      "clean_mean_ret_pct": 17.68,
+      "hard_rule_hits": {
+        "KS_01_SEVERE": 4,
+        "KS_03": 1,
+        "KS_04": 1,
+        "KS_05": 1
+      }
+    },
+    "full_pit": {
+      "hard_kill_cnt": 5,
+      "hard_kill_pct": 8.5,
+      "soft_warn_cnt": 8,
+      "killed_mean_ret_pct": -3.21,
+      "clean_mean_ret_pct": 17.68,
+      "hard_rule_hits": {
+        "KS_01_SEVERE": 4,
+        "KS_03": 1,
+        "KS_04": 1,
+        "KS_05": 1
+      }
+    }
+  },
+  "elapsed_sec": 8.31,
+  "peak_rss_mb": 878.8
+}

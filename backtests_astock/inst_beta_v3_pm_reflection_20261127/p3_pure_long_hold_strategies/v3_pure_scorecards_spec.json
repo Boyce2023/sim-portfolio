@@ -1,0 +1,374 @@
+{
+  "version": "InstBeta_V3.0_PureLongHold_PriorityRelay",
+  "architecture_fixes": [
+    "彻底废除 5 策略混分 Regime_Router 大杂烩（杜绝 S5 保险/快递污染科技仓位）",
+    "彻底废除 1 天总阀闪灭强制清仓 VALVE_OFF_CASH（V2.1 过去1年 30/36 笔被 1 天闪灭洗飞）",
+    "彻底废除 10 天不到 15% 就换股 E5_SWAP（把胜宏/工业富联/麦格米特提前换飞）",
+    "S5 低波慢牛按 Buwen 指令剔除主力与优先级顺位，全部火力聚焦 S1..S4 + S6_BJ30cm",
+    "每策略独立持有期与宽轨止盈/MA破位状态机，按 V22.0 式冲突日胜率配对排出优先顺位接力开仓"
+  ],
+  "priority_order": [
+    "S2_CycleEnergyAero",
+    "S1_GrowthMainline",
+    "S3_PolicyEvent",
+    "S4_FreshFaceRotation"
+  ],
+  "priority_permutation_pre_oos_audit": [
+    {
+      "order": "S2_CycleEnergyAero > S1_GrowthMainline > S3_PolicyEvent > S4_FreshFaceRotation",
+      "pre_obj": 0.785,
+      "Guard3_ret": 36.22,
+      "IS3_ret": 85.72,
+      "OOS3_ret": 178.93,
+      "Guard1_ret": 63.19,
+      "IS1_ret": 363.57
+    },
+    {
+      "order": "S2_CycleEnergyAero > S1_GrowthMainline > S4_FreshFaceRotation > S3_PolicyEvent",
+      "pre_obj": 0.784,
+      "Guard3_ret": 35.72,
+      "IS3_ret": 85.72,
+      "OOS3_ret": 135.28,
+      "Guard1_ret": 63.19,
+      "IS1_ret": 363.57
+    },
+    {
+      "order": "S2_CycleEnergyAero > S3_PolicyEvent > S1_GrowthMainline > S4_FreshFaceRotation",
+      "pre_obj": 0.781,
+      "Guard3_ret": 36.22,
+      "IS3_ret": 83.27,
+      "OOS3_ret": 178.93,
+      "Guard1_ret": 63.19,
+      "IS1_ret": 344.76
+    },
+    {
+      "order": "S3_PolicyEvent > S2_CycleEnergyAero > S1_GrowthMainline > S4_FreshFaceRotation",
+      "pre_obj": 0.781,
+      "Guard3_ret": 36.22,
+      "IS3_ret": 83.27,
+      "OOS3_ret": 178.93,
+      "Guard1_ret": 63.19,
+      "IS1_ret": 344.76
+    },
+    {
+      "order": "S4_FreshFaceRotation > S2_CycleEnergyAero > S1_GrowthMainline > S3_PolicyEvent",
+      "pre_obj": 0.767,
+      "Guard3_ret": 52.8,
+      "IS3_ret": 61.31,
+      "OOS3_ret": 183.66,
+      "Guard1_ret": -4.25,
+      "IS1_ret": -4.96
+    },
+    {
+      "order": "S4_FreshFaceRotation > S2_CycleEnergyAero > S3_PolicyEvent > S1_GrowthMainline",
+      "pre_obj": 0.767,
+      "Guard3_ret": 52.8,
+      "IS3_ret": 61.31,
+      "OOS3_ret": 183.66,
+      "Guard1_ret": -4.25,
+      "IS1_ret": -4.96
+    },
+    {
+      "order": "S4_FreshFaceRotation > S3_PolicyEvent > S2_CycleEnergyAero > S1_GrowthMainline",
+      "pre_obj": 0.767,
+      "Guard3_ret": 52.8,
+      "IS3_ret": 61.31,
+      "OOS3_ret": 183.66,
+      "Guard1_ret": -4.25,
+      "IS1_ret": -4.96
+    },
+    {
+      "order": "S4_FreshFaceRotation > S1_GrowthMainline > S2_CycleEnergyAero > S3_PolicyEvent",
+      "pre_obj": 0.723,
+      "Guard3_ret": 52.8,
+      "IS3_ret": 40.7,
+      "OOS3_ret": 138.55,
+      "Guard1_ret": -4.25,
+      "IS1_ret": -4.96
+    },
+    {
+      "order": "S4_FreshFaceRotation > S1_GrowthMainline > S3_PolicyEvent > S2_CycleEnergyAero",
+      "pre_obj": 0.723,
+      "Guard3_ret": 52.8,
+      "IS3_ret": 40.7,
+      "OOS3_ret": 138.55,
+      "Guard1_ret": -4.25,
+      "IS1_ret": -4.96
+    },
+    {
+      "order": "S4_FreshFaceRotation > S3_PolicyEvent > S1_GrowthMainline > S2_CycleEnergyAero",
+      "pre_obj": 0.723,
+      "Guard3_ret": 52.8,
+      "IS3_ret": 40.7,
+      "OOS3_ret": 138.55,
+      "Guard1_ret": -4.25,
+      "IS1_ret": -4.96
+    },
+    {
+      "order": "S3_PolicyEvent > S4_FreshFaceRotation > S2_CycleEnergyAero > S1_GrowthMainline",
+      "pre_obj": 0.711,
+      "Guard3_ret": 41.95,
+      "IS3_ret": 61.31,
+      "OOS3_ret": 173.35,
+      "Guard1_ret": 3.64,
+      "IS1_ret": -4.96
+    },
+    {
+      "order": "S3_PolicyEvent > S4_FreshFaceRotation > S1_GrowthMainline > S2_CycleEnergyAero",
+      "pre_obj": 0.667,
+      "Guard3_ret": 41.95,
+      "IS3_ret": 40.7,
+      "OOS3_ret": 129.88,
+      "Guard1_ret": 3.64,
+      "IS1_ret": -4.96
+    },
+    {
+      "order": "S2_CycleEnergyAero > S4_FreshFaceRotation > S1_GrowthMainline > S3_PolicyEvent",
+      "pre_obj": 0.523,
+      "Guard3_ret": 22.27,
+      "IS3_ret": 40.79,
+      "OOS3_ret": 127.14,
+      "Guard1_ret": -13.76,
+      "IS1_ret": 135.39
+    },
+    {
+      "order": "S2_CycleEnergyAero > S4_FreshFaceRotation > S3_PolicyEvent > S1_GrowthMainline",
+      "pre_obj": 0.523,
+      "Guard3_ret": 22.27,
+      "IS3_ret": 40.79,
+      "OOS3_ret": 127.14,
+      "Guard1_ret": -13.76,
+      "IS1_ret": 135.39
+    },
+    {
+      "order": "S1_GrowthMainline > S2_CycleEnergyAero > S3_PolicyEvent > S4_FreshFaceRotation",
+      "pre_obj": 0.519,
+      "Guard3_ret": 7.76,
+      "IS3_ret": 56.06,
+      "OOS3_ret": 69.34,
+      "Guard1_ret": 63.19,
+      "IS1_ret": 416.07
+    },
+    {
+      "order": "S1_GrowthMainline > S2_CycleEnergyAero > S4_FreshFaceRotation > S3_PolicyEvent",
+      "pre_obj": 0.519,
+      "Guard3_ret": 7.36,
+      "IS3_ret": 56.06,
+      "OOS3_ret": 75.12,
+      "Guard1_ret": 63.19,
+      "IS1_ret": 416.07
+    },
+    {
+      "order": "S1_GrowthMainline > S3_PolicyEvent > S2_CycleEnergyAero > S4_FreshFaceRotation",
+      "pre_obj": 0.519,
+      "Guard3_ret": 7.76,
+      "IS3_ret": 56.06,
+      "OOS3_ret": 69.34,
+      "Guard1_ret": 63.19,
+      "IS1_ret": 416.07
+    },
+    {
+      "order": "S3_PolicyEvent > S1_GrowthMainline > S2_CycleEnergyAero > S4_FreshFaceRotation",
+      "pre_obj": 0.516,
+      "Guard3_ret": 7.76,
+      "IS3_ret": 54.01,
+      "OOS3_ret": 69.34,
+      "Guard1_ret": 63.19,
+      "IS1_ret": 395.13
+    },
+    {
+      "order": "S1_GrowthMainline > S3_PolicyEvent > S4_FreshFaceRotation > S2_CycleEnergyAero",
+      "pre_obj": 0.495,
+      "Guard3_ret": 4.41,
+      "IS3_ret": 56.06,
+      "OOS3_ret": 58.71,
+      "Guard1_ret": 81.19,
+      "IS1_ret": 416.07
+    },
+    {
+      "order": "S1_GrowthMainline > S4_FreshFaceRotation > S2_CycleEnergyAero > S3_PolicyEvent",
+      "pre_obj": 0.495,
+      "Guard3_ret": 4.03,
+      "IS3_ret": 56.06,
+      "OOS3_ret": 64.13,
+      "Guard1_ret": 81.19,
+      "IS1_ret": 416.07
+    },
+    {
+      "order": "S1_GrowthMainline > S4_FreshFaceRotation > S3_PolicyEvent > S2_CycleEnergyAero",
+      "pre_obj": 0.495,
+      "Guard3_ret": 4.03,
+      "IS3_ret": 56.06,
+      "OOS3_ret": 64.13,
+      "Guard1_ret": 81.19,
+      "IS1_ret": 416.07
+    },
+    {
+      "order": "S3_PolicyEvent > S1_GrowthMainline > S4_FreshFaceRotation > S2_CycleEnergyAero",
+      "pre_obj": 0.492,
+      "Guard3_ret": 4.41,
+      "IS3_ret": 54.01,
+      "OOS3_ret": 58.71,
+      "Guard1_ret": 81.19,
+      "IS1_ret": 395.13
+    },
+    {
+      "order": "S2_CycleEnergyAero > S3_PolicyEvent > S4_FreshFaceRotation > S1_GrowthMainline",
+      "pre_obj": 0.468,
+      "Guard3_ret": 13.58,
+      "IS3_ret": 40.79,
+      "OOS3_ret": 178.14,
+      "Guard1_ret": -6.65,
+      "IS1_ret": 135.39
+    },
+    {
+      "order": "S3_PolicyEvent > S2_CycleEnergyAero > S4_FreshFaceRotation > S1_GrowthMainline",
+      "pre_obj": 0.468,
+      "Guard3_ret": 13.58,
+      "IS3_ret": 40.79,
+      "OOS3_ret": 178.14,
+      "Guard1_ret": -6.65,
+      "IS1_ret": 135.39
+    }
+  ],
+  "standalone_pre_oos_signal_stats": {
+    "S1_GrowthMainline": {
+      "n_sig_days": 674,
+      "pre24_avg_ret_pct": 4.78,
+      "pre24_win_pct": 41.1,
+      "pre24_payoff": 2.82,
+      "all_avg_ret_pct": 6.88,
+      "all_win_pct": 42.9,
+      "avg_hold_d": 23.1
+    },
+    "S2_CycleEnergyAero": {
+      "n_sig_days": 475,
+      "pre24_avg_ret_pct": 0.03,
+      "pre24_win_pct": 26.3,
+      "pre24_payoff": 2.81,
+      "all_avg_ret_pct": 1.73,
+      "all_win_pct": 31.8,
+      "avg_hold_d": 16.4
+    },
+    "S3_PolicyEvent": {
+      "n_sig_days": 78,
+      "pre24_avg_ret_pct": 8.77,
+      "pre24_win_pct": 57.4,
+      "pre24_payoff": 3.11,
+      "all_avg_ret_pct": 7.48,
+      "all_win_pct": 56.4,
+      "avg_hold_d": 20.2
+    },
+    "S4_FreshFaceRotation": {
+      "n_sig_days": 870,
+      "pre24_avg_ret_pct": 0.9,
+      "pre24_win_pct": 33.0,
+      "pre24_payoff": 2.38,
+      "all_avg_ret_pct": 2.63,
+      "all_win_pct": 34.9,
+      "avg_hold_d": 15.8
+    }
+  },
+  "winning_independent_configs": {
+    "S1_GrowthMainline": {
+      "variant": "S1_MA30_3d_Trail17_f72",
+      "min_score_entry": 72.0,
+      "exit_cfg": {
+        "mode": "LONG_HOLD",
+        "init_stop_days": 10,
+        "init_stop": 0.09,
+        "hard_stop_after": 0.11,
+        "be_arm": 0.2,
+        "be_floor": -0.02,
+        "trail_arm": 0.25,
+        "trail_pct": 0.17,
+        "ma_type": "MA30",
+        "ma_confirm": 3,
+        "ma_min_hold": 15,
+        "use_climax": true,
+        "climax_arm": 0.35,
+        "use_sw2_tide": true,
+        "sw2_min_hold": 12,
+        "bear_guard": "growth_5d",
+        "max_hold": 90
+      }
+    },
+    "S2_CycleEnergyAero": {
+      "variant": "S2_MA20_2d_Trail16_f70",
+      "min_score_entry": 70.0,
+      "exit_cfg": {
+        "mode": "LONG_HOLD",
+        "init_stop_days": 10,
+        "init_stop": 0.09,
+        "hard_stop_after": 0.1,
+        "be_arm": 0.18,
+        "be_floor": -0.02,
+        "trail_arm": 0.25,
+        "trail_pct": 0.16,
+        "ma_type": "MA20",
+        "ma_confirm": 2,
+        "ma_min_hold": 10,
+        "use_climax": true,
+        "climax_arm": 0.3,
+        "use_sw2_tide": true,
+        "sw2_min_hold": 8,
+        "bear_guard": "cycle_5d",
+        "max_hold": 75
+      }
+    },
+    "S3_PolicyEvent": {
+      "variant": "S3_W5_Min20_MA20_AncBrk_f70",
+      "min_score_entry": 70.0,
+      "exit_cfg": {
+        "mode": "POLICY_20D_TREND",
+        "init_stop": 0.09,
+        "min_hold": 20,
+        "max_hold": 40,
+        "trail_arm": 0.25,
+        "trail_pct": 0.16,
+        "use_anchor_brk": true,
+        "gate_col": "gate_s3"
+      }
+    },
+    "S4_FreshFaceRotation": {
+      "variant": "S4_MA20_2d_Trail16_f72",
+      "min_score_entry": 72.0,
+      "exit_cfg": {
+        "mode": "LONG_HOLD",
+        "init_stop_days": 8,
+        "init_stop": 0.085,
+        "hard_stop_after": 0.095,
+        "be_arm": 0.16,
+        "be_floor": -0.02,
+        "trail_arm": 0.24,
+        "trail_pct": 0.16,
+        "ma_type": "MA20",
+        "ma_confirm": 2,
+        "ma_min_hold": 10,
+        "use_climax": true,
+        "climax_arm": 0.3,
+        "use_sw2_tide": true,
+        "sw2_min_hold": 8,
+        "bear_guard": "growth_5d",
+        "max_hold": 45
+      }
+    }
+  },
+  "s6_satellite": "astock2 ib6_v2_engine (sw_a2_ma10_esc + Trail_15pct + bj_escape_lock, 2 slots)",
+  "truncation_2024_12_31_proof": {
+    "cutoff_date": "2024-12-31",
+    "checked_days": 29,
+    "step1_max_abs_diff": 0.0,
+    "scorecards_max_abs_diff": 0.0,
+    "per_strategy_diff": {
+      "S1_GrowthMainline": 0.0,
+      "S2_CycleEnergyAero": 0.0,
+      "S3_PolicyEvent": 0.0,
+      "S4_FreshFaceRotation": 0.0
+    },
+    "top10_order_mismatches": 0,
+    "status": "PASS"
+  },
+  "peak_rss_mb": 795.5,
+  "elapsed_sec": 2.68
+}

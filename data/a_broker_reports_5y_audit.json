@@ -1,0 +1,86 @@
+{
+  "date_range": [
+    "2021-01-01",
+    "2026-11-27"
+  ],
+  "datasets": {
+    "a_broker_reports_5y_pit.parquet": {
+      "qtype": 0,
+      "api_total_hits": 101899,
+      "api_slice_hits_sum": 101899,
+      "deduped_rows": 101899,
+      "completeness_vs_hits": 1.0,
+      "zero_duplicate_info_code": true,
+      "yearly_counts": {
+        "2021": 12937,
+        "2022": 20025,
+        "2023": 22074,
+        "2024": 19934,
+        "2025": 16233,
+        "2026": 10696
+      },
+      "is_first_coverage_count": 14367,
+      "is_first_coverage_pct": 0.140993,
+      "eps_pred_y0_coverage_pct": 0.421368,
+      "eps_pred_y1_coverage_pct": 0.241249,
+      "eps_pred_y2_coverage_pct": 0.092523,
+      "rating_change_dist": {
+        "3": 80551,
+        "2": 14323,
+        "": 5576,
+        "0": 849,
+        "1": 592,
+        "4": 8
+      },
+      "unique_stocks": 4129,
+      "rating_change_label_dist": {
+        "维持": 80551,
+        "首次覆盖": 14323,
+        "无评级": 5576,
+        "调高": 849,
+        "调低": 592,
+        "无变动": 8
+      }
+    },
+    "a_industry_reports_5y_pit.parquet": {
+      "qtype": 1,
+      "api_total_hits": 101841,
+      "api_slice_hits_sum": 101841,
+      "deduped_rows": 101841,
+      "completeness_vs_hits": 1.0,
+      "zero_duplicate_info_code": true,
+      "yearly_counts": {
+        "2021": 11003,
+        "2022": 18322,
+        "2023": 19975,
+        "2024": 19790,
+        "2025": 19773,
+        "2026": 12978
+      },
+      "is_first_coverage_count": 892,
+      "is_first_coverage_pct": 0.008759,
+      "eps_pred_y0_coverage_pct": 0.0,
+      "eps_pred_y1_coverage_pct": 0.0,
+      "eps_pred_y2_coverage_pct": 0.0,
+      "rating_change_dist": {
+        "3": 64085,
+        "4": 21336,
+        "": 15386,
+        "2": 864,
+        "0": 97,
+        "1": 73
+      },
+      "unique_stocks": 0,
+      "rating_change_label_dist": {
+        "维持": 64085,
+        "无变动": 21336,
+        "无评级": 15386,
+        "首次覆盖": 864,
+        "调高": 97,
+        "调低": 73
+      }
+    }
+  },
+  "elapsed_sec": 456.27,
+  "peak_rss_mb": 604.06
+}

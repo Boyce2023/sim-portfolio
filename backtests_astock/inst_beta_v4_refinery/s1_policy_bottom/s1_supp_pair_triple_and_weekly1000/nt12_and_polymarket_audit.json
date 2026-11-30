@@ -1,0 +1,2098 @@
+{
+  "weekly1000_summary": {
+    "n_rows_weekly": 1116,
+    "n_valid_entry_rows": 1115,
+    "purged_future_cols_count": 24,
+    "legal_pit_cols_audited": 1107,
+    "alignment_rule": "strictly entry_date.notna() & (entry_date <= T_signal)",
+    "is_consistent_count": 233,
+    "top_is_consistent_anti26trap_count": 94,
+    "top15_is_consistent_shields": [
+      {
+        "factor": "f3_cn_lpr_5y",
+        "family": "F3_中国宏观痛阈与信贷",
+        "ic_w_is_str_ew20d": 0.1388,
+        "ic_w_oos_str_ew20d": -0.0296,
+        "ic_lad_is_20d": 0.8387,
+        "ic_lad_oos_20d": 0.4288,
+        "ic_dr_is": 0.2369,
+        "ic_dr_oos": 0.3752,
+        "auc_oos_26trap_dir": 0.8333,
+        "WIN_2022_04_26": 4.6,
+        "WIN_2024_02_06": 4.2,
+        "WIN_2024_09_20": 3.85,
+        "WIN_2025_04_07": 3.6,
+        "WIN_2026_04_07": 3.5,
+        "TRAP_2026_10_08": 3.5,
+        "TRAP_2026_11_03": 3.5,
+        "TRAP_2026_11_18": 3.5
+      },
+      {
+        "factor": "f3_cn_ppi_minus_cpi",
+        "family": "F3_中国宏观痛阈与信贷",
+        "ic_w_is_str_ew20d": -0.1326,
+        "ic_w_oos_str_ew20d": -0.2404,
+        "ic_lad_is_20d": -0.3448,
+        "ic_lad_oos_20d": -0.0731,
+        "ic_dr_is": 0.0251,
+        "ic_dr_oos": -0.4311,
+        "auc_oos_26trap_dir": 1.0,
+        "WIN_2022_04_26": 6.8,
+        "WIN_2024_02_06": -2.4,
+        "WIN_2024_09_20": -2.4,
+        "WIN_2025_04_07": -1.5,
+        "WIN_2026_04_07": -2.2,
+        "TRAP_2026_10_08": 3.0,
+        "TRAP_2026_11_03": 4.1,
+        "TRAP_2026_11_18": 5.0
+      },
+      {
+        "factor": "f7_g3_high_erp__x__f4_cn_us_10y_spread_bp",
+        "family": "F7_8大门控体制×核心政策水池交互",
+        "ic_w_is_str_ew20d": 0.0639,
+        "ic_w_oos_str_ew20d": -0.0898,
+        "ic_lad_is_20d": 0.447,
+        "ic_lad_oos_20d": 0.5952,
+        "ic_dr_is": 0.1902,
+        "ic_dr_oos": 0.4654,
+        "auc_oos_26trap_dir": 0.9333,
+        "WIN_2022_04_26": -7.41,
+        "WIN_2024_02_06": -143.46,
+        "WIN_2024_09_20": -158.02,
+        "WIN_2025_04_07": -241.13,
+        "WIN_2026_04_07": -248.91,
+        "TRAP_2026_10_08": -359.3,
+        "TRAP_2026_11_03": -335.67,
+        "TRAP_2026_11_18": -349.68
+      },
+      {
+        "factor": "f7_g3_high_erp__x__f3_cn_ppi_minus_cpi",
+        "family": "F7_8大门控体制×核心政策水池交互",
+        "ic_w_is_str_ew20d": -0.0666,
+        "ic_w_oos_str_ew20d": -0.2368,
+        "ic_lad_is_20d": -0.3579,
+        "ic_lad_oos_20d": -0.0731,
+        "ic_dr_is": 0.1901,
+        "ic_dr_oos": -0.4311,
+        "auc_oos_26trap_dir": 1.0,
+        "WIN_2022_04_26": 6.8,
+        "WIN_2024_02_06": -2.4,
+        "WIN_2024_09_20": -2.4,
+        "WIN_2025_04_07": -1.5,
+        "WIN_2026_04_07": -2.2,
+        "TRAP_2026_10_08": 3.0,
+        "TRAP_2026_11_03": 4.1,
+        "TRAP_2026_11_18": 5.0
+      },
+      {
+        "factor": "f3_cn_ppi_minus_cpi_pct3y",
+        "family": "F3_中国宏观痛阈与信贷",
+        "ic_w_is_str_ew20d": -0.1611,
+        "ic_w_oos_str_ew20d": -0.198,
+        "ic_lad_is_20d": -0.2652,
+        "ic_lad_oos_20d": -0.1809,
+        "ic_dr_is": 0.1108,
+        "ic_dr_oos": -0.5346,
+        "auc_oos_26trap_dir": 0.9667,
+        "WIN_2022_04_26": 0.7308,
+        "WIN_2024_02_06": 0.3462,
+        "WIN_2024_09_20": 0.4936,
+        "WIN_2025_04_07": 0.7564,
+        "WIN_2026_04_07": 0.8205,
+        "TRAP_2026_10_08": 0.9744,
+        "TRAP_2026_11_03": 1.0,
+        "TRAP_2026_11_18": 1.0
+      },
+      {
+        "factor": "wp_inject_total_incl_div_mcap_12m",
+        "family": "F1_水池抽输血",
+        "ic_w_is_str_ew20d": 0.1883,
+        "ic_w_oos_str_ew20d": 0.3152,
+        "ic_lad_is_20d": 0.2265,
+        "ic_lad_oos_20d": 0.3997,
+        "ic_dr_is": -0.2683,
+        "ic_dr_oos": 0.406,
+        "auc_oos_26trap_dir": 0.9667,
+        "WIN_2022_04_26": 3.0422,
+        "WIN_2024_02_06": 3.6951,
+        "WIN_2024_09_20": 4.3144,
+        "WIN_2025_04_07": 4.3615,
+        "WIN_2026_04_07": 2.4064,
+        "TRAP_2026_10_08": 1.631,
+        "TRAP_2026_11_03": 1.588,
+        "TRAP_2026_11_18": 1.7527
+      },
+      {
+        "factor": "f3_cn_ppi_yoy_pct3y",
+        "family": "F3_中国宏观痛阈与信贷",
+        "ic_w_is_str_ew20d": -0.2267,
+        "ic_w_oos_str_ew20d": -0.2085,
+        "ic_lad_is_20d": -0.1688,
+        "ic_lad_oos_20d": -0.2828,
+        "ic_dr_is": 0.1463,
+        "ic_dr_oos": -0.4925,
+        "auc_oos_26trap_dir": 0.9667,
+        "WIN_2022_04_26": 0.7308,
+        "WIN_2024_02_06": 0.1859,
+        "WIN_2024_09_20": 0.3846,
+        "WIN_2025_04_07": 0.5385,
+        "WIN_2026_04_07": 0.9423,
+        "TRAP_2026_10_08": 0.9423,
+        "TRAP_2026_11_03": 1.0,
+        "TRAP_2026_11_18": 1.0
+      },
+      {
+        "factor": "f6_sub_int_w120",
+        "family": "F6_产业部委红绿灯脉冲",
+        "ic_w_is_str_ew20d": 0.163,
+        "ic_w_oos_str_ew20d": 0.3168,
+        "ic_lad_is_20d": 0.2677,
+        "ic_lad_oos_20d": 0.4332,
+        "ic_dr_is": -0.1608,
+        "ic_dr_oos": 0.4528,
+        "auc_oos_26trap_dir": 0.9333,
+        "WIN_2022_04_26": 2.0,
+        "WIN_2024_02_06": 2.0,
+        "WIN_2024_09_20": 14.0,
+        "WIN_2025_04_07": 10.0,
+        "WIN_2026_04_07": 8.0,
+        "TRAP_2026_10_08": 4.0,
+        "TRAP_2026_11_03": 2.0,
+        "TRAP_2026_11_18": 2.0
+      },
+      {
+        "factor": "f3_cn_ppi_yoy_pct5y",
+        "family": "F3_中国宏观痛阈与信贷",
+        "ic_w_is_str_ew20d": -0.2505,
+        "ic_w_oos_str_ew20d": -0.2214,
+        "ic_lad_is_20d": -0.0761,
+        "ic_lad_oos_20d": -0.2631,
+        "ic_dr_is": 0.1155,
+        "ic_dr_oos": -0.5341,
+        "auc_oos_26trap_dir": 1.0,
+        "WIN_2022_04_26": 0.8385,
+        "WIN_2024_02_06": 0.1615,
+        "WIN_2024_09_20": 0.35,
+        "WIN_2025_04_07": 0.3923,
+        "WIN_2026_04_07": 0.6,
+        "TRAP_2026_10_08": 0.7615,
+        "TRAP_2026_11_03": 0.8308,
+        "TRAP_2026_11_18": 0.8385
+      },
+      {
+        "factor": "f3_cn_policy_rate_1y_pct3y",
+        "family": "F3_中国宏观痛阈与信贷",
+        "ic_w_is_str_ew20d": -0.0551,
+        "ic_w_oos_str_ew20d": -0.3621,
+        "ic_lad_is_20d": -0.3292,
+        "ic_lad_oos_20d": -0.6297,
+        "ic_dr_is": -0.1758,
+        "ic_dr_oos": -0.42,
+        "auc_oos_26trap_dir": 1.0,
+        "WIN_2022_04_26": 0.0833,
+        "WIN_2024_02_06": 0.1474,
+        "WIN_2024_09_20": 0.0513,
+        "WIN_2025_04_07": 0.1538,
+        "WIN_2026_04_07": 0.2885,
+        "TRAP_2026_10_08": 0.4551,
+        "TRAP_2026_11_03": 0.4808,
+        "TRAP_2026_11_18": 0.4936
+      },
+      {
+        "factor": "f5_me_exchange_surv_dec30",
+        "family": "F5_顶层会议diff与监管松紧",
+        "ic_w_is_str_ew20d": -0.0169,
+        "ic_w_oos_str_ew20d": -0.055,
+        "ic_lad_is_20d": -0.4778,
+        "ic_lad_oos_20d": -0.3111,
+        "ic_dr_is": -0.2364,
+        "ic_dr_oos": -0.2178,
+        "auc_oos_26trap_dir": 0.9,
+        "WIN_2022_04_26": 0.3932,
+        "WIN_2024_02_06": 0.3922,
+        "WIN_2024_09_20": 0.1569,
+        "WIN_2025_04_07": 1.0472,
+        "WIN_2026_04_07": 0.1031,
+        "TRAP_2026_10_08": 0.1035,
+        "TRAP_2026_11_03": 1.214,
+        "TRAP_2026_11_18": 3.5204
+      },
+      {
+        "factor": "f3_cn_corp_real_rate_ppi_pct3y",
+        "family": "F3_中国宏观痛阈与信贷",
+        "ic_w_is_str_ew20d": 0.2172,
+        "ic_w_oos_str_ew20d": 0.1811,
+        "ic_lad_is_20d": 0.1057,
+        "ic_lad_oos_20d": 0.2273,
+        "ic_dr_is": -0.1702,
+        "ic_dr_oos": 0.4436,
+        "auc_oos_26trap_dir": 1.0,
+        "WIN_2022_04_26": 0.2821,
+        "WIN_2024_02_06": 0.8397,
+        "WIN_2024_09_20": 0.6218,
+        "WIN_2025_04_07": 0.4872,
+        "WIN_2026_04_07": 0.0256,
+        "TRAP_2026_10_08": 0.0769,
+        "TRAP_2026_11_03": 0.0192,
+        "TRAP_2026_11_18": 0.0064
+      },
+      {
+        "factor": "f5_me_exchange_surv_w30",
+        "family": "F5_顶层会议diff与监管松紧",
+        "ic_w_is_str_ew20d": -0.0893,
+        "ic_w_oos_str_ew20d": -0.1076,
+        "ic_lad_is_20d": -0.3256,
+        "ic_lad_oos_20d": -0.3725,
+        "ic_dr_is": -0.2697,
+        "ic_dr_oos": -0.2629,
+        "auc_oos_26trap_dir": 0.95,
+        "WIN_2022_04_26": 1.0,
+        "WIN_2024_02_06": 0.0,
+        "WIN_2024_09_20": 0.0,
+        "WIN_2025_04_07": 1.0,
+        "WIN_2026_04_07": 0.0,
+        "TRAP_2026_10_08": 0.0,
+        "TRAP_2026_11_03": 2.0,
+        "TRAP_2026_11_18": 4.0
+      },
+      {
+        "factor": "f3_pain_ppi_deflation",
+        "family": "F3_中国宏观痛阈与信贷",
+        "ic_w_is_str_ew20d": 0.1064,
+        "ic_w_oos_str_ew20d": 0.2964,
+        "ic_lad_is_20d": 0.3097,
+        "ic_lad_oos_20d": 0.4574,
+        "ic_dr_is": -0.2843,
+        "ic_dr_oos": 0.5667,
+        "auc_oos_26trap_dir": 0.9333,
+        "WIN_2022_04_26": 0.0,
+        "WIN_2024_02_06": 1.0,
+        "WIN_2024_09_20": 1.0,
+        "WIN_2025_04_07": 1.0,
+        "WIN_2026_04_07": 1.0,
+        "TRAP_2026_10_08": 0.0,
+        "TRAP_2026_11_03": 0.0,
+        "TRAP_2026_11_18": 0.0
+      },
+      {
+        "factor": "f3_cn_corp_real_rate_ppi_pct5y",
+        "family": "F3_中国宏观痛阈与信贷",
+        "ic_w_is_str_ew20d": 0.2433,
+        "ic_w_oos_str_ew20d": 0.2088,
+        "ic_lad_is_20d": 0.0511,
+        "ic_lad_oos_20d": 0.1581,
+        "ic_dr_is": -0.1094,
+        "ic_dr_oos": 0.437,
+        "auc_oos_26trap_dir": 1.0,
+        "WIN_2022_04_26": 0.1692,
+        "WIN_2024_02_06": 0.8346,
+        "WIN_2024_09_20": 0.5731,
+        "WIN_2025_04_07": 0.5423,
+        "WIN_2026_04_07": 0.35,
+        "TRAP_2026_10_08": 0.2308,
+        "TRAP_2026_11_03": 0.1808,
+        "TRAP_2026_11_18": 0.15
+      }
+    ]
+  },
+  "ladder_s1_f616_total_days": 60,
+  "active_cr_plus_2s_total_days": 293,
+  "nt12_coverage_vs_ladder": {
+    "F145_raw_netflow_ge100": {
+      "raw_days": 74,
+      "episodes_dedup": 28,
+      "covered_same_day": 10,
+      "covered_pm5d_ladder": 13,
+      "covered_pct_pm5d": 46.4,
+      "covered_in_active_window": 13,
+      "missed_pm5d_episodes": [
+        {
+          "date": "2020-07-06",
+          "csi300_20d_pct": 0.82,
+          "s1_pool_20d_pct": 2.19,
+          "s1_pool_10d_pct": 0.92,
+          "in_active_entry": false
+        },
+        {
+          "date": "2023-08-07",
+          "csi300_20d_pct": -3.53,
+          "s1_pool_20d_pct": -11.25,
+          "s1_pool_10d_pct": -12.98,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-03-05",
+          "csi300_20d_pct": 0.62,
+          "s1_pool_20d_pct": 9.74,
+          "s1_pool_10d_pct": 5.87,
+          "in_active_entry": true
+        },
+        {
+          "date": "2024-04-29",
+          "csi300_20d_pct": -0.54,
+          "s1_pool_20d_pct": -6.19,
+          "s1_pool_10d_pct": -4.69,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-07-16",
+          "csi300_20d_pct": -4.62,
+          "s1_pool_20d_pct": -5.87,
+          "s1_pool_10d_pct": -5.0,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-07-30",
+          "csi300_20d_pct": -1.94,
+          "s1_pool_20d_pct": -14.81,
+          "s1_pool_10d_pct": -4.11,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-08-15",
+          "csi300_20d_pct": -5.03,
+          "s1_pool_20d_pct": -9.56,
+          "s1_pool_10d_pct": -9.73,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-11-05",
+          "csi300_20d_pct": -2.55,
+          "s1_pool_20d_pct": -2.56,
+          "s1_pool_10d_pct": -2.23,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-12-10",
+          "csi300_20d_pct": -5.2,
+          "s1_pool_20d_pct": -18.87,
+          "s1_pool_10d_pct": -9.21,
+          "in_active_entry": false
+        },
+        {
+          "date": "2025-10-31",
+          "csi300_20d_pct": -2.1,
+          "s1_pool_20d_pct": -6.07,
+          "s1_pool_10d_pct": -5.29,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-06-01",
+          "csi300_20d_pct": 2.31,
+          "s1_pool_20d_pct": -16.13,
+          "s1_pool_10d_pct": -11.0,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-07-07",
+          "csi300_20d_pct": -5.29,
+          "s1_pool_20d_pct": -7.81,
+          "s1_pool_10d_pct": -10.33,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-07-27",
+          "csi300_20d_pct": -1.76,
+          "s1_pool_20d_pct": -1.82,
+          "s1_pool_10d_pct": 5.85,
+          "in_active_entry": true
+        },
+        {
+          "date": "2026-08-19",
+          "csi300_20d_pct": -3.24,
+          "s1_pool_20d_pct": -16.04,
+          "s1_pool_10d_pct": -11.68,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-10-23",
+          "csi300_20d_pct": -3.61,
+          "s1_pool_20d_pct": -19.08,
+          "s1_pool_10d_pct": -2.74,
+          "in_active_entry": false
+        }
+      ],
+      "nt12_csv_verdict": "有效核心因子",
+      "nt12_csv_main_win_pct": 55.1,
+      "nt12_csv_main_mean_pct": 1.26,
+      "nt12_csv_oos_win_pct": 60.3
+    },
+    "F146_purity_wflow_ge90": {
+      "raw_days": 57,
+      "episodes_dedup": 25,
+      "covered_same_day": 8,
+      "covered_pm5d_ladder": 15,
+      "covered_pct_pm5d": 60.0,
+      "covered_in_active_window": 13,
+      "missed_pm5d_episodes": [
+        {
+          "date": "2020-07-06",
+          "csi300_20d_pct": 0.82,
+          "s1_pool_20d_pct": 2.19,
+          "s1_pool_10d_pct": 0.92,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-03-05",
+          "csi300_20d_pct": 0.62,
+          "s1_pool_20d_pct": 9.74,
+          "s1_pool_10d_pct": 5.87,
+          "in_active_entry": true
+        },
+        {
+          "date": "2024-07-16",
+          "csi300_20d_pct": -4.62,
+          "s1_pool_20d_pct": -5.87,
+          "s1_pool_10d_pct": -5.0,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-07-31",
+          "csi300_20d_pct": -4.93,
+          "s1_pool_20d_pct": -13.02,
+          "s1_pool_10d_pct": -7.49,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-08-28",
+          "csi300_20d_pct": 17.51,
+          "s1_pool_20d_pct": null,
+          "s1_pool_10d_pct": null,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-11-05",
+          "csi300_20d_pct": -2.55,
+          "s1_pool_20d_pct": -2.56,
+          "s1_pool_10d_pct": -2.23,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-12-10",
+          "csi300_20d_pct": -5.2,
+          "s1_pool_20d_pct": -18.87,
+          "s1_pool_10d_pct": -9.21,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-06-01",
+          "csi300_20d_pct": 2.31,
+          "s1_pool_20d_pct": -16.13,
+          "s1_pool_10d_pct": -11.0,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-07-27",
+          "csi300_20d_pct": -1.76,
+          "s1_pool_20d_pct": -1.82,
+          "s1_pool_10d_pct": 5.85,
+          "in_active_entry": true
+        },
+        {
+          "date": "2026-08-19",
+          "csi300_20d_pct": -3.24,
+          "s1_pool_20d_pct": -16.04,
+          "s1_pool_10d_pct": -11.68,
+          "in_active_entry": false
+        }
+      ],
+      "nt12_csv_verdict": "有效核心因子",
+      "nt12_csv_main_win_pct": 59.6,
+      "nt12_csv_main_mean_pct": 1.41,
+      "nt12_csv_oos_win_pct": 66.7
+    },
+    "F147_510300_ge35_or_spk23": {
+      "raw_days": 137,
+      "episodes_dedup": 60,
+      "covered_same_day": 12,
+      "covered_pm5d_ladder": 24,
+      "covered_pct_pm5d": 40.0,
+      "covered_in_active_window": 20,
+      "missed_pm5d_episodes": [
+        {
+          "date": "2016-01-05",
+          "csi300_20d_pct": -15.83,
+          "s1_pool_20d_pct": -23.54,
+          "s1_pool_10d_pct": -12.83,
+          "in_active_entry": false
+        },
+        {
+          "date": "2016-02-22",
+          "csi300_20d_pct": 3.67,
+          "s1_pool_20d_pct": 2.72,
+          "s1_pool_10d_pct": -5.78,
+          "in_active_entry": false
+        },
+        {
+          "date": "2016-04-13",
+          "csi300_20d_pct": -5.96,
+          "s1_pool_20d_pct": -16.33,
+          "s1_pool_10d_pct": -9.3,
+          "in_active_entry": true
+        },
+        {
+          "date": "2016-05-31",
+          "csi300_20d_pct": -0.51,
+          "s1_pool_20d_pct": 4.59,
+          "s1_pool_10d_pct": -1.13,
+          "in_active_entry": false
+        },
+        {
+          "date": "2016-08-15",
+          "csi300_20d_pct": -4.06,
+          "s1_pool_20d_pct": -7.19,
+          "s1_pool_10d_pct": -1.67,
+          "in_active_entry": false
+        },
+        {
+          "date": "2017-04-19",
+          "csi300_20d_pct": -1.43,
+          "s1_pool_20d_pct": -9.61,
+          "s1_pool_10d_pct": -1.8,
+          "in_active_entry": false
+        },
+        {
+          "date": "2017-05-25",
+          "csi300_20d_pct": 5.34,
+          "s1_pool_20d_pct": 3.79,
+          "s1_pool_10d_pct": -2.1,
+          "in_active_entry": false
+        },
+        {
+          "date": "2017-10-09",
+          "csi300_20d_pct": 3.59,
+          "s1_pool_20d_pct": -6.47,
+          "s1_pool_10d_pct": -1.05,
+          "in_active_entry": false
+        },
+        {
+          "date": "2017-11-15",
+          "csi300_20d_pct": -0.31,
+          "s1_pool_20d_pct": -12.44,
+          "s1_pool_10d_pct": -8.46,
+          "in_active_entry": false
+        },
+        {
+          "date": "2017-12-21",
+          "csi300_20d_pct": 5.2,
+          "s1_pool_20d_pct": -2.46,
+          "s1_pool_10d_pct": 3.44,
+          "in_active_entry": false
+        },
+        {
+          "date": "2018-07-03",
+          "csi300_20d_pct": 3.86,
+          "s1_pool_20d_pct": -0.2,
+          "s1_pool_10d_pct": 2.75,
+          "in_active_entry": false
+        },
+        {
+          "date": "2019-02-25",
+          "csi300_20d_pct": 0.85,
+          "s1_pool_20d_pct": 11.17,
+          "s1_pool_10d_pct": 11.08,
+          "in_active_entry": false
+        },
+        {
+          "date": "2019-12-17",
+          "csi300_20d_pct": 3.34,
+          "s1_pool_20d_pct": 1.37,
+          "s1_pool_10d_pct": -0.53,
+          "in_active_entry": false
+        },
+        {
+          "date": "2020-07-06",
+          "csi300_20d_pct": 0.82,
+          "s1_pool_20d_pct": 2.19,
+          "s1_pool_10d_pct": 0.92,
+          "in_active_entry": false
+        },
+        {
+          "date": "2020-09-18",
+          "csi300_20d_pct": -1.49,
+          "s1_pool_20d_pct": -0.68,
+          "s1_pool_10d_pct": 6.57,
+          "in_active_entry": false
+        },
+        {
+          "date": "2020-12-31",
+          "csi300_20d_pct": 2.76,
+          "s1_pool_20d_pct": -8.58,
+          "s1_pool_10d_pct": -2.04,
+          "in_active_entry": false
+        },
+        {
+          "date": "2021-12-09",
+          "csi300_20d_pct": -4.64,
+          "s1_pool_20d_pct": -9.47,
+          "s1_pool_10d_pct": -3.6,
+          "in_active_entry": false
+        },
+        {
+          "date": "2022-03-15",
+          "csi300_20d_pct": 2.7,
+          "s1_pool_20d_pct": -15.93,
+          "s1_pool_10d_pct": 2.0,
+          "in_active_entry": false
+        },
+        {
+          "date": "2022-06-15",
+          "csi300_20d_pct": 0.62,
+          "s1_pool_20d_pct": 3.89,
+          "s1_pool_10d_pct": 10.1,
+          "in_active_entry": false
+        },
+        {
+          "date": "2022-09-16",
+          "csi300_20d_pct": -5.1,
+          "s1_pool_20d_pct": null,
+          "s1_pool_10d_pct": null,
+          "in_active_entry": false
+        },
+        {
+          "date": "2022-11-11",
+          "csi300_20d_pct": 4.14,
+          "s1_pool_20d_pct": 1.42,
+          "s1_pool_10d_pct": -4.02,
+          "in_active_entry": false
+        },
+        {
+          "date": "2023-03-17",
+          "csi300_20d_pct": 4.46,
+          "s1_pool_20d_pct": 10.07,
+          "s1_pool_10d_pct": 5.64,
+          "in_active_entry": false
+        },
+        {
+          "date": "2023-07-25",
+          "csi300_20d_pct": -4.0,
+          "s1_pool_20d_pct": -8.05,
+          "s1_pool_10d_pct": -0.69,
+          "in_active_entry": false
+        },
+        {
+          "date": "2023-08-09",
+          "csi300_20d_pct": -4.05,
+          "s1_pool_20d_pct": -8.65,
+          "s1_pool_10d_pct": -10.83,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-03-05",
+          "csi300_20d_pct": 0.62,
+          "s1_pool_20d_pct": 9.74,
+          "s1_pool_10d_pct": 5.87,
+          "in_active_entry": true
+        },
+        {
+          "date": "2024-07-17",
+          "csi300_20d_pct": -5.22,
+          "s1_pool_20d_pct": -3.99,
+          "s1_pool_10d_pct": 1.9,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-08-28",
+          "csi300_20d_pct": 17.51,
+          "s1_pool_20d_pct": null,
+          "s1_pool_10d_pct": null,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-12-10",
+          "csi300_20d_pct": -5.2,
+          "s1_pool_20d_pct": -18.87,
+          "s1_pool_10d_pct": -9.21,
+          "in_active_entry": false
+        },
+        {
+          "date": "2025-06-25",
+          "csi300_20d_pct": 4.14,
+          "s1_pool_20d_pct": 1.54,
+          "s1_pool_10d_pct": -3.18,
+          "in_active_entry": false
+        },
+        {
+          "date": "2025-10-31",
+          "csi300_20d_pct": -2.1,
+          "s1_pool_20d_pct": -6.07,
+          "s1_pool_10d_pct": -5.29,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-01-14",
+          "csi300_20d_pct": -0.04,
+          "s1_pool_20d_pct": -10.07,
+          "s1_pool_10d_pct": -6.46,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-01-28",
+          "csi300_20d_pct": -2.36,
+          "s1_pool_20d_pct": 3.39,
+          "s1_pool_10d_pct": -2.59,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-03-23",
+          "csi300_20d_pct": 6.56,
+          "s1_pool_20d_pct": -9.95,
+          "s1_pool_10d_pct": -13.95,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-04-30",
+          "csi300_20d_pct": 1.31,
+          "s1_pool_20d_pct": -4.98,
+          "s1_pool_10d_pct": 9.04,
+          "in_active_entry": true
+        },
+        {
+          "date": "2026-06-15",
+          "csi300_20d_pct": -1.98,
+          "s1_pool_20d_pct": -10.94,
+          "s1_pool_10d_pct": 0.95,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-08-19",
+          "csi300_20d_pct": -3.24,
+          "s1_pool_20d_pct": -16.04,
+          "s1_pool_10d_pct": -11.68,
+          "in_active_entry": false
+        }
+      ],
+      "nt12_csv_verdict": "已证伪无效或陷阱",
+      "nt12_csv_main_win_pct": 51.2,
+      "nt12_csv_main_mean_pct": 0.78,
+      "nt12_csv_oos_win_pct": 60.0
+    },
+    "F148_golden_wflow80_dd8": {
+      "raw_days": 32,
+      "episodes_dedup": 11,
+      "covered_same_day": 3,
+      "covered_pm5d_ladder": 8,
+      "covered_pct_pm5d": 72.7,
+      "covered_in_active_window": 5,
+      "missed_pm5d_episodes": [
+        {
+          "date": "2024-07-30",
+          "csi300_20d_pct": -1.94,
+          "s1_pool_20d_pct": -14.81,
+          "s1_pool_10d_pct": -4.11,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-08-15",
+          "csi300_20d_pct": -5.03,
+          "s1_pool_20d_pct": -9.56,
+          "s1_pool_10d_pct": -9.73,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-08-19",
+          "csi300_20d_pct": -3.24,
+          "s1_pool_20d_pct": -16.04,
+          "s1_pool_10d_pct": -11.68,
+          "in_active_entry": false
+        }
+      ],
+      "nt12_csv_verdict": "有效核心因子",
+      "nt12_csv_main_win_pct": 60.7,
+      "nt12_csv_main_mean_pct": 3.11,
+      "nt12_csv_oos_win_pct": 73.9
+    },
+    "F149_etf21_medspk22_dn_lsh": {
+      "raw_days": 17,
+      "episodes_dedup": 11,
+      "covered_same_day": 4,
+      "covered_pm5d_ladder": 7,
+      "covered_pct_pm5d": 63.6,
+      "covered_in_active_window": 7,
+      "missed_pm5d_episodes": [
+        {
+          "date": "2016-01-08",
+          "csi300_20d_pct": -12.55,
+          "s1_pool_20d_pct": -17.76,
+          "s1_pool_10d_pct": -8.89,
+          "in_active_entry": false
+        },
+        {
+          "date": "2016-08-16",
+          "csi300_20d_pct": -3.91,
+          "s1_pool_20d_pct": -11.2,
+          "s1_pool_10d_pct": -4.38,
+          "in_active_entry": false
+        },
+        {
+          "date": "2019-02-26",
+          "csi300_20d_pct": 1.13,
+          "s1_pool_20d_pct": -1.95,
+          "s1_pool_10d_pct": 0.8,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-01-14",
+          "csi300_20d_pct": -0.04,
+          "s1_pool_20d_pct": -10.07,
+          "s1_pool_10d_pct": -6.46,
+          "in_active_entry": false
+        }
+      ],
+      "nt12_csv_verdict": "有效核心因子",
+      "nt12_csv_main_win_pct": 68.6,
+      "nt12_csv_main_mean_pct": 2.48,
+      "nt12_csv_oos_win_pct": 81.0
+    },
+    "F150_official_12plus_ann": {
+      "raw_days": 13,
+      "episodes_dedup": 11,
+      "covered_same_day": 4,
+      "covered_pm5d_ladder": 6,
+      "covered_pct_pm5d": 54.5,
+      "covered_in_active_window": 7,
+      "missed_pm5d_episodes": [
+        {
+          "date": "2016-03-30",
+          "csi300_20d_pct": -2.34,
+          "s1_pool_20d_pct": -6.55,
+          "s1_pool_10d_pct": 2.4,
+          "in_active_entry": true
+        },
+        {
+          "date": "2023-10-11",
+          "csi300_20d_pct": -2.56,
+          "s1_pool_20d_pct": 0.13,
+          "s1_pool_10d_pct": -11.44,
+          "in_active_entry": false
+        },
+        {
+          "date": "2023-12-01",
+          "csi300_20d_pct": -1.57,
+          "s1_pool_20d_pct": -3.35,
+          "s1_pool_10d_pct": 4.93,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-11-25",
+          "csi300_20d_pct": 2.57,
+          "s1_pool_20d_pct": -7.12,
+          "s1_pool_10d_pct": 3.73,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-12-31",
+          "csi300_20d_pct": -2.23,
+          "s1_pool_20d_pct": -4.25,
+          "s1_pool_10d_pct": -5.57,
+          "in_active_entry": false
+        }
+      ],
+      "nt12_csv_verdict": "已证伪无效或陷阱",
+      "nt12_csv_main_win_pct": 50.0,
+      "nt12_csv_main_mean_pct": 1.21,
+      "nt12_csv_oos_win_pct": 70.0
+    },
+    "F151_t1_ge75_t2_lt15": {
+      "raw_days": 19,
+      "episodes_dedup": 7,
+      "covered_same_day": 1,
+      "covered_pm5d_ladder": 1,
+      "covered_pct_pm5d": 14.3,
+      "covered_in_active_window": 1,
+      "missed_pm5d_episodes": [
+        {
+          "date": "2020-07-07",
+          "csi300_20d_pct": 1.47,
+          "s1_pool_20d_pct": -4.49,
+          "s1_pool_10d_pct": -5.37,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-01-16",
+          "csi300_20d_pct": 4.84,
+          "s1_pool_20d_pct": -16.8,
+          "s1_pool_10d_pct": -19.96,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-07-16",
+          "csi300_20d_pct": -4.62,
+          "s1_pool_20d_pct": -5.87,
+          "s1_pool_10d_pct": -5.0,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-07-30",
+          "csi300_20d_pct": -1.94,
+          "s1_pool_20d_pct": -14.81,
+          "s1_pool_10d_pct": -4.11,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-08-21",
+          "csi300_20d_pct": -3.67,
+          "s1_pool_20d_pct": -4.19,
+          "s1_pool_10d_pct": -1.81,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-10-20",
+          "csi300_20d_pct": -4.09,
+          "s1_pool_20d_pct": -8.84,
+          "s1_pool_10d_pct": -9.3,
+          "in_active_entry": false
+        }
+      ],
+      "nt12_csv_verdict": "条件或弱有效因子",
+      "nt12_csv_main_win_pct": 53.8,
+      "nt12_csv_main_mean_pct": -1.66,
+      "nt12_csv_oos_win_pct": 55.6
+    },
+    "F152_t1_ge50_t2_ge25_sync": {
+      "raw_days": 52,
+      "episodes_dedup": 25,
+      "covered_same_day": 7,
+      "covered_pm5d_ladder": 12,
+      "covered_pct_pm5d": 48.0,
+      "covered_in_active_window": 10,
+      "missed_pm5d_episodes": [
+        {
+          "date": "2021-03-09",
+          "csi300_20d_pct": 0.62,
+          "s1_pool_20d_pct": -8.53,
+          "s1_pool_10d_pct": -7.66,
+          "in_active_entry": false
+        },
+        {
+          "date": "2021-12-20",
+          "csi300_20d_pct": -1.24,
+          "s1_pool_20d_pct": 44.57,
+          "s1_pool_10d_pct": 15.74,
+          "in_active_entry": false
+        },
+        {
+          "date": "2023-08-07",
+          "csi300_20d_pct": -3.53,
+          "s1_pool_20d_pct": -11.25,
+          "s1_pool_10d_pct": -12.98,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-03-05",
+          "csi300_20d_pct": 0.62,
+          "s1_pool_20d_pct": 9.74,
+          "s1_pool_10d_pct": 5.87,
+          "in_active_entry": true
+        },
+        {
+          "date": "2024-07-17",
+          "csi300_20d_pct": -5.22,
+          "s1_pool_20d_pct": -3.99,
+          "s1_pool_10d_pct": 1.9,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-08-15",
+          "csi300_20d_pct": -5.03,
+          "s1_pool_20d_pct": -9.56,
+          "s1_pool_10d_pct": -9.73,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-08-29",
+          "csi300_20d_pct": 35.94,
+          "s1_pool_20d_pct": 67.21,
+          "s1_pool_10d_pct": 2.04,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-11-05",
+          "csi300_20d_pct": -2.55,
+          "s1_pool_20d_pct": -2.56,
+          "s1_pool_10d_pct": -2.23,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-12-10",
+          "csi300_20d_pct": -5.2,
+          "s1_pool_20d_pct": -18.87,
+          "s1_pool_10d_pct": -9.21,
+          "in_active_entry": false
+        },
+        {
+          "date": "2025-10-31",
+          "csi300_20d_pct": -2.1,
+          "s1_pool_20d_pct": -6.07,
+          "s1_pool_10d_pct": -5.29,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-06-08",
+          "csi300_20d_pct": 1.29,
+          "s1_pool_20d_pct": -13.6,
+          "s1_pool_10d_pct": -3.66,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-08-03",
+          "csi300_20d_pct": 1.13,
+          "s1_pool_20d_pct": 3.44,
+          "s1_pool_10d_pct": 8.92,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-08-19",
+          "csi300_20d_pct": -3.24,
+          "s1_pool_20d_pct": -16.04,
+          "s1_pool_10d_pct": -11.68,
+          "in_active_entry": false
+        }
+      ],
+      "nt12_csv_verdict": "有效核心因子",
+      "nt12_csv_main_win_pct": 81.8,
+      "nt12_csv_main_mean_pct": 3.14,
+      "nt12_csv_oos_win_pct": 80.6
+    },
+    "F153_tapering_stop": {
+      "raw_days": 6,
+      "episodes_dedup": 6,
+      "covered_same_day": 1,
+      "covered_pm5d_ladder": 5,
+      "covered_pct_pm5d": 83.3,
+      "covered_in_active_window": 5,
+      "missed_pm5d_episodes": [
+        {
+          "date": "2024-09-02",
+          "csi300_20d_pct": 22.01,
+          "s1_pool_20d_pct": 51.02,
+          "s1_pool_10d_pct": -6.45,
+          "in_active_entry": false
+        }
+      ],
+      "nt12_csv_verdict": "已证伪无效或陷阱",
+      "nt12_csv_main_win_pct": 33.3,
+      "nt12_csv_main_mean_pct": 0.07,
+      "nt12_csv_oos_win_pct": 40.0
+    },
+    "F154_purity_outflow_le_m80": {
+      "raw_days": 62,
+      "episodes_dedup": 18,
+      "covered_same_day": 1,
+      "covered_pm5d_ladder": 5,
+      "covered_pct_pm5d": 27.8,
+      "covered_in_active_window": 7,
+      "missed_pm5d_episodes": [
+        {
+          "date": "2024-11-12",
+          "csi300_20d_pct": -1.76,
+          "s1_pool_20d_pct": -5.78,
+          "s1_pool_10d_pct": -9.21,
+          "in_active_entry": false
+        },
+        {
+          "date": "2024-12-13",
+          "csi300_20d_pct": -5.14,
+          "s1_pool_20d_pct": -26.93,
+          "s1_pool_10d_pct": -19.45,
+          "in_active_entry": false
+        },
+        {
+          "date": "2025-02-17",
+          "csi300_20d_pct": 1.76,
+          "s1_pool_20d_pct": -0.52,
+          "s1_pool_10d_pct": -4.06,
+          "in_active_entry": true
+        },
+        {
+          "date": "2025-03-10",
+          "csi300_20d_pct": -7.31,
+          "s1_pool_20d_pct": -20.35,
+          "s1_pool_10d_pct": 3.11,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-01-15",
+          "csi300_20d_pct": -1.78,
+          "s1_pool_20d_pct": -7.97,
+          "s1_pool_10d_pct": -10.58,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-01-29",
+          "csi300_20d_pct": -2.6,
+          "s1_pool_20d_pct": -13.31,
+          "s1_pool_10d_pct": 0.17,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-02-13",
+          "csi300_20d_pct": -5.68,
+          "s1_pool_20d_pct": -14.53,
+          "s1_pool_10d_pct": -7.01,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-04-23",
+          "csi300_20d_pct": 3.55,
+          "s1_pool_20d_pct": -5.93,
+          "s1_pool_10d_pct": 1.98,
+          "in_active_entry": true
+        },
+        {
+          "date": "2026-05-12",
+          "csi300_20d_pct": -3.38,
+          "s1_pool_20d_pct": -15.52,
+          "s1_pool_10d_pct": -7.6,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-05-26",
+          "csi300_20d_pct": 0.2,
+          "s1_pool_20d_pct": -5.29,
+          "s1_pool_10d_pct": -12.09,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-06-09",
+          "csi300_20d_pct": 0.45,
+          "s1_pool_20d_pct": -4.48,
+          "s1_pool_10d_pct": 3.27,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-06-24",
+          "csi300_20d_pct": -4.36,
+          "s1_pool_20d_pct": -16.02,
+          "s1_pool_10d_pct": -2.64,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-08-05",
+          "csi300_20d_pct": -1.1,
+          "s1_pool_20d_pct": 7.15,
+          "s1_pool_10d_pct": 5.95,
+          "in_active_entry": false
+        }
+      ],
+      "nt12_csv_verdict": "有效核心因子",
+      "nt12_csv_main_win_pct": 63.5,
+      "nt12_csv_main_mean_pct": -1.54,
+      "nt12_csv_oos_win_pct": 65.0
+    },
+    "F155_510300_outflow_le_m30": {
+      "raw_days": 43,
+      "episodes_dedup": 14,
+      "covered_same_day": 0,
+      "covered_pm5d_ladder": 2,
+      "covered_pct_pm5d": 14.3,
+      "covered_in_active_window": 4,
+      "missed_pm5d_episodes": [
+        {
+          "date": "2024-11-11",
+          "csi300_20d_pct": -0.95,
+          "s1_pool_20d_pct": -10.49,
+          "s1_pool_10d_pct": -14.14,
+          "in_active_entry": false
+        },
+        {
+          "date": "2025-02-24",
+          "csi300_20d_pct": 0.11,
+          "s1_pool_20d_pct": -6.24,
+          "s1_pool_10d_pct": -2.77,
+          "in_active_entry": true
+        },
+        {
+          "date": "2025-03-10",
+          "csi300_20d_pct": -7.31,
+          "s1_pool_20d_pct": -20.35,
+          "s1_pool_10d_pct": 3.11,
+          "in_active_entry": false
+        },
+        {
+          "date": "2025-11-04",
+          "csi300_20d_pct": -0.16,
+          "s1_pool_20d_pct": 0.04,
+          "s1_pool_10d_pct": 0.06,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-01-15",
+          "csi300_20d_pct": -1.78,
+          "s1_pool_20d_pct": -7.97,
+          "s1_pool_10d_pct": -10.58,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-01-29",
+          "csi300_20d_pct": -2.6,
+          "s1_pool_20d_pct": -13.31,
+          "s1_pool_10d_pct": 0.17,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-02-13",
+          "csi300_20d_pct": -5.68,
+          "s1_pool_20d_pct": -14.53,
+          "s1_pool_10d_pct": -7.01,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-04-30",
+          "csi300_20d_pct": 1.31,
+          "s1_pool_20d_pct": -4.98,
+          "s1_pool_10d_pct": 9.04,
+          "in_active_entry": true
+        },
+        {
+          "date": "2026-05-20",
+          "csi300_20d_pct": 0.61,
+          "s1_pool_20d_pct": -14.45,
+          "s1_pool_10d_pct": -15.23,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-06-17",
+          "csi300_20d_pct": -5.18,
+          "s1_pool_20d_pct": -11.72,
+          "s1_pool_10d_pct": 6.97,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-07-03",
+          "csi300_20d_pct": -6.3,
+          "s1_pool_20d_pct": -20.03,
+          "s1_pool_10d_pct": -21.28,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-08-12",
+          "csi300_20d_pct": -3.54,
+          "s1_pool_20d_pct": -1.97,
+          "s1_pool_10d_pct": -3.88,
+          "in_active_entry": false
+        }
+      ],
+      "nt12_csv_verdict": "有效核心因子",
+      "nt12_csv_main_win_pct": 60.7,
+      "nt12_csv_main_mean_pct": -1.84,
+      "nt12_csv_oos_win_pct": 65.1
+    },
+    "F156_5d_outflow_le_m250_hi": {
+      "raw_days": 34,
+      "episodes_dedup": 6,
+      "covered_same_day": 0,
+      "covered_pm5d_ladder": 1,
+      "covered_pct_pm5d": 16.7,
+      "covered_in_active_window": 2,
+      "missed_pm5d_episodes": [
+        {
+          "date": "2024-11-12",
+          "csi300_20d_pct": -1.76,
+          "s1_pool_20d_pct": -5.78,
+          "s1_pool_10d_pct": -9.21,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-01-15",
+          "csi300_20d_pct": -1.78,
+          "s1_pool_20d_pct": -7.97,
+          "s1_pool_10d_pct": -10.58,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-04-22",
+          "csi300_20d_pct": 1.75,
+          "s1_pool_20d_pct": 10.44,
+          "s1_pool_10d_pct": 6.57,
+          "in_active_entry": true
+        },
+        {
+          "date": "2026-05-11",
+          "csi300_20d_pct": -4.46,
+          "s1_pool_20d_pct": -18.27,
+          "s1_pool_10d_pct": -8.74,
+          "in_active_entry": false
+        },
+        {
+          "date": "2026-06-23",
+          "csi300_20d_pct": -3.87,
+          "s1_pool_20d_pct": -18.56,
+          "s1_pool_10d_pct": -6.96,
+          "in_active_entry": false
+        }
+      ],
+      "nt12_csv_verdict": "条件或弱有效因子",
+      "nt12_csv_main_win_pct": 56.5,
+      "nt12_csv_main_mean_pct": -1.11,
+      "nt12_csv_oos_win_pct": 58.2
+    }
+  },
+  "nt_official_2016plus_events": [
+    {
+      "event_id": "NT_009",
+      "event_date": "2016-03-30",
+      "title": "工中交浦发年报披露外管局梧桐树投资平台现身四大行及金融股股东",
+      "covered_pm5d_by_Ladder": false,
+      "nearest_ladder_dates": [],
+      "in_active_entry_pm2d": true,
+      "csi300_20d_pct": -2.34,
+      "s1_pool_20d_pct": -6.55
+    },
+    {
+      "event_id": "NT_010",
+      "event_date": "2023-10-11",
+      "title": "中央汇金时隔八年再度增持工农中建四大行并拟未来6个月继续增持",
+      "covered_pm5d_by_Ladder": false,
+      "nearest_ladder_dates": [],
+      "in_active_entry_pm2d": false,
+      "csi300_20d_pct": -2.56,
+      "s1_pool_20d_pct": 0.13
+    },
+    {
+      "event_id": "NT_011",
+      "event_date": "2023-10-23",
+      "title": "中央汇金官网公告当日买入ETF并宣布将在未来继续增持",
+      "covered_pm5d_by_Ladder": true,
+      "nearest_ladder_dates": [
+        "2023-10-27"
+      ],
+      "in_active_entry_pm2d": false,
+      "csi300_20d_pct": 3.05,
+      "s1_pool_20d_pct": -2.3
+    },
+    {
+      "event_id": "NT_012",
+      "event_date": "2023-12-01",
+      "title": "中国国新午后公告旗下国新投资增持中证国新央企科技类指数基金并继续增持",
+      "covered_pm5d_by_Ladder": false,
+      "nearest_ladder_dates": [],
+      "in_active_entry_pm2d": false,
+      "csi300_20d_pct": -1.57,
+      "s1_pool_20d_pct": -3.35
+    },
+    {
+      "event_id": "NT_013",
+      "event_date": "2024-02-06",
+      "title": "中央汇金盘初宣布扩大ETF增持范围并持续加大力度扩大规模",
+      "covered_pm5d_by_Ladder": true,
+      "nearest_ladder_dates": [
+        "2024-02-02",
+        "2024-02-06",
+        "2024-02-07",
+        "2024-02-08",
+        "2024-02-19"
+      ],
+      "in_active_entry_pm2d": true,
+      "csi300_20d_pct": 7.78,
+      "s1_pool_20d_pct": 23.65
+    },
+    {
+      "event_id": "NT_014",
+      "event_date": "2024-09-24",
+      "title": "央行宣布创设5000亿互换便利与增持再贷款，同日诚通诚旸增持央企ETF",
+      "covered_pm5d_by_Ladder": true,
+      "nearest_ladder_dates": [
+        "2024-09-20",
+        "2024-09-24",
+        "2024-09-25",
+        "2024-09-26",
+        "2024-09-27"
+      ],
+      "in_active_entry_pm2d": true,
+      "csi300_20d_pct": 14.7,
+      "s1_pool_20d_pct": 45.57
+    },
+    {
+      "event_id": "NT_015",
+      "event_date": "2024-10-18",
+      "title": "央行10:31宣布正式启动首批证券基金保险公司互换便利SFISF操作（申请超2000亿）",
+      "covered_pm5d_by_Ladder": true,
+      "nearest_ladder_dates": [
+        "2024-10-11",
+        "2024-10-14",
+        "2024-10-15",
+        "2024-10-18",
+        "2024-10-21",
+        "2024-10-22",
+        "2024-10-23"
+      ],
+      "in_active_entry_pm2d": true,
+      "csi300_20d_pct": 0.89,
+      "s1_pool_20d_pct": 8.0
+    },
+    {
+      "event_id": "NT_016",
+      "event_date": "2024-11-25",
+      "title": "盘后披露国新与诚通获批发行合计5000亿元稳增长扩投资专项债",
+      "covered_pm5d_by_Ladder": false,
+      "nearest_ladder_dates": [],
+      "in_active_entry_pm2d": false,
+      "csi300_20d_pct": 2.57,
+      "s1_pool_20d_pct": -7.12
+    },
+    {
+      "event_id": "NT_017",
+      "event_date": "2024-12-31",
+      "title": "央行12:46启动第二次互换便利操作（最终招标落地550亿元）",
+      "covered_pm5d_by_Ladder": false,
+      "nearest_ladder_dates": [],
+      "in_active_entry_pm2d": false,
+      "csi300_20d_pct": -2.23,
+      "s1_pool_20d_pct": -4.25
+    },
+    {
+      "event_id": "NT_018",
+      "event_date": "2025-04-07",
+      "title": "关税冲击日14:25汇金盘中公告已再次增持ETF并将继续增持",
+      "covered_pm5d_by_Ladder": true,
+      "nearest_ladder_dates": [
+        "2025-04-07",
+        "2025-04-09"
+      ],
+      "in_active_entry_pm2d": true,
+      "csi300_20d_pct": 6.97,
+      "s1_pool_20d_pct": 12.92
+    },
+    {
+      "event_id": "NT_019",
+      "event_date": "2025-04-08",
+      "title": "汇金盘前明确类平准基金定位叠加央行再贷款支持，诚通1000亿与国新800亿跟进",
+      "covered_pm5d_by_Ladder": true,
+      "nearest_ladder_dates": [
+        "2025-04-07",
+        "2025-04-09"
+      ],
+      "in_active_entry_pm2d": true,
+      "csi300_20d_pct": 7.22,
+      "s1_pool_20d_pct": 12.89
+    },
+    {
+      "event_id": "NT_020",
+      "event_date": "2026-07-19",
+      "title": "国新500亿元与诚通同步公告大额增持A股资产合计约600亿元",
+      "covered_pm5d_by_Ladder": true,
+      "nearest_ladder_dates": [
+        "2026-07-17"
+      ],
+      "in_active_entry_pm2d": true,
+      "csi300_20d_pct": 2.23,
+      "s1_pool_20d_pct": 16.47
+    },
+    {
+      "event_id": "NT_021",
+      "event_date": "2026-11-01",
+      "title": "11月1日国有大行拟向国新诚通各新增千亿级增持专贷，11月2日盘后央行启动第三批互换便利招标",
+      "covered_pm5d_by_Ladder": true,
+      "nearest_ladder_dates": [
+        "2026-11-04",
+        "2026-11-05"
+      ],
+      "in_active_entry_pm2d": true,
+      "csi300_20d_pct": null,
+      "s1_pool_20d_pct": null
+    }
+  ],
+  "pillar5_2016plus_cases": [
+    {
+      "case_id": "CASE_06",
+      "date": "2018-10-19",
+      "label": "",
+      "name": "",
+      "covered_pm5d_by_Ladder": true,
+      "nearest_ladder_dates": [
+        "2018-10-12",
+        "2018-10-22",
+        "2018-10-23"
+      ],
+      "in_active_entry_pm2d": true,
+      "csi300_20d_pct": 3.14
+    },
+    {
+      "case_id": "CASE_07",
+      "date": "2020-03-27",
+      "label": "",
+      "name": "",
+      "covered_pm5d_by_Ladder": false,
+      "nearest_ladder_dates": [],
+      "in_active_entry_pm2d": false,
+      "csi300_20d_pct": 4.86
+    },
+    {
+      "case_id": "CASE_08",
+      "date": "2022-11-11",
+      "label": "",
+      "name": "",
+      "covered_pm5d_by_Ladder": false,
+      "nearest_ladder_dates": [],
+      "in_active_entry_pm2d": false,
+      "csi300_20d_pct": 4.14
+    },
+    {
+      "case_id": "CASE_09",
+      "date": "2024-09-24",
+      "label": "",
+      "name": "",
+      "covered_pm5d_by_Ladder": true,
+      "nearest_ladder_dates": [
+        "2024-09-20",
+        "2024-09-24",
+        "2024-09-25",
+        "2024-09-26",
+        "2024-09-27"
+      ],
+      "in_active_entry_pm2d": true,
+      "csi300_20d_pct": 14.7
+    },
+    {
+      "case_id": "CASE_10",
+      "date": "2025-04-08",
+      "label": "",
+      "name": "",
+      "covered_pm5d_by_Ladder": true,
+      "nearest_ladder_dates": [
+        "2025-04-07",
+        "2025-04-09"
+      ],
+      "in_active_entry_pm2d": true,
+      "csi300_20d_pct": 7.22
+    },
+    {
+      "case_id": "CASE_14",
+      "date": "2016-01-07",
+      "label": "",
+      "name": "",
+      "covered_pm5d_by_Ladder": false,
+      "nearest_ladder_dates": [],
+      "in_active_entry_pm2d": false,
+      "csi300_20d_pct": -11.56
+    },
+    {
+      "case_id": "CASE_15",
+      "date": "2022-03-16",
+      "label": "",
+      "name": "",
+      "covered_pm5d_by_Ladder": false,
+      "nearest_ladder_dates": [],
+      "in_active_entry_pm2d": false,
+      "csi300_20d_pct": -2.0
+    },
+    {
+      "case_id": "CASE_16",
+      "date": "2023-07-24",
+      "label": "",
+      "name": "",
+      "covered_pm5d_by_Ladder": false,
+      "nearest_ladder_dates": [],
+      "in_active_entry_pm2d": false,
+      "csi300_20d_pct": -3.07
+    },
+    {
+      "case_id": "CASE_17",
+      "date": "2023-08-27",
+      "label": "",
+      "name": "",
+      "covered_pm5d_by_Ladder": true,
+      "nearest_ladder_dates": [
+        "2023-08-28",
+        "2023-08-29"
+      ],
+      "in_active_entry_pm2d": true,
+      "csi300_20d_pct": -0.84
+    },
+    {
+      "case_id": "CASE_23",
+      "date": "2017-04-07",
+      "label": "",
+      "name": "",
+      "covered_pm5d_by_Ladder": false,
+      "nearest_ladder_dates": [],
+      "in_active_entry_pm2d": false,
+      "csi300_20d_pct": -5.03
+    },
+    {
+      "case_id": "CASE_24",
+      "date": "2020-11-03",
+      "label": "",
+      "name": "",
+      "covered_pm5d_by_Ladder": false,
+      "nearest_ladder_dates": [],
+      "in_active_entry_pm2d": false,
+      "csi300_20d_pct": 6.1
+    },
+    {
+      "case_id": "CASE_25",
+      "date": "2021-07-24",
+      "label": "",
+      "name": "",
+      "covered_pm5d_by_Ladder": true,
+      "nearest_ladder_dates": [
+        "2021-07-28"
+      ],
+      "in_active_entry_pm2d": true,
+      "csi300_20d_pct": -1.62
+    }
+  ],
+  "f154_exit_vs_dualrail_trades": [
+    {
+      "signal_date": "2024-10-25",
+      "entry_date": "2024-10-28",
+      "ticker": "300622.SZ",
+      "name": "博士眼镜",
+      "ret_pct": 60.8,
+      "f154_5d_flag": true,
+      "f154_10d_flag": true,
+      "nt_wflow_1d_yi": -3.0,
+      "nt_wflow_5d_yi": -308.8
+    },
+    {
+      "signal_date": "2025-02-20",
+      "entry_date": "2025-02-21",
+      "ticker": "300386.SZ",
+      "name": "飞天诚信",
+      "ret_pct": 7.15,
+      "f154_5d_flag": true,
+      "f154_10d_flag": true,
+      "nt_wflow_1d_yi": -56.4,
+      "nt_wflow_5d_yi": -141.5
+    },
+    {
+      "signal_date": "2026-04-08",
+      "entry_date": "2026-04-09",
+      "ticker": "300395.SZ",
+      "name": "菲利华",
+      "ret_pct": 19.58,
+      "f154_5d_flag": false,
+      "f154_10d_flag": false,
+      "nt_wflow_1d_yi": 114.1,
+      "nt_wflow_5d_yi": 117.3
+    },
+    {
+      "signal_date": "2026-04-08",
+      "entry_date": "2026-04-09",
+      "ticker": "300395.SZ",
+      "name": "菲利华",
+      "ret_pct": 19.58,
+      "f154_5d_flag": false,
+      "f154_10d_flag": false,
+      "nt_wflow_1d_yi": 114.1,
+      "nt_wflow_5d_yi": 117.3
+    },
+    {
+      "signal_date": "2026-07-17",
+      "entry_date": "2026-07-20",
+      "ticker": "300164.SZ",
+      "name": "通源石油",
+      "ret_pct": 3.33,
+      "f154_5d_flag": false,
+      "f154_10d_flag": false,
+      "nt_wflow_1d_yi": 234.5,
+      "nt_wflow_5d_yi": 720.2
+    },
+    {
+      "signal_date": "2026-07-17",
+      "entry_date": "2026-07-20",
+      "ticker": "300383.SZ",
+      "name": "光环新网",
+      "ret_pct": 5.11,
+      "f154_5d_flag": false,
+      "f154_10d_flag": false,
+      "nt_wflow_1d_yi": 234.5,
+      "nt_wflow_5d_yi": 720.2
+    },
+    {
+      "signal_date": "2026-07-17",
+      "entry_date": "2026-07-20",
+      "ticker": "300383.SZ",
+      "name": "光环新网",
+      "ret_pct": 5.11,
+      "f154_5d_flag": false,
+      "f154_10d_flag": false,
+      "nt_wflow_1d_yi": 234.5,
+      "nt_wflow_5d_yi": 720.2
+    },
+    {
+      "signal_date": "2026-10-09",
+      "entry_date": "2026-10-12",
+      "ticker": "300785.SZ",
+      "name": "值得买",
+      "ret_pct": -6.29,
+      "f154_5d_flag": false,
+      "f154_10d_flag": false,
+      "nt_wflow_1d_yi": 70.0,
+      "nt_wflow_5d_yi": 173.4
+    },
+    {
+      "signal_date": "2026-10-09",
+      "entry_date": "2026-10-12",
+      "ticker": "301269.SZ",
+      "name": "华大九天",
+      "ret_pct": 6.32,
+      "f154_5d_flag": false,
+      "f154_10d_flag": false,
+      "nt_wflow_1d_yi": 70.0,
+      "nt_wflow_5d_yi": 173.4
+    },
+    {
+      "signal_date": "2026-10-09",
+      "entry_date": "2026-10-12",
+      "ticker": "301269.SZ",
+      "name": "华大九天",
+      "ret_pct": 6.32,
+      "f154_5d_flag": false,
+      "f154_10d_flag": false,
+      "nt_wflow_1d_yi": 70.0,
+      "nt_wflow_5d_yi": 173.4
+    },
+    {
+      "signal_date": "2026-11-04",
+      "entry_date": "2026-11-05",
+      "ticker": "301626.SZ",
+      "name": "苏州天脉",
+      "ret_pct": -15.45,
+      "f154_5d_flag": false,
+      "f154_10d_flag": false,
+      "nt_wflow_1d_yi": 310.9,
+      "nt_wflow_5d_yi": 1285.0
+    },
+    {
+      "signal_date": "2026-11-04",
+      "entry_date": "2026-11-05",
+      "ticker": "301626.SZ",
+      "name": "苏州天脉",
+      "ret_pct": -15.45,
+      "f154_5d_flag": false,
+      "f154_10d_flag": false,
+      "nt_wflow_1d_yi": 310.9,
+      "nt_wflow_5d_yi": 1285.0
+    },
+    {
+      "signal_date": "2026-11-19",
+      "entry_date": "2026-11-20",
+      "ticker": "688347.SH",
+      "name": "华虹宏力",
+      "ret_pct": -10.82,
+      "f154_5d_flag": true,
+      "f154_10d_flag": true,
+      "nt_wflow_1d_yi": null,
+      "nt_wflow_5d_yi": null
+    },
+    {
+      "signal_date": "2026-11-19",
+      "entry_date": "2026-11-20",
+      "ticker": "688981.SH",
+      "name": "中芯国际",
+      "ret_pct": -2.96,
+      "f154_5d_flag": true,
+      "f154_10d_flag": true,
+      "nt_wflow_1d_yi": null,
+      "nt_wflow_5d_yi": null
+    },
+    {
+      "signal_date": "2026-11-19",
+      "entry_date": "2026-11-20",
+      "ticker": "688172.SH",
+      "name": "燕东微",
+      "ret_pct": -15.24,
+      "f154_5d_flag": true,
+      "f154_10d_flag": true,
+      "nt_wflow_1d_yi": null,
+      "nt_wflow_5d_yi": null
+    }
+  ],
+  "polymarket_v1_4track_audit": {
+    "Y_30d": {
+      "is_key": "is_2000_2020",
+      "is_bss": 0.1932,
+      "is_auc": 0.7841,
+      "oos_key": "oos_2021_2026",
+      "oos_bss": 0.1782,
+      "oos_auc": 0.7265,
+      "verdict": "强校准/高把握"
+    },
+    "Y_60d": {
+      "is_key": "is_2000_2020",
+      "is_bss": 0.2322,
+      "is_auc": 0.785,
+      "oos_key": "oos_2021_2026",
+      "oos_bss": 0.2426,
+      "oos_auc": 0.7989,
+      "verdict": "强校准/高把握"
+    },
+    "Y_90d": {
+      "is_key": "is_2000_2020",
+      "is_bss": 0.2717,
+      "is_auc": 0.8093,
+      "oos_key": "oos_2021_2026",
+      "oos_bss": 0.2583,
+      "oos_auc": 0.8078,
+      "verdict": "强校准/高把握"
+    },
+    "2A_hard_rescue_20td": {
+      "is_key": "is_2000_2020",
+      "is_bss": 0.0598,
+      "is_auc": 0.6479,
+      "oos_key": "oos_2021_2026",
+      "oos_bss": 0.0405,
+      "oos_auc": 0.601,
+      "verdict": "中校准/温和有效"
+    },
+    "2B_v3_ge60_20td": {
+      "is_key": "is_2017_2022",
+      "is_bss": 0.0697,
+      "is_auc": 0.6764,
+      "oos_key": "oos_2023_2026",
+      "oos_bss": 0.0642,
+      "oos_auc": 0.6689,
+      "verdict": "中校准/温和有效"
+    },
+    "3A_exchange_surveillance_10td": {
+      "is_key": "is_2015_2020",
+      "is_bss": 0.0052,
+      "is_auc": 0.6363,
+      "oos_key": "oos_2021_2026",
+      "oos_bss": -0.0062,
+      "oos_auc": 0.4391,
+      "verdict": "低技能/未跑赢基准"
+    },
+    "3A_notices_dense_10td": {
+      "is_key": "is_2025",
+      "is_bss": 0.2117,
+      "is_auc": 0.8304,
+      "oos_key": "oos_2026",
+      "oos_bss": 0.0195,
+      "oos_auc": 0.5764,
+      "verdict": "弱有效/边际增益"
+    },
+    "3B_csrc_crackdown_20td": {
+      "is_key": "is_2015_2020",
+      "is_bss": 0.0415,
+      "is_auc": 0.6446,
+      "oos_key": "oos_2021_2026",
+      "oos_bss": 0.002,
+      "oos_auc": 0.5376,
+      "verdict": "弱有效/边际增益"
+    },
+    "4A_politburo_all70": {
+      "is_key": "is_2005_2020",
+      "is_bss": 0.194,
+      "is_auc": 0.766,
+      "oos_key": "oos_2021_2026",
+      "oos_bss": -0.2068,
+      "oos_auc": 0.3608,
+      "verdict": "低技能/未跑赢基准"
+    },
+    "4A_politburo_econ43": {
+      "is_key": "is_2005_2020",
+      "is_bss": 0.2082,
+      "is_auc": 0.8,
+      "oos_key": "oos_static_logreg_2021_2026",
+      "oos_bss": -0.1709,
+      "oos_auc": 0.375,
+      "verdict": "中校准/温和有效"
+    },
+    "4B_conf_followup_30d": {
+      "is_key": "is_2004_2020",
+      "is_bss": 0.1377,
+      "is_auc": 0.7604,
+      "oos_key": "oos_2021_2025",
+      "oos_bss": 0.2046,
+      "oos_auc": 0.7982,
+      "verdict": "强校准/高把握"
+    }
+  },
+  "polymarket_v2_adoption_table": [
+    {
+      "track": "Track 1",
+      "contract": "Track1_Y_30d",
+      "n_is": 213,
+      "n_oos": 141,
+      "v1_is_bss": 0.1932,
+      "v2_is_bss": 0.2313,
+      "v1_oos_bss": 0.1782,
+      "v2_oos_bss": 0.2059,
+      "delta_oos_bss": 0.0277,
+      "v1_oos_auc": 0.7265,
+      "v2_oos_auc": 0.7256,
+      "delta_oos_auc": -0.0009,
+      "v1_oos_logloss": 0.552,
+      "v2_oos_logloss": 0.5384,
+      "delta_oos_logloss": -0.0136,
+      "v1_oos3_bss": 0.1639,
+      "v2_oos3_bss": 0.2137,
+      "decision": "ADOPT_V2",
+      "winner_version": "V2"
+    },
+    {
+      "track": "Track 1",
+      "contract": "Track1_Y_60d",
+      "n_is": 213,
+      "n_oos": 135,
+      "v1_is_bss": 0.2322,
+      "v2_is_bss": 0.284,
+      "v1_oos_bss": 0.2426,
+      "v2_oos_bss": 0.2674,
+      "delta_oos_bss": 0.0248,
+      "v1_oos_auc": 0.7989,
+      "v2_oos_auc": 0.8064,
+      "delta_oos_auc": 0.0075,
+      "v1_oos_logloss": 0.5645,
+      "v2_oos_logloss": 0.5529,
+      "delta_oos_logloss": -0.0116,
+      "v1_oos3_bss": 0.1149,
+      "v2_oos3_bss": 0.1881,
+      "decision": "ADOPT_V2",
+      "winner_version": "V2"
+    },
+    {
+      "track": "Track 1",
+      "contract": "Track1_Y_90d",
+      "n_is": 213,
+      "n_oos": 134,
+      "v1_is_bss": 0.2717,
+      "v2_is_bss": 0.3208,
+      "v1_oos_bss": 0.2583,
+      "v2_oos_bss": 0.2734,
+      "delta_oos_bss": 0.0151,
+      "v1_oos_auc": 0.8078,
+      "v2_oos_auc": 0.8067,
+      "delta_oos_auc": -0.0011,
+      "v1_oos_logloss": 0.544,
+      "v2_oos_logloss": 0.5362,
+      "delta_oos_logloss": -0.0078,
+      "v1_oos3_bss": 0.1857,
+      "v2_oos3_bss": 0.2437,
+      "decision": "ADOPT_V2",
+      "winner_version": "V2"
+    },
+    {
+      "track": "Track 2A",
+      "contract": "Track2A_20td",
+      "n_is": 1059,
+      "n_oos": 297,
+      "v1_is_bss": 0.0598,
+      "v2_is_bss": 0.0827,
+      "v1_oos_bss": 0.0382,
+      "v2_oos_bss": -0.0132,
+      "delta_oos_bss": -0.0514,
+      "v1_oos_auc": 0.5985,
+      "v2_oos_auc": 0.5188,
+      "delta_oos_auc": -0.0797,
+      "v1_oos_logloss": 0.7947,
+      "v2_oos_logloss": 0.8361,
+      "delta_oos_logloss": 0.0414,
+      "v1_oos3_bss": 0.029,
+      "v2_oos3_bss": -0.0399,
+      "decision": "KEEP_V1_HONEST_REJECTION",
+      "winner_version": "V1"
+    },
+    {
+      "track": "Track 2B",
+      "contract": "Track2B_V3ge60_20td",
+      "n_is": 305,
+      "n_oos": 195,
+      "v1_is_bss": 0.0697,
+      "v2_is_bss": 0.086,
+      "v1_oos_bss": 0.0604,
+      "v2_oos_bss": 0.0753,
+      "delta_oos_bss": 0.0149,
+      "v1_oos_auc": 0.6634,
+      "v2_oos_auc": 0.6763,
+      "delta_oos_auc": 0.0129,
+      "v1_oos_logloss": 0.5935,
+      "v2_oos_logloss": 0.5872,
+      "delta_oos_logloss": -0.0063,
+      "v1_oos3_bss": 0.1088,
+      "v2_oos3_bss": 0.1146,
+      "decision": "ADOPT_V2",
+      "winner_version": "V2"
+    },
+    {
+      "track": "Track 3A",
+      "contract": "Track3A_10td",
+      "n_is": 307,
+      "n_oos": 299,
+      "v1_is_bss": 0.0052,
+      "v2_is_bss": 0.0566,
+      "v1_oos_bss": -0.0061,
+      "v2_oos_bss": -0.0337,
+      "delta_oos_bss": -0.0276,
+      "v1_oos_auc": 0.4411,
+      "v2_oos_auc": 0.3176,
+      "delta_oos_auc": -0.1235,
+      "v1_oos_logloss": 0.5714,
+      "v2_oos_logloss": 0.6263,
+      "delta_oos_logloss": 0.0549,
+      "v1_oos3_bss": -0.0025,
+      "v2_oos3_bss": -0.0327,
+      "decision": "KEEP_V1_HONEST_REJECTION",
+      "winner_version": "V1"
+    },
+    {
+      "track": "Track 3B",
+      "contract": "Track3B_20td",
+      "n_is": 307,
+      "n_oos": 297,
+      "v1_is_bss": 0.0415,
+      "v2_is_bss": 0.0547,
+      "v1_oos_bss": 0.0029,
+      "v2_oos_bss": -0.0365,
+      "delta_oos_bss": -0.0394,
+      "v1_oos_auc": 0.5398,
+      "v2_oos_auc": 0.4458,
+      "delta_oos_auc": -0.094,
+      "v1_oos_logloss": 0.4736,
+      "v2_oos_logloss": 0.4899,
+      "delta_oos_logloss": 0.0163,
+      "v1_oos3_bss": 0.0299,
+      "v2_oos3_bss": -0.072,
+      "decision": "KEEP_V1_HONEST_REJECTION",
+      "winner_version": "V1"
+    },
+    {
+      "track": "Track 4A",
+      "contract": "Track4A_Politburo_Econ43",
+      "n_is": 25,
+      "n_oos": 18,
+      "v1_is_bss": 0.2082,
+      "v2_is_bss": 0.1909,
+      "v1_oos_bss": 0.055,
+      "v2_oos_bss": 0.0819,
+      "delta_oos_bss": 0.0269,
+      "v1_oos_auc": 0.6528,
+      "v2_oos_auc": 0.6667,
+      "delta_oos_auc": 0.0139,
+      "v1_oos_logloss": 0.6116,
+      "v2_oos_logloss": 0.6025,
+      "delta_oos_logloss": -0.0091,
+      "v1_oos3_bss": null,
+      "v2_oos3_bss": null,
+      "decision": "ADOPT_V2",
+      "winner_version": "V2"
+    },
+    {
+      "track": "Track 4B",
+      "contract": "Track4B_PostConf_30d",
+      "n_is": 55,
+      "n_oos": 36,
+      "v1_is_bss": 0.1377,
+      "v2_is_bss": 0.1751,
+      "v1_oos_bss": 0.2046,
+      "v2_oos_bss": 0.2386,
+      "delta_oos_bss": 0.034,
+      "v1_oos_auc": 0.7982,
+      "v2_oos_auc": 0.8218,
+      "delta_oos_auc": 0.0236,
+      "v1_oos_logloss": 0.5095,
+      "v2_oos_logloss": 0.4947,
+      "delta_oos_logloss": -0.0148,
+      "v1_oos3_bss": null,
+      "v2_oos3_bss": null,
+      "decision": "ADOPT_V2",
+      "winner_version": "V2"
+    }
+  ],
+  "polymarket_live_contracts_count": 8,
+  "elapsed_sec": 3.41,
+  "peak_rss_mb": 1054.0
+}

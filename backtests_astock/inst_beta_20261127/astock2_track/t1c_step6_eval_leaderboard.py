@@ -72,85 +72,109 @@ def eval_day_slice(X_s: np.ndarray, R_s: np.ndarray, EX3_s: np.ndarray, EX5_s: n
 
     fin_x = np.isfinite(X_s)
     cnt_x = fin_x.sum(axis=0)
-    dense_idx = np.flatnonzero(cnt_x == n_obs)
-    part_idx = np.flatnonzero((cnt_x >= 15) & (cnt_x < n_obs))
-
-    if len(dense_idx) > 0:
-        xr = pd.DataFrame(X_s[:, dense_idx]).rank(method="average").to_numpy(dtype=np.float64)
-        xr -= xr.mean(axis=0, keepdims=True)
-        xn = np.linalg.norm(xr, axis=0)
-        ok_x = xn > 1e-9
-        xr[:, ok_x] /= xn[ok_x]
-        xr[:, ~ok_x] = np.nan
-        for h_i in range(4):
-            r_fin, yr = yr_c[h_i]
-            if r_fin is None:
-                continue
-            if r_fin.all():
-                ic[dense_idx, h_i] = xr.T @ yr
-            else:
-                sx = pd.DataFrame(X_s[r_fin][:, dense_idx]).rank(method="average").to_numpy(dtype=np.float64)
-                sx -= sx.mean(axis=0, keepdims=True)
-                sxn = np.linalg.norm(sx, axis=0)
-                sok = sxn > 1e-9
-                sx[:, sok] /= sxn[sok]
-                sx[:, ~sok] = np.nan
-                ic[dense_idx, h_i] = sx.T @ yr
-
-    for j in part_idx:
-        col = X_s[:, j]; mx = fin_x[:, j]
-        for h_i in range(4):
-            m = mx & np.isfinite(R_s[:, h_i])
-            if m.sum() < 15:
-                continue
-            xv = rankdata(col[m], method="average"); xv -= xv.mean(); xnv = np.linalg.norm(xv)
-            if xnv <= 1e-9: continue
-            yv = rankdata(R_s[m, h_i], method="average"); yv -= yv.mean(); ynv = np.linalg.norm(yv)
-            if ynv <= 1e-9: continue
-            ic[j, h_i] = float(np.dot(xv / xnv, yv / ynv))
-
     valid_cols = np.flatnonzero(cnt_x >= 15)
-    if len(valid_cols) > 0:
-        Xv = X_s[:, valid_cols]
-        q20, q80 = np.nanpercentile(Xv, [20.0, 80.0], axis=0)
-        xmax = np.nanmax(Xv, axis=0); xmin = np.nanmin(Xv, axis=0)
-        top_m = np.zeros((n_obs, len(valid_cols)), dtype=np.float64)
-        bot_m = np.zeros((n_obs, len(valid_cols)), dtype=np.float64)
-        for k in range(len(valid_cols)):
-            if xmax[k] <= xmin[k] + 1e-12:
-                continue
-            col = Xv[:, k]
-            if q80[k] > q20[k] + 1e-12:
-                tm = col >= q80[k]; bm = col <= q20[k]
-            else:
-                if xmax[k] > q20[k] + 1e-12:
-                    tm = col > q20[k]; bm = col <= q20[k]
-                else:
-                    tm = col >= q80[k]; bm = col < q80[k]
-            if tm.sum() >= 2 and bm.sum() >= 2:
-                top_m[:, k] = tm.astype(np.float64)
-                bot_m[:, k] = bm.astype(np.float64)
+    if len(valid_cols) == 0:
+        return ic, ls, e3, e5
 
-        for h_i in range(4):
-            rc = R_s[:, h_i]; rf = np.isfinite(rc)
-            if rf.sum() < 15: continue
-            rcl = np.where(rf, rc, 0.0)
-            e3cl = np.where(rf, EX3_s[:, h_i], 0.0)
-            e5cl = np.where(rf, EX5_s[:, h_i], 0.0)
-            rff = rf.astype(np.float64)
-            tc = top_m.T @ rff; bc = bot_m.T @ rff
-            ok = (tc >= 2) & (bc >= 2)
-            tm_v = np.where(ok, (top_m.T @ rcl) / np.maximum(tc, 1.0), np.nan)
-            bm_v = np.where(ok, (bot_m.T @ rcl) / np.maximum(bc, 1.0), np.nan)
-            ls[valid_cols, h_i] = tm_v - bm_v
-            e3[valid_cols, h_i] = np.where(tc >= 2, (top_m.T @ e3cl) / np.maximum(tc, 1.0), np.nan)
-            e5[valid_cols, h_i] = np.where(tc >= 2, (top_m.T @ e5cl) / np.maximum(tc, 1.0), np.nan)
+    r_fin_mat = np.isfinite(R_s)
+    col_keys = {int(j): np.packbits(fin_x[:, j]).tobytes() for j in valid_cols}
+    xr_cache: dict[tuple, np.ndarray | None] = {}
+    yv_cache: dict[tuple, np.ndarray | None] = {}
+
+    for h_i in range(4):
+        rf = r_fin_mat[:, h_i]
+        if rf.sum() < 15:
+            continue
+        rf_all = bool(rf.all())
+        groups: dict[bytes, tuple[np.ndarray, list[int]]] = {}
+        for j_np in valid_cols:
+            j = int(j_np)
+            if rf_all:
+                key = col_keys[j]
+                m = fin_x[:, j]
+            else:
+                m = fin_x[:, j] & rf
+                if m.sum() < 15:
+                    continue
+                key = np.packbits(m).tobytes()
+            if key not in groups:
+                groups[key] = (m, [j])
+            else:
+                groups[key][1].append(j)
+
+        for key, (m, cols) in groups.items():
+            yk = (h_i, key)
+            if yk in yv_cache:
+                yv = yv_cache[yk]
+            else:
+                yv_raw = rankdata(R_s[m, h_i], method="average")
+                yv_raw -= yv_raw.mean()
+                yn = np.linalg.norm(yv_raw)
+                yv = (yv_raw / yn) if yn > 1e-9 else None
+                yv_cache[yk] = yv
+            if yv is None:
+                continue
+
+            ck = (key, tuple(cols))
+            if ck in xr_cache:
+                xr = xr_cache[ck]
+            else:
+                if len(cols) == 1:
+                    xr1 = rankdata(X_s[m, cols[0]], method="average")
+                    xr1 -= xr1.mean()
+                    xn1 = np.linalg.norm(xr1)
+                    xr = (xr1 / xn1)[:, None] if xn1 > 1e-9 else None
+                else:
+                    xr = pd.DataFrame(X_s[np.ix_(m, cols)]).rank(method="average").to_numpy(dtype=np.float64)
+                    xr -= xr.mean(axis=0, keepdims=True)
+                    xn = np.linalg.norm(xr, axis=0)
+                    ok_x = xn > 1e-9
+                    xr[:, ok_x] /= xn[ok_x]
+                    xr[:, ~ok_x] = np.nan
+                xr_cache[ck] = xr
+            if xr is not None:
+                ic[cols, h_i] = xr.T @ yv
+
+    Xv = X_s[:, valid_cols]
+    q20, q80 = np.nanpercentile(Xv, [20.0, 80.0], axis=0)
+    xmax = np.nanmax(Xv, axis=0); xmin = np.nanmin(Xv, axis=0)
+    top_m = np.zeros((n_obs, len(valid_cols)), dtype=np.float64)
+    bot_m = np.zeros((n_obs, len(valid_cols)), dtype=np.float64)
+    for k in range(len(valid_cols)):
+        if xmax[k] <= xmin[k] + 1e-12:
+            continue
+        col = Xv[:, k]
+        if q80[k] > q20[k] + 1e-12:
+            tm = col >= q80[k]; bm = col <= q20[k]
+        elif xmax[k] > q20[k] + 1e-12:
+            tm = col > q20[k]; bm = col <= q20[k]
+        else:
+            tm = col >= q80[k]; bm = col < q80[k]
+        if tm.sum() >= 2 and bm.sum() >= 2:
+            top_m[:, k] = tm.astype(np.float64)
+            bot_m[:, k] = bm.astype(np.float64)
+
+    for h_i in range(4):
+        rc = R_s[:, h_i]; rf = r_fin_mat[:, h_i]
+        if rf.sum() < 15:
+            continue
+        rcl = np.where(rf, rc, 0.0)
+        e3cl = np.where(rf, EX3_s[:, h_i], 0.0)
+        e5cl = np.where(rf, EX5_s[:, h_i], 0.0)
+        rff = rf.astype(np.float64)
+        tc = top_m.T @ rff; bc = bot_m.T @ rff
+        ok = (tc >= 2) & (bc >= 2)
+        tm_v = np.where(ok, (top_m.T @ rcl) / np.maximum(tc, 1.0), np.nan)
+        bm_v = np.where(ok, (bot_m.T @ rcl) / np.maximum(bc, 1.0), np.nan)
+        ls[valid_cols, h_i] = tm_v - bm_v
+        e3[valid_cols, h_i] = np.where(tc >= 2, (top_m.T @ e3cl) / np.maximum(tc, 1.0), np.nan)
+        e5[valid_cols, h_i] = np.where(tc >= 2, (top_m.T @ e5cl) / np.maximum(tc, 1.0), np.nan)
 
     return ic, ls, e3, e5
 
 
-def _worker_eval_year(args_t: tuple) -> tuple[int, str, float]:
-    yi, yr, p_mat_s, p_univ_s, factor_cols, tmp_dir_s = args_t
+def _worker_eval_range(args_t: tuple) -> None:
+    yi, yr, h_tag, sd, ed, p_mat_s, p_univ_s, factor_cols, tmp_dir_s = args_t
     t_y = time.time()
     n_f = len(factor_cols)
     n_sl = len(SLICE_NAMES)
@@ -178,8 +202,10 @@ def _worker_eval_year(args_t: tuple) -> tuple[int, str, float]:
     fin_y = np.zeros(n_f, dtype=np.int64)
     nz_y = np.zeros(n_f, dtype=np.int64)
 
-    yu = pd.read_parquet(p_univ_s, columns=u_cols, filters=[("dt", ">=", f"{yr}-01-01"), ("dt", "<=", f"{yr}-12-31")]).reset_index(drop=True)
-    tot_y = len(yu) if int(yr) >= 2021 else 0
+    flt = [("dt", ">=", sd), ("dt", "<=", ed)]
+    yu = pd.read_parquet(p_univ_s, columns=u_cols, filters=flt).reset_index(drop=True)
+    n_obs_y = len(yu)
+    tot_y = n_obs_y if int(yr) >= 2021 else 0
     dts = yu["dt"].to_numpy()
     uniq_dts, dt_inv = np.unique(dts, return_inverse=True)
     n_dy = len(uniq_dts)
@@ -194,7 +220,7 @@ def _worker_eval_year(args_t: tuple) -> tuple[int, str, float]:
     u200 = non_bj & (mc >= 200.0)
 
     sl_masks = {
-        "ALL": np.ones(len(yu), dtype=bool),
+        "ALL": np.ones(n_obs_y, dtype=bool),
         "UNIV_INST_100Y": non_bj & ((mc >= 100.0) | (a20 >= 1.0)),
         "UNIV_INST_200Y": u200,
         "UNIV_200_700Y": non_bj & (mc >= 200.0) & (mc < 700.0),
@@ -225,12 +251,10 @@ def _worker_eval_year(args_t: tuple) -> tuple[int, str, float]:
 
     day_rows = [np.flatnonzero(dt_inv == d) for d in range(n_dy)]
     day_slice_idx = []
-    day_yr_cache = []
     for d in range(n_dy):
         dr = day_rows[d]
         p_d = day_pace[d]; drv_d = day_drv[d]
         sl_list = []
-        yc_list = []
         for s_nm in SLICE_NAMES:
             if s_nm.startswith("REG_"):
                 ok_reg = (p_d == s_nm[4:]) if s_nm != "REG_NON_BETA" else (drv_d == "NON_BETA")
@@ -241,40 +265,33 @@ def _worker_eval_year(args_t: tuple) -> tuple[int, str, float]:
             else:
                 loc_r = dr[sl_masks[s_nm][dr]]
             sl_list.append(loc_r)
-            if len(loc_r) < 15:
-                yc_list.append(None)
-                continue
-            R_ds = R_yr[loc_r]
-            c_h = []
-            for h_i in range(4):
-                rf = np.isfinite(R_ds[:, h_i])
-                if rf.sum() < 15:
-                    c_h.append((None, None))
-                else:
-                    yv = rankdata(R_ds[rf, h_i], method="average"); yv -= yv.mean(); yn = np.linalg.norm(yv)
-                    c_h.append((rf, yv / yn) if yn > 1e-9 else (None, None))
-            yc_list.append(c_h)
         day_slice_idx.append(sl_list)
-        day_yr_cache.append(yc_list)
 
     del sl_masks, u200, bj, cm20, mc, a5, a20, pct, non_bj, dts, dt_inv, day_rows
 
-    batch_sz = 35
+    batch_sz = 75
     for fs in range(0, n_f, batch_sz):
         fe = min(fs + batch_sz, n_f)
         bcols = factor_cols[fs:fe]
-        X_yr = pd.read_parquet(p_mat_s, columns=bcols, filters=[("dt", ">=", f"{yr}-01-01"), ("dt", "<=", f"{yr}-12-31")]).to_numpy(dtype=np.float32)
+        tbl = pq.read_table(p_mat_s, columns=bcols, filters=flt, use_threads=False)
+        X_yr = np.empty((tbl.num_rows, len(bcols)), dtype=np.float32)
+        for k_c, col_nm in enumerate(bcols):
+            X_yr[:, k_c] = tbl[col_nm].to_numpy(zero_copy_only=False)
+        del tbl
+        pa.default_memory_pool().release_unused()
+
         if int(yr) >= 2021:
             fb = np.isfinite(X_yr)
             fin_y[fs:fe] += fb.sum(axis=0)
-            nz_y[fs:fe] += (fb & (np.abs(np.nan_to_num(X_yr)) > 1e-12)).sum(axis=0)
+            nz_y[fs:fe] += (fb & (np.abs(X_yr) > 1e-12)).sum(axis=0)
+            del fb
 
         for d in range(n_dy):
             for s_i in range(n_sl):
                 loc_r = day_slice_idx[d][s_i]
                 if len(loc_r) < 15:
                     continue
-                ic, ls, e3, e5 = eval_day_slice(X_yr[loc_r], R_yr[loc_r], EX3_yr[loc_r], EX5_yr[loc_r], day_yr_cache[d][s_i])
+                ic, ls, e3, e5 = eval_day_slice(X_yr[loc_r], R_yr[loc_r], EX3_yr[loc_r], EX5_yr[loc_r], None)
                 ok_ic = np.isfinite(ic)
                 ic_sum_y[fs:fe, s_i][ok_ic] += ic[ok_ic]
                 ic_sq_y[fs:fe, s_i][ok_ic] += ic[ok_ic] ** 2
@@ -286,19 +303,18 @@ def _worker_eval_year(args_t: tuple) -> tuple[int, str, float]:
         pa.default_memory_pool().release_unused()
         gc.collect()
 
-    out_npz = Path(tmp_dir_s) / f"yr_{yr}.npz"
+    out_npz = Path(tmp_dir_s) / f"part_{yr}_{h_tag}.npz"
+    cm.check_mem_guard(f"Step6 {yr} {h_tag}")
+    rss = cm.rss_mb()
     np.savez(
         out_npz,
         ic_sum_y=ic_sum_y, ic_sq_y=ic_sq_y, ic_cnt_y=ic_cnt_y,
         ls_sum_y=ls_sum_y, ls_cnt_y=ls_cnt_y,
         ex3_sum_y=ex3_sum_y, ex3_cnt_y=ex3_cnt_y,
         ex5_sum_y=ex5_sum_y, ex5_cnt_y=ex5_cnt_y,
-        fin_y=fin_y, nz_y=nz_y, tot_y=np.int64(tot_y),
+        fin_y=fin_y, nz_y=nz_y, tot_y=np.int64(tot_y), yr_rss=np.float64(rss),
     )
-    cm.check_mem_guard(f"Step6 Year {yr}")
-    rss = cm.rss_mb()
-    print(f"[1C-Step6] Year {yr} done in {time.time()-t_y:.1f}s | RSS={rss} MB", flush=True)
-    return yi, str(out_npz), rss
+    print(f"[1C-Step6] {yr} {h_tag} done in {time.time()-t_y:.1f}s | RSS={rss} MB", flush=True)
 
 
 def main():
@@ -330,17 +346,38 @@ def main():
     tot_2126 = 0
 
     tmp_dir = cm.CACHE_DIR / "_tmp_s6_yr"
-    if tmp_dir.exists():
-        shutil.rmtree(tmp_dir)
     tmp_dir.mkdir(parents=True, exist_ok=True)
 
-    tasks = [(yi, yr, str(p_mat), str(p_univ), factor_cols, str(tmp_dir)) for yi, yr in enumerate(YEARS_ALL)]
+    missing_tasks = []
+    for yi, yr in enumerate(YEARS_ALL):
+        yp = tmp_dir / f"yr_{yr}.npz"
+        if yp.exists():
+            print(f"[1C-Step6] Reusing cached {yp.name}", flush=True)
+            continue
+        for h_tag, sd, ed in (("H1", f"{yr}-01-01", f"{yr}-06-30"), ("H2", f"{yr}-07-01", f"{yr}-12-31")):
+            pp = tmp_dir / f"part_{yr}_{h_tag}.npz"
+            if not pp.exists():
+                missing_tasks.append((yi, yr, h_tag, sd, ed, str(p_mat), str(p_univ), factor_cols, str(tmp_dir)))
+
     ctx = mp.get_context("spawn")
     max_yr_rss = 0.0
-    with ctx.Pool(processes=1, maxtasksperchild=1) as pool:
-        for yi, npz_s, y_rss in pool.map(_worker_eval_year, tasks):
-            max_yr_rss = max(max_yr_rss, y_rss)
-            d = np.load(npz_s)
+    for b_i in range(0, len(missing_tasks), 3):
+        batch_t = missing_tasks[b_i : b_i + 3]
+        procs = []
+        for t_arg in batch_t:
+            p = ctx.Process(target=_worker_eval_range, args=(t_arg,))
+            p.start()
+            procs.append((t_arg[1], t_arg[2], p))
+        for yr_s, ht_s, p in procs:
+            p.join()
+            if p.exitcode != 0:
+                raise RuntimeError(f"Step6 {yr_s} {ht_s} worker failed with exitcode {p.exitcode}")
+
+    for yi, yr in enumerate(YEARS_ALL):
+        yp = tmp_dir / f"yr_{yr}.npz"
+        if yp.exists():
+            d = np.load(yp)
+            max_yr_rss = max(max_yr_rss, float(d["yr_rss"]))
             ic_sum[:, :, yi, :] = d["ic_sum_y"]
             ic_sq[:, :, yi, :] = d["ic_sq_y"]
             ic_cnt[:, :, yi, :] = d["ic_cnt_y"]
@@ -353,6 +390,22 @@ def main():
             fin_2126 += d["fin_y"]
             nz_2126 += d["nz_y"]
             tot_2126 += int(d["tot_y"])
+        else:
+            for h_tag in ("H1", "H2"):
+                d = np.load(tmp_dir / f"part_{yr}_{h_tag}.npz")
+                max_yr_rss = max(max_yr_rss, float(d["yr_rss"]))
+                ic_sum[:, :, yi, :] += d["ic_sum_y"]
+                ic_sq[:, :, yi, :] += d["ic_sq_y"]
+                ic_cnt[:, :, yi, :] += d["ic_cnt_y"]
+                ls_sum[:, :, yi, :] += d["ls_sum_y"]
+                ls_cnt[:, :, yi, :] += d["ls_cnt_y"]
+                ex3_sum[:, :, yi, :] += d["ex3_sum_y"]
+                ex3_cnt[:, :, yi, :] += d["ex3_cnt_y"]
+                ex5_sum[:, :, yi, :] += d["ex5_sum_y"]
+                ex5_cnt[:, :, yi, :] += d["ex5_cnt_y"]
+                fin_2126 += d["fin_y"]
+                nz_2126 += d["nz_y"]
+                tot_2126 += int(d["tot_y"])
     shutil.rmtree(tmp_dir, ignore_errors=True)
 
     cm.check_mem_guard("Step6 evaluated 2015-2026")
@@ -513,6 +566,7 @@ def main():
         },
         "regime_top10_inst200y_20d": regime_tops,
         "peak_rss_mb": cm.rss_mb(),
+        "worker_peak_rss_mb": round(max_yr_rss, 1),
     }
 
     with open(cm.TRACK_DIR / "task1c_fund_us_audit.json", "w", encoding="utf-8") as f:

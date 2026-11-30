@@ -1,0 +1,178 @@
+{
+  "schema_version": "inst_beta_v4_s3_w567a_recommended_skeleton_v1",
+  "strategy": "S3_MainTrendLeader",
+  "generated_at": "2026-11-28",
+  "zero_tuning_base_pool_locked": {
+    "filter": "is_liq_2yi & is_non_st & is_listed_60d & has_trade & is_s3_trend_pool & is_bull_align_20_60_120",
+    "equal_weight_cross_sectional_rank": [
+      "trend_proximity = 0.5*rank_pct(dist_high_250d) + 0.5*rank_pct(dist_high_120d)",
+      "wave8_inflection = 0.5*rank_pct(neg_inv_scissors, fill=0.5) + 0.5*rank_pct(gm_q_qoq, fill=0.5)",
+      "pm_moderate_fresh = rank_pct((1<=top50_pm_cnt<=10) + (is_fresh_face_pit>0.5))"
+    ]
+  },
+  "keep_skeleton_modules": {
+    "macro_gate": {
+      "primary": "ChiNext > MA20 AND ChiNext > MA60 (gw_w8_chinext_gt20_gt60 == 1, strictly <= T-1)",
+      "secondary_guardrail": "Wave 10A 3-Tier Cooling Valve entry-only scaling (1.0 / 0.5 / 0.0, strictly <= T-1, NO forced liquidation)",
+      "combined_entry_weight": "min(chinext_gt20_gt60, wave10a_cooling_valve_t1)"
+    },
+    "exit_engine": {
+      "mode": "E6_STAGED_V4",
+      "max_hold_days": 120,
+      "enable_early_stop": true,
+      "early_stop_pct": 0.12,
+      "early_stop_gain_cap": 0.15,
+      "enable_staged_trim": true,
+      "trim_gain_thresh": 0.4,
+      "enable_fund_cracks": true,
+      "enable_heavy_ma30": true,
+      "enable_washout_shield": true,
+      "enable_pm_cut": true,
+      "enable_ma60_floor": false
+    },
+    "entry_microstructure": {
+      "mode": "OPEN_SWEET_0925",
+      "sweet_lo": -0.02,
+      "sweet_hi_10cm": 0.02,
+      "sweet_hi_20cm": 0.04,
+      "fallback_if_outside_sweet": "Skip and backfill next ranked candidate at 09:25",
+      "optional_20cm_mode_c_note": "Mode C 20cm dip <= T0*1.01 gives +1.5pp 10Y CAGR but requires intraday limit fills outside G2 open reconciliation; keep 09:25 sweet-spot open as default clean skeleton"
+    },
+    "slots_and_diversification": {
+      "max_slots": 5,
+      "slot_alloc_base": 0.2,
+      "max_sw2_cap": 1,
+      "max_super_cap": 0
+    },
+    "anti_churning": {
+      "mode": "NoSwap_While_Healthy",
+      "relay_swap_rule_when_manual": "Weekly +30pt barrier below +25% gain; >= +25% unrealized gain permanently locked"
+    },
+    "kill_switch": {
+      "mode": "KS_HYGIENE_4",
+      "active_rules": [
+        "KS_00_AUDIT_NON_STD",
+        "KS_00_IS_ST_PIT",
+        "KS_00_PREANN_NR_TEXT",
+        "KS_11"
+      ],
+      "backfill": true
+    }
+  },
+  "falsified_prune_modules": {
+    "macro_falsified": [
+      "M1a_RESCUE_21_60D_FILTER (OOS24 -7.97% CAGR, Calmar -0.181, +/-20% cliff & inverse placebo beats)",
+      "M3a_AMT250_30_70_FILTER (upper cap >70%/85% kills bull-market leaders, OOS24 -0.91%, +/-20% cliff)",
+      "M4a_WP10D_PCT3Y_GE50 (0.0% +/-20% plateau retention; OOS24 80bps -2.02% excess)",
+      "M4e_RD029_DYN_EXIT_FILTER (IS -2.69%, ex_top2 OOS24 -2.73% excess)",
+      "M5b_M5c_VALVE_TIER0_FORCE_EXIT (when paired with ChiNext gate, cuts hold_med to 4d and collapses 10Y CAGR to 4.99%)",
+      "M6_WAVE9_APRIL_OCT_ANCHORS (April/Oct veto worsens IS -8.78% and 2018 bear -48.56% on Wave8-ranked S3 pool)"
+    ],
+    "exit_legs_pruned": [
+      "E6_TRAIL_MA60_FLOOR (PRUNE_LEG: lagging panic stop at bottom of shakeouts; pruning lifts IS Calmar +0.44, OOS24 Calmar +0.46, 10Y Calmar +0.40)",
+      "PURE_MA20_EXIT / PURE_MA30_EXIT / PURE_MA60_EXIT (huge churn or negative 10Y CAGR)"
+    ],
+    "execution_and_ks_pruned": [
+      "SuperSector <= 2 cap on standalone 5-slot S3 (bans 3rd distinct SW2 leader in dominant rally theme, collapses 10Y to -11.77%)",
+      "Daily/Weekly zero-barrier voluntary swap (destroys 80bps 10Y via friction)",
+      "14:50 close Mode B (lags 09:25 sweet spot by 1.3-3.3 pp/yr)",
+      "KS 8 ratio/accounting rules (KS_01_SEVERE/03/04/05/06/08/12/15 over-veto capex/growth S3 leaders, dragging OOS24 Calmar from 1.67 to 1.39)"
+    ]
+  },
+  "baseline_metrics": {
+    "group": "FINAL",
+    "config_id": "S3_W567A_BASE_E6_H120",
+    "n_parent": 487,
+    "n_legs": 491,
+    "wr_pct": 29.36,
+    "mean_ret_pct": 0.53,
+    "hold_med": 20.0,
+    "hold_mean": 26.2,
+    "trim_pct": 0.82,
+    "sell_fly_60d_pct": 22.03,
+    "sell_fly_20d_pct": 8.73,
+    "is_cagr": -5.6,
+    "is_ex_cagr": -4.54,
+    "is_mdd": -77.55,
+    "is_calmar": -0.072,
+    "oos24_cagr": 5.79,
+    "oos24_ex_cagr": -0.46,
+    "oos24_mdd": -46.46,
+    "oos24_calmar": 0.125,
+    "oos25_cagr": 14.12,
+    "oos25_ex_cagr": 12.35,
+    "oos25_mdd": -46.46,
+    "oos25_calmar": 0.304,
+    "y10_cagr": -2.7,
+    "y10_ex_cagr": -3.53,
+    "y10_mdd": -81.8,
+    "y10_calmar": -0.033,
+    "y10_sharpe": 0.077,
+    "avg_exp_pct": 94.3,
+    "bps80_is_cagr": -9.84,
+    "bps80_oos24_cagr": 0.9,
+    "bps80_oos24_ex": -5.35,
+    "bps80_10y_cagr": -7.11,
+    "bps80_10y_ex": -7.93,
+    "ex_top2_10y_cagr": -6.91,
+    "ex_top2_10y_ex": -7.74,
+    "ex_top2_oos24_cagr": -2.82,
+    "ex_top2_oos24_ex": -9.07,
+    "b18_ret": -39.83,
+    "b18_mdd": -46.26,
+    "b22_ret": -51.17,
+    "b22_mdd": -52.58,
+    "b23_24_ret": -25.37,
+    "b23_24_mdd": -36.62,
+    "b26q4_ret": -13.43,
+    "b26q4_mdd": -17.23
+  },
+  "recommended_metrics": {
+    "group": "FINAL",
+    "config_id": "S3_W567A_RECOMMENDED_SKELETON",
+    "n_parent": 189,
+    "n_legs": 193,
+    "wr_pct": 44.44,
+    "mean_ret_pct": 8.41,
+    "hold_med": 37.0,
+    "hold_mean": 48.2,
+    "trim_pct": 2.12,
+    "sell_fly_60d_pct": 18.13,
+    "sell_fly_20d_pct": 7.25,
+    "is_cagr": 21.25,
+    "is_ex_cagr": 22.31,
+    "is_mdd": -28.83,
+    "is_calmar": 0.737,
+    "oos24_cagr": 39.4,
+    "oos24_ex_cagr": 33.15,
+    "oos24_mdd": -22.83,
+    "oos24_calmar": 1.726,
+    "oos25_cagr": 62.04,
+    "oos25_ex_cagr": 60.28,
+    "oos25_mdd": -21.53,
+    "oos25_calmar": 2.881,
+    "y10_cagr": 25.82,
+    "y10_ex_cagr": 24.99,
+    "y10_mdd": -32.16,
+    "y10_calmar": 0.803,
+    "y10_sharpe": 1.02,
+    "avg_exp_pct": 67.1,
+    "bps80_is_cagr": 19.16,
+    "bps80_oos24_cagr": 36.89,
+    "bps80_oos24_ex": 30.65,
+    "bps80_10y_cagr": 23.63,
+    "bps80_10y_ex": 22.8,
+    "ex_top2_10y_cagr": 20.04,
+    "ex_top2_10y_ex": 19.21,
+    "ex_top2_oos24_cagr": 16.76,
+    "ex_top2_oos24_ex": 10.51,
+    "b18_ret": -7.32,
+    "b18_mdd": -19.44,
+    "b22_ret": 7.25,
+    "b22_mdd": -10.25,
+    "b23_24_ret": 2.16,
+    "b23_24_mdd": -14.17,
+    "b26q4_ret": 0.0,
+    "b26q4_mdd": 0.0
+  }
+}

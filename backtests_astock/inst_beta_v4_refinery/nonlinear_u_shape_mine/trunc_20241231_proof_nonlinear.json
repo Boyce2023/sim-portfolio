@@ -1,0 +1,373 @@
+{
+  "trunc_cutoff": "2024-12-31",
+  "factors_verified": 30,
+  "trading_days_checked": 2187,
+  "stocks_checked": 5585,
+  "max_abs_diff": 0.0,
+  "nan_mask_mismatches": 0,
+  "is_calib_mismatches": 0,
+  "zero_leakage_pass": true,
+  "elapsed_sec": 1336.1,
+  "per_factor_proof": [
+    {
+      "export_name": "nl01_pb_raw_vol_120d_bell",
+      "raw_factor": "raw_vol_120d",
+      "source": "bank_a1_pv_val",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl02_mr_raw_ret_1d_szinv",
+      "raw_factor": "raw_ret_1d",
+      "source": "bank_a1_pv_val",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl03_all_d1_ix_mr40_x_dd40_x_t0rev_szinv",
+      "raw_factor": "d1_ix_mr40_x_dd40_x_t0rev",
+      "source": "s1_w2a",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl04_pb_raw_turn_60d_szinv",
+      "raw_factor": "raw_turn_60d",
+      "source": "bank_a1_pv_val",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl05_mr_raw_deduct_ratio_bell",
+      "raw_factor": "raw_deduct_ratio",
+      "source": "bank_a2_margin_fund_3stmt",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl06_all_raw_ret_5d_szinv",
+      "raw_factor": "raw_ret_5d",
+      "source": "bank_a1_pv_val",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl07_pb_raw_vol_60d_szinv",
+      "raw_factor": "raw_vol_60d",
+      "source": "bank_a1_pv_val",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl08_mr_d1_ix_skip250_20_x_dd60_szinv",
+      "raw_factor": "d1_ix_skip250_20_x_dd60",
+      "source": "s1_w2a",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl09_all_d8_beta_dn_c300_120d_szinv",
+      "raw_factor": "d8_beta_dn_c300_120d",
+      "source": "s1_w2a",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl10_pb_raw_vol_20d_bell",
+      "raw_factor": "raw_vol_20d",
+      "source": "bank_a1_pv_val",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl11_mr_d5_panic_despair_x_dd60_szinv",
+      "raw_factor": "d5_panic_despair_x_dd60",
+      "source": "s1_w2b",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl12_all_raw_gm_chg_qoq_bell",
+      "raw_factor": "raw_gm_chg_qoq",
+      "source": "bank_a2_margin_fund_3stmt",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl13_pb_raw_turn_20d_szinv",
+      "raw_factor": "raw_turn_20d",
+      "source": "bank_a1_pv_val",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl14_mr_raw_ret_skip_250_20_bell",
+      "raw_factor": "raw_ret_skip_250_20",
+      "source": "bank_a1_pv_val",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl15_all_raw_ret_10d_szinv",
+      "raw_factor": "raw_ret_10d",
+      "source": "bank_a1_pv_val",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl16_pb_raw_vol_10d_szinv",
+      "raw_factor": "raw_vol_10d",
+      "source": "bank_a1_pv_val",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl17_mr_d5_xq_vs_20cm_stealth_szinv",
+      "raw_factor": "d5_xq_vs_20cm_stealth",
+      "source": "s1_w2b",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl18_all_raw_upper_shadow_5d_bell",
+      "raw_factor": "raw_upper_shadow_5d",
+      "source": "bank_a1_pv_val",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl19_pb_d2_cap_log_fmv_szinv",
+      "raw_factor": "d2_cap_log_fmv",
+      "source": "s2_w2a",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl20_mr_d1_dd_hi_30d_szinv",
+      "raw_factor": "d1_dd_hi_30d",
+      "source": "s1_w2a",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl21_all_raw_cip_to_fa_szinv",
+      "raw_factor": "raw_cip_to_fa",
+      "source": "bank_a2_margin_fund_3stmt",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl22_pb_raw_inv_to_rev_bell",
+      "raw_factor": "raw_inv_to_rev",
+      "source": "bank_a2_margin_fund_3stmt",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl23_mr_raw_ret20_rel_sw2_szinv",
+      "raw_factor": "raw_ret20_rel_sw2",
+      "source": "bank_a1_pv_val",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl24_all_raw_ret60_rel_sw2_bell",
+      "raw_factor": "raw_ret60_rel_sw2",
+      "source": "bank_a1_pv_val",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl25_pb_raw_intraday_amp_5d_szinv",
+      "raw_factor": "raw_intraday_amp_5d",
+      "source": "bank_a1_pv_val",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl26_mr_d1_ix_mr40_x_dd40_x_dry_bell",
+      "raw_factor": "d1_ix_mr40_x_dd40_x_dry",
+      "source": "s1_w2a",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl27_all_d5_ocf_to_rev_chg_yoy_bell",
+      "raw_factor": "d5_ocf_to_rev_chg_yoy",
+      "source": "s2_w2a",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl28_pb_raw_gp_to_assets_szinv",
+      "raw_factor": "raw_gp_to_assets",
+      "source": "bank_a2_margin_fund_3stmt",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl29_mr_d1_dry_amt_5_60_bell",
+      "raw_factor": "d1_dry_amt_5_60",
+      "source": "s1_w2a",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    },
+    {
+      "export_name": "nl30_pb_d6_rzye_log_bell",
+      "raw_factor": "d6_rzye_log",
+      "source": "s2_w2a",
+      "trunc_shape": [
+        2187,
+        5585
+      ],
+      "max_abs_diff": 0.0,
+      "nan_mask_mismatches": 0,
+      "is_calib_invariant": true
+    }
+  ]
+}

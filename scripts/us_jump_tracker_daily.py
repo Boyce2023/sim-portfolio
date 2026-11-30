@@ -298,10 +298,24 @@ def load_all_prices(universe_tks: list, cache_dir: str):
     except Exception:
         pass
     if target_last_day is None:
-        spy_pq = os.path.join(PDB_PRICES_DIR, "SPY.parquet")
-        df_spy = pd.read_parquet(spy_pq, columns=["close"]).dropna(subset=["close"])
-        last_ix = df_spy.index[-1]
-        target_last_day = pd.Timestamp(last_ix.date() if hasattr(last_ix, "date") else last_ix)
+        cand_pqs = [os.path.join(PDB_PRICES_DIR, f"{tk}.parquet") for tk in ("SPY", "AAPL", "MSFT", "NVDA")]
+        cand_pqs.extend(sorted(glob.glob(os.path.join(PDB_PRICES_DIR, "*.parquet")))[:10])
+        seen_pq = set()
+        best_days = []
+        for pq in cand_pqs:
+            if pq in seen_pq or not os.path.exists(pq):
+                continue
+            seen_pq.add(pq)
+            try:
+                df_ref = pd.read_parquet(pq, columns=["close"]).dropna(subset=["close"])
+                if not df_ref.empty:
+                    last_ix = df_ref.index[-1]
+                    best_days.append(pd.Timestamp(last_ix.date() if hasattr(last_ix, "date") else last_ix))
+            except Exception:
+                continue
+        if not best_days:
+            raise FileNotFoundError(f"No valid parquet files in {PDB_PRICES_DIR} for target_last_day fallback")
+        target_last_day = max(best_days)
 
     series_map = {}
     stale_or_missing = []

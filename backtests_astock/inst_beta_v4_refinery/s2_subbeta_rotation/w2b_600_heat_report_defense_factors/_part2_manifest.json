@@ -1,0 +1,1430 @@
+[
+  {
+    "factor": "b3_cs_180d_first_flag",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "180d silence -> >=1 report in 5d",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_cluster_2to5_30d",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "180d silence -> 2..5 distinct orgs in 30d",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_trigger_2nd_org",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Cold-start cluster 2nd distinct broker trigger",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_small_lt50",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Cold-start small-cap <50yi",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_indepth_title",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Cold-start in-depth/first-cov report title",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_coord_week_7d",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Coordinated 7d multi-broker cold-start burst",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_accel_30v180",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "30d vs prior 180d report acceleration",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_new_team_indv",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Cold-start newly initiated analyst team (indv_is_new=001)",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_anti_routine_ge5",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Veto: routine report on >=5-report stock",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_anti_fake_fc",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Veto: fake first coverage on >=5-report hot stock",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_tier1_alpha_org",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Tier-1 alpha broker (Guosen/Sinolink/Minsheng) cold-start",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_anti_tail_org",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Discount: tail cold-start broker only",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_boutique_bulge_co",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Bulge bracket + boutique broker 30d co-coverage",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_soft_cluster_x_dd60",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Soft cold-start cluster x dd60 oversold",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_cluster_x_mid_lt100",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Cold-start cluster x <100yi x dd60",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_180d_silence_depth",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Prior silence duration before active broker coverage",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_first_cov_ratio_60",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Share of first-coverage notes in 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_new_orgs_ratio_30",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Unique-broker-per-report ratio in 30d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_cold_x_20cm_spk",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Cold-start cluster x 20cm x volume spike",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_sweet_2to8_orgs",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "2..8 distinct brokers in 60d sweet spot",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_anti_gt15_crowd",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Crowding penalty above 15 distinct brokers in 60d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_cluster_x_ind_warm",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Cold-start cluster x positive industry report momentum",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_gb_active_20d_pct",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Guba 20d post rank strictly within guba_180d > 0",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_gb_active_5d_pct",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Guba 5d post rank strictly within guba_180d > 0",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_x_gb_warm_50_80",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Cold-start x Guba warm 50-80th pct sweet spot",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cluster_x_gb_warm_50_80",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Cluster 2..5 x Guba warm 50-80th pct",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_x_gb_hot80_trap",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Trap veto: cold-start chasing Guba >= 80th pct",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cluster_x_gb_cold_lt50",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Patient hold: cluster 2..5 while Guba cold < 50th pct",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_br20_minus_gb20_spread",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Broker 20d share rank minus Guba 20d active rank",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_post_cluster_gb_surge",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Cold cluster awakening into 70-85th Guba surge",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_xq_smart_x_cs",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Xueqiu smart-retail presence + cold-start + quiet Guba",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_gb_read_per_post_surge_br",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Guba read-per-post 5v60 surge x broker coverage",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_br20_minus_xq20_spread",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Broker 20d share rank minus Xueqiu 20d active rank",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_br_lead_gb_x_dd60",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Broker-lead minus Guba-lag x dd60 oversold",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_br_lead_gb_x_prevldr",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Broker-lead minus Guba-lag x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_fc_lead_gb_x_dd60",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "First-cov minus Guba-lag x dd60",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_retail_blowoff_post_cluster",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Exit trigger: >=90th Guba blowoff after +25% post-coverage run",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_br_x_sw2_stealth_combo",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Stock broker 30d share minus SW2 retail lag pct",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_tri_inst_minus_ret_gb_xq",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Broker + first-cov minus blended Guba/Xueqiu rank",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_anti_br_gb_double_hot",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Penalty: both broker & Guba top 15%",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_cs_sweet_x_gb_warm_cont",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Broker 2..8 orgs x inverted-U Guba 65% sweet spot",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_gb_read_surge_continuous",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Guba read/post surge penalized at extreme post crowding",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_title_overseas_30d",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Overseas/export broker report title count 30d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_title_overseas_x_dd60",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Overseas/export theme x dd60 oversold",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_title_anti_preann_fade",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Sell-the-fact veto: post-preannounce note on covered stock",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_title_ma_buyback_30d",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "M&A / buyback / equity incentive title flag",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_title_ai_noncrowd",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "AI/compute/robotics title below p90 report crowding",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_title_capex_expand_lowr60",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Capacity expansion title before 15% 60d run",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_title_bottleneck_30d",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Supply-chain bottleneck (国产替代/涨价/满产) title count 30d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_title_net_surprise_ratio",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Broker title net surprise (beat - miss)/total 30d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_title_net_surprise_lowr60",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Title net surprise gated by r60 < 15%",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_earn_month_surprise",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Statutory earnings month beat title with r60 < 15%",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_anti_vacuum_soft_up",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Veto: vacuum-month soft upgrade on >=5-report stock",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_anti_rating_downgrade",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Explicit rating downgrade (code=1) 20d veto",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_classA_title_up_confirm",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Class A trend sector beat title with r60 < 25%",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_anti_classB_title_chase",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Veto: Class B cyclical beat chase with r60 >= 20%",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_anti_classA_title_miss",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Veto: Class A trend sector miss/downgrade title",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_eps_same_broker_rev60",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "2024+ Same-broker same-FY qfq-guarded EPS revision 60d",
+    "granularity": "continuous",
+    "era_scope": "2024_plus_eps"
+  },
+  {
+    "factor": "b3_eps_same_broker_up_rat60",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "2024+ Same-broker paired upward EPS rev ratio 60d",
+    "granularity": "continuous",
+    "era_scope": "2024_plus_eps"
+  },
+  {
+    "factor": "b3_eps_med_rev_30v180",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "2024+ Consensus FY26E EPS 30d vs 60-180d rev",
+    "granularity": "continuous",
+    "era_scope": "2024_plus_eps"
+  },
+  {
+    "factor": "b3_eps_med_rev_60v180",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "2024+ Consensus FY26E EPS 60d vs 60-180d rev",
+    "granularity": "continuous",
+    "era_scope": "2024_plus_eps"
+  },
+  {
+    "factor": "b3_eps_y1_rev_60v180",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "2024+ Consensus FY27E EPS 60d vs 60-180d rev",
+    "granularity": "continuous",
+    "era_scope": "2024_plus_eps"
+  },
+  {
+    "factor": "b3_eps_dispersion_neg",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "2024+ Negative cross-broker EPS forecast dispersion",
+    "granularity": "continuous",
+    "era_scope": "2024_plus_eps"
+  },
+  {
+    "factor": "b3_eps_classA_up_confirm",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "2024+ Class A numerical EPS upgrade confirmation",
+    "granularity": "binary",
+    "era_scope": "2024_plus_eps"
+  },
+  {
+    "factor": "b3_anti_classB_eps_chase",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "2024+ Class B cyclical EPS upgrade chase veto",
+    "granularity": "binary",
+    "era_scope": "2024_plus_eps"
+  },
+  {
+    "factor": "b3_anti_ret60_beat_exhaust",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "2024+ Ret60>=30% EPS beat exhaustion veto",
+    "granularity": "binary",
+    "era_scope": "2024_plus_eps"
+  },
+  {
+    "factor": "b3_eps_rev_x_dd60",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "2024+ EPS revision rank x dd60 oversold",
+    "granularity": "continuous",
+    "era_scope": "2024_plus_eps"
+  },
+  {
+    "factor": "b3_stk_p95_250d_ret60_top",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Stock report share p95 (250d) + ret60>=30% top escape",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_stk_triple_crowd_kill",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Triple crowding kill-switch (p95 + ret60>=30% + Guba>=80%)",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_stk_p95_cnt5_sat",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Stock >=5 reports at 250d p95 saturation veto",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_stk_p95_500d_ext",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Stock report share 500d p95 + ret60>=25% veto",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_stk_conc_over_ind",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Single-stock crowding concentration vs SW2 after +25% run",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_stk_3d_pileup_veto",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "3-day >=6 org pileup after +15% run veto",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_stk_p95_streak_decay",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Sustained >90th stock crowding duration penalty",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_tmt_20v120_z",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "TMT-only SW2 de-drifted 20v120 ind-rep Z",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_nontmt_contrarian",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Non-TMT SW2 ind-rep 20v120 contrarian penalty",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_20m120_diff_neg",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Negative SW2 ind-rep share 20d minus 120d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_5v60_z_neg",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Negative SW2 ind-rep fast 5v60 Z (chase filter)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_sw1_share_20v120_z",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "SW1 31-sector ind-rep share 20v120 Z",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_subtheme_20v120_z",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "60 SubTheme ind-rep share 20v120 Z",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_neglect_rebound",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Neglected oversold SW2 industry contrarian flag",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_tmt_whitelist_surge",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "High-beta TMT/Defense whitelist ind-rep surge",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_anti_advmfg_cyc_surge",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Veto: cyclical/consumer slow ind-rep late surge",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_fc_burst_ratio20",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Industry first-coverage report share in 20d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_boutique_le3_surge",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Narrow <=3 house boutique ind-rep surge",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_anti_herding_ge6",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Herding penalty: >=6 houses piling into SW2",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_org_hhi_20d",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Broker HHI inside surging SW2 ind-reps",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_title_ai_surge",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "SW2 AI/compute ind-rep title share 20m120",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_title_overseas_surge",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "SW2 overseas/export ind-rep title share 20m120",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_anti_depth_framework",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Lagging industry framework/depth consensus trap",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_anti_order_ramp",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Lagging industry order/capex ramp consensus trap",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_title_policy_surge",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "SW2 policy-catalyst ind-rep title share 20m120",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_anti_tier1_dom",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Negative Tier-1 share (big houses lag boutique discovery)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_p95_blowoff_exit",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Crown-jewel SW2 ind-rep p95 + ret60>=25% + retail>=70% escape",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_p95_warn_ge15",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "SW2 ind-rep 250d p95 warning zone ret60 >= 15%",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_p95_500d_top",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "SW2 ind-rep 500d p95 slow-cycle blowoff exit",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_p95_continuous_crowd",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Smooth SW2 ind-rep crowding top risk",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_p95_bottom_benign",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Benign policy-bottom research spike (ret60 < 0)",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_pos_mid_lt100_40_80",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Positive ind-rep x <100yi x 40-80% mid-momentum",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_pos_laggard_bot20",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Positive ind-rep x bottom-20% sector catchup",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_ind_anti_pos_top20_chase",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "Veto: chasing top-20% 20d winners inside positive industry wave",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b3_w3_upgraded_auth_score",
+    "domain": "B3_BrokerIce_IndRep95_Rev",
+    "desc": "S2/S3 W3 Upgraded Broker Authenticity Score [0..20]",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_focus_30_50",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "MAINOP 30%-50% balanced core product sweet spot",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_top1_pct",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "MAINOP top-1 product revenue share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_top2_pct",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "MAINOP top-2 product combined share",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_hhi_causal",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "MAINOP Herfindahl concentration",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_mild_gm_0to2",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Core >=30% product mild 0..+2pct YoY GM expansion",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_small50_gm_jump2",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "<50yi small-cap core>=30% + >=2pct YoY GM jump",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_anti_large150_peak_gm",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Veto: >=150yi large-cap cyclical peak margin jump",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_anti_crowded_hi_gm",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Guard: >=50% share & >=30% GM extreme jump",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_wtd_gm_yoy",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Revenue-weighted MAINOP portfolio YoY GM delta",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_core_pct_yoy",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Top-1 product revenue share YoY expansion",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_newline_5_20",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Causal >=2-filing 5%-20% new-product inflection",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_anti_newline_lt5",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Veto: <5% immaterial new-product disclosure",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_newline_5_20_lowpos",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "5-20% new-product inflection at r20 < 10%",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_newline_5_20_small50",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "5-20% new-product inflection <50yi small-cap",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_newline_5_20_mid50_150",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "5-20% new-product inflection 50-150yi mid-cap",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_anti_large100_newline",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Guard: >=100yi high-GM reclass split",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_anti_reclass_ge20",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Guard: >=20% sudden line jump (reclass/M&A)",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_newline_freshness",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "60d half-life freshness of 5-20% new-product split",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_report_lag_sanity",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Clean disclosure lag (0 < lag <= 168d, imputed=0)",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_newline_1e8_gm20",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "5-20% new line with >=1yi revenue & >=20% GM",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_stmt_gm_rd_capex_cl_coexp",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "GM+2pct + RD>=4% + CapEx>=6% + ContractLiab+15% co-expansion [0..4]",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_stmt_anti_passthrough_trap",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Veto: low-GM<12% / low-RD<2% / poor-OCF trading pass-through trap",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_stmt_coexp_x_dd60",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Tech barrier co-expansion x dd60 oversold",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mainop_wtd_gm_raw",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "MAINOP revenue-weighted gross margin level",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_pullback5_mature",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Mature stock KPL first-add + 5d pullback",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_lowpos20_mature",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Mature stock KPL first-add + r20 < 5%",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_anti_chase_spike25",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Veto: chasing KPL add after >=25% 20d run",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_anti_subnew_180",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Veto: sub-new <180d KPL add trap",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_industrial_purity_15",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Industrial concept vs style-noise tag score",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_causal_plate_age",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Log1p causal plate age days at KPL add",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_large_150_buffer",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Large-cap >=150yi institutional KPL absorption",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_anti_micro_lt30",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Veto: microcap <30yi KPL shock",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_midpos_decay_20d",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Non-chasing <10% r20 post-KPL 20d decay",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_core30_lowpos",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Low-pos KPL first-add + >=30% MAINOP product match",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_anti_fringe_chase",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Veto: <5% match fringe concept after +25% spike",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_anti_sw2_retail_overheat",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Veto: KPL add inside retail-crowded SW2",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_cool_theme_filter",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Cool-theme non-chased KPL add",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_anti_hottheme_chase",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Double penalty: hot SW2 + extended +15% KPL add",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_anti_serial_180d_ge3",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Veto: >=3 distinct KPL adds in 180d serial collector",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_clean_1to3_lowpos",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Clean 1..3 cumulative KPL concepts + low-pos",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_anti_fade_recidivist",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Veto: habitual >=70% 5d fade KPL recidivist",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_causal_cum_cnt_neg",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Anti-bloat penalty for cumulative KPL tags",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_anti_style_shell_tag",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Veto: style/shell KPL tag",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_collector_ge8_unmatched",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Veto: >=8 tags collector with <5% product match",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_anti_60d_burst_ge2",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Veto: >=2 new concepts added inside 60d",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_clean_ind_ratio",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Industrial vs total cumulative KPL concept ratio",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_cohort_5d_breadth",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Simultaneous peer additions into same KPL plate",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_emerge_120d_30d",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Fresh additions into <=120d-old KPL plates 30d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_focus_le12_bonus",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Focused <=12 concept purity bonus",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_core_x_spk5",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Clean KPL + core product x 5d volume breakout",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ir_hard_decay30",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "CNINFO IR Q&A negation-guarded HARD verify 30d decay",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ir_evasion_pen30",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "CNINFO IR Q&A SOFT evasion + negated claim penalty",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ir_net_auth_decay30",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "CNINFO IR Q&A Net Authenticity (Hard - Evasion) 30d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ir_anti_negated_trap",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Negated hard-claim trap count in 30d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ir_mass_delivery_30",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "IR Q&A mass delivery / scale commercialization score",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ir_design_win_cert_30",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "IR Q&A design-win / certification / NMPA-FDA score",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ir_full_cap_expand_30",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "IR Q&A full utilization / cap expansion score",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_not_major_contract_dec60",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "CNINFO Notice major contract / approval 60d decay",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_not_anti_toxic_veto",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Toxic notice veto (CSRC inquiry / cut / reduce)",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_not_net_pulse_60",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Net CNINFO notice catalyst minus toxic veto",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ir_concept_qa_30d",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "CNINFO IR Q&A concept first-mentions 30d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ir_concept_br_30d",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Broker report concept first-mentions 30d",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ir_qa_small_lt50",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "<50yi IR Q&A concept confirmation",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ir_br_small_lt50",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "<50yi broker concept first discovery",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ir_br_anti_large150",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Veto: >=150yi large-cap late broker concept tag",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ir_qa_lowpos_r20",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Low-pos IR Q&A concept mention (r20 < 10%)",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_seq_kpl_then_ir_confirm",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Positive sequence: KPL add -> later IR/broker same-concept confirm",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_anti_ir_then_kpl_sellnews",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Sell-the-news veto: IR/broker first -> later KPL add",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_seq_kpl_then_hard_ir",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "KPL 30d concept + net positive hard IR verify",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_seq_kpl_ir_x_core30",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "KPL->IR sequence x core >=30% product",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_seq_kpl_ir_x_lowpos",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "KPL->IR sequence x r20 < 10%",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ir_45d_net_with_kpl15",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Fresh KPL add backed by 45d net IR/notice verify",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ir_not_rank_x_dd60",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "IR+Notice hard-verify rank x dd60 oversold",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ir_not_rank_x_sw2_3l",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "IR+Notice rank x SW2 3-layer LMR",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ir_hard_x_newline5_20",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "IR net hard verify x 5-20% new-product split",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_not_survey_inflect_30",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "CNINFO survey activity notice cold inflection",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_lhb_inst_net_10d",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "LHB institutional net buy 10d (yi, excl post-cutoff)",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_lhb_non_lhasa_quality",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "LHB inst net >0 & Lhasa retail share <35%",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_lhb_lhasa_poison_veto",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Veto: LHB Lhasa retail >=45% with <=0 inst net",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_15d_x_lhb_clean",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "True KPL first-add x clean LHB institutional validation",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_kpl_15d_x_vol18",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "True KPL first-add x >=1.8x volume confirm",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ptree_is_mingmen",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "ProductTree map is_mingmen core bottleneck",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ptree_mapped_flag",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "ProductTree verified supply-chain member",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_ptree_x_ir_hard",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "ProductTree member x IR+Notice hard verify",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_mingmen_x_new_line",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Mingmen bottleneck x 5-20% new-product x dd60",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_w1_product_purity_30",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "4D Authenticity W1 Product Purity Score [0..30]",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_w2_ir_notice_30",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "4D Authenticity W2 IR+Notice Hard Verify [0..30]",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_w3_broker_survey_20",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "4D Authenticity W3 Broker Inflection [0..20]",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_w4_concept_tape_20",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "4D Authenticity W4 Concept+LHB Tape [0..20]",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_auth_penalty_veto",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "4D Authenticity Toxic/Collector/Fade Veto Penalty",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_auth_4d_total_100",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Total 4D Supply-Chain Authenticity Score [0..100]",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_s2_auth_band_gate",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "S2 Authenticity band 52-71 or early inflection >=72",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_auth_reject_lt52_veto",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Reject <52 authenticity threshold penalty",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_auth_x_dd60",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "4D Authenticity rank x dd60 oversold",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_auth_x_prevldr",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "4D Authenticity rank x prev_leader",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_auth_x_sw2_3l",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "4D Authenticity rank x SW2 3L LMR",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_auth_x_in_sw2_mid",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "4D Authenticity rank x intra-SW2 momentum rank",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_w1_x_ir_net",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "W1 Product purity x W2 IR+Notice hard verify",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_s2_comp_concept_auth",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "CP_D6_08 S2 composite concept authenticity score",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_s3_comp_prod_inflect",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "CP_D6_09 S3 composite product inflection score",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_s1_oversold_auth_rebound",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "CP_D6_10 Oversold authentic concept rebound",
+    "granularity": "binary",
+    "era_scope": "2021_plus_only"
+  },
+  {
+    "factor": "b4_auth_4d_anti_fade_master",
+    "domain": "B4_Concept_Mainop_IR_W1W4",
+    "desc": "Master 4D authenticity minus fade/passthrough/toxic mines",
+    "granularity": "continuous",
+    "era_scope": "2021_plus_only"
+  }
+]

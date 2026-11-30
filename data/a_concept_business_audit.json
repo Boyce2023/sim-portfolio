@@ -1,0 +1,52 @@
+{
+  "pit_isolation_declaration": "STRICT PIT: a_concept_business_pit.parquet contains ONLY historical PIT records (MAINOP with NOTICE_DATE, KPL first_seen_date, IR/Report first_mention_date). a_concept_live_snapshot_20261127.parquet has is_live_snapshot_only=True and MUST NEVER be backfilled onto 2021-2025.",
+  "pit_table": {
+    "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/a_concept_business_pit.parquet",
+    "total_rows": 413091,
+    "unique_stocks": 6099,
+    "record_type_counts": {
+      "MAINOP_PRODUCT_PIT": 345415,
+      "KPL_CONCEPT_FIRST_ADD_PIT": 34714,
+      "IR_REPORT_CONCEPT_MENTION_PIT": 32962
+    },
+    "track_a_mainop": {
+      "expected_api_type2": 629791,
+      "expected_api_type1": 181165,
+      "final_rows": 345415,
+      "type2_rows": 341812,
+      "type1_fallback_rows": 3603,
+      "unique_stocks": 5592,
+      "matched_fund_notice_rows": 345354,
+      "imputed_notice_rows": 61,
+      "rss_mb": 1666.86
+    },
+    "track_b1_kpl": {
+      "kpl_trading_days": 2193,
+      "date_min": "2018-04-03",
+      "date_max": "2026-11-27",
+      "unique_plates": 862,
+      "unique_stocks": 5294,
+      "pair_rows": 34714,
+      "emerging_year_add_rows": 12902
+    },
+    "track_b2_ir_report_mentions": {
+      "rows": 32962,
+      "unique_stocks": 3946,
+      "terms_scanned": 753
+    }
+  },
+  "live_snapshot_table": {
+    "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/a_concept_live_snapshot_20261127.parquet",
+    "api_count": 110497,
+    "snapshot_rows": 82914,
+    "unique_stocks": 5593,
+    "unique_boards": 1087,
+    "is_precise_rows": 36854,
+    "reason_nonempty_rows": 39700,
+    "xq_matched_rows": 12142,
+    "xq_clean_concepts_total": 5451,
+    "is_live_snapshot_only_all_true": true
+  },
+  "elapsed_sec": 113.91,
+  "peak_rss_mb": 909.23
+}

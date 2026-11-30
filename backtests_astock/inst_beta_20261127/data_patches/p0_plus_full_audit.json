@@ -1,0 +1,415 @@
+{
+  "audited_at": "2026-11-27 16:08:50",
+  "forbidden_libs_check": {
+    "akshare_imported": false,
+    "yfinance_imported": false
+  },
+  "baseline_checks": {
+    "a_daily_rows": 16867690,
+    "a_delisted_rows": 480688,
+    "real_broker_trades_exists": true
+  },
+  "task1_three_statements_pit": {
+    "file": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/a_three_statements_pit_2015_2026.parquet",
+    "size_mb": 70.35,
+    "rows": 240332,
+    "unique_codes": 5912,
+    "quarters_count": 48,
+    "report_date_min": "2014-12-31",
+    "report_date_max": "2026-09-30",
+    "notice_date_min": "2015-01-15",
+    "notice_date_max": "2026-11-26",
+    "u5471_covered": "5470/5471",
+    "u5471_missing": [
+      "000562"
+    ],
+    "delisted255_covered": "254/255",
+    "leaders_hit": "16/16",
+    "dup_code_report_date": 0,
+    "notice_lt_report_date": 0,
+    "notice_nat_count": 0,
+    "parent_only_rows": 0,
+    "yearly_summary": {
+      "2014": {
+        "rows": 4571,
+        "unique_codes": 4571,
+        "gross_margin_cov": 97.16,
+        "capex_cov": 99.04,
+        "cl_eff_cov": 94.86
+      },
+      "2015": {
+        "rows": 14609,
+        "unique_codes": 4659,
+        "gross_margin_cov": 97.3,
+        "capex_cov": 98.42,
+        "cl_eff_cov": 90.84
+      },
+      "2016": {
+        "rows": 16120,
+        "unique_codes": 4937,
+        "gross_margin_cov": 97.28,
+        "capex_cov": 98.77,
+        "cl_eff_cov": 89.45
+      },
+      "2017": {
+        "rows": 17203,
+        "unique_codes": 5287,
+        "gross_margin_cov": 97.35,
+        "capex_cov": 98.81,
+        "cl_eff_cov": 92.37
+      },
+      "2018": {
+        "rows": 17875,
+        "unique_codes": 5560,
+        "gross_margin_cov": 96.82,
+        "capex_cov": 98.34,
+        "cl_eff_cov": 93.56
+      },
+      "2019": {
+        "rows": 19272,
+        "unique_codes": 5723,
+        "gross_margin_cov": 95.38,
+        "capex_cov": 96.7,
+        "cl_eff_cov": 90.48
+      },
+      "2020": {
+        "rows": 20784,
+        "unique_codes": 5767,
+        "gross_margin_cov": 95.92,
+        "capex_cov": 96.86,
+        "cl_eff_cov": 89.98
+      },
+      "2021": {
+        "rows": 21958,
+        "unique_codes": 5781,
+        "gross_margin_cov": 96.21,
+        "capex_cov": 97.31,
+        "cl_eff_cov": 91.42
+      },
+      "2022": {
+        "rows": 22649,
+        "unique_codes": 5861,
+        "gross_margin_cov": 96.96,
+        "capex_cov": 98.0,
+        "cl_eff_cov": 93.41
+      },
+      "2023": {
+        "rows": 22642,
+        "unique_codes": 5848,
+        "gross_margin_cov": 97.28,
+        "capex_cov": 98.59,
+        "cl_eff_cov": 95.47
+      },
+      "2024": {
+        "rows": 22805,
+        "unique_codes": 5824,
+        "gross_margin_cov": 97.64,
+        "capex_cov": 98.85,
+        "cl_eff_cov": 95.77
+      },
+      "2025": {
+        "rows": 22864,
+        "unique_codes": 5794,
+        "gross_margin_cov": 97.9,
+        "capex_cov": 98.92,
+        "cl_eff_cov": 96.65
+      },
+      "2026": {
+        "rows": 16980,
+        "unique_codes": 5754,
+        "gross_margin_cov": 97.99,
+        "capex_cov": 98.95,
+        "cl_eff_cov": 97.65
+      }
+    },
+    "spot_checks": {
+      "601899": {
+        "report_date": "2026-09-30",
+        "NOTICE_DATE": "2026-10-24",
+        "SHARE_CAPITAL": 2659079824.0,
+        "TOTAL_SHARES_PIT": 26590798241.0,
+        "ORG_TYPE": "通用"
+      },
+      "603993": {
+        "report_date": "2026-09-30",
+        "NOTICE_DATE": "2026-10-24",
+        "SHARE_CAPITAL": 4278862035.2,
+        "TOTAL_SHARES_PIT": 21394310176.0,
+        "ORG_TYPE": "通用"
+      },
+      "689009": {
+        "report_date": "2026-09-30",
+        "NOTICE_DATE": "2026-10-27",
+        "SHARE_CAPITAL": 49333.93,
+        "TOTAL_SHARES_PIT": 735848498.0,
+        "ORG_TYPE": "通用"
+      },
+      "000001": {
+        "report_date": "2026-09-30",
+        "NOTICE_DATE": "2026-10-24",
+        "SHARE_CAPITAL": 19406000000.0,
+        "TOTAL_SHARES_PIT": 19405918198.0,
+        "ORG_TYPE": "银行"
+      },
+      "300308": {
+        "report_date": "2026-09-30",
+        "NOTICE_DATE": "2026-10-30",
+        "SHARE_CAPITAL": 1177909641.0,
+        "TOTAL_SHARES_PIT": 1177909641.0,
+        "ORG_TYPE": "通用"
+      }
+    }
+  },
+  "task2_valuation_isst_pit": {
+    "file": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/a_valuation_isst_pit_2015_2026.parquet",
+    "size_mb": 1000.74,
+    "rows": 11681575,
+    "unique_codes": 5471,
+    "trading_days": 2891,
+    "date_min": "2015-01-05",
+    "date_max": "2026-11-26",
+    "u5471_covered": "5471/5471",
+    "delisted255_covered": "255/255",
+    "leaders_hit": "16/16",
+    "baostock_stocks_covered": 1096,
+    "baostock_leaders_hit": "16/16",
+    "baostock_delisted_covered": "255/255",
+    "dup_date_code": 0,
+    "coverage_pct": {
+      "total_mv_yi": 100.0,
+      "isST_known": 100.0,
+      "isST_1_rows": 358525,
+      "peTTM": 99.16,
+      "pbMRQ": 99.185,
+      "psTTM": 99.122,
+      "pcfNcfTTM": 99.144
+    },
+    "total_mv_ge_098_float_mv_pct": 99.872,
+    "total_mv_lt_098_float_mv_rows": 14856,
+    "pit_vs_baostock_pe_median_rel_err": 0.0,
+    "yearly_summary": {
+      "2015": {
+        "rows": 583153,
+        "unique_codes": 2816,
+        "mv_cov": 100.0,
+        "isst_cov": 100.0,
+        "pe_cov": 84.15,
+        "pb_cov": 84.14
+      },
+      "2016": {
+        "rows": 650290,
+        "unique_codes": 3037,
+        "mv_cov": 100.0,
+        "isst_cov": 100.0,
+        "pe_cov": 99.82,
+        "pb_cov": 99.87
+      },
+      "2017": {
+        "rows": 753400,
+        "unique_codes": 3471,
+        "mv_cov": 100.0,
+        "isst_cov": 100.0,
+        "pe_cov": 99.81,
+        "pb_cov": 99.96
+      },
+      "2018": {
+        "rows": 825435,
+        "unique_codes": 3574,
+        "mv_cov": 100.0,
+        "isst_cov": 100.0,
+        "pe_cov": 99.87,
+        "pb_cov": 99.94
+      },
+      "2019": {
+        "rows": 888029,
+        "unique_codes": 3771,
+        "mv_cov": 100.0,
+        "isst_cov": 100.0,
+        "pe_cov": 99.94,
+        "pb_cov": 99.96
+      },
+      "2020": {
+        "rows": 949455,
+        "unique_codes": 4157,
+        "mv_cov": 100.0,
+        "isst_cov": 100.0,
+        "pe_cov": 99.94,
+        "pb_cov": 99.97
+      },
+      "2021": {
+        "rows": 1060766,
+        "unique_codes": 4623,
+        "mv_cov": 100.0,
+        "isst_cov": 100.0,
+        "pe_cov": 99.95,
+        "pb_cov": 99.98
+      },
+      "2022": {
+        "rows": 1147935,
+        "unique_codes": 4949,
+        "mv_cov": 100.0,
+        "isst_cov": 100.0,
+        "pe_cov": 99.98,
+        "pb_cov": 100.0
+      },
+      "2023": {
+        "rows": 1211306,
+        "unique_codes": 5142,
+        "mv_cov": 100.0,
+        "isst_cov": 100.0,
+        "pe_cov": 100.0,
+        "pb_cov": 100.0
+      },
+      "2024": {
+        "rows": 1235502,
+        "unique_codes": 5174,
+        "mv_cov": 100.0,
+        "isst_cov": 100.0,
+        "pe_cov": 100.0,
+        "pb_cov": 100.0
+      },
+      "2025": {
+        "rows": 1249123,
+        "unique_codes": 5212,
+        "mv_cov": 100.0,
+        "isst_cov": 100.0,
+        "pe_cov": 99.99,
+        "pb_cov": 100.0
+      },
+      "2026": {
+        "rows": 1127181,
+        "unique_codes": 5235,
+        "mv_cov": 100.0,
+        "isst_cov": 100.0,
+        "pe_cov": 99.99,
+        "pb_cov": 99.99
+      }
+    },
+    "spot_checks": {
+      "601899": {
+        "last_date": "2026-11-26",
+        "close": 23.75,
+        "float_mv_yi": 4892.93,
+        "total_mv_yi": 6315.31,
+        "peTTM": 8.8401,
+        "pbMRQ": 2.9723,
+        "isST_days": 0
+      },
+      "603993": {
+        "last_date": "2026-11-26",
+        "close": 11.86,
+        "float_mv_yi": 2070.86,
+        "total_mv_yi": 2537.37,
+        "peTTM": 8.4358,
+        "pbMRQ": 2.678,
+        "isST_days": 0
+      },
+      "689009": {
+        "last_date": "2026-11-26",
+        "close": 31.72,
+        "float_mv_yi": null,
+        "total_mv_yi": 233.41,
+        "peTTM": 17.6557,
+        "pbMRQ": 3.0873,
+        "isST_days": 0
+      },
+      "300308": {
+        "last_date": "2026-11-26",
+        "close": 430.18,
+        "float_mv_yi": 4774.73,
+        "total_mv_yi": 5067.13,
+        "peTTM": 19.5618,
+        "pbMRQ": 5.3698,
+        "isST_days": 0
+      },
+      "000004": {
+        "last_date": "2026-07-13",
+        "close": 0.51,
+        "float_mv_yi": 0.64,
+        "total_mv_yi": 0.68,
+        "peTTM": 5.7273,
+        "pbMRQ": 0.7776,
+        "isST_days": 555
+      }
+    }
+  },
+  "task3_margin_pit": {
+    "file": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/a_margin_pit_2015_2026.parquet",
+    "size_mb": 284.51,
+    "rows": 6612045,
+    "unique_codes": 5023,
+    "trading_days": 2883,
+    "date_min": "2015-01-05",
+    "date_max": "2026-11-26",
+    "pit_avail_date_min": "2015-01-06",
+    "pit_avail_date_max": "2026-11-27",
+    "pit_violations_le_date": 0,
+    "pit_not_in_calendar": 0,
+    "dup_date_code": 0,
+    "leaders_hit": "14/16",
+    "yearly_summary": {
+      "2015": {
+        "rows": 221003,
+        "unique_codes": 922,
+        "days": 242
+      },
+      "2016": {
+        "rows": 220246,
+        "unique_codes": 990,
+        "days": 243
+      },
+      "2017": {
+        "rows": 235680,
+        "unique_codes": 1019,
+        "days": 243
+      },
+      "2018": {
+        "rows": 239303,
+        "unique_codes": 1023,
+        "days": 243
+      },
+      "2019": {
+        "rows": 307715,
+        "unique_codes": 1763,
+        "days": 243
+      },
+      "2020": {
+        "rows": 443397,
+        "unique_codes": 2046,
+        "days": 241
+      },
+      "2021": {
+        "rows": 530608,
+        "unique_codes": 2475,
+        "days": 242
+      },
+      "2022": {
+        "rows": 650105,
+        "unique_codes": 3367,
+        "days": 242
+      },
+      "2023": {
+        "rows": 861681,
+        "unique_codes": 3909,
+        "days": 242
+      },
+      "2024": {
+        "rows": 943823,
+        "unique_codes": 4083,
+        "days": 242
+      },
+      "2025": {
+        "rows": 1006085,
+        "unique_codes": 4398,
+        "days": 243
+      },
+      "2026": {
+        "rows": 952399,
+        "unique_codes": 4654,
+        "days": 217
+      }
+    }
+  },
+  "all_gates_passed": true,
+  "audit_elapsed_sec": 13.53
+}

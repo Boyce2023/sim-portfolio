@@ -1,0 +1,23 @@
+[13:08:51] Starting Wave 9 Task 9B empirical run [TRAIN_2016_2024] cutoff=2024-12-31 (RSS=158.6 MB)
+[13:08:54] Sampled base ready S=438, N=5585. Loading PIT 3-statements, Preannounce, PM, Catalysts... (RSS=804.0 MB)
+[13:09:07] All sampled PIT layers loaded! (RSS=804.0 MB)
+[13:09:07] Running PILLAR 1: 4-Season Factor Matrix... (RSS=804.0 MB)
+[13:09:10] Running PILLAR 2: 6 Historical Theme Eras & Cross-Era Health Gate... (RSS=804.0 MB)
+[13:09:12] Finished [TRAIN_2016_2024] 已切换至采样投影低内存引擎（当前基座 `RSS=804.0 MB`，严格低于 `2.0 GB` 红线）重跑 `train` / `oos` / `merge` 三阶段实证，等待完成通知。
+**Wave 9 Task 9B 十年严格 `PIT（点时点）` 四季财报日历与跨年代六大主线实证交付全部完成，核心结论是：A 股在 4 月死刑季（`03-25 ~ 04-30`）对无利润无现金流的高涨题材股执行 `3.36pp` 断头台清洗（`+2.59%` vs `-0.77%`），在 10 月三季报切换季全面杀跌滞后高 YoY（`-2.15%`）并仅奖赏低位低 PE 环比拐点（`+0.70%`），而跨过 2016–2024 六大主线时代唯一通用的四大买方 DNA 为「`OCF/NI` 现金流真实性」「合同负债环比 `CL_qoq`」「低 60 日前置拥挤」与「2–8 位 Top50 PM 温和共识」，据此构建的零行业硬编码 0–100 分健康度门禁在训练集 7/7 时期与 2025–2026 样本外全部跑赢（8/8 正剪刀差 `+1.05pp` 至 `+7.97pp`）。**
+
+### 一、交付文件与硬约束核验
+
+- **买方日历与跨年代实战手册**：[calendar_and_era_playbook.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave9_killswitch_calendar/calendar_and_era_playbook.md)（`116` 行，完整涵盖四季因子矩阵、4 月断头台消融、六大时代解剖与 `S1/S2/S3` 权重映射）。
+- **机器可读生产规则**：[calendar_era_rules.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave9_killswitch_calendar/calendar_era_rules.json)（`337` 行，含 `four_season_weight_multipliers`、`april_guillotine_guards`、`six_era_archetypes` 与 `cross_era_health_gate_rubric`，已通过 `python3.13 -m json.tool` 校验）。
+- **全量实证统计底座与日志**：[calendar_era_stats.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave9_killswitch_calendar/calendar_era_stats.json)、[run_wave9_calendar_era_empirical.py](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave9_killswitch_calendar/run_wave9_calendar_era_empirical.py) 与 [log_task9b_calendar_era.log](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave9_killswitch_calendar/log_task9b_calendar_era.log)（训练集严格截断 `2016-01-01` 至 `2024-12-31`、`t + H <= 2024-12-31`；单进程峰值内存 `804.0 MB < 2.0 GB`；零 `akshare`/`yfinance`、零 D8 卖方目标价或评级、`SQLite` 仅 `mode=ro` 读取）。
+
+### 二、Pillar 1 与 Pillar 2 核心实证发现
+
+1. **四季日历分化（`2016–2024` `20d exEW`）**：
+   - **Season 1（`03-25 ~ 04-30`）**：`2–8` 位 Top50 PM 加仓（`+3.68%`）、`ROE_ttm`（`+3.14%`）、正面净利预告 `>= 50%`（`+2.09%`）与券商首覆（`+1.96%`）领跑，负预告暴跌 `-2.60%`；冬季 `ret60 >= 25%` 标的带入 4 月后，有硬锚组跑出 `+2.59% exEW`，无锚纯故事组跌至 `-0.77%` 且暴跌 `>= 15%` 概率升至 `37.4%`。
+   - **Season 2（`07-01 ~ 08-31`）**：低 `PB`（`-2.36%`）、低 `PS`（`-2.19%`）、低追高政策催化（`+1.38%`）与低位低 PE 拐点（`+1.10%`）占优；科技无条件小跌（`-8% <= tmt20d < -1%`）时宽切医药反跑输（`-1.03%`），必须严守 `S2_W1B` 前期科技拥挤早段破位触发条件并在 `tmt20d < -8%` 反切科技。
+   - **Season 3（`10-10 ~ 11-10`）**：滞后 `dnp_yoy_q`（`-2.15%`）与高位高增股（`H40 -2.49%`）全线反转，低位低 PE 叠单季毛利与合同负债扩张（`H40 +0.70%`）是唯一稳健正超额通道。
+   - **Season 4（`11-15 ~ 03-20`）**：`E3_ea_neg_warn` 利空出尽反转为 `+1.12%`，机构先导黄金旗（`+1.18%`）与低位 `MAINOP` 第二曲线（`+1.66%`）有效，但雪球发帖激增 `>= 2x` 在四季全部大亏（`-3.23%` 至 `-4.14%`）。
+2. **`astock2` 跨年代行业健康度门禁（`PASS >= 65` vs `FAIL < 45`，`60d exEW`）**：
+   - 在训练集 `Era 1 (2016–17)`（`+3.36%` vs `-3.64%`）、`2018 熊市`（`+0.60%` vs `-2.50%`）、`Era 2 (2019–20)`（`+2.88%` vs `-5.09%`）、`Era 3 (2021)`（`-0.45%` vs `-2.12%`）、`Era 4 (2022)`（`+0.88%` vs `-2.49%`）、`Era 5 (2023)`（`+2.19%` vs `-1.69%`）、`Era 6 (2024)`（`+1.07%` vs `+0.02%`）以及零调参 `OOS (2025–26)`（`+0.91%` vs `-1.84%`）全部录得正剪刀差，并将 `<= -20%` 崩盘率压低 `7.5pp` 至 `18.9pp`。

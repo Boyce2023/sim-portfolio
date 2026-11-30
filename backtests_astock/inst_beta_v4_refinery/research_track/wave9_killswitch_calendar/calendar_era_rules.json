@@ -1,0 +1,337 @@
+{
+  "schema_version": "wave9_task9b_calendar_era_rules_v1",
+  "generated_at": "2026-11-28",
+  "strict_pit_train_window": {
+    "start_date": "2016-01-01",
+    "end_date": "2024-12-31",
+    "horizon_truncation": "t + H <= 2024-12-31",
+    "oos_structural_check_window": "2025-01-02 to 2026-11-26 (non-tuned)",
+    "zero_d8_sellside_ratings_or_targets": true,
+    "peak_rss_mb_train": 804.0
+  },
+  "four_season_weight_multipliers": {
+    "S1_APR_GUILLOTINE": {
+      "label": "4月年报一季报死刑季 (4月决断)",
+      "date_ranges_mmdd": [["03-25", "04-30"]],
+      "dominant_mechanism": "Earnings & cash-flow verification; pure-story / negative-OCF / negative-EA execution",
+      "factor_family_multipliers": {
+        "fundamental_quality_roe_ocf": 2.0,
+        "single_quarter_dnp_and_cl_accel": 1.8,
+        "positive_preannounce_ge50": 2.0,
+        "negative_preannounce_veto": 2.0,
+        "top50_pm_2_to_8_accel": 2.0,
+        "broker_first_coverage_no_rating": 1.5,
+        "mainop_2nd_curve_lowpos": 1.4,
+        "pure_theme_momentum_no_earn": 0.0,
+        "high_ps_gt15_or_loss_penalty": 2.0,
+        "retail_xueqiu_buzz_spike_penalty": 2.0
+      },
+      "strategy_overrides": {
+        "S1_PolicyBottom": {"require_ocf_ni_ge": 0.4, "veto_negative_ea": true, "position_scale": 0.75},
+        "S2_SubBetaRotation": {"fundamental_weight_mult": 1.8, "pure_heat_weight_mult": 0.4, "position_scale": 0.85},
+        "S3_MainTrendLeader": {"min_health_score": 70.0, "veto_ret60_pure_story": true, "position_scale": 0.90}
+      },
+      "empirical_train_h20_exew_pct": {
+        "C7_pm_3_to_8_accel": 3.68,
+        "roe_ttm_q5_q1": 3.14,
+        "dnp_yoy_q_q5_q1": 2.11,
+        "E1_ea_pos_ge50": 2.09,
+        "C2_first_coverage_20d": 1.96,
+        "F2_quality_ocf08_roe10": 1.85,
+        "E3_ea_neg_warn": -2.60,
+        "G3_pure_story_mom20": -1.66,
+        "C4_xq_retail_buzz_ge2x": -3.64
+      }
+    },
+    "S2_MIDSUMMER_EA": {
+      "label": "7-8月中报预增验证季",
+      "date_ranges_mmdd": [["07-01", "08-31"]],
+      "dominant_mechanism": "Low-PB/PS discipline + un-chased policy/sequential inflection + conditional early Tech-break defense",
+      "factor_family_multipliers": {
+        "low_pb_low_ps_valuation": 1.6,
+        "fundamental_quality_roe_ocf": 1.2,
+        "low_pe_sequential_gm_cl": 1.5,
+        "policy_catalyst_lowchase": 1.5,
+        "mainop_2nd_curve_lowpos": 1.3,
+        "positive_preannounce_chase": 0.5,
+        "broker_first_coverage_no_rating": 0.3,
+        "pure_theme_momentum_no_earn": 0.2,
+        "retail_xueqiu_buzz_spike_penalty": 2.0
+      },
+      "tech_crash_defensive_rotation_rule": {
+        "trigger_condition_from_s2_w1b": "tmt_ret60 > 0.03 AND tmt_amt_share_pct >= 0.65 AND tmt_below_ma10_ma20 AND -0.08 <= tmt_ret20 < 0.0",
+        "if_unconditional_mild_weakness_no_crowding": "Prefer FIN_DIV (+0.89% H10 exEW) over broad PHARMA (-1.03% H10 exEW)",
+        "rebound_flip_cutoff": "tmt_ret20 < -0.08 -> STOP defensive rotation and flip long oversold TMT"
+      },
+      "strategy_overrides": {
+        "S1_PolicyBottom": {"position_scale": 1.10, "low_chase_ret20_cap": 0.12},
+        "S2_SubBetaRotation": {"valuation_discipline_mult": 1.5, "conditional_early_pharma_defense": true, "position_scale": 1.0},
+        "S3_MainTrendLeader": {"min_health_score": 65.0, "cap_ps_ttm": 15.0, "position_scale": 0.95}
+      },
+      "empirical_train_h20_exew_pct": {
+        "pbMRQ_q5_q1": -2.36,
+        "psTTM_q5_q1": -2.19,
+        "C6_policy_catalyst_lowchase": 1.38,
+        "F6_val_switch_lowpe_seq": 1.10,
+        "ocf_to_ni_q5_q1": 0.99,
+        "E4_mainop_2nd_lowpos": 0.72,
+        "G3_pure_story_mom20": -1.59,
+        "C4_xq_retail_buzz_ge2x": -3.49
+      }
+    },
+    "S3_OCT_SWITCH": {
+      "label": "10月三季报估值切换季",
+      "date_ranges_mmdd": [["10-10", "11-10"]],
+      "dominant_mechanism": "Sell crowded high-YoY/high-ret60 fiscal-year winners; rotate to low-PE low-position sequential inflectors",
+      "factor_family_multipliers": {
+        "low_pe_sequential_gm_cl_lowpos": 1.8,
+        "cl_qoq_order_acceleration": 1.5,
+        "ocf_to_ni_truth": 1.3,
+        "lagging_high_dnp_yoy_chase": 0.1,
+        "high_ret60_crowded_winners": 0.0,
+        "high_peg_gt20_penalty": 1.8,
+        "pure_theme_momentum_no_earn": 0.2,
+        "retail_xueqiu_buzz_spike_penalty": 2.0
+      },
+      "strategy_overrides": {
+        "S1_PolicyBottom": {"position_scale": 1.0, "avoid_crowded_ret60_ge25": true},
+        "S2_SubBetaRotation": {"lagging_yoy_weight_mult": 0.2, "low_pe_seq_inflection_mult": 1.8, "position_scale": 0.90},
+        "S3_MainTrendLeader": {"min_health_score": 65.0, "veto_ret60_ge25_with_high_yoy": true, "position_scale": 0.85}
+      },
+      "empirical_train_stats": {
+        "H20_dnp_yoy_q_q5_q1": -2.15,
+        "H20_ret_20d_q5_q1": -2.32,
+        "H20_E1_ea_pos_ge50": -1.38,
+        "H40_low_pe_seq_gm_cl_lowpos": 0.70,
+        "H40_crowded_high_ret60_dnp": -2.49,
+        "H40_peg_g3_exp_gt20": -0.90
+      }
+    },
+    "S4_VACUUM_SPRING": {
+      "label": "11-3月业绩真空与跨年春季躁动期",
+      "date_ranges_mmdd": [["11-15", "12-31"], ["01-01", "03-20"]],
+      "dominant_mechanism": "Earnings lag weakens; institutional 3-layer heat golden flag, MAINOP 2nd curve, low-PE inflection & Jan bad-news mean-reversion work while retail buzz/KPL chasing fails",
+      "factor_family_multipliers": {
+        "low_pe_sequential_gm_cl_lowpos": 1.7,
+        "heat_inst_lead_golden_flag": 1.6,
+        "mainop_2nd_curve_lowpos": 1.5,
+        "peg_g3_sweet_0_to_12": 1.4,
+        "negative_ea_jan_rebound_exempt": 1.0,
+        "top50_pm_2_to_8_accel": 1.2,
+        "kpl_first_add_chase": 0.3,
+        "pure_theme_momentum_no_earn": 0.0,
+        "retail_xueqiu_buzz_spike_penalty": 2.0
+      },
+      "strategy_overrides": {
+        "S1_PolicyBottom": {"position_scale": 1.15},
+        "S2_SubBetaRotation": {"inst_heat_weight_mult": 1.6, "mainop_2nd_curve_mult": 1.5, "position_scale": 1.10},
+        "S3_MainTrendLeader": {"min_health_score": 65.0, "position_scale": 1.05}
+      },
+      "empirical_train_h20_exew_pct": {
+        "F6_val_switch_lowpe_seq": 2.20,
+        "E4_mainop_2nd_lowpos": 1.66,
+        "roe_ttm_q5_q1": 1.41,
+        "fcf_yield_q5_q1": 1.20,
+        "C3_heat_inst_gold_2021p": 1.18,
+        "E3_ea_neg_warn": 1.12,
+        "F3_peg_g3_sweet_le12": 0.90,
+        "G3_pure_story_mom20": -2.57,
+        "C4_xq_retail_buzz_ge2x": -3.23
+      }
+    },
+    "INTER_SEASON": {
+      "label": "跨季常规过渡窗 (03-21~03-24, 05-01~06-30, 09-01~10-09)",
+      "date_ranges_mmdd": [["03-21", "03-24"], ["05-01", "06-30"], ["09-01", "10-09"]],
+      "factor_family_multipliers": {
+        "fundamental_quality_roe_ocf": 1.2,
+        "single_quarter_dnp_and_cl_accel": 1.4,
+        "top50_pm_2_to_8_accel": 1.6,
+        "broker_first_coverage_no_rating": 1.3,
+        "pure_theme_momentum_no_earn": 0.2,
+        "retail_xueqiu_buzz_spike_penalty": 2.0
+      }
+    }
+  },
+  "april_guillotine_guards": {
+    "pre_april_de_risk_window_mmdd": ["03-20", "03-24"],
+    "execution_window_mmdd": ["03-25", "04-30"],
+    "target_cohort": "Vacuum-period winners entering Mar 20+ with ret_60d >= 0.25",
+    "hard_anchor_pass_rule": {
+      "all_required": [
+        "(dnp_yoy_q >= 0.20) OR (ea_pos_20d AND ea_amp_mid >= 30.0)",
+        "ocf_to_ni_ttm >= 0.50",
+        "psTTM < 12.0",
+        "NOT ea_neg_20d"
+      ],
+      "train_2016_2024_h20_exew_pct": 2.59,
+      "train_2016_2024_crash15_pct": 23.7,
+      "train_2016_2024_crash20_pct": 11.6
+    },
+    "pure_story_trap_force_exit_rule": {
+      "any_triggered": [
+        "psTTM >= 12.0",
+        "dnp_yoy_q < 0.0",
+        "ocf_to_ni_ttm < 0.30",
+        "ea_neg_20d == true"
+      ],
+      "action": "MANDATORY_EXIT_OR_VETO_BEFORE_MAR25_CLOSE",
+      "train_2016_2024_h20_exew_pct": -0.77,
+      "train_2016_2024_raw_pct": -4.08,
+      "train_2016_2024_crash15_pct": 37.4,
+      "train_2016_2024_crash20_pct": 21.1,
+      "alpha_spread_anchored_minus_trap_pp": 3.36
+    }
+  },
+  "six_era_archetypes": {
+    "universal_era_invariant_dna": {
+      "ocf_to_ni_ttm": {"direction": "positive", "positive_eras_count": "7/7", "spread_range_pct": [1.39, 3.38], "threshold_min": 0.80},
+      "cl_qoq": {"direction": "positive", "positive_eras_count": "7/7", "spread_range_pct": [0.39, 5.07], "threshold_min": 0.10},
+      "ret_60d_prior": {"direction": "negative_anti_crowding", "negative_eras_count": "7/7", "spread_range_pct": [-8.61, -0.38], "sweet_spot_max": 0.25},
+      "top50_pm_2_to_8": {"direction": "positive_most_eras", "beats_zero_pm_count": "6/7", "exception": "2021 core-asset peak (-0.57% vs +0.16%)"}
+    },
+    "eras": [
+      {
+        "era_id": "ERA1_2016_2017_CONSUMER_BLUECHIP",
+        "date_range": ["2016-01-04", "2017-12-29"],
+        "dominant_drivers": ["ROE", "OCF/NI", "FCF_yield", "Low_PB", "Top50_PM_2_to_8"],
+        "valuation_anchor": "PE/PB/ROE value-quality",
+        "top_sw2_leaders": ["小金属", "保险Ⅱ", "房屋建设Ⅱ", "食品加工", "白色家电"],
+        "health_gate_pass_exew_60d_pct": 3.36,
+        "health_gate_fail_exew_60d_pct": -3.64
+      },
+      {
+        "era_id": "ERA1B_2018_BEAR_STRESS",
+        "date_range": ["2018-01-02", "2018-12-28"],
+        "dominant_drivers": ["FCF_yield", "OCF/NI", "GM_qoq"],
+        "valuation_anchor": "Cash-flow survival",
+        "top_sw2_leaders": ["种植业", "元件", "证券Ⅱ"],
+        "health_gate_pass_exew_60d_pct": 0.60,
+        "health_gate_fail_exew_60d_pct": -2.50
+      },
+      {
+        "era_id": "ERA2_2019_2020_PHARMA_CORE",
+        "date_range": ["2019-01-02", "2020-12-31"],
+        "dominant_drivers": ["ROE", "High_PB_re_rating", "DNP_YoY", "Fund_cnt_YoY", "Top50_PM_2_to_8"],
+        "valuation_anchor": "PEG / Second-Curve / Core-Asset ROE",
+        "top_sw2_leaders": ["玻璃玻纤", "医疗服务", "食品加工", "半导体"],
+        "health_gate_pass_exew_60d_pct": 2.88,
+        "health_gate_fail_exew_60d_pct": -5.09
+      },
+      {
+        "era_id": "ERA3_2021_NEWENERGY_CYCLICAL",
+        "date_range": ["2021-01-04", "2021-12-31"],
+        "dominant_drivers": ["CL_qoq", "GM_qoq", "DNP_YoY", "Neg_Inventory_Scissors", "Low_Prior_Ret60"],
+        "valuation_anchor": "Order/CapEx/GM inflection (ROE & PM crowded core assets fail)",
+        "top_sw2_leaders": ["非金属材料Ⅱ", "煤炭开采", "基础建设", "风电设备"],
+        "health_gate_pass_exew_60d_pct": -0.45,
+        "health_gate_fail_exew_60d_pct": -2.12
+      },
+      {
+        "era_id": "ERA4_2022_COAL_HIGH_DIV",
+        "date_range": ["2022-01-04", "2022-12-30"],
+        "dominant_drivers": ["Anti_Crowding_Low_Ret60", "CL_qoq", "OCF/NI", "Low_PB"],
+        "valuation_anchor": "Low-crowding cash-flow & FCF/PB defense",
+        "top_sw2_leaders": ["休闲食品", "酒店餐饮", "贵金属", "煤炭开采"],
+        "health_gate_pass_exew_60d_pct": 0.88,
+        "health_gate_fail_exew_60d_pct": -2.49
+      },
+      {
+        "era_id": "ERA5_2023_DIV_SOE_AI_WAVE1",
+        "date_range": ["2023-01-03", "2023-12-29"],
+        "dominant_drivers": ["Low_PB", "FCF_yield", "OCF/NI", "Top50_PM_2_to_8", "Overseas_AI_Mapping"],
+        "valuation_anchor": "Dual-track: FCF/Low-PB SOE + AI Wave 1",
+        "top_sw2_leaders": ["出版", "包装印刷", "国有大型银行Ⅱ", "煤炭开采", "游戏Ⅱ"],
+        "health_gate_pass_exew_60d_pct": 2.19,
+        "health_gate_fail_exew_60d_pct": -1.69
+      },
+      {
+        "era_id": "ERA6_2024_TECH_POLICY_REV",
+        "date_range": ["2024-01-02", "2024-12-31"],
+        "dominant_drivers": ["CL_qoq", "FCF_yield", "OCF/NI", "Top50_PM_2_to_8", "Policy_Reversal"],
+        "valuation_anchor": "Order/Cash-flow inflection + Policy reversal (depressed ROE turns around)",
+        "top_sw2_leaders": ["保险Ⅱ", "黑色家电", "软件开发", "IT服务Ⅱ"],
+        "health_gate_pass_exew_60d_pct": 1.07,
+        "health_gate_fail_exew_60d_pct": 0.02
+      }
+    ]
+  },
+  "cross_era_health_gate_rubric": {
+    "target_engine": "astock2",
+    "sector_tag_hardcoding_forbidden": true,
+    "score_range": [0, 100],
+    "decision_thresholds": {
+      "PASS": 65.0,
+      "WATCH_REDUCE_HALF": [45.0, 64.99],
+      "FAIL_VETO": 45.0
+    },
+    "pillars": {
+      "P1_cash_flow_and_accounting_truth": {
+        "max_points": 25,
+        "rules": [
+          {"metric": "ocf_to_ni_ttm", "cond": ">= 0.80", "points": 12, "else_cond": ">= 0.40", "else_points": 6},
+          {"metric": "fcf_yield", "cond": ">= 0.02", "points": 8, "else_cond": "> 0.0", "else_points": 4},
+          {"metric": "deduct_ratio", "cond": ">= 0.70", "points": 5},
+          {"metric": "ar_rev_diff", "cond": "> 0.20", "points": -8},
+          {"metric": "ocf_to_ni_ttm", "cond": "< 0.20", "points": -6}
+        ],
+        "floor": 0,
+        "cap": 25
+      },
+      "P2_dual_track_fundamental_engine": {
+        "max_points": 25,
+        "combination": "MAX(track_A_inflection, track_B_value_defense)",
+        "track_A_inflection": [
+          {"metric": "gm_chg_qoq", "cond": ">= 0.01", "points": 9, "else_cond": "> 0.0", "else_points": 5},
+          {"metric": "cl_qoq", "cond": ">= 0.10", "points": 8, "else_cond": "> 0.0", "else_points": 4},
+          {"metric": "inv_rev_scissors", "cond": "<= -0.05", "points": 5, "else_cond": "<= 0.05", "else_points": 2},
+          {"metric": "dnp_yoy_q_or_rev_yoy_q", "cond": "dnp >= 0.20 OR rev >= 0.15", "points": 3}
+        ],
+        "track_B_value_defense": [
+          {"metric": "pbMRQ", "cond": "0 < pb <= 2.2", "points": 10, "else_cond": "<= 3.2", "else_points": 5},
+          {"metric": "fcf_yield", "cond": ">= 0.03", "points": 9, "else_cond": ">= 0.01", "else_points": 4},
+          {"metric": "roe_ttm", "cond": ">= 0.10", "points": 6, "else_cond": ">= 0.06", "else_points": 3}
+        ]
+      },
+      "P3_institutional_resonance": {
+        "max_points": 20,
+        "rules": [
+          {"metric": "pm_hold_cnt", "cond": "2 <= pm <= 10", "points": 9, "else_cond": ">= 1", "else_points": 4},
+          {"metric": "pm_chg_or_fh_yoy", "cond": "pm_cnt_chg1q > 0 OR fh_cnt_yoy >= 1.0", "points": 6},
+          {"metric": "fh_hp", "cond": "0.5 <= fh_hp <= 15.0", "points": 5},
+          {"metric": "overcrowding_penalty", "cond": "pm_hold_cnt > 18 OR fh_hp > 25.0", "points": -6}
+        ],
+        "floor": 0,
+        "cap": 20
+      },
+      "P4_low_crowding_and_right_side_tape": {
+        "max_points": 15,
+        "rules": [
+          {"metric": "ret_60d", "cond": "-0.15 <= ret_60d <= 0.20", "points": 7, "else_cond": "<= 0.35", "else_points": 3},
+          {"metric": "amt_surge", "cond": ">= 1.15", "points": 4},
+          {"metric": "sw2_right_side_tape", "cond": "sw2_ew_ret20 > 0 AND sw2_ma20_breadth >= 0.45", "points": 4}
+        ],
+        "floor": 0,
+        "cap": 15
+      },
+      "P5_calendar_and_valuation_alignment": {
+        "max_points": 15,
+        "base_points": 7,
+        "rules": [
+          {"metric": "sweet_valuation", "cond": "(0.3 <= peg_g3 <= 1.25) OR (0 < pe <= 25 AND fcf_yield > 0.01)", "points": 8},
+          {"metric": "non_april_expensive_peg", "cond": "season != S1_APR_GUILLOTINE AND peg_g3 > 2.2", "points": -5},
+          {"metric": "april_guillotine_override", "cond": "season == S1_APR_GUILLOTINE AND (ps >= 12 OR pe <= 0 OR dnp_yoy_q < 0 OR ocf_to_ni < 0.3)", "set_p5": 0, "extra_total_penalty": -15}
+        ],
+        "floor": 0,
+        "cap": 15
+      }
+    },
+    "empirical_pass_vs_fail_summary": {
+      "train_all_7_slices_positive_spread": true,
+      "train_spread_range_pp": [1.05, 7.97],
+      "train_crash20_reduction_pp_range": [7.5, 18.9],
+      "oos_2025_2026_non_tuned_pass_exew_pct": 0.91,
+      "oos_2025_2026_non_tuned_fail_exew_pct": -1.84,
+      "oos_2025_2026_non_tuned_spread_pp": 2.74
+    }
+  }
+}

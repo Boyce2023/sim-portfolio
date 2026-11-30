@@ -1,0 +1,703 @@
+{
+  "task": "W0_3_PIT_FLASH_IR_HEAT_AND_REGIME",
+  "generated_at": "2026-11-28 01:16:03 CST",
+  "outputs": {
+    "industry_heat_parquet": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/pit_flash_ir_industry_heat_2021_2026.parquet",
+    "regime_daily_parquet": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/pit_flash_ir_regime_daily_2021_2026.parquet",
+    "audit_json": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/pit_flash_ir_heat_audit.json"
+  },
+  "honest_source_coverage": {
+    "panel_calendar_range": "2021-01-04..2026-11-27 (1430 trading days)",
+    "flash_news_exact_range": "2021-01-19 07:09:44..2026-11-11 21:49:05 (masked flash_avail_flag=0 outside 2021-01-19..2026-11-11)",
+    "cninfo_ir_qa_exact_range": "2021-01-20 17:16:41..2026-11-27 19:24:03",
+    "retail_sources_range": {
+      "xq": {
+        "min_dt": "2020-07-01 08:57:37",
+        "max_dt": "2026-11-13 07:21:34",
+        "yr_counts": {
+          "2020": 541,
+          "2021": 4498,
+          "2022": 7497,
+          "2023": 8398,
+          "2024": 9625,
+          "2025": 26528,
+          "2026": 61238
+        }
+      },
+      "gb": {
+        "min_dt": "2020-07-01 08:00:19",
+        "max_dt": "2026-11-12 09:05:07",
+        "yr_counts": {
+          "2021": 2403965,
+          "2020": 9917,
+          "2025": 45508,
+          "2024": 552983,
+          "2022": 2683601,
+          "2023": 1709080,
+          "2026": 130555
+        }
+      },
+      "comm": {
+        "min_dt": "2020-07-01 14:27:35",
+        "max_dt": "2026-11-27 19:00:00",
+        "yr_counts": {
+          "2026": 42820,
+          "2021": 538007,
+          "2020": 8581,
+          "2025": 20849,
+          "2024": 17517,
+          "2022": 34519,
+          "2023": 20443
+        }
+      }
+    },
+    "retail_causal_gate_days": {
+      "total_panel_days": 1430,
+      "xq_active_days": 1420,
+      "gb_active_days": 834,
+      "comm_active_days": 981,
+      "any_retail_active_days": 1430
+    },
+    "broker_reports_w0_1_merged": true,
+    "broker_reports_meta": {
+      "min_dt": "2021-01-02",
+      "max_dt": "2026-11-27",
+      "stock_rows": 101899,
+      "ind_rows": 101841,
+      "total_fc_rows": 15259,
+      "sw2_hit_rate_stock": 0.9997,
+      "sub_hit_rate_stock": 0.6115,
+      "sw2_hit_rate_ind": 0.9765,
+      "sub_hit_rate_ind": 0.528,
+      "yr_counts_stock": {
+        "2021": 12937,
+        "2022": 20025,
+        "2023": 22074,
+        "2024": 19934,
+        "2025": 16233,
+        "2026": 10696
+      },
+      "yr_counts_ind": {
+        "2021": 11003,
+        "2022": 18322,
+        "2023": 19975,
+        "2024": 19790,
+        "2025": 19773,
+        "2026": 12978
+      }
+    },
+    "broker_active_days": 1430
+  },
+  "yearly_uniformity": {
+    "flash_news_by_year": {
+      "2021": 303540,
+      "2022": 318600,
+      "2023": 359319,
+      "2024": 420905,
+      "2025": 514644,
+      "2026": 532093
+    },
+    "cninfo_ir_qa_by_year": {
+      "2021": 4200,
+      "2026": 6236,
+      "2025": 7857,
+      "2024": 7979,
+      "2023": 7974,
+      "2022": 7950
+    }
+  },
+  "pit_time_bucketing_spec": {
+    "eod_trade_date": "pub_datetime_cst < T 15:00:00 -> T, else -> next trading day T+1",
+    "bmo_trade_date": "pub_datetime_cst < T 09:20:00 -> T, else -> next trading day T+1",
+    "overnight_burst": "items in [prev_T 15:00:00, T 09:20:00), strictly usable before T 09:20 auction",
+    "t1_usage_spec": "Daily rows reflect day T 15:00 EOD state; T+1 morning strategies MUST consume *_t1 columns (where col_t1[T] == col[T-1]) plus overnight_burst/bmo_cnt.",
+    "broker_report_eod_spec": "publish_date (no HH:MM:SS) -> conservative eod_trade_date = next_trade_date_if_holiday_else_same_day; trading strategies consume *_t1 (strictly +1 trading day lag)."
+  },
+  "truncation_check_2024_12_31": {
+    "industry_heat": {
+      "rows_le_20241231": 185079,
+      "columns_checked": 79,
+      "max_abs_diff": 0.0,
+      "worst_col": "",
+      "nan_mask_mismatches": 0,
+      "str_mismatches": 0,
+      "zero_leakage_pass": true
+    },
+    "regime_daily": {
+      "rows_le_20241231": 969,
+      "columns_checked": 68,
+      "max_abs_diff": 0.0,
+      "worst_col": "",
+      "nan_mask_mismatches": 0,
+      "str_mismatches": 0,
+      "zero_leakage_pass": true
+    }
+  },
+  "regime_distribution_2021_2026": {
+    "UNIPOLAR_MAINLINE": 703,
+    "COLD_DISPERSED": 372,
+    "FAST_ROTATION": 332,
+    "NO_FLASH_DATA": 23
+  },
+  "blind_historical_windows": {
+    "2021_06_08_lithium_semi": {
+      "expected_theme": "锂电/新能源/半导体",
+      "window": "2021-06-01..2021-08-31",
+      "trading_days": 65,
+      "regime_counts": {
+        "UNIPOLAR_MAINLINE": 46,
+        "FAST_ROTATION": 10,
+        "COLD_DISPERSED": 9
+      },
+      "mean_hhi_20d": 0.0453,
+      "mean_jaccard_5d": 0.082,
+      "mean_20v120_jaccard_5d": 0.574,
+      "mean_20v120_z": 6.285,
+      "top5_sub_themes": [
+        {
+          "theme_name": "锂电池与锂矿材料",
+          "mean_heat_z60": 1.3643898963928223,
+          "max_heat_z60": 3.1743075847625732,
+          "mean_ir_z60": 0.5451494455337524,
+          "tot_flash_cnt": 1107.0,
+          "top3_days": 9
+        },
+        {
+          "theme_name": "教育与职业培训",
+          "mean_heat_z60": 0.9605129957199097,
+          "max_heat_z60": 5.520416259765625,
+          "mean_ir_z60": 0.025133073329925537,
+          "tot_flash_cnt": 152.0,
+          "top3_days": 12
+        },
+        {
+          "theme_name": "光伏与钙钛矿",
+          "mean_heat_z60": 0.8479765057563782,
+          "max_heat_z60": 7.076326847076416,
+          "mean_ir_z60": 0.37653976678848267,
+          "tot_flash_cnt": 618.0,
+          "top3_days": 7
+        },
+        {
+          "theme_name": "CXO与生命科学上游",
+          "mean_heat_z60": 0.7954403162002563,
+          "max_heat_z60": 3.1636924743652344,
+          "mean_ir_z60": 0.19060660898685455,
+          "tot_flash_cnt": 476.0,
+          "top3_days": 3
+        },
+        {
+          "theme_name": "半导体设备材料与光刻",
+          "mean_heat_z60": 0.7289356589317322,
+          "max_heat_z60": 3.458534002304077,
+          "mean_ir_z60": 0.24416230618953705,
+          "tot_flash_cnt": 200.0,
+          "top3_days": 6
+        }
+      ],
+      "top5_sw2": [
+        {
+          "theme_name": "能源金属",
+          "mean_heat_z60": 1.3553762435913086,
+          "tot_flash_cnt": 456.0
+        },
+        {
+          "theme_name": "自动化设备",
+          "mean_heat_z60": 1.3387808799743652,
+          "tot_flash_cnt": 190.0
+        },
+        {
+          "theme_name": "光伏设备",
+          "mean_heat_z60": 1.1752023696899414,
+          "tot_flash_cnt": 432.0
+        },
+        {
+          "theme_name": "电池",
+          "mean_heat_z60": 1.169498085975647,
+          "tot_flash_cnt": 758.0
+        },
+        {
+          "theme_name": "电机Ⅱ",
+          "mean_heat_z60": 1.1433253288269043,
+          "tot_flash_cnt": 94.0
+        }
+      ],
+      "lead_lag_check": {
+        "lead_theme": "锂电池与锂矿材料",
+        "first_inst_lead_dt": "2021-05-18",
+        "first_golden_flag_dt": "2021-05-18",
+        "inst_peak_dt": "2021-08-11",
+        "first_retail_hot_dt": "2021-04-22",
+        "retail_peak_dt": "2021-07-08",
+        "inst_lead_days_before_retail_hot": -15,
+        "inst_lead_days_before_retail_peak": 36
+      }
+    },
+    "2023_03_05_ai_cpo": {
+      "expected_theme": "AI/算力/光模块",
+      "window": "2023-03-01..2023-05-31",
+      "trading_days": 62,
+      "regime_counts": {
+        "UNIPOLAR_MAINLINE": 32,
+        "FAST_ROTATION": 15,
+        "COLD_DISPERSED": 15
+      },
+      "mean_hhi_20d": 0.03575,
+      "mean_jaccard_5d": 0.09,
+      "mean_20v120_jaccard_5d": 0.61,
+      "mean_20v120_z": 6.947,
+      "top5_sub_themes": [
+        {
+          "theme_name": "AI算力与光模块/CPO",
+          "mean_heat_z60": 1.0668119192123413,
+          "max_heat_z60": 3.211402416229248,
+          "mean_ir_z60": 0.34964635968208313,
+          "tot_flash_cnt": 459.0,
+          "top3_days": 9
+        },
+        {
+          "theme_name": "银行与高股息红利",
+          "mean_heat_z60": 0.8876461982727051,
+          "max_heat_z60": 5.484137535095215,
+          "mean_ir_z60": 0.5764628648757935,
+          "tot_flash_cnt": 1472.0,
+          "top3_days": 13
+        },
+        {
+          "theme_name": "半导体设备材料与光刻",
+          "mean_heat_z60": 0.8236920237541199,
+          "max_heat_z60": 6.13508939743042,
+          "mean_ir_z60": 0.2728089392185211,
+          "tot_flash_cnt": 497.0,
+          "top3_days": 11
+        },
+        {
+          "theme_name": "光纤光缆与卫星激光通信",
+          "mean_heat_z60": 0.8131994009017944,
+          "max_heat_z60": 4.687979698181152,
+          "mean_ir_z60": 0.09640282392501831,
+          "tot_flash_cnt": 144.0,
+          "top3_days": 5
+        },
+        {
+          "theme_name": "航运港口与跨境出海",
+          "mean_heat_z60": 0.80229651927948,
+          "max_heat_z60": 5.1681389808654785,
+          "mean_ir_z60": 0.5997393131256104,
+          "tot_flash_cnt": 830.0,
+          "top3_days": 7
+        }
+      ],
+      "top5_sw2": [
+        {
+          "theme_name": "半导体",
+          "mean_heat_z60": 1.1553164720535278,
+          "tot_flash_cnt": 2288.0
+        },
+        {
+          "theme_name": "出版",
+          "mean_heat_z60": 1.0371129512786865,
+          "tot_flash_cnt": 277.0
+        },
+        {
+          "theme_name": "航海装备Ⅱ",
+          "mean_heat_z60": 0.8519026041030884,
+          "tot_flash_cnt": 319.0
+        },
+        {
+          "theme_name": "游戏Ⅱ",
+          "mean_heat_z60": 0.8371402621269226,
+          "tot_flash_cnt": 684.0
+        },
+        {
+          "theme_name": "通信设备",
+          "mean_heat_z60": 0.8093327879905701,
+          "tot_flash_cnt": 893.0
+        }
+      ],
+      "lead_lag_check": {
+        "lead_theme": "AI算力与光模块/CPO",
+        "first_inst_lead_dt": "2023-02-20",
+        "first_golden_flag_dt": "2023-02-22",
+        "inst_peak_dt": "2023-02-10",
+        "first_retail_hot_dt": "2023-02-07",
+        "retail_peak_dt": "2023-03-21",
+        "inst_lead_days_before_retail_hot": -9,
+        "inst_lead_days_before_retail_peak": 21
+      }
+    },
+    "2024_0924_10_policy_fin_tech": {
+      "expected_theme": "券商/政策/科技",
+      "window": "2024-09-24..2024-10-31",
+      "trading_days": 23,
+      "regime_counts": {
+        "UNIPOLAR_MAINLINE": 12,
+        "FAST_ROTATION": 10,
+        "COLD_DISPERSED": 1
+      },
+      "mean_hhi_20d": 0.03535,
+      "mean_jaccard_5d": 0.117,
+      "mean_20v120_jaccard_5d": 0.474,
+      "mean_20v120_z": 6.054,
+      "top5_sub_themes": [
+        {
+          "theme_name": "券商与金融科技",
+          "mean_heat_z60": 2.2143192291259766,
+          "max_heat_z60": 5.3540425300598145,
+          "mean_ir_z60": -0.8105782866477966,
+          "tot_flash_cnt": 1981.0,
+          "top3_days": 8
+        },
+        {
+          "theme_name": "房地产与城市更新",
+          "mean_heat_z60": 2.106423854827881,
+          "max_heat_z60": 5.6460161209106445,
+          "mean_ir_z60": 0.7504873871803284,
+          "tot_flash_cnt": 1445.0,
+          "top3_days": 11
+        },
+        {
+          "theme_name": "央国企改革与并购重组",
+          "mean_heat_z60": 1.7631441354751587,
+          "max_heat_z60": 5.0883355140686035,
+          "mean_ir_z60": 0.9602240920066833,
+          "tot_flash_cnt": 681.0,
+          "top3_days": 6
+        },
+        {
+          "theme_name": "银发经济与生育养老",
+          "mean_heat_z60": 1.4258151054382324,
+          "max_heat_z60": 3.0617566108703613,
+          "mean_ir_z60": -0.36202821135520935,
+          "tot_flash_cnt": 138.0,
+          "top3_days": 4
+        },
+        {
+          "theme_name": "模拟功率芯片与晶圆代工",
+          "mean_heat_z60": 1.1039190292358398,
+          "max_heat_z60": 3.6867151260375977,
+          "mean_ir_z60": -0.06881062686443329,
+          "tot_flash_cnt": 214.0,
+          "top3_days": 6
+        }
+      ],
+      "top5_sw2": [
+        {
+          "theme_name": "装修建材",
+          "mean_heat_z60": 1.9811071157455444,
+          "tot_flash_cnt": 113.0
+        },
+        {
+          "theme_name": "证券Ⅱ",
+          "mean_heat_z60": 1.9127198457717896,
+          "tot_flash_cnt": 2129.0
+        },
+        {
+          "theme_name": "IT服务Ⅱ",
+          "mean_heat_z60": 1.7161948680877686,
+          "tot_flash_cnt": 608.0
+        },
+        {
+          "theme_name": "化妆品",
+          "mean_heat_z60": 1.4927432537078857,
+          "tot_flash_cnt": 66.0
+        },
+        {
+          "theme_name": "多元金融",
+          "mean_heat_z60": 1.4895719289779663,
+          "tot_flash_cnt": 327.0
+        }
+      ],
+      "lead_lag_check": {
+        "lead_theme": "券商与金融科技",
+        "first_inst_lead_dt": "2024-08-16",
+        "first_golden_flag_dt": "2024-08-16",
+        "inst_peak_dt": "2024-10-08",
+        "first_retail_hot_dt": "2024-09-30",
+        "retail_peak_dt": "2024-10-09",
+        "inst_lead_days_before_retail_hot": 29,
+        "inst_lead_days_before_retail_peak": 31
+      }
+    },
+    "2025_11_12_space_ai": {
+      "expected_theme": "商业航天/AI",
+      "window": "2025-11-01..2025-12-31",
+      "trading_days": 43,
+      "regime_counts": {
+        "UNIPOLAR_MAINLINE": 23,
+        "COLD_DISPERSED": 11,
+        "FAST_ROTATION": 9
+      },
+      "mean_hhi_20d": 0.03003,
+      "mean_jaccard_5d": 0.116,
+      "mean_20v120_jaccard_5d": 0.565,
+      "mean_20v120_z": 5.174,
+      "top5_sub_themes": [
+        {
+          "theme_name": "商业航天与卫星互联网",
+          "mean_heat_z60": 1.5785859823226929,
+          "max_heat_z60": 4.490944862365723,
+          "mean_ir_z60": 1.2019100189208984,
+          "tot_flash_cnt": 812.0,
+          "top3_days": 24
+        },
+        {
+          "theme_name": "旅游免税与航空机场",
+          "mean_heat_z60": 1.1390833854675293,
+          "max_heat_z60": 3.1623799800872803,
+          "mean_ir_z60": -0.7409341931343079,
+          "tot_flash_cnt": 575.0,
+          "top3_days": 8
+        },
+        {
+          "theme_name": "央国企改革与并购重组",
+          "mean_heat_z60": 0.9843334555625916,
+          "max_heat_z60": 2.571560859680176,
+          "mean_ir_z60": -0.11135991662740707,
+          "tot_flash_cnt": 300.0,
+          "top3_days": 1
+        },
+        {
+          "theme_name": "氢能与绿色燃料",
+          "mean_heat_z60": 0.9706851243972778,
+          "max_heat_z60": 3.64693546295166,
+          "mean_ir_z60": 0.5243055820465088,
+          "tot_flash_cnt": 227.0,
+          "top3_days": 7
+        },
+        {
+          "theme_name": "中药与医药商业",
+          "mean_heat_z60": 0.9112216234207153,
+          "max_heat_z60": 3.068293809890747,
+          "mean_ir_z60": -0.14694437384605408,
+          "tot_flash_cnt": 169.0,
+          "top3_days": 6
+        }
+      ],
+      "top5_sw2": [
+        {
+          "theme_name": "航天装备Ⅱ",
+          "mean_heat_z60": 1.7826963663101196,
+          "tot_flash_cnt": 602.0
+        },
+        {
+          "theme_name": "包装印刷",
+          "mean_heat_z60": 1.3164595365524292,
+          "tot_flash_cnt": 216.0
+        },
+        {
+          "theme_name": "军工电子Ⅱ",
+          "mean_heat_z60": 1.2403767108917236,
+          "tot_flash_cnt": 399.0
+        },
+        {
+          "theme_name": "能源金属",
+          "mean_heat_z60": 1.065230369567871,
+          "tot_flash_cnt": 502.0
+        },
+        {
+          "theme_name": "一般零售",
+          "mean_heat_z60": 1.058846354484558,
+          "tot_flash_cnt": 406.0
+        }
+      ],
+      "lead_lag_check": {
+        "lead_theme": "商业航天与卫星互联网",
+        "first_inst_lead_dt": "2025-10-16",
+        "first_golden_flag_dt": "2025-10-16",
+        "inst_peak_dt": "2025-12-31",
+        "first_retail_hot_dt": "2025-11-13",
+        "retail_peak_dt": "2025-12-22",
+        "inst_lead_days_before_retail_hot": 20,
+        "inst_lead_days_before_retail_peak": 47
+      }
+    },
+    "2026_02_03_energy_res_ai": {
+      "expected_theme": "能源/资源/AI",
+      "window": "2026-02-01..2026-03-31",
+      "trading_days": 36,
+      "regime_counts": {
+        "UNIPOLAR_MAINLINE": 25,
+        "COLD_DISPERSED": 8,
+        "FAST_ROTATION": 3
+      },
+      "mean_hhi_20d": 0.05173,
+      "mean_jaccard_5d": 0.211,
+      "mean_20v120_jaccard_5d": 0.644,
+      "mean_20v120_z": 13.322,
+      "top5_sub_themes": [
+        {
+          "theme_name": "军工航空航发与海工",
+          "mean_heat_z60": 2.286280632019043,
+          "max_heat_z60": 18.791702270507812,
+          "mean_ir_z60": -0.3781946301460266,
+          "tot_flash_cnt": 2858.0,
+          "top3_days": 9
+        },
+        {
+          "theme_name": "石油天然气与油服",
+          "mean_heat_z60": 2.079566478729248,
+          "max_heat_z60": 6.2482123374938965,
+          "mean_ir_z60": 0.3888223469257355,
+          "tot_flash_cnt": 4905.0,
+          "top3_days": 19
+        },
+        {
+          "theme_name": "基础化工与涨价周期品",
+          "mean_heat_z60": 1.3758516311645508,
+          "max_heat_z60": 4.659573554992676,
+          "mean_ir_z60": 0.013252492994070053,
+          "tot_flash_cnt": 533.0,
+          "top3_days": 8
+        },
+        {
+          "theme_name": "航运港口与跨境出海",
+          "mean_heat_z60": 1.2140822410583496,
+          "max_heat_z60": 4.742165565490723,
+          "mean_ir_z60": 1.251467227935791,
+          "tot_flash_cnt": 1291.0,
+          "top3_days": 12
+        },
+        {
+          "theme_name": "旅游免税与航空机场",
+          "mean_heat_z60": 0.583645224571228,
+          "max_heat_z60": 3.6214706897735596,
+          "mean_ir_z60": 0.7636806964874268,
+          "tot_flash_cnt": 814.0,
+          "top3_days": 7
+        }
+      ],
+      "top5_sw2": [
+        {
+          "theme_name": "油气开采Ⅱ",
+          "mean_heat_z60": 2.3128769397735596,
+          "tot_flash_cnt": 1265.0
+        },
+        {
+          "theme_name": "航海装备Ⅱ",
+          "mean_heat_z60": 1.7844064235687256,
+          "tot_flash_cnt": 539.0
+        },
+        {
+          "theme_name": "航运港口",
+          "mean_heat_z60": 1.7036995887756348,
+          "tot_flash_cnt": 1191.0
+        },
+        {
+          "theme_name": "油服工程",
+          "mean_heat_z60": 1.654444932937622,
+          "tot_flash_cnt": 211.0
+        },
+        {
+          "theme_name": "化学纤维",
+          "mean_heat_z60": 1.3971890211105347,
+          "tot_flash_cnt": 285.0
+        }
+      ],
+      "lead_lag_check": {
+        "lead_theme": "军工航空航发与海工",
+        "first_inst_lead_dt": "2026-01-15",
+        "first_golden_flag_dt": "2026-03-02",
+        "inst_peak_dt": "2026-03-02",
+        "first_retail_hot_dt": "2026-01-26",
+        "retail_peak_dt": "2026-01-28",
+        "inst_lead_days_before_retail_hot": 7,
+        "inst_lead_days_before_retail_peak": 9
+      }
+    },
+    "2026_04_06_cpo_pcb_mlcc": {
+      "expected_theme": "光模块/PCB/MLCC/算力",
+      "window": "2026-04-01..2026-06-30",
+      "trading_days": 60,
+      "regime_counts": {
+        "UNIPOLAR_MAINLINE": 33,
+        "FAST_ROTATION": 16,
+        "COLD_DISPERSED": 11
+      },
+      "mean_hhi_20d": 0.04292,
+      "mean_jaccard_5d": 0.145,
+      "mean_20v120_jaccard_5d": 0.642,
+      "mean_20v120_z": 6.676,
+      "top5_sub_themes": [
+        {
+          "theme_name": "半导体设备材料与光刻",
+          "mean_heat_z60": 1.3530949354171753,
+          "max_heat_z60": 3.17513370513916,
+          "mean_ir_z60": 1.2031073570251465,
+          "tot_flash_cnt": 825.0,
+          "top3_days": 15
+        },
+        {
+          "theme_name": "存储芯片",
+          "mean_heat_z60": 1.3068010807037354,
+          "max_heat_z60": 3.958770990371704,
+          "mean_ir_z60": -0.41216346621513367,
+          "tot_flash_cnt": 1748.0,
+          "top3_days": 9
+        },
+        {
+          "theme_name": "PCB与覆铜板",
+          "mean_heat_z60": 1.2929422855377197,
+          "max_heat_z60": 3.8072638511657715,
+          "mean_ir_z60": 0.7741959691047668,
+          "tot_flash_cnt": 675.0,
+          "top3_days": 5
+        },
+        {
+          "theme_name": "MLCC与被动元件",
+          "mean_heat_z60": 1.2648677825927734,
+          "max_heat_z60": 5.269649028778076,
+          "mean_ir_z60": -0.12077423930168152,
+          "tot_flash_cnt": 262.0,
+          "top3_days": 21
+        },
+        {
+          "theme_name": "AI算力与光模块/CPO",
+          "mean_heat_z60": 1.162431001663208,
+          "max_heat_z60": 4.240330219268799,
+          "mean_ir_z60": 0.5081411600112915,
+          "tot_flash_cnt": 1142.0,
+          "top3_days": 11
+        }
+      ],
+      "top5_sw2": [
+        {
+          "theme_name": "电子化学品Ⅱ",
+          "mean_heat_z60": 1.552970051765442,
+          "tot_flash_cnt": 579.0
+        },
+        {
+          "theme_name": "元件",
+          "mean_heat_z60": 1.510858416557312,
+          "tot_flash_cnt": 1188.0
+        },
+        {
+          "theme_name": "半导体",
+          "mean_heat_z60": 1.218805193901062,
+          "tot_flash_cnt": 4821.0
+        },
+        {
+          "theme_name": "光学光电子",
+          "mean_heat_z60": 1.1883370876312256,
+          "tot_flash_cnt": 927.0
+        },
+        {
+          "theme_name": "其他电子Ⅱ",
+          "mean_heat_z60": 1.0830069780349731,
+          "tot_flash_cnt": 362.0
+        }
+      ],
+      "lead_lag_check": {
+        "lead_theme": "半导体设备材料与光刻",
+        "first_inst_lead_dt": "2026-04-21",
+        "first_golden_flag_dt": "2026-04-21",
+        "inst_peak_dt": "2026-04-30",
+        "first_retail_hot_dt": "2026-04-28",
+        "retail_peak_dt": "2026-05-26",
+        "inst_lead_days_before_retail_hot": 5,
+        "inst_lead_days_before_retail_peak": 22
+      }
+    }
+  },
+  "elapsed_sec": 7.03
+}

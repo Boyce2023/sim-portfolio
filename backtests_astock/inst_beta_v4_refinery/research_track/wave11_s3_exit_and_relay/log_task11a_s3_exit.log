@@ -1,0 +1,24 @@
+[13:54:16 | RSS=100.9MB] Starting Wave 11 Task 11A: Strategy-3 Exit & Trend-Capture Simulation (2016-2024 PIT)...
+[13:54:18 | RSS=186.4MB] Grid: n_s=5324, n_t=2333, t_2016=2016-01-04, t_max_ign=2024-08-16, d_end=2024-12-31
+[13:54:23 | RSS=1027.5MB] Price & limit matrices built.
+[13:54:25 | RSS=1519.3MB] Technical MAs & volume ratios built.
+[13:54:28 | RSS=1686.4MB] Valuation & isST loaded.
+[13:54:29 | RSS=1768.1MB] Causal SW2 intervals mapped (131 SW2 names).
+[13:54:29 | RSS=1768.2MB] Cohort: winners_all=742 (buyable=740), matched_win=506, matched_fakes=1167, s3_60d=17041 (buy=16981), s3_20d=25979 (buy=25893)
+[13:54:29 | RSS=1768.2MB] Loading 3已补充前 60 日活跃主升浪均线回踩恢复率、Wave 8 基本面过滤池及 `E6_V4_Production` 调优组，正在重新执行全量回测（`task-97`），等待完成通知。
+**Wave 11 Task 11A 全套交付已完成并通过校验，结论非常明确：`Strategy 3` 绝对不能用 `MA20` 或 `MA30` 一刀切止盈（纯 `MA20` 把 `92.16%` 的真主升龙提前卖飞，中位收益跌至仅 `+5.29%`）；实盘应直接接入 `E6_V4_Production` 分阶段混合退出引擎，浮盈 `< +15%` 设 `-12%` 快刀止损砍假突破，浮盈 `>= +40%` 遇到雪球/股吧狂热或非 `TMT` 研报拥挤分批止盈 `50%`，剩余 `50%` 靠缩量洗盘护盾与 `MA60` / 放量破 `MA30` / 基本面裂痕托底，把主升龙中位收益拉高到 `+37.62%`（均值 `+40.71%`），并在 `Wave 8` 基本面精筛池上拿到全场最高单笔期望（`+0.58%`）、最高盈亏比（`2.558x`）和最低 `5` 槽位 `MaxDD`（`-56.44%`）。**
+
+### 一、交付文件与合规核验
+
+* **买方退出实战手册**：[s3_exit_anatomy_playbook.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave11_s3_exit_and_relay/s3_exit_anatomy_playbook.md)
+* **即插即用退出引擎**：[s3_exit_rules_v4.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave11_s3_exit_and_relay/s3_exit_rules_v4.json)（已通过 `json.tool` 校验，完整包含 `early_stop_rules`、`washout_hold_shield`、`staged_trim_50_triggers`、`terminal_100_exit_triggers` 与 `trailing_ma_rules`）
+* **全生命周期实证统计**：[s3_exit_empirical_stats.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave11_s3_exit_and_relay/s3_exit_empirical_stats.json)（已通过 `json.tool` 校验）
+* **脚本与运行日志**：[run_task11a_s3_exit_anatomy.py](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave11_s3_exit_and_relay/run_task11a_s3_exit_anatomy.py) · [log_task11a_s3_exit.log](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave11_s3_exit_and_relay/log_task11a_s3_exit.log)
+* **硬约束核验结果**：使用 `/opt/homebrew/bin/python3.13` 运行 `96.4s`，峰值 `RSS = 1,936.8 MB`（`< 2.0 GB`）；严格截断 `2016-01-01` 至 `2024-12-31`（最晚启动日 `2024-08-16`），计入 `30 bps` 双边摩擦与 `T+1` `adj_open` 执行；零 `akshare` / `yfinance`，全部 `SQLite` 强制 `mode=ro`，严格执行三张表 `_q`、业绩预告净利口径、社媒 `<= 15:00:00`、研报剔除头豹及 `prev_year_top50_pit` 等 `PIT（点时点）` 纪律。
+
+### 二、核心实证摘要
+
+1. **队列复现（`2016 至 2024`）**：`Wave 8` 机构主升浪胜出组共 `742` 笔（`T+1` 可买入 `740` 笔，同业 `±5` 日配对 `506` 胜对 `1,167` 假突破）；全量 `S3` 突破池 `60` 日去重 `17,041` 笔（可买 `16,981` 笔），`20` 日去重 `25,979` 笔（可买 `25,893` 笔），`Wave 8` 基本面过滤池 `3,607` 笔。
+2. **中段洗盘解剖（`n = 740`）**：`93.78%` 的主升龙见顶前经历 `>= 10%` 洗盘，`48.78%` 经历 `>= 20%` 洗盘（见顶前最大回撤中位数 `-19.74%`，`p25 = -26.35%`，见顶中位耗时 `90` 个交易日、中位峰值 `+127.57%`）。前 `60` 日内缩量（`<= 0.85x`）跌破 `MA20` 与 `MA30` 后新高恢复率高达 `87.37%` 与 `85.93%`（后续 `60` 日均值 `+50.05%` / `+54.41%`），而放量破 `MA30` 新高恢复率降至 `64.04%`（后续 `60` 日均值骤降至 `+19.74%`，全周期放量破 `MA60` 跌至 `15.53%`、均值 `+0.71%`）。
+3. **终局逃顶矩阵**：浮盈 `>= +40%` 后的雪球 `5` 日 `>= 2` 帖（后续 `60` 日均值 `-11.11%`，`-15%+` 暴跌规避率 `74.58%`，误杀全洗盘仅 `0.62%`）、股吧狂热词 `>= 25%`（`60` 日均值 `-7.08%`）、行业研报 `30d >= 95th`（精准度 `64.06%`，`60` 日中位 `-11.98%`）以及 `Top 50` 公募 `>= 11` 家净减仓 `> 1pp`（精准度 `100%`，`60` 日均值 `-24.82%`）构成分层离场锚；单日放量阴线误杀率高达 `63.00%`，不能单用。
+4. **`E1` 至 `E6` 头对头回测**：纯 `MA20`（`E1`）在主升龙上仅拿 `+19.44%` 均值（`+5.29%` 中位，波段捕获率 `13.26%`）；`E6_V4_Production` 拿到 `+40.71%` 均值（`+37.62%` 中位，波段捕获率 `27.76%`），并在 `Wave 8` 精筛池（`n=3,607`）上把单笔期望从 `E3_MA60` 的 `-0.45%` 翻正至 `+0.58%`、`MaxDD` 从 `-66.73%` 收窄至 `-56.44%`。

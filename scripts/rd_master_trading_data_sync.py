@@ -312,7 +312,7 @@ def main():
             cache_status[key] = {"ok": ok, "signal_date": c_dt, "candidates": n_cands, "mtime": datetime.datetime.fromtimestamp(os.path.getmtime(cpath)).strftime("%Y-%m-%d %H:%M:%S")}
 
         # Wave 2b: 每日考题与零漂移校验依赖刚生成的策略缓存，并行执行
-        fut_lq = ex2.submit(_run_cmd_safe, [sys.executable, f"{SIM_DIR}/backtests_astock2/live_daily_question_builder.py", "--premarket"], 90)
+        fut_lq = ex2.submit(_run_cmd_safe, [sys.executable, f"{SIM_DIR}/backtests_astock2/live_daily_question_builder.py", "--premarket"], 240)
         fut_drift = ex2.submit(_verify_cross_script_zero_drift)
 
         rc_lq, ex_lq = fut_lq.result()

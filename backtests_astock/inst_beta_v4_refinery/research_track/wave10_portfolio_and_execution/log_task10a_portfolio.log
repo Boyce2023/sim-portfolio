@@ -1,0 +1,39 @@
+=== Wave 10 Task 10A Empirical Backtest Log (Strict <2GB RSS) ===
+[13:38:24] [Q2 RSS=285.9MB] Grid: 2231 days x 5323 tickers
+[13:38:30] [Q2 RSS=1087.4MB] Running pairwise correlation on 3928 stocks (160 crash days, 2027 normal days)...
+[13:38:31] [Q2 RSS=1611.0MB] Q2 saved cleanly. Peak RSS=1611.0MB, Runtime=8.3s
+[13:38:33] [Q13 RSS=334.5MB] Grid: 2333 days x 5324 tickers
+[13:38:38] [Q13 RSS=1297.0MB] Computing rolling technical features...
+[13:38:45] [Q13 RSS=1859.0MB] Loading Wave 8 fundamentals...
+[13:38:48] [Q13 RSS=1918.2MB] Q1/Q3 candidates built.
+[13:38:48] [Q13 RSS=1918.2MB] Q1 done. Loading Xueqiu for Q3...
+[13:38:50] [Q13 RSS=1918.2MB] Q3 ZeroBarrier_Daily_ReRank: CAGR=0.82%, MaxDD=-64.24%, Sharpe=0.169, Swaps=742
+[13:38:50] [Q13 RSS=1918.2MB] Q3 ZeroBarrier_Weekly_ReRank: CAGR=4.76%, MaxDD=-42.14%, Sha`run_q2.py` finished at `1611.0 MB` peak RSS, and `run_q13.py` is finishing in the background; I will compile and validate all three final Wave 10A output files as soon as it completes.
+**Wave 10 Task 10A 结论：组合采用「5 槽位等权（单票 ≤20%、同 SW2 ≤1 槽/≤25%、同大类板块 ≤2 槽/≤45%）+ 健康盈利 ≥+25% 零主动换仓锁仓（或 <+25% 需领先 ≥+30 分位）+ 2016–2023 IS 校准的 3 档大盘冷却阀配政策底 0–1 日快启」架构，实证在 2016–2024 兼顾暴跌防护与复利效率，并在 2024–2026 样本外盲测以 107.3% 的收益率留存同时削减 6.66 个百分点最大回撤。**
+
+### 核心实证交付（全部严格零前视 `PIT`，峰值内存 `1,918.17 MB < 2.0 GB`）
+
+1. **最优槽位数（`2016–2024` PIT，`amt20 >= 2.0亿`，`30 bps` 双边摩擦）**
+   - Wave 8 质量趋势入场池（`52,158` 笔可买样本）单票 5 日暴跌 `<= -15%` 概率为 `0.844%`（未过滤全趋势池为 `1.871%`）；单槽在 `H=10d` 最差 5 日冲击达 `-37.65%`。
+   - `1` 槽位因方差拖拽导致 `H=10d/20d/40d/60d` 的 CAGR 仅 `-4.81% / +0.05% / +2.98% / +3.31%`，`MaxDD` 达 `-53.66%` 至 `-80.46%`；扩至 **`5` 槽位**后，在 `H=20d` 将 `MaxDD` 压降 **`+26.25 pp`**（`-65.33% -> -39.08%`）且把 CAGR 拉升至 **`+17.22%`**（`Calmar 0.441`, `Sharpe 0.716`）；`H=60d` 配 `SW2=1` 上限将 `MaxDD` 压降 **`+34.52 pp`**（`-80.46% -> -45.94%`），`CAGR` 升至 `+7.83%`。
+
+2. **同 `SW2` / 同大类板块下跌日相关性上限（`2016–2024` PIT，`3,928` 只机构流动性标的）**
+   - 市场暴跌日（`CSI300 <= -1.5%`, `160` 天）vs 常态日（`2,027` 天）成对日收益相关系数呈单调递减：`Same_SW3` **`0.4526` (`p75 0.6018`)** vs `0.3696`、`Same_SW2` **`0.4288`** vs `0.3534`、`Same_SuperSector_diff_SW2` **`0.3404`** vs `0.2725`、`Diff_SuperSector` **`0.2372`** vs `0.1597`。
+   - 暴跌日 `2–3` 只同 `SW2` 组合的 `CVaR 5%` 恶化至 `-9.613%` 至 `-9.949%`（单日 `<= -6%` 概率 `15.62%`），而跨 `3` 个大类板块降至 `-9.006%`（`P(<= -5%)` 从 `21.95%` 降至 `18.91%`）。硬锁 **`max_slots_same_sw2 = 1`**（`<= 25%` 权重，单极主升极端例外 `<= 2` 槽/不同 `SW3`）及 **`max_slots_same_super_sector = 2`**（`<= 45%`）。
+
+3. **抗磨损换仓门槛（`2016–2024` PIT，剔除 Wave 8 基本面暗裂与 Wave 6 雪球暴涨）**
+   - 在健康趋势持仓上（仅在破 `MA20*0.97`、Wave 8 严重裂痕或 `xq_cnt_5d >= 2` 强制清仓），**零门槛日频再平衡 CAGR 仅 `+0.82%`（`742` 次主动换仓，`MaxDD -64.24%`）**、周频仅 `+4.76%`（`374` 次换仓），相对 **健康持仓锁仓不主动换（`+23.52%` CAGR, `Sharpe 0.791`, `Calmar 0.518`）** 造成 **`-22.70 pp/yr` 与 `-18.76 pp/yr`** 的复利磨损；周频 `+30` 分位优势门槛回升至 `+17.04%`。
+   - 实盘规则锁定：`0%–+25%` 盈利区间至少要求候选领先 **`>= +30` 分位**，**`>= +25%` 盈利锁仓禁止主动换股**（仅响应政体切换或强制风控离场）。
+
+4. **全局 3 档熊市冷却阀（严格 `2016–2023` IS 校准 -> `2024–2026` 盲测 OOS）**
+   - 联合 `master_weekly_1000factors_pit.parquet`（`entry_date <= T` 对齐 `gate_g2_drain_welded` 与 `wp_net_waterpool_trading_mcap_3m`）、`policy_bottom_daily_pit_2016_2026.parquet`（`pct_above_ma60`, `mkt_amt_pct250`, `v3_score_eod`）与 `w1b_daily_pit_panel_2016_2026.parquet`（`llm_is_hard_action_rescue_1d`, `llm_is_strong_rescue_5d`）：
+   - **IS (`2016–2023`)**: `Blend 50/50` 最大回撤降 **`+8.36 pp`**（`-26.74%` vs `-35.10%`），All-A EW 降 **`+8.59 pp`**。
+   - **盲测 OOS (`2024–2026`)**: `Blend 50/50` CAGR **`+8.11%` vs `+7.56%`**（留存率 **`107.3%`**），`MaxDD` **`-19.70%` vs `-26.36%`**（降 **`+6.66 pp`**，`Calmar 0.412` vs `0.287`）；All-A EW CAGR **`+10.67%` vs `+7.39%`**（留存率 **`144.4%`**，`MaxDD` 降 **`+9.18 pp`**）。
+   - **熊市避险与底部零踏空审计**：`2018` 降回撤 `+13.21 pp`、`2022` 降 `+11.02 pp`、`2023H2–2024H1` 降 `+5.12 pp`、`2026Q4`（`10-09..11-26`）降 **`+7.65 pp`**（均仓压至 `38.6%`）；政策底 `2020/03`（`0d` 滞后，捕获 `95.1%`）、`2022/04`（`T+1` 即 `1d` 执行，捕获 `82.9%`）、`2024/02`（`0d` 滞后，次日满仓，捕获 `73.5%`）、`2024/09`（`0d` 滞后当日满仓，捕获 `83.2%`）。
+
+### 交付文件清单
+
+- [portfolio_construction_playbook.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave10_portfolio_and_execution/portfolio_construction_playbook.md) — 买方组合构建与风控实战手册（含 4 大实证表及 S2/S3/三策略执行规范）
+- [portfolio_rules_v4.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave10_portfolio_and_execution/portfolio_rules_v4.json) — 机读生产规则（已通过 `json.load` 与全字段校验）
+- [portfolio_empirical_stats.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave10_portfolio_and_execution/portfolio_empirical_stats.json) — 完整回测统计底座
+- [log_task10a_portfolio.log](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave10_portfolio_and_execution/log_task10a_portfolio.log) — 分段流式运行与内存审计日志（峰值 RSS `1,918.2 MB`）

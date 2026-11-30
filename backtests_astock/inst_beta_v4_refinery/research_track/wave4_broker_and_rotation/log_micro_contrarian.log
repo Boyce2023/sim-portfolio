@@ -1,0 +1,27 @@
+root agent idle; waiting for 1 background task(s) to finish
+正在后台跑 `<= 2024-12-31` 全量 `PIT` 实证脚本（只读挂载 `zt_micro_tape_5y_pit.db`、`xueqiu_guba_5y_pit.db` 及日频行情与市值面板），等待完成回传数据。
+正在后台跑第二轮低内存（`< 1.2 GB` `RSS`）分片 `PIT` 实证，重点检验 `T+1` 控高开/`T+1` 首阴分歧低吸、假突破尾盘陷阱与 `>= 150` 亿机构龙头冰点反转胜率，等待结果回传。
+正在后台校验 `80%+` 高胜率共振门与雪球 `[T-5, T-1]` 讨论 vs `T` 日拥挤差值，等待结果回传。
+`Wave 4 Deliverable 2 已全部交付：`<= 2024-12-31` 实证显示，纯情绪冰点抄底胜率仅 37.84% 属于接飞刀，必须等「冰点叠加放量或政策拐点」胜率才跃升至 68.63% 至 83.33%；>=100 亿标的涨停次日高开 >5% 且社区拥挤时 20d 胜率跌破 23%，黄金买点在「冰点拐点 + >=3 板块联动 + 控高开 <=3.5%」（5d 胜率 73.52%）。`
+
+### 一、交付文件清单
+
+- 实证统计库：[contrarian_micro_stats.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave4_broker_and_rotation/contrarian_micro_stats.json)（`2021-01-04` 至 `2024-12-31` 共 `969` 个交易日、`51,396` 条可买非 `ST` 涨停样本）。
+- 买方作战手册：[contrarian_ice_and_micro_tape_playbook.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave4_broker_and_rotation/contrarian_ice_and_micro_tape_playbook.md)（直接映射至 `S1` / `S2` / `S3` 入场门控与硬否决）。
+- 40 因子清单：[contrarian_micro_factors_40.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/research_track/wave4_broker_and_rotation/contrarian_micro_factors_40.json)（`4` 域各 `10` 个共 `40` 个 `PIT` 因子，已通过字段、零 `D8` 违规及禁用库校验）。
+
+### 二、核心实证结论（严格截断 `<= 2024-12-31`，`T+1` 开盘入场）
+
+1. **反人性情绪冰点右拐点**：
+   - 纯冰点无放量无政策拐点（`n=37`）`CSI300 10d` 胜率仅 `37.84%`（`-0.56%`），`>= 150` 亿超跌股接飞刀 `5d` 胜率仅 `41.09%`。
+   - 深坑广度 `pct_above_ma20 <= 15%` 叠加拐点（`n=52`）后，`Large10 10d / 20d` 胜率升至 `72.55%`（`20d` 均值 `+5.21%`），`ChiNext 10d` 达 `68.63%`；叠加单日量跃 `>= 1.15x`（`n=6`）时 `CSI300 5d` 与 `Large10 20d` 均达 `83.33%`。
+   - `>= 150` 亿超跌龙头（`dd60 <= -15%`）在深坑拐点放量 `>= 1.20x` 收阳（`n=2,001`），`20d` 胜率达 `69.39%`（`+6.50%`），较纯接飞刀提升 `25.14` 个百分点。
+2. **龙头分歧转一致 vs 假突破避坑**：
+   - `>= 100` 亿标的在深坑拐点出现 `>= 3` 同板块共振且 `gap_t1 <= 3.5%`（`n=253`），`5d / 10d / 20d` 胜率达 `73.52% / 73.12% / 71.15%`（`20d` 均值 `+8.40%`）。
+   - `>= 100` 亿标的若无冰点拐点，直接追 `T+1` 开盘 `5d` 胜率仅 `42.34%`；尾盘封板 `>= 14:30`（`MV150`, `n=582`）`20d` 胜率降至 `34.60%`（`-2.74%`）。
+   - 社区拥挤与高开追涨是最致命陷阱：`MV100` 涨停后次日高开 `> 5%` 且股吧发帖 `>= 90th pct`（`n=125`），`20d` 胜率跌至 `22.58%`（`-11.81%`）；`MV150` 涨停当日出现雪球发帖（`n=137`），`20d` 胜率仅 `21.21%`（`-9.11%`）。
+
+### 三、底层数据 `PIT` 审计修正
+
+- `guba_posts` 与 `xueqiu_posts` 的 `d1_date` 混有抓取期后置回帖，必须严格按 `pub_time` / `created_time_str <= T 15:00:00` 过滤。
+- `zt_micro_tape_5y_pit.db` 中的 `open_board_count` 为 `{0, 1}` 二元标记，因子设计已改用 `open_board_count == 1` 联合日线 `amt_ratio_20d` 与上影线刻画派发。

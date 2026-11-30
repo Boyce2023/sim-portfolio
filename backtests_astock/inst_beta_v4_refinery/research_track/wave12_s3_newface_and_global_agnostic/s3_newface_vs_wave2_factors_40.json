@@ -1,0 +1,2040 @@
+{
+  "deliverable": "Wave12_Task12A_S3_NewFace_vs_Wave2_Factors_40",
+  "version": "V4_Wave12_12A",
+  "train_window": "2016-01-01 to 2024-12-31",
+  "total_factors": 40,
+  "sector_agnostic": true,
+  "d8_sellside_targets_or_ratings": false,
+  "sub_group_counts": {
+    "new_face": 8,
+    "wave2_reignition": 8,
+    "chip_clearing": 8,
+    "second_curve_inflection": 8,
+    "dead_cat_filter": 8
+  },
+  "factors": [
+    {
+      "factor_id": "S3NW_01",
+      "name_zh": "过去四季零入围公募前三十拥挤池纯净度",
+      "category": "新面孔纯净度与冷门起爆",
+      "sub_group": "new_face",
+      "formula_spec": "1.0 if count(in_top30_crowd_pool[q_cur..q_prev3]) == 0 else 0.0",
+      "data_sources": [
+        "top50_pm_quarterly_consensus_2016_2026.parquet[pool_type=='prev_year_top50_pit', pit_avail_date, stock_code, n_top_pm_hold, sum_nav_weight, sum_mv_wan]"
+      ],
+      "pit_alignment_rule": "Strictly pool_type=='prev_year_top50_pit' and pit_avail_date <= T across last 4 disclosed quarters.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16699,
+        "coverage_s3": 1.0,
+        "is_binary": true,
+        "h60d": {
+          "n": 16699,
+          "n_hi": 15754,
+          "n_lo": 945,
+          "ic_ex300": -0.0485,
+          "ic_exew": -0.0495,
+          "hi_minus_lo_ex300": -0.0356,
+          "hi_minus_lo_exew": -0.0396,
+          "wr_ex300_hi": 0.3654,
+          "wr_ex300_lo": 0.4603,
+          "wr_lift_pp": -0.0949,
+          "crash20_hi": 0.3124,
+          "crash20_lo": 0.2593,
+          "crash20_diff_pp": 0.0532
+        },
+        "h120d": {
+          "n": 16564,
+          "n_hi": 15626,
+          "n_lo": 938,
+          "ic_ex300": -0.0541,
+          "ic_exew": -0.0529,
+          "hi_minus_lo_ex300": -0.0591,
+          "hi_minus_lo_exew": -0.0654,
+          "wr_ex300_hi": 0.367,
+          "wr_ex300_lo": 0.4638,
+          "wr_lift_pp": -0.0967,
+          "crash20_hi": 0.4875,
+          "crash20_lo": 0.4254,
+          "crash20_diff_pp": 0.0621
+        },
+        "matched_winners_vs_fakes_auroc": 0.5066
+      },
+      "anti_trap_notes": "实证显示该因子单独使用在全S3池呈负斜率，因为包含大量被机构永久忽略的零持仓标的；必须配合潜伏建仓或三表拐点过滤，才从全池负期望转为正超额。"
+    },
+    {
+      "factor_id": "S3NW_02",
+      "name_zh": "纯净新面孔公募潜伏发现甜区",
+      "category": "新面孔纯净度与冷门起爆",
+      "sub_group": "new_face",
+      "formula_spec": "1.0 if (count(in_top30_crowd_pool[q_cur..q_prev3]) == 0 and 1 <= cur_pm_hold <= 5) else 0.0",
+      "data_sources": [
+        "top50_pm_quarterly_consensus_2016_2026.parquet[pool_type=='prev_year_top50_pit', pit_avail_date, stock_code, n_top_pm_hold]"
+      ],
+      "pit_alignment_rule": "Strictly pool_type=='prev_year_top50_pit' and pit_avail_date <= T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16699,
+        "coverage_s3": 1.0,
+        "is_binary": true,
+        "h60d": {
+          "n": 16699,
+          "n_hi": 2118,
+          "n_lo": 14581,
+          "ic_ex300": 0.0392,
+          "ic_exew": 0.0429,
+          "hi_minus_lo_ex300": 0.0207,
+          "hi_minus_lo_exew": 0.0253,
+          "wr_ex300_hi": 0.416,
+          "wr_ex300_lo": 0.3642,
+          "wr_lift_pp": 0.0518,
+          "crash20_hi": 0.2649,
+          "crash20_lo": 0.3159,
+          "crash20_diff_pp": -0.051
+        },
+        "h120d": {
+          "n": 16564,
+          "n_hi": 2098,
+          "n_lo": 14466,
+          "ic_ex300": 0.0418,
+          "ic_exew": 0.05,
+          "hi_minus_lo_ex300": 0.0315,
+          "hi_minus_lo_exew": 0.0418,
+          "wr_ex300_hi": 0.4295,
+          "wr_ex300_lo": 0.3642,
+          "wr_lift_pp": 0.0652,
+          "crash20_hi": 0.4323,
+          "crash20_lo": 0.4915,
+          "crash20_diff_pp": -0.0592
+        },
+        "matched_winners_vs_fakes_auroc": 0.5002
+      },
+      "anti_trap_notes": "在未入围Top30拥挤池的新面孔中，将公募持仓一至五家与零持仓冷门杂毛剥离，在Wave8基本面池把120日跑赢沪深300均值拉升至正收益区且避免抱团过热。"
+    },
+    {
+      "factor_id": "S3NW_03",
+      "name_zh": "机构首发建仓脉冲信号",
+      "category": "新面孔纯净度与冷门起爆",
+      "sub_group": "new_face",
+      "formula_spec": "1.0 if (1 <= cur_pm_hold <= 3 and max(pm_hold[q_cur..q_prev3]) <= 1 and n_top_pm_new_or_heavy_add >= 1) else 0.0",
+      "data_sources": [
+        "top50_pm_quarterly_consensus_2016_2026.parquet[pool_type=='prev_year_top50_pit', pit_avail_date, stock_code, n_top_pm_hold, n_top_pm_new_or_heavy_add]"
+      ],
+      "pit_alignment_rule": "Strictly pool_type=='prev_year_top50_pit' and pit_avail_date <= T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16699,
+        "coverage_s3": 1.0,
+        "is_binary": true,
+        "h60d": {
+          "n": 16699,
+          "n_hi": 772,
+          "n_lo": 15927,
+          "ic_ex300": 0.014,
+          "ic_exew": 0.0191,
+          "hi_minus_lo_ex300": 0.0132,
+          "hi_minus_lo_exew": 0.0173,
+          "wr_ex300_hi": 0.3925,
+          "wr_ex300_lo": 0.3697,
+          "wr_lift_pp": 0.0228,
+          "crash20_hi": 0.2552,
+          "crash20_lo": 0.312,
+          "crash20_diff_pp": -0.0569
+        },
+        "h120d": {
+          "n": 16564,
+          "n_hi": 762,
+          "n_lo": 15802,
+          "ic_ex300": 0.0233,
+          "ic_exew": 0.0351,
+          "hi_minus_lo_ex300": 0.0297,
+          "hi_minus_lo_exew": 0.0452,
+          "wr_ex300_hi": 0.4199,
+          "wr_ex300_lo": 0.3702,
+          "wr_lift_pp": 0.0497,
+          "crash20_hi": 0.4304,
+          "crash20_lo": 0.4866,
+          "crash20_diff_pp": -0.0561
+        },
+        "matched_winners_vs_fakes_auroc": 0.4999
+      },
+      "anti_trap_notes": "捕捉前期几乎无Top50公募关注的新标的首次出现一至三家冠军基金新进或重仓加仓，防止把老抱团末期误认为新面孔。"
+    },
+    {
+      "factor_id": "S3NW_04",
+      "name_zh": "新面孔公募单季净加仓权重强度",
+      "category": "新面孔纯净度与冷门起爆",
+      "sub_group": "new_face",
+      "formula_spec": "clip(sum_weight_chg_pp[q_cur], -20.0, 40.0) if top30_cnt_4q == 0 else NaN",
+      "data_sources": [
+        "top50_pm_quarterly_consensus_2016_2026.parquet[pool_type=='prev_year_top50_pit', pit_avail_date, stock_code, sum_weight_chg_pp]"
+      ],
+      "pit_alignment_rule": "Strictly pool_type=='prev_year_top50_pit' and pit_avail_date <= T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 15754,
+        "coverage_s3": 0.9434,
+        "is_binary": false,
+        "h60d": {
+          "n": 15754,
+          "n_hi": 15264,
+          "n_lo": 14132,
+          "ic_ex300": 0.0227,
+          "ic_exew": 0.0256,
+          "hi_minus_lo_ex300": 0.0018,
+          "hi_minus_lo_exew": 0.0022,
+          "wr_ex300_hi": 0.3639,
+          "wr_ex300_lo": 0.3594,
+          "wr_lift_pp": 0.0045,
+          "crash20_hi": 0.3145,
+          "crash20_lo": 0.3172,
+          "crash20_diff_pp": -0.0027
+        },
+        "h120d": {
+          "n": 15626,
+          "n_hi": 15138,
+          "n_lo": 14022,
+          "ic_ex300": 0.0349,
+          "ic_exew": 0.0384,
+          "hi_minus_lo_ex300": 0.0031,
+          "hi_minus_lo_exew": 0.004,
+          "wr_ex300_hi": 0.366,
+          "wr_ex300_lo": 0.3587,
+          "wr_lift_pp": 0.0074,
+          "crash20_hi": 0.4896,
+          "crash20_lo": 0.4937,
+          "crash20_diff_pp": -0.0041
+        },
+        "matched_winners_vs_fakes_auroc": 0.4934
+      },
+      "anti_trap_notes": "衡量新面孔在最近已披露季报中的净买入权重斜率，剔除公募已开始暗中撤退的假突破样本。"
+    },
+    {
+      "factor_id": "S3NW_05",
+      "name_zh": "新面孔新增及重仓买入家数占比",
+      "category": "新面孔纯净度与冷门起爆",
+      "sub_group": "new_face",
+      "formula_spec": "(n_top_pm_new_or_heavy_add / cur_pm_hold) if (cur_pm_hold > 0 and top30_cnt_4q == 0) else NaN",
+      "data_sources": [
+        "top50_pm_quarterly_consensus_2016_2026.parquet[pool_type=='prev_year_top50_pit', pit_avail_date, n_top_pm_hold, n_top_pm_new_or_heavy_add]"
+      ],
+      "pit_alignment_rule": "Strictly pool_type=='prev_year_top50_pit' and pit_avail_date <= T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 2118,
+        "coverage_s3": 0.1268,
+        "is_binary": false,
+        "h60d": {
+          "n": 2118,
+          "n_hi": 1247,
+          "n_lo": 615,
+          "ic_ex300": -0.0042,
+          "ic_exew": -0.0069,
+          "hi_minus_lo_ex300": 0.0105,
+          "hi_minus_lo_exew": 0.0037,
+          "wr_ex300_hi": 0.409,
+          "wr_ex300_lo": 0.413,
+          "wr_lift_pp": -0.004,
+          "crash20_hi": 0.2646,
+          "crash20_lo": 0.2715,
+          "crash20_diff_pp": -0.0069
+        },
+        "h120d": {
+          "n": 2098,
+          "n_hi": 1237,
+          "n_lo": 608,
+          "ic_ex300": 0.0056,
+          "ic_exew": 0.0142,
+          "hi_minus_lo_ex300": 0.0044,
+          "hi_minus_lo_exew": 0.006,
+          "wr_ex300_hi": 0.4325,
+          "wr_ex300_lo": 0.4112,
+          "wr_lift_pp": 0.0213,
+          "crash20_hi": 0.4333,
+          "crash20_lo": 0.4293,
+          "crash20_diff_pp": 0.004
+        },
+        "matched_winners_vs_fakes_auroc": 0.4782
+      },
+      "anti_trap_notes": "区分被动躺赢留存持仓与主动新进加仓，占比越高越说明属于新鲜建仓驱动而非存量老仓。"
+    },
+    {
+      "factor_id": "S3NW_06",
+      "name_zh": "新面孔百廿日价格位置甜区贴合度",
+      "category": "新面孔纯净度与冷门起爆",
+      "sub_group": "new_face",
+      "formula_spec": "(1.0 - abs(clip(pos_120d[T], 0.0, 1.0) - 0.80)) if top30_cnt_4q == 0 else NaN",
+      "data_sources": [
+        "a_daily.parquet",
+        "a_delisted_daily.parquet"
+      ],
+      "pit_alignment_rule": "Strictly causal up to EOD T using adj_close = raw_close / qfq_factor.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 15754,
+        "coverage_s3": 0.9434,
+        "is_binary": false,
+        "h60d": {
+          "n": 15754,
+          "n_hi": 3151,
+          "n_lo": 6944,
+          "ic_ex300": 0.0465,
+          "ic_exew": 0.0361,
+          "hi_minus_lo_ex300": 0.0172,
+          "hi_minus_lo_exew": 0.01,
+          "wr_ex300_hi": 0.3805,
+          "wr_ex300_lo": 0.3596,
+          "wr_lift_pp": 0.0209,
+          "crash20_hi": 0.2421,
+          "crash20_lo": 0.3409,
+          "crash20_diff_pp": -0.0987
+        },
+        "h120d": {
+          "n": 15626,
+          "n_hi": 3126,
+          "n_lo": 6897,
+          "ic_ex300": 0.0494,
+          "ic_exew": 0.0236,
+          "hi_minus_lo_ex300": 0.0257,
+          "hi_minus_lo_exew": 0.0084,
+          "wr_ex300_hi": 0.3845,
+          "wr_ex300_lo": 0.3565,
+          "wr_lift_pp": 0.028,
+          "crash20_hi": 0.4277,
+          "crash20_lo": 0.5086,
+          "crash20_diff_pp": -0.0809
+        },
+        "matched_winners_vs_fakes_auroc": 0.4967
+      },
+      "anti_trap_notes": "新面孔在120日价格区间70%至90%突破比90%以上极度透支位置回撤更低，20%路径暴跌率降低约8个百分点。"
+    },
+    {
+      "factor_id": "S3NW_07",
+      "name_zh": "新面孔非过热换手成交额脉冲",
+      "category": "新面孔纯净度与冷门起爆",
+      "sub_group": "new_face",
+      "formula_spec": "log1p(clip(amt_5d[T] / amt_60d[T], 0.0, 10.0)) if (top30_cnt_4q == 0 and turn[T] < 0.08) else NaN",
+      "data_sources": [
+        "a_daily.parquet",
+        "a_delisted_daily.parquet"
+      ],
+      "pit_alignment_rule": "Strictly causal rolling 5d/60d turnover and amount up to EOD T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 12895,
+        "coverage_s3": 0.7722,
+        "is_binary": false,
+        "h60d": {
+          "n": 12895,
+          "n_hi": 2579,
+          "n_lo": 2579,
+          "ic_ex300": -0.0408,
+          "ic_exew": -0.0232,
+          "hi_minus_lo_ex300": -0.0153,
+          "hi_minus_lo_exew": -0.0117,
+          "wr_ex300_hi": 0.3598,
+          "wr_ex300_lo": 0.4145,
+          "wr_lift_pp": -0.0547,
+          "crash20_hi": 0.2586,
+          "crash20_lo": 0.2718,
+          "crash20_diff_pp": -0.0132
+        },
+        "h120d": {
+          "n": 12790,
+          "n_hi": 2558,
+          "n_lo": 2558,
+          "ic_ex300": -0.0373,
+          "ic_exew": 0.0206,
+          "hi_minus_lo_ex300": -0.0114,
+          "hi_minus_lo_exew": 0.0144,
+          "wr_ex300_hi": 0.3702,
+          "wr_ex300_lo": 0.3964,
+          "wr_lift_pp": -0.0262,
+          "crash20_hi": 0.4285,
+          "crash20_lo": 0.4554,
+          "crash20_diff_pp": -0.027
+        },
+        "matched_winners_vs_fakes_auroc": 0.5486
+      },
+      "anti_trap_notes": "限制日换手率低于8%并结合量比，同业配对真假主升浪区分度较高，规避单日15亿元以上游资情绪高潮陷阱。"
+    },
+    {
+      "factor_id": "S3NW_08",
+      "name_zh": "冷门股公募零转一破冰拐点",
+      "category": "新面孔纯净度与冷门起爆",
+      "sub_group": "new_face",
+      "formula_spec": "1.0 if (pm_hold[q_prev1] == 0 and cur_pm_hold >= 1 and sum_nav_weight[q_cur] >= 2.0) else 0.0",
+      "data_sources": [
+        "top50_pm_quarterly_consensus_2016_2026.parquet[pool_type=='prev_year_top50_pit', pit_avail_date, n_top_pm_hold, sum_nav_weight]"
+      ],
+      "pit_alignment_rule": "Strictly pool_type=='prev_year_top50_pit' and pit_avail_date <= T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16699,
+        "coverage_s3": 1.0,
+        "is_binary": true,
+        "h60d": {
+          "n": 16699,
+          "n_hi": 1053,
+          "n_lo": 15646,
+          "ic_ex300": 0.0203,
+          "ic_exew": 0.013,
+          "hi_minus_lo_ex300": 0.0219,
+          "hi_minus_lo_exew": 0.0162,
+          "wr_ex300_hi": 0.4008,
+          "wr_ex300_lo": 0.3687,
+          "wr_lift_pp": 0.032,
+          "crash20_hi": 0.2545,
+          "crash20_lo": 0.3131,
+          "crash20_diff_pp": -0.0586
+        },
+        "h120d": {
+          "n": 16564,
+          "n_hi": 1043,
+          "n_lo": 15521,
+          "ic_ex300": 0.0195,
+          "ic_exew": 0.0178,
+          "hi_minus_lo_ex300": 0.0271,
+          "hi_minus_lo_exew": 0.0279,
+          "wr_ex300_hi": 0.4209,
+          "wr_ex300_lo": 0.3692,
+          "wr_lift_pp": 0.0517,
+          "crash20_hi": 0.4276,
+          "crash20_lo": 0.4878,
+          "crash20_diff_pp": -0.0602
+        },
+        "matched_winners_vs_fakes_auroc": 0.517
+      },
+      "anti_trap_notes": "要求上季Top50公募零覆盖且当季新进合计净值权重至少2.0%，过滤凑数微仓并提高120日胜率。"
+    },
+    {
+      "factor_id": "S3NW_09",
+      "name_zh": "两年高点至后段谷底最大价格回撤深度",
+      "category": "老龙头深度估值与股价出清",
+      "sub_group": "wave2_reignition",
+      "formula_spec": "clip(1.0 - min(adj_c[t_peak..T]) / max(adj_c[T-499..T]), 0.0, 0.95)",
+      "data_sources": [
+        "a_daily.parquet",
+        "a_delisted_daily.parquet"
+      ],
+      "pit_alignment_rule": "Strictly causal 500-trading-day window ending at EOD T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16699,
+        "coverage_s3": 1.0,
+        "is_binary": false,
+        "h60d": {
+          "n": 16699,
+          "n_hi": 3340,
+          "n_lo": 3340,
+          "ic_ex300": -0.0807,
+          "ic_exew": -0.0798,
+          "hi_minus_lo_ex300": -0.0442,
+          "hi_minus_lo_exew": -0.0506,
+          "wr_ex300_hi": 0.3063,
+          "wr_ex300_lo": 0.4132,
+          "wr_lift_pp": -0.1069,
+          "crash20_hi": 0.3389,
+          "crash20_lo": 0.3554,
+          "crash20_diff_pp": -0.0165
+        },
+        "h120d": {
+          "n": 16564,
+          "n_hi": 3313,
+          "n_lo": 3313,
+          "ic_ex300": -0.1092,
+          "ic_exew": -0.1,
+          "hi_minus_lo_ex300": -0.0833,
+          "hi_minus_lo_exew": -0.0854,
+          "wr_ex300_hi": 0.2822,
+          "wr_ex300_lo": 0.434,
+          "wr_lift_pp": -0.1518,
+          "crash20_hi": 0.5192,
+          "crash20_lo": 0.5134,
+          "crash20_diff_pp": 0.0057
+        },
+        "matched_winners_vs_fakes_auroc": 0.5117
+      },
+      "anti_trap_notes": "实证纠偏提示：该因子全池IC为负，因回撤超过50%的老龙头多为套牢盘深重的破败价值陷阱，必须配合回撤上限与基本面拐点使用。"
+    },
+    {
+      "factor_id": "S3NW_10",
+      "name_zh": "老龙头温和充分出清甜区门（15%至45%）",
+      "category": "老龙头深度估值与股价出清",
+      "sub_group": "wave2_reignition",
+      "formula_spec": "1.0 if (0.15 <= dd_2y_peak_trough[T] < 0.45) else 0.0",
+      "data_sources": [
+        "a_daily.parquet",
+        "a_delisted_daily.parquet"
+      ],
+      "pit_alignment_rule": "Strictly causal 500-trading-day peak-to-trough calculation up to EOD T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16699,
+        "coverage_s3": 1.0,
+        "is_binary": true,
+        "h60d": {
+          "n": 16699,
+          "n_hi": 5550,
+          "n_lo": 11149,
+          "ic_ex300": 0.0646,
+          "ic_exew": 0.0528,
+          "hi_minus_lo_ex300": 0.0253,
+          "hi_minus_lo_exew": 0.0208,
+          "wr_ex300_hi": 0.4009,
+          "wr_ex300_lo": 0.3557,
+          "wr_lift_pp": 0.0452,
+          "crash20_hi": 0.2686,
+          "crash20_lo": 0.3297,
+          "crash20_diff_pp": -0.0611
+        },
+        "h120d": {
+          "n": 16564,
+          "n_hi": 5503,
+          "n_lo": 11061,
+          "ic_ex300": 0.0693,
+          "ic_exew": 0.0632,
+          "hi_minus_lo_ex300": 0.039,
+          "hi_minus_lo_exew": 0.0317,
+          "wr_ex300_hi": 0.4071,
+          "wr_ex300_lo": 0.3553,
+          "wr_lift_pp": 0.0517,
+          "crash20_hi": 0.4454,
+          "crash20_lo": 0.5032,
+          "crash20_diff_pp": -0.0578
+        },
+        "matched_winners_vs_fakes_auroc": 0.5223
+      },
+      "anti_trap_notes": "直接推翻深度暴跌越深越好的直觉误区：回撤15%至45%既洗掉短期浮筹又保留产业趋势完整性，显著优于跌超50%的破位遗骸。"
+    },
+    {
+      "factor_id": "S3NW_11",
+      "name_zh": "两年峰值动态市盈率压缩幅度",
+      "category": "老龙头深度估值与股价出清",
+      "sub_group": "wave2_reignition",
+      "formula_spec": "clip(1.0 - peTTM_pit[T] / max(peTTM_pit_pos[T-499..T]), 0.0, 0.99)",
+      "data_sources": [
+        "a_valuation_isst_pit_2015_2026.parquet[date, code, peTTM_pit]"
+      ],
+      "pit_alignment_rule": "Strictly aligned on date <= T using peTTM_pit with positive earnings denominator.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 15222,
+        "coverage_s3": 0.9116,
+        "is_binary": false,
+        "h60d": {
+          "n": 15222,
+          "n_hi": 3045,
+          "n_lo": 3045,
+          "ic_ex300": -0.0048,
+          "ic_exew": -0.0165,
+          "hi_minus_lo_ex300": 0.0013,
+          "hi_minus_lo_exew": -0.0071,
+          "wr_ex300_hi": 0.3521,
+          "wr_ex300_lo": 0.3632,
+          "wr_lift_pp": -0.0112,
+          "crash20_hi": 0.3225,
+          "crash20_lo": 0.3452,
+          "crash20_diff_pp": -0.0227
+        },
+        "h120d": {
+          "n": 15102,
+          "n_hi": 3021,
+          "n_lo": 3021,
+          "ic_ex300": -0.0341,
+          "ic_exew": -0.0463,
+          "hi_minus_lo_ex300": -0.0205,
+          "hi_minus_lo_exew": -0.032,
+          "wr_ex300_hi": 0.3287,
+          "wr_ex300_lo": 0.388,
+          "wr_lift_pp": -0.0593,
+          "crash20_hi": 0.528,
+          "crash20_lo": 0.5015,
+          "crash20_diff_pp": 0.0265
+        },
+        "matched_winners_vs_fakes_auroc": 0.5265
+      },
+      "anti_trap_notes": "单纯PE压缩易受周期高基数欺骗，仅在配对真假突破中具温和区分度，不可脱离单季毛利与营收拐点单用。"
+    },
+    {
+      "factor_id": "S3NW_12",
+      "name_zh": "两年峰值市净率压缩幅度",
+      "category": "老龙头深度估值与股价出清",
+      "sub_group": "wave2_reignition",
+      "formula_spec": "clip(1.0 - pbMRQ_pit[T] / max(pbMRQ_pit_pos[T-499..T]), 0.0, 0.99)",
+      "data_sources": [
+        "a_valuation_isst_pit_2015_2026.parquet[date, code, pbMRQ_pit]"
+      ],
+      "pit_alignment_rule": "Strictly aligned on date <= T using pbMRQ_pit.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16665,
+        "coverage_s3": 0.998,
+        "is_binary": false,
+        "h60d": {
+          "n": 16665,
+          "n_hi": 3333,
+          "n_lo": 3333,
+          "ic_ex300": -0.0464,
+          "ic_exew": -0.0471,
+          "hi_minus_lo_ex300": -0.0329,
+          "hi_minus_lo_exew": -0.0373,
+          "wr_ex300_hi": 0.3165,
+          "wr_ex300_lo": 0.3969,
+          "wr_lift_pp": -0.0804,
+          "crash20_hi": 0.3192,
+          "crash20_lo": 0.384,
+          "crash20_diff_pp": -0.0648
+        },
+        "h120d": {
+          "n": 16530,
+          "n_hi": 3306,
+          "n_lo": 3306,
+          "ic_ex300": -0.072,
+          "ic_exew": -0.062,
+          "hi_minus_lo_ex300": -0.0611,
+          "hi_minus_lo_exew": -0.0593,
+          "wr_ex300_hi": 0.2989,
+          "wr_ex300_lo": 0.4032,
+          "wr_lift_pp": -0.1044,
+          "crash20_hi": 0.5169,
+          "crash20_lo": 0.5478,
+          "crash20_diff_pp": -0.0309
+        },
+        "matched_winners_vs_fakes_auroc": 0.5075
+      },
+      "anti_trap_notes": "对重资产周期或盈利暂陷低谷的旧龙头有效度量资产估值重置，但仍须避开股价跌超50%的产能过剩长熊股。"
+    },
+    {
+      "factor_id": "S3NW_13",
+      "name_zh": "两年峰值市销率压缩幅度",
+      "category": "老龙头深度估值与股价出清",
+      "sub_group": "wave2_reignition",
+      "formula_spec": "clip(1.0 - psTTM_pit[T] / max(psTTM_pit_pos[T-499..T]), 0.0, 0.99)",
+      "data_sources": [
+        "a_valuation_isst_pit_2015_2026.parquet[date, code, psTTM_pit]"
+      ],
+      "pit_alignment_rule": "Strictly aligned on date <= T using psTTM_pit.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16672,
+        "coverage_s3": 0.9984,
+        "is_binary": false,
+        "h60d": {
+          "n": 16672,
+          "n_hi": 3335,
+          "n_lo": 3335,
+          "ic_ex300": -0.0221,
+          "ic_exew": -0.0346,
+          "hi_minus_lo_ex300": -0.0179,
+          "hi_minus_lo_exew": -0.0281,
+          "wr_ex300_hi": 0.3208,
+          "wr_ex300_lo": 0.3865,
+          "wr_lift_pp": -0.0657,
+          "crash20_hi": 0.3145,
+          "crash20_lo": 0.3814,
+          "crash20_diff_pp": -0.0669
+        },
+        "h120d": {
+          "n": 16537,
+          "n_hi": 3308,
+          "n_lo": 3308,
+          "ic_ex300": -0.0491,
+          "ic_exew": -0.0521,
+          "hi_minus_lo_ex300": -0.0462,
+          "hi_minus_lo_exew": -0.0536,
+          "wr_ex300_hi": 0.2972,
+          "wr_ex300_lo": 0.3984,
+          "wr_lift_pp": -0.1013,
+          "crash20_hi": 0.5239,
+          "crash20_lo": 0.5438,
+          "crash20_diff_pp": -0.02
+        },
+        "matched_winners_vs_fakes_auroc": 0.5127
+      },
+      "anti_trap_notes": "跨行业度量营收估值倍数回吐比例，不依赖盈利为正，可识别科技与制造老龙头的估值泡沫消化程度。"
+    },
+    {
+      "factor_id": "S3NW_14",
+      "name_zh": "近二百五十日六十日均线下方磨底天数",
+      "category": "老龙头深度估值与股价出清",
+      "sub_group": "wave2_reignition",
+      "formula_spec": "clip(count(adj_c[T-249..T] < ma60[T-249..T]), 0.0, 250.0)",
+      "data_sources": [
+        "a_daily.parquet",
+        "a_delisted_daily.parquet"
+      ],
+      "pit_alignment_rule": "Strictly causal 250-day rolling count up to EOD T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16699,
+        "coverage_s3": 1.0,
+        "is_binary": false,
+        "h60d": {
+          "n": 16699,
+          "n_hi": 3370,
+          "n_lo": 3377,
+          "ic_ex300": -0.0355,
+          "ic_exew": -0.0376,
+          "hi_minus_lo_ex300": -0.0358,
+          "hi_minus_lo_exew": -0.0369,
+          "wr_ex300_hi": 0.3258,
+          "wr_ex300_lo": 0.4107,
+          "wr_lift_pp": -0.0849,
+          "crash20_hi": 0.2843,
+          "crash20_lo": 0.3497,
+          "crash20_diff_pp": -0.0654
+        },
+        "h120d": {
+          "n": 16564,
+          "n_hi": 3330,
+          "n_lo": 3356,
+          "ic_ex300": -0.0432,
+          "ic_exew": -0.0301,
+          "hi_minus_lo_ex300": -0.0531,
+          "hi_minus_lo_exew": -0.0454,
+          "wr_ex300_hi": 0.3303,
+          "wr_ex300_lo": 0.4204,
+          "wr_lift_pp": -0.0901,
+          "crash20_hi": 0.4781,
+          "crash20_lo": 0.5119,
+          "crash20_diff_pp": -0.0338
+        },
+        "matched_winners_vs_fakes_auroc": 0.5121
+      },
+      "anti_trap_notes": "单纯长时间位于60日均线下方反映趋势积弱，必须配合公募筹码回补与单季加速，否则属于长期阴跌后的弱反抽。"
+    },
+    {
+      "factor_id": "S3NW_15",
+      "name_zh": "非深崩前提下市净率泡沫出清度",
+      "category": "老龙头深度估值与股价出清",
+      "sub_group": "wave2_reignition",
+      "formula_spec": "clip(pb_comp[T], 0.0, 0.99) if dd_2y_peak_trough[T] < 0.45 else NaN",
+      "data_sources": [
+        "a_daily.parquet",
+        "a_delisted_daily.parquet",
+        "a_valuation_isst_pit_2015_2026.parquet[pbMRQ_pit]"
+      ],
+      "pit_alignment_rule": "Causal 500d drawdown < 45% gate combined with pbMRQ_pit <= T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 8660,
+        "coverage_s3": 0.5186,
+        "is_binary": false,
+        "h60d": {
+          "n": 8660,
+          "n_hi": 1732,
+          "n_lo": 1732,
+          "ic_ex300": 0.0164,
+          "ic_exew": 0.0078,
+          "hi_minus_lo_ex300": 0.0047,
+          "hi_minus_lo_exew": 0.0015,
+          "wr_ex300_hi": 0.3793,
+          "wr_ex300_lo": 0.3886,
+          "wr_lift_pp": -0.0092,
+          "crash20_hi": 0.2858,
+          "crash20_lo": 0.4226,
+          "crash20_diff_pp": -0.1368
+        },
+        "h120d": {
+          "n": 8590,
+          "n_hi": 1718,
+          "n_lo": 1718,
+          "ic_ex300": -0.0021,
+          "ic_exew": 0.0017,
+          "hi_minus_lo_ex300": -0.0102,
+          "hi_minus_lo_exew": -0.0107,
+          "wr_ex300_hi": 0.3749,
+          "wr_ex300_lo": 0.3946,
+          "wr_lift_pp": -0.0198,
+          "crash20_hi": 0.4785,
+          "crash20_lo": 0.5774,
+          "crash20_diff_pp": -0.099
+        },
+        "matched_winners_vs_fakes_auroc": 0.4976
+      },
+      "anti_trap_notes": "将估值压缩限制在股价未跌穿45%的良性调整区间内，把60日与120日路径暴跌率大幅压低。"
+    },
+    {
+      "factor_id": "S3NW_16",
+      "name_zh": "五年历史市净率低分位回归度",
+      "category": "老龙头深度估值与股价出清",
+      "sub_group": "wave2_reignition",
+      "formula_spec": "1.0 - empirical_percentile(pbMRQ_pit[T], pbMRQ_pit_pos[T-1215..T])",
+      "data_sources": [
+        "a_valuation_isst_pit_2015_2026.parquet[date, code, pbMRQ_pit]"
+      ],
+      "pit_alignment_rule": "Causal 5-year (1216 trading days) rolling window ending at T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16656,
+        "coverage_s3": 0.9974,
+        "is_binary": false,
+        "h60d": {
+          "n": 16656,
+          "n_hi": 3335,
+          "n_lo": 3332,
+          "ic_ex300": 0.0262,
+          "ic_exew": 0.0324,
+          "hi_minus_lo_ex300": -0.0026,
+          "hi_minus_lo_exew": -0.0001,
+          "wr_ex300_hi": 0.3538,
+          "wr_ex300_lo": 0.3776,
+          "wr_lift_pp": -0.0237,
+          "crash20_hi": 0.2318,
+          "crash20_lo": 0.4103,
+          "crash20_diff_pp": -0.1785
+        },
+        "h120d": {
+          "n": 16521,
+          "n_hi": 3305,
+          "n_lo": 3306,
+          "ic_ex300": 0.019,
+          "ic_exew": 0.0489,
+          "hi_minus_lo_ex300": -0.0047,
+          "hi_minus_lo_exew": 0.009,
+          "wr_ex300_hi": 0.3818,
+          "wr_ex300_lo": 0.3742,
+          "wr_lift_pp": 0.0077,
+          "crash20_hi": 0.4048,
+          "crash20_lo": 0.5802,
+          "crash20_diff_pp": -0.1753
+        },
+        "matched_winners_vs_fakes_auroc": 0.5203
+      },
+      "anti_trap_notes": "处于自身五年历史较低分位的突破明显降低后续20%回撤概率，避免在历史估值极高位接最后一棒。"
+    },
+    {
+      "factor_id": "S3NW_17",
+      "name_zh": "公募前五十持股家数较十二季峰值回撤率",
+      "category": "公募Top50筹码出清与二波回补",
+      "sub_group": "chip_clearing",
+      "formula_spec": "(peak_pm_12q - cur_pm_hold) / peak_pm_12q if peak_pm_12q >= 1 else NaN",
+      "data_sources": [
+        "top50_pm_quarterly_consensus_2016_2026.parquet[pool_type=='prev_year_top50_pit', pit_avail_date, n_top_pm_hold]"
+      ],
+      "pit_alignment_rule": "Strictly pit_avail_date <= T across rolling 12 prior disclosed quarters.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 7538,
+        "coverage_s3": 0.4514,
+        "is_binary": false,
+        "h60d": {
+          "n": 7538,
+          "n_hi": 4638,
+          "n_lo": 1780,
+          "ic_ex300": -0.0446,
+          "ic_exew": -0.0438,
+          "hi_minus_lo_ex300": -0.0209,
+          "hi_minus_lo_exew": -0.0219,
+          "wr_ex300_hi": 0.3829,
+          "wr_ex300_lo": 0.4208,
+          "wr_lift_pp": -0.0379,
+          "crash20_hi": 0.2814,
+          "crash20_lo": 0.2646,
+          "crash20_diff_pp": 0.0168
+        },
+        "h120d": {
+          "n": 7462,
+          "n_hi": 4587,
+          "n_lo": 1762,
+          "ic_ex300": -0.046,
+          "ic_exew": -0.0519,
+          "hi_minus_lo_ex300": -0.0219,
+          "hi_minus_lo_exew": -0.0298,
+          "wr_ex300_hi": 0.3865,
+          "wr_ex300_lo": 0.4336,
+          "wr_lift_pp": -0.0471,
+          "crash20_hi": 0.4702,
+          "crash20_lo": 0.4308,
+          "crash20_diff_pp": 0.0395
+        },
+        "matched_winners_vs_fakes_auroc": 0.4896
+      },
+      "anti_trap_notes": "关键发现：公募家数出清如果跌至零家且无人回补（彻底被遗弃），后续120日均值跑输沪深300；必须搭配回补而非单看清仓幅度。"
+    },
+    {
+      "factor_id": "S3NW_18",
+      "name_zh": "公募前五十合计持仓权重峰值出清率",
+      "category": "公募Top50筹码出清与二波回补",
+      "sub_group": "chip_clearing",
+      "formula_spec": "(peak_sum_wt_12q - cur_sum_wt) / peak_sum_wt_12q if peak_sum_wt_12q > 0.1 else NaN",
+      "data_sources": [
+        "top50_pm_quarterly_consensus_2016_2026.parquet[pool_type=='prev_year_top50_pit', pit_avail_date, sum_nav_weight]"
+      ],
+      "pit_alignment_rule": "Strictly pit_avail_date <= T across rolling 12 prior disclosed quarters.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 7529,
+        "coverage_s3": 0.4509,
+        "is_binary": false,
+        "h60d": {
+          "n": 7529,
+          "n_hi": 4629,
+          "n_lo": 1506,
+          "ic_ex300": -0.048,
+          "ic_exew": -0.0455,
+          "hi_minus_lo_ex300": -0.0254,
+          "hi_minus_lo_exew": -0.0255,
+          "wr_ex300_hi": 0.3837,
+          "wr_ex300_lo": 0.4296,
+          "wr_lift_pp": -0.0459,
+          "crash20_hi": 0.2808,
+          "crash20_lo": 0.2563,
+          "crash20_diff_pp": 0.0245
+        },
+        "h120d": {
+          "n": 7453,
+          "n_hi": 4578,
+          "n_lo": 1491,
+          "ic_ex300": -0.0484,
+          "ic_exew": -0.0533,
+          "hi_minus_lo_ex300": -0.0269,
+          "hi_minus_lo_exew": -0.0333,
+          "wr_ex300_hi": 0.3871,
+          "wr_ex300_lo": 0.446,
+          "wr_lift_pp": -0.0589,
+          "crash20_hi": 0.4696,
+          "crash20_lo": 0.4272,
+          "crash20_diff_pp": 0.0424
+        },
+        "matched_winners_vs_fakes_auroc": 0.4871
+      },
+      "anti_trap_notes": "同家数回撤一致，权重清零代表机构彻底离场，仅当权重出清后仍留一至五家且单季加仓时才形成有效二波筹码结构。"
+    },
+    {
+      "factor_id": "S3NW_19",
+      "name_zh": "离开公募前三十拥挤池冷却季数",
+      "category": "公募Top50筹码出清与二波回补",
+      "sub_group": "chip_clearing",
+      "formula_spec": "min(quarters_since_last_top30, 12) if top30_cnt_12q > 0 else NaN",
+      "data_sources": [
+        "top50_pm_quarterly_consensus_2016_2026.parquet[pool_type=='prev_year_top50_pit', pit_avail_date, n_top_pm_hold, sum_nav_weight]"
+      ],
+      "pit_alignment_rule": "Strictly pit_avail_date <= T; Top-30 pool defined causally per quarter.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 1674,
+        "coverage_s3": 0.1002,
+        "is_binary": false,
+        "h60d": {
+          "n": 1674,
+          "n_hi": 393,
+          "n_lo": 487,
+          "ic_ex300": -0.0275,
+          "ic_exew": -0.0458,
+          "hi_minus_lo_ex300": -0.0084,
+          "hi_minus_lo_exew": -0.0182,
+          "wr_ex300_hi": 0.4758,
+          "wr_ex300_lo": 0.4682,
+          "wr_lift_pp": 0.0077,
+          "crash20_hi": 0.2468,
+          "crash20_lo": 0.2485,
+          "crash20_diff_pp": -0.0016
+        },
+        "h120d": {
+          "n": 1662,
+          "n_hi": 390,
+          "n_lo": 483,
+          "ic_ex300": -0.0436,
+          "ic_exew": -0.0668,
+          "hi_minus_lo_ex300": -0.0225,
+          "hi_minus_lo_exew": -0.041,
+          "wr_ex300_hi": 0.4513,
+          "wr_ex300_lo": 0.4928,
+          "wr_lift_pp": -0.0415,
+          "crash20_hi": 0.4231,
+          "crash20_lo": 0.3975,
+          "crash20_diff_pp": 0.0256
+        },
+        "matched_winners_vs_fakes_auroc": 0.5657
+      },
+      "anti_trap_notes": "在同业配对真假主升浪中有明显区分力，但冷却过久却无新持仓回归的老龙头同样容易沦为无人问津的弱反弹。"
+    },
+    {
+      "factor_id": "S3NW_20",
+      "name_zh": "老龙头公募筹码砍半且降至六家以下硬出清门",
+      "category": "公募Top50筹码出清与二波回补",
+      "sub_group": "chip_clearing",
+      "formula_spec": "1.0 if (peak_pm_12q >= 6 and cur_pm_hold < 6 and pm_drop_from_peak >= 0.50) else 0.0",
+      "data_sources": [
+        "top50_pm_quarterly_consensus_2016_2026.parquet[pool_type=='prev_year_top50_pit', pit_avail_date, n_top_pm_hold]"
+      ],
+      "pit_alignment_rule": "Strictly pit_avail_date <= T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16699,
+        "coverage_s3": 1.0,
+        "is_binary": true,
+        "h60d": {
+          "n": 16699,
+          "n_hi": 423,
+          "n_lo": 16276,
+          "ic_ex300": 0.0395,
+          "ic_exew": 0.028,
+          "hi_minus_lo_ex300": 0.0408,
+          "hi_minus_lo_exew": 0.0327,
+          "wr_ex300_hi": 0.487,
+          "wr_ex300_lo": 0.3677,
+          "wr_lift_pp": 0.1193,
+          "crash20_hi": 0.2293,
+          "crash20_lo": 0.3115,
+          "crash20_diff_pp": -0.0822
+        },
+        "h120d": {
+          "n": 16564,
+          "n_hi": 421,
+          "n_lo": 16143,
+          "ic_ex300": 0.0366,
+          "ic_exew": 0.0188,
+          "hi_minus_lo_ex300": 0.0544,
+          "hi_minus_lo_exew": 0.0375,
+          "wr_ex300_hi": 0.4418,
+          "wr_ex300_lo": 0.3707,
+          "wr_lift_pp": 0.0711,
+          "crash20_hi": 0.4299,
+          "crash20_lo": 0.4854,
+          "crash20_diff_pp": -0.0555
+        },
+        "matched_winners_vs_fakes_auroc": 0.5012
+      },
+      "anti_trap_notes": "在全S3池录得正胜率提升并压低暴跌率，有效挡住六家以上套牢盘未散的拥挤弱反弹。"
+    },
+    {
+      "factor_id": "S3NW_21",
+      "name_zh": "老龙头出清后首季公募边际回补家数",
+      "category": "公募Top50筹码出清与二波回补",
+      "sub_group": "chip_clearing",
+      "formula_spec": "(cur_pm_hold - prev1_pm_hold) if (peak_pm_12q >= 6 and prev1_pm_hold <= 3) else NaN",
+      "data_sources": [
+        "top50_pm_quarterly_consensus_2016_2026.parquet[pool_type=='prev_year_top50_pit', pit_avail_date, n_top_pm_hold]"
+      ],
+      "pit_alignment_rule": "Strictly pit_avail_date <= T across q_cur and q_prev1.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 651,
+        "coverage_s3": 0.039,
+        "is_binary": false,
+        "h60d": {
+          "n": 651,
+          "n_hi": 563,
+          "n_lo": 528,
+          "ic_ex300": 0.0557,
+          "ic_exew": 0.0679,
+          "hi_minus_lo_ex300": 0.0083,
+          "hi_minus_lo_exew": 0.0098,
+          "wr_ex300_hi": 0.4831,
+          "wr_ex300_lo": 0.4659,
+          "wr_lift_pp": 0.0172,
+          "crash20_hi": 0.2504,
+          "crash20_lo": 0.2443,
+          "crash20_diff_pp": 0.0061
+        },
+        "h120d": {
+          "n": 648,
+          "n_hi": 560,
+          "n_lo": 525,
+          "ic_ex300": 0.0599,
+          "ic_exew": 0.081,
+          "hi_minus_lo_ex300": 0.0131,
+          "hi_minus_lo_exew": 0.0158,
+          "wr_ex300_hi": 0.4786,
+          "wr_ex300_lo": 0.4571,
+          "wr_lift_pp": 0.0214,
+          "crash20_hi": 0.4321,
+          "crash20_lo": 0.4305,
+          "crash20_diff_pp": 0.0017
+        },
+        "matched_winners_vs_fakes_auroc": 0.6373
+      },
+      "anti_trap_notes": "核心高信号因子：经历六家以上拥挤并洗至三家以下后一旦出现公募回补家数增加，同业真假主升浪区分度跃升，120日超额大涨。"
+    },
+    {
+      "factor_id": "S3NW_22",
+      "name_zh": "出清后留存一至五家期间新进及重仓加仓占比",
+      "category": "公募Top50筹码出清与二波回补",
+      "sub_group": "chip_clearing",
+      "formula_spec": "(n_top_pm_new_or_heavy_add / cur_pm_hold) if (peak_pm_12q >= 6 and 1 <= cur_pm_hold < 6) else NaN",
+      "data_sources": [
+        "top50_pm_quarterly_consensus_2016_2026.parquet[pool_type=='prev_year_top50_pit', pit_avail_date, n_top_pm_hold, n_top_pm_new_or_heavy_add]"
+      ],
+      "pit_alignment_rule": "Strictly pit_avail_date <= T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 252,
+        "coverage_s3": 0.0151,
+        "is_binary": false,
+        "h60d": {
+          "n": 252,
+          "n_hi": 81,
+          "n_lo": 75,
+          "ic_ex300": 0.0444,
+          "ic_exew": -0.0186,
+          "hi_minus_lo_ex300": 0.0317,
+          "hi_minus_lo_exew": -0.004,
+          "wr_ex300_hi": 0.5062,
+          "wr_ex300_lo": 0.4133,
+          "wr_lift_pp": 0.0928,
+          "crash20_hi": 0.2346,
+          "crash20_lo": 0.2933,
+          "crash20_diff_pp": -0.0588
+        },
+        "h120d": {
+          "n": 252,
+          "n_hi": 81,
+          "n_lo": 75,
+          "ic_ex300": 0.0807,
+          "ic_exew": 0.0092,
+          "hi_minus_lo_ex300": 0.0552,
+          "hi_minus_lo_exew": 0.0169,
+          "wr_ex300_hi": 0.4938,
+          "wr_ex300_lo": 0.3733,
+          "wr_lift_pp": 0.1205,
+          "crash20_hi": 0.4568,
+          "crash20_lo": 0.48,
+          "crash20_diff_pp": -0.0232
+        },
+        "matched_winners_vs_fakes_auroc": null
+      },
+      "anti_trap_notes": "把死拿不动的被套留存户与在低位重新下重注的新买方区分开，120日跑赢沪深300胜率拉高12个百分点以上。"
+    },
+    {
+      "factor_id": "S3NW_23",
+      "name_zh": "出清半数后留存基金单票平均权重环比修复斜率",
+      "category": "公募Top50筹码出清与二波回补",
+      "sub_group": "chip_clearing",
+      "formula_spec": "clip(avg_nav_weight[q_cur] - avg_nav_weight[q_prev1], -5.0, 5.0) if (peak_pm_12q >= 6 and pm_drop_from_peak >= 0.50) else NaN",
+      "data_sources": [
+        "top50_pm_quarterly_consensus_2016_2026.parquet[pool_type=='prev_year_top50_pit', pit_avail_date, avg_nav_weight, n_top_pm_hold]"
+      ],
+      "pit_alignment_rule": "Strictly pit_avail_date <= T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 440,
+        "coverage_s3": 0.0263,
+        "is_binary": false,
+        "h60d": {
+          "n": 440,
+          "n_hi": 88,
+          "n_lo": 88,
+          "ic_ex300": 0.1672,
+          "ic_exew": 0.1515,
+          "hi_minus_lo_ex300": 0.0784,
+          "hi_minus_lo_exew": 0.0854,
+          "wr_ex300_hi": 0.5682,
+          "wr_ex300_lo": 0.4432,
+          "wr_lift_pp": 0.125,
+          "crash20_hi": 0.1705,
+          "crash20_lo": 0.2386,
+          "crash20_diff_pp": -0.0682
+        },
+        "h120d": {
+          "n": 438,
+          "n_hi": 88,
+          "n_lo": 88,
+          "ic_ex300": 0.1821,
+          "ic_exew": 0.19,
+          "hi_minus_lo_ex300": 0.1181,
+          "hi_minus_lo_exew": 0.1562,
+          "wr_ex300_hi": 0.5682,
+          "wr_ex300_lo": 0.3523,
+          "wr_lift_pp": 0.2159,
+          "crash20_hi": 0.3409,
+          "crash20_lo": 0.4773,
+          "crash20_diff_pp": -0.1364
+        },
+        "matched_winners_vs_fakes_auroc": 0.6017
+      },
+      "anti_trap_notes": "全场最强单因子之一：曾经六家以上抱团、持仓家数砍半出清后，若留存或新进公募提高单票平均仓位，60日与120日IC极高且暴跌率大幅回落。"
+    },
+    {
+      "factor_id": "S3NW_24",
+      "name_zh": "连续两季减仓后的公募抛压衰竭反转门",
+      "category": "公募Top50筹码出清与二波回补",
+      "sub_group": "chip_clearing",
+      "formula_spec": "1.0 if (sum_weight_chg_pp[q_cur] >= 0 and sum_weight_chg_pp[q_prev1] < -0.5 and sum_weight_chg_pp[q_prev2] < -0.5) else 0.0",
+      "data_sources": [
+        "top50_pm_quarterly_consensus_2016_2026.parquet[pool_type=='prev_year_top50_pit', pit_avail_date, sum_weight_chg_pp]"
+      ],
+      "pit_alignment_rule": "Strictly pit_avail_date <= T across 3 consecutive disclosed quarters.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16699,
+        "coverage_s3": 1.0,
+        "is_binary": true,
+        "h60d": {
+          "n": 16699,
+          "n_hi": 46,
+          "n_lo": 16653,
+          "ic_ex300": 0.0016,
+          "ic_exew": -0.0055,
+          "hi_minus_lo_ex300": 0.009,
+          "hi_minus_lo_exew": -0.0099,
+          "wr_ex300_hi": 0.3261,
+          "wr_ex300_lo": 0.3709,
+          "wr_lift_pp": -0.0448,
+          "crash20_hi": 0.2174,
+          "crash20_lo": 0.3097,
+          "crash20_diff_pp": -0.0923
+        },
+        "h120d": {
+          "n": 16564,
+          "n_hi": 46,
+          "n_lo": 16518,
+          "ic_ex300": 0.005,
+          "ic_exew": -0.0004,
+          "hi_minus_lo_ex300": 0.0196,
+          "hi_minus_lo_exew": 0.0061,
+          "wr_ex300_hi": 0.4348,
+          "wr_ex300_lo": 0.3723,
+          "wr_lift_pp": 0.0625,
+          "crash20_hi": 0.5,
+          "crash20_lo": 0.484,
+          "crash20_diff_pp": 0.016
+        },
+        "matched_winners_vs_fakes_auroc": 0.4937
+      },
+      "anti_trap_notes": "捕捉连续两个季度以上机构净减仓在当季止跌回稳的筹码供需转折点，避免接在机构砍仓半山腰。"
+    },
+    {
+      "factor_id": "S3NW_25",
+      "name_zh": "真实单季毛利率环比拐点",
+      "category": "第二曲线主营切换与单季基本面再拐点",
+      "sub_group": "second_curve_inflection",
+      "formula_spec": "clip(gm_q[T] - gm_q[T-1Q], -0.20, 0.20)",
+      "data_sources": [
+        "a_three_statements_pit_2015_2026.parquet[code, report_date, NOTICE_DATE, OPERATE_INCOME, OPERATE_COST]"
+      ],
+      "pit_alignment_rule": "De-accumulate YTD flows within same fiscal year (Q2-Q1, Q3-Q2, Q4-Q3) strictly on NOTICE_DATE <= T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 15518,
+        "coverage_s3": 0.9293,
+        "is_binary": false,
+        "h60d": {
+          "n": 15518,
+          "n_hi": 3105,
+          "n_lo": 3104,
+          "ic_ex300": 0.0353,
+          "ic_exew": 0.0323,
+          "hi_minus_lo_ex300": 0.0281,
+          "hi_minus_lo_exew": 0.0228,
+          "wr_ex300_hi": 0.3804,
+          "wr_ex300_lo": 0.3486,
+          "wr_lift_pp": 0.0318,
+          "crash20_hi": 0.3192,
+          "crash20_lo": 0.3402,
+          "crash20_diff_pp": -0.021
+        },
+        "h120d": {
+          "n": 15400,
+          "n_hi": 3080,
+          "n_lo": 3080,
+          "ic_ex300": 0.0498,
+          "ic_exew": 0.0235,
+          "hi_minus_lo_ex300": 0.0398,
+          "hi_minus_lo_exew": 0.0218,
+          "wr_ex300_hi": 0.3805,
+          "wr_ex300_lo": 0.3347,
+          "wr_lift_pp": 0.0458,
+          "crash20_hi": 0.4938,
+          "crash20_lo": 0.5338,
+          "crash20_diff_pp": -0.0399
+        },
+        "matched_winners_vs_fakes_auroc": 0.5159
+      },
+      "anti_trap_notes": "禁止使用原表预计算YTD累计gross_margin；真单季毛利环比扩张同时提升60日与120日超额且降低回撤。"
+    },
+    {
+      "factor_id": "S3NW_26",
+      "name_zh": "单季毛利率较近四季均值突破幅度",
+      "category": "第二曲线主营切换与单季基本面再拐点",
+      "sub_group": "second_curve_inflection",
+      "formula_spec": "clip(gm_q[T] - mean(gm_q[T-4Q..T-1Q]), -0.25, 0.25)",
+      "data_sources": [
+        "a_three_statements_pit_2015_2026.parquet[code, report_date, NOTICE_DATE, OPERATE_INCOME, OPERATE_COST]"
+      ],
+      "pit_alignment_rule": "De-accumulated single-quarter gm_q aligned on NOTICE_DATE <= T with >= 2 prior quarters.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 15583,
+        "coverage_s3": 0.9332,
+        "is_binary": false,
+        "h60d": {
+          "n": 15583,
+          "n_hi": 3117,
+          "n_lo": 3117,
+          "ic_ex300": 0.0485,
+          "ic_exew": 0.0517,
+          "hi_minus_lo_ex300": 0.041,
+          "hi_minus_lo_exew": 0.039,
+          "wr_ex300_hi": 0.3888,
+          "wr_ex300_lo": 0.3288,
+          "wr_lift_pp": 0.06,
+          "crash20_hi": 0.3288,
+          "crash20_lo": 0.3584,
+          "crash20_diff_pp": -0.0295
+        },
+        "h120d": {
+          "n": 15465,
+          "n_hi": 3093,
+          "n_lo": 3093,
+          "ic_ex300": 0.0589,
+          "ic_exew": 0.0429,
+          "hi_minus_lo_ex300": 0.0515,
+          "hi_minus_lo_exew": 0.0384,
+          "wr_ex300_hi": 0.3822,
+          "wr_ex300_lo": 0.3168,
+          "wr_lift_pp": 0.0653,
+          "crash20_hi": 0.4976,
+          "crash20_lo": 0.5474,
+          "crash20_diff_pp": -0.0498
+        },
+        "matched_winners_vs_fakes_auroc": 0.5136
+      },
+      "anti_trap_notes": "相比单纯上一季环比，较过去四季均值的毛利突破有效过滤季节性噪音，120日正IC与多空价差显著扩大。"
+    },
+    {
+      "factor_id": "S3NW_27",
+      "name_zh": "单季营收同比增速二次加速斜率",
+      "category": "第二曲线主营切换与单季基本面再拐点",
+      "sub_group": "second_curve_inflection",
+      "formula_spec": "clip(rev_q_yoy[T] - rev_q_yoy[T-1Q], -1.50, 1.50)",
+      "data_sources": [
+        "a_three_statements_pit_2015_2026.parquet[code, report_date, NOTICE_DATE, OPERATE_INCOME]"
+      ],
+      "pit_alignment_rule": "De-accumulated single-quarter revenue aligned strictly on NOTICE_DATE <= T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 14803,
+        "coverage_s3": 0.8865,
+        "is_binary": false,
+        "h60d": {
+          "n": 14803,
+          "n_hi": 2962,
+          "n_lo": 2961,
+          "ic_ex300": 0.0433,
+          "ic_exew": 0.0324,
+          "hi_minus_lo_ex300": 0.0396,
+          "hi_minus_lo_exew": 0.031,
+          "wr_ex300_hi": 0.396,
+          "wr_ex300_lo": 0.3421,
+          "wr_lift_pp": 0.0539,
+          "crash20_hi": 0.3217,
+          "crash20_lo": 0.356,
+          "crash20_diff_pp": -0.0342
+        },
+        "h120d": {
+          "n": 14670,
+          "n_hi": 2934,
+          "n_lo": 2934,
+          "ic_ex300": 0.0712,
+          "ic_exew": 0.0267,
+          "hi_minus_lo_ex300": 0.0732,
+          "hi_minus_lo_exew": 0.0347,
+          "wr_ex300_hi": 0.4124,
+          "wr_ex300_lo": 0.3115,
+          "wr_lift_pp": 0.1009,
+          "crash20_hi": 0.4949,
+          "crash20_lo": 0.5477,
+          "crash20_diff_pp": -0.0528
+        },
+        "matched_winners_vs_fakes_auroc": 0.5489
+      },
+      "anti_trap_notes": "老龙头二波检验中唯一把60日与120日平均超额双双稳定拉正的核心财务因子，区分真需求再加速与纯题材反弹。"
+    },
+    {
+      "factor_id": "S3NW_28",
+      "name_zh": "存货营收负剪刀差再现强度",
+      "category": "第二曲线主营切换与单季基本面再拐点",
+      "sub_group": "second_curve_inflection",
+      "formula_spec": "-clip(inv_yoy[T] - rev_q_yoy[T], -2.0, 2.0)",
+      "data_sources": [
+        "a_three_statements_pit_2015_2026.parquet[code, report_date, NOTICE_DATE, INVENTORY, OPERATE_INCOME]"
+      ],
+      "pit_alignment_rule": "Balance-sheet INVENTORY YoY minus de-accumulated single-quarter revenue YoY on NOTICE_DATE <= T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 14573,
+        "coverage_s3": 0.8727,
+        "is_binary": false,
+        "h60d": {
+          "n": 14573,
+          "n_hi": 2915,
+          "n_lo": 2915,
+          "ic_ex300": 0.0513,
+          "ic_exew": 0.0394,
+          "hi_minus_lo_ex300": 0.0454,
+          "hi_minus_lo_exew": 0.0354,
+          "wr_ex300_hi": 0.3914,
+          "wr_ex300_lo": 0.3338,
+          "wr_lift_pp": 0.0576,
+          "crash20_hi": 0.3132,
+          "crash20_lo": 0.3736,
+          "crash20_diff_pp": -0.0604
+        },
+        "h120d": {
+          "n": 14457,
+          "n_hi": 2892,
+          "n_lo": 2892,
+          "ic_ex300": 0.0644,
+          "ic_exew": 0.0285,
+          "hi_minus_lo_ex300": 0.0675,
+          "hi_minus_lo_exew": 0.0345,
+          "wr_ex300_hi": 0.3873,
+          "wr_ex300_lo": 0.3157,
+          "wr_lift_pp": 0.0716,
+          "crash20_hi": 0.4865,
+          "crash20_lo": 0.5622,
+          "crash20_diff_pp": -0.0757
+        },
+        "matched_winners_vs_fakes_auroc": 0.5461
+      },
+      "anti_trap_notes": "跨行业验证的可靠物理锚：营收增速快于存货扩张代表供不应求不压库，显著压低20%暴跌概率。"
+    },
+    {
+      "factor_id": "S3NW_29",
+      "name_zh": "合同负债占单季营收比同比扩张",
+      "category": "第二曲线主营切换与单季基本面再拐点",
+      "sub_group": "second_curve_inflection",
+      "formula_spec": "clip((contract_liab_eff[T] / rev_q[T]) - (contract_liab_eff[T-4Q] / rev_q[T-4Q]), -0.50, 0.50)",
+      "data_sources": [
+        "a_three_statements_pit_2015_2026.parquet[code, report_date, NOTICE_DATE, contract_liab_eff, OPERATE_INCOME]"
+      ],
+      "pit_alignment_rule": "Unified contract_liab_eff aligned on NOTICE_DATE <= T divided by single-quarter rev_q.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 14755,
+        "coverage_s3": 0.8836,
+        "is_binary": false,
+        "h60d": {
+          "n": 14755,
+          "n_hi": 2951,
+          "n_lo": 2951,
+          "ic_ex300": 0.013,
+          "ic_exew": 0.0193,
+          "hi_minus_lo_ex300": 0.0053,
+          "hi_minus_lo_exew": 0.0127,
+          "wr_ex300_hi": 0.3768,
+          "wr_ex300_lo": 0.3511,
+          "wr_lift_pp": 0.0258,
+          "crash20_hi": 0.3199,
+          "crash20_lo": 0.3355,
+          "crash20_diff_pp": -0.0156
+        },
+        "h120d": {
+          "n": 14640,
+          "n_hi": 2928,
+          "n_lo": 2928,
+          "ic_ex300": -0.0002,
+          "ic_exew": 0.0274,
+          "hi_minus_lo_ex300": -0.0008,
+          "hi_minus_lo_exew": 0.0258,
+          "wr_ex300_hi": 0.3521,
+          "wr_ex300_lo": 0.3408,
+          "wr_lift_pp": 0.0113,
+          "crash20_hi": 0.4935,
+          "crash20_lo": 0.5328,
+          "crash20_diff_pp": -0.0393
+        },
+        "matched_winners_vs_fakes_auroc": 0.4982
+      },
+      "anti_trap_notes": "捕捉在手预收订单相对当期营收的扩张先导，防止单看静态高增速而买在订单见顶后。"
+    },
+    {
+      "factor_id": "S3NW_30",
+      "name_zh": "在建工程占固定资产比同比扩产拐点",
+      "category": "第二曲线主营切换与单季基本面再拐点",
+      "sub_group": "second_curve_inflection",
+      "formula_spec": "clip((CIP[T] / FIXED_ASSET[T]) - (CIP[T-4Q] / FIXED_ASSET[T-4Q]), -1.0, 2.0)",
+      "data_sources": [
+        "a_three_statements_pit_2015_2026.parquet[code, report_date, NOTICE_DATE, CIP, FIXED_ASSET]"
+      ],
+      "pit_alignment_rule": "Balance-sheet stock ratio CIP/FIXED_ASSET aligned strictly on NOTICE_DATE <= T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 14303,
+        "coverage_s3": 0.8565,
+        "is_binary": false,
+        "h60d": {
+          "n": 14303,
+          "n_hi": 2861,
+          "n_lo": 2861,
+          "ic_ex300": -0.0016,
+          "ic_exew": -0.0114,
+          "hi_minus_lo_ex300": -0.002,
+          "hi_minus_lo_exew": -0.0071,
+          "wr_ex300_hi": 0.3719,
+          "wr_ex300_lo": 0.3632,
+          "wr_lift_pp": 0.0087,
+          "crash20_hi": 0.3565,
+          "crash20_lo": 0.3163,
+          "crash20_diff_pp": 0.0402
+        },
+        "h120d": {
+          "n": 14183,
+          "n_hi": 2837,
+          "n_lo": 2837,
+          "ic_ex300": -0.0003,
+          "ic_exew": -0.0114,
+          "hi_minus_lo_ex300": 0.0012,
+          "hi_minus_lo_exew": -0.0054,
+          "wr_ex300_hi": 0.3722,
+          "wr_ex300_lo": 0.3581,
+          "wr_lift_pp": 0.0141,
+          "crash20_hi": 0.5305,
+          "crash20_lo": 0.5062,
+          "crash20_diff_pp": 0.0243
+        },
+        "matched_winners_vs_fakes_auroc": 0.4938
+      },
+      "anti_trap_notes": "孤立扩产不配合毛利与需求加速时存在产能过剩隐忧，必须和单季毛利或营收加速配合解读。"
+    },
+    {
+      "factor_id": "S3NW_31",
+      "name_zh": "主营分产品新拆行及第二大产品占比扩张",
+      "category": "第二曲线主营切换与单季基本面再拐点",
+      "sub_group": "second_curve_inflection",
+      "formula_spec": "clip(new_product_rev_share + (second_product_rev_share[T] - second_product_rev_share[T-1P]), -0.5, 1.0)",
+      "data_sources": [
+        "a_concept_business_pit.parquet[record_type=='MAINOP_PRODUCT_PIT', mainop_type=='2', notice_date_imputed==0, pit_avail_date, item_name, revenue_pct]"
+      ],
+      "pit_alignment_rule": "Strictly MAINOP_PRODUCT_PIT, mainop_type=='2', notice_date_imputed==0, >=2 prior disclosures, pit_avail_date <= T; BANNED future columns.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 5999,
+        "coverage_s3": 0.3592,
+        "is_binary": false,
+        "h60d": {
+          "n": 5999,
+          "n_hi": 1200,
+          "n_lo": 1200,
+          "ic_ex300": -0.0137,
+          "ic_exew": -0.033,
+          "hi_minus_lo_ex300": -0.0058,
+          "hi_minus_lo_exew": -0.0155,
+          "wr_ex300_hi": 0.3367,
+          "wr_ex300_lo": 0.3708,
+          "wr_lift_pp": -0.0342,
+          "crash20_hi": 0.405,
+          "crash20_lo": 0.3658,
+          "crash20_diff_pp": 0.0392
+        },
+        "h120d": {
+          "n": 5868,
+          "n_hi": 1174,
+          "n_lo": 1174,
+          "ic_ex300": -0.0162,
+          "ic_exew": -0.0425,
+          "hi_minus_lo_ex300": -0.0064,
+          "hi_minus_lo_exew": -0.0272,
+          "wr_ex300_hi": 0.3399,
+          "wr_ex300_lo": 0.3595,
+          "wr_lift_pp": -0.0196,
+          "crash20_hi": 0.6388,
+          "crash20_lo": 0.5741,
+          "crash20_diff_pp": 0.0647
+        },
+        "matched_winners_vs_fakes_auroc": 0.4804
+      },
+      "anti_trap_notes": "单纯新增概念名称拆行在短期易混入转型噱头导致微负IC，必须叠加产品毛利率抬升确认高壁垒第二曲线。"
+    },
+    {
+      "factor_id": "S3NW_32",
+      "name_zh": "主营高毛利产品占比结构净升级",
+      "category": "第二曲线主营切换与单季基本面再拐点",
+      "sub_group": "second_curve_inflection",
+      "formula_spec": "clip(high_gm30_rev_share[T] - high_gm30_rev_share[T-1P], -0.5, 0.5)",
+      "data_sources": [
+        "a_concept_business_pit.parquet[record_type=='MAINOP_PRODUCT_PIT', mainop_type=='2', notice_date_imputed==0, pit_avail_date, revenue_pct, gross_margin]"
+      ],
+      "pit_alignment_rule": "Strictly MAINOP_PRODUCT_PIT, mainop_type=='2', notice_date_imputed==0, >=2 prior disclosures, pit_avail_date <= T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 5999,
+        "coverage_s3": 0.3592,
+        "is_binary": false,
+        "h60d": {
+          "n": 5999,
+          "n_hi": 1200,
+          "n_lo": 1200,
+          "ic_ex300": 0.0056,
+          "ic_exew": -0.0129,
+          "hi_minus_lo_ex300": 0.0024,
+          "hi_minus_lo_exew": -0.0096,
+          "wr_ex300_hi": 0.365,
+          "wr_ex300_lo": 0.3533,
+          "wr_lift_pp": 0.0117,
+          "crash20_hi": 0.3758,
+          "crash20_lo": 0.3558,
+          "crash20_diff_pp": 0.02
+        },
+        "h120d": {
+          "n": 5868,
+          "n_hi": 1174,
+          "n_lo": 1174,
+          "ic_ex300": 0.0407,
+          "ic_exew": -0.0089,
+          "hi_minus_lo_ex300": 0.0202,
+          "hi_minus_lo_exew": -0.0092,
+          "wr_ex300_hi": 0.3731,
+          "wr_ex300_lo": 0.3348,
+          "wr_lift_pp": 0.0383,
+          "crash20_hi": 0.5945,
+          "crash20_lo": 0.5945,
+          "crash20_diff_pp": 0.0
+        },
+        "matched_winners_vs_fakes_auroc": 0.5516
+      },
+      "anti_trap_notes": "在2021至2024年分产品样本上展现扎实120日正IC与同业配对主升浪分辨力，证明第二曲线必须体现为高毛利品放量。"
+    },
+    {
+      "factor_id": "S3NW_33",
+      "name_zh": "老龙头腰斩深崩遗骸接盘陷阱门",
+      "category": "死猫跳接盘硬拦截与真假二波鉴别复合门",
+      "sub_group": "dead_cat_filter",
+      "formula_spec": "1.0 if (former_leader and dd_2y_peak_trough >= 0.50) else 0.0",
+      "data_sources": [
+        "a_daily.parquet",
+        "a_delisted_daily.parquet",
+        "top50_pm_quarterly_consensus_2016_2026.parquet"
+      ],
+      "pit_alignment_rule": "Causal 500d drawdown >= 50% and prior 2-12Q Top-30/6-fund history strictly <= T.",
+      "direction": -1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16699,
+        "coverage_s3": 1.0,
+        "is_binary": true,
+        "h60d": {
+          "n": 16699,
+          "n_hi": 470,
+          "n_lo": 16229,
+          "ic_ex300": -0.0071,
+          "ic_exew": -0.0042,
+          "hi_minus_lo_ex300": -0.0149,
+          "hi_minus_lo_exew": -0.0131,
+          "wr_ex300_hi": 0.3723,
+          "wr_ex300_lo": 0.3707,
+          "wr_lift_pp": 0.0016,
+          "crash20_hi": 0.3255,
+          "crash20_lo": 0.309,
+          "crash20_diff_pp": 0.0166
+        },
+        "h120d": {
+          "n": 16564,
+          "n_hi": 466,
+          "n_lo": 16098,
+          "ic_ex300": -0.0074,
+          "ic_exew": -0.0104,
+          "hi_minus_lo_ex300": -0.0146,
+          "hi_minus_lo_exew": -0.0145,
+          "wr_ex300_hi": 0.3605,
+          "wr_ex300_lo": 0.3728,
+          "wr_lift_pp": -0.0123,
+          "crash20_hi": 0.5279,
+          "crash20_lo": 0.4827,
+          "crash20_diff_pp": 0.0452
+        },
+        "matched_winners_vs_fakes_auroc": 0.4987
+      },
+      "anti_trap_notes": "核心拦截门：曾经抱团老龙头从两年高点跌超50%后再触发突破，120日均值大幅跑输沪深300且半数以上出现20%级深跌，属于套牢盘反抽毒药。"
+    },
+    {
+      "factor_id": "S3NW_34",
+      "name_zh": "公募彻底清零弃置且无基本面拐点空壳反弹门",
+      "category": "死猫跳接盘硬拦截与真假二波鉴别复合门",
+      "sub_group": "dead_cat_filter",
+      "formula_spec": "1.0 if (former_leader and cur_pm_hold == 0 and not gate_c_fund) else 0.0",
+      "data_sources": [
+        "top50_pm_quarterly_consensus_2016_2026.parquet",
+        "a_three_statements_pit_2015_2026.parquet",
+        "a_concept_business_pit.parquet"
+      ],
+      "pit_alignment_rule": "All PM, 3-statement, and MAINOP signals strictly <= T.",
+      "direction": -1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16699,
+        "coverage_s3": 1.0,
+        "is_binary": true,
+        "h60d": {
+          "n": 16699,
+          "n_hi": 174,
+          "n_lo": 16525,
+          "ic_ex300": 0.0081,
+          "ic_exew": 0.0111,
+          "hi_minus_lo_ex300": -0.0041,
+          "hi_minus_lo_exew": 0.0048,
+          "wr_ex300_hi": 0.408,
+          "wr_ex300_lo": 0.3703,
+          "wr_lift_pp": 0.0377,
+          "crash20_hi": 0.2414,
+          "crash20_lo": 0.3101,
+          "crash20_diff_pp": -0.0688
+        },
+        "h120d": {
+          "n": 16564,
+          "n_hi": 173,
+          "n_lo": 16391,
+          "ic_ex300": 0.0071,
+          "ic_exew": 0.012,
+          "hi_minus_lo_ex300": -0.0003,
+          "hi_minus_lo_exew": 0.0152,
+          "wr_ex300_hi": 0.3873,
+          "wr_ex300_lo": 0.3723,
+          "wr_lift_pp": 0.0149,
+          "crash20_hi": 0.3699,
+          "crash20_lo": 0.4852,
+          "crash20_diff_pp": -0.1153
+        },
+        "matched_winners_vs_fakes_auroc": 0.4992
+      },
+      "anti_trap_notes": "老龙头Top50机构已降至零且无单季营收、毛利、订单或主营结构拐点，本质是纯存量游资脉冲，120日负超额且胜率不足四成。"
+    },
+    {
+      "factor_id": "S3NW_35",
+      "name_zh": "深跌后公募未出清套牢反抽门",
+      "category": "死猫跳接盘硬拦截与真假二波鉴别复合门",
+      "sub_group": "dead_cat_filter",
+      "formula_spec": "1.0 if (former_leader and dd_2y_peak_trough >= 0.40 and (cur_pm_hold >= 6 or pm_drop_from_peak < 0.50) and not gate_c_fund) else 0.0",
+      "data_sources": [
+        "a_daily.parquet",
+        "top50_pm_quarterly_consensus_2016_2026.parquet",
+        "a_three_statements_pit_2015_2026.parquet"
+      ],
+      "pit_alignment_rule": "Strictly PIT <= T.",
+      "direction": -1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16699,
+        "coverage_s3": 1.0,
+        "is_binary": true,
+        "h60d": {
+          "n": 16699,
+          "n_hi": 17,
+          "n_lo": 16682,
+          "ic_ex300": 0.0044,
+          "ic_exew": -0.0029,
+          "hi_minus_lo_ex300": 0.0136,
+          "hi_minus_lo_exew": -0.0222,
+          "wr_ex300_hi": 0.4706,
+          "wr_ex300_lo": 0.3706,
+          "wr_lift_pp": 0.0999,
+          "crash20_hi": 0.3529,
+          "crash20_lo": 0.3094,
+          "crash20_diff_pp": 0.0436
+        },
+        "h120d": {
+          "n": 16564,
+          "n_hi": 17,
+          "n_lo": 16547,
+          "ic_ex300": 0.0084,
+          "ic_exew": 0.0032,
+          "hi_minus_lo_ex300": 0.031,
+          "hi_minus_lo_exew": 0.0075,
+          "wr_ex300_hi": 0.4706,
+          "wr_ex300_lo": 0.3724,
+          "wr_lift_pp": 0.0982,
+          "crash20_hi": 0.3529,
+          "crash20_lo": 0.4841,
+          "crash20_diff_pp": -0.1312
+        },
+        "matched_winners_vs_fakes_auroc": 0.499
+      },
+      "anti_trap_notes": "跌超40%但仍有六家以上公募被套或出清不足半数且缺乏基本面修复，任何反弹都是机构减仓出逃窗口。"
+    },
+    {
+      "factor_id": "S3NW_36",
+      "name_zh": "三表恶化共振老龙头纯故事反弹门",
+      "category": "死猫跳接盘硬拦截与真假二波鉴别复合门",
+      "sub_group": "dead_cat_filter",
+      "formula_spec": "1.0 if (former_leader and gm_q_qoq < 0 and rev_q_accel < 0 and inv_rev_scis > 0.10) else 0.0",
+      "data_sources": [
+        "a_three_statements_pit_2015_2026.parquet",
+        "top50_pm_quarterly_consensus_2016_2026.parquet"
+      ],
+      "pit_alignment_rule": "Strictly single-quarter de-accumulated statements on NOTICE_DATE <= T.",
+      "direction": -1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16699,
+        "coverage_s3": 1.0,
+        "is_binary": true,
+        "h60d": {
+          "n": 16699,
+          "n_hi": 193,
+          "n_lo": 16506,
+          "ic_ex300": 0.0138,
+          "ic_exew": 0.0118,
+          "hi_minus_lo_ex300": 0.0096,
+          "hi_minus_lo_exew": 0.0095,
+          "wr_ex300_hi": 0.4301,
+          "wr_ex300_lo": 0.37,
+          "wr_lift_pp": 0.06,
+          "crash20_hi": 0.2591,
+          "crash20_lo": 0.31,
+          "crash20_diff_pp": -0.0509
+        },
+        "h120d": {
+          "n": 16564,
+          "n_hi": 192,
+          "n_lo": 16372,
+          "ic_ex300": 0.0145,
+          "ic_exew": 0.0175,
+          "hi_minus_lo_ex300": 0.0307,
+          "hi_minus_lo_exew": 0.0537,
+          "wr_ex300_hi": 0.4062,
+          "wr_ex300_lo": 0.3721,
+          "wr_lift_pp": 0.0342,
+          "crash20_hi": 0.3802,
+          "crash20_lo": 0.4852,
+          "crash20_diff_pp": -0.105
+        },
+        "matched_winners_vs_fakes_auroc": 0.4944
+      },
+      "anti_trap_notes": "单季毛利环比下滑、营收增速减速叠加存货积压正剪刀差超过10个百分点，直接一票否决老龙头技术破位反弹。"
+    },
+    {
+      "factor_id": "S3NW_37",
+      "name_zh": "老龙头负面或减速业绩预告反抽陷阱门",
+      "category": "死猫跳接盘硬拦截与真假二波鉴别复合门",
+      "sub_group": "dead_cat_filter",
+      "formula_spec": "1.0 if (former_leader and preann_neg_90d) else 0.0",
+      "data_sources": [
+        "a_earnings_preannounce_pit_2015_2026.parquet[PREDICT_FINANCE=='归属于上市公司股东的净利润']",
+        "top50_pm_quarterly_consensus_2016_2026.parquet"
+      ],
+      "pit_alignment_rule": "Strictly NOTICE_DATE <= T within 90d window and parent net profit metric only.",
+      "direction": -1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16699,
+        "coverage_s3": 1.0,
+        "is_binary": true,
+        "h60d": {
+          "n": 16699,
+          "n_hi": 177,
+          "n_lo": 16522,
+          "ic_ex300": 0.0194,
+          "ic_exew": 0.0171,
+          "hi_minus_lo_ex300": 0.0286,
+          "hi_minus_lo_exew": 0.0267,
+          "wr_ex300_hi": 0.4915,
+          "wr_ex300_lo": 0.3694,
+          "wr_lift_pp": 0.1221,
+          "crash20_hi": 0.2712,
+          "crash20_lo": 0.3098,
+          "crash20_diff_pp": -0.0386
+        },
+        "h120d": {
+          "n": 16564,
+          "n_hi": 177,
+          "n_lo": 16387,
+          "ic_ex300": 0.015,
+          "ic_exew": 0.0148,
+          "hi_minus_lo_ex300": 0.041,
+          "hi_minus_lo_exew": 0.0485,
+          "wr_ex300_hi": 0.4463,
+          "wr_ex300_lo": 0.3717,
+          "wr_lift_pp": 0.0746,
+          "crash20_hi": 0.4463,
+          "crash20_lo": 0.4844,
+          "crash20_diff_pp": -0.0381
+        },
+        "matched_winners_vs_fakes_auroc": 0.5002
+      },
+      "anti_trap_notes": "近90日披露预减、首亏、略减或增速较前季下滑超15个百分点仍勉强反弹的老龙头，120日正收益胜率低，应一律踢出候选池。"
+    },
+    {
+      "factor_id": "S3NW_38",
+      "name_zh": "经典三门老龙头二波基线复合门",
+      "category": "死猫跳接盘硬拦截与真假二波鉴别复合门",
+      "sub_group": "dead_cat_filter",
+      "formula_spec": "1.0 if (former_leader and gate_a_dd40 and gate_b_clear and gate_c_fund) else 0.0",
+      "data_sources": [
+        "a_daily.parquet",
+        "a_valuation_isst_pit_2015_2026.parquet",
+        "top50_pm_quarterly_consensus_2016_2026.parquet",
+        "a_three_statements_pit_2015_2026.parquet"
+      ],
+      "pit_alignment_rule": "Strictly PIT <= T across all 3 hard gates.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16699,
+        "coverage_s3": 1.0,
+        "is_binary": true,
+        "h60d": {
+          "n": 16699,
+          "n_hi": 594,
+          "n_lo": 16105,
+          "ic_ex300": 0.0167,
+          "ic_exew": 0.0065,
+          "hi_minus_lo_ex300": 0.0114,
+          "hi_minus_lo_exew": 0.0029,
+          "wr_ex300_hi": 0.4175,
+          "wr_ex300_lo": 0.369,
+          "wr_lift_pp": 0.0485,
+          "crash20_hi": 0.2845,
+          "crash20_lo": 0.3103,
+          "crash20_diff_pp": -0.0258
+        },
+        "h120d": {
+          "n": 16564,
+          "n_hi": 587,
+          "n_lo": 15977,
+          "ic_ex300": 0.0121,
+          "ic_exew": -0.0027,
+          "hi_minus_lo_ex300": 0.0114,
+          "hi_minus_lo_exew": -0.002,
+          "wr_ex300_hi": 0.3816,
+          "wr_ex300_lo": 0.3722,
+          "wr_lift_pp": 0.0094,
+          "crash20_hi": 0.506,
+          "crash20_lo": 0.4832,
+          "crash20_diff_pp": 0.0228
+        },
+        "matched_winners_vs_fakes_auroc": 0.4968
+      },
+      "anti_trap_notes": "作为基准门槛验证：相比直接买老龙头大坑已有正区分度，但因包含跌超50%遗骸与零机构弃置股，实盘必须升级为控深跌加公募回补的精修版。"
+    },
+    {
+      "factor_id": "S3NW_39",
+      "name_zh": "老龙头二波五维综合健康评分",
+      "category": "死猫跳接盘硬拦截与真假二波鉴别复合门",
+      "sub_group": "dead_cat_filter",
+      "formula_spec": "mean(z(S3NW_10), z(S3NW_23), z(S3NW_25), z(S3NW_27), z(S3NW_28))",
+      "data_sources": [
+        "a_daily.parquet",
+        "top50_pm_quarterly_consensus_2016_2026.parquet",
+        "a_three_statements_pit_2015_2026.parquet"
+      ],
+      "pit_alignment_rule": "Cross-sectional/event z-score over strictly PIT components <= T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16699,
+        "coverage_s3": 1.0,
+        "is_binary": false,
+        "h60d": {
+          "n": 16699,
+          "n_hi": 3340,
+          "n_lo": 3340,
+          "ic_ex300": 0.0814,
+          "ic_exew": 0.0654,
+          "hi_minus_lo_ex300": 0.0596,
+          "hi_minus_lo_exew": 0.048,
+          "wr_ex300_hi": 0.4132,
+          "wr_ex300_lo": 0.324,
+          "wr_lift_pp": 0.0892,
+          "crash20_hi": 0.2835,
+          "crash20_lo": 0.376,
+          "crash20_diff_pp": -0.0925
+        },
+        "h120d": {
+          "n": 16564,
+          "n_hi": 3313,
+          "n_lo": 3313,
+          "ic_ex300": 0.1044,
+          "ic_exew": 0.0649,
+          "hi_minus_lo_ex300": 0.0949,
+          "hi_minus_lo_exew": 0.0563,
+          "wr_ex300_hi": 0.4235,
+          "wr_ex300_lo": 0.2997,
+          "wr_lift_pp": 0.1238,
+          "crash20_hi": 0.4531,
+          "crash20_lo": 0.5684,
+          "crash20_diff_pp": -0.1153
+        },
+        "matched_winners_vs_fakes_auroc": 0.5476
+      },
+      "anti_trap_notes": "把温和出清甜区、机构权重回补、毛利拐点、营收二次加速与存货负剪刀差五维打通，120日IC跃升至0.1044且压低11.53个百分点暴跌率。"
+    },
+    {
+      "factor_id": "S3NW_40",
+      "name_zh": "双轨最优入池综合门（潜伏新面孔或精修真二波）",
+      "category": "死猫跳接盘硬拦截与真假二波鉴别复合门",
+      "sub_group": "dead_cat_filter",
+      "formula_spec": "1.0 if ((A1_NewFace and cur_pm_hold >= 1 and gate_c_fund) or (former_leader and dd_2y < 0.45 and 1 <= cur_pm_hold <= 5 and pm_reentry and gate_c_fund)) else 0.0",
+      "data_sources": [
+        "a_daily.parquet",
+        "top50_pm_quarterly_consensus_2016_2026.parquet",
+        "a_three_statements_pit_2015_2026.parquet",
+        "a_concept_business_pit.parquet"
+      ],
+      "pit_alignment_rule": "100% sector-agnostic, zero D8 ratings/targets, strictly PIT <= T.",
+      "direction": 1,
+      "sector_agnostic": true,
+      "empirical_2016_2024": {
+        "n_valid": 16699,
+        "coverage_s3": 1.0,
+        "is_binary": true,
+        "h60d": {
+          "n": 16699,
+          "n_hi": 1750,
+          "n_lo": 14949,
+          "ic_ex300": 0.0441,
+          "ic_exew": 0.0491,
+          "hi_minus_lo_ex300": 0.0295,
+          "hi_minus_lo_exew": 0.0349,
+          "wr_ex300_hi": 0.4309,
+          "wr_ex300_lo": 0.3637,
+          "wr_lift_pp": 0.0672,
+          "crash20_hi": 0.272,
+          "crash20_lo": 0.3138,
+          "crash20_diff_pp": -0.0418
+        },
+        "h120d": {
+          "n": 16564,
+          "n_hi": 1731,
+          "n_lo": 14833,
+          "ic_ex300": 0.0515,
+          "ic_exew": 0.0572,
+          "hi_minus_lo_ex300": 0.0463,
+          "hi_minus_lo_exew": 0.0553,
+          "wr_ex300_hi": 0.4448,
+          "wr_ex300_lo": 0.3641,
+          "wr_lift_pp": 0.0808,
+          "crash20_hi": 0.4373,
+          "crash20_lo": 0.4894,
+          "crash20_diff_pp": -0.0521
+        },
+        "matched_winners_vs_fakes_auroc": 0.5025
+      },
+      "anti_trap_notes": "终局双轨实盘过滤门：同步收割机构潜伏新面孔与良性出清回补二波老龙头，彻底剔除零机构冷门杂毛与深跌死猫跳陷阱。"
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "zero_financials_contract": true,
+  "files_scanned": [
+    "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/v5_single_slot_sniper/s1_single_slot_nofin/nofin_cache_builder.py",
+    "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/inst_beta_v4_refinery/v5_single_slot_sniper/s1_single_slot_nofin/run_v51_s1_nofin.py"
+  ],
+  "allowed_a_valuation_isst_cols": [
+    "code",
+    "date",
+    "float_mv_yi",
+    "isST",
+    "ticker",
+    "total_mv_yi"
+  ],
+  "allowed_today_feat_cols": [
+    "c6",
+    "float_mv_yi",
+    "is_st",
+    "name",
+    "total_mv_yi"
+  ],
+  "parquet_reads_verified": [
+    {
+      "file": "nofin_cache_builder.py",
+      "line": 266,
+      "call": "pq.ParquetFile(DATA_DIR / 'a_valuation_isst_pit_2015_2026.parquet')"
+    },
+    {
+      "file": "nofin_cache_builder.py",
+      "line": 331,
+      "call": "pd.read_parquet(PB_PARQ, columns=['date', 'csi300_cc_ret', 'star50_cc_ret'])"
+    },
+    {
+      "file": "nofin_cache_builder.py",
+      "line": 448,
+      "call": "pd.read_parquet(PATCH_DIR / 'sw_2021_pit_clean.parquet')"
+    },
+    {
+      "file": "nofin_cache_builder.py",
+      "line": 526,
+      "call": "pd.read_parquet(DATA_DIR / 'pit_flash_ir_industry_heat_2021_2026.parquet', columns=h_cols)"
+    },
+    {
+      "file": "nofin_cache_builder.py",
+      "line": 574,
+      "call": "pd.read_parquet(DATA_DIR / 'a_industry_reports_5y_pit.parquet', columns=['publish_date', 'industry_name', 'org_name'])"
+    },
+    {
+      "file": "nofin_cache_builder.py",
+      "line": 596,
+      "call": "pd.read_parquet(PM_PARQ, columns=['pool_type', 'pit_avail_date', 'quarter', 'stock_code', 'n_top_pm_hold', 'n_top_pm_new_or_heavy_add', 'sum_weight_chg_pp'])"
+    },
+    {
+      "file": "nofin_cache_builder.py",
+      "line": 627,
+      "call": "pd.read_parquet(FH_PARQ, columns=['code', 'report_date', 'pit_avail_date', 'fund_cnt'])"
+    },
+    {
+      "file": "nofin_cache_builder.py",
+      "line": 170,
+      "call": "pq.ParquetFile(fp)"
+    },
+    {
+      "file": "nofin_cache_builder.py",
+      "line": 237,
+      "call": "pq.ParquetFile(fp)"
+    },
+    {
+      "file": "nofin_cache_builder.py",
+      "line": 299,
+      "call": "pd.read_parquet(TODAY_FEAT, columns=['c6', 'name', 'is_st', 'float_mv_yi', 'total_mv_yi'])"
+    },
+    {
+      "file": "run_v51_s1_nofin.py",
+      "line": 167,
+      "call": "pd.read_parquet(PB_PARQ, columns=['date', 'csi300_open', 'csi300_close', 'csi300_cc_ret', 'csi300_ret5d', 'chinext_cc_ret'])"
+    },
+    {
+      "file": "run_v51_s1_nofin.py",
+      "line": 169,
+      "call": "pd.read_parquet(W1B_PARQ, columns=['date', 'up_ratio', 'w1b_amt_ratio20', 'bench_dd_60d', 'w1b_bench_dd60_min5d', 'v3_score_eod', 'w1b_v3_max5_eod_or_live', 'po"
+    },
+    {
+      "file": "run_v51_s1_nofin.py",
+      "line": 177,
+      "call": "pd.read_parquet(WEEKLY_PARQ, columns=['date', 'date_str', 'entry_date', 'wp_inject_total_incl_div_mcap_12m', 'wp_net_waterpool_incl_div_mcap_12m'])"
+    },
+    {
+      "file": "run_v51_s1_nofin.py",
+      "line": 1035,
+      "call": "pd.read_parquet(OUT_DIR / 'v51_s1_daily_nav.parquet')"
+    },
+    {
+      "file": "run_v51_s1_nofin.py",
+      "line": 1128,
+      "call": "pd.read_parquet(OUT_DIR / 'v51_s1_daily_nav.parquet')"
+    },
+    {
+      "file": "run_v51_s1_nofin.py",
+      "line": 1101,
+      "call": "pq.ParquetFile(fp)"
+    }
+  ],
+  "selected_factors": [
+    "pv_spring",
+    "w03_clean",
+    "mul3_nofin",
+    "pm_pure"
+  ],
+  "selected_filters": [
+    "non_bj",
+    "is_st==0",
+    "days_listed>=120",
+    "amt20_yi>=2.0",
+    "raw_close>=1.2",
+    "buyable_open",
+    "ret_1d>=0.04",
+    "zt_150yi_trap_5d==0",
+    "NOFIN_GOV_ONLY(20d)"
+  ],
+  "forbidden_hits_count": 0,
+  "forbidden_hits": [],
+  "passed": true
+}

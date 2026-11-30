@@ -1,0 +1,33 @@
+{
+  "locked_on": "2016-01-04 .. 2023-12-29 (STRICT ZERO PEEKING AT 2024-2026)",
+  "rules": {
+    "R1_PM_FreshFace": "prev_year_top50_pit (pit_avail_date <= T-1) centered fresh-add/SW2 boost + old-king stall penalty + S4 SW2_cls==3 consensus unlock",
+    "R2_W03_InstLead": "2021+ W0-3 Flash/IR inst_lead_minus_retail_lag & early_inst_golden_flag boost + anti-retail-overheat penalty/veto",
+    "R3_RealBetaGates": "f1_idx_real (anti SH fake beta) + S1 Unipolar Mainline Fast-Lane + S2/S4 bear-chop index/volume confirmation",
+    "R4_WideRailHold": "Zero 1d VALVE_OFF_CASH, zero 10d E5_SWAP; S1 sw2_min_hold=20d + MA30_3D; S2/S4 MA20_3D + no early SW2_TIDE_OUT",
+    "R5_PriorityAlign": "S1_GrowthMainline > S3_PolicyEvent > S4_FreshFaceRotation > S2_CycleEnergyAero (plus Core2_S1+Sat1 & Relay_S1S3)"
+  },
+  "priority_order_4s": [
+    "S1_GrowthMainline",
+    "S3_PolicyEvent",
+    "S4_FreshFaceRotation",
+    "S2_CycleEnergyAero"
+  ],
+  "priority_order_s1s3": [
+    "S1_GrowthMainline",
+    "S3_PolicyEvent"
+  ],
+  "entry_floors": {
+    "S1_GrowthMainline": 72.0,
+    "S2_CycleEnergyAero": 72.0,
+    "S3_PolicyEvent": 70.0,
+    "S4_FreshFaceRotation": 72.0
+  },
+  "gap_gates": {
+    "S1_GrowthMainline": [-0.03, 0.045],
+    "S2_CycleEnergyAero": [-0.03, 0.045],
+    "S3_PolicyEvent": [-0.03, 0.04],
+    "S4_FreshFaceRotation": [-0.03, 0.045]
+  },
+  "use_cninfo_gates": false
+}

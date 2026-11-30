@@ -1,0 +1,4862 @@
+{
+  "schema_version": "inst_beta_v4_task12b_global_agnostic_stats",
+  "generated_at": "2026-11-28 14:20:51",
+  "pit_and_engineering_contract": {
+    "train_window": "2016-01-01 to 2024-12-31 (2015-06-01 warmup)",
+    "timezone_pit_law": "ONLY date_us < T_cn (+2 biz-day lag on FRED DEXCHUS & DTWEXBGS)",
+    "execution": "Signal EOD T_cn -> Entry T_cn+1 adj_open -> Exit T_cn+1+H adj_close (30 bps RT friction)",
+    "universe": "a_daily + a_delisted_daily, non-ST, listing_days >= 120, amt20_yi >= 1.0, excl T+1 one-word limit-up",
+    "sector_symmetry": "100% equal-weight symmetric rules across all 7 buckets (ZERO sector bonus, ZERO D8 targets)",
+    "peak_rss_mb": 1926.0
+  },
+  "inventory_audit": {
+    "hk_daily_excluded": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cn_hk_price_db/hk_daily.parquet",
+      "rows": 8478565,
+      "date_min": "1998-06-01",
+      "date_max": "2026-09-08",
+      "reason": "Stopped updating at 2026-09-08 (stale vs 2026-11-27); strictly excluded per PIT/freshness law."
+    },
+    "excluded_post2016_etfs": [
+      "XLC",
+      "CLOU",
+      "WCLD",
+      "DRIV",
+      "MAGS",
+      "IBIT",
+      "BITO",
+      "BOTZ"
+    ],
+    "categories": {
+      "benchmarks": {
+        "GSPC": {
+          "first": "1990-01-02",
+          "last": "2026-11-25",
+          "n": 9294,
+          "nan_raw": 0
+        },
+        "IXIC": {
+          "first": "1990-01-02",
+          "last": "2026-11-25",
+          "n": 9294,
+          "nan_raw": 0
+        },
+        "QQQ": {
+          "first": "1999-03-10",
+          "last": "2026-11-25",
+          "n": 6973,
+          "nan_raw": 0
+        },
+        "SPY": {
+          "first": "1993-01-29",
+          "last": "2026-11-25",
+          "n": 8515,
+          "nan_raw": 0
+        },
+        "IWM": {
+          "first": "2000-05-26",
+          "last": "2026-11-25",
+          "n": 6665,
+          "nan_raw": 0
+        },
+        "RUT": {
+          "first": "1990-01-02",
+          "last": "2026-11-25",
+          "n": 9294,
+          "nan_raw": 0
+        },
+        "DIA": {
+          "first": "1998-01-20",
+          "last": "2026-11-25",
+          "n": 7259,
+          "nan_raw": 0
+        },
+        "DX-Y_NYB": {
+          "first": "1990-01-01",
+          "last": "2026-11-26",
+          "n": 9404,
+          "nan_raw": 0
+        },
+        "TNX": {
+          "first": "1990-01-02",
+          "last": "2026-11-25",
+          "n": 9263,
+          "nan_raw": 0
+        },
+        "VIX": {
+          "first": "1990-01-02",
+          "last": "2026-11-26",
+          "n": 9297,
+          "nan_raw": 0
+        },
+        "GC_F": {
+          "first": "2000-08-30",
+          "last": "2026-11-26",
+          "n": 6587,
+          "nan_raw": 0
+        },
+        "CL_F": {
+          "first": "2000-08-23",
+          "last": "2026-11-26",
+          "n": 6595,
+          "nan_raw": 0
+        }
+      },
+      "sectors": {
+        "SOXX": {
+          "first": "2001-07-13",
+          "last": "2026-11-25",
+          "n": 6381,
+          "nan_raw": 0
+        },
+        "SMH": {
+          "first": "2000-06-05",
+          "last": "2026-11-25",
+          "n": 6660,
+          "nan_raw": 0
+        },
+        "XLK": {
+          "first": "1998-12-22",
+          "last": "2026-11-25",
+          "n": 7025,
+          "nan_raw": 0
+        },
+        "IGV": {
+          "first": "2001-07-17",
+          "last": "2026-11-25",
+          "n": 6379,
+          "nan_raw": 0
+        },
+        "SKYY": {
+          "first": "2011-07-06",
+          "last": "2026-11-25",
+          "n": 3872,
+          "nan_raw": 0
+        },
+        "CIBR": {
+          "first": "2015-07-07",
+          "last": "2026-11-25",
+          "n": 2866,
+          "nan_raw": 0
+        },
+        "HACK": {
+          "first": "2014-11-12",
+          "last": "2026-11-25",
+          "n": 3027,
+          "nan_raw": 0
+        },
+        "EWT": {
+          "first": "2000-06-23",
+          "last": "2026-11-25",
+          "n": 6646,
+          "nan_raw": 0
+        },
+        "EWY": {
+          "first": "2000-05-12",
+          "last": "2026-11-25",
+          "n": 6675,
+          "nan_raw": 0
+        },
+        "XBI": {
+          "first": "2006-02-06",
+          "last": "2026-11-25",
+          "n": 5235,
+          "nan_raw": 0
+        },
+        "IBB": {
+          "first": "2001-02-12",
+          "last": "2026-11-25",
+          "n": 6486,
+          "nan_raw": 0
+        },
+        "XLV": {
+          "first": "1998-12-22",
+          "last": "2026-11-25",
+          "n": 7025,
+          "nan_raw": 0
+        },
+        "ARKG": {
+          "first": "2014-10-31",
+          "last": "2026-11-25",
+          "n": 3035,
+          "nan_raw": 0
+        },
+        "TAN": {
+          "first": "2008-04-15",
+          "last": "2026-11-25",
+          "n": 4685,
+          "nan_raw": 0
+        },
+        "ICLN": {
+          "first": "2008-06-25",
+          "last": "2026-11-25",
+          "n": 4635,
+          "nan_raw": 0
+        },
+        "QCLN": {
+          "first": "2007-02-14",
+          "last": "2026-11-25",
+          "n": 4978,
+          "nan_raw": 0
+        },
+        "LIT": {
+          "first": "2010-07-23",
+          "last": "2026-11-25",
+          "n": 4112,
+          "nan_raw": 0
+        },
+        "XLU": {
+          "first": "1998-12-22",
+          "last": "2026-11-25",
+          "n": 7025,
+          "nan_raw": 0
+        },
+        "NLR": {
+          "first": "2007-08-15",
+          "last": "2026-11-25",
+          "n": 4852,
+          "nan_raw": 0
+        },
+        "URA": {
+          "first": "2010-11-05",
+          "last": "2026-11-25",
+          "n": 4038,
+          "nan_raw": 0
+        },
+        "GLD": {
+          "first": "2004-11-18",
+          "last": "2026-11-25",
+          "n": 5540,
+          "nan_raw": 0
+        },
+        "GDX": {
+          "first": "2006-05-22",
+          "last": "2026-11-25",
+          "n": 5162,
+          "nan_raw": 0
+        },
+        "SLV": {
+          "first": "2006-04-28",
+          "last": "2026-11-25",
+          "n": 5178,
+          "nan_raw": 0
+        },
+        "SIL": {
+          "first": "2010-04-20",
+          "last": "2026-11-25",
+          "n": 4178,
+          "nan_raw": 0
+        },
+        "COPX": {
+          "first": "2010-04-20",
+          "last": "2026-11-25",
+          "n": 4178,
+          "nan_raw": 0
+        },
+        "CPER": {
+          "first": "2011-11-15",
+          "last": "2026-11-25",
+          "n": 3779,
+          "nan_raw": 0
+        },
+        "PICK": {
+          "first": "2012-02-02",
+          "last": "2026-11-25",
+          "n": 3726,
+          "nan_raw": 0
+        },
+        "REMX": {
+          "first": "2010-10-28",
+          "last": "2026-11-25",
+          "n": 4044,
+          "nan_raw": 0
+        },
+        "XLE": {
+          "first": "1998-12-22",
+          "last": "2026-11-25",
+          "n": 7025,
+          "nan_raw": 0
+        },
+        "XOP": {
+          "first": "2006-06-22",
+          "last": "2026-11-25",
+          "n": 5140,
+          "nan_raw": 0
+        },
+        "OIH": {
+          "first": "2001-02-26",
+          "last": "2026-11-25",
+          "n": 6477,
+          "nan_raw": 0
+        },
+        "XLB": {
+          "first": "1998-12-22",
+          "last": "2026-11-25",
+          "n": 7025,
+          "nan_raw": 0
+        },
+        "DBC": {
+          "first": "2006-02-06",
+          "last": "2026-11-25",
+          "n": 5235,
+          "nan_raw": 0
+        },
+        "XLI": {
+          "first": "1998-12-22",
+          "last": "2026-11-25",
+          "n": 7025,
+          "nan_raw": 0
+        },
+        "ITA": {
+          "first": "2006-05-05",
+          "last": "2026-11-25",
+          "n": 5173,
+          "nan_raw": 0
+        },
+        "PPA": {
+          "first": "2005-10-26",
+          "last": "2026-11-25",
+          "n": 5304,
+          "nan_raw": 0
+        },
+        "ROBO": {
+          "first": "2013-10-22",
+          "last": "2026-11-25",
+          "n": 3294,
+          "nan_raw": 0
+        },
+        "IYT": {
+          "first": "2004-01-02",
+          "last": "2026-11-25",
+          "n": 5762,
+          "nan_raw": 0
+        },
+        "XHB": {
+          "first": "2006-02-06",
+          "last": "2026-11-25",
+          "n": 5235,
+          "nan_raw": 0
+        },
+        "ITB": {
+          "first": "2006-05-05",
+          "last": "2026-11-25",
+          "n": 5173,
+          "nan_raw": 0
+        },
+        "JETS": {
+          "first": "2015-04-30",
+          "last": "2026-11-25",
+          "n": 2912,
+          "nan_raw": 0
+        },
+        "XLY": {
+          "first": "1998-12-22",
+          "last": "2026-11-25",
+          "n": 7025,
+          "nan_raw": 0
+        },
+        "XLP": {
+          "first": "1998-12-22",
+          "last": "2026-11-25",
+          "n": 7025,
+          "nan_raw": 0
+        },
+        "XRT": {
+          "first": "2006-06-22",
+          "last": "2026-11-25",
+          "n": 5140,
+          "nan_raw": 0
+        },
+        "DBA": {
+          "first": "2007-01-05",
+          "last": "2026-11-25",
+          "n": 5005,
+          "nan_raw": 0
+        },
+        "KWEB": {
+          "first": "2013-08-01",
+          "last": "2026-11-25",
+          "n": 3351,
+          "nan_raw": 0
+        },
+        "FXI": {
+          "first": "2004-10-08",
+          "last": "2026-11-25",
+          "n": 5569,
+          "nan_raw": 0
+        },
+        "XLF": {
+          "first": "1998-12-22",
+          "last": "2026-11-25",
+          "n": 7025,
+          "nan_raw": 0
+        },
+        "KBE": {
+          "first": "2005-11-15",
+          "last": "2026-11-25",
+          "n": 5290,
+          "nan_raw": 0
+        },
+        "KRE": {
+          "first": "2006-06-22",
+          "last": "2026-11-25",
+          "n": 5140,
+          "nan_raw": 0
+        },
+        "VNQ": {
+          "first": "2004-09-29",
+          "last": "2026-11-25",
+          "n": 5576,
+          "nan_raw": 0
+        },
+        "IYR": {
+          "first": "2000-06-19",
+          "last": "2026-11-25",
+          "n": 6650,
+          "nan_raw": 0
+        },
+        "IWD": {
+          "first": "2000-05-26",
+          "last": "2026-11-25",
+          "n": 6665,
+          "nan_raw": 0
+        },
+        "USMV": {
+          "first": "2011-10-20",
+          "last": "2026-11-25",
+          "n": 3797,
+          "nan_raw": 0
+        },
+        "QUAL": {
+          "first": "2013-07-18",
+          "last": "2026-11-25",
+          "n": 3361,
+          "nan_raw": 0
+        },
+        "VLUE": {
+          "first": "2013-04-18",
+          "last": "2026-11-25",
+          "n": 3424,
+          "nan_raw": 0
+        },
+        "TLT": {
+          "first": "2002-07-30",
+          "last": "2026-11-25",
+          "n": 6122,
+          "nan_raw": 0
+        },
+        "HYG": {
+          "first": "2007-04-11",
+          "last": "2026-11-25",
+          "n": 4940,
+          "nan_raw": 0
+        }
+      },
+      "commodities": {
+        "GC_F": {
+          "first": "2000-08-30",
+          "last": "2026-11-26",
+          "n": 6594,
+          "nan_raw": 0
+        },
+        "SI_F": {
+          "first": "2000-08-30",
+          "last": "2026-11-26",
+          "n": 6596,
+          "nan_raw": 0
+        },
+        "HG_F": {
+          "first": "2000-08-30",
+          "last": "2026-11-26",
+          "n": 6599,
+          "nan_raw": 0
+        },
+        "ALI_F": {
+          "first": "2014-05-06",
+          "last": "2026-11-26",
+          "n": 3130,
+          "nan_raw": 0
+        },
+        "CL_F": {
+          "first": "2000-08-23",
+          "last": "2026-11-26",
+          "n": 6603,
+          "nan_raw": 0
+        },
+        "BZ_F": {
+          "first": "2007-07-30",
+          "last": "2026-11-26",
+          "n": 4821,
+          "nan_raw": 0
+        },
+        "NG_F": {
+          "first": "2000-08-30",
+          "last": "2026-11-26",
+          "n": 6600,
+          "nan_raw": 0
+        },
+        "ZC_F": {
+          "first": "2000-07-17",
+          "last": "2026-11-25",
+          "n": 6601,
+          "nan_raw": 0
+        },
+        "ZS_F": {
+          "first": "2000-09-15",
+          "last": "2026-11-25",
+          "n": 6594,
+          "nan_raw": 0
+        },
+        "ZW_F": {
+          "first": "2000-07-17",
+          "last": "2026-11-25",
+          "n": 6614,
+          "nan_raw": 0
+        },
+        "LE_F": {
+          "first": "2001-03-01",
+          "last": "2026-11-25",
+          "n": 6452,
+          "nan_raw": 0
+        },
+        "HE_F": {
+          "first": "2000-12-15",
+          "last": "2026-11-25",
+          "n": 6520,
+          "nan_raw": 0
+        },
+        "6J_F": {
+          "first": "2000-09-13",
+          "last": "2026-11-26",
+          "n": 6547,
+          "nan_raw": 0
+        },
+        "6E_F": {
+          "first": "2000-09-12",
+          "last": "2026-11-26",
+          "n": 6624,
+          "nan_raw": 0
+        },
+        "6A_F": {
+          "first": "2000-11-08",
+          "last": "2026-11-26",
+          "n": 6527,
+          "nan_raw": 0
+        },
+        "ZB_F": {
+          "first": "2000-09-21",
+          "last": "2026-11-26",
+          "n": 6589,
+          "nan_raw": 0
+        },
+        "ZN_F": {
+          "first": "2000-09-21",
+          "last": "2026-11-26",
+          "n": 6584,
+          "nan_raw": 0
+        }
+      },
+      "macro": {
+        "DGS10": {
+          "first": "1962-01-02",
+          "last": "2026-11-24",
+          "n": 16209,
+          "nan_raw": 0
+        },
+        "DGS2": {
+          "first": "1976-06-01",
+          "last": "2026-11-24",
+          "n": 12617,
+          "nan_raw": 0
+        },
+        "T10Y2Y": {
+          "first": "1976-06-01",
+          "last": "2026-11-25",
+          "n": 12618,
+          "nan_raw": 0
+        },
+        "DFII10": {
+          "first": "2003-01-02",
+          "last": "2026-11-24",
+          "n": 5978,
+          "nan_raw": 0
+        },
+        "T10YIE": {
+          "first": "2003-01-02",
+          "last": "2026-11-25",
+          "n": 5979,
+          "nan_raw": 0
+        },
+        "DTWEXBGS": {
+          "first": "2006-01-02",
+          "last": "2026-11-20",
+          "n": 5236,
+          "nan_raw": 0
+        },
+        "DEXCHUS": {
+          "first": "1981-01-02",
+          "last": "2026-11-20",
+          "n": 11454,
+          "nan_raw": 0
+        },
+        "VIXCLS": {
+          "first": "1990-01-02",
+          "last": "2026-11-24",
+          "n": 9324,
+          "nan_raw": 0
+        },
+        "BAA10Y": {
+          "first": "1986-01-02",
+          "last": "2026-11-24",
+          "n": 10224,
+          "nan_raw": 0
+        },
+        "DCOILWTICO": {
+          "first": "1986-01-02",
+          "last": "2026-11-24",
+          "n": 10295,
+          "nan_raw": 0
+        },
+        "DCOILBRENTEU": {
+          "first": "1987-05-20",
+          "last": "2026-11-24",
+          "n": 10027,
+          "nan_raw": 0
+        }
+      }
+    }
+  },
+  "buckets_definition": [
+    {
+      "code": "B1_TECH_SEMI",
+      "name_zh": "科技半导体",
+      "etfs": [
+        "SOXX",
+        "SMH",
+        "XLK",
+        "IGV",
+        "SKYY",
+        "CIBR",
+        "HACK",
+        "EWT",
+        "EWY"
+      ],
+      "commodities": [],
+      "sw1_list": [
+        "电子",
+        "计算机",
+        "通信",
+        "传媒"
+      ]
+    },
+    {
+      "code": "B2_PHARMA_MED",
+      "name_zh": "医药医疗",
+      "etfs": [
+        "XBI",
+        "IBB",
+        "XLV",
+        "ARKG"
+      ],
+      "commodities": [],
+      "sw1_list": [
+        "医药生物",
+        "美容护理"
+      ]
+    },
+    {
+      "code": "B3_NEW_ENERGY_GRID",
+      "name_zh": "新能源与电网电力",
+      "etfs": [
+        "TAN",
+        "ICLN",
+        "QCLN",
+        "LIT",
+        "XLU",
+        "NLR",
+        "URA"
+      ],
+      "commodities": [
+        "HG_F",
+        "CL_F"
+      ],
+      "sw1_list": [
+        "电力设备",
+        "公用事业",
+        "环保"
+      ]
+    },
+    {
+      "code": "B4_METALS_OIL_CHEM",
+      "name_zh": "黄金铜有色与油气资源",
+      "etfs": [
+        "GLD",
+        "GDX",
+        "SLV",
+        "SIL",
+        "COPX",
+        "CPER",
+        "PICK",
+        "REMX",
+        "XLE",
+        "XOP",
+        "OIH",
+        "XLB",
+        "DBC"
+      ],
+      "commodities": [
+        "GC_F",
+        "SI_F",
+        "HG_F",
+        "ALI_F",
+        "CL_F",
+        "BZ_F",
+        "NG_F"
+      ],
+      "sw1_list": [
+        "有色金属",
+        "石油石化",
+        "基础化工",
+        "煤炭",
+        "钢铁"
+      ]
+    },
+    {
+      "code": "B5_IND_DEFENSE_HOUSING",
+      "name_zh": "工业制造国防与基建地产链",
+      "etfs": [
+        "XLI",
+        "ITA",
+        "PPA",
+        "ROBO",
+        "IYT",
+        "XHB",
+        "ITB",
+        "JETS"
+      ],
+      "commodities": [
+        "HG_F",
+        "ALI_F"
+      ],
+      "sw1_list": [
+        "机械设备",
+        "国防军工",
+        "汽车",
+        "交通运输",
+        "建筑材料",
+        "建筑装饰"
+      ]
+    },
+    {
+      "code": "B6_CONSUMER_AGRI",
+      "name_zh": "消费零售与农牧",
+      "etfs": [
+        "XLY",
+        "XLP",
+        "XRT",
+        "DBA",
+        "KWEB",
+        "FXI"
+      ],
+      "commodities": [
+        "ZC_F",
+        "ZS_F",
+        "ZW_F",
+        "LE_F",
+        "HE_F"
+      ],
+      "sw1_list": [
+        "食品饮料",
+        "家用电器",
+        "商贸零售",
+        "社会服务",
+        "纺织服饰",
+        "轻工制造",
+        "农林牧渔"
+      ]
+    },
+    {
+      "code": "B7_FIN_VALUE_REIT",
+      "name_zh": "金融银行与红利低波",
+      "etfs": [
+        "XLF",
+        "KBE",
+        "KRE",
+        "VNQ",
+        "IYR",
+        "IWD",
+        "USMV",
+        "QUAL",
+        "VLUE",
+        "TLT",
+        "HYG"
+      ],
+      "commodities": [],
+      "sw1_list": [
+        "银行",
+        "非银金融",
+        "房地产",
+        "综合"
+      ]
+    }
+  ],
+  "seven_bucket_mapping_validation": {
+    "B1_TECH_SEMI": {
+      "name_zh": "科技半导体",
+      "n_etfs": 9,
+      "etfs": [
+        "SOXX",
+        "SMH",
+        "XLK",
+        "IGV",
+        "SKYY",
+        "CIBR",
+        "HACK",
+        "EWT",
+        "EWY"
+      ],
+      "sw1_list": [
+        "电子",
+        "计算机",
+        "通信",
+        "传媒"
+      ],
+      "avg_investable_stocks_2016_2024": 390.7,
+      "corr60_1d_mean": 0.1399,
+      "corr60_1d_p25": 0.0349,
+      "corr60_1d_p75": 0.2545,
+      "corr_5d_full": 0.2525,
+      "eras": {
+        "2016_2018": {
+          "avg_investable_stocks": 239.2,
+          "corr60_mean": 0.1311,
+          "corr60_p50": 0.11,
+          "us_bkt_20d_mean": 0.0122,
+          "cn_bkt_20d_mean": -0.0175
+        },
+        "2019_2021": {
+          "avg_investable_stocks": 394.1,
+          "corr60_mean": 0.129,
+          "corr60_p50": 0.1128,
+          "us_bkt_20d_mean": 0.0256,
+          "cn_bkt_20d_mean": 0.0179
+        },
+        "2022_2024": {
+          "avg_investable_stocks": 539.9,
+          "corr60_mean": 0.1597,
+          "corr60_p50": 0.1558,
+          "us_bkt_20d_mean": 0.0095,
+          "cn_bkt_20d_mean": 0.0125
+        }
+      }
+    },
+    "B2_PHARMA_MED": {
+      "name_zh": "医药医疗",
+      "n_etfs": 4,
+      "etfs": [
+        "XBI",
+        "IBB",
+        "XLV",
+        "ARKG"
+      ],
+      "sw1_list": [
+        "医药生物",
+        "美容护理"
+      ],
+      "avg_investable_stocks_2016_2024": 143.4,
+      "corr60_1d_mean": 0.1029,
+      "corr60_1d_p25": 0.0106,
+      "corr60_1d_p75": 0.19,
+      "corr_5d_full": 0.1862,
+      "eras": {
+        "2016_2018": {
+          "avg_investable_stocks": 78.4,
+          "corr60_mean": 0.1296,
+          "corr60_p50": 0.1153,
+          "us_bkt_20d_mean": 0.0068,
+          "cn_bkt_20d_mean": -0.0122
+        },
+        "2019_2021": {
+          "avg_investable_stocks": 151.1,
+          "corr60_mean": 0.119,
+          "corr60_p50": 0.0989,
+          "us_bkt_20d_mean": 0.0195,
+          "cn_bkt_20d_mean": 0.0184
+        },
+        "2022_2024": {
+          "avg_investable_stocks": 201.1,
+          "corr60_mean": 0.0597,
+          "corr60_p50": 0.0615,
+          "us_bkt_20d_mean": -0.0017,
+          "cn_bkt_20d_mean": 0.0005
+        }
+      }
+    },
+    "B3_NEW_ENERGY_GRID": {
+      "name_zh": "新能源与电网电力",
+      "n_etfs": 7,
+      "etfs": [
+        "TAN",
+        "ICLN",
+        "QCLN",
+        "LIT",
+        "XLU",
+        "NLR",
+        "URA"
+      ],
+      "sw1_list": [
+        "电力设备",
+        "公用事业",
+        "环保"
+      ],
+      "avg_investable_stocks_2016_2024": 158.6,
+      "corr60_1d_mean": 0.1024,
+      "corr60_1d_p25": -0.0047,
+      "corr60_1d_p75": 0.2017,
+      "corr_5d_full": 0.2101,
+      "eras": {
+        "2016_2018": {
+          "avg_investable_stocks": 89.6,
+          "corr60_mean": 0.0915,
+          "corr60_p50": 0.0711,
+          "us_bkt_20d_mean": 0.0052,
+          "cn_bkt_20d_mean": -0.016
+        },
+        "2019_2021": {
+          "avg_investable_stocks": 141.2,
+          "corr60_mean": 0.121,
+          "corr60_p50": 0.1266,
+          "us_bkt_20d_mean": 0.0284,
+          "cn_bkt_20d_mean": 0.0214
+        },
+        "2022_2024": {
+          "avg_investable_stocks": 245.5,
+          "corr60_mean": 0.0949,
+          "corr60_p50": 0.0908,
+          "us_bkt_20d_mean": -0.0013,
+          "cn_bkt_20d_mean": -0.0003
+        }
+      }
+    },
+    "B4_METALS_OIL_CHEM": {
+      "name_zh": "黄金铜有色与油气资源",
+      "n_etfs": 13,
+      "etfs": [
+        "GLD",
+        "GDX",
+        "SLV",
+        "SIL",
+        "COPX",
+        "CPER",
+        "PICK",
+        "REMX",
+        "XLE",
+        "XOP",
+        "OIH",
+        "XLB",
+        "DBC"
+      ],
+      "sw1_list": [
+        "有色金属",
+        "石油石化",
+        "基础化工",
+        "煤炭",
+        "钢铁"
+      ],
+      "avg_investable_stocks_2016_2024": 228.2,
+      "corr60_1d_mean": 0.1535,
+      "corr60_1d_p25": 0.07,
+      "corr60_1d_p75": 0.2403,
+      "corr_5d_full": 0.3378,
+      "eras": {
+        "2016_2018": {
+          "avg_investable_stocks": 187.2,
+          "corr60_mean": 0.134,
+          "corr60_p50": 0.1228,
+          "us_bkt_20d_mean": 0.0072,
+          "cn_bkt_20d_mean": -0.0092
+        },
+        "2019_2021": {
+          "avg_investable_stocks": 244.0,
+          "corr60_mean": 0.1393,
+          "corr60_p50": 0.1335,
+          "us_bkt_20d_mean": 0.0176,
+          "cn_bkt_20d_mean": 0.024
+        },
+        "2022_2024": {
+          "avg_investable_stocks": 253.7,
+          "corr60_mean": 0.1875,
+          "corr60_p50": 0.1828,
+          "us_bkt_20d_mean": 0.0066,
+          "cn_bkt_20d_mean": 0.0019
+        }
+      }
+    },
+    "B5_IND_DEFENSE_HOUSING": {
+      "name_zh": "工业制造国防与基建地产链",
+      "n_etfs": 8,
+      "etfs": [
+        "XLI",
+        "ITA",
+        "PPA",
+        "ROBO",
+        "IYT",
+        "XHB",
+        "ITB",
+        "JETS"
+      ],
+      "sw1_list": [
+        "机械设备",
+        "国防军工",
+        "汽车",
+        "交通运输",
+        "建筑材料",
+        "建筑装饰"
+      ],
+      "avg_investable_stocks_2016_2024": 331.8,
+      "corr60_1d_mean": 0.106,
+      "corr60_1d_p25": 0.0089,
+      "corr60_1d_p75": 0.181,
+      "corr_5d_full": 0.2148,
+      "eras": {
+        "2016_2018": {
+          "avg_investable_stocks": 236.5,
+          "corr60_mean": 0.1305,
+          "corr60_p50": 0.1153,
+          "us_bkt_20d_mean": 0.0086,
+          "cn_bkt_20d_mean": -0.0138
+        },
+        "2019_2021": {
+          "avg_investable_stocks": 303.6,
+          "corr60_mean": 0.0752,
+          "corr60_p50": 0.0778,
+          "us_bkt_20d_mean": 0.0168,
+          "cn_bkt_20d_mean": 0.0177
+        },
+        "2022_2024": {
+          "avg_investable_stocks": 456.2,
+          "corr60_mean": 0.1123,
+          "corr60_p50": 0.0973,
+          "us_bkt_20d_mean": 0.01,
+          "cn_bkt_20d_mean": 0.0069
+        }
+      }
+    },
+    "B6_CONSUMER_AGRI": {
+      "name_zh": "消费零售与农牧",
+      "n_etfs": 6,
+      "etfs": [
+        "XLY",
+        "XLP",
+        "XRT",
+        "DBA",
+        "KWEB",
+        "FXI"
+      ],
+      "sw1_list": [
+        "食品饮料",
+        "家用电器",
+        "商贸零售",
+        "社会服务",
+        "纺织服饰",
+        "轻工制造",
+        "农林牧渔"
+      ],
+      "avg_investable_stocks_2016_2024": 196.5,
+      "corr60_1d_mean": 0.149,
+      "corr60_1d_p25": 0.0534,
+      "corr60_1d_p75": 0.2588,
+      "corr_5d_full": 0.3961,
+      "eras": {
+        "2016_2018": {
+          "avg_investable_stocks": 156.3,
+          "corr60_mean": 0.1198,
+          "corr60_p50": 0.1057,
+          "us_bkt_20d_mean": 0.0038,
+          "cn_bkt_20d_mean": -0.013
+        },
+        "2019_2021": {
+          "avg_investable_stocks": 197.6,
+          "corr60_mean": 0.165,
+          "corr60_p50": 0.1806,
+          "us_bkt_20d_mean": 0.0121,
+          "cn_bkt_20d_mean": 0.0145
+        },
+        "2022_2024": {
+          "avg_investable_stocks": 235.9,
+          "corr60_mean": 0.1623,
+          "corr60_p50": 0.1738,
+          "us_bkt_20d_mean": 0.0049,
+          "cn_bkt_20d_mean": 0.0048
+        }
+      }
+    },
+    "B7_FIN_VALUE_REIT": {
+      "name_zh": "金融银行与红利低波",
+      "n_etfs": 11,
+      "etfs": [
+        "XLF",
+        "KBE",
+        "KRE",
+        "VNQ",
+        "IYR",
+        "IWD",
+        "USMV",
+        "QUAL",
+        "VLUE",
+        "TLT",
+        "HYG"
+      ],
+      "sw1_list": [
+        "银行",
+        "非银金融",
+        "房地产",
+        "综合"
+      ],
+      "avg_investable_stocks_2016_2024": 131.8,
+      "corr60_1d_mean": 0.1122,
+      "corr60_1d_p25": 0.0049,
+      "corr60_1d_p75": 0.2086,
+      "corr_5d_full": 0.2073,
+      "eras": {
+        "2016_2018": {
+          "avg_investable_stocks": 115.8,
+          "corr60_mean": 0.1865,
+          "corr60_p50": 0.1729,
+          "us_bkt_20d_mean": 0.007,
+          "cn_bkt_20d_mean": -0.0137
+        },
+        "2019_2021": {
+          "avg_investable_stocks": 130.2,
+          "corr60_mean": 0.0631,
+          "corr60_p50": 0.0508,
+          "us_bkt_20d_mean": 0.0141,
+          "cn_bkt_20d_mean": 0.0071
+        },
+        "2022_2024": {
+          "avg_investable_stocks": 149.4,
+          "corr60_mean": 0.0868,
+          "corr60_p50": 0.0792,
+          "us_bkt_20d_mean": 0.0049,
+          "cn_bkt_20d_mean": 0.0071
+        }
+      }
+    }
+  },
+  "test1_scissors_industry_q5": {
+    "Q1_CN_Lead": {
+      "n": 2581,
+      "scis_mean": -0.0997,
+      "f20_mean": -0.0058,
+      "f20_excsi": -0.0,
+      "f20_wr": 0.4467,
+      "f60_mean": -0.0082,
+      "f60_excsi": -0.0007
+    },
+    "Q2": {
+      "n": 2580,
+      "scis_mean": -0.0341,
+      "f20_mean": -0.0033,
+      "f20_excsi": -0.0074,
+      "f20_wr": 0.4446,
+      "f60_mean": 0.0045,
+      "f60_excsi": -0.0032
+    },
+    "Q3": {
+      "n": 2581,
+      "scis_mean": -0.0014,
+      "f20_mean": -0.0034,
+      "f20_excsi": -0.006,
+      "f20_wr": 0.4533,
+      "f60_mean": 0.0089,
+      "f60_excsi": -0.0027
+    },
+    "Q4": {
+      "n": 2580,
+      "scis_mean": 0.0327,
+      "f20_mean": 0.0006,
+      "f20_excsi": -0.0062,
+      "f20_wr": 0.4578,
+      "f60_mean": 0.0171,
+      "f60_excsi": -0.0042
+    },
+    "Q5_US_Lead_Max": {
+      "n": 2581,
+      "scis_mean": 0.0951,
+      "f20_mean": 0.0146,
+      "f20_excsi": 0.0057,
+      "f20_wr": 0.5564,
+      "f60_mean": 0.022,
+      "f60_excsi": 0.0028
+    }
+  },
+  "test1_scissors_stock_conditional": {
+    "unconditional_baseline": {
+      "h20": {
+        "n": 674606,
+        "wr": 0.4172,
+        "mean": -0.0069,
+        "median": -0.0225,
+        "ex_csi300": -0.0065,
+        "ex_ew": -0.009,
+        "payoff": 1.221,
+        "crash_10_pct": 0.2273,
+        "crash_20_pct": 0.0502,
+        "rally_15_pct": 0.1042
+      },
+      "h60": {
+        "n": 651993,
+        "wr": 0.3947,
+        "mean": -0.0114,
+        "median": -0.0453,
+        "ex_csi300": -0.015,
+        "ex_ew": -0.0199,
+        "payoff": 1.334,
+        "crash_10_pct": 0.3662,
+        "crash_20_pct": 0.16,
+        "rally_15_pct": 0.1696
+      }
+    },
+    "scis_moderate_05_15": {
+      "h20": {
+        "n": 127120,
+        "wr": 0.4617,
+        "mean": 0.0018,
+        "median": -0.0104,
+        "ex_csi300": -0.0021,
+        "ex_ew": -0.0035,
+        "payoff": 1.207,
+        "crash_10_pct": 0.205,
+        "crash_20_pct": 0.047,
+        "rally_15_pct": 0.1149
+      },
+      "h60": {
+        "n": 125533,
+        "wr": 0.4465,
+        "mean": 0.0077,
+        "median": -0.0227,
+        "ex_csi300": -0.012,
+        "ex_ew": -0.0122,
+        "payoff": 1.366,
+        "crash_10_pct": 0.316,
+        "crash_20_pct": 0.13,
+        "rally_15_pct": 0.1909
+      }
+    },
+    "scis_extreme_ge_20": {
+      "h20": {
+        "n": 5009,
+        "wr": 0.6181,
+        "mean": 0.0775,
+        "median": 0.0555,
+        "ex_csi300": 0.0502,
+        "ex_ew": -0.0028,
+        "payoff": 1.76,
+        "crash_10_pct": 0.1815,
+        "crash_20_pct": 0.0525,
+        "rally_15_pct": 0.3204
+      },
+      "h60": {
+        "n": 5009,
+        "wr": 0.5342,
+        "mean": 0.0392,
+        "median": 0.0146,
+        "ex_csi300": 0.0504,
+        "ex_ew": -0.0565,
+        "payoff": 1.444,
+        "crash_10_pct": 0.2428,
+        "crash_20_pct": 0.0908,
+        "rally_15_pct": 0.241
+      }
+    },
+    "scis_mod_AND_corr_ge_015_AND_lowpos": {
+      "h20": {
+        "n": 33419,
+        "wr": 0.4876,
+        "mean": 0.0083,
+        "median": -0.003,
+        "ex_csi300": 0.007,
+        "ex_ew": -0.0029,
+        "payoff": 1.241,
+        "crash_10_pct": 0.1771,
+        "crash_20_pct": 0.041,
+        "rally_15_pct": 0.1222
+      },
+      "h60": {
+        "n": 33069,
+        "wr": 0.4868,
+        "mean": 0.0291,
+        "median": -0.0057,
+        "ex_csi300": 0.0169,
+        "ex_ew": -0.0109,
+        "payoff": 1.537,
+        "crash_10_pct": 0.272,
+        "crash_20_pct": 0.0971,
+        "rally_15_pct": 0.2085
+      }
+    },
+    "scis_ext_AND_decoupled_corr_lt_005_noncrash": {
+      "h20": {
+        "n": 8048,
+        "wr": 0.6015,
+        "mean": 0.0637,
+        "median": 0.0402,
+        "ex_csi300": 0.0461,
+        "ex_ew": -0.0031,
+        "payoff": 1.728,
+        "crash_10_pct": 0.1656,
+        "crash_20_pct": 0.0468,
+        "rally_15_pct": 0.2705
+      },
+      "h60": {
+        "n": 8048,
+        "wr": 0.5098,
+        "mean": 0.0273,
+        "median": 0.0039,
+        "ex_csi300": 0.0276,
+        "ex_ew": -0.046,
+        "payoff": 1.361,
+        "crash_10_pct": 0.269,
+        "crash_20_pct": 0.1046,
+        "rally_15_pct": 0.2244
+      }
+    },
+    "scis_stk_lag_ge_10_AND_corr_ge_015_lowpos": {
+      "h20": {
+        "n": 2349,
+        "wr": 0.5036,
+        "mean": 0.0116,
+        "median": 0.0004,
+        "ex_csi300": 0.0071,
+        "ex_ew": -0.0166,
+        "payoff": 1.293,
+        "crash_10_pct": 0.1379,
+        "crash_20_pct": 0.0243,
+        "rally_15_pct": 0.1022
+      },
+      "h60": {
+        "n": 2120,
+        "wr": 0.3774,
+        "mean": -0.017,
+        "median": -0.0504,
+        "ex_csi300": -0.0136,
+        "ex_ew": -0.0472,
+        "payoff": 1.312,
+        "crash_10_pct": 0.3476,
+        "crash_20_pct": 0.1231,
+        "rally_15_pct": 0.1472
+      }
+    }
+  },
+  "test1_scissors_by_bucket": {
+    "B1_TECH_SEMI": {
+      "baseline": {
+        "n": 166582,
+        "wr": 0.4178,
+        "mean": -0.0047,
+        "median": -0.0253,
+        "ex_csi300": -0.0046,
+        "ex_ew": -0.0072,
+        "payoff": 1.282,
+        "crash_10_pct": 0.2542,
+        "crash_20_pct": 0.0603,
+        "rally_15_pct": 0.1213
+      },
+      "sweetspot_coupled_lowpos": {
+        "n": 18710,
+        "wr": 0.433,
+        "mean": -0.0118,
+        "median": -0.0203,
+        "ex_csi300": -0.0096,
+        "ex_ew": 0.0014,
+        "payoff": 1.052,
+        "crash_10_pct": 0.2553,
+        "crash_20_pct": 0.0663,
+        "rally_15_pct": 0.11
+      },
+      "trap_decoupled_noncrash": {
+        "n": 4576,
+        "wr": 0.6523,
+        "mean": 0.0776,
+        "median": 0.053,
+        "ex_csi300": 0.0612,
+        "ex_ew": 0.021,
+        "payoff": 1.986,
+        "crash_10_pct": 0.1106,
+        "crash_20_pct": 0.0271,
+        "rally_15_pct": 0.2681
+      }
+    },
+    "B2_PHARMA_MED": {
+      "baseline": {
+        "n": 61306,
+        "wr": 0.4217,
+        "mean": -0.0086,
+        "median": -0.0214,
+        "ex_csi300": -0.0078,
+        "ex_ew": -0.0119,
+        "payoff": 1.151,
+        "crash_10_pct": 0.2193,
+        "crash_20_pct": 0.047,
+        "rally_15_pct": 0.0965
+      },
+      "sweetspot_coupled_lowpos": {
+        "n": 3805,
+        "wr": 0.4644,
+        "mean": 0.0021,
+        "median": -0.0119,
+        "ex_csi300": 0.0229,
+        "ex_ew": 0.0069,
+        "payoff": 1.204,
+        "crash_10_pct": 0.1968,
+        "crash_20_pct": 0.0326,
+        "rally_15_pct": 0.0996
+      },
+      "trap_decoupled_noncrash": {
+        "n": 2061,
+        "wr": 0.4624,
+        "mean": 0.0056,
+        "median": -0.0119,
+        "ex_csi300": -0.024,
+        "ex_ew": -0.0319,
+        "payoff": 1.28,
+        "crash_10_pct": 0.2421,
+        "crash_20_pct": 0.064,
+        "rally_15_pct": 0.1538
+      }
+    },
+    "B3_NEW_ENERGY_GRID": {
+      "baseline": {
+        "n": 67386,
+        "wr": 0.402,
+        "mean": -0.0108,
+        "median": -0.0268,
+        "ex_csi300": -0.0084,
+        "ex_ew": -0.0128,
+        "payoff": 1.21,
+        "crash_10_pct": 0.2445,
+        "crash_20_pct": 0.0553,
+        "rally_15_pct": 0.1043
+      },
+      "sweetspot_coupled_lowpos": {
+        "n": 4500,
+        "wr": 0.4416,
+        "mean": -0.0057,
+        "median": -0.0194,
+        "ex_csi300": 0.0079,
+        "ex_ew": -0.0066,
+        "payoff": 1.15,
+        "crash_10_pct": 0.266,
+        "crash_20_pct": 0.0913,
+        "rally_15_pct": 0.14
+      },
+      "trap_decoupled_noncrash": {
+        "n": 2148,
+        "wr": 0.4851,
+        "mean": 0.0119,
+        "median": -0.0054,
+        "ex_csi300": 0.0064,
+        "ex_ew": -0.008,
+        "payoff": 1.282,
+        "crash_10_pct": 0.2495,
+        "crash_20_pct": 0.0745,
+        "rally_15_pct": 0.182
+      }
+    },
+    "B4_METALS_OIL_CHEM": {
+      "baseline": {
+        "n": 97844,
+        "wr": 0.4269,
+        "mean": -0.0029,
+        "median": -0.0199,
+        "ex_csi300": -0.0019,
+        "ex_ew": -0.0041,
+        "payoff": 1.269,
+        "crash_10_pct": 0.2174,
+        "crash_20_pct": 0.0424,
+        "rally_15_pct": 0.1113
+      },
+      "sweetspot_coupled_lowpos": {
+        "n": 12436,
+        "wr": 0.4911,
+        "mean": 0.0121,
+        "median": -0.0025,
+        "ex_csi300": 0.0021,
+        "ex_ew": -0.0085,
+        "payoff": 1.334,
+        "crash_10_pct": 0.1652,
+        "crash_20_pct": 0.0273,
+        "rally_15_pct": 0.1242
+      },
+      "trap_decoupled_noncrash": {
+        "n": 995,
+        "wr": 0.5578,
+        "mean": 0.0321,
+        "median": 0.0166,
+        "ex_csi300": 0.0201,
+        "ex_ew": 0.0395,
+        "payoff": 1.348,
+        "crash_10_pct": 0.199,
+        "crash_20_pct": 0.0503,
+        "rally_15_pct": 0.1879
+      }
+    },
+    "B5_IND_DEFENSE_HOUSING": {
+      "baseline": {
+        "n": 141170,
+        "wr": 0.4092,
+        "mean": -0.0098,
+        "median": -0.0247,
+        "ex_csi300": -0.0088,
+        "ex_ew": -0.0102,
+        "payoff": 1.193,
+        "crash_10_pct": 0.2332,
+        "crash_20_pct": 0.0521,
+        "rally_15_pct": 0.101
+      },
+      "sweetspot_coupled_lowpos": {
+        "n": 9692,
+        "wr": 0.5106,
+        "mean": 0.0163,
+        "median": 0.003,
+        "ex_csi300": 0.0071,
+        "ex_ew": 0.0005,
+        "payoff": 1.326,
+        "crash_10_pct": 0.1733,
+        "crash_20_pct": 0.0319,
+        "rally_15_pct": 0.1312
+      },
+      "trap_decoupled_noncrash": {
+        "n": 2739,
+        "wr": 0.594,
+        "mean": 0.0609,
+        "median": 0.0332,
+        "ex_csi300": 0.0384,
+        "ex_ew": -0.0003,
+        "payoff": 1.834,
+        "crash_10_pct": 0.1475,
+        "crash_20_pct": 0.0347,
+        "rally_15_pct": 0.2424
+      }
+    },
+    "B6_CONSUMER_AGRI": {
+      "baseline": {
+        "n": 83730,
+        "wr": 0.4288,
+        "mean": -0.0064,
+        "median": -0.0193,
+        "ex_csi300": -0.0074,
+        "ex_ew": -0.0097,
+        "payoff": 1.173,
+        "crash_10_pct": 0.2175,
+        "crash_20_pct": 0.0487,
+        "rally_15_pct": 0.0996
+      },
+      "sweetspot_coupled_lowpos": {
+        "n": 6054,
+        "wr": 0.4997,
+        "mean": 0.0114,
+        "median": -0.0001,
+        "ex_csi300": 0.0079,
+        "ex_ew": -0.0162,
+        "payoff": 1.283,
+        "crash_10_pct": 0.1563,
+        "crash_20_pct": 0.0274,
+        "rally_15_pct": 0.1093
+      },
+      "trap_decoupled_noncrash": {
+        "n": 1978,
+        "wr": 0.4924,
+        "mean": 0.0059,
+        "median": -0.0026,
+        "ex_csi300": 0.0144,
+        "ex_ew": -0.0311,
+        "payoff": 1.153,
+        "crash_10_pct": 0.2053,
+        "crash_20_pct": 0.0647,
+        "rally_15_pct": 0.132
+      }
+    },
+    "B7_FIN_VALUE_REIT": {
+      "baseline": {
+        "n": 56588,
+        "wr": 0.4152,
+        "mean": -0.0077,
+        "median": -0.0163,
+        "ex_csi300": -0.0091,
+        "ex_ew": -0.0108,
+        "payoff": 1.162,
+        "crash_10_pct": 0.1532,
+        "crash_20_pct": 0.0282,
+        "rally_15_pct": 0.0646
+      },
+      "sweetspot_coupled_lowpos": {
+        "n": 4759,
+        "wr": 0.4877,
+        "mean": 0.0039,
+        "median": -0.003,
+        "ex_csi300": -0.0066,
+        "ex_ew": -0.011,
+        "payoff": 1.17,
+        "crash_10_pct": 0.1118,
+        "crash_20_pct": 0.0166,
+        "rally_15_pct": 0.0691
+      },
+      "trap_decoupled_noncrash": {
+        "n": 693,
+        "wr": 0.3766,
+        "mean": -0.0139,
+        "median": -0.0271,
+        "ex_csi300": -0.0096,
+        "ex_ew": -0.0412,
+        "payoff": 1.244,
+        "crash_10_pct": 0.2208,
+        "crash_20_pct": 0.0548,
+        "rally_15_pct": 0.0837
+      }
+    }
+  },
+  "test2_breakout_120d_relay": {
+    "all_stocks_baseline": {
+      "h20": {
+        "n": 674606,
+        "wr": 0.4172,
+        "mean": -0.0069,
+        "median": -0.0225,
+        "ex_csi300": -0.0065,
+        "ex_ew": -0.009,
+        "payoff": 1.221,
+        "crash_10_pct": 0.2273,
+        "crash_20_pct": 0.0502,
+        "rally_15_pct": 0.1042
+      },
+      "h60": {
+        "n": 651993,
+        "wr": 0.3947,
+        "mean": -0.0114,
+        "median": -0.0453,
+        "ex_csi300": -0.015,
+        "ex_ew": -0.0199,
+        "payoff": 1.334,
+        "crash_10_pct": 0.3662,
+        "crash_20_pct": 0.16,
+        "rally_15_pct": 0.1696
+      }
+    },
+    "us_brk120_all_cn": {
+      "h20": {
+        "n": 147247,
+        "wr": 0.4013,
+        "mean": -0.0138,
+        "median": -0.0272,
+        "ex_csi300": -0.0144,
+        "ex_ew": -0.0066,
+        "payoff": 1.149,
+        "crash_10_pct": 0.2542,
+        "crash_20_pct": 0.0625,
+        "rally_15_pct": 0.1004
+      },
+      "h60": {
+        "n": 142633,
+        "wr": 0.362,
+        "mean": -0.0293,
+        "median": -0.0597,
+        "ex_csi300": -0.0367,
+        "ex_ew": -0.0186,
+        "payoff": 1.219,
+        "crash_10_pct": 0.401,
+        "crash_20_pct": 0.1784,
+        "rally_15_pct": 0.1472
+      }
+    },
+    "us_brk120_cn_low_lt30": {
+      "h20": {
+        "n": 38327,
+        "wr": 0.4255,
+        "mean": -0.0095,
+        "median": -0.0184,
+        "ex_csi300": -0.0154,
+        "ex_ew": -0.0027,
+        "payoff": 1.11,
+        "crash_10_pct": 0.2186,
+        "crash_20_pct": 0.0507,
+        "rally_15_pct": 0.0906
+      },
+      "h60": {
+        "n": 38232,
+        "wr": 0.3889,
+        "mean": -0.02,
+        "median": -0.0417,
+        "ex_csi300": -0.034,
+        "ex_ew": -0.0213,
+        "payoff": 1.191,
+        "crash_10_pct": 0.3508,
+        "crash_20_pct": 0.1409,
+        "rally_15_pct": 0.1429
+      }
+    },
+    "us_brk120_cn_mid_30_65": {
+      "h20": {
+        "n": 51455,
+        "wr": 0.3903,
+        "mean": -0.0162,
+        "median": -0.0295,
+        "ex_csi300": -0.0181,
+        "ex_ew": -0.0096,
+        "payoff": 1.13,
+        "crash_10_pct": 0.2485,
+        "crash_20_pct": 0.0529,
+        "rally_15_pct": 0.0912
+      },
+      "h60": {
+        "n": 49773,
+        "wr": 0.3471,
+        "mean": -0.0332,
+        "median": -0.065,
+        "ex_csi300": -0.0433,
+        "ex_ew": -0.022,
+        "payoff": 1.227,
+        "crash_10_pct": 0.4064,
+        "crash_20_pct": 0.1766,
+        "rally_15_pct": 0.1413
+      }
+    },
+    "us_brk120_cn_lowmid_x_vol13": {
+      "h20": {
+        "n": 11343,
+        "wr": 0.3927,
+        "mean": -0.0164,
+        "median": -0.0302,
+        "ex_csi300": -0.0198,
+        "ex_ew": -0.0221,
+        "payoff": 1.135,
+        "crash_10_pct": 0.263,
+        "crash_20_pct": 0.0653,
+        "rally_15_pct": 0.1
+      },
+      "h60": {
+        "n": 10950,
+        "wr": 0.3082,
+        "mean": -0.0505,
+        "median": -0.0845,
+        "ex_csi300": -0.0511,
+        "ex_ew": -0.0483,
+        "payoff": 1.193,
+        "crash_10_pct": 0.4599,
+        "crash_20_pct": 0.2106,
+        "rally_15_pct": 0.1279
+      }
+    },
+    "us_brk120_cn_crowded_gt80": {
+      "h20": {
+        "n": 34155,
+        "wr": 0.3931,
+        "mean": -0.0158,
+        "median": -0.0342,
+        "ex_csi300": -0.0104,
+        "ex_ew": -0.0072,
+        "payoff": 1.186,
+        "crash_10_pct": 0.2954,
+        "crash_20_pct": 0.0888,
+        "rally_15_pct": 0.1195
+      },
+      "h60": {
+        "n": 32837,
+        "wr": 0.3575,
+        "mean": -0.0321,
+        "median": -0.071,
+        "ex_csi300": -0.0307,
+        "ex_ew": -0.0131,
+        "payoff": 1.248,
+        "crash_10_pct": 0.4365,
+        "crash_20_pct": 0.2153,
+        "rally_15_pct": 0.1595
+      }
+    }
+  },
+  "test2_breakout_120d_by_bucket": {
+    "B1_TECH_SEMI": {
+      "us_brk120_low_lt35": {
+        "h20": {
+          "n": 17167,
+          "wr": 0.4298,
+          "mean": -0.0096,
+          "median": -0.0196,
+          "ex_csi300": -0.02,
+          "ex_ew": -0.0034,
+          "payoff": 1.106,
+          "crash_10_pct": 0.251,
+          "crash_20_pct": 0.0622,
+          "rally_15_pct": 0.1048
+        },
+        "h60": {
+          "n": 17135,
+          "wr": 0.3646,
+          "mean": -0.0293,
+          "median": -0.0594,
+          "ex_csi300": -0.0459,
+          "ex_ew": -0.0257,
+          "payoff": 1.2,
+          "crash_10_pct": 0.4023,
+          "crash_20_pct": 0.1756,
+          "rally_15_pct": 0.1478
+        }
+      },
+      "us_brk120_lowmid_vol": {
+        "h20": {
+          "n": 4644,
+          "wr": 0.407,
+          "mean": -0.0143,
+          "median": -0.0287,
+          "ex_csi300": -0.0243,
+          "ex_ew": -0.0242,
+          "payoff": 1.131,
+          "crash_10_pct": 0.2806,
+          "crash_20_pct": 0.073,
+          "rally_15_pct": 0.1102
+        },
+        "h60": {
+          "n": 4449,
+          "wr": 0.2846,
+          "mean": -0.0654,
+          "median": -0.1006,
+          "ex_csi300": -0.0656,
+          "ex_ew": -0.0578,
+          "payoff": 1.111,
+          "crash_10_pct": 0.5012,
+          "crash_20_pct": 0.2428,
+          "rally_15_pct": 0.1124
+        }
+      },
+      "us_brk120_crowded_gt80": {
+        "h20": {
+          "n": 11338,
+          "wr": 0.4058,
+          "mean": -0.0088,
+          "median": -0.0353,
+          "ex_csi300": -0.0056,
+          "ex_ew": -0.0043,
+          "payoff": 1.283,
+          "crash_10_pct": 0.3172,
+          "crash_20_pct": 0.105,
+          "rally_15_pct": 0.1485
+        },
+        "h60": {
+          "n": 10767,
+          "wr": 0.3283,
+          "mean": -0.0438,
+          "median": -0.0903,
+          "ex_csi300": -0.0364,
+          "ex_ew": -0.0253,
+          "payoff": 1.263,
+          "crash_10_pct": 0.4765,
+          "crash_20_pct": 0.2457,
+          "rally_15_pct": 0.1517
+        }
+      }
+    },
+    "B2_PHARMA_MED": {
+      "us_brk120_low_lt35": {
+        "h20": {
+          "n": 2183,
+          "wr": 0.4004,
+          "mean": -0.0238,
+          "median": -0.0273,
+          "ex_csi300": -0.032,
+          "ex_ew": -0.0006,
+          "payoff": 0.883,
+          "crash_10_pct": 0.2446,
+          "crash_20_pct": 0.0577,
+          "rally_15_pct": 0.066
+        },
+        "h60": {
+          "n": 2183,
+          "wr": 0.3784,
+          "mean": -0.0302,
+          "median": -0.0469,
+          "ex_csi300": -0.0397,
+          "ex_ew": -0.0282,
+          "payoff": 1.078,
+          "crash_10_pct": 0.3747,
+          "crash_20_pct": 0.148,
+          "rally_15_pct": 0.1315
+        }
+      },
+      "us_brk120_lowmid_vol": {
+        "h20": {
+          "n": 541,
+          "wr": 0.39,
+          "mean": -0.0171,
+          "median": -0.0306,
+          "ex_csi300": -0.0338,
+          "ex_ew": -0.0202,
+          "payoff": 1.111,
+          "crash_10_pct": 0.2329,
+          "crash_20_pct": 0.0684,
+          "rally_15_pct": 0.0924
+        },
+        "h60": {
+          "n": 541,
+          "wr": 0.3142,
+          "mean": -0.0474,
+          "median": -0.085,
+          "ex_csi300": -0.0595,
+          "ex_ew": -0.0391,
+          "payoff": 1.192,
+          "crash_10_pct": 0.4529,
+          "crash_20_pct": 0.1922,
+          "rally_15_pct": 0.1368
+        }
+      },
+      "us_brk120_crowded_gt80": {
+        "h20": {
+          "n": 1724,
+          "wr": 0.4652,
+          "mean": 0.0047,
+          "median": -0.0112,
+          "ex_csi300": 0.0045,
+          "ex_ew": 0.0044,
+          "payoff": 1.251,
+          "crash_10_pct": 0.2175,
+          "crash_20_pct": 0.0667,
+          "rally_15_pct": 0.1305
+        },
+        "h60": {
+          "n": 1724,
+          "wr": 0.5128,
+          "mean": 0.0427,
+          "median": 0.0075,
+          "ex_csi300": 0.0185,
+          "ex_ew": 0.0181,
+          "payoff": 1.611,
+          "crash_10_pct": 0.2558,
+          "crash_20_pct": 0.0969,
+          "rally_15_pct": 0.2448
+        }
+      }
+    },
+    "B3_NEW_ENERGY_GRID": {
+      "us_brk120_low_lt35": {
+        "h20": {
+          "n": 2251,
+          "wr": 0.4287,
+          "mean": -0.0089,
+          "median": -0.0187,
+          "ex_csi300": -0.013,
+          "ex_ew": -0.0141,
+          "payoff": 1.121,
+          "crash_10_pct": 0.2426,
+          "crash_20_pct": 0.0595,
+          "rally_15_pct": 0.1026
+        },
+        "h60": {
+          "n": 2209,
+          "wr": 0.3599,
+          "mean": -0.038,
+          "median": -0.0514,
+          "ex_csi300": -0.0358,
+          "ex_ew": -0.0371,
+          "payoff": 1.037,
+          "crash_10_pct": 0.3572,
+          "crash_20_pct": 0.1652,
+          "rally_15_pct": 0.1136
+        }
+      },
+      "us_brk120_lowmid_vol": {
+        "h20": {
+          "n": 807,
+          "wr": 0.4287,
+          "mean": -0.0019,
+          "median": -0.0253,
+          "ex_csi300": 0.001,
+          "ex_ew": -0.0154,
+          "payoff": 1.29,
+          "crash_10_pct": 0.2627,
+          "crash_20_pct": 0.0805,
+          "rally_15_pct": 0.145
+        },
+        "h60": {
+          "n": 726,
+          "wr": 0.2438,
+          "mean": -0.081,
+          "median": -0.112,
+          "ex_csi300": -0.0675,
+          "ex_ew": -0.0693,
+          "payoff": 1.102,
+          "crash_10_pct": 0.5331,
+          "crash_20_pct": 0.2493,
+          "rally_15_pct": 0.1006
+        }
+      },
+      "us_brk120_crowded_gt80": {
+        "h20": {
+          "n": 3663,
+          "wr": 0.409,
+          "mean": -0.013,
+          "median": -0.0296,
+          "ex_csi300": -0.0106,
+          "ex_ew": -0.0086,
+          "payoff": 1.169,
+          "crash_10_pct": 0.2948,
+          "crash_20_pct": 0.0898,
+          "rally_15_pct": 0.1289
+        },
+        "h60": {
+          "n": 3609,
+          "wr": 0.3497,
+          "mean": -0.0352,
+          "median": -0.079,
+          "ex_csi300": -0.0243,
+          "ex_ew": -0.0209,
+          "payoff": 1.244,
+          "crash_10_pct": 0.4508,
+          "crash_20_pct": 0.217,
+          "rally_15_pct": 0.1579
+        }
+      }
+    },
+    "B4_METALS_OIL_CHEM": {
+      "us_brk120_low_lt35": {
+        "h20": {
+          "n": 4809,
+          "wr": 0.3762,
+          "mean": -0.0267,
+          "median": -0.0344,
+          "ex_csi300": -0.0074,
+          "ex_ew": 0.0038,
+          "payoff": 0.951,
+          "crash_10_pct": 0.2728,
+          "crash_20_pct": 0.0584,
+          "rally_15_pct": 0.0742
+        },
+        "h60": {
+          "n": 4809,
+          "wr": 0.4042,
+          "mean": -0.0062,
+          "median": -0.0393,
+          "ex_csi300": 0.0155,
+          "ex_ew": 0.0078,
+          "payoff": 1.359,
+          "crash_10_pct": 0.3473,
+          "crash_20_pct": 0.1347,
+          "rally_15_pct": 0.1686
+        }
+      },
+      "us_brk120_lowmid_vol": {
+        "h20": {
+          "n": 1552,
+          "wr": 0.3299,
+          "mean": -0.0358,
+          "median": -0.0459,
+          "ex_csi300": -0.0214,
+          "ex_ew": -0.0161,
+          "payoff": 0.971,
+          "crash_10_pct": 0.3093,
+          "crash_20_pct": 0.0612,
+          "rally_15_pct": 0.0728
+        },
+        "h60": {
+          "n": 1552,
+          "wr": 0.317,
+          "mean": -0.0379,
+          "median": -0.0812,
+          "ex_csi300": -0.0095,
+          "ex_ew": -0.0206,
+          "payoff": 1.37,
+          "crash_10_pct": 0.451,
+          "crash_20_pct": 0.1997,
+          "rally_15_pct": 0.1437
+        }
+      },
+      "us_brk120_crowded_gt80": {
+        "h20": {
+          "n": 4197,
+          "wr": 0.3848,
+          "mean": -0.0126,
+          "median": -0.0338,
+          "ex_csi300": -0.0119,
+          "ex_ew": -0.0021,
+          "payoff": 1.283,
+          "crash_10_pct": 0.2781,
+          "crash_20_pct": 0.0667,
+          "rally_15_pct": 0.1201
+        },
+        "h60": {
+          "n": 4197,
+          "wr": 0.3715,
+          "mean": -0.0057,
+          "median": -0.0628,
+          "ex_csi300": 0.0028,
+          "ex_ew": 0.0144,
+          "payoff": 1.593,
+          "crash_10_pct": 0.4229,
+          "crash_20_pct": 0.1875,
+          "rally_15_pct": 0.1827
+        }
+      }
+    },
+    "B5_IND_DEFENSE_HOUSING": {
+      "us_brk120_low_lt35": {
+        "h20": {
+          "n": 9946,
+          "wr": 0.4159,
+          "mean": -0.0108,
+          "median": -0.0196,
+          "ex_csi300": -0.0192,
+          "ex_ew": -0.0068,
+          "payoff": 1.11,
+          "crash_10_pct": 0.2014,
+          "crash_20_pct": 0.0455,
+          "rally_15_pct": 0.0808
+        },
+        "h60": {
+          "n": 9861,
+          "wr": 0.3941,
+          "mean": -0.0207,
+          "median": -0.0366,
+          "ex_csi300": -0.0471,
+          "ex_ew": -0.0189,
+          "payoff": 1.129,
+          "crash_10_pct": 0.3285,
+          "crash_20_pct": 0.1244,
+          "rally_15_pct": 0.1231
+        }
+      },
+      "us_brk120_lowmid_vol": {
+        "h20": {
+          "n": 2814,
+          "wr": 0.4019,
+          "mean": -0.0139,
+          "median": -0.0284,
+          "ex_csi300": -0.0171,
+          "ex_ew": -0.0238,
+          "payoff": 1.132,
+          "crash_10_pct": 0.2381,
+          "crash_20_pct": 0.0576,
+          "rally_15_pct": 0.1009
+        },
+        "h60": {
+          "n": 2640,
+          "wr": 0.3333,
+          "mean": -0.0385,
+          "median": -0.0689,
+          "ex_csi300": -0.0577,
+          "ex_ew": -0.0434,
+          "payoff": 1.208,
+          "crash_10_pct": 0.4129,
+          "crash_20_pct": 0.172,
+          "rally_15_pct": 0.133
+        }
+      },
+      "us_brk120_crowded_gt80": {
+        "h20": {
+          "n": 7208,
+          "wr": 0.3409,
+          "mean": -0.0359,
+          "median": -0.048,
+          "ex_csi300": -0.0235,
+          "ex_ew": -0.0156,
+          "payoff": 1.025,
+          "crash_10_pct": 0.3319,
+          "crash_20_pct": 0.1025,
+          "rally_15_pct": 0.0878
+        },
+        "h60": {
+          "n": 6704,
+          "wr": 0.3368,
+          "mean": -0.046,
+          "median": -0.0797,
+          "ex_csi300": -0.0548,
+          "ex_ew": -0.0086,
+          "payoff": 1.166,
+          "crash_10_pct": 0.4529,
+          "crash_20_pct": 0.2376,
+          "rally_15_pct": 0.1465
+        }
+      }
+    },
+    "B6_CONSUMER_AGRI": {
+      "us_brk120_low_lt35": {
+        "h20": {
+          "n": 4192,
+          "wr": 0.4509,
+          "mean": -0.0059,
+          "median": -0.0108,
+          "ex_csi300": -0.0114,
+          "ex_ew": -0.0106,
+          "payoff": 1.074,
+          "crash_10_pct": 0.2028,
+          "crash_20_pct": 0.046,
+          "rally_15_pct": 0.0933
+        },
+        "h60": {
+          "n": 4192,
+          "wr": 0.3483,
+          "mean": -0.0433,
+          "median": -0.0582,
+          "ex_csi300": -0.0498,
+          "ex_ew": -0.0375,
+          "payoff": 0.998,
+          "crash_10_pct": 0.3948,
+          "crash_20_pct": 0.1577,
+          "rally_15_pct": 0.1193
+        }
+      },
+      "us_brk120_lowmid_vol": {
+        "h20": {
+          "n": 1166,
+          "wr": 0.3894,
+          "mean": -0.0202,
+          "median": -0.0298,
+          "ex_csi300": -0.0206,
+          "ex_ew": -0.0299,
+          "payoff": 1.069,
+          "crash_10_pct": 0.2736,
+          "crash_20_pct": 0.0695,
+          "rally_15_pct": 0.0909
+        },
+        "h60": {
+          "n": 1166,
+          "wr": 0.2959,
+          "mean": -0.0692,
+          "median": -0.0921,
+          "ex_csi300": -0.0579,
+          "ex_ew": -0.0641,
+          "payoff": 0.959,
+          "crash_10_pct": 0.4837,
+          "crash_20_pct": 0.2384,
+          "rally_15_pct": 0.1158
+        }
+      },
+      "us_brk120_crowded_gt80": {
+        "h20": {
+          "n": 4454,
+          "wr": 0.4124,
+          "mean": -0.0166,
+          "median": -0.0271,
+          "ex_csi300": -0.008,
+          "ex_ew": -0.0094,
+          "payoff": 1.05,
+          "crash_10_pct": 0.2696,
+          "crash_20_pct": 0.0748,
+          "rally_15_pct": 0.0992
+        },
+        "h60": {
+          "n": 4454,
+          "wr": 0.3509,
+          "mean": -0.0472,
+          "median": -0.0761,
+          "ex_csi300": -0.0419,
+          "ex_ew": -0.0208,
+          "payoff": 1.025,
+          "crash_10_pct": 0.4425,
+          "crash_20_pct": 0.2146,
+          "rally_15_pct": 0.1428
+        }
+      }
+    },
+    "B7_FIN_VALUE_REIT": {
+      "us_brk120_low_lt35": {
+        "h20": {
+          "n": 4571,
+          "wr": 0.4259,
+          "mean": 0.0057,
+          "median": -0.0134,
+          "ex_csi300": -0.001,
+          "ex_ew": 0.0045,
+          "payoff": 1.561,
+          "crash_10_pct": 0.103,
+          "crash_20_pct": 0.014,
+          "rally_15_pct": 0.0755
+        },
+        "h60": {
+          "n": 4567,
+          "wr": 0.4649,
+          "mean": 0.0209,
+          "median": -0.0104,
+          "ex_csi300": -0.0056,
+          "ex_ew": -0.0187,
+          "payoff": 1.611,
+          "crash_10_pct": 0.2087,
+          "crash_20_pct": 0.0556,
+          "rally_15_pct": 0.1675
+        }
+      },
+      "us_brk120_lowmid_vol": {
+        "h20": {
+          "n": 769,
+          "wr": 0.4031,
+          "mean": -0.0025,
+          "median": -0.0195,
+          "ex_csi300": -0.004,
+          "ex_ew": -0.0067,
+          "payoff": 1.393,
+          "crash_10_pct": 0.1313,
+          "crash_20_pct": 0.0143,
+          "rally_15_pct": 0.0689
+        },
+        "h60": {
+          "n": 764,
+          "wr": 0.4202,
+          "mean": 0.0256,
+          "median": -0.0282,
+          "ex_csi300": 0.005,
+          "ex_ew": -0.0229,
+          "payoff": 1.935,
+          "crash_10_pct": 0.2749,
+          "crash_20_pct": 0.0772,
+          "rally_15_pct": 0.1976
+        }
+      },
+      "us_brk120_crowded_gt80": {
+        "h20": {
+          "n": 1571,
+          "wr": 0.3927,
+          "mean": -0.0095,
+          "median": -0.0224,
+          "ex_csi300": -0.0035,
+          "ex_ew": -0.0055,
+          "payoff": 1.249,
+          "crash_10_pct": 0.1763,
+          "crash_20_pct": 0.0306,
+          "rally_15_pct": 0.0777
+        },
+        "h60": {
+          "n": 1382,
+          "wr": 0.4913,
+          "mean": 0.0101,
+          "median": -0.003,
+          "ex_csi300": -0.0141,
+          "ex_ew": -0.0173,
+          "payoff": 1.194,
+          "crash_10_pct": 0.2547,
+          "crash_20_pct": 0.0999,
+          "rally_15_pct": 0.1643
+        }
+      }
+    }
+  },
+  "test2_breakout_120d_by_era": {
+    "2016_2018": {
+      "baseline": {
+        "h20": {
+          "n": 161621,
+          "wr": 0.4066,
+          "mean": -0.0163,
+          "median": -0.0218,
+          "ex_csi300": -0.0171,
+          "ex_ew": -0.0061,
+          "payoff": 1.001,
+          "crash_10_pct": 0.206,
+          "crash_20_pct": 0.0424,
+          "rally_15_pct": 0.0687
+        },
+        "h60": {
+          "n": 161621,
+          "wr": 0.398,
+          "mean": -0.0244,
+          "median": -0.0392,
+          "ex_csi300": -0.0402,
+          "ex_ew": -0.0122,
+          "payoff": 1.065,
+          "crash_10_pct": 0.3419,
+          "crash_20_pct": 0.1427,
+          "rally_15_pct": 0.1392
+        }
+      },
+      "us_brk120_low_lt35": {
+        "h20": {
+          "n": 15932,
+          "wr": 0.4302,
+          "mean": -0.0168,
+          "median": -0.0146,
+          "ex_csi300": -0.0227,
+          "ex_ew": -0.0032,
+          "payoff": 0.873,
+          "crash_10_pct": 0.1941,
+          "crash_20_pct": 0.0453,
+          "rally_15_pct": 0.0554
+        },
+        "h60": {
+          "n": 15932,
+          "wr": 0.3751,
+          "mean": -0.039,
+          "median": -0.0429,
+          "ex_csi300": -0.0606,
+          "ex_ew": -0.0187,
+          "payoff": 0.872,
+          "crash_10_pct": 0.3473,
+          "crash_20_pct": 0.1346,
+          "rally_15_pct": 0.0998
+        }
+      },
+      "us_brk120_crowded_gt80": {
+        "h20": {
+          "n": 9727,
+          "wr": 0.39,
+          "mean": -0.0194,
+          "median": -0.0259,
+          "ex_csi300": -0.0247,
+          "ex_ew": -0.003,
+          "payoff": 0.997,
+          "crash_10_pct": 0.2087,
+          "crash_20_pct": 0.0425,
+          "rally_15_pct": 0.063
+        },
+        "h60": {
+          "n": 9727,
+          "wr": 0.3746,
+          "mean": -0.0386,
+          "median": -0.0492,
+          "ex_csi300": -0.0614,
+          "ex_ew": -0.0066,
+          "payoff": 0.956,
+          "crash_10_pct": 0.371,
+          "crash_20_pct": 0.1679,
+          "rally_15_pct": 0.1289
+        }
+      }
+    },
+    "2019_2021": {
+      "baseline": {
+        "h20": {
+          "n": 228317,
+          "wr": 0.4429,
+          "mean": 0.0033,
+          "median": -0.017,
+          "ex_csi300": -0.0036,
+          "ex_ew": -0.0073,
+          "payoff": 1.335,
+          "crash_10_pct": 0.2337,
+          "crash_20_pct": 0.0524,
+          "rally_15_pct": 0.1345
+        },
+        "h60": {
+          "n": 228317,
+          "wr": 0.4198,
+          "mean": 0.0099,
+          "median": -0.0373,
+          "ex_csi300": -0.0054,
+          "ex_ew": -0.0169,
+          "payoff": 1.543,
+          "crash_10_pct": 0.356,
+          "crash_20_pct": 0.1575,
+          "rally_15_pct": 0.2072
+        }
+      },
+      "us_brk120_low_lt35": {
+        "h20": {
+          "n": 15669,
+          "wr": 0.4227,
+          "mean": -0.0072,
+          "median": -0.0189,
+          "ex_csi300": -0.0147,
+          "ex_ew": -0.012,
+          "payoff": 1.173,
+          "crash_10_pct": 0.2066,
+          "crash_20_pct": 0.0394,
+          "rally_15_pct": 0.0937
+        },
+        "h60": {
+          "n": 15669,
+          "wr": 0.3973,
+          "mean": -0.0113,
+          "median": -0.0388,
+          "ex_csi300": -0.0059,
+          "ex_ew": -0.0379,
+          "payoff": 1.304,
+          "crash_10_pct": 0.3391,
+          "crash_20_pct": 0.1359,
+          "rally_15_pct": 0.152
+        }
+      },
+      "us_brk120_crowded_gt80": {
+        "h20": {
+          "n": 16914,
+          "wr": 0.4072,
+          "mean": -0.0085,
+          "median": -0.0376,
+          "ex_csi300": 0.0008,
+          "ex_ew": -0.0003,
+          "payoff": 1.289,
+          "crash_10_pct": 0.335,
+          "crash_20_pct": 0.109,
+          "rally_15_pct": 0.1619
+        },
+        "h60": {
+          "n": 16914,
+          "wr": 0.3685,
+          "mean": -0.0167,
+          "median": -0.076,
+          "ex_csi300": -0.0085,
+          "ex_ew": -0.0066,
+          "payoff": 1.449,
+          "crash_10_pct": 0.4499,
+          "crash_20_pct": 0.228,
+          "rally_15_pct": 0.1924
+        }
+      }
+    },
+    "2022_2024": {
+      "baseline": {
+        "h20": {
+          "n": 284668,
+          "wr": 0.4027,
+          "mean": -0.0098,
+          "median": -0.0266,
+          "ex_csi300": -0.0027,
+          "ex_ew": -0.012,
+          "payoff": 1.227,
+          "crash_10_pct": 0.2343,
+          "crash_20_pct": 0.0528,
+          "rally_15_pct": 0.1
+        },
+        "h60": {
+          "n": 262055,
+          "wr": 0.3708,
+          "mean": -0.022,
+          "median": -0.0559,
+          "ex_csi300": -0.0078,
+          "ex_ew": -0.0272,
+          "payoff": 1.297,
+          "crash_10_pct": 0.3901,
+          "crash_20_pct": 0.1727,
+          "rally_15_pct": 0.1556
+        }
+      },
+      "us_brk120_low_lt35": {
+        "h20": {
+          "n": 13518,
+          "wr": 0.4086,
+          "mean": -0.0067,
+          "median": -0.029,
+          "ex_csi300": -0.0096,
+          "ex_ew": 0.0056,
+          "payoff": 1.293,
+          "crash_10_pct": 0.2734,
+          "crash_20_pct": 0.0725,
+          "rally_15_pct": 0.1272
+        },
+        "h60": {
+          "n": 13355,
+          "wr": 0.3805,
+          "mean": -0.0129,
+          "median": -0.0533,
+          "ex_csi300": -0.0388,
+          "ex_ew": -0.0063,
+          "payoff": 1.397,
+          "crash_10_pct": 0.3871,
+          "crash_20_pct": 0.1657,
+          "rally_15_pct": 0.179
+        }
+      },
+      "us_brk120_crowded_gt80": {
+        "h20": {
+          "n": 7514,
+          "wr": 0.3655,
+          "mean": -0.0277,
+          "median": -0.0419,
+          "ex_csi300": -0.0171,
+          "ex_ew": -0.028,
+          "payoff": 1.087,
+          "crash_10_pct": 0.3183,
+          "crash_20_pct": 0.1034,
+          "rally_15_pct": 0.0973
+        },
+        "h60": {
+          "n": 6196,
+          "wr": 0.3007,
+          "mean": -0.064,
+          "median": -0.1008,
+          "ex_csi300": -0.0433,
+          "ex_ew": -0.0413,
+          "payoff": 1.098,
+          "crash_10_pct": 0.5024,
+          "crash_20_pct": 0.2548,
+          "rally_15_pct": 0.1177
+        }
+      }
+    }
+  },
+  "test3_peak_reversal_exit": {
+    "held_all_short_dip_6pct": {
+      "base_h20": {
+        "n": 315449,
+        "wr": 0.3956,
+        "mean": -0.0125,
+        "median": -0.031,
+        "ex_csi300": -0.0081,
+        "ex_ew": -0.0108,
+        "payoff": 1.222,
+        "crash_10_pct": 0.269,
+        "crash_20_pct": 0.0666,
+        "rally_15_pct": 0.1107
+      },
+      "trig_h20": {
+        "n": 1862,
+        "wr": 0.5306,
+        "mean": 0.0433,
+        "median": 0.0123,
+        "ex_csi300": 0.0288,
+        "ex_ew": 0.0116,
+        "payoff": 1.755,
+        "crash_10_pct": 0.189,
+        "crash_20_pct": 0.0338,
+        "rally_15_pct": 0.2197
+      },
+      "base_h60": {
+        "n": 296147,
+        "wr": 0.3607,
+        "mean": -0.0264,
+        "median": -0.0651,
+        "ex_csi300": -0.0226,
+        "ex_ew": -0.0211,
+        "payoff": 1.305,
+        "crash_10_pct": 0.4175,
+        "crash_20_pct": 0.1953,
+        "rally_15_pct": 0.1607
+      },
+      "trig_h60": {
+        "n": 1862,
+        "wr": 0.4989,
+        "mean": 0.0451,
+        "median": -0.0008,
+        "ex_csi300": 0.0119,
+        "ex_ew": -0.0021,
+        "payoff": 1.633,
+        "crash_10_pct": 0.3174,
+        "crash_20_pct": 0.1337,
+        "rally_15_pct": 0.2787
+      },
+      "crash10_20d_lift_pp": -8.0,
+      "crash20_60d_lift_pp": -6.16,
+      "false_positive_rally15_60d": 0.2787
+    },
+    "held_all_struct_ma60_brk": {
+      "base_h20": {
+        "n": 315449,
+        "wr": 0.3956,
+        "mean": -0.0125,
+        "median": -0.031,
+        "ex_csi300": -0.0081,
+        "ex_ew": -0.0108,
+        "payoff": 1.222,
+        "crash_10_pct": 0.269,
+        "crash_20_pct": 0.0666,
+        "rally_15_pct": 0.1107
+      },
+      "trig_h20": {
+        "n": 13543,
+        "wr": 0.4519,
+        "mean": 0.0125,
+        "median": -0.017,
+        "ex_csi300": 0.0204,
+        "ex_ew": 0.007,
+        "payoff": 1.487,
+        "crash_10_pct": 0.2465,
+        "crash_20_pct": 0.0514,
+        "rally_15_pct": 0.1576
+      },
+      "base_h60": {
+        "n": 296147,
+        "wr": 0.3607,
+        "mean": -0.0264,
+        "median": -0.0651,
+        "ex_csi300": -0.0226,
+        "ex_ew": -0.0211,
+        "payoff": 1.305,
+        "crash_10_pct": 0.4175,
+        "crash_20_pct": 0.1953,
+        "rally_15_pct": 0.1607
+      },
+      "trig_h60": {
+        "n": 13543,
+        "wr": 0.4151,
+        "mean": 0.0122,
+        "median": -0.0402,
+        "ex_csi300": 0.0166,
+        "ex_ew": -0.0056,
+        "payoff": 1.61,
+        "crash_10_pct": 0.3682,
+        "crash_20_pct": 0.1544,
+        "rally_15_pct": 0.2088
+      },
+      "crash10_20d_lift_pp": -2.25,
+      "crash20_60d_lift_pp": -4.09,
+      "false_positive_rally15_60d": 0.2088
+    },
+    "held_cyclical_B4_struct_ma60_brk": {
+      "base_h20": {
+        "n": 47119,
+        "wr": 0.4047,
+        "mean": -0.0074,
+        "median": -0.0286,
+        "ex_csi300": -0.0028,
+        "ex_ew": -0.0044,
+        "payoff": 1.292,
+        "crash_10_pct": 0.266,
+        "crash_20_pct": 0.0618,
+        "rally_15_pct": 0.123
+      },
+      "trig_h20": {
+        "n": 4079,
+        "wr": 0.5722,
+        "mean": 0.0646,
+        "median": 0.0255,
+        "ex_csi300": 0.0683,
+        "ex_ew": 0.0385,
+        "payoff": 2.051,
+        "crash_10_pct": 0.1518,
+        "crash_20_pct": 0.0267,
+        "rally_15_pct": 0.2407
+      },
+      "base_h60": {
+        "n": 45114,
+        "wr": 0.3788,
+        "mean": -0.0096,
+        "median": -0.0574,
+        "ex_csi300": -0.006,
+        "ex_ew": -0.0048,
+        "payoff": 1.471,
+        "crash_10_pct": 0.4011,
+        "crash_20_pct": 0.1746,
+        "rally_15_pct": 0.1797
+      },
+      "trig_h60": {
+        "n": 4079,
+        "wr": 0.4508,
+        "mean": 0.0234,
+        "median": -0.0238,
+        "ex_csi300": 0.024,
+        "ex_ew": 0.0121,
+        "payoff": 1.574,
+        "crash_10_pct": 0.3425,
+        "crash_20_pct": 0.1444,
+        "rally_15_pct": 0.2221
+      },
+      "crash10_20d_lift_pp": -11.42,
+      "crash20_60d_lift_pp": -3.02,
+      "false_positive_rally15_60d": 0.2221
+    },
+    "held_cyclical_B4_cmd_struct_brk": {
+      "base_h20": {
+        "n": 47119,
+        "wr": 0.4047,
+        "mean": -0.0074,
+        "median": -0.0286,
+        "ex_csi300": -0.0028,
+        "ex_ew": -0.0044,
+        "payoff": 1.292,
+        "crash_10_pct": 0.266,
+        "crash_20_pct": 0.0618,
+        "rally_15_pct": 0.123
+      },
+      "trig_h20": {
+        "n": 1931,
+        "wr": 0.391,
+        "mean": -0.0096,
+        "median": -0.0343,
+        "ex_csi300": 0.0202,
+        "ex_ew": -0.0271,
+        "payoff": 1.325,
+        "crash_10_pct": 0.289,
+        "crash_20_pct": 0.0627,
+        "rally_15_pct": 0.1295
+      },
+      "base_h60": {
+        "n": 45114,
+        "wr": 0.3788,
+        "mean": -0.0096,
+        "median": -0.0574,
+        "ex_csi300": -0.006,
+        "ex_ew": -0.0048,
+        "payoff": 1.471,
+        "crash_10_pct": 0.4011,
+        "crash_20_pct": 0.1746,
+        "rally_15_pct": 0.1797
+      },
+      "trig_h60": {
+        "n": 1931,
+        "wr": 0.2688,
+        "mean": -0.0795,
+        "median": -0.1262,
+        "ex_csi300": 0.0156,
+        "ex_ew": -0.068,
+        "payoff": 1.079,
+        "crash_10_pct": 0.5552,
+        "crash_20_pct": 0.2993,
+        "rally_15_pct": 0.1082
+      },
+      "crash10_20d_lift_pp": 2.3,
+      "crash20_60d_lift_pp": 12.47,
+      "false_positive_rally15_60d": 0.1082
+    },
+    "held_growth_B123_struct_ma60_brk": {
+      "base_h20": {
+        "n": 135779,
+        "wr": 0.3955,
+        "mean": -0.0123,
+        "median": -0.0333,
+        "ex_csi300": -0.0075,
+        "ex_ew": -0.0116,
+        "payoff": 1.237,
+        "crash_10_pct": 0.2826,
+        "crash_20_pct": 0.0719,
+        "rally_15_pct": 0.1168
+      },
+      "trig_h20": {
+        "n": 5046,
+        "wr": 0.3815,
+        "mean": -0.02,
+        "median": -0.0372,
+        "ex_csi300": -0.0237,
+        "ex_ew": -0.0183,
+        "payoff": 1.123,
+        "crash_10_pct": 0.2943,
+        "crash_20_pct": 0.067,
+        "rally_15_pct": 0.1007
+      },
+      "base_h60": {
+        "n": 126580,
+        "wr": 0.3602,
+        "mean": -0.0276,
+        "median": -0.0697,
+        "ex_csi300": -0.0218,
+        "ex_ew": -0.0228,
+        "payoff": 1.308,
+        "crash_10_pct": 0.432,
+        "crash_20_pct": 0.2146,
+        "rally_15_pct": 0.167
+      },
+      "trig_h60": {
+        "n": 5046,
+        "wr": 0.3942,
+        "mean": 0.0138,
+        "median": -0.0517,
+        "ex_csi300": 0.0072,
+        "ex_ew": -0.0194,
+        "payoff": 1.77,
+        "crash_10_pct": 0.3936,
+        "crash_20_pct": 0.1694,
+        "rally_15_pct": 0.2206
+      },
+      "crash10_20d_lift_pp": 1.17,
+      "crash20_60d_lift_pp": -4.52,
+      "false_positive_rally15_60d": 0.2206
+    },
+    "held_mfg_cons_fin_B567_struct_ma60_brk": {
+      "base_h20": {
+        "n": 132551,
+        "wr": 0.3925,
+        "mean": -0.0146,
+        "median": -0.0297,
+        "ex_csi300": -0.0107,
+        "ex_ew": -0.0123,
+        "payoff": 1.178,
+        "crash_10_pct": 0.2561,
+        "crash_20_pct": 0.0629,
+        "rally_15_pct": 0.1001
+      },
+      "trig_h20": {
+        "n": 4418,
+        "wr": 0.4212,
+        "mean": 0.0016,
+        "median": -0.0308,
+        "ex_csi300": 0.0267,
+        "ex_ew": 0.0069,
+        "payoff": 1.41,
+        "crash_10_pct": 0.2795,
+        "crash_20_pct": 0.0564,
+        "rally_15_pct": 0.146
+      },
+      "base_h60": {
+        "n": 124453,
+        "wr": 0.3546,
+        "mean": -0.0313,
+        "median": -0.0637,
+        "ex_csi300": -0.0295,
+        "ex_ew": -0.0255,
+        "payoff": 1.239,
+        "crash_10_pct": 0.4088,
+        "crash_20_pct": 0.1832,
+        "rally_15_pct": 0.1474
+      },
+      "trig_h60": {
+        "n": 4418,
+        "wr": 0.4061,
+        "mean": -0.0001,
+        "median": -0.0414,
+        "ex_csi300": 0.0205,
+        "ex_ew": -0.006,
+        "payoff": 1.462,
+        "crash_10_pct": 0.3628,
+        "crash_20_pct": 0.1464,
+        "rally_15_pct": 0.1831
+      },
+      "crash10_20d_lift_pp": 2.34,
+      "crash20_60d_lift_pp": -3.68,
+      "false_positive_rally15_60d": 0.1831
+    },
+    "held_highpos70_struct_ma60_brk": {
+      "base_h20": {
+        "n": 315449,
+        "wr": 0.3956,
+        "mean": -0.0125,
+        "median": -0.031,
+        "ex_csi300": -0.0081,
+        "ex_ew": -0.0108,
+        "payoff": 1.222,
+        "crash_10_pct": 0.269,
+        "crash_20_pct": 0.0666,
+        "rally_15_pct": 0.1107
+      },
+      "trig_h20": {
+        "n": 8395,
+        "wr": 0.4656,
+        "mean": 0.0169,
+        "median": -0.0114,
+        "ex_csi300": 0.0271,
+        "ex_ew": 0.0101,
+        "payoff": 1.491,
+        "crash_10_pct": 0.249,
+        "crash_20_pct": 0.0621,
+        "rally_15_pct": 0.1711
+      },
+      "base_h60": {
+        "n": 296147,
+        "wr": 0.3607,
+        "mean": -0.0264,
+        "median": -0.0651,
+        "ex_csi300": -0.0226,
+        "ex_ew": -0.0211,
+        "payoff": 1.305,
+        "crash_10_pct": 0.4175,
+        "crash_20_pct": 0.1953,
+        "rally_15_pct": 0.1607
+      },
+      "trig_h60": {
+        "n": 8395,
+        "wr": 0.4142,
+        "mean": 0.0105,
+        "median": -0.0412,
+        "ex_csi300": 0.0195,
+        "ex_ew": -0.0045,
+        "payoff": 1.581,
+        "crash_10_pct": 0.3744,
+        "crash_20_pct": 0.1728,
+        "rally_15_pct": 0.2137
+      },
+      "crash10_20d_lift_pp": -2.0,
+      "crash20_60d_lift_pp": -2.25,
+      "false_positive_rally15_60d": 0.2137
+    }
+  },
+  "test4_misleading_failure_regimes": {
+    "A1_low_corr60_decoupled_all": {
+      "h20": {
+        "n": 24541,
+        "wr": 0.525,
+        "mean": 0.0277,
+        "median": 0.0078,
+        "ex_csi300": 0.0155,
+        "ex_ew": -0.0001,
+        "payoff": 1.465,
+        "crash_10_pct": 0.1835,
+        "crash_20_pct": 0.048,
+        "rally_15_pct": 0.1761
+      },
+      "h60": {
+        "n": 24475,
+        "wr": 0.4661,
+        "mean": 0.0083,
+        "median": -0.0142,
+        "ex_csi300": -0.0039,
+        "ex_ew": -0.0243,
+        "payoff": 1.274,
+        "crash_10_pct": 0.3044,
+        "crash_20_pct": 0.1267,
+        "rally_15_pct": 0.1958
+      }
+    },
+    "A2_low_corr60_decoupled_noncrash_csi_ge_m5pct": {
+      "h20": {
+        "n": 23813,
+        "wr": 0.5257,
+        "mean": 0.0281,
+        "median": 0.0081,
+        "ex_csi300": 0.0154,
+        "ex_ew": -0.0008,
+        "payoff": 1.469,
+        "crash_10_pct": 0.1839,
+        "crash_20_pct": 0.0488,
+        "rally_15_pct": 0.1781
+      },
+      "h60": {
+        "n": 23747,
+        "wr": 0.4646,
+        "mean": 0.0071,
+        "median": -0.0149,
+        "ex_csi300": -0.0039,
+        "ex_ew": -0.0257,
+        "payoff": 1.262,
+        "crash_10_pct": 0.3064,
+        "crash_20_pct": 0.1285,
+        "rally_15_pct": 0.1946
+      }
+    },
+    "B_cny_depreciation_ge150bps_AND_kweb_drop": {
+      "h20": {
+        "n": 54045,
+        "wr": 0.511,
+        "mean": 0.0179,
+        "median": 0.0027,
+        "ex_csi300": 0.0072,
+        "ex_ew": -0.012,
+        "payoff": 1.405,
+        "crash_10_pct": 0.1463,
+        "crash_20_pct": 0.0225,
+        "rally_15_pct": 0.1223
+      },
+      "h60": {
+        "n": 43761,
+        "wr": 0.4857,
+        "mean": 0.0231,
+        "median": -0.0052,
+        "ex_csi300": -0.0038,
+        "ex_ew": -0.027,
+        "payoff": 1.441,
+        "crash_10_pct": 0.2667,
+        "crash_20_pct": 0.1016,
+        "rally_15_pct": 0.1979
+      }
+    },
+    "C_crowded_high_pos_gt85_chasing_us_rally": {
+      "h20": {
+        "n": 20481,
+        "wr": 0.3872,
+        "mean": -0.016,
+        "median": -0.039,
+        "ex_csi300": -0.0169,
+        "ex_ew": -0.0154,
+        "payoff": 1.232,
+        "crash_10_pct": 0.3176,
+        "crash_20_pct": 0.0986,
+        "rally_15_pct": 0.1341
+      },
+      "h60": {
+        "n": 20201,
+        "wr": 0.394,
+        "mean": -0.008,
+        "median": -0.0569,
+        "ex_csi300": -0.0193,
+        "ex_ew": -0.0168,
+        "payoff": 1.416,
+        "crash_10_pct": 0.4151,
+        "crash_20_pct": 0.2115,
+        "rally_15_pct": 0.1989
+      }
+    },
+    "D1_us_spike_into_cn_high_open_ge2pct": {
+      "h20": {
+        "n": 2566,
+        "wr": 0.4489,
+        "mean": -0.003,
+        "median": -0.0189,
+        "ex_csi300": -0.0208,
+        "ex_ew": -0.0226,
+        "payoff": 1.173,
+        "crash_10_pct": 0.2907,
+        "crash_20_pct": 0.1013,
+        "rally_15_pct": 0.1543
+      },
+      "h60": {
+        "n": 2551,
+        "wr": 0.492,
+        "mean": 0.0353,
+        "median": -0.0065,
+        "ex_csi300": -0.0337,
+        "ex_ew": -0.039,
+        "payoff": 1.438,
+        "crash_10_pct": 0.3387,
+        "crash_20_pct": 0.1921,
+        "rally_15_pct": 0.2771
+      }
+    },
+    "D2_us_spike_into_cn_high_open_ge3pct": {
+      "h20": {
+        "n": 1114,
+        "wr": 0.4066,
+        "mean": -0.0213,
+        "median": -0.0393,
+        "ex_csi300": -0.0348,
+        "ex_ew": -0.037,
+        "payoff": 1.08,
+        "crash_10_pct": 0.3609,
+        "crash_20_pct": 0.1499,
+        "rally_15_pct": 0.1445
+      },
+      "h60": {
+        "n": 1102,
+        "wr": 0.4183,
+        "mean": -0.0055,
+        "median": -0.0526,
+        "ex_csi300": -0.0511,
+        "ex_ew": -0.0594,
+        "payoff": 1.323,
+        "crash_10_pct": 0.4229,
+        "crash_20_pct": 0.2414,
+        "rally_15_pct": 0.2405
+      }
+    },
+    "clean_coupled_aligned_control": {
+      "h20": {
+        "n": 31282,
+        "wr": 0.4527,
+        "mean": -0.0019,
+        "median": -0.0128,
+        "ex_csi300": -0.0003,
+        "ex_ew": -0.0027,
+        "payoff": 1.165,
+        "crash_10_pct": 0.2,
+        "crash_20_pct": 0.0472,
+        "rally_15_pct": 0.1084
+      },
+      "h60": {
+        "n": 30775,
+        "wr": 0.4578,
+        "mean": 0.0165,
+        "median": -0.018,
+        "ex_csi300": 0.01,
+        "ex_ew": -0.0061,
+        "payoff": 1.464,
+        "crash_10_pct": 0.3001,
+        "crash_20_pct": 0.1124,
+        "rally_15_pct": 0.1967
+      }
+    }
+  },
+  "single_factor_40_summary": {
+    "GLB_01": {
+      "name_zh": "美A对应行业20日原始剪刀差",
+      "signal_type": "scissors_lag",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0081,
+      "pooled_ic_60d": 0.025,
+      "pooled_ic_20d_raw_ret": 0.0302,
+      "cs_ic_20d_mean": 0.0302,
+      "q5_q1_spread_20d_excsi": -0.0053,
+      "q5_q1_spread_20d_raw": 0.0061,
+      "q5_q1_spread_60d_excsi": 0.0035,
+      "q5_q1_spread_60d_raw": 0.0527,
+      "top_quintile_wr_20d": 0.4577,
+      "bot_quintile_wr_20d": 0.4156,
+      "top_quintile_wr_60d": 0.4673,
+      "positive_ic_buckets_out_of_7": 3,
+      "positive_spread_buckets_out_of_7": 1,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": -0.0007,
+        "B2_PHARMA_MED": -0.0227,
+        "B3_NEW_ENERGY_GRID": -0.0001,
+        "B4_METALS_OIL_CHEM": 0.0143,
+        "B5_IND_DEFENSE_HOUSING": -0.0019,
+        "B6_CONSUMER_AGRI": 0.0179,
+        "B7_FIN_VALUE_REIT": 0.101
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": -0.0133,
+        "B2_PHARMA_MED": -0.0056,
+        "B3_NEW_ENERGY_GRID": -0.0046,
+        "B4_METALS_OIL_CHEM": -0.0015,
+        "B5_IND_DEFENSE_HOUSING": -0.0106,
+        "B6_CONSUMER_AGRI": -0.0012,
+        "B7_FIN_VALUE_REIT": 0.0281
+      }
+    },
+    "GLB_02": {
+      "name_zh": "美A对应行业60日原始剪刀差",
+      "signal_type": "scissors_lag",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0051,
+      "pooled_ic_60d": 0.0418,
+      "pooled_ic_20d_raw_ret": 0.0768,
+      "cs_ic_20d_mean": 0.0254,
+      "q5_q1_spread_20d_excsi": -0.0074,
+      "q5_q1_spread_20d_raw": 0.0228,
+      "q5_q1_spread_60d_excsi": 0.0165,
+      "q5_q1_spread_60d_raw": 0.0581,
+      "top_quintile_wr_20d": 0.4713,
+      "bot_quintile_wr_20d": 0.3827,
+      "top_quintile_wr_60d": 0.4612,
+      "positive_ic_buckets_out_of_7": 5,
+      "positive_spread_buckets_out_of_7": 2,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": -0.0231,
+        "B2_PHARMA_MED": 0.0084,
+        "B3_NEW_ENERGY_GRID": 0.0055,
+        "B4_METALS_OIL_CHEM": 0.049,
+        "B5_IND_DEFENSE_HOUSING": -0.0075,
+        "B6_CONSUMER_AGRI": 0.0119,
+        "B7_FIN_VALUE_REIT": 0.0463
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": -0.0176,
+        "B2_PHARMA_MED": -0.0018,
+        "B3_NEW_ENERGY_GRID": -0.0071,
+        "B4_METALS_OIL_CHEM": 0.0088,
+        "B5_IND_DEFENSE_HOUSING": -0.0058,
+        "B6_CONSUMER_AGRI": -0.0016,
+        "B7_FIN_VALUE_REIT": 0.0107
+      }
+    },
+    "GLB_03": {
+      "name_zh": "美A相对大盘超额收益剪刀差20日",
+      "signal_type": "scissors_lag",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0415,
+      "pooled_ic_60d": 0.0349,
+      "pooled_ic_20d_raw_ret": 0.0615,
+      "cs_ic_20d_mean": 0.0302,
+      "q5_q1_spread_20d_excsi": 0.0062,
+      "q5_q1_spread_20d_raw": 0.0173,
+      "q5_q1_spread_60d_excsi": 0.0095,
+      "q5_q1_spread_60d_raw": 0.0415,
+      "top_quintile_wr_20d": 0.4721,
+      "bot_quintile_wr_20d": 0.3965,
+      "top_quintile_wr_60d": 0.45,
+      "positive_ic_buckets_out_of_7": 7,
+      "positive_spread_buckets_out_of_7": 6,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0392,
+        "B2_PHARMA_MED": 0.0225,
+        "B3_NEW_ENERGY_GRID": 0.0597,
+        "B4_METALS_OIL_CHEM": 0.0242,
+        "B5_IND_DEFENSE_HOUSING": 0.0349,
+        "B6_CONSUMER_AGRI": 0.0639,
+        "B7_FIN_VALUE_REIT": 0.0627
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0024,
+        "B2_PHARMA_MED": 0.001,
+        "B3_NEW_ENERGY_GRID": 0.0118,
+        "B4_METALS_OIL_CHEM": -0.0025,
+        "B5_IND_DEFENSE_HOUSING": 0.0082,
+        "B6_CONSUMER_AGRI": 0.0142,
+        "B7_FIN_VALUE_REIT": 0.0117
+      }
+    },
+    "GLB_04": {
+      "name_zh": "跨市场超额剪刀差250日滚动Z分数",
+      "signal_type": "scissors_lag",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0348,
+      "pooled_ic_60d": 0.0395,
+      "pooled_ic_20d_raw_ret": 0.0483,
+      "cs_ic_20d_mean": 0.0272,
+      "q5_q1_spread_20d_excsi": 0.0026,
+      "q5_q1_spread_20d_raw": 0.0141,
+      "q5_q1_spread_60d_excsi": 0.0087,
+      "q5_q1_spread_60d_raw": 0.039,
+      "top_quintile_wr_20d": 0.4728,
+      "bot_quintile_wr_20d": 0.3991,
+      "top_quintile_wr_60d": 0.4548,
+      "positive_ic_buckets_out_of_7": 7,
+      "positive_spread_buckets_out_of_7": 5,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0325,
+        "B2_PHARMA_MED": 0.0208,
+        "B3_NEW_ENERGY_GRID": 0.0566,
+        "B4_METALS_OIL_CHEM": 0.0138,
+        "B5_IND_DEFENSE_HOUSING": 0.023,
+        "B6_CONSUMER_AGRI": 0.0627,
+        "B7_FIN_VALUE_REIT": 0.0544
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0001,
+        "B2_PHARMA_MED": -0.0012,
+        "B3_NEW_ENERGY_GRID": 0.0038,
+        "B4_METALS_OIL_CHEM": -0.002,
+        "B5_IND_DEFENSE_HOUSING": 0.0016,
+        "B6_CONSUMER_AGRI": 0.0122,
+        "B7_FIN_VALUE_REIT": 0.0086
+      }
+    },
+    "GLB_05": {
+      "name_zh": "海外行业超额与A股个股滞涨剪刀差20日",
+      "signal_type": "scissors_lag",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0697,
+      "pooled_ic_60d": 0.0587,
+      "pooled_ic_20d_raw_ret": 0.0718,
+      "cs_ic_20d_mean": 0.0743,
+      "q5_q1_spread_20d_excsi": 0.0169,
+      "q5_q1_spread_20d_raw": 0.0218,
+      "q5_q1_spread_60d_excsi": 0.0197,
+      "q5_q1_spread_60d_raw": 0.0366,
+      "top_quintile_wr_20d": 0.4562,
+      "bot_quintile_wr_20d": 0.3783,
+      "top_quintile_wr_60d": 0.4313,
+      "positive_ic_buckets_out_of_7": 7,
+      "positive_spread_buckets_out_of_7": 6,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0759,
+        "B2_PHARMA_MED": 0.0581,
+        "B3_NEW_ENERGY_GRID": 0.0798,
+        "B4_METALS_OIL_CHEM": 0.0291,
+        "B5_IND_DEFENSE_HOUSING": 0.0755,
+        "B6_CONSUMER_AGRI": 0.0876,
+        "B7_FIN_VALUE_REIT": 0.0859
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.019,
+        "B2_PHARMA_MED": 0.0156,
+        "B3_NEW_ENERGY_GRID": 0.0224,
+        "B4_METALS_OIL_CHEM": -0.0011,
+        "B5_IND_DEFENSE_HOUSING": 0.0199,
+        "B6_CONSUMER_AGRI": 0.0238,
+        "B7_FIN_VALUE_REIT": 0.0236
+      }
+    },
+    "GLB_06": {
+      "name_zh": "正相关性门控映射剪刀差",
+      "signal_type": "scissors_lag",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0274,
+      "pooled_ic_60d": 0.0305,
+      "pooled_ic_20d_raw_ret": 0.0461,
+      "cs_ic_20d_mean": 0.0082,
+      "q5_q1_spread_20d_excsi": 0.0033,
+      "q5_q1_spread_20d_raw": 0.0125,
+      "q5_q1_spread_60d_excsi": 0.0152,
+      "q5_q1_spread_60d_raw": 0.0458,
+      "top_quintile_wr_20d": 0.4523,
+      "bot_quintile_wr_20d": 0.3937,
+      "top_quintile_wr_60d": 0.4503,
+      "positive_ic_buckets_out_of_7": 7,
+      "positive_spread_buckets_out_of_7": 4,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0101,
+        "B2_PHARMA_MED": 0.0517,
+        "B3_NEW_ENERGY_GRID": 0.062,
+        "B4_METALS_OIL_CHEM": 0.0049,
+        "B5_IND_DEFENSE_HOUSING": 0.0084,
+        "B6_CONSUMER_AGRI": 0.0435,
+        "B7_FIN_VALUE_REIT": 0.0645
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": -0.0,
+        "B2_PHARMA_MED": 0.0196,
+        "B3_NEW_ENERGY_GRID": 0.0141,
+        "B4_METALS_OIL_CHEM": -0.0091,
+        "B5_IND_DEFENSE_HOUSING": -0.0004,
+        "B6_CONSUMER_AGRI": 0.0119,
+        "B7_FIN_VALUE_REIT": 0.0147
+      }
+    },
+    "GLB_07": {
+      "name_zh": "低位滞涨加权映射剪刀差",
+      "signal_type": "scissors_lag",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0338,
+      "pooled_ic_60d": 0.0248,
+      "pooled_ic_20d_raw_ret": 0.0531,
+      "cs_ic_20d_mean": 0.0202,
+      "q5_q1_spread_20d_excsi": 0.0081,
+      "q5_q1_spread_20d_raw": 0.0188,
+      "q5_q1_spread_60d_excsi": 0.0086,
+      "q5_q1_spread_60d_raw": 0.0362,
+      "top_quintile_wr_20d": 0.48,
+      "bot_quintile_wr_20d": 0.4015,
+      "top_quintile_wr_60d": 0.4629,
+      "positive_ic_buckets_out_of_7": 7,
+      "positive_spread_buckets_out_of_7": 7,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0299,
+        "B2_PHARMA_MED": 0.0093,
+        "B3_NEW_ENERGY_GRID": 0.0484,
+        "B4_METALS_OIL_CHEM": 0.0238,
+        "B5_IND_DEFENSE_HOUSING": 0.0292,
+        "B6_CONSUMER_AGRI": 0.0558,
+        "B7_FIN_VALUE_REIT": 0.0562
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0041,
+        "B2_PHARMA_MED": 0.0032,
+        "B3_NEW_ENERGY_GRID": 0.0142,
+        "B4_METALS_OIL_CHEM": 0.0018,
+        "B5_IND_DEFENSE_HOUSING": 0.009,
+        "B6_CONSUMER_AGRI": 0.0144,
+        "B7_FIN_VALUE_REIT": 0.0124
+      }
+    },
+    "GLB_08": {
+      "name_zh": "海外与A股7大行业桶20日横截面排位差",
+      "signal_type": "scissors_lag",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0099,
+      "pooled_ic_60d": 0.0069,
+      "pooled_ic_20d_raw_ret": 0.0107,
+      "cs_ic_20d_mean": 0.0155,
+      "q5_q1_spread_20d_excsi": -0.001,
+      "q5_q1_spread_20d_raw": 0.0014,
+      "q5_q1_spread_60d_excsi": -0.0029,
+      "q5_q1_spread_60d_raw": 0.004,
+      "top_quintile_wr_20d": 0.4291,
+      "bot_quintile_wr_20d": 0.4192,
+      "top_quintile_wr_60d": 0.4102,
+      "positive_ic_buckets_out_of_7": 4,
+      "positive_spread_buckets_out_of_7": 4,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": -0.0041,
+        "B2_PHARMA_MED": 0.0014,
+        "B3_NEW_ENERGY_GRID": 0.0221,
+        "B4_METALS_OIL_CHEM": -0.0231,
+        "B5_IND_DEFENSE_HOUSING": -0.0024,
+        "B6_CONSUMER_AGRI": 0.0675,
+        "B7_FIN_VALUE_REIT": 0.0745
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": -0.0057,
+        "B2_PHARMA_MED": 0.0017,
+        "B3_NEW_ENERGY_GRID": 0.0127,
+        "B4_METALS_OIL_CHEM": -0.0224,
+        "B5_IND_DEFENSE_HOUSING": -0.0046,
+        "B6_CONSUMER_AGRI": 0.0162,
+        "B7_FIN_VALUE_REIT": 0.0212
+      }
+    },
+    "GLB_09": {
+      "name_zh": "海外对应行业桶120日高点逼近度(孤立追高反转)",
+      "signal_type": "breakout_120d_relay",
+      "direction": -1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0624,
+      "pooled_ic_60d": 0.0885,
+      "pooled_ic_20d_raw_ret": 0.0544,
+      "cs_ic_20d_mean": 0.0038,
+      "q5_q1_spread_20d_excsi": 0.0177,
+      "q5_q1_spread_20d_raw": 0.0181,
+      "q5_q1_spread_60d_excsi": 0.0469,
+      "q5_q1_spread_60d_raw": 0.0564,
+      "top_quintile_wr_20d": 0.446,
+      "bot_quintile_wr_20d": 0.3828,
+      "top_quintile_wr_60d": 0.4607,
+      "positive_ic_buckets_out_of_7": 7,
+      "positive_spread_buckets_out_of_7": 7,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0765,
+        "B2_PHARMA_MED": 0.0728,
+        "B3_NEW_ENERGY_GRID": 0.0654,
+        "B4_METALS_OIL_CHEM": 0.0438,
+        "B5_IND_DEFENSE_HOUSING": 0.0815,
+        "B6_CONSUMER_AGRI": 0.0624,
+        "B7_FIN_VALUE_REIT": 0.001
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.014,
+        "B2_PHARMA_MED": 0.0254,
+        "B3_NEW_ENERGY_GRID": 0.0136,
+        "B4_METALS_OIL_CHEM": 0.0221,
+        "B5_IND_DEFENSE_HOUSING": 0.0315,
+        "B6_CONSUMER_AGRI": 0.0278,
+        "B7_FIN_VALUE_REIT": 0.0022
+      }
+    },
+    "GLB_10": {
+      "name_zh": "海外行业桶内创120日新高ETF扩散比例(过热警报)",
+      "signal_type": "breakout_120d_relay",
+      "direction": -1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0716,
+      "pooled_ic_60d": 0.0923,
+      "pooled_ic_20d_raw_ret": 0.058,
+      "cs_ic_20d_mean": 0.015,
+      "q5_q1_spread_20d_excsi": 0.0215,
+      "q5_q1_spread_20d_raw": 0.0193,
+      "q5_q1_spread_60d_excsi": 0.0498,
+      "q5_q1_spread_60d_raw": 0.0431,
+      "top_quintile_wr_20d": 0.4407,
+      "bot_quintile_wr_20d": 0.3848,
+      "top_quintile_wr_60d": 0.4258,
+      "positive_ic_buckets_out_of_7": 7,
+      "positive_spread_buckets_out_of_7": 6,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0897,
+        "B2_PHARMA_MED": 0.0747,
+        "B3_NEW_ENERGY_GRID": 0.0885,
+        "B4_METALS_OIL_CHEM": 0.0494,
+        "B5_IND_DEFENSE_HOUSING": 0.0844,
+        "B6_CONSUMER_AGRI": 0.0699,
+        "B7_FIN_VALUE_REIT": 0.0018
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.026,
+        "B2_PHARMA_MED": 0.0169,
+        "B3_NEW_ENERGY_GRID": 0.0231,
+        "B4_METALS_OIL_CHEM": 0.0139,
+        "B5_IND_DEFENSE_HOUSING": 0.0293,
+        "B6_CONSUMER_AGRI": 0.019,
+        "B7_FIN_VALUE_REIT": -0.0009
+      }
+    },
+    "GLB_11": {
+      "name_zh": "海外120日新高强度与A股个股低位共振",
+      "signal_type": "breakout_120d_relay",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0518,
+      "pooled_ic_60d": 0.0576,
+      "pooled_ic_20d_raw_ret": 0.0688,
+      "cs_ic_20d_mean": 0.0422,
+      "q5_q1_spread_20d_excsi": 0.0066,
+      "q5_q1_spread_20d_raw": 0.0168,
+      "q5_q1_spread_60d_excsi": 0.0152,
+      "q5_q1_spread_60d_raw": 0.033,
+      "top_quintile_wr_20d": 0.4566,
+      "bot_quintile_wr_20d": 0.3935,
+      "top_quintile_wr_60d": 0.4402,
+      "positive_ic_buckets_out_of_7": 7,
+      "positive_spread_buckets_out_of_7": 7,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0581,
+        "B2_PHARMA_MED": 0.0295,
+        "B3_NEW_ENERGY_GRID": 0.0417,
+        "B4_METALS_OIL_CHEM": 0.0549,
+        "B5_IND_DEFENSE_HOUSING": 0.0566,
+        "B6_CONSUMER_AGRI": 0.0455,
+        "B7_FIN_VALUE_REIT": 0.0601
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0063,
+        "B2_PHARMA_MED": 0.0016,
+        "B3_NEW_ENERGY_GRID": 0.0031,
+        "B4_METALS_OIL_CHEM": 0.0034,
+        "B5_IND_DEFENSE_HOUSING": 0.0102,
+        "B6_CONSUMER_AGRI": 0.0064,
+        "B7_FIN_VALUE_REIT": 0.011
+      }
+    },
+    "GLB_12": {
+      "name_zh": "海外120日新高与A股低位放量启动接力",
+      "signal_type": "breakout_120d_relay",
+      "direction": 1,
+      "n_stock_days_20d": 674192,
+      "n_stock_days_60d": 651583,
+      "pooled_ic_20d": 0.0471,
+      "pooled_ic_60d": 0.0418,
+      "pooled_ic_20d_raw_ret": 0.0612,
+      "cs_ic_20d_mean": 0.0205,
+      "q5_q1_spread_20d_excsi": 0.0072,
+      "q5_q1_spread_20d_raw": 0.0173,
+      "q5_q1_spread_60d_excsi": 0.0095,
+      "q5_q1_spread_60d_raw": 0.0218,
+      "top_quintile_wr_20d": 0.4532,
+      "bot_quintile_wr_20d": 0.3919,
+      "top_quintile_wr_60d": 0.4148,
+      "positive_ic_buckets_out_of_7": 7,
+      "positive_spread_buckets_out_of_7": 7,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0574,
+        "B2_PHARMA_MED": 0.0157,
+        "B3_NEW_ENERGY_GRID": 0.0388,
+        "B4_METALS_OIL_CHEM": 0.0558,
+        "B5_IND_DEFENSE_HOUSING": 0.0518,
+        "B6_CONSUMER_AGRI": 0.0287,
+        "B7_FIN_VALUE_REIT": 0.0594
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0113,
+        "B2_PHARMA_MED": 0.0006,
+        "B3_NEW_ENERGY_GRID": 0.0063,
+        "B4_METALS_OIL_CHEM": 0.0045,
+        "B5_IND_DEFENSE_HOUSING": 0.0097,
+        "B6_CONSUMER_AGRI": 0.0018,
+        "B7_FIN_VALUE_REIT": 0.0098
+      }
+    },
+    "GLB_13": {
+      "name_zh": "海外对应行业桶MA20与MA60多头扩张度(过伸反转)",
+      "signal_type": "breakout_120d_relay",
+      "direction": -1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0637,
+      "pooled_ic_60d": 0.0596,
+      "pooled_ic_20d_raw_ret": 0.0239,
+      "cs_ic_20d_mean": 0.0097,
+      "q5_q1_spread_20d_excsi": 0.0205,
+      "q5_q1_spread_20d_raw": 0.0069,
+      "q5_q1_spread_60d_excsi": 0.0199,
+      "q5_q1_spread_60d_raw": 0.0161,
+      "top_quintile_wr_20d": 0.4465,
+      "bot_quintile_wr_20d": 0.4211,
+      "top_quintile_wr_60d": 0.4435,
+      "positive_ic_buckets_out_of_7": 7,
+      "positive_spread_buckets_out_of_7": 7,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0979,
+        "B2_PHARMA_MED": 0.096,
+        "B3_NEW_ENERGY_GRID": 0.0518,
+        "B4_METALS_OIL_CHEM": 0.0077,
+        "B5_IND_DEFENSE_HOUSING": 0.0894,
+        "B6_CONSUMER_AGRI": 0.0294,
+        "B7_FIN_VALUE_REIT": 0.0365
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0445,
+        "B2_PHARMA_MED": 0.0209,
+        "B3_NEW_ENERGY_GRID": 0.0075,
+        "B4_METALS_OIL_CHEM": 0.0032,
+        "B5_IND_DEFENSE_HOUSING": 0.0411,
+        "B6_CONSUMER_AGRI": 0.0035,
+        "B7_FIN_VALUE_REIT": 0.0071
+      }
+    },
+    "GLB_14": {
+      "name_zh": "海外行业桶相对SPY的60日强弱突破(过热警报)",
+      "signal_type": "breakout_120d_relay",
+      "direction": -1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0399,
+      "pooled_ic_60d": 0.0634,
+      "pooled_ic_20d_raw_ret": 0.0064,
+      "cs_ic_20d_mean": 0.0101,
+      "q5_q1_spread_20d_excsi": 0.0127,
+      "q5_q1_spread_20d_raw": 0.0049,
+      "q5_q1_spread_60d_excsi": 0.038,
+      "q5_q1_spread_60d_raw": 0.0271,
+      "top_quintile_wr_20d": 0.4284,
+      "bot_quintile_wr_20d": 0.4195,
+      "top_quintile_wr_60d": 0.4278,
+      "positive_ic_buckets_out_of_7": 6,
+      "positive_spread_buckets_out_of_7": 5,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0517,
+        "B2_PHARMA_MED": 0.0482,
+        "B3_NEW_ENERGY_GRID": 0.0074,
+        "B4_METALS_OIL_CHEM": 0.0339,
+        "B5_IND_DEFENSE_HOUSING": 0.0846,
+        "B6_CONSUMER_AGRI": 0.0131,
+        "B7_FIN_VALUE_REIT": -0.0152
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.02,
+        "B2_PHARMA_MED": 0.0122,
+        "B3_NEW_ENERGY_GRID": -0.0055,
+        "B4_METALS_OIL_CHEM": 0.0165,
+        "B5_IND_DEFENSE_HOUSING": 0.0355,
+        "B6_CONSUMER_AGRI": 0.0047,
+        "B7_FIN_VALUE_REIT": -0.0095
+      }
+    },
+    "GLB_15": {
+      "name_zh": "海外行业桶内站上MA20且跑赢SPY的成分广度(过热)",
+      "signal_type": "breakout_120d_relay",
+      "direction": -1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.032,
+      "pooled_ic_60d": 0.0436,
+      "pooled_ic_20d_raw_ret": 0.0178,
+      "cs_ic_20d_mean": 0.0064,
+      "q5_q1_spread_20d_excsi": 0.0113,
+      "q5_q1_spread_20d_raw": 0.0072,
+      "q5_q1_spread_60d_excsi": 0.0205,
+      "q5_q1_spread_60d_raw": 0.0093,
+      "top_quintile_wr_20d": 0.4403,
+      "bot_quintile_wr_20d": 0.4152,
+      "top_quintile_wr_60d": 0.4141,
+      "positive_ic_buckets_out_of_7": 5,
+      "positive_spread_buckets_out_of_7": 4,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0102,
+        "B2_PHARMA_MED": 0.0641,
+        "B3_NEW_ENERGY_GRID": 0.038,
+        "B4_METALS_OIL_CHEM": 0.0498,
+        "B5_IND_DEFENSE_HOUSING": 0.0685,
+        "B6_CONSUMER_AGRI": -0.0105,
+        "B7_FIN_VALUE_REIT": -0.0483
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": -0.0055,
+        "B2_PHARMA_MED": 0.0159,
+        "B3_NEW_ENERGY_GRID": 0.0092,
+        "B4_METALS_OIL_CHEM": 0.0143,
+        "B5_IND_DEFENSE_HOUSING": 0.0233,
+        "B6_CONSUMER_AGRI": -0.0028,
+        "B7_FIN_VALUE_REIT": -0.0152
+      }
+    },
+    "GLB_16": {
+      "name_zh": "海外趋势温和向上叠A股低位站上MA20启动",
+      "signal_type": "breakout_120d_relay",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": -0.0218,
+      "pooled_ic_60d": -0.0369,
+      "pooled_ic_20d_raw_ret": -0.0172,
+      "cs_ic_20d_mean": -0.0089,
+      "q5_q1_spread_20d_excsi": -0.0066,
+      "q5_q1_spread_20d_raw": -0.0051,
+      "q5_q1_spread_60d_excsi": -0.021,
+      "q5_q1_spread_60d_raw": -0.0272,
+      "top_quintile_wr_20d": 0.4038,
+      "bot_quintile_wr_20d": 0.4242,
+      "top_quintile_wr_60d": 0.3488,
+      "positive_ic_buckets_out_of_7": 1,
+      "positive_spread_buckets_out_of_7": 0,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": -0.0344,
+        "B2_PHARMA_MED": -0.0299,
+        "B3_NEW_ENERGY_GRID": -0.0093,
+        "B4_METALS_OIL_CHEM": -0.0063,
+        "B5_IND_DEFENSE_HOUSING": -0.0333,
+        "B6_CONSUMER_AGRI": -0.02,
+        "B7_FIN_VALUE_REIT": 0.0133
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": -0.0136,
+        "B2_PHARMA_MED": -0.0111,
+        "B3_NEW_ENERGY_GRID": -0.0012,
+        "B4_METALS_OIL_CHEM": -0.0033,
+        "B5_IND_DEFENSE_HOUSING": -0.0088,
+        "B6_CONSUMER_AGRI": -0.0059,
+        "B7_FIN_VALUE_REIT": -0.001
+      }
+    },
+    "GLB_17": {
+      "name_zh": "海外桶60日大涨后20日短线急洗6%幅度(均值回归)",
+      "signal_type": "peak_reversal_exit",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": -0.0086,
+      "pooled_ic_60d": -0.0135,
+      "pooled_ic_20d_raw_ret": 0.0019,
+      "cs_ic_20d_mean": 0.0184,
+      "q5_q1_spread_20d_excsi": -0.0003,
+      "q5_q1_spread_20d_raw": 0.0001,
+      "q5_q1_spread_60d_excsi": -0.0003,
+      "q5_q1_spread_60d_raw": 0.0007,
+      "top_quintile_wr_20d": 0.4172,
+      "bot_quintile_wr_20d": 0.4157,
+      "top_quintile_wr_60d": 0.3947,
+      "positive_ic_buckets_out_of_7": 3,
+      "positive_spread_buckets_out_of_7": 0,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": -0.0405,
+        "B2_PHARMA_MED": -0.0021,
+        "B3_NEW_ENERGY_GRID": -0.0097,
+        "B4_METALS_OIL_CHEM": 0.0265,
+        "B5_IND_DEFENSE_HOUSING": 0.005,
+        "B6_CONSUMER_AGRI": 0.0687,
+        "B7_FIN_VALUE_REIT": -0.0302
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0,
+        "B2_PHARMA_MED": 0.0,
+        "B3_NEW_ENERGY_GRID": 0.0,
+        "B4_METALS_OIL_CHEM": 0.0,
+        "B5_IND_DEFENSE_HOUSING": 0.0,
+        "B6_CONSUMER_AGRI": 0.0,
+        "B7_FIN_VALUE_REIT": 0.0
+      }
+    },
+    "GLB_18": {
+      "name_zh": "海外对应行业桶跌破MA20深度(短线超跌修复)",
+      "signal_type": "peak_reversal_exit",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0422,
+      "pooled_ic_60d": 0.0413,
+      "pooled_ic_20d_raw_ret": 0.0276,
+      "cs_ic_20d_mean": -0.0009,
+      "q5_q1_spread_20d_excsi": 0.0126,
+      "q5_q1_spread_20d_raw": 0.0096,
+      "q5_q1_spread_60d_excsi": 0.0236,
+      "q5_q1_spread_60d_raw": 0.0143,
+      "top_quintile_wr_20d": 0.446,
+      "bot_quintile_wr_20d": 0.4105,
+      "top_quintile_wr_60d": 0.4171,
+      "positive_ic_buckets_out_of_7": 6,
+      "positive_spread_buckets_out_of_7": 6,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0491,
+        "B2_PHARMA_MED": 0.0419,
+        "B3_NEW_ENERGY_GRID": 0.039,
+        "B4_METALS_OIL_CHEM": 0.0616,
+        "B5_IND_DEFENSE_HOUSING": 0.0472,
+        "B6_CONSUMER_AGRI": 0.0137,
+        "B7_FIN_VALUE_REIT": -0.0005
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0216,
+        "B2_PHARMA_MED": 0.0179,
+        "B3_NEW_ENERGY_GRID": 0.0155,
+        "B4_METALS_OIL_CHEM": 0.0189,
+        "B5_IND_DEFENSE_HOUSING": 0.0154,
+        "B6_CONSUMER_AGRI": 0.0033,
+        "B7_FIN_VALUE_REIT": -0.0076
+      }
+    },
+    "GLB_19": {
+      "name_zh": "海外桶跌破MA60且MA20死叉结构性破位深度",
+      "signal_type": "peak_reversal_exit",
+      "direction": -1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": -0.0446,
+      "pooled_ic_60d": -0.0425,
+      "pooled_ic_20d_raw_ret": -0.0303,
+      "cs_ic_20d_mean": -0.0153,
+      "q5_q1_spread_20d_excsi": -0.0162,
+      "q5_q1_spread_20d_raw": -0.0108,
+      "q5_q1_spread_60d_excsi": -0.0263,
+      "q5_q1_spread_60d_raw": -0.0244,
+      "top_quintile_wr_20d": 0.4101,
+      "bot_quintile_wr_20d": 0.45,
+      "top_quintile_wr_60d": 0.3832,
+      "positive_ic_buckets_out_of_7": 1,
+      "positive_spread_buckets_out_of_7": 0,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": -0.0455,
+        "B2_PHARMA_MED": -0.0976,
+        "B3_NEW_ENERGY_GRID": -0.0488,
+        "B4_METALS_OIL_CHEM": -0.0209,
+        "B5_IND_DEFENSE_HOUSING": -0.0672,
+        "B6_CONSUMER_AGRI": -0.0245,
+        "B7_FIN_VALUE_REIT": 0.0284
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0,
+        "B2_PHARMA_MED": -0.0349,
+        "B3_NEW_ENERGY_GRID": -0.0088,
+        "B4_METALS_OIL_CHEM": -0.0139,
+        "B5_IND_DEFENSE_HOUSING": -0.0297,
+        "B6_CONSUMER_AGRI": -0.0076,
+        "B7_FIN_VALUE_REIT": -0.0024
+      }
+    },
+    "GLB_20": {
+      "name_zh": "对应大宗商品锚60日涨后自20日峰短线回撤",
+      "signal_type": "peak_reversal_exit",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": -0.0109,
+      "pooled_ic_60d": -0.0047,
+      "pooled_ic_20d_raw_ret": -0.0115,
+      "cs_ic_20d_mean": 0.0132,
+      "q5_q1_spread_20d_excsi": -0.0009,
+      "q5_q1_spread_20d_raw": -0.0008,
+      "q5_q1_spread_60d_excsi": -0.0007,
+      "q5_q1_spread_60d_raw": 0.0014,
+      "top_quintile_wr_20d": 0.4172,
+      "bot_quintile_wr_20d": 0.4193,
+      "top_quintile_wr_60d": 0.3947,
+      "positive_ic_buckets_out_of_7": 2,
+      "positive_spread_buckets_out_of_7": 0,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": -0.0325,
+        "B2_PHARMA_MED": -0.0254,
+        "B3_NEW_ENERGY_GRID": -0.0166,
+        "B4_METALS_OIL_CHEM": 0.023,
+        "B5_IND_DEFENSE_HOUSING": -0.0155,
+        "B6_CONSUMER_AGRI": -0.0119,
+        "B7_FIN_VALUE_REIT": 0.0354
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0,
+        "B2_PHARMA_MED": 0.0,
+        "B3_NEW_ENERGY_GRID": 0.0,
+        "B4_METALS_OIL_CHEM": 0.0,
+        "B5_IND_DEFENSE_HOUSING": 0.0,
+        "B6_CONSUMER_AGRI": 0.0,
+        "B7_FIN_VALUE_REIT": 0.0
+      }
+    },
+    "GLB_21": {
+      "name_zh": "海外行业桶高换手脉冲阴跌派发强度",
+      "signal_type": "peak_reversal_exit",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0198,
+      "pooled_ic_60d": 0.0238,
+      "pooled_ic_20d_raw_ret": 0.0241,
+      "cs_ic_20d_mean": -0.009,
+      "q5_q1_spread_20d_excsi": 0.008,
+      "q5_q1_spread_20d_raw": 0.0096,
+      "q5_q1_spread_60d_excsi": 0.0133,
+      "q5_q1_spread_60d_raw": 0.017,
+      "top_quintile_wr_20d": 0.4458,
+      "bot_quintile_wr_20d": 0.4114,
+      "top_quintile_wr_60d": 0.4165,
+      "positive_ic_buckets_out_of_7": 6,
+      "positive_spread_buckets_out_of_7": 6,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0057,
+        "B2_PHARMA_MED": 0.0043,
+        "B3_NEW_ENERGY_GRID": 0.046,
+        "B4_METALS_OIL_CHEM": 0.0441,
+        "B5_IND_DEFENSE_HOUSING": 0.023,
+        "B6_CONSUMER_AGRI": 0.0206,
+        "B7_FIN_VALUE_REIT": -0.0047
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.003,
+        "B2_PHARMA_MED": 0.0082,
+        "B3_NEW_ENERGY_GRID": 0.0152,
+        "B4_METALS_OIL_CHEM": 0.0158,
+        "B5_IND_DEFENSE_HOUSING": 0.008,
+        "B6_CONSUMER_AGRI": 0.009,
+        "B7_FIN_VALUE_REIT": -0.0083
+      }
+    },
+    "GLB_22": {
+      "name_zh": "海外破MA60叠加A股高位双顶撤退风险",
+      "signal_type": "peak_reversal_exit",
+      "direction": -1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0034,
+      "pooled_ic_60d": 0.0094,
+      "pooled_ic_20d_raw_ret": 0.0112,
+      "cs_ic_20d_mean": 0.0141,
+      "q5_q1_spread_20d_excsi": -0.0004,
+      "q5_q1_spread_20d_raw": 0.0008,
+      "q5_q1_spread_60d_excsi": -0.0002,
+      "q5_q1_spread_60d_raw": 0.0018,
+      "top_quintile_wr_20d": 0.4196,
+      "bot_quintile_wr_20d": 0.4172,
+      "top_quintile_wr_60d": 0.3983,
+      "positive_ic_buckets_out_of_7": 3,
+      "positive_spread_buckets_out_of_7": 0,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": -0.0023,
+        "B2_PHARMA_MED": -0.0139,
+        "B3_NEW_ENERGY_GRID": 0.0123,
+        "B4_METALS_OIL_CHEM": -0.0156,
+        "B5_IND_DEFENSE_HOUSING": -0.0068,
+        "B6_CONSUMER_AGRI": 0.0127,
+        "B7_FIN_VALUE_REIT": 0.0645
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0,
+        "B2_PHARMA_MED": 0.0,
+        "B3_NEW_ENERGY_GRID": 0.0,
+        "B4_METALS_OIL_CHEM": 0.0,
+        "B5_IND_DEFENSE_HOUSING": 0.0,
+        "B6_CONSUMER_AGRI": 0.0,
+        "B7_FIN_VALUE_REIT": 0.0
+      }
+    },
+    "GLB_23": {
+      "name_zh": "全球铜金比20日走弱(避险切换与小盘相对超额)",
+      "signal_type": "peak_reversal_exit",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0483,
+      "pooled_ic_60d": 0.0544,
+      "pooled_ic_20d_raw_ret": 0.0373,
+      "cs_ic_20d_mean": null,
+      "q5_q1_spread_20d_excsi": 0.0139,
+      "q5_q1_spread_20d_raw": 0.0131,
+      "q5_q1_spread_60d_excsi": 0.0244,
+      "q5_q1_spread_60d_raw": 0.0368,
+      "top_quintile_wr_20d": 0.4457,
+      "bot_quintile_wr_20d": 0.4071,
+      "top_quintile_wr_60d": 0.4304,
+      "positive_ic_buckets_out_of_7": 7,
+      "positive_spread_buckets_out_of_7": 6,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0801,
+        "B2_PHARMA_MED": 0.044,
+        "B3_NEW_ENERGY_GRID": 0.0517,
+        "B4_METALS_OIL_CHEM": 0.0197,
+        "B5_IND_DEFENSE_HOUSING": 0.0522,
+        "B6_CONSUMER_AGRI": 0.022,
+        "B7_FIN_VALUE_REIT": 0.0256
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.028,
+        "B2_PHARMA_MED": 0.0042,
+        "B3_NEW_ENERGY_GRID": 0.0175,
+        "B4_METALS_OIL_CHEM": 0.0058,
+        "B5_IND_DEFENSE_HOUSING": 0.0172,
+        "B6_CONSUMER_AGRI": 0.0101,
+        "B7_FIN_VALUE_REIT": -0.0011
+      }
+    },
+    "GLB_24": {
+      "name_zh": "海外桶内跌破MA20成分占比20日急升广度坍塌",
+      "signal_type": "peak_reversal_exit",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0052,
+      "pooled_ic_60d": 0.0114,
+      "pooled_ic_20d_raw_ret": 0.0063,
+      "cs_ic_20d_mean": -0.0099,
+      "q5_q1_spread_20d_excsi": 0.0032,
+      "q5_q1_spread_20d_raw": -0.0002,
+      "q5_q1_spread_60d_excsi": 0.0106,
+      "q5_q1_spread_60d_raw": -0.0016,
+      "top_quintile_wr_20d": 0.4283,
+      "bot_quintile_wr_20d": 0.4248,
+      "top_quintile_wr_60d": 0.4041,
+      "positive_ic_buckets_out_of_7": 4,
+      "positive_spread_buckets_out_of_7": 3,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0071,
+        "B2_PHARMA_MED": 0.0172,
+        "B3_NEW_ENERGY_GRID": 0.0078,
+        "B4_METALS_OIL_CHEM": 0.0384,
+        "B5_IND_DEFENSE_HOUSING": -0.0037,
+        "B6_CONSUMER_AGRI": -0.0121,
+        "B7_FIN_VALUE_REIT": -0.0467
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0075,
+        "B2_PHARMA_MED": 0.0035,
+        "B3_NEW_ENERGY_GRID": -0.0043,
+        "B4_METALS_OIL_CHEM": 0.0231,
+        "B5_IND_DEFENSE_HOUSING": -0.0029,
+        "B6_CONSUMER_AGRI": -0.0052,
+        "B7_FIN_VALUE_REIT": -0.0096
+      }
+    },
+    "GLB_25": {
+      "name_zh": "10年期美债TIPS实际利率20日上行(大盘承压度)",
+      "signal_type": "macro_transmission",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0645,
+      "pooled_ic_60d": 0.0404,
+      "pooled_ic_20d_raw_ret": 0.0251,
+      "cs_ic_20d_mean": null,
+      "q5_q1_spread_20d_excsi": 0.0273,
+      "q5_q1_spread_20d_raw": 0.0084,
+      "q5_q1_spread_60d_excsi": 0.0197,
+      "q5_q1_spread_60d_raw": -0.0328,
+      "top_quintile_wr_20d": 0.4258,
+      "bot_quintile_wr_20d": 0.4016,
+      "top_quintile_wr_60d": 0.355,
+      "positive_ic_buckets_out_of_7": 6,
+      "positive_spread_buckets_out_of_7": 6,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0969,
+        "B2_PHARMA_MED": 0.0898,
+        "B3_NEW_ENERGY_GRID": 0.0803,
+        "B4_METALS_OIL_CHEM": 0.0251,
+        "B5_IND_DEFENSE_HOUSING": 0.0793,
+        "B6_CONSUMER_AGRI": 0.0421,
+        "B7_FIN_VALUE_REIT": -0.0299
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0417,
+        "B2_PHARMA_MED": 0.0279,
+        "B3_NEW_ENERGY_GRID": 0.0346,
+        "B4_METALS_OIL_CHEM": 0.0162,
+        "B5_IND_DEFENSE_HOUSING": 0.036,
+        "B6_CONSUMER_AGRI": 0.0177,
+        "B7_FIN_VALUE_REIT": -0.0029
+      }
+    },
+    "GLB_26": {
+      "name_zh": "美元指数DXY20日走强(大盘权重抽水对比效应)",
+      "signal_type": "macro_transmission",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0816,
+      "pooled_ic_60d": 0.0471,
+      "pooled_ic_20d_raw_ret": 0.0373,
+      "cs_ic_20d_mean": null,
+      "q5_q1_spread_20d_excsi": 0.027,
+      "q5_q1_spread_20d_raw": 0.0046,
+      "q5_q1_spread_60d_excsi": 0.0235,
+      "q5_q1_spread_60d_raw": -0.0273,
+      "top_quintile_wr_20d": 0.4235,
+      "bot_quintile_wr_20d": 0.4081,
+      "top_quintile_wr_60d": 0.3842,
+      "positive_ic_buckets_out_of_7": 7,
+      "positive_spread_buckets_out_of_7": 7,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0987,
+        "B2_PHARMA_MED": 0.0757,
+        "B3_NEW_ENERGY_GRID": 0.0795,
+        "B4_METALS_OIL_CHEM": 0.0667,
+        "B5_IND_DEFENSE_HOUSING": 0.1051,
+        "B6_CONSUMER_AGRI": 0.0592,
+        "B7_FIN_VALUE_REIT": 0.0301
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0321,
+        "B2_PHARMA_MED": 0.0185,
+        "B3_NEW_ENERGY_GRID": 0.0231,
+        "B4_METALS_OIL_CHEM": 0.03,
+        "B5_IND_DEFENSE_HOUSING": 0.0385,
+        "B6_CONSUMER_AGRI": 0.0161,
+        "B7_FIN_VALUE_REIT": 0.0062
+      }
+    },
+    "GLB_27": {
+      "name_zh": "人民币汇率DEXCHUS(滞后2日)20日贬值冲击",
+      "signal_type": "macro_transmission",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0171,
+      "pooled_ic_60d": 0.0335,
+      "pooled_ic_20d_raw_ret": -0.0071,
+      "cs_ic_20d_mean": null,
+      "q5_q1_spread_20d_excsi": 0.0036,
+      "q5_q1_spread_20d_raw": -0.0096,
+      "q5_q1_spread_60d_excsi": 0.0088,
+      "q5_q1_spread_60d_raw": -0.0232,
+      "top_quintile_wr_20d": 0.4295,
+      "bot_quintile_wr_20d": 0.4345,
+      "top_quintile_wr_60d": 0.3987,
+      "positive_ic_buckets_out_of_7": 7,
+      "positive_spread_buckets_out_of_7": 5,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0115,
+        "B2_PHARMA_MED": 0.0322,
+        "B3_NEW_ENERGY_GRID": 0.0092,
+        "B4_METALS_OIL_CHEM": 0.0089,
+        "B5_IND_DEFENSE_HOUSING": 0.0202,
+        "B6_CONSUMER_AGRI": 0.0153,
+        "B7_FIN_VALUE_REIT": 0.0508
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0033,
+        "B2_PHARMA_MED": 0.0153,
+        "B3_NEW_ENERGY_GRID": -0.0097,
+        "B4_METALS_OIL_CHEM": -0.0001,
+        "B5_IND_DEFENSE_HOUSING": 0.0044,
+        "B6_CONSUMER_AGRI": 0.0073,
+        "B7_FIN_VALUE_REIT": 0.0093
+      }
+    },
+    "GLB_28": {
+      "name_zh": "VIX恐慌指数高位脉冲风险厌恶因子",
+      "signal_type": "macro_transmission",
+      "direction": -1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": -0.0008,
+      "pooled_ic_60d": 0.0077,
+      "pooled_ic_20d_raw_ret": 0.0068,
+      "cs_ic_20d_mean": null,
+      "q5_q1_spread_20d_excsi": 0.0018,
+      "q5_q1_spread_20d_raw": 0.0038,
+      "q5_q1_spread_60d_excsi": 0.0039,
+      "q5_q1_spread_60d_raw": -0.0034,
+      "top_quintile_wr_20d": 0.4239,
+      "bot_quintile_wr_20d": 0.4223,
+      "top_quintile_wr_60d": 0.3998,
+      "positive_ic_buckets_out_of_7": 4,
+      "positive_spread_buckets_out_of_7": 5,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": -0.0286,
+        "B2_PHARMA_MED": -0.0076,
+        "B3_NEW_ENERGY_GRID": -0.0016,
+        "B4_METALS_OIL_CHEM": 0.0259,
+        "B5_IND_DEFENSE_HOUSING": 0.0007,
+        "B6_CONSUMER_AGRI": 0.0077,
+        "B7_FIN_VALUE_REIT": 0.033
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": -0.0023,
+        "B2_PHARMA_MED": -0.0043,
+        "B3_NEW_ENERGY_GRID": 0.0039,
+        "B4_METALS_OIL_CHEM": 0.0133,
+        "B5_IND_DEFENSE_HOUSING": 0.0026,
+        "B6_CONSUMER_AGRI": 0.0008,
+        "B7_FIN_VALUE_REIT": 0.0033
+      }
+    },
+    "GLB_29": {
+      "name_zh": "美国BAA企业债信用利差20日走阔(冰点反转度)",
+      "signal_type": "macro_transmission",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0411,
+      "pooled_ic_60d": 0.0296,
+      "pooled_ic_20d_raw_ret": 0.0047,
+      "cs_ic_20d_mean": null,
+      "q5_q1_spread_20d_excsi": 0.0184,
+      "q5_q1_spread_20d_raw": 0.0066,
+      "q5_q1_spread_60d_excsi": 0.0288,
+      "q5_q1_spread_60d_raw": 0.0125,
+      "top_quintile_wr_20d": 0.4241,
+      "bot_quintile_wr_20d": 0.3924,
+      "top_quintile_wr_60d": 0.4296,
+      "positive_ic_buckets_out_of_7": 7,
+      "positive_spread_buckets_out_of_7": 7,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.068,
+        "B2_PHARMA_MED": 0.0567,
+        "B3_NEW_ENERGY_GRID": 0.0038,
+        "B4_METALS_OIL_CHEM": 0.0357,
+        "B5_IND_DEFENSE_HOUSING": 0.0302,
+        "B6_CONSUMER_AGRI": 0.0161,
+        "B7_FIN_VALUE_REIT": 0.0614
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0318,
+        "B2_PHARMA_MED": 0.0255,
+        "B3_NEW_ENERGY_GRID": 0.0102,
+        "B4_METALS_OIL_CHEM": 0.0143,
+        "B5_IND_DEFENSE_HOUSING": 0.015,
+        "B6_CONSUMER_AGRI": 0.0074,
+        "B7_FIN_VALUE_REIT": 0.0121
+      }
+    },
+    "GLB_30": {
+      "name_zh": "美债10Y减2Y期限利差20日陡峭化传导",
+      "signal_type": "macro_transmission",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": -0.011,
+      "pooled_ic_60d": 0.0276,
+      "pooled_ic_20d_raw_ret": 0.0449,
+      "cs_ic_20d_mean": null,
+      "q5_q1_spread_20d_excsi": -0.0018,
+      "q5_q1_spread_20d_raw": 0.0212,
+      "q5_q1_spread_60d_excsi": 0.0257,
+      "q5_q1_spread_60d_raw": 0.0797,
+      "top_quintile_wr_20d": 0.434,
+      "bot_quintile_wr_20d": 0.3941,
+      "top_quintile_wr_60d": 0.4744,
+      "positive_ic_buckets_out_of_7": 2,
+      "positive_spread_buckets_out_of_7": 2,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0146,
+        "B2_PHARMA_MED": 0.0394,
+        "B3_NEW_ENERGY_GRID": -0.016,
+        "B4_METALS_OIL_CHEM": -0.0423,
+        "B5_IND_DEFENSE_HOUSING": -0.0156,
+        "B6_CONSUMER_AGRI": -0.0294,
+        "B7_FIN_VALUE_REIT": -0.0597
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.013,
+        "B2_PHARMA_MED": 0.0091,
+        "B3_NEW_ENERGY_GRID": -0.012,
+        "B4_METALS_OIL_CHEM": -0.018,
+        "B5_IND_DEFENSE_HOUSING": -0.0047,
+        "B6_CONSUMER_AGRI": -0.0081,
+        "B7_FIN_VALUE_REIT": -0.0121
+      }
+    },
+    "GLB_31": {
+      "name_zh": "海外中国资产KWEB与FXI等权20日动量(过热反向)",
+      "signal_type": "macro_transmission",
+      "direction": -1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0122,
+      "pooled_ic_60d": 0.0345,
+      "pooled_ic_20d_raw_ret": 0.0006,
+      "cs_ic_20d_mean": null,
+      "q5_q1_spread_20d_excsi": 0.0015,
+      "q5_q1_spread_20d_raw": -0.0027,
+      "q5_q1_spread_60d_excsi": 0.0136,
+      "q5_q1_spread_60d_raw": 0.0044,
+      "top_quintile_wr_20d": 0.4655,
+      "bot_quintile_wr_20d": 0.4536,
+      "top_quintile_wr_60d": 0.4139,
+      "positive_ic_buckets_out_of_7": 6,
+      "positive_spread_buckets_out_of_7": 5,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0203,
+        "B2_PHARMA_MED": 0.0115,
+        "B3_NEW_ENERGY_GRID": -0.0416,
+        "B4_METALS_OIL_CHEM": 0.0441,
+        "B5_IND_DEFENSE_HOUSING": 0.0026,
+        "B6_CONSUMER_AGRI": 0.0024,
+        "B7_FIN_VALUE_REIT": 0.0482
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0019,
+        "B2_PHARMA_MED": 0.0054,
+        "B3_NEW_ENERGY_GRID": -0.0187,
+        "B4_METALS_OIL_CHEM": 0.0142,
+        "B5_IND_DEFENSE_HOUSING": -0.0061,
+        "B6_CONSUMER_AGRI": 0.0014,
+        "B7_FIN_VALUE_REIT": 0.0036
+      }
+    },
+    "GLB_32": {
+      "name_zh": "国际原油CL_F20日剧烈波动(周期弹性脉冲)",
+      "signal_type": "macro_transmission",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0036,
+      "pooled_ic_60d": 0.0444,
+      "pooled_ic_20d_raw_ret": -0.0401,
+      "cs_ic_20d_mean": null,
+      "q5_q1_spread_20d_excsi": 0.0036,
+      "q5_q1_spread_20d_raw": -0.0054,
+      "q5_q1_spread_60d_excsi": 0.0328,
+      "q5_q1_spread_60d_raw": 0.0363,
+      "top_quintile_wr_20d": 0.4257,
+      "bot_quintile_wr_20d": 0.4483,
+      "top_quintile_wr_60d": 0.4542,
+      "positive_ic_buckets_out_of_7": 5,
+      "positive_spread_buckets_out_of_7": 4,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": -0.0137,
+        "B2_PHARMA_MED": 0.0065,
+        "B3_NEW_ENERGY_GRID": 0.0148,
+        "B4_METALS_OIL_CHEM": 0.0012,
+        "B5_IND_DEFENSE_HOUSING": 0.009,
+        "B6_CONSUMER_AGRI": 0.0236,
+        "B7_FIN_VALUE_REIT": -0.0009
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": -0.0023,
+        "B2_PHARMA_MED": 0.0031,
+        "B3_NEW_ENERGY_GRID": -0.0002,
+        "B4_METALS_OIL_CHEM": -0.0001,
+        "B5_IND_DEFENSE_HOUSING": 0.0055,
+        "B6_CONSUMER_AGRI": 0.0088,
+        "B7_FIN_VALUE_REIT": 0.0048
+      }
+    },
+    "GLB_33": {
+      "name_zh": "美A对应行业滚动60日日收益动态相关系数",
+      "signal_type": "divergence_guard",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0283,
+      "pooled_ic_60d": 0.0466,
+      "pooled_ic_20d_raw_ret": -0.0239,
+      "cs_ic_20d_mean": 0.0299,
+      "q5_q1_spread_20d_excsi": 0.0097,
+      "q5_q1_spread_20d_raw": -0.0114,
+      "q5_q1_spread_60d_excsi": 0.0242,
+      "q5_q1_spread_60d_raw": -0.0075,
+      "top_quintile_wr_20d": 0.4098,
+      "bot_quintile_wr_20d": 0.4325,
+      "top_quintile_wr_60d": 0.4067,
+      "positive_ic_buckets_out_of_7": 6,
+      "positive_spread_buckets_out_of_7": 6,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0029,
+        "B2_PHARMA_MED": 0.0638,
+        "B3_NEW_ENERGY_GRID": 0.0552,
+        "B4_METALS_OIL_CHEM": 0.0418,
+        "B5_IND_DEFENSE_HOUSING": 0.0208,
+        "B6_CONSUMER_AGRI": 0.0576,
+        "B7_FIN_VALUE_REIT": -0.0226
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0049,
+        "B2_PHARMA_MED": 0.0299,
+        "B3_NEW_ENERGY_GRID": 0.0237,
+        "B4_METALS_OIL_CHEM": 0.0233,
+        "B5_IND_DEFENSE_HOUSING": 0.0048,
+        "B6_CONSUMER_AGRI": 0.0096,
+        "B7_FIN_VALUE_REIT": -0.0142
+      }
+    },
+    "GLB_34": {
+      "name_zh": "A股行业对海外映射桶滚动60日动态Beta",
+      "signal_type": "divergence_guard",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0247,
+      "pooled_ic_60d": 0.0304,
+      "pooled_ic_20d_raw_ret": -0.0341,
+      "cs_ic_20d_mean": 0.0223,
+      "q5_q1_spread_20d_excsi": 0.0109,
+      "q5_q1_spread_20d_raw": -0.011,
+      "q5_q1_spread_60d_excsi": 0.0154,
+      "q5_q1_spread_60d_raw": -0.0212,
+      "top_quintile_wr_20d": 0.4114,
+      "bot_quintile_wr_20d": 0.4325,
+      "top_quintile_wr_60d": 0.3823,
+      "positive_ic_buckets_out_of_7": 6,
+      "positive_spread_buckets_out_of_7": 6,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.01,
+        "B2_PHARMA_MED": 0.0474,
+        "B3_NEW_ENERGY_GRID": 0.0501,
+        "B4_METALS_OIL_CHEM": 0.0439,
+        "B5_IND_DEFENSE_HOUSING": 0.0236,
+        "B6_CONSUMER_AGRI": 0.0577,
+        "B7_FIN_VALUE_REIT": -0.0359
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0067,
+        "B2_PHARMA_MED": 0.018,
+        "B3_NEW_ENERGY_GRID": 0.0273,
+        "B4_METALS_OIL_CHEM": 0.0132,
+        "B5_IND_DEFENSE_HOUSING": 0.006,
+        "B6_CONSUMER_AGRI": 0.0195,
+        "B7_FIN_VALUE_REIT": -0.017
+      }
+    },
+    "GLB_35": {
+      "name_zh": "跨市场映射相关性短期20日减120日修复度",
+      "signal_type": "divergence_guard",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0231,
+      "pooled_ic_60d": 0.021,
+      "pooled_ic_20d_raw_ret": -0.0103,
+      "cs_ic_20d_mean": 0.0029,
+      "q5_q1_spread_20d_excsi": 0.0072,
+      "q5_q1_spread_20d_raw": -0.0031,
+      "q5_q1_spread_60d_excsi": 0.0199,
+      "q5_q1_spread_60d_raw": 0.0094,
+      "top_quintile_wr_20d": 0.4137,
+      "bot_quintile_wr_20d": 0.4078,
+      "top_quintile_wr_60d": 0.3883,
+      "positive_ic_buckets_out_of_7": 5,
+      "positive_spread_buckets_out_of_7": 5,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": -0.0065,
+        "B2_PHARMA_MED": 0.0751,
+        "B3_NEW_ENERGY_GRID": -0.0199,
+        "B4_METALS_OIL_CHEM": 0.0243,
+        "B5_IND_DEFENSE_HOUSING": 0.0324,
+        "B6_CONSUMER_AGRI": 0.0472,
+        "B7_FIN_VALUE_REIT": 0.0642
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": -0.0035,
+        "B2_PHARMA_MED": 0.0303,
+        "B3_NEW_ENERGY_GRID": 0.0042,
+        "B4_METALS_OIL_CHEM": -0.0019,
+        "B5_IND_DEFENSE_HOUSING": 0.0052,
+        "B6_CONSUMER_AGRI": 0.0172,
+        "B7_FIN_VALUE_REIT": 0.016
+      }
+    },
+    "GLB_36": {
+      "name_zh": "隔夜美股大涨诱发A股次日大幅高开透支度",
+      "signal_type": "divergence_guard",
+      "direction": -1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0055,
+      "pooled_ic_60d": 0.0127,
+      "pooled_ic_20d_raw_ret": -0.0039,
+      "cs_ic_20d_mean": 0.0013,
+      "q5_q1_spread_20d_excsi": -0.0001,
+      "q5_q1_spread_20d_raw": -0.0004,
+      "q5_q1_spread_60d_excsi": 0.0002,
+      "q5_q1_spread_60d_raw": -0.0009,
+      "top_quintile_wr_20d": 0.4156,
+      "bot_quintile_wr_20d": 0.4172,
+      "top_quintile_wr_60d": 0.3924,
+      "positive_ic_buckets_out_of_7": 4,
+      "positive_spread_buckets_out_of_7": 1,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": -0.0126,
+        "B2_PHARMA_MED": 0.0177,
+        "B3_NEW_ENERGY_GRID": -0.0005,
+        "B4_METALS_OIL_CHEM": 0.0184,
+        "B5_IND_DEFENSE_HOUSING": 0.0069,
+        "B6_CONSUMER_AGRI": -0.0055,
+        "B7_FIN_VALUE_REIT": 0.0508
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0,
+        "B2_PHARMA_MED": 0.0,
+        "B3_NEW_ENERGY_GRID": 0.0,
+        "B4_METALS_OIL_CHEM": 0.003,
+        "B5_IND_DEFENSE_HOUSING": 0.0,
+        "B6_CONSUMER_AGRI": 0.0,
+        "B7_FIN_VALUE_REIT": 0.0
+      }
+    },
+    "GLB_37": {
+      "name_zh": "低相关性极端剪刀差脱钩陷阱得分",
+      "signal_type": "divergence_guard",
+      "direction": -1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.003,
+      "pooled_ic_60d": 0.0234,
+      "pooled_ic_20d_raw_ret": -0.0241,
+      "cs_ic_20d_mean": -0.0068,
+      "q5_q1_spread_20d_excsi": 0.0024,
+      "q5_q1_spread_20d_raw": -0.0087,
+      "q5_q1_spread_60d_excsi": 0.0134,
+      "q5_q1_spread_60d_raw": -0.0161,
+      "top_quintile_wr_20d": 0.4103,
+      "bot_quintile_wr_20d": 0.4459,
+      "top_quintile_wr_60d": 0.3849,
+      "positive_ic_buckets_out_of_7": 4,
+      "positive_spread_buckets_out_of_7": 4,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": -0.0112,
+        "B2_PHARMA_MED": 0.0593,
+        "B3_NEW_ENERGY_GRID": 0.0055,
+        "B4_METALS_OIL_CHEM": -0.0199,
+        "B5_IND_DEFENSE_HOUSING": 0.0096,
+        "B6_CONSUMER_AGRI": -0.0195,
+        "B7_FIN_VALUE_REIT": 0.017
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0032,
+        "B2_PHARMA_MED": 0.0221,
+        "B3_NEW_ENERGY_GRID": 0.0046,
+        "B4_METALS_OIL_CHEM": -0.008,
+        "B5_IND_DEFENSE_HOUSING": 0.0017,
+        "B6_CONSUMER_AGRI": -0.0054,
+        "B7_FIN_VALUE_REIT": -0.0085
+      }
+    },
+    "GLB_38": {
+      "name_zh": "汇率贬值叠加中概风偏下挫触发后超跌度",
+      "signal_type": "divergence_guard",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0501,
+      "pooled_ic_60d": 0.0564,
+      "pooled_ic_20d_raw_ret": 0.0401,
+      "cs_ic_20d_mean": null,
+      "q5_q1_spread_20d_excsi": 0.0132,
+      "q5_q1_spread_20d_raw": 0.0106,
+      "q5_q1_spread_60d_excsi": 0.021,
+      "q5_q1_spread_60d_raw": 0.0231,
+      "top_quintile_wr_20d": 0.4502,
+      "bot_quintile_wr_20d": 0.4068,
+      "top_quintile_wr_60d": 0.4379,
+      "positive_ic_buckets_out_of_7": 7,
+      "positive_spread_buckets_out_of_7": 7,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0585,
+        "B2_PHARMA_MED": 0.0237,
+        "B3_NEW_ENERGY_GRID": 0.0359,
+        "B4_METALS_OIL_CHEM": 0.0584,
+        "B5_IND_DEFENSE_HOUSING": 0.0555,
+        "B6_CONSUMER_AGRI": 0.0334,
+        "B7_FIN_VALUE_REIT": 0.0696
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0284,
+        "B2_PHARMA_MED": 0.0056,
+        "B3_NEW_ENERGY_GRID": 0.0061,
+        "B4_METALS_OIL_CHEM": 0.0111,
+        "B5_IND_DEFENSE_HOUSING": 0.0132,
+        "B6_CONSUMER_AGRI": 0.0064,
+        "B7_FIN_VALUE_REIT": 0.0064
+      }
+    },
+    "GLB_39": {
+      "name_zh": "A股120日高位拥挤追涨海外短期脉冲风险",
+      "signal_type": "divergence_guard",
+      "direction": -1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0225,
+      "pooled_ic_60d": 0.024,
+      "pooled_ic_20d_raw_ret": 0.027,
+      "cs_ic_20d_mean": 0.0093,
+      "q5_q1_spread_20d_excsi": 0.0007,
+      "q5_q1_spread_20d_raw": 0.0017,
+      "q5_q1_spread_60d_excsi": 0.0011,
+      "q5_q1_spread_60d_raw": 0.0028,
+      "top_quintile_wr_20d": 0.4228,
+      "bot_quintile_wr_20d": 0.4172,
+      "top_quintile_wr_60d": 0.3999,
+      "positive_ic_buckets_out_of_7": 7,
+      "positive_spread_buckets_out_of_7": 0,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.01,
+        "B2_PHARMA_MED": 0.0022,
+        "B3_NEW_ENERGY_GRID": 0.0212,
+        "B4_METALS_OIL_CHEM": 0.0303,
+        "B5_IND_DEFENSE_HOUSING": 0.0317,
+        "B6_CONSUMER_AGRI": 0.014,
+        "B7_FIN_VALUE_REIT": 0.0665
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.0,
+        "B2_PHARMA_MED": 0.0,
+        "B3_NEW_ENERGY_GRID": 0.0,
+        "B4_METALS_OIL_CHEM": 0.0,
+        "B5_IND_DEFENSE_HOUSING": 0.0,
+        "B6_CONSUMER_AGRI": 0.0,
+        "B7_FIN_VALUE_REIT": 0.0
+      }
+    },
+    "GLB_40": {
+      "name_zh": "全行业对称跨资产综合景气防伪总分",
+      "signal_type": "divergence_guard",
+      "direction": 1,
+      "n_stock_days_20d": 674606,
+      "n_stock_days_60d": 651993,
+      "pooled_ic_20d": 0.0684,
+      "pooled_ic_60d": 0.0679,
+      "pooled_ic_20d_raw_ret": 0.0815,
+      "cs_ic_20d_mean": 0.0618,
+      "q5_q1_spread_20d_excsi": 0.0118,
+      "q5_q1_spread_20d_raw": 0.0218,
+      "q5_q1_spread_60d_excsi": 0.0201,
+      "q5_q1_spread_60d_raw": 0.0404,
+      "top_quintile_wr_20d": 0.466,
+      "bot_quintile_wr_20d": 0.3855,
+      "top_quintile_wr_60d": 0.4465,
+      "positive_ic_buckets_out_of_7": 7,
+      "positive_spread_buckets_out_of_7": 7,
+      "bucket_ic_20d": {
+        "B1_TECH_SEMI": 0.0759,
+        "B2_PHARMA_MED": 0.0496,
+        "B3_NEW_ENERGY_GRID": 0.0654,
+        "B4_METALS_OIL_CHEM": 0.0516,
+        "B5_IND_DEFENSE_HOUSING": 0.0748,
+        "B6_CONSUMER_AGRI": 0.0705,
+        "B7_FIN_VALUE_REIT": 0.0789
+      },
+      "bucket_spread_20d_excsi": {
+        "B1_TECH_SEMI": 0.014,
+        "B2_PHARMA_MED": 0.0099,
+        "B3_NEW_ENERGY_GRID": 0.0112,
+        "B4_METALS_OIL_CHEM": 0.0017,
+        "B5_IND_DEFENSE_HOUSING": 0.014,
+        "B6_CONSUMER_AGRI": 0.0131,
+        "B7_FIN_VALUE_REIT": 0.0174
+      }
+    }
+  },
+  "readonly_live_snapshot_20261125_20261126": {
+    "2026-11-25": {
+      "cn_date": "2026-11-25",
+      "latest_settled_us_equity_date_strictly_lt_cn": "2026-11-24",
+      "macro_readings_strictly_lt_cn": {
+        "spy_r20": -0.0661,
+        "csi300_r20": -0.0455,
+        "dxy_r20": 0.0146,
+        "dfii10": 2.79,
+        "dfii10_chg20": 0.13,
+        "vix_val": 26.36,
+        "dexchus_pct20_lag2": -0.0015,
+        "kweb_fxi_r20": -0.0593
+      },
+      "seven_buckets": {
+        "B1_TECH_SEMI": {
+          "name_zh": "科技半导体",
+          "us_bkt_r20": -0.1747,
+          "us_bkt_r60": -0.221,
+          "us_dist_hi120": -0.2795,
+          "us_ab_ma20": false,
+          "us_ma20_gt_ma60": false,
+          "cn_bkt_r20": -0.1659,
+          "scis_rel_alpha_20d": 0.0119,
+          "corr60_us_cn": 0.0263,
+          "cn_investable_count": 796
+        },
+        "B2_PHARMA_MED": {
+          "name_zh": "医药医疗",
+          "us_bkt_r20": -0.0303,
+          "us_bkt_r60": -0.0016,
+          "us_dist_hi120": -0.0632,
+          "us_ab_ma20": false,
+          "us_ma20_gt_ma60": true,
+          "cn_bkt_r20": -0.1221,
+          "scis_rel_alpha_20d": 0.1125,
+          "corr60_us_cn": 0.1498,
+          "cn_investable_count": 238
+        },
+        "B3_NEW_ENERGY_GRID": {
+          "name_zh": "新能源与电网电力",
+          "us_bkt_r20": -0.1404,
+          "us_bkt_r60": -0.2458,
+          "us_dist_hi120": -0.3424,
+          "us_ab_ma20": false,
+          "us_ma20_gt_ma60": false,
+          "cn_bkt_r20": -0.1438,
+          "scis_rel_alpha_20d": 0.024,
+          "corr60_us_cn": 0.1746,
+          "cn_investable_count": 334
+        },
+        "B4_METALS_OIL_CHEM": {
+          "name_zh": "黄金铜有色与油气资源",
+          "us_bkt_r20": -0.1614,
+          "us_bkt_r60": -0.236,
+          "us_dist_hi120": -0.2464,
+          "us_ab_ma20": false,
+          "us_ma20_gt_ma60": false,
+          "cn_bkt_r20": -0.1501,
+          "scis_rel_alpha_20d": 0.0093,
+          "corr60_us_cn": 0.1744,
+          "cn_investable_count": 340
+        },
+        "B5_IND_DEFENSE_HOUSING": {
+          "name_zh": "工业制造国防与基建地产链",
+          "us_bkt_r20": -0.0977,
+          "us_bkt_r60": -0.1414,
+          "us_dist_hi120": -0.2067,
+          "us_ab_ma20": false,
+          "us_ma20_gt_ma60": false,
+          "cn_bkt_r20": -0.156,
+          "scis_rel_alpha_20d": 0.0789,
+          "corr60_us_cn": 0.202,
+          "cn_investable_count": 627
+        },
+        "B6_CONSUMER_AGRI": {
+          "name_zh": "消费零售与农牧",
+          "us_bkt_r20": -0.0094,
+          "us_bkt_r60": -0.0457,
+          "us_dist_hi120": -0.0728,
+          "us_ab_ma20": false,
+          "us_ma20_gt_ma60": true,
+          "cn_bkt_r20": -0.0968,
+          "scis_rel_alpha_20d": 0.108,
+          "corr60_us_cn": 0.241,
+          "cn_investable_count": 314
+        },
+        "B7_FIN_VALUE_REIT": {
+          "name_zh": "金融银行与红利低波",
+          "us_bkt_r20": -0.0855,
+          "us_bkt_r60": -0.099,
+          "us_dist_hi120": -0.1163,
+          "us_ab_ma20": false,
+          "us_ma20_gt_ma60": false,
+          "cn_bkt_r20": -0.0894,
+          "scis_rel_alpha_20d": 0.0246,
+          "corr60_us_cn": 0.2103,
+          "cn_investable_count": 147
+        }
+      }
+    },
+    "2026-11-26": {
+      "cn_date": "2026-11-26",
+      "latest_settled_us_equity_date_strictly_lt_cn": "2026-11-25",
+      "macro_readings_strictly_lt_cn": {
+        "spy_r20": -0.072,
+        "csi300_r20": -0.035,
+        "dxy_r20": 0.0145,
+        "dfii10": 2.79,
+        "dfii10_chg20": 0.13,
+        "vix_val": 26.36,
+        "dexchus_pct20_lag2": -0.0015,
+        "kweb_fxi_r20": -0.0575
+      },
+      "seven_buckets": {
+        "B1_TECH_SEMI": {
+          "name_zh": "科技半导体",
+          "us_bkt_r20": -0.1865,
+          "us_bkt_r60": -0.2057,
+          "us_dist_hi120": -0.2828,
+          "us_ab_ma20": false,
+          "us_ma20_gt_ma60": false,
+          "cn_bkt_r20": -0.1306,
+          "scis_rel_alpha_20d": -0.0189,
+          "corr60_us_cn": 0.0258,
+          "cn_investable_count": 790
+        },
+        "B2_PHARMA_MED": {
+          "name_zh": "医药医疗",
+          "us_bkt_r20": -0.0619,
+          "us_bkt_r60": -0.0127,
+          "us_dist_hi120": -0.0707,
+          "us_ab_ma20": false,
+          "us_ma20_gt_ma60": false,
+          "cn_bkt_r20": -0.1222,
+          "scis_rel_alpha_20d": 0.0974,
+          "corr60_us_cn": 0.1506,
+          "cn_investable_count": 235
+        },
+        "B3_NEW_ENERGY_GRID": {
+          "name_zh": "新能源与电网电力",
+          "us_bkt_r20": -0.1356,
+          "us_bkt_r60": -0.2315,
+          "us_dist_hi120": -0.3398,
+          "us_ab_ma20": false,
+          "us_ma20_gt_ma60": false,
+          "cn_bkt_r20": -0.1289,
+          "scis_rel_alpha_20d": 0.0304,
+          "corr60_us_cn": 0.1627,
+          "cn_investable_count": 330
+        },
+        "B4_METALS_OIL_CHEM": {
+          "name_zh": "黄金铜有色与油气资源",
+          "us_bkt_r20": -0.1512,
+          "us_bkt_r60": -0.212,
+          "us_dist_hi120": -0.2347,
+          "us_ab_ma20": false,
+          "us_ma20_gt_ma60": false,
+          "cn_bkt_r20": -0.1251,
+          "scis_rel_alpha_20d": 0.0109,
+          "corr60_us_cn": 0.1784,
+          "cn_investable_count": 339
+        },
+        "B5_IND_DEFENSE_HOUSING": {
+          "name_zh": "工业制造国防与基建地产链",
+          "us_bkt_r20": -0.003,
+          "us_bkt_r60": -0.1157,
+          "us_dist_hi120": -0.1986,
+          "us_ab_ma20": false,
+          "us_ma20_gt_ma60": false,
+          "cn_bkt_r20": -0.1394,
+          "scis_rel_alpha_20d": 0.1735,
+          "corr60_us_cn": 0.199,
+          "cn_investable_count": 623
+        },
+        "B6_CONSUMER_AGRI": {
+          "name_zh": "消费零售与农牧",
+          "us_bkt_r20": -0.0044,
+          "us_bkt_r60": -0.043,
+          "us_dist_hi120": -0.0726,
+          "us_ab_ma20": false,
+          "us_ma20_gt_ma60": true,
+          "cn_bkt_r20": -0.0862,
+          "scis_rel_alpha_20d": 0.1188,
+          "corr60_us_cn": 0.242,
+          "cn_investable_count": 311
+        },
+        "B7_FIN_VALUE_REIT": {
+          "name_zh": "金融银行与红利低波",
+          "us_bkt_r20": -0.012,
+          "us_bkt_r60": -0.0891,
+          "us_dist_hi120": -0.1121,
+          "us_ab_ma20": false,
+          "us_ma20_gt_ma60": false,
+          "cn_bkt_r20": -0.079,
+          "scis_rel_alpha_20d": 0.1041,
+          "corr60_us_cn": 0.208,
+          "cn_investable_count": 145
+        }
+      }
+    }
+  }
+}

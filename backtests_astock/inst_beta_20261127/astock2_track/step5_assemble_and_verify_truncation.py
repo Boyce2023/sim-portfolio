@@ -30,162 +30,105 @@ if str(TRACK_DIR) not in sys.path:
 
 import _common_2b as cm
 
+import pyarrow.compute as pc
+
 META_COLS = ["dt", "c6", "is_bj", "is_20cm", "is_cyb", "is_kcb", "mcap_yi_t1", "amt5_yi_t1", "amt20_yi_t1", "mcap_pct_t1"]
 
 
-def assemble_long(tag: str, out_path: Path) -> list[str]:
-    """Assemble 2015-2026 long-horizon matrix (f3_top10 + f5_long + f6_long + f7_long) in 300k streaming batches."""
+def _assemble_arrow_2m(u_path: Path, part_paths: list[Path], out_path: Path, yr_start: int, yr_end: int, min_dt: str, label: str) -> list[str]:
+    """Assemble row-aligned parquets in 2-month windows using pure PyArrow C++ (< 1.0 GB Peak RSS)."""
     t0 = time.time()
-    p_u = cm.CACHE_DIR / f"univ_{tag}.parquet"
-    p_3 = cm.CACHE_DIR / f"f3_top10_long_{tag}.parquet"
-    p_5 = cm.CACHE_DIR / f"f5_long_{tag}.parquet"
-    p_6 = cm.CACHE_DIR / f"f6_long_{tag}.parquet"
-    p_7 = cm.CACHE_DIR / f"f7_long_{tag}.parquet"
+    windows = []
+    for yr in range(yr_start, yr_end + 1):
+        for m0, m1 in ((1, 2), (3, 4), (5, 6), (7, 8), (9, 10), (11, 12)):
+            d0 = max(min_dt, f"{yr}-{m0:02d}-01")
+            d1 = f"{yr}-{m1:02d}-31"
+            if d0 <= d1:
+                windows.append((d0, d1))
 
-    pf_u = pq.ParquetFile(p_u)
-    pf_3 = pq.ParquetFile(p_3)
-    pf_5 = pq.ParquetFile(p_5)
-    pf_6 = pq.ParquetFile(p_6)
-    pf_7 = pq.ParquetFile(p_7)
-
-    bs = 300_000
     writer = None
-    factor_cols = []
-    it_u = pf_u.iter_batches(batch_size=bs, columns=META_COLS)
-    it_3 = pf_3.iter_batches(batch_size=bs)
-    it_5 = pf_5.iter_batches(batch_size=bs)
-    it_6 = pf_6.iter_batches(batch_size=bs)
-    it_7 = pf_7.iter_batches(batch_size=bs)
-
+    factor_cols: list[str] = []
     n_rows = 0
-    for bu, b3, b5, b6, b7 in zip(it_u, it_3, it_5, it_6, it_7):
-        du = bu.to_pandas()
-        d3 = b3.to_pandas(); d5 = b5.to_pandas(); d6 = b6.to_pandas(); d7 = b7.to_pandas()
-        assert (du["dt"].to_numpy() == d3["dt"].to_numpy()).all() and (du["c6"].to_numpy() == d3["c6"].to_numpy()).all(), "f3 alignment mismatch"
-        assert (du["dt"].to_numpy() == d5["dt"].to_numpy()).all() and (du["c6"].to_numpy() == d5["c6"].to_numpy()).all(), "f5 alignment mismatch"
-        assert (du["dt"].to_numpy() == d6["dt"].to_numpy()).all() and (du["c6"].to_numpy() == d6["c6"].to_numpy()).all(), "f6 alignment mismatch"
-        assert (du["dt"].to_numpy() == d7["dt"].to_numpy()).all() and (du["c6"].to_numpy() == d7["c6"].to_numpy()).all(), "f7 alignment mismatch"
+    meta_f32 = {"mcap_yi_t1", "amt5_yi_t1", "amt20_yi_t1", "mcap_pct_t1"}
 
-        for dsub in (d3, d5, d6, d7):
-            dsub.drop(columns=["dt", "c6"], inplace=True)
-            for c in dsub.columns:
-                if dsub[c].dtype != np.float32:
-                    dsub[c] = dsub[c].astype(np.float32)
-        for mc in ("mcap_yi_t1", "amt5_yi_t1", "amt20_yi_t1", "mcap_pct_t1"):
-            du[mc] = du[mc].astype(np.float32)
+    for d0, d1 in windows:
+        t_u = pq.read_table(u_path, columns=META_COLS, filters=[("dt", ">=", d0), ("dt", "<=", d1)]).combine_chunks()
+        if t_u.num_rows == 0:
+            del t_u
+            continue
+        ref_dt = t_u["dt"]
+        ref_c6 = t_u["c6"]
+        arrays = []
+        names = []
+        for mc in META_COLS:
+            col = t_u[mc]
+            if mc in meta_f32 and col.type != pa.float32():
+                col = pc.cast(col, pa.float32())
+            arrays.append(col)
+            names.append(mc)
+        del t_u
 
-        df_m = pd.concat([du, d3, d5, d6, d7], axis=1)
+        for pk in part_paths:
+            tk = pq.read_table(pk, filters=[("dt", ">=", d0), ("dt", "<=", d1)]).combine_chunks()
+            assert tk.num_rows == len(ref_dt), f"{pk.name} [{d0}..{d1}] rows {tk.num_rows} != {len(ref_dt)}"
+            assert pc.all(pc.equal(tk["dt"], ref_dt)).as_py(), f"{pk.name} [{d0}..{d1}] dt mismatch"
+            assert pc.all(pc.equal(tk["c6"], ref_c6)).as_py(), f"{pk.name} [{d0}..{d1}] c6 mismatch"
+            for cname in tk.schema.names:
+                if cname in ("dt", "c6"):
+                    continue
+                col = tk[cname]
+                if col.type != pa.float32():
+                    col = pc.cast(col, pa.float32())
+                arrays.append(col)
+                names.append(cname)
+            del tk
+            pa.default_memory_pool().release_unused()
+
         if not factor_cols:
-            factor_cols = [c for c in df_m.columns if c not in META_COLS]
-        n_rows += len(df_m)
-        tbl = pa.Table.from_pandas(df_m, preserve_index=False)
+            factor_cols = [c for c in names if c not in META_COLS]
+        tbl = pa.Table.from_arrays(arrays, names=names)
+        n_rows += tbl.num_rows
         if writer is None:
             writer = pq.ParquetWriter(out_path, tbl.schema, compression="zstd")
         writer.write_table(tbl)
-        del du, d3, d5, d6, d7, df_m, tbl
+        del arrays, tbl, ref_dt, ref_c6
         pa.default_memory_pool().release_unused()
+        gc.collect()
+
     if writer:
         writer.close()
-    gc.collect()
-    cm.check_mem_guard(f"assemble_long {tag}")
-    print(f"[Step5-Long] Saved {out_path} rows={n_rows}, factors={len(factor_cols)} in {time.time()-t0:.1f}s", flush=True)
+    cm.check_mem_guard(f"{label} {out_path.name}")
+    print(f"[{label}] Saved {out_path} rows={n_rows}, factors={len(factor_cols)} in {time.time()-t0:.1f}s | RSS={cm.rss_mb()} MB", flush=True)
     return factor_cols
 
 
-def _iter_2021_plus(path: Path, batch_size: int, columns=None):
-    """Yield DataFrame chunks >= 2021-01-04 of exact size up to batch_size."""
-    pf = pq.ParquetFile(path)
-    buf = []
-    buf_n = 0
-    for b in pf.iter_batches(batch_size=batch_size, columns=columns):
-        df = b.to_pandas()
-        sub = df[df["dt"] >= "2021-01-04"]
-        if sub.empty:
-            continue
-        buf.append(sub)
-        buf_n += len(sub)
-        while buf_n >= batch_size:
-            cat = pd.concat(buf, ignore_index=True)
-            yield cat.iloc[:batch_size].reset_index(drop=True)
-            rem = cat.iloc[batch_size:].reset_index(drop=True)
-            buf = [rem] if len(rem) > 0 else []
-            buf_n = len(rem)
-    if buf_n > 0:
-        yield pd.concat(buf, ignore_index=True)
+def assemble_long(tag: str, out_path: Path) -> list[str]:
+    """Assemble 2015-2026 long-horizon matrix in 2-month Arrow windows (< 900 MB RSS)."""
+    u_path = cm.CACHE_DIR / f"univ_{tag}.parquet"
+    parts = [
+        cm.CACHE_DIR / f"f3_top10_long_{tag}.parquet",
+        cm.CACHE_DIR / f"f5_long_{tag}.parquet",
+        cm.CACHE_DIR / f"f6_long_{tag}.parquet",
+        cm.CACHE_DIR / f"f7_long_{tag}.parquet",
+    ]
+    return _assemble_arrow_2m(u_path, parts, out_path, 2015, 2026, "2015-01-01", f"Step5-Long-{tag}")
 
 
 def assemble_500_21(tag: str, out_path: Path) -> list[str]:
-    """Assemble 2021-2026 550+ factor matrix in 150k streaming batches (< 1.1 GB RSS)."""
-    t0 = time.time()
-    bs = 150_000
-    it_u = _iter_2021_plus(cm.CACHE_DIR / f"univ_{tag}.parquet", bs, columns=META_COLS)
-    it_1 = pq.ParquetFile(cm.CACHE_DIR / f"f1_{tag}.parquet").iter_batches(batch_size=bs)
-    it_2 = pq.ParquetFile(cm.CACHE_DIR / f"f2_{tag}.parquet").iter_batches(batch_size=bs)
-    it_3t = _iter_2021_plus(cm.CACHE_DIR / f"f3_top10_long_{tag}.parquet", bs)
-    it_3l = pq.ParquetFile(cm.CACHE_DIR / f"f3_lhb_21_{tag}.parquet").iter_batches(batch_size=bs)
-    it_4 = pq.ParquetFile(cm.CACHE_DIR / f"f4_{tag}.parquet").iter_batches(batch_size=bs)
-    it_5l = _iter_2021_plus(cm.CACHE_DIR / f"f5_long_{tag}.parquet", bs)
-    it_5e = pq.ParquetFile(cm.CACHE_DIR / f"f5_21_ext_{tag}.parquet").iter_batches(batch_size=bs)
-    it_6 = _iter_2021_plus(cm.CACHE_DIR / f"f6_long_{tag}.parquet", bs)
-    it_7 = _iter_2021_plus(cm.CACHE_DIR / f"f7_long_{tag}.parquet", bs)
-
-    # Note: batch sizes on 21-only parquets might not align 1:1 with _iter_2021_plus if their internal row groups are 400k/500k!
-    # Re-align cleanly by wrapping ALL streams in a uniform exact-size slicer!
-    def exact_chunks(gen, is_arrow_batch: bool):
-        buf = []
-        buf_n = 0
-        for item in gen:
-            df = item.to_pandas() if is_arrow_batch else item
-            buf.append(df)
-            buf_n += len(df)
-            while buf_n >= bs:
-                cat = pd.concat(buf, ignore_index=True)
-                yield cat.iloc[:bs].reset_index(drop=True)
-                rem = cat.iloc[bs:].reset_index(drop=True)
-                buf = [rem] if len(rem) > 0 else []
-                buf_n = len(rem)
-        if buf_n > 0:
-            yield pd.concat(buf, ignore_index=True)
-
-    s_u = exact_chunks(it_u, False)
-    s_1 = exact_chunks(it_1, True)
-    s_2 = exact_chunks(it_2, True)
-    s_3t = exact_chunks(it_3t, False)
-    s_3l = exact_chunks(it_3l, True)
-    s_4 = exact_chunks(it_4, True)
-    s_5l = exact_chunks(it_5l, False)
-    s_5e = exact_chunks(it_5e, True)
-    s_6 = exact_chunks(it_6, False)
-    s_7 = exact_chunks(it_7, False)
-
-    writer = None
-    factor_cols = []
-    n_rows = 0
-    for du, d1, d2, d3t, d3l, d4, d5l, d5e, d6, d7 in zip(s_u, s_1, s_2, s_3t, s_3l, s_4, s_5l, s_5e, s_6, s_7):
-        for nm, ds in [("f1", d1), ("f2", d2), ("f3t", d3t), ("f3l", d3l), ("f4", d4), ("f5l", d5l), ("f5e", d5e), ("f6", d6), ("f7", d7)]:
-            assert len(ds) == len(du), f"{nm} len mismatch {len(ds)} vs {len(du)}"
-            assert (du["dt"].to_numpy() == ds["dt"].to_numpy()).all() and (du["c6"].to_numpy() == ds["c6"].to_numpy()).all(), f"{nm} key mismatch"
-            ds.drop(columns=["dt", "c6"], inplace=True)
-            for c in ds.columns:
-                if ds[c].dtype != np.float32:
-                    ds[c] = ds[c].astype(np.float32)
-
-        df_m = pd.concat([du, d1, d2, d3t, d3l, d4, d5l, d5e, d6, d7], axis=1)
-        if not factor_cols:
-            factor_cols = [c for c in df_m.columns if c not in META_COLS]
-        n_rows += len(df_m)
-        tbl = pa.Table.from_pandas(df_m, preserve_index=False)
-        if writer is None:
-            writer = pq.ParquetWriter(out_path, tbl.schema, compression="zstd")
-        writer.write_table(tbl)
-        del du, d1, d2, d3t, d3l, d4, d5l, d5e, d6, d7, df_m, tbl
-        pa.default_memory_pool().release_unused()
-        gc.collect()
-    if writer:
-        writer.close()
-    cm.check_mem_guard(f"assemble_500_21 {tag}")
-    print(f"[Step5-500] Saved {out_path} rows={n_rows}, factors={len(factor_cols)} in {time.time()-t0:.1f}s", flush=True)
-    return factor_cols
+    """Assemble 2021-2026 600+ factor matrix in 2-month Arrow windows (< 1.1 GB RSS)."""
+    u_path = cm.CACHE_DIR / f"univ_{tag}.parquet"
+    parts = [
+        cm.CACHE_DIR / f"f1_{tag}.parquet",
+        cm.CACHE_DIR / f"f2_{tag}.parquet",
+        cm.CACHE_DIR / f"f3_top10_long_{tag}.parquet",
+        cm.CACHE_DIR / f"f3_lhb_21_{tag}.parquet",
+        cm.CACHE_DIR / f"f4_{tag}.parquet",
+        cm.CACHE_DIR / f"f5_long_{tag}.parquet",
+        cm.CACHE_DIR / f"f5_21_ext_{tag}.parquet",
+        cm.CACHE_DIR / f"f6_long_{tag}.parquet",
+        cm.CACHE_DIR / f"f7_long_{tag}.parquet",
+    ]
+    return _assemble_arrow_2m(u_path, parts, out_path, 2021, 2026, "2021-01-04", f"Step5-500-{tag}")
 
 
 def verify_truncation_parity(full_p: Path, trunc_p: Path, label: str) -> dict:
@@ -273,6 +216,7 @@ def spawn_call(fn, *args):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--verify-trunc", action="store_true")
+    ap.add_argument("--skip-full", action="store_true")
     args = ap.parse_args()
 
     out_500 = cm.TRACK_DIR / "inst_alt_factors_500_pit.parquet"
@@ -280,11 +224,15 @@ def main():
     tmp_r1 = cm.CACHE_DIR / "_tmp_r1.json"
     tmp_r2 = cm.CACHE_DIR / "_tmp_r2.json"
 
-    spawn_call(_run_assemble_long, "full", str(out_long), str(tmp_r1))
-    spawn_call(_run_assemble_500, "full", str(out_500), str(tmp_r2))
-    f_long_cols = json.load(open(tmp_r1))
-    f_500_cols = json.load(open(tmp_r2))
-    tmp_r1.unlink(missing_ok=True); tmp_r2.unlink(missing_ok=True)
+    if args.skip_full and out_500.exists() and out_long.exists():
+        f_long_cols = [c for c in pq.ParquetFile(out_long).schema_arrow.names if c not in META_COLS]
+        f_500_cols = [c for c in pq.ParquetFile(out_500).schema_arrow.names if c not in META_COLS]
+    else:
+        spawn_call(_run_assemble_long, "full", str(out_long), str(tmp_r1))
+        spawn_call(_run_assemble_500, "full", str(out_500), str(tmp_r2))
+        f_long_cols = json.load(open(tmp_r1))
+        f_500_cols = json.load(open(tmp_r2))
+        tmp_r1.unlink(missing_ok=True); tmp_r2.unlink(missing_ok=True)
 
     audit = {
         "full_500_cols": len(f_500_cols),

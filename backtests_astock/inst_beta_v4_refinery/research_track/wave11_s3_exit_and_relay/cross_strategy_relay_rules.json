@@ -1,0 +1,232 @@
+{
+  "schema_version": "wave11_task11b_cross_strategy_relay_rules_v1",
+  "generated_at": "2026-11-28",
+  "pit_compliance_and_isolation": {
+    "strict_pit_train_window": "2016-01-04 to 2024-12-31 (t + H <= 2024-12-31)",
+    "blind_oos_check_window": "2025-01-02 to 2026-11-27 (non-tuned verification)",
+    "execution_convention": "Evaluated EOD T -> executed T+1 adj_open (raw_open / qfq_factor); 30 bps round-trip friction (15 bps per side); exclude isST==1 and unbuyable limit-up opens",
+    "zero_akshare_yfinance": true,
+    "sqlite_mode": "ro",
+    "zero_d8_sellside_ratings_or_target_prices": true,
+    "v22_youzi_isolation": "100% physically isolated capital pool & signal namespace; strictly internal to (S1_PolicyBottom, S2_SubBetaRotation, S3_MainTrendLeader)",
+    "peak_rss_verified_mb": {
+      "build_phase": 1807.5,
+      "eval_phase": 822.3
+    }
+  },
+  "wave10_portfolio_hard_caps": {
+    "total_combined_slots": 5,
+    "min_active_slots_when_risk_on": 3,
+    "max_combined_slots": 6,
+    "single_position_base_weight_pct": 20.0,
+    "single_position_s3_high_conviction_cap_pct": 25.0,
+    "max_slots_same_sw3": 1,
+    "max_slots_same_sw2": 1,
+    "max_weight_same_sw2_pct": 25.0,
+    "max_slots_same_sw2_unipolar_emergency_override": {
+      "max_slots": 2,
+      "max_weight_pct": 35.0,
+      "condition": "S3_UNIPOLAR_MAINTREND only AND distinct SW3 AND combined Wave8 Authenticity Score >= 75"
+    },
+    "max_slots_same_super_sector": 2,
+    "max_weight_same_super_sector_pct": 45.0,
+    "cooling_valve_tiers": {
+      "tier_0_cool_off_gross_pct": 0.0,
+      "tier_1_half_defensive_gross_pct": 50.0,
+      "tier_2_full_risk_on_gross_pct": 100.0
+    }
+  },
+  "five_state_pit_definitions": {
+    "evaluation_order_mutually_exclusive_EOD_T": [
+      "S1_POLICY_BURST",
+      "S5_BEAR_COOLOFF",
+      "S4_TECH_DEFENSIVE_PHARMA",
+      "S3_UNIPOLAR_MAINTREND",
+      "S2_FAST_ROTATION"
+    ],
+    "source_tables_and_columns": {
+      "policy_bottom_daily_pit_2016_2026.parquet": [
+        "date", "csi300_close", "csi300_ma60", "csi300_cc_ret", "pct_above_ma60",
+        "mkt_amt_pct250", "mkt_amt_ratio20", "mkt_amt_jump_1d", "up_ratio",
+        "ew_lvl", "ew_dd60", "v3_score_eod"
+      ],
+      "w1b_daily_pit_panel_2016_2026.parquet": [
+        "date", "llm_is_hard_action_rescue_1d", "llm_is_strong_rescue_5d",
+        "pos_cluster_causal_10d", "w1b_bench_dd60_min5d", "w1b_v3_max5_eod_or_live"
+      ],
+      "s2_4state_regime_2016_2026_pit.parquet": [
+        "date", "s2_state_t1", "s3_def_target_t1", "tmt_oversold_rebound_gate_t1",
+        "tmt_ret5_t1", "tmt_ret10_t1", "tmt_ret20_t1", "tmt_ret60_t1",
+        "tmt_amt_share_pct250_t1", "tmt_below_ma10_t1", "tmt_below_ma20_t1",
+        "tmt_vol_stall_t1", "csi300_ab60_t1", "all_a_ab60_ratio_t1",
+        "sw2_amt_hhi_5d_t1", "sw2_top3_amt_share_5d_t1",
+        "sw2_ret20_top3_jaccard_20d_t1", "sw2_ab20_ratio_t1", "w03_text_regime_t1",
+        "pharma_antipolicy_veto_t1", "macro_stimulus_cons_flag_t1", "div_vs_pharma_10d_t1"
+      ],
+      "master_weekly_1000factors_pit.parquet": [
+        "entry_date", "gate_g2_drain_welded", "wp_net_waterpool_trading_mcap_3m"
+      ]
+    },
+    "states": {
+      "S1_POLICY_BURST": {
+        "priority": 1,
+        "trigger_formula_EOD_T": "mkt_oversold AND (fast_ovr_trig OR f6_16_trig), where mkt_oversold = (w1b_bench_dd60_min5d <= -0.06 OR pct_above_ma60 <= 0.28 OR ew_dd60 <= -0.06), vol_or_thrust = (mkt_amt_ratio20 >= 1.15 OR mkt_amt_jump_1d >= 1.25 OR csi300_cc_ret >= 0.02 OR up_ratio >= 0.75), fast_ovr_trig = (((llm_is_hard_action_rescue_1d >= 1 OR llm_is_strong_rescue_5d >= 1) AND (v3_score_eod >= 65 OR csi300_cc_ret >= 0.02) AND vol_or_thrust) OR (v3_score_eod >= 70 AND csi300_cc_ret >= 0.015)), f6_16_trig = (w1b_bench_dd60_min5d <= -0.08 AND mkt_amt_ratio20 >= 1.20 AND pos_cluster_causal_10d >= 2 AND (llm_is_hard_action_rescue_1d >= 1 OR w1b_v3_max5_eod_or_live >= 65))",
+        "active_window_trading_days": 10,
+        "empirical_train_days_pct": {"days": 181, "pct": 8.28},
+        "empirical_blind_days_pct": {"days": 100, "pct": 21.69}
+      },
+      "S5_BEAR_COOLOFF": {
+        "priority": 2,
+        "trigger_formula_EOD_T": "NOT S1_POLICY_BURST AND (wave10_valve_tier == 0.0 OR ((csi300_ab60 == 0 AND csi300_r60 < -0.03) OR (csi300_ab60 == 0 AND all_a_ab60_ratio < 0.30 AND mkt_amt_pct250 < 0.45)))",
+        "empirical_train_days_pct": {"days": 761, "pct": 34.80},
+        "empirical_blind_days_pct": {"days": 62, "pct": 13.45}
+      },
+      "S4_TECH_DEFENSIVE_PHARMA": {
+        "priority": 3,
+        "trigger_formula_EOD_T": "NOT S1_POLICY_BURST AND NOT S5_BEAR_COOLOFF AND (tmt_ret60 > 0.03 AND tmt_amt_share_pct250 >= 0.65 AND tmt_below_ma10 == 1 AND tmt_below_ma20 == 1 AND (tmt_ret5 < -0.02 OR tmt_ret10 < -0.03 OR tmt_vol_stall == 1) AND tmt_ret20 >= -0.08)",
+        "rebound_flip_guard": "tmt_ret20 < -0.08 IMMEDIATELY terminates S4_TECH_DEFENSIVE_PHARMA, exits tactical Pharma defense at T+1 open, and flips back to Offense (TECH_TMT / S2 / S3)",
+        "sub_target_routing": "PHARMA_DEFENSE default; CONS_OVERRIDE if (pharma_antipolicy_veto == 1 OR macro_stimulus_cons_flag == 1); DIV_FLOOR if (div_vs_pharma_10d > 0.04 AND all_a_ab20_ratio < 0.25)",
+        "empirical_train_days_pct": {"days": 54, "pct": 2.47},
+        "empirical_blind_days_pct": {"days": 15, "pct": 3.25}
+      },
+      "S3_UNIPOLAR_MAINTREND": {
+        "priority": 4,
+        "trigger_formula_EOD_T": "NOT S1/S5/S4 AND ((csi300_ab60 == 1 OR all_a_ab60_ratio >= 0.40) AND (sw2_amt_hhi_5d >= 0.0235 OR sw2_top3_amt_share_5d >= 0.160) AND (sw2_ret20_top3_jaccard_20d >= 0.30 OR w03_text_regime == 'UNIPOLAR_MAINLINE') AND sw2_ab20_ratio >= 0.20)",
+        "empirical_train_days_pct": {"days": 315, "pct": 14.40},
+        "empirical_blind_days_pct": {"days": 119, "pct": 25.81}
+      },
+      "S2_FAST_ROTATION": {
+        "priority": 5,
+        "trigger_formula_EOD_T": "Default active state when S1_POLICY_BURST, S5_BEAR_COOLOFF, S4_TECH_DEFENSIVE_PHARMA, and S3_UNIPOLAR_MAINTREND are all False",
+        "empirical_train_days_pct": {"days": 876, "pct": 40.05},
+        "empirical_blind_days_pct": {"days": 165, "pct": 35.79}
+      }
+    }
+  },
+  "five_state_allocation_matrix": {
+    "notes": "All target weights are before Wave 10 3-tier cooling valve multiplier unless explicitly noted; total active combined slots <= 5.",
+    "S1_POLICY_BURST": {
+      "target_gross_equity_pct": "50% on Fast-ReEntry Day 1 if underlying Valve==0/1, upgrading immediately to 100% on volume/breadth confirmation (mkt_amt_pct250>=0.50 & (pct_above_ma60>=0.25 | csi_ret5d>0.015) OR pct_above_ma60>=0.35)",
+      "target_slots": {"S1_PolicyBottom": 3, "S2_SubBetaRotation": 1, "S3_MainTrendLeader": 1, "Pharma_Defense": 0, "Cash_Reserve": 0},
+      "target_capital_weight_pct": {"S1_PolicyBottom": 55.0, "S2_SubBetaRotation": 15.0, "S3_MainTrendLeader": 25.0, "Pharma_Defense": 0.0, "Cash_Reserve": 5.0},
+      "day1_50pct_valve_scaling": {"S1_PolicyBottom": 30.0, "S3_MainTrendLeader": 20.0, "Cash_Reserve": 50.0},
+      "hold_and_relay_guidance": "Deploy S1 sweet-spot [-2.5%, +4.0% open gap] during Day 0-10 (+9.85% D0-10 mean, 78.4% WR); upgrade Wave 8 authentic winners at T+5..T+10 into S3 slots; exit un-upgraded S1 by Day 10-12 before D11-20 pullback (-2.07%)."
+    },
+    "S2_FAST_ROTATION": {
+      "target_gross_equity_pct": "80% to 100% (or 60% to 80% when non-bull fast-rotation with 12% S2 per-name cap)",
+      "target_slots": {"S1_PolicyBottom": 0, "S2_SubBetaRotation": 3, "S3_MainTrendLeader": 2, "Pharma_Defense": 0, "Cash_Reserve": 0},
+      "target_capital_weight_pct": {"S1_PolicyBottom": 0.0, "S2_SubBetaRotation": 45.0, "S3_MainTrendLeader": 40.0, "Pharma_Defense": 0.0, "Cash_Reserve": 15.0},
+      "non_bull_fast_rotation_cap": {"S2_single_slot_cap_pct": 12.0, "max_S2_budget_pct": 36.0, "cash_buffer_pct": 24.0},
+      "hold_and_relay_guidance": "Buy SW2 emerging low-chase pullbacks (r5<=4%, r20<=10%, PE<50); enforce 10d zero-excess exit & 15d max hold on S2 while preserving S3 leaders."
+    },
+    "S3_UNIPOLAR_MAINTREND": {
+      "target_gross_equity_pct": "100%",
+      "target_slots": {"S1_PolicyBottom": 0, "S2_SubBetaRotation": 1, "S3_MainTrendLeader": 4, "Pharma_Defense": 0, "Cash_Reserve": 0},
+      "target_capital_weight_pct": {"S1_PolicyBottom": 0.0, "S2_SubBetaRotation": 15.0, "S3_MainTrendLeader": 80.0, "Pharma_Defense": 0.0, "Cash_Reserve": 5.0},
+      "single_name_cap_pct": {"S3_high_conviction": 25.0, "S2_slot": 15.0},
+      "hold_and_relay_guidance": "Lock healthy S3 winners (>= +15%/+25% unrealized gain) against voluntary swaps; hold 40-120d until MA20*0.97 break, Wave 8 crack, or Wave 6 Xueqiu/Guba blowoff."
+    },
+    "S4_TECH_DEFENSIVE_PHARMA": {
+      "target_gross_equity_pct": "70% to 90%",
+      "target_slots": {"S1_PolicyBottom": 0, "S2_SubBetaRotation": 1, "S3_MainTrendLeader": 2, "Pharma_Defense": 2, "Cash_Reserve": 0},
+      "target_capital_weight_pct": {"S1_PolicyBottom": 0.0, "S2_SubBetaRotation": 15.0, "S3_MainTrendLeader": 35.0, "Pharma_Defense": 35.0, "Cash_Reserve": 15.0},
+      "tactical_cap_days": "5 to 10 trading days strictly; NEVER hold Pharma Defense past 10d or when tmt_ret20 < -8%",
+      "hold_and_relay_guidance": "Rotate ONLY weak/crowded Tech slots (Tech S2, or Tech S3 with gain < +15% or close < MA10) into Pharma Defense (or CONS_OVERRIDE/DIV_FLOOR); preserve un-cracked >= +15% above-MA10 S3 leaders; flip back to Offense immediately when tmt_ret20 < -8%."
+    },
+    "S5_BEAR_COOLOFF": {
+      "target_gross_equity_pct": "0% when Cooling Valve Tier 0 == 0%; 0% to 20% max when Tier 1 == 50% (only locked healthy >= +25% S3 above MA20 with zero Wave 8 crack)",
+      "target_slots": {"S1_PolicyBottom": 0, "S2_SubBetaRotation": 0, "S3_MainTrendLeader": 0, "Pharma_Defense": 0, "Cash_Reserve": 5},
+      "target_capital_weight_pct": {"S1_PolicyBottom": 0.0, "S2_SubBetaRotation": 0.0, "S3_MainTrendLeader": 0.0, "Pharma_Defense": 0.0, "Cash_Reserve": 100.0},
+      "tier1_50pct_exception": {"S3_locked_winner_max_slots": 1, "S3_max_weight_pct": 20.0, "Cash_Reserve_min_pct": 80.0},
+      "hold_and_relay_guidance": "Zero new S2/S3 entries; liquidate S1/S2 and cracked/weak S3; sit in Cash until S1 Fast Re-Entry Override fires (0-1d lag)."
+    }
+  },
+  "capital_sourcing_waterfall": {
+    "description": "Strict 4-step priority waterfall whenever a high-priority new entry (e.g. S1_PolicyBottom or S3_MainTrendLeader) requires slot capital while portfolio is fully invested.",
+    "order": [
+      {
+        "step": 1,
+        "source": "IDLE_CASH_OR_COOLING_VALVE_REACTIVATION",
+        "condition": "Unallocated cash slots OR Wave 10 Fast Re-Entry Override lifting gross exposure from 0%/50% -> 50%/100%",
+        "action": "Deploy idle/reactivated cash first with zero disruption to existing positions."
+      },
+      {
+        "step": 2,
+        "source": "TRIMMED_50PCT_PROFIT_CASH",
+        "condition": "Cash freed by Wave 6 Priority 2 partial 50% profit locks (e.g. open_board==1 & amt>=2.5x or severe abnormal-move proximity)",
+        "action": "Reallocate freed half-slot cash into highest-priority state candidate."
+      },
+      {
+        "step": 3,
+        "source": "WEAKEST_STAGNANT_S2_SLOT",
+        "condition": "Held S2_SubBetaRotation slot with unrealized gain < +10% (ranked ascending by current unrealized gain and days-held stagnation)",
+        "action": "Rotate stagnant S2 slot at T+1 open ONLY after exhausting Steps 1-2."
+      },
+      {
+        "step": 4,
+        "source": "WEAKEST_S3_SLOT_LAST_RESORT",
+        "condition": "Held S3 slot ONLY IF unrealized_gain < +5% AND new S1/S3 candidate cross-sectional score leads held S3 score by > +30 percentile points",
+        "action": "NEVER touch any S3 slot with unrealized_gain >= +5% (and NEVER touch >= +15% / +25% healthy S3 runners)."
+      }
+    ],
+    "hard_protection_lock": "Healthy S3 MainTrendLeader with unrealized_gain >= +15% (no Wave 8 crack, no Wave 6 blowoff, adj_close >= MA20*0.97) is 100% IMMUNE to voluntary displacement by S1 or S2."
+  },
+  "conflict_day_priority_engine": {
+    "case_a_healthy_s3_vs_new_s1": {
+      "scenario": "Holding healthy profitable S3 (>= +15% gain, no Wave 8 crack, no terminal blowoff, >= MA20*0.97) when new S1 Policy-Bottom fires",
+      "rule": "PROTECT_S3_STRICTLY; source capital strictly via capital_sourcing_waterfall (Steps 1 -> 2 -> 3 -> 4)",
+      "empirical_2016_2024_lift": "+11.94 pp total return (+137.75% vs +125.81% naive S3 liquidation; S3 trade mean +2.34% vs +1.65%)"
+    },
+    "case_b_same_day_multi_strategy_different_stocks": {
+      "scenario": "Same-day S1 + S2 + S3 simultaneously fire on DIFFERENT tickers",
+      "state_priority_routing": {
+        "S1_POLICY_BURST": ["S1_PolicyBottom", "S3_MainTrendLeader", "S2_SubBetaRotation"],
+        "S2_FAST_ROTATION": ["S2_SubBetaRotation", "S3_MainTrendLeader", "S1_PolicyBottom"],
+        "S3_UNIPOLAR_MAINTREND": ["S3_MainTrendLeader", "S2_SubBetaRotation", "S1_PolicyBottom"],
+        "S4_TECH_DEFENSIVE_PHARMA": ["Pharma_Defense", "S3_MainTrendLeader", "S2_SubBetaRotation"],
+        "S5_BEAR_COOLOFF": ["Cash_Reserve"]
+      },
+      "correlation_tiebreaker": "When a higher-priority strategy hits Wave 10 SW2 cap (max 1) or Super-Sector cap (max 2), slot passes immediately to the next distinct-sector candidate in the priority queue.",
+      "empirical_2016_2024_lift": "+22.65 pp total return (+137.75% vs +115.10% static S2>S3>S1 priority across 1,210 conflict days)"
+    },
+    "case_c_same_ticker_dual_signal_upgrade_handoff": {
+      "scenario": "Same ticker signaled by BOTH S1 and S2/S3 on the same day, or an S1 entry develops into a Wave 8 authentic trend leader by T+5..T+10",
+      "rule": "STRATEGY_UPGRADE_HANDOFF",
+      "empirical_2016_2024_lift": "+11.43 pp total return (+137.75% vs +126.32% forced S1 exit; upgraded S1->S3 trades averaged +36.07%, 100% WR)"
+    },
+    "case_d_tech_holdings_during_s4_pharma_defense": {
+      "scenario": "Holding Tech (TMT) S2/S3 slots when S4_TECH_DEFENSIVE_PHARMA triggers",
+      "rule": "SELECTIVE_TECH_ROTATION_AND_OVERSOLD_FLIP",
+      "rotate_to_pharma_if": "(strategy == 'S2') OR (unrealized_gain < +15%) OR (adj_close < MA10)",
+      "preserve_tech_if": "(strategy == 'S3') AND (unrealized_gain >= +15%) AND (adj_close >= MA10) AND (wave8_crack == 0) AND (xq_cnt_5d < 2)",
+      "oversold_reversal_flip": "When tmt_ret20 < -8%, immediately exit tactical Pharma defense at T+1 open and flip capital back to Offense (TECH_TMT / S2 / S3)",
+      "empirical_2016_2024_lift": "+12.76 pp total return (+137.75% vs +124.99% blanket exit of all Tech; tmt20d < -8% Tech rebound yields +2.73% H20, 60.0% WR)"
+    }
+  },
+  "same_ticker_handoff_rules": {
+    "entry_rule": "If ticker qualifies for both S1 and S2/S3 on signal day T, execute entry under S1 sweet-spot discipline (09:25 open gap [-2.5%, +4.0%], abort > +5.5%) to capture initial D0-10 policy-bottom convexity (+9.85% mean).",
+    "upgrade_evaluation_window": "Trading days T+5 through T+10 post-entry",
+    "required_upgrade_conditions_ALL_TRUE": [
+      "unrealized_gain >= +5.0%",
+      "adj_close > MA20",
+      "trailing_20d_ret >= +8.0%",
+      "wave8_severe_crack_count == 0",
+      "wave6_xq_cnt_5d < 2",
+      "rev_q_yoy >= +15.0% (PIT single-quarter NOTICE_DATE <= T)",
+      "gm_q_chg_qoq >= 0.0 (or NaN if pre-disclosure)",
+      "inv_yoy_minus_rev_q_yoy <= +10.0pp",
+      "ocf_to_ni_ttm >= 0.50"
+    ],
+    "action_on_pass": "Reclassify slot in-place from S1_PolicyBottom -> S3_MainTrendLeader without executing a sell/rebuy turnover trade (zero 30 bps churn); transition exit rule from S1 12d/15d cap to S3 wide trailing exit (MA20*0.97 break, Wave 8 crack, Wave 6 blowoff, up to 90-120d).",
+    "action_on_fail": "Retain S1 discipline and exit cleanly on T+10..T+12 or MA20 break before D11-20 pullback (-2.07%)."
+  },
+  "latest_signal_reading_20261127": {
+    "signal_eod_date": "2026-11-27",
+    "execution_open_date": "2026-11-30",
+    "state_5_eod": "S1_POLICY_BURST",
+    "valve_weight_eod": 0.5,
+    "s1_raw_trig_eod": true,
+    "tmt_oversold_rebound_eod": 0,
+    "actionable_instruction": "Initiate 50% gross S1_POLICY_BURST allocation at 2026-11-30 09:25 open (strict [-2.5%, +4.0%] gap band; S1 30% + S3 reserve 20% + Cash 50%); upgrade immediately to 100% once mkt_amt_pct250 >= 0.50 & (pct_above_ma60 >= 0.25 | csi_ret5d > +1.5%)."
+  }
+}

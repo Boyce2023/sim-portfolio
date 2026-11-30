@@ -288,9 +288,9 @@ def _worker_pass2_shards(cutoff: str, shard_dir_s: str, meta_path_s: str, pre_pa
         df["ret_5d_t1"] = ret5.groupby(df["c6"], sort=False).shift(1).astype(np.float32)
         df["ret_20d_t1"] = ret20.groupby(df["c6"], sort=False).shift(1).astype(np.float32)
         df["ret_60d_t1"] = ret60.groupby(df["c6"], sort=False).shift(1).astype(np.float32)
-        df["above_ma20_t1"] = (adj_c > ma20).astype(np.int8).groupby(df["c6"], sort=False).shift(1).fillna(0).astype(np.int8)
-        df["at_hi20_t1"] = (adj_c >= 0.99 * hi20).astype(np.int8).groupby(df["c6"], sort=False).shift(1).fillna(0).astype(np.int8)
-        df["at_hi60_t1"] = (adj_c >= 0.99 * hi60).astype(np.int8).groupby(df["c6"], sort=False).shift(1).fillna(0).astype(np.int8)
+        df["above_ma20_t1"] = (adj_c > ma20 * (1.0 + 1e-8)).astype(np.int8).groupby(df["c6"], sort=False).shift(1).fillna(0).astype(np.int8)
+        df["at_hi20_t1"] = (adj_c >= 0.99 * hi20 * (1.0 - 1e-8)).astype(np.int8).groupby(df["c6"], sort=False).shift(1).fillna(0).astype(np.int8)
+        df["at_hi60_t1"] = (adj_c >= 0.99 * hi60 * (1.0 - 1e-8)).astype(np.int8).groupby(df["c6"], sort=False).shift(1).fillna(0).astype(np.int8)
         df["is_zt_t1"] = is_zt_raw.groupby(df["c6"], sort=False).shift(1).fillna(0).astype(np.int8)
         df["is_20cm"] = is_20cm; df["is_cyb"] = is_cyb; df["is_kcb"] = is_kcb; df["is_bj"] = is_bj
 
@@ -367,10 +367,7 @@ def _worker_pass2_shards(cutoff: str, shard_dir_s: str, meta_path_s: str, pre_pa
     cm.check_mem_guard("Step0 Pass2 shards")
 
 
-def _worker_pass3_finalize(cutoff: str, tag: str, meta_path_s: str, pre_path_s: str) -> None:
-    meta = json.load(open(meta_path_s, encoding="utf-8"))
-    cal_dates = meta["cal_dates"]
-
+def _worker_pass3_split_yrs(tag: str, pre_path_s: str) -> None:
     pre_path = Path(pre_path_s)
     yr_dir = cm.CACHE_DIR / f"_tmp_yrs_{tag}"
     if yr_dir.exists():
@@ -391,8 +388,18 @@ def _worker_pass3_finalize(cutoff: str, tag: str, meta_path_s: str, pre_path_s: 
         pa.default_memory_pool().release_unused()
     for w in yr_writers.values():
         w.close()
+    del pf, yr_writers
     pre_path.unlink(missing_ok=True)
+    pa.default_memory_pool().release_unused()
     gc.collect()
+    cm.check_mem_guard("Step0 Pass3 split_yrs")
+
+
+def _worker_pass3_finalize(cutoff: str, tag: str, meta_path_s: str) -> None:
+    meta = json.load(open(meta_path_s, encoding="utf-8"))
+    cal_dates = meta["cal_dates"]
+    yr_dir = cm.CACHE_DIR / f"_tmp_yrs_{tag}"
+    yr_files = sorted(yr_dir.glob("y_*.parquet"))
 
     out_path = cm.CACHE_DIR / f"univ_{tag}.parquet"
     audit = {
@@ -403,13 +410,12 @@ def _worker_pass3_finalize(cutoff: str, tag: str, meta_path_s: str, pre_path_s: 
     codes15, codes21 = set(), set()
     bj_amts, bj_mcaps = [], []
     final_writer = None
-    for yr in sorted(yr_writers.keys()):
-        ydf = pd.read_parquet(yr_dir / f"y_{yr}.parquet").sort_values(["dt", "c6"]).reset_index(drop=True)
+    for yf in yr_files:
+        yr = yf.stem.split("_")[1]
+        ydf = pd.read_parquet(yf)
+        ydf.sort_values(["dt", "c6"], inplace=True)
+        ydf.reset_index(drop=True, inplace=True)
         ydf["mcap_pct_t1"] = ydf.groupby("date_idx", sort=False)["mcap_yi_t1"].rank(pct=True, method="average").astype(np.float32)
-        tbl = pa.Table.from_pandas(ydf, preserve_index=False)
-        if final_writer is None:
-            final_writer = pq.ParquetWriter(out_path, tbl.schema, compression="zstd")
-        final_writer.write_table(tbl)
         audit["rows_2015_2026"] += int(len(ydf))
         codes15.update(ydf["c6"].unique())
         if int(yr) >= 2021:
@@ -424,7 +430,16 @@ def _worker_pass3_finalize(cutoff: str, tag: str, meta_path_s: str, pre_path_s: 
             if not bj_sub.empty:
                 bj_amts.append(bj_sub["amt_yi_t1"].to_numpy())
                 bj_mcaps.append(bj_sub["mcap_yi_t1"].to_numpy())
-        del ydf, tbl
+        # Write yearly table in 300k chunks to keep ZSTD + Arrow buffer < 900 MB
+        bs = 300_000
+        for s in range(0, len(ydf), bs):
+            tbl = pa.Table.from_pandas(ydf.iloc[s : s + bs], preserve_index=False)
+            if final_writer is None:
+                final_writer = pq.ParquetWriter(out_path, tbl.schema, compression="zstd")
+            final_writer.write_table(tbl)
+            del tbl
+            pa.default_memory_pool().release_unused()
+        del ydf
         pa.default_memory_pool().release_unused()
         gc.collect()
     if final_writer:
@@ -469,7 +484,8 @@ def main():
     run_step(_worker_pass2_shards, cutoff, str(shard_dir), str(meta_path), str(pre_path))
     shutil.rmtree(shard_dir, ignore_errors=True)
     print(f"[Step0] Pass 3/3 ranking & writing sorted universe...", flush=True)
-    run_step(_worker_pass3_finalize, cutoff, tag, str(meta_path), str(pre_path))
+    run_step(_worker_pass3_split_yrs, tag, str(pre_path))
+    run_step(_worker_pass3_finalize, cutoff, tag, str(meta_path))
     meta_path.unlink(missing_ok=True)
     audit = json.load(open(cm.CACHE_DIR / f"univ_{tag}_audit.json"))
     print(f"[Step0] ALL DONE in {time.time()-t0:.1f}s | {json.dumps(audit, ensure_ascii=False)}", flush=True)

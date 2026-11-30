@@ -341,7 +341,7 @@ def _fetch_official_html_pages(today_str: str) -> list[dict]:
 
 def classify_policy_item(item: dict) -> dict | None:
     """
-    Apply strict anti-noise blacklist and 8-bucket high-spec policy whitelist.
+    Apply strict anti-noise blacklist and high-spec official policy whitelist.
     Returns a master_events_pit-compatible dict, or None if rejected.
     """
     title = _clean_text(item.get("title") or "")
@@ -400,6 +400,20 @@ def classify_policy_item(item: dict) -> dict | None:
         liq_sig = 1 if re.search(r"中长期资金|流动性|股市|资本市场|直接融资", full_txt) else 0
         tech_sig = 1 if re.search(r"科技|新质生产力|创新", full_txt) else 0
 
+    # Bucket 2B: 中央金融委 / 中央金融办 / 中央金融工作会议 / 副总理金融专题会
+    elif re.search(r"中央金融委员会|中央金融办|中央金融工作会议|国务院金融稳定|金融委.*会议|何立峰.*金融|副总理.*金融.*会议", title):
+        if re.search(r"学习|贯彻|传达", title):
+            return None
+        bucket = "FSDC_FIN_CONF"
+        auth = "FSDC_VICE_PREMIER"
+        venue = "CENTRAL_CONF"
+        speaker = "中央金融委/国务院金融委"
+        has_cap = bool(CAP_MKT_KW_RE.search(full_txt))
+        stage = "HARD_ACTION_NOW" if re.search(r"印发|实施|出台|正式", full_txt) else ("IMMINENT_RULE" if has_cap or re.search(r"部署|要求|强调|推动|防风险", full_txt) else "RESEARCH_EVALUATE")
+        rescue_sig = 2 if re.search(r"国家队|平准基金|中央汇金|稳股市|稳市", full_txt) else (1 if has_cap or re.search(r"金融稳定|资本市场|股市", full_txt) else 0)
+        liq_sig = 1 if re.search(r"流动性|中长期资金|股市|资本市场", full_txt) else 0
+        tech_sig = 1 if re.search(r"科技|新质生产力|创新", full_txt) else 0
+
     # Bucket 3: 国务院常务会议
     elif re.search(r"国务院常务会议|国常会", title) and CAP_MKT_KW_RE.search(full_txt):
         if re.search(r"学习|传达|热议", title):
@@ -412,6 +426,60 @@ def classify_policy_item(item: dict) -> dict | None:
         rescue_sig = 2 if re.search(r"国家队|平准基金|中央汇金|稳市", full_txt) else 1
         liq_sig = 2 if re.search(r"充足流动性|中长期资金|类.{0,2}平准", full_txt) else 1
 
+    # Bucket 3B: 全国两会（政府工作报告、经济主题记者会） & 全国人大常委会（预算/金融证券立法）
+    elif re.search(r"政府工作报告|(?:两会|全国人大).*经济主题记者会|经济主题记者会|全国人大常委会.*(?:证券法|金融稳定法|预算|特别国债|资本市场)", title):
+        if re.search(r"学习|贯彻|传达|前瞻|热议", title):
+            return None
+        bucket = "TWO_SESSIONS_NPC"
+        auth = "STATE_COUNCIL_EXEC"
+        is_npc_sc = bool(re.search(r"全国人大常委会", title))
+        venue = "CENTRAL_CONF" if is_npc_sc else "TWO_SESSIONS"
+        speaker = "全国人大常委会" if is_npc_sc else "全国两会/国务院"
+        is_joint = 1 if re.search(r"经济主题记者会|联合|多部门", title) else 0
+        stage = "HARD_ACTION_NOW" if re.search(r"表决通过|审议通过|公布|施行|印发", full_txt) else "IMMINENT_RULE"
+        rescue_sig = 1 if re.search(r"资本市场|股市|稳市|平准|提振|活跃|特别国债|赤字", full_txt) else 0
+        liq_sig = 1 if re.search(r"流动性|中长期资金|适度宽松|特别国债|赤字|预算|资本市场", full_txt) else 0
+        tech_sig = 1 if re.search(r"科技|新质生产力|人工智能|创新", full_txt) else 0
+
+    # Bucket 3C: 陆家嘴论坛 & 金融街论坛（覆盖央行、金融监管总局与证监会主旨演讲）
+    elif re.search(r"陆家嘴论坛|金融街论坛", title) and re.search(r"潘功胜|李云泽|吴清|央行|中国人民银行|金融监管总局|证监会|主旨演讲|主题演讲|开幕式", full_txt):
+        if re.search(r"前瞻|预告|议程|嘉宾名单", title):
+            return None
+        bucket = "FIN_FORUM"
+        venue = "LUJIAZUI_FORUM" if "陆家嘴论坛" in title else "FINANCIAL_STREET_FORUM"
+        has_csrc_chair = bool(re.search(r"吴清|证监会主席", full_txt))
+        has_csrc = bool(re.search(r"证监会", full_txt))
+        has_pboc = bool(re.search(r"潘功胜|央行|中国人民银行", full_txt))
+        has_nfra = bool(re.search(r"李云泽|金融监管总局", full_txt))
+        has_vp = bool(re.search(r"副总理|何立峰|刘鹤", full_txt))
+        n_bodies = sum([has_csrc or has_csrc_chair, has_pboc, has_nfra])
+        if has_vp:
+            auth = "FSDC_VICE_PREMIER"
+            is_joint = 1
+            speaker = "国务院副总理/金融高层论坛"
+        elif n_bodies >= 2 or re.search(r"一行一局一会|联合", full_txt):
+            auth = "JOINT_MINISTRY_SCIO"
+            is_joint = 1
+            speaker = "金融三部门论坛主旨演讲"
+        elif has_csrc_chair:
+            auth = "CSRC_CHAIR"
+            speaker = "中国证监会主席吴清"
+        elif has_pboc:
+            auth = "PBOC_HARD_TOOL"
+            speaker = "中国人民银行"
+        elif has_nfra:
+            auth = "FISCAL_SASAC"
+            speaker = "金融监管总局"
+        elif has_csrc:
+            auth = "CSRC_OFFICIAL"
+            speaker = "中国证监会"
+        else:
+            auth = "JOINT_MINISTRY_SCIO"
+            speaker = "陆家嘴/金融街论坛"
+        stage = "HARD_ACTION_NOW" if re.search(r"正式|印发|启动|实施|出台|开板", full_txt) else "IMMINENT_RULE"
+        rescue_sig = 1 if re.search(r"资本市场|股市|稳市|平准|中长期资金|科创板|改革", full_txt) else 0
+        liq_sig = 1 if re.search(r"流动性|中长期资金|互换便利|保险资金|货币政策", full_txt) else 0
+
     # Bucket 4: 中央汇金 / 国新 / 诚通 / 社保 增持或类平准官宣
     elif re.search(r"中央汇金|汇金公司|中国国新|中国诚通|全国社保基金", title) and re.search(r"增持|买入|类平准|平准基金|ETF|稳市|专项债", title):
         bucket = "HUIJIN_NT"
@@ -423,19 +491,29 @@ def classify_policy_item(item: dict) -> dict | None:
         rescue_sig = 2
         liq_sig = 2
 
-    # Bucket 5: 央行降准降息 / 再贷款 / 互换便利
-    elif re.search(r"中国人民银行|央行|潘功胜", title) and re.search(r"降准|降息|LPR|互换便利|SFISF|股票回购增持再贷款|回购增持再贷款|再贷款支持|创设.*工具|稳股市", title):
+    # Bucket 5: 央行降准降息 / 再贷款 / 互换便利 & 货币政策委员会例会 / 央行与金融监管总局工作会议
+    elif (
+        re.search(r"中国人民银行|央行|潘功胜", title)
+        and re.search(r"降准|降息|LPR|互换便利|SFISF|股票回购增持再贷款|回购增持再贷款|再贷款支持|创设.*工具|稳股市", title)
+    ) or (
+        re.search(r"货币政策委员会.*例会|中国人民银行工作会议|央行工作会议|金融监管总局.*工作会议|国家金融监督管理总局.*工作会议", title)
+        and (
+            CAP_MKT_KW_RE.search(full_txt)
+            or re.search(r"流动性|货币政策|适度宽松|稳健|降准|降息|贷款|金融支持|防风险|保险资金|入市|权益投资", full_txt)
+        )
+    ):
         bucket = "PBOC"
         auth = "PBOC_HARD_TOOL"
         venue = "OFFICIAL_QA_RULE" if not re.search(r"国新办|发布会", title) else "SCIO_PRESSER"
-        speaker = "中国人民银行"
+        speaker = "金融监管总局" if re.search(r"金融监管总局", title) and not re.search(r"央行|中国人民银行", title) else "中国人民银行"
         stage = "HARD_ACTION_NOW" if re.search(r"下调|操作|启动|宣布|正式|印发|落地|创设|降准|降息", full_txt) else "IMMINENT_RULE"
         if re.search(r"互换便利|SFISF", full_txt):
             levers.append("PBOC_SFISF")
         if re.search(r"回购增持", full_txt):
             levers.append("DIVIDEND_BUYBACK")
-        rescue_sig = 2 if re.search(r"互换便利|SFISF|回购增持|降准|降息", full_txt) else 1
-        liq_sig = 2
+        is_conf = bool(re.search(r"例会|工作会议", title))
+        rescue_sig = 2 if re.search(r"互换便利|SFISF|回购增持|降准|降息|稳股市", full_txt) else (1 if (not is_conf or CAP_MKT_KW_RE.search(full_txt)) else 0)
+        liq_sig = 2 if re.search(r"降准|降息|互换便利|SFISF|适度宽松|充足流动性|中长期资金", full_txt) or not is_conf else 1
 
     # Bucket 6: 证监会主席 / 发布会 / 重磅细则
     elif re.search(r"证监会|吴清", title) and re.search(r"主席|吴清|发布会|国新办|答记者问|印发|发布|公开征求意见|征求意见稿|细则|办法|规定|意见|指导意见|工作会议|年会|座谈会", title):
@@ -466,6 +544,17 @@ def classify_policy_item(item: dict) -> dict | None:
         rescue_sig = 1 if re.search(r"稳市|稳定|提振|中长期资金|耐心资本|包容", full_txt) else 0
         liq_sig = 1 if re.search(r"中长期资金|长钱|保险|社保|ETF|流动性", full_txt) else 0
 
+    # Bucket 6B: 标题未带“证监会”三字的国新办资本市场专项发布会
+    elif re.search(r"国新办|国务院新闻办", title) and re.search(r"发布会|新闻发布会|吹风会", title) and CAP_MKT_KW_RE.search(full_txt):
+        bucket = "SCIO_CAP_MKT"
+        auth = "JOINT_MINISTRY_SCIO"
+        venue = "SCIO_PRESSER"
+        is_joint = 1
+        speaker = "国务院新闻办/联合部委"
+        stage = "HARD_ACTION_NOW" if re.search(r"正式发布|正式印发|正式实施|宣布|出台|落地", full_txt) else "IMMINENT_RULE"
+        rescue_sig = 2 if re.search(r"平准基金|国家队|中央汇金|稳股市|稳市", full_txt) else 1
+        liq_sig = 1 if re.search(r"流动性|中长期资金|保险|社保|ETF|资本市场", full_txt) else 0
+
     # Bucket 7: 沪深北交易所 / 中国结算 停牌核查 / 重点监控 / 降费 / 保证金 / 做市
     elif re.search(r"上交所|深交所|北交所|沪深交易所|沪深北交易所|中国结算", title) and re.search(r"停牌核查|重点监控|自律监管|监管动态|降费|免收|让利|保证金|做市|程序化交易|量化", title):
         bucket = "EXCHANGE"
@@ -487,12 +576,26 @@ def classify_policy_item(item: dict) -> dict | None:
             if not is_fee_margin:
                 rescue_sig = -1
 
-    # Bucket 8: 财政部 / 国资委 / 金融监管总局 资本市场重磅工具
-    elif re.search(r"财政部|国资委|金融监管总局", title) and re.search(r"印花税|注资|特别国债|保险资金.*权益|中长期资金|市值管理|央企.*增持|央企.*回购", title):
+    # Bucket 8: 财政部 / 国资委 / 金融监管总局 资本市场重磅工具 & 全国财政工作会议 / 中央企业负责人会议
+    elif (
+        re.search(r"财政部|国资委|金融监管总局", title)
+        and re.search(r"印花税|注资|特别国债|保险资金.*权益|中长期资金|市值管理|央企.*增持|央企.*回购", title)
+    ) or (
+        re.search(r"全国财政工作会议|中央企业负责人会议", title)
+        and (
+            CAP_MKT_KW_RE.search(full_txt)
+            or re.search(r"市值管理|国债|赤字|央企重组|并购重组|回购|增持", full_txt)
+        )
+    ):
         bucket = "FISCAL_SASAC"
         auth = "FISCAL_SASAC"
         venue = "OFFICIAL_QA_RULE"
-        speaker = "财政部/国资委/金融监管总局"
+        if re.search(r"全国财政工作会议", title):
+            speaker = "财政部"
+        elif re.search(r"中央企业负责人会议", title):
+            speaker = "国务院国资委"
+        else:
+            speaker = "财政部/国资委/金融监管总局"
         stage = "HARD_ACTION_NOW" if re.search(r"发行|印发|下调|通知|开展|实施", full_txt) else "IMMINENT_RULE"
         if re.search(r"特别国债|注资", full_txt):
             levers.append("FISCAL_CAPITAL_INJECT")
