@@ -220,7 +220,9 @@ def print_five_board_section():
             is_live_next = (q.get("q_dt", "") > sig_date)
             if is_live_next:
                 op = q.get("opct", 0.0)
-                if q.get("is_yizi"):
+                if q.get("open", 0.0) <= 0:
+                    status = "今日停牌(今开0.00，不触发)"
+                elif q.get("is_yizi"):
                     status = "一字买不到(若今收续板则顺延)"
                 elif op <= 0.055 + 1e-8:
                     status = f"【触发五板买点】今开{q['open']:.2f}({op*100:+.2f}%<=+5.5%)"

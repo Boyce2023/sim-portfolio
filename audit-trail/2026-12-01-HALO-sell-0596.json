@@ -1,0 +1,43 @@
+{
+  "trade_id": "TRD-0596",
+  "timestamp": "2026-12-01T15:25:01+08:00",
+  "ticker": "HALO",
+  "action": "sell",
+  "account": "us",
+  "shares": 2667,
+  "price": 94.79,
+  "value": 252804.93,
+  "currency": "USD",
+  "realized_pnl": 18333.7581,
+  "reason": "Buwen指令换仓与集中度风控：清仓最小权重仓位HALO（2.5%），释放敞口换仓至黄金板块RGLD与IAG",
+  "decision_chain": {
+    "trigger": {
+      "type": "manual",
+      "description": "Buwen指令换仓与集中度风控：清仓最小权重仓位HALO（2.5%），释放敞口换仓至黄金板块RGLD与IAG",
+      "source": "execute_trade"
+    },
+    "risk_check": {
+      "pre_trade_cash_pct": -69.1,
+      "post_trade_cash_pct": -66.56,
+      "position_size_pct": 0.0,
+      "single_position_limit_ok": true,
+      "cash_utilization_ok": true
+    },
+    "final_decision": {
+      "approved": true,
+      "approver": "auto",
+      "notes": "Buwen指令换仓与集中度风控：清仓最小权重仓位HALO（2.5%），释放敞口换仓至黄金板块RGLD与IAG"
+    }
+  },
+  "pre_trade_state": {
+    "account_cash_pct": -69.1,
+    "account_total_positions": 12,
+    "account_nav": 9952319.89
+  },
+  "post_trade_state": {
+    "account_cash_pct": -66.56,
+    "account_total_positions": 11,
+    "account_nav": 9952319.89,
+    "realized_pnl": 18333.7581
+  }
+}

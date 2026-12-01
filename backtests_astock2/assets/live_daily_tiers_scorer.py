@@ -44,6 +44,19 @@ def _full_code(c6: str) -> str:
     return f"{c6}.SH" if c6.startswith("6") else f"{c6}.SZ"
 
 
+def _option_label(idx: int) -> str:
+    """Return a spreadsheet-style, collision-free label for any candidate index."""
+    if idx < 0:
+        raise ValueError("candidate index must be non-negative")
+    out = ""
+    n = idx
+    while True:
+        out = chr(ord("A") + (n % 26)) + out
+        n = n // 26 - 1
+        if n < 0:
+            return out
+
+
 def assemble_extra_live_sections(extra_static: dict, live_quotes: dict | None, live_stage: str) -> dict:
     d1_date = extra_static["d1_date"]
     profiles = dict(extra_static.get("profiles", {}))
@@ -56,7 +69,6 @@ def assemble_extra_live_sections(extra_static: dict, live_quotes: dict | None, l
 
     quotes = live_quotes or {}
     is_auc = (live_stage != "premarket")
-    opts = "ABCDEFGHIJKL"
 
     # 1. 置顶关注池（紧凑扁平标准化）
     wl_rows = []
@@ -152,7 +164,7 @@ def assemble_extra_live_sections(extra_static: dict, live_quotes: dict | None, l
             if c.get("d1_is_dying_pulse"): v2_tags.append("退潮脉冲")
             v2_suffix = f" · {'/'.join(v2_tags)}" if v2_tags else ""
             t_cands.append({
-                "opt": opts[ci], "code": _full_code(c6), "c6": c6, "name": c.get("name") or q.get("name") or c6,
+                "opt": _option_label(ci), "code": _full_code(c6), "c6": c6, "name": c.get("name") or q.get("name") or c6,
                 "sys_rank": sys_rk_23[c6], "theme_desc": f"{_clean_zh(pf.get('theme', p_name))} · {c.get('ths_tag', '2连板')}{v2_suffix}",
                 "mcap_main": f"{fmcap:.1f} 亿", "mcap_sub": f"昨收 {pre_c:.2f}元 · 锁仓 {lk:.0f}%",
                 "to_main": f"上限 {to_cap:.1f}%", "to_sub": f"昨换手 {pf.get('d1_nom_to', 10.0):.1f}%",
@@ -230,7 +242,7 @@ def assemble_extra_live_sections(extra_static: dict, live_quotes: dict | None, l
         trig = max(round(pre_c * 1.065, 2), round(op_px, 2))
         o_num = round(op_pct * 100.0, 2) if is_auc else None
         c34_cards.append({
-            "opt": opts[idx], "code": _full_code(c6), "c6": c6, "name": c.get("name") or q.get("name") or c6,
+            "opt": _option_label(idx), "code": _full_code(c6), "c6": c6, "name": c.get("name") or q.get("name") or c6,
             "sys_rank": rk34_map[c6], "theme_desc": f"{_clean_zh(c.get('plate') or pf.get('theme', ''))} · {_clean_zh(pf.get('board_str', '3连板'))}",
             "mcap_main": f"{fmcap:.1f} 亿", "mcap_sub": f"真流 {float(c.get('real_free_mcap', 20.0)):.1f}亿 · 锁仓 {lk:.0f}%",
             "to_main": f"上限 {to_cap:.1f}%", "to_sub": f"昨换手 {float(c.get('prev_to', 10.0)):.1f}%",

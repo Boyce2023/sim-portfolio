@@ -1,0 +1,43 @@
+{
+  "trade_id": "TRD-0599",
+  "timestamp": "2026-12-01T15:37:28+08:00",
+  "ticker": "IAG",
+  "action": "buy",
+  "account": "us",
+  "shares": 145162,
+  "price": 17.14,
+  "value": 2488076.68,
+  "currency": "USD",
+  "realized_pnl": null,
+  "reason": "Buwen显式授权放开40%限制并执行方案A（时间集中度已知，当日同步换仓不可推迟）：建仓25%净值高弹性金矿IAG（真实Bear Case下行-45%保留记录，Cote Gold超产+净现金+回购缩股，已知西非Essakane单矿及AISC成本波动风险）",
+  "decision_chain": {
+    "trigger": {
+      "type": "manual",
+      "description": "Buwen显式授权放开40%限制并执行方案A（时间集中度已知，当日同步换仓不可推迟）：建仓25%净值高弹性金矿IAG（真实Bear Case下行-45%保留记录，Cote Gold超产+净现金+回购缩股，已知西非Essakane单矿及AISC成本波动风险）",
+      "source": "execute_trade"
+    },
+    "risk_check": {
+      "pre_trade_cash_pct": -64.56,
+      "post_trade_cash_pct": -89.56,
+      "position_size_pct": 25.0,
+      "single_position_limit_ok": true,
+      "cash_utilization_ok": true
+    },
+    "final_decision": {
+      "approved": true,
+      "approver": "auto",
+      "notes": "Buwen显式授权放开40%限制并执行方案A（时间集中度已知，当日同步换仓不可推迟）：建仓25%净值高弹性金矿IAG（真实Bear Case下行-45%保留记录，Cote Gold超产+净现金+回购缩股，已知西非Essakane单矿及AISC成本波动风险）"
+    }
+  },
+  "pre_trade_state": {
+    "account_cash_pct": -64.56,
+    "account_total_positions": 11,
+    "account_nav": 9952319.89
+  },
+  "post_trade_state": {
+    "account_cash_pct": -89.56,
+    "account_total_positions": 12,
+    "account_nav": 9952319.89,
+    "realized_pnl": null
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "trade_id": "TRD-0598",
+  "timestamp": "2026-12-01T15:30:16+08:00",
+  "ticker": "RGLD",
+  "action": "buy",
+  "account": "us",
+  "shares": 1577,
+  "price": 252.48,
+  "value": 398160.96,
+  "currency": "USD",
+  "realized_pnl": null,
+  "reason": "Buwen指令方案A换仓（死区豁免）：加仓4%净值RGLD至10.2%，与25%高弹性金矿IAG共同构成35%黄金主题配置",
+  "decision_chain": {
+    "trigger": {
+      "type": "manual",
+      "description": "Buwen指令方案A换仓（死区豁免）：加仓4%净值RGLD至10.2%，与25%高弹性金矿IAG共同构成35%黄金主题配置",
+      "source": "execute_trade"
+    },
+    "risk_check": {
+      "pre_trade_cash_pct": -60.56,
+      "post_trade_cash_pct": -64.56,
+      "position_size_pct": 10.19,
+      "single_position_limit_ok": true,
+      "cash_utilization_ok": true
+    },
+    "final_decision": {
+      "approved": true,
+      "approver": "auto",
+      "notes": "Buwen指令方案A换仓（死区豁免）：加仓4%净值RGLD至10.2%，与25%高弹性金矿IAG共同构成35%黄金主题配置"
+    }
+  },
+  "pre_trade_state": {
+    "account_cash_pct": -60.56,
+    "account_total_positions": 11,
+    "account_nav": 9952319.89
+  },
+  "post_trade_state": {
+    "account_cash_pct": -64.56,
+    "account_total_positions": 11,
+    "account_nav": 9952319.89,
+    "realized_pnl": null
+  }
+}

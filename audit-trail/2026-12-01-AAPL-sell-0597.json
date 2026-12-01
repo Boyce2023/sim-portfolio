@@ -1,0 +1,43 @@
+{
+  "trade_id": "TRD-0597",
+  "timestamp": "2026-12-01T15:28:08+08:00",
+  "ticker": "AAPL",
+  "action": "sell",
+  "account": "us",
+  "shares": 1687,
+  "price": 354.0,
+  "value": 597198.0,
+  "currency": "USD",
+  "realized_pnl": 19619.81,
+  "reason": "Buwen指令换仓与杠杆风控：减仓6%净值AAPL（留4.1%底仓），将总杠杆由1.96x压回1.90x释放缓冲",
+  "decision_chain": {
+    "trigger": {
+      "type": "manual",
+      "description": "Buwen指令换仓与杠杆风控：减仓6%净值AAPL（留4.1%底仓），将总杠杆由1.96x压回1.90x释放缓冲",
+      "source": "execute_trade"
+    },
+    "risk_check": {
+      "pre_trade_cash_pct": -66.56,
+      "post_trade_cash_pct": -60.56,
+      "position_size_pct": 4.09,
+      "single_position_limit_ok": true,
+      "cash_utilization_ok": true
+    },
+    "final_decision": {
+      "approved": true,
+      "approver": "auto",
+      "notes": "Buwen指令换仓与杠杆风控：减仓6%净值AAPL（留4.1%底仓），将总杠杆由1.96x压回1.90x释放缓冲"
+    }
+  },
+  "pre_trade_state": {
+    "account_cash_pct": -66.56,
+    "account_total_positions": 11,
+    "account_nav": 9952319.89
+  },
+  "post_trade_state": {
+    "account_cash_pct": -60.56,
+    "account_total_positions": 11,
+    "account_nav": 9952319.89,
+    "realized_pnl": 19619.81
+  }
+}

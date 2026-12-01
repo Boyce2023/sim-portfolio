@@ -196,6 +196,35 @@ def main() -> int:
                     sp["current_price"] = short_prices[sticker]["price"]
                     sp["last_updated"] = datetime.now(TZ_BEIJING).isoformat()
 
+        # Also mark-to-market open futures_positions (e.g. MGC/GC)
+        futures_positions = state["accounts"]["us"].get("futures_positions", [])
+        open_futs = [f for f in futures_positions if f.get("status") == "open"]
+        if open_futs:
+            import yfinance as _yf
+            _fut_yf_map = {"ES": "ES=F", "MES": "ES=F", "NQ": "NQ=F", "MNQ": "NQ=F", "YM": "YM=F", "MYM": "YM=F", "VX": "VX=F", "GC": "GC=F", "MGC": "GC=F"}
+            _fut_cache = {}
+            for fut in open_futs:
+                prod = fut.get("product", "").upper()
+                ysym = _fut_yf_map.get(prod, f"{prod}=F")
+                if ysym not in _fut_cache:
+                    try:
+                        _hist = _yf.Ticker(ysym).history(period="5d")["Close"].dropna()
+                        _fut_cache[ysym] = round(float(_hist.iloc[-1]), 2) if not _hist.empty else None
+                    except Exception:
+                        _fut_cache[ysym] = None
+                fpx = _fut_cache[ysym]
+                if fpx and fpx > 0:
+                    old_fp = fut.get("current_price", fut.get("entry_price", fpx))
+                    dsign = 1 if fut.get("direction") == "long" else -1
+                    mult = fut.get("multiplier", 1)
+                    ctrs = fut.get("contracts", 0)
+                    fut["current_price"] = fpx
+                    fut["notional"] = round(fpx * ctrs * mult, 2)
+                    fut["unrealized_pnl"] = round((fpx - fut["entry_price"]) * ctrs * mult * dsign, 2)
+                    fut["last_updated"] = datetime.now(TZ_BEIJING).isoformat()
+                    if abs(old_fp - fpx) > 0.001:
+                        all_changes.append(f"  {prod}({fut['id']}): ${old_fp} -> ${fpx} (PnL ${fut['unrealized_pnl']:+,.2f})")
+
         msgs = recalc_account(state["accounts"]["us"], "美股")
         all_changes.extend(msgs)
         errs = validate_positions(us_positions)

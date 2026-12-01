@@ -109,6 +109,8 @@ FUTURES_SPECS: dict[str, dict] = {
     "YM":  {"multiplier": 5,    "margin": 9000,  "name": "E-mini Dow",           "yf": "YM=F"},
     "MYM": {"multiplier": 0.5,  "margin": 1100,  "name": "Micro E-mini Dow",     "yf": "YM=F"},
     "VX":  {"multiplier": 1000, "margin": 10000, "name": "VIX Futures",          "yf": "VX=F"},
+    "GC":  {"multiplier": 100,  "margin": 25000, "name": "COMEX Gold Futures",       "yf": "GC=F"},
+    "MGC": {"multiplier": 10,   "margin": 2500,  "name": "COMEX Micro Gold Futures", "yf": "GC=F"},
 }
 
 VALID_OPTION_STRATEGIES = {
@@ -612,7 +614,8 @@ def validate_buy(account: dict, account_key: str, ticker: str, shares: int, pric
                  bear_case_downside: float | None = None,
                  trade_log: list | None = None, book: str = "core",
                  strategy_id: str | None = None,
-                 allow_multi_slot: bool = False):
+                 allow_multi_slot: bool = False,
+                 buwen_override_bear_gate: bool = False):
     """
     Validate a buy order. Raises sys.exit on failure.
 
@@ -806,10 +809,16 @@ def validate_buy(account: dict, account_key: str, ticker: str, shares: int, pric
     # T4 >40% = 硬阻断; T3 25-40% = 橙灯警告; T2 15-25% = 黄灯警告
     if bear_case_downside is not None:
         if bear_case_downside < -0.40:
-            sys.exit(
-                f"[ERROR] {ticker} Bear case downside = {bear_case_downside:.1%}（>40%，T4红灯）。"
-                f"F9 v2硬性排除，不建仓。交易取消。"
-            )
+            if buwen_override_bear_gate:
+                print(
+                    f"[OVERRIDE] {ticker} Bear case downside = {bear_case_downside:.1%}（>40%，T4红灯）。"
+                    f"已获 Buwen 显式授权放开 40% 限制，保留真实下行记录并放行。"
+                )
+            else:
+                sys.exit(
+                    f"[ERROR] {ticker} Bear case downside = {bear_case_downside:.1%}（>40%，T4红灯）。"
+                    f"F9 v2硬性排除，不建仓。交易取消。"
+                )
         elif bear_case_downside < -0.25:
             print(
                 f"[WARN] {ticker} Bear case downside = {bear_case_downside:.1%}（T3橙灯，25-40%）。"
@@ -2825,7 +2834,15 @@ def execute_future(state: dict, account_key: str, args):
     multiplier = spec["multiplier"]
     notional = round(entry_price * contracts * multiplier, 2)
 
-    if total_margin > account["cash"]:
+    max_gross = account.get("max_gross_exposure")
+    if max_gross and account.get("leverage_cap", 1.0) > 1.0:
+        cur_long = sum(p.get("shares", 0) * p.get("current_price", p.get("avg_cost", 0)) for p in account.get("positions", []))
+        cur_short = sum(abs(sp.get("shares", 0)) * sp.get("current_price", sp.get("entry_price", 0)) for sp in account.get("short_positions", []))
+        cur_fut = sum(f.get("notional", 0) for f in account.get("futures_positions", []) if f.get("status") == "open")
+        projected_gross = cur_long + cur_short + cur_fut + notional
+        if projected_gross > max_gross:
+            sys.exit(f"[ERROR] 总敞口超限。建仓后总敞口${projected_gross:,.0f}超过上限${max_gross:,.0f}。交易取消。")
+    elif total_margin > account["cash"]:
         sys.exit(f"[ERROR] 保证金不足。需要${total_margin:,.0f}，可用${account['cash']:,.2f}。交易取消。")
 
     account["cash"] = round(account["cash"] - total_margin, 2)
@@ -3167,6 +3184,8 @@ def build_parser() -> argparse.ArgumentParser:
                        help="紧急开关：绕过A股纯单仓硬拦（默认持仓未平时严禁新开第二只）")
     buy_p.add_argument("--bear-case-downside", type=float, default=None,
                        help="Bear case downside (负数, 如 -0.15 表示-15%%)")
+    buy_p.add_argument("--buwen-override-bear-gate", action="store_true",
+                       help="仅限Buwen本轮明示授权放开40%% Bear Case强排红线时使用，仍保留真实下行记录")
 
     # --- sell ---
     sell_p = sub.add_parser("sell", help="卖出")
@@ -3333,9 +3352,10 @@ def main():
         _allow_multi = bool(getattr(args, "allow_multi_slot", False))
         if _book == "b" and B_REASON_MARK not in (args.reason or ""):
             sys.exit(f"[BLOCKED] --book b 的 reason 必须含标记 '{B_REASON_MARK}', 便于两本账分离归因。交易取消。")
+        _override_bear = bool(getattr(args, "buwen_override_bear_gate", False))
         validate_buy(account, account_key, ticker, args.shares, price, bear_case,
                      trade_log=state.get("trade_log", []), book=_book, strategy_id=_sid,
-                     allow_multi_slot=_allow_multi)
+                     allow_multi_slot=_allow_multi, buwen_override_bear_gate=_override_bear)
         # A股 Round Trip 检查（新买入时检查本周是否已有反向操作）
         if account_key == CN_ACCOUNT_KEY:
             _check_round_trip_penalty(state.get("trade_log", []), account, ticker)

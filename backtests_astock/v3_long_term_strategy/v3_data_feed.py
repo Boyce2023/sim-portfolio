@@ -11,6 +11,7 @@ for _pk in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY
 os.environ["NO_PROXY"] = "*"
 os.environ["ARROW_DEFAULT_MEMORY_POOL"] = "system"
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 import gc
 import json
@@ -77,6 +78,11 @@ BUILDER_DIR = SIM / "backtests_astock2/v4_wave0_data_builders"
 EM_REPORT_API = "https://reportapi.eastmoney.com/report/list"
 EM_DELTA_PARQ = LIVE_CACHE_DIR / "em_reports_delta.parquet"
 YF_DELTA_JSON = LIVE_CACHE_DIR / "us_baskets_delta.json"
+FLASH_DB = DATA_DIR / "flash_news_5y_pit.db"
+FLASH_DELTA_PARQ = LIVE_CACHE_DIR / "flash_news_delta.parquet"
+SINA_724_API = "https://zhibo.sina.com.cn/api/zhibo/feed"
+FLASH_ANCHOR_ID = 5208526
+FLASH_ANCHOR_DT = "2026-11-11 21:49:05"
 
 US_BASKETS: dict[str, list[str]] = {
     "US_AI_SEMI": ["NVDA", "AVGO", "TSM", "ASML", "AMD", "MU", "AMAT", "KLAC", "LRCX", "MRVL", "ANET", "COHR", "LITE", "FN", "SMCI"],
@@ -292,14 +298,14 @@ def fetch_em_reports_incremental(cutoff: str, feed_status: dict) -> pd.DataFrame
     first_cov_re = re.compile(r"首次覆盖|首次给予|首次评级|首次点评|首次推荐|首次关注|首次深度|深度报告.*首次|首次.*深度")
     delta_df = pd.read_parquet(EM_DELTA_PARQ) if EM_DELTA_PARQ.exists() else pd.DataFrame(columns=cols_keep)
     if cutoff <= "2026-11-27":
-        feed_status["em_reports"] = {"status": "OK_HISTORICAL", "max_date": "2026-11-27", "delta_rows": 0}
+        feed_status["em_reports"] = {"status": "OK_HISTORICAL", "max_date": "2026-11-27", "delta_rows": 0, "critical": False}
         return delta_df[delta_df["publish_date"] <= cutoff].copy() if not delta_df.empty else delta_df
 
     start_fetch = "2026-11-28"
     if not delta_df.empty:
         mx_d = str(delta_df["publish_date"].max())
         if mx_d >= cutoff:
-            feed_status["em_reports"] = {"status": "OK_CACHED", "max_date": mx_d, "delta_rows": len(delta_df)}
+            feed_status["em_reports"] = {"status": "OK_CACHED", "max_date": mx_d, "delta_rows": len(delta_df), "critical": False}
             return delta_df[delta_df["publish_date"] <= cutoff].copy()
         start_fetch = (datetime.strptime(mx_d, "%Y-%m-%d") - timedelta(days=1)).strftime("%Y-%m-%d")
 
@@ -357,6 +363,125 @@ def fetch_em_reports_incremental(cutoff: str, feed_status: dict) -> pd.DataFrame
     return delta_df[delta_df["publish_date"] <= cutoff].copy() if not delta_df.empty else delta_df
 
 
+def _sina_fetch_range(lo_id: int, hi_id: int) -> list[tuple[str, int, str, str, str]]:
+    sess = requests.Session()
+    sess.trust_env = False
+    hdrs = {"User-Agent": "Mozilla/5.0", "Referer": "https://finance.sina.com.cn/"}
+    cur = hi_id + 1
+    recs: list[tuple[str, int, str, str, str]] = []
+    empty = 0
+    tag_rx = re.compile(r"<[^>]+>")
+    ttl_rx = re.compile(r"【(.*?)】(.*)")
+    while cur > lo_id:
+        items = None
+        for _ in range(3):
+            try:
+                resp = sess.get(
+                    SINA_724_API,
+                    params={"zhibo_id": 152, "id": cur, "type": 1, "page_size": 100},
+                    headers=hdrs,
+                    timeout=10,
+                )
+                if resp.status_code == 200:
+                    items = resp.json().get("result", {}).get("data", {}).get("feed", {}).get("list", [])
+                    break
+            except Exception:
+                time.sleep(0.25)
+        if not items:
+            empty += 1
+            if empty >= 3:
+                cur -= 200
+                empty = 0
+                continue
+            time.sleep(0.15)
+            continue
+        empty = 0
+        ids = []
+        for it in items:
+            try:
+                iid = int(it["id"])
+            except Exception:
+                continue
+            ids.append(iid)
+            if lo_id <= iid <= hi_id:
+                pdt = str(it.get("create_time") or "")[:19]
+                if not pdt:
+                    continue
+                txt = tag_rx.sub("", it.get("rich_text") or it.get("text") or "").strip()
+                m = ttl_rx.match(txt)
+                ttl = m.group(1).strip() if m else txt[:40]
+                cnt = m.group(2).strip() if m else txt
+                recs.append((str(iid), iid, pdt, ttl, cnt))
+        if not ids:
+            break
+        mn = min(ids)
+        cur = (cur - 100) if mn >= cur else mn
+        time.sleep(0.04)
+    return recs
+
+
+def fetch_flash_news_incremental(cutoff: str) -> tuple[pd.DataFrame, str]:
+    """Incrementally fetch Sina 7x24 flash news past FLASH_ANCHOR_DT into FLASH_DELTA_PARQ."""
+    cols = ["news_id", "id_num", "pub_datetime_cst", "title", "content"]
+    delta_df = pd.read_parquet(FLASH_DELTA_PARQ) if FLASH_DELTA_PARQ.exists() else pd.DataFrame(columns=cols)
+    if cutoff <= "2026-11-11":
+        return pd.DataFrame(columns=cols), "OK_HISTORICAL"
+
+    need_ts = f"{cutoff} 15:00:00"
+    mx_dt = str(delta_df["pub_datetime_cst"].max()) if not delta_df.empty else ""
+    if not delta_df.empty and mx_dt >= need_ts:
+        sub = delta_df[delta_df["pub_datetime_cst"] <= need_ts].copy()
+        return sub, "OK_CACHED"
+
+    stop_id = int(delta_df["id_num"].max()) if not delta_df.empty else FLASH_ANCHOR_ID
+    err_tag = ""
+    try:
+        sess = requests.Session()
+        sess.trust_env = False
+        r0 = sess.get(
+            SINA_724_API,
+            params={"zhibo_id": 152, "page": 1, "page_size": 100, "type": 0},
+            headers={"User-Agent": "Mozilla/5.0", "Referer": "https://finance.sina.com.cn/"},
+            timeout=10,
+        )
+        r0.raise_for_status()
+        lst0 = r0.json().get("result", {}).get("data", {}).get("feed", {}).get("list", [])
+        if lst0:
+            head_id = max(int(x["id"]) for x in lst0 if x.get("id"))
+            if head_id > stop_id:
+                span = head_id - stop_id
+                if span > 4000:
+                    n_sh = 6
+                    step = span // n_sh + 1
+                    bounds = [
+                        (max(stop_id + 1, stop_id + 1 + i * step - 80), min(head_id, stop_id + (i + 1) * step + 80))
+                        for i in range(n_sh)
+                    ]
+                    with ThreadPoolExecutor(max_workers=6) as ex:
+                        parts = list(ex.map(lambda b: _sina_fetch_range(b[0], b[1]), bounds))
+                    new_recs = [r for p in parts for r in p]
+                else:
+                    new_recs = _sina_fetch_range(stop_id + 1, head_id)
+                if new_recs:
+                    df_new = pd.DataFrame(new_recs, columns=cols)
+                    df_new = df_new[(df_new["id_num"] > FLASH_ANCHOR_ID) & (df_new["pub_datetime_cst"] > FLASH_ANCHOR_DT)]
+                    if not df_new.empty:
+                        delta_df = pd.concat([delta_df, df_new], ignore_index=True).drop_duplicates("news_id", keep="last")
+                        delta_df = delta_df.sort_values(["pub_datetime_cst", "id_num"]).reset_index(drop=True)
+                        tmp_p = FLASH_DELTA_PARQ.with_suffix(".parquet.tmp")
+                        delta_df.to_parquet(tmp_p, index=False, compression="zstd")
+                        os.replace(tmp_p, FLASH_DELTA_PARQ)
+    except Exception as exc:
+        err_tag = f"WARN_FETCH_{type(exc).__name__}"
+
+    if delta_df.empty:
+        return delta_df, (err_tag or "WARN_EMPTY")
+    sub = delta_df[delta_df["pub_datetime_cst"] <= need_ts].copy()
+    mx_sub = str(sub["pub_datetime_cst"].max()) if not sub.empty else ""
+    status = err_tag if err_tag else ("OK_LIVE" if mx_sub[:10] >= cutoff else "WARN_PARTIAL")
+    return sub, status
+
+
 def _fetch_yf_cli_history(ticker: str) -> list[tuple[str, float]]:
     yf_bin = shutil.which("yf") or "/Users/huaichuaibeimeng/.local/bin/yf"
     if not Path(yf_bin).exists():
@@ -375,23 +500,24 @@ def _fetch_yf_cli_history(ticker: str) -> list[tuple[str, float]]:
         return []
 
 
-def load_us_baskets_r20(dates_ev: np.ndarray, cutoff: str, feed_status: dict) -> dict[str, np.ndarray]:
-    """Compute US sector basket 20d return strictly us_date < a_date (age <= 7d) with yf CLI fallback."""
+def load_us_baskets_r20(dates_ev: np.ndarray, cutoff: str, feed_status: dict, morning_refresh: bool = False) -> dict[str, np.ndarray]:
+    """Compute US sector basket 20d return (strictly us_date < a_date EOD, or <= a_date on morning refresh)."""
     all_tks = sorted({t for lst in US_BASKETS.values() for t in lst})
-    tset = set(all_tks)
     pf = pq.ParquetFile(US_ALL_PARQ)
     min_d = (datetime.strptime(str(dates_ev[0]), "%Y-%m-%d") - timedelta(days=60)).strftime("%Y-%m-%d")
+    tk_arr_pa = pa.array(all_tks)
+    ts_lo_u = pa.scalar(pd.Timestamp(min_d), type=pa.timestamp("ns"))
+    ts_hi_u = pa.scalar(pd.Timestamp(cutoff), type=pa.timestamp("ns"))
     chunks = []
     for batch in pf.iter_batches(batch_size=300_000, columns=["date", "ticker", "adj_close"]):
-        bdf = batch.to_pandas()
-        bdf = bdf[bdf["ticker"].isin(tset)]
-        if bdf.empty:
+        sub_b = batch.filter(pc.and_(pc.is_in(batch["ticker"], value_set=tk_arr_pa), pc.and_(pc.greater_equal(batch["date"], ts_lo_u), pc.less_equal(batch["date"], ts_hi_u))))
+        if sub_b.num_rows == 0:
             continue
-        bdf["ds"] = bdf["date"].astype(str).str.slice(0, 10)
-        bdf = bdf[(bdf["ds"] >= min_d) & (bdf["ds"] <= cutoff)]
-        if not bdf.empty:
-            chunks.append(bdf[["ds", "ticker", "adj_close"]])
+        bdf = sub_b.to_pandas()
+        bdf["ds"] = bdf["date"].dt.strftime("%Y-%m-%d")
+        chunks.append(bdf[["ds", "ticker", "adj_close"]])
     df = pd.concat(chunks, ignore_index=True) if chunks else pd.DataFrame(columns=["ds", "ticker", "adj_close"])
+    del chunks
     pa.default_memory_pool().release_unused()
 
     max_us = str(df["ds"].max()) if not df.empty else ""
@@ -431,6 +557,8 @@ def load_us_baskets_r20(dates_ev: np.ndarray, cutoff: str, feed_status: dict) ->
 
     t_ev = len(dates_ev)
     ext_idx_lt = np.searchsorted(ext_dates, dates_ev, side="left") - 1
+    if morning_refresh and k_ext > 0 and t_ev > 0 and max_us >= cutoff:
+        ext_idx_lt[-1] = int(np.searchsorted(ext_dates, dates_ev[-1:], side="right")[0]) - 1
     ev_ts = pd.to_datetime(dates_ev).to_numpy("datetime64[D]").astype(np.int64)
     ext_ts = pd.to_datetime(ext_dates).to_numpy("datetime64[D]").astype(np.int64) if k_ext > 0 else np.array([], dtype=np.int64)
     valid_lt = np.zeros(t_ev, dtype=bool)
@@ -641,10 +769,29 @@ def load_macro_and_policy_schedule(dates_win: np.ndarray, cutoff: str, up_win: n
     wk = wk.sort_values("dt").drop_duplicates("dt", keep="last").reset_index(drop=True)
     df["dt"] = pd.to_datetime(df["date"])
     df = pd.merge_asof(df, wk[["dt", "wp_inject_total_incl_div_mcap_12m", "wp_net_waterpool_incl_div_mcap_12m"]], on="dt", direction="backward")
-    feed_status["waterpool"] = {
-        "status": ("OK" if cutoff <= "2026-11-27" else "CARRIED_MONTHLY_2026-11-24"),
-        "max_date": str(wk["ed_str"].max()) if not wk.empty else "", "critical": False,
-    }
+    wk_max = str(wk["ed_str"].max()) if not wk.empty else ""
+    if cutoff <= "2026-11-27":
+        feed_status["waterpool"] = {"status": "OK", "max_date": wk_max, "critical": False}
+    else:
+        wp_st = f"CARRIED_MONTHLY_{wk_max}"
+        wp_mx = wk_max
+        wp_meta: dict = {}
+        if TOOL1_WP_JSON.exists():
+            try:
+                wp_js = json.loads(TOOL1_WP_JSON.read_text(encoding="utf-8"))
+                wp_live_dt = str(wp_js.get("latest_market_date") or "")
+                wp_snap = wp_js.get("pit_completed_month") or {}
+                if wp_live_dt:
+                    wp_mx = max(wk_max, wp_live_dt)
+                    wp_st = "OK_LIVE_TOOL1" if wp_live_dt >= cutoff else "WARN_TOOL1_LAG"
+                    wp_meta = {
+                        "tool1_score": wp_snap.get("total_score"),
+                        "tool1_regime": wp_snap.get("regime_label"),
+                        "month": wp_snap.get("waterpool_month_used"),
+                    }
+            except Exception:
+                pass
+        feed_status["waterpool"] = {"status": wp_st, "max_date": wp_mx, **wp_meta, "critical": False}
 
     t_all = len(df)
     v3_eod = df["v3_score_eod"].fillna(0.0).to_numpy(np.float64)
@@ -774,8 +921,9 @@ def load_sw2_3layer_heat(
     ih = pd.read_parquet(
         IR_HEAT_PARQ,
         columns=[
-            "trade_date", "theme_layer", "theme_name", "inst_lead_minus_retail_lag_3layer_t1",
-            "broker_report_share_z_60d_t1", "retail_lag_pct_rank", "early_inst_golden_flag_t1",
+            "trade_date", "theme_layer", "theme_name", "flash_avail_flag", "flash_cnt",
+            "inst_lead_minus_retail_lag_3layer_t1", "broker_report_share_z_60d_t1",
+            "retail_lag_pct_rank", "early_inst_golden_flag_t1",
             "mainline_20d_z120", "top3_streak_days", "top3_streak_days_t1",
         ],
     )
@@ -783,10 +931,17 @@ def load_sw2_3layer_heat(
     ih["d"] = ih["trade_date"].astype(str).str.slice(0, 10)
     ih = ih[(ih["theme_layer"] == "SW2") & (ih["d"] >= str(dates_win[0])) & (ih["d"] <= min(cutoff, "2026-11-27"))]
     ret_raw_prev = np.full((t_len, k2), np.nan, dtype=np.float32)
+    hist_fl_cnt = np.zeros((t_len, k2), dtype=np.float64) if cutoff > "2026-11-27" else None
+    hist_fl_av = np.zeros(t_len, dtype=bool) if cutoff > "2026-11-27" else None
     for r in ih.itertuples(index=False):
         ti, ki = d2i.get(str(r.d), -1), s2i.get(str(r.theme_name), -1)
         if ti < 0 or ki < 0:
             continue
+        if hist_fl_cnt is not None and str(r.d) <= "2026-11-11":
+            if pd.notna(r.flash_cnt):
+                hist_fl_cnt[ti, ki] = float(r.flash_cnt)
+            if pd.notna(r.flash_avail_flag) and int(r.flash_avail_flag) > 0:
+                hist_fl_av[ti] = True
         if pd.notna(r.inst_lead_minus_retail_lag_3layer_t1):
             k_inst3_t1[ti, ki] = float(r.inst_lead_minus_retail_lag_3layer_t1)
         if pd.notna(r.broker_report_share_z_60d_t1):
@@ -855,14 +1010,21 @@ def load_sw2_3layer_heat(
 
         br_cnt = np.zeros((m_len, k2), dtype=np.float64)
         br_frames = []
+        br_hi = min(cutoff, "2026-11-27")
         for fp_rep, qt_val in ((BROKER_PARQ, 0), (IND_REP_PARQ, 1)):
             if fp_rep.exists():
                 col_n = ["publish_date", "publish_datetime", "org_name", "org_full_name", "code" if qt_val == 0 else "industry_name"]
-                df_r = pd.read_parquet(fp_rep, columns=col_n)
-                df_r["publish_date"] = df_r["publish_date"].astype(str).str[:10]
-                df_r = df_r[(df_r["publish_date"] >= sub_lo) & (df_r["publish_date"] <= min(cutoff, "2026-11-27"))]
-                df_r["qtype"] = qt_val
-                br_frames.append(df_r)
+                pf_r = pq.ParquetFile(fp_rep)
+                for rb_b in pf_r.iter_batches(batch_size=150_000, columns=col_n):
+                    d_s10 = pc.utf8_slice_codeunits(pc.cast(rb_b["publish_date"], pa.string()), 0, 10)
+                    sub_rb = rb_b.filter(pc.and_(pc.greater_equal(d_s10, pa.scalar(sub_lo)), pc.less_equal(d_s10, pa.scalar(br_hi))))
+                    if sub_rb.num_rows > 0:
+                        df_r = sub_rb.to_pandas()
+                        df_r["publish_date"] = df_r["publish_date"].astype(str).str[:10]
+                        df_r["qtype"] = qt_val
+                        br_frames.append(df_r)
+                del pf_r
+                pa.default_memory_pool().release_unused()
         if not em_delta_df.empty:
             br_frames.append(em_delta_df[em_delta_df["publish_date"] >= sub_lo].copy())
         if br_frames:
@@ -878,17 +1040,20 @@ def load_sw2_3layer_heat(
                 wi = _stock_sw2(ti_l, str(getattr(r_b, "code", "") or "").zfill(6)) if int(r_b.qtype) == 0 else s2i.get(str(getattr(r_b, "industry_name", "") or ""), -1)
                 if wi >= 0:
                     br_cnt[ti_l, wi] += 1.0
+            del bdf, pdts_b, ei_b
         br_avail = br_cnt.sum(axis=1) > 0
+        del br_frames
 
         ret_srcs: list[tuple[np.ndarray, np.ndarray]] = []
         cm_max_dt = ""
         if COMM_DB.exists():
             cc = sqlite3.connect(f"file:{COMM_DB}?mode=ro", uri=True)
-            rows_c = cc.execute("SELECT source, symbol, pub_datetime_cst, title FROM community_posts WHERE substr(pub_datetime_cst,1,10) BETWEEN ? AND ?", (sub_lo, cutoff)).fetchall()
-            cc.close()
-            if rows_c:
-                cm_max_dt = max(str(r[2]) for r in rows_c if r[2])
-                by_src: dict[str, np.ndarray] = {}
+            cur_c = cc.execute("SELECT source, symbol, pub_datetime_cst, title FROM community_posts WHERE substr(pub_datetime_cst,1,10) BETWEEN ? AND ?", (sub_lo, cutoff))
+            by_src: dict[str, np.ndarray] = {}
+            while (rows_c := cur_c.fetchmany(30_000)):
+                mx_chunk = max((str(r[2]) for r in rows_c if r[2]), default="")
+                if mx_chunk > cm_max_dt:
+                    cm_max_dt = mx_chunk
                 ei_c = _map_dt([str(r[2]) for r in rows_c])
                 for ti_l, (src, sym, _, ttl) in zip(ei_c, rows_c):
                     if ti_l >= m_len:
@@ -903,15 +1068,92 @@ def load_sw2_3layer_heat(
                         for w_hit, rx in term_re_list:
                             if rx.search(str(ttl)):
                                 mat_s[ti_l, w_hit] += 1.0
-                for mat_s in by_src.values():
-                    ret_srcs.append((mat_s, mat_s.sum(axis=1) > 0))
+            cc.close()
+            for mat_s in by_src.values():
+                ret_srcs.append((mat_s, mat_s.sum(axis=1) > 0))
+            del by_src
+
+        fl_cnt = hist_fl_cnt[n_sub:].copy()
+        fl_avail = hist_fl_av[n_sub:].copy()
+        fl_tot = np.zeros(m_len, dtype=np.int32)
+        fl_df, fl_st = fetch_flash_news_incremental(cutoff)
+        bridge_rows: list[tuple[str, str, str]] = []
+        if FLASH_DB.exists():
+            cf_fl = sqlite3.connect(f"file:{FLASH_DB}?mode=ro", uri=True)
+            bridge_rows = cf_fl.execute(
+                "SELECT pub_datetime_cst, title, content FROM flash_news WHERE pub_datetime_cst >= '2026-11-11 15:00:00' AND pub_datetime_cst <= ?",
+                (FLASH_ANCHOR_DT,),
+            ).fetchall()
+            cf_fl.close()
+        all_fl_rows = bridge_rows + (
+            list(zip(fl_df["pub_datetime_cst"].astype(str), fl_df["title"].astype(str), fl_df["content"].astype(str)))
+            if not fl_df.empty else []
+        )
+        fl_max_dt = ""
+        if all_fl_rows:
+            import ctypes as _ct
+            import w0_3_scanners as _w03sc  # noqa: E402
+            _sw2_ac, _sw2_s1_m, _hist_sw2 = td.load_pit_sw2_table(cutoff)
+            _ac_to_k2 = {i: s2i[nm] for i, nm in enumerate(_sw2_ac) if nm in s2i}
+            _ac_lib, _ac_obj, _pat_meta = _w03sc.build_ac_matcher(True, cutoff, set(_hist_sw2.keys()), _sw2_ac)
+            _scan_fn = _ac_lib.ac_scan_unique
+            _out_buf = (_ct.c_int32 * 512)()
+            _gold_wi = s2i.get("贵金属", -1)
+            ei_fl = _map_dt([str(r[0]) for r in all_fl_rows])
+            for ti_l, (pdt, ttl, cnt) in zip(ei_fl, all_fl_rows):
+                if pdt and pdt > fl_max_dt:
+                    fl_max_dt = pdt
+                if ti_l >= m_len or str(d_sub[ti_l]) <= "2026-11-11":
+                    continue
+                fl_tot[ti_l] += 1
+                txt = f"{ttl or ''}\n{cnt or ''}"
+                b = txt.encode("utf-8", errors="ignore")
+                n_hits = _scan_fn(_ac_obj, b, len(b), _out_buf, 512)
+                sw2s: set[int] = set()
+                d_raw = pdt[:10]
+                for k_i in range(n_hits):
+                    _s_ids, w_ids, sinfo = _pat_meta[_out_buf[k_i]]
+                    if w_ids:
+                        for wi_ac in w_ids:
+                            ki_g = _ac_to_k2.get(wi_ac, -1)
+                            if ki_g >= 0:
+                                sw2s.add(ki_g)
+                    if sinfo and d_raw >= sinfo[1]:
+                        s2_nm = td.resolve_stock_sw2_asof(_hist_sw2, sinfo[0], d_raw)
+                        if s2_nm and s2_nm in s2i:
+                            sw2s.add(s2i[s2_nm])
+                if _gold_wi >= 0 and "黄金" in txt and _w03sc.RE_GOLD.search(txt):
+                    sw2s.add(_gold_wi)
+                if any(ch in txt for ch in ("(", "（", ".S", ".B")):
+                    for mc in _w03sc.RE_CODE6_STRICT.finditer(txt):
+                        s2_nm = td.resolve_stock_sw2_asof(_hist_sw2, mc.group(1), d_raw)
+                        if s2_nm and s2_nm in s2i:
+                            sw2s.add(s2i[s2_nm])
+                for wi_g in sw2s:
+                    fl_cnt[ti_l, wi_g] += 1.0
+            _ac_lib.ac_free(_ac_obj)
+            del _pat_meta, _hist_sw2
+            for di_f in range(m_len):
+                if str(d_sub[di_f]) > "2026-11-11":
+                    fl_avail[di_f] = fl_tot[di_f] >= 50
+        del bridge_rows, all_fl_rows, fl_df, hist_fl_cnt, hist_fl_av
 
         std_f = 3e-4
         ir_z = 0.5 * _rolling_prior_z(_rolling_share_valid(ir_cnt, ir_avail, 5, 3), ir_avail, 60, 20, std_f) + 0.5 * _rolling_prior_z(_rolling_share_valid(ir_cnt, ir_avail, 20, 10), ir_avail, 60, 20, std_f)
         br_sh5 = _rolling_share_valid(br_cnt, br_avail, 5, 3)
         br_z60 = _rolling_prior_z(br_sh5, br_avail, 60, 20, std_f)
-        num_3 = np.where(np.isfinite(ir_z), 0.40 * ir_z, 0.0) + np.where(np.isfinite(br_z60), 0.25 * br_z60, 0.0)
-        den_3 = np.where(np.isfinite(ir_z), 0.40, 0.0) + np.where(np.isfinite(br_z60), 0.25, 0.0)
+        fl_sh5 = _rolling_share_valid(fl_cnt, fl_avail, 5, 3)
+        fl_z60 = _rolling_prior_z(fl_sh5, fl_avail, 60, 20, std_f)
+        num_3 = (
+            np.where(np.isfinite(ir_z), 0.40 * ir_z, 0.0)
+            + np.where(np.isfinite(br_z60), 0.25 * br_z60, 0.0)
+            + np.where(np.isfinite(fl_z60), 0.35 * fl_z60, 0.0)
+        )
+        den_3 = (
+            np.where(np.isfinite(ir_z), 0.40, 0.0)
+            + np.where(np.isfinite(br_z60), 0.25, 0.0)
+            + np.where(np.isfinite(fl_z60), 0.35, 0.0)
+        )
         lead_3l = np.where(den_3 > 0, num_3 / np.maximum(den_3, 1e-9), np.nan).astype(np.float32)
 
         ret_zs = [_rolling_prior_z(_rolling_share_valid(mc, av, 5, 3), av, 60, 20, std_f) for mc, av in ret_srcs]
@@ -922,7 +1164,11 @@ def load_sw2_3layer_heat(
                 ret_lag[di] = np.nanmean(np.vstack(act), axis=0).astype(np.float32)
 
         diff_3l = np.where(np.isfinite(lead_3l) & np.isfinite(ret_lag), lead_3l - ret_lag, np.nan).astype(np.float32)
-        inst_lead_2l = np.where(np.isfinite(ir_z), ir_z, br_z60).astype(np.float32)
+        inst_lead_2l = np.where(
+            np.isfinite(fl_z60) & np.isfinite(ir_z),
+            0.55 * ir_z + 0.45 * fl_z60,
+            np.where(np.isfinite(ir_z), ir_z, np.where(np.isfinite(fl_z60), fl_z60, br_z60)),
+        ).astype(np.float32)
         ret_rk = np.full((m_len, k2), np.nan, dtype=np.float32)
         gold_1d = np.zeros((m_len, k2), dtype=np.float32)
         for di in range(m_len):
@@ -943,10 +1189,11 @@ def load_sw2_3layer_heat(
                 k_ret_pct[ti_g] = ret_rk[ti_l]
                 k_ret_pct_t1[ti_g] = ret_rk[ti_l - 1]
                 k_gold_1d_t1[ti_g] = gold_1d[ti_l - 1]
+        fl_ok_3l = bool(fl_max_dt and fl_avail[-1] and ir_max_dt and cm_max_dt)
         feed_status["sw2_3layer_heat"] = {
-            "status": ("OK_2LAYER_DEGRADED" if (ir_max_dt and cm_max_dt) else "WARN_PARTIAL"),
-            "flash_news": "FROZEN_2026-11-11 (2-layer IR+Broker active)",
-            "ir_qa_max": ir_max_dt, "comm_max": cm_max_dt, "critical": False,
+            "status": ("OK_3LAYER_ACTIVE" if fl_ok_3l else ("OK_2LAYER_DEGRADED" if (ir_max_dt and cm_max_dt) else "WARN_PARTIAL")),
+            "flash_news": f"OK_SINA724_3LAYER (max={fl_max_dt}, feed={fl_st})" if fl_ok_3l else f"DEGRADED ({fl_st}, max={fl_max_dt})",
+            "flash_max": fl_max_dt, "ir_qa_max": ir_max_dt, "comm_max": cm_max_dt, "critical": False,
         }
     else:
         feed_status["sw2_3layer_heat"] = {"status": "OK_HISTORICAL", "max_date": min(cutoff, "2026-11-27"), "critical": False}
@@ -960,8 +1207,11 @@ def load_sw2_3layer_heat(
     }
 
 
-def load_gov_all(dates_win: np.ndarray, codes: np.ndarray, is_st_mat: np.ndarray, cutoff: str, feed_status: dict) -> tuple[dict[int, list[tuple[int, list[str]]]], np.ndarray]:
-    """Load strict < 09:20:00 PIT governance blocks for S1 (20d) and S2/S3 (60d/120d with CLEAR)."""
+def load_gov_all(
+    dates_win: np.ndarray, codes: np.ndarray, is_st_mat: np.ndarray, cutoff: str, feed_status: dict,
+    notice_cutoff_ts: str | None = None,
+) -> tuple[dict[int, list[tuple[int, list[str]]]], np.ndarray]:
+    """Load strict < 09:20:00 PIT governance blocks (streaming low-RSS + optional pre-auction cutoff)."""
     t_len, n_stk = len(dates_win), len(codes)
     c2j = {str(c).zfill(6): j for j, c in enumerate(codes)}
     # S1 regexes
@@ -989,40 +1239,80 @@ def load_gov_all(dates_win: np.ndarray, codes: np.ndarray, is_st_mat: np.ndarray
     re_nf_dn = re.compile(r"减持计划.{0,12}(?:完成|届满|实施完毕|终止|提前终止)|未实施减持|终止减持")
     re_nf_rx = re.compile(r"承诺不减持|自愿不减持|不减持承诺|增持计划|回购")
 
+    def _is_relevant_title(ttl: str) -> bool:
+        return bool(
+            re_s1_reg.search(ttl) or re_s1_del.search(ttl) or re_s1_ex.search(ttl) or re_s1_red.search(ttl)
+            or re_nf_reg.search(ttl) or re_nf_clr.search(ttl) or (re_nf_rl.search(ttl) and re_nf_act.search(ttl))
+            or re_nf_rp.search(ttl) or re_nf_dn.search(ttl)
+        )
+
     min_notice_d = (datetime.strptime(str(dates_win[0]), "%Y-%m-%d") - timedelta(days=200)).strftime("%Y-%m-%d")
-    frames, cn_max_dt = [], ""
+    end_d = notice_cutoff_ts[:10] if notice_cutoff_ts else cutoff
+    re_c6 = re.compile(r"(\d{6})")
+    seen_gov: set[tuple[str, str, str]] = set()
+    kept_recs: list[tuple[int, str, str]] = []
+    cn_max_dt = ""
+
+    def _ingest_row(sc_raw, pdt_raw, ttl_raw) -> None:
+        ttl = str(ttl_raw or "")
+        if not _is_relevant_title(ttl):
+            return
+        m6 = re_c6.search(str(sc_raw or ""))
+        if not m6:
+            return
+        c6 = m6.group(1).zfill(6)
+        jv = c2j.get(c6, -1)
+        if jv < 0:
+            return
+        pdt = str(pdt_raw or "").strip()
+        if notice_cutoff_ts and pdt > notice_cutoff_ts:
+            return
+        key = (c6, pdt, ttl)
+        if key in seen_gov:
+            return
+        seen_gov.add(key)
+        kept_recs.append((jv, pdt, ttl))
+
     if CNINFO_DB.exists():
         con = sqlite3.connect(f"file:{CNINFO_DB}?mode=ro", uri=True)
-        rows = con.execute("SELECT sec_code, pub_datetime_cst, title FROM notices WHERE substr(pub_datetime_cst,1,10) BETWEEN ? AND ?", (min_notice_d, cutoff)).fetchall()
+        if notice_cutoff_ts:
+            mx_row = con.execute("SELECT MAX(pub_datetime_cst) FROM notices WHERE pub_datetime_cst <= ?", (notice_cutoff_ts,)).fetchone()
+        else:
+            mx_row = con.execute("SELECT MAX(pub_datetime_cst) FROM notices WHERE substr(pub_datetime_cst,1,10) <= ?", (end_d,)).fetchone()
+        cn_max_dt = str(mx_row[0] or "") if mx_row else ""
+        cur = con.execute("SELECT sec_code, pub_datetime_cst, title FROM notices WHERE substr(pub_datetime_cst,1,10) BETWEEN ? AND ?", (min_notice_d, end_d))
+        while (batch := cur.fetchmany(25_000)):
+            for sc_r, pdt_r, ttl_r in batch:
+                _ingest_row(sc_r, pdt_r, ttl_r)
         con.close()
-        if rows:
-            cn_max_dt = max(str(r[1]) for r in rows if r[1])
-            frames.append(pd.DataFrame(rows, columns=["sec_code", "pub_datetime_cst", "title"]))
+
     if REG_TOX_PARQ.exists():
         rt = pd.read_parquet(REG_TOX_PARQ, columns=["sec_code", "pub_datetime_cst", "title"])
-        rt["d"] = rt["pub_datetime_cst"].astype(str).str[:10]
-        rt = rt[(rt["d"] >= min_notice_d) & (rt["d"] <= cutoff)]
-        if not rt.empty:
-            frames.append(rt[["sec_code", "pub_datetime_cst", "title"]])
+        rt_d = rt["pub_datetime_cst"].astype(str).str[:10]
+        rt = rt[(rt_d >= min_notice_d) & (rt_d <= end_d)]
+        for sc_r, pdt_r, ttl_r in zip(rt["sec_code"], rt["pub_datetime_cst"], rt["title"]):
+            _ingest_row(sc_r, pdt_r, ttl_r)
+        del rt, rt_d
+    del seen_gov
 
     gov_s1_by_j: dict[int, list[tuple[int, list[str]]]] = {}
     reg_mat = np.zeros((t_len, n_stk), dtype=bool)
     exec_mat = np.zeros((t_len, n_stk), dtype=bool)
     red_mat = np.zeros((t_len, n_stk), dtype=bool)
-    if frames:
-        df = pd.concat(frames, ignore_index=True)
-        df["code"] = df["sec_code"].astype(str).str.extract(r"(\d{6})", expand=False).fillna("").str.zfill(6)
-        df["j"] = df["code"].map(c2j).fillna(-1).astype(np.int32)
-        df = df[df["j"] >= 0].drop_duplicates(["code", "pub_datetime_cst", "title"]).copy()
-        df["pdt"] = df["pub_datetime_cst"].astype(str).str.strip()
-        ds_a = np.array([x[:10] for x in df["pdt"]], dtype="<U10")
-        hm_a = np.array([x[11:19] if len(x) >= 19 else "23:59:59" for x in df["pdt"]], dtype="<U8")
+    if kept_recs:
+        ds_a = np.array([r[1][:10] for r in kept_recs], dtype="<U10")
+        hm_a = np.array([r[1][11:19] if len(r[1]) >= 19 else "23:59:59" for r in kept_recs], dtype="<U8")
         pl = np.searchsorted(dates_win, ds_a, side="left")
         pr = np.searchsorted(dates_win, ds_a, side="right")
-        df["ti"] = np.where(hm_a < "09:20:00", pl, pr).astype(np.int32)
+        ti_arr = np.where(hm_a < "09:20:00", pl, pr).astype(np.int32)
+        if notice_cutoff_ts:
+            # Map overnight/pre-auction notices onto day t_len-1 for morning refresh defense
+            nxt_d = notice_cutoff_ts[:10]
+            ov_mask = (ti_arr == t_len) & ((ds_a < nxt_d) | ((ds_a == nxt_d) & (hm_a < "09:20:00")))
+            ti_arr = np.where(ov_mask, t_len - 1, ti_arr)
         s1_hit: dict[tuple[int, int], set[str]] = {}
         nf_rows: list[tuple[int, int, str]] = []
-        for j_v, ti_v, ttl in zip(df["j"].to_numpy(int), df["ti"].to_numpy(int), df["title"].astype(str)):
+        for (j_v, _pdt, ttl), ti_v in zip(kept_recs, ti_arr.tolist()):
             if 0 <= ti_v < t_len:
                 tgs = []
                 if re_s1_reg.search(ttl) and not re_s1_rex.search(ttl): tgs.append("GOV_REG_INV")
@@ -1070,7 +1360,9 @@ def load_gov_all(dates_win: np.ndarray, codes: np.ndarray, is_st_mat: np.ndarray
                     red_mat[ti_v : red_end[j_v] + 1, j_v] = False
                     red_end[j_v] = ti_v - 1
 
+    del kept_recs
     gov_nofin = is_st_mat | reg_mat | exec_mat | red_mat
+    del reg_mat, exec_mat, red_mat
     feed_status["cninfo_notices"] = {
         "status": ("OK" if cn_max_dt else "WARN_EMPTY"), "max_datetime": cn_max_dt, "critical": False,
     }
@@ -1131,25 +1423,33 @@ def load_community_matrices(
             cm_max = max(cm_max, mx_x, mx_g)
         con2.close()
 
-    cs_x = np.vstack([np.zeros((1, n_stk), dtype=np.float64), np.cumsum(xq_cnt, axis=0)])
     lo5 = np.maximum(0, np.arange(t_len) - 4)
     lo60 = np.maximum(0, np.arange(t_len) - 59)
+    cs_x = np.vstack([np.zeros((1, n_stk), dtype=np.float32), np.cumsum(xq_cnt, axis=0, dtype=np.float64).astype(np.float32)])
     x5 = (cs_x[1:] - cs_x[lo5]).astype(np.float32)
     x60 = cs_x[1:] - cs_x[lo60]
-    xq_surge = ((x5 / 5.0) / np.maximum(x60 / 60.0, 0.2)).astype(np.float32)
+    xq_surge = ((x5 / np.float32(5.0)) / np.maximum(x60 / np.float32(60.0), np.float32(0.2))).astype(np.float32)
+    del xq_cnt, cs_x, x60
 
-    cs_g = np.vstack([np.zeros((1, n_stk), dtype=np.float64), np.cumsum(gb_cnt, axis=0)])
+    cs_g = np.vstack([np.zeros((1, n_stk), dtype=np.float32), np.cumsum(gb_cnt, axis=0, dtype=np.float64).astype(np.float32)])
     g5 = cs_g[1:] - cs_g[lo5]
-    g60_lag = np.vstack([np.zeros((1, n_stk), dtype=np.float64), (cs_g[1:] - cs_g[lo60])[:-1]])
-    cs_e = np.vstack([np.zeros((1, n_stk), dtype=np.float64), np.cumsum(gb_euph, axis=0)])
+    g60_lag = np.vstack([np.zeros((1, n_stk), dtype=np.float32), (cs_g[1:] - cs_g[lo60])[:-1]])
+    del cs_g
+    gb_surge_1v60 = (gb_cnt / np.maximum(g60_lag / np.float32(60.0), np.float32(0.20))).astype(np.float32)
+    del gb_cnt, g60_lag
+
+    cs_e = np.vstack([np.zeros((1, n_stk), dtype=np.float32), np.cumsum(gb_euph, axis=0, dtype=np.float64).astype(np.float32)])
     e5 = cs_e[1:] - cs_e[lo5]
-    gb_euph_5d = np.where(g5 >= 3.0, e5 / np.maximum(g5, 1.0), 0.0).astype(np.float32)
-    gb_surge_1v60 = (gb_cnt / np.maximum(g60_lag / 60.0, 0.20)).astype(np.float32)
+    del gb_euph, cs_e
+    gb_euph_5d = np.where(g5 >= 3.0, e5 / np.maximum(g5, np.float32(1.0)), np.float32(0.0)).astype(np.float32)
+    del g5, e5
 
     lim_t = np.where(is_20cm, 0.195, np.where(bt == 2, 0.292, 0.095))[None, :]
     zt_mega = (r1 >= lim_t) & ((fmv >= 150.0) | (amt_yi >= 50.0)) & (xq_surge >= 1.5)
     cs_t = np.vstack([np.zeros((1, n_stk), dtype=np.int32), np.cumsum(zt_mega.astype(np.int32), axis=0)])
     trap_5d = ((cs_t[1:] - cs_t[lo5]) > 0).astype(np.int8)
+    del zt_mega, cs_t
+    gc.collect()
     feed_status["community"] = {"status": ("OK_LIVE" if cm_max else "OK_HISTORICAL"), "comm_max": cm_max, "critical": False}
     return {"xq_cnt_5d": x5, "xq_surge_5v60": xq_surge, "gb_euph_ratio_5d": gb_euph_5d, "gb_surge_1v60": gb_surge_1v60, "zt_150yi_trap_5d": trap_5d}
 
@@ -1199,7 +1499,7 @@ def load_inst_holdings(dates_win: np.ndarray, codes: np.ndarray, cutoff: str, fe
                     pm_wc[s_i:e_i] = qwc[qi][None, :]
                     pm_p4[s_i:e_i] = qh_prev4[qi][None, :]
             # For S1 pm_max4q: rolling 250-day max including current quarter snapshot
-            pm_max4q_s1 = pd.DataFrame(pm_hold).rolling(250, min_periods=1).max().to_numpy(np.float32)
+            pm_max4q_s1 = roll_max(pm_hold, 250, 1)
             # Fill earliest window rows with trailing 4q incl before win_start
             first_ai = int(av_idx[0]) if q_cnt > 0 else t_len
             for qi in range(q_cnt - 1, -1, -1):
@@ -1208,7 +1508,7 @@ def load_inst_holdings(dates_win: np.ndarray, codes: np.ndarray, cutoff: str, fe
                     pm_na[:first_ai] = qna[qi][None, :]
                     pm_wc[:first_ai] = qwc[qi][None, :]
                     pm_p4[:first_ai] = qh_prev4[qi][None, :]
-                    pm_max4q_s1 = pd.DataFrame(pm_hold).rolling(250, min_periods=1).max().to_numpy(np.float32)
+                    pm_max4q_s1 = roll_max(pm_hold, 250, 1)
                     break
         else:
             pm_max4q_s1 = np.zeros((t_len, n_stk), dtype=np.float32)
@@ -1229,6 +1529,7 @@ def load_inst_holdings(dates_win: np.ndarray, codes: np.ndarray, cutoff: str, fe
                 f_chunks.append(df_f)
         pa.default_memory_pool().release_unused()
         fh = pd.concat(f_chunks, ignore_index=True) if f_chunks else pd.DataFrame()
+        del f_chunks
         if not fh.empty:
             fh_max_av = str(fh["avail"].max())
             fh["j"] = fh["code"].astype(str).str.zfill(6).map(c2j).fillna(-1).astype(np.int32)
@@ -1254,8 +1555,12 @@ def load_inst_holdings(dates_win: np.ndarray, codes: np.ndarray, cutoff: str, fe
                     fh_cnt[:end_0, j_i] = fc_v[last_pre]
                     fh_cq[:end_0, j_i] = fq_v[last_pre]
 
+    if 'fh' in locals(): del fh
+    if 'pm' in locals(): del pm
     f_pm_nf = np.where((pm_hold >= 1.0) & (pm_hold <= 6.0) & ((pm_na >= 1.0) | (pm_wc > 0.0)) & (pm_p4 <= 7.0), 1.0, 0.0).astype(np.float32)
     f_fh_sq = (np.where(fh_cnt > 0, np.exp(-0.5 * ((np.log1p(fh_cnt) - 2.3) / 1.0) ** 2), 0.0) * (1.0 + np.clip(fh_cq, 0.0, 20.0) / 20.0)).astype(np.float32)
+    del pm_na, pm_wc, fh_cq
+    gc.collect()
     feed_status["inst_holdings"] = {
         "status": ("OK_QUARTERLY_PIT" if (pm_max_av and fh_max_av) else "ERR_MISSING_PARQUET"),
         "pm_avail": pm_max_av, "fh_avail": fh_max_av, "critical": not bool(pm_max_av and fh_max_av),
@@ -1325,44 +1630,52 @@ def lookup_pit_name(c6: str, on_date: str, pit_map: dict[str, list[tuple[str, st
 
 def _load_price_and_sector_window(cutoff: str | None, win_days: int, feed_status: dict) -> dict:
     ad_pf = pq.ParquetFile(PRICE_DIR / "a_daily.parquet")
-    dset: set[str] = set()
-    for b in ad_pf.iter_batches(batch_size=300_000, columns=["date"]):
-        dset.update(b["date"].to_pandas().dt.strftime("%Y-%m-%d").unique().tolist())
-    all_dates = np.array(sorted(d for d in dset if (cutoff is None or d <= cutoff)), dtype="<U10")
-    assert len(all_dates) > 0, "No A-share dates <= cutoff in a_daily.parquet!"
-    eff_cut = str(all_dates[-1])
-    dates_win = all_dates[max(0, len(all_dates) - win_days) :]
+    day_set: set[int] = set()
+    for b in ad_pf.iter_batches(batch_size=350_000, columns=["date"]):
+        d_i = pc.divide(pc.cast(b["date"], pa.int64()), 86_400_000_000_000)
+        day_set.update(int(x) for x in pc.unique(d_i).to_pylist() if x is not None)
+    del ad_pf
+    pa.default_memory_pool().release_unused()
+    cut_day = int(np.datetime64(cutoff, "D").astype("int64")) if cutoff else None
+    all_days = sorted(d for d in day_set if (cut_day is None or d <= cut_day))
+    assert len(all_days) > 0, "No A-share dates <= cutoff in a_daily.parquet!"
+    win_days_arr = np.array(all_days[max(0, len(all_days) - win_days) :], dtype=np.int32)
+    dates_win = np.array([str(np.datetime64(int(d), "D")) for d in win_days_arr], dtype="<U10")
+    eff_cut = str(dates_win[-1])
     win_start = str(dates_win[0])
     t_len = len(dates_win)
     d2i = {str(d): i for i, d in enumerate(dates_win)}
+    day2i = {int(d): i for i, d in enumerate(win_days_arr)}
 
     pre_dl: dict[str, int] = {}
     tk_set: set[str] = set()
     ts_lo = pa.scalar(pd.Timestamp(win_start), type=pa.timestamp("ns"))
     ts_hi = pa.scalar(pd.Timestamp(eff_cut), type=pa.timestamp("ns"))
-    rows_buf: list[pd.DataFrame] = []
     for fn in ("a_daily.parquet", "a_delisted_daily.parquet"):
         fp = PRICE_DIR / fn
         if not fp.exists():
             continue
         pf = pq.ParquetFile(fp)
-        for batch in pf.iter_batches(batch_size=250_000, columns=["date", "ticker", "open", "high", "low", "close", "volume", "amount", "oshare", "qfq_factor"]):
-            tbl = batch
-            pre_sub = tbl.filter(pc.and_(pc.less(tbl["date"], ts_lo), pc.greater(tbl["volume"], 0.0)))
+        for batch in pf.iter_batches(batch_size=300_000, columns=["date", "ticker", "volume", "close", "qfq_factor"]):
+            pre_sub = batch.filter(pc.and_(pc.less(batch["date"], ts_lo), pc.greater(batch["volume"], 0.0)))
             if pre_sub.num_rows > 0:
-                tks_p = pre_sub["ticker"].to_pandas()
-                for tk_k, cnt_v in tks_p.value_counts().items():
-                    if _is_non_bj(str(tk_k)):
-                        pre_dl[str(tk_k)] = pre_dl.get(str(tk_k), 0) + int(cnt_v)
-            sub = tbl.filter(pc.and_(pc.greater_equal(tbl["date"], ts_lo), pc.less_equal(tbl["date"], ts_hi)))
+                vc = pc.value_counts(pre_sub["ticker"])
+                for rec in vc.to_pylist():
+                    tk_k = str(rec["values"])
+                    if _is_non_bj(tk_k):
+                        pre_dl[tk_k] = pre_dl.get(tk_k, 0) + int(rec["counts"])
+            sub = batch.filter(
+                pc.and_(
+                    pc.and_(pc.greater_equal(batch["date"], ts_lo), pc.less_equal(batch["date"], ts_hi)),
+                    pc.and_(pc.greater(batch["volume"], 0.0), pc.and_(pc.greater(batch["close"], 0.0), pc.greater(batch["qfq_factor"], 0.0))),
+                )
+            )
             if sub.num_rows > 0:
-                df_b = sub.to_pandas()
-                df_b = df_b[(df_b["volume"] > 0) & (df_b["close"] > 0) & (df_b["qfq_factor"] > 0)]
-                df_b = df_b[df_b["ticker"].astype(str).map(_is_non_bj)]
-                if not df_b.empty:
-                    df_b["ds"] = df_b["date"].dt.strftime("%Y-%m-%d")
-                    tk_set.update(df_b["ticker"].astype(str).unique().tolist())
-                    rows_buf.append(df_b[["ds", "ticker", "open", "high", "low", "close", "amount", "oshare", "qfq_factor"]])
+                for tk_u in pc.unique(sub["ticker"]).to_pylist():
+                    if _is_non_bj(str(tk_u)):
+                        tk_set.add(str(tk_u))
+            del pre_sub, sub
+        del pf
         pa.default_memory_pool().release_unused()
 
     tickers = np.array(sorted(tk_set), dtype="<U12")
@@ -1380,21 +1693,38 @@ def _load_price_and_sector_window(cutoff: str | None, win_days: int, feed_status
     qf_r = np.full((t_len, n_stk), np.nan, dtype=np.float32)
     amt_y = np.zeros((t_len, n_stk), dtype=np.float32)
     osh_r = np.full((t_len, n_stk), np.nan, dtype=np.float32)
-    for df_b in rows_buf:
-        ti = df_b["ds"].map(d2i).fillna(-1).to_numpy(np.int32)
-        si = df_b["ticker"].astype(str).map(t2j).fillna(-1).to_numpy(np.int32)
-        ok = (ti >= 0) & (si >= 0)
-        if ok.any():
-            tv, sv = ti[ok], si[ok]
-            ht[tv, sv] = True
-            op_r[tv, sv] = df_b["open"].to_numpy(np.float32)[ok]
-            hi_r[tv, sv] = df_b["high"].to_numpy(np.float32)[ok]
-            lo_r[tv, sv] = df_b["low"].to_numpy(np.float32)[ok]
-            cl_r[tv, sv] = df_b["close"].to_numpy(np.float32)[ok]
-            qf_r[tv, sv] = df_b["qfq_factor"].to_numpy(np.float32)[ok]
-            amt_y[tv, sv] = np.nan_to_num(df_b["amount"].to_numpy(np.float32)[ok], nan=0.0)
-            osh_r[tv, sv] = df_b["oshare"].to_numpy(np.float32)[ok]
-    del rows_buf
+
+    for fn in ("a_daily.parquet", "a_delisted_daily.parquet"):
+        fp = PRICE_DIR / fn
+        if not fp.exists():
+            continue
+        pf = pq.ParquetFile(fp)
+        for batch in pf.iter_batches(batch_size=180_000, columns=["date", "ticker", "open", "high", "low", "close", "volume", "amount", "oshare", "qfq_factor"]):
+            sub = batch.filter(
+                pc.and_(
+                    pc.and_(pc.greater_equal(batch["date"], ts_lo), pc.less_equal(batch["date"], ts_hi)),
+                    pc.and_(pc.greater(batch["volume"], 0.0), pc.and_(pc.greater(batch["close"], 0.0), pc.greater(batch["qfq_factor"], 0.0))),
+                )
+            )
+            if sub.num_rows > 0:
+                d_i32 = pc.divide(pc.cast(sub["date"], pa.int64()), 86_400_000_000_000).to_numpy(zero_copy_only=False).astype(np.int32)
+                tk_list = sub["ticker"].to_pylist()
+                ti = np.array([day2i.get(int(dv), -1) for dv in d_i32], dtype=np.int32)
+                si = np.array([t2j.get(str(tv), -1) for tv in tk_list], dtype=np.int32)
+                ok = (ti >= 0) & (si >= 0)
+                if np.any(ok):
+                    tv, sv = ti[ok], si[ok]
+                    ht[tv, sv] = True
+                    op_r[tv, sv] = sub["open"].to_numpy(zero_copy_only=False).astype(np.float32)[ok]
+                    hi_r[tv, sv] = sub["high"].to_numpy(zero_copy_only=False).astype(np.float32)[ok]
+                    lo_r[tv, sv] = sub["low"].to_numpy(zero_copy_only=False).astype(np.float32)[ok]
+                    cl_r[tv, sv] = sub["close"].to_numpy(zero_copy_only=False).astype(np.float32)[ok]
+                    qf_r[tv, sv] = sub["qfq_factor"].to_numpy(zero_copy_only=False).astype(np.float32)[ok]
+                    amt_y[tv, sv] = np.nan_to_num(sub["amount"].to_numpy(zero_copy_only=False).astype(np.float32)[ok], nan=0.0)
+                    osh_r[tv, sv] = sub["oshare"].to_numpy(zero_copy_only=False).astype(np.float32)[ok]
+            del sub
+        del pf
+        pa.default_memory_pool().release_unused()
     gc.collect()
 
     now_cst = datetime.now(TZ_CST)
@@ -1407,19 +1737,20 @@ def _load_price_and_sector_window(cutoff: str | None, win_days: int, feed_status
     is_st = np.zeros((t_len, n_stk), dtype=bool)
     fmv = np.full((t_len, n_stk), np.nan, dtype=np.float32)
     pf_v = pq.ParquetFile(VAL_ISST_PARQ)
+    v_lo_s, v_hi_s = pa.scalar(win_start, type=pa.string()), pa.scalar(min(eff_cut, "2026-11-26"), type=pa.string())
     for b in pf_v.iter_batches(batch_size=300_000, columns=["date", "ticker", "isST", "float_mv_yi"]):
-        df_v = b.to_pandas()
-        ds_v = df_v["date"].astype(str).str[:10]
-        m = (ds_v >= win_start) & (ds_v <= min(eff_cut, "2026-11-26"))
-        if not m.any():
+        d_s10 = pc.utf8_slice_codeunits(b["date"], 0, 10)
+        sub_b = b.filter(pc.and_(pc.greater_equal(d_s10, v_lo_s), pc.less_equal(d_s10, v_hi_s)))
+        if sub_b.num_rows == 0:
             continue
-        sub = df_v[m]
-        tv = ds_v[m].map(d2i).fillna(-1).to_numpy(np.int32)
-        sv = sub["ticker"].astype(str).map(t2j).fillna(-1).to_numpy(np.int32)
+        ds_sub = pc.utf8_slice_codeunits(sub_b["date"], 0, 10).to_pylist()
+        tk_sub = sub_b["ticker"].to_pylist()
+        tv = np.array([d2i.get(str(d), -1) for d in ds_sub], dtype=np.int32)
+        sv = np.array([t2j.get(str(t), -1) for t in tk_sub], dtype=np.int32)
         ok = (tv >= 0) & (sv >= 0)
-        if ok.any():
-            is_st[tv[ok], sv[ok]] = sub["isST"].fillna(0).to_numpy(bool)[ok]
-            fmv[tv[ok], sv[ok]] = sub["float_mv_yi"].to_numpy(np.float32)[ok]
+        if np.any(ok):
+            is_st[tv[ok], sv[ok]] = np.nan_to_num(sub_b["isST"].to_numpy(zero_copy_only=False), nan=0).astype(bool)[ok]
+            fmv[tv[ok], sv[ok]] = sub_b["float_mv_yi"].to_numpy(zero_copy_only=False).astype(np.float32)[ok]
     pa.default_memory_pool().release_unused()
     fmv = ffill_chunked(fmv, limit=5)
     osh_ff = ffill_chunked(osh_r, limit=20)
@@ -1495,6 +1826,8 @@ def _load_price_and_sector_window(cutoff: str | None, win_days: int, feed_status
                 sw1_ev[i0:i1, jm] = v1i
                 sw2_ev[i0:i1, jm] = v2i
 
+    del osh_r, osh_ff, sw_raw
+    gc.collect()
     pre_arr = np.array([pre_dl.get(str(t), 0) for t in tickers], dtype=np.int32)
     dl_mat = pre_arr[None, :] + np.cumsum(ht.astype(np.int32), axis=0)
     return {
@@ -1616,8 +1949,13 @@ def _compute_s2_desoe(
     return d20_rk, d5_rk, zt_5d, {"k2_r1_ew": k2_r1_ew, "k2_t5_rk20": k2_t5_rk20, "k2_t5_pab20": k2_t5_pab20, "k2_ew_r5": k2_ew_r5, "k2_ew_r20": k2_ew_r20}
 
 
-def build_v3_env(as_of_date: str | None = None, win_days: int = 620) -> dict:
-    """Build complete trailing-window live environment across S1/S2/S3 with Peak RSS < 500 MB."""
+def build_v3_env(
+    as_of_date: str | None = None,
+    win_days: int = 620,
+    morning_refresh: bool = False,
+    notice_cutoff_ts: str | None = None,
+) -> dict:
+    """Build complete trailing-window live environment across S1/S2/S3 with strict low Peak RSS."""
     feed_status: dict = {}
     px = _load_price_and_sector_window(as_of_date, win_days, feed_status)
     dates, eff_cut = px["dates"], px["cutoff"]
@@ -1625,9 +1963,15 @@ def build_v3_env(as_of_date: str | None = None, win_days: int = 620) -> dict:
     ht, op_r, hi_r, lo_r, cl_r, qf_r, amt_y = px["ht"], px["op_r"], px["hi_r"], px["lo_r"], px["cl_r"], px["qf_r"], px["amt_y"]
     is_st, fmv, dl_mat = px["is_st"], px["fmv"], px["dl"]
     sw1, sw2, sw1_names, sw2_names, unk1, unk2 = px["sw1"], px["sw2"], px["sw1_names"], px["sw2_names"], px["unk1"], px["unk2"]
+    live_names = px["live_names"]
+    del px
     t_len, n_stk = ht.shape
 
-    ao, ah, al, ac = op_r / qf_r, hi_r / qf_r, lo_r / qf_r, cl_r / qf_r
+    ao = (op_r / qf_r).astype(np.float32)
+    ah = (hi_r / qf_r).astype(np.float32)
+    al = (lo_r / qf_r).astype(np.float32)
+    ac = (cl_r / qf_r).astype(np.float32)
+    del op_r, hi_r, lo_r, qf_r
     ac_ff = ffill_chunked(np.where(ht & (ac > 0), ac, np.nan))
     prev_ac = np.vstack([np.full((1, n_stk), np.nan, dtype=np.float32), ac_ff[:-1]])
     ah_u = np.where(ht & np.isfinite(ah) & (ah > 0), ah, ac_ff).astype(np.float32)
@@ -1643,7 +1987,6 @@ def build_v3_env(as_of_date: str | None = None, win_days: int = 620) -> dict:
     def _lag(k: int) -> np.ndarray:
         return np.vstack([np.full((k, n_stk), np.nan, dtype=np.float32), ac_ff[:-k]])
 
-    r3 = np.where(ht & (_lag(3) > 0), ac_ff / np.maximum(_lag(3), 1e-6) - 1.0, np.nan).astype(np.float32)
     r5 = np.where(ht & (_lag(5) > 0), ac_ff / np.maximum(_lag(5), 1e-6) - 1.0, np.nan).astype(np.float32)
     r20 = np.where(ht & (_lag(20) > 0), ac_ff / np.maximum(_lag(20), 1e-6) - 1.0, np.nan).astype(np.float32)
     r40 = np.where(ht & (_lag(40) > 0), ac_ff / np.maximum(_lag(40), 1e-6) - 1.0, np.nan).astype(np.float32)
@@ -1669,6 +2012,7 @@ def build_v3_env(as_of_date: str | None = None, win_days: int = 620) -> dict:
 
     mr40_s1 = roll_max(np.vstack([np.full((15, n_stk), np.nan, dtype=np.float32), r40[:-15]]), 235, 40)
     mr40_s3 = roll_max(r40, 250, 40)
+    del r40
     amt_tr = np.where(ht & (amt_y > 0), amt_y, np.nan).astype(np.float32)
     amt_yi_tr = (amt_tr / np.float32(1e8)).astype(np.float32)
     amt20_yi = roll_mean(amt_yi_tr, 20, 10)
@@ -1676,11 +2020,14 @@ def build_v3_env(as_of_date: str | None = None, win_days: int = 620) -> dict:
     with np.errstate(divide="ignore", invalid="ignore"):
         amt20v60 = np.where(amt60_yi > 0, amt20_yi / np.maximum(amt60_yi, 1e-6), np.nan).astype(np.float32)
         amtr20 = np.where(amt20_yi > 0, amt_yi_tr / np.maximum(amt20_yi, 1e-6), np.nan).astype(np.float32)
-    amt_med_p = pd.DataFrame(amt_tr).rolling(20, min_periods=10).median().shift(1).to_numpy(np.float32)
+    amt_med_p = np.full((t_len, n_stk), np.nan, dtype=np.float32)
+    for c0 in range(0, n_stk, 600):
+        c1 = min(n_stk, c0 + 600)
+        amt_med_p[:, c0:c1] = pd.DataFrame(amt_tr[:, c0:c1]).rolling(20, min_periods=10).median().shift(1).to_numpy(np.float32)
     amt_spk = np.where(ht & np.isfinite(amt_med_p), amt_y / np.maximum(amt_med_p, 1.0), np.nan).astype(np.float32)
     upsh1 = np.where(ht, (ah - np.maximum(ao, ac_ff)) / np.maximum(ah - al, 1e-4), np.nan).astype(np.float32)
     ush_s1 = np.where(ht & np.isfinite(ah) & (prev_ac > 0), np.maximum(0.0, ah - np.maximum(ao, ac_ff)) / np.maximum(prev_ac, 1e-6), np.nan).astype(np.float32)
-    del amt_tr, amt_yi_tr, amt60_yi, amt_med_p, ah, al, ao, ac
+    del amt_tr, amt_yi_tr, amt60_yi, amt_med_p, ah, al, ac, prev_ac
 
     # S1 Beta 120d
     ok_r = ht & np.isfinite(r1)
@@ -1694,10 +2041,14 @@ def build_v3_env(as_of_date: str | None = None, win_days: int = 620) -> dict:
         sxx, sxy = roll_sum(rm * rm, 120), roll_sum(rm * r1_0, 120)
         mx, my = sx / np.maximum(cnt, 1.0), sy / np.maximum(cnt, 1.0)
         vx, cxy = sxx / np.maximum(cnt, 1.0) - mx * mx, sxy / np.maximum(cnt, 1.0) - mx * my
-        return np.where((cnt >= min_p) & (vx > 1e-7), cxy / np.maximum(vx, 1e-7), np.nan).astype(np.float32)
+        res_b = np.where((cnt >= min_p) & (vx > 1e-7), cxy / np.maximum(vx, 1e-7), np.nan).astype(np.float32)
+        del mc, rm, cnt, sx, sy, sxx, sxy, mx, my, vx, cxy
+        return res_b
     beta_c3 = _beta_reg(macro["csi300_cc_ret"].astype(np.float32), np.ones_like(ok_r), 30)
+    gc.collect()
     beta_st = _beta_reg(macro["star50_cc_ret"].astype(np.float32), macro["star50_cc_ret"][:, None] < 0.0, 8)
     del ok_r, r1_0
+    gc.collect()
 
     lim_ev = np.where(is_st, np.float32(0.05), np.where(is_20cm[None, :], np.float32(0.20), np.float32(0.10)))
     zt_ev = ht & (r1 >= (lim_ev - 0.0025))
@@ -1705,24 +2056,27 @@ def build_v3_env(as_of_date: str | None = None, win_days: int = 620) -> dict:
     one_dt = ht & (np.abs(ah_u - al_u) <= np.maximum(ah_u * 1e-4, 1e-4)) & (op_ret <= (-lim_ev + 0.0025))
     buyable_day = ht & (~one_zt) & (op_ret < (lim_ev - 0.0025))
     sellable_day = ht & (~one_dt) & (op_ret > (-lim_ev + 0.0025))
+    del op_ret, one_dt, lim_ev
 
     # V6 pure price-volume factors for S3
-    px_a = np.where(ht & np.isfinite(amt_y), 0.25 * ((op_r / qf_r) + ah_u + al_u + ac_ff) * amt_y, 0.0).astype(np.float32)
+    px_a = np.where(ht & np.isfinite(amt_y), 0.25 * (ao + ah_u + al_u + ac_ff) * amt_y, 0.0).astype(np.float32)
     amt_n = np.where(ht & np.isfinite(amt_y), amt_y, 0.0).astype(np.float32)
     vwap_20 = roll_sum(px_a, 20) / np.maximum(roll_sum(amt_n, 20), 1.0)
     vw_raw = roll_mean((ac_ff >= vwap_20).astype(np.float32), 20)
     gene_20 = roll_sum((r1 >= 0.065).astype(np.float32), 80)
     wb_raw = np.exp(-((dd120_h + 0.42) ** 2) / (2.0 * 0.14 ** 2)) * (1.0 + 0.2 * np.minimum(gene_20, 6.0))
     e20_raw = is_20cm[None, :].astype(np.float32) * (-dd120_h)
-    del px_a, amt_n, vwap_20, gene_20, ah_u, al_u
+    del px_a, amt_n, vwap_20, gene_20, al_u
+    gc.collect()
 
     # Aux feeds
-    gov_s1_by_j, gov_nofin = load_gov_all(dates, codes, is_st, eff_cut, feed_status)
+    gov_s1_by_j, gov_nofin = load_gov_all(dates, codes, is_st, eff_cut, feed_status, notice_cutoff_ts=notice_cutoff_ts)
     comm = load_community_matrices(dates, codes, amt_y / np.float32(1e8), fmv, r1, bt, is_20cm, eff_cut, feed_status)
     inst = load_inst_holdings(dates, codes, eff_cut, feed_status)
     em_delta = fetch_em_reports_incremental(eff_cut, feed_status)
     heat = load_sw2_3layer_heat(dates, eff_cut, sw2_names, codes, sw2, em_delta, feed_status)
-    us_d = load_us_baskets_r20(dates, eff_cut, feed_status)
+    us_d = load_us_baskets_r20(dates, eff_cut, feed_status, morning_refresh=morning_refresh)
+    gc.collect()
 
     # S1 SW1/SW2 metrics
     k1, k2 = len(sw1_names), len(sw2_names)
@@ -1757,6 +2111,7 @@ def build_v3_env(as_of_date: str | None = None, win_days: int = 620) -> dict:
 
     # S2/S3 SW2 desoe + rankings
     d20_rk, d5_rk, zt_5d, k2_aux = _compute_s2_desoe(ht, is_st, r1, r5, r20, amt_y, amt20_yi, amt20v60, fmv, ac_ff, ma20, zt_ev, sw2, unk2, k2)
+    del r5, zt_ev
     pool_s2 = ht & (~is_st) & (dl_mat >= 60) & (cl_r >= 1.2) & (amt20_yi >= 2.0)
     elig_s2 = pool_s2 & (~gov_nofin)
     elig_s3 = elig_s2
@@ -1775,9 +2130,9 @@ def build_v3_env(as_of_date: str | None = None, win_days: int = 620) -> dict:
 
     return {
         "cutoff": eff_cut, "dates": dates, "tickers": tickers, "codes": codes, "bt": bt, "is_20cm": is_20cm,
-        "live_names": px["live_names"], "pit_names": load_pit_names(eff_cut), "feed_status": feed_status,
+        "live_names": live_names, "pit_names": load_pit_names(eff_cut), "feed_status": feed_status,
         "sw1": sw1, "sw2": sw2, "sw1_names": sw1_names, "sw2_names": sw2_names, "unk1": unk1, "unk2": unk2,
-        "ht": ht, "close_raw": cl_r, "adj_open": op_r / qf_r, "adj_high": hi_r / qf_r, "ac_ff": ac_ff, "ma20": ma20, "ma60": ma60,
+        "ht": ht, "close_raw": cl_r, "adj_open": ao, "adj_high": ah_u, "ac_ff": ac_ff, "ma20": ma20, "ma60": ma60,
         "ma20_sl5": ma20_sl5, "is_st": is_st, "dl": dl_mat, "fmv": fmv, "amt_yi": (amt_y / 1e8).astype(np.float32),
         "amt20_yi": amt20_yi, "amt20v60": amt20v60, "amt_spk": amt_spk, "amtr20": amtr20, "upsh1": upsh1, "ush_s1": ush_s1,
         "r1": r1, "r20": r20, "dd60_s1": dd60_s1, "dd120_s1": dd120_s1, "dd120_h": dd120_h, "pos180": pos180, "brk180": brk180,

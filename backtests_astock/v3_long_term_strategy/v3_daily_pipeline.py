@@ -9,9 +9,11 @@ for _k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXP
 for _pk in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "all_proxy"):
     os.environ.pop(_pk, None)
 os.environ["NO_PROXY"] = "*"
+os.environ["ARROW_DEFAULT_MEMORY_POOL"] = "system"
 
 import argparse
 from datetime import datetime, timedelta
+import hashlib
 import json
 import sqlite3
 import subprocess
@@ -537,14 +539,21 @@ def _safe_notice_title(tt: str) -> str:
     return s
 
 
-def _query_notices_7d(c6_list: list[str], cutoff: str) -> dict[str, list[dict]]:
+def _query_notices_7d(c6_list: list[str], cutoff: str, max_ts: str | None = None) -> dict[str, list[dict]]:
     if not c6_list or not vdf.CNINFO_DB.exists():
         return {}
     lo_d = (datetime.strptime(cutoff, "%Y-%m-%d") - timedelta(days=7)).strftime("%Y-%m-%d")
+    hi_d = max_ts[:10] if max_ts else cutoff
     con = sqlite3.connect(f"file:{vdf.CNINFO_DB}?mode=ro", uri=True)
-    q = f"SELECT sec_code, trade_date_avail, ann_type, title FROM notices WHERE sec_code IN ({','.join(['?']*len(c6_list))}) AND trade_date_avail BETWEEN ? AND ? ORDER BY trade_date_avail DESC"
+    ph = ",".join(["?"] * len(c6_list))
+    if max_ts:
+        q = f"SELECT sec_code, trade_date_avail, ann_type, title FROM notices WHERE sec_code IN ({ph}) AND trade_date_avail BETWEEN ? AND ? AND pub_datetime_cst <= ? ORDER BY pub_datetime_cst DESC"
+        params = c6_list + [lo_d, hi_d, max_ts]
+    else:
+        q = f"SELECT sec_code, trade_date_avail, ann_type, title FROM notices WHERE sec_code IN ({ph}) AND trade_date_avail BETWEEN ? AND ? ORDER BY trade_date_avail DESC"
+        params = c6_list + [lo_d, hi_d]
     out: dict[str, list[dict]] = {}
-    for sc, td, at, tt in con.execute(q, c6_list + [lo_d, cutoff]).fetchall():
+    for sc, td, at, tt in con.execute(q, params).fetchall():
         out.setdefault(str(sc).zfill(6), []).append({"date": str(td), "type": str(at), "title": _safe_notice_title(tt)})
     con.close()
     return out
@@ -566,8 +575,62 @@ def _push_feishu_and_inbox(msg: str) -> None:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
 
+def _read_done_meta(done_flag: Path) -> tuple[str | None, bool]:
+    if not done_flag.exists():
+        return None, False
+    txt = done_flag.read_text(encoding="utf-8", errors="ignore").strip()
+    if txt.startswith("{"):
+        try:
+            obj = json.loads(txt)
+            return obj.get("sig_hash"), bool(obj.get("notified", False))
+        except Exception:
+            return None, False
+    if REPORT_JSON.exists():
+        try:
+            prev_rep = json.loads(REPORT_JSON.read_text(encoding="utf-8"))
+            had_act = bool(prev_rep.get("pending_buys") or prev_rep.get("pending_sells") or prev_rep.get("pending_upgrades") or prev_rep.get("critical_feed_errors"))
+            return prev_rep.get("notify_sig_hash"), had_act
+        except Exception:
+            pass
+    return None, False
+
+
+def _compute_sig(as_of: str, s1_act: str, s2_act: str, pending_sells: list[dict], pending_buys: list[dict], pending_upgrades: list[dict], crit_errs: list[str]) -> tuple[str, dict]:
+    sig_obj = {
+        "as_of_date": as_of,
+        "slot1_action": s1_act,
+        "slot2_action": s2_act,
+        "pending_sells": [{"slot": x["slot"], "strat": x["strat"], "ticker": x["ticker"], "reason": x["reason"]} for x in pending_sells],
+        "pending_buys": [{"slot": x["slot"], "strat": x["strat"], "ticker": x["ticker"], "rank": int(x["rank"]), "score": int(x["score"])} for x in pending_buys],
+        "pending_upgrades": [
+            {
+                "slot": u["slot"],
+                "old_ticker": u["old_ticker"],
+                "top_candidates": [{"ticker": c["ticker"], "rank": int(c["rank"]), "score": int(c["score"])} for c in u.get("candidates", [])[:5]],
+            }
+            for u in pending_upgrades
+        ],
+        "critical_feed_errors": sorted(crit_errs),
+    }
+    sig_hash = hashlib.sha256(json.dumps(sig_obj, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+    return sig_hash, sig_obj
+
+
 def run_eod(args) -> dict:
-    env = vdf.build_v3_env(as_of_date=args.as_of)
+    now_cst = datetime.now(TZ_CST)
+    today_cst = now_cst.strftime("%Y-%m-%d")
+    is_morning_refresh = bool(getattr(args, "morning_refresh", False)) or (
+        args.as_of is None and (now_cst.hour < 9 or (now_cst.hour == 9 and now_cst.minute <= 20))
+    )
+    notice_cutoff_ts = None
+    if is_morning_refresh and args.as_of is None:
+        notice_cutoff_ts = min(now_cst.strftime("%Y-%m-%d %H:%M:%S"), f"{today_cst} 09:19:59")
+
+    env = vdf.build_v3_env(
+        as_of_date=args.as_of,
+        morning_refresh=is_morning_refresh,
+        notice_cutoff_ts=notice_cutoff_ts,
+    )
     dates = env["dates"]
     t = len(dates) - 1
     as_of = str(dates[t])
@@ -581,7 +644,7 @@ def run_eod(args) -> dict:
     m3, c3 = score_s3_c(env, t)
 
     top_c6 = sorted({r["code"] for r in (c1[:10] + c2[:10] + c3[:10])})
-    notices_map = _query_notices_7d(top_c6, as_of)
+    notices_map = _query_notices_7d(top_c6, as_of, max_ts=(notice_cutoff_ts if (notice_cutoff_ts and as_of < today_cst) else None))
     for row in (c1[:10] + c2[:10] + c3[:10]):
         row["notices_7d"] = notices_map.get(row["code"], [])
 
@@ -647,11 +710,14 @@ def run_eod(args) -> dict:
         s2_act = "CASH"
 
     rss_val = vdf.rss_mb()
-    assert rss_val < 3200.0, f"Peak RSS exceeded 3.2 GB: {rss_val}"
+    assert rss_val < 1800.0, f"Peak RSS exceeded 1.8 GB: {rss_val}"
     crit_errs = [k for k, v in feed_status.items() if v.get("critical")]
+    sig_hash, sig_obj = _compute_sig(as_of, s1_act, s2_act, pending_sells, pending_buys, pending_upgrades, crit_errs)
     report = {
         "as_of_date": as_of,
         "generated_at": datetime.now(TZ_CST).strftime("%Y-%m-%d %H:%M:%S CST"),
+        "morning_refresh": is_morning_refresh,
+        "notify_sig_hash": sig_hash,
         "rss_mb": rss_val,
         "feed_status": feed_status,
         "critical_feed_errors": crit_errs,
@@ -679,17 +745,27 @@ def run_eod(args) -> dict:
     elif args.out_json:
         Path(args.out_json).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    today_cst = datetime.now(TZ_CST).strftime("%Y-%m-%d")
     done_flag = LOG_DIR / f"v3_eod_{as_of}.done"
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     if args.notify and not args.dry_run:
-        if as_of != today_cst and not args.force:
-            print(f"[EOD] Non-trading day or lag ({as_of} != {today_cst}), skip Feishu notify cleanly.")
-        elif done_flag.exists() and not args.force:
-            print(f"[EOD] Already notified for {as_of} ({done_flag}), skip duplicate push.")
+        gap_days = (now_cst.date() - datetime.strptime(as_of, "%Y-%m-%d").date()).days
+        date_valid = (0 <= gap_days <= 12) if is_morning_refresh else (as_of == today_cst)
+        if not date_valid and not args.force:
+            print(f"[EOD] Non-trading day or lag ({as_of} vs {today_cst}, morning={is_morning_refresh}), skip Feishu notify cleanly.")
         else:
-            if pending_buys or pending_sells or pending_upgrades or crit_errs:
-                parts = [f"V3.0 长线收盘提醒（{as_of.replace('-', '/')}）："]
+            prev_hash, prev_notified = _read_done_meta(done_flag)
+            has_action = bool(pending_buys or pending_sells or pending_upgrades or crit_errs)
+            if not has_action:
+                if prev_notified and prev_hash and prev_hash != sig_hash:
+                    _push_feishu_and_inbox(f"V3.0 长线早盘复扫变更（{as_of.replace('-', '/')}）：隔夜公告或美股更新后原拟操作已取消，当前维持持仓/空仓，零新下单。")
+                else:
+                    print(f"[EOD] Quiet day for {as_of} (sig={sig_hash}), silent zero-push.")
+                done_flag.write_text(json.dumps({"as_of": as_of, "sig_hash": sig_hash, "sig": sig_obj, "notified": False, "morning_refresh": is_morning_refresh, "updated_at": now_cst.isoformat()}, ensure_ascii=False), encoding="utf-8")
+            elif (not args.force) and done_flag.exists() and prev_notified and (prev_hash == sig_hash):
+                print(f"[EOD] Already notified with identical signature for {as_of} ({sig_hash}), skip duplicate push.")
+            else:
+                hdr = f"V3.0 长线早盘复扫更新（{as_of.replace('-', '/')}）：" if (is_morning_refresh and prev_notified) else f"V3.0 长线收盘提醒（{as_of.replace('-', '/')}）："
+                parts = [hdr]
                 for ps_it in pending_sells:
                     parts.append(f"【{ps_it['slot']} 明日 09:25 卖出】{ps_it['ticker']} {ps_it['name']}（{ps_it['strategy_cn']}，原因 {ps_it['reason']}，当前 {ps_it['cur_ret_pct']:+.2f}%）。")
                 for pu in pending_upgrades:
@@ -702,7 +778,7 @@ def run_eod(args) -> dict:
                 if crit_errs:
                     parts.append(f"数据源异常：{','.join(crit_errs)}。")
                 _push_feishu_and_inbox(" ".join(parts))
-            done_flag.write_text(datetime.now(TZ_CST).isoformat(), encoding="utf-8")
+                done_flag.write_text(json.dumps({"as_of": as_of, "sig_hash": sig_hash, "sig": sig_obj, "notified": True, "morning_refresh": is_morning_refresh, "updated_at": now_cst.isoformat()}, ensure_ascii=False), encoding="utf-8")
 
     print(f"[V3 EOD] as_of={as_of} | rss={rss_val}MB | slot1={s1_act} | slot2={s2_act} | S1={m1['n_passed']}/{m1['n_eligible']}(open={m1['gate_open']}) | S2={m2['n_bare_passed']}(open={m2['gate_open']}) | S3={m3['n_bare_passed']}(open={m3['gate_open']})")
     return report
@@ -713,6 +789,7 @@ def main() -> None:
     ap.add_argument("--eod", action="store_true")
     ap.add_argument("--as-of", default=None)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--morning-refresh", action="store_true")
     ap.add_argument("--notify", action="store_true")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--out-json", default=None)

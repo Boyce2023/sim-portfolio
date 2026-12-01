@@ -59,6 +59,8 @@ if [[ $DRY_RUN -eq 1 ]]; then
   run_with_retry "Policy_Ingest_V2" "$PY" "$DIR/policy_polymarket_ingest_v2.py" --refresh-panel
   run_with_retry "Polymarket_Board" "$PY" "$DIR/policy_polymarket_board.py"
   run_with_retry "Tool1_Waterpool_Live" "$PY" "$RD027_DIR/run_tool1_waterpool_regime_dashboard.py" --live-only
+  V3_PIPE="/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/v3_long_term_strategy/v3_daily_pipeline.py"
+  [[ -f "$V3_PIPE" ]] && echo "[DRY-RUN] Verified non-blocking chain target: $PY $V3_PIPE --eod --notify"
   echo "[DRY-RUN] All 5 pipeline targets, news dry-run & --status check PASSED."
   exit 0
 fi
@@ -69,3 +71,10 @@ run_with_retry "Policy_Ingest_V2" "$PY" "$DIR/policy_polymarket_ingest_v2.py" --
 run_with_retry "Polymarket_Board" "$PY" "$DIR/policy_polymarket_board.py"
 run_with_retry "Tool1_Waterpool_Live" "$PY" "$RD027_DIR/run_tool1_waterpool_regime_dashboard.py" --live-only
 echo "[$(date "+%F %T")] Daily policy, NT & Tool1 EOD sync COMPLETE."
+
+# Non-blocking chained refresh of V3.0 EOD report once fresh policy panel is written (240s timeout guard)
+V3_PIPE="/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/v3_long_term_strategy/v3_daily_pipeline.py"
+if [[ -f "$V3_PIPE" ]]; then
+  echo "[$(date "+%F %T")] [V3_EOD_Chain] Triggering non-blocking V3.0 refresh (timeout=240s)..."
+  OMP_NUM_THREADS=1 ARROW_DEFAULT_MEMORY_POOL=system "$PY" -c "import subprocess, sys; subprocess.run([sys.executable, '$V3_PIPE', '--eod', '--notify'], timeout=240, check=True)" || echo "[$(date "+%F %T")] [V3_EOD_Chain] WARN: V3.0 refresh failed or timed out (non-blocking)."
+fi
