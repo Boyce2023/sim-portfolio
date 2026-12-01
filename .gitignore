@@ -60,3 +60,10 @@ backfill_daemon.log
 *_daemon.log
 !data/us_price_db/*/*.parquet
 
+
+# 2026-12-01 (main+astock+astock2 共识): 回测内存映射与缓存只留本地磁盘, 禁入 git 堵死 push
+*.npy
+*.npz
+**/_mmap/
+**/_cache*/
+backtests_astock/v3_long_term_strategy/_live_cache/
