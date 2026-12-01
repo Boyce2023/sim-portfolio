@@ -117,7 +117,7 @@ def fetch(days):
     for c in allc:
         m = 'sh' if c[0] in '65' else ('bj' if c.startswith(('4','8','92')) else 'sz')
         try:
-            url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={m}{c},day,{start.isoformat()},{end.isoformat()},320,qfq"
+            url = f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={m}{c},day,{start.isoformat()},{end.isoformat()},320,qfq"
             d = _j.load(_u.urlopen(url, timeout=10))['data'][f'{m}{c}']
             rows = d.get('qfqday') or d.get('day') or []
             data[c] = {r[0]: float(r[2]) for r in rows}

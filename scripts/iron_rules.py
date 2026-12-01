@@ -12,7 +12,7 @@
 from __future__ import annotations
 import json, urllib.request, datetime
 
-TENCENT = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={m}{c},day,{a},{b},320,qfq"
+TENCENT = "https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={m}{c},day,{a},{b},320,qfq"
 
 
 def _kline(code: str, start: str, end: str):

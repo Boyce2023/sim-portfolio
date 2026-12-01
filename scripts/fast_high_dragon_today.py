@@ -166,7 +166,7 @@ def fetch_tencent_batch(q_list: list[str]) -> dict[str, dict]:
 
 
 def fetch_tencent_qfq_kline(symbol: str, datalen: int = 40) -> list[dict]:
-    url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={symbol},day,,,{datalen},qfq"
+    url = f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={symbol},day,,,{datalen},qfq"
     try:
         txt = urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=4).read().decode("utf-8", "ignore")
         d = json.loads(txt).get("data", {}).get(symbol, {})

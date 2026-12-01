@@ -142,7 +142,7 @@ _THS_LATEST_CONCEPT_CACHE: Optional[dict[str, tuple[str, str]]] = None
 
 def _fetch_tencent_qfq_30d(c6: str) -> list[dict[str, Any]]:
     sym = f"{'sh' if c6.startswith(('6', '9')) else 'sz'}{c6}"
-    url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={sym},day,,,35,qfq"
+    url = f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={sym},day,,,35,qfq"
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
         raw = opener.open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=2.0).read().decode("utf-8", "ignore")

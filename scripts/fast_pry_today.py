@@ -334,7 +334,7 @@ def _print_pry_v21_rules() -> None:
 
 
 def _fetch_qfq_kline_pry(symbol: str, datalen: int = 35) -> list[dict]:
-    url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={symbol},day,,,{datalen},qfq"
+    url = f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={symbol},day,,,{datalen},qfq"
     try:
         ctx = ssl._create_unverified_context()
         txt = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=3, context=ctx).read().decode("utf-8", "ignore")

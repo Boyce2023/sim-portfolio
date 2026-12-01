@@ -44,7 +44,7 @@ def _get_json(url: str, timeout: int = 8) -> dict:
 
 
 def _get_kline(sym: str, n: int = 25) -> list:
-    u = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={sym},day,,,{n},qfq"
+    u = f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={sym},day,,,{n},qfq"
     d = _get_json(u)
     node = d["data"][sym]
     bars = node.get("qfqday") or node.get("day") or []

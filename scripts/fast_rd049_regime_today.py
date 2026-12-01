@@ -110,7 +110,7 @@ def _is_pit_st(pit_tl: Optional[dict], c6: str, dt_s: str, st_set: set[str]) -> 
 
 
 def _fetch_tencent_kline_one(secid: str, limit: int = 90) -> list[tuple[str, float]]:
-    url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={secid},day,,,{limit},"
+    url = f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={secid},day,,,{limit},"
     try:
         raw = json.loads(_http_get_text(url, timeout=2.0))
         days = ((raw.get("data") or {}).get(secid) or {}).get("day") or []

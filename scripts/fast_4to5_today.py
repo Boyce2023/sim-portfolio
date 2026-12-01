@@ -291,7 +291,7 @@ def _fetch_post_close_patch_rows(max_p_date: str, q_dt: str) -> list[dict[str, A
 
 def _fetch_tencent_kline_stock(c6: str, limit: int = 30) -> list[dict[str, Any]]:
     sym = f"{'sh' if c6.startswith(('6', '9')) else 'sz'}{c6}"
-    url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={sym},day,,,{limit},qfq"
+    url = f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={sym},day,,,{limit},qfq"
     try:
         js = json.loads(_http_get_text(url, timeout=2.0))
         d_obj = (js.get("data") or {}).get(sym) or {}
@@ -323,7 +323,7 @@ def _fetch_live_index_map() -> tuple[dict[str, float], dict[str, float]]:
             pass
     for secid, mp in (("sh000002", sh_map), ("sz399107", sz_map)):
         try:
-            js = json.loads(_http_get_text(f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={secid},day,,,45,", timeout=1.8))
+            js = json.loads(_http_get_text(f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={secid},day,,,45,", timeout=1.8))
             for r in ((js.get("data") or {}).get(secid) or {}).get("day") or []:
                 if len(r) >= 3:
                     mp[str(r[0])[:10]] = float(r[2])

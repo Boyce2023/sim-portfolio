@@ -239,7 +239,7 @@ def _fetch_tencent_kline_gap(tickers, start, end):
     from concurrent.futures import ThreadPoolExecutor
     def _one(tk):
         code, ex = tk.split(".")
-        url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={ex.lower()}{code},day,{start},{end},160,"
+        url = f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={ex.lower()}{code},day,{start},{end},160,"
         try:
             op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
             j = json.loads(op.open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=6).read())
@@ -405,7 +405,7 @@ def sina_close(ticker, d):
 
 def tencent_close(ticker, d):
     code, ex = ticker.split(".")
-    url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={ex.lower()}{code},day,{d},{d},1,"
+    url = f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={ex.lower()}{code},day,{d},{d},1,"
     try:
         j = json.loads(urllib.request.urlopen(url, timeout=10).read())
         k = j["data"][f"{ex.lower()}{code}"].get("day") or []

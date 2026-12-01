@@ -202,7 +202,7 @@ def fetch_tencent_quotes(symbols_or_codes: list[str], batch_size: int = 80, max_
 
 
 def _fetch_tencent_qfq_kline(symbol: str, datalen: int = 35) -> list[dict]:
-    url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={symbol},day,,,{datalen},qfq"
+    url = f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={symbol},day,,,{datalen},qfq"
     try:
         raw = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=4).read().decode("utf-8", errors="ignore")
         d = json.loads(raw).get("data", {}).get(symbol, {})

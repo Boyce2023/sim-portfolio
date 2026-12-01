@@ -136,7 +136,7 @@ def snapshot(codes, batch=60, require_after_close=False):
 # ---------------- 历史日线(不复权) ----------------
 def _tencent_kline(q, start, end):
     n = max(10, (dt.date.fromisoformat(end) - dt.date.fromisoformat(start)).days + 10)
-    d = json.loads(_get(f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={q},day,{start},{end},{n},&_var="))
+    d = json.loads(_get(f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={q},day,{start},{end},{n},&_var="))
     k = list((d.get("data") or {}).values())
     bars = (k[0].get("day") or k[0].get("qfqday") or []) if k else []
     mult = 1 if q[2:5] in ("688", "689") else 100  # 科创板腾讯以股计, 其余以手计

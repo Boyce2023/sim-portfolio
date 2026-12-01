@@ -14,7 +14,7 @@ from typing import Dict, List, Tuple
 
 
 def fetch_tencent_daily(secid: str, n: int = 45, include_intraday: bool = True) -> List[Tuple[str, float, float, float, float]]:
-    url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={secid},day,,,{n},"
+    url = f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={secid},day,,,{n},"
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     raw = json.loads(urllib.request.urlopen(req, timeout=6).read().decode("utf-8"))
     d = raw["data"][secid]

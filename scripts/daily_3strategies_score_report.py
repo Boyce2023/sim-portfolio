@@ -101,7 +101,7 @@ def _run_five_board_text() -> str:
             [sys.executable, f"{SCRIPTS_DIR}/fast_five_board_today.py"],
             text=True,
             stderr=subprocess.STDOUT,
-            timeout=2.0,
+            timeout=12.0,
         )
         out = out.replace("=== [7] Buwen 实盘专属《五板策略》", "=== [独立五板] Buwen 实盘专属《五板策略》")
         return out.strip()
@@ -184,7 +184,7 @@ def main():
         res = v22.run_v22_shadow(v22_args, return_details=True)
         q_idx = fut_idx.result(timeout=2.0)
         try:
-            five_txt = fut_five.result(timeout=2.0)
+            five_txt = fut_five.result(timeout=12.0)
         except Exception as _ef:
             five_txt = f"=== [独立五板] Buwen 实盘专属《五板策略》加载超时跳过: {_ef} ==="
         try:

@@ -225,7 +225,7 @@ def load_universe_codes() -> list[str]:
 
 def fetch_kline_bars(code: str, start: str = "2026-09-10", end: str = "2026-12-31", count: int = 35) -> list[dict]:
     sym = market_prefix(code) + str(code).zfill(6) if not code.startswith(("sh", "sz", "bj")) else code
-    url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={sym},day,{start},{end},{count},"
+    url = f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={sym},day,{start},{end},{count},"
     for attempt in range(2):
         try:
             req = urllib.request.Request(url, headers=HEADERS)
