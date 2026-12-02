@@ -23,6 +23,8 @@ DATA_DIR = SIM / "data"
 CACHE_DIR = THIS_DIR / "_live_cache"
 CACHE_PATH = CACHE_DIR / "zsxq_shadow_latest.json"
 LEDGER_PATH = CACHE_DIR / "zsxq_shadow_ledger.jsonl"
+DAILY_POSTS_DIR = CACHE_DIR / "zsxq_daily_posts"
+ARCHIVE_POSTS_PATH = CACHE_DIR / "zsxq_posts_archive.jsonl"
 
 TODAY_FEAT_PARQ = SIM / "backtests_astock/inst_beta_20261127/monday_ib1_20261130/today_20261127_features.parquet"
 CSRC_PIT = DATA_DIR / "csrc_industry_pit_clean.csv"
@@ -30,12 +32,14 @@ CSRC_PIT = DATA_DIR / "csrc_industry_pit_clean.csv"
 ZSXQ_GROUP_URL = "https://wx.zsxq.com/group/28888112822211"
 CDP_PROXY_BASE = "http://127.0.0.1:3456"
 CACHE_TTL_SEC = 600
-MAX_TOPICS = 20
-MAX_OPEN_SEC = 12.0
+MAX_TOPICS = 300
+MAX_SCROLLS = 25
+MAX_OPEN_SEC = 45.0
+ZSXQ_SHADOW_ENABLED = True  # Paused per Buwen 2026-12-02 09:05
 
 # Hard-coded zero-download / single-page pure-text DOM extractor (no click, no scroll, no pagination, no file href)
 _DOM_EXTRACT_JS = r"""(() => {
-  const nodes = Array.from(document.querySelectorAll("app-topic")).slice(0, 20);
+  const nodes = Array.from(document.querySelectorAll("app-topic")).slice(0, 300);
   const topics = nodes.map((el) => {
     const dtEl = el.querySelector(".date");
     const ctEl = el.querySelector("div.content");
@@ -316,13 +320,104 @@ def _append_ledger(hits: list[dict], run_ts: str, as_of_date: str) -> int:
     return added
 
 
-def _fetch_page1_via_cdp() -> dict:
-    """Open ZSXQ page 1 in a background tab via cdp-proxy, read DOM text only, close <=14s in finally."""
+_DOM_SCROLL_JS = r"""(() => {
+  const nodes = document.querySelectorAll("app-topic");
+  const last = nodes.length ? nodes[nodes.length - 1] : null;
+  if (last) last.scrollIntoView({behavior: "instant", block: "end"});
+  let cur = last ? last.parentElement : null;
+  while (cur) {
+    if (cur.scrollHeight > cur.clientHeight + 20) {
+      cur.scrollTop = cur.scrollHeight;
+    }
+    cur = cur.parentElement;
+  }
+  window.scrollTo(0, document.body ? document.body.scrollHeight : 999999);
+  return nodes.length;
+})()"""
+
+
+def _prev_close_cutoff(as_of_date: str | None, now_cst: datetime) -> datetime:
+    """Compute cutoff datetime = previous trading day 15:00 CST."""
+    today_str = now_cst.strftime("%Y-%m-%d")
+    if as_of_date and as_of_date < today_str:
+        try:
+            d_prev = datetime.strptime(as_of_date, "%Y-%m-%d").replace(hour=15, minute=0, second=0, tzinfo=TZ_CST)
+            return d_prev
+        except Exception:
+            pass
+    d = now_cst.replace(hour=15, minute=0, second=0, microsecond=0) - timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= timedelta(days=1)
+    return d
+
+
+def _parse_dt_obj(date_str: str, now_cst: datetime) -> datetime | None:
+    d_s, hm_s = parse_topic_dt(date_str, now_cst)
+    if not d_s or not hm_s:
+        return None
+    try:
+        return datetime.strptime(f"{d_s} {hm_s}", "%Y-%m-%d %H:%M").replace(tzinfo=TZ_CST)
+    except Exception:
+        return None
+
+
+def _save_daily_posts_local(topics: list[dict], today_cst: str, cutoff_str: str, run_ts: str) -> tuple[str, int]:
+    """Persist all scanned plain-text posts since prev close into local daily + deduplicated archive JSONL."""
+    DAILY_POSTS_DIR.mkdir(parents=True, exist_ok=True)
+    day_path = DAILY_POSTS_DIR / f"{today_cst}.jsonl"
+    seen_day: set[str] = set()
+    if day_path.exists():
+        for ln in day_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            try:
+                seen_day.add(str(json.loads(ln).get("topic_hash") or ""))
+            except Exception:
+                continue
+    seen_arch: set[str] = set()
+    if ARCHIVE_POSTS_PATH.exists():
+        for ln in ARCHIVE_POSTS_PATH.read_text(encoding="utf-8", errors="ignore").splitlines()[-2000:]:
+            try:
+                seen_arch.add(str(json.loads(ln).get("topic_hash") or ""))
+            except Exception:
+                continue
+    added_day = 0
+    with day_path.open("a", encoding="utf-8") as fd, ARCHIVE_POSTS_PATH.open("a", encoding="utf-8") as fa:
+        for tp in topics:
+            raw_txt = str(tp.get("text") or "").strip()
+            t_stamp = str(tp.get("parsed_time") or tp.get("date_str") or "").strip()
+            th = hashlib.sha256(f"{t_stamp}|{raw_txt[:160]}".encode("utf-8")).hexdigest()[:16]
+            rec = {
+                "topic_hash": th,
+                "saved_at": run_ts,
+                "cutoff": cutoff_str,
+                "author": str(tp.get("author") or ""),
+                "date_str": str(tp.get("date_str") or ""),
+                "parsed_time": t_stamp,
+                "text": raw_txt,
+            }
+            line = json.dumps(rec, ensure_ascii=False) + "\n"
+            if th not in seen_day:
+                fd.write(line)
+                seen_day.add(th)
+                added_day += 1
+            if th not in seen_arch:
+                fa.write(line)
+                seen_arch.add(th)
+    return str(day_path), added_day
+
+
+def _fetch_since_cutoff_via_cdp(cutoff_dt: datetime, now_cst: datetime) -> dict:
+    """Open ZSXQ in a background tab via cdp-proxy, gently scroll pure text back to prev-close 15:00, zero downloads."""
     try:
         health = _http_json("/health", timeout=2.5)
     except Exception as exc:
         return {"status": "SKIP_CDP_OFFLINE", "ok": False, "reason": f"health_unreachable:{type(exc).__name__}", "topics": []}
 
+    if isinstance(health, dict) and health.get("status") == "ok" and not health.get("connected"):
+        try:
+            _http_json("/targets", timeout=4.0)
+            health = _http_json("/health", timeout=2.5)
+        except Exception:
+            pass
     if not isinstance(health, dict) or health.get("status") != "ok" or not health.get("connected"):
         return {"status": "SKIP_CDP_OFFLINE", "ok": False, "reason": "chrome_cdp_not_connected", "topics": []}
 
@@ -336,27 +431,72 @@ def _fetch_page1_via_cdp() -> dict:
             return {"status": "SKIP_CDP_OPEN_FAIL", "ok": False, "reason": "missing_target_id", "topics": []}
 
         parsed: dict = {}
-        while (time.monotonic() - t0) < (MAX_OPEN_SEC - 2.0):
+        while (time.monotonic() - t0) < 10.0:
             ev = _http_json(f"/eval?target={tid}", body=_DOM_EXTRACT_JS.encode("utf-8"), timeout=6.0)
             raw_val = ev.get("value")
             if isinstance(raw_val, str) and raw_val.startswith("{"):
                 parsed = json.loads(raw_val)
                 if parsed.get("count", 0) > 0 or parsed.get("need_login"):
                     break
-            time.sleep(0.8)
+            time.sleep(0.7)
 
         if parsed.get("need_login"):
             return {"status": "SKIP_NOT_LOGGED_IN", "ok": False, "reason": "zsxq_login_required", "topics": []}
 
-        topics = (parsed.get("topics") or [])[:MAX_TOPICS]
+        topics = parsed.get("topics") or []
         if not topics:
             return {"status": "SKIP_EMPTY_DOM", "ok": False, "reason": "no_topics_rendered", "topics": []}
+
+        # Gentle scroll until tail reaches before cutoff_dt (prev trading day 15:00)
+        scrolls = 0
+        stagnant = 0
+        prev_cnt = len(topics)
+        reached_cutoff = False
+        while scrolls < MAX_SCROLLS and (time.monotonic() - t0) < (MAX_OPEN_SEC - 3.0) and len(topics) < MAX_TOPICS:
+            tail_dts = [_parse_dt_obj(str(tp.get("date_str") or ""), now_cst) for tp in topics[-3:]]
+            tail_valid = [x for x in tail_dts if x is not None]
+            if tail_valid and min(tail_valid) < cutoff_dt:
+                reached_cutoff = True
+                break
+            _http_json(f"/eval?target={tid}", body=_DOM_SCROLL_JS.encode("utf-8"), timeout=5.0)
+            time.sleep(1.1)
+            ev = _http_json(f"/eval?target={tid}", body=_DOM_EXTRACT_JS.encode("utf-8"), timeout=6.0)
+            raw_val = ev.get("value")
+            if isinstance(raw_val, str) and raw_val.startswith("{"):
+                parsed = json.loads(raw_val)
+                topics = parsed.get("topics") or topics
+            scrolls += 1
+            if len(topics) <= prev_cnt:
+                stagnant += 1
+                if stagnant >= 2:
+                    break
+            else:
+                stagnant = 0
+                prev_cnt = len(topics)
+
+        filtered: list[dict] = []
+        seen_keys: set[str] = set()
+        for tp in topics[:MAX_TOPICS]:
+            dt_obj = _parse_dt_obj(str(tp.get("date_str") or ""), now_cst)
+            if dt_obj is not None and dt_obj < cutoff_dt:
+                continue
+            tp_c = dict(tp)
+            tp_c["parsed_time"] = dt_obj.strftime("%Y-%m-%d %H:%M") if dt_obj else str(tp.get("date_str") or "")
+            k = hashlib.sha256(f"{tp_c['parsed_time']}|{str(tp_c.get('text',''))[:160]}".encode("utf-8")).hexdigest()[:16]
+            if k in seen_keys:
+                continue
+            seen_keys.add(k)
+            filtered.append(tp_c)
+
         return {
             "status": "OK",
             "ok": True,
-            "reason": "cdp_page1_read",
-            "topic_count": len(topics),
-            "topics": topics,
+            "reason": "cdp_scroll_since_prev_close",
+            "raw_rendered": len(topics),
+            "scrolls": scrolls,
+            "reached_cutoff": reached_cutoff,
+            "topic_count": len(filtered),
+            "topics": filtered,
             "elapsed_sec": round(time.monotonic() - t0, 2),
         }
     except Exception as exc:
@@ -374,11 +514,28 @@ def run_zsxq_shadow(
     extra_names: dict[str, str] | None = None,
     dry_run: bool = False,
 ) -> dict:
-    """Run morning ZSXQ zero-weight shadow tagger with 600s cache lock and strict anti-ban limits."""
+    """Scan all ZSXQ plain-text posts since previous close 15:00, copy locally, and tag zero-weight hits."""
     now_cst = datetime.now(TZ_CST)
+    if not ZSXQ_SHADOW_ENABLED:
+        return {
+            "status": "SKIP_DISABLED_BY_USER",
+            "ok": False,
+            "zero_weight": True,
+            "from_cache": False,
+            "updated_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"),
+            "as_of_date": as_of_date or now_cst.strftime("%Y-%m-%d"),
+            "topic_count": 0,
+            "mention_count": 0,
+            "hit_count": 0,
+            "hits": [],
+            "by_code": {},
+            "reason": "zsxq_shadow_paused_by_user_20261202",
+        }
     today_cst = now_cst.strftime("%Y-%m-%d")
     eff_date = as_of_date or today_cst
     run_ts = now_cst.strftime("%Y-%m-%d %H:%M:%S CST")
+    cutoff_dt = _prev_close_cutoff(as_of_date, now_cst)
+    cutoff_str = cutoff_dt.strftime("%Y-%m-%d %H:%M")
 
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     if CACHE_PATH.exists():
@@ -394,7 +551,7 @@ def run_zsxq_shadow(
             except Exception:
                 pass
 
-    cdp_res = _fetch_page1_via_cdp()
+    cdp_res = _fetch_since_cutoff_via_cdp(cutoff_dt, now_cst)
     if not cdp_res.get("ok"):
         return {
             "status": cdp_res["status"],
@@ -413,8 +570,9 @@ def run_zsxq_shadow(
 
     name_map = load_ashare_name_map(extra_names=extra_names)
     topics = cdp_res["topics"]
+    local_file, saved_new = _save_daily_posts_local(topics, today_cst, cutoff_str, run_ts) if not dry_run else ("", 0)
     hits, by_code, mentioned_codes = tag_topics_zero_weight(topics, name_map, now_cst, target_date=today_cst)
-    ledger_added = _append_ledger(hits, run_ts, eff_date)
+    ledger_added = _append_ledger(hits, run_ts, eff_date) if not dry_run else 0
 
     full_payload = {
         "status": "OK",
@@ -424,8 +582,13 @@ def run_zsxq_shadow(
         "cache_age_sec": 0,
         "updated_at": run_ts,
         "as_of_date": eff_date,
+        "cutoff": cutoff_str,
+        "scrolls": cdp_res.get("scrolls", 0),
+        "reached_cutoff": cdp_res.get("reached_cutoff", False),
         "elapsed_sec": cdp_res.get("elapsed_sec", 0.0),
         "topic_count": len(topics),
+        "saved_new_posts": saved_new,
+        "local_archive": local_file,
         "mention_count": len(mentioned_codes),
         "mentioned_codes": mentioned_codes[:40],
         "hit_count": len(hits),
@@ -433,7 +596,8 @@ def run_zsxq_shadow(
         "hits": hits,
         "by_code": by_code,
     }
-    CACHE_PATH.write_text(json.dumps(full_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    if not dry_run:
+        CACHE_PATH.write_text(json.dumps(full_payload, ensure_ascii=False, indent=2), encoding="utf-8")
     return _sanitize_report_payload(full_payload)
 
 

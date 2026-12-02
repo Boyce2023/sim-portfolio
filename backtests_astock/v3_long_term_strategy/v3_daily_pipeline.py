@@ -1230,7 +1230,7 @@ def run_eod(args) -> dict:
     is_morning_refresh = bool(getattr(args, "morning_refresh", False)) or (
         args.as_of is None and (now_cst.hour < 9 or (now_cst.hour == 9 and now_cst.minute <= 20))
     )
-    run_zsxq_flag = is_morning_refresh or bool(getattr(args, "check_zsxq_shadow", False))
+    run_zsxq_flag = bool(getattr(zsxq, "ZSXQ_SHADOW_ENABLED", False)) and (is_morning_refresh or bool(getattr(args, "check_zsxq_shadow", False)))
     notice_cutoff_ts = None
     if is_morning_refresh and args.as_of is None:
         notice_cutoff_ts = min(now_cst.strftime("%Y-%m-%d %H:%M:%S"), f"{today_cst} 09:19:59")

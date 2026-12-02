@@ -23,10 +23,10 @@
   },
   "exit_mode": "MODE_A_ZERO_MECH_STOP",
   "as_of_date": "2026-12-01",
-  "generated_at": "2026-12-02 02:21:27 CST",
-  "morning_refresh": false,
+  "generated_at": "2026-12-02 08:35:38 CST",
+  "morning_refresh": true,
   "notify_sig_hash": "fcd7844350ce8b78",
-  "rss_mb": 1674.4,
+  "rss_mb": 1675.1,
   "feed_status": {
     "a_daily": {
       "status": "OK",
@@ -98,14 +98,14 @@
     },
     "us_baskets": {
       "status": "OK",
-      "max_date": "2026-11-30",
-      "lag_days": 1,
+      "max_date": "2026-12-01",
+      "lag_days": 0,
       "critical": false
     },
     "us_chains_s4": {
       "status": "OK",
-      "max_date": "2026-11-30",
-      "lag_days": 1,
+      "max_date": "2026-12-01",
+      "lag_days": 0,
       "critical": false
     },
     "s4_broker_indrep": {
@@ -115,7 +115,7 @@
       "critical": false
     },
     "zsxq_shadow": {
-      "status": "SKIP_EOD_MORNING_ONLY",
+      "status": "SKIP_NOT_LOGGED_IN",
       "hit_count": 0,
       "from_cache": false,
       "zero_weight": true,
@@ -143,7 +143,7 @@
       "g1c": false,
       "rebound_ok": true,
       "gate_open": false,
-      "n_eligible": 1669,
+      "n_eligible": 1668,
       "n_bare_passed": 2,
       "n_s5a_filtered": 0,
       "n_post_s5a_passed": 2
@@ -151,7 +151,7 @@
     "S3": {
       "g1b": false,
       "gate_open": false,
-      "n_eligible": 1669,
+      "n_eligible": 1668,
       "n_bare_passed": 0,
       "n_s5a_filtered": 0,
       "n_post_s5a_passed": 0
@@ -175,7 +175,7 @@
       {
         "strategy": "S1",
         "strategy_cn": "政策 V3",
-        "orig_rank": 32,
+        "orig_rank": 33,
         "ticker": "688502.SH",
         "code": "688502",
         "name": "茂莱光学",
@@ -186,7 +186,7 @@
       {
         "strategy": "S1",
         "strategy_cn": "政策 V3",
-        "orig_rank": 37,
+        "orig_rank": 38,
         "ticker": "688798.SH",
         "code": "688798",
         "name": "艾为电子",
@@ -370,7 +370,7 @@
       "s5a_filtered_hits": [],
       "s5a_filtered_all_hits": [
         {
-          "orig_rank": 32,
+          "orig_rank": 33,
           "ticker": "688502.SH",
           "code": "688502",
           "name": "茂莱光学",
@@ -379,7 +379,7 @@
           "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+49.8%,60日高点回撤-4.4%,放量1.41x破昨高,申万20日强度0.87)"
         },
         {
-          "orig_rank": 37,
+          "orig_rank": 38,
           "ticker": "688798.SH",
           "code": "688798",
           "name": "艾为电子",
@@ -398,7 +398,7 @@
       "thr": 91,
       "gate_open": false,
       "cooldown_ok": true,
-      "n_eligible": 1669,
+      "n_eligible": 1668,
       "n_bare_passed": 2,
       "n_s5a_filtered_passed": 0,
       "n_s5a_filtered_all": 5,
@@ -493,7 +493,7 @@
       "thr": 118,
       "gate_open": false,
       "cooldown_ok": true,
-      "n_eligible": 1669,
+      "n_eligible": 1668,
       "n_bare_passed": 0,
       "n_s5a_filtered_passed": 0,
       "n_s5a_filtered_all": 5,
@@ -660,17 +660,18 @@
     }
   ],
   "zsxq_shadow": {
-    "status": "SKIP_EOD_MORNING_ONLY",
+    "status": "SKIP_NOT_LOGGED_IN",
     "ok": false,
     "zero_weight": true,
     "from_cache": false,
+    "updated_at": "2026-12-02 08:35:36 CST",
     "as_of_date": "2026-12-01",
     "topic_count": 0,
     "mention_count": 0,
     "hit_count": 0,
     "hits": [],
     "by_code": {},
-    "reason": "zsxq_shadow_runs_only_at_0835_morning_refresh"
+    "reason": "zsxq_login_required"
   },
   "top_candidates": {
     "S1": [
@@ -707,7 +708,13 @@
         "s5a_deadcat_filtered": false,
         "s5a_reason": null,
         "eff_rank": 1,
-        "notices_7d": [],
+        "notices_7d": [
+          {
+            "date": "2026-12-02",
+            "type": "股票交易异常波动",
+            "title": "福晶科技:股票交易异常波动公告"
+          }
+        ],
         "zsxq_tags": []
       },
       {
@@ -743,7 +750,43 @@
         "s5a_deadcat_filtered": false,
         "s5a_reason": null,
         "eff_rank": 2,
-        "notices_7d": [],
+        "notices_7d": [
+          {
+            "date": "2026-12-02",
+            "type": "投资理财",
+            "title": "海安集团:关于使用部分闲置募集资金及自有资金进行现金管理的公告"
+          },
+          {
+            "date": "2026-12-02",
+            "type": "分配预案",
+            "title": "海安集团:关于2026年前三季度利润分配预案的公告"
+          },
+          {
+            "date": "2026-12-02",
+            "type": "分配预案",
+            "title": "海安集团:第二届董事会第二十四次会议决议公告"
+          },
+          {
+            "date": "2026-12-02",
+            "type": "获得补贴（资助）",
+            "title": "海安集团:关于全资子公司对外提供财务资助展期并新增财务资助的公告"
+          },
+          {
+            "date": "2026-12-02",
+            "type": "召开股东大会通知",
+            "title": "海安集团:关于召开2026年第三次临时股东会的通知"
+          },
+          {
+            "date": "2026-12-02",
+            "type": "保荐/核查意见",
+            "title": "海安集团:国泰海通证券股份有限公司关于海安橡胶集团股份公司全资子公司对外提供财务资助展期及新增财务资助的核查意见"
+          },
+          {
+            "date": "2026-12-02",
+            "type": "保荐/核查意见",
+            "title": "海安集团:国泰海通证券股份有限公司关于海安橡胶集团股份公司使用部分闲置募集资金及自有资金进行现金管理的核查意见"
+          }
+        ],
         "zsxq_tags": []
       },
       {
@@ -823,14 +866,19 @@
         "eff_rank": 4,
         "notices_7d": [
           {
-            "date": "2026-11-25",
-            "type": "董事会决议公告",
-            "title": "金海通:第二届董事会第三十五次会议决议公告"
+            "date": "2026-12-02",
+            "type": "股票交易异常波动",
+            "title": "金海通:天津金海通半导体设备股份有限公司股票交易异常波动公告"
           },
           {
             "date": "2026-11-25",
             "type": "募集资金使用情况报告",
             "title": "金海通:关于使用自有资金支付募投项目相关款项并以募集资金等额置换的公告"
+          },
+          {
+            "date": "2026-11-25",
+            "type": "董事会决议公告",
+            "title": "金海通:第二届董事会第三十五次会议决议公告"
           },
           {
             "date": "2026-11-25",
@@ -884,6 +932,11 @@
         "s5a_reason": null,
         "eff_rank": 5,
         "notices_7d": [
+          {
+            "date": "2026-12-02",
+            "type": "股票交易异常波动",
+            "title": "博迁新材:江苏博迁新材料股份有限公司股票交易异常波动公告"
+          },
           {
             "date": "2026-11-24",
             "type": "公司关联方基本资料变更",
@@ -967,7 +1020,18 @@
         "s5a_deadcat_filtered": false,
         "s5a_reason": null,
         "eff_rank": 7,
-        "notices_7d": [],
+        "notices_7d": [
+          {
+            "date": "2026-12-02",
+            "type": "股票交易异常波动",
+            "title": "先导基电:关于《上海先导基电科技股份有限公司股票交易异常波动询证函》的回函"
+          },
+          {
+            "date": "2026-12-02",
+            "type": "股票交易异常波动",
+            "title": "先导基电:上海先导基电科技股份有限公司股票交易异常波动公告"
+          }
+        ],
         "zsxq_tags": []
       },
       {
@@ -1003,7 +1067,13 @@
         "s5a_deadcat_filtered": false,
         "s5a_reason": null,
         "eff_rank": 8,
-        "notices_7d": [],
+        "notices_7d": [
+          {
+            "date": "2026-12-02",
+            "type": "股票交易异常波动",
+            "title": "长飞光纤:长飞光纤光缆股份有限公司关于股票交易异常波动的公告"
+          }
+        ],
         "zsxq_tags": []
       },
       {
@@ -1040,6 +1110,11 @@
         "s5a_reason": null,
         "eff_rank": 9,
         "notices_7d": [
+          {
+            "date": "2026-12-02",
+            "type": "股票交易异常波动",
+            "title": "光迅科技:武汉光迅科技股份有限公司股票交易异常波动公告"
+          },
           {
             "date": "2026-11-30",
             "type": "公司关联方基本资料变更",
@@ -1098,6 +1173,11 @@
         "eff_rank": 10,
         "notices_7d": [
           {
+            "date": "2026-12-02",
+            "type": "股票交易异常波动",
+            "title": "中稀有色:中稀有色金属股份有限公司股票交易异常波动公告"
+          },
+          {
             "date": "2026-12-01",
             "type": "股东大会决议公告",
             "title": "中稀有色:中稀有色金属股份有限公司2026年第三次临时股东会决议公告"
@@ -1152,6 +1232,11 @@
         "s5a_reason": null,
         "eff_rank": 1,
         "notices_7d": [
+          {
+            "date": "2026-12-02",
+            "type": "股票交易异常波动",
+            "title": "光洋股份:股票交易异常波动公告"
+          },
           {
             "date": "2026-11-26",
             "type": "股票交易异常波动",
@@ -1261,21 +1346,6 @@
           },
           {
             "date": "2026-11-30",
-            "type": "关联交易",
-            "title": "福莱新材:福莱新材关于新增2026年度日常关联交易预计的公告"
-          },
-          {
-            "date": "2026-11-30",
-            "type": "保荐/核查意见",
-            "title": "福莱新材:申万宏源证券承销保荐有限责任公司关于浙江福莱新材料股份有限公司使用信用证、外汇及自有资金等方式支付募投项目部分款项并以募集资金等额置换的核查意见"
-          },
-          {
-            "date": "2026-11-30",
-            "type": "股权转让",
-            "title": "福莱新材:福莱新材关于转让子公司部分股权暨关联交易的公告"
-          },
-          {
-            "date": "2026-11-30",
             "type": "董事会决议公告",
             "title": "福莱新材:福莱新材第三届董事会第三十九次会议决议公告"
           },
@@ -1288,6 +1358,21 @@
             "date": "2026-11-30",
             "type": "募集资金使用情况报告",
             "title": "福莱新材:福莱新材关于使用信用证、外汇及自有资金等方式支付募投项目部分款项并以募集资金等额置换的公告"
+          },
+          {
+            "date": "2026-11-30",
+            "type": "保荐/核查意见",
+            "title": "福莱新材:申万宏源证券承销保荐有限责任公司关于浙江福莱新材料股份有限公司使用信用证、外汇及自有资金等方式支付募投项目部分款项并以募集资金等额置换的核查意见"
+          },
+          {
+            "date": "2026-11-30",
+            "type": "关联交易",
+            "title": "福莱新材:福莱新材关于新增2026年度日常关联交易预计的公告"
+          },
+          {
+            "date": "2026-11-30",
+            "type": "股权转让",
+            "title": "福莱新材:福莱新材关于转让子公司部分股权暨关联交易的公告"
           },
           {
             "date": "2026-11-30",
@@ -1567,6 +1652,16 @@
         "eff_rank": 10,
         "notices_7d": [
           {
+            "date": "2026-12-02",
+            "type": "回购进展情况",
+            "title": "莲花控股:莲花控股股份有限公司关于以集中竞价交易方式回购公司股份的进展公告"
+          },
+          {
+            "date": "2026-12-02",
+            "type": "股票交易异常波动",
+            "title": "莲花控股:莲花控股股份有限公司关于股票交易异常波动的公告"
+          },
+          {
             "date": "2026-12-01",
             "type": "员工持股计划",
             "title": "莲花控股:莲花控股股份有限公司关于2026年员工持股计划完成非交易过户的公告"
@@ -1619,6 +1714,11 @@
         "eff_rank": 1,
         "notices_7d": [
           {
+            "date": "2026-12-02",
+            "type": "股票交易异常波动",
+            "title": "智明达:成都智明达电子股份有限公司股票交易异常波动公告"
+          },
+          {
             "date": "2026-12-01",
             "type": "审计机构变更",
             "title": "智明达:成都智明达电子股份有限公司关于审计机构变更项目质量复核合伙人的公告"
@@ -1658,6 +1758,11 @@
         "s5a_reason": null,
         "eff_rank": 2,
         "notices_7d": [
+          {
+            "date": "2026-12-02",
+            "type": "其他",
+            "title": "华丰科技:关于自愿披露向定点帮扶地区进行捐赠的公告"
+          },
           {
             "date": "2026-12-01",
             "type": "股票交易异常波动",
@@ -1828,13 +1933,13 @@
           },
           {
             "date": "2026-12-01",
-            "type": "召开股东大会通知",
-            "title": "旋极信息:关于召开2026年第三次临时股东会的通知"
+            "type": "董事会决议公告",
+            "title": "旋极信息:第六届董事会第十七次会议决议公告"
           },
           {
             "date": "2026-12-01",
-            "type": "董事会决议公告",
-            "title": "旋极信息:第六届董事会第十七次会议决议公告"
+            "type": "召开股东大会通知",
+            "title": "旋极信息:关于召开2026年第三次临时股东会的通知"
           },
           {
             "date": "2026-11-30",
@@ -1911,6 +2016,11 @@
         "eff_rank": 7,
         "notices_7d": [
           {
+            "date": "2026-12-02",
+            "type": "回购进展情况",
+            "title": "宏达电子:关于回购公司股份的进展公告"
+          },
+          {
             "date": "2026-11-27",
             "type": "回购实施公告",
             "title": "宏达电子:关于首次回购公司股份的公告"
@@ -1950,6 +2060,11 @@
         "s5a_reason": null,
         "eff_rank": 8,
         "notices_7d": [
+          {
+            "date": "2026-12-02",
+            "type": "回购进展情况",
+            "title": "松原安全:关于股份回购进展情况的公告"
+          },
           {
             "date": "2026-11-26",
             "type": "回购实施公告",
