@@ -1,0 +1,34 @@
+{
+  "verdict": "NO_GO",
+  "primary_finding": "Both Path 1 (Pause V23.0 -> V3.2) and Path 2 (Exogenous Slump V3.2 / Slow-Bull Empty-Slot Extensions) fail out-of-sample marginal validation under CICC QMT 120 bps slippage against keeping REF_C1_S3_D0_ALONE (1.3624x, OOS 1.3476x).",
+  "physical_boundaries": [
+    {
+      "boundary": "1_CAUSAL_T1_REBOUND_EXPLOSION",
+      "detail": "Synchronous roll20[t]<=0% (80d, V23=-6.32%) suffers fatal look-ahead bias by excluding violent rebound days; strict T-1 lag roll20[t-1]<=0% yields V23=+183.20% (2.832x). Pausing V23.0 under any regime destroys 5Y wealth (0.4407x to 0.6712x, missing 13-59 V23 trades including +38%..+146% monster rebounds)."
+    },
+    {
+      "boundary": "2_HOLD_TO_EXIT_OPPORTUNITY_COST",
+      "detail": "Even when entering only on C_STRICT empty days, refusing to preempt long-term positions when V23.0 triggers (HOLD_TO_EXIT) misses 10-29 V23.0 trades and collapses 5Y relative ratio to 0.0248x-0.1042x. Unconditional 09:30 preemption (0 missed V23.0) is strictly mandatory."
+    },
+    {
+      "boundary": "3_OOS_REGIME_SCARCITY_AND_S2_DRAG",
+      "detail": "In IS (2022-2024), V23.0 had a true 28-day sideways slump in 2023 Q1 (V23 full-year 8.20x) where EXO3_NB_ANY overlapped 46 empty days and V3.2 D0..D5 won 88.9% (1.553x). In OOS (2025-2026), V23.0 compounded 268.5x (2025) and 82.6x (2026) with max empty spell only 7-8d; EXO3_NB_ANY only occurred on 7 empty days across 22 OOS months (mostly 1-2d dips, where V3.2 Mode B lost -31.08%), and all 3 marginal OOS trades (all S2 rotation: 301377 -12.03%, 300017 -4.00%, 000035 -2.03%) lost money (0.8273x standalone, dragging stacked OOS down from 1.3476x to 1.1149x)."
+    },
+    {
+      "boundary": "4_SLOWBULL_CARD_120BPS_WALL",
+      "detail": "Newly constructed institutional slow-bull scorecards (SLUMP_SB / SLUMP_SB_IGN) average ~2.5-3.5 days hold before V23.0 preempts, which is structurally too short for slow-moving trend stocks to clear 120 bps cross-line slippage (IS 0.84x-1.10x, ex3<1.00x; T106 triggered 0 OOS trades)."
+    },
+    {
+      "boundary": "5_S3_ONLY_POSTHOC_OBSERVATION",
+      "detail": "Diagnostic check removing S2 inside EXO3_NB_ANY (STACK + C1 + S3 D1..D5) yields IS 1.3766x / OOS 1.3476x / 5Y 1.8551x / ex3 1.2555x, but all +36% incremental gain came from 4 trades in 2023 Q1 with ZERO marginal validation trades in OOS (2025-2026), plus dropping S2 after seeing OOS is post-hoc."
+    }
+  ],
+  "recommended_live_action": "Keep existing REF_C1_S3_D0_ALONE (V3.2 S3 fresh D0 only, 1.3624x / OOS 1.3476x) unchanged. Do NOT deploy pause-switching or S2/slump extensions.",
+  "verification": {
+    "peak_rss_mb": 1505.8,
+    "truncation_20241231_passed": true,
+    "kline_reconcile_passed": true,
+    "static_audit_passed": true,
+    "production_git_clean": true
+  }
+}

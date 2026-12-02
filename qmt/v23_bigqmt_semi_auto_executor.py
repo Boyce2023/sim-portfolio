@@ -1,6 +1,6 @@
 #encoding:gbk
 """
-V23.0 短线策略 中金财富大 QMT 内置 Python 半自动执行器 (v2.3 生产级终极纯净版)
+V23.0 短线策略 中金财富大 QMT 内置 Python 半自动执行器 (v2.4 毫秒回调+边卖边买+突破补追升级版)
 =============================================================================
 已完整覆盖 V23.0 全部八策略(一进二/二进三/三进四/四进五/超跌/20cm/高标/反攻) + 独立五板:
   [买入全覆盖]
@@ -45,7 +45,10 @@ BUY_MAX_CASH = 0.0                # 小额试单上限(元): 0=不限按BUY_CASH_RATIO全仓
 BUY_FIXED_SHARES = 0              # 强制指定买入股数: 0=按资金算, >0=买指定股数(校验科创板>=200与主板100整数倍)
 BUY_BASKET = []                   # 第8策略反攻Top3篮子, 如 ["300085.SZ", "300461.SZ", "688502.SH"]
 BUY_BASKET_REF = {}               # 反攻各股参数: {"300085.SZ": {"open": 25.0, "zt": 30.0}, ...}
-BUY_BASKET_MAX_CHASE_PCT = 0.5    # 反攻篮子最大容忍追价% (默认+0.5%, 即 min(涨停, open*1.005))
+BUY_BASKET_MAX_CHASE_PCT = 3.0    # 反攻篮子最大容忍追价% (5年5m+近1年1m实测调优+3.0%: 启用09:26+1.5%预埋+09:30:03保险B上限+3.0%)
+BUY_SWAP_INCREMENTAL = True       # True=边卖边买滚动追加换仓; False=旧模式严格等旧仓100%清零且资金回笼再买
+BUY_SWAP_MIN_SLICE_CASH = 10000.0 # 边卖边买单次最小触发回笼资金门槛(元), 防碎单多交5元佣金底费
+BUY_BREAKOUT_CHASE_ONCE = True    # True=BREAKOUT盘中突破单发出>=3秒仍未全成且穿价踏空时, 撤旧单按实时ask1+2%笼子单次补追
 
 # --- [模块 B] 持仓卖出守卫 (无持仓则 SELL_CODE = "" 且 SELL_BASKET = []) ---
 SELL_CODE = ""                    # 单票在持代码加后缀, 如 "600722.SH"
@@ -71,6 +74,7 @@ SELL_BASKET_REF = {}              # 可选各股昨收/涨停价: {"300085.SZ": {"pre_clo
 
 STRAT_TAG = "V23_SEMI_AUTO"
 BUY_TAG = "V23_SEMI_AUTO_B"
+BUY_CHASE_TAG = "V23_SEMI_AUTO_B_CH"
 SELL_TAG = "V23_SEMI_AUTO_S"
 TP_TAG = "V23_PRE_TP"
 
@@ -106,6 +110,7 @@ def _new_buy_slot():
         "pre_bury_logged": False,
         "retry_exhausted": False,
         "committed_cash": 0.0,
+        "committed_cash_gross": 0.0,
         "pre_buried": False,
         "pre_bury_px": 0.0,
         "pre_bury_shares": 0,
@@ -128,6 +133,23 @@ def _new_buy_slot():
         "retry_thaw_need": 0.0,
         "retry_thaw_ts": 0,
         "pre_filled_amt": 0.0,
+        "pre_filled_reconciled": 0.0,
+        "sent_limit_px": 0.0,
+        "swap_batch_cnt": 0,
+        "swap_filled_shares": 0,
+        "swap_filled_amt": 0.0,
+        "swap_in_progress": False,
+        "swap_last_batch_ts": 0,
+        "swap_batch_filled_base": 0,
+        "swap_batch_amt_base": 0.0,
+        "swap_final_sent": False,
+        "dry_swap_spent": 0.0,
+        "cash_freeze_pending": False,
+        "pending_freeze_amt": 0.0,
+        "freeze_ref_avail": 0.0,
+        "freeze_ref_sold": 0.0,
+        "cash_freeze_lag_ticks": 0,
+        "cash_freeze_lag_start_dt": None,
     }
 
 
@@ -173,6 +195,7 @@ def _new_sell_slot():
 
 def _new_global_state():
     return {
+        "initialized": False,
         "date": "",
         "start_hhmmss": 0,
         "config_blocked": False,
@@ -182,20 +205,48 @@ def _new_global_state():
         "acct_mismatch_warned": False,
         "wait_cash_logged": False,
         "wait_swap_logged": False,
+        "overlap_warned": False,
         "swap_cash_wait_logged": False,
         "swap_offline_warned": False,
         "init_avail_cash": 0.0,
+        "init_prior_sold_amt": 0.0,
         "swap_saw_old_pos": False,
         "swap_old_est_proceeds": 0.0,
         "swap_cleared_ts": 0,
         "swap_zero_streak": 0,
+        "swap_prior_sold_today": False,
         "swap_peak_pos": {},
         "swap_base_sold_vol": {},
+        "swap_base_sold_amt": {},
+        "init_prior_bought_amt": 0.0,
+        "init_live_buy_commit": 0.0,
+        "basket_roll_last_avail": -1.0,
+        "basket_roll_last_sold_tot": -1.0,
+        "basket_pending_avail_drop": 0.0,
         "stale_tick_warned": {},
         "last_clock_drift_chk_ts": 0.0,
         "inflight_order": None,
+        "in_dispatch": False,
+        "pending_fast_dispatch": "",
+        "last_avail_cash": 0.0,
         "basket_total_budget": 0.0,
         "basket_ref_avail": 0.0,
+        "basket_wave_ref_avail": 0.0,
+        "basket_opaque_ext_frozen": 0.0,
+        "basket_frz_ref_base": 0.0,
+        "basket_frz_ref_pi": 0.0,
+        "basket_last_other_ord_frz": 0.0,
+        "basket_last_frozen_q": None,
+        "basket_last_known_base": 0.0,
+        "basket_observed_fee_rate": None,
+        "basket_broker_holds_pi": None,
+        "basket_opaque_shrink_ticks": 0,
+        "basket_opaque_shrink_dt": None,
+        "basket_opaque_shrink_max_rem": 0.0,
+        "basket_frz_ref_base_map": {},
+        "basket_frz_catchup_c6s": set(),
+        "basket_pi_false_streak": 0,
+        "basket_last_new_pi": 0.0,
         "buy_single": _new_buy_slot(),
         "buy_basket": {},
         "sell_single": _new_sell_slot(),
@@ -224,6 +275,12 @@ def _now_str():
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
+def _now_ms_str():
+    now = datetime.now()
+    ms = int(getattr(now, "microsecond", 0) // 1000)
+    return "{0}.{1:03d}".format(now.strftime("%H:%M:%S"), ms)
+
+
 def _today_str():
     return datetime.now().strftime("%Y-%m-%d")
 
@@ -249,6 +306,67 @@ def _to_trading_sec(sec):
 
 def _trading_now_sec():
     return _to_trading_sec(_now_sec())
+
+
+def _elapsed_sec_safe(obj, key, now_tsec):
+    ts = int(obj.get(key, 0))
+    if ts > 0 and now_tsec < ts:
+        obj[key] = now_tsec
+        return 0
+    return now_tsec - ts
+
+
+def _reset_buy_cash_freeze_state(slot):
+    slot["cash_freeze_pending"] = False
+    slot["pending_freeze_amt"] = 0.0
+    slot["cash_freeze_lag_ticks"] = 0
+    slot["cash_freeze_lag_start_dt"] = None
+
+
+def _reconcile_pre_filled_amt(slot, paid_amt):
+    pf = _safe_nonneg_float(slot.get("pre_filled_amt"), 0.0)
+    pa = _safe_nonneg_float(paid_amt, 0.0)
+    rec = _safe_nonneg_float(slot.get("pre_filled_reconciled"), 0.0)
+    inc = max(0.0, pa - rec)
+    if pf > 0.0 and inc > 0.0:
+        rem = pf - inc
+        new_pf = 0.0 if rem <= 1e-6 else rem
+        delta = pf - new_pf
+        slot["pre_filled_amt"] = new_pf
+        slot["pre_filled_reconciled"] = rec + delta
+        if _G_STATE.get("basket_ref_avail", 0.0) > 0.0:
+            _G_STATE["basket_ref_avail"] += delta
+
+
+def _finalize_buy_slot_stop(slot, terminal_key="done", stock_code=None):
+    base_c = _safe_nonneg_float(slot.get("swap_batch_amt_base"), 0.0) + (
+        _safe_nonneg_float(slot.get("filled_amt_acc"), 0.0) if slot.get("chase_mode") else 0.0
+    )
+    if (not DRY_RUN) and stock_code:
+        ok_f, f_sh, f_amt, _tks_f = _inspect_buy_filled_progress(
+            stock_code, BUY_TAG, _safe_pos_float(slot.get("pre_bury_px"), 0.0)
+        )
+        if ok_f and f_amt > base_c:
+            base_c = f_amt
+            if slot.get("chase_mode"):
+                prev_sw_b = _safe_nonneg_float(slot.get("swap_batch_amt_base"), 0.0)
+                slot["filled_amt_acc"] = max(
+                    _safe_nonneg_float(slot.get("filled_amt_acc"), 0.0),
+                    max(0.0, f_amt - prev_sw_b),
+                )
+            else:
+                slot["swap_filled_amt"] = max(_safe_nonneg_float(slot.get("swap_filled_amt"), 0.0), f_amt)
+                slot["swap_batch_amt_base"] = slot["swap_filled_amt"]
+                slot["swap_filled_shares"] = max(int(slot.get("swap_filled_shares", 0)), int(f_sh))
+                slot["swap_batch_filled_base"] = slot["swap_filled_shares"]
+    _reconcile_pre_filled_amt(slot, base_c)
+    slot["sent"] = False
+    slot["chase_pending"] = False
+    slot["order_error_pending"] = False
+    slot["committed_cash"] = base_c
+    slot["committed_cash_gross"] = base_c
+    _reset_buy_cash_freeze_state(slot)
+    slot[terminal_key] = True
 
 
 def _log(msg):
@@ -466,7 +584,7 @@ def _warn_stale_tick_once(stock_code, tk):
 
 
 def _check_clock_drift(tk, trade_date_str):
-    """R5-P1-3+R6: 仅在连续竞价盘中时段每60秒核对本地时钟偏差(>2.0秒告警, 避开09:25/午休静默误报)"""
+    """R5-P1-3+v2.4: 仅在连续竞价盘中时段每60秒核对本地时钟偏差(>5.0秒告警, 避开09:25/午休及L1 3秒推包间隔误报)"""
     hhmmss = _hhmmss_int()
     if not ((93000 <= hhmmss <= 113000) or (130005 <= hhmmss <= 145958)):
         return
@@ -482,8 +600,8 @@ def _check_clock_drift(tk, trade_date_str):
         return
     _G_STATE["last_clock_drift_chk_ts"] = local_ts
     drift = abs(float(tick_ts) - float(local_ts))
-    if drift > 2.0:
-        _log("[CLOCK DRIFT WARNING] 本地时钟与当日行情时间戳偏差={0:.2f}秒(>2.0秒), 请核查Windows NTP校时防撞09:30/14:57!".format(
+    if drift > 5.0:
+        _log("[CLOCK DRIFT WARNING] 本地时钟与当日行情时间戳偏差={0:.2f}秒(>5.0秒), 请核查Windows NTP校时防撞09:30/14:57!".format(
             drift))
 
 
@@ -756,23 +874,52 @@ def _calc_order_commit_cash(shares, limit_px):
     return gross + max(10.0, gross * 0.003)
 
 
-def _get_avail_cash():
+def _get_avail_and_frozen_safe():
     try:
         accts = get_trade_detail_data(ACCOUNT_ID, "stock", "ACCOUNT")
         if isinstance(accts, (list, tuple)) and len(accts) > 0:
             aid_cfg = str(ACCOUNT_ID or "").strip()
+            target = None
             for a in accts:
                 aid = str(getattr(a, "m_strAccountID", "") or "").strip()
                 if (not aid) or (aid == aid_cfg):
-                    return _safe_nonneg_float(getattr(a, "m_dAvailable", 0.0), 0.0)
-            if len(accts) == 1:
-                return _safe_nonneg_float(getattr(accts[0], "m_dAvailable", 0.0), 0.0)
+                    target = a
+                    break
+            if target is None and len(accts) == 1:
+                target = accts[0]
+            if target is not None:
+                av = _safe_nonneg_float(getattr(target, "m_dAvailable", 0.0), 0.0)
+                raw_frz = getattr(target, "m_dFrozenCash", None)
+                frz = _safe_nonneg_float(raw_frz, None) if raw_frz is not None else None
+                return (av, frz, True)
             if not _G_STATE.get("acct_mismatch_warned"):
                 _G_STATE["acct_mismatch_warned"] = True
                 _log("WARN 柜台返回多账号但未匹配到 ACCOUNT_ID={0}, 可用资金按0保护".format(aid_cfg))
+            return (0.0, None, True)
     except Exception as e:
         _log("ERR _get_avail_cash: {0}".format(e))
-    return 0.0
+    return (0.0, None, False)
+
+
+def _get_avail_cash_safe():
+    avail, _frz, ok = _get_avail_and_frozen_safe()
+    return (avail, ok)
+
+
+def _get_avail_cash():
+    avail, _ = _get_avail_cash_safe()
+    return avail
+
+
+def _get_total_sell_amt_safe():
+    tot = 0.0
+    ok_any = False
+    for sc in _get_all_sell_codes():
+        _sv, sa, q_ok = _get_sold_progress_safe(sc)
+        if q_ok:
+            ok_any = True
+            tot += sa
+    return (tot, ok_any)
 
 
 def _get_pos_volumes_safe(stock_code):
@@ -846,11 +993,13 @@ def _is_sell_row(row):
     return d == 49
 
 
-def _get_sold_vol_safe(stock_code):
-    """查询当日累计卖出成交量(DEAL与已成/部成ORDER取较大值), 返回 (sold_vol, query_ok)"""
+def _get_sold_progress_safe(stock_code):
+    """查询当日累计卖出成交量与成交额(DEAL与已成/部成ORDER取较大值), 返回 (sold_vol, sold_amt, query_ok)"""
     c6 = _code6(stock_code)
     deal_vol = 0
+    deal_amt = 0.0
     ord_vol = 0
+    ord_amt = 0.0
     q_ok = False
     try:
         deals = get_trade_detail_data(ACCOUNT_ID, "stock", "DEAL")
@@ -864,6 +1013,13 @@ def _get_sold_vol_safe(stock_code):
                 v = _safe_int(getattr(d, "m_nVolume", 0), 0)
                 if v > 0:
                     deal_vol += v
+                    ta = _safe_pos_float(getattr(d, "m_dTradeAmount", 0.0), 0.0)
+                    if ta > 0.0:
+                        deal_amt += ta
+                    else:
+                        dp = _safe_pos_float(getattr(d, "m_dPrice", 0.0), 0.0)
+                        if dp > 0.0:
+                            deal_amt += float(v) * dp
     except Exception as e:
         _log("ERR _get_sold_vol_safe DEAL: {0}".format(e))
     try:
@@ -876,19 +1032,31 @@ def _get_sold_vol_safe(stock_code):
                 if not _is_sell_row(o):
                     continue
                 st = _safe_int(getattr(o, "m_nOrderStatus", -1), -1)
+                v = 0
                 if st == 56:
                     vt = _safe_int(getattr(o, "m_nVolumeTraded", 0), 0)
                     vo = _safe_int(getattr(o, "m_nVolumeTotalOriginal", 0), 0)
                     v = max(vt, vo)
-                    if v > 0:
-                        ord_vol += v
                 elif st in (52, 53, 55):
-                    vt = _safe_int(getattr(o, "m_nVolumeTraded", 0), 0)
-                    if vt > 0:
-                        ord_vol += vt
+                    v = _safe_int(getattr(o, "m_nVolumeTraded", 0), 0)
+                if v > 0:
+                    ord_vol += v
+                    ta = _safe_pos_float(getattr(o, "m_dTradeAmount", 0.0), 0.0)
+                    if ta > 0.0:
+                        ord_amt += ta
+                    else:
+                        tp = _safe_pos_float(getattr(o, "m_dTradedPrice", 0.0), 0.0)
+                        if tp > 0.0:
+                            ord_amt += float(v) * tp
     except Exception as e:
         _log("ERR _get_sold_vol_safe ORDER: {0}".format(e))
-    return (max(deal_vol, ord_vol), q_ok)
+    return (max(deal_vol, ord_vol), max(deal_amt, ord_amt), q_ok)
+
+
+def _get_sold_vol_safe(stock_code):
+    """查询当日累计卖出成交量(DEAL与已成/部成ORDER取较大值), 返回 (sold_vol, query_ok)"""
+    sv, _sa, q_ok = _get_sold_progress_safe(stock_code)
+    return (sv, q_ok)
 
 
 def _confirm_zero_pos(ContextInfo, slot, stock_code, context_label=""):
@@ -1022,6 +1190,7 @@ def _inspect_buy_filled_progress(stock_code, tag_filter, fallback_px=0.0):
     filled_shares = 0
     filled_amt = 0.0
     term_keys = []
+    deal_map = None
     try:
         orders = get_trade_detail_data(ACCOUNT_ID, "stock", "ORDER")
         if not isinstance(orders, (list, tuple)):
@@ -1042,12 +1211,22 @@ def _inspect_buy_filled_progress(stock_code, tag_filter, fallback_px=0.0):
                     if ta > 0.0:
                         filled_amt += ta
                     else:
-                        tp = (
-                            _safe_pos_float(getattr(o, "m_dTradedPrice", 0.0), 0.0)
-                            or _safe_pos_float(getattr(o, "m_dLimitPrice", 0.0), 0.0)
-                            or _safe_pos_float(fallback_px, 0.0)
-                        )
-                        filled_amt += float(vt) * tp
+                        tp = _safe_pos_float(getattr(o, "m_dTradedPrice", 0.0), 0.0)
+                        if tp > 0.0:
+                            filled_amt += float(vt) * tp
+                        else:
+                            oid = str(getattr(o, "m_strOrderSysID", "") or getattr(o, "m_strOrderID", "") or "").strip()
+                            if oid:
+                                if deal_map is None:
+                                    deal_map = _lookup_buy_deal_amt_by_oid(c6, tag_filter)
+                                d_amt = _safe_pos_float(deal_map.get(oid), 0.0)
+                            else:
+                                d_amt = 0.0
+                            if d_amt > 0.0:
+                                filled_amt += d_amt
+                            else:
+                                lpx_f = _safe_pos_float(getattr(o, "m_dLimitPrice", 0.0), 0.0) or _safe_pos_float(fallback_px, 0.0)
+                                filled_amt += float(vt) * lpx_f
         return (True, filled_shares, filled_amt, term_keys)
     except Exception as e:
         _log("ERR _inspect_buy_filled_progress: {0}".format(e))
@@ -1079,6 +1258,270 @@ def _inspect_live_buy_commit_cash(stock_code, tag_filter):
     except Exception:
         return 0.0
     return tot_cash
+
+
+def _inspect_live_buy_order_meta(stock_code, tag_filter):
+    """查询在途未终结买单的 (commit_cash, limit_px, orig_shares), 用于重启接管"""
+    c6 = _code6(stock_code)
+    tot_cash = 0.0
+    lim_px = 0.0
+    orig_sh = 0
+    try:
+        orders = get_trade_detail_data(ACCOUNT_ID, "stock", "ORDER")
+        if not isinstance(orders, (list, tuple)):
+            return (0.0, 0.0, 0)
+        for o in orders:
+            if _code6(getattr(o, "m_strInstrumentID", "")) != c6:
+                continue
+            if tag_filter and (tag_filter not in _order_remark(o)):
+                continue
+            status = _safe_int(getattr(o, "m_nOrderStatus", -1), -1)
+            if status not in _ACTIVE_OR_UNKNOWN_STATUSES:
+                continue
+            orig = max(0, _safe_int(getattr(o, "m_nVolumeTotalOriginal", 0), 0))
+            traded = max(0, _safe_int(getattr(o, "m_nVolumeTraded", 0), 0))
+            rem = max(0, orig - traded)
+            lpx = _safe_pos_float(getattr(o, "m_dLimitPrice", 0.0), 0.0)
+            if lpx > 0.0 and lim_px <= 0.0:
+                lim_px = _round2(lpx)
+            if orig > 0 and orig_sh <= 0:
+                orig_sh = orig
+            if rem > 0 and lpx > 0.0:
+                tot_cash += _calc_order_commit_cash(rem, lpx)
+    except Exception:
+        return (0.0, 0.0, 0)
+    return (tot_cash, lim_px, orig_sh)
+
+
+def _lookup_buy_deal_amt_by_oid(c6, tag_filter):
+    deal_map = {}
+    try:
+        deals = get_trade_detail_data(ACCOUNT_ID, "stock", "DEAL")
+        if not isinstance(deals, (list, tuple)):
+            return deal_map
+        for d in deals:
+            if _code6(getattr(d, "m_strInstrumentID", "")) != c6:
+                continue
+            if _is_sell_row(d):
+                continue
+            d_rem = str(getattr(d, "m_strRemark", "") or getattr(d, "m_strOrderRemark", "") or "").strip()
+            if tag_filter and d_rem and (tag_filter not in d_rem):
+                continue
+            oid = str(getattr(d, "m_strOrderSysID", "") or getattr(d, "m_strOrderID", "") or "").strip()
+            if not oid:
+                continue
+            ta = _safe_pos_float(getattr(d, "m_dTradeAmount", 0.0), 0.0)
+            if ta <= 0.0:
+                dv = max(0, _safe_int(getattr(d, "m_nVolume", 0), 0))
+                dp = _safe_pos_float(getattr(d, "m_dPrice", 0.0), 0.0)
+                if dv > 0 and dp > 0.0:
+                    ta = float(dv) * dp
+            if ta > 0.0:
+                deal_map[oid] = deal_map.get(oid, 0.0) + ta
+    except Exception:
+        pass
+    return deal_map
+
+
+def _parse_order_insert_ts(o):
+    """解析委托插入日期与时间(兼容 '9:30:05'/'93005'/'09:30:05.5'/'93005123'), 返回 (has_ts, sort_key)"""
+    raw_d = str(getattr(o, "m_strInsertDate", "") or "").strip()
+    ins_d = "".join(ch for ch in raw_d if ch.isdigit())
+    if len(ins_d) >= 8:
+        ins_d = ins_d[:8]
+    elif not ins_d:
+        ins_d = str(TRADE_DATE or "").replace("-", "")
+    raw_t = str(getattr(o, "m_strInsertTime", "") or "").strip()
+    if " " in raw_t:
+        raw_t = raw_t.split()[-1]
+    if (not raw_t) or raw_t.startswith("-"):
+        return (False, (ins_d, 0, 0))
+    sec = -1
+    us = 0
+    if ":" in raw_t:
+        parts = raw_t.split(":")
+        if len(parts) >= 3:
+            h_d = "".join(ch for ch in parts[0] if ch.isdigit())
+            m_d = "".join(ch for ch in parts[1] if ch.isdigit())
+            s_part = parts[2]
+            if "." in s_part:
+                s_raw, f_raw = s_part.split(".", 1)
+                s_d = "".join(ch for ch in s_raw if ch.isdigit())
+                f_d = "".join(ch for ch in f_raw if ch.isdigit())
+            else:
+                s_d = "".join(ch for ch in s_part if ch.isdigit())
+                f_d = ""
+            if h_d and m_d and s_d:
+                hh, mm, ss = int(h_d), int(m_d), int(s_d)
+                if 0 <= hh <= 23 and 0 <= mm <= 59 and 0 <= ss <= 59:
+                    sec = hh * 3600 + mm * 60 + ss
+                    us = int((f_d + "000000")[:6]) if f_d else 0
+    else:
+        if "." in raw_t:
+            h_raw, f_raw = raw_t.split(".", 1)
+            dig = "".join(ch for ch in h_raw if ch.isdigit())
+            f_d = "".join(ch for ch in f_raw if ch.isdigit())
+        else:
+            dig = "".join(ch for ch in raw_t if ch.isdigit())
+            f_d = ""
+        if dig:
+            if len(dig) <= 6:
+                d6 = dig.zfill(6)
+                hh, mm, ss = int(d6[:2]), int(d6[2:4]), int(d6[4:6])
+                if 0 <= hh <= 23 and 0 <= mm <= 59 and 0 <= ss <= 59:
+                    sec = hh * 3600 + mm * 60 + ss
+                    us = int((f_d + "000000")[:6]) if f_d else 0
+            else:
+                d_norm = ("0" + dig) if (len(dig) in (7, 8) and dig[0] != "0" and int(dig[:2]) > 23) else dig
+                d6 = d_norm[:6]
+                tail_d = d_norm[6:] + f_d
+                hh, mm, ss = int(d6[:2]), int(d6[2:4]), int(d6[4:6])
+                if 0 <= hh <= 23 and 0 <= mm <= 59 and 0 <= ss <= 59:
+                    sec = hh * 3600 + mm * 60 + ss
+                    us = int((tail_d + "000000")[:6]) if tail_d else 0
+    if sec < 0:
+        return (False, (ins_d, 0, 0))
+    return (True, (ins_d, sec, us))
+
+
+def _inspect_buy_restart_state(stock_code, tag_filter):
+    """重启接管专用: 精确拆分已完成批次(53/56)与当前在途委托(含55部成/补追标记), 防止滚仓重算与57/chase错位"""
+    c6 = _code6(stock_code)
+    res = {
+        "ok": False,
+        "total_orders": 0,
+        "stock_orders": 0,
+        "prior_sh": 0,
+        "prior_amt": 0.0,
+        "prior_batch_cnt": 0,
+        "term_keys": [],
+        "live_partial_sh": 0,
+        "live_partial_amt": 0.0,
+        "live_rem_commit": 0.0,
+        "live_rem_gross": 0.0,
+        "live_lim_px": 0.0,
+        "live_orig_sh": 0,
+        "has_chase_tag": False,
+        "live_is_chase": False,
+    }
+    cnt_56_plain = 0
+    cnt_53_plain = 0
+    cnt_53_pre_ch = 0
+    cnt_53_post_ch = 0
+    cnt_ch_filled = 0
+    seen_ch_ord = False
+    deal_map = None
+    try:
+        orders = get_trade_detail_data(ACCOUNT_ID, "stock", "ORDER")
+        if not isinstance(orders, (list, tuple)):
+            return res
+        res["ok"] = True
+        res["total_orders"] = len(orders)
+        matched_rows = []
+        all_have_ts = True
+        for idx, o in enumerate(orders):
+            if _code6(getattr(o, "m_strInstrumentID", "")) != c6:
+                continue
+            rem_str = _order_remark(o)
+            if tag_filter and (tag_filter not in rem_str):
+                continue
+            has_ts, ts_k = _parse_order_insert_ts(o)
+            if not has_ts:
+                all_have_ts = False
+            matched_rows.append((ts_k, idx, o, rem_str))
+        res["stock_orders"] = len(matched_rows)
+        if all_have_ts and len(matched_rows) > 1:
+            matched_rows.sort(key=lambda it: (it[0], it[1]))
+        for _ts_k, idx, o, rem_str in matched_rows:
+            is_ch_ord = (BUY_CHASE_TAG in rem_str)
+            if is_ch_ord:
+                res["has_chase_tag"] = True
+                seen_ch_ord = True
+            status = _safe_int(getattr(o, "m_nOrderStatus", -1), -1)
+            if status in (53, 54, 56, 57):
+                res["term_keys"].append(_order_key(o, idx))
+            if status in (53, 56):
+                vt = max(0, _safe_int(getattr(o, "m_nVolumeTraded", 0), 0))
+                if vt > 0:
+                    res["prior_sh"] += vt
+                    if is_ch_ord:
+                        cnt_ch_filled += 1
+                    elif status == 56:
+                        cnt_56_plain += 1
+                    else:
+                        cnt_53_plain += 1
+                        if seen_ch_ord:
+                            cnt_53_post_ch += 1
+                        else:
+                            cnt_53_pre_ch += 1
+                    ta = _safe_pos_float(getattr(o, "m_dTradeAmount", 0.0), 0.0)
+                    if ta > 0.0:
+                        res["prior_amt"] += ta
+                    else:
+                        tp = _safe_pos_float(getattr(o, "m_dTradedPrice", 0.0), 0.0)
+                        if tp > 0.0:
+                            res["prior_amt"] += float(vt) * tp
+                        else:
+                            oid = str(getattr(o, "m_strOrderSysID", "") or getattr(o, "m_strOrderID", "") or "").strip()
+                            if oid:
+                                if deal_map is None:
+                                    deal_map = _lookup_buy_deal_amt_by_oid(c6, tag_filter)
+                                d_amt = _safe_pos_float(deal_map.get(oid), 0.0)
+                            else:
+                                d_amt = 0.0
+                            if d_amt > 0.0:
+                                res["prior_amt"] += d_amt
+                            else:
+                                lpx_f = _safe_pos_float(getattr(o, "m_dLimitPrice", 0.0), 0.0)
+                                res["prior_amt"] += float(vt) * lpx_f
+            elif status in _ACTIVE_OR_UNKNOWN_STATUSES:
+                if is_ch_ord:
+                    res["live_is_chase"] = True
+                orig = max(0, _safe_int(getattr(o, "m_nVolumeTotalOriginal", 0), 0))
+                vt = max(0, _safe_int(getattr(o, "m_nVolumeTraded", 0), 0))
+                rem = max(0, orig - vt)
+                lpx = _safe_pos_float(getattr(o, "m_dLimitPrice", 0.0), 0.0)
+                if lpx > 0.0 and res["live_lim_px"] <= 0.0:
+                    res["live_lim_px"] = _round2(lpx)
+                if orig > 0 and res["live_orig_sh"] <= 0:
+                    res["live_orig_sh"] = orig
+                if vt > 0:
+                    res["live_partial_sh"] += vt
+                    ta = _safe_pos_float(getattr(o, "m_dTradeAmount", 0.0), 0.0)
+                    if ta > 0.0:
+                        res["live_partial_amt"] += ta
+                    else:
+                        tp = _safe_pos_float(getattr(o, "m_dTradedPrice", 0.0), 0.0)
+                        if tp > 0.0:
+                            res["live_partial_amt"] += float(vt) * tp
+                        else:
+                            oid = str(getattr(o, "m_strOrderSysID", "") or getattr(o, "m_strOrderID", "") or "").strip()
+                            if oid:
+                                if deal_map is None:
+                                    deal_map = _lookup_buy_deal_amt_by_oid(c6, tag_filter)
+                                d_amt = _safe_pos_float(deal_map.get(oid), 0.0)
+                            else:
+                                d_amt = 0.0
+                            if d_amt > 0.0:
+                                res["live_partial_amt"] += d_amt
+                            else:
+                                res["live_partial_amt"] += float(vt) * lpx
+                if rem > 0 and lpx > 0.0:
+                    res["live_rem_commit"] += _calc_order_commit_cash(rem, lpx)
+                    res["live_rem_gross"] += float(rem) * _round2(lpx)
+        if res["has_chase_tag"]:
+            ch_bat = 1 if cnt_ch_filled > 0 else 0
+            if cnt_ch_filled > 0 or res["live_is_chase"]:
+                pre_53_adj = max(0, cnt_53_pre_ch - 1)
+            else:
+                pre_53_adj = cnt_53_pre_ch
+            res["prior_batch_cnt"] = cnt_56_plain + ch_bat + pre_53_adj + cnt_53_post_ch
+        else:
+            res["prior_batch_cnt"] = cnt_56_plain + cnt_53_plain
+    except Exception as e:
+        _log("ERR _inspect_buy_restart_state: {0}".format(e))
+        res["ok"] = False
+    return res
 
 
 def _snapshot_terminal_oids(stock_code, handled_oids):
@@ -1178,6 +1621,10 @@ def _send_order(ContextInfo, is_buy, stock_code, limit_px, shares, reason, tag=S
             return False
         _log("[LIVE已发实盘委托] {0} {1} 股数={2} 限价={3:.2f} tag={4} 原因={5}".format(
             side, stock_code, shares, px, tag, reason))
+        if BUY_MODE != "NONE" and (bool(SELL_CODE) or bool(SELL_BASKET)):
+            side_cn = "买单发出" if is_buy else "卖单发出"
+            _log("[SWAP_MS] {0}@{1} {2} 股数={3} 限价={4:.2f} tag={5}".format(
+                side_cn, _now_ms_str(), stock_code, shares, px, tag))
         return True
     except Exception as e:
         _log("ERR passorder {0} {1}: {2}".format(side, stock_code, e))
@@ -1585,7 +2032,7 @@ def _maintain_active_sell_slot(ContextInfo, slot, stock_code, tk, dt_floor, hhmm
             has_live_sl_57, ok_live_sl_57 = _has_order_with_statuses_safe(
                 stock_code, SELL_TAG, _ACTIVE_OR_UNKNOWN_STATUSES
             )
-            if ok_live_sl_57 and (not has_live_sl_57) and (now_tsec - slot["sell_last_ts"] >= 1):
+            if ok_live_sl_57 and (not has_live_sl_57) and (_elapsed_sec_safe(slot, "sell_last_ts", now_tsec) >= 1):
                 if _is_sealed_dt(tk, dt_floor):
                     return
                 for k in rej_keys:
@@ -1615,7 +2062,7 @@ def _maintain_active_sell_slot(ContextInfo, slot, stock_code, tk, dt_floor, hhmm
             slot["sell_error_pending"] = False
             _log("ERR 卖单连续5次预检拒单/失败, 停止重试防刷屏: {0}".format(stock_code))
             return
-        if now_tsec - int(slot.get("sell_error_ts", 0)) < 2:
+        if _elapsed_sec_safe(slot, "sell_error_ts", now_tsec) < 2:
             return
         has_sl_err, ok_sl_err = _has_order_with_statuses_safe(stock_code, SELL_TAG, _ACTIVE_OR_UNKNOWN_STATUSES)
         if not ok_sl_err:
@@ -1649,7 +2096,7 @@ def _maintain_active_sell_slot(ContextInfo, slot, stock_code, tk, dt_floor, hhmm
 
     # 14:57:00 后沪深收盘集合竞价严禁撤单 (优先级高于14:56:50停撤保护与sell_attempts>=3连续追卖上限, 确保无笼子必可达!)
     if (not DRY_RUN) and hhmmss >= 145700:
-        if now_tsec - slot["sell_last_ts"] < 2:
+        if _elapsed_sec_safe(slot, "sell_last_ts", now_tsec) < 2:
             return
         if _is_sealed_dt(tk, dt_floor):
             return
@@ -1710,7 +2157,7 @@ def _maintain_active_sell_slot(ContextInfo, slot, stock_code, tk, dt_floor, hhmm
         return
 
     wait_sec = 2 if (slot["sell_attempts"] == 0 or slot.get("sell_last_send_failed")) else 12
-    if now_tsec - slot["sell_last_ts"] < wait_sec:
+    if _elapsed_sec_safe(slot, "sell_last_ts", now_tsec) < wait_sec:
         return
     if _is_sealed_dt(tk, dt_floor):
         return
@@ -1839,7 +2286,7 @@ def _check_pre_tp_health(ContextInfo, slot, stock_code, hhmmss):
     if hhmmss < 93000 or hhmmss >= 145950:
         return
     now_tsec = _trading_now_sec()
-    if now_tsec - slot["pre_tp_sent_ts"] < 2:
+    if _elapsed_sec_safe(slot, "pre_tp_sent_ts", now_tsec) < 2:
         return
     tot, can_tp, pos_ok = _get_pos_volumes_safe(stock_code)
     if not pos_ok:
@@ -1860,7 +2307,7 @@ def _check_pre_tp_health(ContextInfo, slot, stock_code, hhmmss):
     )
     bad_keys = rej_keys + can_keys
     if not bad_keys:
-        if slot.get("pre_tp_error_pending") and (now_tsec - int(slot.get("pre_tp_error_ts", 0)) >= 2):
+        if slot.get("pre_tp_error_pending") and (_elapsed_sec_safe(slot, "pre_tp_error_ts", now_tsec) >= 2):
             slot["pre_tp_error_pending"] = False
             if slot["pre_tp_retry_cnt"] < 2 and int(slot.get("pre_tp_send_err_cnt", 0)) < 5:
                 slot["pre_tp_retry_cnt"] += 1
@@ -2005,7 +2452,7 @@ def _check_sell_single(ContextInfo, hhmmss):
                         if is_sim:
                             tp_msg = "{0} (DRY_RUN零持仓模拟{1}股)".format(tp_msg, eff_tp_shares)
                     tp_err_cnt = int(slot.get("pre_tp_send_err_cnt", 0))
-                    tp_backoff = (tp_err_cnt > 0) and (_trading_now_sec() - int(slot.get("pre_tp_last_err_ts", 0)) < 2)
+                    tp_backoff = (tp_err_cnt > 0) and (_elapsed_sec_safe(slot, "pre_tp_last_err_ts", _trading_now_sec()) < 2)
                     if eff_tp_shares <= 0:
                         if (not DRY_RUN) and tot_tp <= 0 and (not _is_account_online(ContextInfo)):
                             return
@@ -2191,15 +2638,248 @@ def _check_sell_basket(ContextInfo, hhmmss):
                                      "反攻第5日14:55尾盘全清 {0}".format(code), None, pre_close)
 
 
-def _is_swap_cleared_and_settled(ContextInfo):
+def _get_sell_c6_set():
+    s = set()
+    for c in _get_all_sell_codes():
+        c6 = _code6(c)
+        if c6:
+            s.add(c6)
+    return s
+
+
+def _has_swap_config():
+    return (BUY_MODE != "NONE") and (len(_get_all_sell_codes()) > 0)
+
+
+def _has_pending_buy_task():
+    if BUY_MODE == "NONE":
+        return False
+    if BUY_MODE == "BASKET":
+        for c in (BUY_BASKET or []):
+            if c:
+                sl = _get_buy_slot(c, is_basket=True)
+                if (not sl["done"]) and (not sl["canceled"]):
+                    return True
+        return False
+    if BUY_CODE:
+        sl = _get_buy_slot(BUY_CODE, is_basket=False)
+        return (not sl["done"]) and (not sl["canceled"])
+    return False
+
+
+def _slot_spent_gross_for_conservation(sl):
+    sf = _safe_nonneg_float(sl.get("swap_filled_amt"), 0.0)
+    fa = _safe_nonneg_float(sl.get("filled_amt_acc"), 0.0) if sl.get("chase_mode") else 0.0
+    base_f = sf + fa
+    cg = _safe_nonneg_float(sl.get("committed_cash_gross"), 0.0)
+    if cg <= 0.0 and _safe_nonneg_float(sl.get("committed_cash"), 0.0) > 0.0:
+        cg = _safe_nonneg_float(sl.get("committed_cash"), 0.0)
+    if sl.get("cash_freeze_pending"):
+        pfa = _safe_nonneg_float(sl.get("pending_freeze_amt"), 0.0)
+        cg = max(base_f, cg - pfa)
+    return max(base_f, cg)
+
+
+def _calc_basket_frozen_breakdown_ex(codes):
+    """拆分柜台活跃买单冻结及价格改善余量+逐单基线字典: 返回 (kn, other, kn_pi, other_pi, base_map, ok)"""
+    c6_set = set()
+    c6_to_code = {}
+    for c in (codes or []):
+        c6 = _code6(c)
+        if c6:
+            c6_set.add(c6)
+            c6_to_code[c6] = c
+    known_nonpending = 0.0
+    other_orders = 0.0
+    known_pi_slack = 0.0
+    other_pi_slack = 0.0
+    base_map = {}
+    try:
+        orders = get_trade_detail_data(ACCOUNT_ID, "stock", "ORDER")
+        if not isinstance(orders, (list, tuple)):
+            return (0.0, 0.0, 0.0, 0.0, {}, False)
+        for idx, o in enumerate(orders):
+            status = _safe_int(getattr(o, "m_nOrderStatus", -1), -1)
+            if status not in _ACTIVE_OR_UNKNOWN_STATUSES:
+                continue
+            op = _safe_int(getattr(o, "m_nOpType", None), -1)
+            rem_str = _order_remark(o)
+            opt_name = str(getattr(o, "m_strOptName", "") or "")
+            off = _safe_int(getattr(o, "m_nOffsetFlag", None), -1)
+            d = _safe_int(getattr(o, "m_nDirection", None), -1)
+            if (SELL_TAG in rem_str) or (TP_TAG in rem_str) or (op == 24) or (off == 49) or (d == 49) or ("卖" in opt_name):
+                continue
+            is_buy_o = (BUY_TAG in rem_str) or (op == 23) or ("买" in rem_str) or (off == 48) or (d == 48)
+            if not is_buy_o:
+                continue
+            orig = max(0, _safe_int(getattr(o, "m_nVolumeTotalOriginal", 0), 0))
+            vt = max(0, _safe_int(getattr(o, "m_nVolumeTraded", 0), 0))
+            rem = max(0, orig - vt)
+            lpx = _safe_pos_float(getattr(o, "m_dLimitPrice", 0.0), 0.0)
+            if rem <= 0 or lpx <= 0.0:
+                continue
+            lpx2 = _round2(lpx)
+            rem_amt = float(rem) * lpx2
+            pi_amt = 0.0
+            if vt > 0:
+                ta = _safe_pos_float(getattr(o, "m_dTradeAmount", 0.0), 0.0)
+                if ta > 0.0:
+                    pi_amt = max(0.0, float(vt) * lpx2 - ta)
+            c6 = _code6(getattr(o, "m_strInstrumentID", ""))
+            okey = _order_key(o, idx)
+            if (c6 in c6_set) and (BUY_TAG in rem_str):
+                sl_b = _get_buy_slot(c6_to_code[c6], is_basket=True)
+                if not sl_b.get("cash_freeze_pending"):
+                    known_nonpending += rem_amt
+                    known_pi_slack += pi_amt
+                    base_map[okey] = base_map.get(okey, 0.0) + rem_amt
+            else:
+                other_orders += rem_amt
+                other_pi_slack += pi_amt
+                base_map[okey] = base_map.get(okey, 0.0) + rem_amt
+        return (known_nonpending, other_orders, known_pi_slack, other_pi_slack, base_map, True)
+    except Exception:
+        return (0.0, 0.0, 0.0, 0.0, {}, False)
+
+
+def _calc_basket_frozen_breakdown_detail(codes):
+    """拆分柜台活跃买单冻结及价格改善余量: 返回 (已确认冻结腿额, 其他活跃买单额, 已确认腿PI余量, 其他腿PI余量, 查询是否成功)"""
+    kn, ot, kpi, opi, _bm, ok = _calc_basket_frozen_breakdown_ex(codes)
+    return (kn, ot, kpi, opi, ok)
+
+
+def _calc_basket_frozen_breakdown(codes):
+    """拆分柜台活跃买单冻结: 返回 (本篮子已确认冻结腿挂单额, 非本篮子其他活跃买单额, 查询是否成功)"""
+    kn, ot, _kpi, _opi, ok = _calc_basket_frozen_breakdown_detail(codes)
+    return (kn, ot, ok)
+
+
+def _collect_live_buy_order_c6_map(c6_set):
+    key_to_c6 = {}
+    if not c6_set:
+        return (key_to_c6, True)
+    try:
+        orders = get_trade_detail_data(ACCOUNT_ID, "stock", "ORDER")
+        if not isinstance(orders, (list, tuple)):
+            return (key_to_c6, False)
+        for idx, o in enumerate(orders):
+            status = _safe_int(getattr(o, "m_nOrderStatus", -1), -1)
+            if status not in _ACTIVE_OR_UNKNOWN_STATUSES:
+                continue
+            c6 = _code6(getattr(o, "m_strInstrumentID", ""))
+            if (c6 in c6_set) and (BUY_TAG in _order_remark(o)):
+                key_to_c6[_order_key(o, idx)] = c6
+        return (key_to_c6, True)
+    except Exception:
+        return ({}, False)
+
+
+def _collect_live_buy_order_keys_by_c6s(c6_set):
+    key_to_c6, _ = _collect_live_buy_order_c6_map(c6_set)
+    return set(key_to_c6.keys())
+
+
+def _sync_basket_frz_baseline_after_clear(codes, frozen_q_snap, prev_base_map, prev_kpi, only_c6_set=None, require_frz_catchup=False):
+    if DRY_RUN or (frozen_q_snap is None):
+        return False
+    still_pend_frz = any(
+        _get_buy_slot(c_p, is_basket=True).get("cash_freeze_pending")
+        and (not _get_buy_slot(c_p, is_basket=True).get("done"))
+        and (not _get_buy_slot(c_p, is_basket=True).get("canceled"))
+        for c_p in codes
+    )
+    kn_c, ot_c, kpi_c, opi_c, bmap_c, brk_ok_c = _calc_basket_frozen_breakdown_ex(codes)
+    if not brk_ok_c:
+        return False
+    opaque_prev = _safe_nonneg_float(_G_STATE.get("basket_opaque_ext_frozen"), 0.0)
+    if require_frz_catchup and frozen_q_snap + 1.0 < (kn_c + ot_c + opaque_prev):
+        return False
+    if (only_c6_set is None) and (not still_pend_frz):
+        _G_STATE["basket_opaque_ext_frozen"] = max(0.0, frozen_q_snap - kn_c - ot_c)
+        _G_STATE["basket_frz_ref_base"] = kn_c + ot_c
+        _G_STATE["basket_frz_ref_base_map"] = dict(bmap_c)
+        _G_STATE["basket_frz_ref_pi"] = kpi_c + opi_c
+        _G_STATE["basket_last_new_pi"] = 0.0
+        _G_STATE["basket_pi_false_streak"] = 0
+        _G_STATE["basket_opaque_shrink_ticks"] = 0
+        _G_STATE["basket_opaque_shrink_dt"] = None
+        _G_STATE["basket_opaque_shrink_max_rem"] = 0.0
+        return True
+    if only_c6_set is not None:
+        allowed_map_c, allowed_ok_c = _collect_live_buy_order_c6_map(only_c6_set)
+        if not allowed_ok_c:
+            return False
+        allowed_keys = set(allowed_map_c.keys())
+    else:
+        allowed_keys = None
+    ref_map_c = _G_STATE.get("basket_frz_ref_base_map")
+    if isinstance(ref_map_c, dict):
+        added_base = 0.0
+        for ok_c, amt_c in bmap_c.items():
+            if (allowed_keys is not None) and (ok_c not in allowed_keys):
+                continue
+            if ok_c not in prev_base_map:
+                prev_c = _safe_nonneg_float(ref_map_c.get(ok_c), 0.0)
+                if amt_c > prev_c:
+                    added_base += (amt_c - prev_c)
+                    ref_map_c[ok_c] = amt_c
+        if added_base > 0.0:
+            _G_STATE["basket_frz_ref_base"] = _safe_nonneg_float(_G_STATE.get("basket_frz_ref_base"), 0.0) + added_base
+    if kpi_c > prev_kpi:
+        _G_STATE["basket_frz_ref_pi"] = _safe_nonneg_float(_G_STATE.get("basket_frz_ref_pi"), 0.0) + (kpi_c - prev_kpi)
+    return True
+
+
+def _slot_live_spent_gross(stock_code, sl):
+    rst = _inspect_buy_restart_state(stock_code, BUY_TAG)
+    if not rst["ok"]:
+        return _slot_spent_gross_for_conservation(sl)
+    if rst.get("stock_orders", 0) == 0 and (
+        _safe_nonneg_float(sl.get("swap_filled_amt"), 0.0) > 0.0
+        or (sl.get("chase_mode") and _safe_nonneg_float(sl.get("filled_amt_acc"), 0.0) > 0.0)
+        or (sl.get("sent") and (not sl.get("cash_freeze_pending")) and (not sl.get("order_error_pending")))
+    ):
+        return _slot_spent_gross_for_conservation(sl)
+    live_rem_g = rst["live_rem_gross"]
+    if sl.get("cash_freeze_pending") and live_rem_g > 0.0:
+        pfa = _safe_nonneg_float(sl.get("pending_freeze_amt"), 0.0)
+        live_rem_g = max(0.0, live_rem_g - pfa)
+    filled_part = max(
+        rst["prior_amt"] + rst["live_partial_amt"],
+        _safe_nonneg_float(sl.get("swap_filled_amt"), 0.0) + (
+            _safe_nonneg_float(sl.get("filled_amt_acc"), 0.0) if sl.get("chase_mode") else 0.0
+        ),
+    )
+    return filled_part + live_rem_g
+
+
+def _total_swap_filled_and_committed(use_live_orders=False):
+    """汇总当前换仓买单累计已成金额与实际已冻结金额(不含0.3%虚增缓冲与未冻结挂账)"""
+    tot = 0.0
+    if BUY_MODE == "BASKET":
+        seen = {}
+        for c in (BUY_BASKET or []):
+            if c and (c not in seen):
+                seen[c] = True
+                sl = _get_buy_slot(c, is_basket=True)
+                tot += _slot_live_spent_gross(c, sl) if use_live_orders else _slot_spent_gross_for_conservation(sl)
+    elif BUY_CODE:
+        sl = _get_buy_slot(BUY_CODE, is_basket=False)
+        tot += _slot_live_spent_gross(BUY_CODE, sl) if use_live_orders else _slot_spent_gross_for_conservation(sl)
+    return tot
+
+
+def _evaluate_swap_gate(ContextInfo, hhmmss=93000, target_code=None):
     """
-    P1.4 + P2.4 + R3:
-      - 覆盖任意有效 SELL_CODE / SELL_BASKET: 只要还有任何旧仓未归零或持仓查询异常, 禁止开新单
-      - 旧仓全部归零后, 核对资金真正回笼或满 12秒/2秒结算缓冲, 防微竞态拿零头下单
+    P1.4 + P2.4 + R3 + v2.4 边卖边买门禁, 返回 (gate_open, fully_cleared, rolling_active):
+      - 无卖出配置 -> (True, True, False)
+      - 全部旧仓归零且回款确认 -> (True, True, False)
+      - 旧仓尚余且 BUY_SWAP_INCREMENTAL=True, 满足非同股重叠+>=09:30:00+账户在线 -> (True, False, True)
+      - 其余阻塞 -> (False, False, False)
     """
     sell_codes = _get_all_sell_codes()
     if not sell_codes:
-        return True
+        return (True, True, False)
 
     if (not DRY_RUN) and (not _is_account_online(ContextInfo)):
         _G_STATE["swap_zero_streak"] = 0
@@ -2207,7 +2887,7 @@ def _is_swap_cleared_and_settled(ContextInfo):
         if not _G_STATE.get("swap_offline_warned"):
             _G_STATE["swap_offline_warned"] = True
             _log("WARN 换仓门禁检测到账户断线/未在线(ACCOUNT为空或未命中{0}), 暂缓买入新单".format(ACCOUNT_ID))
-        return False
+        return (False, False, False)
     _G_STATE["swap_offline_warned"] = False
 
     rem_list = []
@@ -2219,16 +2899,18 @@ def _is_swap_cleared_and_settled(ContextInfo):
         if not pos_ok:
             _G_STATE["swap_zero_streak"] = 0
             _G_STATE["swap_cleared_ts"] = 0
-            return False
+            return (False, False, False)
         if tot_old > 0 or can_old > 0:
             _G_STATE["swap_saw_old_pos"] = True
             if tot_old > int(swap_peaks.get(code, 0)):
                 swap_peaks[code] = tot_old
             bmap = _G_STATE.setdefault("swap_base_sold_vol", {})
+            amap = _G_STATE.setdefault("swap_base_sold_amt", {})
             if (not DRY_RUN) and (code in bmap) and (bmap[code] is None):
-                sv_sw, sv_sw_ok = _get_sold_vol_safe(code)
+                sv_sw, sa_sw, sv_sw_ok = _get_sold_progress_safe(code)
                 if sv_sw_ok:
                     bmap[code] = sv_sw
+                    amap[code] = sa_sw
             rem_list.append("{0}:{1}".format(code, tot_old))
             if ticks is None:
                 ticks = _get_ticks_safe(ContextInfo, sell_codes)
@@ -2249,18 +2931,29 @@ def _is_swap_cleared_and_settled(ContextInfo):
     if rem_list:
         _G_STATE["swap_zero_streak"] = 0
         _G_STATE["swap_cleared_ts"] = 0
+        if BUY_SWAP_INCREMENTAL and hhmmss >= 93000:
+            sell_c6s = _get_sell_c6_set()
+            if target_code and (_code6(target_code) in sell_c6s):
+                if not _G_STATE.get("overlap_warned"):
+                    _G_STATE["overlap_warned"] = True
+                    _log("同股重叠硬禁令({0}): 严禁边卖边买, 必须等旧仓归零: [{1}]".format(
+                        target_code, ", ".join(rem_list)))
+                return (False, False, False)
+            return (True, False, True)
         if not _G_STATE["wait_swap_logged"]:
             _G_STATE["wait_swap_logged"] = True
             _log("无缝换仓等待中: 旧仓尚余 [{0}] 未清零, 暂缓买入新单".format(", ".join(rem_list)))
-        return False
+        return (False, False, False)
 
     if DRY_RUN:
-        return True
+        return (True, True, False)
 
     _G_STATE["swap_zero_streak"] = int(_G_STATE.get("swap_zero_streak", 0)) + 1
     all_deal_covered = False
+    actual_sold_amt_delta = 0.0
     if _G_STATE["swap_saw_old_pos"]:
         base_map = _G_STATE.get("swap_base_sold_vol", {})
+        amt_base_map = _G_STATE.get("swap_base_sold_amt", {})
         has_peak = False
         ok_all = True
         for c in sell_codes:
@@ -2270,43 +2963,205 @@ def _is_swap_cleared_and_settled(ContextInfo):
                 raw_bv = base_map.get(c, 0)
                 if raw_bv is None:
                     ok_all = False
-                    break
-                sv, q_ok = _get_sold_vol_safe(c)
-                if (not q_ok) or ((sv - int(raw_bv)) < pk):
+                    continue
+                sv, sa, q_ok = _get_sold_progress_safe(c)
+                if not q_ok:
                     ok_all = False
-                    break
+                    continue
+                raw_ba = amt_base_map.get(c, 0.0)
+                if raw_ba is not None:
+                    actual_sold_amt_delta += max(0.0, sa - _safe_nonneg_float(raw_ba, 0.0))
+                if (sv - int(raw_bv)) < pk:
+                    ok_all = False
         if has_peak and ok_all:
             all_deal_covered = True
 
-    if (not all_deal_covered) and _G_STATE["swap_zero_streak"] < 2:
+    sell_c6s_chk = _get_sell_c6_set()
+    has_overlap_chk = False
+    if target_code is not None:
+        has_overlap_chk = (_code6(target_code) in sell_c6s_chk)
+    elif BUY_MODE == "BASKET":
+        for bc_chk in (BUY_BASKET or []):
+            if bc_chk and (_code6(bc_chk) in sell_c6s_chk):
+                bsl_chk = _get_buy_slot(bc_chk, is_basket=True)
+                if (not bsl_chk["done"]) and (not bsl_chk["canceled"]):
+                    has_overlap_chk = True
+                    break
+    req_zero_streak = 3 if has_overlap_chk else 2
+    if (not all_deal_covered) and _G_STATE["swap_zero_streak"] < req_zero_streak:
         if _G_STATE["swap_zero_streak"] == 1:
-            _log("WARN 换仓门禁旧仓首帧归零(连续1/2次在线确认中, 防闪断单帧误放行)")
-        return False
+            _log("WARN 换仓门禁旧仓首帧归零(连续1/{0}次在线确认中, 防闪断单帧误放行)".format(req_zero_streak))
+        return (False, False, False)
 
     if not _G_STATE["swap_saw_old_pos"]:
-        return True
+        return (True, True, False)
 
     now_s = _trading_now_sec()
     if _G_STATE["swap_cleared_ts"] == 0:
         _G_STATE["swap_cleared_ts"] = now_s
 
     avail = _get_avail_cash()
-    expected = _G_STATE["init_avail_cash"] + 0.80 * _G_STATE["swap_old_est_proceeds"]
-    cash_arrived = (_G_STATE["swap_old_est_proceeds"] > 0.0) and (avail >= expected)
-    need_wait_limit = 12 if expected > (_G_STATE["init_avail_cash"] + 1000.0) else 2
-    buf_elapsed = (now_s - _G_STATE["swap_cleared_ts"]) >= need_wait_limit
+    spent_total = _total_swap_filled_and_committed(use_live_orders=(not DRY_RUN) and BUY_SWAP_INCREMENTAL)
+    base_pool_expect = (
+        _G_STATE["init_avail_cash"]
+        + _safe_nonneg_float(_G_STATE.get("init_prior_bought_amt"), 0.0)
+        + _safe_nonneg_float(_G_STATE.get("init_live_buy_commit"), 0.0)
+    )
+    exp_est = base_pool_expect + 0.80 * _G_STATE["swap_old_est_proceeds"]
+    exp_act = base_pool_expect + 0.99 * actual_sold_amt_delta
+    expected = exp_act if (all_deal_covered and actual_sold_amt_delta > 0.0) else max(exp_est, exp_act)
+    cash_arrived = ((_G_STATE["swap_old_est_proceeds"] > 0.0) or (actual_sold_amt_delta > 0.0)) and ((avail + spent_total) >= expected)
+    need_wait_limit = 12 if expected > (base_pool_expect + 1000.0) else 2
+    buf_elapsed = _elapsed_sec_safe(_G_STATE, "swap_cleared_ts", now_s) >= need_wait_limit
     if cash_arrived or buf_elapsed:
-        return True
+        return (True, True, False)
 
     if not _G_STATE["swap_cash_wait_logged"]:
         _G_STATE["swap_cash_wait_logged"] = True
-        _log("旧仓刚归零, 等待卖出资金回笼确认(当前={0:.2f}, 预期>={1:.2f}或{2}秒缓冲)".format(
-            avail, expected, need_wait_limit))
+        _log("旧仓刚归零, 等待卖出资金回笼确认(当前+已买={0:.2f}, 预期>={1:.2f}或{2}秒缓冲)".format(
+            avail + spent_total, expected, need_wait_limit))
+    return (False, False, False)
+
+
+def _has_any_remaining_old_pos():
+    for code in _get_all_sell_codes():
+        tot_old, can_old, pos_ok = _get_pos_volumes_safe(code)
+        if (not pos_ok) or tot_old > 0 or can_old > 0:
+            return True
     return False
 
 
+def _is_swap_cleared_and_settled(ContextInfo):
+    ok, cleared, _ = _evaluate_swap_gate(ContextInfo, _hhmmss_int(), None)
+    return ok and cleared
+
+
+def _is_slot_rolling_eligible(stock_code, slot=None):
+    has_saw = bool(_G_STATE.get("swap_saw_old_pos")) or bool(_G_STATE.get("swap_prior_sold_today"))
+    if slot is not None and slot.get("swap_in_progress"):
+        has_saw = True
+    return (
+        BUY_SWAP_INCREMENTAL
+        and bool(_get_all_sell_codes())
+        and has_saw
+        and (_code6(stock_code) not in _get_sell_c6_set())
+    )
+
+
+def _clear_buy_batch_runtime(slot, reset_retry=False):
+    slot["sent"] = False
+    slot["pre_buried"] = False
+    slot["chase_mode"] = False
+    slot["chase_pending"] = False
+    slot["chase_rem_fixed"] = 0
+    slot["chase_rem_budget"] = 0.0
+    slot["filled_amt_acc"] = 0.0
+    slot["pre_chase_filled"] = 0
+    if reset_retry:
+        slot["retry_cnt"] = 0
+        slot["skip_warned"] = False
+        slot["retry_thaw_need"] = 0.0
+        slot["retry_thaw_ts"] = 0
+
+
+def _complete_buy_batch_or_finish(slot, stock_code, tot_new, now_tsec, is_basket=False):
+    """处理买单成交通知: 普通模式置 done=True; 边卖边买模式累计成交并在旧仓未清/有尾款时解锁下一批"""
+    slot["order_error_pending"] = False
+    _reset_buy_cash_freeze_state(slot)
+    if DRY_RUN and (not _is_slot_rolling_eligible(stock_code, slot)):
+        slot["done"] = True
+        return
+
+    ok_p, filled_sh, filled_amt, term_keys = _inspect_buy_filled_progress(
+        stock_code, BUY_TAG, slot["pre_bury_px"])
+    if not ok_p:
+        return
+    if not _is_slot_rolling_eligible(stock_code, slot):
+        for k in term_keys:
+            slot["handled_oids"][k] = True
+        base_nr = _safe_nonneg_float(slot.get("swap_batch_amt_base"), 0.0) + (
+            _safe_nonneg_float(slot.get("filled_amt_acc"), 0.0) if slot.get("chase_mode") else 0.0
+        )
+        act_amt = max(filled_amt, base_nr)
+        if filled_sh > 0 or act_amt > 0.0:
+            _reconcile_pre_filled_amt(slot, act_amt)
+            slot["committed_cash"] = act_amt
+            slot["committed_cash_gross"] = act_amt
+        slot["done"] = True
+        return
+    prev_base_sh = int(slot.get("swap_batch_filled_base", 0))
+    cum_sh = max(filled_sh, tot_new)
+    cum_amt = filled_amt
+    if tot_new > filled_sh:
+        cum_amt += float(tot_new - filled_sh) * _safe_pos_float(slot["pre_bury_px"], 0.0)
+    for k in term_keys:
+        slot["handled_oids"][k] = True
+
+    if cum_sh > prev_base_sh:
+        slot["swap_batch_cnt"] = int(slot.get("swap_batch_cnt", 0)) + 1
+        slot["swap_filled_shares"] = cum_sh
+        slot["swap_filled_amt"] = cum_amt
+        slot["swap_batch_filled_base"] = cum_sh
+        slot["swap_batch_amt_base"] = cum_amt
+        slot["committed_cash"] = cum_amt
+        slot["committed_cash_gross"] = cum_amt
+        slot["swap_last_batch_ts"] = now_tsec
+    elif slot.get("chase_mode") and _safe_nonneg_float(slot.get("filled_amt_acc"), 0.0) > 0.0:
+        fold_amt = max(
+            _safe_nonneg_float(slot.get("swap_filled_amt"), 0.0),
+            _safe_nonneg_float(slot.get("swap_batch_amt_base"), 0.0) + _safe_nonneg_float(slot.get("filled_amt_acc"), 0.0),
+        )
+        slot["swap_filled_amt"] = fold_amt
+        slot["swap_batch_amt_base"] = fold_amt
+        slot["committed_cash"] = fold_amt
+        slot["committed_cash_gross"] = fold_amt
+
+    if (not is_basket) and BUY_FIXED_SHARES > 0 and cum_sh >= int(BUY_FIXED_SHARES):
+        _clear_buy_batch_runtime(slot)
+        slot["done"] = True
+        _log("边卖边买已买满指定股数 {0}股, 停止滚动加仓: {1}".format(cum_sh, stock_code))
+        return
+
+    if BUY_MAX_CASH > 0.0 and cum_amt >= BUY_MAX_CASH - 1.0:
+        _clear_buy_batch_runtime(slot)
+        slot["done"] = True
+        _log("边卖边买已买满上限BUY_MAX_CASH={0:.2f}, 停止滚动加仓: {1}".format(BUY_MAX_CASH, stock_code))
+        return
+
+    if int(slot.get("swap_batch_cnt", 0)) >= 8:
+        _clear_buy_batch_runtime(slot)
+        slot["done"] = True
+        _log("边卖边买已达单日最大8批上限, 停止滚动加仓: {0}".format(stock_code))
+        return
+
+    if not slot.get("swap_in_progress") and (not _has_any_remaining_old_pos()) and int(slot.get("swap_batch_cnt", 0)) <= 1:
+        _clear_buy_batch_runtime(slot)
+        slot["done"] = True
+        return
+
+    any_old_rem = _has_any_remaining_old_pos()
+    if any_old_rem:
+        _clear_buy_batch_runtime(slot, reset_retry=True)
+        slot["swap_in_progress"] = True
+        _log("[SWAP_MS] 滚动第{0}批买入已成({1}股/{2:.2f}元), 旧仓尚未清零, 等待下笔回笼资金继续追加: {3}".format(
+            slot["swap_batch_cnt"], cum_sh, cum_amt, stock_code))
+        return
+
+    if slot.get("swap_final_sent"):
+        _clear_buy_batch_runtime(slot)
+        slot["done"] = True
+        _log("[SWAP_MS] 边卖边买旧仓清零尾款收尾完成(累计{0}股/{1:.2f}元): {2}".format(
+            cum_sh, cum_amt, stock_code))
+        return
+
+    _clear_buy_batch_runtime(slot, reset_retry=True)
+    slot["swap_in_progress"] = True
+    _log("[SWAP_MS] 滚动第{0}批已成({1}股/{2:.2f}元), 交由换仓结算门禁核查尾款收尾: {3}".format(
+        slot["swap_batch_cnt"], cum_sh, cum_amt, stock_code))
+
+
 def _check_buy_slot_health(ContextInfo, slot, stock_code, hhmmss, cancel_hhmm, tk=None, is_basket=False):
-    """P0.1+R2+R4: 买入委托核查57/54重发(保险A) + 09:30:03冲超+1.5%预埋单撤追补单(保险B); 部成55绝不漏撤"""
+    """P0.1+R2+R4+v2.4: 买入委托核查57/54重发(保险A) + 09:30:03保险B + BREAKOUT 3秒穿价单次补追; 部成55绝不漏撤"""
     if slot["canceled"] or slot["done"]:
         return
     if hhmmss < 93000 or hhmmss >= cancel_hhmm * 100:
@@ -2314,7 +3169,7 @@ def _check_buy_slot_health(ContextInfo, slot, stock_code, hhmmss, cancel_hhmm, t
 
     now_tsec = _trading_now_sec()
 
-    # 保险B等待撤单解冻阶段: 确认在线且原预埋单完全离开活跃态(53/54/56), 扣减已成股数/金额且确认资金解冻后再补追
+    # 保险B/突破补追等待撤单解冻阶段: 确认在线且原单完全离开活跃态(53/54/56), 扣减已成股数/金额且确认资金解冻后再补追
     if slot["chase_pending"]:
         if DRY_RUN:
             slot["chase_pending"] = False
@@ -2326,7 +3181,7 @@ def _check_buy_slot_health(ContextInfo, slot, stock_code, hhmmss, cancel_hhmm, t
         if (not ord_ok) or (not pos_ok):
             return
         if has_live:
-            if (now_tsec - slot["chase_ts"] >= 2) and hhmmss < 145700 and slot["chase_cancel_retry"] < 3:
+            if (_elapsed_sec_safe(slot, "chase_ts", now_tsec) >= 2) and hhmmss < 145700 and slot["chase_cancel_retry"] < 3:
                 has_can_cp, ok_can_cp = _has_order_with_statuses_safe(stock_code, BUY_TAG, _CANCELABLE_STATUSES)
                 if ok_can_cp and has_can_cp:
                     _cancel_orders(ContextInfo, stock_code, BUY_TAG)
@@ -2337,45 +3192,46 @@ def _check_buy_slot_health(ContextInfo, slot, stock_code, hhmmss, cancel_hhmm, t
             stock_code, BUY_TAG, slot["pre_bury_px"])
         if not ok_p:
             return
-        if (len(term_keys) == 0) and (tot_new == 0):
+        if (len(term_keys) == 0) and (tot_new <= int(slot.get("swap_batch_filled_base", 0))):
             return
-        if filled_shares == 0 and tot_new > 0:
-            filled_shares = tot_new
-            filled_amt = float(tot_new) * _safe_pos_float(slot["pre_bury_px"], 0.0)
-        elif tot_new > filled_shares:
-            filled_amt += float(tot_new - filled_shares) * _safe_pos_float(slot["pre_bury_px"], 0.0)
-            filled_shares = tot_new
-        if slot["pre_bury_shares"] > 0 and filled_shares >= slot["pre_bury_shares"]:
-            for k in term_keys:
-                slot["handled_oids"][k] = True
-            slot["filled_amt_acc"] = filled_amt
-            slot["pre_chase_filled"] = filled_shares
-            slot["committed_cash"] = filled_amt
+        base_sh = int(slot.get("swap_batch_filled_base", 0))
+        base_amt = _safe_nonneg_float(slot.get("swap_batch_amt_base"), 0.0)
+        batch_filled_sh = max(0, filled_shares - base_sh)
+        batch_filled_amt = max(0.0, filled_amt - base_amt)
+        batch_tot_new = max(0, tot_new - base_sh)
+        if batch_filled_sh == 0 and batch_tot_new > 0:
+            batch_filled_sh = batch_tot_new
+            batch_filled_amt = float(batch_tot_new) * _safe_pos_float(slot["pre_bury_px"], 0.0)
+        elif batch_tot_new > batch_filled_sh:
+            batch_filled_amt += float(batch_tot_new - batch_filled_sh) * _safe_pos_float(slot["pre_bury_px"], 0.0)
+            batch_filled_sh = batch_tot_new
+        if slot["pre_bury_shares"] > 0 and batch_filled_sh >= slot["pre_bury_shares"]:
+            slot["filled_amt_acc"] = batch_filled_amt
+            slot["pre_chase_filled"] = base_sh + batch_filled_sh
             slot["chase_pending"] = False
-            slot["done"] = True
-            _log("双保险B撤追期间预埋单已全成({0}股), 无需补追: {1}".format(filled_shares, stock_code))
+            _complete_buy_batch_or_finish(slot, stock_code, tot_new, now_tsec, is_basket=is_basket)
+            if slot["done"]:
+                _log("撤追期间原买单已全成({0}股), 无需补追: {1}".format(batch_filled_sh, stock_code))
             return
-        rem_budget = max(0.0, slot["pre_bury_budget"] - filled_amt) if slot["pre_bury_budget"] > 0.0 else 0.0
+        rem_budget = max(0.0, slot["pre_bury_budget"] - batch_filled_amt) if slot["pre_bury_budget"] > 0.0 else 0.0
         rem_fixed = 0
         if (not is_basket) and BUY_FIXED_SHARES > 0:
-            rem_fixed = max(0, int(BUY_FIXED_SHARES) - int(filled_shares))
+            tot_rem_fixed = max(0, int(BUY_FIXED_SHARES) - int(base_sh + batch_filled_sh))
+            if slot["pre_bury_shares"] > 0 and slot.get("swap_in_progress"):
+                rem_fixed = max(0, min(tot_rem_fixed, int(slot["pre_bury_shares"]) - int(batch_filled_sh)))
+            else:
+                rem_fixed = tot_rem_fixed
             if rem_fixed <= 0:
-                for k in term_keys:
-                    slot["handled_oids"][k] = True
-                slot["filled_amt_acc"] = filled_amt
-                slot["pre_chase_filled"] = filled_shares
-                slot["committed_cash"] = filled_amt
+                slot["filled_amt_acc"] = batch_filled_amt
+                slot["pre_chase_filled"] = base_sh + batch_filled_sh
                 slot["chase_pending"] = False
-                slot["done"] = True
+                _complete_buy_batch_or_finish(slot, stock_code, tot_new, now_tsec, is_basket=is_basket)
                 return
         elif (is_basket or BUY_FIXED_SHARES == 0) and slot["pre_bury_budget"] > 0.0 and rem_budget <= 0.0:
-            for k in term_keys:
-                slot["handled_oids"][k] = True
-            slot["filled_amt_acc"] = filled_amt
-            slot["pre_chase_filled"] = filled_shares
-            slot["committed_cash"] = filled_amt
+            slot["filled_amt_acc"] = batch_filled_amt
+            slot["pre_chase_filled"] = base_sh + batch_filled_sh
             slot["chase_pending"] = False
-            slot["done"] = True
+            _complete_buy_batch_or_finish(slot, stock_code, tot_new, now_tsec, is_basket=is_basket)
             return
 
         # 资金解冻微延迟保护: 委托刚变54但m_dAvailable尚未返还时, 最多等待5秒让资金回笼
@@ -2398,7 +3254,7 @@ def _check_buy_slot_health(ContextInfo, slot, stock_code, hhmmss, cancel_hhmm, t
                 if is_basket and _G_STATE.get("basket_ref_avail", 0.0) > 0.0:
                     other_c = 0.0
                     for oc, os_slot in _G_STATE.get("buy_basket", {}).items():
-                        if oc != stock_code and (os_slot["sent"] or os_slot["chase_pending"] or os_slot["chase_mode"]) and (not os_slot["canceled"]):
+                        if oc != stock_code and (os_slot["sent"] or os_slot["chase_pending"] or os_slot["chase_mode"] or os_slot["done"]) and (not os_slot["canceled"]):
                             other_c += _safe_nonneg_float(os_slot.get("committed_cash"), 0.0)
                     exp_b = max(need_min_cash, (_G_STATE["basket_ref_avail"] - other_c) * 0.98)
                     target_cash = min(target_cash, exp_b)
@@ -2407,14 +3263,16 @@ def _check_buy_slot_health(ContextInfo, slot, stock_code, hhmmss, cancel_hhmm, t
                 if slot.get("chase_thaw_ts", 0) == 0:
                     slot["chase_thaw_ts"] = now_tsec
                     return
-                if now_tsec - int(slot.get("chase_thaw_ts", 0)) < 5:
+                if _elapsed_sec_safe(slot, "chase_thaw_ts", now_tsec) < 5:
                     return
 
         for k in term_keys:
             slot["handled_oids"][k] = True
-        slot["filled_amt_acc"] = filled_amt
-        slot["pre_chase_filled"] = filled_shares
-        slot["committed_cash"] = filled_amt
+        slot["filled_amt_acc"] = batch_filled_amt
+        slot["pre_chase_filled"] = base_sh + batch_filled_sh
+        _reconcile_pre_filled_amt(slot, base_amt + batch_filled_amt)
+        slot["committed_cash"] = base_amt + batch_filled_amt
+        slot["committed_cash_gross"] = base_amt + batch_filled_amt
         slot["chase_pending"] = False
         slot["chase_rem_fixed"] = rem_fixed
         slot["chase_rem_budget"] = rem_budget
@@ -2422,8 +3280,9 @@ def _check_buy_slot_health(ContextInfo, slot, stock_code, hhmmss, cancel_hhmm, t
         slot["sent"] = False
         slot["order_error_pending"] = False
         slot["skip_warned"] = False
-        _log("双保险B撤单解冻完成(已成{0}股/{1:.2f}元), 立即按实时盘口补追剩余: {2}".format(
-            filled_shares, filled_amt, stock_code))
+        _reset_buy_cash_freeze_state(slot)
+        _log("撤单解冻完成(本批已成{0}股/{1:.2f}元), 立即按实时盘口补追剩余: {2}".format(
+            batch_filled_sh, batch_filled_amt, stock_code))
         return
 
     if not slot["sent"]:
@@ -2448,9 +3307,37 @@ def _check_buy_slot_health(ContextInfo, slot, stock_code, hhmmss, cancel_hhmm, t
                     cage_px = min(cage_px, _round2(eff_cap))
                 _log("[DRY_RUN演练撤单] {0} 触发09:30双保险B: ask1={1:.2f}>预埋{2:.2f}(<=上限{3:.2f}), 模拟撤预埋并改按笼子{4:.2f}补追".format(
                     stock_code, eff_ask, slot["pre_bury_px"], max_ok, cage_px))
+        elif (not is_basket) and BUY_MODE == "BREAKOUT" and BUY_BREAKOUT_CHASE_ONCE and (not slot["pre_buried"]) and (not slot["chase_used"]) and (_elapsed_sec_safe(slot, "sent_ts", now_tsec) >= 3) and hhmmss >= 93000 and hhmmss < 145700 and isinstance(tk, dict):
+            last_px = _safe_pos_float(tk.get("lastPrice"), 0.0)
+            ask1 = _first_pos(tk.get("askPrice"), 0.0)
+            sent_lim = _safe_pos_float(slot.get("sent_limit_px"), 0.0)
+            eff_cap = _safe_pos_float(slot.get("limit_px"), 0.0) or _safe_pos_float(BUY_LIMIT_PX, 0.0)
+            if eff_cap <= 0.0:
+                lc = _safe_pos_float(tk.get("lastClose"), 0.0)
+                if lc > 0.0:
+                    eff_cap = _calc_zt_px(stock_code, lc)
+            lim_ok = (eff_cap <= 0.0) or (ask1 <= _round2(eff_cap) + 1e-6)
+            if BUY_TRIGGER_PX > 0.0 and last_px >= BUY_TRIGGER_PX and sent_lim > 0.0 and ask1 > sent_lim + 0.005 and lim_ok and (not _is_sealed_zt(tk, eff_cap)):
+                slot["chase_used"] = True
+                cage_px = _calc_cage_buy_px(tk, eff_cap)
+                _log("[DRY_RUN演练撤单] {0} 触发突破穿价单次补追: ask1={1:.2f}>原限价{2:.2f}, 模拟撤旧单并改按笼子{3:.2f}补追".format(
+                    stock_code, ask1, sent_lim, cage_px))
         return
 
-    if now_tsec - slot["sent_ts"] < 2:
+    # 边卖边买毫秒级快速完结通道: 若当前批已明确出现56终态且无在途单, 不受2秒延迟阻塞
+    sent_elapsed_s = _elapsed_sec_safe(slot, "sent_ts", now_tsec)
+    fast_filled_ok = False
+    if slot.get("swap_in_progress") and (sent_elapsed_s < 2):
+        has_live_f, ord_ok_f = _has_order_with_statuses_safe(stock_code, BUY_TAG, _ACTIVE_OR_UNKNOWN_STATUSES)
+        if ord_ok_f and (not has_live_f):
+            _act_f, rej_f, can_f = _inspect_orders(stock_code, BUY_TAG, slot["handled_oids"])
+            if (not rej_f) and (not can_f):
+                cmp_base = int(slot.get("pre_chase_filled", 0)) if slot.get("chase_mode") else int(slot.get("swap_batch_filled_base", 0))
+                ok_pf, f_sh_f, _f_amt_f, _tks_f = _inspect_buy_filled_progress(stock_code, BUY_TAG, slot["pre_bury_px"])
+                if ok_pf and f_sh_f > cmp_base:
+                    fast_filled_ok = True
+
+    if (not fast_filled_ok) and (sent_elapsed_s < 2):
         return
 
     has_live, ord_ok = _has_order_with_statuses_safe(stock_code, BUY_TAG, _ACTIVE_OR_UNKNOWN_STATUSES)
@@ -2473,8 +3360,31 @@ def _check_buy_slot_health(ContextInfo, slot, stock_code, hhmmss, cancel_hhmm, t
                     slot["chase_pending"] = True
                     slot["chase_ts"] = now_tsec
                     slot["chase_cancel_retry"] = 0
+                    slot["chase_thaw_ts"] = 0
                     _log("触发09:30双保险B! {0} 开盘冲超预埋价({1:.2f}>{2:.2f}, 仍在容忍上限{3:.2f}内), 撤未成单后按实时盘口补追".format(
                         stock_code, eff_ask, slot["pre_bury_px"], max_ok))
+        # v2.4 升级4: BREAKOUT 发出>=3秒仍活跃(50/55), lastPrice>=触发价 且 ask1>原委托价(穿价踏空) 且未封死涨停 -> 单次撤追
+        elif (not is_basket) and BUY_MODE == "BREAKOUT" and BUY_BREAKOUT_CHASE_ONCE and (not slot["pre_buried"]) and (not slot["chase_used"]) and (sent_elapsed_s >= 3) and hhmmss >= 93000 and hhmmss < 145700 and isinstance(tk, dict):
+            last_px = _safe_pos_float(tk.get("lastPrice"), 0.0)
+            ask1 = _first_pos(tk.get("askPrice"), 0.0)
+            sent_lim = _safe_pos_float(slot.get("sent_limit_px"), 0.0)
+            eff_cap = _safe_pos_float(slot.get("limit_px"), 0.0) or _safe_pos_float(BUY_LIMIT_PX, 0.0)
+            if eff_cap <= 0.0:
+                lc = _safe_pos_float(tk.get("lastClose"), 0.0)
+                if lc > 0.0:
+                    eff_cap = _calc_zt_px(stock_code, lc)
+            lim_ok = (eff_cap <= 0.0) or (ask1 <= _round2(eff_cap) + 1e-6)
+            if BUY_TRIGGER_PX > 0.0 and last_px >= BUY_TRIGGER_PX and sent_lim > 0.0 and ask1 > sent_lim + 0.005 and lim_ok and (not _is_sealed_zt(tk, eff_cap)):
+                has_can_bk, ok_can_bk = _has_order_with_statuses_safe(stock_code, BUY_TAG, (50, 55))
+                if ok_can_bk and has_can_bk:
+                    _cancel_orders(ContextInfo, stock_code, BUY_TAG)
+                    slot["chase_used"] = True
+                    slot["chase_pending"] = True
+                    slot["chase_ts"] = now_tsec
+                    slot["chase_cancel_retry"] = 0
+                    slot["chase_thaw_ts"] = 0
+                    _log("触发突破防穿价单次补追! {0} last={1:.2f}>={2:.2f}, ask1={3:.2f}>原限价{4:.2f}, 撤未成单后按+2%笼子补追".format(
+                        stock_code, last_px, BUY_TRIGGER_PX, ask1, sent_lim))
         return
 
     active_cnt, rej_keys, can_keys = _inspect_orders(stock_code, BUY_TAG, slot["handled_oids"])
@@ -2483,29 +3393,31 @@ def _check_buy_slot_health(ContextInfo, slot, stock_code, hhmmss, cancel_hhmm, t
             stock_code, BUY_TAG, _ACTIVE_OR_UNKNOWN_STATUSES
         )
         if ok_sl2 and (not has_still_live):
-            slot["done"] = True
-            slot["order_error_pending"] = False
+            _complete_buy_batch_or_finish(slot, stock_code, tot_new, now_tsec, is_basket=is_basket)
         return
     bad_keys = rej_keys + can_keys
     if not bad_keys:
-        if (not slot["chase_mode"]) and tot_new > 0:
-            slot["done"] = True
-            slot["order_error_pending"] = False
+        base_sh = int(slot.get("swap_batch_filled_base", 0))
+        if (not slot["chase_mode"]) and tot_new > base_sh:
+            _complete_buy_batch_or_finish(slot, stock_code, tot_new, now_tsec, is_basket=is_basket)
         elif slot["chase_mode"] and tot_new > slot["pre_chase_filled"]:
-            slot["done"] = True
-            slot["order_error_pending"] = False
+            _complete_buy_batch_or_finish(slot, stock_code, tot_new, now_tsec, is_basket=is_basket)
         elif slot.get("order_error_pending"):
-            if now_tsec - int(slot.get("order_error_ts", 0)) < 2:
+            if _elapsed_sec_safe(slot, "order_error_ts", now_tsec) < 2:
                 return
             slot["order_error_pending"] = False
             prev_c = _safe_nonneg_float(slot.get("committed_cash"), 0.0)
-            base_c = slot["filled_amt_acc"] if slot["chase_mode"] else 0.0
+            base_c = slot["swap_batch_amt_base"] + (slot["filled_amt_acc"] if slot["chase_mode"] else 0.0)
             unfreeze_c = max(0.0, prev_c - base_c)
+            _reconcile_pre_filled_amt(slot, base_c)
             slot["committed_cash"] = base_c
+            slot["committed_cash_gross"] = base_c
+            was_unfrozen = bool(slot.get("cash_freeze_pending"))
+            _reset_buy_cash_freeze_state(slot)
             if slot["send_err_cnt"] < 5 and (not slot["done"]):
                 slot["sent"] = False
                 slot["pre_buried"] = False
-                if unfreeze_c > 0.0:
+                if unfreeze_c > 0.0 and (not was_unfrozen):
                     slot["retry_thaw_need"] = unfreeze_c
                     slot["retry_thaw_ts"] = 0
                 _log("买入委托遭柜台预检拒单(orderError), 2秒退避后解锁第{0}/5次受控重发: {1}".format(
@@ -2514,25 +3426,39 @@ def _check_buy_slot_health(ContextInfo, slot, stock_code, hhmmss, cancel_hhmm, t
     for k in bad_keys:
         slot["handled_oids"][k] = True
     prev_c = _safe_nonneg_float(slot.get("committed_cash"), 0.0)
-    base_c = slot["filled_amt_acc"] if slot["chase_mode"] else 0.0
+    base_c = slot["swap_batch_amt_base"] + (slot["filled_amt_acc"] if slot["chase_mode"] else 0.0)
     unfreeze_c = max(0.0, prev_c - base_c)
-    slot["committed_cash"] = base_c
-    if (not slot["chase_mode"]) and tot_new > 0:
-        slot["done"] = True
+    base_sh = int(slot.get("swap_batch_filled_base", 0))
+    if (not slot["chase_mode"]) and tot_new > base_sh:
+        if _is_slot_rolling_eligible(stock_code, slot):
+            _complete_buy_batch_or_finish(slot, stock_code, tot_new, now_tsec, is_basket=is_basket)
+        else:
+            _finalize_buy_slot_stop(slot, "done", stock_code=stock_code)
         return
+    if slot["chase_mode"] and tot_new > int(slot.get("pre_chase_filled", 0)):
+        if _is_slot_rolling_eligible(stock_code, slot):
+            _complete_buy_batch_or_finish(slot, stock_code, tot_new, now_tsec, is_basket=is_basket)
+        else:
+            _finalize_buy_slot_stop(slot, "done", stock_code=stock_code)
+        return
+    _reconcile_pre_filled_amt(slot, base_c)
+    slot["committed_cash"] = base_c
+    slot["committed_cash_gross"] = base_c
     slot["order_error_pending"] = False
+    was_unfrozen = bool(slot.get("cash_freeze_pending"))
+    _reset_buy_cash_freeze_state(slot)
     if slot["retry_cnt"] < 2:
         slot["retry_cnt"] += 1
         slot["sent"] = False
         slot["pre_buried"] = False
-        if unfreeze_c > 0.0:
+        if unfreeze_c > 0.0 and (not was_unfrozen):
             slot["retry_thaw_need"] = unfreeze_c
             slot["retry_thaw_ts"] = 0
         kind = "废单57" if rej_keys else "意外撤单54"
         _log("买入委托异常({0}), 解锁第{1}/2次按实时盘口重发: {2}".format(
             kind, slot["retry_cnt"], stock_code))
     else:
-        slot["done"] = True
+        _finalize_buy_slot_stop(slot, "done", stock_code=stock_code)
         slot["retry_exhausted"] = True
         _log("买入委托异常且已达最大重试次数(2次), 停止重发防死循环: {0}".format(stock_code))
 
@@ -2541,7 +3467,7 @@ def _record_buy_send_err(slot, stock_code):
     slot["send_err_cnt"] += 1
     slot["last_err_ts"] = _trading_now_sec()
     if slot["send_err_cnt"] >= 5:
-        slot["done"] = True
+        _finalize_buy_slot_stop(slot, "done", stock_code=stock_code)
         slot["retry_exhausted"] = True
         _log("ERR 买单连续5次发单异常/失败, 停止重试防刷屏: {0}".format(stock_code))
 
@@ -2557,13 +3483,28 @@ def _should_stop_chase_on_zero_shares(stock_code, cash_budget, lim_px, max_cash_
     return False
 
 
+def _cap_rolling_fixed_shares(stock_code, max_aff_sh, rem_fixed):
+    """边卖边买按固定股数滚动分批买入时, 科创板防止尾单落入<200股无法买入死区"""
+    if rem_fixed <= 0 or max_aff_sh <= 0:
+        return 0
+    if _is_star_market(stock_code) and rem_fixed < 200:
+        return 0
+    if max_aff_sh >= rem_fixed:
+        return rem_fixed
+    if _is_star_market(stock_code):
+        if (rem_fixed - max_aff_sh) < 200:
+            adj = max_aff_sh - 200
+            return adj if adj >= 200 else 0
+    return max_aff_sh
+
+
 def _execute_open_direct_for_slot(ContextInfo, slot, stock_code, open_ref_px, limit_px, max_chase_pct,
                                   cash_budget, cash_ratio_arg, max_cash_cap, fixed_shares, hhmmss, tk, label,
-                                  theoretical_cap=None):
+                                  theoretical_cap=None, strict_no_pullback=False, rolling_rem_fixed=0):
     """共用的直买执行核心: 支持 09:26黄金+1.5%预埋(默认) / 09:30实时 / 保险B补追, 硬拦截 open_ref<=0 与一字涨停"""
     if slot["send_err_cnt"] >= 5:
         return False
-    if slot["send_err_cnt"] > 0 and (_trading_now_sec() - slot["last_err_ts"] < 2):
+    if slot["send_err_cnt"] > 0 and (_elapsed_sec_safe(slot, "last_err_ts", _trading_now_sec()) < 2):
         return False
 
     open_ref_px = _safe_pos_float(open_ref_px, 0.0)
@@ -2612,6 +3553,7 @@ def _execute_open_direct_for_slot(ContextInfo, slot, stock_code, open_ref_px, li
             slot["sent"] = True
             slot["sent_ts"] = _trading_now_sec()
             slot["committed_cash"] = _calc_order_commit_cash(shares, lim_px)
+            slot["committed_cash_gross"] = float(shares) * _round2(lim_px)
             slot["pre_buried"] = True
             slot["pre_bury_px"] = lim_px
             slot["pre_bury_shares"] = shares
@@ -2643,26 +3585,44 @@ def _execute_open_direct_for_slot(ContextInfo, slot, stock_code, open_ref_px, li
         return False
     max_ok_px = _round2(open_ref_px * (1.0 + max_chase_pct / 100.0))
     ask1 = _first_pos(tk.get("askPrice"), 0.0) or last_px
+    if strict_no_pullback and _is_sealed_zt(tk, eff_lim_cap):
+        if not slot["skip_warned"]:
+            slot["skip_warned"] = True
+            _log("边卖边买目标股已封死涨停, 停止追加买入: {0}".format(stock_code))
+        return False
     if ask1 > max_ok_px:
+        if strict_no_pullback:
+            if not slot["skip_warned"]:
+                slot["skip_warned"] = True
+                _log("边卖边买价格超追价上限(+{0:.1f}%: {1:.2f}>{2:.2f}), 停止追加买入: {3}".format(
+                    max_chase_pct, ask1, max_ok_px, stock_code))
+            return False
         lim_px = min(max_ok_px, _round2(eff_lim_cap)) if eff_lim_cap > 0.0 else max_ok_px
         shares, msg = _calc_buy_shares(stock_code, cash_budget, lim_px, cash_ratio_arg, max_cash_cap, fixed_shares)
+        if rolling_rem_fixed > 0 and fixed_shares == 0 and shares > 0:
+            shares = _cap_rolling_fixed_shares(stock_code, shares, rolling_rem_fixed)
         if shares <= 0:
             if not slot["skip_warned"]:
                 slot["skip_warned"] = True
                 _log("SKIP {0}: {1}".format(label, msg))
-            if slot["chase_mode"] and _should_stop_chase_on_zero_shares(
+            if (not slot.get("swap_in_progress")) and slot["chase_mode"] and _should_stop_chase_on_zero_shares(
                 stock_code, cash_budget, lim_px, max_cash_cap, fixed_shares, theoretical_cap
             ):
                 slot["done"] = True
             return False
         _log("急拉超+{0:.1f}%({1:.2f}>{2:.2f}), {3}挂上限等回踩 限价={4:.2f} 股数={5}".format(
             max_chase_pct, ask1, max_ok_px, label, lim_px, shares))
-        base_c = slot["filled_amt_acc"] if slot["chase_mode"] else 0.0
+        base_c = slot["swap_batch_amt_base"] + (slot["filled_amt_acc"] if slot["chase_mode"] else 0.0)
+        ord_tag = BUY_CHASE_TAG if slot.get("chase_mode") else BUY_TAG
         if _send_order(ContextInfo, True, stock_code, lim_px, shares,
-                       "09:30{0}超容忍挂等回踩(上限+{1:.1f}%)".format(label, max_chase_pct), tag=BUY_TAG):
+                       "09:30{0}超容忍挂等回踩(上限+{1:.1f}%)".format(label, max_chase_pct), tag=ord_tag):
             slot["sent"] = True
             slot["sent_ts"] = _trading_now_sec()
+            slot["sent_limit_px"] = lim_px
+            if (not slot["pre_buried"]) or slot["pre_bury_px"] <= 0.0:
+                slot["pre_bury_px"] = lim_px
             slot["committed_cash"] = base_c + _calc_order_commit_cash(shares, lim_px)
+            slot["committed_cash_gross"] = base_c + float(shares) * _round2(lim_px)
             return True
         _record_buy_send_err(slot, stock_code)
         return False
@@ -2672,23 +3632,30 @@ def _execute_open_direct_for_slot(ContextInfo, slot, stock_code, open_ref_px, li
     if eff_lim_cap > 0.0:
         lim_px = min(lim_px, _round2(eff_lim_cap))
     shares, msg = _calc_buy_shares(stock_code, cash_budget, lim_px, cash_ratio_arg, max_cash_cap, fixed_shares)
+    if rolling_rem_fixed > 0 and fixed_shares == 0 and shares > 0:
+        shares = _cap_rolling_fixed_shares(stock_code, shares, rolling_rem_fixed)
     if shares <= 0:
         if not slot["skip_warned"]:
             slot["skip_warned"] = True
             _log("SKIP {0}: {1}".format(label, msg))
-        if slot["chase_mode"] and _should_stop_chase_on_zero_shares(
+        if (not slot.get("swap_in_progress")) and slot["chase_mode"] and _should_stop_chase_on_zero_shares(
             stock_code, cash_budget, lim_px, max_cash_cap, fixed_shares, theoretical_cap
         ):
             slot["done"] = True
         return False
     _log("09:30{0} | ask1={1:.2f}<=上限{2:.2f} | 买入限价={3:.2f} 股数={4}".format(
         label, ask1, max_ok_px, lim_px, shares))
-    base_c = slot["filled_amt_acc"] if slot["chase_mode"] else 0.0
+    base_c = slot["swap_batch_amt_base"] + (slot["filled_amt_acc"] if slot["chase_mode"] else 0.0)
+    ord_tag = BUY_CHASE_TAG if slot.get("chase_mode") else BUY_TAG
     if _send_order(ContextInfo, True, stock_code, lim_px, shares,
-                   "09:30{0}笼子顶格扫入(ask1={1:.2f})".format(label, ask1), tag=BUY_TAG):
+                   "09:30{0}笼子顶格扫入(ask1={1:.2f})".format(label, ask1), tag=ord_tag):
         slot["sent"] = True
         slot["sent_ts"] = _trading_now_sec()
+        slot["sent_limit_px"] = lim_px
+        if (not slot["pre_buried"]) or slot["pre_bury_px"] <= 0.0:
+            slot["pre_bury_px"] = lim_px
         slot["committed_cash"] = base_c + _calc_order_commit_cash(shares, lim_px)
+        slot["committed_cash_gross"] = base_c + float(shares) * _round2(lim_px)
         return True
     _record_buy_send_err(slot, stock_code)
     return False
@@ -2711,13 +3678,11 @@ def _try_cancel_timeout_buy(ContextInfo, slot, code, cancel_hhmm, hhmmss, label)
             _log("[DRY_RUN演练超时撤单] {0} 已到{1}截止时间 {2}, 模拟撤单".format(code, label, cancel_hhmm))
         else:
             _log("{0}已过截止时间 {1}, 自动放弃未触发买单 {2}".format(label, cancel_hhmm, code))
-        slot["canceled"] = True
-        slot["chase_pending"] = False
+        _finalize_buy_slot_stop(slot, "canceled")
         return True
     if hhmmss >= 145700:
         _log("14:57收盘集合竞价禁撤期, 跳过买单超时撤单: {0}".format(code))
-        slot["canceled"] = True
-        slot["chase_pending"] = False
+        _finalize_buy_slot_stop(slot, "canceled", stock_code=code)
         return True
     if not _is_account_online(ContextInfo):
         return False
@@ -2738,15 +3703,18 @@ def _try_cancel_timeout_buy(ContextInfo, slot, code, cancel_hhmm, hhmmss, label)
         return False
     else:
         _log("{0}已过截止时间 {1}, 自动放弃未触发买单 {2}".format(label, cancel_hhmm, code))
-    slot["canceled"] = True
-    slot["chase_pending"] = False
+    _finalize_buy_slot_stop(slot, "canceled", stock_code=code)
     return True
 
 
 def _check_buy_single(ContextInfo, hhmmss, cancel_hhmm):
     slot = _get_buy_slot(BUY_CODE, is_basket=False)
     tk_buy = None
-    if BUY_MODE == "OPEN_DIRECT" and hhmmss >= 92530:
+    need_tick_now = (
+        (BUY_MODE == "OPEN_DIRECT" and hhmmss >= 92530)
+        or (BUY_MODE == "BREAKOUT" and hhmmss >= 93000)
+    )
+    if need_tick_now:
         if slot["sent"] or (not slot["done"] and not slot["canceled"] and not slot["chase_pending"]):
             ticks = _get_ticks_safe(ContextInfo, [BUY_CODE])
             tk_buy = _get_tick_dict(ticks, BUY_CODE)
@@ -2762,66 +3730,282 @@ def _check_buy_single(ContextInfo, hhmmss, cancel_hhmm):
     if hhmmss >= cancel_hhmm * 100:
         _try_cancel_timeout_buy(ContextInfo, slot, BUY_CODE, cancel_hhmm, hhmmss, "买入")
         return
-    if not _is_swap_cleared_and_settled(ContextInfo):
+
+    gate_open, fully_cleared, rolling_active = _evaluate_swap_gate(ContextInfo, hhmmss, BUY_CODE)
+    if not gate_open:
         return
     if BUY_MODE == "BREAKOUT" and hhmmss < 93000:
         return
 
-    avail = _get_avail_cash()
+    avail, avail_ok = _get_avail_cash_safe()
+    if avail_ok:
+        _G_STATE["last_avail_cash"] = avail
+
     if (not DRY_RUN) and _safe_pos_float(slot.get("retry_thaw_need"), 0.0) > 0.0:
         exp_thaw = slot["retry_thaw_need"]
         if slot["chase_mode"] and slot["chase_rem_budget"] > 0.0:
             exp_thaw = min(exp_thaw, slot["chase_rem_budget"])
         if BUY_MAX_CASH > 0.0:
             exp_thaw = min(exp_thaw, BUY_MAX_CASH)
-        eff_cr = BUY_CASH_RATIO if ((not slot["chase_mode"]) and BUY_FIXED_SHARES == 0 and BUY_CASH_RATIO > 0.0) else 1.0
+        eff_cr = BUY_CASH_RATIO if ((not slot["chase_mode"]) and (not slot.get("swap_in_progress")) and BUY_FIXED_SHARES == 0 and BUY_CASH_RATIO > 0.0) else 1.0
         if avail < (exp_thaw * 0.95) / eff_cr:
             now_tw = _trading_now_sec()
             if int(slot.get("retry_thaw_ts", 0)) == 0:
                 slot["retry_thaw_ts"] = now_tw
                 return
-            if now_tw - int(slot.get("retry_thaw_ts", 0)) < 5:
+            if _elapsed_sec_safe(slot, "retry_thaw_ts", now_tw) < 5:
                 return
         slot["retry_thaw_need"] = 0.0
         slot["retry_thaw_ts"] = 0
-    if not slot["chase_mode"]:
-        min_cash = _effective_min_cash()
-        if avail < min_cash:
-            if not _G_STATE["wait_cash_logged"]:
-                _G_STATE["wait_cash_logged"] = True
-                _log("等待资金到位: 可用资金={0:.2f} < 门槛 {1:.2f}, 暂不买入 {2}".format(
-                    avail, min_cash, BUY_CODE))
-            return
 
     tot_new, _, pos_ok = _get_pos_volumes_safe(BUY_CODE)
-    if (not DRY_RUN):
+    if not DRY_RUN:
         has_live_b, ord_ok1 = _has_order_with_statuses_safe(BUY_CODE, BUY_TAG, _ACTIVE_OR_UNKNOWN_STATUSES)
         has_any_b, ord_ok2 = _has_order_with_statuses_safe(BUY_CODE, BUY_TAG, _ACTIVE_OR_FILLED_STATUSES)
         if (not pos_ok) or (not ord_ok1) or (not ord_ok2):
             _log("WARN 查询柜台持仓/委托失败, 暂缓买单防重单: {0}".format(BUY_CODE))
             return
+        swap_cfg_active = (
+            BUY_SWAP_INCREMENTAL
+            and _has_swap_config()
+            and (rolling_active or _G_STATE.get("swap_saw_old_pos") or _G_STATE.get("swap_prior_sold_today"))
+        )
         if has_live_b:
             slot["sent"] = True
             slot["sent_ts"] = _trading_now_sec()
-            if slot["committed_cash"] <= 0.0:
-                slot["committed_cash"] = _inspect_live_buy_commit_cash(BUY_CODE, BUY_TAG)
+            rst = _inspect_buy_restart_state(BUY_CODE, BUY_TAG)
+            if rst["ok"]:
+                for k in rst["term_keys"]:
+                    slot["handled_oids"][k] = True
+                prior_sh = rst["prior_sh"]
+                prior_amt = rst["prior_amt"]
+                prior_cnt = rst["prior_batch_cnt"]
+                live_p_sh = rst["live_partial_sh"]
+                live_p_amt = rst["live_partial_amt"]
+                cm = rst["live_rem_commit"]
+                cm_g = rst["live_rem_gross"]
+                lpx_m = rst["live_lim_px"]
+                sh_m = rst["live_orig_sh"]
+                if prior_sh > 0 and tot_new > (prior_sh + live_p_sh):
+                    prior_sh = max(prior_sh, tot_new - live_p_sh)
+                if swap_cfg_active:
+                    slot["swap_in_progress"] = True
+                    if prior_sh > 0 or prior_amt > 0.0:
+                        slot["swap_filled_shares"] = prior_sh
+                        slot["swap_filled_amt"] = prior_amt
+                        slot["swap_batch_filled_base"] = prior_sh
+                        slot["swap_batch_amt_base"] = prior_amt
+                        slot["swap_batch_cnt"] = max(1, prior_cnt)
+                if rst["has_chase_tag"]:
+                    slot["chase_used"] = True
+                if rst["live_is_chase"] or ((not swap_cfg_active) and prior_sh > 0):
+                    slot["chase_used"] = True
+                    slot["chase_mode"] = True
+                    slot["pre_chase_filled"] = prior_sh
+                    slot["filled_amt_acc"] = 0.0 if swap_cfg_active else prior_amt
+                    slot["chase_rem_budget"] = live_p_amt + cm
+                    if BUY_FIXED_SHARES > 0:
+                        rem_f = max(0, int(BUY_FIXED_SHARES) - prior_sh)
+                        slot["chase_rem_fixed"] = min(rem_f, sh_m) if (swap_cfg_active and sh_m > 0) else rem_f
+                if slot["committed_cash"] <= 0.0:
+                    slot["committed_cash"] = prior_amt + live_p_amt + cm
+                    slot["committed_cash_gross"] = prior_amt + live_p_amt + cm_g
+                if slot["sent_limit_px"] <= 0.0 and lpx_m > 0.0:
+                    slot["sent_limit_px"] = lpx_m
+                    slot["pre_bury_px"] = lpx_m
+                if slot["pre_bury_shares"] <= 0 and sh_m > 0:
+                    slot["pre_bury_shares"] = sh_m
+                if slot["pre_bury_budget"] <= 0.0 and sh_m > 0 and lpx_m > 0.0:
+                    slot["pre_bury_budget"] = live_p_amt + cm
+            else:
+                cm, lpx_m, sh_m = _inspect_live_buy_order_meta(BUY_CODE, BUY_TAG)
+                if slot["committed_cash"] <= 0.0:
+                    slot["committed_cash"] = cm
+                    slot["committed_cash_gross"] = cm
+                if slot["sent_limit_px"] <= 0.0 and lpx_m > 0.0:
+                    slot["sent_limit_px"] = lpx_m
+                    slot["pre_bury_px"] = lpx_m
+                if slot["pre_bury_shares"] <= 0 and sh_m > 0:
+                    slot["pre_bury_shares"] = sh_m
+                if swap_cfg_active:
+                    slot["swap_in_progress"] = True
             _log("柜台防重单接管在途买单: {0} 已有活跃买入委托, 保留撤单与状态监测".format(BUY_CODE))
             return
-        if (not slot["chase_mode"]) and (has_any_b or tot_new > 0):
-            slot["sent"] = True
-            slot["done"] = True
-            _log("柜台防重单拦截: {0} 今日已有买入委托或已持仓".format(BUY_CODE))
-            return
+        if (not slot["chase_mode"]) and (not slot["swap_in_progress"]) and (has_any_b or tot_new > 0):
+            if swap_cfg_active and has_any_b:
+                rst = _inspect_buy_restart_state(BUY_CODE, BUY_TAG)
+                if not rst["ok"]:
+                    _log("WARN 查询柜台买入委托失败, 暂缓接管等待下秒重试: {0}".format(BUY_CODE))
+                    return
+                if rst["ok"]:
+                    for k in rst["term_keys"]:
+                        slot["handled_oids"][k] = True
+                    cum_sh_r = max(rst["prior_sh"], tot_new)
+                    pf_amt_r = rst["prior_amt"]
+                    slot["swap_filled_shares"] = cum_sh_r
+                    slot["swap_filled_amt"] = pf_amt_r
+                    slot["swap_batch_filled_base"] = cum_sh_r
+                    slot["swap_batch_amt_base"] = pf_amt_r
+                    slot["committed_cash"] = pf_amt_r
+                    slot["committed_cash_gross"] = pf_amt_r
+                    slot["swap_batch_cnt"] = max(1, rst["prior_batch_cnt"], int(slot.get("swap_batch_cnt", 0)))
+                    slot["swap_in_progress"] = True
+                    if rst["has_chase_tag"]:
+                        slot["chase_used"] = True
+            if not slot["swap_in_progress"]:
+                slot["sent"] = True
+                slot["done"] = True
+                _log("柜台防重单拦截: {0} 今日已有买入委托或已持仓".format(BUY_CODE))
+                return
+
+    is_swap_rolling = rolling_active or bool(slot.get("swap_in_progress"))
+    if is_swap_rolling and int(slot.get("swap_batch_cnt", 0)) >= 8:
+        slot["done"] = True
+        _log("边卖边买已达单日最大8批上限, 停止滚动加仓: {0}".format(BUY_CODE))
+        return
+
+    cum_filled_sh = int(slot.get("swap_filled_shares", 0))
+    cum_filled_amt = _safe_nonneg_float(slot.get("swap_filled_amt"), 0.0)
+    if (not slot["chase_mode"]) and is_swap_rolling and BUY_FIXED_SHARES > 0 and (
+        cum_filled_sh >= int(BUY_FIXED_SHARES)
+        or (_is_star_market(BUY_CODE) and cum_filled_sh > 0 and (int(BUY_FIXED_SHARES) - cum_filled_sh) < 200)
+    ):
+        slot["done"] = True
+        _log("边卖边买已买满指定股数 {0}股(或科创板尾数不足200股), 停止滚动加仓: {1}".format(cum_filled_sh, BUY_CODE))
+        return
+
+    eff_avail_now = max(0.0, avail - _safe_nonneg_float(slot.get("dry_swap_spent"), 0.0)) if DRY_RUN else avail
+    total_pool = avail if DRY_RUN else (avail + cum_filled_amt)
+    allowed_tot = total_pool * BUY_CASH_RATIO
+    if BUY_MAX_CASH > 0.0:
+        allowed_tot = min(allowed_tot, BUY_MAX_CASH)
+    spent_base = _safe_nonneg_float(slot.get("dry_swap_spent"), 0.0) if DRY_RUN else cum_filled_amt
+    raw_rem_budget = max(0.0, allowed_tot - spent_base)
+    rem_max_cash = max(0.0, BUY_MAX_CASH - spent_base) if BUY_MAX_CASH > 0.0 else 0.0
+    if (not slot["chase_mode"]) and is_swap_rolling and BUY_MAX_CASH > 0.0 and rem_max_cash < 100.0:
+        slot["done"] = True
+        _log("边卖边买已用满上限BUY_MAX_CASH={0:.2f}, 停止滚动加仓: {1}".format(BUY_MAX_CASH, BUY_CODE))
+        return
+    rolling_rem_fixed = max(0, int(BUY_FIXED_SHARES) - cum_filled_sh) if (is_swap_rolling and BUY_FIXED_SHARES > 0) else 0
+
+    if (not slot["chase_mode"]):
+        if rolling_active:
+            # 旧仓尚未清零时的边卖边买门槛:
+            # 1) 尚未买过任何批次时, 必须真实回笼增量资金 >= BUY_SWAP_MIN_SLICE_CASH (防期初闲置资金抢买)
+            # 2) 单批可用或待配预算 >= 门槛(含BUY_CASH_RATIO折算), 防止碎单
+            if int(slot.get("swap_batch_cnt", 0)) == 0:
+                init_bought_s = _safe_nonneg_float(_G_STATE.get("init_prior_bought_amt"), 0.0) + _safe_nonneg_float(_G_STATE.get("init_live_buy_commit"), 0.0)
+                cur_pool_s = eff_avail_now if DRY_RUN else (eff_avail_now + cum_filled_amt)
+                new_proceeds = (cur_pool_s - (_G_STATE["init_avail_cash"] + init_bought_s)) + _safe_nonneg_float(_G_STATE.get("init_prior_sold_amt"), 0.0)
+                if new_proceeds < BUY_SWAP_MIN_SLICE_CASH - 1e-6:
+                    if not _G_STATE["wait_swap_logged"]:
+                        _G_STATE["wait_swap_logged"] = True
+                        _log("边卖边买等待首笔回笼资金>=门槛{0:.2f}(当前回笼={1:.2f}): {2}".format(
+                            BUY_SWAP_MIN_SLICE_CASH, max(0.0, new_proceeds), BUY_CODE))
+                    return
+            ratio_adj = BUY_CASH_RATIO if BUY_CASH_RATIO >= 0.95 else 0.995
+            slice_gate = BUY_SWAP_MIN_SLICE_CASH * ratio_adj
+            if BUY_MAX_CASH > 0.0:
+                slice_gate = min(slice_gate, BUY_MAX_CASH * 0.95)
+            if BUY_FIXED_SHARES == 0 and (raw_rem_budget < slice_gate - 1e-6 or eff_avail_now < slice_gate - 1e-6):
+                return
+            if BUY_FIXED_SHARES > 0 and eff_avail_now < BUY_SWAP_MIN_SLICE_CASH - 1e-6:
+                return
+            slot["swap_in_progress"] = True
+        elif slot.get("swap_in_progress") and fully_cleared:
+            # 旧仓刚刚全部清零后的最后一笔收尾门槛
+            ratio_adj = BUY_CASH_RATIO if BUY_CASH_RATIO >= 0.95 else 0.995
+            final_gate = min(BUY_SWAP_MIN_SLICE_CASH, 5000.0) * ratio_adj
+            if BUY_MAX_CASH > 0.0:
+                final_gate = min(final_gate, BUY_MAX_CASH * 0.95)
+            if (BUY_FIXED_SHARES == 0 and (raw_rem_budget < final_gate - 1e-6 or eff_avail_now < final_gate - 1e-6)) or (
+                BUY_FIXED_SHARES > 0 and eff_avail_now < 100.0
+            ):
+                slot["done"] = True
+                _log("[SWAP_MS] 旧仓清零后余款({0:.2f})低于收尾门槛({1:.2f}), 锁定换仓完成: {2}".format(
+                    min(raw_rem_budget, eff_avail_now), final_gate, BUY_CODE))
+                return
+        else:
+            min_cash = _effective_min_cash()
+            if avail < min_cash:
+                if not _G_STATE["wait_cash_logged"]:
+                    _G_STATE["wait_cash_logged"] = True
+                    _log("等待资金到位: 可用资金={0:.2f} < 门槛 {1:.2f}, 暂不买入 {2}".format(
+                        avail, min_cash, BUY_CODE))
+                return
 
     if BUY_MODE == "OPEN_DIRECT":
         if slot["chase_mode"]:
             eff_avail = min(avail, slot["chase_rem_budget"]) if slot["chase_rem_budget"] > 0.0 else avail
-            eff_max_c = max(0.0, BUY_MAX_CASH - slot["filled_amt_acc"]) if BUY_MAX_CASH > 0.0 else 0.0
-            _execute_open_direct_for_slot(
+            eff_max_c = max(0.0, BUY_MAX_CASH - (slot["swap_batch_amt_base"] + slot["filled_amt_acc"])) if BUY_MAX_CASH > 0.0 else 0.0
+            if BUY_MAX_CASH > 0.0 and eff_max_c < 100.0:
+                if is_swap_rolling:
+                    _complete_buy_batch_or_finish(slot, BUY_CODE, tot_new, _trading_now_sec(), is_basket=False)
+                else:
+                    slot["done"] = True
+                return
+            ch_fixed = 0 if is_swap_rolling else slot["chase_rem_fixed"]
+            ch_roll_fixed = slot["chase_rem_fixed"] if (is_swap_rolling and BUY_FIXED_SHARES > 0) else 0
+            ok_ch = _execute_open_direct_for_slot(
                 ContextInfo, slot, BUY_CODE, BUY_OPEN_REF_PX, BUY_LIMIT_PX,
-                BUY_OPEN_MAX_CHASE_PCT, eff_avail, 1.0, eff_max_c, slot["chase_rem_fixed"], hhmmss, tk_buy, "双保险补追",
-                theoretical_cap=slot["chase_rem_budget"]
+                BUY_OPEN_MAX_CHASE_PCT, eff_avail, 1.0, eff_max_c, ch_fixed, hhmmss, tk_buy, "双保险补追",
+                theoretical_cap=slot["chase_rem_budget"],
+                strict_no_pullback=is_swap_rolling, rolling_rem_fixed=ch_roll_fixed
             )
+            if (not ok_ch) and is_swap_rolling and isinstance(tk_buy, dict):
+                lim_ch = _calc_cage_buy_px(tk_buy, BUY_LIMIT_PX)
+                if _should_stop_chase_on_zero_shares(BUY_CODE, eff_avail, lim_ch, eff_max_c, ch_fixed, slot["chase_rem_budget"]):
+                    _complete_buy_batch_or_finish(slot, BUY_CODE, tot_new, _trading_now_sec(), is_basket=False)
+                elif BUY_FIXED_SHARES > 0 and BUY_OPEN_REF_PX > 0.0 and slot["send_err_cnt"] < 5 and (
+                    slot["send_err_cnt"] == 0 or (_elapsed_sec_safe(slot, "last_err_ts", _trading_now_sec()) >= 2)
+                ):
+                    eff_lim_od = _safe_pos_float(BUY_LIMIT_PX, 0.0)
+                    if eff_lim_od <= 0.0:
+                        lc_od = _safe_pos_float(tk_buy.get("lastClose"), 0.0)
+                        if lc_od > 0.0:
+                            eff_lim_od = _calc_zt_px(BUY_CODE, lc_od)
+                    ask1_od = _first_pos(tk_buy.get("askPrice"), 0.0) or _safe_pos_float(tk_buy.get("lastPrice"), 0.0)
+                    max_ok_od = _round2(BUY_OPEN_REF_PX * (1.0 + BUY_OPEN_MAX_CHASE_PCT / 100.0))
+                    if ask1_od > 0.0 and ask1_od <= max_ok_od and (not _is_sealed_zt(tk_buy, eff_lim_od)):
+                        _complete_buy_batch_or_finish(slot, BUY_CODE, tot_new, _trading_now_sec(), is_basket=False)
+        elif is_swap_rolling:
+            if not isinstance(tk_buy, dict):
+                return
+            est_px = _first_pos(tk_buy.get("askPrice"), 0.0) or _safe_pos_float(tk_buy.get("lastPrice"), 0.0)
+            if est_px <= 0.0:
+                return
+            if BUY_MAX_CASH > 0.0 and rem_max_cash < 100.0:
+                slot["done"] = True
+                return
+            cap_arg = raw_rem_budget if BUY_FIXED_SHARES == 0 else rem_max_cash
+            if BUY_FIXED_SHARES > 0 and BUY_MAX_CASH > 0.0:
+                cap_arg = rem_max_cash
+            ok_od = _execute_open_direct_for_slot(
+                ContextInfo, slot, BUY_CODE, BUY_OPEN_REF_PX, BUY_LIMIT_PX,
+                BUY_OPEN_MAX_CHASE_PCT, eff_avail_now, 1.0, cap_arg, 0, hhmmss, tk_buy,
+                "边卖边买#{0}".format(int(slot.get("swap_batch_cnt", 0)) + 1),
+                strict_no_pullback=True, rolling_rem_fixed=rolling_rem_fixed
+            )
+            if ok_od:
+                slot["pre_bury_shares"] = 0
+                slot["pre_bury_budget"] = 0.0
+                if fully_cleared:
+                    slot["swap_final_sent"] = True
+                if DRY_RUN:
+                    slot["swap_batch_cnt"] = int(slot.get("swap_batch_cnt", 0)) + 1
+                    slot["dry_swap_spent"] = _safe_nonneg_float(slot.get("dry_swap_spent"), 0.0) + _safe_nonneg_float(slot.get("committed_cash"), 0.0)
+                    slot["committed_cash"] = 0.0
+                    slot["committed_cash_gross"] = 0.0
+                    slot["sent"] = False
+                    if fully_cleared:
+                        slot["done"] = True
+            elif fully_cleared and slot.get("swap_in_progress"):
+                lim_chk = _calc_cage_buy_px(tk_buy, BUY_LIMIT_PX)
+                sh_chk, _ = _calc_buy_shares(BUY_CODE, eff_avail_now, lim_chk, 1.0, cap_arg, 0)
+                if rolling_rem_fixed > 0 and sh_chk > 0:
+                    sh_chk = _cap_rolling_fixed_shares(BUY_CODE, sh_chk, rolling_rem_fixed)
+                if sh_chk <= 0:
+                    slot["done"] = True
         else:
             _execute_open_direct_for_slot(
                 ContextInfo, slot, BUY_CODE, BUY_OPEN_REF_PX, BUY_LIMIT_PX,
@@ -2830,21 +4014,23 @@ def _check_buy_single(ContextInfo, hhmmss, cancel_hhmm):
     elif BUY_MODE == "BREAKOUT":
         if slot["send_err_cnt"] >= 5:
             return
-        if slot["send_err_cnt"] > 0 and (_trading_now_sec() - slot["last_err_ts"] < 2):
+        if slot["send_err_cnt"] > 0 and (_elapsed_sec_safe(slot, "last_err_ts", _trading_now_sec()) < 2):
             return
         if BUY_TRIGGER_PX <= 0.0:
             if not slot["ref_warned"]:
                 slot["ref_warned"] = True
                 _log("SKIP BREAKOUT {0}: BUY_TRIGGER_PX<=0 无效".format(BUY_CODE))
             return
-        ticks = _get_ticks_safe(ContextInfo, [BUY_CODE])
-        tk = _get_tick_dict(ticks, BUY_CODE)
+        tk = tk_buy
         if not tk:
-            return
-        if not _is_tick_fresh_today(tk, TRADE_DATE):
-            _warn_stale_tick_once(BUY_CODE, tk)
-            return
-        _check_clock_drift(tk, TRADE_DATE)
+            ticks = _get_ticks_safe(ContextInfo, [BUY_CODE])
+            tk = _get_tick_dict(ticks, BUY_CODE)
+            if not tk:
+                return
+            if not _is_tick_fresh_today(tk, TRADE_DATE):
+                _warn_stale_tick_once(BUY_CODE, tk)
+                return
+            _check_clock_drift(tk, TRADE_DATE)
         last_px = _safe_pos_float(tk.get("lastPrice"), 0.0)
         if last_px <= 0.0:
             return
@@ -2854,23 +4040,125 @@ def _check_buy_single(ContextInfo, hhmmss, cancel_hhmm):
                 lc = _safe_pos_float(tk.get("lastClose"), 0.0)
                 if lc > 0.0:
                     eff_lim = _calc_zt_px(BUY_CODE, lc)
-            cage_px = _calc_cage_buy_px(tk, eff_lim)
-            shares, msg = _calc_buy_shares(BUY_CODE, avail, cage_px, BUY_CASH_RATIO, BUY_MAX_CASH, BUY_FIXED_SHARES)
-            if shares <= 0:
+            if is_swap_rolling and _is_sealed_zt(tk, eff_lim):
                 if not slot["skip_warned"]:
                     slot["skip_warned"] = True
-                    _log("SKIP BREAKOUT {0}: {1}".format(BUY_CODE, msg))
+                    _log("边卖边买突破标的已封死涨停, 停止追加买入: {0}".format(BUY_CODE))
                 return
-            _log("突破触发! {0} last={1:.2f}>={2:.2f} | 可用={3:.2f} 笼子顶格买价={4:.2f} 股数={5}".format(
-                BUY_CODE, last_px, BUY_TRIGGER_PX, avail, cage_px, shares))
-            if _send_order(ContextInfo, True, BUY_CODE, cage_px, shares,
-                           "盘中突破2%笼子顶格扫板 last={0:.2f}>={1:.2f}".format(last_px, BUY_TRIGGER_PX),
-                           tag=BUY_TAG):
-                slot["sent"] = True
-                slot["sent_ts"] = _trading_now_sec()
-                slot["committed_cash"] = _calc_order_commit_cash(shares, cage_px)
+            cage_px = _calc_cage_buy_px(tk, eff_lim)
+            if slot["chase_mode"]:
+                eff_avail = min(avail, slot["chase_rem_budget"]) if slot["chase_rem_budget"] > 0.0 else avail
+                eff_max_c = max(0.0, BUY_MAX_CASH - (slot["swap_batch_amt_base"] + slot["filled_amt_acc"])) if BUY_MAX_CASH > 0.0 else 0.0
+                if BUY_MAX_CASH > 0.0 and eff_max_c < 100.0:
+                    if is_swap_rolling:
+                        _complete_buy_batch_or_finish(slot, BUY_CODE, tot_new, _trading_now_sec(), is_basket=False)
+                    else:
+                        slot["done"] = True
+                    return
+                ch_fixed_bk = 0 if is_swap_rolling else slot["chase_rem_fixed"]
+                shares, msg = _calc_buy_shares(BUY_CODE, eff_avail, cage_px, 1.0, eff_max_c, ch_fixed_bk)
+                if is_swap_rolling and BUY_FIXED_SHARES > 0 and shares > 0:
+                    shares = _cap_rolling_fixed_shares(BUY_CODE, shares, slot["chase_rem_fixed"])
+                if shares <= 0:
+                    if not slot["skip_warned"]:
+                        slot["skip_warned"] = True
+                        _log("SKIP 突破补追 {0}: {1}".format(BUY_CODE, msg))
+                    if _should_stop_chase_on_zero_shares(
+                        BUY_CODE, eff_avail, cage_px, eff_max_c, ch_fixed_bk, slot["chase_rem_budget"]
+                    ):
+                        if is_swap_rolling:
+                            _complete_buy_batch_or_finish(slot, BUY_CODE, tot_new, _trading_now_sec(), is_basket=False)
+                        else:
+                            slot["done"] = True
+                    elif is_swap_rolling and BUY_FIXED_SHARES > 0:
+                        _complete_buy_batch_or_finish(slot, BUY_CODE, tot_new, _trading_now_sec(), is_basket=False)
+                    return
+                ask1_now = _first_pos(tk.get("askPrice"), 0.0) or last_px
+                _log("突破补追触发! {0} last={1:.2f}>={2:.2f} ask1={3:.2f} | 笼子买价={4:.2f} 股数={5}".format(
+                    BUY_CODE, last_px, BUY_TRIGGER_PX, ask1_now, cage_px, shares))
+                base_c = slot["swap_batch_amt_base"] + slot["filled_amt_acc"]
+                if _send_order(ContextInfo, True, BUY_CODE, cage_px, shares,
+                               "突破穿价单次补追(ask1={0:.2f}>原限价{1:.2f})".format(ask1_now, slot["sent_limit_px"]),
+                               tag=BUY_CHASE_TAG):
+                    slot["sent"] = True
+                    slot["sent_ts"] = _trading_now_sec()
+                    slot["sent_limit_px"] = cage_px
+                    slot["pre_bury_px"] = cage_px
+                    slot["limit_px"] = eff_lim
+                    slot["committed_cash"] = base_c + _calc_order_commit_cash(shares, cage_px)
+                    slot["committed_cash_gross"] = base_c + float(shares) * _round2(cage_px)
+                else:
+                    _record_buy_send_err(slot, BUY_CODE)
+            elif is_swap_rolling:
+                if BUY_MAX_CASH > 0.0 and rem_max_cash < 100.0:
+                    slot["done"] = True
+                    return
+                cap_arg = raw_rem_budget if BUY_FIXED_SHARES == 0 else rem_max_cash
+                shares, msg = _calc_buy_shares(BUY_CODE, eff_avail_now, cage_px, 1.0, cap_arg, 0)
+                if rolling_rem_fixed > 0 and shares > 0:
+                    shares = _cap_rolling_fixed_shares(BUY_CODE, shares, rolling_rem_fixed)
+                if shares <= 0:
+                    if not slot["skip_warned"]:
+                        slot["skip_warned"] = True
+                        _log("SKIP 边卖边买BREAKOUT {0}: {1}".format(BUY_CODE, msg))
+                    if fully_cleared and slot.get("swap_in_progress"):
+                        slot["done"] = True
+                    return
+                bnum = int(slot.get("swap_batch_cnt", 0)) + 1
+                _log("边卖边买突破触发#{0}! {1} last={2:.2f}>={3:.2f} | 可用={4:.2f} 笼子买价={5:.2f} 股数={6}".format(
+                    bnum, BUY_CODE, last_px, BUY_TRIGGER_PX, eff_avail_now, cage_px, shares))
+                eff_b_bk = min(eff_avail_now, cap_arg) if cap_arg > 0.0 else eff_avail_now
+                if _send_order(ContextInfo, True, BUY_CODE, cage_px, shares,
+                               "边卖边买#{0}盘中突破2%笼子扫板 last={1:.2f}>={2:.2f}".format(bnum, last_px, BUY_TRIGGER_PX),
+                               tag=BUY_TAG):
+                    slot["sent"] = True
+                    slot["sent_ts"] = _trading_now_sec()
+                    slot["sent_limit_px"] = cage_px
+                    slot["pre_bury_px"] = cage_px
+                    slot["pre_bury_shares"] = shares
+                    slot["pre_bury_budget"] = eff_b_bk
+                    slot["limit_px"] = eff_lim
+                    slot["committed_cash"] = slot["swap_batch_amt_base"] + _calc_order_commit_cash(shares, cage_px)
+                    slot["committed_cash_gross"] = slot["swap_batch_amt_base"] + float(shares) * _round2(cage_px)
+                    if fully_cleared:
+                        slot["swap_final_sent"] = True
+                    if DRY_RUN:
+                        slot["swap_batch_cnt"] = bnum
+                        slot["dry_swap_spent"] = _safe_nonneg_float(slot.get("dry_swap_spent"), 0.0) + float(shares) * cage_px
+                        slot["committed_cash"] = 0.0
+                        slot["committed_cash_gross"] = 0.0
+                        slot["sent"] = False
+                        if fully_cleared:
+                            slot["done"] = True
+                else:
+                    _record_buy_send_err(slot, BUY_CODE)
             else:
-                _record_buy_send_err(slot, BUY_CODE)
+                shares, msg = _calc_buy_shares(BUY_CODE, avail, cage_px, BUY_CASH_RATIO, BUY_MAX_CASH, BUY_FIXED_SHARES)
+                if shares <= 0:
+                    if not slot["skip_warned"]:
+                        slot["skip_warned"] = True
+                        _log("SKIP BREAKOUT {0}: {1}".format(BUY_CODE, msg))
+                    return
+                eff_cr_bk = 1.0 if BUY_FIXED_SHARES > 0 else min(1.0, _safe_pos_float(BUY_CASH_RATIO, 1.0))
+                eff_budget_bk = _safe_pos_float(avail, 0.0) * eff_cr_bk
+                if _safe_pos_float(BUY_MAX_CASH, 0.0) > 0.0:
+                    eff_budget_bk = min(eff_budget_bk, _safe_pos_float(BUY_MAX_CASH, 0.0))
+                _log("突破触发! {0} last={1:.2f}>={2:.2f} | 可用={3:.2f} 笼子顶格买价={4:.2f} 股数={5}".format(
+                    BUY_CODE, last_px, BUY_TRIGGER_PX, avail, cage_px, shares))
+                if _send_order(ContextInfo, True, BUY_CODE, cage_px, shares,
+                               "盘中突破2%笼子顶格扫板 last={0:.2f}>={1:.2f}".format(last_px, BUY_TRIGGER_PX),
+                               tag=BUY_TAG):
+                    slot["sent"] = True
+                    slot["sent_ts"] = _trading_now_sec()
+                    slot["sent_limit_px"] = cage_px
+                    slot["pre_bury_px"] = cage_px
+                    slot["pre_bury_shares"] = shares
+                    slot["pre_bury_budget"] = eff_budget_bk
+                    slot["limit_px"] = eff_lim
+                    slot["committed_cash"] = _calc_order_commit_cash(shares, cage_px)
+                    slot["committed_cash_gross"] = float(shares) * _round2(cage_px)
+                else:
+                    _record_buy_send_err(slot, BUY_CODE)
 
 
 def _check_buy_basket(ContextInfo, hhmmss, cancel_hhmm):
@@ -2902,9 +4190,26 @@ def _check_buy_basket(ContextInfo, hhmmss, cancel_hhmm):
 
     if hhmmss >= cancel_hhmm * 100:
         return
-    if not _is_swap_cleared_and_settled(ContextInfo):
+    gate_open_b, fully_cleared_b, rolling_b = _evaluate_swap_gate(ContextInfo, hhmmss, None)
+    if not gate_open_b:
         return
     if (not BUY_OPEN_PRE_BURY) and hhmmss < 93000:
+        return
+    has_prior_basket_swap = False
+    if BUY_SWAP_INCREMENTAL and _has_swap_config() and (_G_STATE.get("swap_saw_old_pos") or _G_STATE.get("swap_prior_sold_today")):
+        if any(_get_buy_slot(c, is_basket=True).get("swap_in_progress") for c in codes):
+            has_prior_basket_swap = True
+        elif not DRY_RUN:
+            for c_chk in codes:
+                has_ab_chk, ok_ab_chk = _has_order_with_statuses_safe(c_chk, BUY_TAG, _ACTIVE_OR_FILLED_STATUSES)
+                if not ok_ab_chk:
+                    _log("WARN 查询柜台篮子换仓状态失败, 暂缓买入等待下秒重试: {0}".format(c_chk))
+                    return
+                if has_ab_chk:
+                    has_prior_basket_swap = True
+                    break
+    if rolling_b or has_prior_basket_swap:
+        _check_buy_basket_rolling(ContextInfo, codes, ticks, hhmmss, fully_cleared_b, rolling_b)
         return
 
     rem_legs = 0
@@ -2918,21 +4223,62 @@ def _check_buy_basket(ContextInfo, hhmmss, cancel_hhmm):
                 _log("WARN 查询柜台持仓/委托失败, 暂缓篮子买入防重单: {0}".format(code))
                 return
             if has_live_b:
+                rst = _inspect_buy_restart_state(code, BUY_TAG)
+                if not rst["ok"]:
+                    ok_pf, _pf_sh, pf_amt, _pf_tks = _inspect_buy_filled_progress(code, BUY_TAG)
+                    if not ok_pf:
+                        _log("WARN 查询柜台在途买单明细失败, 暂缓篮子接管等待下秒重试: {0}".format(code))
+                        return
+                else:
+                    ok_pf, pf_amt = True, 0.0
                 slot["sent"] = True
                 slot["sent_ts"] = _trading_now_sec()
-                if slot["committed_cash"] <= 0.0:
-                    slot["committed_cash"] = _inspect_live_buy_commit_cash(code, BUY_TAG)
-                ok_pf, _pf_sh, pf_amt, _pf_tks = _inspect_buy_filled_progress(code, BUY_TAG)
-                if ok_pf and pf_amt > 0.0:
-                    slot["pre_filled_amt"] = pf_amt
-                _log("柜台防重单接管篮子在途买单: {0} 已有活跃委托".format(code))
-            elif (not slot["chase_mode"]) and (has_any_b or tot_new > 0):
-                slot["sent"] = True
-                slot["done"] = True
-                if has_any_b:
-                    ok_pf, _pf_sh, pf_amt, _pf_tks = _inspect_buy_filled_progress(code, BUY_TAG)
+                if rst["ok"]:
+                    for k in rst["term_keys"]:
+                        slot["handled_oids"][k] = True
+                    if slot["committed_cash"] <= 0.0:
+                        slot["committed_cash"] = rst["live_rem_commit"]
+                        slot["committed_cash_gross"] = rst["live_rem_gross"]
+                    pf_tot_b = rst["prior_amt"] + rst["live_partial_amt"]
+                    if pf_tot_b > 0.0:
+                        slot["pre_filled_amt"] = pf_tot_b
+                        slot["pre_filled_reconciled"] = 0.0
+                    if slot["sent_limit_px"] <= 0.0 and rst["live_lim_px"] > 0.0:
+                        slot["sent_limit_px"] = rst["live_lim_px"]
+                        slot["pre_bury_px"] = rst["live_lim_px"]
+                    if slot["pre_bury_shares"] <= 0 and rst["live_orig_sh"] > 0:
+                        slot["pre_bury_shares"] = rst["live_orig_sh"]
+                    if slot["pre_bury_budget"] <= 0.0 and rst["live_orig_sh"] > 0 and rst["live_lim_px"] > 0.0:
+                        slot["pre_bury_budget"] = rst["live_partial_amt"] + rst["live_rem_commit"]
+                    if rst["has_chase_tag"]:
+                        slot["chase_used"] = True
+                    if rst["live_is_chase"]:
+                        slot["chase_used"] = True
+                        slot["chase_mode"] = True
+                        slot["pre_chase_filled"] = rst["prior_sh"]
+                        slot["filled_amt_acc"] = 0.0
+                        slot["chase_rem_budget"] = rst["live_partial_amt"] + rst["live_rem_commit"]
+                else:
+                    if slot["committed_cash"] <= 0.0:
+                        slot["committed_cash"] = _inspect_live_buy_commit_cash(code, BUY_TAG)
+                        slot["committed_cash_gross"] = slot["committed_cash"]
                     if ok_pf and pf_amt > 0.0:
                         slot["pre_filled_amt"] = pf_amt
+                        slot["pre_filled_reconciled"] = 0.0
+                _log("柜台防重单接管篮子在途买单: {0} 已有活跃委托".format(code))
+            elif (not slot["chase_mode"]) and (has_any_b or tot_new > 0):
+                if has_any_b:
+                    ok_pf, _pf_sh, pf_amt, pf_tks = _inspect_buy_filled_progress(code, BUY_TAG)
+                    if not ok_pf:
+                        _log("WARN 查询柜台已成金额失败, 暂缓篮子防重单锁定等待下秒重试: {0}".format(code))
+                        return
+                    if pf_amt > 0.0:
+                        slot["pre_filled_amt"] = pf_amt
+                        slot["pre_filled_reconciled"] = 0.0
+                    for k_b in pf_tks:
+                        slot["handled_oids"][k_b] = True
+                slot["sent"] = True
+                slot["done"] = True
                 _log("柜台防重单拦截(篮子): {0} 今日已有买入委托或已持仓".format(code))
         if not (slot["sent"] or slot["done"] or slot["canceled"] or slot["chase_pending"] or slot["chase_mode"]):
             rem_legs += 1
@@ -2942,7 +4288,7 @@ def _check_buy_basket(ContextInfo, hhmmss, cancel_hhmm):
         any_live_zero = False
         for c in codes:
             sl_a = _get_buy_slot(c, is_basket=True)
-            if (sl_a["sent"] or sl_a["chase_pending"] or sl_a["chase_mode"]) and (not sl_a["canceled"]):
+            if (sl_a["sent"] or sl_a["chase_pending"] or sl_a["chase_mode"] or sl_a["done"]) and (not sl_a["canceled"]):
                 cc_a = _safe_nonneg_float(sl_a.get("committed_cash"), 0.0)
                 if cc_a <= 0.0 and (not sl_a["done"]):
                     any_live_zero = True
@@ -2981,7 +4327,7 @@ def _check_buy_basket(ContextInfo, hhmmss, cancel_hhmm):
                         if int(sl_t.get("retry_thaw_ts", 0)) == 0:
                             sl_t["retry_thaw_ts"] = now_tb
                             waiting_any = True
-                        elif now_tb - int(sl_t.get("retry_thaw_ts", 0)) < 5:
+                        elif _elapsed_sec_safe(sl_t, "retry_thaw_ts", now_tb) < 5:
                             waiting_any = True
                     if waiting_any:
                         return
@@ -2997,7 +4343,7 @@ def _check_buy_basket(ContextInfo, hhmmss, cancel_hhmm):
         already_committed = 0.0
         pre_filled_sum = 0.0
         for os_slot in _G_STATE["buy_basket"].values():
-            if (os_slot["sent"] or os_slot["chase_pending"] or os_slot["chase_mode"]) and (not os_slot["canceled"]):
+            if (os_slot["sent"] or os_slot["chase_pending"] or os_slot["chase_mode"] or os_slot["done"]) and (not os_slot["canceled"]):
                 already_committed += _safe_nonneg_float(os_slot.get("committed_cash"), 0.0)
                 pre_filled_sum += _safe_nonneg_float(os_slot.get("pre_filled_amt"), 0.0)
         if _G_STATE["basket_ref_avail"] <= 0.0:
@@ -3023,7 +4369,7 @@ def _check_buy_basket(ContextInfo, hhmmss, cancel_hhmm):
         cur_avail = _get_avail_cash()
         other_committed = 0.0
         for oc, os_slot in _G_STATE["buy_basket"].items():
-            if oc != code and (os_slot["sent"] or os_slot["chase_pending"] or os_slot["chase_mode"]) and (not os_slot["canceled"]):
+            if oc != code and (os_slot["sent"] or os_slot["chase_pending"] or os_slot["chase_mode"] or os_slot["done"]) and (not os_slot["canceled"]):
                 other_committed += _safe_nonneg_float(os_slot.get("committed_cash"), 0.0)
         ref_avail = _G_STATE["basket_ref_avail"] if _G_STATE["basket_ref_avail"] > 0.0 else cur_avail
         async_avail = max(0.0, ref_avail - other_committed)
@@ -3034,7 +4380,7 @@ def _check_buy_basket(ContextInfo, hhmmss, cancel_hhmm):
                 if int(slot.get("retry_thaw_ts", 0)) == 0:
                     slot["retry_thaw_ts"] = now_tb
                     continue
-                if now_tb - int(slot.get("retry_thaw_ts", 0)) < 5:
+                if _elapsed_sec_safe(slot, "retry_thaw_ts", now_tb) < 5:
                     continue
             slot["retry_thaw_need"] = 0.0
             slot["retry_thaw_ts"] = 0
@@ -3056,6 +4402,738 @@ def _check_buy_basket(ContextInfo, hhmmss, cancel_hhmm):
             eff_cash, 1.0, leg_cap, 0, hhmmss, tk, "反攻篮子",
             theoretical_cap=leg_cap
         )
+
+
+def _check_buy_basket_rolling(ContextInfo, codes, ticks, hhmmss, fully_cleared, rolling_active):
+    """v2.4 边卖边买篮子滚动追加模式: 非重叠腿按1/N等权随回笼资金滚动买入, 重叠腿严格等旧仓清零"""
+    if hhmmss < 93000:
+        return
+    for code_pre in codes:
+        sl_pre = _get_buy_slot(code_pre, is_basket=True)
+        if sl_pre["done"] or sl_pre["canceled"] or (not (sl_pre["sent"] or sl_pre["chase_pending"])):
+            _reset_buy_cash_freeze_state(sl_pre)
+
+    avail, frozen_q, avail_ok = _get_avail_and_frozen_safe()
+    if avail_ok:
+        _G_STATE["last_avail_cash"] = avail
+
+    has_any_pending_frz = any(
+        _get_buy_slot(c_p, is_basket=True).get("cash_freeze_pending")
+        and (not _get_buy_slot(c_p, is_basket=True).get("done"))
+        and (not _get_buy_slot(c_p, is_basket=True).get("canceled"))
+        for c_p in codes
+    )
+    cur_sold_tot = 0.0
+    sold_tot_ok = False
+    rem_frz_q = None
+    now_dt_frz = datetime.now()
+    known_nonpend_frz = 0.0
+    other_ord_frz = 0.0
+    known_pi_slack = 0.0
+    other_pi_slack = 0.0
+    cur_base_map = {}
+    frz_brk_ok = False
+    opaque_pre_shrink = _safe_nonneg_float(_G_STATE.get("basket_opaque_ext_frozen"), 0.0)
+    catchup_lag_amt = 0.0
+    catchup_lag_fee = 0.0
+    raw_rem_with_opaque = None
+    if not DRY_RUN:
+        known_nonpend_frz, other_ord_frz, known_pi_slack, other_pi_slack, cur_base_map, frz_brk_ok = _calc_basket_frozen_breakdown_ex(codes)
+    defer_nopend_reset = False
+    if (not DRY_RUN) and (frozen_q is not None) and (not has_any_pending_frz) and frz_brk_ok and (opaque_pre_shrink > 0.0):
+        cu_pre = _G_STATE.get("basket_frz_catchup_c6s")
+        ref_pre = _G_STATE.get("basket_frz_ref_base_map")
+        if isinstance(cu_pre, set) and cu_pre and (frozen_q + 1.0 < known_nonpend_frz + other_ord_frz + opaque_pre_shrink):
+            cu_m_pre, cu_ok_pre = _collect_live_buy_order_c6_map(cu_pre)
+            ref_pre_chk = ref_pre if isinstance(ref_pre, dict) else {}
+            if not cu_ok_pre:
+                defer_nopend_reset = True
+            else:
+                still_pre = set()
+                for ok_p, c6_p in cu_m_pre.items():
+                    if ok_p in cur_base_map:
+                        still_pre.add(c6_p)
+                        if ok_p not in ref_pre_chk:
+                            defer_nopend_reset = True
+                if not defer_nopend_reset:
+                    _G_STATE["basket_frz_catchup_c6s"] = still_pre
+    if not has_any_pending_frz:
+        _G_STATE["basket_pending_avail_drop"] = 0.0
+    if (not DRY_RUN) and has_any_pending_frz:
+        cur_sold_tot, sold_tot_ok = _get_total_sell_amt_safe()
+
+    last_av_b = _safe_float(_G_STATE.get("basket_roll_last_avail"), -1.0)
+    dropped = max(0.0, last_av_b - avail) if (avail_ok and last_av_b >= 0.0 and avail < last_av_b - 1.0) else 0.0
+    prev_other_frz = _safe_nonneg_float(_G_STATE.get("basket_last_other_ord_frz"), other_ord_frz)
+    new_other_ord_delta = max(0.0, other_ord_frz - prev_other_frz) if frz_brk_ok else 0.0
+    dropped_adj = max(0.0, dropped - new_other_ord_delta)
+    other_fee_slack = max(10.0, new_other_ord_delta * 0.003) if new_other_ord_delta > 0.0 else 0.0
+    avail_drop_rem = max(0.0, dropped_adj - other_fee_slack)
+    carry_avail_drop = _safe_nonneg_float(_G_STATE.get("basket_pending_avail_drop"), 0.0) if has_any_pending_frz else 0.0
+    if carry_avail_drop > 0.0 and avail_ok and last_av_b >= 0.0 and avail > last_av_b + 1.0:
+        last_sd_b = _safe_float(_G_STATE.get("basket_roll_last_sold_tot"), -1.0)
+        if sold_tot_ok and last_sd_b >= 0.0:
+            sd_gain_b = max(0.0, cur_sold_tot - last_sd_b)
+            unexp_rebound = max(0.0, (avail - last_av_b) - sd_gain_b)
+        else:
+            unexp_rebound = max(0.0, avail - last_av_b)
+        if unexp_rebound > 0.0:
+            carry_avail_drop = max(0.0, carry_avail_drop - unexp_rebound)
+    last_fz_clr = _G_STATE.get("basket_last_frozen_q")
+    fz_gain_init = (float(frozen_q) - float(last_fz_clr)) if ((last_fz_clr is not None) and (frozen_q is not None)) else 0.0
+    fz_headroom_init = (float(frozen_q) - (known_nonpend_frz + other_ord_frz)) if ((frozen_q is not None) and frz_brk_ok) else 0.0
+    fz_gain_rem = fz_gain_init
+    fz_headroom_rem = fz_headroom_init
+    pend_pfa_init = 0.0
+    for code_pi in codes:
+        sl_pi = _get_buy_slot(code_pi, is_basket=True)
+        if sl_pi.get("cash_freeze_pending") and (not sl_pi.get("done")) and (not sl_pi.get("canceled")):
+            pend_pfa_init += _safe_nonneg_float(sl_pi.get("pending_freeze_amt"), 0.0)
+
+    prev_max_sh_before = 0.0
+    raw_rem_before_clear = 0.0
+    shrink_ratchet_hit = False
+    pend_drop_explain = 0.0
+    if (not DRY_RUN) and (frozen_q is not None):
+        if (not has_any_pending_frz) and (not defer_nopend_reset):
+            if frz_brk_ok:
+                _G_STATE["basket_opaque_ext_frozen"] = max(0.0, frozen_q - known_nonpend_frz - other_ord_frz)
+                _G_STATE["basket_frz_ref_base"] = known_nonpend_frz + other_ord_frz
+                _G_STATE["basket_frz_ref_base_map"] = dict(cur_base_map)
+                _G_STATE["basket_frz_ref_pi"] = known_pi_slack + other_pi_slack
+                _G_STATE["basket_last_new_pi"] = 0.0
+                _G_STATE["basket_pi_false_streak"] = 0
+                _G_STATE["basket_opaque_shrink_ticks"] = 0
+                _G_STATE["basket_opaque_shrink_dt"] = None
+                _G_STATE["basket_opaque_shrink_max_rem"] = 0.0
+                _G_STATE["basket_frz_catchup_c6s"] = set()
+        elif frz_brk_ok:
+            cur_base_tot = known_nonpend_frz + other_ord_frz
+            ref_map = _G_STATE.get("basket_frz_ref_base_map")
+            if isinstance(ref_map, dict) and (len(ref_map) > 0 or _safe_nonneg_float(_G_STATE.get("basket_frz_ref_base"), 0.0) <= 0.0):
+                new_ord_base = 0.0
+                for ok_m, amt_m in cur_base_map.items():
+                    prev_m = _safe_nonneg_float(ref_map.get(ok_m), 0.0)
+                    if amt_m > prev_m:
+                        new_ord_base += (amt_m - prev_m)
+            else:
+                ref_base = _safe_nonneg_float(_G_STATE.get("basket_frz_ref_base"), 0.0)
+                new_ord_base = max(0.0, cur_base_tot - ref_base)
+            obs_rate = _G_STATE.get("basket_observed_fee_rate")
+            new_fee_slack = 0.0
+            if new_ord_base > 0.0:
+                if obs_rate is None:
+                    new_fee_slack = max(10.0, new_ord_base * 0.003)
+                elif obs_rate > 0.0:
+                    new_fee_slack = max(5.0, new_ord_base * min(0.003, float(obs_rate)))
+
+            cur_pi_tot = known_pi_slack + other_pi_slack
+            ref_pi = _safe_nonneg_float(_G_STATE.get("basket_frz_ref_pi"), 0.0)
+            new_pi = max(0.0, cur_pi_tot - ref_pi)
+            prev_new_pi = _safe_nonneg_float(_G_STATE.get("basket_last_new_pi"), 0.0)
+            d_new_pi = max(0.0, new_pi - prev_new_pi)
+            pi_excess = 0.0
+            if new_pi > 1.0:
+                last_fz = _G_STATE.get("basket_last_frozen_q")
+                last_bs = _safe_nonneg_float(_G_STATE.get("basket_last_known_base"), cur_base_tot)
+                holds_pi = _G_STATE.get("basket_broker_holds_pi")
+                if holds_pi is True:
+                    pi_excess = new_pi
+                elif last_fz is not None:
+                    dfz = float(frozen_q) - float(last_fz)
+                    dbase = cur_base_tot - last_bs
+                    net_delta = dfz - dbase
+                    chk_pi = d_new_pi
+                    if chk_pi > 10.0 and abs(net_delta - chk_pi) <= max(10.0, chk_pi * 0.1):
+                        _G_STATE["basket_broker_holds_pi"] = True
+                        _G_STATE["basket_pi_false_streak"] = 0
+                        pi_excess = new_pi
+                    elif holds_pi is None and abs(net_delta) <= 1.0:
+                        pf_streak = int(_G_STATE.get("basket_pi_false_streak", 0)) + 1
+                        _G_STATE["basket_pi_false_streak"] = pf_streak
+                        if pf_streak >= 2:
+                            _G_STATE["basket_broker_holds_pi"] = False
+            _G_STATE["basket_last_new_pi"] = new_pi
+
+            catchup_c6s = _G_STATE.get("basket_frz_catchup_c6s")
+            if isinstance(catchup_c6s, set) and catchup_c6s:
+                cu_map, cu_ok = _collect_live_buy_order_c6_map(catchup_c6s)
+                ref_map_chk = ref_map if isinstance(ref_map, dict) else {}
+                if cu_ok:
+                    still_cu = set()
+                    for ok_cu, c6_cu in cu_map.items():
+                        if ok_cu in cur_base_map:
+                            still_cu.add(c6_cu)
+                            if ok_cu not in ref_map_chk:
+                                catchup_lag_amt += cur_base_map[ok_cu]
+                    _G_STATE["basket_frz_catchup_c6s"] = still_cu
+                else:
+                    for ok_cu, amt_cu in cur_base_map.items():
+                        if ok_cu not in ref_map_chk:
+                            catchup_lag_amt += amt_cu
+
+            if catchup_lag_amt > 0.0 and new_ord_base > 0.0 and new_fee_slack > 0.0:
+                catchup_lag_fee = new_fee_slack * min(1.0, catchup_lag_amt / new_ord_base)
+            raw_rem_with_opaque = max(0.0, frozen_q - known_nonpend_frz - other_ord_frz - new_fee_slack - pi_excess)
+            raw_rem_before_clear = raw_rem_with_opaque
+            opaque_ext = _safe_nonneg_float(_G_STATE.get("basket_opaque_ext_frozen"), 0.0)
+            shrink_thresh = max(0.0, opaque_ext - catchup_lag_amt - catchup_lag_fee)
+            sh_ticks_prev = int(_G_STATE.get("basket_opaque_shrink_ticks", 0))
+            if sh_ticks_prev >= 1 and (last_fz_clr is not None) and pend_pfa_init > 0.0:
+                pend_drop_explain = min(pend_pfa_init, avail_drop_rem + carry_avail_drop, max(0.0, fz_gain_init), max(0.0, fz_headroom_init))
+            if (
+                (raw_rem_with_opaque < shrink_thresh - 1.0)
+                or (frozen_q < opaque_ext - 1.0)
+                or (sh_ticks_prev >= 1 and pend_drop_explain > 0.0 and (raw_rem_with_opaque - pend_drop_explain) < shrink_thresh - 1.0)
+            ):
+                sh_ticks = sh_ticks_prev + 1
+                sh_dt = _G_STATE.get("basket_opaque_shrink_dt")
+                if sh_dt is None:
+                    sh_dt = now_dt_frz
+                    _G_STATE["basket_opaque_shrink_dt"] = sh_dt
+                sh_elap = (now_dt_frz - sh_dt).total_seconds()
+                if sh_elap < 0.0:
+                    sh_dt = now_dt_frz
+                    _G_STATE["basket_opaque_shrink_dt"] = sh_dt
+                    sh_elap = 0.0
+                prev_max_sh_before = 0.0 if sh_ticks == 1 else _safe_nonneg_float(_G_STATE.get("basket_opaque_shrink_max_rem"), 0.0)
+                max_rem = raw_rem_with_opaque if sh_ticks == 1 else max(prev_max_sh_before, raw_rem_with_opaque)
+                _G_STATE["basket_opaque_shrink_ticks"] = sh_ticks
+                _G_STATE["basket_opaque_shrink_max_rem"] = max_rem
+                if sh_ticks >= 2 and sh_elap >= 0.9:
+                    shrink_ratchet_hit = True
+                    opaque_ext = min(opaque_ext, max_rem)
+                    _G_STATE["basket_opaque_ext_frozen"] = opaque_ext
+                    _G_STATE["basket_opaque_shrink_ticks"] = 0
+                    _G_STATE["basket_opaque_shrink_dt"] = None
+                    _G_STATE["basket_opaque_shrink_max_rem"] = 0.0
+            else:
+                _G_STATE["basket_opaque_shrink_ticks"] = 0
+                _G_STATE["basket_opaque_shrink_dt"] = None
+                _G_STATE["basket_opaque_shrink_max_rem"] = 0.0
+
+            rem_frz_q = max(0.0, raw_rem_with_opaque - opaque_ext)
+
+    shrink_thresh_clr = max(0.0, opaque_pre_shrink - catchup_lag_amt - catchup_lag_fee)
+    cur_opaque_after_sh = _safe_nonneg_float(_G_STATE.get("basket_opaque_ext_frozen"), 0.0)
+    opaque_shrank_or_shrinking = (
+        (raw_rem_with_opaque is not None)
+        and (opaque_pre_shrink > 0.0)
+        and (
+            (raw_rem_with_opaque < shrink_thresh_clr - 1.0)
+            or (frozen_q is not None and frozen_q < opaque_pre_shrink - 1.0)
+            or (cur_opaque_after_sh < opaque_pre_shrink - 1.0)
+            or (pend_drop_explain > 0.0 and (raw_rem_with_opaque - pend_drop_explain) < shrink_thresh_clr - 1.0)
+        )
+    )
+    consumed_implied = 0.0
+    any_cleared_frz = False
+    any_cleared_via_drop = False
+    cleared_via_drop_c6s = set()
+    cleared_avail_frz_amt = 0.0
+    for code_d in codes:
+        sld = _get_buy_slot(code_d, is_basket=True)
+        if not sld.get("cash_freeze_pending"):
+            continue
+        pfa = _safe_nonneg_float(sld.get("pending_freeze_amt"), 0.0)
+        cleared_frz = False
+        cleared_via_drop = False
+        if rem_frz_q is not None:
+            leg_batch_fill = 0.0
+            if rem_frz_q < pfa * 0.5:
+                rst_p = _inspect_buy_restart_state(code_d, BUY_TAG)
+                if rst_p["ok"]:
+                    base_p = _safe_nonneg_float(sld.get("swap_batch_amt_base"), 0.0) + (
+                        _safe_nonneg_float(sld.get("filled_amt_acc"), 0.0) if sld.get("chase_mode") else 0.0
+                    )
+                    leg_batch_fill = max(0.0, rst_p["prior_amt"] + rst_p["live_partial_amt"] - base_p)
+            rem_unfilled_frz = max(0.0, pfa - leg_batch_fill)
+            need_drop_amt = max(pfa, rem_unfilled_frz)
+            if (rem_unfilled_frz <= max(10.0, pfa * 0.05)) or (rem_unfilled_frz > 0.0 and rem_frz_q >= rem_unfilled_frz * 0.5):
+                has_rem_match = (rem_unfilled_frz > 0.0 and rem_frz_q >= rem_unfilled_frz * 0.5)
+                used_rem_q = min(rem_frz_q, rem_unfilled_frz) if has_rem_match else 0.0
+                rem_frz_q = max(0.0, rem_frz_q - rem_unfilled_frz)
+                raw_rem_with_opaque = max(0.0, raw_rem_with_opaque - used_rem_q)
+                if avail_drop_rem >= need_drop_amt:
+                    avail_drop_rem = max(0.0, avail_drop_rem - need_drop_amt)
+                elif has_rem_match:
+                    left_d = need_drop_amt - avail_drop_rem
+                    avail_drop_rem = 0.0
+                    carry_avail_drop = max(0.0, carry_avail_drop - left_d)
+                else:
+                    avail_drop_rem = 0.0
+                fz_gain_rem = max(0.0, fz_gain_rem - used_rem_q)
+                fz_headroom_rem = max(0.0, fz_headroom_rem - used_rem_q)
+                cleared_frz = True
+            elif (
+                opaque_shrank_or_shrinking
+                and raw_rem_with_opaque >= max(10.0, rem_unfilled_frz * 0.5)
+                and (
+                    (avail_drop_rem >= pfa * 0.5 and avail_drop_rem > 0.0)
+                    or (
+                        carry_avail_drop > 0.0
+                        and (avail_drop_rem + carry_avail_drop) >= pfa * 0.5
+                        and (last_fz_clr is not None)
+                        and (fz_gain_rem >= rem_unfilled_frz * 0.5 - 1.0)
+                        and (fz_headroom_rem >= rem_unfilled_frz * 0.5 - 1.0)
+                    )
+                )
+            ):
+                if avail_drop_rem >= need_drop_amt:
+                    avail_drop_rem = max(0.0, avail_drop_rem - need_drop_amt)
+                else:
+                    left_d = need_drop_amt - avail_drop_rem
+                    avail_drop_rem = 0.0
+                    carry_avail_drop = max(0.0, carry_avail_drop - left_d)
+                raw_rem_with_opaque = max(0.0, raw_rem_with_opaque - rem_unfilled_frz)
+                rem_frz_q = max(0.0, rem_frz_q - rem_unfilled_frz)
+                fz_gain_rem = max(0.0, fz_gain_rem - rem_unfilled_frz)
+                fz_headroom_rem = max(0.0, fz_headroom_rem - rem_unfilled_frz)
+                cleared_avail_frz_amt += rem_unfilled_frz
+                cleared_frz = True
+                cleared_via_drop = True
+        elif avail_ok and dropped_adj >= pfa * 0.5 and dropped_adj > 0.0:
+            dropped_adj = max(0.0, dropped_adj - pfa)
+            cleared_frz = True
+            cleared_via_drop = True
+        if (not cleared_frz) and avail_ok and sold_tot_ok:
+            ref_av_f = _safe_nonneg_float(sld.get("freeze_ref_avail"), avail)
+            ref_sd_f = _safe_nonneg_float(sld.get("freeze_ref_sold"), cur_sold_tot)
+            sold_delta = max(0.0, cur_sold_tot - ref_sd_f)
+            implied_frz = max(0.0, ((ref_av_f + sold_delta) - avail) - consumed_implied)
+            if sold_delta > 1.0 and implied_frz >= pfa * 0.5:
+                consumed_implied += pfa
+                sld["cash_freeze_lag_ticks"] = int(sld.get("cash_freeze_lag_ticks", 0)) + 1
+                start_dt = sld.get("cash_freeze_lag_start_dt")
+                if start_dt is None:
+                    sld["cash_freeze_lag_start_dt"] = now_dt_frz
+                    start_dt = now_dt_frz
+                elapsed_frz_s = (now_dt_frz - start_dt).total_seconds()
+                if elapsed_frz_s < 0.0:
+                    sld["cash_freeze_lag_start_dt"] = now_dt_frz
+                    elapsed_frz_s = 0.0
+                if sld["cash_freeze_lag_ticks"] >= 2 and elapsed_frz_s >= 0.9:
+                    cleared_frz = True
+                    cleared_via_drop = True
+            else:
+                sld["cash_freeze_lag_ticks"] = 0
+                sld["cash_freeze_lag_start_dt"] = None
+        if cleared_frz:
+            _reset_buy_cash_freeze_state(sld)
+            any_cleared_frz = True
+            if cleared_via_drop:
+                any_cleared_via_drop = True
+                c6_dv = _code6(code_d)
+                if c6_dv:
+                    cleared_via_drop_c6s.add(c6_dv)
+
+    if not DRY_RUN:
+        rem_pend_pfa = 0.0
+        for code_rp in codes:
+            sl_rp = _get_buy_slot(code_rp, is_basket=True)
+            if sl_rp.get("cash_freeze_pending") and (not sl_rp.get("done")) and (not sl_rp.get("canceled")):
+                rem_pend_pfa += _safe_nonneg_float(sl_rp.get("pending_freeze_amt"), 0.0)
+        _G_STATE["basket_pending_avail_drop"] = min(rem_pend_pfa, avail_drop_rem + carry_avail_drop) if rem_pend_pfa > 0.0 else 0.0
+
+    if cleared_avail_frz_amt > 0.0:
+        prev_max_sh = _safe_nonneg_float(_G_STATE.get("basket_opaque_shrink_max_rem"), 0.0)
+        _G_STATE["basket_opaque_shrink_max_rem"] = max(0.0, prev_max_sh - cleared_avail_frz_amt)
+        cur_opq_now = _safe_nonneg_float(_G_STATE.get("basket_opaque_ext_frozen"), 0.0)
+        if shrink_ratchet_hit or (cur_opq_now < opaque_pre_shrink - 1.0):
+            if (
+                (last_fz_clr is not None)
+                and (frozen_q is not None)
+                and (fz_gain_init >= cleared_avail_frz_amt * 0.5 - 1.0)
+                and (fz_headroom_init >= cleared_avail_frz_amt * 0.5 - 1.0)
+            ):
+                if shrink_ratchet_hit:
+                    adj_max_rem = max(prev_max_sh_before, max(0.0, raw_rem_before_clear - cleared_avail_frz_amt))
+                    _G_STATE["basket_opaque_ext_frozen"] = min(opaque_pre_shrink, adj_max_rem)
+                else:
+                    _G_STATE["basket_opaque_ext_frozen"] = max(0.0, cur_opq_now - cleared_avail_frz_amt)
+
+    if (not DRY_RUN) and any_cleared_frz and (frozen_q is not None):
+        ok_sync_start = _sync_basket_frz_baseline_after_clear(
+            codes, frozen_q, cur_base_map, known_pi_slack,
+            require_frz_catchup=any_cleared_via_drop,
+        )
+        if (not ok_sync_start) and cleared_via_drop_c6s:
+            cu_s = _G_STATE.get("basket_frz_catchup_c6s")
+            if not isinstance(cu_s, set):
+                cu_s = set()
+                _G_STATE["basket_frz_catchup_c6s"] = cu_s
+            cu_s.update(cleared_via_drop_c6s)
+
+    sell_c6s = _get_sell_c6_set()
+    n_legs = float(len(codes))
+    any_inflight = False
+    cum_filled_sum = 0.0
+    leg_cur_inf = {}
+    for code in codes:
+        sl = _get_buy_slot(code, is_basket=True)
+        if not (sl["sent"] or sl["chase_pending"]):
+            sl["cash_freeze_pending"] = False
+            sl["pending_freeze_amt"] = 0.0
+            sl["cash_freeze_lag_ticks"] = 0
+            sl["cash_freeze_lag_start_dt"] = None
+        if (not DRY_RUN) and (not (sl["sent"] or sl["done"] or sl["canceled"] or sl["chase_pending"])):
+            tot_new, _, pos_ok = _get_pos_volumes_safe(code)
+            has_live_b, ord_ok1 = _has_order_with_statuses_safe(code, BUY_TAG, _ACTIVE_OR_UNKNOWN_STATUSES)
+            has_any_b, ord_ok2 = _has_order_with_statuses_safe(code, BUY_TAG, _ACTIVE_OR_FILLED_STATUSES)
+            if (not pos_ok) or (not ord_ok1) or (not ord_ok2):
+                return
+            if has_live_b:
+                rst = _inspect_buy_restart_state(code, BUY_TAG)
+                if not rst["ok"]:
+                    _log("WARN 查询柜台滚动在途买单失败, 暂缓接管等待下秒重试: {0}".format(code))
+                    return
+                sl["sent"] = True
+                sl["sent_ts"] = _trading_now_sec()
+                sl["swap_in_progress"] = True
+                for k in rst["term_keys"]:
+                    sl["handled_oids"][k] = True
+                p_sh = rst["prior_sh"]
+                p_amt = rst["prior_amt"]
+                p_cnt = rst["prior_batch_cnt"]
+                if p_sh > 0 and tot_new > (p_sh + rst["live_partial_sh"]):
+                    p_sh = max(p_sh, tot_new - rst["live_partial_sh"])
+                if p_sh > 0 or p_amt > 0.0:
+                    sl["swap_filled_shares"] = p_sh
+                    sl["swap_filled_amt"] = p_amt
+                    sl["swap_batch_filled_base"] = p_sh
+                    sl["swap_batch_amt_base"] = p_amt
+                    sl["swap_batch_cnt"] = max(1, p_cnt)
+                if sl["committed_cash"] <= 0.0:
+                    sl["committed_cash"] = p_amt + rst["live_partial_amt"] + rst["live_rem_commit"]
+                    sl["committed_cash_gross"] = p_amt + rst["live_partial_amt"] + rst["live_rem_gross"]
+                if sl["sent_limit_px"] <= 0.0 and rst["live_lim_px"] > 0.0:
+                    sl["sent_limit_px"] = rst["live_lim_px"]
+                    sl["pre_bury_px"] = rst["live_lim_px"]
+                if sl["pre_bury_shares"] <= 0 and rst["live_orig_sh"] > 0:
+                    sl["pre_bury_shares"] = rst["live_orig_sh"]
+                if sl["pre_bury_budget"] <= 0.0 and rst["live_orig_sh"] > 0 and rst["live_lim_px"] > 0.0:
+                    sl["pre_bury_budget"] = rst["live_partial_amt"] + rst["live_rem_commit"]
+                if rst["has_chase_tag"]:
+                    sl["chase_used"] = True
+                if rst["live_is_chase"]:
+                    sl["chase_used"] = True
+                    sl["chase_mode"] = True
+                    sl["pre_chase_filled"] = p_sh
+                    sl["filled_amt_acc"] = 0.0
+                    sl["chase_rem_budget"] = rst["live_partial_amt"] + rst["live_rem_commit"]
+            elif (not sl["chase_mode"]) and (not sl["swap_in_progress"]) and has_any_b:
+                rst = _inspect_buy_restart_state(code, BUY_TAG)
+                if not rst["ok"]:
+                    _log("WARN 查询柜台滚动已成买单失败, 暂缓下单防重单: {0}".format(code))
+                    return
+                if rst["prior_amt"] > 0.0:
+                    for k in rst["term_keys"]:
+                        sl["handled_oids"][k] = True
+                    cum_r = max(rst["prior_sh"], tot_new)
+                    sl["swap_filled_shares"] = cum_r
+                    sl["swap_filled_amt"] = rst["prior_amt"]
+                    sl["swap_batch_filled_base"] = cum_r
+                    sl["swap_batch_amt_base"] = rst["prior_amt"]
+                    sl["committed_cash"] = rst["prior_amt"]
+                    sl["committed_cash_gross"] = rst["prior_amt"]
+                    sl["swap_batch_cnt"] = max(1, rst["prior_batch_cnt"], int(sl.get("swap_batch_cnt", 0)))
+                    sl["swap_in_progress"] = True
+                    if rst["has_chase_tag"]:
+                        sl["chase_used"] = True
+        is_leg_inflight = (sl["sent"] or sl["chase_pending"]) and (not sl["done"]) and (not sl["canceled"])
+        sl_filled_base = _safe_nonneg_float(sl.get("swap_filled_amt"), 0.0) + (
+            _safe_nonneg_float(sl.get("filled_amt_acc"), 0.0) if sl.get("chase_mode") else 0.0
+        )
+        base_inf_i = _safe_nonneg_float(sl.get("swap_batch_amt_base"), 0.0) + (
+            _safe_nonneg_float(sl.get("filled_amt_acc"), 0.0) if sl.get("chase_mode") else 0.0
+        )
+        cur_inf_i = max(0.0, _safe_nonneg_float(sl.get("committed_cash"), 0.0) - base_inf_i) if is_leg_inflight else 0.0
+        if is_leg_inflight:
+            any_inflight = True
+            if (not DRY_RUN) and sl.get("chase_pending"):
+                rst_cp = _inspect_buy_restart_state(code, BUY_TAG)
+                if rst_cp["ok"] and rst_cp.get("stock_orders", 0) > 0:
+                    sl_filled_base = max(sl_filled_base, rst_cp["prior_amt"] + rst_cp["live_partial_amt"])
+                    cur_inf_i = rst_cp["live_rem_commit"]
+        cum_filled_sum += sl_filled_base
+        leg_cur_inf[code] = cur_inf_i
+
+    infl_c = 0.0
+    unfrozen_infl = 0.0
+    any_thaw_or_err = any_inflight
+    for code in codes:
+        sl_i = _get_buy_slot(code, is_basket=True)
+        if (sl_i["sent"] or sl_i["chase_pending"]) and (not sl_i["done"]) and (not sl_i["canceled"]):
+            cur_inf = leg_cur_inf.get(code, 0.0)
+            infl_c += cur_inf
+            if sl_i.get("cash_freeze_pending"):
+                unfrozen_infl += cur_inf
+        if (not sl_i["done"]) and (not sl_i["canceled"]) and (_safe_pos_float(sl_i.get("retry_thaw_need"), 0.0) > 0.0 or sl_i.get("order_error_pending")):
+            any_thaw_or_err = True
+    frozen_infl = max(0.0, infl_c - unfrozen_infl)
+    _G_STATE["basket_wave_ref_avail"] = avail + frozen_infl
+
+    dry_spent_sum = sum(_safe_nonneg_float(_get_buy_slot(c, is_basket=True).get("dry_swap_spent"), 0.0) for c in codes)
+    total_pool = avail if DRY_RUN else (avail + cum_filled_sum + frozen_infl)
+    allowed_tot = total_pool * BUY_CASH_RATIO
+    if BUY_MAX_CASH > 0.0:
+        allowed_tot = min(allowed_tot, BUY_MAX_CASH)
+    target_per_leg = allowed_tot / n_legs
+    ratio_adj = BUY_CASH_RATIO if BUY_CASH_RATIO >= 0.95 else 0.995
+    slice_gate = (BUY_SWAP_MIN_SLICE_CASH if rolling_active else min(BUY_SWAP_MIN_SLICE_CASH, 5000.0)) * ratio_adj
+    if BUY_MAX_CASH > 0.0:
+        slice_gate = min(slice_gate, (BUY_MAX_CASH / n_legs) * 0.95)
+    now_tbr = _trading_now_sec()
+    late_cleared_c6 = set()
+
+    for code in codes:
+        sl = _get_buy_slot(code, is_basket=True)
+        if sl["sent"] or sl["done"] or sl["canceled"] or sl["chase_pending"]:
+            continue
+        if rolling_active and (_code6(code) in sell_c6s):
+            continue
+        if int(sl.get("swap_batch_cnt", 0)) >= 8:
+            sl["done"] = True
+            continue
+        leg_spent = _safe_nonneg_float(sl.get("dry_swap_spent"), 0.0) if DRY_RUN else (
+            _safe_nonneg_float(sl.get("swap_filled_amt"), 0.0) + (
+                _safe_nonneg_float(sl.get("filled_amt_acc"), 0.0) if sl.get("chase_mode") else 0.0
+            )
+        )
+        leg_rem = max(0.0, target_per_leg - leg_spent)
+        if (not DRY_RUN) and _safe_pos_float(sl.get("retry_thaw_need"), 0.0) > 0.0:
+            cur_av_th = _get_avail_cash()
+            exp_leg_thaw = min(max(leg_rem, slice_gate), sl["retry_thaw_need"])
+            if BUY_MAX_CASH > 0.0:
+                exp_leg_thaw = min(exp_leg_thaw, BUY_MAX_CASH / n_legs)
+            if cur_av_th < exp_leg_thaw * 0.95:
+                if int(sl.get("retry_thaw_ts", 0)) == 0:
+                    sl["retry_thaw_ts"] = now_tbr
+                    continue
+                if _elapsed_sec_safe(sl, "retry_thaw_ts", now_tbr) < 5:
+                    continue
+            sl["retry_thaw_need"] = 0.0
+            sl["retry_thaw_ts"] = 0
+        cur_avail = _get_avail_cash()
+        eff_cur = max(0.0, cur_avail - dry_spent_sum) if DRY_RUN else cur_avail
+        other_c = 0.0
+        for oc in codes:
+            if oc != code:
+                osl = _get_buy_slot(oc, is_basket=True)
+                if (osl["sent"] or osl["chase_pending"]) and (not osl["done"]) and (not osl["canceled"]):
+                    other_c += leg_cur_inf.get(oc, 0.0)
+        async_avail = max(0.0, _G_STATE["basket_wave_ref_avail"] - other_c)
+        eff_cash = min(leg_rem, eff_cur, async_avail)
+
+        if rolling_active and int(sl.get("swap_batch_cnt", 0)) == 0:
+            init_bought_ref = _safe_nonneg_float(_G_STATE.get("init_prior_bought_amt"), 0.0) + _safe_nonneg_float(_G_STATE.get("init_live_buy_commit"), 0.0)
+            wave_pool = _G_STATE["basket_wave_ref_avail"] if DRY_RUN else (_G_STATE["basket_wave_ref_avail"] + cum_filled_sum)
+            wave_recycled = (wave_pool - (_G_STATE["init_avail_cash"] + init_bought_ref)) + _safe_nonneg_float(_G_STATE.get("init_prior_sold_amt"), 0.0)
+            if wave_recycled < BUY_SWAP_MIN_SLICE_CASH - 1e-6:
+                continue
+        if eff_cash < slice_gate - 1e-6:
+            if fully_cleared and (sl.get("swap_in_progress") or sl.get("chase_mode")) and (not any_thaw_or_err):
+                sl["done"] = True
+            continue
+
+        ref = BUY_BASKET_REF.get(code) if isinstance(BUY_BASKET_REF, dict) else {}
+        if not isinstance(ref, dict):
+            ref = {}
+        open_ref = _safe_pos_float(ref.get("open"), 0.0)
+        zt_px = _safe_pos_float(ref.get("zt"), 0.0)
+        if zt_px <= 0.0:
+            pc_ref = _safe_pos_float(ref.get("pre_close"), 0.0)
+            if pc_ref > 0.0:
+                zt_px = _calc_zt_px(code, pc_ref)
+        tk = _get_tick_dict(ticks, code)
+        if not isinstance(tk, dict):
+            continue
+        sl["swap_in_progress"] = True
+        pre_av_send = cur_avail
+        if (not DRY_RUN) and _G_STATE["basket_wave_ref_avail"] > 0.0:
+            inter_drop = max(0.0, (_G_STATE["basket_wave_ref_avail"] - frozen_infl) - pre_av_send)
+            if inter_drop > 1.0:
+                _kn_i, _ot_i, _ok_i = _calc_basket_frozen_breakdown(codes)
+                if _ok_i:
+                    _prev_ot_i = _safe_nonneg_float(_G_STATE.get("basket_last_other_ord_frz"), _ot_i)
+                    inter_drop = max(0.0, inter_drop - max(0.0, _ot_i - _prev_ot_i))
+                    _G_STATE["basket_last_other_ord_frz"] = _ot_i
+                inter_cleared_c6 = set()
+                for cp_leg in codes:
+                    if cp_leg == code:
+                        continue
+                    slp = _get_buy_slot(cp_leg, is_basket=True)
+                    if slp.get("cash_freeze_pending") and inter_drop > 0.0:
+                        pfap = _safe_nonneg_float(slp.get("pending_freeze_amt"), 0.0)
+                        if inter_drop >= pfap * 0.5:
+                            inter_drop = max(0.0, inter_drop - pfap)
+                            _reset_buy_cash_freeze_state(slp)
+                            c6_pi = _code6(cp_leg)
+                            if c6_pi:
+                                inter_cleared_c6.add(c6_pi)
+                            base_inf_p = _safe_nonneg_float(slp.get("swap_batch_amt_base"), 0.0) + (
+                                _safe_nonneg_float(slp.get("filled_amt_acc"), 0.0) if slp.get("chase_mode") else 0.0
+                            )
+                            frozen_infl += max(0.0, _safe_nonneg_float(slp.get("committed_cash"), 0.0) - base_inf_p)
+                _G_STATE["basket_wave_ref_avail"] = pre_av_send + frozen_infl
+                if inter_cleared_c6:
+                    any_pend_inter = any(
+                        _get_buy_slot(c_pi, is_basket=True).get("cash_freeze_pending")
+                        and (not _get_buy_slot(c_pi, is_basket=True).get("done"))
+                        and (not _get_buy_slot(c_pi, is_basket=True).get("canceled"))
+                        for c_pi in codes
+                    )
+                    _av_i, _frz_i, _ok_fi = _get_avail_and_frozen_safe()
+                    if _ok_fi and (_frz_i is not None):
+                        ok_sync_i = _sync_basket_frz_baseline_after_clear(
+                            codes, _frz_i, cur_base_map, known_pi_slack,
+                            only_c6_set=(None if not any_pend_inter else inter_cleared_c6),
+                            require_frz_catchup=True,
+                        )
+                        if ok_sync_i:
+                            if not any_pend_inter:
+                                cur_base_map = dict(_G_STATE.get("basket_frz_ref_base_map") or {})
+                                known_pi_slack = _safe_nonneg_float(_G_STATE.get("basket_frz_ref_pi"), 0.0)
+                            else:
+                                for _ok_k, _ok_v in (_G_STATE.get("basket_frz_ref_base_map") or {}).items():
+                                    if _ok_k not in cur_base_map:
+                                        cur_base_map[_ok_k] = _ok_v
+                        else:
+                            late_cleared_c6.update(inter_cleared_c6)
+                    else:
+                        late_cleared_c6.update(inter_cleared_c6)
+
+        ok_b = _execute_open_direct_for_slot(
+            ContextInfo, sl, code, open_ref, zt_px, BUY_BASKET_MAX_CHASE_PCT,
+            eff_cash, 1.0, leg_rem, 0, hhmmss, tk, "边卖边买篮子#{0}".format(int(sl.get("swap_batch_cnt", 0)) + 1),
+            strict_no_pullback=True
+        )
+        if ok_b:
+            sl["pre_bury_shares"] = 0
+            sl["pre_bury_budget"] = 0.0
+            if not DRY_RUN:
+                any_thaw_or_err = True
+                post_av_send = _get_avail_cash()
+                base_in_slot = _safe_nonneg_float(sl.get("swap_batch_amt_base"), 0.0) + (
+                    _safe_nonneg_float(sl.get("filled_amt_acc"), 0.0) if sl.get("chase_mode") else 0.0
+                )
+                ord_com = max(0.0, _safe_nonneg_float(sl.get("committed_cash"), 0.0) - base_in_slot)
+                ord_gross_s = max(0.0, _safe_nonneg_float(sl.get("committed_cash_gross"), 0.0) - base_in_slot)
+                leg_cur_inf[code] = ord_com
+                send_drop = pre_av_send - post_av_send
+                if send_drop < ord_com * 0.5:
+                    sl["cash_freeze_pending"] = True
+                    sl["pending_freeze_amt"] = ord_com
+                    sl["freeze_ref_avail"] = post_av_send
+                    sd_now, sd_ok_now = _get_total_sell_amt_safe()
+                    sl["freeze_ref_sold"] = sd_now if sd_ok_now else 0.0
+                    sl["cash_freeze_lag_ticks"] = 0
+                    sl["cash_freeze_lag_start_dt"] = None
+                    _G_STATE["basket_wave_ref_avail"] = max(0.0, _G_STATE["basket_wave_ref_avail"])
+                else:
+                    _reset_buy_cash_freeze_state(sl)
+                    frozen_infl += ord_com
+                    extra_drop = max(0.0, send_drop - ord_com)
+                    other_pend_pfas = [
+                        _safe_nonneg_float(_get_buy_slot(oc_p, is_basket=True).get("pending_freeze_amt"), 0.0)
+                        for oc_p in codes
+                        if (oc_p != code) and _get_buy_slot(oc_p, is_basket=True).get("cash_freeze_pending")
+                    ]
+                    if ord_gross_s > 0.0 and send_drop >= ord_gross_s - 1.0:
+                        fee_d = max(0.0, send_drop - ord_gross_s)
+                        if (not other_pend_pfas) or (min(other_pend_pfas) > 2.0 and fee_d < min(other_pend_pfas) * 0.5 - 1.0):
+                            if fee_d <= 1.0:
+                                _G_STATE["basket_observed_fee_rate"] = 0.0
+                            elif fee_d <= max(15.0, ord_gross_s * 0.005):
+                                _G_STATE["basket_observed_fee_rate"] = min(0.003, fee_d / ord_gross_s) if ord_gross_s >= 5000.0 else 0.003
+                    if extra_drop > 1.0:
+                        _kn_x, _ot_x, _ok_x = _calc_basket_frozen_breakdown(codes)
+                        if _ok_x:
+                            _prev_ot_x = _safe_nonneg_float(_G_STATE.get("basket_last_other_ord_frz"), _ot_x)
+                            extra_drop = max(0.0, extra_drop - max(0.0, _ot_x - _prev_ot_x))
+                            _G_STATE["basket_last_other_ord_frz"] = _ot_x
+                    if extra_drop > 1.0:
+                        for cp_leg in codes:
+                            if cp_leg == code:
+                                continue
+                            slp = _get_buy_slot(cp_leg, is_basket=True)
+                            if slp.get("cash_freeze_pending") and extra_drop > 0.0:
+                                pfap = _safe_nonneg_float(slp.get("pending_freeze_amt"), 0.0)
+                                if extra_drop >= pfap * 0.5:
+                                    extra_drop = max(0.0, extra_drop - pfap)
+                                    _reset_buy_cash_freeze_state(slp)
+                                    c6_p2 = _code6(cp_leg)
+                                    if c6_p2:
+                                        late_cleared_c6.add(c6_p2)
+                                    base_inf_p2 = _safe_nonneg_float(slp.get("swap_batch_amt_base"), 0.0) + (
+                                        _safe_nonneg_float(slp.get("filled_amt_acc"), 0.0) if slp.get("chase_mode") else 0.0
+                                    )
+                                    frozen_infl += max(0.0, _safe_nonneg_float(slp.get("committed_cash"), 0.0) - base_inf_p2)
+                    _G_STATE["basket_wave_ref_avail"] = post_av_send + frozen_infl
+            if fully_cleared:
+                sl["swap_final_sent"] = True
+            if DRY_RUN:
+                sl["swap_batch_cnt"] = int(sl.get("swap_batch_cnt", 0)) + 1
+                add_dry = _safe_nonneg_float(sl.get("committed_cash"), 0.0)
+                sl["dry_swap_spent"] = _safe_nonneg_float(sl.get("dry_swap_spent"), 0.0) + add_dry
+                dry_spent_sum += add_dry
+                sl["committed_cash"] = 0.0
+                sl["committed_cash_gross"] = 0.0
+                sl["sent"] = False
+                if fully_cleared:
+                    sl["done"] = True
+        elif fully_cleared and sl.get("swap_in_progress") and (not any_thaw_or_err):
+            lim_chk_b = _calc_cage_buy_px(tk, zt_px)
+            sh_chk_b, _ = _calc_buy_shares(code, eff_cash, lim_chk_b, 1.0, leg_rem, 0)
+            if sh_chk_b <= 0:
+                sl["done"] = True
+
+    if not DRY_RUN:
+        av_end, frz_end, ok_end = _get_avail_and_frozen_safe()
+        _G_STATE["basket_roll_last_avail"] = av_end if ok_end else -1.0
+        if ok_end and (_safe_nonneg_float(_G_STATE.get("basket_pending_avail_drop"), 0.0) > 0.0):
+            sd_end, sd_ok_end = _get_total_sell_amt_safe()
+            _G_STATE["basket_roll_last_sold_tot"] = sd_end if sd_ok_end else -1.0
+        else:
+            _G_STATE["basket_roll_last_sold_tot"] = -1.0
+        cu_set_end = _G_STATE.get("basket_frz_catchup_c6s")
+        if not isinstance(cu_set_end, set):
+            cu_set_end = set()
+            _G_STATE["basket_frz_catchup_c6s"] = cu_set_end
+        sync_c6s_end = set(late_cleared_c6) | cu_set_end
+        if sync_c6s_end and ok_end and (frz_end is not None):
+            any_pend_end = any(
+                _get_buy_slot(c_f, is_basket=True).get("cash_freeze_pending")
+                and (not _get_buy_slot(c_f, is_basket=True).get("done"))
+                and (not _get_buy_slot(c_f, is_basket=True).get("canceled"))
+                for c_f in codes
+            )
+            prev_map_end = cur_base_map
+            cu_map_ready = True
+            if cu_set_end and any_pend_end:
+                cu_key_map, cu_ok_end = _collect_live_buy_order_c6_map(cu_set_end)
+                if cu_ok_end:
+                    prev_map_end = {k_m: v_m for k_m, v_m in cur_base_map.items() if k_m not in cu_key_map}
+                else:
+                    cu_map_ready = False
+            ok_sync_end = cu_map_ready and _sync_basket_frz_baseline_after_clear(
+                codes, frz_end, prev_map_end, known_pi_slack,
+                only_c6_set=(None if not any_pend_end else sync_c6s_end),
+                require_frz_catchup=True,
+            )
+            if ok_sync_end:
+                _G_STATE["basket_frz_catchup_c6s"] = set()
+            else:
+                _G_STATE["basket_frz_catchup_c6s"] = sync_c6s_end
+        elif late_cleared_c6:
+            cu_set_end.update(late_cleared_c6)
+        kn_e, ot_e, kpi_e, opi_e, ok_e = _calc_basket_frozen_breakdown_detail(codes)
+        _G_STATE["basket_last_frozen_q"] = frz_end if (ok_end and ok_e) else None
+        if ok_e:
+            _G_STATE["basket_last_other_ord_frz"] = ot_e
+            _G_STATE["basket_last_known_base"] = kn_e + ot_e
+            if any(_get_buy_slot(c_f, is_basket=True).get("cash_freeze_pending") for c_f in codes):
+                _G_STATE["basket_last_new_pi"] = max(0.0, (kpi_e + opi_e) - _safe_nonneg_float(_G_STATE.get("basket_frz_ref_pi"), 0.0))
 
 
 def _check_buy(ContextInfo, hhmmss):
@@ -3208,6 +5286,8 @@ def _validate_config():
 
     for bnm, bval in (
         ("BUY_OPEN_PRE_BURY", BUY_OPEN_PRE_BURY),
+        ("BUY_SWAP_INCREMENTAL", BUY_SWAP_INCREMENTAL),
+        ("BUY_BREAKOUT_CHASE_ONCE", BUY_BREAKOUT_CHASE_ONCE),
         ("SELL_1030_VWAP_CUT", SELL_1030_VWAP_CUT),
         ("SELL_1430_ZHA_BAN_RUN", SELL_1430_ZHA_BAN_RUN),
         ("SELL_1430_REQUIRE_1030_ZT", SELL_1430_REQUIRE_1030_ZT),
@@ -3226,6 +5306,7 @@ def _validate_config():
     for nm, val in (
         ("BUY_MIN_CASH", BUY_MIN_CASH),
         ("BUY_MAX_CASH", BUY_MAX_CASH),
+        ("BUY_SWAP_MIN_SLICE_CASH", BUY_SWAP_MIN_SLICE_CASH),
         ("BUY_TRIGGER_PX", BUY_TRIGGER_PX),
         ("BUY_LIMIT_PX", BUY_LIMIT_PX),
         ("BUY_OPEN_REF_PX", BUY_OPEN_REF_PX),
@@ -3253,55 +5334,207 @@ def _validate_config():
     return (errs, warns)
 
 
-def on_timer(ContextInfo):
+def _is_sell_deal_info(dealInfo):
+    if dealInfo is None:
+        return False
+    remark = _extract_info_field(dealInfo, ("m_strRemark", "m_strOrderRemark", "remark", "userOrderId"))
+    opt = _extract_info_field(dealInfo, ("m_strOptName", "optName", "opt_name"))
+    side = _extract_info_field(dealInfo, ("side",))
+    if (BUY_TAG in str(remark or "")) or ("买" in str(opt or "")) or (str(side or "").upper() == "BUY"):
+        return False
+    if (SELL_TAG in str(remark or "")) or (TP_TAG in str(remark or "")) or ("卖" in str(opt or "")) or (str(side or "").upper() == "SELL"):
+        return True
+    op = _safe_int(_extract_info_field(dealInfo, ("m_nOpType", "opType", "op_type")), -1)
+    if op == 23:
+        return False
+    if op == 24:
+        return True
+    off = _safe_int(_extract_info_field(dealInfo, ("m_nOffsetFlag", "offsetFlag", "m_eOffsetFlag")), -1)
+    if off == 48:
+        return False
+    if off == 49:
+        return True
+    d = _safe_int(_extract_info_field(dealInfo, ("m_nDirection", "direction", "m_eDirection")), -1)
+    return d == 49
+
+
+def _norm_cb_date_str(raw_dt):
+    s = str(raw_dt or "").strip()
+    if not s:
+        return ""
+    s = s.replace("/", "-")
+    if len(s) >= 8 and s[:8].isdigit() and s[:2] in ("19", "20"):
+        return "{0}-{1}-{2}".format(s[:4], s[4:6], s[6:8])
+    if len(s) >= 10 and s[4] == "-" and s[7] == "-":
+        return s[:10]
+    return ""
+
+
+def _dispatch_tick_safe(ContextInfo, trigger_source="on_timer"):
+    """统一调度入口: st['in_dispatch'] 重入锁严格单线程执行, 且对被撞锁的毫秒回调标记 pending_fast_dispatch 退出前立即补跑"""
     global _G_STATE
     st = _get_ctx_state(ContextInfo)
     _G_STATE = st
 
-    if st.get("config_blocked"):
-        return
+    if st.get("config_blocked") or (not st.get("initialized")):
+        return False
+    if st.get("in_dispatch"):
+        if trigger_source != "on_timer":
+            st["pending_fast_dispatch"] = trigger_source
+        return False
 
+    st["in_dispatch"] = True
+    cur_src = trigger_source
+    last_ret = False
     try:
+        for _pass in range(3):
+            st["pending_fast_dispatch"] = ""
+            if _today_str() != TRADE_DATE:
+                if not st["date_warned"]:
+                    st["date_warned"] = True
+                    _log("DATE LOCK 拒单保护: 配置日期={0} != 今天={1}, 自动静默停止!".format(
+                        TRADE_DATE, _today_str()))
+                last_ret = False
+                break
+            hhmmss = _hhmmss_int()
+            is_cb = (cur_src != "on_timer")
+            if is_cb:
+                if hhmmss < 92530 or hhmmss >= 150000 or (113000 <= hhmmss < 130000):
+                    last_ret = False
+                    break
+            else:
+                if hhmmss < 92530 or hhmmss >= 150000 or (113005 < hhmmss < 130000):
+                    if DRY_RUN and (not st.get("idle_window_logged")) and (hhmmss < 92530 or hhmmss >= 150000):
+                        st["idle_window_logged"] = True
+                        _log("[DRY_RUN待机] 当前非交易时段({0}), 参数正常, 将在09:25:30自动激活".format(_now_str()))
+                    last_ret = False
+                    break
+
+            cancel_hhmm = _resolve_buy_cancel_hhmm()
+            if BUY_MODE in ("OPEN_DIRECT", "BREAKOUT") and BUY_CODE:
+                bslot = _get_buy_slot(BUY_CODE, is_basket=False)
+                if (bslot["sent"] or bslot["chase_pending"]) and (not bslot["canceled"]) and (not bslot["done"]) and hhmmss >= cancel_hhmm * 100:
+                    _try_cancel_timeout_buy(ContextInfo, bslot, BUY_CODE, cancel_hhmm, hhmmss, "买入")
+            elif BUY_MODE == "BASKET" and BUY_BASKET:
+                seen_bt = {}
+                for code in BUY_BASKET:
+                    if (not code) or (code in seen_bt):
+                        continue
+                    seen_bt[code] = True
+                    bslot = _get_buy_slot(code, is_basket=True)
+                    if (bslot["sent"] or bslot["chase_pending"]) and (not bslot["canceled"]) and (not bslot["done"]) and hhmmss >= cancel_hhmm * 100:
+                        _try_cancel_timeout_buy(ContextInfo, bslot, code, cancel_hhmm, hhmmss, "反攻篮子")
+
+            if 113000 <= hhmmss <= 113005:
+                last_ret = False
+                break
+
+            _check_sell_single(ContextInfo, hhmmss)
+            _check_sell_basket(ContextInfo, hhmmss)
+            pre_buy_av, pre_buy_ok = _get_avail_cash_safe()
+            _check_buy(ContextInfo, hhmmss)
+            cur_av, av_ok = _get_avail_cash_safe()
+            if av_ok and ((not pre_buy_ok) or cur_av <= pre_buy_av + 1.0):
+                st["last_avail_cash"] = cur_av
+            last_ret = True
+
+            nxt_src = st.get("pending_fast_dispatch")
+            if not nxt_src:
+                break
+            cur_src = nxt_src
+        return last_ret
+    except Exception as e:
+        _log("ERR {0} 异常已捕获(策略未崩溃): {1}".format(cur_src, e))
+        return False
+    finally:
+        st["pending_fast_dispatch"] = ""
+        st["in_dispatch"] = False
+
+
+def on_timer(ContextInfo):
+    _dispatch_tick_safe(ContextInfo, "on_timer")
+
+
+def deal_callback(ContextInfo, dealInfo):
+    """v2.4 原生毫秒级成交回调: 卖出成交到达立刻触发换仓买入检查, 防重入锁保驾护航"""
+    global _G_STATE
+    try:
+        st = _get_ctx_state(ContextInfo)
+        _G_STATE = st
+        if DRY_RUN or st.get("config_blocked") or (not st.get("initialized")):
+            return
         if _today_str() != TRADE_DATE:
-            if not st["date_warned"]:
-                st["date_warned"] = True
-                _log("DATE LOCK 拒单保护: 配置日期={0} != 今天={1}, 自动静默停止!".format(
-                    TRADE_DATE, _today_str()))
             return
         hhmmss = _hhmmss_int()
-        if hhmmss < 92530 or hhmmss >= 150000 or (113005 < hhmmss < 130000):
-            if DRY_RUN and (not st.get("idle_window_logged")) and (hhmmss < 92530 or hhmmss >= 150000):
-                st["idle_window_logged"] = True
-                _log("[DRY_RUN待机] 当前非交易时段({0}), 参数正常, 将在09:25:30自动激活".format(_now_str()))
+        if hhmmss < 92530 or hhmmss >= 150000 or (113000 <= hhmmss < 130000):
             return
-
-        cancel_hhmm = _resolve_buy_cancel_hhmm()
-        if BUY_MODE in ("OPEN_DIRECT", "BREAKOUT") and BUY_CODE:
-            bslot = _get_buy_slot(BUY_CODE, is_basket=False)
-            if (bslot["sent"] or bslot["chase_pending"]) and (not bslot["canceled"]) and (not bslot["done"]) and hhmmss >= cancel_hhmm * 100:
-                _try_cancel_timeout_buy(ContextInfo, bslot, BUY_CODE, cancel_hhmm, hhmmss, "买入")
-        elif BUY_MODE == "BASKET" and BUY_BASKET:
-            seen_bt = {}
-            for code in BUY_BASKET:
-                if (not code) or (code in seen_bt):
-                    continue
-                seen_bt[code] = True
-                bslot = _get_buy_slot(code, is_basket=True)
-                if (bslot["sent"] or bslot["chase_pending"]) and (not bslot["canceled"]) and (not bslot["done"]) and hhmmss >= cancel_hhmm * 100:
-                    _try_cancel_timeout_buy(ContextInfo, bslot, code, cancel_hhmm, hhmmss, "反攻篮子")
-
-        if 113000 <= hhmmss <= 113005:
+        raw_aid = _extract_info_field(dealInfo, ("m_strAccountID", "accountID", "account_id"))
+        if raw_aid is not None and str(raw_aid).strip():
+            if str(raw_aid).strip() != str(ACCOUNT_ID or "").strip():
+                return
+        raw_dt = _extract_info_field(dealInfo, ("m_strTradeDate", "tradeDate", "m_strDate"))
+        cb_dt = _norm_cb_date_str(raw_dt)
+        if cb_dt and cb_dt != TRADE_DATE:
             return
-
-        _check_sell_single(ContextInfo, hhmmss)
-        _check_sell_basket(ContextInfo, hhmmss)
-        _check_buy(ContextInfo, hhmmss)
+        if not _has_pending_buy_task():
+            return
+        if not _is_sell_deal_info(dealInfo):
+            return
+        raw_code = _extract_info_field(dealInfo, ("m_strInstrumentID", "stockCode", "code"))
+        vol = _safe_int(_extract_info_field(dealInfo, ("m_nVolume", "volume")), 0)
+        amt = _safe_nonneg_float(_extract_info_field(dealInfo, ("m_dTradeAmount", "tradeAmount", "amount")), 0.0)
+        _log("[SWAP_MS] 成交回调到达@{0} {1} vol={2} amt={3:.2f}".format(
+            _now_ms_str(), str(raw_code or "SELL"), vol, amt))
+        _dispatch_tick_safe(ContextInfo, "deal_callback")
     except Exception as e:
-        _log("ERR on_timer 异常已捕获(策略未崩溃): {0}".format(e))
+        _log("ERR deal_callback: {0}".format(e))
+
+
+def account_callback(ContextInfo, accountInfo):
+    """v2.4 原生毫秒级资金回调: 可用资金增加且存在待买入任务时毫秒级触发换仓买入"""
+    global _G_STATE
+    try:
+        st = _get_ctx_state(ContextInfo)
+        _G_STATE = st
+        if DRY_RUN or st.get("config_blocked") or (not st.get("initialized")):
+            return
+        if _today_str() != TRADE_DATE:
+            return
+        hhmmss = _hhmmss_int()
+        if hhmmss < 92530 or hhmmss >= 150000 or (113000 <= hhmmss < 130000):
+            return
+        raw_aid = _extract_info_field(accountInfo, ("m_strAccountID", "accountID", "account_id"))
+        if raw_aid is not None and str(raw_aid).strip():
+            if str(raw_aid).strip() != str(ACCOUNT_ID or "").strip():
+                return
+        avail_info = _extract_info_field(accountInfo, ("m_dAvailable", "available", "m_dEnableBalance"))
+        new_avail = _safe_nonneg_float(avail_info, None)
+        if new_avail is None:
+            av_q, av_ok = _get_avail_cash_safe()
+            if not av_ok:
+                return
+            new_avail = av_q
+        prev_avail = _safe_nonneg_float(st.get("last_avail_cash"), st.get("init_avail_cash", 0.0))
+        if new_avail <= prev_avail + 1.0:
+            st["last_avail_cash"] = new_avail
+            return
+        st["last_avail_cash"] = new_avail
+        if not _has_pending_buy_task():
+            return
+        _log("[SWAP_MS] 资金变化到达@{0} 可用={1:.2f}(+{2:.2f})".format(
+            _now_ms_str(), new_avail, new_avail - prev_avail))
+        _dispatch_tick_safe(ContextInfo, "account_callback")
+    except Exception as e:
+        _log("ERR account_callback: {0}".format(e))
+
+
+def _on_quote_noop(*args, **kwargs):
+    """大 QMT subscribe_quote 必填空回调, 防底层 C++ 推送调用 None 报 TypeError"""
+    pass
 
 
 def _subscribe_realtime_quotes(ContextInfo, subs):
-    """R5-P1-1: 主动调用 subscribe_quote('tick') 建立非主图实时通道, 兼容回退 subscribe_whole_quote 与 set_universe"""
+    """R5-P1-1+真机实测修补: 主动调用 subscribe_quote 并传 callback=_on_quote_noop 防 NoneType 报错"""
     if not subs:
         return
     sub_fn = getattr(ContextInfo, "subscribe_quote", None)
@@ -3309,12 +5542,18 @@ def _subscribe_realtime_quotes(ContextInfo, subs):
         ok_any = False
         for c in subs:
             try:
-                sub_fn(c, "tick", "", 0)
+                sub_fn(c, period="tick", callback=_on_quote_noop)
                 ok_any = True
             except TypeError:
                 try:
-                    sub_fn(c, period="tick")
+                    sub_fn(c, "tick", "", 0, _on_quote_noop)
                     ok_any = True
+                except TypeError:
+                    try:
+                        sub_fn(c, "tick", "", _on_quote_noop)
+                        ok_any = True
+                    except Exception as e3:
+                        _log("WARN subscribe_quote({0}): {1}".format(c, e3))
                 except Exception as e2:
                     _log("WARN subscribe_quote({0}): {1}".format(c, e2))
             except Exception as e:
@@ -3323,14 +5562,24 @@ def _subscribe_realtime_quotes(ContextInfo, subs):
             whole_fn = getattr(ContextInfo, "subscribe_whole_quote", None)
             if callable(whole_fn):
                 try:
-                    whole_fn(subs)
+                    whole_fn(subs, callback=_on_quote_noop)
+                except TypeError:
+                    try:
+                        whole_fn(subs, _on_quote_noop)
+                    except Exception as e2:
+                        _log("WARN subscribe_whole_quote: {0}".format(e2))
                 except Exception as e:
                     _log("WARN subscribe_whole_quote: {0}".format(e))
     else:
         whole_fn = getattr(ContextInfo, "subscribe_whole_quote", None)
         if callable(whole_fn):
             try:
-                whole_fn(subs)
+                whole_fn(subs, callback=_on_quote_noop)
+            except TypeError:
+                try:
+                    whole_fn(subs, _on_quote_noop)
+                except Exception as e2:
+                    _log("WARN subscribe_whole_quote: {0}".format(e2))
             except Exception as e:
                 _log("WARN subscribe_whole_quote: {0}".format(e))
     try:
@@ -3349,72 +5598,107 @@ def init(ContextInfo):
     st = _new_global_state()
     _bind_ctx_state(ContextInfo, st)
     _G_STATE = st
+    st["in_dispatch"] = True
+    try:
+        st["date"] = TRADE_DATE
+        st["start_hhmmss"] = _hhmmss_int()
+        st["init_avail_cash"] = _get_avail_cash()
+        st["last_avail_cash"] = st["init_avail_cash"]
 
-    st["date"] = TRADE_DATE
-    st["start_hhmmss"] = _hhmmss_int()
-    st["init_avail_cash"] = _get_avail_cash()
+        cfg_errs, cfg_warns = _validate_config()
+        for w in cfg_warns:
+            _log(w)
+        if cfg_errs:
+            st["config_blocked"] = True
+            st["config_errors"] = list(cfg_errs)
+            _log("!!!!!! [HARD BLOCK 启动参数校验失败, 全策略已硬拦截拒单] !!!!!!")
+            for e in cfg_errs:
+                _log("  [参数错误] {0}".format(e))
+            _log("请立即核对并修正顶部参数区后重新启动策略!")
+            return
 
-    cfg_errs, cfg_warns = _validate_config()
-    for w in cfg_warns:
-        _log(w)
-    if cfg_errs:
-        st["config_blocked"] = True
-        st["config_errors"] = list(cfg_errs)
-        _log("!!!!!! [HARD BLOCK 启动参数校验失败, 全策略已硬拦截拒单] !!!!!!")
-        for e in cfg_errs:
-            _log("  [参数错误] {0}".format(e))
-        _log("请立即核对并修正顶部参数区后重新启动策略!")
-        return
-
-    if not DRY_RUN:
-        for c in [BUY_CODE] + list(BUY_BASKET or []):
-            if c:
-                bslot = _get_buy_slot(c, is_basket=(c in (BUY_BASKET or []) and BUY_MODE == "BASKET"))
-                _snapshot_terminal_oids(c, bslot["handled_oids"])
-        for c in _get_all_sell_codes():
-            sslot = _get_sell_slot(c, is_basket=(c != SELL_CODE))
-            _snapshot_terminal_oids(c, sslot["handled_oids"])
-
-    for c in _get_all_sell_codes():
-        tot, can, pos_ok = _get_pos_volumes_safe(c)
         if not DRY_RUN:
-            sv, sv_ok = _get_sold_vol_safe(c)
-            base_sv = sv if sv_ok else None
-            sslot = _get_sell_slot(c, is_basket=(c != SELL_CODE))
-            sslot["base_sold_vol"] = base_sv
-            st["swap_base_sold_vol"][c] = base_sv
-            if pos_ok and tot > 0:
-                sslot["saw_pos"] = True
-                sslot["peak_pos"] = max(int(sslot.get("peak_pos", 0)), tot)
-        if pos_ok and (tot > 0 or can > 0):
-            st["swap_saw_old_pos"] = True
-            st["swap_peak_pos"][c] = max(int(st["swap_peak_pos"].get(c, 0)), tot)
+            for c in [BUY_CODE] + list(BUY_BASKET or []):
+                if c:
+                    bslot = _get_buy_slot(c, is_basket=(c in (BUY_BASKET or []) and BUY_MODE == "BASKET"))
+                    _snapshot_terminal_oids(c, bslot["handled_oids"])
+            for c in _get_all_sell_codes():
+                sslot = _get_sell_slot(c, is_basket=(c != SELL_CODE))
+                _snapshot_terminal_oids(c, sslot["handled_oids"])
 
-    if BUY_MODE != "NONE":
-        buy_targets = [c for c in (BUY_BASKET or []) if c] if BUY_MODE == "BASKET" else ([BUY_CODE] if BUY_CODE else [])
-        sell_set = set(_get_all_sell_codes())
-        for bc in buy_targets:
-            if bc in sell_set:
-                _log("WARN 买卖标的重叠({0}): 旧仓未清前将自动锁买!".format(bc))
+        prior_sold_amt_total = 0.0
+        for c in _get_all_sell_codes():
+            tot, can, pos_ok = _get_pos_volumes_safe(c)
+            if not DRY_RUN:
+                sv, sa, sv_ok = _get_sold_progress_safe(c)
+                base_sv = sv if sv_ok else None
+                base_sa = sa if sv_ok else None
+                sslot = _get_sell_slot(c, is_basket=(c != SELL_CODE))
+                sslot["base_sold_vol"] = base_sv
+                st["swap_base_sold_vol"][c] = base_sv
+                st["swap_base_sold_amt"][c] = base_sa
+                if sv_ok and sv > 0:
+                    st["swap_prior_sold_today"] = True
+                    prior_sold_amt_total += sa
+                if pos_ok and tot > 0:
+                    sslot["saw_pos"] = True
+                    sslot["peak_pos"] = max(int(sslot.get("peak_pos", 0)), tot)
+            if pos_ok and (tot > 0 or can > 0):
+                st["swap_saw_old_pos"] = True
+                st["swap_peak_pos"][c] = max(int(st["swap_peak_pos"].get(c, 0)), tot)
 
-    subs = []
-    seen = {}
-    for c in [BUY_CODE, SELL_CODE] + list(BUY_BASKET or []) + list(SELL_BASKET or []):
-        if c and (c not in seen):
-            subs.append(c)
-            seen[c] = True
-    _subscribe_realtime_quotes(ContextInfo, subs)
+        if (not DRY_RUN) and BUY_SWAP_INCREMENTAL and _has_swap_config():
+            buy_chk = [c for c in (BUY_BASKET or []) if c] if BUY_MODE == "BASKET" else ([BUY_CODE] if BUY_CODE else [])
+            seen_ib = {}
+            prior_bought_tot = 0.0
+            live_commit_tot = 0.0
+            for bc_i in buy_chk:
+                if bc_i in seen_ib:
+                    continue
+                seen_ib[bc_i] = True
+                rst_i = _inspect_buy_restart_state(bc_i, BUY_TAG)
+                if rst_i["ok"]:
+                    prior_bought_tot += rst_i["prior_amt"]
+                    live_commit_tot += rst_i["live_partial_amt"] + rst_i["live_rem_gross"]
+            st["init_prior_bought_amt"] = prior_bought_tot
+            st["init_live_buy_commit"] = live_commit_tot
+            if prior_sold_amt_total > 0.0:
+                st["init_prior_sold_amt"] = prior_sold_amt_total
+        if (not DRY_RUN) and BUY_MODE == "BASKET" and BUY_BASKET:
+            _av0, _frz0, _ok_frz0 = _get_avail_and_frozen_safe()
+            if _ok_frz0 and (_frz0 is not None):
+                _kb0, _ob0, _brk0 = _calc_basket_frozen_breakdown(BUY_BASKET)
+                if _brk0:
+                    st["basket_opaque_ext_frozen"] = max(0.0, _frz0 - _kb0 - _ob0)
 
-    cancel_hhmm = _resolve_buy_cancel_hhmm()
-    buy_desc = "{0}:{1}".format(BUY_MODE, ",".join(BUY_BASKET) if BUY_MODE == "BASKET" else (BUY_CODE or "无"))
-    sell_desc = "{0}({1})".format(SELL_CODE or "无", SELL_STRATEGY)
-    if SELL_BASKET:
-        sell_desc = "{0}+BASKET[{1}]({2})".format(sell_desc, ",".join(SELL_BASKET), SELL_BASKET_MODE)
-    if SELL_CODE and SELL_1430_ZHA_BAN_RUN and SELL_1430_REQUIRE_1030_ZT and st["start_hhmmss"] > 103500:
-        _log("WARN 启动时间晚于10:35且SELL_1430_REQUIRE_1030_ZT=True, 若10:30已封板请改False启用炸板抢跑")
-    _log("启动完成(v2.3生产级终极纯净版) | DRY_RUN={0} | DATE={1} | SELL={2} | BUY={3} | PRE_BURY={4} | CANCEL={5}".format(
-        DRY_RUN, TRADE_DATE, sell_desc, buy_desc, BUY_OPEN_PRE_BURY, cancel_hhmm))
-    ContextInfo.run_time("on_timer", "1nSecond", "{0} 00:00:00".format(_today_str()))
+        if BUY_MODE != "NONE":
+            buy_targets = [c for c in (BUY_BASKET or []) if c] if BUY_MODE == "BASKET" else ([BUY_CODE] if BUY_CODE else [])
+            sell_set = set(_get_all_sell_codes())
+            for bc in buy_targets:
+                if bc in sell_set:
+                    _log("WARN 买卖标的重叠({0}): 旧仓未清前将自动锁买!".format(bc))
+
+        subs = []
+        seen = {}
+        for c in [BUY_CODE, SELL_CODE] + list(BUY_BASKET or []) + list(SELL_BASKET or []):
+            if c and (c not in seen):
+                subs.append(c)
+                seen[c] = True
+        _subscribe_realtime_quotes(ContextInfo, subs)
+
+        st["initialized"] = True
+        cancel_hhmm = _resolve_buy_cancel_hhmm()
+        buy_desc = "{0}:{1}".format(BUY_MODE, ",".join(BUY_BASKET) if BUY_MODE == "BASKET" else (BUY_CODE or "无"))
+        sell_desc = "{0}({1})".format(SELL_CODE or "无", SELL_STRATEGY)
+        if SELL_BASKET:
+            sell_desc = "{0}+BASKET[{1}]({2})".format(sell_desc, ",".join(SELL_BASKET), SELL_BASKET_MODE)
+        if SELL_CODE and SELL_1430_ZHA_BAN_RUN and SELL_1430_REQUIRE_1030_ZT and st["start_hhmmss"] > 103500:
+            _log("WARN 启动时间晚于10:35且SELL_1430_REQUIRE_1030_ZT=True, 若10:30已封板请改False启用炸板抢跑")
+        _log("启动完成(v2.4生产级升级版) | DRY_RUN={0} | DATE={1} | SELL={2} | BUY={3} | PRE_BURY={4} | INC_SWAP={5} | BK_CHASE={6} | CANCEL={7}".format(
+            DRY_RUN, TRADE_DATE, sell_desc, buy_desc, BUY_OPEN_PRE_BURY, BUY_SWAP_INCREMENTAL, BUY_BREAKOUT_CHASE_ONCE, cancel_hhmm))
+        ContextInfo.run_time("on_timer", "1nSecond", "{0} 00:00:00".format(_today_str()))
+    finally:
+        st["in_dispatch"] = False
 
 
 def handlebar(ContextInfo):

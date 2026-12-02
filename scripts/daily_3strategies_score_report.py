@@ -162,6 +162,157 @@ def _safe_eval_fangong(premarket: bool, mock_open_str: str = "") -> dict:
         }
 
 
+QMT_LIVE_SNAPSHOT_PATH = f"{SIM}/qmt/qmt_bridge/live_account_snapshot.json"
+V3_LIVE_STATE_PATH = f"{SIM}/backtests_astock/v3_long_term_strategy/v3_live_state.json"
+V3_EOD_REPORT_PATH = f"{SIM}/backtests_astock/v3_long_term_strategy/latest_eod_report.json"
+
+
+def _to_qq_symbol(code: str) -> str:
+    c6 = str(code).strip().split(".")[0].zfill(6)
+    if c6.startswith(("6", "5")):
+        return f"sh{c6}"
+    if c6.startswith(("8", "4", "92")):
+        return f"bj{c6}"
+    return f"sz{c6}"
+
+
+def _fmt_qq_quote(c6: str, qmap: dict[str, dict], fallback_close: float = 0.0) -> str:
+    q = qmap.get(c6) or {}
+    pre = float(q.get("pre") or fallback_close or 0.0)
+    opn = float(q.get("open") or 0.0)
+    cur = float(q.get("cur") or 0.0)
+    if cur <= 0 and opn <= 0:
+        return f"昨收={pre:.2f}(实时行情暂缺)" if pre > 0 else "实时行情暂缺"
+    op_pct = float(q.get("opct") or 0.0) * 100.0
+    cur_pct = float(q.get("cpct") or 0.0) * 100.0
+    pre_s = f"昨收={pre:.2f} " if pre > 0 else ""
+    return f"{pre_s}今开={opn:.2f}({op_pct:+.2f}%) 现价={cur:.2f}({cur_pct:+.2f}%)"
+
+
+def _build_long_term_v3_linkage_line(short_is_empty: bool) -> str | None:
+    """纯只读读取 astock2 长线 V3 状态与实时腾讯行情，返回顶部单账户资金联动提示（异常安全返回 None）。"""
+    try:
+        if not (os.path.exists(V3_LIVE_STATE_PATH) and os.path.exists(V3_EOD_REPORT_PATH)):
+            return None
+        with open(V3_LIVE_STATE_PATH, "r", encoding="utf-8") as f:
+            state = json.load(f)
+        with open(V3_EOD_REPORT_PATH, "r", encoding="utf-8") as f:
+            rep = json.load(f)
+        if not isinstance(state, dict) or not isinstance(rep, dict):
+            return None
+
+        as_of_date = str(rep.get("as_of_date") or "").strip() or "未知"
+        slot1_action = str(
+            rep.get("slot1_action")
+            or (rep.get("merged_arbitration") or {}).get("action")
+            or "CASH"
+        ).strip().upper()
+        pos = ((state.get("slot1") or {}).get("position")) or ((rep.get("slot1_state") or {}).get("position"))
+        pending_buys = rep.get("pending_buys") or []
+
+        codes_to_fetch: list[str] = []
+        pos_c6 = ""
+        if isinstance(pos, dict) and pos.get("code"):
+            pos_c6 = str(pos.get("code")).strip().split(".")[0].zfill(6)
+            codes_to_fetch.append(_to_qq_symbol(pos_c6))
+        pb_items: list[dict] = []
+        for item in pending_buys:
+            if isinstance(item, dict) and item.get("code"):
+                c6 = str(item.get("code")).strip().split(".")[0].zfill(6)
+                codes_to_fetch.append(_to_qq_symbol(c6))
+                pb_items.append({**item, "_c6": c6})
+
+        qmap: dict[str, dict] = {}
+        if codes_to_fetch:
+            try:
+                qmap = fetch_qq(codes_to_fetch)
+            except Exception:
+                qmap = {}
+
+        if isinstance(pos, dict) and pos_c6:
+            name = str(pos.get("name") or "").strip()
+            strat_cn = str(pos.get("strategy_cn") or pos.get("strat") or "").strip()
+            entry_px = float(pos.get("entry_px") or 0.0)
+            hold_days = int(pos.get("hold_days") or 0)
+            fb_close = float(pos.get("cur_close_raw") or 0.0)
+            q_str = _fmt_qq_quote(pos_c6, qmap, fallback_close=fb_close)
+            target_desc = f"{pos_c6} {name}({strat_cn}, 成本{entry_px:.2f}, 持仓{hold_days}天)"
+        elif pb_items:
+            b0 = pb_items[0]
+            b0_c6 = b0["_c6"]
+            b0_name = str(b0.get("name") or "").strip()
+            b0_strat = str(b0.get("strategy_cn") or b0.get("strat") or "").strip()
+            b0_score = b0.get("score", "")
+            fb_close = float(b0.get("close_raw") or 0.0)
+            q_str = _fmt_qq_quote(b0_c6, qmap, fallback_close=fb_close)
+            extra_cnt = f"(+{len(pb_items)-1}只待买)" if len(pb_items) > 1 else ""
+            target_desc = f"{b0_c6} {b0_name}({b0_strat}, 分={b0_score}){extra_cnt}"
+        else:
+            return f"【单账户长线联动 (18890995)】长线状态={slot1_action}(as_of={as_of_date}) | 当前空仓无持仓与待买信号"
+
+        if short_is_empty and (slot1_action == "HOLD" or bool(pb_items)):
+            line1 = f"【单账户长线联动 (18890995)】长线状态={slot1_action}(as_of={as_of_date}) | 标的={target_desc} | {q_str}"
+            line2 = f"  ↳ 提示：短线今日空仓，如账户已腾出空仓可立即评估竞价/开盘接回长线 {slot1_action}！"
+            return f"{line1}\n{line2}"
+        if (not short_is_empty) and slot1_action == "HOLD":
+            line1 = f"【单账户长线联动 (18890995)】长线在持 {target_desc}(as_of={as_of_date}) | {q_str}"
+            line2 = "  ↳ 提示：短线 09:30 连续竞价买入，可 09:25 竞价先卖长线、09:25:01 资金到账无缝接 09:30 短线买点。"
+            return f"{line1}\n{line2}"
+        return f"【单账户长线联动 (18890995)】长线状态={slot1_action}(as_of={as_of_date}) | 标的={target_desc} | {q_str}"
+    except Exception:
+        return None
+
+
+def _build_qmt_live_account_line() -> str | None:
+    """纯只读读取 BigQMT 桥接账户快照（容忍 RDP wb 尾字节；离线或缺失时优雅降级，零策略逻辑修改）。"""
+    try:
+        if not os.path.exists(QMT_LIVE_SNAPSHOT_PATH):
+            return "【QMT实盘真相 (18890995)】未发现桥接快照（QMT离线/未挂观察器，已降级跳过）"
+        with open(QMT_LIVE_SNAPSHOT_PATH, "rb") as f:
+            raw = f.read().decode("utf-8", errors="ignore").lstrip("\ufeff \t\r\n\x00")
+        if not raw:
+            return "【QMT实盘真相 (18890995)】桥接快照为空（已降级跳过）"
+        snap, _ = json.JSONDecoder().raw_decode(raw)
+        if not isinstance(snap, dict):
+            return None
+        acct_id = str(snap.get("account_id") or "18890995")
+        online = bool(snap.get("broker_online", False))
+        upd = str(snap.get("updated_at") or "").strip()
+        snap_dt = str(snap.get("date") or "").strip()
+        today_dt = time.strftime("%Y-%m-%d")
+        age_tag = "在线" if online else "离线"
+        try:
+            age_sec = max(0.0, time.time() - os.path.getmtime(QMT_LIVE_SNAPSHOT_PATH))
+            if snap_dt and snap_dt != today_dt:
+                age_tag = f"历史快照({snap_dt})"
+            elif age_sec > 600:
+                age_tag = f"延迟{int(age_sec // 60)}分钟"
+        except Exception:
+            pass
+        acct = snap.get("account") or {}
+        avail = float(acct.get("available") or 0.0)
+        bal = float(acct.get("balance") or 0.0)
+        mv = float(acct.get("market_value") or 0.0)
+        pos_list = snap.get("positions") or []
+        ord_list = snap.get("orders") or []
+        deal_list = snap.get("deals") or []
+        if pos_list:
+            p_desc = "、".join(
+                f"{p.get('code','')} {p.get('name','')} {int(p.get('volume') or 0)}股(浮盈{float(p.get('float_profit') or 0.0):+.2f})"
+                for p in pos_list[:4]
+            )
+            pos_str = f"持仓={len(pos_list)}只({p_desc})"
+        else:
+            pos_str = "持仓=空仓"
+        return (
+            f"【QMT实盘真相 ({acct_id})】{age_tag}(更新={upd or '未知'}) | "
+            f"总资产={bal:,.2f} 可用={avail:,.2f} 市值={mv:,.2f} | {pos_str} | "
+            f"今日委托={len(ord_list)} 成交={len(deal_list)}"
+        )
+    except Exception:
+        return "【QMT实盘真相 (18890995)】读取异常（QMT离线降级，不影响策略打分）"
+
+
 def _extract_five_board_summary(five_txt: str) -> str:
     for ln in five_txt.splitlines():
         if "全市场主板非ST连板>=5" in ln:
@@ -386,6 +537,13 @@ def main():
         print(f"【👀20cm 观察档 (76至79分，仅观察不入单仓)】：{obs_line}")
     print("=" * 98)
     print(v22.format_v22_top3_operation_cards(res))
+    short_is_empty = (v22_pick_obj is None) and not ((not args.premarket) and bool(fg_res.get("triggered")) and bool(fg_res.get("top3")))
+    linkage_line = _build_long_term_v3_linkage_line(short_is_empty)
+    if linkage_line:
+        print(linkage_line)
+    qmt_live_line = _build_qmt_live_account_line()
+    if qmt_live_line:
+        print(qmt_live_line)
     print("=" * 98)
     print(_format_v23_8strategy_overview(
         res=res, det=det, fg_res=fg_res, five_txt=five_txt,

@@ -267,6 +267,10 @@ def _place(ContextInfo, op_type, px, shares, remark):
         _G_STATE["inflight_order"] = None
 
 
+def _on_quote_noop(*args, **kwargs):
+    pass
+
+
 def init(ContextInfo):
     global _G_STATE
     _G_STATE = {
@@ -313,7 +317,15 @@ def init(ContextInfo):
                 _G_STATE["cash_done"] = True
                 _log("[防重复买入] 今日已有ETF_SMOKE_B成交委托且持仓为0, 防止重复买入")
     try:
-        ContextInfo.subscribe_quote(ETF_CODE, "tick", "", 0)
+        ContextInfo.subscribe_quote(ETF_CODE, period="tick", callback=_on_quote_noop)
+    except TypeError:
+        try:
+            ContextInfo.subscribe_quote(ETF_CODE, "tick", "", 0, _on_quote_noop)
+        except Exception:
+            try:
+                ContextInfo.set_universe([ETF_CODE])
+            except Exception:
+                pass
     except Exception:
         try:
             ContextInfo.set_universe([ETF_CODE])

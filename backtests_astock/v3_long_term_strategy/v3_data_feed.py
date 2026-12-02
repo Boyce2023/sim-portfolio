@@ -984,6 +984,10 @@ def load_macro_and_policy_schedule(dates_win: np.ndarray, cutoff: str, up_win: n
     sel = [df_idx.get(str(d), -1) for d in dates_win]
     assert all(i >= 0 for i in sel), "Missing calendar dates in macro schedule!"
     sel_a = np.asarray(sel, dtype=np.int32)
+    c3_s = pd.Series(df["dmp_csi300_close"].ffill().to_numpy(np.float64))
+    c3_r5_s1 = (c3_s / c3_s.shift(5) - 1.0).to_numpy(np.float64)
+    c3_r20_s1 = (c3_s / c3_s.shift(20) - 1.0).to_numpy(np.float64)
+    c3_dd120_s1 = (c3_s / c3_s.rolling(120, min_periods=20).max() - 1.0).to_numpy(np.float64)
     c3_m60 = df["csi300_ma60"].to_numpy(np.float64)
     chx_c = df["dmp_chinext_close"].to_numpy(np.float64)
     chx_m60 = df["chinext_ma60"].to_numpy(np.float64)
@@ -995,7 +999,8 @@ def load_macro_and_policy_schedule(dates_win: np.ndarray, cutoff: str, up_win: n
         "ladder": ladder[sel_a], "surge": surge[sel_a], "w1_exempt": w1_exempt[sel_a],
         "sched_valve": sched_valve[sel_a], "g1b": df["g1b"].to_numpy(bool)[sel_a],
         "g1c": df["g1c"].to_numpy(bool)[sel_a], "rebound_ok": df["rebound_ok"].to_numpy(bool)[sel_a],
-        "c3c": c3c[sel_a], "pol_tbl": pol_tbl[sel_a],
+        "c3c": c3c[sel_a], "c3_r5": c3_r5_s1[sel_a], "c3_r20": c3_r20_s1[sel_a], "c3_dd120": c3_dd120_s1[sel_a],
+        "pol_tbl": pol_tbl[sel_a],
         "csi300_ma60": c3_m60[sel_a], "chinext_c": chx_c[sel_a], "chinext_ma60": chx_m60[sel_a],
         "csi1000_c": c1kc[sel_a], "csi1000_ma60": c1k_m60[sel_a],
     }
@@ -2391,6 +2396,16 @@ def build_v3_env(
         cs = np.vstack([np.zeros((1, rm.shape[1]), np.float64), np.cumsum(lg, axis=0)])
         return np.expm1(cs[1:] - cs[np.maximum(0, np.arange(1, t_len + 1) - w)]).astype(np.float32)
     sw1_r5, sw2_r5, sw2_r20 = _comp_sw(sw1_r1, 5), _comp_sw(sw2_r1, 5), _comp_sw(sw2_r1, 20)
+    # Exact S1 V3.3 (C_sec_lead_125) SW2 index drawdown & 5d return matching step1_data_and_anatomy.py
+    _sw2_r1_64 = sw2_r1.astype(np.float64)
+    _sw2_idx = np.ones((t_len, k2), dtype=np.float64) * 100.0
+    for _ti in range(1, t_len):
+        _sw2_idx[_ti] = _sw2_idx[_ti - 1] * (1.0 + np.clip(_sw2_r1_64[_ti], -0.25, 0.25))
+    _sw2_df = pd.DataFrame(_sw2_idx)
+    sw2_r5_s1 = (_sw2_df / _sw2_df.shift(5) - 1.0).to_numpy(np.float64)
+    _sw2_rmx120 = _sw2_df.rolling(120, min_periods=20).max().to_numpy(np.float64)
+    sw2_dd120 = (_sw2_idx / np.maximum(_sw2_rmx120, 1e-6) - 1.0).astype(np.float64)
+    del _sw2_r1_64, _sw2_idx, _sw2_df, _sw2_rmx120
 
     # S2/S3 SW2 desoe + rankings
     d20_rk, d5_rk, zt_5d, k2_aux = _compute_s2_desoe(ht, is_st, r1, r5, r20, amt_y, amt20_yi, amt20v60, fmv, ac_ff, ma20, zt_ev, sw2, unk2, k2)
@@ -2426,7 +2441,7 @@ def build_v3_env(
         "gov_s1_by_j": gov_s1_by_j, "gov_nofin": gov_nofin, "macro": macro,
         "us_tbl": us_tbl, "us_idx_sw1": us_idx_sw1, "us_idx_sw2": us_idx_sw2,
         "us_s4_sw1_cid": us_s4_sw1_cid, "us_s4_sw2_cid": us_s4_sw2_cid, **us_s4,
-        "sw1_amt_sh": sw1_amt_sh, "sw1_r5": sw1_r5, "sw2_amt_sh": sw2_amt_sh, "sw2_r1": sw2_r1, "sw2_r5": sw2_r5, "sw2_r20": sw2_r20, "sw2_n_liq": sw2_n_liq,
+        "sw1_amt_sh": sw1_amt_sh, "sw1_r5": sw1_r5, "sw2_amt_sh": sw2_amt_sh, "sw2_r1": sw2_r1, "sw2_r5": sw2_r5, "sw2_r5_s1": sw2_r5_s1, "sw2_dd120": sw2_dd120, "sw2_r20": sw2_r20, "sw2_n_liq": sw2_n_liq,
         "d20_rk": d20_rk, "d5_rk": d5_rk, "zt_5d": zt_5d, **k2_aux, **heat, **comm, **inst, **br_ir_s4,
         "elig_s2": elig_s2, "elig_s3": elig_s3,
         "rk_wave": cs_rank_pct_s2(wave_raw, pool_s2), "rk_20cm": cs_rank_pct_s2(e20_raw, pool_s2),

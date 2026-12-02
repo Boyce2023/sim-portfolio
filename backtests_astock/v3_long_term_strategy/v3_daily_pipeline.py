@@ -1,6 +1,6 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
-"""V3.2 Long-Term Strategy Daily EOD Operations Pipeline & Single-Slot 100% Mode-A Ledger."""
+"""V3.3 Long-Term Strategy Daily EOD Operations Pipeline (Policy V3 C_sec_lead_125) & Single-Slot 100% Mode-A Ledger."""
 from __future__ import annotations
 
 import os
@@ -24,6 +24,7 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
+from scipy.stats import rankdata
 
 THIS_DIR = Path(__file__).resolve().parent
 if str(THIS_DIR) not in sys.path:
@@ -40,7 +41,7 @@ FS_REPLY = Path("/Users/huaichuaibeimeng/.claude/session-remote/fs-reply.sh")
 INBOX_PATH = Path("/Users/huaichuaibeimeng/.claude/session-inbox/astock2.jsonl")
 LOG_DIR = Path("/Users/huaichuaibeimeng/.claude/nexus/logs")
 
-THRS = {"S1": 133, "S2": 91, "S3": 118, "S4": 118}
+THRS = {"S1": 125, "S2": 91, "S3": 118, "S4": 118}
 STRAT_CN = {"S1": "政策 V3", "S2": "轮动 V3", "S3": "主升浪 V3", "S4": "美股映射 V3"}
 SLOT_ALLOWED = {"slot1": ("S1", "S2", "S3", "S4")}
 PRIO_ORDER = ("S1", "S3", "S2", "S4")
@@ -65,7 +66,7 @@ WINDOW_GUIDES = {
 def _default_state() -> dict:
     return {
         "schema_version": "v3_2_single_slot_v1",
-        "strategy_version": "V3.2",
+        "strategy_version": "V3.3",
         "architecture": "SINGLE_SLOT_100_P_S1S3S2S4_R2_S5A_MODE_A",
         "exit_mode": "MODE_A_ZERO_MECH_STOP",
         "updated_at": datetime.now(TZ_CST).strftime("%Y-%m-%d %H:%M:%S CST"),
@@ -295,7 +296,7 @@ def cmd_record_manual_entry(args) -> None:
 
 def cmd_status(args) -> None:
     st = load_state(Path(args.state))
-    print(f"V3.2 Single-Slot 100% Mode-A State (updated={st['updated_at']}):")
+    print(f"V3.3 Single-Slot 100% Mode-A State (updated={st['updated_at']}):")
     sl1 = st["slot1"]
     p = sl1["position"]
     if p is None:
@@ -339,7 +340,33 @@ def _build_cand_row(rk: int, tk: str, c6: str, nm: str, sw2: str, sc: int, thr: 
     }
 
 
+def _fallback_c3_feats(m: dict, t: int) -> tuple[float, float, float]:
+    c3s = pd.Series(np.asarray(m["c3c"][: t + 1], dtype=np.float64)).ffill()
+    r5 = float(c3s.iloc[-1] / c3s.iloc[-6] - 1.0) if len(c3s) >= 6 else np.nan
+    r20 = float(c3s.iloc[-1] / c3s.iloc[-21] - 1.0) if len(c3s) >= 21 else np.nan
+    seg = c3s.iloc[max(0, len(c3s) - 120) :]
+    dd120 = float(c3s.iloc[-1] / seg.max() - 1.0) if len(seg) >= 20 else np.nan
+    return r5, r20, dd120
+
+
+def _fallback_sw2_feats(env: dict, t: int) -> tuple[np.ndarray, np.ndarray]:
+    sw2_r1_64 = np.asarray(env["sw2_r1"][: t + 1], dtype=np.float64)
+    n_t, k2 = sw2_r1_64.shape
+    sw2_idx = np.ones((n_t, k2), dtype=np.float64) * 100.0
+    for ti in range(1, n_t):
+        sw2_idx[ti] = sw2_idx[ti - 1] * (1.0 + np.clip(sw2_r1_64[ti], -0.25, 0.25))
+    r5 = (sw2_idx[-1] / sw2_idx[-6] - 1.0) if n_t >= 6 else np.full(k2, np.nan, dtype=np.float64)
+    lo_120 = max(0, n_t - 120)
+    if (n_t - lo_120) >= 20:
+        rmx = np.max(sw2_idx[lo_120:], axis=0)
+        dd120 = sw2_idx[-1] / np.maximum(rmx, 1e-6) - 1.0
+    else:
+        dd120 = np.full(k2, np.nan, dtype=np.float64)
+    return r5, dd120
+
+
 def score_s1_v3(env: dict, t: int) -> tuple[dict, list[dict]]:
+    """Two-stage Policy V3.3 (C_sec_lead_125): Stage 1 top-2 cleared+inst-led SW2 sectors -> Stage 2 intra-sector leaders."""
     m = env["macro"]
     ds = str(env["dates"][t])
     gate_open = bool(m["sched_valve"][t] != 0 and m["w1_exempt"][t] > 0)
@@ -348,6 +375,16 @@ def score_s1_v3(env: dict, t: int) -> tuple[dict, list[dict]]:
     trap150 = env["zt_150yi_trap_5d"][t]
     elig = (~st) & (dl >= 120) & (amt20 >= 2.0) & (rcl >= 1.2) & np.isfinite(r1) & (r1 >= 0.04) & (trap150 == 0)
     cjs = np.array([int(j) for j in np.flatnonzero(elig) if not _s1_gov_blocked(env, t, int(j), 20)], dtype=np.int32)
+
+    if len(cjs) == 0:
+        macro_info = {
+            "sched_valve": int(m["sched_valve"][t]), "w1_exempt": float(m["w1_exempt"][t]), "surge": bool(m["surge"][t]),
+            "gate_open": gate_open, "csi300_cc_ret_pct": round(float(m["csi300_cc_ret"][t]) * 100.0, 2),
+            "chinext_cc_ret_pct": round(float(m["chinext_cc_ret"][t]) * 100.0, 2),
+            "up_ratio_pct": round(float(m["up_ratio"][t]) * 100.0, 2), "amt_ratio20": round(float(m["amt_ratio20"][t]), 2),
+            "wp_inj": round(float(m["wp_inj"][t]), 2), "n_eligible": 0, "n_passed": 0, "top_c_sectors": [],
+        }
+        return macro_info, []
 
     s1_id, s2_id = env["sw1"][t].astype(np.int32), env["sw2"][t].astype(np.int32)
     s1_sh_all, s1_r5_all = env["sw1_amt_sh"][t].astype(np.float64), env["sw1_r5"][t].astype(np.float64)
@@ -374,9 +411,52 @@ def score_s1_v3(env: dict, t: int) -> tuple[dict, list[dict]]:
     br_z60 = env["k_br_z60_t1"][t][s2_id].astype(np.float64)
     ret_pct = env["k_ret_pct_t1"][t][s2_id].astype(np.float64)
     us_scis = us_r20 - r20
+    amtr20_arr = env["amtr20"][t].astype(np.float64)
 
-    raw_cands = []
-    for j in cjs.tolist():
+    # C_sec_lead_125 causal macro, sector, and intra-sector features
+    if "c3_r5" in m and "c3_r20" in m and "c3_dd120" in m:
+        c3_r5_raw = float(m["c3_r5"][t])
+        c3_r20_raw = float(m["c3_r20"][t])
+        c3_dd120_raw = float(m["c3_dd120"][t])
+    else:
+        c3_r5_raw, c3_r20_raw, c3_dd120_raw = _fallback_c3_feats(m, t)
+    c3_r5_f = c3_r5_raw if np.isfinite(c3_r5_raw) else 0.0
+    c3_r20_f = c3_r20_raw if np.isfinite(c3_r20_raw) else 0.0
+    c3_dd120_f = c3_dd120_raw if np.isfinite(c3_dd120_raw) else 0.0
+
+    if "sw2_r5_s1" in env and "sw2_dd120" in env:
+        sw2_r5_row = np.asarray(env["sw2_r5_s1"][t], dtype=np.float64)
+        sw2_dd120_row = np.asarray(env["sw2_dd120"][t], dtype=np.float64)
+    else:
+        sw2_r5_row, sw2_dd120_row = _fallback_sw2_feats(env, t)
+
+    k2, unk2 = len(env["sw2_names"]), env["unk2"]
+    if t >= 5:
+        ac_5 = env["ac_ff"][t - 5]
+        r5_t = np.where(env["ht"][t] & (ac_5 > 0), env["ac_ff"][t] / np.maximum(ac_5, np.float32(1e-6)) - np.float32(1.0), np.nan)
+    else:
+        r5_t = np.full(len(r1), np.nan, dtype=np.float32)
+
+    ht_all = env["ht"][t] & np.isfinite(rcl) & (rcl > 0)
+    act_m = _non_bj_mask(env) & ht_all & (~st) & (dl >= 60)
+    intra_r20 = np.full(len(r1), np.nan, dtype=np.float64)
+    for ki in np.unique(s2_id[cjs]).tolist():
+        if ki < 0 or ki == unk2 or ki >= k2:
+            continue
+        gm = act_m & (s2_id == ki) & np.isfinite(r20)
+        cnt = int(gm.sum())
+        if cnt >= 3:
+            intra_r20[gm] = (rankdata(r20[gm], method="average") - 0.5) / float(cnt)
+        elif cnt >= 1:
+            intra_r20[gm] = 0.5
+
+    lo_120 = max(0, t - 119)
+    ac_win120 = env["ac_ff"][lo_120 : t + 1, cjs]
+
+    # Compute base_core (50 + R2 + R3 + R4 + R6 + R7 + R8 + R9 + R10) and aggregate valid SW2 sectors
+    base_map: dict[int, dict] = {}
+    sec_stats: dict[int, dict] = {}
+    for idx_c, j in enumerate(cjs.tolist()):
         r1_us = 0
         if np.isfinite(us_scis[j]):
             u = us_scis[j]
@@ -423,11 +503,189 @@ def score_s1_v3(env: dict, t: int) -> tuple[dict, list[dict]]:
         if np.isfinite(ret_pct[j]) and ret_pct[j] >= 0.85: r10_pen -= 10
         if np.isfinite(fmv[j]) and fmv[j] < 25.0: r10_pen -= 12
 
-        tot = 50 + r1_us + r2_lc + r3_in + r4_pol + r5_pos + r6_ig + r7_bt + r8_sc + r9_cap + r10_pen
-        us_v = float(us_scis[j]) if np.isfinite(us_scis[j]) else -9.0
-        il3_v = float(inst_l3[j]) if np.isfinite(inst_l3[j]) else -9.0
-        tie_k = (int(tot), int(r1_us + r2_lc + r3_in), round(us_v + 0.1 * il3_v, 6), round(float(amt20[j]), 4), -j)
-        bd = {"R1_us": r1_us, "R2_wash": r2_lc, "R3_lead3": r3_in, "R4_pol": r4_pol, "R5_pos": r5_pos, "R6_20cm": r6_ig, "R7_bt": r7_bt, "R8_dual": r8_sc, "R9_cap": r9_cap, "R10_pen": r10_pen}
+        base_core = 50 + r2_lc + r3_in + r4_pol + r6_ig + r7_bt + r8_sc + r9_cap + r10_pen
+        legacy_v3 = base_core + r1_us + r5_pos
+        col120 = ac_win120[:, idx_c]
+        dsh120_val = float(len(col120) - 1 - int(np.nanargmax(col120))) if np.isfinite(col120).any() else 60.0
+        base_map[j] = {
+            "base_core": int(base_core), "legacy_v3": int(legacy_v3),
+            "r1_us": int(r1_us), "r2_lc": int(r2_lc), "r3_in": int(r3_in), "r4_pol": int(r4_pol),
+            "r5_pos": int(r5_pos), "r6_ig": int(r6_ig), "r7_bt": int(r7_bt), "r8_sc": int(r8_sc),
+            "r9_cap": int(r9_cap), "r10_pen": int(r10_pen), "dsh120": dsh120_val,
+        }
+
+        k2_j = int(s2_id[j])
+        sw2_nm = env["sw2_names"][k2_j] if 0 <= k2_j < k2 else "未知"
+        if sw2_nm != "未知" and 0 <= k2_j < k2 and int(s2_nl_all[k2_j]) >= 3:
+            pol_v = round(float(pol_sc[j]), 2)
+            if k2_j not in sec_stats:
+                inst_v = round(float(inst_l3[j]), 3) if np.isfinite(inst_l3[j]) else np.nan
+                sec_stats[k2_j] = {
+                    "sw2": sw2_nm,
+                    "sw2_dd120": float(sw2_dd120_row[k2_j]),
+                    "sw2_r5": float(sw2_r5_row[k2_j]),
+                    "sw2_inst": inst_v,
+                    "sw2_max_pol": pol_v,
+                    "sw2_n_cands": 1,
+                }
+            else:
+                st_s = sec_stats[k2_j]
+                st_s["sw2_max_pol"] = max(st_s["sw2_max_pol"], pol_v)
+                st_s["sw2_n_cands"] += 1
+
+    # Stage 1: Score and rank valid SW2 sectors (C_sec_score -> C_sec_rank)
+    sec_mac_dep = (
+        (np.isfinite(c3_r20_raw) and c3_r20_raw <= -0.025)
+        or (np.isfinite(c3_r5_raw) and c3_r5_raw <= -0.020)
+        or (np.isfinite(c3_dd120_raw) and c3_dd120_raw <= -0.080)
+    )
+    sec_rows = []
+    for k2_j, st_s in sec_stats.items():
+        s_dd120 = st_s["sw2_dd120"]
+        s_r5 = st_s["sw2_r5"]
+        s_inst = st_s["sw2_inst"]
+        s_pol = st_s["sw2_max_pol"]
+        s_nc = st_s["sw2_n_cands"]
+
+        if np.isfinite(s_dd120) and s_dd120 <= -0.22:
+            sec_clr_pts = 14
+        elif np.isfinite(s_dd120) and s_dd120 <= -0.15:
+            sec_clr_pts = 7
+        elif (not sec_mac_dep) and np.isfinite(s_dd120) and s_dd120 > -0.15:
+            sec_clr_pts = -10
+        else:
+            sec_clr_pts = 0
+
+        sec_slump_pts = 10 if (np.isfinite(s_r5) and s_r5 <= -0.05) else (8 if sec_mac_dep else -4)
+        sec_inst_pts = 8 if (np.isfinite(s_inst) and s_inst >= 0.30) else (2 if (np.isfinite(s_inst) and s_inst >= 0.0) else -6)
+        sec_pol_pts = 6 if (s_pol >= 2.0 and s_nc >= 2) else (2 if s_pol >= 2.0 else 0)
+        c_sec_sc = int(sec_clr_pts + sec_slump_pts + sec_inst_pts + sec_pol_pts)
+        sec_tie = -s_dd120 if np.isfinite(s_dd120) else 0.0
+        inst_fin = 1 if np.isfinite(s_inst) else 0
+        inst_sort = s_inst if np.isfinite(s_inst) else 0.0
+        sec_rows.append((
+            (c_sec_sc, sec_tie, inst_fin, inst_sort),
+            k2_j,
+            {
+                "sw2": st_s["sw2"],
+                "C_sec_score": c_sec_sc,
+                "sec_clr_pts": int(sec_clr_pts),
+                "sec_slump_pts": int(sec_slump_pts),
+                "sec_inst_pts": int(sec_inst_pts),
+                "sec_pol_pts": int(sec_pol_pts),
+                "sw2_dd120_pct": round(s_dd120 * 100.0, 2) if np.isfinite(s_dd120) else None,
+                "sw2_r5_pct": round(s_r5 * 100.0, 2) if np.isfinite(s_r5) else None,
+                "sw2_inst_l3": round(s_inst, 3) if np.isfinite(s_inst) else None,
+                "sw2_n_cands": int(s_nc),
+            },
+        ))
+    sec_rows.sort(key=lambda x: x[0], reverse=True)
+    sec_map: dict[int, dict] = {}
+    top_c_sectors = []
+    for srk, (_, k2_j, s_info) in enumerate(sec_rows, 1):
+        s_info["C_sec_rank"] = int(srk)
+        sec_map[k2_j] = s_info
+        if srk <= 3:
+            top_c_sectors.append({
+                "rank": int(srk),
+                "sw2": s_info["sw2"],
+                "C_sec_score": s_info["C_sec_score"],
+                "sw2_dd120_pct": s_info["sw2_dd120_pct"],
+                "sw2_r5_pct": s_info["sw2_r5_pct"],
+                "sw2_inst_l3": s_info["sw2_inst_l3"],
+                "n_cands": s_info["sw2_n_cands"],
+            })
+
+    # Stage 2: Score intra-sector leaders & sort deterministically by (score, pol_sc, r1, amt20_yi, -j)
+    raw_cands = []
+    for j in cjs.tolist():
+        bm = base_map[j]
+        k2_j = int(s2_id[j])
+        s_info = sec_map.get(k2_j)
+        if s_info is not None:
+            c_sec_score = int(s_info["C_sec_score"])
+            c_sec_rank = int(s_info["C_sec_rank"])
+            sec_bd = s_info
+        else:
+            c_sec_score = -20
+            c_sec_rank = 99
+            sec_bd = {
+                "sec_clr_pts": 0, "sec_slump_pts": 0, "sec_inst_pts": 0, "sec_pol_pts": 0,
+                "sw2_dd120_pct": None, "sw2_r5_pct": None, "sw2_inst_l3": None, "sw2_n_cands": 0,
+            }
+
+        sw2_r5_j_raw = float(sw2_r5_row[k2_j]) if 0 <= k2_j < k2 else 0.0
+        sw2_r5_f = sw2_r5_j_raw if np.isfinite(sw2_r5_j_raw) else 0.0
+        dd120_f = float(dd120[j]) if np.isfinite(dd120[j]) else 0.0
+        r20_f = float(r20[j]) if np.isfinite(r20[j]) else 0.0
+        r1_f = float(r1[j]) if np.isfinite(r1[j]) else 0.0
+        amtr20_f = float(amtr20_arr[j]) if np.isfinite(amtr20_arr[j]) else 1.0
+        intra_rk_f = float(intra_r20[j]) if np.isfinite(intra_r20[j]) else 0.5
+        r5_ex_raw = float(r5_t[j]) - sw2_r5_j_raw if (np.isfinite(r5_t[j]) and np.isfinite(sw2_r5_j_raw)) else np.nan
+        r5_ex_f = r5_ex_raw if np.isfinite(r5_ex_raw) else 0.0
+        dsh120_val = float(bm["dsh120"])
+
+        slump_short = (c3_r20_f <= -0.025) or (c3_r5_f <= -0.020) or (sw2_r5_f <= -0.050)
+        fall_knife = (not slump_short) and (dd120_f <= -0.30) and (r20_f <= -0.15)
+
+        c_sec_gate = 10 if (c_sec_rank <= 2 and c_sec_score >= 14) else -40
+        c_stk_clr = 12 if dd120_f <= -0.30 else (6 if dd120_f <= -0.18 else 0)
+        c_macro = -14 if fall_knife else (10 if slump_short else (4 if c3_dd120_f <= -0.08 else -6))
+        c_intra_lead = (
+            (6 if intra_rk_f >= 0.65 else (3 if r5_ex_f > 0.0 else 0))
+            + (8 if (r1_f >= 0.065 and amtr20_f >= 1.20) else (-6 if r1_f < 0.055 else 2))
+            + (-8 if (dsh120_val >= 75.0 and r1_f < 0.065) else 0)
+        )
+
+        tot = int(bm["base_core"] + c_sec_gate + c_stk_clr + c_macro + c_intra_lead)
+        pol_v = round(float(pol_sc[j]), 2)
+        tie_k = (int(tot), pol_v, float(r1[j]), float(amt20[j]), -int(j))
+        bd = {
+            "阶段版本": "V3.3两阶段(C_sec_lead_125)",
+            "C_sec_score": c_sec_score,
+            "C_sec_rank": c_sec_rank,
+            "C_sec_gate": int(c_sec_gate),
+            "C_stk_clr": int(c_stk_clr),
+            "C_macro": int(c_macro),
+            "C_intra_lead": int(c_intra_lead),
+            "base_core": int(bm["base_core"]),
+            "板块出清与先导分": c_sec_score,
+            "板块排名": c_sec_rank,
+            "板块门控分": int(c_sec_gate),
+            "个股出清分": int(c_stk_clr),
+            "大盘恐慌分": int(c_macro),
+            "业内领涨分": int(c_intra_lead),
+            "底盘分": int(bm["base_core"]),
+            "板块明细": {
+                "出清分": int(sec_bd["sec_clr_pts"]),
+                "急杀分": int(sec_bd["sec_slump_pts"]),
+                "先导分": int(sec_bd["sec_inst_pts"]),
+                "政策分": int(sec_bd["sec_pol_pts"]),
+                "sw2_dd120_pct": sec_bd["sw2_dd120_pct"],
+                "sw2_r5_pct": sec_bd["sw2_r5_pct"],
+                "sw2_inst_l3": sec_bd["sw2_inst_l3"],
+                "板块候选数": int(sec_bd["sw2_n_cands"]),
+            },
+            "业内指标": {
+                "dd120_pct": round(dd120_f * 100.0, 2),
+                "dsh120": int(round(dsh120_val)),
+                "r1_pct": round(r1_f * 100.0, 2),
+                "r5_ex_sw2_pct": round(r5_ex_f * 100.0, 2),
+                "intra_r20_rk": round(intra_rk_f, 4),
+                "amtr20": round(amtr20_f, 2),
+            },
+            "R2_wash": bm["r2_lc"],
+            "R3_lead3": bm["r3_in"],
+            "R4_pol": bm["r4_pol"],
+            "R6_20cm": bm["r6_ig"],
+            "R7_bt": bm["r7_bt"],
+            "R8_dual": bm["r8_sc"],
+            "R9_cap": bm["r9_cap"],
+            "R10_pen": bm["r10_pen"],
+            "legacy_score_v3": bm["legacy_v3"],
+            "legacy_R1_us": bm["r1_us"],
+            "legacy_R5_pos": bm["r5_pos"],
+        }
         raw_cands.append((tie_k, j, int(tot), bd))
 
     raw_cands.sort(key=lambda x: x[0], reverse=True)
@@ -443,6 +701,7 @@ def score_s1_v3(env: dict, t: int) -> tuple[dict, list[dict]]:
         "chinext_cc_ret_pct": round(float(m["chinext_cc_ret"][t]) * 100.0, 2),
         "up_ratio_pct": round(float(m["up_ratio"][t]) * 100.0, 2), "amt_ratio20": round(float(m["amt_ratio20"][t]), 2),
         "wp_inj": round(float(m["wp_inj"][t]), 2), "n_eligible": len(out), "n_passed": sum(1 for r in out if r["passed"]),
+        "top_c_sectors": top_c_sectors,
     }
     return macro_info, out
 
@@ -1513,8 +1772,19 @@ def run_eod(args) -> dict:
         "csi1000": _idx_snap("csi1000_c", "csi1000_ma60"),
     }
 
+    handoff_for_0925 = _build_handoff_for_0925(
+        as_of=as_of,
+        slot1_action=s1_act,
+        slot1_state=state["slot1"],
+        pending_buys=pending_buys,
+        pending_sells=pending_sells,
+        pending_upgrades=pending_upgrades,
+        pending_yields=pending_yields,
+        hold_advisories=hold_advisories,
+    )
+
     report = {
-        "strategy_version": "V3.2",
+        "strategy_version": "V3.3",
         "architecture": "SINGLE_SLOT_100_P_S1S3S2S4_R2_S5A_MODE_A",
         "broad_index_ma60": broad_index_ma60,
         "exit_mode": "MODE_A_ZERO_MECH_STOP",
@@ -1540,6 +1810,7 @@ def run_eod(args) -> dict:
         "hold_advisories": hold_advisories,
         "zsxq_shadow": zsxq_res,
         "top_candidates": {"S1": c1[:10], "S2": c2[:10], "S3": c3[:10], "S4": c4[:10]},
+        "handoff_for_0925": handoff_for_0925,
     }
 
     csv_rows = []
@@ -1569,14 +1840,14 @@ def run_eod(args) -> dict:
             has_action = bool(pending_buys or pending_sells or pending_upgrades or pending_yields or has_review_due or crit_errs)
             if not has_action:
                 if prev_notified and prev_hash and prev_hash != sig_hash:
-                    _push_feishu_and_inbox(f"V3.2 长线早盘复扫变更（{as_of.replace('-', '/')}）：隔夜公告或美股更新后原拟操作已取消，当前维持 100% 单仓持仓/空仓，零新下单。")
+                    _push_feishu_and_inbox(f"V3.3 长线早盘复扫变更（{as_of.replace('-', '/')}）：隔夜公告或美股更新后原拟操作已取消，当前维持 100% 单仓持仓/空仓，零新下单。")
                 else:
                     print(f"[EOD] Quiet day for {as_of} (sig={sig_hash}), silent zero-push.")
                 done_flag.write_text(json.dumps({"as_of": as_of, "sig_hash": sig_hash, "sig": sig_obj, "notified": False, "morning_refresh": is_morning_refresh, "updated_at": now_cst.isoformat()}, ensure_ascii=False), encoding="utf-8")
             elif (not args.force) and done_flag.exists() and prev_notified and (prev_hash == sig_hash):
                 print(f"[EOD] Already notified with identical signature for {as_of} ({sig_hash}), skip duplicate push.")
             else:
-                hdr = f"V3.2 长线早盘复扫（{as_of.replace('-', '/')}，100%单仓模式A）：" if (is_morning_refresh and prev_notified) else f"V3.2 长线收盘提醒（{as_of.replace('-', '/')}，100%单仓模式A）："
+                hdr = f"V3.3 长线早盘复扫（{as_of.replace('-', '/')}，100%单仓模式A）：" if (is_morning_refresh and prev_notified) else f"V3.3 长线收盘提醒（{as_of.replace('-', '/')}，100%单仓模式A）："
                 parts = [hdr]
                 parts.append(
                     f"【四策略独立】政策V3(open={m1['gate_open']},过线{m1['n_post_s5a_passed']}/避雷踢{m1['n_s5a_filtered']}) | "
@@ -1628,7 +1899,7 @@ def run_eod(args) -> dict:
         a0 = hold_advisories[0]
         adv_str = f" | hold={a0['ticker']} d{a0['hold_days']} {a0['cur_ret_pct']:+.2f}%(peak={a0['peak_h_pct']:+.2f}%,loss={a0['max_loss_pct']:+.2f}%)"
     print(
-        f"[V3.2 EOD] as_of={as_of} | rss={rss_val}MB | slot1(100%)={s1_act} | "
+        f"[V3.3 EOD] as_of={as_of} | rss={rss_val}MB | slot1(100%)={s1_act} | "
         f"S1={len(s1_pass)}/{m1['n_eligible']}(open={m1['gate_open']},k={m1['n_s5a_filtered']}) | "
         f"S2={len(s2_pass)}/{m2['n_bare_passed']}(open={m2['gate_open']},k={m2['n_s5a_filtered']}) | "
         f"S3={len(s3_pass)}/{m3['n_bare_passed']}(open={m3['gate_open']},k={m3['n_s5a_filtered']}) | "
@@ -1636,6 +1907,92 @@ def run_eod(args) -> dict:
         f"s5a_pool={len(s5a_pool_hits)} | zsxq={zsxq_res.get('status')}(hits={zsxq_res.get('hit_count', 0)}){adv_str}"
     )
     return report
+
+
+
+def _build_handoff_for_0925(
+    as_of: str,
+    slot1_action: str,
+    slot1_state: dict,
+    pending_buys: list,
+    pending_sells: list,
+    pending_upgrades: list,
+    pending_yields: list,
+    hold_advisories: list,
+) -> dict:
+    """Clean read-only contract consumed by astock's 09:25 unified live report."""
+    pos = (slot1_state or {}).get("position")
+    tier_map = {"S1": "CORE", "S3": "CORE", "S2": "NORMAL", "S4": "FILLER"}
+    active_hold = None
+    priority_tier = "NONE"
+    if isinstance(pos, dict) and pos.get("code"):
+        st = str(pos.get("strat", ""))
+        priority_tier = tier_map.get(st, "NORMAL")
+        active_hold = {
+            "code": str(pos.get("code", "")),
+            "ticker": str(pos.get("ticker", "")),
+            "name": str(pos.get("name", "")),
+            "strat": st,
+            "strategy_cn": str(pos.get("strategy_cn", "")),
+            "entry_date": str(pos.get("entry_date", "")),
+            "entry_px": pos.get("entry_px"),
+            "hold_days": int(pos.get("hold_days") or 0),
+            "prev_close": pos.get("cur_close_raw"),
+            "cur_ret_pct": pos.get("cur_ret_pct"),
+            "reentry_max_gap_pct": 3.0,
+            "reentry_caution_gap_pct": 5.0,
+            "hard_chase_cap_pct": 6.0,
+        }
+
+    new_buy = None
+    buy_src = pending_buys or pending_upgrades or pending_yields
+    if buy_src and isinstance(buy_src[0], dict):
+        b = buy_src[0]
+        st_b = str(b.get("strat") or b.get("strategy") or b.get("new_strat") or "")
+        if priority_tier == "NONE" and st_b:
+            priority_tier = tier_map.get(st_b, "NORMAL")
+        new_buy = {
+            "code": str(b.get("code") or b.get("new_code") or ""),
+            "ticker": str(b.get("ticker") or b.get("new_ticker") or ""),
+            "name": str(b.get("name") or b.get("new_name") or ""),
+            "strat": st_b,
+            "strategy_cn": str(b.get("strategy_cn") or b.get("new_strategy_cn") or ""),
+            "score": b.get("score") or b.get("new_score"),
+            "thr": b.get("thr"),
+            "prev_close": b.get("close") or b.get("close_raw") or b.get("ref_close"),
+        }
+
+    hard_alert = any(
+        isinstance(x, dict) and ("HARD_RISK_ALERT" in str(x.get("level", "")) or "HARD_RISK_ALERT" in str(x.get("tag", "")) or "HARD_RISK_ALERT" in str(x))
+        for x in (hold_advisories or [])
+    )
+    must_sell = bool(pending_sells) or (str(slot1_action).upper().startswith("SELL"))
+
+    if active_hold:
+        one_line = (
+            f"长线原生HOLD {active_hold['code']} {active_hold['name']}"
+            f"（{active_hold['strategy_cn']} D{active_hold['hold_days']}，昨收 {active_hold['prev_close']}，"
+            f"短线空仓若高开<=+3%可接回，>+6%不追）"
+        )
+    elif new_buy and new_buy.get("code"):
+        one_line = (
+            f"长线新买点 {new_buy['code']} {new_buy['name']}"
+            f"（{new_buy['strategy_cn']} 分数 {new_buy['score']}）"
+        )
+    else:
+        one_line = f"长线当前无持仓无新买点（slot1_action={slot1_action}）"
+
+    return {
+        "schema_version": "1.0",
+        "as_of_date": as_of,
+        "slot1_action": slot1_action,
+        "priority_tier": priority_tier,
+        "active_hold": active_hold,
+        "new_buy_candidate": new_buy,
+        "hard_risk_alert": hard_alert,
+        "must_sell_today": must_sell,
+        "one_line_summary": one_line,
+    }
 
 
 def main() -> None:

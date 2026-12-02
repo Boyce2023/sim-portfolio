@@ -520,3 +520,28 @@ BUY_FIXED_SHARES = 0
 - **连续收敛记录**：`ciccwm_etf_smoke_test_v1.py` 连续十轮 **0 新缺陷**；`v23_bigqmt_semi_auto_executor.py` 连续七轮（R12 至 R18）**0 P0**，且本轮（R18）全文件达成 **0 P0 / 0 P1 / 0 P2**。
 - **终极收敛签章**：**`CONVERGED: 0 NEW BUGS FOUND`**
 
+---
+
+## Round 19：中金财富大 QMT 真机实盘首次验收（2026-12-02 10:31 至 10:40 CST）
+
+- **实盘验单标的**：`601988.SH` 中国银行，`BUY_MODE="BREAKOUT"`，`BUY_TRIGGER_PX=7.24`，`BUY_FIXED_SHARES=100`，`BUY_MAX_CASH=1000.0`，`DRY_RUN=False`，资金账号 `18890995`（可用 `234,828.23` 元）。
+- **真机实测结果**：中金大 QMT「模型交易」实盘模式一键启动秒触发，按 `+2%` 价格笼子 `7.38` 元限价发送 `100` 股实盘买单（`tag=V23_SEMI_AUTO_B`），真实账户秒成交。
+- **真机抓出并闭环的 3 条真实环境细节**：
+  1. `subscribe_quote` 必传可调用空回调 `_on_quote_noop`（原 4 参无回调在中金大 QMT 下每 3 秒报 `TypeError: NoneType object is not callable`），已在 `v23_bigqmt_semi_auto_executor.py`、`ciccwm_etf_smoke_test_v1.py` 同步修补，并在 `test_v23_executor_suite.py` 加断言固化（`125/125 PASS`）。
+  2. 中金内置精简版 `numpy` 在 `subscribe_quote(c, period="tick", callback=...)` 时偶发 `module numpy has no attribute version`，已被 `try/except` 兜底至 `subscribe_whole_quote + set_universe + get_full_tick` 无缝接管，实盘零中断零延迟。
+  3. 策略编辑器内点击运行会打印 `[quote]start simulation mode`（仅编辑器内模拟，不发柜台）；实盘必须通过顶部「模型交易」->「新建交易」-> 选「实盘交易」启动。
+
+---
+
+## Round 20 至 Round 32：V24 毫秒并发、边卖边买、突破补追与模块化重构总账（2026-12-02）
+
+- **实证基线**：基于中金大 QMT 免费导出的近 1 年 `101,220` 根 1 分钟线（`420/420` 股日）与 `4,466` 帧 3 秒逐笔盘口（`22` 股日），落地全部 6 项核心升级（零删减任何既有功能）：
+  1. 原生毫秒级成交/资金回调（`deal_callback` + `account_callback` + `in_dispatch` 防重入锁 + `pending_fast_dispatch` 防丢补跑 + `[SWAP_MS]` 毫秒日志）；
+  2. 单票与 3 股篮子边卖边买滚动追加（`BUY_SWAP_INCREMENTAL=True`，`BUY_SWAP_MIN_SLICE_CASH=10000.0`，含同股重叠硬阻断与实盘资金守恒）；
+  3. `BREAKOUT` 条件单 3 秒穿价单次补追（`BUY_BREAKOUT_CHASE_ONCE=True`，`BUY_CHASE_TAG="V23_SEMI_AUTO_B_CH"`）；
+  4. 《反攻》追价上限 `BUY_BASKET_MAX_CHASE_PCT` 由 `0.5` 调优至 `3.0`；
+  5. 时钟偏差告警阈值由 `2.0s` 放宽至 `5.0s` + 全链路 Windows NTP 时钟回拨保护（`_elapsed_sec_safe`）；
+  6. 全套 13 轮独立对抗核验（R20–R32）：`R20(9) -> R21(5) -> R22(5) -> R23(7) -> R24(9) -> R25(5) -> R26(4) -> R27(5) -> R28(3) -> R29(3) -> R30(0 P0+1 P1) -> R31(0 P0+3 P1) -> R32(0 P0+4 P1)`，封板于 **`183/183 PASS`**（`0 P0`，GBK/Py3.6.8 AST/ruff 全绿）。
+- **本地专业模块化新架构（`sim-portfolio/qmt/v24_modular/`）**：
+  - 拆分 6 个短模块（`01_config_and_state.py` 至 `06_callbacks_and_main.py`）+ `build_bundle.py`（51ms 一键打包 + 5 道内建门禁 + `--copy`）+ `verify_modular.py`（全量 `183/183` 等价验证 + `--module` 定向快测）。
+  - 首轮无损瘦身：打包产物 `dist/v24_bigqmt_bundled_executor.py` 为 `5,371` 行（较 R32 `5,705` 行净减 `334` 行），`183/183` 行为 100% 等价通过。

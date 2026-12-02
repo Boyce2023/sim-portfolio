@@ -1,0 +1,609 @@
+#!/opt/homebrew/bin/python3.13
+# -*- coding: utf-8 -*-
+"""
+qmt_bridge_daily_ingest.py — Mac 侧 QMT 桥接真相流消费与盘后高频归档入库引擎
+================================================================================
+职责（严格只读消费 QMT 桥接输出，零策略修改、零下单能力、严禁 yfinance）：
+  1. --sync-account:
+     - 以 json.JSONDecoder().raw_decode() 容错解析 qmt_bridge/live_account_snapshot.json
+       （彻底免疫 Windows RDP \\tsclient\\ "wb" 覆写可能残留的尾字节）。
+     - 幂等同步可用资金、持仓、委托、成交到 sim-portfolio/data/real_account_18890995_ssot.json
+       （严格保留 smoke_test_lot 与主策略仓位的物理隔离结构）。
+     - 按 order_id + trade_date 去重追加实盘成交记录到 sim-portfolio/data/real_broker_trades_cn.json。
+  2. --archive-qmt:
+     - 扫描 sim-portfolio/qmt/qmt_bridge/daily_dump/ 中带 YYYYMMDD_done.flag 的完整日包。
+     - 校验行数与列结构后，增量去重合并写入永久 Parquet 库：
+       * sim-portfolio/data/qmt_daily_1m_archive.parquet
+       * sim-portfolio/data/qmt_daily_3s_ticks_archive.parquet
+     - 落盘后强制回读验真（ParquetFile 读回行数校验），验真通过才清理已入库的 staging 文件。
+  3. --all: 依次执行 --sync-account 与 --archive-qmt。
+"""
+import argparse
+from datetime import datetime
+import json
+import os
+from pathlib import Path
+import sys
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance imported!"
+
+TZ_CST = ZoneInfo("Asia/Shanghai")
+ROOT = Path("/Users/huaichuaibeimeng/claude-projects")
+SIM = ROOT / "sim-portfolio"
+DATA_DIR = SIM / "data"
+BRIDGE_DIR = SIM / "qmt" / "qmt_bridge"
+DAILY_DUMP_DIR = BRIDGE_DIR / "daily_dump"
+
+SNAPSHOT_PATH = BRIDGE_DIR / "live_account_snapshot.json"
+HEARTBEAT_PATH = BRIDGE_DIR / "observer_heartbeat.txt"
+SSOT_PATH = DATA_DIR / "real_account_18890995_ssot.json"
+TRADES_PATH = DATA_DIR / "real_broker_trades_cn.json"
+
+M1_ARCHIVE_PARQ = DATA_DIR / "qmt_daily_1m_archive.parquet"
+TICK_ARCHIVE_PARQ = DATA_DIR / "qmt_daily_3s_ticks_archive.parquet"
+
+M1_COLS = [
+    "code", "trade_date", "time", "open", "high", "low", "close",
+    "volume", "amount", "c6", "dt", "hhmmss", "hhmm",
+]
+TICK_COLS = [
+    "code", "trade_date", "time", "last", "open", "high", "low", "volume", "amount",
+    "ask1", "ask2", "ask3", "ask4", "ask5",
+    "bid1", "bid2", "bid3", "bid4", "bid5",
+    "askv1", "askv2", "askv3", "askv4", "askv5",
+    "bidv1", "bidv2", "bidv3", "bidv4", "bidv5",
+    "c6", "dt", "hhmmss_ms",
+]
+
+
+def _now_cst() -> datetime:
+    return datetime.now(TZ_CST)
+
+
+def _atomic_write_json(path: Path, obj: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + f".tmp.{os.getpid()}")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    os.replace(tmp, path)
+
+
+def load_json_tolerant(path: Path) -> dict | None:
+    """使用 JSONDecoder.raw_decode() 读取 JSON，容忍 RDP \\tsclient\\ wb 覆写残留尾字节。"""
+    if not path.exists():
+        return None
+    raw = path.read_bytes().decode("utf-8", errors="ignore").lstrip("\ufeff \t\r\n\x00")
+    if not raw:
+        return None
+    obj, _ = json.JSONDecoder().raw_decode(raw)
+    return obj if isinstance(obj, dict) else None
+
+
+def _norm_side(op_type: int) -> str:
+    if op_type in (48, 23):
+        return "BUY"
+    if op_type in (49, 24):
+        return "SELL"
+    return f"OP_{op_type}"
+
+
+def _norm_trade_date(raw_date: str) -> str:
+    s = str(raw_date or "").strip()
+    if len(s) == 8 and s.isdigit():
+        return f"{s[:4]}-{s[4:6]}-{s[6:8]}"
+    return s[:10]
+
+
+def _is_smoke_lot_position(pos: dict, smoke_lot: dict | None) -> bool:
+    if not isinstance(smoke_lot, dict) or not smoke_lot.get("code"):
+        return False
+    p_code = str(pos.get("code") or "").strip().upper()
+    s_code = str(smoke_lot.get("code") or "").strip().upper()
+    p_vol = int(pos.get("volume") or 0)
+    s_vol = int(smoke_lot.get("shares") or 0)
+    p_mv = float(pos.get("market_value") or 0.0)
+    return (p_code == s_code) and (p_vol == s_vol) and (p_mv < 2500.0)
+
+
+def _match_order_id_for_deal(deal: dict, orders: list[dict]) -> str:
+    direct = str(deal.get("order_id") or "").strip()
+    if direct:
+        return direct
+    d_code = str(deal.get("code") or "").strip().upper()
+    d_op = int(deal.get("op_type") if deal.get("op_type") is not None else -1)
+    d_vol = int(deal.get("traded_vol") or 0)
+    d_tm = str(deal.get("trade_time") or "").strip()
+    d_rmk = str(deal.get("remark") or "").strip()
+    # 优先精确匹配 (code, op_type, insert_time==trade_time, vol==traded_vol)
+    for o in orders:
+        if (
+            str(o.get("code") or "").strip().upper() == d_code
+            and int(o.get("op_type") if o.get("op_type") is not None else -1) == d_op
+            and str(o.get("insert_time") or "").strip() == d_tm
+            and int(o.get("traded_vol") or 0) == d_vol
+            and str(o.get("order_id") or "").strip()
+        ):
+            return str(o["order_id"]).strip()
+    # 次选匹配 (code, op_type, remark, traded_vol)
+    for o in orders:
+        if (
+            str(o.get("code") or "").strip().upper() == d_code
+            and int(o.get("op_type") if o.get("op_type") is not None else -1) == d_op
+            and str(o.get("remark") or "").strip() == d_rmk
+            and int(o.get("traded_vol") or 0) == d_vol
+            and str(o.get("order_id") or "").strip()
+        ):
+            return str(o["order_id"]).strip()
+    return f"SYNTH_{d_code}_{d_tm}_{d_op}_{d_vol}"
+
+
+def sync_account_and_trades() -> dict:
+    """将 live_account_snapshot.json 幂等同步至 SSOT 与实盘成交流水。"""
+    now_iso = _now_cst().strftime("%Y-%m-%dT%H:%M:%S+08:00")
+    res = {
+        "action": "sync_account",
+        "ok": False,
+        "snapshot_exists": SNAPSHOT_PATH.exists(),
+        "broker_online": False,
+        "snapshot_updated_at": "",
+        "ssot_updated": False,
+        "new_deals_added": 0,
+        "total_qmt_deals": 0,
+        "error": "",
+    }
+    try:
+        snap = load_json_tolerant(SNAPSHOT_PATH)
+    except Exception as e:
+        res["error"] = f"parse_snapshot_failed: {e}"
+        return res
+
+    if snap is None:
+        res["error"] = "snapshot_missing_or_empty"
+        return res
+
+    broker_online = bool(snap.get("broker_online", False))
+    snap_updated_at = str(snap.get("updated_at") or "").strip()
+    snap_date = _norm_trade_date(str(snap.get("date") or ""))
+    acct = snap.get("account") or {}
+    positions = snap.get("positions") or []
+    orders = snap.get("orders") or []
+    deals = snap.get("deals") or []
+
+    res["broker_online"] = broker_online
+    res["snapshot_updated_at"] = snap_updated_at
+
+    # 1. 更新 real_account_18890995_ssot.json（严格保留 smoke_test_lot 隔离结构）
+    if SSOT_PATH.exists():
+        with open(SSOT_PATH, "r", encoding="utf-8") as f:
+            ssot = json.load(f)
+    else:
+        ssot = {
+            "schema_version": "real_account_18890995_ssot_v1",
+            "account_id": str(snap.get("account_id") or "18890995"),
+            "broker": "中金财富普通股票账户",
+            "maintained_by": "astock3",
+            "status": "CASH",
+            "cash_pct": 100.0,
+            "position": None,
+            "history": [],
+        }
+
+    smoke_lot = ssot.get("smoke_test_lot")
+    strategy_positions = []
+    matched_smoke = None
+    for p in positions:
+        if _is_smoke_lot_position(p, smoke_lot):
+            matched_smoke = p
+        else:
+            strategy_positions.append(p)
+
+    if isinstance(smoke_lot, dict) and smoke_lot.get("code"):
+        if matched_smoke is not None:
+            smoke_lot["live_volume"] = int(matched_smoke.get("volume") or 0)
+            smoke_lot["live_can_use"] = int(matched_smoke.get("can_use") or 0)
+            smoke_lot["live_market_value"] = float(matched_smoke.get("market_value") or 0.0)
+            smoke_lot["live_float_profit"] = float(matched_smoke.get("float_profit") or 0.0)
+            smoke_lot["live_open_price"] = float(matched_smoke.get("open_price") or 0.0)
+            smoke_lot["closed"] = False
+        elif broker_online:
+            smoke_lot["live_volume"] = 0
+            smoke_lot["live_can_use"] = 0
+            smoke_lot["live_market_value"] = 0.0
+            smoke_lot["closed"] = True
+
+    avail = float(acct.get("available") or 0.0)
+    balance = float(acct.get("balance") or 0.0)
+    frozen_cash = float(acct.get("frozen_cash") or 0.0)
+    mkt_val = float(acct.get("market_value") or 0.0)
+
+    if broker_online:
+        if strategy_positions:
+            ssot["status"] = "HOLD"
+            strat_mv = sum(float(p.get("market_value") or 0.0) for p in strategy_positions)
+            eff_bal = avail + frozen_cash + strat_mv
+            ssot["cash_pct"] = round((avail / eff_bal) * 100.0, 2) if eff_bal > 0 else 0.0
+            p0 = strategy_positions[0]
+            ssot["position"] = {
+                "code": p0.get("code", ""),
+                "name": p0.get("name", ""),
+                "volume": int(p0.get("volume") or 0),
+                "can_use": int(p0.get("can_use") or 0),
+                "open_price": float(p0.get("open_price") or 0.0),
+                "market_value": float(p0.get("market_value") or 0.0),
+                "float_profit": float(p0.get("float_profit") or 0.0),
+                "source": "qmt_live_observer",
+            }
+            if len(strategy_positions) > 1:
+                ssot["positions_all"] = strategy_positions
+            else:
+                ssot.pop("positions_all", None)
+        else:
+            ssot["status"] = "CASH"
+            ssot["cash_pct"] = 100.0
+            ssot["position"] = None
+            ssot.pop("positions_all", None)
+
+    ssot["updated_at"] = now_iso
+    ssot["qmt_live_sync"] = {
+        "synced_at": now_iso,
+        "schema": str(snap.get("schema") or "qmt_live_observer_v1"),
+        "snapshot_updated_at": snap_updated_at,
+        "snapshot_date": snap_date,
+        "broker_online": broker_online,
+        "available": avail,
+        "balance": balance,
+        "frozen_cash": frozen_cash,
+        "market_value": mkt_val,
+        "positions_total": len(positions),
+        "strategy_positions_count": len(strategy_positions),
+        "orders_count": len(orders),
+        "deals_count": len(deals),
+        "orders": orders,
+        "deals": deals,
+    }
+    _atomic_write_json(SSOT_PATH, ssot)
+    res["ssot_updated"] = True
+
+    # 2. 按 order_id + trade_date 去重追加成交记录到 real_broker_trades_cn.json
+    if TRADES_PATH.exists():
+        with open(TRADES_PATH, "r", encoding="utf-8") as f:
+            trades_doc = json.load(f)
+    else:
+        trades_doc = {
+            "account": "中金财富实盘 ****0995",
+            "as_of_date": snap_date,
+            "trades": [],
+        }
+
+    qmt_deals = trades_doc.get("qmt_deals")
+    if not isinstance(qmt_deals, list):
+        qmt_deals = []
+
+    existing_keys = set()
+    for item in qmt_deals:
+        if isinstance(item, dict):
+            k = item.get("dedup_key")
+            if k:
+                existing_keys.add(str(k))
+            else:
+                oid = str(item.get("order_id") or "").strip()
+                td = str(item.get("trade_date") or "").strip()
+                if oid and td:
+                    existing_keys.add(f"{oid}|{td}")
+
+    smoke_code = str(smoke_lot.get("code") or "").strip().upper() if isinstance(smoke_lot, dict) else ""
+    smoke_shares = int(smoke_lot.get("shares") or 0) if isinstance(smoke_lot, dict) else 0
+    smoke_dt = str(smoke_lot.get("bought_at") or "")[:10] if isinstance(smoke_lot, dict) else ""
+
+    added = 0
+    for d in deals:
+        if not isinstance(d, dict):
+            continue
+        oid = _match_order_id_for_deal(d, orders)
+        td = _norm_trade_date(str(d.get("trade_date") or snap_date))
+        tid = str(d.get("trade_id") or "").strip()
+        dedup_key = f"{oid}|{td}|{tid}" if tid else f"{oid}|{td}"
+        base_key = f"{oid}|{td}"
+        if (dedup_key in existing_keys) or (not tid and base_key in existing_keys):
+            continue
+        code_u = str(d.get("code") or "").strip().upper()
+        vol_i = int(d.get("traded_vol") or 0)
+        amt_f = float(d.get("traded_amt") or 0.0)
+        op_i = int(d.get("op_type") if d.get("op_type") is not None else -1)
+        is_smoke = bool(
+            smoke_code and code_u == smoke_code and vol_i == smoke_shares and amt_f < 2500.0
+            and (not smoke_dt or td == smoke_dt)
+        )
+        rec = {
+            "dedup_key": dedup_key,
+            "order_id": oid,
+            "trade_id": tid,
+            "trade_date": td,
+            "trade_time": str(d.get("trade_time") or "").strip(),
+            "code": code_u,
+            "op_type": op_i,
+            "side": _norm_side(op_i),
+            "traded_px": float(d.get("traded_px") or 0.0),
+            "traded_vol": vol_i,
+            "traded_amt": amt_f,
+            "remark": str(d.get("remark") or "").strip(),
+            "is_smoke_test": is_smoke,
+            "ingested_at": now_iso,
+        }
+        qmt_deals.append(rec)
+        existing_keys.add(dedup_key)
+        if not tid:
+            existing_keys.add(base_key)
+        added += 1
+
+    qmt_deals.sort(key=lambda x: (str(x.get("trade_date", "")), str(x.get("trade_time", "")), str(x.get("order_id", ""))))
+    trades_doc["qmt_deals"] = qmt_deals
+    trades_doc["qmt_synced_at"] = now_iso
+    if snap_date and (snap_date > str(trades_doc.get("as_of_date") or "")):
+        trades_doc["as_of_date"] = snap_date
+    _atomic_write_json(TRADES_PATH, trades_doc)
+
+    res["new_deals_added"] = added
+    res["total_qmt_deals"] = len(qmt_deals)
+    res["ok"] = True
+    return res
+
+
+def _normalize_m1_df(df: pd.DataFrame) -> pd.DataFrame:
+    if df.empty:
+        return pd.DataFrame(columns=M1_COLS)
+    df = df.copy()
+    df["code"] = df["code"].astype(str).str.strip().str.upper()
+    df["trade_date"] = df["trade_date"].astype(str).str.replace("-", "", regex=False).str.slice(0, 8)
+    df["time"] = df["time"].astype(str).str.strip()
+    for col in ("open", "high", "low", "close", "volume", "amount"):
+        df[col] = pd.to_numeric(df[col], errors="coerce").astype("float64")
+    df["c6"] = df["code"].str.split(".").str[0].str.zfill(6)
+    df["dt"] = df["trade_date"].str.slice(0, 4) + "-" + df["trade_date"].str.slice(4, 6) + "-" + df["trade_date"].str.slice(6, 8)
+    # time 格式通常为 YYYYMMDDHHMMSS 或 毫秒时间戳/HHMMSS
+    t_digits = df["time"].str.replace(r"[^0-9]", "", regex=True)
+    df["hhmmss"] = t_digits.where(t_digits.str.len() < 14, t_digits.str.slice(8, 14)).str.slice(0, 6).str.zfill(6)
+    df["hhmm"] = pd.to_numeric(df["hhmmss"].str.slice(0, 4), errors="coerce").fillna(0).astype("int32")
+    df = df.dropna(subset=["code", "trade_date", "time", "close"])
+    df = df[M1_COLS].drop_duplicates(subset=["code", "trade_date", "time"], keep="last")
+    return df
+
+
+def _normalize_tick_df(df: pd.DataFrame) -> pd.DataFrame:
+    if df.empty:
+        return pd.DataFrame(columns=TICK_COLS)
+    df = df.copy()
+    df["code"] = df["code"].astype(str).str.strip().str.upper()
+    df["trade_date"] = df["trade_date"].astype(str).str.replace("-", "", regex=False).str.slice(0, 8)
+    df["time"] = df["time"].astype(str).str.strip()
+    float_cols = [
+        "last", "open", "high", "low", "volume", "amount",
+        "ask1", "ask2", "ask3", "ask4", "ask5",
+        "bid1", "bid2", "bid3", "bid4", "bid5",
+    ]
+    int_cols = [
+        "askv1", "askv2", "askv3", "askv4", "askv5",
+        "bidv1", "bidv2", "bidv3", "bidv4", "bidv5",
+    ]
+    for col in float_cols:
+        if col not in df.columns:
+            df[col] = 0.0
+        df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0.0).astype("float64")
+    for col in int_cols:
+        if col not in df.columns:
+            df[col] = 0
+        df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0).astype("int64")
+    df["c6"] = df["code"].str.split(".").str[0].str.zfill(6)
+    df["dt"] = df["trade_date"].str.slice(0, 4) + "-" + df["trade_date"].str.slice(4, 6) + "-" + df["trade_date"].str.slice(6, 8)
+    # time 格式如 20261202092500.000 或 20261202092500
+    df["hhmmss_ms"] = df["time"].apply(lambda s: s[8:] if len(s) >= 14 else s)
+    df = df.dropna(subset=["code", "trade_date", "time"])
+    df = df[TICK_COLS].drop_duplicates(subset=["code", "trade_date", "time"], keep="last")
+    return df
+
+
+def _merge_and_verify_parquet(
+    parq_path: Path,
+    new_df: pd.DataFrame,
+    cols: list[str],
+    dedup_keys: list[str],
+    d8: str,
+) -> tuple[bool, int, int, str]:
+    """增量合并写入 Parquet，并回读验真该交易日行数。"""
+    new_cnt = len(new_df)
+    if new_cnt == 0:
+        return True, 0, (pq.ParquetFile(parq_path).metadata.num_rows if parq_path.exists() else 0), "empty_ok"
+
+    if parq_path.exists():
+        old_df = pd.read_parquet(parq_path)
+        for c in cols:
+            if c not in old_df.columns:
+                old_df[c] = 0
+        old_df = old_df[cols]
+        merged = pd.concat([old_df, new_df], ignore_index=True)
+    else:
+        merged = new_df.copy()
+
+    merged = merged.drop_duplicates(subset=dedup_keys, keep="last")
+    merged = merged.sort_values(["trade_date", "code", "time"], kind="mergesort").reset_index(drop=True)
+
+    parq_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = parq_path.with_suffix(f".parquet.tmp.{os.getpid()}")
+    table = pa.Table.from_pandas(merged, preserve_index=False)
+    pq.write_table(table, tmp_path, compression="snappy")
+
+    # 回读验真
+    pf_chk = pq.ParquetFile(tmp_path)
+    chk_df = pf_chk.read(columns=["trade_date"]).to_pandas()
+    d8_rows = int((chk_df["trade_date"].astype(str) == d8).sum())
+    if d8_rows < new_cnt:
+        tmp_path.unlink(missing_ok=True)
+        return False, d8_rows, len(merged), f"verify_mismatch: expected>={new_cnt}, got={d8_rows}"
+
+    os.replace(tmp_path, parq_path)
+    return True, d8_rows, int(pf_chk.metadata.num_rows), "verified"
+
+
+def archive_daily_dumps(dry_run: bool = False) -> dict:
+    """扫描 daily_dump/ 中带 YYYYMMDD_done.flag 的日包，验真入库后清理 staging。"""
+    DAILY_DUMP_DIR.mkdir(parents=True, exist_ok=True)
+    res = {
+        "action": "archive_qmt",
+        "ok": True,
+        "dump_dir": str(DAILY_DUMP_DIR),
+        "found_flags": 0,
+        "archived_dates": [],
+        "failed_dates": [],
+        "m1_archive_rows": pq.ParquetFile(M1_ARCHIVE_PARQ).metadata.num_rows if M1_ARCHIVE_PARQ.exists() else 0,
+        "tick_archive_rows": pq.ParquetFile(TICK_ARCHIVE_PARQ).metadata.num_rows if TICK_ARCHIVE_PARQ.exists() else 0,
+    }
+
+    flags = sorted(DAILY_DUMP_DIR.glob("*_done.flag"))
+    res["found_flags"] = len(flags)
+    if not flags:
+        return res
+
+    for flag_path in flags:
+        d8 = flag_path.name.replace("_done.flag", "")
+        if len(d8) != 8 or not d8.isdigit():
+            continue
+
+        try:
+            meta = load_json_tolerant(flag_path) or {}
+        except Exception as e:
+            res["failed_dates"].append({"date": d8, "error": f"bad_flag_json: {e}"})
+            res["ok"] = False
+            continue
+
+        m1_csv = DAILY_DUMP_DIR / f"{d8}_m1.csv"
+        tk_csv = DAILY_DUMP_DIR / f"{d8}_tick.csv"
+        if not m1_csv.exists():
+            res["failed_dates"].append({"date": d8, "error": "missing_m1_csv"})
+            res["ok"] = False
+            continue
+
+        exp_m1 = int(meta.get("m1_rows") or 0)
+        exp_tk = int(meta.get("tk_rows") or 0)
+
+        try:
+            df_m1_raw = pd.read_csv(m1_csv, dtype={"code": str, "trade_date": str, "time": str})
+        except Exception as e:
+            res["failed_dates"].append({"date": d8, "error": f"read_m1_csv_failed: {e}"})
+            res["ok"] = False
+            continue
+
+        if exp_m1 > 0 and len(df_m1_raw) < exp_m1:
+            res["failed_dates"].append({"date": d8, "error": f"m1_truncated: got={len(df_m1_raw)} < flag={exp_m1}"})
+            res["ok"] = False
+            continue
+
+        df_tk_raw = pd.DataFrame(columns=TICK_COLS)
+        if tk_csv.exists():
+            try:
+                df_tk_raw = pd.read_csv(tk_csv, dtype={"code": str, "trade_date": str, "time": str})
+            except Exception as e:
+                res["failed_dates"].append({"date": d8, "error": f"read_tick_csv_failed: {e}"})
+                res["ok"] = False
+                continue
+        elif exp_tk > 0:
+            res["failed_dates"].append({"date": d8, "error": f"missing_tick_csv: flag_tk_rows={exp_tk}"})
+            res["ok"] = False
+            continue
+
+        if exp_tk > 0 and len(df_tk_raw) < exp_tk:
+            res["failed_dates"].append({"date": d8, "error": f"tick_truncated: got={len(df_tk_raw)} < flag={exp_tk}"})
+            res["ok"] = False
+            continue
+
+        df_m1 = _normalize_m1_df(df_m1_raw)
+        df_tk = _normalize_tick_df(df_tk_raw)
+
+        if dry_run:
+            res["archived_dates"].append({
+                "date": d8, "dry_run": True,
+                "m1_rows": len(df_m1), "tick_rows": len(df_tk),
+            })
+            continue
+
+        ok1, d8_m1, tot_m1, msg1 = _merge_and_verify_parquet(
+            M1_ARCHIVE_PARQ, df_m1, M1_COLS, ["code", "trade_date", "time"], d8
+        )
+        if not ok1:
+            res["failed_dates"].append({"date": d8, "error": f"m1_archive_failed: {msg1}"})
+            res["ok"] = False
+            continue
+
+        ok2, d8_tk, tot_tk, msg2 = _merge_and_verify_parquet(
+            TICK_ARCHIVE_PARQ, df_tk, TICK_COLS, ["code", "trade_date", "time"], d8
+        )
+        if not ok2:
+            res["failed_dates"].append({"date": d8, "error": f"tick_archive_failed: {msg2}"})
+            res["ok"] = False
+            continue
+
+        # 落盘回读验真全部通过后，清理该日 staging 文件
+        for fp in (m1_csv, tk_csv, flag_path, DAILY_DUMP_DIR / f"{d8}_meta.json"):
+            if fp.exists():
+                fp.unlink()
+
+        res["m1_archive_rows"] = tot_m1
+        res["tick_archive_rows"] = tot_tk
+        res["archived_dates"].append({
+            "date": d8,
+            "m1_ingested": len(df_m1),
+            "m1_verified_date_rows": d8_m1,
+            "tick_ingested": len(df_tk),
+            "tick_verified_date_rows": d8_tk,
+            "staging_cleaned": True,
+        })
+
+    return res
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="QMT 桥接真相流消费与盘后高频归档入库引擎")
+    ap.add_argument("--sync-account", action="store_true", help="同步实时账户快照至 SSOT 与实盘成交表")
+    ap.add_argument("--archive-qmt", action="store_true", help="归档 daily_dump/ 中已完成的 1m 与 3s 盘口包至永久 Parquet")
+    ap.add_argument("--all", action="store_true", help="同时执行 --sync-account 与 --archive-qmt")
+    ap.add_argument("--dry-run", action="store_true", help="归档仅校验不写盘不删 staging")
+    ap.add_argument("--json", action="store_true", help="仅输出单行 JSON 汇总")
+    args = ap.parse_args()
+
+    do_sync = args.sync_account or args.all or (not args.archive_qmt)
+    do_arch = args.archive_qmt or args.all
+
+    out = {"run_at": _now_cst().strftime("%Y-%m-%d %H:%M:%S CST"), "results": {}}
+    overall_ok = True
+
+    if do_sync:
+        r_sync = sync_account_and_trades()
+        out["results"]["sync_account"] = r_sync
+        if not r_sync.get("ok"):
+            # QMT 离线/快照不存在时不算致命故障，但仍如实标记
+            if r_sync.get("error") not in ("snapshot_missing_or_empty",):
+                overall_ok = False
+
+    if do_arch:
+        r_arch = archive_daily_dumps(dry_run=args.dry_run)
+        out["results"]["archive_qmt"] = r_arch
+        if not r_arch.get("ok"):
+            overall_ok = False
+
+    out["ok"] = overall_ok
+    if args.json:
+        print(json.dumps(out, ensure_ascii=False))
+    else:
+        print(f"[{out['run_at']}] qmt_bridge_daily_ingest ok={overall_ok}")
+        for k, v in out["results"].items():
+            print(f"  {k}: {json.dumps(v, ensure_ascii=False)}")
+    return 0 if overall_ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,1036 @@
+{
+  "verdict": "NO_GO_NEW_SLUMP_SWITCH_KEEP_C1_S3_D0_ALONE",
+  "verdict_cn": "新设横盘萎靡切长线模块整体证伪（No-Go）：路径1暂停短线全期大亏（5Y仅0.44x至0.67x）；路径2纯外生萎靡子策略（V3.2或慢牛卡）在盲测OOS 2025至2026独立净增厚均为负（0.827x / 0笔，跑输既有基准C1 S3首日1.3476x），实盘仍建议只保留已过关的 C1_S3_D0_ALONE（1.3624x / 6笔）。",
+  "generated_at": "2026-12-02 14:39:17",
+  "elapsed_sec": 11.2,
+  "peak_rss_mb": 1505.8,
+  "rss_under_1800mb": true,
+  "production_v3_git_clean": true,
+  "timelines": {
+    "v23_5y": {
+      "start": "2021-11-16",
+      "end": "2026-11-16",
+      "T": 1212,
+      "IS_days": 760,
+      "OOS_days": 452,
+      "nav_5y": 6451466704.87,
+      "mdd_pct": -28.8,
+      "calmar": 312.25
+    },
+    "v32_native_6y": {
+      "start": "2021-01-04",
+      "end": "2026-11-27",
+      "T": 1430,
+      "IS_mult": 4.402,
+      "OOS_mult": 5.753,
+      "full6y_mult": 25.326
+    },
+    "v32_common_5y": {
+      "start": "2021-11-16",
+      "end": "2026-11-16",
+      "T": 1212,
+      "IS_mult": 7.33,
+      "OOS_mult": 5.688,
+      "full5y_mult": 41.69,
+      "mdd_pct": -48.95
+    }
+  },
+  "causal_t1_trap": {
+    "sync_r20_le_0": {
+      "days": 80,
+      "spells": 20,
+      "v23_mult": 0.9368,
+      "v23_ret_pct": -6.32,
+      "v32b_ret_pct": 43.58
+    },
+    "causal_t1_r20_le_0": {
+      "days": 80,
+      "spells": 20,
+      "is_days": 69,
+      "is_spells": 15,
+      "oos_days": 11,
+      "oos_spells": 5,
+      "v23_mult": 2.832,
+      "v23_ret_pct": 183.2,
+      "v23_is_pct": 113.47,
+      "v23_oos_pct": 32.66,
+      "v32b_ret_pct": 58.77
+    }
+  },
+  "path1_pause_control": {
+    "P1_V23_ROLL20_LAG1_LE0": {
+      "days": 80,
+      "switches": 40,
+      "r_is": 0.5886,
+      "r_oos": 0.7488,
+      "r_5y": 0.4407,
+      "n_missed_v23": 18,
+      "missed_v23_compound_mult": 18.76,
+      "top_missed_v23": [
+        {
+          "buy_date": "2025-10-31",
+          "exit_date": "2025-11-14",
+          "strategy": "3to4",
+          "code": "603122",
+          "ret_pct": 146.61
+        },
+        {
+          "buy_date": "2025-02-06",
+          "exit_date": "2025-02-17",
+          "strategy": "1to2",
+          "code": "002123",
+          "ret_pct": 82.16
+        },
+        {
+          "buy_date": "2022-08-05",
+          "exit_date": "2022-08-11",
+          "strategy": "3to4",
+          "code": "002077",
+          "ret_pct": 44.86
+        },
+        {
+          "buy_date": "2024-01-05",
+          "exit_date": "2024-01-11",
+          "strategy": "3to4",
+          "code": "603099",
+          "ret_pct": 38.56
+        },
+        {
+          "buy_date": "2023-08-15",
+          "exit_date": "2023-08-18",
+          "strategy": "2to3",
+          "code": "600272",
+          "ret_pct": 27.16
+        }
+      ]
+    },
+    "P1_V23_ROLL20_LAG1_LE0_NB": {
+      "days": 49,
+      "switches": 24,
+      "r_is": 0.8034,
+      "r_oos": 0.8354,
+      "r_5y": 0.6712,
+      "n_missed_v23": 13,
+      "missed_v23_compound_mult": 5.75,
+      "top_missed_v23": [
+        {
+          "buy_date": "2025-10-31",
+          "exit_date": "2025-11-14",
+          "strategy": "3to4",
+          "code": "603122",
+          "ret_pct": 146.61
+        },
+        {
+          "buy_date": "2022-08-05",
+          "exit_date": "2022-08-11",
+          "strategy": "3to4",
+          "code": "002077",
+          "ret_pct": 44.86
+        },
+        {
+          "buy_date": "2023-07-28",
+          "exit_date": "2023-08-01",
+          "strategy": "high",
+          "code": "000656",
+          "ret_pct": 19.87
+        },
+        {
+          "buy_date": "2025-06-18",
+          "exit_date": "2025-06-25",
+          "strategy": "3to4",
+          "code": "002490",
+          "ret_pct": 15.52
+        },
+        {
+          "buy_date": "2023-08-11",
+          "exit_date": "2023-08-14",
+          "strategy": "20cm",
+          "code": "301315",
+          "ret_pct": 14.4
+        }
+      ]
+    },
+    "P1_EXO3_NB_ANY": {
+      "days": 135,
+      "switches": 58,
+      "r_is": 0.6993,
+      "r_oos": 0.3453,
+      "r_5y": 0.2414,
+      "n_missed_v23": 29,
+      "missed_v23_compound_mult": 5.94,
+      "top_missed_v23": [
+        {
+          "buy_date": "2022-11-25",
+          "exit_date": "2022-12-01",
+          "strategy": "3to4",
+          "code": "601858",
+          "ret_pct": 26.24
+        },
+        {
+          "buy_date": "2024-05-20",
+          "exit_date": "2024-05-21",
+          "strategy": "20cm",
+          "code": "300917",
+          "ret_pct": 20.69
+        },
+        {
+          "buy_date": "2023-07-28",
+          "exit_date": "2023-08-01",
+          "strategy": "high",
+          "code": "000656",
+          "ret_pct": 19.87
+        },
+        {
+          "buy_date": "2025-05-16",
+          "exit_date": "2025-05-19",
+          "strategy": "high",
+          "code": "002651",
+          "ret_pct": 19.19
+        },
+        {
+          "buy_date": "2023-08-11",
+          "exit_date": "2023-08-14",
+          "strategy": "20cm",
+          "code": "301315",
+          "ret_pct": 14.4
+        }
+      ]
+    },
+    "P1_EXO2_NB_ANY": {
+      "days": 268,
+      "switches": 80,
+      "r_is": 0.6758,
+      "r_oos": 0.0382,
+      "r_5y": 0.0258,
+      "n_missed_v23": 59,
+      "missed_v23_compound_mult": 97.01,
+      "top_missed_v23": [
+        {
+          "buy_date": "2025-03-10",
+          "exit_date": "2025-03-17",
+          "strategy": "4to5",
+          "code": "002105",
+          "ret_pct": 63.88
+        },
+        {
+          "buy_date": "2025-07-24",
+          "exit_date": "2025-08-05",
+          "strategy": "3to4",
+          "code": "600749",
+          "ret_pct": 40.92
+        },
+        {
+          "buy_date": "2026-02-25",
+          "exit_date": "2026-03-02",
+          "strategy": "4to5",
+          "code": "001896",
+          "ret_pct": 32.93
+        },
+        {
+          "buy_date": "2026-04-09",
+          "exit_date": "2026-04-15",
+          "strategy": "2to3",
+          "code": "600743",
+          "ret_pct": 31.88
+        },
+        {
+          "buy_date": "2022-11-25",
+          "exit_date": "2022-12-01",
+          "strategy": "3to4",
+          "code": "601858",
+          "ret_pct": 26.24
+        }
+      ]
+    }
+  },
+  "path2_candidates_120bps": [
+    {
+      "config": "REF_C1_S3_D0_ALONE",
+      "n_is": 2,
+      "n_oos": 4,
+      "n_5y": 6,
+      "wr_5y": 66.7,
+      "mean_5y": 5.44,
+      "hold": 2.17,
+      "missed_v23": 0,
+      "ld_locks": 0,
+      "r_is": 1.011,
+      "r_oos": 1.3476,
+      "r_5y": 1.3624,
+      "marginal_oos_vs_c1": 1.0,
+      "ex3_5y": 1.0085,
+      "ex_best_spell_5y": 1.3624,
+      "mdd_5y": 28.8,
+      "dmdd_pp": 0.0,
+      "calmar": 332.36,
+      "excess_csi300_pp": 878967732318.66
+    },
+    {
+      "config": "M1_E1_EXO3_ANY_D0_3",
+      "n_is": 8,
+      "n_oos": 3,
+      "n_5y": 11,
+      "wr_5y": 63.6,
+      "mean_5y": 2.39,
+      "hold": 3.09,
+      "missed_v23": 0,
+      "ld_locks": 0,
+      "r_is": 1.5168,
+      "r_oos": 0.8273,
+      "r_5y": 1.2549,
+      "marginal_oos_vs_c1": 0.6139,
+      "ex3_5y": 0.8947,
+      "ex_best_spell_5y": 1.0548,
+      "mdd_5y": 28.8,
+      "dmdd_pp": 0.0,
+      "calmar": 326.89,
+      "excess_csi300_pp": 809580425260.51
+    },
+    {
+      "config": "M2_E1_EXO3_ANY_D0_5",
+      "n_is": 9,
+      "n_oos": 3,
+      "n_5y": 12,
+      "wr_5y": 66.7,
+      "mean_5y": 2.39,
+      "hold": 2.92,
+      "missed_v23": 0,
+      "ld_locks": 0,
+      "r_is": 1.553,
+      "r_oos": 0.8273,
+      "r_5y": 1.2849,
+      "marginal_oos_vs_c1": 0.6139,
+      "ex3_5y": 0.9161,
+      "ex_best_spell_5y": 1.0801,
+      "mdd_5y": 28.8,
+      "dmdd_pp": 0.0,
+      "calmar": 328.45,
+      "excess_csi300_pp": 828947235227.02
+    },
+    {
+      "config": "M3_E1_EXO3_G1B_D0_5",
+      "n_is": 7,
+      "n_oos": 3,
+      "n_5y": 10,
+      "wr_5y": 70.0,
+      "mean_5y": 2.86,
+      "hold": 2.9,
+      "missed_v23": 0,
+      "ld_locks": 0,
+      "r_is": 1.5564,
+      "r_oos": 0.8273,
+      "r_5y": 1.2877,
+      "marginal_oos_vs_c1": 0.6139,
+      "ex3_5y": 0.9181,
+      "ex_best_spell_5y": 1.0824,
+      "mdd_5y": 28.8,
+      "dmdd_pp": 0.0,
+      "calmar": 328.6,
+      "excess_csi300_pp": 830756196092.37
+    },
+    {
+      "config": "M4_STACK_C1_EXO3_ANY_D0_3",
+      "n_is": 9,
+      "n_oos": 7,
+      "n_5y": 16,
+      "wr_5y": 68.8,
+      "mean_5y": 3.87,
+      "hold": 2.88,
+      "missed_v23": 0,
+      "ld_locks": 0,
+      "r_is": 1.5792,
+      "r_oos": 1.1149,
+      "r_5y": 1.7607,
+      "marginal_oos_vs_c1": 0.8273,
+      "ex3_5y": 1.1805,
+      "ex_best_spell_5y": 1.48,
+      "mdd_5y": 28.8,
+      "dmdd_pp": 0.0,
+      "calmar": 350.0,
+      "excess_csi300_pp": 1135885493207.8
+    },
+    {
+      "config": "M5_STACK_C1_EXO3_ANY_D0_5",
+      "n_is": 10,
+      "n_oos": 7,
+      "n_5y": 17,
+      "wr_5y": 70.6,
+      "mean_5y": 3.78,
+      "hold": 2.76,
+      "missed_v23": 0,
+      "ld_locks": 0,
+      "r_is": 1.6169,
+      "r_oos": 1.1149,
+      "r_5y": 1.8028,
+      "marginal_oos_vs_c1": 0.8273,
+      "ex3_5y": 1.2088,
+      "ex_best_spell_5y": 1.5154,
+      "mdd_5y": 28.8,
+      "dmdd_pp": 0.0,
+      "calmar": 351.67,
+      "excess_csi300_pp": 1163058183904.91
+    },
+    {
+      "config": "M6_STACK_C1_EXO3_G1B_D0_5",
+      "n_is": 8,
+      "n_oos": 7,
+      "n_5y": 15,
+      "wr_5y": 73.3,
+      "mean_5y": 4.28,
+      "hold": 2.73,
+      "missed_v23": 0,
+      "ld_locks": 0,
+      "r_is": 1.6205,
+      "r_oos": 1.1149,
+      "r_5y": 1.8067,
+      "marginal_oos_vs_c1": 0.8273,
+      "ex3_5y": 1.2114,
+      "ex_best_spell_5y": 1.5187,
+      "mdd_5y": 28.8,
+      "dmdd_pp": 0.0,
+      "calmar": 351.83,
+      "excess_csi300_pp": 1165596254664.23
+    },
+    {
+      "config": "M7_STACK_C1_EXO3_ANY_D0_7",
+      "n_is": 13,
+      "n_oos": 8,
+      "n_5y": 21,
+      "wr_5y": 61.9,
+      "mean_5y": 5.48,
+      "hold": 3.0,
+      "missed_v23": 0,
+      "ld_locks": 0,
+      "r_is": 2.6392,
+      "r_oos": 1.0626,
+      "r_5y": 2.8045,
+      "marginal_oos_vs_c1": 0.7885,
+      "ex3_5y": 1.4572,
+      "ex_best_spell_5y": 1.9522,
+      "mdd_5y": 28.8,
+      "dmdd_pp": 0.0,
+      "calmar": 384.43,
+      "excess_csi300_pp": 1809288825517.7
+    },
+    {
+      "config": "M8_STACK_C1_EXO2_ANY_D0_5",
+      "n_is": 12,
+      "n_oos": 13,
+      "n_5y": 25,
+      "wr_5y": 60.0,
+      "mean_5y": 0.82,
+      "hold": 3.16,
+      "missed_v23": 0,
+      "ld_locks": 0,
+      "r_is": 1.3369,
+      "r_oos": 0.8444,
+      "r_5y": 1.1288,
+      "marginal_oos_vs_c1": 0.6266,
+      "ex3_5y": 0.7569,
+      "ex_best_spell_5y": 0.9488,
+      "mdd_5y": 28.8,
+      "dmdd_pp": 0.0,
+      "calmar": 319.98,
+      "excess_csi300_pp": 728251716689.05
+    },
+    {
+      "config": "M9_E2_SB_T106_EXO3_ANY",
+      "n_is": 5,
+      "n_oos": 0,
+      "n_5y": 5,
+      "wr_5y": 60.0,
+      "mean_5y": 2.14,
+      "hold": 3.0,
+      "missed_v23": 0,
+      "ld_locks": 0,
+      "r_is": 1.1052,
+      "r_oos": 1.0,
+      "r_5y": 1.1052,
+      "marginal_oos_vs_c1": 0.7421,
+      "ex3_5y": 0.9623,
+      "ex_best_spell_5y": 0.9941,
+      "mdd_5y": 28.8,
+      "dmdd_pp": 0.0,
+      "calmar": 318.62,
+      "excess_csi300_pp": 713043221782.27
+    },
+    {
+      "config": "M10_STACK_C1_SB_T106_EXO3_ANY",
+      "n_is": 7,
+      "n_oos": 4,
+      "n_5y": 11,
+      "wr_5y": 63.6,
+      "mean_5y": 3.94,
+      "hold": 2.55,
+      "missed_v23": 0,
+      "ld_locks": 0,
+      "r_is": 1.1174,
+      "r_oos": 1.3476,
+      "r_5y": 1.5058,
+      "marginal_oos_vs_c1": 1.0,
+      "ex3_5y": 1.0905,
+      "ex_best_spell_5y": 1.3949,
+      "mdd_5y": 28.8,
+      "dmdd_pp": 0.0,
+      "calmar": 339.14,
+      "excess_csi300_pp": 971472089128.54
+    },
+    {
+      "config": "DIAG_S3_ONLY_EXO3_D0_5",
+      "n_is": 4,
+      "n_oos": 0,
+      "n_5y": 4,
+      "wr_5y": 100.0,
+      "mean_5y": 8.21,
+      "hold": 2.75,
+      "missed_v23": 0,
+      "ld_locks": 0,
+      "r_is": 1.3616,
+      "r_oos": 1.0,
+      "r_5y": 1.3616,
+      "marginal_oos_vs_c1": 0.7421,
+      "ex3_5y": 1.0197,
+      "ex_best_spell_5y": 1.1445,
+      "mdd_5y": 28.8,
+      "dmdd_pp": 0.0,
+      "calmar": 332.32,
+      "excess_csi300_pp": 878430276724.16
+    },
+    {
+      "config": "DIAG_STACK_C1_S3_EXO3_D0_5",
+      "n_is": 6,
+      "n_oos": 4,
+      "n_5y": 10,
+      "wr_5y": 80.0,
+      "mean_5y": 6.55,
+      "hold": 2.4,
+      "missed_v23": 0,
+      "ld_locks": 0,
+      "r_is": 1.3766,
+      "r_oos": 1.3476,
+      "r_5y": 1.8551,
+      "marginal_oos_vs_c1": 1.0,
+      "ex3_5y": 1.2555,
+      "ex_best_spell_5y": 1.5594,
+      "mdd_5y": 28.8,
+      "dmdd_pp": 0.0,
+      "calmar": 353.71,
+      "excess_csi300_pp": 1196800516447.06
+    }
+  ],
+  "preemption_hhmm_m5": {
+    "total_trades": 17,
+    "preempted_by_0925_v23": 15,
+    "preempted_by_0935plus_v23": 2
+  },
+  "gate_truncation_20241231": {
+    "trunc_T": 760,
+    "trunc_rss_mb": 1268.9,
+    "daily_ret_max_abs_diff": {
+      "REF_C1_S3_D0_ALONE": 0.0,
+      "M2_E1_EXO3_ANY_D0_5": 0.0,
+      "M5_STACK_C1_EXO3_ANY_D0_5": 0.0,
+      "M6_STACK_C1_EXO3_G1B_D0_5": 0.0,
+      "M7_STACK_C1_EXO3_ANY_D0_7": 0.0
+    },
+    "mask_diffs": {
+      "EXO3_NB_ANY": 0,
+      "EXO3_NB_G1B": 0,
+      "EXO2_NB_ANY": 0
+    },
+    "trade_mismatches": 0,
+    "passed": true
+  },
+  "gate_permutation_2000": {
+    "M2_standalone": {
+      "n_trades": 12,
+      "obs_mult_120": 1.2849,
+      "rand_p50": 0.9106,
+      "p_val_same_dates": 0.0265
+    },
+    "M5_D0_D5": {
+      "n_trades": 17,
+      "obs_mult_120": 1.8028,
+      "rand_p50": 0.7849,
+      "p_val_same_dates": 0.0
+    },
+    "M7_D0_D7": {
+      "n_trades": 21,
+      "obs_mult_120": 2.8045,
+      "rand_p50": 0.7922,
+      "p_val_same_dates": 0.0
+    }
+  },
+  "gate_kline_reconcile": {
+    "checked": 23,
+    "max_diff_pct": 7.36e-06,
+    "passed": true,
+    "samples": [
+      {
+        "code": "300415",
+        "name": "伊之密",
+        "entry_date": "2022-06-17",
+        "exit_date": "2022-06-20",
+        "strat": "S3",
+        "slice_tag": "S3_D0",
+        "ret_pct": 4.11,
+        "sim_ratio": 1.05371,
+        "raw_ratio": 1.05371,
+        "diff_pct": 6.34e-06,
+        "preempt_v23_triggers": [
+          [
+            "3to4",
+            "000017",
+            925.0,
+            6.44
+          ]
+        ]
+      },
+      {
+        "code": "002262",
+        "name": "恩华药业",
+        "entry_date": "2022-12-29",
+        "exit_date": "2023-01-16",
+        "strat": "S2",
+        "slice_tag": "S2_D0",
+        "ret_pct": 3.32,
+        "sim_ratio": 1.045627,
+        "raw_ratio": 1.045627,
+        "diff_pct": 5.6e-07,
+        "preempt_v23_triggers": [
+          [
+            "4to5",
+            "002238",
+            925.0,
+            -12.81
+          ]
+        ]
+      },
+      {
+        "code": "301153",
+        "name": "中科江南",
+        "entry_date": "2023-01-18",
+        "exit_date": "2023-01-30",
+        "strat": "S3",
+        "slice_tag": "S3_D1",
+        "ret_pct": 1.97,
+        "sim_ratio": 1.031978,
+        "raw_ratio": 1.031978,
+        "diff_pct": 4.68e-06,
+        "preempt_v23_triggers": [
+          [
+            "1to2",
+            "002195",
+            925.0,
+            5.2
+          ]
+        ]
+      },
+      {
+        "code": "300229",
+        "name": "拓尔思",
+        "entry_date": "2023-02-10",
+        "exit_date": "2023-02-14",
+        "strat": "S3",
+        "slice_tag": "S3_D2",
+        "ret_pct": 18.97,
+        "sim_ratio": 1.204019,
+        "raw_ratio": 1.204019,
+        "diff_pct": 3.29e-06,
+        "preempt_v23_triggers": [
+          [
+            "high",
+            "002882",
+            925.0,
+            2.23
+          ]
+        ]
+      },
+      {
+        "code": "300229",
+        "name": "拓尔思",
+        "entry_date": "2023-02-27",
+        "exit_date": "2023-03-01",
+        "strat": "S2",
+        "slice_tag": "S2_D2",
+        "ret_pct": 2.88,
+        "sim_ratio": 1.041215,
+        "raw_ratio": 1.041215,
+        "diff_pct": 2.01e-06,
+        "preempt_v23_triggers": [
+          [
+            "3to4",
+            "601566",
+            925.0,
+            10.32
+          ]
+        ]
+      },
+      {
+        "code": "300418",
+        "name": "昆仑万维",
+        "entry_date": "2023-03-13",
+        "exit_date": "2023-03-15",
+        "strat": "S3",
+        "slice_tag": "S3_D1",
+        "ret_pct": 5.24,
+        "sim_ratio": 1.065089,
+        "raw_ratio": 1.065089,
+        "diff_pct": 4.98e-06,
+        "preempt_v23_triggers": [
+          [
+            "20cm",
+            "688506",
+            925.0,
+            11.18
+          ]
+        ]
+      },
+      {
+        "code": "688256",
+        "name": "寒武纪",
+        "entry_date": "2023-03-27",
+        "exit_date": "2023-03-31",
+        "strat": "S2",
+        "slice_tag": "S2_D0",
+        "ret_pct": -5.18,
+        "sim_ratio": 0.959607,
+        "raw_ratio": 0.959607,
+        "diff_pct": 3.46e-06,
+        "preempt_v23_triggers": [
+          [
+            "3to4",
+            "601116",
+            935.0,
+            -2.64
+          ]
+        ]
+      },
+      {
+        "code": "688521",
+        "name": "芯原股份",
+        "entry_date": "2023-04-17",
+        "exit_date": "2023-04-21",
+        "strat": "S3",
+        "slice_tag": "S3_D3",
+        "ret_pct": 6.66,
+        "sim_ratio": 1.079471,
+        "raw_ratio": 1.079471,
+        "diff_pct": 2.09e-06,
+        "preempt_v23_triggers": [
+          [
+            "20cm",
+            "688525",
+            925.0,
+            6.83
+          ]
+        ]
+      },
+      {
+        "code": "300563",
+        "name": "神宇股份",
+        "entry_date": "2024-05-17",
+        "exit_date": "2024-05-20",
+        "strat": "S2",
+        "slice_tag": "S2_D2",
+        "ret_pct": 10.53,
+        "sim_ratio": 1.118686,
+        "raw_ratio": 1.118686,
+        "diff_pct": 4e-06,
+        "preempt_v23_triggers": [
+          [
+            "20cm",
+            "300917",
+            925.0,
+            20.69
+          ]
+        ]
+      },
+      {
+        "code": "300563",
+        "name": "神宇股份",
+        "entry_date": "2024-05-22",
+        "exit_date": "2024-05-23",
+        "strat": "S2",
+        "slice_tag": "S2_D5",
+        "ret_pct": 2.39,
+        "sim_ratio": 1.036286,
+        "raw_ratio": 1.036286,
+        "diff_pct": 6.6e-07,
+        "preempt_v23_triggers": [
+          [
+            "20cm",
+            "301017",
+            925.0,
+            2.69
+          ]
+        ]
+      },
+      {
+        "code": "300723",
+        "name": "一品红",
+        "entry_date": "2025-04-01",
+        "exit_date": "2025-04-08",
+        "strat": "S3",
+        "slice_tag": "S3_D0",
+        "ret_pct": 9.51,
+        "sim_ratio": 1.108343,
+        "raw_ratio": 1.108343,
+        "diff_pct": 1.17e-06,
+        "preempt_v23_triggers": [
+          [
+            "20cm",
+            "300967",
+            925.0,
+            30.21
+          ]
+        ]
+      },
+      {
+        "code": "301357",
+        "name": "北方长龙",
+        "entry_date": "2025-08-15",
+        "exit_date": "2025-08-18",
+        "strat": "S3",
+        "slice_tag": "S3_D0",
+        "ret_pct": -0.25,
+        "sim_ratio": 1.00959,
+        "raw_ratio": 1.00959,
+        "diff_pct": 1.54e-06,
+        "preempt_v23_triggers": [
+          [
+            "1to2",
+            "002645",
+            925.0,
+            11.73
+          ]
+        ]
+      },
+      {
+        "code": "300058",
+        "name": "蓝色光标",
+        "entry_date": "2025-11-24",
+        "exit_date": "2025-11-27",
+        "strat": "S3",
+        "slice_tag": "S3_D0",
+        "ret_pct": 13.42,
+        "sim_ratio": 1.147872,
+        "raw_ratio": 1.147872,
+        "diff_pct": 1.72e-06,
+        "preempt_v23_triggers": [
+          [
+            "1to2",
+            "000078",
+            935.0,
+            74.15
+          ]
+        ]
+      },
+      {
+        "code": "301377",
+        "name": "鼎泰高科",
+        "entry_date": "2025-12-10",
+        "exit_date": "2025-12-15",
+        "strat": "S2",
+        "slice_tag": "S2_D0",
+        "ret_pct": -12.03,
+        "sim_ratio": 0.890348,
+        "raw_ratio": 0.890348,
+        "diff_pct": 3.87e-06,
+        "preempt_v23_triggers": [
+          [
+            "high",
+            "600693",
+            925.0,
+            16.66
+          ]
+        ]
+      },
+      {
+        "code": "300191",
+        "name": "潜能恒信",
+        "entry_date": "2026-02-03",
+        "exit_date": "2026-02-06",
+        "strat": "S3",
+        "slice_tag": "S3_D0",
+        "ret_pct": 8.77,
+        "sim_ratio": 1.100792,
+        "raw_ratio": 1.100792,
+        "diff_pct": 5.28e-06,
+        "preempt_v23_triggers": [
+          [
+            "high",
+            "603618",
+            925.0,
+            25.79
+          ]
+        ]
+      },
+      {
+        "code": "300017",
+        "name": "网宿科技",
+        "entry_date": "2026-02-24",
+        "exit_date": "2026-02-25",
+        "strat": "S2",
+        "slice_tag": "S2_D2",
+        "ret_pct": -4.0,
+        "sim_ratio": 0.971581,
+        "raw_ratio": 0.971581,
+        "diff_pct": 6.59e-06,
+        "preempt_v23_triggers": [
+          [
+            "4to5",
+            "001896",
+            925.0,
+            32.93
+          ]
+        ]
+      },
+      {
+        "code": "000035",
+        "name": "中国天楹",
+        "entry_date": "2026-03-12",
+        "exit_date": "2026-03-13",
+        "strat": "S2",
+        "slice_tag": "S2_D1",
+        "ret_pct": -2.03,
+        "sim_ratio": 0.991484,
+        "raw_ratio": 0.991484,
+        "diff_pct": 7.36e-06,
+        "preempt_v23_triggers": [
+          [
+            "20cm",
+            "301396",
+            925.0,
+            10.78
+          ]
+        ]
+      },
+      {
+        "code": "300217",
+        "name": "东方电热",
+        "entry_date": "2022-07-28",
+        "exit_date": "2022-07-29",
+        "strat": "S2",
+        "slice_tag": "S2_D7",
+        "ret_pct": -0.56,
+        "sim_ratio": 1.006452,
+        "raw_ratio": 1.006452,
+        "diff_pct": 5.24e-06,
+        "preempt_v23_triggers": [
+          [
+            "20cm",
+            "300539",
+            925.0,
+            -0.49
+          ]
+        ]
+      },
+      {
+        "code": "301153",
+        "name": "中科江南",
+        "entry_date": "2023-02-01",
+        "exit_date": "2023-02-03",
+        "strat": "S3",
+        "slice_tag": "S3_D6",
+        "ret_pct": -0.79,
+        "sim_ratio": 1.004063,
+        "raw_ratio": 1.004063,
+        "diff_pct": 6.1e-07,
+        "preempt_v23_triggers": [
+          [
+            "3to4",
+            "002767",
+            925.0,
+            -14.43
+          ]
+        ]
+      },
+      {
+        "code": "300229",
+        "name": "拓尔思",
+        "entry_date": "2023-02-17",
+        "exit_date": "2023-03-01",
+        "strat": "S3",
+        "slice_tag": "S3_D7",
+        "ret_pct": -0.24,
+        "sim_ratio": 1.009676,
+        "raw_ratio": 1.009676,
+        "diff_pct": 3.85e-06,
+        "preempt_v23_triggers": [
+          [
+            "3to4",
+            "601566",
+            925.0,
+            10.32
+          ]
+        ]
+      },
+      {
+        "code": "300418",
+        "name": "昆仑万维",
+        "entry_date": "2023-03-21",
+        "exit_date": "2023-03-31",
+        "strat": "S3",
+        "slice_tag": "S3_D7",
+        "ret_pct": 34.69,
+        "sim_ratio": 1.363177,
+        "raw_ratio": 1.363177,
+        "diff_pct": 3.58e-06,
+        "preempt_v23_triggers": [
+          [
+            "3to4",
+            "601116",
+            935.0,
+            -2.64
+          ]
+        ]
+      },
+      {
+        "code": "300641",
+        "name": "正丹股份",
+        "entry_date": "2024-04-29",
+        "exit_date": "2024-04-30",
+        "strat": "S2",
+        "slice_tag": "S2_D6",
+        "ret_pct": 20.1,
+        "sim_ratio": 1.215541,
+        "raw_ratio": 1.215541,
+        "diff_pct": 1.91e-06,
+        "preempt_v23_triggers": [
+          [
+            "20cm",
+            "300180",
+            925.0,
+            -1.26
+          ]
+        ]
+      },
+      {
+        "code": "688221",
+        "name": "前沿生物",
+        "entry_date": "2025-08-06",
+        "exit_date": "2025-08-08",
+        "strat": "S3",
+        "slice_tag": "S3_D6",
+        "ret_pct": -4.69,
+        "sim_ratio": 0.964571,
+        "raw_ratio": 0.964571,
+        "diff_pct": 4.96e-06,
+        "preempt_v23_triggers": [
+          [
+            "20cm",
+            "688110",
+            925.0,
+            9.86
+          ]
+        ]
+      }
+    ]
+  },
+  "gate_static_audit": {
+    "checked_files": 9,
+    "hits": [],
+    "passed": true
+  }
+}

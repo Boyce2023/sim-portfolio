@@ -1,0 +1,102 @@
+{
+  "elapsed_sec": 12.6,
+  "peak_rss_mb": 1503.7,
+  "truncation_20241231": {
+    "trunc_T": 760,
+    "trunc_rss_mb": 1088.3,
+    "c1_max_abs_diff": 0.0,
+    "c5_max_abs_diff": 0.0,
+    "passed": true
+  },
+  "permutation_2000": {
+    "same_dates_obs_mult": 1.3624,
+    "same_dates_rand_p50": 0.8526,
+    "same_dates_p": 0.0015,
+    "random_empty_spells_rand_p50": 0.8888,
+    "random_empty_spells_p": 0.005
+  },
+  "kline_reconcile_c1": {
+    "checked": 6,
+    "max_diff_pct": 6.34e-06,
+    "passed": true,
+    "samples": [
+      {
+        "code": "300058",
+        "entry_date": "2025-11-24",
+        "exit_date": "2025-11-27",
+        "ret_pct": 13.42,
+        "ratio_sim": 1.147872,
+        "ratio_raw": 1.147872,
+        "diff_pct": 1.72e-06,
+        "qfq_ratio": 1.0
+      },
+      {
+        "code": "300723",
+        "entry_date": "2025-04-01",
+        "exit_date": "2025-04-08",
+        "ret_pct": 9.51,
+        "ratio_sim": 1.108343,
+        "ratio_raw": 1.108343,
+        "diff_pct": 1.17e-06,
+        "qfq_ratio": 1.0
+      },
+      {
+        "code": "300191",
+        "entry_date": "2026-02-03",
+        "exit_date": "2026-02-06",
+        "ret_pct": 8.77,
+        "ratio_sim": 1.100792,
+        "ratio_raw": 1.100792,
+        "diff_pct": 5.28e-06,
+        "qfq_ratio": 1.0
+      },
+      {
+        "code": "300415",
+        "entry_date": "2022-06-17",
+        "exit_date": "2022-06-20",
+        "ret_pct": 4.11,
+        "ratio_sim": 1.05371,
+        "ratio_raw": 1.05371,
+        "diff_pct": 6.34e-06,
+        "qfq_ratio": 1.0
+      },
+      {
+        "code": "301357",
+        "entry_date": "2025-08-15",
+        "exit_date": "2025-08-18",
+        "ret_pct": -0.25,
+        "ratio_sim": 1.00959,
+        "ratio_raw": 1.00959,
+        "diff_pct": 1.54e-06,
+        "qfq_ratio": 1.0
+      },
+      {
+        "code": "301153",
+        "entry_date": "2023-01-13",
+        "exit_date": "2023-01-16",
+        "ret_pct": -2.9,
+        "ratio_sim": 0.982772,
+        "ratio_raw": 0.982772,
+        "diff_pct": 2.61e-06,
+        "qfq_ratio": 1.0
+      }
+    ]
+  },
+  "static_audit": {
+    "checked_files": 17,
+    "hits": [],
+    "passed": true
+  },
+  "v22_ref_c1_120bps": {
+    "n_ad": 7,
+    "r_is": 1.2986,
+    "r_oos": 1.3476,
+    "r_5y": 1.75,
+    "ex3_5y": 1.0969
+  },
+  "v22_ref_c1_30bps": {
+    "r_is": 1.3342,
+    "r_oos": 1.397,
+    "r_5y": 1.8639
+  }
+}

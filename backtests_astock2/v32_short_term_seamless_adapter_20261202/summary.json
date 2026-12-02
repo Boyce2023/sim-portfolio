@@ -1,0 +1,212 @@
+{
+  "champion_config": "C1_S3_D0_ALONE",
+  "champion_rule": "V3.2 S3 (主升浪 V3) D0 only, score >= 118, G1B open, post-s5a_strict, open gap in [-4%, +4%], C_STRICT short-empty only, 09:30:00 preempt sell cage 0.985",
+  "v23_baseline": {
+    "n_trades": 282,
+    "nav_5y": 6451466704.87,
+    "mdd_pct": 28.8,
+    "c_strict_days": 410
+  },
+  "v22_baseline": {
+    "n_trades": 277,
+    "nav_5y": 4390756434.16,
+    "mdd_pct": 28.8,
+    "c_strict_days": 457
+  },
+  "champion_v23_120bps": {
+    "short_ver": "V23",
+    "entry_mode": "C_STRICT",
+    "preempt": "EXACT_TRIGGER",
+    "rt_bps": 120,
+    "n_ad": 6,
+    "fill_pct": 2.9,
+    "hold": 2.17,
+    "wr": 66.7,
+    "mean": 5.44,
+    "med": 6.44,
+    "missed": 0,
+    "ld_locks": 0,
+    "r_is": 1.011,
+    "r_oos": 1.3476,
+    "r_v22oos": 1.3476,
+    "r_5y": 1.3624,
+    "ex3_5y": 1.0085,
+    "ad_ex3": 1.0085,
+    "mdd": 28.8,
+    "dmdd": 0.0,
+    "calmar": 332.36,
+    "base_calmar": 312.25
+  },
+  "champion_v23_30bps": {
+    "short_ver": "V23",
+    "entry_mode": "C_STRICT",
+    "preempt": "EXACT_TRIGGER",
+    "rt_bps": 30,
+    "n_ad": 6,
+    "fill_pct": 2.9,
+    "hold": 2.17,
+    "wr": 83.3,
+    "mean": 6.4,
+    "med": 7.4,
+    "missed": 0,
+    "ld_locks": 0,
+    "r_is": 1.0294,
+    "r_oos": 1.397,
+    "r_v22oos": 1.397,
+    "r_5y": 1.438,
+    "ex3_5y": 1.0361,
+    "ad_ex3": 1.0361,
+    "mdd": 28.8,
+    "dmdd": 0.0,
+    "calmar": 336.0,
+    "base_calmar": 312.25
+  },
+  "gates_6": {
+    "elapsed_sec": 12.6,
+    "peak_rss_mb": 1503.7,
+    "truncation_20241231": {
+      "trunc_T": 760,
+      "trunc_rss_mb": 1088.3,
+      "c1_max_abs_diff": 0.0,
+      "c5_max_abs_diff": 0.0,
+      "passed": true
+    },
+    "permutation_2000": {
+      "same_dates_obs_mult": 1.3624,
+      "same_dates_rand_p50": 0.8526,
+      "same_dates_p": 0.0015,
+      "random_empty_spells_rand_p50": 0.8888,
+      "random_empty_spells_p": 0.005
+    },
+    "kline_reconcile_c1": {
+      "checked": 6,
+      "max_diff_pct": 6.34e-06,
+      "passed": true,
+      "samples": [
+        {
+          "code": "300058",
+          "entry_date": "2025-11-24",
+          "exit_date": "2025-11-27",
+          "ret_pct": 13.42,
+          "ratio_sim": 1.147872,
+          "ratio_raw": 1.147872,
+          "diff_pct": 1.72e-06,
+          "qfq_ratio": 1.0
+        },
+        {
+          "code": "300723",
+          "entry_date": "2025-04-01",
+          "exit_date": "2025-04-08",
+          "ret_pct": 9.51,
+          "ratio_sim": 1.108343,
+          "ratio_raw": 1.108343,
+          "diff_pct": 1.17e-06,
+          "qfq_ratio": 1.0
+        },
+        {
+          "code": "300191",
+          "entry_date": "2026-02-03",
+          "exit_date": "2026-02-06",
+          "ret_pct": 8.77,
+          "ratio_sim": 1.100792,
+          "ratio_raw": 1.100792,
+          "diff_pct": 5.28e-06,
+          "qfq_ratio": 1.0
+        },
+        {
+          "code": "300415",
+          "entry_date": "2022-06-17",
+          "exit_date": "2022-06-20",
+          "ret_pct": 4.11,
+          "ratio_sim": 1.05371,
+          "ratio_raw": 1.05371,
+          "diff_pct": 6.34e-06,
+          "qfq_ratio": 1.0
+        },
+        {
+          "code": "301357",
+          "entry_date": "2025-08-15",
+          "exit_date": "2025-08-18",
+          "ret_pct": -0.25,
+          "ratio_sim": 1.00959,
+          "ratio_raw": 1.00959,
+          "diff_pct": 1.54e-06,
+          "qfq_ratio": 1.0
+        },
+        {
+          "code": "301153",
+          "entry_date": "2023-01-13",
+          "exit_date": "2023-01-16",
+          "ret_pct": -2.9,
+          "ratio_sim": 0.982772,
+          "ratio_raw": 0.982772,
+          "diff_pct": 2.61e-06,
+          "qfq_ratio": 1.0
+        }
+      ]
+    },
+    "static_audit": {
+      "checked_files": 17,
+      "hits": [],
+      "passed": true
+    },
+    "v22_ref_c1_120bps": {
+      "n_ad": 7,
+      "r_is": 1.2986,
+      "r_oos": 1.3476,
+      "r_5y": 1.75,
+      "ex3_5y": 1.0969
+    },
+    "v22_ref_c1_30bps": {
+      "r_is": 1.3342,
+      "r_oos": 1.397,
+      "r_5y": 1.8639
+    }
+  },
+  "smoke_test": {
+    "live_20261201_eod": {
+      "schema_version": "1.0",
+      "adapter_version": "V3.2_S3_D0_SEAMLESS_V1",
+      "as_of_date": "2026-12-01",
+      "eligible_today": false,
+      "slice_tag": "NONE",
+      "strat": null,
+      "code": null,
+      "name": null,
+      "day_offset": null,
+      "score": 113,
+      "thr": 118,
+      "max_open_gap_pct": 4.0,
+      "min_open_gap_pct": -4.0,
+      "sell_on_short_signal_cage_factor": 0.985,
+      "s3_gate_open": false,
+      "observed_top1_code": "688636",
+      "observed_top1_name": "智明达",
+      "observed_open_gap_pct": null,
+      "short_term_precondition": "仅限短线八大策略当日 09:25 无买点且无盘中条件候选(C 档纯空仓)方可执行",
+      "rationale_cn": "S3 主升浪 G1B 宏观开关未开（沪深 300 与创业板指均在 60 日线下），且最高候选 688636 智明达 仅 113 分（门槛 118），今日短线空仓保持现金。"
+    },
+    "synthetic_active_s3_d0": {
+      "schema_version": "1.0",
+      "adapter_version": "V3.2_S3_D0_SEAMLESS_V1",
+      "as_of_date": "2026-12-01",
+      "eligible_today": true,
+      "slice_tag": "S3_D0_SEAMLESS",
+      "strat": "S3",
+      "code": "688636",
+      "ticker": "688636.SH",
+      "name": "智明达",
+      "day_offset": 0,
+      "score": 121,
+      "thr": 118,
+      "prev_close": 22.5,
+      "observed_open_gap_pct": 1.33,
+      "max_open_gap_pct": 4.0,
+      "min_open_gap_pct": -4.0,
+      "sell_on_short_signal_cage_factor": 0.985,
+      "short_term_precondition": "仅限短线八大策略当日 09:25 无买点且无盘中条件候选(C 档纯空仓)方可执行",
+      "rationale_cn": "S3 主升浪 V3 唯一 D0 极净切片命中 688636 智明达（121 分 >= 118，过 s5a_strict，实时高开 +1.33% 落入安全区）；短线若为 C 档纯空仓可 100% 全仓单槽切入，次日起只要短线出买点即按 09:30:00 笼子因子 0.985 瞬卖无缝交棒。"
+    }
+  },
+  "hygiene_passed": true
+}
