@@ -311,15 +311,31 @@ def main():
                     errors.append(f"{key}_stale({c_dt}<{latest_dt})")
             cache_status[key] = {"ok": ok, "signal_date": c_dt, "candidates": n_cands, "mtime": datetime.datetime.fromtimestamp(os.path.getmtime(cpath)).strftime("%Y-%m-%d %H:%M:%S")}
 
-        # Wave 2b: 每日考题与零漂移校验依赖刚生成的策略缓存，并行执行
-        fut_lq = ex2.submit(_run_cmd_safe, [sys.executable, f"{SIM_DIR}/backtests_astock2/live_daily_question_builder.py", "--premarket"], 240)
+        # Wave 2b: 每日考题(non-blocking)、反攻只读健康探针与零漂移校验并行执行
+        warnings = []
+        fut_lq = ex2.submit(_run_cmd_safe, [sys.executable, f"{SIM_DIR}/backtests_astock2/live_daily_question_builder.py", "--premarket"], 120)
+        fut_fg = ex2.submit(_run_cmd_safe, [sys.executable, f"{SCRIPTS_DIR}/fast_fangong_today.py", "--premarket", "--json"], 60, None, True)
         fut_drift = ex2.submit(_verify_cross_script_zero_drift)
 
         rc_lq, ex_lq = fut_lq.result()
         if ex_lq == "timeout":
-            errors.append("live_daily_premarket_timeout")
+            warnings.append("live_daily_premarket_timeout")
+            print("[WARN] live_daily_question_builder --premarket timeout (non-blocking)", flush=True)
         elif rc_lq != 0:
-            errors.append(f"live_daily_premarket_rc({rc_lq})")
+            warnings.append(f"live_daily_premarket_rc({rc_lq})")
+            print(f"[WARN] live_daily_question_builder --premarket rc={rc_lq} (non-blocking)", flush=True)
+
+        rc_fg, ex_fg = fut_fg.result()
+        fg_ok = (rc_fg == 0 and ex_fg != "timeout")
+        if not fg_ok:
+            errors.append(f"s8_fangong_probe_failed(rc={rc_fg},ex={ex_fg})")
+        cache_status["s8_fangong"] = {
+            "ok": fg_ok,
+            "mode": "live_direct_parquet",
+            "signal_date": latest_dt if fg_ok else "",
+            "rc": rc_fg,
+            "checked_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        }
         errors.extend(fut_drift.result())
         fut_nt.result()
         rc_nw, ex_nw = fut_news.result()
@@ -353,6 +369,7 @@ def main():
         "sources": {"a_daily": a_daily_max, "index_klines": idx_max, "lhb": lhb_max, **kpl_tape_max, "cninfo_pit_max": pit_max, "ir_qa_max": ir_max, "st_universe": st_sync},
         "caches": cache_status,
         "errors": errors,
+        "warnings": warnings,
     }
     os.makedirs(f"{SIM_DIR}/signals/pending", exist_ok=True)
     json.dump(report, open(f"{DATA_DIR}/rd_data_health_status.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)

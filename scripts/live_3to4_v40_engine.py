@@ -304,6 +304,9 @@ def load_xq_counts_2d(
     if os.path.exists(DB_COMM):
         con = sqlite3.connect(f"file:{DB_COMM}?mode=ro", uri=True)
         try:
+            cm_max = str(con.execute("SELECT max(pub_datetime_cst) FROM community_posts WHERE source='xueqiu'").fetchone()[0] or "")[:19]
+            if cm_max > xq_db_max:
+                xq_db_max = cm_max
             for sym, pid, ts in con.execute(
                 f"SELECT symbol, post_id, pub_datetime_cst FROM community_posts WHERE source='xueqiu' AND symbol IN ({ph}) AND pub_datetime_cst >= ? AND pub_datetime_cst < ?",
                 (*codes, f"{d1_min} 00:00:00", end_cut),

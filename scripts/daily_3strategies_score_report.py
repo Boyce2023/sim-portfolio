@@ -1,14 +1,15 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
 """
-daily_3strategies_score_report.py — A股七大实盘策略 V22.0 每日全量打分榜与早盘复盘数据引擎
+daily_3strategies_score_report.py — A股八大实盘策略 V23.0 每日全量打分榜与早盘复盘数据引擎
 输出：
   1. 顶部唯一总裁决「V22.0 (Pure_V21_P2_SJ114_E4_Pos5) 七策略四梯队12档唯一买点 + RD049 五档红绿灯」：
      - 第一梯队(S档强占位): 三进四 S>=102 > 高标 S>=96
      - 第二梯队(09:25确定直买): 三进四 A(>=6.5%直买) > 高标 A(平红开) > 超跌>=165 > 二进三>=90(96+重点提醒) > 一进二周一09:25 > 20cm S>=80
      - 第三梯队(盘中条件单): 三进四 A(90~101盘中) > 高标 A(绿开) > 一进二 V20 盘中
      - 第四梯队(Pos5空仓补位): 四进五 RD048 SJ114 + E4_DtDefer (门槛114，代码级硬锁>=110)
-  2. [1] 一进二 | [2] 三进四 | [3] 高标 | [4] 二进三 | [5] 超跌 | [6] 20cm | [7] 四进五 | [独立五板] | [8] 国家队救市雷达。
+  2. V23.0 四大类八策略永久并列总览：连板(一进二/二进三/三进四/四进五[附独立五板]) · 超跌(超跌撬板/20cm深水低开) · 高标(高标首阴) · 反攻(s_fangong Top3等权)。
+  3. [1] 一进二 | [2] 三进四 | [3] 高标 | [4] 二进三 | [5] 超跌 | [6] 20cm | [7] 四进五 | [独立五板] | [8] 反攻 | [9] 国家队救市雷达。
 严格遵守 D12 铁律（严禁 import yfinance）。
 """
 import argparse
@@ -41,6 +42,7 @@ if SCRIPTS_DIR not in sys.path:
 
 import fast_v22_shadow_today as v22
 import fast_4to5_today as f45
+import fast_fangong_today as ffg
 
 
 def fetch_qq(codes: list[str], max_workers: int = 24) -> dict[str, dict]:
@@ -137,9 +139,121 @@ def _fetch_nt_and_policy_extras(latest_date: str, ev_p: str) -> dict:
     return extras
 
 
+
+
+def _safe_eval_fangong(premarket: bool, mock_open_str: str = "") -> dict:
+    mock_map = {}
+    if mock_open_str:
+        for pair in mock_open_str.split(","):
+            if "=" in pair:
+                k, v = pair.split("=", 1)
+                mock_map[k.strip().zfill(6)] = float(v.strip())
+    try:
+        return ffg.evaluate_fangong_today(premarket=premarket, mock_open=mock_map or None)
+    except Exception as e:
+        return {
+            "strategy_id": "s_fangong", "strategy_name": "反攻", "scorecard": "M4_PureTape_Integer",
+            "t0_date": "", "buy_date": "", "mode": "premarket" if premarket else "0925_live",
+            "triggered": False, "raw_signal": False, "cooldown_blocked": False,
+            "last_trigger_t0": None, "days_since_last_trigger": None,
+            "trigger_reason": f"反攻模块异常跳过: {e}",
+            "index_stats": {"chinext_cc_ret": 0.0, "csi300_cc_ret": 0.0, "csi1000_cc_ret": 0.0, "up_ratio": 0.0, "pre_ew_dd60": 0.0, "pre_c3_dd60": 0.0},
+            "pool_count": 0, "top3": [], "all_candidates": [], "elapsed_sec": 0.0,
+        }
+
+
+def _extract_five_board_summary(five_txt: str) -> str:
+    for ln in five_txt.splitlines():
+        if "全市场主板非ST连板>=5" in ln:
+            return ln.strip()
+    return "见下方独立五板明细"
+
+
+def _format_v23_8strategy_overview(
+    res: dict,
+    det: dict,
+    fg_res: dict,
+    five_txt: str,
+    s23_status: str,
+    pry_status: str,
+    s20_status: str,
+    s45_status: str,
+    premarket: bool,
+) -> str:
+    v22_pick_obj = res.get("v22_pick_obj")
+    occ_str = f"{v22_pick_obj['strategy']} {v22_pick_obj['code']}" if v22_pick_obj else ""
+
+    p_12 = det["p_12"]
+    df1 = det["df1"]
+    s12_s = (
+        f"过线{len(p_12)}只，首名{p_12[0]['c6']} {p_12[0]['name']}({p_12[0]['tot_v18']:.1f}分)"
+        if p_12 else f"无过线(候选{len(df1)}只)"
+    )
+    t34_eval = det["t34_eval"]
+    p34 = [r for r in t34_eval if r.get("passed_v22")]
+    r49 = res["rd049"]
+    s34_s = (
+        f"过线{len(p34)}只，首名{p34[0]['code']} {p34[0]['name']}({p34[0]['sc_base']}分)"
+        if p34 else f"无过线(候选{len(t34_eval)}只 | RD049 {r49['light_5']}门槛{r49['min_34_score']}分)"
+    )
+    hd_eval = det["hd_eval"]
+    phd = [r for r in hd_eval if r.get("passed_base")]
+    shd_s = (
+        f"过线{len(phd)}只，首名{phd[0]['code']} {phd[0]['name']}({phd[0]['sc_base']}分)"
+        if phd else f"无过线(候选{len(hd_eval)}只)"
+    )
+    five_s = _extract_five_board_summary(five_txt)
+
+    idx = fg_res.get("index_stats") or {}
+    idx_brief = (
+        f"T0={fg_res.get('t0_date','')}: 创{idx.get('chinext_cc_ret',0)*100:+.2f}% "
+        f"沪300{idx.get('csi300_cc_ret',0)*100:+.2f}% 中证1000{idx.get('csi1000_cc_ret',0)*100:+.2f}% "
+        f"普涨{idx.get('up_ratio',0)*100:.1f}%"
+    )
+    if not fg_res.get("triggered"):
+        s8_s = f"triggered=False ({idx_brief} | {fg_res.get('trigger_reason','')})"
+    elif premarket:
+        s8_s = f"triggered=True 盘前预备({idx_brief} | 候选{fg_res.get('pool_count',0)}只，待09:25确认前7策略无票后激活)"
+    elif v22_pick_obj is not None:
+        s8_s = f"triggered=True 但让路({occ_str}占槽)"
+    elif fg_res.get("top3"):
+        t3_str = " / ".join(f"{x['code']} {x['name']}({x['int_score']}分)" for x in fg_res["top3"])
+        s8_s = f"✅第五梯队空仓激活 Top3等权: {t3_str}"
+    else:
+        s8_s = f"triggered=True 但20cm硬门过线0只({idx_brief})"
+
+    lines = [
+        "【V23.0 四大类八策略永久并列总览卡（固定顺序）】",
+        "  [连板类（4个）]",
+        f"    1. 一进二   : {s12_s}",
+        f"    2. 二进三   : {s23_status}",
+        f"    3. 三进四   : {s34_s}",
+        f"    4. 四进五   : {s45_status}  [附·独立五板: {five_s}]",
+        "  [超跌类（2个）]",
+        f"    5. 超跌撬板 : {pry_status}",
+        f"    6. 20cm深水 : {s20_status}",
+        "  [高标类（1个）]",
+        f"    7. 高标首阴 : {shd_s}",
+        "  [反攻类（1个）]",
+        f"    8. 反攻     : {s8_s}",
+    ]
+    if (not premarket) and (v22_pick_obj is None) and fg_res.get("triggered") and fg_res.get("top3"):
+        lines.append("  【★ V23.0 第 8 策略《反攻》空仓补位激活 · Top 3 等权篮子实盘买点卡】")
+        lines.append("    触发前提：前 1 至 7 策略彻底空仓且无盘中条件单占槽；09:30 开盘等权买入（--strategy-id s_fangong）。")
+        for p in fg_res["top3"]:
+            gap_s = f"{p['gap_t1']*100:+.2f}%" if p.get("gap_t1") is not None else "待09:25"
+            lines.append(
+                f"    • [Top {p['rank']} · 权重{p['weight_pct']:.1f}%] {p['code']} {p['name']} ({p['sw2']}) | "
+                f"M4={p['score']:.4f}({p['int_score']}分) | 昨收{p['pre_close']:.2f} 今开{p['open_px']:.2f}({gap_s}) | "
+                f"限价委托<= {p['limit_px']:.2f}元(min(涨停{p['zt_px']:.2f}, 开盘*1.005))"
+            )
+        lines.append("    出场纪律：不设提前止损；次日起遇前 7 策略出票立刻 09:25 清仓让路，否则最晚持有第 5 交易日 15:00 收盘清仓。")
+    return "\n".join(lines)
+
+
 def main():
     t0 = time.time()
-    ap = argparse.ArgumentParser(description="A股七大实盘策略 V22.0 每日全量打分榜与早盘复盘数据引擎")
+    ap = argparse.ArgumentParser(description="A股八大实盘策略 V23.0 每日全量打分榜与早盘复盘数据引擎")
     ap.add_argument("--strict", action="store_true", default=True, help="默认开启：强制要求七大缓存同日且为开盘啦官方源")
     ap.add_argument("--no-strict", dest="strict", action="store_false", help="仅调试时关闭严格校验")
     ap.add_argument("--premarket", action="store_true", help="早盘盘前推演模式（秒读盘前缓存，跳过盘中全市场竞价扫描）")
@@ -176,10 +290,11 @@ def main():
         threshold=args.threshold,
     )
 
-    with ThreadPoolExecutor(max_workers=3) as bg_ex:
+    with ThreadPoolExecutor(max_workers=4) as bg_ex:
         fut_idx = bg_ex.submit(fetch_qq, idx_codes)
         fut_five = bg_ex.submit(_run_five_board_text)
         fut_nt = bg_ex.submit(_fetch_nt_and_policy_extras, nt_snap.get("latest_date", "") if nt_snap else "", ev_p)
+        fut_fg = bg_ex.submit(_safe_eval_fangong, args.premarket, args.mock_open)
 
         res = v22.run_v22_shadow(v22_args, return_details=True)
         q_idx = fut_idx.result(timeout=2.0)
@@ -191,6 +306,10 @@ def main():
             nt_extras = fut_nt.result(timeout=2.0)
         except Exception as _en:
             nt_extras = {"hot": None, "pulse_err": f"timeout ({_en})", "policy_last": None, "policy_err": None}
+        try:
+            fg_res = fut_fg.result(timeout=8.0)
+        except Exception as _efg:
+            fg_res = _safe_eval_fangong(args.premarket, args.mock_open)
 
     det = res["_details"]
     c1, c3, ch, cpry, c23, c20, c45 = det["c1"], det["c3"], det["ch"], det["cpry"], det["c23"], det["c20"], det["c45"]
@@ -267,6 +386,12 @@ def main():
         print(f"【👀20cm 观察档 (76至79分，仅观察不入单仓)】：{obs_line}")
     print("=" * 98)
     print(v22.format_v22_top3_operation_cards(res))
+    print("=" * 98)
+    print(_format_v23_8strategy_overview(
+        res=res, det=det, fg_res=fg_res, five_txt=five_txt,
+        s23_status=s23_status, pry_status=pry_status, s20_status=s20_status, s45_status=s45_status,
+        premarket=args.premarket,
+    ))
     print("=" * 98)
 
     # === [0] 指数与前日连板梯队 ===
@@ -402,9 +527,14 @@ def main():
         print("  昨日全市场无 10cm 非 ST 四连板候选标的")
 
     print("\n" + five_txt)
+    print("\n" + ffg.format_fangong_report(
+        fg_res,
+        v22_occupied=(v22_pick_obj is not None),
+        occupying_desc=(f"{v22_pick_obj['strategy']} {v22_pick_obj['code']}" if v22_pick_obj else ""),
+    ))
     _print_national_team_and_policy_brief(nt_snap=nt_snap, nt_extras=nt_extras)
 
-    print("\n=== [唯一现役生产脚本路径清单 (S15 · V22.0)] ===")
+    print("\n=== [唯一现役生产脚本路径清单 (S15 · V23.0)] ===")
     print("  - V22.0 总控决策 : sim-portfolio/scripts/fast_v22_shadow_today.py (Pure_V21_P2_SJ114_E4_Pos5 | --strict / --hold / --self-test)")
     print("  - RD049 五档红绿灯: sim-portfolio/scripts/fast_rd049_regime_today.py (L1..L5 微观+指数物理门禁)")
     print("  - [1] 一进二 V20  : sim-portfolio/scripts/fast_1to2_today.py (含跨板 fb20_cln>=2 扣25分)")
@@ -415,7 +545,8 @@ def main():
     print("  - [6] 20cm   V1.1 : sim-portfolio/scripts/fast_20cm_deepopen_today.py (V22三路重算>=80入二梯队 | 76~79仅观察 | 四分支+0.30%穿价)")
     print("  - [7] 四进五 V22  : sim-portfolio/scripts/fast_4to5_today.py (RD048 SJ114 + E4_DtDefer | 门槛114硬锁>=110 | Pos5补位)")
     print("  - [独立五板]       : sim-portfolio/scripts/fast_five_board_today.py (连板次日<=+5.5%硬门 + 95%异动止盈线)")
-    print("  - 盘中盯盘核查     : sim-portfolio/scripts/astock_intraday_check.py (含全部7大实盘策略 s_high..s_4to5)")
+    print("  - [8] 反攻   V23  : sim-portfolio/scripts/fast_fangong_today.py (T0_TAPE + M4_PureTape_Integer Top3等权 | 空仓补位+冲突09:25让路+5日收盘卖)")
+    print("  - 盘中盯盘核查     : sim-portfolio/scripts/astock_intraday_check.py (含全部实盘策略 s_high..s_4to5)")
     print("  - 统管打分日报     : sim-portfolio/scripts/daily_3strategies_score_report.py")
 
 
@@ -425,7 +556,7 @@ def _print_national_team_and_policy_brief(nt_snap=None, nt_extras=None):
     """只读读取 astock2 维护的国家队21只ETF(覆盖9大宽基指数)+5分钟脉冲+政策大模型最新事件（零修改策略打分）。"""
     nt_p = f"{ROOT}/output/csrc_policy_100factors_20261114/national_team/latest_monitor_snapshot.json"
     ev_p = f"{ROOT}/output/csrc_policy_100factors_20261114/backtest/master_events_pit.parquet"
-    print("\n=== [8] 国家队救市雷达（9大宽基指数+5m脉冲）与政策大模型速览（只读同步 astock2） ===")
+    print("\n=== [9] 国家队救市雷达（9大宽基指数+5m脉冲）与政策大模型速览（只读同步 astock2） ===")
     nt = nt_snap
     if nt is None and os.path.exists(nt_p):
         try:

@@ -90,8 +90,8 @@ VALID_CN_GRADES = set(SABCT_LIMITS.keys())  # 无C级/S级/T级
 
 # ⛔2026-11-17/11-24 Buwen 军令：实盘合法开仓策略ID白名单（V20.0 六策略全局顺位）
 # 保留五大核心主战 s_3to4、s_high、s_2to3(V2.1)、s_1to2(V20)、s_20cm_deepopen(V1.1 S>=82) 与唯一实盘辅助 s_pry(V2.1)
-# s_fund 已彻底废止删除；s_4to5 已通过 V22.0 RD048 SJ114+Pos5 硬锁校验并纳入合法策略白名单
-CN_VALID_BUY_STRATEGY_IDS: set[str] = {"s_high", "s_3to4", "s_1to2", "s_pry", "s_2to3", "s_20cm_deepopen", "s_4to5"}
+# s_fund 已彻底废止删除；s_4to5 (V22.0) 与 s_fangong (V23.0) 已纳入合法策略白名单
+CN_VALID_BUY_STRATEGY_IDS: set[str] = {"s_high", "s_3to4", "s_1to2", "s_pry", "s_2to3", "s_20cm_deepopen", "s_4to5", "s_fangong"}
 
 TZ_BEIJING = timezone(timedelta(hours=8))
 
@@ -665,7 +665,7 @@ def validate_buy(account: dict, account_key: str, ticker: str, shares: int, pric
         if strategy_id == "s_fund" or strategy_id not in CN_VALID_BUY_STRATEGY_IDS:
             sys.exit(
                 f"[BLOCKED] ⛔ 非法实盘策略ID '{strategy_id}'：s_fund 已彻底废止删除。"
-                f"合法白名单为 s_3to4、s_high、s_pry、s_2to3、s_1to2、s_20cm_deepopen、s_4to5。交易取消。"
+                f"合法白名单为 s_3to4、s_high、s_pry、s_2to3、s_1to2、s_20cm_deepopen、s_4to5、s_fangong。交易取消。"
             )
         other_positions = [
             p for p in account.get("positions", [])
@@ -1481,7 +1481,7 @@ def _astock_pre_buy_gate(ticker: str, shares: int, price: float, reason: str, bo
     if strategy_id == "s_fund" or strategy_id not in CN_VALID_BUY_STRATEGY_IDS:
         sys.exit(
             f"[BLOCKED] ⛔ 非法实盘策略ID '{strategy_id}'：s_fund 已彻底废止删除。"
-            f"合法白名单为 s_3to4、s_high、s_pry、s_2to3、s_1to2、s_20cm_deepopen、s_4to5。交易取消。"
+            f"合法白名单为 s_3to4、s_high、s_pry、s_2to3、s_1to2、s_20cm_deepopen、s_4to5、s_fangong。交易取消。"
         )
     if blocks:
         msg = "\n".join(blocks)
@@ -3179,7 +3179,7 @@ def build_parser() -> argparse.ArgumentParser:
     buy_p.add_argument("--book", choices=["core", "b"], default="core",
                        help="账本: core=基本面盘(默认,走完整SABCT门) / b=B策略专户(游资打板,无thesis无SABCT,改查B池纪律)")
     buy_p.add_argument("--strategy-id", default=None,
-                       help="A股实盘开仓策略ID（必填；白名单限 s_3to4/s_high/s_pry/s_2to3/s_1to2/s_20cm_deepopen）")
+                       help="A股实盘开仓策略ID（必填；白名单限 s_3to4/s_high/s_pry/s_2to3/s_1to2/s_20cm_deepopen/s_4to5/s_fangong）")
     buy_p.add_argument("--allow-multi-slot", action="store_true",
                        help="紧急开关：绕过A股纯单仓硬拦（默认持仓未平时严禁新开第二只）")
     buy_p.add_argument("--bear-case-downside", type=float, default=None,

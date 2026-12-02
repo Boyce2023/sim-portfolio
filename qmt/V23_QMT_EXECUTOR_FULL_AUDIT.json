@@ -1,0 +1,809 @@
+{
+  "meta": {
+    "audit_date": "2026-12-02",
+    "target_file": "sim-portfolio/qmt/v22_bigqmt_semi_auto_executor.py",
+    "target_lines": 557,
+    "target_encoding": "gbk",
+    "target_sha256": "a2dc3e7bbf0362d20aadbd5201a0ad772692aeab25f84a611e2355dcf8771964",
+    "target_modified": false,
+    "strategy_spec": "sim-portfolio/strategy_astock.md (V23.0 8 strategies + 独立五板)",
+    "test_suite": "sim-portfolio/qmt/test_v22_executor_full_matrix.py",
+    "report_md": "sim-portfolio/qmt/V23_QMT_EXECUTOR_FULL_AUDIT.md"
+  },
+  "summary": {
+    "total_tests": 31,
+    "pass": 20,
+    "bug_confirmed": 10,
+    "gap_confirmed": 1,
+    "p0_issues": 6,
+    "p1_issues": 5,
+    "p2_issues": 4,
+    "python_368_compat": "PASS (GBK verified, 10-arg passorder verified, zero f-string/3.8+ syntax)"
+  },
+  "strategy_coverage_matrix": [
+    {
+      "track": "1. 一进二 (s_1to2)",
+      "step": "买点A: 周一>=310且断层>=2.5% 09:25直买",
+      "code_ref": "_check_buy OPEN_DIRECT L460-L502",
+      "tests": [
+        "T25",
+        "T18"
+      ],
+      "status": "PARTIAL_BUG",
+      "defect_ids": [
+        "P0.1"
+      ]
+    },
+    {
+      "track": "1. 一进二 (s_1to2)",
+      "step": "买点B: 11:30前突破条件单+超时撤单",
+      "code_ref": "_check_buy BREAKOUT L503-L518, L532-L535",
+      "tests": [
+        "T03a",
+        "T03b"
+      ],
+      "status": "MANUAL_CONFIG",
+      "defect_ids": [
+        "P1.5"
+      ]
+    },
+    {
+      "track": "1. 一进二 (s_1to2)",
+      "step": "卖点A: 未封二板次日09:25清或收阳>=+0.5%留收盘",
+      "code_ref": "_check_sell L335-L339, L399-L402",
+      "tests": [
+        "T25"
+      ],
+      "status": "MANUAL_CONFIG",
+      "defect_ids": []
+    },
+    {
+      "track": "1. 一进二 (s_1to2)",
+      "step": "卖点B: 封板次日10:30单次VWAP弱斩(M1豁免)",
+      "code_ref": "_check_sell L370-L375, _calc_vwap L118-L130",
+      "tests": [
+        "T03c"
+      ],
+      "status": "BUG_CONFIRMED",
+      "defect_ids": [
+        "P0.4",
+        "P1.5"
+      ]
+    },
+    {
+      "track": "1. 一进二 (s_1to2)",
+      "step": "卖点C: 10:30封死且14:30后炸板抢跑",
+      "code_ref": "_check_sell L378-L382",
+      "tests": [
+        "T04"
+      ],
+      "status": "BUG_CONFIRMED",
+      "defect_ids": [
+        "P1.1"
+      ]
+    },
+    {
+      "track": "1. 一进二 (s_1to2)",
+      "step": "卖点D: 满3板首断>=+2%真阳免死1天",
+      "code_ref": "_check_sell L403-L413",
+      "tests": [
+        "T05"
+      ],
+      "status": "BUG_CONFIRMED",
+      "defect_ids": [
+        "P0.4",
+        "P1.4"
+      ]
+    },
+    {
+      "track": "2. 二进三 (s_2to3)",
+      "step": "买点: [-6.5%,+2.5%]非一字09:25直买",
+      "code_ref": "_check_buy OPEN_DIRECT L460-L502",
+      "tests": [
+        "T18"
+      ],
+      "status": "PARTIAL_BUG",
+      "defect_ids": [
+        "P0.1"
+      ]
+    },
+    {
+      "track": "2. 二进三 (s_2to3)",
+      "step": "卖点A: 未封三板次日14:55清/反包续骑",
+      "code_ref": "L399-L402 (GUARD=0)",
+      "tests": [
+        "T07"
+      ],
+      "status": "MANUAL_CONFIG",
+      "defect_ids": [
+        "P1.5"
+      ]
+    },
+    {
+      "track": "2. 二进三 (s_2to3)",
+      "step": "卖点B: 封三板>+9.2%非一字09:25止盈",
+      "code_ref": "L342-L347",
+      "tests": [
+        "T06"
+      ],
+      "status": "SUPPORTED",
+      "defect_ids": [
+        "P1.5"
+      ]
+    },
+    {
+      "track": "2. 二进三 (s_2to3)",
+      "step": "卖点C: 13:45摸+8.5%回落<=+6.5%护利",
+      "code_ref": "L385-L396",
+      "tests": [
+        "T08"
+      ],
+      "status": "SUPPORTED",
+      "defect_ids": []
+    },
+    {
+      "track": "2. 二进三 (s_2to3)",
+      "step": "卖点D: 首断真阳免死1次",
+      "code_ref": "L403-L413",
+      "tests": [
+        "T05"
+      ],
+      "status": "BUG_CONFIRMED",
+      "defect_ids": [
+        "P0.4"
+      ]
+    },
+    {
+      "track": "3. 三进四 (s_3to4)",
+      "step": "买点A: >=+6.5% 09:25直买/09:30回踩上限",
+      "code_ref": "L460-L502",
+      "tests": [
+        "T26",
+        "T18"
+      ],
+      "status": "PARTIAL_BUG",
+      "defect_ids": [
+        "P0.1"
+      ]
+    },
+    {
+      "track": "3. 三进四 (s_3to4)",
+      "step": "买点B: 10:30前突破条件单",
+      "code_ref": "L503-L518 (BUY_CANCEL_HHMM=1030)",
+      "tests": [
+        "T09"
+      ],
+      "status": "SUPPORTED",
+      "defect_ids": []
+    },
+    {
+      "track": "3. 三进四 (s_3to4)",
+      "step": "卖点A/B/C: 未封清留+7因子护利(+7%/+5%)+真阳免死",
+      "code_ref": "L335-L339, L385-L396, L403-L413",
+      "tests": [
+        "T09",
+        "T10",
+        "T05"
+      ],
+      "status": "MANUAL_CONFIG",
+      "defect_ids": [
+        "P0.4",
+        "P1.5"
+      ]
+    },
+    {
+      "track": "4. 四进五 (s_4to5)",
+      "step": "买点: 前3梯队空且>=114 [+2%,+7.5%]直买",
+      "code_ref": "L460-L502",
+      "tests": [
+        "T23",
+        "T18"
+      ],
+      "status": "PARTIAL_BUG",
+      "defect_ids": [
+        "P0.1"
+      ]
+    },
+    {
+      "track": "4. 四进五 (s_4to5)",
+      "step": "卖点A/B/C: 未封清留+13:45护利+真阳免死+E4_DtDefer",
+      "code_ref": "L248-L253, L335-L339, L385-L396, L403-L413",
+      "tests": [
+        "T10",
+        "T12b",
+        "T05"
+      ],
+      "status": "PARTIAL_BUG",
+      "defect_ids": [
+        "P0.3",
+        "P0.4"
+      ]
+    },
+    {
+      "track": "附·独立五板 (s_5ban)",
+      "step": "买点: <=+5.5%非一字09:25直买",
+      "code_ref": "L460-L502",
+      "tests": [
+        "T21",
+        "T18"
+      ],
+      "status": "PARTIAL_BUG",
+      "defect_ids": [
+        "P0.1"
+      ]
+    },
+    {
+      "track": "附·独立五板 (s_5ban)",
+      "step": "卖点: 第2至4天95%异动止盈线预挂与破板/到期卖出",
+      "code_ref": "L350-L363, L255-L262, L281, L399",
+      "tests": [
+        "T11",
+        "T12b"
+      ],
+      "status": "BUG_CONFIRMED",
+      "defect_ids": [
+        "P0.2",
+        "P0.3"
+      ]
+    },
+    {
+      "track": "5. 超跌撬板 (s_pry)",
+      "step": "买点: [0%,+5%] 09:25直买",
+      "code_ref": "L460-L502",
+      "tests": [
+        "T18"
+      ],
+      "status": "PARTIAL_BUG",
+      "defect_ids": [
+        "P0.1"
+      ]
+    },
+    {
+      "track": "5. 超跌撬板 (s_pry)",
+      "step": "卖点A: D0跌停/09:25全场<5涨停熔断",
+      "code_ref": "L335-L339 (手工配9999)",
+      "tests": [
+        "T10"
+      ],
+      "status": "MANUAL_CONFIG",
+      "defect_ids": [
+        "P1.5"
+      ]
+    },
+    {
+      "track": "5. 超跌撬板 (s_pry)",
+      "step": "卖点B/C: T+1跌>1.5%清+T+2至T+4阶梯预挂止盈+T+4收盘清",
+      "code_ref": "L350-L363, L414-L421, L255-L262",
+      "tests": [
+        "T12a",
+        "T27",
+        "T11",
+        "T12b"
+      ],
+      "status": "BUG_CONFIRMED",
+      "defect_ids": [
+        "P0.2",
+        "P0.3",
+        "P0.4"
+      ]
+    },
+    {
+      "track": "6. 20cm深水低开 (s_20cm)",
+      "step": "买点: [-10%,-3%]非一字S>=80 09:25直买",
+      "code_ref": "L460-L502, L229",
+      "tests": [
+        "T20",
+        "T18"
+      ],
+      "status": "BUG_CONFIRMED",
+      "defect_ids": [
+        "P0.1",
+        "P0.5"
+      ]
+    },
+    {
+      "track": "6. 20cm深水低开 (s_20cm)",
+      "step": "卖点: 四分支动态卖树与inst_dt风控",
+      "code_ref": "L350-L363, L399-L402",
+      "tests": [
+        "T13",
+        "T28",
+        "T11"
+      ],
+      "status": "PARTIAL_BUG",
+      "defect_ids": [
+        "P0.2",
+        "P0.3"
+      ]
+    },
+    {
+      "track": "7. 高标首阴 (s_high)",
+      "step": "买点A/B: 平红直买 vs 绿开11:30前open*1.015突破单",
+      "code_ref": "L460-L518",
+      "tests": [
+        "T14"
+      ],
+      "status": "MANUAL_CONFIG",
+      "defect_ids": [
+        "P0.1",
+        "P1.5"
+      ]
+    },
+    {
+      "track": "7. 高标首阴 (s_high)",
+      "step": "卖点: 93%缓冲止盈+首次真阳免死",
+      "code_ref": "L342-L363, L403-L413",
+      "tests": [
+        "T14"
+      ],
+      "status": "BUG_CONFIRMED",
+      "defect_ids": [
+        "P0.2",
+        "P0.4",
+        "P1.4"
+      ]
+    },
+    {
+      "track": "8. 反攻 (s_fangong)",
+      "step": "全步骤: Top3各33.3%等权买入+遇1至7出票09:25一键全清+5日清",
+      "code_ref": "无多股数组结构",
+      "tests": [
+        "T15"
+      ],
+      "status": "UNSUPPORTED",
+      "defect_ids": [
+        "P0.6"
+      ]
+    }
+  ],
+  "defects": {
+    "P0": [
+      {
+        "id": "P0.1",
+        "title": "异步passorder后盲目锁死buy_sent/pre_tp_sent，遭2%笼子(57废单)永久踏空或漏挂",
+        "lines": [
+          239,
+          362,
+          472,
+          494,
+          502,
+          518
+        ],
+        "tests": [
+          "T18",
+          "T20"
+        ],
+        "fix": "下单后查ORDER表，若为57(废单)且在09:30后自动解锁重试"
+      },
+      {
+        "id": "P0.2",
+        "title": "SELL_PRE_LIMIT_TP_PX高开越过止盈线超1.84%时floor_ok=False静默漏单",
+        "lines": [
+          354
+        ],
+        "tests": [
+          "T11"
+        ],
+        "fix": "ref_p >= SELL_PRE_LIMIT_TP_PX且未封死涨停时立即按笼子卖价兑现"
+      },
+      {
+        "id": "P0.3",
+        "title": "14:55先撤TP再卖在14:56:48后被145650死锁丢单，且DRY_RUN演练漏第2步卖出",
+        "lines": [
+          255,
+          281,
+          292,
+          298
+        ],
+        "tests": [
+          "T12b"
+        ],
+        "fix": "L281对sell_attempts==0豁免145650拦截，补全DRY_RUN日志与TP_TAG追撤"
+      },
+      {
+        "id": "P0.4",
+        "title": "一进二10:30 VWAP写成15分钟连续误斩，且14:55免死锁死99不防尾盘跳水",
+        "lines": [
+          370,
+          407,
+          419
+        ],
+        "tests": [
+          "T03c",
+          "T05"
+        ],
+        "fix": "VWAP仅在10:30:00至10:30:10单次判定；免死与-1.5%保护盯盘至14:56:35"
+      },
+      {
+        "id": "P0.5",
+        "title": "科创板688/689买单未校验>=200股门槛且按100股取整导致小资金或高价股废单",
+        "lines": [
+          229,
+          469,
+          489,
+          497,
+          513
+        ],
+        "tests": [
+          "T20"
+        ],
+        "fix": "688/689强制最低200股起买，超200股按1股或100股取整"
+      },
+      {
+        "id": "P0.6",
+        "title": "完全不支持V23.0第8策略《反攻》3只等权篮子与遇出票09:25一键全清让路",
+        "lines": [
+          28,
+          39,
+          424
+        ],
+        "tests": [
+          "T15"
+        ],
+        "fix": "扩展多标的一篮子数组与按1/3等权买、09:25一键全清让路"
+      }
+    ],
+    "P1": [
+      {
+        "id": "P1.1",
+        "title": "14:30炸板抢跑未校验10:30是否封死涨停",
+        "lines": [
+          378
+        ],
+        "tests": [
+          "T04"
+        ],
+        "fix": "10:30记录zt_at_1030状态，仅当时封板才开启14:30炸板抢跑"
+      },
+      {
+        "id": "P1.2",
+        "title": "_cancel_orders仅撤(49,50,52)，漏掉55(部成)与48(未报)",
+        "lines": [
+          211
+        ],
+        "tests": [
+          "T17"
+        ],
+        "fix": "补齐status in (48,49,50,52,55)"
+      },
+      {
+        "id": "P1.3",
+        "title": "漏填BUY_OPEN_REF_PX退回涨停价扫买，且09:26(+1.8%)/09:30(+3.5%)/操作卡(+0.5%)未统一",
+        "lines": [
+          33,
+          463,
+          483
+        ],
+        "tests": [
+          "T19"
+        ],
+        "fix": "BUY_OPEN_REF_PX<=0时硬拒单，统一或显式标明各通道容忍度"
+      },
+      {
+        "id": "P1.4",
+        "title": "need_wait_old未覆盖盘前/10:30卖；KEEP_TRUE_YANG默认YANG_MIN_PCT=0.0卡假阴真阳",
+        "lines": [
+          405,
+          433
+        ],
+        "tests": [
+          "T14"
+        ],
+        "fix": "有SELL_CODE未清时阻塞买单；支持high策略不卡last>=pre_close"
+      },
+      {
+        "id": "P1.5",
+        "title": "默认BUY_CANCEL_HHMM=1030易误撤一进二/高标；外部雷达(M1/7因子/跌停家数)全靠手填",
+        "lines": [
+          34,
+          48,
+          342
+        ],
+        "tests": [
+          "T06",
+          "T22"
+        ],
+        "fix": "按策略自动预设默认撤单时间与参数校验"
+      }
+    ],
+    "P2": [
+      {
+        "id": "P2.1",
+        "title": "Python round()银行家舍入致10.15元跌停算成9.13元(低于交易所9.14元1分)",
+        "lines": [
+          140,
+          154,
+          327
+        ],
+        "tests": [
+          "T24"
+        ],
+        "fix": "统一使用math.floor(x*100+0.5)/100四舍五入"
+      },
+      {
+        "id": "P2.2",
+        "title": "_is_sealed_dt未校验ask1>0，快照缺失时易误判封死跌停",
+        "lines": [
+          107
+        ],
+        "tests": [],
+        "fix": "增加ask1 > 0校验"
+      },
+      {
+        "id": "P2.3",
+        "title": "追卖遇57(废单)仍无意义等待12秒",
+        "lines": [
+          283
+        ],
+        "tests": [],
+        "fix": "检测到57废单立即触发重试"
+      },
+      {
+        "id": "P2.4",
+        "title": "卖旧换新现金异步延迟微竞态",
+        "lines": [
+          435
+        ],
+        "tests": [],
+        "fix": "旧仓清零后短延迟确认资金回笼再算股数"
+      }
+    ]
+  },
+  "tomorrow_20261202_candidates": [
+    {
+      "code": "688592.SH",
+      "name": "司南导航",
+      "strategy": "6. 20cm深水低开",
+      "prev_close": 21.25,
+      "test_id": "T20",
+      "usable": "conditional",
+      "notes": "10万实盘>=200股可行但须防09:26微跌0.2%笼子拒单锁死(P0.1)，禁<200股小额试单(P0.5)，D2高开防P0.2漏单"
+    },
+    {
+      "code": "002197.SZ",
+      "name": "证通电子",
+      "strategy": "附·独立五板",
+      "prev_close": 9.39,
+      "test_id": "T21",
+      "usable": "conditional",
+      "notes": "<=9.91非一字直买可用但须防P0.1；第2至4天95%线11.64元防P0.2高开漏单；第4天尾盘撤卖防P0.3"
+    },
+    {
+      "code": "000525.SZ",
+      "name": "红太阳",
+      "strategy": "1. 一进二 (周三BREAKOUT)",
+      "prev_close": 4.71,
+      "test_id": "T22",
+      "usable": "conditional",
+      "notes": "周三须手工改BUY_CANCEL_HHMM=1130；D3绝对慎用SELL_1030_VWAP_CUT(触发P0.4 15分钟误斩)"
+    },
+    {
+      "code": "000158.SZ",
+      "name": "常山北明",
+      "strategy": "4. 四进五 (Pos5第4顺位)",
+      "prev_close": 18.48,
+      "test_id": "T23",
+      "usable": "conditional",
+      "notes": "仅一至三梯队全空且过114分才开(688592触发则优先688592)；受P0.1/P0.4影响"
+    }
+  ],
+  "sandbox_tests": [
+    {
+      "id": "T01",
+      "group": "安全铁锁",
+      "title": "TRADE_DATE 日期锁拦截跨日误执行",
+      "status": "PASS",
+      "detail": "跨日0单拦截正常, 日志输出 DATE LOCK"
+    },
+    {
+      "id": "T02",
+      "group": "安全铁锁",
+      "title": "柜台防重单与已有持仓拦截(DRY_RUN=False)",
+      "status": "PASS",
+      "detail": "已有持仓时0单拦截正常"
+    },
+    {
+      "id": "T03a",
+      "group": "1.一进二",
+      "title": "盘中突破条件单 10:45 点火触发与 2% 笼子顶格买入",
+      "status": "PASS",
+      "detail": "4.95未触发 -> 5.02触发 -> ask1*1.018=5.12元扫入"
+    },
+    {
+      "id": "T03b",
+      "group": "1.一进二",
+      "title": "盘中突破单 11:30 超时自动撤单/放弃",
+      "status": "PASS",
+      "detail": "10:31 仍保留监听, 11:30 自动放弃未触发买单"
+    },
+    {
+      "id": "T03c",
+      "group": "1.一进二",
+      "title": "[Bug复现] 10:30 VWAP 写成 10:30~10:45 15分钟连续误斩",
+      "status": "BUG_CONFIRMED",
+      "detail": "10:30:00站上VWAP本应持有至尾盘, 10:38洗盘破均线被误斩(L370)"
+    },
+    {
+      "id": "T04",
+      "group": "1.一进二",
+      "title": "[差异复现] 14:30 炸板抢跑未校验 10:30 是否封板",
+      "status": "BUG_CONFIRMED",
+      "detail": "早盘摸板但10:30未封板, 到14:30仍因high==ZT触发炸板抢跑(L378)"
+    },
+    {
+      "id": "T05",
+      "group": "1.一进二",
+      "title": "满3板真阳>=2%免死与 [Bug] 14:55:00 一次性锁死不监控尾盘转阴",
+      "status": "BUG_CONFIRMED",
+      "detail": "14:55:00真阳>=2%免死生效(L405), 但14:56跳水转阴(-2.1%)因attempts=99不再清仓(L408)"
+    },
+    {
+      "id": "T06",
+      "group": "2.二进三",
+      "title": "封三板次日 >+9.2% 非一字 09:25 止盈 vs 一字板不卖",
+      "status": "PASS",
+      "detail": "+9.42%非一字09:26预埋止盈(L343), 一字涨停6.66正确豁免"
+    },
+    {
+      "id": "T07",
+      "group": "2.二进三",
+      "title": "未封三板次日早盘不割 + 14:55清仓 / 反包封四板继续持有",
+      "status": "PASS",
+      "detail": "未封板14:55清仓, 封死涨停自动留仓切连板链"
+    },
+    {
+      "id": "T08",
+      "group": "2.二进三",
+      "title": "13:45 护利监控 (早盘摸+8.5%武装, 13:45前不斩, >=13:45破+6.5%锁利)",
+      "status": "PASS",
+      "detail": "与5分钟回测口径一致: 11:20武装不斩, 13:45:00触发护利卖出"
+    },
+    {
+      "id": "T09",
+      "group": "3.三进四",
+      "title": "10:30突破撤单窗 + 7因子高风+7.0% 13:45护利触发",
+      "status": "PASS",
+      "detail": "10:30未触准确放弃; 13:45摸+8.6%回落+6.8%<=+7.0%护利卖出"
+    },
+    {
+      "id": "T10",
+      "group": "4.四进五",
+      "title": "E4_DtDefer 封死跌停顺延 + 次日非一字开盘 09:25 清仓",
+      "status": "PASS",
+      "detail": "封死跌停0废单顺延(L248), 次日配SELL_0925_CUT_BELOW=9999于09:26清仓"
+    },
+    {
+      "id": "T11",
+      "group": "附·独立五板",
+      "title": "[P0 Bug复现] 高开越过止盈线 >1.84% 时 floor_ok=False 导致整天漏挂止盈单",
+      "status": "BUG_CONFIRMED",
+      "detail": "今开11.90越过95%线11.64元(>1.84%), L354 floor_ok=False 直接跳过既不市价止盈也不挂单"
+    },
+    {
+      "id": "T12a",
+      "group": "5.超跌撬板",
+      "title": "T+4 盘前预挂TP -> 14:55 先撤止盈再按笼子底格清仓 (DRY_RUN=False)",
+      "status": "PASS",
+      "detail": "09:26挂10.80(TP_TAG), 14:55:00撤单解冻, 14:55:02补发清仓卖单"
+    },
+    {
+      "id": "T12b",
+      "group": "5.超跌撬板",
+      "title": "[P0 Bug复现] DRY_RUN演练漏发第2步卖单 + 14:56:49撤止盈后被14:56:50死锁丢单",
+      "status": "BUG_CONFIRMED",
+      "detail": "DRY_RUN=True仅撤不卖(L298); 14:56:49撤单后至14:56:51因L281>=145650直接return, sell_attempts=0零清仓"
+    },
+    {
+      "id": "T13",
+      "group": "6.20cm深水低开",
+      "title": "20cm B4深阴禁09:25斩延至14:55 + B2高挂+12%限价止盈合规性",
+      "status": "PASS",
+      "detail": "B4早盘不斩14:55清; B2高挂22.40(+12%)符合2%卖笼子下界规则成功挂出"
+    },
+    {
+      "id": "T14",
+      "group": "7.高标首阴",
+      "title": "绿开突破单正常触发; [口径差异] 默认YANG_MIN_PCT=0.0会斩掉低开高走假阴真阳",
+      "status": "BUG_CONFIRMED",
+      "detail": "绿开open*1.015触发买单正常; 默认YANG_MIN_PCT=0.0强求last>=pre_close(L405), 与V5.1回测close>open有口径差(需设-99或统一)"
+    },
+    {
+      "id": "T15",
+      "group": "8.反攻",
+      "title": "[核心缺口] 单票模型无法执行 Top 3 等权篮子买入/5日持仓监控/遇1-7策略09:25一键全清3只让路",
+      "status": "GAP_CONFIRMED",
+      "detail": "BUY_CODE/SELL_CODE均为单字符串且BUY_CASH_RATIO=0.995, 完全不支持V23.0第8策略反攻"
+    },
+    {
+      "id": "T16",
+      "group": "风控追单",
+      "title": "12秒未成自动撤旧重追(09:30~14:56:50)及成交后自动收尾",
+      "status": "PASS",
+      "detail": "13:45:00首单未成 -> 13:45:13撤单 -> 13:45:17按新买一*0.982追卖#2 -> 成交后锁定99"
+    },
+    {
+      "id": "T17",
+      "group": "状态机边界",
+      "title": "[P1 Bug复现] 部成委托(status=55)在撤单时被 L211 遗漏导致残单无法撤销",
+      "status": "BUG_CONFIRMED",
+      "detail": "L211 仅撤 (49,50,52), 漏掉 55(部成)与 48(未报), 11:30撤单/14:55撤止盈/12秒追卖遇到部成全失效"
+    },
+    {
+      "id": "T18",
+      "group": "竞价与笼子",
+      "title": "[P0 Bug复现] 09:26预埋直买遇09:30微跌0.25%触2%笼子废单(57)后 buy_sent 永久锁死",
+      "status": "BUG_CONFIRMED",
+      "detail": "19.40*1.018=19.75 > 19.35*1.02=19.74 遭废单57, 因L472已置buy_sent=True导致全天踏空"
+    },
+    {
+      "id": "T19",
+      "group": "无缝换仓",
+      "title": "卖旧回笼秒买新正常; [P1隐患] BUY_OPEN_REF_PX忘填(0.0)时退回涨停价挂单",
+      "status": "PASS",
+      "detail": "卖旧未成交前严格等待不买新, 成交后立即按ask1*1.018扫6700股; 注:若漏填BUY_OPEN_REF_PX会顶涨停买"
+    },
+    {
+      "id": "T20",
+      "group": "明日活口实测",
+      "title": "688592 司南导航 (20cm): 大资金>=200股过, 小额测试100股触发科创板废单",
+      "status": "BUG_CONFIRMED",
+      "detail": "10万实盘买4800股正常(需防09:30低跳0.2%笼子拒单); 若改小资金试单得出100股则被科创板200股门禁拒为废单57且锁死"
+    },
+    {
+      "id": "T21",
+      "group": "明日活口实测",
+      "title": "002197 证通电子 (独立五板): +2.24% 09:26直买预埋",
+      "status": "PASS",
+      "detail": "9.60开盘预埋9.77元买10100股(注:仍须防09:30回踩-0.2%触发L472锁死, 且次日95%线11.64防高开漏单)"
+    },
+    {
+      "id": "T22",
+      "group": "明日活口实测",
+      "title": "000525 红太阳 (一进二周三): 11:30前突破5.02触发扫板",
+      "status": "PASS",
+      "detail": "必须手工改BUY_CANCEL_HHMM=1130(默认1030会误撤); 10:50触5.03按5.13买入19300股(次日慎用10:30 VWAP防L370误斩)"
+    },
+    {
+      "id": "T23",
+      "group": "明日活口实测",
+      "title": "000158 常山北明 (四进五 Pos5): 甜区直买预埋",
+      "status": "PASS",
+      "detail": "仅当一至三梯队全空且过114分才填单; 19.22开盘预埋19.57元买5000股(同样需防09:30回踩0.2%笼子拒单)"
+    },
+    {
+      "id": "T24",
+      "group": "精度边界",
+      "title": "[P2 Bug复现] round() 银行家舍入致 .xx5 跌停价算少1分钱 (9.13 < 9.14)",
+      "status": "BUG_CONFIRMED",
+      "detail": "昨收10.15跌停价实为9.14, L327 round(10.15*0.90,2)算成9.13致委托低于跌停价废单风险"
+    },
+    {
+      "id": "T25",
+      "group": "1.一进二",
+      "title": "周一09:26直买 + 未封二板收阳高开>=0.5%留至14:55清仓",
+      "status": "PASS",
+      "detail": "周一09:26预埋10.69元正常; 未封次日高开+0.66%>10.64早盘免斩并拿至14:55清仓"
+    },
+    {
+      "id": "T26",
+      "group": "3.三进四",
+      "title": "09:30急拉超+3.5%自动挂上限等回踩(不破买笼子上界)",
+      "status": "PASS",
+      "detail": "ask1=11.20超11.07上限时按min(zt,max_ok)挂等回踩, 买单低于ask1符合2%买笼子"
+    },
+    {
+      "id": "T27",
+      "group": "5.超跌撬板",
+      "title": "T+1 不挂低止盈单 + 14:55 跌超1.5%去弱清仓",
+      "status": "PASS",
+      "detail": "9.84<=9.85触发14:55去弱清仓(L415); 注:若14:55微跌-1.4%锁死99后14:56跳水同T05隐患"
+    },
+    {
+      "id": "T28",
+      "group": "6.20cm深水低开",
+      "title": "inst_dt压紧+7%(21.40)挂单 + 未触及14:55自动撤单按笼子清仓",
+      "status": "PASS",
+      "detail": "09:26挂21.40 -> 14:55:00撤单 -> 14:55:02按20.12清仓(注:需配合T11防高开越+7%漏单)"
+    }
+  ]
+}

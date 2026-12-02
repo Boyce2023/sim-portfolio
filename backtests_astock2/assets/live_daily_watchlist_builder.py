@@ -7,6 +7,7 @@ live_daily_watchlist_builder.py
 import os
 import json
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import pandas as pd
 import pyarrow.dataset as ds
@@ -32,7 +33,7 @@ def _fetch_tc_klines(c6: str, count: int = 35) -> list[tuple]:
         url = f"{proto}://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={q_sym},day,,,{count},qfq"
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            dat = json.loads(_DIRECT.open(req, timeout=4).read().decode("utf-8", "ignore")).get("data", {}).get(q_sym, {})
+            dat = json.loads(_DIRECT.open(req, timeout=2.5).read().decode("utf-8", "ignore")).get("data", {}).get(q_sym, {})
             rows = dat.get("qfqday") or dat.get("day") or []
             if rows:
                 return [(str(r[0])[:10], float(r[1]), float(r[3]), float(r[4]), float(r[2]), float(r[5])) for r in rows if len(r) >= 6]
@@ -41,7 +42,7 @@ def _fetch_tc_klines(c6: str, count: int = 35) -> list[tuple]:
     # 新浪日线兜底（防腾讯 fqKline 偶发 501）
     try:
         s_url = f"https://quotes.sina.cn/cn/api/jsonp_v2.php/var/CN_MarketDataService.getKLineData?symbol={q_sym}&scale=240&ma=no&datalen={count}"
-        txt = _DIRECT.open(urllib.request.Request(s_url, headers={"User-Agent": "Mozilla/5.0"}), timeout=4).read().decode("utf-8", "ignore")
+        txt = _DIRECT.open(urllib.request.Request(s_url, headers={"User-Agent": "Mozilla/5.0"}), timeout=2.5).read().decode("utf-8", "ignore")
         i, j = txt.find("["), txt.rfind("]")
         if i >= 0 and j > i:
             return [(str(r["day"])[:10], float(r["open"]), float(r["high"]), float(r["low"]), float(r["close"]), float(r.get("volume", 0.0)) / 100.0) for r in json.loads(txt[i:j + 1])]
@@ -125,7 +126,7 @@ def load_stock_static_profiles(codes: list[str], d1_date: str) -> dict[str, dict
                             kpl_map[c6] = f"{pn} · {rsn}" if (rsn and rsn != pn) else pn
 
     tickers = [f"{c}.SH" if c.startswith("6") else f"{c}.SZ" for c in uniq_codes]
-    cols = ["date", "ticker", "open", "high", "low", "close", "turn", "oshare", "amount"]
+    cols = ["date", "ticker", "open", "high", "low", "close", "turn", "oshare", "amount", "qfq_factor"]
     df = ds.dataset(A_DAILY, format="parquet").scanner(
         columns=cols,
         filter=(ds.field("ticker").isin(tickers)) & (ds.field("date") >= pd.Timestamp("2021-06-01")),
@@ -160,10 +161,23 @@ def load_stock_static_profiles(codes: list[str], d1_date: str) -> dict[str, dict
         except Exception:
             pass
 
+    # Local-first: only fetch remote K-lines concurrently for stocks missing/stale in local a_daily.parquet
+    sub_by_c6 = {c6: grp.reset_index(drop=True) for c6, grp in df.groupby("c6", sort=False)}
+    need_remote = []
+    for c6 in uniq_codes:
+        sub0 = sub_by_c6.get(c6)
+        if sub0 is None or sub0.empty or len(sub0) < 20 or str(sub0["dt_str"].iloc[-1]) < d1_date:
+            need_remote.append(c6)
+    tc_kl_map = {}
+    if need_remote:
+        with ThreadPoolExecutor(max_workers=min(8, len(need_remote))) as ex:
+            for c6, res_kl in zip(need_remote, ex.map(lambda x: _fetch_tc_klines(x, count=35), need_remote)):
+                tc_kl_map[c6] = res_kl
+
     profiles = {}
     for c6 in uniq_codes:
-        sub = df[df["c6"] == c6].copy().reset_index(drop=True)
-        tc_kl = _fetch_tc_klines(c6, count=35)
+        sub = sub_by_c6[c6].copy() if c6 in sub_by_c6 else pd.DataFrame(columns=["c6", "dt_str", "open", "high", "low", "close", "turn", "oshare", "amount", "qfq_factor"])
+        tc_kl = tc_kl_map.get(c6, [])
         rt_b = rt_d1_map.get(c6)
         if rt_b and (not tc_kl or tc_kl[-1][0] < d1_date):
             tc_kl = [x for x in tc_kl if x[0] < d1_date] + [(rt_b[0], rt_b[1], rt_b[2], rt_b[3], rt_b[4], rt_b[5])]
@@ -202,10 +216,19 @@ def load_stock_static_profiles(codes: list[str], d1_date: str) -> dict[str, dict
         # 用前复权腾讯K线做最近20根走势（含成交额/量列供 renderCompactKLine 绘红绿柱+量柱）
         kl_src = [(o, h, l, c, max(0.05, round(v_shou * 100.0 * c / 1e8, 2))) for (dt_s, o, h, l, c, v_shou) in tc_kl if dt_s <= d1_date][-20:]
         if len(kl_src) < 10:
-            kl_src = [
-                (float(r.open), float(r.high), float(r.low), float(r.close), max(0.05, round(float(getattr(r, "amount", 0.0) or 1e7) / 1e8, 2)))
-                for r in sub.tail(20).itertuples()
-            ]
+            sub20 = sub.tail(20)
+            q_last = float(sub20["qfq_factor"].iloc[-1]) if ("qfq_factor" in sub20.columns and pd.notna(sub20["qfq_factor"].iloc[-1]) and float(sub20["qfq_factor"].iloc[-1]) > 0) else 1.0
+            kl_src = []
+            for r in sub20.itertuples():
+                qf = float(getattr(r, "qfq_factor", 1.0) or q_last)
+                ratio = (qf / q_last) if (qf > 0 and q_last > 0) else 1.0
+                kl_src.append((
+                    float(r.open) * ratio,
+                    float(r.high) * ratio,
+                    float(r.low) * ratio,
+                    float(r.close) * ratio,
+                    max(0.05, round(float(getattr(r, "amount", 0.0) or 1e7) / 1e8, 2)),
+                ))
 
         c_arr = np.array([x[3] for x in kl_src], dtype=float)
         h_arr = np.array([x[1] for x in kl_src], dtype=float)

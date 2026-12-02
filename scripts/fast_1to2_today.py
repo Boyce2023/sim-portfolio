@@ -164,6 +164,7 @@ MICRO_TAPE_DB_PATH = f"{SIM_DIR}/data/zt_micro_tape_5y_pit.db"
 IR_QA_DB_PATH = f"{SIM_DIR}/backtests_astock2/data_5y/cninfo_ir_qa_5y_pit.db"
 IR_QA_DB_ALT_PATH = f"{SIM_DIR}/data/cninfo_ir_qa_5y_pit.db"
 XUEQIU_DB_PATH = f"{SIM_DIR}/data/xueqiu_guba_5y_pit.db"
+COMM_DB_PATH = f"{SIM_DIR}/data/astock_community_5y_pit.db"
 LHB_BUY_PATH = f"{SIM_DIR}/backtest/2026-10-20-lhasa/lhb_buy.parquet"
 CACHE_PATH = f"{SIM_DIR}/data/1to2_premarket_cache.json"
 SYNC_NOTICES_SCRIPT = f"{SIM_DIR}/scripts/sync_notices_db.py"
@@ -1162,9 +1163,13 @@ def build_cache(verbose: bool = True) -> dict:
     xq_pids = defaultdict(set)
     xq_start_ts = f"{latest_dt} 00:00:00"
     xq_end_ts = f"{next_dt} 09:25:00"
+    xq_db_max_date = ""
     if os.path.exists(XUEQIU_DB_PATH) and os.path.getsize(XUEQIU_DB_PATH) > 0 and c6_tuple:
         try:
             conn_xq = sqlite3.connect(f"file:{XUEQIU_DB_PATH}?mode=ro", uri=True)
+            mx_old = str(conn_xq.execute("SELECT max(created_time_str) FROM xueqiu_posts").fetchone()[0] or "")[:19]
+            if mx_old > xq_db_max_date:
+                xq_db_max_date = mx_old
             ph = ",".join(["?"] * len(c6_tuple))
             for sym, pid, cts in conn_xq.execute(
                 f"SELECT symbol, post_id, created_time_str FROM xueqiu_posts "
@@ -1176,6 +1181,24 @@ def build_cache(verbose: bool = True) -> dict:
             conn_xq.close()
         except Exception as e:
             sys.stderr.write(f"[WARN] xueqiu_guba_5y_pit.db 查询异常: {e}\n")
+
+    if os.path.exists(COMM_DB_PATH) and os.path.getsize(COMM_DB_PATH) > 0 and c6_tuple:
+        try:
+            conn_cm = sqlite3.connect(f"file:{COMM_DB_PATH}?mode=ro", uri=True)
+            mx_cm = str(conn_cm.execute("SELECT max(pub_datetime_cst) FROM community_posts WHERE source='xueqiu'").fetchone()[0] or "")[:19]
+            if mx_cm > xq_db_max_date:
+                xq_db_max_date = mx_cm
+            ph = ",".join(["?"] * len(c6_tuple))
+            for sym, pid, cts in conn_cm.execute(
+                f"SELECT symbol, post_id, pub_datetime_cst FROM community_posts "
+                f"WHERE source='xueqiu' AND symbol IN ({ph}) AND pub_datetime_cst >= ? AND pub_datetime_cst < ?",
+                (*c6_tuple, xq_start_ts, xq_end_ts),
+            ).fetchall():
+                c6_x = str(sym)[:6].zfill(6)
+                xq_pids[c6_x].add(str(pid).replace("xq_", "").replace("xq", ""))
+            conn_cm.close()
+        except Exception as e:
+            sys.stderr.write(f"[WARN] astock_community_5y_pit.db 查询异常: {e}\n")
 
     # 预先加载名称兜底，确保 astock_community.json 文本匹配不漏
     csrc_map = load_csrc_ind_map(target_dt=next_dt)
@@ -1263,7 +1286,7 @@ def build_cache(verbose: bool = True) -> dict:
         sc_climax_pen -= 10.0
 
     # 候选股遍历打分
-    print(f">>> [4/4] 逐股严格按 V19 对齐计算先验题材分(含纯外行扣20分)、筹码底分、雪球/龙虎榜/封成比与三层净化门...")
+    print(f">>> [4/4] 逐股严格按 V20 对齐计算先验题材分(含纯外行扣20分)、筹码底分、雪球/龙虎榜/封成比与三层净化门...")
     candidates = []
     for _, r in fb_df.iterrows():
         c6 = r["c6"]
@@ -1552,6 +1575,7 @@ def build_cache(verbose: bool = True) -> dict:
     cache_obj = {
         "generated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "version": "V20_FB20CLN_PROD_20261124",
+        "xq_db_max_date": xq_db_max_date,
         "mkt20_zt_cnt": fb20_meta["mkt20_zt_cnt"],
         "fb20_cln_blocked_by_16": fb20_meta["fb20_cln_blocked_by_16"],
         "fb20_cln_pool": fb20_meta["fb20_cln_pool"],
@@ -1732,7 +1756,7 @@ def print_premarket(cache_obj: dict = None):
             f"      └─ {req_desc}"
         )
 
-    print("\n【一进二 V19 现行定版离场铁律 (含 M1_day3_relay_exempt 对偶升级)】")
+    print("\n【一进二 V20 现行定版离场铁律 (含 M1_day3_relay_exempt 对偶升级)】")
     print("  1. 买入日未封板：收红且次日 09:25 集合竞价高开 >= +0.5% (且非一字跌停) 才留仓博弱转强；低开或收绿或次日高开不足 0.5%，次日 09:25 集合竞价直接全清！")
     print("  2. 买入日封死二板 (或弱转强封板后)：第 3 天起，只在 10:30 看一眼分时线：")
     print("     - 若 10:30 封死涨停：洗盘不动；但若 14:30 之后炸板，抢跑清仓；若收盘封住则继续持有；")
@@ -2121,7 +2145,7 @@ def check_live(mock_open: str = ""):
             f"| 点火价={r['trig_p']:.2f} | 现价={r['cur_p']:.2f}(最高{r['high_p']:.2f})"
         )
 
-    print("\n【一进二 V19 现行定版离场铁律 (含 M1_day3_relay_exempt 对偶升级)】")
+    print("\n【一进二 V20 现行定版离场铁律 (含 M1_day3_relay_exempt 对偶升级)】")
     print("  1. 买入日未封板：次日 09:25 高开 >= +0.5% 才留仓博弱转强；低开或收绿或次日高开不足 0.5%，09:25 集合竞价直接全清！")
     print("  2. 买入日封死二板 (或弱转强封板后)：第 3 天起，只在 10:30 看一眼分时线：")
     print("     - 10:30 封板：洗盘不动，若 14:30 之后炸板，抢跑清仓；若收盘封住则继续持有；")
@@ -2438,7 +2462,7 @@ def sync_all():
 
 
 def main():
-    ap = argparse.ArgumentParser(description="一进二生产主策略定版 V19 互学升级版 (97笔/338.37倍单仓/68.04%胜率/15.97%回撤)")
+    ap = argparse.ArgumentParser(description="一进二生产主策略定版 V20 (92笔/474.35倍单仓/71.74%胜率/13.31%回撤)")
     ap.add_argument("--sync-all", action="store_true", help="全量同步公告+社区归档+同花顺归档+KPL并构建预评分缓存")
     ap.add_argument("--build-cache", action="store_true", help="构建盘前预评分缓存 1to2_premarket_cache.json")
     ap.add_argument("--premarket", action="store_true", help="秒读缓存打印今日题材热度与候选预评分表")

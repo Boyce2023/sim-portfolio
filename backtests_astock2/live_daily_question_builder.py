@@ -44,7 +44,7 @@ DELIVERY_DIR = os.path.join(CURR_DIR, "最新交付题库")
 CACHE_PATH = f"{SIM_DIR}/data/1to2_premarket_cache.json"
 PARQUET_8Y_PATH = A_DAILY_PATH
 TAPE_DB_PATH = f"{SIM_DIR}/data/zt_micro_tape_5y_pit.db"
-KPL_5Y_PATH = f"{SIM_DIR}/data/kpl_plates_5y_2021_2026_complete.jsonl"
+KPL_5Y_PATH = f"{SIM_DIR}/data/kpl_plates_2018_2026_merged.jsonl"
 SH_PKL_PATH = os.path.join(ASSETS_DIR, "astock2_sh_daily.pkl")
 SH_JS_PATH = os.path.join(ASSETS_DIR, "astock2_sh_series.js")
 

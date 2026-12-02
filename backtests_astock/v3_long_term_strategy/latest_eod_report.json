@@ -1,13 +1,36 @@
 {
-  "as_of_date": "2026-11-30",
-  "generated_at": "2026-12-01 14:58:42 CST",
+  "strategy_version": "V3.2",
+  "architecture": "SINGLE_SLOT_100_P_S1S3S2S4_R2_S5A_MODE_A",
+  "broad_index_ma60": {
+    "csi300": {
+      "close": 4082.27,
+      "ma60": 4224.72,
+      "dist_ma60_pct": -3.37,
+      "above_ma60": false
+    },
+    "chinext": {
+      "close": 2469.09,
+      "ma60": 2813.38,
+      "dist_ma60_pct": -12.24,
+      "above_ma60": false
+    },
+    "csi1000": {
+      "close": 6195.44,
+      "ma60": 6817.69,
+      "dist_ma60_pct": -9.13,
+      "above_ma60": false
+    }
+  },
+  "exit_mode": "MODE_A_ZERO_MECH_STOP",
+  "as_of_date": "2026-12-01",
+  "generated_at": "2026-12-02 02:21:27 CST",
   "morning_refresh": false,
-  "notify_sig_hash": "85ae4270eb713516",
-  "rss_mb": 1610.1,
+  "notify_sig_hash": "fcd7844350ce8b78",
+  "rss_mb": 1674.4,
   "feed_status": {
     "a_daily": {
       "status": "OK",
-      "max_date": "2026-11-30",
+      "max_date": "2026-12-01",
       "n_stocks": 5304,
       "win_days": 620,
       "lag_vs_today_days": 1,
@@ -26,31 +49,31 @@
     },
     "broad_indices": {
       "status": "OK_LIVE_TENCENT_MP",
-      "max_date": "2026-11-30",
-      "v2_mp_max": "2026-11-30",
+      "max_date": "2026-12-01",
+      "v2_mp_max": "2026-12-01",
       "critical": false
     },
     "policy_v3_score": {
       "status": "OK",
-      "max_date": "2026-11-30",
+      "max_date": "2026-12-01",
       "critical": false
     },
     "waterpool": {
       "status": "OK_LIVE_TOOL1",
-      "max_date": "2026-11-30",
+      "max_date": "2026-12-01",
       "tool1_score": 89,
       "tool1_regime": "TRUE_BOTTOM_STRONG_TAILWIND",
-      "month": "2026-11 (strict_completed_month_available_le_2026-11-30)",
+      "month": "2026-11 (strict_completed_month_available_le_2026-12-01)",
       "critical": false
     },
     "cninfo_notices": {
       "status": "OK",
-      "max_datetime": "2026-11-30 22:07:17",
+      "max_datetime": "2026-12-01 22:32:23",
       "critical": false
     },
     "community": {
       "status": "OK_LIVE",
-      "comm_max": "2026-11-30 15:00:00",
+      "comm_max": "2026-12-01 15:00:00",
       "critical": false
     },
     "inst_holdings": {
@@ -61,22 +84,41 @@
     },
     "em_reports": {
       "status": "OK_CACHED",
-      "max_date": "2026-11-30",
-      "delta_rows": 99,
+      "max_date": "2026-12-01",
+      "delta_rows": 183,
       "critical": false
     },
     "sw2_3layer_heat": {
       "status": "OK_3LAYER_ACTIVE",
-      "flash_news": "OK_SINA724_3LAYER (max=2026-11-30 14:59:36, feed=OK_CACHED)",
-      "flash_max": "2026-11-30 14:59:36",
-      "ir_qa_max": "2026-11-30 19:23:07",
-      "comm_max": "2026-11-30 23:29:00",
+      "flash_news": "OK_SINA724_3LAYER (max=2026-12-01 14:59:30, feed=OK_CACHED)",
+      "flash_max": "2026-12-01 14:59:30",
+      "ir_qa_max": "2026-12-01 20:37:32",
+      "comm_max": "2026-12-01 20:00:00",
       "critical": false
     },
     "us_baskets": {
       "status": "OK",
       "max_date": "2026-11-30",
-      "lag_days": 0,
+      "lag_days": 1,
+      "critical": false
+    },
+    "us_chains_s4": {
+      "status": "OK",
+      "max_date": "2026-11-30",
+      "lag_days": 1,
+      "critical": false
+    },
+    "s4_broker_indrep": {
+      "status": "OK",
+      "broker_max": "2026-12-01",
+      "indrep_max": "2026-12-01",
+      "critical": false
+    },
+    "zsxq_shadow": {
+      "status": "SKIP_EOD_MORNING_ONLY",
+      "hit_count": 0,
+      "from_cache": false,
+      "zero_weight": true,
       "critical": false
     }
   },
@@ -87,31 +129,474 @@
       "w1_exempt": 0.0,
       "surge": false,
       "gate_open": false,
-      "csi300_cc_ret_pct": 1.26,
-      "chinext_cc_ret_pct": 0.0,
-      "up_ratio_pct": 88.11,
-      "amt_ratio20": 1.43,
+      "csi300_cc_ret_pct": -0.78,
+      "chinext_cc_ret_pct": -2.88,
+      "up_ratio_pct": 28.75,
+      "amt_ratio20": 1.15,
       "wp_inj": 1.75,
-      "n_eligible": 907,
-      "n_passed": 5
+      "n_eligible": 86,
+      "n_passed": 0,
+      "n_s5a_filtered": 0,
+      "n_post_s5a_passed": 0
     },
     "S2": {
       "g1c": false,
       "rebound_ok": true,
       "gate_open": false,
-      "n_eligible": 1666,
-      "n_bare_passed": 5
+      "n_eligible": 1669,
+      "n_bare_passed": 2,
+      "n_s5a_filtered": 0,
+      "n_post_s5a_passed": 2
     },
     "S3": {
       "g1b": false,
       "gate_open": false,
-      "n_eligible": 1666,
+      "n_eligible": 1669,
+      "n_bare_passed": 0,
+      "n_s5a_filtered": 0,
+      "n_post_s5a_passed": 0
+    },
+    "S4": {
+      "g1c": false,
+      "gate_open": true,
+      "role": "IDLE_FILLER",
+      "n_eligible": 0,
       "n_bare_passed": 0
     }
   },
+  "s5a_strict_filter": {
+    "filter_name": "s5a_strict",
+    "filter_cn": "老龙缩量回踩放量反包死猫跳避雷器",
+    "pool_hit_count": 5,
+    "candidate_hit_count": 12,
+    "passed_kicked_count": 0,
+    "passed_kicked": [],
+    "candidate_kicked": [
+      {
+        "strategy": "S1",
+        "strategy_cn": "政策 V3",
+        "orig_rank": 32,
+        "ticker": "688502.SH",
+        "code": "688502",
+        "name": "茂莱光学",
+        "score": 73,
+        "passed_score": false,
+        "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+49.8%,60日高点回撤-4.4%,放量1.41x破昨高,申万20日强度0.87)"
+      },
+      {
+        "strategy": "S1",
+        "strategy_cn": "政策 V3",
+        "orig_rank": 37,
+        "ticker": "688798.SH",
+        "code": "688798",
+        "name": "艾为电子",
+        "score": 67,
+        "passed_score": false,
+        "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+26.3%,60日高点回撤-4.2%,放量1.58x破昨高,申万20日强度1.00)"
+      },
+      {
+        "strategy": "S2",
+        "strategy_cn": "轮动 V3",
+        "orig_rank": 11,
+        "ticker": "688798.SH",
+        "code": "688798",
+        "name": "艾为电子",
+        "score": 85,
+        "passed_score": false,
+        "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+26.3%,60日高点回撤-4.2%,放量1.58x破昨高,申万20日强度1.00)"
+      },
+      {
+        "strategy": "S2",
+        "strategy_cn": "轮动 V3",
+        "orig_rank": 136,
+        "ticker": "603626.SH",
+        "code": "603626",
+        "name": "科森科技",
+        "score": 75,
+        "passed_score": false,
+        "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+64.1%,60日高点回撤-9.0%,放量1.71x破昨高,申万20日强度0.93)"
+      },
+      {
+        "strategy": "S2",
+        "strategy_cn": "轮动 V3",
+        "orig_rank": 205,
+        "ticker": "688502.SH",
+        "code": "688502",
+        "name": "茂莱光学",
+        "score": 73,
+        "passed_score": false,
+        "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+49.8%,60日高点回撤-4.4%,放量1.41x破昨高,申万20日强度0.87)"
+      },
+      {
+        "strategy": "S2",
+        "strategy_cn": "轮动 V3",
+        "orig_rank": 206,
+        "ticker": "000700.SZ",
+        "code": "000700",
+        "name": "模塑科技",
+        "score": 73,
+        "passed_score": false,
+        "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+65.9%,60日高点回撤-5.1%,放量1.70x破昨高,申万20日强度0.68)"
+      },
+      {
+        "strategy": "S2",
+        "strategy_cn": "轮动 V3",
+        "orig_rank": 260,
+        "ticker": "300613.SZ",
+        "code": "300613",
+        "name": "富瀚微",
+        "score": 71,
+        "passed_score": false,
+        "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+47.7%,60日高点回撤-9.0%,放量1.40x破昨高,申万20日强度1.00)"
+      },
+      {
+        "strategy": "S3",
+        "strategy_cn": "主升浪 V3",
+        "orig_rank": 7,
+        "ticker": "000700.SZ",
+        "code": "000700",
+        "name": "模塑科技",
+        "score": 102,
+        "passed_score": false,
+        "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+65.9%,60日高点回撤-5.1%,放量1.70x破昨高,申万20日强度0.68)"
+      },
+      {
+        "strategy": "S3",
+        "strategy_cn": "主升浪 V3",
+        "orig_rank": 20,
+        "ticker": "688502.SH",
+        "code": "688502",
+        "name": "茂莱光学",
+        "score": 97,
+        "passed_score": false,
+        "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+49.8%,60日高点回撤-4.4%,放量1.41x破昨高,申万20日强度0.87)"
+      },
+      {
+        "strategy": "S3",
+        "strategy_cn": "主升浪 V3",
+        "orig_rank": 121,
+        "ticker": "300613.SZ",
+        "code": "300613",
+        "name": "富瀚微",
+        "score": 76,
+        "passed_score": false,
+        "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+47.7%,60日高点回撤-9.0%,放量1.40x破昨高,申万20日强度1.00)"
+      },
+      {
+        "strategy": "S3",
+        "strategy_cn": "主升浪 V3",
+        "orig_rank": 179,
+        "ticker": "603626.SH",
+        "code": "603626",
+        "name": "科森科技",
+        "score": 70,
+        "passed_score": false,
+        "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+64.1%,60日高点回撤-9.0%,放量1.71x破昨高,申万20日强度0.93)"
+      },
+      {
+        "strategy": "S3",
+        "strategy_cn": "主升浪 V3",
+        "orig_rank": 240,
+        "ticker": "688798.SH",
+        "code": "688798",
+        "name": "艾为电子",
+        "score": 67,
+        "passed_score": false,
+        "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+26.3%,60日高点回撤-4.2%,放量1.58x破昨高,申万20日强度1.00)"
+      }
+    ],
+    "pool_hits_sample": [
+      {
+        "ticker": "000700.SZ",
+        "code": "000700",
+        "name": "模塑科技",
+        "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+65.9%,60日高点回撤-5.1%,放量1.70x破昨高,申万20日强度0.68)"
+      },
+      {
+        "ticker": "300613.SZ",
+        "code": "300613",
+        "name": "富瀚微",
+        "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+47.7%,60日高点回撤-9.0%,放量1.40x破昨高,申万20日强度1.00)"
+      },
+      {
+        "ticker": "603626.SH",
+        "code": "603626",
+        "name": "科森科技",
+        "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+64.1%,60日高点回撤-9.0%,放量1.71x破昨高,申万20日强度0.93)"
+      },
+      {
+        "ticker": "688502.SH",
+        "code": "688502",
+        "name": "茂莱光学",
+        "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+49.8%,60日高点回撤-4.4%,放量1.41x破昨高,申万20日强度0.87)"
+      },
+      {
+        "ticker": "688798.SH",
+        "code": "688798",
+        "name": "艾为电子",
+        "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+26.3%,60日高点回撤-4.2%,放量1.58x破昨高,申万20日强度1.00)"
+      }
+    ]
+  },
+  "independent_strategies": {
+    "S1": {
+      "strategy": "S1",
+      "strategy_cn": "政策 V3",
+      "role": "MAIN",
+      "thr": 133,
+      "gate_open": false,
+      "cooldown_ok": false,
+      "n_eligible": 86,
+      "n_bare_passed": 0,
+      "n_s5a_filtered_passed": 0,
+      "n_s5a_filtered_all": 2,
+      "n_passed": 0,
+      "would_trigger_standalone": false,
+      "top1": {
+        "code": "002222",
+        "ticker": "002222.SZ",
+        "name": "福晶科技",
+        "score": 109,
+        "thr": 133,
+        "excess": -24,
+        "passed": false,
+        "close_raw": 55.9,
+        "r20_pct": 31.19,
+        "ban_cap_pct": 5,
+        "ban_px": 58.7,
+        "orig_rank": 1,
+        "s5a_deadcat_filtered": false
+      },
+      "s5a_filtered_hits": [],
+      "s5a_filtered_all_hits": [
+        {
+          "orig_rank": 32,
+          "ticker": "688502.SH",
+          "code": "688502",
+          "name": "茂莱光学",
+          "score": 73,
+          "passed_score": false,
+          "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+49.8%,60日高点回撤-4.4%,放量1.41x破昨高,申万20日强度0.87)"
+        },
+        {
+          "orig_rank": 37,
+          "ticker": "688798.SH",
+          "code": "688798",
+          "name": "艾为电子",
+          "score": 67,
+          "passed_score": false,
+          "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+26.3%,60日高点回撤-4.2%,放量1.58x破昨高,申万20日强度1.00)"
+        }
+      ],
+      "passed_top5": [],
+      "cooldown_gap_days": 2
+    },
+    "S2": {
+      "strategy": "S2",
+      "strategy_cn": "轮动 V3",
+      "role": "MAIN",
+      "thr": 91,
+      "gate_open": false,
+      "cooldown_ok": true,
+      "n_eligible": 1669,
+      "n_bare_passed": 2,
+      "n_s5a_filtered_passed": 0,
+      "n_s5a_filtered_all": 5,
+      "n_passed": 2,
+      "would_trigger_standalone": false,
+      "top1": {
+        "code": "002708",
+        "ticker": "002708.SZ",
+        "name": "光洋股份",
+        "score": 92,
+        "thr": 91,
+        "excess": 1,
+        "passed": true,
+        "close_raw": 30.12,
+        "r20_pct": 59.53,
+        "ban_cap_pct": 5,
+        "ban_px": 31.63,
+        "orig_rank": 1,
+        "s5a_deadcat_filtered": false
+      },
+      "s5a_filtered_hits": [],
+      "s5a_filtered_all_hits": [
+        {
+          "orig_rank": 11,
+          "ticker": "688798.SH",
+          "code": "688798",
+          "name": "艾为电子",
+          "score": 85,
+          "passed_score": false,
+          "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+26.3%,60日高点回撤-4.2%,放量1.58x破昨高,申万20日强度1.00)"
+        },
+        {
+          "orig_rank": 136,
+          "ticker": "603626.SH",
+          "code": "603626",
+          "name": "科森科技",
+          "score": 75,
+          "passed_score": false,
+          "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+64.1%,60日高点回撤-9.0%,放量1.71x破昨高,申万20日强度0.93)"
+        },
+        {
+          "orig_rank": 205,
+          "ticker": "688502.SH",
+          "code": "688502",
+          "name": "茂莱光学",
+          "score": 73,
+          "passed_score": false,
+          "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+49.8%,60日高点回撤-4.4%,放量1.41x破昨高,申万20日强度0.87)"
+        },
+        {
+          "orig_rank": 206,
+          "ticker": "000700.SZ",
+          "code": "000700",
+          "name": "模塑科技",
+          "score": 73,
+          "passed_score": false,
+          "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+65.9%,60日高点回撤-5.1%,放量1.70x破昨高,申万20日强度0.68)"
+        },
+        {
+          "orig_rank": 260,
+          "ticker": "300613.SZ",
+          "code": "300613",
+          "name": "富瀚微",
+          "score": 71,
+          "passed_score": false,
+          "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+47.7%,60日高点回撤-9.0%,放量1.40x破昨高,申万20日强度1.00)"
+        }
+      ],
+      "passed_top5": [
+        {
+          "rank": 1,
+          "orig_rank": 1,
+          "ticker": "002708.SZ",
+          "name": "光洋股份",
+          "score": 92,
+          "excess": 1
+        },
+        {
+          "rank": 2,
+          "orig_rank": 2,
+          "ticker": "300369.SZ",
+          "name": "绿盟科技",
+          "score": 91,
+          "excess": 0
+        }
+      ]
+    },
+    "S3": {
+      "strategy": "S3",
+      "strategy_cn": "主升浪 V3",
+      "role": "MAIN",
+      "thr": 118,
+      "gate_open": false,
+      "cooldown_ok": true,
+      "n_eligible": 1669,
+      "n_bare_passed": 0,
+      "n_s5a_filtered_passed": 0,
+      "n_s5a_filtered_all": 5,
+      "n_passed": 0,
+      "would_trigger_standalone": false,
+      "top1": {
+        "code": "688636",
+        "ticker": "688636.SH",
+        "name": "智明达",
+        "score": 113,
+        "thr": 118,
+        "excess": -5,
+        "passed": false,
+        "close_raw": 22.5,
+        "r20_pct": 23.97,
+        "ban_cap_pct": 5,
+        "ban_px": 23.62,
+        "orig_rank": 1,
+        "s5a_deadcat_filtered": false
+      },
+      "s5a_filtered_hits": [],
+      "s5a_filtered_all_hits": [
+        {
+          "orig_rank": 7,
+          "ticker": "000700.SZ",
+          "code": "000700",
+          "name": "模塑科技",
+          "score": 102,
+          "passed_score": false,
+          "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+65.9%,60日高点回撤-5.1%,放量1.70x破昨高,申万20日强度0.68)"
+        },
+        {
+          "orig_rank": 20,
+          "ticker": "688502.SH",
+          "code": "688502",
+          "name": "茂莱光学",
+          "score": 97,
+          "passed_score": false,
+          "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+49.8%,60日高点回撤-4.4%,放量1.41x破昨高,申万20日强度0.87)"
+        },
+        {
+          "orig_rank": 121,
+          "ticker": "300613.SZ",
+          "code": "300613",
+          "name": "富瀚微",
+          "score": 76,
+          "passed_score": false,
+          "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+47.7%,60日高点回撤-9.0%,放量1.40x破昨高,申万20日强度1.00)"
+        },
+        {
+          "orig_rank": 179,
+          "ticker": "603626.SH",
+          "code": "603626",
+          "name": "科森科技",
+          "score": 70,
+          "passed_score": false,
+          "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+64.1%,60日高点回撤-9.0%,放量1.71x破昨高,申万20日强度0.93)"
+        },
+        {
+          "orig_rank": 240,
+          "ticker": "688798.SH",
+          "code": "688798",
+          "name": "艾为电子",
+          "score": 67,
+          "passed_score": false,
+          "reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+26.3%,60日高点回撤-4.2%,放量1.58x破昨高,申万20日强度1.00)"
+        }
+      ],
+      "passed_top5": []
+    },
+    "S4": {
+      "strategy": "S4",
+      "strategy_cn": "美股映射 V3",
+      "role": "IDLE_FILLER",
+      "thr": 118,
+      "gate_open": true,
+      "cooldown_ok": true,
+      "n_eligible": 0,
+      "n_bare_passed": 0,
+      "n_s5a_filtered_passed": 0,
+      "n_s5a_filtered_all": 0,
+      "n_passed": 0,
+      "would_trigger_standalone": false,
+      "top1": null,
+      "s5a_filtered_hits": [],
+      "s5a_filtered_all_hits": [],
+      "passed_top5": []
+    }
+  },
+  "merged_arbitration": {
+    "slot": "slot1",
+    "capital_pct": 100,
+    "arbiter": "P_S1_S3_S2_S4_R2",
+    "action": "HOLD",
+    "eligible_strategies": [],
+    "winner_strategy": "S1",
+    "holding_preempt": false,
+    "rule": "100% 单仓纯结构优先级 S1 > S3 > S2 > S4（持有主战零互抢 + 全池 s5a_strict 避雷 + S4 空仓补位 + R2 遇主战无缝让位）",
+    "summary_cn": "100% 单仓持有 301306.SZ 西测测试（政策 V3），第 2 天，现价浮盈 +2.70%，最高 +8.35% / 最大浮亏 -2.56%，零跨策略抢占。"
+  },
   "slot1_state": {
-    "name": "政策 V3 + 轮动 V3",
-    "capital_pct": 50,
+    "name": "政策 V3 + 轮动 V3 + 主升浪 V3 + 美股映射 V3（补位）",
+    "capital_pct": 100,
     "position": {
       "strat": "S1",
       "strategy_cn": "政策 V3",
@@ -122,643 +607,778 @@
       "entry_date": "2026-11-30",
       "signal_date": "2026-11-27",
       "peak_c": 68.68,
-      "peak_h_pct": 7.24,
+      "peak_h_pct": 8.35,
+      "max_loss_pct": -2.56,
+      "hold_days": 2,
       "recl": false,
-      "last_eval_date": "2026-11-30",
-      "cur_ret_pct": 6.76,
+      "last_eval_date": "2026-12-01",
+      "cur_ret_pct": 2.7,
       "actual_position_pct": 100,
       "entry_score": 161,
-      "switch_count": 0
+      "switch_count": 0,
+      "cur_close_raw": 66.07
     },
     "last_exit_date": null,
     "last_s1_signal_date": "2026-11-27"
   },
   "slot2_state": {
-    "name": "主升浪 V3",
-    "capital_pct": 50,
+    "name": "主升浪 V3（V3.1 起并入 slot1 单仓 100%）",
+    "enabled": false,
+    "capital_pct": 0,
     "position": null,
     "last_exit_date": null
   },
   "slot1_action": "HOLD",
-  "slot2_action": "CASH",
+  "slot2_action": "DISABLED_SINGLE_SLOT_100",
   "pending_buys": [],
   "pending_sells": [],
   "pending_upgrades": [],
+  "pending_yields": [],
+  "hold_advisories": [
+    {
+      "signal_type": "HOLD_ADVISORY",
+      "slot": "slot1",
+      "strat": "S1",
+      "strategy_cn": "政策 V3",
+      "ticker": "301306.SZ",
+      "code": "301306",
+      "name": "西测测试",
+      "entry_px": 64.33,
+      "entry_date": "2026-11-30",
+      "signal_date": "2026-11-27",
+      "close_raw": 66.07,
+      "hold_days": 2,
+      "cur_ret_pct": 2.7,
+      "peak_h_pct": 8.35,
+      "max_loss_pct": -2.56,
+      "max_loss_c_pct": 0.0,
+      "window_label": "第 18 至 40 天高位兑现（满 40 天提醒复核）",
+      "phase": "PRE_WINDOW",
+      "review_due": false,
+      "advisory_text": "蓄势观察期（第 2 天 < 第 18 天，模式 A 零机械止损，参考窗口第 18 至 40 天高位兑现）",
+      "zsxq_tags": []
+    }
+  ],
+  "zsxq_shadow": {
+    "status": "SKIP_EOD_MORNING_ONLY",
+    "ok": false,
+    "zero_weight": true,
+    "from_cache": false,
+    "as_of_date": "2026-12-01",
+    "topic_count": 0,
+    "mention_count": 0,
+    "hit_count": 0,
+    "hits": [],
+    "by_code": {},
+    "reason": "zsxq_shadow_runs_only_at_0835_morning_refresh"
+  },
   "top_candidates": {
     "S1": [
       {
         "rank": 1,
-        "ticker": "301306.SZ",
-        "code": "301306",
-        "name": "西测测试",
-        "sw2": "军工电子Ⅱ",
-        "score": 151,
+        "ticker": "002222.SZ",
+        "code": "002222",
+        "name": "福晶科技",
+        "sw2": "光学光电子",
+        "score": 109,
         "thr": 133,
-        "excess": 18,
-        "passed": true,
-        "close_raw": 68.68,
-        "r20_pct": -14.34,
-        "amt_yi": 3.72,
-        "sweet_lo": 67.31,
-        "sweet_hi": 71.43,
-        "ban_cap_pct": 8,
-        "ban_px": 74.17,
+        "excess": -24,
+        "passed": false,
+        "close_raw": 55.9,
+        "r20_pct": 31.19,
+        "amt_yi": 29.32,
+        "sweet_lo": 54.78,
+        "sweet_hi": 57.58,
+        "ban_cap_pct": 5,
+        "ban_px": 58.7,
         "breakdown": {
-          "R1_us": 9,
+          "R1_us": -30,
           "R2_wash": 16,
           "R3_lead3": 14,
           "R4_pol": 8,
-          "R5_pos": 17,
-          "R6_20cm": 14,
-          "R7_bt": 9,
-          "R8_dual": 14,
-          "R9_cap": 0,
-          "R10_pen": 0
-        },
-        "notices_7d": [
-          {
-            "date": "2026-11-24",
-            "type": "其他",
-            "title": "西测测试:关于中证中小投资者服务中心有限责任公司公开征集表决权的公告"
-          },
-          {
-            "date": "2026-11-23",
-            "type": "召开股东大会通知",
-            "title": "西测测试:关于召开2026年第二次临时股东会的通知"
-          },
-          {
-            "date": "2026-11-23",
-            "type": "高管人员任职变动",
-            "title": "西测测试:关于部分独立董事离任暨补选独立董事、董事会专门委员会委员及聘任证券事务代表的公告"
-          },
-          {
-            "date": "2026-11-23",
-            "type": "高管人员任职变动",
-            "title": "西测测试:第三届董事会第十二次会议决议公告"
-          },
-          {
-            "date": "2026-11-23",
-            "type": "独立董事提名人声明",
-            "title": "西测测试:独立董事提名人声明与承诺(张若南)"
-          },
-          {
-            "date": "2026-11-23",
-            "type": "独立董事候选人声明",
-            "title": "西测测试:独立董事候选人声明与承诺(张若南)"
-          },
-          {
-            "date": "2026-11-23",
-            "type": "独立董事候选人声明",
-            "title": "西测测试:独立董事候选人声明与承诺(任海云)"
-          },
-          {
-            "date": "2026-11-23",
-            "type": "独立董事提名人声明",
-            "title": "西测测试:独立董事提名人声明与承诺(任海云)"
-          }
-        ]
-      },
-      {
-        "rank": 2,
-        "ticker": "301232.SZ",
-        "code": "301232",
-        "name": "飞沃科技",
-        "sw2": "风电设备",
-        "score": 146,
-        "thr": 133,
-        "excess": 13,
-        "passed": true,
-        "close_raw": 56.14,
-        "r20_pct": -27.08,
-        "amt_yi": 4.9,
-        "sweet_lo": 55.02,
-        "sweet_hi": 58.39,
-        "ban_cap_pct": 8,
-        "ban_px": 60.63,
-        "breakdown": {
-          "R1_us": 9,
-          "R2_wash": 16,
-          "R3_lead3": 14,
-          "R4_pol": 4,
-          "R5_pos": 22,
-          "R6_20cm": 14,
-          "R7_bt": 9,
-          "R8_dual": 8,
-          "R9_cap": 0,
-          "R10_pen": 0
-        },
-        "notices_7d": [
-          {
-            "date": "2026-11-30",
-            "type": "股份质押、冻结",
-            "title": "飞沃科技:关于控股股东部分股份补充质押的公告"
-          },
-          {
-            "date": "2026-11-30",
-            "type": "募集资金使用情况报告",
-            "title": "飞沃科技:关于部分募集资金专用账户注销完成的公告"
-          }
-        ]
-      },
-      {
-        "rank": 3,
-        "ticker": "603358.SH",
-        "code": "603358",
-        "name": "华达科技",
-        "sw2": "汽车零部件",
-        "score": 139,
-        "thr": 133,
-        "excess": 6,
-        "passed": true,
-        "close_raw": 20.38,
-        "r20_pct": -39.81,
-        "amt_yi": 7.44,
-        "sweet_lo": 19.97,
-        "sweet_hi": 21.2,
-        "ban_cap_pct": 8,
-        "ban_px": 22.01,
-        "breakdown": {
-          "R1_us": 22,
-          "R2_wash": 16,
-          "R3_lead3": 14,
-          "R4_pol": 4,
-          "R5_pos": 22,
+          "R5_pos": 12,
           "R6_20cm": 0,
-          "R7_bt": 5,
-          "R8_dual": 6,
-          "R9_cap": 0,
-          "R10_pen": 0
-        },
-        "notices_7d": [
-          {
-            "date": "2026-11-27",
-            "type": "股份质押、冻结",
-            "title": "华达科技:华达汽车科技股份有限公司关于股东补充股份质押公告"
-          },
-          {
-            "date": "2026-11-27",
-            "type": "其他",
-            "title": "华达科技:华达汽车科技股份有限公司关于获得客户项目定点的公告"
-          },
-          {
-            "date": "2026-11-27",
-            "type": "股票交易异常波动",
-            "title": "华达科技:华达汽车科技股份有限公司关于股票交易异常波动的公告"
-          },
-          {
-            "date": "2026-11-24",
-            "type": "股票交易异常波动",
-            "title": "华达科技:华达汽车科技股份有限公司关于股票交易异常波动的公告"
-          },
-          {
-            "date": "2026-11-23",
-            "type": "其他",
-            "title": "华达科技:华达汽车科技股份有限公司关于持股5%以上股东收到行政监管措施决定书的公告"
-          }
-        ]
-      },
-      {
-        "rank": 4,
-        "ticker": "300900.SZ",
-        "code": "300900",
-        "name": "广联航空",
-        "sw2": "航空装备Ⅱ",
-        "score": 135,
-        "thr": 133,
-        "excess": 2,
-        "passed": true,
-        "close_raw": 18.26,
-        "r20_pct": -15.46,
-        "amt_yi": 4.09,
-        "sweet_lo": 17.89,
-        "sweet_hi": 18.99,
-        "ban_cap_pct": 8,
-        "ban_px": 19.72,
-        "breakdown": {
-          "R1_us": 9,
-          "R2_wash": 16,
-          "R3_lead3": 14,
-          "R4_pol": 0,
-          "R5_pos": 17,
-          "R6_20cm": 10,
-          "R7_bt": 5,
-          "R8_dual": 14,
-          "R9_cap": 0,
-          "R10_pen": 0
-        },
-        "notices_7d": []
-      },
-      {
-        "rank": 5,
-        "ticker": "301086.SZ",
-        "code": "301086",
-        "name": "鸿富瀚",
-        "sw2": "消费电子",
-        "score": 133,
-        "thr": 133,
-        "excess": 0,
-        "passed": true,
-        "close_raw": 114.32,
-        "r20_pct": -7.7,
-        "amt_yi": 7.92,
-        "sweet_lo": 112.03,
-        "sweet_hi": 118.89,
-        "ban_cap_pct": 8,
-        "ban_px": 123.47,
-        "breakdown": {
-          "R1_us": -14,
-          "R2_wash": 16,
-          "R3_lead3": 14,
-          "R4_pol": 0,
-          "R5_pos": 22,
-          "R6_20cm": 18,
           "R7_bt": 9,
-          "R8_dual": 8,
+          "R8_dual": 20,
           "R9_cap": 10,
           "R10_pen": 0
         },
+        "orig_rank": 1,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 1,
+        "notices_7d": [],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 2,
+        "ticker": "001233.SZ",
+        "code": "001233",
+        "name": "海安集团",
+        "sw2": "汽车零部件",
+        "score": 107,
+        "thr": 133,
+        "excess": -26,
+        "passed": false,
+        "close_raw": 44.8,
+        "r20_pct": -20.2,
+        "amt_yi": 3.45,
+        "sweet_lo": 43.9,
+        "sweet_hi": 46.59,
+        "ban_cap_pct": 8,
+        "ban_px": 48.38,
+        "breakdown": {
+          "R1_us": 9,
+          "R2_wash": 11,
+          "R3_lead3": 14,
+          "R4_pol": 4,
+          "R5_pos": 17,
+          "R6_20cm": 0,
+          "R7_bt": -8,
+          "R8_dual": 10,
+          "R9_cap": 0,
+          "R10_pen": 0
+        },
+        "orig_rank": 2,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 2,
+        "notices_7d": [],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 3,
+        "ticker": "603678.SH",
+        "code": "603678",
+        "name": "火炬电子",
+        "sw2": "军工电子Ⅱ",
+        "score": 103,
+        "thr": 133,
+        "excess": -30,
+        "passed": false,
+        "close_raw": 31.17,
+        "r20_pct": 7.48,
+        "amt_yi": 12.84,
+        "sweet_lo": 30.55,
+        "sweet_hi": 32.11,
+        "ban_cap_pct": 5,
+        "ban_px": 32.73,
+        "breakdown": {
+          "R1_us": -30,
+          "R2_wash": 16,
+          "R3_lead3": 14,
+          "R4_pol": 8,
+          "R5_pos": 22,
+          "R6_20cm": 0,
+          "R7_bt": 9,
+          "R8_dual": 14,
+          "R9_cap": 0,
+          "R10_pen": 0
+        },
+        "orig_rank": 3,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 3,
         "notices_7d": [
           {
-            "date": "2026-11-27",
-            "type": "回购进展情况",
-            "title": "鸿富瀚:回购股份事项前十名股东及前十名无限售条件股东持股情况的公告"
-          },
+            "date": "2026-12-01",
+            "type": "股东/实际控制人股份增持",
+            "title": "火炬电子:火炬电子关于控股股东及实际控制人的一致行动人增持公司股份的公告"
+          }
+        ],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 4,
+        "ticker": "603061.SH",
+        "code": "603061",
+        "name": "金海通",
+        "sw2": "半导体",
+        "score": 102,
+        "thr": 133,
+        "excess": -31,
+        "passed": false,
+        "close_raw": 230.71,
+        "r20_pct": 10.97,
+        "amt_yi": 16.71,
+        "sweet_lo": 226.1,
+        "sweet_hi": 237.63,
+        "ban_cap_pct": 5,
+        "ban_px": 242.25,
+        "breakdown": {
+          "R1_us": -30,
+          "R2_wash": 5,
+          "R3_lead3": 14,
+          "R4_pol": 8,
+          "R5_pos": 22,
+          "R6_20cm": 0,
+          "R7_bt": 9,
+          "R8_dual": 14,
+          "R9_cap": 10,
+          "R10_pen": 0
+        },
+        "orig_rank": 4,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 4,
+        "notices_7d": [
           {
-            "date": "2026-11-27",
-            "type": "回购预案",
-            "title": "鸿富瀚:回购公司股份方案的公告暨回购报告书"
-          },
-          {
-            "date": "2026-11-27",
+            "date": "2026-11-25",
             "type": "董事会决议公告",
-            "title": "鸿富瀚:第三届董事会第十二次会议决议公告"
-          },
-          {
-            "date": "2026-11-25",
-            "type": "高管人员任职变动",
-            "title": "鸿富瀚:第三届董事会第十一次会议决议公告"
-          },
-          {
-            "date": "2026-11-25",
-            "type": "签订协议",
-            "title": "鸿富瀚:关于开立募集资金专户并签署四方监管协议的公告"
+            "title": "金海通:第二届董事会第三十五次会议决议公告"
           },
           {
             "date": "2026-11-25",
             "type": "募集资金使用情况报告",
-            "title": "鸿富瀚:关于使用自有资金支付募投项目部分款项并以募集资金等额置换的公告"
-          },
-          {
-            "date": "2026-11-25",
-            "type": "高管人员任职变动",
-            "title": "鸿富瀚:关于变更公司财务总监的公告"
-          },
-          {
-            "date": "2026-11-25",
-            "type": "回购预案",
-            "title": "鸿富瀚:关于控股股东、实际控制人、董事长兼总经理提议公司回购股份的公告"
+            "title": "金海通:关于使用自有资金支付募投项目相关款项并以募集资金等额置换的公告"
           },
           {
             "date": "2026-11-25",
             "type": "保荐/核查意见",
-            "title": "鸿富瀚:中信建投证券股份有限公司关于深圳市鸿富瀚科技股份有限公司使用自有资金支付募投项目部分款项并以募集资金等额置换的核查意见"
+            "title": "金海通:国泰海通证券股份有限公司关于天津金海通半导体设备股份有限公司使用自有资金支付募投项目相关款项并以募集资金等额置换的核查意见"
           },
           {
-            "date": "2026-11-23",
-            "type": "提供/对外担保公告",
-            "title": "鸿富瀚:关于为子公司提供担保的进展公告"
-          }
-        ]
-      },
-      {
-        "rank": 6,
-        "ticker": "688205.SH",
-        "code": "688205",
-        "name": "德科立",
-        "sw2": "通信设备",
-        "score": 131,
-        "thr": 133,
-        "excess": -2,
-        "passed": false,
-        "close_raw": 102.79,
-        "r20_pct": 2.92,
-        "amt_yi": 18.69,
-        "sweet_lo": 100.73,
-        "sweet_hi": 105.87,
-        "ban_cap_pct": 5,
-        "ban_px": 107.93,
-        "breakdown": {
-          "R1_us": -30,
-          "R2_wash": 16,
-          "R3_lead3": 14,
-          "R4_pol": 8,
-          "R5_pos": 22,
-          "R6_20cm": 18,
-          "R7_bt": 9,
-          "R8_dual": 14,
-          "R9_cap": 10,
-          "R10_pen": 0
-        },
-        "notices_7d": []
-      },
-      {
-        "rank": 7,
-        "ticker": "688783.SH",
-        "code": "688783",
-        "name": "西安奕材-U",
-        "sw2": "半导体",
-        "score": 131,
-        "thr": 133,
-        "excess": -2,
-        "passed": false,
-        "close_raw": 17.62,
-        "r20_pct": 15.92,
-        "amt_yi": 34.35,
-        "sweet_lo": 17.27,
-        "sweet_hi": 18.15,
-        "ban_cap_pct": 5,
-        "ban_px": 18.5,
-        "breakdown": {
-          "R1_us": -30,
-          "R2_wash": 16,
-          "R3_lead3": 14,
-          "R4_pol": 8,
-          "R5_pos": 22,
-          "R6_20cm": 18,
-          "R7_bt": 9,
-          "R8_dual": 14,
-          "R9_cap": 10,
-          "R10_pen": 0
-        },
-        "notices_7d": [
-          {
-            "date": "2026-11-30",
-            "type": "募集资金使用情况报告",
-            "title": "西安奕材:关于注销募集资金理财产品专用结算账户的公告"
+            "date": "2026-11-24",
+            "type": "股本变动",
+            "title": "金海通:关于首次回购股份及回购实施完成暨股份变动的公告"
           },
           {
-            "date": "2026-11-30",
+            "date": "2026-11-24",
             "type": "回购进展情况",
-            "title": "西安奕材:关于回购股份事项前十大股东和前十大无限售条件股东持股情况的公告"
-          },
-          {
-            "date": "2026-11-26",
-            "type": "董事会决议公告",
-            "title": "西安奕材:第二届董事会第五次会议决议公告"
-          },
-          {
-            "date": "2026-11-26",
-            "type": "回购预案",
-            "title": "西安奕材:关于以集中竞价方式回购公司股份方案的公告"
+            "title": "金海通:关于回购股份事项前十大股东和前十大无限售条件股东持股情况的公告"
           }
-        ]
+        ],
+        "zsxq_tags": []
       },
       {
-        "rank": 8,
-        "ticker": "688260.SH",
-        "code": "688260",
-        "name": "昀冢科技",
-        "sw2": "消费电子",
-        "score": 129,
+        "rank": 5,
+        "ticker": "605376.SH",
+        "code": "605376",
+        "name": "博迁新材",
+        "sw2": "能源金属",
+        "score": 101,
         "thr": 133,
-        "excess": -4,
+        "excess": -32,
         "passed": false,
-        "close_raw": 55.79,
-        "r20_pct": -10.44,
-        "amt_yi": 5.58,
-        "sweet_lo": 54.67,
-        "sweet_hi": 58.02,
-        "ban_cap_pct": 8,
-        "ban_px": 60.25,
+        "close_raw": 74.42,
+        "r20_pct": 9.78,
+        "amt_yi": 20.04,
+        "sweet_lo": 72.93,
+        "sweet_hi": 76.65,
+        "ban_cap_pct": 5,
+        "ban_px": 78.14,
         "breakdown": {
-          "R1_us": -14,
+          "R1_us": -30,
           "R2_wash": 16,
           "R3_lead3": 14,
           "R4_pol": 0,
           "R5_pos": 22,
-          "R6_20cm": 14,
+          "R6_20cm": 0,
           "R7_bt": 9,
-          "R8_dual": 8,
-          "R9_cap": 10,
+          "R8_dual": 20,
+          "R9_cap": 0,
           "R10_pen": 0
         },
-        "notices_7d": []
+        "orig_rank": 5,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 5,
+        "notices_7d": [
+          {
+            "date": "2026-11-24",
+            "type": "公司关联方基本资料变更",
+            "title": "博迁新材:江苏博迁新材料股份有限公司关于子公司完成工商变更登记并换发营业执照的公告"
+          }
+        ],
+        "zsxq_tags": []
       },
       {
-        "rank": 9,
-        "ticker": "300672.SZ",
-        "code": "300672",
-        "name": "国科微",
-        "sw2": "半导体",
-        "score": 126,
+        "rank": 6,
+        "ticker": "002897.SZ",
+        "code": "002897",
+        "name": "意华股份",
+        "sw2": "通信设备",
+        "score": 98,
         "thr": 133,
-        "excess": -7,
+        "excess": -35,
         "passed": false,
-        "close_raw": 138.96,
-        "r20_pct": 15.22,
-        "amt_yi": 23.2,
-        "sweet_lo": 136.18,
-        "sweet_hi": 143.13,
+        "close_raw": 50.32,
+        "r20_pct": 31.42,
+        "amt_yi": 16.88,
+        "sweet_lo": 49.31,
+        "sweet_hi": 51.83,
         "ban_cap_pct": 5,
-        "ban_px": 145.91,
+        "ban_px": 52.84,
         "breakdown": {
           "R1_us": -30,
           "R2_wash": 16,
           "R3_lead3": 14,
           "R4_pol": 8,
           "R5_pos": 17,
-          "R6_20cm": 18,
+          "R6_20cm": 0,
+          "R7_bt": 9,
+          "R8_dual": 4,
+          "R9_cap": 10,
+          "R10_pen": 0
+        },
+        "orig_rank": 6,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 6,
+        "notices_7d": [
+          {
+            "date": "2026-11-25",
+            "type": "提供/对外担保公告",
+            "title": "意华股份:关于为子公司提供担保的公告"
+          }
+        ],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 7,
+        "ticker": "600641.SH",
+        "code": "600641",
+        "name": "先导基电",
+        "sw2": "半导体",
+        "score": 97,
+        "thr": 133,
+        "excess": -36,
+        "passed": false,
+        "close_raw": 33.59,
+        "r20_pct": 31.01,
+        "amt_yi": 11.09,
+        "sweet_lo": 32.92,
+        "sweet_hi": 34.6,
+        "ban_cap_pct": 5,
+        "ban_px": 35.27,
+        "breakdown": {
+          "R1_us": -30,
+          "R2_wash": 11,
+          "R3_lead3": 14,
+          "R4_pol": 8,
+          "R5_pos": 11,
+          "R6_20cm": 0,
           "R7_bt": 9,
           "R8_dual": 14,
           "R9_cap": 10,
           "R10_pen": 0
         },
+        "orig_rank": 7,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 7,
+        "notices_7d": [],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 8,
+        "ticker": "601869.SH",
+        "code": "601869",
+        "name": "长飞光纤",
+        "sw2": "通信设备",
+        "score": 97,
+        "thr": 133,
+        "excess": -36,
+        "passed": false,
+        "close_raw": 257.1,
+        "r20_pct": 2.3,
+        "amt_yi": 42.41,
+        "sweet_lo": 251.96,
+        "sweet_hi": 264.81,
+        "ban_cap_pct": 5,
+        "ban_px": 269.96,
+        "breakdown": {
+          "R1_us": -30,
+          "R2_wash": 0,
+          "R3_lead3": 14,
+          "R4_pol": 8,
+          "R5_pos": 22,
+          "R6_20cm": 0,
+          "R7_bt": 9,
+          "R8_dual": 14,
+          "R9_cap": 10,
+          "R10_pen": 0
+        },
+        "orig_rank": 8,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 8,
+        "notices_7d": [],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 9,
+        "ticker": "002281.SZ",
+        "code": "002281",
+        "name": "光迅科技",
+        "sw2": "通信设备",
+        "score": 97,
+        "thr": 133,
+        "excess": -36,
+        "passed": false,
+        "close_raw": 105.34,
+        "r20_pct": 14.74,
+        "amt_yi": 61.41,
+        "sweet_lo": 103.23,
+        "sweet_hi": 108.5,
+        "ban_cap_pct": 5,
+        "ban_px": 110.61,
+        "breakdown": {
+          "R1_us": -30,
+          "R2_wash": 0,
+          "R3_lead3": 14,
+          "R4_pol": 8,
+          "R5_pos": 22,
+          "R6_20cm": 0,
+          "R7_bt": 9,
+          "R8_dual": 14,
+          "R9_cap": 10,
+          "R10_pen": 0
+        },
+        "orig_rank": 9,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 9,
         "notices_7d": [
           {
             "date": "2026-11-30",
-            "type": "董事会决议公告",
-            "title": "国科微:第四届董事会第十九次会议决议公告"
+            "type": "公司关联方基本资料变更",
+            "title": "光迅科技:武汉光迅科技股份有限公司关于控股股东拟无偿划转公司股份暨控股股东拟发生变更的进展公告"
           },
           {
             "date": "2026-11-30",
             "type": "召开股东大会通知",
-            "title": "国科微:关于召开2026年第二次临时股东会的通知"
+            "title": "光迅科技:武汉光迅科技股份有限公司关于召开2026年第三次临时股东会的通知"
           },
           {
             "date": "2026-11-30",
-            "type": "回购预案",
-            "title": "国科微:关于回购公司股份方案的公告"
+            "type": "其他",
+            "title": "光迅科技:武汉光迅科技股份有限公司关于境外子公司拟签署合作协议的公告"
           },
           {
             "date": "2026-11-30",
-            "type": "审计机构变更",
-            "title": "国科微:关于续聘公司2026年度审计机构的公告"
-          },
-          {
-            "date": "2026-11-23",
-            "type": "回购预案",
-            "title": "国科微:关于控股股东、实际控制人、董事长兼总经理提议回购公司股份的提示性公告"
+            "type": "董事会决议公告",
+            "title": "光迅科技:武汉光迅科技股份有限公司第八届董事会第十二次会议决议公告"
           }
-        ]
+        ],
+        "zsxq_tags": []
       },
       {
         "rank": 10,
-        "ticker": "688362.SH",
-        "code": "688362",
-        "name": "甬矽电子",
-        "sw2": "半导体",
-        "score": 126,
+        "ticker": "600259.SH",
+        "code": "600259",
+        "name": "中稀有色",
+        "sw2": "小金属",
+        "score": 96,
         "thr": 133,
-        "excess": -7,
+        "excess": -37,
         "passed": false,
-        "close_raw": 44.67,
-        "r20_pct": 20.11,
-        "amt_yi": 16.35,
-        "sweet_lo": 43.78,
-        "sweet_hi": 46.01,
-        "ban_cap_pct": 5,
-        "ban_px": 46.9,
+        "close_raw": 58.52,
+        "r20_pct": -5.84,
+        "amt_yi": 12.56,
+        "sweet_lo": 57.35,
+        "sweet_hi": 60.86,
+        "ban_cap_pct": 8,
+        "ban_px": 63.2,
         "breakdown": {
           "R1_us": -30,
           "R2_wash": 16,
           "R3_lead3": 14,
-          "R4_pol": 8,
+          "R4_pol": 0,
           "R5_pos": 17,
-          "R6_20cm": 18,
+          "R6_20cm": 0,
           "R7_bt": 9,
-          "R8_dual": 14,
-          "R9_cap": 10,
+          "R8_dual": 20,
+          "R9_cap": 0,
           "R10_pen": 0
         },
+        "orig_rank": 10,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 10,
         "notices_7d": [
           {
-            "date": "2026-11-25",
-            "type": "归还募集资金",
-            "title": "甬矽电子:关于归还临时补充流动资金的募集资金的公告"
+            "date": "2026-12-01",
+            "type": "股东大会决议公告",
+            "title": "中稀有色:中稀有色金属股份有限公司2026年第三次临时股东会决议公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "股权转让",
+            "title": "中稀有色:中稀有色金属股份有限公司关于公开挂牌转让参股公司股权的公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "法律意见书",
+            "title": "中稀有色:广东连越律师事务所关于中稀有色金属股份有限公司2026年第三次临时股东会的法律意见书"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "高管人员任职变动",
+            "title": "中稀有色:中稀有色金属股份有限公司第九届董事会2026年第十二次会议决议公告"
           }
-        ]
+        ],
+        "zsxq_tags": []
       }
     ],
     "S2": [
       {
         "rank": 1,
-        "ticker": "301413.SZ",
-        "code": "301413",
-        "name": "安培龙",
-        "sw2": "通用设备",
-        "score": 100,
+        "ticker": "002708.SZ",
+        "code": "002708",
+        "name": "光洋股份",
+        "sw2": "汽车零部件",
+        "score": 92,
         "thr": 91,
-        "excess": 9,
+        "excess": 1,
         "passed": true,
-        "close_raw": 106.49,
-        "r20_pct": 43.52,
-        "amt_yi": 24.53,
-        "sweet_lo": 104.36,
-        "sweet_hi": 109.68,
+        "close_raw": 30.12,
+        "r20_pct": 59.53,
+        "amt_yi": 37.05,
+        "sweet_lo": 29.52,
+        "sweet_hi": 31.02,
         "ban_cap_pct": 5,
-        "ban_px": 111.81,
+        "ban_px": 31.63,
         "breakdown": {
           "W_pts": 10,
           "R2_brk": 10,
+          "R3_ign": 6,
+          "R5_chip": 6,
+          "Crd": 0,
+          "Clx": 0
+        },
+        "orig_rank": 1,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 1,
+        "notices_7d": [
+          {
+            "date": "2026-11-26",
+            "type": "股票交易异常波动",
+            "title": "光洋股份:股票交易异常波动公告"
+          }
+        ],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 2,
+        "ticker": "300369.SZ",
+        "code": "300369",
+        "name": "绿盟科技",
+        "sw2": "软件开发",
+        "score": 91,
+        "thr": 91,
+        "excess": 0,
+        "passed": true,
+        "close_raw": 12.2,
+        "r20_pct": 18.79,
+        "amt_yi": 23.42,
+        "sweet_lo": 11.96,
+        "sweet_hi": 12.57,
+        "ban_cap_pct": 5,
+        "ban_px": 12.81,
+        "breakdown": {
+          "W_pts": 5,
+          "R2_brk": 6,
           "R3_ign": 10,
           "R5_chip": 10,
           "Crd": 0,
           "Clx": 0
         },
+        "orig_rank": 2,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 2,
+        "notices_7d": [],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 3,
+        "ticker": "300829.SZ",
+        "code": "300829",
+        "name": "金丹科技",
+        "sw2": "化学制品",
+        "score": 89,
+        "thr": 91,
+        "excess": -2,
+        "passed": false,
+        "close_raw": 38.16,
+        "r20_pct": 66.64,
+        "amt_yi": 16.18,
+        "sweet_lo": 37.4,
+        "sweet_hi": 39.3,
+        "ban_cap_pct": 5,
+        "ban_px": 40.07,
+        "breakdown": {
+          "W_pts": 10,
+          "R2_brk": 6,
+          "R3_ign": 3,
+          "R5_chip": 10,
+          "Crd": 0,
+          "Clx": 0
+        },
+        "orig_rank": 3,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 3,
+        "notices_7d": [],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 4,
+        "ticker": "605488.SH",
+        "code": "605488",
+        "name": "福莱新材",
+        "sw2": "塑料",
+        "score": 87,
+        "thr": 91,
+        "excess": -4,
+        "passed": false,
+        "close_raw": 55.53,
+        "r20_pct": 36.37,
+        "amt_yi": 32.11,
+        "sweet_lo": 54.42,
+        "sweet_hi": 57.2,
+        "ban_cap_pct": 5,
+        "ban_px": 58.31,
+        "breakdown": {
+          "W_pts": 10,
+          "R2_brk": 7,
+          "R3_ign": 0,
+          "R5_chip": 10,
+          "Crd": 0,
+          "Clx": 0
+        },
+        "orig_rank": 4,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 4,
         "notices_7d": [
           {
-            "date": "2026-11-26",
+            "date": "2026-11-30",
+            "type": "签订协议",
+            "title": "福莱新材:福莱新材关于开立募集资金专户并签署募集资金四方监管协议暨注销部分募集资金专户的公告"
+          },
+          {
+            "date": "2026-11-30",
+            "type": "关联交易",
+            "title": "福莱新材:福莱新材关于新增2026年度日常关联交易预计的公告"
+          },
+          {
+            "date": "2026-11-30",
+            "type": "保荐/核查意见",
+            "title": "福莱新材:申万宏源证券承销保荐有限责任公司关于浙江福莱新材料股份有限公司使用信用证、外汇及自有资金等方式支付募投项目部分款项并以募集资金等额置换的核查意见"
+          },
+          {
+            "date": "2026-11-30",
+            "type": "股权转让",
+            "title": "福莱新材:福莱新材关于转让子公司部分股权暨关联交易的公告"
+          },
+          {
+            "date": "2026-11-30",
             "type": "董事会决议公告",
-            "title": "安培龙:第四届董事会第二十一次会议决议公告"
+            "title": "福莱新材:福莱新材第三届董事会第三十九次会议决议公告"
           },
           {
-            "date": "2026-11-26",
-            "type": "其他",
-            "title": "安培龙:关于2027年度开展套期保值金融衍生品业务的可行性报告"
-          },
-          {
-            "date": "2026-11-26",
-            "type": "其他",
-            "title": "安培龙:关于董事、高级管理人员薪酬方案的公告"
-          },
-          {
-            "date": "2026-11-26",
-            "type": "投资理财",
-            "title": "安培龙:关于2027年度使用闲置自有资金购买理财产品的公告"
-          },
-          {
-            "date": "2026-11-26",
+            "date": "2026-11-30",
             "type": "保荐/核查意见",
-            "title": "安培龙:华泰联合证券有限责任公司关于深圳安培龙科技股份有限公司2027年度向银行等金融机构申请综合授信额度及担保暨关联交易的核查意见"
+            "title": "福莱新材:申万宏源证券承销保荐有限责任公司关于浙江福莱新材料股份有限公司新增2026年度日常关联交易预计的核查意见"
           },
           {
-            "date": "2026-11-26",
-            "type": "保荐/核查意见",
-            "title": "安培龙:华泰联合证券有限责任公司关于深圳安培龙科技股份有限公司2027年度使用闲置自有资金购买理财产品的核查意见"
-          },
-          {
-            "date": "2026-11-26",
-            "type": "借贷",
-            "title": "安培龙:关于2027年度向银行等金融机构申请综合授信额度及担保暨关联交易的公告"
-          },
-          {
-            "date": "2026-11-26",
-            "type": "保荐/核查意见",
-            "title": "安培龙:华泰联合证券有限责任公司关于深圳安培龙科技股份有限公司2027年度开展金融衍生品业务的核查意见"
-          },
-          {
-            "date": "2026-11-26",
-            "type": "其他",
-            "title": "安培龙:关于2027年度开展套期保值金融衍生品业务的公告"
-          },
-          {
-            "date": "2026-11-26",
-            "type": "保荐/核查意见",
-            "title": "安培龙:华泰联合证券有限责任公司关于深圳安培龙科技股份有限公司使用自有资金支付募投项目部分款项及发行费用并以募集资金等额置换的核查意见"
-          },
-          {
-            "date": "2026-11-26",
+            "date": "2026-11-30",
             "type": "募集资金使用情况报告",
-            "title": "安培龙:关于使用自有资金支付募投项目部分款项及发行费用并以募集资金等额置换的公告"
+            "title": "福莱新材:福莱新材关于使用信用证、外汇及自有资金等方式支付募投项目部分款项并以募集资金等额置换的公告"
           },
           {
-            "date": "2026-11-26",
-            "type": "召开股东大会通知",
-            "title": "安培龙:关于召开2026年第四次临时股东会的通知"
+            "date": "2026-11-30",
+            "type": "保荐/核查意见",
+            "title": "福莱新材:申万宏源证券承销保荐有限责任公司关于浙江福莱新材料股份有限公司转让子公司部分股权暨关联交易的核查意见"
+          },
+          {
+            "date": "2026-11-25",
+            "type": "投资理财",
+            "title": "福莱新材:福莱新材关于部分闲置募集资金购买理财产品到期赎回并继续购买理财产品的公告"
           },
           {
             "date": "2026-11-25",
             "type": "股票交易异常波动",
-            "title": "安培龙:关于股票交易异常波动的公告"
+            "title": "福莱新材:福莱新材关于股票交易异常波动的公告"
           }
-        ]
+        ],
+        "zsxq_tags": []
       },
       {
-        "rank": 2,
+        "rank": 5,
+        "ticker": "301251.SZ",
+        "code": "301251",
+        "name": "威尔高",
+        "sw2": "元件",
+        "score": 87,
+        "thr": 91,
+        "excess": -4,
+        "passed": false,
+        "close_raw": 52.01,
+        "r20_pct": 4.84,
+        "amt_yi": 9.86,
+        "sweet_lo": 50.97,
+        "sweet_hi": 53.57,
+        "ban_cap_pct": 5,
+        "ban_px": 54.61,
+        "breakdown": {
+          "W_pts": 10,
+          "R2_brk": 0,
+          "R3_ign": 3,
+          "R5_chip": 14,
+          "Crd": 0,
+          "Clx": 0
+        },
+        "orig_rank": 5,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 5,
+        "notices_7d": [],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 6,
         "ticker": "301313.SZ",
         "code": "301313",
         "name": "凡拓数创",
         "sw2": "数字媒体",
-        "score": 100,
+        "score": 87,
         "thr": 91,
-        "excess": 9,
-        "passed": true,
-        "close_raw": 96.11,
-        "r20_pct": 53.8,
-        "amt_yi": 35.78,
-        "sweet_lo": 94.19,
-        "sweet_hi": 98.99,
+        "excess": -4,
+        "passed": false,
+        "close_raw": 88.36,
+        "r20_pct": 47.27,
+        "amt_yi": 32.28,
+        "sweet_lo": 86.59,
+        "sweet_hi": 91.01,
         "ban_cap_pct": 5,
-        "ban_px": 100.92,
+        "ban_px": 92.78,
         "breakdown": {
           "W_pts": 10,
-          "R2_brk": 10,
-          "R3_ign": 10,
+          "R2_brk": 7,
+          "R3_ign": 0,
           "R5_chip": 10,
           "Crd": 0,
           "Clx": 0
         },
+        "orig_rank": 6,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 6,
         "notices_7d": [
+          {
+            "date": "2026-12-01",
+            "type": "董事会决议公告",
+            "title": "凡拓数创:第四届董事会第二十九次会议决议公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "关联交易",
+            "title": "凡拓数创:关于增加2026年度日常性关联交易预计额度及2027年度日常性关联交易预计的公告"
+          },
           {
             "date": "2026-11-25",
             "type": "专项说明/独立意见",
@@ -769,694 +1389,38 @@
             "type": "股票交易异常波动",
             "title": "凡拓数创:关于公司股票交易异常波动的公告"
           }
-        ]
-      },
-      {
-        "rank": 3,
-        "ticker": "688507.SH",
-        "code": "688507",
-        "name": "索辰科技",
-        "sw2": "软件开发",
-        "score": 94,
-        "thr": 91,
-        "excess": 3,
-        "passed": true,
-        "close_raw": 205.92,
-        "r20_pct": 35.63,
-        "amt_yi": 27.47,
-        "sweet_lo": 201.8,
-        "sweet_hi": 212.1,
-        "ban_cap_pct": 5,
-        "ban_px": 216.22,
-        "breakdown": {
-          "W_pts": 10,
-          "R2_brk": 4,
-          "R3_ign": 10,
-          "R5_chip": 10,
-          "Crd": 0,
-          "Clx": 0
-        },
-        "notices_7d": []
-      },
-      {
-        "rank": 4,
-        "ticker": "300324.SZ",
-        "code": "300324",
-        "name": "旋极信息",
-        "sw2": "计算机设备",
-        "score": 91,
-        "thr": 91,
-        "excess": 0,
-        "passed": true,
-        "close_raw": 6.7,
-        "r20_pct": 111.36,
-        "amt_yi": 41.7,
-        "sweet_lo": 6.57,
-        "sweet_hi": 6.9,
-        "ban_cap_pct": 5,
-        "ban_px": 7.03,
-        "breakdown": {
-          "W_pts": 5,
-          "R2_brk": 10,
-          "R3_ign": 10,
-          "R5_chip": 6,
-          "Crd": 0,
-          "Clx": 0
-        },
-        "notices_7d": [
-          {
-            "date": "2026-11-30",
-            "type": "股票交易异常波动",
-            "title": "旋极信息:股票交易异常波动的公告"
-          }
-        ]
-      },
-      {
-        "rank": 5,
-        "ticker": "300556.SZ",
-        "code": "300556",
-        "name": "丝路视觉",
-        "sw2": "软件开发",
-        "score": 91,
-        "thr": 91,
-        "excess": 0,
-        "passed": true,
-        "close_raw": 25.16,
-        "r20_pct": 28.96,
-        "amt_yi": 9.12,
-        "sweet_lo": 24.66,
-        "sweet_hi": 25.91,
-        "ban_cap_pct": 5,
-        "ban_px": 26.42,
-        "breakdown": {
-          "W_pts": 5,
-          "R2_brk": 10,
-          "R3_ign": 10,
-          "R5_chip": 6,
-          "Crd": 0,
-          "Clx": 0
-        },
-        "notices_7d": []
-      },
-      {
-        "rank": 6,
-        "ticker": "688343.SH",
-        "code": "688343",
-        "name": "云天励飞-U",
-        "sw2": "IT服务Ⅱ",
-        "score": 90,
-        "thr": 91,
-        "excess": -1,
-        "passed": false,
-        "close_raw": 56.65,
-        "r20_pct": 26.59,
-        "amt_yi": 11.63,
-        "sweet_lo": 55.52,
-        "sweet_hi": 58.35,
-        "ban_cap_pct": 5,
-        "ban_px": 59.48,
-        "breakdown": {
-          "W_pts": 10,
-          "R2_brk": 0,
-          "R3_ign": 10,
-          "R5_chip": 10,
-          "Crd": 0,
-          "Clx": 0
-        },
-        "notices_7d": [
-          {
-            "date": "2026-11-27",
-            "type": "借贷",
-            "title": "云天励飞:关于取得金融机构股份回购专项贷款承诺函的公告"
-          },
-          {
-            "date": "2026-11-26",
-            "type": "回购预案",
-            "title": "云天励飞:关于以集中竞价交易方式回购公司股份方案的公告"
-          },
-          {
-            "date": "2026-11-26",
-            "type": "公司注册资本变更",
-            "title": "云天励飞:关于变更公司注册资本、修订《公司章程》并办理工商变更登记的公告"
-          },
-          {
-            "date": "2026-11-26",
-            "type": "公司章程",
-            "title": "云天励飞:公司章程"
-          }
-        ]
+        ],
+        "zsxq_tags": []
       },
       {
         "rank": 7,
-        "ticker": "688535.SH",
-        "code": "688535",
-        "name": "华海诚科",
-        "sw2": "半导体",
-        "score": 90,
-        "thr": 91,
-        "excess": -1,
-        "passed": false,
-        "close_raw": 94.02,
-        "r20_pct": 34.89,
-        "amt_yi": 10.02,
-        "sweet_lo": 92.14,
-        "sweet_hi": 96.84,
-        "ban_cap_pct": 5,
-        "ban_px": 98.72,
-        "breakdown": {
-          "W_pts": 10,
-          "R2_brk": 0,
-          "R3_ign": 10,
-          "R5_chip": 10,
-          "Crd": 0,
-          "Clx": 0
-        },
-        "notices_7d": []
-      },
-      {
-        "rank": 8,
-        "ticker": "688729.SH",
-        "code": "688729",
-        "name": "屹唐股份",
-        "sw2": "半导体",
-        "score": 90,
-        "thr": 91,
-        "excess": -1,
-        "passed": false,
-        "close_raw": 24.23,
-        "r20_pct": 32.48,
-        "amt_yi": 17.88,
-        "sweet_lo": 23.75,
-        "sweet_hi": 24.96,
-        "ban_cap_pct": 5,
-        "ban_px": 25.44,
-        "breakdown": {
-          "W_pts": 10,
-          "R2_brk": 0,
-          "R3_ign": 10,
-          "R5_chip": 10,
-          "Crd": 0,
-          "Clx": 0
-        },
-        "notices_7d": [
-          {
-            "date": "2026-11-30",
-            "type": "关联交易",
-            "title": "屹唐股份:关于2027年度日常关联交易预计的公告"
-          },
-          {
-            "date": "2026-11-30",
-            "type": "召开股东大会通知",
-            "title": "屹唐股份:关于召开2026年第一次临时股东会的通知"
-          },
-          {
-            "date": "2026-11-30",
-            "type": "独立董事提名人声明",
-            "title": "屹唐股份:独立董事提名人声明与承诺(高蔚卿)"
-          },
-          {
-            "date": "2026-11-30",
-            "type": "独立董事提名人声明",
-            "title": "屹唐股份:独立董事提名人声明与承诺(谢贵久)"
-          },
-          {
-            "date": "2026-11-30",
-            "type": "保荐/核查意见",
-            "title": "屹唐股份:国泰海通证券股份有限公司关于北京屹唐半导体科技股份有限公司2027年度日常关联交易预计的核查意见"
-          },
-          {
-            "date": "2026-11-30",
-            "type": "独立董事候选人声明",
-            "title": "屹唐股份:独立董事候选人声明与承诺(刘亭立)"
-          },
-          {
-            "date": "2026-11-30",
-            "type": "高管人员任职变动",
-            "title": "屹唐股份:关于董事会换届选举的公告"
-          },
-          {
-            "date": "2026-11-30",
-            "type": "独立董事候选人声明",
-            "title": "屹唐股份:独立董事候选人声明与承诺(高蔚卿)"
-          },
-          {
-            "date": "2026-11-30",
-            "type": "专项说明/独立意见",
-            "title": "屹唐股份:关于公司第三届董事会董事候选人任职资格的审核意见"
-          },
-          {
-            "date": "2026-11-30",
-            "type": "独立董事候选人声明",
-            "title": "屹唐股份:独立董事候选人声明与承诺(谢贵久)"
-          },
-          {
-            "date": "2026-11-30",
-            "type": "独立董事提名人声明",
-            "title": "屹唐股份:独立董事提名人声明与承诺(刘亭立)"
-          }
-        ]
-      },
-      {
-        "rank": 9,
-        "ticker": "688203.SH",
-        "code": "688203",
-        "name": "海正生材",
-        "sw2": "塑料",
-        "score": 90,
-        "thr": 91,
-        "excess": -1,
-        "passed": false,
-        "close_raw": 18.86,
-        "r20_pct": 43.2,
-        "amt_yi": 3.46,
-        "sweet_lo": 18.48,
-        "sweet_hi": 19.43,
-        "ban_cap_pct": 5,
-        "ban_px": 19.8,
-        "breakdown": {
-          "W_pts": 10,
-          "R2_brk": 0,
-          "R3_ign": 10,
-          "R5_chip": 10,
-          "Crd": 0,
-          "Clx": 0
-        },
-        "notices_7d": []
-      },
-      {
-        "rank": 10,
-        "ticker": "688783.SH",
-        "code": "688783",
-        "name": "西安奕材-U",
-        "sw2": "半导体",
-        "score": 90,
-        "thr": 91,
-        "excess": -1,
-        "passed": false,
-        "close_raw": 17.62,
-        "r20_pct": 15.92,
-        "amt_yi": 34.35,
-        "sweet_lo": 17.27,
-        "sweet_hi": 18.15,
-        "ban_cap_pct": 5,
-        "ban_px": 18.5,
-        "breakdown": {
-          "W_pts": 10,
-          "R2_brk": 0,
-          "R3_ign": 10,
-          "R5_chip": 10,
-          "Crd": 0,
-          "Clx": 0
-        },
-        "notices_7d": [
-          {
-            "date": "2026-11-30",
-            "type": "募集资金使用情况报告",
-            "title": "西安奕材:关于注销募集资金理财产品专用结算账户的公告"
-          },
-          {
-            "date": "2026-11-30",
-            "type": "回购进展情况",
-            "title": "西安奕材:关于回购股份事项前十大股东和前十大无限售条件股东持股情况的公告"
-          },
-          {
-            "date": "2026-11-26",
-            "type": "董事会决议公告",
-            "title": "西安奕材:第二届董事会第五次会议决议公告"
-          },
-          {
-            "date": "2026-11-26",
-            "type": "回购预案",
-            "title": "西安奕材:关于以集中竞价方式回购公司股份方案的公告"
-          }
-        ]
-      }
-    ],
-    "S3": [
-      {
-        "rank": 1,
-        "ticker": "301391.SZ",
-        "code": "301391",
-        "name": "卡莱特",
-        "sw2": "计算机设备",
-        "score": 116,
-        "thr": 118,
-        "excess": -2,
-        "passed": false,
-        "close_raw": 82.56,
-        "r20_pct": 145.2,
-        "amt_yi": 11.62,
-        "sweet_lo": 80.91,
-        "sweet_hi": 85.04,
-        "ban_cap_pct": 5,
-        "ban_px": 86.69,
-        "breakdown": {
-          "R1_cyc": 10,
-          "R2_sw2": 12,
-          "R3_vw": 8,
-          "R4_lead": 12,
-          "R7_chip": 8,
-          "R8_el": 4,
-          "R9_crd": 0,
-          "Sec_G5": 12
-        },
-        "notices_7d": [
-          {
-            "date": "2026-11-30",
-            "type": "股票交易异常波动",
-            "title": "卡莱特:关于股票交易严重异常波动公告"
-          },
-          {
-            "date": "2026-11-23",
-            "type": "募集资金使用情况报告",
-            "title": "卡莱特:关于注销部分募集资金专户的公告"
-          }
-        ]
-      },
-      {
-        "rank": 2,
-        "ticker": "688636.SH",
-        "code": "688636",
-        "name": "智明达",
-        "sw2": "军工电子Ⅱ",
-        "score": 110,
-        "thr": 118,
-        "excess": -8,
-        "passed": false,
-        "close_raw": 21.67,
-        "r20_pct": 13.75,
-        "amt_yi": 3.86,
-        "sweet_lo": 21.24,
-        "sweet_hi": 22.32,
-        "ban_cap_pct": 5,
-        "ban_px": 22.75,
-        "breakdown": {
-          "R1_cyc": 4,
-          "R2_sw2": 12,
-          "R3_vw": 0,
-          "R4_lead": 12,
-          "R7_chip": 8,
-          "R8_el": 12,
-          "R9_crd": 0,
-          "Sec_G5": 12
-        },
-        "notices_7d": []
-      },
-      {
-        "rank": 3,
-        "ticker": "688629.SH",
-        "code": "688629",
-        "name": "XD华丰科",
-        "sw2": "军工电子Ⅱ",
-        "score": 109,
-        "thr": 118,
-        "excess": -9,
-        "passed": false,
-        "close_raw": 133.2,
-        "r20_pct": 103.39,
-        "amt_yi": 50.31,
-        "sweet_lo": 130.54,
-        "sweet_hi": 137.2,
-        "ban_cap_pct": 5,
-        "ban_px": 139.86,
-        "breakdown": {
-          "R1_cyc": 4,
-          "R2_sw2": 12,
-          "R3_vw": 3,
-          "R4_lead": 12,
-          "R7_chip": 8,
-          "R8_el": 8,
-          "R9_crd": 0,
-          "Sec_G5": 12
-        },
-        "notices_7d": [
-          {
-            "date": "2026-11-25",
-            "type": "分配方案实施",
-            "title": "华丰科技:2026年第三季度权益分派实施公告"
-          }
-        ]
-      },
-      {
-        "rank": 4,
-        "ticker": "300508.SZ",
-        "code": "300508",
-        "name": "维宏股份",
-        "sw2": "计算机设备",
-        "score": 106,
-        "thr": 118,
-        "excess": -12,
-        "passed": false,
-        "close_raw": 49.26,
-        "r20_pct": 12.16,
-        "amt_yi": 7.18,
-        "sweet_lo": 48.27,
-        "sweet_hi": 50.74,
-        "ban_cap_pct": 5,
-        "ban_px": 51.72,
-        "breakdown": {
-          "R1_cyc": 7,
-          "R2_sw2": 9,
-          "R3_vw": 8,
-          "R4_lead": 12,
-          "R7_chip": 4,
-          "R8_el": 4,
-          "R9_crd": 0,
-          "Sec_G5": 12
-        },
-        "notices_7d": [
-          {
-            "date": "2026-11-25",
-            "type": "股票交易异常波动",
-            "title": "维宏股份:股票交易异常波动公告"
-          },
-          {
-            "date": "2026-11-23",
-            "type": "高管人员任职变动",
-            "title": "维宏股份:关于公司董事辞职的公告"
-          }
-        ]
-      },
-      {
-        "rank": 5,
-        "ticker": "300324.SZ",
-        "code": "300324",
-        "name": "旋极信息",
-        "sw2": "计算机设备",
-        "score": 102,
-        "thr": 118,
-        "excess": -16,
-        "passed": false,
-        "close_raw": 6.7,
-        "r20_pct": 111.36,
-        "amt_yi": 41.7,
-        "sweet_lo": 6.57,
-        "sweet_hi": 6.9,
-        "ban_cap_pct": 5,
-        "ban_px": 7.03,
-        "breakdown": {
-          "R1_cyc": 0,
-          "R2_sw2": 12,
-          "R3_vw": 8,
-          "R4_lead": 12,
-          "R7_chip": 4,
-          "R8_el": 4,
-          "R9_crd": 0,
-          "Sec_G5": 12
-        },
-        "notices_7d": [
-          {
-            "date": "2026-11-30",
-            "type": "股票交易异常波动",
-            "title": "旋极信息:股票交易异常波动的公告"
-          }
-        ]
-      },
-      {
-        "rank": 6,
-        "ticker": "300790.SZ",
-        "code": "300790",
-        "name": "宇瞳光学",
-        "sw2": "计算机设备",
-        "score": 102,
-        "thr": 118,
-        "excess": -16,
-        "passed": false,
-        "close_raw": 15.26,
-        "r20_pct": -5.8,
-        "amt_yi": 4.06,
-        "sweet_lo": 14.95,
-        "sweet_hi": 15.87,
-        "ban_cap_pct": 8,
-        "ban_px": 16.48,
-        "breakdown": {
-          "R1_cyc": 4,
-          "R2_sw2": -4,
-          "R3_vw": 0,
-          "R4_lead": 12,
-          "R7_chip": 12,
-          "R8_el": 16,
-          "R9_crd": 0,
-          "Sec_G5": 12
-        },
-        "notices_7d": [
-          {
-            "date": "2026-11-25",
-            "type": "签订协议",
-            "title": "宇瞳光学:关于签订募集资金三方监管协议的公告"
-          },
-          {
-            "date": "2026-11-25",
-            "type": "保荐/核查意见",
-            "title": "宇瞳光学:关于东莞市宇瞳光学科技股份有限公司向特定对象发行股票发行过程和认购对象合规性的报告"
-          },
-          {
-            "date": "2026-11-25",
-            "type": "法律意见书",
-            "title": "宇瞳光学:关于东莞市宇瞳光学科技股份有限公司向特定对象发行股票发行过程和认购对象合规性的法律意见"
-          },
-          {
-            "date": "2026-11-25",
-            "type": "其他增发事项公告",
-            "title": "宇瞳光学:东莞市宇瞳光学科技股份有限公司向特定对象发行股票发行情况报告书"
-          },
-          {
-            "date": "2026-11-25",
-            "type": "员工持股计划",
-            "title": "宇瞳光学:关于2026年员工持股计划完成非交易过户的公告"
-          },
-          {
-            "date": "2026-11-25",
-            "type": "增发提示性公告",
-            "title": "宇瞳光学:关于向特定对象发行股票发行情况报告书披露的提示性公告"
-          },
-          {
-            "date": "2026-11-25",
-            "type": "保荐/核查意见",
-            "title": "宇瞳光学:验资报告(华兴验字[2026]25015340350号)"
-          }
-        ]
-      },
-      {
-        "rank": 7,
-        "ticker": "002197.SZ",
-        "code": "002197",
-        "name": "证通电子",
-        "sw2": "计算机设备",
-        "score": 100,
-        "thr": 118,
-        "excess": -18,
-        "passed": false,
-        "close_raw": 8.54,
-        "r20_pct": 55.27,
-        "amt_yi": 0.31,
-        "sweet_lo": 8.37,
-        "sweet_hi": 8.8,
-        "ban_cap_pct": 5,
-        "ban_px": 8.97,
-        "breakdown": {
-          "R1_cyc": 10,
-          "R2_sw2": 12,
-          "R3_vw": 0,
-          "R4_lead": 12,
-          "R7_chip": 4,
-          "R8_el": 0,
-          "R9_crd": 0,
-          "Sec_G5": 12
-        },
-        "notices_7d": [
-          {
-            "date": "2026-11-27",
-            "type": "股票交易异常波动",
-            "title": "证通电子:股票交易异常波动公告"
-          }
-        ]
-      },
-      {
-        "rank": 8,
-        "ticker": "688781.SH",
-        "code": "688781",
-        "name": "视涯科技-UW",
-        "sw2": "光学光电子",
-        "score": 100,
-        "thr": 118,
-        "excess": -18,
-        "passed": false,
-        "close_raw": 59.97,
-        "r20_pct": 29.55,
-        "amt_yi": 4.52,
-        "sweet_lo": 58.77,
-        "sweet_hi": 61.77,
-        "ban_cap_pct": 5,
-        "ban_px": 62.97,
-        "breakdown": {
-          "R1_cyc": 10,
-          "R2_sw2": 12,
-          "R3_vw": 8,
-          "R4_lead": 12,
-          "R7_chip": 4,
-          "R8_el": 4,
-          "R9_crd": 0,
-          "Sec_G5": 0
-        },
-        "notices_7d": []
-      },
-      {
-        "rank": 9,
-        "ticker": "300473.SZ",
-        "code": "300473",
-        "name": "德尔股份",
-        "sw2": "汽车零部件",
-        "score": 100,
-        "thr": 118,
-        "excess": -18,
-        "passed": false,
-        "close_raw": 55.62,
-        "r20_pct": 50.57,
-        "amt_yi": 11.39,
-        "sweet_lo": 54.51,
-        "sweet_hi": 57.29,
-        "ban_cap_pct": 5,
-        "ban_px": 58.4,
-        "breakdown": {
-          "R1_cyc": 10,
-          "R2_sw2": 12,
-          "R3_vw": 8,
-          "R4_lead": 12,
-          "R7_chip": 4,
-          "R8_el": 4,
-          "R9_crd": 0,
-          "Sec_G5": 0
-        },
-        "notices_7d": []
-      },
-      {
-        "rank": 10,
         "ticker": "300721.SZ",
         "code": "300721",
         "name": "怡达股份",
         "sw2": "化学制品",
-        "score": 99,
-        "thr": 118,
-        "excess": -19,
+        "score": 87,
+        "thr": 91,
+        "excess": -4,
         "passed": false,
-        "close_raw": 22.22,
-        "r20_pct": 44.94,
-        "amt_yi": 8.23,
-        "sweet_lo": 21.78,
-        "sweet_hi": 22.89,
+        "close_raw": 23.07,
+        "r20_pct": 52.28,
+        "amt_yi": 9.18,
+        "sweet_lo": 22.61,
+        "sweet_hi": 23.76,
         "ban_cap_pct": 5,
-        "ban_px": 23.33,
+        "ban_px": 24.22,
         "breakdown": {
-          "R1_cyc": 4,
-          "R2_sw2": 12,
-          "R3_vw": 3,
-          "R4_lead": 12,
-          "R7_chip": 12,
-          "R8_el": 16,
-          "R9_crd": 0,
-          "Sec_G5": -10
+          "W_pts": 10,
+          "R2_brk": 4,
+          "R3_ign": 3,
+          "R5_chip": 10,
+          "Crd": 0,
+          "Clx": 0
         },
+        "orig_rank": 7,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 7,
         "notices_7d": [
           {
             "date": "2026-11-27",
@@ -1493,8 +1457,548 @@
             "type": "创业板再融资募集说明书申报稿",
             "title": "1-1募集说明书(申报稿)(江苏怡达化学股份有限公司)"
           }
-        ]
+        ],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 8,
+        "ticker": "603078.SH",
+        "code": "603078",
+        "name": "江化微",
+        "sw2": "电子化学品Ⅱ",
+        "score": 86,
+        "thr": 91,
+        "excess": -5,
+        "passed": false,
+        "close_raw": 32.15,
+        "r20_pct": 51.22,
+        "amt_yi": 19.98,
+        "sweet_lo": 31.51,
+        "sweet_hi": 33.11,
+        "ban_cap_pct": 5,
+        "ban_px": 33.76,
+        "breakdown": {
+          "W_pts": 10,
+          "R2_brk": 4,
+          "R3_ign": 6,
+          "R5_chip": 6,
+          "Crd": 0,
+          "Clx": 0
+        },
+        "orig_rank": 8,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 8,
+        "notices_7d": [
+          {
+            "date": "2026-11-30",
+            "type": "股东大会资料",
+            "title": "江化微:江阴江化微电子材料股份有限公司2026年第五次临时股东会会议资料"
+          }
+        ],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 9,
+        "ticker": "688535.SH",
+        "code": "688535",
+        "name": "华海诚科",
+        "sw2": "半导体",
+        "score": 86,
+        "thr": 91,
+        "excess": -5,
+        "passed": false,
+        "close_raw": 98.6,
+        "r20_pct": 54.04,
+        "amt_yi": 26.74,
+        "sweet_lo": 96.63,
+        "sweet_hi": 101.56,
+        "ban_cap_pct": 5,
+        "ban_px": 103.53,
+        "breakdown": {
+          "W_pts": 10,
+          "R2_brk": 0,
+          "R3_ign": 6,
+          "R5_chip": 10,
+          "Crd": 0,
+          "Clx": 0
+        },
+        "orig_rank": 9,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 9,
+        "notices_7d": [
+          {
+            "date": "2026-12-01",
+            "type": "股票交易异常波动",
+            "title": "华海诚科:江苏华海诚科新材料股份有限公司股票交易异常波动公告"
+          }
+        ],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 10,
+        "ticker": "600186.SH",
+        "code": "600186",
+        "name": "莲花控股",
+        "sw2": "调味发酵品Ⅱ",
+        "score": 86,
+        "thr": 91,
+        "excess": -5,
+        "passed": false,
+        "close_raw": 11.23,
+        "r20_pct": 36.62,
+        "amt_yi": 50.82,
+        "sweet_lo": 11.01,
+        "sweet_hi": 11.57,
+        "ban_cap_pct": 5,
+        "ban_px": 11.79,
+        "breakdown": {
+          "W_pts": 10,
+          "R2_brk": 0,
+          "R3_ign": 6,
+          "R5_chip": 10,
+          "Crd": 0,
+          "Clx": 0
+        },
+        "orig_rank": 10,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 10,
+        "notices_7d": [
+          {
+            "date": "2026-12-01",
+            "type": "员工持股计划",
+            "title": "莲花控股:莲花控股股份有限公司关于2026年员工持股计划完成非交易过户的公告"
+          },
+          {
+            "date": "2026-11-30",
+            "type": "其他",
+            "title": "莲花控股:莲花控股股份有限公司关于服务器设备租赁业务相关进展情况的公告"
+          },
+          {
+            "date": "2026-11-26",
+            "type": "回购进展情况",
+            "title": "莲花控股:莲花控股股份有限公司关于以集中竞价交易方式回购公司股份的进展公告"
+          }
+        ],
+        "zsxq_tags": []
       }
-    ]
+    ],
+    "S3": [
+      {
+        "rank": 1,
+        "ticker": "688636.SH",
+        "code": "688636",
+        "name": "智明达",
+        "sw2": "军工电子Ⅱ",
+        "score": 113,
+        "thr": 118,
+        "excess": -5,
+        "passed": false,
+        "close_raw": 22.5,
+        "r20_pct": 23.97,
+        "amt_yi": 7.48,
+        "sweet_lo": 22.05,
+        "sweet_hi": 23.18,
+        "ban_cap_pct": 5,
+        "ban_px": 23.62,
+        "breakdown": {
+          "R1_cyc": 4,
+          "R2_sw2": 12,
+          "R3_vw": 3,
+          "R4_lead": 12,
+          "R7_chip": 8,
+          "R8_el": 12,
+          "R9_crd": 0,
+          "Sec_G5": 12
+        },
+        "orig_rank": 1,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 1,
+        "notices_7d": [
+          {
+            "date": "2026-12-01",
+            "type": "审计机构变更",
+            "title": "智明达:成都智明达电子股份有限公司关于审计机构变更项目质量复核合伙人的公告"
+          }
+        ],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 2,
+        "ticker": "688629.SH",
+        "code": "688629",
+        "name": "XD华丰科",
+        "sw2": "军工电子Ⅱ",
+        "score": 109,
+        "thr": 118,
+        "excess": -9,
+        "passed": false,
+        "close_raw": 131.1,
+        "r20_pct": 112.41,
+        "amt_yi": 59.07,
+        "sweet_lo": 128.48,
+        "sweet_hi": 135.03,
+        "ban_cap_pct": 5,
+        "ban_px": 137.66,
+        "breakdown": {
+          "R1_cyc": 4,
+          "R2_sw2": 12,
+          "R3_vw": 3,
+          "R4_lead": 12,
+          "R7_chip": 8,
+          "R8_el": 8,
+          "R9_crd": 0,
+          "Sec_G5": 12
+        },
+        "orig_rank": 2,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 2,
+        "notices_7d": [
+          {
+            "date": "2026-12-01",
+            "type": "股票交易异常波动",
+            "title": "华丰科技:四川华丰科技股份有限公司股票交易异常波动公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "管理办法/制度",
+            "title": "华丰科技:《证券投资管理制度》"
+          },
+          {
+            "date": "2026-11-25",
+            "type": "分配方案实施",
+            "title": "华丰科技:2026年第三季度权益分派实施公告"
+          }
+        ],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 3,
+        "ticker": "301391.SZ",
+        "code": "301391",
+        "name": "卡莱特",
+        "sw2": "计算机设备",
+        "score": 107,
+        "thr": 118,
+        "excess": -11,
+        "passed": false,
+        "close_raw": 72.2,
+        "r20_pct": 119.19,
+        "amt_yi": 11.57,
+        "sweet_lo": 70.76,
+        "sweet_hi": 74.37,
+        "ban_cap_pct": 5,
+        "ban_px": 75.81,
+        "breakdown": {
+          "R1_cyc": 7,
+          "R2_sw2": 12,
+          "R3_vw": 8,
+          "R4_lead": 12,
+          "R7_chip": 8,
+          "R8_el": 4,
+          "R9_crd": 0,
+          "Sec_G5": 6
+        },
+        "orig_rank": 3,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 3,
+        "notices_7d": [
+          {
+            "date": "2026-12-01",
+            "type": "股票交易异常波动",
+            "title": "卡莱特:关于股票交易异常波动公告"
+          },
+          {
+            "date": "2026-11-30",
+            "type": "股票交易异常波动",
+            "title": "卡莱特:关于股票交易严重异常波动公告"
+          }
+        ],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 4,
+        "ticker": "300652.SZ",
+        "code": "300652",
+        "name": "雷迪克",
+        "sw2": "汽车零部件",
+        "score": 104,
+        "thr": 118,
+        "excess": -14,
+        "passed": false,
+        "close_raw": 33.8,
+        "r20_pct": 28.81,
+        "amt_yi": 5.77,
+        "sweet_lo": 33.12,
+        "sweet_hi": 34.81,
+        "ban_cap_pct": 5,
+        "ban_px": 35.49,
+        "breakdown": {
+          "R1_cyc": 4,
+          "R2_sw2": 12,
+          "R3_vw": 8,
+          "R4_lead": 12,
+          "R7_chip": 8,
+          "R8_el": 4,
+          "R9_crd": 0,
+          "Sec_G5": 6
+        },
+        "orig_rank": 4,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 4,
+        "notices_7d": [],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 5,
+        "ticker": "300473.SZ",
+        "code": "300473",
+        "name": "德尔股份",
+        "sw2": "汽车零部件",
+        "score": 103,
+        "thr": 118,
+        "excess": -15,
+        "passed": false,
+        "close_raw": 53.02,
+        "r20_pct": 50.5,
+        "amt_yi": 7.76,
+        "sweet_lo": 51.96,
+        "sweet_hi": 54.61,
+        "ban_cap_pct": 5,
+        "ban_px": 55.67,
+        "breakdown": {
+          "R1_cyc": 7,
+          "R2_sw2": 12,
+          "R3_vw": 8,
+          "R4_lead": 12,
+          "R7_chip": 4,
+          "R8_el": 4,
+          "R9_crd": 0,
+          "Sec_G5": 6
+        },
+        "orig_rank": 5,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 5,
+        "notices_7d": [],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 6,
+        "ticker": "300324.SZ",
+        "code": "300324",
+        "name": "旋极信息",
+        "sw2": "计算机设备",
+        "score": 103,
+        "thr": 118,
+        "excess": -15,
+        "passed": false,
+        "close_raw": 5.91,
+        "r20_pct": 88.82,
+        "amt_yi": 31.23,
+        "sweet_lo": 5.79,
+        "sweet_hi": 6.09,
+        "ban_cap_pct": 5,
+        "ban_px": 6.21,
+        "breakdown": {
+          "R1_cyc": 7,
+          "R2_sw2": 12,
+          "R3_vw": 8,
+          "R4_lead": 12,
+          "R7_chip": 4,
+          "R8_el": 4,
+          "R9_crd": 0,
+          "Sec_G5": 6
+        },
+        "orig_rank": 6,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 6,
+        "notices_7d": [
+          {
+            "date": "2026-12-01",
+            "type": "借贷",
+            "title": "旋极信息:关于为全资子公司申请银行综合授信提供担保的公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "召开股东大会通知",
+            "title": "旋极信息:关于召开2026年第三次临时股东会的通知"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "董事会决议公告",
+            "title": "旋极信息:第六届董事会第十七次会议决议公告"
+          },
+          {
+            "date": "2026-11-30",
+            "type": "股票交易异常波动",
+            "title": "旋极信息:股票交易异常波动的公告"
+          }
+        ],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 7,
+        "ticker": "000700.SZ",
+        "code": "000700",
+        "name": "模塑科技",
+        "sw2": "汽车零部件",
+        "score": 102,
+        "thr": 118,
+        "excess": -16,
+        "passed": false,
+        "close_raw": 16.81,
+        "r20_pct": 28.32,
+        "amt_yi": 19.12,
+        "sweet_lo": 16.47,
+        "sweet_hi": 17.31,
+        "ban_cap_pct": 5,
+        "ban_px": 17.65,
+        "breakdown": {
+          "R1_cyc": 10,
+          "R2_sw2": 12,
+          "R3_vw": 8,
+          "R4_lead": 12,
+          "R7_chip": 4,
+          "R8_el": 0,
+          "R9_crd": 0,
+          "Sec_G5": 6
+        },
+        "orig_rank": 7,
+        "s5a_deadcat_filtered": true,
+        "s5a_reason": "老龙缩量回踩放量反包死猫跳(7至75日最大20日+65.9%,60日高点回撤-5.1%,放量1.70x破昨高,申万20日强度0.68)",
+        "eff_rank": null,
+        "notices_7d": [],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 8,
+        "ticker": "300726.SZ",
+        "code": "300726",
+        "name": "宏达电子",
+        "sw2": "军工电子Ⅱ",
+        "score": 102,
+        "thr": 118,
+        "excess": -16,
+        "passed": false,
+        "close_raw": 42.85,
+        "r20_pct": 12.73,
+        "amt_yi": 9.9,
+        "sweet_lo": 41.99,
+        "sweet_hi": 44.14,
+        "ban_cap_pct": 5,
+        "ban_px": 44.99,
+        "breakdown": {
+          "R1_cyc": 4,
+          "R2_sw2": 8,
+          "R3_vw": 0,
+          "R4_lead": 12,
+          "R7_chip": 4,
+          "R8_el": 12,
+          "R9_crd": 0,
+          "Sec_G5": 12
+        },
+        "orig_rank": 8,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 7,
+        "notices_7d": [
+          {
+            "date": "2026-11-27",
+            "type": "回购实施公告",
+            "title": "宏达电子:关于首次回购公司股份的公告"
+          }
+        ],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 9,
+        "ticker": "300893.SZ",
+        "code": "300893",
+        "name": "松原安全",
+        "sw2": "汽车零部件",
+        "score": 101,
+        "thr": 118,
+        "excess": -17,
+        "passed": false,
+        "close_raw": 17.13,
+        "r20_pct": 13.82,
+        "amt_yi": 3.94,
+        "sweet_lo": 16.79,
+        "sweet_hi": 17.64,
+        "ban_cap_pct": 5,
+        "ban_px": 17.99,
+        "breakdown": {
+          "R1_cyc": 4,
+          "R2_sw2": 9,
+          "R3_vw": 8,
+          "R4_lead": 12,
+          "R7_chip": 8,
+          "R8_el": 4,
+          "R9_crd": 0,
+          "Sec_G5": 6
+        },
+        "orig_rank": 9,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 8,
+        "notices_7d": [
+          {
+            "date": "2026-11-26",
+            "type": "回购实施公告",
+            "title": "松原安全:关于首次实施回购公司股份的公告"
+          }
+        ],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 10,
+        "ticker": "300480.SZ",
+        "code": "300480",
+        "name": "光力科技",
+        "sw2": "专用设备",
+        "score": 100,
+        "thr": 118,
+        "excess": -18,
+        "passed": false,
+        "close_raw": 26.82,
+        "r20_pct": 18.83,
+        "amt_yi": 3.6,
+        "sweet_lo": 26.28,
+        "sweet_hi": 27.62,
+        "ban_cap_pct": 5,
+        "ban_px": 28.16,
+        "breakdown": {
+          "R1_cyc": 4,
+          "R2_sw2": 8,
+          "R3_vw": 0,
+          "R4_lead": 12,
+          "R7_chip": 12,
+          "R8_el": 8,
+          "R9_crd": 0,
+          "Sec_G5": 6
+        },
+        "orig_rank": 10,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "eff_rank": 9,
+        "notices_7d": [
+          {
+            "date": "2026-11-26",
+            "type": "投资理财",
+            "title": "光力科技:光力科技股份有限公司关于部分闲置募集资金进行现金管理到期收回并继续进行现金管理的公告"
+          }
+        ],
+        "zsxq_tags": []
+      }
+    ],
+    "S4": []
   }
 }

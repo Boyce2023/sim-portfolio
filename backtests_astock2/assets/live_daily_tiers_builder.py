@@ -28,7 +28,7 @@ CACHE_2TO3 = os.path.join(SIM_DIR, "data", "2to3_premarket_cache.json")
 CACHE_3TO4 = os.path.join(SIM_DIR, "data", "3to4_premarket_cache.json")
 CACHE_4TO5 = os.path.join(SIM_DIR, "data", "4to5_premarket_cache.json")
 CACHE_HIGH_V51 = os.path.join(SIM_DIR, "data", "high_dragon_premarket_cache.json")
-KPL_5Y_PATH = os.path.join(SIM_DIR, "data", "kpl_plates_5y_2021_2026_complete.jsonl")
+KPL_5Y_PATH = os.path.join(SIM_DIR, "data", "kpl_plates_2018_2026_merged.jsonl")
 A_DAILY = os.path.join(SIM_DIR, "data", "cn_hk_price_db", "a_daily.parquet")
 
 
@@ -98,7 +98,7 @@ def build_extra_premarket_static(d1_date: str) -> dict:
     if (not os.path.exists(CACHE_3TO4)) or json.load(open(CACHE_3TO4)).get("d3_date") != d1_date:
         subprocess.run([sys.executable, os.path.join(scripts_dir, "fast_3to4_today.py"), "--build-cache"], check=False, timeout=45)
     if (not os.path.exists(CACHE_4TO5)) or json.load(open(CACHE_4TO5)).get("sig_date") != d1_date:
-        subprocess.run([sys.executable, os.path.join(BACKTESTS_DIR, "fast_4to5_today.py"), "--build-cache"], check=False, timeout=35)
+        subprocess.run([sys.executable, os.path.join(scripts_dir, "fast_4to5_today.py"), "--build-cache"], check=False, timeout=35)
     if (not os.path.exists(CACHE_HIGH_V51)) or json.load(open(CACHE_HIGH_V51)).get("as_of_d1") != d1_date:
         subprocess.run([sys.executable, os.path.join(scripts_dir, "fast_high_dragon_today.py"), "--build-cache"], check=False, timeout=45)
 
