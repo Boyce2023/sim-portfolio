@@ -23,17 +23,17 @@
   },
   "exit_mode": "MODE_A_ZERO_MECH_STOP",
   "as_of_date": "2026-12-02",
-  "generated_at": "2026-12-02 20:30:29 CST",
-  "morning_refresh": false,
+  "generated_at": "2026-12-03 08:35:48 CST",
+  "morning_refresh": true,
   "notify_sig_hash": "3afb1dc637481ed3",
-  "rss_mb": 1681.0,
+  "rss_mb": 1518.3,
   "feed_status": {
     "a_daily": {
       "status": "OK",
       "max_date": "2026-12-02",
       "n_stocks": 5303,
       "win_days": 620,
-      "lag_vs_today_days": 0,
+      "lag_vs_today_days": 1,
       "critical": false
     },
     "st_and_mv": {
@@ -68,7 +68,7 @@
     },
     "cninfo_notices": {
       "status": "OK",
-      "max_datetime": "2026-12-02 18:25:07",
+      "max_datetime": "2026-12-02 21:24:58",
       "critical": false
     },
     "community": {
@@ -92,20 +92,20 @@
       "status": "OK_3LAYER_ACTIVE",
       "flash_news": "OK_SINA724_3LAYER (max=2026-12-02 14:59:17, feed=OK_CACHED)",
       "flash_max": "2026-12-02 14:59:17",
-      "ir_qa_max": "2026-12-02 17:52:04",
-      "comm_max": "2026-12-02 17:00:00",
+      "ir_qa_max": "2026-12-02 18:37:47",
+      "comm_max": "2026-12-02 20:00:00",
       "critical": false
     },
     "us_baskets": {
       "status": "OK",
-      "max_date": "2026-12-01",
-      "lag_days": 1,
+      "max_date": "2026-12-02",
+      "lag_days": 0,
       "critical": false
     },
     "us_chains_s4": {
       "status": "OK",
-      "max_date": "2026-12-01",
-      "lag_days": 1,
+      "max_date": "2026-12-02",
+      "lag_days": 0,
       "critical": false
     },
     "s4_broker_indrep": {
@@ -116,8 +116,8 @@
     },
     "zsxq_shadow": {
       "status": "OK",
-      "hit_count": 5,
-      "from_cache": true,
+      "hit_count": 34,
+      "from_cache": false,
       "zero_weight": true,
       "critical": false
     }
@@ -172,7 +172,7 @@
       "g1c": false,
       "rebound_ok": true,
       "gate_open": false,
-      "n_eligible": 1662,
+      "n_eligible": 1661,
       "n_bare_passed": 6,
       "n_s5a_filtered": 0,
       "n_post_s5a_passed": 6
@@ -180,7 +180,7 @@
     "S3": {
       "g1b": false,
       "gate_open": false,
-      "n_eligible": 1662,
+      "n_eligible": 1661,
       "n_bare_passed": 0,
       "n_s5a_filtered": 0,
       "n_post_s5a_passed": 0
@@ -189,7 +189,7 @@
       "g1c": false,
       "gate_open": true,
       "role": "IDLE_FILLER",
-      "n_eligible": 0,
+      "n_eligible": 14,
       "n_bare_passed": 0
     }
   },
@@ -320,7 +320,7 @@
       "thr": 91,
       "gate_open": false,
       "cooldown_ok": true,
-      "n_eligible": 1662,
+      "n_eligible": 1661,
       "n_bare_passed": 6,
       "n_s5a_filtered_passed": 0,
       "n_s5a_filtered_all": 1,
@@ -403,7 +403,7 @@
       "thr": 118,
       "gate_open": false,
       "cooldown_ok": true,
-      "n_eligible": 1662,
+      "n_eligible": 1661,
       "n_bare_passed": 0,
       "n_s5a_filtered_passed": 0,
       "n_s5a_filtered_all": 1,
@@ -445,13 +445,27 @@
       "thr": 118,
       "gate_open": true,
       "cooldown_ok": true,
-      "n_eligible": 0,
+      "n_eligible": 14,
       "n_bare_passed": 0,
       "n_s5a_filtered_passed": 0,
       "n_s5a_filtered_all": 0,
       "n_passed": 0,
       "would_trigger_standalone": false,
-      "top1": null,
+      "top1": {
+        "code": "300088",
+        "ticker": "300088.SZ",
+        "name": "长信科技",
+        "score": 108,
+        "thr": 118,
+        "excess": -10,
+        "passed": false,
+        "close_raw": 5.26,
+        "r20_pct": -3.13,
+        "ban_cap_pct": 8,
+        "ban_px": 5.68,
+        "orig_rank": 1,
+        "s5a_deadcat_filtered": false
+      },
       "s5a_filtered_hits": [],
       "s5a_filtered_all_hits": [],
       "passed_top5": []
@@ -537,177 +551,947 @@
     "status": "OK",
     "ok": true,
     "zero_weight": true,
-    "from_cache": true,
+    "from_cache": false,
     "cache_age_sec": 0,
-    "updated_at": "2026-12-02 09:13:58 CST",
-    "as_of_date": "2026-12-01",
-    "cutoff": "2026-12-01 15:00",
-    "scrolls": 2,
-    "reached_cutoff": false,
-    "elapsed_sec": 3.6,
-    "topic_count": 20,
-    "saved_new_posts": 1,
-    "local_archive": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/v3_long_term_strategy/_live_cache/zsxq_daily_posts/2026-12-02.jsonl",
-    "mention_count": 14,
+    "updated_at": "2026-12-03 08:35:32 CST",
+    "as_of_date": "2026-12-02",
+    "cutoff": "2026-12-02 15:00",
+    "scrolls": 11,
+    "reached_cutoff": true,
+    "elapsed_sec": 15.58,
+    "topic_count": 205,
+    "saved_new_posts": 205,
+    "local_archive": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/v3_long_term_strategy/_live_cache/zsxq_daily_posts/2026-12-03.jsonl",
+    "mention_count": 314,
     "mentioned_codes": [
-      "002436",
-      "603296",
-      "688041",
-      "688141",
-      "688256",
-      "688347",
-      "688372",
-      "688629",
-      "688630",
-      "688702",
-      "688795",
-      "688801",
-      "688802",
-      "688981"
+      "000001",
+      "000034",
+      "000062",
+      "000158",
+      "000338",
+      "000409",
+      "000519",
+      "000526",
+      "000536",
+      "000544",
+      "000568",
+      "000591",
+      "000592",
+      "000596",
+      "000651",
+      "000682",
+      "000716",
+      "000721",
+      "000831",
+      "000858",
+      "000860",
+      "000901",
+      "000925",
+      "000933",
+      "000938",
+      "000951",
+      "000977",
+      "000988",
+      "001258",
+      "001268",
+      "001283",
+      "001400",
+      "002001",
+      "002015",
+      "002025",
+      "002026",
+      "002037",
+      "002045",
+      "002046",
+      "002065"
     ],
-    "hit_count": 5,
-    "ledger_added": 0,
+    "hit_count": 34,
+    "ledger_added": 34,
     "hits": [
+      {
+        "code": "000831",
+        "ticker": "000831.SZ",
+        "name": "中国稀土",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "供不应求"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      {
+        "code": "000933",
+        "ticker": "000933.SZ",
+        "name": "神火股份",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "减产"
+        ],
+        "topic_time": "2026-12-02 19:41",
+        "zero_weight": true
+      },
+      {
+        "code": "002371",
+        "ticker": "002371.SZ",
+        "name": "北方华创",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "交期拉长"
+        ],
+        "topic_time": "2026-12-02 22:24",
+        "zero_weight": true
+      },
       {
         "code": "002436",
         "ticker": "002436.SZ",
         "name": "兴森科技",
         "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
+          "ZSXQ_SUPPLY_SHOCK"
         ],
         "keywords": [
-          "涨价"
+          "紧缺"
         ],
-        "topic_time": "2026-12-02 08:48",
+        "topic_time": "2026-12-02 16:01",
         "zero_weight": true
       },
       {
-        "code": "688141",
-        "ticker": "688141.SH",
-        "name": "杰华特",
+        "code": "002579",
+        "ticker": "002579.SZ",
+        "name": "中京电子",
         "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
+          "ZSXQ_SUPPLY_SHOCK"
         ],
         "keywords": [
-          "涨价"
+          "紧缺"
         ],
-        "topic_time": "2026-12-02 08:48",
+        "topic_time": "2026-12-02 16:01",
         "zero_weight": true
       },
       {
-        "code": "688372",
-        "ticker": "688372.SH",
-        "name": "伟测科技",
+        "code": "002584",
+        "ticker": "002584.SZ",
+        "name": "西陇科学",
         "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
+          "ZSXQ_SUPPLY_SHOCK"
         ],
         "keywords": [
-          "涨价"
+          "卡脖子"
         ],
-        "topic_time": "2026-12-02 08:48",
+        "topic_time": "2026-12-02 19:31",
         "zero_weight": true
       },
       {
-        "code": "688629",
-        "ticker": "688629.SH",
-        "name": "华丰科技",
+        "code": "002916",
+        "ticker": "002916.SZ",
+        "name": "深南电路",
         "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
+          "ZSXQ_SUPPLY_SHOCK"
         ],
         "keywords": [
-          "涨价"
+          "紧缺"
         ],
-        "topic_time": "2026-12-02 08:48",
+        "topic_time": "2026-12-02 16:01",
         "zero_weight": true
       },
       {
-        "code": "688630",
-        "ticker": "688630.SH",
-        "name": "芯碁微装",
+        "code": "002930",
+        "ticker": "002930.SZ",
+        "name": "宏川智慧",
         "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      {
+        "code": "300024",
+        "ticker": "300024.SZ",
+        "name": "机器人",
+        "tags": [
+          "ZSXQ_PRICE_HIKE"
         ],
         "keywords": [
           "涨价"
         ],
-        "topic_time": "2026-12-02 08:48",
+        "topic_time": "2026-12-02 23:20",
+        "zero_weight": true
+      },
+      {
+        "code": "300657",
+        "ticker": "300657.SZ",
+        "name": "弘信电子",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 20:03",
+        "zero_weight": true
+      },
+      {
+        "code": "300895",
+        "ticker": "300895.SZ",
+        "name": "铜牛信息",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      {
+        "code": "300921",
+        "ticker": "300921.SZ",
+        "name": "南凌科技",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      {
+        "code": "301141",
+        "ticker": "301141.SZ",
+        "name": "中科磁业",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "供不应求"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      {
+        "code": "600126",
+        "ticker": "600126.SH",
+        "name": "杭钢股份",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      {
+        "code": "600183",
+        "ticker": "600183.SH",
+        "name": "生益科技",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      {
+        "code": "600188",
+        "ticker": "600188.SH",
+        "name": "兖矿能源",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "减产"
+        ],
+        "topic_time": "2026-12-02 19:41",
+        "zero_weight": true
+      },
+      {
+        "code": "600392",
+        "ticker": "600392.SH",
+        "name": "盛和资源",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "供不应求"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      {
+        "code": "600601",
+        "ticker": "600601.SH",
+        "name": "方正科技",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      {
+        "code": "600980",
+        "ticker": "600980.SH",
+        "name": "北矿科技",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "供不应求"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      {
+        "code": "600985",
+        "ticker": "600985.SH",
+        "name": "淮北矿业",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "减产"
+        ],
+        "topic_time": "2026-12-02 19:41",
+        "zero_weight": true
+      },
+      {
+        "code": "601088",
+        "ticker": "601088.SH",
+        "name": "中国神华",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "减产"
+        ],
+        "topic_time": "2026-12-02 19:41",
+        "zero_weight": true
+      },
+      {
+        "code": "601225",
+        "ticker": "601225.SH",
+        "name": "陕西煤业",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "减产"
+        ],
+        "topic_time": "2026-12-02 19:41",
+        "zero_weight": true
+      },
+      {
+        "code": "603011",
+        "ticker": "603011.SH",
+        "name": "合锻智能",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      {
+        "code": "603220",
+        "ticker": "603220.SH",
+        "name": "中贝通信",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      {
+        "code": "603256",
+        "ticker": "603256.SH",
+        "name": "宏和科技",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      {
+        "code": "603386",
+        "ticker": "603386.SH",
+        "name": "骏亚科技",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      {
+        "code": "603881",
+        "ticker": "603881.SH",
+        "name": "数据港",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      {
+        "code": "603887",
+        "ticker": "603887.SH",
+        "name": "城地香江",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      {
+        "code": "688020",
+        "ticker": "688020.SH",
+        "name": "方邦股份",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      {
+        "code": "688041",
+        "ticker": "688041.SH",
+        "name": "海光信息",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 23:21",
+        "zero_weight": true
+      },
+      {
+        "code": "688256",
+        "ticker": "688256.SH",
+        "name": "寒武纪",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 23:21",
+        "zero_weight": true
+      },
+      {
+        "code": "688519",
+        "ticker": "688519.SH",
+        "name": "南亚新材",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      {
+        "code": "688531",
+        "ticker": "688531.SH",
+        "name": "日联科技",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "缺货"
+        ],
+        "topic_time": "2026-12-02 19:27",
+        "zero_weight": true
+      },
+      {
+        "code": "688981",
+        "ticker": "688981.SH",
+        "name": "中芯国际",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 23:21",
         "zero_weight": true
       }
     ],
     "by_code": {
+      "000831": {
+        "code": "000831",
+        "ticker": "000831.SZ",
+        "name": "中国稀土",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "供不应求"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      "000933": {
+        "code": "000933",
+        "ticker": "000933.SZ",
+        "name": "神火股份",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "减产"
+        ],
+        "topic_time": "2026-12-02 19:41",
+        "zero_weight": true
+      },
+      "002371": {
+        "code": "002371",
+        "ticker": "002371.SZ",
+        "name": "北方华创",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "交期拉长"
+        ],
+        "topic_time": "2026-12-02 22:24",
+        "zero_weight": true
+      },
       "002436": {
         "code": "002436",
         "ticker": "002436.SZ",
         "name": "兴森科技",
         "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
+          "ZSXQ_SUPPLY_SHOCK"
         ],
         "keywords": [
-          "涨价"
+          "紧缺"
         ],
-        "topic_time": "2026-12-02 08:48",
+        "topic_time": "2026-12-02 16:01",
         "zero_weight": true
       },
-      "688141": {
-        "code": "688141",
-        "ticker": "688141.SH",
-        "name": "杰华特",
+      "002579": {
+        "code": "002579",
+        "ticker": "002579.SZ",
+        "name": "中京电子",
         "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
+          "ZSXQ_SUPPLY_SHOCK"
         ],
         "keywords": [
-          "涨价"
+          "紧缺"
         ],
-        "topic_time": "2026-12-02 08:48",
+        "topic_time": "2026-12-02 16:01",
         "zero_weight": true
       },
-      "688372": {
-        "code": "688372",
-        "ticker": "688372.SH",
-        "name": "伟测科技",
+      "002584": {
+        "code": "002584",
+        "ticker": "002584.SZ",
+        "name": "西陇科学",
         "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
+          "ZSXQ_SUPPLY_SHOCK"
         ],
         "keywords": [
-          "涨价"
+          "卡脖子"
         ],
-        "topic_time": "2026-12-02 08:48",
+        "topic_time": "2026-12-02 19:31",
         "zero_weight": true
       },
-      "688629": {
-        "code": "688629",
-        "ticker": "688629.SH",
-        "name": "华丰科技",
+      "002916": {
+        "code": "002916",
+        "ticker": "002916.SZ",
+        "name": "深南电路",
         "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
+          "ZSXQ_SUPPLY_SHOCK"
         ],
         "keywords": [
-          "涨价"
+          "紧缺"
         ],
-        "topic_time": "2026-12-02 08:48",
+        "topic_time": "2026-12-02 16:01",
         "zero_weight": true
       },
-      "688630": {
-        "code": "688630",
-        "ticker": "688630.SH",
-        "name": "芯碁微装",
+      "002930": {
+        "code": "002930",
+        "ticker": "002930.SZ",
+        "name": "宏川智慧",
         "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      "300024": {
+        "code": "300024",
+        "ticker": "300024.SZ",
+        "name": "机器人",
+        "tags": [
+          "ZSXQ_PRICE_HIKE"
         ],
         "keywords": [
           "涨价"
         ],
-        "topic_time": "2026-12-02 08:48",
+        "topic_time": "2026-12-02 23:20",
+        "zero_weight": true
+      },
+      "300657": {
+        "code": "300657",
+        "ticker": "300657.SZ",
+        "name": "弘信电子",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 20:03",
+        "zero_weight": true
+      },
+      "300895": {
+        "code": "300895",
+        "ticker": "300895.SZ",
+        "name": "铜牛信息",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      "300921": {
+        "code": "300921",
+        "ticker": "300921.SZ",
+        "name": "南凌科技",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      "301141": {
+        "code": "301141",
+        "ticker": "301141.SZ",
+        "name": "中科磁业",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "供不应求"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      "600126": {
+        "code": "600126",
+        "ticker": "600126.SH",
+        "name": "杭钢股份",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      "600183": {
+        "code": "600183",
+        "ticker": "600183.SH",
+        "name": "生益科技",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      "600188": {
+        "code": "600188",
+        "ticker": "600188.SH",
+        "name": "兖矿能源",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "减产"
+        ],
+        "topic_time": "2026-12-02 19:41",
+        "zero_weight": true
+      },
+      "600392": {
+        "code": "600392",
+        "ticker": "600392.SH",
+        "name": "盛和资源",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "供不应求"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      "600601": {
+        "code": "600601",
+        "ticker": "600601.SH",
+        "name": "方正科技",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      "600980": {
+        "code": "600980",
+        "ticker": "600980.SH",
+        "name": "北矿科技",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "供不应求"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      "600985": {
+        "code": "600985",
+        "ticker": "600985.SH",
+        "name": "淮北矿业",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "减产"
+        ],
+        "topic_time": "2026-12-02 19:41",
+        "zero_weight": true
+      },
+      "601088": {
+        "code": "601088",
+        "ticker": "601088.SH",
+        "name": "中国神华",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "减产"
+        ],
+        "topic_time": "2026-12-02 19:41",
+        "zero_weight": true
+      },
+      "601225": {
+        "code": "601225",
+        "ticker": "601225.SH",
+        "name": "陕西煤业",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "减产"
+        ],
+        "topic_time": "2026-12-02 19:41",
+        "zero_weight": true
+      },
+      "603011": {
+        "code": "603011",
+        "ticker": "603011.SH",
+        "name": "合锻智能",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      "603220": {
+        "code": "603220",
+        "ticker": "603220.SH",
+        "name": "中贝通信",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      "603256": {
+        "code": "603256",
+        "ticker": "603256.SH",
+        "name": "宏和科技",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      "603386": {
+        "code": "603386",
+        "ticker": "603386.SH",
+        "name": "骏亚科技",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      "603881": {
+        "code": "603881",
+        "ticker": "603881.SH",
+        "name": "数据港",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      "603887": {
+        "code": "603887",
+        "ticker": "603887.SH",
+        "name": "城地香江",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      "688020": {
+        "code": "688020",
+        "ticker": "688020.SH",
+        "name": "方邦股份",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      "688041": {
+        "code": "688041",
+        "ticker": "688041.SH",
+        "name": "海光信息",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 23:21",
+        "zero_weight": true
+      },
+      "688256": {
+        "code": "688256",
+        "ticker": "688256.SH",
+        "name": "寒武纪",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 23:21",
+        "zero_weight": true
+      },
+      "688519": {
+        "code": "688519",
+        "ticker": "688519.SH",
+        "name": "南亚新材",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 16:01",
+        "zero_weight": true
+      },
+      "688531": {
+        "code": "688531",
+        "ticker": "688531.SH",
+        "name": "日联科技",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "缺货"
+        ],
+        "topic_time": "2026-12-02 19:27",
+        "zero_weight": true
+      },
+      "688981": {
+        "code": "688981",
+        "ticker": "688981.SH",
+        "name": "中芯国际",
+        "tags": [
+          "ZSXQ_SUPPLY_SHOCK"
+        ],
+        "keywords": [
+          "紧缺"
+        ],
+        "topic_time": "2026-12-02 23:21",
         "zero_weight": true
       }
     }
@@ -865,27 +1649,12 @@
           {
             "date": "2026-12-01",
             "type": "增发预案",
-            "title": "沃格光电:江西沃格光电集团股份有限公司2026年度向特定对象发行A股股票预案"
-          },
-          {
-            "date": "2026-12-01",
-            "type": "员工持股计划",
-            "title": "沃格光电:江西沃格光电集团股份有限公司关于2025年员工持股计划首次授予部分第一个锁定期届满暨解锁条件成就的公告"
-          },
-          {
-            "date": "2026-12-01",
-            "type": "保荐/核查意见",
-            "title": "沃格光电:江西沃格光电集团股份有限公司前次募集资金使用情况鉴证报告"
-          },
-          {
-            "date": "2026-12-01",
-            "type": "高管人员任职变动",
-            "title": "沃格光电:江西沃格光电集团股份有限公司关于变更公司证券事务代表的公告"
-          },
-          {
-            "date": "2026-12-01",
-            "type": "增发预案",
             "title": "沃格光电:江西沃格光电集团股份有限公司第五届董事会第十一次会议决议公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "处罚",
+            "title": "沃格光电:江西沃格光电集团股份有限公司关于最近五年被证券监管部门和交易所处罚或采取监管措施情况的公告"
           },
           {
             "date": "2026-12-01",
@@ -909,13 +1678,43 @@
           },
           {
             "date": "2026-12-01",
-            "type": "公司注册资本变更",
-            "title": "沃格光电:江西沃格光电集团股份有限公司关于变更注册资本及修订《公司章程》的公告"
+            "type": "其他",
+            "title": "沃格光电:江西沃格光电集团股份有限公司2026年度向特定对象发行A股股票方案论证分析报告"
           },
           {
             "date": "2026-12-01",
-            "type": "其他",
-            "title": "沃格光电:江西沃格光电集团股份有限公司2026年度向特定对象发行A股股票方案论证分析报告"
+            "type": "增发预案",
+            "title": "沃格光电:江西沃格光电集团股份有限公司2026年度向特定对象发行A股股票预案"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "增发提示性公告",
+            "title": "沃格光电:江西沃格光电集团股份有限公司关于公司向特定对象发行A股股票预案披露的提示性公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "保荐/核查意见",
+            "title": "沃格光电:江西沃格光电集团股份有限公司前次募集资金使用情况鉴证报告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "获得补贴（资助）",
+            "title": "沃格光电:江西沃格光电集团股份有限公司关于本次向特定对象发行A股股票不存在直接或通过利益相关方向参与认购的投资者提供财务资助或补偿的公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "员工持股计划",
+            "title": "沃格光电:江西沃格光电集团股份有限公司关于2025年员工持股计划首次授予部分第一个锁定期届满暨解锁条件成就的公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "高管人员任职变动",
+            "title": "沃格光电:江西沃格光电集团股份有限公司关于变更公司证券事务代表的公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "公司注册资本变更",
+            "title": "沃格光电:江西沃格光电集团股份有限公司关于变更注册资本及修订《公司章程》的公告"
           },
           {
             "date": "2026-12-01",
@@ -931,21 +1730,6 @@
             "date": "2026-12-01",
             "type": "增发预案",
             "title": "沃格光电:江西沃格光电集团股份有限公司第五届董事会独立董事专门会议第二次会议决议"
-          },
-          {
-            "date": "2026-12-01",
-            "type": "获得补贴（资助）",
-            "title": "沃格光电:江西沃格光电集团股份有限公司关于本次向特定对象发行A股股票不存在直接或通过利益相关方向参与认购的投资者提供财务资助或补偿的公告"
-          },
-          {
-            "date": "2026-12-01",
-            "type": "增发提示性公告",
-            "title": "沃格光电:江西沃格光电集团股份有限公司关于公司向特定对象发行A股股票预案披露的提示性公告"
-          },
-          {
-            "date": "2026-12-01",
-            "type": "处罚",
-            "title": "沃格光电:江西沃格光电集团股份有限公司关于最近五年被证券监管部门和交易所处罚或采取监管措施情况的公告"
           }
         ],
         "zsxq_tags": []
@@ -1018,6 +1802,16 @@
         "s5a_reason": null,
         "eff_rank": 3,
         "notices_7d": [
+          {
+            "date": "2026-12-03",
+            "type": "诉讼仲裁",
+            "title": "联创电子:关于累计新增诉讼、仲裁情况的公告"
+          },
+          {
+            "date": "2026-12-03",
+            "type": "回购进展情况",
+            "title": "联创电子:关于回购控股子公司股权的进展公告"
+          },
           {
             "date": "2026-11-27",
             "type": "股份质押、冻结",
@@ -1096,13 +1890,13 @@
         "notices_7d": [
           {
             "date": "2026-12-01",
-            "type": "股东大会决议公告",
-            "title": "中国卫星:中国卫星2026年第一次临时股东会决议公告"
+            "type": "法律意见书",
+            "title": "中国卫星:中国卫星2026年第一次临时股东会法律意见书"
           },
           {
             "date": "2026-12-01",
-            "type": "法律意见书",
-            "title": "中国卫星:中国卫星2026年第一次临时股东会法律意见书"
+            "type": "股东大会决议公告",
+            "title": "中国卫星:中国卫星2026年第一次临时股东会决议公告"
           }
         ],
         "zsxq_tags": []
@@ -1177,6 +1971,11 @@
         "notices_7d": [
           {
             "date": "2026-11-27",
+            "type": "增发获准公告",
+            "title": "裕太微:关于2026年度向特定对象发行A股股票申请获得上海证券交易所审核通过的公告"
+          },
+          {
+            "date": "2026-11-27",
             "type": "科创板再融资问询与回复",
             "title": "7-1关于裕太微电子股份有限公司向特定对象发行股票的审核中心意见落实函的回复(裕太微电子股份有限公司)"
           },
@@ -1184,11 +1983,6 @@
             "date": "2026-11-27",
             "type": "科创板再融资问询与回复",
             "title": "7-2会计师关于审核中心意见落实函的回复(裕太微电子股份有限公司)"
-          },
-          {
-            "date": "2026-11-27",
-            "type": "增发获准公告",
-            "title": "裕太微:关于2026年度向特定对象发行A股股票申请获得上海证券交易所审核通过的公告"
           }
         ],
         "zsxq_tags": []
@@ -1645,7 +2439,13 @@
         "s5a_deadcat_filtered": false,
         "s5a_reason": null,
         "eff_rank": 2,
-        "notices_7d": [],
+        "notices_7d": [
+          {
+            "date": "2026-12-03",
+            "type": "股票交易异常波动",
+            "title": "绿盟科技:股票交易异常波动公告"
+          }
+        ],
         "zsxq_tags": []
       },
       {
@@ -1824,13 +2624,13 @@
         "notices_7d": [
           {
             "date": "2026-12-01",
-            "type": "回购报告书",
-            "title": "云天励飞:关于以集中竞价交易方式回购公司股份的回购报告书"
+            "type": "回购进展情况",
+            "title": "云天励飞:关于回购股份事项前十名股东和前十名无限售条件股东持股情况的公告"
           },
           {
             "date": "2026-12-01",
-            "type": "回购进展情况",
-            "title": "云天励飞:关于回购股份事项前十名股东和前十名无限售条件股东持股情况的公告"
+            "type": "回购报告书",
+            "title": "云天励飞:关于以集中竞价交易方式回购公司股份的回购报告书"
           },
           {
             "date": "2026-11-27",
@@ -1839,13 +2639,13 @@
           },
           {
             "date": "2026-11-26",
-            "type": "回购预案",
-            "title": "云天励飞:关于以集中竞价交易方式回购公司股份方案的公告"
+            "type": "公司注册资本变更",
+            "title": "云天励飞:关于变更公司注册资本、修订《公司章程》并办理工商变更登记的公告"
           },
           {
             "date": "2026-11-26",
-            "type": "公司注册资本变更",
-            "title": "云天励飞:关于变更公司注册资本、修订《公司章程》并办理工商变更登记的公告"
+            "type": "回购预案",
+            "title": "云天励飞:关于以集中竞价交易方式回购公司股份方案的公告"
           },
           {
             "date": "2026-11-26",
@@ -1962,6 +2762,11 @@
           },
           {
             "date": "2026-11-26",
+            "type": "召开股东大会通知",
+            "title": "安培龙:关于召开2026年第四次临时股东会的通知"
+          },
+          {
+            "date": "2026-11-26",
             "type": "董事会决议公告",
             "title": "安培龙:第四届董事会第二十一次会议决议公告"
           },
@@ -1983,17 +2788,17 @@
           {
             "date": "2026-11-26",
             "type": "保荐/核查意见",
-            "title": "安培龙:华泰联合证券有限责任公司关于深圳安培龙科技股份有限公司2027年度向银行等金融机构申请综合授信额度及担保暨关联交易的核查意见"
-          },
-          {
-            "date": "2026-11-26",
-            "type": "保荐/核查意见",
             "title": "安培龙:华泰联合证券有限责任公司关于深圳安培龙科技股份有限公司2027年度使用闲置自有资金购买理财产品的核查意见"
           },
           {
             "date": "2026-11-26",
             "type": "借贷",
             "title": "安培龙:关于2027年度向银行等金融机构申请综合授信额度及担保暨关联交易的公告"
+          },
+          {
+            "date": "2026-11-26",
+            "type": "保荐/核查意见",
+            "title": "安培龙:华泰联合证券有限责任公司关于深圳安培龙科技股份有限公司2027年度向银行等金融机构申请综合授信额度及担保暨关联交易的核查意见"
           },
           {
             "date": "2026-11-26",
@@ -2014,11 +2819,6 @@
             "date": "2026-11-26",
             "type": "募集资金使用情况报告",
             "title": "安培龙:关于使用自有资金支付募投项目部分款项及发行费用并以募集资金等额置换的公告"
-          },
-          {
-            "date": "2026-11-26",
-            "type": "召开股东大会通知",
-            "title": "安培龙:关于召开2026年第四次临时股东会的通知"
           },
           {
             "date": "2026-11-25",
@@ -2062,6 +2862,11 @@
         "s5a_reason": null,
         "eff_rank": 1,
         "notices_7d": [
+          {
+            "date": "2026-12-03",
+            "type": "回购进展情况",
+            "title": "卡莱特:关于股份回购进展情况的公告"
+          },
           {
             "date": "2026-12-01",
             "type": "股票交易异常波动",
@@ -2182,13 +2987,13 @@
           },
           {
             "date": "2026-12-01",
-            "type": "召开股东大会通知",
-            "title": "旋极信息:关于召开2026年第三次临时股东会的通知"
+            "type": "董事会决议公告",
+            "title": "旋极信息:第六届董事会第十七次会议决议公告"
           },
           {
             "date": "2026-12-01",
-            "type": "董事会决议公告",
-            "title": "旋极信息:第六届董事会第十七次会议决议公告"
+            "type": "召开股东大会通知",
+            "title": "旋极信息:关于召开2026年第三次临时股东会的通知"
           },
           {
             "date": "2026-11-30",
@@ -2384,6 +3189,11 @@
         "eff_rank": 9,
         "notices_7d": [
           {
+            "date": "2026-12-03",
+            "type": "其它风险提示公告",
+            "title": "智明达:成都智明达电子股份有限公司关于股票交易风险提示性公告"
+          },
+          {
             "date": "2026-12-02",
             "type": "股票交易异常波动",
             "title": "智明达:成都智明达电子股份有限公司股票交易异常波动公告"
@@ -2455,29 +3265,645 @@
           },
           {
             "date": "2026-11-27",
-            "type": "募集资金使用情况报告",
-            "title": "肇民科技:关于使用承兑汇票、信用证、外汇及自有资金等方式支付募投项目部分款项并以募集资金等额置换的公告"
-          },
-          {
-            "date": "2026-11-27",
             "type": "保荐/核查意见",
             "title": "肇民科技:中信证券股份有限公司关于上海肇民新材料科技股份有限公司首次公开发行股票募投项目结项的核查意见"
           },
           {
             "date": "2026-11-27",
-            "type": "募集资金使用情况报告",
-            "title": "肇民科技:关于使用募集资金置换预先投入募投项目及已支付发行费用的自筹资金的公告"
+            "type": "保荐/核查意见",
+            "title": "肇民科技:中信证券股份有限公司关于上海肇民新材料科技股份有限公司使用募集资金置换预先投入募投项目及已支付发行费用的自筹资金的核查意见"
           },
           {
             "date": "2026-11-27",
-            "type": "保荐/核查意见",
-            "title": "肇民科技:中信证券股份有限公司关于上海肇民新材料科技股份有限公司使用募集资金置换预先投入募投项目及已支付发行费用的自筹资金的核查意见"
+            "type": "募集资金使用情况报告",
+            "title": "肇民科技:关于使用承兑汇票、信用证、外汇及自有资金等方式支付募投项目部分款项并以募集资金等额置换的公告"
+          },
+          {
+            "date": "2026-11-27",
+            "type": "募集资金使用情况报告",
+            "title": "肇民科技:关于使用募集资金置换预先投入募投项目及已支付发行费用的自筹资金的公告"
           }
         ],
         "zsxq_tags": []
       }
     ],
-    "S4": []
+    "S4": [
+      {
+        "rank": 1,
+        "ticker": "300088.SZ",
+        "code": "300088",
+        "name": "长信科技",
+        "sw2": "光学光电子",
+        "score": 108,
+        "thr": 118,
+        "excess": -10,
+        "passed": false,
+        "close_raw": 5.26,
+        "r20_pct": -3.13,
+        "amt_yi": 4.22,
+        "sweet_lo": 5.15,
+        "sweet_hi": 5.47,
+        "ban_cap_pct": 8,
+        "ban_px": 5.68,
+        "breakdown": {
+          "US_sc20": 4,
+          "US_ex20": 8,
+          "US_sc60": 0,
+          "Inst3L": 12,
+          "S2_str": 8,
+          "Crowd_NF": 17,
+          "Ignite": 3,
+          "Trend20": 2,
+          "Pos120": 4,
+          "Climax_Sh5": 0,
+          "Br_Cov": 0,
+          "us_cid": 4
+        },
+        "orig_rank": 1,
+        "eff_rank": 1,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "notices_7d": [
+          {
+            "date": "2026-11-30",
+            "type": "股权激励进展公告",
+            "title": "长信科技:关于2024年限制性股票激励计划第二个归属期归属条件未成就暨作废对应限制性股票的公告"
+          },
+          {
+            "date": "2026-11-30",
+            "type": "董事会决议公告",
+            "title": "长信科技:第八届董事会第四次会议决议公告"
+          },
+          {
+            "date": "2026-11-30",
+            "type": "股权激励进展公告",
+            "title": "长信科技:关于作废2024年限制性股票激励计划部分已授予但尚未归属的限制性股票的公告"
+          },
+          {
+            "date": "2026-11-30",
+            "type": "股权激励行权价（数量）调整",
+            "title": "长信科技:关于调整公司2024年限制性股票激励计划股票授予价格的公告"
+          },
+          {
+            "date": "2026-11-30",
+            "type": "专项说明/独立意见",
+            "title": "长信科技:董事会薪酬与考核委员会关于2024年限制性股票激励计划相关事项的核查意见"
+          },
+          {
+            "date": "2026-11-30",
+            "type": "股权激励进展公告",
+            "title": "长信科技:关于2024年限制性股票激励计划第一个归属期归属条件成就的公告"
+          },
+          {
+            "date": "2026-11-30",
+            "type": "法律意见书",
+            "title": "长信科技:安徽承义律师事务所关于芜湖长信科技股份有限公司2024年限制性股票激励计划调整授予价格、作废部分限制性股票、第一个归属期归属条件成就暨第二个归属期归属条件未成就事项的法律意见书"
+          },
+          {
+            "date": "2026-11-27",
+            "type": "高管人员任职变动",
+            "title": "长信科技:第八届董事会第三次会议决议公告"
+          },
+          {
+            "date": "2026-11-27",
+            "type": "高管人员任职变动",
+            "title": "长信科技:关于改选第八届董事会薪酬与考核委员会委员的公告"
+          },
+          {
+            "date": "2026-11-27",
+            "type": "投资设立公司",
+            "title": "长信科技:关于与专业机构共同投资设立基金暨关联交易的公告"
+          }
+        ],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 2,
+        "ticker": "603773.SH",
+        "code": "603773",
+        "name": "沃格光电",
+        "sw2": "光学光电子",
+        "score": 107,
+        "thr": 118,
+        "excess": -11,
+        "passed": false,
+        "close_raw": 56.28,
+        "r20_pct": -1.52,
+        "amt_yi": 8.38,
+        "sweet_lo": 55.15,
+        "sweet_hi": 58.53,
+        "ban_cap_pct": 8,
+        "ban_px": 60.78,
+        "breakdown": {
+          "US_sc20": 4,
+          "US_ex20": 8,
+          "US_sc60": 0,
+          "Inst3L": 12,
+          "S2_str": 8,
+          "Crowd_NF": 12,
+          "Ignite": 7,
+          "Trend20": 2,
+          "Pos120": 4,
+          "Climax_Sh5": 0,
+          "Br_Cov": 0,
+          "us_cid": 4
+        },
+        "orig_rank": 2,
+        "eff_rank": 2,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "notices_7d": [
+          {
+            "date": "2026-12-02",
+            "type": "其他",
+            "title": "沃格光电:江西沃格光电集团股份有限公司关于召开2026年第三季度业绩说明会的公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "公司章程",
+            "title": "沃格光电:江西沃格光电集团股份有限公司章程(2026年12月)"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "增发预案",
+            "title": "沃格光电:江西沃格光电集团股份有限公司第五届董事会第十一次会议决议公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "处罚",
+            "title": "沃格光电:江西沃格光电集团股份有限公司关于最近五年被证券监管部门和交易所处罚或采取监管措施情况的公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "募集资金使用情况报告",
+            "title": "沃格光电:江西沃格光电集团股份有限公司前次募集资金使用情况报告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "其他",
+            "title": "沃格光电:江西沃格光电集团股份有限公司未来三年(2026年-2028年)股东*回报规划"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "专项说明/独立意见",
+            "title": "沃格光电:江西沃格光电集团股份有限公司董事会审计委员会关于公司向特定对象发行A股股票相关事项的书面审核意见"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "召开股东大会通知",
+            "title": "沃格光电:江西沃格光电集团股份有限公司关于召开2026年第一次临时股东会的通知"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "其他",
+            "title": "沃格光电:江西沃格光电集团股份有限公司2026年度向特定对象发行A股股票方案论证分析报告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "增发预案",
+            "title": "沃格光电:江西沃格光电集团股份有限公司2026年度向特定对象发行A股股票预案"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "增发提示性公告",
+            "title": "沃格光电:江西沃格光电集团股份有限公司关于公司向特定对象发行A股股票预案披露的提示性公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "保荐/核查意见",
+            "title": "沃格光电:江西沃格光电集团股份有限公司前次募集资金使用情况鉴证报告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "获得补贴（资助）",
+            "title": "沃格光电:江西沃格光电集团股份有限公司关于本次向特定对象发行A股股票不存在直接或通过利益相关方向参与认购的投资者提供财务资助或补偿的公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "员工持股计划",
+            "title": "沃格光电:江西沃格光电集团股份有限公司关于2025年员工持股计划首次授予部分第一个锁定期届满暨解锁条件成就的公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "高管人员任职变动",
+            "title": "沃格光电:江西沃格光电集团股份有限公司关于变更公司证券事务代表的公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "公司注册资本变更",
+            "title": "沃格光电:江西沃格光电集团股份有限公司关于变更注册资本及修订《公司章程》的公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "其他",
+            "title": "沃格光电:江西沃格光电集团股份有限公司关于向特定对象发行A股股票摊薄即期回报的风险提示、填补措施及相关主体承诺的公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "其他",
+            "title": "沃格光电:江西沃格光电集团股份有限公司2026年度向特定对象发行A股股票募集资金使用可行性分析报告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "增发预案",
+            "title": "沃格光电:江西沃格光电集团股份有限公司第五届董事会独立董事专门会议第二次会议决议"
+          }
+        ],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 3,
+        "ticker": "600552.SH",
+        "code": "600552",
+        "name": "凯盛科技",
+        "sw2": "光学光电子",
+        "score": 105,
+        "thr": 118,
+        "excess": -13,
+        "passed": false,
+        "close_raw": 12.22,
+        "r20_pct": -3.78,
+        "amt_yi": 4.21,
+        "sweet_lo": 11.98,
+        "sweet_hi": 12.71,
+        "ban_cap_pct": 8,
+        "ban_px": 13.2,
+        "breakdown": {
+          "US_sc20": 4,
+          "US_ex20": 8,
+          "US_sc60": 0,
+          "Inst3L": 12,
+          "S2_str": 8,
+          "Crowd_NF": 17,
+          "Ignite": 0,
+          "Trend20": 2,
+          "Pos120": 4,
+          "Climax_Sh5": 0,
+          "Br_Cov": 0,
+          "us_cid": 4
+        },
+        "orig_rank": 3,
+        "eff_rank": 3,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "notices_7d": [
+          {
+            "date": "2026-12-03",
+            "type": "股东大会资料",
+            "title": "凯盛科技:凯盛科技股份有限公司2026年第二次临时股东会上网会议资料"
+          },
+          {
+            "date": "2026-12-02",
+            "type": "提供/对外担保公告",
+            "title": "凯盛科技:凯盛科技股份有限公司关于为子公司提供续担保的公告"
+          },
+          {
+            "date": "2026-12-02",
+            "type": "董事会决议公告",
+            "title": "凯盛科技:凯盛科技股份有限公司第九届董事会第十三次会议决议公告"
+          },
+          {
+            "date": "2026-12-02",
+            "type": "召开股东大会通知",
+            "title": "凯盛科技:凯盛科技股份有限公司关于召开2026年第二次临时股东会的通知"
+          }
+        ],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 4,
+        "ticker": "600707.SH",
+        "code": "600707",
+        "name": "彩虹股份",
+        "sw2": "光学光电子",
+        "score": 105,
+        "thr": 118,
+        "excess": -13,
+        "passed": false,
+        "close_raw": 6.72,
+        "r20_pct": -4.27,
+        "amt_yi": 3.17,
+        "sweet_lo": 6.59,
+        "sweet_hi": 6.99,
+        "ban_cap_pct": 8,
+        "ban_px": 7.26,
+        "breakdown": {
+          "US_sc20": 4,
+          "US_ex20": 8,
+          "US_sc60": 0,
+          "Inst3L": 12,
+          "S2_str": 8,
+          "Crowd_NF": 17,
+          "Ignite": 0,
+          "Trend20": 2,
+          "Pos120": 4,
+          "Climax_Sh5": 0,
+          "Br_Cov": 0,
+          "us_cid": 4
+        },
+        "orig_rank": 4,
+        "eff_rank": 4,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "notices_7d": [],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 5,
+        "ticker": "300489.SZ",
+        "code": "300489",
+        "name": "光智科技",
+        "sw2": "光学光电子",
+        "score": 100,
+        "thr": 118,
+        "excess": -18,
+        "passed": false,
+        "close_raw": 181.68,
+        "r20_pct": -4.53,
+        "amt_yi": 21.71,
+        "sweet_lo": 178.05,
+        "sweet_hi": 188.95,
+        "ban_cap_pct": 8,
+        "ban_px": 196.21,
+        "breakdown": {
+          "US_sc20": 4,
+          "US_ex20": 8,
+          "US_sc60": 0,
+          "Inst3L": 12,
+          "S2_str": 8,
+          "Crowd_NF": 12,
+          "Ignite": 0,
+          "Trend20": 2,
+          "Pos120": 4,
+          "Climax_Sh5": 0,
+          "Br_Cov": 0,
+          "us_cid": 4
+        },
+        "orig_rank": 5,
+        "eff_rank": 5,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "notices_7d": [],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 6,
+        "ticker": "301086.SZ",
+        "code": "301086",
+        "name": "鸿富瀚",
+        "sw2": "消费电子",
+        "score": 90,
+        "thr": 118,
+        "excess": -28,
+        "passed": false,
+        "close_raw": 109.24,
+        "r20_pct": -8.42,
+        "amt_yi": 4.97,
+        "sweet_lo": 107.06,
+        "sweet_hi": 113.61,
+        "ban_cap_pct": 8,
+        "ban_px": 117.98,
+        "breakdown": {
+          "US_sc20": 10,
+          "US_ex20": 8,
+          "US_sc60": 0,
+          "Inst3L": -12,
+          "S2_str": 8,
+          "Crowd_NF": 17,
+          "Ignite": 3,
+          "Trend20": 2,
+          "Pos120": 4,
+          "Climax_Sh5": 0,
+          "Br_Cov": 0,
+          "us_cid": 4
+        },
+        "orig_rank": 6,
+        "eff_rank": 6,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "notices_7d": [
+          {
+            "date": "2026-12-03",
+            "type": "借贷",
+            "title": "鸿富瀚:关于取得金融机构股票回购专项贷款承诺函的公告"
+          },
+          {
+            "date": "2026-12-03",
+            "type": "回购进展情况",
+            "title": "鸿富瀚:关于回购公司股份的进展公告"
+          },
+          {
+            "date": "2026-11-27",
+            "type": "回购进展情况",
+            "title": "鸿富瀚:回购股份事项前十名股东及前十名无限售条件股东持股情况的公告"
+          },
+          {
+            "date": "2026-11-27",
+            "type": "董事会决议公告",
+            "title": "鸿富瀚:第三届董事会第十二次会议决议公告"
+          },
+          {
+            "date": "2026-11-27",
+            "type": "回购预案",
+            "title": "鸿富瀚:回购公司股份方案的公告暨回购报告书"
+          },
+          {
+            "date": "2026-11-25",
+            "type": "高管人员任职变动",
+            "title": "鸿富瀚:第三届董事会第十一次会议决议公告"
+          },
+          {
+            "date": "2026-11-25",
+            "type": "签订协议",
+            "title": "鸿富瀚:关于开立募集资金专户并签署四方监管协议的公告"
+          },
+          {
+            "date": "2026-11-25",
+            "type": "高管人员任职变动",
+            "title": "鸿富瀚:关于变更公司财务总监的公告"
+          },
+          {
+            "date": "2026-11-25",
+            "type": "募集资金使用情况报告",
+            "title": "鸿富瀚:关于使用自有资金支付募投项目部分款项并以募集资金等额置换的公告"
+          },
+          {
+            "date": "2026-11-25",
+            "type": "回购预案",
+            "title": "鸿富瀚:关于控股股东、实际控制人、董事长兼总经理提议公司回购股份的公告"
+          },
+          {
+            "date": "2026-11-25",
+            "type": "保荐/核查意见",
+            "title": "鸿富瀚:中信建投证券股份有限公司关于深圳市鸿富瀚科技股份有限公司使用自有资金支付募投项目部分款项并以募集资金等额置换的核查意见"
+          }
+        ],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 7,
+        "ticker": "688260.SH",
+        "code": "688260",
+        "name": "昀冢科技",
+        "sw2": "消费电子",
+        "score": 90,
+        "thr": 118,
+        "excess": -28,
+        "passed": false,
+        "close_raw": 66.2,
+        "r20_pct": -2.24,
+        "amt_yi": 11.02,
+        "sweet_lo": 64.88,
+        "sweet_hi": 68.85,
+        "ban_cap_pct": 8,
+        "ban_px": 71.5,
+        "breakdown": {
+          "US_sc20": 4,
+          "US_ex20": 8,
+          "US_sc60": 0,
+          "Inst3L": -12,
+          "S2_str": 8,
+          "Crowd_NF": 12,
+          "Ignite": 10,
+          "Trend20": 2,
+          "Pos120": 4,
+          "Climax_Sh5": 0,
+          "Br_Cov": 4,
+          "us_cid": 4
+        },
+        "orig_rank": 7,
+        "eff_rank": 7,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "notices_7d": [],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 8,
+        "ticker": "300679.SZ",
+        "code": "300679",
+        "name": "电连技术",
+        "sw2": "消费电子",
+        "score": 87,
+        "thr": 118,
+        "excess": -31,
+        "passed": false,
+        "close_raw": 32.97,
+        "r20_pct": -7.88,
+        "amt_yi": 3.71,
+        "sweet_lo": 32.31,
+        "sweet_hi": 34.29,
+        "ban_cap_pct": 8,
+        "ban_px": 35.61,
+        "breakdown": {
+          "US_sc20": 10,
+          "US_ex20": 8,
+          "US_sc60": 0,
+          "Inst3L": -12,
+          "S2_str": 8,
+          "Crowd_NF": 17,
+          "Ignite": 0,
+          "Trend20": 2,
+          "Pos120": 4,
+          "Climax_Sh5": 0,
+          "Br_Cov": 0,
+          "us_cid": 4
+        },
+        "orig_rank": 8,
+        "eff_rank": 8,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "notices_7d": [
+          {
+            "date": "2026-11-27",
+            "type": "签订协议",
+            "title": "电连技术:关于签署合伙协议之补充协议暨合伙企业进展的公告"
+          },
+          {
+            "date": "2026-11-26",
+            "type": "股本变动",
+            "title": "电连技术:关于回购股份结果暨股份变动的公告"
+          }
+        ],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 9,
+        "ticker": "301189.SZ",
+        "code": "301189",
+        "name": "奥尼电子",
+        "sw2": "消费电子",
+        "score": 86,
+        "thr": 118,
+        "excess": -32,
+        "passed": false,
+        "close_raw": 46.9,
+        "r20_pct": -3.34,
+        "amt_yi": 3.81,
+        "sweet_lo": 45.96,
+        "sweet_hi": 48.78,
+        "ban_cap_pct": 8,
+        "ban_px": 50.65,
+        "breakdown": {
+          "US_sc20": 4,
+          "US_ex20": 8,
+          "US_sc60": 0,
+          "Inst3L": -12,
+          "S2_str": 8,
+          "Crowd_NF": 12,
+          "Ignite": 10,
+          "Trend20": 2,
+          "Pos120": 4,
+          "Climax_Sh5": 0,
+          "Br_Cov": 0,
+          "us_cid": 4
+        },
+        "orig_rank": 9,
+        "eff_rank": 9,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "notices_7d": [],
+        "zsxq_tags": []
+      },
+      {
+        "rank": 10,
+        "ticker": "002402.SZ",
+        "code": "002402",
+        "name": "和而泰",
+        "sw2": "消费电子",
+        "score": 84,
+        "thr": 118,
+        "excess": -34,
+        "passed": false,
+        "close_raw": 15.67,
+        "r20_pct": -3.27,
+        "amt_yi": 4.69,
+        "sweet_lo": 15.36,
+        "sweet_hi": 16.3,
+        "ban_cap_pct": 8,
+        "ban_px": 16.92,
+        "breakdown": {
+          "US_sc20": 4,
+          "US_ex20": 8,
+          "US_sc60": 0,
+          "Inst3L": -12,
+          "S2_str": 8,
+          "Crowd_NF": 17,
+          "Ignite": 3,
+          "Trend20": 2,
+          "Pos120": 4,
+          "Climax_Sh5": 0,
+          "Br_Cov": 0,
+          "us_cid": 4
+        },
+        "orig_rank": 10,
+        "eff_rank": 10,
+        "s5a_deadcat_filtered": false,
+        "s5a_reason": null,
+        "notices_7d": [],
+        "zsxq_tags": []
+      }
+    ]
   },
   "handoff_for_0925": {
     "schema_version": "1.0",
