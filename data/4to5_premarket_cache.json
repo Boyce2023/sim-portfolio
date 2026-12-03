@@ -1,6 +1,6 @@
 {
   "schema_v": 2,
-  "built_at": "2026-12-02 15:50:32",
+  "built_at": "2026-12-02 21:30:21",
   "sig_date": "2026-12-02",
   "buy_date": "2026-12-03",
   "patched_today": false,
@@ -23,12 +23,12 @@
       "reg_hits": [],
       "d4_blown_pm": false,
       "f47_reb_zt_r10": 0.1,
-      "d4_mkt_nuke_cnt": 0,
+      "d4_mkt_nuke_cnt": 1,
       "mkt_max_board_prev": 6,
       "plate_3b_cnt": 0,
-      "f_d4_quant_sell": 0,
+      "f_d4_quant_sell": 1,
       "f52_d4_inst_sell": 0,
-      "lhb_inst_net_yi": 0.0,
+      "lhb_inst_net_yi": 0.6676,
       "f50_d4_top_yz_new_buy": false,
       "f51_d4_lh_cnt": 0,
       "open_board_count": 1,
@@ -44,15 +44,15 @@
       "is_post_holiday_or_mon_pit": false,
       "b4_rival_cnt": 2,
       "is_sole_4b": false,
-      "static_score": 90,
+      "static_score": 82,
       "breakdown": {
         "f49_chip": 3,
         "f58_headroom": 6,
         "status_lead": -5,
         "rival_open": -5,
         "left_gene": 0,
-        "lhb_seat": 0,
-        "theme_calendar": -9
+        "lhb_seat": -5,
+        "theme_calendar": -12
       },
       "hr_est": 0.3561,
       "static_gate": "pass"
@@ -67,14 +67,20 @@
       "real_free_mcap": 49.82,
       "sig_date": "2026-12-02",
       "buy_date": "2026-12-03",
-      "has_tox_strict": false,
-      "has_tox_notice": false,
-      "tox_hits": [],
-      "has_stock_reg": false,
-      "reg_hits": [],
+      "has_tox_strict": true,
+      "has_tox_notice": true,
+      "tox_hits": [
+        "2026-12-02 17:57 天创股份:关于股票交易风险提示公告",
+        "2026-12-02 18:00 天创股份:关于股票交易风险提示公告"
+      ],
+      "has_stock_reg": true,
+      "reg_hits": [
+        "2026-12-02 17:57 天创股份:关于股票交易风险提示公告",
+        "2026-12-02 18:00 天创股份:关于股票交易风险提示公告"
+      ],
       "d4_blown_pm": false,
       "f47_reb_zt_r10": 0.1,
-      "d4_mkt_nuke_cnt": 0,
+      "d4_mkt_nuke_cnt": 1,
       "mkt_max_board_prev": 6,
       "plate_3b_cnt": 0,
       "f_d4_quant_sell": 0,
@@ -95,21 +101,13 @@
       "is_post_holiday_or_mon_pit": false,
       "b4_rival_cnt": 2,
       "is_sole_4b": false,
-      "static_score": 99,
-      "breakdown": {
-        "f49_chip": 3,
-        "f58_headroom": 6,
-        "status_lead": -5,
-        "rival_open": -5,
-        "left_gene": 3,
-        "lhb_seat": 0,
-        "theme_calendar": -3
-      },
-      "hr_est": 0.296,
-      "static_gate": "pass"
+      "static_score": -999,
+      "breakdown": {},
+      "hr_est": 0.0,
+      "static_gate": "fail_tox_notice"
     }
   ],
   "f47_reb_zt_r10": 0.1,
-  "d4_mkt_nuke_cnt": 0,
-  "build_time_sec": 2.596
+  "d4_mkt_nuke_cnt": 1,
+  "build_time_sec": 6.193
 }

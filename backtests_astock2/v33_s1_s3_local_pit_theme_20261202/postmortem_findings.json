@@ -1,0 +1,21 @@
+{
+  "kpl_only_vs_kpl_ir": {
+    "finding": "KPL_ONLY consistently outperformed KPL+IR across S1, S3, and S4.",
+    "evidence_s1_is_nearpass": "kpl_only Dual Unified rk<=2 wr40=65.6% m40=+9.36%; THM rescued wr40=57.1% m40=+8.25% vs kpl_ir wr40=43.6% m40=+2.93%.",
+    "root_cause": "IR Q&A mentions include company denials/negatives (e.g. Facebook/元宇宙/燃料电池), creating non-binding catch-all concept links."
+  },
+  "s1_theme_no_go": {
+    "t1a_stale_tag_trap": "Naive union/in20 rescue without live daily limit-up check (stk_kpl_1d > 0) let 2023/08/28 创业黑马 (-15.12%) and 华西股份 (-13.09%) displace *ST闻泰 (+12.56%). Requiring stk_kpl_1d > 0 fixed IS parity (4.213x) but matched Base in OOS.",
+    "t1b_cliff_failure": "Giving +5 KPL mainline pulse (T1B_k5) pushed OOS 2026/04/08 300139.SZ 晓程科技 (贵金属) from score 123 across the 125 cliff to 128, resulting in -30.19% Mode_B loss and dropping S1 OOS from 1.038x to 0.724x (V3.3 OOS 6.479x -> 3.577x).",
+    "case_20261127_huafeng": "688629.SH 华丰科技 (军工电子Ⅱ, sc_C=119) had PIT tags 华为概念 (2023/10/16, saturated >250 liquid stocks catch-all by 2026) and 通信 (2024/03/19, rk=44, sc=22 on 2026/11/27). Because KPL placed 华丰科技 in weak generic 通信 rather than 通信(光模块) (rk=2, sc=36) or 光通信 (rk=13, sc=30), causal Dual-Track scored it 124 (rank 87), below SW2 通信设备 leaders 德科立 (191 #1) and 锐捷网络 (188 #2)."
+  },
+  "s3_theme_sec_in20_go": {
+    "failure_of_naive_250d_and_kpl5_chase": "Naive 250d Dual-Track diluted IS S3 rescues (-2.66% over 207 signals) with stale tags, while chasing stk_kpl_5d>0 bonus collapsed IS Mode_B from 1.175x to 0.338x (Mode_A 1495x intraday blow-offs).",
+    "why_sec_in20_succeeded": "Keeping R2_sw2 & score weights unchanged while upgrading ONLY Sec_G5 via max(SW2, KPL_Theme) strictly gated by in_20d==1 (stock pulsed in that exact KPL theme within trailing 20d) lifted standalone S3 across ALL 4 windows: IS 1.175x->1.541x, OOS 4.966x->5.125x, 5Y 4.096x->4.650x, 6Y 5.833x->7.895x (+35.4%), and beat S3_Base across all slippage tiers 0/30/60/120 bps and threshold plateau 116..122.",
+    "merged_v33_tradeoff": "Inside 4-strategy arbitration (P_S1_S3_S2_S4), V33_Plus_S3_Theme reduced OOS MDD (-54.18% -> -51.87%) and raised OOS Calmar (3.08 -> 3.12), while 6Y mult edged from 34.612x to 33.472x (-3.3%) due to slot displacement with S2."
+  },
+  "s4_theme_no_go": {
+    "anatomy_insight": "In bear market (~g1c) days, ORIG S4>=118 stocks WITH recent KPL limit-up activity (k20_stk>0) lost -6.74% (wr20=18.8%), and rescued unmapped KPL candidates averaged -8.28%.",
+    "oos_failure_mechanism": "On 2025/11/24, S4_Theme_UnmapK20 mapped unmapped real-estate broker 000560.SZ 我爱我家 (房地产服务) to KPL tag 医美 (us_cid=5, LLY/NVO pharma), losing -6.05% and blocking the subsequent profitable SW2 signal 2025/12/08 002484.SZ 江海股份 (+9.52%)."
+  }
+}

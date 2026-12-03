@@ -58,7 +58,6 @@ backtests_astock2/data_5y/
 *.pkl
 backfill_daemon.log
 *_daemon.log
-!data/us_price_db/*/*.parquet
 
 
 # 2026-12-01 (main+astock+astock2 共识): 回测内存映射与缓存只留本地磁盘, 禁入 git 堵死 push
@@ -67,3 +66,19 @@ backfill_daemon.log
 **/_mmap/
 **/_cache*/
 backtests_astock/v3_long_term_strategy/_live_cache/
+
+# Cold archive storage isolation (2026-12-02)
+**/cold_data/
+cold_data/
+
+# 2026-12-02 (astock3 冷热分家自查): QMT 实时桥接/盘后大CSV与全席冷区目录严禁入 git
+qmt/qmt_bridge/
+**/cold_data/
+**/_cold_cache/
+# 2026-12-02 (main+us 紧急止血): 移除 !data/us_price_db/*/*.parquet 反忽略，禁追踪压缩包与美股SEC/jump缓存
+*.zip
+*.gz
+data/us_fundamentals_30y_permanent/raw_sec_cache/
+data/us_fundamentals_30y_permanent/bulk_zip/
+data/us_fundamentals_30y_permanent/checkpoints/
+data/us_jump_tracker_cache/

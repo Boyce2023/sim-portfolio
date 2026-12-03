@@ -1,0 +1,93 @@
+[
+  {
+    "round": 1,
+    "stage": "IS+VAL_ONLY",
+    "name": "608 Factor Human-Consensus Audit & Exit Ceiling Diagnosis (TP15 -> TP30)",
+    "metrics": {
+      "audited_factors": 494,
+      "pass": 242,
+      "tune": 96,
+      "reject": 156
+    }
+  },
+  {
+    "round": 2,
+    "stage": "IS+VAL_ONLY",
+    "name": "70 PIT Stock-Name, Board & Cross-Strategy Genes Built & Drift-Cleaned",
+    "metrics": {
+      "true_effective": 20,
+      "semi_conditional": 11,
+      "falsified_sparse": 39,
+      "total_clean_atlas": 657
+    }
+  },
+  {
+    "round": 3,
+    "stage": "IS+VAL_ONLY",
+    "name": "IS+VAL Ablation & Lock: Anti-Trap Vetoes + tie_h1 + Asymmetric 20cm Runner Exit",
+    "metrics": {
+      "he_iv_wr": 67.4,
+      "he_iv_mean": 6.62,
+      "hm_val_mult": 4.84
+    }
+  },
+  {
+    "round": 4,
+    "stage": "POST_AUDIT_OOS",
+    "name": "One-Shot VAULT Unboxing + Expanding Walk-Forward + 5m/Truncation/Stress Verification",
+    "metrics": {
+      "he_vault": {
+        "n_cand": 903,
+        "n_ew_days": 24,
+        "ew_mult": 1.3427,
+        "ew_mean_pct": 1.44,
+        "ew_wr_pct": 58.3,
+        "n_s1": 14,
+        "s1_mult": 1.1656,
+        "s1_ex3_mult": 0.718,
+        "s1_ex5_mult": 0.6889,
+        "s1_mean_pct": 1.54,
+        "s1_med_pct": 0.02,
+        "s1_wr_pct": 50.0,
+        "s1_plr": 1.59,
+        "s1_avg_hold": 5.64,
+        "mtm_mdd_pct": 24.53,
+        "mtm_ann_pct": 11.32,
+        "mtm_sharpe": 0.479,
+        "mtm_calmar": 0.46,
+        "util_pct": 22.83,
+        "csi300_mult": 1.0371,
+        "csi1000_mult": 0.9747,
+        "s1_excess_csi300_pp": 12.85,
+        "s1_excess_csi1000_pp": 19.09
+      },
+      "hm_vault": {
+        "n_cand": 1648,
+        "n_ew_days": 61,
+        "ew_mult": 2.0634,
+        "ew_mean_pct": 1.5,
+        "ew_wr_pct": 54.1,
+        "n_s1": 31,
+        "s1_mult": 0.6549,
+        "s1_ex3_mult": 0.4717,
+        "s1_ex5_mult": 0.4174,
+        "s1_mean_pct": -1.16,
+        "s1_med_pct": -1.57,
+        "s1_wr_pct": 29.0,
+        "s1_plr": 1.56,
+        "s1_avg_hold": 5.81,
+        "mtm_mdd_pct": 51.52,
+        "mtm_ann_pct": -25.63,
+        "mtm_sharpe": -0.698,
+        "mtm_calmar": -0.5,
+        "util_pct": 52.02,
+        "csi300_mult": 1.0371,
+        "csi1000_mult": 0.9747,
+        "s1_excess_csi300_pp": -38.23,
+        "s1_excess_csi1000_pp": -31.99
+      },
+      "trunc_he_pass": true,
+      "trunc_hm_pass": true
+    }
+  }
+]

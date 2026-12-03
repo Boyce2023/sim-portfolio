@@ -22,8 +22,8 @@ import pandas as pd
 ROOT = Path("/Users/huaichuaibeimeng/claude-projects")
 SIM = ROOT / "sim-portfolio"
 DATA_DIR = SIM / "data"
-SW_PARQUET = SIM / "backtests_astock/inst_beta_20261127/data_patches/sw_2021_pit_clean.parquet"
-ORG_PARQUET = SIM / "backtests_astock/inst_beta_20261127/data_patches/_cache_org_basicinfo.parquet"
+SW_PARQUET = SIM / "data/v3_deps/sw_2021_pit_clean.parquet"
+ORG_PARQUET = SIM / "data/v3_deps/_cache_org_basicinfo.parquet"
 CSRC_CSV = DATA_DIR / "csrc_industry_pit_clean.csv"
 NOTICES_DB = DATA_DIR / "cninfo_notices_5y_pit.db"
 IR_DB = DATA_DIR / "cninfo_ir_qa_5y_pit.db"

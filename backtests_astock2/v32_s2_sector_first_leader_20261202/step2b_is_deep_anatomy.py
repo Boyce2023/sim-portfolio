@@ -93,7 +93,7 @@ def main() -> None:
         ("brk180 >= 0.92 & r1 > 0.10", (in_sec["brk180"] >= 0.92) & (in_sec["r1"] > 0.10)),
         ("intra_r5 >= 0.85 & r20 <= 0.35", (in_sec["intra_r5_rk"] >= 0.85) & (in_sec["r20"] <= 0.35)),
         ("intra_r5 >= 0.85 & r20 > 0.35", (in_sec["intra_r5_rk"] >= 0.85) & (in_sec["r20"] > 0.35)),
-        ("r20 <= 0.25 (fresh start)", in_sec["r20"] <= 0.25),
+        ("r20_25pct_or_less (fresh start)", in_sec["r20"] <= 0.25),
         ("0.25 < r20 <= 0.50", (in_sec["r20"] > 0.25) & (in_sec["r20"] <= 0.50)),
         ("r20 > 0.50 (extended)", in_sec["r20"] > 0.50),
         ("pos180 <= 0.85 & ac_gt_ma20", (in_sec["pos180"] <= 0.85) & in_sec["ac_gt_ma20"]),

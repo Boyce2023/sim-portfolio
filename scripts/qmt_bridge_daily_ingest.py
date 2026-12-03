@@ -312,6 +312,24 @@ def sync_account_and_trades() -> dict:
         base_key = f"{oid}|{td}"
         if (dedup_key in existing_keys) or (not tid and base_key in existing_keys):
             continue
+        # 若此前 v1 写入过无 trade_id 的同笔成交，v2 补齐 trade_id 时原地升级而不重复追加
+        upgraded = False
+        if tid and base_key in existing_keys:
+            for prev in qmt_deals:
+                if (
+                    isinstance(prev, dict)
+                    and str(prev.get("order_id") or "") == oid
+                    and str(prev.get("trade_date") or "") == td
+                    and not str(prev.get("trade_id") or "")
+                    and int(prev.get("traded_vol") or 0) == int(d.get("traded_vol") or 0)
+                ):
+                    prev["trade_id"] = tid
+                    prev["dedup_key"] = dedup_key
+                    existing_keys.add(dedup_key)
+                    upgraded = True
+                    break
+        if upgraded:
+            continue
         code_u = str(d.get("code") or "").strip().upper()
         vol_i = int(d.get("traded_vol") or 0)
         amt_f = float(d.get("traded_amt") or 0.0)

@@ -1,0 +1,57 @@
+﻿factor,dimension,hit_pct_is,is_ic_spl,val_ic_spl,is_ml_pp,val_ml_pp,is_wrl_pp,val_wrl_pp,is_dry_ml,val_dry_ml,is_dry_wrl,val_dry_wrl,is_ic_tp15,val_ic_tp15,same_all,same_dry,verdict,reason_cn
+nc_is_pure_outsider_causal,D20_cross_strat_consensus,2.3,-0.001,-0.0106,-0.21,-0.32,-1.14,-2.98,-0.76,-1.31,-7.1,-3.13,-0.0129,-0.0143,1,1,ADOPT_IN_SCORECARD,IS/VAL 或高纯度池/深洗三半年度方向一致且符合 A 股盘口大众记忆逻辑，实证写入打分卡
+nc_is_pioneer_word,D20_cross_strat_consensus,2.8,-0.0039,0.0079,-0.3,0.61,-1.42,-1.25,-0.67,-1.4,-6.26,-18.93,-0.0086,-0.0015,0,1,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+nc_has_new_kpl_plate,D20_cross_strat_consensus,4.4,-0.0129,-0.0039,-0.5,-0.15,-4.28,2.02,0.55,0.26,1.72,3.97,-0.01,-0.014,1,1,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+nc_hd_lock_or_rfmv45,D20_cross_strat_consensus,82.0,0.0128,0.0055,0.33,-0.11,2.68,-1.25,-0.11,-0.14,-0.21,-1.47,0.0111,0.0191,1,1,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+nc_hd_lock_and_rfmv30,D20_cross_strat_consensus,50.7,0.0158,0.0289,0.37,0.28,2.59,0.29,-0.08,0.14,0.45,-0.77,0.0129,0.0488,1,0,ADOPT_IN_SCORECARD,IS/VAL 或高纯度池/深洗三半年度方向一致且符合 A 股盘口大众记忆逻辑，实证写入打分卡
+nc_hd_price_le20,D20_cross_strat_consensus,66.7,-0.0007,0.0087,-0.16,0.32,-2.1,1.02,0.1,0.91,-0.14,5.02,0.012,0.0233,0,1,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+nc_hd_price_gt35,D20_cross_strat_consensus,16.1,0.0054,-0.0065,0.16,-0.35,2.98,-2.41,-0.12,-1.18,-0.53,-8.78,0.0004,-0.0101,0,1,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+nc_hd_tech_re,D20_cross_strat_consensus,26.4,0.0023,-0.0397,-0.01,-0.47,-1.07,-1.6,-0.06,-0.74,-0.92,-6.04,-0.0067,-0.0724,0,1,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+nc_hard_tech_re,D20_cross_strat_consensus,36.0,-0.0042,-0.0208,-0.18,-0.2,-1.83,0.54,-0.16,-0.43,-2.55,-3.39,-0.0105,-0.0605,1,1,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+nc_event_basket_only,D20_cross_strat_consensus,0.1,-0.0074,0.005,-1.55,0.0,-11.17,0.0,0.0,0.0,0.0,0.0,-0.0061,0.0004,0,0,REJECT_INSTABILITY,玄学/字根/短名等因子在 IS 与 VAL 出现符号反转，属于事后噪声，实证证伪剔除
+nc_1to2_morning_ht,D20_cross_strat_consensus,0.4,-0.0078,0.0178,-1.2,1.23,-12.09,6.9,-2.69,1.35,-20.79,11.09,-0.0092,0.0201,0,0,REJECT_INSTABILITY,玄学/字根/短名等因子在 IS 与 VAL 出现符号反转，属于事后噪声，实证证伪剔除
+nc_1to2_seal_amt_ratio,D20_cross_strat_consensus,1.7,-0.0127,-0.019,-0.74,-0.26,-7.25,-0.52,-1.36,0.2,-11.57,-0.97,-0.0116,-0.0243,1,0,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+nc_has_ir_survey_30d,D20_cross_strat_consensus,8.9,0.0116,-0.0194,0.35,-0.57,2.19,-2.94,0.49,-0.72,0.37,-2.57,0.0083,-0.0231,0,0,REJECT_INSTABILITY,玄学/字根/短名等因子在 IS 与 VAL 出现符号反转，属于事后噪声，实证证伪剔除
+nc_has_ir_survey_90d,D20_cross_strat_consensus,15.0,0.024,0.0132,0.57,0.18,2.71,0.9,0.65,0.18,1.46,1.33,0.0239,0.0196,1,1,ADOPT_IN_SCORECARD,IS/VAL 或高纯度池/深洗三半年度方向一致且符合 A 股盘口大众记忆逻辑，实证写入打分卡
+nc_lhb_top_youzi_cnt,D20_cross_strat_consensus,10.1,0.0058,-0.06,0.21,-1.26,3.16,-6.39,-0.01,-0.97,3.07,-10.7,-0.0008,-0.0642,0,1,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+nc_lhb_day_surf_cnt,D20_cross_strat_consensus,5.7,-0.0052,-0.0517,-0.25,-1.64,-0.4,-6.61,-0.51,-0.29,-2.25,-2.12,-0.0068,-0.064,1,1,ADOPT_IN_SCORECARD,IS/VAL 或高纯度池/深洗三半年度方向一致且符合 A 股盘口大众记忆逻辑，实证写入打分卡
+nc_lhb_quant_cnt,D20_cross_strat_consensus,21.5,0.0008,-0.0495,-0.01,-0.68,0.13,-2.67,0.4,-0.46,1.13,-3.62,-0.001,-0.0657,0,0,REJECT_INSTABILITY,玄学/字根/短名等因子在 IS 与 VAL 出现符号反转，属于事后噪声，实证证伪剔除
+nc_lhb_quant_net_ratio,D20_cross_strat_consensus,11.7,0.0042,0.0115,0.07,-0.33,0.07,-1.75,0.46,0.06,1.59,-0.03,-0.005,0.0155,1,1,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+nc_lhb_inst_buy_cnt,D20_cross_strat_consensus,23.2,-0.0047,-0.0237,0.04,-0.34,2.06,-1.27,0.58,-0.12,5.87,-2.26,-0.02,-0.0299,1,0,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+nc_lhb_inst_net_yi,D20_cross_strat_consensus,13.8,-0.0086,-0.0041,-0.09,-0.64,1.86,-2.85,-0.31,-0.29,1.56,-2.07,-0.0148,-0.0026,1,1,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+nc_lhb_youzi_net_score,D20_cross_strat_consensus,74.5,0.0324,0.0633,0.81,1.16,4.97,3.64,-0.5,-0.28,-0.96,-7.43,0.0284,0.0818,1,1,ADOPT_IN_SCORECARD,IS/VAL 或高纯度池/深洗三半年度方向一致且符合 A 股盘口大众记忆逻辑，实证写入打分卡
+nc_3to4_ex_reg_dense,D20_cross_strat_consensus,3.3,-0.0495,-0.0425,-1.78,-0.8,-6.08,-5.36,-1.36,-1.88,-8.06,-13.13,-0.0568,-0.0469,1,1,REJECT_SCRAPER_DRIFT,CNINFO 2025 年后问询函检索密度跳变至 95.3%，属结构性爬虫漂移，严禁使用
+nc_hd_old_face_same_plate,D20_cross_strat_consensus,58.7,-0.0136,-0.0236,-0.22,-0.44,-1.49,-0.95,0.02,-0.46,0.56,-1.11,-0.014,-0.0285,1,0,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+nc_hd_old_face_diff_plate,D20_cross_strat_consensus,18.2,0.0221,0.0105,0.36,0.34,2.21,1.44,0.69,-0.2,3.41,-0.78,0.0221,0.0094,1,0,ADOPT_IN_SCORECARD,IS/VAL 或高纯度池/深洗三半年度方向一致且符合 A 股盘口大众记忆逻辑，实证写入打分卡
+nc_hd_early_seal_0935,D20_cross_strat_consensus,0.2,0.0008,-0.0052,0.31,0.0,-12.27,0.53,-1.78,0.84,-18.41,5.0,0.0032,-0.0104,0,0,REJECT_INSTABILITY,玄学/字根/短名等因子在 IS 与 VAL 出现符号反转，属于事后噪声，实证证伪剔除
+nc_lhb_net_buy_pos,D20_cross_strat_consensus,34.7,-0.0071,-0.0847,-0.06,-1.14,0.44,-5.33,0.41,-1.11,0.05,-7.61,-0.0218,-0.0989,1,0,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+nc_lhb_top_yz_locked,D20_cross_strat_consensus,41.9,0.0014,-0.0468,0.08,-0.65,0.37,-3.56,0.32,-0.62,1.92,-5.7,-0.0092,-0.0631,0,0,REJECT_INSTABILITY,玄学/字根/短名等因子在 IS 与 VAL 出现符号反转，属于事后噪声，实证证伪剔除
+nc_hd_turn_boards_cnt,D20_cross_strat_consensus,7.1,-0.0147,-0.0155,-0.4,-0.16,-2.08,-0.09,-0.09,0.23,0.97,-0.8,-0.0124,-0.0203,1,0,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+ng_name_hits_theme,D21_name_identity_genes,47.9,0.0003,-0.0085,0.06,0.01,-0.01,0.16,0.32,-0.06,0.23,0.5,-0.0041,-0.021,0,0,REJECT_INSTABILITY,玄学/字根/短名等因子在 IS 与 VAL 出现符号反转，属于事后噪声，实证证伪剔除
+ng_name_hits_reason_exact,D21_name_identity_genes,62.9,0.0037,0.0013,-0.0,0.09,-0.27,0.72,0.03,0.13,-0.01,0.64,0.0033,-0.0033,1,1,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+ng_name_hard_tech_root,D21_name_identity_genes,35.5,0.0097,0.0144,0.11,0.25,0.67,2.01,0.38,-0.21,1.14,-0.65,-0.0016,-0.0027,1,0,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+ng_name_tech_narrow,D21_name_identity_genes,19.8,0.0027,0.0191,-0.01,0.3,-0.18,2.74,-0.2,-0.31,-1.84,-1.12,-0.0082,0.0005,1,1,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+ng_name_mfg_energy,D21_name_identity_genes,21.2,-0.0021,-0.0235,0.02,-0.38,0.48,-1.68,0.7,-0.34,3.04,-0.74,-0.0075,-0.0336,1,0,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+ng_name_trad_earthy,D21_name_identity_genes,10.4,-0.02,0.0206,-0.61,0.62,-3.44,3.89,-0.72,0.61,-4.21,2.74,-0.0128,0.0192,0,0,REJECT_INSTABILITY,玄学/字根/短名等因子在 IS 与 VAL 出现符号反转，属于事后噪声，实证证伪剔除
+ng_name_pure_trad_shell,D21_name_identity_genes,7.8,-0.0258,0.0199,-0.77,0.57,-4.86,3.82,-1.3,0.42,-9.33,0.9,-0.0229,0.0177,0,0,REJECT_INSTABILITY,玄学/字根/短名等因子在 IS 与 VAL 出现符号反转，属于事后噪声，实证证伪剔除
+ng_name_zhong_soe,D21_name_identity_genes,4.3,0.0137,0.0128,0.41,0.16,2.67,-1.1,0.14,-0.6,0.72,-6.48,0.0182,0.0268,1,0,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+ng_name_region_prefix,D21_name_identity_genes,19.7,-0.0069,-0.0094,-0.07,-0.16,-0.5,-0.78,-0.03,-0.08,-0.06,1.92,-0.0056,-0.0109,1,1,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+ng_name_lucky_dragon,D21_name_identity_genes,26.5,0.0061,-0.0296,0.14,-0.54,-0.37,-2.75,-0.28,-0.49,-0.78,-2.13,0.0035,-0.0261,0,1,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+ng_name_zodiac_power,D21_name_identity_genes,5.0,0.0059,0.004,0.07,0.16,-0.12,0.7,-0.84,0.13,-4.63,-2.38,0.0108,0.0036,1,0,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+ng_name_auspicious,D21_name_identity_genes,18.1,0.0103,-0.0061,0.32,-0.21,0.71,-0.23,0.42,-0.34,2.7,0.24,0.0059,0.004,0,0,REJECT_INSTABILITY,玄学/字根/短名等因子在 IS 与 VAL 出现符号反转，属于事后噪声，实证证伪剔除
+ng_name_number_root,D21_name_identity_genes,5.2,-0.0134,-0.019,-0.54,-0.6,-4.25,-3.16,-0.81,-0.09,-6.89,0.65,-0.0056,-0.0229,1,1,ADOPT_IN_SCORECARD,IS/VAL 或高纯度池/深洗三半年度方向一致且符合 A 股盘口大众记忆逻辑，实证写入打分卡
+ng_name_len_3,D21_name_identity_genes,11.0,0.0057,0.0253,0.08,0.78,0.38,2.67,-0.6,0.88,-2.39,2.17,0.0049,0.0226,1,0,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+ng_name_len_4,D21_name_identity_genes,88.2,0.0035,-0.0215,0.11,-0.69,0.71,-1.99,0.72,-0.71,3.05,-1.19,0.0013,-0.0195,0,0,REJECT_INSTABILITY,玄学/字根/短名等因子在 IS 与 VAL 出现符号反转，属于事后噪声，实证证伪剔除
+ng_name_short_le3,D21_name_identity_genes,11.8,-0.0026,0.0245,-0.09,0.75,-0.62,2.33,-0.7,0.82,-2.95,1.72,-0.0007,0.0224,0,0,REJECT_INSTABILITY,玄学/字根/短名等因子在 IS 与 VAL 出现符号反转，属于事后噪声，实证证伪剔除
+ng_name_has_xd_xr_prefix,D21_name_identity_genes,0.0,0.0165,0.005,0.0,1.17,0.0,-15.75,0.0,0.0,0.0,0.0,0.0109,0.01,1,0,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+ng_name_flagship_char,D21_name_identity_genes,20.1,-0.0108,0.0268,-0.24,0.45,-1.08,0.79,-0.82,0.62,-4.24,3.67,-0.0053,0.0403,0,0,REJECT_INSTABILITY,玄学/字根/短名等因子在 IS 与 VAL 出现符号反转，属于事后噪声，实证证伪剔除
+ng_code_board_000,D21_name_identity_genes,17.7,-0.0023,0.0213,-0.07,0.39,-2.06,1.68,-0.37,1.15,-3.2,7.69,0.0059,0.0299,0,0,ADOPT_IN_SCORECARD,IS/VAL 或高纯度池/深洗三半年度方向一致且符合 A 股盘口大众记忆逻辑，实证写入打分卡
+ng_code_board_002,D21_name_identity_genes,35.8,-0.0095,0.0002,-0.19,0.03,0.38,0.93,-0.14,-0.41,0.69,-3.57,-0.0102,-0.0036,0,1,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+ng_code_board_600,D21_name_identity_genes,25.3,-0.0007,0.022,-0.02,0.44,-0.57,1.84,-0.38,0.02,-2.79,-0.14,-0.0055,0.0173,0,0,REJECT_INSTABILITY,玄学/字根/短名等因子在 IS 与 VAL 出现符号反转，属于事后噪声，实证证伪剔除
+ng_code_board_603_605,D21_name_identity_genes,12.9,0.0119,-0.055,0.38,-1.04,2.37,-5.43,0.8,-1.38,5.72,-8.64,0.0091,-0.0643,0,0,ADOPT_IN_SCORECARD,IS/VAL 或高纯度池/深洗三半年度方向一致且符合 A 股盘口大众记忆逻辑，实证写入打分卡
+ng_code_board_601,D21_name_identity_genes,7.0,0.0097,0.0162,0.33,0.23,1.4,-0.67,1.16,0.63,5.35,5.98,0.0146,0.0366,1,1,ADOPT_IN_SCORECARD,IS/VAL 或高纯度池/深洗三半年度方向一致且符合 A 股盘口大众记忆逻辑，实证写入打分卡
+ng_code_lucky_pattern,D21_name_identity_genes,89.0,-0.0212,0.0361,-0.65,0.81,-4.18,5.69,-0.76,0.48,-3.57,3.16,-0.0211,0.0324,0,0,REJECT_INSTABILITY,玄学/字根/短名等因子在 IS 与 VAL 出现符号反转，属于事后噪声，实证证伪剔除
+ng_code_ends_689,D21_name_identity_genes,36.7,0.0142,0.0218,0.3,0.37,2.2,0.25,-0.02,0.7,-0.66,1.03,0.0191,0.0375,1,0,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+ng_old_monster_1y,D21_name_identity_genes,11.7,-0.018,-0.0149,-0.4,-0.08,-2.23,0.14,-0.27,-0.25,-0.34,-1.1,-0.0123,-0.0177,1,1,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛
+ng_old_monster_2y,D21_name_identity_genes,18.5,-0.0197,-0.0334,-0.39,-0.46,-1.81,-1.9,-0.09,-0.61,1.22,-2.2,-0.0186,-0.0353,1,1,ADOPT_IN_SCORECARD,IS/VAL 或高纯度池/深洗三半年度方向一致且符合 A 股盘口大众记忆逻辑，实证写入打分卡
+ng_old_monster_zt_cnt_1y,D21_name_identity_genes,20.5,-0.0131,-0.0262,-0.35,-0.2,-1.45,0.78,-0.2,-0.31,0.98,-1.75,-0.0163,-0.036,1,1,KEEP_OBSERVE_ONLY,IS/VAL 存在弱同向，但样本覆盖偏窄或与已有支柱冗余，LOO 未达入卡门槛

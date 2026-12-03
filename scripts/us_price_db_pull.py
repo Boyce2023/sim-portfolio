@@ -12,8 +12,14 @@
   (首版 except 吞异常, 480只全失败还在跑, 根因缺pyarrow, 09-09踩过)
 """
 import warnings; warnings.filterwarnings('ignore')
-import json, time, os, sys, argparse
+import json, time, os, sys, argparse, resource
 import pandas as pd, yfinance as yf
+try:
+    _soft, _hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    if _soft < 4096:
+        resource.setrlimit(resource.RLIMIT_NOFILE, (min(4096, _hard), _hard))
+except Exception:
+    pass
 
 HERE=os.path.dirname(os.path.abspath(__file__))
 OUT=os.path.join(os.path.dirname(HERE),'data','us_price_db')
@@ -53,7 +59,7 @@ def pull(batch, tag, start, force_full=False):
     for attempt in range(3):
         try:
             # actions=True 才会带回 Dividends 与 Stock Splits 两列, 用来发现"这个窗口里发生过除权"
-            df=yf.download(batch,start=start,end=END,auto_adjust=False,progress=False,threads=True,group_by='ticker',actions=True)
+            df=yf.download(batch,start=start,end=END,auto_adjust=False,progress=False,threads=8,group_by='ticker',actions=True)
             break
         except Exception as e:
             print(f'  [{tag}] 第{attempt+1}次失败 {type(e).__name__}: {str(e)[:80]}',flush=True); time.sleep(15*(attempt+1))
@@ -114,8 +120,17 @@ if args.incremental:
         # 除权标的转全量: 只有重拉 1990 至今, 整条 adj_close 才会用上新因子
         todo=list(need_full); need_full.clear(); n_exdiv=len(todo)
         print(f'\n⛔ {n_exdiv} 只在窗口内除权, 转全量重拉(除权会重算全部历史 adj_close): {todo[:12]}{"..." if n_exdiv>12 else ""}',flush=True)
-        for i in range(0,len(todo),args.batch):
-            pull(todo[i:i+args.batch],f'除权全量 批{i//args.batch+1}','1990-01-01',force_full=True)
+        ex_bs = min(args.batch, 25)
+        for i in range(0,len(todo),ex_bs):
+            pull(todo[i:i+ex_bs],f'除权全量 批{i//ex_bs+1}','1990-01-01',force_full=True)
+            time.sleep(1.5)
+        # 除权全量失败的单票立刻逐只重试一次(消除 launchd/Yahoo 瞬时限流导致漏票)
+        ex_retry = [t for t in todo if t in failed]
+        if ex_retry:
+            failed = [t for t in failed if t not in ex_retry]
+            for t in ex_retry:
+                time.sleep(1.0)
+                pull([t], f'除权重拉{t}', '1990-01-01', force_full=True)
         # ⛔转全量的那批若失败, 这些股本轮既没走增量(被 continue 跳过)也没落全量, 当天数据会静默缺失。
         #   所以必须在这里点名, 让它出现在输出里而不是消失。
         lost=[t for t in todo if t in failed]

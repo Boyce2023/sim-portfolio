@@ -26,7 +26,7 @@ LEDGER_PATH = CACHE_DIR / "zsxq_shadow_ledger.jsonl"
 DAILY_POSTS_DIR = CACHE_DIR / "zsxq_daily_posts"
 ARCHIVE_POSTS_PATH = CACHE_DIR / "zsxq_posts_archive.jsonl"
 
-TODAY_FEAT_PARQ = SIM / "backtests_astock/inst_beta_20261127/monday_ib1_20261130/today_20261127_features.parquet"
+TODAY_FEAT_PARQ = SIM / "data/v3_deps/today_20261127_features.parquet"
 CSRC_PIT = DATA_DIR / "csrc_industry_pit_clean.csv"
 
 ZSXQ_GROUP_URL = "https://wx.zsxq.com/group/28888112822211"
