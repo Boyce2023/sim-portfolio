@@ -65,7 +65,7 @@ PARITY_REPORT_JSON = f"{PARITY_OUT_DIR}/v22_prod_parity_report.json"
 
 # 独立顺位配置常量表（方便后续按 P5 撞车排序终审一键同步）
 V22_PRIORITY_CONFIG: dict[str, Any] = {
-    "version": "Pure_V21_P2_SJ114_E4_Pos5",
+    "version": "V23.1_Full_PureV21_P2_SJ114_E4_Pos5",
     "pos_mode": "Pos5",
     "four_to_five_threshold": f45.DEFAULT_4TO5_THRESHOLD,  # 代码级硬锁 >= 110
     "p2_pos750_cut": 0.50,
@@ -822,6 +822,18 @@ def _build_top3_cards(
         bf_ok, bf_verdict = _evaluate_backfill_verdict(idx, st, float(entry["score"]), prev_strats)
         prev_strats.add(st)
 
+        theme_note = ""
+        if st == "20cm":
+            td20 = int(raw_item.get("s20_theme_delta", 0) or 0)
+            sg20 = int(raw_item.get("score_thm_gate", entry["score"]) or entry["score"])
+            rs20 = "，".join(raw_item.get("s20_theme_reasons") or [])
+            theme_note = f"V23.1题材{td20:+d}(含题{sg20}>=80,纯base={int(entry['score'])}排序)" + (f"[{rs20}]" if rs20 else "")
+        elif st == "high":
+            sb_hi = int(raw_item.get("sweet_bonus", 0) or 0)
+            sh3_hi = raw_item.get("m1_pion_sh_3d")
+            sh3_s = f",3日先锋占比{sh3_hi*100:.1f}%" if sh3_hi is not None else ""
+            theme_note = f"V23.1双排雷通过({raw_item.get('lifecycle_stage','')}{sh3_s}" + (f",命中甜区+{sb_hi}升S" if sb_hi > 0 else "") + ")"
+
         top3_cards.append({
             "rank": int(idx),
             "code": c6,
@@ -853,6 +865,7 @@ def _build_top3_cards(
             "order_detail": order_spec,
             "backfill_allowed": bool(bf_ok),
             "backfill_verdict": bf_verdict,
+            "theme_note": theme_note,
         })
 
     return top3_cards
@@ -987,6 +1000,9 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
             fetch_list.append(("sh" if x["code"].startswith("6") else "sz") + x["code"])
             for pc in stocks_f.get(x["code"], {}).get("_peers_10_on_sig", []):
                 fetch_list.append(("sh" if pc.startswith("6") else "sz") + pc)
+            for pc in x.get("peer_codes", []):
+                pc6 = str(pc).zfill(6)
+                fetch_list.append(("sh" if pc6.startswith("6") else "sz") + pc6)
         for x in c45.get("candidates", []):
             fetch_list.append(("sh" if x["code"].startswith("6") else "sz") + x["code"])
         if not c1.get("fb20_cln_blocked_by_16", False):
@@ -1034,7 +1050,13 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
             if op < -0.065: vetos.append("核按钮")
             if is_yz_hd:
                 vetos.append("一字")
-        is_veto = bool(r.get("is_vetoed", False)) or bool(vetos)
+        us_drop_v = bool(r.get("us_drop_veto", False))
+        early_v = bool(r.get("early_launch_veto", False))
+        if us_drop_v and not any("美股" in str(vt) for vt in vetos):
+            vetos.append("V23.1美股映射昨夜跌<-3%")
+        if early_v and not any("Early_Launch" in str(vt) for vt in vetos):
+            vetos.append("V23.1题材启动初期D1至D3规避(Early_Launch_D1_D3)")
+        is_veto = bool(r.get("is_vetoed", False)) or us_drop_v or early_v or bool(vetos)
         drop_pts = 0
         if yest_10cm_zt < 40 and drop_cols_hi:
             bd = r.get("breakdown", {})
@@ -1044,8 +1066,19 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
                 elif dc in sh21.HIGH_ATOM_KEY_MAP:
                     k_b = sh21.HIGH_ATOM_KEY_MAP[dc]
                     drop_pts += int((bd.get(k_b) or {}).get("pts", 0))
-        sc_s = (v51_raw - drop_pts) if not is_veto else -999
+        sc_v21 = (v51_raw - drop_pts) if not is_veto else -999
+        in_sweet = bool(r.get("in_pion_sweet", False))
+        # V23.1 M1 sweet-zone bonus: +6 ONLY when not vetoed and base score already >= 88
+        sweet_bonus = 6 if ((not is_veto) and (sc_v21 >= 88) and in_sweet) else 0
+        sc_s = (sc_v21 + sweet_bonus) if not is_veto else -999
         pass_s = (sc_s >= 88) and (not is_veto)
+        if is_lv and (not bool(r.get("is_vetoed", False)) or us_drop_v or early_v):
+            if (us_drop_v or early_v) and ((v51_raw - drop_pts) >= 88):
+                v22_diffs.append({"strategy": "high", "code": c6, "name": r.get("name", c6), "type": "V23.1高标双排雷", "v20_score": int(v51_raw - drop_pts), "shadow_score": -999, "reason": "；".join([v for v in vetos if "V23.1" in v])})
+            elif sweet_bonus > 0 and sc_v21 < 96 <= sc_s:
+                sh3 = r.get("m1_pion_sh_3d")
+                sh3_t = f"{sh3*100:.1f}%" if sh3 is not None else "甜区"
+                v22_diffs.append({"strategy": "high", "code": c6, "name": r.get("name", c6), "type": "V23.1高标甜区升S", "v20_score": int(sc_v21), "shadow_score": int(sc_s), "reason": f"3日先锋占比{sh3_t}落入(4%,22%],+6升入S档"})
         item_hd = {
             "code": c6,
             "name": r.get("name", rq.get("name", c6)),
@@ -1053,6 +1086,16 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
             "static_score": int(r["static_score"]),
             "v51_raw": int(v51_raw),
             "drop_pts": int(drop_pts),
+            "v21_score": int(sc_v21),
+            "sweet_bonus": int(sweet_bonus),
+            "in_pion_sweet": in_sweet,
+            "m1_pion_sh_3d": r.get("m1_pion_sh_3d"),
+            "lifecycle_stage": r.get("lifecycle_stage", ""),
+            "us_overnight_ret": r.get("us_overnight_ret"),
+            "a2_us_s4_1d": r.get("a2_us_s4_1d"),
+            "us_drop_veto": us_drop_v,
+            "early_launch_veto": early_v,
+            "dual_mine_ok": bool((not us_drop_v) and (not early_v)),
             "sc_base": int(sc_s),
             "is_vetoed": is_veto,
             "veto_reasons": vetos,
@@ -1291,8 +1334,8 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
     p23_v21.sort(key=lambda x: (-x["score"], x["open_pct"], x["plate_sz"], x["code"]))
     p23_96 = [x for x in p23_v21 if x["score"] >= 96]
 
-    # 6. 20cm (V21 stack_c50_avg >= 80, 76~79 观察档)
-    c20_eval, meta20 = evaluate_20cm_candidates(c20, q, all20_q_map=all20_q_map, mock_map=mock_map, scan_f08_on_q=(not args.premarket or bool(mock_map)))
+    # 6. 20cm (V23.1_Filter_PureSort: gate=(stack_c50_avg + S_20cm_Theme)>=80, multi-stock sort=pure stack_c50_avg)
+    c20_eval, meta20 = evaluate_20cm_candidates(c20, q, all20_q_map=all20_q_map, mock_map=mock_map, scan_f08_on_q=(not args.premarket or bool(mock_map)), peer_q_map=q)
     m20_cards = causal["models"]["20cm"]
     c20_v22_eval, p20_v21, p20_obs = [], [], []
     for r20 in c20_eval:
@@ -1310,23 +1353,44 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
         delta20 = int(np.round((d_cb + d_mn + d_3w) / 3.0))
         f06_pts = int((r20.get("static_factors") or {}).get("F06_inst", 0))
         cold_sub = f06_pts if (yest_10cm_zt < 50 and f06_pts > 0) else 0
-        sc_s = int(r20["score"]) - cold_sub + delta20
-        pass_20 = bool(r20["gates_ok"] and sc_s >= 80)
-        obs_20 = bool(r20["gates_ok"] and 76 <= sc_s < 80)
+        sc_base = int(r20["score"]) - cold_sub + delta20
+        s20_delta = int(r20.get("s20_theme_delta", 0) or 0)
+        sc_thm_gate = int(sc_base + s20_delta)
+        pass_20 = bool(r20["gates_ok"] and sc_thm_gate >= 80)
+        obs_20 = bool(r20["gates_ok"] and 76 <= sc_thm_gate < 80)
+        vetos_20 = list(r20["veto_reasons"])
+        if r20["gates_ok"] and (not pass_20) and sc_base >= 80:
+            vetos_20.append(f"V23.1题材门槛未过({sc_base}{s20_delta:+d}={sc_thm_gate}<80)")
+        if r20["gates_ok"] and ((sc_base >= 80) != pass_20):
+            rs_txt = "，".join(r20.get("s20_theme_reasons") or []) or f"题材{s20_delta:+d}"
+            v22_diffs.append({
+                "strategy": "20cm", "code": c6, "name": r20.get("name", c6),
+                "type": "V23.1题材拦截20cm" if not pass_20 else "V23.1题材升格20cm",
+                "v20_score": int(sc_base), "shadow_score": int(sc_thm_gate),
+                "reason": f"纯base={sc_base}{s20_delta:+d}={sc_thm_gate} ({rs_txt})",
+            })
         if not r20["gates_ok"]:
             tier_v22 = r20["tier_label"]
         elif pass_20:
-            tier_v22 = "★S档(>=80入二梯队09:25直买)"
+            tier_v22 = f"★S档(含题材{sc_thm_gate}>=80入二梯队09:25直买)"
         elif obs_20:
-            tier_v22 = "👀观察档(76至79仅观察不入单仓)"
+            tier_v22 = f"👀观察档(含题材{sc_thm_gate}仅观察不入单仓)"
         else:
-            tier_v22 = f"⛔未过线({sc_s}<76)"
+            tier_v22 = f"⛔未过线(含题材{sc_thm_gate}<76)"
         it_20 = {
             **r20,
-            "base_score": int(r20["score"]),
+            "raw_v11_score": int(r20["score"]),
+            "base_score": int(sc_base),
             "cold_sub": int(cold_sub),
             "delta20": int(delta20),
-            "score": sc_s,
+            "s20_premarket_pts": int(r20.get("s20_premarket_pts", 0) or 0),
+            "s20_m4_crash": int(r20.get("s20_m4_crash", 0) or 0),
+            "s20_theme_delta": int(s20_delta),
+            "s20_theme_reasons": list(r20.get("s20_theme_reasons") or []),
+            "s20_peer_open_avg": r20.get("s20_peer_open_avg"),
+            "score_thm_gate": int(sc_thm_gate),
+            "score": int(sc_base),
+            "veto_reasons": vetos_20,
             "passed_v22": pass_20,
             "obs_v22": obs_20,
             "tier_label": tier_v22,
@@ -1336,6 +1400,7 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
             p20_v21.append(it_20)
         elif obs_20:
             p20_obs.append(it_20)
+    # V231_Filter_PureSort: multi-stock ranking preserves pure sc_base descending
     c20_v22_eval.sort(key=lambda x: (-int(x["passed_v22"]), -int(x["obs_v22"]), -x["score"], x["code"]))
     p20_v21.sort(key=lambda x: (-x["score"], x["code"]))
     p20_obs.sort(key=lambda x: (-x["score"], x["code"]))
@@ -1411,7 +1476,7 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
         "cand_4to5": eval45["evaluated"],
         "pos750_3to4": {k: (round(v, 4) if np.isfinite(v) else None) for k, v in pos750_map.items()},
         "obs_20cm_76_79": [
-            {"code": str(r["code"]).zfill(6), "name": str(r["name"]), "score": int(r["score"]), "open_pct": round(float(r["open_pct"]), 5)}
+            {"code": str(r["code"]).zfill(6), "name": str(r["name"]), "score": int(r.get("score_thm_gate", r["score"])), "base_score": int(r["score"]), "s20_theme_delta": int(r.get("s20_theme_delta", 0)), "open_pct": round(float(r["open_pct"]), 5)}
             for r in p20_obs
         ],
         "high_wr_2to3_96": [
@@ -1498,6 +1563,8 @@ def format_v22_top3_operation_cards(res: dict[str, Any]) -> str:
             f"    价格基准：昨收 {c['prev_close']:.2f} 元 | 今开 {c['open_px']:.2f} 元（{c['open_pct']*100:+.2f}%） | 涨停价 {c['zt_px']:.2f} 元"
         )
         lines.append(f"    今日板块概念：{c['concept']}")
+        if c.get("theme_note"):
+            lines.append(f"    V23.1题材修正：{c['theme_note']}")
 
         if c["is_conditional"] or tr["tot"] > tr["n"]:
             tier_stat_str = (

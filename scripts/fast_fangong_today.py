@@ -1,7 +1,7 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
 """
-fast_fangong_today.py — V23.0 第 8 策略《反攻》（s_fangong）实盘与回放选股引擎
+fast_fangong_today.py — V23.1 第 8 策略《反攻》（s_fangong）实盘与回放选股引擎（M4_PureTape_Integer + S_Fangong_Theme Top 3）
 ==================================================================================
 纯股票户版 M4_PureTape_Integer Top 3 等权篮子：
   1. 右侧放量爆发信号 T0_TAPE（四条件全满足）：
@@ -493,6 +493,26 @@ def _score_m4_candidates(
     if not t1_in_adaily and mode != "premarket" and t0_pre_cands:
         q_live = fetch_tencent_quotes([c["code"] for c in t0_pre_cands])
 
+    fg_thm_map: dict[str, dict[str, Any]] = {}
+    fg_degs: list[str] = []
+    if t0_pre_cands:
+        try:
+            _scripts_dir = os.path.dirname(os.path.abspath(__file__))
+            if _scripts_dir not in sys.path:
+                sys.path.insert(0, _scripts_dir)
+            import theme_engine_v1_pit as te
+            b_fg = te.evaluate_live_theme_bundle(
+                t0_date=t0_date,
+                buy_date=buy_date,
+                cands_fangong=[{"code": c["code"], "score": 0.0} for c in t0_pre_cands],
+                live_open_map=None,
+            )
+            fg_degs = list(b_fg.get("degradations") or [])
+            fg_thm_map = {str(r["code6"]).zfill(6): r for r in (b_fg.get("fangong") or [])}
+        except Exception as _fg_err:
+            fg_degs = [f"FANGONG_THEME_FALLBACK:{_fg_err}"]
+            print(f"[WARN] theme_engine_v1_pit 反攻降级为0分: {_fg_err}", file=sys.stderr)
+
     evaluated: list[dict[str, Any]] = []
     for c in t0_pre_cands:
         tk, c6 = c["ticker"], c["code"]
@@ -591,8 +611,29 @@ def _score_m4_candidates(
         fmv_pts = 2 if log_fmv <= 4.3 else (-2 if log_fmv >= 5.5 else 0)
         p6_gap_fmv = gap_pts + fmv_pts
 
+        ft = fg_thm_map.get(c6, {})
+        zt1_f = int(ft.get("m1_zt_1d", 0) or 0)
+        byz_f = int(ft.get("m1_big_yizi_1d", 0) or 0)
+        fa_f = int(ft.get("m2_sw2_flash_avail", 0) or 0)
+        nmp_f = ft.get("m2_sw2_news_minus_px", np.nan)
+        gap_f = int(ft.get("m3_best_ml_gap", 999) or 999)
+        t0yz_f = int(ft.get("m4_t0_yizi_cnt", 0) or 0)
+        fg_m1_width = 2 if zt1_f >= 3 else (-2 if zt1_f in (1, 2) else 0)
+        fg_m1_byz = -3 if byz_f >= 1 else 0
+        fg_m2_spring = 2 if (fa_f == 1 and nmp_f is not None and np.isfinite(nmp_f) and float(nmp_f) >= 0.30) else 0
+        fg_m3_old90 = -2 if gap_f > 90 else 0
+        fg_m4_t0yz = -2 if t0yz_f >= 1 else 0
+        s_fg_theme = int(fg_m1_width + fg_m1_byz + fg_m2_spring + fg_m3_old90 + fg_m4_t0yz)
+        fg_reasons = []
+        if fg_m1_width: fg_reasons.append(f"M1宽度({fg_m1_width:+d})")
+        if fg_m1_byz: fg_reasons.append(f"M1大一字({fg_m1_byz:+d})")
+        if fg_m2_spring: fg_reasons.append(f"M2叙事弹簧({fg_m2_spring:+d})")
+        if fg_m3_old90: fg_reasons.append(f"M3老古董({fg_m3_old90:+d})")
+        if fg_m4_t0yz: fg_reasons.append(f"M4_T0一字({fg_m4_t0yz:+d})")
+
         p_tie = round(0.001 * float(np.clip(amtr20, 0.0, 10.0)), 6)
-        int_score = int(60 + p_gate_eff + p1_washout + p2_thrust + p3_sector + p6_gap_fmv)
+        m4_base_int_score = int(60 + p_gate_eff + p1_washout + p2_thrust + p3_sector + p6_gap_fmv)
+        int_score = int(m4_base_int_score + s_fg_theme)
         total_score = round(float(int_score) + p_tie, 6)
         passed = bool(buyable and gap_t1 is not None and p_gate == 0 and len(vetos) == 0)
         limit_px = min(zt_px, round(open_px * 1.005, 2)) if (zt_px > 0 and open_px > 0) else open_px
@@ -612,6 +653,13 @@ def _score_m4_candidates(
             "p3_sector": int(p3_sector),
             "p6_gap_fmv": int(p6_gap_fmv),
             "p_tie_amt": p_tie,
+            "m4_base_int_score": m4_base_int_score,
+            "s_fangong_theme": s_fg_theme,
+            "s_fangong_factors": {
+                "M1_width": fg_m1_width, "M1_big_yizi": fg_m1_byz,
+                "M2_spring": fg_m2_spring, "M3_old90": fg_m3_old90, "M4_t0_yizi": fg_m4_t0yz,
+            },
+            "s_fangong_reasons": fg_reasons,
             "int_score": int_score,
             "score": total_score,
             "passed": passed,
@@ -619,7 +667,7 @@ def _score_m4_candidates(
         })
 
     evaluated.sort(key=lambda x: (-int(x["passed"]), -x["score"], x["ticker"]))
-    return evaluated
+    return evaluated, fg_degs
 
 
 def evaluate_fangong_today(
@@ -694,7 +742,7 @@ def evaluate_fangong_today(
         }
 
     st_set = _load_st_set()
-    evaluated = _score_m4_candidates(
+    evaluated, fg_degs = _score_m4_candidates(
         ad=ad, t0_date=t0_date, buy_date=buy_date, mode=mode,
         t1_in_adaily=t1_in_adaily, st_set=st_set, mock_open=mock_open,
     )
@@ -713,7 +761,8 @@ def evaluate_fangong_today(
     return {
         "strategy_id": "s_fangong",
         "strategy_name": "反攻",
-        "scorecard": "M4_PureTape_Integer",
+        "scorecard": "M4_PureTape_Integer+S_Fangong_Theme",
+        "theme_degradations": fg_degs,
         "t0_date": t0_date,
         "buy_date": buy_date,
         "mode": mode,
@@ -746,7 +795,7 @@ def format_fangong_report(
 ) -> str:
     idx = res["index_stats"]
     lines = [
-        f"=== [8] 第五梯队空仓策略《反攻》(s_fangong | M4_PureTape_Integer Top 3 等权篮子) ===",
+        f"=== [8] 第五梯队空仓策略《反攻》(s_fangong | V23.1 M4_PureTape_Integer+S_Fangong_Theme Top 3 等权篮子) ===",
         f"  信号日 T0={res['t0_date']} -> 目标买日={res['buy_date']} | 模式={res['mode']} | 耗时={res['elapsed_sec']:.2f}s",
         (
             f"  昨日指数实测：创业板指 {idx['chinext_cc_ret']*100:+.2f}% | "
@@ -770,9 +819,10 @@ def format_fangong_report(
     for p in res["top3"]:
         gap_s = f"{p['gap_t1']*100:+.2f}%" if p["gap_t1"] is not None else "待09:25"
         px_s = f"今开{p['open_px']:.2f}(限价{p['limit_px']:.2f})" if p["open_px"] > 0 else f"昨收{p['pre_close']:.2f}"
+        thm_s = f" 题材={p.get('s_fangong_theme', 0):+d}" + (f"({'/'.join(p.get('s_fangong_reasons') or [])})" if p.get("s_fangong_reasons") else "")
         lines.append(
             f"  [Top {p['rank']} · 权重{p['weight_pct']:.1f}%] {p['code']} {p['name']} ({p['sw2']}) | "
-            f"M4={p['score']:.4f}({p['int_score']}分: p1={p['p1_washout']:+d} p2={p['p2_thrust']:+d} p3={p['p3_sector']:+d} p6={p['p6_gap_fmv']:+d}) | "
+            f"M4+题={p['score']:.4f}({p['int_score']}分: M4={p.get('m4_base_int_score', p['int_score'])}{thm_s} [p1={p['p1_washout']:+d} p2={p['p2_thrust']:+d} p3={p['p3_sector']:+d} p6={p['p6_gap_fmv']:+d}]) | "
             f"{px_s} 竞价{gap_s} | T0={p['r1_t0']*100:+.2f}% dd60={p['dd60_pre']*100:.1f}% 量比={p['amt_ratio20_t0']:.2f}x"
         )
     if not res["top3"]:

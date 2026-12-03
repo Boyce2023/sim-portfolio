@@ -1,7 +1,7 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
 """
-fast_high_dragon_today.py — 「高标首阴真阳反包主策略（方案甲 V5.1 生产定版）」实盘盯盘与极速决策引擎
+fast_high_dragon_today.py — 「高标首阴真阳反包主策略（方案甲 V5.1 + V23.1双排雷&先锋甜区+6升S）」实盘盯盘与极速决策引擎
 
 核心规格（V5.1 生产定版）：
   1. 标的池硬门槛：
@@ -1062,7 +1062,61 @@ def build_premarket_cache() -> dict:
         _nxt += datetime.timedelta(days=1)
     next_trade_date = _nxt.isoformat()
 
+    high_theme_meta = {"enabled": True, "degradations": [], "error": None}
+    if evaluated_candidates:
+        try:
+            _scripts_dir = os.path.dirname(os.path.abspath(__file__))
+            if _scripts_dir not in sys.path:
+                sys.path.insert(0, _scripts_dir)
+            import theme_engine_v1_pit as te
+            b_hi = te.evaluate_live_theme_bundle(
+                t0_date=d1_date,
+                buy_date=next_trade_date,
+                cands_high=[{"code": c["code"], "score": float(c["static_score"])} for c in evaluated_candidates],
+                live_open_map=None,
+            )
+            high_theme_meta["degradations"] = list(b_hi.get("degradations") or [])
+            hi_map = {str(r["code6"]).zfill(6): r for r in (b_hi.get("high") or [])}
+            for c in evaluated_candidates:
+                hr = hi_map.get(c["code"], {})
+                u1 = hr.get("us_overnight_ret", np.nan)
+                u4 = hr.get("a2_us_s4_1d", np.nan)
+                ps3 = hr.get("m1_pion_sh_3d", np.nan)
+                us_drop = bool(hr.get("us_drop_veto", False))
+                early_v = bool(hr.get("early_launch_veto", False))
+                c["lifecycle_stage"] = str(hr.get("lifecycle_stage") or "")
+                c["us_overnight_ret"] = round(float(u1), 5) if (u1 is not None and np.isfinite(u1)) else None
+                c["a2_us_s4_1d"] = round(float(u4), 5) if (u4 is not None and np.isfinite(u4)) else None
+                c["us_drop_veto"] = us_drop
+                c["early_launch_veto"] = early_v
+                c["dual_mine_ok"] = bool((not us_drop) and (not early_v))
+                c["m1_pion_sh_3d"] = round(float(ps3), 6) if (ps3 is not None and np.isfinite(ps3)) else None
+                c["in_pion_sweet"] = bool(hr.get("in_pion_sweet", False))
+                if us_drop:
+                    u_parts = []
+                    if c["us_overnight_ret"] is not None: u_parts.append(f"板块{c['us_overnight_ret']*100:+.2f}%")
+                    if c["a2_us_s4_1d"] is not None: u_parts.append(f"链S4={c['a2_us_s4_1d']*100:+.2f}%")
+                    c["veto_reasons"].append(f"V23.1美股映射昨夜跌<-3%({'/'.join(u_parts)})")
+                    c["is_vetoed"] = True
+                if early_v:
+                    c["veto_reasons"].append("V23.1题材启动初期D1至D3规避(Early_Launch_D1_D3)")
+                    c["is_vetoed"] = True
+        except Exception as _hi_err:
+            high_theme_meta = {"enabled": False, "degradations": [f"HIGH_THEME_FALLBACK:{_hi_err}"], "error": str(_hi_err)}
+            print(f"[WARN] theme_engine_v1_pit 高标降级放行: {_hi_err}", file=sys.stderr)
+            for c in evaluated_candidates:
+                c.setdefault("lifecycle_stage", "")
+                c.setdefault("us_overnight_ret", None)
+                c.setdefault("a2_us_s4_1d", None)
+                c.setdefault("us_drop_veto", False)
+                c.setdefault("early_launch_veto", False)
+                c.setdefault("dual_mine_ok", True)
+                c.setdefault("m1_pion_sh_3d", None)
+                c.setdefault("in_pion_sweet", False)
+
     cache_data = {
+        "version": "HIGH_DRAGON_V51_V231_PROD_20261203",
+        "theme_v231": high_theme_meta,
         "as_of_d1": d1_date,
         "d0_date": d0_date,
         "next_trade_date": next_trade_date,
@@ -1080,8 +1134,10 @@ def build_premarket_cache() -> dict:
     }
 
     os.makedirs(os.path.dirname(CACHE_FILE), exist_ok=True)
-    with open(CACHE_FILE, "w", encoding="utf-8") as f:
+    _tmp_cf = CACHE_FILE + ".tmp"
+    with open(_tmp_cf, "w", encoding="utf-8") as f:
         json.dump(cache_data, f, ensure_ascii=False, indent=2)
+    os.replace(_tmp_cf, CACHE_FILE)
 
     return cache_data
 
@@ -1126,7 +1182,11 @@ def print_premarket_panel(cache: dict, hold_codes: list[str] | None = None):
                 print(f"  ⛔【一票否决】：该标的已触碰硬红线：{'；'.join(c['veto_reasons'])}！")
                 print("      最终裁决：直接否决（-999分），严禁买入，放弃交易！")
             else:
-                print(f"  【盘前静态评分】：{c['static_score']} 分 (底分 60 分 + 21 项静态因子)")
+                sh3 = c.get("m1_pion_sh_3d")
+                sh3_s = f"{sh3*100:.2f}%" if sh3 is not None else "未知"
+                sw_ok = bool(c.get("in_pion_sweet", False))
+                sw_tag = "命中甜区(4%,22%](原分>=88时+6分升S档)" if sw_ok else "未入甜区(+0)"
+                print(f"  【盘前静态评分】：{c['static_score']} 分 (底分 60 分 + 21 项静态因子) | V23.1双排雷=通过(阶段={c.get('lifecycle_stage','未知')}, 3日先锋占比={sh3_s}, {sw_tag})")
                 print("  逐项打分明细：")
                 for k, item in c.get("breakdown", {}).items():
                     sign = "+" if item["pts"] > 0 else ("" if item["pts"] == 0 else "")
@@ -1136,14 +1196,17 @@ def print_premarket_panel(cache: dict, hold_codes: list[str] | None = None):
                 sc_green = st_sc + 8
                 sc_flat = st_sc + 6
                 sc_high = st_sc + 0
+                b_g = 6 if (sc_green >= 88 and sw_ok) else 0
+                b_f = 6 if (sc_flat >= 88 and sw_ok) else 0
+                b_h = 6 if (sc_high >= 88 and sw_ok) else 0
 
-                pass_green = "过线(>=88)" if sc_green >= 88 else "未过线"
-                pass_flat = "过线(>=88)" if sc_flat >= 88 else "未过线"
-                pass_high = "过线(>=88)" if sc_high >= 88 else "未过线"
+                pass_green = f"过线(>=88{' 含甜区+6升S' if b_g else ''})" if sc_green >= 88 else "未过线"
+                pass_flat = f"过线(>=88{' 含甜区+6升S' if b_f else ''})" if sc_flat >= 88 else "未过线"
+                pass_high = f"过线(>=88{' 含甜区+6升S' if b_h else ''})" if sc_high >= 88 else "未过线"
 
-                print(f"    情景 1 [绿开 -6.5% ~ 0.0%): 总分={sc_green}分 ({pass_green}) -> 若>=88可挂同花顺条件单(触发买价=今开*1.015, 11:30未成交撤单)")
-                print(f"    情景 2 [平开/小红开 0.0% ~ +2.5%]: 总分={sc_flat}分 ({pass_flat}) -> 若>=88直接09:25竞价买入")
-                print(f"    情景 3 [高开 +2.5% ~ +4.5%]: 总分={sc_high}分 ({pass_high}) -> 若>=88直接09:25竞价买入")
+                print(f"    情景 1 [绿开 -6.5% ~ 0.0%): 总分={sc_green+b_g}分 ({pass_green}) -> 若>=88可挂同花顺条件单(触发买价=今开*1.015, 11:30未成交撤单)")
+                print(f"    情景 2 [平开/小红开 0.0% ~ +2.5%]: 总分={sc_flat+b_f}分 ({pass_flat}) -> 若>=88直接09:25竞价买入")
+                print(f"    情景 3 [高开 +2.5% ~ +4.5%]: 总分={sc_high+b_h}分 ({pass_high}) -> 若>=88直接09:25竞价买入")
                 print("    情景 4 [高开>+4.5% 或 低开<-6.5%]: 一票否决 (-999分) -> 严禁追高/接核按钮，放弃交易！")
 
     print("-" * 78)
@@ -1217,24 +1280,28 @@ def run_intraday_instant_mode(cache: dict):
     else:
         op2_pts = 0
 
-    total_score = static_sc + op2_pts
+    base_total = static_sc + op2_pts
     elapsed = time.time() - t_start
 
-    if total_score < 88:
-        print(f"`【高标首阴反包主策略 V5.1 · 放弃交易】：{c6} {cand['name']} 最终总分 {total_score} 分 < 88 分门槛（耗时 {elapsed:.2f}s）。`")
+    if base_total < 88:
+        print(f"`【高标首阴反包主策略 V23.1 · 放弃交易】：{c6} {cand['name']} 基础总分 {base_total} 分 < 88 分门槛（耗时 {elapsed:.2f}s）。`")
         return
+
+    sweet_bonus = 6 if cand.get("in_pion_sweet", False) else 0
+    total_score = base_total + sweet_bonus
+    sw_note = f"(含V23.1甜区+6升档)" if sweet_bonus > 0 else ""
 
     if op2 >= 0.0:
         if op_price >= zt_px - 0.011:
-            print(f"`【高标首阴反包主策略 V5.1 · 放弃交易】：{c6} {cand['name']} 竞价涨停一字无买点（耗时 {elapsed:.2f}s）。`")
+            print(f"`【高标首阴反包主策略 V23.1 · 放弃交易】：{c6} {cand['name']} 竞价涨停一字无买点（耗时 {elapsed:.2f}s）。`")
             return
-        print(f"`【高标首阴反包主策略 V5.1 · 09:25 竞价直买指令】：买入 {c6} {cand['name']} | 现价 {op_price:.2f} 元 (今开 {op2*100:+.2f}%) | 总分 {total_score} 分 | 仓位 1/1 单仓全额（耗时 {elapsed:.2f}s）。`")
+        print(f"`【高标首阴反包主策略 V23.1 · 09:25 竞价直买指令】：买入 {c6} {cand['name']} | 现价 {op_price:.2f} 元 (今开 {op2*100:+.2f}%) | 总分 {total_score} 分{sw_note} | 仓位 1/1 单仓全额（耗时 {elapsed:.2f}s）。`")
     else:
         trig_price = round(op_price * 1.015, 2)
         if trig_price >= zt_px - 0.011:
-            print(f"`【高标首阴反包主策略 V5.1 · 放弃交易】：{c6} {cand['name']} 触发价触及涨停（耗时 {elapsed:.2f}s）。`")
+            print(f"`【高标首阴反包主策略 V23.1 · 放弃交易】：{c6} {cand['name']} 触发价触及涨停（耗时 {elapsed:.2f}s）。`")
             return
-        print(f"`【高标首阴反包主策略 V5.1 · 09:26 同花顺预设条件单指令】：预埋 {c6} {cand['name']} 条件单 | 触发买入价 {trig_price:.2f} 元 (今开 {op_price:.2f} 元 * 1.015) | 总分 {total_score} 分 | 提示 11:30 前未成交立即撤单（耗时 {elapsed:.2f}s）。`")
+        print(f"`【高标首阴反包主策略 V23.1 · 09:26 同花顺预设条件单指令】：预埋 {c6} {cand['name']} 条件单 | 触发买入价 {trig_price:.2f} 元 (今开 {op_price:.2f} 元 * 1.015) | 总分 {total_score} 分{sw_note} | 提示 11:30 前未成交立即撤单（耗时 {elapsed:.2f}s）。`")
 
 
 def main():

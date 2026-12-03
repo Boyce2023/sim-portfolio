@@ -402,6 +402,11 @@ def _save_daily_posts_local(topics: list[dict], today_cst: str, cutoff_str: str,
             if th not in seen_arch:
                 fa.write(line)
                 seen_arch.add(th)
+    try:
+        from zsxq_md_exporter import upsert_posts_to_daily_md
+        upsert_posts_to_daily_md(topics, run_ts=run_ts)
+    except Exception:
+        pass
     return str(day_path), added_day
 
 

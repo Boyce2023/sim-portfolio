@@ -4,12 +4,21 @@
   "broker": "中金财富普通股票账户",
   "maintained_by": "astock3",
   "priority_policy": "平时短线优先，短线生态差时切长线（下周可试）；短线卖出后不于 14:55 抢买长线，留现金过夜保留次日 09:25 双向期权。",
-  "status": "CASH",
-  "cash_pct": 100.0,
-  "position": null,
+  "status": "HOLD",
+  "cash_pct": 0.1,
+  "position": {
+    "code": "300287.SZ",
+    "name": "飞利信",
+    "volume": 52000,
+    "can_use": 0,
+    "open_price": 4.5109,
+    "market_value": 233480.0,
+    "float_profit": -1132.0,
+    "source": "qmt_live_observer"
+  },
   "confirmed_by": "Buwen",
   "confirmed_at": "2026-12-02 10:22 CST",
-  "updated_at": "2026-12-03T09:15:58+08:00",
+  "updated_at": "2026-12-03T15:18:03+08:00",
   "note": "2026/12/02 已确认 100% 纯空仓（什么都没买）；今日仅做 44 元 513130.SH QMT 实盘冒烟单，不计入策略仓位。",
   "history": [],
   "smoke_test_lot": {
@@ -19,28 +28,142 @@
     "approx_amount_rmb": 725.0,
     "bought_at": "2026-12-02T10:40:00+08:00",
     "purpose": "中金财富大QMT V23实盘真机验单(非策略持仓, 主资金约23.41万全空仓)",
-    "live_volume": 100,
-    "live_can_use": 100,
-    "live_market_value": 726.0,
+    "live_volume": 0,
+    "live_can_use": 0,
+    "live_market_value": 0.0,
     "live_float_profit": 10.0,
     "live_open_price": 7.3001,
-    "closed": false
+    "closed": true
   },
   "qmt_live_sync": {
-    "synced_at": "2026-12-03T09:15:58+08:00",
+    "synced_at": "2026-12-03T15:18:03+08:00",
     "schema": "qmt_live_observer_v2",
-    "snapshot_updated_at": "2026-12-03 08:41:42",
+    "snapshot_updated_at": "2026-12-03 15:17:47",
     "snapshot_date": "2026-12-03",
     "broker_online": true,
-    "available": 234098.22,
-    "balance": 234824.22,
+    "available": 244.72,
+    "balance": 233724.72,
     "frozen_cash": 0.0,
-    "market_value": 726.0,
+    "market_value": 233480.0,
     "positions_total": 1,
-    "strategy_positions_count": 0,
-    "orders_count": 0,
-    "deals_count": 0,
-    "orders": [],
-    "deals": []
+    "strategy_positions_count": 1,
+    "orders_count": 2,
+    "deals_count": 8,
+    "orders": [
+      {
+        "code": "300287.SZ",
+        "order_id": "1293613503",
+        "op_type": 48,
+        "limit_px": 4.51,
+        "vol": 51600,
+        "traded_vol": 51600,
+        "status": 56,
+        "insert_date": "20261203",
+        "insert_time": "092733",
+        "remark": "V23_SEMI_AUTO_B"
+      },
+      {
+        "code": "601988.SH",
+        "order_id": "1166987360",
+        "op_type": 49,
+        "limit_px": 7.21,
+        "vol": 100,
+        "traded_vol": 100,
+        "status": 56,
+        "insert_date": "20261203",
+        "insert_time": "110257",
+        "remark": ""
+      }
+    ],
+    "deals": [
+      {
+        "code": "601988.SH",
+        "order_id": "1166987360",
+        "trade_id": "60004498933",
+        "op_type": 49,
+        "traded_px": 7.21,
+        "traded_vol": 100,
+        "traded_amt": 721.0,
+        "trade_time": "110416",
+        "remark": ""
+      },
+      {
+        "code": "300287.SZ",
+        "order_id": "1293613503",
+        "trade_id": "0105000000827083",
+        "op_type": 48,
+        "traded_px": 4.51,
+        "traded_vol": 5200,
+        "traded_amt": 23452.0,
+        "trade_time": "93000",
+        "remark": "V23_SEMI_AUTO_B"
+      },
+      {
+        "code": "300287.SZ",
+        "order_id": "1293613503",
+        "trade_id": "0105000000827635",
+        "op_type": 48,
+        "traded_px": 4.51,
+        "traded_vol": 1500,
+        "traded_amt": 6765.0,
+        "trade_time": "93000",
+        "remark": "V23_SEMI_AUTO_B"
+      },
+      {
+        "code": "300287.SZ",
+        "order_id": "1293613503",
+        "trade_id": "0105000000827799",
+        "op_type": 48,
+        "traded_px": 4.51,
+        "traded_vol": 1900,
+        "traded_amt": 8569.0,
+        "trade_time": "93000",
+        "remark": "V23_SEMI_AUTO_B"
+      },
+      {
+        "code": "300287.SZ",
+        "order_id": "1293613503",
+        "trade_id": "0105000000835500",
+        "op_type": 48,
+        "traded_px": 4.51,
+        "traded_vol": 1600,
+        "traded_amt": 7216.0,
+        "trade_time": "93000",
+        "remark": "V23_SEMI_AUTO_B"
+      },
+      {
+        "code": "300287.SZ",
+        "order_id": "1293613503",
+        "trade_id": "0105000000836797",
+        "op_type": 48,
+        "traded_px": 4.51,
+        "traded_vol": 1200,
+        "traded_amt": 5412.0,
+        "trade_time": "93000",
+        "remark": "V23_SEMI_AUTO_B"
+      },
+      {
+        "code": "300287.SZ",
+        "order_id": "1293613503",
+        "trade_id": "0105000000837335",
+        "op_type": 48,
+        "traded_px": 4.51,
+        "traded_vol": 300,
+        "traded_amt": 1353.0,
+        "trade_time": "93000",
+        "remark": "V23_SEMI_AUTO_B"
+      },
+      {
+        "code": "300287.SZ",
+        "order_id": "1293613503",
+        "trade_id": "0105000000837701",
+        "op_type": 48,
+        "traded_px": 4.51,
+        "traded_vol": 39900,
+        "traded_amt": 179949.0,
+        "trade_time": "93000",
+        "remark": "V23_SEMI_AUTO_B"
+      }
+    ]
   }
 }

@@ -1,8 +1,8 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
 """
-fast_20cm_deepopen_today.py — 20cm 首板深水错杀反抽 V1.1 生产实盘引擎 (s_20cm_deepopen)
-严格 100% 对齐 strategy_20cm_deepopen_v11_pm_handover.md 与 v11_core.py：
+fast_20cm_deepopen_today.py — 20cm 首板深水错杀反抽 V23.1 生产实盘引擎 (s_20cm_deepopen)
+严格对齐 V1.1 底座 + V23.1 Full S_20cm_Theme 4因子补充表 (V231_Filter_PureSort：门槛看 base+S_20cm_Theme，多股日排序严格保留纯 base 降序)：
   1. 标的池：30/688/689 非ST 昨日 20cm 非一字首板（上市>10日、收盘>=2元、成交额>=1亿、近90日零毒丸、近10日零监管函）。
   2. 空仓熔断：昨日全市场非ST 20cm 涨停 >= 16 家，全天空仓熔断禁止开仓。
   3. 09:25 硬门与9项评分 (Base=70, S档>=82入六策略单仓09:25直买, A档76~81仅观察不入单仓)：
@@ -732,9 +732,55 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
             },
         })
 
+    theme_meta = {"enabled": True, "degradations": [], "error": None}
+    if candidates:
+        try:
+            _scripts_dir = os.path.dirname(os.path.abspath(__file__))
+            if _scripts_dir not in sys.path:
+                sys.path.insert(0, _scripts_dir)
+            import theme_engine_v1_pit as te
+            b_thm = te.evaluate_live_theme_bundle(
+                t0_date=latest_dt,
+                buy_date=nxt_buy_date,
+                cands_20cm=[{"code": c["code"], "score": float(c["static_score"])} for c in candidates],
+                live_open_map=None,
+            )
+            theme_meta["degradations"] = list(b_thm.get("degradations") or [])
+            thm_map = {str(r["code6"]).zfill(6): r for r in (b_thm.get("20cm") or [])}
+            for c in candidates:
+                tr = thm_map.get(c["code"], {})
+                zt1 = int(tr.get("m1_zt_1d", 0) or 0)
+                et1 = int(tr.get("m1_early_turn_1d", 0) or 0)
+                fa = int(tr.get("m2_sw2_flash_avail", 0) or 0)
+                hz = tr.get("m2_sw2_heat_z60", np.nan)
+                r5 = tr.get("m2_sw2_ew_ret5", np.nan)
+                m1_nosiph = 4 if (zt1 >= 1 and et1 == 0) else 0
+                m1_orphan = -4 if zt1 == 0 else 0
+                m2_dead = -5 if (fa == 1 and np.isfinite(hz) and np.isfinite(r5) and float(hz) >= 0.8 and float(r5) <= 0.01) else 0
+                c["s20_premarket_pts"] = int(m1_nosiph + m1_orphan + m2_dead)
+                c["s20_theme_factors"] = {
+                    "M1_pion_nosiphon": m1_nosiph,
+                    "M1_orphan": m1_orphan,
+                    "M2_dead_narrative": m2_dead,
+                    "m1_zt_1d": zt1,
+                    "m1_early_turn_1d": et1,
+                    "m2_sw2_flash_avail": fa,
+                    "m2_sw2_heat_z60": round(float(hz), 4) if np.isfinite(hz) else None,
+                    "m2_sw2_ew_ret5": round(float(r5), 4) if np.isfinite(r5) else None,
+                }
+                c["peer_codes"] = sorted({p.zfill(6) for p in str(tr.get("peer_codes") or "").split("|") if p.strip()})
+        except Exception as _te_err:
+            theme_meta = {"enabled": False, "degradations": [f"THEME_ENGINE_FALLBACK:{_te_err}"], "error": str(_te_err)}
+            print(f"[WARN] theme_engine_v1_pit 20cm 降级为0分: {_te_err}", file=sys.stderr)
+            for c in candidates:
+                c["s20_premarket_pts"] = 0
+                c["s20_theme_factors"] = {"M1_pion_nosiphon": 0, "M1_orphan": 0, "M2_dead_narrative": 0}
+                c["peer_codes"] = []
+
     candidates.sort(key=lambda x: (-x["static_score"], x["code"]))
     cache = {
-        "version": "20CM_DEEPOPEN_V11_PROD_20261124",
+        "version": "20CM_DEEPOPEN_V231_PROD_20261203",
+        "theme_v231": theme_meta,
         "built_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "sig_date": latest_dt,
         "data_as_of_date": latest_dt,
@@ -768,6 +814,7 @@ def evaluate_20cm_candidates(
     all20_q_map: dict[str, dict] | None = None,
     mock_map: dict[str, float] | None = None,
     scan_f08_on_q: bool = True,
+    peer_q_map: dict[str, dict] | None = None,
 ) -> tuple[list[dict], dict]:
     """唯一真源 09:25 实时评分器：供 fast_20cm_deepopen_today.py 与 daily_3strategies_score_report.py 共享调用。"""
     mock_map = mock_map or {}
@@ -862,19 +909,66 @@ def evaluate_20cm_candidates(
                 vetos.append(f"今开{op_pct*100:+.2f}%出[-10%,-3%]")
 
         f01 = (-10 if op_pct < -0.080 else (4 if -0.070 <= op_pct <= -0.030 else 0)) if is_live else 0
-        total_score = int(c["static_score"] + f01 + f08_pen)
+        base_score = int(c["static_score"] + f01 + f08_pen)
+
+        # V23.1 S_20cm_Theme: premarket (M1+M2) + live 09:25 M4 peer auction crash (< -2% -> -6)
+        pre_pts = int(c.get("s20_premarket_pts", 0) or 0)
+        tf = c.get("s20_theme_factors") or {}
+        m4_crash = 0
+        peer_ops: list[float] = []
+        peer_open_avg: float | None = None
+        if is_live:
+            try:
+                p_srcs = [d for d in (peer_q_map, q_map, all20_q_map) if d]
+                for pc in (c.get("peer_codes") or []):
+                    pc6 = str(pc).zfill(6)
+                    if pc6 in mock_map:
+                        peer_ops.append(float(mock_map[pc6]))
+                        continue
+                    for pdict in p_srcs:
+                        pv = pdict.get(pc6)
+                        if not pv:
+                            continue
+                        pq_dt = str(pv.get("q_dt") or "")
+                        if sig_date and pq_dt and pq_dt <= sig_date:
+                            continue
+                        p_op = float(pv.get("open", 0.0) or 0.0)
+                        p_pre = float(pv.get("pre") or pv.get("pre_c") or 0.0)
+                        if p_op > 0 and p_pre > 0:
+                            peer_ops.append(p_op / p_pre - 1.0)
+                            break
+                if peer_ops:
+                    peer_open_avg = float(np.mean(peer_ops))
+                    if peer_open_avg < -0.02:
+                        m4_crash = -6
+            except Exception:
+                m4_crash = 0
+                peer_open_avg = None
+
+        s20_theme_delta = int(pre_pts + m4_crash)
+        theme_reasons: list[str] = []
+        if int(tf.get("M1_pion_nosiphon", 0) or 0) > 0:
+            theme_reasons.append(f"M1先锋无虹吸(+{int(tf['M1_pion_nosiphon'])})")
+        if int(tf.get("M1_orphan", 0) or 0) < 0:
+            theme_reasons.append(f"M1孤岛({int(tf['M1_orphan'])})")
+        if int(tf.get("M2_dead_narrative", 0) or 0) < 0:
+            theme_reasons.append(f"M2死叙事({int(tf['M2_dead_narrative'])})")
+        if m4_crash < 0 and peer_open_avg is not None:
+            theme_reasons.append(f"M4同行竞价核按钮({peer_open_avg*100:+.2f}%<-2%,{m4_crash})")
+
+        score_with_theme = int(base_score + s20_theme_delta)
         gates_ok = (len(vetos) == 0)
-        passed_s = bool(gates_ok and total_score >= S_THR)
-        passed_a_only = bool(gates_ok and A_THR <= total_score < S_THR)
+        passed_s = bool(gates_ok and score_with_theme >= S_THR)
+        passed_a_only = bool(gates_ok and A_THR <= score_with_theme < S_THR)
 
         if not gates_ok:
             tier = "⛔熔断/未过门"
         elif passed_s:
-            tier = "★S档(>=82可入单仓09:25直买)"
+            tier = f"★S档(含题材{score_with_theme}>=82可入单仓09:25直买)"
         elif passed_a_only:
-            tier = "👀A档(76~81仅观察不入单仓)"
+            tier = f"👀A档(含题材{score_with_theme}仅观察不入单仓)"
         else:
-            tier = f"⛔未过线({total_score}<76)"
+            tier = f"⛔未过线(含题材{score_with_theme}<76)"
 
         b3_tp_pct = round(float(np.clip(1.5 * abs(op_pct), 0.06, 0.15)) * 100.0, 2) if is_live else 9.0
         results.append({
@@ -888,7 +982,15 @@ def evaluate_20cm_candidates(
             "cur_pct": cur_pct,
             "f01_open_gap": f01,
             "f08_yizi20_siphon": f08_pen,
-            "score": total_score,
+            "base_score": base_score,
+            "score": base_score,
+            "s20_premarket_pts": pre_pts,
+            "s20_m4_crash": m4_crash,
+            "s20_theme_delta": s20_theme_delta,
+            "s20_theme_reasons": theme_reasons,
+            "s20_peer_open_avg": round(peer_open_avg, 5) if peer_open_avg is not None else None,
+            "s20_peer_cnt": len(peer_ops),
+            "score_with_theme": score_with_theme,
             "gates_ok": gates_ok,
             "passed_S": passed_s,
             "passed_A_only": passed_a_only,
@@ -898,6 +1000,7 @@ def evaluate_20cm_candidates(
             "b3_tp_pct": b3_tp_pct,
         })
 
+    # V231_Filter_PureSort: gate uses base+theme, ranking preserves pure base_score descending!
     results.sort(key=lambda x: (-int(x["passed_S"]), -int(x["passed_A_only"]), -x["score"], x["code"]))
     return results, {
         "sig_date": sig_date,
@@ -938,10 +1041,9 @@ def print_premarket(cache: dict) -> None:
     else:
         for i, c in enumerate(cands, 1):
             st_sc = int(c["static_score"])
-            # Evaluate sweet zone [-7%,-3%] (+4) with and without F08 (-5)
-            s_sweet_clean = st_sc + 4
-            s_sweet_siphon = st_sc + 4 - 5
-            s_edge_clean = st_sc
+            pre_pts = int(c.get("s20_premarket_pts", 0) or 0)
+            s_sweet_clean = st_sc + pre_pts + 4
+            s_sweet_siphon = st_sc + pre_pts + 4 - 5
             need_list = []
             if halt:
                 need_list.append("🚨已熔断")
@@ -952,18 +1054,21 @@ def print_premarket(cache: dict) -> None:
                     need_list.append("⛔10日监管")
                 if not need_list:
                     if s_sweet_siphon >= S_THR:
-                        need_list.append(f"甜区[-7%,-3%]稳进S档(>={S_THR:.0f},无惧虹吸)")
+                        need_list.append(f"含题材甜区[-7%,-3%]稳进S档(>={S_THR:.0f},无惧虹吸)")
                     elif s_sweet_clean >= S_THR:
-                        need_list.append(f"甜区[-7%,-3%]且无20cm一字虹吸可达S档({s_sweet_clean}>={S_THR:.0f})")
+                        need_list.append(f"含题材甜区[-7%,-3%]且无虹吸可达S档({s_sweet_clean}>={S_THR:.0f})")
                     elif s_sweet_clean >= A_THR:
-                        need_list.append(f"甜区[-7%,-3%]最高A档观察({s_sweet_clean},仅观察不入单仓)")
+                        need_list.append(f"含题材甜区[-7%,-3%]最高A档观察({s_sweet_clean},仅观察不入单仓)")
                     else:
-                        need_list.append(f"底分不足(甜区最高{s_sweet_clean}<76)")
+                        need_list.append(f"底分不足(含题材甜区最高{s_sweet_clean}<76)")
             sf = c.get("static_factors", {})
-            fac_s = f"rfm={c['real_free_mcap']:.1f}亿({sf.get('F02_rfm',0):+d}) dist30={c['dist_3d30']*100:.1f}%({sf.get('F03_dist3d30',0):+d}) zt60={c['zt_cnt_60d']}({sf.get('F04_zt60d',0):+d}) 封成={c['zt_seal_ratio']*100:.1f}%({sf.get('F05_seal10',0):+d}) 机构={c['lhb_inst_net']:+.0f}万({sf.get('F06_inst',0):+d})"
+            tf = c.get("s20_theme_factors", {})
+            p_cnt = len(c.get("peer_codes") or [])
+            thm_s = f"题材预={pre_pts:+d}(M1:{int(tf.get('M1_pion_nosiphon',0))+int(tf.get('M1_orphan',0)):+d},M2:{int(tf.get('M2_dead_narrative',0)):+d},peers={p_cnt}只)"
+            fac_s = f"rfm={c['real_free_mcap']:.1f}亿({sf.get('F02_rfm',0):+d}) dist30={c['dist_3d30']*100:.1f}%({sf.get('F03_dist3d30',0):+d}) zt60={c['zt_cnt_60d']}({sf.get('F04_zt60d',0):+d}) 封成={c['zt_seal_ratio']*100:.1f}%({sf.get('F05_seal10',0):+d}) 机构={c['lhb_inst_net']:+.0f}万({sf.get('F06_inst',0):+d}) | {thm_s}"
             print(
-                f"  {i:02d}|{c['code']} {c['name']:<6s}|昨收{c['prev_close']:>6.2f}|额{c['amount_yi']:>5.1f}亿|静态底分={st_sc:2d}|"
-                f"甜区[{s_sweet_siphon}~{s_sweet_clean}]|{'；'.join(need_list)}"
+                f"  {i:02d}|{c['code']} {c['name']:<6s}|昨收{c['prev_close']:>6.2f}|额{c['amount_yi']:>5.1f}亿|静态底分={st_sc:2d}(题{pre_pts:+d})|"
+                f"含题甜区[{s_sweet_siphon}~{s_sweet_clean}]|{'；'.join(need_list)}"
             )
             print(f"     {fac_s}")
     _print_exit_tree_rules()
@@ -1119,17 +1224,18 @@ def main():
                 k, v = pair.split("=", 1)
                 mock_map[k.strip()[-6:].zfill(6)] = float(v.strip())
 
-    q_cand = fetch_tencent_quotes([c["code"] for c in cands]) if cands else {}
+    cand_and_peers = sorted({c["code"] for c in cands} | {str(pc).zfill(6) for c in cands for pc in (c.get("peer_codes") or [])})
+    q_cand = fetch_tencent_quotes(cand_and_peers) if cand_and_peers else {}
     all20_q = None
     if cands and not cache.get("halt_ge16", False):
         all_codes = [str(it[0]).zfill(6) for it in cache.get("all_20cm_codes", [])]
         if all_codes:
             all20_q = fetch_tencent_quotes(all_codes)
 
-    rows, meta = evaluate_20cm_candidates(cache, q_cand, all20_q_map=all20_q, mock_map=mock_map)
+    rows, meta = evaluate_20cm_candidates(cache, q_cand, all20_q_map=all20_q, mock_map=mock_map, peer_q_map=q_cand)
     print("=" * 96)
     print(
-        f"【20cm 首板深水错杀反抽 V1.1 · 09:25 实时裁决】D0={meta['sig_date']} | 昨日20cm涨停={meta['mkt20_zt_cnt']}家"
+        f"【20cm 首板深水错杀反抽 V23.1 (V231_Filter_PureSort) · 09:25 实时裁决】D0={meta['sig_date']} | 昨日20cm涨停={meta['mkt20_zt_cnt']}家"
         f"{' 🚨空仓熔断(>=16)' if meta['halt_ge16'] else ''} | 今日09:25 20cm一字={meta['f1_mkt20_0925_zt']}家(F08={meta['f08_pen']:+d}) | 耗时{time.time()-t0:.2f}s"
     )
     winners_s = [r for r in rows if r["passed_S"]]
@@ -1139,18 +1245,20 @@ def main():
     elif winners_s:
         w = winners_s[0]
         print(
-            f"`🎯[s_20cm_deepopen S档>=82 第6顺位09:25直买] {w['code']} {w['name']} {w['score']}分 | "
+            f"`🎯[s_20cm_deepopen V23.1 S档>=82 第6顺位09:25直买] {w['code']} {w['name']} 纯base={w['score']}分(含题材{w['s20_theme_delta']:+d}={w['score_with_theme']}分) | "
             f"今开 {w['open_px']:.2f}元 ({w['open_pct']*100:+.2f}%) | B3参考止盈 +{w['b3_tp_pct']:.2f}%`"
         )
     else:
         print("`⛔[s_20cm_deepopen] 今日无 S档>=82 过线标的，20cm单仓空仓。`")
     if obs_a:
-        print(f"👀[A档76~81仅观察不入单仓]: " + "，".join(f"{r['code']} {r['name']}({r['score']}分,今开{r['open_pct']*100:+.2f}%)" for r in obs_a))
+        print(f"👀[A档76~81仅观察不入单仓]: " + "，".join(f"{r['code']} {r['name']}(base={r['score']},含题={r['score_with_theme']},今开{r['open_pct']*100:+.2f}%)" for r in obs_a))
     print("=" * 96)
     for i, r in enumerate(rows, 1):
         v_s = "；".join(r["veto_reasons"]) if r["veto_reasons"] else "门禁全过"
         op_s = f"{r['open_pct']*100:+.2f}%" if r["is_live"] else "待09:25"
-        print(f"  {i:02d}|{r['code']}|{r['name']}|底分{r['static_score']}|F01={r['f01_open_gap']:+d}|F08={r['f08_yizi20_siphon']:+d}|总分{r['score']:2d}|今开{op_s}|{r['tier_label']}|{v_s}")
+        pa_s = f" peer={r['s20_peer_open_avg']*100:+.1f}%" if r.get("s20_peer_open_avg") is not None else ""
+        rs_s = f"({'/'.join(r['s20_theme_reasons'])})" if r.get("s20_theme_reasons") else ""
+        print(f"  {i:02d}|{r['code']}|{r['name']}|底分{r['static_score']}|F01={r['f01_open_gap']:+d}|F08={r['f08_yizi20_siphon']:+d}|纯base={r['score']:2d}|题材{r['s20_theme_delta']:+d}{rs_s}->含题={r['score_with_theme']:2d}{pa_s}|今开{op_s}|{r['tier_label']}|{v_s}")
     _print_exit_tree_rules()
 
 

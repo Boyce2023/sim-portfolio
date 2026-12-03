@@ -1,15 +1,15 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
 """
-daily_3strategies_score_report.py — A股八大实盘策略 V23.0 每日全量打分榜与早盘复盘数据引擎
+daily_3strategies_score_report.py — A股八大实盘策略 V23.2 每日全量打分榜与早盘复盘数据引擎
 输出：
   1. 顶部唯一总裁决「V22.0 (Pure_V21_P2_SJ114_E4_Pos5) 七策略四梯队12档唯一买点 + RD049 五档红绿灯」：
      - 第一梯队(S档强占位): 三进四 S>=102 > 高标 S>=96
      - 第二梯队(09:25确定直买): 三进四 A(>=6.5%直买) > 高标 A(平红开) > 超跌>=165 > 二进三>=90(96+重点提醒) > 一进二周一09:25 > 20cm S>=80
      - 第三梯队(盘中条件单): 三进四 A(90~101盘中) > 高标 A(绿开) > 一进二 V20 盘中
      - 第四梯队(Pos5空仓补位): 四进五 RD048 SJ114 + E4_DtDefer (门槛114，代码级硬锁>=110)
-  2. V23.0 四大类八策略永久并列总览：连板(一进二/二进三/三进四/四进五[附独立五板]) · 超跌(超跌撬板/20cm深水低开) · 高标(高标首阴) · 反攻(s_fangong Top3等权)。
-  3. [1] 一进二 | [2] 三进四 | [3] 高标 | [4] 二进三 | [5] 超跌 | [6] 20cm | [7] 四进五 | [独立五板] | [8] 反攻 | [9] 国家队救市雷达。
+  2. V23.2 四大类八策略永久并列总览：连板(一进二/二进三/三进四/四进五[附独立五板]) · 超跌(超跌撬板/20cm错杀[s_20cm_deepopen]) · 高标(高标首阴) · 反攻(s_fangong Top3等权)。
+  3. [1] 一进二 | [2] 三进四 | [3] 高标 | [4] 二进三 | [5] 超跌 | [6] 20cm错杀 | [7] 四进五 | [独立五板] | [8] 反攻 | [9] 国家队救市雷达 | [10] 双核暂态雷达（独立五板 + 独立20cm）。
 严格遵守 D12 铁律（严禁 import yfinance）。
 """
 import argparse
@@ -139,6 +139,27 @@ def _fetch_nt_and_policy_extras(latest_date: str, ev_p: str) -> dict:
     return extras
 
 
+
+
+
+def _safe_run_dual_core() -> tuple[dict | None, str | None]:
+    """非阻塞只读调用双核暂态雷达（独立五板 + 独立20cm），异常隔离零报错。"""
+    try:
+        import dual_core_temp_radar as dctr
+        return dctr.run_radar(), None
+    except Exception as e:
+        return None, str(e)
+
+
+def _print_dual_core_radar_brief(dc_res: dict | None, dc_err: str | None) -> None:
+    try:
+        if dc_res is not None:
+            import dual_core_temp_radar as dctr
+            print("\n" + dctr.format_dual_core_summary(dc_res))
+        else:
+            print(f"\n=== [10] 双核暂态雷达（独立五板 + 独立20cm）加载跳过: {dc_err or '不可用'} ===")
+    except Exception as e:
+        print(f"\n=== [10] 双核暂态雷达（独立五板 + 独立20cm）摘要渲染跳过: {e} ===")
 
 
 def _safe_eval_fangong(premarket: bool, mock_open_str: str = "") -> dict:
@@ -349,10 +370,12 @@ def _format_v23_8strategy_overview(
     )
     hd_eval = det["hd_eval"]
     phd = [r for r in hd_eval if r.get("passed_base")]
-    shd_s = (
-        f"过线{len(phd)}只，首名{phd[0]['code']} {phd[0]['name']}({phd[0]['sc_base']}分)"
-        if phd else f"无过线(候选{len(hd_eval)}只)"
-    )
+    hd_veto_v231 = sum(1 for r in hd_eval if r.get("us_drop_veto") or r.get("early_launch_veto"))
+    if phd:
+        sw0 = f",甜区+{phd[0]['sweet_bonus']}升S" if phd[0].get("sweet_bonus", 0) > 0 else ""
+        shd_s = f"过线{len(phd)}只，首名{phd[0]['code']} {phd[0]['name']}({phd[0]['sc_base']}分{sw0})"
+    else:
+        shd_s = f"无过线(候选{len(hd_eval)}只" + (f",V23.1排雷{hd_veto_v231}只)" if hd_veto_v231 else ")")
     five_s = _extract_five_board_summary(five_txt)
 
     idx = fg_res.get("index_stats") or {}
@@ -368,13 +391,13 @@ def _format_v23_8strategy_overview(
     elif v22_pick_obj is not None:
         s8_s = f"triggered=True 但让路({occ_str}占槽)"
     elif fg_res.get("top3"):
-        t3_str = " / ".join(f"{x['code']} {x['name']}({x['int_score']}分)" for x in fg_res["top3"])
+        t3_str = " / ".join(f"{x['code']} {x['name']}({x['int_score']}分,题{x.get('s_fangong_theme',0):+d})" for x in fg_res["top3"])
         s8_s = f"✅第五梯队空仓激活 Top3等权: {t3_str}"
     else:
         s8_s = f"triggered=True 但20cm硬门过线0只({idx_brief})"
 
     lines = [
-        "【V23.0 四大类八策略永久并列总览卡（固定顺序）】",
+        "【V23.2 四大类八策略永久并列总览卡（固定顺序 · 含V23.2三策略隔离盘中卖点升级）】",
         "  [连板类（4个）]",
         f"    1. 一进二   : {s12_s}",
         f"    2. 二进三   : {s23_status}",
@@ -382,20 +405,21 @@ def _format_v23_8strategy_overview(
         f"    4. 四进五   : {s45_status}  [附·独立五板: {five_s}]",
         "  [超跌类（2个）]",
         f"    5. 超跌撬板 : {pry_status}",
-        f"    6. 20cm深水 : {s20_status}",
+        f"    6. 20cm错杀 : {s20_status}",
         "  [高标类（1个）]",
         f"    7. 高标首阴 : {shd_s}",
         "  [反攻类（1个）]",
         f"    8. 反攻     : {s8_s}",
     ]
     if (not premarket) and (v22_pick_obj is None) and fg_res.get("triggered") and fg_res.get("top3"):
-        lines.append("  【★ V23.0 第 8 策略《反攻》空仓补位激活 · Top 3 等权篮子实盘买点卡】")
+        lines.append("  【★ V23.2 第 8 策略《反攻》空仓补位激活 · M4+S_Fangong_Theme Top 3 等权篮子实盘买点卡】")
         lines.append("    触发前提：前 1 至 7 策略彻底空仓且无盘中条件单占槽；09:30 开盘等权买入（--strategy-id s_fangong）。")
         for p in fg_res["top3"]:
             gap_s = f"{p['gap_t1']*100:+.2f}%" if p.get("gap_t1") is not None else "待09:25"
+            thm_fg = f"题材{p.get('s_fangong_theme',0):+d}" + (f"({'/'.join(p.get('s_fangong_reasons') or [])})" if p.get("s_fangong_reasons") else "")
             lines.append(
                 f"    • [Top {p['rank']} · 权重{p['weight_pct']:.1f}%] {p['code']} {p['name']} ({p['sw2']}) | "
-                f"M4={p['score']:.4f}({p['int_score']}分) | 昨收{p['pre_close']:.2f} 今开{p['open_px']:.2f}({gap_s}) | "
+                f"M4+题={p['score']:.4f}({p['int_score']}分: 基础{p.get('m4_base_int_score', p['int_score'])},{thm_fg}) | 昨收{p['pre_close']:.2f} 今开{p['open_px']:.2f}({gap_s}) | "
                 f"限价委托<= {p['limit_px']:.2f}元(min(涨停{p['zt_px']:.2f}, 开盘*1.005))"
             )
         lines.append("    出场纪律：不设提前止损；次日起遇前 7 策略出票立刻 09:25 清仓让路，否则最晚持有第 5 交易日 15:00 收盘清仓。")
@@ -404,7 +428,7 @@ def _format_v23_8strategy_overview(
 
 def main():
     t0 = time.time()
-    ap = argparse.ArgumentParser(description="A股八大实盘策略 V23.0 每日全量打分榜与早盘复盘数据引擎")
+    ap = argparse.ArgumentParser(description="A股八大实盘策略 V23.2 每日全量打分榜与早盘复盘数据引擎")
     ap.add_argument("--strict", action="store_true", default=True, help="默认开启：强制要求七大缓存同日且为开盘啦官方源")
     ap.add_argument("--no-strict", dest="strict", action="store_false", help="仅调试时关闭严格校验")
     ap.add_argument("--premarket", action="store_true", help="早盘盘前推演模式（秒读盘前缓存，跳过盘中全市场竞价扫描）")
@@ -441,11 +465,12 @@ def main():
         threshold=args.threshold,
     )
 
-    with ThreadPoolExecutor(max_workers=4) as bg_ex:
+    with ThreadPoolExecutor(max_workers=5) as bg_ex:
         fut_idx = bg_ex.submit(fetch_qq, idx_codes)
         fut_five = bg_ex.submit(_run_five_board_text)
         fut_nt = bg_ex.submit(_fetch_nt_and_policy_extras, nt_snap.get("latest_date", "") if nt_snap else "", ev_p)
         fut_fg = bg_ex.submit(_safe_eval_fangong, args.premarket, args.mock_open)
+        fut_dc = bg_ex.submit(_safe_run_dual_core)
 
         res = v22.run_v22_shadow(v22_args, return_details=True)
         q_idx = fut_idx.result(timeout=2.0)
@@ -461,6 +486,10 @@ def main():
             fg_res = fut_fg.result(timeout=8.0)
         except Exception as _efg:
             fg_res = _safe_eval_fangong(args.premarket, args.mock_open)
+        try:
+            dc_res, dc_err = fut_dc.result(timeout=1.5)
+        except Exception as _edc:
+            dc_res, dc_err = None, f"timeout/skip ({_edc})" 
 
     det = res["_details"]
     c1, c3, ch, cpry, c23, c20, c45 = det["c1"], det["c3"], det["ch"], det["cpry"], det["c23"], det["c20"], det["c45"]
@@ -498,13 +527,13 @@ def main():
     )
     s23_status = f"二进三>=90分 {len(p23_v21)} 只" if p23_v21 else f"二进三无过线(候选{len(e23_eval)}只)"
     if meta20.get("halt_ge16"):
-        s20_status = f"20cm熔断空仓(昨涨停{meta20['mkt20_zt_cnt']}>=16)"
+        s20_status = f"20cm错杀熔断空仓(昨涨停{meta20['mkt20_zt_cnt']}>=16)"
     elif p20_v21:
-        s20_status = f"20cm S>=80 {len(p20_v21)}只(入二梯队)" + (f"+观察(76~79) {len(p20_obs)}只" if p20_obs else "")
+        s20_status = f"20cm错杀 V23.2(含题>=80) {len(p20_v21)}只(入二梯队,纯base序)" + (f"+观察(76~79) {len(p20_obs)}只" if p20_obs else "")
     elif p20_obs:
-        s20_status = f"20cm S>=80为0 | 观察档(76~79) {len(p20_obs)}只[仅观察不入单仓]"
+        s20_status = f"20cm错杀 S>=80为0 | 观察档(76~79) {len(p20_obs)}只[仅观察不入单仓]"
     else:
-        s20_status = f"20cm无过线(候选{len(c20_v22_eval)}只)"
+        s20_status = f"20cm错杀无过线(候选{len(c20_v22_eval)}只)"
 
     if p_45:
         if v22_pick_obj and v22_pick_obj.get("strategy") == "4to5":
@@ -525,16 +554,16 @@ def main():
         print(f"⚠️[S15基准日未全对齐] 1to2={d1_str} | 3to4={d3_str} | hd={dhd_str} | pry={dpr_str} | 2to3={d23_str} | 20cm={d20_str} | 4to5={d45_str}")
     if meta1.get("fb20_cln_triggered"):
         print(f"⚡[一进二V20跨板抑制生效] 20cm深水错杀>=2家扣25分 (命中{meta1.get('fb20_cln_cnt',0)}只)")
-    print(f"【V22.0 七策略四梯队总裁决 ({res['version']})】{res['date']} (基准日={ref_date} | {res['mode_label']} | 耗时={total_elapsed:.2f}s)")
+    print(f"【V23.2 七策略四梯队总裁决 ({res['version']})】{res['date']} (基准日={ref_date} | {res['mode_label']} | 耗时={total_elapsed:.2f}s)")
     print(f"【唯一官方买点】：`{res['v22_pick']}`")
     print(f"【RD049 五档红绿灯】：`{r49['light_5']}` (X={r49['X_score']:.1f}/Y={r49['Y_score']:.1f} | 三进四门槛={r49['min_34_score']}分{'且需af03' if r49['af03_req'] else ''} | P2低位pos750<0.50豁免) | 昨10cm={r49['mkt10_zt_cnt_t1']}家 / 全A跌停={r49['dt_cnt_t1']}家")
-    print(f"【专项状态】二进三：`{s23_status}` | 超跌：`{pry_status}` | 20cm：`{s20_status}` | 四进五：`{s45_status}`")
+    print(f"【专项状态】二进三：`{s23_status}` | 超跌：`{pry_status}` | 20cm错杀：`{s20_status}` | 四进五：`{s45_status}`")
     if p23_96:
         for r96 in p23_96:
             print(f"【★二进三 >=96 高胜率重点提醒：{r96['code']} {r96['name']} {r96['score']}分】 (今开{r96['open_pct']*100:+.2f}% | 板块={r96['plate']} | 未封3板14:55清，封3板>+9.2%非一字09:25止盈，否则13:45摸+8.5%破+6.5%护利)")
     if p20_obs:
-        obs_line = "，".join(f"{r['code']} {r['name']}({r['score']}分,今开{r['open_pct']*100:+.2f}%)" for r in p20_obs)
-        print(f"【👀20cm 观察档 (76至79分，仅观察不入单仓)】：{obs_line}")
+        obs_line = "，".join(f"{r['code']} {r['name']}(含题{r.get('score_thm_gate',r['score'])}[纯{r['score']}{r.get('s20_theme_delta',0):+d}],今开{r['open_pct']*100:+.2f}%)" for r in p20_obs)
+        print(f"【👀20cm错杀 观察档 (含题材76至79分，仅观察不入单仓)】：{obs_line}")
     print("=" * 98)
     print(v22.format_v22_top3_operation_cards(res))
     short_is_empty = (v22_pick_obj is None) and not ((not args.premarket) and bool(fg_res.get("triggered")) and bool(fg_res.get("top3")))
@@ -615,12 +644,17 @@ def main():
 
     # === [3] 高标全池打分榜 ===
     cold40_note = f" | 冷市(<40家)剔除降分={det['yest_10cm_zt']}家" if det["yest_10cm_zt"] < 40 else ""
-    print(f"\n=== [3] 高标 全池打分榜 (基准日={dhd_str} | 今日共{len(hd_eval)}只 | V5.1+冷市降噪 门槛88分/S档96分{cold40_note}) ===")
+    print(f"\n=== [3] 高标 全池打分榜 (基准日={dhd_str} | 今日共{len(hd_eval)}只 | V5.1+冷市降噪+V23.1双排雷&甜区+6升S 门槛88分/S档96分{cold40_note}) ===")
     for i, r in enumerate(hd_eval, 1):
         veto_str = "；".join(r["veto_reasons"]) if r["is_vetoed"] else "无否决"
         gto_hd = classify_gto_hand('s_high', r['sc_base'], bool(r['passed_base']), veto_str, is_yizi=bool(r.get('is_yizi', False)))['short']
-        drop_s = f"(冷市-{r['drop_pts']})" if r.get("drop_pts", 0) else ""
-        print(f"{i:02d}|{r['code']}|{r['name']}|D0={r['streak_d0']}板|静态{r['static_score']}|V22得分{r['sc_base']}{drop_s}|{gto_hd}|今开{r['open_pct']*100:+.2f}%|现{r['cur_pct']*100:+.2f}%|{veto_str}")
+        drop_s = f"冷市-{r['drop_pts']}" if r.get("drop_pts", 0) else ""
+        sw_s = f"甜区+{r['sweet_bonus']}升S" if r.get("sweet_bonus", 0) > 0 else ("甜区候补" if r.get("in_pion_sweet") else "")
+        tag_hi = f"({','.join(x for x in (drop_s, sw_s) if x)})" if (drop_s or sw_s) else ""
+        sh3_v = r.get("m1_pion_sh_3d")
+        sh3_s = f" | 先锋3d={sh3_v*100:.1f}%" if sh3_v is not None else ""
+        stg_s = f" | {r.get('lifecycle_stage','')}" if r.get("lifecycle_stage") else ""
+        print(f"{i:02d}|{r['code']}|{r['name']}|D0={r['streak_d0']}板|静态{r['static_score']}|V23.1得分{r['sc_base']}{tag_hi}|{gto_hd}|今开{r['open_pct']*100:+.2f}%|现{r['cur_pct']*100:+.2f}%|{veto_str}{stg_s}{sh3_s}")
     if not hd_eval:
         print("  今日全市场无符合条件的高标首阴标的")
 
@@ -651,15 +685,20 @@ def main():
     # === [6] 20cm 全池打分榜 ===
     halt20_note = f" | 🚨昨日20cm涨停={meta20['mkt20_zt_cnt']}>=16触发全天空仓熔断" if meta20.get("halt_ge16") else f" | 昨日20cm涨停={meta20['mkt20_zt_cnt']}家(<16)"
     f08_note = f" | 09:25 20cm一字={meta20['f1_mkt20_0925_zt']}家(F08={meta20['f08_pen']:+d})" if not args.premarket else ""
-    print(f"\n=== [6] 20cm 全池打分榜 (基准日={d20_str}{halt20_note} | V22 stack_c50_avg S>=80入二梯队 · 观察档76~79仅观察不入单仓{f08_note}) ===")
+    print(f"\n=== [6] 20cm错杀 (s_20cm_deepopen) 全池打分榜 (基准日={d20_str}{halt20_note} | V23.2 stack_c50_avg纯排序 + S_20cm_Theme>=80入二梯队 · 观察76~79{f08_note}) ===")
     for i, r in enumerate(c20_v22_eval, 1):
         veto_20 = "；".join(r["veto_reasons"]) if r["veto_reasons"] else "门禁全过"
-        gto_20 = classify_gto_hand('s_20cm_deepopen', r['score'], bool(r.get('passed_v22', False)), veto_20, is_yizi=bool(r.get('is_yizi', False)), thr_override=80.0)['short']
+        sc_gate = int(r.get("score_thm_gate", r["score"]))
+        gto_20 = classify_gto_hand('s_20cm_deepopen', sc_gate, bool(r.get('passed_v22', False)), veto_20, is_yizi=bool(r.get('is_yizi', False)), thr_override=80.0)['short']
         op20_s = f"{r['open_pct']*100:+.2f}%" if r["is_live"] else "待09:25"
-        adj_s = f"(冷F06-{r['cold_sub']},三路{r['delta20']:+d})" if (r["cold_sub"] or r["delta20"]) else ""
+        td20 = int(r.get("s20_theme_delta", 0) or 0)
+        rs20 = "/".join(r.get("s20_theme_reasons") or [])
+        pa20 = f" peer={r['s20_peer_open_avg']*100:+.1f}%" if r.get("s20_peer_open_avg") is not None else ""
+        thm_part = f",题材{td20:+d}[含题{sc_gate}]" + (f"({rs20})" if rs20 else "")
+        adj_s = f"(冷F06-{r['cold_sub']},三路{r['delta20']:+d}{thm_part})"
         print(
             f"{i:02d}|{r['code']}|{r['name']}|底分{r['static_score']}|F01={r['f01_open_gap']:+d}|F08={r['f08_yizi20_siphon']:+d}|"
-            f"V22得分{r['score']:2d}{adj_s}|{gto_20}|今开{op20_s}|现{r['cur_pct']*100:+.2f}%|"
+            f"V23纯={r['score']:2d}{adj_s}|{gto_20}|今开{op20_s}{pa20}|现{r['cur_pct']*100:+.2f}%|"
             f"rfm={r['real_free_mcap']:.1f}亿 zt60={r['zt_cnt_60d']}|{r['tier_label']}|{veto_20}"
         )
     if not c20_v22_eval:
@@ -692,20 +731,23 @@ def main():
     ))
     _print_national_team_and_policy_brief(nt_snap=nt_snap, nt_extras=nt_extras)
 
-    print("\n=== [唯一现役生产脚本路径清单 (S15 · V23.0)] ===")
-    print("  - V22.0 总控决策 : sim-portfolio/scripts/fast_v22_shadow_today.py (Pure_V21_P2_SJ114_E4_Pos5 | --strict / --hold / --self-test)")
+    print("\n=== [唯一现役生产脚本路径清单 (S15 · V23.2 Full)] ===")
+    print("  - V23.1 总控决策 : sim-portfolio/scripts/fast_v22_shadow_today.py (V23.1_Full_PureV21_P2_SJ114_E4_Pos5 | --strict / --hold / --self-test)")
+    print("  - V23.1 题材核   : sim-portfolio/scripts/theme_engine_v1_pit.py (PIT零前视镜共用题材核 + 11/11后SW2快讯桥接)")
     print("  - RD049 五档红绿灯: sim-portfolio/scripts/fast_rd049_regime_today.py (L1..L5 微观+指数物理门禁)")
     print("  - [1] 一进二 V20  : sim-portfolio/scripts/fast_1to2_today.py (含跨板 fb20_cln>=2 扣25分)")
-    print("  - [2] 三进四 V4.1 : sim-portfolio/scripts/fast_3to4_today.py (live_3to4_v40_engine.py + m4排雷 + P2 pos750 + 7因子护利)")
-    print("  - [3] 高标   V5.1 : sim-portfolio/scripts/fast_high_dragon_today.py (冷市<40降噪 + 双异动93%缓冲止盈)")
-    print("  - [4] 二进三 V2.1 : sim-portfolio/scripts/fast_2to3_today.py (冷市<45配对 + 13:45摸+8.5%破+6.5%护利)")
+    print("  - [2] 三进四 V23.2: sim-portfolio/scripts/fast_3to4_today.py (live_3to4_v40_engine.py + m4排雷 + P2 pos750 + V23.2二次炸板/risk7护利)")
+    print("  - [3] 高标  V23.1 : sim-portfolio/scripts/fast_high_dragon_today.py (双排雷[美股<-3%/初期D1至D3] + 甜区(4%,22%]>=88时+6升S)")
+    print("  - [4] 二进三 V23.2: sim-portfolio/scripts/fast_2to3_today.py (冷市<45配对 + V23.2未封10:30/午后破VWAP + 13:45护利)")
     print("  - [5] 超跌   V2.1 : sim-portfolio/scripts/fast_pry_today.py (P2跌停>=100挽救 + 09:25<5家熔断 + 阶梯卖)")
-    print("  - [6] 20cm   V1.1 : sim-portfolio/scripts/fast_20cm_deepopen_today.py (V22三路重算>=80入二梯队 | 76~79仅观察 | 四分支+0.30%穿价)")
+    print("  - [6] 20cm错杀 V23.2: sim-portfolio/scripts/fast_20cm_deepopen_today.py (S_20cm_Theme>=80门禁 + 纯base排序 | 76~79观察 | 四分支+V23.2>=13:15峰值>=+8%回撤3.5pp破VWAP锁盈)")
     print("  - [7] 四进五 V22  : sim-portfolio/scripts/fast_4to5_today.py (RD048 SJ114 + E4_DtDefer | 门槛114硬锁>=110 | Pos5补位)")
     print("  - [独立五板]       : sim-portfolio/scripts/fast_five_board_today.py (连板次日<=+5.5%硬门 + 95%异动止盈线)")
-    print("  - [8] 反攻   V23  : sim-portfolio/scripts/fast_fangong_today.py (T0_TAPE + M4_PureTape_Integer Top3等权 | 空仓补位+冲突09:25让路+5日收盘卖)")
-    print("  - 盘中盯盘核查     : sim-portfolio/scripts/astock_intraday_check.py (含全部实盘策略 s_high..s_4to5)")
+    print("  - [8] 反攻  V23.1 : sim-portfolio/scripts/fast_fangong_today.py (T0_TAPE + M4_PureTape_Integer+S_Fangong_Theme Top3等权 | 冲突让路)")
+    print("  - 盘中盯盘核查     : sim-portfolio/scripts/astock_intraday_check.py (V23.2 含全部实盘策略 s_high..s_4to5)")
+    print("  - 双核暂态雷达     : sim-portfolio/scripts/dual_core_temp_radar.py (独立五板 + 独立20cm)")
     print("  - 统管打分日报     : sim-portfolio/scripts/daily_3strategies_score_report.py")
+    _print_dual_core_radar_brief(dc_res, dc_err)
 
 
 

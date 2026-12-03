@@ -343,6 +343,38 @@ def main():
             print(f"[WARN] news_layer.py rc={rc_nw} ({ex_nw}) (non-blocking)", flush=True)
     w2_sec = round(time.time() - t_w2, 2)
 
+    # Wave 2c: 共享只读双基模底座增量刷新 (Table 1 stock_flow_chip_pit.parquet, 紧跟上游日线/龙虎榜/公告完成后执行, non-blocking)
+    t_fs = time.time()
+    fs_script = f"{SCRIPTS_DIR}/build_shared_feature_store.py"
+    if os.path.exists(fs_script):
+        rc_fs, ex_fs = _run_cmd_safe([sys.executable, fs_script, "--mode", "incremental"], 120)
+        fs_ok = (rc_fs == 0 and ex_fs != "timeout")
+        if not fs_ok:
+            warnings.append(f"shared_feature_store_t1_fail(rc={rc_fs},ex={ex_fs})")
+            print(f"[WARN] build_shared_feature_store.py --mode incremental rc={rc_fs} ({ex_fs}) (non-blocking)", flush=True)
+        cache_status["shared_feature_store_t1"] = {
+            "ok": fs_ok,
+            "mode": "incremental",
+            "rc": rc_fs,
+            "elapsed_sec": round(time.time() - t_fs, 2),
+            "checked_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        }
+    t_fs2 = time.time()
+    fs2_script = f"{SCRIPTS_DIR}/update_mainline_reflexivity_table2.py"
+    if os.path.exists(fs2_script):
+        rc_fs2, ex_fs2 = _run_cmd_safe([sys.executable, fs2_script, "--mode", "incremental"], 120)
+        fs2_ok = (rc_fs2 == 0 and ex_fs2 != "timeout")
+        if not fs2_ok:
+            warnings.append(f"shared_feature_store_t2_fail(rc={rc_fs2},ex={ex_fs2})")
+            print(f"[WARN] update_mainline_reflexivity_table2.py --mode incremental rc={rc_fs2} ({ex_fs2}) (non-blocking)", flush=True)
+        cache_status["shared_feature_store_t2"] = {
+            "ok": fs2_ok,
+            "mode": "incremental",
+            "rc": rc_fs2,
+            "elapsed_sec": round(time.time() - t_fs2, 2),
+            "checked_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        }
+
     # Step 5: 严格零延迟 SLA 门禁校验 (任何滞后立即吼叫报警，绝不静默降级)
     if a_daily_max < latest_dt:
         errors.append(f"a_daily_lag({a_daily_max}<{latest_dt})")

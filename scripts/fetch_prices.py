@@ -318,29 +318,50 @@ def fetch_benchmark_prices() -> dict[str, dict]:
     result: dict[str, dict] = {}
     now_ts = datetime.now(TZ_BEIJING).isoformat()
 
-    # ── CSI 300: akshare primary (A-stock preferred source) ──────────────────
+    # ── CSI 300: Tencent direct quote primary (2026-12-03 main修: 零依赖且免uv缺akshare与EM断连) ──
     try:
-        import akshare as ak
-        from datetime import date
-
-        today = date.today()
-        start = (today - timedelta(days=7)).strftime("%Y%m%d")
-        end = today.strftime("%Y%m%d")
-        df = ak.index_zh_a_hist(symbol="000300", period="daily", start_date=start, end_date=end)
-        if df is not None and not df.empty:
-            close = round(float(df["收盘"].iloc[-1]), 2)
-            prev = round(float(df["收盘"].iloc[-2]), 2) if len(df) >= 2 else close
-            change_pct = round((close / prev - 1) * 100, 2) if prev > 0 else 0.0
+        r_tx = requests.get("http://qt.gtimg.cn/q=sh000300", timeout=8, proxies={"http": None, "https": None})
+        parts = r_tx.text.split("~")
+        if len(parts) > 32 and float(parts[3]) > 0:
+            close = round(float(parts[3]), 2)
+            prev = round(float(parts[4]), 2) if float(parts[4]) > 0 else close
+            change_pct = round(float(parts[32]), 2) if parts[32] else round((close / prev - 1) * 100, 2)
             result["csi300"] = {
                 "close": close,
                 "prev_close": prev,
                 "change_pct": change_pct,
-                "source": "akshare",
+                "source": "tencent_gtimg",
                 "timestamp": now_ts,
             }
-            print(f"  [CSI300] akshare primary OK: {close}")
+            print(f"  [CSI300] tencent primary OK: {close} ({change_pct:+.2f}%)")
     except Exception as e:
-        print(f"  [CSI300] akshare primary failed: {e}, trying Eastmoney fallback...")
+        print(f"  [CSI300] tencent primary failed: {e}, trying akshare...")
+
+    # ── CSI 300: akshare fallback (compat 1.18 & 1.20.44+) ───────────────────
+    if not result.get("csi300", {}).get("close"):
+        try:
+            import akshare as ak
+            from datetime import date
+
+            today = date.today()
+            start = (today - timedelta(days=7)).strftime("%Y%m%d")
+            end = today.strftime("%Y%m%d")
+            _fn = getattr(ak, "index_zh_hist_em", None) or getattr(ak, "index_zh_a_hist")
+            df = _fn(symbol="000300", period="daily", start_date=start, end_date=end)
+            if df is not None and not df.empty:
+              close = round(float(df["收盘"].iloc[-1]), 2)
+              prev = round(float(df["收盘"].iloc[-2]), 2) if len(df) >= 2 else close
+              change_pct = round((close / prev - 1) * 100, 2) if prev > 0 else 0.0
+              result["csi300"] = {
+                  "close": close,
+                  "prev_close": prev,
+                  "change_pct": change_pct,
+                  "source": "akshare",
+                  "timestamp": now_ts,
+              }
+              print(f"  [CSI300] akshare primary OK: {close}")
+        except Exception as e:
+            print(f"  [CSI300] akshare primary failed: {e}, trying Eastmoney fallback...")
 
     # ── CSI 300: Eastmoney push2delay fallback (real-time, intraday) ─────────
     if not result.get("csi300", {}).get("close"):

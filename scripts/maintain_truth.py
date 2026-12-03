@@ -94,13 +94,27 @@ def fetch_astock_index_price(symbol: str) -> tuple[float | None, str]:
     """
     from datetime import date, timedelta
 
-    # Primary: akshare
+    # Primary: Tencent direct quote (2026-12-03 main修: 零依赖免akshare改名与EM断连)
+    try:
+        import requests
+        pfx = "sh" if symbol.startswith(("000", "6")) else "sz"
+        r_tx = requests.get(f"http://qt.gtimg.cn/q={pfx}{symbol}", timeout=6, proxies={"http": None, "https": None})
+        parts = r_tx.text.split("~")
+        if len(parts) > 4 and float(parts[3]) > 0:
+            price = round(float(parts[3]), 2)
+            print(f"  [A股宏观] {symbol} tencent primary OK: {price}")
+            return price, "tencent_gtimg"
+    except Exception as e:
+        print(f"  [A股宏观] {symbol} tencent failed: {e}, trying akshare...")
+
+    # Fallback 1: akshare (compat 1.18 & 1.20.44+)
     try:
         import akshare as ak
         today = date.today()
         start = (today - timedelta(days=7)).strftime("%Y%m%d")
         end = today.strftime("%Y%m%d")
-        df = ak.index_zh_a_hist(symbol=symbol, period="daily", start_date=start, end_date=end)
+        _fn = getattr(ak, "index_zh_hist_em", None) or getattr(ak, "index_zh_a_hist")
+        df = _fn(symbol=symbol, period="daily", start_date=start, end_date=end)
         if df is not None and not df.empty:
             price = round(float(df["收盘"].iloc[-1]), 2)
             print(f"  [A股宏观] {symbol} akshare primary OK: {price}")

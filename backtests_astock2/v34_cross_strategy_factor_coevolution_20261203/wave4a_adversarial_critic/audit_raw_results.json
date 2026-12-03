@@ -1,0 +1,5122 @@
+{
+  "gate1": {
+    "fwd_col_grep_hits": {
+      "table2_pit_bridge.py": [
+        "L41: \"fwd_ew_ex_1d\", \"fwd_ew_ex_2d\", \"fwd_ew_ex_5d\",",
+        "L41: \"fwd_ew_ex_1d\", \"fwd_ew_ex_2d\", \"fwd_ew_ex_5d\",",
+        "L41: \"fwd_ew_ex_1d\", \"fwd_ew_ex_2d\", \"fwd_ew_ex_5d\",",
+        "L42: \"fwd_oc_ex_1d\", \"fwd_oc_ex_2d\", \"fwd_zt_cnt_1d\", \"fwd_zt_rate_1d\",",
+        "L42: \"fwd_oc_ex_1d\", \"fwd_oc_ex_2d\", \"fwd_zt_cnt_1d\", \"fwd_zt_rate_1d\",",
+        "L42: \"fwd_oc_ex_1d\", \"fwd_oc_ex_2d\", \"fwd_zt_cnt_1d\", \"fwd_zt_rate_1d\",",
+        "L42: \"fwd_oc_ex_1d\", \"fwd_oc_ex_2d\", \"fwd_zt_cnt_1d\", \"fwd_zt_rate_1d\","
+      ]
+    },
+    "same_day_swaps": {
+      "A0_clean": {
+        "ent_le_prev_ex_t": 0,
+        "entry_le_prev_exit_date": 0,
+        "n_trades": 81
+      },
+      "A1_M3_clean": {
+        "ent_le_prev_ex_t": 0,
+        "entry_le_prev_exit_date": 0,
+        "n_trades": 81
+      },
+      "P1_S1_15d_Only": {
+        "ent_le_prev_ex_t": 0,
+        "entry_le_prev_exit_date": 0,
+        "n_trades": 85
+      },
+      "P2_S1_ResSp_15d": {
+        "ent_le_prev_ex_t": 0,
+        "entry_le_prev_exit_date": 0,
+        "n_trades": 86
+      },
+      "P2b_S1_ResQ12_15d": {
+        "ent_le_prev_ex_t": 0,
+        "entry_le_prev_exit_date": 0,
+        "n_trades": 86
+      },
+      "P3_S1_ResQ12_S3T2": {
+        "ent_le_prev_ex_t": 0,
+        "entry_le_prev_exit_date": 0,
+        "n_trades": 86
+      },
+      "P3b_S1_ResSp_S3T2": {
+        "ent_le_prev_ex_t": 0,
+        "entry_le_prev_exit_date": 0,
+        "n_trades": 85
+      },
+      "P2_STRICT_FIRST_RES": {
+        "ent_le_prev_ex_t": 0,
+        "entry_le_prev_exit_date": 0,
+        "n_trades": 86
+      },
+      "P3_STRICT_FIRST_RES": {
+        "ent_le_prev_ex_t": 0,
+        "entry_le_prev_exit_date": 0,
+        "n_trades": 86
+      },
+      "P2_NO_TOXIC_BRK": {
+        "ent_le_prev_ex_t": 0,
+        "entry_le_prev_exit_date": 0,
+        "n_trades": 86
+      },
+      "P3_NO_TOXIC_BRK": {
+        "ent_le_prev_ex_t": 0,
+        "entry_le_prev_exit_date": 0,
+        "n_trades": 86
+      }
+    },
+    "s1_wait_ablation": {
+      "P2_S1_ResSp_15d": {
+        "mult_1202": 303.0988,
+        "vault_cont": 5.077,
+        "full_mdd": -38.46
+      },
+      "P2_STRICT_FIRST_RES": {
+        "mult_1202": 303.0988,
+        "vault_cont": 5.077,
+        "full_mdd": -38.46
+      },
+      "P2_NO_TOXIC_BRK": {
+        "mult_1202": 303.0988,
+        "vault_cont": 5.077,
+        "full_mdd": -38.46
+      },
+      "P3_S1_ResQ12_S3T2": {
+        "mult_1202": 406.4083,
+        "vault_cont": 6.5724,
+        "full_mdd": -38.46
+      },
+      "P3_STRICT_FIRST_RES": {
+        "mult_1202": 406.4083,
+        "vault_cont": 6.5724,
+        "full_mdd": -38.46
+      },
+      "P3_NO_TOXIC_BRK": {
+        "mult_1202": 406.4083,
+        "vault_cont": 6.5724,
+        "full_mdd": -38.46
+      }
+    },
+    "p3_csv_parity_max_ret_diff": 1.1102230246251565e-16,
+    "s1_signal_traces_q12": [
+      {
+        "sig_date": "2021-05-25",
+        "top1_cand": "600893.SH(航发动力) sc=144.0",
+        "chosen_res_date": "2021-05-26",
+        "res_steps": [
+          {
+            "k": 1,
+            "tw_date": "2021-05-26",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "600893.SH(航发动力) qc=1.0 sp=0.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2021-06-01",
+        "top1_cand": "300087.SZ(荃银高科) sc=148.0",
+        "chosen_res_date": null,
+        "res_steps": []
+      },
+      {
+        "sig_date": "2021-08-04",
+        "top1_cand": "300010.SZ(豆神教育) sc=131.0",
+        "chosen_res_date": null,
+        "res_steps": []
+      },
+      {
+        "sig_date": "2022-04-26",
+        "top1_cand": "688063.SH(派能科技) sc=129.0",
+        "chosen_res_date": "2022-04-27",
+        "res_steps": [
+          {
+            "k": 1,
+            "tw_date": "2022-04-27",
+            "n_res": 2,
+            "n_buyable": 2,
+            "n_clean_buyable": 2,
+            "top1": "688063.SH(派能科技) qc=1.0 sp=3.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2022-05-06",
+        "top1_cand": "300474.SZ(景嘉微) sc=132.0",
+        "chosen_res_date": "2022-05-06",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2022-05-06",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "300474.SZ(景嘉微) qc=1.0 sp=2.56 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2023-08-28",
+        "top1_cand": "600745.SH(*ST闻泰) sc=127.0",
+        "chosen_res_date": "2023-08-30",
+        "res_steps": [
+          {
+            "k": 2,
+            "tw_date": "2023-08-30",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "600745.SH(*ST闻泰) qc=1.0 sp=3.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2023-08-29",
+        "top1_cand": "300604.SZ(长川科技) sc=148.0",
+        "chosen_res_date": "2023-08-30",
+        "res_steps": [
+          {
+            "k": 1,
+            "tw_date": "2023-08-30",
+            "n_res": 4,
+            "n_buyable": 4,
+            "n_clean_buyable": 4,
+            "top1": "300604.SZ(长川科技) qc=1.0 sp=2.50 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2023-09-12",
+        "top1_cand": "300757.SZ(罗博特科) sc=127.0",
+        "chosen_res_date": "2023-09-12",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2023-09-12",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "300757.SZ(罗博特科) qc=2.0 sp=0.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2023-10-27",
+        "top1_cand": "300418.SZ(昆仑万维) sc=143.0",
+        "chosen_res_date": "2023-10-27",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2023-10-27",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "300418.SZ(昆仑万维) qc=1.0 sp=0.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2023-11-03",
+        "top1_cand": "300494.SZ(盛天网络) sc=158.0",
+        "chosen_res_date": "2023-11-03",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2023-11-03",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "300624.SZ(万兴科技) qc=1.0 sp=2.41 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2023-11-06",
+        "top1_cand": "300751.SZ(迈为股份) sc=149.0",
+        "chosen_res_date": "2023-11-06",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2023-11-06",
+            "n_res": 3,
+            "n_buyable": 3,
+            "n_clean_buyable": 3,
+            "top1": "300494.SZ(盛天网络) qc=2.0 sp=1.72 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2023-11-13",
+        "top1_cand": "300418.SZ(昆仑万维) sc=135.0",
+        "chosen_res_date": "2023-11-13",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2023-11-13",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "300418.SZ(昆仑万维) qc=1.0 sp=2.43 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-02-01",
+        "top1_cand": "688498.SH(源杰科技) sc=156.0",
+        "chosen_res_date": "2024-02-01",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-02-01",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "688256.SH(寒武纪) qc=2.0 sp=0.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-02-02",
+        "top1_cand": "603032.SH(德新科技) sc=131.0",
+        "chosen_res_date": "2024-02-08",
+        "res_steps": [
+          {
+            "k": 4,
+            "tw_date": "2024-02-08",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "603032.SH(德新科技) qc=2.0 sp=0.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-02-06",
+        "top1_cand": "300390.SZ(天华新能) sc=168.0",
+        "chosen_res_date": "2024-02-28",
+        "res_steps": [
+          {
+            "k": 10,
+            "tw_date": "2024-02-28",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "688063.SH(派能科技) qc=1.0 sp=0.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-02-07",
+        "top1_cand": "688063.SH(派能科技) sc=164.0",
+        "chosen_res_date": "2024-02-07",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-02-07",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "002850.SZ(科达利) qc=2.0 sp=0.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-02-08",
+        "top1_cand": "300769.SZ(德方纳米) sc=137.0",
+        "chosen_res_date": "2024-02-28",
+        "res_steps": [
+          {
+            "k": 8,
+            "tw_date": "2024-02-28",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "300068.SZ(南都电源) qc=1.0 sp=0.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-02-19",
+        "top1_cand": "688525.SH(佰维存储) sc=125.0",
+        "chosen_res_date": "2024-02-19",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-02-19",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "688525.SH(佰维存储) qc=1.0 sp=1.96 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-02-22",
+        "top1_cand": "688525.SH(佰维存储) sc=154.0",
+        "chosen_res_date": "2024-02-22",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-02-22",
+            "n_res": 4,
+            "n_buyable": 4,
+            "n_clean_buyable": 4,
+            "top1": "688525.SH(佰维存储) qc=1.0 sp=2.50 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-02-23",
+        "top1_cand": "688772.SH(珠海冠宇) sc=129.0",
+        "chosen_res_date": "2024-02-23",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-02-23",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "688772.SH(珠海冠宇) qc=1.0 sp=2.89 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-02-29",
+        "top1_cand": "300429.SZ(强力新材) sc=153.0",
+        "chosen_res_date": "2024-02-29",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-02-29",
+            "n_res": 4,
+            "n_buyable": 4,
+            "n_clean_buyable": 4,
+            "top1": "300429.SZ(强力新材) qc=1.0 sp=2.28 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-03-04",
+        "top1_cand": "300608.SZ(思特奇) sc=134.0",
+        "chosen_res_date": "2024-03-04",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-03-04",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "300608.SZ(思特奇) qc=1.0 sp=2.97 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-06-24",
+        "top1_cand": "600732.SH(爱旭股份) sc=133.0",
+        "chosen_res_date": null,
+        "res_steps": []
+      },
+      {
+        "sig_date": "2024-07-01",
+        "top1_cand": "300394.SZ(天孚通信) sc=143.0",
+        "chosen_res_date": "2024-07-01",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-07-01",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "002902.SZ(铭普光磁) qc=1.0 sp=2.31 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-09-20",
+        "top1_cand": "301236.SZ(软通动力) sc=155.0",
+        "chosen_res_date": "2024-09-20",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-09-20",
+            "n_res": 2,
+            "n_buyable": 2,
+            "n_clean_buyable": 2,
+            "top1": "301236.SZ(软通动力) qc=1.0 sp=2.74 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-09-24",
+        "top1_cand": "300073.SZ(当升科技) sc=140.0",
+        "chosen_res_date": "2024-09-25",
+        "res_steps": [
+          {
+            "k": 1,
+            "tw_date": "2024-09-25",
+            "n_res": 3,
+            "n_buyable": 3,
+            "n_clean_buyable": 3,
+            "top1": "300073.SZ(当升科技) qc=2.0 sp=2.95 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2025-04-09",
+        "top1_cand": "688165.SH(埃夫特) sc=160.0",
+        "chosen_res_date": "2025-04-10",
+        "res_steps": [
+          {
+            "k": 1,
+            "tw_date": "2025-04-10",
+            "n_res": 4,
+            "n_buyable": 4,
+            "n_clean_buyable": 4,
+            "top1": "688165.SH(埃夫特) qc=2.0 sp=0.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2025-04-16",
+        "top1_cand": "300130.SZ(新国都) sc=128.0",
+        "chosen_res_date": "2025-04-21",
+        "res_steps": [
+          {
+            "k": 3,
+            "tw_date": "2025-04-21",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "300130.SZ(新国都) qc=2.0 sp=2.92 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2025-04-23",
+        "top1_cand": "301486.SZ(致尚科技) sc=150.0",
+        "chosen_res_date": "2025-04-23",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2025-04-23",
+            "n_res": 5,
+            "n_buyable": 5,
+            "n_clean_buyable": 5,
+            "top1": "301486.SZ(致尚科技) qc=1.0 sp=3.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2026-07-24",
+        "top1_cand": "688418.SH(震有科技) sc=146.0",
+        "chosen_res_date": "2026-07-31",
+        "res_steps": [
+          {
+            "k": 5,
+            "tw_date": "2026-07-31",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "688418.SH(震有科技) qc=2.0 sp=0.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2026-07-31",
+        "top1_cand": "688519.SH(南亚新材) sc=173.0",
+        "chosen_res_date": "2026-07-31",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2026-07-31",
+            "n_res": 5,
+            "n_buyable": 5,
+            "n_clean_buyable": 5,
+            "top1": "688519.SH(南亚新材) qc=1.0 sp=0.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2026-11-27",
+        "top1_cand": "688205.SH(德科立) sc=186.0",
+        "chosen_res_date": "2026-11-27",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2026-11-27",
+            "n_res": 5,
+            "n_buyable": 5,
+            "n_clean_buyable": 5,
+            "top1": "688205.SH(德科立) qc=1.0 sp=3.00 buy=True tag=False"
+          }
+        ]
+      }
+    ],
+    "s1_signal_traces_sp": [
+      {
+        "sig_date": "2021-05-25",
+        "top1_cand": "600893.SH(航发动力) sc=144.0",
+        "chosen_res_date": "2021-05-25",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2021-05-25",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "600893.SH(航发动力) qc=0.0 sp=2.67 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2021-06-01",
+        "top1_cand": "300087.SZ(荃银高科) sc=148.0",
+        "chosen_res_date": "2021-06-04",
+        "res_steps": [
+          {
+            "k": 3,
+            "tw_date": "2021-06-04",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "002647.SZ(仁东控股) qc=0.0 sp=2.65 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2021-08-04",
+        "top1_cand": "300010.SZ(豆神教育) sc=131.0",
+        "chosen_res_date": "2021-08-04",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2021-08-04",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "300010.SZ(豆神教育) qc=0.0 sp=2.45 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2022-04-26",
+        "top1_cand": "688063.SH(派能科技) sc=129.0",
+        "chosen_res_date": "2022-04-27",
+        "res_steps": [
+          {
+            "k": 1,
+            "tw_date": "2022-04-27",
+            "n_res": 2,
+            "n_buyable": 2,
+            "n_clean_buyable": 2,
+            "top1": "688063.SH(派能科技) qc=1.0 sp=3.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2022-05-06",
+        "top1_cand": "300474.SZ(景嘉微) sc=132.0",
+        "chosen_res_date": "2022-05-06",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2022-05-06",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "300474.SZ(景嘉微) qc=1.0 sp=2.56 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2023-08-28",
+        "top1_cand": "600745.SH(*ST闻泰) sc=127.0",
+        "chosen_res_date": "2023-08-29",
+        "res_steps": [
+          {
+            "k": 1,
+            "tw_date": "2023-08-29",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "600745.SH(*ST闻泰) qc=0.0 sp=3.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2023-08-29",
+        "top1_cand": "300604.SZ(长川科技) sc=148.0",
+        "chosen_res_date": "2023-08-29",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2023-08-29",
+            "n_res": 4,
+            "n_buyable": 4,
+            "n_clean_buyable": 4,
+            "top1": "300604.SZ(长川科技) qc=0.0 sp=2.38 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2023-09-12",
+        "top1_cand": "300757.SZ(罗博特科) sc=127.0",
+        "chosen_res_date": "2023-09-12",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2023-09-12",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "300757.SZ(罗博特科) qc=2.0 sp=0.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2023-10-27",
+        "top1_cand": "300418.SZ(昆仑万维) sc=143.0",
+        "chosen_res_date": "2023-10-27",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2023-10-27",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "300418.SZ(昆仑万维) qc=1.0 sp=0.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2023-11-03",
+        "top1_cand": "300494.SZ(盛天网络) sc=158.0",
+        "chosen_res_date": "2023-11-03",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2023-11-03",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "300624.SZ(万兴科技) qc=1.0 sp=2.41 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2023-11-06",
+        "top1_cand": "300751.SZ(迈为股份) sc=149.0",
+        "chosen_res_date": "2023-11-06",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2023-11-06",
+            "n_res": 3,
+            "n_buyable": 3,
+            "n_clean_buyable": 3,
+            "top1": "300494.SZ(盛天网络) qc=2.0 sp=1.72 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2023-11-13",
+        "top1_cand": "300418.SZ(昆仑万维) sc=135.0",
+        "chosen_res_date": "2023-11-13",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2023-11-13",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "300418.SZ(昆仑万维) qc=1.0 sp=2.43 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-02-01",
+        "top1_cand": "688498.SH(源杰科技) sc=156.0",
+        "chosen_res_date": "2024-02-01",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-02-01",
+            "n_res": 2,
+            "n_buyable": 2,
+            "n_clean_buyable": 2,
+            "top1": "688498.SH(源杰科技) qc=0.0 sp=2.74 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-02-02",
+        "top1_cand": "603032.SH(德新科技) sc=131.0",
+        "chosen_res_date": "2024-02-07",
+        "res_steps": [
+          {
+            "k": 3,
+            "tw_date": "2024-02-07",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "603032.SH(德新科技) qc=0.0 sp=2.37 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-02-06",
+        "top1_cand": "300390.SZ(天华新能) sc=168.0",
+        "chosen_res_date": "2024-02-07",
+        "res_steps": [
+          {
+            "k": 1,
+            "tw_date": "2024-02-07",
+            "n_res": 5,
+            "n_buyable": 5,
+            "n_clean_buyable": 5,
+            "top1": "300390.SZ(天华新能) qc=0.0 sp=2.37 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-02-07",
+        "top1_cand": "688063.SH(派能科技) sc=164.0",
+        "chosen_res_date": "2024-02-07",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-02-07",
+            "n_res": 5,
+            "n_buyable": 5,
+            "n_clean_buyable": 5,
+            "top1": "688063.SH(派能科技) qc=0.0 sp=2.37 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-02-08",
+        "top1_cand": "300769.SZ(德方纳米) sc=137.0",
+        "chosen_res_date": "2024-02-08",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-02-08",
+            "n_res": 2,
+            "n_buyable": 2,
+            "n_clean_buyable": 2,
+            "top1": "300769.SZ(德方纳米) qc=0.0 sp=2.36 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-02-19",
+        "top1_cand": "688525.SH(佰维存储) sc=125.0",
+        "chosen_res_date": "2024-02-19",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-02-19",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "688525.SH(佰维存储) qc=1.0 sp=1.96 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-02-22",
+        "top1_cand": "688525.SH(佰维存储) sc=154.0",
+        "chosen_res_date": "2024-02-22",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-02-22",
+            "n_res": 4,
+            "n_buyable": 4,
+            "n_clean_buyable": 4,
+            "top1": "688525.SH(佰维存储) qc=1.0 sp=2.50 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-02-23",
+        "top1_cand": "688772.SH(珠海冠宇) sc=129.0",
+        "chosen_res_date": "2024-02-23",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-02-23",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "688772.SH(珠海冠宇) qc=1.0 sp=2.89 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-02-29",
+        "top1_cand": "300429.SZ(强力新材) sc=153.0",
+        "chosen_res_date": "2024-02-29",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-02-29",
+            "n_res": 4,
+            "n_buyable": 4,
+            "n_clean_buyable": 4,
+            "top1": "300429.SZ(强力新材) qc=1.0 sp=2.28 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-03-04",
+        "top1_cand": "300608.SZ(思特奇) sc=134.0",
+        "chosen_res_date": "2024-03-04",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-03-04",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "300608.SZ(思特奇) qc=1.0 sp=2.97 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-06-24",
+        "top1_cand": "600732.SH(爱旭股份) sc=133.0",
+        "chosen_res_date": null,
+        "res_steps": []
+      },
+      {
+        "sig_date": "2024-07-01",
+        "top1_cand": "300394.SZ(天孚通信) sc=143.0",
+        "chosen_res_date": "2024-07-01",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-07-01",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "002902.SZ(铭普光磁) qc=1.0 sp=2.31 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-09-20",
+        "top1_cand": "301236.SZ(软通动力) sc=155.0",
+        "chosen_res_date": "2024-09-20",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-09-20",
+            "n_res": 2,
+            "n_buyable": 2,
+            "n_clean_buyable": 2,
+            "top1": "301236.SZ(软通动力) qc=1.0 sp=2.74 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2024-09-24",
+        "top1_cand": "300073.SZ(当升科技) sc=140.0",
+        "chosen_res_date": "2024-09-24",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2024-09-24",
+            "n_res": 3,
+            "n_buyable": 3,
+            "n_clean_buyable": 3,
+            "top1": "300073.SZ(当升科技) qc=0.0 sp=2.98 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2025-04-09",
+        "top1_cand": "688165.SH(埃夫特) sc=160.0",
+        "chosen_res_date": "2025-04-10",
+        "res_steps": [
+          {
+            "k": 1,
+            "tw_date": "2025-04-10",
+            "n_res": 4,
+            "n_buyable": 4,
+            "n_clean_buyable": 4,
+            "top1": "688165.SH(埃夫特) qc=2.0 sp=0.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2025-04-16",
+        "top1_cand": "300130.SZ(新国都) sc=128.0",
+        "chosen_res_date": "2025-04-21",
+        "res_steps": [
+          {
+            "k": 3,
+            "tw_date": "2025-04-21",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "300130.SZ(新国都) qc=2.0 sp=2.92 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2025-04-23",
+        "top1_cand": "301486.SZ(致尚科技) sc=150.0",
+        "chosen_res_date": "2025-04-23",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2025-04-23",
+            "n_res": 5,
+            "n_buyable": 5,
+            "n_clean_buyable": 5,
+            "top1": "301486.SZ(致尚科技) qc=1.0 sp=3.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2026-07-24",
+        "top1_cand": "688418.SH(震有科技) sc=146.0",
+        "chosen_res_date": "2026-07-31",
+        "res_steps": [
+          {
+            "k": 5,
+            "tw_date": "2026-07-31",
+            "n_res": 1,
+            "n_buyable": 1,
+            "n_clean_buyable": 1,
+            "top1": "688418.SH(震有科技) qc=2.0 sp=0.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2026-07-31",
+        "top1_cand": "688519.SH(南亚新材) sc=173.0",
+        "chosen_res_date": "2026-07-31",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2026-07-31",
+            "n_res": 5,
+            "n_buyable": 5,
+            "n_clean_buyable": 5,
+            "top1": "688519.SH(南亚新材) qc=1.0 sp=0.00 buy=True tag=False"
+          }
+        ]
+      },
+      {
+        "sig_date": "2026-11-27",
+        "top1_cand": "688205.SH(德科立) sc=186.0",
+        "chosen_res_date": "2026-11-27",
+        "res_steps": [
+          {
+            "k": 0,
+            "tw_date": "2026-11-27",
+            "n_res": 5,
+            "n_buyable": 5,
+            "n_clean_buyable": 5,
+            "top1": "688205.SH(德科立) qc=1.0 sp=3.00 buy=True tag=False"
+          }
+        ]
+      }
+    ]
+  },
+  "gate2_vault_reset": {
+    "A0_clean": {
+      "vault_reset_mult": 4.559,
+      "vault_reset_ex3": 1.2841,
+      "vault_reset_ex5": 0.7136,
+      "vault_reset_mdd": -36.57,
+      "vault_reset_calmar": 5.14,
+      "vault_reset_wr": 59.1,
+      "vault_reset_n": 22,
+      "vault_reset_120bps": 3.7398,
+      "vault_reset_csi300_ex": 352.52,
+      "first_3_trades": [
+        {
+          "strat": "S2",
+          "entry": "2025-07-02",
+          "exit": "2025-07-16",
+          "code": "600673",
+          "name": "东阳光",
+          "ret_pct": 12.73
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-07-17",
+          "exit": "2025-07-31",
+          "code": "300436",
+          "name": "广生堂",
+          "ret_pct": 40.87
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-08-05",
+          "exit": "2025-08-19",
+          "code": "688110",
+          "name": "东芯股份",
+          "ret_pct": 48.7
+        }
+      ]
+    },
+    "A1_M3_clean": {
+      "vault_reset_mult": 11.6151,
+      "vault_reset_ex3": 2.4428,
+      "vault_reset_ex5": 1.1276,
+      "vault_reset_mdd": -35.25,
+      "vault_reset_calmar": 12.85,
+      "vault_reset_wr": 56.5,
+      "vault_reset_n": 23,
+      "vault_reset_120bps": 9.4855,
+      "vault_reset_csi300_ex": 1058.13,
+      "first_3_trades": [
+        {
+          "strat": "S2",
+          "entry": "2025-07-02",
+          "exit": "2025-07-16",
+          "code": "600673",
+          "name": "东阳光",
+          "ret_pct": 12.73
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-07-17",
+          "exit": "2025-07-31",
+          "code": "300436",
+          "name": "广生堂",
+          "ret_pct": 40.87
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-08-05",
+          "exit": "2025-08-19",
+          "code": "688110",
+          "name": "东芯股份",
+          "ret_pct": 48.7
+        }
+      ]
+    },
+    "P1_S1_15d_Only": {
+      "vault_reset_mult": 13.1591,
+      "vault_reset_ex3": 2.7675,
+      "vault_reset_ex5": 1.2775,
+      "vault_reset_mdd": -35.25,
+      "vault_reset_calmar": 14.28,
+      "vault_reset_wr": 60.9,
+      "vault_reset_n": 23,
+      "vault_reset_120bps": 10.7465,
+      "vault_reset_csi300_ex": 1212.53,
+      "first_3_trades": [
+        {
+          "strat": "S2",
+          "entry": "2025-07-02",
+          "exit": "2025-07-16",
+          "code": "600673",
+          "name": "东阳光",
+          "ret_pct": 12.73
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-07-17",
+          "exit": "2025-07-31",
+          "code": "300436",
+          "name": "广生堂",
+          "ret_pct": 40.87
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-08-05",
+          "exit": "2025-08-19",
+          "code": "688110",
+          "name": "东芯股份",
+          "ret_pct": 48.7
+        }
+      ]
+    },
+    "P2_S1_ResSp_15d": {
+      "vault_reset_mult": 10.9058,
+      "vault_reset_ex3": 2.2936,
+      "vault_reset_ex5": 1.0587,
+      "vault_reset_mdd": -37.48,
+      "vault_reset_calmar": 11.45,
+      "vault_reset_wr": 56.5,
+      "vault_reset_n": 23,
+      "vault_reset_120bps": 8.9063,
+      "vault_reset_csi300_ex": 987.2,
+      "first_3_trades": [
+        {
+          "strat": "S2",
+          "entry": "2025-07-02",
+          "exit": "2025-07-16",
+          "code": "600673",
+          "name": "东阳光",
+          "ret_pct": 12.73
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-07-17",
+          "exit": "2025-07-31",
+          "code": "300436",
+          "name": "广生堂",
+          "ret_pct": 40.87
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-08-05",
+          "exit": "2025-08-19",
+          "code": "688110",
+          "name": "东芯股份",
+          "ret_pct": 48.7
+        }
+      ]
+    },
+    "P2b_S1_ResQ12_15d": {
+      "vault_reset_mult": 10.9058,
+      "vault_reset_ex3": 2.2936,
+      "vault_reset_ex5": 1.0587,
+      "vault_reset_mdd": -37.48,
+      "vault_reset_calmar": 11.45,
+      "vault_reset_wr": 56.5,
+      "vault_reset_n": 23,
+      "vault_reset_120bps": 8.9063,
+      "vault_reset_csi300_ex": 987.2,
+      "first_3_trades": [
+        {
+          "strat": "S2",
+          "entry": "2025-07-02",
+          "exit": "2025-07-16",
+          "code": "600673",
+          "name": "东阳光",
+          "ret_pct": 12.73
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-07-17",
+          "exit": "2025-07-31",
+          "code": "300436",
+          "name": "广生堂",
+          "ret_pct": 40.87
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-08-05",
+          "exit": "2025-08-19",
+          "code": "688110",
+          "name": "东芯股份",
+          "ret_pct": 48.7
+        }
+      ]
+    },
+    "P3_S1_ResQ12_S3T2": {
+      "vault_reset_mult": 12.7114,
+      "vault_reset_ex3": 2.6734,
+      "vault_reset_ex5": 1.234,
+      "vault_reset_mdd": -37.48,
+      "vault_reset_calmar": 13.04,
+      "vault_reset_wr": 60.9,
+      "vault_reset_n": 23,
+      "vault_reset_120bps": 10.3809,
+      "vault_reset_csi300_ex": 1167.76,
+      "first_3_trades": [
+        {
+          "strat": "S2",
+          "entry": "2025-07-02",
+          "exit": "2025-07-16",
+          "code": "600673",
+          "name": "东阳光",
+          "ret_pct": 12.73
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-07-17",
+          "exit": "2025-07-31",
+          "code": "300436",
+          "name": "广生堂",
+          "ret_pct": 40.87
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-08-05",
+          "exit": "2025-08-19",
+          "code": "688110",
+          "name": "东芯股份",
+          "ret_pct": 48.7
+        }
+      ]
+    },
+    "P3b_S1_ResSp_S3T2": {
+      "vault_reset_mult": 12.7114,
+      "vault_reset_ex3": 2.6734,
+      "vault_reset_ex5": 1.234,
+      "vault_reset_mdd": -37.48,
+      "vault_reset_calmar": 13.04,
+      "vault_reset_wr": 60.9,
+      "vault_reset_n": 23,
+      "vault_reset_120bps": 10.3809,
+      "vault_reset_csi300_ex": 1167.76,
+      "first_3_trades": [
+        {
+          "strat": "S2",
+          "entry": "2025-07-02",
+          "exit": "2025-07-16",
+          "code": "600673",
+          "name": "东阳光",
+          "ret_pct": 12.73
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-07-17",
+          "exit": "2025-07-31",
+          "code": "300436",
+          "name": "广生堂",
+          "ret_pct": 40.87
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-08-05",
+          "exit": "2025-08-19",
+          "code": "688110",
+          "name": "东芯股份",
+          "ret_pct": 48.7
+        }
+      ]
+    }
+  },
+  "gate2_anchor_matrix": {
+    "2025-05-01": {
+      "A1_M3_clean": {
+        "from_anchor_mult": 3.1037,
+        "vault_sub_mult": 2.7877,
+        "mdd_from_anchor": -45.88
+      },
+      "P1_S1_15d_Only": {
+        "from_anchor_mult": 3.5162,
+        "vault_sub_mult": 3.1583,
+        "mdd_from_anchor": -45.88
+      },
+      "P2_S1_ResSp_15d": {
+        "from_anchor_mult": 2.9141,
+        "vault_sub_mult": 2.6175,
+        "mdd_from_anchor": -45.88
+      },
+      "P3_S1_ResQ12_S3T2": {
+        "from_anchor_mult": 2.6141,
+        "vault_sub_mult": 2.348,
+        "mdd_from_anchor": -51.45
+      }
+    },
+    "2025-06-01": {
+      "A1_M3_clean": {
+        "from_anchor_mult": 3.1088,
+        "vault_sub_mult": 2.7877,
+        "mdd_from_anchor": -45.88
+      },
+      "P1_S1_15d_Only": {
+        "from_anchor_mult": 3.5221,
+        "vault_sub_mult": 3.1583,
+        "mdd_from_anchor": -45.88
+      },
+      "P2_S1_ResSp_15d": {
+        "from_anchor_mult": 2.919,
+        "vault_sub_mult": 2.6175,
+        "mdd_from_anchor": -45.88
+      },
+      "P3_S1_ResQ12_S3T2": {
+        "from_anchor_mult": 2.6185,
+        "vault_sub_mult": 2.348,
+        "mdd_from_anchor": -51.45
+      }
+    },
+    "2025-06-15": {
+      "A1_M3_clean": {
+        "from_anchor_mult": 5.2814,
+        "vault_sub_mult": 5.9155,
+        "mdd_from_anchor": -38.94
+      },
+      "P1_S1_15d_Only": {
+        "from_anchor_mult": 5.9834,
+        "vault_sub_mult": 6.7019,
+        "mdd_from_anchor": -38.94
+      },
+      "P2_S1_ResSp_15d": {
+        "from_anchor_mult": 4.9588,
+        "vault_sub_mult": 5.5543,
+        "mdd_from_anchor": -38.94
+      },
+      "P3_S1_ResQ12_S3T2": {
+        "from_anchor_mult": 5.7799,
+        "vault_sub_mult": 6.4739,
+        "mdd_from_anchor": -38.94
+      }
+    },
+    "2025-07-01": {
+      "A1_M3_clean": {
+        "from_anchor_mult": 11.6151,
+        "vault_sub_mult": 11.6151,
+        "mdd_from_anchor": -35.25
+      },
+      "P1_S1_15d_Only": {
+        "from_anchor_mult": 13.1591,
+        "vault_sub_mult": 13.1591,
+        "mdd_from_anchor": -35.25
+      },
+      "P2_S1_ResSp_15d": {
+        "from_anchor_mult": 10.9058,
+        "vault_sub_mult": 10.9058,
+        "mdd_from_anchor": -37.48
+      },
+      "P3_S1_ResQ12_S3T2": {
+        "from_anchor_mult": 12.7114,
+        "vault_sub_mult": 12.7114,
+        "mdd_from_anchor": -37.48
+      }
+    },
+    "2025-07-15": {
+      "A1_M3_clean": {
+        "from_anchor_mult": 3.6679,
+        "vault_sub_mult": 3.6679,
+        "mdd_from_anchor": -47.33
+      },
+      "P1_S1_15d_Only": {
+        "from_anchor_mult": 4.1555,
+        "vault_sub_mult": 4.1555,
+        "mdd_from_anchor": -47.33
+      },
+      "P2_S1_ResSp_15d": {
+        "from_anchor_mult": 3.4439,
+        "vault_sub_mult": 3.4439,
+        "mdd_from_anchor": -47.33
+      },
+      "P3_S1_ResQ12_S3T2": {
+        "from_anchor_mult": 2.898,
+        "vault_sub_mult": 2.898,
+        "mdd_from_anchor": -52.97
+      }
+    },
+    "2025-08-01": {
+      "A1_M3_clean": {
+        "from_anchor_mult": 7.3143,
+        "vault_sub_mult": 7.3143,
+        "mdd_from_anchor": -35.25
+      },
+      "P1_S1_15d_Only": {
+        "from_anchor_mult": 8.2866,
+        "vault_sub_mult": 8.2866,
+        "mdd_from_anchor": -35.25
+      },
+      "P2_S1_ResSp_15d": {
+        "from_anchor_mult": 6.8676,
+        "vault_sub_mult": 6.8676,
+        "mdd_from_anchor": -37.48
+      },
+      "P3_S1_ResQ12_S3T2": {
+        "from_anchor_mult": 8.0047,
+        "vault_sub_mult": 8.0047,
+        "mdd_from_anchor": -37.48
+      }
+    }
+  },
+  "gate3": {
+    "full_summary": {
+      "A0_clean": {
+        "mult_1202": 22.2988,
+        "full_ex3": 3.8735,
+        "full_ex5": 1.7997,
+        "full_mdd": -59.25,
+        "full_calmar": 1.16,
+        "full_wr": 56.8,
+        "full_n": 81,
+        "is_mult": 3.3483,
+        "val_ex924": 1.991,
+        "val_raw": 3.8725,
+        "vault_cont": 1.7197,
+        "vault_cont_ex3": 0.6422,
+        "vault_cont_ex5": 0.4455,
+        "vault_cont_mdd": -48.95,
+        "vault_cont_n": 22,
+        "mult_120bps": 10.7547,
+        "full_120bps_ex3": 1.9193,
+        "full_120bps_ex5": 0.9079,
+        "vault_120bps": 1.4044,
+        "csi300_ex_full": 2152.5,
+        "csi300_ex_vault": 68.42
+      },
+      "A1_M3_clean": {
+        "mult_1202": 104.9499,
+        "full_ex3": 14.6378,
+        "full_ex5": 6.4985,
+        "full_mdd": -60.02,
+        "full_calmar": 1.99,
+        "full_wr": 55.6,
+        "full_n": 81,
+        "is_mult": 8.0231,
+        "val_ex924": 1.9602,
+        "val_raw": 3.8126,
+        "vault_cont": 3.431,
+        "vault_cont_ex3": 0.8218,
+        "vault_cont_ex5": 0.4286,
+        "vault_cont_mdd": -60.02,
+        "vault_cont_n": 23,
+        "mult_120bps": 50.8463,
+        "full_120bps_ex3": 7.2859,
+        "full_120bps_ex5": 3.2934,
+        "vault_120bps": 2.7893,
+        "csi300_ex_full": 10417.61,
+        "csi300_ex_vault": 239.54
+      },
+      "P1_S1_15d_Only": {
+        "mult_1202": 158.4283,
+        "full_ex3": 21.0645,
+        "full_ex5": 9.0354,
+        "full_mdd": -45.88,
+        "full_calmar": 2.95,
+        "full_wr": 58.8,
+        "full_n": 85,
+        "is_mult": 4.7832,
+        "val_ex924": 5.3918,
+        "val_raw": 10.4872,
+        "vault_cont": 3.1583,
+        "vault_cont_ex3": 0.7728,
+        "vault_cont_ex5": 0.4909,
+        "vault_cont_mdd": -45.88,
+        "vault_cont_n": 23,
+        "mult_120bps": 74.0409,
+        "full_120bps_ex3": 10.1139,
+        "full_120bps_ex5": 4.4171,
+        "vault_120bps": 2.5676,
+        "csi300_ex_full": 15765.46,
+        "csi300_ex_vault": 212.27
+      },
+      "P2_S1_ResSp_15d": {
+        "mult_1202": 303.0988,
+        "full_ex3": 40.2997,
+        "full_ex5": 16.536,
+        "full_mdd": -38.46,
+        "full_calmar": 4.22,
+        "full_wr": 57.0,
+        "full_n": 86,
+        "is_mult": 4.3185,
+        "val_ex924": 7.1074,
+        "val_raw": 13.8241,
+        "vault_cont": 5.077,
+        "vault_cont_ex3": 1.216,
+        "vault_cont_ex5": 0.6342,
+        "vault_cont_mdd": -37.48,
+        "vault_cont_n": 23,
+        "mult_120bps": 140.3825,
+        "full_120bps_ex3": 19.1761,
+        "full_120bps_ex5": 8.0114,
+        "vault_120bps": 4.1275,
+        "csi300_ex_full": 30232.5,
+        "csi300_ex_vault": 404.15
+      },
+      "P2b_S1_ResQ12_15d": {
+        "mult_1202": 288.0077,
+        "full_ex3": 38.2932,
+        "full_ex5": 15.9919,
+        "full_mdd": -38.46,
+        "full_calmar": 4.17,
+        "full_wr": 57.0,
+        "full_n": 86,
+        "is_mult": 4.2561,
+        "val_ex924": 6.8526,
+        "val_raw": 13.3285,
+        "vault_cont": 5.077,
+        "vault_cont_ex3": 1.216,
+        "vault_cont_ex5": 0.6342,
+        "vault_cont_mdd": -37.48,
+        "vault_cont_n": 23,
+        "mult_120bps": 133.393,
+        "full_120bps_ex3": 18.2213,
+        "full_120bps_ex5": 7.7478,
+        "vault_120bps": 4.1275,
+        "csi300_ex_full": 28723.39,
+        "csi300_ex_vault": 404.15
+      },
+      "P3_S1_ResQ12_S3T2": {
+        "mult_1202": 406.4083,
+        "full_ex3": 54.0357,
+        "full_ex5": 22.5661,
+        "full_mdd": -38.46,
+        "full_calmar": 4.57,
+        "full_wr": 58.1,
+        "full_n": 86,
+        "is_mult": 4.7005,
+        "val_ex924": 6.7635,
+        "val_raw": 13.1552,
+        "vault_cont": 6.5724,
+        "vault_cont_ex3": 1.5741,
+        "vault_cont_ex5": 0.821,
+        "vault_cont_mdd": -37.48,
+        "vault_cont_n": 23,
+        "mult_120bps": 188.2311,
+        "full_120bps_ex3": 25.7121,
+        "full_120bps_ex5": 10.9329,
+        "vault_120bps": 5.3432,
+        "csi300_ex_full": 40563.45,
+        "csi300_ex_vault": 553.68
+      },
+      "P3b_S1_ResSp_S3T2": {
+        "mult_1202": 380.1733,
+        "full_ex3": 50.5475,
+        "full_ex5": 20.7409,
+        "full_mdd": -38.46,
+        "full_calmar": 4.49,
+        "full_wr": 57.6,
+        "full_n": 85,
+        "is_mult": 4.2394,
+        "val_ex924": 7.015,
+        "val_raw": 13.6443,
+        "vault_cont": 6.5724,
+        "vault_cont_ex3": 1.5741,
+        "vault_cont_ex5": 0.821,
+        "vault_cont_mdd": -37.48,
+        "vault_cont_n": 23,
+        "mult_120bps": 177.6725,
+        "full_120bps_ex3": 24.2699,
+        "full_120bps_ex5": 10.1395,
+        "vault_120bps": 5.3432,
+        "csi300_ex_full": 37939.95,
+        "csi300_ex_vault": 553.68
+      },
+      "P2_STRICT_FIRST_RES": {
+        "mult_1202": 303.0988,
+        "full_ex3": 40.2997,
+        "full_ex5": 16.536,
+        "full_mdd": -38.46,
+        "full_calmar": 4.22,
+        "full_wr": 57.0,
+        "full_n": 86,
+        "is_mult": 4.3185,
+        "val_ex924": 7.1074,
+        "val_raw": 13.8241,
+        "vault_cont": 5.077,
+        "vault_cont_ex3": 1.216,
+        "vault_cont_ex5": 0.6342,
+        "vault_cont_mdd": -37.48,
+        "vault_cont_n": 23,
+        "mult_120bps": 140.3825,
+        "full_120bps_ex3": 19.1761,
+        "full_120bps_ex5": 8.0114,
+        "vault_120bps": 4.1275,
+        "csi300_ex_full": 30232.5,
+        "csi300_ex_vault": 404.15
+      },
+      "P3_STRICT_FIRST_RES": {
+        "mult_1202": 406.4083,
+        "full_ex3": 54.0357,
+        "full_ex5": 22.5661,
+        "full_mdd": -38.46,
+        "full_calmar": 4.57,
+        "full_wr": 58.1,
+        "full_n": 86,
+        "is_mult": 4.7005,
+        "val_ex924": 6.7635,
+        "val_raw": 13.1552,
+        "vault_cont": 6.5724,
+        "vault_cont_ex3": 1.5741,
+        "vault_cont_ex5": 0.821,
+        "vault_cont_mdd": -37.48,
+        "vault_cont_n": 23,
+        "mult_120bps": 188.2311,
+        "full_120bps_ex3": 25.7121,
+        "full_120bps_ex5": 10.9329,
+        "vault_120bps": 5.3432,
+        "csi300_ex_full": 40563.45,
+        "csi300_ex_vault": 553.68
+      },
+      "P2_NO_TOXIC_BRK": {
+        "mult_1202": 303.0988,
+        "full_ex3": 40.2997,
+        "full_ex5": 16.536,
+        "full_mdd": -38.46,
+        "full_calmar": 4.22,
+        "full_wr": 57.0,
+        "full_n": 86,
+        "is_mult": 4.3185,
+        "val_ex924": 7.1074,
+        "val_raw": 13.8241,
+        "vault_cont": 5.077,
+        "vault_cont_ex3": 1.216,
+        "vault_cont_ex5": 0.6342,
+        "vault_cont_mdd": -37.48,
+        "vault_cont_n": 23,
+        "mult_120bps": 140.3825,
+        "full_120bps_ex3": 19.1761,
+        "full_120bps_ex5": 8.0114,
+        "vault_120bps": 4.1275,
+        "csi300_ex_full": 30232.5,
+        "csi300_ex_vault": 404.15
+      },
+      "P3_NO_TOXIC_BRK": {
+        "mult_1202": 406.4083,
+        "full_ex3": 54.0357,
+        "full_ex5": 22.5661,
+        "full_mdd": -38.46,
+        "full_calmar": 4.57,
+        "full_wr": 58.1,
+        "full_n": 86,
+        "is_mult": 4.7005,
+        "val_ex924": 6.7635,
+        "val_raw": 13.1552,
+        "vault_cont": 6.5724,
+        "vault_cont_ex3": 1.5741,
+        "vault_cont_ex5": 0.821,
+        "vault_cont_mdd": -37.48,
+        "vault_cont_n": 23,
+        "mult_120bps": 188.2311,
+        "full_120bps_ex3": 25.7121,
+        "full_120bps_ex5": 10.9329,
+        "vault_120bps": 5.3432,
+        "csi300_ex_full": 40563.45,
+        "csi300_ex_vault": 553.68
+      }
+    },
+    "dd_attribution": {
+      "A0_clean": {
+        "mdd_pct": -59.25,
+        "peak_date": "2021-02-19",
+        "trough_date": "2021-10-13",
+        "peak_nav": 1.1708,
+        "trough_nav": 0.4771,
+        "top_losers_in_dd": [
+          {
+            "strat": "S2",
+            "code": "300802",
+            "name": "矩子科技",
+            "entry": "2021-03-02",
+            "exit": "2021-03-16",
+            "ret_pct": -24.48,
+            "mae_low_pct": -27.33
+          },
+          {
+            "strat": "S2",
+            "code": "000718",
+            "name": "苏宁环球",
+            "entry": "2021-05-31",
+            "exit": "2021-06-15",
+            "ret_pct": -23.65,
+            "mae_low_pct": -24.46
+          },
+          {
+            "strat": "S2",
+            "code": "002060",
+            "name": "粤水电",
+            "entry": "2021-09-28",
+            "exit": "2021-10-19",
+            "ret_pct": -18.87,
+            "mae_low_pct": -27.45
+          },
+          {
+            "strat": "S2",
+            "code": "300384",
+            "name": "三联虹普",
+            "entry": "2021-09-08",
+            "exit": "2021-09-24",
+            "ret_pct": -12.35,
+            "mae_low_pct": -19.7
+          },
+          {
+            "strat": "S3",
+            "code": "300061",
+            "name": "旗天科技",
+            "entry": "2021-05-14",
+            "exit": "2021-05-28",
+            "ret_pct": -11.4,
+            "mae_low_pct": -14.09
+          },
+          {
+            "strat": "S2",
+            "code": "002258",
+            "name": "利尔化学",
+            "entry": "2021-02-05",
+            "exit": "2021-02-26",
+            "ret_pct": -11.25,
+            "mae_low_pct": -9.88
+          },
+          {
+            "strat": "S2",
+            "code": "300101",
+            "name": "振芯科技",
+            "entry": "2021-08-03",
+            "exit": "2021-08-17",
+            "ret_pct": -3.32,
+            "mae_low_pct": -6.23
+          },
+          {
+            "strat": "S2",
+            "code": "688068",
+            "name": "热景生物",
+            "entry": "2021-04-26",
+            "exit": "2021-05-13",
+            "ret_pct": -2.86,
+            "mae_low_pct": -7.93
+          }
+        ]
+      },
+      "A1_M3_clean": {
+        "mdd_pct": -60.02,
+        "peak_date": "2025-07-02",
+        "trough_date": "2025-10-17",
+        "peak_nav": 36.725,
+        "trough_nav": 14.6823,
+        "top_losers_in_dd": [
+          {
+            "strat": "S2",
+            "code": "300348",
+            "name": "长亮科技",
+            "entry": "2025-07-14",
+            "exit": "2025-07-28",
+            "ret_pct": -17.64,
+            "mae_low_pct": -18.24
+          },
+          {
+            "strat": "S2",
+            "code": "300870",
+            "name": "欧陆通",
+            "entry": "2025-08-28",
+            "exit": "2025-09-11",
+            "ret_pct": -17.3,
+            "mae_low_pct": -21.67
+          },
+          {
+            "strat": "S3",
+            "code": "301008",
+            "name": "宏昌科技",
+            "entry": "2025-09-29",
+            "exit": "2025-10-21",
+            "ret_pct": -11.06,
+            "mae_low_pct": -16.05
+          },
+          {
+            "strat": "S3",
+            "code": "688221",
+            "name": "前沿生物",
+            "entry": "2025-07-29",
+            "exit": "2025-08-12",
+            "ret_pct": -7.29,
+            "mae_low_pct": -9.88
+          },
+          {
+            "strat": "S2",
+            "code": "300852",
+            "name": "四会富仕",
+            "entry": "2025-09-12",
+            "exit": "2025-09-26",
+            "ret_pct": -5.8,
+            "mae_low_pct": -8.62
+          },
+          {
+            "strat": "S2",
+            "code": "600967",
+            "name": "内蒙一机",
+            "entry": "2025-08-13",
+            "exit": "2025-08-27",
+            "ret_pct": -2.49,
+            "mae_low_pct": -4.43
+          }
+        ]
+      },
+      "P1_S1_15d_Only": {
+        "mdd_pct": -45.88,
+        "peak_date": "2025-09-17",
+        "trough_date": "2025-11-24",
+        "peak_nav": 53.2508,
+        "trough_nav": 28.821,
+        "top_losers_in_dd": [
+          {
+            "strat": "S2",
+            "code": "002407",
+            "name": "多氟多",
+            "entry": "2025-11-18",
+            "exit": "2025-12-02",
+            "ret_pct": -17.44,
+            "mae_low_pct": -24.2
+          },
+          {
+            "strat": "S2",
+            "code": "300520",
+            "name": "科大国创",
+            "entry": "2025-10-31",
+            "exit": "2025-11-14",
+            "ret_pct": -12.61,
+            "mae_low_pct": -15.04
+          },
+          {
+            "strat": "S2",
+            "code": "301120",
+            "name": "新特电气",
+            "entry": "2025-10-16",
+            "exit": "2025-10-30",
+            "ret_pct": -11.06,
+            "mae_low_pct": -21.54
+          },
+          {
+            "strat": "S3",
+            "code": "300043",
+            "name": "星辉娱乐",
+            "entry": "2025-09-22",
+            "exit": "2025-10-14",
+            "ret_pct": -6.71,
+            "mae_low_pct": -11.57
+          }
+        ]
+      },
+      "P2_S1_ResSp_15d": {
+        "mdd_pct": -38.46,
+        "peak_date": "2021-02-19",
+        "trough_date": "2021-05-26",
+        "peak_nav": 1.1708,
+        "trough_nav": 0.7206,
+        "top_losers_in_dd": [
+          {
+            "strat": "S2",
+            "code": "300802",
+            "name": "矩子科技",
+            "entry": "2021-03-02",
+            "exit": "2021-03-16",
+            "ret_pct": -24.48,
+            "mae_low_pct": -27.33
+          },
+          {
+            "strat": "S3",
+            "code": "300061",
+            "name": "旗天科技",
+            "entry": "2021-05-14",
+            "exit": "2021-05-28",
+            "ret_pct": -11.4,
+            "mae_low_pct": -14.09
+          },
+          {
+            "strat": "S2",
+            "code": "002258",
+            "name": "利尔化学",
+            "entry": "2021-02-05",
+            "exit": "2021-02-26",
+            "ret_pct": -11.25,
+            "mae_low_pct": -9.88
+          },
+          {
+            "strat": "S2",
+            "code": "688068",
+            "name": "热景生物",
+            "entry": "2021-04-26",
+            "exit": "2021-05-13",
+            "ret_pct": -2.86,
+            "mae_low_pct": -7.93
+          }
+        ]
+      },
+      "P2b_S1_ResQ12_15d": {
+        "mdd_pct": -38.46,
+        "peak_date": "2021-02-19",
+        "trough_date": "2021-05-26",
+        "peak_nav": 1.1708,
+        "trough_nav": 0.7206,
+        "top_losers_in_dd": [
+          {
+            "strat": "S2",
+            "code": "300802",
+            "name": "矩子科技",
+            "entry": "2021-03-02",
+            "exit": "2021-03-16",
+            "ret_pct": -24.48,
+            "mae_low_pct": -27.33
+          },
+          {
+            "strat": "S3",
+            "code": "300061",
+            "name": "旗天科技",
+            "entry": "2021-05-14",
+            "exit": "2021-05-28",
+            "ret_pct": -11.4,
+            "mae_low_pct": -14.09
+          },
+          {
+            "strat": "S2",
+            "code": "002258",
+            "name": "利尔化学",
+            "entry": "2021-02-05",
+            "exit": "2021-02-26",
+            "ret_pct": -11.25,
+            "mae_low_pct": -9.88
+          },
+          {
+            "strat": "S2",
+            "code": "688068",
+            "name": "热景生物",
+            "entry": "2021-04-26",
+            "exit": "2021-05-13",
+            "ret_pct": -2.86,
+            "mae_low_pct": -7.93
+          }
+        ]
+      },
+      "P3_S1_ResQ12_S3T2": {
+        "mdd_pct": -38.46,
+        "peak_date": "2021-02-19",
+        "trough_date": "2021-05-26",
+        "peak_nav": 1.1708,
+        "trough_nav": 0.7206,
+        "top_losers_in_dd": [
+          {
+            "strat": "S2",
+            "code": "300802",
+            "name": "矩子科技",
+            "entry": "2021-03-02",
+            "exit": "2021-03-16",
+            "ret_pct": -24.48,
+            "mae_low_pct": -27.33
+          },
+          {
+            "strat": "S3",
+            "code": "300061",
+            "name": "旗天科技",
+            "entry": "2021-05-14",
+            "exit": "2021-05-28",
+            "ret_pct": -11.4,
+            "mae_low_pct": -14.09
+          },
+          {
+            "strat": "S2",
+            "code": "002258",
+            "name": "利尔化学",
+            "entry": "2021-02-05",
+            "exit": "2021-02-26",
+            "ret_pct": -11.25,
+            "mae_low_pct": -9.88
+          },
+          {
+            "strat": "S2",
+            "code": "688068",
+            "name": "热景生物",
+            "entry": "2021-04-26",
+            "exit": "2021-05-13",
+            "ret_pct": -2.86,
+            "mae_low_pct": -7.93
+          }
+        ]
+      },
+      "P3b_S1_ResSp_S3T2": {
+        "mdd_pct": -38.46,
+        "peak_date": "2021-02-19",
+        "trough_date": "2021-05-26",
+        "peak_nav": 1.1708,
+        "trough_nav": 0.7206,
+        "top_losers_in_dd": [
+          {
+            "strat": "S2",
+            "code": "300802",
+            "name": "矩子科技",
+            "entry": "2021-03-02",
+            "exit": "2021-03-16",
+            "ret_pct": -24.48,
+            "mae_low_pct": -27.33
+          },
+          {
+            "strat": "S3",
+            "code": "300061",
+            "name": "旗天科技",
+            "entry": "2021-05-14",
+            "exit": "2021-05-28",
+            "ret_pct": -11.4,
+            "mae_low_pct": -14.09
+          },
+          {
+            "strat": "S2",
+            "code": "002258",
+            "name": "利尔化学",
+            "entry": "2021-02-05",
+            "exit": "2021-02-26",
+            "ret_pct": -11.25,
+            "mae_low_pct": -9.88
+          },
+          {
+            "strat": "S2",
+            "code": "688068",
+            "name": "热景生物",
+            "entry": "2021-04-26",
+            "exit": "2021-05-13",
+            "ret_pct": -2.86,
+            "mae_low_pct": -7.93
+          }
+        ]
+      }
+    },
+    "s1_trades": {
+      "A0_clean": [
+        {
+          "signal_date": "2022-04-26",
+          "entry_date": "2022-04-27",
+          "exit_date": "2022-06-28",
+          "code": "688063",
+          "name": "派能科技",
+          "hold_days": 40,
+          "ret_pct": 96.75
+        },
+        {
+          "signal_date": "2023-08-28",
+          "entry_date": "2023-08-29",
+          "exit_date": "2023-11-01",
+          "code": "600745",
+          "name": "*ST闻泰",
+          "hold_days": 40,
+          "ret_pct": 12.56
+        },
+        {
+          "signal_date": "2023-11-03",
+          "entry_date": "2023-11-06",
+          "exit_date": "2024-01-02",
+          "code": "300494",
+          "name": "盛天网络",
+          "hold_days": 40,
+          "ret_pct": 19.05
+        },
+        {
+          "signal_date": "2024-02-01",
+          "entry_date": "2024-02-02",
+          "exit_date": "2024-04-10",
+          "code": "688498",
+          "name": "源杰科技",
+          "hold_days": 40,
+          "ret_pct": 11.21
+        },
+        {
+          "signal_date": "2024-06-24",
+          "entry_date": "2024-06-25",
+          "exit_date": "2024-08-20",
+          "code": "600732",
+          "name": "爱旭股份",
+          "hold_days": 40,
+          "ret_pct": -14.41
+        },
+        {
+          "signal_date": "2025-04-09",
+          "entry_date": "2025-04-10",
+          "exit_date": "2025-06-11",
+          "code": "688165",
+          "name": "埃夫特",
+          "hold_days": 40,
+          "ret_pct": 7.54
+        },
+        {
+          "signal_date": "2026-07-24",
+          "entry_date": "2026-07-27",
+          "exit_date": "2026-09-21",
+          "code": "688418",
+          "name": "震有科技",
+          "hold_days": 40,
+          "ret_pct": -3.51
+        }
+      ],
+      "A1_M3_clean": [
+        {
+          "signal_date": "2022-04-26",
+          "entry_date": "2022-04-27",
+          "exit_date": "2022-06-28",
+          "code": "688063",
+          "name": "派能科技",
+          "hold_days": 40,
+          "ret_pct": 96.75
+        },
+        {
+          "signal_date": "2023-08-28",
+          "entry_date": "2023-08-29",
+          "exit_date": "2023-11-01",
+          "code": "600745",
+          "name": "*ST闻泰",
+          "hold_days": 40,
+          "ret_pct": 12.56
+        },
+        {
+          "signal_date": "2023-11-03",
+          "entry_date": "2023-11-06",
+          "exit_date": "2024-01-02",
+          "code": "300494",
+          "name": "盛天网络",
+          "hold_days": 40,
+          "ret_pct": 19.05
+        },
+        {
+          "signal_date": "2024-02-01",
+          "entry_date": "2024-02-02",
+          "exit_date": "2024-04-10",
+          "code": "688498",
+          "name": "源杰科技",
+          "hold_days": 40,
+          "ret_pct": 11.21
+        },
+        {
+          "signal_date": "2025-04-09",
+          "entry_date": "2025-04-10",
+          "exit_date": "2025-06-11",
+          "code": "688165",
+          "name": "埃夫特",
+          "hold_days": 40,
+          "ret_pct": 7.54
+        },
+        {
+          "signal_date": "2026-07-24",
+          "entry_date": "2026-07-27",
+          "exit_date": "2026-09-21",
+          "code": "688418",
+          "name": "震有科技",
+          "hold_days": 40,
+          "ret_pct": -3.51
+        },
+        {
+          "signal_date": "2026-11-27",
+          "entry_date": "2026-11-30",
+          "exit_date": "2026-12-02",
+          "code": "688205",
+          "name": "德科立",
+          "hold_days": 2,
+          "ret_pct": 12.87
+        }
+      ],
+      "P1_S1_15d_Only": [
+        {
+          "signal_date": "2022-04-26",
+          "entry_date": "2022-04-27",
+          "exit_date": "2022-05-23",
+          "code": "688063",
+          "name": "派能科技",
+          "hold_days": 15,
+          "ret_pct": 27.95
+        },
+        {
+          "signal_date": "2023-08-28",
+          "entry_date": "2023-08-29",
+          "exit_date": "2023-09-19",
+          "code": "600745",
+          "name": "*ST闻泰",
+          "hold_days": 15,
+          "ret_pct": 0.31
+        },
+        {
+          "signal_date": "2023-10-27",
+          "entry_date": "2023-10-30",
+          "exit_date": "2023-11-20",
+          "code": "300418",
+          "name": "昆仑万维",
+          "hold_days": 15,
+          "ret_pct": 15.82
+        },
+        {
+          "signal_date": "2024-02-01",
+          "entry_date": "2024-02-02",
+          "exit_date": "2024-03-04",
+          "code": "688498",
+          "name": "源杰科技",
+          "hold_days": 15,
+          "ret_pct": 54.04
+        },
+        {
+          "signal_date": "2024-03-04",
+          "entry_date": "2024-03-05",
+          "exit_date": "2024-03-26",
+          "code": "300608",
+          "name": "思特奇",
+          "hold_days": 15,
+          "ret_pct": 6.5
+        },
+        {
+          "signal_date": "2025-04-09",
+          "entry_date": "2025-04-10",
+          "exit_date": "2025-05-06",
+          "code": "688165",
+          "name": "埃夫特",
+          "hold_days": 15,
+          "ret_pct": 5.51
+        },
+        {
+          "signal_date": "2026-07-24",
+          "entry_date": "2026-07-27",
+          "exit_date": "2026-08-17",
+          "code": "688418",
+          "name": "震有科技",
+          "hold_days": 15,
+          "ret_pct": 9.32
+        },
+        {
+          "signal_date": "2026-11-27",
+          "entry_date": "2026-11-30",
+          "exit_date": "2026-12-02",
+          "code": "688205",
+          "name": "德科立",
+          "hold_days": 2,
+          "ret_pct": 12.87
+        }
+      ],
+      "P2_S1_ResSp_15d": [
+        {
+          "signal_date": "2022-04-27",
+          "entry_date": "2022-04-28",
+          "exit_date": "2022-05-24",
+          "code": "688063",
+          "name": "派能科技",
+          "hold_days": 15,
+          "ret_pct": 22.28,
+          "pub_signal_dates": [
+            "2022-04-26"
+          ],
+          "wait_days_k": 1,
+          "res_to_entry_days": 1
+        },
+        {
+          "signal_date": "2023-08-29",
+          "entry_date": "2023-08-30",
+          "exit_date": "2023-09-20",
+          "code": "600745",
+          "name": "*ST闻泰",
+          "hold_days": 15,
+          "ret_pct": -5.23,
+          "pub_signal_dates": [
+            "2023-08-28",
+            "2023-08-29"
+          ],
+          "wait_days_k": 1,
+          "res_to_entry_days": 1
+        },
+        {
+          "signal_date": "2023-10-27",
+          "entry_date": "2023-10-30",
+          "exit_date": "2023-11-20",
+          "code": "300418",
+          "name": "昆仑万维",
+          "hold_days": 15,
+          "ret_pct": 15.82,
+          "pub_signal_dates": [
+            "2023-10-27"
+          ],
+          "wait_days_k": 0,
+          "res_to_entry_days": 1
+        },
+        {
+          "signal_date": "2024-02-01",
+          "entry_date": "2024-02-02",
+          "exit_date": "2024-03-04",
+          "code": "688498",
+          "name": "源杰科技",
+          "hold_days": 15,
+          "ret_pct": 54.04,
+          "pub_signal_dates": [
+            "2024-02-01"
+          ],
+          "wait_days_k": 0,
+          "res_to_entry_days": 1
+        },
+        {
+          "signal_date": "2024-03-04",
+          "entry_date": "2024-03-05",
+          "exit_date": "2024-03-26",
+          "code": "300608",
+          "name": "思特奇",
+          "hold_days": 15,
+          "ret_pct": 6.5,
+          "pub_signal_dates": [
+            "2024-03-04"
+          ],
+          "wait_days_k": 0,
+          "res_to_entry_days": 1
+        },
+        {
+          "signal_date": "2025-04-10",
+          "entry_date": "2025-04-11",
+          "exit_date": "2025-05-07",
+          "code": "688165",
+          "name": "埃夫特",
+          "hold_days": 15,
+          "ret_pct": 12.89,
+          "pub_signal_dates": [
+            "2025-04-09"
+          ],
+          "wait_days_k": 1,
+          "res_to_entry_days": 1
+        },
+        {
+          "signal_date": "2026-11-27",
+          "entry_date": "2026-11-30",
+          "exit_date": "2026-12-02",
+          "code": "688205",
+          "name": "德科立",
+          "hold_days": 2,
+          "ret_pct": 12.87,
+          "pub_signal_dates": [
+            "2026-11-27"
+          ],
+          "wait_days_k": 0,
+          "res_to_entry_days": 1
+        }
+      ],
+      "P2b_S1_ResQ12_15d": [
+        {
+          "signal_date": "2022-04-27",
+          "entry_date": "2022-04-28",
+          "exit_date": "2022-05-24",
+          "code": "688063",
+          "name": "派能科技",
+          "hold_days": 15,
+          "ret_pct": 22.28
+        },
+        {
+          "signal_date": "2023-08-30",
+          "entry_date": "2023-08-31",
+          "exit_date": "2023-09-21",
+          "code": "600745",
+          "name": "*ST闻泰",
+          "hold_days": 15,
+          "ret_pct": -6.6
+        },
+        {
+          "signal_date": "2023-10-27",
+          "entry_date": "2023-10-30",
+          "exit_date": "2023-11-20",
+          "code": "300418",
+          "name": "昆仑万维",
+          "hold_days": 15,
+          "ret_pct": 15.82
+        },
+        {
+          "signal_date": "2024-02-01",
+          "entry_date": "2024-02-02",
+          "exit_date": "2024-03-04",
+          "code": "688256",
+          "name": "寒武纪",
+          "hold_days": 15,
+          "ret_pct": 48.52
+        },
+        {
+          "signal_date": "2024-03-04",
+          "entry_date": "2024-03-05",
+          "exit_date": "2024-03-26",
+          "code": "300608",
+          "name": "思特奇",
+          "hold_days": 15,
+          "ret_pct": 6.5
+        },
+        {
+          "signal_date": "2025-04-10",
+          "entry_date": "2025-04-11",
+          "exit_date": "2025-05-07",
+          "code": "688165",
+          "name": "埃夫特",
+          "hold_days": 15,
+          "ret_pct": 12.89
+        },
+        {
+          "signal_date": "2026-11-27",
+          "entry_date": "2026-11-30",
+          "exit_date": "2026-12-02",
+          "code": "688205",
+          "name": "德科立",
+          "hold_days": 2,
+          "ret_pct": 12.87
+        }
+      ],
+      "P3_S1_ResQ12_S3T2": [
+        {
+          "signal_date": "2022-04-27",
+          "entry_date": "2022-04-28",
+          "exit_date": "2022-05-24",
+          "code": "688063",
+          "name": "派能科技",
+          "hold_days": 15,
+          "ret_pct": 22.28,
+          "pub_signal_dates": [
+            "2022-04-26"
+          ],
+          "wait_days_k": 1,
+          "res_to_entry_days": 1
+        },
+        {
+          "signal_date": "2023-08-30",
+          "entry_date": "2023-08-31",
+          "exit_date": "2023-09-21",
+          "code": "600745",
+          "name": "*ST闻泰",
+          "hold_days": 15,
+          "ret_pct": -6.6,
+          "pub_signal_dates": [
+            "2023-08-28",
+            "2023-08-29"
+          ],
+          "wait_days_k": 2,
+          "res_to_entry_days": 1
+        },
+        {
+          "signal_date": "2023-10-27",
+          "entry_date": "2023-10-30",
+          "exit_date": "2023-11-20",
+          "code": "300418",
+          "name": "昆仑万维",
+          "hold_days": 15,
+          "ret_pct": 15.82,
+          "pub_signal_dates": [
+            "2023-10-27"
+          ],
+          "wait_days_k": 0,
+          "res_to_entry_days": 1
+        },
+        {
+          "signal_date": "2024-02-01",
+          "entry_date": "2024-02-02",
+          "exit_date": "2024-03-04",
+          "code": "688256",
+          "name": "寒武纪",
+          "hold_days": 15,
+          "ret_pct": 48.52,
+          "pub_signal_dates": [
+            "2024-02-01"
+          ],
+          "wait_days_k": 0,
+          "res_to_entry_days": 1
+        },
+        {
+          "signal_date": "2024-03-04",
+          "entry_date": "2024-03-05",
+          "exit_date": "2024-03-26",
+          "code": "300608",
+          "name": "思特奇",
+          "hold_days": 15,
+          "ret_pct": 6.5,
+          "pub_signal_dates": [
+            "2024-03-04"
+          ],
+          "wait_days_k": 0,
+          "res_to_entry_days": 1
+        },
+        {
+          "signal_date": "2025-04-10",
+          "entry_date": "2025-04-11",
+          "exit_date": "2025-05-07",
+          "code": "688165",
+          "name": "埃夫特",
+          "hold_days": 15,
+          "ret_pct": 12.89,
+          "pub_signal_dates": [
+            "2025-04-09"
+          ],
+          "wait_days_k": 1,
+          "res_to_entry_days": 1
+        },
+        {
+          "signal_date": "2026-11-27",
+          "entry_date": "2026-11-30",
+          "exit_date": "2026-12-02",
+          "code": "688205",
+          "name": "德科立",
+          "hold_days": 2,
+          "ret_pct": 12.87,
+          "pub_signal_dates": [
+            "2026-11-27"
+          ],
+          "wait_days_k": 0,
+          "res_to_entry_days": 1
+        }
+      ],
+      "P3b_S1_ResSp_S3T2": [
+        {
+          "signal_date": "2021-08-04",
+          "entry_date": "2021-08-05",
+          "exit_date": "2021-08-26",
+          "code": "300010",
+          "name": "豆神教育",
+          "hold_days": 15,
+          "ret_pct": 8.53
+        },
+        {
+          "signal_date": "2022-04-27",
+          "entry_date": "2022-04-28",
+          "exit_date": "2022-05-24",
+          "code": "688063",
+          "name": "派能科技",
+          "hold_days": 15,
+          "ret_pct": 22.28
+        },
+        {
+          "signal_date": "2023-08-29",
+          "entry_date": "2023-08-30",
+          "exit_date": "2023-09-20",
+          "code": "600745",
+          "name": "*ST闻泰",
+          "hold_days": 15,
+          "ret_pct": -5.23
+        },
+        {
+          "signal_date": "2023-10-27",
+          "entry_date": "2023-10-30",
+          "exit_date": "2023-11-20",
+          "code": "300418",
+          "name": "昆仑万维",
+          "hold_days": 15,
+          "ret_pct": 15.82
+        },
+        {
+          "signal_date": "2024-02-01",
+          "entry_date": "2024-02-02",
+          "exit_date": "2024-03-04",
+          "code": "688498",
+          "name": "源杰科技",
+          "hold_days": 15,
+          "ret_pct": 54.04
+        },
+        {
+          "signal_date": "2024-03-04",
+          "entry_date": "2024-03-05",
+          "exit_date": "2024-03-26",
+          "code": "300608",
+          "name": "思特奇",
+          "hold_days": 15,
+          "ret_pct": 6.5
+        },
+        {
+          "signal_date": "2025-04-10",
+          "entry_date": "2025-04-11",
+          "exit_date": "2025-05-07",
+          "code": "688165",
+          "name": "埃夫特",
+          "hold_days": 15,
+          "ret_pct": 12.89
+        },
+        {
+          "signal_date": "2026-11-27",
+          "entry_date": "2026-11-30",
+          "exit_date": "2026-12-02",
+          "code": "688205",
+          "name": "德科立",
+          "hold_days": 2,
+          "ret_pct": 12.87
+        }
+      ]
+    },
+    "top5_trades": {
+      "A0_clean": [
+        {
+          "strat": "S1",
+          "entry": "2022-04-27",
+          "exit": "2022-06-28",
+          "code": "688063",
+          "name": "派能科技",
+          "ret_pct": 96.75
+        },
+        {
+          "strat": "S4",
+          "entry": "2024-09-04",
+          "exit": "2024-10-11",
+          "code": "300290",
+          "name": "荣科科技",
+          "ret_pct": 96.6
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-11-07",
+          "exit": "2025-11-21",
+          "code": "688353",
+          "name": "华盛锂电",
+          "ret_pct": 48.83
+        },
+        {
+          "strat": "S4",
+          "entry": "2022-02-10",
+          "exit": "2022-03-10",
+          "code": "002738",
+          "name": "中矿资源",
+          "ret_pct": 46.94
+        },
+        {
+          "strat": "S4",
+          "entry": "2021-10-20",
+          "exit": "2021-11-17",
+          "code": "300118",
+          "name": "东方日升",
+          "ret_pct": 46.48
+        }
+      ],
+      "A1_M3_clean": [
+        {
+          "strat": "S1",
+          "entry": "2022-04-27",
+          "exit": "2022-06-28",
+          "code": "688063",
+          "name": "派能科技",
+          "ret_pct": 96.75
+        },
+        {
+          "strat": "S4",
+          "entry": "2024-09-04",
+          "exit": "2024-10-11",
+          "code": "300290",
+          "name": "荣科科技",
+          "ret_pct": 96.6
+        },
+        {
+          "strat": "S2",
+          "entry": "2026-04-28",
+          "exit": "2026-05-15",
+          "code": "300903",
+          "name": "科翔股份",
+          "ret_pct": 85.36
+        },
+        {
+          "strat": "S3",
+          "entry": "2026-05-20",
+          "exit": "2026-06-03",
+          "code": "688146",
+          "name": "中船特气",
+          "ret_pct": 51.35
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-11-07",
+          "exit": "2025-11-21",
+          "code": "688353",
+          "name": "华盛锂电",
+          "ret_pct": 48.83
+        }
+      ],
+      "P1_S1_15d_Only": [
+        {
+          "strat": "S2",
+          "entry": "2024-04-19",
+          "exit": "2024-05-14",
+          "code": "300641",
+          "name": "正丹股份",
+          "ret_pct": 106.39
+        },
+        {
+          "strat": "S4",
+          "entry": "2024-09-04",
+          "exit": "2024-10-11",
+          "code": "300290",
+          "name": "荣科科技",
+          "ret_pct": 96.6
+        },
+        {
+          "strat": "S2",
+          "entry": "2026-04-28",
+          "exit": "2026-05-15",
+          "code": "300903",
+          "name": "科翔股份",
+          "ret_pct": 85.36
+        },
+        {
+          "strat": "S1",
+          "entry": "2024-02-02",
+          "exit": "2024-03-04",
+          "code": "688498",
+          "name": "源杰科技",
+          "ret_pct": 54.04
+        },
+        {
+          "strat": "S3",
+          "entry": "2026-05-20",
+          "exit": "2026-06-03",
+          "code": "688146",
+          "name": "中船特气",
+          "ret_pct": 51.35
+        }
+      ],
+      "P2_S1_ResSp_15d": [
+        {
+          "strat": "S2",
+          "entry": "2024-04-19",
+          "exit": "2024-05-14",
+          "code": "300641",
+          "name": "正丹股份",
+          "ret_pct": 106.39
+        },
+        {
+          "strat": "S4",
+          "entry": "2024-09-04",
+          "exit": "2024-10-11",
+          "code": "300290",
+          "name": "荣科科技",
+          "ret_pct": 96.6
+        },
+        {
+          "strat": "S2",
+          "entry": "2026-04-28",
+          "exit": "2026-05-15",
+          "code": "300903",
+          "name": "科翔股份",
+          "ret_pct": 85.36
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-06-25",
+          "exit": "2025-07-09",
+          "code": "002987",
+          "name": "京北方",
+          "ret_pct": 58.21
+        },
+        {
+          "strat": "S1",
+          "entry": "2024-02-02",
+          "exit": "2024-03-04",
+          "code": "688498",
+          "name": "源杰科技",
+          "ret_pct": 54.04
+        }
+      ],
+      "P2b_S1_ResQ12_15d": [
+        {
+          "strat": "S2",
+          "entry": "2024-04-19",
+          "exit": "2024-05-14",
+          "code": "300641",
+          "name": "正丹股份",
+          "ret_pct": 106.39
+        },
+        {
+          "strat": "S4",
+          "entry": "2024-09-04",
+          "exit": "2024-10-11",
+          "code": "300290",
+          "name": "荣科科技",
+          "ret_pct": 96.6
+        },
+        {
+          "strat": "S2",
+          "entry": "2026-04-28",
+          "exit": "2026-05-15",
+          "code": "300903",
+          "name": "科翔股份",
+          "ret_pct": 85.36
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-06-25",
+          "exit": "2025-07-09",
+          "code": "002987",
+          "name": "京北方",
+          "ret_pct": 58.21
+        },
+        {
+          "strat": "S3",
+          "entry": "2026-05-20",
+          "exit": "2026-06-03",
+          "code": "688146",
+          "name": "中船特气",
+          "ret_pct": 51.35
+        }
+      ],
+      "P3_S1_ResQ12_S3T2": [
+        {
+          "strat": "S2",
+          "entry": "2024-04-19",
+          "exit": "2024-05-14",
+          "code": "300641",
+          "name": "正丹股份",
+          "ret_pct": 106.39
+        },
+        {
+          "strat": "S4",
+          "entry": "2024-09-04",
+          "exit": "2024-10-11",
+          "code": "300290",
+          "name": "荣科科技",
+          "ret_pct": 96.6
+        },
+        {
+          "strat": "S2",
+          "entry": "2026-04-28",
+          "exit": "2026-05-15",
+          "code": "300903",
+          "name": "科翔股份",
+          "ret_pct": 85.36
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-06-25",
+          "exit": "2025-07-09",
+          "code": "002987",
+          "name": "京北方",
+          "ret_pct": 58.21
+        },
+        {
+          "strat": "S3",
+          "entry": "2026-05-20",
+          "exit": "2026-06-03",
+          "code": "688146",
+          "name": "中船特气",
+          "ret_pct": 51.35
+        }
+      ],
+      "P3b_S1_ResSp_S3T2": [
+        {
+          "strat": "S2",
+          "entry": "2024-04-19",
+          "exit": "2024-05-14",
+          "code": "300641",
+          "name": "正丹股份",
+          "ret_pct": 106.39
+        },
+        {
+          "strat": "S4",
+          "entry": "2024-09-04",
+          "exit": "2024-10-11",
+          "code": "300290",
+          "name": "荣科科技",
+          "ret_pct": 96.6
+        },
+        {
+          "strat": "S2",
+          "entry": "2026-04-28",
+          "exit": "2026-05-15",
+          "code": "300903",
+          "name": "科翔股份",
+          "ret_pct": 85.36
+        },
+        {
+          "strat": "S2",
+          "entry": "2025-06-25",
+          "exit": "2025-07-09",
+          "code": "002987",
+          "name": "京北方",
+          "ret_pct": 58.21
+        },
+        {
+          "strat": "S1",
+          "entry": "2024-02-02",
+          "exit": "2024-03-04",
+          "code": "688498",
+          "name": "源杰科技",
+          "ret_pct": 54.04
+        }
+      ]
+    },
+    "a1_peak_trough_window_comparison": {
+      "peak_date": "2025-07-02",
+      "trough_date": "2025-10-17",
+      "models": {
+        "A1_M3_clean": {
+          "window_mult": 0.4404,
+          "window_ret_pct": -55.96,
+          "trades_in_window": [
+            {
+              "strat": "S2",
+              "code": "300810",
+              "name": "中科海讯",
+              "entry": "2025-06-27",
+              "exit": "2025-07-11",
+              "ret_pct": 0.86
+            },
+            {
+              "strat": "S2",
+              "code": "300348",
+              "name": "长亮科技",
+              "entry": "2025-07-14",
+              "exit": "2025-07-28",
+              "ret_pct": -17.64
+            },
+            {
+              "strat": "S3",
+              "code": "688221",
+              "name": "前沿生物",
+              "entry": "2025-07-29",
+              "exit": "2025-08-12",
+              "ret_pct": -7.29
+            },
+            {
+              "strat": "S2",
+              "code": "600967",
+              "name": "内蒙一机",
+              "entry": "2025-08-13",
+              "exit": "2025-08-27",
+              "ret_pct": -2.49
+            },
+            {
+              "strat": "S2",
+              "code": "300870",
+              "name": "欧陆通",
+              "entry": "2025-08-28",
+              "exit": "2025-09-11",
+              "ret_pct": -17.3
+            },
+            {
+              "strat": "S2",
+              "code": "300852",
+              "name": "四会富仕",
+              "entry": "2025-09-12",
+              "exit": "2025-09-26",
+              "ret_pct": -5.8
+            },
+            {
+              "strat": "S3",
+              "code": "301008",
+              "name": "宏昌科技",
+              "entry": "2025-09-29",
+              "exit": "2025-10-21",
+              "ret_pct": -11.06
+            }
+          ]
+        },
+        "P1_S1_15d_Only": {
+          "window_mult": 0.8191,
+          "window_ret_pct": -18.09,
+          "trades_in_window": [
+            {
+              "strat": "S4",
+              "code": "300913",
+              "name": "兆龙互连",
+              "entry": "2025-06-06",
+              "exit": "2025-07-04",
+              "ret_pct": 6.85
+            },
+            {
+              "strat": "S2",
+              "code": "002987",
+              "name": "京北方",
+              "entry": "2025-07-07",
+              "exit": "2025-07-21",
+              "ret_pct": -10.19
+            },
+            {
+              "strat": "S2",
+              "code": "688222",
+              "name": "成都先导",
+              "entry": "2025-07-22",
+              "exit": "2025-08-05",
+              "ret_pct": 2.06
+            },
+            {
+              "strat": "S2",
+              "code": "601869",
+              "name": "长飞光纤",
+              "entry": "2025-08-06",
+              "exit": "2025-08-20",
+              "ret_pct": 6.03
+            },
+            {
+              "strat": "S3",
+              "code": "688626",
+              "name": "翔宇医疗",
+              "entry": "2025-08-21",
+              "exit": "2025-09-04",
+              "ret_pct": -7.88
+            },
+            {
+              "strat": "S3",
+              "code": "301123",
+              "name": "奕东电子",
+              "entry": "2025-09-05",
+              "exit": "2025-09-19",
+              "ret_pct": 19.62
+            },
+            {
+              "strat": "S3",
+              "code": "300043",
+              "name": "星辉娱乐",
+              "entry": "2025-09-22",
+              "exit": "2025-10-14",
+              "ret_pct": -6.71
+            },
+            {
+              "strat": "S2",
+              "code": "301120",
+              "name": "新特电气",
+              "entry": "2025-10-16",
+              "exit": "2025-10-30",
+              "ret_pct": -11.06
+            }
+          ]
+        },
+        "P2_S1_ResSp_15d": {
+          "window_mult": 0.8756,
+          "window_ret_pct": -12.44,
+          "trades_in_window": [
+            {
+              "strat": "S2",
+              "code": "002987",
+              "name": "京北方",
+              "entry": "2025-06-25",
+              "exit": "2025-07-09",
+              "ret_pct": 58.21
+            },
+            {
+              "strat": "S2",
+              "code": "002987",
+              "name": "京北方",
+              "entry": "2025-07-10",
+              "exit": "2025-07-24",
+              "ret_pct": -18.32
+            },
+            {
+              "strat": "S2",
+              "code": "603300",
+              "name": "海南华铁",
+              "entry": "2025-07-25",
+              "exit": "2025-08-08",
+              "ret_pct": -14.26
+            },
+            {
+              "strat": "S2",
+              "code": "601869",
+              "name": "长飞光纤",
+              "entry": "2025-08-11",
+              "exit": "2025-08-25",
+              "ret_pct": 17.61
+            },
+            {
+              "strat": "S3",
+              "code": "688626",
+              "name": "翔宇医疗",
+              "entry": "2025-08-26",
+              "exit": "2025-09-09",
+              "ret_pct": -7.13
+            },
+            {
+              "strat": "S3",
+              "code": "688261",
+              "name": "东微半导",
+              "entry": "2025-09-10",
+              "exit": "2025-09-24",
+              "ret_pct": -0.1
+            },
+            {
+              "strat": "S3",
+              "code": "301488",
+              "name": "豪恩汽电",
+              "entry": "2025-09-25",
+              "exit": "2025-10-17",
+              "ret_pct": -13.51
+            }
+          ]
+        },
+        "P3_S1_ResQ12_S3T2": {
+          "window_mult": 1.1335,
+          "window_ret_pct": 13.35,
+          "trades_in_window": [
+            {
+              "strat": "S2",
+              "code": "002987",
+              "name": "京北方",
+              "entry": "2025-06-25",
+              "exit": "2025-07-09",
+              "ret_pct": 58.21
+            },
+            {
+              "strat": "S3",
+              "code": "300810",
+              "name": "中科海讯",
+              "entry": "2025-07-10",
+              "exit": "2025-07-24",
+              "ret_pct": -5.53
+            },
+            {
+              "strat": "S2",
+              "code": "603300",
+              "name": "海南华铁",
+              "entry": "2025-07-25",
+              "exit": "2025-08-08",
+              "ret_pct": -14.26
+            },
+            {
+              "strat": "S2",
+              "code": "601869",
+              "name": "长飞光纤",
+              "entry": "2025-08-11",
+              "exit": "2025-08-25",
+              "ret_pct": 17.61
+            },
+            {
+              "strat": "S3",
+              "code": "300049",
+              "name": "福瑞股份",
+              "entry": "2025-08-26",
+              "exit": "2025-09-09",
+              "ret_pct": 3.95
+            },
+            {
+              "strat": "S3",
+              "code": "688261",
+              "name": "东微半导",
+              "entry": "2025-09-10",
+              "exit": "2025-09-24",
+              "ret_pct": -0.1
+            },
+            {
+              "strat": "S3",
+              "code": "301488",
+              "name": "豪恩汽电",
+              "entry": "2025-09-25",
+              "exit": "2025-10-17",
+              "ret_pct": -13.51
+            }
+          ]
+        }
+      }
+    }
+  },
+  "gate5_plateau_all4": {
+    "A1_M3": {
+      "n_cells": 5,
+      "full_min": 43.0767,
+      "full_med": 79.6901,
+      "full_max": 133.1743,
+      "is_min": 5.8947,
+      "val_ex_min": 1.9602,
+      "vault_min": 1.3606,
+      "vault_reset_min": 2.7372,
+      "worst_mdd": -60.02,
+      "grid": [
+        {
+          "wm": 1.0,
+          "off": -2.0,
+          "full": 43.0767,
+          "mdd": -58.62,
+          "is": 7.6309,
+          "val_ex": 2.1331,
+          "vault": 1.3606,
+          "vault_reset": 2.7372
+        },
+        {
+          "wm": 1.0,
+          "off": -1.0,
+          "full": 48.6466,
+          "mdd": -54.31,
+          "is": 7.0866,
+          "val_ex": 2.4158,
+          "vault": 1.4609,
+          "vault_reset": 4.382
+        },
+        {
+          "wm": 1.0,
+          "off": 0.0,
+          "full": 104.9499,
+          "mdd": -60.02,
+          "is": 8.0231,
+          "val_ex": 1.9602,
+          "vault": 3.431,
+          "vault_reset": 11.6151
+        },
+        {
+          "wm": 1.0,
+          "off": 1.0,
+          "full": 133.1743,
+          "mdd": -58.42,
+          "is": 9.3032,
+          "val_ex": 2.4381,
+          "vault": 3.0186,
+          "vault_reset": 15.9297
+        },
+        {
+          "wm": 1.0,
+          "off": 2.0,
+          "full": 79.6901,
+          "mdd": -58.42,
+          "is": 5.8947,
+          "val_ex": 3.9451,
+          "vault": 1.7618,
+          "vault_reset": 6.4001
+        }
+      ]
+    },
+    "P1_H15": {
+      "n_cells": 5,
+      "full_min": 27.9005,
+      "full_med": 80.3683,
+      "full_max": 407.3744,
+      "is_min": 3.4127,
+      "val_ex_min": 3.1999,
+      "vault_min": 1.1736,
+      "vault_reset_min": 2.8883,
+      "worst_mdd": -58.62,
+      "grid": [
+        {
+          "wm": 1.0,
+          "off": -2.0,
+          "full": 27.9005,
+          "mdd": -58.62,
+          "is": 3.6748,
+          "val_ex": 3.326,
+          "vault": 1.1736,
+          "vault_reset": 2.8883
+        },
+        {
+          "wm": 1.0,
+          "off": -1.0,
+          "full": 32.2713,
+          "mdd": -52.72,
+          "is": 3.4127,
+          "val_ex": 3.7669,
+          "vault": 1.2906,
+          "vault_reset": 4.624
+        },
+        {
+          "wm": 1.0,
+          "off": 0.0,
+          "full": 158.4283,
+          "mdd": -45.88,
+          "is": 4.7832,
+          "val_ex": 5.3918,
+          "vault": 3.1583,
+          "vault_reset": 13.1591
+        },
+        {
+          "wm": 1.0,
+          "off": 1.0,
+          "full": 407.3744,
+          "mdd": -47.02,
+          "is": 8.1888,
+          "val_ex": 5.9049,
+          "vault": 4.3315,
+          "vault_reset": 18.0472
+        },
+        {
+          "wm": 1.0,
+          "off": 2.0,
+          "full": 80.3683,
+          "mdd": -50.47,
+          "is": 4.5196,
+          "val_ex": 3.1999,
+          "vault": 2.857,
+          "vault_reset": 7.2509
+        }
+      ]
+    },
+    "P2_WaitSp_S3Orig": {
+      "n_cells": 5,
+      "full_min": 29.0294,
+      "full_med": 53.3269,
+      "full_max": 303.0988,
+      "is_min": 3.0812,
+      "val_ex_min": 1.979,
+      "vault_min": 2.2731,
+      "vault_reset_min": 2.57,
+      "worst_mdd": -58.62,
+      "grid": [
+        {
+          "wm": 1.0,
+          "off": -2.0,
+          "full": 29.0294,
+          "mdd": -58.62,
+          "is": 3.3178,
+          "val_ex": 1.979,
+          "vault": 2.2731,
+          "vault_reset": 2.57
+        },
+        {
+          "wm": 1.0,
+          "off": -1.0,
+          "full": 53.3269,
+          "mdd": -52.72,
+          "is": 3.0812,
+          "val_ex": 3.5596,
+          "vault": 2.4998,
+          "vault_reset": 4.1144
+        },
+        {
+          "wm": 1.0,
+          "off": 0.0,
+          "full": 303.0988,
+          "mdd": -38.46,
+          "is": 4.3185,
+          "val_ex": 7.1074,
+          "vault": 5.077,
+          "vault_reset": 10.9058
+        },
+        {
+          "wm": 1.0,
+          "off": 1.0,
+          "full": 223.5439,
+          "mdd": -53.02,
+          "is": 7.3933,
+          "val_ex": 4.3304,
+          "vault": 3.5898,
+          "vault_reset": 14.9569
+        },
+        {
+          "wm": 1.0,
+          "off": 2.0,
+          "full": 46.6719,
+          "mdd": -53.2,
+          "is": 4.0805,
+          "val_ex": 2.4835,
+          "vault": 2.3678,
+          "vault_reset": 6.0093
+        }
+      ]
+    },
+    "P2b_WaitQ12_S3Orig": {
+      "n_cells": 5,
+      "full_min": 29.0605,
+      "full_med": 49.8926,
+      "full_max": 288.0077,
+      "is_min": 2.6969,
+      "val_ex_min": 1.908,
+      "vault_min": 2.2731,
+      "vault_reset_min": 2.57,
+      "worst_mdd": -58.62,
+      "grid": [
+        {
+          "wm": 1.0,
+          "off": -2.0,
+          "full": 29.0605,
+          "mdd": -58.62,
+          "is": 3.4449,
+          "val_ex": 1.908,
+          "vault": 2.2731,
+          "vault_reset": 2.57
+        },
+        {
+          "wm": 1.0,
+          "off": -1.0,
+          "full": 45.0034,
+          "mdd": -52.72,
+          "is": 2.6969,
+          "val_ex": 3.432,
+          "vault": 2.4998,
+          "vault_reset": 4.1144
+        },
+        {
+          "wm": 1.0,
+          "off": 0.0,
+          "full": 288.0077,
+          "mdd": -38.46,
+          "is": 4.2561,
+          "val_ex": 6.8526,
+          "vault": 5.077,
+          "vault_reset": 10.9058
+        },
+        {
+          "wm": 1.0,
+          "off": 1.0,
+          "full": 238.9703,
+          "mdd": -53.02,
+          "is": 8.1973,
+          "val_ex": 4.1752,
+          "vault": 3.5898,
+          "vault_reset": 14.9569
+        },
+        {
+          "wm": 1.0,
+          "off": 2.0,
+          "full": 49.8926,
+          "mdd": -51.28,
+          "is": 4.5243,
+          "val_ex": 2.3945,
+          "vault": 2.3678,
+          "vault_reset": 6.0093
+        }
+      ]
+    },
+    "P3_WaitQ12_S3OrigLB": {
+      "n_cells": 15,
+      "full_min": 7.931,
+      "full_med": 44.2868,
+      "full_max": 454.3979,
+      "is_min": 0.5886,
+      "val_ex_min": 2.2625,
+      "vault_min": 1.4253,
+      "vault_reset_min": 2.9971,
+      "worst_mdd": -86.3,
+      "grid": [
+        {
+          "wm": 0.8,
+          "off": -2.0,
+          "full": 44.2868,
+          "mdd": -58.62,
+          "is": 3.2869,
+          "val_ex": 2.9595,
+          "vault": 2.3407,
+          "vault_reset": 4.527
+        },
+        {
+          "wm": 0.8,
+          "off": -1.0,
+          "full": 20.2967,
+          "mdd": -68.71,
+          "is": 1.2295,
+          "val_ex": 3.432,
+          "vault": 2.4729,
+          "vault_reset": 4.7828
+        },
+        {
+          "wm": 0.8,
+          "off": 0.0,
+          "full": 454.3979,
+          "mdd": -38.46,
+          "is": 5.2555,
+          "val_ex": 6.7635,
+          "vault": 6.5724,
+          "vault_reset": 10.9058
+        },
+        {
+          "wm": 0.8,
+          "off": 1.0,
+          "full": 67.9489,
+          "mdd": -57.86,
+          "is": 7.2439,
+          "val_ex": 3.3836,
+          "vault": 1.4253,
+          "vault_reset": 4.5571
+        },
+        {
+          "wm": 0.8,
+          "off": 2.0,
+          "full": 33.2015,
+          "mdd": -57.86,
+          "is": 3.793,
+          "val_ex": 2.3945,
+          "vault": 1.8795,
+          "vault_reset": 6.0093
+        },
+        {
+          "wm": 1.0,
+          "off": -2.0,
+          "full": 7.931,
+          "mdd": -86.3,
+          "is": 0.5886,
+          "val_ex": 2.9595,
+          "vault": 2.3407,
+          "vault_reset": 4.527
+        },
+        {
+          "wm": 1.0,
+          "off": -1.0,
+          "full": 20.2967,
+          "mdd": -68.71,
+          "is": 1.2295,
+          "val_ex": 3.432,
+          "vault": 2.4729,
+          "vault_reset": 4.7828
+        },
+        {
+          "wm": 1.0,
+          "off": 0.0,
+          "full": 406.4083,
+          "mdd": -38.46,
+          "is": 4.7005,
+          "val_ex": 6.7635,
+          "vault": 6.5724,
+          "vault_reset": 12.7114
+        },
+        {
+          "wm": 1.0,
+          "off": 1.0,
+          "full": 154.5355,
+          "mdd": -42.66,
+          "is": 6.0239,
+          "val_ex": 3.9451,
+          "vault": 3.3432,
+          "vault_reset": 4.5571
+        },
+        {
+          "wm": 1.0,
+          "off": 2.0,
+          "full": 33.2015,
+          "mdd": -57.86,
+          "is": 3.793,
+          "val_ex": 2.3945,
+          "vault": 1.8795,
+          "vault_reset": 6.0093
+        },
+        {
+          "wm": 1.2,
+          "off": -2.0,
+          "full": 7.931,
+          "mdd": -86.3,
+          "is": 0.5886,
+          "val_ex": 2.9595,
+          "vault": 2.3407,
+          "vault_reset": 2.9971
+        },
+        {
+          "wm": 1.2,
+          "off": -1.0,
+          "full": 20.2967,
+          "mdd": -68.71,
+          "is": 1.2295,
+          "val_ex": 3.432,
+          "vault": 2.4729,
+          "vault_reset": 5.7006
+        },
+        {
+          "wm": 1.2,
+          "off": 0.0,
+          "full": 406.4083,
+          "mdd": -38.46,
+          "is": 4.7005,
+          "val_ex": 6.7635,
+          "vault": 6.5724,
+          "vault_reset": 15.1506
+        },
+        {
+          "wm": 1.2,
+          "off": 1.0,
+          "full": 176.4108,
+          "mdd": -42.66,
+          "is": 6.0239,
+          "val_ex": 3.8938,
+          "vault": 3.8668,
+          "vault_reset": 4.5571
+        },
+        {
+          "wm": 1.2,
+          "off": 2.0,
+          "full": 47.9785,
+          "mdd": -60.54,
+          "is": 3.5052,
+          "val_ex": 2.2625,
+          "vault": 3.1104,
+          "vault_reset": 5.1534
+        }
+      ]
+    },
+    "P3b_WaitSp_S3OrigLB": {
+      "n_cells": 15,
+      "full_min": 8.3465,
+      "full_med": 44.2395,
+      "full_max": 425.065,
+      "is_min": 0.5973,
+      "val_ex_min": 2.3466,
+      "vault_min": 1.4253,
+      "vault_reset_min": 2.9971,
+      "worst_mdd": -86.3,
+      "grid": [
+        {
+          "wm": 0.8,
+          "off": -2.0,
+          "full": 44.2395,
+          "mdd": -58.62,
+          "is": 3.1657,
+          "val_ex": 3.0696,
+          "vault": 2.3407,
+          "vault_reset": 4.527
+        },
+        {
+          "wm": 0.8,
+          "off": -1.0,
+          "full": 21.3602,
+          "mdd": -68.71,
+          "is": 1.2476,
+          "val_ex": 3.5596,
+          "vault": 2.4729,
+          "vault_reset": 4.7828
+        },
+        {
+          "wm": 0.8,
+          "off": 0.0,
+          "full": 425.065,
+          "mdd": -38.46,
+          "is": 4.74,
+          "val_ex": 7.015,
+          "vault": 6.5724,
+          "vault_reset": 10.9058
+        },
+        {
+          "wm": 0.8,
+          "off": 1.0,
+          "full": 63.5626,
+          "mdd": -57.86,
+          "is": 6.5334,
+          "val_ex": 3.5094,
+          "vault": 1.4253,
+          "vault_reset": 4.5571
+        },
+        {
+          "wm": 0.8,
+          "off": 2.0,
+          "full": 31.0582,
+          "mdd": -57.86,
+          "is": 3.4209,
+          "val_ex": 2.4835,
+          "vault": 1.8795,
+          "vault_reset": 6.0093
+        },
+        {
+          "wm": 1.0,
+          "off": -2.0,
+          "full": 8.3465,
+          "mdd": -86.3,
+          "is": 0.5973,
+          "val_ex": 3.0696,
+          "vault": 2.3407,
+          "vault_reset": 4.527
+        },
+        {
+          "wm": 1.0,
+          "off": -1.0,
+          "full": 21.3602,
+          "mdd": -68.71,
+          "is": 1.2476,
+          "val_ex": 3.5596,
+          "vault": 2.4729,
+          "vault_reset": 4.7828
+        },
+        {
+          "wm": 1.0,
+          "off": 0.0,
+          "full": 380.1733,
+          "mdd": -38.46,
+          "is": 4.2394,
+          "val_ex": 7.015,
+          "vault": 6.5724,
+          "vault_reset": 12.7114
+        },
+        {
+          "wm": 1.0,
+          "off": 1.0,
+          "full": 144.5597,
+          "mdd": -42.66,
+          "is": 5.433,
+          "val_ex": 4.0918,
+          "vault": 3.3432,
+          "vault_reset": 4.5571
+        },
+        {
+          "wm": 1.0,
+          "off": 2.0,
+          "full": 31.0582,
+          "mdd": -57.86,
+          "is": 3.4209,
+          "val_ex": 2.4835,
+          "vault": 1.8795,
+          "vault_reset": 6.0093
+        },
+        {
+          "wm": 1.2,
+          "off": -2.0,
+          "full": 8.3465,
+          "mdd": -86.3,
+          "is": 0.5973,
+          "val_ex": 3.0696,
+          "vault": 2.3407,
+          "vault_reset": 2.9971
+        },
+        {
+          "wm": 1.2,
+          "off": -1.0,
+          "full": 21.3602,
+          "mdd": -68.71,
+          "is": 1.2476,
+          "val_ex": 3.5596,
+          "vault": 2.4729,
+          "vault_reset": 5.7006
+        },
+        {
+          "wm": 1.2,
+          "off": 0.0,
+          "full": 380.1733,
+          "mdd": -38.46,
+          "is": 4.2394,
+          "val_ex": 7.015,
+          "vault": 6.5724,
+          "vault_reset": 15.1506
+        },
+        {
+          "wm": 1.2,
+          "off": 1.0,
+          "full": 165.0229,
+          "mdd": -42.66,
+          "is": 5.433,
+          "val_ex": 4.0386,
+          "vault": 3.8668,
+          "vault_reset": 4.5571
+        },
+        {
+          "wm": 1.2,
+          "off": 2.0,
+          "full": 44.8813,
+          "mdd": -62.09,
+          "is": 3.1614,
+          "val_ex": 2.3466,
+          "vault": 3.1104,
+          "vault_reset": 5.1534
+        }
+      ]
+    }
+  },
+  "gate5_plateau_s13": {
+    "A1_M3": {
+      "n_cells": 5,
+      "full_min": 36.5771,
+      "full_med": 58.4701,
+      "full_max": 129.8103,
+      "is_min": 5.6899,
+      "val_ex_min": 1.9602,
+      "vault_min": 0.7986,
+      "vault_reset_min": 1.6066,
+      "worst_mdd": -60.02,
+      "grid": [
+        {
+          "wm": 1.0,
+          "off": -2.0,
+          "full": 36.5771,
+          "mdd": -54.82,
+          "is": 11.3032,
+          "val_ex": 2.0833,
+          "vault": 0.7986,
+          "vault_reset": 1.6066
+        },
+        {
+          "wm": 1.0,
+          "off": -1.0,
+          "full": 129.8103,
+          "mdd": -54.31,
+          "is": 9.2525,
+          "val_ex": 2.4158,
+          "vault": 2.9858,
+          "vault_reset": 8.9559
+        },
+        {
+          "wm": 1.0,
+          "off": 0.0,
+          "full": 104.9499,
+          "mdd": -60.02,
+          "is": 8.0231,
+          "val_ex": 1.9602,
+          "vault": 3.431,
+          "vault_reset": 11.6151
+        },
+        {
+          "wm": 1.0,
+          "off": 1.0,
+          "full": 58.4701,
+          "mdd": -57.52,
+          "is": 5.6899,
+          "val_ex": 2.4004,
+          "vault": 2.201,
+          "vault_reset": 11.6151
+        },
+        {
+          "wm": 1.0,
+          "off": 2.0,
+          "full": 37.2656,
+          "mdd": -57.52,
+          "is": 7.0265,
+          "val_ex": 2.4004,
+          "vault": 1.136,
+          "vault_reset": 4.1266
+        }
+      ]
+    },
+    "P1_H15": {
+      "n_cells": 5,
+      "full_min": 53.7617,
+      "full_med": 108.5457,
+      "full_max": 158.4283,
+      "is_min": 3.768,
+      "val_ex_min": 3.5526,
+      "vault_min": 1.3315,
+      "vault_reset_min": 3.2769,
+      "worst_mdd": -49.28,
+      "grid": [
+        {
+          "wm": 1.0,
+          "off": -2.0,
+          "full": 53.7617,
+          "mdd": -46.16,
+          "is": 5.8433,
+          "val_ex": 3.5526,
+          "vault": 1.3315,
+          "vault_reset": 3.2769
+        },
+        {
+          "wm": 1.0,
+          "off": -1.0,
+          "full": 108.5457,
+          "mdd": -45.88,
+          "is": 4.7832,
+          "val_ex": 4.1197,
+          "vault": 2.832,
+          "vault_reset": 10.1464
+        },
+        {
+          "wm": 1.0,
+          "off": 0.0,
+          "full": 158.4283,
+          "mdd": -45.88,
+          "is": 4.7832,
+          "val_ex": 5.3918,
+          "vault": 3.1583,
+          "vault_reset": 13.1591
+        },
+        {
+          "wm": 1.0,
+          "off": 1.0,
+          "full": 130.3288,
+          "mdd": -46.23,
+          "is": 3.768,
+          "val_ex": 5.6305,
+          "vault": 3.1583,
+          "vault_reset": 13.1591
+        },
+        {
+          "wm": 1.0,
+          "off": 2.0,
+          "full": 82.4882,
+          "mdd": -49.28,
+          "is": 4.0888,
+          "val_ex": 5.6305,
+          "vault": 1.8422,
+          "vault_reset": 4.6752
+        }
+      ]
+    },
+    "P2_WaitSp_S3Orig": {
+      "n_cells": 5,
+      "full_min": 47.903,
+      "full_med": 89.4761,
+      "full_max": 303.0988,
+      "is_min": 3.402,
+      "val_ex_min": 1.979,
+      "vault_min": 1.5267,
+      "vault_reset_min": 3.8746,
+      "worst_mdd": -54.48,
+      "grid": [
+        {
+          "wm": 1.0,
+          "off": -2.0,
+          "full": 89.4761,
+          "mdd": -54.48,
+          "is": 5.2757,
+          "val_ex": 1.979,
+          "vault": 4.4062,
+          "vault_reset": 4.9818
+        },
+        {
+          "wm": 1.0,
+          "off": -1.0,
+          "full": 152.757,
+          "mdd": -38.46,
+          "is": 4.3185,
+          "val_ex": 3.5596,
+          "vault": 5.109,
+          "vault_reset": 8.409
+        },
+        {
+          "wm": 1.0,
+          "off": 0.0,
+          "full": 303.0988,
+          "mdd": -38.46,
+          "is": 4.3185,
+          "val_ex": 7.1074,
+          "vault": 5.077,
+          "vault_reset": 10.9058
+        },
+        {
+          "wm": 1.0,
+          "off": 1.0,
+          "full": 75.6852,
+          "mdd": -52.01,
+          "is": 3.402,
+          "val_ex": 4.3699,
+          "vault": 2.6175,
+          "vault_reset": 10.9058
+        },
+        {
+          "wm": 1.0,
+          "off": 2.0,
+          "full": 47.903,
+          "mdd": -49.28,
+          "is": 3.6915,
+          "val_ex": 4.3699,
+          "vault": 1.5267,
+          "vault_reset": 3.8746
+        }
+      ]
+    },
+    "P2b_WaitQ12_S3Orig": {
+      "n_cells": 5,
+      "full_min": 51.2087,
+      "full_med": 85.0212,
+      "full_max": 288.0077,
+      "is_min": 3.3528,
+      "val_ex_min": 1.908,
+      "vault_min": 1.5267,
+      "vault_reset_min": 3.8746,
+      "worst_mdd": -54.48,
+      "grid": [
+        {
+          "wm": 1.0,
+          "off": -2.0,
+          "full": 85.0212,
+          "mdd": -54.48,
+          "is": 5.1994,
+          "val_ex": 1.908,
+          "vault": 4.4062,
+          "vault_reset": 4.9818
+        },
+        {
+          "wm": 1.0,
+          "off": -1.0,
+          "full": 145.1514,
+          "mdd": -38.46,
+          "is": 4.2561,
+          "val_ex": 3.432,
+          "vault": 5.109,
+          "vault_reset": 8.409
+        },
+        {
+          "wm": 1.0,
+          "off": 0.0,
+          "full": 288.0077,
+          "mdd": -38.46,
+          "is": 4.2561,
+          "val_ex": 6.8526,
+          "vault": 5.077,
+          "vault_reset": 10.9058
+        },
+        {
+          "wm": 1.0,
+          "off": 1.0,
+          "full": 71.9169,
+          "mdd": -52.01,
+          "is": 3.3528,
+          "val_ex": 4.2132,
+          "vault": 2.6175,
+          "vault_reset": 10.9058
+        },
+        {
+          "wm": 1.0,
+          "off": 2.0,
+          "full": 51.2087,
+          "mdd": -49.28,
+          "is": 4.093,
+          "val_ex": 4.2132,
+          "vault": 1.5267,
+          "vault_reset": 3.8746
+        }
+      ]
+    },
+    "P3_WaitQ12_S3OrigLB": {
+      "n_cells": 15,
+      "full_min": 26.3766,
+      "full_med": 144.7189,
+      "full_max": 454.3979,
+      "is_min": 2.1868,
+      "val_ex_min": 2.9595,
+      "vault_min": 1.2119,
+      "vault_reset_min": 3.8746,
+      "worst_mdd": -56.95,
+      "grid": [
+        {
+          "wm": 0.8,
+          "off": -2.0,
+          "full": 144.7189,
+          "mdd": -46.13,
+          "is": 4.9609,
+          "val_ex": 2.9595,
+          "vault": 5.0677,
+          "vault_reset": 9.8013
+        },
+        {
+          "wm": 0.8,
+          "off": -1.0,
+          "full": 178.164,
+          "mdd": -38.46,
+          "is": 4.0609,
+          "val_ex": 3.432,
+          "vault": 6.5724,
+          "vault_reset": 12.7114
+        },
+        {
+          "wm": 0.8,
+          "off": 0.0,
+          "full": 454.3979,
+          "mdd": -38.46,
+          "is": 5.2555,
+          "val_ex": 6.7635,
+          "vault": 6.5724,
+          "vault_reset": 10.9058
+        },
+        {
+          "wm": 0.8,
+          "off": 1.0,
+          "full": 29.9966,
+          "mdd": -56.95,
+          "is": 3.7272,
+          "val_ex": 3.4144,
+          "vault": 1.2119,
+          "vault_reset": 3.8746
+        },
+        {
+          "wm": 0.8,
+          "off": 2.0,
+          "full": 26.3766,
+          "mdd": -56.95,
+          "is": 2.656,
+          "val_ex": 4.2132,
+          "vault": 1.2119,
+          "vault_reset": 3.8746
+        },
+        {
+          "wm": 1.0,
+          "off": -2.0,
+          "full": 144.7189,
+          "mdd": -46.13,
+          "is": 4.9609,
+          "val_ex": 2.9595,
+          "vault": 5.0677,
+          "vault_reset": 9.8013
+        },
+        {
+          "wm": 1.0,
+          "off": -1.0,
+          "full": 206.2234,
+          "mdd": -38.46,
+          "is": 4.7005,
+          "val_ex": 3.432,
+          "vault": 6.5724,
+          "vault_reset": 12.7114
+        },
+        {
+          "wm": 1.0,
+          "off": 0.0,
+          "full": 406.4083,
+          "mdd": -38.46,
+          "is": 4.7005,
+          "val_ex": 6.7635,
+          "vault": 6.5724,
+          "vault_reset": 12.7114
+        },
+        {
+          "wm": 1.0,
+          "off": 1.0,
+          "full": 70.3882,
+          "mdd": -42.66,
+          "is": 3.0995,
+          "val_ex": 3.981,
+          "vault": 2.9328,
+          "vault_reset": 3.8746
+        },
+        {
+          "wm": 1.0,
+          "off": 2.0,
+          "full": 26.3766,
+          "mdd": -56.95,
+          "is": 2.656,
+          "val_ex": 4.2132,
+          "vault": 1.2119,
+          "vault_reset": 3.8746
+        },
+        {
+          "wm": 1.2,
+          "off": -2.0,
+          "full": 114.749,
+          "mdd": -50.17,
+          "is": 3.033,
+          "val_ex": 2.9595,
+          "vault": 6.5724,
+          "vault_reset": 8.4156
+        },
+        {
+          "wm": 1.2,
+          "off": -1.0,
+          "full": 206.2234,
+          "mdd": -38.46,
+          "is": 4.7005,
+          "val_ex": 3.432,
+          "vault": 6.5724,
+          "vault_reset": 15.1506
+        },
+        {
+          "wm": 1.2,
+          "off": 0.0,
+          "full": 406.4083,
+          "mdd": -38.46,
+          "is": 4.7005,
+          "val_ex": 6.7635,
+          "vault": 6.5724,
+          "vault_reset": 15.1506
+        },
+        {
+          "wm": 1.2,
+          "off": 1.0,
+          "full": 80.352,
+          "mdd": -42.66,
+          "is": 3.0995,
+          "val_ex": 3.9293,
+          "vault": 3.3921,
+          "vault_reset": 3.8746
+        },
+        {
+          "wm": 1.2,
+          "off": 2.0,
+          "full": 40.8571,
+          "mdd": -48.61,
+          "is": 2.1868,
+          "val_ex": 3.981,
+          "vault": 2.4129,
+          "vault_reset": 3.8746
+        }
+      ]
+    },
+    "P3b_WaitSp_S3OrigLB": {
+      "n_cells": 15,
+      "full_min": 24.6739,
+      "full_med": 152.3019,
+      "full_max": 425.065,
+      "is_min": 1.9723,
+      "val_ex_min": 3.0696,
+      "vault_min": 1.2119,
+      "vault_reset_min": 3.8746,
+      "worst_mdd": -56.95,
+      "grid": [
+        {
+          "wm": 0.8,
+          "off": -2.0,
+          "full": 152.3019,
+          "mdd": -46.13,
+          "is": 5.0337,
+          "val_ex": 3.0696,
+          "vault": 5.0677,
+          "vault_reset": 9.8013
+        },
+        {
+          "wm": 0.8,
+          "off": -1.0,
+          "full": 187.4995,
+          "mdd": -38.46,
+          "is": 4.1205,
+          "val_ex": 3.5596,
+          "vault": 6.5724,
+          "vault_reset": 12.7114
+        },
+        {
+          "wm": 0.8,
+          "off": 0.0,
+          "full": 425.065,
+          "mdd": -38.46,
+          "is": 4.74,
+          "val_ex": 7.015,
+          "vault": 6.5724,
+          "vault_reset": 10.9058
+        },
+        {
+          "wm": 0.8,
+          "off": 1.0,
+          "full": 28.0603,
+          "mdd": -56.95,
+          "is": 3.3616,
+          "val_ex": 3.5413,
+          "vault": 1.2119,
+          "vault_reset": 3.8746
+        },
+        {
+          "wm": 0.8,
+          "off": 2.0,
+          "full": 24.6739,
+          "mdd": -56.95,
+          "is": 2.3955,
+          "val_ex": 4.3699,
+          "vault": 1.2119,
+          "vault_reset": 3.8746
+        },
+        {
+          "wm": 1.0,
+          "off": -2.0,
+          "full": 152.3019,
+          "mdd": -46.13,
+          "is": 5.0337,
+          "val_ex": 3.0696,
+          "vault": 5.0677,
+          "vault_reset": 9.8013
+        },
+        {
+          "wm": 1.0,
+          "off": -1.0,
+          "full": 192.911,
+          "mdd": -38.46,
+          "is": 4.2394,
+          "val_ex": 3.5596,
+          "vault": 6.5724,
+          "vault_reset": 12.7114
+        },
+        {
+          "wm": 1.0,
+          "off": 0.0,
+          "full": 380.1733,
+          "mdd": -38.46,
+          "is": 4.2394,
+          "val_ex": 7.015,
+          "vault": 6.5724,
+          "vault_reset": 12.7114
+        },
+        {
+          "wm": 1.0,
+          "off": 1.0,
+          "full": 65.8444,
+          "mdd": -42.66,
+          "is": 2.7955,
+          "val_ex": 4.1291,
+          "vault": 2.9328,
+          "vault_reset": 3.8746
+        },
+        {
+          "wm": 1.0,
+          "off": 2.0,
+          "full": 24.6739,
+          "mdd": -56.95,
+          "is": 2.3955,
+          "val_ex": 4.3699,
+          "vault": 1.2119,
+          "vault_reset": 3.8746
+        },
+        {
+          "wm": 1.2,
+          "off": -2.0,
+          "full": 120.7616,
+          "mdd": -50.17,
+          "is": 3.0775,
+          "val_ex": 3.0696,
+          "vault": 6.5724,
+          "vault_reset": 8.4156
+        },
+        {
+          "wm": 1.2,
+          "off": -1.0,
+          "full": 192.911,
+          "mdd": -38.46,
+          "is": 4.2394,
+          "val_ex": 3.5596,
+          "vault": 6.5724,
+          "vault_reset": 15.1506
+        },
+        {
+          "wm": 1.2,
+          "off": 0.0,
+          "full": 380.1733,
+          "mdd": -38.46,
+          "is": 4.2394,
+          "val_ex": 7.015,
+          "vault": 6.5724,
+          "vault_reset": 15.1506
+        },
+        {
+          "wm": 1.2,
+          "off": 1.0,
+          "full": 75.165,
+          "mdd": -42.66,
+          "is": 2.7955,
+          "val_ex": 4.0754,
+          "vault": 3.3921,
+          "vault_reset": 3.8746
+        },
+        {
+          "wm": 1.2,
+          "off": 2.0,
+          "full": 38.2197,
+          "mdd": -48.61,
+          "is": 1.9723,
+          "val_ex": 4.1291,
+          "vault": 2.4129,
+          "vault_reset": 3.8746
+        }
+      ]
+    }
+  },
+  "gate5_one_by_one": {
+    "A1_M3": {
+      "S1": {
+        "full_min": 25.6207,
+        "is_min": 8.0231,
+        "val_ex_min": 1.9602,
+        "vault_reset_min": 2.2505,
+        "by_off": {
+          "-2.0": {
+            "full": 25.6207,
+            "is": 8.0231,
+            "val_ex": 2.4697,
+            "vlt_rst": 2.2505
+          },
+          "-1.0": {
+            "full": 132.232,
+            "is": 8.0231,
+            "val_ex": 2.4697,
+            "vlt_rst": 11.6151
+          },
+          "0.0": {
+            "full": 104.9499,
+            "is": 8.0231,
+            "val_ex": 1.9602,
+            "vlt_rst": 11.6151
+          },
+          "1.0": {
+            "full": 104.9499,
+            "is": 8.0231,
+            "val_ex": 1.9602,
+            "vlt_rst": 11.6151
+          },
+          "2.0": {
+            "full": 104.9499,
+            "is": 8.0231,
+            "val_ex": 1.9602,
+            "vlt_rst": 11.6151
+          }
+        }
+      },
+      "S2": {
+        "full_min": 69.9083,
+        "is_min": 4.3416,
+        "val_ex_min": 1.4225,
+        "vault_reset_min": 11.6151,
+        "by_off": {
+          "-2.0": {
+            "full": 74.4649,
+            "is": 7.8443,
+            "val_ex": 1.4225,
+            "vlt_rst": 11.6151
+          },
+          "-1.0": {
+            "full": 69.9083,
+            "is": 5.3443,
+            "val_ex": 1.9602,
+            "vlt_rst": 11.6151
+          },
+          "0.0": {
+            "full": 104.9499,
+            "is": 8.0231,
+            "val_ex": 1.9602,
+            "vlt_rst": 11.6151
+          },
+          "1.0": {
+            "full": 91.6136,
+            "is": 8.2444,
+            "val_ex": 1.8909,
+            "vlt_rst": 11.6151
+          },
+          "2.0": {
+            "full": 349.7788,
+            "is": 4.3416,
+            "val_ex": 3.1535,
+            "vlt_rst": 13.1349
+          }
+        }
+      },
+      "S3": {
+        "full_min": 37.2656,
+        "is_min": 5.6899,
+        "val_ex_min": 1.119,
+        "vault_reset_min": 4.1266,
+        "by_off": {
+          "-2.0": {
+            "full": 64.8828,
+            "is": 11.3032,
+            "val_ex": 1.119,
+            "vlt_rst": 5.3058
+          },
+          "-1.0": {
+            "full": 108.1504,
+            "is": 9.2525,
+            "val_ex": 2.0127,
+            "vlt_rst": 8.9559
+          },
+          "0.0": {
+            "full": 104.9499,
+            "is": 8.0231,
+            "val_ex": 1.9602,
+            "vlt_rst": 11.6151
+          },
+          "1.0": {
+            "full": 58.4701,
+            "is": 5.6899,
+            "val_ex": 2.4004,
+            "vlt_rst": 11.6151
+          },
+          "2.0": {
+            "full": 37.2656,
+            "is": 7.0265,
+            "val_ex": 2.4004,
+            "vlt_rst": 4.1266
+          }
+        }
+      },
+      "S4": {
+        "full_min": 11.4362,
+        "is_min": 2.4483,
+        "val_ex_min": 1.9602,
+        "vault_reset_min": 4.1476,
+        "by_off": {
+          "-2.0": {
+            "full": 11.4362,
+            "is": 2.4483,
+            "val_ex": 1.9602,
+            "vlt_rst": 4.1476
+          },
+          "-1.0": {
+            "full": 17.1718,
+            "is": 3.4795,
+            "val_ex": 1.9602,
+            "vlt_rst": 4.382
+          },
+          "0.0": {
+            "full": 104.9499,
+            "is": 8.0231,
+            "val_ex": 1.9602,
+            "vlt_rst": 11.6151
+          },
+          "1.0": {
+            "full": 150.1056,
+            "is": 8.2375,
+            "val_ex": 1.991,
+            "vlt_rst": 15.9297
+          },
+          "2.0": {
+            "full": 123.0044,
+            "is": 6.7502,
+            "val_ex": 1.991,
+            "vlt_rst": 15.9297
+          }
+        }
+      }
+    },
+    "P2_WaitSp_S3Orig": {
+      "S1": {
+        "full_min": 303.0988,
+        "is_min": 4.3185,
+        "val_ex_min": 7.1074,
+        "vault_reset_min": 10.9058,
+        "by_off": {
+          "-2.0": {
+            "full": 303.0988,
+            "is": 4.3185,
+            "val_ex": 7.1074,
+            "vlt_rst": 10.9058
+          },
+          "-1.0": {
+            "full": 303.0988,
+            "is": 4.3185,
+            "val_ex": 7.1074,
+            "vlt_rst": 10.9058
+          },
+          "0.0": {
+            "full": 303.0988,
+            "is": 4.3185,
+            "val_ex": 7.1074,
+            "vlt_rst": 10.9058
+          },
+          "1.0": {
+            "full": 303.0988,
+            "is": 4.3185,
+            "val_ex": 7.1074,
+            "vlt_rst": 10.9058
+          },
+          "2.0": {
+            "full": 303.0988,
+            "is": 4.3185,
+            "val_ex": 7.1074,
+            "vlt_rst": 10.9058
+          }
+        }
+      },
+      "S2": {
+        "full_min": 130.6514,
+        "is_min": 2.7057,
+        "val_ex_min": 4.0393,
+        "vault_reset_min": 10.9058,
+        "by_off": {
+          "-2.0": {
+            "full": 220.1988,
+            "is": 4.2223,
+            "val_ex": 5.2811,
+            "vlt_rst": 10.9058
+          },
+          "-1.0": {
+            "full": 201.8973,
+            "is": 2.8766,
+            "val_ex": 7.1074,
+            "vlt_rst": 10.9058
+          },
+          "0.0": {
+            "full": 303.0988,
+            "is": 4.3185,
+            "val_ex": 7.1074,
+            "vlt_rst": 10.9058
+          },
+          "1.0": {
+            "full": 443.1737,
+            "is": 5.8984,
+            "val_ex": 7.1074,
+            "vlt_rst": 10.9058
+          },
+          "2.0": {
+            "full": 130.6514,
+            "is": 2.7057,
+            "val_ex": 4.0393,
+            "vlt_rst": 12.3328
+          }
+        }
+      },
+      "S3": {
+        "full_min": 47.903,
+        "is_min": 3.402,
+        "val_ex_min": 1.979,
+        "vault_reset_min": 3.8746,
+        "by_off": {
+          "-2.0": {
+            "full": 89.4761,
+            "is": 5.2757,
+            "val_ex": 1.979,
+            "vlt_rst": 4.9818
+          },
+          "-1.0": {
+            "full": 152.757,
+            "is": 4.3185,
+            "val_ex": 3.5596,
+            "vlt_rst": 8.409
+          },
+          "0.0": {
+            "full": 303.0988,
+            "is": 4.3185,
+            "val_ex": 7.1074,
+            "vlt_rst": 10.9058
+          },
+          "1.0": {
+            "full": 75.6852,
+            "is": 3.402,
+            "val_ex": 4.3699,
+            "vlt_rst": 10.9058
+          },
+          "2.0": {
+            "full": 47.903,
+            "is": 3.6915,
+            "val_ex": 4.3699,
+            "vlt_rst": 3.8746
+          }
+        }
+      },
+      "S4": {
+        "full_min": 33.0282,
+        "is_min": 1.3178,
+        "val_ex_min": 7.0432,
+        "vault_reset_min": 3.8943,
+        "by_off": {
+          "-2.0": {
+            "full": 33.0282,
+            "is": 1.3178,
+            "val_ex": 7.1074,
+            "vlt_rst": 3.8943
+          },
+          "-1.0": {
+            "full": 49.5926,
+            "is": 1.8729,
+            "val_ex": 7.1074,
+            "vlt_rst": 4.1144
+          },
+          "0.0": {
+            "full": 303.0988,
+            "is": 4.3185,
+            "val_ex": 7.1074,
+            "vlt_rst": 10.9058
+          },
+          "1.0": {
+            "full": 422.9449,
+            "is": 4.434,
+            "val_ex": 7.0432,
+            "vlt_rst": 14.9569
+          },
+          "2.0": {
+            "full": 346.5833,
+            "is": 3.6334,
+            "val_ex": 7.0432,
+            "vlt_rst": 14.9569
+          }
+        }
+      }
+    },
+    "P3_WaitQ12_S3OrigLB": {
+      "S1": {
+        "full_min": 406.4083,
+        "is_min": 4.7005,
+        "val_ex_min": 6.7635,
+        "vault_reset_min": 12.7114,
+        "by_off": {
+          "-2.0": {
+            "full": 406.4083,
+            "is": 4.7005,
+            "val_ex": 6.7635,
+            "vlt_rst": 12.7114
+          },
+          "-1.0": {
+            "full": 406.4083,
+            "is": 4.7005,
+            "val_ex": 6.7635,
+            "vlt_rst": 12.7114
+          },
+          "0.0": {
+            "full": 406.4083,
+            "is": 4.7005,
+            "val_ex": 6.7635,
+            "vlt_rst": 12.7114
+          },
+          "1.0": {
+            "full": 406.4083,
+            "is": 4.7005,
+            "val_ex": 6.7635,
+            "vlt_rst": 12.7114
+          },
+          "2.0": {
+            "full": 406.4083,
+            "is": 4.7005,
+            "val_ex": 6.7635,
+            "vlt_rst": 12.7114
+          }
+        }
+      },
+      "S2": {
+        "full_min": 283.7241,
+        "is_min": 3.2815,
+        "val_ex_min": 6.7635,
+        "vault_reset_min": 12.7114,
+        "by_off": {
+          "-2.0": {
+            "full": 406.8532,
+            "is": 4.5957,
+            "val_ex": 6.9252,
+            "vlt_rst": 12.7114
+          },
+          "-1.0": {
+            "full": 283.7241,
+            "is": 3.2815,
+            "val_ex": 6.7635,
+            "vlt_rst": 12.7114
+          },
+          "0.0": {
+            "full": 406.4083,
+            "is": 4.7005,
+            "val_ex": 6.7635,
+            "vlt_rst": 12.7114
+          },
+          "1.0": {
+            "full": 745.6163,
+            "is": 8.8977,
+            "val_ex": 6.7635,
+            "vlt_rst": 12.7114
+          },
+          "2.0": {
+            "full": 756.1828,
+            "is": 4.8552,
+            "val_ex": 11.116,
+            "vlt_rst": 14.3747
+          }
+        }
+      },
+      "S3": {
+        "full_min": 26.3766,
+        "is_min": 2.656,
+        "val_ex_min": 2.9595,
+        "vault_reset_min": 3.8746,
+        "by_off": {
+          "-2.0": {
+            "full": 144.7189,
+            "is": 4.9609,
+            "val_ex": 2.9595,
+            "vlt_rst": 9.8013
+          },
+          "-1.0": {
+            "full": 206.2234,
+            "is": 4.7005,
+            "val_ex": 3.432,
+            "vlt_rst": 12.7114
+          },
+          "0.0": {
+            "full": 406.4083,
+            "is": 4.7005,
+            "val_ex": 6.7635,
+            "vlt_rst": 12.7114
+          },
+          "1.0": {
+            "full": 70.3882,
+            "is": 3.0995,
+            "val_ex": 3.981,
+            "vlt_rst": 3.8746
+          },
+          "2.0": {
+            "full": 26.3766,
+            "is": 2.656,
+            "val_ex": 4.2132,
+            "vlt_rst": 3.8746
+          }
+        }
+      },
+      "S4": {
+        "full_min": 48.4118,
+        "is_min": 1.5722,
+        "val_ex_min": 6.7024,
+        "vault_reset_min": 4.527,
+        "by_off": {
+          "-2.0": {
+            "full": 48.4118,
+            "is": 1.5722,
+            "val_ex": 6.7635,
+            "vlt_rst": 4.527
+          },
+          "-1.0": {
+            "full": 72.6913,
+            "is": 2.2345,
+            "val_ex": 6.7635,
+            "vlt_rst": 4.7828
+          },
+          "0.0": {
+            "full": 406.4083,
+            "is": 4.7005,
+            "val_ex": 6.7635,
+            "vlt_rst": 12.7114
+          },
+          "1.0": {
+            "full": 486.3379,
+            "is": 4.8261,
+            "val_ex": 6.7024,
+            "vlt_rst": 14.9505
+          },
+          "2.0": {
+            "full": 398.5309,
+            "is": 3.9548,
+            "val_ex": 6.7024,
+            "vlt_rst": 14.9505
+          }
+        }
+      }
+    }
+  },
+  "gate5_yearly": {
+    "A1_M3_clean": {
+      "2021": {
+        "mult": 1.4082,
+        "mdd": -38.46,
+        "n": 19,
+        "wr": 57.9,
+        "csi300_ex": 47.03
+      },
+      "2022": {
+        "mult": 2.0184,
+        "mdd": -32.95,
+        "n": 10,
+        "wr": 50.0,
+        "csi300_ex": 123.47
+      },
+      "2023": {
+        "mult": 2.8228,
+        "mdd": -22.46,
+        "n": 10,
+        "wr": 80.0,
+        "csi300_ex": 193.65
+      },
+      "2024": {
+        "mult": 2.5779,
+        "mdd": -39.95,
+        "n": 13,
+        "wr": 53.8,
+        "csi300_ex": 143.11
+      },
+      "2025": {
+        "mult": 1.1965,
+        "mdd": -60.02,
+        "n": 16,
+        "wr": 43.8,
+        "csi300_ex": 1.99
+      },
+      "2026": {
+        "mult": 4.241,
+        "mdd": -35.25,
+        "n": 13,
+        "wr": 53.8,
+        "csi300_ex": 336.06
+      },
+      "2024_ex924": {
+        "mult": 1.3254,
+        "mdd": -41.88,
+        "n": 13,
+        "csi300_ex": 17.85
+      }
+    },
+    "P1_S1_15d_Only": {
+      "2021": {
+        "mult": 1.4082,
+        "mdd": -38.46,
+        "n": 19,
+        "wr": 57.9,
+        "csi300_ex": 47.03
+      },
+      "2022": {
+        "mult": 1.5995,
+        "mdd": -26.82,
+        "n": 12,
+        "wr": 50.0,
+        "csi300_ex": 81.58
+      },
+      "2023": {
+        "mult": 2.1236,
+        "mdd": -21.78,
+        "n": 11,
+        "wr": 72.7,
+        "csi300_ex": 123.74
+      },
+      "2024": {
+        "mult": 6.4154,
+        "mdd": -34.45,
+        "n": 14,
+        "wr": 64.3,
+        "csi300_ex": 526.86
+      },
+      "2025": {
+        "mult": 1.0745,
+        "mdd": -45.88,
+        "n": 16,
+        "wr": 50.0,
+        "csi300_ex": -10.21
+      },
+      "2026": {
+        "mult": 4.8047,
+        "mdd": -35.25,
+        "n": 13,
+        "wr": 61.5,
+        "csi300_ex": 392.43
+      },
+      "2024_ex924": {
+        "mult": 3.2983,
+        "mdd": -36.55,
+        "n": 14,
+        "csi300_ex": 215.15
+      }
+    },
+    "P2_S1_ResSp_15d": {
+      "2021": {
+        "mult": 1.4082,
+        "mdd": -38.46,
+        "n": 19,
+        "wr": 57.9,
+        "csi300_ex": 47.03
+      },
+      "2022": {
+        "mult": 1.5285,
+        "mdd": -26.82,
+        "n": 12,
+        "wr": 50.0,
+        "csi300_ex": 74.49
+      },
+      "2023": {
+        "mult": 2.0063,
+        "mdd": -22.76,
+        "n": 11,
+        "wr": 63.6,
+        "csi300_ex": 112.01
+      },
+      "2024": {
+        "mult": 6.4154,
+        "mdd": -34.45,
+        "n": 14,
+        "wr": 64.3,
+        "csi300_ex": 526.86
+      },
+      "2025": {
+        "mult": 2.7474,
+        "mdd": -36.83,
+        "n": 17,
+        "wr": 52.9,
+        "csi300_ex": 157.08
+      },
+      "2026": {
+        "mult": 3.982,
+        "mdd": -37.48,
+        "n": 13,
+        "wr": 53.8,
+        "csi300_ex": 310.16
+      },
+      "2024_ex924": {
+        "mult": 3.2983,
+        "mdd": -36.55,
+        "n": 14,
+        "csi300_ex": 215.15
+      }
+    },
+    "P2b_S1_ResQ12_15d": {
+      "2021": {
+        "mult": 1.4082,
+        "mdd": -38.46,
+        "n": 19,
+        "wr": 57.9,
+        "csi300_ex": 47.03
+      },
+      "2022": {
+        "mult": 1.5285,
+        "mdd": -26.82,
+        "n": 12,
+        "wr": 50.0,
+        "csi300_ex": 74.49
+      },
+      "2023": {
+        "mult": 1.9773,
+        "mdd": -23.87,
+        "n": 11,
+        "wr": 63.6,
+        "csi300_ex": 109.11
+      },
+      "2024": {
+        "mult": 6.1854,
+        "mdd": -34.45,
+        "n": 14,
+        "wr": 64.3,
+        "csi300_ex": 503.86
+      },
+      "2025": {
+        "mult": 2.7474,
+        "mdd": -36.83,
+        "n": 17,
+        "wr": 52.9,
+        "csi300_ex": 157.08
+      },
+      "2026": {
+        "mult": 3.982,
+        "mdd": -37.48,
+        "n": 13,
+        "wr": 53.8,
+        "csi300_ex": 310.16
+      },
+      "2024_ex924": {
+        "mult": 3.1801,
+        "mdd": -36.55,
+        "n": 14,
+        "csi300_ex": 203.33
+      }
+    },
+    "P3_S1_ResQ12_S3T2": {
+      "2021": {
+        "mult": 1.63,
+        "mdd": -38.46,
+        "n": 19,
+        "wr": 57.9,
+        "csi300_ex": 69.21
+      },
+      "2022": {
+        "mult": 1.5285,
+        "mdd": -26.82,
+        "n": 12,
+        "wr": 50.0,
+        "csi300_ex": 74.49
+      },
+      "2023": {
+        "mult": 1.8866,
+        "mdd": -24.57,
+        "n": 11,
+        "wr": 63.6,
+        "csi300_ex": 100.04
+      },
+      "2024": {
+        "mult": 5.5462,
+        "mdd": -34.45,
+        "n": 14,
+        "wr": 64.3,
+        "csi300_ex": 439.93
+      },
+      "2025": {
+        "mult": 3.915,
+        "mdd": -34.34,
+        "n": 17,
+        "wr": 58.8,
+        "csi300_ex": 273.83
+      },
+      "2026": {
+        "mult": 3.982,
+        "mdd": -37.48,
+        "n": 13,
+        "wr": 53.8,
+        "csi300_ex": 310.16
+      },
+      "2024_ex924": {
+        "mult": 2.8515,
+        "mdd": -36.55,
+        "n": 14,
+        "csi300_ex": 170.46
+      }
+    }
+  },
+  "rss_mb": 895.4,
+  "elapsed_sec": 0.92,
+  "gate4_raw_db": {
+    "A1_M3_clean": {
+      "n_trades": 81,
+      "max_rel_px_in_err": 1.1783198925842948e-07,
+      "max_rel_px_ex_err": 1.2798352119777063e-07,
+      "max_ret_err": 1.1363529134333916e-07,
+      "st_sig_viol": 0,
+      "st_ent_viol": 0,
+      "susp_ent_viol": 0,
+      "susp_ex_viol": 0,
+      "yizi_buy_viol": 0,
+      "dt_yizi_sell_viol": 0,
+      "same_day_viol": 0,
+      "bad_rows": []
+    },
+    "P1_S1_15d_Only": {
+      "n_trades": 85,
+      "max_rel_px_in_err": 1.1783198925842948e-07,
+      "max_rel_px_ex_err": 1.167183670411277e-07,
+      "max_ret_err": 1.8050460726115602e-07,
+      "st_sig_viol": 0,
+      "st_ent_viol": 0,
+      "susp_ent_viol": 0,
+      "susp_ex_viol": 0,
+      "yizi_buy_viol": 0,
+      "dt_yizi_sell_viol": 0,
+      "same_day_viol": 0,
+      "bad_rows": []
+    },
+    "P2_S1_ResSp_15d": {
+      "n_trades": 86,
+      "max_rel_px_in_err": 1.1783198925842948e-07,
+      "max_rel_px_ex_err": 1.167183670411277e-07,
+      "max_ret_err": 1.8050460726115602e-07,
+      "st_sig_viol": 0,
+      "st_ent_viol": 0,
+      "susp_ent_viol": 0,
+      "susp_ex_viol": 0,
+      "yizi_buy_viol": 0,
+      "dt_yizi_sell_viol": 0,
+      "same_day_viol": 0,
+      "bad_rows": []
+    },
+    "P2b_S1_ResQ12_15d": {
+      "n_trades": 86,
+      "max_rel_px_in_err": 1.1783198925842948e-07,
+      "max_rel_px_ex_err": 1.167183670411277e-07,
+      "max_ret_err": 1.8050460726115602e-07,
+      "st_sig_viol": 0,
+      "st_ent_viol": 0,
+      "susp_ent_viol": 0,
+      "susp_ex_viol": 0,
+      "yizi_buy_viol": 0,
+      "dt_yizi_sell_viol": 0,
+      "same_day_viol": 0,
+      "bad_rows": []
+    },
+    "P3_S1_ResQ12_S3T2": {
+      "n_trades": 86,
+      "max_rel_px_in_err": 1.1783198925842948e-07,
+      "max_rel_px_ex_err": 1.167183670411277e-07,
+      "max_ret_err": 1.8050460681706681e-07,
+      "st_sig_viol": 0,
+      "st_ent_viol": 0,
+      "susp_ent_viol": 0,
+      "susp_ex_viol": 0,
+      "yizi_buy_viol": 0,
+      "dt_yizi_sell_viol": 0,
+      "same_day_viol": 0,
+      "bad_rows": []
+    }
+  },
+  "gate6_compliance_trunc": {
+    "verify_astock_rd_gate_exit": 0,
+    "verify_astock_rd_gate_stdout": "=== A-Share R&D Gate Check: wave4a_core4_mainline_reflexivity ===\n  Factors Verified: 1969\nRESULT: PASS (all hard gates green)",
+    "p2_trunc_daily_ret_diff": 0.05889816392391278,
+    "p3_trunc_daily_ret_diff": 0.0,
+    "p2_trunc_trades_cmp_n": 55,
+    "p2_trunc_max_ret_diff": 1.1102230246251565e-16,
+    "p3_trunc_trades_cmp_n": 55,
+    "p3_trunc_max_ret_diff": 1.1102230246251565e-16,
+    "s3_origlb_trunc_score_diff": 0.0
+  }
+}

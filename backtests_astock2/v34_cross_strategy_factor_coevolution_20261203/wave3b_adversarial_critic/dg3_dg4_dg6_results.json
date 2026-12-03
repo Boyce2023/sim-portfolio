@@ -1,0 +1,305 @@
+{
+  "dg4_raw_trades": {
+    "n_trades": 91,
+    "max_entry_px_rel_err": 1.178320031428088e-07,
+    "max_exit_px_rel_err": 1.2798350481799104e-07,
+    "max_ret_diff": 1.8050460770524523e-07,
+    "qfq_vs_adj_diff": 0.0,
+    "halt_violations": [],
+    "st_entries": [],
+    "zt_one_entries": [],
+    "zt_open_entries": [],
+    "dt_one_exits": [],
+    "dt_open_exits": [],
+    "wentai_20230829_isST": 0,
+    "boundary_2024": [
+      {
+        "idx": 57,
+        "strat": "S2",
+        "code": "300170",
+        "name": "汉得信息",
+        "sig": "2024-12-13",
+        "ent": "2024-12-16",
+        "ex": "2024-12-30",
+        "ret_pct": 3.67,
+        "recalc_ret_pct": 3.67
+      },
+      {
+        "idx": 58,
+        "strat": "S3",
+        "code": "688800",
+        "name": "瑞可达",
+        "sig": "2024-12-30",
+        "ent": "2024-12-31",
+        "ex": "2025-01-15",
+        "ret_pct": 25.46,
+        "recalc_ret_pct": 25.46
+      }
+    ],
+    "issues": []
+  },
+  "dg3_causality_trunc": {
+    "pool_trunc_diffs": {
+      "s1": {
+        "row_match": true,
+        "n_full": 243,
+        "n_trunc": 243,
+        "max_col_diffs": {
+          "sc_C_sector_leader": 0.0,
+          "d1_real_turn": 0.0,
+          "d3_lhasa_max_10d": 0.0,
+          "thm_m2_dead_any_sw2": 0.0,
+          "t1o_fn_stale_rehash": 0.0,
+          "d5_inst3_t1": 0.0,
+          "d1_real_free_mcap": 0.0
+        }
+      },
+      "s2": {
+        "row_match": true,
+        "n_full": 12155,
+        "n_trunc": 12155,
+        "max_col_diffs": {
+          "sc_orig": 0.0,
+          "d11_pm_hold": 0.0,
+          "d3_lhasa_max_10d": 0.0,
+          "t1o_m2_dead_any_sw2": 0.0,
+          "t1o_lhb_t0_lhasa": 0.0,
+          "d1_clx_mine": 0.0,
+          "d1_real_turn": 0.0
+        }
+      },
+      "s3": {
+        "row_match": true,
+        "n_full": 1075,
+        "n_trunc": 1075,
+        "max_col_diffs": {
+          "score": 0.0,
+          "sc_T3_sec_in20": 0.0,
+          "d1_real_turn": 0.0,
+          "t1o_m4_mkt_yizi": 0.0,
+          "d5_br_z60_t1": 0.0,
+          "d5_flash_sh5_t1": 0.0,
+          "thm_m2_sw2_flash_rk5": 0.0
+        }
+      },
+      "s4": {
+        "row_match": true,
+        "n_full": 399,
+        "n_trunc": 399,
+        "max_col_diffs": {
+          "orig_sc": 0.0,
+          "d2_hr30_t": 0.0,
+          "d4_sw2_r20": 0.0,
+          "t1o_m4_mkt_yizi": 0.0,
+          "t1o_us_drop_x_low_open": 0.0,
+          "t1o_us_1d_ret": 0.0
+        }
+      }
+    },
+    "siphon_trunc_diffs": {
+      "top_r1_v": 0.0,
+      "top_r3_v": 0.0,
+      "top_shj_v": 0.0,
+      "top_zt_v": 0.0,
+      "style.ew_r1": 0.0,
+      "style.large_minus_micro_1d": 0.0,
+      "style.broker_minus_ew_1d": 0.0,
+      "style.mkt_zb_rate": 0.0
+    },
+    "siphon_harv_trigger_audit": [
+      {
+        "code": "002738",
+        "name": "中矿资源",
+        "my_sw2": "小金属",
+        "entry_date": "2022-02-10",
+        "trig_date_T": "2022-02-24",
+        "exec_date_T1": "2022-02-25",
+        "cum_at_T_close_pct": 39.39,
+        "ma5_gap_pct": -1.13,
+        "my_r1_pct": -2.26,
+        "other_top1_r1_pct": 8.69,
+        "r1_scis_pct": 10.94,
+        "r3_scis_pct": 9.35,
+        "ext_pull_score": 70.16,
+        "top3_sw2_on_T": [
+          [
+            "油服工程",
+            8.69
+          ],
+          [
+            "贵金属",
+            7.51
+          ],
+          [
+            "航天装备Ⅱ",
+            4.52
+          ]
+        ],
+        "exec_ret_pct": 46.16
+      },
+      {
+        "code": "300229",
+        "name": "拓尔思",
+        "my_sw2": "软件开发",
+        "entry_date": "2023-02-08",
+        "trig_date_T": "2023-02-17",
+        "exec_date_T1": "2023-02-20",
+        "cum_at_T_close_pct": 19.06,
+        "ma5_gap_pct": -2.7,
+        "my_r1_pct": -3.46,
+        "other_top1_r1_pct": 3.87,
+        "r1_scis_pct": 7.33,
+        "r3_scis_pct": 6.3,
+        "ext_pull_score": 44.98,
+        "top3_sw2_on_T": [
+          [
+            "地面兵装Ⅱ",
+            3.87
+          ],
+          [
+            "中药Ⅱ",
+            2.32
+          ],
+          [
+            "化妆品",
+            2.3
+          ]
+        ],
+        "exec_ret_pct": 19.85
+      },
+      {
+        "code": "300494",
+        "name": "盛天网络",
+        "my_sw2": "游戏Ⅱ",
+        "entry_date": "2023-11-06",
+        "trig_date_T": "2023-12-22",
+        "exec_date_T1": "2023-12-25",
+        "cum_at_T_close_pct": 16.01,
+        "ma5_gap_pct": -11.86,
+        "my_r1_pct": -10.89,
+        "other_top1_r1_pct": 2.83,
+        "r1_scis_pct": 13.72,
+        "r3_scis_pct": 17.18,
+        "ext_pull_score": 100.0,
+        "top3_sw2_on_T": [
+          [
+            "能源金属",
+            2.83
+          ],
+          [
+            "航空装备Ⅱ",
+            2.38
+          ],
+          [
+            "光伏设备",
+            2.08
+          ]
+        ],
+        "exec_ret_pct": 13.9
+      },
+      {
+        "code": "688498",
+        "name": "源杰科技",
+        "my_sw2": "半导体",
+        "entry_date": "2024-02-02",
+        "trig_date_T": "2024-03-07",
+        "exec_date_T1": "2024-03-08",
+        "cum_at_T_close_pct": 44.07,
+        "ma5_gap_pct": -5.93,
+        "my_r1_pct": -2.06,
+        "other_top1_r1_pct": 5.99,
+        "r1_scis_pct": 8.04,
+        "r3_scis_pct": 12.11,
+        "ext_pull_score": 65.53,
+        "top3_sw2_on_T": [
+          [
+            "轨交设备Ⅱ",
+            5.99
+          ],
+          [
+            "旅游及景区",
+            4.18
+          ],
+          [
+            "酒店餐饮",
+            4.11
+          ]
+        ],
+        "exec_ret_pct": 47.3
+      },
+      {
+        "code": "301236",
+        "name": "软通动力",
+        "my_sw2": "IT服务Ⅱ",
+        "entry_date": "2024-09-23",
+        "trig_date_T": "2024-10-10",
+        "exec_date_T1": "2024-10-11",
+        "cum_at_T_close_pct": 49.59,
+        "ma5_gap_pct": -1.59,
+        "my_r1_pct": -2.26,
+        "other_top1_r1_pct": 5.4,
+        "r1_scis_pct": 7.66,
+        "r3_scis_pct": 6.73,
+        "ext_pull_score": 45.09,
+        "top3_sw2_on_T": [
+          [
+            "风电设备",
+            5.4
+          ],
+          [
+            "煤炭开采",
+            5.38
+          ],
+          [
+            "养殖业",
+            5.05
+          ]
+        ],
+        "exec_ret_pct": 38.12
+      },
+      {
+        "code": "300130",
+        "name": "新国都",
+        "my_sw2": "计算机设备",
+        "entry_date": "2025-04-17",
+        "trig_date_T": "2025-06-13",
+        "exec_date_T1": "2025-06-16",
+        "cum_at_T_close_pct": 15.35,
+        "ma5_gap_pct": -0.44,
+        "my_r1_pct": -2.45,
+        "other_top1_r1_pct": 7.62,
+        "r1_scis_pct": 10.07,
+        "r3_scis_pct": 9.3,
+        "ext_pull_score": 68.01,
+        "top3_sw2_on_T": [
+          [
+            "油服工程",
+            7.62
+          ],
+          [
+            "地面兵装Ⅱ",
+            7.11
+          ],
+          [
+            "贵金属",
+            5.14
+          ]
+        ],
+        "exec_ret_pct": 16.3
+      }
+    ]
+  },
+  "dg6_disk_atlas": {
+    "files_ge_45mb": [
+      [
+        "_cache/trunc_erbo_20241231.parquet",
+        46.45
+      ]
+    ],
+    "r1_r9_isval_summary_exists": false,
+    "atlas_unique_factors": 462,
+    "atlas_w3b_added": 14,
+    "atlas_w3b_zero_ic_rows": 4
+  },
+  "rss_mb": 2039.1
+}

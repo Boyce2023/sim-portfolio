@@ -299,3 +299,12 @@ portfolio_state.json (持仓真相) > nexus/truth/ (脚本结构化) > memory/ (
 • 路径：`backtests_astock2/live_daily_question_builder.py`、`backtests_astock2/ths_watchlist_sync.py` 及子模块 `backtests_astock2/assets/live_daily_{watchlist_builder,tiers_builder,tiers_scorer,extra_ui}.*`。
 • 守护调度：`~/Library/LaunchAgents/com.claude.1to2-live-question.plist`（每小时 `:05` 扫同花顺本地云缓存 `置顶` 分组自动合入 `backtests_astock2/data_5y/user_watchlist.json`，`16:42` 与 `08:52` 生成盘前静态底座，`09:25:03` 与 `09:25:07` 双重极速拉取腾讯实时竞价在 `0.1秒` 内刷新题面，日志 `/tmp/astock2_live_question.log`）。
 • 交付规格（仅产直开版，已永久取消全部 `口令版`）：`backtests_astock2/最新交付题库/` 与桌面 `~/Desktop/短线/题目/` 字节级同步 7 个直开短名 HTML（`今日题.html` 专属包含顶部可折叠置顶关注池「流/真流/总市值、题材、连板与多日多板、换手上限=100%-十大锁仓占比、20日K线、09:25竞价、20日回撤」+ 一进二V19 + 二进三V2.1题材分卡 + 三进四V4.1全量候选 + 全场唯一第1高标；历史题库 `一进二_50题/5关`、`三进四_50题/5关`、`高标_50题/5关` 保持纯单策略格局）。
+
+## sim-portfolio/data/feature_store/ 全A共享只读基模底座与双核暂态雷达（2026年12月3日定型·S12）
+• **定位与策略隔离红线**：`sim-portfolio/data/feature_store/` 仅沉淀 `100%` 客观只读 `PIT（点时点）` 市场事实，供 `astock` 与 `astock2` 共享消费；严禁写入任何特定策略打分公式、门槛偏见或财务估值字段，契约文档 `sim-portfolio/data/feature_store/README_CONTRACT.md`。
+• **表 1 全量底座与增量建造引擎**：
+  1. 路径：`sim-portfolio/data/feature_store/stock_flow_chip_pit.parquet`（62 列，ZSTD `level=1`，按 `(date, code6)` 升序，覆盖 `2021-01-04` 至最新交易日全市场 4 板含退市标的）与元数据 `sim-portfolio/data/feature_store/feature_store_meta.json`。
+  2. 脚本：`sim-portfolio/scripts/build_shared_feature_store.py`（支持 `--mode full` 与 `--mode incremental --inc-days 5`；严格 `yfinance` 禁用、SQLite `?mode=ro` 只读、`.tmp` + `os.replace` 原子替换；包含基础量价/真流、`astock2` V3.3 所需的 `ret_5d/10d/20d/60d`、`dd_from_20d_high`、`dist_ma5/20/60`、`turn_20d_mean`、`amt_20d_mean`、`listed_days`、`board_type`、封板微观、去重龙虎榜 5 类席位、严格 `pit_avail_date == date` 两融、监管毒性事件与客观公募/`Top 50` 基金经理家数）。
+  3. 运维计划：`--mode incremental` 后续链入 `rd_master_trading_data_sync.py` 每日 `18:25` 盘后同步尾部执行，不另建独立 `LaunchAgent`。
+• **表 2 预留共享接口**：`sim-portfolio/data/feature_store/mainline_reflexivity_pit.parquet`（主线反身性状态表，由并发专题管线建设落盘后共享只读接入）。
+• **双核暂态红利只读雷达 CLI**：`sim-portfolio/scripts/dual_core_temp_radar.py [--asof YYYY-MM-DD] [--json]`，直接只读消费表 1（`< 2` 秒），独立播报核 1（深市避函独立五板沪深分开关、新候选次日 `<=+5.5%` 上限与 `95%` 异动止盈线）与核 2（`20cm` 涨停加机构净买 `>=0.8` 亿机械开关、合规买点与近 3 日在途持仓跟踪）。

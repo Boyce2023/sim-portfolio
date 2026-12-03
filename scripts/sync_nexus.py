@@ -52,7 +52,8 @@ def _fetch_csi300_akshare(start_date: str) -> dict:
         start_dt = datetime.strptime(start_date, "%Y-%m-%d")
         fetch_start = (start_dt - timedelta(days=5)).strftime("%Y%m%d")
         fetch_end = datetime.now().strftime("%Y%m%d")
-        df = ak.index_zh_a_hist(symbol="000300", period="daily",
+        _fn_em = getattr(ak, "index_zh_hist_em", None) or getattr(ak, "index_zh_a_hist")
+        df = _fn_em(symbol="000300", period="daily",
                                 start_date=fetch_start, end_date=fetch_end)
         if df is None or df.empty:
             print("[benchmark] WARN: akshare CSI300 returned empty")
@@ -83,7 +84,8 @@ def _fetch_csi300_sina(start_date: str) -> dict:
     (akshare index_zh_a_hist盘中常超时,06-18实证)。Returns {date: cumulative_return_%}。"""
     try:
         import akshare as ak
-        df = ak.stock_zh_index_daily(symbol="sh000300")  # date/open/high/low/close/volume
+        _fn_sina = getattr(ak, "index_zh_daily_sina", None) or getattr(ak, "stock_zh_index_daily")
+        df = _fn_sina(symbol="sh000300")  # date/open/high/low/close/volume
         if df is None or df.empty:
             return {}
         df["ds"] = df["date"].astype(str).str[:10]

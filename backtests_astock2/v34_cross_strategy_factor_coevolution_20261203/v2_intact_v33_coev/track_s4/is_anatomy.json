@@ -1,0 +1,1456 @@
+{
+  "strategy": "S4",
+  "is_window": "2021-01-04..2023-12-31",
+  "meta": {
+    "n_is": 14075,
+    "slices_base": {
+      "bull": {
+        "n": 3469,
+        "mean_ret_pct": -3.53,
+        "win_rate_pct": 35.1
+      },
+      "chop": {
+        "n": 7573,
+        "mean_ret_pct": -4.07,
+        "win_rate_pct": 33.8
+      },
+      "ice": {
+        "n": 10577,
+        "mean_ret_pct": -4.46,
+        "win_rate_pct": 33.4
+      },
+      "b10": {
+        "n": 9278,
+        "mean_ret_pct": -3.35,
+        "win_rate_pct": 36.1
+      },
+      "b20": {
+        "n": 4797,
+        "mean_ret_pct": -5.12,
+        "win_rate_pct": 31.1
+      },
+      "mv_small": {
+        "n": 2866,
+        "mean_ret_pct": -5.02,
+        "win_rate_pct": 31.6
+      },
+      "mv_midlg": {
+        "n": 11209,
+        "mean_ret_pct": -3.68,
+        "win_rate_pct": 35.1
+      },
+      "sec_early": {
+        "n": 9020,
+        "mean_ret_pct": -4.02,
+        "win_rate_pct": 35.3
+      },
+      "sec_crowd": {
+        "n": 8016,
+        "mean_ret_pct": -4.19,
+        "win_rate_pct": 32.6
+      }
+    },
+    "n_factors": 249,
+    "n_decollinear_kept": 158
+  },
+  "top_positive_pool": [
+    {
+      "factor": "d7_c3_dd120",
+      "source_strategy": "S1",
+      "ic_is": 0.1492,
+      "spread_pct": 5.24,
+      "ic_2021": 0.0941,
+      "ic_2022": -0.0024,
+      "ic_2023": 0.1705,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "沪深300近120日回撤"
+    },
+    {
+      "factor": "f_fh_qcore_cnt",
+      "source_strategy": "现役V3.3核心重仓(Q1/Q3不续尾)",
+      "ic_is": 0.1479,
+      "spread_pct": 4.12,
+      "ic_2021": -0.0544,
+      "ic_2022": 0.2004,
+      "ic_2023": 0.1347,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "公募核心持仓家数(Q1/Q3仅重仓)"
+    },
+    {
+      "factor": "d2_hr30_bench_pit",
+      "source_strategy": "E2",
+      "ic_is": 0.1457,
+      "spread_pct": 5.22,
+      "ic_2021": 0.1674,
+      "ic_2022": 0.1202,
+      "ic_2023": 0.1541,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "30日相对指数偏离异动剩余空间"
+    },
+    {
+      "factor": "d2_hr10_min10",
+      "source_strategy": "E2",
+      "ic_is": 0.131,
+      "spread_pct": 3.58,
+      "ic_2021": 0.0272,
+      "ic_2022": 0.1631,
+      "ic_2023": 0.1128,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "近10日最低10日异动空间(波峰压线度)"
+    },
+    {
+      "factor": "d2_hr30_pit",
+      "source_strategy": "E2",
+      "ic_is": 0.1228,
+      "spread_pct": 3.4,
+      "ic_2021": 0.0578,
+      "ic_2022": 0.1088,
+      "ic_2023": 0.1374,
+      "yr_consistent": 1,
+      "decollinear_kept": 0,
+      "desc": "30日+200%严重异动压线剩余空间(低点锚)"
+    },
+    {
+      "factor": "f_fund_cnt",
+      "source_strategy": "现役V3.3合法共享",
+      "ic_is": 0.122,
+      "spread_pct": 3.2,
+      "ic_2021": -0.0303,
+      "ic_2022": 0.15,
+      "ic_2023": 0.1158,
+      "yr_consistent": 1,
+      "decollinear_kept": 0,
+      "desc": "公募持仓家数PIT(T+1可见)"
+    },
+    {
+      "factor": "f_fund_log",
+      "source_strategy": "现役V3.3合法共享",
+      "ic_is": 0.122,
+      "spread_pct": 3.2,
+      "ic_2021": -0.0303,
+      "ic_2022": 0.15,
+      "ic_2023": 0.1158,
+      "yr_consistent": 1,
+      "decollinear_kept": 0,
+      "desc": "公募持仓家数log1p"
+    },
+    {
+      "factor": "d1_fmv_yi",
+      "source_strategy": "E3",
+      "ic_is": 0.1179,
+      "spread_pct": 3.39,
+      "ic_2021": -0.0481,
+      "ic_2022": 0.1561,
+      "ic_2023": 0.1254,
+      "yr_consistent": 1,
+      "decollinear_kept": 0,
+      "desc": "流通市值(亿元)"
+    },
+    {
+      "factor": "d1_log_fmv",
+      "source_strategy": "E3",
+      "ic_is": 0.1179,
+      "spread_pct": 3.39,
+      "ic_2021": -0.0481,
+      "ic_2022": 0.1561,
+      "ic_2023": 0.1254,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "对数流通市值"
+    },
+    {
+      "factor": "d1_state_pct",
+      "source_strategy": "E2",
+      "ic_is": 0.1108,
+      "spread_pct": 2.81,
+      "ic_2021": -0.1179,
+      "ic_2022": 0.1479,
+      "ic_2023": 0.1561,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "国资或国有锁仓比例(%)"
+    },
+    {
+      "factor": "d7_us_s4_cid",
+      "source_strategy": "S4",
+      "ic_is": 0.1083,
+      "spread_pct": 3.31,
+      "ic_2021": -0.0376,
+      "ic_2022": 0.1916,
+      "ic_2023": 0.1548,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "美股产业链映射ID(0..6)"
+    },
+    {
+      "factor": "d9_mkt_zt20_cnt",
+      "source_strategy": "E3",
+      "ic_is": 0.1063,
+      "spread_pct": 3.37,
+      "ic_2021": -0.0568,
+      "ic_2022": 0.03,
+      "ic_2023": 0.1972,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "全市场当日20cm涨停家数"
+    },
+    {
+      "factor": "d2_hr10_min5",
+      "source_strategy": "E2",
+      "ic_is": 0.1002,
+      "spread_pct": 2.43,
+      "ic_2021": -0.0201,
+      "ic_2022": 0.1169,
+      "ic_2023": 0.0962,
+      "yr_consistent": 1,
+      "decollinear_kept": 0,
+      "desc": "近5日最低10日异动空间(压线记忆)"
+    },
+    {
+      "factor": "d1_lock10_pct",
+      "source_strategy": "E2",
+      "ic_is": 0.0963,
+      "spread_pct": 2.54,
+      "ic_2021": -0.0748,
+      "ic_2022": 0.1537,
+      "ic_2023": 0.0989,
+      "yr_consistent": 1,
+      "decollinear_kept": 0,
+      "desc": "前十大流通股东锁仓比例(%)"
+    },
+    {
+      "factor": "d8_br_cov_accel",
+      "source_strategy": "S4",
+      "ic_is": 0.0956,
+      "spread_pct": 2.82,
+      "ic_2021": 0.078,
+      "ic_2022": 0.0504,
+      "ic_2023": 0.1406,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "卖方研报覆盖30日相对180日加速比"
+    },
+    {
+      "factor": "d8_name_soe_zhong",
+      "source_strategy": "E2",
+      "ic_is": 0.0951,
+      "spread_pct": 4.11,
+      "ic_2021": -0.0737,
+      "ic_2022": 0.1153,
+      "ic_2023": 0.1066,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "PIT股票简称中字头央国企基因"
+    },
+    {
+      "factor": "d8_rzye_yi",
+      "source_strategy": "E2",
+      "ic_is": 0.0915,
+      "spread_pct": 2.1,
+      "ic_2021": -0.0469,
+      "ic_2022": 0.1299,
+      "ic_2023": 0.0917,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "融资余额(亿元)"
+    },
+    {
+      "factor": "d1_days_listed",
+      "source_strategy": "S1",
+      "ic_is": 0.0889,
+      "spread_pct": 2.44,
+      "ic_2021": -0.0527,
+      "ic_2022": 0.1119,
+      "ic_2023": 0.1101,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "上市交易天数"
+    },
+    {
+      "factor": "d1_real_fmv_yi",
+      "source_strategy": "E3",
+      "ic_is": 0.0854,
+      "spread_pct": 2.15,
+      "ic_2021": 0.0018,
+      "ic_2022": 0.101,
+      "ic_2023": 0.0935,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "扣前十大锁仓真实流通市值(亿元)"
+    },
+    {
+      "factor": "d10_coev_s2_stealth_wake",
+      "source_strategy": "E2",
+      "ic_is": 0.0846,
+      "spread_pct": 2.24,
+      "ic_2021": 0.0269,
+      "ic_2022": 0.0757,
+      "ic_2023": 0.0937,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "暗马唤醒(振幅放大*低真实换手*远离异动*去拉萨)"
+    },
+    {
+      "factor": "f_fund_crowd_flag",
+      "source_strategy": "现役V3.3合法反指",
+      "ic_is": 0.0813,
+      "spread_pct": 1.96,
+      "ic_2021": -0.0231,
+      "ic_2022": 0.0906,
+      "ic_2023": 0.0906,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "老抱团拥挤标志(fund>=150或prev4q>=3)"
+    },
+    {
+      "factor": "d5_sw2_d5_rk",
+      "source_strategy": "S2",
+      "ic_is": 0.0808,
+      "spread_pct": 3.94,
+      "ic_2021": -0.0466,
+      "ic_2022": 0.1086,
+      "ic_2023": 0.0608,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "申万二级5日DeSOE强度分位"
+    },
+    {
+      "factor": "d10_coev_s1_hr10_dry",
+      "source_strategy": "E2",
+      "ic_is": 0.0795,
+      "spread_pct": 2.54,
+      "ic_2021": 0.0718,
+      "ic_2022": 0.0964,
+      "ic_2023": 0.1032,
+      "yr_consistent": 1,
+      "decollinear_kept": 0,
+      "desc": "政策深洗*异动空间*(1/(1+真实换手/10))"
+    },
+    {
+      "factor": "d9_mkt_ew_r10",
+      "source_strategy": "E2",
+      "ic_is": 0.0781,
+      "spread_pct": 1.09,
+      "ic_2021": -0.134,
+      "ic_2022": 0.0568,
+      "ic_2023": 0.1931,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "全市场10日等权累计涨跌幅"
+    },
+    {
+      "factor": "v2_anti_oldcrowd_x_highturn",
+      "source_strategy": "V3.3老抱团×真实换手×拉萨",
+      "ic_is": 0.0764,
+      "spread_pct": 1.7,
+      "ic_2021": -0.0857,
+      "ic_2022": 0.0909,
+      "ic_2023": 0.0873,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "反指:老抱团拥挤×高真实换手×拉萨出货"
+    },
+    {
+      "factor": "v2_clean_eff_x_room_mv",
+      "source_strategy": "20cm补涨×缩量二波",
+      "ic_is": 0.0739,
+      "spread_pct": 1.8,
+      "ic_2021": 0.0052,
+      "ic_2022": 0.0638,
+      "ic_2023": 0.0989,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "单位换手效率CLV×相对指数异动空间×流通盘韧性"
+    },
+    {
+      "factor": "d9_mkt_ew_r5",
+      "source_strategy": "E2",
+      "ic_is": 0.0713,
+      "spread_pct": 2.2,
+      "ic_2021": -0.0426,
+      "ic_2022": 0.0832,
+      "ic_2023": 0.0806,
+      "yr_consistent": 1,
+      "decollinear_kept": 1,
+      "desc": "全市场5日等权累计涨跌幅"
+    },
+    {
+      "factor": "d7_w1_exempt",
+      "source_strategy": "S1",
+      "ic_is": 0.0687,
+      "spread_pct": 3.33,
+      "ic_2021": 0.0,
+      "ic_2022": -0.2212,
+      "ic_2023": 0.0,
+      "yr_consistent": 0,
+      "decollinear_kept": 1,
+      "desc": "水池豁免门控系数"
+    },
+    {
+      "factor": "d3_ret_per_turn_x_clv",
+      "source_strategy": "E3",
+      "ic_is": 0.0683,
+      "spread_pct": 1.61,
+      "ic_2021": 0.001,
+      "ic_2022": 0.0567,
+      "ic_2023": 0.094,
+      "yr_consistent": 1,
+      "decollinear_kept": 0,
+      "desc": "单位真实换手涨幅效率*CLV"
+    },
+    {
+      "factor": "d5_sw2_r5",
+      "source_strategy": "S1",
+      "ic_is": 0.0677,
+      "spread_pct": 2.78,
+      "ic_2021": -0.0408,
+      "ic_2022": 0.0882,
+      "ic_2023": 0.0519,
+      "yr_consistent": 1,
+      "decollinear_kept": 0,
+      "desc": "申万二级5日指数涨跌幅"
+    }
+  ],
+  "top_anti_pool": [
+    {
+      "factor": "d5_sw2_n_liq",
+      "source_strategy": "S1",
+      "ic_is": -0.1585,
+      "spread_pct": -4.64,
+      "ic_2021": 0.0427,
+      "ic_2022": -0.183,
+      "ic_2023": -0.1776,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "申万二级流动性达标股票数"
+    },
+    {
+      "factor": "d7_beta_st",
+      "source_strategy": "S1",
+      "ic_is": -0.1458,
+      "spread_pct": -3.81,
+      "ic_2021": 0.0596,
+      "ic_2022": -0.211,
+      "ic_2023": -0.1344,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "科创50下跌市下行Beta"
+    },
+    {
+      "factor": "d7_pol_sc",
+      "source_strategy": "S1",
+      "ic_is": -0.1391,
+      "spread_pct": -4.17,
+      "ic_2021": -0.0151,
+      "ic_2022": -0.1251,
+      "ic_2023": -0.2341,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "个股申万对应政策催化得分"
+    },
+    {
+      "factor": "d8_k2_sh_5d",
+      "source_strategy": "S4",
+      "ic_is": -0.1367,
+      "spread_pct": -2.97,
+      "ic_2021": -0.0047,
+      "ic_2022": -0.1708,
+      "ic_2023": -0.1758,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "申万二级近5日快讯热度占比"
+    },
+    {
+      "factor": "d7_pol_semi",
+      "source_strategy": "S1",
+      "ic_is": -0.1365,
+      "spread_pct": -3.74,
+      "ic_2021": 0.014,
+      "ic_2022": -0.3453,
+      "ic_2023": -0.1753,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "AI芯片科创政策10日强度"
+    },
+    {
+      "factor": "d1_turn_raw",
+      "source_strategy": "S2",
+      "ic_is": -0.1331,
+      "spread_pct": -3.17,
+      "ic_2021": -0.0118,
+      "ic_2022": -0.1325,
+      "ic_2023": -0.1568,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "原始换手率(%)"
+    },
+    {
+      "factor": "d2_gene_20",
+      "source_strategy": "S3",
+      "ic_is": -0.1327,
+      "spread_pct": -2.39,
+      "ic_2021": 0.092,
+      "ic_2022": -0.1359,
+      "ic_2023": -0.1885,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "近80日单日涨幅>=6.5%次数"
+    },
+    {
+      "factor": "d1_real_turn_20d",
+      "source_strategy": "E2",
+      "ic_is": -0.1324,
+      "spread_pct": -3.36,
+      "ic_2021": -0.076,
+      "ic_2022": -0.145,
+      "ic_2023": -0.1401,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "20日真实换手率均值(%)"
+    },
+    {
+      "factor": "d2_dist_ma60",
+      "source_strategy": "E2",
+      "ic_is": -0.1312,
+      "spread_pct": -3.87,
+      "ic_2021": -0.1544,
+      "ic_2022": -0.0587,
+      "ic_2023": -0.211,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "收盘偏离60日均线乖离率"
+    },
+    {
+      "factor": "d5_sw2_amt_sh",
+      "source_strategy": "S1",
+      "ic_is": -0.1202,
+      "spread_pct": -2.66,
+      "ic_2021": -0.0069,
+      "ic_2022": -0.1497,
+      "ic_2023": -0.1609,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "申万二级全市场成交占比"
+    },
+    {
+      "factor": "d7_us_s4_r20",
+      "source_strategy": "S4",
+      "ic_is": -0.118,
+      "spread_pct": -3.7,
+      "ic_2021": -0.1785,
+      "ic_2022": -0.0813,
+      "ic_2023": -0.1533,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "对应美股产业链20日涨幅"
+    },
+    {
+      "factor": "d1_real_turn_5d",
+      "source_strategy": "E2",
+      "ic_is": -0.1169,
+      "spread_pct": -2.56,
+      "ic_2021": -0.0706,
+      "ic_2022": -0.0967,
+      "ic_2023": -0.1342,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "5日真实换手率均值(%)"
+    },
+    {
+      "factor": "d6_kpl_act_t5_r20",
+      "source_strategy": "S3",
+      "ic_is": -0.1168,
+      "spread_pct": -6.87,
+      "ic_2021": 0.0706,
+      "ic_2022": -0.1322,
+      "ic_2023": -0.2155,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "所属KPL题材Top5流动股20日均涨"
+    },
+    {
+      "factor": "d3_rk_wave",
+      "source_strategy": "S2",
+      "ic_is": -0.1112,
+      "spread_pct": -3.26,
+      "ic_2021": 0.1439,
+      "ic_2022": -0.0979,
+      "ic_2023": -0.1658,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "波段阶梯加速全市场分位"
+    },
+    {
+      "factor": "d2_vwap_s20",
+      "source_strategy": "S3",
+      "ic_is": -0.1109,
+      "spread_pct": -3.63,
+      "ic_2021": -0.2172,
+      "ic_2022": -0.1033,
+      "ic_2023": -0.0928,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "20日均线上方VWAP胜率截面分位"
+    },
+    {
+      "factor": "d1_real_turn",
+      "source_strategy": "E2",
+      "ic_is": -0.1037,
+      "spread_pct": -2.19,
+      "ic_2021": -0.0718,
+      "ic_2022": -0.0711,
+      "ic_2023": -0.1305,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "扣锁仓真实换手率(%)"
+    },
+    {
+      "factor": "d2_hr10_released",
+      "source_strategy": "E2",
+      "ic_is": -0.1007,
+      "spread_pct": -3.67,
+      "ic_2021": -0.0793,
+      "ic_2022": -0.1253,
+      "ic_2023": -0.0678,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "异动空间较10日内极值释放量"
+    },
+    {
+      "factor": "d2_pos120",
+      "source_strategy": "S4",
+      "ic_is": -0.0998,
+      "spread_pct": -2.89,
+      "ic_2021": 0.0255,
+      "ic_2022": -0.126,
+      "ic_2023": -0.1351,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "120日价格分位"
+    },
+    {
+      "factor": "d3_r60",
+      "source_strategy": "S4",
+      "ic_is": -0.0982,
+      "spread_pct": -2.46,
+      "ic_2021": -0.0471,
+      "ic_2022": -0.0453,
+      "ic_2023": -0.1854,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "60日涨跌幅"
+    },
+    {
+      "factor": "d1_free_float_ratio",
+      "source_strategy": "E2",
+      "ic_is": -0.0963,
+      "spread_pct": -2.54,
+      "ic_2021": 0.0748,
+      "ic_2022": -0.1537,
+      "ic_2023": -0.0988,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "真实自由流通比率(1-lock10)"
+    },
+    {
+      "factor": "d3_mr40_s3",
+      "source_strategy": "S3",
+      "ic_is": -0.093,
+      "spread_pct": -1.81,
+      "ic_2021": 0.1224,
+      "ic_2022": -0.1337,
+      "ic_2023": -0.0927,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "过去250日最大40日涨幅"
+    },
+    {
+      "factor": "d1_is_20cm",
+      "source_strategy": "E3",
+      "ic_is": -0.092,
+      "spread_pct": -1.77,
+      "ic_2021": 0.1411,
+      "ic_2022": -0.0823,
+      "ic_2023": -0.147,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "20cm双创结构标识"
+    },
+    {
+      "factor": "d9_mkt_b2plus_cnt",
+      "source_strategy": "E2",
+      "ic_is": -0.0911,
+      "spread_pct": -2.84,
+      "ic_2021": -0.1058,
+      "ic_2022": -0.1287,
+      "ic_2023": -0.0106,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "全市场二板以上连板家数"
+    },
+    {
+      "factor": "d3_mr40_s1",
+      "source_strategy": "S1",
+      "ic_is": -0.0903,
+      "spread_pct": -1.74,
+      "ic_2021": 0.1327,
+      "ic_2022": -0.1318,
+      "ic_2023": -0.0899,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "滞后15日后过去235日最大40日涨幅"
+    },
+    {
+      "factor": "f_fh_sweet_qoq",
+      "source_strategy": "现役V3.3合法共享",
+      "ic_is": -0.0901,
+      "spread_pct": -2.73,
+      "ic_2021": 0.0416,
+      "ic_2022": -0.1445,
+      "ic_2023": -0.0702,
+      "yr_consistent": 1,
+      "is_anti_poison": 1,
+      "desc": "公募持仓2至80家甜区净增率"
+    }
+  ],
+  "near_and_selected_is": {
+    "n_near": 390,
+    "near_mean_ret_pct": -3.04,
+    "near_wr_pct": 37.2,
+    "n_sel": 67,
+    "sel_mean_ret_pct": -3.85,
+    "sel_wr_pct": 28.4,
+    "near_top_pos": [
+      {
+        "factor": "d5_sw2_d5_rk",
+        "src": "S2",
+        "n": 390,
+        "ic": 0.2444,
+        "p": 0.0,
+        "spread_pct": 11.71
+      },
+      {
+        "factor": "d7_us_basket_scissor20",
+        "src": "S1",
+        "n": 390,
+        "ic": 0.2352,
+        "p": 0.0,
+        "spread_pct": 10.6
+      },
+      {
+        "factor": "d9_mkt_max_streak",
+        "src": "E2",
+        "n": 390,
+        "ic": 0.2329,
+        "p": 0.0,
+        "spread_pct": 10.33
+      },
+      {
+        "factor": "d8_br_cov_accel",
+        "src": "S4",
+        "n": 390,
+        "ic": 0.2133,
+        "p": 2e-05,
+        "spread_pct": 9.33
+      },
+      {
+        "factor": "d2_vol_compress_5v15",
+        "src": "E2",
+        "n": 390,
+        "ic": 0.206,
+        "p": 4e-05,
+        "spread_pct": 11.06
+      },
+      {
+        "factor": "d1_days_listed",
+        "src": "S1",
+        "n": 390,
+        "ic": 0.2059,
+        "p": 4e-05,
+        "spread_pct": 5.49
+      },
+      {
+        "factor": "d1_state_pct",
+        "src": "E2",
+        "n": 390,
+        "ic": 0.1933,
+        "p": 0.00012,
+        "spread_pct": 2.77
+      },
+      {
+        "factor": "d8_name_soe_zhong",
+        "src": "E2",
+        "n": 390,
+        "ic": 0.1918,
+        "p": 0.00014,
+        "spread_pct": 0.0
+      },
+      {
+        "factor": "f_fh_qcore_cnt",
+        "src": "现役V3.3核心重仓(Q1/Q3不续尾)",
+        "n": 390,
+        "ic": 0.186,
+        "p": 0.00022,
+        "spread_pct": 4.98
+      },
+      {
+        "factor": "d2_hr30_pit",
+        "src": "E2",
+        "n": 390,
+        "ic": 0.1852,
+        "p": 0.00024,
+        "spread_pct": 2.95
+      },
+      {
+        "factor": "d5_sw2_t5_rk20",
+        "src": "S3",
+        "n": 390,
+        "ic": 0.1829,
+        "p": 0.00028,
+        "spread_pct": 7.01
+      },
+      {
+        "factor": "f_fund_cnt",
+        "src": "现役V3.3合法共享",
+        "n": 390,
+        "ic": 0.1802,
+        "p": 0.00035,
+        "spread_pct": 4.2
+      },
+      {
+        "factor": "f_fund_log",
+        "src": "现役V3.3合法共享",
+        "n": 390,
+        "ic": 0.1802,
+        "p": 0.00035,
+        "spread_pct": 4.2
+      },
+      {
+        "factor": "d2_hr10_min10",
+        "src": "E2",
+        "n": 390,
+        "ic": 0.1767,
+        "p": 0.00046,
+        "spread_pct": 4.63
+      },
+      {
+        "factor": "d1_real_turn_ratio",
+        "src": "E2",
+        "n": 390,
+        "ic": 0.1733,
+        "p": 0.00059,
+        "spread_pct": 7.46
+      },
+      {
+        "factor": "d5_k_gold_20d_t1",
+        "src": "S1",
+        "n": 390,
+        "ic": 0.1642,
+        "p": 0.00114,
+        "spread_pct": 0.0
+      },
+      {
+        "factor": "d7_us_basket_r20",
+        "src": "S1",
+        "n": 390,
+        "ic": 0.1639,
+        "p": 0.00116,
+        "spread_pct": 4.83
+      },
+      {
+        "factor": "d1_amtr20",
+        "src": "S2",
+        "n": 390,
+        "ic": 0.1586,
+        "p": 0.00168,
+        "spread_pct": 7.6
+      },
+      {
+        "factor": "d2_vol_ratio_pk",
+        "src": "E2",
+        "n": 390,
+        "ic": 0.1552,
+        "p": 0.00212,
+        "spread_pct": 6.92
+      },
+      {
+        "factor": "d1_fmv_yi",
+        "src": "E3",
+        "n": 390,
+        "ic": 0.1525,
+        "p": 0.00254,
+        "spread_pct": 2.61
+      },
+      {
+        "factor": "d1_log_fmv",
+        "src": "E3",
+        "n": 390,
+        "ic": 0.1525,
+        "p": 0.00254,
+        "spread_pct": 2.61
+      },
+      {
+        "factor": "d1_lock10_pct",
+        "src": "E2",
+        "n": 390,
+        "ic": 0.1392,
+        "p": 0.00591,
+        "spread_pct": 2.28
+      },
+      {
+        "factor": "d1_amt_spk",
+        "src": "S1",
+        "n": 390,
+        "ic": 0.1325,
+        "p": 0.00879,
+        "spread_pct": 5.31
+      },
+      {
+        "factor": "d2_vol_ratio_5v20",
+        "src": "E2",
+        "n": 390,
+        "ic": 0.1276,
+        "p": 0.01169,
+        "spread_pct": 6.05
+      },
+      {
+        "factor": "d5_sw2_r5",
+        "src": "S1",
+        "n": 390,
+        "ic": 0.1224,
+        "p": 0.01557,
+        "spread_pct": 7.3
+      }
+    ],
+    "near_top_neg": [
+      {
+        "factor": "d7_pol_sc",
+        "src": "S1",
+        "n": 390,
+        "ic": -0.3916,
+        "p": 0.0,
+        "spread_pct": -12.92
+      },
+      {
+        "factor": "d7_pol_semi",
+        "src": "S1",
+        "n": 390,
+        "ic": -0.3115,
+        "p": 0.0,
+        "spread_pct": -10.16
+      },
+      {
+        "factor": "d7_beta_st",
+        "src": "S1",
+        "n": 390,
+        "ic": -0.2767,
+        "p": 0.0,
+        "spread_pct": -5.78
+      },
+      {
+        "factor": "d6_kpl_act_t5_r20",
+        "src": "S3",
+        "n": 66,
+        "ic": -0.275,
+        "p": 0.02545,
+        "spread_pct": -13.26
+      },
+      {
+        "factor": "d7_us_s4_r60",
+        "src": "S4",
+        "n": 390,
+        "ic": -0.2343,
+        "p": 0.0,
+        "spread_pct": -6.47
+      },
+      {
+        "factor": "d5_sw2_n_liq",
+        "src": "S1",
+        "n": 390,
+        "ic": -0.2295,
+        "p": 0.0,
+        "spread_pct": -6.43
+      },
+      {
+        "factor": "d2_hr10_released",
+        "src": "E2",
+        "n": 390,
+        "ic": -0.2242,
+        "p": 1e-05,
+        "spread_pct": -8.58
+      },
+      {
+        "factor": "d7_beta_c3",
+        "src": "S1",
+        "n": 390,
+        "ic": -0.2114,
+        "p": 3e-05,
+        "spread_pct": -8.3
+      },
+      {
+        "factor": "d7_c3_r5",
+        "src": "S1",
+        "n": 390,
+        "ic": -0.2088,
+        "p": 3e-05,
+        "spread_pct": -10.86
+      },
+      {
+        "factor": "d1_is_20cm",
+        "src": "E3",
+        "n": 390,
+        "ic": -0.2016,
+        "p": 6e-05,
+        "spread_pct": -2.74
+      },
+      {
+        "factor": "d6_s3_sec_dual",
+        "src": "S3",
+        "n": 390,
+        "ic": -0.1954,
+        "p": 0.0001,
+        "spread_pct": -6.2
+      },
+      {
+        "factor": "d8_k2_sh_5d",
+        "src": "S4",
+        "n": 390,
+        "ic": -0.1949,
+        "p": 0.00011,
+        "spread_pct": -9.94
+      },
+      {
+        "factor": "d5_sw2_amt_sh",
+        "src": "S1",
+        "n": 390,
+        "ic": -0.1901,
+        "p": 0.00016,
+        "spread_pct": -9.7
+      },
+      {
+        "factor": "d10_coev_s1_20cm_elastic",
+        "src": "E3",
+        "n": 390,
+        "ic": -0.1798,
+        "p": 0.00036,
+        "spread_pct": -3.2
+      },
+      {
+        "factor": "d7_us_s4_scissor60",
+        "src": "S4",
+        "n": 390,
+        "ic": -0.1551,
+        "p": 0.00213,
+        "spread_pct": -8.59
+      },
+      {
+        "factor": "d2_ma20_sl5",
+        "src": "S3",
+        "n": 390,
+        "ic": -0.155,
+        "p": 0.00214,
+        "spread_pct": -9.59
+      },
+      {
+        "factor": "d9_mkt_ew_ret",
+        "src": "E2",
+        "n": 390,
+        "ic": -0.1544,
+        "p": 0.00223,
+        "spread_pct": -6.88
+      },
+      {
+        "factor": "d10_coev_s3_sec_dd_align",
+        "src": "S1",
+        "n": 390,
+        "ic": -0.1538,
+        "p": 0.00233,
+        "spread_pct": -4.57
+      },
+      {
+        "factor": "d1_is_688",
+        "src": "E3",
+        "n": 390,
+        "ic": -0.1484,
+        "p": 0.00332,
+        "spread_pct": 0.0
+      },
+      {
+        "factor": "d3_rk_wave",
+        "src": "S2",
+        "n": 390,
+        "ic": -0.1454,
+        "p": 0.00401,
+        "spread_pct": -4.07
+      }
+    ],
+    "sel_top_pos": [
+      {
+        "factor": "f_fh_qcore_cnt",
+        "src": "现役V3.3核心重仓(Q1/Q3不续尾)",
+        "n": 67,
+        "ic": 0.5064,
+        "p": 1e-05,
+        "spread_pct": 14.33
+      },
+      {
+        "factor": "f_fund_cnt",
+        "src": "现役V3.3合法共享",
+        "n": 67,
+        "ic": 0.5047,
+        "p": 1e-05,
+        "spread_pct": 15.01
+      },
+      {
+        "factor": "f_fund_log",
+        "src": "现役V3.3合法共享",
+        "n": 67,
+        "ic": 0.5047,
+        "p": 1e-05,
+        "spread_pct": 15.01
+      },
+      {
+        "factor": "d2_hr30_pit",
+        "src": "E2",
+        "n": 67,
+        "ic": 0.4082,
+        "p": 0.00061,
+        "spread_pct": 8.51
+      },
+      {
+        "factor": "d6_kpl_theme_dragon_hr10",
+        "src": "E2",
+        "n": 67,
+        "ic": 0.3404,
+        "p": 0.00483,
+        "spread_pct": 0.0
+      },
+      {
+        "factor": "d9_mkt_max_streak",
+        "src": "E2",
+        "n": 67,
+        "ic": 0.3262,
+        "p": 0.00706,
+        "spread_pct": 12.22
+      },
+      {
+        "factor": "d4_lhb_inst_minus_lhasa",
+        "src": "E3",
+        "n": 67,
+        "ic": 0.3168,
+        "p": 0.00901,
+        "spread_pct": 0.0
+      },
+      {
+        "factor": "v2_qcore_sweet_x_stealth",
+        "src": "V3.3核心×缩量二波",
+        "n": 67,
+        "ic": 0.3152,
+        "p": 0.00938,
+        "spread_pct": 8.85
+      },
+      {
+        "factor": "f_fh_qcore_x_lock",
+        "src": "现役V3.3核心×缩量二波",
+        "n": 67,
+        "ic": 0.294,
+        "p": 0.01573,
+        "spread_pct": 8.19
+      },
+      {
+        "factor": "d1_days_listed",
+        "src": "S1",
+        "n": 67,
+        "ic": 0.2836,
+        "p": 0.02002,
+        "spread_pct": 11.49
+      },
+      {
+        "factor": "d8_name_soe_zhong",
+        "src": "E2",
+        "n": 67,
+        "ic": 0.2812,
+        "p": 0.02117,
+        "spread_pct": 0.0
+      },
+      {
+        "factor": "d4_ths_org_inflow_yi",
+        "src": "E3",
+        "n": 65,
+        "ic": 0.2779,
+        "p": 0.02503,
+        "spread_pct": 0.0
+      },
+      {
+        "factor": "d3_op_ret",
+        "src": "E3",
+        "n": 67,
+        "ic": 0.2778,
+        "p": 0.02282,
+        "spread_pct": 11.31
+      },
+      {
+        "factor": "d4_lhb_org_net_yi_1d",
+        "src": "E3",
+        "n": 67,
+        "ic": 0.274,
+        "p": 0.02487,
+        "spread_pct": 0.0
+      },
+      {
+        "factor": "d2_hr10_min10",
+        "src": "E2",
+        "n": 67,
+        "ic": 0.2541,
+        "p": 0.038,
+        "spread_pct": 9.03
+      },
+      {
+        "factor": "f_pm_max4q",
+        "src": "现役V3.3合法共享",
+        "n": 67,
+        "ic": 0.2428,
+        "p": 0.04778,
+        "spread_pct": 0.0
+      },
+      {
+        "factor": "d7_pol_neg",
+        "src": "S1",
+        "n": 67,
+        "ic": 0.2426,
+        "p": 0.04796,
+        "spread_pct": 3.84
+      },
+      {
+        "factor": "d8_rzye_yi",
+        "src": "E2",
+        "n": 67,
+        "ic": 0.2397,
+        "p": 0.05074,
+        "spread_pct": 4.15
+      },
+      {
+        "factor": "f_fh_qcore_sq",
+        "src": "现役V3.3核心重仓(S2_ORIG原底)",
+        "n": 67,
+        "ic": 0.2396,
+        "p": 0.05083,
+        "spread_pct": 4.92
+      },
+      {
+        "factor": "d9_mkt_b2plus_cnt",
+        "src": "E2",
+        "n": 67,
+        "ic": 0.2334,
+        "p": 0.05727,
+        "spread_pct": 10.64
+      },
+      {
+        "factor": "d7_us_s4_cid",
+        "src": "S4",
+        "n": 67,
+        "ic": 0.2319,
+        "p": 0.05899,
+        "spread_pct": 10.15
+      },
+      {
+        "factor": "f_pm_newface_anti_old",
+        "src": "现役V3.3合法共享",
+        "n": 67,
+        "ic": 0.2313,
+        "p": 0.05967,
+        "spread_pct": 0.0
+      },
+      {
+        "factor": "f_pm_qcore_nf",
+        "src": "现役V3.3核心重仓",
+        "n": 67,
+        "ic": 0.2313,
+        "p": 0.05967,
+        "spread_pct": 0.0
+      },
+      {
+        "factor": "d4_lhb_org_net_yi_5d",
+        "src": "E3",
+        "n": 67,
+        "ic": 0.2307,
+        "p": 0.06036,
+        "spread_pct": 0.0
+      },
+      {
+        "factor": "f_pm_n_hold",
+        "src": "现役V3.3合法共享",
+        "n": 67,
+        "ic": 0.2303,
+        "p": 0.06086,
+        "spread_pct": 0.0
+      }
+    ],
+    "sel_top_neg": [
+      {
+        "factor": "d7_pol_sc",
+        "src": "S1",
+        "n": 67,
+        "ic": -0.4952,
+        "p": 2e-05,
+        "spread_pct": -14.41
+      },
+      {
+        "factor": "d7_pol_semi",
+        "src": "S1",
+        "n": 67,
+        "ic": -0.4775,
+        "p": 4e-05,
+        "spread_pct": -16.85
+      },
+      {
+        "factor": "d7_us_s4_ex20",
+        "src": "S4",
+        "n": 67,
+        "ic": -0.4167,
+        "p": 0.00045,
+        "spread_pct": -14.57
+      },
+      {
+        "factor": "d7_us_s4_r20",
+        "src": "S4",
+        "n": 67,
+        "ic": -0.413,
+        "p": 0.00051,
+        "spread_pct": -17.79
+      },
+      {
+        "factor": "d5_sw2_dd120",
+        "src": "S1",
+        "n": 67,
+        "ic": -0.4033,
+        "p": 0.00071,
+        "spread_pct": -12.92
+      },
+      {
+        "factor": "d2_pos180",
+        "src": "S1",
+        "n": 67,
+        "ic": -0.3626,
+        "p": 0.00257,
+        "spread_pct": -5.32
+      },
+      {
+        "factor": "d7_beta_st",
+        "src": "S1",
+        "n": 67,
+        "ic": -0.3591,
+        "p": 0.00285,
+        "spread_pct": -9.36
+      },
+      {
+        "factor": "d2_ma20_sl5",
+        "src": "S3",
+        "n": 67,
+        "ic": -0.3555,
+        "p": 0.00316,
+        "spread_pct": -13.5
+      },
+      {
+        "factor": "d7_us_s4_r60",
+        "src": "S4",
+        "n": 67,
+        "ic": -0.351,
+        "p": 0.00359,
+        "spread_pct": -11.88
+      },
+      {
+        "factor": "d9_mkt_amt_vs_20d",
+        "src": "E2",
+        "n": 67,
+        "ic": -0.3491,
+        "p": 0.00379,
+        "spread_pct": -12.28
+      },
+      {
+        "factor": "d5_sw2_r20",
+        "src": "S3",
+        "n": 67,
+        "ic": -0.3402,
+        "p": 0.00485,
+        "spread_pct": -15.52
+      },
+      {
+        "factor": "d7_c3_r5",
+        "src": "S1",
+        "n": 67,
+        "ic": -0.324,
+        "p": 0.00748,
+        "spread_pct": -7.85
+      },
+      {
+        "factor": "d6_kpl_act_sec",
+        "src": "S3",
+        "n": 67,
+        "ic": -0.3238,
+        "p": 0.00751,
+        "spread_pct": -9.12
+      },
+      {
+        "factor": "d3_r20",
+        "src": "S1",
+        "n": 67,
+        "ic": -0.3037,
+        "p": 0.01246,
+        "spread_pct": -10.19
+      },
+      {
+        "factor": "d6_kpl_first_add_365d",
+        "src": "E3",
+        "n": 67,
+        "ic": -0.3022,
+        "p": 0.01292,
+        "spread_pct": -13.48
+      },
+      {
+        "factor": "d2_pos120",
+        "src": "S4",
+        "n": 67,
+        "ic": -0.2982,
+        "p": 0.01424,
+        "spread_pct": -10.66
+      },
+      {
+        "factor": "d2_hr10_released",
+        "src": "E2",
+        "n": 67,
+        "ic": -0.2928,
+        "p": 0.01619,
+        "spread_pct": -8.42
+      },
+      {
+        "factor": "d1_is_688",
+        "src": "E3",
+        "n": 67,
+        "ic": -0.2866,
+        "p": 0.01869,
+        "spread_pct": 0.0
+      },
+      {
+        "factor": "d7_wp_inj",
+        "src": "S1",
+        "n": 67,
+        "ic": -0.2755,
+        "p": 0.02406,
+        "spread_pct": -4.69
+      },
+      {
+        "factor": "d1_real_turn_20d",
+        "src": "E2",
+        "n": 67,
+        "ic": -0.2712,
+        "p": 0.02644,
+        "spread_pct": -4.51
+      }
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.claude.v25-autojson-emitter</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/opt/homebrew/bin/python3.13</string>
+		<string>/Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/v231_auto_signal_json_emitter.py</string>
+		<string>--wait-until-092502</string>
+	</array>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>NO_PROXY</key>
+		<string>*</string>
+		<key>OMP_NUM_THREADS</key>
+		<string>1</string>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/Users/huaichuaibeimeng/.local/bin:/usr/local/bin:/usr/bin:/bin</string>
+	</dict>
+	<key>WorkingDirectory</key>
+	<string>/Users/huaichuaibeimeng/claude-projects</string>
+	<key>StartCalendarInterval</key>
+	<array>
+		<dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>25</integer></dict>
+		<dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>25</integer></dict>
+		<dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>25</integer></dict>
+		<dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>25</integer></dict>
+		<dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>25</integer></dict>
+	</array>
+	<key>StandardOutPath</key>
+	<string>/tmp/v25_autojson_emitter.log</string>
+	<key>StandardErrorPath</key>
+	<string>/tmp/v25_autojson_emitter.log</string>
+	<key>RunAtLoad</key>
+	<false/>
+</dict>
+</plist>

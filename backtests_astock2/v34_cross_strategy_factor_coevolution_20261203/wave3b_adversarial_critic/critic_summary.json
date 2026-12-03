@@ -1,0 +1,67 @@
+{
+  "audit_target": "sim-portfolio/backtests_astock2/v34_cross_strategy_factor_coevolution_20261203/wave3b_cliff_hold_exit_opt",
+  "audit_date": "2026-12-03",
+  "overall_verdict": "REJECT_HEADLINE_CLAIMS",
+  "fatal_findings": [
+    "DG1_SAME_MINUTE_0925_SWAP_LEAK: w3b_engine.py (lines 692-696) executes preempt_pick (YIELD_R2_TO_*) selling held stock at T 09:25 open and buying new stock at the exact same T 09:25 open (entry_date == prev_exit_date). Enforcing strict entry_date > prev_exit_date collapses C2 from 640.139x to 129.996x (-79.7%, VAULT 6.273x->2.349x, MDD -46.13%->-57.43%, Calmar 4.29->2.22), C1 from 690.552x to 117.131x (-83.0%, VAULT 3.119x->1.168x), and B2 from 101.704x to 18.271x (-82.0%, VAULT 2.427x->0.909x).",
+    "DG2_VAULT_6273X_ZERO_SIGNAL_ILLUSION: C2 SIPHON_HARV triggered ZERO (0) times inside VAULT (2025-07-01..2026-12-02). Under VAULT-Reset (flat start on 2025-07-01), C2 == B2 identically (12.317x vs 12.317x ORIG; 4.612x vs 4.612x CLEAN). C2's continuous VAULT 6.273x vs B2 2.427x comes 100% from pre-VAULT slot-phase shift caused by a losing SIPHON_HARV exit on 300130 on 2025-06-16 (-10.95pp vs hold), which shifted the 10-day phase onto 688110 (+48.70%) and 002759 (+69.49%).",
+    "DG2_DOMINO_LOTTERY_99PCT: On B2's locked 86 entries (preserving YIELD_R2), C2 SIPHON_HARV yields only 1.009x (+0.93% total over 6 years; 4/6 triggers lost vs holding) and 0.00% in VAULT. Over 99% of C2's 101.70x->640.14x jump is slot-phase domino luck. C1 Fat25Clx yields 1.186x on ORIG_B2 (1.348x on CLEAN_B2) in paired-entry, and actively loses money in VAULT (2.623x->2.454x paired; 12.317x->6.494x VAULT-Reset)."
+  ],
+  "verdicts": {
+    "standalone_S3_W3B_YiziSecIn20": {
+      "verdict": "CONDITIONAL_PASS",
+      "reported": {"FULL_1202": 27.1394, "IS": 4.7196, "VAL": 1.5552, "VAULT": 3.2761, "MDD": -37.45},
+      "clean_grid15": {"full_min15": 0.97, "full_med15": 7.03, "is_min15": 2.22, "val_min15": 0.44, "vlt_min15": 0.5},
+      "reason": "Strictly causal <=T and beats S3_2A_Base on full_med15 (7.03x vs 5.03x) and full_min15 (0.97x vs 0.58x), though only 5/41 trades differ and VAL_min15 remains weak at 0.44x."
+    },
+    "standalone_S4_HoldSplit": {
+      "verdict": "REJECT",
+      "reported": {"FULL_1202": 10.2617, "IS": 2.5803, "VAL": 2.0586, "VAULT": 0.9932, "MDD": -19.64},
+      "clean_grid15": {"full_min15": 6.8227, "full_med15": 9.3411, "is_min15": 1.7209, "val_min15": 2.0586, "vlt_min15": 0.906, "worst_mdd": -40.36},
+      "reason": "Tiny sample (16->17 trades over 6 years, 2 trades in VAULT still negative at 0.993x). 15-cell neighborhood worsens IS_min15 (1.82x->1.72x), FULL_min15 (6.85x->6.82x), and worst_mdd (-39.24%->-40.36%)."
+    },
+    "standalone_S2_W3B_Lhasa20": {
+      "verdict": "REJECT",
+      "reported": {"FULL_1202": 19.7317, "IS": 1.5532, "VAL": 3.6759, "VAULT": 2.8073, "MDD": -49.81},
+      "clean_grid15": {"full_min15": 6.11, "full_med15": 18.84, "is_min15": 1.42, "val_min15": 1.1, "vlt_min15": 2.81},
+      "reason": "Changed ZERO trades out of 56 in IS+VAL (IS 1.553x->1.553x, VAL 3.676x->3.676x), degraded VAL_min15 (1.36x->1.10x), and entire gain came from 1 single trade swap in VAULT on 2025-09-11 (002251 -21.95% -> 301518 -2.04%). Not even enabled in Wave 3B merged runs."
+    },
+    "standalone_CM20_Top90_OpenH7": {
+      "verdict": "REJECT",
+      "reported": {"FULL_1202": 3.2072, "IS": 1.9602, "VAL": 0.8635, "VAULT": 1.346, "MDD": -32.24},
+      "thr_sweep": {"88": 7.17, "89": 4.43, "90": 3.21, "91": 2.38, "92": 1.67},
+      "reason": "Post-hoc VAULT cherry-pick omitted from R4 IS+VAL runs. Collapses IS (6.26x->1.96x) and turns VAL negative (1.02x->0.86x) just to isolate 15 VAULT trades."
+    },
+    "dynamic_exit_C1_SelfOnly_Fat25Clx": {
+      "verdict": "CONDITIONAL",
+      "reported": {"FULL_1202": 690.5524, "IS": 23.4738, "VAL": 6.2897, "VAULT": 3.1189, "MDD": -48.68, "Calmar": 4.14},
+      "de_leaked_clean_t1": {"FULL_1202": 117.1308, "IS": 13.044, "VAL": 5.544, "VAULT": 1.168, "ex3": 17.019, "MDD": -57.43, "Calmar": 2.15, "120bps": 50.937, "grid15_min": 36.0822, "grid15_med": 117.1308},
+      "no_yield_t1": {"FULL_1202": 1052.944, "VAULT": 4.522, "MDD": -48.68},
+      "paired_pure_exit_ratio": {"vs_ORIG_B2": 1.1856, "vs_CLEAN_B2": 1.3476, "vault_paired_ratio": 0.9355},
+      "vault_reset_20250701": {"ORIG": 6.494, "CLEAN": 2.432, "B2_ORIG": 12.317, "B2_CLEAN": 4.612},
+      "reason": "Real causal trigger/execution logic, modest positive pure exit effect (+18.6% to +34.8% on locked entries), but 83% of headline 690x is domino luck + 6 same-day 09:25 swap leaks. Underperforms B2 by nearly 50% in VAULT-Reset (6.49x vs 12.32x ORIG; 2.43x vs 4.61x CLEAN)."
+    },
+    "dynamic_exit_C2_CrossSiphon_Harv15": {
+      "verdict": "REJECT",
+      "reported": {"FULL_1202": 640.1388, "IS": 11.6917, "VAL": 5.8205, "VAULT": 6.2728, "MDD": -46.13, "Calmar": 4.29},
+      "de_leaked_clean_t1": {"FULL_1202": 129.996, "IS": 6.497, "VAL": 6.372, "VAULT": 2.349, "ex3": 18.888, "MDD": -57.43, "Calmar": 2.22, "120bps": 57.559, "grid15_min": 36.5995, "grid15_med": 92.7303},
+      "no_yield_t1": {"FULL_1202": 503.389, "VAULT": 4.368, "MDD": -46.13},
+      "paired_pure_exit_ratio": {"vs_ORIG_B2": 1.0093, "vs_CLEAN_B2": 1.1106, "vault_paired_ratio": 1.0},
+      "siphon_harv_triggers": {"total": 6, "IS": 3, "VAL": 3, "VAULT": 0},
+      "vault_reset_20250701": {"ORIG": 12.317, "CLEAN": 4.612, "B2_ORIG": 12.317, "B2_CLEAN": 4.612},
+      "reason": "Zero VAULT triggers (0/6), pure paired exit ratio is 1.009x (+0.93%, 4 of 6 triggers lost vs holding), 99.85% of jump over B2 is slot-phase domino luck, VAULT 6.273x is 100% pre-VAULT phase shift from a -10.95pp losing exit on 2025-06-16, and removing same-day 09:25 swap leak cuts full curve by -79.7%."
+    }
+  },
+  "dg3_dg4_dg6_verification": {
+    "raw_db_note": "stock_daily.db does not exist and market_history.db has 0 tables; raw prices verified directly against cn_hk_price_db/a_daily.parquet + a_delisted_daily.parquet + a_valuation_isst_pit_2015_2026.parquet (plus zt_micro_tape_5y_pit.db ro).",
+    "trades_verified": 91,
+    "max_entry_px_rel_err": 1.18e-7,
+    "max_exit_px_rel_err": 1.28e-7,
+    "max_ret_diff": 1.81e-7,
+    "halt_st_zt_dt_violations": 0,
+    "truncation_20241231_pool_and_siphon_diff": 0.0,
+    "verify_astock_rd_gate_exit": 0,
+    "r1_r9_isval_summary_missing": true,
+    "files_ge_50mb_in_w3b_dir": 0
+  }
+}
