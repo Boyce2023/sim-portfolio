@@ -21,6 +21,7 @@ qmt_bridge_daily_ingest.py — Mac 侧 QMT 桥接真相流消费与盘后高频�
 import argparse
 from datetime import datetime
 import json
+import time
 import os
 from pathlib import Path
 import sys
@@ -580,6 +581,20 @@ def archive_daily_dumps(dry_run: bool = False) -> dict:
             "tick_verified_date_rows": d8_tk,
             "staging_cleaned": True,
         })
+
+    if not dry_run and BRIDGE_DIR.exists():
+        fm_files = sorted(BRIDGE_DIR.glob("full_market_*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+        cutoff = time.time() - 7 * 86400
+        pruned = 0
+        for fp in fm_files[21:]:
+            if fp.stat().st_mtime < cutoff:
+                try:
+                    fp.unlink()
+                    pruned += 1
+                except Exception:
+                    pass
+        if pruned:
+            res["pruned_old_full_market"] = pruned
 
     return res
 

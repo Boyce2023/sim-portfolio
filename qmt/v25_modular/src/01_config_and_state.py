@@ -5,8 +5,8 @@ S4.0 (AutoJSON + L24-L70 Manual Fallback) 中金财富大 QMT 全自动读单实
 基于 V24.0 R31 & V25.0 模块化生产内核完整升级, 新增 Mac->Windows 自动读 JSON 极速预埋闭环:
   1. 顶部新增 4 大极简安全开关:
      - DRY_RUN = False (S4.0实盘真单已由Buwen显式授权开启; 改True可切回演练)
-     - AUTO_JSON_ENABLED = True (总闸: False 时 100% 退化为 V24 原版手工粘贴模式)
-     - AUTO_JSON_PATH = r"\\tsclient\qmt_bridge\daily_order_signal.json"
+     - AUTO_JSON_ENABLED = False (路线1默认总闸: False=纯剪贴板参数块模式/零读盘; True=自动读本地JSON)
+     - AUTO_JSON_PATH = r"C:\qmt_state\daily_order_signal.json"
      - AUTO_JSON_MANUAL_OVERRIDE = False (True 或手工填写 BUY_CODE/SELL_CODE 时手工优先)
   2. 6 重铁锁防护 (绝不乱买 / 绝不重买 / 绝不买隔夜旧单):
      [锁1] trade_date == 当日系统日期 (隔日 JSON 直接拒读)
@@ -21,17 +21,17 @@ S4.0 (AutoJSON + L24-L70 Manual Fallback) 中金财富大 QMT 全自动读单实
 
 import math
 
-# ==================== 每日参数区 (默认AUTO_JSON自动加载; 手工填写仍优先覆盖) ====================
+# ==================== 每日参数区 (S4.0 路线1纯剪贴板直贴模式; AUTO_JSON_ENABLED=False) ====================
 DRY_RUN = False                   # 实盘真单已由Buwen于2026-12-04显式授权开启; 改True可切回演练
-AUTO_JSON_ENABLED = True          # 总闸: True=自动读今日JSON; False=100%退化为V24手工粘贴L24-L70模式
-AUTO_JSON_PATH = r"\\tsclient\qmt_bridge\daily_order_signal.json"  # RDP共享桥接路径(与QMT_OBSERVER一致)
+AUTO_JSON_ENABLED = False         # 路线1总闸: False=纯剪贴板直贴参数块模式(大QMT全盘零读文件); True=读本地JSON
+AUTO_JSON_PATH = r"C:\qmt_state\daily_order_signal.json"  # 本机同步路径(严禁直接读UNC防QMT Forbidden fileIO)
 AUTO_JSON_MANUAL_OVERRIDE = False # True=强制手工优先; False下若顶部填了BUY_CODE/SELL_CODE仍以手工优先
 ACCOUNT_ID = "18890995"           # 中金财富普通股票资金账号 (勿填客户号 23270291)
 TRADE_DATE = "2026-12-04"         # 当日交易日锁 (AUTO_JSON成功加载后自动刷新为当日YYYY-MM-DD)
 
 # --- [模块 A] 买入任务 (不买则 BUY_MODE = "NONE") ---
 BUY_MODE = "NONE"                 # "NONE" | "OPEN_DIRECT"(直买) | "BREAKOUT"(盘中突破) | "BASKET"(反攻篮子)
-BUY_STRATEGY = "s_2to3"           # s_1to2|s_2to3|s_3to4|s_4to5|s_high|s_20cm|s_5ban|s_fangong (s_pry已退役)
+BUY_STRATEGY = "s_2to3"           # s_1to2|s_2to3|s_3to4|s_4to5|s_high|s_20cm|s_20cm_deepopen|s_5ban|s_duli_20cm|s_fangong (s_pry已退役)
 BUY_CODE = ""                     # 单票代码加后缀, 如 "002651.SZ" / "688592.SH"
 BUY_TRIGGER_PX = 0.0              # 突破触发价 (BREAKOUT 专用, 现价>=此价瞬间笼子顶格扫入)
 BUY_LIMIT_PX = 0.0                # 买单涨停上限价 (直买/突破均填今日涨停价)
@@ -52,7 +52,7 @@ BUY_BREAKOUT_CHASE_ONCE = True    # True=BREAKOUT盘中突破单发出>=3秒仍�
 
 # --- [模块 B] 持仓卖出守卫 (无持仓则 SELL_CODE = "" 且 SELL_BASKET = []) ---
 SELL_CODE = ""                    # 单票在持代码加后缀, 如 "600722.SH"
-SELL_STRATEGY = "s_2to3"          # s_1to2|s_2to3|s_3to4|s_4to5|s_high|s_20cm|s_5ban|s_fangong|s_pry(仅兼容卖出)
+SELL_STRATEGY = "s_2to3"          # s_1to2|s_2to3|s_3to4|s_4to5|s_high|s_20cm|s_20cm_deepopen|s_5ban|s_duli_20cm|s_fangong|s_pry(仅兼容卖出)
 SELL_PRE_CLOSE = 0.0              # 昨日收盘价
 SELL_ZT_PX = 0.0                  # 今日涨停价 (0且昨收>0时自动按板块10%/20%精准四舍五入推导, 保护一字板)
 SELL_0925_CUT_BELOW = 0.0         # 早盘低开破位斩仓线: open<=此价早盘清仓 (0=关, 9999=开盘必清)
@@ -92,6 +92,9 @@ SELL_2TO3_PM_BARS = 3             # s_2to3 全体持仓连续5m破均价根数 (
 SELL_2TO3_PM_MAX_PCT = -2.0       # s_2to3 全体持仓午后走弱实时涨幅上限 (%)
 # =================================================================================
 
+LOG_MIRROR_PATH = r"\\tsclient\qmt_bridge\s4_live.log"  # 纯wb单向写回Mac日志, 严禁rb读取
+LOG_MIRROR_FORCE_WRITE = False                          # 测试沙盒开关: True时在非Windows也写入LOG_MIRROR_PATH
+
 STRAT_TAG = "V23_SEMI_AUTO"
 BUY_TAG = "V23_SEMI_AUTO_B"
 BUY_CHASE_TAG = "V23_SEMI_AUTO_B_CH"
@@ -108,7 +111,7 @@ _ACTIVE_OR_FILLED_STATUSES = (48, 49, 50, 51, 52, 53, 55, 56, 255)
 _VALID_BUY_MODES = ("NONE", "OPEN_DIRECT", "BREAKOUT", "BASKET")
 _VALID_BUY_STRATEGIES = (
     "s_1to2", "s_2to3", "s_3to4", "s_4to5",
-    "s_high", "s_20cm", "s_20cm_deepopen", "s_5ban", "s_fangong",
+    "s_high", "s_20cm", "s_20cm_deepopen", "s_5ban", "s_duli_20cm", "s_fangong",
 )
 _VALID_SELL_STRATEGIES = _VALID_BUY_STRATEGIES + ("s_pry",)
 _VALID_STRATEGIES = _VALID_SELL_STRATEGIES

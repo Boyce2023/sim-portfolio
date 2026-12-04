@@ -270,8 +270,15 @@ def run_builtin_gates(raw_bytes, bundle_src, target_path=None):
     exec(compile(raw_bytes, check_path, "exec"), ns)
     assert ns.get("DRY_RUN") is False, "S4.0 Live mode explicitly authorized by Buwen: DRY_RUN MUST be False!"
     assert ns.get("SYSTEM_VERSION") == "S4.0", "SYSTEM_VERSION MUST be 'S4.0'!"
-    assert ns.get("AUTO_JSON_ENABLED") is True, "Default AUTO_JSON_ENABLED MUST be True!"
-    assert ns.get("AUTO_JSON_PATH") == r"\\tsclient\qmt_bridge\daily_order_signal.json"
+    assert ns.get("AUTO_JSON_ENABLED") is False, "S4.0 Route-1 clipboard mode: AUTO_JSON_ENABLED MUST be False!"
+    for rp_name in ("AUTO_JSON_PATH", "AUTO_JSON_STATE_PATH", "BRIDGE_DIR"):
+        rp_val = str(ns.get(rp_name) or "")
+        assert not rp_val.lower().startswith(("\\\\", "//", "\\tsclient")), "Forbidden UNC read/state path {0}: {1}".format(rp_name, rp_val)
+    auto_p = str(ns.get("AUTO_JSON_PATH") or "")
+    assert auto_p == r"C:\qmt_state\daily_order_signal.json", "Unexpected AUTO_JSON_PATH: " + auto_p
+    mirror_p = str(ns.get("LOG_MIRROR_PATH") or "")
+    assert mirror_p == r"\\tsclient\qmt_bridge\s4_live.log", "Unexpected LOG_MIRROR_PATH: " + mirror_p
+    assert ns.get("LOG_MIRROR_FORCE_WRITE") is False, "Default LOG_MIRROR_FORCE_WRITE MUST be False!"
     assert ns.get("AUTO_JSON_MANUAL_OVERRIDE") is False
     assert ns.get("BUY_MODE") == "NONE"
     assert ns.get("BUY_CODE") == ""
@@ -279,7 +286,7 @@ def run_builtin_gates(raw_bytes, bundle_src, target_path=None):
     assert ns.get("BUY_BASKET") == []
     assert ns.get("SELL_BASKET") == []
     assert ns.get("ACCOUNT_ID") == "18890995"
-    g4 = "PASS (DRY_RUN=False [S4.0 Live], AUTO_JSON_ENABLED=True, BUY_MODE=NONE, empty targets, ACCOUNT_ID=18890995)"
+    g4 = "PASS (DRY_RUN=False [S4.0 Live], AUTO_JSON_ENABLED=False [Route1], LOG_MIRROR_PATH=wb-only, BUY_MODE=NONE, ACCOUNT_ID=18890995)"
 
     # Gate 5: py_compile + ruff (0 non-QMT warnings) + V24 冻结校验
     with tempfile.TemporaryDirectory() as tmpd:

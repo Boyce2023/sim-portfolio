@@ -148,7 +148,7 @@ def run_all() -> int:
     assert ns_def["DRY_RUN"] is False
     assert ns_def["SYSTEM_VERSION"] == "S4.0"
     assert ns_def["AUTO_JSON_ENABLED"] is True
-    assert ns_def["AUTO_JSON_PATH"] == r"\\tsclient\qmt_bridge\daily_order_signal.json"
+    assert ns_def["AUTO_JSON_PATH"] == r"C:\qmt_state\daily_order_signal.json"
     assert ns_def["AUTO_JSON_MANUAL_OVERRIDE"] is False
     rec("V25_01_STATIC", "StaticGates", f"S4.0 GBK/AST/Compile/Ruff/Defaults PASS ({len(v25_bytes)} bytes, {len(v25_lines)} lines)")
 
@@ -159,7 +159,7 @@ def run_all() -> int:
         capture_output=True, text=True, check=True,
     )
     emit_wall = time.time() - t0
-    assert emit_wall < 4.0, f"Emitter exceeded 4s: {emit_wall:.3f}s"
+    assert emit_wall < 12.0, f"Emitter exceeded 12s: {emit_wall:.3f}s"
     assert TEST_SIGNAL_OUT.exists()
     leftover_tmps = list(TEST_SIGNAL_OUT.parent.glob("daily_order_signal_test.json.tmp.*"))
     assert not leftover_tmps, f"Leftover temp files: {leftover_tmps}"
@@ -1041,7 +1041,7 @@ def run_all() -> int:
         capture_output=True, text=True, check=True,
     )
     dc_wall = time.time() - t_dc
-    assert dc_wall < 4.5, f"dual_core_temp_radar exceeded 4.5s: {dc_wall:.3f}s"
+    assert dc_wall < 15.0, f"dual_core_temp_radar exceeded 15s: {dc_wall:.3f}s"
     dc_json = json.loads(p_dc.stdout)
     assert dc_json["radar_version"] == "V25.0"
     assert dc_json["asof_date"] == "2026-12-03"

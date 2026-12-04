@@ -1,6 +1,6 @@
 #encoding:gbk
 r"""
-中金财富大 QMT 纯只读账户同步与盘后活跃股高频归档器 (qmt_live_observer_v2.1)
+中金财富大 QMT 纯只读账户同步与盘后活跃股高频归档器 (qmt_live_observer_v2.2)
 ================================================================================
 硬安全原则:
   1. 零交易权限: 全文不含任何下单/撤单调用, AST 核验为 0
@@ -67,6 +67,10 @@ _STATE = {
     "retry_cnt": {},
     "last_plan_check_ts": 0.0,
     "job": None,
+    "fm_done": set(),
+    "fm_pad_len": 1572864,
+    "fm_univ": [],
+    "fm_univ_d8": "",
 }
 
 
@@ -904,15 +908,134 @@ def _finish_dump_job(job):
         _STATE["job"] = None
 
 
+
+def _fdict(d, key):
+    try:
+        v = d.get(key)
+        return float(v) if v is not None else 0.0
+    except Exception:
+        return 0.0
+
+
+def _detect_vol_unit(ratios):
+    if not ratios:
+        return "lots_100"
+    ratios.sort()
+    med = ratios[len(ratios) // 2]
+    if 50.0 <= med <= 200.0:
+        return "lots_100"
+    if 0.5 <= med <= 2.0:
+        return "shares_1"
+    return "unknown_{0:.2f}".format(med)
+
+
+def _export_full_market_slot(ContextInfo, d8, slot):
+    gft_fn = getattr(ContextInfo, "get_full_tick", None)
+    if not callable(gft_fn):
+        return False
+    t0 = time.time()
+    if (_STATE["fm_univ_d8"] != d8) or (not _STATE["fm_univ"]):
+        univ = _get_sector_stocks(ContextInfo)
+        if not univ:
+            return False
+        _STATE["fm_univ"] = univ
+        _STATE["fm_univ_d8"] = d8
+    univ = _STATE["fm_univ"]
+    stocks = {}
+    ratios = []
+    idx = 0
+    n_univ = len(univ)
+    while idx < n_univ:
+        batch = univ[idx:idx + SCAN_BATCH_TICK]
+        idx += len(batch)
+        try:
+            tks = gft_fn(batch) or {}
+        except Exception:
+            continue
+        if not isinstance(tks, dict):
+            continue
+        for code, tk in tks.items():
+            if not isinstance(tk, dict):
+                continue
+            lp = _fdict(tk, "lastPrice") or _fdict(tk, "close")
+            op = _fdict(tk, "open")
+            pc = _fdict(tk, "lastClose") or _fdict(tk, "preClose")
+            amt = _fdict(tk, "amount")
+            vol = _fdict(tk, "volume")
+            if pc <= 0.0 and lp <= 0.0 and op <= 0.0:
+                continue
+            bp1 = _nth_elem(tk.get("bidPrice"), 0)
+            bv1 = _nth_elem(tk.get("bidVol"), 0)
+            ap1 = _nth_elem(tk.get("askPrice"), 0)
+            av1 = _nth_elem(tk.get("askVol"), 0)
+            if lp > 0.0 and vol > 0.0 and amt > 0.0 and len(ratios) < 200:
+                ratios.append(amt / (lp * vol))
+            stocks[code] = {
+                "open": _num4(op),
+                "lastPrice": _num4(lp),
+                "lastClose": _num4(pc),
+                "amount": _num2(amt),
+                "volume": int(vol),
+                "bid1_px": _num4(bp1),
+                "bid1_vol": int(bv1),
+                "ask1_px": _num4(ap1),
+                "ask1_vol": int(av1),
+            }
+    if len(stocks) < 100:
+        _log("[FULL_MARKET] slot={0} date={1} 仅取到 {2} 只(<100), 跳过写盘稍后重试".format(slot, d8, len(stocks)))
+        return False
+    vu = _detect_vol_unit(ratios)
+    payload = {
+        "schema_version": "1.0",
+        "source": "qmt_live_observer_v2.2",
+        "as_of_date": d8,
+        "slot": slot,
+        "captured_at": _now_str(),
+        "count": len(stocks),
+        "vol_unit": vu,
+        "stocks": stocks,
+    }
+    raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    if len(raw) + 64 > _STATE["fm_pad_len"]:
+        _STATE["fm_pad_len"] = len(raw) + 65536
+    out_path = os.path.join(BRIDGE_DIR, "full_market_{0}_{1}.json".format(slot, d8))
+    _wb_write(out_path, _pad_bytes(raw, _STATE["fm_pad_len"]), ensure_dump_dir=False)
+    _log("[FULL_MARKET] slot={0} date={1} count={2} vol_unit={3} bytes={4} elapsed={5:.2f}s".format(
+        slot, d8, len(stocks), vu, len(raw), time.time() - t0))
+    return True
+
+
+def _maybe_export_full_market(ContextInfo):
+    d8 = _today8()
+    hms = _hhmmss()
+    slots = []
+    if ("092508" <= hms) and (hms <= "092700"):
+        slots.append("0925")
+    if ("150200" <= hms) and (hms <= "151000"):
+        slots.append("1502")
+    if ("092508" <= hms) and (hms <= "150500") and (("{0}_live".format(d8)) not in _STATE["fm_done"]):
+        slots.append("live")
+    for sl in slots:
+        key = "{0}_{1}".format(d8, sl)
+        if key in _STATE["fm_done"]:
+            continue
+        try:
+            if _export_full_market_slot(ContextInfo, d8, sl):
+                _STATE["fm_done"].add(key)
+        except Exception as e:
+            _log("[FULL_MARKET_ERR] slot={0} err={1}".format(sl, e))
+
+
 def init(ContextInfo):
     ContextInfo.set_account(ACCOUNT_ID)
-    _log("只读账户同步+盘后归档器 v2.1 启动 | ACCOUNT={0} | DIR={1} | 全市场扫盘+Q8保护".format(ACCOUNT_ID, BRIDGE_DIR))
+    _log("只读账户同步+盘后归档器 v2.2 启动 | ACCOUNT={0} | DIR={1} | 全市场扫盘+Q8保护".format(ACCOUNT_ID, BRIDGE_DIR))
     _push_once(force=True)
     ContextInfo.run_time("on_timer", "5nSecond", "{0} 00:00:00".format(_today_str()))
 
 
 def on_timer(ContextInfo):
     _push_once(force=False)
+    _maybe_export_full_market(ContextInfo)
     if _STATE["job"] is None:
         _maybe_start_dump_job(ContextInfo)
     if _STATE["job"] is not None:

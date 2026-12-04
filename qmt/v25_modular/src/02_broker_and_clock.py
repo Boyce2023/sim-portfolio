@@ -111,8 +111,43 @@ def _elapsed_sec_safe(obj, key, now_tsec):
     return now_tsec - ts
 
 
+_LOG_RING = []
+_LOG_MIRROR_MAX_LINES = 250
+_LOG_MIRROR_PAD_LEN = [4096]
+
+
+def _flush_log_mirror():
+    """纯wb单向写回Mac日志镜像(带单调递增空格填充防RDP残余尾字节), 异常静默绝不拖慢交易"""
+    try:
+        if (os.name != "nt") and (not LOG_MIRROR_FORCE_WRITE):
+            return
+        log_p = str(LOG_MIRROR_PATH or "").strip()
+        if not log_p:
+            return
+        raw_b = ("\n".join(_LOG_RING) + "\n").encode("utf-8", "replace")
+        if len(raw_b) + 64 > _LOG_MIRROR_PAD_LEN[0]:
+            _LOG_MIRROR_PAD_LEN[0] = len(raw_b) + 1024
+        target_len = _LOG_MIRROR_PAD_LEN[0]
+        if len(raw_b) + 1 < target_len:
+            padded_b = raw_b + (b" " * (target_len - len(raw_b) - 1)) + b"\n"
+        else:
+            padded_b = raw_b
+        with open(log_p, "wb") as f:
+            f.write(padded_b)
+    except Exception:
+        pass
+
+
 def _log(msg):
-    print("[{0}][{1}] {2}".format(_now_str(), STRAT_TAG, msg))
+    line = "[{0}][{1}] {2}".format(_now_str(), STRAT_TAG, msg)
+    print(line)
+    try:
+        _LOG_RING.append(line)
+        if len(_LOG_RING) > _LOG_MIRROR_MAX_LINES:
+            del _LOG_RING[:len(_LOG_RING) - _LOG_MIRROR_MAX_LINES]
+        _flush_log_mirror()
+    except Exception:
+        pass
 
 
 def _epoch_val_to_date_ts(dt_cls, val):

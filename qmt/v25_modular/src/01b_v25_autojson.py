@@ -8,7 +8,7 @@ MODULE 01b: V25.0 AutoJSON 自动读单桥接与 6 重铁锁校验层
 import json
 import os
 
-BRIDGE_DIR = r"\\tsclient\qmt_bridge"
+BRIDGE_DIR = r"C:\qmt_state"
 AUTO_JSON_STATE_PATH = ""
 
 SYSTEM_VERSION = "S4.0"
