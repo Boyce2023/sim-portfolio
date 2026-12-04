@@ -210,6 +210,8 @@ def _eval_core1_5board(
 ) -> dict[str, Any]:
     """Core 1: 独立五板（深市避函）（游资连板生态）."""
     sub = df[df["mkt"].isin(["SH10", "SZ10"])].copy()
+    c5_codes = sub.loc[(sub["date"] >= "2026-01-01") & (sub["streak"] >= 5) & (~sub["is_st"]), "code6"].unique()
+    sub = sub[sub["code6"].isin(c5_codes)]
     trades: list[dict[str, Any]] = []
     live_new: list[dict[str, Any]] = []
     live_hold: list[dict[str, Any]] = []
@@ -884,6 +886,8 @@ def _eval_core2_20cm_l5(
 
     is_20 = df["code6"].astype(str).str[:3].isin(["300", "301", "688", "689"])
     sub = df[is_20 & (~df["is_st"])].copy()
+    c20_codes = sub.loc[(sub["date"] >= "2026-01-01") & (sub["is_zt"]) & (sub["listed_days"] >= 10), "code6"].unique()
+    sub = sub[sub["code6"].isin(c20_codes)]
 
     # Pass 1: Identify all 2026 P1+P2 historical candidates (sd < asof_date) AND all asof_date inst>0 ZT items
     hist_candidates: list[dict[str, Any]] = []

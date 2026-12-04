@@ -393,7 +393,7 @@ def _format_v23_8strategy_overview(
         sw0 = f",甜区+{phd[0]['sweet_bonus']}升S" if phd[0].get("sweet_bonus", 0) > 0 else ""
         shd_s = f"过线{len(phd)}只，首名{phd[0]['code']} {phd[0]['name']}({phd[0]['sc_base']}分{sw0})"
     else:
-        shd_s = f"无过线(候选{len(hd_eval)}只" + (f",V23.1排雷{hd_veto_v231}只)" if hd_veto_v231 else ")")
+        shd_s = f"无过线(候选{len(hd_eval)}只" + (f",V23.1风控过滤{hd_veto_v231}只)" if hd_veto_v231 else ")")
     five_s = _extract_five_board_summary(five_txt)
 
     idx = fg_res.get("index_stats") or {}
@@ -634,7 +634,7 @@ def main():
                 if r.get("s_prior_wk", 0.0) < (38.0 if is_mon else 45.0):
                     why.append("题材分不足")
                 if not r["gate_ok"]:
-                    why.append("门禁否决")
+                    why.append("规则否决")
                 if r["d2_is_yizi"]:
                     why.append("一字不可买")
                 if r["o_pct"] <= -0.90:
@@ -667,7 +667,7 @@ def main():
 
     # === [3] 高标全池打分榜 ===
     cold40_note = f" | 冷市(<40家)剔除降分={det['yest_10cm_zt']}家" if det["yest_10cm_zt"] < 40 else ""
-    print(f"\n=== [3] 高标 全池打分榜 (基准日={dhd_str} | 今日共{len(hd_eval)}只 | V5.1+冷市降噪+V23.1双排雷&甜区+6升S 门槛88分/S档96分{cold40_note}) ===")
+    print(f"\n=== [3] 高标 全池打分榜 (基准日={dhd_str} | 今日共{len(hd_eval)}只 | V5.1+冷市降噪+V23.1双风控过滤&甜区+6升S 门槛88分/S档96分{cold40_note}) ===")
     for i, r in enumerate(hd_eval, 1):
         veto_str = "；".join(r["veto_reasons"]) if r["is_vetoed"] else "无否决"
         gto_hd = classify_gto_hand('s_high', r['sc_base'], bool(r['passed_base']), veto_str, is_yizi=bool(r.get('is_yizi', False)))['short']
@@ -687,7 +687,7 @@ def main():
     print(f"\n=== [4] 二进三 全池打分榜 (基准日={d23_str} | 缓存={v23_tag} | 今日共{len(e23_eval)}只 | 底分60·标准90分·满96高胜率提醒{cold45_note}) ===")
     for i, r in enumerate(e23_eval, 1):
         tier_s = "★满96高严" if r["passed_strict96"] else ("✅标准过线" if r["passed_std90"] else "⛔未过线")
-        veto_s = "；".join(r["veto_reasons"]) if r["veto_reasons"] else "门禁全过"
+        veto_s = "；".join(r["veto_reasons"]) if r["veto_reasons"] else "规则全过"
         d23_s = f"(含冷市配对{r['delta_23']:+d})" if r.get("delta_23", 0) else ""
         gto_23 = classify_gto_hand('s_2to3', r['score'], bool(r.get('passed_std90', False)), veto_s, is_yizi=bool(r.get('is_yizi', False)))['short']
         print(f"{i:02d}|{r['code']}|{r['name']}|{r['ths_tag']}|{r['plate'][:6]}(sz={r['plate_sz']})|V22得分{r['score']:3d}{d23_s}|{gto_23}|今开{r['open_pct']*100:+.2f}%|现{r['cur_pct']*100:+.2f}%|{tier_s}|{veto_s}|{r['breakdown_str']}")
@@ -699,7 +699,7 @@ def main():
     f08_note = f" | 09:25 20cm一字={meta20['f1_mkt20_0925_zt']}家(F08={meta20['f08_pen']:+d})" if not args.premarket else ""
     print(f"\n=== [5] 20cm错杀 (s_20cm_deepopen) 全池打分榜 (基准日={d20_str}{halt20_note} | V23.2 stack_c50_avg纯排序 + S_20cm_Theme>=80入二梯队 · 观察76~79{f08_note}) ===")
     for i, r in enumerate(c20_v22_eval, 1):
-        veto_20 = "；".join(r["veto_reasons"]) if r["veto_reasons"] else "门禁全过"
+        veto_20 = "；".join(r["veto_reasons"]) if r["veto_reasons"] else "规则全过"
         sc_gate = int(r.get("score_thm_gate", r["score"]))
         gto_20 = classify_gto_hand('s_20cm_deepopen', sc_gate, bool(r.get('passed_v22', False)), veto_20, is_yizi=bool(r.get('is_yizi', False)), thr_override=80.0)['short']
         op20_s = f"{r['open_pct']*100:+.2f}%" if r["is_live"] else "待09:25"
@@ -746,12 +746,12 @@ def main():
     print(f"\n=== [唯一现役生产脚本路径清单 (S15 · {SYSTEM_VERSION} Full)] ===")
     print("  - V25.0 总控决策 : sim-portfolio/scripts/fast_v22_shadow_today.py (V23.1_Full_PureV21_P2_SJ114_E4_Pos5 | --strict / --hold / --self-test)")
     print("  - V25.0 题材核   : sim-portfolio/scripts/theme_engine_v1_pit.py (PIT零前视镜共用题材核 + 11/11后SW2快讯桥接)")
-    print("  - RD049 五档红绿灯: sim-portfolio/scripts/fast_rd049_regime_today.py (L1..L5 微观+指数物理门禁)")
+    print("  - RD049 五档红绿灯: sim-portfolio/scripts/fast_rd049_regime_today.py (L1..L5 微观+指数物理规则)")
     print("  - [1] 一进二 V20  : sim-portfolio/scripts/fast_1to2_today.py (含跨板 fb20_cln>=2 扣25分)")
     print("  - [2] 三进四 V23.2: sim-portfolio/scripts/fast_3to4_today.py (live_3to4_v40_engine.py + P2 pos750 + V23.2二次炸板/risk7护利 | 已剔除m4四因子黑名单)")
-    print("  - [3] 高标  V23.1 : sim-portfolio/scripts/fast_high_dragon_today.py (双排雷[美股<-3%/初期D1至D3] + 甜区(4%,22%]>=88时+6升S)")
+    print("  - [3] 高标  V23.1 : sim-portfolio/scripts/fast_high_dragon_today.py (双风控过滤[美股<-3%/初期D1至D3] + 甜区(4%,22%]>=88时+6升S)")
     print("  - [4] 二进三 V23.2: sim-portfolio/scripts/fast_2to3_today.py (冷市<45配对 + V23.2未封10:30/午后破VWAP + 13:45护利)")
-    print("  - [5] 20cm错杀 V23.2: sim-portfolio/scripts/fast_20cm_deepopen_today.py (S_20cm_Theme>=80门禁 + 纯base排序 | 76~79观察 | 四分支+V23.2>=13:15峰值>=+8%回撤3.5pp破VWAP锁盈)")
+    print("  - [5] 20cm错杀 V23.2: sim-portfolio/scripts/fast_20cm_deepopen_today.py (S_20cm_Theme>=80规则 + 纯base排序 | 76~79观察 | 四分支+V23.2>=13:15峰值>=+8%回撤3.5pp破VWAP锁盈)")
     print("  - [6] 四进五 V22  : sim-portfolio/scripts/fast_4to5_today.py (RD048 SJ114 + E4_DtDefer | 门槛114硬锁>=110 | Pos5补位)")
     print("  - [独立五板]       : sim-portfolio/scripts/fast_five_board_today.py (连板次日<=+5.5%硬门 + 95%异动止盈线)")
     print("  - [7] 反攻  V23.1 : sim-portfolio/scripts/fast_fangong_today.py (T0_TAPE + M4_PureTape_Integer+S_Fangong_Theme Top3等权 | 冲突让路)")

@@ -18,7 +18,7 @@ for fn,sym in BM.items():
         s=s.rename(columns={'Adj Close':'adj_close'}); s.columns=[c.lower().replace(' ','_') for c in s.columns]
         if 'adj_close' not in s.columns: s['adj_close']=s['close']
         # ⛔2026-09-16: 收盘后数小时内 yfinance 给的当日bar是半截的, open/high/low/volume 有值而 close 是 NaN。
-        #   不过滤就照样落盘, 还因日期最大成了"末日" —— DIA/IWM/QQQ/SPY 四条核心基准的 09-15 全是这种空行,
+        #   不过滤就照样写入, 还因日期最大成了"末日" —— DIA/IWM/QQQ/SPY 四条核心基准的 09-15 全是这种空行,
         #   而下面的断言只比日期不比值, 于是"SPY 末日 09-15"是假的。SPY 是一切超额计算的分母,
         #   这一行空值会让所有"超额"静默偏掉半个百分点, 且下游取价时只会安静地回退到 09-14。
         s=s[s['close'].notna()]

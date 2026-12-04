@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Build PIT backtest-ready parquet (all ZSXQ text + OCR + AI overrides) & export text reports to MD."""
+"""Build exact zero-duplicate PIT backtest parquet from zsxq_daily_posts/*.jsonl + ocr_raw + ai_refined."""
 import bisect, csv, json, re, time
 from pathlib import Path
 import pyarrow as pa, pyarrow.parquet as pq
 
 SIM = Path("/Users/huaichuaibeimeng/claude-projects/sim-portfolio")
-DAILY_MD = SIM / "backtests_astock/v3_long_term_strategy/_live_cache/zsxq_daily_md"
+DAILY_POSTS = SIM / "backtests_astock/v3_long_term_strategy/_live_cache/zsxq_daily_posts"
 MEDIA_DIR = SIM / "data/cold_data/zsxq_media"
 OCR_DIR, AI_DIR, REP_DIR = MEDIA_DIR / "ocr_raw", MEDIA_DIR / "ai_refined", MEDIA_DIR / "reports_md"
 OUT_PQ = MEDIA_DIR / "zsxq_pit_backtest.parquet"
@@ -18,7 +18,6 @@ CAT_RULES = [
     ("政策宏观", r"政策|央行|财政|发改委|工信部|美联储|关税|NSA|国务院|补贴|电价"),
     ("盘面复盘", r"涨停|连板|龙虎榜|复盘|竞价|炸板|成交额|北向|ETF|异动"),
 ]
-STOP_NAMES = {"中国石油", "建设银行", "中国银行", "农业银行", "工商银行", "交通银行"}
 
 
 def load_calendar() -> list[str]:
@@ -38,7 +37,7 @@ def load_name_map() -> tuple[dict[str, str], set[str]]:
 
 
 def extract_tickers(text: str, name_map: dict[str, str], name_set: set[str]) -> dict[str, str]:
-    s = text[:4000]
+    s = text[:5000]
     n = len(s)
     found: dict[str, str] = {}
     for L in (4, 3):
@@ -63,6 +62,20 @@ def map_pit_date(parsed_time: str, cal: list[str]) -> tuple[str, str]:
     return ("POST_CLOSE" if is_td else "NON_TRADE_DAY"), (cal[nxt_i] if nxt_i < len(cal) else d)
 
 
+def is_messy_ocr(txt: str) -> bool:
+    if len(txt) < 60:
+        return False
+    lines = [l.strip() for l in txt.splitlines() if l.strip()]
+    n = len(lines)
+    if n < 8:
+        return False
+    avg_len = sum(len(l) for l in lines) / n
+    short6 = sum(1 for l in lines if len(l) <= 6) / n
+    one_ch = sum(1 for l in lines if len(l) <= 2) / n
+    num_only = sum(1 for l in lines if re.fullmatch(r"[\d\.\-\+%亿万元倍,，/]+", l)) / n
+    return (num_only >= 0.20 and n >= 12) or (short6 >= 0.60 and avg_len <= 8.5 and n >= 15) or (one_ch >= 0.30 and n >= 12)
+
+
 def build() -> None:
     t0 = time.monotonic()
     cal = load_calendar()
@@ -71,40 +84,51 @@ def build() -> None:
     for fp in sorted(OCR_DIR.glob("*.jsonl")):
         for ln in fp.read_text(encoding="utf-8", errors="ignore").splitlines():
             if not ln.strip(): continue
-            o = json.loads(ln)
+            try:
+                o = json.loads(ln)
+            except Exception:
+                continue
             if o.get("status") == "OK":
                 ocr_by_h.setdefault(str(o["topic_hash"]), []).append(o)
+    for lst in ocr_by_h.values():
+        lst.sort(key=lambda x: int(x.get("img_idx") or 0))
     ai_by_h: dict[str, dict] = {}
     if AI_DIR.exists():
         for fp in sorted(AI_DIR.glob("*.jsonl")):
             for ln in fp.read_text(encoding="utf-8", errors="ignore").splitlines():
                 if not ln.strip(): continue
-                o = json.loads(ln)
+                try:
+                    o = json.loads(ln)
+                except Exception:
+                    continue
                 if o.get("topic_hash"): ai_by_h[str(o["topic_hash"])] = o
 
-    rows, rep_exported = [], 0
-    for mdp in sorted(DAILY_MD.glob("20*.md")):
-        txt = mdp.read_text(encoding="utf-8", errors="ignore")
-        for blk in re.split(r"\n(?=## \d+\. )", txt)[1:]:
-            lines = blk.splitlines()
-            m = re.match(r"## \d+\.\s+(\d{4}-\d{2}-\d{2} \d{2}:\d{2})\s+\|\s+([^|\n]+)", lines[0])
-            if not m: continue
-            pt, author = m.group(1), m.group(2).strip()
-            body = "\n".join(l for l in lines[1:] if l.strip() != "---").strip()
-            hm = re.search(r"`([0-9a-f]{12,20})`", lines[0])
-            th = hm.group(1) if hm else f"{pt}_{abs(hash(body[:80])) & 0xffffffff:08x}"
+    rows, seen_h, rep_exported, matched_ocr = [], set(), 0, 0
+    for jp in sorted(DAILY_POSTS.glob("20*.jsonl")):
+        for ln in jp.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if not ln.strip(): continue
+            try:
+                rec = json.loads(ln)
+            except Exception:
+                continue
+            th = str(rec.get("topic_hash") or "").strip()
+            pt = str(rec.get("parsed_time") or "").strip()
+            if not th or len(pt) < 16 or th in seen_h: continue
+            seen_h.add(th)
+            author = str(rec.get("author") or "未知").strip()
+            body = str(rec.get("text") or "").strip()
+            fnames = rec.get("file_names") or []
             ocrs = ocr_by_h.pop(th, [])
+            if ocrs: matched_ocr += 1
             ocr_txt = "\n\n".join(x.get("ocr_text") or "" for x in ocrs if x.get("ocr_text")).strip()
-            full = f"{body}\n{ocr_txt}".strip()
             ai = ai_by_h.get(th) or {}
+            clean_txt = str(ai.get("clean_text") or "").strip()
+            full = f"{body}\n{clean_txt or ocr_txt}".strip()
             cat = ai.get("category") or next((c for c, rx in CAT_RULES if re.search(rx, full)), "一般快讯")
             sent = ai.get("sentiment") or ("risk_alert" if cat == "避雷风险" else ("bullish" if re.search(r"涨价|缺货|大单|放量|强call|增持|买入|突破|超预期", full) else "neutral"))
-            found = extract_tickers(full, name_map, name_set)
+            found = extract_tickers(f"{body}\n{ocr_txt}\n{clean_txt}", name_map, name_set)
             sb, eff_d = map_pit_date(pt, cal)
-            tall_or_dense = any((x.get("h") or 0) >= 1400 for x in ocrs) or len(ocr_txt) >= 350
-            short_lines = sum(1 for l in ocr_txt.splitlines() if 0 < len(l.strip()) <= 8)
-            messy_ocr = bool(ocr_txt) and len(ocr_txt) >= 180 and (short_lines / max(1, len(ocr_txt.splitlines())) >= 0.45)
-            needs_ai = bool(ocr_txt) and (tall_or_dense or messy_ocr) and (cat in ("研报纪要", "避雷风险", "涨价缺货", "订单催化") or len(ocr_txt) >= 500)
+            needs_ai = is_messy_ocr(ocr_txt)
             is_rep = (len(body) >= 600 and cat in ("研报纪要", "涨价缺货", "订单催化", "政策宏观"))
             if is_rep:
                 rdir = REP_DIR / pt[:7]
@@ -117,41 +141,42 @@ def build() -> None:
             rows.append({
                 "topic_hash": th, "date": pt[:10], "parsed_time": pt, "session_bucket": sb,
                 "next_open_trade_date": eff_d, "author": author, "has_image": bool(ocrs),
-                "orig_len": len(body), "ocr_chars": len(ocr_txt), "category": cat, "sentiment": sent,
+                "img_count": len(ocrs), "file_names": ",".join(fnames), "orig_len": len(body),
+                "ocr_chars": len(ocr_txt), "category": cat, "sentiment": sent,
                 "tickers": ",".join(sorted(found)), "ticker_names": ",".join(found[k] for k in sorted(found)),
                 "needs_ai_refine": needs_ai, "ai_refined": bool(ai), "is_text_report": is_rep,
-                "orig_text": body[:4000], "ocr_text": ocr_txt[:6000], "clean_text": (ai.get("clean_text") or "")[:6000],
+                "orig_text": body[:4000], "ocr_text": ocr_txt[:6000], "clean_text": clean_txt[:6000],
             })
-    # Also include OCR posts whose hash wasn't matched in daily_md header
+    unmatched_ocr = len(ocr_by_h)
     for th, ocrs in ocr_by_h.items():
         pt = str(ocrs[0].get("parsed_time") or "")
-        if len(pt) < 16: continue
+        if len(pt) < 16 or th in seen_h: continue
+        seen_h.add(th)
         ocr_txt = "\n\n".join(x.get("ocr_text") or "" for x in ocrs if x.get("ocr_text")).strip()
         head = str(ocrs[0].get("text_head") or "")
-        full = f"{head}\n{ocr_txt}".strip()
         ai = ai_by_h.get(th) or {}
+        clean_txt = str(ai.get("clean_text") or "").strip()
+        full = f"{head}\n{clean_txt or ocr_txt}".strip()
         cat = ai.get("category") or next((c for c, rx in CAT_RULES if re.search(rx, full)), "一般快讯")
         sent = ai.get("sentiment") or ("risk_alert" if cat == "避雷风险" else ("bullish" if re.search(r"涨价|缺货|大单|放量|强call|增持|买入|突破|超预期", full) else "neutral"))
-        found = extract_tickers(full, name_map, name_set)
+        found = extract_tickers(f"{head}\n{ocr_txt}\n{clean_txt}", name_map, name_set)
         sb, eff_d = map_pit_date(pt, cal)
-        tall_or_dense = any((x.get("h") or 0) >= 1400 for x in ocrs) or len(ocr_txt) >= 350
-        short_lines = sum(1 for l in ocr_txt.splitlines() if 0 < len(l.strip()) <= 8)
-        messy_ocr = bool(ocr_txt) and len(ocr_txt) >= 180 and (short_lines / max(1, len(ocr_txt.splitlines())) >= 0.45)
-        needs_ai = bool(ocr_txt) and (tall_or_dense or messy_ocr) and (cat in ("研报纪要", "避雷风险", "涨价缺货", "订单催化") or len(ocr_txt) >= 500)
         rows.append({
             "topic_hash": th, "date": pt[:10], "parsed_time": pt, "session_bucket": sb,
             "next_open_trade_date": eff_d, "author": str(ocrs[0].get("author") or ""), "has_image": True,
-            "orig_len": len(head), "ocr_chars": len(ocr_txt), "category": cat, "sentiment": sent,
+            "img_count": len(ocrs), "file_names": "", "orig_len": len(head),
+            "ocr_chars": len(ocr_txt), "category": cat, "sentiment": sent,
             "tickers": ",".join(sorted(found)), "ticker_names": ",".join(found[k] for k in sorted(found)),
-            "needs_ai_refine": needs_ai, "ai_refined": bool(ai), "is_text_report": False,
-            "orig_text": head[:1000], "ocr_text": ocr_txt[:6000], "clean_text": (ai.get("clean_text") or "")[:6000],
+            "needs_ai_refine": is_messy_ocr(ocr_txt), "ai_refined": bool(ai), "is_text_report": False,
+            "orig_text": head[:1000], "ocr_text": ocr_txt[:6000], "clean_text": clean_txt[:6000],
         })
     tbl = pa.Table.from_pylist(rows)
     pq.write_table(tbl, OUT_PQ, compression="zstd")
     n_img = sum(1 for r in rows if r["has_image"])
-    n_ai = sum(1 for r in rows if r["needs_ai_refine"])
+    n_ai = sum(1 for r in rows if r["ai_refined"])
+    n_need = sum(1 for r in rows if r["needs_ai_refine"])
     n_tk = sum(1 for r in rows if r["tickers"])
-    print(f"[PIT_BUILD_OK] rows={len(rows)} img_rows={n_img} with_tickers={n_tk} needs_ai_refine={n_ai} new_reports_md={rep_exported} size={OUT_PQ.stat().st_size/1024/1024:.2f}MB elapsed={time.monotonic()-t0:.1f}s", flush=True)
+    print(f"[PIT_BUILD_OK] rows={len(rows)} img_posts={n_img} matched_ocr={matched_ocr} unmatched_ocr={unmatched_ocr} ai_refined={n_ai}/{n_need} with_tickers={n_tk} new_reports_md={rep_exported} size={OUT_PQ.stat().st_size/1024/1024:.2f}MB elapsed={time.monotonic()-t0:.1f}s", flush=True)
 
 
 if __name__ == "__main__":

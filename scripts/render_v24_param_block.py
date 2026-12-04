@@ -1,8 +1,8 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
-"""Deterministic one-shot L24-L70 parameter block renderer for v24_bigqmt_bundled_executor.py.
-Guarantees exact L24-L70 coverage (incl. DRY_RUN, ACCOUNT_ID, TRADE_DATE), zero missing lines,
-automatic filtering of V25-only V23.2 sell keys, and ast.parse validation.
+"""Deterministic one-shot daily parameter block renderer for S4.0 (s4_bigqmt_autojson_executor.py) & V24 (L24-L70).
+Guarantees exact line-range coverage (incl. DRY_RUN, AUTO_JSON_ENABLED, ACCOUNT_ID, TRADE_DATE, V23.2 sell fields),
+zero missing lines, ast.parse + GBK validation, and strict unknown-key rejection.
 """
 import argparse
 import ast
@@ -14,11 +14,13 @@ import sys
 
 assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance forbidden"
 
-V24_PATH = Path(__file__).resolve().parent.parent / "qmt/v24_modular/dist/v24_bigqmt_bundled_executor.py"
-START_LINE = 24  # 1-indexed inclusive
-END_LINE = 70    # 1-indexed inclusive
+SIM_DIR = Path(__file__).resolve().parent.parent
+V24_PATH = SIM_DIR / "qmt/v24_modular/dist/v24_bigqmt_bundled_executor.py"
+S4_PATH = SIM_DIR / "qmt/v25_modular/dist/s4_bigqmt_autojson_executor.py"
+START_LINE = 24  # 1-indexed inclusive (v24)
+END_LINE = 70    # 1-indexed inclusive (v24)
 
-# Keys exclusive to v25 (V23.2 intraday sell deepening & AutoJSON header); v24 L24-L70 ignores them safely.
+# Keys exclusive to v25/S4 (V23.2 intraday sell deepening & AutoJSON header); v24 L24-L70 ignores them safely.
 V25_ONLY_SELL_KEYS = frozenset({
     "SELL_V232_3TO4_ENABLED",
     "SELL_3TO4_RISK7_CNT",
@@ -44,7 +46,28 @@ V25_IGNORED_KEYS = V25_ONLY_SELL_KEYS | frozenset({
 })
 
 
-def _normalize_overrides(overrides: dict) -> dict:
+def get_s4_block_range() -> tuple[int, int]:
+    """Locate 1-indexed inclusive daily parameter block lines in s4_bigqmt_autojson_executor.py."""
+    raw_lines = S4_PATH.read_text(encoding="gb18030", errors="replace").splitlines()
+    start_idx = None
+    end_idx = None
+    for idx, ln in enumerate(raw_lines, 1):
+        if start_idx is None and ln.startswith("# ==================== 每日参数区"):
+            start_idx = idx
+        elif start_idx is not None and ln.startswith("# ================================================================================="):
+            end_idx = idx
+            break
+    if start_idx is None or end_idx is None:
+        raise RuntimeError(f"Could not locate S4 daily parameter block markers in {S4_PATH}")
+    return (start_idx, end_idx)
+
+
+def _normalize_overrides(
+    overrides: dict,
+    keep_v25: bool = False,
+    default_dry_run: bool = True,
+    force_auto_json_false: bool = False,
+) -> dict:
     if not isinstance(overrides, dict):
         raise TypeError("overrides must be a dict")
     is_emitter_payload = (
@@ -56,9 +79,11 @@ def _normalize_overrides(overrides: dict) -> dict:
     )
     if is_emitter_payload:
         flat = {
-            "DRY_RUN": bool(overrides.get("dry_run_l24", True)),
+            "DRY_RUN": bool(overrides.get("dry_run_l24", default_dry_run)),
             "ACCOUNT_ID": str(overrides.get("account_id") or "18890995"),
         }
+        if keep_v25:
+            flat["AUTO_JSON_ENABLED"] = False if force_auto_json_false else bool(overrides.get("AUTO_JSON_ENABLED", False))
         if overrides.get("trade_date"):
             flat["TRADE_DATE"] = str(overrides["trade_date"])
         if isinstance(overrides.get("buy"), dict):
@@ -67,15 +92,17 @@ def _normalize_overrides(overrides: dict) -> dict:
             flat.update(overrides["sell"])
     else:
         flat = dict(overrides)
+        if keep_v25 and force_auto_json_false:
+            flat["AUTO_JSON_ENABLED"] = False
+    if keep_v25:
+        return flat
     return {k: v for k, v in flat.items() if k not in V25_IGNORED_KEYS}
 
 
-def render_block(overrides: dict) -> str:
-    filtered = _normalize_overrides(overrides)
-    raw_lines = V24_PATH.read_text(encoding="gb18030", errors="replace").splitlines()
-    block_lines = raw_lines[START_LINE - 1 : END_LINE]
-    assert block_lines[0].startswith("# ===="), f"Unexpected L{START_LINE}: {block_lines[0]}"
-    assert block_lines[-1].startswith("# ===="), f"Unexpected L{END_LINE}: {block_lines[-1]}"
+def _render_lines(raw_lines: list[str], start_line: int, end_line: int, filtered: dict, target_label: str) -> str:
+    block_lines = raw_lines[start_line - 1 : end_line]
+    assert block_lines[0].startswith("# ===="), f"Unexpected {target_label} L{start_line}: {block_lines[0]}"
+    assert block_lines[-1].startswith("# ===="), f"Unexpected {target_label} L{end_line}: {block_lines[-1]}"
 
     applied = set()
     out_lines = []
@@ -98,18 +125,38 @@ def render_block(overrides: dict) -> str:
 
     unknown = set(filtered.keys()) - applied
     if unknown:
-        raise ValueError(f"Unknown v24 param keys not found in L{START_LINE}-L{END_LINE}: {sorted(unknown)}")
+        raise ValueError(f"Unknown {target_label} param keys not found in L{start_line}-L{end_line}: {sorted(unknown)}")
 
     rendered = "\n".join(out_lines)
     ast.parse(rendered)
-    assert len(out_lines) == (END_LINE - START_LINE + 1), "Line count mismatch!"
+    rendered.encode("gbk")
+    assert len(out_lines) == (end_line - start_line + 1), "Line count mismatch!"
     return rendered
 
 
+def render_s4_block(overrides: dict) -> str:
+    """Render full S4.0 top daily parameter block (incl. DRY_RUN=False, AUTO_JSON_ENABLED=False, V23.2 switches)."""
+    filtered = _normalize_overrides(overrides, keep_v25=True, default_dry_run=False, force_auto_json_false=True)
+    raw_lines = S4_PATH.read_text(encoding="gb18030", errors="replace").splitlines()
+    s_line, e_line = get_s4_block_range()
+    return _render_lines(raw_lines, s_line, e_line, filtered, "s4")
+
+
+def render_block(overrides: dict, target: str = "v24") -> str:
+    if target == "s4":
+        return render_s4_block(overrides)
+    if target != "v24":
+        raise ValueError(f"Unsupported target={target!r}")
+    filtered = _normalize_overrides(overrides, keep_v25=False, default_dry_run=True, force_auto_json_false=False)
+    raw_lines = V24_PATH.read_text(encoding="gb18030", errors="replace").splitlines()
+    return _render_lines(raw_lines, START_LINE, END_LINE, filtered, "v24")
+
+
 def main():
-    ap = argparse.ArgumentParser(description="Render exact L24-L70 v24 BigQMT param block (V23.2 compatible)")
+    ap = argparse.ArgumentParser(description="Render exact daily BigQMT param block (S4.0 or legacy V24 L24-L70)")
     ap.add_argument("--json", default="", help="JSON dict of param overrides or emitter signal payload")
     ap.add_argument("--json-file", default="", help="Path to emitter signal JSON or overrides JSON file")
+    ap.add_argument("--target", choices=("s4", "v24"), default="s4", help="Target executor block (default: s4)")
     ap.add_argument("--pbcopy", action="store_true", help="Also copy rendered block to macOS clipboard")
     args = ap.parse_args()
     if args.json_file:
@@ -125,10 +172,14 @@ def main():
                 raise
     else:
         ap.error("one of --json or --json-file is required")
-    rendered = render_block(ov)
+    rendered = render_block(ov, target=args.target)
     if args.pbcopy:
         subprocess.run(["pbcopy"], input=rendered.encode("utf-8"), check=True)
-    print(f"# [覆盖 v24 第 {START_LINE} 行至第 {END_LINE} 行 · 共 {END_LINE - START_LINE + 1} 行 · ast.parse PASS]")
+    if args.target == "s4":
+        s_ln, e_ln = get_s4_block_range()
+        print(f"# [覆盖 s4 第 {s_ln} 行至第 {e_ln} 行 · 共 {e_ln - s_ln + 1} 行 · ast.parse PASS]")
+    else:
+        print(f"# [覆盖 v24 第 {START_LINE} 行至第 {END_LINE} 行 · 共 {END_LINE - START_LINE + 1} 行 · ast.parse PASS]")
     print(rendered)
 
 

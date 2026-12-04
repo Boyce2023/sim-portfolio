@@ -7,7 +7,7 @@ fast_v22_shadow_today.py — 极简纯血版 V22.0 (Pure_V21_P2_SJ114_E4_Pos5) �
   1. 严格只读，零修改现役 V20.0（6 大策略）及 `[7.5] 影子 V21.0` 判断；
   2. 严禁 `import yfinance`（D12），腾讯直连走 `ProxyHandler({})`，SQLite 强制 `?mode=ro`；
   3. 完整整合 09:25:05 统一决策流：
-     - Base: V25.0 现役七策略底座（`20cm stack_c50_avg>=80` / `3to4 clean >=90 已剔除m4_4way_bl15` / `2to3 m2_pair_cold45_d15` / `high m1_causal_cold_drop40_t0` / `1to2` / `4to5` / `fangong`；`pry` 已于 2026-12-03 永久退役）
+     - Base: V25.0 现役七策略底子（`20cm stack_c50_avg>=80` / `3to4 clean >=90 已剔除m4_4way_bl15` / `2to3 m2_pair_cold45_d15` / `high m1_causal_cold_drop40_t0` / `1to2` / `4to5` / `fangong`；`pry` 已于 2026-12-03 永久退役）
      - Gate 1 (RD049): 五档灯色 `L1..L5`（L2/L3 +9 & af03==4，L4 +12 & af03==4，L1/L5 无附加分）
      - Module P2 (`pos750<0.50`): 三进四近 3 年 750 交易日价格分位 <0.50 豁免拦截
      - Pos5 (Empty Fill): 全 V21+P2 空仓（含无 Tier1/A档条件单预约占槽）时，用 `fast_4to5_today` (RD048 SJ114, 默认114, 代码级硬锁 >=110) 补位
@@ -251,7 +251,7 @@ def eval_pry_v22_gate(
     pry_dt_climax: float = 100.0,
 ) -> tuple[bool, str]:
     """
-    P2_R_OPT 超跌撬板门禁：
+    P2_R_OPT 超跌撬板规则：
       - 昨 10cm 涨停 >= 50：正常放行；
       - 昨 10cm 涨停 < 50 且全市场非 ST 跌停 >= 100：恐慌高潮挽救放行（94.1% 胜率窗口）；
       - 昨 10cm 涨停 < 50 且全市场跌停 < 100：冷市阴跌毒药拦截。
@@ -820,7 +820,7 @@ def _build_top3_cards(
             sb_hi = int(raw_item.get("sweet_bonus", 0) or 0)
             sh3_hi = raw_item.get("m1_pion_sh_3d")
             sh3_s = f",3日先锋占比{sh3_hi*100:.1f}%" if sh3_hi is not None else ""
-            theme_note = f"V23.1双排雷通过({raw_item.get('lifecycle_stage','')}{sh3_s}" + (f",命中甜区+{sb_hi}升S" if sb_hi > 0 else "") + ")"
+            theme_note = f"V23.1双风控过滤通过({raw_item.get('lifecycle_stage','')}{sh3_s}" + (f",命中甜区+{sb_hi}升S" if sb_hi > 0 else "") + ")"
 
         top3_cards.append({
             "rank": int(idx),
@@ -1035,7 +1035,7 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
             vetos.append("盘前待09:25")
         else:
             if op > 0.045: vetos.append("超涨")
-            if op < -0.065: vetos.append("核按钮")
+            if op < -0.065: vetos.append("深水低开")
             if is_yz_hd:
                 vetos.append("一字")
         us_drop_v = bool(r.get("us_drop_veto", False))
@@ -1062,7 +1062,7 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
         pass_s = (sc_s >= 88) and (not is_veto)
         if is_lv and (not bool(r.get("is_vetoed", False)) or us_drop_v or early_v):
             if (us_drop_v or early_v) and ((v51_raw - drop_pts) >= 88):
-                v22_diffs.append({"strategy": "high", "code": c6, "name": r.get("name", c6), "type": "V23.1高标双排雷", "v20_score": int(v51_raw - drop_pts), "shadow_score": -999, "reason": "；".join([v for v in vetos if "V23.1" in v])})
+                v22_diffs.append({"strategy": "high", "code": c6, "name": r.get("name", c6), "type": "V23.1高标双风控过滤", "v20_score": int(v51_raw - drop_pts), "shadow_score": -999, "reason": "；".join([v for v in vetos if "V23.1" in v])})
             elif sweet_bonus > 0 and sc_v21 < 96 <= sc_s:
                 sh3 = r.get("m1_pion_sh_3d")
                 sh3_t = f"{sh3*100:.1f}%" if sh3 is not None else "甜区"
@@ -1945,7 +1945,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="极简纯血版 V22.0 (Pure_V21_P2_SJ114_E4_Pos5) 实盘总引擎")
     ap.add_argument("--premarket", action="store_true", help="盘前备战模式")
     ap.add_argument("--strict", action="store_true", help="强校6大盘前缓存同日且禁止 used_ths_plate_fallback")
-    ap.add_argument("--dry-run", action="store_true", help="只打印与校验，不落盘影子台账")
+    ap.add_argument("--dry-run", action="store_true", help="只打印与校验，不写入保存影子台账")
     ap.add_argument("--json-only", action="store_true", help="仅输出机器可读 JSON")
     ap.add_argument("--refresh-cache", action="store_true", help="强制刷新因果模型与T-1特征缓存")
     ap.add_argument("--verify-parity", "--self-test", dest="verify_parity", action="store_true", help="执行 30日+2026 全部差异日零偏差历史对账与门槛硬锁单测")

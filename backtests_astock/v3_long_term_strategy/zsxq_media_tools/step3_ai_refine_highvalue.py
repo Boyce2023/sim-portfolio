@@ -10,7 +10,7 @@ IN_PQ = MEDIA_DIR / "zsxq_pit_backtest.parquet"
 AI_DIR = MEDIA_DIR / "ai_refined"
 REP_DIR = MEDIA_DIR / "reports_md"
 HEADLESS = "/Users/huaichuaibeimeng/.claude/nexus/scripts/claude-headless"
-AI_WORKERS, BATCH_SIZE = 3, 6
+AI_WORKERS, BATCH_SIZE = 16, 10
 
 PROMPT = """你是A股量化回测数据清洗专家。下面给出若干条知识星球高价值带图帖子的【原帖标题】与【原始OCR】（常有表格错行、多列打散或断句乱码）。
 硬要求：
@@ -48,7 +48,8 @@ def run_batch(batch: list[dict], lock: threading.Lock) -> int:
                            capture_output=True, text=True, timeout=180, cwd="/tmp")
         out = (p.stdout or "").strip()
         m = re.search(r"\[.*\]", out, re.S)
-        items = json.loads(m.group(0)) if m else []
+        raw_j = re.sub(r"\\(?![\"\\/bfnrtu])", r"\\\\", m.group(0)) if m else ""
+        items = json.loads(raw_j, strict=False) if raw_j else []
     except Exception as e:
         print(f"[AI_ERR] first={batch[0]['topic_hash']} err={str(e)[:120]}", flush=True)
         return 0
@@ -81,13 +82,42 @@ def run_batch(batch: list[dict], lock: threading.Lock) -> int:
     return saved
 
 
+def is_messy_ocr(txt: str) -> bool:
+    if len(txt) < 60: return False
+    lines = [l.strip() for l in txt.splitlines() if l.strip()]
+    n = len(lines)
+    if n < 8: return False
+    avg_len = sum(len(l) for l in lines) / n
+    short6 = sum(1 for l in lines if len(l) <= 6) / n
+    one_ch = sum(1 for l in lines if len(l) <= 2) / n
+    num_only = sum(1 for l in lines if re.fullmatch(r"[\d\.\-\+%亿万元倍,，/]+", l)) / n
+    return (num_only >= 0.20 and n >= 12) or (short6 >= 0.60 and avg_len <= 8.5 and n >= 15) or (one_ch >= 0.30 and n >= 12)
+
+
 def main() -> None:
-    if not IN_PQ.exists():
-        print("RUN step2_pit_backtest_builder.py FIRST", flush=True)
-        return
     done = load_done()
-    tbl = pq.read_table(IN_PQ, columns=["topic_hash", "date", "parsed_time", "next_open_trade_date", "tickers", "category", "sentiment", "needs_ai_refine", "orig_text", "ocr_text"])
-    rows = [r for r in tbl.to_pylist() if r["needs_ai_refine"] and r["topic_hash"] not in done]
+    ocr_dir = MEDIA_DIR / "ocr_raw"
+    grouped: dict[str, dict] = {}
+    for fp in sorted(ocr_dir.glob("*.jsonl"), reverse=True):
+        for ln in fp.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if not ln.strip(): continue
+            o = json.loads(ln)
+            th = str(o.get("topic_hash") or "")
+            if not th or th in done or o.get("status") != "OK": continue
+            g = grouped.setdefault(th, {
+                "topic_hash": th, "date": str(o.get("date") or ""),
+                "parsed_time": str(o.get("parsed_time") or ""),
+                "next_open_trade_date": str(o.get("date") or ""),
+                "tickers": "", "category": "一般快讯", "sentiment": "neutral",
+                "orig_text": str(o.get("text_head") or ""), "parts": [],
+            })
+            if o.get("ocr_text"): g["parts"].append(o["ocr_text"])
+    rows = []
+    for g in grouped.values():
+        txt = "\n\n".join(g.pop("parts")).strip()
+        if is_messy_ocr(txt):
+            g["ocr_text"] = txt
+            rows.append(g)
     rows.sort(key=lambda x: x["parsed_time"], reverse=True)
     max_n = int(sys.argv[1]) if len(sys.argv) > 1 else len(rows)
     rows = rows[:max_n]

@@ -250,7 +250,7 @@ def check():
     stale_dates = {k: v for k, v in dates.items() if v != ny_now().date()}
     if stale_dates:
         shown = ', '.join(f"{k}@{v}" for k, v in list(stale_dates.items())[:3])
-        return 'HOLIDAY', f"数据日期非美东今日({shown}), 属休市或日线未落盘, 不触发复核告警"
+        return 'HOLIDAY', f"数据日期非美东今日({shown}), 属休市或日线未更新, 不触发复核告警"
 
     dxy, dxc = d['DX-Y.NYB']
     gx, gxc = d['GDX']

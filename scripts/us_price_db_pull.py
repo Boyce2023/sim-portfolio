@@ -45,7 +45,7 @@ def _clean(s):
     s.columns=[c.lower().replace(' ','_') for c in s.columns]
     s.index.name='date'
     # ⛔2026-09-16: 收盘后数小时内 yfinance 给的当日日线是半截的——open/high/low/volume 都有值, 只有
-    #   close 与 adj_close 是 NaN。dropna(how='all') 删不掉它(它不是全空), 于是它被当作正常一行落盘,
+    #   close 与 adj_close 是 NaN。dropna(how='all') 删不掉它(它不是全空), 于是它被当作正常一行写入,
     #   还因为日期最大而成了"末日"; 增量下次只拉末日之后, 这行永远等不到重拉, NaN 就永久固化。
     #   实测后果: 09-14 全库 1392 只里 1291 只的 close 是空的。下游取价时它不报错也不叫,
     #   只是静默回退到上一个有值的交易日——research 的 NOW 近3月因此少算 9 个百分点。
@@ -108,7 +108,7 @@ if args.incremental:
             ov=o[o['close'].notna()] if 'close' in o.columns else o
             last=ov.index.max() if len(ov) else None
         # ⛔从末日往回 lookback 天重拉, 不是只拉末日之后。追加式写入最怕数据源事后改口(拆股还原、
-        #   幽灵bar撤回、半截bar补全), 只拉之后等于假定已落盘的行永远正确。concat 后 keep='last' 覆盖旧值。
+        #   幽灵bar撤回、半截bar补全), 只拉之后等于假定已写入的行永远正确。concat 后 keep='last' 覆盖旧值。
         start=(last-pd.Timedelta(days=args.lookback)).strftime('%Y-%m-%d') if last is not None else args.start
         groups.setdefault(start,[]).append(t)
     print(f'增量模式: {len(tk)}只, 起点分组 {sorted(groups)[:5]}{"..." if len(groups)>5 else ""}',flush=True)
@@ -141,7 +141,7 @@ else:
     print(f'全量模式: {len(tk)}只 {args.start}至{END}',flush=True)
     for i in range(0,len(tk),args.batch):
         b=tk[i:i+args.batch]; pull(b,f'批{i//args.batch+1}/{(len(tk)+args.batch-1)//args.batch}',args.start)
-        print(f'批{i//args.batch+1} 完成 | 落盘{done_n} | 失败{len(failed)} | {(time.time()-t0)/60:.1f}分',flush=True); time.sleep(2)
+        print(f'批{i//args.batch+1} 完成 | 写入{done_n} | 失败{len(failed)} | {(time.time()-t0)/60:.1f}分',flush=True); time.sleep(2)
     if failed:
         retry=list(failed); failed=[]
         for t in retry: pull([t],f'重拉{t}',args.start); time.sleep(1)

@@ -53,6 +53,10 @@ from l41_theme_taxonomy import (  # noqa: E402
     SUB_THEME_IDS, SW3_TO_SUB, TOP_AUTH, TOX_STRICT_RE, US_CHAINS,
     classify_stock_domains, map_sw2_to_us_cid, parse_policy_domains, wrap_term,
 )
+from l45_rules import (  # noqa: E402
+    FROZEN_L45_SPEC, apply_m1_gate, build_a1c_eod_ctx, compute_a1c_0925_ranks,
+    compute_non_dead, compute_stock_amp_beta, score_a1c_candidates,
+)
 
 ROOT = Path("/Users/huaichuaibeimeng/claude-projects")
 SIM_DIR = ROOT / "sim-portfolio"
@@ -1088,8 +1092,8 @@ def build_l41_env(
     one_zt_px = ht & eq_hl & is_zt_px
     is_zt_open = ht & np.isfinite(zt_px_c) & (op_ret >= lim_e - 0.0025)
     buyable_open = ht & (~is_st) & (~one_zt_px) & (~is_zt_open) & np.isfinite(ao) & (ao > 0)
-    is_zt = is_zt_px | is_zt_t1
-    is_yizi = one_zt_px | is_yz_t1
+    is_zt = np.where(np.isfinite(zt_px_c), is_zt_px, is_zt_t1)
+    is_yizi = np.where(np.isfinite(zt_px_c), one_zt_px, is_yz_t1)
     del is_20_mat, st_lim_e, lim_e, ref_pc, zt_px_c, op_ret, is_zt_px, one_zt_px, is_zt_open, eq_hl, qfq, is_zt_t1, is_yz_t1
 
     # Causal RegDual (step1b_probe_rot_clean.build_causal_indices + w10_common_scorers)
@@ -1190,6 +1194,8 @@ def build_l41_env(
     sub_to_k = {s: i for i, s in enumerate(SUB_THEME_IDS)}
     K_sub = len(SUB_THEME_IDS)
     sw2_t4 = np.full((T, K2), 50.0, dtype=np.float32)
+    sw2_t4_zero = np.zeros((T, K2), dtype=np.float32)
+    sw2_t2_zero = np.zeros((T, K2), dtype=np.float32)
     sw2_sp2 = np.zeros((T, K2), dtype=np.float32)
     sw2_ext = np.zeros((T, K2), dtype=np.float32)
     sw2_brk = np.zeros((T, K2), dtype=np.float32)
@@ -1198,13 +1204,15 @@ def build_l41_env(
     ki_m = mr_sw2["theme_name"].astype(str).map(sw2_to_k).fillna(-1).to_numpy(np.int32)
     ok_m = (ti_m >= 0) & (ki_m >= 0)
     for src, dst, dv in [
-        ("score_track4_reflex", sw2_t4, 50.0), ("F_up_dn_spread_ratio_2d", sw2_sp2, 0.0),
+        ("score_track4_reflex", sw2_t4, 50.0), ("score_track4_reflex", sw2_t4_zero, 0.0),
+        ("score_track2_money", sw2_t2_zero, 0.0), ("F_up_dn_spread_ratio_2d", sw2_sp2, 0.0),
         ("ext_zt_amt_share", sw2_ext, 0.0), ("F_spiral_break_alert", sw2_brk, 0.0),
     ]:
         dst[ti_m[ok_m], ki_m[ok_m]] = np.nan_to_num(mr_sw2[src].to_numpy(np.float32), nan=dv)[ok_m]
 
     sub_t2 = np.full((T, K_sub), 50.0, dtype=np.float32)
     sub_t4 = np.full((T, K_sub), 50.0, dtype=np.float32)
+    sub_t4_zero = np.zeros((T, K_sub), dtype=np.float32)
     sub_nc = np.zeros((T, K_sub), dtype=np.float32)
     sub_sp2 = np.zeros((T, K_sub), dtype=np.float32)
     sub_ext = np.zeros((T, K_sub), dtype=np.float32)
@@ -1215,6 +1223,7 @@ def build_l41_env(
     ok_s = (ti_s >= 0) & (ki_s >= 0)
     sub_t2[ti_s[ok_s], ki_s[ok_s]] = np.nan_to_num(mr_sub["score_track2_money"].to_numpy(np.float32), nan=50.0)[ok_s]
     sub_t4[ti_s[ok_s], ki_s[ok_s]] = np.nan_to_num(mr_sub["score_track4_reflex"].to_numpy(np.float32), nan=50.0)[ok_s]
+    sub_t4_zero[ti_s[ok_s], ki_s[ok_s]] = np.nan_to_num(mr_sub["score_track4_reflex"].to_numpy(np.float32), nan=0.0)[ok_s]
     sub_nc[ti_s[ok_s], ki_s[ok_s]] = np.nan_to_num(mr_sub["n_const"].to_numpy(np.float32), nan=0.0)[ok_s]
     sub_sp2[ti_s[ok_s], ki_s[ok_s]] = np.nan_to_num(mr_sub["F_up_dn_spread_ratio_2d"].to_numpy(np.float32), nan=0.0)[ok_s]
     sub_ext[ti_s[ok_s], ki_s[ok_s]] = np.nan_to_num(mr_sub["ext_zt_amt_share"].to_numpy(np.float32), nan=0.0)[ok_s]
@@ -1244,10 +1253,11 @@ def build_l41_env(
         "listed_d": listed_d, "zt_cnt_20d": zt_cnt_20d, "reg_risk": reg_risk, "clean_base": clean_base,
         "mkt_amt": mkt_amt, "ew_r5": ew_r5, "ew_dd20": ew_dd20, "c3_dd60": c3_dd60, "c3_dd120": c3_dd120,
         "mkt_zt20_cnt": mkt_zt20_cnt, "fc_pit": fc_pit, "fc_yoy_log": fc_yoy_log,
-        "stock_sw2": stock_sw2, "sw2_list": np.array(sw2_list, dtype=object),
+        "stock_sw2": stock_sw2, "sw2_list": np.array(sw2_list, dtype=object), "unk_id": unk_id,
         "sw2_r5": sw2_r5, "sw2_r20": sw2_r20, "sw2_dd120": sw2_dd120, "sw2_pct_r20": sw2_pct_r20,
-        "sw2_t4": sw2_t4, "sw2_sp2": sw2_sp2, "sw2_ext": sw2_ext, "sw2_brk": sw2_brk,
-        "sub_mask": sub_mask, "sub_t2": sub_t2, "sub_t4": sub_t4, "sub_nc": sub_nc,
+        "sw2_t4": sw2_t4, "sw2_t4_zero": sw2_t4_zero, "sw2_t2_zero": sw2_t2_zero,
+        "sw2_sp2": sw2_sp2, "sw2_ext": sw2_ext, "sw2_brk": sw2_brk,
+        "sub_mask": sub_mask, "sub_t2": sub_t2, "sub_t4": sub_t4, "sub_t4_zero": sub_t4_zero, "sub_nc": sub_nc,
         "sub_sp2": sub_sp2, "sub_ext": sub_ext, "sub_brk": sub_brk,
         "pol_ctx": pol_ctx, "us_ctx": us_ctx,
         "kpl_best_plate": kpl_best_plate, "zt_plates_map": zt_plates_map,
@@ -1593,4 +1603,83 @@ def evaluate_held_position_l41(env: dict[str, Any], target_date: str, pos: dict[
         "ma5_raw": ma5_raw, "is_zt_today": is_zt_today, "zt_ride_active": zt_ride_active,
         "thick_trail_armed": thick_armed, "thick_trail_triggered": thick_trig,
         "time_exit_due": time_exit_due, "exit_signal_reason": exit_signal_reason,
+    }
+
+
+def score_l45_date(
+    env: dict[str, Any],
+    target_date: str,
+    apply_t1_open_filter: bool = False,
+    notice_cutoff_ts: str | None = None,
+) -> dict[str, Any]:
+    """Score target_date with L4.5 (L4.1 B1 + M1 + ROT_AvoidDead + optional T+1 09:25 A1c)."""
+    res = score_l41_date(env, target_date, apply_t1_open_filter=apply_t1_open_filter, notice_cutoff_ts=notice_cutoff_ts)
+    t = int(env["d2i"][target_date])
+    K2 = len(env["sw2_list"])
+    unk_id = int(env.get("unk_id", -1))
+    mkt_has_strong_t4 = bool(((env["sw2_t4_zero"][t] >= float(FROZEN_L45_SPEC["m1_mk_t4"])) & (env["sw2_t2_zero"][t] >= float(FROZEN_L45_SPEC["m1_mk_t2"]))).any())
+    a1c_ctx = build_a1c_eod_ctx(env, t, SUB_THEME_IDS)
+
+    c3 = env["c300_c"].astype(np.float64)
+    c3_r = np.zeros(len(c3), dtype=np.float64)
+    c3_r[1:] = c3[1:] / np.maximum(c3[:-1], 1e-6) - 1.0
+
+    l41_passed_top5 = [
+        {"rank": r["rank"], "code": r["code"], "ticker": r["ticker"], "name": r["name"], "branch": r["branch"], "score": r["score"], "sw2": r["sw2"]}
+        for r in (res.get("passed") or [])[:5]
+    ]
+    active_cands: list[dict[str, Any]] = []
+    m1_blocked_rows: list[dict[str, Any]] = []
+    for raw_r in res.get("candidates") or []:
+        r = dict(raw_r)
+        bd = dict(r.get("breakdown") or {})
+        jv = int(env["c2j"][r["code"]])
+        sw2_i = int(env["stock_sw2"][t, jv])
+        row_sw2_t4 = float(env["sw2_t4_zero"][t, sw2_i]) if (0 <= sw2_i < K2 and sw2_i != unk_id) else 0.0
+        sw_r20 = float(bd.get("sw2_pct_r20", 0.5))
+        m1_blk = apply_m1_gate(str(r["branch"]), mkt_has_strong_t4, row_sw2_t4, sw_r20, int(r["res_cnt"]))
+        amp20, beta_20d = compute_stock_amp_beta(env["ac_ff"], env["ah"], env["al"], env["pac"], env["ht"], c3_r, t, jv)
+        non_dead = compute_non_dead(str(r["branch"]), amp20, beta_20d) if r["passed"] else 1
+        r["l41_rank"] = int(r["rank"])
+        r["m1_blocked"] = m1_blk
+        r["amp20"] = round(amp20, 6)
+        r["beta_20d"] = round(beta_20d, 6)
+        r["non_dead"] = non_dead
+        r["a1c_flag"] = 1 if str(r["branch"]) == "POL" else None
+        r["best_comp_rk"] = None
+        r["tier"] = (2 * 1 + non_dead) if str(r["branch"]) == "POL" else non_dead
+        r["breakdown"] = {
+            **bd, "row_sw2_t4": round(row_sw2_t4, 2), "mkt_has_strong_t4": mkt_has_strong_t4,
+            "m1_blocked": m1_blk, "amp20": r["amp20"], "beta_20d": r["beta_20d"], "non_dead": non_dead,
+        }
+        if m1_blk:
+            m1_blocked_rows.append(r)
+        else:
+            active_cands.append(r)
+
+    if apply_t1_open_filter and (t + 1 < int(env["T"])) and active_cands:
+        valid_t1 = env["ht"][t + 1] & (~env["is_st"][t + 1]) & np.isfinite(env["ao"][t + 1]) & (env["ao"][t + 1] > 0) & np.isfinite(env["pac"][t + 1]) & (env["pac"][t + 1] > 0)
+        a1c_ranks = compute_a1c_0925_ranks(a1c_ctx, env["ao"][t + 1].astype(np.float64), env["pac"][t + 1].astype(np.float64), valid_t1)
+        active_cands, n_code6_ties = score_a1c_candidates(active_cands, a1c_ctx, a1c_ranks)
+    else:
+        active_cands.sort(key=lambda x: (-int(x["non_dead"]), -float(x["score"]), -float(x["tie_ortho"]), str(x["code"])))
+        n_code6_ties = 0
+        for rk, r in enumerate(active_cands, 1):
+            r["rank"] = rk
+            if r["passed"] and rk < len(active_cands) and active_cands[rk]["passed"]:
+                nxt = active_cands[rk]
+                if int(r["non_dead"]) == int(nxt["non_dead"]) and abs(r["score"] - nxt["score"]) <= 1e-6 and abs(r["tie_ortho"] - nxt["tie_ortho"]) <= 1e-6:
+                    n_code6_ties += 1
+
+    passed = [r for r in active_cands if r["passed"]]
+    by_br = {b: [r for r in active_cands if r["branch"] == b] for b in ("POL", "US", "SG", "PB", "ROT")}
+    m1_blk_passed = [r for r in m1_blocked_rows if r["passed"]]
+    rot_dead_cnt = sum(1 for r in passed if int(r["non_dead"]) == 0)
+    return {
+        "as_of": target_date, "strategy_version": "L4.5", "model_id": FROZEN_L45_SPEC["model_id"],
+        "n_eligible": len(active_cands), "n_passed": len(passed), "n_code6_ties": n_code6_ties,
+        "reg_dual": res["reg_dual"], "mkt_has_strong_t4": mkt_has_strong_t4,
+        "n_m1_blocked": len(m1_blk_passed), "n_rot_dead": rot_dead_cnt,
+        "m1_blocked": m1_blk_passed, "l41_passed_top5": l41_passed_top5,
+        "candidates": active_cands, "passed": passed, "by_branch": by_br, "a1c_ctx": a1c_ctx,
     }

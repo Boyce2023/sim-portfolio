@@ -41,7 +41,7 @@ def _fetch_one_us_quote(ticker: str) -> Tuple[str, dict]:
     except Exception:
         pass
 
-    # 若 fast_info 存在有效价格且与日线末价不一致（常见于刚收盘后日线尚未落盘或盘中），优先 fast_info
+    # 若 fast_info 存在有效价格且与日线末价不一致（常见于刚收盘后日线尚未入库或盘中），优先 fast_info
     use_fi = fi_px is not None and (hist_px is None or abs(fi_px - hist_px) / max(hist_px, 1e-6) > 1e-4)
     price = fi_px if use_fi else hist_px
     prev = (fi_prev if (use_fi and fi_prev) else hist_prev) or price

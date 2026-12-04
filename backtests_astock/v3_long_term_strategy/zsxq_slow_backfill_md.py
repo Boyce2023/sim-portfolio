@@ -874,7 +874,7 @@ def run_segmented_backfill(
                 else:
                     no_new_attempts += 1
 
-                if (not pending_items) and no_new_attempts >= 4:
+                if (not pending_items) and no_new_attempts >= 8:
                     month_done = True
                     print(
                         f"[MONTH_END_SCROLL_BOTTOM] ym={ym} attempts={no_new_attempts} "

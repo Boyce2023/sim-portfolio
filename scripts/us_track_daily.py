@@ -12,7 +12,7 @@ from openpyxl.styles import Font, Alignment
 from openpyxl.utils import get_column_letter
 
 def nasdaq_jumps(min_pct=0.10, min_mc_b=5.0):
-    """当日跳涨主源: NASDAQ screener(收盘即可得, 不依赖Yahoo日线落盘)。
+    """当日跳涨主源: NASDAQ screener(收盘即可得, 不依赖Yahoo日线入库)。
     返回 [(ticker, name, pct, last, mc_b)]; 失败返回 None 让调用方回退 Yahoo。"""
     import urllib.request, json as _j, time as _t
     rows=None
@@ -73,7 +73,7 @@ def main():
     spy=yf.Ticker('SPY').history(period='10d')['Close'].dropna()
     days=[pd.Timestamp(d.date()) for d in spy.index]
     last=days[-1]; prev=days[-2]
-    # ⛔2026-09-04修: Yahoo日线常在收盘后数小时才落盘, 会漏掉整个交易日(9/3漏了13只)。
+    # ⛔2026-09-04修: Yahoo日线常在收盘后数小时才更新, 会漏掉整个交易日(9/3漏了13只)。
     # 改用 NASDAQ screener 作当日跳涨主源(收盘即可得), Yahoo 仅用于补充历史字段。
     nd=nasdaq_jumps()
     if nd is not None:

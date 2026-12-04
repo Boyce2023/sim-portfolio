@@ -1,6 +1,6 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
-"""rd_master_trading_data_sync.py — V25.0 七大现役策略全链路零延迟数据同步、缓存重算与 SLA 硬门禁总控"""
+"""rd_master_trading_data_sync.py — V25.0 七大现役策略全套零延迟数据同步、缓存重算与 SLA 硬门禁总控"""
 import os, sys, json, time, sqlite3, datetime, subprocess, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import pyarrow.dataset as ds
@@ -342,7 +342,7 @@ def main():
             print(f"[WARN] news_layer.py rc={rc_nw} ({ex_nw}) (non-blocking)", flush=True)
     w2_sec = round(time.time() - t_w2, 2)
 
-    # Wave 2c: 共享只读双基模底座增量刷新 (Table 1 stock_flow_chip_pit.parquet, 紧跟上游日线/龙虎榜/公告完成后执行, non-blocking)
+    # Wave 2c: 共享只读双基础数据表增量刷新 (Table 1 stock_flow_chip_pit.parquet, 紧跟上游日线/龙虎榜/公告完成后执行, non-blocking)
     t_fs = time.time()
     fs_script = f"{SCRIPTS_DIR}/build_shared_feature_store.py"
     if os.path.exists(fs_script):

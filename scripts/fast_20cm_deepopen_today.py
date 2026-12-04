@@ -2,11 +2,11 @@
 # -*- coding: utf-8 -*-
 """
 fast_20cm_deepopen_today.py — 20cm 首板深水错杀反抽 V23.1 生产实盘引擎 (s_20cm_deepopen)
-严格对齐 V1.1 底座 + V23.1 Full S_20cm_Theme 4因子补充表 (V231_Filter_PureSort：门槛看 base+S_20cm_Theme，多股日排序严格保留纯 base 降序)：
+严格对齐 V1.1 底子 + V23.1 Full S_20cm_Theme 4因子补充表 (V231_Filter_PureSort：门槛看 base+S_20cm_Theme，多股日排序严格保留纯 base 降序)：
   1. 标的池：30/688/689 非ST 昨日 20cm 非一字首板（上市>10日、收盘>=2元、成交额>=1亿、近90日零毒丸、近10日零监管函）。
   2. 空仓熔断：昨日全市场非ST 20cm 涨停 >= 16 家，全天空仓熔断禁止开仓。
   3. 09:25 硬门与9项评分 (Base=70, S档>=82入六策略单仓09:25直买, A档76~81仅观察不入单仓)：
-     - F01 低开甜区 [-7.0%, -3.0%] +4 / 核按钮 <-8.0% -10 (硬窗 [-10.0%, -3.0%])
+     - F01 低开甜区 [-7.0%, -3.0%] +4 / 深水低开 <-8.0% -10 (硬窗 [-10.0%, -3.0%])
      - F02 扣除前十大锁仓后真实自由流值 <= 20亿 +4
      - F03 距3日30%严重异动红线余量 >= 10% +4 (基于 sz399107 / sh000300)
      - F04 近60日 20cm 涨停次数 >= 2 +5
@@ -954,7 +954,7 @@ def evaluate_20cm_candidates(
         if int(tf.get("M2_dead_narrative", 0) or 0) < 0:
             theme_reasons.append(f"M2死叙事({int(tf['M2_dead_narrative'])})")
         if m4_crash < 0 and peer_open_avg is not None:
-            theme_reasons.append(f"M4同行竞价核按钮({peer_open_avg*100:+.2f}%<-2%,{m4_crash})")
+            theme_reasons.append(f"M4同行竞价深水低开({peer_open_avg*100:+.2f}%<-2%,{m4_crash})")
 
         score_with_theme = int(base_score + s20_theme_delta)
         gates_ok = (len(vetos) == 0)
@@ -1254,7 +1254,7 @@ def main():
         print(f"👀[A档76~81仅观察不入单仓]: " + "，".join(f"{r['code']} {r['name']}(base={r['score']},含题={r['score_with_theme']},今开{r['open_pct']*100:+.2f}%)" for r in obs_a))
     print("=" * 96)
     for i, r in enumerate(rows, 1):
-        v_s = "；".join(r["veto_reasons"]) if r["veto_reasons"] else "门禁全过"
+        v_s = "；".join(r["veto_reasons"]) if r["veto_reasons"] else "规则全过"
         op_s = f"{r['open_pct']*100:+.2f}%" if r["is_live"] else "待09:25"
         pa_s = f" peer={r['s20_peer_open_avg']*100:+.1f}%" if r.get("s20_peer_open_avg") is not None else ""
         rs_s = f"({'/'.join(r['s20_theme_reasons'])})" if r.get("s20_theme_reasons") else ""

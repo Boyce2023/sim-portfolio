@@ -96,7 +96,7 @@ def run(days_ahead=7, verbose=True):
         if upcoming_list:
             print(f"\n  近期催化窗口({days_ahead}日内): " + " | ".join(upcoming_list))
 
-        print(f"\n{'代码':<7}{'权重':>6}  核心论点与关键证伪红线(按权重降序)")
+        print(f"\n{'代码':<7}{'权重':>6}  核心论点与关键证伪条件(按权重降序)")
         for t in rows:
             c = cfg[t]
             w = held[t]['market_value'] / tot * 100

@@ -1,0 +1,53 @@
+{
+  "title": "知识星球全史 PIT（点时点）特征工程与实战盲测报告",
+  "date_range": ["2025/02/13", "2026/12/04"],
+  "trading_days": 442,
+  "is_period": ["2025/02/13", "2026/02/28"],
+  "oos_period": ["2026/03/01", "2026/12/03"],
+  "core_verdict": "单靠星球提及热度在 OOS（样本外）全线失效，必须与资金流或买卖双方双通道共振配对才有效；隔夜聚焦订单催化最佳介入带为高开 4.5% 至 7%，超过 7% 显著兑现亏损；严格个股避雷提示仅宜做买前过滤（尤其保护 SG 分支），不宜做持仓提前止损。",
+  "deliverables": {
+    "theme_features": "sim-portfolio/data/feature_store/zsxq_theme_pit_features.parquet",
+    "stock_features": "sim-portfolio/data/feature_store/zsxq_stock_pit_features.parquet",
+    "scanner_upgraded": "sim-portfolio/backtests_astock2/daily_theme_top5_journal/daily_theme_top5_scanner.py",
+    "table2_patch_script": "sim-portfolio/backtests_astock2/zsxq_pit_upgrade_20261204/patch_table2_broker_gap.py",
+    "table2_backup": "sim-portfolio/backtests_astock2/zsxq_pit_upgrade_20261204/_backup_table2_pre_broker_patch.parquet"
+  },
+  "step1_audit": {
+    "raw_rows": 186744,
+    "session_bucket_fixed": 39,
+    "next_open_trade_date_fixed": 438,
+    "empty_or_ad_removed": 974,
+    "recap_removed": 4534,
+    "valid_signal_posts": 181237,
+    "indep_24h_clusters": 170462,
+    "repeat_ratio": 1.063,
+    "strict_stock_risk_alerts": 1267,
+    "raw_category_risk": 10306,
+    "noisy_ticker_tags_removed": 34990
+  },
+  "step2_pit_verification": {
+    "theme_rows": 84422,
+    "stock_rows": 2405668,
+    "truncation_cutoff": "2026/02/28",
+    "truncation_checked_last_date": "2026/02/27",
+    "theme_max_abs_diff": 0.0,
+    "stock_max_abs_diff": 0.0,
+    "nan_and_str_mismatch": 0
+  },
+  "step3_hypotheses_verdict": {
+    "H1_price_hike_first_surge": "题材纯信息爆发 OOS 失效（10d -0.870%，假主线 Z_Q3 达 -1.416%）；仅个股涨价首发配合资金温和放量双期为正（5d IS +0.365%/OOS +0.589%，10d IS +0.670%/OOS +0.256%），领先 30 日高点均值 13.66 天（题材 16.04 天）。",
+    "H2_minutes_vs_broker": "原假设「仅纪要领先且研报未堆满最佳」OOS 证伪（单边纪要领先 10d OOS 题材 -1.676%、个股 -0.915%）；个股「纪要+研报双同步放量」OOS 最强（5d +1.246%、10d +0.034% 日均等权 +1.295%、15d +0.625% 日均等权 +1.776%）。",
+    "H3_overnight_order_0925": "宽泛全样本各档为负；聚焦少票偏多头口径（n_pit_tickers<=3）最肥区间为 4.5% 至 7%（OOS T+1 +0.649%、T+3 +1.080%、T+5 +0.349%），次优 2% 至 4.5%（OOS T+1 +0.133%、T+3 +0.259%），超过 7% 在 OOS 明显兑现回落（39.3% 一字不可买，可买样本 T0 -1.802%、T+1 -0.861%）。",
+    "H4_ocr_table_vs_text": "证伪。OCR 高密图帖未能跑赢纯文字帖（OOS 10d：OCR -0.851% vs 纯文字 -0.786%；20d：OCR -1.689% vs 纯文字 -0.866%）。",
+    "H5_l41_risk_shield": "买前 5 日有严格个股避雷提示在 L4.1 候选池 10 日绝对亏损 -2.89%（超额 -2.991%，尤以 SG 分支 -4.667% 对比无警报 +6.406% 最悬殊）；实盘 B1 单槽过滤使复利从 4.3426x 升至 4.3943x、Calmar（卡尔玛）从 4.75 升至 4.81；持仓期触发+破 MA5 提前卖出反亏 1.38 个百分点，故禁用持仓止损。"
+  },
+  "step4_production_upgrades": {
+    "scanner_live_test_date": "2026/12/04",
+    "scanner_elapsed_sec": 0.88,
+    "scanner_stock_count": 5225,
+    "table2_gap_patched_dates": ["2026/11/30", "2026/12/01", "2026/12/02", "2026/12/03"],
+    "table2_gap_nonnull_before": 0,
+    "table2_gap_nonnull_after": 764,
+    "table2_hist_max_abs_diff": 0.0
+  }
+}

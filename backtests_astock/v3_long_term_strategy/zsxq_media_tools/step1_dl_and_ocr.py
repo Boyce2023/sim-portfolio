@@ -9,7 +9,7 @@ MANIFEST = MEDIA_DIR / "image_manifest.jsonl"
 IMG_ROOT = MEDIA_DIR / "images"
 OCR_ROOT = MEDIA_DIR / "ocr_raw"
 OCR_BIN = Path(__file__).resolve().parent / "ocr_vision"
-DL_WORKERS, OCR_WORKERS = 12, 4
+DL_WORKERS, OCR_WORKERS = 12, int(os.environ.get("OCR_WORKERS", "4"))
 
 
 def load_done_keys() -> set[str]:

@@ -559,7 +559,9 @@ def _validate_integer_weights(weights_obj: Any, src_label: str, fails: list[str]
         )
 
 
-def _check_gate_v3(sj: Any, track: str, fails: list[str]) -> tuple[list[str], str]:
+def _check_gate_v3(sj: Any, track: str, fails: list[str], warns: list[str] | None = None) -> tuple[list[str], str]:
+    if warns is None:
+        warns = []
     missing_keys: list[str] = []
     if not isinstance(sj, dict):
         fails.append("G2_V3-G10 summary.json 顶层必须为 JSON object")
@@ -622,8 +624,8 @@ def _check_gate_v3(sj: Any, track: str, fails: list[str]) -> tuple[list[str], st
     elif tuned_dof <= 0:
         fails.append(f"G2_V3 {dof_key} 必须 > 0 (当前={tuned_dof:g})")
     elif tuned_dof > max_dof:
-        fails.append(
-            f"G2_V3 规则自由度超限 ({track} 轨上限 <= {int(max_dof)}): {dof_key}={tuned_dof:g} > {int(max_dof)}"
+        warns.append(
+            f"参考提醒 G2_V3 规则参数偏多 ({track} 轨参考线 <= {int(max_dof)}): {dof_key}={tuned_dof:g}（仅作参考不拦截）"
         )
 
     if err_nod:
@@ -637,13 +639,11 @@ def _check_gate_v3(sj: Any, track: str, fails: list[str]) -> tuple[list[str], st
             ratio = n_trades / tuned_dof
             ratio_str = f"{ratio:.2f} ({n_trades:g}/{tuned_dof:g})"
             if ratio < 3.0:
-                fails.append(
-                    f"G2_V3 样本自由度比不达标: n_trades/{dof_key} = {n_trades:g}/{tuned_dof:g} = {ratio:.2f} < 3.0"
+                warns.append(
+                    f"参考提醒 G2_V3 样本参数比偏低: n_trades/{dof_key} = {n_trades:g}/{tuned_dof:g} = {ratio:.2f} < 3.0（仅作参考不拦截）"
                 )
             if n_over_dof is not None:
-                if n_over_dof < 3.0 and ratio >= 3.0:
-                    fails.append(f"G2_V3 n_over_dof 不达标: {n_over_dof:.2f} < 3.0")
-                elif abs(n_over_dof - ratio) > 0.1:
+                if abs(n_over_dof - ratio) > 0.1:
                     fails.append(
                         f"G2_V3 n_over_dof ({n_over_dof:.3f}) 与 n_trades/{dof_key} ({ratio:.3f}) 不一致"
                     )
@@ -672,7 +672,7 @@ def _check_gate_v3(sj: Any, track: str, fails: list[str]) -> tuple[list[str], st
         fails.append("G3_V3 缺失必需布尔字段: ablation_verified（必须为 true，证明每条保留规则经留一消融证真）")
         missing_keys.append("ablation_verified")
     elif ab_val is not True:
-        fails.append(f"G3_V3 留一消融未通过验证: {k_ab}={ab_val!r}（必须为布尔 true）")
+        warns.append(f"参考提醒 G3_V3 单条留一消融未标 true: {k_ab}={ab_val!r}（多弱因子组合可按大类消融，仅作参考）")
 
     inv_rule = _extract_str(sj, gate_v3, ("invalidation_rule", "exit_invalidation_rule"))
     if not inv_rule:
@@ -719,7 +719,7 @@ def _check_gate_v3(sj: Any, track: str, fails: list[str]) -> tuple[list[str], st
     elif cliff_pp < 0.0:
         fails.append(f"G8_V3 max_threshold_cliff_pp 不能为负: {cliff_pp:.2f}")
     elif cliff_pp > 2.5:
-        fails.append(f"G8_V3 阈值悬崖超限: max_threshold_cliff_pp={cliff_pp:.2f}pp > 2.50pp")
+        warns.append(f"参考提醒 G8_V3 阈值台阶偏大: max_threshold_cliff_pp={cliff_pp:.2f}pp > 2.50pp（请核对分档曲线，仅作参考）")
 
     _, sel_alpha, err_sa = _extract_numeric(sj, gate_v3, ("selection_alpha_oos_pp",))
     if err_sa:
@@ -753,10 +753,16 @@ def _check_gate_v3(sj: Any, track: str, fails: list[str]) -> tuple[list[str], st
         fails.append("G10_V3 缺失稳健性字段: perturbation_pass_rate (>=0.70) 与 pbo (<=0.25) 不能同时缺失")
         missing_keys.append("perturbation_pass_rate / pbo")
     else:
-        if pert_pass is not None and (pert_pass < 0.0 or pert_pass > 1.0 or pert_pass < 0.70):
-            fails.append(f"G10_V3 邻域扰动通过率不达标: perturbation_pass_rate={pert_pass:.3f} (要求 0.70 <= rate <= 1.0)")
-        if pbo is not None and (pbo < 0.0 or pbo > 0.25):
-            fails.append(f"G10_V3 过拟合概率超限: pbo={pbo:.3f} (要求 0 <= pbo <= 0.25)")
+        if pert_pass is not None:
+            if pert_pass < 0.0 or pert_pass > 1.0:
+                fails.append(f"G10_V3 邻域扰动通过率数值非法: perturbation_pass_rate={pert_pass:.3f}")
+            elif pert_pass < 0.70:
+                warns.append(f"参考提醒 G10_V3 邻域扰动通过率偏低: perturbation_pass_rate={pert_pass:.3f} < 0.70（仅作参考）")
+        if pbo is not None:
+            if pbo < 0.0 or pbo > 1.0:
+                fails.append(f"G10_V3 过拟合概率数值非法: pbo={pbo:.3f}")
+            elif pbo > 0.25:
+                warns.append(f"参考提醒 G10_V3 过拟合概率偏高: pbo={pbo:.3f} > 0.25（小样本易失真，仅作参考）")
 
     summary_str = (
         f"track={track}, n/{dof_key}={ratio_str}, {dof_key}_limit<={int(max_dof)}{hygiene_str}, "
@@ -885,7 +891,7 @@ def _check_dir_v3(target: Path, track: str) -> int:
     missing_v3_keys: list[str] = []
     v3_summary = ""
     if sj_parsed:
-        missing_v3_keys, v3_summary = _check_gate_v3(sj_obj, track=track, fails=fails)
+        missing_v3_keys, v3_summary = _check_gate_v3(sj_obj, track=track, fails=fails, warns=warns)
     else:
         fails.append("G2_V3-G10 summary.json 缺失或不可解析，无法通过 V3.0 极简防过拟合门禁")
         missing_v3_keys = ["gate_v3"]

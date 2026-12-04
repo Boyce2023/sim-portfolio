@@ -8,14 +8,14 @@ qmt_bridge_daily_ingest.py — Mac 侧 QMT 桥接真相流消费与盘后高频�
      - 以 json.JSONDecoder().raw_decode() 容错解析 qmt_bridge/live_account_snapshot.json
        （彻底免疫 Windows RDP \\tsclient\\ "wb" 覆写可能残留的尾字节）。
      - 幂等同步可用资金、持仓、委托、成交到 sim-portfolio/data/real_account_18890995_ssot.json
-       （严格保留 smoke_test_lot 与主策略仓位的物理隔离结构）。
+       （严格保留 smoke_test_lot 与主策略仓位的分仓隔离结构）。
      - 按 order_id + trade_date 去重追加实盘成交记录到 sim-portfolio/data/real_broker_trades_cn.json。
   2. --archive-qmt:
      - 扫描 sim-portfolio/qmt/qmt_bridge/daily_dump/ 中带 YYYYMMDD_done.flag 的完整日包。
      - 校验行数与列结构后，增量去重合并写入永久 Parquet 库：
        * sim-portfolio/data/qmt_daily_1m_archive.parquet
        * sim-portfolio/data/qmt_daily_3s_ticks_archive.parquet
-     - 落盘后强制回读验真（ParquetFile 读回行数校验），验真通过才清理已入库的 staging 文件。
+     - 写入后强制回读核验（ParquetFile 读回行数校验），验真通过才清理已入库的 staging 文件。
   3. --all: 依次执行 --sync-account 与 --archive-qmt。
 """
 import argparse
@@ -566,7 +566,7 @@ def archive_daily_dumps(dry_run: bool = False) -> dict:
             res["ok"] = False
             continue
 
-        # 落盘回读验真全部通过后，清理该日 staging 文件
+        # 写入并回读核验全部通过后，清理该日 staging 文件
         for fp in (m1_csv, tk_csv, flag_path, DAILY_DUMP_DIR / f"{d8}_meta.json"):
             if fp.exists():
                 fp.unlink()
