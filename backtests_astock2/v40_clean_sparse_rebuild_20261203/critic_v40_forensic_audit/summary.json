@@ -1,0 +1,126 @@
+{
+  "audit_target": "V4.0 Lite_S2_Rotation (S2B_75_86_50_70_15) & V34_NoS4",
+  "audit_date": "2026-12-03",
+  "verdict": "FAIL_REJECT",
+  "verdict_summary": "拒绝直接上线 V4.0 实盘主仓。Lite_S2_Rotation 无未来数据偷看，但通过了假绿灯门禁（用单规则 1D 90% 掩盖联合扰动 40% 与 IS PBO 0.371/0.429），50 次中性蒙特卡洛 +-10% 扰动中位全期仅 9.99x（盲盒中位 1.13x、严苛过关率仅 10%、OOS>1 仅 66%），高度依赖未计入自由度的四权重破平因子 sw2_el（换用其他 4 特征全期摔至 0.77x 至 6.73x）且 26.3% 交易由股票代码字母序决定；V34_NoS4 盲盒 8.40x 实为单槽位多米诺撞大运且自身 20% 扰动过拟合。",
+  "red_alert_1_pit_and_loo_041x": {
+    "recomputed_score_max_diff": 0.0,
+    "pit_avail_date_leak": false,
+    "pit_avail_schedule": {
+      "Q1_0331": "Y-05-01",
+      "Q2_0630": "Y-09-01",
+      "Q3_0930": "Y-11-01",
+      "Q4_1231": "(Y+1)-04-01"
+    },
+    "fund_cnt_qoq_seasonal_sawtooth": {
+      "full_report_months_4_9_10_qoq_pos_pct": "99.65%..99.68% (median fund_cnt 24..27, median qoq +22..+26)",
+      "top10_only_months_qoq_pos_pct": "14.47%..20.19% (median fund_cnt 8..9, median qoq -58..-87)",
+      "sc5_count_october": 55,
+      "sc5_count_july": 846
+    },
+    "loo_drop_r_fh_verified_at_thr4": true,
+    "loo_drop_r_fh_full_mult": 0.4084,
+    "loo_drop_r_fh_n_trades": 79,
+    "loo_drop_r_fh_cause": {
+      "pool_sc4_nofh_r_fh1_mean_pct": 0.99,
+      "pool_sc4_nofh_r_fh0_mean_pct": 0.63,
+      "pool_r_fh0_day_ew_pct": -0.15,
+      "pool_r_fh0_top1_sw2el_pct": -1.36,
+      "substituted_53_trades_mean_pct": -3.2,
+      "substituted_53_trades_prod": 0.1448,
+      "shared_26_trades_mean_pct": 5.72,
+      "shared_26_trades_prod": 2.8205
+    },
+    "live_20261203_computable": {
+      "pipeline_implemented": false,
+      "underlying_feeds_causal_and_available": true,
+      "missing_in_v3_data_feed": ["turn_20d_mean", "sw2_rk_el"],
+      "q4_2026_zero_trades_reason": "g1c macro gate remained False after 2026-09-24 through 2026-12-03"
+    }
+  },
+  "red_alert_2_vault_leak_and_gate_substitution": {
+    "s2b_params_frozen_before_vault": true,
+    "step2h_lock_time": "2026-12-03 21:58:22",
+    "step3a_vault_time": "2026-12-03 22:01:18",
+    "step3c_post_vault_1d_pert_time": "2026-12-03 22:03:06",
+    "pre_vault_step2h_pbo_fail": {
+      "pbo10": 0.4286,
+      "pbo15": 0.3857,
+      "pbow_degenerate_bypass": 0.0714
+    },
+    "post_vault_gate_substitution": {
+      "step3a_joint15_pert10": 0.4,
+      "step3a_joint15_pert15": 0.4667,
+      "step3a_dedup10_joint_pert10": 0.4,
+      "step3a_boundary_is_pbo": 0.3714,
+      "step3a_weight_full_pbo": 1.0,
+      "step4_reported_gate_v2_pert": 0.9,
+      "step4_reported_gate_v2_pbo": 0.1143
+    },
+    "step_b_sel_alpha_double_fee_bug": {
+      "step_a_oos_sel_alpha_pp": 7.78,
+      "step_b_oos_sel_alpha_pp": 8.08,
+      "cause": "v40_eval_r10.py subtracted 0.003 from raw_ew_ret_10d which already included 30 bps fee"
+    }
+  },
+  "red_alert_3_dof_and_monte_carlo": {
+    "claimed_dof": 15,
+    "estimated_effective_tuned_dof": "19..25 (literal code constants ~32..42)",
+    "tiebreaker_sw2_el_sensitivity": {
+      "tie_sw2_el": {"full": 43.71, "is": 7.2, "val": 2.54, "vault": 2.47},
+      "tie_rk_wave": {"full": 6.73, "is": 2.29, "val": 2.44, "vault": 1.25},
+      "tie_neg_turn": {"full": 4.21, "is": 2.74, "val": 1.22, "vault": 1.3},
+      "tie_brk180": {"full": 1.06, "is": 1.68, "val": 1.55, "vault": 0.42},
+      "tie_fh": {"full": 0.77, "is": 1.36, "val": 1.67, "vault": 0.35}
+    },
+    "intra_sector_code6_tie_artifact": {
+      "exact_tie_trades": 20,
+      "total_trades": 76,
+      "exact_tie_pct": 26.3,
+      "max_tied_candidates_same_day": 11,
+      "random_20_trials_full": {"min": 14.91, "med": 25.73, "max": 67.0},
+      "random_20_trials_vault": {"min": 2.02, "med": 2.97, "max": 3.79, "pct_gt_1": 1.0},
+      "reverse_code6_desc": {"full": 18.65, "vault": 3.25}
+    },
+    "daily_ew_vs_slot_gap": {
+      "all_604_days_ew_10d_pct": 1.3,
+      "all_604_days_top1_sw2el_pct": 2.53,
+      "single_slot_76_trades_mean_pct": 6.743,
+      "vault_10_start_phases": {"min": 1.35, "med": 2.0, "max": 3.1}
+    },
+    "monte_carlo_50_trials_pm10pct": {
+      "pass_val_gt1_and_vlt_gt1": 0.66,
+      "pass_strict_v2": 0.1,
+      "full_quantiles": {"min": 3.04, "p10": 5.57, "p25": 6.68, "med": 9.99, "p75": 15.3, "max": 59.51},
+      "vault_quantiles": {"min": 0.35, "p10": 0.67, "p25": 0.91, "med": 1.13, "p75": 1.3, "max": 2.63},
+      "val_quantiles": {"min": 0.9, "p10": 1.21, "p25": 1.39, "med": 1.77, "p75": 2.73, "max": 4.85},
+      "worst_mdd_pct": -73.9,
+      "med_mdd_pct": -57.55
+    }
+  },
+  "red_alert_4_raw_price_and_truncation": {
+    "n_trades_checked": 76,
+    "missing_rows": 0,
+    "same_day_switches": 0,
+    "suspended_violations": 0,
+    "yizi_buy_violations": 0,
+    "dt_sell_violations": 0,
+    "max_rel_px_err": 1.59e-7,
+    "max_ret_err": 2.61e-7,
+    "st_mubang_603398_audit": "isST=0 during 2024-10-29..2024-11-13; first ST date 2025-05-06; *ST label in CSV came from overwritten name in csrc_industry_pit_clean.csv",
+    "trunc_20241231_closed_trades": 48,
+    "straddling_trade": "688027.SH (2024-12-24..2025-01-08)"
+  },
+  "red_alert_5_v34_nos4_autopsy": {
+    "s4_trades_in_p1_total": 10,
+    "s4_trades_in_vault": 2,
+    "s4_2025_2026_trades_all_positive_avg": "兴森科技 +12.75%, 九洲集团 -0.17%, 兆龙互连 +6.85%, 江海股份 +9.52%",
+    "true_cause_of_316x_to_840x": "Single-slot path-dependency domino accident in 2025-02..2026-02 (dropping S4 20d holds shifted slot clock onto S2 长盛轴承 +54.09%, 京北方 +58.21%, 华盛锂电 +48.83%, 信维通信 +74.35%); resynchronized identically on 2026-03-11 for last 7 trades.",
+    "collateral_degradation": "2024 fell 7.72x->3.94x; IS fell 4.78x->2.96x; DOF=109, N/DOF=0.78, Pert=0.20, PBO=0.286"
+  },
+  "red_alert_6_gate_and_storage": {
+    "verify_rd_gate_v2_exit_code": 0,
+    "gate_pass_caveat": "Passed only via 0.90 1D pert & 0.1143 boundary_full PBO substitution",
+    "files_ge_50mb_count": 0
+  }
+}

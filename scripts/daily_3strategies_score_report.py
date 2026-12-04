@@ -1,15 +1,15 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
 """
-daily_3strategies_score_report.py — A股八大实盘策略 V23.2 每日全量打分榜与早盘复盘数据引擎
+daily_3strategies_score_report.py — A股七大现役策略 V25.0 每日全量打分榜与早盘复盘数据引擎（含V23.2分时卖点深化）
 输出：
-  1. 顶部唯一总裁决「V22.0 (Pure_V21_P2_SJ114_E4_Pos5) 七策略四梯队12档唯一买点 + RD049 五档红绿灯」：
+  1. 顶部唯一总裁决「V25.0 (Pure_V21_P2_SJ114_E4_Pos5) 七策略五梯队（加零梯队双核）唯一买点 + RD049 五档红绿灯」：
      - 第一梯队(S档强占位): 三进四 S>=102 > 高标 S>=96
-     - 第二梯队(09:25确定直买): 三进四 A(>=6.5%直买) > 高标 A(平红开) > 超跌>=165 > 二进三>=90(96+重点提醒) > 一进二周一09:25 > 20cm S>=80
+     - 第二梯队(09:25确定直买): 三进四 A(>=6.5%直买) > 高标 A(平红开) > 二进三>=90(96+重点提醒) > 一进二周一09:25 > 20cm S>=80
      - 第三梯队(盘中条件单): 三进四 A(90~101盘中) > 高标 A(绿开) > 一进二 V20 盘中
      - 第四梯队(Pos5空仓补位): 四进五 RD048 SJ114 + E4_DtDefer (门槛114，代码级硬锁>=110)
-  2. V23.2 四大类八策略永久并列总览：连板(一进二/二进三/三进四/四进五[附独立五板]) · 超跌(超跌撬板/20cm错杀[s_20cm_deepopen]) · 高标(高标首阴) · 反攻(s_fangong Top3等权)。
-  3. [1] 一进二 | [2] 三进四 | [3] 高标 | [4] 二进三 | [5] 超跌 | [6] 20cm错杀 | [7] 四进五 | [独立五板] | [8] 反攻 | [9] 国家队救市雷达 | [10] 双核暂态雷达（独立五板 + 独立20cm）。
+  2. V25.0 四大类七策略永久并列总览：连板(一进二/二进三/三进四/四进五[附独立五板]) · 超跌(20cm错杀[s_20cm_deepopen]) · 高标(高标首阴) · 反攻(s_fangong Top3等权)。（s_pry 已于 2026-12-03 永久退役；三进四已剥离 m4_4way_bl15）
+  3. [1] 一进二 | [2] 三进四 | [3] 高标 | [4] 二进三 | [5] 20cm错杀 | [6] 四进五 | [独立五板] | [7] 反攻 | [8] 国家队救市雷达 | [9] 双核暂态雷达（独立五板 + 独立20cm）。
 严格遵守 D12 铁律（严禁 import yfinance）。
 """
 import argparse
@@ -28,6 +28,8 @@ import numpy as np
 import pandas as pd
 
 assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance imported!"
+
+SYSTEM_VERSION = "V25.0"
 
 os.environ["NO_PROXY"] = "*"
 os.environ["no_proxy"] = "*"
@@ -57,7 +59,8 @@ def fetch_qq(codes: list[str], max_workers: int = 24) -> dict[str, dict]:
         for _ in range(3):
             try:
                 req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
-                raw = urllib.request.urlopen(req, timeout=4).read().decode("gbk", "ignore")
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                raw = opener.open(req, timeout=4).read().decode("gbk", "ignore")
                 for ln in raw.splitlines():
                     if '="' not in ln:
                         continue
@@ -151,15 +154,30 @@ def _safe_run_dual_core() -> tuple[dict | None, str | None]:
         return None, str(e)
 
 
-def _print_dual_core_radar_brief(dc_res: dict | None, dc_err: str | None) -> None:
+def _print_dual_core_tier0_top(dc_res: dict | None, dc_err: str | None) -> None:
     try:
         if dc_res is not None:
             import dual_core_temp_radar as dctr
-            print("\n" + dctr.format_dual_core_summary(dc_res))
+            print("=" * 98)
+            print(dctr.format_dual_core_summary(dc_res))
         else:
-            print(f"\n=== [10] 双核暂态雷达（独立五板 + 独立20cm）加载跳过: {dc_err or '不可用'} ===")
+            print("=" * 98)
+            print("=== [0] 零梯队 · 当季专供双核最高优（独立五板 + 独立20cm，仅开关 ON 时压制 7 策略主仓） ===")
+            print(f"  零梯队无触发({dc_err or '不可用'}) -> 正常执行 V25.0 七策略五梯队")
     except Exception as e:
-        print(f"\n=== [10] 双核暂态雷达（独立五板 + 独立20cm）摘要渲染跳过: {e} ===")
+        print("=" * 98)
+        print("=== [0] 零梯队 · 当季专供双核最高优（独立五板 + 独立20cm，仅开关 ON 时压制 7 策略主仓） ===")
+        print(f"  零梯队摘要渲染跳过({e}) -> 正常执行 V25.0 七策略五梯队")
+
+
+def _print_dual_core_radar_brief(dc_res: dict | None, dc_err: str | None) -> None:
+    if dc_res is not None:
+        print(
+            f"\n=== [9] 双核暂态雷达 {dc_res.get('radar_version', 'V25.0')}"
+            f"（已置顶至顶部 [0] 零梯队模块展示，复用同一次只读结果 | PIT截至 {dc_res.get('asof_date', '?')} | 耗时 {dc_res.get('elapsed_sec', 0):.2f}s） ==="
+        )
+    else:
+        print(f"\n=== [9] 双核暂态雷达（独立五板 + 独立20cm）加载跳过: {dc_err or '不可用'} ===")
 
 
 def _safe_eval_fangong(premarket: bool, mock_open_str: str = "") -> dict:
@@ -387,7 +405,7 @@ def _format_v23_8strategy_overview(
     if not fg_res.get("triggered"):
         s8_s = f"triggered=False ({idx_brief} | {fg_res.get('trigger_reason','')})"
     elif premarket:
-        s8_s = f"triggered=True 盘前预备({idx_brief} | 候选{fg_res.get('pool_count',0)}只，待09:25确认前7策略无票后激活)"
+        s8_s = f"triggered=True 盘前预备({idx_brief} | 候选{fg_res.get('pool_count',0)}只，待09:25确认前6策略无票后激活)"
     elif v22_pick_obj is not None:
         s8_s = f"triggered=True 但让路({occ_str}占槽)"
     elif fg_res.get("top3"):
@@ -397,23 +415,22 @@ def _format_v23_8strategy_overview(
         s8_s = f"triggered=True 但20cm硬门过线0只({idx_brief})"
 
     lines = [
-        "【V23.2 四大类八策略永久并列总览卡（固定顺序 · 含V23.2三策略隔离盘中卖点升级）】",
+        f"【{SYSTEM_VERSION} 四大类七策略永久并列总览卡（固定顺序 · 含V23.2三策略隔离盘中卖点升级）】",
         "  [连板类（4个）]",
         f"    1. 一进二   : {s12_s}",
         f"    2. 二进三   : {s23_status}",
         f"    3. 三进四   : {s34_s}",
         f"    4. 四进五   : {s45_status}  [附·独立五板: {five_s}]",
-        "  [超跌类（2个）]",
-        f"    5. 超跌撬板 : {pry_status}",
-        f"    6. 20cm错杀 : {s20_status}",
+        "  [超跌类（1个）]",
+        f"    5. 20cm错杀 : {s20_status}",
         "  [高标类（1个）]",
-        f"    7. 高标首阴 : {shd_s}",
+        f"    6. 高标首阴 : {shd_s}",
         "  [反攻类（1个）]",
-        f"    8. 反攻     : {s8_s}",
+        f"    7. 反攻     : {s8_s}",
     ]
     if (not premarket) and (v22_pick_obj is None) and fg_res.get("triggered") and fg_res.get("top3"):
-        lines.append("  【★ V23.2 第 8 策略《反攻》空仓补位激活 · M4+S_Fangong_Theme Top 3 等权篮子实盘买点卡】")
-        lines.append("    触发前提：前 1 至 7 策略彻底空仓且无盘中条件单占槽；09:30 开盘等权买入（--strategy-id s_fangong）。")
+        lines.append("  【★ V23.2 第 7 策略《反攻》空仓补位激活 · M4+S_Fangong_Theme Top 3 等权篮子实盘买点卡】")
+        lines.append("    触发前提：前 1 至 6 策略彻底空仓且无盘中条件单占槽；09:30 开盘等权买入（--strategy-id s_fangong）。")
         for p in fg_res["top3"]:
             gap_s = f"{p['gap_t1']*100:+.2f}%" if p.get("gap_t1") is not None else "待09:25"
             thm_fg = f"题材{p.get('s_fangong_theme',0):+d}" + (f"({'/'.join(p.get('s_fangong_reasons') or [])})" if p.get("s_fangong_reasons") else "")
@@ -422,14 +439,14 @@ def _format_v23_8strategy_overview(
                 f"M4+题={p['score']:.4f}({p['int_score']}分: 基础{p.get('m4_base_int_score', p['int_score'])},{thm_fg}) | 昨收{p['pre_close']:.2f} 今开{p['open_px']:.2f}({gap_s}) | "
                 f"限价委托<= {p['limit_px']:.2f}元(min(涨停{p['zt_px']:.2f}, 开盘*1.005))"
             )
-        lines.append("    出场纪律：不设提前止损；次日起遇前 7 策略出票立刻 09:25 清仓让路，否则最晚持有第 5 交易日 15:00 收盘清仓。")
+        lines.append("    出场纪律：不设提前止损；次日起遇前 6 策略出票立刻 09:25 清仓让路，否则最晚持有第 5 交易日 15:00 收盘清仓。")
     return "\n".join(lines)
 
 
 def main():
     t0 = time.time()
-    ap = argparse.ArgumentParser(description="A股八大实盘策略 V23.2 每日全量打分榜与早盘复盘数据引擎")
-    ap.add_argument("--strict", action="store_true", default=True, help="默认开启：强制要求七大缓存同日且为开盘啦官方源")
+    ap = argparse.ArgumentParser(description="A股七大现役策略 V25.0 每日全量打分榜与早盘复盘数据引擎")
+    ap.add_argument("--strict", action="store_true", default=True, help="默认开启：强制要求六大缓存同日且为开盘啦官方源")
     ap.add_argument("--no-strict", dest="strict", action="store_false", help="仅调试时关闭严格校验")
     ap.add_argument("--premarket", action="store_true", help="早盘盘前推演模式（秒读盘前缓存，跳过盘中全市场竞价扫描）")
     ap.add_argument("--mock-open", type=str, default="", help="模拟竞价涨幅，如 '603078=0.055,000011=0.02'")
@@ -473,7 +490,10 @@ def main():
         fut_dc = bg_ex.submit(_safe_run_dual_core)
 
         res = v22.run_v22_shadow(v22_args, return_details=True)
-        q_idx = fut_idx.result(timeout=2.0)
+        try:
+            q_idx = fut_idx.result(timeout=2.0)
+        except Exception:
+            q_idx = {}
         try:
             five_txt = fut_five.result(timeout=12.0)
         except Exception as _ef:
@@ -485,17 +505,25 @@ def main():
         try:
             fg_res = fut_fg.result(timeout=8.0)
         except Exception as _efg:
-            fg_res = _safe_eval_fangong(args.premarket, args.mock_open)
+            fg_res = {
+                "strategy_id": "s_fangong", "strategy_name": "反攻", "scorecard": "M4_PureTape_Integer",
+                "t0_date": "", "buy_date": "", "mode": "premarket" if args.premarket else "0925_live",
+                "triggered": False, "raw_signal": False, "cooldown_blocked": False,
+                "last_trigger_t0": None, "days_since_last_trigger": None,
+                "trigger_reason": f"反攻模块超时跳过: {_efg}",
+                "index_stats": {"chinext_cc_ret": 0.0, "csi300_cc_ret": 0.0, "csi1000_cc_ret": 0.0, "up_ratio": 0.0, "pre_ew_dd60": 0.0, "pre_c3_dd60": 0.0},
+                "pool_count": 0, "top3": [], "all_candidates": [], "elapsed_sec": 0.0,
+            }
         try:
-            dc_res, dc_err = fut_dc.result(timeout=1.5)
+            dc_res, dc_err = fut_dc.result(timeout=5.5)
         except Exception as _edc:
-            dc_res, dc_err = None, f"timeout/skip ({_edc})" 
+            dc_res, dc_err = None, f"timeout/skip ({_edc})"
 
     det = res["_details"]
-    c1, c3, ch, cpry, c23, c20, c45 = det["c1"], det["c3"], det["ch"], det["cpry"], det["c23"], det["c20"], det["c45"]
+    c1, c3, c23, c45 = det["c1"], det["c3"], det["c23"], det["c45"]
     dates_map = det["dates_map"]
-    d1_str, d3_str, dhd_str, dpr_str, d23_str, d20_str, d45_str = (
-        dates_map["1to2"], dates_map["3to4"], dates_map["high"], dates_map["pry"], dates_map["2to3"], dates_map["20cm"], dates_map["4to5"]
+    d1_str, d3_str, dhd_str, d23_str, d20_str, d45_str = (
+        dates_map["1to2"], dates_map["3to4"], dates_map["high"], dates_map["2to3"], dates_map["20cm"], dates_map["4to5"]
     )
     ref_date = res["sig_date"]
     buy_date_34 = c3.get("buy_date", res["date"])
@@ -506,8 +534,6 @@ def main():
 
     hd_eval = det["hd_eval"]
     t34_eval = det["t34_eval"]
-    pry_eval = det["pry_eval"]
-    p_pry_v22 = det["p_pry_v22"]
     e23_eval = det["e23_eval"]
     p23_v21 = det["p23_v21"]
     p23_96 = det["p23_96"]
@@ -520,11 +546,7 @@ def main():
     thr_45 = det["thr_45"]
     v22_pick_obj = res["v22_pick_obj"]
 
-    pry_status = (
-        f"超跌过线 {len(p_pry_v22)} 只 ({res['pry_gate']})"
-        if p_pry_v22
-        else (f"超跌候选 {len(pry_eval)} 只 (待09:25或未过线 | {res['pry_gate']})" if pry_eval else f"超跌无标的 ({res['pry_gate']})")
-    )
+    pry_status = ""
     s23_status = f"二进三>=90分 {len(p23_v21)} 只" if p23_v21 else f"二进三无过线(候选{len(e23_eval)}只)"
     if meta20.get("halt_ge16"):
         s20_status = f"20cm错杀熔断空仓(昨涨停{meta20['mkt20_zt_cnt']}>=16)"
@@ -547,17 +569,18 @@ def main():
         s45_status = "四进五无4连板候选"
 
     total_elapsed = round(time.time() - t0, 2)
+    _print_dual_core_tier0_top(dc_res, dc_err)
     print("=" * 98)
     if c1.get("used_ths_plate_fallback", False):
         print("🚨[未定稿警告] 一进二缓存仍为同花顺临时兜底（开盘啦官方题材未落地），严禁据此出终版预案！")
     if not det["all_aligned"]:
-        print(f"⚠️[S15基准日未全对齐] 1to2={d1_str} | 3to4={d3_str} | hd={dhd_str} | pry={dpr_str} | 2to3={d23_str} | 20cm={d20_str} | 4to5={d45_str}")
+        print(f"⚠️[S15基准日未全对齐] 1to2={d1_str} | 3to4={d3_str} | hd={dhd_str} | 2to3={d23_str} | 20cm={d20_str} | 4to5={d45_str}")
     if meta1.get("fb20_cln_triggered"):
         print(f"⚡[一进二V20跨板抑制生效] 20cm深水错杀>=2家扣25分 (命中{meta1.get('fb20_cln_cnt',0)}只)")
-    print(f"【V23.2 七策略四梯队总裁决 ({res['version']})】{res['date']} (基准日={ref_date} | {res['mode_label']} | 耗时={total_elapsed:.2f}s)")
+    print(f"【{SYSTEM_VERSION} 七策略五梯队（加零梯队双核）总裁决 ({res['version']})】{res['date']} (基准日={ref_date} | {res['mode_label']} | 耗时={total_elapsed:.2f}s)")
     print(f"【唯一官方买点】：`{res['v22_pick']}`")
     print(f"【RD049 五档红绿灯】：`{r49['light_5']}` (X={r49['X_score']:.1f}/Y={r49['Y_score']:.1f} | 三进四门槛={r49['min_34_score']}分{'且需af03' if r49['af03_req'] else ''} | P2低位pos750<0.50豁免) | 昨10cm={r49['mkt10_zt_cnt_t1']}家 / 全A跌停={r49['dt_cnt_t1']}家")
-    print(f"【专项状态】二进三：`{s23_status}` | 超跌：`{pry_status}` | 20cm错杀：`{s20_status}` | 四进五：`{s45_status}`")
+    print(f"【专项状态】二进三：`{s23_status}` | 20cm错杀：`{s20_status}` | 四进五：`{s45_status}`")
     if p23_96:
         for r96 in p23_96:
             print(f"【★二进三 >=96 高胜率重点提醒：{r96['code']} {r96['name']} {r96['score']}分】 (今开{r96['open_pct']*100:+.2f}% | 板块={r96['plate']} | 未封3板14:55清，封3板>+9.2%非一字09:25止盈，否则13:45摸+8.5%破+6.5%护利)")
@@ -629,10 +652,10 @@ def main():
             print(f"{i:02d}|{r['c6']}|{r['name']}|{r['plate'][:6]}|静态{r['static_tot']:.1f}|V20得分{r['tot_v18']:.1f}{v20_t}|{gto12}|今开{r['o_pct']*100:+.2f}%|现{r['c_pct']*100:+.2f}%|{'，'.join(why[:2])}")
 
     # === [2] 三进四全池打分榜 ===
-    print(f"\n=== [2] 三进四 全池打分榜 (基准日={d3_str}->{buy_date_34} | 今日共{len(t34_eval)}只 | V4.1+m4排雷+RD049[{r49['light_5']}]门槛{r49['min_34_score']}分+P2低位pos750<0.50豁免 | 撤单窗:09:30至10:30) ===")
+    print(f"\n=== [2] 三进四 全池打分榜 (基准日={d3_str}->{buy_date_34} | 今日共{len(t34_eval)}只 | V4.1基础分(已剔除m4四因子黑名单)+RD049[{r49['light_5']}]门槛{r49['min_34_score']}分+P2低位pos750<0.50豁免 | 撤单窗:09:30至10:30) ===")
     for i, r in enumerate(t34_eval, 1):
         p750_s = f"{r['pos750']:.2f}" if np.isfinite(r["pos750"]) else "缺失"
-        v22_tag = "✅V22过线(P2低位挽救)" if r["p2_rescued"] else ("✅V22过线" if r["passed_v22"] else ("⛔m4黑名单拦截" if r["bl_m4"] else ("⛔RD049拦截" if r["passed_v21"] else "⛔未过线")))
+        v22_tag = "✅V22过线(P2低位挽救)" if r["p2_rescued"] else ("✅V22过线" if r["passed_v22"] else ("⛔RD049拦截" if r["passed_v21"] else "⛔未过线"))
         gto34 = classify_gto_hand('s_3to4', r['sc_base'], bool(r['passed_v22']), r.get('breakdown_str', ''), is_yizi=bool(r.get('is_yizi', False)), thr_override=float(r49['min_34_score']))['short']
         print(
             f"{i:02d}|{r['code']}|{r['name']}|{r['plate'][:10]}|昨收{r['px_d3']:.2f}|触发{r['trig_px']:.2f}(10:30撤)|"
@@ -660,7 +683,7 @@ def main():
 
     # === [4] 二进三全池打分榜 ===
     v23_tag = c23.get("version", "2TO3")
-    cold45_note = f" | 冷市(<45家)因果配对调分激活" if det["yest_10cm_zt"] < 45 else ""
+    cold45_note = " | 冷市(<45家)因果配对调分激活" if det["yest_10cm_zt"] < 45 else ""
     print(f"\n=== [4] 二进三 全池打分榜 (基准日={d23_str} | 缓存={v23_tag} | 今日共{len(e23_eval)}只 | 底分60·标准90分·满96高胜率提醒{cold45_note}) ===")
     for i, r in enumerate(e23_eval, 1):
         tier_s = "★满96高严" if r["passed_strict96"] else ("✅标准过线" if r["passed_std90"] else "⛔未过线")
@@ -671,21 +694,10 @@ def main():
     if not e23_eval:
         print("  今日全市场无符合条件的二连板标的")
 
-    # === [5] 超跌全池打分榜 ===
-    zt_info = f" | 09:25非ST竞价涨停={det['zt_open_cnt']}家(样本{det['valid_mkt_cnt']})" if det["need_pry_mkt"] and (not args.premarket) else ""
-    print(f"\n=== [5] 超跌 全池打分榜 (基准日={dpr_str} | 今日共{len(pry_eval)}只 | 门槛165分 · S档175分 | P2门禁:{res['pry_gate']}{zt_info}) ===")
-    for i, r in enumerate(pry_eval, 1):
-        tier_p = "✅V22过线" if r["passed_v22"] else ("⛔P2冷市拦截" if r["passed_v21"] else "⛔未过线")
-        veto_p = "；".join(r["veto_reasons"]) if r["veto_reasons"] else "过线可买"
-        gto_pr = classify_gto_hand('s_pry', r['score'], bool(r.get('passed_v22', False)), veto_p, is_yizi=bool(r.get('is_yizi', False)))['short']
-        print(f"{i:02d}|{r['code']}|{r['name']}|静态{r['static_score']}|V22得分{r['score']:3d}|{gto_pr}|今开{r['open_pct']*100:+.2f}%|现{r['cur_pct']*100:+.2f}%|bias10={r.get('bias10',0)*100:+.2f}%|{tier_p}|{veto_p}")
-    if not pry_eval:
-        print("  今日全市场无符合四道硬门的超跌标的")
-
-    # === [6] 20cm 全池打分榜 ===
+    # === [5] 20cm 全池打分榜 === (原[5]超跌撬板已于2026-12-03永久退役)
     halt20_note = f" | 🚨昨日20cm涨停={meta20['mkt20_zt_cnt']}>=16触发全天空仓熔断" if meta20.get("halt_ge16") else f" | 昨日20cm涨停={meta20['mkt20_zt_cnt']}家(<16)"
     f08_note = f" | 09:25 20cm一字={meta20['f1_mkt20_0925_zt']}家(F08={meta20['f08_pen']:+d})" if not args.premarket else ""
-    print(f"\n=== [6] 20cm错杀 (s_20cm_deepopen) 全池打分榜 (基准日={d20_str}{halt20_note} | V23.2 stack_c50_avg纯排序 + S_20cm_Theme>=80入二梯队 · 观察76~79{f08_note}) ===")
+    print(f"\n=== [5] 20cm错杀 (s_20cm_deepopen) 全池打分榜 (基准日={d20_str}{halt20_note} | V23.2 stack_c50_avg纯排序 + S_20cm_Theme>=80入二梯队 · 观察76~79{f08_note}) ===")
     for i, r in enumerate(c20_v22_eval, 1):
         veto_20 = "；".join(r["veto_reasons"]) if r["veto_reasons"] else "门禁全过"
         sc_gate = int(r.get("score_thm_gate", r["score"]))
@@ -704,8 +716,8 @@ def main():
     if not c20_v22_eval:
         print("  昨日全市场无满足硬门槛的 20cm 非一字首板候选标的")
 
-    # === [7] 四进五 全池打分榜 ===
-    print(f"\n=== [7] 四进五 全池打分榜 (基准日={c45.get('sig_date','')}->{c45.get('buy_date','')} | 今日共{len(eval45['evaluated'])}只 | RD048 SJ114门槛{thr_45}分·硬锁{f45.MIN_4TO5_THRESHOLD}分 | Pos5空仓补位) ===")
+    # === [6] 四进五 全池打分榜 ===
+    print(f"\n=== [6] 四进五 全池打分榜 (基准日={c45.get('sig_date','')}->{c45.get('buy_date','')} | 今日共{len(eval45['evaluated'])}只 | RD048 SJ114门槛{thr_45}分·硬锁{f45.MIN_4TO5_THRESHOLD}分 | Pos5空仓补位) ===")
     for i, r4 in enumerate(eval45["evaluated"], 1):
         op45_s = f"{r4['open_pct']*100:+.2f}%" if r4["open_pct"] is not None else "待09:25"
         if r4["passed"]:
@@ -731,22 +743,23 @@ def main():
     ))
     _print_national_team_and_policy_brief(nt_snap=nt_snap, nt_extras=nt_extras)
 
-    print("\n=== [唯一现役生产脚本路径清单 (S15 · V23.2 Full)] ===")
-    print("  - V23.1 总控决策 : sim-portfolio/scripts/fast_v22_shadow_today.py (V23.1_Full_PureV21_P2_SJ114_E4_Pos5 | --strict / --hold / --self-test)")
-    print("  - V23.1 题材核   : sim-portfolio/scripts/theme_engine_v1_pit.py (PIT零前视镜共用题材核 + 11/11后SW2快讯桥接)")
+    print(f"\n=== [唯一现役生产脚本路径清单 (S15 · {SYSTEM_VERSION} Full)] ===")
+    print("  - V25.0 总控决策 : sim-portfolio/scripts/fast_v22_shadow_today.py (V23.1_Full_PureV21_P2_SJ114_E4_Pos5 | --strict / --hold / --self-test)")
+    print("  - V25.0 题材核   : sim-portfolio/scripts/theme_engine_v1_pit.py (PIT零前视镜共用题材核 + 11/11后SW2快讯桥接)")
     print("  - RD049 五档红绿灯: sim-portfolio/scripts/fast_rd049_regime_today.py (L1..L5 微观+指数物理门禁)")
     print("  - [1] 一进二 V20  : sim-portfolio/scripts/fast_1to2_today.py (含跨板 fb20_cln>=2 扣25分)")
-    print("  - [2] 三进四 V23.2: sim-portfolio/scripts/fast_3to4_today.py (live_3to4_v40_engine.py + m4排雷 + P2 pos750 + V23.2二次炸板/risk7护利)")
+    print("  - [2] 三进四 V23.2: sim-portfolio/scripts/fast_3to4_today.py (live_3to4_v40_engine.py + P2 pos750 + V23.2二次炸板/risk7护利 | 已剔除m4四因子黑名单)")
     print("  - [3] 高标  V23.1 : sim-portfolio/scripts/fast_high_dragon_today.py (双排雷[美股<-3%/初期D1至D3] + 甜区(4%,22%]>=88时+6升S)")
     print("  - [4] 二进三 V23.2: sim-portfolio/scripts/fast_2to3_today.py (冷市<45配对 + V23.2未封10:30/午后破VWAP + 13:45护利)")
-    print("  - [5] 超跌   V2.1 : sim-portfolio/scripts/fast_pry_today.py (P2跌停>=100挽救 + 09:25<5家熔断 + 阶梯卖)")
-    print("  - [6] 20cm错杀 V23.2: sim-portfolio/scripts/fast_20cm_deepopen_today.py (S_20cm_Theme>=80门禁 + 纯base排序 | 76~79观察 | 四分支+V23.2>=13:15峰值>=+8%回撤3.5pp破VWAP锁盈)")
-    print("  - [7] 四进五 V22  : sim-portfolio/scripts/fast_4to5_today.py (RD048 SJ114 + E4_DtDefer | 门槛114硬锁>=110 | Pos5补位)")
+    print("  - [5] 20cm错杀 V23.2: sim-portfolio/scripts/fast_20cm_deepopen_today.py (S_20cm_Theme>=80门禁 + 纯base排序 | 76~79观察 | 四分支+V23.2>=13:15峰值>=+8%回撤3.5pp破VWAP锁盈)")
+    print("  - [6] 四进五 V22  : sim-portfolio/scripts/fast_4to5_today.py (RD048 SJ114 + E4_DtDefer | 门槛114硬锁>=110 | Pos5补位)")
     print("  - [独立五板]       : sim-portfolio/scripts/fast_five_board_today.py (连板次日<=+5.5%硬门 + 95%异动止盈线)")
-    print("  - [8] 反攻  V23.1 : sim-portfolio/scripts/fast_fangong_today.py (T0_TAPE + M4_PureTape_Integer+S_Fangong_Theme Top3等权 | 冲突让路)")
-    print("  - 盘中盯盘核查     : sim-portfolio/scripts/astock_intraday_check.py (V23.2 含全部实盘策略 s_high..s_4to5)")
-    print("  - 双核暂态雷达     : sim-portfolio/scripts/dual_core_temp_radar.py (独立五板 + 独立20cm)")
-    print("  - 统管打分日报     : sim-portfolio/scripts/daily_3strategies_score_report.py")
+    print("  - [7] 反攻  V23.1 : sim-portfolio/scripts/fast_fangong_today.py (T0_TAPE + M4_PureTape_Integer+S_Fangong_Theme Top3等权 | 冲突让路)")
+    print("  - [已退役 2026-12-03] s_pry (超跌撬板) 已永久退出实盘买点序列")
+    print("  - 盘中盯盘核查     : sim-portfolio/scripts/astock_intraday_check.py (V25.0 · 含V23.2全策略 s_high..s_4to5)")
+    print("  - 双核暂态雷达     : sim-portfolio/scripts/dual_core_temp_radar.py (V25.0 · 独立五板 + 独立20cm + Table 2 共振)")
+    print("  - AutoJSON信号发射 : sim-portfolio/scripts/v25_auto_signal_json_emitter.py (包装 v231_auto_signal_json_emitter.py)")
+    print("  - 统管打分日报     : sim-portfolio/scripts/daily_3strategies_score_report.py (V25.0)")
     _print_dual_core_radar_brief(dc_res, dc_err)
 
 
@@ -756,7 +769,7 @@ def _print_national_team_and_policy_brief(nt_snap=None, nt_extras=None):
     """只读读取 astock2 维护的国家队21只ETF(覆盖9大宽基指数)+5分钟脉冲+政策大模型最新事件（零修改策略打分）。"""
     nt_p = f"{ROOT}/output/csrc_policy_100factors_20261114/national_team/latest_monitor_snapshot.json"
     ev_p = f"{ROOT}/output/csrc_policy_100factors_20261114/backtest/master_events_pit.parquet"
-    print("\n=== [9] 国家队救市雷达（9大宽基指数+5m脉冲）与政策大模型速览（只读同步 astock2） ===")
+    print("\n=== [8] 国家队救市雷达（9大宽基指数+5m脉冲）与政策大模型速览（只读同步 astock2） ===")
     nt = nt_snap
     if nt is None and os.path.exists(nt_p):
         try:

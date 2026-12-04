@@ -6,9 +6,9 @@ fast_shadow_4piece_today.py — 稳健四件套 (RD038 GREEDY_ROBUST) 每日只�
 严格只读：绝不修改任何现役 V20.0 生产脚本、盘前缓存或持仓状态；零 yfinance (D12)。
 精确对齐 RD038 GREEDY_ROBUST 规格：
   1. 一进二 (1to2)      : V20.0 原版不变
-  2. 超跌撬板 (pry)     : V20.0 原版不变
+  2. 超跌撬板 (pry)     : [RETIRED 2026-12-03 已永久退役，零买入]
   3. 20cm (stack_c50_avg): 昨10cm涨停 < 50 关 F06 + (d_cb15 + d_mn15 + d_3w12)/3 四舍五入，门槛 S>=80
-  4. 三进四 (m4_4way_bl15): 因果四因子排雷黑名单 (top 15%) 拦截
+  4. 三进四 (clean >=90): 2026-12-03 已剥离 m4_4way_bl15 四因子黑名单 (IS PBO 0.30->0.11)
   5. 二进三 (m2_pair_cold45_d15): 昨10cm涨停 < 45 冷清日因果配对调分 [+-15]
   6. 高标首阴 (m1_causal_cold_drop40_t0): 昨10cm涨停 < 40 剔除负向加分项
   7. 买卖点、执行价与 S2C 三梯队顺位 100% 保持现役 V20.0 不变。
@@ -1707,9 +1707,8 @@ def _arbitrate_s2c(
     if phd_Ad:
         x = phd_Ad[0]
         top_all.append({"tier_group": 2, "prio": 4, "strategy": "high", "code": x["code"], "name": x["name"], "score": x["sc_base"], "rk_prio": float(x["rk_prio"]), "label": f"[二梯队09:25直买]高标A {x['code']} {x['name']}({x['sc_base']}分)", "order": "开盘直买"})
-    if p_pry:
-        x = p_pry[0]
-        top_all.append({"tier_group": 2, "prio": 5, "strategy": "pry", "code": x["code"], "name": x["name"], "score": x["score"], "rk_prio": float(x["rk_prio"]), "label": f"[二梯队09:25直买]超跌撬板 {x['code']} {x['name']}({x['score']}分)", "order": "开盘直买"})
+    # 超跌撬板 (s_pry) 已于 2026-12-03 永久退役
+    _ = p_pry
     if p_23:
         x = p_23[0]
         top_all.append({"tier_group": 2, "prio": 6, "strategy": "2to3", "code": x["code"], "name": x["name"], "score": x["score"], "rk_prio": float(x["rk_prio"]), "label": f"[二梯队09:25直买]二进三 {x['code']} {x['name']}({x['score']}分 {_fmt_open_zh(x['open_pct'])})", "order": "开盘直买"})
@@ -1748,7 +1747,7 @@ def run_shadow_compare(args) -> dict[str, Any]:
     c1 = json.load(open(f"{DATA_DIR}/1to2_premarket_cache.json", encoding="utf-8"))
     c3 = json.load(open(f"{DATA_DIR}/3to4_premarket_cache.json", encoding="utf-8"))
     ch = json.load(open(f"{DATA_DIR}/high_dragon_premarket_cache.json", encoding="utf-8"))
-    cpry = json.load(open(f"{DATA_DIR}/pry_premarket_cache.json", encoding="utf-8"))
+    cpry = {"candidates": []}  # s_pry retired 2026-12-03
     c23 = json.load(open(f"{DATA_DIR}/2to3_premarket_cache.json", encoding="utf-8"))
     c20 = json.load(open(f"{DATA_DIR}/20cm_deepopen_premarket_cache.json", encoding="utf-8"))
 
@@ -1931,9 +1930,9 @@ def run_shadow_compare(args) -> dict[str, Any]:
     buy3 = [r["code"] for r in cands3 if _is3b(r, q.get(r["code"], {}))]
     top1_3 = max(buy3, key=lambda ck: q.get(ck, {}).get("opct", -1.0)) if buy3 else ""
 
-    m34_card = causal["models"]["3to4"]
-    feat_rows_34 = [enrich_live_and_ix_features(mkt_f, stocks_f.get(r["code"], {}), None, None) for r in cands3]
-    sc_mn34, bl_34, match_34 = score_4way_mine_by_name(feat_rows_34, m34_card)
+    # 2026-12-03: m4_4way_bl15 permanently stripped from 3to4
+    bl_34 = np.zeros(len(cands3), dtype=bool)
+    match_34 = [[] for _ in cands3]
 
     for idx, r in enumerate(cands3):
         c6 = r["code"]
@@ -1954,8 +1953,8 @@ def run_shadow_compare(args) -> dict[str, Any]:
         item_v = {"code": c6, "name": r.get("name", c6), "sc_base": sc_v, "rk_prio": round((sc_v - 90.0) / std_34 + bsr_34, 3) if pass_v else -999.0, "open_pct": row["open_pct"], "passed_base": pass_v}
         t34_v20.append(item_v)
 
-        is_bl = bool(bl_34[idx])
-        pass_s = pass_v and (not is_bl)
+        is_bl = False  # m4_4way_bl15 stripped
+        pass_s = pass_v
         item_s = {**item_v, "passed_base": pass_s, "rk_prio": item_v["rk_prio"] if pass_s else -999.0}
         t34_sh.append(item_s)
         if is_bl:

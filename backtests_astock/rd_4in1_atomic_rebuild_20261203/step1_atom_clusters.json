@@ -1,0 +1,408 @@
+{
+  "baseline_trunc2024": {
+    "1to2": {
+      "IS_21_23": {
+        "n": 47,
+        "slot_mean_pct": 3.9,
+        "ew_pct": 3.9
+      },
+      "VAL_2024": {
+        "n": 8,
+        "slot_mean_pct": 9.77,
+        "ew_pct": 9.77
+      },
+      "VAL_EX924": {
+        "n": 8,
+        "slot_mean_pct": 9.77,
+        "ew_pct": 9.77
+      }
+    },
+    "2to3": {
+      "IS_21_23": {
+        "n": 47,
+        "slot_mean_pct": 8.16,
+        "ew_pct": 8.16
+      },
+      "VAL_2024": {
+        "n": 26,
+        "slot_mean_pct": 6.17,
+        "ew_pct": 6.17
+      },
+      "VAL_EX924": {
+        "n": 25,
+        "slot_mean_pct": 6.49,
+        "ew_pct": 6.49
+      }
+    },
+    "3to4": {
+      "IS_21_23": {
+        "n": 30,
+        "slot_mean_pct": 7.95,
+        "ew_pct": 7.95
+      },
+      "VAL_2024": {
+        "n": 10,
+        "slot_mean_pct": 21.33,
+        "ew_pct": 21.33
+      },
+      "VAL_EX924": {
+        "n": 9,
+        "slot_mean_pct": 25.87,
+        "ew_pct": 25.87
+      }
+    },
+    "4to5": {
+      "IS_21_23": {
+        "n": 10,
+        "slot_mean_pct": 8.52,
+        "ew_pct": 8.52
+      },
+      "VAL_2024": {
+        "n": 4,
+        "slot_mean_pct": 1.24,
+        "ew_pct": 1.24
+      },
+      "VAL_EX924": {
+        "n": 4,
+        "slot_mean_pct": 1.24,
+        "ew_pct": 1.24
+      }
+    }
+  },
+  "n_rules_audited": 103,
+  "atom_role_counts": {
+    "COLLINEAR_REDUNDANT": 40,
+    "SHARED_CORE": 29,
+    "TIER_SPECIFIC": 12,
+    "LOAD_BEARING_WALL": 10,
+    "REGIME_GUARDRAIL": 6,
+    "SHARED_OR_NORM": 5,
+    "SHARED_HYGIENE": 1
+  },
+  "clusters": [
+    {
+      "atom_family": "AUCTION_OPEN_RANK",
+      "atom_role": "COLLINEAR_REDUNDANT",
+      "n_rules": 1,
+      "strats": "1to2",
+      "med_is_ew_sp": 1.09,
+      "med_ex924_ew_sp": 0.88,
+      "min_loo_ex924_pp": 0.84
+    },
+    {
+      "atom_family": "AUCTION_OPEN_RANK",
+      "atom_role": "LOAD_BEARING_WALL",
+      "n_rules": 3,
+      "strats": "1to2,2to3,4to5",
+      "med_is_ew_sp": -0.2,
+      "med_ex924_ew_sp": -0.46,
+      "min_loo_ex924_pp": -3.84
+    },
+    {
+      "atom_family": "AUCTION_OPEN_RANK",
+      "atom_role": "SHARED_CORE",
+      "n_rules": 3,
+      "strats": "1to2,3to4",
+      "med_is_ew_sp": 0.97,
+      "med_ex924_ew_sp": 0.76,
+      "min_loo_ex924_pp": 0.0
+    },
+    {
+      "atom_family": "AUCTION_OPEN_RANK",
+      "atom_role": "TIER_SPECIFIC",
+      "n_rules": 1,
+      "strats": "1to2",
+      "med_is_ew_sp": 0.59,
+      "med_ex924_ew_sp": 3.87,
+      "min_loo_ex924_pp": 0.0
+    },
+    {
+      "atom_family": "CATALYST_NOTICE",
+      "atom_role": "COLLINEAR_REDUNDANT",
+      "n_rules": 1,
+      "strats": "1to2",
+      "med_is_ew_sp": NaN,
+      "med_ex924_ew_sp": NaN,
+      "min_loo_ex924_pp": 0.0
+    },
+    {
+      "atom_family": "CATALYST_NOTICE",
+      "atom_role": "TIER_SPECIFIC",
+      "n_rules": 1,
+      "strats": "1to2",
+      "med_is_ew_sp": 1.57,
+      "med_ex924_ew_sp": 5.78,
+      "min_loo_ex924_pp": 0.0
+    },
+    {
+      "atom_family": "CHIP_LOCK_TURN",
+      "atom_role": "SHARED_OR_NORM",
+      "n_rules": 3,
+      "strats": "2to3,3to4,4to5",
+      "med_is_ew_sp": 4.1,
+      "med_ex924_ew_sp": -1.47,
+      "min_loo_ex924_pp": -5.24
+    },
+    {
+      "atom_family": "CROWD_LHB_XUEQIU",
+      "atom_role": "COLLINEAR_REDUNDANT",
+      "n_rules": 4,
+      "strats": "1to2,3to4,4to5",
+      "med_is_ew_sp": 0.015000000000000013,
+      "med_ex924_ew_sp": 2.475,
+      "min_loo_ex924_pp": 0.0
+    },
+    {
+      "atom_family": "CROWD_LHB_XUEQIU",
+      "atom_role": "LOAD_BEARING_WALL",
+      "n_rules": 1,
+      "strats": "2to3",
+      "med_is_ew_sp": 2.15,
+      "med_ex924_ew_sp": 1.53,
+      "min_loo_ex924_pp": -0.0
+    },
+    {
+      "atom_family": "CROWD_LHB_XUEQIU",
+      "atom_role": "REGIME_GUARDRAIL",
+      "n_rules": 1,
+      "strats": "4to5",
+      "med_is_ew_sp": 7.31,
+      "med_ex924_ew_sp": -37.0,
+      "min_loo_ex924_pp": 0.0
+    },
+    {
+      "atom_family": "CROWD_LHB_XUEQIU",
+      "atom_role": "SHARED_CORE",
+      "n_rules": 4,
+      "strats": "3to4,4to5",
+      "med_is_ew_sp": -0.8099999999999999,
+      "med_ex924_ew_sp": 3.35,
+      "min_loo_ex924_pp": 0.0
+    },
+    {
+      "atom_family": "CROWD_LHB_XUEQIU",
+      "atom_role": "TIER_SPECIFIC",
+      "n_rules": 1,
+      "strats": "2to3",
+      "med_is_ew_sp": 0.99,
+      "med_ex924_ew_sp": 1.06,
+      "min_loo_ex924_pp": 0.0
+    },
+    {
+      "atom_family": "HYGIENE_OR_REG",
+      "atom_role": "LOAD_BEARING_WALL",
+      "n_rules": 1,
+      "strats": "4to5",
+      "med_is_ew_sp": 3.07,
+      "med_ex924_ew_sp": 0.38,
+      "min_loo_ex924_pp": -17.24
+    },
+    {
+      "atom_family": "HYGIENE_OR_REG",
+      "atom_role": "SHARED_HYGIENE",
+      "n_rules": 1,
+      "strats": "3to4",
+      "med_is_ew_sp": 1.79,
+      "med_ex924_ew_sp": 17.56,
+      "min_loo_ex924_pp": -4.93
+    },
+    {
+      "atom_family": "LEFT_GENE",
+      "atom_role": "COLLINEAR_REDUNDANT",
+      "n_rules": 2,
+      "strats": "4to5",
+      "med_is_ew_sp": -2.9450000000000003,
+      "med_ex924_ew_sp": 35.7,
+      "min_loo_ex924_pp": 0.0
+    },
+    {
+      "atom_family": "PRE_POSITION_DD",
+      "atom_role": "COLLINEAR_REDUNDANT",
+      "n_rules": 4,
+      "strats": "1to2",
+      "med_is_ew_sp": 0.54,
+      "med_ex924_ew_sp": -1.61,
+      "min_loo_ex924_pp": 0.0
+    },
+    {
+      "atom_family": "PRE_POSITION_DD",
+      "atom_role": "LOAD_BEARING_WALL",
+      "n_rules": 1,
+      "strats": "1to2",
+      "med_is_ew_sp": 3.45,
+      "med_ex924_ew_sp": 1.27,
+      "min_loo_ex924_pp": 0.0
+    },
+    {
+      "atom_family": "PRE_POSITION_DD",
+      "atom_role": "SHARED_CORE",
+      "n_rules": 3,
+      "strats": "1to2,2to3,3to4",
+      "med_is_ew_sp": 0.85,
+      "med_ex924_ew_sp": 0.47,
+      "min_loo_ex924_pp": 0.0
+    },
+    {
+      "atom_family": "PRE_POSITION_DD",
+      "atom_role": "TIER_SPECIFIC",
+      "n_rules": 2,
+      "strats": "1to2",
+      "med_is_ew_sp": 0.28,
+      "med_ex924_ew_sp": 3.0700000000000003,
+      "min_loo_ex924_pp": -6.31
+    },
+    {
+      "atom_family": "REGIME_HEIGHT_CAL",
+      "atom_role": "COLLINEAR_REDUNDANT",
+      "n_rules": 8,
+      "strats": "1to2,3to4,4to5",
+      "med_is_ew_sp": 3.125,
+      "med_ex924_ew_sp": 1.0750000000000002,
+      "min_loo_ex924_pp": -3.99
+    },
+    {
+      "atom_family": "REGIME_HEIGHT_CAL",
+      "atom_role": "LOAD_BEARING_WALL",
+      "n_rules": 1,
+      "strats": "1to2",
+      "med_is_ew_sp": 0.8,
+      "med_ex924_ew_sp": 3.63,
+      "min_loo_ex924_pp": -1.72
+    },
+    {
+      "atom_family": "REGIME_HEIGHT_CAL",
+      "atom_role": "REGIME_GUARDRAIL",
+      "n_rules": 3,
+      "strats": "1to2,4to5",
+      "med_is_ew_sp": -2.08,
+      "med_ex924_ew_sp": -0.57,
+      "min_loo_ex924_pp": -1.41
+    },
+    {
+      "atom_family": "REGIME_HEIGHT_CAL",
+      "atom_role": "SHARED_CORE",
+      "n_rules": 8,
+      "strats": "1to2,2to3,3to4,4to5",
+      "med_is_ew_sp": 1.27,
+      "med_ex924_ew_sp": 2.5949999999999998,
+      "min_loo_ex924_pp": -14.39
+    },
+    {
+      "atom_family": "REGIME_HEIGHT_CAL",
+      "atom_role": "TIER_SPECIFIC",
+      "n_rules": 1,
+      "strats": "4to5",
+      "med_is_ew_sp": 6.33,
+      "med_ex924_ew_sp": -0.78,
+      "min_loo_ex924_pp": 0.0
+    },
+    {
+      "atom_family": "SEAL_TURNOVER",
+      "atom_role": "COLLINEAR_REDUNDANT",
+      "n_rules": 3,
+      "strats": "1to2,3to4",
+      "med_is_ew_sp": 1.65,
+      "med_ex924_ew_sp": 0.6,
+      "min_loo_ex924_pp": -3.82
+    },
+    {
+      "atom_family": "SEAL_TURNOVER",
+      "atom_role": "LOAD_BEARING_WALL",
+      "n_rules": 2,
+      "strats": "2to3,3to4",
+      "med_is_ew_sp": 0.705,
+      "med_ex924_ew_sp": 7.015000000000001,
+      "min_loo_ex924_pp": -5.25
+    },
+    {
+      "atom_family": "SEAL_TURNOVER",
+      "atom_role": "SHARED_CORE",
+      "n_rules": 4,
+      "strats": "1to2,2to3,3to4",
+      "med_is_ew_sp": 2.7150000000000003,
+      "med_ex924_ew_sp": -2.285,
+      "min_loo_ex924_pp": 0.0
+    },
+    {
+      "atom_family": "SEAL_TURNOVER",
+      "atom_role": "TIER_SPECIFIC",
+      "n_rules": 3,
+      "strats": "2to3,4to5",
+      "med_is_ew_sp": 0.03,
+      "med_ex924_ew_sp": 1.14,
+      "min_loo_ex924_pp": -14.39
+    },
+    {
+      "atom_family": "SIZE_LIQUIDITY",
+      "atom_role": "COLLINEAR_REDUNDANT",
+      "n_rules": 1,
+      "strats": "1to2",
+      "med_is_ew_sp": -1.97,
+      "med_ex924_ew_sp": -0.45,
+      "min_loo_ex924_pp": 0.0
+    },
+    {
+      "atom_family": "SIZE_LIQUIDITY",
+      "atom_role": "SHARED_OR_NORM",
+      "n_rules": 2,
+      "strats": "1to2",
+      "med_is_ew_sp": 0.295,
+      "med_ex924_ew_sp": 0.19500000000000006,
+      "min_loo_ex924_pp": -5.83
+    },
+    {
+      "atom_family": "SIZE_LIQUIDITY",
+      "atom_role": "TIER_SPECIFIC",
+      "n_rules": 2,
+      "strats": "3to4,4to5",
+      "med_is_ew_sp": 0.2749999999999997,
+      "med_ex924_ew_sp": 4.515,
+      "min_loo_ex924_pp": -5.0
+    },
+    {
+      "atom_family": "THEME_ECHELON",
+      "atom_role": "COLLINEAR_REDUNDANT",
+      "n_rules": 16,
+      "strats": "1to2,2to3,3to4",
+      "med_is_ew_sp": -0.195,
+      "med_ex924_ew_sp": -2.0,
+      "min_loo_ex924_pp": -1.27
+    },
+    {
+      "atom_family": "THEME_ECHELON",
+      "atom_role": "LOAD_BEARING_WALL",
+      "n_rules": 1,
+      "strats": "3to4",
+      "med_is_ew_sp": 5.68,
+      "med_ex924_ew_sp": -11.84,
+      "min_loo_ex924_pp": 0.0
+    },
+    {
+      "atom_family": "THEME_ECHELON",
+      "atom_role": "REGIME_GUARDRAIL",
+      "n_rules": 2,
+      "strats": "2to3,4to5",
+      "med_is_ew_sp": 0.42500000000000004,
+      "med_ex924_ew_sp": 0.5,
+      "min_loo_ex924_pp": -1.45
+    },
+    {
+      "atom_family": "THEME_ECHELON",
+      "atom_role": "SHARED_CORE",
+      "n_rules": 7,
+      "strats": "1to2,2to3,3to4",
+      "med_is_ew_sp": 1.03,
+      "med_ex924_ew_sp": 0.845,
+      "min_loo_ex924_pp": -1.62
+    },
+    {
+      "atom_family": "THEME_ECHELON",
+      "atom_role": "TIER_SPECIFIC",
+      "n_rules": 1,
+      "strats": "1to2",
+      "med_is_ew_sp": 0.64,
+      "med_ex924_ew_sp": 4.17,
+      "min_loo_ex924_pp": 0.0
+    }
+  ]
+}

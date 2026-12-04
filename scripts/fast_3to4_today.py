@@ -19,6 +19,10 @@ V4.1 离场核心规则 (买点/22项打分/10:30突破撤单窗 100% 沿用 V4.
   6. --date / --recent N : 查询 V4.0 历史台账 ledger_upg_3to4_std.csv 与评分明细
 严禁 import yfinance (D12); SQLite 全程 file:...?mode=ro 只读; 严禁触碰 portfolio_state.json。
 """
+import os
+os.environ["NO_PROXY"] = "*"
+os.environ["no_proxy"] = "*"
+
 import argparse
 import contextlib
 import datetime
@@ -76,6 +80,7 @@ RE_DAY_SURF_V41 = re.compile(
 LHB_CAT_EXPLAIN_RE = re.compile(r"(?:10个交易日|30个交易日|严重异常)")
 LHB_CAT_NAMES = {"自然人", "中小投资者", "其他自然人", "机构投资者", "深股通投资者", "机构", "沪股通", "投资者分类"}
 SSL_CTX = ssl._create_unverified_context()
+_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=SSL_CTX))
 
 
 def _print_v41_exit_banner() -> None:
@@ -91,7 +96,7 @@ def _print_v41_exit_banner() -> None:
 def _fetch_sina_kline(symbol: str, datalen: int = 25) -> list[dict]:
     url = f"https://quotes.sina.cn/cn/api/jsonp_v2.php/var/CN_MarketDataService.getKLineData?symbol={symbol}&scale=240&ma=no&datalen={datalen}"
     try:
-        txt = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=3, context=SSL_CTX).read().decode("utf-8", "ignore")
+        txt = _NO_PROXY_OPENER.open(urllib.request.Request(url, headers=UA), timeout=3).read().decode("utf-8", "ignore")
         i, j = txt.find("["), txt.rfind("]")
         if i >= 0 and j > i:
             return [{"day": str(r["day"])[:10], "open": float(r["open"]), "high": float(r["high"]), "low": float(r["low"]), "close": float(r["close"]), "vol": float(r.get("volume", 0) or 0)} for r in json.loads(txt[i : j + 1])]
@@ -170,7 +175,7 @@ def _query_lhb_prev(c6: str, d_prev: str) -> tuple[float, float, list[str], str]
             f"&filter=(SECURITY_CODE%3D%22{c6}%22)&sortColumns=TRADE_DATE&sortTypes=-1&pageNumber=1&pageSize=60&source=WEB&client=WEB"
         )
         try:
-            js = json.loads(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=4, context=SSL_CTX).read().decode("utf-8", "ignore"))
+            js = json.loads(_NO_PROXY_OPENER.open(urllib.request.Request(url, headers=UA), timeout=4).read().decode("utf-8", "ignore"))
             for it in (js.get("result") or {}).get("data") or []:
                 if str(it.get("TRADE_DATE", ""))[:10] == d_prev:
                     dst.append((it.get("TRADE_ID", ""), it.get("EXPLANATION", ""), it.get("OPERATEDEPT_NAME", ""), it.get("BUY", 0), it.get("SELL", 0)))
@@ -327,7 +332,7 @@ def run_hold_check_3to4(raw_code: str, buy_date: str = "") -> None:
             pass
     try:
         ann_url = f"https://np-anotice-stock.eastmoney.com/api/security/ann?sr=-1&page_size=20&page_index=1&ann_type=A&stock_list={c6}"
-        ann_js = json.loads(urllib.request.urlopen(urllib.request.Request(ann_url, headers=UA), timeout=3, context=SSL_CTX).read().decode("utf-8", "ignore"))
+        ann_js = json.loads(_NO_PROXY_OPENER.open(urllib.request.Request(ann_url, headers=UA), timeout=3).read().decode("utf-8", "ignore"))
         for it in (ann_js.get("data") or {}).get("list") or []:
             nd = str(it.get("notice_date") or "")[:19]
             disp = str(it.get("display_time") or "")[:19]
@@ -372,7 +377,6 @@ def run_hold_check_3to4(raw_code: str, buy_date: str = "") -> None:
 
     hits = [f1_hit, f2_hit, f3_hit, f4_hit, f5_hit, f6_hit, f7_hit]
     risk_pts = sum(int(x) for x in hits)
-    guard_pct = 0.070 if risk_pts >= 1 else 0.050
     p_arm = round(pre_c * 1.085, 2)
     p_70 = round(pre_c * 1.070, 2)
     p_50 = round(pre_c * 1.050, 2)

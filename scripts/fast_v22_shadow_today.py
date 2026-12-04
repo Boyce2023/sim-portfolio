@@ -7,9 +7,9 @@ fast_v22_shadow_today.py — 极简纯血版 V22.0 (Pure_V21_P2_SJ114_E4_Pos5) �
   1. 严格只读，零修改现役 V20.0（6 大策略）及 `[7.5] 影子 V21.0` 判断；
   2. 严禁 `import yfinance`（D12），腾讯直连走 `ProxyHandler({})`，SQLite 强制 `?mode=ro`；
   3. 完整整合 09:25:05 统一决策流：
-     - Base: V21.0 四件套（`20cm stack_c50_avg>=80` / `3to4 m4_4way_bl15` / `2to3 m2_pair_cold45_d15` / `high m1_causal_cold_drop40_t0` / `1to2` / `pry`）
+     - Base: V25.0 现役七策略底座（`20cm stack_c50_avg>=80` / `3to4 clean >=90 已剔除m4_4way_bl15` / `2to3 m2_pair_cold45_d15` / `high m1_causal_cold_drop40_t0` / `1to2` / `4to5` / `fangong`；`pry` 已于 2026-12-03 永久退役）
      - Gate 1 (RD049): 五档灯色 `L1..L5`（L2/L3 +9 & af03==4，L4 +12 & af03==4，L1/L5 无附加分）
-     - Module P2 (`pos750<0.50` & `pry_dt>=100`): 三进四近 3 年 750 交易日价格分位 <0.50 豁免拦截；超跌撬板 `zt10<50` 且 `全A跌停<100` 拦截，跌停>=100 恐慌高潮挽救
+     - Module P2 (`pos750<0.50`): 三进四近 3 年 750 交易日价格分位 <0.50 豁免拦截
      - Pos5 (Empty Fill): 全 V21+P2 空仓（含无 Tier1/A档条件单预约占槽）时，用 `fast_4to5_today` (RD048 SJ114, 默认114, 代码级硬锁 >=110) 补位
   4. 顺位表采用独立常量字典 `V22_PRIORITY_CONFIG`，便于后续 P5 撞车排序终审一键同步。
   5. 支持 `--premarket`、默认 09:25 实时、`--verify-parity` 历史零偏差单测，只读写入 `shadow_v22_ledger.jsonl`。
@@ -36,6 +36,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Optional
 
 import numpy as np
@@ -76,7 +77,6 @@ V22_PRIORITY_CONFIG: dict[str, Any] = {
         "high_S": {"tier_group": 1, "phase": 0, "prio": 2.0},
         "3to4_Ad": {"tier_group": 2, "phase": 0, "prio": 3.0},
         "high_Ad": {"tier_group": 2, "phase": 0, "prio": 4.0},
-        "pry": {"tier_group": 2, "phase": 0, "prio": 5.0},
         "2to3": {"tier_group": 2, "phase": 0, "prio": 6.0},
         "1to2_d": {"tier_group": 2, "phase": 0, "prio": 7.0},
         "20cm": {"tier_group": 2, "phase": 0, "prio": 8.0},
@@ -131,7 +131,7 @@ V22_5Y_STATS: dict[str, Any] = {
     },
 }
 
-BACKFILL_WHITELIST_STRATEGIES: frozenset[str] = frozenset({"3to4", "high", "pry", "2to3"})
+BACKFILL_WHITELIST_STRATEGIES: frozenset[str] = frozenset({"3to4", "high", "2to3"})
 _CSRC_IND_CACHE: Optional[dict[str, str]] = None
 _THS_LATEST_CONCEPT_CACHE: Optional[dict[str, tuple[str, str]]] = None
 
@@ -316,13 +316,8 @@ def _arbitrate_v22(
         c6 = str(x["code"]).zfill(6)
         sc = int(x["sc_base"])
         top_v21.append({**o, "strategy": "high", "tier": "high_A(88-95)", "code": c6, "name": str(x["name"]), "score": sc, "order": "开盘直买", "label": f"[二梯队09:25直买]高标A {c6} {x['name']}({sc}分)"})
-    if p_pry:
-        x = p_pry[0]
-        o = to_cfg["pry"]
-        c6 = str(x["code"]).zfill(6)
-        sc = int(x["score"])
-        tier_p = "pry_S(>=175)" if sc >= 175 else "pry_A(165-174)"
-        top_v21.append({**o, "strategy": "pry", "tier": tier_p, "code": c6, "name": str(x["name"]), "score": sc, "order": "开盘直买", "label": f"[二梯队09:25直买]超跌 {c6} {x['name']}({sc}分)"})
+    # 超跌撬板 (s_pry) 已于 2026-12-03 永久退役，严禁参与买入仲裁
+    _ = p_pry
     if p_23:
         x = p_23[0]
         o = to_cfg["2to3"]
@@ -681,7 +676,6 @@ def _build_top3_cards(
         ("1to2", c1_cands or [], "c6"),
         ("3to4", c3_cands or [], "code"),
         ("high", ch_cands or [], "code"),
-        ("pry", cpry_cands or [], "code"),
         ("2to3", c23_cands or [], "code"),
         ("20cm", c20_cands or [], "code"),
         ("4to5", c45_cands or [], "code"),
@@ -721,11 +715,6 @@ def _build_top3_cards(
                 sc_str = f"{int(sc_val)}"
                 is_dir = bool(x["is_direct_open"])
                 fine_tier = "high_S(>=96)" if sc_val >= 96 else ("high_A_925" if is_dir else "high_A_cond")
-            elif strat == "pry":
-                sc_val = int(x["score"])
-                sc_str = f"{int(sc_val)}"
-                is_dir = True
-                fine_tier = "pry_S(>=175)" if sc_val >= 175 else "pry_A(165-174)"
             elif strat == "2to3":
                 sc_val = int(x["score"])
                 sc_str = f"{int(sc_val)}"
@@ -774,7 +763,6 @@ def _build_top3_cards(
     _push_bucket("high_S", "high", phd_S, "一梯队S档")
     _push_bucket("3to4_Ad", "3to4", p34_Ad, "二梯队09:25直买")
     _push_bucket("high_Ad", "high", phd_Ad, "二梯队09:25直买")
-    _push_bucket("pry", "pry", p_pry, "二梯队09:25直买")
     _push_bucket("2to3", "2to3", p_23, "二梯队09:25直买")
     _push_bucket("1to2_d", "1to2", p12_d, "二梯队09:25直买")
     _push_bucket("20cm", "20cm", p_20, "二梯队09:25直买")
@@ -888,7 +876,6 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
     c1 = _load_cache("1to2_premarket_cache.json")
     c3 = _load_cache("3to4_premarket_cache.json")
     ch = _load_cache("high_dragon_premarket_cache.json")
-    cpry = _load_cache("pry_premarket_cache.json")
     c23 = _load_cache("2to3_premarket_cache.json")
     c20 = _load_cache("20cm_deepopen_premarket_cache.json")
     c45_raw = _load_cache("4to5_premarket_cache.json")
@@ -896,11 +883,10 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
     d1_str = c1.get("d1_date", "")
     d3_str = c3.get("d3_date", "")
     dhd_str = ch.get("as_of_d1", "")
-    dpr_str = cpry.get("sig_date", "")
     d23_str = c23.get("data_as_of_date") or c23.get("sig_date", "")
     d20_str = c20.get("sig_date", "")
     d45_str = c45_raw.get("sig_date", "")
-    all_dates = [d1_str, d3_str, dhd_str, dpr_str, d23_str, d20_str, d45_str]
+    all_dates = [d1_str, d3_str, dhd_str, d23_str, d20_str, d45_str]
     dates_nonempty = [d for d in all_dates if d]
     all_aligned = bool(d1_str and len(set(all_dates)) == 1)
 
@@ -909,10 +895,10 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
             "[S15真源阻断] 1to2_premarket_cache 仍为同花顺临时兜底，开盘啦官方题材未落地，阻断出表！"
         )
         assert all_aligned, (
-            f"[S15基准日硬断言阻断] 七大盘前缓存基准日不一致或为空: 1to2={d1_str}, 3to4={d3_str}, "
-            f"hd={dhd_str}, pry={dpr_str}, 2to3={d23_str}, 20cm={d20_str}, 4to5={d45_str}，请先运行 rd_master_trading_data_sync.py 全量同步"
+            f"[S15基准日硬断言阻断] 六大盘前缓存基准日不一致或为空: 1to2={d1_str}, 3to4={d3_str}, "
+            f"hd={dhd_str}, 2to3={d23_str}, 20cm={d20_str}, 4to5={d45_str}，请先运行 rd_master_trading_data_sync.py 全量同步"
         )
-    assert dates_nonempty, "[ERR] 七大盘前缓存全部缺失或基准日为空"
+    assert dates_nonempty, "[ERR] 六大盘前缓存全部缺失或基准日为空"
 
     sig_date = max(dates_nonempty)
     buy_date = c20.get("buy_date") or c3.get("buy_date") or c23.get("buy_date") or c45_raw.get("buy_date") or datetime.date.today().isoformat()
@@ -943,18 +929,7 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
     stocks_f = t1_snap["stocks"]
     yest_10cm_zt = int(round(float(mkt_f.get("mkt10_zt_est_t1", c20.get("mkt10_zt_cnt", 50)))))
 
-    # RD049 T-1 regime & 5-tier traffic light
-    reg_v22 = rd49.compute_rd049_regime(sig_date=sig_date, buy_date=buy_date, premarket=args.premarket, allow_net=True)
-    light_5 = reg_v22["light_5"]
-    dt_cnt_t1 = float(reg_v22["dt_cnt_t1"])
-    min_34_rd049 = float(reg_v22["rd049_3to4_min_score"])
-    af03_req = bool(reg_v22["rd049_af03_weak_req"])
-
-    # Compute L3_pos_750d_t1 for all 3to4 candidates up to sig_date
     cands3 = c3.get("candidates", [])
-    pos750_map = compute_pos750_t1([r["code"] for r in cands3], sig_date, allow_tencent_splice=True)
-
-    # Enrich 4to5 cache in memory safely if old-schema
     c45 = f45.enrich_4to5_cache_if_needed(c45_raw)
 
     # Mock-open map
@@ -962,7 +937,6 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
     for lst, key_c, key_p in [
         (ch.get("candidates", []), "code", "close_d1"),
         (c3.get("candidates", []), "code", "px_d3"),
-        (cpry.get("candidates", []), "code", "close"),
         (c23.get("candidates", []), "code", "prev_close"),
         (c1.get("candidates", []), "c6", "pre_c"),
         (c20.get("candidates", []), "code", "prev_close"),
@@ -979,11 +953,9 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
                 km, vm = pair.split("=", 1)
                 mock_map[km.strip().zfill(6)] = float(vm.strip())
 
-    # Batch Tencent live quotes
-    q = {}
-    all20_q_map = None
+    fetch_list = []
+    all20_fetch_list = []
     if (not args.premarket) or bool(mock_map):
-        fetch_list = []
         for x in c1.get("candidates", []):
             fetch_list.append(("sh" if x["c6"].startswith("6") else "sz") + x["c6"])
         for x in c3.get("candidates", []):
@@ -991,8 +963,6 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
             for fc in x.get("plate_fb_codes", []) + x.get("plate_zt_codes", []):
                 fetch_list.append(("sh" if fc.startswith("6") else "sz") + fc)
         for x in ch.get("candidates", []):
-            fetch_list.append(("sh" if x["code"].startswith("6") else "sz") + x["code"])
-        for x in cpry.get("candidates", []):
             fetch_list.append(("sh" if x["code"].startswith("6") else "sz") + x["code"])
         for x in c23.get("candidates", []):
             fetch_list.append(("sh" if x["code"].startswith("6") else "sz") + x["code"])
@@ -1008,14 +978,32 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
         if not c1.get("fb20_cln_blocked_by_16", False):
             for x in c1.get("fb20_cln_pool", []):
                 fetch_list.append(("sh" if x["c6"].startswith("6") else "sz") + x["c6"])
+        if (not args.premarket) and (not c20.get("halt_ge16", False)) and c20.get("candidates"):
+            all20_c = [str(it[0]).zfill(6) for it in c20.get("all_20cm_codes", [])]
+            if all20_c:
+                all20_fetch_list = [("sh" if mc.startswith("6") else "sz") + mc for mc in all20_c]
 
-        if not args.premarket:
-            q = sh21.fetch_qq(fetch_list)
-            if (not c20.get("halt_ge16", False)) and c20.get("candidates"):
-                all20_c = [str(it[0]).zfill(6) for it in c20.get("all_20cm_codes", [])]
-                if all20_c:
-                    all20_q_map = sh21.fetch_qq([("sh" if mc.startswith("6") else "sz") + mc for mc in all20_c])
+    # Run RD049, pos750, and Tencent quote batches concurrently
+    q = {}
+    all20_q_map = None
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        fut_rd49 = ex.submit(rd49.compute_rd049_regime, sig_date=sig_date, buy_date=buy_date, premarket=args.premarket, allow_net=True)
+        fut_pos750 = ex.submit(compute_pos750_t1, [r["code"] for r in cands3], sig_date, True)
+        fut_q = ex.submit(sh21.fetch_qq, fetch_list) if (not args.premarket and fetch_list) else None
+        fut_all20 = ex.submit(sh21.fetch_qq, all20_fetch_list) if all20_fetch_list else None
+        reg_v22 = fut_rd49.result()
+        pos750_map = fut_pos750.result()
+        if fut_q is not None:
+            q = fut_q.result()
+        if fut_all20 is not None:
+            all20_q_map = fut_all20.result()
 
+    light_5 = reg_v22["light_5"]
+    dt_cnt_t1 = float(reg_v22["dt_cnt_t1"])
+    min_34_rd049 = float(reg_v22["rd049_3to4_min_score"])
+    af03_req = bool(reg_v22["rd049_af03_weak_req"])
+
+    if (not args.premarket) or bool(mock_map):
         for c6m, opv in mock_map.items():
             pre_m = float(q.get(c6m, {}).get("pre") or cache_pre_map.get(c6m) or 10.0)
             op_m = round(pre_m * (1.0 + opv), 2)
@@ -1111,7 +1099,7 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
     hd_eval.sort(key=lambda x: (-int(x["passed_base"]), -x["sc_base"], 0 if x["is_direct_open"] else 1, x["code"]))
     hd_v21.sort(key=lambda x: (-x["sc_base"], 0 if x["is_direct_open"] else 1, x["code"]))
 
-    # 2. 三进四 (V21 m4_4way_bl15 -> RD049 5档灯色 + af03 -> P2 pos750 < 0.50 挽救)
+    # 2. 三进四 (2026-12-03 永久剥离 m4_4way_bl15 5条四因子黑名单 -> 干净基础分>=90 + RD049 5档灯色 + af03 -> P2 pos750 < 0.50 挽救)
     env3 = c3.get("env", {})
     def _is3b(ri, rqi):
         ilv = (not args.premarket or ri["code"] in mock_map) and ((not d3_str) or rqi.get("q_dt", "") > d3_str)
@@ -1121,9 +1109,6 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
 
     buy3 = [r["code"] for r in cands3 if _is3b(r, q.get(r["code"], {}))]
     top1_3 = max(buy3, key=lambda ck: q.get(ck, {}).get("opct", -1.0)) if buy3 else ""
-    m34_card = causal["models"]["3to4"]
-    feat_rows_34 = [sh21.enrich_live_and_ix_features(mkt_f, stocks_f.get(r["code"], {}), None, None) for r in cands3]
-    _, bl_34, match_34 = sh21.score_4way_mine_by_name(feat_rows_34, m34_card)
 
     t34_eval, t34_v21, t34_v22 = [], [], []
     for idx, r in enumerate(cands3):
@@ -1142,9 +1127,9 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
 
         res = score_single_3to4_v40_row(row)
         sc_v = int(res["score"]) if (ilv and res["passed_skeleton"]) else -999
-        bl_hit = bool(bl_34[idx])
+        bl_hit = False  # m4_4way_bl15 permanently stripped on 2026-12-03
         pass_v20 = (sc_v >= 90) and res["passed_skeleton"] and ilv
-        pass_v21 = pass_v20 and (not bl_hit)
+        pass_v21 = pass_v20
 
         s34_af03 = float((res.get("components") or {}).get("T04", 0))
         pos750 = float(pos750_map.get(c6, float("nan")))
@@ -1171,8 +1156,9 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
             "is_yizi": bool(rq.get("is_yizi", False)) if ilv else False,
             "pos750": pos750,
             "af03": s34_af03,
-            "bl_m4": bl_hit,
-            "bl_m4_cnt": len(match_34[idx]),
+            "bl_m4": False,
+            "bl_m4_cnt": 0,
+            "m4_stripped": True,
             "pass_rd49": pass_rd49,
             "p2_rescued": p2_rescued,
             "passed_v21": pass_v21,
@@ -1205,84 +1191,14 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
         else []
     )
 
-    # 4. 超跌撬板 (V21 + P2 冷市拦截 / 全A跌停>=100 挽救)
-    pry_cands = cpry.get("candidates", [])
+    # 4. 超跌撬板 (2026-12-03 永久退役: N/DOF=0.44, >=160斜率倒挂, 剥离后 V25 OOS 0.00% 损耗)
+    pry_cands = []
     need_pry_mkt = []
-    for c in pry_cands:
-        c6_p = c["code"]
-        qp = q.get(c6_p, {})
-        ilv = (not args.premarket or c6_p in mock_map) and ((not dpr_str) or qp.get("q_dt", "") > dpr_str)
-        op_px = float(qp.get("open", 0.0)) if ilv else 0.0
-        op_p = float(qp.get("opct", 0.0)) if (ilv and op_px > 0) else 0.0
-        is_st_p = (c6_p in st_set) or ("ST" in str(qp.get("name", c.get("name", ""))).upper()) or ("退" in str(qp.get("name", c.get("name", ""))))
-        is_yz = bool(ilv and (qp.get("is_yizi", False) or (op_px > 0 and op_px >= float(qp.get("zt", 999.0)) - 0.005)))
-        if ilv and (not is_st_p) and (not is_yz) and op_px > 0 and (0.0 <= op_p <= 0.05) and int(c.get("static_score", 100)) + 15 >= 165:
-            need_pry_mkt.append(c)
     zt_open_cnt = 0
     valid_mkt_cnt = 0
-    if need_pry_mkt and (not args.premarket):
-        all_m = [str(mc).zfill(6) for mc in cpry.get("main_codes_sample", []) if str(mc).zfill(6) not in st_set]
-        if all_m:
-            qm = sh21.fetch_qq([("sh" if mc.startswith("6") else "sz") + mc for mc in all_m])
-            valid_mkt = [
-                v for ck, v in qm.items()
-                if ck not in st_set and "ST" not in str(v.get("name", "")).upper() and "退" not in str(v.get("name", ""))
-                and ((not dpr_str) or v.get("q_dt", "") > dpr_str)
-            ]
-            valid_mkt_cnt = len(valid_mkt)
-            if valid_mkt_cnt < min(len(all_m) * 0.9, 4500):
-                print(f"[WARN] 超跌撬板 09:25 全市场有效竞价样本数偏低 ({valid_mkt_cnt}/{len(all_m)})，请排查网络或非交易时段！", file=sys.stderr)
-            zt_open_cnt = sum(
-                1 for v in valid_mkt
-                if v.get("open", 0.0) > 0 and v.get("open", 0.0) >= v.get("zt", 999.0) - 0.005
-            )
-    pry_ok_v22, pry_gate_reason = eval_pry_v22_gate(yest_10cm_zt, dt_cnt_t1, V22_PRIORITY_CONFIG["p2_pry_mkt10_cut"], V22_PRIORITY_CONFIG["p2_pry_dt_climax"])
+    pry_ok_v22 = False
+    pry_gate_reason = "已退役(2026/12/03 RETIRED)"
     pry_eval, p_pry_v21, p_pry_v22 = [], [], []
-    for c in pry_cands:
-        c6_p = c["code"]
-        qp = q.get(c6_p, {})
-        nm_p = str(qp.get("name", c.get("name", c6_p)))
-        ilv = (not args.premarket or c6_p in mock_map) and ((not dpr_str) or qp.get("q_dt", "") > dpr_str)
-        op_px = float(qp.get("open", 0.0)) if ilv else 0.0
-        op_p = float(qp.get("opct", 0.0)) if (ilv and op_px > 0) else 0.0
-        is_st_p = (c6_p in st_set) or ("ST" in nm_p.upper()) or ("退" in nm_p)
-        is_yz = bool(ilv and (qp.get("is_yizi", False) or (op_px > 0 and op_px >= float(qp.get("zt", 999.0)) - 0.005)))
-        in_win_p = bool(ilv and (not is_st_p) and (not is_yz) and op_px > 0 and (0.0 <= op_p <= 0.05))
-        tot_p = int(c["static_score"]) + (15 if (in_win_p and zt_open_cnt >= 12) else 0)
-        pass_v21_p = bool(in_win_p and tot_p >= 165)
-        pass_v22_p = bool(pass_v21_p and pry_ok_v22)
-        vetos_p = []
-        if not ilv:
-            vetos_p.append("盘后待明日09:25竞价" if args.premarket else "待09:25竞价")
-        else:
-            if is_st_p: vetos_p.append("ST/退市剔除")
-            if is_yz: vetos_p.append("一字不可买")
-            if not (0.0 <= op_p <= 0.05): vetos_p.append(f"今开{op_p*100:+.2f}%出[0%,+5%]")
-            if in_win_p and tot_p < 165: vetos_p.append(f"总分{tot_p}<165")
-            if pass_v21_p and not pry_ok_v22: vetos_p.append(pry_gate_reason)
-        it_p = {
-            **c,
-            "name": nm_p,
-            "score": tot_p,
-            "open_px": op_px,
-            "open_pct": op_p,
-            "cur_pct": float(qp.get("cpct", 0.0)),
-            "is_yizi": is_yz,
-            "passed_v21": pass_v21_p,
-            "passed_v22": pass_v22_p,
-            "passed": pass_v22_p,
-            "veto_reasons": vetos_p,
-        }
-        pry_eval.append(it_p)
-        if pass_v21_p:
-            p_pry_v21.append(it_p)
-            if pass_v22_p:
-                p_pry_v22.append(it_p)
-            else:
-                v22_diffs.append({"strategy": "pry", "code": c6_p, "name": nm_p, "type": "冷市撬板拦截", "v20_score": tot_p, "shadow_score": "门禁拦截", "reason": pry_gate_reason})
-    pry_eval.sort(key=lambda x: (-int(x["passed_v22"]), -int(x["passed_v21"]), -x["score"], x.get("bias10", 0.0), x["code"]))
-    p_pry_v21.sort(key=lambda x: (-x["score"], x.get("bias10", 0.0), x["code"]))
-    p_pry_v22.sort(key=lambda x: (-x["score"], x.get("bias10", 0.0), x["code"]))
 
     # 5. 二进三 (V21 m2_pair_cold45_d15)
     c23_list = c23.get("candidates", [])
@@ -1426,7 +1342,7 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
         c1_cands=c1.get("candidates", []),
         c3_cands=c3.get("candidates", []),
         ch_cands=ch.get("candidates", []),
-        cpry_cands=cpry.get("candidates", []),
+        cpry_cands=[],
         c23_cands=c23.get("candidates", []),
         c20_cands=c20.get("candidates", []),
         c45_cands=c45.get("candidates", []),
@@ -1486,8 +1402,8 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
     }
     if return_details:
         res_out["_details"] = {
-            "c1": c1, "c3": c3, "ch": ch, "cpry": cpry, "c23": c23, "c20": c20, "c45": c45,
-            "dates_map": {"1to2": d1_str, "3to4": d3_str, "high": dhd_str, "pry": dpr_str, "2to3": d23_str, "20cm": d20_str, "4to5": d45_str},
+            "c1": c1, "c3": c3, "ch": ch, "cpry": {"candidates": []}, "c23": c23, "c20": c20, "c45": c45,
+            "dates_map": {"1to2": d1_str, "3to4": d3_str, "high": dhd_str, "pry": "", "2to3": d23_str, "20cm": d20_str, "4to5": d45_str},
             "all_aligned": all_aligned,
             "q": q,
             "yest_10cm_zt": yest_10cm_zt,
@@ -1517,7 +1433,7 @@ def format_v22_compact_card(res: dict[str, Any]) -> str:
     lines = [
         f"【V22.0 极简纯血版唯一裁决】{dt_s} ({res['mode_label']} | 基准日 {sig_s} | 耗时 {res['elapsed_sec']:.2f}s)",
         f"RD049 五档灯色: 【{r49['light_5']}】 (X={r49['X_score']:.1f}/Y={r49['Y_score']:.1f} | 3to4门槛={r49['min_34_score']}分{'且需af03' if r49['af03_req'] else ''}) | 昨10cm={r49['mkt10_zt_cnt_t1']}家 / 全A跌停={r49['dt_cnt_t1']}家",
-        f"超跌P2门禁: {_clean_no_hyphen(res['pry_gate'])}",
+        f"超跌撬板: {_clean_no_hyphen(res['pry_gate'])}",
         f"V22.0 唯一官方买点: {_clean_no_hyphen(res['v22_pick'])}",
     ]
     obs_20 = res.get("obs_20cm_76_79") or []
@@ -1542,7 +1458,7 @@ def format_v22_top3_operation_cards(res: dict[str, Any]) -> str:
     lines = ["【V22.0 实盘顺位操作卡（第 1 / 2 / 3 顺位与漏单补买裁决）】"]
     if is_pre and not cards:
         lines.append("  [盘前占位提示] 当前为盘前推演模式（未到 09:25 集合竞价出价），第 1 / 2 / 3 顺位精确挂单价与漏单补买裁决将于 09:25:05 竞价落地后实时生成。")
-        lines.append("  [漏单补买白名单规则] 第 1 顺位漏单时：同策略第 2 名一律不可补买；跨策略仅「三进四」「高标」「超跌」「二进三」及「四进五>=120分」可补买，「一进二」「20cm」「四进五114至119分」不可补买。")
+        lines.append("  [漏单补买白名单规则] 第 1 顺位漏单时：同策略第 2 名一律不可补买；跨策略仅「三进四」「高标」「二进三」及「四进五>=120分」可补买，「一进二」「20cm」「四进五114至119分」不可补买。")
         return "\n".join(lines)
     if not cards:
         lines.append("  今日全线空仓观望（七策略均无过线候选，第 1 / 2 / 3 顺位空缺，严禁强行开仓）。")
@@ -1943,7 +1859,7 @@ def run_verify_parity() -> int:
     print(f"  OldCache+600814 ToxStrict: PASS ({checks['old_cache_fallback_and_600814_tox_strict']['gate_status']})")
     print(f"  603366 2026/11/12 Score Parity: PASS (live_open_hr={r_603366['score']}, rd048_ext={sc_603366_ext['score']}, err=0.0)")
     print(f"  RD049 Nov12-25 Parity: PASS (mismatches={rd49_mismatches}/10)")
-    print(f"  V22LedgerBridge & 20cm_S(>=80): PASS")
+    print("  V22LedgerBridge & 20cm_S(>=80): PASS")
     print(f"  30D+13DiffDays Replay ({matched}/{len(target_dts)} dates): match_rate={match_rate}% | max_score_err={max_score_err:.1f}")
     print(f"  Report saved -> {PARITY_REPORT_JSON}")
     assert match_rate == 100.0 and max_score_err == 0.0, f"Parity failure: match_rate={match_rate}, max_score_err={max_score_err}"
@@ -1991,6 +1907,9 @@ def run_hold_router(code: str, strategy: str = "", buy_date: str = "", buy_px: f
         "1to2": "s_1to2", "s_1to2": "s_1to2", "一进二": "s_1to2",
         "20cm": "s_20cm", "s_20cm": "s_20cm", "s_20cm_deepopen": "s_20cm", "20cm_deepopen": "s_20cm",
         "4to5": "s_4to5", "s_4to5": "s_4to5", "四进五": "s_4to5",
+        "fangong": "s_fangong", "s_fangong": "s_fangong", "反攻": "s_fangong",
+        "duli_20cm": "duli_20cm", "duli20cm": "duli_20cm", "独立20cm": "duli_20cm",
+        "duli_5b": "duli_5b", "duli5b": "duli_5b", "s_5ban": "duli_5b", "独立五板": "duli_5b",
     }
     sid = alias.get(raw_s, raw_s)
     print(f"[V22 持仓核查路由] {c6} | 识别策略={sid or '未指定(全策略盘中异动核查)'}")
@@ -2006,6 +1925,7 @@ def run_hold_router(code: str, strategy: str = "", buy_date: str = "", buy_px: f
         run_hold_check_2to3(c6)
         return 0
     if sid == "s_pry":
+        print("[RETIRED 2026-12-03] s_pry 已永久退役，仅保留历史持仓卖出只读核查兼容。")
         from fast_pry_today import CACHE_FILE as PRY_CACHE, run_hold_check_pry
         pry_c = json.load(open(PRY_CACHE, encoding="utf-8")) if os.path.exists(PRY_CACHE) else None
         run_hold_check_pry(c6, buy_date_arg=buy_date, buy_px_arg=buy_px, cache=pry_c)
@@ -2024,14 +1944,14 @@ def run_hold_router(code: str, strategy: str = "", buy_date: str = "", buy_px: f
 def main() -> int:
     ap = argparse.ArgumentParser(description="极简纯血版 V22.0 (Pure_V21_P2_SJ114_E4_Pos5) 实盘总引擎")
     ap.add_argument("--premarket", action="store_true", help="盘前备战模式")
-    ap.add_argument("--strict", action="store_true", help="强校7大盘前缓存同日且禁止 used_ths_plate_fallback")
+    ap.add_argument("--strict", action="store_true", help="强校6大盘前缓存同日且禁止 used_ths_plate_fallback")
     ap.add_argument("--dry-run", action="store_true", help="只打印与校验，不落盘影子台账")
     ap.add_argument("--json-only", action="store_true", help="仅输出机器可读 JSON")
     ap.add_argument("--refresh-cache", action="store_true", help="强制刷新因果模型与T-1特征缓存")
     ap.add_argument("--verify-parity", "--self-test", dest="verify_parity", action="store_true", help="执行 30日+2026 全部差异日零偏差历史对账与门槛硬锁单测")
     ap.add_argument("--threshold", type=int, default=f45.DEFAULT_4TO5_THRESHOLD, help="4to5 入围门槛（默认 114，代码级硬锁 >=110）")
     ap.add_argument("--mock-open", type=str, default="", help="测试用模拟竞价涨跌幅，如 '600814=0.045'")
-    ap.add_argument("--hold", type=str, default="", help="统一持仓卖点核查入口：--hold CODE [--strategy s_3to4|s_high|s_pry|s_2to3|s_1to2|s_20cm|s_4to5]")
+    ap.add_argument("--hold", type=str, default="", help="统一持仓卖点核查入口：--hold CODE [--strategy s_3to4|s_high|s_2to3|s_1to2|s_20cm|s_4to5] (s_pry已退役)")
     ap.add_argument("--strategy", type=str, default="", help="配合 --hold 指定所属策略")
     ap.add_argument("--buy-date", type=str, default="", help="配合 --hold 指定买入日期 YYYY-MM-DD")
     ap.add_argument("--buy-px", type=float, default=0.0, help="配合 --hold 指定买入成交价")

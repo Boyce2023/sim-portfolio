@@ -1,0 +1,99 @@
+{
+  "audit_date": "2026-12-03",
+  "target_dir": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/v34_cross_strategy_factor_coevolution_20261203/wave4a_core4_mainline_reflexivity",
+  "verdicts": {
+    "P1_S1_15d_Only": "PASS",
+    "P2_S1_ResSp_15d": "REJECT",
+    "P2b_S1_ResQ12_15d": "REJECT",
+    "P3_S1_ResQ12_S3T2": "REJECT"
+  },
+  "recommended_v34": "P1_S1_15d_Only",
+  "recommended_v34_wave4a_alias": "W4A_Alt_H15_S3Orig",
+  "gate1_causal_and_swaps": {
+    "fwd_col_grep_violations": 0,
+    "fwd_drop_only_location": "table2_pit_bridge.py:41-42",
+    "same_day_swaps_all_models": 0,
+    "p3_csv_parity_max_ret_diff": 1.1102230246251565e-16,
+    "s1_wait_ablation_strict_first_res_delta": 0.0,
+    "s1_wait_ablation_no_toxic_brk_delta": 0.0,
+    "s1_res_to_entry_days_all_trades": 1
+  },
+  "gate2_vault_2025_07_01_reset": {
+    "A0_clean": {"mult": 4.559, "ex3": 1.2841, "ex5": 0.7136, "mdd": -0.3657, "calmar": 5.14, "wr": 0.591, "n": 22, "bps120": 3.7398, "csi300_excess_pct": 352.52},
+    "A1_M3_clean": {"mult": 11.6151, "ex3": 2.4428, "ex5": 1.1276, "mdd": -0.3525, "calmar": 12.85, "wr": 0.565, "n": 23, "bps120": 9.4855, "csi300_excess_pct": 1058.13},
+    "P1_S1_15d_Only": {"mult": 13.1591, "ex3": 2.7675, "ex5": 1.2775, "mdd": -0.3525, "calmar": 14.28, "wr": 0.609, "n": 23, "bps120": 10.7465, "csi300_excess_pct": 1212.53},
+    "P2_S1_ResSp_15d": {"mult": 10.9058, "ex3": 2.2936, "ex5": 1.0587, "mdd": -0.3748, "calmar": 11.45, "wr": 0.565, "n": 23, "bps120": 8.9063, "csi300_excess_pct": 987.2},
+    "P2b_S1_ResQ12_15d": {"mult": 10.9058, "mdd": -0.3748},
+    "P3_S1_ResQ12_S3T2": {"mult": 12.7114, "ex3": 2.6734, "ex5": 1.234, "mdd": -0.3748, "calmar": 13.04, "wr": 0.609, "n": 23, "bps120": 10.3809, "csi300_excess_pct": 1167.76}
+  },
+  "gate2_six_anchor_reset": {
+    "2025-05-01": {"A1_M3": [3.1037, -0.4588], "P1": [3.5162, -0.4588], "P2": [2.9141, -0.4588], "P3": [2.6141, -0.5145]},
+    "2025-06-01": {"A1_M3": [3.1088, -0.4588], "P1": [3.5221, -0.4588], "P2": [2.919, -0.4588], "P3": [2.6185, -0.5145]},
+    "2025-06-15": {"A1_M3": [5.2814, -0.3894], "P1": [5.9834, -0.3894], "P2": [4.9588, -0.3894], "P3": [5.7799, -0.3894]},
+    "2025-07-01": {"A1_M3": [11.6151, -0.3525], "P1": [13.1591, -0.3525], "P2": [10.9058, -0.3748], "P3": [12.7114, -0.3748]},
+    "2025-07-15": {"A1_M3": [3.6679, -0.4733], "P1": [4.1555, -0.4733], "P2": [3.4439, -0.4733], "P3": [2.898, -0.5297]},
+    "2025-08-01": {"A1_M3": [7.3143, -0.3525], "P1": [8.2866, -0.3525], "P2": [6.8676, -0.3748], "P3": [8.0047, -0.3748]}
+  },
+  "gate3_full_and_dewater": {
+    "A0_clean": {"n": 81, "mult": 22.2988, "ex3": 3.8735, "ex5": 1.7997, "mdd": -0.5925, "calmar": 1.16, "is": 3.3483, "val_ex924": 1.991, "vault_cont": 1.7197, "vault_cont_ex3": 0.6422, "vault_cont_ex5": 0.4455, "bps120": 10.7547, "bps120_ex3": 1.9193, "bps120_ex5": 0.9079, "vault_120bps": 1.4044, "orig_yield_r2": 38.7989},
+    "A1_M3_clean": {"n": 81, "mult": 104.9499, "ex3": 14.6378, "ex5": 6.4985, "mdd": -0.6002, "calmar": 1.99, "is": 8.0231, "val_ex924": 1.9602, "vault_cont": 3.431, "vault_cont_ex3": 0.8218, "vault_cont_ex5": 0.4286, "bps120": 50.8463, "bps120_ex3": 7.2859, "bps120_ex5": 3.2934, "vault_120bps": 2.7893, "orig_yield_r2": 90.8514},
+    "P1_S1_15d_Only": {"n": 85, "mult": 158.4283, "ex3": 21.0645, "ex5": 9.0354, "mdd": -0.4588, "calmar": 2.95, "is": 4.7832, "val_ex924": 5.3918, "vault_cont": 3.1583, "vault_cont_ex3": 0.7728, "vault_cont_ex5": 0.4909, "bps120": 74.0409, "bps120_ex3": 10.1139, "bps120_ex5": 4.4171, "vault_120bps": 2.5676, "orig_yield_r2": 274.4488},
+    "P2_S1_ResSp_15d": {"n": 86, "mult": 303.0988, "ex3": 40.2997, "ex5": 16.536, "mdd": -0.3846, "calmar": 4.22, "is": 4.3185, "val_ex924": 7.1074, "vault_cont": 5.077, "vault_cont_ex3": 1.216, "vault_cont_ex5": 0.6342, "bps120": 140.3825, "bps120_ex3": 19.1761, "bps120_ex5": 8.0114, "vault_120bps": 4.1275, "orig_yield_r2": 159.3637},
+    "P2b_S1_ResQ12_15d": {"n": 86, "mult": 288.0077, "ex3": 38.2932, "ex5": 15.9919, "mdd": -0.3846, "calmar": 4.17, "is": 4.2561, "val_ex924": 6.8526, "vault_cont": 5.077, "vault_cont_ex3": 1.216, "vault_cont_ex5": 0.6342, "bps120": 133.393, "bps120_ex3": 18.2213, "bps120_ex5": 7.7478, "vault_120bps": 4.1275},
+    "P3_S1_ResQ12_S3T2": {"n": 86, "mult": 406.4083, "ex3": 54.0357, "ex5": 22.5661, "mdd": -0.3846, "calmar": 4.57, "is": 4.7005, "val_ex924": 6.7635, "vault_cont": 6.5724, "vault_cont_ex3": 1.5741, "vault_cont_ex5": 0.821, "bps120": 188.2311, "bps120_ex3": 25.7121, "bps120_ex5": 10.9329, "vault_120bps": 5.3432, "orig_yield_r2": 115.7257},
+    "drawdown_attribution_2025": {
+      "A1_M3_peak_to_trough": "-55.96% (2025-07-02 to 2025-10-17, full MDD -60.02%)",
+      "phase_domino_origin": "2025-04-10 688165 埃夫特 k=1 delay in P2/P3 landed slot on 2025-06-25 002987 京北方 (+58.21%)",
+      "year_2025_mult": {"P1": 1.0745, "P2": 2.7474, "P3": 3.915}
+    },
+    "year_2024_924_split": {
+      "A1_M3": [2.5779, 1.3254],
+      "P1": [6.4154, 3.2983],
+      "P2": [6.4154, 3.2983],
+      "P3": [5.5462, 2.8515]
+    }
+  },
+  "gate4_raw_parquet_parity": {
+    "models_verified": ["A1_M3_clean (81)", "P1_S1_15d_Only (85)", "P2_S1_ResSp_15d (86)", "P2b_S1_ResQ12_15d (86)", "P3_S1_ResQ12_S3T2 (86)"],
+    "max_rel_px_in_err": 1.18e-7,
+    "max_rel_px_ex_err": 1.28e-7,
+    "max_ret_err": 1.81e-7,
+    "violations": {"st_sig": 0, "st_ent": 0, "susp_ent": 0, "susp_ex": 0, "yizi_buy": 0, "dt_yizi_sell": 0, "same_day": 0}
+  },
+  "gate5_cliff_and_plateau": {
+    "all4_perturb": {
+      "A1_M3_5c": {"full_min": 43.0767, "full_med": 79.6901, "is_min": 5.8947, "val_ex_min": 1.9602, "vault_reset_min": 2.7372, "worst_mdd": -0.6002},
+      "P1_H15_5c": {"full_min": 27.9005, "full_med": 80.3683, "is_min": 3.4127, "val_ex_min": 3.1999, "vault_reset_min": 2.8883, "worst_mdd": -0.5862, "off_plus1": 407.37},
+      "P2_WaitSp_5c": {"full_min": 29.0294, "full_med": 53.3269, "is_min": 3.0812, "val_ex_min": 1.979, "vault_reset_min": 2.57, "worst_mdd": -0.5862},
+      "P3_WaitQ12_S3T2_15c": {"full_min": 7.931, "full_med": 44.2868, "is_min": 0.5886, "val_ex_min": 2.2625, "vault_reset_min": 2.9971, "worst_mdd": -0.863}
+    },
+    "p3_report_misattribution": "Wave 4A report.md claimed 7.931x occurred at +2 threshold; exact crash (7.9310x, is=0.5886x, mdd=-86.30%) occurs at off=-2.0 (also off=-1.0 crashes to 20.2967x, mdd=-68.71%) because S3_OrigLB positive weights pull weak <118 signals above 116 and crowd out S2 in IS (0.3075x across 22 IS trades). S3 alone at +1/+2 also collapses P3 406.41x->70.39x->26.38x and vault_reset 12.71x->3.87x.",
+    "s1_s3_perturb": {
+      "A1_M3": {"full_min": 36.5771, "full_med": 58.4701, "is_min": 5.6899, "val_ex_min": 1.9602, "vault_reset_min": 1.6066, "worst_mdd": -0.6002},
+      "P1_H15": {"full_min": 53.7617, "full_med": 108.5457, "is_min": 3.768, "val_ex_min": 3.5526, "vault_reset_min": 3.2769, "worst_mdd": -0.4928},
+      "P2": {"full_min": 47.903, "full_med": 89.4761, "is_min": 3.402, "val_ex_min": 1.979, "vault_reset_min": 3.8746, "worst_mdd": -0.5448},
+      "P3": {"full_min": 26.3766, "full_med": 144.7189, "is_min": 2.1868, "val_ex_min": 2.9595, "vault_reset_min": 3.8746, "worst_mdd": -0.5695}
+    },
+    "s1_hold_plateau_clean_m3": {
+      "H12": 27.42,
+      "H13": 25.87,
+      "H14": 41.42,
+      "H15": 158.43,
+      "H16": 251.2,
+      "H17": 154.72,
+      "H18": 119.52,
+      "H20": 120.89,
+      "H30": 255.78
+    }
+  },
+  "gate6_rd_gate_and_truncation": {
+    "verify_astock_rd_gate_exit": 0,
+    "factors_verified": 1969,
+    "s3_origlb_trunc_score_diff": 0.0,
+    "p3_trunc_daily_ret_diff": 0.0,
+    "p3_trunc_max_ret_diff": 1.11e-16,
+    "p2_trunc_daily_ret_diff_same_end": 0.0,
+    "p2_trunc_max_ret_diff": 1.11e-16,
+    "p2_run_strict_sim_end_boundary_note": "raw diff 0.058898 on 2024-12-31 came only from run_strict_sim t < i1 skipping S2 300718 长盛轴承 entry on last sim day 2024-12-31"
+  }
+}

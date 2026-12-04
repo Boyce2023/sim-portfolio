@@ -1,0 +1,9 @@
+factor,mode,raw_ic,raw_t,raw_n,salvaged_ic,salvaged_t,salvaged_n,decision,diagnosis
+t2_bsub_cold_ign,MODE_B,0.0177,2.8,25124,0.0316,3.54,12531,SALVAGED,Raw cold-start confounded by extended high-pos junk; ix_cold_x_lowpos60 inside calm non-2ZT restores positive IC
+kpl_best_cold_ign,MODE_B,0.0244,3.88,25124,0.0563,6.31,12531,SALVAGED,Pure KPL cold pulse fades without catalyst; interacting with Policy Super-Amplifier boosts IC
+pol_super_amp,MODE_B,0.0486,7.71,25124,0.0678,10.77,25124,SALVAGED,zt_rsn_policy string noise dipped 1.8-2.8 bin; pure pol_macro_amp+pol_sec_match restores strict monotonicity
+stk_seal_to_fmv_pct,MODE_A,0.1394,22.26,25024,0.106,10.41,9532,CONSTRAINED,Massive seal-to-FMV triggers T+1 auction FOMO trap (-313bps); capping anti-FOMO avoids collapse
+intra_sub_fb_time_rk,MODE_B,-0.0016,-0.25,25124,0.0159,2.52,25124,SALVAGED,Earliest seal time rank alone chases high T+1 gaps; Zero-Yizi-Ahead cleanly isolates non-clogged leaders (+147bps)
+t1_op_ret_sweetspot,MODE_A,-0.0915,-14.53,25024,0.0869,13.79,25024,CONSTRAINED,"Linear open ret penalized chasing (>=4%=-301bps); [-3.5%,+2%] mild gap sweet-spot restores stability"
+t1_cl_ret_sweetspot,MODE_B,-0.061,-9.69,25124,0.0936,14.91,25124,SALVAGED,T+1 2nd ZT gets -283bps at T+2; keeping healthy T+1 divergence without ZT gains +320bps
+t2_op_ret_sweetspot,MODE_B,-0.0438,-6.94,25124,0.1001,15.94,25124,SALVAGED,"T+2 high gap chases lose -263 to -451bps; [-3.5%,+1.5%] calm acceptance stabilizes return"

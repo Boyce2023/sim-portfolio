@@ -1,11 +1,11 @@
 {
-  "schema_version": "v3_2_single_slot_v1",
-  "strategy_version": "V3.2",
-  "architecture": "SINGLE_SLOT_100_P_S1S3S2S4_R2_S5A_MODE_A",
-  "exit_mode": "MODE_A_ZERO_MECH_STOP",
-  "updated_at": "2026-12-03 08:35:48 CST",
+  "schema_version": "l4_1_b1_single_slot",
+  "strategy_version": "L4.1",
+  "architecture": "SINGLE_SLOT_100_L41_B1_5CORE_NO_IGN",
+  "exit_mode": "L41_ZT_RIDE_3D_THICK_TRAIL_BASE_HOLD",
+  "updated_at": "2026-12-04 00:55:55 CST",
   "slot1": {
-    "name": "政策 V3 + 轮动 V3 + 主升浪 V3 + 美股映射 V3（补位）",
+    "name": "L4.1 B1五路嵌套(POL 15d / US 20d / SG 10d / PB 10d / ROT 8d)",
     "capital_pct": 100,
     "position": {
       "strat": "S1",
@@ -19,20 +19,24 @@
       "peak_c": 69.6,
       "peak_h_pct": 14.47,
       "max_loss_pct": -2.56,
-      "hold_days": 3,
+      "hold_days": 4,
       "recl": false,
-      "last_eval_date": "2026-12-02",
-      "cur_ret_pct": 8.19,
+      "last_eval_date": "2026-12-03",
+      "cur_ret_pct": 6.72,
       "actual_position_pct": 100,
       "entry_score": 161,
       "switch_count": 0,
-      "cur_close_raw": 69.6
+      "cur_close_raw": 68.65,
+      "ma5_raw": 67.14,
+      "thick_trail_armed": false,
+      "zt_ride_active": false,
+      "review_date": "2026-12-18"
     },
     "last_exit_date": null,
     "last_s1_signal_date": "2026-11-27"
   },
   "slot2": {
-    "name": "主升浪 V3（V3.1 起并入 slot1 单仓 100%）",
+    "name": "已并入 slot1 单仓 100%",
     "enabled": false,
     "capital_pct": 0,
     "position": null,

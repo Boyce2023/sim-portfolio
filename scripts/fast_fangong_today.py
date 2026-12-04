@@ -1,7 +1,7 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
 """
-fast_fangong_today.py — V23.1 第 8 策略《反攻》（s_fangong）实盘与回放选股引擎（M4_PureTape_Integer + S_Fangong_Theme Top 3）
+fast_fangong_today.py — V25.0 第 7 策略《反攻》（s_fangong）实盘与回放选股引擎（M4_PureTape_Integer + S_Fangong_Theme Top 3）
 ==================================================================================
 纯股票户版 M4_PureTape_Integer Top 3 等权篮子：
   1. 右侧放量爆发信号 T0_TAPE（四条件全满足）：
@@ -13,8 +13,8 @@ fast_fangong_today.py — V23.1 第 8 策略《反攻》（s_fangong）实盘与
      - 创业板 300/301 或 科创板 688/689，非ST，上市 >= 30 交易日，T0 收盘 >= 1.5 元，20日均额 >= 2.0 亿
      - dd60_pre <= -20.0%，T0 涨幅 >= +5.0%，T0 上影线 < 25.0%，T+1 09:25 开盘 [-3.0%, +6.0%) 且非一字
   3. M4_PureTape_Integer 打分（底分 60 + p1_washout + p2_thrust + p3_sector + p6_gap_fmv + p_tie_amt）：
-     - 输出 Top 3 等权篮子买点卡；仅当前 7 策略全线空仓且无盘中条件单占槽时买入；
-     - 次日起遇前 7 策略任一出票立刻 09:25 清仓让路，否则最晚持有 5 个交易日 15:00 收盘清仓。
+     - 输出 Top 3 等权篮子买点卡；仅当前 6 策略全线空仓且无盘中条件单占槽时买入；
+     - 次日起遇前 6 策略任一出票立刻 09:25 清仓让路，否则最晚持有 5 个交易日 15:00 收盘清仓。
 
 ⛔ 铁律：严禁 import yfinance（D12）；腾讯直连走 ProxyHandler({})。
 """
@@ -165,7 +165,8 @@ def fetch_tencent_quotes(codes: list[str], batch_size: int = 80, max_workers: in
 def _load_st_set() -> set[str]:
     if not os.path.exists(ST_UNIVERSE_JSON):
         return set()
-    d = json.load(open(ST_UNIVERSE_JSON, encoding="utf-8"))
+    with open(ST_UNIVERSE_JSON, encoding="utf-8") as f:
+        d = json.load(f)
     codes = d.get("codes", d) if isinstance(d, dict) else d
     return {str(x)[-6:].zfill(6) for x in codes}
 
@@ -209,16 +210,22 @@ def _resolve_dates(asof: str | None, idx_series: dict[str, dict[str, float]], ad
     return t0_date, _next_weekday(t0_date), "premarket", False
 
 
-def _load_market_window(start_d: datetime.date, end_d: datetime.date) -> pd.DataFrame:
-    cols = ["date", "ticker", "open", "high", "low", "close", "adj_close", "volume", "amount", "oshare", "qfq_factor"]
+def _load_market_window(
+    start_d: datetime.date,
+    end_d: datetime.date,
+    columns: list[str] | None = None,
+) -> pd.DataFrame:
+    cols = columns or ["date", "ticker", "open", "high", "low", "close", "adj_close", "volume", "amount", "oshare", "qfq_factor"]
     df = (
         ds.dataset(A_DAILY_PARQ, format="parquet")
         .scanner(columns=cols, filter=(ds.field("date") >= ds.scalar(start_d)) & (ds.field("date") <= ds.scalar(end_d)))
         .to_table()
         .to_pandas()
     )
-    df["dt"] = df["date"].dt.strftime("%Y-%m-%d")
-    df = df.sort_values(["ticker", "dt"]).drop_duplicates(["ticker", "dt"], keep="first").reset_index(drop=True)
+    u_dates = df["date"].unique()
+    dt_map = {d: pd.Timestamp(d).strftime("%Y-%m-%d") for d in u_dates}
+    df = df.sort_values(["ticker", "date"]).drop_duplicates(["ticker", "date"], keep="first").reset_index(drop=True)
+    df["dt"] = df["date"].map(dt_map)
     return df
 
 
@@ -237,9 +244,11 @@ def _compute_daily_tape_table(
     same_tk[1:] = (tk_arr[1:] == tk_arr[:-1])
     sub["r1"] = np.where(same_tk & (prev_ac > 0), ac_arr / prev_ac - 1.0, np.nan)
     m = (sub["volume"] > 0) & sub["r1"].notna() & (sub["r1"].abs() <= 0.35)
-    mkt = sub[m].groupby("dt", as_index=True).agg(
+    sub_m = sub.loc[m, ["dt", "r1"]].copy()
+    sub_m["up_flag"] = (sub_m["r1"] > 0).astype(np.float64)
+    mkt = sub_m.groupby("dt", as_index=True).agg(
         ew_ret=("r1", "mean"),
-        up_ratio=("r1", lambda s: float((s > 0).mean())),
+        up_ratio=("up_flag", "mean"),
     ).sort_index()
     mkt["ew_lvl"] = (1.0 + mkt["ew_ret"]).cumprod()
     mkt["ew_dd60"] = mkt["ew_lvl"] / mkt["ew_lvl"].rolling(60, min_periods=10).max() - 1.0
@@ -677,12 +686,25 @@ def evaluate_fangong_today(
     top_k: int = 3,
 ) -> dict[str, Any]:
     t_start = time.time()
-    # 1. Fetch index klines concurrently + locate date window
-    with ThreadPoolExecutor(max_workers=4) as ex:
+    anchor_d = datetime.date.fromisoformat(asof) if asof else datetime.date.today()
+    start_d = anchor_d - datetime.timedelta(days=165)
+
+    # 1. Fetch index klines + minimal 4-col tape window concurrently (~0.3s)
+    with ThreadPoolExecutor(max_workers=5) as ex:
         f_idx = {secid: ex.submit(_fetch_idx_kline, secid, 180) for secid, _, _ in INDEX_SPECS}
         f_snap = ex.submit(_fetch_idx_live_snap)
-        idx_series = {secid: fut.result() for secid, fut in f_idx.items()}
-        snap = f_snap.result()
+        f_ad = ex.submit(_load_market_window, start_d, anchor_d, ["date", "ticker", "adj_close", "volume"])
+        idx_series = {}
+        for secid, fut in f_idx.items():
+            try:
+                idx_series[secid] = fut.result(timeout=4.0)
+            except Exception:
+                idx_series[secid] = {}
+        try:
+            snap = f_snap.result(timeout=4.0)
+        except Exception:
+            snap = {}
+        ad_tape = f_ad.result()
 
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
     today_s = now.strftime("%Y-%m-%d")
@@ -691,16 +713,12 @@ def evaluate_fangong_today(
         if q_hm >= 1500 or q_dt < today_s or (now_hm >= 1500 and q_dt == today_s):
             idx_series.setdefault(secid, {})[q_dt] = cl_v
 
-    # Read 190 calendar days from a_daily (fast ~0.08s)
-    anchor_d = datetime.date.fromisoformat(asof) if asof else datetime.date.today()
-    start_d = anchor_d - datetime.timedelta(days=165)
-    ad = _load_market_window(start_d, anchor_d)
-    ad_dates = sorted(ad["dt"].unique())
+    ad_dates = sorted(ad_tape["dt"].unique())
 
     t0_date, buy_date, auto_mode, t1_in_adaily = _resolve_dates(asof, idx_series, ad_dates)
     mode = "asof_replay" if asof else ("premarket" if premarket else auto_mode)
 
-    _, trig_info = _compute_daily_tape_table(ad, idx_series, t0_date)
+    _, trig_info = _compute_daily_tape_table(ad_tape, idx_series, t0_date)
     triggered = bool(trig_info["triggered"])
 
     if not triggered:
@@ -741,6 +759,7 @@ def evaluate_fangong_today(
             "elapsed_sec": round(time.time() - t_start, 3),
         }
 
+    ad = _load_market_window(start_d, anchor_d)
     st_set = _load_st_set()
     evaluated, fg_degs = _score_m4_candidates(
         ad=ad, t0_date=t0_date, buy_date=buy_date, mode=mode,
@@ -795,7 +814,7 @@ def format_fangong_report(
 ) -> str:
     idx = res["index_stats"]
     lines = [
-        f"=== [8] 第五梯队空仓策略《反攻》(s_fangong | V23.1 M4_PureTape_Integer+S_Fangong_Theme Top 3 等权篮子) ===",
+        "=== [7] 第五梯队空仓策略《反攻》(s_fangong | V23.1 M4_PureTape_Integer+S_Fangong_Theme Top 3 等权篮子) ===",
         f"  信号日 T0={res['t0_date']} -> 目标买日={res['buy_date']} | 模式={res['mode']} | 耗时={res['elapsed_sec']:.2f}s",
         (
             f"  昨日指数实测：创业板指 {idx['chinext_cc_ret']*100:+.2f}% | "
@@ -809,13 +828,13 @@ def format_fangong_report(
         return "\n".join(lines)
 
     if v22_occupied:
-        lines.append(f"  触发结论：triggered=True 但让路空仓（前 7 策略已有占槽/条件单：{occupying_desc}）")
+        lines.append(f"  触发结论：triggered=True 但让路空仓（前 6 策略已有占槽/条件单：{occupying_desc}）")
     elif res["mode"] == "premarket":
-        lines.append(f"  触发结论：triggered=True（盘前预备：待明日 09:25 确认 1 至 7 策略彻底空仓且无条件单占槽，且竞价落入 [-3%, +6%) 后激活买入）")
+        lines.append("  触发结论：triggered=True（盘前预备：待明日 09:25 确认 1 至 6 策略彻底空仓且无条件单占槽，且竞价落入 [-3%, +6%) 后激活买入）")
     else:
         lines.append(f"  触发结论：triggered=True ✅【Top 3 等权篮子激活】(硬门通过 {res['passed_count']}/{res['pool_count']} 只)")
 
-    lines.append("  执行铁律：仅当前 7 策略彻底空仓且无盘中条件单占槽时 09:30 开盘等权买入；次日起前 7 策略出票立刻 09:25 让路清仓，否则最晚持有 5 个交易日 15:00 收盘卖。")
+    lines.append("  执行铁律：仅当前 6 策略彻底空仓且无盘中条件单占槽时 09:30 开盘等权买入；次日起前 6 策略出票立刻 09:25 让路清仓，否则最晚持有 5 个交易日 15:00 收盘卖。")
     for p in res["top3"]:
         gap_s = f"{p['gap_t1']*100:+.2f}%" if p["gap_t1"] is not None else "待09:25"
         px_s = f"今开{p['open_px']:.2f}(限价{p['limit_px']:.2f})" if p["open_px"] > 0 else f"昨收{p['pre_close']:.2f}"
@@ -831,7 +850,7 @@ def format_fangong_report(
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="V23.0 第 8 策略《反攻》(s_fangong) M4_PureTape_Integer 实盘选股引擎")
+    ap = argparse.ArgumentParser(description="V25.0 第 7 策略《反攻》(s_fangong) M4_PureTape_Integer 实盘选股引擎")
     ap.add_argument("--asof", type=str, default=None, help="历史回放目标买日 YYYY-MM-DD（如 2026-11-30）")
     ap.add_argument("--premarket", action="store_true", help="盘前推演模式")
     ap.add_argument("--mock-open", type=str, default="", help="模拟竞价涨幅，如 '300085=0.022'")

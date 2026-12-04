@@ -1,5 +1,5 @@
 #!/opt/homebrew/bin/python3.13
-"""A股盘中1秒异动与竞价核查只读工具 (astock_intraday_check.py)
+"""A股盘中1秒异动与竞价核查只读工具 V25.0 (astock_intraday_check.py · 含V23.2三策略分时卖点)
 
 功能（纯标准库，零第三方依赖，纯只读不写盘，耗时约 0.4~0.9 秒）：
   1. 实时拉取腾讯行情（现价、今开涨幅、现涨幅、最高最低、买一卖一封单量、涨跌停硬字段 f[47]/f[48]、换手率、流通市值）
@@ -9,11 +9,11 @@
        - 深市主板 (00xxxx)   -> 深证A股指数 (sz399107)
        - 创业板   (300/301)  -> 创业板综指   (sz399102)
   3. 拉取东财公告接口核查近 10 个交易日内已披露的「股票交易异常波动公告」次数，预警「10日4次同向严重异动」风险
-  4. 可选 --strategy 参数输出对应现役 V23.2 八大策略的盘中买点撤单窗与出场盯盘铁律（含 3to4/20cm错杀/2to3 实时 VWAP/5m 告警）：
+  4. 可选 --strategy 参数输出对应现役 V25.0 七大策略的盘中买点撤单窗与出场盯盘铁律（含 3to4/20cm错杀/2to3 实时 VWAP/5m 告警）：
        - s_3to4 (三进四 V23.2): 09:30至10:30 突破条件单；>=10:00二次炸板破VWAP卖；13:45护利收紧+6.5%/+8.0%；risk7>=1剥离首真阳免死
        - s_1to2 (一进二 V20): 封二板次日暗牌区 ([-6.5%, +2.5%] 且 雪球<4帖 且 封成比<25%或缺失) 豁免 10:30 破分时均价线弱斩
        - s_2to3 (二进三 V23.2): D3未封>=10:30连破4根5m均价先撤；全体>=13:30连破3根5m均价且<=-2%早撤；封板>+9.2% 09:25止盈或13:45+6.5%护利
-       - s_pry  (超跌撬板 V2.1): 09:25<5家熔断 + T+1放飞兼14:55跌1.5%清 + 强阳/止血+3% + T+2~T+4阶梯
+       - s_pry  (超跌撬板 V2.1 [RETIRED 2026-12-03 已永久退役]): 禁止新开仓，仅保留历史卖出规则只读参考
        - s_20cm (20cm错杀 V23.2): 保留限价止盈与14:55清仓；>=13:15峰值>=+8.0%回撤>=3.5pp且破VWAP触发红色锁盈告警
        - s_4to5 (四进五 V22.0 RD048+E4_DtDefer): 跌停封死顺延 DtDefer + 13:45护利 + 首次真阳免死1次
 
@@ -22,6 +22,10 @@
   /opt/homebrew/bin/python3.13 sim-portfolio/scripts/astock_intraday_check.py 002205 --strategy s_3to4
   /opt/homebrew/bin/python3.13 sim-portfolio/scripts/astock_intraday_check.py 002748 --strategy s_2to3 --json
 """
+import os
+os.environ["NO_PROXY"] = "*"
+os.environ["no_proxy"] = "*"
+
 import argparse
 import concurrent.futures
 import datetime
@@ -33,6 +37,12 @@ import time
 import urllib.request
 
 assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance imported!"
+_NO_PROXY_OPENER = urllib.request.build_opener(
+    urllib.request.ProxyHandler({}),
+    urllib.request.HTTPSHandler(context=ssl._create_unverified_context()),
+)
+
+SYSTEM_VERSION = "V25.0"
 
 SSL_CTX = ssl._create_unverified_context()
 HEADERS = {"User-Agent": "Mozilla/5.0"}
@@ -64,7 +74,7 @@ STRATEGY_INTRADAY_RULES = {
         "exit_rule": "买日封板次日起: >=10:00二次炸板(reopen>=2)且破VWAP实时卖；13:45护利收紧为risk7==0破+6.5% / risk7>=1破+8.0%；risk7>=1已剥离14:55/15:00首真阳免死豁免（risk7==0保留1天）；买日未封板收绿或次开<+0.5%于09:25斩",
     },
     "s_1to2": {
-        "name": "一进二 V19",
+        "name": "一进二 V20",
         "buy_window": "周一断层强开 09:25 直买；其余 11:30 前触及点火价买入，11:30 未点火下午撤单",
         "exit_rule": "买日未封板次日<+0.5%于09:25全清；封二板次日(D3)若开盘[-6.5%,+2.5%]且雪球<4帖且D2封成比<25%(或缺失)豁免10:30破均线弱斩，否则10:30未封破均线10:35全卖、14:30后炸板抢跑",
     },
@@ -74,9 +84,9 @@ STRATEGY_INTRADAY_RULES = {
         "exit_rule": "买日未封死涨停次日>=10:30连破4根5m均价(VWAP)先撤，余至14:55清；全体持仓>=13:30连破3根5m均价且涨幅<=-2.0%早撤；封板极高开>+9.2%非一字09:25止盈，否则13:45摸+8.5%破+6.5%护利+首真阳免死1次",
     },
     "s_pry": {
-        "name": "超跌撬板 V2.1",
-        "buy_window": "09:25 集合竞价直买（0.0%~+5.0%）",
-        "exit_rule": "每日09:25全场竞价涨停<5家熔断清仓；T+1放飞涨停(未板且非D0强真阳CLV>=0.70豁免则14:55跌>1.5%清，D0跌停T+1 09:25止损)；强真阳/昨跌停<10家各+3%(封顶18%)；T+2挂dyn_tp+加成，T+3降+5%+加成，T+4降+2%+加成收盘必清",
+        "name": "超跌撬板 V2.1 [RETIRED]",
+        "buy_window": "[RETIRED 2026-12-03 已永久退役，禁止新开仓]",
+        "exit_rule": "[历史只读兼容] 每日09:25全场竞价涨停<5家熔断清仓；T+1放飞涨停(未板且非D0强真阳CLV>=0.70豁免则14:55跌>1.5%清，D0跌停T+1 09:25止损)；强真阳/昨跌停<10家各+3%(封顶18%)；T+2挂dyn_tp+加成，T+3降+5%+加成，T+4降+2%+加成收盘必清",
     },
     "s_20cm": {
         "name": "20cm错杀 V23.2",
@@ -87,6 +97,21 @@ STRATEGY_INTRADAY_RULES = {
         "name": "四进五 V22.0",
         "buy_window": "仅V21+P2全空仓时Pos5补位，09:25 甜区 [+2.0%, +7.5%] 非一字直买（门槛114分硬锁>=110分，异动余量>=12%）",
         "exit_rule": "E4_DtDefer规则: ①买入当日未封板仅当收>=开且收>=昨收且次日竞价>=+0.5%留至收盘反包(否则09:25清); ②连板期次日起走13:45摸+8.5%回落破+6.5%/+5.0%护利与首次真阳(收>开且>=昨收)断板免死1次; ③遇跌停封死不可卖(DtDefer)卖单顺延至下一非一字跌停交易日09:25开盘清仓",
+    },
+    "duli_20cm": {
+        "name": "独立20cm 原子共振 V25.0",
+        "buy_window": "零梯队最高优：T+1 非一字开盘直接买入（1日机构>=0.5亿 & 万亿归一>=0.50 & 额>=5亿 & best_sub_brk==0 & sc_6pt>=3 & L6b开关ON，按rank_score降序）",
+        "exit_rule": "D1(买入当日)若收盘<=D1开盘*-4.0%触发D2_OPEN_EARLY_CUT次日09:25早撤；余持至D4收盘，D4封死20cm涨停延展骑乘至首个非涨停收盘(<=D8，跌停顺延)",
+    },
+    "duli_5b": {
+        "name": "独立五板（深市避函） V25.0",
+        "buy_window": "零梯队最高优：对应沪深开关ON且零10日监管/函/停牌/重点监控，次日非一字且高开<=+5.5%买入",
+        "exit_rule": "买入次日(D2)至D4盘中触及或越过10日100%严重异动95%止盈线立即止盈(max(今开,95%线+0.01))；否则持至D4收盘清仓(跌停顺延)",
+    },
+    "s_fangong": {
+        "name": "反攻 V23.1",
+        "buy_window": "第五梯队空仓补位：仅前1至6策略空仓且无盘中条件单占槽时，T+1 09:30限价min(涨停,今开*1.005)等权买入Top3篮子",
+        "exit_rule": "不设盘中提前止损；次日起遇前6策略出票立刻09:25全清让路，否则最晚持有第5交易日15:00收盘清仓(跌停/停牌顺延)",
     },
 }
 
@@ -126,7 +151,7 @@ def compute_5m_intraday_metrics(
         if was_sealed and (not is_zt_b):
             reopen_cnt += 1
         was_sealed = is_zt_b
-        if (not is_zt_b) and last_vwap > 0.0 and cl > 0.0 and cl < last_vwap:
+        if (not is_zt_b) and last_vwap > 0.0 and cl > 0.0 and cl < last_vwap - 1e-6:
             vwap_streak += 1
         else:
             vwap_streak = 0
@@ -175,6 +200,7 @@ def build_strategy_intraday_hint(
     vwap: float | None = None,
     now_hm: int | None = None,
     bars_5m: list[dict] | None = None,
+    p95_line: float | None = None,
 ) -> list[str]:
     """根据策略ID与实时报价生成盘中盯盘与撤单提醒（含 V23.2 三策略隔离卖点告警）。"""
     sid_raw = strategy_id.strip().lower()
@@ -188,21 +214,37 @@ def build_strategy_intraday_hint(
         "1to2": "s_1to2",
         "high": "s_high",
         "pry": "s_pry",
+        "s_duli_20cm": "duli_20cm",
+        "duli20cm": "duli_20cm",
+        "独立20cm": "duli_20cm",
+        "s_duli_5b": "duli_5b",
+        "s_5ban": "duli_5b",
+        "duli5b": "duli_5b",
+        "独立五板": "duli_5b",
+        "fangong": "s_fangong",
+        "反攻": "s_fangong",
     }
     sid = alias_map.get(sid_raw, sid_raw)
     targets = list(STRATEGY_INTRADAY_RULES.keys()) if sid == "all" else ([sid] if sid in STRATEGY_INTRADAY_RULES else [])
     if not targets:
         return []
 
+    code_s = bare_code(str(quote.get("code") or ""))
+    is_30cm_q = code_s.startswith(("43", "83", "87", "92"))
+    is_20cm_q = code_s.startswith(("30", "68"))
+    lim_r = 0.30 if is_30cm_q else (0.20 if is_20cm_q else 0.10)
+    zt_tol = 0.011 if (is_20cm_q or is_30cm_q) else 0.005
     op_pct = float(quote.get("open_pct", 0.0)) / 100.0
     prev_c = float(quote.get("prev_close", 0.0))
     now_p = float(quote.get("now", 0.0))
-    open_p = float(quote.get("open", 0.0)) or now_p
-    zt_p = float(quote.get("zt_price", 0.0)) or (round(prev_c * 1.10, 2) if prev_c > 0 else 999.0)
-    dt_p = float(quote.get("dt_price", 0.0)) or (round(prev_c * 0.90, 2) if prev_c > 0 else 0.0)
-    is_yz = bool(open_p >= zt_p - 0.005 and quote.get("bid1_vol", 0) > 0 and quote.get("ask1_vol", 0) == 0)
-    is_zt_now = bool(zt_p > 0.0 and now_p >= zt_p - 0.005 and int(quote.get("ask1_vol") or 0) == 0)
-    is_dt_locked = bool(dt_p > 0.0 and now_p <= dt_p + 0.005 and int(quote.get("bid1_vol") or 0) == 0 and int(quote.get("ask1_vol") or 0) > 0)
+    raw_open_p = float(quote.get("open", 0.0))
+    open_p = raw_open_p or now_p
+    is_suspended = bool(raw_open_p <= 0.0 and float(quote.get("volume", 1.0)) <= 0.0 and int(quote.get("bid1_vol") or 0) == 0 and int(quote.get("ask1_vol") or 0) == 0)
+    zt_p = float(quote.get("zt_price", 0.0)) or (round(prev_c * (1.0 + lim_r), 2) if prev_c > 0 else 999.0)
+    dt_p = float(quote.get("dt_price", 0.0)) or (round(prev_c * (1.0 - lim_r), 2) if prev_c > 0 else 0.0)
+    is_yz = bool((not is_suspended) and raw_open_p > 0.0 and open_p >= zt_p - zt_tol and quote.get("bid1_vol", 0) > 0 and quote.get("ask1_vol", 0) == 0)
+    is_zt_now = bool((not is_suspended) and zt_p > 0.0 and now_p >= zt_p - zt_tol and int(quote.get("ask1_vol") or 0) == 0)
+    is_dt_locked = bool((not is_suspended) and dt_p > 0.0 and now_p <= dt_p + zt_tol and int(quote.get("bid1_vol") or 0) == 0 and int(quote.get("ask1_vol") or 0) > 0)
 
     hints: list[str] = []
     high_p = float(quote.get("high", 0.0)) or now_p
@@ -224,7 +266,7 @@ def build_strategy_intraday_hint(
             p85 = round(prev_c * 1.085, 2) if prev_c > 0 else 0.0
             p80 = round(prev_c * 1.080, 2) if prev_c > 0 else 0.0
             p65 = round(prev_c * 1.065, 2) if prev_c > 0 else 0.0
-            if (not is_zt_now) and (not is_dt_locked) and eff_reopen >= 2 and vwap_p > 0.0 and now_p < vwap_p:
+            if (not is_zt_now) and (not is_dt_locked) and eff_reopen >= 2 and vwap_p > 0.0 and now_p < vwap_p - 1e-6:
                 if eff_hm >= 1000:
                     hints.append(
                         f"🚨[V23.2 三进四 二次炸板破均价卖出] >=10:00开板{eff_reopen}次且现价{now_p:.2f}<VWAP({vwap_p:.2f}) -> 立即卖出！"
@@ -300,18 +342,18 @@ def build_strategy_intraday_hint(
             guard_pre1345 = guard_cond and (eff_hm < 1345)
 
             if (sealed_board is False) and (eff_hold_day == 1) and (not is_zt_now) and (not is_dt_locked):
-                if eff_hm >= 1030 and eff_streak >= 4 and (vwap_p <= 0.0 or now_p < vwap_p):
+                if eff_hm >= 1030 and eff_streak >= 4 and (vwap_p <= 0.0 or now_p < vwap_p - 1e-6):
                     vw_disp = f"{vwap_p:.2f}" if vwap_p > 0.0 else "VWAP"
                     hints.append(
                         f"🚨[V23.2 二进三 未封涨停10:30连破均价先撤] 买日未封死且连续{eff_streak}根5m破均价({now_p:.2f}<{vw_disp}) -> 立即先撤！"
                     )
-                elif eff_hm < 1030 and eff_streak >= 4 and (vwap_p <= 0.0 or now_p < vwap_p):
+                elif eff_hm < 1030 and eff_streak >= 4 and (vwap_p <= 0.0 or now_p < vwap_p - 1e-6):
                     hints.append(
                         f"⏳[V23.2 二进三 10:30前连破均价观察] 买日未封死已连破{eff_streak}根5m均价，待10:30校验"
                     )
 
             if (not is_zt_now) and (not is_dt_locked) and eff_hm >= 1330 and eff_streak >= 3 and cur_pct_23 <= -2.0 + 1e-6:
-                if vwap_p <= 0.0 or now_p < vwap_p:
+                if vwap_p <= 0.0 or now_p < vwap_p - 1e-6:
                     vw_disp = f"{vwap_p:.2f}" if vwap_p > 0.0 else "VWAP"
                     hints.append(
                         f"🚨[V23.2 二进三 午后走弱连破均价早撤] >=13:30连续{eff_streak}根5m破均价({now_p:.2f}<{vw_disp})且涨幅{cur_pct_23:+.2f}%<=-2.0% -> 提前撤离！"
@@ -340,7 +382,7 @@ def build_strategy_intraday_hint(
             clv = (now_p - low_p) / (high_p - low_p) if (high_p > low_p > 0) else 0.5
             weak_cut_px = round(prev_c * 0.985, 2) if prev_c > 0 else 0.0
             hints.append(
-                f"[s_pry 超跌撬板 V2.1] 实时CLV={clv:.3f}(收阳且>=0.70激活+3%兼免T+1弱斩) | "
+                f"[s_pry 超跌撬板 V2.1 [RETIRED]] 实时CLV={clv:.3f}(收阳且>=0.70激活+3%兼免T+1弱斩) | "
                 f"14:55跌1.5%弱斩线={weak_cut_px:.2f}元 | 离场: {rule['exit_rule']}"
             )
         elif k == "s_20cm":
@@ -364,7 +406,7 @@ def build_strategy_intraday_hint(
                 and (day_pk_pct >= 8.0 - 1e-6)
                 and (dd_pp >= 3.5 - 1e-6)
                 and (vwap_p > 0.0)
-                and (now_p < vwap_p)
+                and (now_p < vwap_p - 1e-6)
             )
             if trail_cond and eff_hm >= 1315:
                 hints.append(
@@ -408,6 +450,80 @@ def build_strategy_intraday_hint(
                     f"Day0未封次日+0.5%({p05:.2f}) | 跌停顺延线={dt_p:.2f}元(DtDefer)"
                 )
             hints.append(f"[s_4to5 四进五 V22.0] {s45_msg}")
+        elif k == "duli_20cm":
+            d1_intra = (now_p / open_p - 1.0) if (open_p > 0.0 and now_p > 0.0) else 0.0
+            cut_px = round(open_p * 0.96, 2) if open_p > 0.0 else 0.0
+            if is_suspended:
+                hints.append("[duli_20cm 独立20cm V25.0] 今日停牌零成交，顺延观察")
+            elif hold_day is None:
+                hints.append(
+                    f"[duli_20cm 独立20cm V25.0] 持仓天数未传(--hold-day N) | 日内{d1_intra*100:+.2f}%(今开*0.96={cut_px:.2f}元) | 仅D1收盘<=-4%触发次日09:25早撤(D2+不触发)；余持至D4收盘(封20cm涨停续骑<=D8)"
+                )
+            elif int(hold_day) == 1 and raw_open_p > 0.0 and now_p <= open_p * 0.96 + 1e-6:
+                hints.append(
+                    f"🚨[V25.0 独立20cm D1走弱<=-4%早撤预警] D1现价{now_p:.2f}<=今开*0.96({cut_px:.2f}, 日内{d1_intra*100:+.2f}%) -> 收盘若仍<={cut_px:.2f}，触发D2_OPEN_EARLY_CUT次日09:25开盘早撤！"
+                )
+            elif int(hold_day) == 1:
+                hints.append(
+                    f"[duli_20cm 独立20cm V25.0] D1/8持仓 | 日内{d1_intra*100:+.2f}% (D1早撤线今开*0.96={cut_px:.2f}元) | 未触-4%则持至D4收盘(封20cm涨停续骑<=D8)"
+                )
+            elif int(hold_day) >= 4:
+                hd_n = int(hold_day)
+                if (is_zt_now or (zt_p > 0.0 and now_p >= zt_p - 0.011)) and hd_n < 8:
+                    hints.append(
+                        f"🔥[V25.0 独立20cm D{hd_n}封死20cm涨停续骑] 封板中({zt_p:.2f}元) -> 按P5延展持仓至下一交易日(上限D8)"
+                    )
+                elif is_dt_locked:
+                    hints.append(
+                        f"🚨[V25.0 独立20cm D{hd_n}跌停顺延] 跌停封死({dt_p:.2f}元) -> 顺延至首个非一字跌停开盘清仓"
+                    )
+                else:
+                    hints.append(
+                        f"🔔[V25.0 独立20cm D{hd_n}到期/开板清仓] 当前非涨停({now_p:.2f}元) -> 今日15:00收盘卖出(跌停顺延)"
+                    )
+            else:
+                hints.append(
+                    f"[duli_20cm 独立20cm V25.0] 持仓D{int(hold_day)}/4(<=D8，非D1不触发-4%早撤) | 持至D4收盘，D4封死20cm涨停则续骑至首个非涨停收盘"
+                )
+        elif k == "duli_5b":
+            eff_p95 = p95_line if (p95_line is not None and p95_line > 0.0) else (float(quote["p95_line"]) if quote.get("p95_line") else None)
+            p95_hit = False
+            if eff_p95 is not None and eff_p95 > 0.0:
+                trig_95 = round(eff_p95 + 0.01, 2)
+                if (not is_suspended) and (high_p >= trig_95 - 1e-6 or now_p >= trig_95 - 1e-6):
+                    p95_hit = True
+                    hints.append(
+                        f"🚨[V25.0 独立五板 95%严重异动止盈触发] 最高{high_p:.2f}/现价{now_p:.2f} >= 95%线+0.01({trig_95:.2f}) -> 立即按95%线止盈清仓！"
+                    )
+                p95_s = f"95%严重异动止盈线={eff_p95:.2f}元(触发{trig_95:.2f}, 距今{(eff_p95 / now_p - 1.0) * 100.0:+.2f}%)" if now_p > 0 else f"95%线={eff_p95:.2f}元"
+            else:
+                p95_s = "95%严重异动止盈线待日线核对"
+            if hold_day is not None and int(hold_day) >= 4:
+                hd_5b = int(hold_day)
+                if is_dt_locked:
+                    hints.append(
+                        f"🚨[V25.0 独立五板 D{hd_5b}跌停顺延] 跌停封死({dt_p:.2f}元) -> 顺延次日非一字跌停开盘清仓"
+                    )
+                else:
+                    hints.append(
+                        f"🔔[V25.0 独立五板 D4收盘卖出] {p95_s} | 未触95%线则今日15:00收盘清仓(跌停顺延)"
+                    )
+            elif not p95_hit:
+                hd_lbl = f"持仓D{int(hold_day)}/4" if hold_day is not None else "持仓天数未传(--hold-day N)"
+                hints.append(
+                    f"[duli_5b 独立五板 V25.0] {hd_lbl} | {p95_s} | 次开<=+5.5%买入，D2至D4触95%线即止盈，否则D4收盘清仓"
+                )
+        elif k == "s_fangong":
+            lim_fg = min(zt_p, round(open_p * 1.005, 2)) if (zt_p > 0.0 and open_p > 0.0) else 0.0
+            hd_fg = f"持仓D{int(hold_day)}/5" if hold_day is not None else "持仓天数未传(--hold-day N)"
+            if is_dt_locked:
+                hints.append(f"🚨[V23.1 反攻 跌停顺延] {hd_fg} | 跌停封死({dt_p:.2f}元)无法卖出，顺延至次日非一字跌停开盘")
+            elif hold_day is not None and int(hold_day) >= 5:
+                hints.append(f"🔔[V23.1 反攻 D{int(hold_day)}到期尾盘清仓] 最晚第5交易日15:00收盘清仓(跌停/停牌顺延)")
+            else:
+                hints.append(
+                    f"[s_fangong 反攻 V23.1] {hd_fg} | 买价上限min(涨停{zt_p:.2f},开*1.005)={lim_fg:.2f}元 | 不设盘中提前止损；遇前7策略出票09:25清仓让路，否则D5收盘清"
+                )
         else:
             hints.append(f"[{k} {rule['name']}] 买窗: {rule['buy_window']} | 离场: {rule['exit_rule']}")
     return hints
@@ -472,7 +588,7 @@ def fetch_sina_5m_kline(symbol: str, datalen: int = 50) -> list[dict]:
         f"CN_MarketDataService.getKLineData?symbol={symbol}&scale=5&ma=no&datalen={datalen}"
     )
     req = urllib.request.Request(url, headers=HEADERS)
-    txt = urllib.request.urlopen(req, timeout=2.5, context=SSL_CTX).read().decode("utf-8", "ignore")
+    txt = _NO_PROXY_OPENER.open(req, timeout=2.5).read().decode("utf-8", "ignore")
     i, j = txt.find("["), txt.rfind("]")
     if i < 0 or j <= i:
         return []
@@ -494,7 +610,7 @@ def fetch_sina_5m_kline(symbol: str, datalen: int = 50) -> list[dict]:
 def fetch_tencent_quotes(symbols: list[str]) -> dict[str, dict]:
     url = "http://qt.gtimg.cn/q=" + ",".join(symbols)
     req = urllib.request.Request(url, headers=HEADERS)
-    raw = urllib.request.urlopen(req, timeout=2.5).read().decode("gbk", "ignore")
+    raw = _NO_PROXY_OPENER.open(req, timeout=2.5).read().decode("gbk", "ignore")
     out = {}
     for ln in raw.strip().splitlines():
         if "=" not in ln or "~" not in ln:
@@ -523,6 +639,7 @@ def fetch_tencent_quotes(symbols: list[str]) -> dict[str, dict]:
             "bid1_vol": int(float(f[10] or 0)),
             "ask1": float(f[19] or 0),
             "ask1_vol": int(float(f[20] or 0)),
+            "volume": float(f[6] or 0),
             "turn_pct": float(f[38] or 0),
             "float_mcap_yi": float(f[44] or 0),
             "total_mcap_yi": float(f[45] or 0),
@@ -540,7 +657,7 @@ def fetch_sina_kline(symbol: str, datalen: int = 36) -> list[dict]:
         f"CN_MarketDataService.getKLineData?symbol={symbol}&scale=240&ma=no&datalen={datalen}"
     )
     req = urllib.request.Request(url, headers=HEADERS)
-    txt = urllib.request.urlopen(req, timeout=2.5, context=SSL_CTX).read().decode("utf-8", "ignore")
+    txt = _NO_PROXY_OPENER.open(req, timeout=2.5).read().decode("utf-8", "ignore")
     i, j = txt.find("["), txt.rfind("]")
     if i < 0 or j <= i:
         return []
@@ -563,7 +680,7 @@ def fetch_abnormal_notices(code: str) -> list[dict]:
         f"sr=-1&page_size=20&page_index=1&ann_type=A&stock_list={code}"
     )
     req = urllib.request.Request(url, headers=HEADERS)
-    data = json.loads(urllib.request.urlopen(req, timeout=2.5, context=SSL_CTX).read().decode("utf-8", "ignore"))
+    data = json.loads(_NO_PROXY_OPENER.open(req, timeout=2.5).read().decode("utf-8", "ignore"))
     items = data.get("data", {}).get("list", []) or []
     hits = []
     for it in items:
@@ -597,6 +714,7 @@ def calc_window_threshold(
         p_hard = b_close * (1.0 + target_dev + idx_chg)
         if best is None or p_hard < best["p_hard"]:
             p_98 = b_close * (1.0 + (target_dev - 0.02) + idx_chg)
+            p_95 = b_close * (1.0 + (target_dev - 0.05) + idx_chg)
             p_93 = b_close * (1.0 + (target_dev - 0.07) + idx_chg)
             best = {
                 "window_days": k,
@@ -604,6 +722,7 @@ def calc_window_threshold(
                 "base_close": round(b_close, 2),
                 "idx_chg_pct": round(idx_chg * 100.0, 2),
                 "p_93": round(p_93, 2),
+                "p_95": round(p_95, 2),
                 "p_98": round(p_98, 2),
                 "p_hard": round(p_hard, 2),
                 "hard_vs_prev_pct": round((p_hard / ref_prev_close - 1.0) * 100.0, 2) if ref_prev_close > 0 else 0.0,
@@ -693,6 +812,7 @@ def analyze_one(
             vwap_streak=vwap_streak,
             now_hm=now_hm,
             bars_5m=bars_5m,
+            p95_line=(today_10d.get("p_95") if today_10d else None),
         )
     return res
 
@@ -707,15 +827,15 @@ def fmt_pct(val: float) -> str:
 
 def main():
     t0 = time.perf_counter()
-    ap = argparse.ArgumentParser(description="A股盘中1秒异动与竞价只读核查")
+    ap = argparse.ArgumentParser(description="A股盘中1秒异动与竞价只读核查 (V25.0)")
     ap.add_argument("tickers", nargs="+", help="股票代码，如 600838 000678")
     ap.add_argument("--json", action="store_true", help="输出JSON")
-    ap.add_argument("--strategy", type=str, default="", help="附加策略盘中盯盘与撤单提醒: s_high/s_3to4/s_1to2/s_2to3/s_pry/s_20cm/s_4to5/all")
+    ap.add_argument("--strategy", type=str, default="", help="附加策略盘中盯盘与撤单提醒: s_high/s_3to4/s_1to2/s_2to3/s_20cm/s_4to5/s_fangong/duli_20cm/duli_5b/all (s_pry已[RETIRED])")
     ap.add_argument("--xq-cnt", type=int, default=None, help="可选：s_1to2 D1~D3 09:25前雪球帖数，用于判定暗牌豁免")
     ap.add_argument("--d2-seal-ratio", type=float, default=None, help="可选：s_1to2 D2封成比 (如0.18)，用于判定暗牌豁免")
     ap.add_argument("--sealed-board", type=str, default="", choices=["", "yes", "no"], help="可选：s_2to3 前日是否封死三板 (yes/no)")
     ap.add_argument("--risk7-cnt", type=int, default=None, help="可选：s_3to4 V23.2 7项风险因子命中数")
-    ap.add_argument("--hold-day", type=int, default=1, help="可选：s_2to3 持仓天数 (买日次日=1)")
+    ap.add_argument("--hold-day", type=int, default=None, help="可选：持仓天数 (买入当日=1，用于 s_2to3 / duli_20cm / duli_5b / s_fangong)")
     ap.add_argument("--reopen-cnt", type=int, default=None, help="可选：覆盖5m二次炸板次数")
     ap.add_argument("--vwap-streak", type=int, default=None, help="可选：覆盖5m连续破VWAP根数")
     ap.add_argument("--now-hm", type=int, default=None, help="可选：覆盖当前HHMM时间(如1320)")
@@ -740,7 +860,10 @@ def main():
         fut_5m = {sym: ex.submit(fetch_sina_5m_kline, sym, 50) for sym in stk_syms} if need_5m else {}
         fut_notices = {c: ex.submit(fetch_abnormal_notices, c) for c in codes}
 
-        quotes = fut_quotes.result()
+        try:
+            quotes = fut_quotes.result(timeout=4.0)
+        except Exception:
+            quotes = {}
         for sym, fut in fut_klines.items():
             try:
                 klines[sym] = fut.result()
@@ -776,7 +899,7 @@ def main():
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
     if args.json:
-        print(json.dumps({"elapsed_ms": round(elapsed_ms, 1), "results": results}, ensure_ascii=False, indent=2))
+        print(json.dumps({"system_version": SYSTEM_VERSION, "elapsed_ms": round(elapsed_ms, 1), "results": results}, ensure_ascii=False, indent=2))
         return
 
     for r in results:
@@ -825,7 +948,7 @@ def main():
                 print(f"\033[1;31m  · 策略盯盘提醒：{adv}\033[0m")
             else:
                 print(f"  · 策略盯盘提醒：{adv}")
-    print(f"[耗时 {elapsed_ms:.0f} 毫秒 · 纯只读]")
+    print(f"[耗时 {elapsed_ms:.0f} 毫秒 · 纯只读 | {SYSTEM_VERSION}]")
 
 
 if __name__ == "__main__":

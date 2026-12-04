@@ -1,0 +1,99 @@
+{
+  "frozen_at_utc": "2026-12-03T16:09:16.350619+00:00",
+  "tuned_dof_entry": 14,
+  "hygiene_gates": 7,
+  "params": {
+    "alt_pos_hi": 0.65,
+    "alt_ret10_hi": 0.1,
+    "head_lo": 0.2,
+    "seal_hi": 0.22,
+    "div_seal_hi": 0.07,
+    "rfmv_hi": 2.2,
+    "plate_sz_hi": 8.0,
+    "trend_open_lo": 0.015,
+    "trend_open_hi": 0.065,
+    "div_open_lo": -0.05,
+    "div_open_hi": 0.005,
+    "thr_s1": 2.95,
+    "thr_div": 2.5,
+    "thr_high": 2.35
+  },
+  "scorecard_weights": {
+    "p_launch": 1,
+    "p_chip": 1,
+    "p_echelon": 1,
+    "p_guardrail": 1
+  },
+  "dev_is": {
+    "n_elig": 91,
+    "n_days": 79,
+    "ew_pct": 1.08,
+    "base_ew_pct": -0.98,
+    "sel_alpha_ew_pp": 2.06,
+    "n_slot": 58,
+    "slot_mean_pct": 0.86,
+    "slot_ex1_pct": 0.4,
+    "slot_ex3_pct": -0.35,
+    "slot_wr_pct": 41.4,
+    "slot_80bps_pct": 0.35,
+    "slot_mult": 1.349,
+    "slot_mdd_pct": -47.27
+  },
+  "dev_val_ex924": {
+    "n_elig": 41,
+    "n_days": 27,
+    "ew_pct": 5.3,
+    "base_ew_pct": -1.6,
+    "sel_alpha_ew_pp": 6.9,
+    "n_slot": 24,
+    "slot_mean_pct": 5.51,
+    "slot_ex1_pct": 0.34,
+    "slot_ex3_pct": -1.66,
+    "slot_wr_pct": 50.0,
+    "slot_80bps_pct": 4.99,
+    "slot_mult": 2.102,
+    "slot_mdd_pct": -40.93
+  },
+  "dev_streak_counts_slot": {
+    "1": 24,
+    "2": 48,
+    "3": 8,
+    "4": 4
+  },
+  "code6_lottery": {
+    "top_tie_day_rate": 0.0,
+    "n_signal_days": 108.0,
+    "shuffle20_spread_pp": 0.0
+  },
+  "dev_spearman_5q": 1.0,
+  "dev_cliff_pp": {
+    "is_step005_max": 0.53,
+    "val_step005_max": 2.77
+  },
+  "pillar_loo_ablation": {
+    "p_launch": {
+      "d_is_ew_pp": -2.1,
+      "d_val_ew_pp": 0.67,
+      "d_is_slot_pp": -1.33,
+      "d_val_slot_pp": -3.44
+    },
+    "p_chip": {
+      "d_is_ew_pp": -0.34,
+      "d_val_ew_pp": -0.38,
+      "d_is_slot_pp": -1.32,
+      "d_val_slot_pp": -0.93
+    },
+    "p_echelon": {
+      "d_is_ew_pp": -0.02,
+      "d_val_ew_pp": 0.96,
+      "d_is_slot_pp": -0.58,
+      "d_val_slot_pp": -1.96
+    },
+    "p_guardrail": {
+      "d_is_ew_pp": -1.25,
+      "d_val_ew_pp": -2.18,
+      "d_is_slot_pp": -0.87,
+      "d_val_slot_pp": -0.41
+    }
+  }
+}

@@ -302,20 +302,34 @@ def _sha256_file(path: Path) -> str:
 def _atomic_write_parquet(table: pa.Table, out_path: Path) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_path.with_suffix(".parquet.tmp")
-    if tmp.exists():
-        tmp.unlink()
-    pq.write_table(table, tmp, compression="snappy", use_dictionary=True)
-    os.replace(tmp, out_path)
+    try:
+        if tmp.exists():
+            tmp.unlink()
+        pq.write_table(table, tmp, compression="snappy", use_dictionary=True)
+        os.replace(tmp, out_path)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except Exception:
+                pass
 
 
 def _atomic_write_json(obj: dict[str, Any], out_path: Path) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_path.with_suffix(".json.tmp")
-    if tmp.exists():
-        tmp.unlink()
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(obj, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, out_path)
+    try:
+        if tmp.exists():
+            tmp.unlink()
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(obj, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, out_path)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except Exception:
+                pass
 
 
 def _build_sw2014_crosswalk(sw_df: pd.DataFrame) -> dict[str, str]:
@@ -687,7 +701,7 @@ def _build_window_panel(
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, str], list[str]]:
     """Build SW2 and SUB_THEME panels on [win_start .. cutoff] and return scored slices >= refresh_start."""
     px = _load_price_matrices(full_cal, win_start_idx, cutoff)
-    codes, c2j, N, T = px["codes"], px["c2j"], px["N"], px["T"]
+    c2j, N, T = px["c2j"], px["N"], px["T"]
     cal, d2i = px["cal"], px["d2i"]
     ac, ao, ah, al, vol, amt_yi = px["ac"], px["ao"], px["ah"], px["al"], px["vol"], px["amt_yi"]
     ht, ret1, op_pct, vol_ma5, list_ok = px["ht"], px["ret1"], px["op_pct"], px["vol_ma5"], px["list_ok"]
@@ -722,7 +736,6 @@ def _build_window_panel(
     c300_full = pd.Series([sh300_mp.get(d, np.nan) for d in full_cal], dtype=np.float64).ffill().to_numpy(np.float64)
     c300_1d_full = np.zeros(T_full, dtype=np.float64)
     c300_1d_full[1:] = c300_full[1:] / np.maximum(c300_full[:-1], 1e-6) - 1.0
-    c300_1d = c300_1d_full[win_start_idx:]
 
     # 2. Notices: ST timeline (full history state machine) + Reg alerts (windowed)
     is_st = np.zeros((T, N), dtype=bool)

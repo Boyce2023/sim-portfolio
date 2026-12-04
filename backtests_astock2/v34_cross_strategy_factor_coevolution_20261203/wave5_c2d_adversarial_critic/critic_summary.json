@@ -1,0 +1,5682 @@
+{
+  "audit_target": "C2d_C2_HarvOnly",
+  "baseline": "V3.4 P1 (P1_V34_Base)",
+  "verdict": "REJECT",
+  "verdict_cn": "REJECT（坚持维持现行生产基准 V3.4 P1，驳回 C2d_C2_HarvOnly 升级 V4.0）",
+  "key_findings": {
+    "causality_and_data_integrity": "CLEAN (0 fwd_* leaks, 0 yfinance, 0 same-day swaps, max raw px err 1.18e-7, ret err 1.81e-7, 2024-12-31 truncation diff 0.0)",
+    "death_gate_1_harv_only": {
+      "total_triggers_6y": 10,
+      "effective_early_exits_6y": 7,
+      "triggers_by_split": {
+        "IS": 8,
+        "VAL": 2,
+        "VAULT": 0
+      },
+      "val_ex924_regression": "5.6252x (C2) / 5.3918x (P1) -> 4.9296x (C2d), -12.37% vs C2",
+      "vault_cont_impact": "0 triggers, 3.1583x == 3.1583x (zero alpha in continuous VAULT)",
+      "paired_isolation_on_C2": {
+        "IS": {
+          "n": 42,
+          "trig": 7,
+          "base_mult": 4.7832,
+          "new_mult": 6.6313,
+          "ratio": 1.3864
+        },
+        "VAL_EX924": {
+          "n": 20,
+          "trig": 1,
+          "base_mult": 10.4835,
+          "new_mult": 10.9425,
+          "ratio": 1.0438
+        },
+        "VAULT": {
+          "n": 23,
+          "trig": 0,
+          "base_mult": 3.2904,
+          "new_mult": 3.2904,
+          "ratio": 1.0
+        },
+        "FULL": {
+          "n": 85,
+          "trig": 8,
+          "base_mult": 164.9969,
+          "new_mult": 238.7636,
+          "ratio": 1.4471
+        }
+      },
+      "layer_a_only_full_mult": 149.8316,
+      "slot_domino_dependency": "2022 (+25.7%) and 2023 (+22.9%) IS surge driven by two directly losing harvest exits (002738 -0.78pp, 300418 -4.57pp) triggering favorable slot shifts; 07/15 anchor MDD drop (-47.33% -> -38.78%) rests on single 1-day shift from 301357 北方长龙."
+    },
+    "death_gate_2_demining": {
+      "s3_puresafe4_6y_diff_trades": 4,
+      "s4_poison_6y_diff_trades_at_off0": 0,
+      "s3_max_delta": 0.0,
+      "s4_max_delta": 0.0
+    },
+    "death_gate_3_12_monthly_anchors": {
+      "C2": {
+        "win": 2,
+        "tie": 10,
+        "loss": 0,
+        "mdd_ok": 12
+      },
+      "P1_HarvOnly": {
+        "win": 0,
+        "tie": 11,
+        "loss": 1,
+        "mdd_ok": 12
+      },
+      "C2d": {
+        "win": 2,
+        "tie": 9,
+        "loss": 1,
+        "mdd_ok": 12
+      }
+    },
+    "death_gate_4_all4_and_exit_cliff": {
+      "all4_w5_style": {
+        "P1": {
+          "n_cells": 5,
+          "med": 80.3683,
+          "min": 27.9005,
+          "max": 407.3744,
+          "worst_mdd": -58.62,
+          "is_min": 3.4127,
+          "val_min": 3.1999,
+          "vlt0701_min": 2.8883
+        },
+        "P1_HarvOnly": {
+          "n_cells": 5,
+          "med": 155.6415,
+          "min": 16.7953,
+          "max": 267.1086,
+          "worst_mdd": -63.33,
+          "is_min": 2.71,
+          "val_min": 2.8016,
+          "vlt0701_min": 3.1007
+        },
+        "C2": {
+          "n_cells": 15,
+          "med": 80.3683,
+          "min": 34.3747,
+          "max": 407.3744,
+          "worst_mdd": -50.47,
+          "is_min": 3.6885,
+          "val_min": 3.1999,
+          "vlt0701_min": 2.9679
+        },
+        "C2d": {
+          "n_cells": 15,
+          "med": 155.6415,
+          "min": 97.7722,
+          "max": 242.5311,
+          "worst_mdd": -47.02,
+          "is_min": 4.9241,
+          "val_min": 2.8016,
+          "vlt0701_min": 2.9679
+        }
+      },
+      "all4_fullstack_2b_perturbed": {
+        "P1": {
+          "n_cells": 15,
+          "med": 80.3683,
+          "min": 24.1966,
+          "max": 407.3744,
+          "worst_mdd": -58.62,
+          "is_min": 2.5588,
+          "val_min": 3.1999,
+          "vlt0701_min": 2.7982
+        },
+        "P1_HarvOnly": {
+          "n_cells": 15,
+          "med": 155.6415,
+          "min": 13.9028,
+          "max": 267.1086,
+          "worst_mdd": -63.33,
+          "is_min": 2.71,
+          "val_min": 2.8016,
+          "vlt0701_min": 2.7982
+        },
+        "C2": {
+          "n_cells": 15,
+          "med": 80.3683,
+          "min": 32.3723,
+          "max": 333.824,
+          "worst_mdd": -50.47,
+          "is_min": 3.6885,
+          "val_min": 3.1999,
+          "vlt0701_min": 2.9679
+        },
+        "C2d": {
+          "n_cells": 15,
+          "med": 155.6415,
+          "min": 97.7722,
+          "max": 214.4666,
+          "worst_mdd": -47.02,
+          "is_min": 4.9241,
+          "val_min": 2.8016,
+          "vlt0701_min": 2.9679
+        }
+      },
+      "exit_3x3_cells_beating_P1_15843": 2,
+      "exit_3x3_cells_total": 9
+    }
+  },
+  "paired_3x3_on_C2": [
+    {
+      "pk_thr": 0.12,
+      "dd_thr": 0.05,
+      "is_ratio": 1.3864,
+      "is_trig": 7,
+      "val_ex_ratio": 0.9688,
+      "val_ex_trig": 2,
+      "vault_ratio": 0.9622,
+      "vault_trig": 1,
+      "full_ratio": 1.2924,
+      "full_trig": 10
+    },
+    {
+      "pk_thr": 0.12,
+      "dd_thr": 0.06,
+      "is_ratio": 1.3864,
+      "is_trig": 7,
+      "val_ex_ratio": 0.9688,
+      "val_ex_trig": 2,
+      "vault_ratio": 0.9622,
+      "vault_trig": 1,
+      "full_ratio": 1.2924,
+      "full_trig": 10
+    },
+    {
+      "pk_thr": 0.12,
+      "dd_thr": 0.08,
+      "is_ratio": 1.5289,
+      "is_trig": 6,
+      "val_ex_ratio": 1.0,
+      "val_ex_trig": 0,
+      "vault_ratio": 1.0,
+      "vault_trig": 0,
+      "full_ratio": 1.5289,
+      "full_trig": 6
+    },
+    {
+      "pk_thr": 0.15,
+      "dd_thr": 0.05,
+      "is_ratio": 1.3864,
+      "is_trig": 7,
+      "val_ex_ratio": 1.0438,
+      "val_ex_trig": 1,
+      "vault_ratio": 1.0,
+      "vault_trig": 0,
+      "full_ratio": 1.4471,
+      "full_trig": 8
+    },
+    {
+      "pk_thr": 0.15,
+      "dd_thr": 0.06,
+      "is_ratio": 1.3864,
+      "is_trig": 7,
+      "val_ex_ratio": 1.0438,
+      "val_ex_trig": 1,
+      "vault_ratio": 1.0,
+      "vault_trig": 0,
+      "full_ratio": 1.4471,
+      "full_trig": 8
+    },
+    {
+      "pk_thr": 0.15,
+      "dd_thr": 0.08,
+      "is_ratio": 1.5289,
+      "is_trig": 6,
+      "val_ex_ratio": 1.0,
+      "val_ex_trig": 0,
+      "vault_ratio": 1.0,
+      "vault_trig": 0,
+      "full_ratio": 1.5289,
+      "full_trig": 6
+    },
+    {
+      "pk_thr": 0.18,
+      "dd_thr": 0.05,
+      "is_ratio": 1.4434,
+      "is_trig": 6,
+      "val_ex_ratio": 1.0438,
+      "val_ex_trig": 1,
+      "vault_ratio": 1.0,
+      "vault_trig": 0,
+      "full_ratio": 1.5066,
+      "full_trig": 7
+    },
+    {
+      "pk_thr": 0.18,
+      "dd_thr": 0.06,
+      "is_ratio": 1.4434,
+      "is_trig": 6,
+      "val_ex_ratio": 1.0438,
+      "val_ex_trig": 1,
+      "vault_ratio": 1.0,
+      "vault_trig": 0,
+      "full_ratio": 1.5066,
+      "full_trig": 7
+    },
+    {
+      "pk_thr": 0.18,
+      "dd_thr": 0.08,
+      "is_ratio": 1.5289,
+      "is_trig": 6,
+      "val_ex_ratio": 1.0,
+      "val_ex_trig": 0,
+      "vault_ratio": 1.0,
+      "vault_trig": 0,
+      "full_ratio": 1.5289,
+      "full_trig": 6
+    }
+  ],
+  "gate1_gate2": {
+    "static_checks": {
+      "fwd_hits": {},
+      "yfinance_hits": []
+    },
+    "w5_engine_parity_diff": 0.0,
+    "parity": {
+      "P1": {
+        "full": 158.4283,
+        "ex3": 21.0645,
+        "mdd": -45.88,
+        "calmar": 2.95,
+        "n": 85,
+        "is": 4.7832,
+        "val_ex924": 5.3918,
+        "val_raw": 10.4872,
+        "vault_cont": 3.1583,
+        "same_day_t": 0,
+        "same_day_d": 0
+      },
+      "C1": {
+        "full": 165.2861,
+        "ex3": 21.9763,
+        "mdd": -45.88,
+        "calmar": 2.98,
+        "n": 85,
+        "is": 4.7832,
+        "val_ex924": 5.6252,
+        "val_raw": 10.9412,
+        "vault_cont": 3.1583,
+        "same_day_t": 0,
+        "same_day_d": 0
+      },
+      "C2": {
+        "full": 165.2861,
+        "ex3": 21.9763,
+        "mdd": -45.88,
+        "calmar": 2.98,
+        "n": 85,
+        "is": 4.7832,
+        "val_ex924": 5.6252,
+        "val_raw": 10.9412,
+        "vault_cont": 3.1583,
+        "same_day_t": 0,
+        "same_day_d": 0
+      },
+      "P1_HarvOnly": {
+        "full": 176.4981,
+        "ex3": 23.467,
+        "mdd": -45.88,
+        "calmar": 3.04,
+        "n": 87,
+        "is": 6.0807,
+        "val_ex924": 4.725,
+        "val_raw": 9.1903,
+        "vault_cont": 3.1583,
+        "same_day_t": 0,
+        "same_day_d": 0
+      },
+      "C2d_C2_HarvOnly": {
+        "full": 184.138,
+        "ex3": 24.4828,
+        "mdd": -45.88,
+        "calmar": 3.08,
+        "n": 87,
+        "is": 6.0807,
+        "val_ex924": 4.9296,
+        "val_raw": 9.5882,
+        "vault_cont": 3.1583,
+        "same_day_t": 0,
+        "same_day_d": 0
+      },
+      "C2d_LayerA_Only": {
+        "full": 149.8316,
+        "ex3": 19.9215,
+        "mdd": -45.88,
+        "calmar": 2.9,
+        "n": 87,
+        "is": 4.9478,
+        "val_ex924": 4.9296,
+        "val_raw": 9.5882,
+        "vault_cont": 3.1583,
+        "same_day_t": 0,
+        "same_day_d": 0
+      }
+    },
+    "gate1_c2d_triggers": [
+      {
+        "split": "IS",
+        "strat": "S2",
+        "code": "688068",
+        "name": "热景生物",
+        "entry_date": "2021-04-26",
+        "trig_date": "2021-05-06",
+        "exit_date": "2021-05-07",
+        "cf_exit_date": "2021-05-13",
+        "hold_days": 6,
+        "hb": 10,
+        "deferred_days": 0,
+        "pk_close_pct": 29.67,
+        "cr_pct": 21.05,
+        "dd_from_pk_pp": 8.62,
+        "brk": 1.0,
+        "deg_q1_q34": 0.0,
+        "qc": 1.0,
+        "harv_ret_pct": 21.26,
+        "cf_hold_ret_pct": -2.86,
+        "net_diff_pp": 24.12
+      },
+      {
+        "split": "IS",
+        "strat": "S4",
+        "code": "300118",
+        "name": "东方日升",
+        "entry_date": "2021-10-20",
+        "trig_date": "2021-11-16",
+        "exit_date": "2021-11-17",
+        "cf_exit_date": "2021-11-17",
+        "hold_days": 20,
+        "hb": 20,
+        "deferred_days": 0,
+        "pk_close_pct": 51.09,
+        "cr_pct": 43.0,
+        "dd_from_pk_pp": 8.09,
+        "brk": 0.0,
+        "deg_q1_q34": 1.0,
+        "qc": 3.0,
+        "harv_ret_pct": 46.48,
+        "cf_hold_ret_pct": 46.48,
+        "net_diff_pp": 0.0
+      },
+      {
+        "split": "IS",
+        "strat": "S4",
+        "code": "002738",
+        "name": "中矿资源",
+        "entry_date": "2022-02-10",
+        "trig_date": "2022-02-24",
+        "exit_date": "2022-02-25",
+        "cf_exit_date": "2022-03-10",
+        "hold_days": 11,
+        "hb": 20,
+        "deferred_days": 0,
+        "pk_close_pct": 45.89,
+        "cr_pct": 39.39,
+        "dd_from_pk_pp": 6.5,
+        "brk": 1.0,
+        "deg_q1_q34": 0.0,
+        "qc": 2.0,
+        "harv_ret_pct": 46.16,
+        "cf_hold_ret_pct": 46.94,
+        "net_diff_pp": -0.78
+      },
+      {
+        "split": "IS",
+        "strat": "S3",
+        "code": "300229",
+        "name": "拓尔思",
+        "entry_date": "2023-02-08",
+        "trig_date": "2023-02-17",
+        "exit_date": "2023-02-20",
+        "cf_exit_date": "2023-02-22",
+        "hold_days": 8,
+        "hb": 10,
+        "deferred_days": 0,
+        "pk_close_pct": 27.45,
+        "cr_pct": 19.06,
+        "dd_from_pk_pp": 8.39,
+        "brk": 1.0,
+        "deg_q1_q34": 0.0,
+        "qc": 1.0,
+        "harv_ret_pct": 19.85,
+        "cf_hold_ret_pct": 13.98,
+        "net_diff_pp": 5.87
+      },
+      {
+        "split": "IS",
+        "strat": "S2",
+        "code": "688256",
+        "name": "寒武纪",
+        "entry_date": "2023-03-27",
+        "trig_date": "2023-04-10",
+        "exit_date": "2023-04-11",
+        "cf_exit_date": "2023-04-11",
+        "hold_days": 10,
+        "hb": 10,
+        "deferred_days": 0,
+        "pk_close_pct": 26.69,
+        "cr_pct": 16.62,
+        "dd_from_pk_pp": 10.06,
+        "brk": 1.0,
+        "deg_q1_q34": 0.0,
+        "qc": 1.0,
+        "harv_ret_pct": 15.2,
+        "cf_hold_ret_pct": 15.2,
+        "net_diff_pp": 0.0
+      },
+      {
+        "split": "IS",
+        "strat": "S4",
+        "code": "300548",
+        "name": "博创科技",
+        "entry_date": "2023-05-29",
+        "trig_date": "2023-06-21",
+        "exit_date": "2023-06-26",
+        "cf_exit_date": "2023-06-28",
+        "hold_days": 18,
+        "hb": 20,
+        "deferred_days": 0,
+        "pk_close_pct": 49.6,
+        "cr_pct": 27.62,
+        "dd_from_pk_pp": 21.98,
+        "brk": 1.0,
+        "deg_q1_q34": 1.0,
+        "qc": 4.0,
+        "harv_ret_pct": 23.99,
+        "cf_hold_ret_pct": 16.86,
+        "net_diff_pp": 7.13
+      },
+      {
+        "split": "IS",
+        "strat": "S2",
+        "code": "688318",
+        "name": "财富趋势",
+        "entry_date": "2023-08-01",
+        "trig_date": "2023-08-08",
+        "exit_date": "2023-08-09",
+        "cf_exit_date": "2023-08-15",
+        "hold_days": 6,
+        "hb": 10,
+        "deferred_days": 0,
+        "pk_close_pct": 21.3,
+        "cr_pct": 10.73,
+        "dd_from_pk_pp": 10.56,
+        "brk": 1.0,
+        "deg_q1_q34": 0.0,
+        "qc": 1.0,
+        "harv_ret_pct": 9.76,
+        "cf_hold_ret_pct": 5.93,
+        "net_diff_pp": 3.83
+      },
+      {
+        "split": "IS",
+        "strat": "S1",
+        "code": "300418",
+        "name": "昆仑万维",
+        "entry_date": "2023-10-30",
+        "trig_date": "2023-11-10",
+        "exit_date": "2023-11-13",
+        "cf_exit_date": "2023-11-20",
+        "hold_days": 10,
+        "hb": 15,
+        "deferred_days": 0,
+        "pk_close_pct": 16.23,
+        "cr_pct": 9.89,
+        "dd_from_pk_pp": 6.34,
+        "brk": 0.0,
+        "deg_q1_q34": 1.0,
+        "qc": 4.0,
+        "harv_ret_pct": 11.25,
+        "cf_hold_ret_pct": 15.82,
+        "net_diff_pp": -4.57
+      },
+      {
+        "split": "VAL",
+        "strat": "S3",
+        "code": "301171",
+        "name": "易点天下",
+        "entry_date": "2024-11-29",
+        "trig_date": "2024-12-12",
+        "exit_date": "2024-12-13",
+        "cf_exit_date": "2024-12-13",
+        "hold_days": 10,
+        "hb": 10,
+        "deferred_days": 0,
+        "pk_close_pct": 27.19,
+        "cr_pct": 12.22,
+        "dd_from_pk_pp": 14.97,
+        "brk": 1.0,
+        "deg_q1_q34": 0.0,
+        "qc": 1.0,
+        "harv_ret_pct": 8.69,
+        "cf_hold_ret_pct": 8.69,
+        "net_diff_pp": 0.0
+      },
+      {
+        "split": "VAL",
+        "strat": "S4",
+        "code": "002436",
+        "name": "兴森科技",
+        "entry_date": "2025-01-23",
+        "trig_date": "2025-02-25",
+        "exit_date": "2025-02-26",
+        "cf_exit_date": "2025-02-28",
+        "hold_days": 18,
+        "hb": 20,
+        "deferred_days": 0,
+        "pk_close_pct": 25.64,
+        "cr_pct": 17.95,
+        "dd_from_pk_pp": 7.69,
+        "brk": 1.0,
+        "deg_q1_q34": 0.0,
+        "qc": 1.0,
+        "harv_ret_pct": 17.68,
+        "cf_hold_ret_pct": 12.75,
+        "net_diff_pp": 4.93
+      }
+    ],
+    "gate1_p1h_triggers": [
+      {
+        "split": "IS",
+        "strat": "S2",
+        "code": "688068",
+        "name": "热景生物",
+        "entry_date": "2021-04-26",
+        "trig_date": "2021-05-06",
+        "exit_date": "2021-05-07",
+        "cf_exit_date": "2021-05-13",
+        "hold_days": 6,
+        "hb": 10,
+        "deferred_days": 0,
+        "pk_close_pct": 29.67,
+        "cr_pct": 21.05,
+        "dd_from_pk_pp": 8.62,
+        "brk": 1.0,
+        "deg_q1_q34": 0.0,
+        "qc": 1.0,
+        "harv_ret_pct": 21.26,
+        "cf_hold_ret_pct": -2.86,
+        "net_diff_pp": 24.12
+      },
+      {
+        "split": "IS",
+        "strat": "S4",
+        "code": "300118",
+        "name": "东方日升",
+        "entry_date": "2021-10-20",
+        "trig_date": "2021-11-16",
+        "exit_date": "2021-11-17",
+        "cf_exit_date": "2021-11-17",
+        "hold_days": 20,
+        "hb": 20,
+        "deferred_days": 0,
+        "pk_close_pct": 51.09,
+        "cr_pct": 43.0,
+        "dd_from_pk_pp": 8.09,
+        "brk": 0.0,
+        "deg_q1_q34": 1.0,
+        "qc": 3.0,
+        "harv_ret_pct": 46.48,
+        "cf_hold_ret_pct": 46.48,
+        "net_diff_pp": 0.0
+      },
+      {
+        "split": "IS",
+        "strat": "S4",
+        "code": "002738",
+        "name": "中矿资源",
+        "entry_date": "2022-02-10",
+        "trig_date": "2022-02-24",
+        "exit_date": "2022-02-25",
+        "cf_exit_date": "2022-03-10",
+        "hold_days": 11,
+        "hb": 20,
+        "deferred_days": 0,
+        "pk_close_pct": 45.89,
+        "cr_pct": 39.39,
+        "dd_from_pk_pp": 6.5,
+        "brk": 1.0,
+        "deg_q1_q34": 0.0,
+        "qc": 2.0,
+        "harv_ret_pct": 46.16,
+        "cf_hold_ret_pct": 46.94,
+        "net_diff_pp": -0.78
+      },
+      {
+        "split": "IS",
+        "strat": "S3",
+        "code": "300229",
+        "name": "拓尔思",
+        "entry_date": "2023-02-08",
+        "trig_date": "2023-02-17",
+        "exit_date": "2023-02-20",
+        "cf_exit_date": "2023-02-22",
+        "hold_days": 8,
+        "hb": 10,
+        "deferred_days": 0,
+        "pk_close_pct": 27.45,
+        "cr_pct": 19.06,
+        "dd_from_pk_pp": 8.39,
+        "brk": 1.0,
+        "deg_q1_q34": 0.0,
+        "qc": 1.0,
+        "harv_ret_pct": 19.85,
+        "cf_hold_ret_pct": 13.98,
+        "net_diff_pp": 5.87
+      },
+      {
+        "split": "IS",
+        "strat": "S2",
+        "code": "688256",
+        "name": "寒武纪",
+        "entry_date": "2023-03-27",
+        "trig_date": "2023-04-10",
+        "exit_date": "2023-04-11",
+        "cf_exit_date": "2023-04-11",
+        "hold_days": 10,
+        "hb": 10,
+        "deferred_days": 0,
+        "pk_close_pct": 26.69,
+        "cr_pct": 16.62,
+        "dd_from_pk_pp": 10.06,
+        "brk": 1.0,
+        "deg_q1_q34": 0.0,
+        "qc": 1.0,
+        "harv_ret_pct": 15.2,
+        "cf_hold_ret_pct": 15.2,
+        "net_diff_pp": 0.0
+      },
+      {
+        "split": "IS",
+        "strat": "S4",
+        "code": "300548",
+        "name": "博创科技",
+        "entry_date": "2023-05-29",
+        "trig_date": "2023-06-21",
+        "exit_date": "2023-06-26",
+        "cf_exit_date": "2023-06-28",
+        "hold_days": 18,
+        "hb": 20,
+        "deferred_days": 0,
+        "pk_close_pct": 49.6,
+        "cr_pct": 27.62,
+        "dd_from_pk_pp": 21.98,
+        "brk": 1.0,
+        "deg_q1_q34": 1.0,
+        "qc": 4.0,
+        "harv_ret_pct": 23.99,
+        "cf_hold_ret_pct": 16.86,
+        "net_diff_pp": 7.13
+      },
+      {
+        "split": "IS",
+        "strat": "S2",
+        "code": "688318",
+        "name": "财富趋势",
+        "entry_date": "2023-08-01",
+        "trig_date": "2023-08-08",
+        "exit_date": "2023-08-09",
+        "cf_exit_date": "2023-08-15",
+        "hold_days": 6,
+        "hb": 10,
+        "deferred_days": 0,
+        "pk_close_pct": 21.3,
+        "cr_pct": 10.73,
+        "dd_from_pk_pp": 10.56,
+        "brk": 1.0,
+        "deg_q1_q34": 0.0,
+        "qc": 1.0,
+        "harv_ret_pct": 9.76,
+        "cf_hold_ret_pct": 5.93,
+        "net_diff_pp": 3.83
+      },
+      {
+        "split": "IS",
+        "strat": "S1",
+        "code": "300418",
+        "name": "昆仑万维",
+        "entry_date": "2023-10-30",
+        "trig_date": "2023-11-10",
+        "exit_date": "2023-11-13",
+        "cf_exit_date": "2023-11-20",
+        "hold_days": 10,
+        "hb": 15,
+        "deferred_days": 0,
+        "pk_close_pct": 16.23,
+        "cr_pct": 9.89,
+        "dd_from_pk_pp": 6.34,
+        "brk": 0.0,
+        "deg_q1_q34": 1.0,
+        "qc": 4.0,
+        "harv_ret_pct": 11.25,
+        "cf_hold_ret_pct": 15.82,
+        "net_diff_pp": -4.57
+      },
+      {
+        "split": "VAL",
+        "strat": "S4",
+        "code": "002436",
+        "name": "兴森科技",
+        "entry_date": "2025-01-23",
+        "trig_date": "2025-02-25",
+        "exit_date": "2025-02-26",
+        "cf_exit_date": "2025-02-28",
+        "hold_days": 18,
+        "hb": 20,
+        "deferred_days": 0,
+        "pk_close_pct": 25.64,
+        "cr_pct": 17.95,
+        "dd_from_pk_pp": 7.69,
+        "brk": 1.0,
+        "deg_q1_q34": 0.0,
+        "qc": 1.0,
+        "harv_ret_pct": 17.68,
+        "cf_hold_ret_pct": 12.75,
+        "net_diff_pp": 4.93
+      }
+    ],
+    "gate1_paired_on_P1": {
+      "IS": {
+        "n": 42,
+        "trig": 7,
+        "base_mult": 4.7832,
+        "new_mult": 6.6313,
+        "ratio": 1.3864
+      },
+      "VAL_RAW": {
+        "n": 20,
+        "trig": 1,
+        "base_mult": 10.0485,
+        "new_mult": 10.4885,
+        "ratio": 1.0438
+      },
+      "VAL_EX924": {
+        "n": 20,
+        "trig": 1,
+        "base_mult": 10.0485,
+        "new_mult": 10.4885,
+        "ratio": 1.0438
+      },
+      "VAULT": {
+        "n": 23,
+        "trig": 0,
+        "base_mult": 3.2904,
+        "new_mult": 3.2904,
+        "ratio": 1.0
+      },
+      "FULL": {
+        "n": 85,
+        "trig": 8,
+        "base_mult": 158.1511,
+        "new_mult": 228.8572,
+        "ratio": 1.4471
+      },
+      "changed_trades": [
+        {
+          "entry_date": "2021-04-26",
+          "strat": "S2",
+          "code": "688068",
+          "name": "热景生物",
+          "base_ret": -0.028566292145109973,
+          "new_ret": 0.21257210789450331,
+          "changed": true,
+          "trig_date": "2021-05-06",
+          "diff_pp": 24.11
+        },
+        {
+          "entry_date": "2021-07-19",
+          "strat": "S2",
+          "code": "000683",
+          "name": "远兴能源",
+          "base_ret": 0.02708574177905665,
+          "new_ret": 0.03281564977716389,
+          "changed": true,
+          "trig_date": "2021-07-27",
+          "diff_pp": 0.57
+        },
+        {
+          "entry_date": "2022-02-10",
+          "strat": "S4",
+          "code": "002738",
+          "name": "中矿资源",
+          "base_ret": 0.46937833819163743,
+          "new_ret": 0.4616368954963814,
+          "changed": true,
+          "trig_date": "2022-02-24",
+          "diff_pp": -0.77
+        },
+        {
+          "entry_date": "2023-02-08",
+          "strat": "S3",
+          "code": "300229",
+          "name": "拓尔思",
+          "base_ret": 0.13980369828365502,
+          "new_ret": 0.198481433525046,
+          "changed": true,
+          "trig_date": "2023-02-17",
+          "diff_pp": 5.87
+        },
+        {
+          "entry_date": "2023-05-29",
+          "strat": "S4",
+          "code": "300548",
+          "name": "博创科技",
+          "base_ret": 0.16863560900122065,
+          "new_ret": 0.23989805000183817,
+          "changed": true,
+          "trig_date": "2023-06-21",
+          "diff_pp": 7.13
+        },
+        {
+          "entry_date": "2023-08-01",
+          "strat": "S2",
+          "code": "688318",
+          "name": "财富趋势",
+          "base_ret": 0.059262212576006945,
+          "new_ret": 0.09763075013893996,
+          "changed": true,
+          "trig_date": "2023-08-08",
+          "diff_pp": 3.84
+        },
+        {
+          "entry_date": "2023-10-30",
+          "strat": "S1",
+          "code": "300418",
+          "name": "昆仑万维",
+          "base_ret": 0.15819790790301602,
+          "new_ret": 0.11246683265609048,
+          "changed": true,
+          "trig_date": "2023-11-10",
+          "diff_pp": -4.57
+        },
+        {
+          "entry_date": "2025-01-23",
+          "strat": "S4",
+          "code": "002436",
+          "name": "兴森科技",
+          "base_ret": 0.12746924837488383,
+          "new_ret": 0.17683466048826957,
+          "changed": true,
+          "trig_date": "2025-02-25",
+          "diff_pp": 4.94
+        }
+      ]
+    },
+    "gate1_paired_on_C2": {
+      "IS": {
+        "n": 42,
+        "trig": 7,
+        "base_mult": 4.7832,
+        "new_mult": 6.6313,
+        "ratio": 1.3864
+      },
+      "VAL_RAW": {
+        "n": 20,
+        "trig": 1,
+        "base_mult": 10.4835,
+        "new_mult": 10.9425,
+        "ratio": 1.0438
+      },
+      "VAL_EX924": {
+        "n": 20,
+        "trig": 1,
+        "base_mult": 10.4835,
+        "new_mult": 10.9425,
+        "ratio": 1.0438
+      },
+      "VAULT": {
+        "n": 23,
+        "trig": 0,
+        "base_mult": 3.2904,
+        "new_mult": 3.2904,
+        "ratio": 1.0
+      },
+      "FULL": {
+        "n": 85,
+        "trig": 8,
+        "base_mult": 164.9969,
+        "new_mult": 238.7636,
+        "ratio": 1.4471
+      },
+      "changed_trades": [
+        {
+          "entry_date": "2021-04-26",
+          "strat": "S2",
+          "code": "688068",
+          "name": "热景生物",
+          "base_ret": -0.028566292145109973,
+          "new_ret": 0.21257210789450331,
+          "changed": true,
+          "trig_date": "2021-05-06",
+          "diff_pp": 24.11
+        },
+        {
+          "entry_date": "2021-07-19",
+          "strat": "S2",
+          "code": "000683",
+          "name": "远兴能源",
+          "base_ret": 0.02708574177905665,
+          "new_ret": 0.03281564977716389,
+          "changed": true,
+          "trig_date": "2021-07-27",
+          "diff_pp": 0.57
+        },
+        {
+          "entry_date": "2022-02-10",
+          "strat": "S4",
+          "code": "002738",
+          "name": "中矿资源",
+          "base_ret": 0.46937833819163743,
+          "new_ret": 0.4616368954963814,
+          "changed": true,
+          "trig_date": "2022-02-24",
+          "diff_pp": -0.77
+        },
+        {
+          "entry_date": "2023-02-08",
+          "strat": "S3",
+          "code": "300229",
+          "name": "拓尔思",
+          "base_ret": 0.13980369828365502,
+          "new_ret": 0.198481433525046,
+          "changed": true,
+          "trig_date": "2023-02-17",
+          "diff_pp": 5.87
+        },
+        {
+          "entry_date": "2023-05-29",
+          "strat": "S4",
+          "code": "300548",
+          "name": "博创科技",
+          "base_ret": 0.16863560900122065,
+          "new_ret": 0.23989805000183817,
+          "changed": true,
+          "trig_date": "2023-06-21",
+          "diff_pp": 7.13
+        },
+        {
+          "entry_date": "2023-08-01",
+          "strat": "S2",
+          "code": "688318",
+          "name": "财富趋势",
+          "base_ret": 0.059262212576006945,
+          "new_ret": 0.09763075013893996,
+          "changed": true,
+          "trig_date": "2023-08-08",
+          "diff_pp": 3.84
+        },
+        {
+          "entry_date": "2023-10-30",
+          "strat": "S1",
+          "code": "300418",
+          "name": "昆仑万维",
+          "base_ret": 0.15819790790301602,
+          "new_ret": 0.11246683265609048,
+          "changed": true,
+          "trig_date": "2023-11-10",
+          "diff_pp": -4.57
+        },
+        {
+          "entry_date": "2025-01-23",
+          "strat": "S4",
+          "code": "002436",
+          "name": "兴森科技",
+          "base_ret": 0.12746924837488383,
+          "new_ret": 0.17683466048826957,
+          "changed": true,
+          "trig_date": "2025-02-25",
+          "diff_pp": 4.94
+        }
+      ]
+    },
+    "gate1_diff_C2_vs_C2d": [
+      {
+        "entry_key": "2021-04-26|688068|S2",
+        "C2": [
+          "2021-04-26",
+          "688068",
+          "S2",
+          "2021-05-13",
+          -2.86,
+          "TIME_EXIT_10D"
+        ],
+        "C2d": [
+          "2021-04-26",
+          "688068",
+          "S2",
+          "2021-05-07",
+          21.26,
+          "W5_HARV_BRK"
+        ]
+      },
+      {
+        "entry_key": "2021-05-13|000683|S2",
+        "C2": null,
+        "C2d": [
+          "2021-05-13",
+          "000683",
+          "S2",
+          "2021-05-27",
+          -5.02,
+          "TIME_EXIT_10D"
+        ]
+      },
+      {
+        "entry_key": "2021-05-14|300061|S3",
+        "C2": [
+          "2021-05-14",
+          "300061",
+          "S3",
+          "2021-05-28",
+          -11.4,
+          "TIME_EXIT_10D"
+        ],
+        "C2d": null
+      },
+      {
+        "entry_key": "2021-05-28|000718|S2",
+        "C2": null,
+        "C2d": [
+          "2021-05-28",
+          "000718",
+          "S2",
+          "2021-06-11",
+          -12.24,
+          "TIME_EXIT_10D"
+        ]
+      },
+      {
+        "entry_key": "2021-05-31|000683|S2",
+        "C2": [
+          "2021-05-31",
+          "000683",
+          "S2",
+          "2021-06-15",
+          20.83,
+          "TIME_EXIT_10D"
+        ],
+        "C2d": null
+      },
+      {
+        "entry_key": "2021-06-15|300598|S3",
+        "C2": null,
+        "C2d": [
+          "2021-06-15",
+          "300598",
+          "S3",
+          "2021-06-29",
+          -5.84,
+          "TIME_EXIT_10D"
+        ]
+      },
+      {
+        "entry_key": "2021-06-17|300390|S3",
+        "C2": [
+          "2021-06-17",
+          "300390",
+          "S3",
+          "2021-07-01",
+          14.31,
+          "TIME_EXIT_10D"
+        ],
+        "C2d": null
+      },
+      {
+        "entry_key": "2021-06-30|300608|S3",
+        "C2": null,
+        "C2d": [
+          "2021-06-30",
+          "300608",
+          "S3",
+          "2021-07-14",
+          2.85,
+          "TIME_EXIT_10D"
+        ]
+      },
+      {
+        "entry_key": "2021-07-02|688363|S2",
+        "C2": [
+          "2021-07-02",
+          "688363",
+          "S2",
+          "2021-07-16",
+          10.52,
+          "TIME_EXIT_10D"
+        ],
+        "C2d": null
+      },
+      {
+        "entry_key": "2021-07-15|300390|S3",
+        "C2": null,
+        "C2d": [
+          "2021-07-15",
+          "300390",
+          "S3",
+          "2021-07-29",
+          -11.66,
+          "TIME_EXIT_10D"
+        ]
+      },
+      {
+        "entry_key": "2021-07-19|000683|S2",
+        "C2": [
+          "2021-07-19",
+          "000683",
+          "S2",
+          "2021-08-02",
+          2.71,
+          "TIME_EXIT_10D"
+        ],
+        "C2d": null
+      },
+      {
+        "entry_key": "2021-08-02|300382|S2",
+        "C2": null,
+        "C2d": [
+          "2021-08-02",
+          "300382",
+          "S2",
+          "2021-08-16",
+          6.2,
+          "TIME_EXIT_10D"
+        ]
+      },
+      {
+        "entry_key": "2021-08-03|300101|S2",
+        "C2": [
+          "2021-08-03",
+          "300101",
+          "S2",
+          "2021-08-17",
+          -3.32,
+          "TIME_EXIT_10D"
+        ],
+        "C2d": null
+      },
+      {
+        "entry_key": "2021-08-17|300382|S3",
+        "C2": null,
+        "C2d": [
+          "2021-08-17",
+          "300382",
+          "S3",
+          "2021-08-31",
+          4.62,
+          "TIME_EXIT_10D"
+        ]
+      },
+      {
+        "entry_key": "2021-08-24|300850|S2",
+        "C2": [
+          "2021-08-24",
+          "300850",
+          "S2",
+          "2021-09-07",
+          4.86,
+          "TIME_EXIT_10D"
+        ],
+        "C2d": null
+      },
+      {
+        "entry_key": "2021-09-01|601699|S2",
+        "C2": null,
+        "C2d": [
+          "2021-09-01",
+          "601699",
+          "S2",
+          "2021-09-15",
+          10.29,
+          "TIME_EXIT_10D"
+        ]
+      },
+      {
+        "entry_key": "2021-09-08|300384|S2",
+        "C2": [
+          "2021-09-08",
+          "300384",
+          "S2",
+          "2021-09-24",
+          -12.35,
+          "TIME_EXIT_10D"
+        ],
+        "C2d": null
+      },
+      {
+        "entry_key": "2021-09-16|300084|S2",
+        "C2": null,
+        "C2d": [
+          "2021-09-16",
+          "300084",
+          "S2",
+          "2021-10-11",
+          -4.77,
+          "TIME_EXIT_10D"
+        ]
+      },
+      {
+        "entry_key": "2021-09-28|300366|S2",
+        "C2": [
+          "2021-09-28",
+          "300366",
+          "S2",
+          "2021-10-19",
+          2.97,
+          "TIME_EXIT_10D"
+        ],
+        "C2d": null
+      },
+      {
+        "entry_key": "2021-10-20|300118|S4",
+        "C2": [
+          "2021-10-20",
+          "300118",
+          "S4",
+          "2021-11-17",
+          46.48,
+          "TIME_EXIT_20D"
+        ],
+        "C2d": [
+          "2021-10-20",
+          "300118",
+          "S4",
+          "2021-11-17",
+          46.48,
+          "W5_HARV_BRK"
+        ]
+      },
+      {
+        "entry_key": "2022-02-10|002738|S4",
+        "C2": [
+          "2022-02-10",
+          "002738",
+          "S4",
+          "2022-03-10",
+          46.94,
+          "TIME_EXIT_20D"
+        ],
+        "C2d": [
+          "2022-02-10",
+          "002738",
+          "S4",
+          "2022-02-25",
+          46.16,
+          "W5_HARV_BRK"
+        ]
+      },
+      {
+        "entry_key": "2022-03-01|601101|S4",
+        "C2": null,
+        "C2d": [
+          "2022-03-01",
+          "601101",
+          "S4",
+          "2022-03-29",
+          22.42,
+          "TIME_EXIT_20D"
+        ]
+      },
+      {
+        "entry_key": "2022-03-24|603619|S4",
+        "C2": [
+          "2022-03-24",
+          "603619",
+          "S4",
+          "2022-04-25",
+          -2.6,
+          "TIME_EXIT_20D"
+        ],
+        "C2d": null
+      },
+      {
+        "entry_key": "2023-02-08|300229|S3",
+        "C2": [
+          "2023-02-08",
+          "300229",
+          "S3",
+          "2023-02-22",
+          13.98,
+          "TIME_EXIT_10D"
+        ],
+        "C2d": [
+          "2023-02-08",
+          "300229",
+          "S3",
+          "2023-02-20",
+          19.85,
+          "W5_HARV_BRK"
+        ]
+      },
+      {
+        "entry_key": "2023-02-21|300476|S2",
+        "C2": null,
+        "C2d": [
+          "2023-02-21",
+          "300476",
+          "S2",
+          "2023-03-07",
+          -0.24,
+          "TIME_EXIT_10D"
+        ]
+      },
+      {
+        "entry_key": "2023-02-23|300229|S2",
+        "C2": [
+          "2023-02-23",
+          "300229",
+          "S2",
+          "2023-03-09",
+          -0.51,
+          "TIME_EXIT_10D"
+        ],
+        "C2d": null
+      },
+      {
+        "entry_key": "2023-03-27|688256|S2",
+        "C2": [
+          "2023-03-27",
+          "688256",
+          "S2",
+          "2023-04-11",
+          15.2,
+          "TIME_EXIT_10D"
+        ],
+        "C2d": [
+          "2023-03-27",
+          "688256",
+          "S2",
+          "2023-04-11",
+          15.2,
+          "W5_HARV_BRK"
+        ]
+      },
+      {
+        "entry_key": "2023-05-29|300548|S4",
+        "C2": [
+          "2023-05-29",
+          "300548",
+          "S4",
+          "2023-06-28",
+          16.86,
+          "TIME_EXIT_20D"
+        ],
+        "C2d": [
+          "2023-05-29",
+          "300548",
+          "S4",
+          "2023-06-26",
+          23.99,
+          "W5_HARV_BRK"
+        ]
+      },
+      {
+        "entry_key": "2023-06-28|300593|S4",
+        "C2": null,
+        "C2d": [
+          "2023-06-28",
+          "300593",
+          "S4",
+          "2023-07-26",
+          -12.66,
+          "TIME_EXIT_20D"
+        ]
+      },
+      {
+        "entry_key": "2023-08-01|688318|S2",
+        "C2": [
+          "2023-08-01",
+          "688318",
+          "S2",
+          "2023-08-15",
+          5.93,
+          "TIME_EXIT_10D"
+        ],
+        "C2d": [
+          "2023-08-01",
+          "688318",
+          "S2",
+          "2023-08-09",
+          9.76,
+          "W5_HARV_BRK"
+        ]
+      },
+      {
+        "entry_key": "2023-10-30|300418|S1",
+        "C2": [
+          "2023-10-30",
+          "300418",
+          "S1",
+          "2023-11-20",
+          15.82,
+          "TIME_EXIT_15D"
+        ],
+        "C2d": [
+          "2023-10-30",
+          "300418",
+          "S1",
+          "2023-11-13",
+          11.25,
+          "W5_HARV_BRK"
+        ]
+      },
+      {
+        "entry_key": "2023-11-14|300418|S1",
+        "C2": null,
+        "C2d": [
+          "2023-11-14",
+          "300418",
+          "S1",
+          "2023-12-05",
+          8.68,
+          "TIME_EXIT_15D"
+        ]
+      },
+      {
+        "entry_key": "2023-11-21|603667|S2",
+        "C2": [
+          "2023-11-21",
+          "603667",
+          "S2",
+          "2023-12-05",
+          -15.06,
+          "TIME_EXIT_10D"
+        ],
+        "C2d": null
+      },
+      {
+        "entry_key": "2024-11-29|301171|S3",
+        "C2": [
+          "2024-11-29",
+          "301171",
+          "S3",
+          "2024-12-13",
+          8.69,
+          "TIME_EXIT_10D"
+        ],
+        "C2d": [
+          "2024-11-29",
+          "301171",
+          "S3",
+          "2024-12-13",
+          8.69,
+          "W5_HARV_BRK"
+        ]
+      },
+      {
+        "entry_key": "2025-01-23|002436|S4",
+        "C2": [
+          "2025-01-23",
+          "002436",
+          "S4",
+          "2025-02-28",
+          12.75,
+          "TIME_EXIT_20D"
+        ],
+        "C2d": [
+          "2025-01-23",
+          "002436",
+          "S4",
+          "2025-02-26",
+          17.68,
+          "W5_HARV_BRK"
+        ]
+      },
+      {
+        "entry_key": "2025-02-27|300766|S3",
+        "C2": null,
+        "C2d": [
+          "2025-02-27",
+          "300766",
+          "S3",
+          "2025-03-13",
+          -6.99,
+          "TIME_EXIT_10D"
+        ]
+      },
+      {
+        "entry_key": "2025-03-04|300766|S3",
+        "C2": [
+          "2025-03-04",
+          "300766",
+          "S3",
+          "2025-03-18",
+          -9.96,
+          "TIME_EXIT_10D"
+        ],
+        "C2d": null
+      },
+      {
+        "entry_key": "2025-03-14|300986|S2",
+        "C2": null,
+        "C2d": [
+          "2025-03-14",
+          "300986",
+          "S2",
+          "2025-03-28",
+          -6.96,
+          "TIME_EXIT_10D"
+        ]
+      },
+      {
+        "entry_key": "2025-03-19|300416|S2",
+        "C2": [
+          "2025-03-19",
+          "300416",
+          "S2",
+          "2025-04-02",
+          13.9,
+          "TIME_EXIT_10D"
+        ],
+        "C2d": null
+      },
+      {
+        "entry_key": "2025-03-31|300260|S2",
+        "C2": null,
+        "C2d": [
+          "2025-03-31",
+          "300260",
+          "S2",
+          "2025-04-15",
+          2.44,
+          "TIME_EXIT_10D"
+        ]
+      },
+      {
+        "entry_key": "2025-04-10|688165|S1",
+        "C2": [
+          "2025-04-10",
+          "688165",
+          "S1",
+          "2025-05-06",
+          5.51,
+          "TIME_EXIT_15D"
+        ],
+        "C2d": null
+      },
+      {
+        "entry_key": "2025-04-17|300130|S1",
+        "C2": null,
+        "C2d": [
+          "2025-04-17",
+          "300130",
+          "S1",
+          "2025-05-13",
+          6.7,
+          "TIME_EXIT_15D"
+        ]
+      },
+      {
+        "entry_key": "2025-05-07|300040|S4",
+        "C2": [
+          "2025-05-07",
+          "300040",
+          "S4",
+          "2025-06-05",
+          -0.17,
+          "TIME_EXIT_20D"
+        ],
+        "C2d": null
+      },
+      {
+        "entry_key": "2025-05-15|688313|S2",
+        "C2": null,
+        "C2d": [
+          "2025-05-15",
+          "688313",
+          "S2",
+          "2025-05-29",
+          -4.11,
+          "TIME_EXIT_10D"
+        ]
+      }
+    ],
+    "gate1_anchor_0715_dd_attr": {
+      "P1": {
+        "mult": 4.1555,
+        "mdd_pct": -47.33,
+        "peak_date": "2025-08-19",
+        "trough_date": "2025-12-16",
+        "peak_nav": 1.4558,
+        "trough_nav": 0.7667,
+        "trades_in_dd": [
+          {
+            "strat": "S3",
+            "code": "301357",
+            "name": "北方长龙",
+            "entry": "2025-08-15",
+            "exit": "2025-08-29",
+            "ret_pct": 2.99,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "601869",
+            "name": "长飞光纤",
+            "entry": "2025-09-01",
+            "exit": "2025-09-15",
+            "ret_pct": -5.15,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "300290",
+            "name": "荣科科技",
+            "entry": "2025-09-16",
+            "exit": "2025-09-30",
+            "ret_pct": -11.97,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S3",
+            "code": "301488",
+            "name": "豪恩汽电",
+            "entry": "2025-10-09",
+            "exit": "2025-10-23",
+            "ret_pct": -9.62,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "301137",
+            "name": "哈焊华通",
+            "entry": "2025-10-24",
+            "exit": "2025-11-07",
+            "ret_pct": -3.54,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "688048",
+            "name": "长光华芯",
+            "entry": "2025-11-10",
+            "exit": "2025-11-24",
+            "ret_pct": -12.34,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S4",
+            "code": "002484",
+            "name": "江海股份",
+            "entry": "2025-12-09",
+            "exit": "2026-01-08",
+            "ret_pct": 9.52,
+            "exit_reason": "TIME_EXIT_20D"
+          }
+        ],
+        "all_trades": [
+          {
+            "strat": "S2",
+            "code": "688313",
+            "name": "仕佳光子",
+            "entry": "2025-07-16",
+            "exit": "2025-07-30",
+            "ret_pct": 24.91,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "002225",
+            "name": "濮耐股份",
+            "entry": "2025-07-31",
+            "exit": "2025-08-14",
+            "ret_pct": -1.53,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S3",
+            "code": "301357",
+            "name": "北方长龙",
+            "entry": "2025-08-15",
+            "exit": "2025-08-29",
+            "ret_pct": 2.99,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "601869",
+            "name": "长飞光纤",
+            "entry": "2025-09-01",
+            "exit": "2025-09-15",
+            "ret_pct": -5.15,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "300290",
+            "name": "荣科科技",
+            "entry": "2025-09-16",
+            "exit": "2025-09-30",
+            "ret_pct": -11.97,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S3",
+            "code": "301488",
+            "name": "豪恩汽电",
+            "entry": "2025-10-09",
+            "exit": "2025-10-23",
+            "ret_pct": -9.62,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "301137",
+            "name": "哈焊华通",
+            "entry": "2025-10-24",
+            "exit": "2025-11-07",
+            "ret_pct": -3.54,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "688048",
+            "name": "长光华芯",
+            "entry": "2025-11-10",
+            "exit": "2025-11-24",
+            "ret_pct": -12.34,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S4",
+            "code": "002484",
+            "name": "江海股份",
+            "entry": "2025-12-09",
+            "exit": "2026-01-08",
+            "ret_pct": 9.52,
+            "exit_reason": "TIME_EXIT_20D"
+          },
+          {
+            "strat": "S2",
+            "code": "688661",
+            "name": "和林微纳",
+            "entry": "2026-01-09",
+            "exit": "2026-01-23",
+            "ret_pct": 31.6,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "688387",
+            "name": "信科移动",
+            "entry": "2026-01-26",
+            "exit": "2026-02-09",
+            "ret_pct": -18.29,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "300757",
+            "name": "罗博特科",
+            "entry": "2026-02-10",
+            "exit": "2026-03-04",
+            "ret_pct": -0.21,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "000035",
+            "name": "中国天楹",
+            "entry": "2026-03-11",
+            "exit": "2026-03-25",
+            "ret_pct": -6.52,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "300489",
+            "name": "光智科技",
+            "entry": "2026-04-13",
+            "exit": "2026-04-27",
+            "ret_pct": 45.68,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "300903",
+            "name": "科翔股份",
+            "entry": "2026-04-28",
+            "exit": "2026-05-15",
+            "ret_pct": 85.36,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S3",
+            "code": "688146",
+            "name": "中船特气",
+            "entry": "2026-05-20",
+            "exit": "2026-06-03",
+            "ret_pct": 51.35,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "300747",
+            "name": "锐科激光",
+            "entry": "2026-06-04",
+            "exit": "2026-06-18",
+            "ret_pct": 14.57,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "688003",
+            "name": "天准科技",
+            "entry": "2026-06-22",
+            "exit": "2026-07-06",
+            "ret_pct": -10.31,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "300592",
+            "name": "华凯易佰",
+            "entry": "2026-07-10",
+            "exit": "2026-07-24",
+            "ret_pct": -11.57,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S1",
+            "code": "688418",
+            "name": "震有科技",
+            "entry": "2026-07-27",
+            "exit": "2026-08-17",
+            "ret_pct": 9.32,
+            "exit_reason": "TIME_EXIT_15D"
+          },
+          {
+            "strat": "S2",
+            "code": "301234",
+            "name": "五洲医疗",
+            "entry": "2026-09-23",
+            "exit": "2026-10-15",
+            "ret_pct": 1.96,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S1",
+            "code": "688205",
+            "name": "德科立",
+            "entry": "2026-11-30",
+            "exit": "2026-12-02",
+            "ret_pct": 12.87,
+            "exit_reason": "HOLDING_OPEN_EOD"
+          }
+        ],
+        "n_harv_triggers": 0,
+        "harv_triggers": []
+      },
+      "C2": {
+        "mult": 4.1555,
+        "mdd_pct": -47.33,
+        "peak_date": "2025-08-19",
+        "trough_date": "2025-12-16",
+        "peak_nav": 1.4558,
+        "trough_nav": 0.7667,
+        "trades_in_dd": [
+          {
+            "strat": "S3",
+            "code": "301357",
+            "name": "北方长龙",
+            "entry": "2025-08-15",
+            "exit": "2025-08-29",
+            "ret_pct": 2.99,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "601869",
+            "name": "长飞光纤",
+            "entry": "2025-09-01",
+            "exit": "2025-09-15",
+            "ret_pct": -5.15,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "300290",
+            "name": "荣科科技",
+            "entry": "2025-09-16",
+            "exit": "2025-09-30",
+            "ret_pct": -11.97,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S3",
+            "code": "301488",
+            "name": "豪恩汽电",
+            "entry": "2025-10-09",
+            "exit": "2025-10-23",
+            "ret_pct": -9.62,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "301137",
+            "name": "哈焊华通",
+            "entry": "2025-10-24",
+            "exit": "2025-11-07",
+            "ret_pct": -3.54,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "688048",
+            "name": "长光华芯",
+            "entry": "2025-11-10",
+            "exit": "2025-11-24",
+            "ret_pct": -12.34,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S4",
+            "code": "002484",
+            "name": "江海股份",
+            "entry": "2025-12-09",
+            "exit": "2026-01-08",
+            "ret_pct": 9.52,
+            "exit_reason": "TIME_EXIT_20D"
+          }
+        ],
+        "all_trades": [
+          {
+            "strat": "S2",
+            "code": "688313",
+            "name": "仕佳光子",
+            "entry": "2025-07-16",
+            "exit": "2025-07-30",
+            "ret_pct": 24.91,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "002225",
+            "name": "濮耐股份",
+            "entry": "2025-07-31",
+            "exit": "2025-08-14",
+            "ret_pct": -1.53,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S3",
+            "code": "301357",
+            "name": "北方长龙",
+            "entry": "2025-08-15",
+            "exit": "2025-08-29",
+            "ret_pct": 2.99,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "601869",
+            "name": "长飞光纤",
+            "entry": "2025-09-01",
+            "exit": "2025-09-15",
+            "ret_pct": -5.15,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "300290",
+            "name": "荣科科技",
+            "entry": "2025-09-16",
+            "exit": "2025-09-30",
+            "ret_pct": -11.97,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S3",
+            "code": "301488",
+            "name": "豪恩汽电",
+            "entry": "2025-10-09",
+            "exit": "2025-10-23",
+            "ret_pct": -9.62,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "301137",
+            "name": "哈焊华通",
+            "entry": "2025-10-24",
+            "exit": "2025-11-07",
+            "ret_pct": -3.54,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "688048",
+            "name": "长光华芯",
+            "entry": "2025-11-10",
+            "exit": "2025-11-24",
+            "ret_pct": -12.34,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S4",
+            "code": "002484",
+            "name": "江海股份",
+            "entry": "2025-12-09",
+            "exit": "2026-01-08",
+            "ret_pct": 9.52,
+            "exit_reason": "TIME_EXIT_20D"
+          },
+          {
+            "strat": "S2",
+            "code": "688661",
+            "name": "和林微纳",
+            "entry": "2026-01-09",
+            "exit": "2026-01-23",
+            "ret_pct": 31.6,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "688387",
+            "name": "信科移动",
+            "entry": "2026-01-26",
+            "exit": "2026-02-09",
+            "ret_pct": -18.29,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "300757",
+            "name": "罗博特科",
+            "entry": "2026-02-10",
+            "exit": "2026-03-04",
+            "ret_pct": -0.21,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "000035",
+            "name": "中国天楹",
+            "entry": "2026-03-11",
+            "exit": "2026-03-25",
+            "ret_pct": -6.52,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "300489",
+            "name": "光智科技",
+            "entry": "2026-04-13",
+            "exit": "2026-04-27",
+            "ret_pct": 45.68,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "300903",
+            "name": "科翔股份",
+            "entry": "2026-04-28",
+            "exit": "2026-05-15",
+            "ret_pct": 85.36,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S3",
+            "code": "688146",
+            "name": "中船特气",
+            "entry": "2026-05-20",
+            "exit": "2026-06-03",
+            "ret_pct": 51.35,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "300747",
+            "name": "锐科激光",
+            "entry": "2026-06-04",
+            "exit": "2026-06-18",
+            "ret_pct": 14.57,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "688003",
+            "name": "天准科技",
+            "entry": "2026-06-22",
+            "exit": "2026-07-06",
+            "ret_pct": -10.31,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "300592",
+            "name": "华凯易佰",
+            "entry": "2026-07-10",
+            "exit": "2026-07-24",
+            "ret_pct": -11.57,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S1",
+            "code": "688418",
+            "name": "震有科技",
+            "entry": "2026-07-27",
+            "exit": "2026-08-17",
+            "ret_pct": 9.32,
+            "exit_reason": "TIME_EXIT_15D"
+          },
+          {
+            "strat": "S2",
+            "code": "301234",
+            "name": "五洲医疗",
+            "entry": "2026-09-23",
+            "exit": "2026-10-15",
+            "ret_pct": 1.96,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S1",
+            "code": "688205",
+            "name": "德科立",
+            "entry": "2026-11-30",
+            "exit": "2026-12-02",
+            "ret_pct": 12.87,
+            "exit_reason": "HOLDING_OPEN_EOD"
+          }
+        ],
+        "n_harv_triggers": 0,
+        "harv_triggers": []
+      },
+      "C2d": {
+        "mult": 4.8298,
+        "mdd_pct": -38.78,
+        "peak_date": "2025-08-19",
+        "trough_date": "2025-12-16",
+        "peak_nav": 1.4558,
+        "trough_nav": 0.8912,
+        "trades_in_dd": [
+          {
+            "strat": "S3",
+            "code": "301357",
+            "name": "北方长龙",
+            "entry": "2025-08-15",
+            "exit": "2025-08-28",
+            "ret_pct": 7.22,
+            "exit_reason": "W5_HARV_BRK"
+          },
+          {
+            "strat": "S2",
+            "code": "002364",
+            "name": "中恒电气",
+            "entry": "2025-08-29",
+            "exit": "2025-09-12",
+            "ret_pct": 7.09,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S3",
+            "code": "688709",
+            "name": "成都华微",
+            "entry": "2025-09-15",
+            "exit": "2025-09-29",
+            "ret_pct": -10.07,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S3",
+            "code": "301008",
+            "name": "宏昌科技",
+            "entry": "2025-09-30",
+            "exit": "2025-10-22",
+            "ret_pct": -12.52,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "301137",
+            "name": "哈焊华通",
+            "entry": "2025-10-24",
+            "exit": "2025-11-07",
+            "ret_pct": -3.54,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "688048",
+            "name": "长光华芯",
+            "entry": "2025-11-10",
+            "exit": "2025-11-24",
+            "ret_pct": -12.34,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S4",
+            "code": "002484",
+            "name": "江海股份",
+            "entry": "2025-12-09",
+            "exit": "2026-01-08",
+            "ret_pct": 9.52,
+            "exit_reason": "TIME_EXIT_20D"
+          }
+        ],
+        "all_trades": [
+          {
+            "strat": "S2",
+            "code": "688313",
+            "name": "仕佳光子",
+            "entry": "2025-07-16",
+            "exit": "2025-07-30",
+            "ret_pct": 24.91,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "002225",
+            "name": "濮耐股份",
+            "entry": "2025-07-31",
+            "exit": "2025-08-14",
+            "ret_pct": -1.53,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S3",
+            "code": "301357",
+            "name": "北方长龙",
+            "entry": "2025-08-15",
+            "exit": "2025-08-28",
+            "ret_pct": 7.22,
+            "exit_reason": "W5_HARV_BRK"
+          },
+          {
+            "strat": "S2",
+            "code": "002364",
+            "name": "中恒电气",
+            "entry": "2025-08-29",
+            "exit": "2025-09-12",
+            "ret_pct": 7.09,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S3",
+            "code": "688709",
+            "name": "成都华微",
+            "entry": "2025-09-15",
+            "exit": "2025-09-29",
+            "ret_pct": -10.07,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S3",
+            "code": "301008",
+            "name": "宏昌科技",
+            "entry": "2025-09-30",
+            "exit": "2025-10-22",
+            "ret_pct": -12.52,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "301137",
+            "name": "哈焊华通",
+            "entry": "2025-10-24",
+            "exit": "2025-11-07",
+            "ret_pct": -3.54,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "688048",
+            "name": "长光华芯",
+            "entry": "2025-11-10",
+            "exit": "2025-11-24",
+            "ret_pct": -12.34,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S4",
+            "code": "002484",
+            "name": "江海股份",
+            "entry": "2025-12-09",
+            "exit": "2026-01-08",
+            "ret_pct": 9.52,
+            "exit_reason": "TIME_EXIT_20D"
+          },
+          {
+            "strat": "S2",
+            "code": "688661",
+            "name": "和林微纳",
+            "entry": "2026-01-09",
+            "exit": "2026-01-23",
+            "ret_pct": 31.6,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "688387",
+            "name": "信科移动",
+            "entry": "2026-01-26",
+            "exit": "2026-02-09",
+            "ret_pct": -18.29,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "300757",
+            "name": "罗博特科",
+            "entry": "2026-02-10",
+            "exit": "2026-03-04",
+            "ret_pct": -0.21,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "000035",
+            "name": "中国天楹",
+            "entry": "2026-03-11",
+            "exit": "2026-03-25",
+            "ret_pct": -6.52,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "300489",
+            "name": "光智科技",
+            "entry": "2026-04-13",
+            "exit": "2026-04-27",
+            "ret_pct": 45.68,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "300903",
+            "name": "科翔股份",
+            "entry": "2026-04-28",
+            "exit": "2026-05-15",
+            "ret_pct": 85.36,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S3",
+            "code": "688146",
+            "name": "中船特气",
+            "entry": "2026-05-20",
+            "exit": "2026-06-03",
+            "ret_pct": 51.35,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "300747",
+            "name": "锐科激光",
+            "entry": "2026-06-04",
+            "exit": "2026-06-18",
+            "ret_pct": 14.57,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "688003",
+            "name": "天准科技",
+            "entry": "2026-06-22",
+            "exit": "2026-07-06",
+            "ret_pct": -10.31,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S2",
+            "code": "300592",
+            "name": "华凯易佰",
+            "entry": "2026-07-10",
+            "exit": "2026-07-24",
+            "ret_pct": -11.57,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S1",
+            "code": "688418",
+            "name": "震有科技",
+            "entry": "2026-07-27",
+            "exit": "2026-08-17",
+            "ret_pct": 9.32,
+            "exit_reason": "TIME_EXIT_15D"
+          },
+          {
+            "strat": "S2",
+            "code": "301234",
+            "name": "五洲医疗",
+            "entry": "2026-09-23",
+            "exit": "2026-10-15",
+            "ret_pct": 1.96,
+            "exit_reason": "TIME_EXIT_10D"
+          },
+          {
+            "strat": "S1",
+            "code": "688205",
+            "name": "德科立",
+            "entry": "2026-11-30",
+            "exit": "2026-12-02",
+            "ret_pct": 12.87,
+            "exit_reason": "HOLDING_OPEN_EOD"
+          }
+        ],
+        "n_harv_triggers": 1,
+        "harv_triggers": [
+          {
+            "strat": "S3",
+            "ticker": "301357.SZ",
+            "code": "301357",
+            "name": "北方长龙",
+            "entry_date": "2025-08-15",
+            "trig_date": "2025-08-27",
+            "age": 9,
+            "hb": 10,
+            "pk_close_pct": 18.5,
+            "cr_pct": 6.71,
+            "dd_from_pk_pp": 11.8,
+            "cur_ac": 155.6794,
+            "ma5": 162.9627,
+            "brk": 0.0,
+            "deg_q1_q34": 1.0,
+            "qc": 4.0,
+            "ent_t": 1507,
+            "trig_t": 1515,
+            "m": 2615,
+            "px_in": 145.89572143554688
+          }
+        ]
+      }
+    },
+    "gate2_diff_P1_vs_C1": [
+      {
+        "entry_key": "2024-11-28|300380|S3",
+        "P1": [
+          "2024-11-28",
+          "300380",
+          "S3",
+          "2024-12-12",
+          10.06,
+          "TIME_EXIT_10D"
+        ],
+        "C1": null
+      },
+      {
+        "entry_key": "2024-11-29|301171|S3",
+        "P1": null,
+        "C1": [
+          "2024-11-29",
+          "301171",
+          "S3",
+          "2024-12-13",
+          8.69,
+          "TIME_EXIT_10D"
+        ]
+      },
+      {
+        "entry_key": "2024-12-13|301413|S3",
+        "P1": [
+          "2024-12-13",
+          "301413",
+          "S3",
+          "2024-12-27",
+          -1.86,
+          "TIME_EXIT_10D"
+        ],
+        "C1": null
+      },
+      {
+        "entry_key": "2024-12-16|300170|S2",
+        "P1": null,
+        "C1": [
+          "2024-12-16",
+          "300170",
+          "S2",
+          "2024-12-30",
+          3.67,
+          "TIME_EXIT_10D"
+        ]
+      }
+    ],
+    "gate2_diff_C1_vs_C2": [],
+    "gate2_demine_intercepts": {
+      "S3": {
+        "max_delta": 0.0,
+        "min_delta": -6.0,
+        "orig_ge_thr": 340,
+        "new_ge_thr": 310,
+        "n_dropped": 30,
+        "n_lifted": 0,
+        "n_dropped_buyable_untagged": 29,
+        "dropped_buyable_sample": [
+          {
+            "date": "2022-06-30",
+            "ticker": "300681.SZ",
+            "name": "英搏尔",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 121.0,
+            "sc_after": 117.0,
+            "delta": -4.0,
+            "cf_hold_ret_pct": -0.14,
+            "terms": {
+              "t2_bsub_q3": -2.0,
+              "t2_bsub_trans_q1_q34": -2.0,
+              "t1o_m4_mkt_yizi": 0.0,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2023-04-11",
+            "ticker": "300458.SZ",
+            "name": "全志科技",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 120.0,
+            "sc_after": 116.0,
+            "delta": -4.0,
+            "cf_hold_ret_pct": -21.45,
+            "terms": {
+              "t2_bsub_q3": -2.0,
+              "t2_bsub_trans_q1_q34": -2.0,
+              "t1o_m4_mkt_yizi": 0.0,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2023-04-24",
+            "ticker": "301369.SZ",
+            "name": "联动科技",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 119.0,
+            "sc_after": 115.0,
+            "delta": -4.0,
+            "cf_hold_ret_pct": 0.64,
+            "terms": {
+              "t2_bsub_q3": -2.0,
+              "t2_bsub_trans_q1_q34": -2.0,
+              "t1o_m4_mkt_yizi": 0.0,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-10-18",
+            "ticker": "300177.SZ",
+            "name": "中海达",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.0,
+            "sc_after": 116.0,
+            "delta": -2.0,
+            "cf_hold_ret_pct": -12.58,
+            "terms": {
+              "t2_bsub_q3": 0.0,
+              "t2_bsub_trans_q1_q34": 0.0,
+              "t1o_m4_mkt_yizi": -2.0,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-10-18",
+            "ticker": "688318.SH",
+            "name": "财富趋势",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.0,
+            "sc_after": 116.0,
+            "delta": -2.0,
+            "cf_hold_ret_pct": -10.27,
+            "terms": {
+              "t2_bsub_q3": 0.0,
+              "t2_bsub_trans_q1_q34": 0.0,
+              "t1o_m4_mkt_yizi": -2.0,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-10-22",
+            "ticker": "300348.SZ",
+            "name": "长亮科技",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 121.0,
+            "sc_after": 116.444,
+            "delta": -4.556,
+            "cf_hold_ret_pct": -3.57,
+            "terms": {
+              "t2_bsub_q3": -2.0,
+              "t2_bsub_trans_q1_q34": -2.0,
+              "t1o_m4_mkt_yizi": -0.556,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-10-22",
+            "ticker": "300047.SZ",
+            "name": "天源迪科",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.0,
+            "sc_after": 117.444,
+            "delta": -0.556,
+            "cf_hold_ret_pct": -0.7,
+            "terms": {
+              "t2_bsub_q3": 0.0,
+              "t2_bsub_trans_q1_q34": 0.0,
+              "t1o_m4_mkt_yizi": -0.556,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-10-24",
+            "ticker": "300056.SZ",
+            "name": "中创环保",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 119.0,
+            "sc_after": 117.0,
+            "delta": -2.0,
+            "cf_hold_ret_pct": -15.27,
+            "terms": {
+              "t2_bsub_q3": 0.0,
+              "t2_bsub_trans_q1_q34": 0.0,
+              "t1o_m4_mkt_yizi": -2.0,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-10-29",
+            "ticker": "300047.SZ",
+            "name": "天源迪科",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.0,
+            "sc_after": 117.444,
+            "delta": -0.556,
+            "cf_hold_ret_pct": 8.28,
+            "terms": {
+              "t2_bsub_q3": 0.0,
+              "t2_bsub_trans_q1_q34": 0.0,
+              "t1o_m4_mkt_yizi": -0.556,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-10-30",
+            "ticker": "688168.SH",
+            "name": "安博通",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 119.0,
+            "sc_after": 117.0,
+            "delta": -2.0,
+            "cf_hold_ret_pct": -4.1,
+            "terms": {
+              "t2_bsub_q3": 0.0,
+              "t2_bsub_trans_q1_q34": 0.0,
+              "t1o_m4_mkt_yizi": -2.0,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-11-01",
+            "ticker": "688981.SH",
+            "name": "中芯国际",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.0,
+            "sc_after": 115.778,
+            "delta": -2.222,
+            "cf_hold_ret_pct": 12.74,
+            "terms": {
+              "t2_bsub_q3": 0.0,
+              "t2_bsub_trans_q1_q34": -2.0,
+              "t1o_m4_mkt_yizi": -0.222,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-11-04",
+            "ticker": "300046.SZ",
+            "name": "台基股份",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.0,
+            "sc_after": 117.0,
+            "delta": -1.0,
+            "cf_hold_ret_pct": -5.18,
+            "terms": {
+              "t2_bsub_q3": 0.0,
+              "t2_bsub_trans_q1_q34": 0.0,
+              "t1o_m4_mkt_yizi": -1.0,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-11-04",
+            "ticker": "301297.SZ",
+            "name": "富乐德",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.0,
+            "sc_after": 117.0,
+            "delta": -1.0,
+            "cf_hold_ret_pct": -11.24,
+            "terms": {
+              "t2_bsub_q3": 0.0,
+              "t2_bsub_trans_q1_q34": 0.0,
+              "t1o_m4_mkt_yizi": -1.0,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-11-05",
+            "ticker": "300623.SZ",
+            "name": "捷捷微电",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.0,
+            "sc_after": 116.0,
+            "delta": -2.0,
+            "cf_hold_ret_pct": -13.63,
+            "terms": {
+              "t2_bsub_q3": 0.0,
+              "t2_bsub_trans_q1_q34": 0.0,
+              "t1o_m4_mkt_yizi": -2.0,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-11-05",
+            "ticker": "300046.SZ",
+            "name": "台基股份",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.0,
+            "sc_after": 116.0,
+            "delta": -2.0,
+            "cf_hold_ret_pct": -5.53,
+            "terms": {
+              "t2_bsub_q3": 0.0,
+              "t2_bsub_trans_q1_q34": 0.0,
+              "t1o_m4_mkt_yizi": -2.0,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-11-05",
+            "ticker": "301297.SZ",
+            "name": "富乐德",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.0,
+            "sc_after": 116.0,
+            "delta": -2.0,
+            "cf_hold_ret_pct": -11.67,
+            "terms": {
+              "t2_bsub_q3": 0.0,
+              "t2_bsub_trans_q1_q34": 0.0,
+              "t1o_m4_mkt_yizi": -2.0,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-11-07",
+            "ticker": "300085.SZ",
+            "name": "银之杰",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 119.0,
+            "sc_after": 117.0,
+            "delta": -2.0,
+            "cf_hold_ret_pct": -13.54,
+            "terms": {
+              "t2_bsub_q3": 0.0,
+              "t2_bsub_trans_q1_q34": 0.0,
+              "t1o_m4_mkt_yizi": -2.0,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-11-12",
+            "ticker": "300561.SZ",
+            "name": "汇金科技",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.0,
+            "sc_after": 114.0,
+            "delta": -4.0,
+            "cf_hold_ret_pct": 8.03,
+            "terms": {
+              "t2_bsub_q3": -2.0,
+              "t2_bsub_trans_q1_q34": -2.0,
+              "t1o_m4_mkt_yizi": 0.0,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-11-12",
+            "ticker": "300803.SZ",
+            "name": "指南针",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.0,
+            "sc_after": 114.0,
+            "delta": -4.0,
+            "cf_hold_ret_pct": -15.09,
+            "terms": {
+              "t2_bsub_q3": -2.0,
+              "t2_bsub_trans_q1_q34": -2.0,
+              "t1o_m4_mkt_yizi": 0.0,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-11-14",
+            "ticker": "300748.SZ",
+            "name": "金力永磁",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.0,
+            "sc_after": 116.0,
+            "delta": -2.0,
+            "cf_hold_ret_pct": -6.24,
+            "terms": {
+              "t2_bsub_q3": -2.0,
+              "t2_bsub_trans_q1_q34": 0.0,
+              "t1o_m4_mkt_yizi": 0.0,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-11-15",
+            "ticker": "300266.SZ",
+            "name": "兴源环境",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.0,
+            "sc_after": 117.667,
+            "delta": -0.333,
+            "cf_hold_ret_pct": -0.61,
+            "terms": {
+              "t2_bsub_q3": 0.0,
+              "t2_bsub_trans_q1_q34": 0.0,
+              "t1o_m4_mkt_yizi": -0.333,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-11-20",
+            "ticker": "688588.SH",
+            "name": "凌志软件",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.0,
+            "sc_after": 117.444,
+            "delta": -0.556,
+            "cf_hold_ret_pct": 1.36,
+            "terms": {
+              "t2_bsub_q3": 0.0,
+              "t2_bsub_trans_q1_q34": 0.0,
+              "t1o_m4_mkt_yizi": -0.556,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-11-20",
+            "ticker": "300266.SZ",
+            "name": "兴源环境",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.0,
+            "sc_after": 117.444,
+            "delta": -0.556,
+            "cf_hold_ret_pct": 0.29,
+            "terms": {
+              "t2_bsub_q3": 0.0,
+              "t2_bsub_trans_q1_q34": 0.0,
+              "t1o_m4_mkt_yizi": -0.556,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-11-21",
+            "ticker": "300380.SZ",
+            "name": "安硕信息",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.0,
+            "sc_after": 117.778,
+            "delta": -0.222,
+            "cf_hold_ret_pct": 9.05,
+            "terms": {
+              "t2_bsub_q3": 0.0,
+              "t2_bsub_trans_q1_q34": 0.0,
+              "t1o_m4_mkt_yizi": -0.222,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2024-11-27",
+            "ticker": "300380.SZ",
+            "name": "安硕信息",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.0,
+            "sc_after": 117.889,
+            "delta": -0.111,
+            "cf_hold_ret_pct": 10.06,
+            "terms": {
+              "t2_bsub_q3": 0.0,
+              "t2_bsub_trans_q1_q34": 0.0,
+              "t1o_m4_mkt_yizi": -0.111,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2025-02-18",
+            "ticker": "300251.SZ",
+            "name": "光线传媒",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 121.0,
+            "sc_after": 117.0,
+            "delta": -4.0,
+            "cf_hold_ret_pct": -15.13,
+            "terms": {
+              "t2_bsub_q3": -2.0,
+              "t2_bsub_trans_q1_q34": -2.0,
+              "t1o_m4_mkt_yizi": 0.0,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2025-02-19",
+            "ticker": "300251.SZ",
+            "name": "光线传媒",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 121.0,
+            "sc_after": 117.0,
+            "delta": -4.0,
+            "cf_hold_ret_pct": -18.14,
+            "terms": {
+              "t2_bsub_q3": -2.0,
+              "t2_bsub_trans_q1_q34": -2.0,
+              "t1o_m4_mkt_yizi": 0.0,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2025-09-18",
+            "ticker": "300043.SZ",
+            "name": "星辉娱乐",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 119.0,
+            "sc_after": 117.0,
+            "delta": -2.0,
+            "cf_hold_ret_pct": -13.45,
+            "terms": {
+              "t2_bsub_q3": 0.0,
+              "t2_bsub_trans_q1_q34": -2.0,
+              "t1o_m4_mkt_yizi": 0.0,
+              "t1_dist_ma20": 0.0
+            }
+          },
+          {
+            "date": "2026-02-02",
+            "ticker": "300191.SZ",
+            "name": "潜能恒信",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 121.0,
+            "sc_after": 117.0,
+            "delta": -4.0,
+            "cf_hold_ret_pct": 31.43,
+            "terms": {
+              "t2_bsub_q3": -2.0,
+              "t2_bsub_trans_q1_q34": -2.0,
+              "t1o_m4_mkt_yizi": 0.0,
+              "t1_dist_ma20": 0.0
+            }
+          }
+        ]
+      },
+      "S4": {
+        "max_delta": 0.0,
+        "min_delta": -5.4791,
+        "orig_ge_thr": 109,
+        "new_ge_thr": 99,
+        "n_dropped": 10,
+        "n_lifted": 0,
+        "n_dropped_buyable_untagged": 10,
+        "dropped_buyable_sample": [
+          {
+            "date": "2023-05-31",
+            "ticker": "002528.SZ",
+            "name": "ST英飞拓",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 119.268,
+            "sc_after": 116.245,
+            "delta": -3.023,
+            "cf_hold_ret_pct": -11.23,
+            "terms": {
+              "t2_any_brk": -2.2,
+              "t2_any_q3_pure": 0.0,
+              "t2_bsub_ex10_prior": -0.823,
+              "t2_sw2_us_ret1": 0.0,
+              "t1_lhb_lasa_buy_pct": 0.0
+            }
+          },
+          {
+            "date": "2023-06-01",
+            "ticker": "002528.SZ",
+            "name": "ST英飞拓",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.56,
+            "sc_after": 113.081,
+            "delta": -5.479,
+            "cf_hold_ret_pct": -11.92,
+            "terms": {
+              "t2_any_brk": -2.2,
+              "t2_any_q3_pure": 0.0,
+              "t2_bsub_ex10_prior": -1.479,
+              "t2_sw2_us_ret1": 0.0,
+              "t1_lhb_lasa_buy_pct": -1.8
+            }
+          },
+          {
+            "date": "2023-06-09",
+            "ticker": "002101.SZ",
+            "name": "广东鸿图",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.753,
+            "sc_after": 117.807,
+            "delta": -0.946,
+            "cf_hold_ret_pct": 14.3,
+            "terms": {
+              "t2_any_brk": 0.0,
+              "t2_any_q3_pure": 0.0,
+              "t2_bsub_ex10_prior": -0.946,
+              "t2_sw2_us_ret1": 0.0,
+              "t1_lhb_lasa_buy_pct": 0.0
+            }
+          },
+          {
+            "date": "2023-06-16",
+            "ticker": "688327.SH",
+            "name": "云从科技",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.064,
+            "sc_after": 117.644,
+            "delta": -0.42,
+            "cf_hold_ret_pct": -21.43,
+            "terms": {
+              "t2_any_brk": 0.0,
+              "t2_any_q3_pure": 0.0,
+              "t2_bsub_ex10_prior": -0.42,
+              "t2_sw2_us_ret1": 0.0,
+              "t1_lhb_lasa_buy_pct": 0.0
+            }
+          },
+          {
+            "date": "2023-06-19",
+            "ticker": "300168.SZ",
+            "name": "万达信息",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.41,
+            "sc_after": 117.271,
+            "delta": -1.138,
+            "cf_hold_ret_pct": -25.49,
+            "terms": {
+              "t2_any_brk": 0.0,
+              "t2_any_q3_pure": 0.0,
+              "t2_bsub_ex10_prior": -0.265,
+              "t2_sw2_us_ret1": -0.873,
+              "t1_lhb_lasa_buy_pct": 0.0
+            }
+          },
+          {
+            "date": "2023-06-21",
+            "ticker": "603211.SH",
+            "name": "晋拓股份",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 121.237,
+            "sc_after": 117.037,
+            "delta": -4.2,
+            "cf_hold_ret_pct": -13.63,
+            "terms": {
+              "t2_any_brk": -2.2,
+              "t2_any_q3_pure": 0.0,
+              "t2_bsub_ex10_prior": -2.0,
+              "t2_sw2_us_ret1": 0.0,
+              "t1_lhb_lasa_buy_pct": 0.0
+            }
+          },
+          {
+            "date": "2024-09-19",
+            "ticker": "603988.SH",
+            "name": "中电电机",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 119.238,
+            "sc_after": 117.015,
+            "delta": -2.223,
+            "cf_hold_ret_pct": 36.71,
+            "terms": {
+              "t2_any_brk": 0.0,
+              "t2_any_q3_pure": -2.2,
+              "t2_bsub_ex10_prior": 0.0,
+              "t2_sw2_us_ret1": -0.023,
+              "t1_lhb_lasa_buy_pct": 0.0
+            }
+          },
+          {
+            "date": "2025-05-06",
+            "ticker": "000837.SZ",
+            "name": "秦川机床",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.084,
+            "sc_after": 117.567,
+            "delta": -0.517,
+            "cf_hold_ret_pct": -7.85,
+            "terms": {
+              "t2_any_brk": 0.0,
+              "t2_any_q3_pure": 0.0,
+              "t2_bsub_ex10_prior": -0.517,
+              "t2_sw2_us_ret1": 0.0,
+              "t1_lhb_lasa_buy_pct": 0.0
+            }
+          },
+          {
+            "date": "2025-05-06",
+            "ticker": "600114.SH",
+            "name": "东睦股份",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.465,
+            "sc_after": 117.948,
+            "delta": -0.517,
+            "cf_hold_ret_pct": -9.99,
+            "terms": {
+              "t2_any_brk": 0.0,
+              "t2_any_q3_pure": 0.0,
+              "t2_bsub_ex10_prior": -0.517,
+              "t2_sw2_us_ret1": 0.0,
+              "t1_lhb_lasa_buy_pct": 0.0
+            }
+          },
+          {
+            "date": "2025-06-05",
+            "ticker": "688676.SH",
+            "name": "金盘科技",
+            "buyable_next": true,
+            "tagged": false,
+            "sc_before": 118.158,
+            "sc_after": 117.786,
+            "delta": -0.372,
+            "cf_hold_ret_pct": 1.02,
+            "terms": {
+              "t2_any_brk": 0.0,
+              "t2_any_q3_pure": 0.0,
+              "t2_bsub_ex10_prior": 0.0,
+              "t2_sw2_us_ret1": -0.372,
+              "t1_lhb_lasa_buy_pct": 0.0
+            }
+          }
+        ]
+      }
+    },
+    "rss_mb": 1007.8,
+    "elapsed_s": 0.67
+  },
+  "gate3_gate4": {
+    "gate3_12_monthly_anchors": [
+      {
+        "anchor_date": "2025-01-02",
+        "P1": {
+          "mult": 4.2899,
+          "mdd": -45.88,
+          "calmar": 2.48,
+          "ex3": 1.0497,
+          "n": 29,
+          "csi_ex": 322.3,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2": {
+          "mult": 4.2899,
+          "mdd": -45.88,
+          "calmar": 2.48,
+          "ex3": 1.0497,
+          "n": 29,
+          "csi_ex": 322.3,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "P1_HarvOnly": {
+          "mult": 3.7594,
+          "mdd": -45.88,
+          "calmar": 2.17,
+          "ex3": 0.9198,
+          "n": 30,
+          "csi_ex": 269.25,
+          "n_harv_trig": 1,
+          "harv_trig_codes": [
+            "2025-01-23:002436兴森科技"
+          ]
+        },
+        "C2d": {
+          "mult": 3.7594,
+          "mdd": -45.88,
+          "calmar": 2.17,
+          "ex3": 0.9198,
+          "n": 30,
+          "csi_ex": 269.25,
+          "n_harv_trig": 1,
+          "harv_trig_codes": [
+            "2025-01-23:002436兴森科技"
+          ]
+        },
+        "C2_vs_P1_status": "TIE",
+        "C2_vs_P1_mdd_ok": true,
+        "P1_HarvOnly_vs_P1_status": "LOSS",
+        "P1_HarvOnly_vs_P1_mdd_ok": true,
+        "C2d_vs_P1_status": "LOSS",
+        "C2d_vs_P1_mdd_ok": true
+      },
+      {
+        "anchor_date": "2025-02-05",
+        "P1": {
+          "mult": 4.9223,
+          "mdd": -45.88,
+          "calmar": 3.0,
+          "ex3": 1.1387,
+          "n": 30,
+          "csi_ex": 384.83,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2": {
+          "mult": 4.9223,
+          "mdd": -45.88,
+          "calmar": 3.0,
+          "ex3": 1.1387,
+          "n": 30,
+          "csi_ex": 384.83,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "P1_HarvOnly": {
+          "mult": 4.9223,
+          "mdd": -45.88,
+          "calmar": 3.0,
+          "ex3": 1.1387,
+          "n": 30,
+          "csi_ex": 384.83,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2d": {
+          "mult": 4.9223,
+          "mdd": -45.88,
+          "calmar": 3.0,
+          "ex3": 1.1387,
+          "n": 30,
+          "csi_ex": 384.83,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2_vs_P1_status": "TIE",
+        "C2_vs_P1_mdd_ok": true,
+        "P1_HarvOnly_vs_P1_status": "TIE",
+        "P1_HarvOnly_vs_P1_mdd_ok": true,
+        "C2d_vs_P1_status": "TIE",
+        "C2d_vs_P1_mdd_ok": true
+      },
+      {
+        "anchor_date": "2025-03-03",
+        "P1": {
+          "mult": 3.8049,
+          "mdd": -45.88,
+          "calmar": 2.46,
+          "ex3": 0.931,
+          "n": 28,
+          "csi_ex": 275.66,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2": {
+          "mult": 3.8049,
+          "mdd": -45.88,
+          "calmar": 2.46,
+          "ex3": 0.931,
+          "n": 28,
+          "csi_ex": 275.66,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "P1_HarvOnly": {
+          "mult": 3.8049,
+          "mdd": -45.88,
+          "calmar": 2.46,
+          "ex3": 0.931,
+          "n": 28,
+          "csi_ex": 275.66,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2d": {
+          "mult": 3.8049,
+          "mdd": -45.88,
+          "calmar": 2.46,
+          "ex3": 0.931,
+          "n": 28,
+          "csi_ex": 275.66,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2_vs_P1_status": "TIE",
+        "C2_vs_P1_mdd_ok": true,
+        "P1_HarvOnly_vs_P1_status": "TIE",
+        "P1_HarvOnly_vs_P1_mdd_ok": true,
+        "C2d_vs_P1_status": "TIE",
+        "C2d_vs_P1_mdd_ok": true
+      },
+      {
+        "anchor_date": "2025-04-01",
+        "P1": {
+          "mult": 3.71,
+          "mdd": -45.88,
+          "calmar": 2.57,
+          "ex3": 0.9078,
+          "n": 26,
+          "csi_ex": 266.16,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2": {
+          "mult": 3.71,
+          "mdd": -45.88,
+          "calmar": 2.57,
+          "ex3": 0.9078,
+          "n": 26,
+          "csi_ex": 266.16,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "P1_HarvOnly": {
+          "mult": 3.71,
+          "mdd": -45.88,
+          "calmar": 2.57,
+          "ex3": 0.9078,
+          "n": 26,
+          "csi_ex": 266.16,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2d": {
+          "mult": 3.71,
+          "mdd": -45.88,
+          "calmar": 2.57,
+          "ex3": 0.9078,
+          "n": 26,
+          "csi_ex": 266.16,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2_vs_P1_status": "TIE",
+        "C2_vs_P1_mdd_ok": true,
+        "P1_HarvOnly_vs_P1_status": "TIE",
+        "P1_HarvOnly_vs_P1_mdd_ok": true,
+        "C2d_vs_P1_status": "TIE",
+        "C2d_vs_P1_mdd_ok": true
+      },
+      {
+        "anchor_date": "2025-05-06",
+        "P1": {
+          "mult": 3.5162,
+          "mdd": -45.88,
+          "calmar": 2.61,
+          "ex3": 0.8604,
+          "n": 25,
+          "csi_ex": 244.6,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2": {
+          "mult": 3.5162,
+          "mdd": -45.88,
+          "calmar": 2.61,
+          "ex3": 0.8604,
+          "n": 25,
+          "csi_ex": 244.6,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "P1_HarvOnly": {
+          "mult": 3.5162,
+          "mdd": -45.88,
+          "calmar": 2.61,
+          "ex3": 0.8604,
+          "n": 25,
+          "csi_ex": 244.6,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2d": {
+          "mult": 3.5162,
+          "mdd": -45.88,
+          "calmar": 2.61,
+          "ex3": 0.8604,
+          "n": 25,
+          "csi_ex": 244.6,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2_vs_P1_status": "TIE",
+        "C2_vs_P1_mdd_ok": true,
+        "P1_HarvOnly_vs_P1_status": "TIE",
+        "P1_HarvOnly_vs_P1_mdd_ok": true,
+        "C2d_vs_P1_status": "TIE",
+        "C2d_vs_P1_mdd_ok": true
+      },
+      {
+        "anchor_date": "2025-06-03",
+        "P1": {
+          "mult": 3.5221,
+          "mdd": -45.88,
+          "calmar": 2.82,
+          "ex3": 0.8618,
+          "n": 24,
+          "csi_ex": 246.39,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2": {
+          "mult": 3.5221,
+          "mdd": -45.88,
+          "calmar": 2.82,
+          "ex3": 0.8618,
+          "n": 24,
+          "csi_ex": 246.39,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "P1_HarvOnly": {
+          "mult": 3.5221,
+          "mdd": -45.88,
+          "calmar": 2.82,
+          "ex3": 0.8618,
+          "n": 24,
+          "csi_ex": 246.39,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2d": {
+          "mult": 3.5221,
+          "mdd": -45.88,
+          "calmar": 2.82,
+          "ex3": 0.8618,
+          "n": 24,
+          "csi_ex": 246.39,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2_vs_P1_status": "TIE",
+        "C2_vs_P1_mdd_ok": true,
+        "P1_HarvOnly_vs_P1_status": "TIE",
+        "P1_HarvOnly_vs_P1_mdd_ok": true,
+        "C2d_vs_P1_status": "TIE",
+        "C2d_vs_P1_mdd_ok": true
+      },
+      {
+        "anchor_date": "2025-07-01",
+        "P1": {
+          "mult": 13.1591,
+          "mdd": -35.25,
+          "calmar": 14.28,
+          "ex3": 2.7675,
+          "n": 23,
+          "csi_ex": 1212.53,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2": {
+          "mult": 13.9544,
+          "mdd": -35.25,
+          "calmar": 15.0,
+          "ex3": 2.9348,
+          "n": 23,
+          "csi_ex": 1292.06,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "P1_HarvOnly": {
+          "mult": 13.1591,
+          "mdd": -35.25,
+          "calmar": 14.28,
+          "ex3": 2.7675,
+          "n": 23,
+          "csi_ex": 1212.53,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2d": {
+          "mult": 13.9544,
+          "mdd": -35.25,
+          "calmar": 15.0,
+          "ex3": 2.9348,
+          "n": 23,
+          "csi_ex": 1292.06,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2_vs_P1_status": "WIN",
+        "C2_vs_P1_mdd_ok": true,
+        "P1_HarvOnly_vs_P1_status": "TIE",
+        "P1_HarvOnly_vs_P1_mdd_ok": true,
+        "C2d_vs_P1_status": "WIN",
+        "C2d_vs_P1_mdd_ok": true
+      },
+      {
+        "anchor_date": "2025-08-01",
+        "P1": {
+          "mult": 8.2866,
+          "mdd": -35.25,
+          "calmar": 10.93,
+          "ex3": 1.7428,
+          "n": 21,
+          "csi_ex": 728.13,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2": {
+          "mult": 8.7874,
+          "mdd": -35.25,
+          "calmar": 11.55,
+          "ex3": 1.8481,
+          "n": 21,
+          "csi_ex": 778.22,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "P1_HarvOnly": {
+          "mult": 8.2866,
+          "mdd": -35.25,
+          "calmar": 10.93,
+          "ex3": 1.7428,
+          "n": 21,
+          "csi_ex": 728.13,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2d": {
+          "mult": 8.7874,
+          "mdd": -35.25,
+          "calmar": 11.55,
+          "ex3": 1.8481,
+          "n": 21,
+          "csi_ex": 778.22,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2_vs_P1_status": "WIN",
+        "C2_vs_P1_mdd_ok": true,
+        "P1_HarvOnly_vs_P1_status": "TIE",
+        "P1_HarvOnly_vs_P1_mdd_ok": true,
+        "C2d_vs_P1_status": "WIN",
+        "C2d_vs_P1_mdd_ok": true
+      },
+      {
+        "anchor_date": "2025-09-01",
+        "P1": {
+          "mult": 4.6468,
+          "mdd": -58.33,
+          "calmar": 4.13,
+          "ex3": 0.95,
+          "n": 20,
+          "csi_ex": 374.58,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2": {
+          "mult": 4.6468,
+          "mdd": -58.33,
+          "calmar": 4.13,
+          "ex3": 0.95,
+          "n": 20,
+          "csi_ex": 374.58,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "P1_HarvOnly": {
+          "mult": 4.6468,
+          "mdd": -58.33,
+          "calmar": 4.13,
+          "ex3": 0.95,
+          "n": 20,
+          "csi_ex": 374.58,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2d": {
+          "mult": 4.6468,
+          "mdd": -58.33,
+          "calmar": 4.13,
+          "ex3": 0.95,
+          "n": 20,
+          "csi_ex": 374.58,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2_vs_P1_status": "TIE",
+        "C2_vs_P1_mdd_ok": true,
+        "P1_HarvOnly_vs_P1_status": "TIE",
+        "P1_HarvOnly_vs_P1_mdd_ok": true,
+        "C2d_vs_P1_status": "TIE",
+        "C2d_vs_P1_mdd_ok": true
+      },
+      {
+        "anchor_date": "2025-10-09",
+        "P1": {
+          "mult": 4.2206,
+          "mdd": -47.38,
+          "calmar": 5.18,
+          "ex3": 0.8629,
+          "n": 18,
+          "csi_ex": 335.51,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2": {
+          "mult": 4.2206,
+          "mdd": -47.38,
+          "calmar": 5.18,
+          "ex3": 0.8629,
+          "n": 18,
+          "csi_ex": 335.51,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "P1_HarvOnly": {
+          "mult": 4.2206,
+          "mdd": -47.38,
+          "calmar": 5.18,
+          "ex3": 0.8629,
+          "n": 18,
+          "csi_ex": 335.51,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2d": {
+          "mult": 4.2206,
+          "mdd": -47.38,
+          "calmar": 5.18,
+          "ex3": 0.8629,
+          "n": 18,
+          "csi_ex": 335.51,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2_vs_P1_status": "TIE",
+        "C2_vs_P1_mdd_ok": true,
+        "P1_HarvOnly_vs_P1_status": "TIE",
+        "P1_HarvOnly_vs_P1_mdd_ok": true,
+        "C2d_vs_P1_status": "TIE",
+        "C2d_vs_P1_mdd_ok": true
+      },
+      {
+        "anchor_date": "2025-11-03",
+        "P1": {
+          "mult": 5.4457,
+          "mdd": -35.25,
+          "calmar": 10.58,
+          "ex3": 1.3325,
+          "n": 16,
+          "csi_ex": 456.98,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2": {
+          "mult": 5.4457,
+          "mdd": -35.25,
+          "calmar": 10.58,
+          "ex3": 1.3325,
+          "n": 16,
+          "csi_ex": 456.98,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "P1_HarvOnly": {
+          "mult": 5.4457,
+          "mdd": -35.25,
+          "calmar": 10.58,
+          "ex3": 1.3325,
+          "n": 16,
+          "csi_ex": 456.98,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2d": {
+          "mult": 5.4457,
+          "mdd": -35.25,
+          "calmar": 10.58,
+          "ex3": 1.3325,
+          "n": 16,
+          "csi_ex": 456.98,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2_vs_P1_status": "TIE",
+        "C2_vs_P1_mdd_ok": true,
+        "P1_HarvOnly_vs_P1_status": "TIE",
+        "P1_HarvOnly_vs_P1_mdd_ok": true,
+        "C2d_vs_P1_status": "TIE",
+        "C2d_vs_P1_mdd_ok": true
+      },
+      {
+        "anchor_date": "2025-12-01",
+        "P1": {
+          "mult": 5.1415,
+          "mdd": -35.25,
+          "calmar": 11.56,
+          "ex3": 1.258,
+          "n": 14,
+          "csi_ex": 425.08,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2": {
+          "mult": 5.1415,
+          "mdd": -35.25,
+          "calmar": 11.56,
+          "ex3": 1.258,
+          "n": 14,
+          "csi_ex": 425.08,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "P1_HarvOnly": {
+          "mult": 5.1415,
+          "mdd": -35.25,
+          "calmar": 11.56,
+          "ex3": 1.258,
+          "n": 14,
+          "csi_ex": 425.08,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2d": {
+          "mult": 5.1415,
+          "mdd": -35.25,
+          "calmar": 11.56,
+          "ex3": 1.258,
+          "n": 14,
+          "csi_ex": 425.08,
+          "n_harv_trig": 0,
+          "harv_trig_codes": []
+        },
+        "C2_vs_P1_status": "TIE",
+        "C2_vs_P1_mdd_ok": true,
+        "P1_HarvOnly_vs_P1_status": "TIE",
+        "P1_HarvOnly_vs_P1_mdd_ok": true,
+        "C2d_vs_P1_status": "TIE",
+        "C2d_vs_P1_mdd_ok": true
+      }
+    ],
+    "gate3_12_monthly_wtl": {
+      "C2": {
+        "win": 2,
+        "tie": 10,
+        "loss": 0,
+        "mdd_ok": 12
+      },
+      "P1_HarvOnly": {
+        "win": 0,
+        "tie": 11,
+        "loss": 1,
+        "mdd_ok": 12
+      },
+      "C2d": {
+        "win": 2,
+        "tie": 9,
+        "loss": 1,
+        "mdd_ok": 12
+      }
+    },
+    "gate3_0701_trade_diff": {
+      "P1_mult": 13.1591,
+      "C2_mult": 13.9544,
+      "C2d_mult": 13.9544,
+      "C2d_harv_triggers": [],
+      "only_in_P1": [
+        [
+          "2025-09-19",
+          "300043",
+          -13.45
+        ]
+      ],
+      "only_in_C2d": [
+        [
+          "2025-09-19",
+          "300619",
+          -8.22
+        ]
+      ]
+    },
+    "gate4_all4_w5_style": {
+      "P1": {
+        "n_cells": 5,
+        "med": 80.3683,
+        "min": 27.9005,
+        "max": 407.3744,
+        "worst_mdd": -58.62,
+        "is_min": 3.4127,
+        "val_min": 3.1999,
+        "vlt0701_min": 2.8883,
+        "cells": [
+          {
+            "full": 27.9005,
+            "ex3": 4.6796,
+            "mdd": -58.62,
+            "calmar": 1.29,
+            "n": 88,
+            "is": 3.6748,
+            "val_ex924": 3.326,
+            "vault_cont": 1.1736,
+            "vlt_0701": 2.8883,
+            "wm_new": 1.0,
+            "off": -2.0
+          },
+          {
+            "full": 32.2713,
+            "ex3": 5.4127,
+            "mdd": -52.72,
+            "calmar": 1.51,
+            "n": 87,
+            "is": 3.4127,
+            "val_ex924": 3.7669,
+            "vault_cont": 1.2906,
+            "vlt_0701": 4.624,
+            "wm_new": 1.0,
+            "off": -1.0
+          },
+          {
+            "full": 158.4283,
+            "ex3": 21.0645,
+            "mdd": -45.88,
+            "calmar": 2.95,
+            "n": 85,
+            "is": 4.7832,
+            "val_ex924": 5.3918,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.1591,
+            "wm_new": 1.0,
+            "off": 0.0
+          },
+          {
+            "full": 407.3744,
+            "ex3": 54.1641,
+            "mdd": -47.02,
+            "calmar": 3.74,
+            "n": 84,
+            "is": 8.1888,
+            "val_ex924": 5.9049,
+            "vault_cont": 4.3315,
+            "vlt_0701": 18.0472,
+            "wm_new": 1.0,
+            "off": 1.0
+          },
+          {
+            "full": 80.3683,
+            "ex3": 12.6489,
+            "mdd": -50.47,
+            "calmar": 2.17,
+            "n": 81,
+            "is": 4.5196,
+            "val_ex924": 3.1999,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_new": 1.0,
+            "off": 2.0
+          }
+        ]
+      },
+      "P1_HarvOnly": {
+        "n_cells": 5,
+        "med": 155.6415,
+        "min": 16.7953,
+        "max": 267.1086,
+        "worst_mdd": -63.33,
+        "is_min": 2.71,
+        "val_min": 2.8016,
+        "vlt0701_min": 3.1007,
+        "cells": [
+          {
+            "full": 84.9539,
+            "ex3": 12.353,
+            "mdd": -63.33,
+            "calmar": 1.76,
+            "n": 92,
+            "is": 3.2954,
+            "val_ex924": 4.2049,
+            "vault_cont": 3.1521,
+            "vlt_0701": 3.1007,
+            "wm_new": 1.0,
+            "off": -2.0
+          },
+          {
+            "full": 16.7953,
+            "ex3": 2.8195,
+            "mdd": -58.1,
+            "calmar": 1.05,
+            "n": 91,
+            "is": 2.71,
+            "val_ex924": 3.3011,
+            "vault_cont": 0.9652,
+            "vlt_0701": 3.4582,
+            "wm_new": 1.0,
+            "off": -1.0
+          },
+          {
+            "full": 176.4981,
+            "ex3": 23.467,
+            "mdd": -45.88,
+            "calmar": 3.04,
+            "n": 87,
+            "is": 6.0807,
+            "val_ex924": 4.725,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.1591,
+            "wm_new": 1.0,
+            "off": 0.0
+          },
+          {
+            "full": 267.1086,
+            "ex3": 35.5145,
+            "mdd": -47.02,
+            "calmar": 3.34,
+            "n": 88,
+            "is": 6.1327,
+            "val_ex924": 5.1698,
+            "vault_cont": 4.3315,
+            "vlt_0701": 18.0472,
+            "wm_new": 1.0,
+            "off": 1.0
+          },
+          {
+            "full": 155.6415,
+            "ex3": 24.496,
+            "mdd": -41.25,
+            "calmar": 3.26,
+            "n": 83,
+            "is": 9.9972,
+            "val_ex924": 2.8016,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_new": 1.0,
+            "off": 2.0
+          }
+        ]
+      },
+      "C2": {
+        "n_cells": 15,
+        "med": 80.3683,
+        "min": 34.3747,
+        "max": 407.3744,
+        "worst_mdd": -50.47,
+        "is_min": 3.6885,
+        "val_min": 3.1999,
+        "vlt0701_min": 2.9679,
+        "cells": [
+          {
+            "full": 34.3747,
+            "ex3": 5.6844,
+            "mdd": -46.16,
+            "calmar": 1.77,
+            "n": 89,
+            "is": 4.6726,
+            "val_ex924": 3.326,
+            "vault_cont": 1.1372,
+            "vlt_0701": 2.9679,
+            "wm_new": 0.8,
+            "off": -2.0
+          },
+          {
+            "full": 76.5339,
+            "ex3": 12.4627,
+            "mdd": -45.88,
+            "calmar": 2.35,
+            "n": 88,
+            "is": 3.6885,
+            "val_ex924": 3.7669,
+            "vault_cont": 2.832,
+            "vlt_0701": 10.7597,
+            "wm_new": 0.8,
+            "off": -1.0
+          },
+          {
+            "full": 165.2861,
+            "ex3": 21.9763,
+            "mdd": -45.88,
+            "calmar": 2.98,
+            "n": 85,
+            "is": 4.7832,
+            "val_ex924": 5.6252,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.9544,
+            "wm_new": 0.8,
+            "off": 0.0
+          },
+          {
+            "full": 407.3744,
+            "ex3": 54.1641,
+            "mdd": -47.02,
+            "calmar": 3.74,
+            "n": 84,
+            "is": 8.1888,
+            "val_ex924": 5.9049,
+            "vault_cont": 4.3315,
+            "vlt_0701": 16.448,
+            "wm_new": 0.8,
+            "off": 1.0
+          },
+          {
+            "full": 80.3683,
+            "ex3": 12.6489,
+            "mdd": -50.47,
+            "calmar": 2.17,
+            "n": 81,
+            "is": 4.5196,
+            "val_ex924": 3.1999,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_new": 0.8,
+            "off": 2.0
+          },
+          {
+            "full": 34.3747,
+            "ex3": 5.6844,
+            "mdd": -46.16,
+            "calmar": 1.77,
+            "n": 89,
+            "is": 4.6726,
+            "val_ex924": 3.326,
+            "vault_cont": 1.1372,
+            "vlt_0701": 2.9679,
+            "wm_new": 1.0,
+            "off": -2.0
+          },
+          {
+            "full": 76.5339,
+            "ex3": 12.4627,
+            "mdd": -45.88,
+            "calmar": 2.35,
+            "n": 88,
+            "is": 3.6885,
+            "val_ex924": 3.7669,
+            "vault_cont": 2.832,
+            "vlt_0701": 10.7597,
+            "wm_new": 1.0,
+            "off": -1.0
+          },
+          {
+            "full": 165.2861,
+            "ex3": 21.9763,
+            "mdd": -45.88,
+            "calmar": 2.98,
+            "n": 85,
+            "is": 4.7832,
+            "val_ex924": 5.6252,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.9544,
+            "wm_new": 1.0,
+            "off": 0.0
+          },
+          {
+            "full": 333.824,
+            "ex3": 44.3849,
+            "mdd": -47.02,
+            "calmar": 3.55,
+            "n": 84,
+            "is": 6.7103,
+            "val_ex924": 5.9049,
+            "vault_cont": 4.3315,
+            "vlt_0701": 16.448,
+            "wm_new": 1.0,
+            "off": 1.0
+          },
+          {
+            "full": 80.3683,
+            "ex3": 12.6489,
+            "mdd": -50.47,
+            "calmar": 2.17,
+            "n": 81,
+            "is": 4.5196,
+            "val_ex924": 3.1999,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_new": 1.0,
+            "off": 2.0
+          },
+          {
+            "full": 34.3747,
+            "ex3": 5.6844,
+            "mdd": -46.16,
+            "calmar": 1.77,
+            "n": 89,
+            "is": 4.6726,
+            "val_ex924": 3.326,
+            "vault_cont": 1.1372,
+            "vlt_0701": 2.9679,
+            "wm_new": 1.2,
+            "off": -2.0
+          },
+          {
+            "full": 76.5339,
+            "ex3": 12.4627,
+            "mdd": -45.88,
+            "calmar": 2.35,
+            "n": 88,
+            "is": 3.6885,
+            "val_ex924": 3.7669,
+            "vault_cont": 2.832,
+            "vlt_0701": 10.7597,
+            "wm_new": 1.2,
+            "off": -1.0
+          },
+          {
+            "full": 165.2861,
+            "ex3": 21.9763,
+            "mdd": -45.88,
+            "calmar": 2.98,
+            "n": 85,
+            "is": 4.7832,
+            "val_ex924": 5.6252,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.9544,
+            "wm_new": 1.2,
+            "off": 0.0
+          },
+          {
+            "full": 333.824,
+            "ex3": 44.3849,
+            "mdd": -47.02,
+            "calmar": 3.55,
+            "n": 84,
+            "is": 6.7103,
+            "val_ex924": 5.9049,
+            "vault_cont": 4.3315,
+            "vlt_0701": 16.448,
+            "wm_new": 1.2,
+            "off": 1.0
+          },
+          {
+            "full": 80.3683,
+            "ex3": 12.6489,
+            "mdd": -50.47,
+            "calmar": 2.17,
+            "n": 81,
+            "is": 4.5196,
+            "val_ex924": 3.1999,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_new": 1.2,
+            "off": 2.0
+          }
+        ]
+      },
+      "C2d": {
+        "n_cells": 15,
+        "med": 155.6415,
+        "min": 97.7722,
+        "max": 242.5311,
+        "worst_mdd": -47.02,
+        "is_min": 4.9241,
+        "val_min": 2.8016,
+        "vlt0701_min": 2.9679,
+        "cells": [
+          {
+            "full": 146.5911,
+            "ex3": 21.3155,
+            "mdd": -44.29,
+            "calmar": 2.98,
+            "n": 91,
+            "is": 5.9408,
+            "val_ex924": 4.2049,
+            "vault_cont": 3.017,
+            "vlt_0701": 2.9679,
+            "wm_new": 0.8,
+            "off": -2.0
+          },
+          {
+            "full": 97.7722,
+            "ex3": 15.9211,
+            "mdd": -45.88,
+            "calmar": 2.55,
+            "n": 90,
+            "is": 5.3769,
+            "val_ex924": 3.3011,
+            "vault_cont": 2.832,
+            "vlt_0701": 10.7597,
+            "wm_new": 0.8,
+            "off": -1.0
+          },
+          {
+            "full": 184.138,
+            "ex3": 24.4828,
+            "mdd": -45.88,
+            "calmar": 3.08,
+            "n": 87,
+            "is": 6.0807,
+            "val_ex924": 4.9296,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.9544,
+            "wm_new": 0.8,
+            "off": 0.0
+          },
+          {
+            "full": 242.5311,
+            "ex3": 32.2467,
+            "mdd": -47.02,
+            "calmar": 3.25,
+            "n": 88,
+            "is": 5.5684,
+            "val_ex924": 5.1698,
+            "vault_cont": 4.3315,
+            "vlt_0701": 16.448,
+            "wm_new": 0.8,
+            "off": 1.0
+          },
+          {
+            "full": 155.6415,
+            "ex3": 24.496,
+            "mdd": -41.25,
+            "calmar": 3.26,
+            "n": 83,
+            "is": 9.9972,
+            "val_ex924": 2.8016,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_new": 0.8,
+            "off": 2.0
+          },
+          {
+            "full": 146.5911,
+            "ex3": 21.3155,
+            "mdd": -44.29,
+            "calmar": 2.98,
+            "n": 91,
+            "is": 5.9408,
+            "val_ex924": 4.2049,
+            "vault_cont": 3.017,
+            "vlt_0701": 2.9679,
+            "wm_new": 1.0,
+            "off": -2.0
+          },
+          {
+            "full": 97.7722,
+            "ex3": 15.9211,
+            "mdd": -45.88,
+            "calmar": 2.55,
+            "n": 90,
+            "is": 5.3769,
+            "val_ex924": 3.3011,
+            "vault_cont": 2.832,
+            "vlt_0701": 10.7597,
+            "wm_new": 1.0,
+            "off": -1.0
+          },
+          {
+            "full": 184.138,
+            "ex3": 24.4828,
+            "mdd": -45.88,
+            "calmar": 3.08,
+            "n": 87,
+            "is": 6.0807,
+            "val_ex924": 4.9296,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.9544,
+            "wm_new": 1.0,
+            "off": 0.0
+          },
+          {
+            "full": 214.4666,
+            "ex3": 28.5153,
+            "mdd": -47.02,
+            "calmar": 3.14,
+            "n": 87,
+            "is": 4.9241,
+            "val_ex924": 5.1698,
+            "vault_cont": 4.3315,
+            "vlt_0701": 16.448,
+            "wm_new": 1.0,
+            "off": 1.0
+          },
+          {
+            "full": 155.6415,
+            "ex3": 24.496,
+            "mdd": -41.25,
+            "calmar": 3.26,
+            "n": 83,
+            "is": 9.9972,
+            "val_ex924": 2.8016,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_new": 1.0,
+            "off": 2.0
+          },
+          {
+            "full": 146.5911,
+            "ex3": 21.3155,
+            "mdd": -44.29,
+            "calmar": 2.98,
+            "n": 91,
+            "is": 5.9408,
+            "val_ex924": 4.2049,
+            "vault_cont": 3.017,
+            "vlt_0701": 2.9679,
+            "wm_new": 1.2,
+            "off": -2.0
+          },
+          {
+            "full": 97.7722,
+            "ex3": 15.9211,
+            "mdd": -45.88,
+            "calmar": 2.55,
+            "n": 90,
+            "is": 5.3769,
+            "val_ex924": 3.3011,
+            "vault_cont": 2.832,
+            "vlt_0701": 10.7597,
+            "wm_new": 1.2,
+            "off": -1.0
+          },
+          {
+            "full": 167.195,
+            "ex3": 22.2301,
+            "mdd": -45.88,
+            "calmar": 2.99,
+            "n": 87,
+            "is": 5.5212,
+            "val_ex924": 4.9296,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.9544,
+            "wm_new": 1.2,
+            "off": 0.0
+          },
+          {
+            "full": 214.4666,
+            "ex3": 28.5153,
+            "mdd": -47.02,
+            "calmar": 3.14,
+            "n": 87,
+            "is": 4.9241,
+            "val_ex924": 5.1698,
+            "vault_cont": 4.3315,
+            "vlt_0701": 16.448,
+            "wm_new": 1.2,
+            "off": 1.0
+          },
+          {
+            "full": 155.6415,
+            "ex3": 24.496,
+            "mdd": -41.25,
+            "calmar": 3.26,
+            "n": 83,
+            "is": 9.9972,
+            "val_ex924": 2.8016,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_new": 1.2,
+            "off": 2.0
+          }
+        ]
+      }
+    },
+    "gate4_all4_fullstack_2b_perturbed": {
+      "P1": {
+        "n_cells": 15,
+        "med": 80.3683,
+        "min": 24.1966,
+        "max": 407.3744,
+        "worst_mdd": -58.62,
+        "is_min": 2.5588,
+        "val_min": 3.1999,
+        "vlt0701_min": 2.7982,
+        "cells": [
+          {
+            "full": 27.9005,
+            "ex3": 4.6796,
+            "mdd": -58.62,
+            "calmar": 1.29,
+            "n": 88,
+            "is": 3.6748,
+            "val_ex924": 3.326,
+            "vault_cont": 1.1736,
+            "vlt_0701": 2.8883,
+            "wm_all": 0.8,
+            "off": -2.0
+          },
+          {
+            "full": 24.1966,
+            "ex3": 4.0584,
+            "mdd": -52.72,
+            "calmar": 1.35,
+            "n": 87,
+            "is": 2.5588,
+            "val_ex924": 3.7669,
+            "vault_cont": 1.2906,
+            "vlt_0701": 4.624,
+            "wm_all": 0.8,
+            "off": -1.0
+          },
+          {
+            "full": 162.662,
+            "ex3": 21.6274,
+            "mdd": -45.88,
+            "calmar": 2.97,
+            "n": 84,
+            "is": 4.911,
+            "val_ex924": 5.3918,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.1591,
+            "wm_all": 0.8,
+            "off": 0.0
+          },
+          {
+            "full": 407.3744,
+            "ex3": 54.1641,
+            "mdd": -47.02,
+            "calmar": 3.74,
+            "n": 84,
+            "is": 8.1888,
+            "val_ex924": 5.9049,
+            "vault_cont": 4.3315,
+            "vlt_0701": 18.0472,
+            "wm_all": 0.8,
+            "off": 1.0
+          },
+          {
+            "full": 80.3683,
+            "ex3": 12.6489,
+            "mdd": -50.47,
+            "calmar": 2.17,
+            "n": 81,
+            "is": 4.5196,
+            "val_ex924": 3.1999,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_all": 0.8,
+            "off": 2.0
+          },
+          {
+            "full": 27.9005,
+            "ex3": 4.6796,
+            "mdd": -58.62,
+            "calmar": 1.29,
+            "n": 88,
+            "is": 3.6748,
+            "val_ex924": 3.326,
+            "vault_cont": 1.1736,
+            "vlt_0701": 2.8883,
+            "wm_all": 1.0,
+            "off": -2.0
+          },
+          {
+            "full": 32.2713,
+            "ex3": 5.4127,
+            "mdd": -52.72,
+            "calmar": 1.51,
+            "n": 87,
+            "is": 3.4127,
+            "val_ex924": 3.7669,
+            "vault_cont": 1.2906,
+            "vlt_0701": 4.624,
+            "wm_all": 1.0,
+            "off": -1.0
+          },
+          {
+            "full": 158.4283,
+            "ex3": 21.0645,
+            "mdd": -45.88,
+            "calmar": 2.95,
+            "n": 85,
+            "is": 4.7832,
+            "val_ex924": 5.3918,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.1591,
+            "wm_all": 1.0,
+            "off": 0.0
+          },
+          {
+            "full": 407.3744,
+            "ex3": 54.1641,
+            "mdd": -47.02,
+            "calmar": 3.74,
+            "n": 84,
+            "is": 8.1888,
+            "val_ex924": 5.9049,
+            "vault_cont": 4.3315,
+            "vlt_0701": 18.0472,
+            "wm_all": 1.0,
+            "off": 1.0
+          },
+          {
+            "full": 80.3683,
+            "ex3": 12.6489,
+            "mdd": -50.47,
+            "calmar": 2.17,
+            "n": 81,
+            "is": 4.5196,
+            "val_ex924": 3.1999,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_all": 1.0,
+            "off": 2.0
+          },
+          {
+            "full": 27.0295,
+            "ex3": 4.5335,
+            "mdd": -58.62,
+            "calmar": 1.27,
+            "n": 88,
+            "is": 3.6748,
+            "val_ex924": 3.326,
+            "vault_cont": 1.137,
+            "vlt_0701": 2.7982,
+            "wm_all": 1.2,
+            "off": -2.0
+          },
+          {
+            "full": 33.2643,
+            "ex3": 5.5793,
+            "mdd": -52.72,
+            "calmar": 1.53,
+            "n": 87,
+            "is": 3.4127,
+            "val_ex924": 3.7669,
+            "vault_cont": 1.3303,
+            "vlt_0701": 4.7663,
+            "wm_all": 1.2,
+            "off": -1.0
+          },
+          {
+            "full": 158.4283,
+            "ex3": 21.0645,
+            "mdd": -45.88,
+            "calmar": 2.95,
+            "n": 85,
+            "is": 4.7832,
+            "val_ex924": 5.3918,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.1591,
+            "wm_all": 1.2,
+            "off": 0.0
+          },
+          {
+            "full": 297.0357,
+            "ex3": 39.4936,
+            "mdd": -46.23,
+            "calmar": 3.5,
+            "n": 83,
+            "is": 8.1888,
+            "val_ex924": 5.9049,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.1591,
+            "wm_all": 1.2,
+            "off": 1.0
+          },
+          {
+            "full": 98.0756,
+            "ex3": 15.4358,
+            "mdd": -49.49,
+            "calmar": 2.36,
+            "n": 81,
+            "is": 5.5154,
+            "val_ex924": 3.1999,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_all": 1.2,
+            "off": 2.0
+          }
+        ]
+      },
+      "P1_HarvOnly": {
+        "n_cells": 15,
+        "med": 155.6415,
+        "min": 13.9028,
+        "max": 267.1086,
+        "worst_mdd": -63.33,
+        "is_min": 2.71,
+        "val_min": 2.8016,
+        "vlt0701_min": 2.7982,
+        "cells": [
+          {
+            "full": 84.9539,
+            "ex3": 12.353,
+            "mdd": -63.33,
+            "calmar": 1.76,
+            "n": 92,
+            "is": 3.2954,
+            "val_ex924": 4.2049,
+            "vault_cont": 3.1521,
+            "vlt_0701": 3.1007,
+            "wm_all": 0.8,
+            "off": -2.0
+          },
+          {
+            "full": 16.7953,
+            "ex3": 2.8195,
+            "mdd": -58.1,
+            "calmar": 1.05,
+            "n": 91,
+            "is": 2.71,
+            "val_ex924": 3.3011,
+            "vault_cont": 0.9652,
+            "vlt_0701": 3.4582,
+            "wm_all": 0.8,
+            "off": -1.0
+          },
+          {
+            "full": 176.4981,
+            "ex3": 23.467,
+            "mdd": -45.88,
+            "calmar": 3.04,
+            "n": 87,
+            "is": 6.0807,
+            "val_ex924": 4.725,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.1591,
+            "wm_all": 0.8,
+            "off": 0.0
+          },
+          {
+            "full": 267.1086,
+            "ex3": 35.5145,
+            "mdd": -47.02,
+            "calmar": 3.34,
+            "n": 88,
+            "is": 6.1327,
+            "val_ex924": 5.1698,
+            "vault_cont": 4.3315,
+            "vlt_0701": 18.0472,
+            "wm_all": 0.8,
+            "off": 1.0
+          },
+          {
+            "full": 155.6415,
+            "ex3": 24.496,
+            "mdd": -41.25,
+            "calmar": 3.26,
+            "n": 83,
+            "is": 9.9972,
+            "val_ex924": 2.8016,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_all": 0.8,
+            "off": 2.0
+          },
+          {
+            "full": 84.9539,
+            "ex3": 12.353,
+            "mdd": -63.33,
+            "calmar": 1.76,
+            "n": 92,
+            "is": 3.2954,
+            "val_ex924": 4.2049,
+            "vault_cont": 3.1521,
+            "vlt_0701": 3.1007,
+            "wm_all": 1.0,
+            "off": -2.0
+          },
+          {
+            "full": 16.7953,
+            "ex3": 2.8195,
+            "mdd": -58.1,
+            "calmar": 1.05,
+            "n": 91,
+            "is": 2.71,
+            "val_ex924": 3.3011,
+            "vault_cont": 0.9652,
+            "vlt_0701": 3.4582,
+            "wm_all": 1.0,
+            "off": -1.0
+          },
+          {
+            "full": 176.4981,
+            "ex3": 23.467,
+            "mdd": -45.88,
+            "calmar": 3.04,
+            "n": 87,
+            "is": 6.0807,
+            "val_ex924": 4.725,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.1591,
+            "wm_all": 1.0,
+            "off": 0.0
+          },
+          {
+            "full": 267.1086,
+            "ex3": 35.5145,
+            "mdd": -47.02,
+            "calmar": 3.34,
+            "n": 88,
+            "is": 6.1327,
+            "val_ex924": 5.1698,
+            "vault_cont": 4.3315,
+            "vlt_0701": 18.0472,
+            "wm_all": 1.0,
+            "off": 1.0
+          },
+          {
+            "full": 155.6415,
+            "ex3": 24.496,
+            "mdd": -41.25,
+            "calmar": 3.26,
+            "n": 83,
+            "is": 9.9972,
+            "val_ex924": 2.8016,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_all": 1.0,
+            "off": 2.0
+          },
+          {
+            "full": 76.6652,
+            "ex3": 11.1477,
+            "mdd": -63.33,
+            "calmar": 1.71,
+            "n": 91,
+            "is": 3.2954,
+            "val_ex924": 4.2049,
+            "vault_cont": 2.8445,
+            "vlt_0701": 2.7982,
+            "wm_all": 1.2,
+            "off": -2.0
+          },
+          {
+            "full": 13.9028,
+            "ex3": 2.334,
+            "mdd": -58.1,
+            "calmar": 0.96,
+            "n": 92,
+            "is": 2.71,
+            "val_ex924": 3.3011,
+            "vault_cont": 0.799,
+            "vlt_0701": 2.8626,
+            "wm_all": 1.2,
+            "off": -1.0
+          },
+          {
+            "full": 176.4981,
+            "ex3": 23.467,
+            "mdd": -45.88,
+            "calmar": 3.04,
+            "n": 87,
+            "is": 6.0807,
+            "val_ex924": 4.725,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.1591,
+            "wm_all": 1.2,
+            "off": 0.0
+          },
+          {
+            "full": 194.7613,
+            "ex3": 25.8953,
+            "mdd": -46.23,
+            "calmar": 3.11,
+            "n": 87,
+            "is": 6.1327,
+            "val_ex924": 5.1698,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.1591,
+            "wm_all": 1.2,
+            "off": 1.0
+          },
+          {
+            "full": 176.0083,
+            "ex3": 27.7015,
+            "mdd": -41.25,
+            "calmar": 3.38,
+            "n": 84,
+            "is": 11.3054,
+            "val_ex924": 2.8016,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_all": 1.2,
+            "off": 2.0
+          }
+        ]
+      },
+      "C2": {
+        "n_cells": 15,
+        "med": 80.3683,
+        "min": 32.3723,
+        "max": 333.824,
+        "worst_mdd": -50.47,
+        "is_min": 3.6885,
+        "val_min": 3.1999,
+        "vlt0701_min": 2.9679,
+        "cells": [
+          {
+            "full": 32.3723,
+            "ex3": 5.3532,
+            "mdd": -46.16,
+            "calmar": 1.73,
+            "n": 89,
+            "is": 4.263,
+            "val_ex924": 3.326,
+            "vault_cont": 1.1738,
+            "vlt_0701": 3.0635,
+            "wm_all": 0.8,
+            "off": -2.0
+          },
+          {
+            "full": 76.5339,
+            "ex3": 12.4627,
+            "mdd": -45.88,
+            "calmar": 2.35,
+            "n": 88,
+            "is": 3.6885,
+            "val_ex924": 3.7669,
+            "vault_cont": 2.832,
+            "vlt_0701": 10.7597,
+            "wm_all": 0.8,
+            "off": -1.0
+          },
+          {
+            "full": 169.7031,
+            "ex3": 22.5636,
+            "mdd": -45.88,
+            "calmar": 3.01,
+            "n": 84,
+            "is": 4.911,
+            "val_ex924": 5.6252,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.9544,
+            "wm_all": 0.8,
+            "off": 0.0
+          },
+          {
+            "full": 333.824,
+            "ex3": 44.3849,
+            "mdd": -47.02,
+            "calmar": 3.55,
+            "n": 84,
+            "is": 6.7103,
+            "val_ex924": 5.9049,
+            "vault_cont": 4.3315,
+            "vlt_0701": 16.448,
+            "wm_all": 0.8,
+            "off": 1.0
+          },
+          {
+            "full": 80.3683,
+            "ex3": 12.6489,
+            "mdd": -50.47,
+            "calmar": 2.17,
+            "n": 81,
+            "is": 4.5196,
+            "val_ex924": 3.1999,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_all": 0.8,
+            "off": 2.0
+          },
+          {
+            "full": 34.3747,
+            "ex3": 5.6844,
+            "mdd": -46.16,
+            "calmar": 1.77,
+            "n": 89,
+            "is": 4.6726,
+            "val_ex924": 3.326,
+            "vault_cont": 1.1372,
+            "vlt_0701": 2.9679,
+            "wm_all": 1.0,
+            "off": -2.0
+          },
+          {
+            "full": 76.5339,
+            "ex3": 12.4627,
+            "mdd": -45.88,
+            "calmar": 2.35,
+            "n": 88,
+            "is": 3.6885,
+            "val_ex924": 3.7669,
+            "vault_cont": 2.832,
+            "vlt_0701": 10.7597,
+            "wm_all": 1.0,
+            "off": -1.0
+          },
+          {
+            "full": 165.2861,
+            "ex3": 21.9763,
+            "mdd": -45.88,
+            "calmar": 2.98,
+            "n": 85,
+            "is": 4.7832,
+            "val_ex924": 5.6252,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.9544,
+            "wm_all": 1.0,
+            "off": 0.0
+          },
+          {
+            "full": 333.824,
+            "ex3": 44.3849,
+            "mdd": -47.02,
+            "calmar": 3.55,
+            "n": 84,
+            "is": 6.7103,
+            "val_ex924": 5.9049,
+            "vault_cont": 4.3315,
+            "vlt_0701": 16.448,
+            "wm_all": 1.0,
+            "off": 1.0
+          },
+          {
+            "full": 80.3683,
+            "ex3": 12.6489,
+            "mdd": -50.47,
+            "calmar": 2.17,
+            "n": 81,
+            "is": 4.5196,
+            "val_ex924": 3.1999,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_all": 1.0,
+            "off": 2.0
+          },
+          {
+            "full": 34.3747,
+            "ex3": 5.6844,
+            "mdd": -46.16,
+            "calmar": 1.77,
+            "n": 89,
+            "is": 4.6726,
+            "val_ex924": 3.326,
+            "vault_cont": 1.1372,
+            "vlt_0701": 2.9679,
+            "wm_all": 1.2,
+            "off": -2.0
+          },
+          {
+            "full": 76.5339,
+            "ex3": 12.4627,
+            "mdd": -45.88,
+            "calmar": 2.35,
+            "n": 88,
+            "is": 3.6885,
+            "val_ex924": 3.7669,
+            "vault_cont": 2.832,
+            "vlt_0701": 10.7597,
+            "wm_all": 1.2,
+            "off": -1.0
+          },
+          {
+            "full": 165.2861,
+            "ex3": 21.9763,
+            "mdd": -45.88,
+            "calmar": 2.98,
+            "n": 85,
+            "is": 4.7832,
+            "val_ex924": 5.6252,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.9544,
+            "wm_all": 1.2,
+            "off": 0.0
+          },
+          {
+            "full": 333.824,
+            "ex3": 44.3849,
+            "mdd": -47.02,
+            "calmar": 3.55,
+            "n": 84,
+            "is": 6.7103,
+            "val_ex924": 5.9049,
+            "vault_cont": 4.3315,
+            "vlt_0701": 16.448,
+            "wm_all": 1.2,
+            "off": 1.0
+          },
+          {
+            "full": 80.3683,
+            "ex3": 12.6489,
+            "mdd": -50.47,
+            "calmar": 2.17,
+            "n": 81,
+            "is": 4.5196,
+            "val_ex924": 3.1999,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_all": 1.2,
+            "off": 2.0
+          }
+        ]
+      },
+      "C2d": {
+        "n_cells": 15,
+        "med": 155.6415,
+        "min": 97.7722,
+        "max": 214.4666,
+        "worst_mdd": -47.02,
+        "is_min": 4.9241,
+        "val_min": 2.8016,
+        "vlt0701_min": 2.9679,
+        "cells": [
+          {
+            "full": 148.2015,
+            "ex3": 21.5496,
+            "mdd": -44.29,
+            "calmar": 2.99,
+            "n": 92,
+            "is": 5.4201,
+            "val_ex924": 4.2049,
+            "vault_cont": 3.3432,
+            "vlt_0701": 3.2887,
+            "wm_all": 0.8,
+            "off": -2.0
+          },
+          {
+            "full": 97.7722,
+            "ex3": 15.9211,
+            "mdd": -45.88,
+            "calmar": 2.55,
+            "n": 90,
+            "is": 5.3769,
+            "val_ex924": 3.3011,
+            "vault_cont": 2.832,
+            "vlt_0701": 10.7597,
+            "wm_all": 0.8,
+            "off": -1.0
+          },
+          {
+            "full": 184.138,
+            "ex3": 24.4828,
+            "mdd": -45.88,
+            "calmar": 3.08,
+            "n": 87,
+            "is": 6.0807,
+            "val_ex924": 4.9296,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.9544,
+            "wm_all": 0.8,
+            "off": 0.0
+          },
+          {
+            "full": 214.4666,
+            "ex3": 28.5153,
+            "mdd": -47.02,
+            "calmar": 3.14,
+            "n": 87,
+            "is": 4.9241,
+            "val_ex924": 5.1698,
+            "vault_cont": 4.3315,
+            "vlt_0701": 16.448,
+            "wm_all": 0.8,
+            "off": 1.0
+          },
+          {
+            "full": 155.6415,
+            "ex3": 24.496,
+            "mdd": -41.25,
+            "calmar": 3.26,
+            "n": 83,
+            "is": 9.9972,
+            "val_ex924": 2.8016,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_all": 0.8,
+            "off": 2.0
+          },
+          {
+            "full": 146.5911,
+            "ex3": 21.3155,
+            "mdd": -44.29,
+            "calmar": 2.98,
+            "n": 91,
+            "is": 5.9408,
+            "val_ex924": 4.2049,
+            "vault_cont": 3.017,
+            "vlt_0701": 2.9679,
+            "wm_all": 1.0,
+            "off": -2.0
+          },
+          {
+            "full": 97.7722,
+            "ex3": 15.9211,
+            "mdd": -45.88,
+            "calmar": 2.55,
+            "n": 90,
+            "is": 5.3769,
+            "val_ex924": 3.3011,
+            "vault_cont": 2.832,
+            "vlt_0701": 10.7597,
+            "wm_all": 1.0,
+            "off": -1.0
+          },
+          {
+            "full": 184.138,
+            "ex3": 24.4828,
+            "mdd": -45.88,
+            "calmar": 3.08,
+            "n": 87,
+            "is": 6.0807,
+            "val_ex924": 4.9296,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.9544,
+            "wm_all": 1.0,
+            "off": 0.0
+          },
+          {
+            "full": 214.4666,
+            "ex3": 28.5153,
+            "mdd": -47.02,
+            "calmar": 3.14,
+            "n": 87,
+            "is": 4.9241,
+            "val_ex924": 5.1698,
+            "vault_cont": 4.3315,
+            "vlt_0701": 16.448,
+            "wm_all": 1.0,
+            "off": 1.0
+          },
+          {
+            "full": 155.6415,
+            "ex3": 24.496,
+            "mdd": -41.25,
+            "calmar": 3.26,
+            "n": 83,
+            "is": 9.9972,
+            "val_ex924": 2.8016,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_all": 1.0,
+            "off": 2.0
+          },
+          {
+            "full": 146.5911,
+            "ex3": 21.3155,
+            "mdd": -44.29,
+            "calmar": 2.98,
+            "n": 91,
+            "is": 5.9408,
+            "val_ex924": 4.2049,
+            "vault_cont": 3.017,
+            "vlt_0701": 2.9679,
+            "wm_all": 1.2,
+            "off": -2.0
+          },
+          {
+            "full": 97.7722,
+            "ex3": 15.9211,
+            "mdd": -45.88,
+            "calmar": 2.55,
+            "n": 90,
+            "is": 5.3769,
+            "val_ex924": 3.3011,
+            "vault_cont": 2.832,
+            "vlt_0701": 10.7597,
+            "wm_all": 1.2,
+            "off": -1.0
+          },
+          {
+            "full": 167.195,
+            "ex3": 22.2301,
+            "mdd": -45.88,
+            "calmar": 2.99,
+            "n": 87,
+            "is": 5.5212,
+            "val_ex924": 4.9296,
+            "vault_cont": 3.1583,
+            "vlt_0701": 13.9544,
+            "wm_all": 1.2,
+            "off": 0.0
+          },
+          {
+            "full": 214.4666,
+            "ex3": 28.5153,
+            "mdd": -47.02,
+            "calmar": 3.14,
+            "n": 87,
+            "is": 4.9241,
+            "val_ex924": 5.1698,
+            "vault_cont": 4.3315,
+            "vlt_0701": 16.448,
+            "wm_all": 1.2,
+            "off": 1.0
+          },
+          {
+            "full": 155.6415,
+            "ex3": 24.496,
+            "mdd": -41.25,
+            "calmar": 3.26,
+            "n": 83,
+            "is": 9.9972,
+            "val_ex924": 2.8016,
+            "vault_cont": 2.857,
+            "vlt_0701": 7.2509,
+            "wm_all": 1.2,
+            "off": 2.0
+          }
+        ]
+      }
+    },
+    "gate4_one_by_one": {
+      "P1": {
+        "S1": {
+          "min": 47.8262,
+          "med": 158.4283,
+          "max": 158.4283,
+          "worst_mdd": -46.16,
+          "cells": {
+            "-2.0": 47.8262,
+            "-1.0": 122.6455,
+            "0.0": 158.4283,
+            "1.0": 158.4283,
+            "2.0": 158.4283
+          }
+        },
+        "S2": {
+          "min": 63.7928,
+          "med": 115.0969,
+          "max": 216.3871,
+          "worst_mdd": -51.04,
+          "cells": {
+            "-2.0": 115.0969,
+            "-1.0": 105.5308,
+            "0.0": 158.4283,
+            "1.0": 216.3871,
+            "2.0": 63.7928
+          }
+        },
+        "S3": {
+          "min": 41.675,
+          "med": 82.4882,
+          "max": 158.4283,
+          "worst_mdd": -54.48,
+          "cells": {
+            "-2.0": 41.675,
+            "-1.0": 71.1491,
+            "0.0": 158.4283,
+            "1.0": 130.3288,
+            "2.0": 82.4882
+          }
+        },
+        "S4": {
+          "min": 16.0796,
+          "med": 158.4283,
+          "max": 233.9558,
+          "worst_mdd": -68.71,
+          "cells": {
+            "-2.0": 16.0796,
+            "-1.0": 24.1439,
+            "0.0": 158.4283,
+            "1.0": 233.9558,
+            "2.0": 191.7156
+          }
+        }
+      },
+      "C2": {
+        "S1": {
+          "min": 49.8964,
+          "med": 165.2861,
+          "max": 165.2861,
+          "worst_mdd": -46.16,
+          "cells": {
+            "-2.0": 49.8964,
+            "-1.0": 127.9543,
+            "0.0": 165.2861,
+            "1.0": 165.2861,
+            "2.0": 165.2861
+          }
+        },
+        "S2": {
+          "min": 66.5541,
+          "med": 165.2861,
+          "max": 225.7537,
+          "worst_mdd": -51.04,
+          "cells": {
+            "-2.0": 165.4671,
+            "-1.0": 110.0989,
+            "0.0": 165.2861,
+            "1.0": 225.7537,
+            "2.0": 66.5541
+          }
+        },
+        "S3": {
+          "min": 41.675,
+          "med": 82.4882,
+          "max": 165.2861,
+          "worst_mdd": -54.48,
+          "cells": {
+            "-2.0": 41.675,
+            "-1.0": 71.1491,
+            "0.0": 165.2861,
+            "1.0": 130.3288,
+            "2.0": 82.4882
+          }
+        },
+        "S4": {
+          "min": 115.4543,
+          "med": 165.2861,
+          "max": 200.0143,
+          "worst_mdd": -47.02,
+          "cells": {
+            "-2.0": 115.4543,
+            "-1.0": 161.8929,
+            "0.0": 165.2861,
+            "1.0": 200.0143,
+            "2.0": 200.0143
+          }
+        }
+      },
+      "C2d": {
+        "S1": {
+          "min": 55.5874,
+          "med": 184.138,
+          "max": 184.138,
+          "worst_mdd": -46.16,
+          "cells": {
+            "-2.0": 55.5874,
+            "-1.0": 142.5483,
+            "0.0": 184.138,
+            "1.0": 184.138,
+            "2.0": 184.138
+          }
+        },
+        "S2": {
+          "min": 112.2715,
+          "med": 177.8959,
+          "max": 235.7472,
+          "worst_mdd": -45.88,
+          "cells": {
+            "-2.0": 177.8959,
+            "-1.0": 112.2715,
+            "0.0": 184.138,
+            "1.0": 235.7472,
+            "2.0": 113.6261
+          }
+        },
+        "S3": {
+          "min": 70.3813,
+          "med": 127.5076,
+          "max": 184.138,
+          "worst_mdd": -54.48,
+          "cells": {
+            "-2.0": 70.3813,
+            "-1.0": 127.5076,
+            "0.0": 184.138,
+            "1.0": 131.7094,
+            "2.0": 72.4666
+          }
+        },
+        "S4": {
+          "min": 140.4591,
+          "med": 184.138,
+          "max": 234.198,
+          "worst_mdd": -47.02,
+          "cells": {
+            "-2.0": 157.313,
+            "-1.0": 140.4591,
+            "0.0": 184.138,
+            "1.0": 234.198,
+            "2.0": 234.198
+          }
+        }
+      }
+    },
+    "gate4_exit_3x3_grid": [
+      {
+        "pk_thr": 0.12,
+        "dd_thr": 0.05,
+        "full": 124.0186,
+        "ex3": 16.4894,
+        "mdd": -48.74,
+        "calmar": 2.58,
+        "n": 87,
+        "is": 6.0807,
+        "val_ex924": 3.6116,
+        "vault_cont": 2.9033,
+        "vlt_0701": 12.828,
+        "anc_0715": 4.4399,
+        "anc_0715_mdd": -41.07,
+        "all4_w5_min15": 72.9371
+      },
+      {
+        "pk_thr": 0.12,
+        "dd_thr": 0.06,
+        "full": 124.0186,
+        "ex3": 16.4894,
+        "mdd": -48.74,
+        "calmar": 2.58,
+        "n": 87,
+        "is": 6.0807,
+        "val_ex924": 3.6116,
+        "vault_cont": 2.9033,
+        "vlt_0701": 12.828,
+        "anc_0715": 4.4399,
+        "anc_0715_mdd": -41.07,
+        "all4_w5_min15": 72.9371
+      },
+      {
+        "pk_thr": 0.12,
+        "dd_thr": 0.08,
+        "full": 147.0286,
+        "ex3": 19.5488,
+        "mdd": -45.88,
+        "calmar": 2.88,
+        "n": 86,
+        "is": 4.2549,
+        "val_ex924": 5.6252,
+        "vault_cont": 3.1583,
+        "vlt_0701": 13.9544,
+        "anc_0715": 4.8298,
+        "anc_0715_mdd": -38.78,
+        "all4_w5_min15": 42.3756
+      },
+      {
+        "pk_thr": 0.15,
+        "dd_thr": 0.05,
+        "full": 184.138,
+        "ex3": 24.4828,
+        "mdd": -45.88,
+        "calmar": 3.08,
+        "n": 87,
+        "is": 6.0807,
+        "val_ex924": 4.9296,
+        "vault_cont": 3.1583,
+        "vlt_0701": 13.9544,
+        "anc_0715": 4.8298,
+        "anc_0715_mdd": -38.78,
+        "all4_w5_min15": 97.7722
+      },
+      {
+        "pk_thr": 0.15,
+        "dd_thr": 0.06,
+        "full": 184.138,
+        "ex3": 24.4828,
+        "mdd": -45.88,
+        "calmar": 3.08,
+        "n": 87,
+        "is": 6.0807,
+        "val_ex924": 4.9296,
+        "vault_cont": 3.1583,
+        "vlt_0701": 13.9544,
+        "anc_0715": 4.8298,
+        "anc_0715_mdd": -38.78,
+        "all4_w5_min15": 97.7722
+      },
+      {
+        "pk_thr": 0.15,
+        "dd_thr": 0.08,
+        "full": 147.0286,
+        "ex3": 19.5488,
+        "mdd": -45.88,
+        "calmar": 2.88,
+        "n": 86,
+        "is": 4.2549,
+        "val_ex924": 5.6252,
+        "vault_cont": 3.1583,
+        "vlt_0701": 13.9544,
+        "anc_0715": 4.8298,
+        "anc_0715_mdd": -38.78,
+        "all4_w5_min15": 42.3756
+      },
+      {
+        "pk_thr": 0.18,
+        "dd_thr": 0.05,
+        "full": 149.8316,
+        "ex3": 19.9215,
+        "mdd": -45.88,
+        "calmar": 2.9,
+        "n": 87,
+        "is": 4.9478,
+        "val_ex924": 4.9296,
+        "vault_cont": 3.1583,
+        "vlt_0701": 13.9544,
+        "anc_0715": 4.8298,
+        "anc_0715_mdd": -38.78,
+        "all4_w5_min15": 79.5564
+      },
+      {
+        "pk_thr": 0.18,
+        "dd_thr": 0.06,
+        "full": 149.8316,
+        "ex3": 19.9215,
+        "mdd": -45.88,
+        "calmar": 2.9,
+        "n": 87,
+        "is": 4.9478,
+        "val_ex924": 4.9296,
+        "vault_cont": 3.1583,
+        "vlt_0701": 13.9544,
+        "anc_0715": 4.8298,
+        "anc_0715_mdd": -38.78,
+        "all4_w5_min15": 79.5564
+      },
+      {
+        "pk_thr": 0.18,
+        "dd_thr": 0.08,
+        "full": 147.0286,
+        "ex3": 19.5488,
+        "mdd": -45.88,
+        "calmar": 2.88,
+        "n": 86,
+        "is": 4.2549,
+        "val_ex924": 5.6252,
+        "vault_cont": 3.1583,
+        "vlt_0701": 13.9544,
+        "anc_0715": 4.8298,
+        "anc_0715_mdd": -38.78,
+        "all4_w5_min15": 42.3756
+      }
+    ],
+    "gate4_age_grid": [
+      {
+        "age_min": 3,
+        "full": 184.138,
+        "ex3": 24.4828,
+        "mdd": -45.88,
+        "calmar": 3.08,
+        "n": 87,
+        "is": 6.0807,
+        "val_ex924": 4.9296,
+        "vault_cont": 3.1583,
+        "anc_0715": 4.8298,
+        "anc_0715_mdd": -38.78
+      },
+      {
+        "age_min": 4,
+        "full": 184.138,
+        "ex3": 24.4828,
+        "mdd": -45.88,
+        "calmar": 3.08,
+        "n": 87,
+        "is": 6.0807,
+        "val_ex924": 4.9296,
+        "vault_cont": 3.1583,
+        "anc_0715": 4.8298,
+        "anc_0715_mdd": -38.78
+      },
+      {
+        "age_min": 5,
+        "full": 184.138,
+        "ex3": 24.4828,
+        "mdd": -45.88,
+        "calmar": 3.08,
+        "n": 87,
+        "is": 6.0807,
+        "val_ex924": 4.9296,
+        "vault_cont": 3.1583,
+        "anc_0715": 4.8298,
+        "anc_0715_mdd": -38.78
+      }
+    ],
+    "rss_mb": 1015.0,
+    "elapsed_s": 36.55
+  },
+  "gate5": {
+    "gate5_raw_parquet_audit": {
+      "P1": {
+        "n_trades": 85,
+        "max_rel_px_err": 1.1783198925842948e-07,
+        "max_ret_err": 1.8050460726115602e-07,
+        "st": 0,
+        "susp": 0,
+        "yizi_buy": 0,
+        "dt_sell": 0,
+        "same_day": 0,
+        "bad_rows": [],
+        "passed": true
+      },
+      "C2d": {
+        "n_trades": 87,
+        "max_rel_px_err": 1.1783198925842948e-07,
+        "max_ret_err": 1.8050460681706681e-07,
+        "st": 0,
+        "susp": 0,
+        "yizi_buy": 0,
+        "dt_sell": 0,
+        "same_day": 0,
+        "bad_rows": [],
+        "passed": true
+      }
+    },
+    "gate5_truncation_20241231": {
+      "cutoff": "2024-12-31",
+      "s3_dm_puresafe4_score_diff": 0.0,
+      "s4_dm_poison_score_diff": 0.0,
+      "models": {
+        "P1": {
+          "n_days": 969,
+          "same_horizon_969d_dr_diff": 0.0,
+          "vs_full_pre_terminal_968d_dr_diff": 0.0,
+          "closed_trades_le_20241230_n": 55,
+          "closed_trades_max_ret_diff": 0.0
+        },
+        "C2d": {
+          "n_days": 969,
+          "same_horizon_969d_dr_diff": 0.0,
+          "vs_full_pre_terminal_968d_dr_diff": 0.0,
+          "closed_trades_le_20241230_n": 56,
+          "closed_trades_max_ret_diff": 0.0
+        }
+      },
+      "passed": true
+    },
+    "wave5_rd_gate_exit": 0,
+    "wave5_rd_gate_stdout": "=== A-Share R&D Gate Check: wave5_single_relaxed_merged_strict ===\n  Factors Verified: 1666\nRESULT: PASS (all hard gates green)",
+    "rss_mb": 1776.0,
+    "elapsed_s": 2.17
+  }
+}

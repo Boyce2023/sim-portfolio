@@ -38,6 +38,8 @@ pa.set_cpu_count(1)
 pa.set_io_thread_count(1)
 sys.dont_write_bytecode = True
 
+import v34_stage2b_feed as s2b
+
 TZ_CST = ZoneInfo("Asia/Shanghai")
 THIS_DIR = Path(__file__).resolve().parent
 LIVE_CACHE_DIR = THIS_DIR / "_live_cache"
@@ -1058,9 +1060,11 @@ def load_sw2_3layer_heat(
     dates_win: np.ndarray, cutoff: str, sw2_names: list[str],
     codes: np.ndarray, sw2_ev: np.ndarray, em_delta_df: pd.DataFrame, feed_status: dict,
 ) -> dict[str, np.ndarray]:
-    """Load IR_HEAT_PARQ <= 2026-11-27 and incrementally compute post-11/27 2-layer IR+Broker+Retail heat."""
+    """Load IR_HEAT_PARQ <= 2026-11-27 and incrementally compute Stage2B SW2 flash/IR heat up to cutoff."""
     t_len, k2 = len(dates_win), len(sw2_names)
     s2i = {str(nm): i for i, nm in enumerate(sw2_names)}
+    unk_s2 = s2i.get("未知", -1)
+    valid_s2_cols = np.arange(k2) != unk_s2
     d2i = {str(d): i for i, d in enumerate(dates_win)}
     c6_to_j = {str(c).zfill(6): j for j, c in enumerate(codes)}
 
@@ -1073,10 +1077,30 @@ def load_sw2_3layer_heat(
     k_strk = np.zeros((t_len, k2), dtype=np.float32)
     k_strk_t1 = np.zeros((t_len, k2), dtype=np.float32)
 
+    # Exact Wave 2B Stage2B SW2 heat matrices
+    sw2_fl_avail_t = np.zeros(t_len, dtype=bool)
+    sw2_fl_z60_t = np.full((t_len, k2), np.nan, dtype=np.float32)
+    sw2_fl_rk5_t = np.full((t_len, k2), np.nan, dtype=np.float32)
+    sw2_fl_rk5_t1 = np.full((t_len, k2), np.nan, dtype=np.float32)
+    sw2_ir_z60_t = np.full((t_len, k2), np.nan, dtype=np.float32)
+
+    if not IR_HEAT_PARQ.exists():
+        feed_status["sw2_3layer_heat"] = {"status": "ERR_MISSING_IR_HEAT_PARQ", "critical": True}
+        return {
+            "k_inst3_t1": k_inst3_t1, "k_br_z60_t1": k_br_z60_t1,
+            "k_ret_pct": k_ret_pct, "k_ret_pct_t1": k_ret_pct_t1,
+            "k_gold_20d_t1": np.zeros((t_len, k2), dtype=np.float32), "k_ml_z120": k_ml_z120,
+            "k_strk": k_strk, "k_strk_t1": k_strk_t1,
+            "sw2_fl_avail_t": sw2_fl_avail_t, "sw2_fl_z60_t": sw2_fl_z60_t,
+            "sw2_fl_rk5_t": sw2_fl_rk5_t, "sw2_fl_rk5_t1": sw2_fl_rk5_t1,
+            "sw2_ir_z60_t": sw2_ir_z60_t,
+        }
+
     ih = pd.read_parquet(
         IR_HEAT_PARQ,
         columns=[
             "trade_date", "theme_layer", "theme_name", "flash_avail_flag", "flash_cnt",
+            "share_pct_rank_5d", "heat_z_60d", "ir_surge_z_60d",
             "inst_lead_minus_retail_lag_3layer_t1", "broker_report_share_z_60d_t1",
             "retail_lag_pct_rank", "early_inst_golden_flag_t1",
             "mainline_20d_z120", "top3_streak_days", "top3_streak_days_t1",
@@ -1084,19 +1108,30 @@ def load_sw2_3layer_heat(
     )
     pa.default_memory_pool().release_unused()
     ih["d"] = ih["trade_date"].astype(str).str.slice(0, 10)
-    ih = ih[(ih["theme_layer"] == "SW2") & (ih["d"] >= str(dates_win[0])) & (ih["d"] <= min(cutoff, "2026-11-27"))]
+    ih = ih[(ih["theme_layer"] == "SW2") & (ih["d"] >= str(dates_win[0])) & (ih["d"] <= min(cutoff, "2026-11-27"))].sort_values(["theme_name", "d"]).copy()
+    ih["flash_rk5_t1"] = ih.groupby("theme_name", sort=False)["share_pct_rank_5d"].shift(1)
     ret_raw_prev = np.full((t_len, k2), np.nan, dtype=np.float32)
-    hist_fl_cnt = np.zeros((t_len, k2), dtype=np.float64) if cutoff > "2026-11-27" else None
-    hist_fl_av = np.zeros(t_len, dtype=bool) if cutoff > "2026-11-27" else None
+    hist_fl_cnt = np.zeros((t_len, k2), dtype=np.float64) if cutoff > "2026-11-11" else None
+    hist_fl_av = np.zeros(t_len, dtype=bool) if cutoff > "2026-11-11" else None
     for r in ih.itertuples(index=False):
         ti, ki = d2i.get(str(r.d), -1), s2i.get(str(r.theme_name), -1)
         if ti < 0 or ki < 0:
             continue
-        if hist_fl_cnt is not None and str(r.d) <= "2026-11-11":
-            if pd.notna(r.flash_cnt):
-                hist_fl_cnt[ti, ki] = float(r.flash_cnt)
+        if str(r.d) <= "2026-11-11":
             if pd.notna(r.flash_avail_flag) and int(r.flash_avail_flag) > 0:
-                hist_fl_av[ti] = True
+                sw2_fl_avail_t[ti] = True
+                if hist_fl_av is not None:
+                    hist_fl_av[ti] = True
+            if pd.notna(r.heat_z_60d):
+                sw2_fl_z60_t[ti, ki] = float(r.heat_z_60d)
+            if pd.notna(r.share_pct_rank_5d):
+                sw2_fl_rk5_t[ti, ki] = float(r.share_pct_rank_5d)
+            if pd.notna(r.flash_rk5_t1):
+                sw2_fl_rk5_t1[ti, ki] = float(r.flash_rk5_t1)
+        if hist_fl_cnt is not None and str(r.d) <= "2026-11-11" and pd.notna(r.flash_cnt):
+            hist_fl_cnt[ti, ki] = float(r.flash_cnt)
+        if pd.notna(r.ir_surge_z_60d):
+            sw2_ir_z60_t[ti, ki] = float(r.ir_surge_z_60d)
         if pd.notna(r.inst_lead_minus_retail_lag_3layer_t1):
             k_inst3_t1[ti, ki] = float(r.inst_lead_minus_retail_lag_3layer_t1)
         if pd.notna(r.broker_report_share_z_60d_t1):
@@ -1115,7 +1150,7 @@ def load_sw2_3layer_heat(
     k_ret_pct_t1[1:] = ret_raw_prev[:-1]
     del ih, ret_raw_prev
 
-    if cutoff > "2026-11-27":
+    if cutoff > "2026-11-11":
         if str(BUILDER_DIR) not in sys.path:
             sys.path.insert(0, str(BUILDER_DIR))
         import w0_3_theme_dictionary as td  # noqa: E402
@@ -1299,6 +1334,25 @@ def load_sw2_3layer_heat(
         br_z60 = _rolling_prior_z(br_sh5, br_avail, 60, 20, std_f)
         fl_sh5 = _rolling_share_valid(fl_cnt, fl_avail, 5, 3)
         fl_z60 = _rolling_prior_z(fl_sh5, fl_avail, 60, 20, std_f)
+        # Exact Wave 2B _thm_delta_bridge SW2 rank & z60 over valid SW2 industries (excl "未知")
+        rk_fl_w2b, hz_fl_w2b = s2b.roll_sh5_hz60(fl_cnt, fl_avail, valid_cols=valid_s2_cols)
+        ti_11_sub = int(np.searchsorted(d_sub, "2026-11-11", side="left"))
+        if not (ti_11_sub < m_len and str(d_sub[ti_11_sub]) == "2026-11-11"):
+            ti_11_sub = -1
+        for ti_l in range(m_len):
+            ti_g = n_sub + ti_l
+            dt_g = str(dates_win[ti_g])
+            if dt_g > "2026-11-11" and fl_avail[ti_l]:
+                sw2_fl_avail_t[ti_g] = True
+                sw2_fl_z60_t[ti_g] = hz_fl_w2b[ti_l].astype(np.float32)
+                sw2_fl_rk5_t[ti_g] = rk_fl_w2b[ti_l].astype(np.float32)
+                if ti_l - 1 == ti_11_sub and ti_g > 0:
+                    sw2_fl_rk5_t1[ti_g] = sw2_fl_rk5_t[ti_g - 1]
+                elif ti_l > 0:
+                    sw2_fl_rk5_t1[ti_g] = rk_fl_w2b[ti_l - 1].astype(np.float32)
+            if dt_g > "2026-11-27":
+                sw2_ir_z60_t[ti_g] = ir_z[ti_l].astype(np.float32)
+
         num_3 = (
             np.where(np.isfinite(ir_z), 0.40 * ir_z, 0.0)
             + np.where(np.isfinite(br_z60), 0.25 * br_z60, 0.0)
@@ -1336,22 +1390,27 @@ def load_sw2_3layer_heat(
                 irk[fin_i] = pd.Series(inst_lead_2l[di, fin_i]).rank(pct=True, method="average").to_numpy(np.float32)
                 gold_1d[di] = ((irk >= 0.85) & (inst_lead_2l[di] >= 1.0) & (ret_rk[di] <= 0.65)).astype(np.float32)
 
-        for ti_l in range(1, m_len):
-            ti_g = n_sub + ti_l
-            if str(dates_win[ti_g]) > "2026-11-27":
-                k_inst3_t1[ti_g] = diff_3l[ti_l - 1]
-                k_br_z60_t1[ti_g] = br_z60[ti_l - 1]
-                k_ret_pct[ti_g] = ret_rk[ti_l]
-                k_ret_pct_t1[ti_g] = ret_rk[ti_l - 1]
-                k_gold_1d_t1[ti_g] = gold_1d[ti_l - 1]
-        fl_ok_3l = bool(fl_max_dt and fl_avail[-1] and ir_max_dt and cm_max_dt)
+        if cutoff > "2026-11-27":
+            for ti_l in range(1, m_len):
+                ti_g = n_sub + ti_l
+                if str(dates_win[ti_g]) > "2026-11-27":
+                    k_inst3_t1[ti_g] = diff_3l[ti_l - 1]
+                    k_br_z60_t1[ti_g] = br_z60[ti_l - 1]
+                    k_ret_pct[ti_g] = ret_rk[ti_l]
+                    k_ret_pct_t1[ti_g] = ret_rk[ti_l - 1]
+                    k_gold_1d_t1[ti_g] = gold_1d[ti_l - 1]
+        fl_fresh_ok = bool(fl_max_dt and fl_max_dt[:10] >= cutoff and fl_avail[-1])
+        prev_td = str(dates_win[-2]) if t_len >= 2 else cutoff
+        ir_fresh_ok = bool(IR_QA_DB.exists() and ir_max_dt and (cutoff <= "2026-11-27" or ir_max_dt[:10] >= prev_td))
+        fl_ok_3l = bool(fl_fresh_ok and ir_fresh_ok and cm_max_dt)
+        crit_heat = (not fl_fresh_ok) or (not ir_fresh_ok)
         feed_status["sw2_3layer_heat"] = {
-            "status": ("OK_3LAYER_ACTIVE" if fl_ok_3l else ("OK_2LAYER_DEGRADED" if (ir_max_dt and cm_max_dt) else "WARN_PARTIAL")),
-            "flash_news": f"OK_SINA724_3LAYER (max={fl_max_dt}, feed={fl_st})" if fl_ok_3l else f"DEGRADED ({fl_st}, max={fl_max_dt})",
-            "flash_max": fl_max_dt, "ir_qa_max": ir_max_dt, "comm_max": cm_max_dt, "critical": False,
+            "status": ("OK_3LAYER_ACTIVE" if fl_ok_3l else ("ERR_FLASH_OR_IR_LAGGED" if crit_heat else "OK_2LAYER_DEGRADED")),
+            "flash_news": f"OK_SINA724_3LAYER (max={fl_max_dt}, feed={fl_st})" if fl_fresh_ok else f"LAGGED_OR_MISSING ({fl_st}, max={fl_max_dt}, expected={cutoff})",
+            "flash_max": fl_max_dt, "ir_qa_max": ir_max_dt, "comm_max": cm_max_dt, "critical": crit_heat,
         }
     else:
-        feed_status["sw2_3layer_heat"] = {"status": "OK_HISTORICAL", "max_date": min(cutoff, "2026-11-27"), "critical": False}
+        feed_status["sw2_3layer_heat"] = {"status": "OK_HISTORICAL", "max_date": min(cutoff, "2026-11-11"), "critical": False}
 
     k_gold_20d_t1 = pd.DataFrame(k_gold_1d_t1).rolling(20, min_periods=1).max().to_numpy(np.float32)
     return {
@@ -1359,6 +1418,9 @@ def load_sw2_3layer_heat(
         "k_ret_pct": k_ret_pct, "k_ret_pct_t1": k_ret_pct_t1,
         "k_gold_20d_t1": k_gold_20d_t1, "k_ml_z120": k_ml_z120,
         "k_strk": k_strk, "k_strk_t1": k_strk_t1,
+        "sw2_fl_avail_t": sw2_fl_avail_t, "sw2_fl_z60_t": sw2_fl_z60_t,
+        "sw2_fl_rk5_t": sw2_fl_rk5_t, "sw2_fl_rk5_t1": sw2_fl_rk5_t1,
+        "sw2_ir_z60_t": sw2_ir_z60_t,
     }
 
 
@@ -2364,6 +2426,9 @@ def build_v3_env(
     us_d = load_us_baskets_r20(dates, eff_cut, feed_status, morning_refresh=morning_refresh)
     us_s4 = load_us_chains_s4(dates, eff_cut, feed_status, morning_refresh=morning_refresh)
     br_ir_s4 = load_broker_and_indrep_s4(dates, eff_cut, codes, sw2, sw2_names, unk2, em_delta, feed_status)
+    lhb_t0_lhasa = s2b.load_lhb_t0_lhasa(dates, codes, eff_cut, feed_status)
+    s4_kpl_zt = s2b.load_s4_kpl_zt_promo2(dates, codes, eff_cut, feed_status)
+    us_s4_thm_ctx = s2b.load_us_s4_thermometer_ctx(eff_cut, win_start=str(dates[0]), allow_live_fetch=morning_refresh)
     gc.collect()
 
     # S1 SW1/SW2 metrics
@@ -2442,6 +2507,8 @@ def build_v3_env(
         "us_tbl": us_tbl, "us_idx_sw1": us_idx_sw1, "us_idx_sw2": us_idx_sw2,
         "us_s4_sw1_cid": us_s4_sw1_cid, "us_s4_sw2_cid": us_s4_sw2_cid, **us_s4,
         "sw1_amt_sh": sw1_amt_sh, "sw1_r5": sw1_r5, "sw2_amt_sh": sw2_amt_sh, "sw2_r1": sw2_r1, "sw2_r5": sw2_r5, "sw2_r5_s1": sw2_r5_s1, "sw2_dd120": sw2_dd120, "sw2_r20": sw2_r20, "sw2_n_liq": sw2_n_liq,
+        "sw2_r5_rk": cs_rank_pct_s2(sw2_r5, np.broadcast_to((np.arange(k2) != unk2)[None, :], (t_len, k2)) & (sw2_n_liq >= 3)),
+        "lhb_t0_lhasa": lhb_t0_lhasa, "s4_kpl_zt": s4_kpl_zt, "us_s4_thm_ctx": us_s4_thm_ctx,
         "d20_rk": d20_rk, "d5_rk": d5_rk, "zt_5d": zt_5d, **k2_aux, **heat, **comm, **inst, **br_ir_s4,
         "elig_s2": elig_s2, "elig_s3": elig_s3,
         "rk_wave": cs_rank_pct_s2(wave_raw, pool_s2), "rk_20cm": cs_rank_pct_s2(e20_raw, pool_s2),

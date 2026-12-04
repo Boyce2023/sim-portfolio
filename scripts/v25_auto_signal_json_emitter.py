@@ -1,0 +1,35 @@
+#!/opt/homebrew/bin/python3.13
+# -*- coding: utf-8 -*-
+"""
+v25_auto_signal_json_emitter.py — V25.0 统一命名入口（薄包装直调 v231_auto_signal_json_emitter.py）
+============================================================================================
+保留 v231_auto_signal_json_emitter.py 为底层实现以 100% 兼容既有调用方与 LaunchAgents，零代码重复。
+"""
+from pathlib import Path
+import sys
+
+assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance imported!"
+sys.dont_write_bytecode = True
+
+SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+import v231_auto_signal_json_emitter as _impl  # noqa: E402
+
+assert "yfinance" not in sys.modules, "D12 VIOLATION after imports!"
+
+SYSTEM_VERSION = _impl.SYSTEM_VERSION
+SCHEMA_VERSION = _impl.SCHEMA_VERSION
+SOURCE_VERSION = _impl.SOURCE_VERSION
+ACTIVE_BUY_STRATEGIES = _impl.ACTIVE_BUY_STRATEGIES
+TIER0_STRATEGIES = _impl.TIER0_STRATEGIES
+RETIRED_BUY_STRATEGIES = _impl.RETIRED_BUY_STRATEGIES
+emit_daily_signal = _impl.emit_daily_signal
+build_buy_params = _impl.build_buy_params
+build_sell_params = _impl.build_sell_params
+build_l24_overrides_from_payload = _impl.build_l24_overrides_from_payload
+main = _impl.main
+
+if __name__ == "__main__":
+    sys.exit(main())

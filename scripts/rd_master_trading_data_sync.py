@@ -1,6 +1,6 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
-"""rd_master_trading_data_sync.py — 六大主战策略 V20.0 全链路零延迟数据同步、缓存重算与 SLA 硬门禁总控"""
+"""rd_master_trading_data_sync.py — V25.0 七大现役策略全链路零延迟数据同步、缓存重算与 SLA 硬门禁总控"""
 import os, sys, json, time, sqlite3, datetime, subprocess, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import pyarrow.dataset as ds
@@ -258,14 +258,13 @@ def main():
         fut_dry.result()
     w1_sec = round(time.time() - t_w1, 2)
 
-    # Wave 2 (DAG 并发策略缓存重算 + 独立监控刷新): 6路策略缓存 + 国队监控 + 晨间新闻并行执行
+    # Wave 2 (DAG 并发策略缓存重算 + 独立监控刷新): 6路策略缓存(s_pry已于2026-12-03退役) + 国队监控 + 晨间新闻并行执行
     f_4to5 = f"{SCRIPTS_DIR}/fast_4to5_today.py" if os.path.exists(f"{SCRIPTS_DIR}/fast_4to5_today.py") else f"{SIM_DIR}/backtests_astock2/fast_4to5_today.py"
     cache_builders = [
         ("s5_1to2",        [sys.executable, f"{SCRIPTS_DIR}/fast_1to2_today.py", "--build-cache"],        f"{DATA_DIR}/1to2_premarket_cache.json"),
         ("s1_high_dragon", [sys.executable, f"{SCRIPTS_DIR}/fast_high_dragon_today.py", "--build-cache"], f"{DATA_DIR}/high_dragon_premarket_cache.json"),
         ("s2_3to4",        [sys.executable, f"{SCRIPTS_DIR}/fast_3to4_today.py", "--build-cache"],        f"{DATA_DIR}/3to4_premarket_cache.json"),
         ("s3_4to5",        [sys.executable, f"{f_4to5}", "--build-cache"],                                f"{DATA_DIR}/4to5_premarket_cache.json"),
-        ("s4_pry",         [sys.executable, f"{SCRIPTS_DIR}/fast_pry_today.py", "--build-cache"],         f"{DATA_DIR}/pry_premarket_cache.json"),
         ("s6_2to3",        [sys.executable, f"{SCRIPTS_DIR}/fast_2to3_today.py", "--build-cache"],        f"{DATA_DIR}/2to3_premarket_cache.json"),
         ("s7_20cm_deepopen", [sys.executable, f"{SCRIPTS_DIR}/fast_20cm_deepopen_today.py", "--build-cache"], f"{DATA_DIR}/20cm_deepopen_premarket_cache.json"),
     ]

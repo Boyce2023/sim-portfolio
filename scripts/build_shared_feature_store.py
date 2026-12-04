@@ -212,16 +212,30 @@ def _classify_mkt(ticker_series: pd.Series) -> pd.Series:
 def _atomic_write_parquet(table: pa.Table, out_path: Path) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_path.with_suffix(".parquet.tmp")
-    pq.write_table(table, tmp, compression="zstd", compression_level=1, row_group_size=500_000, use_dictionary=True)
-    os.replace(tmp, out_path)
+    try:
+        pq.write_table(table, tmp, compression="zstd", compression_level=1, row_group_size=500_000, use_dictionary=True)
+        os.replace(tmp, out_path)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except Exception:
+                pass
 
 
 def _atomic_write_json(obj: dict[str, Any], out_path: Path) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_path.with_suffix(".json.tmp")
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(obj, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, out_path)
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(obj, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, out_path)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except Exception:
+                pass
 
 
 def _load_recent_trade_dates(n_days: int = 10) -> list[str]:

@@ -1,0 +1,52 @@
+{
+  "frozen_at_utc": "2026-12-03T16:10:43.456720+00:00",
+  "vault_opened": false,
+  "hygiene_gates": 7,
+  "tuned_dof": 14,
+  "entry_params": {
+    "alt_pos_hi": 0.65,
+    "alt_ret10_hi": 0.1,
+    "head_lo": 0.2,
+    "seal_hi": 0.22,
+    "div_seal_hi": 0.07,
+    "rfmv_hi": 2.2,
+    "plate_sz_hi": 8.0,
+    "trend_open_lo": 0.015,
+    "trend_open_hi": 0.065,
+    "div_open_lo": -0.05,
+    "div_open_hi": 0.005,
+    "thr_s1": 2.95,
+    "thr_div": 2.5,
+    "thr_high": 2.35
+  },
+  "scorecard_weights": {
+    "p_launch": 1,
+    "p_chip": 1,
+    "p_echelon": 1,
+    "p_guardrail": 1
+  },
+  "exit_mode": "DAILY_ZT_CHAIN_ONLY",
+  "dev_5m_coverage": 0.12,
+  "dev_paired_sell_audits": {
+    "E1_2to3_vwap1030": {
+      "passed_dev": false,
+      "n_changed": 1,
+      "reason": "n_changed < 5"
+    },
+    "E2_thick1345_vwap": {
+      "passed_dev": false,
+      "n_changed": 10,
+      "delta_all_pp": -0.012,
+      "delta_ex1_pp": -0.054,
+      "delta_is_pp": 0.087,
+      "delta_val_pp": -0.231,
+      "changed_win_rate": 0.5,
+      "q05_shift_pp": 0.0
+    },
+    "E3_zt_rebreak_vwap": {
+      "passed_dev": false,
+      "n_changed": 3,
+      "reason": "n_changed < 5"
+    }
+  }
+}

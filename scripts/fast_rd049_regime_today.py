@@ -80,7 +80,8 @@ def _load_st_set() -> set[str]:
     p = f"{DATA_DIR}/st_universe.json"
     if not os.path.exists(p):
         return set()
-    d = json.load(open(p, encoding="utf-8"))
+    with open(p, encoding="utf-8") as f:
+        d = json.load(f)
     codes = d.get("codes", d) if isinstance(d, dict) else d
     return {str(x)[-6:].zfill(6) for x in codes}
 
@@ -157,7 +158,8 @@ def fetch_index_series_fast(allow_net: bool = True) -> dict[str, dict[str, float
     # 1. Seed from local cache or RD049 parquet
     if os.path.exists(IDX_CACHE_JSON):
         try:
-            old = json.load(open(IDX_CACHE_JSON, encoding="utf-8"))
+            with open(IDX_CACHE_JSON, encoding="utf-8") as f:
+                old = json.load(f)
             for s in secids:
                 if isinstance(old.get(s), dict):
                     series[s].update({str(k)[:10]: float(v) for k, v in old[s].items()})
@@ -181,9 +183,15 @@ def fetch_index_series_fast(allow_net: bool = True) -> dict[str, dict[str, float
             f_kl = {s: ex.submit(_fetch_tencent_kline_one, s, 90) for s in secids}
             f_lv = ex.submit(_fetch_tencent_idx_live)
             for s, fut in f_kl.items():
-                for dt_s, cl_v in fut.result():
-                    series[s][dt_s] = cl_v
-            lv = f_lv.result()
+                try:
+                    for dt_s, cl_v in fut.result(timeout=3.5):
+                        series[s][dt_s] = cl_v
+                except Exception:
+                    pass
+            try:
+                lv = f_lv.result(timeout=3.5)
+            except Exception:
+                lv = {}
             now_hm = int(datetime.datetime.now().strftime("%H%M"))
             today_s = datetime.date.today().isoformat()
             for s, (q_dt, q_hm, cl_v) in lv.items():
@@ -195,13 +203,18 @@ def fetch_index_series_fast(allow_net: bool = True) -> dict[str, dict[str, float
             s: {k: series[s][k] for k in sorted(series[s].keys())[-180:]}
             for s in secids
         }
+        import threading as _th
+        tmp = f"{IDX_CACHE_JSON}.tmp.{os.getpid()}.{_th.get_ident()}"
         try:
-            tmp = IDX_CACHE_JSON + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(trimmed, f, ensure_ascii=False)
             os.replace(tmp, IDX_CACHE_JSON)
         except Exception:
-            pass
+            try:
+                if os.path.exists(tmp):
+                    os.unlink(tmp)
+            except Exception:
+                pass
         return trimmed
 
     return {s: {k: series[s][k] for k in sorted(series[s].keys())} for s in secids}
@@ -261,49 +274,85 @@ def compute_micro_t1_from_adaily(
                 parts.append(dp)
 
     df = pd.concat(parts, ignore_index=True)
-    df["dt"] = df["date"].dt.strftime("%Y-%m-%d")
-    df["c6"] = df["ticker"].astype(str).str[:6]
-    suf = df["ticker"].astype(str).str[-3:]
-    valid_u = df["c6"].str.startswith(("00", "60", "30", "688", "689")) & suf.isin([".SH", ".SZ"])
-    df = df[valid_u & (df["close"] > 0) & (df["adj_close"] > 0)].copy()
-    df = df.sort_values(["ticker", "dt"]).drop_duplicates(["ticker", "dt"], keep="first").reset_index(drop=True)
+    # Fast unique-date / unique-ticker filtering (bit-for-bit identical to strftime + string slice)
+    u_dates = df["date"].unique()
+    dt_map = {d: pd.Timestamp(d).strftime("%Y-%m-%d") for d in u_dates}
+    u_tkrs = df["ticker"].unique()
+    valid_tkrs = {
+        t: str(t)[:6]
+        for t in u_tkrs
+        if str(t)[:6].startswith(("00", "60", "30", "688", "689")) and str(t)[-3:] in (".SH", ".SZ")
+    }
+    cls_raw = df["close"].to_numpy(dtype=np.float64, copy=False)
+    adj_raw = df["adj_close"].to_numpy(dtype=np.float64, copy=False)
+    valid_u = df["ticker"].isin(valid_tkrs).to_numpy() & (cls_raw > 0) & (adj_raw > 0)
+    df = df.loc[valid_u].copy()
+    df["dt"] = df["date"].map(dt_map)
+    df["c6"] = df["ticker"].map(valid_tkrs)
+    df = df.sort_values(["ticker", "date"]).drop_duplicates(["ticker", "date"], keep="first").reset_index(drop=True)
 
-    g = df.groupby("ticker", sort=False)
-    prev_adj = g["adj_close"].shift(1)
-    prev_close_raw = prev_adj * (df["close"] / df["adj_close"])
-    prev_vol = g["volume"].shift(1).fillna(0.0)
-    df["ret_dec"] = df["adj_close"] / prev_adj - 1.0
-    df["ret_1d"] = df["ret_dec"] * 100.0
-    df["open_pct"] = (df["open"] / prev_close_raw - 1.0) * 100.0
+    n_rows = len(df)
+    tkr_v = df["ticker"].to_numpy()
+    c6_v = df["c6"].to_numpy()
+    dt_v = df["dt"].to_numpy()
+    opn_v = df["open"].to_numpy(dtype=np.float64, copy=False)
+    hi_v = df["high"].to_numpy(dtype=np.float64, copy=False)
+    lo_v = df["low"].to_numpy(dtype=np.float64, copy=False)
+    cls_v = df["close"].to_numpy(dtype=np.float64, copy=False)
+    adj_v = df["adj_close"].to_numpy(dtype=np.float64, copy=False)
+    vol_raw_v = df["volume"].to_numpy(dtype=np.float64, copy=False)
+    vol_clean_v = np.nan_to_num(vol_raw_v, nan=0.0)
+
+    same1 = np.zeros(n_rows, dtype=bool)
+    same2 = np.zeros(n_rows, dtype=bool)
+    if n_rows > 1:
+        same1[1:] = (tkr_v[1:] == tkr_v[:-1])
+    if n_rows > 2:
+        same2[2:] = (tkr_v[2:] == tkr_v[:-2])
+
+    prev_adj = np.full(n_rows, np.nan, dtype=np.float64)
+    if n_rows > 1:
+        prev_adj[1:] = np.where(same1[1:], adj_v[:-1], np.nan)
+    prev_close_raw = prev_adj * (cls_v / adj_v)
+    prev_vol = np.zeros(n_rows, dtype=np.float64)
+    if n_rows > 1:
+        prev_vol[1:] = np.where(same1[1:], vol_clean_v[:-1], 0.0)
+    ret_dec = adj_v / prev_adj - 1.0
+    open_pct = (opn_v / prev_close_raw - 1.0) * 100.0
+
+    df["ret_dec"] = ret_dec
+    df["ret_1d"] = ret_dec * 100.0
+    df["open_pct"] = open_pct
 
     if pit_tl:
-        c6_v = df["c6"].to_numpy()
-        dt_v = df["dt"].to_numpy()
-        st_arr = np.zeros(len(df), dtype=bool)
-        for i in range(len(df)):
-            st_arr[i] = _is_pit_st(pit_tl, c6_v[i], dt_v[i], st_set)
-        is_st = pd.Series(st_arr, index=df.index)
+        st_arr = df["c6"].isin(st_set).to_numpy(dtype=bool, copy=True)
+        for idx_i in np.flatnonzero(st_arr):
+            st_arr[idx_i] = _is_pit_st(pit_tl, c6_v[idx_i], dt_v[idx_i], st_set)
     else:
-        is_st = df["c6"].isin(st_set)
+        st_arr = df["c6"].isin(st_set).to_numpy(dtype=bool)
 
-    is20 = df["c6"].str.startswith(("30", "688", "689"))
-    lim = np.where(is20, 0.20, np.where(is_st & (df["dt"] < "2026-07-06"), 0.05, 0.10))
+    is20_tkrs = {t for t, c6 in valid_tkrs.items() if c6.startswith(("30", "688", "689"))}
+    is20 = df["ticker"].isin(is20_tkrs).to_numpy(dtype=bool)
+    lim = np.where(is20, 0.20, np.where(st_arr & (dt_v < "2026-07-06"), 0.05, 0.10))
     zt_px = np.round(prev_close_raw * (1.0 + lim), 2)
     dt_px = np.round(prev_close_raw * (1.0 - lim), 2)
-    r_th = np.where(is20, 0.195, 0.095)
-    abn = df["ret_dec"].abs() > np.where(is20, 0.22, 0.12)
-    vp = prev_close_raw.notna() & (prev_close_raw > 0) & (df["volume"].fillna(0.0) > 0)
+    vp = np.isfinite(prev_close_raw) & (prev_close_raw > 0) & (vol_clean_v > 0)
 
-    raw_zt = vp & (~is_st) & (df["close"] >= zt_px - 1e-4) & (df["close"] >= df["high"] - 1e-4)
-    raw_hit = vp & (~is_st) & (df["high"] >= zt_px - 1e-4)
-    raw_dt = vp & (~is_st) & (df["close"] <= dt_px + 1e-4) & (df["close"] <= df["low"] + 1e-4)
+    raw_zt = vp & (~st_arr) & (cls_v >= zt_px - 1e-4) & (cls_v >= hi_v - 1e-4)
+    raw_hit = vp & (~st_arr) & (hi_v >= zt_px - 1e-4)
+    raw_dt = vp & (~st_arr) & (cls_v <= dt_px + 1e-4) & (cls_v <= lo_v + 1e-4)
 
     # list_age > 20 guard matching step1_build_3layer_cycles_pit.py
-    bar_rank = g.cumcount() + 1
+    bar_rank = np.empty(n_rows, dtype=np.int32)
+    if n_rows > 0:
+        b_starts = np.flatnonzero(~same1)
+        pos_idx = np.arange(n_rows, dtype=np.int32)
+        grp_start_for_row = np.repeat(b_starts, np.diff(np.append(b_starts, n_rows)))
+        bar_rank = pos_idx - grp_start_for_row + 1
     short_mask = (raw_hit | raw_dt) & (bar_rank <= 20)
-    age_ok = np.ones(len(df), dtype=bool)
+    age_ok = np.ones(n_rows, dtype=bool)
     if short_mask.any():
-        short_tkrs = sorted(df.loc[short_mask, "ticker"].unique().tolist())
+        short_tkrs = sorted(np.unique(tkr_v[short_mask]).tolist())
         hist_cnt = (
             ds.dataset(f"{DATA_DIR}/cn_hk_price_db/a_daily.parquet", format="parquet")
             .scanner(columns=["date", "ticker"], filter=(ds.field("ticker").isin(short_tkrs)) & (ds.field("date") < ds.scalar(start_d)))
@@ -311,8 +360,8 @@ def compute_micro_t1_from_adaily(
             .to_pandas()
         )
         pre_cnt = hist_cnt.groupby("ticker").size().to_dict() if not hist_cnt.empty else {}
-        true_age = bar_rank + df["ticker"].map(pre_cnt).fillna(0).astype(int)
-        age_ok = (true_age > 20).to_numpy()
+        true_age = bar_rank + df["ticker"].map(pre_cnt).fillna(0).to_numpy(dtype=np.int32)
+        age_ok = true_age > 20
         raw_zt &= age_ok
         raw_hit &= age_ok
         raw_dt &= age_ok
@@ -320,75 +369,83 @@ def compute_micro_t1_from_adaily(
     df["is_zt"] = raw_zt
     df["hit_zt"] = raw_hit
     df["is_dt"] = raw_dt
-    df["is_st"] = is_st
-    df["is_20cm"] = is20 & (~is_st)
+    df["is_st"] = st_arr
+    df["is_20cm"] = is20 & (~st_arr)
     df["age_ok"] = age_ok
 
-    tkr_v = df["ticker"].to_numpy()
-    zt_v = df["is_zt"].to_numpy()
-    stk = np.zeros(len(df), dtype=np.int16)
-    cur = 0
-    pt = ""
-    for i in range(len(df)):
-        tk = tkr_v[i]
-        if tk != pt:
-            cur = 0
-            pt = tk
-        cur = (cur + 1) if zt_v[i] else 0
-        stk[i] = cur
+    if n_rows > 0:
+        pos_i = np.arange(n_rows, dtype=np.int32)
+        reset_val = np.where(~raw_zt, pos_i, np.where(~same1, pos_i - 1, -1))
+        last_base = np.maximum.accumulate(reset_val)
+        stk = np.where(raw_zt, pos_i - last_base, 0).astype(np.int16)
+    else:
+        stk = np.zeros(0, dtype=np.int16)
     df["streak"] = stk
 
-    g2 = df.groupby("ticker", sort=False)
-    df["prev_zt"] = g2["is_zt"].shift(1, fill_value=False).astype(bool)
-    df["prev_streak"] = g2["streak"].shift(1).fillna(0).astype(np.int16)
-    df["streak_m2"] = g2["streak"].shift(2).fillna(0).astype(np.int16)
-    df["st_m1"] = g2["is_st"].shift(1, fill_value=False).astype(bool)
-    df["pvol"] = prev_vol
+    prev_zt = np.zeros(n_rows, dtype=bool)
+    prev_streak = np.zeros(n_rows, dtype=np.int16)
+    st_m1 = np.zeros(n_rows, dtype=bool)
+    if n_rows > 1:
+        prev_zt[1:] = same1[1:] & raw_zt[:-1]
+        prev_streak[1:] = np.where(same1[1:], stk[:-1], 0)
+        st_m1[1:] = same1[1:] & st_arr[:-1]
+    streak_m2 = np.zeros(n_rows, dtype=np.int16)
+    if n_rows > 2:
+        streak_m2[2:] = np.where(same2[2:], stk[:-2], 0)
 
-    dts = sorted(df["dt"].unique())
+    dts = sorted(dt_map.values())
     dts_le = [d for d in dts if d <= sig_date]
     t1_dt = dts_le[-1] if dts_le else sig_date
     prev_t1_dt = dts_le[-2] if len(dts_le) >= 2 else None
 
-    nonst = df[(~df["is_st"]) & (df["volume"] > 0) & df["age_ok"]].copy()
-    sub_t1 = nonst[nonst["dt"] == t1_dt]
-    zt_cnt = int(sub_t1["is_zt"].sum())
-    hit_cnt = int(sub_t1["hit_zt"].sum())
-    zt20_cnt = int((sub_t1["is_zt"] & sub_t1["is_20cm"]).sum())
+    nonst_mask = (~st_arr) & (vol_raw_v > 0) & age_ok
+    m_t1 = nonst_mask & (dt_v == t1_dt)
+    zt_cnt = int(raw_zt[m_t1].sum())
+    hit_cnt = int(raw_hit[m_t1].sum())
+    is_20_nonst = is20 & (~st_arr)
+    zt20_cnt = int((raw_zt[m_t1] & is_20_nonst[m_t1]).sum())
     zt10_cnt = zt_cnt - zt20_cnt
-    dt_cnt = int(sub_t1["is_dt"].sum())
-    dt20_cnt = int((sub_t1["is_dt"] & sub_t1["is_20cm"]).sum())
+    dt_cnt = int(raw_dt[m_t1].sum())
+    dt20_cnt = int((raw_dt[m_t1] & is_20_nonst[m_t1]).sum())
     dt10_cnt = dt_cnt - dt20_cnt
     zb_rate = float((hit_cnt - zt_cnt) / hit_cnt * 100.0) if hit_cnt > 0 else np.nan
 
-    hb2_t1 = sub_t1[sub_t1["prev_streak"] >= 2]
-    hb2_promo = float(hb2_t1["is_zt"].mean()) if len(hb2_t1) > 0 else np.nan
+    m_hb2 = m_t1 & (prev_streak >= 2)
+    hb2_cnt = int(m_hb2.sum())
+    hb2_promo = float(raw_zt[m_hb2].mean()) if hb2_cnt > 0 else np.nan
 
     # L1_duanban_damian_t1: step1_build_3layer_cycles_pit.py line 376
     trad_t1 = (
-        (~df["is_st"]) & (~df["st_m1"]) & (df["dt"] == t1_dt)
-        & (df["volume"] > 0) & (df["pvol"] > 0) & df["age_ok"]
-        & df["ret_dec"].notna() & (df["ret_dec"].abs() <= 0.22)
+        (~st_arr) & (~st_m1) & (dt_v == t1_dt)
+        & (vol_raw_v > 0) & (prev_vol > 0) & age_ok
+        & np.isfinite(ret_dec) & (np.abs(ret_dec) <= 0.22)
+        & (streak_m2 >= 1) & (~prev_zt)
     )
-    db_df = df[trad_t1 & (df["streak_m2"] >= 1) & (~df["prev_zt"])]
-    db_damian = float((db_df["ret_dec"] <= -0.05).mean() * 100.0) if len(db_df) > 0 else 0.0
+    db_rets = ret_dec[trad_t1]
+    db_damian = float((db_rets <= -0.05).mean() * 100.0) if len(db_rets) > 0 else 0.0
 
     # pb_hb2_fail_open_t1: mean open_pct on t1_dt of prev_t1_dt's failed hb2
     pb_open = np.nan
     if prev_t1_dt is not None:
-        fail_codes = set(
-            nonst[(nonst["dt"] == prev_t1_dt) & (nonst["prev_streak"] >= 2) & (~nonst["is_zt"])]["c6"].tolist()
-        )
-        if fail_codes:
-            nxt_rows = sub_t1[sub_t1["c6"].isin(fail_codes) & sub_t1["open_pct"].notna()]
-            if len(nxt_rows) > 0:
-                pb_open = float(nxt_rows["open_pct"].mean())
+        fail_mask = nonst_mask & (dt_v == prev_t1_dt) & (prev_streak >= 2) & (~raw_zt)
+        if fail_mask.any():
+            fail_codes = set(c6_v[fail_mask].tolist())
+            m_nxt = m_t1 & np.isin(c6_v, list(fail_codes)) & np.isfinite(open_pct)
+            if m_nxt.any():
+                pb_open = float(open_pct[m_nxt].mean())
 
     # alla_med_r5_t1: 5d compounded daily median of non-ST stocks
     last5_dts = dts_le[-5:]
     med_r5 = np.nan
     if len(last5_dts) >= 5:
-        med_s = nonst[nonst["dt"].isin(last5_dts)].groupby("dt")["ret_dec"].median().reindex(last5_dts).fillna(0.0)
+        m_last5 = nonst_mask & np.isin(dt_v, last5_dts)
+        med_s = (
+            pd.DataFrame({"dt": dt_v[m_last5], "ret_dec": ret_dec[m_last5]})
+            .groupby("dt")["ret_dec"]
+            .median()
+            .reindex(last5_dts)
+            .fillna(0.0)
+        )
         med_r5 = float((np.prod(1.0 + med_s.to_numpy(float)) - 1.0) * 100.0)
 
     return {
@@ -402,7 +459,7 @@ def compute_micro_t1_from_adaily(
         "hit_zt_cnt_t1": float(hit_cnt),
         "zb_rate_t1": zb_rate,
         "hb2_promo_t1": hb2_promo,
-        "hb2_cnt_t1": int(len(hb2_t1)),
+        "hb2_cnt_t1": hb2_cnt,
         "L1_duanban_damian_t1": db_damian,
         "pb_hb2_fail_open_t1": pb_open,
         "alla_med_r5_t1": med_r5,
@@ -486,34 +543,43 @@ def compute_rd049_regime(
 ) -> dict[str, Any]:
     """Unified RD049 regime snapshot entry point (runtime < 1.5s)."""
     t0 = time.time()
-    series = fetch_index_series_fast(allow_net=allow_net)
-    hs_dts = sorted(series.get("sh000300", {}).keys())
-
-    # Get a_daily max date quickly from parquet metadata
-    ad_tbl = ds.dataset(f"{DATA_DIR}/cn_hk_price_db/a_daily.parquet", format="parquet").scanner(
-        columns=["date"], filter=ds.field("date") >= pd.Timestamp("2026-11-01")
-    ).to_table().to_pandas()
-    ad_dts = sorted(ad_tbl["date"].dt.strftime("%Y-%m-%d").unique().tolist())
-
-    if buy_date:
-        cand_le = [d for d in ad_dts if d < buy_date]
-        sig_use = sig_date or (cand_le[-1] if cand_le else ad_dts[-1])
-        buy_use = buy_date
-    elif sig_date:
+    if sig_date and buy_date:
         sig_use = sig_date
-        nxt_idx = [d for d in hs_dts if d > sig_use]
-        buy_use = nxt_idx[0] if nxt_idx else _next_weekday(sig_use)
+        buy_use = buy_date
+        with ThreadPoolExecutor(max_workers=2) as ex:
+            fut_s = ex.submit(fetch_index_series_fast, allow_net)
+            micro_f = compute_micro_t1_from_adaily(sig_use)
+            series = fut_s.result()
     else:
-        now = datetime.datetime.now()
-        today_s = now.strftime("%Y-%m-%d")
-        hm = now.hour * 100 + now.minute
-        cutoff_d = today_s if (now.weekday() >= 5 or hm >= 1500) else (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
-        closed_ad = [d for d in ad_dts if d <= cutoff_d]
-        sig_use = closed_ad[-1] if closed_ad else ad_dts[-1]
-        buy_use = today_s if (now.weekday() < 5 and hm < 1500) else _next_weekday(sig_use)
+        with ThreadPoolExecutor(max_workers=2) as ex:
+            fut_s = ex.submit(fetch_index_series_fast, allow_net)
+            ad_tbl = ds.dataset(f"{DATA_DIR}/cn_hk_price_db/a_daily.parquet", format="parquet").scanner(
+                columns=["date"], filter=ds.field("date") >= pd.Timestamp("2026-11-01")
+            ).to_table().to_pandas()
+            series = fut_s.result()
+        hs_dts = sorted(series.get("sh000300", {}).keys())
+        ad_dts = sorted(ad_tbl["date"].dt.strftime("%Y-%m-%d").unique().tolist())
+
+        if buy_date:
+            cand_le = [d for d in ad_dts if d < buy_date]
+            sig_use = sig_date or (cand_le[-1] if cand_le else ad_dts[-1])
+            buy_use = buy_date
+        elif sig_date:
+            sig_use = sig_date
+            nxt_idx = [d for d in hs_dts if d > sig_use]
+            buy_use = nxt_idx[0] if nxt_idx else _next_weekday(sig_use)
+        else:
+            now = datetime.datetime.now()
+            today_s = now.strftime("%Y-%m-%d")
+            hm = now.hour * 100 + now.minute
+            cutoff_d = today_s if (now.weekday() >= 5 or hm >= 1500) else (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
+            closed_ad = [d for d in ad_dts if d <= cutoff_d]
+            sig_use = closed_ad[-1] if closed_ad else ad_dts[-1]
+            buy_use = today_s if (now.weekday() < 5 and hm < 1500) else _next_weekday(sig_use)
+
+        micro_f = compute_micro_t1_from_adaily(sig_use)
 
     idx_f = compute_index_t1_row(series, sig_use)
-    micro_f = compute_micro_t1_from_adaily(sig_use)
     merged = {
         "sig_date": sig_use,
         "buy_date": buy_use,
@@ -524,15 +590,21 @@ def compute_rd049_regime(
     res = classify_rd049_light(merged)
     res["elapsed_sec"] = round(time.time() - t0, 3)
 
-    # Save lightweight today snapshot
+    # Save lightweight today snapshot atomically
     if not sig_date and not buy_date:
+        import threading as _th
+        tmp = f"{REG_TODAY_CACHE}.tmp.{os.getpid()}.{_th.get_ident()}"
         try:
-            tmp = REG_TODAY_CACHE + ".tmp"
+            clean_snap = {k: (None if isinstance(v, float) and not np.isfinite(v) else v) for k, v in res.items()}
             with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(res, f, ensure_ascii=False, indent=2)
+                json.dump(clean_snap, f, ensure_ascii=False, indent=2, allow_nan=False)
             os.replace(tmp, REG_TODAY_CACHE)
         except Exception:
-            pass
+            try:
+                if os.path.exists(tmp):
+                    os.unlink(tmp)
+            except Exception:
+                pass
     return res
 
 
@@ -551,7 +623,7 @@ def format_regime_card(res: dict[str, Any]) -> str:
         f"微观 Y={res['Y_score']:.1f} (高标晋级 {hp_str} / 断板大面 {res.get('L1_duanban_damian_t1',0):.1f}% / 高标断板次日开盘 {pb_str} / 炸板率 {res.get('zb_rate_t1',0):.1f}%)",
         f"全市场(含20cm非ST) T减1基准日 {sd_s}: 涨停 {int(res['zt_cnt_t1'])} 家 (10cm {int(res['mkt10_zt_cnt_t1'])} / 20cm {int(res['mkt20_zt_cnt_t1'])}) | 跌停 {int(res['dt_cnt_t1'])} 家 (10cm {int(res['dt10_cnt_t1'])} / 20cm {int(res['dt20_cnt_t1'])})",
     ]
-    return "\n".join(lines).replace("-", "负") if False else "\n".join(lines)
+    return "\n".join(lines)
 
 
 def _format_clean_card(res: dict[str, Any]) -> str:
@@ -583,7 +655,7 @@ def main() -> int:
     )
     if args.json_only:
         clean_res = {k: (None if isinstance(v, float) and not np.isfinite(v) else v) for k, v in res.items()}
-        print(json.dumps(clean_res, ensure_ascii=False, indent=2))
+        print(json.dumps(clean_res, ensure_ascii=False, indent=2, allow_nan=False))
     else:
         print(_format_clean_card(res))
     return 0

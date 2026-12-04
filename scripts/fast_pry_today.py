@@ -1,7 +1,7 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
 """
-fast_pry_today.py — 超跌橡皮筋撬板次日弱转强 V2.1 (满165分高严档, s_pry, 第3顺位, XF30_V21动态阶梯卖法) 实盘极速决策引擎
+[RETIRED 2026-12-03] fast_pry_today.py — 超跌撬板 V2.1 (s_pry) 已于 2026-12-03 永久退役（严禁用于实盘开仓，仅保留历史/只读函数兼容）
 五年零穿越验证基准 (XF30_V21, f3_pry):
   P165单仓: 16笔 / 胜率 87.50% / 净值 2.4400x / 回撤 19.15% / 25日等权 3.8110x
 V2.1 四步动态阶梯卖法 (买点/四道硬门/10项整数打分 100% 沿用 V1.0 不变):
@@ -516,6 +516,7 @@ def main():
     ap.add_argument("--date", type=str, default="")
     ap.add_argument("--recent", type=int, default=0)
     args = ap.parse_args()
+    print("[RETIRED 2026-12-03] 超跌撬板 (s_pry) 已永久退役，严禁用于实盘买点开仓（仅保留历史回测/只读核查兼容）。", file=sys.stderr)
     if args.date or args.recent > 0:
         df = pd.read_csv(LEDGER_CSV)
         sub = df[df["buy_date"] == args.date] if args.date else df.sort_values("buy_date").tail(args.recent)

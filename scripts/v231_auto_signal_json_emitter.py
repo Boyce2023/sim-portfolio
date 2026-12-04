@@ -1,7 +1,7 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
 """
-v231_auto_signal_json_emitter.py — Mac 端 09:25:02 纯 Python 自动信号发射器 (V23.2 -> V25 BigQMT)
+v231_auto_signal_json_emitter.py — Mac 端 09:25:02 纯 Python 自动信号发射器 (V25.0 统一口径 · 含V23.2卖点深化)
 ====================================================================================================
 职责：
   1. 跳过大模型思考，并发调用现役 fast_v22_shadow_today + fast_fangong_today（~2s），
@@ -28,6 +28,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import datetime
 import json
+import math
 from pathlib import Path
 import subprocess
 import sys
@@ -50,8 +51,15 @@ PROD_SIGNAL_PATH = BRIDGE_DIR / "daily_order_signal.json"
 TEST_SIGNAL_PATH = BRIDGE_DIR / "daily_order_signal_test.json"
 
 DEFAULT_ACCOUNT_ID = "18890995"
+DISPLAY_VERSION = "S4.0"
+SYSTEM_VERSION = "V25.0"
 SOURCE_VERSION = "V23.2_Full"
 SCHEMA_VERSION = "v25_daily_order_signal_v1"
+ACTIVE_BUY_STRATEGIES = (
+    "s_high", "s_4to5", "s_3to4", "s_2to3", "s_1to2", "s_fangong", "s_20cm_deepopen",
+)
+TIER0_STRATEGIES = ("duli_5b", "duli_20cm")
+RETIRED_BUY_STRATEGIES = frozenset({"s_pry", "pry", "s_fund"})
 
 STRAT_ID_MAP = {
     "1to2": "s_1to2",
@@ -61,6 +69,10 @@ STRAT_ID_MAP = {
     "high": "s_high",
     "pry": "s_pry",
     "20cm": "s_20cm",
+    "5ban": "s_5ban",
+    "duli_5b": "s_5ban",
+    "s_duli_5b": "s_5ban",
+    "duli5b": "s_5ban",
     "fangong": "s_fangong",
     "s_1to2": "s_1to2",
     "s_2to3": "s_2to3",
@@ -78,11 +90,23 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 import fast_v22_shadow_today as v22  # noqa: E402
+import fast_shadow_4piece_today as sh21  # noqa: E402
 import fast_fangong_today as ffg    # noqa: E402
 import fast_4to5_today as f45       # noqa: E402
 import render_v24_param_block       # noqa: E402
 
 assert "yfinance" not in sys.modules, "D12 VIOLATION after imports!"
+
+
+def _safe_run_dual_core_5b() -> tuple[dict | None, str]:
+    """Fail-closed wrapper for dual_core_temp_radar Core-1 (独立五板); radar failure never crashes SELL emission."""
+    try:
+        import dual_core_temp_radar as dctr
+        if hasattr(dctr, "run_core1_5board"):
+            return dctr.run_core1_5board(), ""
+        return dctr.run_radar(), ""
+    except Exception as exc:
+        return None, f"{type(exc).__name__}:{exc}"
 
 
 def now_cst() -> datetime.datetime:
@@ -119,11 +143,18 @@ def atomic_write_json(path: Path, payload: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + f".tmp.{os.getpid()}")
     data = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
-    with open(tmp, "w", encoding="utf-8") as f:
-        f.write(data)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, path)
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except Exception:
+                pass
 
 
 def default_buy_params() -> dict:
@@ -286,27 +317,29 @@ def _compute_3to4_risk7_safe(c6: str, trade_date: str, buy_date: str = "") -> tu
         row_prev = sub_c.iloc[-1]
         hits = []
 
-        # f1: 主概念动态 Elo >= 135 (from local caches if aligned)
+        # f1: 主概念动态 Elo >= 135 (strictly date-aligned with d_prev)
         f1 = False
         try:
             if CACHE_1TO2_PATH.exists():
                 c1 = json.loads(CACHE_1TO2_PATH.read_text(encoding="utf-8"))
-                tb_map = {tb["plate"]: float(tb["elo"]) for tb in (c1.get("theme_board") or []) if tb.get("plate") and tb.get("elo") is not None}
-                plate_nm = ""
-                if CACHE_3TO4_PATH.exists():
-                    c3 = json.loads(CACHE_3TO4_PATH.read_text(encoding="utf-8"))
-                    for cand in (c3.get("candidates") or []):
-                        if str(cand.get("code", "")).zfill(6) == c6:
-                            plate_nm = str(cand.get("plate") or "")
-                            break
-                if plate_nm and tb_map.get(plate_nm, 100.0) >= 135.0:
-                    f1 = True
+                if str(c1.get("d1_date") or "") == d_prev:
+                    tb_map = {tb["plate"]: float(tb["elo"]) for tb in (c1.get("theme_board") or []) if tb.get("plate") and tb.get("elo") is not None}
+                    plate_nm = ""
+                    if CACHE_3TO4_PATH.exists():
+                        c3 = json.loads(CACHE_3TO4_PATH.read_text(encoding="utf-8"))
+                        if str(c3.get("d3_date") or "") == d_prev:
+                            for cand in (c3.get("candidates") or []):
+                                if str(cand.get("code", "")).zfill(6) == c6:
+                                    plate_nm = str(cand.get("plate") or "")
+                                    break
+                    if plate_nm and tb_map.get(plate_nm, 100.0) >= 135.0:
+                        f1 = True
         except Exception:
             pass
         if f1:
             hits.append("f1_elo")
 
-        # f2 & f4: 龙虎榜机构卖出>2000万 / 一日游买入
+        # f2 & f4: 龙虎榜机构卖出>2000万 / 一日游买入 (aligned with fast_3to4_today RE_DAY_SURF_V41 & TRADE_ID dedup)
         f2, f4 = False, False
         try:
             inst_net_yi = row_prev.get("lhb_inst_net_yi")
@@ -316,19 +349,58 @@ def _compute_3to4_risk7_safe(c6: str, trade_date: str, buy_date: str = "") -> tu
             lhb_sell_p = SIM_DIR / "backtest/2026-10-20-lhasa/lhb_sell.parquet"
             if lhb_buy_p.exists() and lhb_sell_p.exists():
                 import re
-                re_surf = re.compile(r"拉萨|东方财富证券.*(?:昌都|山南|拉萨)|华鑫证券.*上海分公司|中国国际金融.*上海分公司|中金.*上海分公司|高盛|瑞银|摩根大通")
-                b_df = pd.read_parquet(lhb_buy_p, columns=["TRADE_DATE", "SECURITY_CODE", "OPERATEDEPT_NAME", "BUY", "SELL"])
-                s_df = pd.read_parquet(lhb_sell_p, columns=["TRADE_DATE", "SECURITY_CODE", "OPERATEDEPT_NAME", "BUY", "SELL"])
-                b_sub = b_df[(b_df["TRADE_DATE"].astype(str).str[:10] == d_prev) & (b_df["SECURITY_CODE"].astype(str).str[:6].str.zfill(6) == c6)]
-                s_sub = s_df[(s_df["TRADE_DATE"].astype(str).str[:10] == d_prev) & (s_df["SECURITY_CODE"].astype(str).str[:6].str.zfill(6) == c6)]
-                all_lhb = pd.concat([b_sub, s_sub], ignore_index=True).drop_duplicates(subset=["OPERATEDEPT_NAME", "BUY", "SELL"])
-                if not all_lhb.empty:
-                    inst_rows = all_lhb[all_lhb["OPERATEDEPT_NAME"].astype(str).str.contains("机构专用", na=False)]
-                    inst_sell = float(pd.to_numeric(inst_rows["SELL"], errors="coerce").fillna(0.0).sum())
-                    inst_buy = float(pd.to_numeric(inst_rows["BUY"], errors="coerce").fillna(0.0).sum())
+                import pyarrow.dataset as ds
+                from collections import Counter, defaultdict
+                re_surf = re.compile(
+                    r"(?:杭州上塘路|宜昌沿江大道|宜昌珍珠路|国泰.*宜昌|佛山绿景路|佛山季华六路|佛山季华五路|"
+                    r"佛山.*路|江阴.*营业部|东吴证券.*苏州|华泰证券.*苏州|国盛.*苏南|苏南分公司|开源.*西安西大街)"
+                )
+                re_cat_exp = re.compile(r"(?:10个交易日|30个交易日|严重异常)")
+                cat_names = {"自然人", "中小投资者", "其他自然人", "机构投资者", "深股通投资者", "沪股通投资者", "机构", "沪股通", "深股通", "投资者分类"}
+                lhb_cols = ["TRADE_DATE", "SECURITY_CODE", "OPERATEDEPT_NAME", "BUY", "SELL", "EXPLANATION", "TRADE_ID"]
+                flt_lhb = (ds.field("TRADE_DATE") >= d_prev) & (ds.field("TRADE_DATE") <= f"{d_prev} 99") & (ds.field("SECURITY_CODE") == c6)
+                b_df = ds.dataset(lhb_buy_p, format="parquet").scanner(columns=lhb_cols, filter=flt_lhb).to_table().to_pandas()
+                s_df = ds.dataset(lhb_sell_p, format="parquet").scanner(columns=lhb_cols, filter=flt_lhb).to_table().to_pandas()
+                b_by_tid, meta_tid, buy_counter = defaultdict(list), {}, Counter()
+                for r in b_df.itertuples(index=False):
+                    exp_s, dept_s = str(r.EXPLANATION or ""), str(r.OPERATEDEPT_NAME or "").strip()
+                    if re_cat_exp.search(exp_s) or dept_s in cat_names:
+                        continue
+                    tid_s = str(r.TRADE_ID or "")
+                    bf, sf = float(r.BUY or 0.0), float(r.SELL or 0.0)
+                    buy_counter[(tid_s, dept_s, round(bf, 2), round(sf, 2))] += 1
+                    b_by_tid[tid_s].append((dept_s, bf, sf))
+                    cur = meta_tid.get(tid_s)
+                    if cur is None:
+                        meta_tid[tid_s] = ["连续" in exp_s, bf + sf]
+                    else:
+                        cur[1] += bf + sf
+                merged_tid = defaultdict(list, {k: list(v) for k, v in b_by_tid.items()})
+                for r in s_df.itertuples(index=False):
+                    exp_s, dept_s = str(r.EXPLANATION or ""), str(r.OPERATEDEPT_NAME or "").strip()
+                    if re_cat_exp.search(exp_s) or dept_s in cat_names:
+                        continue
+                    tid_s = str(r.TRADE_ID or "")
+                    bf, sf = float(r.BUY or 0.0), float(r.SELL or 0.0)
+                    key = (tid_s, dept_s, round(bf, 2), round(sf, 2))
+                    if buy_counter[key] > 0:
+                        buy_counter[key] -= 1
+                        continue
+                    merged_tid[tid_s].append((dept_s, bf, sf))
+                    cur = meta_tid.get(tid_s)
+                    if cur is None:
+                        meta_tid[tid_s] = ["连续" in exp_s, bf + sf]
+                    else:
+                        cur[1] += bf + sf
+                if meta_tid:
+                    best_tid = min(meta_tid.items(), key=lambda kv: (1 if kv[1][0] else 0, -kv[1][1], kv[0]))[0]
+                    chosen = merged_tid[best_tid]
+                    b_only = b_by_tid.get(best_tid, [])
+                    inst_sell = sum(s for nm, _, s in chosen if "机构专用" in nm)
+                    inst_buy = sum(b for nm, b, _ in chosen if "机构专用" in nm)
                     if inst_sell > 2e7 or (inst_sell - inst_buy) > 2e7:
                         f2 = True
-                    b_seats = all_lhb[pd.to_numeric(all_lhb["BUY"], errors="coerce").fillna(0.0) > 0]["OPERATEDEPT_NAME"].astype(str)
+                    b_seats = [nm for nm, b, _ in (b_only or chosen) if b > 0]
                     if any(re_surf.search(nm) for nm in b_seats):
                         f4 = True
         except Exception:
@@ -340,9 +412,10 @@ def _compute_3to4_risk7_safe(c6: str, trade_date: str, buy_date: str = "") -> tu
 
         # f3: 昨成交额 > 5日均量 3.5 倍
         f3 = False
-        if len(sub_c) >= 3:
-            amt_prev = float(row_prev["amt_yi"] or 0.0)
-            ma5_amt = float(sub_c.iloc[-6:-1]["amt_yi"].mean() or 0.0)
+        if len(sub_c) >= 3 and pd.notna(row_prev["amt_yi"]):
+            amt_prev = float(row_prev["amt_yi"])
+            ma5_raw = sub_c.iloc[-6:-1]["amt_yi"].mean()
+            ma5_amt = float(ma5_raw) if pd.notna(ma5_raw) else 0.0
             if ma5_amt > 0.0 and amt_prev / ma5_amt > 3.5:
                 f3 = True
         if f3:
@@ -448,9 +521,17 @@ def _coerce_sell_field(key: str, val):
             return val.strip().lower() in ("1", "true", "yes", "y", "on")
         return bool(val)
     if key in V232_SELL_INT_KEYS:
+        if isinstance(val, bool):
+            raise ValueError(f"{key} expects int, got bool")
         return int(val)
     if key in V232_SELL_FLOAT_KEYS:
-        return float(val)
+        import math
+        if isinstance(val, bool):
+            raise ValueError(f"{key} expects float, got bool")
+        fv = float(val)
+        if not math.isfinite(fv):
+            raise ValueError(f"{key} non-finite float")
+        return fv
     return val
 
 
@@ -573,6 +654,8 @@ def build_sell_params(
             buy_date = str(src.get("buy_date") or raw_plan.get("buy_date") or "").strip()
             for k in list(sell.keys()):
                 if k in src and src[k] is not None:
+                    if isinstance(src[k], str) and not src[k].strip():
+                        continue
                     sell[k] = _coerce_sell_field(k, src[k])
                     explicit_keys.add(k)
             if sell["SELL_CODE"]:
@@ -592,8 +675,12 @@ def build_sell_params(
             has_target = bool(sell["SELL_CODE"]) or bool(sell["SELL_BASKET"])
             meta["has_sell_plan"] = has_target
             meta["sell_plan_source"] = str(sell_plan_path)
+            missing_sell_strat_note = (
+                "（未指定SELL_STRATEGY, 默认s_2to3）"
+                if (sell["SELL_CODE"] and "SELL_STRATEGY" not in explicit_keys) else ""
+            )
             meta["sell_plan_note"] = (
-                f"已加载明日卖点配置({sell['SELL_CODE'] or 'BASKET'})"
+                f"已加载明日卖点配置({sell['SELL_CODE'] or 'BASKET'}){missing_sell_strat_note}"
                 if has_target else "tomorrow_sell_plan.json 存在但无卖出标的"
             )
 
@@ -622,7 +709,15 @@ def build_sell_params(
     return sell, meta
 
 
-def build_buy_params(res_v22: dict, res_fg: dict, premarket: bool = False) -> tuple[dict, dict]:
+def build_buy_params(
+    res_v22: dict,
+    res_fg: dict,
+    premarket: bool = False,
+    res_dc: dict | None = None,
+    live_quotes: dict | None = None,
+    mock_open: dict[str, float] | None = None,
+    dc_err: str = "",
+) -> tuple[dict, dict]:
     buy = default_buy_params()
     pick_obj = res_v22.get("v22_pick_obj")
     cards = res_v22.get("top3_cards") or []
@@ -637,15 +732,146 @@ def build_buy_params(res_v22: dict, res_fg: dict, premarket: bool = False) -> tu
         "fangong_triggered": bool(res_fg.get("triggered")),
         "fangong_reason": str(res_fg.get("trigger_reason") or ""),
         "buy_guard_note": "",
+        "tier0_promoted": False,
+        "tier0_note": "",
     }
 
+    if dc_err:
+        pick_meta["tier0_note"] = f"零梯队雷达异常降级跳过({dc_err})"
+
+    # 零梯队 Tier-0 独立五板 (duli_5b -> s_5ban): 仅在 live 模式且开盘<=+5.5%非一字时压制七策略主仓; 独立20cm严格硬拦截禁自动买入
+    core1_obj = (res_dc or {}).get("core1_5board") or {}
+    c1_cands = core1_obj.get("candidates") or []
+    c1_act = [x for x in c1_cands if x.get("actionable")]
+    core2_obj = (res_dc or {}).get("core2_20cm_inst08") or {}
+    c2_act = [x for x in (core2_obj.get("candidates_ge_08") or []) if x.get("actionable")]
+    if c2_act:
+        pick_meta["tier0_duli20cm_blocked"] = [
+            {"code": str(x.get("code") or ""), "name": str(x.get("name") or "")}
+            for x in c2_act
+        ]
+    if c1_act:
+        pick_meta["tier0_duli5b_cands"] = [
+            {
+                "code": str(x.get("code") or "").zfill(6),
+                "name": str(x.get("name") or ""),
+                "mkt": str(x.get("mkt") or ""),
+                "streak": int(x.get("streak") or 0),
+                "cap_open_55": x.get("cap_open_55"),
+                "ref_95_line": x.get("ref_95_line"),
+            }
+            for x in c1_act
+        ]
+        dc_asof = str((res_dc or {}).get("asof_date") or "").strip()
+        sig_dt_v22 = str(res_v22.get("sig_date") or "").strip()
+        asof_ok = (not sig_dt_v22) or (dc_asof == sig_dt_v22)
+        if premarket:
+            pick_meta["tier0_note"] = f"盘前模式: 独立五板候选 {len(c1_act)} 只待09:25竞价确认"
+        elif not asof_ok:
+            pick_meta["tier0_note"] = f"Table1基准日滞后(dc={dc_asof} != sig={sig_dt_v22}), 跳过独立五板"
+        else:
+            q_5b = dict(live_quotes or {})
+            need_syms = []
+            for x in c1_act:
+                c6_x = str(x.get("code") or "").zfill(6)
+                pre_x = round(float(x.get("close") or 0.0), 2)
+                if mock_open and c6_x in mock_open and pre_x > 0.0:
+                    op_m = round(pre_x * (1.0 + float(mock_open[c6_x])), 2)
+                    zt_m = round(math.floor(pre_x * 1.10 * 100.0 + 0.5 + 1e-9) / 100.0, 2)
+                    q_5b[c6_x] = {
+                        "pre": pre_x, "open": op_m, "raw_open": op_m,
+                        "zt": zt_m, "is_yizi": bool(op_m >= zt_m - 0.005), "q_dt": "MOCK_LIVE",
+                    }
+                elif c6_x not in q_5b and live_quotes is None:
+                    need_syms.append(("sh" if c6_x.startswith("6") else "sz") + c6_x)
+            if need_syms:
+                try:
+                    q_5b.update(sh21.fetch_qq(need_syms))
+                except Exception as exc_q:
+                    pick_meta["tier0_note"] = f"独立五板实时行情拉取失败({type(exc_q).__name__})"
+            skip_reasons = []
+            for x in c1_act:
+                c6_x = str(x.get("code") or "").zfill(6)
+                rq = q_5b.get(c6_x) or {}
+                q_dt_x = str(rq.get("q_dt") or "")
+                fresh_ok = (q_dt_x == "MOCK_LIVE") or (not sig_dt_v22) or (q_dt_x > sig_dt_v22)
+                if not fresh_ok:
+                    skip_reasons.append(f"{c6_x}未到今日竞价(q_dt={q_dt_x or '无'})")
+                    continue
+                pre_c = round(float(rq.get("pre") or x.get("close") or 0.0), 2)
+                open_px = round(float(rq["raw_open"] if ("raw_open" in rq) else (rq.get("open") or 0.0)), 2)
+                zt_px = round(math.floor(pre_c * 1.10 * 100.0 + 0.5 + 1e-9) / 100.0, 2) if pre_c > 0.0 else 0.0
+                cap55 = round(float(x.get("cap_open_55") or (pre_c * 1.055 if pre_c > 0.0 else 0.0)), 2)
+                is_yizi = bool(rq.get("is_yizi", False)) or (zt_px > 0.0 and open_px >= zt_px - 0.005)
+                if pre_c <= 0.0 or open_px <= 0.0 or zt_px <= 0.0:
+                    skip_reasons.append(f"{c6_x}今开无效/停牌(open={open_px})")
+                    continue
+                if is_yizi:
+                    skip_reasons.append(f"{c6_x}一字涨停买不到(open={open_px:.2f})")
+                    continue
+                if open_px > cap55 + 1e-6:
+                    skip_reasons.append(f"{c6_x}高开>{cap55:.2f}(open={open_px:.2f})")
+                    continue
+                buy["BUY_MODE"] = "OPEN_DIRECT"
+                buy["BUY_STRATEGY"] = "s_5ban"
+                buy["BUY_CODE"] = to_qmt_code(c6_x)
+                buy["BUY_TRIGGER_PX"] = 0.0
+                buy["BUY_OPEN_REF_PX"] = open_px
+                buy["BUY_LIMIT_PX"] = zt_px
+                buy["BUY_CANCEL_HHMM"] = 0
+                pick_meta["strategy"] = "s_5ban"
+                pick_meta["score"] = int(x.get("streak") or 0)
+                pick_meta["tier"] = "tier0_duli_5b"
+                pick_meta["open_pct"] = round(open_px / pre_c - 1.0, 5)
+                pick_meta["prev_close"] = pre_c
+                pick_meta["tier0_promoted"] = True
+                pick_meta["tier0_ref_95_line"] = x.get("ref_95_line")
+                pick_meta["v22_pick"] = f"[零梯队]独立五板 {c6_x} {x.get('name', '')}({x.get('streak', 5)}板, 今开{open_px:.2f}<=上限{cap55:.2f})"
+                pick_meta["tier0_note"] = f"零梯队独立五板触发 {c6_x} open={open_px:.2f}<=上限{cap55:.2f}, 压制7策略主仓"
+                return buy, pick_meta
+            if skip_reasons and (not pick_meta["tier0_note"]):
+                pick_meta["tier0_note"] = "独立五板未触发(" + "; ".join(skip_reasons) + "), 退回7策略主仓"
+
+    def _norm_strat(raw_s: str) -> str:
+        rs = str(raw_s or "").strip()
+        if not rs:
+            return ""
+        return STRAT_ID_MAP.get(rs, rs if rs.startswith("s_") else f"s_{rs}")
+
     if pick_obj is not None:
-        c6 = str(pick_obj.get("code") or "").zfill(6)
-        card = next((c for c in cards if str(c.get("code") or "").zfill(6) == c6), None)
-        if card is None and cards:
-            card = cards[0]
-        raw_strat = str((card or pick_obj).get("strategy") or "")
-        strat_id = STRAT_ID_MAP.get(raw_strat, f"s_{raw_strat}")
+        raw_code_pick = str(pick_obj.get("code") or "").strip()
+        if not raw_code_pick:
+            pick_meta["buy_guard_note"] = "pick_obj 缺少有效股票代码, 安全置 BUY_MODE=NONE"
+            return buy, pick_meta
+        c6 = raw_code_pick.split(".")[0][-6:].zfill(6)
+        pick_strat = str(pick_obj.get("strategy") or "").strip()
+        pick_strat_norm = _norm_strat(pick_strat)
+        card = next(
+            (
+                c for c in cards
+                if str(c.get("code") or "").split(".")[0][-6:].zfill(6) == c6
+                and (not pick_strat or _norm_strat(str(c.get("strategy") or "")) == pick_strat_norm)
+            ),
+            None,
+        )
+        raw_strat = str((card or pick_obj).get("strategy") or "").strip()
+        strat_id = _norm_strat(raw_strat)
+        if strat_id in RETIRED_BUY_STRATEGIES or raw_strat in RETIRED_BUY_STRATEGIES:
+            pick_meta["strategy"] = strat_id
+            pick_meta["buy_guard_note"] = f"策略 {strat_id} 已永久退役，拒绝发射买入信号，安全置 BUY_MODE=NONE"
+            return buy, pick_meta
+        if raw_strat in ("duli_20cm", "s_duli_20cm", "duli20cm") or strat_id == "s_duli_20cm":
+            pick_meta["strategy"] = strat_id
+            pick_meta["buy_guard_note"] = f"Tier-0 {raw_strat} 暂未接入 v25 自动单票买单执行器, 安全置 BUY_MODE=NONE"
+            return buy, pick_meta
+        if strat_id == "s_fangong":
+            pick_meta["strategy"] = strat_id
+            pick_meta["buy_guard_note"] = "反攻 s_fangong 为等权篮子策略，禁止作为单票 pick_obj 发射 OPEN_DIRECT, 安全置 BUY_MODE=NONE"
+            return buy, pick_meta
+        if strat_id not in (set(ACTIVE_BUY_STRATEGIES) | {"s_5ban", "s_20cm"}):
+            pick_meta["strategy"] = strat_id
+            pick_meta["buy_guard_note"] = f"未知或未授权买入策略 {raw_strat or strat_id}, 安全置 BUY_MODE=NONE"
+            return buy, pick_meta
         qmt_code = to_qmt_code(c6)
         open_px = round(float((card or {}).get("open_px") or 0.0), 2)
         zt_px = round(float((card or {}).get("zt_px") or 0.0), 2)
@@ -691,7 +917,7 @@ def build_buy_params(res_v22: dict, res_fg: dict, premarket: bool = False) -> tu
             buy["BUY_CANCEL_HHMM"] = 0
         return buy, pick_meta
 
-    # 第 8 策略《反攻》空仓补位
+    # 第 7 策略《反攻》空仓补位
     fg_top3 = res_fg.get("top3") or []
     if (not premarket) and res_fg.get("triggered") and fg_top3:
         basket_codes = []
@@ -713,6 +939,9 @@ def build_buy_params(res_v22: dict, res_fg: dict, premarket: bool = False) -> tu
             pick_meta["strategy"] = "s_fangong"
             pick_meta["tier"] = "fangong_top3"
             pick_meta["score"] = fg_top3[0].get("int_score")
+        else:
+            pick_meta["strategy"] = "s_fangong"
+            pick_meta["buy_guard_note"] = "反攻篮子实时开盘/涨停参考价缺失, 安全置 BUY_MODE=NONE"
 
     return buy, pick_meta
 
@@ -817,16 +1046,21 @@ def emit_daily_signal(
                 k, v = pair.split("=", 1)
                 mock_map[k.strip().zfill(6)] = float(v.strip())
 
-    with ThreadPoolExecutor(max_workers=2) as ex:
+    with ThreadPoolExecutor(max_workers=3) as ex:
         fut_fg = ex.submit(ffg.evaluate_fangong_today, premarket=premarket, mock_open=(mock_map or None))
+        fut_dc = ex.submit(_safe_run_dual_core_5b)
         res_v22 = v22.run_v22_shadow(v22_args, return_details=True)
         res_fg = fut_fg.result()
+        res_dc, dc_err = fut_dc.result()
 
     snap = load_json_tolerant(snapshot_path)
     trade_date = str(trade_date_override or res_v22.get("date") or now_cst().strftime("%Y-%m-%d")).strip()
     gen_cst = str(generated_at_override or now_cst().strftime("%Y-%m-%d %H:%M:%S")).strip()
 
-    buy, pick_meta = build_buy_params(res_v22, res_fg, premarket=premarket)
+    buy, pick_meta = build_buy_params(
+        res_v22, res_fg, premarket=premarket,
+        res_dc=res_dc, mock_open=(mock_map or None), dc_err=dc_err,
+    )
     sell, sell_meta = build_sell_params(trade_date, sell_plan_path=sell_plan_path, snapshot=snap)
     buy_v232_ref = build_v232_buy_exit_ref(buy, trade_date)
     if buy_v232_ref is not None:
@@ -836,6 +1070,8 @@ def emit_daily_signal(
 
     payload = {
         "schema": SCHEMA_VERSION,
+        "display_version": DISPLAY_VERSION,
+        "system_version": SYSTEM_VERSION,
         "trade_date": trade_date,
         "sig_date": str(res_v22.get("sig_date") or ""),
         "generated_at_cst": gen_cst,
@@ -910,13 +1146,13 @@ def build_l24_overrides_from_payload(payload: dict, dry_run_l24: bool = True) ->
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Mac 端 V23.2 -> V25 BigQMT 自动 JSON 信号发射器")
+    ap = argparse.ArgumentParser(description="Mac 端 V25.0 BigQMT 自动 JSON 信号发射器 (兼容 V23.2 卖点字段)")
     ap.add_argument("--dry-run-emit", action="store_true", help="演练模式：写入 daily_order_signal_test.json，不覆盖正式信号")
     ap.add_argument("--also-render-l24-l70", action="store_true", help="同步调用 render_v24_param_block 打印 L24-L70 标准可复制参数块")
     ap.add_argument("--pbcopy", action="store_true", help="配合 --also-render-l24-l70 写入 macOS 剪贴板")
     ap.add_argument("--premarket", action="store_true", help="盘前推演模式")
     ap.add_argument("--mock-open", type=str, default="", help="模拟竞价涨幅，如 '300287=-0.063'")
-    ap.add_argument("--no-strict", dest="strict", action="store_false", default=True, help="调试时关闭 7 缓存同日严格校验")
+    ap.add_argument("--no-strict", dest="strict", action="store_false", default=True, help="调试时关闭 6 缓存同日严格校验")
     ap.add_argument("--wait-until-092502", action="store_true", help="09:25:00 启动时精准对齐到 09:25:02 再发射")
     ap.add_argument("--out", type=str, default="", help="自定义输出路径")
     ap.add_argument("--json-stdout", action="store_true", help="标准输出完整 JSON")
@@ -938,7 +1174,7 @@ def main() -> int:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
         print(
-            f"[V25_EMITTER] OK | elapsed={payload['elapsed_sec']:.3f}s | "
+            f"[S4_EMITTER {DISPLAY_VERSION} | wire={SYSTEM_VERSION}] OK | elapsed={payload['elapsed_sec']:.3f}s | "
             f"signal_id={payload['signal_id']} | file={written_path}"
         )
         print(f"  摘要: {payload['human_summary']}")

@@ -88,10 +88,9 @@ SABCT_LIMITS: dict[str, float] = {
 }
 VALID_CN_GRADES = set(SABCT_LIMITS.keys())  # 无C级/S级/T级
 
-# ⛔2026-11-17/11-24 Buwen 军令：实盘合法开仓策略ID白名单（V20.0 六策略全局顺位）
-# 保留五大核心主战 s_3to4、s_high、s_2to3(V2.1)、s_1to2(V20)、s_20cm_deepopen(V1.1 S>=82) 与唯一实盘辅助 s_pry(V2.1)
-# s_fund 已彻底废止删除；s_4to5 (V22.0) 与 s_fangong (V23.0) 已纳入合法策略白名单
-CN_VALID_BUY_STRATEGY_IDS: set[str] = {"s_high", "s_3to4", "s_1to2", "s_pry", "s_2to3", "s_20cm_deepopen", "s_4to5", "s_fangong"}
+# ⛔2026-11-17/11-24/12-03 Buwen 军令：实盘合法开仓策略ID白名单（V25.0 七大现役策略）
+# s_fund 与 s_pry (超跌撬板, 2026-12-03) 已永久废止退役；仅保留 7 个现役策略
+CN_VALID_BUY_STRATEGY_IDS: set[str] = {"s_high", "s_3to4", "s_1to2", "s_2to3", "s_20cm_deepopen", "s_4to5", "s_fangong"}
 
 TZ_BEIJING = timezone(timedelta(hours=8))
 
@@ -662,10 +661,10 @@ def validate_buy(account: dict, account_key: str, ticker: str, shares: int, pric
                 f"[BLOCKED] ⛔ A股买入必须显式传入 --strategy-id（合法白名单: {sorted(CN_VALID_BUY_STRATEGY_IDS)}）。"
                 f"禁止缺传绕过白名单与物理隔离锁！交易取消。"
             )
-        if strategy_id == "s_fund" or strategy_id not in CN_VALID_BUY_STRATEGY_IDS:
+        if strategy_id in ("s_fund", "s_pry") or strategy_id not in CN_VALID_BUY_STRATEGY_IDS:
             sys.exit(
-                f"[BLOCKED] ⛔ 非法实盘策略ID '{strategy_id}'：s_fund 已彻底废止删除。"
-                f"合法白名单为 s_3to4、s_high、s_pry、s_2to3、s_1to2、s_20cm_deepopen、s_4to5、s_fangong。交易取消。"
+                f"[BLOCKED] ⛔ 非法或已退役实盘策略ID '{strategy_id}'：s_fund/s_pry 已永久废止退役。"
+                f"合法白名单为 s_3to4、s_high、s_2to3、s_1to2、s_20cm_deepopen、s_4to5、s_fangong。交易取消。"
             )
         other_positions = [
             p for p in account.get("positions", [])
@@ -1478,10 +1477,10 @@ def _astock_pre_buy_gate(ticker: str, shares: int, price: float, reason: str, bo
 
     if not strategy_id:
         sys.exit(f"[BLOCKED] ⛔ A股建仓门强制要求传入 --strategy-id（白名单: {sorted(CN_VALID_BUY_STRATEGY_IDS)}）。交易取消。")
-    if strategy_id == "s_fund" or strategy_id not in CN_VALID_BUY_STRATEGY_IDS:
+    if strategy_id in ("s_fund", "s_pry") or strategy_id not in CN_VALID_BUY_STRATEGY_IDS:
         sys.exit(
-            f"[BLOCKED] ⛔ 非法实盘策略ID '{strategy_id}'：s_fund 已彻底废止删除。"
-            f"合法白名单为 s_3to4、s_high、s_pry、s_2to3、s_1to2、s_20cm_deepopen、s_4to5、s_fangong。交易取消。"
+            f"[BLOCKED] ⛔ 非法或已退役实盘策略ID '{strategy_id}'：s_fund/s_pry 已永久废止退役。"
+            f"合法白名单为 s_3to4、s_high、s_2to3、s_1to2、s_20cm_deepopen、s_4to5、s_fangong。交易取消。"
         )
     if blocks:
         msg = "\n".join(blocks)
@@ -3179,7 +3178,7 @@ def build_parser() -> argparse.ArgumentParser:
     buy_p.add_argument("--book", choices=["core", "b"], default="core",
                        help="账本: core=基本面盘(默认,走完整SABCT门) / b=B策略专户(游资打板,无thesis无SABCT,改查B池纪律)")
     buy_p.add_argument("--strategy-id", default=None,
-                       help="A股实盘开仓策略ID（必填；白名单限 s_3to4/s_high/s_pry/s_2to3/s_1to2/s_20cm_deepopen/s_4to5/s_fangong）")
+                       help="A股实盘开仓策略ID（必填；白名单限 s_3to4/s_high/s_2to3/s_1to2/s_20cm_deepopen/s_4to5/s_fangong；s_pry已退役）")
     buy_p.add_argument("--allow-multi-slot", action="store_true",
                        help="紧急开关：绕过A股纯单仓硬拦（默认持仓未平时严禁新开第二只）")
     buy_p.add_argument("--bear-case-downside", type=float, default=None,

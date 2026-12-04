@@ -26,7 +26,6 @@ import tempfile
 import time
 import types
 from contextlib import redirect_stdout
-from datetime import datetime as RealDateTime
 
 assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance imported!"
 sys.dont_write_bytecode = True
@@ -36,8 +35,11 @@ SIM_DIR = ROOT / "sim-portfolio"
 SCRIPTS_DIR = SIM_DIR / "scripts"
 QMT_DIR = SIM_DIR / "qmt"
 V24_DIST = QMT_DIR / "v24_modular" / "dist" / "v24_bigqmt_bundled_executor.py"
-V25_DIST = QMT_DIR / "v24_modular" / "dist" / "v25_bigqmt_autojson_executor.py"
+V25_DIST = QMT_DIR / "v25_modular" / "dist" / "s4_bigqmt_autojson_executor.py"
+V25_COMPAT_DIST = QMT_DIR / "v25_modular" / "dist" / "v25_bigqmt_autojson_executor.py"
+LEGACY_V25_DIST = QMT_DIR / "v24_modular" / "dist" / "v25_bigqmt_autojson_executor.py"
 EMITTER_PATH = SCRIPTS_DIR / "v231_auto_signal_json_emitter.py"
+S4_EMITTER_PATH = SCRIPTS_DIR / "s4_auto_signal_json_emitter.py"
 SUITE_PATH = QMT_DIR / "test_v23_executor_suite.py"
 TEST_SIGNAL_OUT = QMT_DIR / "qmt_bridge" / "daily_order_signal_test.json"
 
@@ -100,8 +102,10 @@ def run_all() -> int:
     assert v24_hash_before == EXPECTED_V24_SHA256, f"V24 modified! {v24_hash_before} != {EXPECTED_V24_SHA256}"
     rec("V25_00_V24_HASH", "SafetyRedline", f"v24 sha256 untouched ({v24_hash_before[:16]}...)")
 
-    # 2. V25 Static gates (GBK, Py3.6.8 AST, zero builtin round, compile, ruff, default DRY_RUN=True)
+    # 2. S4 Static gates (GBK, Py3.6.8 AST, zero builtin round, compile, ruff, default DRY_RUN=False [S4 Live])
     v25_bytes = V25_DIST.read_bytes()
+    assert V25_COMPAT_DIST.read_bytes() == v25_bytes, "v25 compat dist out of sync with s4 dist"
+    assert LEGACY_V25_DIST.read_bytes() == v25_bytes, "v24_modular compat dist out of sync with s4 dist"
     v25_lines = v25_bytes.splitlines()
     assert v25_lines[0].decode("ascii") == "#encoding:gbk"
     v25_src = v25_bytes.decode("gbk")
@@ -141,11 +145,12 @@ def run_all() -> int:
     assert not non_qmt, f"Ruff warnings: {non_qmt}"
     ns_def = {"get_trade_detail_data": lambda *a, **k: [], "passorder": lambda *a, **k: None, "cancel": lambda *a, **k: True}
     exec(compile(v25_bytes, str(V25_DIST), "exec"), ns_def)
-    assert ns_def["DRY_RUN"] is True
+    assert ns_def["DRY_RUN"] is False
+    assert ns_def["SYSTEM_VERSION"] == "S4.0"
     assert ns_def["AUTO_JSON_ENABLED"] is True
     assert ns_def["AUTO_JSON_PATH"] == r"\\tsclient\qmt_bridge\daily_order_signal.json"
     assert ns_def["AUTO_JSON_MANUAL_OVERRIDE"] is False
-    rec("V25_01_STATIC", "StaticGates", f"GBK/AST/Compile/Ruff/Defaults PASS ({len(v25_bytes)} bytes, {len(v25_lines)} lines)")
+    rec("V25_01_STATIC", "StaticGates", f"S4.0 GBK/AST/Compile/Ruff/Defaults PASS ({len(v25_bytes)} bytes, {len(v25_lines)} lines)")
 
     # 3. Mac Emitter real-data E2E benchmark (<4s, atomic write, L24-L70 render)
     t0 = time.time()
@@ -160,13 +165,17 @@ def run_all() -> int:
     assert not leftover_tmps, f"Leftover temp files: {leftover_tmps}"
     emitted = json.loads(TEST_SIGNAL_OUT.read_text(encoding="utf-8"))
     assert emitted["schema"] == "v25_daily_order_signal_v1"
+    assert emitted.get("display_version") == "S4.0"
     assert emitted["source_version"] == "V23.2_Full"
-    assert emitted["trade_date"] == "2026-12-03"
-    assert emitted["buy"]["BUY_MODE"] == "OPEN_DIRECT"
-    assert emitted["buy"]["BUY_CODE"] == "300287.SZ"
-    assert emitted["buy"]["BUY_OPEN_REF_PX"] > 0 and emitted["buy"]["BUY_LIMIT_PX"] > 0
+    assert emitted["system_version"] == "V25.0"
+    assert emitted["trade_date"] and emitted["sig_date"] and emitted["sig_date"] < emitted["trade_date"]
+    assert emitted["buy"]["BUY_MODE"] in ("NONE", "OPEN_DIRECT", "BREAKOUT", "BASKET")
+    if emitted["buy"]["BUY_MODE"] in ("OPEN_DIRECT", "BREAKOUT"):
+        assert emitted["buy"]["BUY_CODE"] and emitted["buy"]["BUY_OPEN_REF_PX"] > 0 and emitted["buy"]["BUY_LIMIT_PX"] > 0
+    elif emitted["buy"]["BUY_MODE"] == "NONE":
+        assert emitted["buy"]["BUY_CODE"] == ""
     assert "覆盖 v24 第 24 行至第 70 行" in p_emit.stdout and "ast.parse PASS" in p_emit.stdout
-    rec("V25_02_EMITTER_E2E", "MacEmitter", f"2026-12-03 real run {emit_wall:.3f}s (<4s), pick={emitted['buy']['BUY_CODE']}, L24-L70 rendered")
+    rec("V25_02_EMITTER_E2E", "MacEmitter", f"{emitted['trade_date']} real run {emit_wall:.3f}s (<4s), mode={emitted['buy']['BUY_MODE']}, pick={emitted['buy']['BUY_CODE'] or 'NONE'}, L24-L70 rendered")
 
     # Also test emitter tomorrow_sell_plan.json load & stale rejection
     sys.path.insert(0, str(SCRIPTS_DIR))
@@ -212,11 +221,23 @@ def run_all() -> int:
         sig_path = td / "daily_order_signal.json"
         state_path = td / "v25_state.json"
 
-        # Normalize emitted payload timestamp to 09:25:04 for 09:25:05 tests
-        base_sig = dict(emitted)
+        # Deterministic 300287.SZ OPEN_DIRECT fixture for 09:25:05 Iron Lock sandbox tests (isolated from live tomorrow_sell_plan.json)
+        base_sig = json.loads(json.dumps(emitted))
+        base_sig["buy"] = emitter.default_buy_params()
+        base_sig["sell"] = emitter.default_sell_params()
         base_sig["trade_date"] = "2026-12-03"
+        base_sig["sig_date"] = "2026-12-02"
         base_sig["generated_at_cst"] = "2026-12-03 09:25:04"
         base_sig["signal_id"] = "2026-12-03_092504_300287.SZ"
+        base_sig["buy"].update({
+            "BUY_MODE": "OPEN_DIRECT",
+            "BUY_STRATEGY": "s_20cm",
+            "BUY_CODE": "300287.SZ",
+            "BUY_TRIGGER_PX": 0.0,
+            "BUY_OPEN_REF_PX": 4.44,
+            "BUY_LIMIT_PX": 4.51,
+            "BUY_CANCEL_HHMM": 0,
+        })
         write_json(sig_path, base_sig)
 
         # Lock 6 & DRY_RUN=True: Start at 09:24:00 (waits) -> 09:25:05 loads -> 09:26:00 DRY_RUN zero real orders
@@ -540,7 +561,7 @@ def run_all() -> int:
     # 1c) AutoJSON E2E with SELL_3TO4_RISK7_CNT=2
     with tempfile.TemporaryDirectory() as tmpd34:
         p34 = Path(tmpd34) / "sig34.json"
-        s34_obj = json.loads(json.dumps(emitted))
+        s34_obj = json.loads(json.dumps(base_sig))
         s34_obj["trade_date"] = "2026-12-03"
         s34_obj["generated_at_cst"] = "2026-12-03 09:25:04"
         s34_obj["signal_id"] = "2026-12-03_092504_3TO4_IMM"
@@ -886,7 +907,11 @@ def run_all() -> int:
     for vk in expected_v232_keys:
         assert vk in emitted["sell"], f"Missing V23.2 sell key {vk}"
         assert vk in emitted["sell_meta"]["v232_sell_sources"], f"Missing V23.2 source for {vk}"
-    assert emitted["pick_meta"]["v232_buy_exit_ref"]["strategy"] == "s_20cm"
+    ref_20 = emitter.build_v232_buy_exit_ref({
+        "BUY_MODE": "OPEN_DIRECT", "BUY_STRATEGY": "s_20cm", "BUY_CODE": "300287.SZ",
+        "BUY_OPEN_REF_PX": 4.44, "BUY_LIMIT_PX": 4.51,
+    }, "2026-12-03")
+    assert ref_20 is not None and ref_20["strategy"] == "s_20cm"
 
     with tempfile.TemporaryDirectory() as tmpd_v232:
         td32 = Path(tmpd_v232)
@@ -1009,13 +1034,1053 @@ def run_all() -> int:
     assert all(tok in rep_txt for tok in ("双核暂态雷达", "独立20cm", "20cm错杀", "V23.2"))
     rec("V25_20_VERSION_NAMING_CHAIN", "Consistency", "V23.2 chain across manual/report/emitter/intraday/v25 + 独立20cm/20cm错杀/双核雷达 PASS")
 
+    # V25_21: dual_core_temp_radar.py Table 2 resonance fields + fallback + <4.5s runtime
+    t_dc = time.time()
+    p_dc = subprocess.run(
+        ["/opt/homebrew/bin/python3.13", str(SCRIPTS_DIR / "dual_core_temp_radar.py"), "--asof", "2026-12-03", "--json"],
+        capture_output=True, text=True, check=True,
+    )
+    dc_wall = time.time() - t_dc
+    assert dc_wall < 4.5, f"dual_core_temp_radar exceeded 4.5s: {dc_wall:.3f}s"
+    dc_json = json.loads(p_dc.stdout)
+    assert dc_json["radar_version"] == "V25.0"
+    assert dc_json["asof_date"] == "2026-12-03"
+    assert dc_json["table2_asof"] == "2026-12-03"
+    assert dc_json["resonance_status"] == "OK"
+
+    import dual_core_temp_radar as dctr  # noqa: E402
+    assert "yfinance" not in sys.modules
+    c2_items_1203 = (
+        dc_json["core2_20cm_inst08"]["candidates_ge_08"]
+        + dc_json["core2_20cm_inst08"]["watch_inst_positive"]
+        + dc_json["core2_20cm_inst08"]["pending_holdings"]
+    )
+    assert len(c2_items_1203) >= 5
+    valid_quads = {"Q0_Neutral", "Q1_Resonance", "Q2_StealthFlow", "Q3_EmptyNoise", "Q4_BleedSource"}
+    valid_gates = {"PASS_STRONG", "PASS_Q1Q2", "WARN_BREAK", "WARN_WEAK"}
+    for it in c2_items_1203:
+        for req_k in ("dual_t4", "best_subtheme", "quadrant", "best_sub_brk", "any_brk", "resonance_gate"):
+            assert req_k in it and it[req_k] is not None, f"Missing {req_k} on {it}"
+        assert isinstance(it["dual_t4"], float)
+        assert it["quadrant"] in valid_quads
+        assert it["best_sub_brk"] in (0, 1)
+        assert it["any_brk"] in (0, 1)
+        assert it["resonance_gate"] in valid_gates
+
+    # Check 2026-12-02 Table 2 resonance parity & 2026-11-30 passing L5 candidate (300339)
+    dc_1202 = dctr.run_radar(asof_date="2026-12-02")
+    by_code_1202 = {
+        it["code"]: it
+        for it in (
+            dc_1202["core2_20cm_inst08"]["candidates_ge_08"]
+            + dc_1202["core2_20cm_inst08"]["watch_inst_positive"]
+            + dc_1202["core2_20cm_inst08"]["pending_holdings"]
+        )
+    }
+    assert by_code_1202["300541"]["resonance_gate"] == "PASS_STRONG"
+    assert by_code_1202["300541"]["best_sub_brk"] == 0 and by_code_1202["300541"]["any_brk"] == 1
+    assert by_code_1202["300287"]["resonance_gate"] == "WARN_BREAK" and by_code_1202["300287"]["best_sub_brk"] == 1
+    assert by_code_1202["688313"]["resonance_gate"] == "PASS_STRONG" and by_code_1202["688313"]["any_brk"] == 0
+
+    dc_1130 = dctr.run_radar(asof_date="2026-11-30")
+    c08_1130 = dc_1130["core2_20cm_inst08"]["candidates_ge_08"]
+    assert len(c08_1130) >= 1 and c08_1130[0]["code"] == "300339"
+    assert c08_1130[0]["sc_6pt"] == 5 and c08_1130[0]["best_sub_brk"] == 0
+    assert c08_1130[0]["resonance_gate"] == "PASS_STRONG" and isinstance(c08_1130[0]["dual_t4"], float)
+
+    # Graceful fallback on missing & stale Table 2
+    with tempfile.TemporaryDirectory() as tmpd_t2:
+        dc_miss = dctr.run_radar(asof_date="2026-12-03", table2_path=Path(tmpd_t2) / "missing_t2.parquet")
+        assert dc_miss["resonance_status"] == "TABLE2_UNAVAILABLE" and dc_miss["table2_asof"] is None
+        assert dc_miss["core2_20cm_inst08"]["candidates_ge_08"] == []
+        assert len(dc_miss["core2_20cm_inst08"]["watch_inst_positive"]) >= 5
+        assert dc_miss["core2_20cm_inst08"]["watch_inst_positive"][0]["resonance_gate"] == "TABLE2_UNAVAILABLE"
+
+        import pyarrow.parquet as _pq_test
+        stale_p = Path(tmpd_t2) / "stale_t2.parquet"
+        _pq_test.write_table(_pq_test.read_table(dctr.TABLE2_PARQ, filters=[("trade_date", "==", "2026-11-20")]), stale_p)
+        dc_stale = dctr.run_radar(asof_date="2026-12-03", table2_path=stale_p)
+        assert dc_stale["resonance_status"] == "TABLE2_UNAVAILABLE" and dc_stale["table2_asof"] == "2026-11-20"
+        assert dc_stale["core2_20cm_inst08"]["candidates_ge_08"] == []
+    rec("V25_21_DUAL_CORE_TABLE2_RESONANCE", "Table2Hook", f"dual_core_temp_radar Table2 PIT fields, fallback & {dc_wall:.2f}s (<4.5s) PASS")
+
+    # V25_22: S4 executor DRY_RUN=False live default + DRY_RUN=True override + _append_swap_ms_log + V24 SHA256
+    assert ns_def["DRY_RUN"] is False
+    assert sha256_file(V24_DIST) == EXPECTED_V24_SHA256
+    with tempfile.TemporaryDirectory() as tmpd_sw:
+        # 1) Direct _append_swap_ms_log unit test in DRY_RUN=True sandbox
+        b_dry = MockBroker(avail_cash=50000.0)
+        mod_dry, _, out_dry = load_v25_sandbox(suite_mod, v25_bytes, b_dry, {
+            "DRY_RUN": True, "AUTO_JSON_ENABLED": False, "BRIDGE_DIR": tmpd_sw, "TRADE_DATE": "2026-12-03",
+        }, init_dt=(2026, 12, 3, 9, 30, 1))
+        assert "S4.0自动JSON版" in out_dry
+        mod_dry._append_swap_ms_log({
+            "event": "unit_probe", "code": "002651.SZ", "order_id": "ORD1",
+            "traded_vol": 500, "traded_px": 10.0, "available": 50000.0, "delta_ms": 0, "dry_run": True,
+        })
+        # 2) Live callback [SWAP_MS] logging (DRY_RUN=False passes _is_cb_session_ready)
+        b_swm = MockBroker(avail_cash=50000.0)
+        b_swm.set_position("002651.SZ", 1000, 1000)
+        b_swm.set_tick("002651.SZ", 10.0, open_px=10.0, bid1=9.99, prev_close=10.0)
+        b_swm.set_tick("300287.SZ", 4.44, open_px=4.44, ask1=4.45, prev_close=4.74)
+        mod_swm, ctx_swm, out_swm = load_v25_sandbox(suite_mod, v25_bytes, b_swm, {
+            "DRY_RUN": False,
+            "AUTO_JSON_ENABLED": False,
+            "BRIDGE_DIR": tmpd_sw,
+            "TRADE_DATE": "2026-12-03",
+            "SELL_CODE": "002651.SZ",
+            "SELL_PRE_CLOSE": 10.0,
+            "SELL_0925_CUT_BELOW": 10.2,
+            "BUY_MODE": "OPEN_DIRECT",
+            "BUY_CODE": "300287.SZ",
+            "BUY_OPEN_REF_PX": 4.44,
+            "BUY_LIMIT_PX": 5.33,
+        }, init_dt=(2026, 12, 3, 9, 30, 1))
+        assert "S4.0自动JSON版" in out_swm
+        suite_mod.MockDateTime.set(2026, 12, 3, 9, 30, 2, 125000)
+        with redirect_stdout(io.StringIO()):
+            mod_swm.deal_callback(ctx_swm, suite_mod.MockObj(
+                m_strAccountID="18890995", m_strTradeDate="20261203",
+                m_strInstrumentID="002651.SZ", m_nOffsetFlag=49,
+                m_nVolume=1000, m_dPrice=10.0, m_dTradeAmount=10000.0, m_strOrderSysID="ORD99",
+            ))
+            suite_mod.MockDateTime.set(2026, 12, 3, 9, 30, 2, 240000)
+            mod_swm.account_callback(ctx_swm, suite_mod.MockObj(
+                m_strAccountID="18890995", m_dAvailable=60000.0,
+            ))
+        sw_log = Path(tmpd_sw) / "swap_ms_log_20261203.jsonl"
+        assert sw_log.exists(), f"Missing {sw_log}"
+        sw_rows = [json.loads(ln) for ln in sw_log.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        req_sw_keys = {"ts_cst", "event", "code", "order_id", "traded_vol", "traded_px", "available", "delta_ms", "dry_run"}
+        for sr in sw_rows:
+            assert req_sw_keys.issubset(sr.keys())
+        evs = [r["event"] for r in sw_rows]
+        assert "unit_probe" in evs and "deal_callback" in evs and "account_callback" in evs, f"Missing events: {evs}"
+        r_unit = next(r for r in sw_rows if r["event"] == "unit_probe")
+        r_deal = next(r for r in sw_rows if r["event"] == "deal_callback")
+        r_acct = next(r for r in sw_rows if r["event"] == "account_callback")
+        assert r_unit["dry_run"] is True
+        assert r_deal["code"] == "002651.SZ" and r_deal["order_id"] == "ORD99" and r_deal["traded_vol"] == 1000 and r_deal["dry_run"] is False
+        assert r_acct["available"] == 60000.0 and r_acct["delta_ms"] >= 100
+        # Exception-safety when BRIDGE_DIR cannot be created
+        mod_swm.BRIDGE_DIR = "/dev/null/impossible_swap_ms_dir"
+        mod_swm._append_swap_ms_log({"event": "fail_safe_probe"})
+    rec("V25_22_EXECUTOR_V25_SWAP_MS_LOG", "SwapMsLogger", "DRY_RUN=False S4 live default, DRY_RUN=True override, _append_swap_ms_log JSONL & V24 SHA256 PASS")
+
+    # V25_23: s4_auto_signal_json_emitter & v25 wrapper equivalence & S4.0/V25.0 parity across stack
+    v25_wrap_p = SCRIPTS_DIR / "v25_auto_signal_json_emitter.py"
+    assert v25_wrap_p.exists() and os.access(v25_wrap_p, os.X_OK)
+    assert S4_EMITTER_PATH.exists() and os.access(S4_EMITTER_PATH, os.X_OK)
+    with tempfile.TemporaryDirectory() as tmpd_wrap:
+        wrap_out = Path(tmpd_wrap) / "sig_v25_wrap.json"
+        p_wrap = subprocess.run(
+            ["/opt/homebrew/bin/python3.13", str(v25_wrap_p), "--dry-run-emit", "--out", str(wrap_out)],
+            capture_output=True, text=True, check=True,
+        )
+        assert "S4.0" in p_wrap.stdout and "V25.0" in p_wrap.stdout
+        w_obj = json.loads(wrap_out.read_text(encoding="utf-8"))
+        assert w_obj["schema"] == "v25_daily_order_signal_v1"
+        assert w_obj["display_version"] == "S4.0"
+        assert w_obj["system_version"] == "V25.0"
+        assert w_obj["buy"] == emitted["buy"] and w_obj["sell"] == emitted["sell"]
+        assert emitted.get("system_version") == "V25.0"
+
+        s4_out = Path(tmpd_wrap) / "sig_s4_wrap.json"
+        p_s4 = subprocess.run(
+            ["/opt/homebrew/bin/python3.13", str(S4_EMITTER_PATH), "--dry-run-emit", "--out", str(s4_out)],
+            capture_output=True, text=True, check=True,
+        )
+        assert "S4.0" in p_s4.stdout
+        s4_obj = json.loads(s4_out.read_text(encoding="utf-8"))
+        assert s4_obj["display_version"] == "S4.0" and s4_obj["system_version"] == "V25.0"
+
+    # Executor accepts V23.2_Full / V25.0 / V25.0_Full / S4 / S4.0 / S4.0_Full cleanly
+    for sv_ok in ("V23.2_Full", "V25.0", "V25.0_Full", "S4", "S4.0", "S4.0_Full"):
+        ok_v, err_c, _ = mod_swm._v25_validate_json_payload(dict(base_sig, source_version=sv_ok), "2026-12-03")
+        assert ok_v, f"Rejected valid source_version={sv_ok}: {err_c}"
+
+    # Version parity across emitter, intraday check, daily report, radar, S4.0 executor, and manifest
+    assert ic.SYSTEM_VERSION == "V25.0"
+    import daily_3strategies_score_report as d3r  # noqa: E402
+    assert d3r.SYSTEM_VERSION == "V25.0"
+    assert dctr.RADAR_VERSION == "V25.0"
+    assert ns_def["SYSTEM_VERSION"] == "S4.0"
+    manifest_lines = (SIM_DIR / "CURRENT_MANIFEST.md").read_text(encoding="utf-8").splitlines()
+    assert 1 <= len(manifest_lines) <= 15, f"Manifest lines {len(manifest_lines)} > 15!"
+    assert "V25.0" in "\n".join(manifest_lines)
+    rec("V25_23_WRAPPER_AND_V25_PARITY", "VersionParity", f"v25_auto_signal_json_emitter equivalence, V23.2_Full/V25.0/V25.0_Full accept, & manifest {len(manifest_lines)}L PASS")
+
+    # V25_24: Tier-0 Seasonal Dual-Core Upgrade (独立五板 + 独立20cm L5+L6b)
+    for t0_k in ("tier0_active", "core1_on", "core2_on", "tier0_top_picks"):
+        assert t0_k in dc_json, f"Missing {t0_k} in dual_core_temp_radar JSON"
+    assert isinstance(dc_json["tier0_active"], bool) and isinstance(dc_json["core1_on"], bool) and isinstance(dc_json["core2_on"], bool)
+    assert isinstance(dc_json["tier0_top_picks"], list)
+    c2_obj = dc_json["core2_20cm_inst08"]
+    assert "l6b_switch" in c2_obj and isinstance(c2_obj["l6b_switch"]["on"], bool)
+    # 688027 (3d-only trap on 2026-12-03) MUST be filtered out of passing candidates and explained in diagnostics
+    assert all(x["code"] != "688027" for x in c2_obj["candidates_ge_08"]), "688027 3d trap leaked into passing candidates!"
+    d_688027 = next((x for x in c2_obj["filtered_diagnostics"] if x["code"] == "688027"), None)
+    assert d_688027 is not None and d_688027["lhb_inst_net_1d_yi"] < 0.50 and d_688027["inst_1d_mkt1t_norm"] < 0.50
+    for it in c2_obj["pending_holdings"]:
+        for req_k in ("sc_6pt", "lhb_inst_net_1d_yi", "inst_1d_mkt1t_norm", "exit_tree_rule"):
+            assert req_k in it and it[req_k] is not None, f"Missing {req_k} on pending holding {it}"
+    assert any(h["code"] == "300339" and h["exit_tree_rule"] == "D4_ZT_RIDE" for h in c2_obj["pending_holdings"])
+
+    # Daily report promotes [0] 零梯队 to the very top
+    p_rep = subprocess.run(
+        ["/opt/homebrew/bin/python3.13", str(SCRIPTS_DIR / "daily_3strategies_score_report.py"), "--premarket"],
+        capture_output=True, text=True, check=True,
+    )
+    rep_lines = p_rep.stdout.splitlines()
+    assert any("=== [0] 零梯队 · 当季专供双核最高优" in ln for ln in rep_lines[:10]), "Tier-0 header not at top of daily report!"
+
+    # astock_intraday_check supports --strategy duli_20cm & duli_5b
+    assert "duli_20cm" in ic.STRATEGY_INTRADAY_RULES and "duli_5b" in ic.STRATEGY_INTRADAY_RULES
+    q_d20_cut = {"code": "300339", "name": "润和软件", "prev_close": 40.0, "open": 40.0, "open_pct": 0.0, "now": 38.40, "high": 40.5, "low": 38.3, "zt_price": 48.0, "dt_price": 32.0, "bid1_vol": 100, "ask1_vol": 100}
+    assert "早撤预警" in "\n".join(ic.build_strategy_intraday_hint("duli_20cm", q_d20_cut, hold_day=1))
+    assert "早撤预警" not in "\n".join(ic.build_strategy_intraday_hint("duli_20cm", dict(q_d20_cut, now=39.0), hold_day=1))
+    assert "封死20cm涨停续骑" in "\n".join(ic.build_strategy_intraday_hint("duli_20cm", dict(q_d20_cut, now=48.0, ask1_vol=0), hold_day=4))
+    assert "到期/开板清仓" in "\n".join(ic.build_strategy_intraday_hint("duli_20cm", dict(q_d20_cut, now=42.0), hold_day=4))
+    q_d5b = {"code": "000158", "name": "常山北明", "prev_close": 22.36, "open": 23.00, "open_pct": 2.86, "now": 25.90, "high": 25.90, "low": 22.8, "zt_price": 24.60, "dt_price": 20.12, "bid1_vol": 100, "ask1_vol": 100}
+    assert "95%严重异动止盈触发" in "\n".join(ic.build_strategy_intraday_hint("duli_5b", q_d5b, hold_day=2, p95_line=25.89))
+    assert "D4收盘卖出" in "\n".join(ic.build_strategy_intraday_hint("duli_5b", dict(q_d5b, now=23.50, high=24.0), hold_day=4, p95_line=25.89))
+    p_ic_help = subprocess.run(["/opt/homebrew/bin/python3.13", str(SCRIPTS_DIR / "astock_intraday_check.py"), "--help"], capture_output=True, text=True, check=True)
+    assert "duli_20cm" in p_ic_help.stdout and "duli_5b" in p_ic_help.stdout
+
+    # strategy_astock.md < 20000 bytes & records Tier-0
+    strat_bytes = (SIM_DIR / "strategy_astock.md").read_bytes()
+    strat_txt = strat_bytes.decode("utf-8")
+    assert len(strat_bytes) < 20000, f"strategy_astock.md exceeded 20KB: {len(strat_bytes)}"
+    assert "零梯队" in strat_txt and "独立20cm" in strat_txt and "独立五板" in strat_txt
+    assert sha256_file(V24_DIST) == EXPECTED_V24_SHA256
+    rec("V25_24_TIER0_DUALCORE_UPGRADE", "Tier0DualCore", f"Core2 L5+L6b, 688027 trap dropped, top daily report, duli_20cm/duli_5b intraday, & {len(strat_bytes)}B (<20KB) PASS")
+
+    # V25_25: Red-team defect guards (Executor Lock5 malformed fields + Emitter blank/surf + Intraday 10-strategy/D2+/VWAP5m/suspended + Radar NaN-free + DailyReport wording)
+    # 1) Executor Lock5 malformed numeric/bool/mutex rejection + non-crash guarantee
+    with tempfile.TemporaryDirectory() as tmpd_rt:
+        rt_d = Path(tmpd_rt)
+        bad_rt_cases = [
+            ("bad_risk7_str", lambda o: o["sell"].__setitem__("SELL_3TO4_RISK7_CNT", "oops")),
+            ("bad_cash_ratio", lambda o: o["buy"].__setitem__("BUY_CASH_RATIO", 1.5)),
+            ("bad_sell_mutex", lambda o: o["sell"].update({"SELL_CODE": "002651.SZ", "SELL_BASKET": ["300085.SZ"]})),
+            ("bad_trail_bool", lambda o: o["sell"].__setitem__("SELL_20CM_TRAIL_ARM_PCT", True)),
+        ]
+        for bname, mut_f in bad_rt_cases:
+            bp = rt_d / f"{bname}.json"
+            bo = json.loads(json.dumps(base_sig))
+            bo["signal_id"] = f"2026-12-03_092505_{bname}"
+            mut_f(bo)
+            write_json(bp, bo)
+            b_rt = MockBroker(avail_cash=100000.0)
+            m_rt, _, o_rt = load_v25_sandbox(suite_mod, v25_bytes, b_rt, {
+                "DRY_RUN": True, "AUTO_JSON_ENABLED": True,
+                "AUTO_JSON_PATH": str(bp), "AUTO_JSON_STATE_PATH": str(rt_d / f"st_{bname}.json"),
+            }, init_dt=(2026, 12, 3, 9, 25, 5))
+            assert "铁锁5校验失败" in o_rt and m_rt.BUY_MODE == "NONE" and m_rt.SELL_CODE == ""
+
+        # Empty SELL_CODE with empty SELL_STRATEGY="" should be accepted gracefully
+        p_es = rt_d / "empty_sell_strat.json"
+        o_es = json.loads(json.dumps(base_sig))
+        o_es["signal_id"] = "2026-12-03_092505_EMPTY_SSTRAT"
+        o_es["sell"]["SELL_CODE"] = ""
+        o_es["sell"]["SELL_BASKET"] = []
+        o_es["sell"]["SELL_STRATEGY"] = ""
+        write_json(p_es, o_es)
+        ok_es, err_es, _ = mod_swm._v25_validate_json_payload(o_es, "2026-12-03")
+        assert ok_es, f"Empty SELL_CODE + SELL_STRATEGY='' rejected: {err_es}"
+
+        # Emitter blank numeric string in tomorrow_sell_plan.json must not crash
+        p_sp_blank = rt_d / "sell_blank.json"
+        write_json(p_sp_blank, {"trade_date": "2026-12-03", "SELL_CODE": "300287.SZ", "SELL_STRATEGY": "s_20cm_deepopen", "SELL_PRE_CLOSE": ""})
+        s_bl, _ = emitter.build_sell_params("2026-12-03", sell_plan_path=p_sp_blank, snapshot=None)
+        assert s_bl["SELL_CODE"] == "300287.SZ"
+
+    # 2) Intraday check: all 10 strategy IDs produce advice + duli_20cm D1 vs D2+/None zero false-trigger + 5m IEEE754 flat ZT + suspended
+    all_10_strats = [
+        "s_20cm_deepopen", "s_3to4", "s_2to3", "s_1to2", "s_high",
+        "s_pry", "s_4to5", "s_fangong", "duli_20cm", "duli_5b",
+    ]
+    for st10 in all_10_strats:
+        adv10 = ic.build_strategy_intraday_hint(st10, q300_hit, now_hm=1320, hold_day=2)
+        assert adv10 and len(adv10) >= 1, f"Empty advice for strategy {st10}"
+
+    # duli_20cm D1 <= -4% MUST NOT fire when hold_day is None or >= 2, and MUST NOT fire when suspended
+    assert "早撤预警" not in "\n".join(ic.build_strategy_intraday_hint("duli_20cm", q_d20_cut, hold_day=None))
+    assert "早撤预警" not in "\n".join(ic.build_strategy_intraday_hint("duli_20cm", q_d20_cut, hold_day=2))
+    assert "早撤预警" not in "\n".join(ic.build_strategy_intraday_hint("duli_20cm", q_d20_cut, hold_day=3))
+    q_susp = dict(q_d20_cut, open=0.0, volume=0.0, bid1_vol=0, ask1_vol=0)
+    assert "停牌" in "\n".join(ic.build_strategy_intraday_hint("duli_20cm", q_susp, hold_day=1))
+
+    # 5m VWAP float noise guard: flat limit-up bars (amt/vol == close) yield vwap_streak == 0
+    flat_bars = [
+        {"day": f"2026-12-03 14:{mm:02d}:00", "open": 22.36, "high": 22.36, "low": 22.36, "close": 22.36, "volume": 1372748.0, "amount": 22.36 * 1372748.0 + 1e-9}
+        for mm in (35, 40, 45, 50, 55)
+    ]
+    m_flat = ic.compute_5m_intraday_metrics(flat_bars, "2026-12-03", zt_price=0.0)
+    assert m_flat["vwap_streak"] == 0, f"False VWAP streak on flat bars: {m_flat}"
+
+    # 3) Dual-core radar strict JSON allow_nan=False & _safe_qfq(nan) == 1.0 & no NaN leak
+    assert dctr._safe_qfq(float("nan")) == 1.0 and dctr._safe_qfq(0.0) == 1.0 and dctr._safe_qfq(1.5) == 1.5
+    assert dctr._sanitize_json_obj({"a": float("nan"), "b": [float("inf"), 1.25]}) == {"a": None, "b": [None, 1.25]}
+    json.dumps(dc_json, ensure_ascii=False, allow_nan=False)
+
+    # 4) Daily report wording updated to 七策略五梯队（加零梯队双核） with zero 超跌撬板 active slot & zero m4_4way_bl15
+    assert "七策略五梯队（加零梯队双核）" in p_rep.stdout
+    assert "四大类七策略" in p_rep.stdout and "压制 7 策略主仓" in p_rep.stdout
+    assert "5. 超跌撬板" not in p_rep.stdout and "=== [5] 超跌" not in p_rep.stdout
+    assert "V4.1+m4排雷" not in p_rep.stdout and "⛔m4黑名单拦截" not in p_rep.stdout
+    assert "RETIRED" in ic.STRATEGY_INTRADAY_RULES["s_pry"]["name"]
+    rec("V25_25_REDTEAM_DEFECT_GUARDS", "RedTeamAudit", "Lock5 malformed/mutex, intraday/D2+/5m-flat/susp, radar NaN-free, & 7-strategy report wording PASS")
+
+    # V25_26: Institutional RD Gate V2.0 Numeric Hard Rails (G7-G10 + --mode legacy backward-compat)
+    rd_gate_script = SCRIPTS_DIR / "verify_astock_rd_gate.py"
+    with tempfile.TemporaryDirectory() as tmpd_rd:
+        rd_root = Path(tmpd_rd)
+
+        def _make_rd_dir(name: str, summary_obj: dict) -> Path:
+            d = rd_root / name
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "report.md").write_text("# Synthetic RD Report\n" + ("Quantitative research report line.\n" * 6), encoding="utf-8")
+            (d / "trades_best.csv").write_text(
+                "date,code,ret_pct\n" + "\n".join(f"2025-01-{(i % 28) + 1:02d},000001.SZ,2.5" for i in range(12)) + "\n",
+                encoding="utf-8",
+            )
+            (d / "factor_atlas_200plus.csv").write_text(
+                "factor,ic\n" + "\n".join(f"pit_f_{i:03d},0.05" for i in range(210)) + "\n",
+                encoding="utf-8",
+            )
+            write_json(d / "summary.json", summary_obj)
+            return d
+
+        def _base_legacy_summary() -> dict:
+            return {
+                "scorecard": {"wide_12f": {"momentum": 0.5, "resonance": 0.5}},
+                "monotonicity": {"<50": -0.5, "80-90": 1.2, ">=90": 3.1},
+                "oos": {"mean_ret": 2.4, "win_rate": 0.62},
+                "ex3": {"oos_mean_ex3": 1.9},
+                "truncation_20241231_verify": {"max_diff": 0.0},
+                "rounds": [{"round": 1, "note": "synthetic"}],
+            }
+
+        def _run_rd_gate(d: Path, *extra_args: str) -> subprocess.CompletedProcess:
+            return subprocess.run(
+                ["/opt/homebrew/bin/python3.13", str(rd_gate_script), str(d), *extra_args],
+                capture_output=True, text=True, check=False,
+            )
+
+        clean_v2_block = {
+            "n_trades": 96,
+            "dof": 12,
+            "n_over_dof": 8.0,
+            "ml_blackbox_rules": 0,
+            "score_monotonicity_spearman": 0.86,
+            "max_threshold_cliff_pp": 1.15,
+            "selection_alpha_oos_pp": 2.35,
+            "truncation_drift": 0.0,
+            "pbo": 0.11,
+            "perturbation_pass_rate": 0.85,
+        }
+
+        # Test 1: Clean G1-G10 PASS (--mode v2)
+        d_clean = _make_rd_dir("t1_clean", dict(_base_legacy_summary(), gate_v2=dict(clean_v2_block)))
+        p_t1 = _run_rd_gate(d_clean, "--mode", "v2")
+        assert p_t1.returncode == 0 and "RESULT: PASS" in p_t1.stdout, f"T1 clean failed:\n{p_t1.stdout}\n{p_t1.stderr}"
+
+        # Test 2: Synthetic pry-like failure (n_trades=11, dof=27 -> G7; spearman=-0.12 -> G8)
+        g_pry = dict(clean_v2_block, n_trades=11, dof=27, n_over_dof=0.41, score_monotonicity_spearman=-0.12)
+        p_t2 = _run_rd_gate(_make_rd_dir("t2_pry_fail", dict(_base_legacy_summary(), gate_v2=g_pry)), "--mode", "v2")
+        assert p_t2.returncode == 1 and "G7" in p_t2.stdout and "G8" in p_t2.stdout, f"T2 pry mismatch:\n{p_t2.stdout}"
+
+        # Test 3: Synthetic 20cm-like failure (ml_blackbox_rules=28 -> G7; selection_alpha_oos_pp=-1.22 -> G9)
+        g_20cm = dict(clean_v2_block, ml_blackbox_rules=28, selection_alpha_oos_pp=-1.22)
+        p_t3 = _run_rd_gate(_make_rd_dir("t3_20cm_fail", dict(_base_legacy_summary(), gate_v2=g_20cm)), "--mode", "v2")
+        assert p_t3.returncode == 1 and "G7" in p_t3.stdout and "G9" in p_t3.stdout, f"T3 20cm mismatch:\n{p_t3.stdout}"
+
+        # Test 4: Synthetic 2to3-like vertical cliff (max_threshold_cliff_pp=4.17 -> G8)
+        g_2to3 = dict(clean_v2_block, max_threshold_cliff_pp=4.17)
+        p_t4 = _run_rd_gate(_make_rd_dir("t4_2to3_cliff", dict(_base_legacy_summary(), gate_v2=g_2to3)), "--mode", "v2")
+        assert p_t4.returncode == 1 and "G8" in p_t4.stdout and "4.17" in p_t4.stdout, f"T4 2to3 cliff mismatch:\n{p_t4.stdout}"
+
+        # Test 5: Legacy dir without gate_v2 fails --mode v2 (with GATE_V2_SCHEMA hint) & passes --mode legacy
+        d_leg = _make_rd_dir("t5_legacy", _base_legacy_summary())
+        p_t5_v2 = _run_rd_gate(d_leg, "--mode", "v2")
+        assert p_t5_v2.returncode == 1 and "GATE_V2_SCHEMA" in p_t5_v2.stdout, f"T5 v2 should fail with schema hint:\n{p_t5_v2.stdout}"
+        p_t5_leg = _run_rd_gate(d_leg, "--mode", "legacy")
+        assert p_t5_leg.returncode == 0 and "RESULT: PASS" in p_t5_leg.stdout, f"T5 legacy failed:\n{p_t5_leg.stdout}"
+
+        # Bonus G7 waiver + G10 edge rails (--mode v2)
+        g_waive_ok = dict(clean_v2_block, ml_blackbox_rules=2, ml_waiver_reason="OOS validated sparse rule", pbo=0.14)
+        assert _run_rd_gate(_make_rd_dir("t6_waive_ok", dict(_base_legacy_summary(), gate_v2=g_waive_ok)), "--mode", "v2").returncode == 0
+        g_waive_bad = dict(clean_v2_block, ml_blackbox_rules=2, ml_waiver_reason="OOS validated", pbo=0.20)
+        p_wb = _run_rd_gate(_make_rd_dir("t6_waive_bad", dict(_base_legacy_summary(), gate_v2=g_waive_bad)), "--mode", "v2")
+        assert p_wb.returncode == 1 and "G7" in p_wb.stdout
+        g_g10_bad = dict(clean_v2_block, truncation_drift=5e-4, pbo=0.10, perturbation_pass_rate=0.60)
+        p_g10 = _run_rd_gate(_make_rd_dir("t7_g10_bad", dict(_base_legacy_summary(), gate_v2=g_g10_bad)), "--mode", "v2")
+        assert p_g10.returncode == 1 and "G10" in p_g10.stdout
+    rec("V25_26_RD_GATE_V2_NUMERIC_RAILS", "RDGateV2", "G1-G10 clean pass, pry(G7/G8), 20cm(G7/G9), 2to3(G8), legacy compat, & G7/G10 edge rails PASS")
+
+    # V25_27: Surgical Cleanup (3to4 strip m4_4way_bl15 + retire s_pry + keep 20cm & 2to3 untouched)
+    import argparse as _ap27
+    import fast_v22_shadow_today as v22_27  # noqa: E402
+    import fast_shadow_4piece_today as sh21_27  # noqa: E402
+    import v25_auto_signal_json_emitter as em25  # noqa: E402
+    import execute_trade as et27  # noqa: E402
+
+    v22_src_27 = (SCRIPTS_DIR / "fast_v22_shadow_today.py").read_text(encoding="utf-8")
+    sh21_src_27 = (SCRIPTS_DIR / "fast_shadow_4piece_today.py").read_text(encoding="utf-8")
+    assert "score_4way_mine_by_name" not in v22_src_27, "3to4 still references score_4way_mine_by_name in fast_v22_shadow_today!"
+    assert "pry" not in v22_27.V22_PRIORITY_CONFIG["tier_order"], "pry still in V22_PRIORITY_CONFIG tier_order!"
+    assert "pry" not in v22_27.BACKFILL_WHITELIST_STRATEGIES, "pry still in BACKFILL_WHITELIST_STRATEGIES!"
+
+    # Monkeypatch score_4way_mine_by_name to prove live 3to4 execution NEVER calls m4_4way_bl15
+    _orig_m4_fn = sh21_27.score_4way_mine_by_name
+    def _forbid_m4(*_a, **_kw):
+        raise AssertionError("m4_4way_bl15 MUST NOT be invoked during 3to4 evaluation!")
+    try:
+        sh21_27.score_4way_mine_by_name = _forbid_m4
+        res_27 = v22_27.run_v22_shadow(
+            _ap27.Namespace(premarket=True, strict=True, refresh_cache=False, mock_open="", threshold=114),
+            return_details=True,
+        )
+    finally:
+        sh21_27.score_4way_mine_by_name = _orig_m4_fn
+
+    assert "已退役" in res_27["pry_gate"]
+    assert res_27["_details"]["pry_eval"] == [] and res_27["_details"]["p_pry_v22"] == []
+    for row34 in res_27["_details"]["t34_eval"]:
+        assert row34.get("bl_m4") is False and row34.get("bl_m4_cnt", 0) == 0, f"m4 still active on {row34}"
+
+    # Verify _arbitrate_v22 never picks s_pry even with high synthetic score
+    arb_pry_str, arb_pry_obj = v22_27._arbitrate_v22([], [], [{"code": "000001", "name": "TEST_PRY", "score": 195}], [], [], [], [])
+    assert arb_pry_obj is None and arb_pry_str == "全线空仓观望", f"pry leaked through _arbitrate_v22: {arb_pry_obj}"
+
+    # Verify emitters have 7 active buy strategies and block s_pry buy emission
+    assert len(em25.ACTIVE_BUY_STRATEGIES) == 7 and "s_pry" not in em25.ACTIVE_BUY_STRATEGIES
+    assert "s_pry" in em25.RETIRED_BUY_STRATEGIES and "s_pry" in emitter.RETIRED_BUY_STRATEGIES
+    blk_pry_buy, blk_pry_meta = emitter.build_buy_params(
+        {"v22_pick_obj": {"code": "000001", "strategy": "pry", "score": 195}, "top3_cards": []},
+        {"triggered": False},
+        premarket=False,
+    )
+    assert blk_pry_buy["BUY_MODE"] == "NONE" and blk_pry_buy["BUY_CODE"] == ""
+    assert "退役" in blk_pry_meta["buy_guard_note"]
+
+    # Verify v25 executor rejects BUY_STRATEGY="s_pry" (both JSON Lock 5 & manual _validate_config) while keeping SELL_STRATEGY="s_pry"
+    bad_pry_sig = json.loads(json.dumps(base_sig))
+    bad_pry_sig["signal_id"] = "2026-12-03_092505_BAD_PRY_BUY"
+    bad_pry_sig["buy"]["BUY_STRATEGY"] = "s_pry"
+    ok_pb, err_pb, _ = mod_swm._v25_validate_json_payload(bad_pry_sig, "2026-12-03")
+    assert (not ok_pb) and err_pb == "BAD_BUY_STRAT", f"Executor accepted retired BUY_STRATEGY=s_pry: {ok_pb} {err_pb}"
+
+    sell_pry_sig = json.loads(json.dumps(base_sig))
+    sell_pry_sig["signal_id"] = "2026-12-03_092505_SELL_PRY_OK"
+    sell_pry_sig["buy"].update({"BUY_MODE": "NONE", "BUY_CODE": "", "BUY_OPEN_REF_PX": 0.0, "BUY_LIMIT_PX": 0.0, "BUY_STRATEGY": "s_2to3"})
+    sell_pry_sig["sell"].update({"SELL_CODE": "600001.SH", "SELL_STRATEGY": "s_pry", "SELL_PRE_CLOSE": 10.0})
+    ok_sp, err_sp, msg_sp = mod_swm._v25_validate_json_payload(sell_pry_sig, "2026-12-03")
+    assert ok_sp, f"Sell-side s_pry defensive compatibility broken: {err_sp} {msg_sp}"
+
+    b_man_pry = MockBroker(avail_cash=100000.0)
+    m_mp, _, o_mp = load_v25_sandbox(suite_mod, v25_bytes, b_man_pry, {
+        "DRY_RUN": True, "AUTO_JSON_ENABLED": False, "TRADE_DATE": "2026-12-03",
+        "BUY_MODE": "OPEN_DIRECT", "BUY_STRATEGY": "s_pry", "BUY_CODE": "000001.SZ",
+        "BUY_OPEN_REF_PX": 10.0, "BUY_LIMIT_PX": 11.0,
+    })
+    assert m_mp._G_STATE["config_blocked"] and "HARD BLOCK" in o_mp, "Manual BUY_STRATEGY=s_pry not blocked!"
+
+    # Verify execute_trade whitelist & 20cm/2to3 untouched integrity
+    assert len(et27.CN_VALID_BUY_STRATEGY_IDS) == 7 and "s_pry" not in et27.CN_VALID_BUY_STRATEGY_IDS
+    causal_27 = sh21_27.build_or_load_causal_cache(force_refresh=False)
+    assert len(causal_27["models"]["2to3"]["factors"]) == 10, "2to3 m2_pair_cold45_d15 altered!"
+    assert "stack_c50_avg" in v22_src_27 and "m2_pair_cold45_d15" in v22_src_27
+    assert "bl_34 = np.zeros(len(cands3), dtype=bool)" in sh21_src_27
+    sync_src_27 = (SCRIPTS_DIR / "rd_master_trading_data_sync.py").read_text(encoding="utf-8")
+    assert '"s4_pry"' not in sync_src_27
+    assert "score_card_by_name" in v22_src_27 and "eval_3way_rules_by_name" in v22_src_27 and "attach_dyn_pairs_by_name" in v22_src_27
+    assert len(causal_27["models"]["20cm"]["rules_3w"]) + len(causal_27["models"]["20cm"]["card_cb"]["factors"]) + len(causal_27["models"]["20cm"]["card_mn"]["factors"]) >= 20
+    rec("V25_27_SURGICAL_CLEANUP", "SurgicalCleanup", "3to4 m4_4way_bl15 stripped, s_pry retired across all emitters/executors/reports, 20cm & 2to3 intact PASS")
+
+    # V25_28: Multi-Round Adversarial Debug R2 (300287 TP-cancel->V23.2-trail + delayed thaw + partial TP + swap + Bugs 1-4)
+    # 28a-1) 300287.SZ AutoJSON -> 09:26 V23_PRE_TP@4.92 -> 10:30 morning hold -> 13:15 trail cancel TP -> 13:15:02 delayed thaw(51) wait -> 13:15:04 cage sell 52000
+    with tempfile.TemporaryDirectory() as tmpd_28:
+        td28 = Path(tmpd_28)
+        sp28 = td28 / "sell_300287.json"
+        write_json(sp28, {
+            "trade_date": "2026-12-04",
+            "SELL_CODE": "300287.SZ",
+            "SELL_STRATEGY": "s_20cm_deepopen",
+            "SELL_PRE_CLOSE": 4.49,
+            "SELL_ZT_PX": 5.39,
+            "SELL_PRE_LIMIT_TP_PX": 4.92,
+            "SELL_1455_MODE": "CLOSE_NOT_ZT",
+        })
+        s28_p, m28_p = emitter.build_sell_params("2026-12-04", sell_plan_path=sp28, snapshot=None)
+        assert s28_p["SELL_PRE_LIMIT_TP_PX"] == 4.92 and m28_p["v232_sell_strategy"] == "s_20cm_deepopen"
+        sig28 = json.loads(json.dumps(base_sig))
+        sig28["trade_date"] = "2026-12-04"
+        sig28["generated_at_cst"] = "2026-12-04 09:25:03"
+        sig28["signal_id"] = "2026-12-04_092503_SELL_300287.SZ"
+        sig28["buy"].update({"BUY_MODE": "NONE", "BUY_CODE": "", "BUY_OPEN_REF_PX": 0.0, "BUY_LIMIT_PX": 0.0})
+        sig28["sell"] = s28_p
+        p28 = td28 / "sig_300287.json"
+        write_json(p28, sig28)
+
+        class DelayedCancelBroker(MockBroker):
+            def __init__(self, *a, **kw):
+                super().__init__(*a, **kw)
+                self.defer_cancel_once = True
+            def cancel(self, oid, account_id, acc_type, ctx):
+                if self.defer_cancel_once:
+                    for o in self.orders:
+                        if o["oid"] == oid and o["status"] in (48, 49, 50, 55):
+                            o["status"] = 51  # 待撤: shares NOT thawed yet!
+                            self.defer_cancel_once = False
+                            return True
+                return super().cancel(oid, account_id, acc_type, ctx)
+
+        b28 = DelayedCancelBroker(avail_cash=244.72)
+        b28.set_position("300287.SZ", 52000, 52000)
+        set_vwap_tick(b28, "300287.SZ", 4.50, 4.50, 4.49, open_px=4.50, high_px=4.52, bid1=4.49, ask1=4.50)
+        m28, c28, out28 = load_v25_sandbox(suite_mod, v25_bytes, b28, {
+            "DRY_RUN": False, "AUTO_JSON_ENABLED": True,
+            "AUTO_JSON_PATH": str(p28), "AUTO_JSON_STATE_PATH": str(td28 / "st28.json"),
+        }, init_dt=(2026, 12, 4, 9, 25, 5))
+        assert m28.SELL_CODE == "300287.SZ" and m28.SELL_PRE_LIMIT_TP_PX == 4.92
+        tick_v25(suite_mod, m28, c28, 2026, 12, 4, 9, 26, 0)
+        assert len(b28.orders) == 1 and b28.orders[0]["tag"] == "V23_PRE_TP" and b28.orders[0]["limit_px"] == 4.92
+        assert b28.positions["300287"]["can_use"] == 0
+
+        # 10:30 morning pullback < VWAP MUST hold
+        set_vwap_tick(b28, "300287.SZ", 4.71, 4.75, 4.49, open_px=4.50, high_px=4.87, bid1=4.70, ask1=4.71)
+        tick_v25(suite_mod, m28, c28, 2026, 12, 4, 10, 30, 0)
+        assert len(b28.orders) == 1 and b28.orders[0]["status"] == 50
+
+        # 13:15:00 triggers trail -> sends cancel (status=51 pending, can_use=0)
+        tick_v25(suite_mod, m28, c28, 2026, 12, 4, 13, 15, 0)
+        assert b28.orders[0]["status"] == 51 and len(b28.orders) == 1
+        # 13:15:02 while TP still 51/can_use==0 -> MUST NOT send premature 57-rejected sell!
+        tick_v25(suite_mod, m28, c28, 2026, 12, 4, 13, 15, 2)
+        assert len(b28.orders) == 1
+        # Simulate exchange finishing cancel -> status=54 and can_use=52000 thawed!
+        b28.orders[0]["status"] = 54
+        b28.positions["300287"]["can_use"] = 52000
+        tick_v25(suite_mod, m28, c28, 2026, 12, 4, 13, 15, 4)
+        assert len(b28.orders) == 2 and b28.orders[1]["tag"] == "V23_SEMI_AUTO_S" and b28.orders[1]["shares"] == 52000 and b28.orders[1]["status"] == 50
+
+        # 28a-2) Partial fill of V23_PRE_TP (20000 filled @ 4.92, 32000 resting status=55) -> 13:15 cancels 32000 -> sells 32000!
+        b28p = MockBroker(avail_cash=244.72)
+        b28p.set_position("300287.SZ", 52000, 52000)
+        set_vwap_tick(b28p, "300287.SZ", 4.50, 4.50, 4.49, open_px=4.50, high_px=4.52, bid1=4.49, ask1=4.50)
+        m28p, c28p, _ = load_v25_sandbox(suite_mod, v25_bytes, b28p, {
+            "DRY_RUN": False, "AUTO_JSON_ENABLED": True,
+            "AUTO_JSON_PATH": str(p28), "AUTO_JSON_STATE_PATH": str(td28 / "st28p.json"),
+        }, init_dt=(2026, 12, 4, 9, 25, 5))
+        tick_v25(suite_mod, m28p, c28p, 2026, 12, 4, 9, 26, 0)
+        b28p.fill_order(b28p.orders[0]["oid"], fill_px=4.92, partial_shares=20000)
+        assert b28p.positions["300287"]["vol"] == 32000 and b28p.positions["300287"]["can_use"] == 0
+        set_vwap_tick(b28p, "300287.SZ", 4.72, 4.78, 4.49, open_px=4.50, high_px=4.92, bid1=4.71, ask1=4.72)
+        tick_v25(suite_mod, m28p, c28p, 2026, 12, 4, 13, 15, 0)
+        assert b28p.orders[0]["status"] == 53 and b28p.positions["300287"]["can_use"] == 32000
+        tick_v25(suite_mod, m28p, c28p, 2026, 12, 4, 13, 15, 2)
+        assert len(b28p.orders) == 2 and b28p.orders[1]["tag"] == "V23_SEMI_AUTO_S" and b28p.orders[1]["shares"] == 32000
+
+        # 28b) 300287.SZ sell + 002651.SZ incremental swap E2E via AutoJSON + deal_callback/account_callback
+        sig_sw = json.loads(json.dumps(sig28))
+        sig_sw["signal_id"] = "2026-12-04_092504_SWAP_300287"
+        sig_sw["buy"].update({
+            "BUY_MODE": "OPEN_DIRECT", "BUY_STRATEGY": "s_2to3", "BUY_CODE": "002651.SZ",
+            "BUY_OPEN_REF_PX": 10.00, "BUY_LIMIT_PX": 11.00, "BUY_SWAP_INCREMENTAL": True,
+        })
+        sig_sw["sell"]["SELL_0925_CUT_BELOW"] = 4.45
+        p_sw = td28 / "sig_swap.json"
+        write_json(p_sw, sig_sw)
+        b_sw2 = MockBroker(avail_cash=244.72, freeze_buy_cash=True)
+        b_sw2.set_position("300287.SZ", 52000, 52000)
+        set_vwap_tick(b_sw2, "300287.SZ", 4.40, 4.40, 4.49, open_px=4.40, bid1=4.39, ask1=4.40)
+        b_sw2.set_tick("002651.SZ", 10.00, open_px=10.00, ask1=10.02, prev_close=9.80)
+        m_sw2, c_sw2, _ = load_v25_sandbox(suite_mod, v25_bytes, b_sw2, {
+            "DRY_RUN": False, "AUTO_JSON_ENABLED": True, "BRIDGE_DIR": str(td28),
+            "AUTO_JSON_PATH": str(p_sw), "AUTO_JSON_STATE_PATH": str(td28 / "st_sw2.json"),
+        }, init_dt=(2026, 12, 4, 9, 25, 30))
+        tick_v25(suite_mod, m_sw2, c_sw2, 2026, 12, 4, 9, 25, 31)
+        assert len(b_sw2.orders) == 1 and b_sw2.orders[0]["side"] == "SELL" and b_sw2.orders[0]["code"] == "300287.SZ"
+        b_sw2.fill_order(b_sw2.orders[0]["oid"], fill_px=4.40)
+        suite_mod.MockDateTime.set(2026, 12, 4, 9, 30, 1, 100000)
+        with redirect_stdout(io.StringIO()):
+            m_sw2.deal_callback(c_sw2, suite_mod.MockObj(
+                m_strAccountID="18890995", m_strTradeDate="20261204",
+                m_strInstrumentID="300287.SZ", m_nOffsetFlag=49,
+                m_nVolume=52000, m_dPrice=4.40, m_dTradeAmount=228800.0, m_strOrderSysID=b_sw2.orders[0]["oid"],
+            ))
+            suite_mod.MockDateTime.set(2026, 12, 4, 9, 30, 1, 220000)
+            m_sw2.account_callback(c_sw2, suite_mod.MockObj(
+                m_strAccountID="18890995", m_dAvailable=b_sw2.avail_cash,
+            ))
+        assert any(o["side"] == "BUY" and o["code"] == "002651.SZ" for o in b_sw2.orders), f"Swap buy failed: {b_sw2.orders}"
+        assert (td28 / "swap_ms_log_20261204.jsonl").exists()
+
+        # 28c) Bug #1 regression: Manual SELL_CODE + default TRADE_DATE + late 09:31:00 boot (Lock4 blocks buy) STILL refreshes TRADE_DATE & executes sell!
+        sig_late = json.loads(json.dumps(sig_sw))
+        sig_late["signal_id"] = "2026-12-04_092504_LATE_MSELL"
+        sig_late["sell"] = {"SELL_CODE": "", "SELL_STRATEGY": "s_2to3"}
+        p_late = td28 / "sig_late.json"
+        write_json(p_late, sig_late)
+        b_late = MockBroker(avail_cash=10000.0)
+        b_late.set_position("300287.SZ", 52000, 52000)
+        set_vwap_tick(b_late, "300287.SZ", 4.40, 4.40, 4.49, open_px=4.40, bid1=4.39, ask1=4.40)
+        m_late, c_late, out_late = load_v25_sandbox(suite_mod, v25_bytes, b_late, {
+            "DRY_RUN": False, "AUTO_JSON_ENABLED": True,
+            "AUTO_JSON_PATH": str(p_late), "AUTO_JSON_STATE_PATH": str(td28 / "st_late.json"),
+            "SELL_CODE": "300287.SZ", "SELL_STRATEGY": "s_20cm_deepopen",
+            "SELL_PRE_CLOSE": 4.49, "SELL_0925_CUT_BELOW": 9999.0,
+        }, init_dt=(2026, 12, 4, 9, 31, 0))
+        tick_v25(suite_mod, m_late, c_late, 2026, 12, 4, 9, 31, 1)
+        assert m_late.TRADE_DATE == "2026-12-04" and m_late.BUY_MODE == "NONE"
+        assert "DATE LOCK" not in out_late and len(b_late.orders) == 1 and b_late.orders[0]["side"] == "SELL"
+
+        # 28d) Bug #2 regression: Lock 5 rejects invalid buy fields even when BUY_MODE=="NONE" & bad SELL_BASKET_REF (never bricks config_blocked)
+        for b2_lbl, b2_mut in [
+            ("none_pry_strat", lambda o: o["buy"].update({"BUY_MODE": "NONE", "BUY_STRATEGY": "s_pry", "BUY_CODE": ""})),
+            ("none_buy_mutex", lambda o: o["buy"].update({"BUY_MODE": "NONE", "BUY_CODE": "002651.SZ", "BUY_BASKET": ["300085.SZ"]})),
+            ("bad_sell_ref", lambda o: o["sell"].update({"SELL_BASKET_REF": {"300085": {"pre_close": 10.0}}})),
+        ]:
+            p_b2 = td28 / f"sig_{b2_lbl}.json"
+            o_b2 = json.loads(json.dumps(sig28))
+            o_b2["signal_id"] = f"2026-12-04_092504_{b2_lbl}"
+            b2_mut(o_b2)
+            write_json(p_b2, o_b2)
+            b_r2 = MockBroker(avail_cash=10000.0)
+            m_r2, c_r2, out_r2 = load_v25_sandbox(suite_mod, v25_bytes, b_r2, {
+                "DRY_RUN": False, "AUTO_JSON_ENABLED": True,
+                "AUTO_JSON_PATH": str(p_b2), "AUTO_JSON_STATE_PATH": str(td28 / f"st_{b2_lbl}.json"),
+            }, init_dt=(2026, 12, 4, 9, 25, 5))
+            assert "铁锁5校验失败" in out_r2 and (not m_r2._G_STATE["config_blocked"]) and (not m_r2._G_STATE["auto_json_resolved"]), f"{b2_lbl} bricked!"
+            # Hot recover with valid JSON!
+            write_json(p_b2, sig28)
+            out_rec = tick_v25(suite_mod, m_r2, c_r2, 2026, 12, 4, 9, 25, 6)
+            assert "[AUTO_JSON] 已于 09:25:06 加载今日信号" in out_rec and m_r2.SELL_CODE == "300287.SZ"
+
+        # 28e) Bug #3 regression: IEEE-754 last_px == vwap with 1e-9 amount noise MUST NOT false-sell in v25 or false-alert in intraday_check
+        b_fp = MockBroker(avail_cash=10000.0)
+        b_fp.set_position("300287.SZ", 52000, 52000)
+        b_fp.set_tick("300287.SZ", 4.70, open_px=4.50, high_px=4.88, bid1=4.69, ask1=4.70, amount=4.70 * 100000.0 + 1e-9, volume=100000.0, prev_close=4.49)
+        m_fp, c_fp, _ = load_v25_sandbox(suite_mod, v25_bytes, b_fp, {
+            "DRY_RUN": False, "AUTO_JSON_ENABLED": False, "TRADE_DATE": "2026-12-04",
+            "SELL_CODE": "300287.SZ", "SELL_STRATEGY": "s_20cm_deepopen", "SELL_PRE_CLOSE": 4.49, "SELL_1455_MODE": "NONE",
+        }, init_dt=(2026, 12, 4, 13, 15, 0))
+        tick_v25(suite_mod, m_fp, c_fp, 2026, 12, 4, 13, 16, 0)
+        assert len(b_fp.orders) == 0, "False 20cm sell triggered at last_px == vwap!"
+        adv_fp = ic.build_strategy_intraday_hint("s_20cm_deepopen", {
+            "code": "300287", "prev_close": 4.49, "open": 4.50, "now": 4.70,
+            "high": 4.88, "low": 4.49, "zt_price": 5.39, "dt_price": 3.59, "bid1_vol": 100, "ask1_vol": 100,
+        }, vwap=4.70 + 1e-12, now_hm=1320)
+        assert not any("午后高点回撤破均价锁盈" in x for x in adv_fp)
+
+        # 28f) Bug #4 regression: Emitter cross-stock cards[0] guard + duli_5b mapping + missing SELL_STRATEGY warning
+        b_mis, _ = emitter.build_buy_params(
+            {"v22_pick_obj": {"code": "002651", "strategy": "2to3", "score": 95},
+             "top3_cards": [{"code": "600000", "strategy": "3to4", "open_px": 15.0, "zt_px": 16.5, "prev_close": 14.0, "is_conditional": True, "trigger_px": 15.5}]},
+            {"triggered": False},
+            premarket=False,
+        )
+        assert b_mis["BUY_MODE"] == "NONE" and b_mis["BUY_CODE"] == ""
+        sp_5b = td28 / "sell_5b.json"
+        write_json(sp_5b, {"trade_date": "2026-12-04", "SELL_CODE": "000158.SZ", "SELL_STRATEGY": "duli_5b", "SELL_PRE_CLOSE": 22.36})
+        s_5b, _ = emitter.build_sell_params("2026-12-04", sell_plan_path=sp_5b, snapshot=None)
+        assert s_5b["SELL_STRATEGY"] == "s_5ban"
+        sp_nos = td28 / "sell_nostrat.json"
+        write_json(sp_nos, {"trade_date": "2026-12-04", "SELL_CODE": "300287.SZ", "SELL_PRE_CLOSE": 4.49})
+        _, m_nos = emitter.build_sell_params("2026-12-04", sell_plan_path=sp_nos, snapshot=None)
+        assert "未指定SELL_STRATEGY" in m_nos["sell_plan_note"]
+    rec("V25_28_ADVERSARIAL_DEBUG_R2", "AdversarialR2", "300287 TP-cancel->V23.2-trail + delayed thaw + partial TP + swap + Bugs 1-4 regression PASS")
+
+    # V25_29: Independent Round-3 Adversarial Convergence Regressions (Lock5 fuzz + m_buy Lock3/4 + Tier0/card hijack + 2026-12-04 300287 DRY_RUN drill)
+    with tempfile.TemporaryDirectory() as tmpd_r3:
+        td3 = Path(tmpd_r3)
+        # 1) Lock 5 fuzzing: falsy non-string BUY_CODE/SELL_CODE & empty/non-str basket items MUST be rejected at Lock 5 & NEVER brick config_blocked!
+        r3_fuzz = [
+            ("buy_code_false", lambda o: o["buy"].update({"BUY_MODE": "NONE", "BUY_CODE": False})),
+            ("buy_code_zero", lambda o: o["buy"].update({"BUY_MODE": "NONE", "BUY_CODE": 0})),
+            ("sell_code_false", lambda o: o["sell"].update({"SELL_CODE": False})),
+            ("sell_code_zero", lambda o: o["sell"].update({"SELL_CODE": 0})),
+            ("sell_code_list", lambda o: o["sell"].update({"SELL_CODE": []})),
+            ("basket_empty_item", lambda o: o["buy"].update({"BUY_MODE": "BASKET", "BUY_STRATEGY": "s_fangong", "BUY_BASKET": [""], "BUY_BASKET_REF": {"": {"open": 10.0, "zt": 11.0}}})),
+            ("basket_zero_item", lambda o: o["buy"].update({"BUY_MODE": "NONE", "BUY_BASKET": [0]})),
+            ("sell_basket_empty", lambda o: o["sell"].update({"SELL_CODE": "", "SELL_BASKET": [""]})),
+            ("buy_ref_empty_key", lambda o: o["buy"].update({"BUY_MODE": "NONE", "BUY_BASKET_REF": {"": {"open": 10.0}}})),
+            ("sell_ref_empty_key", lambda o: o["sell"].update({"SELL_CODE": "", "SELL_BASKET_REF": {"": {"pre_close": 10.0}}})),
+        ]
+        for f_nm, f_mut in r3_fuzz:
+            fp3 = td3 / f"fuzz_{f_nm}.json"
+            fo3 = json.loads(json.dumps(sig28))
+            fo3["signal_id"] = f"2026-12-04_092505_{f_nm}"
+            f_mut(fo3)
+            write_json(fp3, fo3)
+            b_f3 = MockBroker(avail_cash=100000.0)
+            m_f3, _, out_f3 = load_v25_sandbox(suite_mod, v25_bytes, b_f3, {
+                "DRY_RUN": True, "AUTO_JSON_ENABLED": True,
+                "AUTO_JSON_PATH": str(fp3), "AUTO_JSON_STATE_PATH": str(td3 / f"st_{f_nm}.json"),
+            }, init_dt=(2026, 12, 4, 9, 25, 5))
+            assert "铁锁5校验失败" in out_f3, f"{f_nm} bypassed Lock 5: {out_f3}"
+            assert (not m_f3._G_STATE["config_blocked"]) and (not m_f3._G_STATE["auto_json_resolved"]), f"{f_nm} bricked executor!"
+
+        # 2) m_buy=True (manual buy, no JSON buy) avoids DATE LOCK under both Lock 3 (consumed) and Lock 4 (late 09:31)
+        sig_mb = json.loads(json.dumps(sig28))
+        sig_mb["signal_id"] = "2026-12-04_092505_MBUY_LOCK34"
+        sig_mb["buy"].update({"BUY_MODE": "OPEN_DIRECT", "BUY_STRATEGY": "s_20cm", "BUY_CODE": "300287.SZ", "BUY_OPEN_REF_PX": 4.44, "BUY_LIMIT_PX": 4.51})
+        sig_mb["sell"] = {"SELL_CODE": "", "SELL_STRATEGY": "s_2to3"}
+        p_mb = td3 / "sig_mbuy.json"
+        write_json(p_mb, sig_mb)
+        st_mb = td3 / "st_mbuy.json"
+        write_json(st_mb, {"schema": "v25_consumed_signals_v1", "consumed": {f"LIVE:{sig_mb['signal_id']}": {"trade_date": "2026-12-04"}}})
+        b_mb = MockBroker(avail_cash=200000.0)
+        b_mb.set_tick("002651.SZ", 10.68, open_px=10.20, ask1=10.69, bid1=10.67, prev_close=10.00)
+        m_mb, c_mb, out_mb = load_v25_sandbox(suite_mod, v25_bytes, b_mb, {
+            "DRY_RUN": False, "AUTO_JSON_ENABLED": True,
+            "AUTO_JSON_PATH": str(p_mb), "AUTO_JSON_STATE_PATH": str(st_mb),
+            "BUY_MODE": "BREAKOUT", "BUY_STRATEGY": "s_3to4", "BUY_CODE": "002651.SZ",
+            "BUY_TRIGGER_PX": 10.65, "BUY_LIMIT_PX": 11.00, "BUY_OPEN_REF_PX": 10.20,
+        }, init_dt=(2026, 12, 4, 9, 31, 0))
+        tick_v25(suite_mod, m_mb, c_mb, 2026, 12, 4, 9, 31, 1)
+        assert m_mb.TRADE_DATE == "2026-12-04" and "DATE LOCK" not in out_mb
+        assert len(b_mb.orders) == 1 and b_mb.orders[0]["code"] == "002651.SZ" and b_mb.orders[0]["side"] == "BUY"
+
+        # 3) Emitter Tier-0 (duli_5b/duli_20cm) & same-code cross-strategy hijack & s_fangong single-stock guards
+        b_d5_miss, m_d5_miss = emitter.build_buy_params(
+            {"v22_pick_obj": {"code": "000158", "strategy": "duli_5b", "score": 99}, "top3_cards": []},
+            {"triggered": False}, premarket=False,
+        )
+        assert b_d5_miss["BUY_MODE"] == "NONE" and b_d5_miss["BUY_CODE"] == "" and m_d5_miss["buy_guard_note"]
+
+        b_d20_hijack, m_d20_hj = emitter.build_buy_params(
+            {"v22_pick_obj": {"code": "300339", "strategy": "duli_20cm", "score": 5},
+             "top3_cards": [{"code": "300339", "strategy": "20cm", "open_px": 40.0, "zt_px": 48.0, "prev_close": 42.0, "is_conditional": False}]},
+            {"triggered": False}, premarket=False,
+        )
+        assert b_d20_hijack["BUY_MODE"] == "NONE" and b_d20_hijack["BUY_CODE"] == "" and "v25" in m_d20_hj["buy_guard_note"]
+
+        b_same_hijack, m_same_hj = emitter.build_buy_params(
+            {"v22_pick_obj": {"code": "002651", "strategy": "2to3", "score": 95},
+             "top3_cards": [{"code": "002651", "strategy": "3to4", "open_px": 15.0, "zt_px": 16.5, "prev_close": 14.0, "is_conditional": True, "trigger_px": 15.5}]},
+            {"triggered": False}, premarket=False,
+        )
+        assert b_same_hijack["BUY_MODE"] == "NONE" and b_same_hijack["BUY_CODE"] == "" and m_same_hj["buy_guard_note"]
+
+        b_fg_single, m_fg_sg = emitter.build_buy_params(
+            {"v22_pick_obj": {"code": "300085", "strategy": "s_fangong", "score": 88},
+             "top3_cards": [{"code": "300085", "strategy": "s_fangong", "open_px": 20.0, "zt_px": 24.0, "prev_close": 19.5}]},
+            {"triggered": False}, premarket=False,
+        )
+        assert b_fg_single["BUY_MODE"] == "NONE" and b_fg_single["BUY_CODE"] == "" and "篮子" in m_fg_sg["buy_guard_note"]
+
+        b_fg_miss, m_fg_miss = emitter.build_buy_params(
+            {"v22_pick_obj": None, "top3_cards": []},
+            {"triggered": True, "top3": [{"code": "300085", "open_px": 0.0, "zt_px": 24.0, "pre_close": 19.5}]},
+            premarket=False,
+        )
+        assert b_fg_miss["BUY_MODE"] == "NONE" and m_fg_miss["buy_guard_note"]
+
+        # 4) Tomorrow 2026-12-04 300287.SZ real tomorrow_sell_plan.json + DRY_RUN=True full E2E drill
+        prod_tsp = QMT_DIR / "qmt_bridge" / "tomorrow_sell_plan.json"
+        assert prod_tsp.exists(), "Missing tomorrow_sell_plan.json for 2026-12-04 300287.SZ drill"
+        s_prod, m_prod = emitter.build_sell_params("2026-12-04", sell_plan_path=prod_tsp, snapshot=None)
+        assert m_prod["has_sell_plan"] and s_prod["SELL_CODE"] == "300287.SZ"
+        assert s_prod["SELL_STRATEGY"] == "s_20cm_deepopen" and s_prod["SELL_PRE_LIMIT_TP_PX"] == 4.92
+        assert s_prod["SELL_PRE_CLOSE"] == 4.49 and s_prod["SELL_V232_20CM_ENABLED"] is True
+
+        p_dry04 = td3 / "sig_20261204_dry.json"
+        sig_dry04 = json.loads(json.dumps(sig28))
+        sig_dry04["signal_id"] = "2026-12-04_092506_SELL_300287.SZ"
+        sig_dry04["generated_at_cst"] = "2026-12-04 09:25:06"
+        sig_dry04["sell"] = s_prod
+        write_json(p_dry04, sig_dry04)
+        b_dry04 = MockBroker(avail_cash=244.72)
+        b_dry04.set_position("300287.SZ", 52000, 52000)
+        set_vwap_tick(b_dry04, "300287.SZ", 4.50, 4.50, 4.49, open_px=4.50, high_px=4.52, bid1=4.49, ask1=4.50)
+        m_d04, c_d04, out_d04 = load_v25_sandbox(suite_mod, v25_bytes, b_dry04, {
+            "DRY_RUN": True, "AUTO_JSON_ENABLED": True,
+            "AUTO_JSON_PATH": str(p_dry04), "AUTO_JSON_STATE_PATH": str(td3 / "st_d04.json"),
+        }, init_dt=(2026, 12, 4, 9, 25, 7))
+        assert "(DRY_RUN=True)" in out_d04 and m_d04.SELL_CODE == "300287.SZ"
+        out_d04 += tick_v25(suite_mod, m_d04, c_d04, 2026, 12, 4, 9, 26, 0)
+        set_vwap_tick(b_dry04, "300287.SZ", 4.71, 4.75, 4.49, open_px=4.50, high_px=4.87, bid1=4.70, ask1=4.71)
+        out_d04 += tick_v25(suite_mod, m_d04, c_d04, 2026, 12, 4, 10, 30, 0)
+        out_d04 += tick_v25(suite_mod, m_d04, c_d04, 2026, 12, 4, 13, 15, 0)
+        out_d04 += tick_v25(suite_mod, m_d04, c_d04, 2026, 12, 4, 13, 15, 2)
+        assert "DRY_RUN演练-未发真单" in out_d04 and "V23.2_20cm午后锁盈开关激活" in out_d04
+        assert "V23.2_20cm午后回撤锁盈" in out_d04 and len(b_dry04.orders) == 0
+    rec("V25_29_ADVERSARIAL_DEBUG_R3", "AdversarialR3", "Lock5 fuzz (10 bypasses blocked), m_buy Lock3/4, Tier0/hijack guards & 2026-12-04 300287 DRY_RUN drill PASS")
+
+    _run_s4_surgical_fixes_part1(suite_mod, v25_bytes, set_vwap_tick, base_sig, rec)
+    _run_s4_surgical_fixes_part2(suite_mod, v25_bytes, set_vwap_tick, base_sig, emitter, rec)
+
     # Final V24 hash verify
     v24_hash_after = sha256_file(V24_DIST)
     assert v24_hash_after == EXPECTED_V24_SHA256
     rec("V25_13_V24_HASH_FINAL", "SafetyRedline", "v24 sha256 verified identical after full test run")
 
-    print(f"\n=== V25 AUTOJSON PIPELINE SUITE ALL PASS ({len(results)}/{len(results)}) ===")
+    print(f"\n=== S4.0 (V25) AUTOJSON PIPELINE SUITE ALL PASS ({len(results)}/{len(results)}) ===")
     return 0
+
+
+def _run_s4_surgical_fixes_part1(suite_mod, v25_bytes: bytes, set_vwap_tick, base_sig: dict, rec) -> None:
+    MockBroker = suite_mod.MockBroker
+    # S4_FIX1_1456_UNFREEZE: sell_attempts >= 3 unfilled at 14:56:35 cancels SELL_TAG & dumps at 14:57:00 limit-down 3.59
+    b_f1 = MockBroker(avail_cash=10000.0, enforce_closing_rules=True)
+    b_f1.set_position("300287.SZ", 52000, 0)
+    b_f1.add_order_raw("300287.SZ", status=50, tag="V23_SEMI_AUTO_S", side="SELL", shares=52000, limit_px=4.40)
+    set_vwap_tick(b_f1, "300287.SZ", 4.30, 4.40, 4.49, open_px=4.45, bid1=4.29, ask1=4.30)
+    m_f1, c_f1, _ = load_v25_sandbox(suite_mod, v25_bytes, b_f1, {
+        "DRY_RUN": False, "AUTO_JSON_ENABLED": False, "TRADE_DATE": "2026-12-04",
+        "SELL_CODE": "300287.SZ", "SELL_STRATEGY": "s_20cm_deepopen",
+        "SELL_PRE_CLOSE": 4.49, "SELL_ZT_PX": 5.39, "SELL_1455_MODE": "CLOSE_NOT_ZT",
+    }, init_dt=(2026, 12, 4, 14, 56, 20))
+    sl_f1 = m_f1._G_STATE["sell_single"]
+    sl_f1["sell_active"] = True
+    sl_f1["sell_attempts"] = 3
+    sl_f1["sell_reason"] = "14:55未封涨停尾盘清仓"
+    sl_f1["sell_last_ts"] = m_f1._to_trading_sec(14 * 3600 + 56 * 60 + 0)
+    out_uf = tick_v25(suite_mod, m_f1, c_f1, 2026, 12, 4, 14, 56, 35)
+    assert "14:56尾盘解冻撤单" in out_uf and sl_f1["closing_unfreeze_done"] is True
+    assert b_f1.orders[0]["status"] == 54 and b_f1.positions["300287"]["can_use"] == 52000
+    tick_v25(suite_mod, m_f1, c_f1, 2026, 12, 4, 14, 57, 0)
+    assert len(b_f1.orders) == 2 and b_f1.orders[1]["limit_px"] == 3.59 and b_f1.orders[1]["shares"] == 52000
+    rec("S4_FIX1_1456_UNFREEZE", "S4Fixes", "sell_attempts>=3 unfreezes at 14:56:35 & dumps at 14:57:00 limit-down 3.59 PASS")
+
+    # S4_FIX2_PREOPEN_TP_BACKOFF: 09:25:30 sync TP_TAG reject backs off until 09:30:00 and succeeds at 09:30:00
+    b_f2 = MockBroker(avail_cash=10000.0)
+    b_f2.set_position("300287.SZ", 52000, 52000)
+    set_vwap_tick(b_f2, "300287.SZ", 4.50, 4.50, 4.49, open_px=4.50, bid1=4.49, ask1=4.50)
+    m_f2, c_f2, _ = load_v25_sandbox(suite_mod, v25_bytes, b_f2, {
+        "DRY_RUN": False, "AUTO_JSON_ENABLED": False, "TRADE_DATE": "2026-12-04",
+        "SELL_CODE": "300287.SZ", "SELL_STRATEGY": "s_20cm_deepopen",
+        "SELL_PRE_CLOSE": 4.49, "SELL_ZT_PX": 5.39, "SELL_PRE_LIMIT_TP_PX": 4.92, "SELL_1455_MODE": "NONE",
+    }, init_dt=(2026, 12, 4, 9, 25, 25))
+    orig_po_f2 = m_f2.passorder
+    preopen_calls = [0]
+    def _preopen_sync_rej(op_type, ot, aid, sc, pt, px, sh, stg, qt, uoid, cx):
+        preopen_calls[0] += 1
+        m_f2.orderError_callback(cx, {"orderCode": sc, "opType": op_type, "userOrderId": uoid}, "preopen tp reject")
+        return ""
+    m_f2.passorder = _preopen_sync_rej
+    for sec2 in (30, 35, 45, 55):
+        tick_v25(suite_mod, m_f2, c_f2, 2026, 12, 4, 9, 25, sec2)
+    for mm2 in (26, 27, 28, 29):
+        tick_v25(suite_mod, m_f2, c_f2, 2026, 12, 4, 9, mm2, 30)
+    assert preopen_calls[0] == 1 and m_f2._G_STATE["sell_single"]["pre_tp_send_err_cnt"] == 1
+    m_f2.passorder = orig_po_f2
+    tick_v25(suite_mod, m_f2, c_f2, 2026, 12, 4, 9, 30, 0)
+    assert len(b_f2.orders) == 1 and b_f2.orders[0]["tag"] == "V23_PRE_TP" and b_f2.orders[0]["limit_px"] == 4.92
+    rec("S4_FIX2_PREOPEN_TP_BACKOFF", "S4Fixes", "09:25:30 sync TP_TAG reject caps err=1 & succeeds cleanly at 09:30:00 PASS")
+
+    # S4_FIX3_1457_NO_DUP: sell_attempts == 1 at 14:57:00 with 2s cache lag does NOT fire duplicate at 14:57:02
+    b_f3 = MockBroker(avail_cash=10000.0, enforce_closing_rules=True)
+    b_f3.set_position("300287.SZ", 52000, 52000)
+    set_vwap_tick(b_f3, "300287.SZ", 4.30, 4.40, 4.49, open_px=4.45, bid1=4.29, ask1=4.30)
+    m_f3, c_f3, _ = load_v25_sandbox(suite_mod, v25_bytes, b_f3, {
+        "DRY_RUN": False, "AUTO_JSON_ENABLED": False, "TRADE_DATE": "2026-12-04",
+        "SELL_CODE": "300287.SZ", "SELL_STRATEGY": "s_20cm_deepopen",
+        "SELL_PRE_CLOSE": 4.49, "SELL_ZT_PX": 5.39, "SELL_1455_MODE": "CLOSE_NOT_ZT",
+    }, init_dt=(2026, 12, 4, 14, 56, 45))
+    sl_f3 = m_f3._G_STATE["sell_single"]
+    sl_f3["sell_active"] = True
+    sl_f3["sell_attempts"] = 1
+    sl_f3["sell_reason"] = "14:55未封涨停尾盘清仓"
+    sl_f3["sell_last_ts"] = m_f3._to_trading_sec(14 * 3600 + 56 * 60 + 40)
+    po_cnt_f3 = [0]
+    def _lag_cache_passorder(*args):
+        po_cnt_f3[0] += 1
+        return "LAGGED_OID"
+    m_f3.passorder = _lag_cache_passorder
+    tick_v25(suite_mod, m_f3, c_f3, 2026, 12, 4, 14, 57, 0)
+    assert po_cnt_f3[0] == 1 and sl_f3["closing_auction_tried"] is True
+    tick_v25(suite_mod, m_f3, c_f3, 2026, 12, 4, 14, 57, 2)
+    tick_v25(suite_mod, m_f3, c_f3, 2026, 12, 4, 14, 57, 5)
+    assert po_cnt_f3[0] == 1, f"Duplicate 14:57 sell fired on cache lag! cnt={po_cnt_f3[0]}"
+    rec("S4_FIX3_1457_NO_DUP", "S4Fixes", "sell_attempts==1 at 14:57:00 with 2s cache lag blocks duplicate order PASS")
+
+    # S4_FIX4_SWAP_NO_1015_CHASE: Scen F blocks 10:15 OPEN_DIRECT chase; 09:31 single-fill swap enforces strict_no_pullback=True
+    with tempfile.TemporaryDirectory() as tmpd_f4:
+        td4 = Path(tmpd_f4)
+        sig_f4 = json.loads(json.dumps(base_sig))
+        sig_f4["trade_date"] = "2026-12-04"
+        sig_f4["generated_at_cst"] = "2026-12-04 09:25:04"
+        sig_f4["signal_id"] = "2026-12-04_092504_SCEN_F"
+        sig_f4["buy"].update({
+            "BUY_MODE": "OPEN_DIRECT", "BUY_STRATEGY": "s_5ban", "BUY_CODE": "000158.SZ",
+            "BUY_OPEN_REF_PX": 22.80, "BUY_LIMIT_PX": 24.60, "BUY_SWAP_INCREMENTAL": True,
+        })
+        sig_f4["sell"].update({
+            "SELL_CODE": "300287.SZ", "SELL_STRATEGY": "s_20cm_deepopen",
+            "SELL_PRE_CLOSE": 4.49, "SELL_ZT_PX": 5.39, "SELL_PRE_LIMIT_TP_PX": 4.92,
+        })
+        p_f4 = td4 / "sig_f4.json"
+        write_json(p_f4, sig_f4)
+        b_f4 = MockBroker(avail_cash=244.72, freeze_buy_cash=True)
+        b_f4.set_position("300287.SZ", 52000, 52000)
+        set_vwap_tick(b_f4, "300287.SZ", 4.50, 4.50, 4.49, open_px=4.50, bid1=4.49, ask1=4.50)
+        b_f4.set_tick("000158.SZ", 22.80, open_px=22.80, ask1=22.81, prev_close=22.36)
+        m_f4, c_f4, _ = load_v25_sandbox(suite_mod, v25_bytes, b_f4, {
+            "DRY_RUN": False, "AUTO_JSON_ENABLED": True,
+            "AUTO_JSON_PATH": str(p_f4), "AUTO_JSON_STATE_PATH": str(td4 / "st_f4.json"),
+        }, init_dt=(2026, 12, 4, 9, 25, 5))
+        tick_v25(suite_mod, m_f4, c_f4, 2026, 12, 4, 9, 26, 0)
+        out_935 = tick_v25(suite_mod, m_f4, c_f4, 2026, 12, 4, 9, 35, 1)
+        assert "换仓OPEN_DIRECT已过09:35:00时窗" in out_935 and m_f4._G_STATE["buy_single"]["canceled"] is True
+        b_f4.fill_order(b_f4.orders[0]["oid"], fill_px=4.92)
+        tick_v25(suite_mod, m_f4, c_f4, 2026, 12, 4, 10, 15, 0)
+        tick_v25(suite_mod, m_f4, c_f4, 2026, 12, 4, 10, 15, 5)
+        assert not any(o["side"] == "BUY" for o in b_f4.orders), f"Stale 10:15 OPEN_DIRECT chase leaked: {b_f4.orders}"
+
+        # Part B: 09:31 single-fill sell exit preserves strict_no_pullback=True!
+        b_sf = MockBroker(avail_cash=244.72, freeze_buy_cash=True)
+        b_sf.set_position("300287.SZ", 52000, 52000)
+        set_vwap_tick(b_sf, "300287.SZ", 4.40, 4.40, 4.49, open_px=4.40, bid1=4.39, ask1=4.40)
+        b_sf.set_tick("000158.SZ", 23.90, open_px=22.80, ask1=23.90, prev_close=22.36)  # +4.82% > +3.5%!
+        sig_sf = json.loads(json.dumps(sig_f4))
+        sig_sf["signal_id"] = "2026-12-04_092504_SINGLE_FILL_PB"
+        sig_sf["sell"]["SELL_PRE_LIMIT_TP_PX"] = 0.0
+        sig_sf["sell"]["SELL_0925_CUT_BELOW"] = 4.45
+        p_sf = td4 / "sig_sf.json"
+        write_json(p_sf, sig_sf)
+        m_sf, c_sf, _ = load_v25_sandbox(suite_mod, v25_bytes, b_sf, {
+            "DRY_RUN": False, "AUTO_JSON_ENABLED": True,
+            "AUTO_JSON_PATH": str(p_sf), "AUTO_JSON_STATE_PATH": str(td4 / "st_sf.json"),
+        }, init_dt=(2026, 12, 4, 9, 25, 30))
+        tick_v25(suite_mod, m_sf, c_sf, 2026, 12, 4, 9, 25, 31)
+        b_sf.fill_order(b_sf.orders[0]["oid"], fill_px=4.40)  # Single-fill clears 100% old pos!
+        out_sf = tick_v25(suite_mod, m_sf, c_sf, 2026, 12, 4, 9, 31, 0)
+        out_sf += tick_v25(suite_mod, m_sf, c_sf, 2026, 12, 4, 9, 31, 2)
+        assert "停止追加买入" in out_sf and not any(o["side"] == "BUY" for o in b_sf.orders)
+    rec("S4_FIX4_SWAP_NO_1015_CHASE", "S4Fixes", "Scen F 10:15 OPEN_DIRECT blocked & 09:31 single-fill enforces strict_no_pullback=True PASS")
+
+
+def _run_s4_surgical_fixes_part2(suite_mod, v25_bytes: bytes, set_vwap_tick, base_sig: dict, emitter, rec) -> None:
+    MockBroker = suite_mod.MockBroker
+    # S4_FIX5_LOCK34_BEFORE_BUY_SCHEMA: Malformed buy in 09:31 late JSON (or Lock3 restart) STILL loads SELL_CODE="300287.SZ"
+    with tempfile.TemporaryDirectory() as tmpd_f5:
+        td5 = Path(tmpd_f5)
+        sig_badb = json.loads(json.dumps(base_sig))
+        sig_badb["trade_date"] = "2026-12-04"
+        sig_badb["generated_at_cst"] = "2026-12-04 09:25:04"
+        sig_badb["signal_id"] = "2026-12-04_092504_BAD_BUY_LATE"
+        sig_badb["buy"].update({
+            "BUY_MODE": "OPEN_DIRECT", "BUY_CODE": "BAD_NO_SFX",
+            "BUY_OPEN_REF_PX": 0.0, "BUY_LIMIT_PX": 0.0,
+        })
+        sig_badb["sell"].update({
+            "SELL_CODE": "300287.SZ", "SELL_STRATEGY": "s_20cm_deepopen",
+            "SELL_PRE_CLOSE": 4.49, "SELL_ZT_PX": 5.39, "SELL_0925_CUT_BELOW": 4.45,
+        })
+        p_f5 = td5 / "sig_f5.json"
+        write_json(p_f5, sig_badb)
+        b_f5 = MockBroker(avail_cash=10000.0)
+        b_f5.set_position("300287.SZ", 52000, 52000)
+        set_vwap_tick(b_f5, "300287.SZ", 4.40, 4.40, 4.49, open_px=4.40, bid1=4.39, ask1=4.40)
+        m_f5, c_f5, out_f5 = load_v25_sandbox(suite_mod, v25_bytes, b_f5, {
+            "DRY_RUN": False, "AUTO_JSON_ENABLED": True,
+            "AUTO_JSON_PATH": str(p_f5), "AUTO_JSON_STATE_PATH": str(td5 / "st_f5.json"),
+        }, init_dt=(2026, 12, 4, 9, 31, 0))
+        tick_v25(suite_mod, m_f5, c_f5, 2026, 12, 4, 9, 31, 1)
+        assert "铁锁4时窗拦截" in out_f5 and m_f5.SELL_CODE == "300287.SZ" and m_f5.BUY_MODE == "NONE"
+        assert len(b_f5.orders) == 1 and b_f5.orders[0]["side"] == "SELL" and b_f5.orders[0]["code"] == "300287.SZ"
+
+        # Lock 3 consumed restart with malformed buy STILL loads SELL_CODE!
+        st_l3b = td5 / "st_f5_l3.json"
+        write_json(st_l3b, {"schema": "v25_consumed_signals_v1", "consumed": {f"LIVE:{sig_badb['signal_id']}": {"trade_date": "2026-12-04"}}})
+        b_f5b = MockBroker(avail_cash=10000.0)
+        b_f5b.set_position("300287.SZ", 52000, 52000)
+        set_vwap_tick(b_f5b, "300287.SZ", 4.40, 4.40, 4.49, open_px=4.40, bid1=4.39, ask1=4.40)
+        m_f5b, c_f5b, out_f5b = load_v25_sandbox(suite_mod, v25_bytes, b_f5b, {
+            "DRY_RUN": False, "AUTO_JSON_ENABLED": True,
+            "AUTO_JSON_PATH": str(p_f5), "AUTO_JSON_STATE_PATH": str(st_l3b),
+        }, init_dt=(2026, 12, 4, 9, 26, 0))
+        tick_v25(suite_mod, m_f5b, c_f5b, 2026, 12, 4, 9, 26, 1)
+        assert "铁锁3幂等拦截" in out_f5b and m_f5b.SELL_CODE == "300287.SZ" and len(b_f5b.orders) == 1
+    rec("S4_FIX5_LOCK34_BEFORE_BUY_SCHEMA", "S4Fixes", "Lock 3/4 evaluated before buy schema: malformed buy never blocks SELL_CODE PASS")
+
+    # S4_FIX6_MAINTAIN_SEALED_ZT: Sealed ZT 5.39 blocks 57 re-send & 14:57 dump for non-hard-cut; hard-cut still resends
+    b_f6 = MockBroker(avail_cash=10000.0)
+    b_f6.set_position("300287.SZ", 52000, 52000)
+    set_vwap_tick(b_f6, "300287.SZ", 5.35, 5.10, 4.49, open_px=4.60, high_px=5.39, bid1=5.34, ask1=5.35, ask1_vol=100)
+    m_f6, c_f6, _ = load_v25_sandbox(suite_mod, v25_bytes, b_f6, {
+        "DRY_RUN": False, "AUTO_JSON_ENABLED": False, "TRADE_DATE": "2026-12-04",
+        "SELL_CODE": "300287.SZ", "SELL_STRATEGY": "s_20cm_deepopen",
+        "SELL_PRE_CLOSE": 4.49, "SELL_ZT_PX": 5.39, "SELL_1455_MODE": "CLOSE_NOT_ZT",
+    }, init_dt=(2026, 12, 4, 14, 54, 55))
+    tick_v25(suite_mod, m_f6, c_f6, 2026, 12, 4, 14, 55, 0)
+    assert len(b_f6.orders) == 1
+    b_f6.orders[0]["status"] = 57
+    b_f6.positions["300287"]["can_use"] = 52000
+    set_vwap_tick(b_f6, "300287.SZ", 5.39, 5.15, 4.49, open_px=4.60, high_px=5.39, bid1=5.39, ask1=0.0, ask1_vol=0)
+    tick_v25(suite_mod, m_f6, c_f6, 2026, 12, 4, 14, 55, 2)
+    tick_v25(suite_mod, m_f6, c_f6, 2026, 12, 4, 14, 57, 0)
+    assert len(b_f6.orders) == 1, f"Sealed ZT failed to block 57/14:57 resend: {b_f6.orders}"
+    # Hard-cut ("破位斩仓") MUST still resend on 57
+    m_f6._G_STATE["sell_single"]["sell_reason"] = "早盘破位斩仓 open=4.30<=4.45"
+    tick_v25(suite_mod, m_f6, c_f6, 2026, 12, 4, 14, 57, 2)
+    assert len(b_f6.orders) == 2
+    rec("S4_FIX6_MAINTAIN_SEALED_ZT", "S4Fixes", "Sealed ZT 5.39 blocks 57/14:57 re-send in _maintain_active_sell_slot while preserving hard-cut PASS")
+
+    # S4_FIX7_PRE0930_HIGH_AND_ERR_ISOLATION: Pre-09:30 stale high with open=0 ignored; foreign/unrelated orderError ignored
+    b_f7 = MockBroker(avail_cash=10000.0)
+    b_f7.set_position("300287.SZ", 52000, 52000)
+    set_vwap_tick(b_f7, "300287.SZ", 4.50, 4.50, 4.49, open_px=0.0, high_px=4.95, bid1=4.49, ask1=4.50)
+    m_f7, c_f7, _ = load_v25_sandbox(suite_mod, v25_bytes, b_f7, {
+        "DRY_RUN": False, "AUTO_JSON_ENABLED": False, "TRADE_DATE": "2026-12-04",
+        "SELL_CODE": "300287.SZ", "SELL_STRATEGY": "s_20cm_deepopen",
+        "SELL_PRE_CLOSE": 4.49, "SELL_ZT_PX": 5.39, "SELL_PRE_LIMIT_TP_PX": 4.92, "SELL_1455_MODE": "NONE",
+    }, init_dt=(2026, 12, 4, 9, 26, 0))
+    tick_v25(suite_mod, m_f7, c_f7, 2026, 12, 4, 9, 26, 1)
+    sl_f7 = m_f7._G_STATE["sell_single"]
+    assert sl_f7["intraday_high"] == 4.50 and sl_f7["guard_armed"] is False and sl_f7["pre_tp_sent"] is True
+    with redirect_stdout(io.StringIO()):
+        m_f7.orderError_callback(c_f7, suite_mod.MockObj(accountID="99999999", orderCode="300287.SZ", opType=24, userOrderId="V23_PRE_TP"), "foreign acct")
+        m_f7.orderError_callback(c_f7, suite_mod.MockObj(accountID="18890995", orderCode="300287.SZ", opType=24, userOrderId="OTHER_MANUAL_TAG"), "unrelated tag")
+    assert sl_f7["pre_tp_send_err_cnt"] == 0 and sl_f7["pre_tp_error_pending"] is False
+    rec("S4_FIX7_PRE0930_HIGH_AND_ERR_ISOLATION", "S4Fixes", "Pre-09:30 open=0 stale high ignored & foreign/unrelated orderError isolated PASS")
+
+    # S4_FIX8_TIER0_DULI5B_EMIT: Emitter promotes executable duli_5b (s_5ban, OPEN_DIRECT) while keeping duli_20cm hard-blocked
+    syn_dc = {
+        "asof_date": "2026-12-03",
+        "core1_5board": {"candidates": [{
+            "code": "000158", "name": "常山北明", "mkt": "SZ", "streak": 6,
+            "close": 22.36, "cap_open_55": 23.59, "amt_yi": 64.44, "ref_95_line": 25.89, "actionable": True,
+        }]},
+        "core2_20cm_inst08": {"candidates_ge_08": [{
+            "code": "300339", "name": "润和软件", "actionable": True,
+        }]},
+    }
+    syn_v22_comp = {
+        "sig_date": "2026-12-03",
+        "v22_pick": "[一梯队S档]三进四 002651 利欧股份(105分)",
+        "v22_pick_obj": {"code": "002651", "strategy": "3to4", "score": 105, "tier": "3to4_S(>=102)"},
+        "top3_cards": [{"code": "002651", "strategy": "3to4", "open_px": 10.60, "zt_px": 11.00, "prev_close": 10.00, "is_conditional": False}],
+    }
+    b_d5_win, m_d5_win = emitter.build_buy_params(syn_v22_comp, {"triggered": False}, premarket=False, res_dc=syn_dc, mock_open={"000158": 0.02})
+    assert b_d5_win["BUY_MODE"] == "OPEN_DIRECT" and b_d5_win["BUY_STRATEGY"] == "s_5ban"
+    assert b_d5_win["BUY_CODE"] == "000158.SZ" and b_d5_win["BUY_OPEN_REF_PX"] == 22.81 and b_d5_win["BUY_LIMIT_PX"] == 24.60
+    assert m_d5_win["tier0_promoted"] is True
+
+    # Gap > +5.5% or yizi falls back cleanly to 7-strategy main pick
+    b_d5_skip, m_d5_skip = emitter.build_buy_params(syn_v22_comp, {"triggered": False}, premarket=False, res_dc=syn_dc, mock_open={"000158": 0.07})
+    assert b_d5_skip["BUY_CODE"] == "002651.SZ" and b_d5_skip["BUY_STRATEGY"] == "s_3to4" and m_d5_skip["tier0_promoted"] is False
+
+    # duli_20cm only (no duli_5b) MUST stay BUY_MODE == NONE!
+    syn_dc_20only = {"asof_date": "2026-12-03", "core1_5board": {"candidates": []}, "core2_20cm_inst08": syn_dc["core2_20cm_inst08"]}
+    b_d20_blk, m_d20_blk = emitter.build_buy_params({"sig_date": "2026-12-03", "v22_pick_obj": None, "top3_cards": []}, {"triggered": False}, premarket=False, res_dc=syn_dc_20only)
+    assert b_d20_blk["BUY_MODE"] == "NONE" and b_d20_blk["BUY_CODE"] == "" and len(m_d20_blk.get("tier0_duli20cm_blocked", [])) == 1
+
+    # Full CLI E2E with s4_auto_signal_json_emitter.py --mock-open 000158=0.02
+    with tempfile.TemporaryDirectory() as tmpd_f8:
+        out_f8 = Path(tmpd_f8) / "s4_d5_sig.json"
+        subprocess.run(
+            ["/opt/homebrew/bin/python3.13", str(S4_EMITTER_PATH), "--dry-run-emit", "--mock-open", "000158=0.02", "--out", str(out_f8)],
+            capture_output=True, text=True, check=True,
+        )
+        p_f8 = json.loads(out_f8.read_text(encoding="utf-8"))
+        assert p_f8["display_version"] == "S4.0" and p_f8["system_version"] == "V25.0"
+        assert p_f8["buy"]["BUY_STRATEGY"] == "s_5ban" and p_f8["buy"]["BUY_MODE"] == "OPEN_DIRECT" and p_f8["buy"]["BUY_CODE"] == "000158.SZ"
+    rec("S4_FIX8_TIER0_DULI5B_EMIT", "S4Fixes", "Tier-0 duli_5b promotes s_5ban OPEN_DIRECT, fallback on >+5.5%, duli_20cm hard-blocked PASS")
 
 
 if __name__ == "__main__":
