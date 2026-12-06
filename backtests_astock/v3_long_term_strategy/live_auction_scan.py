@@ -9,7 +9,7 @@ ROOT = "/Users/huaichuaibeimeng/claude-projects"
 DIR = os.path.join(ROOT, "sim-portfolio/backtests_astock/v3_long_term_strategy")
 if DIR not in sys.path:
     sys.path.insert(0, DIR)
-from l45_rules import compute_a1c_0925_ranks, load_full_market_0925_for_a1c, score_a1c_candidates
+from l46_rules import CONS_SW1_L47, compute_a1c_0925_ranks, load_full_market_0925_for_a1c, score_a1c_candidates
 REPORT_PATH = os.path.join(DIR, "latest_eod_report.json")
 CSV_DEFAULT = os.path.join(DIR, "monday_20261130_all42_policy_v3.csv")
 OUT_PATH = os.path.join(DIR, "latest_0925_result.txt")
@@ -392,7 +392,8 @@ def scan_daily(report_path: str, args) -> tuple[str | None, dict]:
     amt20_map = {str(r["code"]): float((r.get("breakdown") or {}).get("amt20_yi") or 0.0) for r in (buys + s4_watch_cands)}
     adv_codes = [str(a["code"]) for a in advisories]
     adv_cmap = {str(a["code"]): float(a["close_raw"]) for a in advisories}
-    is_l45 = (rep.get("strategy_version") == "L4.5")
+    is_l46 = (rep.get("strategy_version") in ("L4.6", "L4.6.1", "L4.7"))
+    is_l45 = (rep.get("strategy_version") in ("L4.5", "L4.6", "L4.6.1", "L4.7"))
     is_l41 = (rep.get("strategy_version") == "L4.1")
     a1c_ctx = rep.get("l45_a1c_ctx") if is_l45 else None
     preloaded_q: dict[str, dict] | None = None
@@ -402,9 +403,11 @@ def scan_daily(report_path: str, args) -> tuple[str | None, dict]:
     if is_l45 and a1c_ctx and (buys or args.dry_run):
         op_a, pv_a, vl_a, preloaded_q, a1c_src_meta = load_full_market_0925_for_a1c(a1c_ctx, today_ymd, allow_tencent_fallback=True)
         a1c_ranks = compute_a1c_0925_ranks(a1c_ctx, op_a, pv_a, vl_a)
-        if buys:
+        if buys and not buys[0].get("is_t2_catchup"):
             buys, _ = score_a1c_candidates(buys, a1c_ctx, a1c_ranks)
-        top_l45 = [r for r in ((rep.get("top_candidates") or {}).get("L45") or []) if r.get("passed")]
+            if rep.get("strategy_version") == "L4.7" and buys and str(buys[0].get("branch")) == "ROT" and str(buys[0].get("sw1") or "") in CONS_SW1_L47:
+                buys = []
+        top_l45 = [r for r in (((rep.get("top_candidates") or {}).get("L46") or (rep.get("top_candidates") or {}).get("L45")) or []) if r.get("passed")]
         if top_l45:
             prev_ranked, _ = score_a1c_candidates(top_l45, a1c_ctx, a1c_ranks)
             for pr in prev_ranked[:5]:
@@ -443,7 +446,7 @@ def scan_daily(report_path: str, args) -> tuple[str | None, dict]:
         base = float(q.get("prev_close") or sr["close_raw"])
         gap = (px / base - 1.0) * 100.0 if base > 0 else 0.0
         zt = _zsxq_tag_str(sr["code"], zsxq_shadow)
-        ver_lbl = "L4.5" if is_l45 else "L4.1"
+        ver_lbl = str(rep.get("strategy_version") or "L4.6.1") if is_l46 else ("L4.5" if is_l45 else "L4.1")
         lbl = "硬风控撤离预警 HARD_RISK_ALERT" if sig_t == "HARD_RISK_ALERT" else f"{ver_lbl} 卖出信号 {sig_t}"
         parts.append(
             f"【单仓100% {lbl}】{sr['code']} {sr['name']}（{sr['strategy_cn']}），"
@@ -476,7 +479,11 @@ def scan_daily(report_path: str, args) -> tuple[str | None, dict]:
             rk_txt = "第 1 名" if picked["rank"] == 1 else f"顺延第 {picked['rank']} 名"
             zt = _zsxq_tag_str(picked["code"], zsxq_shadow, picked.get("zsxq_tags"))
             tier_s = f"Tier={picked['tier']}(A1c={picked['a1c_flag']},ND={picked['non_dead']})," if picked.get("tier") is not None else ""
-            parts.append(f"【单仓100% 优先顺位买入】{strat_cn} {rk_txt} {picked['code']} {picked['name']}（{tier_s}分={float(picked['score']):.2f}），{dir_w} {picked['gap']:+.2f}%（{picked['px']:.2f} 元，甜区 [{picked['lo_cap']:+.1f}%, +{picked['cap']:.1f}%]）{warn}{zt}。")
+            if buy_by_slot[sk][0].get("is_t2_catchup"):
+                gap_tip = "平高开(历史胜率78.6%)" if picked["gap"] >= 0 else "低开(历史胜率57.7%)"
+                parts.append(f"【L4.7 单仓100% 空仓大盘带砸补买(T+2)】{picked['code']} {picked['name']}（{strat_cn}，分={float(picked['score']):.2f}），{dir_w} {picked['gap']:+.2f}%（{picked['px']:.2f} 元，{gap_tip}，甜区 [{picked['lo_cap']:+.1f}%, +{picked['cap']:.1f}%]）{zt}。")
+            else:
+                parts.append(f"【单仓100% 优先顺位买入】{strat_cn} {rk_txt} {picked['code']} {picked['name']}（{tier_s}分={float(picked['score']):.2f}），{dir_w} {picked['gap']:+.2f}%（{picked['px']:.2f} 元，甜区 [{picked['lo_cap']:+.1f}%, +{picked['cap']:.1f}%]）{warn}{zt}。")
         elif deferred:
             d0 = deferred[0]
             parts.append(f"【单仓100% 暂缓买】{strat_cn} 第 {d0[0]} 名 {d0[1]} {d0[2]} 深水低开 {d0[3]:+.2f}%（{d0[4]:.2f} 元，{d0[5]}）。")
@@ -495,7 +502,11 @@ def scan_daily(report_path: str, args) -> tuple[str | None, dict]:
 
     parts.append(_indep_summary_line(rep))
     parts.append(_zsxq_summary_line(zsxq_shadow))
-    if is_l45:
+    if is_l46:
+        ver = str(rep.get("strategy_version") or "L4.6.1")
+        msg = f"【{ver} 长线 09:25 竞价（100%单仓 终版: W2C+细分题材+美股反抽+防闪烁+托底反攻门）】" + "".join(parts)
+        ver_notes, arch = rep.get("version_notes", f"{ver} T10_Lean4_Spread_PF7b"), rep.get("architecture", "SINGLE_SLOT_100_L461_T10_PF7B")
+    elif is_l45:
         msg = "【L4.5 长线 09:25 竞价（100%单仓 S3: M1+A1c+ROT防死水）】" + "".join(parts)
         ver, ver_notes, arch = "L4.5", rep.get("version_notes", "L4.5 S3_C2_Rot"), rep.get("architecture", "SINGLE_SLOT_100_L45_S3_M1_A1C_ROT")
     elif is_l41:

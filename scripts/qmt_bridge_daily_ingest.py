@@ -144,6 +144,46 @@ def _match_order_id_for_deal(deal: dict, orders: list[dict]) -> str:
     return f"SYNTH_{d_code}_{d_tm}_{d_op}_{d_vol}"
 
 
+
+def _load_s4_signal_attribution(trade_date: str) -> dict:
+    """读取当日 daily_order_signal.json，提取 S4.2 买卖策略与让位清仓归因映射（只读兜底）。"""
+    out = {"display_version": "", "buy_map": {}, "sell_map": {}}
+    sig_path = BRIDGE_DIR / "daily_order_signal.json"
+    if not sig_path.exists():
+        return out
+    try:
+        sig = json.loads(sig_path.read_text(encoding="utf-8", errors="ignore"))
+    except Exception:
+        return out
+    if not isinstance(sig, dict):
+        return out
+    if trade_date and str(sig.get("trade_date") or "").strip() != trade_date:
+        return out
+    out["display_version"] = str(sig.get("display_version") or sig.get("system_version") or "").strip()
+    buy = sig.get("buy") if isinstance(sig.get("buy"), dict) else {}
+    sell = sig.get("sell") if isinstance(sig.get("sell"), dict) else {}
+    sell_meta = sig.get("sell_meta") if isinstance(sig.get("sell_meta"), dict) else {}
+    b_strat = str(buy.get("BUY_STRATEGY") or "").strip()
+    b_code = str(buy.get("BUY_CODE") or "").strip().upper()
+    if b_code and b_strat:
+        out["buy_map"][b_code] = {"strategy": b_strat, "display_version": out["display_version"]}
+    for bc in (buy.get("BUY_BASKET") or []):
+        bcu = str(bc or "").strip().upper()
+        if bcu and b_strat:
+            out["buy_map"][bcu] = {"strategy": b_strat, "display_version": out["display_version"]}
+    s_strat = str(sell.get("SELL_STRATEGY") or "").strip()
+    s_code = str(sell.get("SELL_CODE") or "").strip().upper()
+    is_yield = bool(float(sell.get("SELL_0925_CUT_BELOW") or 0.0) >= 9000.0 or sell_meta.get("yield_price_tier"))
+    if s_code and s_strat:
+        out["sell_map"][s_code] = {
+            "strategy": s_strat,
+            "display_version": out["display_version"],
+            "is_yield_clear": is_yield,
+            "yield_price_tier": str(sell_meta.get("yield_price_tier") or ""),
+        }
+    return out
+
+
 def sync_account_and_trades() -> dict:
     """将 live_account_snapshot.json 幂等同步至 SSOT 与实盘成交流水。"""
     now_iso = _now_cst().strftime("%Y-%m-%dT%H:%M:%S+08:00")
@@ -302,6 +342,7 @@ def sync_account_and_trades() -> dict:
     smoke_shares = int(smoke_lot.get("shares") or 0) if isinstance(smoke_lot, dict) else 0
     smoke_dt = str(smoke_lot.get("bought_at") or "")[:10] if isinstance(smoke_lot, dict) else ""
 
+    sig_attr = _load_s4_signal_attribution(snap_date)
     added = 0
     for d in deals:
         if not isinstance(d, dict):
@@ -355,6 +396,15 @@ def sync_account_and_trades() -> dict:
             "is_smoke_test": is_smoke,
             "ingested_at": now_iso,
         }
+        side_s = rec["side"]
+        attr_info = (sig_attr["buy_map"].get(code_u) if side_s == "BUY" else sig_attr["sell_map"].get(code_u)) if td == snap_date else None
+        if attr_info:
+            rec["strategy"] = attr_info.get("strategy", "")
+            rec["display_version"] = attr_info.get("display_version", "")
+            if side_s == "SELL" and attr_info.get("is_yield_clear"):
+                rec["is_yield_clear"] = True
+                if attr_info.get("yield_price_tier"):
+                    rec["yield_price_tier"] = attr_info["yield_price_tier"]
         qmt_deals.append(rec)
         existing_keys.add(dedup_key)
         if not tid:

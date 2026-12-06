@@ -1,8 +1,10 @@
-# `L4.5 (S3_C2_Rot)` 长线策略唯一真源清单（CURRENT_MANIFEST · 2026/12/04 实盘升级）
+# `L4.7` 长线全仓终版唯一真源清单（CURRENT_MANIFEST · 2026/12/04 正式定版）
 
-* **正式定位**：A 股长线由 `L4.1` 正式升级为 **`L4.5 (S3_C2_Rot: M1 + A1c + ROT_AvoidDead)`**，保留 `L4.1` 全部五路打分（`>= 95` 分）、4 维共振加分与退出机制不动，`100%` 单仓轮动，与 `V22.0` 短线及美股慢账独立运行。回测全期 ex924 复利 `235.20x`（含 924 `340.69x`、`VAULT` 盲盒 `2.91x`、`MDD -29.2%`、`Calmar（卡尔玛）5.23`）。
-* **核心 3 条增量规则**：① **`M1`（T 日盘后拦截冷门 `POL`）**：全市场存在强主线（`SW2 t4 >= 60` 且 `t2 >= 55`）时，`POL` 须满足 `sw2_t4 >= 35` 或 `sw_r20 >= 0.50` 或 `rcnt >= 1`；② **`A1c`（`T+1 09:25` 非 `POL` 前 20% 主线优先）**：用全市场 `09:25` 开盘均涨幅（`40%`）+ 顶板家数（`30%`）+ 昨日 `t4`（`30%`）排名 `SW2` 与 `SUB_THEME`，`POL` 与前 20% 主线非 `POL` 标为 `a1c_flag = 1`；③ **`ROT_AvoidDead`（盘后降级死水 `ROT`）**：`ROT` 若 20 日均振幅 `< 3.0%` 或 `Beta < 0.70` 则 `non_dead = 0`，否则 `1`。
-* **无冲突四级排序与买点甜区**：按 `(Tier = 2*a1c_flag + non_dead 降序, score 降序, tie_ortho 降序)` 排序，次日 `09:25` 开盘涨幅落入 **`[-2.0%, +4.5%]`** 即买入第 1 名，找不到高 `Tier` 自动顺延低 `Tier`，禁同日卖旧买新。
-* **现役持仓保护**：保持 `slot1 = HOLD 301306.SZ 西测测试`（入场 `64.33` 元 @ `2026/11/30`，复核日 `2026/12/18` 不变），同步叠加 `ThickTrail 20%/9%` 与涨停顺延 `3` 天；自然退出后下一笔新开仓由 `L4.5` 全权接管。
-* **核心脚本与一致性验证**：`l45_rules.py` + `l41_live_engine.py` + `l41_theme_taxonomy.py` + `v3_daily_pipeline.py`（`20:30`/`08:35`）+ `live_auction_scan.py`（`09:25` 优先读 QMT `full_market_0925` / `full_market_live`，回退腾讯全市场）；`verify_l45_live_parity.py` 8 天全校验 `100%` 一致（分差 `< 5e-7`）。
-* **历史备份**：`L4.1` 切换前完整备份于 `~/.claude/nexus/backups/2026-12-04/v3_long_term_strategy_l41_pre_l45/`；`V3.4` 备份于 `.../v3_long_term_strategy_v34_pre_l41/`。
+* **正式定位**：A 股长线全仓终版 **`L4.7`**（方案 A 完整合体），在 `L4.6.1` 五大核心模块之上，正式封装 `4` 项零作用减法、知识星球反向排坑（`5` 日风险提示避坑 + 近 `90` 日极度拥挤 `140` 档避险，带断更自动放行保护）、温和轮动狭义消费排第 `1` 名整天空仓（不顺延买第 `2` 名）、以及杰普特式空仓大盘普跌带砸灵活补买（`T+2` 正式入单仓队列），`100%` 全仓轮动。
+* **终版绩效与轻量化五项硬核验**：近 `5` 年复利 **`720.72` 倍**（双边 `120 bps` **`350.76` 倍**、去前 `3` 笔 **`183.42` 倍**），近 `4` 年 **`300.84` 倍**，近 `3` 年 **`29.66` 倍**（超沪深 300 `+2847.1%`），近一年半 OOS（样本外）**`7.14` 倍**（`120 bps` **`6.07` 倍**，超沪深 300 **`+610.5%`**），最大回撤压至 **`24.78%`**，Calmar（卡尔玛）**`8.30`**，胜率 **`77.8%`**；`2024` 年底截断零误差。
+* **空仓大盘带砸补买（T+2 正式规则）**：仅当空仓、冷静期过且当日无正常新信号（非消费空仓日）时，若昨日非弱托底第 `1` 名今日开盘至收盘跌超 `4%` 且全市场涨家比低于 `30%`（历史 `18` 次胜率 `88.9%`、均赚 `+12.02%`），自动生成次日 `09:25` `BUY_T2_CATCHUP` 买单（甜区 `-5%` 至 `+4.5%`，平高开胜率 `78.6%` 优于低开 `57.7%`）。
+* **独立只读外层参考**：`apply_buwen_macro_overlay()`（宏观认知叠加）与 `check_boc_defense_switch()`（银行防守切换提示）。
+* **核心脚本与定时任务**：`l46_rules.py` + `l41_live_engine.py` + `l41_theme_taxonomy.py` + `v3_daily_pipeline.py`（`20:30` / `08:35`）+ `live_auction_scan.py`（`09:25`）；`v3_live_state.json` 当前为干净空仓 `CASH`。
+* **新增日更数据源（交 `astock3`，断更自动放行不阻塞）**：`sim-portfolio/data/feature_store/zsxq_stock_pit_features.parquet` 与 `sim-portfolio/backtests_astock/rd_zsxq_deep_wave1_events_20261204/_cache/zsxq_structured_events_pit.parquet`。
+* **文档与运维交接**：飞书终版手册 `https://my.feishu.cn/wiki/YJKvwE9wSiPSVmkfJd8cNTIpnmc`；总合成表 `sim-portfolio/backtests_astock2/l47_grand_synthesis_20261204/grand_synthesis.csv`；运维交接 `L46_OPS_DATA_HANDOFF_FOR_ASTOCK3.md`。
+* **历史备份与回滚**：`L4.6.1` 切前备份于 `~/.claude/nexus/backups/2026-12-04/v3_long_term_strategy_l461_pre_l47/`；`L4.6` 与 `L4.5` 备份均完整留存。

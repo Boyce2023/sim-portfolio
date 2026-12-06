@@ -226,7 +226,7 @@ def _should_hold_sealed_zt(slot, tk, eff_zt):
     if eff_zt <= 0.0:
         return False
     rsn = str(slot.get("sell_reason") or "")
-    if ("破位斩仓" in rsn) or ("清仓让路" in rsn) or ("全清让路" in rsn):
+    if ("破位斩仓" in rsn) or ("清仓让路" in rsn) or ("全清让路" in rsn) or ("让位清仓" in rsn):
         return False
     return _is_sealed_zt(tk, eff_zt)
 
@@ -344,11 +344,13 @@ def _maintain_active_sell_slot(ContextInfo, slot, stock_code, tk, dt_floor, hhmm
                 return
             slot["thaw_miss_cnt"] += 1
             slot["sell_last_ts"] = now_tsec
-            if slot["thaw_miss_cnt"] >= 3:
+            thaw_lim = 10 if (slot.get("pre_tp_sent") or slot.get("sell_attempts", 0) >= 1 or slot.get("closing_unfreeze_done")) else 3
+            if slot["thaw_miss_cnt"] >= thaw_lim:
                 slot["sell_done"] = True
                 slot["sell_attempts"] = 99
                 _log("可卖股数持续为0且无活跃挂单(T+1冻结), 停止追卖: {0}".format(stock_code))
             return
+        slot["thaw_miss_cnt"] = 0
         if has_sl_hold:
             _mark_sell_closing_hold(slot, "14:57收盘集合竞价禁撤期, 保留既有卖单等待撮合: {0}".format(stock_code))
             return
@@ -370,9 +372,12 @@ def _maintain_active_sell_slot(ContextInfo, slot, stock_code, tk, dt_floor, hhmm
             slot["sell_last_send_failed"] = True
         return
 
-    if ((not DRY_RUN) and 145630 <= hhmmss < 145650 and slot["sell_attempts"] >= 3
+    late_unfreeze_ok = (
+        (145630 <= hhmmss < 145650 and slot["sell_attempts"] >= 3 and _elapsed_sec_safe(slot, "sell_last_ts", now_tsec) >= 12)
+        or (145642 <= hhmmss < 145650 and slot["sell_attempts"] >= 1 and _elapsed_sec_safe(slot, "sell_last_ts", now_tsec) >= 2 and (not _should_hold_sealed_zt(slot, tk, eff_zt)))
+    )
+    if ((not DRY_RUN) and late_unfreeze_ok
             and (not slot.get("closing_unfreeze_done"))
-            and _elapsed_sec_safe(slot, "sell_last_ts", now_tsec) >= 12
             and (not _is_sealed_dt(tk, dt_floor))):
         has_sl_uf, ok_sl_uf = _has_order_with_statuses_safe(stock_code, SELL_TAG, _CANCELABLE_STATUSES)
         has_tp_uf, ok_tp_uf = _has_order_with_statuses_safe(stock_code, TP_TAG, _CANCELABLE_STATUSES)
@@ -389,7 +394,7 @@ def _maintain_active_sell_slot(ContextInfo, slot, stock_code, tk, dt_floor, hhmm
                 _log("14:56尾盘解冻撤单, 释放可卖筹码待14:57收盘竞价卖出: {0}".format(stock_code))
             return
 
-    if slot["sell_attempts"] >= 3:
+    if slot["sell_attempts"] >= 3 or slot.get("closing_unfreeze_done"):
         return
 
     wait_sec = 2 if (slot["sell_attempts"] == 0 or slot.get("sell_last_send_failed")) else 12
@@ -464,12 +469,14 @@ def _maintain_active_sell_slot(ContextInfo, slot, stock_code, tk, dt_floor, hhmm
             return
         slot["thaw_miss_cnt"] += 1
         slot["sell_last_ts"] = recheck_ts
-        if slot["thaw_miss_cnt"] >= 3:
+        thaw_lim_c = 10 if (slot.get("pre_tp_sent") or slot.get("sell_attempts", 0) >= 1 or slot.get("closing_unfreeze_done")) else 3
+        if slot["thaw_miss_cnt"] >= thaw_lim_c:
             slot["sell_done"] = True
             slot["sell_attempts"] = 99
             _log("可卖股数持续为0且无活跃挂单(T+1冻结), 停止追卖: {0}".format(stock_code))
         return
 
+    slot["thaw_miss_cnt"] = 0
     has_tp_unk, ok_tp_unk = _has_order_with_statuses_safe(stock_code, TP_TAG, (255,))
     has_sl_unk, ok_sl_unk = _has_order_with_statuses_safe(stock_code, SELL_TAG, (255,))
     if (not ok_tp_unk) or (not ok_sl_unk):
@@ -577,6 +584,38 @@ def _completed_5m_bar_hhmm(hhmmss):
     return int((bar_m // 60) * 100 + (bar_m % 60))
 
 
+def _update_5m_bar_at_1130(ContextInfo, hhmmss):
+    """补采 11:30:00至11:30:05 午盘收盘前最后一根5m状态(零发单), 防止午休跳过1130柱导致5d/5b漏判或误斩"""
+    if not SELL_CODE:
+        return
+    slot = _get_sell_slot(SELL_CODE, is_basket=False)
+    if slot["sell_done"] or slot["sell_active"] or int(slot.get("bar5m_last_hhmm", 0)) >= 1130:
+        return
+    ticks = _get_ticks_safe(ContextInfo, [SELL_CODE])
+    tk = _get_fresh_tick_or_none(ticks, SELL_CODE)
+    if not tk:
+        return
+    last_px = _safe_pos_float(tk.get("lastPrice"), 0.0)
+    if last_px <= 0.0:
+        return
+    pre_close = SELL_PRE_CLOSE if SELL_PRE_CLOSE > 0.0 else _safe_pos_float(tk.get("lastClose"), 0.0)
+    eff_zt = SELL_ZT_PX if SELL_ZT_PX > 0.0 else _calc_zt_px(SELL_CODE, pre_close)
+    is_zt = _is_sealed_zt(tk, eff_zt)
+    vwap_now = _calc_vwap(tk, SELL_CODE, pre_close)
+    slot["bar5m_last_hhmm"] = 1130
+    if slot.get("bar5m_was_sealed") and (not is_zt):
+        slot["bar5m_reopen_cnt"] = int(slot.get("bar5m_reopen_cnt", 0)) + 1
+    slot["bar5m_was_sealed"] = bool(is_zt)
+    if (not is_zt) and vwap_now > 0.0 and last_px < vwap_now - 1e-6:
+        slot["bar5m_vwap_streak"] = int(slot.get("bar5m_vwap_streak", 0)) + 1
+        if (SELL_STRATEGY == "s_2to3" and SELL_V232_2TO3_ENABLED and (not SELL_2TO3_BUY_DAY_SEALED)
+                and SELL_2TO3_HOLD_DAY == 1 and SELL_2TO3_UNSEAL_HHMM > 0
+                and 1130 >= SELL_2TO3_UNSEAL_HHMM and slot["bar5m_vwap_streak"] >= SELL_2TO3_UNSEAL_BARS):
+            slot["bar5m_pending_1130_sell"] = True
+    else:
+        slot["bar5m_vwap_streak"] = 0
+
+
 def _check_sell_single(ContextInfo, hhmmss):
     if not SELL_CODE:
         return
@@ -610,7 +649,7 @@ def _check_sell_single(ContextInfo, hhmmss):
     pre_close = SELL_PRE_CLOSE if SELL_PRE_CLOSE > 0.0 else _safe_pos_float(tk.get("lastClose"), 0.0)
     eff_zt = SELL_ZT_PX if SELL_ZT_PX > 0.0 else _calc_zt_px(SELL_CODE, pre_close)
     dt_floor = _calc_dt_px(SELL_CODE, pre_close)
-    eff_high = high_px if (open_px > 0.0 or hhmmss >= 93000) else 0.0
+    eff_high = high_px if hhmmss >= 93000 else 0.0
     slot["intraday_high"] = max(slot["intraday_high"], eff_high, last_px, open_px)
 
     if (not DRY_RUN) and (not slot["sell_active"]):
@@ -626,11 +665,20 @@ def _check_sell_single(ContextInfo, hhmmss):
     is_zt = _is_sealed_zt(tk, eff_zt)
 
     # [卖点 1] 09:25 早盘低开破位斩仓 (9999为全天清仓兜底哨兵不受09:35限制)
-    ref_cut_px = open_px if open_px > 0.0 else (last_px if SELL_0925_CUT_BELOW >= 9000.0 else 0.0)
+    ref_cut_px = open_px if open_px > 0.0 else (last_px if (SELL_0925_CUT_BELOW >= 9000.0 and hhmmss >= 93000) else 0.0)
     if SELL_0925_CUT_BELOW > 0.0 and ref_cut_px > 0.0 and ref_cut_px <= SELL_0925_CUT_BELOW and (hhmmss <= 93500 or SELL_0925_CUT_BELOW >= 9000.0):
-        pre_px = _pre_or_live_sell_px(tk, ref_cut_px, dt_floor, pre_close, hhmmss)
-        _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor,
-                                 "早盘破位斩仓 open={0:.2f}<={1:.2f}".format(ref_cut_px, SELL_0925_CUT_BELOW), pre_px, pre_close)
+        is_20cm_yield_pre = (
+            SELL_0925_CUT_BELOW >= 9000.0
+            and hhmmss < 93000
+            and (_limit_ratio(SELL_CODE) >= 0.19 or SELL_STRATEGY in ("s_20cm", "s_20cm_deepopen", "s_duli_20cm"))
+        )
+        if is_20cm_yield_pre:
+            pre_px = _calc_yield_20cm_preopen_sell_px(ref_cut_px, dt_floor)
+            cut_reason = "20cm让位清仓(防笼子0.988) open={0:.2f} limit={1:.2f}".format(ref_cut_px, pre_px)
+        else:
+            pre_px = _pre_or_live_sell_px(tk, ref_cut_px, dt_floor, pre_close, hhmmss)
+            cut_reason = "早盘破位斩仓 open={0:.2f}<={1:.2f}".format(ref_cut_px, SELL_0925_CUT_BELOW)
+        _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor, cut_reason, pre_px, pre_close)
         return
 
     # [卖点 2] 09:25 早盘极高开非一字直接止盈
@@ -713,10 +761,12 @@ def _check_sell_single(ContextInfo, hhmmss):
 
     # [卖点 4] 10:30:00-10:35:00 首帧单次快照判定 VWAP 并记录 zt_at_1030
     if 103000 <= hhmmss <= 103500 and (not slot["vwap_checked_1030"]):
+        vwap = _calc_vwap(tk, SELL_CODE, pre_close) if (SELL_1030_VWAP_CUT and (not is_zt)) else 0.0
+        if SELL_1030_VWAP_CUT and (not is_zt) and vwap <= 0.0 and hhmmss < 103455:
+            return
         slot["vwap_checked_1030"] = True
         slot["zt_at_1030"] = bool(is_zt)
         if SELL_1030_VWAP_CUT and (not is_zt):
-            vwap = _calc_vwap(tk, SELL_CODE, pre_close)
             if vwap > 0.0 and last_px < vwap - 1e-6:
                 _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor,
                                          "一进二10:30单次快照破均线弱斩 last={0:.2f}<vwap={1:.2f}".format(last_px, vwap),
@@ -751,7 +801,11 @@ def _check_sell_single(ContextInfo, hhmmss):
                     return
 
     # [卖点 5c] V23.2 20cm专属: >=13:15 相对昨收峰值>=+8.0%回撤>=3.5pp且破分时均价锁盈 (D2限价止盈优先)
-    if SELL_STRATEGY in ("s_20cm", "s_20cm_deepopen") and SELL_V232_20CM_ENABLED:
+    is_v232_20cm_match = (
+        (SELL_STRATEGY in ("s_20cm", "s_20cm_deepopen") and SELL_V232_20CM_ENABLED)
+        or (SELL_STRATEGY == "s_duli_20cm" and SELL_V232_20CM_ENABLED and SELL_V232_DULI_20CM_ENABLED)
+    )
+    if is_v232_20cm_match:
         if pre_close > 0.0 and SELL_20CM_TRAIL_START_HHMM > 0 and hhmmss >= SELL_20CM_TRAIL_START_HHMM * 100 and hhmmss < 145958:
             if (not is_zt) and (not is_dt_locked):
                 day_pk_pct = (slot["intraday_high"] / pre_close - 1.0) * 100.0
@@ -773,6 +827,15 @@ def _check_sell_single(ContextInfo, hhmmss):
 
     # [卖点 5d] V23.2 二进三专属: D3未涨停>=10:30连破4根5m均价 + 全体>=13:30连破3根5m均价且<=-2%
     if SELL_STRATEGY == "s_2to3" and SELL_V232_2TO3_ENABLED:
+        if slot.get("bar5m_pending_1130_sell") and hhmmss >= 130000 and (not is_zt) and (not is_dt_locked):
+            slot["bar5m_pending_1130_sell"] = False
+            _trigger_sell_chase_slot(
+                ContextInfo, slot, SELL_CODE, tk, dt_floor,
+                "V23.2二进三11:30连破均价{0}根5m午盘开盘补卖 last={1:.2f}".format(
+                    slot.get("bar5m_vwap_streak", 0), last_px),
+                None, pre_close,
+            )
+            return
         if is_new_5m_bar and (not is_zt) and (not is_dt_locked):
             if (not SELL_2TO3_BUY_DAY_SEALED) and SELL_2TO3_HOLD_DAY == 1 and SELL_2TO3_UNSEAL_HHMM > 0:
                 if bar_hhmm >= SELL_2TO3_UNSEAL_HHMM and int(slot.get("bar5m_vwap_streak", 0)) >= SELL_2TO3_UNSEAL_BARS:

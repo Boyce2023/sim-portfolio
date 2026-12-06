@@ -1,10 +1,10 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
 """
-s4_auto_signal_json_emitter.py — S4.0 统一命名入口（薄包装直调 v231_auto_signal_json_emitter.py）
+s4_auto_signal_json_emitter.py — S4.2 统一命名入口（薄包装直调 v231_auto_signal_json_emitter.py）
 ============================================================================================
 保留 v231_auto_signal_json_emitter.py 为底层实现以 100% 兼容既有调用方与 LaunchAgents，零代码重复；
-JSON wire 保持 system_version="V25.0" / source_version="V23.2_Full" 兼容，附 display_version="S4.0"。
+JSON wire 保持 system_version="V25.0" / source_version="V23.2_Full" 兼容，附 display_version="S4.2"。
 """
 from pathlib import Path
 import sys
@@ -27,6 +27,10 @@ SOURCE_VERSION = _impl.SOURCE_VERSION
 ACTIVE_BUY_STRATEGIES = _impl.ACTIVE_BUY_STRATEGIES
 TIER0_STRATEGIES = _impl.TIER0_STRATEGIES
 RETIRED_BUY_STRATEGIES = _impl.RETIRED_BUY_STRATEGIES
+RETIRED_STRATEGIES = _impl.RETIRED_STRATEGIES
+RANGLU_20CM_STRATEGIES = _impl.RANGLU_20CM_STRATEGIES
+PRIORITY_S4_STRATEGIES = _impl.PRIORITY_S4_STRATEGIES
+apply_0925_conditional_yield = _impl.apply_0925_conditional_yield
 emit_daily_signal = _impl.emit_daily_signal
 build_buy_params = _impl.build_buy_params
 build_sell_params = _impl.build_sell_params

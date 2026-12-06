@@ -215,6 +215,8 @@ def _eval_core1_5board(
     trades: list[dict[str, Any]] = []
     live_new: list[dict[str, Any]] = []
     live_hold: list[dict[str, Any]] = []
+    rejected_candidates: list[dict[str, Any]] = []
+    seen_rej: set[tuple[str, str]] = set()
 
     for c6, g in sub.groupby("code6", sort=False):
         g = g.sort_values("date").reset_index(drop=True)
@@ -250,6 +252,28 @@ def _eval_core1_5board(
                 i += 1
                 continue
             if streaks[i] == 5 and (not is_st_arr[i]):
+                s_lo = max(0, i - 4)
+                yizi_in_first5 = int(np.sum(is_yizi[s_lo : i + 1]))
+                if yizi_in_first5 >= 3:
+                    end_walk = i + 1
+                    while end_walk < n and streaks[end_walk] >= 5:
+                        end_walk += 1
+                    if str(dates[end_walk - 1]) == asof_date or (end_walk < n and str(dates[end_walk]) == asof_date):
+                        rk = (c6, str(dates[i]))
+                        if rk not in seen_rej:
+                            seen_rej.add(rk)
+                            rejected_candidates.append({
+                                "code": c6,
+                                "name": str(names[i]),
+                                "mkt": ex_short,
+                                "five_board_date": str(dates[i]),
+                                "streak_latest": int(streaks[end_walk - 1]),
+                                "yizi_in_first5": yizi_in_first5,
+                                "reason": "一字板>=3天否决",
+                            })
+                    i = max(i + 1, end_walk)
+                    continue
+
                 j = i + 1
                 entry_idx = None
                 sig_idx = None
@@ -335,9 +359,25 @@ def _eval_core1_5board(
 
         if str(dates[-1]) == asof_date and streaks[-1] >= 5 and (not is_st_arr[-1]):
             cur_strk = int(streaks[-1])
+            five_idx = max(0, n - cur_strk + 4)
+            one_idx = max(0, five_idx - 4)
+            yizi_in_first5 = int(np.sum(is_yizi[one_idx : five_idx + 1]))
+            if yizi_in_first5 >= 3:
+                rk = (c6, str(dates[five_idx]))
+                if rk not in seen_rej:
+                    seen_rej.add(rk)
+                    rejected_candidates.append({
+                        "code": c6,
+                        "name": str(names[-1]),
+                        "mkt": ex_short,
+                        "five_board_date": str(dates[five_idx]),
+                        "streak_latest": cur_strk,
+                        "yizi_in_first5": yizi_in_first5,
+                        "reason": "一字板>=3天否决",
+                    })
+                continue
             already_held_codes = {x["code"] for x in live_hold}
             if c6 not in already_held_codes:
-                five_idx = max(0, n - cur_strk + 4)
                 already_trig = False
                 for jj in range(five_idx + 1, n):
                     if (not is_yizi[jj]) and np.isfinite(open_rets[jj]) and (open_rets[jj] <= 0.055 + 1e-8) and opens[jj] > 0:
@@ -427,6 +467,7 @@ def _eval_core1_5board(
         "switches": {"SZ": sz_sw, "SH": sh_sw},
         "candidates": live_new,
         "holdings": live_hold,
+        "rejected_candidates": rejected_candidates,
         "settled_count_2026": int(len(settled)),
     }
 
@@ -1453,6 +1494,11 @@ def _print_report(res: dict[str, Any]) -> None:
             f"    - {x['code']} {x['name']} [{x['mkt']} {x['streak']}板] 收{x['close']:.2f} | "
             f"次日<=+5.5%上限{x['cap_open_55']:.2f} | 额{x['amt_yi']:.2f}亿 | 95%线{x['ref_95_line']} | {act}"
         )
+    rej_c1 = c1.get("rejected_candidates") or []
+    if rej_c1:
+        print(f"  • 前5板一字>=3天否决 ({len(rej_c1)}只):")
+        for rx in rej_c1:
+            print(f"    - {rx['code']} {rx['name']} [{rx['mkt']} 5板日={rx['five_board_date']}] 前5板一字={rx['yizi_in_first5']}天 -> {rx['reason']}")
     print(f"  • 在持跟踪 ({len(c1['holdings'])}只):")
     if not c1["holdings"]:
         print("    (无)")

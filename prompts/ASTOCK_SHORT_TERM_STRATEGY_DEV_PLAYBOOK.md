@@ -1,6 +1,6 @@
-# A 股短线机械账新策略标准开发手册（`V3.0` 极简资金逻辑与 `S4.0` 封盘同步版）
+# A 股短线机械账新策略标准开发手册（`V3.1` 极简资金逻辑与 `S4.1` 同步版）
 
-> **核心总结论**：A 股短线机械账（`astock`，外部与总纲正式定名 **`S` 系列**，`2026-12-03` 封盘版定名 **`S4.0`**，代码内核沿用 `V25.0`）新策略研发与老策略更新全面执行 **「先逻辑、极简底子、三轮收敛、3 条生死红线 + 轻量化稳健复查」** 的 `V3.0` 体系：Buwen 大胆提出资金流与盘口博弈逻辑，AI 用 `1` 至 `4` 条核心规则先打同源原始池，严禁「先挖 `200` 个因子」「强凑百分制大表」「跑 `10` 轮刷分」与任何机器学习黑箱外挂；审核严格区分 **3 条生死红线（100% 全绿，缺一否决）** 与 **稳健复查项（过大多数即可，绝不追求全绿完美主义勒死真逻辑）**；研发时间窗永久统一只做 `2021` 年起现代注册制生态，实盘与真未来评估永久屏蔽 `5` 年复利倍数，只看每 `20` 至 `30` 笔滚动四硬数。本书与姊妹篇 [ASTOCK_LONG_TERM_STRATEGY_DEV_PLAYBOOK.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/prompts/ASTOCK_LONG_TERM_STRATEGY_DEV_PLAYBOOK.md) 互为镜像孪生手册，共用底层 `PIT（点时点）` 数据基础设施，策略信号、打分卡与出场体系永久严格分开。
+> **核心总结论**：A 股短线机械账（`astock`，外部与总纲正式定名 **`S` 系列**，`2026-12-03` 封盘版定名 **`S4.0`**，代码内核沿用 `V25.0`）新策略研发与老策略更新全面执行 **「先逻辑、极简底子、三轮收敛、3 条生死红线 + 轻量化稳健复查」** 的 `V3.0` 体系：Buwen 大胆提出资金流与盘口博弈逻辑，AI 用 `1` 至 `4` 条核心规则先打同源原始池，严禁「先挖 `200` 个因子」「强凑百分制大表」「跑 `10` 轮刷分」与任何机器学习黑箱外挂；审核严格区分 **3 条生死红线（100% 全绿，缺一否决）** 与 **稳健复查项（过大多数即可，绝不追求全绿完美主义勒死真逻辑）**；研发时间窗永久统一只做 `2021` 年起现代注册制生态，实盘与真未来评估永久屏蔽 `5` 年复利倍数，只看每 `20` 至 `30` 笔滚动四硬数。本书与姊妹篇 [ASTOCK_LONG_TERM_STRATEGY_DEV_PLAYBOOK.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/prompts/ASTOCK_LONG_TERM_STRATEGY_DEV_PLAYBOOK.md) 互为镜像孪生手册，共用底层 `PIT（点时点）` 数据基础设施，策略信号、打分卡与出场体系永久严格分开。`2026年12月4日` 升版至 **`V3.1`**（见第 `4` 章四项永久升级：名义合体独立研发、擦边平滑挽救、盘中尾盘逆向禁区与上游数据卫生）。
 
 ***
 
@@ -252,3 +252,14 @@
 1. **冷热存储分离**：研发中间大缓存（`>= 50 MB`）统一放课题目录下 `_cache/`（可重算，结项删 `>500 MB` 临时 `.pkl`）或 `cold_data/`（长期归档），日跑脚本只许读 `sim-portfolio/data/` 专属热区，严禁引用任何历史 `rd_*` 目录下临时缓存；单进程限制底层线程数 `= 1`、内存 `< 1.8 GB`。
 2. **实盘执行器与账本绝对隔离**：研发期间绝对禁止触碰 `v24_bigqmt_bundled_executor.py`、`v25_bigqmt_autojson_executor.py`、`portfolio_state.json` 或 `execute_trade.py` 白名单（当前合法买点 ID 锁死为 `7` 个主力策略：`s_1to2`、`s_2to3`、`s_3to4`、`s_4to5`、`s_20cm_deepopen`、`s_high`、`s_fangong`；`s_pry` 与 `s_fund` 永久禁买）。
 3. **上线前最后三道锁**：过 `verify_astock_rd_gate.py`（`exit=0`） → 近 `30` 日离线与日跑脚本 `max_score_err == 0.0` 并连跑 `5` 至 `10` 天只读影子台账（`shadow_*.jsonl`） → 经 Buwen 书面拍板后，方可执行「新上旧退」归档（`S15`）并刷新 [CURRENT_MANIFEST.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/CURRENT_MANIFEST.md) 与 [strategy_astock.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/strategy_astock.md)。
+
+***
+
+## 第 4 章：`V3.1` 方法论四项永久升级（`2026年12月4日` 实证定版）
+
+> **本章结论**：`2026年12月4日` 在 `S4.1` 升级与四路独立核验后，将以下四条研发纪律升格为 `V3.1` 永久硬规矩，写入自动化校验门并适用于后续一切 `S` 系列迭代。
+
+1. **铁律 A · 名义合体与永久独立研发**：合体仅限实盘顺位调度与口头归组（如「连板梯队」与「20cm让路」），底层每条子策略必须保持独立参数字典、独立打分、独立卖点、独立 `DEV` 与 `OOS（样本外）` 回测。严禁把多条子策略混测，或拿同一因子与同一权重一刀切套用多条策略；代码层通过 [strategy_independence_guard.py](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/strategy_independence_guard.py)、[s4_strategy_registry.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/s4_strategy_registry.json) 与 [verify_astock_rd_gate.py](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/verify_astock_rd_gate.py) 强制校验。
+2. **铁律 B · 擦边挽救与平滑连续扣分**：遇到逻辑清晰但硬边界抖动失稳的方案（例如 `60` 至 `100` 亿市值硬切在边界微调仅 `27/50` 过关），严禁直接一刀否决或硬留刀锋门槛；必须先尝试平滑连续函数（如以 `80` 亿为中心的钟形平滑扣分把双期扰动过关率提升至 `47/50`）或干净口径诊断挽救，穷尽合理改法后再下准入或淘汰裁决。
+3. **铁律 C · 盘中/尾盘逆向选择禁区与 `20cm` 卖点结论**：① 已证伪主账户空仓日盘中（`11:25`/`14:00`）或尾盘（`14:45`）补位（双期双费率联合扰动 `0/50` 跑赢纯 `S4.1`，空仓尾盘本质为市场退潮日逆向选择，其中 `10cm` 尾盘偷袭 `2026` 年大面率高达 `70.0%`）；② `20cm早盘真公募` 与 `20cm早盘低开` 的盘中 `5m` 止盈与早砍规则双双淘汰（高弹性洗盘反伤，同入口扰动 `OOS（样本外）` 仅 `1/50` 与 `0/50` 过关），维持 `D1` `20%` 涨停续拿至断板、否则 `T+1` 收盘卖出并叠加次日 `09:25 KeepZT` 让位；③ `20cm` 盘中 `5m` 策略仅限独立第二账户运行，严禁并入 `S4.1` 主单仓。
+4. **铁律 D · 上游数据卫生三项硬约束**：① 知识星球频次因子必须剔除 `49` 只通用词、券商研报署名与媒体终端撞词黑名单（详见 `sim-portfolio/backtests_astock/rd_s41_astock2_absorption_audit_20261204/m4_collision_audit.csv`，含 `300024 机器人` 等）；② 细分题材统一消费 [local_stock_theme_master.parquet](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/local_stock_theme_master.parquet)（覆盖 `5,848` 只 A 股）与 [buwen_theme_taxonomy.json](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/buwen_theme_taxonomy.json)，弃用易错分的原始申万标签；③ 公募全持仓变化仅取中报与年报 `PIT（点时点）` 口径，严禁把季报前十大直接拼入全持仓制造 `10` 倍日历跳变。

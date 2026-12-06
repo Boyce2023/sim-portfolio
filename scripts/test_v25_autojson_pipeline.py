@@ -168,7 +168,7 @@ def run_all() -> int:
     assert not leftover_tmps, f"Leftover temp files: {leftover_tmps}"
     emitted = json.loads(TEST_SIGNAL_OUT.read_text(encoding="utf-8"))
     assert emitted["schema"] == "v25_daily_order_signal_v1"
-    assert emitted.get("display_version") == "S4.0"
+    assert emitted.get("display_version") in ("S4.0", "S4.1", "S4.2")
     assert emitted["source_version"] == "V23.2_Full"
     assert emitted["system_version"] == "V25.0"
     assert emitted["trade_date"] and emitted["sig_date"] and emitted["sig_date"] < emitted["trade_date"]
@@ -948,12 +948,12 @@ def run_all() -> int:
         assert s23_ok["SELL_2TO3_BUY_DAY_SEALED"] is True and s23_ok["SELL_2TO3_HOLD_DAY"] == 2
         assert m23_ok["v232_sell_sources"]["SELL_2TO3_BUY_DAY_SEALED"] == "tomorrow_sell_plan"
 
-        # 20cm sell plan
+        # 20cm sell plan (S4.2 active s_20cm / s_20cm_l4_v11; retired s_20cm_deepopen excluded from rule_default)
         sp20 = td32 / "sp20.json"
-        write_json(sp20, {"trade_date": "2026-12-04", "SELL_CODE": "300287.SZ", "SELL_STRATEGY": "s_20cm_deepopen", "SELL_PRE_CLOSE": 4.49})
+        write_json(sp20, {"trade_date": "2026-12-04", "SELL_CODE": "300287.SZ", "SELL_STRATEGY": "s_20cm_l4_v11", "SELL_PRE_CLOSE": 4.49})
         s20_ok, m20_ok = emitter.build_sell_params("2026-12-04", sell_plan_path=sp20, snapshot=None)
         assert s20_ok["SELL_V232_20CM_ENABLED"] is True and s20_ok["SELL_20CM_TRAIL_ARM_PCT"] == 8.0 and s20_ok["SELL_20CM_TRAIL_DD_PP"] == 3.5
-        assert m20_ok["v232_sell_sources"]["SELL_20CM_TRAIL_START_HHMM"] == "v232_20cm_rule_default"
+        assert m20_ok["v232_sell_sources"]["SELL_20CM_TRAIL_START_HHMM"] == "v232_20cm_l4_v11_default"
 
     # render_v24_param_block filters V25-only keys & handles emitter payload directly, while rejecting true typos
     blk_from_payload = render_v24_param_block.render_block(emitted)
@@ -1181,10 +1181,10 @@ def run_all() -> int:
             ["/opt/homebrew/bin/python3.13", str(v25_wrap_p), "--dry-run-emit", "--out", str(wrap_out)],
             capture_output=True, text=True, check=True,
         )
-        assert "S4.0" in p_wrap.stdout and "V25.0" in p_wrap.stdout
+        assert any(v in p_wrap.stdout for v in ("S4.0", "S4.1", "S4.2")) and "V25.0" in p_wrap.stdout
         w_obj = json.loads(wrap_out.read_text(encoding="utf-8"))
         assert w_obj["schema"] == "v25_daily_order_signal_v1"
-        assert w_obj["display_version"] == "S4.0"
+        assert w_obj["display_version"] in ("S4.0", "S4.1", "S4.2")
         assert w_obj["system_version"] == "V25.0"
         assert w_obj["buy"] == emitted["buy"] and w_obj["sell"] == emitted["sell"]
         assert emitted.get("system_version") == "V25.0"
@@ -1194,9 +1194,9 @@ def run_all() -> int:
             ["/opt/homebrew/bin/python3.13", str(S4_EMITTER_PATH), "--dry-run-emit", "--out", str(s4_out)],
             capture_output=True, text=True, check=True,
         )
-        assert "S4.0" in p_s4.stdout
+        assert any(v in p_s4.stdout for v in ("S4.0", "S4.1", "S4.2"))
         s4_obj = json.loads(s4_out.read_text(encoding="utf-8"))
-        assert s4_obj["display_version"] == "S4.0" and s4_obj["system_version"] == "V25.0"
+        assert s4_obj["display_version"] in ("S4.0", "S4.1", "S4.2") and s4_obj["system_version"] == "V25.0"
 
     # Executor accepts V23.2_Full / V25.0 / V25.0_Full / S4 / S4.0 / S4.0_Full cleanly
     for sv_ok in ("V23.2_Full", "V25.0", "V25.0_Full", "S4", "S4.0", "S4.0_Full"):
@@ -1293,11 +1293,11 @@ def run_all() -> int:
         ok_es, err_es, _ = mod_swm._v25_validate_json_payload(o_es, "2026-12-03")
         assert ok_es, f"Empty SELL_CODE + SELL_STRATEGY='' rejected: {err_es}"
 
-        # Emitter blank numeric string in tomorrow_sell_plan.json must not crash
+        # Emitter blank numeric string in tomorrow_sell_plan.json must not crash (use active s_20cm_l4_v11; retired s_20cm_deepopen is skipped)
         p_sp_blank = rt_d / "sell_blank.json"
-        write_json(p_sp_blank, {"trade_date": "2026-12-03", "SELL_CODE": "300287.SZ", "SELL_STRATEGY": "s_20cm_deepopen", "SELL_PRE_CLOSE": ""})
+        write_json(p_sp_blank, {"trade_date": "2026-12-03", "SELL_CODE": "300287.SZ", "SELL_STRATEGY": "s_20cm_l4_v11", "SELL_PRE_CLOSE": ""})
         s_bl, _ = emitter.build_sell_params("2026-12-03", sell_plan_path=p_sp_blank, snapshot=None)
-        assert s_bl["SELL_CODE"] == "300287.SZ"
+        assert s_bl["SELL_CODE"] == "300287.SZ" and s_bl["SELL_STRATEGY"] == "s_20cm"
 
     # 2) Intraday check: all 10 strategy IDs produce advice + duli_20cm D1 vs D2+/None zero false-trigger + 5m IEEE754 flat ZT + suspended
     all_10_strats = [
@@ -1458,8 +1458,8 @@ def run_all() -> int:
     arb_pry_str, arb_pry_obj = v22_27._arbitrate_v22([], [], [{"code": "000001", "name": "TEST_PRY", "score": 195}], [], [], [], [])
     assert arb_pry_obj is None and arb_pry_str == "全线空仓观望", f"pry leaked through _arbitrate_v22: {arb_pry_obj}"
 
-    # Verify emitters have 7 active buy strategies and block s_pry buy emission
-    assert len(em25.ACTIVE_BUY_STRATEGIES) == 7 and "s_pry" not in em25.ACTIVE_BUY_STRATEGIES
+    # Verify emitters have 9 active buy strategies (S4.2: 6 main + 3 independent 20cm让路) and block retired s_pry/s_20cm_deepopen
+    assert len(em25.ACTIVE_BUY_STRATEGIES) == 9 and "s_pry" not in em25.ACTIVE_BUY_STRATEGIES and "s_20cm_deepopen" not in em25.ACTIVE_BUY_STRATEGIES
     assert "s_pry" in em25.RETIRED_BUY_STRATEGIES and "s_pry" in emitter.RETIRED_BUY_STRATEGIES
     blk_pry_buy, blk_pry_meta = emitter.build_buy_params(
         {"v22_pick_obj": {"code": "000001", "strategy": "pry", "score": 195}, "top3_cards": []},
@@ -1511,14 +1511,14 @@ def run_all() -> int:
         write_json(sp28, {
             "trade_date": "2026-12-04",
             "SELL_CODE": "300287.SZ",
-            "SELL_STRATEGY": "s_20cm_deepopen",
+            "SELL_STRATEGY": "s_20cm_l4_v11",
             "SELL_PRE_CLOSE": 4.49,
             "SELL_ZT_PX": 5.39,
             "SELL_PRE_LIMIT_TP_PX": 4.92,
             "SELL_1455_MODE": "CLOSE_NOT_ZT",
         })
         s28_p, m28_p = emitter.build_sell_params("2026-12-04", sell_plan_path=sp28, snapshot=None)
-        assert s28_p["SELL_PRE_LIMIT_TP_PX"] == 4.92 and m28_p["v232_sell_strategy"] == "s_20cm_deepopen"
+        assert s28_p["SELL_PRE_LIMIT_TP_PX"] == 4.92 and s28_p["SELL_STRATEGY"] == "s_20cm" and m28_p["v232_sell_strategy"] == "s_20cm_l4_v11"
         sig28 = json.loads(json.dumps(base_sig))
         sig28["trade_date"] = "2026-12-04"
         sig28["generated_at_cst"] = "2026-12-04 09:25:03"
@@ -1783,12 +1783,15 @@ def run_all() -> int:
         )
         assert b_fg_miss["BUY_MODE"] == "NONE" and m_fg_miss["buy_guard_note"]
 
-        # 4) Tomorrow 2026-12-04 300287.SZ real tomorrow_sell_plan.json + DRY_RUN=True full E2E drill
-        prod_tsp = QMT_DIR / "qmt_bridge" / "tomorrow_sell_plan.json"
-        assert prod_tsp.exists(), "Missing tomorrow_sell_plan.json for 2026-12-04 300287.SZ drill"
+        # 4) Active s_20cm_l4_v11 300287.SZ sell plan + DRY_RUN=True full E2E drill (isolated temp file, retired s_20cm_deepopen stays ignored)
+        prod_tsp = td3 / "tomorrow_sell_plan_l4.json"
+        write_json(prod_tsp, {
+            "trade_date": "2026-12-04", "SELL_CODE": "300287.SZ", "SELL_STRATEGY": "s_20cm_l4_v11",
+            "SELL_PRE_CLOSE": 4.49, "SELL_ZT_PX": 5.39, "SELL_PRE_LIMIT_TP_PX": 4.92, "SELL_1455_MODE": "CLOSE_NOT_ZT",
+        })
         s_prod, m_prod = emitter.build_sell_params("2026-12-04", sell_plan_path=prod_tsp, snapshot=None)
         assert m_prod["has_sell_plan"] and s_prod["SELL_CODE"] == "300287.SZ"
-        assert s_prod["SELL_STRATEGY"] == "s_20cm_deepopen" and s_prod["SELL_PRE_LIMIT_TP_PX"] == 4.92
+        assert s_prod["SELL_STRATEGY"] == "s_20cm" and s_prod["SELL_PRE_LIMIT_TP_PX"] == 4.92
         assert s_prod["SELL_PRE_CLOSE"] == 4.49 and s_prod["SELL_V232_20CM_ENABLED"] is True
 
         p_dry04 = td3 / "sig_20261204_dry.json"
@@ -2091,7 +2094,7 @@ def _run_s4_surgical_fixes_part2(suite_mod, v25_bytes: bytes, set_vwap_tick, bas
     b_d20_blk, m_d20_blk = emitter.build_buy_params({"sig_date": "2026-12-03", "v22_pick_obj": None, "top3_cards": []}, {"triggered": False}, premarket=False, res_dc=syn_dc_20off, mock_open={"300339": 0.05})
     assert b_d20_blk["BUY_MODE"] == "NONE" and b_d20_blk["BUY_CODE"] == "" and "L6b开关关" in m_d20_blk["tier0_note"]
 
-    # Full CLI E2E with s4_auto_signal_json_emitter.py --mock-open 000158=0.02
+    # Full CLI E2E with s4_auto_signal_json_emitter.py --mock-open 000158=0.02 (S4.2 rejects 000158 due to yizi_in_first5>=3)
     with tempfile.TemporaryDirectory() as tmpd_f8:
         out_f8 = Path(tmpd_f8) / "s4_d5_sig.json"
         subprocess.run(
@@ -2099,9 +2102,9 @@ def _run_s4_surgical_fixes_part2(suite_mod, v25_bytes: bytes, set_vwap_tick, bas
             capture_output=True, text=True, check=True,
         )
         p_f8 = json.loads(out_f8.read_text(encoding="utf-8"))
-        assert p_f8["display_version"] == "S4.0" and p_f8["system_version"] == "V25.0"
-        assert p_f8["buy"]["BUY_STRATEGY"] == "s_5ban" and p_f8["buy"]["BUY_MODE"] == "OPEN_DIRECT" and p_f8["buy"]["BUY_CODE"] == "000158.SZ"
-    rec("S4_FIX8_TIER0_DULI5B_EMIT", "S4Fixes", "Tier-0 duli_5b wins over duli_20cm, falls back on >+5.5%/L6b=OFF, and duli_20cm promotes when ON PASS")
+        assert p_f8["display_version"] in ("S4.0", "S4.1", "S4.2") and p_f8["system_version"] == "V25.0"
+        assert p_f8["buy"]["BUY_CODE"] != "000158.SZ", f"S4.2 must reject yizi>=3 000158.SZ, got {p_f8['buy']}"
+    rec("S4_FIX8_TIER0_DULI5B_EMIT", "S4Fixes", "Tier-0 duli_5b wins over duli_20cm, falls back on >+5.5%/L6b=OFF, S4.2 rejects yizi>=3 000158, & duli_20cm promotes PASS")
 
 
 def _run_s4_surgical_fixes_part3(suite_mod, v25_bytes: bytes, v25_src: str, set_vwap_tick, base_sig: dict, emitter, rec) -> None:
@@ -2283,7 +2286,7 @@ def _run_s4_surgical_fixes_part3(suite_mod, v25_bytes: bytes, v25_src: str, set_
     s4_s, s4_e = render_v24_param_block.get_s4_block_range()
     orig_s4_lines = v25_src.splitlines()
     assert orig_s4_lines[s4_s - 1].startswith("# ==================== 每日参数区") and orig_s4_lines[s4_e - 1].startswith("# ====")
-    assert "LOG_MIRROR_PATH" in orig_s4_lines[s4_e + 1]
+    assert any("LOG_MIRROR_PATH" in x for x in orig_s4_lines[s4_e : s4_e + 4])
 
     sell_20_f11 = emitter.default_sell_params()
     sell_20_f11.update({

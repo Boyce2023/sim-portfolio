@@ -92,6 +92,7 @@ SELL_2TO3_PM_BARS = 3             # s_2to3 全体持仓连续5m破均价根数 (
 SELL_2TO3_PM_MAX_PCT = -2.0       # s_2to3 全体持仓午后走弱实时涨幅上限 (%)
 # =================================================================================
 
+SELL_V232_DULI_20CM_ENABLED = False                     # 独立20cm盘中锁盈显式开关(默认False保持D2至D8隔离, S4.2显式开启才启用)
 LOG_MIRROR_PATH = r"\\tsclient\qmt_bridge\s4_live.log"  # 纯wb单向写回Mac日志, 严禁rb读取
 LOG_MIRROR_FORCE_WRITE = False                          # 测试沙盒开关: True时在非Windows也写入LOG_MIRROR_PATH
 
@@ -593,6 +594,7 @@ def _validate_config():
         ("SELL_1430_REQUIRE_1030_ZT", SELL_1430_REQUIRE_1030_ZT),
         ("SELL_V232_3TO4_ENABLED", SELL_V232_3TO4_ENABLED),
         ("SELL_V232_20CM_ENABLED", SELL_V232_20CM_ENABLED),
+        ("SELL_V232_DULI_20CM_ENABLED", SELL_V232_DULI_20CM_ENABLED),
         ("SELL_V232_2TO3_ENABLED", SELL_V232_2TO3_ENABLED),
         ("SELL_2TO3_BUY_DAY_SEALED", SELL_2TO3_BUY_DAY_SEALED),
     ):

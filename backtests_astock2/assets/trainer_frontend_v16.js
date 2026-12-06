@@ -377,14 +377,15 @@ function toggleVoiceExplain() {
 }
 
 
-// 极速 SVG K 线渲染器（基于紧凑五元组 [open, high, low, close, volume]）
-function renderCompactKLine(containerId, bars, d2Bar, d3Bar, isIndex = false) {
+// 极速 SVG K 线渲染器（基于紧凑五元组 [open, high, low, close, volume]，支持多日买入后完整走势 postBars）
+function renderCompactKLine(containerId, bars, d2Bar, d3Bar, isIndex = false, postBars = null) {
     const el = document.getElementById(containerId);
     if (!el || !bars || bars.length === 0) return;
     
-    const allBars = [...bars];
-    if (d2Bar) allBars.push(d2Bar);
-    if (d3Bar) allBars.push(d3Bar);
+    const futureBars = (Array.isArray(postBars) && postBars.length > 0)
+        ? postBars.filter(Boolean)
+        : [d2Bar, d3Bar].filter(Boolean);
+    const allBars = [...bars, ...futureBars];
     
     const width = el.clientWidth || (isIndex ? 720 : 310);
     const height = isIndex ? 240 : 185;
@@ -429,12 +430,21 @@ function renderCompactKLine(containerId, bars, d2Bar, d3Bar, isIndex = false) {
     if (maxVol <= 0) maxVol = 1;
     
     const n = allBars.length;
-    const barW = Math.max(2.5, chartW / n - (isIndex ? 2 : 1.5));
+    const barW = Math.max(1.5, Math.min(isIndex ? 8 : 6, (chartW / n) * 0.68));
     
     function yP(p) { return padding.top + klineH - ((p - minP) / (maxP - minP)) * klineH; }
     function yV(v) { return volTop + volH - (v / maxVol) * volH; }
     
     let svg = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" style="background:#ffffff;display:block;">`;
+    
+    if (futureBars.length > 0) {
+        const splitX = padding.left + bars.length * (chartW / n);
+        const postW = Math.max(4, (width - padding.right) - splitX);
+        svg += `<rect x="${splitX.toFixed(1)}" y="${padding.top}" width="${postW.toFixed(1)}" height="${height - padding.top - padding.bottom}" fill="#fffbeb" opacity="0.78"/>`;
+        svg += `<line x1="${splitX.toFixed(1)}" y1="${padding.top}" x2="${splitX.toFixed(1)}" y2="${height - padding.bottom}" stroke="#d97706" stroke-width="1.2" stroke-dasharray="3,2"/>`;
+        const lblX = Math.min(width - padding.right - 56, Math.max(padding.left + 4, splitX + 2));
+        svg += `<text x="${lblX.toFixed(1)}" y="${padding.top - 5}" font-size="9" fill="#b45309" font-weight="700">买后${futureBars.length}日走势</text>`;
+    }
     
     const gridRows = isIndex ? 3 : 2;
     for (let i = 0; i <= gridRows; i++) {
@@ -450,14 +460,13 @@ function renderCompactKLine(containerId, bars, d2Bar, d3Bar, isIndex = false) {
     allBars.forEach((b, idx) => {
         const x = padding.left + (idx + 0.5) * (chartW / n);
         const isUp = b[3] >= b[0];
-        const isD2 = (idx === bars.length);
-        const isD3 = (idx === bars.length + 1);
+        const isPost = (idx >= bars.length);
         
         let color = isUp ? '#dc2626' : '#16a34a';
         let strokeW = 1;
-        if (isD2 || isD3) {
+        if (isPost) {
             color = isUp ? '#b91c1c' : '#047857';
-            strokeW = 1.8;
+            strokeW = 1.6;
         }
         
         const topY = yP(Math.max(b[0], b[3]));
@@ -482,14 +491,6 @@ function renderCompactKLine(containerId, bars, d2Bar, d3Bar, isIndex = false) {
                 const my20 = yP(ma20Vals[idx]);
                 ma20Path += `${ma20Path ? 'L' : 'M'} ${x.toFixed(1)} ${my20.toFixed(1)} `;
             }
-        }
-        
-        if (isD2) {
-            svg += `<line x1="${x - barW}" y1="${padding.top}" x2="${x - barW}" y2="${height - padding.bottom}" stroke="#d97706" stroke-width="1.2" stroke-dasharray="2,2"/>`;
-            svg += `<text x="${x}" y="${padding.top - 5}" font-size="9" fill="#d97706" font-weight="700">D2揭晓</text>`;
-        }
-        if (isD3) {
-            svg += `<text x="${x}" y="${padding.top - 5}" font-size="9" fill="#d97706" font-weight="700">D3</text>`;
         }
     });
     
@@ -936,6 +937,21 @@ function selectThemeIndex(tIdx) {
     });
     
     renderThemeCands(tIdx);
+    
+    // 若本题已作答，切换任意题材卡时立即同步更新底部答案解析与该题材全候选走势
+    const hist = userStats.history[c.id];
+    if (hist) {
+        const option = hist.choice;
+        const ansThemeIdx = hist.themeIdx || 0;
+        const isThemeCorrect = (c.market_best_theme_idx === -1) ? (option === 'E') : (ansThemeIdx === c.market_best_theme_idx);
+        let pickedCand = null;
+        if (option !== 'E' && c.themes[ansThemeIdx]) {
+            pickedCand = c.themes[ansThemeIdx].cands.find(cd => cd.opt === option);
+        }
+        const userProfit = hist.userProfit || 0.0;
+        const isBeatSystem = (userProfit > ((c.sys_ret || 0.0) / 100.0));
+        revealResult(option, ansThemeIdx, isThemeCorrect, hist.isCorrect, userProfit, pickedCand, c, isBeatSystem, false, tIdx);
+    }
 }
 
 function getPlateBadge(code) {
@@ -1145,11 +1161,14 @@ function renderThemeCands(tIdx) {
         headerTitle.innerHTML = `当前查看：【<strong style="color:#d97706;">${th.name}</strong>】旗下的 ${cands.length} 只候选首板股（点击上方其他题材卡可随时换题材）`;
     }
     
-    // 1. 4 张独立 K 线卡片
+    // 1. 4 张独立 K 线卡片（若本题已作答，直接显示买后完整走势与最终收益标签）
+    const hist = userStats.history[c.id];
+    const isRevealed = Boolean(hist && !(c.is_live_case && !c.has_eod_result));
     const klineGrid = document.getElementById('stock-kline-grid');
     let klHtml = '';
     cands.forEach((cand) => {
-        const displayName = isBlindMode ? `标的 ${cand.opt} ${getPlateBadge(cand.code)}` : `${cand.name} (${cand.code.slice(0,6)}) ${getPlateBadge(cand.code)}`;
+        const showRealName = (!isBlindMode || isRevealed);
+        const displayName = showRealName ? `${cand.name} (${cand.code.slice(0,6)}) ${getPlateBadge(cand.code)}` : `标的 ${cand.opt} ${getPlateBadge(cand.code)}`;
         
         let klRankBadge = '';
         if (window.showSysRank) {
@@ -1166,6 +1185,16 @@ function renderThemeCands(tIdx) {
             klRankBadge = `<span style="font-size:10px;padding:2px 6px;margin-left:6px;${rkStyle}">${rkLabel}</span>`;
         }
         
+        let retPillHtml = '';
+        if (isRevealed) {
+            const isMktBest = (tIdx === c.market_best_theme_idx && cand.opt === c.market_ans);
+            const rVal = Number(cand.net_ret || 0);
+            const rBg = isMktBest ? '#fef3c7' : (rVal > 0 ? '#fee2e2' : (rVal < 0 ? '#dcfce7' : '#f3f4f6'));
+            const rCol = isMktBest ? '#92400e' : (rVal > 0 ? '#b91c1c' : (rVal < 0 ? '#15803d' : '#4b5563'));
+            const rBd = isMktBest ? '#f59e0b' : (rVal > 0 ? '#fca5a5' : (rVal < 0 ? '#86efac' : '#d1d5db'));
+            retPillHtml = `<span style="font-size:11px;font-weight:800;padding:1px 6px;margin-left:6px;background:${rBg};color:${rCol};border:1px solid ${rBd};">${isMktBest ? '★最优 ' : ''}${fmtSigned(rVal)}</span>`;
+        }
+        
         const isLivePreCard = Boolean(c.is_live_case && c.live_stage === 'premarket');
         const fyzCard = (cand.front_yizi_cnt !== undefined) ? cand.front_yizi_cnt : (th.plate_yizi_cnt || 0);
         const fovCard = (cand.front_over_cnt !== undefined) ? cand.front_over_cnt : Math.max(0, (th.front_lock_cnt || 0) - (th.plate_yizi_cnt || 0));
@@ -1177,10 +1206,10 @@ function renderThemeCands(tIdx) {
         klHtml += `
             <div class="stock-kline-card">
                 <div class="stock-kline-header" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #e5e7eb;">
-                    <div style="display:flex;align-items:center;">
+                    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:2px;">
                         <span class="stock-code-tag">${cand.opt}</span>
                         <span class="stock-name-title" id="kline-title-${cand.opt}" style="font-weight:700;margin-left:6px;">${displayName}</span>
-                        ${klRankBadge}
+                        ${klRankBadge}${retPillHtml}
                     </div>
                     <div class="stock-sub-info" style="font-size:11px;color:#6b7280;">${th.name.split('/')[0]} · ${fyzCardHtml}</div>
                 </div>
@@ -1191,7 +1220,11 @@ function renderThemeCands(tIdx) {
     klineGrid.innerHTML = klHtml;
     setTimeout(() => {
         cands.forEach((cand) => {
-            renderCompactKLine(`stock-kline-${cand.opt}`, cand.klines, null, null, false);
+            if (isRevealed) {
+                renderCompactKLine(`stock-kline-${cand.opt}`, cand.klines, cand.d2, cand.d3, false, cand.post_klines || null);
+            } else {
+                renderCompactKLine(`stock-kline-${cand.opt}`, cand.klines, null, null, false, null);
+            }
         });
     }, 10);
     
@@ -1300,9 +1333,11 @@ function renderThemeCands(tIdx) {
     if (actionGroup) {
         let btnHtml = '';
         cands.forEach(cand => {
-            btnHtml += `<button class="choice-btn" data-option="${cand.opt}" onclick="handleChoice('${cand.opt}')">【选择标的 ${cand.opt}】<span style="font-size:11px;color:#6b7280;font-weight:normal;">(按 ${cand.opt})</span></button>`;
+            const selCls = (hist && hist.choice === cand.opt && (hist.themeIdx || 0) === tIdx) ? ' selected-choice' : '';
+            btnHtml += `<button class="choice-btn${selCls}" data-option="${cand.opt}" onclick="handleChoice('${cand.opt}')">【选择标的 ${cand.opt}】<span style="font-size:11px;color:#6b7280;font-weight:normal;">(按 ${cand.opt})</span></button>`;
         });
-        btnHtml += `<button class="choice-btn btn-empty" data-option="E" onclick="handleChoice('E')">【选择标的 E 今日全场空仓】<span style="font-size:11px;color:#92400e;font-weight:normal;">(按 E 或 0)</span></button>`;
+        const selE = (hist && hist.choice === 'E') ? ' selected-choice' : '';
+        btnHtml += `<button class="choice-btn btn-empty${selE}" data-option="E" onclick="handleChoice('E')">【选择标的 E 今日全场空仓】<span style="font-size:11px;color:#92400e;font-weight:normal;">(按 E 或 0)</span></button>`;
         actionGroup.innerHTML = btnHtml;
     }
 }
@@ -1376,7 +1411,19 @@ function handleChoice(option) {
         updateStatsUI();
     }
     
-    revealResult(option, currentSelectedThemeIdx, isThemeCorrect, isCorrect, userProfit, pickedCand, c, isBeatSystem, true);
+    renderThemeCands(currentSelectedThemeIdx);
+    const savedHist = userStats.history[c.id];
+    const dispOpt = savedHist ? savedHist.choice : option;
+    const dispThIdx = savedHist ? (savedHist.themeIdx || 0) : currentSelectedThemeIdx;
+    const dispIsThCorr = (c.market_best_theme_idx === -1) ? (dispOpt === 'E') : (dispThIdx === c.market_best_theme_idx);
+    const dispIsCorr = savedHist ? savedHist.isCorrect : isCorrect;
+    const dispProf = savedHist ? (savedHist.userProfit || 0.0) : userProfit;
+    let dispPicked = pickedCand;
+    if (savedHist) {
+        dispPicked = (dispOpt !== 'E' && c.themes[dispThIdx]) ? c.themes[dispThIdx].cands.find(cd => cd.opt === dispOpt) : null;
+    }
+    const dispBeat = (dispProf > sysProfit);
+    revealResult(dispOpt, dispThIdx, dispIsThCorr, dispIsCorr, dispProf, dispPicked, c, dispBeat, true, currentSelectedThemeIdx);
 }
 
 function restoreAnswer(hist) {
@@ -1384,24 +1431,9 @@ function restoreAnswer(hist) {
     const c = allCases[realIdx];
     if (!c) return;
     
-    const option = hist.choice;
     const tIdx = hist.themeIdx || 0;
     currentSelectedThemeIdx = tIdx;
     selectThemeIndex(tIdx);
-    
-    document.querySelectorAll('.choice-btn').forEach(b => {
-        if (b.dataset.option === option) b.classList.add('selected-choice');
-    });
-    
-    const isThemeCorrect = (c.market_best_theme_idx === -1) ? (option === 'E') : (tIdx === c.market_best_theme_idx);
-    const isCorrect = hist.isCorrect;
-    const userProfit = hist.userProfit || 0.0;
-    let pickedCand = null;
-    if (option !== 'E' && c.themes[tIdx]) {
-        pickedCand = c.themes[tIdx].cands.find(cd => cd.opt === option);
-    }
-    const isBeatSystem = (userProfit > ((c.sys_ret || 0.0) / 100.0));
-    revealResult(option, tIdx, isThemeCorrect, isCorrect, userProfit, pickedCand, c, isBeatSystem, false);
 }
 
 function buildSimpleBottomExplanation(option, themeIdx, isThemeCorrect, isCorrect, pickedCand, c) {
@@ -1493,21 +1525,22 @@ function buildSimpleBottomExplanation(option, themeIdx, isThemeCorrect, isCorrec
     return `<strong>【答案解析】</strong>${coreIdea}`;
 }
 
-function revealResult(option, themeIdx, isThemeCorrect, isCorrect, userProfit, pickedCand, c, isBeatSystem, animate = true) {
+function revealResult(option, themeIdx, isThemeCorrect, isCorrect, userProfit, pickedCand, c, isBeatSystem, animate = true, viewThemeIdx = null) {
     // 揭晓后标题显示完整公历日期与周几（纯客观）
     const d1W = c.d1_weekday_str ? ` ${c.d1_weekday_str}` : '';
     const d2W = c.weekday_str ? ` ${c.weekday_str}` : '';
     document.getElementById('case-title').textContent = `关卡 ${c.id}：${c.title}`;
     document.getElementById('case-sub').textContent = `决战日：${c.date}${d2W} 09:25:05（首板日：${c.d1_date}${d1W}）`;
     
-    const th = c.themes[themeIdx];
+    const vIdx = (viewThemeIdx !== null && viewThemeIdx !== undefined) ? viewThemeIdx : themeIdx;
+    const th = c.themes[vIdx];
     if (th && th.cands) {
         th.cands.forEach(cand => {
             const klineTitle = document.getElementById(`kline-title-${cand.opt}`);
             if (klineTitle) klineTitle.innerHTML = `${cand.name} (${cand.code.slice(0,6)}) ${getPlateBadge(cand.code)}`;
             const tableName = document.getElementById(`table-name-${cand.opt}`);
             if (tableName) tableName.innerHTML = `${cand.name} <span style="color:#6b7280;font-size:11px;">${cand.code}</span> ${getPlateBadge(cand.code)}`;
-            renderCompactKLine(`stock-kline-${cand.opt}`, cand.klines, cand.d2, cand.d3, false);
+            renderCompactKLine(`stock-kline-${cand.opt}`, cand.klines, cand.d2, cand.d3, false, cand.post_klines || null);
         });
     }
     if (typeof SH_DATE_INDEX !== 'undefined') {
@@ -1604,18 +1637,23 @@ function revealResult(option, themeIdx, isThemeCorrect, isCorrect, userProfit, p
     
     let thVerdictHtml = '';
     if (c.market_ans === 'E') {
-        thVerdictHtml = `<div style="margin-bottom:8px;"><strong>【题材战场裁决】</strong>今日全场 3 个题材均无标的封死二板，全场呈现大冰点退潮，空仓（E）为唯一正确防守策略。</div>`;
+        thVerdictHtml = `<div style="margin-bottom:8px;"><strong>【全场最优裁决】</strong>今日全场各题材均缺乏持续走势，空仓（E）为唯一正确防守策略。</div>`;
     } else {
         const bestTh = c.themes[c.market_best_theme_idx];
         const bestThName = bestTh ? bestTh.name : '主线题材';
-        thVerdictHtml = `<div style="margin-bottom:8px;"><strong>【题材战场裁决】</strong>今日全场胜出主线为【<strong>${bestThName}</strong>】，全场真实收益最高标的为选项【<strong>${c.market_ans}：${c.best_stock_name}</strong>】（净收益 ${fmtSigned(c.market_best_ret)}）。</div>`;
+        const jumpBestBtn = (c.market_best_theme_idx >= 0 && vIdx !== c.market_best_theme_idx)
+            ? ` <button class="toolbar-btn" style="margin-left:6px;padding:2px 8px;font-size:11px;border-color:#16a34a;color:#15803d;background:#f0fdf4;cursor:pointer;" onclick="selectThemeIndex(${c.market_best_theme_idx})">切去全场最优题材【${bestThName}】</button>`
+            : '';
+        thVerdictHtml = `<div style="margin-bottom:8px;"><strong>【全场最优裁决】</strong>今日全场胜出主线为【<strong>${bestThName}</strong>】，全场真实收益最高标的为选项【<strong>${c.market_ans}：${c.best_stock_name}</strong>】（净收益 ${fmtSigned(c.market_best_ret)}）。${jumpBestBtn}</div>`;
     }
     
+    const ansThName = (option === 'E') ? '全场防守' : (c.themes[themeIdx] ? c.themes[themeIdx].name : '');
+    const ansStockLabel = (option === 'E') ? '空仓防守' : `${pickedCand ? pickedCand.name : option}（${ansThName}）`;
     const singleEx = userProfit * 100.0 - (c.sys_ret || 0.0);
     const exCol = singleEx > 0.005 ? '#dc2626' : (singleEx < -0.005 ? '#16a34a' : '#374151');
     const pkHtml = `<div style="padding:8px 12px;background:#f9fafb;border:1px solid #e5e7eb;margin-bottom:12px;font-size:12px;">
-        <strong>【人机收益对比】</strong>你的收益：<strong style="color:${userProfit > 0.00005 ? '#dc2626' : (userProfit < -0.00005 ? '#16a34a' : '#374151')};">${fmtSigned(userProfit * 100)}</strong>
-        &nbsp;|&nbsp; 量化定式【${c.sys_cand_name}】：<strong>${fmtSigned(c.sys_ret)}</strong>
+        <strong>【人机收益对比】</strong>你作答的【${ansStockLabel}】：<strong style="color:${userProfit > 0.00005 ? '#dc2626' : (userProfit < -0.00005 ? '#16a34a' : '#374151')};">${fmtSigned(userProfit * 100)}</strong>
+        &nbsp;|&nbsp; 量化基准【${c.sys_cand_name}】：<strong>${fmtSigned(c.sys_ret)}</strong>
         &nbsp;|&nbsp; 单题超额：<strong style="color:${exCol};">${(Math.abs(singleEx) < 0.005 ? '0.00' : ((singleEx > 0 ? '+' : '-') + Math.abs(singleEx).toFixed(2)))}pp</strong>
     </div>`;
     
@@ -1623,26 +1661,47 @@ function revealResult(option, themeIdx, isThemeCorrect, isCorrect, userProfit, p
     
     const postmortemGrid = document.getElementById('postmortem-grid');
     if (postmortemGrid && th && th.cands) {
-        let pmHtml = '';
+        // 找出当前查看题材内收益最高的标的
+        let thBestCand = null;
+        th.cands.forEach(cd => {
+            if (!thBestCand || (cd.net_ret || -999) > (thBestCand.net_ret || -999)) thBestCand = cd;
+        });
+        const thSwitchBtns = c.themes.map((tObj, i) => {
+            const activeSt = (i === vIdx)
+                ? 'background:#111827;color:#fde68a;border-color:#111827;'
+                : 'background:#ffffff;color:#374151;border-color:#d1d5db;';
+            const star = (i === c.market_best_theme_idx && c.market_ans !== 'E') ? '★' : '';
+            return `<button class="toolbar-btn" style="padding:2px 8px;font-size:11px;cursor:pointer;${activeSt}" onclick="selectThemeIndex(${i})">${star}${tObj.name}</button>`;
+        }).join(' ');
+        let pmHtml = `
+            <div style="grid-column: 1 / -1; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:8px 10px; background:#f8fafc; border:1px solid #cbd5e1; font-size:12px;">
+                <div><strong>【当前复盘题材：${th.name}】</strong>本题材最高：<strong>${thBestCand ? `${thBestCand.name} (${fmtSigned(thBestCand.net_ret)})` : '--'}</strong>（点击任意题材实时切换查看走势与收益）</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">${thSwitchBtns}</div>
+            </div>
+        `;
         th.cands.forEach(cand => {
-            const isWin = (cand.opt === c.market_ans && isThemeCorrect);
+            const isWin = (cand.opt === c.market_ans && vIdx === c.market_best_theme_idx);
+            const isThBest = (!isWin && thBestCand && cand.opt === thBestCand.opt && (cand.net_ret || 0) > 0);
             const boxClass = isWin ? 'postmortem-item is-correct' : 'postmortem-item is-trap';
+            const badgeText = isWin ? '【全场最优解】' : (isThBest ? '【本题材最优】' : '【陪跑/避险】');
+            const badgeColor = isWin ? '#15803d' : (isThBest ? '#b45309' : '#6b7280');
+            const borderColor = isWin ? '#22c55e' : (isThBest ? '#f59e0b' : '#e5e7eb');
             
             let execBadge = '';
             if (cand.executed) {
-                execBadge = `<span style="background:${cand.net_ret > 0 ? '#dcfce7' : '#fee2e2'};color:${cand.net_ret > 0 ? '#15803d' : '#b91c1c'};padding:2px 6px;font-size:11px;font-weight:700;">净收益 ${fmtSigned(cand.net_ret)}</span>`;
+                execBadge = `<span style="background:${cand.net_ret > 0 ? '#fee2e2' : '#dcfce7'};color:${cand.net_ret > 0 ? '#b91c1c' : '#15803d'};padding:2px 6px;font-size:11px;font-weight:700;">净收益 ${fmtSigned(cand.net_ret)}</span>`;
             } else {
                 execBadge = `<span style="background:#f3f4f6;color:#4b5563;padding:2px 6px;font-size:11px;font-weight:700;">未成交·收益 0.00%</span>`;
             }
             
             pmHtml += `
-                <div class="${boxClass}" style="border:1px solid ${isWin ? '#22c55e' : '#e5e7eb'};padding:10px;background:#ffffff;">
+                <div class="${boxClass}" style="border:1px solid ${borderColor};padding:10px;background:#ffffff;">
                     <div class="postmortem-stock-title" style="display:flex;justify-content:space-between;margin-bottom:6px;">
                         <span style="font-weight:700;">选项 ${cand.opt}：${cand.name}</span>
-                        <span style="color:${isWin ? '#15803d' : '#b91c1c'};font-weight:700;">${isWin ? '【市场真解】' : '【陪跑/避险】'}</span>
+                        <span style="color:${badgeColor};font-weight:700;">${badgeText}</span>
                     </div>
                     <div style="font-size:11px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
-                        <span style="color:#6b7280;">D2开盘 ${cand.o_pct >= 0 ? '+' : ''}${cand.o_pct.toFixed(2)}%</span>
+                        <span style="color:#6b7280;">买入日开盘 ${cand.o_pct >= 0 ? '+' : ''}${cand.o_pct.toFixed(2)}%</span>
                         ${execBadge}
                     </div>
                     <div style="font-size:11px;background:#f9fafb;border:1px solid #e5e7eb;padding:6px;margin-bottom:6px;font-family:monospace;line-height:1.6;">
@@ -1656,17 +1715,17 @@ function revealResult(option, themeIdx, isThemeCorrect, isCorrect, userProfit, p
         
         const emptyBoxClass = (c.market_ans === 'E') ? 'postmortem-item is-correct' : 'postmortem-item';
         pmHtml += `
-            <div class="${emptyBoxClass}" style="grid-column: span 4; border:1px solid #e5e7eb; border-top: 2px solid #111827; background:#fffbeb; padding:10px;">
+            <div class="${emptyBoxClass}" style="grid-column: 1 / -1; border:1px solid #e5e7eb; border-top: 2px solid #111827; background:#fffbeb; padding:10px;">
                 <div class="postmortem-stock-title" style="display:flex;justify-content:space-between;margin-bottom:6px;">
                     <span style="font-weight:700;">选项 E：今日全场空仓放弃（防守决策评价）</span>
                     <span style="font-weight:700;color:${c.market_ans === 'E' ? '#15803d' : '#b45309'};">${c.market_ans === 'E' ? '【市场唯一正解】' : '【防守考量】'}</span>
                 </div>
-                <div class="postmortem-text" style="font-size:12px;color:#4b5563;line-height:1.6;">${c.market_ans === 'E' ? '今日全场无主线标的封死二板，可成交标的冲高回落。空仓收益 0.00%，为当日最优解。' : '今日市场走出二板晋级龙头，空仓收益 0.00%，踏空主线正收益。'}</div>
+                <div class="postmortem-text" style="font-size:12px;color:#4b5563;line-height:1.6;">${c.market_ans === 'E' ? '今日全场无主线标的走出正收益，空仓收益 0.00% 为当日最优解。' : '今日市场存在明显领涨标的，空仓收益 0.00% 会踏空主线正收益。'}</div>
             </div>
         `;
         const explainHtml = buildSimpleBottomExplanation(option, themeIdx, isThemeCorrect, isCorrect, pickedCand, c);
         pmHtml += `
-            <div style="grid-column: span 4; border:1px solid #93c5fd; border-left: 4px solid #1d4ed8; background:#eff6ff; padding:10px 12px; font-size:12.5px; color:#1e3a8a; line-height:1.65;">
+            <div style="grid-column: 1 / -1; border:1px solid #93c5fd; border-left: 4px solid #1d4ed8; background:#eff6ff; padding:10px 12px; font-size:12.5px; color:#1e3a8a; line-height:1.65;">
                 ${explainHtml}
             </div>
         `;

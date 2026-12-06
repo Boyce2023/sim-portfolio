@@ -1,0 +1,2764 @@
+{
+  "meta": {
+    "baseline": "L4.6.1 (T10_Lean4_Spread_PF7b)",
+    "cutoff": "2026-12-02",
+    "runtime_sec": 502.4,
+    "rss_mb": 6228.8
+  },
+  "m2_meta": {
+    "p17": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/l47_missed_wave1_macro_theme_20261204/local_stock_theme_master_m2_17.parquet",
+    "p26": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/l47_missed_wave1_macro_theme_20261204/local_stock_theme_master_m2_26.parquet",
+    "cnt1_orig": "26",
+    "cnt1_after17": "10",
+    "cnt1_after26": "0"
+  },
+  "ast_guardrails": {
+    "files_scanned": 4,
+    "yfinance_imports": 0,
+    "fwd_hits": 0,
+    "qoq_hits": 0,
+    "sqlite_ro_ok": true
+  },
+  "truncation_20241231": {
+    "all_exact": true,
+    "max_ret_diff": 0.0,
+    "details": {
+      "BASE_L461": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M1a_ROT95_Prio": {
+        "n_trunc": 60,
+        "n_full": 60,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M1a_ROT92_LightSort": {
+        "n_trunc": 60,
+        "n_full": 60,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M1a_ROT90_LightSort": {
+        "n_trunc": 60,
+        "n_full": 60,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M1a_ROT92_FillEmpty": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M1b_Youzi92_Prio": {
+        "n_trunc": 59,
+        "n_full": 59,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M1b_Youzi92_Comp": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M2a_Fix17_Static": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M2b_Fix26_AllSingle": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M3a_TH50_20_R2": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M3a_Mkt_20_R2": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M3a_TH50_25_R3": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M3b_Cons_StrictBan": {
+        "n_trunc": 56,
+        "n_full": 56,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M3b_Cons_WeakBan": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M3c_TH50_20_Plus_Cons": {
+        "n_trunc": 56,
+        "n_full": 56,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M3c_Mkt_20_Plus_Cons": {
+        "n_trunc": 56,
+        "n_full": 56,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M4a_BanHiOv_EWY_8_2": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M4a_BanHiOv_SOXX_5_0": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M4a_BanHiOv_Any_8_2": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M4a_BanAllOv_Any_10_2": {
+        "n_trunc": 57,
+        "n_full": 57,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M4b_Pen15_Any_8_2": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M4b_Pen10_EwySoxx_5_0": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M4c_EarlyExit_Any_8_2": {
+        "n_trunc": 59,
+        "n_full": 59,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M4c_EarlyExit_Any_10_2": {
+        "n_trunc": 59,
+        "n_full": 59,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M5_DomBoost_6": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M5_DomBoost_8": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M5_DomBoost_10": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M5_DomBoost_8_Tier": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M6a_FMV_100": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M6a_FMV_150": {
+        "n_trunc": 57,
+        "n_full": 57,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M6a_FMV_200": {
+        "n_trunc": 57,
+        "n_full": 57,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M6a_TMV_150": {
+        "n_trunc": 57,
+        "n_full": 57,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M6b_R60_Drop15": {
+        "n_trunc": 59,
+        "n_full": 59,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M6b_R60_Drop20": {
+        "n_trunc": 59,
+        "n_full": 59,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M6b_R60_Pen10_15": {
+        "n_trunc": 57,
+        "n_full": 57,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M6b_R60_Pen10_20": {
+        "n_trunc": 57,
+        "n_full": 57,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M7_SM_S3_Youzi": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M7_SM_S3_w225": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      },
+      "M7_SM_S3_w375": {
+        "n_trunc": 58,
+        "n_full": 58,
+        "exact_match": true,
+        "max_ret_diff": 0.0
+      }
+    }
+  },
+  "variants": [
+    {
+      "variant_id": "BASE_L461",
+      "grp": "BASE",
+      "label": "Frozen L4.6.1 (T10_Lean4_Spread + PF7b)",
+      "full_30_mult": 719.2913,
+      "full_120_mult": 337.6802,
+      "full_ex3": 183.0535,
+      "full_mdd_pct": -26.31,
+      "full_calmar": 7.81,
+      "is_30_mult": 29.778,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 6.0587,
+      "vlt_120_mult": 5.0604,
+      "vlt_ex3": 2.3095,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 502.31,
+      "full_n": 85,
+      "full_wr_pct": 72.94,
+      "full_pnl_ratio": 3.24,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 0,
+      "mc50_full_med": 148.02,
+      "mc50_vlt_med": 3.43,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 0.0,
+      "mc50_vlt_beat_l461_pct": 0.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M1a_ROT95_Prio",
+      "grp": "M1",
+      "label": "M1a: WeakPolDay unlock ROT>=95 tier=4 priority",
+      "full_30_mult": 151.0117,
+      "full_120_mult": 69.0053,
+      "full_ex3": 64.678,
+      "full_mdd_pct": -32.94,
+      "full_calmar": 4.08,
+      "is_30_mult": 8.4054,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 4.5063,
+      "vlt_120_mult": 3.7301,
+      "vlt_ex3": 2.1723,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 347.08,
+      "full_n": 88,
+      "full_wr_pct": 70.45,
+      "full_pnl_ratio": 2.53,
+      "vlt_n": 21,
+      "vlt_wr_pct": 71.43,
+      "n_exec_diffs": 10,
+      "mc50_full_med": 47.09,
+      "mc50_vlt_med": 3.37,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 2.0,
+      "mc50_vlt_beat_l461_pct": 30.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M1a_ROT92_LightSort",
+      "grp": "M1",
+      "label": "M1a: WeakPolDay unlock ROT>=92 tier=4 light-turn sort",
+      "full_30_mult": 151.0117,
+      "full_120_mult": 69.0053,
+      "full_ex3": 64.678,
+      "full_mdd_pct": -32.94,
+      "full_calmar": 4.08,
+      "is_30_mult": 8.4054,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 4.5063,
+      "vlt_120_mult": 3.7301,
+      "vlt_ex3": 2.1723,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 347.08,
+      "full_n": 88,
+      "full_wr_pct": 70.45,
+      "full_pnl_ratio": 2.53,
+      "vlt_n": 21,
+      "vlt_wr_pct": 71.43,
+      "n_exec_diffs": 10,
+      "mc50_full_med": 46.33,
+      "mc50_vlt_med": 3.28,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 4.0,
+      "mc50_vlt_beat_l461_pct": 40.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M1a_ROT90_LightSort",
+      "grp": "M1",
+      "label": "M1a: WeakPolDay unlock ROT>=90 tier=4 light-turn sort",
+      "full_30_mult": 151.0117,
+      "full_120_mult": 69.0053,
+      "full_ex3": 64.678,
+      "full_mdd_pct": -32.94,
+      "full_calmar": 4.08,
+      "is_30_mult": 8.4054,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 4.5063,
+      "vlt_120_mult": 3.7301,
+      "vlt_ex3": 2.1723,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 347.08,
+      "full_n": 88,
+      "full_wr_pct": 70.45,
+      "full_pnl_ratio": 2.53,
+      "vlt_n": 21,
+      "vlt_wr_pct": 71.43,
+      "n_exec_diffs": 10,
+      "mc50_full_med": 46.33,
+      "mc50_vlt_med": 3.28,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 4.0,
+      "mc50_vlt_beat_l461_pct": 40.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M1a_ROT92_FillEmpty",
+      "grp": "M1",
+      "label": "M1a: WeakPolDay unlock ROT>=92 only if queue empty",
+      "full_30_mult": 719.2913,
+      "full_120_mult": 337.6802,
+      "full_ex3": 183.0535,
+      "full_mdd_pct": -26.31,
+      "full_calmar": 7.81,
+      "is_30_mult": 29.778,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 6.0587,
+      "vlt_120_mult": 5.0604,
+      "vlt_ex3": 2.3095,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 502.31,
+      "full_n": 85,
+      "full_wr_pct": 72.94,
+      "full_pnl_ratio": 3.24,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 0,
+      "mc50_full_med": 148.02,
+      "mc50_vlt_med": 3.65,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 22.0,
+      "mc50_vlt_beat_l461_pct": 10.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M1b_Youzi92_Prio",
+      "grp": "M1",
+      "label": "M1b: WeakPolDay non-POL light-chip(<=150y,rt>=2.5)>=92 tier=4",
+      "full_30_mult": 570.9951,
+      "full_120_mult": 265.6583,
+      "full_ex3": 145.3134,
+      "full_mdd_pct": -26.31,
+      "full_calmar": 7.37,
+      "is_30_mult": 23.6387,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 6.0587,
+      "vlt_120_mult": 5.0604,
+      "vlt_ex3": 2.3095,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 502.31,
+      "full_n": 86,
+      "full_wr_pct": 72.09,
+      "full_pnl_ratio": 3.11,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 2,
+      "mc50_full_med": 101.61,
+      "mc50_vlt_med": 3.43,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 6.0,
+      "mc50_vlt_beat_l461_pct": 6.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M1b_Youzi92_Comp",
+      "grp": "M1",
+      "label": "M1b: WeakPolDay non-POL light-chip(<=150y,rt>=2.5)>=92 tier=3",
+      "full_30_mult": 719.2913,
+      "full_120_mult": 337.6802,
+      "full_ex3": 183.0535,
+      "full_mdd_pct": -26.31,
+      "full_calmar": 7.81,
+      "is_30_mult": 29.778,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 6.0587,
+      "vlt_120_mult": 5.0604,
+      "vlt_ex3": 2.3095,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 502.31,
+      "full_n": 85,
+      "full_wr_pct": 72.94,
+      "full_pnl_ratio": 3.24,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 0,
+      "mc50_full_med": 141.59,
+      "mc50_vlt_med": 3.43,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 2.0,
+      "mc50_vlt_beat_l461_pct": 0.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M2a_Fix17_Static",
+      "grp": "M2",
+      "label": "M2a: Merge 17 override/knowledge cnt==1 themes & recompute W4A",
+      "full_30_mult": 719.2913,
+      "full_120_mult": 337.6802,
+      "full_ex3": 183.0535,
+      "full_mdd_pct": -26.31,
+      "full_calmar": 7.81,
+      "is_30_mult": 29.778,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 6.0587,
+      "vlt_120_mult": 5.0604,
+      "vlt_ex3": 2.3095,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 502.31,
+      "full_n": 85,
+      "full_wr_pct": 72.94,
+      "full_pnl_ratio": 3.24,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 0,
+      "mc50_full_med": 148.02,
+      "mc50_vlt_med": 3.43,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 0.0,
+      "mc50_vlt_beat_l461_pct": 0.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M2b_Fix26_AllSingle",
+      "grp": "M2",
+      "label": "M2b: Merge all 26 cnt==1 effective themes & recompute W4A",
+      "full_30_mult": 719.2913,
+      "full_120_mult": 337.6802,
+      "full_ex3": 183.0535,
+      "full_mdd_pct": -26.31,
+      "full_calmar": 7.81,
+      "is_30_mult": 29.778,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 6.0587,
+      "vlt_120_mult": 5.0604,
+      "vlt_ex3": 2.3095,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 502.31,
+      "full_n": 85,
+      "full_wr_pct": 72.94,
+      "full_pnl_ratio": 3.24,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 0,
+      "mc50_full_med": 148.02,
+      "mc50_vlt_med": 3.43,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 4.0,
+      "mc50_vlt_beat_l461_pct": 0.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M3a_TH50_20_R2",
+      "grp": "M3",
+      "label": "M3a: ~Counter & th50_ma20<0.20 & mkt_med_r20<-2% -> Cash",
+      "full_30_mult": 328.1403,
+      "full_120_mult": 154.0495,
+      "full_ex3": 83.5089,
+      "full_mdd_pct": -26.31,
+      "full_calmar": 6.36,
+      "is_30_mult": 22.7436,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 3.6189,
+      "vlt_120_mult": 3.0226,
+      "vlt_ex3": 1.7445,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 258.33,
+      "full_n": 85,
+      "full_wr_pct": 71.76,
+      "full_pnl_ratio": 2.99,
+      "vlt_n": 20,
+      "vlt_wr_pct": 65.0,
+      "n_exec_diffs": 6,
+      "mc50_full_med": 95.63,
+      "mc50_vlt_med": 2.68,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 6.0,
+      "mc50_vlt_beat_l461_pct": 38.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M3a_Mkt_20_R2",
+      "grp": "M3",
+      "label": "M3a: ~Counter & mkt_ma20<0.20 & mkt_med_r20<-2% -> Cash",
+      "full_30_mult": 557.2421,
+      "full_120_mult": 261.6042,
+      "full_ex3": 141.8134,
+      "full_mdd_pct": -26.31,
+      "full_calmar": 7.32,
+      "is_30_mult": 23.0693,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 6.0587,
+      "vlt_120_mult": 5.0604,
+      "vlt_ex3": 2.3095,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 502.31,
+      "full_n": 85,
+      "full_wr_pct": 72.94,
+      "full_pnl_ratio": 3.14,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 6,
+      "mc50_full_med": 110.57,
+      "mc50_vlt_med": 2.96,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 2.0,
+      "mc50_vlt_beat_l461_pct": 18.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M3a_TH50_25_R3",
+      "grp": "M3",
+      "label": "M3a: ~Counter & th50_ma20<0.25 & mkt_med_r20<-3% -> Cash",
+      "full_30_mult": 328.1403,
+      "full_120_mult": 154.0495,
+      "full_ex3": 83.5089,
+      "full_mdd_pct": -26.31,
+      "full_calmar": 6.36,
+      "is_30_mult": 22.7436,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 3.6189,
+      "vlt_120_mult": 3.0226,
+      "vlt_ex3": 1.7445,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 258.33,
+      "full_n": 85,
+      "full_wr_pct": 71.76,
+      "full_pnl_ratio": 2.99,
+      "vlt_n": 20,
+      "vlt_wr_pct": 65.0,
+      "n_exec_diffs": 6,
+      "mc50_full_med": 90.86,
+      "mc50_vlt_med": 2.59,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 6.0,
+      "mc50_vlt_beat_l461_pct": 36.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M3b_Cons_StrictBan",
+      "grp": "M3",
+      "label": "M3b: Full-period ban on narrow consumer (6 SW1 + CONS_NARROW)",
+      "full_30_mult": 547.5704,
+      "full_120_mult": 264.1009,
+      "full_ex3": 139.352,
+      "full_mdd_pct": -24.78,
+      "full_calmar": 7.74,
+      "is_30_mult": 21.2528,
+      "val_30_mult": 4.1532,
+      "vlt_30_mult": 6.2035,
+      "vlt_120_mult": 5.2282,
+      "vlt_ex3": 2.3647,
+      "vlt_mdd_pct": -24.55,
+      "vlt_c300_excess_pct": 516.79,
+      "full_n": 82,
+      "full_wr_pct": 73.17,
+      "full_pnl_ratio": 2.89,
+      "vlt_n": 19,
+      "vlt_wr_pct": 73.68,
+      "n_exec_diffs": 5,
+      "mc50_full_med": 130.31,
+      "mc50_vlt_med": 3.47,
+      "mc50_worst_mdd": -53.55,
+      "mc50_beat_l461_pct": 10.0,
+      "mc50_vlt_beat_l461_pct": 82.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M3b_Cons_WeakBan",
+      "grp": "M3",
+      "label": "M3b: Weak-market ban (th50_ma20<0.35) on narrow consumer",
+      "full_30_mult": 607.9395,
+      "full_120_mult": 285.4047,
+      "full_ex3": 154.7154,
+      "full_mdd_pct": -26.31,
+      "full_calmar": 7.49,
+      "is_30_mult": 25.1682,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 6.0587,
+      "vlt_120_mult": 5.0604,
+      "vlt_ex3": 2.3095,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 502.31,
+      "full_n": 85,
+      "full_wr_pct": 71.76,
+      "full_pnl_ratio": 3.02,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 1,
+      "mc50_full_med": 124.25,
+      "mc50_vlt_med": 3.43,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 0.0,
+      "mc50_vlt_beat_l461_pct": 0.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M3c_TH50_20_Plus_Cons",
+      "grp": "M3",
+      "label": "M3c: M3a(th50<0.20,r20<-2%) + M3b(Strict Consumer Ban)",
+      "full_30_mult": 249.8013,
+      "full_120_mult": 120.4827,
+      "full_ex3": 63.5723,
+      "full_mdd_pct": -24.78,
+      "full_calmar": 6.27,
+      "is_30_mult": 16.2322,
+      "val_30_mult": 4.1532,
+      "vlt_30_mult": 3.7054,
+      "vlt_120_mult": 3.1228,
+      "vlt_ex3": 1.7862,
+      "vlt_mdd_pct": -24.55,
+      "vlt_c300_excess_pct": 266.98,
+      "full_n": 82,
+      "full_wr_pct": 71.95,
+      "full_pnl_ratio": 2.68,
+      "vlt_n": 19,
+      "vlt_wr_pct": 68.42,
+      "n_exec_diffs": 11,
+      "mc50_full_med": 79.72,
+      "mc50_vlt_med": 2.75,
+      "mc50_worst_mdd": -44.49,
+      "mc50_beat_l461_pct": 2.0,
+      "mc50_vlt_beat_l461_pct": 40.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M3c_Mkt_20_Plus_Cons",
+      "grp": "M3",
+      "label": "M3c: M3a(mkt<0.20,r20<-2%) + M3b(Strict Consumer Ban)",
+      "full_30_mult": 424.2082,
+      "full_120_mult": 204.6015,
+      "full_ex3": 107.9574,
+      "full_mdd_pct": -24.78,
+      "full_calmar": 7.24,
+      "is_30_mult": 16.4647,
+      "val_30_mult": 4.1532,
+      "vlt_30_mult": 6.2035,
+      "vlt_120_mult": 5.2282,
+      "vlt_ex3": 2.3647,
+      "vlt_mdd_pct": -24.55,
+      "vlt_c300_excess_pct": 516.79,
+      "full_n": 82,
+      "full_wr_pct": 73.17,
+      "full_pnl_ratio": 2.8,
+      "vlt_n": 19,
+      "vlt_wr_pct": 73.68,
+      "n_exec_diffs": 11,
+      "mc50_full_med": 88.72,
+      "mc50_vlt_med": 3.03,
+      "mc50_worst_mdd": -50.91,
+      "mc50_beat_l461_pct": 2.0,
+      "mc50_vlt_beat_l461_pct": 68.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M4a_BanHiOv_EWY_8_2",
+      "grp": "M4",
+      "label": "M4a: EWY dd60<=-8% & r5<-2% -> Ban high overseas",
+      "full_30_mult": 815.9644,
+      "full_120_mult": 383.0646,
+      "full_ex3": 207.656,
+      "full_mdd_pct": -24.78,
+      "full_calmar": 8.57,
+      "is_30_mult": 29.778,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 6.873,
+      "vlt_120_mult": 5.7405,
+      "vlt_ex3": 2.6199,
+      "vlt_mdd_pct": -22.16,
+      "vlt_c300_excess_pct": 583.74,
+      "full_n": 85,
+      "full_wr_pct": 75.29,
+      "full_pnl_ratio": 2.95,
+      "vlt_n": 20,
+      "vlt_wr_pct": 80.0,
+      "n_exec_diffs": 4,
+      "mc50_full_med": 149.43,
+      "mc50_vlt_med": 3.51,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 72.0,
+      "mc50_vlt_beat_l461_pct": 72.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M4a_BanHiOv_SOXX_5_0",
+      "grp": "M4",
+      "label": "M4a: SOXX dd60<=-5% & r5<0% -> Ban high overseas",
+      "full_30_mult": 815.9644,
+      "full_120_mult": 383.0646,
+      "full_ex3": 207.656,
+      "full_mdd_pct": -24.78,
+      "full_calmar": 8.57,
+      "is_30_mult": 29.778,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 6.873,
+      "vlt_120_mult": 5.7405,
+      "vlt_ex3": 2.6199,
+      "vlt_mdd_pct": -22.16,
+      "vlt_c300_excess_pct": 583.74,
+      "full_n": 85,
+      "full_wr_pct": 75.29,
+      "full_pnl_ratio": 2.95,
+      "vlt_n": 20,
+      "vlt_wr_pct": 80.0,
+      "n_exec_diffs": 4,
+      "mc50_full_med": 149.43,
+      "mc50_vlt_med": 3.51,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 72.0,
+      "mc50_vlt_beat_l461_pct": 72.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M4a_BanHiOv_Any_8_2",
+      "grp": "M4",
+      "label": "M4a: Any(EWY/SOXX/NVDA) dd60<=-8% & r5<-2% -> Ban high overseas",
+      "full_30_mult": 747.7721,
+      "full_120_mult": 351.0509,
+      "full_ex3": 190.3016,
+      "full_mdd_pct": -24.78,
+      "full_calmar": 8.38,
+      "is_30_mult": 29.778,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 6.2986,
+      "vlt_120_mult": 5.2608,
+      "vlt_ex3": 2.4009,
+      "vlt_mdd_pct": -22.16,
+      "vlt_c300_excess_pct": 526.3,
+      "full_n": 85,
+      "full_wr_pct": 75.29,
+      "full_pnl_ratio": 2.92,
+      "vlt_n": 20,
+      "vlt_wr_pct": 80.0,
+      "n_exec_diffs": 5,
+      "mc50_full_med": 140.53,
+      "mc50_vlt_med": 3.22,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 64.0,
+      "mc50_vlt_beat_l461_pct": 64.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M4a_BanAllOv_Any_10_2",
+      "grp": "M4",
+      "label": "M4a: Any(EWY/SOXX/NVDA) dd60<=-10% & r5<-2% -> Ban ALL overseas",
+      "full_30_mult": 643.4124,
+      "full_120_mult": 304.7894,
+      "full_ex3": 163.743,
+      "full_mdd_pct": -32.37,
+      "full_calmar": 6.18,
+      "is_30_mult": 29.778,
+      "val_30_mult": 3.8226,
+      "vlt_30_mult": 5.6524,
+      "vlt_120_mult": 4.721,
+      "vlt_ex3": 2.3618,
+      "vlt_mdd_pct": -32.37,
+      "vlt_c300_excess_pct": 461.68,
+      "full_n": 84,
+      "full_wr_pct": 75.0,
+      "full_pnl_ratio": 2.91,
+      "vlt_n": 20,
+      "vlt_wr_pct": 80.0,
+      "n_exec_diffs": 6,
+      "mc50_full_med": 174.0,
+      "mc50_vlt_med": 3.92,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 44.0,
+      "mc50_vlt_beat_l461_pct": 46.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M4b_Pen15_Any_8_2",
+      "grp": "M4",
+      "label": "M4b: Any(EWY/SOXX/NVDA) dd60<=-8% & r5<-2% -> -15pt high overseas",
+      "full_30_mult": 659.1783,
+      "full_120_mult": 309.4594,
+      "full_ex3": 167.7553,
+      "full_mdd_pct": -26.31,
+      "full_calmar": 7.64,
+      "is_30_mult": 29.778,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 5.5524,
+      "vlt_120_mult": 4.6375,
+      "vlt_ex3": 2.1165,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 451.68,
+      "full_n": 85,
+      "full_wr_pct": 72.94,
+      "full_pnl_ratio": 3.21,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 1,
+      "mc50_full_med": 140.53,
+      "mc50_vlt_med": 3.14,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 0.0,
+      "mc50_vlt_beat_l461_pct": 0.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M4b_Pen10_EwySoxx_5_0",
+      "grp": "M4",
+      "label": "M4b: EWY|SOXX dd60<=-5% & r5<0% -> -10pt high overseas",
+      "full_30_mult": 719.2913,
+      "full_120_mult": 337.6802,
+      "full_ex3": 183.0535,
+      "full_mdd_pct": -26.31,
+      "full_calmar": 7.81,
+      "is_30_mult": 29.778,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 6.0587,
+      "vlt_120_mult": 5.0604,
+      "vlt_ex3": 2.3095,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 502.31,
+      "full_n": 85,
+      "full_wr_pct": 72.94,
+      "full_pnl_ratio": 3.24,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 0,
+      "mc50_full_med": 148.02,
+      "mc50_vlt_med": 3.43,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 0.0,
+      "mc50_vlt_beat_l461_pct": 0.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M4c_EarlyExit_Any_8_2",
+      "grp": "M4",
+      "label": "M4c: Any(EWY/SOXX/NVDA) dd60<=-8% & r5<-2% -> Ban hi + Early exit held overseas",
+      "full_30_mult": 662.8743,
+      "full_120_mult": 304.2639,
+      "full_ex3": 171.3957,
+      "full_mdd_pct": -24.78,
+      "full_calmar": 8.13,
+      "is_30_mult": 33.6652,
+      "val_30_mult": 3.87,
+      "vlt_30_mult": 5.0879,
+      "vlt_120_mult": 4.2115,
+      "vlt_ex3": 2.3135,
+      "vlt_mdd_pct": -22.16,
+      "vlt_c300_excess_pct": 405.24,
+      "full_n": 87,
+      "full_wr_pct": 75.86,
+      "full_pnl_ratio": 2.99,
+      "vlt_n": 21,
+      "vlt_wr_pct": 80.95,
+      "n_exec_diffs": 13,
+      "mc50_full_med": 153.92,
+      "mc50_vlt_med": 3.23,
+      "mc50_worst_mdd": -60.04,
+      "mc50_beat_l461_pct": 58.0,
+      "mc50_vlt_beat_l461_pct": 42.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M4c_EarlyExit_Any_10_2",
+      "grp": "M4",
+      "label": "M4c: Any(EWY/SOXX/NVDA) dd60<=-10% & r5<-2% -> Ban hi + Early exit held overseas",
+      "full_30_mult": 829.0993,
+      "full_120_mult": 380.5623,
+      "full_ex3": 214.3756,
+      "full_mdd_pct": -24.78,
+      "full_calmar": 8.6,
+      "is_30_mult": 33.6652,
+      "val_30_mult": 3.87,
+      "vlt_30_mult": 6.3638,
+      "vlt_120_mult": 5.2676,
+      "vlt_ex3": 2.6591,
+      "vlt_mdd_pct": -22.16,
+      "vlt_c300_excess_pct": 532.82,
+      "full_n": 87,
+      "full_wr_pct": 75.86,
+      "full_pnl_ratio": 3.07,
+      "vlt_n": 21,
+      "vlt_wr_pct": 80.95,
+      "n_exec_diffs": 9,
+      "mc50_full_med": 171.75,
+      "mc50_vlt_med": 3.55,
+      "mc50_worst_mdd": -60.04,
+      "mc50_beat_l461_pct": 76.0,
+      "mc50_vlt_beat_l461_pct": 68.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M5_DomBoost_6",
+      "grp": "M5",
+      "label": "M5: SOXX r20<0 & A-ov r20<0 -> Domestic chain +6pt (floor 95.01)",
+      "full_30_mult": 614.8242,
+      "full_120_mult": 288.6368,
+      "full_ex3": 156.4675,
+      "full_mdd_pct": -32.37,
+      "full_calmar": 6.1,
+      "is_30_mult": 30.9498,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 4.9827,
+      "vlt_120_mult": 4.1617,
+      "vlt_ex3": 2.082,
+      "vlt_mdd_pct": -32.37,
+      "vlt_c300_excess_pct": 394.71,
+      "full_n": 85,
+      "full_wr_pct": 72.94,
+      "full_pnl_ratio": 3.18,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 2,
+      "mc50_full_med": 127.46,
+      "mc50_vlt_med": 3.05,
+      "mc50_worst_mdd": -60.56,
+      "mc50_beat_l461_pct": 8.0,
+      "mc50_vlt_beat_l461_pct": 0.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M5_DomBoost_8",
+      "grp": "M5",
+      "label": "M5: SOXX r20<0 & A-ov r20<0 -> Domestic chain +8pt (floor 95.01)",
+      "full_30_mult": 614.8242,
+      "full_120_mult": 288.6368,
+      "full_ex3": 156.4675,
+      "full_mdd_pct": -32.37,
+      "full_calmar": 6.1,
+      "is_30_mult": 30.9498,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 4.9827,
+      "vlt_120_mult": 4.1617,
+      "vlt_ex3": 2.082,
+      "vlt_mdd_pct": -32.37,
+      "vlt_c300_excess_pct": 394.71,
+      "full_n": 85,
+      "full_wr_pct": 72.94,
+      "full_pnl_ratio": 3.18,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 2,
+      "mc50_full_med": 128.97,
+      "mc50_vlt_med": 3.05,
+      "mc50_worst_mdd": -60.56,
+      "mc50_beat_l461_pct": 10.0,
+      "mc50_vlt_beat_l461_pct": 2.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M5_DomBoost_10",
+      "grp": "M5",
+      "label": "M5: SOXX r20<0 & A-ov r20<0 -> Domestic chain +10pt (floor 95.01)",
+      "full_30_mult": 307.1843,
+      "full_120_mult": 144.2114,
+      "full_ex3": 124.7359,
+      "full_mdd_pct": -32.37,
+      "full_calmar": 5.08,
+      "is_30_mult": 15.4634,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 4.9827,
+      "vlt_120_mult": 4.1617,
+      "vlt_ex3": 2.082,
+      "vlt_mdd_pct": -32.37,
+      "vlt_c300_excess_pct": 394.71,
+      "full_n": 85,
+      "full_wr_pct": 72.94,
+      "full_pnl_ratio": 2.79,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 3,
+      "mc50_full_med": 74.41,
+      "mc50_vlt_med": 3.05,
+      "mc50_worst_mdd": -60.56,
+      "mc50_beat_l461_pct": 4.0,
+      "mc50_vlt_beat_l461_pct": 2.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M5_DomBoost_8_Tier",
+      "grp": "M5",
+      "label": "M5: SOXX r20<0 & A-ov r20<0 -> Domestic chain +8pt + tier>=3",
+      "full_30_mult": 614.8242,
+      "full_120_mult": 288.6368,
+      "full_ex3": 156.4675,
+      "full_mdd_pct": -32.37,
+      "full_calmar": 6.1,
+      "is_30_mult": 30.9498,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 4.9827,
+      "vlt_120_mult": 4.1617,
+      "vlt_ex3": 2.082,
+      "vlt_mdd_pct": -32.37,
+      "vlt_c300_excess_pct": 394.71,
+      "full_n": 85,
+      "full_wr_pct": 72.94,
+      "full_pnl_ratio": 3.18,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 2,
+      "mc50_full_med": 128.97,
+      "mc50_vlt_med": 3.05,
+      "mc50_worst_mdd": -60.56,
+      "mc50_beat_l461_pct": 10.0,
+      "mc50_vlt_beat_l461_pct": 2.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M6a_FMV_100",
+      "grp": "M6",
+      "label": "M6a: Drop SG/US/PB with float_mv < 100y",
+      "full_30_mult": 214.4707,
+      "full_120_mult": 100.6859,
+      "full_ex3": 54.581,
+      "full_mdd_pct": -30.51,
+      "full_calmar": 4.88,
+      "is_30_mult": 12.8374,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 4.1905,
+      "vlt_120_mult": 3.5,
+      "vlt_ex3": 1.5973,
+      "vlt_mdd_pct": -28.13,
+      "vlt_c300_excess_pct": 315.49,
+      "full_n": 85,
+      "full_wr_pct": 69.41,
+      "full_pnl_ratio": 2.77,
+      "vlt_n": 20,
+      "vlt_wr_pct": 65.0,
+      "n_exec_diffs": 21,
+      "mc50_full_med": 36.87,
+      "mc50_vlt_med": 2.4,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 2.0,
+      "mc50_vlt_beat_l461_pct": 0.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M6a_FMV_150",
+      "grp": "M6",
+      "label": "M6a: Drop SG/US/PB with float_mv < 150y",
+      "full_30_mult": 150.0063,
+      "full_120_mult": 71.0591,
+      "full_ex3": 38.1753,
+      "full_mdd_pct": -29.94,
+      "full_calmar": 4.48,
+      "is_30_mult": 9.5564,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 3.9372,
+      "vlt_120_mult": 3.2884,
+      "vlt_ex3": 1.5008,
+      "vlt_mdd_pct": -28.81,
+      "vlt_c300_excess_pct": 290.16,
+      "full_n": 84,
+      "full_wr_pct": 67.86,
+      "full_pnl_ratio": 2.77,
+      "vlt_n": 20,
+      "vlt_wr_pct": 60.0,
+      "n_exec_diffs": 27,
+      "mc50_full_med": 36.63,
+      "mc50_vlt_med": 2.38,
+      "mc50_worst_mdd": -53.55,
+      "mc50_beat_l461_pct": 0.0,
+      "mc50_vlt_beat_l461_pct": 0.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M6a_FMV_200",
+      "grp": "M6",
+      "label": "M6a: Drop SG/US/PB with float_mv < 200y",
+      "full_30_mult": 91.2953,
+      "full_120_mult": 43.2473,
+      "full_ex3": 23.2339,
+      "full_mdd_pct": -32.93,
+      "full_calmar": 3.5,
+      "is_30_mult": 8.6019,
+      "val_30_mult": 2.9933,
+      "vlt_30_mult": 3.5457,
+      "vlt_120_mult": 2.9615,
+      "vlt_ex3": 1.3515,
+      "vlt_mdd_pct": -32.93,
+      "vlt_c300_excess_pct": 251.01,
+      "full_n": 84,
+      "full_wr_pct": 64.29,
+      "full_pnl_ratio": 2.82,
+      "vlt_n": 20,
+      "vlt_wr_pct": 55.0,
+      "n_exec_diffs": 35,
+      "mc50_full_med": 26.26,
+      "mc50_vlt_med": 1.89,
+      "mc50_worst_mdd": -53.55,
+      "mc50_beat_l461_pct": 0.0,
+      "mc50_vlt_beat_l461_pct": 0.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M6a_TMV_150",
+      "grp": "M6",
+      "label": "M6a: Drop SG/US/PB with total_mv < 150y",
+      "full_30_mult": 405.0243,
+      "full_120_mult": 191.8631,
+      "full_ex3": 103.0752,
+      "full_mdd_pct": -28.81,
+      "full_calmar": 6.15,
+      "is_30_mult": 25.8029,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 3.9372,
+      "vlt_120_mult": 3.2884,
+      "vlt_ex3": 1.5008,
+      "vlt_mdd_pct": -28.81,
+      "vlt_c300_excess_pct": 290.16,
+      "full_n": 84,
+      "full_wr_pct": 71.43,
+      "full_pnl_ratio": 3.28,
+      "vlt_n": 20,
+      "vlt_wr_pct": 60.0,
+      "n_exec_diffs": 14,
+      "mc50_full_med": 84.72,
+      "mc50_vlt_med": 2.38,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 6.0,
+      "mc50_vlt_beat_l461_pct": 0.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M6b_R60_Drop15",
+      "grp": "M6",
+      "label": "M6b: Drop non-POL with r60 < -15%",
+      "full_30_mult": 624.9073,
+      "full_120_mult": 289.4306,
+      "full_ex3": 111.5478,
+      "full_mdd_pct": -26.31,
+      "full_calmar": 7.54,
+      "is_30_mult": 25.1473,
+      "val_30_mult": 4.1015,
+      "vlt_30_mult": 6.0587,
+      "vlt_120_mult": 5.0604,
+      "vlt_ex3": 2.3095,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 502.31,
+      "full_n": 86,
+      "full_wr_pct": 70.93,
+      "full_pnl_ratio": 3.05,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 9,
+      "mc50_full_med": 137.7,
+      "mc50_vlt_med": 3.43,
+      "mc50_worst_mdd": -57.53,
+      "mc50_beat_l461_pct": 32.0,
+      "mc50_vlt_beat_l461_pct": 0.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M6b_R60_Drop20",
+      "grp": "M6",
+      "label": "M6b: Drop non-POL with r60 < -20%",
+      "full_30_mult": 624.9073,
+      "full_120_mult": 289.4306,
+      "full_ex3": 111.5478,
+      "full_mdd_pct": -26.31,
+      "full_calmar": 7.54,
+      "is_30_mult": 25.1473,
+      "val_30_mult": 4.1015,
+      "vlt_30_mult": 6.0587,
+      "vlt_120_mult": 5.0604,
+      "vlt_ex3": 2.3095,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 502.31,
+      "full_n": 86,
+      "full_wr_pct": 70.93,
+      "full_pnl_ratio": 3.05,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 9,
+      "mc50_full_med": 137.83,
+      "mc50_vlt_med": 3.43,
+      "mc50_worst_mdd": -57.53,
+      "mc50_beat_l461_pct": 32.0,
+      "mc50_vlt_beat_l461_pct": 0.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M6b_R60_Pen10_15",
+      "grp": "M6",
+      "label": "M6b: Unclamped -10pt non-POL with r60 < -15%",
+      "full_30_mult": 588.5526,
+      "full_120_mult": 277.5451,
+      "full_ex3": 105.0584,
+      "full_mdd_pct": -26.31,
+      "full_calmar": 7.42,
+      "is_30_mult": 23.6843,
+      "val_30_mult": 4.1015,
+      "vlt_30_mult": 6.0587,
+      "vlt_120_mult": 5.0604,
+      "vlt_ex3": 2.3095,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 502.31,
+      "full_n": 84,
+      "full_wr_pct": 72.62,
+      "full_pnl_ratio": 2.93,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 4,
+      "mc50_full_med": 147.45,
+      "mc50_vlt_med": 3.43,
+      "mc50_worst_mdd": -57.53,
+      "mc50_beat_l461_pct": 38.0,
+      "mc50_vlt_beat_l461_pct": 0.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M6b_R60_Pen10_20",
+      "grp": "M6",
+      "label": "M6b: Unclamped -10pt non-POL with r60 < -20%",
+      "full_30_mult": 588.5526,
+      "full_120_mult": 277.5451,
+      "full_ex3": 105.0584,
+      "full_mdd_pct": -26.31,
+      "full_calmar": 7.42,
+      "is_30_mult": 23.6843,
+      "val_30_mult": 4.1015,
+      "vlt_30_mult": 6.0587,
+      "vlt_120_mult": 5.0604,
+      "vlt_ex3": 2.3095,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 502.31,
+      "full_n": 84,
+      "full_wr_pct": 72.62,
+      "full_pnl_ratio": 2.93,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 4,
+      "mc50_full_med": 147.59,
+      "mc50_vlt_med": 3.43,
+      "mc50_worst_mdd": -57.53,
+      "mc50_beat_l461_pct": 40.0,
+      "mc50_vlt_beat_l461_pct": 0.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M7_SM_S3_Youzi",
+      "grp": "M7",
+      "label": "M7: Direct transplant Wave-3 SM_S3_Youzi (w_yz=3.0) on L4.6.1",
+      "full_30_mult": 719.2913,
+      "full_120_mult": 337.6802,
+      "full_ex3": 183.0535,
+      "full_mdd_pct": -26.31,
+      "full_calmar": 7.81,
+      "is_30_mult": 29.778,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 6.0587,
+      "vlt_120_mult": 5.0604,
+      "vlt_ex3": 2.3095,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 502.31,
+      "full_n": 85,
+      "full_wr_pct": 72.94,
+      "full_pnl_ratio": 3.24,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 0,
+      "mc50_full_med": 148.02,
+      "mc50_vlt_med": 3.43,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 18.0,
+      "mc50_vlt_beat_l461_pct": 20.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M7_SM_S3_w225",
+      "grp": "M7",
+      "label": "M7: Wave-3 SM_S3 sensitivity (w_yz=2.25)",
+      "full_30_mult": 719.2913,
+      "full_120_mult": 337.6802,
+      "full_ex3": 183.0535,
+      "full_mdd_pct": -26.31,
+      "full_calmar": 7.81,
+      "is_30_mult": 29.778,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 6.0587,
+      "vlt_120_mult": 5.0604,
+      "vlt_ex3": 2.3095,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 502.31,
+      "full_n": 85,
+      "full_wr_pct": 72.94,
+      "full_pnl_ratio": 3.24,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 0,
+      "mc50_full_med": 148.02,
+      "mc50_vlt_med": 3.43,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 10.0,
+      "mc50_vlt_beat_l461_pct": 8.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    },
+    {
+      "variant_id": "M7_SM_S3_w375",
+      "grp": "M7",
+      "label": "M7: Wave-3 SM_S3 sensitivity (w_yz=3.75)",
+      "full_30_mult": 719.2913,
+      "full_120_mult": 337.6802,
+      "full_ex3": 183.0535,
+      "full_mdd_pct": -26.31,
+      "full_calmar": 7.81,
+      "is_30_mult": 29.778,
+      "val_30_mult": 3.9868,
+      "vlt_30_mult": 6.0587,
+      "vlt_120_mult": 5.0604,
+      "vlt_ex3": 2.3095,
+      "vlt_mdd_pct": -26.31,
+      "vlt_c300_excess_pct": 502.31,
+      "full_n": 85,
+      "full_wr_pct": 72.94,
+      "full_pnl_ratio": 3.24,
+      "vlt_n": 20,
+      "vlt_wr_pct": 70.0,
+      "n_exec_diffs": 0,
+      "mc50_full_med": 143.73,
+      "mc50_vlt_med": 3.43,
+      "mc50_worst_mdd": -58.75,
+      "mc50_beat_l461_pct": 30.0,
+      "mc50_vlt_beat_l461_pct": 32.0,
+      "trunc_exact": true,
+      "trunc_max_diff": 0.0
+    }
+  ],
+  "exec_diffs": {
+    "M1a_ROT95_Prio": [
+      {
+        "entry_date": "2022-04-25",
+        "base": "300850 新强联(POL) +38.58%[2022-05-19]",
+        "new": "600439 ST瑞贝卡(ROT) -9.61%[2022-05-10]"
+      },
+      {
+        "entry_date": "2022-05-11",
+        "base": "NONE",
+        "new": "688536 思瑞浦(POL) +17.98%[2022-06-01]"
+      },
+      {
+        "entry_date": "2023-09-22",
+        "base": "300763 锦浪科技(POL) +15.62%[2023-10-23]",
+        "new": "300832 新产业(ROT) +0.04%[2023-10-12]"
+      },
+      {
+        "entry_date": "2023-10-13",
+        "base": "NONE",
+        "new": "688005 容百科技(POL) -2.54%[2023-11-03]"
+      },
+      {
+        "entry_date": "2023-10-25",
+        "base": "300364 中文在线(POL) +121.12%[2023-11-15]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2023-11-06",
+        "base": "NONE",
+        "new": "601985 中国核电(ROT) -3.81%[2023-11-16]"
+      },
+      {
+        "entry_date": "2026-10-21",
+        "base": "300953 震裕科技(POL) +35.12%[2026-11-11]",
+        "new": "600887 伊利股份(ROT) +7.09%[2026-11-02]"
+      },
+      {
+        "entry_date": "2026-11-03",
+        "base": "NONE",
+        "new": "688630 芯碁微装(POL) +7.82%[2026-11-24]"
+      },
+      {
+        "entry_date": "2026-11-12",
+        "base": "688630 芯碁微装(POL) +28.97%[2026-12-02]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2026-11-25",
+        "base": "NONE",
+        "new": "688387 信科移动(POL) +12.26%[2026-12-02]"
+      }
+    ],
+    "M1a_ROT92_LightSort": [
+      {
+        "entry_date": "2022-04-25",
+        "base": "300850 新强联(POL) +38.58%[2022-05-19]",
+        "new": "600439 ST瑞贝卡(ROT) -9.61%[2022-05-10]"
+      },
+      {
+        "entry_date": "2022-05-11",
+        "base": "NONE",
+        "new": "688536 思瑞浦(POL) +17.98%[2022-06-01]"
+      },
+      {
+        "entry_date": "2023-09-22",
+        "base": "300763 锦浪科技(POL) +15.62%[2023-10-23]",
+        "new": "300832 新产业(ROT) +0.04%[2023-10-12]"
+      },
+      {
+        "entry_date": "2023-10-13",
+        "base": "NONE",
+        "new": "688005 容百科技(POL) -2.54%[2023-11-03]"
+      },
+      {
+        "entry_date": "2023-10-25",
+        "base": "300364 中文在线(POL) +121.12%[2023-11-15]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2023-11-06",
+        "base": "NONE",
+        "new": "601985 中国核电(ROT) -3.81%[2023-11-16]"
+      },
+      {
+        "entry_date": "2026-10-21",
+        "base": "300953 震裕科技(POL) +35.12%[2026-11-11]",
+        "new": "600887 伊利股份(ROT) +7.09%[2026-11-02]"
+      },
+      {
+        "entry_date": "2026-11-03",
+        "base": "NONE",
+        "new": "688630 芯碁微装(POL) +7.82%[2026-11-24]"
+      },
+      {
+        "entry_date": "2026-11-12",
+        "base": "688630 芯碁微装(POL) +28.97%[2026-12-02]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2026-11-25",
+        "base": "NONE",
+        "new": "688387 信科移动(POL) +12.26%[2026-12-02]"
+      }
+    ],
+    "M1a_ROT90_LightSort": [
+      {
+        "entry_date": "2022-04-25",
+        "base": "300850 新强联(POL) +38.58%[2022-05-19]",
+        "new": "600439 ST瑞贝卡(ROT) -9.61%[2022-05-10]"
+      },
+      {
+        "entry_date": "2022-05-11",
+        "base": "NONE",
+        "new": "688536 思瑞浦(POL) +17.98%[2022-06-01]"
+      },
+      {
+        "entry_date": "2023-09-22",
+        "base": "300763 锦浪科技(POL) +15.62%[2023-10-23]",
+        "new": "300832 新产业(ROT) +0.04%[2023-10-12]"
+      },
+      {
+        "entry_date": "2023-10-13",
+        "base": "NONE",
+        "new": "688005 容百科技(POL) -2.54%[2023-11-03]"
+      },
+      {
+        "entry_date": "2023-10-25",
+        "base": "300364 中文在线(POL) +121.12%[2023-11-15]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2023-11-06",
+        "base": "NONE",
+        "new": "601985 中国核电(ROT) -3.81%[2023-11-16]"
+      },
+      {
+        "entry_date": "2026-10-21",
+        "base": "300953 震裕科技(POL) +35.12%[2026-11-11]",
+        "new": "600887 伊利股份(ROT) +7.09%[2026-11-02]"
+      },
+      {
+        "entry_date": "2026-11-03",
+        "base": "NONE",
+        "new": "688630 芯碁微装(POL) +7.82%[2026-11-24]"
+      },
+      {
+        "entry_date": "2026-11-12",
+        "base": "688630 芯碁微装(POL) +28.97%[2026-12-02]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2026-11-25",
+        "base": "NONE",
+        "new": "688387 信科移动(POL) +12.26%[2026-12-02]"
+      }
+    ],
+    "M1a_ROT92_FillEmpty": [],
+    "M1b_Youzi92_Prio": [
+      {
+        "entry_date": "2022-04-25",
+        "base": "300850 新强联(POL) +38.58%[2022-05-19]",
+        "new": "603323 苏农银行(ROT) -6.76%[2022-05-10]"
+      },
+      {
+        "entry_date": "2022-05-11",
+        "base": "NONE",
+        "new": "688536 思瑞浦(POL) +17.98%[2022-06-01]"
+      }
+    ],
+    "M1b_Youzi92_Comp": [],
+    "M2a_Fix17_Static": [],
+    "M2b_Fix26_AllSingle": [],
+    "M3a_TH50_20_R2": [
+      {
+        "entry_date": "2022-04-25",
+        "base": "300850 新强联(POL) +38.58%[2022-05-19]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2022-04-26",
+        "base": "NONE",
+        "new": "300832 新产业(POL) +5.85%[2022-05-20]"
+      },
+      {
+        "entry_date": "2026-10-21",
+        "base": "300953 震裕科技(POL) +35.12%[2026-11-11]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2026-10-26",
+        "base": "NONE",
+        "new": "300058 蓝色光标(POL) +8.84%[2026-11-16]"
+      },
+      {
+        "entry_date": "2026-11-12",
+        "base": "688630 芯碁微装(POL) +28.97%[2026-12-02]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2026-11-17",
+        "base": "NONE",
+        "new": "300677 英科医疗(POL) -4.36%[2026-12-02]"
+      }
+    ],
+    "M3a_Mkt_20_R2": [
+      {
+        "entry_date": "2022-04-25",
+        "base": "300850 新强联(POL) +38.58%[2022-05-19]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2022-04-26",
+        "base": "NONE",
+        "new": "300832 新产业(POL) +5.85%[2022-05-20]"
+      },
+      {
+        "entry_date": "2022-12-28",
+        "base": "000735 罗牛山(ROT) -2.75%[2023-01-10]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2023-01-03",
+        "base": "NONE",
+        "new": "600919 江苏银行(ROT) +3.39%[2023-01-13]"
+      },
+      {
+        "entry_date": "2023-01-11",
+        "base": "601138 工业富联(ROT) +2.02%[2023-01-30]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2023-01-16",
+        "base": "NONE",
+        "new": "600919 江苏银行(ROT) -2.66%[2023-02-02]"
+      }
+    ],
+    "M3a_TH50_25_R3": [
+      {
+        "entry_date": "2022-04-25",
+        "base": "300850 新强联(POL) +38.58%[2022-05-19]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2022-04-26",
+        "base": "NONE",
+        "new": "300832 新产业(POL) +5.85%[2022-05-20]"
+      },
+      {
+        "entry_date": "2026-10-21",
+        "base": "300953 震裕科技(POL) +35.12%[2026-11-11]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2026-10-26",
+        "base": "NONE",
+        "new": "300058 蓝色光标(POL) +8.84%[2026-11-16]"
+      },
+      {
+        "entry_date": "2026-11-12",
+        "base": "688630 芯碁微装(POL) +28.97%[2026-12-02]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2026-11-17",
+        "base": "NONE",
+        "new": "300677 英科医疗(POL) -4.36%[2026-12-02]"
+      }
+    ],
+    "M3b_Cons_StrictBan": [
+      {
+        "entry_date": "2021-04-12",
+        "base": "600882 妙可蓝多(ROT) +17.76%[2021-04-22]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2022-12-14",
+        "base": "000651 格力电器(ROT) -1.97%[2022-12-26]",
+        "new": "601006 大秦铁路(ROT) -2.53%[2022-12-26]"
+      },
+      {
+        "entry_date": "2023-08-29",
+        "base": "300144 宋城演艺(POL) +0.63%[2023-09-19]",
+        "new": "300308 中际旭创(POL) -14.95%[2023-09-19]"
+      },
+      {
+        "entry_date": "2024-05-07",
+        "base": "600887 伊利股份(ROT) -4.01%[2024-05-17]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-12-03",
+        "base": "600298 安琪酵母(ROT) -2.33%[2025-12-15]",
+        "new": "CASH"
+      }
+    ],
+    "M3b_Cons_WeakBan": [
+      {
+        "entry_date": "2023-08-29",
+        "base": "300144 宋城演艺(POL) +0.63%[2023-09-19]",
+        "new": "300308 中际旭创(POL) -14.95%[2023-09-19]"
+      }
+    ],
+    "M3c_TH50_20_Plus_Cons": [
+      {
+        "entry_date": "2021-04-12",
+        "base": "600882 妙可蓝多(ROT) +17.76%[2021-04-22]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2022-04-25",
+        "base": "300850 新强联(POL) +38.58%[2022-05-19]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2022-04-26",
+        "base": "NONE",
+        "new": "300832 新产业(POL) +5.85%[2022-05-20]"
+      },
+      {
+        "entry_date": "2022-12-14",
+        "base": "000651 格力电器(ROT) -1.97%[2022-12-26]",
+        "new": "601006 大秦铁路(ROT) -2.53%[2022-12-26]"
+      },
+      {
+        "entry_date": "2023-08-29",
+        "base": "300144 宋城演艺(POL) +0.63%[2023-09-19]",
+        "new": "300308 中际旭创(POL) -14.95%[2023-09-19]"
+      },
+      {
+        "entry_date": "2024-05-07",
+        "base": "600887 伊利股份(ROT) -4.01%[2024-05-17]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-12-03",
+        "base": "600298 安琪酵母(ROT) -2.33%[2025-12-15]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2026-10-21",
+        "base": "300953 震裕科技(POL) +35.12%[2026-11-11]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2026-10-26",
+        "base": "NONE",
+        "new": "300058 蓝色光标(POL) +8.84%[2026-11-16]"
+      },
+      {
+        "entry_date": "2026-11-12",
+        "base": "688630 芯碁微装(POL) +28.97%[2026-12-02]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2026-11-17",
+        "base": "NONE",
+        "new": "300677 英科医疗(POL) -4.36%[2026-12-02]"
+      }
+    ],
+    "M3c_Mkt_20_Plus_Cons": [
+      {
+        "entry_date": "2021-04-12",
+        "base": "600882 妙可蓝多(ROT) +17.76%[2021-04-22]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2022-04-25",
+        "base": "300850 新强联(POL) +38.58%[2022-05-19]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2022-04-26",
+        "base": "NONE",
+        "new": "300832 新产业(POL) +5.85%[2022-05-20]"
+      },
+      {
+        "entry_date": "2022-12-14",
+        "base": "000651 格力电器(ROT) -1.97%[2022-12-26]",
+        "new": "601006 大秦铁路(ROT) -2.53%[2022-12-26]"
+      },
+      {
+        "entry_date": "2022-12-28",
+        "base": "000735 罗牛山(ROT) -2.75%[2023-01-10]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2023-01-03",
+        "base": "NONE",
+        "new": "600919 江苏银行(ROT) +3.39%[2023-01-13]"
+      },
+      {
+        "entry_date": "2023-01-11",
+        "base": "601138 工业富联(ROT) +2.02%[2023-01-30]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2023-01-16",
+        "base": "NONE",
+        "new": "600919 江苏银行(ROT) -2.66%[2023-02-02]"
+      },
+      {
+        "entry_date": "2023-08-29",
+        "base": "300144 宋城演艺(POL) +0.63%[2023-09-19]",
+        "new": "300308 中际旭创(POL) -14.95%[2023-09-19]"
+      },
+      {
+        "entry_date": "2024-05-07",
+        "base": "600887 伊利股份(ROT) -4.01%[2024-05-17]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-12-03",
+        "base": "600298 安琪酵母(ROT) -2.33%[2025-12-15]",
+        "new": "CASH"
+      }
+    ],
+    "M4a_BanHiOv_EWY_8_2": [
+      {
+        "entry_date": "2025-12-18",
+        "base": "300502 新易盛(SG) -0.35%[2026-01-05]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-12-24",
+        "base": "NONE",
+        "new": "688361 中科飞测(SG) +9.55%[2026-01-09]"
+      },
+      {
+        "entry_date": "2026-01-06",
+        "base": "002738 中矿资源(SG) -1.47%[2026-01-20]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2026-01-12",
+        "base": "NONE",
+        "new": "603993 洛阳钼业(SG) +1.68%[2026-01-26]"
+      }
+    ],
+    "M4a_BanHiOv_SOXX_5_0": [
+      {
+        "entry_date": "2025-12-18",
+        "base": "300502 新易盛(SG) -0.35%[2026-01-05]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-12-24",
+        "base": "NONE",
+        "new": "688361 中科飞测(SG) +9.55%[2026-01-09]"
+      },
+      {
+        "entry_date": "2026-01-06",
+        "base": "002738 中矿资源(SG) -1.47%[2026-01-20]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2026-01-12",
+        "base": "NONE",
+        "new": "603993 洛阳钼业(SG) +1.68%[2026-01-26]"
+      }
+    ],
+    "M4a_BanHiOv_Any_8_2": [
+      {
+        "entry_date": "2025-09-08",
+        "base": "300757 罗博特科(PB) +17.13%[2025-09-22]",
+        "new": "300618 寒锐钴业(SG) +7.34%[2025-09-22]"
+      },
+      {
+        "entry_date": "2025-12-18",
+        "base": "300502 新易盛(SG) -0.35%[2026-01-05]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-12-24",
+        "base": "NONE",
+        "new": "688361 中科飞测(SG) +9.55%[2026-01-09]"
+      },
+      {
+        "entry_date": "2026-01-06",
+        "base": "002738 中矿资源(SG) -1.47%[2026-01-20]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2026-01-12",
+        "base": "NONE",
+        "new": "603993 洛阳钼业(SG) +1.68%[2026-01-26]"
+      }
+    ],
+    "M4a_BanAllOv_Any_10_2": [
+      {
+        "entry_date": "2024-08-12",
+        "base": "002463 沪电股份(US) +4.30%[2024-08-26]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-12-18",
+        "base": "300502 新易盛(SG) -0.35%[2026-01-05]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-12-24",
+        "base": "NONE",
+        "new": "688361 中科飞测(SG) +9.55%[2026-01-09]"
+      },
+      {
+        "entry_date": "2026-01-06",
+        "base": "002738 中矿资源(SG) -1.47%[2026-01-20]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2026-01-12",
+        "base": "NONE",
+        "new": "603993 洛阳钼业(SG) +1.68%[2026-01-26]"
+      },
+      {
+        "entry_date": "2026-11-12",
+        "base": "688630 芯碁微装(POL) +28.97%[2026-12-02]",
+        "new": "688627 精智达(POL) +6.06%[2026-12-02]"
+      }
+    ],
+    "M4b_Pen15_Any_8_2": [
+      {
+        "entry_date": "2025-09-08",
+        "base": "300757 罗博特科(PB) +17.13%[2025-09-22]",
+        "new": "300618 寒锐钴业(SG) +7.34%[2025-09-22]"
+      }
+    ],
+    "M4b_Pen10_EwySoxx_5_0": [],
+    "M4c_EarlyExit_Any_8_2": [
+      {
+        "entry_date": "2021-04-26",
+        "base": "300408 三环集团(ROT) -9.44%[2021-05-11]",
+        "new": "300408 三环集团(ROT) +2.38%[2021-05-06]"
+      },
+      {
+        "entry_date": "2024-09-18",
+        "base": "300394 天孚通信(US) +47.08%[2024-10-10]",
+        "new": "300394 天孚通信(US) -0.35%[2024-09-19]"
+      },
+      {
+        "entry_date": "2024-09-23",
+        "base": "NONE",
+        "new": "300567 精测电子(US) +37.16%[2024-10-11]"
+      },
+      {
+        "entry_date": "2025-09-08",
+        "base": "300757 罗博特科(PB) +17.13%[2025-09-22]",
+        "new": "300618 寒锐钴业(SG) +7.34%[2025-09-22]"
+      },
+      {
+        "entry_date": "2025-12-18",
+        "base": "300502 新易盛(SG) -0.35%[2026-01-05]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-12-24",
+        "base": "NONE",
+        "new": "688361 中科飞测(SG) +9.55%[2026-01-09]"
+      },
+      {
+        "entry_date": "2026-01-06",
+        "base": "002738 中矿资源(SG) -1.47%[2026-01-20]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2026-01-12",
+        "base": "NONE",
+        "new": "603993 洛阳钼业(SG) +1.68%[2026-01-26]"
+      },
+      {
+        "entry_date": "2026-04-23",
+        "base": "688025 杰普特(SG) +13.99%[2026-05-12]",
+        "new": "688025 杰普特(SG) +8.21%[2026-05-06]"
+      },
+      {
+        "entry_date": "2026-05-07",
+        "base": "NONE",
+        "new": "605589 圣泉集团(SG) +19.17%[2026-05-21]"
+      },
+      {
+        "entry_date": "2026-05-14",
+        "base": "300776 帝尔激光(SG) +29.68%[2026-05-28]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2026-11-12",
+        "base": "688630 芯碁微装(POL) +28.97%[2026-12-02]",
+        "new": "688630 芯碁微装(POL) +1.65%[2026-11-13]"
+      },
+      {
+        "entry_date": "2026-11-16",
+        "base": "NONE",
+        "new": "301236 软通动力(POL) +17.48%[2026-12-02]"
+      }
+    ],
+    "M4c_EarlyExit_Any_10_2": [
+      {
+        "entry_date": "2021-04-26",
+        "base": "300408 三环集团(ROT) -9.44%[2021-05-11]",
+        "new": "300408 三环集团(ROT) +2.38%[2021-05-06]"
+      },
+      {
+        "entry_date": "2024-09-18",
+        "base": "300394 天孚通信(US) +47.08%[2024-10-10]",
+        "new": "300394 天孚通信(US) -0.35%[2024-09-19]"
+      },
+      {
+        "entry_date": "2024-09-23",
+        "base": "NONE",
+        "new": "300567 精测电子(US) +37.16%[2024-10-11]"
+      },
+      {
+        "entry_date": "2025-12-18",
+        "base": "300502 新易盛(SG) -0.35%[2026-01-05]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-12-24",
+        "base": "NONE",
+        "new": "688361 中科飞测(SG) +9.55%[2026-01-09]"
+      },
+      {
+        "entry_date": "2026-01-06",
+        "base": "002738 中矿资源(SG) -1.47%[2026-01-20]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2026-01-12",
+        "base": "NONE",
+        "new": "603993 洛阳钼业(SG) +1.68%[2026-01-26]"
+      },
+      {
+        "entry_date": "2026-11-12",
+        "base": "688630 芯碁微装(POL) +28.97%[2026-12-02]",
+        "new": "688630 芯碁微装(POL) +1.65%[2026-11-13]"
+      },
+      {
+        "entry_date": "2026-11-16",
+        "base": "NONE",
+        "new": "301236 软通动力(POL) +17.48%[2026-12-02]"
+      }
+    ],
+    "M5_DomBoost_6": [
+      {
+        "entry_date": "2023-08-29",
+        "base": "300144 宋城演艺(POL) +0.63%[2023-09-19]",
+        "new": "688126 沪硅产业(POL) +4.59%[2023-09-19]"
+      },
+      {
+        "entry_date": "2026-11-12",
+        "base": "688630 芯碁微装(POL) +28.97%[2026-12-02]",
+        "new": "688627 精智达(POL) +6.06%[2026-12-02]"
+      }
+    ],
+    "M5_DomBoost_8": [
+      {
+        "entry_date": "2023-08-29",
+        "base": "300144 宋城演艺(POL) +0.63%[2023-09-19]",
+        "new": "688126 沪硅产业(POL) +4.59%[2023-09-19]"
+      },
+      {
+        "entry_date": "2026-11-12",
+        "base": "688630 芯碁微装(POL) +28.97%[2026-12-02]",
+        "new": "688627 精智达(POL) +6.06%[2026-12-02]"
+      }
+    ],
+    "M5_DomBoost_10": [
+      {
+        "entry_date": "2023-08-29",
+        "base": "300144 宋城演艺(POL) +0.63%[2023-09-19]",
+        "new": "688126 沪硅产业(POL) +4.59%[2023-09-19]"
+      },
+      {
+        "entry_date": "2023-10-25",
+        "base": "300364 中文在线(POL) +121.12%[2023-11-15]",
+        "new": "300604 长川科技(POL) +10.48%[2023-11-15]"
+      },
+      {
+        "entry_date": "2026-11-12",
+        "base": "688630 芯碁微装(POL) +28.97%[2026-12-02]",
+        "new": "688627 精智达(POL) +6.06%[2026-12-02]"
+      }
+    ],
+    "M5_DomBoost_8_Tier": [
+      {
+        "entry_date": "2023-08-29",
+        "base": "300144 宋城演艺(POL) +0.63%[2023-09-19]",
+        "new": "688126 沪硅产业(POL) +4.59%[2023-09-19]"
+      },
+      {
+        "entry_date": "2026-11-12",
+        "base": "688630 芯碁微装(POL) +28.97%[2026-12-02]",
+        "new": "688627 精智达(POL) +6.06%[2026-12-02]"
+      }
+    ],
+    "M6a_FMV_100": [
+      {
+        "entry_date": "2021-05-13",
+        "base": "688050 爱博医疗(SG) +8.65%[2021-05-27]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2021-05-18",
+        "base": "NONE",
+        "new": "300146 汤臣倍健(SG) +3.06%[2021-06-01]"
+      },
+      {
+        "entry_date": "2021-05-31",
+        "base": "603733 仙鹤股份(ROT) +11.91%[2021-06-10]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2021-06-02",
+        "base": "NONE",
+        "new": "300474 景嘉微(ROT) +5.79%[2021-06-15]"
+      },
+      {
+        "entry_date": "2021-06-11",
+        "base": "300568 星源材质(SG) +15.13%[2021-06-28]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2021-06-16",
+        "base": "NONE",
+        "new": "600900 长江电力(ROT) +1.60%[2021-06-28]"
+      },
+      {
+        "entry_date": "2022-10-17",
+        "base": "688202 美迪西(US) +11.78%[2022-11-14]",
+        "new": "300347 泰格医药(US) +5.51%[2022-11-14]"
+      },
+      {
+        "entry_date": "2023-03-02",
+        "base": "300344 立方数科(SG) +12.61%[2023-03-16]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2023-03-14",
+        "base": "NONE",
+        "new": "300170 汉得信息(SG) +11.64%[2023-03-28]"
+      },
+      {
+        "entry_date": "2023-03-24",
+        "base": "688111 金山办公(SG) +31.39%[2023-04-07]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2023-03-29",
+        "base": "NONE",
+        "new": "300138 晨光生物(ROT) -3.17%[2023-04-11]"
+      },
+      {
+        "entry_date": "2023-04-10",
+        "base": "688012 中微公司(SG) +3.61%[2023-04-24]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2023-04-13",
+        "base": "NONE",
+        "new": "300166 东方国信(PB) -18.15%[2023-04-27]"
+      },
+      {
+        "entry_date": "2025-08-08",
+        "base": "688403 汇成股份(SG) +13.97%[2025-08-22]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-08-12",
+        "base": "NONE",
+        "new": "688425 铁建重工(PB) -0.79%[2025-08-26]"
+      },
+      {
+        "entry_date": "2025-08-25",
+        "base": "688183 生益电子(SG) +13.01%[2025-09-05]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-08-29",
+        "base": "NONE",
+        "new": "300290 ST荣科(SG) +4.05%[2025-09-12]"
+      },
+      {
+        "entry_date": "2025-09-08",
+        "base": "300757 罗博特科(PB) +17.13%[2025-09-22]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-09-15",
+        "base": "NONE",
+        "new": "300131 英唐智控(SG) +5.00%[2025-09-29]"
+      },
+      {
+        "entry_date": "2025-09-24",
+        "base": "300207 欣旺达(SG) -5.90%[2025-10-16]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-10-10",
+        "base": "NONE",
+        "new": "601615 明阳智能(SG) -9.41%[2025-10-24]"
+      }
+    ],
+    "M6a_FMV_150": [
+      {
+        "entry_date": "2021-05-13",
+        "base": "688050 爱博医疗(SG) +8.65%[2021-05-27]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2021-05-18",
+        "base": "NONE",
+        "new": "300146 汤臣倍健(SG) +3.06%[2021-06-01]"
+      },
+      {
+        "entry_date": "2021-05-31",
+        "base": "603733 仙鹤股份(ROT) +11.91%[2021-06-10]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2021-06-02",
+        "base": "NONE",
+        "new": "300474 景嘉微(ROT) +5.79%[2021-06-15]"
+      },
+      {
+        "entry_date": "2021-06-11",
+        "base": "300568 星源材质(SG) +15.13%[2021-06-28]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2021-06-16",
+        "base": "NONE",
+        "new": "600900 长江电力(ROT) +1.60%[2021-06-28]"
+      },
+      {
+        "entry_date": "2021-10-19",
+        "base": "300772 运达股份(PB) +23.25%[2021-11-02]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2021-11-02",
+        "base": "NONE",
+        "new": "002180 奔图科技(ROT) +2.03%[2021-11-12]"
+      },
+      {
+        "entry_date": "2021-11-04",
+        "base": "300474 景嘉微(SG) +9.43%[2021-11-16]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2021-11-15",
+        "base": "NONE",
+        "new": "600038 中直股份(SG) -3.87%[2021-11-29]"
+      },
+      {
+        "entry_date": "2021-11-19",
+        "base": "300409 道氏技术(US) +0.22%[2021-12-17]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2021-11-30",
+        "base": "NONE",
+        "new": "002245 蔚蓝锂芯(SG) -8.84%[2021-12-14]"
+      },
+      {
+        "entry_date": "2022-08-16",
+        "base": "300041 回天新材(SG) -11.44%[2022-08-30]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2022-08-17",
+        "base": "NONE",
+        "new": "002812 恩捷股份(US) -18.55%[2022-09-15]"
+      },
+      {
+        "entry_date": "2022-10-17",
+        "base": "688202 美迪西(US) +11.78%[2022-11-14]",
+        "new": "300347 泰格医药(US) +5.51%[2022-11-14]"
+      },
+      {
+        "entry_date": "2022-11-15",
+        "base": "300327 中颖电子(US) +21.24%[2022-12-13]",
+        "new": "002180 奔图科技(ROT) +1.52%[2022-11-25]"
+      },
+      {
+        "entry_date": "2022-11-29",
+        "base": "NONE",
+        "new": "688063 派能科技(POL) -6.89%[2022-12-20]"
+      },
+      {
+        "entry_date": "2022-12-14",
+        "base": "000651 格力电器(ROT) -1.97%[2022-12-26]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2023-03-02",
+        "base": "300344 立方数科(SG) +12.61%[2023-03-16]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-08-08",
+        "base": "688403 汇成股份(SG) +13.97%[2025-08-22]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-08-12",
+        "base": "NONE",
+        "new": "688425 铁建重工(PB) -0.79%[2025-08-26]"
+      },
+      {
+        "entry_date": "2025-08-25",
+        "base": "688183 生益电子(SG) +13.01%[2025-09-05]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-08-29",
+        "base": "NONE",
+        "new": "300290 ST荣科(SG) +4.05%[2025-09-12]"
+      },
+      {
+        "entry_date": "2025-09-08",
+        "base": "300757 罗博特科(PB) +17.13%[2025-09-22]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-09-16",
+        "base": "NONE",
+        "new": "300394 天孚通信(PB) -1.35%[2025-09-30]"
+      },
+      {
+        "entry_date": "2025-09-24",
+        "base": "300207 欣旺达(SG) -5.90%[2025-10-16]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-10-10",
+        "base": "NONE",
+        "new": "601615 明阳智能(SG) -9.41%[2025-10-24]"
+      }
+    ],
+    "M6a_FMV_200": [
+      {
+        "entry_date": "2021-05-13",
+        "base": "688050 爱博医疗(SG) +8.65%[2021-05-27]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2021-05-18",
+        "base": "NONE",
+        "new": "300146 汤臣倍健(SG) +3.06%[2021-06-01]"
+      },
+      {
+        "entry_date": "2021-05-31",
+        "base": "603733 仙鹤股份(ROT) +11.91%[2021-06-10]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2021-06-02",
+        "base": "NONE",
+        "new": "300474 景嘉微(ROT) +5.79%[2021-06-15]"
+      },
+      {
+        "entry_date": "2021-06-11",
+        "base": "300568 星源材质(SG) +15.13%[2021-06-28]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2021-06-16",
+        "base": "NONE",
+        "new": "600900 长江电力(ROT) +1.60%[2021-06-28]"
+      },
+      {
+        "entry_date": "2021-06-29",
+        "base": "688598 金博股份(SG) +8.20%[2021-07-13]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2021-06-30",
+        "base": "NONE",
+        "new": "002179 中航光电(ROT) +4.39%[2021-07-12]"
+      },
+      {
+        "entry_date": "2021-07-13",
+        "base": "NONE",
+        "new": "002179 中航光电(ROT) -1.33%[2021-07-23]"
+      },
+      {
+        "entry_date": "2021-07-14",
+        "base": "002179 中航光电(ROT) +3.47%[2021-07-26]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2021-08-24",
+        "base": "300850 新强联(SG) +4.86%[2021-09-07]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2021-08-25",
+        "base": "NONE",
+        "new": "601636 旗滨集团(SG) +2.59%[2021-09-08]"
+      },
+      {
+        "entry_date": "2021-10-19",
+        "base": "300772 运达股份(PB) +23.25%[2021-11-02]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2021-11-02",
+        "base": "NONE",
+        "new": "002180 奔图科技(ROT) +2.03%[2021-11-12]"
+      },
+      {
+        "entry_date": "2021-11-04",
+        "base": "300474 景嘉微(SG) +9.43%[2021-11-16]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2021-11-15",
+        "base": "NONE",
+        "new": "600038 中直股份(SG) -3.87%[2021-11-29]"
+      },
+      {
+        "entry_date": "2021-11-19",
+        "base": "300409 道氏技术(US) +0.22%[2021-12-17]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2021-11-30",
+        "base": "NONE",
+        "new": "002245 蔚蓝锂芯(SG) -8.84%[2021-12-14]"
+      },
+      {
+        "entry_date": "2022-08-16",
+        "base": "300041 回天新材(SG) -11.44%[2022-08-30]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2022-08-17",
+        "base": "NONE",
+        "new": "002812 恩捷股份(US) -18.55%[2022-09-15]"
+      },
+      {
+        "entry_date": "2022-10-17",
+        "base": "688202 美迪西(US) +11.78%[2022-11-14]",
+        "new": "300347 泰格医药(US) +5.51%[2022-11-14]"
+      },
+      {
+        "entry_date": "2022-11-15",
+        "base": "300327 中颖电子(US) +21.24%[2022-12-13]",
+        "new": "002180 奔图科技(ROT) +1.52%[2022-11-25]"
+      },
+      {
+        "entry_date": "2022-11-29",
+        "base": "NONE",
+        "new": "688063 派能科技(POL) -6.89%[2022-12-20]"
+      },
+      {
+        "entry_date": "2022-12-14",
+        "base": "000651 格力电器(ROT) -1.97%[2022-12-26]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2023-03-02",
+        "base": "300344 立方数科(SG) +12.61%[2023-03-16]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-02-26",
+        "base": "688333 铂力特(SG) +26.53%[2025-03-12]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-02-27",
+        "base": "NONE",
+        "new": "688213 思特威(SG) -5.00%[2025-03-13]"
+      },
+      {
+        "entry_date": "2025-08-08",
+        "base": "688403 汇成股份(SG) +13.97%[2025-08-22]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-08-12",
+        "base": "NONE",
+        "new": "688425 铁建重工(PB) -0.79%[2025-08-26]"
+      },
+      {
+        "entry_date": "2025-08-25",
+        "base": "688183 生益电子(SG) +13.01%[2025-09-05]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-09-01",
+        "base": "NONE",
+        "new": "688008 澜起科技(SG) -6.30%[2025-09-15]"
+      },
+      {
+        "entry_date": "2025-09-08",
+        "base": "300757 罗博特科(PB) +17.13%[2025-09-22]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-09-16",
+        "base": "NONE",
+        "new": "300394 天孚通信(PB) -1.35%[2025-09-30]"
+      },
+      {
+        "entry_date": "2025-09-24",
+        "base": "300207 欣旺达(SG) -5.90%[2025-10-16]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-10-10",
+        "base": "NONE",
+        "new": "601615 明阳智能(SG) -9.41%[2025-10-24]"
+      }
+    ],
+    "M6a_TMV_150": [
+      {
+        "entry_date": "2022-08-16",
+        "base": "300041 回天新材(SG) -11.44%[2022-08-30]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2022-08-17",
+        "base": "NONE",
+        "new": "688348 昱能科技(US) +8.65%[2022-09-01]"
+      },
+      {
+        "entry_date": "2022-11-15",
+        "base": "300327 中颖电子(US) +21.24%[2022-12-13]",
+        "new": "002180 奔图科技(ROT) +1.52%[2022-11-25]"
+      },
+      {
+        "entry_date": "2022-11-29",
+        "base": "NONE",
+        "new": "688063 派能科技(POL) -6.89%[2022-12-20]"
+      },
+      {
+        "entry_date": "2022-12-14",
+        "base": "000651 格力电器(ROT) -1.97%[2022-12-26]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2023-03-02",
+        "base": "300344 立方数科(SG) +12.61%[2023-03-16]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-08-08",
+        "base": "688403 汇成股份(SG) +13.97%[2025-08-22]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-08-12",
+        "base": "NONE",
+        "new": "688425 铁建重工(PB) -0.79%[2025-08-26]"
+      },
+      {
+        "entry_date": "2025-08-25",
+        "base": "688183 生益电子(SG) +13.01%[2025-09-05]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-08-29",
+        "base": "NONE",
+        "new": "300290 ST荣科(SG) +4.05%[2025-09-12]"
+      },
+      {
+        "entry_date": "2025-09-08",
+        "base": "300757 罗博特科(PB) +17.13%[2025-09-22]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-09-16",
+        "base": "NONE",
+        "new": "300394 天孚通信(PB) -1.35%[2025-09-30]"
+      },
+      {
+        "entry_date": "2025-09-24",
+        "base": "300207 欣旺达(SG) -5.90%[2025-10-16]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2025-10-10",
+        "base": "NONE",
+        "new": "601615 明阳智能(SG) -9.41%[2025-10-24]"
+      }
+    ],
+    "M6b_R60_Drop15": [
+      {
+        "entry_date": "2022-10-17",
+        "base": "688202 美迪西(US) +11.78%[2022-11-14]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2022-10-24",
+        "base": "NONE",
+        "new": "300693 盛弘股份(SG) +17.03%[2022-11-07]"
+      },
+      {
+        "entry_date": "2022-11-08",
+        "base": "NONE",
+        "new": "002384 东山精密(ROT) -1.30%[2022-11-18]"
+      },
+      {
+        "entry_date": "2022-11-15",
+        "base": "300327 中颖电子(US) +21.24%[2022-12-13]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2022-11-21",
+        "base": "NONE",
+        "new": "002698 博实股份(ROT) -6.58%[2022-12-01]"
+      },
+      {
+        "entry_date": "2022-12-02",
+        "base": "NONE",
+        "new": "000596 古井贡酒(ROT) +10.35%[2022-12-14]"
+      },
+      {
+        "entry_date": "2022-12-14",
+        "base": "000651 格力电器(ROT) -1.97%[2022-12-26]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2022-12-15",
+        "base": "NONE",
+        "new": "600233 圆通速递(ROT) -5.80%[2022-12-27]"
+      },
+      {
+        "entry_date": "2024-09-18",
+        "base": "300394 天孚通信(US) +47.08%[2024-10-10]",
+        "new": "CASH"
+      }
+    ],
+    "M6b_R60_Drop20": [
+      {
+        "entry_date": "2022-10-17",
+        "base": "688202 美迪西(US) +11.78%[2022-11-14]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2022-10-24",
+        "base": "NONE",
+        "new": "300693 盛弘股份(SG) +17.03%[2022-11-07]"
+      },
+      {
+        "entry_date": "2022-11-08",
+        "base": "NONE",
+        "new": "002384 东山精密(ROT) -1.30%[2022-11-18]"
+      },
+      {
+        "entry_date": "2022-11-15",
+        "base": "300327 中颖电子(US) +21.24%[2022-12-13]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2022-11-21",
+        "base": "NONE",
+        "new": "002698 博实股份(ROT) -6.58%[2022-12-01]"
+      },
+      {
+        "entry_date": "2022-12-02",
+        "base": "NONE",
+        "new": "000596 古井贡酒(ROT) +10.35%[2022-12-14]"
+      },
+      {
+        "entry_date": "2022-12-14",
+        "base": "000651 格力电器(ROT) -1.97%[2022-12-26]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2022-12-15",
+        "base": "NONE",
+        "new": "600233 圆通速递(ROT) -5.80%[2022-12-27]"
+      },
+      {
+        "entry_date": "2024-09-18",
+        "base": "300394 天孚通信(US) +47.08%[2024-10-10]",
+        "new": "CASH"
+      }
+    ],
+    "M6b_R60_Pen10_15": [
+      {
+        "entry_date": "2022-11-15",
+        "base": "300327 中颖电子(US) +21.24%[2022-12-13]",
+        "new": "002180 奔图科技(ROT) +1.52%[2022-11-25]"
+      },
+      {
+        "entry_date": "2022-11-29",
+        "base": "NONE",
+        "new": "688063 派能科技(POL) -6.89%[2022-12-20]"
+      },
+      {
+        "entry_date": "2022-12-14",
+        "base": "000651 格力电器(ROT) -1.97%[2022-12-26]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2024-09-18",
+        "base": "300394 天孚通信(US) +47.08%[2024-10-10]",
+        "new": "CASH"
+      }
+    ],
+    "M6b_R60_Pen10_20": [
+      {
+        "entry_date": "2022-11-15",
+        "base": "300327 中颖电子(US) +21.24%[2022-12-13]",
+        "new": "002180 奔图科技(ROT) +1.52%[2022-11-25]"
+      },
+      {
+        "entry_date": "2022-11-29",
+        "base": "NONE",
+        "new": "688063 派能科技(POL) -6.89%[2022-12-20]"
+      },
+      {
+        "entry_date": "2022-12-14",
+        "base": "000651 格力电器(ROT) -1.97%[2022-12-26]",
+        "new": "CASH"
+      },
+      {
+        "entry_date": "2024-09-18",
+        "base": "300394 天孚通信(US) +47.08%[2024-10-10]",
+        "new": "CASH"
+      }
+    ],
+    "M7_SM_S3_Youzi": [],
+    "M7_SM_S3_w225": [],
+    "M7_SM_S3_w375": []
+  }
+}

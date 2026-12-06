@@ -137,6 +137,8 @@ def _inspect_buy_restart_state(stock_code, tag_filter):
         "live_rem_gross": 0.0,
         "live_lim_px": 0.0,
         "live_orig_sh": 0,
+        "live_rem_sh": 0,
+        "live_pre_0930": False,
         "has_chase_tag": False,
         "live_is_chase": False,
     }
@@ -164,11 +166,11 @@ def _inspect_buy_restart_state(stock_code, tag_filter):
             has_ts, ts_k = _parse_order_insert_ts(o)
             if not has_ts:
                 all_have_ts = False
-            matched_rows.append((ts_k, idx, o, rem_str))
+            matched_rows.append((ts_k, idx, o, rem_str, has_ts))
         res["stock_orders"] = len(matched_rows)
         if all_have_ts and len(matched_rows) > 1:
             matched_rows.sort(key=lambda it: (it[0], it[1]))
-        for _ts_k, idx, o, rem_str in matched_rows:
+        for _ts_k, idx, o, rem_str, has_ts in matched_rows:
             is_ch_ord = (BUY_CHASE_TAG in rem_str)
             if is_ch_ord:
                 res["has_chase_tag"] = True
@@ -194,9 +196,14 @@ def _inspect_buy_restart_state(stock_code, tag_filter):
             elif status in _ACTIVE_OR_UNKNOWN_STATUSES:
                 if is_ch_ord:
                     res["live_is_chase"] = True
+                else:
+                    if (has_ts and _ts_k[1] < 34200) or ((not has_ts) and _hhmmss_int() < 93000):
+                        res["live_pre_0930"] = True
                 orig = max(0, _safe_int(getattr(o, "m_nVolumeTotalOriginal", 0), 0))
                 vt = max(0, _safe_int(getattr(o, "m_nVolumeTraded", 0), 0))
                 rem = max(0, orig - vt)
+                if rem > 0:
+                    res["live_rem_sh"] += rem
                 lpx = _safe_pos_float(getattr(o, "m_dLimitPrice", 0.0), 0.0)
                 if lpx > 0.0 and res["live_lim_px"] <= 0.0:
                     res["live_lim_px"] = _round2(lpx)
@@ -644,6 +651,8 @@ def _evaluate_swap_gate(ContextInfo, hhmmss=93000, target_code=None):
 
 
 def _has_any_remaining_old_pos():
+    if (not DRY_RUN) and (not _is_account_online(None)):
+        return True
     for code in _get_all_sell_codes():
         tot_old, can_old, pos_ok = _get_pos_volumes_safe(code)
         if (not pos_ok) or tot_old > 0 or can_old > 0:

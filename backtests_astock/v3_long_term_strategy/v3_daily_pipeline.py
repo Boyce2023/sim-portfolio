@@ -1,6 +1,6 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
-"""L4.5 (S3_C2_Rot: M1 + A1c + ROT_AvoidDead) Long-Term Strategy Daily EOD Pipeline & Single-Slot 100% Ledger.
+"""L4.6 (S3_C2_Rot: M1 + A1c + ROT_AvoidDead) Long-Term Strategy Daily EOD Pipeline & Single-Slot 100% Ledger.
 
 L4.1 = 5 Core Nested Branches (POL -22/15d, US -10/20d, SG 0/10d, PB -12/10d, ROT -3/8d fund_yoy_log),
 4D Resonance (+3/+6 when sc_base >= 92.0, thr >= 95.0), Zero IGN, [-2.0%, +4.5%] Open Sweet Spot,
@@ -35,6 +35,7 @@ if str(THIS_DIR) not in sys.path:
     sys.path.insert(0, str(THIS_DIR))
 
 import l41_live_engine as l41  # noqa: E402
+import l46_rules as l46  # noqa: E402
 import v3_data_feed as vdf  # noqa: E402
 import v3_zsxq_shadow as zsxq  # noqa: E402
 
@@ -62,11 +63,11 @@ STRAT_CN = {
 SLOT_ALLOWED = {"slot1": ("POL", "US", "SG", "PB", "ROT", "S1", "S2", "S3", "S4")}
 
 WINDOW_GUIDES = {
-    "POL": {"win_lo": 1, "win_hi": 15, "review_at": 15, "window_label": "L4.5 POL 基准 15d（ThickTrail >=+20%回撤9%破MA5 | 涨停顺延<=3d）"},
-    "US": {"win_lo": 1, "win_hi": 20, "review_at": 20, "window_label": "L4.5 US 基准 20d（ThickTrail >=+20%回撤9%破MA5 | 涨停顺延<=3d）"},
-    "SG": {"win_lo": 1, "win_hi": 10, "review_at": 10, "window_label": "L4.5 SG 基准 10d（ThickTrail >=+20%回撤9%破MA5 | 涨停顺延<=3d）"},
-    "PB": {"win_lo": 1, "win_hi": 10, "review_at": 10, "window_label": "L4.5 PB 基准 10d（ThickTrail >=+20%回撤9%破MA5 | 涨停顺延<=3d）"},
-    "ROT": {"win_lo": 1, "win_hi": 8, "review_at": 8, "window_label": "L4.5 ROT 基准 8d（ThickTrail >=+20%回撤9%破MA5 | 涨停顺延<=3d）"},
+    "POL": {"win_lo": 1, "win_hi": 15, "review_at": 15, "window_label": "L4.6 POL 基准 15d（ThickTrail >=+20%回撤9%破MA5 | 涨停顺延<=3d）"},
+    "US": {"win_lo": 1, "win_hi": 20, "review_at": 20, "window_label": "L4.6 US 基准 20d（ThickTrail >=+20%回撤9%破MA5 | 涨停顺延<=3d）"},
+    "SG": {"win_lo": 1, "win_hi": 10, "review_at": 10, "window_label": "L4.6 SG 基准 10d（ThickTrail >=+20%回撤9%破MA5 | 涨停顺延<=3d）"},
+    "PB": {"win_lo": 1, "win_hi": 10, "review_at": 10, "window_label": "L4.6 PB 基准 10d（ThickTrail >=+20%回撤9%破MA5 | 涨停顺延<=3d）"},
+    "ROT": {"win_lo": 1, "win_hi": 8, "review_at": 8, "window_label": "L4.6 ROT 基准 8d（ThickTrail >=+20%回撤9%破MA5 | 涨停顺延<=3d）"},
     "S1": {"win_lo": 1, "win_hi": 15, "review_at": 15, "window_label": "衔接原 V3.4 政策 V3（15 天复核日 2026-12-18，L4.1 叠加 ThickTrail 20%/9% + ZT-Ride 3d）"},
     "S2": {"win_lo": 1, "win_hi": 8, "review_at": 8, "window_label": "衔接轮动 V3（L4.1 基准 8d + ThickTrail 20%/9% + ZT-Ride 3d）"},
     "S3": {"win_lo": 1, "win_hi": 10, "review_at": 10, "window_label": "衔接主升浪 V3（L4.1 基准 10d + ThickTrail 20%/9% + ZT-Ride 3d）"},
@@ -76,13 +77,13 @@ WINDOW_GUIDES = {
 
 def _default_state() -> dict:
     return {
-        "schema_version": "l4_5_s3_single_slot",
-        "strategy_version": "L4.5",
-        "architecture": "SINGLE_SLOT_100_L45_S3_M1_A1C_ROT",
+        "schema_version": "l4_6_1_t10_pf7b_single_slot",
+        "strategy_version": "L4.6.1",
+        "architecture": "SINGLE_SLOT_100_L461_T10_PF7B",
         "exit_mode": "L41_ZT_RIDE_3D_THICK_TRAIL_BASE_HOLD",
         "updated_at": datetime.now(TZ_CST).strftime("%Y-%m-%d %H:%M:%S CST"),
         "slot1": {
-            "name": "L4.5 S3(L4.1五路+M1+A1c+ROT防死水)",
+            "name": "L4.6.1 T10_PF7b(L4.5+W2C+W4A+W5B+W5C+托底反攻门)",
             "capital_pct": 100,
             "position": None,
             "last_exit_date": None,
@@ -100,12 +101,12 @@ def _default_state() -> dict:
 
 
 def _normalize_state(state: dict) -> dict:
-    state["schema_version"] = "l4_5_s3_single_slot"
-    state["strategy_version"] = "L4.5"
-    state["architecture"] = "SINGLE_SLOT_100_L45_S3_M1_A1C_ROT"
+    state["schema_version"] = "l4_6_1_t10_pf7b_single_slot"
+    state["strategy_version"] = "L4.6.1"
+    state["architecture"] = "SINGLE_SLOT_100_L461_T10_PF7B"
     state["exit_mode"] = "L41_ZT_RIDE_3D_THICK_TRAIL_BASE_HOLD"
     s1 = state.setdefault("slot1", {})
-    s1["name"] = "L4.5 S3(L4.1五路+M1+A1c+ROT防死水)"
+    s1["name"] = "L4.6.1 T10_PF7b(L4.5+W2C+W4A+W5B+W5C+托底反攻门)"
     s1["capital_pct"] = 100
     s1.setdefault("position", None)
     s1.setdefault("last_exit_date", None)
@@ -304,7 +305,7 @@ def cmd_record_manual_entry(args) -> None:
 
 def cmd_status(args) -> None:
     st = load_state(Path(args.state))
-    print(f"L4.5 (S3_C2_Rot) Single-Slot 100% State (updated={st['updated_at']}):")
+    print(f"L4.6 (S3_C2_Rot) Single-Slot 100% State (updated={st['updated_at']}):")
     sl1 = st["slot1"]
     p = sl1["position"]
     if p is None:
@@ -599,7 +600,7 @@ def _compute_sig(
         "as_of_date": as_of,
         "slot1_action": s1_act,
         "pending_sells": [{"slot": x["slot"], "strat": x["strat"], "ticker": x["ticker"], "reason": x["reason"]} for x in pending_sells],
-        "strategy_version": "L4.5",
+        "strategy_version": "L4.6.1",
         "pending_buys": [{"slot": x["slot"], "strat": x["strat"], "ticker": x["ticker"], "rank": int(x["rank"]), "score": _fmt_num_score(x["score"]), "non_dead": int(x.get("non_dead", 1))} for x in pending_buys],
         "pending_upgrades": [
             {
@@ -692,7 +693,7 @@ def run_eod(args) -> dict:
     feed_status = env["feed_status"]
 
     pending_sells, hold_advisories = evaluate_held_positions_l41(env, t, state, as_of, notice_cutoff_ts=notice_cutoff_ts)
-    res_l41 = l41.score_l45_date(env, as_of, apply_t1_open_filter=False, notice_cutoff_ts=notice_cutoff_ts)
+    res_l41 = l46.score_l46_date(env, as_of, apply_t1_open_filter=False, notice_cutoff_ts=notice_cutoff_ts)
     cands_all = res_l41["candidates"]
     passed_all = res_l41["passed"]
 
@@ -736,13 +737,49 @@ def run_eod(args) -> dict:
             s1_act = f"SELL_{pending_sells[0]['signal_type']}"
         else:
             s1_act = "HOLD"
+    cons_rot_veto = bool(res_l41.get("cons_rot_veto"))
+    t2_bigdrop_catchup: dict = {"active": False, "reason": "当日持仓或已有正常买单"}
+    if pos_eff is None and sl1_exit_gap >= 1 and (not passed_all) and (not cons_rot_veto) and t >= 1:
+        prev_date = str(dates[t - 1])
+        prev_res = l46.score_l46_date(env, prev_date, apply_t1_open_filter=False)
+        prev_passed = prev_res.get("passed") or []
+        prev_top1 = dict(prev_passed[0], sig_date=prev_date) if (prev_passed and not prev_res.get("cons_rot_veto")) else None
+        prev_cg_open = bool((prev_res.get("policy_counter_gate") or {}).get("counter_open", False))
+        t2_bigdrop_catchup = l46.check_t2_bigdrop_catchup(env, prev_top1, as_of, prev_counter_open=prev_cg_open)
+
+    if pos_eff is not None:
+        pass
     elif sl1_exit_gap < 1:
         s1_act = "COOLDOWN_1D"
+    elif cons_rot_veto:
+        s1_act = "CASH_CONS_ROT_VETO"
     elif passed_all:
         win_br = str(passed_all[0]["branch"])
         s1_act = f"BUY_{win_br}"
         for r in passed_all:
             pending_buys.append({"slot": "slot1", "capital_pct": 100, **r})
+    elif t2_bigdrop_catchup.get("active"):
+        win_br = str(t2_bigdrop_catchup["branch"])
+        s1_act = "BUY_T2_CATCHUP"
+        cl_cu = float(t2_bigdrop_catchup["close_raw"])
+        pending_buys.append({
+            "slot": "slot1", "capital_pct": 100, "rank": 1, "is_t2_catchup": True,
+            "ticker": t2_bigdrop_catchup["ticker"], "code": t2_bigdrop_catchup["code"],
+            "name": t2_bigdrop_catchup["name"], "sw1": t2_bigdrop_catchup["sw1"],
+            "sw2": t2_bigdrop_catchup["sw2"], "strat": win_br, "branch": win_br,
+            "strategy_cn": f"L4.7 空仓大盘带砸补买 ({win_br} T+2)",
+            "score": round(float(t2_bigdrop_catchup["score"]), 4), "excess": round(float(t2_bigdrop_catchup["score"]) - 95.0, 4),
+            "passed": True, "hold_days": int(t2_bigdrop_catchup["hold_days"]),
+            "close_raw": cl_cu, "sweet_lo_pct": -5.0, "sweet_hi_pct": 4.5,
+            "sweet_lo": round(cl_cu * 0.95, 2), "sweet_hi": round(cl_cu * 1.045, 2),
+            "ban_cap_pct": 4.5, "ban_px": round(cl_cu * 1.045, 2),
+            "non_dead": 1, "a1c_flag": 1, "tier": 0,
+            "t2_sig_date": t2_bigdrop_catchup["sig_date"],
+            "t2_d1_oc_pct": t2_bigdrop_catchup["d1_oc_pct"],
+            "t2_d1_up_pct": t2_bigdrop_catchup["d1_up_pct"],
+            "reason": t2_bigdrop_catchup["reason"],
+            "breakdown": {"is_t2_catchup": True, "d1_oc_pct": t2_bigdrop_catchup["d1_oc_pct"], "d1_up_pct": t2_bigdrop_catchup["d1_up_pct"]},
+        })
     else:
         s1_act = "CASH"
 
@@ -757,30 +794,39 @@ def run_eod(args) -> dict:
         if s1_act == "HARD_RISK_ALERT":
             arb_cn = f"触发硬风控撤离预警：{pos_eff['ticker']} {pos_eff['name']}（{pending_sells[0]['reason']}），明日 09:25 强制处理。"
         elif s1_act.startswith("SELL_"):
-            arb_cn = f"触发 L4.5 退出信号（{pending_sells[0]['signal_type']}）：{pos_eff['ticker']} {pos_eff['name']}（{pending_sells[0]['reason']}），明日 09:25 退出。"
+            arb_cn = f"触发 L4.6 退出信号（{pending_sells[0]['signal_type']}）：{pos_eff['ticker']} {pos_eff['name']}（{pending_sells[0]['reason']}），明日 09:25 退出。"
         else:
             arb_cn = (
                 f"100% 单仓持有 {pos_eff['ticker']} {pos_eff['name']}（{pos_eff['strategy_cn']}），"
                 f"第 {adv0.get('hold_days', '?')}/{adv0.get('h_base', 15)} 天（复核日 {adv0.get('review_date', '-')}），"
                 f"现价 {adv0.get('cur_ret_pct', 0):+.2f}% / 最高 {adv0.get('peak_h_pct', 0):+.2f}%。"
             )
+    elif s1_act == "BUY_T2_CATCHUP":
+        b1 = pending_buys[0]
+        arb_cn = (
+            f"L4.7 单仓 100% 触发空仓大盘普跌带砸补买(T+2)：明日 09:25 拟买 {b1['ticker']} {b1['name']} "
+            f"[{b1['strategy_cn']}]（昨日第1名，今日开收 {b1['t2_d1_oc_pct']:+.2f}% / 涨家比 {b1['t2_d1_up_pct']:.1f}%，甜区 [-5.0%, +4.5%]，平高开更优）。"
+        )
+    elif s1_act == "CASH_CONS_ROT_VETO":
+        vt = res_l41.get("cons_rot_veto_top1") or {}
+        arb_cn = f"L4.7 单仓 100% 整天空仓（温和轮动第1名 {vt.get('code','')} {vt.get('name','')} 属狭义消费 {vt.get('sw1','')}，按弱市反指不顺延）。"
     elif s1_act.startswith("BUY_"):
         b1 = pending_buys[0]
         arb_cn = (
-            f"L4.5 (S3) 单仓 100% 明日 09:25 拟买（待A1c重排）暂列 #{b1['rank']} {b1['ticker']} {b1['name']} "
+            f"L4.7 单仓 100% 明日 09:25 拟买（待A1c重排）暂列 #{b1['rank']} {b1['ticker']} {b1['name']} "
             f"[{b1['strategy_cn']}]（{b1['score']:.2f} 分 / 超额 +{b1['excess']:.2f}，开盘甜区 [-2.0%, +4.5%]）。"
         )
     elif s1_act == "COOLDOWN_1D":
         arb_cn = "单仓 100% 禁止同日卖旧买新（ent_t > prev_ex_t），暂不开新仓。"
     else:
-        arb_cn = "L4.5 单仓 100% 空仓观望（五路嵌套+M1过滤后均未过线 >=95.0）。"
+        arb_cn = "L4.7 单仓 100% 空仓观望（五路过滤后均未过线 >=95.0 且无空仓大盘带砸补买）。"
 
     merged_arb = {
         "slot": "slot1", "capital_pct": 100, "arbiter": "L45_S3_M1_A1C_ROT_UNIFIED_SORT", "action": s1_act,
         "eligible_branches": sorted({r["branch"] for r in passed_all}),
         "winner_strategy": win_br or (pos_eff["strat"] if pos_eff else None),
         "holding_preempt": False,
-        "rule": "L4.5 (S3_C2_Rot): 五路>=95 + M1强主线日拦截冷门POL + A1c(09:25非POL前20%优先) + ROT防死水(amp20<3%/Beta<0.7降级) + ZT-Ride 3d/ThickTrail退出",
+        "rule": "L4.6 (S3_C2_Rot): 五路>=95 + M1强主线日拦截冷门POL + A1c(09:25非POL前20%优先) + ROT防死水(amp20<3%/Beta<0.7降级) + ZT-Ride 3d/ThickTrail退出",
         "summary_cn": arb_cn,
     }
 
@@ -795,11 +841,13 @@ def run_eod(args) -> dict:
         pending_upgrades=pending_upgrades, pending_yields=pending_yields, hold_advisories=hold_advisories,
     )
 
+
+
     report = {
-        "strategy_version": "L4.5",
-        "model_id": "S3_C2_Rot: L45_M1_A1c_ROT_AvoidDead",
-        "version_notes": "L4.5 (S3_C2_Rot): 五路>=95 + M1强主线日拦截冷门POL + A1c(09:25非POL前20%优先) + ROT防死水(amp20<3%/Beta<0.7降级) + ThickTrail/ZT-Ride退出",
-        "architecture": "SINGLE_SLOT_100_L45_S3_M1_A1C_ROT",
+        "strategy_version": "L4.7",
+        "model_id": "L4.7_T10_PF7b_ZSXQ140_ConsROT_T2Catchup",
+        "version_notes": "L4.7 全仓终版: L4.6.1 + 4项减法 + 星球风险与140档拥挤避险 + 轮动消费第1名整天空仓 + 空仓大盘普跌带砸补买(T+2)",
+        "architecture": "SINGLE_SLOT_100_L47_FULL",
         "broad_index_ma60": broad_index_ma60,
         "exit_mode": "L41_ZT_RIDE_3D_THICK_TRAIL_BASE_HOLD",
         "as_of_date": as_of,
@@ -839,7 +887,11 @@ def run_eod(args) -> dict:
         "s4_watch_cands": [],
         "hold_advisories": hold_advisories,
         "zsxq_shadow": zsxq_res,
-        "top_candidates": {"L45": cands_all[:max(20, len(passed_all))], "L41": res_l41["l41_passed_top5"], **{br: res_l41["by_branch"][br][:5] for br in BRANCH_ORDER}},
+        "top_candidates": {"L46": cands_all[:max(20, len(passed_all))], "L45": cands_all[:max(20, len(passed_all))], "L41": res_l41["l41_passed_top5"], **{br: res_l41["by_branch"][br][:5] for br in BRANCH_ORDER}},
+        "l46_summary": {"n_w5b_unlocked": res_l41.get("n_w5b_unlocked", 0), "n_w5c_rescued": res_l41.get("n_w5c_rescued", 0), "n_pf7b_blocked": res_l41.get("n_pf7b_blocked", 0), "pf7b_blocked": res_l41.get("pf7b_blocked", []), "policy_counter_gate": res_l41.get("policy_counter_gate", {}), "n_zsxq_risk_blocked": res_l41.get("n_zsxq_risk_blocked", 0), "n_zsxq_crowd140_blocked": res_l41.get("n_zsxq_crowd140_blocked", 0), "zsxq_blocked": res_l41.get("zsxq_blocked", []), "zsxq_l47_meta": res_l41.get("zsxq_l47_meta", {}), "cons_rot_veto": res_l41.get("cons_rot_veto", False), "cons_rot_veto_top1": res_l41.get("cons_rot_veto_top1"), "us_reb_ok": res_l41.get("us_reb_ok", False), "ov_day_cnt": res_l41.get("ov_day_cnt", 0)},
+        "buwen_macro_overlay": [dict(code=str(r.get("code") or ""), name=str(r.get("name") or ""), buwen_macro_delta=float(r.get("buwen_macro_delta") or 0.0), buwen_reason=str(r.get("buwen_reason") or ""), zsxq_collision_flag=str(r.get("zsxq_collision_flag") or "")) for r in (l46.apply_buwen_macro_overlay(pd.DataFrame(cands_all[:15])).to_dict("records") if cands_all else [])],
+        "boc_defense_switch": l46.check_boc_defense_switch(env, as_of, top1_candidate=(passed_all[0] if passed_all else None)),
+        "t2_bigdrop_catchup": t2_bigdrop_catchup,
         "l45_a1c_ctx": res_l41["a1c_ctx"],
         "handoff_for_0925": handoff_for_0925,
     }
@@ -872,20 +924,20 @@ def run_eod(args) -> dict:
             has_action = bool(pending_buys or pending_sells or has_review_due or crit_errs)
             if not has_action:
                 if prev_notified and prev_hash and prev_hash != sig_hash:
-                    _push_feishu_and_inbox(f"L4.5 长线早盘复扫变更（{as_of.replace('-', '/')}）：隔夜更新后原拟操作取消，当前维持持仓或空仓，零新下单。")
+                    _push_feishu_and_inbox(f"L4.6 长线早盘复扫变更（{as_of.replace('-', '/')}）：隔夜更新后原拟操作取消，当前维持持仓或空仓，零新下单。")
                 else:
                     print(f"[EOD] Quiet day for {as_of} (sig={sig_hash}), silent zero-push.")
                 done_flag.write_text(json.dumps({"as_of": as_of, "sig_hash": sig_hash, "sig": sig_obj, "notified": False, "morning_refresh": is_morning_refresh, "updated_at": now_cst.isoformat()}, ensure_ascii=False), encoding="utf-8")
             elif (not args.force) and done_flag.exists() and prev_notified and (prev_hash == sig_hash):
                 print(f"[EOD] Already notified with identical signature for {as_of} ({sig_hash}), skip duplicate push.")
             else:
-                hdr = f"L4.5 长线早盘复扫（{as_of.replace('-', '/')}，S3单仓）：" if (is_morning_refresh and prev_notified) else f"L4.5 长线收盘提醒（{as_of.replace('-', '/')}，S3单仓）："
+                hdr = f"L4.6 长线早盘复扫（{as_of.replace('-', '/')}，S3单仓）：" if (is_morning_refresh and prev_notified) else f"L4.6 长线收盘提醒（{as_of.replace('-', '/')}，S3单仓）："
                 parts = [hdr]
                 br_s = " | ".join(f"{br}(入围{indep_summary[br]['n_eligible']},过线{indep_summary[br]['n_passed']})" for br in BRANCH_ORDER)
                 m1_s = f" | M1拦截POL={res_l41['n_m1_blocked']}只" if res_l41["n_m1_blocked"] > 0 else ""
                 parts.append(f"【五路嵌套】{br_s}{m1_s}。")
                 for ps_it in pending_sells:
-                    parts.append(f"【L4.5 卖出信号 {ps_it['signal_type']}】{ps_it['ticker']} {ps_it['name']}（{ps_it['strategy_cn']}，{ps_it['reason']}，当前 {ps_it['cur_ret_pct']:+.2f}%），明日 09:25 卖出。")
+                    parts.append(f"【L4.6 卖出信号 {ps_it['signal_type']}】{ps_it['ticker']} {ps_it['name']}（{ps_it['strategy_cn']}，{ps_it['reason']}，当前 {ps_it['cur_ret_pct']:+.2f}%），明日 09:25 卖出。")
                 for adv in hold_advisories:
                     if not pending_sells:
                         zt = f" [ZSXQ+:{'+'.join(adv['zsxq_tags'])}]" if adv.get("zsxq_tags") else ""
@@ -912,7 +964,7 @@ def run_eod(args) -> dict:
         a0 = hold_advisories[0]
         adv_str = f" | hold={a0['ticker']} d{a0['hold_days']}/{a0['h_base']} {a0['cur_ret_pct']:+.2f}%(peak={a0['peak_h_pct']:+.2f}%,loss={a0['max_loss_pct']:+.2f}%)"
     br_counts = " ".join(f"{b}={indep_summary[b]['n_passed']}/{indep_summary[b]['n_eligible']}" for b in BRANCH_ORDER)
-    print(f"[L4.5 EOD] as_of={as_of} | rss={rss_val}MB | slot1(100%)={s1_act} | passed={res_l41['n_passed']}/{res_l41['n_eligible']} (m1_blk={res_l41['n_m1_blocked']},rot_dead={res_l41['n_rot_dead']}) | {br_counts} | zsxq={zsxq_res.get('status')}{adv_str}")
+    print(f"[L4.7 EOD] as_of={as_of} | rss={rss_val}MB | slot1(100%)={s1_act} | passed={res_l41['n_passed']}/{res_l41['n_eligible']} (m1_blk={res_l41['n_m1_blocked']},rot_dead={res_l41['n_rot_dead']}) | {br_counts} | zsxq={zsxq_res.get('status')}{adv_str}")
     return report
 
 

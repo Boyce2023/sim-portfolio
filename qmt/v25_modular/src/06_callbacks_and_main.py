@@ -212,6 +212,7 @@ def _dispatch_tick_safe(ContextInfo, trigger_source="on_timer"):
                         _try_cancel_timeout_buy(ContextInfo, bslot, code, cancel_hhmm, hhmmss, "反攻篮子")
 
             if 113000 <= hhmmss <= 113005:
+                _update_5m_bar_at_1130(ContextInfo, hhmmss)
                 last_ret = False
                 break
 

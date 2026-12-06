@@ -114,6 +114,7 @@ def _elapsed_sec_safe(obj, key, now_tsec):
 _LOG_RING = []
 _LOG_MIRROR_MAX_LINES = 250
 _LOG_MIRROR_PAD_LEN = [4096]
+_LOG_MIRROR_FAIL_UNTIL = [0]
 
 
 def _flush_log_mirror():
@@ -124,6 +125,10 @@ def _flush_log_mirror():
         log_p = str(LOG_MIRROR_PATH or "").strip()
         if not log_p:
             return
+        if (not LOG_MIRROR_FORCE_WRITE) and _LOG_MIRROR_FAIL_UNTIL[0] > 0:
+            if _now_sec() < _LOG_MIRROR_FAIL_UNTIL[0]:
+                return
+            _LOG_MIRROR_FAIL_UNTIL[0] = 0
         raw_b = ("\n".join(_LOG_RING) + "\n").encode("utf-8", "replace")
         if len(raw_b) + 64 > _LOG_MIRROR_PAD_LEN[0]:
             _LOG_MIRROR_PAD_LEN[0] = len(raw_b) + 1024
@@ -135,7 +140,8 @@ def _flush_log_mirror():
         with open(log_p, "wb") as f:
             f.write(padded_b)
     except Exception:
-        pass
+        if not LOG_MIRROR_FORCE_WRITE:
+            _LOG_MIRROR_FAIL_UNTIL[0] = _now_sec() + 60
 
 
 def _log(msg):
@@ -476,6 +482,17 @@ def _calc_safe_sell_px_from_bench(bench, dt_floor):
     if b <= 0.0:
         return max(0.01, floor_px)
     px = _round2(min(b * 0.982, b - 0.08))
+    return max(0.01, max(floor_px, px))
+
+
+def _calc_yield_20cm_preopen_sell_px(bench, dt_floor):
+    """S4.2 20cm 09:25让位清仓预埋卖价: max(dt_floor, _round2(open*0.988)), 留足0.8%卖笼子缓冲防57废单"""
+    df = _safe_pos_float(dt_floor, 0.0)
+    floor_px = _round2(df) if df > 0.0 else 0.01
+    b = _safe_pos_float(bench, 0.0)
+    if b <= 0.0:
+        return max(0.01, floor_px)
+    px = _round2(b * 0.988)
     return max(0.01, max(floor_px, px))
 
 
@@ -945,8 +962,8 @@ def _order_remark(o):
 
 
 def _order_key(o, idx):
-    oid = str(getattr(o, "m_strOrderSysID", "") or getattr(o, "m_strOrderID", "") or "")
-    if oid:
+    oid = str(getattr(o, "m_strOrderSysID", "") or getattr(o, "m_strOrderID", "") or "").strip()
+    if oid and oid != "0":
         return oid
     c6 = _code6(getattr(o, "m_strInstrumentID", ""))
     oref = str(getattr(o, "m_strOrderRef", "") or "")
@@ -1062,7 +1079,7 @@ def _cancel_orders(ContextInfo, stock_code, tag_filter=None, exclude_tag=None):
                 continue
             if exclude_tag and (exclude_tag in remark):
                 continue
-            if not oid:
+            if (not oid) or oid == "0":
                 _log("WARN 委托尚未获得柜台合同号(m_strOrderSysID为空, status={0}), 等待回报后再撤: {1} remark={2}".format(
                     status, stock_code, remark))
                 continue

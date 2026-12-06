@@ -1,0 +1,798 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-04",
+  "owner": "Buwen (shared by astock & astock2)",
+  "usage_note": "本地唯一题材真源：优先读 Buwen 修正覆盖，其次读共享认知库，最后落回干净申万三级底表，彻底摆脱同花顺垃圾多标签和申万二级错类。",
+  "sw3_default_map": {
+    "印制电路板": {
+      "theme": "海外链_PCB",
+      "chain": "海外链"
+    },
+    "被动元件": {
+      "theme": "海外链_电容电感",
+      "chain": "海外链"
+    },
+    "半导体设备": {
+      "theme": "国内链_半导体设备",
+      "chain": "国内链"
+    },
+    "半导体材料": {
+      "theme": "国内链_半导体材料",
+      "chain": "国内链"
+    },
+    "数字芯片设计": {
+      "theme": "国内链_芯片设计",
+      "chain": "国内链"
+    },
+    "模拟芯片设计": {
+      "theme": "国内链_芯片设计",
+      "chain": "国内链"
+    },
+    "集成电路制造": {
+      "theme": "国内链_晶圆代工",
+      "chain": "国内链"
+    },
+    "集成电路封测": {
+      "theme": "国内链_半导体封测",
+      "chain": "国内链"
+    },
+    "通信网络设备及器件": {
+      "theme": "海外链_光通信CPO",
+      "chain": "海外链"
+    },
+    "通信线缆及配套": {
+      "theme": "海外链_光纤光缆",
+      "chain": "海外链"
+    },
+    "机器人": {
+      "theme": "政策主题_机器人",
+      "chain": "政策主题"
+    },
+    "国有大型银行Ⅲ": {
+      "theme": "防守_国有大行",
+      "chain": "非科技防守"
+    }
+  },
+  "stock_overrides": {
+    "300308": {
+      "name": "中际旭创",
+      "primary_theme": "海外链_光通信CPO",
+      "chain": "海外链",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "光模块大票老核心，筹码偏重",
+      "updated_at": "2026-12-04"
+    },
+    "300502": {
+      "name": "新易盛",
+      "primary_theme": "海外链_光通信CPO",
+      "chain": "海外链",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "光模块大票核心，筹码偏重",
+      "updated_at": "2026-12-04"
+    },
+    "300394": {
+      "name": "天孚通信",
+      "primary_theme": "海外链_光通信CPO",
+      "chain": "海外链",
+      "role": "总龙头",
+      "secondary_themes": [],
+      "note": "光器件与CPO第一轮老龙头",
+      "updated_at": "2026-12-04"
+    },
+    "300570": {
+      "name": "太辰光",
+      "primary_theme": "海外链_光通信CPO",
+      "chain": "海外链",
+      "role": "轻筹码核心",
+      "secondary_themes": [],
+      "note": "光通信第二轮公募核心",
+      "updated_at": "2026-12-04"
+    },
+    "300620": {
+      "name": "光库科技",
+      "primary_theme": "海外链_光通信CPO",
+      "chain": "海外链",
+      "role": "轻筹码核心",
+      "secondary_themes": [],
+      "note": "出海光通信核心大票",
+      "updated_at": "2026-12-04"
+    },
+    "688313": {
+      "name": "仕佳光子",
+      "primary_theme": "海外链_光通信CPO",
+      "chain": "海外链",
+      "role": "总龙头",
+      "secondary_themes": [
+        "国内链_光芯片国产替代"
+      ],
+      "note": "CPO光芯片大票核心，对标Lumentum国产替代反超路线",
+      "updated_at": "2026-12-04"
+    },
+    "688025": {
+      "name": "杰普特",
+      "primary_theme": "海外链_光通信CPO",
+      "chain": "海外链",
+      "role": "轻筹码核心",
+      "secondary_themes": [],
+      "note": "NPO/CPO正统光通信核心(修正申万自动化设备错类)，长期强跟随龙二",
+      "updated_at": "2026-12-04"
+    },
+    "688205": {
+      "name": "德科立",
+      "primary_theme": "海外链_光通信CPO",
+      "chain": "海外链",
+      "role": "二线机构",
+      "secondary_themes": [],
+      "note": "光通信不错机构票，非总龙头",
+      "updated_at": "2026-12-04"
+    },
+    "300757": {
+      "name": "罗博特科",
+      "primary_theme": "海外链_光通信CPO",
+      "chain": "海外链",
+      "role": "二线机构",
+      "secondary_themes": [],
+      "note": "光通信设备二线边缘机构票(修正申万自动化设备)",
+      "updated_at": "2026-12-04"
+    },
+    "601869": {
+      "name": "长飞光纤",
+      "primary_theme": "海外链_光纤光缆",
+      "chain": "海外链",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "光纤光缆核心大票",
+      "updated_at": "2026-12-04"
+    },
+    "600487": {
+      "name": "亨通光电",
+      "primary_theme": "海外链_光纤光缆",
+      "chain": "海外链",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "光纤光缆海缆机构票",
+      "updated_at": "2026-12-04"
+    },
+    "600522": {
+      "name": "中天科技",
+      "primary_theme": "海外链_光纤光缆",
+      "chain": "海外链",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "光纤海缆机构票，体量偏稳",
+      "updated_at": "2026-12-04"
+    },
+    "688143": {
+      "name": "长盈通",
+      "primary_theme": "海外链_光通信CPO",
+      "chain": "海外链",
+      "role": "游资弹性",
+      "secondary_themes": [],
+      "note": "光通信小市值半游资票，机构配不进去",
+      "updated_at": "2026-12-04"
+    },
+    "300476": {
+      "name": "胜宏科技",
+      "primary_theme": "海外链_PCB",
+      "chain": "海外链",
+      "role": "总龙头",
+      "secondary_themes": [],
+      "note": "PCB每轮核心总龙头",
+      "updated_at": "2026-12-04"
+    },
+    "688183": {
+      "name": "生益电子",
+      "primary_theme": "海外链_PCB",
+      "chain": "海外链",
+      "role": "总龙头",
+      "secondary_themes": [],
+      "note": "20cm AI PCB核心龙头，500亿左右筹码不重",
+      "updated_at": "2026-12-04"
+    },
+    "600183": {
+      "name": "生益科技",
+      "primary_theme": "海外链_PCB",
+      "chain": "海外链",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "覆铜板与PCB正统公募大票，稳定性好",
+      "updated_at": "2026-12-04"
+    },
+    "002463": {
+      "name": "沪电股份",
+      "primary_theme": "海外链_PCB",
+      "chain": "海外链",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "AI PCB老牌机构大票",
+      "updated_at": "2026-12-04"
+    },
+    "002916": {
+      "name": "深南电路",
+      "primary_theme": "海外链_PCB",
+      "chain": "海外链",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "PCB与载板公募大票",
+      "updated_at": "2026-12-04"
+    },
+    "002938": {
+      "name": "鹏鼎控股",
+      "primary_theme": "海外链_PCB",
+      "chain": "海外链",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "果链与AI PCB机构大票",
+      "updated_at": "2026-12-04"
+    },
+    "002436": {
+      "name": "兴森科技",
+      "primary_theme": "海外链_PCB",
+      "chain": "海外链",
+      "role": "轻筹码核心",
+      "secondary_themes": [],
+      "note": "PCB与载板核心，弹性大于生益",
+      "updated_at": "2026-12-04"
+    },
+    "600601": {
+      "name": "方正科技",
+      "primary_theme": "海外链_PCB",
+      "chain": "海外链",
+      "role": "二线补涨",
+      "secondary_themes": [],
+      "note": "机构轻配的AI PCB二线补涨高弹性票",
+      "updated_at": "2026-12-04"
+    },
+    "603186": {
+      "name": "华正新材",
+      "primary_theme": "海外链_电子布覆铜板",
+      "chain": "海外链",
+      "role": "轻筹码核心",
+      "secondary_themes": [],
+      "note": "高速覆铜板与电子材料核心弹性票",
+      "updated_at": "2026-12-04"
+    },
+    "600563": {
+      "name": "法拉电子",
+      "primary_theme": "传统新能源电容",
+      "chain": "非AI硬件",
+      "role": "传统白马",
+      "secondary_themes": [],
+      "note": "新能源车与工控薄膜电容老白马，非AI PCB(从元件拆出)",
+      "updated_at": "2026-12-04"
+    },
+    "002837": {
+      "name": "英维克",
+      "primary_theme": "海外链_液冷散热",
+      "chain": "海外链",
+      "role": "总龙头",
+      "secondary_themes": [],
+      "note": "液冷正统公募核心大票",
+      "updated_at": "2026-12-04"
+    },
+    "301018": {
+      "name": "申菱环境",
+      "primary_theme": "海外链_液冷散热",
+      "chain": "海外链",
+      "role": "轻筹码核心",
+      "secondary_themes": [],
+      "note": "液冷正统公募核心",
+      "updated_at": "2026-12-04"
+    },
+    "000811": {
+      "name": "冰轮环境",
+      "primary_theme": "海外链_液冷散热",
+      "chain": "海外链",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "液冷公募核心",
+      "updated_at": "2026-12-04"
+    },
+    "002536": {
+      "name": "飞龙股份",
+      "primary_theme": "海外链_液冷散热",
+      "chain": "海外链",
+      "role": "游资弹性",
+      "secondary_themes": [],
+      "note": "液冷半机构半游资高弹性票",
+      "updated_at": "2026-12-04"
+    },
+    "300990": {
+      "name": "同飞股份",
+      "primary_theme": "海外链_液冷散热",
+      "chain": "海外链",
+      "role": "游资弹性",
+      "secondary_themes": [],
+      "note": "液冷半机构半游资高弹性票",
+      "updated_at": "2026-12-04"
+    },
+    "688662": {
+      "name": "富信科技",
+      "primary_theme": "海外链_液冷散热",
+      "chain": "海外链",
+      "role": "二线机构",
+      "secondary_themes": [],
+      "note": "热电TEC与光模块温控散热票",
+      "updated_at": "2026-12-04"
+    },
+    "002371": {
+      "name": "北方华创",
+      "primary_theme": "国内链_半导体设备",
+      "chain": "国内链",
+      "role": "总龙头",
+      "secondary_themes": [],
+      "note": "半导体设备总龙头",
+      "updated_at": "2026-12-04"
+    },
+    "688012": {
+      "name": "中微公司",
+      "primary_theme": "国内链_半导体设备",
+      "chain": "国内链",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "半导体刻蚀设备核心",
+      "updated_at": "2026-12-04"
+    },
+    "688082": {
+      "name": "盛美上海",
+      "primary_theme": "国内链_半导体设备",
+      "chain": "国内链",
+      "role": "轻筹码核心",
+      "secondary_themes": [],
+      "note": "正统半导体设备公募核心，国产替代首选",
+      "updated_at": "2026-12-04"
+    },
+    "688072": {
+      "name": "拓荆科技",
+      "primary_theme": "国内链_半导体设备",
+      "chain": "国内链",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "机构重配半导体设备大票",
+      "updated_at": "2026-12-04"
+    },
+    "688200": {
+      "name": "华峰测控",
+      "primary_theme": "国内链_半导体设备",
+      "chain": "国内链",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "机构重配测试设备大票",
+      "updated_at": "2026-12-04"
+    },
+    "688361": {
+      "name": "中科飞测",
+      "primary_theme": "国内链_半导体设备",
+      "chain": "国内链",
+      "role": "轻筹码核心",
+      "secondary_themes": [],
+      "note": "机构喜欢的半导体量检测新龙",
+      "updated_at": "2026-12-04"
+    },
+    "688596": {
+      "name": "正帆科技",
+      "primary_theme": "国内链_半导体设备",
+      "chain": "国内链",
+      "role": "轻筹码核心",
+      "secondary_themes": [],
+      "note": "半导体工艺介质材料核心，筹码较轻",
+      "updated_at": "2026-12-04"
+    },
+    "688661": {
+      "name": "和林微纳",
+      "primary_theme": "海外链_AI芯片测试耗材",
+      "chain": "海外链",
+      "role": "轻筹码核心",
+      "secondary_themes": [
+        "国内链_半导体设备"
+      ],
+      "note": "Nvidia成品测试FT探针核心供应商(毛利率39%-45%占收入30.5%)叠加MEMS屏蔽罩基本盘",
+      "updated_at": "2026-12-04"
+    },
+    "688256": {
+      "name": "寒武纪",
+      "primary_theme": "国内链_国产算力芯片",
+      "chain": "国内链",
+      "role": "总龙头",
+      "secondary_themes": [],
+      "note": "国产AI芯片总龙头",
+      "updated_at": "2026-12-04"
+    },
+    "688041": {
+      "name": "海光信息",
+      "primary_theme": "国内链_国产算力芯片",
+      "chain": "国内链",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "国产CPU/DCU大票",
+      "updated_at": "2026-12-04"
+    },
+    "688981": {
+      "name": "中芯国际",
+      "primary_theme": "国内链_晶圆代工",
+      "chain": "国内链",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "国产晶圆代工中军",
+      "updated_at": "2026-12-04"
+    },
+    "688521": {
+      "name": "芯原股份",
+      "primary_theme": "国内链_国产算力芯片",
+      "chain": "国内链",
+      "role": "轻筹码核心",
+      "secondary_themes": [],
+      "note": "ASIC与IP设计机构票",
+      "updated_at": "2026-12-04"
+    },
+    "688766": {
+      "name": "普冉股份",
+      "primary_theme": "双向联动_存储芯片",
+      "chain": "双向联动",
+      "role": "轻筹码核心",
+      "secondary_themes": [],
+      "note": "正统存储芯片公募核心，4至6月外盘周期强、7月后周期化",
+      "updated_at": "2026-12-04"
+    },
+    "688123": {
+      "name": "聚辰股份",
+      "primary_theme": "双向联动_存储芯片",
+      "chain": "双向联动",
+      "role": "轻筹码核心",
+      "secondary_themes": [],
+      "note": "存储与SPD芯片公募票，盘子较轻",
+      "updated_at": "2026-12-04"
+    },
+    "688008": {
+      "name": "澜起科技",
+      "primary_theme": "双向联动_存储芯片",
+      "chain": "双向联动",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "内存接口芯片机构大票",
+      "updated_at": "2026-12-04"
+    },
+    "603986": {
+      "name": "兆易创新",
+      "primary_theme": "双向联动_存储芯片",
+      "chain": "双向联动",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "存储芯片大票核心",
+      "updated_at": "2026-12-04"
+    },
+    "688525": {
+      "name": "佰维存储",
+      "primary_theme": "双向联动_存储芯片",
+      "chain": "双向联动",
+      "role": "游资弹性",
+      "secondary_themes": [],
+      "note": "存储模组高弹性票",
+      "updated_at": "2026-12-04"
+    },
+    "688836": {
+      "name": "宇树科技",
+      "primary_theme": "政策主题_机器人",
+      "chain": "政策主题",
+      "role": "总龙头",
+      "secondary_themes": [],
+      "note": "机器人本体总龙头，近期获政策托底定性",
+      "updated_at": "2026-12-04"
+    },
+    "688585": {
+      "name": "上纬新材",
+      "primary_theme": "政策主题_机器人",
+      "chain": "政策主题",
+      "role": "游资弹性",
+      "secondary_themes": [],
+      "note": "近期获政策托底定性的机器人高弹性领涨票",
+      "updated_at": "2026-12-04"
+    },
+    "688017": {
+      "name": "绿的谐波",
+      "primary_theme": "政策主题_机器人",
+      "chain": "政策主题",
+      "role": "核心大票",
+      "secondary_themes": [
+        "国产替代",
+        "AI应用"
+      ],
+      "note": "纯正机器人减速器核心(唯一最大主概念，次要标签按序权重逐级递减)",
+      "updated_at": "2026-12-04"
+    },
+    "603728": {
+      "name": "鸣志电器",
+      "primary_theme": "政策主题_机器人",
+      "chain": "政策主题",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "机器人空心杯电机核心",
+      "updated_at": "2026-12-04"
+    },
+    "002050": {
+      "name": "三花智控",
+      "primary_theme": "政策主题_机器人",
+      "chain": "政策主题",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "机器人执行器大票",
+      "updated_at": "2026-12-04"
+    },
+    "601689": {
+      "name": "拓普集团",
+      "primary_theme": "政策主题_机器人",
+      "chain": "政策主题",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "机器人执行器大票",
+      "updated_at": "2026-12-04"
+    },
+    "688386": {
+      "name": "泛亚微透",
+      "primary_theme": "政策主题_机器人",
+      "chain": "政策主题",
+      "role": "游资弹性",
+      "secondary_themes": [],
+      "note": "机器人轻筹码弹性票",
+      "updated_at": "2026-12-04"
+    },
+    "688027": {
+      "name": "国盾量子",
+      "primary_theme": "主题_量子计算",
+      "chain": "政策主题",
+      "role": "总龙头",
+      "secondary_themes": [],
+      "note": "量子计算与抗量子通信龙头(从通信设备拆出)",
+      "updated_at": "2026-12-04"
+    },
+    "601988": {
+      "name": "中国银行",
+      "primary_theme": "防守_国有大行",
+      "chain": "非科技防守",
+      "role": "防守首选",
+      "secondary_themes": [],
+      "note": "弱市与深熊期首选防守标的",
+      "updated_at": "2026-12-04"
+    },
+    "601398": {
+      "name": "工商银行",
+      "primary_theme": "防守_国有大行",
+      "chain": "非科技防守",
+      "role": "防守大票",
+      "secondary_themes": [],
+      "note": "国有大行防守标配",
+      "updated_at": "2026-12-04"
+    },
+    "600298": {
+      "name": "安琪酵母",
+      "primary_theme": "消费_机构弹性",
+      "chain": "传统消费",
+      "role": "机构弹性",
+      "secondary_themes": [],
+      "note": "350亿消费机构弹性票，消费行情首选但须防大盘弱市反指",
+      "updated_at": "2026-12-04"
+    },
+    "603345": {
+      "name": "安井食品",
+      "primary_theme": "消费_机构弹性",
+      "chain": "传统消费",
+      "role": "机构弹性",
+      "secondary_themes": [],
+      "note": "250亿速冻食品机构票",
+      "updated_at": "2026-12-04"
+    },
+    "603288": {
+      "name": "海天味业",
+      "primary_theme": "消费_老白马",
+      "chain": "传统消费",
+      "role": "传统白马",
+      "secondary_themes": [],
+      "note": "两千亿老白马，弹性太低不选",
+      "updated_at": "2026-12-04"
+    },
+    "603696": {
+      "name": "安记食品",
+      "primary_theme": "消费_游资避坑",
+      "chain": "传统消费",
+      "role": "游资避坑",
+      "secondary_themes": [],
+      "note": "福建本地股小盘连板游资票，波段禁碰",
+      "updated_at": "2026-12-04"
+    },
+    "603536": {
+      "name": "惠发食品",
+      "primary_theme": "消费_游资避坑",
+      "chain": "传统消费",
+      "role": "游资避坑",
+      "secondary_themes": [],
+      "note": "纯消费游资小票，极易大面",
+      "updated_at": "2026-12-04"
+    },
+    "600215": {
+      "name": "派斯林",
+      "primary_theme": "边缘避坑_冷门小票",
+      "chain": "边缘避坑",
+      "role": "边缘避坑",
+      "secondary_themes": [],
+      "note": "三字冷门小票，缺乏市场接盘共识，打分扣分",
+      "updated_at": "2026-12-04"
+    },
+    "603228": {
+      "name": "景旺电子",
+      "primary_theme": "海外链_PCB",
+      "chain": "海外链",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "纯正PCB与CCL机构票，回调加仓期稳健选择",
+      "updated_at": "2026-12-04"
+    },
+    "300903": {
+      "name": "科翔股份",
+      "primary_theme": "海外链_PCB",
+      "chain": "海外链",
+      "role": "游资弹性",
+      "secondary_themes": [],
+      "note": "偏二波弹性票，非核心大票",
+      "updated_at": "2026-12-04"
+    },
+    "301183": {
+      "name": "东田微",
+      "primary_theme": "海外链_光通信CPO",
+      "chain": "海外链",
+      "role": "游资弹性",
+      "secondary_themes": [],
+      "note": "游资加小机构图弹性的二三段票，常跟阿莱德同步，一波两波空间有限",
+      "updated_at": "2026-12-04"
+    },
+    "301421": {
+      "name": "波长光电",
+      "primary_theme": "边缘避坑_冷门小票",
+      "chain": "边缘避坑",
+      "role": "边缘避坑",
+      "secondary_themes": [],
+      "note": "50亿小市值边缘光学票，主升期不选",
+      "updated_at": "2026-12-04"
+    },
+    "002340": {
+      "name": "格林美",
+      "primary_theme": "电池_核心",
+      "chain": "新能源电池",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "电池里卖方推过的相对不错标的，但非主线不抢大戏",
+      "updated_at": "2026-12-04"
+    },
+    "000725": {
+      "name": "京东方A",
+      "primary_theme": "面板玻璃基板",
+      "chain": "电子显示",
+      "role": "总龙头",
+      "secondary_themes": [],
+      "note": "玻璃基板与Corning合作炒作龙一，但板块易冲高回落",
+      "updated_at": "2026-12-04"
+    },
+    "000100": {
+      "name": "TCL科技",
+      "primary_theme": "面板玻璃基板",
+      "chain": "电子显示",
+      "role": "跟风大票",
+      "secondary_themes": [],
+      "note": "跟京东方A走的面板龙二",
+      "updated_at": "2026-12-04"
+    },
+    "603175": {
+      "name": "超颖电子",
+      "primary_theme": "海外链_PCB",
+      "chain": "海外链",
+      "role": "游资弹性",
+      "secondary_themes": [],
+      "note": "名字特殊且市值小的纯游资PCB票，主升亢奋期不碰",
+      "updated_at": "2026-12-04"
+    },
+    "300170": {
+      "name": "汉得信息",
+      "primary_theme": "软件_游资弹性",
+      "chain": "弱市游资",
+      "role": "游资弹性",
+      "secondary_themes": [],
+      "note": "看着市值大其实仍是知名软件游资票，牛市主升不靠它，弱市切游资才看",
+      "updated_at": "2026-12-04"
+    },
+    "600756": {
+      "name": "浪潮软件",
+      "primary_theme": "软件_游资弹性",
+      "chain": "弱市游资",
+      "role": "游资弹性",
+      "secondary_themes": [],
+      "note": "知名软件游资票",
+      "updated_at": "2026-12-04"
+    },
+    "601985": {
+      "name": "中国核电",
+      "primary_theme": "传统电力_低波避坑",
+      "chain": "传统公用",
+      "role": "传统老白马",
+      "secondary_themes": [],
+      "note": "极低换手(0.5%)老白马，不当防守也不当进攻",
+      "updated_at": "2026-12-04"
+    },
+    "600795": {
+      "name": "国电电力",
+      "primary_theme": "传统电力_低波避坑",
+      "chain": "传统公用",
+      "role": "传统老白马",
+      "secondary_themes": [],
+      "note": "传统火电大票，非绿电/算力供电主线，不买",
+      "updated_at": "2026-12-04"
+    },
+    "600900": {
+      "name": "长江电力",
+      "primary_theme": "传统电力_低波避坑",
+      "chain": "传统公用",
+      "role": "传统老白马",
+      "secondary_themes": [],
+      "note": "七千亿极低波动水电，不买",
+      "updated_at": "2026-12-04"
+    },
+    "601991": {
+      "name": "大唐发电",
+      "primary_theme": "电力_绿电游资",
+      "chain": "政策主题",
+      "role": "游资弹性",
+      "secondary_themes": [],
+      "note": "绿电游资活跃票，政策一波流轮动",
+      "updated_at": "2026-12-04"
+    },
+    "603259": {
+      "name": "药明康德",
+      "primary_theme": "医药_创新药CXO核心",
+      "chain": "非科技进攻",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "弱市科技回撤期逆势走强的医药大机构核心",
+      "updated_at": "2026-12-04"
+    },
+    "688630": {
+      "name": "芯碁微装",
+      "primary_theme": "海外链_PCB设备",
+      "chain": "海外链",
+      "role": "轻筹码核心",
+      "secondary_themes": [
+        "国内链_半导体设备"
+      ],
+      "note": "激光直写LDI光刻设备，兼跨PCB设备与泛半导体先进封装光刻，Top50主动公募翻倍加仓",
+      "updated_at": "2026-12-04"
+    },
+    "688627": {
+      "name": "精智达",
+      "primary_theme": "国内链_半导体设备",
+      "chain": "国内链",
+      "role": "轻筹码核心",
+      "secondary_themes": [
+        "双向联动_存储芯片"
+      ],
+      "note": "国产存储芯片HBM/DRAM测试设备核心(修正申万通用设备错类)",
+      "updated_at": "2026-12-04"
+    },
+    "301377": {
+      "name": "鼎泰高科",
+      "primary_theme": "海外链_PCB设备",
+      "chain": "海外链",
+      "role": "轻筹码核心",
+      "secondary_themes": [],
+      "note": "AI PCB微钻针核心耗材龙头(修正申万通用设备错类)",
+      "updated_at": "2026-12-04"
+    },
+    "301200": {
+      "name": "大族数控",
+      "primary_theme": "海外链_PCB设备",
+      "chain": "海外链",
+      "role": "核心大票",
+      "secondary_themes": [],
+      "note": "PCB钻孔设备大票核心",
+      "updated_at": "2026-12-04"
+    }
+  }
+}

@@ -118,6 +118,57 @@ def _apply_live_buy_rst_meta(slot, rst):
         slot["chase_used"] = True
 
 
+def _restore_pre_bury_slot_on_adopt(slot, code, rst, tk=None, is_basket=False):
+    """重启接管09:26预埋在途买单时恢复 pre_buried/open_ref_px/max_chase_pct/limit_px, 防止09:30:03双保险B静默失效"""
+    if (not BUY_OPEN_PRE_BURY) or rst.get("live_is_chase") or rst.get("has_chase_tag") or slot.get("chase_mode"):
+        return
+    if (not is_basket) and BUY_MODE != "OPEN_DIRECT":
+        return
+    if is_basket and BUY_MODE != "BASKET":
+        return
+    if not rst.get("live_pre_0930"):
+        return
+    slot["pre_buried"] = True
+    if slot["max_chase_pct"] <= 0.0:
+        slot["max_chase_pct"] = _safe_nonneg_float(
+            BUY_BASKET_MAX_CHASE_PCT if is_basket else BUY_OPEN_MAX_CHASE_PCT, 0.0
+        )
+    if slot["open_ref_px"] <= 0.0:
+        if is_basket:
+            open_ref_b, zt_b = _resolve_basket_buy_ref(code)
+            if open_ref_b <= 0.0 and isinstance(tk, dict):
+                open_ref_b = _safe_pos_float(tk.get("open"), 0.0) or _safe_pos_float(tk.get("lastPrice"), 0.0)
+            if open_ref_b > 0.0:
+                slot["open_ref_px"] = open_ref_b
+            if slot["limit_px"] <= 0.0 and zt_b > 0.0:
+                slot["limit_px"] = zt_b
+        else:
+            open_ref_s = _safe_pos_float(BUY_OPEN_REF_PX, 0.0)
+            if open_ref_s <= 0.0 and isinstance(tk, dict):
+                open_ref_s = _safe_pos_float(tk.get("open"), 0.0) or _safe_pos_float(tk.get("lastPrice"), 0.0)
+            if open_ref_s > 0.0:
+                slot["open_ref_px"] = open_ref_s
+            if slot["limit_px"] <= 0.0 and _safe_pos_float(BUY_LIMIT_PX, 0.0) > 0.0:
+                slot["limit_px"] = _safe_pos_float(BUY_LIMIT_PX, 0.0)
+    if slot["limit_px"] <= 0.0 and isinstance(tk, dict):
+        slot["limit_px"] = _resolve_eff_zt_cap(code, 0.0, tk)
+
+
+def _can_chase_cancel_rem_lot(stock_code, slot):
+    """部成55剩余未成股数不足最小买入单位(科创板200股/主板创业板100股)时, 禁止撤单重发避免尾单卡死"""
+    rst_ch = _inspect_buy_restart_state(stock_code, BUY_TAG)
+    if not rst_ch["ok"]:
+        return False
+    min_lot = 200 if _is_star_market(stock_code) else 100
+    rem_sh = int(rst_ch.get("live_rem_sh", 0))
+    if 0 < rem_sh < min_lot:
+        slot["chase_used"] = True
+        _log("SKIP 撤单补追 {0}: 在途未成余量{1}股不足最小买入单位({2}股), 保留原单防止尾单卡死".format(
+            stock_code, rem_sh, min_lot))
+        return False
+    return True
+
+
 def _apply_basket_live_chase_from_rst(slot, rst, prior_sh):
     if rst["live_is_chase"]:
         slot["chase_used"] = True
@@ -306,6 +357,8 @@ def _check_buy_slot_health(ContextInfo, slot, stock_code, hhmmss, cancel_hhmm, t
 
     if (not fast_filled_ok) and (sent_elapsed_s < 2):
         return
+    if not _is_account_online(ContextInfo):
+        return
 
     has_live, ord_ok = _has_order_with_statuses_safe(stock_code, BUY_TAG, _ACTIVE_OR_UNKNOWN_STATUSES)
     tot_new, _, pos_ok = _get_pos_volumes_safe(stock_code)
@@ -314,12 +367,16 @@ def _check_buy_slot_health(ContextInfo, slot, stock_code, hhmmss, cancel_hhmm, t
     if has_live:
         if slot["pre_buried"] and (not slot["chase_used"]) and hhmmss >= 93003 and hhmmss < 145700 and isinstance(tk, dict):
             open_ref = slot["open_ref_px"]
+            if open_ref <= 0.0:
+                open_ref = _safe_pos_float(tk.get("open"), 0.0)
+                if open_ref > 0.0:
+                    slot["open_ref_px"] = open_ref
             max_ok = _round2(open_ref * (1.0 + slot["max_chase_pct"] / 100.0)) if open_ref > 0.0 else 0.0
             ask1 = _first_pos(tk.get("askPrice"), 0.0)
             eff_ask = ask1 if ask1 > 0.0 else _safe_pos_float(tk.get("lastPrice"), 0.0)
             if slot["pre_bury_px"] > 0.0 and max_ok > slot["pre_bury_px"] and eff_ask > slot["pre_bury_px"] + 0.005 and eff_ask <= max_ok:
                 has_can, ok_can = _has_order_with_statuses_safe(stock_code, BUY_TAG, _CANCELABLE_STATUSES)
-                if ok_can and has_can:
+                if ok_can and has_can and _can_chase_cancel_rem_lot(stock_code, slot):
                     _trigger_buy_chase_cancel(
                         ContextInfo, slot, stock_code, now_tsec,
                         "触发09:30双保险B! {0} 开盘冲超预埋价({1:.2f}>{2:.2f}, 仍在容忍上限{3:.2f}内), 撤未成单后按实时盘口补追".format(
@@ -333,7 +390,7 @@ def _check_buy_slot_health(ContextInfo, slot, stock_code, hhmmss, cancel_hhmm, t
             lim_ok = (eff_cap <= 0.0) or (ask1 <= _round2(eff_cap) + 1e-6)
             if BUY_TRIGGER_PX > 0.0 and last_px >= BUY_TRIGGER_PX and sent_lim > 0.0 and ask1 > sent_lim + 0.005 and lim_ok and (not _is_sealed_zt(tk, eff_cap)):
                 has_can_bk, ok_can_bk = _has_order_with_statuses_safe(stock_code, BUY_TAG, (50, 55))
-                if ok_can_bk and has_can_bk:
+                if ok_can_bk and has_can_bk and _can_chase_cancel_rem_lot(stock_code, slot):
                     _trigger_buy_chase_cancel(
                         ContextInfo, slot, stock_code, now_tsec,
                         "触发突破防穿价单次补追! {0} last={1:.2f}>={2:.2f}, ask1={3:.2f}>原限价{4:.2f}, 撤未成单后按+2%笼子补追".format(
@@ -569,16 +626,24 @@ def _try_cancel_timeout_buy(ContextInfo, slot, code, cancel_hhmm, hhmmss, label)
     if (not ord_ok) or (not ord_ok_u):
         return False
     if has_live_b:
-        c = _cancel_orders(ContextInfo, code, BUY_TAG)
-        if c <= 0:
-            return False
-        _log("已过截止时间 {0} 触发{1}买单超时撤单({2}笔): {3}".format(cancel_hhmm, label, c, code))
-        if has_unk_b:
-            _log("WARN {0}过截止时间 {1} 遇未知状态255委托, 暂缓放弃等待柜台明确状态: {2}".format(label, cancel_hhmm, code))
+        now_tsec = _trading_now_sec()
+        last_tc = int(slot.get("timeout_cancel_ts", 0))
+        if last_tc == 0 or _elapsed_sec_safe(slot, "timeout_cancel_ts", now_tsec) >= 2:
+            c = _cancel_orders(ContextInfo, code, BUY_TAG)
+            if c <= 0:
+                return False
+            slot["timeout_cancel_ts"] = now_tsec
+            _log("已过截止时间 {0} 触发{1}买单超时撤单({2}笔): {3}".format(cancel_hhmm, label, c, code))
+        still_live_b, ok_sl_b = _has_order_with_statuses_safe(code, BUY_TAG, _ACTIVE_OR_UNKNOWN_STATUSES)
+        if (not ok_sl_b) or still_live_b:
+            if has_unk_b:
+                _log("WARN {0}过截止时间 {1} 遇未知状态255委托, 暂缓放弃等待柜台明确状态: {2}".format(label, cancel_hhmm, code))
             return False
     elif has_unk_b:
         _log("WARN {0}过截止时间 {1} 遇未知状态255委托, 暂缓放弃等待柜台明确状态: {2}".format(label, cancel_hhmm, code))
         return False
+    elif int(slot.get("timeout_cancel_ts", 0)) > 0:
+        _log("{0}超时撤单已确认离开在途态({1}): {2}".format(label, cancel_hhmm, code))
     else:
         _log("{0}已过截止时间 {1}, 自动放弃未触发买单 {2}".format(label, cancel_hhmm, code))
     _finalize_buy_slot_stop(slot, "canceled", stock_code=code)
@@ -673,6 +738,7 @@ def _check_buy_single(ContextInfo, hhmmss, cancel_hhmm):
                     if BUY_FIXED_SHARES > 0:
                         rem_f = max(0, int(BUY_FIXED_SHARES) - prior_sh)
                         slot["chase_rem_fixed"] = min(rem_f, sh_m) if (swap_cfg_active and sh_m > 0) else rem_f
+                _restore_pre_bury_slot_on_adopt(slot, BUY_CODE, rst, tk=tk_buy, is_basket=False)
                 if slot["committed_cash"] <= 0.0:
                     slot["committed_cash"] = prior_amt + live_p_amt + cm
                     slot["committed_cash_gross"] = prior_amt + live_p_amt + rst["live_rem_gross"]
@@ -1044,6 +1110,7 @@ def _check_buy_basket(ContextInfo, hhmmss, cancel_hhmm):
                         slot["pre_filled_amt"] = pf_tot_b
                         slot["pre_filled_reconciled"] = 0.0
                     _apply_basket_live_chase_from_rst(slot, rst, rst["prior_sh"])
+                    _restore_pre_bury_slot_on_adopt(slot, code, rst, tk=_get_tick_dict(ticks, code), is_basket=True)
                 else:
                     if slot["committed_cash"] <= 0.0:
                         slot["committed_cash"] = _inspect_live_buy_commit_cash(code, BUY_TAG)
@@ -1564,6 +1631,7 @@ def _check_buy_basket_rolling(ContextInfo, codes, ticks, hhmmss, fully_cleared, 
                     sl["committed_cash"] = p_amt + rst["live_partial_amt"] + rst["live_rem_commit"]
                     sl["committed_cash_gross"] = p_amt + rst["live_partial_amt"] + rst["live_rem_gross"]
                 _apply_basket_live_chase_from_rst(sl, rst, p_sh)
+                _restore_pre_bury_slot_on_adopt(sl, code, rst, tk=_get_tick_dict(ticks, code), is_basket=True)
             elif (not sl["chase_mode"]) and (not sl["swap_in_progress"]) and has_any_b:
                 rst = _inspect_buy_restart_state(code, BUY_TAG)
                 if not rst["ok"]:

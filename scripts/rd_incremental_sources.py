@@ -11,6 +11,7 @@ ROOT = "/Users/huaichuaibeimeng/claude-projects"
 SIM_DIR = f"{ROOT}/sim-portfolio"
 DATA_DIR = f"{SIM_DIR}/data"
 IDX_PATH = f"{SIM_DIR}/backtests_astock/sandbox_lab/index_klines_5y_cache.json"
+RD049_IDX_PATH = f"{DATA_DIR}/rd049_index_kline_cache.json"
 LHB_DIR = f"{SIM_DIR}/backtest/2026-10-20-lhasa"
 KPL_V2_PATH = f"{ROOT}/news-dashboard/output/kpl_plates_v2.jsonl"
 KPL_MERGED_PATH = f"{DATA_DIR}/kpl_plates_2018_2026_merged.jsonl"
@@ -49,7 +50,39 @@ def sync_index_klines_cache(latest_dt: str) -> dict:
     tmp = IDX_PATH + ".tmp"
     json.dump(cache, open(tmp, "w", encoding="utf-8"), ensure_ascii=False)
     os.replace(tmp, IDX_PATH)
-    return {k: max(v.keys()) for k, v in cache.items() if v}
+    # 同步刷新 S4.2 海外链滤网依赖的 rd049_index_kline_cache.json (sh000852/sz399303/sh000300)
+    rd049 = json.load(open(RD049_IDX_PATH, "r", encoding="utf-8")) if os.path.exists(RD049_IDX_PATH) else {}
+    for sym in ("sz399303", "sh000300", "sh000852"):
+        mp = rd049.get(sym, {})
+        if sym in cache:
+            mp.update(cache[sym])
+        else:
+            url = f"https://quotes.sina.cn/cn/api/jsonp_v2.php/var/CN_MarketDataService.getKLineData?symbol={sym}&scale=240&ma=no&datalen=60"
+            try:
+                txt = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=6).read().decode("utf-8", "ignore")
+                i, j = txt.find("["), txt.rfind("]")
+                if i >= 0 and j > i:
+                    for r in json.loads(txt[i:j + 1]):
+                        mp[str(r["day"])[:10]] = float(r["close"])
+            except Exception as e:
+                print(f"[WARN] sina rd049 kline {sym}: {e}", file=sys.stderr)
+            if latest_dt not in mp:
+                try:
+                    raw = urllib.request.urlopen(urllib.request.Request(f"http://qt.gtimg.cn/q={sym}", headers=UA), timeout=5).read().decode("gbk", "ignore")
+                    f = raw.split("~")
+                    if len(f) > 30 and float(f[3] or 0) > 0:
+                        q_dt = f"{f[30][:4]}-{f[30][4:6]}-{f[30][6:8]}" if len(f[30]) >= 8 else latest_dt
+                        mp[q_dt] = float(f[3])
+                except Exception as e:
+                    print(f"[WARN] tencent rd049 fallback {sym}: {e}", file=sys.stderr)
+        rd049[sym] = dict(sorted(mp.items()))
+    tmp049 = RD049_IDX_PATH + ".tmp"
+    json.dump(rd049, open(tmp049, "w", encoding="utf-8"), ensure_ascii=False)
+    os.replace(tmp049, RD049_IDX_PATH)
+    out = {k: max(v.keys()) for k, v in cache.items() if v}
+    if rd049.get("sh000852"):
+        out["sh000852"] = max(rd049["sh000852"].keys())
+    return out
 
 def sync_lhb_parquets(latest_dt: str) -> dict:
     sess = requests.Session(); sess.trust_env = False

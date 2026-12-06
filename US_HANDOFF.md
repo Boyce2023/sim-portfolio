@@ -24,11 +24,12 @@
    - 慢账准则：`/Users/huaichuaibeimeng/claude-projects/sim-portfolio/strategy_us.md`
    - 证伪条件配置：`/Users/huaichuaibeimeng/claude-projects/sim-portfolio/config/us_thesis_invalidation.json`
    - 清单游标：`/Users/huaichuaibeimeng/claude-projects/sim-portfolio/CURRENT_MANIFEST.md`
+   - Buwen 美股活认知与选股边界字典：`memory/buwen_us_stock_brain.md`（永久排除 FIX/EME 人力外包施工、纯创新药、SPGI 等利率周期票；后续重点看 VRT/GEV 设备；看好黄金重仓；记录 NTRA/LNG 认知锚点）。
    - 模型锁定：主会话与 `workflows/judge-refresh.js` 锁定 `gemini-4-neon-high`，后台子任务走 `claude-headless`（`gemini-4-hydrogen-medium` 或 `high`，禁用 `low`）。
 2. **飞书知识库与真财报防伪底表**：
    - 《2026Q3 财报》空间：`space_id = "7614873368775544429"`（评任何美股个股前必先核查该空间既有季报与电话会底册，遵循 `LLY` 八段平铺格式、每表 `<=5` 列、零折叠框）。
    - 《选股与策略》空间（`space_id = "7681220535547743183"`）下《真财报防伪体检与去水分名单》：`node_token = "Hadcw8LVpiaU6TkThSVchIcTn8b"`，对应本地现役底表 `/Users/huaichuaibeimeng/claude-projects/output/pick_30y_overhaul_20261111/clean_121_true_financials_audit_20261113.csv`。
    - 估值与防伪硬门（`D8` 加 11-13 中游防假营收检查）：唯一允许使用标明 `G1` 至 `G4` 硬出处的 `PEG`（严禁单用 `Fwd PE` 或引卖方一致预期）；必须同步核验毛利或营业利润同比增速（`>=10%`，防 `EPD`/`OKE` 商品过路费假营收）及稀释总股本同比增速（`<=5%`，防增发摊薄）。
 3. **跨席对接契约（2026年11月16日七席宪章定版）**：
-   - **`pick` 至 `us`**：默认只看 `PIT（点时点）` 正式榜 `output/us_quant_value_scorecard_30y_20261115/v20_final_production/v21_05b_formal_board_pure_pit.csv`（按 `overfit_audit_pick_astock_20261116.md` 审计结论，`K10` 已淘汰、`K5` 未过 `HLZ t>=3` 与 `DSR>=95%` 仅作候选参考，入池前必过 `us` 独立 `D8` 与 `clean_121` 真财报防伪验算），禁直读 `xbrl_master_enriched` 静态估值列做回测，禁推黑名单（`MU/SNDK/WDC/GLW/SMR/OKLO/CCJ/CRWV/IREN/NBIS/IBKR`）。
+   - **`pick` 至 `us`**：默认只看 `PIT（点时点）` 正式榜 `output/us_quant_value_scorecard_30y_20261115/v20_final_production/v21_05b_formal_board_pure_pit.csv`（按 `overfit_audit_pick_astock_20261116.md` 审计结论，`K10` 已淘汰、`K5` 未过 `HLZ t>=3` 与 `DSR>=95%` 仅作候选参考，入池前必过 `us` 独立 `D8` 与 `clean_121` 真财报防伪验算），禁直读 `xbrl_master_enriched` 静态估值列做回测，禁推黑名单（`MU/SNDK/WDC/GLW/SMR/OKLO/CCJ/CRWV/IREN/NBIS/IBKR/FIX/EME/SPGI`）。
    - **`research` 至 `us`（`T19` 三行决策卡）**：接卡后在下一复核日对照当前 11 只持仓，给出「买或不买，若买建议换出哪只已兑现或低性价比持仓供 Buwen 拍板」的二元裁决并追加保存至 `sim-portfolio/data/t19_verdicts.jsonl`，禁写「继续观察」或「等回调」。

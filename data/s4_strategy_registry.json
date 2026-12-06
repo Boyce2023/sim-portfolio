@@ -1,0 +1,25 @@
+{
+  "schema": "s4_strategy_independence_registry_v1",
+  "version": "S4.2",
+  "updated_at": "2026-12-04",
+  "rule": "合体仅限实盘顺位与名义称呼；每条子策略必须独立研发、独立调参、独立打分、独立卖点、独立输出DEV与OOS回测，严禁拿单一因子或权重一刀切混测多条策略。",
+  "strategies": [
+    {"id": "s_5ban", "name": "独立五板", "display_group": "阶段性双核·连板梯队", "tier": 0, "independent_module": "dual_core_temp_radar.py", "param_namespace": "duli_5b", "exit_tree": "duli_5b_95pct", "allow_shared_tuning": false},
+    {"id": "s_duli_20cm", "name": "独立20cm", "display_group": "阶段性双核·20cm", "tier": 0, "independent_module": "dual_core_temp_radar.py", "param_namespace": "duli_20cm", "exit_tree": "duli_20cm_v1", "allow_shared_tuning": false},
+    {"id": "s_3to4", "name": "三进四", "display_group": "连板梯队", "tier": 1, "independent_module": "fast_v22_shadow_today.py", "param_namespace": "3to4_v232", "exit_tree": "3to4_vwap_1345", "allow_shared_tuning": false},
+    {"id": "s_high", "name": "高标首阴", "display_group": "高标首阴", "tier": 1, "independent_module": "fast_v22_shadow_today.py", "param_namespace": "high_v51", "exit_tree": "high_93buf", "allow_shared_tuning": false},
+    {"id": "s_2to3", "name": "二进三", "display_group": "连板梯队", "tier": 1, "independent_module": "fast_v22_shadow_today.py", "param_namespace": "2to3_v232", "exit_tree": "2to3_vwap_1345", "allow_shared_tuning": false},
+    {"id": "s_4to5", "name": "四进五", "display_group": "连板梯队", "tier": 1, "independent_module": "fast_4to5_today.py", "param_namespace": "4to5_sj114", "exit_tree": "e4_dtdefer", "allow_shared_tuning": false},
+    {"id": "s_1to2", "name": "一进二", "display_group": "连板梯队", "tier": 1, "independent_module": "fast_v22_shadow_today.py", "param_namespace": "1to2_v232", "exit_tree": "1to2_v232", "allow_shared_tuning": false},
+    {"id": "s_fangong", "name": "反攻", "display_group": "反攻", "tier": 2, "independent_module": "fast_fangong_today.py", "param_namespace": "fangong_m4", "exit_tree": "fangong_5d_yield", "allow_shared_tuning": false},
+    {"id": "s_20cm_l4_v11", "name": "20cm深水V1.1", "display_group": "20cm让路", "tier": 3, "independent_module": "fast_20cm_ranglu_today.py", "param_namespace": "20cm_l4_v11", "exit_tree": "v11_4branch_keepzt_yield", "allow_shared_tuning": false},
+    {"id": "s_20cm_l2_inst", "name": "20cm早盘真公募", "display_group": "20cm让路", "tier": 3, "independent_module": "fast_20cm_ranglu_today.py", "param_namespace": "20cm_l2_inst", "exit_tree": "t1_keepzt_yield", "allow_shared_tuning": false},
+    {"id": "s_20cm_l1_lowopen", "name": "20cm早盘低开", "display_group": "20cm让路", "tier": 3, "independent_module": "fast_20cm_ranglu_today.py", "param_namespace": "20cm_l1_lowopen", "exit_tree": "t1_keepzt_yield", "allow_shared_tuning": false}
+  ],
+  "retired_strategies": ["s_pry", "s_fund", "s_20cm_deepopen"],
+  "yield_0925_policy": {
+    "yielding_ids": ["s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen"],
+    "priority_buyers": ["s_5ban", "s_duli_20cm", "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong"],
+    "keep_condition": "prev_close_zt_20cm (prev_ret >= 19.5%)"
+  }
+}

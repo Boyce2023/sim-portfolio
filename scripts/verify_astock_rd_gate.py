@@ -862,6 +862,49 @@ def _check_dir_v2_legacy(target: Path, mode: str) -> int:
     return 0
 
 
+
+
+def _check_multi_strategy_independence(target: Path, sj_path: Path, sj_obj: Any, fails: list[str]) -> None:
+    """Enforce per-strategy DEV+OOS breakdown on multi-strategy R&D dirs via strategy_independence_guard."""
+    if not isinstance(sj_obj, dict):
+        return
+    multi_flag = bool(sj_obj.get("multi_strategy") or sj_obj.get("is_multi_strategy"))
+    expected_ids: list[str] | None = None
+    for k in ("strategies", "sub_strategies", "strategy_ids", "legs", "sleeves"):
+        val = sj_obj.get(k)
+        if isinstance(val, (list, dict)) and len(val) >= 2:
+            multi_flag = True
+            if isinstance(val, list) and all(isinstance(x, str) and x.strip() for x in val):
+                expected_ids = [x.strip() for x in val]
+            elif isinstance(val, dict):
+                expected_ids = [str(x).strip() for x in val.keys()]
+            break
+    if any(k in sj_obj for k in ("per_strategy_metrics", "per_leg_metrics", "gate_v3_sleeves")):
+        multi_flag = True
+    trades_csv = target / "trades_best.csv"
+    if (not multi_flag) and trades_csv.exists():
+        try:
+            t_df = pd.read_csv(trades_csv)
+            for col in ("strategy", "leg"):
+                if col in t_df.columns:
+                    uniq = [str(x).strip() for x in t_df[col].dropna().unique() if str(x).strip()]
+                    if len(uniq) >= 2:
+                        multi_flag = True
+                        break
+        except Exception:
+            pass
+    if not multi_flag:
+        return
+    scripts_dir = Path(__file__).resolve().parent
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+    from strategy_independence_guard import verify_backtest_per_strategy_audit
+    ok_ind, errs_ind = verify_backtest_per_strategy_audit(sj_path, expected_ids=expected_ids)
+    if not ok_ind:
+        for e in errs_ind:
+            fails.append(f"G_INDEPENDENCE {e}")
+
+
 def _check_dir_v3(target: Path, track: str) -> int:
     fails: list[str] = []
     warns: list[str] = []
@@ -892,6 +935,7 @@ def _check_dir_v3(target: Path, track: str) -> int:
     v3_summary = ""
     if sj_parsed:
         missing_v3_keys, v3_summary = _check_gate_v3(sj_obj, track=track, fails=fails, warns=warns)
+        _check_multi_strategy_independence(target, sj_path, sj_obj, fails)
     else:
         fails.append("G2_V3-G10 summary.json 缺失或不可解析，无法通过 V3.0 极简防过拟合门禁")
         missing_v3_keys = ["gate_v3"]
