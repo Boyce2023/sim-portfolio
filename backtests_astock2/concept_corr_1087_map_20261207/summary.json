@@ -1,0 +1,1018 @@
+{
+  "study_disclaimer": "STATIC_SNAPSHOT_20261127_ATLAS_ONLY_NO_5Y_BACKTEST",
+  "windows": {
+    "5y": [
+      "2021-12-01",
+      "2026-12-04",
+      1215
+    ],
+    "2y": [
+      "2024-12-01",
+      "2026-12-04",
+      488
+    ]
+  },
+  "board_audit": {
+    "raw_em_boards_total": 1087,
+    "after_admin_regional_index_filter": 906,
+    "curated_em_nodes_kept": 83,
+    "custom_subchain_nodes_kept": 9,
+    "total_curated_nodes": 92
+  },
+  "pcb_chain_pairs": [
+    {
+      "node_a": "印制电路板",
+      "node_b": "PCB",
+      "jaccard_pct": 22.22,
+      "overlap_min_pct": 100.0,
+      "corr_1d_2y": 0.9111,
+      "corr_1d_5y": 0.8806,
+      "corr_5d_2y": 0.9098,
+      "co_surge_b_gt1_2y_pct": 88.2,
+      "co_crash_b_lt1_2y_pct": 81.1,
+      "lead_asym_1d_2y": 0.0643,
+      "lead_asym_5d_2y": 0.0796
+    },
+    {
+      "node_a": "印制电路板",
+      "node_b": "链_覆铜板(CCL)",
+      "jaccard_pct": 20.41,
+      "overlap_min_pct": 76.92,
+      "corr_1d_2y": 0.8954,
+      "corr_1d_5y": 0.8777,
+      "corr_5d_2y": 0.876,
+      "co_surge_b_gt1_2y_pct": 95.1,
+      "co_crash_b_lt1_2y_pct": 95.9,
+      "lead_asym_1d_2y": 0.0594,
+      "lead_asym_5d_2y": -0.009
+    },
+    {
+      "node_a": "印制电路板",
+      "node_b": "链_电子布与玻纤",
+      "jaccard_pct": 0.0,
+      "overlap_min_pct": 0.0,
+      "corr_1d_2y": 0.6482,
+      "corr_1d_5y": 0.4973,
+      "corr_5d_2y": 0.6697,
+      "co_surge_b_gt1_2y_pct": 64.7,
+      "co_crash_b_lt1_2y_pct": 68.9,
+      "lead_asym_1d_2y": 0.0507,
+      "lead_asym_5d_2y": -0.0147
+    },
+    {
+      "node_a": "印制电路板",
+      "node_b": "链_PCB铜箔",
+      "jaccard_pct": 5.26,
+      "overlap_min_pct": 21.43,
+      "corr_1d_2y": 0.7934,
+      "corr_1d_5y": 0.6804,
+      "corr_5d_2y": 0.7879,
+      "co_surge_b_gt1_2y_pct": 76.5,
+      "co_crash_b_lt1_2y_pct": 85.1,
+      "lead_asym_1d_2y": 0.0508,
+      "lead_asym_5d_2y": -0.042
+    },
+    {
+      "node_a": "印制电路板",
+      "node_b": "链_PCB设备",
+      "jaccard_pct": 0.0,
+      "overlap_min_pct": 0.0,
+      "corr_1d_2y": 0.6977,
+      "corr_1d_5y": 0.5553,
+      "corr_5d_2y": 0.7086,
+      "co_surge_b_gt1_2y_pct": 68.6,
+      "co_crash_b_lt1_2y_pct": 73.0,
+      "lead_asym_1d_2y": 0.0597,
+      "lead_asym_5d_2y": 0.1378
+    },
+    {
+      "node_a": "PCB",
+      "node_b": "链_覆铜板(CCL)",
+      "jaccard_pct": 5.77,
+      "overlap_min_pct": 92.31,
+      "corr_1d_2y": 0.8826,
+      "corr_1d_5y": 0.844,
+      "corr_5d_2y": 0.8904,
+      "co_surge_b_gt1_2y_pct": 100.0,
+      "co_crash_b_lt1_2y_pct": 93.8,
+      "lead_asym_1d_2y": 0.0121,
+      "lead_asym_5d_2y": -0.0937
+    },
+    {
+      "node_a": "PCB",
+      "node_b": "链_电子布与玻纤",
+      "jaccard_pct": 4.29,
+      "overlap_min_pct": 75.0,
+      "corr_1d_2y": 0.7542,
+      "corr_1d_5y": 0.6439,
+      "corr_5d_2y": 0.7871,
+      "co_surge_b_gt1_2y_pct": 90.2,
+      "co_crash_b_lt1_2y_pct": 96.9,
+      "lead_asym_1d_2y": 0.0209,
+      "lead_asym_5d_2y": -0.0595
+    },
+    {
+      "node_a": "PCB",
+      "node_b": "链_PCB铜箔",
+      "jaccard_pct": 6.25,
+      "overlap_min_pct": 92.86,
+      "corr_1d_2y": 0.8549,
+      "corr_1d_5y": 0.7936,
+      "corr_5d_2y": 0.8701,
+      "co_surge_b_gt1_2y_pct": 92.7,
+      "co_crash_b_lt1_2y_pct": 100.0,
+      "lead_asym_1d_2y": -0.0023,
+      "lead_asym_5d_2y": -0.1322
+    },
+    {
+      "node_a": "PCB",
+      "node_b": "链_PCB设备",
+      "jaccard_pct": 5.74,
+      "overlap_min_pct": 85.71,
+      "corr_1d_2y": 0.827,
+      "corr_1d_5y": 0.7539,
+      "corr_5d_2y": 0.8375,
+      "co_surge_b_gt1_2y_pct": 95.1,
+      "co_crash_b_lt1_2y_pct": 96.9,
+      "lead_asym_1d_2y": 0.0066,
+      "lead_asym_5d_2y": 0.1051
+    },
+    {
+      "node_a": "链_覆铜板(CCL)",
+      "node_b": "链_电子布与玻纤",
+      "jaccard_pct": 0.0,
+      "overlap_min_pct": 0.0,
+      "corr_1d_2y": 0.7151,
+      "corr_1d_5y": 0.5723,
+      "corr_5d_2y": 0.7618,
+      "co_surge_b_gt1_2y_pct": 68.3,
+      "co_crash_b_lt1_2y_pct": 70.1,
+      "lead_asym_1d_2y": -0.0023,
+      "lead_asym_5d_2y": 0.0811
+    },
+    {
+      "node_a": "链_覆铜板(CCL)",
+      "node_b": "链_PCB铜箔",
+      "jaccard_pct": 12.5,
+      "overlap_min_pct": 23.08,
+      "corr_1d_2y": 0.8538,
+      "corr_1d_5y": 0.7577,
+      "corr_5d_2y": 0.8924,
+      "co_surge_b_gt1_2y_pct": 80.8,
+      "co_crash_b_lt1_2y_pct": 89.6,
+      "lead_asym_1d_2y": -0.0248,
+      "lead_asym_5d_2y": -0.026
+    },
+    {
+      "node_a": "链_覆铜板(CCL)",
+      "node_b": "链_PCB设备",
+      "jaccard_pct": 0.0,
+      "overlap_min_pct": 0.0,
+      "corr_1d_2y": 0.6761,
+      "corr_1d_5y": 0.5351,
+      "corr_5d_2y": 0.6855,
+      "co_surge_b_gt1_2y_pct": 64.4,
+      "co_crash_b_lt1_2y_pct": 62.3,
+      "lead_asym_1d_2y": -0.0044,
+      "lead_asym_5d_2y": 0.124
+    },
+    {
+      "node_a": "链_电子布与玻纤",
+      "node_b": "链_PCB铜箔",
+      "jaccard_pct": 0.0,
+      "overlap_min_pct": 0.0,
+      "corr_1d_2y": 0.6974,
+      "corr_1d_5y": 0.6044,
+      "corr_5d_2y": 0.7666,
+      "co_surge_b_gt1_2y_pct": 74.1,
+      "co_crash_b_lt1_2y_pct": 79.6,
+      "lead_asym_1d_2y": -0.0206,
+      "lead_asym_5d_2y": -0.0959
+    },
+    {
+      "node_a": "链_电子布与玻纤",
+      "node_b": "链_PCB设备",
+      "jaccard_pct": 0.0,
+      "overlap_min_pct": 0.0,
+      "corr_1d_2y": 0.5705,
+      "corr_1d_5y": 0.4394,
+      "corr_5d_2y": 0.5996,
+      "co_surge_b_gt1_2y_pct": 59.3,
+      "co_crash_b_lt1_2y_pct": 75.9,
+      "lead_asym_1d_2y": -0.0425,
+      "lead_asym_5d_2y": 0.1113
+    },
+    {
+      "node_a": "链_PCB铜箔",
+      "node_b": "链_PCB设备",
+      "jaccard_pct": 0.0,
+      "overlap_min_pct": 0.0,
+      "corr_1d_2y": 0.6618,
+      "corr_1d_5y": 0.5816,
+      "corr_5d_2y": 0.6835,
+      "co_surge_b_gt1_2y_pct": 69.0,
+      "co_crash_b_lt1_2y_pct": 70.7,
+      "lead_asym_1d_2y": 0.0173,
+      "lead_asym_5d_2y": 0.1838
+    }
+  ],
+  "top_15_intra_chain": [
+    {
+      "node_a": "CPO概念",
+      "node_b": "光通信模块",
+      "jaccard_pct": 23.9,
+      "overlap_min_pct": 46.91,
+      "corr_1d_2y": 0.9805,
+      "corr_1d_5y": 0.971,
+      "corr_5d_2y": 0.9804,
+      "co_surge_b_gt1_2y_pct": 98.5,
+      "lead_asym_1d_2y": -0.01
+    },
+    {
+      "node_a": "消费电子概念",
+      "node_b": "AI眼镜",
+      "jaccard_pct": 20.62,
+      "overlap_min_pct": 42.55,
+      "corr_1d_2y": 0.9635,
+      "corr_1d_5y": 0.9613,
+      "corr_5d_2y": 0.9632,
+      "co_surge_b_gt1_2y_pct": 100.0,
+      "lead_asym_1d_2y": -0.0066
+    },
+    {
+      "node_a": "先进封装",
+      "node_b": "存储芯片",
+      "jaccard_pct": 16.98,
+      "overlap_min_pct": 33.96,
+      "corr_1d_2y": 0.962,
+      "corr_1d_5y": 0.9527,
+      "corr_5d_2y": 0.9615,
+      "co_surge_b_gt1_2y_pct": 100.0,
+      "lead_asym_1d_2y": 0.019
+    },
+    {
+      "node_a": "AI应用",
+      "node_b": "AI智能体",
+      "jaccard_pct": 20.08,
+      "overlap_min_pct": 35.81,
+      "corr_1d_2y": 0.9542,
+      "corr_1d_5y": 0.9493,
+      "corr_5d_2y": 0.964,
+      "co_surge_b_gt1_2y_pct": 100.0,
+      "lead_asym_1d_2y": 0.0467
+    },
+    {
+      "node_a": "算力概念",
+      "node_b": "算力租赁",
+      "jaccard_pct": 39.02,
+      "overlap_min_pct": 87.29,
+      "corr_1d_2y": 0.9521,
+      "corr_1d_5y": 0.9477,
+      "corr_5d_2y": 0.9544,
+      "co_surge_b_gt1_2y_pct": 100.0,
+      "lead_asym_1d_2y": -0.0086
+    },
+    {
+      "node_a": "高带宽内存",
+      "node_b": "存储芯片",
+      "jaccard_pct": 11.92,
+      "overlap_min_pct": 66.67,
+      "corr_1d_2y": 0.9486,
+      "corr_1d_5y": 0.9307,
+      "corr_5d_2y": 0.9536,
+      "co_surge_b_gt1_2y_pct": 93.4,
+      "lead_asym_1d_2y": -0.0102
+    },
+    {
+      "node_a": "机器人执行器",
+      "node_b": "减速器",
+      "jaccard_pct": 23.0,
+      "overlap_min_pct": 58.97,
+      "corr_1d_2y": 0.9455,
+      "corr_1d_5y": 0.9253,
+      "corr_5d_2y": 0.9444,
+      "co_surge_b_gt1_2y_pct": 91.2,
+      "lead_asym_1d_2y": 0.0168
+    },
+    {
+      "node_a": "创新药",
+      "node_b": "减肥药",
+      "jaccard_pct": 14.22,
+      "overlap_min_pct": 78.05,
+      "corr_1d_2y": 0.9386,
+      "corr_1d_5y": 0.9168,
+      "corr_5d_2y": 0.9445,
+      "co_surge_b_gt1_2y_pct": 100.0,
+      "lead_asym_1d_2y": -0.0072
+    },
+    {
+      "node_a": "消费电子概念",
+      "node_b": "苹果概念",
+      "jaccard_pct": 19.42,
+      "overlap_min_pct": 44.26,
+      "corr_1d_2y": 0.9348,
+      "corr_1d_5y": 0.9277,
+      "corr_5d_2y": 0.9321,
+      "co_surge_b_gt1_2y_pct": 93.8,
+      "lead_asym_1d_2y": 0.0082
+    },
+    {
+      "node_a": "先进封装",
+      "node_b": "高带宽内存",
+      "jaccard_pct": 13.68,
+      "overlap_min_pct": 59.26,
+      "corr_1d_2y": 0.934,
+      "corr_1d_5y": 0.9192,
+      "corr_5d_2y": 0.9414,
+      "co_surge_b_gt1_2y_pct": 100.0,
+      "lead_asym_1d_2y": 0.0397
+    },
+    {
+      "node_a": "先进封装",
+      "node_b": "第三代半导体",
+      "jaccard_pct": 8.25,
+      "overlap_min_pct": 16.04,
+      "corr_1d_2y": 0.9329,
+      "corr_1d_5y": 0.9149,
+      "corr_5d_2y": 0.9504,
+      "co_surge_b_gt1_2y_pct": 91.5,
+      "lead_asym_1d_2y": 0.0356
+    },
+    {
+      "node_a": "石油石化",
+      "node_b": "油服工程",
+      "jaccard_pct": 27.08,
+      "overlap_min_pct": 100.0,
+      "corr_1d_2y": 0.9274,
+      "corr_1d_5y": 0.9175,
+      "corr_5d_2y": 0.9275,
+      "co_surge_b_gt1_2y_pct": 100.0,
+      "lead_asym_1d_2y": 0.0684
+    },
+    {
+      "node_a": "商业航天",
+      "node_b": "卫星互联网",
+      "jaccard_pct": 20.58,
+      "overlap_min_pct": 70.3,
+      "corr_1d_2y": 0.9243,
+      "corr_1d_5y": 0.8882,
+      "corr_5d_2y": 0.9209,
+      "co_surge_b_gt1_2y_pct": 100.0,
+      "lead_asym_1d_2y": 0.0673
+    },
+    {
+      "node_a": "存储芯片",
+      "node_b": "第三代半导体",
+      "jaccard_pct": 8.37,
+      "overlap_min_pct": 17.09,
+      "corr_1d_2y": 0.9212,
+      "corr_1d_5y": 0.9045,
+      "corr_5d_2y": 0.9361,
+      "co_surge_b_gt1_2y_pct": 84.9,
+      "lead_asym_1d_2y": 0.0071
+    },
+    {
+      "node_a": "银行",
+      "node_b": "红利股",
+      "jaccard_pct": 12.7,
+      "overlap_min_pct": 38.1,
+      "corr_1d_2y": 0.9191,
+      "corr_1d_5y": 0.9069,
+      "corr_5d_2y": 0.9233,
+      "co_surge_b_gt1_2y_pct": 89.7,
+      "lead_asym_1d_2y": -0.0049
+    }
+  ],
+  "top_15_cross_comove_low_overlap": [
+    {
+      "node_a": "光通信模块",
+      "node_b": "PCB",
+      "jaccard_pct": 9.86,
+      "overlap_min_pct": 25.0,
+      "corr_1d_2y": 0.9134,
+      "corr_1d_5y": 0.881,
+      "corr_5d_2y": 0.9135,
+      "lead_asym_1d_2y": -0.0029
+    },
+    {
+      "node_a": "CPO概念",
+      "node_b": "苹果概念",
+      "jaccard_pct": 9.14,
+      "overlap_min_pct": 20.99,
+      "corr_1d_2y": 0.9122,
+      "corr_1d_5y": 0.873,
+      "corr_5d_2y": 0.8998,
+      "lead_asym_1d_2y": -0.0111
+    },
+    {
+      "node_a": "光通信模块",
+      "node_b": "苹果概念",
+      "jaccard_pct": 7.69,
+      "overlap_min_pct": 14.66,
+      "corr_1d_2y": 0.9118,
+      "corr_1d_5y": 0.8713,
+      "corr_5d_2y": 0.8992,
+      "lead_asym_1d_2y": 0.0015
+    },
+    {
+      "node_a": "CPO概念",
+      "node_b": "PCB",
+      "jaccard_pct": 7.06,
+      "overlap_min_pct": 23.46,
+      "corr_1d_2y": 0.8996,
+      "corr_1d_5y": 0.8669,
+      "corr_5d_2y": 0.8932,
+      "lead_asym_1d_2y": -0.0161
+    },
+    {
+      "node_a": "消费电子概念",
+      "node_b": "传感器",
+      "jaccard_pct": 7.96,
+      "overlap_min_pct": 19.38,
+      "corr_1d_2y": 0.8836,
+      "corr_1d_5y": 0.8593,
+      "corr_5d_2y": 0.8699,
+      "lead_asym_1d_2y": -0.0019
+    },
+    {
+      "node_a": "CPO概念",
+      "node_b": "先进封装",
+      "jaccard_pct": 9.36,
+      "overlap_min_pct": 19.75,
+      "corr_1d_2y": 0.8794,
+      "corr_1d_5y": 0.8472,
+      "corr_5d_2y": 0.8677,
+      "lead_asym_1d_2y": 0.0334
+    },
+    {
+      "node_a": "液冷服务器",
+      "node_b": "苹果概念",
+      "jaccard_pct": 6.77,
+      "overlap_min_pct": 13.93,
+      "corr_1d_2y": 0.8706,
+      "corr_1d_5y": 0.8247,
+      "corr_5d_2y": 0.8736,
+      "lead_asym_1d_2y": -0.0321
+    },
+    {
+      "node_a": "光通信模块",
+      "node_b": "先进封装",
+      "jaccard_pct": 5.21,
+      "overlap_min_pct": 10.38,
+      "corr_1d_2y": 0.8705,
+      "corr_1d_5y": 0.8444,
+      "corr_5d_2y": 0.8657,
+      "lead_asym_1d_2y": 0.0462
+    },
+    {
+      "node_a": "苹果概念",
+      "node_b": "先进封装",
+      "jaccard_pct": 7.04,
+      "overlap_min_pct": 14.15,
+      "corr_1d_2y": 0.8682,
+      "corr_1d_5y": 0.8253,
+      "corr_5d_2y": 0.8711,
+      "lead_asym_1d_2y": 0.0314
+    },
+    {
+      "node_a": "PCB",
+      "node_b": "先进封装",
+      "jaccard_pct": 7.56,
+      "overlap_min_pct": 20.75,
+      "corr_1d_2y": 0.8674,
+      "corr_1d_5y": 0.8361,
+      "corr_5d_2y": 0.8843,
+      "lead_asym_1d_2y": 0.0447
+    },
+    {
+      "node_a": "CPO概念",
+      "node_b": "第三代半导体",
+      "jaccard_pct": 5.88,
+      "overlap_min_pct": 13.58,
+      "corr_1d_2y": 0.8639,
+      "corr_1d_5y": 0.8124,
+      "corr_5d_2y": 0.858,
+      "lead_asym_1d_2y": 0.0676
+    },
+    {
+      "node_a": "AI眼镜",
+      "node_b": "传感器",
+      "jaccard_pct": 5.88,
+      "overlap_min_pct": 11.63,
+      "corr_1d_2y": 0.8627,
+      "corr_1d_5y": 0.8511,
+      "corr_5d_2y": 0.8624,
+      "lead_asym_1d_2y": -0.0016
+    },
+    {
+      "node_a": "光通信模块",
+      "node_b": "第三代半导体",
+      "jaccard_pct": 5.91,
+      "overlap_min_pct": 11.21,
+      "corr_1d_2y": 0.86,
+      "corr_1d_5y": 0.8247,
+      "corr_5d_2y": 0.8594,
+      "lead_asym_1d_2y": 0.0733
+    },
+    {
+      "node_a": "消费电子概念",
+      "node_b": "第三代半导体",
+      "jaccard_pct": 6.17,
+      "overlap_min_pct": 16.24,
+      "corr_1d_2y": 0.8586,
+      "corr_1d_5y": 0.8386,
+      "corr_5d_2y": 0.8675,
+      "lead_asym_1d_2y": 0.0681
+    },
+    {
+      "node_a": "苹果概念",
+      "node_b": "第三代半导体",
+      "jaccard_pct": 4.82,
+      "overlap_min_pct": 9.4,
+      "corr_1d_2y": 0.8576,
+      "corr_1d_5y": 0.8192,
+      "corr_5d_2y": 0.8679,
+      "lead_asym_1d_2y": 0.0648
+    }
+  ],
+  "top_15_seesaw_2y": [
+    {
+      "node_a": "机器视觉",
+      "node_b": "红利股",
+      "corr_1d_2y": -0.7219,
+      "corr_1d_5y": -0.6685,
+      "corr_5d_2y": -0.6774,
+      "corr_5d_5y": -0.6382,
+      "mean_b_on_a_surge_2y_pct": -2.66
+    },
+    {
+      "node_a": "传感器",
+      "node_b": "红利股",
+      "corr_1d_2y": -0.6961,
+      "corr_1d_5y": -0.6384,
+      "corr_5d_2y": -0.6786,
+      "corr_5d_5y": -0.6281,
+      "mean_b_on_a_surge_2y_pct": -2.65
+    },
+    {
+      "node_a": "消费电子概念",
+      "node_b": "红利股",
+      "corr_1d_2y": -0.6749,
+      "corr_1d_5y": -0.5942,
+      "corr_5d_2y": -0.65,
+      "corr_5d_5y": -0.5679,
+      "mean_b_on_a_surge_2y_pct": -1.73
+    },
+    {
+      "node_a": "苹果概念",
+      "node_b": "红利股",
+      "corr_1d_2y": -0.673,
+      "corr_1d_5y": -0.5831,
+      "corr_5d_2y": -0.6654,
+      "corr_5d_5y": -0.553,
+      "mean_b_on_a_surge_2y_pct": -1.76
+    },
+    {
+      "node_a": "AI眼镜",
+      "node_b": "红利股",
+      "corr_1d_2y": -0.6547,
+      "corr_1d_5y": -0.5786,
+      "corr_5d_2y": -0.6182,
+      "corr_5d_5y": -0.5483,
+      "mean_b_on_a_surge_2y_pct": -1.78
+    },
+    {
+      "node_a": "人形机器人",
+      "node_b": "红利股",
+      "corr_1d_2y": -0.6428,
+      "corr_1d_5y": -0.5976,
+      "corr_5d_2y": -0.6362,
+      "corr_5d_5y": -0.5781,
+      "mean_b_on_a_surge_2y_pct": -1.87
+    },
+    {
+      "node_a": "机器视觉",
+      "node_b": "银行",
+      "corr_1d_2y": -0.6166,
+      "corr_1d_5y": -0.5872,
+      "corr_5d_2y": -0.5548,
+      "corr_5d_5y": -0.5661,
+      "mean_b_on_a_surge_2y_pct": -3.0
+    },
+    {
+      "node_a": "工业母机",
+      "node_b": "红利股",
+      "corr_1d_2y": -0.6147,
+      "corr_1d_5y": -0.5089,
+      "corr_5d_2y": -0.6252,
+      "corr_5d_5y": -0.5175,
+      "mean_b_on_a_surge_2y_pct": -1.91
+    },
+    {
+      "node_a": "传感器",
+      "node_b": "银行",
+      "corr_1d_2y": -0.6141,
+      "corr_1d_5y": -0.5645,
+      "corr_5d_2y": -0.5839,
+      "corr_5d_5y": -0.5644,
+      "mean_b_on_a_surge_2y_pct": -3.12
+    },
+    {
+      "node_a": "机器视觉",
+      "node_b": "水力发电",
+      "corr_1d_2y": -0.6133,
+      "corr_1d_5y": -0.5825,
+      "corr_5d_2y": -0.6052,
+      "corr_5d_5y": -0.5618,
+      "mean_b_on_a_surge_2y_pct": -2.5
+    },
+    {
+      "node_a": "液冷服务器",
+      "node_b": "红利股",
+      "corr_1d_2y": -0.6114,
+      "corr_1d_5y": -0.5138,
+      "corr_5d_2y": -0.616,
+      "corr_5d_5y": -0.4956,
+      "mean_b_on_a_surge_2y_pct": -1.62
+    },
+    {
+      "node_a": "苹果概念",
+      "node_b": "银行",
+      "corr_1d_2y": -0.6111,
+      "corr_1d_5y": -0.5339,
+      "corr_5d_2y": -0.5987,
+      "corr_5d_5y": -0.513,
+      "mean_b_on_a_surge_2y_pct": -2.13
+    },
+    {
+      "node_a": "消费电子概念",
+      "node_b": "银行",
+      "corr_1d_2y": -0.6005,
+      "corr_1d_5y": -0.5211,
+      "corr_5d_2y": -0.5712,
+      "corr_5d_5y": -0.5087,
+      "mean_b_on_a_surge_2y_pct": -2.05
+    },
+    {
+      "node_a": "第三代半导体",
+      "node_b": "红利股",
+      "corr_1d_2y": -0.6001,
+      "corr_1d_5y": -0.5428,
+      "corr_5d_2y": -0.606,
+      "corr_5d_5y": -0.5429,
+      "mean_b_on_a_surge_2y_pct": -1.64
+    },
+    {
+      "node_a": "光通信模块",
+      "node_b": "红利股",
+      "corr_1d_2y": -0.5964,
+      "corr_1d_5y": -0.5253,
+      "corr_5d_2y": -0.5778,
+      "corr_5d_5y": -0.5015,
+      "mean_b_on_a_surge_2y_pct": -1.26
+    }
+  ],
+  "top_15_5y_to_2y_shifts": [
+    {
+      "node_a": "固态电池",
+      "node_b": "风电设备",
+      "corr_1d_5y": 0.3639,
+      "corr_1d_2y": 0.1282,
+      "delta_corr_1d_2y_vs_5y": -0.2357,
+      "jaccard_pct": 0.0
+    },
+    {
+      "node_a": "白酒Ⅱ",
+      "node_b": "链_数据中心电源HVDC",
+      "corr_1d_5y": -0.1953,
+      "corr_1d_2y": -0.4294,
+      "delta_corr_1d_2y_vs_5y": -0.2342,
+      "jaccard_pct": 0.0
+    },
+    {
+      "node_a": "IGBT概念",
+      "node_b": "白酒Ⅱ",
+      "corr_1d_5y": -0.1408,
+      "corr_1d_2y": -0.374,
+      "delta_corr_1d_2y_vs_5y": -0.2333,
+      "jaccard_pct": 0.0
+    },
+    {
+      "node_a": "锂电池",
+      "node_b": "风电设备",
+      "corr_1d_5y": 0.3822,
+      "corr_1d_2y": 0.1598,
+      "delta_corr_1d_2y_vs_5y": -0.2224,
+      "jaccard_pct": 0.0
+    },
+    {
+      "node_a": "模拟芯片设计",
+      "node_b": "白酒Ⅱ",
+      "corr_1d_5y": -0.2149,
+      "corr_1d_2y": -0.4367,
+      "delta_corr_1d_2y_vs_5y": -0.2217,
+      "jaccard_pct": 0.0
+    },
+    {
+      "node_a": "算力概念",
+      "node_b": "储能概念",
+      "corr_1d_5y": -0.0005,
+      "corr_1d_2y": 0.2204,
+      "delta_corr_1d_2y_vs_5y": 0.2209,
+      "jaccard_pct": 3.58
+    },
+    {
+      "node_a": "飞行汽车(eVTOL)",
+      "node_b": "逆变器",
+      "corr_1d_5y": 0.222,
+      "corr_1d_2y": 0.0057,
+      "delta_corr_1d_2y_vs_5y": -0.2163,
+      "jaccard_pct": 0.0
+    },
+    {
+      "node_a": "数字芯片设计",
+      "node_b": "白酒Ⅱ",
+      "corr_1d_5y": -0.2285,
+      "corr_1d_2y": -0.4434,
+      "delta_corr_1d_2y_vs_5y": -0.2149,
+      "jaccard_pct": 0.0
+    },
+    {
+      "node_a": "新能源车",
+      "node_b": "白酒Ⅱ",
+      "corr_1d_5y": -0.2893,
+      "corr_1d_2y": -0.5023,
+      "delta_corr_1d_2y_vs_5y": -0.213,
+      "jaccard_pct": 0.0
+    },
+    {
+      "node_a": "飞行汽车(eVTOL)",
+      "node_b": "锂矿概念",
+      "corr_1d_5y": 0.0953,
+      "corr_1d_2y": -0.1155,
+      "delta_corr_1d_2y_vs_5y": -0.2108,
+      "jaccard_pct": 0.0
+    },
+    {
+      "node_a": "白酒Ⅱ",
+      "node_b": "链_电子布与玻纤",
+      "corr_1d_5y": -0.1413,
+      "corr_1d_2y": -0.3507,
+      "delta_corr_1d_2y_vs_5y": -0.2095,
+      "jaccard_pct": 0.0
+    },
+    {
+      "node_a": "算力概念",
+      "node_b": "链_数据中心电源HVDC",
+      "corr_1d_5y": 0.3434,
+      "corr_1d_2y": 0.5527,
+      "delta_corr_1d_2y_vs_5y": 0.2093,
+      "jaccard_pct": 1.09
+    },
+    {
+      "node_a": "锂电池",
+      "node_b": "光伏设备",
+      "corr_1d_5y": 0.5376,
+      "corr_1d_2y": 0.3299,
+      "delta_corr_1d_2y_vs_5y": -0.2077,
+      "jaccard_pct": 0.0
+    },
+    {
+      "node_a": "飞行汽车(eVTOL)",
+      "node_b": "基础化工",
+      "corr_1d_5y": -0.0578,
+      "corr_1d_2y": -0.2641,
+      "delta_corr_1d_2y_vs_5y": -0.2063,
+      "jaccard_pct": 1.42
+    },
+    {
+      "node_a": "铜",
+      "node_b": "红利股",
+      "corr_1d_5y": 0.2695,
+      "corr_1d_2y": 0.0634,
+      "delta_corr_1d_2y_vs_5y": -0.2061,
+      "jaccard_pct": 0.0
+    }
+  ],
+  "top_12_lead_lag_1d": [
+    {
+      "node_a": "飞行汽车(eVTOL)",
+      "node_b": "链_燃气轮机",
+      "corr_1d_2y": 0.4084,
+      "lead_1d_a_to_b_2y": 0.03,
+      "lead_1d_b_to_a_2y": -0.1563,
+      "lead_asym_1d_2y": 0.1863,
+      "next_day_b_after_a_surge_2y_pct": 0.32,
+      "next_day_a_after_b_surge_2y_pct": -0.22
+    },
+    {
+      "node_a": "锂电池",
+      "node_b": "光伏设备",
+      "corr_1d_2y": 0.3299,
+      "lead_1d_a_to_b_2y": 0.1262,
+      "lead_1d_b_to_a_2y": -0.057,
+      "lead_asym_1d_2y": 0.1832,
+      "next_day_b_after_a_surge_2y_pct": 0.07,
+      "next_day_a_after_b_surge_2y_pct": 0.16
+    },
+    {
+      "node_a": "白酒Ⅱ",
+      "node_b": "链_电子布与玻纤",
+      "corr_1d_2y": -0.3507,
+      "lead_1d_a_to_b_2y": -0.0367,
+      "lead_1d_b_to_a_2y": 0.1382,
+      "lead_asym_1d_2y": -0.1749,
+      "next_day_b_after_a_surge_2y_pct": 0.0,
+      "next_day_a_after_b_surge_2y_pct": 0.29
+    },
+    {
+      "node_a": "可控核聚变",
+      "node_b": "白酒Ⅱ",
+      "corr_1d_2y": -0.3017,
+      "lead_1d_a_to_b_2y": 0.0799,
+      "lead_1d_b_to_a_2y": -0.0947,
+      "lead_asym_1d_2y": 0.1746,
+      "next_day_b_after_a_surge_2y_pct": 0.47,
+      "next_day_a_after_b_surge_2y_pct": -0.11
+    },
+    {
+      "node_a": "智算中心（AIDC）",
+      "node_b": "光刻机",
+      "corr_1d_2y": 0.4917,
+      "lead_1d_a_to_b_2y": 0.0795,
+      "lead_1d_b_to_a_2y": -0.0921,
+      "lead_asym_1d_2y": 0.1716,
+      "next_day_b_after_a_surge_2y_pct": 1.27,
+      "next_day_a_after_b_surge_2y_pct": -0.04
+    },
+    {
+      "node_a": "卫星互联网",
+      "node_b": "新能源车",
+      "corr_1d_2y": 0.4068,
+      "lead_1d_a_to_b_2y": -0.1118,
+      "lead_1d_b_to_a_2y": 0.0592,
+      "lead_asym_1d_2y": -0.171,
+      "next_day_b_after_a_surge_2y_pct": -0.38,
+      "next_day_a_after_b_surge_2y_pct": NaN
+    },
+    {
+      "node_a": "智算中心（AIDC）",
+      "node_b": "高带宽内存",
+      "corr_1d_2y": 0.5242,
+      "lead_1d_a_to_b_2y": 0.0843,
+      "lead_1d_b_to_a_2y": -0.0858,
+      "lead_asym_1d_2y": 0.1701,
+      "next_day_b_after_a_surge_2y_pct": 1.61,
+      "next_day_a_after_b_surge_2y_pct": 0.03
+    },
+    {
+      "node_a": "第三代半导体",
+      "node_b": "锂电池",
+      "corr_1d_2y": 0.3297,
+      "lead_1d_a_to_b_2y": -0.1142,
+      "lead_1d_b_to_a_2y": 0.0556,
+      "lead_asym_1d_2y": -0.1698,
+      "next_day_b_after_a_surge_2y_pct": -0.24,
+      "next_day_a_after_b_surge_2y_pct": 0.04
+    },
+    {
+      "node_a": "计算机设备",
+      "node_b": "第三代半导体",
+      "corr_1d_2y": 0.3658,
+      "lead_1d_a_to_b_2y": 0.0444,
+      "lead_1d_b_to_a_2y": -0.1247,
+      "lead_asym_1d_2y": 0.1691,
+      "next_day_b_after_a_surge_2y_pct": 0.68,
+      "next_day_a_after_b_surge_2y_pct": -0.09
+    },
+    {
+      "node_a": "逆变器",
+      "node_b": "光伏设备",
+      "corr_1d_2y": 0.7202,
+      "lead_1d_a_to_b_2y": 0.1668,
+      "lead_1d_b_to_a_2y": -0.0018,
+      "lead_asym_1d_2y": 0.1685,
+      "next_day_b_after_a_surge_2y_pct": 0.54,
+      "next_day_a_after_b_surge_2y_pct": -0.25
+    },
+    {
+      "node_a": "商业航天",
+      "node_b": "新能源车",
+      "corr_1d_2y": 0.5232,
+      "lead_1d_a_to_b_2y": -0.0966,
+      "lead_1d_b_to_a_2y": 0.0717,
+      "lead_asym_1d_2y": -0.1683,
+      "next_day_b_after_a_surge_2y_pct": -0.29,
+      "next_day_a_after_b_surge_2y_pct": NaN
+    },
+    {
+      "node_a": "锂矿概念",
+      "node_b": "逆变器",
+      "corr_1d_2y": 0.3346,
+      "lead_1d_a_to_b_2y": -0.0833,
+      "lead_1d_b_to_a_2y": 0.0845,
+      "lead_asym_1d_2y": -0.1678,
+      "next_day_b_after_a_surge_2y_pct": -0.79,
+      "next_day_a_after_b_surge_2y_pct": 0.3
+    }
+  ],
+  "top_12_lead_lag_5d": [
+    {
+      "node_a": "数字芯片设计",
+      "node_b": "链_覆铜板(CCL)",
+      "corr_5d_2y": 0.4929,
+      "lead_5d_a_to_b_2y": -0.1343,
+      "lead_5d_b_to_a_2y": 0.3044,
+      "lead_asym_5d_2y": -0.4387
+    },
+    {
+      "node_a": "数字芯片设计",
+      "node_b": "链_PCB铜箔",
+      "corr_5d_2y": 0.4533,
+      "lead_5d_a_to_b_2y": -0.1127,
+      "lead_5d_b_to_a_2y": 0.2867,
+      "lead_asym_5d_2y": -0.3995
+    },
+    {
+      "node_a": "集成电路制造",
+      "node_b": "链_覆铜板(CCL)",
+      "corr_5d_2y": 0.4522,
+      "lead_5d_a_to_b_2y": -0.1149,
+      "lead_5d_b_to_a_2y": 0.2794,
+      "lead_asym_5d_2y": -0.3943
+    },
+    {
+      "node_a": "AI芯片",
+      "node_b": "链_覆铜板(CCL)",
+      "corr_5d_2y": 0.4202,
+      "lead_5d_a_to_b_2y": -0.1515,
+      "lead_5d_b_to_a_2y": 0.2412,
+      "lead_asym_5d_2y": -0.3927
+    },
+    {
+      "node_a": "印制电路板",
+      "node_b": "数字芯片设计",
+      "corr_5d_2y": 0.5121,
+      "lead_5d_a_to_b_2y": 0.184,
+      "lead_5d_b_to_a_2y": -0.2018,
+      "lead_asym_5d_2y": 0.3858
+    },
+    {
+      "node_a": "集成电路制造",
+      "node_b": "链_PCB铜箔",
+      "corr_5d_2y": 0.4331,
+      "lead_5d_a_to_b_2y": -0.1217,
+      "lead_5d_b_to_a_2y": 0.2635,
+      "lead_asym_5d_2y": -0.3852
+    },
+    {
+      "node_a": "IGBT概念",
+      "node_b": "链_PCB铜箔",
+      "corr_5d_2y": 0.533,
+      "lead_5d_a_to_b_2y": 0.0204,
+      "lead_5d_b_to_a_2y": 0.4016,
+      "lead_asym_5d_2y": -0.3812
+    },
+    {
+      "node_a": "存储芯片",
+      "node_b": "链_PCB铜箔",
+      "corr_5d_2y": 0.6225,
+      "lead_5d_a_to_b_2y": -0.0011,
+      "lead_5d_b_to_a_2y": 0.3777,
+      "lead_asym_5d_2y": -0.3788
+    },
+    {
+      "node_a": "IGBT概念",
+      "node_b": "链_覆铜板(CCL)",
+      "corr_5d_2y": 0.5911,
+      "lead_5d_a_to_b_2y": 0.0217,
+      "lead_5d_b_to_a_2y": 0.391,
+      "lead_asym_5d_2y": -0.3693
+    },
+    {
+      "node_a": "存储芯片",
+      "node_b": "链_覆铜板(CCL)",
+      "corr_5d_2y": 0.6641,
+      "lead_5d_a_to_b_2y": 0.0001,
+      "lead_5d_b_to_a_2y": 0.3679,
+      "lead_asym_5d_2y": -0.3678
+    },
+    {
+      "node_a": "光纤概念",
+      "node_b": "半导体设备",
+      "corr_5d_2y": 0.523,
+      "lead_5d_a_to_b_2y": 0.2392,
+      "lead_5d_b_to_a_2y": -0.1176,
+      "lead_asym_5d_2y": 0.3568
+    },
+    {
+      "node_a": "数字芯片设计",
+      "node_b": "链_电子布与玻纤",
+      "corr_5d_2y": 0.4667,
+      "lead_5d_a_to_b_2y": -0.1359,
+      "lead_5d_b_to_a_2y": 0.2161,
+      "lead_asym_5d_2y": -0.3521
+    }
+  ],
+  "elapsed_sec": 3.86
+}

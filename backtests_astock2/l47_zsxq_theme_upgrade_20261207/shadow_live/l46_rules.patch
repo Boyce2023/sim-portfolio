@@ -1,0 +1,70 @@
+--- /Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/v3_long_term_strategy/l46_rules.py	2026-12-04 23:57:37
++++ shadow_live/l46_rules.py	2026-12-07 11:06:13
+@@ -40,6 +40,8 @@
+ US_DB = DATA_DIR / "us_price_db"
+ QMT_BRIDGE_DIR = SIM_DIR / "qmt" / "qmt_bridge"
+ THEME_MASTER_PQ = DATA_DIR / "local_stock_theme_master.parquet"
++ZSXQ_THEME_OVERLAY_PQ = FS_DIR / "zsxq_pit_theme_overlay.parquet"
++ZSXQ_THEME_OVERLAY_SHADOW_PQ = SIM_DIR / "backtests_astock2/l47_zsxq_theme_upgrade_20261207/zsxq_pit_theme_overlay.parquet"
+ BUWEN_TAX_JSON = DATA_DIR / "buwen_theme_taxonomy.json"
+ BUWEN_KNOWLEDGE_JSON = DATA_DIR / "buwen_stock_knowledge.json"
+ M4_COLLISION_CSV = SIM_DIR / "backtests_astock" / "rd_s41_astock2_absorption_audit_20261204" / "m4_collision_audit.csv"
+@@ -1585,6 +1587,36 @@
+     if chain == "海外链" and ("光通信" in p_theme or "CPO" in txt) and (role == "轻筹码核心" or c6 in {"688025", "688313", "300570", "300620"}):
+         return boost, "宏观加分:CPO轻筹码新核心"
+     return 0.0, ""
++
++
++
++
++def load_zsxq_theme_overlay_map(overlay_pq: Path | None = None) -> dict[str, dict[str, Any]]:
++    """Load read-only PIT ZSXQ theme overlay keyed by 6-digit code (display enrichment only)."""
++    cand_p = overlay_pq or (ZSXQ_THEME_OVERLAY_PQ if ZSXQ_THEME_OVERLAY_PQ.exists() else ZSXQ_THEME_OVERLAY_SHADOW_PQ)
++    if not cand_p.exists():
++        return {}
++    df = pd.read_parquet(cand_p)
++    df["code6"] = df["code6"].astype(str).str.zfill(6)
++    return df.set_index("code6").to_dict(orient="index")
++
++
++def attach_zsxq_pit_themes(rows: list[dict[str, Any]], overlay_pq: Path | None = None) -> None:
++    """Attach ZSXQ PIT sub-theme metadata onto candidate dicts without altering mechanical scores/ranks."""
++    ov_map = load_zsxq_theme_overlay_map(overlay_pq)
++    for r in rows:
++        c6 = str(r.get("code") or r.get("code6") or "").split(".")[0].zfill(6)
++        oi = ov_map.get(c6)
++        r["zsxq_primary_sub"] = str(oi.get("zsxq_primary_sub", "")) if oi else ""
++        r["zsxq_primary_name"] = str(oi.get("zsxq_primary_name", "")) if oi else ""
++        r["zsxq_primary_share"] = round(float(oi.get("zsxq_primary_share", 0.0)), 3) if oi else 0.0
++        r["zsxq_fam_id"] = str(oi.get("fam_id", "")) if oi else ""
++        r["zsxq_fam_name"] = str(oi.get("fam_name", "")) if oi else ""
++        r["zsxq_lead_pos_cnt"] = int(oi.get("lead_pos_cnt", 0)) if oi else 0
++        r["zsxq_lead_pos_share"] = round(float(oi.get("lead_pos_share", 0.0)), 3) if oi else 0.0
++        r["zsxq_sub_branch_note"] = str(oi.get("sub_branch_note", "")) if oi else ""
++        r["zsxq_secondary_subs"] = str(oi.get("zsxq_secondary_subs", "")) if oi else ""
++        r["zsxq_us_cid"] = int(oi.get("zsxq_us_cid", -1)) if oi else -1
+ 
+ 
+ def apply_buwen_macro_overlay(candidates_df: pd.DataFrame) -> pd.DataFrame:
+@@ -1606,6 +1638,7 @@
+     tier_deltas = know.get("tier_default_deltas") or {}
+     stock_map = {str(s["code"]).zfill(6): s for s in (know.get("stocks") or []) if s.get("code")}
+ 
++    zov_map = load_zsxq_theme_overlay_map()
+     tm_map: dict[str, dict[str, str]] = {}
+     if THEME_MASTER_PQ.exists():
+         tm = pd.read_parquet(THEME_MASTER_PQ, columns=["code6", "primary_theme", "chain", "role", "sw2"])
+@@ -1634,7 +1667,12 @@
+         if m_rsn:
+             parts.append(f"{m_rsn}({m_delta:+.0f})")
+         elif chain or p_theme:
+-            parts.append(f"宏观中性({chain}/{p_theme})")
++            zoi = zov_map.get(c6)
++            if zoi:
++                sn = str(zoi.get("sub_branch_note") or zoi["zsxq_primary_name"])
++                parts.append(f"宏观中性({chain}/{p_theme} | ZSXQ:{sn} {zoi['zsxq_primary_cnt']}/{zoi['zsxq_total_posts']})")
++            else:
++                parts.append(f"宏观中性({chain}/{p_theme})")
+         if kn_i:
+             parts.append(f"个股[{kn_tier}]({s_delta:+.0f}):{kn_note}")
+         c_typ = col_map.get(c6, "")

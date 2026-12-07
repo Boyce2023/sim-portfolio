@@ -252,7 +252,18 @@ def main():
         errors.extend(cninfo_errs)
         errors.extend(fut_notices.result())
         idx_max = fut_idx.result()
-        lhb_max = fut_lhb.result()
+        try:
+            lhb_max = fut_lhb.result()
+        except Exception as e:
+            print(f"[WARN] sync_lhb_parquets failed after retries: {e}", file=sys.stderr, flush=True)
+            lhb_max = {}
+            for sd in ("buy", "sell"):
+                pq_p = f"{SIM_DIR}/backtest/2026-10-20-lhasa/lhb_{sd}.parquet"
+                if os.path.exists(pq_p):
+                    try:
+                        lhb_max[sd] = str(pd.read_parquet(pq_p, columns=["TRADE_DATE"])["TRADE_DATE"].max())[:10]
+                    except Exception:
+                        pass
         st_sync = fut_st.result()
         fut_comm.result()
         fut_dry.result()

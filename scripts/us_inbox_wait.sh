@@ -13,7 +13,7 @@ mkdir -p "$(dirname "$ARC")"; touch "$INBOX"
 while true; do
   if [ -s "$INBOX" ]; then
     mv "$INBOX" "$INBOX.p"; touch "$INBOX"
-    OUT=$(/usr/bin/python3 - "$INBOX.p" "$ARC" <<'PY'
+    OUT=$(/opt/homebrew/bin/python3.13 - "$INBOX.p" "$ARC" <<'PY'
 import json,sys
 src,arc=sys.argv[1],sys.argv[2]
 for l in open(src):

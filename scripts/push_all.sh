@@ -37,9 +37,23 @@ Co-Authored-By: Gemini 4 Carbon <noreply@google.com>" || true
 fi
 
 AHEAD=$(git rev-list --count @{u}..HEAD 2>/dev/null || echo "0")
+git_push_retry() {
+    local attempt=1 rc=1
+    local use_proxy=""
+    if nc -z -w 1 127.0.0.1 1082 >/dev/null 2>&1; then use_proxy="http://127.0.0.1:1082"; fi
+    for wait_s in 0 3 8; do
+        [ "$wait_s" -gt 0 ] && sleep "$wait_s"
+        if [ -n "$use_proxy" ]; then
+            if https_proxy="$use_proxy" http_proxy="$use_proxy" git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=30 push; then return 0; fi
+        fi
+        if git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=30 push; then return 0; fi
+        attempt=$((attempt + 1))
+    done
+    return 1
+}
 if [ "$AHEAD" -gt 0 ]; then
-    git push
-    echo "[sim-portfolio] ✓ pushed ($AHEAD commits)"
+    git_push_retry || echo "[sim-portfolio] ⚠️ git push 3次重试后仍失败，交由下方探针记录"
+    echo "[sim-portfolio] ✓ push attempt done ($AHEAD commits)"
 else
     echo "[sim-portfolio] ✓ already up to date"
 fi
@@ -59,7 +73,8 @@ echo "[nexus-package] ⏭ Railway push disabled per Buwen (2026-11-09)"
 #   (教训: 回测大文件把push堵死两天+29个commit,每次"timed out"都没人查,靠维护体检才发现)
 cd /Users/huaichuaibeimeng/claude-projects/sim-portfolio
 BEHIND=$(git rev-list --count @{u}..HEAD 2>/dev/null || echo "?")
-FAILFLAG=/tmp/push_all_failcount
+mkdir -p "$HOME/buwen-data/state"
+FAILFLAG="$HOME/buwen-data/state/push_all_failcount"
 if [ "$BEHIND" != "0" ]; then
     N=$(($(cat $FAILFLAG 2>/dev/null || echo 0)+1)); echo $N > $FAILFLAG
     echo "⛔ push探针: 本地仍领先 $BEHIND commits = push未成功 (连续第${N}次)"

@@ -37,7 +37,69 @@ import numpy as np
 import openpyxl
 import pandas as pd
 import socket
+import threading
 import yfinance as yf
+from yfinance.config import YfConfig
+
+XBRL_PARQUET = os.path.expanduser("~/claude-projects/sim-portfolio/data/us_fundamentals_30y_permanent/xbrl_master_enriched_2009_2026.parquet")
+_YF_RESET_LOCK = threading.Lock()
+
+def _is_yf_401(exc: Exception) -> bool:
+    code = getattr(getattr(exc, "response", None), "status_code", None)
+    msg = str(exc)
+    return code == 401 or "401" in msg or "Unauthorized" in msg or "Invalid Crumb" in msg
+
+def _reset_yf_session() -> None:
+    with _YF_RESET_LOCK:
+        try:
+            import yfinance.cache as yc
+            cc = yc.get_cookie_cache()
+            for k in ("curlCffi", "basic", "csrf"):
+                cc.store(k, None)
+        except Exception:
+            pass
+        try:
+            import yfinance.data as yd
+            d = yd.YfData()
+            with d._cookie_lock:
+                d._crumb = None
+                d._cookie = None
+                d._cookie_strategy = "basic"
+                try:
+                    if d._session is not None:
+                        d._session.close()
+                except Exception:
+                    pass
+                from yfinance.config import YfConfig as _Yc
+                d._session = yd.new_session()
+                if _Yc.network.proxy is not None:
+                    d._session.proxies = _Yc.network.proxy
+        except Exception:
+            pass
+
+def _load_xbrl_fallback_map() -> dict:
+    if not os.path.exists(XBRL_PARQUET):
+        return {}
+    try:
+        cols = ["ticker", "end", "rev", "ni", "nm_q", "mcap_usd_b", "sector", "industry", "name"]
+        df = pd.read_parquet(XBRL_PARQUET, columns=cols)
+        df = df.dropna(subset=["ticker", "end"]).sort_values("end").drop_duplicates("ticker", keep="last")
+        mp = {}
+        for row in df.itertuples(index=False):
+            rev = float(row.rev) if pd.notna(row.rev) and float(row.rev) > 0 else None
+            nm = float(row.nm_q) if pd.notna(row.nm_q) else (float(row.ni) / rev if rev and pd.notna(row.ni) else None)
+            mp[str(row.ticker).upper()] = {
+                "q_end": str(row.end)[:10],
+                "q_rev_m": round(rev / 1e6, 1) if rev is not None else None,
+                "q_nm": nm,
+                "mc_b": round(float(row.mcap_usd_b), 1) if pd.notna(row.mcap_usd_b) and float(row.mcap_usd_b) > 0 else None,
+                "sector": str(row.sector) if pd.notna(row.sector) else "",
+                "industry": str(row.industry) if pd.notna(row.industry) else "",
+                "name": str(row.name) if pd.notna(row.name) else "",
+            }
+        return mp
+    except Exception:
+        return {}
 
 warnings.filterwarnings("ignore")
 
@@ -290,13 +352,18 @@ def load_all_prices(universe_tks: list, cache_dir: str):
     """读取 us_price_db + 增补股票日线，确保对齐至最新美股已收盘交易日"""
     # 锚定 SPY 最新收盘交易日
     target_last_day = None
-    try:
-        spy_df = yf.Ticker("SPY").history(period="15d", auto_adjust=False)
-        spy_close = spy_df["Close"].dropna()
-        if not spy_close.empty:
-            target_last_day = pd.Timestamp(spy_close.index[-1].date())
-    except Exception:
-        pass
+    for _att in range(2):
+        try:
+            spy_df = yf.Ticker("SPY").history(period="15d", auto_adjust=False)
+            spy_close = spy_df["Close"].dropna()
+            if not spy_close.empty:
+                target_last_day = pd.Timestamp(spy_close.index[-1].date())
+                break
+        except Exception as _e:
+            if _att == 0 and _is_yf_401(_e):
+                _reset_yf_session()
+                continue
+            break
     if target_last_day is None:
         cand_pqs = [os.path.join(PDB_PRICES_DIR, f"{tk}.parquet") for tk in ("SPY", "AAPL", "MSFT", "NVDA")]
         cand_pqs.extend(sorted(glob.glob(os.path.join(PDB_PRICES_DIR, "*.parquet")))[:10])
@@ -832,70 +899,87 @@ def update_financials_and_meta(
     if to_fetch:
         print(f"[基本面] 更新跳涨股最新季报营收/净利率/市值 (含跨币种折 USD): {len(to_fetch)} 只...")
         fx = fetch_fx_to_usd()
+        xbrl_map = _load_xbrl_fallback_map()
+        stats = {"reset_401": 0, "xbrl_fb": 0}
+        stat_lock = threading.Lock()
 
-        def fetch_fin_one(tk: str):
+        def _yf_call(fn):
             for att in range(2):
                 try:
-                    yt = yf.Ticker(tk)
-                    inf = yt.info or {}
-                    ccy = str(inf.get("financialCurrency") or "USD").upper()
-                    rate = fx.get(ccy, 1.0)
+                    return fn()
+                except Exception as exc:
+                    if att == 0 and _is_yf_401(exc):
+                        with stat_lock:
+                            stats["reset_401"] += 1
+                        _reset_yf_session()
+                        time.sleep(0.8)
+                        continue
+                    return None
+            return None
 
-                    q_end, q_rev_m, q_nm = None, None, None
-                    qi = yt.quarterly_income_stmt
-                    if qi is not None and not qi.empty:
-                        for col in qi.columns:
-                            rev = None
-                            for rk in ("Total Revenue", "Operating Revenue"):
-                                if rk in qi.index and pd.notna(qi.loc[rk, col]):
-                                    rev = float(qi.loc[rk, col])
-                                    break
-                            if rev and rev > 0:
-                                q_end = str(col)[:10]
-                                q_rev_m = round((rev * rate) / 1e6, 1)
-                                ni = None
-                                for nk in ("Net Income", "Net Income Common Stockholders"):
-                                    if nk in qi.index and pd.notna(qi.loc[nk, col]):
-                                        ni = float(qi.loc[nk, col])
-                                        break
-                                if ni is not None:
-                                    q_nm = float(ni / rev)
+        def fetch_fin_one(tk: str):
+            yt = yf.Ticker(tk)
+            inf = _yf_call(lambda: yt.info) or {}
+            ccy = str(inf.get("financialCurrency") or "USD").upper()
+            rate = fx.get(ccy, 1.0)
+            q_end, q_rev_m, q_nm = None, None, None
+            qi = _yf_call(lambda: yt.quarterly_income_stmt)
+            if qi is not None and not qi.empty:
+                for col in qi.columns:
+                    rev = None
+                    for rk in ("Total Revenue", "Operating Revenue"):
+                        if rk in qi.index and pd.notna(qi.loc[rk, col]):
+                            rev = float(qi.loc[rk, col])
+                            break
+                    if rev and rev > 0:
+                        q_end = str(col)[:10]
+                        q_rev_m = round((rev * rate) / 1e6, 1)
+                        ni = None
+                        for nk in ("Net Income", "Net Income Common Stockholders"):
+                            if nk in qi.index and pd.notna(qi.loc[nk, col]):
+                                ni = float(qi.loc[nk, col])
                                 break
-
-                    mc_b = None
-                    if inf.get("marketCap"):
-                        mc_b = round(float(inf["marketCap"]) / 1e9, 1)
-                    elif tk in nasdaq_map and nasdaq_map[tk].get("mc_b"):
-                        mc_b = round(float(nasdaq_map[tk]["mc_b"]), 1)
-
-                    return tk, {
-                        "fetched_at": today_str,
-                        "name": str(inf.get("longName") or inf.get("shortName") or nasdaq_map.get(tk, {}).get("name") or tk),
-                        "sector": str(inf.get("sector") or info_1019.get(tk, {}).get("sector") or nasdaq_map.get(tk, {}).get("sector") or ""),
-                        "industry": str(inf.get("industry") or info_1019.get(tk, {}).get("industry") or nasdaq_map.get(tk, {}).get("industry") or ""),
-                        "q_end": q_end,
-                        "q_rev_m": q_rev_m,
-                        "q_nm": q_nm,
-                        "mc_b": mc_b,
-                        "ccy": ccy,
-                    }
-                except Exception:
-                    time.sleep(1.0)
+                        if ni is not None:
+                            q_nm = float(ni / rev)
+                        break
+            mc_b = None
+            if inf.get("marketCap"):
+                mc_b = round(float(inf["marketCap"]) / 1e9, 1)
+            elif tk in nasdaq_map and nasdaq_map[tk].get("mc_b"):
+                mc_b = round(float(nasdaq_map[tk]["mc_b"]), 1)
+            xb = xbrl_map.get(tk.upper(), {})
+            if xb:
+                if q_rev_m is None and xb.get("q_rev_m") is not None:
+                    q_end, q_rev_m = xb["q_end"], xb["q_rev_m"]
+                    if q_nm is None:
+                        q_nm = xb.get("q_nm")
+                    with stat_lock:
+                        stats["xbrl_fb"] += 1
+                elif q_nm is None and xb.get("q_nm") is not None:
+                    q_nm = xb["q_nm"]
+                if mc_b is None and xb.get("mc_b") is not None:
+                    mc_b = xb["mc_b"]
             return tk, {
                 "fetched_at": today_str,
-                "name": str(info_1019.get(tk, {}).get("longName") or nasdaq_map.get(tk, {}).get("name") or tk),
-                "sector": str(info_1019.get(tk, {}).get("sector") or nasdaq_map.get(tk, {}).get("sector") or ""),
-                "industry": str(info_1019.get(tk, {}).get("industry") or nasdaq_map.get(tk, {}).get("industry") or ""),
-                "q_end": None,
-                "q_rev_m": None,
-                "q_nm": None,
-                "mc_b": nasdaq_map.get(tk, {}).get("mc_b"),
-                "ccy": "USD",
+                "name": str(inf.get("longName") or inf.get("shortName") or info_1019.get(tk, {}).get("longName") or xb.get("name") or nasdaq_map.get(tk, {}).get("name") or tk),
+                "sector": str(inf.get("sector") or info_1019.get(tk, {}).get("sector") or xb.get("sector") or nasdaq_map.get(tk, {}).get("sector") or ""),
+                "industry": str(inf.get("industry") or info_1019.get(tk, {}).get("industry") or xb.get("industry") or nasdaq_map.get(tk, {}).get("industry") or ""),
+                "q_end": q_end,
+                "q_rev_m": q_rev_m,
+                "q_nm": q_nm,
+                "mc_b": mc_b,
+                "ccy": ccy,
             }
 
-        with cf.ThreadPoolExecutor(max_workers=10) as ex:
-            for tk, rec in ex.map(fetch_fin_one, to_fetch):
-                fin_cache[tk] = rec
+        prev_hide = YfConfig.debug.hide_exceptions
+        YfConfig.debug.hide_exceptions = False
+        try:
+            with cf.ThreadPoolExecutor(max_workers=4) as ex:
+                for tk, rec in ex.map(fetch_fin_one, to_fetch):
+                    fin_cache[tk] = rec
+        finally:
+            YfConfig.debug.hide_exceptions = prev_hide
+        print(f"[基本面] 401会话重置={stats['reset_401']} 次 | XBRL本地兜底={stats['xbrl_fb']} 只")
         json.dump(fin_cache, open(fin_path, "w", encoding="utf-8"), ensure_ascii=False)
 
     # 实时用当日 NASDAQ 市值刷新 mc_b（保证每日市值鲜活）

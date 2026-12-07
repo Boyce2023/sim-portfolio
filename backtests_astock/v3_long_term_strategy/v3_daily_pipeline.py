@@ -694,6 +694,7 @@ def run_eod(args) -> dict:
 
     pending_sells, hold_advisories = evaluate_held_positions_l41(env, t, state, as_of, notice_cutoff_ts=notice_cutoff_ts)
     res_l41 = l46.score_l46_date(env, as_of, apply_t1_open_filter=False, notice_cutoff_ts=notice_cutoff_ts)
+    feed_status["zsxq_b6_overlay"] = {**res_l41.get("zsxq_b6_meta", {}), "critical": False}
     cands_all = res_l41["candidates"]
     passed_all = res_l41["passed"]
 
@@ -788,6 +789,9 @@ def run_eod(args) -> dict:
     _attach_zsxq_tags(cands_all[:15], by_code_z)
     _attach_zsxq_tags(pending_buys, by_code_z)
     _attach_zsxq_tags(hold_advisories, by_code_z)
+    l46.attach_zsxq_pit_themes(cands_all[:max(20, len(passed_all))])
+    l46.attach_zsxq_pit_themes(pending_buys)
+    l46.attach_zsxq_pit_themes(hold_advisories)
 
     if pos_eff is not None:
         adv0 = hold_advisories[0] if hold_advisories else {}
@@ -888,7 +892,7 @@ def run_eod(args) -> dict:
         "hold_advisories": hold_advisories,
         "zsxq_shadow": zsxq_res,
         "top_candidates": {"L46": cands_all[:max(20, len(passed_all))], "L45": cands_all[:max(20, len(passed_all))], "L41": res_l41["l41_passed_top5"], **{br: res_l41["by_branch"][br][:5] for br in BRANCH_ORDER}},
-        "l46_summary": {"n_w5b_unlocked": res_l41.get("n_w5b_unlocked", 0), "n_w5c_rescued": res_l41.get("n_w5c_rescued", 0), "n_pf7b_blocked": res_l41.get("n_pf7b_blocked", 0), "pf7b_blocked": res_l41.get("pf7b_blocked", []), "policy_counter_gate": res_l41.get("policy_counter_gate", {}), "n_zsxq_risk_blocked": res_l41.get("n_zsxq_risk_blocked", 0), "n_zsxq_crowd140_blocked": res_l41.get("n_zsxq_crowd140_blocked", 0), "zsxq_blocked": res_l41.get("zsxq_blocked", []), "zsxq_l47_meta": res_l41.get("zsxq_l47_meta", {}), "cons_rot_veto": res_l41.get("cons_rot_veto", False), "cons_rot_veto_top1": res_l41.get("cons_rot_veto_top1"), "us_reb_ok": res_l41.get("us_reb_ok", False), "ov_day_cnt": res_l41.get("ov_day_cnt", 0)},
+        "l46_summary": {"n_w5b_unlocked": res_l41.get("n_w5b_unlocked", 0), "n_w5c_rescued": res_l41.get("n_w5c_rescued", 0), "n_pf7b_blocked": res_l41.get("n_pf7b_blocked", 0), "pf7b_blocked": res_l41.get("pf7b_blocked", []), "policy_counter_gate": res_l41.get("policy_counter_gate", {}), "n_zsxq_risk_blocked": res_l41.get("n_zsxq_risk_blocked", 0), "n_zsxq_crowd140_blocked": res_l41.get("n_zsxq_crowd140_blocked", 0), "zsxq_blocked": res_l41.get("zsxq_blocked", []), "zsxq_l47_meta": res_l41.get("zsxq_l47_meta", {}), "zsxq_b6_meta": res_l41.get("zsxq_b6_meta", {}), "cons_rot_veto": res_l41.get("cons_rot_veto", False), "cons_rot_veto_top1": res_l41.get("cons_rot_veto_top1"), "us_reb_ok": res_l41.get("us_reb_ok", False), "ov_day_cnt": res_l41.get("ov_day_cnt", 0)},
         "buwen_macro_overlay": [dict(code=str(r.get("code") or ""), name=str(r.get("name") or ""), buwen_macro_delta=float(r.get("buwen_macro_delta") or 0.0), buwen_reason=str(r.get("buwen_reason") or ""), zsxq_collision_flag=str(r.get("zsxq_collision_flag") or "")) for r in (l46.apply_buwen_macro_overlay(pd.DataFrame(cands_all[:15])).to_dict("records") if cands_all else [])],
         "boc_defense_switch": l46.check_boc_defense_switch(env, as_of, top1_candidate=(passed_all[0] if passed_all else None)),
         "t2_bigdrop_catchup": t2_bigdrop_catchup,

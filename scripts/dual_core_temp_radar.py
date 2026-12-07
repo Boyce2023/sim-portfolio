@@ -1036,10 +1036,15 @@ def _eval_core2_20cm_l5(
                         "base_ok": base_ok, "p1_ok": p1_ok, "p2_ok": p2_ok,
                     })
 
-    # Pass 2: Batch-resolve strictly PIT Table 2 resonance & atomic Dim A/C fields
+    # Pass 2: Batch-resolve strictly PIT Table 2 resonance & ZSXQ V3 weighted-concept overlay
     t2_map = _resolve_table2_features(sorted(pair_set), df_t2, t2_cal)
+    try:
+        from zsxq_pit_theme_overlay import evaluate_zsxq_pit_overlay_pairs
+        zov_map = evaluate_zsxq_pit_overlay_pairs(sorted(pair_set))
+    except Exception:
+        zov_map = {}
 
-    # Pass 3: Filter L5 historical trades, apply same_stock_cooldown=4, and simulate P5 exit tree
+    # Pass 3: Filter L5 historical trades (incl. verified ZSXQ V3 overlay), apply same_stock_cooldown=4
     l5_candidates: list[dict[str, Any]] = []
     for hc in hist_candidates:
         t2f = t2_map.get((hc["sig_date"], hc["code"]), _table2_unavailable_fields())
@@ -1047,12 +1052,20 @@ def _eval_core2_20cm_l5(
             continue
         if int(t2f["best_sub_brk"]) != 0:
             continue
+        zov = zov_map.get((hc["sig_date"], hc["code"]))
+        if zov is not None and not bool(zov.get("duli20_v3_pass", True)):
+            continue
         sc_6pt, sc_detail, rank_score = _calc_sc6_and_rank(
             hc["inst_1d_mkt1t_norm"], hc["n_inst_neg"], hc["ret_20d"], t2f
         )
         if sc_6pt < 3:
             continue
         hc.update(t2f)
+        if zov is not None:
+            hc["z_role"] = zov["z_role"]
+            hc["z_top1_fam"] = zov["z_top1_fam"]
+            hc["z_w1"] = zov["z_w1"]
+            hc["z_w_hot"] = zov["z_w_hot"]
         hc["sc_6pt"] = sc_6pt
         hc["sc_6pt_detail"] = sc_detail
         hc["rank_score"] = rank_score
@@ -1248,7 +1261,13 @@ def _eval_core2_20cm_l5(
         item["sc_6pt_detail"] = sc_detail
         item["rank_score"] = rank_score
 
-        p3_ok = bool(t2_ok_asof and t2f.get("resonance_status") == "OK" and int(t2f["best_sub_brk"]) == 0 and sc_6pt >= 3)
+        zov = zov_map.get((asof_date, item["code"])) or {"zsxq_overlay_ok": False, "z_role": "NA", "z_top1_fam": "", "z_w1": 0.0, "z_w_hot": 0.0, "duli20_v3_pass": True}
+        item["z_role"] = str(zov.get("z_role", "NA"))
+        item["z_top1_fam"] = str(zov.get("z_top1_fam", ""))
+        item["z_w1"] = float(zov.get("z_w1", 0.0))
+        item["z_w_hot"] = float(zov.get("z_w_hot", 0.0))
+        z_v3_ok = bool(zov.get("duli20_v3_pass", True))
+        p3_ok = bool(t2_ok_asof and t2f.get("resonance_status") == "OK" and int(t2f["best_sub_brk"]) == 0 and sc_6pt >= 3 and z_v3_ok)
         passed_l5 = bool(item["base_ok"] and item["p1_ok"] and item["p2_ok"] and p3_ok)
         item["actionable"] = bool(passed_l5 and sw_on)
 
@@ -1274,8 +1293,10 @@ def _eval_core2_20cm_l5(
                 rsn = f"成交额{item['amt_yi']:.2f}亿<5.0亿"
             elif t2f.get("best_sub_brk") != 0:
                 rsn = f"主线断裂(best_sub_brk=1, 6分={sc_6pt})"
-            else:
+            elif sc_6pt < 3:
                 rsn = f"未过6分卡(sc_6pt={sc_6pt}<3)"
+            else:
+                rsn = f"未过卖方正概念V3验真({item['z_role'][:1]},热度{item['z_w_hot']:.1f}<2.0)"
             item["filter_reason"] = rsn
             watch_list.append(item)
 

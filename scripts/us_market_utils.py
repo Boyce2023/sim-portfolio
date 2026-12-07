@@ -142,3 +142,79 @@ if __name__ == "__main__":
 
     fs = list_feishu_q3_earnings_nodes()
     print("FEISHU_EARNINGS_TEST:", fs["ok"], "space=", fs["space_id"], "q3_children=", fs.get("count"), fs.get("titles", [])[:5])
+
+
+def get_us_session_phase(now_et=None) -> Tuple[str, str, bool]:
+    """返回美股 23/5 交易制度（2026-12-06 起生效）当前时段: (code, cn_label, is_trading)。"""
+    import datetime, zoneinfo
+    if now_et is None:
+        now_et = datetime.datetime.now(zoneinfo.ZoneInfo("America/New_York"))
+    wd, hm = now_et.weekday(), (now_et.hour, now_et.minute)
+    if wd == 5 or (wd == 4 and hm >= (20, 0)) or (wd == 6 and hm < (21, 0)):
+        return "WEEKEND_CLOSED", "周末休市", False
+    if (20, 0) <= hm < (21, 0):
+        return "DAILY_PAUSE", "每日清算休市(20:00至21:00 ET)", False
+    if hm >= (21, 0) or hm < (4, 0):
+        return "OVERNIGHT", "23/5 夜盘(21:00至04:00 ET)", True
+    if (4, 0) <= hm < (9, 30):
+        return "PRE_MARKET", "盘前(04:00至09:30 ET)", True
+    if (9, 30) <= hm < (16, 0):
+        return "REGULAR", "美股正盘(09:30至16:00 ET)", True
+    return "AFTER_HOURS", "盘后(16:00至20:00 ET)", True
+
+
+def fetch_us_23x5_live_quotes(tickers: Iterable[str]) -> Dict[str, dict]:
+    """实时拉取美股 23/5 全时段（含夜盘 21:00至04:00 ET）报价。
+    优先走 Sina US 批量实时接口（含精确 EST 时间戳），单票异常自动回退 Nasdaq 官方 API。
+    """
+    tks = [t.upper() for t in dict.fromkeys(tickers)]
+    phase, label, is_trading = get_us_session_phase()
+    out: Dict[str, dict] = {}
+    try:
+        syms = ",".join("gb_" + t.lower() for t in tks)
+        req = urllib.request.Request(
+            f"https://hq.sinajs.cn/list={syms}",
+            headers={"Referer": "https://finance.sina.com.cn", "User-Agent": "Mozilla/5.0"},
+        )
+        raw = urllib.request.urlopen(req, timeout=8).read().decode("gbk", errors="ignore")
+        for line in raw.strip().splitlines():
+            if "=" not in line or '"' not in line:
+                continue
+            sym = line.split("=")[0].split("gb_")[-1].upper()
+            vals = line.split('"', 1)[1].rsplit('"', 1)[0].split(",")
+            if len(vals) <= 25:
+                continue
+            reg = float(vals[1]) if vals[1] else None
+            ext = float(vals[21]) if vals[21] else None
+            ext_ts = vals[24].strip()
+            reg_ts = vals[25].strip()
+            use_px = reg if phase == "REGULAR" else (ext if ext is not None else reg)
+            chg_vs_reg = round((use_px / reg - 1.0) * 100.0, 2) if (use_px and reg) else None
+            out[sym] = {
+                "ticker": sym, "regular_price": reg, "ext_price": ext,
+                "live_price": use_px, "ext_chg_vs_reg_pct": chg_vs_reg,
+                "ext_ts_et": ext_ts, "reg_ts_et": reg_ts,
+                "session_phase": phase, "session_label": label, "source": "sina_23x5",
+            }
+    except Exception:
+        pass
+    for sym in tks:
+        if sym in out and out[sym].get("live_price") is not None:
+            continue
+        try:
+            req = urllib.request.Request(
+                f"https://api.nasdaq.com/api/quote/{sym}/info?assetclass=stocks",
+                headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"},
+            )
+            d = json.loads(urllib.request.urlopen(req, timeout=6).read().decode("utf-8"))["data"]
+            px_s = (d.get("primaryData") or {}).get("lastSalePrice", "").replace("$", "").replace(",", "")
+            lp = float(px_s) if px_s else None
+            out[sym] = {
+                "ticker": sym, "regular_price": lp, "ext_price": lp,
+                "live_price": lp, "ext_chg_vs_reg_pct": None,
+                "ext_ts_et": (d.get("primaryData") or {}).get("lastTradeTimestamp", ""),
+                "reg_ts_et": "", "session_phase": phase, "session_label": label, "source": "nasdaq_api",
+            }
+        except Exception:
+            out[sym] = {"ticker": sym, "live_price": None, "session_phase": phase, "source": "error"}
+    return out

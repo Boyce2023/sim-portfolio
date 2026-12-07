@@ -1,0 +1,72 @@
+{
+  "audit_id": "rd_s42_zsxq_pit_theme_audit_20261207",
+  "data_as_of_date": "2026-12-03",
+  "period": "2025-02-14 to 2026-12-03 (DEV=2025, OOS=2026)",
+  "overall_verdict": "NO_GO_FOR_LIVE_HARD_GATE_OR_REFILL_DISPLAY_AND_TIEBREAK_OBSERVE_ONLY",
+  "hypothesis": "谁买谁卖：20cm公募/深水资金追卖方正概念主线共振(A类)与正概念纯度(w1>=55%)，10cm连板由游资接力炒纯无研报(E类)与二三边角概念(C类)；何时失效：同日多票二选一排序实盘样本尚仅N=3，若未来10-15笔换票胜率低于55%则放弃。",
+  "tuned_dof": 2,
+  "hygiene_gates": [
+    "strict_pit_le_T_minus_1",
+    "exclude_yizi_unbuyable",
+    "include_delisted",
+    "30bps_and_80bps_friction"
+  ],
+  "ml_blackbox_rules": 0,
+  "ablation_verified": true,
+  "invalidation_rule": "当前不改现网实盘代码，仅作盘前看板展示与同日并列观察；未来10-15笔20cm同日并列换票若净超额转负则永久作废。",
+  "n_trades": 81,
+  "ex3": {
+    "dev_n": 38,
+    "dev_x30": 3.073,
+    "dev_x80": 2.552,
+    "dev_wr_pct": 57.9,
+    "dev_avg_pct": 3.5
+  },
+  "oos": {
+    "oos_n": 43,
+    "oos_x30": 2.943,
+    "oos_x80": 2.383,
+    "oos_wr_pct": 58.1,
+    "oos_avg_pct": 2.94
+  },
+  "hs300_excess": {
+    "dev_hs300_pct": 18.56,
+    "oos_hs300_pct": -12.31,
+    "oos_excess_30bp_pct": 206.59,
+    "oos_excess_80bp_pct": 150.61
+  },
+  "stress_80bps": {
+    "dev_x80": 2.552,
+    "oos_x80": 2.383,
+    "all_x80": 6.082
+  },
+  "daily_ew": {
+    "n_days": 81,
+    "mean_daily_ret_pct": 3.2,
+    "wr_pct": 58.0
+  },
+  "slot": {
+    "l4_roleA_rerank_free_swaps": 3,
+    "l4_roleA_rerank_free_avg_delta_pct": 11.22,
+    "l2_purecore_rerank_free_swaps": 3,
+    "l2_purecore_rerank_free_avg_delta_pct": 12.62,
+    "l1_kpl_free_adds": 3,
+    "l1_kpl_free_adds_avg_pct": -1.6
+  },
+  "perturbation_pass_rate": 1.0,
+  "max_threshold_cliff_pp": 0.4,
+  "selection_alpha_oos_pp": 2.42,
+  "truncation_drift": 0.0,
+  "per_strategy_verdict": {
+    "L4_V11_DeepOpen": "flat_K3_NO_GO; OvCore_w60_ZERO_DAMAGE; RoleA_pure_rerank_3of3_free_swaps(+11.22%)_OBSERVE_N3",
+    "L2_Inst": "flat_K3_NO_GO; Drop_ZeroZSXQ_fails_OOS_free_days(+1.55%); PureCore_w55_pure_rerank_3of3_free_swaps(+12.62%)_OBSERVE_N3",
+    "L1_LowOpen": "flat_K3_NO_GO(pert_21_50); KPL_YestTop3_standalone_50_50_but_S42_free_days_3t(-1.60%)_NO_GO",
+    "1to2": "ALL_3_TAXONOMIES_NO_GO",
+    "2to3": "ALL_3_TAXONOMIES_NO_GO(RoleC/E_outperform_RoleA)",
+    "3to4": "ALL_3_TAXONOMIES_NO_GO(RoleC/E_outperform_RoleA)",
+    "4to5": "ALL_3_TAXONOMIES_NO_GO(RoleC/E_outperform_RoleA)",
+    "s_high": "63%_E_ZeroZSXQ_DISPLAY_ONLY",
+    "s_5ban": "E_ZeroZSXQ_+9.4%_beats_A_+3.1%_DISPLAY_ONLY",
+    "s_duli_20cm": "A_MainResonance_33t_+6.7%_vs_E_3t_-7.3%_DISPLAY_ONLY"
+  }
+}

@@ -1,0 +1,12 @@
+--- /Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/v3_long_term_strategy/v3_daily_pipeline.py	2026-12-07 08:42:18
++++ /Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/l47_zsxq_theme_upgrade_20261207/shadow_live/v3_daily_pipeline.py	2026-12-07 10:44:52
+@@ -788,6 +788,9 @@
+     _attach_zsxq_tags(cands_all[:15], by_code_z)
+     _attach_zsxq_tags(pending_buys, by_code_z)
+     _attach_zsxq_tags(hold_advisories, by_code_z)
++    l46.attach_zsxq_pit_themes(cands_all[:max(20, len(passed_all))])
++    l46.attach_zsxq_pit_themes(pending_buys)
++    l46.attach_zsxq_pit_themes(hold_advisories)
+ 
+     if pos_eff is not None:
+         adv0 = hold_advisories[0] if hold_advisories else {}

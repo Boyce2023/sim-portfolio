@@ -48,14 +48,20 @@ PRICE_STALE_HOURS = 6         # flag if last fetch is older than this during mar
 
 # ─── Market hours helper ──────────────────────────────────────────────────────
 def is_us_market_open() -> bool:
-    """Rough check: NYSE is open Mon–Fri 09:30–16:00 ET."""
-    et = timezone(timedelta(hours=-4))  # EDT (approx; ignores EST)
-    now = datetime.now(et)
-    if now.weekday() >= 5:  # Saturday=5, Sunday=6
+    """Exact America/New_York DST-aware regular session check (Mon-Fri 09:30-16:00 ET)."""
+    import zoneinfo
+    now = datetime.now(zoneinfo.ZoneInfo("America/New_York"))
+    if now.weekday() >= 5:
         return False
-    market_open = now.replace(hour=9, minute=30, second=0, microsecond=0)
-    market_close = now.replace(hour=16, minute=0, second=0, microsecond=0)
-    return market_open <= now <= market_close
+    return (9, 30) <= (now.hour, now.minute) <= (16, 0)
+
+
+def is_us_23x5_open() -> bool:
+    """23/5 extended+regular session check via us_market_utils."""
+    sys.path.insert(0, str(SCRIPT_DIR))
+    import us_market_utils as u
+    _, _, is_trading = u.get_us_session_phase()
+    return is_trading
 
 
 # ─── Result types ─────────────────────────────────────────────────────────────

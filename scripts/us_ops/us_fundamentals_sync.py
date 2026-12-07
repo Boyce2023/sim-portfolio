@@ -140,13 +140,17 @@ def check_and_sync_xbrl(refresh: bool = False) -> dict:
         pf = pq.ParquetFile(PERM_XBRL)
         xb = pd.read_parquet(PERM_XBRL, columns=["ticker", "end", "filed", "form"])
         refreshed = True
+    max_filed_str = str(xb["filed"].max())
+    lag_days = (datetime.now(TZ_BJ).date() - datetime.strptime(max_filed_str[:10], "%Y-%m-%d").date()).days
     return {
         "path": str(PERM_XBRL),
         "total_rows": int(pf.metadata.num_rows),
         "unique_tickers": int(xb["ticker"].nunique()),
-        "max_filed": str(xb["filed"].max()),
+        "max_filed": max_filed_str,
         "max_end": str(xb["end"].max()),
+        "lag_days": lag_days,
         "refreshed_now": refreshed,
+        "note": "stale_needs_incremental_edgar_appender" if lag_days > 21 else "fresh",
     }
 
 

@@ -615,6 +615,12 @@ def _load_ranglu_context(
         for rk_i, (_, c6_i) in enumerate(items, 1):
             plate_rk_map[(pn, c6_i)] = rk_i
 
+    try:
+        from zsxq_pit_theme_overlay import evaluate_zsxq_pit_overlay
+        zsxq_overlay_map = evaluate_zsxq_pit_overlay(sig_date, [str(c) for c in cand_df["c6"].unique().tolist()])
+    except Exception:
+        zsxq_overlay_map = {}
+
     return {
         "ok": True,
         "sig_date": sig_date,
@@ -647,6 +653,7 @@ def _load_ranglu_context(
         "overseas_chain_set": overseas_chain_set,
         "csi1000_state": csi1000_state,
         "csi1000_lt_ma20": bool(csi1000_state.get("below_ma20")),
+        "zsxq_overlay_map": zsxq_overlay_map,
     }
 
 
@@ -840,15 +847,20 @@ def score_l2_inst(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> 
         sc_uni = round(base_sc + d_p1 + d_p2 + d_p3a, 4)
         tie_bps = round(float(r.amt_yi or 0.0) / mkt_amt * 10000.0, 4)
         passed = (len(vetos) == 0) and (sc_uni >= p["thr_uni"])
+        zov = (ctx.get("zsxq_overlay_map") or {}).get(c6) or {}
+        l2_tb = 4.0 if (passed and bool(zov.get("l2_tiebreak_hit"))) else 0.0
         cands.append({
             "strategy_id": p["strategy_id"], "wire_strategy": WIRE_STRATEGY_20CM,
             "code": c6, "qmt_code": _to_qmt_code(c6), "name": str(r.name or c6),
             "plate": plate, "score_uni": sc_uni, "score_l2": round(score_l2, 2),
             "inst_net_yi": round(inst, 3), "pm4y_q_ge1": int(pm4), "fund4y_q_ge2": int(f4),
+            "z_role": str(zov.get("z_role", "NA")), "z_top1_fam": str(zov.get("z_top1_fam", "")),
+            "z_w1": float(zov.get("z_w1", 0.0)), "z_w_hot": float(zov.get("z_w_hot", 0.0)),
+            "l2_tiebreak_bonus": l2_tb,
             "tie_amt_bps": tie_bps, "gates_ok": len(vetos) == 0, "passed": passed,
             "veto_reasons": vetos, **qf, "exit_spec": EXIT_SPEC_L2_INST,
         })
-    cands.sort(key=lambda x: (-int(x["passed"]), -x["score_uni"], -x["tie_amt_bps"]))
+    cands.sort(key=lambda x: (-int(x["passed"]), -(x["score_uni"] + x["l2_tiebreak_bonus"]), -x["tie_amt_bps"]))
     passed_l = [x for x in cands if x["passed"]]
     return {
         "strategy_id": p["strategy_id"], "name": "20cm早盘真公募", "params": p,
@@ -979,13 +991,14 @@ def evaluate_20cm_ranglu_today(
 
     by_code: dict[str, dict[str, Any]] = {}
     for leg in (leg_l4, leg_l2, leg_l1):
-        for item in leg["passed"]:
-            c6 = item["code"]
-            if c6 in excl:
-                continue
-            prev = by_code.get(c6)
-            if prev is None or (item["score_uni"], item["tie_amt_bps"]) > (prev["score_uni"], prev["tie_amt_bps"]):
-                by_code[c6] = item
+        leg_cands = [x for x in leg["passed"] if x["code"] not in excl]
+        if not leg_cands:
+            continue
+        top_item = leg_cands[0]
+        c6 = top_item["code"]
+        prev = by_code.get(c6)
+        if prev is None or (top_item["score_uni"], top_item["tie_amt_bps"]) > (prev["score_uni"], prev["tie_amt_bps"]):
+            by_code[c6] = top_item
     all_passed = sorted(by_code.values(), key=lambda x: (-x["score_uni"], -x["tie_amt_bps"]))
     pick = all_passed[0] if all_passed else None
     return {

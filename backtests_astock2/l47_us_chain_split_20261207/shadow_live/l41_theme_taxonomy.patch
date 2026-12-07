@@ -1,0 +1,46 @@
+--- a/l41_theme_taxonomy.py
++++ b/l41_theme_taxonomy.py
+@@ -81,8 +81,10 @@
+     3: ["TSLA", "ENPH", "FSLR", "LIT", "TAN"],
+     4: ["AAPL"],
+     5: ["LLY", "NVO", "VRTX", "REGN", "XLV", "IBB"],
+-    6: ["FCX", "SCCO", "NEM", "XOM", "CVX", "COPX", "XLE", "GC_F", "HG_F", "CL_F"],
++    6: ["GC_F", "NEM", "AEM", "WPM", "FNV", "RGLD"],
+     7: ["LMT", "RTX", "ITA", "PPA"],
++    8: ["FCX", "SCCO", "TECK", "AA", "ALB", "SQM", "MP"],
++    9: ["CL_F", "XOM", "CVX", "COP", "SLB", "EOG", "OXY"],
+ }
+ 
+ 
+@@ -155,10 +157,14 @@
+         return 4
+     if s2 in ("化学制药", "生物制品", "医疗服务", "医疗器械", "中药Ⅱ"):
+         return 5
+-    if s2 in ("工业金属", "小金属", "能源金属", "贵金属", "油服工程", "炼化及贸易", "油气开采Ⅱ", "煤炭开采", "化学原料", "农化制品"):
++    if s2 == "贵金属":
+         return 6
+     if s2 in ("航空装备Ⅱ", "航天装备Ⅱ", "军工电子Ⅱ", "航海装备Ⅱ"):
+         return 7
++    if s2 in ("工业金属", "小金属", "能源金属"):
++        return 8
++    if s2 in ("油服工程", "炼化及贸易", "油气开采Ⅱ", "煤炭开采", "化学原料", "农化制品"):
++        return 9
+     txt = f"{sub_id} {kpl_plate}"
+     if any(k in txt for k in ("算力", "光模块", "光通信", "CPO", "液冷", "AI", "人工智能", "大模型", "服务器")):
+         return 0
+@@ -172,10 +178,14 @@
+         return 4
+     if any(k in txt for k in ("医药", "创新药", "医疗", "CXO")):
+         return 5
+-    if any(k in txt for k in ("黄金", "有色", "稀土", "铜", "油气", "煤炭", "化工")):
++    if any(k in txt for k in ("SUB_GOLD_PRECIOUS", "黄金", "白银", "贵金属")):
+         return 6
+     if any(k in txt for k in ("商业航天", "低空", "军工", "卫星", "航空")):
+         return 7
++    if any(k in txt for k in ("SUB_COPPER_ALUMINUM", "SUB_RAREEARTH_MINOR_METAL", "有色", "稀土", "铜", "铝", "锂矿")):
++        return 8
++    if any(k in txt for k in ("SUB_OIL_GAS", "SUB_COAL_THERMAL", "SUB_CHEMICAL_CYCLICAL", "油气", "石油", "煤炭", "化工")):
++        return 9
+     return -1
+ 
+ 

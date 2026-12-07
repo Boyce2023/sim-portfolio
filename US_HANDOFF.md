@@ -25,6 +25,7 @@
    - 证伪条件配置：`/Users/huaichuaibeimeng/claude-projects/sim-portfolio/config/us_thesis_invalidation.json`
    - 清单游标：`/Users/huaichuaibeimeng/claude-projects/sim-portfolio/CURRENT_MANIFEST.md`
    - Buwen 美股活认知与选股边界字典：`memory/buwen_us_stock_brain.md`（永久排除 FIX/EME 人力外包施工、纯创新药、SPGI 等利率周期票；后续重点看 VRT/GEV 设备；看好黄金重仓；记录 NTRA/LNG 认知锚点）。
+   - **美股 `23/5` 交易与实时取价规则（2026年12月6日起生效）**：夜盘 `21:00至04:00 ET`（冬令时 CST `10:00至17:00`）、盘前 `04:00至09:30 ET`、正盘 `09:30至16:00 ET`、盘后 `16:00至20:00 ET`，每日仅 `20:00至21:00 ET` 休市 1 小时。`yfinance` 暂不返回夜盘实时价，非正盘查价必须统一调用 `us_market_utils.fetch_us_23x5_live_quotes()`（Sina US 批量 + Nasdaq API 回退，带精确 EST 时间戳），禁止把周五盘后旧价误报为当前夜盘价。
    - 模型锁定：主会话与 `workflows/judge-refresh.js` 锁定 `gemini-4-neon-high`，后台子任务走 `claude-headless`（`gemini-4-hydrogen-medium` 或 `high`，禁用 `low`）。
 2. **飞书知识库与真财报防伪底表**：
    - 《2026Q3 财报》空间：`space_id = "7614873368775544429"`（评任何美股个股前必先核查该空间既有季报与电话会底册，遵循 `LLY` 八段平铺格式、每表 `<=5` 列、零折叠框）。

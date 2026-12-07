@@ -40,6 +40,8 @@ FS_DIR = DATA_DIR / "feature_store"
 US_DB = DATA_DIR / "us_price_db"
 QMT_BRIDGE_DIR = SIM_DIR / "qmt" / "qmt_bridge"
 THEME_MASTER_PQ = DATA_DIR / "local_stock_theme_master.parquet"
+ZSXQ_THEME_OVERLAY_PQ = FS_DIR / "zsxq_pit_theme_overlay.parquet"
+ZSXQ_THEME_OVERLAY_SHADOW_PQ = SIM_DIR / "backtests_astock2/l47_zsxq_theme_upgrade_20261207/zsxq_pit_theme_overlay.parquet"
 BUWEN_TAX_JSON = DATA_DIR / "buwen_theme_taxonomy.json"
 BUWEN_KNOWLEDGE_JSON = DATA_DIR / "buwen_stock_knowledge.json"
 M4_COLLISION_CSV = SIM_DIR / "backtests_astock" / "rd_s41_astock2_absorption_audit_20261204" / "m4_collision_audit.csv"
@@ -63,8 +65,26 @@ for _imp_dir in (str(THIS_DIR), str(PROD_DIR)):
         sys.path.insert(0, _imp_dir)
 
 from l41_theme_taxonomy import (  # noqa: E402
-    POL_SW2_MAP, SUB_THEME_IDS, TOX_STRICT_RE, classify_stock_domains, map_sw2_to_us_cid,
+    MAINOP_STRICT_TERMS, POL_SW2_MAP, SUB_THEME_IDS, TOX_STRICT_RE, classify_stock_domains, map_sw2_to_us_cid, wrap_term,
 )
+
+FAM_MERGE_GROUPS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "FAM_OPTICAL_INTERCONNECT": ("SUB_OPTICAL_CPO", ("SUB_OPTICAL_CPO", "SUB_FIBER_LASER_COMM", "SUB_HIGHSPEED_CONNECT_COPPER")),
+    "FAM_BATTERY_SOLID": ("SUB_LITHIUM_BATTERY", ("SUB_LITHIUM_BATTERY", "SUB_SOLID_STATE_BATTERY")),
+    "FAM_PHARMA_CXO": ("SUB_INNOVATIVE_PHARMA", ("SUB_INNOVATIVE_PHARMA", "SUB_CXO_LIFE_SCI")),
+}
+SUB_TO_FAM: dict[str, str] = {}
+FAM_TO_MEMBERS: dict[str, tuple[str, ...]] = {}
+for _fid, (_, _mbs) in FAM_MERGE_GROUPS.items():
+    FAM_TO_MEMBERS[_fid] = _mbs
+    for _m in _mbs:
+        SUB_TO_FAM[_m] = _fid
+for _tid in SUB_THEME_IDS:
+    if _tid not in SUB_TO_FAM:
+        SUB_TO_FAM[_tid] = _tid
+        FAM_TO_MEMBERS[_tid] = (_tid,)
+FAM_IDS: tuple[str, ...] = tuple(dict.fromkeys(SUB_TO_FAM[s] for s in SUB_THEME_IDS))
+FAM_TO_IDX: dict[str, int] = {fid: i for i, fid in enumerate(FAM_IDS)}
 
 FORBIDDEN_PREFIX = "f" + "wd_"
 FORBIDDEN_QOQ_COL = "fund_cnt_" + "qoq"
@@ -85,6 +105,7 @@ FROZEN_L46_SPEC: dict[str, Any] = {
     "label": "L4.7 Full-Position Final (L4.6.1 + Slim4 + ZSXQ_Risk5d_Crowd140 + ConsROT_Cash + T2_BigDrop_Catchup)",
     "modules": ["W2C", "W4A_Spread", "W5B", "W5C", "PF7b_PM0_CounterGate", "Slim4", "ZSXQ_Risk5d_Crowd140", "ConsROT_Top1_Cash", "T2_BigDrop_Catchup"],
     "zsxq_l47_enabled": True, "zsxq_crowd_th": 140, "zsxq_win_start": "2025-02-13",
+    "zsxq_b6_enabled": True, "zsxq_b6_k_thr": 3, "zsxq_b6_min_share": 0.60, "zsxq_b6_max_lag_days": 3,
     "cons_rot_cash_enabled": True,
     "t2_catchup_enabled": True, "t2_drop_th": -4.0, "t2_mkt_up_max": 30.0,
     "pf7b_enabled": True, "pf7b_bench_th": 0.015, "pf7b_up_th": 0.80, "pf7b_ew_th": -0.12,
@@ -873,7 +894,118 @@ def build_l46_aux_ctx(env: dict[str, Any], cutoff: str | None = None) -> dict[st
     return {**sw3_ctx, "sub_d1": sub_d1, "us_sc": us_sc, "pm_ctx": pm_ctx, "cb_names": cb_names, "pol_ctx": pol_ctx, "cutoff": max_cut}
 
 
-def _compute_fine_sub_buw_day(env: dict[str, Any], aux: dict[str, Any], t: int, cand_jj: np.ndarray) -> np.ndarray:
+def _build_zsxq_b6_day_ctx(
+    env: dict[str, Any], aux: dict[str, Any], t: int, target_date: str,
+    overlay_pq: Path | None = None, spec: dict[str, Any] = FROZEN_L46_SPEC,
+) -> dict[str, Any]:
+    """Build strictly PIT F5A_B6_PURITY60 (56-family + ~clean_existing + fam_share>=60%) day override."""
+    if (not bool(spec.get("zsxq_b6_enabled", True))) or (target_date < str(spec.get("zsxq_win_start", "2025-02-13"))):
+        return {"active": False, "meta": {"status": "PRE_WINDOW", "target_date": target_date, "n_replaced": 0}}
+    cand_p = Path(overlay_pq) if overlay_pq is not None else (ZSXQ_THEME_OVERLAY_PQ if ZSXQ_THEME_OVERLAY_PQ.exists() else ZSXQ_THEME_OVERLAY_SHADOW_PQ)
+    if not cand_p.exists():
+        print(f"[ZSXQ-B6-ERROR] Missing overlay parquet {cand_p}; failing open to BASE")
+        return {"active": False, "meta": {"status": "MISSING_FALLBACK", "path": str(cand_p), "target_date": target_date, "n_replaced": 0}}
+    try:
+        ov_df = pd.read_parquet(cand_p)
+    except Exception as exc:
+        print(f"[ZSXQ-B6-ERROR] Failed reading {cand_p}: {exc}; failing open to BASE")
+        return {"active": False, "meta": {"status": "READ_ERROR_FALLBACK", "err": str(exc)[:120], "target_date": target_date, "n_replaced": 0}}
+    if ov_df.empty:
+        print(f"[ZSXQ-B6-WARN] Empty overlay {cand_p}; failing open to BASE")
+        return {"active": False, "meta": {"status": "EMPTY_FALLBACK", "path": str(cand_p), "target_date": target_date, "n_replaced": 0}}
+    ov_asof = str(ov_df["as_of_date"].astype(str).max())[:10]
+    lag_days = int((pd.Timestamp(target_date) - pd.Timestamp(ov_asof)).days)
+    if ov_asof > target_date:
+        print(f"[ZSXQ-B6-ERROR] Future PIT violation ov_asof={ov_asof} > target_date={target_date}; blocked")
+        return {"active": False, "meta": {"status": "FUTURE_PIT_BLOCKED", "ov_asof": ov_asof, "target_date": target_date, "n_replaced": 0}}
+    if lag_days > 0:
+        print(f"[ZSXQ-B6-WARN] Overlay lags {lag_days}d ({ov_asof} vs {target_date}); continuing with local table")
+
+    N = int(env["N"])
+    c2j = {str(c).zfill(6): j for j, c in enumerate(env["codes"])}
+    clean = np.zeros(N, dtype=bool)
+    if THEME_MASTER_PQ.exists():
+        tm = pd.read_parquet(THEME_MASTER_PQ, columns=["code6", "source"])
+        for r in tm.itertuples(index=False):
+            if str(r.source) in ("buwen_override", "buwen_knowledge", "sw3_rule"):
+                j = c2j.get(str(r.code6).zfill(6))
+                if j is not None:
+                    clean[j] = True
+    if CB_PIT_PQ.exists():
+        cb = pd.read_parquet(CB_PIT_PQ, columns=["record_type", "pit_avail_date", "code", "item_name"])
+        cb = cb[(cb["record_type"] == "MAINOP_PRODUCT_PIT") & (cb["pit_avail_date"].astype(str).str[:10] <= target_date)].copy()
+        if not cb.empty:
+            cb["c6"] = cb["code"].astype(str).str.zfill(6)
+            cb = cb[cb["c6"].isin(c2j)]
+            m_rx = [re.compile("|".join(wrap_term(x) for x in terms)) for terms in MAINOP_STRICT_TERMS.values()]
+            hit_items = {s: any(rx.search(s) for rx in m_rx) for s in set(cb["item_name"].astype(str))}
+            for c6 in cb.loc[cb["item_name"].astype(str).map(hit_items), "c6"].unique():
+                clean[c2j[c6]] = True
+    clean &= (env["sub_mask"][t] != 0)
+
+    k_thr = int(spec.get("zsxq_b6_k_thr", 3))
+    min_sh = float(spec.get("zsxq_b6_min_share", 0.60))
+    rep_flag = np.zeros(N, dtype=bool)
+    rep_fam_idx = np.full(N, -1, dtype=np.int16)
+    has_fam_col = "fam_id" in ov_df.columns
+    for r in ov_df.itertuples(index=False):
+        c6 = str(r.code6).zfill(6)
+        j = c2j.get(c6)
+        if j is None or clean[j]:
+            continue
+        cnt_v = int(getattr(r, "fam_cnt", getattr(r, "zsxq_primary_cnt", 0)))
+        sh_v = float(getattr(r, "fam_share", getattr(r, "zsxq_primary_share", 0.0)))
+        if cnt_v < k_thr or sh_v < min_sh:
+            continue
+        fid = str(r.fam_id) if has_fam_col else SUB_TO_FAM.get(str(r.zsxq_primary_sub), "")
+        fi = FAM_TO_IDX.get(fid, -1)
+        if fi >= 0:
+            rep_flag[j] = True
+            rep_fam_idx[j] = fi
+
+    sub_mask_t = env["sub_mask"][t]
+    fam_mask_orig = np.zeros(N, dtype=np.uint64)
+    for si, sid in enumerate(SUB_THEME_IDS):
+        fi = FAM_TO_IDX[SUB_TO_FAM[sid]]
+        m_on = (sub_mask_t & (np.uint64(1) << np.uint64(si))) != 0
+        fam_mask_orig = np.where(m_on, fam_mask_orig | (np.uint64(1) << np.uint64(fi)), fam_mask_orig)
+    fam_mask_eff = np.where(rep_flag, np.uint64(1) << np.maximum(rep_fam_idx, 0).astype(np.uint64), fam_mask_orig)
+
+    KF = len(FAM_IDS)
+    sub_to_k = {s: i for i, s in enumerate(SUB_THEME_IDS)}
+    nc_s = np.nan_to_num(env["sub_nc"][t], nan=0.0)
+    t4_s = np.nan_to_num(env["sub_t4"][t], nan=50.0)
+    sp2_s, ext_s = env["sub_sp2"][t], env["sub_ext"][t]
+    brk_s = env["sub_brk"][t].astype(np.float32)
+    fam_t4 = np.zeros(KF, dtype=np.float32)
+    fam_sp2, fam_ext = np.zeros(KF, dtype=np.float32), np.zeros(KF, dtype=np.float32)
+    fam_brk = np.zeros(KF, dtype=bool)
+    for fi, fid in enumerate(FAM_IDS):
+        mems = [sub_to_k[m] for m in FAM_TO_MEMBERS[fid]]
+        if len(mems) == 1:
+            k = mems[0]
+            fam_t4[fi], fam_sp2[fi], fam_ext[fi], fam_brk[fi] = t4_s[k], sp2_s[k], ext_s[k], bool(brk_s[k] > 0.5)
+        else:
+            w_raw = np.where(nc_s[mems] >= 3.0, nc_s[mems], 0.0)
+            w_sum = float(w_raw.sum())
+            w_fb = np.maximum(nc_s[mems], 1.0)
+            w = (w_raw / w_sum) if w_sum > 0 else (w_fb / max(float(w_fb.sum()), 1.0))
+            fam_t4[fi] = float((w * t4_s[mems]).sum())
+            fam_sp2[fi] = float((w * sp2_s[mems]).sum())
+            fam_ext[fi] = float((w * ext_s[mems]).sum())
+            fam_brk[fi] = float((w * brk_s[mems]).sum()) >= 0.5
+
+    return {
+        "active": bool(rep_flag.any()), "rep_flag": rep_flag, "rep_fam_idx": rep_fam_idx,
+        "fam_mask_eff": fam_mask_eff, "fam_t4": fam_t4, "fam_sp2": fam_sp2, "fam_ext": fam_ext, "fam_brk": fam_brk,
+        "meta": {"status": "OK" if lag_days == 0 else "OK_LAG", "ov_asof": ov_asof, "lag_days": lag_days,
+                 "path": str(cand_p), "k_thr": k_thr, "min_share": min_sh, "n_replaced": int(rep_flag.sum())},
+    }
+
+
+def _compute_fine_sub_buw_day(
+    env: dict[str, Any], aux: dict[str, Any], t: int, cand_jj: np.ndarray, b6_ctx: dict[str, Any] | None = None,
+) -> np.ndarray:
     T, N = int(env["T"]), int(env["N"])
     ht, ac, is_st = env["ht"], env["ac_ff"], env["is_st"]
     ac_t = np.where(ht[t] & (ac[t] > 0), ac[t], np.nan)
@@ -914,7 +1046,24 @@ def _compute_fine_sub_buw_day(env: dict[str, Any], aux: dict[str, Any], t: int, 
     k_th_c = kt[cand_jj]
     has_th = k_th_c >= 0
     r_th = np.where(has_th, th_rk20[np.maximum(k_th_c, 0)], 0.5).astype(np.float32)
-    return np.where(has_sub & has_th, 0.5 * r_sub + 0.5 * r_th, np.where(has_th, r_th, r_sub)).astype(np.float32)
+    res_orig = np.where(has_sub & has_th, 0.5 * r_sub + 0.5 * r_th, np.where(has_th, r_th, r_sub)).astype(np.float32)
+    if (b6_ctx is None) or (not b6_ctx.get("active")):
+        return res_orig
+    m_rep = b6_ctx["rep_flag"][cand_jj]
+    if not m_rep.any():
+        return res_orig
+    KF = len(FAM_IDS)
+    fam_mask_t = b6_ctx["fam_mask_eff"]
+    fam_r20 = np.full(KF, np.nan, dtype=np.float32)
+    for fi in range(KF):
+        ms = ok_base & ((fam_mask_t & (np.uint64(1) << np.uint64(fi))) != 0)
+        cs = int(ms.sum())
+        if cs >= 3:
+            fam_r20[fi] = float(np.nansum(np.where(ms, r20_t, 0.0)) / cs)
+    fam_rk20 = pd.Series(fam_r20).rank(pct=True).fillna(0.5).to_numpy(np.float32)
+    r_sub_z = fam_rk20[np.maximum(b6_ctx["rep_fam_idx"][cand_jj], 0)]
+    res_z = np.where(has_th, 0.5 * r_sub_z + 0.5 * r_th, r_sub_z).astype(np.float32)
+    return np.where(m_rep, res_z, res_orig).astype(np.float32)
 
 
 def _compute_w2c_60d_day(env: dict[str, Any], t: int, cand_jj: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -1080,7 +1229,7 @@ def _score_b1_arrays(d: dict[str, np.ndarray], spec: dict[str, Any] = FROZEN_L46
 
 def _extract_day_b1_candidates(
     env: dict[str, Any], target_date: str, apply_t1_open_filter: bool = False,
-    notice_cutoff_ts: str | None = None,
+    notice_cutoff_ts: str | None = None, b6_ctx: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Compute exact B1 features, base scores, and notice decomposition for all base_mask candidates on target_date."""
     d2i = env["d2i"]
@@ -1206,6 +1355,15 @@ def _extract_day_b1_candidates(
     t2_ext = np.where(hs, env["sub_ext"][t, bi], np.where(has_sw2, env["sw2_ext"][t, sw2_safe], 0.0))
     t2_any_brk = np.where(hs, (mem_eff & env["sub_brk"][t][None, :]).any(axis=1), np.where(has_sw2, env["sw2_brk"][t, sw2_safe] > 0.5, False)).astype(np.int8)
     best_sub_arr = np.where(hs, np.array(SUB_THEME_IDS, dtype=object)[bi], cand_sw2_str)
+    if (b6_ctx is not None) and b6_ctx.get("active"):
+        m_rep = b6_ctx["rep_flag"][cand_jj]
+        if m_rep.any():
+            fi_c = np.maximum(b6_ctx["rep_fam_idx"][cand_jj], 0)
+            sw2_t4_v = np.where(has_sw2, env["sw2_t4"][t, sw2_safe], 50.0)
+            t2_dual_t4 = np.where(m_rep, np.maximum(b6_ctx["fam_t4"][fi_c], sw2_t4_v), t2_dual_t4).astype(np.float32)
+            t2_sp2 = np.where(m_rep, b6_ctx["fam_sp2"][fi_c], t2_sp2).astype(np.float32)
+            t2_ext = np.where(m_rep, b6_ctx["fam_ext"][fi_c], t2_ext).astype(np.float32)
+            t2_any_brk = np.where(m_rep, b6_ctx["fam_brk"][fi_c].astype(np.int8), t2_any_brk).astype(np.int8)
 
     pol_dom5 = np.zeros(M, dtype=np.float32)
     us_cids = np.full(M, -1, dtype=np.int8)
@@ -1297,17 +1455,22 @@ def score_l46_date(
     notice_cutoff_ts: str | None = None,
     aux: dict[str, Any] | None = None,
     spec: dict[str, Any] = FROZEN_L46_SPEC,
+    overlay_pq: Path | None = None,
 ) -> dict[str, Any]:
-    """Score target_date with L4.6 Champion (T10_Lean4_Spread: L4.5 + W2C + W4A_Spread + W5B + W5C)."""
+    """Score target_date with L4.7 Champion + F5A_B6_PURITY60 ZSXQ Cross-Mismatch Upgrade."""
     if aux is None:
         aux = build_l46_aux_ctx(env)
-    ext = _extract_day_b1_candidates(env, target_date, apply_t1_open_filter=apply_t1_open_filter, notice_cutoff_ts=notice_cutoff_ts)
-    t = int(ext["t"]) if "t" in ext else int(env["d2i"][target_date])
+    t_day = int(env["d2i"][target_date])
+    b6_ctx = _build_zsxq_b6_day_ctx(env, aux, t_day, target_date, overlay_pq=overlay_pq, spec=spec)
+    ext = _extract_day_b1_candidates(env, target_date, apply_t1_open_filter=apply_t1_open_filter, notice_cutoff_ts=notice_cutoff_ts, b6_ctx=b6_ctx)
+    t = int(ext["t"]) if "t" in ext else t_day
     K2, unk_id = len(env["sw2_list"]), int(env.get("unk_id", -1))
     mkt_has_strong_t4 = bool(((env["sw2_t4_zero"][t] >= float(spec["m1_mk_t4"])) & (env["sw2_t2_zero"][t] >= float(spec["m1_mk_t2"]))).any())
     a1c_ctx = build_a1c_eod_ctx(env, t, SUB_THEME_IDS)
     if ext["M"] == 0:
-        return _build_l46_empty_res(target_date, env, t, mkt_has_strong_t4, a1c_ctx, spec)
+        res_empty = _build_l46_empty_res(target_date, env, t, mkt_has_strong_t4, a1c_ctx, spec)
+        res_empty["zsxq_b6_meta"] = b6_ctx["meta"]
+        return res_empty
 
     M, cand_jj, cand_c6 = ext["M"], ext["cand_jj"], ext["cand_c6"]
     fd, b1_res, ntc = ext["feat_d"], ext["b1_res"], ext["ntc"]
@@ -1377,7 +1540,7 @@ def score_l46_date(
 
     # 4. W4A_Spread: SUB_THEME + Buwen theme master 20d spread (w=10, Non-POL, clamped >= 95.01)
     elig_w4a = sc >= thr
-    fine_sub_buw = _compute_fine_sub_buw_day(env, aux, t, cand_jj)
+    fine_sub_buw = _compute_fine_sub_buw_day(env, aux, t, cand_jj, b6_ctx=b6_ctx)
     b2_bad = np.zeros(M, dtype=bool)
     if elig_w4a.any():
         elig_idx = np.flatnonzero(elig_w4a)
@@ -1544,7 +1707,7 @@ def score_l46_date(
     return {
         "as_of": target_date, "strategy_version": spec.get("strategy_version", "L4.7"), "model_id": spec["model_id"],
         "n_zsxq_risk_blocked": int(zsxq_risk_blocked.sum()), "n_zsxq_crowd140_blocked": int(zsxq_crowd_blocked.sum()),
-        "zsxq_blocked": z_blk_rows, "zsxq_l47_meta": zsxq_l47_meta,
+        "zsxq_blocked": z_blk_rows, "zsxq_l47_meta": zsxq_l47_meta, "zsxq_b6_meta": b6_ctx["meta"],
         "cons_rot_veto": cons_rot_veto, "cons_rot_veto_top1": cons_rot_veto_top1,
         "n_eligible": len(active_cands), "n_passed": len(passed_list), "n_code6_ties": n_code6_ties,
         "reg_dual": bool(env["reg_dual"][t]), "mkt_has_strong_t4": mkt_has_strong_t4,
@@ -1587,6 +1750,36 @@ def _match_live_macro_theme(
     return 0.0, ""
 
 
+
+
+def load_zsxq_theme_overlay_map(overlay_pq: Path | None = None) -> dict[str, dict[str, Any]]:
+    """Load read-only PIT ZSXQ theme overlay keyed by 6-digit code (display enrichment only)."""
+    cand_p = overlay_pq or (ZSXQ_THEME_OVERLAY_PQ if ZSXQ_THEME_OVERLAY_PQ.exists() else ZSXQ_THEME_OVERLAY_SHADOW_PQ)
+    if not cand_p.exists():
+        return {}
+    df = pd.read_parquet(cand_p)
+    df["code6"] = df["code6"].astype(str).str.zfill(6)
+    return df.set_index("code6").to_dict(orient="index")
+
+
+def attach_zsxq_pit_themes(rows: list[dict[str, Any]], overlay_pq: Path | None = None) -> None:
+    """Attach ZSXQ PIT sub-theme metadata onto candidate dicts without altering mechanical scores/ranks."""
+    ov_map = load_zsxq_theme_overlay_map(overlay_pq)
+    for r in rows:
+        c6 = str(r.get("code") or r.get("code6") or "").split(".")[0].zfill(6)
+        oi = ov_map.get(c6)
+        r["zsxq_primary_sub"] = str(oi.get("zsxq_primary_sub", "")) if oi else ""
+        r["zsxq_primary_name"] = str(oi.get("zsxq_primary_name", "")) if oi else ""
+        r["zsxq_primary_share"] = round(float(oi.get("zsxq_primary_share", 0.0)), 3) if oi else 0.0
+        r["zsxq_fam_id"] = str(oi.get("fam_id", "")) if oi else ""
+        r["zsxq_fam_name"] = str(oi.get("fam_name", "")) if oi else ""
+        r["zsxq_lead_pos_cnt"] = int(oi.get("lead_pos_cnt", 0)) if oi else 0
+        r["zsxq_lead_pos_share"] = round(float(oi.get("lead_pos_share", 0.0)), 3) if oi else 0.0
+        r["zsxq_sub_branch_note"] = str(oi.get("sub_branch_note", "")) if oi else ""
+        r["zsxq_secondary_subs"] = str(oi.get("zsxq_secondary_subs", "")) if oi else ""
+        r["zsxq_us_cid"] = int(oi.get("zsxq_us_cid", -1)) if oi else -1
+
+
 def apply_buwen_macro_overlay(candidates_df: pd.DataFrame) -> pd.DataFrame:
     """Decoupled live display helper reading buwen_stock_knowledge.json + theme_master + ZSXQ collision list.
 
@@ -1606,6 +1799,7 @@ def apply_buwen_macro_overlay(candidates_df: pd.DataFrame) -> pd.DataFrame:
     tier_deltas = know.get("tier_default_deltas") or {}
     stock_map = {str(s["code"]).zfill(6): s for s in (know.get("stocks") or []) if s.get("code")}
 
+    zov_map = load_zsxq_theme_overlay_map()
     tm_map: dict[str, dict[str, str]] = {}
     if THEME_MASTER_PQ.exists():
         tm = pd.read_parquet(THEME_MASTER_PQ, columns=["code6", "primary_theme", "chain", "role", "sw2"])
@@ -1634,7 +1828,12 @@ def apply_buwen_macro_overlay(candidates_df: pd.DataFrame) -> pd.DataFrame:
         if m_rsn:
             parts.append(f"{m_rsn}({m_delta:+.0f})")
         elif chain or p_theme:
-            parts.append(f"宏观中性({chain}/{p_theme})")
+            zoi = zov_map.get(c6)
+            if zoi:
+                sn = str(zoi.get("sub_branch_note") or zoi["zsxq_primary_name"])
+                parts.append(f"宏观中性({chain}/{p_theme} | ZSXQ:{sn} {zoi['zsxq_primary_cnt']}/{zoi['zsxq_total_posts']})")
+            else:
+                parts.append(f"宏观中性({chain}/{p_theme})")
         if kn_i:
             parts.append(f"个股[{kn_tier}]({s_delta:+.0f}):{kn_note}")
         c_typ = col_map.get(c6, "")

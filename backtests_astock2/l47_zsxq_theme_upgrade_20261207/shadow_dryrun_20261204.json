@@ -1,0 +1,115 @@
+{
+  "ok": true,
+  "as_of": "2026-12-04",
+  "prod_parity_exact_match": true,
+  "n_candidates_checked": 4,
+  "candidates_with_zsxq_display": [
+    {
+      "code": "688047",
+      "name": "龙芯中科",
+      "branch": "POL",
+      "score": 57.739998,
+      "rank": 1,
+      "sw2": "半导体",
+      "zsxq_primary_sub": "SUB_AI_CHIP_COMPUTE",
+      "zsxq_fam_id": "SUB_AI_CHIP_COMPUTE",
+      "zsxq_lead_pos_cnt": 10,
+      "zsxq_lead_pos_share": 0.152,
+      "zsxq_sub_branch_note": "AI芯片与国产算力[正统度15%]: AI芯片与国产算力 100%",
+      "zsxq_primary_share": 0.815,
+      "zsxq_us_cid": 1
+    },
+    {
+      "code": "002432",
+      "name": "九安医疗",
+      "branch": "POL",
+      "score": 46.790001,
+      "rank": 2,
+      "sw2": "医疗器械",
+      "zsxq_primary_sub": "SUB_AI_AGENT_SAAS",
+      "zsxq_fam_id": "SUB_AI_AGENT_SAAS",
+      "zsxq_lead_pos_cnt": 10,
+      "zsxq_lead_pos_share": 0.769,
+      "zsxq_sub_branch_note": "AI大模型与软件应用[正统度77%]: AI大模型与软件应用 100%",
+      "zsxq_primary_share": 0.722,
+      "zsxq_us_cid": 5
+    },
+    {
+      "code": "600570",
+      "name": "恒生电子",
+      "branch": "POL",
+      "score": 45.099998,
+      "rank": 3,
+      "sw2": "软件开发",
+      "zsxq_primary_sub": "SUB_BROKER_FINTECH",
+      "zsxq_fam_id": "SUB_BROKER_FINTECH",
+      "zsxq_lead_pos_cnt": 8,
+      "zsxq_lead_pos_share": 0.421,
+      "zsxq_sub_branch_note": "券商与金融科技[正统度42%]: 券商与金融科技 100%",
+      "zsxq_primary_share": 0.704,
+      "zsxq_us_cid": 0
+    },
+    {
+      "code": "002036",
+      "name": "联创电子",
+      "branch": "POL",
+      "score": 39.599998,
+      "rank": 4,
+      "sw2": "光学光电子",
+      "zsxq_primary_sub": "SUB_AUTO_DRIVING",
+      "zsxq_fam_id": "SUB_AUTO_DRIVING",
+      "zsxq_lead_pos_cnt": 2,
+      "zsxq_lead_pos_share": 0.182,
+      "zsxq_sub_branch_note": "智能驾驶与汽车电子[正统度18%]: 智能驾驶与汽车电子 100%",
+      "zsxq_primary_share": 0.647,
+      "zsxq_us_cid": 3
+    }
+  ],
+  "overlay_build": {
+    "ok": true,
+    "as_of_date": "2026-12-04",
+    "k_thr": 3,
+    "n_overlay_stocks": 2709,
+    "upgraded_sw3_master": 2619,
+    "out_overlay": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/l47_zsxq_theme_upgrade_20261207/zsxq_pit_theme_overlay_20261204.parquet",
+    "out_master_shadow": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/l47_zsxq_theme_upgrade_20261207/local_stock_theme_master_shadow_20261204.parquet",
+    "elapsed_sec": 69.57
+  },
+  "sample_enriched_master": [
+    {
+      "code6": "603119",
+      "name": "浙江荣泰",
+      "source": "sw3_raw+zsxq_pit",
+      "secondary_themes": "人形机器人与减速器[正统度58%]: 人形机器人与减速器 100% | SUB_AUTO_PARTS:汽车零部件与一体化压铸(29)|SUB_AUTO_DRIVING:智能驾驶与汽车电子(22)|SUB_EV_OEM:新能源汽车与整车(16)|SUB_CONSUMER_ELEC_APPLE:消费电子与果链/AI终端(6)",
+      "note": "ZSXQ_PIT[254/314@2025-02-18] 人形机器人与减速器[正统度58%]: 人形机器人与减速器 100%"
+    },
+    {
+      "code6": "002126",
+      "name": "银轮股份",
+      "source": "sw3_raw+zsxq_pit",
+      "secondary_themes": "液冷与数据中心电源[正统度62%]: 液冷与数据中心电源 100% | SUB_HUMANOID_ROBOT:人形机器人与减速器(63)|SUB_EV_OEM:新能源汽车与整车(29)|SUB_AI_CHIP_COMPUTE:AI芯片与国产算力(29)|SUB_AUTO_PARTS:汽车零部件与一体化压铸(14)",
+      "note": "ZSXQ_PIT[141/193@2025-03-06] 液冷与数据中心电源[正统度62%]: 液冷与数据中心电源 100%"
+    },
+    {
+      "code6": "688808",
+      "name": "联讯仪器",
+      "source": "sw3_raw+zsxq_pit",
+      "secondary_themes": "光互联[正统度66%]: 光模块CPO 98% / 高速铜连 1% / 光纤激光 1% | SUB_AI_CHIP_COMPUTE:AI芯片与国产算力(45)|SUB_MEMORY_CHIP:存储芯片(32)|SUB_SEMI_EQUIP_MAT:半导体设备材料与光刻(30)|SUB_CYBERSEC_XINCHUANG:网络安全与信创国产软件(5)",
+      "note": "ZSXQ_PIT[162/198@2026-04-27] 光互联[正统度66%]: 光模块CPO 98% / 高速铜连 1% / 光纤激光 1%"
+    },
+    {
+      "code6": "301413",
+      "name": "安培龙",
+      "source": "sw3_raw+zsxq_pit",
+      "secondary_themes": "人形机器人与减速器[正统度23%]: 人形机器人与减速器 100%",
+      "note": "ZSXQ_PIT[95/110@2025-02-27] 人形机器人与减速器[正统度23%]: 人形机器人与减速器 100%"
+    },
+    {
+      "code6": "000901",
+      "name": "航天科技",
+      "source": "sw3_raw+zsxq_pit",
+      "secondary_themes": "商业航天与卫星互联网[正统度36%]: 商业航天与卫星互联网 100% | SUB_LOW_ALTITUDE_EVTOL:低空经济与无人机(17)|SUB_DEFENSE_AERO:军工航空航发与海工(14)|SUB_AI_CHIP_COMPUTE:AI芯片与国产算力(11)|SUB_OPTICAL_CPO:AI算力与光模块/CPO(8)",
+      "note": "ZSXQ_PIT[139/158@2025-09-15] 商业航天与卫星互联网[正统度36%]: 商业航天与卫星互联网 100%"
+    }
+  ]
+}

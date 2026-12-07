@@ -2,7 +2,11 @@
 # -*- coding: utf-8 -*-
 """rd_incremental_sources.py — 五策略底层增量同步组件 (指数/龙虎榜/KPL合并/微观涨停池/调研库)"""
 import os, sys, json, time, sqlite3, datetime, importlib.util, urllib.request
+import ssl, http.client
 import pandas as pd, requests
+ND_DIR = "/Users/huaichuaibeimeng/claude-projects/news-dashboard"
+if ND_DIR not in sys.path: sys.path.insert(0, ND_DIR)
+from net_resilience import make_session
 
 os.environ["NO_PROXY"] = "*"
 os.environ["no_proxy"] = "*"
@@ -84,8 +88,31 @@ def sync_index_klines_cache(latest_dt: str) -> dict:
         out["sh000852"] = max(rd049["sh000852"].keys())
     return out
 
+def _fetch_lhb_page(sess_box: list, params: dict) -> dict:
+    backoff = (2, 6, 12)
+    url = "https://datacenter-web.eastmoney.com/api/data/v1/get"
+    for att in range(len(backoff) + 1):
+        try:
+            resp = sess_box[0].get(url, params=params, headers=UA, timeout=20)
+            if resp.status_code in (429, 502, 503, 504):
+                raise requests.exceptions.HTTPError(f"HTTP {resp.status_code}", response=resp)
+            resp.raise_for_status()
+            return resp.json()
+        except (ssl.SSLError, ConnectionError, TimeoutError, http.client.RemoteDisconnected,
+                requests.exceptions.SSLError, requests.exceptions.ConnectionError,
+                requests.exceptions.Timeout, requests.exceptions.HTTPError, ValueError) as exc:
+            try:
+                sess_box[0].close()
+            except Exception:
+                pass
+            sess_box[0] = make_session(True)
+            if att >= len(backoff):
+                raise
+            print(f"[WARN] eastmoney lhb retry {att+1}/{len(backoff)}: {type(exc).__name__}", file=sys.stderr, flush=True)
+            time.sleep(backoff[att])
+
 def sync_lhb_parquets(latest_dt: str) -> dict:
-    sess = requests.Session(); sess.trust_env = False
+    sess_box = [make_session(True)]
     res_max = {}
     for side in ("buy", "sell"):
         pq_path = f"{LHB_DIR}/lhb_{side}.parquet"
@@ -96,10 +123,10 @@ def sync_lhb_parquets(latest_dt: str) -> dict:
         flt = f"(TRADE_DATE>='{start_dt}')(TRADE_DATE<='{latest_dt}')"
         got, pg, pages = [], 1, 1
         while pg <= pages:
-            r = sess.get("https://datacenter-web.eastmoney.com/api/data/v1/get", params=dict(
+            r = _fetch_lhb_page(sess_box, dict(
                 reportName=rep, columns=",".join(LHB_COLS), filter=flt, pageNumber=pg, pageSize=500,
                 sortColumns="TRADE_DATE,SECURITY_CODE,TRADE_ID", sortTypes="1,1,1", source="WEB", client="WEB"
-            ), headers=UA, timeout=20).json()
+            ))
             res = r.get("result")
             if not res or not res.get("data"): break
             pages = int(res.get("pages") or 1)

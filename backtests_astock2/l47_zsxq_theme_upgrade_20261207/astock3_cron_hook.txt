@@ -1,0 +1,4 @@
+# Exact 3-line daily cron hook for astock3 (run right after 20:05 zsxq_l47_daily_refresh.py, before 20:30 v3_daily_pipeline.py)
+/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/zsxq_l47_daily_refresh.py
+/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/l47_zsxq_theme_upgrade_20261207/build_zsxq_pit_theme_overlay.py --out-overlay /Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/feature_store/zsxq_pit_theme_overlay.parquet --out-master-shadow ""
+/opt/homebrew/bin/python3.13 -c "import pandas as pd; df=pd.read_parquet('/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/feature_store/zsxq_pit_theme_overlay.parquet'); print(f'[ZSXQ_THEME_OVERLAY_OK] stocks={len(df)} as_of={df[\"as_of_date\"].max()}')"

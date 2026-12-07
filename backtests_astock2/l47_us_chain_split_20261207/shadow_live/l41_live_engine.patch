@@ -1,0 +1,13 @@
+--- a/l41_live_engine.py
++++ b/l41_live_engine.py
+@@ -332,8 +332,9 @@
+ 
+     spy = aligned["SPY"]
+     out: dict[str, Any] = {"max_us_date": max_us_dt}
++    n_cid = max(US_CHAINS.keys()) + 1 if US_CHAINS else 8
+     for k in ("r1", "r5", "r20", "r60", "ex20", "ex60"):
+-        out[k] = np.full((T, 8), np.nan, dtype=np.float32)
++        out[k] = np.full((T, n_cid), np.nan, dtype=np.float32)
+     for cid, mbs in US_CHAINS.items():
+         with np.errstate(all="ignore"):
+             for k in ("r1", "r5", "r20", "r60"):

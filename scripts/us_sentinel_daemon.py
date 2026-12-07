@@ -345,13 +345,68 @@ def _load_state():
         return {}
 
 
+
+def check_extended_23x5(phase, label):
+    """23/5 延长时段(夜盘/盘前/盘后)轻量异动监控: 单票>=5%或黄金期货>=2.5%才告警，防刷屏。"""
+    sys.path.insert(0, f'{R}/scripts')
+    import us_market_utils as u
+    import yfinance as yf
+    try:
+        with open(f'{R}/portfolio_state.json', encoding='utf-8') as f:
+            pos = json.load(f)['accounts']['us']['positions']
+        tks = [p['ticker'] for p in pos]
+        q = u.fetch_us_23x5_live_quotes(tks + ['SPY', 'QQQ'])
+    except Exception as e:
+        return 'STALE', f'{label}取价异常: {str(e)[:60]}'
+    alerts, top_tk, top_chg = [], '', 0.0
+    for t in tks:
+        rec = q.get(t, {})
+        chg = rec.get('ext_chg_vs_reg_pct')
+        px = rec.get('live_price')
+        if chg is None or px is None:
+            continue
+        if abs(chg) > abs(top_chg):
+            top_tk, top_chg = t, chg
+        if abs(chg) >= 5.0:
+            alerts.append(f"{t} {chg:+.2f}%({px:.2f})")
+    gc_chg = None
+    try:
+        fi = yf.Ticker('GC=F').fast_info
+        lp, pc = fi.get('lastPrice'), fi.get('previousClose')
+        if lp and pc:
+            gc_chg = (lp / pc - 1.0) * 100.0
+            if abs(gc_chg) >= 2.5:
+                alerts.append(f"黄金期货GC=F {gc_chg:+.2f}%({lp:.1f})")
+    except Exception:
+        pass
+    spy_chg = (q.get('SPY') or {}).get('ext_chg_vs_reg_pct')
+    gc_s = f"金{gc_chg:+.2f}%" if gc_chg is not None else "金NA"
+    spy_s = f"SPY{spy_chg:+.2f}%" if spy_chg is not None else "SPYNA"
+    if alerts:
+        return 'WARN', f"{label}大幅异动: {' | '.join(alerts)} ({gc_s} {spy_s} · 仅提示不自动调仓)"
+    return 'OK', f"{label}平稳: {len(tks)}只持仓最大波动 {top_tk}{top_chg:+.2f}% | {gc_s} | {spy_s}"
+
+
 def _run_cycle(prev, fails):
     with open(HB, 'w', encoding='utf-8') as f:
         f.write(str(int(time.time())))
     t = ny_now()
     if not market_open(t):
         post_close_maintain(t)
-        return prev, fails, 'CLOSED', '非美股盘中时段(仅执行收盘后幂等维护)'
+        sys.path.insert(0, f'{R}/scripts')
+        import us_market_utils as _u
+        phase, label, is_23x5 = _u.get_us_session_phase(t)
+        if not is_23x5:
+            return prev, fails, 'CLOSED', f'{label}(仅执行收盘后幂等维护)'
+        status, msg = check_extended_23x5(phase, label)
+        if status == 'WARN' and _sig(msg) != _sig(prev):
+            emit(msg, 'warn')
+            prev = msg
+        elif status == 'OK':
+            fails = 0
+        with open(STATE, 'w', encoding='utf-8') as f:
+            json.dump({'last': datetime.datetime.now().isoformat(timespec='seconds'), 'status': status, 'msg': msg, 'prev': prev, 'fails': fails, 'phase': phase}, f, ensure_ascii=False)
+        return prev, fails, status, msg
     try:
         status, msg = check()
     except Exception as e:
