@@ -565,7 +565,7 @@ def _trading_day_gap(dates: np.ndarray, prev_date: str | None, target_idx: int) 
 
 def _push_feishu_and_inbox(msg: str) -> None:
     if FS_REPLY.exists():
-        subprocess.run([str(FS_REPLY), "--force-push", msg], check=False)
+        subprocess.run(["bash", str(FS_REPLY), "--force-push", msg], check=False, timeout=45)
     INBOX_PATH.parent.mkdir(parents=True, exist_ok=True)
     rec = {"ts": datetime.now(TZ_CST).strftime("%Y-%m-%dT%H:%M:%S+08:00"), "from": "v3-daily-eod", "text": msg}
     with INBOX_PATH.open("a", encoding="utf-8") as f:

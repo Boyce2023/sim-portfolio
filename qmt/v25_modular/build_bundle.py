@@ -332,7 +332,7 @@ def run_builtin_gates(raw_bytes, bundle_src, target_path=None):
 
 
 def copy_to_clipboard(bundle_src):
-    env = dict(os.environ, LANG="en_US.UTF-8", LC_ALL="en_US.UTF-8")
+    env = dict(os.environ, LANG="en_US.UTF-8", LC_ALL="en_US.UTF-8", __CF_USER_TEXT_ENCODING="0x1F5:0x08000100:0x08000100")
     subprocess.run(["pbcopy"], input=bundle_src.encode("utf-8"), check=True, env=env)
     got = subprocess.run(["pbpaste"], capture_output=True, check=True, env=env).stdout.decode("utf-8")
     assert got == bundle_src, "pbpaste verification failed ({0} vs {1} chars)".format(len(got), len(bundle_src))

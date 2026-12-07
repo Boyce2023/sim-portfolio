@@ -1906,7 +1906,7 @@ def main() -> int:
         rendered = render_v24_param_block.render_s4_block(ov)
         s4_s, s4_e = render_v24_param_block.get_s4_block_range()
         if args.pbcopy:
-            clip_env = dict(os.environ, LC_ALL="en_US.UTF-8", LANG="en_US.UTF-8")
+            clip_env = dict(os.environ, LC_ALL="en_US.UTF-8", LANG="en_US.UTF-8", __CF_USER_TEXT_ENCODING="0x1F5:0x08000100:0x08000100")
             subprocess.run(["pbcopy"], input=rendered.encode("utf-8"), check=True, env=clip_env)
         print(f"# [覆盖 s4 第 {s4_s} 行至第 {s4_e} 行 · 共 {s4_e - s4_s + 1} 行 · ast.parse PASS]")
         print(rendered)

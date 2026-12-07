@@ -9,6 +9,7 @@ import ast
 import json
 from pathlib import Path
 import re
+import os
 import subprocess
 import sys
 
@@ -174,7 +175,8 @@ def main():
         ap.error("one of --json or --json-file is required")
     rendered = render_block(ov, target=args.target)
     if args.pbcopy:
-        subprocess.run(["pbcopy"], input=rendered.encode("utf-8"), check=True)
+        clip_env = dict(os.environ, LC_ALL="en_US.UTF-8", LANG="en_US.UTF-8", __CF_USER_TEXT_ENCODING="0x1F5:0x08000100:0x08000100")
+        subprocess.run(["pbcopy"], input=rendered.encode("utf-8"), check=True, env=clip_env)
     if args.target == "s4":
         s_ln, e_ln = get_s4_block_range()
         print(f"# [覆盖 s4 第 {s_ln} 行至第 {e_ln} 行 · 共 {e_ln - s_ln + 1} 行 · ast.parse PASS]")
