@@ -1,0 +1,43 @@
+{
+  "trade_id": "TRD-0603",
+  "timestamp": "2026-12-08T14:20:21+08:00",
+  "ticker": "TSM",
+  "action": "sell",
+  "account": "us",
+  "shares": 820,
+  "price": 347.97,
+  "value": 285335.4,
+  "currency": "USD",
+  "realized_pnl": -22525.4,
+  "reason": "Buwen 2026-12-08主动调仓减仓1/3 TSM控制半导体集中度",
+  "decision_chain": {
+    "trigger": {
+      "type": "manual",
+      "description": "Buwen 2026-12-08主动调仓减仓1/3 TSM控制半导体集中度",
+      "source": "execute_trade"
+    },
+    "risk_check": {
+      "pre_trade_cash_pct": -75.04,
+      "post_trade_cash_pct": -72.02,
+      "position_size_pct": 5.78,
+      "single_position_limit_ok": true,
+      "cash_utilization_ok": true
+    },
+    "final_decision": {
+      "approved": true,
+      "approver": "auto",
+      "notes": "Buwen 2026-12-08主动调仓减仓1/3 TSM控制半导体集中度"
+    }
+  },
+  "pre_trade_state": {
+    "account_cash_pct": -75.04,
+    "account_total_positions": 10,
+    "account_nav": 9854082.38
+  },
+  "post_trade_state": {
+    "account_cash_pct": -72.02,
+    "account_total_positions": 10,
+    "account_nav": 9871727.75,
+    "realized_pnl": -22525.4
+  }
+}

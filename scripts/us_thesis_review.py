@@ -59,6 +59,17 @@ def _upcoming_tag(watch_date_str: str, today: datetime.date, days_ahead: int) ->
     return ''
 
 
+def _load_research_ssot():
+    ssot_p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'us_research_verdicts_ssot.json')
+    if not os.path.exists(ssot_p):
+        return {}
+    try:
+        with open(ssot_p, encoding='utf-8') as f:
+            return json.load(f).get('tickers', {})
+    except Exception:
+        return {}
+
+
 def run(days_ahead=7, verbose=True):
     cfg, pos, err = load()
     if err:
@@ -108,6 +119,20 @@ def run(days_ahead=7, verbose=True):
             for h in (hot or c.get('invalidate', [])[:1] or ['⛔本条缺失效条件字段, 需补']):
                 print(f"          {'🔴' if hot else '  '} {h[:72]}")
 
+        ssot_map = _load_research_ssot()
+        if ssot_map:
+            print(f"\n{'-'*76}")
+            print("  [research SSOT 对齐] 现役持仓 F9 / 40% Bear Case 底价与 Critic 状态(盲审无成本价):")
+            for t in sorted(held, key=lambda x: -held[x]['market_value']):
+                rec = ssot_map.get(t)
+                if rec:
+                    fl = rec.get('bear_40_floor_px')
+                    cur = held[t].get('current_price')
+                    dist = f"{(float(fl)/float(cur)-1)*100:+.1f}%" if (fl and cur) else "NA"
+                    flags = ','.join(rec.get('business_model_flags') or []) or '无'
+                    print(f"    {t:<6} F9={str(rec.get('f9_tier') or 'NA'):<4} Bear底={str(fl or 'NA'):<8} (距现价{dist:<7}) Critic={str(rec.get('critic_verdict') or 'NA'):<6} 风险标={flags}")
+                else:
+                    print(f"    {t:<6} [未入research模型库 -> 待补盲]")
         print(f"\n{'-'*76}")
         print(f"  覆盖 {len(rows)}/{len(held)} 只 | 失效条件共 {sum(len(cfg[t].get('invalidate', [])) for t in rows)} 条")
         if stale_cfg:

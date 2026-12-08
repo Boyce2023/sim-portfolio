@@ -1,0 +1,43 @@
+{
+  "trade_id": "TRD-0605",
+  "timestamp": "2026-12-08T14:20:36+08:00",
+  "ticker": "NVDA",
+  "action": "buy",
+  "account": "us",
+  "shares": 11225,
+  "price": 133.5,
+  "value": 1498537.5,
+  "currency": "USD",
+  "realized_pnl": null,
+  "reason": "Buwen 2026-12-08主动调仓加仓15% NVDA(知悉10-Q与research熊底警告后明确拍板加仓)",
+  "decision_chain": {
+    "trigger": {
+      "type": "manual",
+      "description": "Buwen 2026-12-08主动调仓加仓15% NVDA(知悉10-Q与research熊底警告后明确拍板加仓)",
+      "source": "execute_trade"
+    },
+    "risk_check": {
+      "pre_trade_cash_pct": -80.12,
+      "post_trade_cash_pct": -95.15,
+      "position_size_pct": 22.78,
+      "single_position_limit_ok": true,
+      "cash_utilization_ok": true
+    },
+    "final_decision": {
+      "approved": true,
+      "approver": "auto",
+      "notes": "Buwen 2026-12-08主动调仓加仓15% NVDA(知悉10-Q与research熊底警告后明确拍板加仓)"
+    }
+  },
+  "pre_trade_state": {
+    "account_cash_pct": -80.12,
+    "account_total_positions": 10,
+    "account_nav": 9871727.75
+  },
+  "post_trade_state": {
+    "account_cash_pct": -95.15,
+    "account_total_positions": 10,
+    "account_nav": 9886581.99,
+    "realized_pnl": null
+  }
+}

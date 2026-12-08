@@ -627,6 +627,113 @@ class YFinanceCNBlocker:
 YFinanceCNBlocker.install()
 
 
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# §4.5 真实流通市值与真实换手率（统一唯一口径：扣除前十大流通股东，严禁前四大）
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+_TOP10_PIT_CACHE: dict | None = None
+_TOP10_LIVE_CACHE: dict[str, dict] = {}
+_PIT_TOP10_ALL_PATH = _os.path.join(
+    _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))),
+    'backtests_astock/sandbox_lab/grand_factor_matrix_20261112/pit_top10_all_codes.json',
+)
+
+
+def _load_pit_top10_cache() -> dict:
+    global _TOP10_PIT_CACHE
+    if _TOP10_PIT_CACHE is None:
+        if _os.path.exists(_PIT_TOP10_ALL_PATH):
+            with open(_PIT_TOP10_ALL_PATH, 'r', encoding='utf-8') as f:
+                _TOP10_PIT_CACHE = json.load(f)
+        else:
+            _TOP10_PIT_CACHE = {}
+    return _TOP10_PIT_CACHE
+
+
+def get_top10_free_lock_pct(
+    code: str,
+    as_of_date: str | None = None,
+    allow_live_fetch: bool = True,
+) -> dict[str, Any]:
+    """返回前十大流通股东合计持股占流通股比例（%）。严格全加前10名，严禁只加前4名或>=5%股东。"""
+    c6 = bare_code(code)
+    cache = _load_pit_top10_cache()
+    recs = cache.get(c6) or []
+    best = None
+    if recs:
+        valid = [
+            x for x in recs
+            if isinstance(x, (list, tuple)) and len(x) >= 3 and x[2] is not None
+            and (as_of_date is None or str(x[0])[:10] <= as_of_date)
+        ]
+        if valid:
+            # 强制取 x[2]（前十大流通股东合计），严禁取 x[3]（>=5% 大股东）
+            best = max(valid, key=lambda x: (str(x[1])[:10], str(x[0])[:10]))
+    if best is not None:
+        pct = float(max(0.0, min(95.0, float(best[2]))))
+        return {
+            'code': c6, 'lock_top10_pct': round(pct, 2),
+            'free_ratio': round(1.0 - pct / 100.0, 4),
+            'notice_date': str(best[0])[:10], 'end_date': str(best[1])[:10],
+            'method': 'exclude_top10_free_holders', 'source': 'pit_top10_cache',
+        }
+    if allow_live_fetch:
+        if c6 in _TOP10_LIVE_CACHE:
+            return _TOP10_LIVE_CACHE[c6]
+        secu = ('SH' if c6.startswith(('6', '9')) else 'SZ') + c6
+        url = f'https://emweb.securities.eastmoney.com/PC_HSF10/ShareholderResearch/PageAjax?code={secu}'
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                d = json.loads(r.read().decode('utf-8'))
+            sdltgd = d.get('sdltgd') or []
+            if sdltgd:
+                latest_ed = str(sdltgd[0].get('END_DATE') or '')[:10]
+                rows = [x for x in sdltgd if str(x.get('END_DATE') or '')[:10] == latest_ed]
+                pct = sum(float(x.get('FREE_HOLDNUM_RATIO') or 0.0) for x in rows[:10])
+                pct = float(max(0.0, min(95.0, pct)))
+                res = {
+                    'code': c6, 'lock_top10_pct': round(pct, 2),
+                    'free_ratio': round(1.0 - pct / 100.0, 4),
+                    'notice_date': '', 'end_date': latest_ed,
+                    'method': 'exclude_top10_free_holders', 'source': 'eastmoney_f10_sdltgd',
+                }
+                _TOP10_LIVE_CACHE[c6] = res
+                return res
+        except Exception as e:
+            return {'code': c6, 'lock_top10_pct': None, 'free_ratio': None,
+                    'method': 'exclude_top10_free_holders', 'error': str(e)}
+    return {'code': c6, 'lock_top10_pct': None, 'free_ratio': None,
+            'method': 'exclude_top10_free_holders', 'error': 'not_found'}
+
+
+def calc_real_free_metrics(
+    code: str,
+    float_mv_yi: float,
+    amt_yi: float | None = None,
+    turn_pct: float | None = None,
+    as_of_date: str | None = None,
+) -> dict[str, Any]:
+    """统一计算真实流通市值（亿）与真实换手率（%）：永远扣除前十大流通股东，严禁前四大。"""
+    info = get_top10_free_lock_pct(code, as_of_date=as_of_date)
+    lock_pct = info.get('lock_top10_pct')
+    if lock_pct is None or float_mv_yi <= 0:
+        return {**info, 'float_mv_yi': float_mv_yi, 'real_free_mcap_yi': None, 'real_turn_pct': None}
+    free_ratio = 1.0 - lock_pct / 100.0
+    rfm = round(float_mv_yi * free_ratio, 2)
+    rturn = None
+    if amt_yi is not None and rfm > 0:
+        rturn = round(float(amt_yi) / rfm * 100.0, 2)
+    elif turn_pct is not None and free_ratio > 0:
+        rturn = round(float(turn_pct) / free_ratio, 2)
+    return {
+        **info,
+        'float_mv_yi': round(float(float_mv_yi), 2),
+        'real_free_mcap_yi': rfm,
+        'real_turn_pct': rturn,
+    }
+
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # §5 CLI — 直接运行时做市场扫描
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -645,7 +752,20 @@ if __name__ == '__main__':
     parser.add_argument('--min-cap', type=float, default=0, help='最低市值(亿)')
     parser.add_argument('--test-blocker', action='store_true', help='测试yfinance拦截器')
     parser.add_argument('--index', nargs='*', default=None, help='指数实时行情(腾讯源): --index 或 --index sh000300 sz399006')
+    parser.add_argument('--top10', nargs='+', help='查询前十大流通股东锁仓与真实流通市值/换手: --top10 000536 603232')
     args = parser.parse_args()
+
+    if args.top10:
+        quotes = get_batch_prices(args.top10)
+        for c in args.top10:
+            c6 = bare_code(c)
+            q = quotes.get(c6) or {}
+            fmv = float(q.get('circulating_cap') or 0.0)
+            amt = float(q.get('turnover') or 0.0)
+            tr = q.get('turnover_rate')
+            m = calc_real_free_metrics(c6, fmv, amt_yi=(amt if amt > 0 else None), turn_pct=(float(tr) if tr else None))
+            print(f"  {c6} {q.get('name','?'):6s} | 流通{fmv:.2f}亿 | 前10锁仓={m.get('lock_top10_pct')}%({m.get('end_date','')}) | 真流通={m.get('real_free_mcap_yi')}亿 | 额={amt:.2f}亿 | 真换手={m.get('real_turn_pct')}%")
+        raise SystemExit(0)
 
     if args.index is not None:
         idx = get_index_quotes(args.index or None)

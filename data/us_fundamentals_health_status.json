@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-08T07:36:46+08:00",
+  "checked_at": "2026-12-08T14:37:29+08:00",
   "status": "GREEN",
   "errors": [],
   "sec_13f": {
@@ -15,13 +15,83 @@
   },
   "xbrl": {
     "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_fundamentals_30y_permanent/xbrl_master_enriched_2009_2026.parquet",
-    "total_rows": 66850,
-    "unique_tickers": 1313,
-    "max_filed": "2026-11-09",
-    "max_end": "2026-10-10",
-    "lag_days": 29,
-    "refreshed_now": false,
-    "note": "stale_needs_incremental_edgar_appender"
+    "incremental_parquet": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_fundamentals_30y_permanent/xbrl_incremental_post_20261109.parquet",
+    "master_rows": 66850,
+    "incremental_rows": 258,
+    "incremental_post_20261109_rows": 52,
+    "foreign_20f_backfill_rows": 206,
+    "total_rows": 67108,
+    "unique_tickers": 1327,
+    "master_max_filed": "2026-11-09",
+    "incremental_max_filed": "2026-12-04",
+    "max_filed": "2026-12-04",
+    "max_end": "2026-11-01",
+    "lag_days": 4,
+    "refreshed_now": true,
+    "tsm_warning": {
+      "flag": "TSM_needs_ixbrl_or_xlsx_fallback",
+      "companyfacts_max_end": "2024-12-31",
+      "latest_20f_submission": {
+        "form": "20-F",
+        "filed": "2026-04-16",
+        "end": "2025-12-31",
+        "is_xbrl": 1,
+        "acc": "0001628280-26-025362"
+      },
+      "ixbrl_fallback_recovered": true
+    },
+    "note": "fresh"
   },
-  "elapsed_s": 0.0
+  "v4": {
+    "script": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/us_ops/us_v4_weekly_refresh.py",
+    "brief_json": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.json",
+    "refreshed_now": true,
+    "note": "fresh",
+    "updated_at": "2026-12-08T14:37:53+08:00",
+    "elapsed_s": 7.9,
+    "as_of_date": "2026-12-07",
+    "live_total_ge10b": 733,
+    "live_ge25b": 422,
+    "live_10b_25b": 311,
+    "live_foreign_xbrl_cnt": 14,
+    "radar_total_leads": 225,
+    "holdings_count": 10,
+    "held_tickers": [
+      "NTRA",
+      "IAG",
+      "LLY",
+      "NVDA",
+      "NET",
+      "LRCX",
+      "MSFT",
+      "SPCX",
+      "TSM",
+      "RGLD"
+    ],
+    "top15_25b_tickers": [
+      "ASML",
+      "NVDA",
+      "MSFT",
+      "INTU",
+      "LRCX",
+      "GOOG",
+      "NFLX",
+      "TSM",
+      "MA",
+      "MELI",
+      "MCO",
+      "META",
+      "SPGI",
+      "AAPL",
+      "AMAT"
+    ],
+    "outputs": {
+      "core_board_csv": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/live_buwen_v4_core_board_latest.csv",
+      "discovery_radar_csv": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/live_buwen_v4_discovery_radar_latest.csv",
+      "peer_brief_md": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.md",
+      "peer_brief_json": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.json"
+    },
+    "bug_c_passed": true
+  },
+  "elapsed_s": 24.0
 }

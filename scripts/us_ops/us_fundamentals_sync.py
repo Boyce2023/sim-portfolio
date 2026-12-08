@@ -31,9 +31,13 @@ ROOT = Path("/Users/huaichuaibeimeng/claude-projects")
 FUND_DIR = ROOT / "sim-portfolio/data/us_fundamentals_30y_permanent"
 PERM_13F = FUND_DIR / "sec_13f_2009_2026_permanent.parquet"
 PERM_XBRL = FUND_DIR / "xbrl_master_enriched_2009_2026.parquet"
+INC_XBRL_PARQUET = FUND_DIR / "xbrl_incremental_post_20261109.parquet"
+INC_XBRL_STATUS = FUND_DIR / "xbrl_incremental_status.json"
 HEALTH_JSON = ROOT / "sim-portfolio/data/us_fundamentals_health_status.json"
 Q3_13F_SCRIPT = ROOT / "output/us_pm_13f_q3_2026_20261202/fetch_and_analyze_q3_2026_13f.py"
-ENRICH_XBRL_SCRIPT = ROOT / "sim-portfolio/scripts/enrich_xbrl_permanent_2009_2026.py"
+INC_XBRL_SCRIPT = ROOT / "sim-portfolio/scripts/us_ops/us_xbrl_incremental_sync.py"
+V4_REFRESH_SCRIPT = ROOT / "sim-portfolio/scripts/us_ops/us_v4_weekly_refresh.py"
+V4_BRIEF_JSON = ROOT / "sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.json"
 TZ_BJ = timezone(timedelta(hours=8))
 
 
@@ -129,28 +133,105 @@ def check_and_sync_13f(force: bool = False) -> dict:
     }
 
 
-def check_and_sync_xbrl(refresh: bool = False) -> dict:
+def check_and_sync_xbrl(
+    refresh: bool = False,
+    xbrl_scope: str = "priority",
+    force_submissions: bool = False,
+) -> dict:
+    refreshed = False
+    if refresh and INC_XBRL_SCRIPT.exists():
+        cmd = [sys.executable, str(INC_XBRL_SCRIPT), "--scope", xbrl_scope]
+        if force_submissions:
+            cmd.append("--force-submissions")
+        r = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, timeout=1800)
+        if r.returncode != 0:
+            raise RuntimeError(f"XBRL incremental sync failed rc={r.returncode}: {r.stderr[-400:]}")
+        refreshed = True
+
     pf = pq.ParquetFile(PERM_XBRL)
     xb = pd.read_parquet(PERM_XBRL, columns=["ticker", "end", "filed", "form"])
-    refreshed = False
-    if refresh and ENRICH_XBRL_SCRIPT.exists():
-        r = subprocess.run([sys.executable, str(ENRICH_XBRL_SCRIPT)], cwd=str(ROOT), capture_output=True, text=True, timeout=1800)
-        if r.returncode != 0:
-            raise RuntimeError(f"XBRL refresh failed rc={r.returncode}: {r.stderr[-300:]}")
-        pf = pq.ParquetFile(PERM_XBRL)
-        xb = pd.read_parquet(PERM_XBRL, columns=["ticker", "end", "filed", "form"])
-        refreshed = True
-    max_filed_str = str(xb["filed"].max())
+    master_tks = set(xb["ticker"].astype(str).unique())
+    master_max_filed = str(xb["filed"].max())
+    master_max_end = str(xb["end"].max())
+
+    inc_rows = 0
+    inc_post_rows = 0
+    inc_20f_rows = 0
+    inc_tks: set = set()
+    inc_max_filed = None
+    inc_max_end = None
+    if INC_XBRL_PARQUET.exists():
+        inc_df = pd.read_parquet(INC_XBRL_PARQUET, columns=["ticker", "end", "filed", "form", "sync_mode"])
+        inc_rows = int(len(inc_df))
+        if inc_rows > 0:
+            inc_tks = set(inc_df["ticker"].astype(str).unique())
+            inc_max_filed = str(inc_df["filed"].max())
+            inc_max_end = str(inc_df["end"].max())
+            if "sync_mode" in inc_df.columns:
+                inc_post_rows = int((inc_df["sync_mode"] == "incremental_post_20261109").sum())
+                inc_20f_rows = int((inc_df["sync_mode"] == "foreign_20f_backfill").sum())
+
+    inc_status = json.loads(INC_XBRL_STATUS.read_text(encoding="utf-8")) if INC_XBRL_STATUS.exists() else {}
+    max_filed_str = max(master_max_filed, inc_max_filed) if inc_max_filed else master_max_filed
+    max_end_str = max(master_max_end, inc_max_end) if inc_max_end else master_max_end
     lag_days = (datetime.now(TZ_BJ).date() - datetime.strptime(max_filed_str[:10], "%Y-%m-%d").date()).days
     return {
         "path": str(PERM_XBRL),
-        "total_rows": int(pf.metadata.num_rows),
-        "unique_tickers": int(xb["ticker"].nunique()),
+        "incremental_parquet": str(INC_XBRL_PARQUET),
+        "master_rows": int(pf.metadata.num_rows),
+        "incremental_rows": inc_rows,
+        "incremental_post_20261109_rows": inc_post_rows,
+        "foreign_20f_backfill_rows": inc_20f_rows,
+        "total_rows": int(pf.metadata.num_rows) + inc_rows,
+        "unique_tickers": len(master_tks | inc_tks),
+        "master_max_filed": master_max_filed,
+        "incremental_max_filed": inc_max_filed,
         "max_filed": max_filed_str,
-        "max_end": str(xb["end"].max()),
+        "max_end": max_end_str,
         "lag_days": lag_days,
         "refreshed_now": refreshed,
-        "note": "stale_needs_incremental_edgar_appender" if lag_days > 21 else "fresh",
+        "tsm_warning": inc_status.get("tsm_warning"),
+        "note": "fresh" if lag_days <= 21 else "stale_needs_refresh_xbrl",
+    }
+
+
+def run_v4_refresh(refresh: bool = False) -> dict:
+    refreshed = False
+    v4_summary: dict = {}
+    if refresh and V4_REFRESH_SCRIPT.exists():
+        r = subprocess.run(
+            [sys.executable, str(V4_REFRESH_SCRIPT)],
+            cwd=str(ROOT), capture_output=True, text=True, timeout=600,
+        )
+        if r.returncode != 0:
+            raise RuntimeError(f"V4 weekly refresh failed rc={r.returncode}: {r.stderr[-400:]}")
+        refreshed = True
+        try:
+            v4_summary = json.loads(r.stdout)
+        except Exception:
+            v4_summary = {}
+
+    if not v4_summary and V4_BRIEF_JSON.exists():
+        brief = json.loads(V4_BRIEF_JSON.read_text(encoding="utf-8"))
+        u = brief.get("universe_summary", {})
+        v4_summary = {
+            "updated_at": brief.get("generated_at"),
+            "as_of_date": brief.get("as_of_date"),
+            "live_total_ge10b": u.get("live_total_ge10b"),
+            "live_ge25b": u.get("live_ge25b"),
+            "live_10b_25b": u.get("live_10b_25b"),
+            "live_foreign_xbrl_cnt": u.get("live_foreign_xbrl_cnt"),
+            "radar_total_leads": u.get("radar_total_leads"),
+            "holdings_count": brief.get("holdings_count"),
+            "held_tickers": brief.get("held_tickers", []),
+        }
+
+    return {
+        "script": str(V4_REFRESH_SCRIPT),
+        "brief_json": str(V4_BRIEF_JSON),
+        "refreshed_now": refreshed,
+        "note": "fresh" if v4_summary else "missing_needs_refresh_v4",
+        **v4_summary,
     }
 
 
@@ -158,6 +239,9 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--force-13f", action="store_true")
     ap.add_argument("--refresh-xbrl", action="store_true")
+    ap.add_argument("--refresh-v4", action="store_true")
+    ap.add_argument("--xbrl-scope", choices=("priority", "core", "all"), default="priority")
+    ap.add_argument("--force-xbrl-submissions", action="store_true")
     a = ap.parse_args()
     t0 = time.time()
     errors = []
@@ -167,9 +251,17 @@ def main() -> int:
     except Exception as e:
         errors.append(f"13f: {e}")
     try:
-        res["xbrl"] = check_and_sync_xbrl(refresh=a.refresh_xbrl)
+        res["xbrl"] = check_and_sync_xbrl(
+            refresh=a.refresh_xbrl,
+            xbrl_scope=a.xbrl_scope,
+            force_submissions=a.force_xbrl_submissions,
+        )
     except Exception as e:
         errors.append(f"xbrl: {e}")
+    try:
+        res["v4"] = run_v4_refresh(refresh=a.refresh_v4)
+    except Exception as e:
+        errors.append(f"v4: {e}")
     res["elapsed_s"] = round(time.time() - t0, 1)
     if errors:
         res["status"] = "ERROR"

@@ -44,6 +44,8 @@ adl.get_market_stats()                     # → {total,up,down,limit_up_10/20,t
 adl.bare_code('600519.SS')                 # → '600519'
 adl.to_secid('600519')                     # → '1.600519'(沪) / '0.xxxxxx'(深北)
 adl.is_cn_ticker('600519')                 # → True/False
+adl.get_top10_free_lock_pct('000536')      # → 前十大流通股东合计锁仓%(严禁前四大或>=5%)
+adl.calc_real_free_metrics('000536', fmv, amt_yi=amt)  # → 统一真实流通市值/真实换手(扣前十大)
 ```
 **返回字段(20个,统一)**: `code/name/price/change_pct/change_amt/volume/turnover(亿)/turnover_rate/pe/high/low/open/prev_close/market_cap(亿)/circulating_cap(亿)/amplitude/market/suffix/source/timestamp`
 

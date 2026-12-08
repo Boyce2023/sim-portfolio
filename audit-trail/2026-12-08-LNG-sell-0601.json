@@ -1,0 +1,43 @@
+{
+  "trade_id": "TRD-0601",
+  "timestamp": "2026-12-08T14:20:04+08:00",
+  "ticker": "LNG",
+  "action": "sell",
+  "account": "us",
+  "shares": 1813,
+  "price": 323.85,
+  "value": 587140.05,
+  "currency": "USD",
+  "realized_pnl": 103657.3685,
+  "reason": "Buwen 2026-12-08主动调仓清仓LNG(Train 7 FID破40%熊门)",
+  "decision_chain": {
+    "trigger": {
+      "type": "manual",
+      "description": "Buwen 2026-12-08主动调仓清仓LNG(Train 7 FID破40%熊门)",
+      "source": "execute_trade"
+    },
+    "risk_check": {
+      "pre_trade_cash_pct": -86.44,
+      "post_trade_cash_pct": -80.43,
+      "position_size_pct": 0.0,
+      "single_position_limit_ok": true,
+      "cash_utilization_ok": true
+    },
+    "final_decision": {
+      "approved": true,
+      "approver": "auto",
+      "notes": "Buwen 2026-12-08主动调仓清仓LNG(Train 7 FID破40%熊门)"
+    }
+  },
+  "pre_trade_state": {
+    "account_cash_pct": -86.44,
+    "account_total_positions": 11,
+    "account_nav": 9848117.61
+  },
+  "post_trade_state": {
+    "account_cash_pct": -80.43,
+    "account_total_positions": 10,
+    "account_nav": 9854082.38,
+    "realized_pnl": 103657.3685
+  }
+}

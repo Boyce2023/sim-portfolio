@@ -106,6 +106,7 @@ PARAMS_L2_INST: dict[str, Any] = {
     "w_def_pen": 4.0, "w_kpl_money": 5.0, "w_kpl_air": 2.0,
     "w_micro_pen": 3.5, "w_chip_tilt": 2.0, "op_mid": -0.02,
     "w_old_lead": 2.5, "w_core_drag": 3.0, "w_inst_lhb": 2.0, "w_zsxq_fund": 3.5,
+    "w_quad1_bonus": 6.0, "w_nolead_pen": 6.0,
 }
 
 PARAMS_L1_LOWOPEN: dict[str, Any] = {
@@ -460,6 +461,77 @@ def _load_us_tech_state(buy_date: str) -> dict[str, float]:
     return out
 
 
+def _load_l2_seesaw_lead_ctx(sig_date: str) -> dict[str, Any]:
+    """Compute strictly T-1 PIT Quad1 (HS300>0 & Top50 amt share >= 120d Q70) and SW2 4d leader counts for s_20cm_l2_inst."""
+    out: dict[str, Any] = {"ok": False, "quad1": False, "big_vol_dom": False, "c3_ret": 0.0, "sw2_map": {}, "sw2_leaders": {}}
+    try:
+        dt_lo = (datetime.date.fromisoformat(sig_date) - datetime.timedelta(days=230)).isoformat()
+        sf = pq.read_table(
+            TABLE1_PQ,
+            columns=["date", "code6", "is_st", "open", "close", "ret", "amt_yi", "float_mv_yi", "streak"],
+            filters=[("date", ">=", dt_lo), ("date", "<=", sig_date)],
+        ).to_pandas()
+        if sf.empty:
+            return out
+        sf["date"] = sf["date"].astype(str).str[:10]
+        sf["code6"] = sf["code6"].astype(str).str.zfill(6)
+        dates = sorted(sf["date"].unique().tolist())
+        if sig_date not in dates or len(dates) < 35:
+            return out
+        # 1) Top50 turnover share rolling 120d Q70 (non-ST full-A)
+        ns = sf[~sf["is_st"].eq(True)]
+        tot_amt = ns.groupby("date")["amt_yi"].sum()
+        top50_amt = ns.sort_values(["date", "amt_yi"], ascending=[True, False]).groupby("date").head(50).groupby("date")["amt_yi"].sum()
+        t50_sh = (top50_amt / tot_amt.replace(0.0, np.nan)).reindex(dates)
+        q70 = t50_sh.rolling(120, min_periods=30).quantile(0.70)
+        big_vol_dom = bool(pd.notna(t50_sh.loc[sig_date]) and pd.notna(q70.loc[sig_date]) and (t50_sh.loc[sig_date] >= q70.loc[sig_date]))
+        # HS300 return on sig_date (local cache + Tencent fallback if stale)
+        c3_map: dict[str, float] = {}
+        idx_p = SIM_DIR / "backtests_astock/sandbox_lab/index_klines_5y_cache.json"
+        if idx_p.exists():
+            raw_idx = json.loads(idx_p.read_text(encoding="utf-8")).get("sh000300", {})
+            if isinstance(raw_idx, dict):
+                c3_map = {str(k)[:10]: float(v) for k, v in raw_idx.items() if v is not None}
+        if sig_date not in c3_map:
+            import urllib.request
+            u = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh000300,day,{dates[-10]},{sig_date},20,qfq"
+            rd = json.loads(urllib.request.urlopen(u, timeout=6).read())["data"]["sh000300"]["day"]
+            for row in rd:
+                c3_map[str(row[0])[:10]] = float(row[2])
+        c3_dts = sorted(d for d in c3_map if d <= sig_date)
+        c3_ret = (c3_map[c3_dts[-1]] / c3_map[c3_dts[-2]] - 1.0) if (len(c3_dts) >= 2 and c3_dts[-1] == sig_date) else 0.0
+        quad1 = bool((c3_ret > 0.0) and big_vol_dom)
+        # 2) SW2 4-day counter-trend leader counts on sig_date (bit-for-bit aligned with _seesaw_lead_pit.py)
+        tm = pq.read_table(THEME_MASTER_PQ, columns=["code6", "sw2"]).to_pandas()
+        tm["code6"] = tm["code6"].astype(str).str.zfill(6)
+        sw2_map = dict(zip(tm["code6"], tm["sw2"].astype(str)))
+        last4 = set(dates[-4:])
+        sf4 = sf[sf["date"].isin(last4)].sort_values(["code6", "date"])
+        g4 = sf4.groupby("code6", sort=False)
+        agg = g4.agg(
+            n=("date", "size"), is_st=("is_st", "last"), mv=("float_mv_yi", "last"),
+            amt4=("amt_yi", "mean"), min_r=("ret", "min"), max_stk=("streak", "max"),
+            ret4=("ret", lambda s: float(np.expm1(np.log1p(np.clip(s.to_numpy(float), -0.99, None)).sum()))),
+            yang_co=("close", lambda s: 0),
+        )
+        yang_s = (sf4["close"] > sf4["open"]).astype(np.int8).groupby(sf4["code6"]).sum()
+        agg["yang_co"] = yang_s.reindex(agg.index).fillna(0).astype(int)
+        v4 = agg[agg["n"] == 4].copy()
+        mkt_med = float(v4["ret4"].median()) if not v4.empty else 0.0
+        v4["ex4"] = v4["ret4"] - mkt_med
+        v4["is_lead"] = (
+            (~v4["is_st"].eq(True)) & (v4["mv"] >= 60.0) & (v4["amt4"] >= 4.0)
+            & (v4["ret4"] >= 0.06) & (v4["ex4"] >= 0.06) & (v4["min_r"] > -0.055)
+            & (v4["max_stk"] <= 2) & (v4["yang_co"] >= 3)
+        )
+        v4["sw2"] = v4.index.map(sw2_map)
+        sw_cnt = v4.dropna(subset=["sw2"]).groupby("sw2")["is_lead"].sum().astype(int).to_dict()
+        out.update({"ok": True, "quad1": quad1, "big_vol_dom": big_vol_dom, "c3_ret": round(c3_ret, 5), "sw2_map": sw2_map, "sw2_leaders": sw_cnt})
+    except Exception:
+        pass
+    return out
+
+
 def _load_ranglu_context(
     asof_date: str = "",
     premarket: bool = False,
@@ -654,6 +726,7 @@ def _load_ranglu_context(
         "csi1000_state": csi1000_state,
         "csi1000_lt_ma20": bool(csi1000_state.get("below_ma20")),
         "zsxq_overlay_map": zsxq_overlay_map,
+        "l2_seesaw_lead": _load_l2_seesaw_lead_ctx(sig_date),
     }
 
 
@@ -844,7 +917,12 @@ def score_l2_inst(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> 
             + 0.3 * float(_pwl(f4, [0.0, 2.0, 6.0, 12.0], [-1.2, 0.0, 0.5, 0.8]))
         ) * float(_pwl(zr60, [0.0, 3.0, 10.0], [0.4, 0.9, 1.2])) * (0.6 + 0.6 * m_pct)
 
-        sc_uni = round(base_sc + d_p1 + d_p2 + d_p3a, 4)
+        l2_sl = ctx.get("l2_seesaw_lead") or {}
+        d_quad1 = p["w_quad1_bonus"] if bool(l2_sl.get("quad1")) else 0.0
+        sw2_c6 = (l2_sl.get("sw2_map") or {}).get(c6, "")
+        sec_lead_cnt = (l2_sl.get("sw2_leaders") or {}).get(sw2_c6, -1) if l2_sl.get("ok") else -1
+        d_nolead = -p["w_nolead_pen"] if (sec_lead_cnt == 0) else 0.0
+        sc_uni = round(base_sc + d_p1 + d_p2 + d_p3a + d_quad1 + d_nolead, 4)
         tie_bps = round(float(r.amt_yi or 0.0) / mkt_amt * 10000.0, 4)
         passed = (len(vetos) == 0) and (sc_uni >= p["thr_uni"])
         zov = (ctx.get("zsxq_overlay_map") or {}).get(c6) or {}
@@ -856,7 +934,8 @@ def score_l2_inst(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> 
             "inst_net_yi": round(inst, 3), "pm4y_q_ge1": int(pm4), "fund4y_q_ge2": int(f4),
             "z_role": str(zov.get("z_role", "NA")), "z_top1_fam": str(zov.get("z_top1_fam", "")),
             "z_w1": float(zov.get("z_w1", 0.0)), "z_w_hot": float(zov.get("z_w_hot", 0.0)),
-            "l2_tiebreak_bonus": l2_tb,
+            "l2_tiebreak_bonus": l2_tb, "l2_quad1_bonus": d_quad1, "l2_nolead_pen": d_nolead,
+            "l2_sw2_leaders": int(sec_lead_cnt),
             "tie_amt_bps": tie_bps, "gates_ok": len(vetos) == 0, "passed": passed,
             "veto_reasons": vetos, **qf, "exit_spec": EXIT_SPEC_L2_INST,
         })

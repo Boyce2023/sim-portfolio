@@ -346,6 +346,33 @@ def _load_state():
 
 
 
+
+def _queue_research_refresh(ticker, move_pct, price, phase_label):
+    """零 token 异动路由: 持仓或 SSOT 标的波动 >=6% 自动写入 research_refresh_queue.jsonl（每日每票去重）。"""
+    q_path = f'{R}/data/research_refresh_queue.jsonl'
+    today = datetime.datetime.now().strftime('%Y-%m-%d')
+    seen_key = f"{today}:{ticker}"
+    try:
+        if os.path.exists(q_path):
+            with open(q_path, encoding='utf-8') as f:
+                if any(seen_key in line for line in f):
+                    return
+        rec = {
+            'ts': datetime.datetime.now().isoformat(timespec='seconds'),
+            'dedupe_key': seen_key,
+            'source': 'us_sentinel_23x5',
+            'ticker': ticker,
+            'move_pct': round(float(move_pct), 2),
+            'price': round(float(price), 4),
+            'phase': phase_label,
+            'action': 'refresh_existing_model_and_invalidation',
+        }
+        with open(q_path, 'a', encoding='utf-8') as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + '\n')
+    except Exception:
+        pass
+
+
 def check_extended_23x5(phase, label):
     """23/5 延长时段(夜盘/盘前/盘后)轻量异动监控: 单票>=5%或黄金期货>=2.5%才告警，防刷屏。"""
     sys.path.insert(0, f'{R}/scripts')
@@ -369,6 +396,8 @@ def check_extended_23x5(phase, label):
             top_tk, top_chg = t, chg
         if abs(chg) >= 5.0:
             alerts.append(f"{t} {chg:+.2f}%({px:.2f})")
+        if abs(chg) >= 6.0:
+            _queue_research_refresh(t, chg, px, label)
     gc_chg = None
     try:
         fi = yf.Ticker('GC=F').fast_info

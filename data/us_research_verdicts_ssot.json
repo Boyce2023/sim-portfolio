@@ -1,0 +1,2881 @@
+{
+  "schema_version": "2.1",
+  "generated_at": "2026-12-08T13:29:34+08:00",
+  "owner": "research (shared read by pick & us)",
+  "total_tickers": 79,
+  "summary_stats": {
+    "f9_tier_counts": {
+      "T1": 3,
+      "T2": 24,
+      "T3": 42,
+      "T4": 10
+    },
+    "verdict_counts": {
+      "NO_BUY_VALUATION": 39,
+      "WATCH": 13,
+      "BUY_CANDIDATE": 7,
+      "NO_BUY_BUSINESS_MODEL": 8,
+      "FALSIFIED": 7,
+      "HOLD_CORE": 5
+    },
+    "critic_pass_count": 50,
+    "model_file_count": 72,
+    "feishu_url_count": 72,
+    "field_fill_rates_pct": {
+      "f9_tier": 100.0,
+      "verdict": 100.0,
+      "g_tier": 86.1,
+      "g_pct": 86.1,
+      "bear_40_floor_px": 89.9,
+      "bear_downside_pct": 88.6,
+      "pass_40_gate": 89.9,
+      "supply_bottleneck_summary": 100.0,
+      "business_model_flags": 100.0,
+      "accounting_traps": 100.0,
+      "falsification_triggers": 100.0,
+      "feishu_url": 91.1,
+      "model_path": 91.1,
+      "critic_verdict": 63.3,
+      "updated_at": 100.0
+    }
+  },
+  "lessons_for_pick_model": {
+    "summary": "基于79家已研究覆盖及风险标注标的提炼的核心选股分水岭：选股大模型必须同时过物理供给垄断性、扣SBC真实自由现金流、跨周期稳态PEG及40%熊方安全门四重校验，坚决剔除强周期顶峰低PEG幻觉、会计注水烧钱与人力施工外包伪成长。",
+    "tier_distribution_insight": "全库79只标的中T1仅3只（TSM、6146_T、NTRA），T2共24只，T3达42只，T4达10只；高达65.8%的覆盖标的因现价透支估值、跨周期盈利下滑或商业模式缺陷未通过T1/T2筛选。",
+    "quantitative_dividers": [
+      {
+        "id": "Q1_REAL_FCF_EX_SBC",
+        "title": "扣SBC真实自由现金流收益率与盈利真伪分水岭",
+        "rule": "必须将GAAP全额SBC视为真实人力现金支出，且同步扣除关联投资收益与合资注资；非银硬件/生科必须满足扣SBC后FCF持续为正且GAAP ROIC高于资金成本。",
+        "evidence": "AI4Bio 12家全链核验中，7家成熟卖水试剂耗材商（TMO、LH、VEEV、WAT、ILMN、2359_HK、1548_HK）3年合计产生+$61.84B自由现金流，而5家烧钱概念股（RXRX、GH、TEM、TWST、SDGR）3年合计失血负$4.20B；ARM 523x FCF、RXRX年经济失血$4.98亿、TEM 581x PE（资本化软件9个月暴涨6.7倍）全部出局。"
+      },
+      {
+        "id": "Q2_NORMALIZED_CROSS_CYCLE_PEG",
+        "title": "跨周期稳态PEG纠偏，严打周期顶部低PEG幻觉",
+        "rule": "禁用终端自动抓取的1年盈利跳变PEG，必须按G1至G4来源拆解并用跨周期正常化EPS复合增速重算PEG。",
+        "evidence": "PRIM表面PEG 0.05x实为谷底跳变，真实25A至28E复合增速仅3.39%（PEG 2.86x）；CAT表面PEG 0.90x还原关税与折旧后真实4年PEG达2.57x；6857_T 0.48x与MRVL 0.38x均为低基数幻觉；SK Hynix与MU在2027E HBM供给超需求锚54%下，后段EPS复合增速直接转负（负32.1%与负30.07%），熊市回撤均达六成。"
+      },
+      {
+        "id": "Q3_BEAR_40_BINARY_GATE",
+        "title": "40% Bear Case二元安全门把好公司与好买点严格切开",
+        "rule": "以现价对照多因子共振熊市底价，潜在下跌超40%即强制挡在T3/T4，严禁以高ROIC或垄断故事豁免安全边际。",
+        "evidence": "TSM（负38.17%）、6146_T（负37.26%）、NVDA（负35.40%）、AVGO（负34.38%）、LRCX（负37.63%）、AMAT（负37.05%）与DHR（负29.51%）均守住安全门；反观ISRG（负54.46%）、SNPS（负63.13%）、CDNS（负46.59%）、MPWR（负47.48%）、SU_PA（负52.34%）虽资产极优但现价跌穿安全门全数降至观察排除。"
+      },
+      {
+        "id": "Q4_SUPPLY_CHAIN_TAM_CEILING",
+        "title": "产业链总装物理天花板交叉约束",
+        "rule": "下游资本开支与物理装机总量决定上游出货上限，选股模型不得将各家设备商叠加市占超100%乐观线性外推。",
+        "evidence": "美国AIDC供电硬件全行业上游模型一度超卖下游$80B真实物理天花板至122%至133%；半导体端四大存储厂2027E名义HBM产出超AI需求锚43.8%至54.1%，成为下调MU、000660_KS及部分测试设备梯队的直接物理依据。"
+      }
+    ],
+    "qualitative_dividers": [
+      {
+        "id": "L1_ACCOUNTING_GOVERNANCE_VETO",
+        "title": "六类会计与治理失血陷阱直接降权否决",
+        "patterns": [
+          "大额关联方收入与未开票合同资产飙升（BE 26%收入来自Brookfield且未开票$858.6M）",
+          "应收账款保理证券化与拉长应付透支现金周期（PRIM $288.5M证券化、SU_PA应付146.4天、WMB应付174至177天）",
+          "少数股东权益与表外合资/债务抽血（EQT黑石年抽$4.3亿至$4.7亿、CXMT折损28%母公司现金流、WMB表外债）",
+          "巨额SBC或隐藏在COGS里的股权稀释（2359_HK 63.6% SBC入COGS、MPWR $815.9M未摊销MPSU、TWST SBC占收15.2%）",
+          "研发软件资本化美化利润及虚假全口径毛利率（TEM资本化9个月增6.7倍、SU_PA多计+€133M、Anthropic Note 8表观85.5%实为43.4%）",
+          "高商誉加发债滚动并购压低真实ROIC（BSP商誉无形资产占总资产78%、TMO占63.3%）"
+        ]
+      },
+      {
+        "id": "L2_BUSINESS_MODEL_VS_GICS_LABEL",
+        "title": "穿透表面赛道标签，用商业模式风险标签取代静态行业分类",
+        "patterns": [
+          "MEP人力施工外包伪装AI基建：EME（非牛市胜率仅46.9%）、FIX、MTZ、MYRG均具强周期见顶塌方风险",
+          "按人头席位SaaS与AI侵蚀分化：ADBE与CRM受AI压缩坐席定价权威胁；INTU（财税合规）与ADSK（建筑CAD标准）工作流锁定显著更强",
+          "利率发债周期伪装高毛利数据：SPGI与MCO实盘高度交易美债与企业债发行窗口，不作科技复利配置",
+          "真资本开支壁垒vs无IP扩产：TSM先进制程与CoWoS具排他锁客能力，而ASX纯后道扩产缺乏前道IP导致连年负现金流"
+        ]
+      }
+    ],
+    "pick_screening_rules": [
+      "规则1（前置真实现金流硬过滤）：扣SBC自由现金流小于零或GAAP净利为负且依赖融资/合作首付的标的（如RXRX、TWST、GH、TEM、BE、INTC），默认置入T4淘汰预警，禁止进入核心推荐池。",
+      "规则2（商业模式风险标签透传，禁做黑名单屏蔽）：对MEP_LABOR_CONTRACTOR、AI_SEAT_DISRUPTION、RATE_BOND_ISSUANCE_CYCLE、RELATED_PARTY_UNBILLED等标签做透明警示打标与降权，不静默隐藏行情数据。",
+      "规则3（双口径PEG与40%安全门联动）：只允许使用G1/G2可靠增长或跨周期正常化EPS增速计算PEG；T1/T2多头候选必须同时满足pass_40_gate=true且Bear缓冲空间充足。",
+      "规则4（资产负债表隐性负担全额扣除）：计算EV与每股底价时强制加回可转债稀释、少数股东权益、表外租赁与信用担保敞口（如NVDA $118B担保、Anthropic $70.7B租约与105.5亿潜在稀释股）。"
+    ]
+  },
+  "tickers": {
+    "000660_KS": {
+      "ticker": "000660_KS",
+      "company_name": "SK Hynix",
+      "sector": "Memory",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G4",
+      "g_pct": -32.1,
+      "g_basis": "周期高点回落后27至28E EPS复合增速",
+      "currency": "KRW",
+      "ref_price": 1174000.0,
+      "bear_40_floor_px": 472873.0,
+      "bear_downside_pct": -59.72,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "HBM4先发良率优势真实，但2027E全行业名义HBM供给超需求锚43.8%至54.1%，周期谷底回撤击穿安全门。",
+      "business_model_flags": [
+        "STRONG_CYCLICAL_TOP_TRAP",
+        "INDUSTRY_OVERSUPPLY_2027E",
+        "FX_REVALUATION_NOISE"
+      ],
+      "accounting_traps": [
+        "2026年前三季公允价值重估损益单季剧烈波动达+14.0万亿至负32.6万亿韩元",
+        "四大原厂2027E名义HBM供给8,673 PB远超需求锚，周期顶峰高盈利压低表面PE"
+      ],
+      "falsification_triggers": [
+        "2027E HBM长协签约价同比跌幅超过15%或常规DRAM跌向$0.50/Gb",
+        "综合毛利率跌回45%以下且晶圆库存周转天数突破120天"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/Ib1WwWxoWiHJZdkDWyMcyaGLnWb",
+      "model_path": "semi-hw-research/Memory/000660_KS/000660_KS_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-27"
+    },
+    "1548_HK": {
+      "ticker": "1548_HK",
+      "company_name": "GenScript Biotech",
+      "sector": "AI4Bio",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G4",
+      "g_pct": 11.5,
+      "g_basis": "长期稳态净利增速（11.5%稳态对应核心PE 41.47x为3.61x PEG）",
+      "currency": "HKD",
+      "ref_price": 27.9,
+      "bear_40_floor_px": 14.89,
+      "bear_downside_pct": -46.64,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "基因合成与生物药CDMO业务修复，但1H26扣SBC现金流仍为负且高度联动Legend Biotech估值，未过安全门。",
+      "business_model_flags": [
+        "NEGATIVE_FCF",
+        "SOTP_ASSOCIATE_EXPOSURE",
+        "VALUATION_COMPRESSION_RISK"
+      ],
+      "accounting_traps": [
+        "1H26全口径扣SBC自由现金流为负$12.17M，剔除礼新一次性收益后27E核心PE高达41.47x（PEG 3.61x）",
+        "总权益底价严重受参股Legend Biotech市值回撤与ProBio产能利用率波动拖累"
+      ],
+      "falsification_triggers": [
+        "ProBio外包业务毛利率在1H26 13.6%低点后未能连续回升至25%以上",
+        "基因合成主业面临Twist Bioscience与IDT价格战致单碱基毛利压降"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/UiofwnVHtibh5zko6VMcPhccn8g",
+      "model_path": "ai4bio-research/1548_HK/1548_HK_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "ai4bio-research",
+      "updated_at": "2026-11-26"
+    },
+    "2359_HK": {
+      "ticker": "2359_HK",
+      "company_name": "WuXi AppTec",
+      "sector": "AI4Bio",
+      "f9_tier": "T2",
+      "verdict": "WATCH",
+      "status": "WATCH_PASS_OR_RISK",
+      "g_tier": "G4",
+      "g_pct": 10.06,
+      "g_basis": "2026E至2028E平台后干净净利复合增速（稳态中枢11.5%）",
+      "currency": "HKD",
+      "ref_price": 188.2,
+      "bear_40_floor_px": 116.55,
+      "bear_downside_pct": -38.07,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "CRDMO多肽与小分子产能壁垒及近450亿人民币净现金托住四成安全门（仅余1.93%缓冲），紧盯12月18日美国生物安全清单。",
+      "business_model_flags": [
+        "US_BIOSECURE_EVENT_RISK",
+        "SBC_IN_COGS",
+        "NET_CASH_BUFFER"
+      ],
+      "accounting_traps": [
+        "剔除WuXi XDC减持投资收益与63.6%藏在营业成本里的SBC后，2027E真实自由现金流收益率仅3.64%",
+        "26E净利润单年跳升65.59%拉低表观PEG，扣除后26E至28E真实复合增速仅10.06%（PEG 1.94x）"
+      ],
+      "falsification_triggers": [
+        "2026年12月18日白宫OMB生物安全清单落地限制美资药企外包（美国营收占77.1%）",
+        "2027年海外新建多肽与小分子基地转固后毛利率大幅下滑逾300 bps"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/MsL6wXt12iKhvXkBs00cJmvtnQb",
+      "model_path": "ai4bio-research/2359_HK/2359_HK_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "ai4bio-research",
+      "updated_at": "2026-11-26"
+    },
+    "285A_T": {
+      "ticker": "285A_T",
+      "company_name": "Kioxia Holdings",
+      "sector": "Memory",
+      "f9_tier": "T2",
+      "verdict": "WATCH",
+      "status": "WATCH_PASS_OR_RISK",
+      "g_tier": "G2",
+      "g_pct": 8.69,
+      "g_basis": "CY26E至CY28E稀释EPS复合增速",
+      "currency": "JPY",
+      "ref_price": 7908.0,
+      "bear_40_floor_px": 5195.6,
+      "bear_downside_pct": -34.3,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "AI算力企业级SSD需求配合2027年长协订单锁定盈利，深幅回调后现价仅2.1x PE，守在四成门内。",
+      "business_model_flags": [
+        "STRONG_CYCLICAL_TOP_TRAP",
+        "SHAREHOLDER_GOVERNANCE_OVERHANG",
+        "BUYBACK_ASSUMPTION_RISK"
+      ],
+      "accounting_traps": [
+        "卖方假设两年回购9.7万亿日元将股本砍掉34%人为托高EPS，实际存在SK Hynix转股14.53%投票权与偿债优先限制",
+        "2027Q2后NAND均价预期跌至$0.198/GB将挤压利润率"
+      ],
+      "falsification_triggers": [
+        "单季混合NAND均价跌破$0.15/GB或企业级SSD长协履约打折",
+        "2027年自由现金流未能按预期清偿优先债务或出现扩产失控"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/S2MEwhsfCiaJ0ekt27gccGCXn7f",
+      "model_path": "semi-hw-research/Memory/285A_T/285A_T_model_claude.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-24"
+    },
+    "4062_T": {
+      "ticker": "4062_T",
+      "company_name": "Ibiden",
+      "sector": "Foundry",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G4",
+      "g_pct": 22.0,
+      "g_basis": "周期放量复合增速",
+      "currency": "JPY",
+      "ref_price": 4672.0,
+      "bear_40_floor_px": 1812.0,
+      "bear_downside_pct": -61.22,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "28层ABF大尺寸AI载板高份额供应但属重资产产能周期，现价未过四成安全门。",
+      "business_model_flags": [
+        "CAPEX_HEAVY_CYCLICAL",
+        "CONVERTIBLE_BOND_DILUTION",
+        "SUBSTRATE_CONCENTRATION"
+      ],
+      "accounting_traps": [
+        "2031年到期零息可转债带来约19.8M潜在稀释股本",
+        "4月新厂折旧集中重置持续压制毛利率与周期底部盈利"
+      ],
+      "falsification_triggers": [
+        "2Q27起电子营收增速跌破15%或折旧重置后毛利率低于35.0%",
+        "2028E芯片大封装载板被Unimicron与SEMCO分流丢单"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/RM82wK0xViE3XnkDagRc2OOTnBg",
+      "model_path": "semi-hw-research/Foundry/4062_T/4062_T_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-27"
+    },
+    "4186_T": {
+      "ticker": "4186_T",
+      "company_name": "Tokyo Ohka Kogyo",
+      "sector": "Semi Equipment",
+      "f9_tier": "T2",
+      "verdict": "BUY_CANDIDATE",
+      "status": "CANDIDATE_PASS_40PCT",
+      "g_tier": "G2",
+      "g_pct": 27.1,
+      "g_basis": "EUV光刻胶与高纯试剂EPS复合增速",
+      "currency": "JPY",
+      "ref_price": 7104.0,
+      "bear_40_floor_px": 4558.0,
+      "bear_downside_pct": -35.84,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "EUV光刻胶全球高市占卡位先进制程光刻必需耗材，净现金垫底且扣除少数股东权益后仍守在四成门内。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "CONSUMABLES_RAZOR_BLADE",
+        "MINORITY_INTEREST_DEDUCTION"
+      ],
+      "accounting_traps": [
+        "韩国子公司与合资体存在大额少数股东权益，熊方底价须严格扣减NCI价值",
+        "材料扩产周期与晶圆厂2nm投片验证节奏存在季度错配"
+      ],
+      "falsification_triggers": [
+        "EUV光刻胶在TSMC 2nm或先进DRAM份额被JSR或Shin Etsu实质抢夺",
+        "高纯化学品原料成本上涨致营业利润率连续两季跌破18%"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/RtR5wNF31iKyUGkUZiUcw1Pin0b",
+      "model_path": "semi-hw-research/Semi Equipment/4186_T/4186_T_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-27"
+    },
+    "6146_T": {
+      "ticker": "6146_T",
+      "company_name": "Disco Corporation",
+      "sector": "Semi Equipment",
+      "f9_tier": "T1",
+      "verdict": "BUY_CANDIDATE",
+      "status": "CANDIDATE_PASS_40PCT",
+      "g_tier": "G4",
+      "g_pct": 26.84,
+      "g_basis": "CY24A至CY28E净利复合增速",
+      "currency": "JPY",
+      "ref_price": 45510.0,
+      "bear_40_floor_px": 28554.0,
+      "bear_downside_pct": -37.26,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "近乎垄断HBM超薄晶圆减薄与切割机台及高毛利耗材刀片，低SBC高净现金且不计未来现金仍过四成门。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "CONSUMABLES_RAZOR_BLADE",
+        "LOW_SBC_DISCIPLINE"
+      ],
+      "accounting_traps": [
+        "出货确认口径（Shipments）与开票营收（Sales）存在一至两季确认时滞",
+        "高精度晶圆减薄与刀片高度绑定HBM堆叠层数与CoWoS扩产节奏"
+      ],
+      "falsification_triggers": [
+        "2027至2028E全球HBM供给严重过剩引发三大存储厂同步砍单减薄机台",
+        "消耗品刀片营收同比转负且营业利润率跌破38%"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/G9psw5ZoGijIqrkiRrlcMZTcnMk",
+      "model_path": "semi-hw-research/Semi Equipment/6146_T/6146_T_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-27"
+    },
+    "6857_T": {
+      "ticker": "6857_T",
+      "company_name": "Advantest",
+      "sector": "Semi Equipment",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G4",
+      "g_pct": 9.0,
+      "g_basis": "见顶后5年跨周期稳态增速中枢（24至28E名义54.8%）",
+      "currency": "JPY",
+      "ref_price": 27645.0,
+      "bear_40_floor_px": 15425.0,
+      "bear_downside_pct": -44.2,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "与Teradyne双寡头垄断AI SoC与HBM测试机，但CY24至28E 54.8%增速源于周期起点偏低，熊市回撤负44.20%未过门。",
+      "business_model_flags": [
+        "STRONG_CYCLICAL_TOP_TRAP",
+        "LOW_BASE_PEG_TRAP",
+        "CUSTOMER_CONCENTRATION_RISK"
+      ],
+      "accounting_traps": [
+        "0.48x表面PEG纯属CY24年低基数制造的幻觉，跨周期稳态增速仅8%至10%",
+        "早期卖方预测将中国ATE份额与全球AI SoC测试TAM过度外推至周期顶点"
+      ],
+      "falsification_triggers": [
+        "Nvidia下一代架构测试时间未再拉长或被Teradyne夺取主要GPU二供份额",
+        "CY27E至CY28E毛利率回落至50%以下且中国区订单连降两季"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/J0u2ww0qDiFOsjkzGqqcZFcEnZg",
+      "model_path": "semi-hw-research/Semi Equipment/6857_T/6857_T_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-27"
+    },
+    "6920_T": {
+      "ticker": "6920_T",
+      "company_name": "Lasertec",
+      "sector": "Semi Equipment",
+      "f9_tier": "T2",
+      "verdict": "BUY_CANDIDATE",
+      "status": "CANDIDATE_PASS_40PCT",
+      "g_tier": "G1",
+      "g_pct": 48.39,
+      "g_basis": "CY26E至CY28E稀释EPS复合增速",
+      "currency": "JPY",
+      "ref_price": 33490.0,
+      "bear_40_floor_px": 22055.0,
+      "bear_downside_pct": -34.15,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "独占EUV光刻掩膜板缺陷检测工具链且手握18个月长交期与大额净现金，深跌后PEG仅0.38x并过门。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "LONG_LEAD_TIME_BACKLOG",
+        "NET_CASH_BUFFER"
+      ],
+      "accounting_traps": [
+        "2026年单季验收入账不均引发利润表剧烈波动，易被误判为需求萎缩",
+        "新世代A200HiT与A300机台面临高研发费用防守压力"
+      ],
+      "falsification_triggers": [
+        "High NA EUV掩膜检测路线被无掩膜替代或KLA同类竞品实质破局抢单",
+        "连续两季在手订单出货比跌破0.8x且毛利率跌穿52%"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/Y7ZRw0AKRig248kNlGZcWFhtnGe",
+      "model_path": "semi-hw-research/Semi Equipment/6920_T/6920_T_model_claude.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-24"
+    },
+    "7735_T": {
+      "ticker": "7735_T",
+      "company_name": "SCREEN Holdings",
+      "sector": "Semi Equipment",
+      "f9_tier": "T2",
+      "verdict": "BUY_CANDIDATE",
+      "status": "CANDIDATE_PASS_40PCT",
+      "g_tier": "G1",
+      "g_pct": 23.8,
+      "g_basis": "单片清洗设备复合增速",
+      "currency": "JPY",
+      "ref_price": 7620.0,
+      "bear_40_floor_px": 5749.0,
+      "bear_downside_pct": -24.6,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "全球单片晶圆清洗设备龙头，贴近52周低点对应13.8x PE与0.58x PEG，净现金厚实令熊市回撤仅两成半。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "EXPORT_CONTROL_CHINA_RISK",
+        "NET_CASH_BUFFER"
+      ],
+      "accounting_traps": [
+        "前期中国区成熟节点提前备货拉高基数，需防后续中国区出货均值回归",
+        "外包组装模式虽轻资产但在需求骤降时仍面临存货减值风险"
+      ],
+      "falsification_triggers": [
+        "中国大陆清洗设备营收大幅下滑逾三成且台美先进逻辑订单无法补齐",
+        "单片清洗高端机台市场份额连续被Tokyo Electron挤压"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/SYzpwJSkqiRQRskfMcsciOcBn2d",
+      "model_path": "semi-hw-research/Semi Equipment/7735_T/7735_T_model_claude.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-24"
+    },
+    "8035_T": {
+      "ticker": "8035_T",
+      "company_name": "Tokyo Electron",
+      "sector": "Semi Equipment",
+      "f9_tier": "T2",
+      "verdict": "BUY_CANDIDATE",
+      "status": "CANDIDATE_PASS_40PCT",
+      "g_tier": "G4",
+      "g_pct": 29.1,
+      "g_basis": "CY24A至CY28E净利复合增速",
+      "currency": "JPY",
+      "ref_price": 9160.0,
+      "bear_40_floor_px": 5970.0,
+      "bear_downside_pct": -34.82,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "独占EUV涂胶显影设备并卡位极低温超高深宽比通道刻蚀，回撤逾四成后安全通过熊方门禁。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "EXPORT_CONTROL_CHINA_RISK",
+        "FX_SENSITIVITY"
+      ],
+      "accounting_traps": [
+        "早期卖方模型使用154至158日元汇率假设存在虚增美元口径营收干扰",
+        "中国成熟制程设备在手订单消化后，27至28E对华占比收敛压力较大"
+      ],
+      "falsification_triggers": [
+        "极低温3D NAND通道刻蚀被Lam Research完全垄断无法切入400层量产",
+        "日本对华光刻配套设备禁令升级致中国区季度营收腰斩"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/AZXWwECUXi75QPkeTD3c4cPKnxc",
+      "model_path": "semi-hw-research/Semi Equipment/8035_T/8035_T_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-27"
+    },
+    "ADBE": {
+      "ticker": "ADBE",
+      "company_name": "Adobe",
+      "sector": "SaaS & Enterprise",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_BUSINESS_MODEL",
+      "status": "REJECT_BUSINESS_MODEL",
+      "g_tier": null,
+      "g_pct": null,
+      "g_basis": null,
+      "currency": null,
+      "ref_price": null,
+      "bear_40_floor_px": null,
+      "bear_downside_pct": null,
+      "pass_40_gate": null,
+      "supply_bottleneck_summary": "历史财报利润率优异但面临生成式AI对创意软件按席位收费与定价权的长期结构颠覆，头部机构实盘持仓分歧大。",
+      "business_model_flags": [
+        "AI_SEAT_DISRUPTION",
+        "PM_ZERO_HOLDING_DIVERGENCE"
+      ],
+      "accounting_traps": [
+        "静态高ROE与高毛利掩盖生成式AI原生生图生视频对低端及中端创意席位定价权的长期侵蚀"
+      ],
+      "falsification_triggers": [
+        "生成式AI持续分流创意云付费席位增量或迫使Firefly低价捆绑摊薄净新增ARR"
+      ],
+      "feishu_url": null,
+      "model_path": null,
+      "critic_verdict": null,
+      "sector_dir": "curated_flag",
+      "updated_at": "2026-12-08"
+    },
+    "ADSK": {
+      "ticker": "ADSK",
+      "company_name": "Autodesk",
+      "sector": "SaaS & Enterprise",
+      "f9_tier": "T2",
+      "verdict": "WATCH",
+      "status": "WATCH_PASS_OR_RISK",
+      "g_tier": null,
+      "g_pct": null,
+      "g_basis": null,
+      "currency": null,
+      "ref_price": null,
+      "bear_40_floor_px": null,
+      "bear_downside_pct": null,
+      "pass_40_gate": null,
+      "supply_bottleneck_summary": "工程建筑CAD文件格式与施工合规标准形成较强工作流锁定，须紧盯全球基建景气及AI自动出图是否压缩初级绘图坐席。",
+      "business_model_flags": [
+        "WORKFLOW_STANDARD_MOAT",
+        "AI_CAD_SEAT_WATCH"
+      ],
+      "accounting_traps": [
+        "计费模式由多年预付切换至按年分期曾扰动表观FCF波动，且仍存在调查与治理跟踪事项"
+      ],
+      "falsification_triggers": [
+        "建筑工程景气下行叠加AI生成式出图显著减少设计院初级工程师授权坐席总数"
+      ],
+      "feishu_url": null,
+      "model_path": null,
+      "critic_verdict": null,
+      "sector_dir": "curated_flag",
+      "updated_at": "2026-12-08"
+    },
+    "AMAT": {
+      "ticker": "AMAT",
+      "company_name": "Applied Materials",
+      "sector": "Semi Equipment",
+      "f9_tier": "T2",
+      "verdict": "BUY_CANDIDATE",
+      "status": "CANDIDATE_PASS_40PCT",
+      "g_tier": "G4",
+      "g_pct": 23.6,
+      "g_basis": "周期净利复合增速",
+      "currency": "USD",
+      "ref_price": 346.87,
+      "bear_40_floor_px": 218.35,
+      "bear_downside_pct": -37.05,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "卡位GAA晶体管全套材料工程与先进封装PVD/CMP核心工序，PEG 0.80x且在三因子熊市下守住四成门。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "EXPORT_CONTROL_CHINA_RISK",
+        "CYCLICAL_CAPEX_WATCH"
+      ],
+      "accounting_traps": [
+        "前期中国大陆大客户备货拉高营收基准，需跟踪2027至2028E对华占比均值回归",
+        "服务AGS长期订阅缓冲了机台周期波动，但高阶研发投入仍占比较高"
+      ],
+      "falsification_triggers": [
+        "GAA外延与ALD核心层工序被ASM International或Tokyo Electron持续抢单",
+        "美国BIS对华半导体设备管制进一步收紧至成熟节点备件断供"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/Wy9Zwj8FXid5wYkKiXbcW1Mzn0b",
+      "model_path": "semi-hw-research/Semi Equipment/AMAT/AMAT_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-24"
+    },
+    "AMD": {
+      "ticker": "AMD",
+      "company_name": "AMD",
+      "sector": "CPU",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G2",
+      "g_pct": 25.0,
+      "g_basis": "AI GPU放量与服务器CPU复合增速",
+      "currency": "USD",
+      "ref_price": 453.46,
+      "bear_40_floor_px": 199.52,
+      "bear_downside_pct": -56.0,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "x86服务器CPU份额稳步提升且AI GPU为二供选项，但受HBM4成本涨价与CoWoS封装良率压制，现价未过安全门。",
+      "business_model_flags": [
+        "FOUNDRY_DEPENDENCY",
+        "LOW_FCF_YIELD_VALUATION",
+        "HBM_COST_INFLATION"
+      ],
+      "accounting_traps": [
+        "按$453.46现价计算CY27E扣SBC自由现金流倍数达111.8x（现金流收益率仅0.89%）",
+        "CoWoS L五点五倍光罩良率爬坡与HBM4成本通胀压缩MI系列硬件毛利"
+      ],
+      "falsification_triggers": [
+        "4Q26E毛利率跌破53.5%或1Q27E AI GPU季出货低于16万颗",
+        "4Q26E存货突破$13.5B或并购交割净现金流出超$3.5B"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/Y0HWw02onisrrtk09KQclSvbnid",
+      "model_path": "semi-hw-research/CPU/AMD/AMD_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-27"
+    },
+    "ARM": {
+      "ticker": "ARM",
+      "company_name": "Arm Holdings",
+      "sector": "CPU",
+      "f9_tier": "T4",
+      "verdict": "FALSIFIED",
+      "status": "FALSIFIED",
+      "g_tier": "G3",
+      "g_pct": 26.0,
+      "g_basis": "授权与版税增长假设",
+      "currency": "USD",
+      "ref_price": 176.67,
+      "bear_40_floor_px": 26.87,
+      "bear_downside_pct": -84.79,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "指令集IP版权壁垒真实，但每年$1.4B至$1.5B高SBC且关联SoftBank交易与高通争议严重透支估值。",
+      "business_model_flags": [
+        "HIGH_SBC_DILUTION",
+        "RELATED_PARTY_GOVERNANCE",
+        "CUSTOMER_DISPUTE_RISK"
+      ],
+      "accounting_traps": [
+        "全额扣除每年约$1.4B级SBC后CY27E自由现金流倍数高达523x，GAAP PE达162x",
+        "关联方SoftBank授权咨询收入及AGI CPU毛利预测存在结构性高估"
+      ],
+      "falsification_triggers": [
+        "高通或大客户版税协议谈判破裂或延期超过两季",
+        "AGI自研CPU项目延迟导致非关联外部授权增速跌破15%"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/TUqFwshdMiWgekkUJO0cOCEFn7c",
+      "model_path": "semi-hw-research/CPU/ARM/ARM_model_claude.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-24"
+    },
+    "ASML": {
+      "ticker": "ASML",
+      "company_name": "ASML",
+      "sector": "Semi Equipment",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G1",
+      "g_pct": 17.76,
+      "g_basis": "2026至2028E稳态GAAP EPS复合增速",
+      "currency": "EUR",
+      "ref_price": 1268.23,
+      "bear_40_floor_px": 792.86,
+      "bear_downside_pct": -37.48,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "绝对垄断EUV与High NA光刻机，熊方守在四成门内，但26E GAAP PEG达1.70x且现金流收益率仅3.25%导致赔率偏贵。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "NEGATIVE_WC_FLOAT_MOAT",
+        "LOW_FCF_YIELD_VALUATION"
+      ],
+      "accounting_traps": [
+        "2025至2027E表观ROIC高达103%至247%，全靠负131.8亿至负184.6亿欧元客户预收营运资本浮存撑起",
+        "高估值对应2027E扣SBC自由现金流收益率仅3.25%，容错空间偏窄"
+      ],
+      "falsification_triggers": [
+        "High NA EUV量产交付连续两季低于指引且9大晶圆厂CY28E CapEx下修",
+        "对华DUV维保与出货限制进一步扩大致服务高毛利受创"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/HE0swyuXgiNpEpk3m3EcRKHnn3e",
+      "model_path": "semi-hw-research/Semi Equipment/ASML/ASML_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-27"
+    },
+    "ASM_AS": {
+      "ticker": "ASM_AS",
+      "company_name": "ASM International",
+      "sector": "Semi Equipment",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G1",
+      "g_pct": 23.04,
+      "g_basis": "2026E至2028E稀释EPS复合增速",
+      "currency": "EUR",
+      "ref_price": 692.6,
+      "bear_40_floor_px": 402.08,
+      "bear_downside_pct": -41.95,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "卡位GAA节点单晶圆ALD与外延核心工序，但26E PEG达1.28x且熊方回撤负41.95%微破安全门，归入第三梯队。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "EXPORT_CONTROL_CHINA_RISK",
+        "VALUATION_COMPRESSION_RISK"
+      ],
+      "accounting_traps": [
+        "自建模型将CY28E系统增速从19%收敛至对齐晶圆厂CapEx的13%，揭露卖方超发装机量假设",
+        "按Applied Materials 13.5x谷底倍数重估，底价会下探€355.63（负48.65%）"
+      ],
+      "falsification_triggers": [
+        "GAA节点ALD份额被Applied Materials或Tokyo Electron实质侵蚀",
+        "荷兰及欧盟对华MATCH Act设备出口新规落地致订单下滑逾15%"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/MqV4wVNahiqkyGkdG89cTNpsnMh",
+      "model_path": "semi-hw-research/Semi Equipment/ASM_AS/ASM_AS_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-27"
+    },
+    "ASX": {
+      "ticker": "ASX",
+      "company_name": "ASE Technology Holding",
+      "sector": "Foundry",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G4",
+      "g_pct": 18.0,
+      "g_basis": "先进封装周期复苏增速",
+      "currency": "USD",
+      "ref_price": 31.88,
+      "bear_40_floor_px": 14.98,
+      "bear_downside_pct": -53.0,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "承接TSMC后道oS分包且扩产投入极大，自身缺前道工艺产权，高CapEx拖累连续三年现金流转负。",
+      "business_model_flags": [
+        "CAPEX_HEAVY_CYCLICAL",
+        "SUBCONTRACT_LOW_IP",
+        "NEGATIVE_FCF"
+      ],
+      "accounting_traps": [
+        "2026E至2028E连续三年扣SBC自由现金流为负（26E与27E CapEx达114.8亿与120.5亿美元）",
+        "TSMC后端oS分包属非独立增量，存在产业链重复计算风险"
+      ],
+      "falsification_triggers": [
+        "LEAP先进封装营收萎缩或ATM传统封测稼动率跌破74%",
+        "连续三季扣SBC自由现金流仍深度为负且ROIC跌破6%"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/KhFMw5Fl2i3tL2ktLJocJimTneg",
+      "model_path": "semi-hw-research/Foundry/ASX/ASX_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-27"
+    },
+    "AVGO": {
+      "ticker": "AVGO",
+      "company_name": "Broadcom",
+      "sector": "GPU",
+      "f9_tier": "T2",
+      "verdict": "BUY_CANDIDATE",
+      "status": "CANDIDATE_PASS_40PCT",
+      "g_tier": "G2",
+      "g_pct": 54.6,
+      "g_basis": "2026至2028E含SBC净利复合增速",
+      "currency": "USD",
+      "ref_price": 313.55,
+      "bear_40_floor_px": 205.76,
+      "bear_downside_pct": -34.38,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "卡位北美云巨头自研AI XPU设计服务与高端高速交换芯片双垄断，高盈利与现金流稳过四成安全门。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "CUSTOMER_CONCENTRATION_RISK",
+        "UNPROFITABLE_AI_LAB_EXPOSURE"
+      ],
+      "accounting_traps": [
+        "2028E约75%新增定制算力押注尚在亏损的AI实验室客户，存在$15B级信用兜底与减值风险",
+        "高频并购带来高额无形资产摊销，GAAP净利与Non GAAP调整口径差异显著"
+      ],
+      "falsification_triggers": [
+        "Google、Meta等核心XPU客户自研主控转向内部设计或更换二供",
+        "AI实验室客户违约导致应收与XPV担保减值超过50亿美元"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/KwMWwDZ5KiZooIkLoUucCubznuf",
+      "model_path": "semi-hw-research/GPU/AVGO/AVGO_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-27"
+    },
+    "Anthropic": {
+      "ticker": "Anthropic",
+      "company_name": "Anthropic",
+      "sector": "Frontier AI",
+      "f9_tier": "T4",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G4",
+      "g_pct": 30.0,
+      "g_basis": "2028年后正常化现金流过渡中枢（当前仍处重度算力合同负担期）",
+      "currency": "USD",
+      "ref_price": 82.79,
+      "bear_40_floor_px": 29.32,
+      "bear_downside_pct": -64.59,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "顶尖前沿模型技术壁垒真实，但招股书Note 8藏有$70.7B算力承诺与全口径43.4%毛利真相，叠加巨额RSU稀释，FDS熊市跌64.6%。",
+      "business_model_flags": [
+        "COMPUTE_COMMITMENT_OVERHANG",
+        "HIGH_SBC_DILUTION",
+        "AI_MODEL_PRICE_COMPRESSION"
+      ],
+      "accounting_traps": [
+        "招股书Note 8表观85.5%毛利率未计入全口径算力折旧与租赁成本，还原全部算力开支后真实毛利率仅43.4%",
+        "存在$70.7B照付不议算力租约承诺、105.5亿股潜在稀释（FDS 182.84亿股）及$38.1B上市RSU解禁抛压"
+      ],
+      "falsification_triggers": [
+        "OpenAI与Gemini在编程精度追平Claude迫使模型API单价再降30%以上",
+        "含全额SBC后GAAP营业亏损深于负25%且被迫向云厂商支付照付不议差额违约金"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/Do9Jw2LTAiwMkqkzOlpcXbPtnBm",
+      "model_path": "llm-research/Anthropic/Anthropic_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "llm-research",
+      "updated_at": "2026-12-08",
+      "market_trading_variables_and_event_risks": "11/25披露向七大算力巨头定增$260亿(累计募$1,073亿)，12/21纳入Nasdaq-100(约$127亿被动盘)与12/15首批3.03亿股解禁博弈；现价$115.68高出11/26模型T4 FAIL锚点($82.79)39.7%，$9,000亿算力采购承诺与负Owner FCF未改，维持T4不买。"
+    },
+    "BE": {
+      "ticker": "BE",
+      "company_name": "Bloom Energy",
+      "sector": "US Power & Gas",
+      "f9_tier": "T3",
+      "verdict": "FALSIFIED",
+      "status": "FALSIFIED",
+      "g_tier": "G4",
+      "g_pct": 25.0,
+      "g_basis": "供给约束下归一化中期增速（27E净利负增长）",
+      "currency": "USD",
+      "ref_price": 152.89,
+      "bear_40_floor_px": 42.16,
+      "bear_downside_pct": -72.43,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "固体氧化物燃料电池卡位电网排队替代痛点，但3Q26 OCF转负、未开票合同资产$858.6M且高度依赖关联方，熊市跌超七成。",
+      "business_model_flags": [
+        "RELATED_PARTY_UNBILLED",
+        "NEGATIVE_OCF_FAIL_40PCT",
+        "HIGH_SBC_DILUTION"
+      ],
+      "accounting_traps": [
+        "3Q26经营现金流转负，资产负债表堆积$858.6M未开票合同资产且26%收入来自关联方Brookfield基金",
+        "SBC占营收5.68%且现价对应28E清洁业主现金流收益率仅0.01%，后NOL税率将跳回27%"
+      ],
+      "falsification_triggers": [
+        "未开票合同资产连续两季继续上升且经营现金流无法回正",
+        "Fremont工厂产能扩建受5.0 GW环评上限及钪原料供应制约失速"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/Ecckw8ngqiv7aAk4G9XcpbrInre",
+      "model_path": "us-power-research/BE/BE_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "us-power-research",
+      "updated_at": "2026-11-27"
+    },
+    "BESI_AS": {
+      "ticker": "BESI_AS",
+      "company_name": "BE Semiconductor Industries",
+      "sector": "Semi Equipment",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G1",
+      "g_pct": 39.28,
+      "g_basis": "FY25A至FY28E营收三年复合增速",
+      "currency": "EUR",
+      "ref_price": 155.9,
+      "bear_40_floor_px": 85.08,
+      "bear_downside_pct": -45.41,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "掌握D2W混合键合70%高份额与逾90% ROIC，但HBM4高度放宽至775微米推迟混合键合放量致熊市跌破四成门。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "HIGH_OPERATING_LEVERAGE",
+        "TECH_TIMING_DELAY"
+      ],
+      "accounting_traps": [
+        "固定研发费用刚性极高，一旦2027年后混合键合机台延后放量，利润与现金流同步大幅收缩",
+        "0.50x表面PEG高度依赖三年39.3%高增速假设，对订单暂停无现金缓冲"
+      ],
+      "falsification_triggers": [
+        "HBM4与HBM4E主流封装持续采用TC B方案并继续推迟混合键合量产时间表",
+        "固定研发支出占收比飙破20%且季度订单跌破1.2亿欧元"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/GZXuwbrRAiNaGkk1yR6cE9d1nnb",
+      "model_path": "semi-hw-research/Semi Equipment/BESI_AS/BESI_AS_model_claude.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-24"
+    },
+    "BSP": {
+      "ticker": "BSP",
+      "company_name": "Bending Spoons",
+      "sector": "SaaS & Enterprise",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G1",
+      "g_pct": 3.0,
+      "g_basis": "内生同比增速（10个季度NRR维持87%至99%低区）",
+      "currency": "USD",
+      "ref_price": 45.55,
+      "bear_40_floor_px": 28.0,
+      "bear_downside_pct": -38.53,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "依靠发债高杠杆并购衰退软件产品并裁员提价，有机增速仅3%且二季度利息吃掉营业利润28.6%，商誉无形占总资产78%。",
+      "business_model_flags": [
+        "ROLLUP_GOODWILL_LEVERAGE",
+        "LOW_ORGANIC_NRR",
+        "HIGH_DEBT_LEVERAGE"
+      ],
+      "accounting_traps": [
+        "二季度末商誉$41.5亿加无形资产$21.6亿合计占总资产78%，每股有形净资产约为负$5.4；单季利息$1.09亿占调整后营业利润28.6%",
+        "2025年GAAP净亏致软件抓出0.07x极度失真PEG，一旦融资收紧并购停摆极端熊市7x对应$17（负62%）"
+      ],
+      "falsification_triggers": [
+        "有机收入增速跌入0%以下且Vimeo与Eventbrite完整并表后依然亏损",
+        "Airtable与Miro企业SaaS大单复制裁员提价模式致客户大规模流失"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/DAbMw7LR6inhIWkds8Fctaa8nXq",
+      "model_path": "bsp-research/model/BSP_model_claude_v1_88rows.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "bsp-research",
+      "updated_at": "2026-10-22"
+    },
+    "CAMT": {
+      "ticker": "CAMT",
+      "company_name": "Camtek",
+      "sector": "Semi Equipment",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G1",
+      "g_pct": 20.2,
+      "g_basis": "2025A至2028E营收三年复合增速",
+      "currency": "USD",
+      "ref_price": 100.1,
+      "bear_40_floor_px": 46.15,
+      "bear_downside_pct": -53.9,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "卡位CoWoS与HBM先进封装三维光学检测，但中国大陆收入占比达38%至46%且面临KLA新机竞争，熊市下跌超五成。",
+      "business_model_flags": [
+        "EXPORT_CONTROL_CHINA_RISK",
+        "COMPETITIVE_ENCROACHMENT",
+        "VALUATION_COMPRESSION_RISK"
+      ],
+      "accounting_traps": [
+        "中国区营收占38%至46%带来极高地缘与周期单点风险",
+        "2028E扣SBC自由现金流收益率仅4.3%（EV倍数22.9x），难承份额冲击"
+      ],
+      "falsification_triggers": [
+        "中国区季度订单连续两季同比下跌逾25%",
+        "美国BIS针对2.5D与HBM检测设备出台新禁令或被KLA新机切走头部封测大单"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/SF7kw6M63i69stkB6S7cJRgnnbe",
+      "model_path": "semi-hw-research/Semi Equipment/CAMT/CAMT_model_claude.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-24"
+    },
+    "CAT": {
+      "ticker": "CAT",
+      "company_name": "Caterpillar",
+      "sector": "US Power & Gas",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G4",
+      "g_pct": 7.23,
+      "g_basis": "2024A至2028E自建真实EPS复合增速（26至28E仅3.13%）",
+      "currency": "USD",
+      "ref_price": 510.45,
+      "bear_40_floor_px": 273.0,
+      "bear_downside_pct": -46.52,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "往复机与工业燃机满足园区主用发电真实紧缺，但逾六成基本盘受工程机械周期、$2.2B关税及经销商去库压制破门。",
+      "business_model_flags": [
+        "STRONG_CYCLICAL_TOP_TRAP",
+        "TARIFF_MARGIN_DRAG",
+        "DEALER_INVENTORY_CYCLE"
+      ],
+      "accounting_traps": [
+        "行情软件15.9x PE配17.6%表观增速制造0.90x假低PEG，还原关税、折旧与28E利润回落后真实4年PEG达2.57x",
+        "卖方将全球AIDC供电设备TAM超额分配并忽略4Q26负16亿美元经销商去库冲击"
+      ],
+      "falsification_triggers": [
+        "工程机械在手积压下滑叠加$2.2B关税成本无法向经销商提价转嫁",
+        "发电部门外外部营收增速从高点回落至10%以内且毛利率连跌两季"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/S80SwqcqxivBZPkaqjuchgtNnLb",
+      "model_path": "us-power-research/CAT/CAT_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "us-power-research",
+      "updated_at": "2026-11-27"
+    },
+    "CDNS": {
+      "ticker": "CDNS",
+      "company_name": "Cadence Design Systems",
+      "sector": "Semi Equipment",
+      "f9_tier": "T4",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G1",
+      "g_pct": 23.2,
+      "g_basis": "剔除营运资金后EBIT三年复合增速（营收16.4%）",
+      "currency": "USD",
+      "ref_price": 304.13,
+      "bear_40_floor_px": 162.45,
+      "bear_downside_pct": -46.59,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "手握模拟EDA与硬件仿真双壁垒，但高商誉、AI算力账单挤压提价及$195.6M行权税流出使现价未过安全门。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "GOODWILL_HEAVY_ACQUISITION",
+        "HIGH_SBC_DILUTION"
+      ],
+      "accounting_traps": [
+        "Hexagon并表推高商誉及无形资产至$6.72B（占总资产55%），且9M26股权期权行权税现金流出高达$195.6M",
+        "卖方将总债务误算为$787M（实际$2,633M），且EDA已占客户研发预算11%挤压提价空间"
+      ],
+      "falsification_triggers": [
+        "中国区出货失速（Q3占比仍达15.6%）、硬件仿真存货继续堆积或未开票租赁恶化",
+        "连续两季维持无AI阶跃增收且扣SBC现金流低于预期"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/Zhzuw0C6mi7dNUkGYCZcayiCnHe",
+      "model_path": "semi-hw-research/Semi Equipment/CDNS/CDNS_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-27"
+    },
+    "CRM": {
+      "ticker": "CRM",
+      "company_name": "Salesforce",
+      "sector": "SaaS & Enterprise",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_BUSINESS_MODEL",
+      "status": "REJECT_BUSINESS_MODEL",
+      "g_tier": null,
+      "g_pct": null,
+      "g_basis": null,
+      "currency": null,
+      "ref_price": null,
+      "bear_40_floor_px": null,
+      "bear_downside_pct": null,
+      "pass_40_gate": null,
+      "supply_bottleneck_summary": "传统CRM按人头收费模式面临AI代理自动化削减客户坐席的压力，需验证Agentforce是否带来真实净增量而非存量打包。",
+      "business_model_flags": [
+        "AI_SEAT_DISRUPTION",
+        "SEAT_PRICING_PRESSURE"
+      ],
+      "accounting_traps": [
+        "账面挂有大额未摊销销售佣金（逾$4.9B，占年化收入约11%），且续约捆绑AI代理易掩盖传统坐席萎缩"
+      ],
+      "falsification_triggers": [
+        "传统CRM按人头席位萎缩速度快于AI代理用量计费增量致内生增速滑入低个位数"
+      ],
+      "feishu_url": null,
+      "model_path": null,
+      "critic_verdict": null,
+      "sector_dir": "curated_flag",
+      "updated_at": "2026-12-08"
+    },
+    "CXMT": {
+      "ticker": "CXMT",
+      "company_name": "ChangXin Memory Technologies (CXMT)",
+      "sector": "Memory",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G4",
+      "g_pct": -4.69,
+      "g_basis": "CY26E至CY28E归母EPS周期回落斜率",
+      "currency": "CNY",
+      "ref_price": 36.77,
+      "bear_40_floor_px": 15.73,
+      "bear_downside_pct": -57.22,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "中国DRAM国产替代核心产能，但估值提前兑现高点且少数股东损益抽走28%现金流，破门逾17个百分点。",
+      "business_model_flags": [
+        "MINORITY_CASH_LEAK",
+        "STRONG_CYCLICAL_TOP_TRAP",
+        "HBM_YIELD_LAG"
+      ],
+      "accounting_traps": [
+        "2027E合并自由现金流扣除1,712.7亿元少数股东权益对应损益后母公司归属折损约28%",
+        "629.8亿元刚性折旧摊销在2028年常规DRAM供过于求时将毛利率从87.3%压回55.9%"
+      ],
+      "falsification_triggers": [
+        "2028年常规DRAM位元供给大增逾三成导致国内出货均价连降两季",
+        "HBM产品良率与日系材料受卡脖子进度落后预期超两季"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/JBMywVCRfiYhsFkqCpEcLoGsnTf",
+      "model_path": "semi-hw-research/Memory/CXMT/CXMT_model_claude.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-24"
+    },
+    "DHR": {
+      "ticker": "DHR",
+      "company_name": "Danaher",
+      "sector": "Life Sciences & MedTech",
+      "f9_tier": "T2",
+      "verdict": "WATCH",
+      "status": "WATCH_PASS_OR_RISK",
+      "g_tier": "G3",
+      "g_pct": 11.53,
+      "g_basis": "生物制药去库结束后多年正常化盈利复合增速",
+      "currency": "USD",
+      "ref_price": 230.5,
+      "bear_40_floor_px": 162.47,
+      "bear_downside_pct": -29.51,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "独占单克隆抗体下游耗材与纯化滤膜80%高粘性复购壁垒，去库尾声叠加DBS运营纪律使熊市回撤仅29.51%稳过四成门。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "CONSUMABLES_RAZOR_BLADE",
+        "DBS_OPERATING_DISCIPLINE"
+      ],
+      "accounting_traps": [
+        "已将每年约$3.05亿美元SBC全额从25A至28E自由现金流中扣除还原真实业主收益",
+        "诊断板块受中国集中带量采购（VBP）与DRG压价拖累短期弹性"
+      ],
+      "falsification_triggers": [
+        "生物工艺订单出货比连续两季未能站稳1.05x以上致消耗品复苏中断",
+        "大型生物制药客户放缓资本开支叠加中国诊断集采进一步降价逾15%"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/CtjEwQcNdiTZMWkuKSMcQw5Qnxe",
+      "model_path": "dhr-research/DHR_model_261024.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "dhr-research",
+      "updated_at": "2026-11-27"
+    },
+    "DUOL": {
+      "ticker": "DUOL",
+      "company_name": "Duolingo",
+      "sector": "SaaS & Enterprise",
+      "f9_tier": "T2",
+      "verdict": "WATCH",
+      "status": "WATCH_PASS_OR_RISK",
+      "g_tier": "G1",
+      "g_pct": 25.0,
+      "g_basis": "订阅付费渗透与高阶AI会员拉动复合增速",
+      "currency": "USD",
+      "ref_price": 140.1,
+      "bear_40_floor_px": null,
+      "bear_downside_pct": null,
+      "pass_40_gate": null,
+      "supply_bottleneck_summary": "游戏化语言学习国民流量大盘叠加AI成本快速下行打开订阅毛利空间，核心矛盾在Video Call下放是否引发变相降价蚕食。",
+      "business_model_flags": [
+        "AI_COST_DOWN_VS_CONVERSION_CANNIBALIZATION",
+        "CONSUMER_SUBSCRIPTION_HABIT"
+      ],
+      "accounting_traps": [
+        "早期外部模型混淆Video Call下放对Max向Super层级的净蚕食与毛增收口径",
+        "高额非人员AI算力研发费用与SBC占比是否随DAU放缓而刚性凸显须逐季紧盯"
+      ],
+      "falsification_triggers": [
+        "Video Call下放Super引发Max升级净转化率连续两季下滑并造成变相ARPU降价",
+        "4Q28E DAU增长路径跑偏至低个位数且非人员算力研发占比失控"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/BFj8wdBZDiki1mkaUbFcPSmEnOe",
+      "model_path": "duol-research/merge2/out/DUOL model_claude.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "duol-research",
+      "updated_at": "2026-12-08",
+      "market_trading_variables_and_event_risks": "12/07仅为旧证券集团诉讼首席原告申请截止日，无新业务变化，DAU同比+29%企稳后低位修复至$162.92；未触发Video Call蚕食或4Q28E DAU跑偏证伪线，维持T2跟踪。"
+    },
+    "EME": {
+      "ticker": "EME",
+      "company_name": "EMCOR Group",
+      "sector": "MEP Contractor",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_BUSINESS_MODEL",
+      "status": "REJECT_BUSINESS_MODEL",
+      "g_tier": "G3",
+      "g_pct": 12.0,
+      "g_basis": "积压订单交付与外延维保中期复合增速",
+      "currency": "USD",
+      "ref_price": 646.24,
+      "bear_40_floor_px": 460.67,
+      "bear_downside_pct": -28.7,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "账面$2.5B预收款与清洁模型过四成门，但底层仍是强周期人力机电施工外包（非牛市胜率仅46.9%），商业模式差作不买定格。",
+      "business_model_flags": [
+        "MEP_LABOR_CONTRACTOR",
+        "STRONG_CYCLICAL_TOP_TRAP",
+        "MARGIN_PEAK_RISK"
+      ],
+      "accounting_traps": [
+        "2010至2020非牛市十年胜率仅46.9%且重挫率高达36.7%，人力外包商业模式在景气拐头时利润率坍塌极快",
+        "当前毛利率处于五年周期绝对高位，一旦云厂施工招标减速极易触发戴维斯双杀（已废止旧T1定级）"
+      ],
+      "falsification_triggers": [
+        "美国商业及数据中心机电施工招标拐头导致积压订单环比转负",
+        "营业利润率因人工成本上涨或工程折价回落至7.0%历史均值以下"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/P0zfwpQZ3i7M5rkx0ircElWnnrg",
+      "model_path": "eme-research/EME_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "eme-research",
+      "updated_at": "2026-12-08"
+    },
+    "ENTG": {
+      "ticker": "ENTG",
+      "company_name": "Entegris",
+      "sector": "Semi Equipment",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G4",
+      "g_pct": 19.4,
+      "g_basis": "晶圆投片复苏驱动EPS增速",
+      "currency": "USD",
+      "ref_price": 142.06,
+      "bear_40_floor_px": 61.57,
+      "bear_downside_pct": -56.66,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "先进制程化学过滤与特种材料核心供应商，但高净负债$3.01B叠新厂折旧爬坡致现金流偏薄，破门逾16个百分点。",
+      "business_model_flags": [
+        "HIGH_DEBT_LEVERAGE",
+        "CONSUMABLES_RAZOR_BLADE",
+        "VALUATION_COMPRESSION_RISK"
+      ],
+      "accounting_traps": [
+        "账面背负$30.05亿净负债，叠加高雄与Colorado新厂投产推高固定折旧摊销",
+        "扣SBC后2028E真实自由现金流收益率仅3.4%，对硅片面积下行无保护"
+      ],
+      "falsification_triggers": [
+        "连续两季全球硅片出货面积MSI增速低于4%或晶圆厂推迟投片",
+        "新厂稼动率爬坡慢致营业利润率跌回22.5%低谷"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/CQlMwp6zIiK2TtkXmBzcitojnTg",
+      "model_path": "semi-hw-research/Semi Equipment/ENTG/ENTG_model_claude.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-24"
+    },
+    "EQT": {
+      "ticker": "EQT",
+      "company_name": "EQT Corporation",
+      "sector": "US Power & Gas",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G1",
+      "g_pct": 4.5,
+      "g_basis": "内生天然气产量长期复合增速（周期复原3年EPS为17.51%）",
+      "currency": "USD",
+      "ref_price": 51.53,
+      "bear_40_floor_px": 28.19,
+      "bear_downside_pct": -45.3,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "北美阿巴拉契亚低成本气源龙头，但盈利高度暴露于天然气价与基差波动且黑石少数股权抽走巨额现金，破四成门。",
+      "business_model_flags": [
+        "COMMODITY_GAS_EXPOSED",
+        "MINORITY_CASH_LEAK"
+      ],
+      "accounting_traps": [
+        "Blackstone合资少数股权每年稳定抽走$4.3亿至$4.7亿管道现金流，削弱母公司股息后造血",
+        "按27E Henry Hub $2.981/MMBtu实盘期货核算扣SBC自由现金流收益率仅5.87%，对应4.5%内生增速PEG高达4.36x"
+      ],
+      "falsification_triggers": [
+        "Henry Hub气价维持$2.50/MMBtu且阿巴拉契亚本地基差走阔压穿盈利盈亏线",
+        "新增气电直供长期大单落地进度持续慢于市场预期"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/HcVbwobWbifuQXkN5bCcL0Mbndg",
+      "model_path": "us-power-research/EQT/EQT_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "us-power-research",
+      "updated_at": "2026-11-26"
+    },
+    "ETN": {
+      "ticker": "ETN",
+      "company_name": "Eaton Corporation",
+      "sector": "US Power & Gas",
+      "f9_tier": "T2",
+      "verdict": "WATCH",
+      "status": "WATCH_PASS_OR_RISK",
+      "g_tier": "G1",
+      "g_pct": 13.9,
+      "g_basis": "FY26官方指引增速（买方剔除并购后三年真实复合增速11.1%）",
+      "currency": "USD",
+      "ref_price": 311.33,
+      "bear_40_floor_px": 189.44,
+      "bear_downside_pct": -39.15,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "卡位北美中压配电与变压器长期缺货赚取近三成营业利润率，但$32.56B商誉与高PEG令安全缓冲仅0.85个百分点。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "GOODWILL_HEAVY_ACQUISITION",
+        "VALUATION_COMPRESSION_RISK"
+      ],
+      "accounting_traps": [
+        "账上背负$32.56B商誉与无形资产摊销压力，还原买方11.1%真实三年复合增速后27E PEG达1.77x",
+        "重度熊市假设一旦停加$2.68税后无形资产摊销，底价直接贴近四成红线"
+      ],
+      "falsification_triggers": [
+        "北美电气EA订单流跌破1.3x或分部营业利润率跌穿28%",
+        "净负债倍数未能压回2.0x以下且Boyd Thermal液冷爬坡低于预期"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/NVoZwN3jliHRJbkl6D3cI6W7nGf",
+      "model_path": "us-power-research/ETN/ETN_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "us-power-research",
+      "updated_at": "2026-11-26"
+    },
+    "FIX": {
+      "ticker": "FIX",
+      "company_name": "Comfort Systems USA",
+      "sector": "MEP Contractor",
+      "f9_tier": "T4",
+      "verdict": "NO_BUY_BUSINESS_MODEL",
+      "status": "REJECT_BUSINESS_MODEL",
+      "g_tier": null,
+      "g_pct": null,
+      "g_basis": null,
+      "currency": null,
+      "ref_price": null,
+      "bear_40_floor_px": null,
+      "bear_downside_pct": null,
+      "pass_40_gate": null,
+      "supply_bottleneck_summary": "表面乘AI数据中心基建与低表观PEG风口，底层仍是强周期人力机电安装外包，景气拐头极易重演深幅回撤，只作风险提示。",
+      "business_model_flags": [
+        "MEP_LABOR_CONTRACTOR",
+        "STRONG_CYCLICAL_TOP_TRAP"
+      ],
+      "accounting_traps": [
+        "积压订单翻倍与高毛利处于行业施工峰值区，人力外包本质缺乏持续定价壁垒与抗周期底盘"
+      ],
+      "falsification_triggers": [
+        "数据中心资本开支节奏放缓引发施工积压增速拐头且毛利率回落至周期均值"
+      ],
+      "feishu_url": null,
+      "model_path": null,
+      "critic_verdict": null,
+      "sector_dir": "curated_flag",
+      "updated_at": "2026-12-08"
+    },
+    "GH": {
+      "ticker": "GH",
+      "company_name": "Guardant Health",
+      "sector": "AI4Bio",
+      "f9_tier": "T4",
+      "verdict": "FALSIFIED",
+      "status": "FALSIFIED",
+      "g_tier": null,
+      "g_pct": null,
+      "g_basis": "2028E仍维持净亏损状态，PEG无效",
+      "currency": "USD",
+      "ref_price": 153.36,
+      "bear_40_floor_px": 71.99,
+      "bear_downside_pct": -53.06,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "液体活检晚期伴随诊断与早筛Shield放量但9M26真实烧钱$345.7M，且Reveal实体瘤MRD商业化量价大幅落后NTRA。",
+      "business_model_flags": [
+        "PRE_PROFIT_BURN",
+        "CLINICAL_LAGGARD_VS_NTRA",
+        "HIGH_SBC_DILUTION"
+      ],
+      "accounting_traps": [
+        "9M26全额扣SBC自由现金流净流出$345.70M，且2028E EPS仍为负值致PEG彻底失效",
+        "早筛Shield测序单耗及商业化推广费用极高，叠加与NTRA专利及商业化差距，按6.5x 27E营收底价仅$71.99"
+      ],
+      "falsification_triggers": [
+        "Shield商业化医保覆盖与毛利率未能按期爬坡致年度烧钱仍超$350M",
+        "Reveal在实体瘤MRD临床渗透持续被NTRA Signatera拉大差距"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/PCKZwCj6yidQ0ckRlg8cD3m2nqe",
+      "model_path": "ai4bio-research/GH/GH_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "ai4bio-research",
+      "updated_at": "2026-11-27"
+    },
+    "ILMN": {
+      "ticker": "ILMN",
+      "company_name": "Illumina",
+      "sector": "AI4Bio",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G3",
+      "g_pct": 13.66,
+      "g_basis": "2025A至2028E Non GAAP EPS三年复合增速（FCF增速9.67%）",
+      "currency": "USD",
+      "ref_price": 200.39,
+      "bear_40_floor_px": 101.41,
+      "bear_downside_pct": -49.39,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "高通量基因测序装机垄断面临NovaSeq X单G降价剪刀差与Roche测序竞品冲击，33.5x远期PE致熊市跌近五成。",
+      "business_model_flags": [
+        "CONSUMABLES_PRICE_DEFLATION",
+        "COMPETITIVE_ENCROACHMENT",
+        "LOW_FCF_YIELD_VALUATION"
+      ],
+      "accounting_traps": [
+        "2026E与2027E扣SBC自由现金流收益率分别仅2.74%与2.61%，对应3年EPS增速PEG高达2.45x",
+        "NovaSeq X单位测序价格每年压缩5%至8%且中国区高毛利业务萎缩长期压低耗材利润率"
+      ],
+      "falsification_triggers": [
+        "Roche SBX或Ultima Genomics在大型商业化临床测序中心实质抢走NovaSeq X装机份额",
+        "单Gb混合测序耗材单价年跌幅超出10%且临床样本量增速无法对冲"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/RNoowF7PQiHhtNk8coHcImU6nxf",
+      "model_path": "ai4bio-research/ILMN/ILMN_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "ai4bio-research",
+      "updated_at": "2026-11-27"
+    },
+    "INTC": {
+      "ticker": "INTC",
+      "company_name": "Intel",
+      "sector": "CPU",
+      "f9_tier": "T4",
+      "verdict": "FALSIFIED",
+      "status": "FALSIFIED",
+      "g_tier": "G3",
+      "g_pct": 25.0,
+      "g_basis": "自建驱动树周期修复增速",
+      "currency": "USD",
+      "ref_price": 59.66,
+      "bear_40_floor_px": 26.11,
+      "bear_downside_pct": -56.24,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "先进制程研发与晶圆厂维持CapEx每年超$23.0B难以压降，代工巨亏致真实扣SBC现金流持续深负。",
+      "business_model_flags": [
+        "NEGATIVE_FCF",
+        "FOUNDRY_BLEED",
+        "MINORITY_CASH_LEAK"
+      ],
+      "accounting_traps": [
+        "CY27E真实扣SBC自由现金流仍为负$5.43B，熊市28E恶化至负$7.05B",
+        "卖方将Brookfield等合资伙伴注资计入现金缓冲，掩盖真实股东现金流失血"
+      ],
+      "falsification_triggers": [
+        "Intel Foundry营业亏损连续两季无法收窄至$1.0B以内",
+        "不计入政府补贴与合资注资的真实扣SBC自由现金流无法转正"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/G2zlwsrsZi0lvNkiutdc7HVJnOd",
+      "model_path": "semi-hw-research/CPU/INTC/INTC_model_claude.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-24"
+    },
+    "INTU": {
+      "ticker": "INTU",
+      "company_name": "Intuit",
+      "sector": "SaaS & Enterprise",
+      "f9_tier": "T2",
+      "verdict": "WATCH",
+      "status": "WATCH_PASS_OR_RISK",
+      "g_tier": null,
+      "g_pct": null,
+      "g_basis": null,
+      "currency": null,
+      "ref_price": null,
+      "bear_40_floor_px": null,
+      "bear_downside_pct": null,
+      "pass_40_gate": null,
+      "supply_bottleneck_summary": "美国中小微企业财税账簿合规锁定显著强于纯创意软件，核心观察AI报税工具是否侵蚀TurboTax低端收费与QuickBooks提价能力。",
+      "business_model_flags": [
+        "TAX_REGULATORY_MOAT_VS_AI_ASSIST",
+        "SMB_CYCLICAL_WATCH"
+      ],
+      "accounting_traps": [
+        "高额SBC费用叠加中小微客户宏观信用与开店周期波动影响净留存弹性"
+      ],
+      "falsification_triggers": [
+        "AI原生报税工具分流低端个人报税用户或中小微企业破产率上升拖累QuickBooks提价"
+      ],
+      "feishu_url": null,
+      "model_path": null,
+      "critic_verdict": null,
+      "sector_dir": "curated_flag",
+      "updated_at": "2026-12-08"
+    },
+    "ISRG": {
+      "ticker": "ISRG",
+      "company_name": "Intuitive Surgical",
+      "sector": "US Healthcare",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G3",
+      "g_pct": 16.63,
+      "g_basis": "FY25A至FY28E Non GAAP EPS三年复合增速",
+      "currency": "USD",
+      "ref_price": 427.18,
+      "bear_40_floor_px": 194.54,
+      "bear_downside_pct": -54.46,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "手术机器人装机与限次耗材剃须刀模式极具粘性，但面临反垄断解绑赔款与Hugo/OTTAVA入局叠加34x高PE，熊市跌逾五成。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "ANTITRUST_UNBUNDLING_RISK",
+        "LOW_FCF_YIELD_VALUATION"
+      ],
+      "accounting_traps": [
+        "FY28E扣SBC自由现金流收益率仅2.07%（27E含$450M反垄断和解款），25x FCF估值要求稳态现金流再翻近倍",
+        "55%租赁装机锁定限次芯片耗材模式遭遇反垄断五年解绑与第三方再制造延寿冲击"
+      ],
+      "falsification_triggers": [
+        "美国腹腔镜手术量增速下滑且Hugo或J&J OTTAVA正式在三级医院抢单",
+        "2027年延寿耗材与反垄断解绑落地压低单台年均耗材创收逾8%"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/CYiTwUUvkisxHukqAtKcliC8nHd",
+      "model_path": "us-healthcare-research/ISRG/ISRG_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "us-healthcare-research",
+      "updated_at": "2026-12-08",
+      "market_trading_variables_and_event_risks": "近两周无新8-K或重磅临床催化(现价$419.33)，维持11/26模型T3/T4 FAIL不买。"
+    },
+    "KLAC": {
+      "ticker": "KLAC",
+      "company_name": "KLA Corporation",
+      "sector": "Semi Equipment",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G4",
+      "g_pct": 13.5,
+      "g_basis": "跨周期稳态增速中枢12%至15%（名义24至28E为23.9%）",
+      "currency": "USD",
+      "ref_price": 145.85,
+      "bear_40_floor_px": 86.08,
+      "bear_downside_pct": -40.98,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "掌握前道良率检测与量测逾五成份额且ROIC达67.9%，但受34.5%中国敞口与高估值拖累微破四成门。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "EXPORT_CONTROL_CHINA_RISK",
+        "VALUATION_COMPRESSION_RISK"
+      ],
+      "accounting_traps": [
+        "表观CY24至28E 23.9%复合增速来自低谷反弹，还原12%至15%稳态增速后PEG达1.6x至2.0x",
+        "34.5%中国区敞口叠加光学组件折旧刚性与长约采购限制了熊市利润率缓冲"
+      ],
+      "falsification_triggers": [
+        "全球AI与HBM资本开支消化叠加中国区营收腰斩令CY28E营收跌破181亿美元",
+        "光罩检测与晶圆检测高端市场被Lasertec或Applied Materials切入分流"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/XX4rwStiNiZEcJkliNJcklXfnnc",
+      "model_path": "semi-hw-research/Semi Equipment/KLAC/KLAC_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-24"
+    },
+    "KMI": {
+      "ticker": "KMI",
+      "company_name": "Kinder Morgan",
+      "sector": "US Power & Gas",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "WATCH_PASS_OR_RISK",
+      "g_tier": "G3",
+      "g_pct": 8.5,
+      "g_basis": "2025A至2028E调整后EPS三年复合增速（EBITDA增速5.04%）",
+      "currency": "USD",
+      "ref_price": 31.69,
+      "bear_40_floor_px": 20.9,
+      "bear_downside_pct": -34.04,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "北美天然气长输干线壁垒真实但含商誉ROIC仅7.5%垫底，20.6x远期PE透支AI电力叙事，勉强过门但赔率偏紧。",
+      "business_model_flags": [
+        "PASS_THROUGH_PIPELINE",
+        "POST_DIV_FCF_NEGATIVE",
+        "LOW_ROIC_VALUE_TRAP"
+      ],
+      "accounting_traps": [
+        "2026E至2028E扣除SBC与股息后并表及含合资JV真实自由现金流全部为负",
+        "2028E遭遇现金税率由2.2%跳升至15.0%的现金流抽血台阶；$31.69隐含11.59%五年EBITDA增速远超5.04%实绩"
+      ],
+      "falsification_triggers": [
+        "2027至2028E核心在建管道SSE4或Permian项目出现严重超支逾$800M",
+        "扣股息后真实自由现金流缺口持续扩大且被迫举新债派息"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/A5RuwcX3iiAH2HkGdjdcThGJnBh",
+      "model_path": "us-power-research/KMI/KMI_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "us-power-research",
+      "updated_at": "2026-12-08"
+    },
+    "LH": {
+      "ticker": "LH",
+      "company_name": "Labcorp Holdings",
+      "sector": "AI4Bio",
+      "f9_tier": "T2",
+      "verdict": "WATCH",
+      "status": "WATCH_PASS_OR_RISK",
+      "g_tier": "G4",
+      "g_pct": 8.0,
+      "g_basis": "稳态正常化EPS增速（25A至28E Adj EPS复合10.38%）",
+      "currency": "USD",
+      "ref_price": 368.95,
+      "bear_40_floor_px": 233.59,
+      "bear_downside_pct": -36.69,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "双寡头临床诊断与中心实验室网络具正现金流防守属性，经营性熊市守住四成门，但须紧盯12月15日Ravgen专利二审。",
+      "business_model_flags": [
+        "LITIGATION_BINARY_EVENT",
+        "LOW_FCF_YIELD_VALUATION",
+        "CLINICAL_SCALE_MOAT"
+      ],
+      "accounting_traps": [
+        "2026E与2027E扣SBC自由现金流收益率仅3.90%与4.27%，8%稳态增速对应PEG偏高达2.41x",
+        "一旦12月15日Ravgen专利二审败诉，赔偿叠加折价将底价拖至$219.59（负40.5%）击穿安全门"
+      ],
+      "falsification_triggers": [
+        "2026年12月15日Ravgen专利二审实质败诉触发大额赔付或专利费率挤压",
+        "中心实验室订单转换率连续两季下滑致2027年CapEx无法按计划收敛"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/JiAfwh5C6iqqgWkvld8cjZ6Dnre",
+      "model_path": "ai4bio-research/LH/LH_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "ai4bio-research",
+      "updated_at": "2026-11-26"
+    },
+    "LNG": {
+      "ticker": "LNG",
+      "company_name": "Cheniere Energy",
+      "sector": "US Power & Gas",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_EXIT_40PCT_BREACHED",
+      "status": "ACTIVE_CORE",
+      "g_tier": "G2",
+      "g_pct": 14.55,
+      "g_basis": "每股核心非现货EBITDA四年复合增速",
+      "currency": "USD",
+      "ref_price": 301.99,
+      "bear_40_floor_px": 176.75,
+      "bear_downside_pct": -44.86,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "卡位FERC与DOE液化终端许可及4至6年建设周期，照付不议长协托底，守资本纪律时过四成门，强扩新线则破门。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "CAPITAL_DISCIPLINE_CONDITIONAL",
+        "2028_2029_GLUT_RISK"
+      ],
+      "accounting_traps": [
+        "若同时强上SPL V与CCL T4未批新线冲入2028至2029全球液化气过剩潮，Bear底价将塌至$151.22（负49.9%）",
+        "早期模型高估3.625美元Henry Hub气价，对齐11月底远期曲线27E为$2.981/MMBtu"
+      ],
+      "falsification_triggers": [
+        "SPL五期Train 7全口径造价破70亿美元且新签长协费率低于$2.50/MMBtu且季回购低于$600M",
+        "同时拍板SPL V与CCL T4冲入2028至2029过剩周期"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/EjcXwKQ4QihyjxkZbmTciiudns2",
+      "model_path": "us-power-research/LNG/LNG_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "us-power-research",
+      "updated_at": "2026-12-08",
+      "market_trading_variables_and_event_risks": "11/24正式拍板Train 7(约$6.5B总投)耗去约$3.95B穿透现金流且2029E零产出；现价$320.56交易14.25x 28E谷底穿透EBITDA，现实Bear底价已跌破40%安全门至$176.75(-44.86%)，再批CCL T4塌至$151.22(-52.83%)；支持借12/21入标普500脉冲全清。",
+      "live_position_snapshot_20261208": {
+        "shares": 0,
+        "weight_pct": 0.0,
+        "status": "EXITED_20261208"
+      }
+    },
+    "LRCX": {
+      "ticker": "LRCX",
+      "company_name": "Lam Research",
+      "sector": "Semi Equipment",
+      "f9_tier": "T2",
+      "verdict": "HOLD_CORE",
+      "status": "ACTIVE_CORE",
+      "g_tier": "G4",
+      "g_pct": 33.9,
+      "g_basis": "CY24至CY28E四年周期归一净利复合增速（稳态中枢12%至15%）",
+      "currency": "USD",
+      "ref_price": 209.76,
+      "bear_40_floor_px": 125.68,
+      "bear_downside_pct": -34.0,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "前道刻蚀与薄膜沉积龙头，受益HBM、GAA与384层NAND工艺强度上行，守住四成安全门仅余3.95%薄缓冲。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "EXPORT_CONTROL_CHINA_RISK",
+        "CYCLICAL_CAPEX_WATCH"
+      ],
+      "accounting_traps": [
+        "四年周期PEG虽低至0.62x，但还原12%至15%跨周期稳态增速后正常化PEG升至1.37x至1.72x",
+        "中国大陆占Q1营收约35%，若对华备件全断或退出倍数跌至14x立即跌破四成线"
+      ],
+      "falsification_triggers": [
+        "26Q4E营收跌破84亿美元或27Q1E指引低于83亿美元",
+        "单季毛利率跌破49%或对华管制致中国区销量骤降且非华区订单无法补足",
+        "3D NAND极低温刻蚀主供份额被Tokyo Electron实质夺走"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/NBmewvXDIiJWGtkrvahc6tURnjh",
+      "model_path": "semi-hw-research/Semi Equipment/LRCX/LRCX_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-12-08",
+      "market_trading_variables_and_event_risks": "12月季中国环比降$500M-$600M已大部分计入且毛利稳守52.5%(高于49%红线350bps)；Solidigm取消$45B厂属2028后绿地、TSMC催交机台反证27E WFE $188.4B刚性；主盯中国3D NAND键合专利限令风险。"
+    },
+    "LR_PA": {
+      "ticker": "LR_PA",
+      "company_name": "Legrand",
+      "sector": "US Power & Gas",
+      "f9_tier": "T2",
+      "verdict": "WATCH",
+      "status": "WATCH_PASS_OR_RISK",
+      "g_tier": "G1",
+      "g_pct": 10.0,
+      "g_basis": "稳态正常化EPS复合增速（CMD内生目标6%至8%配5%并购）",
+      "currency": "EUR",
+      "ref_price": 127.4,
+      "bear_40_floor_px": 81.99,
+      "bear_downside_pct": -35.64,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "数据中心机柜配电与低电压组件稳健且熊市回撤约35.6%通过安全门，但欧洲建筑拖累且正常化PEG偏贵达1.79x。",
+      "business_model_flags": [
+        "ROLLUP_GOODWILL_LEVERAGE",
+        "EUROPE_CONSTRUCTION_DRAG",
+        "VALUATION_COMPRESSION_RISK"
+      ],
+      "accounting_traps": [
+        "60%自由现金流常态用于外延并购（CMD年增5%营收），分析师拿12.29%含商誉ROIC对比6.0%过低WACC掩盖并购折损",
+        "若北美云厂开支消化叠加欧洲建筑持续低迷，正常化PEG达1.79x"
+      ],
+      "falsification_triggers": [
+        "欧洲内生营收增速OSG未能如期转正且美国数据中心订单增速跌破15%",
+        "密集并购推高净负债突破2.5x EBITDA且营业利润率跌破19%"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/X5jewV6S3i17hQkzjDtcTpNmnJo",
+      "model_path": "us-power-research/LR_PA/LR_PA_model_claude.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "us-power-research",
+      "updated_at": "2026-11-24"
+    },
+    "MCK": {
+      "ticker": "MCK",
+      "company_name": "McKesson",
+      "sector": "US Healthcare",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G3",
+      "g_pct": 3.89,
+      "g_basis": "FY26A至FY29E扣SBC自由现金流复合增速（模型Adj EPS CAGR 16.64%）",
+      "currency": "USD",
+      "ref_price": 1077.32,
+      "bear_40_floor_px": 603.71,
+      "bear_downside_pct": -43.96,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "美国肿瘤与特药分销三寡头格局稳固，但真实现金流复合增速仅3.89%严重背离EPS增速且边际并购ROIC仅个位数，破门。",
+      "business_model_flags": [
+        "FCF_EPS_DIVERGENCE",
+        "LIFO_RESERVE_REVERSAL",
+        "DRUG_PRICING_REGULATION"
+      ],
+      "accounting_traps": [
+        "$99M LIFO存货后备耗尽将在熊市反转为费用拖累利润率",
+        "20.07x FY28E PE反算要求14.87%持续增速，但FY26A至29E真实扣SBC自由现金流复合增速仅3.89%"
+      ],
+      "falsification_triggers": [
+        "美国IRA Part B与340B药价政策大幅挤压社区肿瘤分销价差",
+        "特药并购整合ROI仍处于个位数且营运资金连续恶化"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/KnYTwjR6oiklzNkqGc5c92Hinah",
+      "model_path": "us-healthcare-research/MCK/MCK_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "us-healthcare-research",
+      "updated_at": "2026-12-08",
+      "market_trading_variables_and_event_risks": "12/03 8-K新增$30亿无担保延期提款定期贷款备用额度(SOFR+70至100bps)，属常规流动性安排，维持11/26模型T3/T4 FAIL。"
+    },
+    "MCO": {
+      "ticker": "MCO",
+      "company_name": "Moody's",
+      "sector": "Financial Data & Ratings",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_BUSINESS_MODEL",
+      "status": "REJECT_BUSINESS_MODEL",
+      "g_tier": null,
+      "g_pct": null,
+      "g_basis": null,
+      "currency": null,
+      "ref_price": null,
+      "bear_40_floor_px": null,
+      "bear_downside_pct": null,
+      "pass_40_gate": null,
+      "supply_bottleneck_summary": "同SPGI构成双寡头评级壁垒，但股价实质高度绑定美债发行窗口与宏观利率预期，作商业模式周期属性提醒。",
+      "business_model_flags": [
+        "RATE_BOND_ISSUANCE_CYCLE"
+      ],
+      "accounting_traps": [
+        "高盈利弹性由债务发债窗口集中释放驱动，易在发债旺季见顶时呈现伪成长估值假象"
+      ],
+      "falsification_triggers": [
+        "企业债与杠杆贷款发行量因利差走阔大幅萎缩拖累MIS分部利润滑坡"
+      ],
+      "feishu_url": null,
+      "model_path": null,
+      "critic_verdict": null,
+      "sector_dir": "curated_flag",
+      "updated_at": "2026-12-08"
+    },
+    "MOD": {
+      "ticker": "MOD",
+      "company_name": "Modexus Solutions (Modine)",
+      "sector": "US Power & Gas",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G1",
+      "g_pct": 45.7,
+      "g_basis": "FY27E至FY29E自建模型Adj EPS复合增速（官网指引收入40%至55%）",
+      "currency": "USD",
+      "ref_price": 124.67,
+      "bear_40_floor_px": 61.91,
+      "bear_downside_pct": -50.34,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "数据中心冷水机与定制空气处理机手握$4B长协与低PEG，但遭连续两季毛利率大幅低于预期及温水替代压制，熊市破五成。",
+      "business_model_flags": [
+        "MARGIN_MISS_EXECUTION",
+        "WARM_WATER_COOLING_SUBSTITUTION",
+        "WORKING_CAPITAL_ABSORPTION"
+      ],
+      "accounting_traps": [
+        "1Q及2Q FY27数据中心毛利率分别失手340 bps与470 bps，高速扩产期间存在原材料与工厂爬坡失控风险",
+        "渡过FY27 CapEx峰值后若营运资金继续吸金将阻断FCF转正"
+      ],
+      "falsification_triggers": [
+        "连续两季DC收入增速跌破40%或单季总订单低于$600M",
+        "45度温水架构大面积替代冷水机致2Q27毛利率继续承压且FY28E FCF ex SBC仍为负"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/BNhYw0LoFi1kI7k9wFPczodjncc",
+      "model_path": "us-power-research/MOD/MOD_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "us-power-research",
+      "updated_at": "2026-11-26"
+    },
+    "MPWR": {
+      "ticker": "MPWR",
+      "company_name": "Monolithic Power Systems",
+      "sector": "US Power & Gas",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G4",
+      "g_pct": 25.0,
+      "g_basis": "AI服务器电源与多相控制器正常化复合增速",
+      "currency": "USD",
+      "ref_price": 1194.63,
+      "bear_40_floor_px": 627.38,
+      "bear_downside_pct": -47.48,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "无晶圆电源管理芯片具61.1%有形ROIC与逾$1B净现金，但现价清洁PE达42.4x且新增$815.9M未摊销SBC致熊市跌破安全门。",
+      "business_model_flags": [
+        "HIGH_SBC_DILUTION",
+        "LOW_FCF_YIELD_VALUATION",
+        "SINGLE_SOCKET_SHARE_RISK"
+      ],
+      "accounting_traps": [
+        "7月新授MPSU绩效股将未摊销SBC推升至$815.9M，严重拉大GAAP与Non GAAP盈利剪刀差",
+        "剔除Non GAAP美化后现价对应27E清洁GAAP PE达42.39x（PEG 1.70x），并非终端显示的25.6x"
+      ],
+      "falsification_triggers": [
+        "Nvidia Rubin或定制ASIC供电份额被Infineon与TI实质瓜分至50%以下",
+        "AI电源芯片毛利率因二供杀价跌破54%且净新增SBC继续膨胀"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/I3Wdwbm45imAwZkaYcbcxQZGnmA",
+      "model_path": "us-power-research/MPWR/MPWR_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "us-power-research",
+      "updated_at": "2026-11-26"
+    },
+    "MRVL": {
+      "ticker": "MRVL",
+      "company_name": "Marvell Technology",
+      "sector": "GPU",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G2",
+      "g_pct": 88.4,
+      "g_basis": "低基数与WC扰动下3年FCF ex SBC CAGR",
+      "currency": "USD",
+      "ref_price": 144.74,
+      "bear_40_floor_px": 52.95,
+      "bear_downside_pct": -63.42,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "800G及1.6T光互联DSP与AWS定制芯片受制于高估值和单客户议价，现价隐含远高于合理稳态现金流门槛。",
+      "business_model_flags": [
+        "CUSTOMER_CONCENTRATION_RISK",
+        "HIGH_SBC_DILUTION",
+        "LOW_BASE_PEG_TRAP"
+      ],
+      "accounting_traps": [
+        "88.4%三年现金流复合增速源于极低起点与2028E营运资金压水效应，0.38x表面PEG属低基数陷阱",
+        "含Nvidia优先股后完全摊薄股本达899.77M，30x成熟倍数要求28E真现金流达$43.75亿"
+      ],
+      "falsification_triggers": [
+        "AWS下一代Trainium定制架构丢单或单芯片毛利率滑向45%下方",
+        "光互联DSP面临Broadcom与内部自研分流致数据中心增速跌破20%"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/Q1p8wc7I2inqsTkA5Mncr46CnOc",
+      "model_path": "semi-hw-research/GPU/MRVL/MRVL_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-27"
+    },
+    "MTZ": {
+      "ticker": "MTZ",
+      "company_name": "MasTec",
+      "sector": "US Power & Gas",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_BUSINESS_MODEL",
+      "status": "REJECT_BUSINESS_MODEL",
+      "g_tier": "G1",
+      "g_pct": 15.38,
+      "g_basis": "FY26官方GAAP EPS指引增速（2019至25年仅3.0%）",
+      "currency": "USD",
+      "ref_price": 144.71,
+      "bear_40_floor_px": 63.09,
+      "bear_downside_pct": -56.4,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "电网管道及通信工程外包商，表面按Adj EPS PEG仅0.41x，实为强周期人力施工加并购高负债，现金流转负破门。",
+      "business_model_flags": [
+        "MEP_LABOR_CONTRACTOR",
+        "STRONG_CYCLICAL_TOP_TRAP",
+        "NEGATIVE_FCF"
+      ],
+      "accounting_traps": [
+        "9M26真实扣SBC自由现金流为负$31.2M，依赖应收账款保理与高净负债维系滚动扩张",
+        "GAAP与Adj EPS大幅劈叉（GAAP PEG 1.61x），且2019至2025六年长周期复利仅3.0%"
+      ],
+      "falsification_triggers": [
+        "输变电与清洁能源工程遭遇大客户推迟核准致在手积压与盈利双双下修",
+        "高负债环境下现金流持续转负触发信用评级或利息覆盖恶化"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/L9Adwog6xi0Ue8kDB2mceWyWn6b",
+      "model_path": "us-power-research/MTZ/MTZ_model_claude.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "us-power-research",
+      "updated_at": "2026-11-24"
+    },
+    "MU": {
+      "ticker": "MU",
+      "company_name": "Micron Technology",
+      "sector": "Memory",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G4",
+      "g_pct": -30.07,
+      "g_basis": "HBM扩产过剩后27至28E周期EPS下行斜率",
+      "currency": "USD",
+      "ref_price": 707.7,
+      "bear_40_floor_px": 271.74,
+      "bear_downside_pct": -61.6,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "受益于2026年HBM与高容量DRAM紧缺红利，但2027至2028E行业供给大幅超发且资本开支刚性，谷底回撤逾六成。",
+      "business_model_flags": [
+        "STRONG_CYCLICAL_TOP_TRAP",
+        "INDUSTRY_OVERSUPPLY_2027E",
+        "CAPEX_HEAVY_CYCLICAL"
+      ],
+      "accounting_traps": [
+        "高毛利周期顶峰制造超低表观Fwd PE，实际28E周期谷底15x估值对应$271.74",
+        "巨额纽约与爱达荷新晶圆厂资本开支在价格反转时压缩自由现金流"
+      ],
+      "falsification_triggers": [
+        "2027年HBM4单GB价格跌破$28或常规DRAM报价连续两季环跌超10%",
+        "资本开支上调至营收35%以上但毛利率跌穿50%"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/HPBdwV6vRiG4ewkFL5BcJyEnnFg",
+      "model_path": "semi-hw-research/Memory/MU/MU_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-27"
+    },
+    "MYRG": {
+      "ticker": "MYRG",
+      "company_name": "MYR Group",
+      "sector": "US Power & Gas",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_BUSINESS_MODEL",
+      "status": "REJECT_BUSINESS_MODEL",
+      "g_tier": "G1",
+      "g_pct": 15.0,
+      "g_basis": "顺风路径中期盈利复合增速（10年历史中枢仅4.6%至12%）",
+      "currency": "USD",
+      "ref_price": 247.71,
+      "bear_40_floor_px": 137.83,
+      "bear_downside_pct": -44.36,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "输配电与商业工建外包商，固定总价工程易出现单项目亏损重估拖累，叠加商誉扩张，腰斩后仍未过四成安全门。",
+      "business_model_flags": [
+        "MEP_LABOR_CONTRACTOR",
+        "STRONG_CYCLICAL_TOP_TRAP",
+        "FIXED_PRICE_COST_OVERRUN"
+      ],
+      "accounting_traps": [
+        "2024年因清洁能源及C&I固定总价项目单笔亏蚀拖累合并毛利率负4.4%至负5.7%",
+        "外延并购将总商誉推大至$224.0M，掩盖人力工程极薄的净现金创造能力"
+      ],
+      "falsification_triggers": [
+        "再次发生单一固定总价大型工建项目超支减记拖累季度营业利润率跌破3.5%",
+        "商业与数据中心工建招标放缓致积压订单连续两季环降"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/HtR3wB7PUidEF6k7ktucOnSdnEc",
+      "model_path": "us-power-research/MYRG/MYRG_model_claude.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "us-power-research",
+      "updated_at": "2026-11-24"
+    },
+    "NEE": {
+      "ticker": "NEE",
+      "company_name": "NextEra Energy",
+      "sector": "US Power & Gas",
+      "f9_tier": "T2",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G1",
+      "g_pct": 8.0,
+      "g_basis": "受监管电网与新能源核心EPS复合增速",
+      "currency": "USD",
+      "ref_price": 83.45,
+      "bear_40_floor_px": 52.0,
+      "bear_downside_pct": -37.69,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "受监管佛州电网与风光储装机壁垒厚实且通过四成门，但未来三年派息后现金缺口达负800亿美元且PEG高达2.38x。",
+      "business_model_flags": [
+        "POST_DIV_FCF_NEGATIVE",
+        "FINANCING_TREADMILL",
+        "RATE_SENSITIVE_UTILITY"
+      ],
+      "accounting_traps": [
+        "未来三年派息后自由现金流缺口高达负800亿美元，重度依赖持续股权与债务融资维持增长",
+        "在4.92%美债环境下19.1x远期PE对应8%核心增速PEG达2.38x，且年均SBC达$185M至$220M"
+      ],
+      "falsification_triggers": [
+        "10年期美债收益率持续站上5.0%以上大幅压缩公用事业估值溢价",
+        "可再生能源年新增投运连续低于4.5 GW节奏或佛州费率审批受阻"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/GMpXwp5fLiY7ZSkQ0RDcoYrpn4d",
+      "model_path": "us-power-research/NEE/NEE_model_claude.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "us-power-research",
+      "updated_at": "2026-11-24"
+    },
+    "NTRA": {
+      "ticker": "NTRA",
+      "company_name": "Natera",
+      "sector": "AI4Bio",
+      "f9_tier": "T1",
+      "verdict": "HOLD_CORE",
+      "status": "ACTIVE_CORE",
+      "g_tier": "G1",
+      "g_pct": 28.0,
+      "g_basis": "Signatera实体瘤MRD临床检测量与ASP双驱复合增速",
+      "currency": "USD",
+      "ref_price": 273.4,
+      "bear_40_floor_px": 210.0,
+      "bear_downside_pct": null,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "Signatera在实体瘤MRD构建真实世界临床数据网络与MolDX/NCCN报销壁垒，管理层压低长期价格指引但实盘ASP稳步上行。",
+      "business_model_flags": [
+        "CLINICAL_HARD_ENDPOINT_MOAT",
+        "HIGH_BETA_GROWTH",
+        "GUIDANCE_SANDBAG_ASP_KEY"
+      ],
+      "accounting_traps": [
+        "2030年联邦NOL耗尽后受IRC 172每年80%应税所得抵扣上限约束将迎现金税率拐点",
+        "模型严格锁定首日确认比例与往期回补池守恒及全额SBC扣除（28E基准Signatera放量218.4万例@$1,452）"
+      ],
+      "falsification_triggers": [
+        "Signatera临床检测量或实际ASP连续两季实质减速",
+        "商业保险或CMS MolDX收紧报销范围致实际ASP跌破$1,200或2028 PAMA大幅降价",
+        "竞品GH或TEM实体瘤MRD头对头临床敏感度反超并抢占头部肿瘤中心"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/HmmBw07heiDs4ekuKFFcR91hnhg",
+      "model_path": "model_natera_buwen 1106.xlsx (Desktop/Feishu只读正本)",
+      "critic_verdict": null,
+      "sector_dir": "ai4bio-research",
+      "updated_at": "2026-12-08",
+      "market_trading_variables_and_event_risks": "12/08至12/11 SABCS乳腺癌大会公布17篇摘要(DARE 575例/SMART敏感度87.5% NPV 99.1%/Signatera Genome TRADE)，直面Abbott+Exact Sciences Oncodetect(MAESTRO千倍富集/<1ppm)头对头竞争；12/12至12/15 ASH血液学年会；同步盯2027 PAMA CLFS 15%降价与$1,200 ASP红线。"
+    },
+    "NVDA": {
+      "ticker": "NVDA",
+      "company_name": "Nvidia",
+      "sector": "GPU",
+      "f9_tier": "T2",
+      "verdict": "HOLD_LIVE_22P6_WAIT_1209_10Q_1H_TRIAGE",
+      "status": "ACTIVE_CORE",
+      "g_tier": "G4",
+      "g_pct": 18.0,
+      "g_basis": "正常化EPS中枢（2年FCF CAGR达56.6%）",
+      "currency": "USD",
+      "ref_price": 165.05,
+      "bear_40_floor_px": 79.48,
+      "bear_downside_pct": -39.27,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "CUDA软件与NVLink机柜全栈生态加TSMC先进封装锁客构成绝对供给主柱，现价安全通过四成门。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "ICFR_12B25_AUDIT_WATCH",
+        "OFF_BALANCE_SHEET_GUARANTEE",
+        "EXPORT_CONTROL_RISK"
+      ],
+      "accounting_traps": [
+        "存在$518.0B表外采购承诺与$118.0B Neocloud信用担保赔付敞口",
+        "Form 12b25宽限期12月9日财报披露、Megaspeed合规及DOJ与SEC调查尚待结案"
+      ],
+      "falsification_triggers": [
+        "2026年12月9日Form 10Q出现重述、PwC审计意见恶化或Megaspeed大额合规拨备",
+        "4Q26E或1Q27E毛利率跌破70.5%或DSO恶化至68天以上",
+        "Neocloud客户违约触发超50亿美元担保赔付"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/HEnawfLtIiYLoOkx5Fgchbgan4e",
+      "model_path": "semi-hw-research/GPU/NVDA/NVDA_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-12-08",
+      "market_trading_variables_and_event_risks": "12/09 10-Q补交(ICFR重大缺陷/PwC是否留任/Megaspeed台湾合规调查)为主导事件；BI砍Neocloud 27-30年CapEx 40%与OpenAI Q4收入低于目标20%推高表外担保坏账至$18B-$28B；情景C(重述或PwC辞任或赔付>$5B)底价塌至$65.55(-49.91%入T4须1小时清仓)，交表前严禁翻三倍加仓。",
+      "live_position_snapshot_20261208": {
+        "shares": 16873,
+        "avg_cost": 151.29,
+        "weight_pct": 22.6,
+        "exposure_usd_m": 2.252
+      }
+    },
+    "POWL": {
+      "ticker": "POWL",
+      "company_name": "Powell Industries",
+      "sector": "US Power & Gas",
+      "f9_tier": "T2",
+      "verdict": "WATCH",
+      "status": "WATCH_PASS_OR_RISK",
+      "g_tier": "G2",
+      "g_pct": 17.5,
+      "g_basis": "清洁订单积压与扩产交付复合增速",
+      "currency": "USD",
+      "ref_price": 148.18,
+      "bear_40_floor_px": 96.2,
+      "bear_downside_pct": -35.1,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "聚焦定制高压开关柜与集成电气屋，高净现金托底使基准熊市回撤35.1%通过四成门，须盯毛利率能否守住。",
+      "business_model_flags": [
+        "NET_CASH_BUFFER",
+        "CYCLICAL_ORDER_WATCH",
+        "MARGIN_NORMALIZATION_RISK"
+      ],
+      "accounting_traps": [
+        "剔除卖方误记后清洁FY27E扣SBC自由现金流达$179.0M，但毛利高企部分受益前期短缺溢价",
+        "数据中心标准化装配类订单扩产速度受厂房租扩与熟练技工爬坡制约"
+      ],
+      "falsification_triggers": [
+        "连续两季毛利率跌穿28.0%，证实配置型数据中心伴随低价杀价",
+        "新签订单积压出货比连续两季跌破0.9x且工业油气项目大幅缩水"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/DfdwwyztqiScRBkuUaJc3bw6nWd",
+      "model_path": "us-power-research/POWL/POWL_model_claude.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "us-power-research",
+      "updated_at": "2026-11-24"
+    },
+    "PRIM": {
+      "ticker": "PRIM",
+      "company_name": "Primoris Services",
+      "sector": "US Power & Gas",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_BUSINESS_MODEL",
+      "status": "WATCH_PASS_OR_RISK",
+      "g_tier": "G4",
+      "g_pct": 3.39,
+      "g_basis": "FY25A至FY28E跨周期正常化Adj EPS复合增速（27至28E稳态12.24%）",
+      "currency": "USD",
+      "ref_price": 53.6,
+      "bear_40_floor_px": 33.58,
+      "bear_downside_pct": -37.35,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "暴跌后27E修复PE仅9.68x且手握$14.07B积压通过四成门，但属待证反转的工程承包商且存在严重现金流与保理漏洞。",
+      "business_model_flags": [
+        "MEP_LABOR_CONTRACTOR",
+        "FACTORING_WORKING_CAPITAL_TRAP",
+        "LOW_BASE_PEG_TRAP"
+      ],
+      "accounting_traps": [
+        "9M26 CFO仅$8.9M且26E FCF ex SBC转负，账内含$196.5M未批变更单与$288.5M应收证券化保理",
+        "行情软件抓出的0.05x PEG源于FY26太阳能利润谷底跳变，真实跨周期25A至28E增速仅3.39%（PEG 2.86x）"
+      ],
+      "falsification_triggers": [
+        "连续两季CFO仍远低于净利润且应收证券化与未开票变更单继续膨胀",
+        "天然气电厂或公用事业EPC订单毛利率再现大额负向重估亏损"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/ZmCaw0V2miJ0q3knPvXcYoKhnLf",
+      "model_path": "us-power-research/PRIM/PRIM_model_claude.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "us-power-research",
+      "updated_at": "2026-12-08"
+    },
+    "RXRX": {
+      "ticker": "RXRX",
+      "company_name": "Recursion Pharmaceuticals",
+      "sector": "AI4Bio",
+      "f9_tier": "T4",
+      "verdict": "FALSIFIED",
+      "status": "FALSIFIED",
+      "g_tier": null,
+      "g_pct": null,
+      "g_basis": "无独立获批药物且深幅现金消耗，PEG无效",
+      "currency": "USD",
+      "ref_price": 2.45,
+      "bear_40_floor_px": 1.19,
+      "bear_downside_pct": -51.26,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "AI制药概念高度依赖药企合作首付款填补报表，计入$111M SBC与超算租赁后年真实失血近5亿美元，直接排除。",
+      "business_model_flags": [
+        "PRE_PROFIT_BURN",
+        "HIGH_SBC_DILUTION",
+        "SINGLE_PIPELINE_BIOTECH"
+      ],
+      "accounting_traps": [
+        "计入$111M SBC与$8.43M超算租赁本金偿还后，2025年真实经济现金失血高达4.98亿美元",
+        "缺少独立上市药现金流，高比例股权稀释维持研发且熊市分部底价仅$1.19（负51.3%）"
+      ],
+      "falsification_triggers": [
+        "大型药企合作里程碑连续两季断档致运营现金消耗失控",
+        "核心内部临床管线关键二期数据未能跑赢标准疗法"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/TPlcwZqHQiV93fkJWHFcTwzInXg",
+      "model_path": "ai4bio-research/RXRX/RXRX_model_claude.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "ai4bio-research",
+      "updated_at": "2026-11-24"
+    },
+    "SDGR": {
+      "ticker": "SDGR",
+      "company_name": "Schrodinger",
+      "sector": "AI4Bio",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G4",
+      "g_pct": 8.0,
+      "g_basis": "稳态软件增速中枢（25至28E营收复合6.37%，PEG无效）",
+      "currency": "USD",
+      "ref_price": 24.38,
+      "bear_40_floor_px": 12.98,
+      "bear_downside_pct": -46.75,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "手握全球前20药企付费与96%毛留存率的物理计算化学软件底盘，但自研管线拖累28E仍烧钱且破四成门。",
+      "business_model_flags": [
+        "NEGATIVE_FCF",
+        "SOFTWARE_CAP_DISTORTION",
+        "SHAREHOLDER_OVERHANG"
+      ],
+      "accounting_traps": [
+        "窗口期软件研发资本化最高占总研发38.7%，且2028E全额扣SBC自由现金流仍净流出$62.79M",
+        "年均$27.33M云算力保底承诺加3.5%前置版税把软件毛利率压在69%至71%；Gates Trust持续减持压盘"
+      ],
+      "falsification_triggers": [
+        "软件毛留存率跌破90%或全球大型药企研发削减致软件营收连两季负增长",
+        "自研临床管线二期临床读出失败且无外部大药厂首付款里程碑进账"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/QOHbwcQv7iiuDOkEJA9cNsiDnlb",
+      "model_path": "ai4bio-research/SDGR/SDGR_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "ai4bio-research",
+      "updated_at": "2026-11-26"
+    },
+    "SMIC": {
+      "ticker": "SMIC",
+      "company_name": "SMIC",
+      "sector": "Foundry",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G4",
+      "g_pct": 14.5,
+      "g_basis": "成熟及半先进扩产稳态增速",
+      "currency": "HKD",
+      "ref_price": 49.42,
+      "bear_40_floor_px": 25.13,
+      "bear_downside_pct": -49.14,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "中国晶圆代工国产替代核心产能但高度依赖折旧前补贴且受光刻设备限制，熊方回撤破四成线。",
+      "business_model_flags": [
+        "SUBSIDY_DISTORTED_MARGIN",
+        "MINORITY_CASH_LEAK",
+        "EXPORT_CONTROL_RISK",
+        "CAPEX_HEAVY_CYCLICAL"
+      ],
+      "accounting_traps": [
+        "2027E EV/EBIT剔除政府补贴后由32.72x跃升至39.98x",
+        "3Q26少数股东权益高达130.69亿美元大幅稀释归母现金流与权益底价"
+      ],
+      "falsification_triggers": [
+        "2028年国内12英寸成熟产线过剩致ASP连续两季下滑逾10%",
+        "剔除政府补贴后营业利润率回落至个位数区间"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/QERcwqDppi0L2Jkom0ncX8ornPf",
+      "model_path": "semi-hw-research/Foundry/SMIC/SMIC_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-27"
+    },
+    "SNDK": {
+      "ticker": "SNDK",
+      "company_name": "Sandisk Corporation",
+      "sector": "Memory",
+      "f9_tier": "T2",
+      "verdict": "WATCH",
+      "status": "WATCH_PASS_OR_RISK",
+      "g_tier": "G2",
+      "g_pct": 8.8,
+      "g_basis": "CY26E至CY28E稀释EPS复合增速",
+      "currency": "USD",
+      "ref_price": 87.71,
+      "bear_40_floor_px": 54.94,
+      "bear_downside_pct": -37.36,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "企业级SSD占比过半且签有$94B总长协与$1.6B押金，拆股回调后按3.1x CY27E PE惊险通过四成门。",
+      "business_model_flags": [
+        "STRONG_CYCLICAL_TOP_TRAP",
+        "FIXED_COST_JV_LEVERAGE",
+        "TAKE_OR_PAY_RENEGOTIATION_RISK"
+      ],
+      "accounting_traps": [
+        "Flash Ventures合资厂绑定50%固定成本，一旦稼动率跌至86%单位成本立刻跳涨压垮毛利",
+        "CY27E后NBM长协面临云客户违约或重议保底价条款风险"
+      ],
+      "falsification_triggers": [
+        "主要云客户触发长协违约或修改保底价致CY28E约65%产能保护失效",
+        "NAND综合均价跌破$0.16/GB或库存天数突破110天"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/FPmowpY14iJHR4kU76AcaN5ln5g",
+      "model_path": "semi-hw-research/Memory/SNDK/SNDK_model_claude.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-24"
+    },
+    "SNPS": {
+      "ticker": "SNPS",
+      "company_name": "Synopsys",
+      "sector": "Semi Equipment",
+      "f9_tier": "T4",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G1",
+      "g_pct": 12.54,
+      "g_basis": "内生营收复合增速（含Ansys为20.38%）",
+      "currency": "USD",
+      "ref_price": 426.99,
+      "bear_40_floor_px": 157.41,
+      "bear_downside_pct": -63.13,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "垄断数字EDA约44%份额并并表Ansys，但并购高负债、双倍CapEx与SBC叠加Intel丢单致熊市回撤逾六成。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "HIGH_DEBT_LEVERAGE",
+        "HIGH_SBC_DILUTION",
+        "CUSTOMER_CONCENTRATION_RISK"
+      ],
+      "accounting_traps": [
+        "并表Ansys大幅推高净债务并叠加双倍研发硬件资本开支与全额SBC负担",
+        "大客户Intel营收占比由13.5%跌破10%至约6.2%，IP板块营业利润率曾被砸至13.8%"
+      ],
+      "falsification_triggers": [
+        "Intel或核心定制IP客户继续延后代工流片致IP利润率跌破20%",
+        "中国成熟节点份额持续被国内EDA替代且Ansys并购去杠杆慢于预期"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/L35RwIvdMit9o2kPZN3czj1TnFe",
+      "model_path": "semi-hw-research/Semi Equipment/SNPS/SNPS_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-27"
+    },
+    "SO": {
+      "ticker": "SO",
+      "company_name": "Southern Company",
+      "sector": "US Power & Gas",
+      "f9_tier": "T2",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G1",
+      "g_pct": 7.1,
+      "g_basis": "稀释后26至28E Adj EPS复合增速",
+      "currency": "USD",
+      "ref_price": 93.13,
+      "bear_40_floor_px": 62.42,
+      "bear_downside_pct": -32.98,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "美国东南受监管电力巨头且15年账单托底守住四成门，但18.9x估值对应7.1%增速PEG达2.65x，缺向上弹性。",
+      "business_model_flags": [
+        "POST_DIV_FCF_NEGATIVE",
+        "FINANCING_TREADMILL",
+        "RATE_SENSITIVE_UTILITY"
+      ],
+      "accounting_traps": [
+        "未来三年派息后外部融资缺口达负297亿美元，且卖方底模在4Q26E硬插假回购凑平融资算账",
+        "26至28E稀释后PEG高达2.65x，远高出合理公用事业防御性价比"
+      ],
+      "falsification_triggers": [
+        "大负荷数据中心签约连续两季停滞于21 GW及以下且后期储备跌破5 GW",
+        "2029年费率监管审查收紧或建设成本超支压制ROE"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/QoDfwvKmwiDptSk4ZZFcn4q0nRd",
+      "model_path": "us-power-research/SO/SO_model_claude.xlsx",
+      "critic_verdict": null,
+      "sector_dir": "us-power-research",
+      "updated_at": "2026-11-24"
+    },
+    "SPGI": {
+      "ticker": "SPGI",
+      "company_name": "S&P Global",
+      "sector": "Financial Data & Ratings",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_BUSINESS_MODEL",
+      "status": "REJECT_BUSINESS_MODEL",
+      "g_tier": null,
+      "g_pct": null,
+      "g_basis": null,
+      "currency": null,
+      "ref_price": null,
+      "bear_40_floor_px": null,
+      "bear_downside_pct": null,
+      "pass_40_gate": null,
+      "supply_bottleneck_summary": "表面属高毛利金融数据与信用评级垄断，实盘高度交易美国国债与企业发债及利率周期，脱离科技供应链判断边界。",
+      "business_model_flags": [
+        "RATE_BOND_ISSUANCE_CYCLE"
+      ],
+      "accounting_traps": [
+        "评级业务交易性发债收入波动极强，表面稳健毛利率掩盖宏观再融资周期敏感度"
+      ],
+      "falsification_triggers": [
+        "长端美债利率维持高位压抑企业再融资发债量导致评级分部收入同比转负"
+      ],
+      "feishu_url": null,
+      "model_path": null,
+      "critic_verdict": null,
+      "sector_dir": "curated_flag",
+      "updated_at": "2026-12-08"
+    },
+    "SU_PA": {
+      "ticker": "SU_PA",
+      "company_name": "Schneider Electric",
+      "sector": "US Power & Gas",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G3",
+      "g_pct": 0.87,
+      "g_basis": "11月口径26E至28E调整后EPS两年复合增速",
+      "currency": "EUR",
+      "ref_price": 219.65,
+      "bear_40_floor_px": 104.68,
+      "bear_downside_pct": -52.34,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "北美配电双寡头且数据中心液冷需求旺盛，但应付账款拉至146天、研发资本化虚增利润且百亿债息稀释EPS增速至0.87%。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "WORKING_CAPITAL_STRETCH",
+        "HIGH_DEBT_LEVERAGE"
+      ],
+      "accounting_traps": [
+        "IAS 38研发资本化比摊销多出+€133M虚增调整后EBITA，且应付账款天数飙至146.4天将现金周期压到3.5天",
+        "计入€25.37B未交割并购后备考净债巨幅攀升，27E净利息增€509M并配增发股本将EPS增速压至0.87%"
+      ],
+      "falsification_triggers": [
+        "应付账款天数回吐抽走逾€600M经营现金流且27E毛利率无法守住43%",
+        "工业自动化业务复苏失败叠加欧美AI配电订单增速回落至个位数"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/LiSNwwSXmiB5apkiv6NcvQ5fnsh",
+      "model_path": "us-power-research/SU_PA/SU_PA_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "us-power-research",
+      "updated_at": "2026-12-08",
+      "market_trading_variables_and_event_risks": "近两周新增Veolia液冷与AWS自动化合作，现价€227.35；11/26跨链重型模型已将其判为T3 FAIL，叠加本周GEV/VRT卖方下调引发2027-2030预收款回吐争论，维持暂不买。"
+    },
+    "SYK": {
+      "ticker": "SYK",
+      "company_name": "Stryker Corporation",
+      "sector": "US Healthcare",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G3",
+      "g_pct": 10.73,
+      "g_basis": "FY25A至FY28E经调整EPS三年复合增速",
+      "currency": "USD",
+      "ref_price": 332.9,
+      "bear_40_floor_px": 192.22,
+      "bear_downside_pct": -42.26,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "Mako骨科手术机器人与MedSurg器械壁垒厚实，但3Q26下调有机增速并叠加德国补税与Inari丢单，现价跌破安全门。",
+      "business_model_flags": [
+        "GOODWILL_HEAVY_ACQUISITION",
+        "RECURRING_NON_GAAP_ADJUSTMENTS",
+        "TAX_AUDIT_LIABILITY"
+      ],
+      "accounting_traps": [
+        "FY23至9M26连续发生$170M、$138M、$191M与$366M巨额调整项美化Non GAAP盈利",
+        "面临德国FCTO补税争议（$765M评估额对比$403M准备金）推高有效税率；FY27E FCF ex SBC收益率仅4.34%"
+      ],
+      "falsification_triggers": [
+        "美国大关节置换手术量增速继续卡在1%至2%且Inari血管介入持续丢单",
+        "CMR微创手术与竞品冲击致MedSurg利润率无法对冲税务与债息上升"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/Y3yVwz7mtiXvNmksjiIcvYisnNg",
+      "model_path": "us-healthcare-research/SYK/SYK_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "us-healthcare-research",
+      "updated_at": "2026-12-08",
+      "market_trading_variables_and_event_risks": "12/01 Wolfe Research降级至Underperform(目标$265)，指出高免赔额与预授权放缓髋膝手术量至6.5%-7%，100%印证11/27模型下修，维持T3/T4 FAIL不买。"
+    },
+    "TEM": {
+      "ticker": "TEM",
+      "company_name": "Tempus AI",
+      "sector": "AI4Bio",
+      "f9_tier": "T4",
+      "verdict": "FALSIFIED",
+      "status": "FALSIFIED",
+      "g_tier": null,
+      "g_pct": null,
+      "g_basis": "2028E Non GAAP EPS仅$0.09对应581x PE，PEG彻底失效",
+      "currency": "USD",
+      "ref_price": 54.74,
+      "bear_40_floor_px": 19.84,
+      "bear_downside_pct": -63.76,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "肿瘤测序数据库变现高度依赖数据授权且研发资本化暴涨，FY28E盈利贴近零轴（581x PE），熊市跌幅超六成排除。",
+      "business_model_flags": [
+        "PRE_PROFIT_BURN",
+        "SOFTWARE_CAP_DISTORTION",
+        "HIGH_SBC_DILUTION"
+      ],
+      "accounting_traps": [
+        "资本化软件净额9个月暴涨6.7倍从$6.05M冲至$40.56M美化当期费用表",
+        "修正后CY28E MRD实现单价封顶$950（剔除卖方虚高$1,148跃升），28E EPS仅+$0.09无任何估值支撑"
+      ],
+      "falsification_triggers": [
+        "数据授权合同增速滑落至20%以下且毛利率因临床样本组合恶化",
+        "MRD临床ASP未能突破$900且全额扣SBC现金流持续亏损"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/KHfSwkTbbixnvGkYEy5cXjrPn0g",
+      "model_path": "ai4bio-research/TEM/TEM_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "ai4bio-research",
+      "updated_at": "2026-11-27"
+    },
+    "TER": {
+      "ticker": "TER",
+      "company_name": "Teradyne",
+      "sector": "Semi Equipment",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G4",
+      "g_pct": 39.32,
+      "g_basis": "FY24A至FY28E营业净利4年复合增速（周期弹性）",
+      "currency": "USD",
+      "ref_price": 233.51,
+      "bear_40_floor_px": 134.44,
+      "bear_downside_pct": -42.42,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "半导体ATE双寡头二供且发力AI SoC测试，但实际AI市占仅约11%且存在少数股东卖权负债，熊市跌破四成线。",
+      "business_model_flags": [
+        "STRONG_CYCLICAL_TOP_TRAP",
+        "MINORITY_PUT_LIABILITY",
+        "LOW_BASE_PEG_TRAP"
+      ],
+      "accounting_traps": [
+        "收购MLTP 75%股权带来剩余25%少数股东可赎回卖权负债，单季已从利润和留存收益抽走$12.91M",
+        "AI Compute SoC ATE真实全球市占率约10.6%至12.3%，远低于卖方早期虚构的近三成假设"
+      ],
+      "falsification_triggers": [
+        "2027年一至三季度未能兑现商用GPU放量且毛利率跌破59.5%",
+        "中国区订单在前期提前备货透支后出现连续两季滑坡"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/NtxzwJLE4inAuBkBsKAcykTvnxg",
+      "model_path": "semi-hw-research/Semi Equipment/TER/TER_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-11-27"
+    },
+    "TMO": {
+      "ticker": "TMO",
+      "company_name": "Thermo Fisher Scientific",
+      "sector": "AI4Bio",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G2",
+      "g_pct": 9.75,
+      "g_basis": "FY25A至FY28E Adj EPS复合增速（稳态9.0%）",
+      "currency": "USD",
+      "ref_price": 685.52,
+      "bear_40_floor_px": 409.46,
+      "bear_downside_pct": -40.27,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "全球生命科学仪器与Patheon外包灌装龙头，但$72.34B商誉压低ROIC至7.58%且毛利扩张收敛后微破四成门。",
+      "business_model_flags": [
+        "GOODWILL_HEAVY_ACQUISITION",
+        "LOW_FCF_YIELD_VALUATION",
+        "PHARMA_CAPEX_EXPOSED"
+      ],
+      "accounting_traps": [
+        "账上$72,340M商誉与无形资产占总资产63.3%，合并GAAP ROIC仅7.58%约为Agilent一半",
+        "收敛毛利扩张后现价对应27E扣SBC自由现金流收益率仅3.19%，PEG高达2.60x"
+      ],
+      "falsification_triggers": [
+        "美国NIH预算削减叠加小型Biotech推迟试验致仪器内生增速跌破2%",
+        "Patheon无菌灌装稼动率卡在65%附近难以回升且股价无法跌至$550以下"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/ItOhwSuaLiFLBtkBRlPck9Wvnpe",
+      "model_path": "ai4bio-research/TMO/TMO_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "ai4bio-research",
+      "updated_at": "2026-11-27"
+    },
+    "TSM": {
+      "ticker": "TSM",
+      "company_name": "TSMC",
+      "sector": "Foundry",
+      "f9_tier": "T1",
+      "verdict": "HOLD_CORE",
+      "status": "ACTIVE_CORE",
+      "g_tier": "G3",
+      "g_pct": 21.5,
+      "g_basis": "2024至2028E稳态EPS复合增速",
+      "currency": "USD",
+      "ref_price": 363.6,
+      "bear_40_floor_px": 217.49,
+      "bear_downside_pct": -36.18,
+      "pass_40_gate": true,
+      "supply_bottleneck_summary": "垄断3nm与2nm先进制程及CoWoS封装产能，SBC占收低于0.03%，稳居硬件核心供给入口。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "CAPEX_MOAT_DISTORTS_FCF",
+        "LOW_SBC_DISCIPLINE"
+      ],
+      "accounting_traps": [
+        "巨额晶圆厂CapEx压缩短期自由现金流收益率至3.63%，但资本开支转化为多年产能排他性"
+      ],
+      "falsification_triggers": [
+        "4Q26毛利率跌破64.5%或1Q27指引低于62.0%",
+        "2027年CapEx超900亿美元但美元营收指引低于25%",
+        "3nm或CoWoS出现同等良率第二代工源分流核心AI客户"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/YfdKwOB71i9bCxkW8wFc2k3rnae",
+      "model_path": "semi-hw-research/Foundry/TSM/TSM_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "semi-hw-research",
+      "updated_at": "2026-12-08",
+      "market_trading_variables_and_event_risks": "10月营收NT$586.89B(+59.7%)超4Q26E月均2.3%(盯12/10 11月数)；Microsoft用Intel EMIB属中段ASIC备份、Samsung得州为2030年2nm HBM base die，不动摇2028前CoWoS垄断；现价27E Clean PEG 0.75x，不建议卖T1 TSM换未交表NVDA。",
+      "live_position_snapshot_20261208": {
+        "shares": 1641,
+        "weight_pct": 5.7
+      }
+    },
+    "TWST": {
+      "ticker": "TWST",
+      "company_name": "Twist Bioscience",
+      "sector": "AI4Bio",
+      "f9_tier": "T4",
+      "verdict": "FALSIFIED",
+      "status": "FALSIFIED",
+      "g_tier": null,
+      "g_pct": null,
+      "g_basis": "2027至2028E持续亏损致EPS与PEG无效（2年营收CAGR 20.52%）",
+      "currency": "USD",
+      "ref_price": 108.07,
+      "bear_40_floor_px": 53.32,
+      "bear_downside_pct": -50.66,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "硅芯片DNA合成在NGS建库试剂盒放量，但基因合成面临IDT与GenScript价格战且直至28E仍烧钱亏$87.2M，排除。",
+      "business_model_flags": [
+        "PRE_PROFIT_BURN",
+        "HIGH_SBC_DILUTION",
+        "CONSUMABLES_PRICE_DEFLATION"
+      ],
+      "accounting_traps": [
+        "SBC占营收高达15.20%且ROIC为负33.5%，全额扣SBC自由现金流直至FY28E仍净亏$87.20M",
+        "现价$108.07透支AI软件化高估值（Fwd PE 负305.7x，PEG失效）"
+      ],
+      "falsification_triggers": [
+        "扣SBC自由现金流亏损在2027至2028年未能收窄至$40M以内",
+        "NGS MRD试剂盒大客户被自有合成产线替代或DSPS价格战继续拖累毛利率跌穿42%"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/P6WdwLOooi4qy1kYXTDcL9vtnXd",
+      "model_path": "ai4bio-research/TWST/TWST_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "ai4bio-research",
+      "updated_at": "2026-11-27"
+    },
+    "TXN": {
+      "ticker": "TXN",
+      "company_name": "Texas Instruments",
+      "sector": "Industrial Analog",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G4",
+      "g_pct": 11.0,
+      "g_basis": "跨周期模拟芯片稳态增速中枢10%至12%（3年复苏弹性31%）",
+      "currency": "USD",
+      "ref_price": 293.47,
+      "bear_40_floor_px": 175.0,
+      "bear_downside_pct": -40.4,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "自建300mm模拟晶圆厂具长期成本优势，但现价对应稳态EV/FCF高达40x且$7.5B高溢价并购Silicon Labs摊薄近期EPS。",
+      "business_model_flags": [
+        "CAPEX_MOAT_DISTORTS_FCF",
+        "DILUTIVE_MA_RISK",
+        "INSIDER_SELLING_WATCH"
+      ],
+      "accounting_traps": [
+        "$293现价对应脱水稳态EV/FCF约39x至40x、跨周期稳态PEG高达2.78x至3.3x",
+        "斥资$7.5B并购Silicon Labs摊薄27E EPS且无22nm eFlash产线即时协同，叠加内部人密集套现"
+      ],
+      "falsification_triggers": [
+        "工业与汽车模拟需求复苏持续慢于预期致300mm新晶圆厂折旧长期压低毛利率至55%以下",
+        "Silicon Labs并购整合并表后连续四季对每股自由现金流呈负贡献"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/ZfpEwfl4hivMuhk1Fj1c8tfZnSg",
+      "model_path": "txn-research/TXN_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "txn-research",
+      "updated_at": "2026-12-08",
+      "market_trading_variables_and_event_risks": "12/01 UBS大会确认模拟市占率从15%回升至18%且工业/汽车/DC拓宽，现价$274.31低于11/16锚点$293.47，但300mm扩产折旧与$75亿SLAB并购摊薄未解，维持T3不买。"
+    },
+    "UNH": {
+      "ticker": "UNH",
+      "company_name": "UnitedHealth Group",
+      "sector": "US Healthcare",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G4",
+      "g_pct": 8.84,
+      "g_basis": "2026E至2028E正常化Adj EPS复合增速",
+      "currency": "USD",
+      "ref_price": 346.19,
+      "bear_40_floor_px": 149.74,
+      "bear_downside_pct": -56.75,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "垂直整合商保Optum模式遭高医疗利用率（MCR近九成）、Medicare星级评定与CMS监管核查四重共振冲击，跌破门禁。",
+      "business_model_flags": [
+        "MCR_INFLATION_RISK",
+        "REGULATORY_PENALTY_RISK",
+        "LOW_GROWTH_RE_RATING"
+      ],
+      "accounting_traps": [
+        "剥离前期准备金释放（PYD）后真实当期经营赔付率MCR高达89.15%，与同业ELV仅差59 bps无绝对优势",
+        "面临CMS 6098 P追溯罚金及Optum V28风险编码折价、商誉减值隐患"
+      ],
+      "falsification_triggers": [
+        "手术与门诊医疗利用率继续恶化推升商业医保MCR突破90%",
+        "Medicare Advantage星级评定降档叠加CMS罚金落锤压低27E EPS至$16.6下方"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/TuK5w4REeiQjLlkIKhdcPAvBnrd",
+      "model_path": "us-healthcare-research/UNH/UNH_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "us-healthcare-research",
+      "updated_at": "2026-12-08",
+      "market_trading_variables_and_event_risks": "12/02 UHC宣布2027年起报销规则调整封顶每年两次且提前90天通知，审批端让步直接印证11/27模型MCR上调+70/+75bps，维持T3 FAIL(Bear $149.74)不买。"
+    },
+    "VEEV": {
+      "ticker": "VEEV",
+      "company_name": "Veeva Systems",
+      "sector": "AI4Bio",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G4",
+      "g_pct": 11.0,
+      "g_basis": "第四档稳态EPS增速（三年18.94%含低基数与现金利息）",
+      "currency": "USD",
+      "ref_price": 271.9,
+      "bear_40_floor_px": 162.27,
+      "bear_downside_pct": -40.32,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "医药临床与商业软件垂直垄断具200% GAAP ROIC，但27E扣SBC现金流收益率仅2.91%且36.7x GAAP PE跌破安全门。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "LOW_FCF_YIELD_VALUATION",
+        "HIGH_SBC_DILUTION"
+      ],
+      "accounting_traps": [
+        "2026E与2027E全额扣SBC自由现金流收益率分别仅2.80%与2.91%，36.7x GAAP PE对应稳态PEG高达3.34x",
+        "与Salesforce分手自建双轨Vault平台迁移期内存在算力与实施成本挤压"
+      ],
+      "falsification_triggers": [
+        "前20大药企商业云CRM或EDC模块被Salesforce Life Sciences Cloud实质分流",
+        "Vault系统跨双轨切换期内非GAAP营业利润率跌破38%且研发增速放缓至个位数"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/GPDTwbeviiIWMvkS7xicPnIpnqh",
+      "model_path": "ai4bio-research/VEEV/VEEV_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "ai4bio-research",
+      "updated_at": "2026-11-26"
+    },
+    "WAT": {
+      "ticker": "WAT",
+      "company_name": "Waters Corporation",
+      "sector": "AI4Bio",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G4",
+      "g_pct": 8.36,
+      "g_basis": "FY26E至FY28E EPS复合增速（稳态中枢8.5%）",
+      "currency": "USD",
+      "ref_price": 454.93,
+      "bear_40_floor_px": 229.07,
+      "bear_downside_pct": -49.65,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "卡位高壁垒液相色谱与质谱耗材服务但行业内生增速收敛至5%附近，高估值PEG达3.45x令熊市下跌近五成。",
+      "business_model_flags": [
+        "PHYSICAL_MONOPOLY",
+        "LOW_GROWTH_HIGH_MULTIPLE",
+        "PHARMA_CAPEX_EXPOSED"
+      ],
+      "accounting_traps": [
+        "对齐DHR与TMO同行现实后FY27E至FY28E内生增速仅约4.9%至5.1%，现价对应买方PEG高达3.45x",
+        "按$454.93计价对应过高的周期复苏假设，守住四成安全门上限价须跌回$381.78以下"
+      ],
+      "falsification_triggers": [
+        "药企QC实验室替换周期继续延后致LC/MS仪器装机连续两季同比萎缩",
+        "中国生物制药需求停滞且毛利率因产能闲置跌破57%"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/Fx9jw3B0Zi66PSkiawacXv6dnSe",
+      "model_path": "ai4bio-research/WAT/WAT_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "ai4bio-research",
+      "updated_at": "2026-11-27"
+    },
+    "WMB": {
+      "ticker": "WMB",
+      "company_name": "Williams Companies",
+      "sector": "US Power & Gas",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G3",
+      "g_pct": 7.7,
+      "g_basis": "25A至28E稀释Adj EPS复合增速（EBITDA增速11.07%被增发剥掉337bps）",
+      "currency": "USD",
+      "ref_price": 66.45,
+      "bear_40_floor_px": 34.45,
+      "bear_downside_pct": -48.16,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "卡位美东Transco长输气干线但物理运力三年增速仅3.38%，靠合并少数股权与表外融资撑盘，全口径熊市破门。",
+      "business_model_flags": [
+        "PASS_THROUGH_PIPELINE",
+        "POST_DIV_FCF_NEGATIVE",
+        "OFF_BALANCE_SHEET_LEASE_GUARANTEE",
+        "MINORITY_CASH_LEAK"
+      ],
+      "accounting_traps": [
+        "扣完SBC与股息后未来三年现金流缺口高达负$11.32B，且应付账款拉至174至177天虚饰现金流",
+        "全口径压测须加扣$1.225B表外合资债与$857M垫款，增发2,687万股稀释将EBITDA增速11.07%压成EPS仅7.70%"
+      ],
+      "falsification_triggers": [
+        "Transco核心扩建及Haynesville集气因气价低于$3.50/MMBtu盈亏线连续延后",
+        "应付账款账期正常化回吐叠加派息缺口迫使公司大额发债或增发"
+      ],
+      "feishu_url": "https://my.feishu.cn/wiki/LyrHw1CeuiYPRukkbv9cP7oMnKf",
+      "model_path": "us-power-research/WMB/WMB_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "us-power-research",
+      "updated_at": "2026-11-27"
+    }
+  },
+  "portfolio_sync_as_of": "2026-12-08T14:21+08:00",
+  "portfolio_sync_note": "10 positions, 1.942x leverage; NVDA 22.6% (16,873 sh, ~$2.252M); IAG 34.8%; TSM 5.7%; RGLD 5.3%; AAPL & LNG exited"
+}
