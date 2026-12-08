@@ -22,6 +22,10 @@ def _extract_code6_set(text: str) -> set[str]:
     return set(zc.RE_CODE6_ANY.findall(text or ""))
 
 
+_CAL_MAX = "2099-12-31"
+_CAL_PREV = "2026-12-03"
+
+
 def _clean_row_tickers(
     raw_tickers: str,
     raw_names: str,
@@ -56,7 +60,7 @@ def _clean_row_tickers(
             stats["invalid"] += 1
             continue
         u_nm, first_dt, last_dt = uni[c6]
-        eff_last = "2026-12-04" if last_dt >= "2026-12-03" else last_dt
+        eff_last = max(last_dt, _CAL_MAX) if last_dt >= _CAL_PREV else last_dt
         nm_chk = (nm_raw or u_nm).strip()
         if c6 in zc.HARD_BLACKLIST_CODES:
             if c6 not in lit_codes:
@@ -164,7 +168,10 @@ def main() -> int:
     t0 = time.time()
     zc.WORK_DIR.mkdir(parents=True, exist_ok=True)
     df = pd.read_parquet(zc.COLD_ZSXQ)
-    cal_dates = zc.load_trading_calendar("2026-12-04")
+    global _CAL_MAX, _CAL_PREV
+    cal_dates = zc.load_trading_calendar("")
+    _CAL_MAX = cal_dates[-1]
+    _CAL_PREV = cal_dates[-2] if len(cal_dates) >= 2 else cal_dates[-1]
     uni, broker_codes = zc.load_pit_stock_universe()
 
     sb_new, next_new, eod_new, pre_new = zc.assign_pit_buckets(

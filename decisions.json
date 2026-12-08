@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-07",
-  "generated_at": "2026-12-07T08:10:27.790930",
+  "date": "2026-12-08",
+  "generated_at": "2026-12-08T08:08:29.707197",
   "engine_version": "3.2",
   "market": "all",
   "regime": "sideways",
@@ -17,7 +17,7 @@
     "cn_open": true,
     "us_session_now": false,
     "cn_session_now": false,
-    "today": "2026-12-07"
+    "today": "2026-12-08"
   },
   "sell_signals": [
     {
@@ -25,13 +25,13 @@
       "reason": "stop_advisory_hit",
       "action": "THESIS_REVIEW",
       "priority": "high",
-      "detail": "价格 $138.81 <= 参考止损 $166.59。V7.0: 不自动卖出。必须回答：thesis变了吗？以当前价你会新买吗？",
+      "detail": "价格 $130.87 <= 参考止损 $166.59。V7.0: 不自动卖出。必须回答：thesis变了吗？以当前价你会新买吗？",
       "shares": 5648,
-      "current_pct": 7.7,
+      "current_pct": 7.5,
       "decision_chain": {
         "trigger": {
           "type": "stop_loss",
-          "description": "价格 138.81 触及参考止损 166.59",
+          "description": "价格 130.87 触及参考止损 166.59",
           "source": "decision_engine",
           "catalyst": "",
           "catalyst_date": ""
@@ -42,9 +42,9 @@
           "bear_case_ok": true
         },
         "risk_check": {
-          "pre_trade_cash_pct": -87.55,
+          "pre_trade_cash_pct": -90.5,
           "post_trade_cash_pct": null,
-          "position_size_pct": 7.7,
+          "position_size_pct": 7.5,
           "single_position_limit_ok": true,
           "cash_minimum_ok": true,
           "bear_case_pass": true
@@ -62,13 +62,13 @@
       "reason": "stop_advisory_hit",
       "action": "THESIS_REVIEW",
       "priority": "high",
-      "detail": "价格 $450.00 <= 参考止损 $490.92。V7.0: 不自动卖出。必须回答：thesis变了吗？以当前价你会新买吗？",
+      "detail": "价格 $458.57 <= 参考止损 $490.92。V7.0: 不自动卖出。必须回答：thesis变了吗？以当前价你会新买吗？",
       "shares": 1947,
-      "current_pct": 8.61,
+      "current_pct": 9.06,
       "decision_chain": {
         "trigger": {
           "type": "stop_loss",
-          "description": "价格 450.00 触及参考止损 490.92",
+          "description": "价格 458.57 触及参考止损 490.92",
           "source": "decision_engine",
           "catalyst": "",
           "catalyst_date": ""
@@ -79,9 +79,9 @@
           "bear_case_ok": true
         },
         "risk_check": {
-          "pre_trade_cash_pct": -87.55,
+          "pre_trade_cash_pct": -90.5,
           "post_trade_cash_pct": null,
-          "position_size_pct": 8.61,
+          "position_size_pct": 9.06,
           "single_position_limit_ok": true,
           "cash_minimum_ok": true,
           "bear_case_pass": true
@@ -99,13 +99,13 @@
       "reason": "overweight",
       "action": "TRIM_TO_10PCT",
       "priority": "medium",
-      "detail": "持仓占比 45.1% > B级上限12%，减仓至10%",
-      "shares": 11655,
-      "current_pct": 45.09,
+      "detail": "持仓占比 46.2% > B级上限12%，减仓至10%",
+      "shares": 11733,
+      "current_pct": 46.17,
       "decision_chain": {
         "trigger": {
           "type": "overweight_trim",
-          "description": "持仓占比 45.1% 超过上限",
+          "description": "持仓占比 46.2% 超过上限",
           "source": "decision_engine",
           "catalyst": "",
           "catalyst_date": ""
@@ -116,9 +116,9 @@
           "bear_case_ok": true
         },
         "risk_check": {
-          "pre_trade_cash_pct": -87.55,
+          "pre_trade_cash_pct": -90.5,
           "post_trade_cash_pct": null,
-          "position_size_pct": 45.09,
+          "position_size_pct": 46.17,
           "single_position_limit_ok": false,
           "cash_minimum_ok": true,
           "bear_case_pass": true
@@ -132,7 +132,7 @@
         "final_decision": {
           "approved": true,
           "approver": "decision_engine",
-          "notes": "需减仓 11655 股"
+          "notes": "需减仓 11733 股"
         }
       }
     },
@@ -141,13 +141,13 @@
       "reason": "overweight",
       "action": "TRIM_TO_10PCT",
       "priority": "medium",
-      "detail": "持仓占比 23.9% > B级上限12%，减仓至10%",
-      "shares": 993,
-      "current_pct": 23.88,
+      "detail": "持仓占比 24.8% > B级上限12%，减仓至10%",
+      "shares": 1018,
+      "current_pct": 24.76,
       "decision_chain": {
         "trigger": {
           "type": "overweight_trim",
-          "description": "持仓占比 23.9% 超过上限",
+          "description": "持仓占比 24.8% 超过上限",
           "source": "decision_engine",
           "catalyst": "",
           "catalyst_date": ""
@@ -158,9 +158,9 @@
           "bear_case_ok": true
         },
         "risk_check": {
-          "pre_trade_cash_pct": -87.55,
+          "pre_trade_cash_pct": -90.5,
           "post_trade_cash_pct": null,
-          "position_size_pct": 23.88,
+          "position_size_pct": 24.76,
           "single_position_limit_ok": false,
           "cash_minimum_ok": true,
           "bear_case_pass": true
@@ -174,7 +174,7 @@
         "final_decision": {
           "approved": true,
           "approver": "decision_engine",
-          "notes": "需减仓 993 股"
+          "notes": "需减仓 1018 股"
         }
       }
     },
@@ -183,13 +183,13 @@
       "reason": "overweight",
       "action": "TRIM_TO_10PCT",
       "priority": "medium",
-      "detail": "持仓占比 23.1% > B级上限12%，减仓至10%",
-      "shares": 3477,
-      "current_pct": 23.11,
+      "detail": "持仓占比 22.5% > B级上限12%，减仓至10%",
+      "shares": 3410,
+      "current_pct": 22.54,
       "decision_chain": {
         "trigger": {
           "type": "overweight_trim",
-          "description": "持仓占比 23.1% 超过上限",
+          "description": "持仓占比 22.5% 超过上限",
           "source": "decision_engine",
           "catalyst": "",
           "catalyst_date": ""
@@ -200,9 +200,9 @@
           "bear_case_ok": true
         },
         "risk_check": {
-          "pre_trade_cash_pct": -87.55,
+          "pre_trade_cash_pct": -90.5,
           "post_trade_cash_pct": null,
-          "position_size_pct": 23.11,
+          "position_size_pct": 22.54,
           "single_position_limit_ok": false,
           "cash_minimum_ok": true,
           "bear_case_pass": true
@@ -216,7 +216,7 @@
         "final_decision": {
           "approved": true,
           "approver": "decision_engine",
-          "notes": "需减仓 3477 股"
+          "notes": "需减仓 3410 股"
         }
       }
     },
@@ -226,8 +226,8 @@
       "action": "TRIM_TO_10PCT",
       "priority": "medium",
       "detail": "持仓占比 18.0% > B级上限12%，减仓至10%",
-      "shares": 4146,
-      "current_pct": 18.0,
+      "shares": 4155,
+      "current_pct": 18.03,
       "decision_chain": {
         "trigger": {
           "type": "overweight_trim",
@@ -242,9 +242,9 @@
           "bear_case_ok": true
         },
         "risk_check": {
-          "pre_trade_cash_pct": -87.55,
+          "pre_trade_cash_pct": -90.5,
           "post_trade_cash_pct": null,
-          "position_size_pct": 18.0,
+          "position_size_pct": 18.03,
           "single_position_limit_ok": false,
           "cash_minimum_ok": true,
           "bear_case_pass": true
@@ -258,7 +258,7 @@
         "final_decision": {
           "approved": true,
           "approver": "decision_engine",
-          "notes": "需减仓 4146 股"
+          "notes": "需减仓 4155 股"
         }
       }
     },
@@ -267,13 +267,13 @@
       "reason": "overweight",
       "action": "TRIM_TO_10PCT",
       "priority": "medium",
-      "detail": "持仓占比 26.3% > B级上限12%，减仓至10%",
-      "shares": 90041,
-      "current_pct": 26.33,
+      "detail": "持仓占比 27.2% > B级上限12%，减仓至10%",
+      "shares": 91779,
+      "current_pct": 27.19,
       "decision_chain": {
         "trigger": {
           "type": "overweight_trim",
-          "description": "持仓占比 26.3% 超过上限",
+          "description": "持仓占比 27.2% 超过上限",
           "source": "decision_engine",
           "catalyst": "",
           "catalyst_date": ""
@@ -284,9 +284,9 @@
           "bear_case_ok": true
         },
         "risk_check": {
-          "pre_trade_cash_pct": -87.55,
+          "pre_trade_cash_pct": -90.5,
           "post_trade_cash_pct": null,
-          "position_size_pct": 26.33,
+          "position_size_pct": 27.19,
           "single_position_limit_ok": false,
           "cash_minimum_ok": true,
           "bear_case_pass": true
@@ -300,12 +300,122 @@
         "final_decision": {
           "approved": true,
           "approver": "decision_engine",
-          "notes": "需减仓 90041 股"
+          "notes": "需减仓 91779 股"
         }
       }
     },
     {
       "ticker": "LLY",
+      "reason": "stale_no_catalyst",
+      "action": "FLAG_REVIEW",
+      "priority": "low",
+      "detail": "持仓 132 天，60天内无催化剂。价值投资可以长持，但需确认thesis仍然完整",
+      "held_days": 132,
+      "next_catalyst": null,
+      "decision_chain": {
+        "trigger": {
+          "type": "stale_review",
+          "description": "持仓 132 天无近期催化剂",
+          "source": "decision_engine",
+          "catalyst": "",
+          "catalyst_date": ""
+        },
+        "thesis_validation": {
+          "confirmed": null,
+          "bear_case_downside_pct": null,
+          "bear_case_ok": true
+        },
+        "risk_check": {
+          "pre_trade_cash_pct": -90.5,
+          "post_trade_cash_pct": null,
+          "position_size_pct": 24.76,
+          "single_position_limit_ok": false,
+          "cash_minimum_ok": true,
+          "bear_case_pass": true
+        },
+        "kelly_sizing": null,
+        "final_decision": {
+          "approved": true,
+          "approver": "decision_engine",
+          "notes": "V7.0: 价值投资允许长持，但需定期thesis review"
+        }
+      }
+    },
+    {
+      "ticker": "AAPL",
+      "reason": "target_stale",
+      "action": "FLAG_TARGET_STALE",
+      "priority": "low",
+      "detail": "Price $349.46 is 52% above target $230.00. Update target or confirm catalyst chain.",
+      "current_pct": 4.08,
+      "decision_chain": {
+        "trigger": {
+          "type": "target_reached",
+          "description": "价格远超目标价，需更新",
+          "source": "decision_engine",
+          "catalyst": "",
+          "catalyst_date": ""
+        },
+        "thesis_validation": {
+          "confirmed": null,
+          "bear_case_downside_pct": null,
+          "bear_case_ok": true
+        },
+        "risk_check": {
+          "pre_trade_cash_pct": -90.5,
+          "post_trade_cash_pct": null,
+          "position_size_pct": 4.08,
+          "single_position_limit_ok": true,
+          "cash_minimum_ok": true,
+          "bear_case_pass": true
+        },
+        "kelly_sizing": null,
+        "final_decision": {
+          "approved": true,
+          "approver": "decision_engine",
+          "notes": "目标价过期，请更新"
+        }
+      }
+    },
+    {
+      "ticker": "RGLD",
+      "reason": "stale_no_catalyst",
+      "action": "FLAG_REVIEW",
+      "priority": "low",
+      "detail": "持仓 106 天，60天内无催化剂。价值投资可以长持，但需确认thesis仍然完整",
+      "held_days": 106,
+      "next_catalyst": null,
+      "decision_chain": {
+        "trigger": {
+          "type": "stale_review",
+          "description": "持仓 106 天无近期催化剂",
+          "source": "decision_engine",
+          "catalyst": "",
+          "catalyst_date": ""
+        },
+        "thesis_validation": {
+          "confirmed": null,
+          "bear_case_downside_pct": null,
+          "bear_case_ok": true
+        },
+        "risk_check": {
+          "pre_trade_cash_pct": -90.5,
+          "post_trade_cash_pct": null,
+          "position_size_pct": 10.78,
+          "single_position_limit_ok": true,
+          "cash_minimum_ok": true,
+          "bear_case_pass": true
+        },
+        "kelly_sizing": null,
+        "final_decision": {
+          "approved": true,
+          "approver": "decision_engine",
+          "notes": "V7.0: 价值投资允许长持，但需定期thesis review"
+        }
+      }
+    },
+    {
+      "ticker": "LNG",
       "reason": "stale_no_catalyst",
       "action": "FLAG_REVIEW",
       "priority": "low",
@@ -326,119 +436,9 @@
           "bear_case_ok": true
         },
         "risk_check": {
-          "pre_trade_cash_pct": -87.55,
+          "pre_trade_cash_pct": -90.5,
           "post_trade_cash_pct": null,
-          "position_size_pct": 23.88,
-          "single_position_limit_ok": false,
-          "cash_minimum_ok": true,
-          "bear_case_pass": true
-        },
-        "kelly_sizing": null,
-        "final_decision": {
-          "approved": true,
-          "approver": "decision_engine",
-          "notes": "V7.0: 价值投资允许长持，但需定期thesis review"
-        }
-      }
-    },
-    {
-      "ticker": "AAPL",
-      "reason": "target_stale",
-      "action": "FLAG_TARGET_STALE",
-      "priority": "low",
-      "detail": "Price $345.87 is 50% above target $230.00. Update target or confirm catalyst chain.",
-      "current_pct": 3.91,
-      "decision_chain": {
-        "trigger": {
-          "type": "target_reached",
-          "description": "价格远超目标价，需更新",
-          "source": "decision_engine",
-          "catalyst": "",
-          "catalyst_date": ""
-        },
-        "thesis_validation": {
-          "confirmed": null,
-          "bear_case_downside_pct": null,
-          "bear_case_ok": true
-        },
-        "risk_check": {
-          "pre_trade_cash_pct": -87.55,
-          "post_trade_cash_pct": null,
-          "position_size_pct": 3.91,
-          "single_position_limit_ok": true,
-          "cash_minimum_ok": true,
-          "bear_case_pass": true
-        },
-        "kelly_sizing": null,
-        "final_decision": {
-          "approved": true,
-          "approver": "decision_engine",
-          "notes": "目标价过期，请更新"
-        }
-      }
-    },
-    {
-      "ticker": "RGLD",
-      "reason": "stale_no_catalyst",
-      "action": "FLAG_REVIEW",
-      "priority": "low",
-      "detail": "持仓 105 天，60天内无催化剂。价值投资可以长持，但需确认thesis仍然完整",
-      "held_days": 105,
-      "next_catalyst": null,
-      "decision_chain": {
-        "trigger": {
-          "type": "stale_review",
-          "description": "持仓 105 天无近期催化剂",
-          "source": "decision_engine",
-          "catalyst": "",
-          "catalyst_date": ""
-        },
-        "thesis_validation": {
-          "confirmed": null,
-          "bear_case_downside_pct": null,
-          "bear_case_ok": true
-        },
-        "risk_check": {
-          "pre_trade_cash_pct": -87.55,
-          "post_trade_cash_pct": null,
-          "position_size_pct": 10.55,
-          "single_position_limit_ok": true,
-          "cash_minimum_ok": true,
-          "bear_case_pass": true
-        },
-        "kelly_sizing": null,
-        "final_decision": {
-          "approved": true,
-          "approver": "decision_engine",
-          "notes": "V7.0: 价值投资允许长持，但需定期thesis review"
-        }
-      }
-    },
-    {
-      "ticker": "LNG",
-      "reason": "stale_no_catalyst",
-      "action": "FLAG_REVIEW",
-      "priority": "low",
-      "detail": "持仓 130 天，60天内无催化剂。价值投资可以长持，但需确认thesis仍然完整",
-      "held_days": 130,
-      "next_catalyst": null,
-      "decision_chain": {
-        "trigger": {
-          "type": "stale_review",
-          "description": "持仓 130 天无近期催化剂",
-          "source": "decision_engine",
-          "catalyst": "",
-          "catalyst_date": ""
-        },
-        "thesis_validation": {
-          "confirmed": null,
-          "bear_case_downside_pct": null,
-          "bear_case_ok": true
-        },
-        "risk_check": {
-          "pre_trade_cash_pct": -87.55,
-          "post_trade_cash_pct": null,
-          "position_size_pct": 5.78,
+          "position_size_pct": 5.9,
           "single_position_limit_ok": true,
           "cash_minimum_ok": true,
           "bear_case_pass": true
@@ -870,9 +870,9 @@
       "status": "review_needed",
       "shares": 2461,
       "avg_cost": 375.44,
-      "current_price": 358.41,
-      "pnl_pct": -4.54,
-      "days_held": 28,
+      "current_price": 340.8,
+      "pnl_pct": -9.23,
+      "days_held": 29,
       "trailing_stop_active": false,
       "next_catalyst": "Q2 earnings",
       "next_catalyst_date": ""
@@ -883,9 +883,9 @@
       "status": "review_needed",
       "shares": 4573,
       "avg_cost": 134.27,
-      "current_price": 132.01,
-      "pnl_pct": -1.68,
-      "days_held": 28,
+      "current_price": 128.2,
+      "pnl_pct": -4.52,
+      "days_held": 29,
       "trailing_stop_active": false,
       "next_catalyst": "未设定",
       "next_catalyst_date": ""
@@ -894,18 +894,18 @@
   "portfolio_health": {
     "us": {
       "cash": -8913492.07,
-      "cash_pct": -87.55,
-      "total_assets": 10180936.8,
-      "max_single_pct": 45.09,
-      "max_sector_pct": 167.28,
-      "total_unrealized_pnl": 637167.93,
-      "total_unrealized_pnl_pct": 6.37,
+      "cash_pct": -90.5,
+      "total_assets": 9849336.61,
+      "max_single_pct": 46.17,
+      "max_sector_pct": 170.4,
+      "total_unrealized_pnl": 305567.74,
+      "total_unrealized_pnl_pct": 3.06,
       "position_count": 12,
       "sector_breakdown": {
-        "Unknown": 167.28,
-        "AI芯片": 7.7,
-        "消费科技": 3.91,
-        "Semiconductor Foundry": 8.66
+        "Unknown": 170.4,
+        "AI芯片": 7.5,
+        "消费科技": 4.08,
+        "Semiconductor Foundry": 8.52
       },
       "cash_rule_ok": true,
       "single_rule_ok": true,
@@ -925,10 +925,10 @@
       "single_rule_ok": true,
       "sector_rule_ok": true
     },
-    "cash_pct": -87.55,
-    "max_single_pct": 45.09,
-    "max_sector_pct": 167.28,
-    "total_unrealized_pnl_pct": 6.37,
+    "cash_pct": -90.5,
+    "max_single_pct": 46.17,
+    "max_sector_pct": 170.4,
+    "total_unrealized_pnl_pct": 3.06,
     "cn_cash_pct": 100.0,
     "cn_max_single_pct": 0.0,
     "cn_max_sector_pct": 0.0,

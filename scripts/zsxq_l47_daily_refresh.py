@@ -250,7 +250,7 @@ def main() -> int:
         fetch_res = {"ok": True, "status": "SKIP_FETCH"} if args.skip_fetch else _fetch_today_posts(args.lookback_hours, stop_on_seen=False)
         _write_intraday_snapshot(now_cst)
         today_cst = now_cst.strftime("%Y-%m-%d")
-        cmds = [(name, [PY, str(script)]) for name, script in PIPELINE_STEPS]
+        cmds = [(name, [PY, str(script), "--verify-trunc", ""] if name == "stock_features" else [PY, str(script)]) for name, script in PIPELINE_STEPS]
         cmds.append(("theme_overlay", [PY, str(OVERLAY_BUILDER), "--as-of", today_cst, "--out-overlay", str(OVERLAY_PQ), "--out-master-shadow", ""]))
         step_logs = []
         for name, cmd in cmds:

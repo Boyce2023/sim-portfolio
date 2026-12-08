@@ -256,7 +256,7 @@ def _build_pit_membership(
 
 def build_feature_stores(cutoff: str, out_theme: Path, out_stock: Path | None) -> dict:
     t0 = time.time()
-    cal_all = zc.load_trading_calendar("2026-12-04")
+    cal_all = zc.load_trading_calendar(cutoff)
     cal = [d for d in cal_all if "2025-02-13" <= d <= cutoff]
     T = len(cal)
     d2i = {d: i for i, d in enumerate(cal)}
@@ -448,7 +448,8 @@ def build_feature_stores(cutoff: str, out_theme: Path, out_stock: Path | None) -
     lib.ac_free(ac_obj)
     del df_z, stock_sw2, sub_mask, seen_eod_st, seen_pre_sw2, seen_pre_sub, seen_pre_st, seen_eod_sw2, seen_eod_sub
     gc.collect()
-    eod_avail = np.array([d < "2026-12-04" for d in cal], dtype=bool)
+    t1_max_dt = str(pq.read_table(zc.TABLE1_PQ, columns=["date"], filters=[("date", ">=", "2026-11-01")]).column("date").to_pandas().max())[:10]
+    eod_avail = np.array([d <= t1_max_dt for d in cal], dtype=bool)
     pre_avail = np.ones(T, dtype=bool)
     df_sw2 = _finalize_theme_layer("SW2", sw2_list, sw2_list, m_sw2, cal, eod_avail, pre_avail, t2_df)
     df_sub = _finalize_theme_layer("SUB_THEME", sub_ids, sub_names, m_sub, cal, eod_avail, pre_avail, t2_df)
@@ -649,8 +650,9 @@ def _finalize_stock_table(
     jj_p = t1_pairs["code6"].astype(str).str.zfill(6).map(c2j).fillna(-1).to_numpy(np.int32)
     ok_p = (ti_p >= 0) & (jj_p >= 0)
     listed_mask[ti_p[ok_p], jj_p[ok_p]] = True
-    if "2026-12-04" in d2i and "2026-12-03" in d2i:
-        listed_mask[d2i["2026-12-04"]] = listed_mask[d2i["2026-12-03"]]
+    for _di in range(1, T):
+        if not listed_mask[_di].any():
+            listed_mask[_di] = listed_mask[_di - 1]
     del t1_pairs, ti_p, jj_p, ok_p
 
     z_all, sg_all = _rolling_prior_stats(m_st["eod_indep"], eod_avail, 60, 10, 0.15)
@@ -770,11 +772,12 @@ def _diff_panels(full_p: Path, trunc_p: Path, key_cols: list[str], cutoff: str) 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cutoff", default="2026-12-04")
+    ap.add_argument("--cutoff", default="")
     ap.add_argument("--verify-trunc", default="2026-02-28")
     args = ap.parse_args()
 
-    meta = build_feature_stores(args.cutoff, zc.OUT_THEME_PQ, zc.OUT_STOCK_PQ)
+    eff_cutoff = args.cutoff or zc.load_trading_calendar("")[-1]
+    meta = build_feature_stores(eff_cutoff, zc.OUT_THEME_PQ, zc.OUT_STOCK_PQ)
     print("[FULL]", json.dumps(meta, ensure_ascii=False), flush=True)
     if args.verify_trunc:
         tr_t = zc.WORK_DIR / f"_trunc_{args.verify_trunc}_theme.parquet"
