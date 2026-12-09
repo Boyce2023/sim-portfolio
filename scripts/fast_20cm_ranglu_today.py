@@ -107,6 +107,7 @@ PARAMS_L2_INST: dict[str, Any] = {
     "w_micro_pen": 3.5, "w_chip_tilt": 2.0, "op_mid": -0.02,
     "w_old_lead": 2.5, "w_core_drag": 3.0, "w_inst_lhb": 2.0, "w_zsxq_fund": 3.5,
     "w_quad1_bonus": 6.0, "w_nolead_pen": 6.0,
+    "c2_fund_same_chg_max": 8.0, "c2_hn_surge_pct": 10.0, "c2_brok_orgs90_min": 2, "c2_rank_yield_pen": 5.0,
 }
 
 PARAMS_L1_LOWOPEN: dict[str, Any] = {
@@ -727,7 +728,17 @@ def _load_ranglu_context(
         "csi1000_lt_ma20": bool(csi1000_state.get("below_ma20")),
         "zsxq_overlay_map": zsxq_overlay_map,
         "l2_seesaw_lead": _load_l2_seesaw_lead_ctx(sig_date),
+        "l2_att_map": _load_l2_c2_att_map(sig_date, cand_df),
     }
+
+
+def _load_l2_c2_att_map(sig_date: str, cand_df: pd.DataFrame) -> dict[str, dict[str, float]]:
+    try:
+        from astock_attention_pit_helper import load_l2_attention_pit
+        l2_c6 = {str(r.c6) for r in cand_df.itertuples(index=False) if bool(r.is_zt) and float(r.lhb_inst_net_yi or 0.0) >= float(PARAMS_L2_INST["min_inst_net_yi"])}
+        return load_l2_attention_pit(sig_date, l2_c6)
+    except Exception:
+        return {}
 
 
 def _extract_quote_fields(c6: str, pre_fallback: float, ctx: dict[str, Any]) -> dict[str, Any]:
@@ -877,6 +888,12 @@ def score_l2_inst(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> 
             vetos.append("缺今日09:25实时开盘价")
         elif qf["is_yizi_open"]:
             vetos.append("09:25一字涨停")
+        att_c = (ctx.get("l2_att_map") or {}).get(c6) or {}
+        f_same = float(att_c.get("fund_same_chg", 0.0))
+        hn_chg = float(att_c.get("hn_chg_pct", 0.0))
+        brok_o90 = int(att_c.get("brok_orgs90", 0.0))
+        if f_same >= float(p["c2_fund_same_chg_max"]):
+            vetos.append(f"C2同口径公募增{int(f_same)}家>=8老拥挤")
 
         tm = (ctx.get("thm_map") or {}).get(plate) or {}
         zt60 = float(r.zt_cnt_60d or 0.0)
@@ -925,6 +942,23 @@ def score_l2_inst(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> 
         sc_uni = round(base_sc + d_p1 + d_p2 + d_p3a + d_quad1 + d_nolead, 4)
         tie_bps = round(float(r.amt_yi or 0.0) / mkt_amt * 10000.0, 4)
         passed = (len(vetos) == 0) and (sc_uni >= p["thr_uni"])
+        c2_yield_pen = 0.0
+        if passed and ((hn_chg >= float(p["c2_hn_surge_pct"])) or (brok_o90 >= int(p["c2_brok_orgs90_min"]))):
+            sc_uni = round(max(float(p["thr_uni"]) + 0.01, sc_uni - float(p["c2_rank_yield_pen"])), 4)
+            c2_yield_pen = -float(p["c2_rank_yield_pen"])
+        if (not ctx.get("premarket")) and qf.get("has_live") and str((ctx.get("q_map") or {}).get(c6, {}).get("q_dt", "")) != "MOCK_LIVE":
+            if f_same >= float(p["c2_fund_same_chg_max"]) and sc_uni >= float(p["thr_uni"]):
+                try:
+                    from astock_attention_pit_helper import log_c2_live_audit_event
+                    log_c2_live_audit_event(str(ctx.get("buy_date", "")), "s_20cm_l2_inst", "C2_VETO_FUND_SAME", c6, str(r.name or c6), {"fund_same_chg": round(f_same, 1), "sc_uni": sc_uni})
+                except Exception:
+                    pass
+            elif c2_yield_pen < 0:
+                try:
+                    from astock_attention_pit_helper import log_c2_live_audit_event
+                    log_c2_live_audit_event(str(ctx.get("buy_date", "")), "s_20cm_l2_inst", "C2_YIELD_RANK", c6, str(r.name or c6), {"hn_chg_pct": round(hn_chg, 2), "brok_orgs90": brok_o90, "sc_uni_after": sc_uni})
+                except Exception:
+                    pass
         zov = (ctx.get("zsxq_overlay_map") or {}).get(c6) or {}
         l2_tb = 4.0 if (passed and bool(zov.get("l2_tiebreak_hit"))) else 0.0
         cands.append({
@@ -936,6 +970,7 @@ def score_l2_inst(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> 
             "z_w1": float(zov.get("z_w1", 0.0)), "z_w_hot": float(zov.get("z_w_hot", 0.0)),
             "l2_tiebreak_bonus": l2_tb, "l2_quad1_bonus": d_quad1, "l2_nolead_pen": d_nolead,
             "l2_sw2_leaders": int(sec_lead_cnt),
+            "fund_same_chg": round(f_same, 1), "hn_chg_pct": round(hn_chg, 2), "brok_orgs90": brok_o90, "c2_yield_pen": c2_yield_pen,
             "tie_amt_bps": tie_bps, "gates_ok": len(vetos) == 0, "passed": passed,
             "veto_reasons": vetos, **qf, "exit_spec": EXIT_SPEC_L2_INST,
         })

@@ -109,13 +109,11 @@ def format_feishu_text(res: dict) -> str:
     lines = [
         f"【每日A股行业业绩普遍情况播报 · {today_s}】",
         f"最新财报季（{res.get('report_date','').replace('-','年',1).replace('-','月')+'日'}，共{res.get('total_companies',0)}家）：",
-        "领跑前五行业：" + "；".join(res.get("top5_industries", [])),
-        "垫底后五行业：" + "；".join(res.get("bottom5_industries", [])),
+        "领跑前五行业：" + "、".join(res.get("top5_industries", [])),
+        "垫底后五行业：" + "、".join(res.get("bottom5_industries", [])),
     ]
     if res.get("recent_forecasts_5d"):
-        lines.append("近5日新增业绩预告集中行业：" + "；".join(res["recent_forecasts_5d"]))
-    else:
-        lines.append("近5日新增业绩预告：暂无行业集中披露。")
+        lines.append("近5日新增业绩预告集中行业：" + "、".join(res["recent_forecasts_5d"]))
     return "\n".join(lines)
 
 

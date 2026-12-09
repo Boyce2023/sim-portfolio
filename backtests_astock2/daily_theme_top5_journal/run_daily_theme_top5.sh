@@ -22,3 +22,8 @@ fi
 OUT_JSON="${DIR}/scan_${SLOT}_${TODAY}.json"
 echo "[$(date '+%F %T')] running slot=${SLOT} date=${TODAY}"
 "${PY}" "${DIR}/daily_theme_top5_scanner.py" --slot "${SLOT}" --date "${TODAY}" --json-out "${OUT_JSON}"
+
+if [[ "${SLOT}" == "1502" ]]; then
+  echo "[$(date '+%F %T')] building news_catalyst JSON date=${TODAY}"
+  "${PY}" "${DIR}/build_news_catalyst_json.py" --date "${TODAY}" || echo "[$(date '+%F %T')] WARN: build_news_catalyst_json.py failed (exit=$?)"
+fi

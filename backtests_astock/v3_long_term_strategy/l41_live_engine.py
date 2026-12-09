@@ -1684,3 +1684,28 @@ def score_l45_date(
         "m1_blocked": m1_blk_passed, "l41_passed_top5": l41_passed_top5,
         "candidates": active_cands, "passed": passed, "by_branch": by_br, "a1c_ctx": a1c_ctx,
     }
+
+
+def score_day(
+    env: dict[str, Any],
+    target_date: str,
+    apply_t1_open_filter: bool = False,
+    notice_cutoff_ts: str | None = None,
+    aux: dict[str, Any] | None = None,
+    overlay_pq: Path | None = None,
+    apply_l48: bool = True,
+    l48_ctx: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """L4.8 production scoring entry point (L4.7 base + L4.8 5-branch capital attention)."""
+    import l46_rules as l46
+
+    return l46.score_l46_date(
+        env,
+        target_date,
+        apply_t1_open_filter=apply_t1_open_filter,
+        notice_cutoff_ts=notice_cutoff_ts,
+        aux=aux,
+        overlay_pq=overlay_pq,
+        apply_l48=apply_l48,
+        l48_ctx=l48_ctx,
+    )

@@ -257,6 +257,9 @@ def evaluate_2to3_candidate(cand: dict, open_pct: float, buyable_open: bool) -> 
     psz = int(cand.get("plate_sz", 0))
     if psz >= 15:
         veto_reasons.append(f"板块涨停{psz}>=15过热")
+    sv_org60 = int(cand.get("sv_org_60d", 0) or 0)
+    if sv_org60 >= 20:
+        veto_reasons.append(f"近60日机构调研{sv_org60}家>=20防砸盘(C2)")
 
     b01 = int(cand.get("b01_hhi_low_q25", 0))
     top1_sh = float(cand.get("raw_top1_share", 0.0))
@@ -1018,6 +1021,11 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
     xq_cnt_map, ir_set, xq_max_dt = _load_xq_ir_counts(cand_d1_pairs, nxt_buy_date, name_map=cand_names, include_live_json=(not as_of_date))
     notice_hard_set = _load_notice_hard_set(cand_d1_pairs, nxt_buy_date, sig_date, is_hist=bool(as_of_date))
     csrc_map = _load_csrc_ind_map(target_dt=sig_date)
+    try:
+        from astock_attention_pit_helper import load_2to3_survey_org60
+        sv_org60_map = load_2to3_survey_org60(sig_date, cand_codes)
+    except Exception:
+        sv_org60_map = {}
 
     candidates = []
     for r in cands_df.itertuples(index=False):
@@ -1126,6 +1134,7 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
             "plate_3b_cnt_sd": int(plate_3b_cnt),
             "xq_cnt_tot": int(xq_cnt_map.get(c6, 0)),
             "ir_has_20d": int(c6 in ir_set),
+            "sv_org_60d": int(sv_org60_map.get(c6, 0)),
             "d2_low_pct": round(float(r.l_pct), 6) if pd.notna(r.l_pct) else 0.0,
             "d2_seal_amt_ratio": d2_sar,
             "d2_seal_sec": d2_sec,
@@ -1219,6 +1228,14 @@ def run_live(cache: dict, mock_map: dict | None = None, strict_only: bool = Fals
     assert_data_as_of_date(cache)
     sig_date = str(cache.get("sig_date") or cache.get("data_as_of_date") or "")
     cands = cache.get("candidates", [])
+    if cands and sig_date and any("sv_org_60d" not in c for c in cands):
+        try:
+            from astock_attention_pit_helper import load_2to3_survey_org60
+            _sv_m = load_2to3_survey_org60(sig_date, [c["code"] for c in cands])
+            for _c in cands:
+                _c.setdefault("sv_org_60d", int(_sv_m.get(_c["code"], 0)))
+        except Exception:
+            pass
     quotes = fetch_tencent_quotes([c["code"] for c in cands]) if cands else {}
 
     results = []
@@ -1241,6 +1258,12 @@ def run_live(cache: dict, mock_map: dict | None = None, strict_only: bool = Fals
             buyable = q["buyable_open"]
             cur_px, cur_pct = q["close"], q["cur_pct"]
             ev = evaluate_2to3_candidate(c, op_pct, buyable)
+            if (not mock_map) and int(c.get("sv_org_60d", 0) or 0) >= 20:
+                try:
+                    from astock_attention_pit_helper import log_c2_live_audit_event
+                    log_c2_live_audit_event(str(cache.get("buy_date", "")), "s_2to3", "C2_VETO_SV20", c6, str(c.get("name", "")), {"sv_org_60d": int(c.get("sv_org_60d", 0)), "score": ev["score"], "open_pct": round(op_pct * 100, 2)})
+                except Exception:
+                    pass
             tier = (
                 "★满96分高严档" if ev["passed_strict96"]
                 else ("✅标准过线(第4顺位)" if ev["passed_std90"] else "⛔未过线/否决")

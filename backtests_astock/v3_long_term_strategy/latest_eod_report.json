@@ -1,8 +1,8 @@
 {
-  "strategy_version": "L4.7",
-  "model_id": "L4.7_T10_PF7b_ZSXQ140_ConsROT_T2Catchup",
-  "version_notes": "L4.7 全仓终版: L4.6.1 + 4项减法 + 星球风险与140档拥挤避险 + 轮动消费第1名整天空仓 + 空仓大盘普跌带砸补买(T+2)",
-  "architecture": "SINGLE_SLOT_100_L47_FULL",
+  "strategy_version": "L4.8",
+  "model_id": "L4.8_S5_HNVETO_NOBT",
+  "version_notes": "L4.8 全仓终版: L4.7 + 五分支定制资金关注度(星球沉寂让位/研报/机构榜/公募/户数避坑)",
+  "architecture": "SINGLE_SLOT_100_L48_FULL",
   "broad_index_ma60": {
     "csi300": {
       "close": 4013.84,
@@ -25,10 +25,10 @@
   },
   "exit_mode": "L41_ZT_RIDE_3D_THICK_TRAIL_BASE_HOLD",
   "as_of_date": "2026-12-08",
-  "generated_at": "2026-12-09 08:56:44 CST",
-  "morning_refresh": true,
-  "notify_sig_hash": "742cd089cd67edf0",
-  "rss_mb": 1420.3,
+  "generated_at": "2026-12-09 13:20:00 CST",
+  "morning_refresh": false,
+  "notify_sig_hash": "687f4b6f7b364032",
+  "rss_mb": 1467.5,
   "feed_status": {
     "a_daily": {
       "status": "OK",
@@ -59,7 +59,7 @@
     },
     "us_chains": {
       "status": "OK",
-      "max_us_date": "2026-12-07",
+      "max_us_date": "2026-12-08",
       "critical": false
     },
     "kpl_zt_theme": {
@@ -76,7 +76,45 @@
     },
     "cninfo_notices": {
       "status": "OK",
-      "max_datetime": "2026-12-08 18:53:14",
+      "max_datetime": "2026-12-09 07:45:08",
+      "critical": false
+    },
+    "zsxq_clean": {
+      "status": "OK",
+      "max_eod": "2026-12-08",
+      "lag_days": 0,
+      "enabled": true,
+      "critical": false
+    },
+    "broker_reports": {
+      "status": "OK",
+      "max_date": "2026-12-08",
+      "delta_max_date": "2026-12-08",
+      "lag_days": 0,
+      "critical": false
+    },
+    "lhb_inst": {
+      "status": "OK",
+      "max_date": "2026-12-08",
+      "lhb_hist_max": "2026-11-17",
+      "sfc_max": "2026-12-08",
+      "critical": false
+    },
+    "fund_holdings_full": {
+      "status": "OK",
+      "report_date": "2026-06-30",
+      "critical": false
+    },
+    "top50_pm_consensus": {
+      "status": "OK",
+      "report_date": "2026-09-30",
+      "critical": false
+    },
+    "holder_num": {
+      "status": "OK",
+      "max_avail": "2026-12-08",
+      "max_end_date": "2026-12-08",
+      "lag_days": 0,
       "critical": false
     },
     "zsxq_b6_overlay": {
@@ -90,7 +128,7 @@
       "critical": false
     },
     "zsxq_shadow": {
-      "status": "SKIP_EMPTY_DOM",
+      "status": "SKIP_EOD_MORNING_ONLY",
       "hit_count": 0,
       "from_cache": false,
       "zero_weight": true,
@@ -181,39 +219,28 @@
       "n_m1_blocked": 0,
       "would_trigger_standalone": true,
       "top1": {
-        "code": "688257",
-        "ticker": "688257.SH",
-        "name": "新锐股份",
-        "score": 97.129997,
-        "sc_base": 97.129997,
-        "bonus": 0.0,
-        "res_cnt": 1,
+        "code": "688795",
+        "ticker": "688795.SH",
+        "name": "摩尔线程",
+        "score": 96.650002,
+        "sc_base": 93.650002,
+        "bonus": 3.0,
+        "res_cnt": 2,
         "thr": 95.0,
-        "excess": 2.13,
+        "excess": 1.65,
         "passed": true,
-        "close_raw": 29.78,
-        "r20_pct": -7.52,
+        "close_raw": 308.44,
+        "r20_pct": -9.71,
         "ban_cap_pct": 4.5,
-        "ban_px": 31.12,
+        "ban_px": 322.32,
         "rank": 1,
         "non_dead": 1,
-        "amp20": 0.083204,
-        "beta_20d": 5.0
+        "amp20": 0.101452,
+        "beta_20d": 4.936521
       },
       "passed_top5": [
         {
           "rank": 1,
-          "ticker": "688257.SH",
-          "name": "新锐股份",
-          "score": 97.129997,
-          "sc_base": 97.129997,
-          "bonus": 0.0,
-          "res_cnt": 1,
-          "excess": 2.13,
-          "non_dead": 1
-        },
-        {
-          "rank": 2,
           "ticker": "688795.SH",
           "name": "摩尔线程",
           "score": 96.650002,
@@ -221,6 +248,17 @@
           "bonus": 3.0,
           "res_cnt": 2,
           "excess": 1.65,
+          "non_dead": 1
+        },
+        {
+          "rank": 2,
+          "ticker": "688257.SH",
+          "name": "新锐股份",
+          "score": 95.01,
+          "sc_base": 97.129997,
+          "bonus": 0.0,
+          "res_cnt": 1,
+          "excess": 0.01,
           "non_dead": 1
         }
       ]
@@ -297,7 +335,7 @@
     "winner_strategy": "POL",
     "holding_preempt": false,
     "rule": "L4.6 (S3_C2_Rot): 五路>=95 + M1强主线日拦截冷门POL + A1c(09:25非POL前20%优先) + ROT防死水(amp20<3%/Beta<0.7降级) + ZT-Ride 3d/ThickTrail退出",
-    "summary_cn": "L4.7 单仓 100% 明日 09:25 拟买（待A1c重排）暂列 #1 688257.SH 新锐股份 [政策底部反转 (POL)]（97.13 分 / 超额 +2.13，开盘甜区 [-2.0%, +4.5%]）。"
+    "summary_cn": "L4.8 单仓 100% 明日 09:25 拟买（待A1c重排）暂列 #1 688795.SH 摩尔线程 [政策底部反转 (POL)]（96.65 分 / 超额 +1.65，开盘甜区 [-2.0%, +4.5%]）。"
   },
   "slot1_state": {
     "name": "L4.6.1 T10_PF7b(L4.5+W2C+W4A+W5B+W5C+托底反攻门)",
@@ -316,98 +354,6 @@
   "slot1_action": "BUY_POL",
   "slot2_action": "DISABLED_SINGLE_SLOT_100",
   "pending_buys": [
-    {
-      "slot": "slot1",
-      "capital_pct": 100,
-      "ticker": "688257.SH",
-      "code": "688257",
-      "name": "新锐股份",
-      "sw1": "机械设备",
-      "sw2": "通用设备",
-      "strat": "POL",
-      "branch": "POL",
-      "strategy_cn": "政策底部反转 (POL)",
-      "score": 97.129997,
-      "sc_base": 97.129997,
-      "bonus": 0.0,
-      "res_cnt": 1,
-      "thr": 95.0,
-      "excess": 2.13,
-      "passed": true,
-      "hold_days": 15,
-      "tie_ortho": -0.151298,
-      "close_raw": 29.78,
-      "r20_pct": -7.52,
-      "amt_yi": 4.91,
-      "sweet_lo_pct": -2.0,
-      "sweet_hi_pct": 4.5,
-      "sweet_lo": 29.18,
-      "sweet_hi": 31.12,
-      "ban_cap_pct": 4.5,
-      "ban_px": 31.12,
-      "m1_blocked": false,
-      "amp20": 0.083204,
-      "beta_20d": 5.0,
-      "non_dead": 1,
-      "a1c_flag": 1,
-      "best_comp_rk": null,
-      "tier": 3,
-      "w5b_unlocked": false,
-      "w5c_rescued": false,
-      "w2c_pen": 0.0,
-      "w4a_adj": 0.0,
-      "fine_sub_buw": 0.3399,
-      "b2_bad": false,
-      "breakdown": {
-        "sc_b1": 97.129997,
-        "w5c_delta": 0.0,
-        "w2c_pen": 0.0,
-        "w4a_adj": 0.0,
-        "fine_sub_buw": 0.3399,
-        "b2_bad": false,
-        "w5b_unlocked": false,
-        "pm1_cnt": 0,
-        "is_overseas": false,
-        "row_sw2_t4": 27.71,
-        "mkt_has_strong_t4": false,
-        "m1_blocked": false,
-        "amp20": 0.083204,
-        "beta_20d": 5.0,
-        "non_dead": 1,
-        "t2_dual_t4": 27.71,
-        "sw2_pct_r20": 0.4435,
-        "amt20_yi": 5.2404
-      },
-      "rank": 1,
-      "notices_7d": [
-        {
-          "date": "2026-12-03",
-          "type": "回购进展情况",
-          "title": "新锐股份:新锐股份关于以集中竞价交易方式回购公司股份的进展公告"
-        },
-        {
-          "date": "2026-12-03",
-          "type": "回购进展情况",
-          "title": "新锐股份:新锐股份关于新增回购专用证券账户的公告"
-        },
-        {
-          "date": "2026-12-01",
-          "type": "借贷",
-          "title": "新锐股份:新锐股份关于取得金融机构股票回购专项贷款承诺函的公告"
-        }
-      ],
-      "zsxq_tags": [],
-      "zsxq_primary_sub": "SUB_RAREEARTH_MINOR_METAL",
-      "zsxq_primary_name": "稀土与战略小金属",
-      "zsxq_primary_share": 0.694,
-      "zsxq_fam_id": "SUB_RAREEARTH_MINOR_METAL",
-      "zsxq_fam_name": "稀土与战略小金属",
-      "zsxq_lead_pos_cnt": 31,
-      "zsxq_lead_pos_share": 0.62,
-      "zsxq_sub_branch_note": "稀土与战略小金属[正统度62%]: 稀土与战略小金属 100%",
-      "zsxq_secondary_subs": "SUB_PCB_CCL:PCB与覆铜板(46)|SUB_AI_CHIP_COMPUTE:AI芯片与国产算力(16)|SUB_CONSUMER_ELEC_APPLE:消费电子与果链/AI终端(12)|SUB_RAIL_MACHINERY:工程机械与轨道交通(5)",
-      "zsxq_us_cid": 8
-    },
     {
       "slot": "slot1",
       "capital_pct": 100,
@@ -468,9 +414,41 @@
         "non_dead": 1,
         "t2_dual_t4": 27.08,
         "sw2_pct_r20": 0.8629,
-        "amt20_yi": 26.3029
+        "amt20_yi": 26.3029,
+        "listed_days": 244,
+        "sc_l47": 96.650002,
+        "l48_delta": 0.0,
+        "l48_detail": {
+          "zsxq_gap": 0,
+          "zsxq_cnt30": 137,
+          "zsxq_enabled": true,
+          "brok_gap": 1,
+          "brok90": 2,
+          "orgs": 2,
+          "lhb_inst60": 0,
+          "fc_full": 1428.0,
+          "pm_nh": 1.0,
+          "hn_chg": 14.78,
+          "hn_raw_chg": 14.78,
+          "vetoed": false
+        }
       },
-      "rank": 2,
+      "l48_delta": 0.0,
+      "l48_detail": {
+        "zsxq_gap": 0,
+        "zsxq_cnt30": 137,
+        "zsxq_enabled": true,
+        "brok_gap": 1,
+        "brok90": 2,
+        "orgs": 2,
+        "lhb_inst60": 0,
+        "fc_full": 1428.0,
+        "pm_nh": 1.0,
+        "hn_chg": 14.78,
+        "hn_raw_chg": 14.78,
+        "vetoed": false
+      },
+      "rank": 1,
       "notices_7d": [
         {
           "date": "2026-12-07",
@@ -494,6 +472,130 @@
       "zsxq_sub_branch_note": "AI芯片与国产算力[正统度38%]: AI芯片与国产算力 100%",
       "zsxq_secondary_subs": "SUB_AI_AGENT_SAAS:AI大模型与软件应用(63)|SUB_HUAWEI_ECO:华为产业链与鸿蒙生态(27)|SUB_HUMANOID_ROBOT:人形机器人与减速器(26)|SUB_MEMORY_CHIP:存储芯片(17)",
       "zsxq_us_cid": 1
+    },
+    {
+      "slot": "slot1",
+      "capital_pct": 100,
+      "ticker": "688257.SH",
+      "code": "688257",
+      "name": "新锐股份",
+      "sw1": "机械设备",
+      "sw2": "通用设备",
+      "strat": "POL",
+      "branch": "POL",
+      "strategy_cn": "政策底部反转 (POL)",
+      "score": 95.01,
+      "sc_base": 97.129997,
+      "bonus": 0.0,
+      "res_cnt": 1,
+      "thr": 95.0,
+      "excess": 0.01,
+      "passed": true,
+      "hold_days": 15,
+      "tie_ortho": -0.151298,
+      "close_raw": 29.78,
+      "r20_pct": -7.52,
+      "amt_yi": 4.91,
+      "sweet_lo_pct": -2.0,
+      "sweet_hi_pct": 4.5,
+      "sweet_lo": 29.18,
+      "sweet_hi": 31.12,
+      "ban_cap_pct": 4.5,
+      "ban_px": 31.12,
+      "m1_blocked": false,
+      "amp20": 0.083204,
+      "beta_20d": 5.0,
+      "non_dead": 1,
+      "a1c_flag": 1,
+      "best_comp_rk": null,
+      "tier": 3,
+      "w5b_unlocked": false,
+      "w5c_rescued": false,
+      "w2c_pen": 0.0,
+      "w4a_adj": 0.0,
+      "fine_sub_buw": 0.3399,
+      "b2_bad": false,
+      "breakdown": {
+        "sc_b1": 97.129997,
+        "w5c_delta": 0.0,
+        "w2c_pen": 0.0,
+        "w4a_adj": 0.0,
+        "fine_sub_buw": 0.3399,
+        "b2_bad": false,
+        "w5b_unlocked": false,
+        "pm1_cnt": 0,
+        "is_overseas": false,
+        "row_sw2_t4": 27.71,
+        "mkt_has_strong_t4": false,
+        "m1_blocked": false,
+        "amp20": 0.083204,
+        "beta_20d": 5.0,
+        "non_dead": 1,
+        "t2_dual_t4": 27.71,
+        "sw2_pct_r20": 0.4435,
+        "amt20_yi": 5.2404,
+        "listed_days": 1242,
+        "sc_l47": 97.129997,
+        "l48_delta": -2.12,
+        "l48_detail": {
+          "zsxq_gap": 20,
+          "zsxq_cnt30": 2,
+          "zsxq_enabled": true,
+          "brok_gap": 36,
+          "brok90": 3,
+          "orgs": 2,
+          "lhb_inst60": 0,
+          "fc_full": 555.0,
+          "pm_nh": 0.0,
+          "hn_chg": -8.03,
+          "hn_raw_chg": -8.03,
+          "vetoed": false
+        }
+      },
+      "l48_delta": -2.12,
+      "l48_detail": {
+        "zsxq_gap": 20,
+        "zsxq_cnt30": 2,
+        "zsxq_enabled": true,
+        "brok_gap": 36,
+        "brok90": 3,
+        "orgs": 2,
+        "lhb_inst60": 0,
+        "fc_full": 555.0,
+        "pm_nh": 0.0,
+        "hn_chg": -8.03,
+        "hn_raw_chg": -8.03,
+        "vetoed": false
+      },
+      "rank": 2,
+      "notices_7d": [
+        {
+          "date": "2026-12-03",
+          "type": "回购进展情况",
+          "title": "新锐股份:新锐股份关于以集中竞价交易方式回购公司股份的进展公告"
+        },
+        {
+          "date": "2026-12-03",
+          "type": "回购进展情况",
+          "title": "新锐股份:新锐股份关于新增回购专用证券账户的公告"
+        },
+        {
+          "date": "2026-12-01",
+          "type": "借贷",
+          "title": "新锐股份:新锐股份关于取得金融机构股票回购专项贷款承诺函的公告"
+        }
+      ],
+      "zsxq_tags": [],
+      "zsxq_primary_sub": "SUB_RAREEARTH_MINOR_METAL",
+      "zsxq_primary_name": "稀土与战略小金属",
+      "zsxq_primary_share": 0.694,
+      "zsxq_fam_id": "SUB_RAREEARTH_MINOR_METAL",
+      "zsxq_fam_name": "稀土与战略小金属",
+      "zsxq_lead_pos_cnt": 31,
+      "zsxq_lead_pos_share": 0.62,
+      "zsxq_sub_branch_note": "稀土与战略小金属[正统度62%]: 稀土与战略小金属 100%",
+      "zsxq_secondary_subs": "SUB_PCB_CCL:PCB与覆铜板(46)|SUB_AI_CHIP_COMPUTE:AI芯片与国产算力(16)|SUB_CONSUMER_ELEC_APPLE:消费电子与果链/AI终端(12)|SUB_RAIL_MACHINERY:工程机械与轨道交通(5)",
+      "zsxq_us_cid": 8
     }
   ],
   "pending_sells": [],
@@ -503,111 +605,20 @@
   "s4_watch_cands": [],
   "hold_advisories": [],
   "zsxq_shadow": {
-    "status": "SKIP_EMPTY_DOM",
+    "status": "SKIP_EOD_MORNING_ONLY",
     "ok": false,
     "zero_weight": true,
     "from_cache": false,
-    "updated_at": "2026-12-09 08:56:31 CST",
     "as_of_date": "2026-12-08",
     "topic_count": 0,
     "mention_count": 0,
     "hit_count": 0,
     "hits": [],
     "by_code": {},
-    "reason": "no_topics_rendered"
+    "reason": "zsxq_shadow_runs_only_at_0835_morning_refresh"
   },
   "top_candidates": {
     "L46": [
-      {
-        "ticker": "688257.SH",
-        "code": "688257",
-        "name": "新锐股份",
-        "sw1": "机械设备",
-        "sw2": "通用设备",
-        "strat": "POL",
-        "branch": "POL",
-        "strategy_cn": "政策底部反转 (POL)",
-        "score": 97.129997,
-        "sc_base": 97.129997,
-        "bonus": 0.0,
-        "res_cnt": 1,
-        "thr": 95.0,
-        "excess": 2.13,
-        "passed": true,
-        "hold_days": 15,
-        "tie_ortho": -0.151298,
-        "close_raw": 29.78,
-        "r20_pct": -7.52,
-        "amt_yi": 4.91,
-        "sweet_lo_pct": -2.0,
-        "sweet_hi_pct": 4.5,
-        "sweet_lo": 29.18,
-        "sweet_hi": 31.12,
-        "ban_cap_pct": 4.5,
-        "ban_px": 31.12,
-        "m1_blocked": false,
-        "amp20": 0.083204,
-        "beta_20d": 5.0,
-        "non_dead": 1,
-        "a1c_flag": 1,
-        "best_comp_rk": null,
-        "tier": 3,
-        "w5b_unlocked": false,
-        "w5c_rescued": false,
-        "w2c_pen": 0.0,
-        "w4a_adj": 0.0,
-        "fine_sub_buw": 0.3399,
-        "b2_bad": false,
-        "breakdown": {
-          "sc_b1": 97.129997,
-          "w5c_delta": 0.0,
-          "w2c_pen": 0.0,
-          "w4a_adj": 0.0,
-          "fine_sub_buw": 0.3399,
-          "b2_bad": false,
-          "w5b_unlocked": false,
-          "pm1_cnt": 0,
-          "is_overseas": false,
-          "row_sw2_t4": 27.71,
-          "mkt_has_strong_t4": false,
-          "m1_blocked": false,
-          "amp20": 0.083204,
-          "beta_20d": 5.0,
-          "non_dead": 1,
-          "t2_dual_t4": 27.71,
-          "sw2_pct_r20": 0.4435,
-          "amt20_yi": 5.2404
-        },
-        "rank": 1,
-        "notices_7d": [
-          {
-            "date": "2026-12-03",
-            "type": "回购进展情况",
-            "title": "新锐股份:新锐股份关于以集中竞价交易方式回购公司股份的进展公告"
-          },
-          {
-            "date": "2026-12-03",
-            "type": "回购进展情况",
-            "title": "新锐股份:新锐股份关于新增回购专用证券账户的公告"
-          },
-          {
-            "date": "2026-12-01",
-            "type": "借贷",
-            "title": "新锐股份:新锐股份关于取得金融机构股票回购专项贷款承诺函的公告"
-          }
-        ],
-        "zsxq_tags": [],
-        "zsxq_primary_sub": "SUB_RAREEARTH_MINOR_METAL",
-        "zsxq_primary_name": "稀土与战略小金属",
-        "zsxq_primary_share": 0.694,
-        "zsxq_fam_id": "SUB_RAREEARTH_MINOR_METAL",
-        "zsxq_fam_name": "稀土与战略小金属",
-        "zsxq_lead_pos_cnt": 31,
-        "zsxq_lead_pos_share": 0.62,
-        "zsxq_sub_branch_note": "稀土与战略小金属[正统度62%]: 稀土与战略小金属 100%",
-        "zsxq_secondary_subs": "SUB_PCB_CCL:PCB与覆铜板(46)|SUB_AI_CHIP_COMPUTE:AI芯片与国产算力(16)|SUB_CONSUMER_ELEC_APPLE:消费电子与果链/AI终端(12)|SUB_RAIL_MACHINERY:工程机械与轨道交通(5)",
-        "zsxq_us_cid": 8
-      },
       {
         "ticker": "688795.SH",
         "code": "688795",
@@ -666,9 +677,41 @@
           "non_dead": 1,
           "t2_dual_t4": 27.08,
           "sw2_pct_r20": 0.8629,
-          "amt20_yi": 26.3029
+          "amt20_yi": 26.3029,
+          "listed_days": 244,
+          "sc_l47": 96.650002,
+          "l48_delta": 0.0,
+          "l48_detail": {
+            "zsxq_gap": 0,
+            "zsxq_cnt30": 137,
+            "zsxq_enabled": true,
+            "brok_gap": 1,
+            "brok90": 2,
+            "orgs": 2,
+            "lhb_inst60": 0,
+            "fc_full": 1428.0,
+            "pm_nh": 1.0,
+            "hn_chg": 14.78,
+            "hn_raw_chg": 14.78,
+            "vetoed": false
+          }
         },
-        "rank": 2,
+        "l48_delta": 0.0,
+        "l48_detail": {
+          "zsxq_gap": 0,
+          "zsxq_cnt30": 137,
+          "zsxq_enabled": true,
+          "brok_gap": 1,
+          "brok90": 2,
+          "orgs": 2,
+          "lhb_inst60": 0,
+          "fc_full": 1428.0,
+          "pm_nh": 1.0,
+          "hn_chg": 14.78,
+          "hn_raw_chg": 14.78,
+          "vetoed": false
+        },
+        "rank": 1,
         "notices_7d": [
           {
             "date": "2026-12-07",
@@ -692,6 +735,128 @@
         "zsxq_sub_branch_note": "AI芯片与国产算力[正统度38%]: AI芯片与国产算力 100%",
         "zsxq_secondary_subs": "SUB_AI_AGENT_SAAS:AI大模型与软件应用(63)|SUB_HUAWEI_ECO:华为产业链与鸿蒙生态(27)|SUB_HUMANOID_ROBOT:人形机器人与减速器(26)|SUB_MEMORY_CHIP:存储芯片(17)",
         "zsxq_us_cid": 1
+      },
+      {
+        "ticker": "688257.SH",
+        "code": "688257",
+        "name": "新锐股份",
+        "sw1": "机械设备",
+        "sw2": "通用设备",
+        "strat": "POL",
+        "branch": "POL",
+        "strategy_cn": "政策底部反转 (POL)",
+        "score": 95.01,
+        "sc_base": 97.129997,
+        "bonus": 0.0,
+        "res_cnt": 1,
+        "thr": 95.0,
+        "excess": 0.01,
+        "passed": true,
+        "hold_days": 15,
+        "tie_ortho": -0.151298,
+        "close_raw": 29.78,
+        "r20_pct": -7.52,
+        "amt_yi": 4.91,
+        "sweet_lo_pct": -2.0,
+        "sweet_hi_pct": 4.5,
+        "sweet_lo": 29.18,
+        "sweet_hi": 31.12,
+        "ban_cap_pct": 4.5,
+        "ban_px": 31.12,
+        "m1_blocked": false,
+        "amp20": 0.083204,
+        "beta_20d": 5.0,
+        "non_dead": 1,
+        "a1c_flag": 1,
+        "best_comp_rk": null,
+        "tier": 3,
+        "w5b_unlocked": false,
+        "w5c_rescued": false,
+        "w2c_pen": 0.0,
+        "w4a_adj": 0.0,
+        "fine_sub_buw": 0.3399,
+        "b2_bad": false,
+        "breakdown": {
+          "sc_b1": 97.129997,
+          "w5c_delta": 0.0,
+          "w2c_pen": 0.0,
+          "w4a_adj": 0.0,
+          "fine_sub_buw": 0.3399,
+          "b2_bad": false,
+          "w5b_unlocked": false,
+          "pm1_cnt": 0,
+          "is_overseas": false,
+          "row_sw2_t4": 27.71,
+          "mkt_has_strong_t4": false,
+          "m1_blocked": false,
+          "amp20": 0.083204,
+          "beta_20d": 5.0,
+          "non_dead": 1,
+          "t2_dual_t4": 27.71,
+          "sw2_pct_r20": 0.4435,
+          "amt20_yi": 5.2404,
+          "listed_days": 1242,
+          "sc_l47": 97.129997,
+          "l48_delta": -2.12,
+          "l48_detail": {
+            "zsxq_gap": 20,
+            "zsxq_cnt30": 2,
+            "zsxq_enabled": true,
+            "brok_gap": 36,
+            "brok90": 3,
+            "orgs": 2,
+            "lhb_inst60": 0,
+            "fc_full": 555.0,
+            "pm_nh": 0.0,
+            "hn_chg": -8.03,
+            "hn_raw_chg": -8.03,
+            "vetoed": false
+          }
+        },
+        "l48_delta": -2.12,
+        "l48_detail": {
+          "zsxq_gap": 20,
+          "zsxq_cnt30": 2,
+          "zsxq_enabled": true,
+          "brok_gap": 36,
+          "brok90": 3,
+          "orgs": 2,
+          "lhb_inst60": 0,
+          "fc_full": 555.0,
+          "pm_nh": 0.0,
+          "hn_chg": -8.03,
+          "hn_raw_chg": -8.03,
+          "vetoed": false
+        },
+        "rank": 2,
+        "notices_7d": [
+          {
+            "date": "2026-12-03",
+            "type": "回购进展情况",
+            "title": "新锐股份:新锐股份关于以集中竞价交易方式回购公司股份的进展公告"
+          },
+          {
+            "date": "2026-12-03",
+            "type": "回购进展情况",
+            "title": "新锐股份:新锐股份关于新增回购专用证券账户的公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "借贷",
+            "title": "新锐股份:新锐股份关于取得金融机构股票回购专项贷款承诺函的公告"
+          }
+        ],
+        "zsxq_tags": [],
+        "zsxq_primary_sub": "SUB_RAREEARTH_MINOR_METAL",
+        "zsxq_primary_name": "稀土与战略小金属",
+        "zsxq_primary_share": 0.694,
+        "zsxq_fam_id": "SUB_RAREEARTH_MINOR_METAL",
+        "zsxq_fam_name": "稀土与战略小金属",
+        "zsxq_lead_pos_cnt": 31,
+        "zsxq_lead_pos_share": 0.62,
+        "zsxq_sub_branch_note": "稀土与战略小金属[正统度62%]: 稀土与战略小金属 100%",
+        "zsxq_secondary_subs": "SUB_PCB_CCL:PCB与覆铜板(46)|SUB_AI_CHIP_COMPUTE:AI芯片与国产算力(16)|SUB_CONSUMER_ELEC_APPLE:消费电子与果链/AI终端(12)|SUB_RAIL_MACHINERY:工程机械与轨道交通(5)",
+        "zsxq_us_cid": 8
       },
       {
         "ticker": "300855.SZ",
@@ -751,8 +916,13 @@
           "non_dead": 1,
           "t2_dual_t4": 19.23,
           "sw2_pct_r20": 0.4274,
-          "amt20_yi": 1.9143
+          "amt20_yi": 1.9143,
+          "listed_days": 1547,
+          "sc_l47": 92.269997,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 3,
         "notices_7d": [],
         "zsxq_tags": [],
@@ -825,70 +995,15 @@
           "non_dead": 1,
           "t2_dual_t4": 43.71,
           "sw2_pct_r20": 0.2823,
-          "amt20_yi": 4.5811
+          "amt20_yi": 4.5811,
+          "listed_days": 884,
+          "sc_l47": 92.019997,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 4,
         "notices_7d": [
-          {
-            "date": "2026-12-08",
-            "type": "其他增发事项公告",
-            "title": "日联科技:日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金报告书(申报稿)(修订稿)摘要"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "专项说明/独立意见",
-            "title": "日联科技:独立董事专门会议关于公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金相关事项的审核意见"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "其他",
-            "title": "日联科技:国泰海通证券股份有限公司关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金之独立财务顾问报告"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "其他",
-            "title": "日联科技:国泰海通证券股份有限公司关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金申请的审核问询函回复之核查意见"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "法律意见书",
-            "title": "日联科技:国浩律师(南京)事务所关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金之补充法律意见书(六)"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "保荐/核查意见",
-            "title": "日联科技:国泰海通证券股份有限公司关于日联科技集团股份有限公司本次调整交易方案不构成重大调整的核查意见"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "其他",
-            "title": "日联科技:关于发行股份、可转换公司债券及支付现金购买资产并募集配套资金报告书(申报稿)修订说明的公告"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "其他",
-            "title": "日联科技:日联科技集团股份有限公司关于发行股份、可转换公司债券及支付现金购买资产并募集配套资金申请的审核问询函回复(修订稿)"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "其他",
-            "title": "日联科技:关于本次交易方案调整不构成重大调整的公告"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "法律意见书",
-            "title": "日联科技:国浩律师(南京)事务所关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金之补充法律意见书(七)"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "董事会决议公告",
-            "title": "日联科技:第四届董事会第二十七次会议决议公告"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "其他增发事项公告",
-            "title": "日联科技:日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金报告书(申报稿)(修订稿)"
-          },
           {
             "date": "2026-12-08",
             "type": "科创板并购重组问询与回复",
@@ -913,6 +1028,66 @@
             "date": "2026-12-08",
             "type": "科创板并购重组问询与回复",
             "title": "6-1日联科技关于发行股份、可转换公司债券及支付现金购买资产并募集配套资金申请的审核问询函回复(修订稿)(日联科技集团股份有限公司)"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他",
+            "title": "日联科技:国泰海通证券股份有限公司关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金申请的审核问询函回复之核查意见"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "专项说明/独立意见",
+            "title": "日联科技:独立董事专门会议关于公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金相关事项的审核意见"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "保荐/核查意见",
+            "title": "日联科技:国泰海通证券股份有限公司关于日联科技集团股份有限公司本次调整交易方案不构成重大调整的核查意见"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他",
+            "title": "日联科技:日联科技集团股份有限公司关于发行股份、可转换公司债券及支付现金购买资产并募集配套资金申请的审核问询函回复(修订稿)"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他",
+            "title": "日联科技:关于发行股份、可转换公司债券及支付现金购买资产并募集配套资金报告书(申报稿)修订说明的公告"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他",
+            "title": "日联科技:关于本次交易方案调整不构成重大调整的公告"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他增发事项公告",
+            "title": "日联科技:日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金报告书(申报稿)(修订稿)摘要"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "法律意见书",
+            "title": "日联科技:国浩律师(南京)事务所关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金之补充法律意见书(七)"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "董事会决议公告",
+            "title": "日联科技:第四届董事会第二十七次会议决议公告"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他",
+            "title": "日联科技:国泰海通证券股份有限公司关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金之独立财务顾问报告"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他增发事项公告",
+            "title": "日联科技:日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金报告书(申报稿)(修订稿)"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "法律意见书",
+            "title": "日联科技:国浩律师(南京)事务所关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金之补充法律意见书(六)"
           },
           {
             "date": "2026-12-01",
@@ -990,8 +1165,13 @@
           "non_dead": 1,
           "t2_dual_t4": 52.21,
           "sw2_pct_r20": 0.879,
-          "amt20_yi": 3.016
+          "amt20_yi": 3.016,
+          "listed_days": 2040,
+          "sc_l47": 89.529999,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 5,
         "notices_7d": [
           {
@@ -1070,21 +1250,15 @@
           "non_dead": 1,
           "t2_dual_t4": 37.18,
           "sw2_pct_r20": 0.8145,
-          "amt20_yi": 4.6385
+          "amt20_yi": 4.6385,
+          "listed_days": 1017,
+          "sc_l47": 88.339996,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 6,
-        "notices_7d": [
-          {
-            "date": "2026-12-09",
-            "type": "权益变动报告书",
-            "title": "信科移动:关于控股股东及其一致行动人权益变动触及5%刻度的提示性公告"
-          },
-          {
-            "date": "2026-12-09",
-            "type": "权益变动报告书",
-            "title": "信科移动:简式权益变动报告书(中国信科集团)"
-          }
-        ],
+        "notices_7d": [],
         "zsxq_tags": [],
         "zsxq_primary_sub": "SUB_COMMERCIAL_SPACE",
         "zsxq_primary_name": "商业航天与卫星互联网",
@@ -1155,8 +1329,13 @@
           "non_dead": 1,
           "t2_dual_t4": 37.18,
           "sw2_pct_r20": 0.371,
-          "amt20_yi": 29.911
+          "amt20_yi": 29.911,
+          "listed_days": 3836,
+          "sc_l47": 87.870003,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 7,
         "notices_7d": [],
         "zsxq_tags": [],
@@ -1229,24 +1408,29 @@
           "non_dead": 1,
           "t2_dual_t4": 14.67,
           "sw2_pct_r20": 0.5565,
-          "amt20_yi": 2.633
+          "amt20_yi": 2.633,
+          "listed_days": 5216,
+          "sc_l47": 87.370003,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 8,
         "notices_7d": [
           {
             "date": "2026-12-07",
             "type": "其他",
-            "title": "淮北矿业:新疆天滦新材料投资有限公司审计报告"
-          },
-          {
-            "date": "2026-12-07",
-            "type": "其他",
-            "title": "淮北矿业:淮北矿业(集团)有限责任公司拟转让持有的49%股权所涉及新疆天滦新材料投资有限公司股东全部权益价值资产评估报告"
-          },
-          {
-            "date": "2026-12-07",
-            "type": "其他",
             "title": "淮北矿业:新疆兵能煤业有限责任公司新疆塔城白杨河矿区达拉布特一号煤矿采矿权评估报告"
+          },
+          {
+            "date": "2026-12-07",
+            "type": "议事规则/实施细则",
+            "title": "淮北矿业:淮北矿业控股股份有限公司董事会议事规则(2026年12月修订)"
+          },
+          {
+            "date": "2026-12-07",
+            "type": "公司章程修订",
+            "title": "淮北矿业:淮北矿业控股股份有限公司章程(2026年12月修订)"
           },
           {
             "date": "2026-12-07",
@@ -1256,17 +1440,27 @@
           {
             "date": "2026-12-07",
             "type": "其他",
-            "title": "淮北矿业:淮北矿业(集团)有限责任公司拟转让持有的51%股权所涉及新疆兵能煤业有限责任公司股东全部权益价值资产评估报告"
-          },
-          {
-            "date": "2026-12-07",
-            "type": "对外项目投资",
-            "title": "淮北矿业:淮北矿业控股股份有限公司关于收购股权暨关联交易及投资建设达拉布特一号井项目的公告"
+            "title": "淮北矿业:新疆天滦新材料投资有限公司审计报告"
           },
           {
             "date": "2026-12-07",
             "type": "议事规则/实施细则",
             "title": "淮北矿业:淮北矿业控股股份有限公司股东会议事规则(2026年12月修订)"
+          },
+          {
+            "date": "2026-12-07",
+            "type": "其他",
+            "title": "淮北矿业:淮北矿业(集团)有限责任公司拟转让持有的49%股权所涉及新疆天滦新材料投资有限公司股东全部权益价值资产评估报告"
+          },
+          {
+            "date": "2026-12-07",
+            "type": "高管人员任职变动",
+            "title": "淮北矿业:淮北矿业控股股份有限公司关于董事会秘书离任的公告"
+          },
+          {
+            "date": "2026-12-07",
+            "type": "其他",
+            "title": "淮北矿业:淮北矿业(集团)有限责任公司拟转让持有的51%股权所涉及新疆兵能煤业有限责任公司股东全部权益价值资产评估报告"
           },
           {
             "date": "2026-12-07",
@@ -1280,33 +1474,8 @@
           },
           {
             "date": "2026-12-07",
-            "type": "管理办法/制度",
-            "title": "淮北矿业:淮北矿业控股股份有限公司董事会秘书工作制度(2026年12月修订)"
-          },
-          {
-            "date": "2026-12-07",
-            "type": "高管人员任职变动",
-            "title": "淮北矿业:淮北矿业控股股份有限公司关于董事会秘书离任的公告"
-          },
-          {
-            "date": "2026-12-07",
-            "type": "议事规则/实施细则",
-            "title": "淮北矿业:淮北矿业控股股份有限公司董事会议事规则(2026年12月修订)"
-          },
-          {
-            "date": "2026-12-07",
             "type": "关联交易",
             "title": "淮北矿业:淮北矿业控股股份有限公司关于2027年度日常关联交易预计的公告"
-          },
-          {
-            "date": "2026-12-07",
-            "type": "其他",
-            "title": "淮北矿业:淮北矿业控股股份有限公司关于调整公司第十届董事会专门委员会委员的公告"
-          },
-          {
-            "date": "2026-12-07",
-            "type": "公司章程修订",
-            "title": "淮北矿业:淮北矿业控股股份有限公司章程(2026年12月修订)"
           },
           {
             "date": "2026-12-07",
@@ -1315,8 +1484,23 @@
           },
           {
             "date": "2026-12-07",
+            "type": "其他",
+            "title": "淮北矿业:淮北矿业控股股份有限公司关于调整公司第十届董事会专门委员会委员的公告"
+          },
+          {
+            "date": "2026-12-07",
+            "type": "管理办法/制度",
+            "title": "淮北矿业:淮北矿业控股股份有限公司董事会秘书工作制度(2026年12月修订)"
+          },
+          {
+            "date": "2026-12-07",
             "type": "审计报告",
             "title": "淮北矿业:新疆兵能煤业有限责任公司审计报告"
+          },
+          {
+            "date": "2026-12-07",
+            "type": "对外项目投资",
+            "title": "淮北矿业:淮北矿业控股股份有限公司关于收购股权暨关联交易及投资建设达拉布特一号井项目的公告"
           },
           {
             "date": "2026-12-02",
@@ -1394,8 +1578,13 @@
           "non_dead": 1,
           "t2_dual_t4": 25.02,
           "sw2_pct_r20": 0.2016,
-          "amt20_yi": 4.9557
+          "amt20_yi": 4.9557,
+          "listed_days": 1287,
+          "sc_l47": 86.93,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 9,
         "notices_7d": [],
         "zsxq_tags": [],
@@ -1468,8 +1657,13 @@
           "non_dead": 1,
           "t2_dual_t4": 28.84,
           "sw2_pct_r20": 0.3952,
-          "amt20_yi": 22.1346
+          "amt20_yi": 22.1346,
+          "listed_days": 1521,
+          "sc_l47": 86.059998,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 10,
         "notices_7d": [],
         "zsxq_tags": [],
@@ -1542,8 +1736,13 @@
           "non_dead": 1,
           "t2_dual_t4": 15.1,
           "sw2_pct_r20": 0.0081,
-          "amt20_yi": 14.9402
+          "amt20_yi": 14.9402,
+          "listed_days": 3791,
+          "sc_l47": 85.489998,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 11,
         "notices_7d": [],
         "zsxq_tags": [],
@@ -1616,8 +1815,13 @@
           "non_dead": 1,
           "t2_dual_t4": 37.18,
           "sw2_pct_r20": 0.2339,
-          "amt20_yi": 3.4036
+          "amt20_yi": 3.4036,
+          "listed_days": 1483,
+          "sc_l47": 85.459999,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 12,
         "notices_7d": [
           {
@@ -1696,8 +1900,13 @@
           "non_dead": 1,
           "t2_dual_t4": 29.71,
           "sw2_pct_r20": 0.129,
-          "amt20_yi": 22.779
+          "amt20_yi": 22.779,
+          "listed_days": 6215,
+          "sc_l47": 84.599998,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 13,
         "notices_7d": [
           {
@@ -1776,15 +1985,15 @@
           "non_dead": 1,
           "t2_dual_t4": 10.69,
           "sw2_pct_r20": 0.5565,
-          "amt20_yi": 2.7508
+          "amt20_yi": 2.7508,
+          "listed_days": 4456,
+          "sc_l47": 84.400002,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 14,
         "notices_7d": [
-          {
-            "date": "2026-12-09",
-            "type": "股权转让",
-            "title": "新集能源:新集能源关于控股股东国有股份无偿划转的进展公告"
-          },
           {
             "date": "2026-12-08",
             "type": "股东大会资料",
@@ -1861,8 +2070,13 @@
           "non_dead": 1,
           "t2_dual_t4": 37.18,
           "sw2_pct_r20": 0.0645,
-          "amt20_yi": 3.5821
+          "amt20_yi": 3.5821,
+          "listed_days": 844,
+          "sc_l47": 84.309998,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 15,
         "notices_7d": [
           {
@@ -1946,8 +2160,13 @@
           "non_dead": 1,
           "t2_dual_t4": 28.84,
           "sw2_pct_r20": 0.8629,
-          "amt20_yi": 5.8856
+          "amt20_yi": 5.8856,
+          "listed_days": 1125,
+          "sc_l47": 83.169998,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 16,
         "zsxq_primary_sub": "SUB_HUMANOID_ROBOT",
         "zsxq_primary_name": "人形机器人与减速器",
@@ -2018,8 +2237,13 @@
           "non_dead": 1,
           "t2_dual_t4": 37.18,
           "sw2_pct_r20": 0.1613,
-          "amt20_yi": 4.2614
+          "amt20_yi": 4.2614,
+          "listed_days": 2829,
+          "sc_l47": 82.599998,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 17,
         "zsxq_primary_sub": "SUB_COMMERCIAL_SPACE",
         "zsxq_primary_name": "商业航天与卫星互联网",
@@ -2090,8 +2314,13 @@
           "non_dead": 1,
           "t2_dual_t4": 47.75,
           "sw2_pct_r20": 0.0323,
-          "amt20_yi": 15.2774
+          "amt20_yi": 15.2774,
+          "listed_days": 1039,
+          "sc_l47": 82.339996,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 18,
         "zsxq_primary_sub": "SUB_AI_AGENT_SAAS",
         "zsxq_primary_name": "AI大模型与软件应用",
@@ -2162,8 +2391,13 @@
           "non_dead": 1,
           "t2_dual_t4": 20.85,
           "sw2_pct_r20": 0.25,
-          "amt20_yi": 6.1978
+          "amt20_yi": 6.1978,
+          "listed_days": 3651,
+          "sc_l47": 81.949997,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 19,
         "zsxq_primary_sub": "SUB_INNOVATIVE_PHARMA",
         "zsxq_primary_name": "创新药与ADC/GLP1",
@@ -2234,8 +2468,13 @@
           "non_dead": 1,
           "t2_dual_t4": 37.18,
           "sw2_pct_r20": 0.1935,
-          "amt20_yi": 4.5781
+          "amt20_yi": 4.5781,
+          "listed_days": 1340,
+          "sc_l47": 81.809998,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 20,
         "zsxq_primary_sub": "SUB_COMMERCIAL_SPACE",
         "zsxq_primary_name": "商业航天与卫星互联网",
@@ -2251,96 +2490,6 @@
     ],
     "L45": [
       {
-        "ticker": "688257.SH",
-        "code": "688257",
-        "name": "新锐股份",
-        "sw1": "机械设备",
-        "sw2": "通用设备",
-        "strat": "POL",
-        "branch": "POL",
-        "strategy_cn": "政策底部反转 (POL)",
-        "score": 97.129997,
-        "sc_base": 97.129997,
-        "bonus": 0.0,
-        "res_cnt": 1,
-        "thr": 95.0,
-        "excess": 2.13,
-        "passed": true,
-        "hold_days": 15,
-        "tie_ortho": -0.151298,
-        "close_raw": 29.78,
-        "r20_pct": -7.52,
-        "amt_yi": 4.91,
-        "sweet_lo_pct": -2.0,
-        "sweet_hi_pct": 4.5,
-        "sweet_lo": 29.18,
-        "sweet_hi": 31.12,
-        "ban_cap_pct": 4.5,
-        "ban_px": 31.12,
-        "m1_blocked": false,
-        "amp20": 0.083204,
-        "beta_20d": 5.0,
-        "non_dead": 1,
-        "a1c_flag": 1,
-        "best_comp_rk": null,
-        "tier": 3,
-        "w5b_unlocked": false,
-        "w5c_rescued": false,
-        "w2c_pen": 0.0,
-        "w4a_adj": 0.0,
-        "fine_sub_buw": 0.3399,
-        "b2_bad": false,
-        "breakdown": {
-          "sc_b1": 97.129997,
-          "w5c_delta": 0.0,
-          "w2c_pen": 0.0,
-          "w4a_adj": 0.0,
-          "fine_sub_buw": 0.3399,
-          "b2_bad": false,
-          "w5b_unlocked": false,
-          "pm1_cnt": 0,
-          "is_overseas": false,
-          "row_sw2_t4": 27.71,
-          "mkt_has_strong_t4": false,
-          "m1_blocked": false,
-          "amp20": 0.083204,
-          "beta_20d": 5.0,
-          "non_dead": 1,
-          "t2_dual_t4": 27.71,
-          "sw2_pct_r20": 0.4435,
-          "amt20_yi": 5.2404
-        },
-        "rank": 1,
-        "notices_7d": [
-          {
-            "date": "2026-12-03",
-            "type": "回购进展情况",
-            "title": "新锐股份:新锐股份关于以集中竞价交易方式回购公司股份的进展公告"
-          },
-          {
-            "date": "2026-12-03",
-            "type": "回购进展情况",
-            "title": "新锐股份:新锐股份关于新增回购专用证券账户的公告"
-          },
-          {
-            "date": "2026-12-01",
-            "type": "借贷",
-            "title": "新锐股份:新锐股份关于取得金融机构股票回购专项贷款承诺函的公告"
-          }
-        ],
-        "zsxq_tags": [],
-        "zsxq_primary_sub": "SUB_RAREEARTH_MINOR_METAL",
-        "zsxq_primary_name": "稀土与战略小金属",
-        "zsxq_primary_share": 0.694,
-        "zsxq_fam_id": "SUB_RAREEARTH_MINOR_METAL",
-        "zsxq_fam_name": "稀土与战略小金属",
-        "zsxq_lead_pos_cnt": 31,
-        "zsxq_lead_pos_share": 0.62,
-        "zsxq_sub_branch_note": "稀土与战略小金属[正统度62%]: 稀土与战略小金属 100%",
-        "zsxq_secondary_subs": "SUB_PCB_CCL:PCB与覆铜板(46)|SUB_AI_CHIP_COMPUTE:AI芯片与国产算力(16)|SUB_CONSUMER_ELEC_APPLE:消费电子与果链/AI终端(12)|SUB_RAIL_MACHINERY:工程机械与轨道交通(5)",
-        "zsxq_us_cid": 8
-      },
-      {
         "ticker": "688795.SH",
         "code": "688795",
         "name": "摩尔线程",
@@ -2398,9 +2547,41 @@
           "non_dead": 1,
           "t2_dual_t4": 27.08,
           "sw2_pct_r20": 0.8629,
-          "amt20_yi": 26.3029
+          "amt20_yi": 26.3029,
+          "listed_days": 244,
+          "sc_l47": 96.650002,
+          "l48_delta": 0.0,
+          "l48_detail": {
+            "zsxq_gap": 0,
+            "zsxq_cnt30": 137,
+            "zsxq_enabled": true,
+            "brok_gap": 1,
+            "brok90": 2,
+            "orgs": 2,
+            "lhb_inst60": 0,
+            "fc_full": 1428.0,
+            "pm_nh": 1.0,
+            "hn_chg": 14.78,
+            "hn_raw_chg": 14.78,
+            "vetoed": false
+          }
         },
-        "rank": 2,
+        "l48_delta": 0.0,
+        "l48_detail": {
+          "zsxq_gap": 0,
+          "zsxq_cnt30": 137,
+          "zsxq_enabled": true,
+          "brok_gap": 1,
+          "brok90": 2,
+          "orgs": 2,
+          "lhb_inst60": 0,
+          "fc_full": 1428.0,
+          "pm_nh": 1.0,
+          "hn_chg": 14.78,
+          "hn_raw_chg": 14.78,
+          "vetoed": false
+        },
+        "rank": 1,
         "notices_7d": [
           {
             "date": "2026-12-07",
@@ -2424,6 +2605,128 @@
         "zsxq_sub_branch_note": "AI芯片与国产算力[正统度38%]: AI芯片与国产算力 100%",
         "zsxq_secondary_subs": "SUB_AI_AGENT_SAAS:AI大模型与软件应用(63)|SUB_HUAWEI_ECO:华为产业链与鸿蒙生态(27)|SUB_HUMANOID_ROBOT:人形机器人与减速器(26)|SUB_MEMORY_CHIP:存储芯片(17)",
         "zsxq_us_cid": 1
+      },
+      {
+        "ticker": "688257.SH",
+        "code": "688257",
+        "name": "新锐股份",
+        "sw1": "机械设备",
+        "sw2": "通用设备",
+        "strat": "POL",
+        "branch": "POL",
+        "strategy_cn": "政策底部反转 (POL)",
+        "score": 95.01,
+        "sc_base": 97.129997,
+        "bonus": 0.0,
+        "res_cnt": 1,
+        "thr": 95.0,
+        "excess": 0.01,
+        "passed": true,
+        "hold_days": 15,
+        "tie_ortho": -0.151298,
+        "close_raw": 29.78,
+        "r20_pct": -7.52,
+        "amt_yi": 4.91,
+        "sweet_lo_pct": -2.0,
+        "sweet_hi_pct": 4.5,
+        "sweet_lo": 29.18,
+        "sweet_hi": 31.12,
+        "ban_cap_pct": 4.5,
+        "ban_px": 31.12,
+        "m1_blocked": false,
+        "amp20": 0.083204,
+        "beta_20d": 5.0,
+        "non_dead": 1,
+        "a1c_flag": 1,
+        "best_comp_rk": null,
+        "tier": 3,
+        "w5b_unlocked": false,
+        "w5c_rescued": false,
+        "w2c_pen": 0.0,
+        "w4a_adj": 0.0,
+        "fine_sub_buw": 0.3399,
+        "b2_bad": false,
+        "breakdown": {
+          "sc_b1": 97.129997,
+          "w5c_delta": 0.0,
+          "w2c_pen": 0.0,
+          "w4a_adj": 0.0,
+          "fine_sub_buw": 0.3399,
+          "b2_bad": false,
+          "w5b_unlocked": false,
+          "pm1_cnt": 0,
+          "is_overseas": false,
+          "row_sw2_t4": 27.71,
+          "mkt_has_strong_t4": false,
+          "m1_blocked": false,
+          "amp20": 0.083204,
+          "beta_20d": 5.0,
+          "non_dead": 1,
+          "t2_dual_t4": 27.71,
+          "sw2_pct_r20": 0.4435,
+          "amt20_yi": 5.2404,
+          "listed_days": 1242,
+          "sc_l47": 97.129997,
+          "l48_delta": -2.12,
+          "l48_detail": {
+            "zsxq_gap": 20,
+            "zsxq_cnt30": 2,
+            "zsxq_enabled": true,
+            "brok_gap": 36,
+            "brok90": 3,
+            "orgs": 2,
+            "lhb_inst60": 0,
+            "fc_full": 555.0,
+            "pm_nh": 0.0,
+            "hn_chg": -8.03,
+            "hn_raw_chg": -8.03,
+            "vetoed": false
+          }
+        },
+        "l48_delta": -2.12,
+        "l48_detail": {
+          "zsxq_gap": 20,
+          "zsxq_cnt30": 2,
+          "zsxq_enabled": true,
+          "brok_gap": 36,
+          "brok90": 3,
+          "orgs": 2,
+          "lhb_inst60": 0,
+          "fc_full": 555.0,
+          "pm_nh": 0.0,
+          "hn_chg": -8.03,
+          "hn_raw_chg": -8.03,
+          "vetoed": false
+        },
+        "rank": 2,
+        "notices_7d": [
+          {
+            "date": "2026-12-03",
+            "type": "回购进展情况",
+            "title": "新锐股份:新锐股份关于以集中竞价交易方式回购公司股份的进展公告"
+          },
+          {
+            "date": "2026-12-03",
+            "type": "回购进展情况",
+            "title": "新锐股份:新锐股份关于新增回购专用证券账户的公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "借贷",
+            "title": "新锐股份:新锐股份关于取得金融机构股票回购专项贷款承诺函的公告"
+          }
+        ],
+        "zsxq_tags": [],
+        "zsxq_primary_sub": "SUB_RAREEARTH_MINOR_METAL",
+        "zsxq_primary_name": "稀土与战略小金属",
+        "zsxq_primary_share": 0.694,
+        "zsxq_fam_id": "SUB_RAREEARTH_MINOR_METAL",
+        "zsxq_fam_name": "稀土与战略小金属",
+        "zsxq_lead_pos_cnt": 31,
+        "zsxq_lead_pos_share": 0.62,
+        "zsxq_sub_branch_note": "稀土与战略小金属[正统度62%]: 稀土与战略小金属 100%",
+        "zsxq_secondary_subs": "SUB_PCB_CCL:PCB与覆铜板(46)|SUB_AI_CHIP_COMPUTE:AI芯片与国产算力(16)|SUB_CONSUMER_ELEC_APPLE:消费电子与果链/AI终端(12)|SUB_RAIL_MACHINERY:工程机械与轨道交通(5)",
+        "zsxq_us_cid": 8
       },
       {
         "ticker": "300855.SZ",
@@ -2483,8 +2786,13 @@
           "non_dead": 1,
           "t2_dual_t4": 19.23,
           "sw2_pct_r20": 0.4274,
-          "amt20_yi": 1.9143
+          "amt20_yi": 1.9143,
+          "listed_days": 1547,
+          "sc_l47": 92.269997,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 3,
         "notices_7d": [],
         "zsxq_tags": [],
@@ -2557,70 +2865,15 @@
           "non_dead": 1,
           "t2_dual_t4": 43.71,
           "sw2_pct_r20": 0.2823,
-          "amt20_yi": 4.5811
+          "amt20_yi": 4.5811,
+          "listed_days": 884,
+          "sc_l47": 92.019997,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 4,
         "notices_7d": [
-          {
-            "date": "2026-12-08",
-            "type": "其他增发事项公告",
-            "title": "日联科技:日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金报告书(申报稿)(修订稿)摘要"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "专项说明/独立意见",
-            "title": "日联科技:独立董事专门会议关于公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金相关事项的审核意见"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "其他",
-            "title": "日联科技:国泰海通证券股份有限公司关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金之独立财务顾问报告"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "其他",
-            "title": "日联科技:国泰海通证券股份有限公司关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金申请的审核问询函回复之核查意见"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "法律意见书",
-            "title": "日联科技:国浩律师(南京)事务所关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金之补充法律意见书(六)"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "保荐/核查意见",
-            "title": "日联科技:国泰海通证券股份有限公司关于日联科技集团股份有限公司本次调整交易方案不构成重大调整的核查意见"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "其他",
-            "title": "日联科技:关于发行股份、可转换公司债券及支付现金购买资产并募集配套资金报告书(申报稿)修订说明的公告"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "其他",
-            "title": "日联科技:日联科技集团股份有限公司关于发行股份、可转换公司债券及支付现金购买资产并募集配套资金申请的审核问询函回复(修订稿)"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "其他",
-            "title": "日联科技:关于本次交易方案调整不构成重大调整的公告"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "法律意见书",
-            "title": "日联科技:国浩律师(南京)事务所关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金之补充法律意见书(七)"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "董事会决议公告",
-            "title": "日联科技:第四届董事会第二十七次会议决议公告"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "其他增发事项公告",
-            "title": "日联科技:日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金报告书(申报稿)(修订稿)"
-          },
           {
             "date": "2026-12-08",
             "type": "科创板并购重组问询与回复",
@@ -2645,6 +2898,66 @@
             "date": "2026-12-08",
             "type": "科创板并购重组问询与回复",
             "title": "6-1日联科技关于发行股份、可转换公司债券及支付现金购买资产并募集配套资金申请的审核问询函回复(修订稿)(日联科技集团股份有限公司)"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他",
+            "title": "日联科技:国泰海通证券股份有限公司关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金申请的审核问询函回复之核查意见"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "专项说明/独立意见",
+            "title": "日联科技:独立董事专门会议关于公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金相关事项的审核意见"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "保荐/核查意见",
+            "title": "日联科技:国泰海通证券股份有限公司关于日联科技集团股份有限公司本次调整交易方案不构成重大调整的核查意见"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他",
+            "title": "日联科技:日联科技集团股份有限公司关于发行股份、可转换公司债券及支付现金购买资产并募集配套资金申请的审核问询函回复(修订稿)"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他",
+            "title": "日联科技:关于发行股份、可转换公司债券及支付现金购买资产并募集配套资金报告书(申报稿)修订说明的公告"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他",
+            "title": "日联科技:关于本次交易方案调整不构成重大调整的公告"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他增发事项公告",
+            "title": "日联科技:日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金报告书(申报稿)(修订稿)摘要"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "法律意见书",
+            "title": "日联科技:国浩律师(南京)事务所关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金之补充法律意见书(七)"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "董事会决议公告",
+            "title": "日联科技:第四届董事会第二十七次会议决议公告"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他",
+            "title": "日联科技:国泰海通证券股份有限公司关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金之独立财务顾问报告"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他增发事项公告",
+            "title": "日联科技:日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金报告书(申报稿)(修订稿)"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "法律意见书",
+            "title": "日联科技:国浩律师(南京)事务所关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金之补充法律意见书(六)"
           },
           {
             "date": "2026-12-01",
@@ -2722,8 +3035,13 @@
           "non_dead": 1,
           "t2_dual_t4": 52.21,
           "sw2_pct_r20": 0.879,
-          "amt20_yi": 3.016
+          "amt20_yi": 3.016,
+          "listed_days": 2040,
+          "sc_l47": 89.529999,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 5,
         "notices_7d": [
           {
@@ -2802,21 +3120,15 @@
           "non_dead": 1,
           "t2_dual_t4": 37.18,
           "sw2_pct_r20": 0.8145,
-          "amt20_yi": 4.6385
+          "amt20_yi": 4.6385,
+          "listed_days": 1017,
+          "sc_l47": 88.339996,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 6,
-        "notices_7d": [
-          {
-            "date": "2026-12-09",
-            "type": "权益变动报告书",
-            "title": "信科移动:关于控股股东及其一致行动人权益变动触及5%刻度的提示性公告"
-          },
-          {
-            "date": "2026-12-09",
-            "type": "权益变动报告书",
-            "title": "信科移动:简式权益变动报告书(中国信科集团)"
-          }
-        ],
+        "notices_7d": [],
         "zsxq_tags": [],
         "zsxq_primary_sub": "SUB_COMMERCIAL_SPACE",
         "zsxq_primary_name": "商业航天与卫星互联网",
@@ -2887,8 +3199,13 @@
           "non_dead": 1,
           "t2_dual_t4": 37.18,
           "sw2_pct_r20": 0.371,
-          "amt20_yi": 29.911
+          "amt20_yi": 29.911,
+          "listed_days": 3836,
+          "sc_l47": 87.870003,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 7,
         "notices_7d": [],
         "zsxq_tags": [],
@@ -2961,24 +3278,29 @@
           "non_dead": 1,
           "t2_dual_t4": 14.67,
           "sw2_pct_r20": 0.5565,
-          "amt20_yi": 2.633
+          "amt20_yi": 2.633,
+          "listed_days": 5216,
+          "sc_l47": 87.370003,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 8,
         "notices_7d": [
           {
             "date": "2026-12-07",
             "type": "其他",
-            "title": "淮北矿业:新疆天滦新材料投资有限公司审计报告"
-          },
-          {
-            "date": "2026-12-07",
-            "type": "其他",
-            "title": "淮北矿业:淮北矿业(集团)有限责任公司拟转让持有的49%股权所涉及新疆天滦新材料投资有限公司股东全部权益价值资产评估报告"
-          },
-          {
-            "date": "2026-12-07",
-            "type": "其他",
             "title": "淮北矿业:新疆兵能煤业有限责任公司新疆塔城白杨河矿区达拉布特一号煤矿采矿权评估报告"
+          },
+          {
+            "date": "2026-12-07",
+            "type": "议事规则/实施细则",
+            "title": "淮北矿业:淮北矿业控股股份有限公司董事会议事规则(2026年12月修订)"
+          },
+          {
+            "date": "2026-12-07",
+            "type": "公司章程修订",
+            "title": "淮北矿业:淮北矿业控股股份有限公司章程(2026年12月修订)"
           },
           {
             "date": "2026-12-07",
@@ -2988,17 +3310,27 @@
           {
             "date": "2026-12-07",
             "type": "其他",
-            "title": "淮北矿业:淮北矿业(集团)有限责任公司拟转让持有的51%股权所涉及新疆兵能煤业有限责任公司股东全部权益价值资产评估报告"
-          },
-          {
-            "date": "2026-12-07",
-            "type": "对外项目投资",
-            "title": "淮北矿业:淮北矿业控股股份有限公司关于收购股权暨关联交易及投资建设达拉布特一号井项目的公告"
+            "title": "淮北矿业:新疆天滦新材料投资有限公司审计报告"
           },
           {
             "date": "2026-12-07",
             "type": "议事规则/实施细则",
             "title": "淮北矿业:淮北矿业控股股份有限公司股东会议事规则(2026年12月修订)"
+          },
+          {
+            "date": "2026-12-07",
+            "type": "其他",
+            "title": "淮北矿业:淮北矿业(集团)有限责任公司拟转让持有的49%股权所涉及新疆天滦新材料投资有限公司股东全部权益价值资产评估报告"
+          },
+          {
+            "date": "2026-12-07",
+            "type": "高管人员任职变动",
+            "title": "淮北矿业:淮北矿业控股股份有限公司关于董事会秘书离任的公告"
+          },
+          {
+            "date": "2026-12-07",
+            "type": "其他",
+            "title": "淮北矿业:淮北矿业(集团)有限责任公司拟转让持有的51%股权所涉及新疆兵能煤业有限责任公司股东全部权益价值资产评估报告"
           },
           {
             "date": "2026-12-07",
@@ -3012,33 +3344,8 @@
           },
           {
             "date": "2026-12-07",
-            "type": "管理办法/制度",
-            "title": "淮北矿业:淮北矿业控股股份有限公司董事会秘书工作制度(2026年12月修订)"
-          },
-          {
-            "date": "2026-12-07",
-            "type": "高管人员任职变动",
-            "title": "淮北矿业:淮北矿业控股股份有限公司关于董事会秘书离任的公告"
-          },
-          {
-            "date": "2026-12-07",
-            "type": "议事规则/实施细则",
-            "title": "淮北矿业:淮北矿业控股股份有限公司董事会议事规则(2026年12月修订)"
-          },
-          {
-            "date": "2026-12-07",
             "type": "关联交易",
             "title": "淮北矿业:淮北矿业控股股份有限公司关于2027年度日常关联交易预计的公告"
-          },
-          {
-            "date": "2026-12-07",
-            "type": "其他",
-            "title": "淮北矿业:淮北矿业控股股份有限公司关于调整公司第十届董事会专门委员会委员的公告"
-          },
-          {
-            "date": "2026-12-07",
-            "type": "公司章程修订",
-            "title": "淮北矿业:淮北矿业控股股份有限公司章程(2026年12月修订)"
           },
           {
             "date": "2026-12-07",
@@ -3047,8 +3354,23 @@
           },
           {
             "date": "2026-12-07",
+            "type": "其他",
+            "title": "淮北矿业:淮北矿业控股股份有限公司关于调整公司第十届董事会专门委员会委员的公告"
+          },
+          {
+            "date": "2026-12-07",
+            "type": "管理办法/制度",
+            "title": "淮北矿业:淮北矿业控股股份有限公司董事会秘书工作制度(2026年12月修订)"
+          },
+          {
+            "date": "2026-12-07",
             "type": "审计报告",
             "title": "淮北矿业:新疆兵能煤业有限责任公司审计报告"
+          },
+          {
+            "date": "2026-12-07",
+            "type": "对外项目投资",
+            "title": "淮北矿业:淮北矿业控股股份有限公司关于收购股权暨关联交易及投资建设达拉布特一号井项目的公告"
           },
           {
             "date": "2026-12-02",
@@ -3126,8 +3448,13 @@
           "non_dead": 1,
           "t2_dual_t4": 25.02,
           "sw2_pct_r20": 0.2016,
-          "amt20_yi": 4.9557
+          "amt20_yi": 4.9557,
+          "listed_days": 1287,
+          "sc_l47": 86.93,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 9,
         "notices_7d": [],
         "zsxq_tags": [],
@@ -3200,8 +3527,13 @@
           "non_dead": 1,
           "t2_dual_t4": 28.84,
           "sw2_pct_r20": 0.3952,
-          "amt20_yi": 22.1346
+          "amt20_yi": 22.1346,
+          "listed_days": 1521,
+          "sc_l47": 86.059998,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 10,
         "notices_7d": [],
         "zsxq_tags": [],
@@ -3274,8 +3606,13 @@
           "non_dead": 1,
           "t2_dual_t4": 15.1,
           "sw2_pct_r20": 0.0081,
-          "amt20_yi": 14.9402
+          "amt20_yi": 14.9402,
+          "listed_days": 3791,
+          "sc_l47": 85.489998,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 11,
         "notices_7d": [],
         "zsxq_tags": [],
@@ -3348,8 +3685,13 @@
           "non_dead": 1,
           "t2_dual_t4": 37.18,
           "sw2_pct_r20": 0.2339,
-          "amt20_yi": 3.4036
+          "amt20_yi": 3.4036,
+          "listed_days": 1483,
+          "sc_l47": 85.459999,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 12,
         "notices_7d": [
           {
@@ -3428,8 +3770,13 @@
           "non_dead": 1,
           "t2_dual_t4": 29.71,
           "sw2_pct_r20": 0.129,
-          "amt20_yi": 22.779
+          "amt20_yi": 22.779,
+          "listed_days": 6215,
+          "sc_l47": 84.599998,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 13,
         "notices_7d": [
           {
@@ -3508,15 +3855,15 @@
           "non_dead": 1,
           "t2_dual_t4": 10.69,
           "sw2_pct_r20": 0.5565,
-          "amt20_yi": 2.7508
+          "amt20_yi": 2.7508,
+          "listed_days": 4456,
+          "sc_l47": 84.400002,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 14,
         "notices_7d": [
-          {
-            "date": "2026-12-09",
-            "type": "股权转让",
-            "title": "新集能源:新集能源关于控股股东国有股份无偿划转的进展公告"
-          },
           {
             "date": "2026-12-08",
             "type": "股东大会资料",
@@ -3593,8 +3940,13 @@
           "non_dead": 1,
           "t2_dual_t4": 37.18,
           "sw2_pct_r20": 0.0645,
-          "amt20_yi": 3.5821
+          "amt20_yi": 3.5821,
+          "listed_days": 844,
+          "sc_l47": 84.309998,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 15,
         "notices_7d": [
           {
@@ -3678,8 +4030,13 @@
           "non_dead": 1,
           "t2_dual_t4": 28.84,
           "sw2_pct_r20": 0.8629,
-          "amt20_yi": 5.8856
+          "amt20_yi": 5.8856,
+          "listed_days": 1125,
+          "sc_l47": 83.169998,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 16,
         "zsxq_primary_sub": "SUB_HUMANOID_ROBOT",
         "zsxq_primary_name": "人形机器人与减速器",
@@ -3750,8 +4107,13 @@
           "non_dead": 1,
           "t2_dual_t4": 37.18,
           "sw2_pct_r20": 0.1613,
-          "amt20_yi": 4.2614
+          "amt20_yi": 4.2614,
+          "listed_days": 2829,
+          "sc_l47": 82.599998,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 17,
         "zsxq_primary_sub": "SUB_COMMERCIAL_SPACE",
         "zsxq_primary_name": "商业航天与卫星互联网",
@@ -3822,8 +4184,13 @@
           "non_dead": 1,
           "t2_dual_t4": 47.75,
           "sw2_pct_r20": 0.0323,
-          "amt20_yi": 15.2774
+          "amt20_yi": 15.2774,
+          "listed_days": 1039,
+          "sc_l47": 82.339996,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 18,
         "zsxq_primary_sub": "SUB_AI_AGENT_SAAS",
         "zsxq_primary_name": "AI大模型与软件应用",
@@ -3894,8 +4261,13 @@
           "non_dead": 1,
           "t2_dual_t4": 20.85,
           "sw2_pct_r20": 0.25,
-          "amt20_yi": 6.1978
+          "amt20_yi": 6.1978,
+          "listed_days": 3651,
+          "sc_l47": 81.949997,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 19,
         "zsxq_primary_sub": "SUB_INNOVATIVE_PHARMA",
         "zsxq_primary_name": "创新药与ADC/GLP1",
@@ -3966,8 +4338,13 @@
           "non_dead": 1,
           "t2_dual_t4": 37.18,
           "sw2_pct_r20": 0.1935,
-          "amt20_yi": 4.5781
+          "amt20_yi": 4.5781,
+          "listed_days": 1340,
+          "sc_l47": 81.809998,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 20,
         "zsxq_primary_sub": "SUB_COMMERCIAL_SPACE",
         "zsxq_primary_name": "商业航天与卫星互联网",
@@ -4003,96 +4380,6 @@
     ],
     "POL": [
       {
-        "ticker": "688257.SH",
-        "code": "688257",
-        "name": "新锐股份",
-        "sw1": "机械设备",
-        "sw2": "通用设备",
-        "strat": "POL",
-        "branch": "POL",
-        "strategy_cn": "政策底部反转 (POL)",
-        "score": 97.129997,
-        "sc_base": 97.129997,
-        "bonus": 0.0,
-        "res_cnt": 1,
-        "thr": 95.0,
-        "excess": 2.13,
-        "passed": true,
-        "hold_days": 15,
-        "tie_ortho": -0.151298,
-        "close_raw": 29.78,
-        "r20_pct": -7.52,
-        "amt_yi": 4.91,
-        "sweet_lo_pct": -2.0,
-        "sweet_hi_pct": 4.5,
-        "sweet_lo": 29.18,
-        "sweet_hi": 31.12,
-        "ban_cap_pct": 4.5,
-        "ban_px": 31.12,
-        "m1_blocked": false,
-        "amp20": 0.083204,
-        "beta_20d": 5.0,
-        "non_dead": 1,
-        "a1c_flag": 1,
-        "best_comp_rk": null,
-        "tier": 3,
-        "w5b_unlocked": false,
-        "w5c_rescued": false,
-        "w2c_pen": 0.0,
-        "w4a_adj": 0.0,
-        "fine_sub_buw": 0.3399,
-        "b2_bad": false,
-        "breakdown": {
-          "sc_b1": 97.129997,
-          "w5c_delta": 0.0,
-          "w2c_pen": 0.0,
-          "w4a_adj": 0.0,
-          "fine_sub_buw": 0.3399,
-          "b2_bad": false,
-          "w5b_unlocked": false,
-          "pm1_cnt": 0,
-          "is_overseas": false,
-          "row_sw2_t4": 27.71,
-          "mkt_has_strong_t4": false,
-          "m1_blocked": false,
-          "amp20": 0.083204,
-          "beta_20d": 5.0,
-          "non_dead": 1,
-          "t2_dual_t4": 27.71,
-          "sw2_pct_r20": 0.4435,
-          "amt20_yi": 5.2404
-        },
-        "rank": 1,
-        "notices_7d": [
-          {
-            "date": "2026-12-03",
-            "type": "回购进展情况",
-            "title": "新锐股份:新锐股份关于以集中竞价交易方式回购公司股份的进展公告"
-          },
-          {
-            "date": "2026-12-03",
-            "type": "回购进展情况",
-            "title": "新锐股份:新锐股份关于新增回购专用证券账户的公告"
-          },
-          {
-            "date": "2026-12-01",
-            "type": "借贷",
-            "title": "新锐股份:新锐股份关于取得金融机构股票回购专项贷款承诺函的公告"
-          }
-        ],
-        "zsxq_tags": [],
-        "zsxq_primary_sub": "SUB_RAREEARTH_MINOR_METAL",
-        "zsxq_primary_name": "稀土与战略小金属",
-        "zsxq_primary_share": 0.694,
-        "zsxq_fam_id": "SUB_RAREEARTH_MINOR_METAL",
-        "zsxq_fam_name": "稀土与战略小金属",
-        "zsxq_lead_pos_cnt": 31,
-        "zsxq_lead_pos_share": 0.62,
-        "zsxq_sub_branch_note": "稀土与战略小金属[正统度62%]: 稀土与战略小金属 100%",
-        "zsxq_secondary_subs": "SUB_PCB_CCL:PCB与覆铜板(46)|SUB_AI_CHIP_COMPUTE:AI芯片与国产算力(16)|SUB_CONSUMER_ELEC_APPLE:消费电子与果链/AI终端(12)|SUB_RAIL_MACHINERY:工程机械与轨道交通(5)",
-        "zsxq_us_cid": 8
-      },
-      {
         "ticker": "688795.SH",
         "code": "688795",
         "name": "摩尔线程",
@@ -4150,9 +4437,41 @@
           "non_dead": 1,
           "t2_dual_t4": 27.08,
           "sw2_pct_r20": 0.8629,
-          "amt20_yi": 26.3029
+          "amt20_yi": 26.3029,
+          "listed_days": 244,
+          "sc_l47": 96.650002,
+          "l48_delta": 0.0,
+          "l48_detail": {
+            "zsxq_gap": 0,
+            "zsxq_cnt30": 137,
+            "zsxq_enabled": true,
+            "brok_gap": 1,
+            "brok90": 2,
+            "orgs": 2,
+            "lhb_inst60": 0,
+            "fc_full": 1428.0,
+            "pm_nh": 1.0,
+            "hn_chg": 14.78,
+            "hn_raw_chg": 14.78,
+            "vetoed": false
+          }
         },
-        "rank": 2,
+        "l48_delta": 0.0,
+        "l48_detail": {
+          "zsxq_gap": 0,
+          "zsxq_cnt30": 137,
+          "zsxq_enabled": true,
+          "brok_gap": 1,
+          "brok90": 2,
+          "orgs": 2,
+          "lhb_inst60": 0,
+          "fc_full": 1428.0,
+          "pm_nh": 1.0,
+          "hn_chg": 14.78,
+          "hn_raw_chg": 14.78,
+          "vetoed": false
+        },
+        "rank": 1,
         "notices_7d": [
           {
             "date": "2026-12-07",
@@ -4176,6 +4495,128 @@
         "zsxq_sub_branch_note": "AI芯片与国产算力[正统度38%]: AI芯片与国产算力 100%",
         "zsxq_secondary_subs": "SUB_AI_AGENT_SAAS:AI大模型与软件应用(63)|SUB_HUAWEI_ECO:华为产业链与鸿蒙生态(27)|SUB_HUMANOID_ROBOT:人形机器人与减速器(26)|SUB_MEMORY_CHIP:存储芯片(17)",
         "zsxq_us_cid": 1
+      },
+      {
+        "ticker": "688257.SH",
+        "code": "688257",
+        "name": "新锐股份",
+        "sw1": "机械设备",
+        "sw2": "通用设备",
+        "strat": "POL",
+        "branch": "POL",
+        "strategy_cn": "政策底部反转 (POL)",
+        "score": 95.01,
+        "sc_base": 97.129997,
+        "bonus": 0.0,
+        "res_cnt": 1,
+        "thr": 95.0,
+        "excess": 0.01,
+        "passed": true,
+        "hold_days": 15,
+        "tie_ortho": -0.151298,
+        "close_raw": 29.78,
+        "r20_pct": -7.52,
+        "amt_yi": 4.91,
+        "sweet_lo_pct": -2.0,
+        "sweet_hi_pct": 4.5,
+        "sweet_lo": 29.18,
+        "sweet_hi": 31.12,
+        "ban_cap_pct": 4.5,
+        "ban_px": 31.12,
+        "m1_blocked": false,
+        "amp20": 0.083204,
+        "beta_20d": 5.0,
+        "non_dead": 1,
+        "a1c_flag": 1,
+        "best_comp_rk": null,
+        "tier": 3,
+        "w5b_unlocked": false,
+        "w5c_rescued": false,
+        "w2c_pen": 0.0,
+        "w4a_adj": 0.0,
+        "fine_sub_buw": 0.3399,
+        "b2_bad": false,
+        "breakdown": {
+          "sc_b1": 97.129997,
+          "w5c_delta": 0.0,
+          "w2c_pen": 0.0,
+          "w4a_adj": 0.0,
+          "fine_sub_buw": 0.3399,
+          "b2_bad": false,
+          "w5b_unlocked": false,
+          "pm1_cnt": 0,
+          "is_overseas": false,
+          "row_sw2_t4": 27.71,
+          "mkt_has_strong_t4": false,
+          "m1_blocked": false,
+          "amp20": 0.083204,
+          "beta_20d": 5.0,
+          "non_dead": 1,
+          "t2_dual_t4": 27.71,
+          "sw2_pct_r20": 0.4435,
+          "amt20_yi": 5.2404,
+          "listed_days": 1242,
+          "sc_l47": 97.129997,
+          "l48_delta": -2.12,
+          "l48_detail": {
+            "zsxq_gap": 20,
+            "zsxq_cnt30": 2,
+            "zsxq_enabled": true,
+            "brok_gap": 36,
+            "brok90": 3,
+            "orgs": 2,
+            "lhb_inst60": 0,
+            "fc_full": 555.0,
+            "pm_nh": 0.0,
+            "hn_chg": -8.03,
+            "hn_raw_chg": -8.03,
+            "vetoed": false
+          }
+        },
+        "l48_delta": -2.12,
+        "l48_detail": {
+          "zsxq_gap": 20,
+          "zsxq_cnt30": 2,
+          "zsxq_enabled": true,
+          "brok_gap": 36,
+          "brok90": 3,
+          "orgs": 2,
+          "lhb_inst60": 0,
+          "fc_full": 555.0,
+          "pm_nh": 0.0,
+          "hn_chg": -8.03,
+          "hn_raw_chg": -8.03,
+          "vetoed": false
+        },
+        "rank": 2,
+        "notices_7d": [
+          {
+            "date": "2026-12-03",
+            "type": "回购进展情况",
+            "title": "新锐股份:新锐股份关于以集中竞价交易方式回购公司股份的进展公告"
+          },
+          {
+            "date": "2026-12-03",
+            "type": "回购进展情况",
+            "title": "新锐股份:新锐股份关于新增回购专用证券账户的公告"
+          },
+          {
+            "date": "2026-12-01",
+            "type": "借贷",
+            "title": "新锐股份:新锐股份关于取得金融机构股票回购专项贷款承诺函的公告"
+          }
+        ],
+        "zsxq_tags": [],
+        "zsxq_primary_sub": "SUB_RAREEARTH_MINOR_METAL",
+        "zsxq_primary_name": "稀土与战略小金属",
+        "zsxq_primary_share": 0.694,
+        "zsxq_fam_id": "SUB_RAREEARTH_MINOR_METAL",
+        "zsxq_fam_name": "稀土与战略小金属",
+        "zsxq_lead_pos_cnt": 31,
+        "zsxq_lead_pos_share": 0.62,
+        "zsxq_sub_branch_note": "稀土与战略小金属[正统度62%]: 稀土与战略小金属 100%",
+        "zsxq_secondary_subs": "SUB_PCB_CCL:PCB与覆铜板(46)|SUB_AI_CHIP_COMPUTE:AI芯片与国产算力(16)|SUB_CONSUMER_ELEC_APPLE:消费电子与果链/AI终端(12)|SUB_RAIL_MACHINERY:工程机械与轨道交通(5)",
+        "zsxq_us_cid": 8
       },
       {
         "ticker": "300855.SZ",
@@ -4235,8 +4676,13 @@
           "non_dead": 1,
           "t2_dual_t4": 19.23,
           "sw2_pct_r20": 0.4274,
-          "amt20_yi": 1.9143
+          "amt20_yi": 1.9143,
+          "listed_days": 1547,
+          "sc_l47": 92.269997,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 3,
         "notices_7d": [],
         "zsxq_tags": [],
@@ -4309,70 +4755,15 @@
           "non_dead": 1,
           "t2_dual_t4": 43.71,
           "sw2_pct_r20": 0.2823,
-          "amt20_yi": 4.5811
+          "amt20_yi": 4.5811,
+          "listed_days": 884,
+          "sc_l47": 92.019997,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 4,
         "notices_7d": [
-          {
-            "date": "2026-12-08",
-            "type": "其他增发事项公告",
-            "title": "日联科技:日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金报告书(申报稿)(修订稿)摘要"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "专项说明/独立意见",
-            "title": "日联科技:独立董事专门会议关于公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金相关事项的审核意见"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "其他",
-            "title": "日联科技:国泰海通证券股份有限公司关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金之独立财务顾问报告"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "其他",
-            "title": "日联科技:国泰海通证券股份有限公司关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金申请的审核问询函回复之核查意见"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "法律意见书",
-            "title": "日联科技:国浩律师(南京)事务所关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金之补充法律意见书(六)"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "保荐/核查意见",
-            "title": "日联科技:国泰海通证券股份有限公司关于日联科技集团股份有限公司本次调整交易方案不构成重大调整的核查意见"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "其他",
-            "title": "日联科技:关于发行股份、可转换公司债券及支付现金购买资产并募集配套资金报告书(申报稿)修订说明的公告"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "其他",
-            "title": "日联科技:日联科技集团股份有限公司关于发行股份、可转换公司债券及支付现金购买资产并募集配套资金申请的审核问询函回复(修订稿)"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "其他",
-            "title": "日联科技:关于本次交易方案调整不构成重大调整的公告"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "法律意见书",
-            "title": "日联科技:国浩律师(南京)事务所关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金之补充法律意见书(七)"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "董事会决议公告",
-            "title": "日联科技:第四届董事会第二十七次会议决议公告"
-          },
-          {
-            "date": "2026-12-08",
-            "type": "其他增发事项公告",
-            "title": "日联科技:日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金报告书(申报稿)(修订稿)"
-          },
           {
             "date": "2026-12-08",
             "type": "科创板并购重组问询与回复",
@@ -4397,6 +4788,66 @@
             "date": "2026-12-08",
             "type": "科创板并购重组问询与回复",
             "title": "6-1日联科技关于发行股份、可转换公司债券及支付现金购买资产并募集配套资金申请的审核问询函回复(修订稿)(日联科技集团股份有限公司)"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他",
+            "title": "日联科技:国泰海通证券股份有限公司关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金申请的审核问询函回复之核查意见"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "专项说明/独立意见",
+            "title": "日联科技:独立董事专门会议关于公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金相关事项的审核意见"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "保荐/核查意见",
+            "title": "日联科技:国泰海通证券股份有限公司关于日联科技集团股份有限公司本次调整交易方案不构成重大调整的核查意见"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他",
+            "title": "日联科技:日联科技集团股份有限公司关于发行股份、可转换公司债券及支付现金购买资产并募集配套资金申请的审核问询函回复(修订稿)"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他",
+            "title": "日联科技:关于发行股份、可转换公司债券及支付现金购买资产并募集配套资金报告书(申报稿)修订说明的公告"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他",
+            "title": "日联科技:关于本次交易方案调整不构成重大调整的公告"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他增发事项公告",
+            "title": "日联科技:日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金报告书(申报稿)(修订稿)摘要"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "法律意见书",
+            "title": "日联科技:国浩律师(南京)事务所关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金之补充法律意见书(七)"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "董事会决议公告",
+            "title": "日联科技:第四届董事会第二十七次会议决议公告"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他",
+            "title": "日联科技:国泰海通证券股份有限公司关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金之独立财务顾问报告"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "其他增发事项公告",
+            "title": "日联科技:日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金报告书(申报稿)(修订稿)"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "法律意见书",
+            "title": "日联科技:国浩律师(南京)事务所关于日联科技集团股份有限公司发行股份、可转换公司债券及支付现金购买资产并募集配套资金之补充法律意见书(六)"
           },
           {
             "date": "2026-12-01",
@@ -4474,8 +4925,13 @@
           "non_dead": 1,
           "t2_dual_t4": 52.21,
           "sw2_pct_r20": 0.879,
-          "amt20_yi": 3.016
+          "amt20_yi": 3.016,
+          "listed_days": 2040,
+          "sc_l47": 89.529999,
+          "l48_delta": 0.0
         },
+        "l48_delta": 0.0,
+        "l48_detail": {},
         "rank": 5,
         "notices_7d": [
           {
@@ -4535,19 +4991,58 @@
     "us_reb_ok": false,
     "ov_day_cnt": 9
   },
-  "buwen_macro_overlay": [
-    {
-      "code": "688257",
-      "name": "新锐股份",
-      "buwen_macro_delta": 0.0,
-      "buwen_reason": "宏观中性(机械设备/金属制品 | ZSXQ:稀土与战略小金属[正统度62%]: 稀土与战略小金属 100% 50/72)",
-      "zsxq_collision_flag": ""
+  "l48_summary": {
+    "as_of": "2026-12-08",
+    "n_in_passed": 2,
+    "n_adjusted": 1,
+    "n_zsxq_silenced": 1,
+    "n_bt_dropped": 0,
+    "n_hn_vetoed": 0,
+    "vetoed": [],
+    "zsxq_meta": {
+      "status": "OK",
+      "max_eod": "2026-12-08",
+      "lag_days": 0,
+      "enabled": true,
+      "critical": false
     },
+    "brok_meta": {
+      "status": "OK",
+      "max_date": "2026-12-08",
+      "delta_max_date": "2026-12-08",
+      "lag_days": 0,
+      "critical": false
+    },
+    "lhb_meta": {
+      "status": "OK",
+      "max_date": "2026-12-08",
+      "lhb_hist_max": "2026-11-17",
+      "sfc_max": "2026-12-08",
+      "critical": false
+    },
+    "hn_meta": {
+      "status": "OK",
+      "max_avail": "2026-12-08",
+      "max_end_date": "2026-12-08",
+      "lag_days": 0,
+      "critical": false
+    },
+    "fh_rd": "2026-06-30",
+    "pm_rd": "2026-09-30"
+  },
+  "buwen_macro_overlay": [
     {
       "code": "688795",
       "name": "摩尔线程",
       "buwen_macro_delta": 0.0,
       "buwen_reason": "宏观中性(国内链/国内链_芯片设计 | ZSXQ:AI芯片与国产算力[正统度38%]: AI芯片与国产算力 100% 149/188)",
+      "zsxq_collision_flag": ""
+    },
+    {
+      "code": "688257",
+      "name": "新锐股份",
+      "buwen_macro_delta": 0.0,
+      "buwen_reason": "宏观中性(机械设备/金属制品 | ZSXQ:稀土与战略小金属[正统度62%]: 稀土与战略小金属 100% 50/72)",
       "zsxq_collision_flag": ""
     },
     {
@@ -35724,7 +36219,7 @@
       "沃格光电",
       "永安行",
       "来伊份",
-      "国晟科技",
+      "ST国晟",
       "威龙股份",
       "科博达",
       "新日股份",
@@ -36588,17 +37083,17 @@
     "priority_tier": "CORE",
     "active_hold": null,
     "new_buy_candidate": {
-      "code": "688257",
-      "ticker": "688257.SH",
-      "name": "新锐股份",
+      "code": "688795",
+      "ticker": "688795.SH",
+      "name": "摩尔线程",
       "strat": "POL",
       "strategy_cn": "政策底部反转 (POL)",
-      "score": 97.129997,
+      "score": 96.650002,
       "thr": 95.0,
-      "prev_close": 29.78
+      "prev_close": 308.44
     },
     "hard_risk_alert": false,
     "must_sell_today": false,
-    "one_line_summary": "长线新买点 688257 新锐股份（政策底部反转 (POL) 分数 97.129997）"
+    "one_line_summary": "长线新买点 688795 摩尔线程（政策底部反转 (POL) 分数 96.650002）"
   }
 }

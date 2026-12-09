@@ -13,7 +13,10 @@
 """
 import warnings; warnings.filterwarnings('ignore')
 import json, time, os, sys, argparse, resource
-import pandas as pd, yfinance as yf
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime
+from zoneinfo import ZoneInfo
+import pandas as pd, requests, yfinance as yf
 try:
     _soft, _hard = resource.getrlimit(resource.RLIMIT_NOFILE)
     if _soft < 4096:
@@ -96,6 +99,73 @@ def pull(batch, tag, start, force_full=False):
     if len(batch)>=10 and all(t in failed for t in batch):
         print(f'\n⛔⛔ [{tag}] 整批{len(batch)}只全部失败, 判为系统性故障, 熔断退出。',flush=True); sys.exit(3)
 
+def _repair_yahoo_null_close_batch(tickers_all):
+    """兜底修复 Yahoo 1d 偶发 close=null(open/high/low/vol 在但 close 缺): 严格三校验后用 v8 meta.regularMarketPrice 回填。"""
+    et = ZoneInfo('America/New_York')
+    last_dates = {}
+    for t in tickers_all:
+        fp = os.path.join(PR, f'{t}.parquet')
+        if not os.path.exists(fp): continue
+        o = pd.read_parquet(fp, columns=['close'])
+        ov = o[o['close'].notna()]
+        if len(ov): last_dates[t] = pd.Timestamp(ov.index.max()).tz_localize(None).normalize()
+    if not last_dates: return 0
+    target_d = max(last_dates.values())
+    target_str = target_d.strftime('%Y-%m-%d')
+    # 仅对落后 target_d 不超 7 天(排除长期退市/停牌)的标的尝试兜底
+    cands = [t for t, d in last_dates.items() if (target_d - d).days in range(1, 8)]
+    if not cands or len(cands) > len(last_dates) * 0.99:
+        pass
+    if not cands: return 0
+    sess = requests.Session()
+    sess.headers.update({'User-Agent': 'Mozilla/5.0'})
+    def _fix_one(t):
+        url = f'https://query1.finance.yahoo.com/v8/finance/chart/{t}?range=5d&interval=1d&events=div,splits'
+        try:
+            j = sess.get(url, timeout=8).json()['chart']['result'][0]
+            m = j.get('meta', {})
+            rmt_ts, rmp = m.get('regularMarketTime'), m.get('regularMarketPrice')
+            if not rmt_ts or not rmp or float(rmp) <= 0: return None
+            rmt = datetime.fromtimestamp(rmt_ts, tz=et)
+            # 校验1: regularMarketTime 日期 == target_d 且已到收盘(>=15:59 ET)
+            if rmt.strftime('%Y-%m-%d') != target_str or (rmt.hour, rmt.minute) < (15, 59): return None
+            # 校验3: 当日无分红/拆股除权事件(保证 adj_close == close)
+            ev = j.get('events') or {}
+            for ek in ('dividends', 'splits'):
+                for item in (ev.get(ek) or {}).values():
+                    dts = item.get('date')
+                    if dts and datetime.fromtimestamp(dts, tz=et).strftime('%Y-%m-%d') == target_str:
+                        return None
+            # 取当日 OHLCV(bar 缺则用 meta 兜底)
+            q = (j.get('indicators', {}).get('quote') or [{}])[0]
+            ts_list = j.get('timestamp') or []
+            idx = next((i for i in range(len(ts_list)-1, -1, -1) if datetime.fromtimestamp(ts_list[i], tz=et).strftime('%Y-%m-%d') == target_str), None)
+            o_v = (q.get('open')[idx] if idx is not None and q.get('open') else None) or float(rmp)
+            h_v = (q.get('high')[idx] if idx is not None and q.get('high') else None) or m.get('regularMarketDayHigh') or float(rmp)
+            l_v = (q.get('low')[idx] if idx is not None and q.get('low') else None) or m.get('regularMarketDayLow') or float(rmp)
+            v_v = (q.get('volume')[idx] if idx is not None and q.get('volume') else None) or m.get('regularMarketVolume') or 0
+            rmp = float(rmp)
+            # 校验2: low <= regularMarketPrice <= high (0.2% 容差防微小数位漂移)
+            if float(l_v) > 0 and float(h_v) > 0 and not (float(l_v) * 0.998 <= rmp <= float(h_v) * 1.002):
+                return None
+            return (t, float(o_v), float(h_v), float(l_v), rmp, rmp, float(v_v))
+        except Exception:
+            return None
+    repaired = 0
+    with ThreadPoolExecutor(max_workers=12) as ex:
+        for res in ex.map(_fix_one, cands):
+            if not res: continue
+            t, o_v, h_v, l_v, c_v, ac_v, v_v = res
+            fp = os.path.join(PR, f'{t}.parquet')
+            old = pd.read_parquet(fp)
+            ts_idx = pd.Timestamp(target_str, tz=old.index.tz) if old.index.tz is not None else pd.Timestamp(target_str)
+            row = pd.DataFrame({'open':[o_v],'high':[h_v],'low':[l_v],'close':[c_v],'adj_close':[ac_v],'volume':[v_v]}, index=pd.DatetimeIndex([ts_idx], name='date'))
+            merged = pd.concat([old, row]); merged = merged[~merged.index.duplicated(keep='last')].sort_index()
+            merged.to_parquet(fp); repaired += 1
+    if repaired:
+        print(f'  [v8_null_close_repair] target={target_str} 候选{len(cands)}只 成功三校验回填{repaired}只', flush=True)
+    return repaired
+
 if args.incremental:
     # 按每只末日分组, 同末日的一批拉
     groups={}
@@ -136,6 +206,7 @@ if args.incremental:
         lost=[t for t in todo if t in failed]
         if lost:
             print(f'⛔⛔ 其中 {len(lost)} 只全量重拉失败, 本轮既未增量也未全量, 数据停在昨天: {lost}',flush=True)
+    rows_added += _repair_yahoo_null_close_batch(tk)
     print(f'DONE 增量: 处理{done_n}只 新增{rows_added}行 除权转全量{n_exdiv}只 失败{len(failed)} 用时{(time.time()-t0)/60:.1f}分',flush=True)
 else:
     print(f'全量模式: {len(tk)}只 {args.start}至{END}',flush=True)

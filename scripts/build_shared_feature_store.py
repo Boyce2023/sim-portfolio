@@ -127,6 +127,7 @@ OUTPUT_COLUMNS = [
     "margin_elig", "rzye_yi", "rzmre_yi", "rzjme_yi", "rz_amt_share",
     "reg_risk_10d", "reg_letter_10d", "halt_10d", "zdjk_active", "tox_90d",
     "fund_cnt", "fund_cnt_qoq", "fund_hold_pct_float", "top50_pm_cnt",
+    "fund_cnt_strict_pit", "top50_pm_curr_yr_cnt",
 ]
 
 ARROW_SCHEMA = pa.schema([
@@ -192,6 +193,8 @@ ARROW_SCHEMA = pa.schema([
     ("fund_cnt_qoq", pa.int32()),
     ("fund_hold_pct_float", pa.float32()),
     ("top50_pm_cnt", pa.int16()),
+    ("fund_cnt_strict_pit", pa.int32()),
+    ("top50_pm_curr_yr_cnt", pa.int16()),
 ])
 
 
@@ -791,6 +794,14 @@ def _attach_institutional_holdings_pit(df: pd.DataFrame) -> tuple[pd.DataFrame, 
             )
             for c6, g in fh.groupby("code6", sort=False)
         }
+        # Strict cross-quarter zero-reset map: per market-wide disclosure wave, unlisted codes strictly reset to 0
+        wave_dates = sorted(fh["avail"].unique())
+        wave_maps: dict[str, dict[str, int]] = {}
+        for wd, g_w in fh.groupby("avail", sort=False):
+            g_w2 = g_w.sort_values("report_date").drop_duplicates("code6", keep="last")
+            wave_maps[str(wd)] = dict(
+                zip(g_w2["code6"].astype(str), pd.to_numeric(g_w2["fund_cnt"], errors="coerce").fillna(0).astype(np.int32))
+            )
         del fh
 
         n = len(df)
@@ -826,16 +837,35 @@ def _attach_institutional_holdings_pit(df: pd.DataFrame) -> tuple[pd.DataFrame, 
         df["fund_cnt"] = fc_arr
         df["fund_cnt_qoq"] = fq_arr
         df["fund_hold_pct_float"] = fp_arr
+        # Attach strict zero-reset fund_cnt_strict_pit
+        w_arr = np.array(wave_dates, dtype=object)
+        day_to_wave: dict[str, str] = {}
+        for d in dates_sorted:
+            wi = int(np.searchsorted(w_arr, d, side="right")) - 1
+            if wi >= 0:
+                day_to_wave[d] = str(w_arr[wi])
+        fcs_arr = np.zeros(n, dtype=np.int32)
+        for i_row in range(n):
+            wk = day_to_wave.get(d_col[i_row])
+            if wk is not None:
+                fcs_arr[i_row] = wave_maps[wk].get(c_col[i_row], 0)
+        df["fund_cnt_strict_pit"] = fcs_arr
     else:
         df["fund_cnt"] = pd.array([pd.NA] * len(df), dtype="Int32")
         df["fund_cnt_qoq"] = pd.array([pd.NA] * len(df), dtype="Int32")
         df["fund_hold_pct_float"] = np.float32(np.nan)
+        df["fund_cnt_strict_pit"] = pd.array([pd.NA] * len(df), dtype="Int32")
 
-    # 2. Top-50 active equity PM count (strictly zero-lookahead: max(holding.pit_avail_date, fund_min_rank_end_date) <= date)
+    # 2. Top-50 active equity PM count (cumulative legacy top50_pm_cnt + strict prior-calendar-year top50_pm_curr_yr_cnt)
     if TOP50_HOLD_PARQ.exists() and TOP50_ROSTER_PARQ.exists():
-        ros = pd.read_parquet(TOP50_ROSTER_PARQ, columns=["fund_code", "rank_end_date"])
+        ros = pd.read_parquet(TOP50_ROSTER_PARQ, columns=["year", "fund_code", "rank_end_date"])
         ros["fund_code"] = ros["fund_code"].astype(str).str.zfill(6)
         ros["red"] = ros["rank_end_date"].astype(str).str[:10]
+        ros["year"] = pd.to_numeric(ros["year"], errors="coerce").astype("Int64")
+        roster_by_yr: dict[int, set[str]] = {
+            int(yr): set(g["fund_code"].unique())
+            for yr, g in ros.dropna(subset=["year"]).groupby("year")
+        }
         # Strictly available starting the day AFTER rank_end_date (or >= next day)
         fund_unlock = (
             ros.groupby("fund_code")["red"].min()
@@ -892,8 +922,42 @@ def _attach_institutional_holdings_pit(df: pd.DataFrame) -> tuple[pd.DataFrame, 
             if ms_k is not None:
                 pm_cnt_arr[i_row] = ms_counts[ms_k].get(c_col[i_row], 0)
         df["top50_pm_cnt"] = pm_cnt_arr
+
+        # 2b. Strict prior-calendar-year Top-50 only (year == int(date[:4]) - 1, reset cleanly every quarter wave)
+        pm_wave_dates = sorted(pm["avail"].unique())
+        pm_w_arr = np.array(pm_wave_dates, dtype=object)
+        # Precompute per (roster_year, pm_wave) exact counts using only funds in roster_year & latest market-wide rep <= wave
+        yr_wave_counts: dict[tuple[int, str], dict[str, int]] = {}
+        day_yr_wave: dict[str, tuple[int, str]] = {}
+        needed_pairs: set[tuple[int, str]] = set()
+        for d in dates_sorted:
+            wi = int(np.searchsorted(pm_w_arr, d, side="right")) - 1
+            if wi >= 0:
+                pair = (int(d[:4]) - 1, str(pm_w_arr[wi]))
+                day_yr_wave[d] = pair
+                needed_pairs.add(pair)
+        for ry, pw in sorted(needed_pairs):
+            fset = roster_by_yr.get(ry)
+            if not fset:
+                yr_wave_counts[(ry, pw)] = {}
+                continue
+            sub_m = pm_f_av[(pm_f_av["fund_code"].isin(fset)) & (pm_f_av["avail"] <= pw)]
+            if sub_m.empty:
+                yr_wave_counts[(ry, pw)] = {}
+                continue
+            latest_rep = str(sub_m["rep"].max())
+            sub_h = pm[(pm["fund_code"].isin(fset)) & (pm["rep"] == latest_rep) & (pm["avail"] <= pw)]
+            cnt_s = sub_h.groupby("code6")["fund_code"].nunique()
+            yr_wave_counts[(ry, pw)] = {str(k): int(v) for k, v in cnt_s.items()}
+        pm_cy_arr = np.zeros(len(df), dtype=np.int16)
+        for i_row in range(len(df)):
+            pk = day_yr_wave.get(d_col[i_row])
+            if pk is not None:
+                pm_cy_arr[i_row] = yr_wave_counts[pk].get(c_col[i_row], 0)
+        df["top50_pm_curr_yr_cnt"] = pm_cy_arr
     else:
         df["top50_pm_cnt"] = pd.array([pd.NA] * len(df), dtype="Int16")
+        df["top50_pm_curr_yr_cnt"] = pd.array([pd.NA] * len(df), dtype="Int16")
     return df, src_max
 
 

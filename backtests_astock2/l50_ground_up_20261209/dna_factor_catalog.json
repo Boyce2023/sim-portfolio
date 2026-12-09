@@ -1,0 +1,403 @@
+{
+  "metadata": {
+    "title": "L5.0 Clean-Slate DNA Factor & Paradigm Catalog",
+    "generated_date": "2026-12-09",
+    "scope": [
+      "sim-portfolio/backtests_astock2/",
+      "sim-portfolio/backtests_astock/"
+    ],
+    "policy_constraints": {
+      "zero_yfinance": true,
+      "zero_financial_valuation_parameters": true,
+      "zero_fund_cnt_qoq": true,
+      "zero_assumed_l48_baseline": true
+    }
+  },
+  "archetypes": [
+    {
+      "id": "A1",
+      "name": "20cm Limit-Up + Inst LHB",
+      "mechanism": "Buy non-ST 20cm ZT at T+1 09:25 (no open-gap cap, no turnover cap) when post-close LHB single-table Inst net buy >= 0.8e8 and no regulatory monitoring; causal ON/OFF equity switch.",
+      "horizon": "D3 or D4 close",
+      "best_regime": "Institutional trend-surge (ChiNext 300/301 dominates STAR 688)",
+      "verified_edge": "Oct-Dec D4 14t 78.6% WR +6.83% mean PF 6.46 1-slot 1.974x (0% MDD); Jul-Dec switched D3 69.2% WR +3.54% EW 2.566x; Full 2026 D3 unswitched 168t 56.5% WR EW 5.659x",
+      "conflicts_with": ["L4.7/L4.8 LHB & open-gap caps", "A2"],
+      "source": "backtests_astock/rd_native_monster_archetypes_20261203/NATIVE_MONSTER_ARCHETYPES_REPORT.md"
+    },
+    {
+      "id": "A2",
+      "name": "20cm First-Board Deep Open V1.1",
+      "mechanism": "Buy 20cm 1st-board gapping [-7%,-3%] (<-8% veto -10) at 09:25 when mkt10_zt > 55/+70, rfm <= 20e8, zt60d >= 2, inst_net > 0 (disabled if mkt10_zt < 50), no F08 20cm yizi siphon, no F05 fake seal >=10%, no F09 Monday; 4-branch TP tree +0.30% pierce buffer + inst_dt tightening.",
+      "horizon": "1-3d",
+      "best_regime": "Active 10cm spillover without 20cm yizi siphon",
+      "verified_edge": "A>=76 285t 5Y 349.78x 54.39% WR MDD 35.91% Ex5 74.86x OOS 13.10x (107t 56.07% WR) 2026 3.91x; S>=82 199t 5Y 468.29x MDD 26.70%; rd036 Cold50+blend S80 WF 146.36x (80bps 74.24x Sharpe 2.413)",
+      "conflicts_with": ["A1", "A3", "A7"],
+      "source": "backtests_astock2/rd022_20cm_strategy_suite_20261124/v11_unified_redteam_attack/v11_self_attack_and_architecture_report.md; rd036_highorder_3way_4way_20261126/part3_redteam_final/rd036_redteam_audit.json"
+    },
+    {
+      "id": "A3",
+      "name": "Market-Wide Tape Burst Basket (T0_TAPE / M3_PureTape)",
+      "mechanism": "Triggers next day after systemic tape reversal burst (17 T0_TAPE waves). Top-3 EW 20cm (amt20 >= 2e8) inside hard gate (dd60_pre <= -20%, gap_t1 < 6%, upper_shadow_t0 < 25%) ranked by T0 momentum (rel_sw2_ret_t0, r1_t0) and pre-washout (bias_ma5_pre, dd20_pre). Fails on non-burst policy bottom (Pol_11 +1.23%).",
+      "horizon": "5d (no stop) or preempted",
+      "best_regime": "Systemic selloff reversal bursts",
+      "verified_edge": "Strict LOWO M3_PureTape_M4Gate Top 3: +10.31% full, +12.04% OOS (76.5% WR, ExTop3 +5.30%); M4_PureTape_Integer Top 3 V23.0 +1.469x (43.91e8x -> 64.51e8x); 4x IM futures 2.084x/2.308x",
+      "conflicts_with": ["A7", "non-burst policy days"],
+      "source": "backtests_astock/v22_fangong_scorecard_20261201/reports/w3_redteam_final_audit.md; w1_factor_atlas.md; v22_jiushi_short_20261201/reports/step2_jiushi_v22_merge.md"
+    },
+    {
+      "id": "A4",
+      "name": "SZ10 Regulatory-Clean Solo 5-Board",
+      "mechanism": "SZ10 only (SH10 4/5B failed post-Oct 2026 SSE letters), >=5 consecutive boards, zero KPL monitoring/suspension/letters, open <= +5.5%, exit D4 close or 10d 95% abnormal line.",
+      "horizon": "~4d",
+      "best_regime": "Speculative high-board cycle tolerating 5B+",
+      "verified_edge": "Oct-Dec 2026 7t 100.0% WR +12.45% mean (0.60% slip +12.15%) EW 2.261x 1-slot 1.983x (0% MDD); open<=9.9% 8/8; Jul-Dec 85.7% WR",
+      "conflicts_with": ["L4.7", "A7", "A2", "A3"],
+      "source": "backtests_astock/rd_native_monster_archetypes_20261203/NATIVE_MONSTER_ARCHETYPES_REPORT.md"
+    },
+    {
+      "id": "A5",
+      "name": "10cm Multi-Board Relay Ecosystem (V22.0 / V25.0)",
+      "mechanism": "5-strategy 10cm relay (3to4, 1to2, high, 2to3, pry) with cross-board suppression (fb20_cln >= 2 cuts 1to2 -25 pts, 5-level traffic lights modulate 3to4), 1st true-yang exemption + 13:45 profit lock. Nonlinear card: deleting IS-negative rules crashed OOS 32x (15642.7x -> 483.6x).",
+      "horizon": "1-4d",
+      "best_regime": "Short-term board relay ecosystem",
+      "verified_edge": "Orig_V25_7Strat_20Orig (298 DOF): 5Y 3.89Bx, OOS 15642.7x (105t +6.92% vs +4.25% random MC p=0.00005), VAULT 2262.7x, 2026 92.1x, MDD 32.00%; ZeroML_All7_Hybrid OOS 4786.6x",
+      "conflicts_with": ["A6", "A7", "A9", "A10"],
+      "source": "backtests_astock/rd_v25_all7_human_factor_tribunal_20261203/ALL7_HUMAN_FACTOR_TRIBUNAL_REPORT.md; sim-portfolio/backtests_shared_ledger.md"
+    },
+    {
+      "id": "A6",
+      "name": "Zero-Fin Policy-Bottom Spring + 3-Layer Smart Money (V5.1_S1_NOFIN / POL)",
+      "mechanism": "Wait for breadth/index drawdown + policy/volume inflection (breadth<=15% + vol>=1.20x jumps 20d WR 41.09% -> 69.39%-72.55%). 4 zero-fin pillars: oversold pv_spring (0.45), 3-layer inst-lead minus retail-lag & broker (0.225), 3F tape mult (0.225), Top-50 PM count (0.10, never hard-veto PM=0).",
+      "horizon": "15-50d",
+      "best_regime": "Policy rescue & post-selloff rebound",
+      "verified_edge": "V51_S1_NOFIN 5Y 18t 66.7% WR +1150.1% (+1167.9% vs CSI300) MDD -24.3% PF 6.54, OOS 24-26 13t 69.2% WR +297.8% (11Y +1667.9%); L4.6 POL 13t 76.9% WR +15.99% PF 4.23; L4.7 POL 84.6% WR +18.70%",
+      "conflicts_with": ["A7", "A8", "dropping w03_clean collapses OOS to +27.3%"],
+      "source": "backtests_astock/inst_beta_v4_refinery/v5_single_slot_sniper/s1_single_slot_nofin/V51_S1_NOFIN_REPORT.md; research_track/wave4_broker_and_rotation/contrarian_ice_and_micro_tape_playbook.md; backtests_astock2/l46_youzi_crash_exit_and_pol_audit_20261204/report.md"
+    },
+    {
+      "id": "A7",
+      "name": "Top-Down 4-Tier Funnel + 4-State Regime (V5.1_S2_NOFIN / S2_4STATE)",
+      "mechanism": "Strict funnel Regime -> SW1 Top 3 -> SW2 Top 3 -> #1 (zero financials). 5 pure-tape pillars: chip lock (15%), clean K-line (15%), Top50 PM 1-6 (25%), US sector ETF 20d scissor (25%), 3-layer inst-lead minus retail-lag (20%). Regime adapts horizon; tmt20d < -8% flips pharma defense to tech offense (Tech OOS 20d +8.39%).",
+      "horizon": "5-40d adaptive",
+      "best_regime": "Rotating sector/mainline markets",
+      "verified_edge": "V51_S2_NOFIN 10Y 40t 57.5% WR +651.3% (80bps +515.1%) OOS 24-26 +158.2% (57.1% WR ex2 +5.8%) vs flat -16.1% OOS; S2_4STATE 10Y +217.2% MDD -19.6% OOS +59.9%",
+      "conflicts_with": ["A8", "A9", "flat cross-market ranking", "fixed branch clocks"],
+      "source": "backtests_astock/inst_beta_v4_refinery/v5_single_slot_sniper/s2_single_slot_nofin/V51_S2_NOFIN_REPORT.md; s2_subbeta_rotation/a2_w1b_regime_and_defense/s2_w1b_regime_defense_report.md"
+    },
+    {
+      "id": "A8",
+      "name": "Ultra-Sparse 15-DOF Rotation Core (Lite_S2_Rotation)",
+      "mechanism": "5 equal-weight +1 primitives (turn_20d_mean <= 5.0, brk180 >= 0.86, sw2_rk_el <= 15, rk_wave >= 0.75, + fund-breadth sweet indicator) + fixed 10d hold. Critic caveat: fund QoQ sawtooth & sw2_el tie-break reliance caused joint +-10% MC drop to 9.99x (VAULT 1.13x, 10% pass).",
+      "horizon": "Fixed 10d",
+      "best_regime": "Quiet-turnover breakout rotations",
+      "verified_edge": "5Y 43.71x (120bps 22.05x, Ex3 10.33x, MDD -45.06%, 76t, 6/6 yrs pos), VAULT 2.47x, PBO 0.114, N/DOF 5.07",
+      "conflicts_with": ["A5", "A9"],
+      "source": "backtests_astock2/v40_clean_sparse_rebuild_20261203/step_b_v40_core_fusion/report.md; critic_v40_forensic_audit/CRITIC_REPORT.md"
+    },
+    {
+      "id": "A9",
+      "name": "Multi-Branch Fixed-Clock Institutional Beta (L4.5 / L4.7 / L4.8)",
+      "mechanism": "5 branches (POL 15d, US 20d, SG 10d, PB 10d, ROT 8d), Top-1 at 09:25 [-2%, +4.5%], ThickTrail (hold>=4d, pk>=20%, 9% DD & <MA5), max 3d ZT extend. L4.8 corresponds to S5_BT5U_HNVETO (S5_BRANCH_ABCDE_C with p_hot=0 + PB hn_clean>=10.0 veto).",
+      "horizon": "8-20d (mean 10.4d)",
+      "best_regime": "Mixed institutional cycles",
+      "verified_edge": "L4.7 81t 5Y 720.72x (120bps 350.76x, Ex3 183.42x), 3Y 29.66x, OOS 1.5Y 7.14x (+610.5% vs CSI300), MDD -24.78%, Calmar 8.30, WR 77.8%; V1_SPLIT_3PURE 5Y 868.52x MDD -23.60% WR 79.0%; S5_BRANCH_ABCDE_C 5Y 1118.71x (EW 27.41x, VLT 6.24x)",
+      "conflicts_with": ["A1", "A4", "A5", "A10"],
+      "source": "backtests_astock2/l47_grand_synthesis_20261204/L4_7_STRATEGY_MANUAL.md; l47_us_chain_split_20261207/us_chain_split_results.csv; l47_attention_split_and_merged_20261209/stage2_merged_results.csv"
+    },
+    {
+      "id": "A10",
+      "name": "Midboard Wipeout Seesaw & LOO-PCA Residual Alpha",
+      "mechanism": "Two pure-tape engines: (a) 3-to-4 promo <=1 while CSI300 > 0 (le1_ro_5d) adds +3.0 to non-POL within 5d or GS_ONLY buys TOP50_INST 20d; (b) causal 120d 6-PC residual momentum (resid_sh60) rerank.",
+      "horizon": "8-20d",
+      "best_regime": "Institutional rotation after speculative wipeout",
+      "verified_edge": "B10_R6_LE1_REDONLY_5D_B3 5Y 952.61x (DEV 211.98x, OOS26 4.49x, VLT 7.50x); GS_ONLY 1.800x FULL / 1.495x OOS26; R5_RESID_SH60_RERANK 5Y 898.74x (3Y 30.84x, MDD -20.34%, Calmar 10.69)",
+      "conflicts_with": ["A4", "A5", "raw beta chasing"],
+      "source": "backtests_astock2/seesaw_b_end_joint_20261209/block1_l47_results.csv; block2_portfolio_results.csv; l47_missed_and_resid_alpha_20261207/resid_alpha_l47_results.csv"
+    }
+  ],
+  "falsified_archetypes": [
+    {"id": "rd033", "desc": "20cm 10%-19.9% non-ZT surge", "result": "C6 OOS Ex5 0.44x"},
+    {"id": "rd040_rd045", "desc": "abn_unlock blind chase (10d100%/30d200%)", "result": "0/20 & 0/83 pass redteam; OpenQual_G1_ThmUp ex_top5_nav 0.81x"},
+    {"id": "rd041", "desc": "Day0 first-board chase", "result": "1.03x"},
+    {"id": "rd042_rd045_jiushi", "desc": "BSE 30cm chase", "result": "ExTop3 -3.63%, Oct-Dec -10.73%"},
+    {"id": "rd043", "desc": "14:30 tail rush", "result": "168 WF all < 1.00x"},
+    {"id": "rd046", "desc": "Convertible bond T+0", "result": "0/96 WF"},
+    {"id": "rd047", "desc": "High-score main-theme swing", "result": "0/83 > 1x, 20d -6.81%"},
+    {"id": "rd_native_monster_fail", "desc": "SZ4B & SZ 2B1P on gap relaxation", "result": "0.58x-0.63x"},
+    {"id": "DF026", "desc": "4-board-broken tail low-buy", "result": "5Y 165t 21.8% WR -6.25%"}
+  ],
+  "factor_sign_flips": [
+    {
+      "family": "Turnover",
+      "factors": ["real_turn", "real_turn_20d", "turn_60d", "turn_20d", "to_gt_35pct"],
+      "baseline_sign": "Negative in CLEAN_DF (-0.1035 DEV / -0.1105 OOS10; real_turn_20d -0.0980/-0.1006); linear POL OOS24 IC -0.0953/-0.0690",
+      "flip_conditions": [
+        "F5A_95 DEV (21-25): +0.1821 / +0.1660, then flips Neg OOS26 (-0.1550 / -0.1381)",
+        "Inverted-U POLICY_BOTTOM 20d (mu_IS=0.65, q 0.20..0.90): turn_60d IC +0.0796, WR 28.2%->75.6%; turn_20d WR 25.6%->79.5%, ex +5.74%",
+        "20cm DeepOpen to>35%: OOS +1.99% / 4.328x, 2026 +4.94% 61.54% WR vs [8%,25%) -2.80%..-3.06%"
+      ],
+      "sources": ["flow_amtshare_turnover_l47_20261209/layer1_ic_summary.csv", "u_shape_audit_report.md", "rd022/part2_native_strategies/factor_scan_part2.csv"]
+    },
+    {
+      "family": "Amount Share & Free Float",
+      "factors": ["stk_amt_mkt_bps", "amt_share_sw2", "amt_share_mkt_chg20", "rfm", "raw_log_fmv", "1T_16_amt"],
+      "baseline_sign": "Negative in CLEAN_DF (stk_amt_mkt_bps -0.0994/-0.0314, amt_share_sw2 -0.0537/-0.0024, amt_share_mkt_chg20 -0.0483/-0.0327); 20cm >40e8 penalized -4 IS",
+      "flip_conditions": [
+        "F5A_95 OOS26: amt_share_mkt_chg20 +0.1126, stk_amt_mkt_bps +0.0613/+0.0754, amt_share_sw2 +0.0297/+0.0682",
+        "Inverted-U POLICY_BOTTOM 20d raw_log_fmv (mu_IS=0.35): IC -0.0684->+0.0386",
+        "2025-2026 liquidity drift: 20cm >40e8 74t +0.92% OOS 58.1% WR; 1T_16_amt (2.2-15e8) -1.04pp IS -> +2.70pp OOS (LOO -5.09pp)"
+      ],
+      "sources": ["flow_amtshare_turnover_l47_20261209/layer1_ic_summary.csv", "u_shape_audit_report.md", "rd022/v11_self_attack", "rd_v25_all7_human_factor_tribunal"]
+    },
+    {
+      "family": "Deep Prior Drawdown & Neg Bias",
+      "factors": ["dd60_pre", "dd20_pre", "bias_ma5_pre", "raw_ret_1d", "raw_ret_5d", "d5_panic_despair_x_dd60"],
+      "baseline_sign": "Pure falling knife loses (MV150 dd60<=-15% pure ice 5d WR 41.09%, -1.42% mean); linear raw_ret_1d ALL_MKT 20d OOS24 IC -0.0013",
+      "flip_conditions": [
+        "Breadth<=15% + Vol>=1.20x: 20d WR jumps +25.14pp to 69.39% (+6.50%)",
+        "T0_TAPE reversal burst: bias_ma5_pre IC -0.1905 Bot3 +9.34%; dd20_pre Bot3 +10.80%",
+        "Inverted-U: raw_ret_1d IC -0.0013->+0.0735 (WR 32.1%->58.4%); d5_panic_despair_x_dd60 WR 27.5%->64.8%",
+        "20cm DeepOpen gap [-7%,-3%] (<-8% is crash)"
+      ],
+      "sources": ["contrarian_ice_and_micro_tape_playbook.md", "v22_fangong/reports/w1_factor_atlas.md", "u_shape_audit_report.md"]
+    },
+    {
+      "family": "Volatility & Shadows",
+      "factors": ["raw_vol_120d", "raw_vol_60d", "raw_vol_20d", "intraday_amp_5d", "upper_shadow_5d", "amp20"],
+      "baseline_sign": "Linear POLICY_BOTTOM 20d all Neg (vol_120d -0.0893, vol_60d -0.0778, vol_20d -0.0473, amp_5d -0.0158); upper_shadow_t0 -0.0807 in fangong",
+      "flip_conditions": [
+        "Inverted-U folding: raw_vol_120d OOS24 IC -0.0893->+0.0975 (+0.1868 lift, WR 30.8%->61.5%); vol_60d WR 28.2%->71.8%; upper_shadow_5d ALL_MKT 20d +0.0016->+0.0143",
+        "ROT_AvoidDead: removes amp20<3% ONLY inside ROT (note Branch_Greeks POL_VegaBeta overfit VAULT 2.91x->2.09x)"
+      ],
+      "sources": ["u_shape_audit_report.md", "v22_fangong/reports/w1_factor_atlas.md", "l45_unified_synthesis_20261204/report.md"]
+    },
+    {
+      "family": "Fund Holdings & Top-50 PM",
+      "factors": ["fc_full", "fc_strict", "pm_nh", "pm_curr_yr", "fund_cnt"],
+      "baseline_sign": "ALL_ELIG OOS26 D01_fc_pct_Q2Q4 (-0.0876) & D02_fc_yoy (-0.0668) Neg; fund_cnt>=20 Neg in 21-25H1 (-0.54%)",
+      "flip_conditions": [
+        "Era flip: fund_cnt>=20 Pos in 25H2-26 (+0.60%)",
+        "Passive crowd vs Active PM split: fc_full>350 Neg ONLY when pm_nh==0 (B4_CROWD350 925.08x), while PM_NH>=1 Pos on SG/PB/US (C5_PM_ALL_C3 974.52x); never hard-veto pm=0 (94.5% monsters start at 0 PM)",
+        "POL weak-support days: FC2_strict_fc flipped +13.15pp PASS95 OOS; PM1_curr_yr Pos on US/PB (+3-4pp), Neg on ROT (-3)"
+      ],
+      "sources": ["fund_all_signals_l47_20261209", "l47_new_attention_3src_20261209", "rd_parallel_mainline_paradigms_20261203", "V51_S1_NOFIN_REPORT.md"]
+    },
+    {
+      "family": "Broker Coverage",
+      "factors": ["D_brok90_zero", "D_brok30", "D_brok_org2"],
+      "baseline_sign": "Conflicting: Wave 8 prefers 0-4 (>=9 -6.53%), S2 95th -9.69%",
+      "flip_conditions": [
+        "PB loves zero-broker silence: D_brok90_zero +4.67pp DEV -> +13.26pp OOS26",
+        "US hates zero-broker (-7.71pp -> -11.26pp) and loves D_brok30 (+7.02pp -> +11.26pp)",
+        "SG era flip: brok90_zero flipped +3.65pp DEV -> -13.10pp OOS26, while D_brok_org2 flipped -0.26pp -> +17.64pp OOS26 (contrast s_20cm_l2_inst where D2_brok_org2__V_AVOID lifted OOS26 3.01x->5.39x)"
+      ],
+      "sources": ["l47_attention_split_and_merged_20261209/layer1_per_branch_attention.csv", "rd_s42_capital_attention_all11_20261209"]
+    },
+    {
+      "family": "Institutional Survey",
+      "factors": ["SV1_cnt_30d", "SV3_org_30d"],
+      "baseline_sign": "Weak/Neg on POL (0.00pp DEV -> -4.82pp to -6.15pp OOS) and Neg on short relay boards (2to3/3to4/5ban)",
+      "flip_conditions": [
+        "US branch opposite sign: SV1 +12.38pp DEV / +23.73pp OOS, SV3 +11.84pp DEV / +29.06pp OOS (J_US_SV30_RESCUE88 lifts L4.7 828.79x->927.98x, VLT 6.81x->7.63x)"
+      ],
+      "sources": ["l47_new_attention_3src_20261209/layer1_branch_summary.csv", "step3_branch_solo_and_joint_ablation.py", "rd_s42_capital_attention_all11_20261209"]
+    },
+    {
+      "family": "Block Trade",
+      "factors": ["BT1_inst_buy_30d", "BT3_inst_rfm60", "BT5_regime_60d", "bt_inst_lowdisc_30d"],
+      "baseline_sign": "Short-term BT1_inst_buy_30d Neg on POL (-1.39pp..-3.15pp DEV, -4.18pp..-5.07pp OOS) and ROT",
+      "flip_conditions": [
+        "60d normalized BT3_inst_rfm60 > 0.5% on POL flips -1.57pp DEV -> +7.25pp OOS (+5.89pp PASS95)",
+        "US BT5_regime_60d flips -4.21pp DEV -> +25.52pp OOS",
+        "Surgical combo (POL BT30 pen + US SV30 + PB HN veto + ROT BT30 pen) hits 1015.09x FULL / 7.41x VLT"
+      ],
+      "sources": ["l47_new_attention_3src_20261209/layer1_branch_summary.csv", "step3_branch_solo_and_joint_ablation.py"]
+    },
+    {
+      "family": "LHB & Seat Signals",
+      "factors": ["lhb60", "lhb_north_5d_to_rfmv", "lhb_youzi_5d_to_rfmv", "4T_12_lhb_lh3", "4T_09_lhb_quant"],
+      "baseline_sign": "Broad LHB T+2 mean -1.17% (DF023); lhb_youzi_5d_to_rfmv Neg (-0.244 DEV, -0.432 OOS15 in F5A_95)",
+      "flip_conditions": [
+        "lhb_north_5d_to_rfmv inside F5A_95: +0.309 DEV, +0.247 OOS10",
+        "B_lhb60_ge1 branch flip: Pos on SG (+3.62/+3.13), Neg on PB (+1.91->-12.07), Pos on POL (-0.55->+3.41)",
+        "Ice vs Warm flip: Lhasa 4T_12 +24.03pp ice vs -4.96pp warm; Quant sell 4T_09 -10.83pp ice vs +8.10pp warm"
+      ],
+      "sources": ["flow_amtshare_turnover_l47_20261209/layer1_ic_summary.csv", "l47_attention_split_and_merged_20261209/layer1_per_branch_attention.csv", "rd_v25_all7_human_factor_tribunal_20261203"]
+    },
+    {
+      "family": "Margin Financing",
+      "factors": ["rzyezb", "rzye_to_rfmv", "rzjme_5d_to_rfmv", "raw_rzye_log"],
+      "baseline_sign": "Broad CLEAN_DF rzjme_5d_to_rfmv Neg (-0.0530/-0.0297); F5A_95 rzjme_5d -0.2101 DEV",
+      "flip_conditions": [
+        "T0_TAPE fangong: high rzyezb (+0.1029) + 5d margin net-sell washout (-0.0444, Bot3 +7.43%)",
+        "F5A_95 era flip: rzye_to_rfmv +0.1454 DEV -> -0.1364 OOS, while rzjme_5d -0.2101 -> +0.0818 OOS15",
+        "Inverted-U POLICY_BOTTOM 20d raw_rzye_log: OOS24 IC +0.0116->+0.0410"
+      ],
+      "sources": ["v22_fangong/reports/w1_factor_atlas.md", "flow_amtshare_turnover_l47_20261209/layer1_ic_summary.csv", "u_shape_audit_report.md"]
+    },
+    {
+      "family": "Community Chatter vs Silence",
+      "factors": ["F3_03_quiet_days_before_burst", "flash_hard_cnt", "xq_stk_cnt", "HN_chg"],
+      "baseline_sign": "Intraday ZSXQ (>+6% WR 5.3%), ZSXQ Day 8-30 chatter (OOS T+20 -4.22%), MV150 xq_stk_cnt>=1 (21.2% WR -9.11%), L4.7 ZSXQ silence >14d (-0.80% vs +3.01%) all Neg",
+      "flip_conditions": [
+        "Pre-burst silence F3_03_quiet_days_before_burst Pos IS/OOS (+0.067 IC, +1.78% 20d); Day 1-3 bursts work while Day 16-30 flips Neg (IS +0.108 -> OOS -0.043)",
+        "HN branch flip: PB rewards concentration (<=-5%, +4) and vetoes dispersion (>=+10%), while POL HN3_fresh60_dec5 flipped +1.24->-3.03 & US HN1 flipped -1.34->+29.62"
+      ],
+      "sources": ["zsxq_v2_event_state_machine_20261204/report.md", "zsxq_silence_l47_20261209/run_silence_paired.py", "contrarian_ice_and_micro_tape_playbook.md", "l47_new_attention_3src_20261209"]
+    },
+    {
+      "family": "Market Regime & Micro-Gating",
+      "factors": ["mkt10_zt", "20cm_ge_14", "csi300_5d_ge_3pct", "le1_ro_5d", "resid_sh60", "self_pattern_dm"],
+      "baseline_sign": "Bear-era anti-crowding (20cm>=14 -1.81%, CSI300 5d>=3% -1.28%, 4T_18_dow_thufri 3yr Neg, HB_09_inst 3yr Neg) & C_TOXIC (-0.92pp IS) Neg in 2021-2024",
+      "flip_conditions": [
+        "2025-2026 liquidity flip: 20cm>=14 (+1.43%), CSI300 5d>=3% (+2.60%), HB_09_inst (+5.27pp), 4T_18 (+5.58pp), C_TOXIC 57 rules (+0.60pp OOS, LOO -0.46pp)",
+        "Cold mkt10_zt < 50: disabling F06_inst on 20cm DeepOpen lifts WF 21.45x->146.36x",
+        "Midboard 3to4 wipeout + CSI300>0: +3 non-POL lifts L4.7 868.52x->952.61x",
+        "Self-pattern n>=3 & dm>=0.40 vetoes 32 bad 20cm trades (-0.35% vs +3.69%)"
+      ],
+      "sources": ["rd_parallel_mainline_paradigms_20261203", "rd_v25_all7_human_factor_tribunal_20261203", "rd036_20cm_audit.json", "seesaw_b_end_joint_20261209", "rd051_redteam_audit.json"]
+    }
+  ],
+  "exit_mechanisms": {
+    "worked": [
+      {
+        "id": "EX_W1",
+        "name": "Fixed Branch Clock + ThickTrail + Max 3d ZT Extend (E0)",
+        "rule": "ROT 8d / SG 10d / PB 10d / POL 15d / US 20d; hold>=4d & peak>=20% -> exit on 9% DD from peak AND Close<MA5; limit-up extends max 3d",
+        "verified_edge": "l42 115.49x ex924 / 167.29x incl (VAULT 2.80x, MDD -29.2%, Calmar 4.25, MC50 102.04x, avg 10.4d); l46 E0_BASE 531.34x (VAULT 4.48x, MDD -26.31%, Calmar 7.23, 85t 10.31d) vs E0_NoTrail 385.98x",
+        "sources": ["l42_trend_continuation_exits_20261204/report.md", "l46_divergence_statemachine_exit_20261204/report.md"]
+      },
+      {
+        "id": "EX_W2",
+        "name": "Opportunity-Cost Conditional Slot-Swap (ROT_D4_SLOT_SWAP)",
+        "rule": "Cut stagnant ROT (age in {4,5,6} AND cum_ret < 0) ONLY when non-ROT score >= 95 fires on evening t; deep emergency stop ROT_D46_LT_M5 (<=-5%)",
+        "verified_edge": "Lifts BASE_L47_10US 868.52x (Ex3 221.03x, OOS 7.14x, MDD -23.60%) to 957.38x (Ex3 243.65x, 4 cuts, 82t); ROT_D4_SLOT_SWAP_QD 895.93x; ROT_D46_LT_M5 887.94x",
+        "sources": ["l47_rot_midhold_cut_20261207/rot_cut_results.csv", "run_rot_midhold_cut.py"]
+      },
+      {
+        "id": "EX_W3",
+        "name": "20cm 4-Branch Take-Profit Tree + 0.30% Pierce Buffer",
+        "rule": "Dynamic T2/T3 take-profit tree + 0.30% pierce tolerance + inst_dt tightening",
+        "verified_edge": "A_76 349.78x (OOS 13.10x, 2026 3.91x) vs PureT2_Close (IS 26.71x vs 10.72x, OOS 13.10x vs 8.52x)",
+        "sources": ["rd022_20cm_strategy_suite_20261124/v11_unified_redteam_attack/v11_self_attack_and_architecture_report.md"]
+      },
+      {
+        "id": "EX_W4",
+        "name": "Zero Tight Stop + D10 Non-Promotion Cut + W6_NOFIN Euphoria (EX3_HYB)",
+        "rule": "No tight initial stop; cut at Day 10 if <+12%; +8% trailing floor post-promo; loose MA30 break + 5d neg slope; W6_NOFIN euphoria; max 50d",
+        "verified_edge": "V51_S1_NOFIN EX3_HYB 5Y +1150.1%, MDD -24.3%, PF 6.54",
+        "sources": ["inst_beta_v4_refinery/v5_single_slot_sniper/s1_single_slot_nofin/V51_S1_NOFIN_REPORT.md"]
+      },
+      {
+        "id": "EX_W5",
+        "name": "13:45 Profit-Lock + 1st True-Yang Exemption + Conditional 96% 2-Dev Cap",
+        "rule": "Touch +8.5% break +6.5%/+7.0% at 13:45; exempt 1st true-yang break (r1_no_imm); apply 96% 2-dev cap ONLY on 3to4 S90 (NEVER on strict102)",
+        "verified_edge": "r1_no_imm lifts 2to3 144.21x->203.38x (OOS 12.34x->15.50x); r2_cond_dev96_risk2 lifts 3to4 S90 1799.99x->2230.51x (OOS 379.08x->524.35x, T5 105.82x->178.59x)",
+        "sources": ["exit_factors_v2_20261118/RD_FACTOR_EXIT_REPORT.md"]
+      },
+      {
+        "id": "EX_W6",
+        "name": "Concept-Leader 5m Limit-Down Alert (rd052, Manual Tier-2 Only)",
+        "rule": "3to4/pry holding sealed at ZT while concept leader hits 5m limit-down",
+        "verified_edge": "n=15, 73.3% better, mean +13.86pp, med +12.46pp (t=3.19, p=0.0065); full 3927 pool n=34 Wilcoxon p=0.0342",
+        "sources": ["rd052_leader_limitdown_exit_score_20261127"]
+      }
+    ],
+    "failed": [
+      {
+        "id": "EX_F1",
+        "name": "Naive Single-Day Divergence / Early Panic Cuts",
+        "verified_loss": "78.6% (11/14) recovered at t+1; SW2 strong wave median 2d (P75=4d). XD2_Naive_MktDiv 87.17x (-5.40pp), XC1 66.63x (-11.11pp), XD3 23.45x (-7.83pp); all 26 youzi_crash rules -1.39pp..-11.55pp (XA1 10.86x, XB3 14.26x, MC50 max win 24%)",
+        "sources": ["l46_divergence_statemachine_exit_20261204/report.md", "l46_youzi_crash_exit_and_pol_audit_20261204/report.md"]
+      },
+      {
+        "id": "EX_F2",
+        "name": "No-Clock Pure Trend Riding",
+        "verified_loss": "Locks 1-slot on decaying mid-winners, drops trades 85->53-59; l42 E1 3.34x, E2 1.28x, E3 16.84x, E4 3.69x, EM 1.50x, ED 6.33x; l46 SM5b_Cap20d 22.12x, Cap25d 6.39x",
+        "sources": ["l42_trend_continuation_exits_20261204/report.md", "l46_divergence_statemachine_exit_20261204/report.md"]
+      },
+      {
+        "id": "EX_F3",
+        "name": "First +8% Vol-Yang Climax Harvest (SM4a)",
+        "verified_loss": "166.77x, 20% WR, -5.82pp paired delta vs E0 (cuts acceleration start)",
+        "sources": ["l46_divergence_statemachine_exit_20261204/report.md"]
+      },
+      {
+        "id": "EX_F4",
+        "name": "Sudden Crash Stops & Vol-Adaptive Tightening",
+        "verified_loss": "l42 ES (-8.5%/-12%) 2.40x (VAULT 1.16x); l44c V1-V6 all lost (95.21x-149.82x vs E0 163.10x; 140.95x-222.02x vs L4.4_C2 E0 241.70x)",
+        "sources": ["l42_trend_continuation_exits_20261204/report.md", "l44c_vol_anomaly_tiered_exit_20261204"]
+      },
+      {
+        "id": "EX_F5",
+        "name": "Unconditional ROT < 0 Cash Exit",
+        "verified_loss": "ROT_D3/D4/D5/D46_LT0 dropped 868.52x to 244.79x-613.65x (rot_wr 23.3%-46.2%)",
+        "sources": ["l47_rot_midhold_cut_20261207/rot_cut_results.csv"]
+      },
+      {
+        "id": "EX_F6",
+        "name": "09:25 Hard Cuts, Yizi Hold Extension, & L4.7 5m Intraday Breaks",
+        "verified_loss": "09:25 cuts lost -442bps to -3315bps IS; rd053 yizi hold 14.1% better (-2.69pp, total-leader escape -9.99pp); L4.7 5m coverage only 9.68% (93/961d) losing -9.28pp to -12.38pp",
+        "sources": ["exit_factors_v2_20261118/RD_FACTOR_EXIT_REPORT.md", "rd053_yizi_youzi_leader_hold_20261127", "l47_grand_synthesis_20261204/L4_7_STRATEGY_MANUAL.md"]
+      }
+    ]
+  },
+  "data_hygiene_traps": [
+    "Quarterly fund holding QoQ sawtooth: 4/9/10 months 99.7% positive vs other 9 months 80%-85% negative (v40 Critic) - BANNED",
+    "Elo recursive steady-state drift: 18.1% -> 70.5% - avoid unanchored recursive ratings",
+    "Crawler coverage explosion: xueqiu_guba_5y_pit.db (7.5k-8.4k/yr -> 26.5k-61.2k/yr) & cninfo_notices (8.3k -> 619.7k in 2025+)",
+    "Social PIT intraday cutoff: guba/xueqiu MUST filter pub_time/created_time_str <= T 15:00, never d1_date",
+    "open_board_count is binary {0,1} only; L4.7 5m intraday coverage is only 9.68% (93/961d)",
+    "Strict policy bans: zero yfinance (D12); zero financial valuation metrics"
+  ],
+  "candidate_paradigms_wave2": [
+    {
+      "id": "P1",
+      "name": "Inverted-U Nonlinear Sweet-Zone Core",
+      "core_thesis": "Single-stock Beta alpha follows a non-monotonic bell curve (sweet_zone_inv), punishing both dead D1 zombies and crowded D9-D10 blowoffs.",
+      "core_factors": ["raw_vol_120d", "raw_turn_60d", "raw_turn_20d", "raw_ret_1d", "raw_ret_5d", "raw_log_fmv", "d5_panic_despair_x_dd60", "d5_xq_vs_20cm_stealth", "raw_rzye_log"],
+      "exit_and_horizon": "10-20d core window + ThickTrail (hold>=4d, pk>=20%, 9% DD & <MA5), zero tight stop",
+      "conflicts_with": ["P3", "P4", "L4.8 linear stacking"]
+    },
+    {
+      "id": "P2",
+      "name": "Top-Down 4-Tier Regime-Switching Funnel",
+      "core_thesis": "Market regime and SW1->SW2 leadership dominate single-stock micro-factors; horizons adapt dynamically across 4 regimes.",
+      "core_factors": ["4_state_regime", "sw1_top3", "sw2_top3", "main_trend_chip_lock", "clean_k_line", "top50_pm_1_to_6", "us_etf_20d_scissor", "3layer_inst_lead_minus_retail_lag", "tmt20d_lt_m8_tech_flip"],
+      "exit_and_horizon": "Adaptive (20-30d Unipolar, 5-15d Fast-Rot, 5-10d Tech Break Pharma) + EX3_HYB (D10 <+12% cut, +8% post-promo floor, loose MA30 break, W6_NOFIN euphoria, 50d cap)",
+      "conflicts_with": ["P1", "P4", "P5", "L4.8 flat cross-market ranking", "fixed branch clocks"]
+    },
+    {
+      "id": "P3",
+      "name": "Institutional Firepower & High-Attention Consensus Rider",
+      "core_thesis": "Reverses L4.7/L4.8 low-turnover and anti-crowding biases for liquidity-driven regimes: strong institutional + Northbound/survey consensus wins in warm bull regimes (2025-2026).",
+      "core_factors": ["20cm_zt_inst_lhb_ge_80m", "lhb_north_5d_to_rfmv", "amt_share_mkt_chg20", "stk_amt_mkt_bps", "SV3_org_30d", "D_brok_org2", "D_brok30", "PM_NH_ge_1", "F3_03_quiet_days_before_burst", "flash_hard_cnt", "20cm_ge_14", "csi300_5d_ge_3pct", "HB_09_inst"],
+      "exit_and_horizon": "3-10d momentum hold / 20cm V1.1 4-branch TP tree (+0.30% buffer, inst_dt tightening) + causal equity ON/OFF switch",
+      "conflicts_with": ["P4", "P1", "L4.8 attention penalties"]
+    },
+    {
+      "id": "P4",
+      "name": "Cold Silence + Pre-Washout Contrarian Inflection Spring",
+      "core_thesis": "Buys neglected, washed-out setups ONLY at causal right-side inflection (breadth<=15% + vol>=1.20x, T0_TAPE burst, or 20cm [-7%,-3%] gap-down).",
+      "core_factors": ["bias_ma5_pre", "dd20_pre", "D_brok90_zero", "HN_le_m5pct_veto_ge_10pct", "rzyezb_high_plus_5d_margin_washout", "BT1_inst_buy_30d_veto", "rd051_self_pattern_dm_veto", "F3_03_quiet_days_before_burst"],
+      "exit_and_horizon": "8-15d rebound window + ROT_D4_SLOT_SWAP opportunity-cost rotation (>=95 non-ROT trigger)",
+      "conflicts_with": ["P3", "P2", "US/SG high-survey chasing"]
+    },
+    {
+      "id": "P5",
+      "name": "Pure-Tape LOO-PCA Residual Alpha + Midboard Wipeout Seesaw",
+      "core_thesis": "Zero L4.1 blackbox weights and zero external narrative/fund/PM/ZSXQ inputs; alpha lives purely in orthogonalized price-volume residuals and cross-board seesaw flows.",
+      "core_factors": ["resid_sh60_120d_6pc", "D2_5d_sector_breadth_20cm_diffusion", "le1_ro_5d_midboard_wipeout_csi300_gt0"],
+      "exit_and_horizon": "Fixed branch clock (8-20d) + ThickTrail + strictly conditional ROT_D4_SLOT_SWAP",
+      "conflicts_with": ["P2", "P3", "P4", "L4.8 narrative/attention overlays"]
+    },
+    {
+      "id": "P6",
+      "name": "Cross-Board Siphon Multi-Board Speed Relay",
+      "core_thesis": "Short-horizon (1-4d) relay alpha driven by cross-board capital siphoning, board-seat leadership, and intraday/limit-down alerts.",
+      "core_factors": ["sz10_clean_5board", "20cm_inst_D3_D4", "10cm_V23_20cm_suppression_L1_L5", "s_20cm_l2_inst_prev_quad1_no_lead", "rd_s42_3avoid_crowding_guard"],
+      "exit_and_horizon": "1-4d velocity exit: 13:45 profit-lock (+8.5%->+6.5%/+7.0%), r1_no_imm 1st true-yang exemption, conditional 96% 2-dev cap ONLY on 3to4 S90, rd052 concept-leader 5m limit-down alert",
+      "conflicts_with": ["P1", "P2", "P3", "P4", "P5"]
+    }
+  ]
+}

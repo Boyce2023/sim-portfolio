@@ -251,8 +251,12 @@ def main() -> int:
         fetch_res = {"ok": True, "status": "SKIP_FETCH"} if args.skip_fetch else _fetch_today_posts(args.lookback_hours, stop_on_seen=False)
         _write_intraday_snapshot(now_cst)
         today_cst = now_cst.strftime("%Y-%m-%d")
+        # Before 15:00 CST (morning refresh scores T-1 EOD), cap overlay as_of to last closed trade date <= T-1 to keep strict PIT
+        import pandas as _pd
+        _dcal = sorted(_pd.read_parquet(ROOT / "sim-portfolio/data/feature_store/mainline_reflexivity_pit.parquet", columns=["trade_date"])["trade_date"].astype(str).str[:10].unique().tolist())
+        ov_asof = today_cst if now_cst.hour >= 15 else max((d for d in _dcal if d < today_cst), default=today_cst)
         cmds = [(name, [PY, str(script), "--verify-trunc", ""] if name == "stock_features" else [PY, str(script)]) for name, script in PIPELINE_STEPS]
-        cmds.append(("theme_overlay", [PY, str(OVERLAY_BUILDER), "--as-of", today_cst, "--out-overlay", str(OVERLAY_PQ), "--out-master-shadow", str(BT_THEME_MASTER_PQ)]))
+        cmds.append(("theme_overlay", [PY, str(OVERLAY_BUILDER), "--as-of", ov_asof, "--out-overlay", str(OVERLAY_PQ), "--out-master-shadow", str(BT_THEME_MASTER_PQ)]))
         step_logs = []
         for name, cmd in cmds:
             ts = time.time()

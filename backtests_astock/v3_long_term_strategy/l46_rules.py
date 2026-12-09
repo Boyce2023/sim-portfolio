@@ -67,6 +67,7 @@ for _imp_dir in (str(THIS_DIR), str(PROD_DIR)):
 from l41_theme_taxonomy import (  # noqa: E402
     MAINOP_STRICT_TERMS, POL_SW2_MAP, SUB_THEME_IDS, TOX_STRICT_RE, classify_stock_domains, map_sw2_to_us_cid, wrap_term,
 )
+import l48_attention_rules as l48  # noqa: E402
 
 FAM_MERGE_GROUPS: dict[str, tuple[str, tuple[str, ...]]] = {
     "FAM_OPTICAL_INTERCONNECT": ("SUB_OPTICAL_CPO", ("SUB_OPTICAL_CPO", "SUB_FIBER_LASER_COMM", "SUB_HIGHSPEED_CONNECT_COPPER")),
@@ -123,6 +124,15 @@ FROZEN_L46_SPEC: dict[str, Any] = {
     "w5b_mode": "fresh2_al", "w5b_dd60_th": -0.12, "w5b_dd20_th": -0.12,
     "w5b_r20_hi": -0.05, "w5b_abps_th": 12.0, "w5b_ov_cnt": 2,
     "w5c_mode": "sg_t4", "w5c_sw_th": 0.12, "w5c_t4_fl": 2.0,
+}
+
+FROZEN_L48_SPEC: dict[str, Any] = {
+    **FROZEN_L46_SPEC,
+    "strategy_version": "L4.8",
+    "model_id": "L4.8_S5_HNVETO_NOBT",
+    "label": "L4.8 Full-Position Final (L4.7 + 5-Branch Customized Capital Attention)",
+    "modules": [*FROZEN_L46_SPEC["modules"], "L48_Attention_S5_HNVETO_NOBT"],
+    "l48_enabled": True,
 }
 
 RE_TRAD = re.compile(
@@ -396,7 +406,7 @@ def score_a1c_candidates(
         if isinstance(r.get("breakdown"), dict):
             r["breakdown"] = {**r["breakdown"], "best_comp_rk": r["best_comp_rk"], "a1c_flag": a1c_flag, "non_dead": non_dead, "tier": tier}
 
-    out.sort(key=lambda x: (-int(x.get("tier", 0)), -float(x["score"]), -float(x.get("tie_ortho", 0.0)), str(x["code"])))
+    out.sort(key=lambda x: (-int(bool(x.get("passed", True))), -int(x.get("tier", 0)), -float(x["score"]), -float(x.get("tie_ortho", 0.0)), str(x["code"])))
     n_code6_ties = 0
     for rk, r in enumerate(out, 1):
         r["rank"] = rk
@@ -1445,6 +1455,7 @@ def _build_l46_empty_res(target_date: str, env: dict[str, Any], t: int, mkt_str:
         "n_m1_blocked": 0, "n_rot_dead": 0, "n_w5c_rescued": 0, "n_w5b_unlocked": 0,
         "m1_blocked": [], "l41_passed_top5": [], "candidates": [], "passed": [],
         "by_branch": {b: [] for b in ("POL", "US", "SG", "PB", "ROT")}, "a1c_ctx": a1c_ctx,
+        "l48_meta": {"as_of": target_date, "n_in_passed": 0},
     }
 
 
@@ -1454,8 +1465,10 @@ def score_l46_date(
     apply_t1_open_filter: bool = False,
     notice_cutoff_ts: str | None = None,
     aux: dict[str, Any] | None = None,
-    spec: dict[str, Any] = FROZEN_L46_SPEC,
+    spec: dict[str, Any] = FROZEN_L48_SPEC,
     overlay_pq: Path | None = None,
+    apply_l48: bool = True,
+    l48_ctx: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Score target_date with L4.7 Champion + F5A_B6_PURITY60 ZSXQ Cross-Mismatch Upgrade."""
     if aux is None:
@@ -1668,16 +1681,24 @@ def score_l46_date(
                 "non_dead": non_dead, "t2_dual_t4": round(float(fd["t2_dual_t4"][ri]), 2),
                 "sw2_pct_r20": round(float(fd["sw2_pct_r20"][ri]), 4),
                 "amt20_yi": round(float(env["amt20_yi"][t, jv]), 4),
+                "listed_days": int(fd["listed_days"][ri]),
             },
         }
         (m1_blocked_rows if is_m1_b else active_cands).append(row)
+
+    l48_meta: dict[str, Any] = {"as_of": target_date, "skipped": True}
+    if apply_l48 and bool(spec.get("l48_enabled", True)) and active_cands:
+        l48_meta = l48.apply_l48_attention(
+            active_cands, as_of=target_date, feed_status=env.get("feed_status"),
+            l48_ctx=l48_ctx, thr=thr,
+        )
 
     if apply_t1_open_filter and (t + 1 < int(env["T"])) and active_cands:
         valid_t1 = env["ht"][t + 1] & (~env["is_st"][t + 1]) & np.isfinite(env["ao"][t + 1]) & (env["ao"][t + 1] > 0) & np.isfinite(env["pac"][t + 1]) & (env["pac"][t + 1] > 0)
         a1c_ranks = compute_a1c_0925_ranks(a1c_ctx, env["ao"][t + 1].astype(np.float64), env["pac"][t + 1].astype(np.float64), valid_t1, spec)
         active_cands, n_code6_ties = score_a1c_candidates(active_cands, a1c_ctx, a1c_ranks, spec)
     else:
-        active_cands.sort(key=lambda x: (-int(x["non_dead"]), -float(x["score"]), -float(x["tie_ortho"]), str(x["code"])))
+        active_cands.sort(key=lambda x: (-int(bool(x.get("passed"))), -int(x["non_dead"]), -float(x["score"]), -float(x["tie_ortho"]), str(x["code"])))
         n_code6_ties = 0
         for rk, r in enumerate(active_cands, 1):
             r["rank"] = rk
@@ -1705,9 +1726,9 @@ def score_l46_date(
         for ri in np.flatnonzero(zsxq_risk_blocked | zsxq_crowd_blocked)[:15]
     ]
     return {
-        "as_of": target_date, "strategy_version": spec.get("strategy_version", "L4.7"), "model_id": spec["model_id"],
+        "as_of": target_date, "strategy_version": spec.get("strategy_version", "L4.8"), "model_id": spec["model_id"],
         "n_zsxq_risk_blocked": int(zsxq_risk_blocked.sum()), "n_zsxq_crowd140_blocked": int(zsxq_crowd_blocked.sum()),
-        "zsxq_blocked": z_blk_rows, "zsxq_l47_meta": zsxq_l47_meta, "zsxq_b6_meta": b6_ctx["meta"],
+        "zsxq_blocked": z_blk_rows, "zsxq_l47_meta": zsxq_l47_meta, "zsxq_b6_meta": b6_ctx["meta"], "l48_meta": l48_meta,
         "cons_rot_veto": cons_rot_veto, "cons_rot_veto_top1": cons_rot_veto_top1,
         "n_eligible": len(active_cands), "n_passed": len(passed_list), "n_code6_ties": n_code6_ties,
         "reg_dual": bool(env["reg_dual"][t]), "mkt_has_strong_t4": mkt_has_strong_t4,

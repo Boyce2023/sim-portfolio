@@ -310,3 +310,17 @@ portfolio_state.json (持仓真相) > nexus/truth/ (脚本结构化) > memory/ (
   3. 运维计划：`--mode incremental` 后续链入 `rd_master_trading_data_sync.py` 每日 `18:25` 盘后同步尾部执行，不另建独立 `LaunchAgent`。
 • **表 2 预留共享接口**：`sim-portfolio/data/feature_store/mainline_reflexivity_pit.parquet`（主线反身性状态表，由并发专题管线建设落盘后共享只读接入）。
 • **双核暂态红利只读雷达 CLI**：`sim-portfolio/scripts/dual_core_temp_radar.py [--asof YYYY-MM-DD] [--json]`，直接只读消费表 1（`< 2` 秒），独立播报核 1（深市避函独立五板沪深分开关、新候选次日 `<=+5.5%` 上限与 `95%` 异动止盈线）与核 2（`20cm` 涨停加机构净买 `>=0.8` 亿机械开关、合规买点与近 3 日在途持仓跟踪）。
+
+## astock_attention_pit_helper.py S4.2 C2 只读 PIT 资金关注度辅助模块（2026年12月9日定型·S12）
+• 路径：`sim-portfolio/scripts/astock_attention_pit_helper.py`（严格禁 `yfinance`，只读 parquet，fail-closed 零阻塞）。
+• 接口：
+  1. `load_2to3_survey_org60(sig_date, codes) -> dict[str, int]`：读 `data/attention_pit/inst_survey_pit_2021_2026.parquet`，按 `pit_avail_date <= sig_date` 且 `survey_date` 近 60 自然日汇总接待机构家数 `sv_org_60d`；供 `fast_2to3_today.py` 执行 C2 硬避坑（`>=20` 家否决）。
+  2. `load_l2_attention_pit(sig_date, codes) -> dict[str, dict[str, float]]`：读 `a_fund_holdings_pit_2015_2026.parquet` 算去季节跳变同口径公募家数变动 `fund_same_chg`（H1/FY 全持仓比上期全持仓，Q1/Q3 前十大比上期前十大，严禁直接用 `stock_flow_chip_pit.fund_cnt_qoq` 跨口径列）、读 `data/attention_pit/holder_num_pit_2021_2026.parquet` 取 `hn_chg_pct`、读 `data/a_broker_reports_5y_pit.parquet` 取近 90 日覆盖券商家数 `brok_orgs90`；仅专供 `fast_20cm_ranglu_today.py` 的 `s_20cm_l2_inst` 执行 C2（`fund_same_chg>=8` 避坑，过线后 `hn_chg_pct>=10%` 或 `brok_orgs90>=2` 扣 5 分让位且保底 `70.01`）。
+
+## sync_tgb_kol_live.py 淘股吧 30 位活跃号分层每日采集与结构化信号管线（2026年12月9日开发·S12）
+• 路径：`sim-portfolio/scripts/sync_tgb_kol_live.py`、`sim-portfolio/scripts/tgb_kol_parser_lib.py`、分层名录 `sim-portfolio/data/tgb_kol_roster.json`（30 人全保留零小样本剔除：`core4_strict` 4 人、`watch` 20 人、`watch_noise` 1 人、`anti5` 5 人）。
+• 输出唯一真源：
+  1. `sim-portfolio/data/tgb_kol_live_posts_fulltext.parquet`（10 列完整未截断主楼全文归档：`buy_d, pub_dt, kol, uid, pid, tier, title, body_len, full_text, fetched_at`）。
+  2. `sim-portfolio/data/tgb_kol_live_signals.parquet`（13 列：`buy_d, pub_dt, kol, uid, pid, title, c6, stock_name, tier, post_type, is_tomorrow_plan, raw_snippet, fetched_at`；胖刺猬限抽明日计划/观察段、偶特慢慢滤纯教学帖、玫瑰优先明日观察段、每条留存 `±200` 字原文片段 `raw_snippet`）。
+  3. `sim-portfolio/data/tgb_kol_today_latest.json`（盘前/盘后精简接口，含 `target_buy_d`、`cdp_ok`、`errors`、`core4_post_status`、`core4_full_posts`（核心 4 人最新完整全文）、`core4_strict_resonance`、`core4_strict_signals`、`watch_signals`、`anti5_signals`，供 `09:15/09:25` 扫描脚本毫秒级读取）。
+• 抓取纪律：全程走 `127.0.0.1:3456` 后台 Chrome CDP 登录态同源 `fetch`（防 200 字截断），每批 tab `<=25` 秒自动关闭零抢屏；并发压低至 2 路加 600ms 间隔；CDP 离线 15 秒内 fail-open（退出码 2），遇淘股吧 `AliyunCaptcha`（`generalUserCertPage`）立即中止绝不绕过（退出码 3）。已挂工作日 `20:15`（`task-4922`, `--mode postclose`）与 `09:08`（`task-4923`, `--mode premarket`, ExactTiming）两个守护定时任务。
