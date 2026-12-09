@@ -2,21 +2,304 @@
   "version": "HIGH_DRAGON_V51_V231_PROD_20261203",
   "theme_v231": {
     "enabled": true,
-    "degradations": [],
+    "degradations": [
+      "M2_SW2_FLASH_UNAVAILABLE(2026-12-08->neutral_0)"
+    ],
     "error": null
   },
-  "as_of_d1": "2026-12-07",
-  "d0_date": "2026-12-04",
-  "next_trade_date": "2026-12-08",
-  "built_at": "2026-12-08 09:12:14",
+  "as_of_d1": "2026-12-08",
+  "d0_date": "2026-12-07",
+  "next_trade_date": "2026-12-09",
+  "built_at": "2026-12-09 09:12:35",
   "mkt_env": {
-    "max_streak_d0": 3,
-    "n_zt_d1": 46,
+    "max_streak_d0": 4,
+    "n_zt_d1": 98,
     "brk_r10_d1": 0.1333,
-    "csi5_d1": -0.0292,
-    "ex_reg5_sh": 2,
+    "csi5_d1": -0.0168,
+    "ex_reg5_sh": 1,
     "ex_reg5_sz": 3
   },
-  "candidates": [],
+  "candidates": [
+    {
+      "code": "000536",
+      "name": "华映科技",
+      "pool": "Pool A",
+      "streak_d0": 4,
+      "turn_boards_cnt": 4,
+      "close_d1": 4.49,
+      "open_d1": 4.19,
+      "pre_c_d1": 4.37,
+      "turnover_d1": 21.47,
+      "is_vetoed": true,
+      "veto_reasons": [
+        "交易所近5日监管函密集(3>=2)",
+        "V23.1美股映射昨夜跌<-3%(板块-3.03%/链S4=+1.04%)"
+      ],
+      "static_score": 57,
+      "has_lhb_d1": true,
+      "p_elo": 141.98,
+      "is_dominant_day": false,
+      "breakdown": {
+        "brk_r10": {
+          "name": "近10日高标断板跌停反包率",
+          "val": "13.3%",
+          "pts": -8
+        },
+        "n_zt": {
+          "name": "全市场昨日涨停家数",
+          "val": "98家",
+          "pts": -10
+        },
+        "csi5": {
+          "name": "沪深300近5日涨跌幅",
+          "val": "-1.68%",
+          "pts": 0
+        },
+        "d1_op": {
+          "name": "D1首阴开盘低吸承接",
+          "val": "-4.12%",
+          "pts": 8
+        },
+        "d0_tight": {
+          "name": "D0零炸板且高封板紧度",
+          "val": "obc=3,tight=34.9",
+          "pts": 0
+        },
+        "pelo": {
+          "name": "板块非过热与主线承接",
+          "val": "Elo=142.0>=135过热高潮",
+          "pts": 0
+        },
+        "lh1": {
+          "name": "D1龙虎榜拉萨席位数",
+          "val": "0家(上榜零拉萨)",
+          "pts": 6
+        },
+        "in1": {
+          "name": "D1龙虎榜机构出逃席位",
+          "val": "1家",
+          "pts": -6
+        },
+        "price_tier": {
+          "name": "绝对股价偏好档位",
+          "val": "4.49元",
+          "pts": 5
+        },
+        "turn_boards": {
+          "name": "换手成龙连板数",
+          "val": "4板",
+          "pts": 5
+        },
+        "d1_deep_dip": {
+          "name": "D1触及跌停深水撬起",
+          "val": "最低-10.07%",
+          "pts": 5
+        },
+        "lock": {
+          "name": "十大股东锁仓或真流通市值",
+          "val": "锁仓44.4%,真流通69.0亿",
+          "pts": 6
+        },
+        "qu1": {
+          "name": "D1量化做T且少拉萨",
+          "val": "qu=0,lh=0",
+          "pts": 0
+        },
+        "kpl_hist": {
+          "name": "历史妖股记忆(1年/3年>=5板)",
+          "val": "1y=0,3y=0",
+          "pts": 0
+        },
+        "kpl_theme": {
+          "name": "老票新炒与冷饭区分",
+          "val": "华为概念",
+          "pts": -5
+        },
+        "top_locked": {
+          "name": "D0顶级游资D1锁仓",
+          "val": "无",
+          "pts": 0
+        },
+        "lh_heavy": {
+          "name": "D1拉萨买入占比>=20%",
+          "val": "0.0%",
+          "pts": 0
+        },
+        "net_pos": {
+          "name": "D1龙虎榜散户净买入为正",
+          "val": "净买-3464.0万",
+          "pts": 0
+        },
+        "day_surf": {
+          "name": "D0一日游游资买入",
+          "val": "无",
+          "pts": 0
+        },
+        "early_seal": {
+          "name": "D0封板过早一致性顶死",
+          "val": "09:25:00",
+          "pts": -5
+        },
+        "reason_tech": {
+          "name": "D0科技热词退潮踩踏",
+          "val": "科技热词",
+          "pts": -4
+        }
+      },
+      "zt_price_d2": 4.94,
+      "dt_price_d2": 4.04,
+      "mcap": 124.06,
+      "fmcap": 68.97,
+      "lock_pct": 44.41,
+      "lifecycle_stage": "Climax_Accel",
+      "us_overnight_ret": -0.03031,
+      "a2_us_s4_1d": 0.01038,
+      "us_drop_veto": true,
+      "early_launch_veto": false,
+      "dual_mine_ok": false,
+      "m1_pion_sh_3d": 0.156954,
+      "in_pion_sweet": true
+    },
+    {
+      "code": "603232",
+      "name": "格尔软件",
+      "pool": "Pool A",
+      "streak_d0": 4,
+      "turn_boards_cnt": 2,
+      "close_d1": 21.86,
+      "open_d1": 21.29,
+      "pre_c_d1": 21.31,
+      "turnover_d1": 37.2,
+      "is_vetoed": true,
+      "veto_reasons": [
+        "D1换手率超标(37.2%>35%)",
+        "V23.1美股映射昨夜跌<-3%(链S4=-4.38%)"
+      ],
+      "static_score": 55,
+      "has_lhb_d1": true,
+      "p_elo": 100.0,
+      "is_dominant_day": false,
+      "breakdown": {
+        "brk_r10": {
+          "name": "近10日高标断板跌停反包率",
+          "val": "13.3%",
+          "pts": -8
+        },
+        "n_zt": {
+          "name": "全市场昨日涨停家数",
+          "val": "98家",
+          "pts": -10
+        },
+        "csi5": {
+          "name": "沪深300近5日涨跌幅",
+          "val": "-1.68%",
+          "pts": 0
+        },
+        "d1_op": {
+          "name": "D1首阴开盘低吸承接",
+          "val": "-0.09%",
+          "pts": 8
+        },
+        "d0_tight": {
+          "name": "D0零炸板且高封板紧度",
+          "val": "obc=0,tight=45.0",
+          "pts": 6
+        },
+        "pelo": {
+          "name": "板块非过热与主线承接",
+          "val": "Elo=100.0<135非过热且非独大",
+          "pts": 6
+        },
+        "lh1": {
+          "name": "D1龙虎榜拉萨席位数",
+          "val": "0家(上榜零拉萨)",
+          "pts": 6
+        },
+        "in1": {
+          "name": "D1龙虎榜机构出逃席位",
+          "val": "0家",
+          "pts": 0
+        },
+        "price_tier": {
+          "name": "绝对股价偏好档位",
+          "val": "21.86元",
+          "pts": 0
+        },
+        "turn_boards": {
+          "name": "换手成龙连板数",
+          "val": "2板",
+          "pts": -5
+        },
+        "d1_deep_dip": {
+          "name": "D1触及跌停深水撬起",
+          "val": "最低-7.04%",
+          "pts": 5
+        },
+        "lock": {
+          "name": "十大股东锁仓或真流通市值",
+          "val": "锁仓35.1%,真流通32.8亿",
+          "pts": -6
+        },
+        "qu1": {
+          "name": "D1量化做T且少拉萨",
+          "val": "qu=2,lh=0",
+          "pts": 4
+        },
+        "kpl_hist": {
+          "name": "历史妖股记忆(1年/3年>=5板)",
+          "val": "1y=2,3y=2",
+          "pts": 0
+        },
+        "kpl_theme": {
+          "name": "老票新炒与冷饭区分",
+          "val": "数字经济(量子科技)",
+          "pts": 3
+        },
+        "top_locked": {
+          "name": "D0顶级游资D1锁仓",
+          "val": "无",
+          "pts": 0
+        },
+        "lh_heavy": {
+          "name": "D1拉萨买入占比>=20%",
+          "val": "0.0%",
+          "pts": 0
+        },
+        "net_pos": {
+          "name": "D1龙虎榜散户净买入为正",
+          "val": "净买+5930.7万",
+          "pts": -5
+        },
+        "day_surf": {
+          "name": "D0一日游游资买入",
+          "val": "无",
+          "pts": 0
+        },
+        "early_seal": {
+          "name": "D0封板过早一致性顶死",
+          "val": "09:25:37",
+          "pts": -5
+        },
+        "reason_tech": {
+          "name": "D0科技热词退潮踩踏",
+          "val": "科技热词",
+          "pts": -4
+        }
+      },
+      "zt_price_d2": 24.05,
+      "dt_price_d2": 19.67,
+      "mcap": 50.56,
+      "fmcap": 32.8,
+      "lock_pct": 35.12,
+      "lifecycle_stage": "Climax_Accel",
+      "us_overnight_ret": null,
+      "a2_us_s4_1d": -0.04382,
+      "us_drop_veto": true,
+      "early_launch_veto": false,
+      "dual_mine_ok": false,
+      "m1_pion_sh_3d": 0.186755,
+      "in_pion_sweet": true
+    }
+  ],
   "holdings": []
 }

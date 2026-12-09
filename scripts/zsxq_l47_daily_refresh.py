@@ -22,6 +22,7 @@ MEDIA_DIR = ROOT / "sim-portfolio/data/cold_data/zsxq_media"
 STOCK_PQ = ROOT / "sim-portfolio/data/feature_store/zsxq_stock_pit_features.parquet"
 EVENTS_PQ = ROOT / "sim-portfolio/backtests_astock/rd_zsxq_deep_wave1_events_20261204/_cache/zsxq_structured_events_pit.parquet"
 OVERLAY_PQ = ROOT / "sim-portfolio/data/feature_store/zsxq_pit_theme_overlay.parquet"
+BT_THEME_MASTER_PQ = ROOT / "sim-portfolio/data/local_stock_theme_master_zsxq_bt.parquet"
 OVERLAY_BUILDER = ROOT / "sim-portfolio/backtests_astock2/l47_zsxq_theme_upgrade_20261207/build_zsxq_pit_theme_overlay.py"
 INTRADAY_JSON = ROOT / "sim-portfolio/data/zsxq_intraday_latest.json"
 LOCK_FILE = Path("/tmp/zsxq_l47_refresh.lock")
@@ -251,7 +252,7 @@ def main() -> int:
         _write_intraday_snapshot(now_cst)
         today_cst = now_cst.strftime("%Y-%m-%d")
         cmds = [(name, [PY, str(script), "--verify-trunc", ""] if name == "stock_features" else [PY, str(script)]) for name, script in PIPELINE_STEPS]
-        cmds.append(("theme_overlay", [PY, str(OVERLAY_BUILDER), "--as-of", today_cst, "--out-overlay", str(OVERLAY_PQ), "--out-master-shadow", ""]))
+        cmds.append(("theme_overlay", [PY, str(OVERLAY_BUILDER), "--as-of", today_cst, "--out-overlay", str(OVERLAY_PQ), "--out-master-shadow", str(BT_THEME_MASTER_PQ)]))
         step_logs = []
         for name, cmd in cmds:
             ts = time.time()
@@ -271,6 +272,8 @@ def main() -> int:
             "events_pq_max": _parquet_max_date(EVENTS_PQ, "date"),
             "overlay_pq_max": _parquet_max_date(OVERLAY_PQ, "as_of_date"),
             "overlay_rows": ov_rows,
+            "bt_theme_master": str(BT_THEME_MASTER_PQ),
+            "bt_theme_master_max": _parquet_max_date(BT_THEME_MASTER_PQ, "zsxq_as_of_date"),
             "elapsed_sec": round(time.time() - t0, 1),
         }
         print(json.dumps(out, ensure_ascii=False))

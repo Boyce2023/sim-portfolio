@@ -242,33 +242,62 @@ def build_overlay(
     ov_df.to_parquet(out_overlay, index=False, compression="zstd")
 
     if out_master_shadow is not None:
+        assert out_master_shadow.resolve() != THEME_MASTER_PQ.resolve(), "NEVER overwrite live local_stock_theme_master.parquet"
         ov_lu = ov_df.set_index("code6").to_dict(orient="index")
         tm_sh = tm.copy()
-        new_sec, new_src, new_note = [], [], []
-        upgraded_sw3 = 0
+        orig_pri = tm_sh["primary_theme"].astype(str).tolist()
+        new_pri, new_sec, new_src, new_note = [], [], [], []
+        z_pri_col, z_fam_col, z_dt_col = [], [], []
+        upgraded_sw3, upgraded_pri = 0, 0
         for r in tm_sh.itertuples(index=False):
             c6 = str(r.code6).zfill(6)
+            pri_old = str(r.primary_theme or "")
             src = str(r.source or "")
             sec = str(r.secondary_themes or "")
             nt = str(r.note or "")
             oi = ov_lu.get(c6)
-            if oi is not None and src in ("sw3_raw", "sw3_rule"):
+            if oi is not None:
+                z_pri_col.append(str(oi["zsxq_primary_name"]))
+                z_fam_col.append(str(oi["fam_name"]))
+                z_dt_col.append(str(oi["last_post_date"]))
                 z_tag = oi["sub_branch_note"]
                 sec_parts = [p for p in [z_tag, oi["zsxq_secondary_subs"], sec] if p]
-                new_sec.append(" | ".join(dict.fromkeys(sec_parts)))
-                new_src.append(f"{src}+zsxq_pit")
-                new_note.append(f"ZSXQ_PIT[{oi['fam_cnt']}/{oi['zsxq_total_posts']}@{oi['act_date_k3']}] {oi['sub_branch_note']}" + (f"; {nt}" if nt else ""))
-                upgraded_sw3 += 1
+                if src in ("sw3_raw", "sw3_rule"):
+                    hi_pure = (float(oi["zsxq_primary_share"]) >= 0.30) or (float(oi["fam_share"]) >= 0.30)
+                    new_pri.append(str(oi["zsxq_primary_name"]) if hi_pure else pri_old)
+                    if hi_pure and str(oi["zsxq_primary_name"]) != pri_old:
+                        upgraded_pri += 1
+                    new_sec.append(" | ".join(dict.fromkeys(sec_parts)))
+                    new_src.append(f"{src}+zsxq_pit_bt")
+                    new_note.append(f"ZSXQ_PIT[{oi['fam_cnt']}/{oi['zsxq_total_posts']}@{oi['act_date_k3']}] {oi['sub_branch_note']}" + (f"; {nt}" if nt else ""))
+                    upgraded_sw3 += 1
+                else:
+                    new_pri.append(pri_old)
+                    new_sec.append(" | ".join(dict.fromkeys(sec_parts)))
+                    new_src.append(f"{src}+zsxq_sec_bt")
+                    new_note.append(f"ZSXQ_SEC[{oi['fam_cnt']}/{oi['zsxq_total_posts']}@{oi['act_date_k3']}] {oi['sub_branch_note']}" + (f"; {nt}" if nt else ""))
             else:
+                z_pri_col.append("")
+                z_fam_col.append("")
+                z_dt_col.append("")
+                new_pri.append(pri_old)
                 new_sec.append(sec)
                 new_src.append(src)
                 new_note.append(nt)
+        tm_sh["primary_theme_orig"] = orig_pri
+        tm_sh["primary_theme"] = new_pri
         tm_sh["secondary_themes"] = new_sec
+        tm_sh["zsxq_primary_theme"] = z_pri_col
+        tm_sh["zsxq_fam_name"] = z_fam_col
+        tm_sh["zsxq_last_post_date"] = z_dt_col
+        tm_sh["zsxq_as_of_date"] = as_of
         tm_sh["source"] = new_src
         tm_sh["note"] = new_note
+        out_master_shadow.parent.mkdir(parents=True, exist_ok=True)
         tm_sh.to_parquet(out_master_shadow, index=False, compression="zstd")
+        tm_sh.to_csv(out_master_shadow.with_suffix(".csv"), index=False, encoding="utf-8-sig")
     else:
-        upgraded_sw3 = 0
+        upgraded_sw3, upgraded_pri = 0, 0
 
     res = {
         "ok": True,
@@ -276,6 +305,7 @@ def build_overlay(
         "k_thr": k_thr,
         "n_overlay_stocks": int(len(ov_df)),
         "upgraded_sw3_master": int(upgraded_sw3),
+        "upgraded_primary_theme_bt": int(upgraded_pri),
         "out_overlay": str(out_overlay),
         "out_master_shadow": str(out_master_shadow) if out_master_shadow else None,
         "elapsed_sec": round(time.time() - t0, 2),

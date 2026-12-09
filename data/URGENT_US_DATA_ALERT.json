@@ -1,0 +1,112 @@
+{
+  "status": "RED_LAGGED_OR_ERROR",
+  "expected_us_close_date": "2026-12-08",
+  "checked_at": "2026-12-09T09:04:04+08:00",
+  "elapsed_s": 248.9,
+  "errors": [
+    "us_price_db_pull rc=4: $EG: possibly delisted; no price data found  (1d 1990-01-01 -> 2026-12-10)\n\n1 Failed download:\n['EG']: possibly delisted; no price data found  (1d 1990-01-01 -> 2026-12-10)\n",
+    "all_daily coverage=1.96% (27/1381) < 95% gate",
+    "benchmark SPY max_date=2026-12-07 lags expected=2026-12-08",
+    "benchmark QQQ max_date=2026-12-07 lags expected=2026-12-08"
+  ],
+  "warnings": [],
+  "price_db": {
+    "all_daily_rows": 8139205,
+    "all_daily_max_date": "2026-12-08",
+    "target_day_tickers": 27,
+    "target_day_valid_close": 27,
+    "prior_day_tickers": 1381,
+    "coverage_pct": 1.96,
+    "benchmarks": {
+      "SPY": {
+        "max_date": "2026-12-07",
+        "close": 721.14,
+        "rows": 8522
+      },
+      "QQQ": {
+        "max_date": "2026-12-07",
+        "close": 644.16,
+        "rows": 6980
+      },
+      "GSPC": {
+        "max_date": "2026-12-08",
+        "close": 7257.08,
+        "rows": 9302
+      }
+    }
+  },
+  "fundamental_radars": null,
+  "pv_radars": null,
+  "fundamentals_permanent": {
+    "checked_at": "2026-12-09T09:04:04+08:00",
+    "status": "GREEN",
+    "errors": [],
+    "sec_13f": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_fundamentals_30y_permanent/sec_13f_2009_2026_permanent.parquet",
+      "total_rows": 99193,
+      "target_quarter": "2026-09-30",
+      "target_quarter_rows": 3243,
+      "target_quarter_pms": 46,
+      "max_filing_date": "2026-11-16",
+      "median_implied_price_usd": 107.69,
+      "synced_now": false,
+      "note": "up_to_date"
+    },
+    "xbrl": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_fundamentals_30y_permanent/xbrl_master_enriched_2009_2026.parquet",
+      "incremental_parquet": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_fundamentals_30y_permanent/xbrl_incremental_post_20261109.parquet",
+      "master_rows": 66850,
+      "incremental_rows": 258,
+      "incremental_post_20261109_rows": 52,
+      "foreign_20f_backfill_rows": 206,
+      "total_rows": 67108,
+      "unique_tickers": 1327,
+      "master_max_filed": "2026-11-09",
+      "incremental_max_filed": "2026-12-04",
+      "max_filed": "2026-12-04",
+      "max_end": "2026-11-01",
+      "lag_days": 5,
+      "refreshed_now": false,
+      "tsm_warning": {
+        "flag": "TSM_needs_ixbrl_or_xlsx_fallback",
+        "companyfacts_max_end": "2024-12-31",
+        "latest_20f_submission": {
+          "form": "20-F",
+          "filed": "2026-04-16",
+          "end": "2025-12-31",
+          "is_xbrl": 1,
+          "acc": "0001628280-26-025362"
+        },
+        "ixbrl_fallback_recovered": true
+      },
+      "note": "fresh"
+    },
+    "v4": {
+      "script": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/us_ops/us_v4_weekly_refresh.py",
+      "brief_json": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.json",
+      "refreshed_now": false,
+      "note": "fresh",
+      "updated_at": "2026-12-08T14:37:53+08:00",
+      "as_of_date": "2026-12-07",
+      "live_total_ge10b": 733,
+      "live_ge25b": 422,
+      "live_10b_25b": 311,
+      "live_foreign_xbrl_cnt": 14,
+      "radar_total_leads": 225,
+      "holdings_count": 10,
+      "held_tickers": [
+        "NTRA",
+        "IAG",
+        "LLY",
+        "NVDA",
+        "NET",
+        "LRCX",
+        "MSFT",
+        "SPCX",
+        "TSM",
+        "RGLD"
+      ]
+    },
+    "elapsed_s": 0.0
+  }
+}
