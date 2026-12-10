@@ -10,6 +10,7 @@ DIR = os.path.join(ROOT, "sim-portfolio/backtests_astock/v3_long_term_strategy")
 if DIR not in sys.path:
     sys.path.insert(0, DIR)
 from l46_rules import CONS_SW1_L47, compute_a1c_0925_ranks, load_full_market_0925_for_a1c, score_a1c_candidates
+import mainline_news_helper as mnh
 REPORT_PATH = os.path.join(DIR, "latest_eod_report.json")
 CSV_DEFAULT = os.path.join(DIR, "monday_20261130_all42_policy_v3.csv")
 OUT_PATH = os.path.join(DIR, "latest_0925_result.txt")
@@ -187,13 +188,18 @@ def _indep_summary_line(rep: dict) -> str:
     ind = rep.get("independent_strategies") or {}
     ver = str(rep.get("strategy_version") or "L4.1")
     if ver in ("L4.1", "L4.5") or any(k in ind for k in ("POL", "US", "SG", "PB", "ROT")):
+        brs = ("POL", "US", "SG", "PB") if ver == "L5.0" else ("POL", "US", "SG", "PB", "ROT")
         segs = []
-        for k in ("POL", "US", "SG", "PB", "ROT"):
+        for k in brs:
             d = ind.get(k) or {}
             top1 = d.get("top1") or {}
             t1_s = f"#1 {top1.get('name', '-')}({float(top1.get('score', 0)):.2f}分)" if top1 else "无候选"
             m1_s = f",M1拦{d.get('n_m1_blocked', 0)}" if (k == "POL" and d.get("n_m1_blocked", 0) > 0) else ""
             segs.append(f"{k}(入围{d.get('n_eligible', 0)},过线{d.get('n_passed', 0)}{m1_s},{t1_s})")
+        if ver == "L5.0":
+            lw = ((rep.get("l50_summary") or {}).get("pol_lone_wolf_blocked") or [])
+            lw_s = f" | POL独苗拦{len(lw)}只" if lw else ""
+            return "【L5.0 四路主线(无ROT)】" + " | ".join(segs) + lw_s + "。"
         tag = ver if ver in ("L4.5", "L4.6", "L4.6.1", "L4.7", "L4.8") else "L4.1"
         return f"【{tag} 五路嵌套】" + " | ".join(segs) + "。"
     if not ind:
@@ -392,9 +398,11 @@ def scan_daily(report_path: str, args) -> tuple[str | None, dict]:
     amt20_map = {str(r["code"]): float((r.get("breakdown") or {}).get("amt20_yi") or 0.0) for r in (buys + s4_watch_cands)}
     adv_codes = [str(a["code"]) for a in advisories]
     adv_cmap = {str(a["code"]): float(a["close_raw"]) for a in advisories}
-    is_l46 = (rep.get("strategy_version") in ("L4.6", "L4.6.1", "L4.7", "L4.8"))
-    is_l45 = (rep.get("strategy_version") in ("L4.5", "L4.6", "L4.6.1", "L4.7", "L4.8"))
+    is_l46 = (rep.get("strategy_version") in ("L4.6", "L4.6.1", "L4.7", "L4.8", "L5.0"))
+    is_l45 = (rep.get("strategy_version") in ("L4.5", "L4.6", "L4.6.1", "L4.7", "L4.8", "L5.0"))
     is_l41 = (rep.get("strategy_version") == "L4.1")
+    if rep.get("strategy_version") == "L5.0" and buys:
+        buys = [b for b in buys if str(b.get("branch") or "") != "ROT"]
     a1c_ctx = rep.get("l45_a1c_ctx") if is_l45 else None
     preloaded_q: dict[str, dict] | None = None
     a1c_src_meta: dict | None = None
@@ -429,6 +437,18 @@ def scan_daily(report_path: str, args) -> tuple[str | None, dict]:
     s4_0925_meta: dict | None = None
     if (not is_l41) and (not is_l45) and s4_watch_eligible and s4_watch_cands and (not sells) and (not upgrades):
         buys, s4_0925_meta = _rescore_s4_watch_0925(s4_watch_cands, quotes, today_cst, dry_run=args.dry_run)
+
+    raw_news, _news_load_st = mnh.load_news_catalyst_raw()
+    if raw_news is not None:
+        news_brief = mnh.build_mainline_news_brief(
+            as_of_date=today_cst,
+            pending_top3=buys[:3],
+            hold_positions=advisories,
+        )
+    elif isinstance(rep.get("mainline_news_brief"), dict):
+        news_brief = dict(rep.get("mainline_news_brief") or {})
+    else:
+        news_brief = mnh.build_mainline_news_brief(as_of_date=today_cst)
 
     parts, slot_res = [], {}
     sell_by_slot = {s["slot"]: s for s in sells}
@@ -491,6 +511,8 @@ def scan_daily(report_path: str, args) -> tuple[str | None, dict]:
         else:
             parts.append(f"【单仓100% 观望】{strat_cn} 全部 {len(buy_by_slot[sk])} 只过线股均涨停或超甜区，今日空仓观望。")
         top3_b = sorted(buy_by_slot[sk], key=lambda x: int(x["rank"]))[:3]
+        if raw_news is not None and top3_b:
+            mnh.attach_mainline_themes_to_picks(top3_b, raw_news)
         t3_segs = []
         for bx in top3_b:
             bc = str(bx["code"])
@@ -507,8 +529,11 @@ def scan_daily(report_path: str, args) -> tuple[str | None, dict]:
             zg = int(l48_dt.get("zsxq_gap", 9999)) if l48_dt else 9999
             zc = int(l48_dt.get("zsxq_cnt30", 0)) if l48_dt else 0
             zg_s = f"{zg}d" if zg < 9999 else "无"
-            l48_s = f",星球{zg_s}/{zc}条,L48:{l48_d:+.1f}" if l48_dt else ""
-            t3_segs.append(f"#{bx['rank']} {bc}{bx['name']}({float(bx['score']):.2f}分,{gap_s},昨额{bamt:.1f}亿{l48_s})")
+            l48_s = f",星球{zg_s}/{zc}条,Attn:{l48_d:+.1f}" if l48_dt else ""
+            th_list = bx.get("matched_mainline_themes") or []
+            th_s = f",主线[{'/'.join(th_list[:2])}]" if th_list else ""
+            rk_s = f",新闻避雷" if bx.get("news_risk_alert") else ""
+            t3_segs.append(f"#{bx['rank']} {bc}{bx['name']}({float(bx['score']):.2f}分,{gap_s},昨额{bamt:.1f}亿{l48_s}{th_s}{rk_s})")
         if t3_segs:
             parts.append(f"【过线前{len(t3_segs)}名竞价】" + " | ".join(t3_segs) + "。")
         slot_res[sk] = {"action": "BUY" if picked else "SKIP", "picked": picked, "top3_passed": top3_b, "deferred": deferred, "skipped": skipped[:8]}
@@ -519,14 +544,27 @@ def scan_daily(report_path: str, args) -> tuple[str | None, dict]:
         parts.append(f"单仓100%空仓观望（美股映射 V3 09:25 结合市场一字 {s4_0925_meta['mkt_yizi']:.0f} 家与隔夜美股重算后无人>=118.0，今日空仓观望）。")
         slot_res[sk] = {"action": "S4_0925_FILTERED_OUT", "s4_0925": s4_0925_meta}
     else:
-        parts.append("单仓100%当前空仓，今日无新买入信号。")
+        lw_list = (rep.get("l50_summary") or {}).get("pol_lone_wolf_blocked") or []
+        if lw_list:
+            lw0 = lw_list[0]
+            parts.append(
+                f"单仓100%当前空仓，今日无新买入信号（L5.0 POL独苗拦截: {lw0.get('code','')} {lw0.get('name','')} "
+                f"原分 {float(lw0.get('score_before_gate') or lw0.get('score_before_npol') or lw0.get('score') or 0.0):.2f}）。"
+            )
+        else:
+            parts.append("单仓100%当前空仓，今日无新买入信号。")
         slot_res[sk] = {"action": rep.get("slot1_action", "CASH")}
 
     parts.append(_indep_summary_line(rep))
     parts.append(_zsxq_summary_line(zsxq_shadow))
+    parts.append(mnh.format_mainline_news_text(news_brief, compact=False))
     if is_l46:
-        ver = str(rep.get("strategy_version") or "L4.8")
-        if ver == "L4.8":
+        ver = str(rep.get("strategy_version") or "L5.0")
+        if ver == "L5.0":
+            msg = "【L5.0 长线 09:25 竞价（100%单仓 L5_CORE_CLEAN: POL/US/SG/PB无ROT+严选POL+调研大宗+星球U形+POL>=2）】" + "".join(parts)
+            ver_notes = rep.get("version_notes", "L5.0 L5_CORE_CLEAN: 去ROT + 取消95.01下限锁 + POL严踢&>180亿-3 + US30d调研+4/POL60d大宗+3 + 星球U形 + POL>=2")
+            arch = rep.get("architecture", "SINGLE_SLOT_100_L50_CORE_CLEAN")
+        elif ver == "L4.8":
             msg = "【L4.8 长线 09:25 竞价（100%单仓 全仓终版: L4.7+五分支定制资金关注度）】" + "".join(parts)
             ver_notes = rep.get("version_notes", "L4.8 全仓终版: L4.7 + 五分支定制资金关注度(星球沉寂让位/研报/机构榜/公募/户数避坑)")
             arch = rep.get("architecture", "SINGLE_SLOT_100_L48_FULL")
@@ -555,6 +593,7 @@ def scan_daily(report_path: str, args) -> tuple[str | None, dict]:
         "slots": slot_res,
         "hold_advisories": advisories,
         "zsxq_shadow": {"status": zsxq_shadow.get("status"), "hit_count": zsxq_shadow.get("hit_count", 0), "hits": (zsxq_shadow.get("hits") or [])[:5]},
+        "mainline_news_brief": news_brief,
         "msg": msg,
     }
     return msg, detail
@@ -567,6 +606,7 @@ def main():
     ap.add_argument("--report", default=REPORT_PATH)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--no-push", action="store_true")
+    ap.add_argument("--no-notify", action="store_true")
     ap.add_argument("--notify", action="store_true")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--wait-sec", type=int, default=0)
@@ -589,7 +629,7 @@ def main():
         return
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         f.write(msg + "\n\n" + json.dumps(detail, ensure_ascii=False, indent=2) + "\n")
-    if args.notify and not args.no_push:
+    if args.notify and (not args.no_push) and (not args.no_notify):
         today_cst = datetime.datetime.now(TZ_CST).strftime("%Y-%m-%d")
         os.makedirs(LOG_DIR, exist_ok=True)
         if os.path.exists(FS_REPLY):

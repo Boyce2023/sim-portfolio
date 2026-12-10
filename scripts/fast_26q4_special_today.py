@@ -49,6 +49,7 @@ def load_sr_state() -> dict:
     }
 
 sys.path.insert(0, f"{SIM}/scripts")
+import s44_rules_engine as _s44_eng  # noqa: E402
 from live_3to4_v40_engine import score_single_3to4_v40_row as score_single_3to4_row
 from fast_2to3_today import evaluate_2to3_candidate
 from fast_1to2_today import evaluate_1to2_v19_df
@@ -157,7 +158,9 @@ def evaluate_high_dragon_26q4(cache: dict, quotes: dict, sr_state: dict) -> list
         is_vetoed = bool(r.get("is_vetoed", False)) or bool(veto_list)
         static_score = int(r.get("static_score", 60))
 
-        score_v51 = static_score + (8 if op_pct < 0.0 else (6 if op_pct <= 0.025 else 0)) if not is_vetoed else -999
+        base_v51 = static_score + (8 if op_pct < 0.0 else (6 if op_pct <= 0.025 else 0)) if not is_vetoed else -999
+        sweet_bonus = 6 if ((not is_vetoed) and (base_v51 >= 88) and bool(r.get("in_pion_sweet", False))) else 0
+        score_v51 = (base_v51 + sweet_bonus) if not is_vetoed else -999
         is_passed = (score_v51 >= 88) and (not is_vetoed)
         is_direct = (0.0 <= op_pct <= 0.045)
         trig_px = round(open_px, 2) if is_direct else round(open_px * 1.015, 2)
@@ -461,14 +464,13 @@ def main():
     args = parser.parse_args()
 
     t0 = time.time()
-    req_caches = [CACHE_HD, CACHE_34, CACHE_PRY, CACHE_23, CACHE_12]
+    req_caches = [CACHE_HD, CACHE_34, CACHE_23, CACHE_12]
     if not all(os.path.exists(p) for p in req_caches):
         print("[!] 核心缓存缺失，请先运行各大策略 --build-cache 生成盘前缓存！", file=sys.stderr)
         sys.exit(1)
 
     c_hd = json.load(open(CACHE_HD, "r", encoding="utf-8"))
     c_34 = json.load(open(CACHE_34, "r", encoding="utf-8"))
-    c_pry = json.load(open(CACHE_PRY, "r", encoding="utf-8"))
     c_23 = json.load(open(CACHE_23, "r", encoding="utf-8"))
     c_12 = json.load(open(CACHE_12, "r", encoding="utf-8"))
     sr_state = load_sr_state()
@@ -477,22 +479,30 @@ def main():
     d1_str = c_12.get("d1_date", "")
     d3_str = c_34.get("d3_date", "")
     dhd_str = c_hd.get("as_of_d1", "")
-    dpr_str = c_pry.get("sig_date", "")
     d23_str = c_23.get("data_as_of_date") or c_23.get("sig_date", "")
-    all_aligned = bool(d1_str and d1_str == d3_str == dhd_str == dpr_str == d23_str)
+    sfc_latest = ""
+    try:
+        sfc_latest = _s44_eng.get_sfc_calendar()[-1]
+    except Exception:
+        sfc_latest = ""
+    all_aligned = bool(d1_str and d1_str == d3_str == dhd_str == d23_str)
+    is_fresh = bool((not sfc_latest) or (d1_str and d1_str >= sfc_latest))
     if args.strict:
         assert not c_12.get("used_ths_plate_fallback", False), "[S15真源阻断] 1to2_premarket_cache 仍为同花顺临时兜底，阻断决策！"
         assert all_aligned, (
-            f"[S15基准日硬断言阻断] 五大盘前缓存基准日不一致或为空: 1to2={d1_str}, 3to4={d3_str}, hd={dhd_str}, pry={dpr_str}, 2to3={d23_str}，请先运行 --build-cache 同步至最新收盘日"
+            f"[S15基准日硬断言阻断] 四大现役盘前缓存基准日不一致或为空: 1to2={d1_str}, 3to4={d3_str}, hd={dhd_str}, 2to3={d23_str}，请先运行 --build-cache 同步至最新收盘日"
         )
+        assert is_fresh, (
+            f"[P0.6缓存新鲜度阻断] 盘前缓存基准日({d1_str}) 落后于 SFC_PQ 最新交易日({sfc_latest})，请先运行 --build-cache 更新"
+        )
+    elif not is_fresh:
+        print(f"[WARN] 盘前缓存基准日({d1_str}) 落后于 SFC_PQ 最新交易日({sfc_latest})", file=sys.stderr)
 
     cache_pre_map = {}
     for x in c_hd.get("candidates", []):
         if x.get("close_d1"): cache_pre_map[x["code"]] = float(x["close_d1"])
     for x in c_34.get("candidates", []):
         if x.get("px_d3"): cache_pre_map[x["code"]] = float(x["px_d3"])
-    for x in c_pry.get("candidates", []):
-        if x.get("close"): cache_pre_map[x["code"]] = float(x["close"])
     for x in c_23.get("candidates", []):
         if x.get("prev_close"): cache_pre_map[x["code"]] = float(x["prev_close"])
     for x in c_12.get("candidates", []):
@@ -506,7 +516,6 @@ def main():
         all_codes.add(x["code"])
         all_codes.update(x.get("plate_fb_codes", []))
         all_codes.update(x.get("plate_zt_codes", []))
-    for x in c_pry.get("candidates", []): all_codes.add(x["code"])
     for x in c_23.get("candidates", []): all_codes.add(x["code"])
     for x in c_12.get("candidates", []): all_codes.add(x["c6"])
     if not c_12.get("fb20_cln_blocked_by_16", False):
@@ -545,17 +554,16 @@ def main():
 
     res_hd = evaluate_high_dragon_26q4(c_hd, quotes, sr_state)
     res_34 = evaluate_3to4_26q4(c_34, quotes, sr_state)
-    res_pry, pry_meta = evaluate_pry_26q4(c_pry, quotes, sr_state, st_set)
     res_23 = evaluate_2to3_26q4(c_23, quotes, sr_state)
     res_12 = evaluate_1to2_26q4(c_12, quotes, sr_state, mock_map=mock_map)
 
     top_cands = []
-    for group in (res_hd, res_34, res_pry, res_23, res_12):
+    for group in (res_hd, res_34, res_23, res_12):
         passed = [x for x in group if x["is_passed"]]
         if passed:
             top_cands.append(passed[0])
 
-    # 严格盘前唯一单挂单裁决：常态按 三进四V4.1 > 高标首阴V5.1 > 超跌撬板V2.1 > 二进三V2.1 > 一进二V19 走；仅当低顺位出现极端超高胜率满格分(把握度领先>=1.5)才越级
+    # 严格盘前唯一单挂单裁决：常态按 三进四V4.1 > 高标首阴V5.1 > 二进三V2.1 > 一进二V19 走(s_pry已于2026-12-03退役)；仅当低顺位出现极端超高胜率满格分(把握度领先>=1.5)才越级
     chosen = None
     if top_cands:
         top_by_order = sorted(top_cands, key=lambda x: x["priority"])[0]
@@ -566,25 +574,25 @@ def main():
             chosen = top_by_order
 
     print("=" * 88)
-    print(f"【当季科学专供版（五大实盘策略 · 盘前唯一挂单 · 三进四V4.1＞高标V5.1＞超跌撬板V2.1＞二进三V2.1＞一进二V19）决策面板 | 基准日: {sr_state.get('as_of_date','')}】")
+    print(f"【当季科学专供版（四大现役策略 · 盘前唯一挂单 · 三进四V4.1＞高标V5.1＞二进三V2.1＞一进二V19 | pry已退役）决策面板 | 缓存基准日: {d1_str} (夏普快照: {sr_state.get('as_of_date','')})】")
     if not all_aligned:
-        print(f"⚠️[S15基准日未全对齐] 1to2={d1_str} | 3to4={d3_str} | hd={dhd_str} | pry={dpr_str} | 2to3={d23_str}")
+        print(f"⚠️[S15基准日未全对齐] 1to2={d1_str} | 3to4={d3_str} | hd={dhd_str} | 2to3={d23_str}")
+    if not is_fresh:
+        print(f"⚠️[P0.6缓存滞后] 当前缓存日={d1_str} < SFC_PQ最新={sfc_latest}")
     bsr = sr_state["blended_seasonal_sr"]
     b34 = bsr.get("三进四_V41") or bsr.get("三进四_V34", 0.6412)
     bhd = bsr.get("高标首阴_V51", 0.9884)
-    bpry = bsr.get("超跌撬板_V21", 0.5182)
     b23 = bsr.get("二进三_V21", 0.4246)
     b12 = bsr.get("一进二_V19") or bsr.get("一进二_V18", 0.6254)
-    print(f"当季50/50贝叶斯滚动夏普底分: 三进四={b34:.3f} | 高标={bhd:.3f} | 超跌撬板={bpry:.3f} | 二进三={b23:.3f} | 一进二={b12:.3f}")
+    print(f"当季50/50贝叶斯滚动夏普底分: 三进四={b34:.3f} | 高标={bhd:.3f} | 二进三={b23:.3f} | 一进二={b12:.3f} (超跌撬板已退役)")
     if chosen:
         print(f"🎯 最终结论：`09:26 唯一挂单 第{chosen['priority']}顺位 {chosen['strategy']} 头名 {chosen['code']} {chosen['name']}（得分{chosen['score_base']}分，把握度={chosen['rk_prio']:+.2f}）`")
         print(f"   - 基础总分: {chosen['score_base']}分 (门槛>={chosen['threshold']}分) | 今开: {chosen['open_pct']*100:+.2f}% | 现价: {chosen['cur_px']:.2f}元")
         print(f"   - ⚡ 唯一挂单指令: {chosen['order_type']} | 触发价: {chosen['trigger_px']:.2f}元")
     else:
-        print("🎯 最终结论：`今日五大实盘策略（三进四V4.1、高标首阴V5.1、超跌撬板V2.1、二进三V2.1、一进二V19）全线空仓观望（未触发购买门槛）`")
+        print("🎯 最终结论：`今日四大现役策略（三进四V4.1、高标首阴V5.1、二进三V2.1、一进二V19）全线空仓观望（未触发购买门槛）`")
         print(f"   - 三进四 V4.1 (第1顺位 · 门槛90分): 无标的过线")
         print(f"   - 高标首阴 V5.1 (第2顺位 · 门槛88分): 无标的过线")
-        print(f"   - 超跌撬板 V2.1 (第3顺位 · 门槛165分): 无标的过线")
         print(f"   - 二进三 V2.1 (第4顺位 · 门槛90分 · 满96分重点提醒): 无标的过线")
         print(f"   - 一进二 V19 (第5顺位 · 门槛{float(c_12.get('mkt_sentiment',{}).get('tot_thr',304.8))}分): 无标的过线")
     p23_96 = [x for x in res_23 if x.get("passed_strict96")]
@@ -603,12 +611,7 @@ def main():
         print(f"  {x['code']} {x['name']:<6s} | 得分: {x['score_base']:>4} | 把握度: {x['rk_prio']:>6.2f} | 今开: {x['open_pct']*100:+.2f}% | 否决: {x['is_vetoed']} ({'；'.join(x['veto_reasons']) if x['veto_reasons'] else '无'})")
     if not res_hd: print("  今日无候选池标的")
 
-    zt_note = f"09:25非ST竞价涨停={pry_meta['zt_open_cnt']}家(样本{pry_meta['valid_mkt_cnt']})" if pry_meta.get("scanned") else "未触发市场扫描"
-    print(f"\n--- [超跌撬板 V2.1 | 第3顺位 · 门槛165分 · {zt_note}] ---")
-    for x in res_pry:
-        veto_s = "；".join(x["veto_reasons"]) if x["veto_reasons"] else "过线可买"
-        print(f"  {x['code']} {x['name']:<6s} | 静态{x['static_score']} -> 总分{x['score_base']:>4} | 把握度: {x['rk_prio']:>6.2f} | 今开: {x['open_pct']*100:+.2f}% | dyn_tp=+{x['dyn_tp_pct']:.2f}% | {veto_s}")
-    if not res_pry: print("  今日无候选池标的")
+    print("\n--- [超跌撬板 V2.1 | 已于 2026-12-03 永久退役] ---")
 
     print("\n--- [二进三 V2.1 | 第4顺位 · 门槛90分 · 满96分重点提醒] ---")
     for x in res_23:

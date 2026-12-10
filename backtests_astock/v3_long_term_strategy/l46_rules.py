@@ -135,6 +135,20 @@ FROZEN_L48_SPEC: dict[str, Any] = {
     "l48_enabled": True,
 }
 
+FROZEN_L50_SPEC: dict[str, Any] = {
+    **FROZEN_L48_SPEC,
+    "strategy_version": "L5.0",
+    "model_id": "L5_CORE_CLEAN",
+    "label": "L5.0 Single-Slot 100% Core Clean (No ROT, Unclamped L4.8, Strict POL Kick + >180B Cap, US SV30 +4, POL BT60 +3, ZSXQ >25 +2, POL n>=2)",
+    "modules": ["W2C", "W4A_Spread", "W5B", "W5C", "PF7b_PM0_CounterGate", "Slim4", "ZSXQ_Risk5d", "T2_BigDrop_Catchup", "L50_CORE_CLEAN"],
+    "disable_rot": True,
+    "zsxq_crowd_enabled": False,
+    "zsxq_crowd_th": 999999,
+    "cons_rot_cash_enabled": False,
+    "l50_enabled": True,
+    "pol_min_n": 2,
+}
+
 RE_TRAD = re.compile(
     r"(?:生态|园林|百货|纺织|农|牧|城建|商贸|食品|实业|水泥|建设|贸易|地产|酒店|旅游|置业|建工|水务|环保|市政|燃气|供热|港务|高速|物流|包装|纸业|化纤|酒|物业)"
 )
@@ -1209,7 +1223,11 @@ def _score_b1_arrays(d: dict[str, np.ndarray], spec: dict[str, Any] = FROZEN_L46
     sc_us = np.where(in_w8, sc_us_raw + float(spec["us_off"]), -1e9)
     sc_sg = np.where(in_w8, sc_sg_raw + float(spec["sg_off"]), -1e9)
     sc_pb = np.where(in_w8, sc_pb_raw + float(spec["pb_off"]), -1e9)
-    sc_rot = np.where(sc_rot_v10 > -1e8, sc_rot_v10 + float(spec["rot_off"]), -1e9)
+    if bool(spec.get("disable_rot", False)):
+        rot_elig = np.zeros(len(ret), dtype=bool)
+        sc_rot = np.full(len(ret), -1e9, dtype=np.float32)
+    else:
+        sc_rot = np.where(sc_rot_v10 > -1e8, sc_rot_v10 + float(spec["rot_off"]), -1e9)
 
     stk = np.vstack([sc_pol, sc_us, sc_sg, sc_pb, sc_rot])
     names, holds = ["POL", "US", "SG", "PB", "ROT"], [15, 20, 10, 10, 8]
@@ -1240,6 +1258,7 @@ def _score_b1_arrays(d: dict[str, np.ndarray], spec: dict[str, Any] = FROZEN_L46
 def _extract_day_b1_candidates(
     env: dict[str, Any], target_date: str, apply_t1_open_filter: bool = False,
     notice_cutoff_ts: str | None = None, b6_ctx: dict[str, Any] | None = None,
+    spec: dict[str, Any] = FROZEN_L50_SPEC,
 ) -> dict[str, Any]:
     """Compute exact B1 features, base scores, and notice decomposition for all base_mask candidates on target_date."""
     d2i = env["d2i"]
@@ -1439,7 +1458,7 @@ def _extract_day_b1_candidates(
         "reg_dual": np.full(M, int(env["reg_dual"][t]), dtype=np.int8),
         "listed_days": env["listed_d"][t, cand_jj].astype(np.float32),
     }
-    b1_res = _score_b1_arrays(feat_d)
+    b1_res = _score_b1_arrays(feat_d, spec=spec)
     return {
         "t": t, "M": M, "cand_jj": cand_jj, "cand_c6": cand_c6,
         "cand_sw2_i": cand_sw2_i, "cand_sw2_str": cand_sw2_str, "has_sw2": has_sw2,
@@ -1465,17 +1484,17 @@ def score_l46_date(
     apply_t1_open_filter: bool = False,
     notice_cutoff_ts: str | None = None,
     aux: dict[str, Any] | None = None,
-    spec: dict[str, Any] = FROZEN_L48_SPEC,
+    spec: dict[str, Any] = FROZEN_L50_SPEC,
     overlay_pq: Path | None = None,
     apply_l48: bool = True,
     l48_ctx: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Score target_date with L4.7 Champion + F5A_B6_PURITY60 ZSXQ Cross-Mismatch Upgrade."""
+    """Score target_date with L5.0 Champion (L5_CORE_CLEAN) or explicit spec."""
     if aux is None:
         aux = build_l46_aux_ctx(env)
     t_day = int(env["d2i"][target_date])
     b6_ctx = _build_zsxq_b6_day_ctx(env, aux, t_day, target_date, overlay_pq=overlay_pq, spec=spec)
-    ext = _extract_day_b1_candidates(env, target_date, apply_t1_open_filter=apply_t1_open_filter, notice_cutoff_ts=notice_cutoff_ts, b6_ctx=b6_ctx)
+    ext = _extract_day_b1_candidates(env, target_date, apply_t1_open_filter=apply_t1_open_filter, notice_cutoff_ts=notice_cutoff_ts, b6_ctx=b6_ctx, spec=spec)
     t = int(ext["t"]) if "t" in ext else t_day
     K2, unk_id = len(env["sw2_list"]), int(env.get("unk_id", -1))
     mkt_has_strong_t4 = bool(((env["sw2_t4_zero"][t] >= float(spec["m1_mk_t4"])) & (env["sw2_t2_zero"][t] >= float(spec["m1_mk_t2"]))).any())
@@ -1605,7 +1624,7 @@ def score_l46_date(
                 m1_blocked = m1_blocked & (~m_5b)
                 w5b_unlocked = m_5b
 
-    # 5.5 L4.7 ZSXQ Reverse Filter: Non-POL risk_alert_5d >= 1 OR zsxq_90 >= 140 (fail-open if feed stale)
+    # 5.5 L4.7 ZSXQ Reverse Filter: Non-POL risk_alert_5d >= 1 (L5.0 removes zsxq_90 >= 140 upper-cap ban)
     zsxq_risk_blocked = np.zeros(M, dtype=bool)
     zsxq_crowd_blocked = np.zeros(M, dtype=bool)
     zsxq_risk_vals = np.zeros(M, dtype=np.int32)
@@ -1616,6 +1635,7 @@ def score_l46_date(
         if elig_z.any():
             z_idx = np.flatnonzero(elig_z)
             rmap, zmap, zsxq_l47_meta = _query_zsxq_l47_day([str(cand_c6[ri]) for ri in z_idx], target_date)
+            crowd_en = bool(spec.get("zsxq_crowd_enabled", True))
             crowd_th = int(spec.get("zsxq_crowd_th", 140))
             for ri in z_idx:
                 c6s = str(cand_c6[ri])
@@ -1625,7 +1645,7 @@ def score_l46_date(
                 zsxq_z90_vals[ri] = zv
                 if zsxq_l47_meta.get("risk_ok") and rv >= 1:
                     zsxq_risk_blocked[ri] = True
-                if zsxq_l47_meta.get("crowd_ok") and zv >= crowd_th:
+                if crowd_en and zsxq_l47_meta.get("crowd_ok") and zv >= crowd_th:
                     zsxq_crowd_blocked[ri] = True
             z_blk = zsxq_risk_blocked | zsxq_crowd_blocked
             if z_blk.any():
@@ -1655,6 +1675,8 @@ def score_l46_date(
         non_dead = compute_non_dead(br_s, amp20, beta_20d, spec) if passed else 1
         init_tier = 0 if w5b_unlocked[ri] else ((2 * 1 + non_dead) if br_s == "POL" else non_dead)
         sw1_s = _get_sw1_map().get(c6, "")
+        rfm_v = float(env["rfm_l50_yi"][t, jv]) if "rfm_l50_yi" in env else 50.0
+        abps_v = float(fd["stk_amt_mkt_bps"][ri])
         row = {
             "ticker": tk, "code": c6, "name": nm, "sw1": sw1_s, "sw2": sw2, "strat": br_s, "branch": br_s,
             "strategy_cn": spec["branch_cn"][br_s], "score": round(sc_v, 6),
@@ -1662,6 +1684,7 @@ def score_l46_date(
             "res_cnt": int(rc[ri]), "thr": thr, "excess": round(sc_v - thr, 4), "passed": bool(passed),
             "hold_days": int(hd[ri]), "tie_ortho": round(tie_v, 6), "close_raw": round(cl_raw, 2),
             "r20_pct": round(float(fd["ret_20d"][ri]) * 100.0, 2), "amt_yi": round(float(ext["amt_t_vec"][jv]), 2),
+            "abps": round(abps_v, 4), "float_mv_yi": round(rfm_v, 4),
             "sweet_lo_pct": -2.0, "sweet_hi_pct": 4.5,
             "sweet_lo": round(cl_raw * 0.98, 2), "sweet_hi": round(cl_raw * 1.045, 2),
             "ban_cap_pct": 4.5, "ban_px": round(cl_raw * 1.045, 2),
@@ -1681,13 +1704,19 @@ def score_l46_date(
                 "non_dead": non_dead, "t2_dual_t4": round(float(fd["t2_dual_t4"][ri]), 2),
                 "sw2_pct_r20": round(float(fd["sw2_pct_r20"][ri]), 4),
                 "amt20_yi": round(float(env["amt20_yi"][t, jv]), 4),
+                "abps": round(abps_v, 4), "float_mv_yi": round(rfm_v, 4),
                 "listed_days": int(fd["listed_days"][ri]),
             },
         }
         (m1_blocked_rows if is_m1_b else active_cands).append(row)
 
     l48_meta: dict[str, Any] = {"as_of": target_date, "skipped": True}
-    if apply_l48 and bool(spec.get("l48_enabled", True)) and active_cands:
+    if apply_l48 and bool(spec.get("l50_enabled", False)):
+        l48_meta = l48.apply_l50_attention(
+            active_cands, as_of=target_date, feed_status=env.get("feed_status"),
+            l48_ctx=l48_ctx, thr=thr, pol_min_n=int(spec.get("pol_min_n", 2)),
+        )
+    elif apply_l48 and bool(spec.get("l48_enabled", True)) and active_cands:
         l48_meta = l48.apply_l48_attention(
             active_cands, as_of=target_date, feed_status=env.get("feed_status"),
             l48_ctx=l48_ctx, thr=thr,
@@ -1726,9 +1755,9 @@ def score_l46_date(
         for ri in np.flatnonzero(zsxq_risk_blocked | zsxq_crowd_blocked)[:15]
     ]
     return {
-        "as_of": target_date, "strategy_version": spec.get("strategy_version", "L4.8"), "model_id": spec["model_id"],
+        "as_of": target_date, "strategy_version": spec.get("strategy_version", "L5.0"), "model_id": spec["model_id"],
         "n_zsxq_risk_blocked": int(zsxq_risk_blocked.sum()), "n_zsxq_crowd140_blocked": int(zsxq_crowd_blocked.sum()),
-        "zsxq_blocked": z_blk_rows, "zsxq_l47_meta": zsxq_l47_meta, "zsxq_b6_meta": b6_ctx["meta"], "l48_meta": l48_meta,
+        "zsxq_blocked": z_blk_rows, "zsxq_l47_meta": zsxq_l47_meta, "zsxq_b6_meta": b6_ctx["meta"], "l48_meta": l48_meta, "l50_meta": l48_meta,
         "cons_rot_veto": cons_rot_veto, "cons_rot_veto_top1": cons_rot_veto_top1,
         "n_eligible": len(active_cands), "n_passed": len(passed_list), "n_code6_ties": n_code6_ties,
         "reg_dual": bool(env["reg_dual"][t]), "mkt_has_strong_t4": mkt_has_strong_t4,

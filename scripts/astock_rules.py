@@ -67,15 +67,13 @@ def price_limit_pct(code, is_st=False, on_date=None, is_new_first5=False):
     return 0.10
 
 def limit_up_price(prev_close, code, is_st=False, on_date=None):
-    """涨停价。⚠️UNVERIFIED: 取整方式(四舍五入到分)未取得交易所条款号原文,
-    待 agent② 的价格规则确认后校正。"""
-    p=price_limit_pct(code,is_st,on_date)
-    if p is None: return None
-    return round(prev_close*(1+p),2)
+    """涨停价，统一经由 limit_price (Decimal ROUND_HALF_UP + 交易所三层规则) 计算。"""
+    lp=limit_price(prev_close,code,direction='up',is_st=is_st,on_date=on_date)
+    return float(lp) if lp is not None else None
 
 def is_limit_up(price, prev_close, code, is_st=False, on_date=None, tol=0.005):
-    lp=limit_up_price(prev_close,code,is_st,on_date)
-    return lp is not None and abs(price-lp)<=tol
+    lp=limit_up_price(prev_close,code,is_st=is_st,on_date=on_date)
+    return lp is not None and abs(float(price)-lp)<=tol
 
 # ══════════════════ 三、交易费用 ══════════════════
 # 来源: 财政部税务总局公告2023年第39号(印花税0.1%→0.05%, 2023-08-28施行)
@@ -113,20 +111,6 @@ def is_t0(kind):
 def can_sell_today(buy_date, today=None, kind='stock'):
     if is_t0(kind): return True
     return (today or datetime.date.today()) > buy_date
-
-if __name__=='__main__':
-    print('=== 自检 ===')
-    for c,n in [('600111','北方稀土'),('300788','中信出版'),('688206','概伦电子'),
-                ('002436','兴森科技'),('430047','北交所样例'),('920289','华汇智能')]:
-        print(f'  {c} {n:<10} {exchange(c)}/{board(c):<9} 涨跌幅{price_limit_pct(c)*100:.0f}%')
-    print(f"\n  ST主板 2026-07-05: {price_limit_pct('600001',is_st=True,on_date=datetime.date(2026,7,5))*100:.0f}%")
-    print(f"  ST主板 2026-07-06: {price_limit_pct('600001',is_st=True,on_date=datetime.date(2026,7,6))*100:.0f}%  ← 新规")
-    print(f"\n  涨停价 昨收58.04 主板 → {limit_up_price(58.04,'603823')}  (实测百合花涨停63.84)")
-    print(f"  涨停价 昨收26.46 创业板 → {limit_up_price(26.46,'300788')}")
-    a=910888
-    print(f"\n  买入{a:,}元 费用: {fees(a,'buy')}")
-    print(f"  卖出{a:,}元 费用: {fees(a,'sell')}")
-    print(f"  ⛔一买一卖双边成本 {roundtrip_cost_bps(a)} 基点 = {roundtrip_cost_bps(a)/100:.2f}%")
 
 # ══════════════════ 五、涨停价精确取整(三层规则) ══════════════════
 # 沪3.3.17 / 深3.3.19 原文: 四舍五入到最小变动单位; 若与前收盘价之差<1个tick, 则强制±1个tick;
@@ -185,3 +169,19 @@ def limit_up_fillability(minutes_since_sealed, has_opened_today, minutes_to_clos
         return 'LOW', f'封单/5日均量={ratio:.2f}, 供给严重不足'
     if has_opened_today: return 'MEDIUM','今日开板过, 有过真实供给'
     return 'LOW','未开板, 供给不明'
+
+if __name__=='__main__':
+    print('=== 自检 ===')
+    for c,n in [('600111','北方稀土'),('300788','中信出版'),('688206','概伦电子'),
+                ('002436','兴森科技'),('430047','北交所样例'),('920289','华汇智能')]:
+        _pct = price_limit_pct(c)
+        _pct_s = f'{_pct*100:.0f}%' if _pct is not None else '不限'
+        print(f'  {c} {n:<10} {exchange(c)}/{board(c):<9} 涨跌幅{_pct_s}')
+    print(f"\n  ST主板 2026-07-05: {price_limit_pct('600001',is_st=True,on_date=datetime.date(2026,7,5))*100:.0f}%")
+    print(f"  ST主板 2026-07-06: {price_limit_pct('600001',is_st=True,on_date=datetime.date(2026,7,6))*100:.0f}%  ← 新规")
+    print(f"\n  涨停价 昨收58.04 主板 → {limit_up_price(58.04,'603823')}  (实测百合花涨停63.84)")
+    print(f"  涨停价 昨收26.46 创业板 → {limit_up_price(26.46,'300788')}")
+    a=910888
+    print(f"\n  买入{a:,}元 费用: {fees(a,'buy')}")
+    print(f"  卖出{a:,}元 费用: {fees(a,'sell')}")
+    print(f"  ⛔一买一卖双边成本 {roundtrip_cost_bps(a)} 基点 = {roundtrip_cost_bps(a)/100:.2f}%")

@@ -27,6 +27,11 @@ import numpy as np
 import pandas as pd
 import pyarrow.dataset as ds
 
+_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+import s44_rules_engine as _s44_eng
+
 os.environ["NO_PROXY"] = "*"
 os.environ["no_proxy"] = "*"
 
@@ -254,6 +259,16 @@ def evaluate_2to3_candidate(cand: dict, open_pct: float, buyable_open: bool) -> 
         veto_reasons.append("近90日毒丸公告")
     if cand.get("has_reg_10d", False):
         veto_reasons.append("近10日监管/风险公告")
+    if cand.get("zdjk_active", False):
+        veto_reasons.append("A1_重点监控名单激活")
+    if int(cand.get("reg_letter_10d", 0) or 0) > 0:
+        veto_reasons.append(f"A2_近10日监管函/问询函({int(cand.get('reg_letter_10d', 0))})")
+    sp10_v = cand.get("space_10d100")
+    if sp10_v is not None and float(sp10_v) <= 0.0:
+        veto_reasons.append(f"A3_T-1已触及10日100%严重异动({float(sp10_v):.2f}%<=0%)")
+    sp30_v = cand.get("space_30d200")
+    if sp30_v is not None and float(sp30_v) <= 15.0:
+        veto_reasons.append(f"A4_30日200%异动空间不足({float(sp30_v):.2f}%<=15%)")
     psz = int(cand.get("plate_sz", 0))
     if psz >= 15:
         veto_reasons.append(f"板块涨停{psz}>=15过热")
@@ -523,6 +538,27 @@ def _load_reg_tox_maps(codes: list[str], sig_date: str, buy_date: str) -> tuple[
                         reg_set.add(c6)
             finally:
                 con.close()
+
+    # P0.3 & P0.7: 接入 s44_rules_engine PIT 重点监控名单与 SFC_PQ+CNINFO 监管函
+    try:
+        zdjk_pit = _s44_eng.load_zdjk_pit(sig_date, buy_date)
+        for c6_z in cset:
+            if c6_z in zdjk_pit:
+                reg_set.add(c6_z)
+    except Exception as _ez:
+        sys.stderr.write(f"[WARN] load_zdjk_pit error in 2to3: {_ez}\n")
+
+    try:
+        sfc_cal = _s44_eng.get_sfc_calendar()
+        sfc_u = sig_date if sig_date in sfc_cal else max((d for d in sfc_cal if d <= sig_date), default=sfc_cal[-1])
+        reg_pit = _s44_eng.load_reg_pit(sfc_u)
+        for c6_r in cset:
+            ri = reg_pit.get(c6_r, {})
+            if int(ri.get("reg_letter_10d", 0) or 0) > 0 or int(ri.get("reg_risk_10d", 0) or 0) > 0 or int(ri.get("halt_10d", 0) or 0) > 0:
+                reg_set.add(c6_r)
+    except Exception as _er:
+        sys.stderr.write(f"[WARN] load_reg_pit error in 2to3: {_er}\n")
+
     return tox_set, reg_set
 
 
@@ -641,7 +677,6 @@ def _load_xq_ir_counts(
                     ir_set.add(str(sc)[:6].zfill(6))
             finally:
                 con.close()
-            break
 
     if os.path.exists(DB_PIT_NOTICES):
         con = sqlite3.connect(f"file:{DB_PIT_NOTICES}?mode=ro", uri=True)
@@ -984,6 +1019,23 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
     holders_map = _load_holders_map()
     tox_set, reg_set = _load_reg_tox_maps(cand_codes, sig_date, nxt_buy_date)
 
+    _sfc_cal_23 = _s44_eng.get_sfc_calendar()
+    _sfc_use_23 = sig_date if sig_date in _sfc_cal_23 else max((d for d in _sfc_cal_23 if d <= sig_date), default=_sfc_cal_23[-1])
+    if _sfc_use_23 != sig_date:
+        sys.stderr.write(f"[WARN] SFC_PQ 最新日期={_sfc_cal_23[-1]} < sig_date={sig_date}，S4.4监管与异动空间回退到 {_sfc_use_23}\n")
+    zdjk_pit_23 = _s44_eng.load_zdjk_pit(sig_date, nxt_buy_date)
+    reg_pit_23 = _s44_eng.load_reg_pit(_sfc_use_23)
+    abn_pit_23 = {}
+    if cand_codes:
+        try:
+            abn_pit_23 = _s44_eng.compute_abn_spaces_batch(cand_codes, _sfc_use_23)
+        except Exception:
+            for _cc23 in cand_codes:
+                try:
+                    abn_pit_23[_cc23] = _s44_eng.compute_abn_spaces_with_reset(_cc23, _sfc_use_23)
+                except Exception:
+                    pass
+
     # Firstboard 5m fallback events (D1/D2)
     fb_ev = {}
     if os.path.exists(DB_FB_5M) and cand_codes:
@@ -1149,6 +1201,11 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
             "d2_own_new_term": d2_own_new_term,
             "d1_is_dying_pulse": d1_is_dying_pulse,
             "d1_is_yizi": d1_is_yizi,
+            "zdjk_active": bool(c6 in zdjk_pit_23),
+            "reg_letter_10d": int((reg_pit_23.get(c6) or {}).get("reg_letter_10d", 0) or 0),
+            "space_10d100": round(float(abn_pit_23[c6].get("space_10d100", 100.0)), 2) if c6 in abn_pit_23 else 100.0,
+            "space_30d200": round(float(abn_pit_23[c6].get("space_30d200", 200.0)), 2) if c6 in abn_pit_23 else 200.0,
+            "px_93_limit": abn_pit_23[c6].get("px_93_limit") if c6 in abn_pit_23 else None,
         }
         ev_green = evaluate_2to3_candidate(cand_obj, -0.01, True)
         ev_flat = evaluate_2to3_candidate(cand_obj, 0.01, True)
@@ -1190,9 +1247,15 @@ def assert_data_as_of_date(cache: dict) -> None:
     c_dt = cache.get("data_as_of_date") or cache.get("sig_date") or ""
     assert c_dt, "[ASSERT FAIL] 缓存缺失 data_as_of_date"
     p_max = _get_latest_parquet_date()
+    try:
+        sfc_latest = _s44_eng.get_sfc_calendar()[-1]
+    except Exception:
+        sfc_latest = ""
     now = datetime.datetime.now()
     q_dt, q_hhmm = _check_tencent_close_date()
-    expected_dt = q_dt if (now.weekday() < 5 and q_dt > p_max and q_hhmm >= 1500) else p_max
+    expected_dt = max(d for d in (p_max, sfc_latest) if d) if (p_max or sfc_latest) else ""
+    if now.weekday() < 5 and q_dt > expected_dt and q_hhmm >= 1500:
+        expected_dt = q_dt
     assert c_dt == expected_dt, f"[ASSERT FAIL] data_as_of_date ({c_dt}) != 最新收盘日 ({expected_dt})，请先跑 --build-cache"
 
 
@@ -1234,6 +1297,31 @@ def run_live(cache: dict, mock_map: dict | None = None, strict_only: bool = Fals
             _sv_m = load_2to3_survey_org60(sig_date, [c["code"] for c in cands])
             for _c in cands:
                 _c.setdefault("sv_org_60d", int(_sv_m.get(_c["code"], 0)))
+        except Exception:
+            pass
+    if cands and sig_date and any("space_10d100" not in c for c in cands):
+        try:
+            _cal_l = _s44_eng.get_sfc_calendar()
+            _sfc_u = sig_date if sig_date in _cal_l else max((d for d in _cal_l if d <= sig_date), default=_cal_l[-1])
+            _bd_l = str(cache.get("buy_date") or sig_date)
+            _zm = _s44_eng.load_zdjk_pit(sig_date, _bd_l)
+            _rm = _s44_eng.load_reg_pit(_sfc_u)
+            _am = {}
+            try:
+                _am = _s44_eng.compute_abn_spaces_batch([c["code"] for c in cands], _sfc_u)
+            except Exception:
+                for _c in cands:
+                    try:
+                        _am[_c["code"]] = _s44_eng.compute_abn_spaces_with_reset(_c["code"], _sfc_u)
+                    except Exception:
+                        pass
+            for _c in cands:
+                _cc = _c["code"]
+                _ar = _am.get(_cc, {})
+                _c.setdefault("zdjk_active", bool(_cc in _zm))
+                _c.setdefault("reg_letter_10d", int((_rm.get(_cc) or {}).get("reg_letter_10d", 0) or 0))
+                _c.setdefault("space_10d100", round(float(_ar.get("space_10d100", 100.0)), 2) if _ar else 100.0)
+                _c.setdefault("space_30d200", round(float(_ar.get("space_30d200", 200.0)), 2) if _ar else 200.0)
         except Exception:
             pass
     quotes = fetch_tencent_quotes([c["code"] for c in cands]) if cands else {}

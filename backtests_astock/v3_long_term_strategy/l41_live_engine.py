@@ -1006,6 +1006,7 @@ def build_l41_env(
     amt20_yi = np.full((T, N), 0.05, dtype=np.float32)
     lock_pct = np.zeros((T, N), dtype=np.float32)
     rfmv_yi = np.full((T, N), 10.0, dtype=np.float32)
+    rfm_l50_yi = np.full((T, N), 50.0, dtype=np.float32)
     lhb_inst = np.zeros((T, N), dtype=np.float32)
     lhb_lasa = np.zeros((T, N), dtype=np.float32)
     listed_d = np.zeros((T, N), dtype=np.int32)
@@ -1055,6 +1056,7 @@ def build_l41_env(
         lock_pct[ti_sf, jj_sf] = np.clip(np.nan_to_num(sf_df["lock_top10_pct"].to_numpy(np.float32), nan=0.0), 0.0, 92.0)
         rf = sf_df["real_free_mcap_yi"].to_numpy(np.float32); fm = sf_df["float_mv_yi"].to_numpy(np.float32)
         rfmv_yi[ti_sf, jj_sf] = np.maximum(np.nan_to_num(np.where(np.isfinite(rf) & (rf > 0), rf, fm), nan=10.0), 5.0)
+        rfm_l50_yi[ti_sf, jj_sf] = np.where(np.isfinite(rf) & (rf >= 1.0), rf, np.where(np.isfinite(fm) & (fm >= 1.0), fm, 50.0)).astype(np.float32)
         lhb_inst[ti_sf, jj_sf] = np.nan_to_num(sf_df["lhb_inst_net_yi"].to_numpy(np.float32), nan=0.0)
         lhb_lasa[ti_sf, jj_sf] = np.nan_to_num(sf_df["lhb_lasa_buy_pct"].to_numpy(np.float32), nan=0.0)
         ld_v = sf_df["listed_days"].fillna(0).to_numpy(np.int32)
@@ -1250,7 +1252,7 @@ def build_l41_env(
         "buyable_open": buyable_open, "c300_c": c300_c, "reg_dual": reg_dual,
         "ret": ret, "intra_ret": intra_ret, "r20": r20, "r60": r60, "dd20": dd20,
         "dma20": dma20, "dma60": dma60, "turn_pct": turn_pct, "turn_20m": turn_20m,
-        "amt20_yi": amt20_yi, "lock_pct": lock_pct, "lhb_inst": lhb_inst, "lhb_lasa": lhb_lasa,
+        "amt20_yi": amt20_yi, "lock_pct": lock_pct, "rfm_l50_yi": rfm_l50_yi, "lhb_inst": lhb_inst, "lhb_lasa": lhb_lasa,
         "listed_d": listed_d, "zt_cnt_20d": zt_cnt_20d, "reg_risk": reg_risk, "clean_base": clean_base,
         "mkt_amt": mkt_amt, "ew_r5": ew_r5, "ew_dd20": ew_dd20, "c3_dd60": c3_dd60, "c3_dd120": c3_dd120,
         "mkt_zt20_cnt": mkt_zt20_cnt, "fc_pit": fc_pit, "fc_yoy_log": fc_yoy_log,

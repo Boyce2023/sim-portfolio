@@ -1,0 +1,72 @@
+{
+  "spec_name": "FINAL_S44_CLEAN",
+  "generated_date": "2026-12-09",
+  "baseline_anchor": "TRUE_LIVE_S43",
+  "bugfixes": [
+    "fast_20cm_ranglu_today._load_kpl_recent: s[0] if isinstance(s,(list,tuple)) else s",
+    "fast_20cm_ranglu_today._load_zsxq_context: read KPL_THEME from zsxq_industry_ts_pit.parquet",
+    "3to4_suspension_zero_fix: handle trading halt without 0.0 close (-100% bug, e.g. 603030)"
+  ],
+  "rules_included": [
+    {
+      "id": "U1",
+      "scope": "OFFENSIVE_10",
+      "rule": "zdjk_active==1 | reg_letter_10d>0 | space_10d100_t1<=0.0 | space_30d200_t1<=15.0"
+    },
+    {
+      "id": "U2",
+      "scope": "s_20cm_l4_v11",
+      "rule": "mkt_ice_3d_max >= 3 -> VETO L4"
+    },
+    {
+      "id": "U3a",
+      "scope": "s_3to4",
+      "rule": "drop f_T17_to_out (-10pt), keep f_T08_to_gold (+3pt)"
+    },
+    {
+      "id": "U3b",
+      "scope": "s_4to5",
+      "rule": "drop f45_lhb_lh3 & f45_left_obc_turn, halve f45_lhb_quant_sell (-5 -> -2.5)"
+    },
+    {
+      "id": "U4a",
+      "scope": "s_20cm",
+      "rule": "explicit leg priority L4 > L2 > L1 (P421)"
+    },
+    {
+      "id": "U4b",
+      "scope": "s_20cm_l1 & s_20cm_l4",
+      "rule": "sw2_max_stk >= 4 -> VETO"
+    },
+    {
+      "id": "U4c",
+      "scope": "s_20cm_l2_inst",
+      "rule": "delete A_bear (w_us_bear=0.0)"
+    },
+    {
+      "id": "U6",
+      "scope": "s_5ban (Tier0 SZ)",
+      "rule": "mkt_t < 2.2T guardrail + 2026.07+ switch + consecutive loss circuit breaker"
+    }
+  ],
+  "sub_account_architecture": {
+    "recommended_split": "100% Main (FINAL_S44_CLEAN) + 25% BuyFlat/Independent Sub-Account",
+    "sub_account_strategies": [
+      "s_abn12 (S3_Pure, ZTRide93)",
+      "s_duli_4b (2026-10-15+ switch, ZTRide)"
+    ],
+    "lofo_reason_u5_moved_to_sub": "Under TRUE_LIVE_S43 + BUGFIX_20CM, keeping s_abn12(S4_Pure) P=14 in 100% Main buys 2025-09-03 吉视传媒 (-9.67%) which widens MDD (-24.02% -> -29.05%) and blocks 2025-09-04 L2 科新机电 (+4.20%, unlocked by U4c), dragging 2Y NAV down (TrackB 92,951.44x -> 90,623.37x, Calmar 2,212.82 -> 1,804.63). Moving s_abn12 strictly to the 25% Sub-Account captures 31 trades (7.37x 2Y, 10.26x 5Y S3_Pure) without hurting Main."
+  },
+  "rules_explicitly_rejected": [
+    "s_abn12 P=14.0 inside 100% Main (LOFO-pruned -> moved to Sub-Account; 21-24 +34.9% but 25-26 negative & blocks U4c)",
+    "L1 restore A2_ALL",
+    "L1 688 -4pt",
+    "L1 W2DT -6pt",
+    "FirstOrd +4pt",
+    "L4 B2_clean agri/seed exemption",
+    "ZTRide93/13:45 early sell on existing 6 strategies",
+    "s_abn12 P=2.0/5.5 preemption",
+    "s_duli_4b inside Tier0 main slot",
+    "H1-H6, H9-H11 eliminated hypotheses"
+  ]
+}

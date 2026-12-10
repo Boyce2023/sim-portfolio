@@ -47,6 +47,7 @@ SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
 
+import s44_rules_engine as _s44_eng  # noqa: E402
 from live_3to4_v40_engine import (
     A_DAILY,
     CACHE_FILE,
@@ -66,6 +67,7 @@ from live_3to4_v40_engine import (
     ZDJK_GLOB,
     _compute_plate_elo_fallback,
     build_premarket_cache,
+    check_cache_freshness,
     fetch_tencent_batch,
     query_history,
     run_live_mode,
@@ -99,7 +101,7 @@ def _fetch_sina_kline(symbol: str, datalen: int = 25) -> list[dict]:
         txt = _NO_PROXY_OPENER.open(urllib.request.Request(url, headers=UA), timeout=3).read().decode("utf-8", "ignore")
         i, j = txt.find("["), txt.rfind("]")
         if i >= 0 and j > i:
-            return [{"day": str(r["day"])[:10], "open": float(r["open"]), "high": float(r["high"]), "low": float(r["low"]), "close": float(r["close"]), "vol": float(r.get("volume", 0) or 0)} for r in json.loads(txt[i : j + 1])]
+            return [{"day": str(r["day"])[:10], "open": float(r["open"]), "high": float(r["high"]), "low": float(r["low"]), "close": float(r["close"]), "vol": float(r.get("volume", 0) or 0)} for r in json.loads(txt[i : j + 1]) if float(r.get("close", 0) or 0) > 0]
     except Exception:
         pass
     return []
@@ -220,16 +222,21 @@ def run_hold_check_3to4(raw_code: str, buy_date: str = "") -> None:
         filter=(ds.field("date") >= pd.Timestamp(cutoff)) & (ds.field("date") <= pd.Timestamp(d_prev or target_dt)),
     ).to_table().to_pandas()
     df_a["c6"] = df_a["ticker"].astype(str).str[:6]
-    df_a = df_a[df_a["c6"].str.startswith(("00", "60")) & (~df_a["ticker"].astype(str).str.endswith(".BJ"))].copy()
+    df_a = df_a[
+        df_a["c6"].str.startswith(("00", "60"))
+        & (~df_a["ticker"].astype(str).str.endswith(".BJ"))
+        & (df_a["close"] > 0)
+        & (df_a["open"] > 0)
+    ].copy()
     df_a["dt_str"] = df_a["date"].dt.strftime("%Y-%m-%d")
     df_a.sort_values(["c6", "dt_str"], inplace=True)
     df_a.drop_duplicates(["c6", "dt_str"], keep="first", inplace=True)
     df_a["adjf"] = np.where((df_a["close"] > 0) & df_a["adj_close"].notna() & (df_a["adj_close"] > 0), df_a["adj_close"] / df_a["close"], 1.0)
     g = df_a.groupby("c6")
     df_a["pre_c"] = g["close"].shift(1) * g["adjf"].shift(1) / df_a["adjf"]
-    df_a["pct"] = df_a["close"] / df_a["pre_c"] - 1.0
+    df_a["pct"] = np.where((df_a["pre_c"] > 0) & (df_a["close"] > 0), df_a["close"] / df_a["pre_c"] - 1.0, np.nan)
     df_a["zt_px"] = np.floor(df_a["pre_c"] * 1.10 * 100.0 + 0.5) / 100.0
-    df_a["is_zt"] = (df_a["close"] >= df_a["zt_px"] - 0.011) & (df_a["pct"] >= 0.095) & (df_a["pre_c"] > 0)
+    df_a["is_zt"] = (df_a["close"] > 0) & (df_a["close"] >= df_a["zt_px"] - 0.011) & (df_a["pct"] >= 0.095) & (df_a["pre_c"] > 0)
     df_a["touch_zt"] = (df_a["high"] >= df_a["zt_px"] - 0.011) & (df_a["pre_c"] > 0)
     df_a["is_yizi"] = df_a["is_zt"] & (df_a["open"] >= df_a["zt_px"] - 0.011) & (df_a["low"] >= df_a["zt_px"] - 0.011)
     s_zt = df_a["is_zt"].astype(int)
@@ -322,14 +329,13 @@ def run_hold_check_3to4(raw_code: str, buy_date: str = "") -> None:
                     reg_hits.append(f"{pdt[:16]} {ti[:28]}")
         except Exception:
             pass
-    for zf in glob.glob(ZDJK_GLOB):
-        try:
-            for it in json.load(open(zf, encoding="utf-8")).get("List", []):
-                dt_z = str(it[2])[:10]
-                if str(it[0]).zfill(6) == c6 and win_lo[:10] <= dt_z < win_hi[:10]:
-                    reg_hits.append(f"{dt_z} 重点监控")
-        except Exception:
-            pass
+    try:
+        zdjk_pit = _s44_eng.load_zdjk_pit(d_prev or target_dt, target_dt)
+        if c6 in zdjk_pit:
+            zi = zdjk_pit[c6]
+            reg_hits.append(f"{zi['file_date']} 重点监控({zi['start_date']}..{zi['end_date']})")
+    except Exception as e:
+        print(f"[WARN] fast_3to4 load_zdjk_pit failed: {e}", file=sys.stderr)
     try:
         ann_url = f"https://np-anotice-stock.eastmoney.com/api/security/ann?sr=-1&page_size=20&page_index=1&ann_type=A&stock_list={c6}"
         ann_js = json.loads(_NO_PROXY_OPENER.open(urllib.request.Request(ann_url, headers=UA), timeout=3).read().decode("utf-8", "ignore"))
@@ -429,6 +435,7 @@ def main():
 
     with open(CACHE_FILE, "r", encoding="utf-8") as f:
         cache = json.load(f)
+    check_cache_freshness(cache)
 
     if args.premarket:
         buf = io.StringIO()

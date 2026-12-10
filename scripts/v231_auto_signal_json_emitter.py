@@ -51,7 +51,7 @@ PROD_SIGNAL_PATH = BRIDGE_DIR / "daily_order_signal.json"
 TEST_SIGNAL_PATH = BRIDGE_DIR / "daily_order_signal_test.json"
 
 DEFAULT_ACCOUNT_ID = "18890995"
-DISPLAY_VERSION = "S4.2"
+DISPLAY_VERSION = "S4.4"
 SYSTEM_VERSION = "V25.0"
 SOURCE_VERSION = "V23.2_Full"
 SCHEMA_VERSION = "v25_daily_order_signal_v1"

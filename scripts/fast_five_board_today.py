@@ -21,8 +21,14 @@ import sys
 import urllib.request
 
 assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance imported!"
+sys.dont_write_bytecode = True
 os.environ["NO_PROXY"] = "*"
 os.environ["no_proxy"] = "*"
+
+_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+import s44_rules_engine as _s44_eng
 
 ROOT = "/Users/huaichuaibeimeng/claude-projects"
 SIM = f"{ROOT}/sim-portfolio"
@@ -130,13 +136,41 @@ def _calc_streak(bars: list) -> int:
     return st
 
 
-def _calc_95_line(c6: str, bars: list, idx_map: dict, frozen_date: str):
+def _count_yizi_first5(bars: list, real_streak: int) -> int:
+    n_b = len(bars)
+    if n_b < 2 or real_streak < 5:
+        return 0
+    five_idx = max(1, n_b - real_streak + 4)
+    one_idx = max(1, five_idx - 4)
+    cnt = 0
+    for k in range(one_idx, min(five_idx + 1, n_b)):
+        prev_c = float(bars[k - 1][2] or 0.0)
+        if prev_c <= 0.0:
+            continue
+        zt = math.floor(prev_c * 1.10 * 100.0 + 0.5) / 100.0
+        cl, op, lo = float(bars[k][2] or 0.0), float(bars[k][1] or 0.0), float(bars[k][4] or 0.0)
+        if cl >= zt - 0.011 and op >= zt - 0.011 and lo >= zt - 0.011:
+            cnt += 1
+    return cnt
+
+
+def _calc_95_line(c6: str, bars: list, idx_map: dict, frozen_date: str, reset_floor_day: str | None = None):
     idx_prev = idx_map.get(frozen_date)
     if not idx_prev:
         return None, None
+    if reset_floor_day is None:
+        try:
+            _cal = _s44_eng.get_sfc_calendar()
+            _abn_dt = frozen_date if frozen_date <= _cal[-1] else _cal[-1]
+            if str(c6).zfill(6)[:2] in ("60", "00", "30", "68"):
+                reset_floor_day = _s44_eng.compute_abn_spaces_with_reset(str(c6).zfill(6), _abn_dt).get("last_reset_10d")
+        except Exception:
+            reset_floor_day = None
     cands = []
     for b in bars[-10:]:
         bd, _, bc, _, _, _ = b
+        if reset_floor_day and str(bd)[:10] < reset_floor_day:
+            continue
         ib = idx_map.get(bd)
         if not ib:
             continue
@@ -162,8 +196,10 @@ def _fetch_em_zt_date(d_compact: str) -> list:
 def print_five_board_section():
     print("\n=== [7] Buwen 实盘专属《五板策略》全量并列播报（唯一硬门：连板次日09:25开<=+5.5%非一字；锁仓比重要参考不硬删） ===")
     try:
-        idx_sh = {b[0]: b[2] for b in _get_kline("sh000002", 30)}
-        idx_sz = {b[0]: b[2] for b in _get_kline("sz399107", 30)}
+        idx_sh = {b[0]: b[2] for b in _get_kline("sh000002", 60)}
+        idx_sz = {b[0]: b[2] for b in _get_kline("sz399107", 60)}
+        idx_cy = {b[0]: b[2] for b in _get_kline("sz399102", 60)}
+        idx_kc = {b[0]: b[2] for b in _get_kline("sh000688", 60)}
         cal_dates = sorted(idx_sh.keys())
         if len(cal_dates) < 5:
             print("  [WARN] 指数日线不足，跳过五板策略检测")
@@ -174,10 +210,30 @@ def print_five_board_section():
         # 盘前/盘中取上一已收盘日作为信号日；盘后(>=15:00)取今日作为明日信号日
         if today_str == cal_dates[-1] and not is_post_close:
             sig_date = cal_dates[-2]
+            buy_date_est = cal_dates[-1]
             mode_tag = "今日09:25实盘窗口"
         else:
             sig_date = cal_dates[-1]
+            _sd_obj = datetime.date.fromisoformat(sig_date) + datetime.timedelta(days=1)
+            while _sd_obj.weekday() >= 5:
+                _sd_obj += datetime.timedelta(days=1)
+            buy_date_est = _sd_obj.isoformat()
             mode_tag = "盘后备战明日09:25"
+
+        sfc_cal = _s44_eng.get_sfc_calendar()
+        sfc_use = sig_date if sig_date in sfc_cal else max((d for d in sfc_cal if d <= sig_date), default=sfc_cal[-1])
+        idx_pit = _s44_eng.load_four_indices_pit(sfc_use)
+        idx_by_p2 = {
+            "60": {**idx_pit.get("60", {}), **idx_sh},
+            "00": {**idx_pit.get("00", {}), **idx_sz},
+            "30": {**idx_pit.get("30", {}), **idx_cy},
+            "68": {**idx_pit.get("68", {}), **idx_kc},
+        }
+        amt_info = _s44_eng.compute_mkt_amt_t1(sfc_use)
+        amt_yi = float(amt_info.get("mkt_amt_yi", 0.0) or 0.0)
+        amt_veto_ge22t = bool(amt_info.get("veto_5ban_amt_ge22t", False))
+        zdjk_map = _s44_eng.load_zdjk_pit(sig_date, buy_date_est)
+        reg_map = _s44_eng.load_reg_pit(sfc_use)
 
         free_map = json.load(open(FREE_CACHE, encoding="utf-8")) if os.path.exists(FREE_CACHE) else {}
         all_map = json.load(open(ALL_CACHE, encoding="utf-8")) if os.path.exists(ALL_CACHE) else {}
@@ -196,15 +252,27 @@ def print_five_board_section():
                 cand_codes.append((c6, nm, int(x.get("lbc", 0)), float(x.get("hs", 0))))
 
         quotes = _get_quotes([c[0] for c in cand_codes])
-        print(f"  信号日={sig_date} | 阶段={mode_tag} | 全市场主板非ST连板>=5共 {len(cand_codes)} 只（100%全量并列）")
+        abn_map = {}
+        if cand_codes:
+            try:
+                abn_map = _s44_eng.compute_abn_spaces_batch([c[0] for c in cand_codes], sfc_use)
+            except Exception:
+                for c6_a, _, _, _ in cand_codes:
+                    try:
+                        abn_map[c6_a] = _s44_eng.compute_abn_spaces_with_reset(c6_a, sfc_use)
+                    except Exception:
+                        pass
+        amt_tag = f"T-1成交{amt_yi:.0f}亿>=22000亿(⛔S4.4 U6停开新仓)" if amt_veto_ge22t else f"T-1成交{amt_yi:.0f}亿<22000亿(U6放行)"
+        print(f"  信号日={sig_date} | 阶段={mode_tag} | 全市场主板非ST连板>=5共 {len(cand_codes)} 只（100%全量并列） | {amt_tag}")
         if not cand_codes:
             print("  信号日全市场无 10cm 主板非 ST 连续 >= 5 连板股票")
         for c6, nm, em_lbc, em_turn in cand_codes:
-            bars = _get_kline(_sym(c6), 25)
+            bars = _get_kline(_sym(c6), 60)
             bars_sig = [b for b in bars if b[0] <= sig_date]
             real_streak = _calc_streak(bars_sig)
             if real_streak < 5:
                 continue
+            yizi_f5 = _count_yizi_first5(bars_sig, real_streak)
             sig_close = bars_sig[-1][2]
             cap55 = round(sig_close * 1.055, 2)
             lock_pct, lock_end = _get_lock_pct(c6, today_str, free_map, all_map)
@@ -231,10 +299,46 @@ def print_five_board_section():
             else:
                 status = f"待明日09:25竞价(开盘<=+5.5%上限{cap55:.2f}元即触发)"
 
-            idx_m = idx_sh if c6.startswith("6") else idx_sz
-            p95, p100 = _calc_95_line(c6, bars_sig, idx_m, sig_date)
-            line_s = f"参考95%线{p95:.2f}(100%={p100:.2f})" if p95 else ""
-            print(f"  • {c6} {nm} | 真{real_streak}连板(收{sig_close:.2f}) | {status} | {lock_tag} | {line_s}")
+            abn_r = abn_map.get(c6, {})
+            reg_r = reg_map.get(c6, {})
+            zdjk_hit = bool(c6 in zdjk_map)
+            let10 = int(reg_r.get("reg_letter_10d", 0) or 0)
+            risk10 = int(reg_r.get("reg_risk_10d", 0) or 0)
+            halt10 = int(reg_r.get("halt_10d", 0) or 0)
+            sp10 = float(abn_r.get("space_10d100", 100.0)) if abn_r else 100.0
+            sp30 = float(abn_r.get("space_30d200", 200.0)) if abn_r else 200.0
+            is_sz = c6.startswith("00")
+            s44_blocks = []
+            if not is_sz:
+                s44_blocks.append("U6_沪市非Tier0_SZ主槽")
+            if amt_veto_ge22t:
+                s44_blocks.append(f"U6_成交{amt_yi:.0f}亿>=2.2T")
+            if yizi_f5 >= 3:
+                s44_blocks.append(f"前5板一字{yizi_f5}天>=3")
+            if zdjk_hit:
+                s44_blocks.append("A1_重点监控")
+            if let10 > 0:
+                s44_blocks.append(f"A2_监管函{let10}")
+            if risk10 >= 2 or halt10 >= 1:
+                s44_blocks.append(f"监管风险({risk10})/停牌({halt10})")
+            if sp10 <= 0.0:
+                s44_blocks.append(f"A3_10d100={sp10:.1f}%<=0%")
+            if sp30 <= 15.0:
+                s44_blocks.append(f"A4_30d200={sp30:.1f}%<=15%")
+            risk_tag = f"⛔S4.4拦截[{','.join(s44_blocks)}]" if s44_blocks else f"✅S4.4_Tier0_SZ合规(前5一字{yizi_f5}天)"
+
+            idx_m = idx_by_p2.get(c6[:2], idx_sh if c6.startswith("6") else idx_sz)
+            p95, p100 = _calc_95_line(c6, bars_sig, idx_m, sig_date, reset_floor_day=abn_r.get("last_reset_10d"))
+            px93 = abn_r.get("px_93_limit") if abn_r else None
+            line_parts = []
+            if p95 is not None:
+                line_parts.append(f"参考95%线{p95:.2f}(100%={p100:.2f})")
+            if px93 is not None:
+                line_parts.append(f"93%={px93:.2f}")
+            if abn_r:
+                line_parts.append(f"10d剩{sp10:.1f}%/30d剩{sp30:.1f}%")
+            line_s = " | ".join(line_parts)
+            print(f"  • {c6} {nm} | 真{real_streak}连板(收{sig_close:.2f}) | {risk_tag} | {status} | {lock_tag}" + (f" | {line_s}" if line_s else ""))
 
         # B. 跟踪近 3 个交易日内已触发五板策略标的（第 2 至第 4 天 95% 止盈线跟踪）
         check_sig_dates = [d for d in cal_dates[-4:-1] if d < sig_date]
@@ -248,7 +352,7 @@ def print_five_board_section():
                 if c6 in seen_c or not (c6.startswith("00") or c6.startswith("60")) or "ST" in nm.upper():
                     continue
                 if int(x.get("lbc", 0)) >= 5:
-                    bars = _get_kline(_sym(c6), 25)
+                    bars = _get_kline(_sym(c6), 60)
                     b_sd = [b for b in bars if b[0] <= sd]
                     if _calc_streak(b_sd) >= 5:
                         b_after = [b for b in bars if b[0] > sd]
@@ -261,17 +365,18 @@ def print_five_board_section():
                                 seen_c.add(c6)
                                 hold_day = len(b_after) + (1 if is_post_close else 0)
                                 # 若盘后，展示次日(第 hold_day 天)的95%止盈线
-                                idx_m = idx_sh if c6.startswith("6") else idx_sz
+                                idx_m = idx_by_p2.get(c6[:2], idx_sh if c6.startswith("6") else idx_sz)
                                 frozen_d = cal_dates[-1] if is_post_close else cal_dates[-2]
                                 bars_frz = [b for b in bars if b[0] <= frozen_d]
                                 p95, p100 = _calc_95_line(c6, bars_frz, idx_m, frozen_d)
                                 cur_c = bars[-1][2]
                                 pnl = (cur_c / eo - 1.0) * 100.0
                                 if hold_day <= 4:
+                                    p95_txt = f"{p95:.2f}元(100%异动={p100:.2f}元)" if p95 is not None else "暂无(基准缺/已重置)"
                                     tracked.append(
                                         f"  • {c6} {nm} | 信号{sd} -> 买日{ed}开{eo:.2f}({gap*100:+.2f}%) | "
                                         f"最新收{cur_c:.2f}(浮盈{pnl:+.2f}%) | {'明日' if is_post_close else '今日'}为第{hold_day}天 | "
-                                        f"最紧95%止盈线={p95:.2f}元(100%异动={p100:.2f}元)"
+                                        f"最紧95%止盈线={p95_txt}"
                                     )
         if tracked:
             print("  【近3日已触发五板策略跟踪（第2至4天95%止盈线）】")

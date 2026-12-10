@@ -1,0 +1,489 @@
+{
+  "schema": "s44_morning_pipeline_v1",
+  "generated_at": "2026-12-09 22:51:16",
+  "latest_sfc_date": "2026-12-09",
+  "sig_date": "2026-12-09",
+  "buy_date": "2026-12-10",
+  "elapsed_sec": 1.245,
+  "health": {
+    "green_cnt": 26,
+    "amber_cnt": 9,
+    "red_cnt": 0,
+    "red_alerts": [],
+    "sources": [
+      {
+        "name": "SFC_PQ",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/feature_store/stock_flow_chip_pit.parquet",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "TABLE2_PQ",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/feature_store/mainline_reflexivity_pit.parquet",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "CNINFO_DB",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cninfo_notices_5y_pit.db",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "ZDJK_DIR",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/kpl/zdjk",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": "38 files"
+      },
+      {
+        "name": "S44_IDX_CACHE",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/s44_index_klines_cache.json",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": "4指数齐备(含399102/000688)"
+      },
+      {
+        "name": "SEVERE_HIS",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/kpl/severe_his.json",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": "rows=552"
+      },
+      {
+        "name": "KPL_V2",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/news-dashboard/output/kpl_plates_v2.jsonl",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "KPL_JSONL",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/kpl_plates_2018_2026_merged.jsonl",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "TGB_CARD",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/tgb_mainline_today_card.json",
+        "max_date": "2026-12-10",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "TGB_KOL",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/tgb_kol_today_latest.json",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "NEWS_JSON",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/daily_theme_top5_journal/latest_news_catalyst.json",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "HOLDER_PQ",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/attention_pit/holder_num_pit_2021_2026.parquet",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "SURVEY_PQ",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/attention_pit/inst_survey_pit_2021_2026.parquet",
+        "max_date": "2026-12-10",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "BROK_PQ",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/a_broker_reports_5y_pit.parquet",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "ZSXQ_STK_PQ",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/feature_store/zsxq_stock_pit_features.parquet",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "ZSXQ_THM_PQ",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/feature_store/zsxq_theme_pit_features.parquet",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "SW_PIT_PQ",
+        "category": "slow_fallback",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/v3_deps/sw_2021_pit_clean.parquet",
+        "max_date": "2026-09-24",
+        "status": "AMBER",
+        "note": "低频/季报源，已配增量兜底"
+      },
+      {
+        "name": "FUND_HOLD_PQ",
+        "category": "slow_fallback",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/a_fund_holdings_pit_2015_2026.parquet",
+        "max_date": "2026-11-01",
+        "status": "AMBER",
+        "note": "低频/季报源，已配增量兜底"
+      },
+      {
+        "name": "IDX5_CACHE_ORIG",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/sandbox_lab/index_klines_5y_cache.json",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "ZSXQ_IND_PQ",
+        "category": "slow_fallback",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_zsxq_deep_wave1_industry_ts_20261204/_cache/zsxq_industry_ts_pit.parquet",
+        "max_date": "2026-12-03",
+        "status": "AMBER",
+        "note": "低频/季报源，已配增量兜底"
+      },
+      {
+        "name": "EV_L47",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/l47_zsxq_theme_upgrade_20261207/zsxq_pit_theme_events.parquet",
+        "max_date": "2026-12-10",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "EV_DATA",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/zsxq_pit_theme_events.parquet",
+        "max_date": "2026-12-10",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "REG_TOX_PQ",
+        "category": "slow_fallback",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/pit_reg_tox_notices_5y_complete.parquet",
+        "max_date": "2026-11-17",
+        "status": "AMBER",
+        "note": "低频/季报源，已配增量兜底"
+      },
+      {
+        "name": "FLASH_DELTA_PQ",
+        "category": "core",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/v3_long_term_strategy/_live_cache/flash_news_delta.parquet",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "HEAT_PIT_PQ",
+        "category": "slow_fallback",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/pit_flash_ir_industry_heat_2021_2026.parquet",
+        "max_date": "2026-11-27",
+        "status": "AMBER",
+        "note": "低频/季报源，已配增量兜底"
+      },
+      {
+        "name": "FLASH_DB",
+        "category": "slow_fallback",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/flash_news_5y_pit.db",
+        "max_date": "2026-11-11",
+        "status": "AMBER",
+        "note": "低频/季报源，已配增量兜底"
+      },
+      {
+        "name": "KPL_5Y",
+        "category": "slow_fallback",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/kpl_plates_5y_2021_2026_complete.jsonl",
+        "max_date": "2026-11-10",
+        "status": "AMBER",
+        "note": "低频/季报源，已配增量兜底"
+      },
+      {
+        "name": "PB_PQ",
+        "category": "slow_fallback",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/v3_deps/policy_bottom_daily_pit_2016_2026.parquet",
+        "max_date": "2026-11-27",
+        "status": "AMBER",
+        "note": "低频/季报源，已配增量兜底"
+      }
+    ],
+    "premarket_caches": [
+      {
+        "name": "cache_1to2",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "cache_2to3",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "cache_3to4",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "cache_4to5",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "cache_high_dragon",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "cache_20cm_deepopen",
+        "max_date": "2026-12-09",
+        "status": "GREEN",
+        "note": ""
+      },
+      {
+        "name": "cache_pry_retired",
+        "max_date": "2026-12-03",
+        "status": "AMBER",
+        "note": "已退役(fast_26q4已摘除)"
+      }
+    ]
+  },
+  "macro_switches": {
+    "mkt_ice_3d_max": 2,
+    "mkt_ice_streak": 1,
+    "veto_l4_ice3": false,
+    "mkt_amt_yi": 14141.86,
+    "mkt_amt_t": 1.4142,
+    "veto_5ban_amt_ge22t": false,
+    "blocked_sw2_ge4": {
+      "计算机设备": 5,
+      "白色家电": 4
+    },
+    "blocked_sw2_leaders": {
+      "计算机设备": [
+        "002268(电科网安:5B)"
+      ],
+      "白色家电": [
+        "000521(长虹美菱:4B)"
+      ]
+    },
+    "zdjk_active": [
+      {
+        "code6": "301391",
+        "name": "卡莱特",
+        "start_date": "2026-11-30",
+        "end_date": "2026-12-11",
+        "file_date": "2026-12-09"
+      },
+      {
+        "code6": "002242",
+        "name": "九阳股份",
+        "start_date": "2026-12-01",
+        "end_date": "2026-12-14",
+        "file_date": "2026-12-09"
+      },
+      {
+        "code6": "002771",
+        "name": "真视通",
+        "start_date": "2026-12-01",
+        "end_date": "2026-12-14",
+        "file_date": "2026-12-09"
+      },
+      {
+        "code6": "605255",
+        "name": "天普股份",
+        "start_date": "2026-12-03",
+        "end_date": "2026-12-16",
+        "file_date": "2026-12-09"
+      },
+      {
+        "code6": "603030",
+        "name": "全筑股份",
+        "start_date": "2026-12-04",
+        "end_date": "2026-12-17",
+        "file_date": "2026-12-09"
+      },
+      {
+        "code6": "688489",
+        "name": "三未信安",
+        "start_date": "2026-12-07",
+        "end_date": "2026-12-18",
+        "file_date": "2026-12-09"
+      }
+    ],
+    "reg_letter_10d_codes": [
+      "002086",
+      "600156",
+      "603030",
+      "603083",
+      "603501",
+      "605090"
+    ]
+  },
+  "s_abn12_sub_account": {
+    "schema": "s44_abn12_v1",
+    "sig_date": "2026-12-09",
+    "buy_date": "2026-12-10",
+    "mode": "premarket",
+    "s3_pure_pool": [
+      {
+        "sid": "s_abn12",
+        "code6": "603232",
+        "name": "格尔软件",
+        "sig_date": "2026-12-09",
+        "buy_date": "2026-12-10",
+        "ds_zt": 2,
+        "max_streak_20d": 4,
+        "amt_yi": 18.05,
+        "real_turn_pct": 52.07,
+        "reg_risk_10d": 2,
+        "reg_letter_10d": 0,
+        "space_10d100": 5.2,
+        "space_30d200": 50.78,
+        "min_abn_space": 5.2,
+        "px_93_limit": 23.47,
+        "px_93_driver": "10d93",
+        "px_93_next_if_zt": null,
+        "close_sig": 23.1,
+        "open_range_3pct": [
+          22.41,
+          23.79
+        ],
+        "open_ret_pct": null,
+        "open_pass": null,
+        "is_s4_pure": true,
+        "is_s3_pure": true,
+        "tgb_n_kol": 0,
+        "tgb_kols": [],
+        "tgb_tags": []
+      }
+    ],
+    "s4_pure_pool": [
+      {
+        "sid": "s_abn12",
+        "code6": "603232",
+        "name": "格尔软件",
+        "sig_date": "2026-12-09",
+        "buy_date": "2026-12-10",
+        "ds_zt": 2,
+        "max_streak_20d": 4,
+        "amt_yi": 18.05,
+        "real_turn_pct": 52.07,
+        "reg_risk_10d": 2,
+        "reg_letter_10d": 0,
+        "space_10d100": 5.2,
+        "space_30d200": 50.78,
+        "min_abn_space": 5.2,
+        "px_93_limit": 23.47,
+        "px_93_driver": "10d93",
+        "px_93_next_if_zt": null,
+        "close_sig": 23.1,
+        "open_range_3pct": [
+          22.41,
+          23.79
+        ],
+        "open_ret_pct": null,
+        "open_pass": null,
+        "is_s4_pure": true,
+        "is_s3_pure": true,
+        "tgb_n_kol": 0,
+        "tgb_kols": [],
+        "tgb_tags": []
+      }
+    ],
+    "s3_triggered": [],
+    "s4_triggered": []
+  },
+  "tgb_mainline_summary": {
+    "target_buy_d": "2026-12-10",
+    "news_date": "2026-12-09",
+    "date_aligned_to_buy": true,
+    "top_themes": [
+      "网络安全与信创国产软件",
+      "人形机器人与减速器",
+      "量子科技与脑机接口",
+      "数据要素与数字经济",
+      "AI芯片与国产算力"
+    ],
+    "news_summary": "2026-12-09全市场成交14137亿元，涨跌停61/30家，昨涨停均溢价+0.87%，情绪温度「红灯偏冷/大跌多」。主线前排为网络安全与信创国产软件(4涨停/新催化起爆)、人形机器人与减速器(15涨停/真螺旋延续)、量子科技与脑机接口(8涨停/真螺旋延续)；知识星球去重有效帖250条（纪要研报248条、订单催化35条、涨价催化33条），最近政策重点「[2026-12-07 中共中央政治局] 中共中央政治局召开会议 分析研究2027年经济工作」，全球宏观状态为「regime SIDEWAYS | AI/Token引擎=稳定+3 · 全球流动性引擎=稳定-8」。避坑方面，白酒Ⅱ、金属新材料、航空装备Ⅱ资金反馈偏弱，另有15只个股触发解禁/减持/异动避雷提醒。",
+    "core4_ge2_resonance": [
+      {
+        "c6": "002268",
+        "name": "电科网安",
+        "n_kol": 2,
+        "kols": [
+          "翔宇研股",
+          "玫瑰抓龙头"
+        ],
+        "n_plan": 2,
+        "theme": "网络安全与信创国产软件",
+        "strong_cat": true,
+        "risk_alert": "",
+        "amt_yi": 40.9,
+        "real_turn": 36.3,
+        "prev_ret_pct": 10.02,
+        "gap_pct": null,
+        "tags": [
+          "昨5连板",
+          "主线强催化:网络安全与信创国产软件"
+        ]
+      }
+    ],
+    "risk_alerts": [
+      {
+        "c6": "000158",
+        "name": "常山北明",
+        "n_kol": 1,
+        "kols": [
+          "玫瑰抓龙头"
+        ],
+        "n_plan": 1,
+        "theme": "IT服务Ⅲ",
+        "strong_cat": false,
+        "risk_alert": "当前10日涨幅偏离值为90.33%，今日涨幅偏离值达到4.88%可能触发严重异动",
+        "amt_yi": 76.4,
+        "real_turn": 29.6,
+        "prev_ret_pct": 1.0,
+        "gap_pct": null,
+        "tags": [
+          "断板老龙(20日最高6板)",
+          "主线:IT服务Ⅲ",
+          "避雷:当前10日涨幅偏离值为90.33%，"
+        ]
+      }
+    ]
+  }
+}

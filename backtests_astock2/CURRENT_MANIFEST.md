@@ -1,6 +1,7 @@
-# astock2 现行唯一真源清单（CURRENT MANIFEST · 2026/12/02 同步）
-* **核心定位**：A 股 `V3.2 长线策略` 唯一主责（100% 与短线 `V23.0` 及美股慢账物理隔离；永久称 `V3.2 长线策略`）+ 成熟回测/政策底/大宗期货/题库基建；日常巡检与运维由 `astock3` 协防。
-* **V3.2 长线唯一真源**：`../backtests_astock/v3_long_term_strategy/`（`CURRENT_MANIFEST.md`、`DAILY_REPORT_STANDARD_TEMPLATE.md`、`V3_0_SCORECARD_MANUAL.md`、`v3_data_feed.py`、`v3_daily_pipeline.py`、`live_auction_scan.py`、`v3_live_state.json`；研发归档 `v3_s4_deep_refine_and_s5_contrarian_20261202/` 与 `v32_overnight_grand_audit_20261202/`）。
+# astock2 现行唯一真源清单（CURRENT MANIFEST · 2026/12/09 同步）
+* **核心定位**：A 股 `L5.0` 长线策略唯一主责（100% 与短线 `V23.0` 及美股慢账隔离）+ 成熟回测/政策底/大宗期货/每日主线新闻催化基建；日常巡检与运维由 `astock3` 协防。
+* **L5.0 长线生产唯一真源**：`../backtests_astock/v3_long_term_strategy/`（`L5_CORE_CLEAN` 单仓 100%，含 `l41_live_engine.py`、`l46_rules.py`、`l48_attention_rules.py`、`mainline_news_helper.py`、`v3_daily_pipeline.py`、`live_auction_scan.py`、`verify_l50_live_parity.py`、`v3_live_state.json`；切换前 `L4.8` 备份归档于 `_archive/20261209_l48_before_l50/`；全套研发归档于 `l50_ground_up_20261209/`）。
+* **每日主线与新闻催化真源**：`daily_theme_top5_journal/build_news_catalyst_json.py` 产出 `latest_news_catalyst.json`（由 `run_daily_theme_top5.sh` 15:05 驱动，已自动挂载到 `L5.0` 盘后与 09:25 报告）。
 * **长线标准总开发书**：`../prompts/ASTOCK_LONG_TERM_STRATEGY_DEV_PLAYBOOK.md`（12+1 路数据源、7 大脚本契约、Phase 0 至 9 流水线与 10 项上线门禁）。
 * **三个长线 LaunchAgents**：`com.claude.astock2-policy-daily-sync.plist`（19:45 政策同步链式触发 EOD）、`com.claude.astock2-v3-daily-eod.plist`（20:30 收盘 + 08:35 早盘含 ZSXQ+）、`com.claude.astock2-v3-daily-0925.plist`（09:25 竞价实扫）。
 * **每日自动出题与三大刷题机**：`live_daily_question_builder.py`（配 `ths_watchlist_sync.py` 扫同花顺置顶，产出 `今日题.html`；本地优先 K 线防超时）、`build_v18_trainer_data.py`、`build_3to4_trainers.py` 产出 `最新交付题库/`。

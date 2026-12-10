@@ -28,6 +28,8 @@ SFC_PQ = DATA_DIR / "feature_store" / "stock_flow_chip_pit.parquet"
 FH_PQ = DATA_DIR / "a_fund_holdings_pit_2015_2026.parquet"
 PM_CONS_PQ = DATA_DIR / "v3_deps" / "top50_pm_quarterly_consensus_2016_2026.parquet"
 HN_PQ = DATA_DIR / "attention_pit" / "holder_num_pit_2021_2026.parquet"
+SV_PQ = DATA_DIR / "attention_pit" / "inst_survey_pit_2021_2026.parquet"
+BT_PQ = DATA_DIR / "attention_pit" / "block_trade_pit_2021_2026.parquet"
 ZSXQ_SILENCE_START = "2025-05-15"
 
 
@@ -310,8 +312,131 @@ def _query_hn_day(hn_idx: dict[str, Any], c6_list: list[str], listed_map: dict[s
     return out, meta
 
 
+def _load_inst_survey_index(cutoff: str) -> dict[str, Any]:
+    if not SV_PQ.exists():
+        return {"ok": False, "av_dates": [], "sd_by_av": [], "by_c": {}}
+    try:
+        sv = pd.read_parquet(SV_PQ, columns=["code6", "pit_avail_date", "survey_date", "org_cnt"])
+    except Exception:
+        return {"ok": False, "av_dates": [], "sd_by_av": [], "by_c": {}}
+    sv["c6"] = sv["code6"].astype(str).str[:6].str.zfill(6)
+    sv["av"] = sv["pit_avail_date"].astype(str).str[:10]
+    sv["sd"] = sv["survey_date"].astype(str).str[:10]
+    sv = sv[sv["av"] <= cutoff].sort_values(["c6", "av", "sd"], kind="mergesort")
+    if sv.empty:
+        return {"ok": False, "av_dates": [], "sd_by_av": [], "by_c": {}}
+    av_meta = sv.groupby("av")["sd"].max().sort_index()
+    sv["av_d"] = _to_days(sv["av"])
+    sv["sd_d"] = _to_days(sv["sd"])
+    sv["org"] = pd.to_numeric(sv["org_cnt"], errors="coerce").fillna(0).to_numpy(np.int32)
+    by_c = {
+        cs: (g["av_d"].to_numpy(np.int32), g["sd_d"].to_numpy(np.int32), g["org"].to_numpy(np.int32))
+        for cs, g in sv.groupby("c6", sort=False)
+    }
+    return {"ok": True, "av_dates": av_meta.index.tolist(), "sd_by_av": av_meta.tolist(), "by_c": by_c}
+
+
+def _query_inst_survey_day(sv_idx: dict[str, Any], c6_list: list[str], as_of: str) -> tuple[dict[str, tuple[int, int]], dict[str, Any]]:
+    if not sv_idx.get("ok"):
+        meta = {"status": "MISSING_FALLBACK", "max_avail": "", "max_survey_date": "", "lag_days": 9999, "critical": False}
+        return {cs: (0, 0) for cs in c6_list}, meta
+    av_dates = sv_idx.get("av_dates") or []
+    sd_list = sv_idx.get("sd_by_av") or []
+    pos = bisect.bisect_right(av_dates, as_of)
+    max_av = av_dates[pos - 1] if pos > 0 else ""
+    max_sd = max(sd_list[:pos]) if pos > 0 else ""
+    lag = _lag_days(as_of, max_av)
+    meta = {"status": "OK" if (max_av and lag <= 7) else "STALE", "max_avail": max_av, "max_survey_date": max_sd, "lag_days": lag, "critical": False}
+    sd_i = int(_to_days(pd.Series([as_of]))[0])
+    by_c = sv_idx.get("by_c") or {}
+    out: dict[str, tuple[int, int]] = {}
+    for cs in c6_list:
+        rec = by_c.get(cs)
+        if rec is None:
+            out[cs] = (0, 0)
+            continue
+        av_d, sd_d, org = rec
+        hi = int(np.searchsorted(av_d, sd_i, side="right"))
+        if hi <= 0:
+            out[cs] = (0, 0)
+            continue
+        lo90 = int(np.searchsorted(av_d[:hi], sd_i - 180, side="left"))
+        mw = sd_d[lo90:hi] >= (sd_i - 29)
+        if not mw.any():
+            out[cs] = (0, 0)
+            continue
+        out[cs] = (int(mw.sum()), int(org[lo90:hi][mw].sum()))
+    return out, meta
+
+
+def _load_block_trade_index(cutoff: str) -> dict[str, Any]:
+    if not BT_PQ.exists():
+        return {"ok": False, "av_dates": [], "td_by_av": [], "by_c": {}}
+    try:
+        bt = pd.read_parquet(BT_PQ, columns=["trade_date", "pit_avail_date", "code6", "deal_amt_yuan", "is_inst_buyer"])
+    except Exception:
+        return {"ok": False, "av_dates": [], "td_by_av": [], "by_c": {}}
+    bt["c6"] = bt["code6"].astype(str).str[:6].str.zfill(6)
+    bt["av"] = bt["pit_avail_date"].astype(str).str[:10]
+    bt["td"] = bt["trade_date"].astype(str).str[:10]
+    bt = bt[bt["av"] <= cutoff].sort_values(["c6", "av", "td"], kind="mergesort")
+    if bt.empty:
+        return {"ok": False, "av_dates": [], "td_by_av": [], "by_c": {}}
+    av_meta = bt.groupby("av")["td"].max().sort_index()
+    bt["av_d"] = _to_days(bt["av"])
+    bt["td_d"] = _to_days(bt["td"])
+    bt["amt_yi"] = (pd.to_numeric(bt["deal_amt_yuan"], errors="coerce").fillna(0.0) / 1e8).to_numpy(np.float32)
+    bt["ib"] = bt["is_inst_buyer"].fillna(False).to_numpy(bool)
+    by_c = {
+        cs: (g["av_d"].to_numpy(np.int32), g["td_d"].to_numpy(np.int32), g["amt_yi"].to_numpy(np.float32), g["ib"].to_numpy(bool))
+        for cs, g in bt.groupby("c6", sort=False)
+    }
+    return {"ok": True, "av_dates": av_meta.index.tolist(), "td_by_av": av_meta.tolist(), "by_c": by_c}
+
+
+def _query_block_trade_day(
+    bt_idx: dict[str, Any], c6_list: list[str], rfm_map: dict[str, float], as_of: str,
+) -> tuple[dict[str, float], dict[str, Any]]:
+    if not bt_idx.get("ok"):
+        meta = {"status": "MISSING_FALLBACK", "max_avail": "", "max_trade_date": "", "lag_days": 9999, "critical": False}
+        return {cs: 0.0 for cs in c6_list}, meta
+    av_dates = bt_idx.get("av_dates") or []
+    td_list = bt_idx.get("td_by_av") or []
+    pos = bisect.bisect_right(av_dates, as_of)
+    max_av = av_dates[pos - 1] if pos > 0 else ""
+    max_td = max(td_list[:pos]) if pos > 0 else ""
+    lag = _lag_days(as_of, max_av)
+    meta = {"status": "OK" if (max_av and lag <= 7) else "STALE", "max_avail": max_av, "max_trade_date": max_td, "lag_days": lag, "critical": False}
+    sd_i = int(_to_days(pd.Series([as_of]))[0])
+    by_c = bt_idx.get("by_c") or {}
+    out: dict[str, float] = {}
+    for cs in c6_list:
+        rec = by_c.get(cs)
+        if rec is None:
+            out[cs] = 0.0
+            continue
+        av_d, td_d, amt_yi, ib = rec
+        hi = int(np.searchsorted(av_d, sd_i, side="right"))
+        if hi <= 0:
+            out[cs] = 0.0
+            continue
+        lo60 = int(np.searchsorted(av_d[:hi], sd_i - 120, side="left"))
+        m_w = td_d[lo60:hi] >= (sd_i - 59)
+        if not m_w.any():
+            out[cs] = 0.0
+            continue
+        bi = ib[lo60:hi][m_w]
+        if not bi.any():
+            out[cs] = 0.0
+            continue
+        iamt = float(amt_yi[lo60:hi][m_w][bi].sum())
+        rfm_v = float(np.float32(rfm_map.get(cs, 50.0)))
+        out[cs] = float(np.float32(iamt / rfm_v * 100.0)) if (np.isfinite(rfm_v) and rfm_v >= 1.0) else 0.0
+    return out, meta
+
+
 def build_l48_ctx(cutoff: str) -> dict[str, Any]:
-    """Load strictly PIT <= cutoff attention indices once for single or multi-date L4.8 scoring."""
+    """Load strictly PIT <= cutoff attention indices once for single or multi-date L4.8/L5.0 scoring."""
     import gc
     ctx = {
         "cutoff": cutoff,
@@ -321,6 +446,8 @@ def build_l48_ctx(cutoff: str) -> dict[str, Any]:
         "fund": _load_fund_full_index(cutoff),
         "pm": _load_pm_nh_index(cutoff),
         "hn": _load_hn_index(cutoff),
+        "sv": _load_inst_survey_index(cutoff),
+        "bt": _load_block_trade_index(cutoff),
     }
     gc.collect()
     return ctx
@@ -330,33 +457,37 @@ def _apply_row_l48(
     br: str, sc0: float, z_en: bool, z_gap: int, z_c30: int,
     b_gap: int, b_c90: int, b_orgs: int, lhb_i60: int,
     fc_v: float, pm_v: float, hn_clean: float | None,
+    clamp_95: bool = True,
 ) -> tuple[float, bool]:
     sc = float(sc0)
+    def _upd(val: float) -> float:
+        return max(val, 95.01) if clamp_95 else val
+
     if z_en and (z_gap > 14 or z_c30 < 3):
-        sc = max(sc - 5.0, 95.01)
+        sc = _upd(sc - 5.0)
     if br == "POL" and b_c90 == 0:
-        sc = max(sc - 3.0, 95.01)
+        sc = _upd(sc - 3.0)
     if br == "SG" and (b_gap <= 30 or b_orgs >= 2):
-        sc = max(sc + 3.0, 95.01)
+        sc = _upd(sc + 3.0)
     if br == "PB":
         if lhb_i60 >= 1:
-            sc = max(sc + 3.0, 95.01)
+            sc = _upd(sc + 3.0)
         if b_gap <= 30 or b_orgs >= 2:
-            sc = max(sc + 3.0, 95.01)
+            sc = _upd(sc + 3.0)
         if b_c90 == 0:
-            sc = max(sc - 3.0, 95.01)
+            sc = _upd(sc - 3.0)
     if br == "US":
         if b_gap <= 30 or b_orgs >= 2:
-            sc = max(sc + 3.0, 95.01)
+            sc = _upd(sc + 3.0)
         if b_c90 == 0:
-            sc = max(sc - 3.0, 95.01)
+            sc = _upd(sc - 3.0)
     if br != "PB" and pm_v == 0.0 and fc_v > 350.0:
         cr_pen = min(max((fc_v - 350.0) / 200.0, 0.0), 1.0)
-        sc = max(sc - 3.5 * cr_pen, 95.01)
+        sc = _upd(sc - 3.5 * cr_pen)
     if br in ("SG", "PB", "US"):
         pm_bon = 4.0 if pm_v >= 2.0 else (2.5 if pm_v >= 1.0 else 0.0)
         if pm_bon > 0.0:
-            sc = max(sc + pm_bon, 95.01)
+            sc = _upd(sc + pm_bon)
     if br == "PB" and (hn_clean is not None) and (hn_clean >= 10.0):
         return -1e9, True
     return sc, False
@@ -436,4 +567,169 @@ def apply_l48_attention(
         "n_zsxq_silenced": n_sil, "n_bt_dropped": n_bt_drop, "n_hn_vetoed": n_hn_veto,
         "vetoed": vetoed_rows[:15], "zsxq_meta": z_meta, "brok_meta": b_meta,
         "lhb_meta": l_meta, "hn_meta": hn_meta, "fh_rd": fh_rd, "pm_rd": pm_rd,
+    }
+
+
+def _query_l50_maps(
+    ctx: dict[str, Any], q_rows: list[dict[str, Any]], as_of: str, feed_status: dict[str, Any] | None,
+) -> dict[str, Any]:
+    if "sv" not in ctx:
+        ctx["sv"] = _load_inst_survey_index(str(ctx.get("cutoff") or as_of))
+    if "bt" not in ctx:
+        ctx["bt"] = _load_block_trade_index(str(ctx.get("cutoff") or as_of))
+    c6_q = list(dict.fromkeys(str(r["code"]).zfill(6) for r in q_rows))
+    ld_map, rfm_map = {}, {}
+    for r in q_rows:
+        cs = str(r["code"]).zfill(6)
+        bd = r.get("breakdown") or {}
+        ld_map[cs] = float(bd.get("listed_days", r.get("listed_days", 999.0)))
+        rv = float(r.get("float_mv_yi", bd.get("float_mv_yi", 50.0)) or 50.0)
+        rfm_map[cs] = rv if (np.isfinite(rv) and rv >= 1.0) else 50.0
+
+    z_map, z_meta = _query_zsxq_day(ctx["zsxq"], c6_q, as_of)
+    b_map, b_meta = _query_brok_day(ctx["brok"], c6_q, as_of)
+    l_map, l_meta = _query_lhb_inst_day(ctx["lhb"], c6_q, as_of)
+    f_map, fh_rd = _query_fund_full_day(ctx["fund"], c6_q, as_of)
+    p_map, pm_rd = _query_pm_nh_day(ctx["pm"], c6_q, as_of)
+    hn_map, hn_meta = _query_hn_day(ctx["hn"], c6_q, ld_map, as_of)
+    sv_map, sv_meta = _query_inst_survey_day(ctx["sv"], c6_q, as_of)
+    bt_map, bt_meta = _query_block_trade_day(ctx["bt"], c6_q, rfm_map, as_of)
+
+    if isinstance(feed_status, dict):
+        feed_status["zsxq_clean"] = z_meta
+        feed_status["broker_reports"] = b_meta
+        feed_status["lhb_inst"] = l_meta
+        feed_status["fund_holdings_full"] = {"status": "OK" if fh_rd else "EMPTY", "report_date": fh_rd, "critical": False}
+        feed_status["top50_pm_consensus"] = {"status": "OK" if pm_rd else "EMPTY", "report_date": pm_rd, "critical": False}
+        feed_status["holder_num"] = hn_meta
+        feed_status["inst_survey"] = sv_meta
+        feed_status["block_trade"] = bt_meta
+    return {
+        "z": z_map, "z_meta": z_meta, "b": b_map, "b_meta": b_meta, "l": l_map, "l_meta": l_meta,
+        "f": f_map, "fh_rd": fh_rd, "p": p_map, "pm_rd": pm_rd, "hn": hn_map, "hn_meta": hn_meta,
+        "sv": sv_map, "sv_meta": sv_meta, "bt": bt_map, "bt_meta": bt_meta,
+    }
+
+
+def apply_l50_attention(
+    cands: list[dict[str, Any]], as_of: str, feed_status: dict[str, Any] | None = None,
+    l48_ctx: dict[str, Any] | None = None, thr: float = 95.0, pol_min_n: int = 2,
+) -> dict[str, Any]:
+    """Apply L5.0 (L5_CORE_CLEAN) strictly PIT <= as_of adjustments & post-adj POL n>=2 gate."""
+    ctx = l48_ctx if (l48_ctx is not None and str(l48_ctx.get("cutoff", "")) >= as_of) else build_l48_ctx(as_of)
+    pass_rows = [r for r in cands if float(r.get("score", -1e9)) >= thr]
+    us_88_rows = [r for r in cands if str(r.get("branch") or r.get("strat") or "") == "US" and 88.0 <= float(r.get("score", -1e9)) < thr]
+    qm = _query_l50_maps(ctx, pass_rows + us_88_rows, as_of, feed_status)
+    z_en = bool(qm["z_meta"]["enabled"])
+
+    stats = {"n_adj": 0, "n_sil": 0, "n_hn": 0, "n_kick": 0, "n_gt180": 0, "n_sv30": 0, "n_bt60": 0, "n_z25": 0}
+    vetoed_rows, kicked_rows, sv_rows, bt_rows, lone_rows = [], [], [], [], []
+    for r in cands:
+        sc_pre = float(r.get("score", -1e9))
+        bd = dict(r.get("breakdown") or {})
+        cs, br = str(r["code"]).zfill(6), str(r.get("branch") or r.get("strat") or "")
+        if br == "ROT":
+            r.update({"score": -1e9, "passed": False, "excess": -1e9, "l48_delta": 0.0, "l50_delta": 0.0, "blocked_reason": "ROT_DISABLED"})
+            continue
+        if sc_pre < thr and not (br == "US" and sc_pre >= 88.0):
+            r.update({"l48_delta": 0.0, "l50_delta": 0.0, "l48_detail": {}, "l50_detail": {}})
+            bd.update({"sc_l47": round(sc_pre, 6), "l48_delta": 0.0, "l50_delta": 0.0})
+            r["breakdown"] = bd
+            continue
+
+        z_gap, z_c30 = qm["z"][cs]
+        b_gap, b_c90, b_orgs = qm["b"][cs]
+        lhb_i60, fc_v, pm_v = qm["l"][cs], qm["f"][cs], qm["p"][cs]
+        hn_clean, hn_raw, _ = qm["hn"][cs]
+        sv_cnt30, sv_org30 = qm["sv"][cs]
+        bt_rfm60 = qm["bt"][cs]
+
+        if sc_pre >= thr:
+            sc, hn_vetoed = _apply_row_l48(br, sc_pre, z_en, z_gap, z_c30, b_gap, b_c90, b_orgs, lhb_i60, fc_v, pm_v, hn_clean, clamp_95=False)
+        else:
+            sc, hn_vetoed = sc_pre, False
+
+        abps = float(r.get("abps", bd.get("abps", 0.0)) or 0.0)
+        amt_yi = float(r.get("amt_yi") or 0.0)
+        strict_kick = (not hn_vetoed) and (br == "POL") and (abps < 3.5) and (((b_c90 == 0) and (fc_v < 30.0)) or (z_en and (z_gap > 14 or z_c30 < 3)))
+        kicked = hn_vetoed or strict_kick
+        if strict_kick:
+            sc = -1e9
+
+        gt180_pen = -3.0 if ((not kicked) and br == "POL" and sc >= thr and amt_yi > 180.0) else 0.0
+        sc = (sc + gt180_pen) if not kicked else -1e9
+
+        sv30_bon = 4.0 if ((not kicked) and br == "US" and sc >= 88.0 and (sv_org30 >= 20 or sv_cnt30 >= 2)) else 0.0
+        sc = (sc + sv30_bon) if not kicked else -1e9
+
+        bt60_bon = 3.0 if ((not kicked) and br == "POL" and sc >= thr and bt_rfm60 > 0.5) else 0.0
+        sc = (sc + bt60_bon) if not kicked else -1e9
+
+        z25_bon = 2.0 if ((not kicked) and z_en and sc >= thr and z_c30 > 25) else 0.0
+        sc = (sc + z25_bon) if not kicked else -1e9
+
+        delta = -1e9 if kicked else round(sc - sc_pre, 4)
+        detail = {
+            "zsxq_gap": int(z_gap), "zsxq_cnt30": int(z_c30), "zsxq_enabled": z_en,
+            "brok_gap": int(b_gap), "brok90": int(b_c90), "orgs": int(b_orgs),
+            "lhb_inst60": int(lhb_i60), "fc_full": round(float(fc_v), 1), "pm_nh": round(float(pm_v), 1),
+            "hn_chg": (round(float(hn_clean), 2) if hn_clean is not None else None),
+            "sv_cnt_30d": int(sv_cnt30), "sv_org_30d": int(sv_org30),
+            "bt_inst_rfm_pct_60d": round(float(bt_rfm60), 4),
+            "gt180_pen": gt180_pen, "sv30_bon": sv30_bon, "bt60_bon": bt60_bon, "zsxq_hot25_bon": z25_bon,
+            "strict_kicked": bool(strict_kick), "vetoed": bool(hn_vetoed),
+        }
+        r["score"] = -1e9 if kicked else round(sc, 6)
+        r["passed"] = (not kicked) and (sc >= thr)
+        r["excess"] = -1e9 if kicked else round(float(r["score"]) - thr, 4)
+        r["l48_delta"] = delta
+        r["l50_delta"] = delta
+        r["l48_detail"] = detail
+        r["l50_detail"] = detail
+        if hn_vetoed:
+            r["blocked_reason"] = f"PB_HN_DISP({hn_clean:+.1f}%)"
+            stats["n_hn"] += 1
+            vetoed_rows.append({"code": cs, "name": r.get("name"), "branch": br, "reason": r["blocked_reason"]})
+        elif strict_kick:
+            r["blocked_reason"] = "POL_MICROCAP_STRICT_KICK"
+            stats["n_kick"] += 1
+            kicked_rows.append({"code": cs, "name": r.get("name"), "abps": round(abps, 2), "amt_yi": round(amt_yi, 2), "z_c30": int(z_c30), "z_gap": int(z_gap), "brok90": int(b_c90), "fc_full": round(float(fc_v), 1)})
+        bd.update({"sc_l47": round(sc_pre, 6), "l48_delta": delta, "l50_delta": delta, "l48_detail": detail, "l50_detail": detail})
+        r["breakdown"] = bd
+        if z_en and (z_gap > 14 or z_c30 < 3): stats["n_sil"] += 1
+        if gt180_pen < 0: stats["n_gt180"] += 1
+        if sv30_bon > 0:
+            stats["n_sv30"] += 1
+            sv_rows.append({"code": cs, "name": r.get("name"), "sc_pre": round(sc_pre, 2), "sc_post": round(sc, 2), "sv_cnt30": int(sv_cnt30), "sv_org30": int(sv_org30)})
+        if bt60_bon > 0:
+            stats["n_bt60"] += 1
+            bt_rows.append({"code": cs, "name": r.get("name"), "bt_rfm60": round(float(bt_rfm60), 3), "sc_post": round(sc, 2)})
+        if z25_bon > 0: stats["n_z25"] += 1
+        if abs(delta) > 1e-6: stats["n_adj"] += 1
+
+    pol_pass = [r for r in cands if str(r.get("branch") or r.get("strat") or "") == "POL" and bool(r.get("passed")) and float(r.get("score", -1e9)) >= thr]
+    if 0 < len(pol_pass) < int(pol_min_n):
+        for r in pol_pass:
+            lone_rows.append({
+                "code": str(r["code"]).zfill(6), "ticker": r.get("ticker"), "name": r.get("name"), "sw2": r.get("sw2"),
+                "score_before_gate": round(float(r["score"]), 4), "amt_yi": r.get("amt_yi"), "abps": r.get("abps"),
+                "blocked_reason": f"POL_LONE_WOLF_N{len(pol_pass)}",
+            })
+            r["score"] = -1e9
+            r["passed"] = False
+            r["excess"] = -1e9
+            r["blocked_reason"] = f"POL_LONE_WOLF_N{len(pol_pass)}"
+            r["breakdown"]["blocked_reason"] = r["blocked_reason"]
+
+    return {
+        "as_of": as_of, "model_id": "L5_CORE_CLEAN", "n_in_passed": len(pass_rows),
+        "n_adjusted": stats["n_adj"], "n_zsxq_silenced": stats["n_sil"], "n_hn_vetoed": stats["n_hn"],
+        "n_pol_strict_kicked": stats["n_kick"], "n_pol_gt180_pen": stats["n_gt180"],
+        "n_us_sv30_boosted": stats["n_sv30"], "n_pol_bt60_boosted": stats["n_bt60"],
+        "n_zsxq_hot25_boosted": stats["n_z25"], "n_pol_lone_wolf_blocked": len(lone_rows),
+        "vetoed": vetoed_rows[:15], "pol_strict_kicked": kicked_rows[:15],
+        "us_sv30_boosted": sv_rows[:15], "pol_bt60_boosted": bt_rows[:15], "pol_lone_wolf_blocked": lone_rows,
+        "zsxq_meta": qm["z_meta"], "brok_meta": qm["b_meta"], "lhb_meta": qm["l_meta"],
+        "hn_meta": qm["hn_meta"], "sv_meta": qm["sv_meta"], "bt_meta": qm["bt_meta"],
+        "fh_rd": qm["fh_rd"], "pm_rd": qm["pm_rd"],
     }

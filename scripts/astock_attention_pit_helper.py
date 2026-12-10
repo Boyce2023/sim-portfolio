@@ -33,7 +33,8 @@ def load_2to3_survey_org60(sig_date: str, codes: set[str] | list[str]) -> dict[s
             return {c: 0 for c in target}
         grp = pd.to_numeric(sub["org_cnt"], errors="coerce").fillna(0).groupby(sub["c6"]).sum()
         return {c: int(grp.get(c, 0)) for c in target}
-    except Exception:
+    except Exception as exc:
+        sys.stderr.write(f"[WARN astock_attention_pit_helper] load_2to3_survey_org60 failed ({sig_date}): {type(exc).__name__}: {exc}\n")
         return {}
 
 
@@ -59,8 +60,8 @@ def load_l2_attention_pit(sig_date: str, codes: set[str] | list[str]) -> dict[st
                     prev = g[(g["is_full"] == lat["is_full"]) & (g["rd"] < lat["rd"])]
                     if not prev.empty and pd.notna(lat["fund_cnt"]) and pd.notna(prev.iloc[-1]["fund_cnt"]):
                         out[str(c6)]["fund_same_chg"] = float(lat["fund_cnt"]) - float(prev.iloc[-1]["fund_cnt"])
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write(f"[WARN astock_attention_pit_helper] load_l2_attention_pit fund_hold failed ({sd}): {type(exc).__name__}: {exc}\n")
     # 2. hn_chg_pct from holder_num_pit (latest end_date among pit_avail_date <= sig_date)
     try:
         if HN_PQ.exists():
@@ -71,8 +72,8 @@ def load_l2_attention_pit(sig_date: str, codes: set[str] | list[str]) -> dict[st
             sub = hn[hn["c6"].isin(target) & (hn["av"] <= sd)].sort_values(["c6", "ed", "av"]).drop_duplicates("c6", keep="last")
             for r in sub.itertuples(index=False):
                 out[str(r.c6)]["hn_chg_pct"] = float(r.holder_num_chg_pct) if pd.notna(r.holder_num_chg_pct) else 0.0
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write(f"[WARN astock_attention_pit_helper] load_l2_attention_pit holder_num failed ({sd}): {type(exc).__name__}: {exc}\n")
     # 3. brok_orgs90 from a_broker_reports_5y_pit (unique orgs in [sig_date-90d, sig_date])
     try:
         if BROK_PQ.exists():
@@ -83,8 +84,8 @@ def load_l2_attention_pit(sig_date: str, codes: set[str] | list[str]) -> dict[st
             sub = br[br["c6"].isin(target) & (br["pd"] >= lo90) & (br["pd"] <= sd)]
             for c6, g in sub.groupby("c6"):
                 out[str(c6)]["brok_orgs90"] = float(g["org_name"].astype(str).nunique())
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write(f"[WARN astock_attention_pit_helper] load_l2_attention_pit broker_reports failed ({sd}): {type(exc).__name__}: {exc}\n")
     return out
 
 

@@ -60,6 +60,11 @@ import numpy as np
 import pandas as pd
 import pyarrow.dataset as ds
 
+_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+import s44_rules_engine as _s44_eng
+
 os.environ["NO_PROXY"] = "*"
 os.environ["no_proxy"] = "*"
 
@@ -212,11 +217,14 @@ def calc_window_threshold(
     max_days: int,
     target_dev: float,
     ref_prev_close: float,
+    reset_floor_day: str | None = None,
 ) -> dict:
     best = None
     limit_k = min(max_days, len(past_closes))
     for k in range(1, limit_k + 1):
         b_day, b_close = past_closes[-k]
+        if reset_floor_day and b_day < reset_floor_day:
+            continue
         b_idx = idx_map.get(b_day)
         if not b_idx or b_close <= 0:
             continue
@@ -238,7 +246,9 @@ def calc_window_threshold(
 
 def calc_double_dev_for_stock(c6: str, q_stk: dict | None = None) -> dict:
     sym = market_prefix(c6) + c6
-    idx_sym = "sh000002" if c6.startswith("6") else "sz399107"
+    idx_sym = {"60": "sh000002", "00": "sz399107", "30": "sz399102", "68": "sh000688"}.get(
+        c6[:2], "sh000002" if c6.startswith("6") else "sz399107"
+    )
     if q_stk is None:
         q_map = fetch_tencent_batch([sym, idx_sym])
         q_stk = q_map.get(sym, {})
@@ -246,8 +256,8 @@ def calc_double_dev_for_stock(c6: str, q_stk: dict | None = None) -> dict:
     else:
         q_idx = fetch_tencent_batch([idx_sym]).get(idx_sym, {})
 
-    kl_stk = fetch_tencent_qfq_kline(sym, datalen=36) or fetch_sina_kline(sym, datalen=36)
-    kl_idx = fetch_tencent_qfq_kline(idx_sym, datalen=36) or fetch_sina_kline(idx_sym, datalen=36)
+    kl_stk = fetch_tencent_qfq_kline(sym, datalen=60) or fetch_sina_kline(sym, datalen=60)
+    kl_idx = fetch_tencent_qfq_kline(idx_sym, datalen=60) or fetch_sina_kline(idx_sym, datalen=60)
     if not kl_stk or not kl_idx:
         return {"code": c6, "error": "K线获取失败"}
 
@@ -265,8 +275,24 @@ def calc_double_dev_for_stock(c6: str, q_stk: dict | None = None) -> dict:
     else:
         prev_close = float(kl_stk[-1]["close"])
 
-    w10 = calc_window_threshold(past_closes, idx_map, idx_ref, 10, 1.00, prev_close)
-    w30 = calc_window_threshold(past_closes, idx_map, idx_ref, 30, 2.00, prev_close)
+    abn_info: dict = {}
+    try:
+        sfc_cal = _s44_eng.get_sfc_calendar()
+        sig_dt_est = past_closes[-1][0] if past_closes else kl_stk[-1]["day"]
+        abn_sig_dt = sig_dt_est if sig_dt_est <= sfc_cal[-1] else sfc_cal[-1]
+        if c6[:2] in ("60", "00", "30", "68"):
+            abn_info = _s44_eng.compute_abn_spaces_with_reset(c6, abn_sig_dt)
+    except Exception:
+        abn_info = {}
+
+    w10 = calc_window_threshold(
+        past_closes, idx_map, idx_ref, 10, 1.00, prev_close,
+        reset_floor_day=abn_info.get("last_reset_10d"),
+    )
+    w30 = calc_window_threshold(
+        past_closes, idx_map, idx_ref, 30, 2.00, prev_close,
+        reset_floor_day=abn_info.get("last_reset_30d"),
+    )
 
     p93_10 = w10.get("p_93", 99999.0)
     p93_30 = w30.get("p_93", 99999.0)
@@ -287,6 +313,11 @@ def calc_double_dev_for_stock(c6: str, q_stk: dict | None = None) -> dict:
         "tighter_93": round(tighter_93, 2),
         "tighter_hard": round(tighter_hard, 2),
         "limit_by": limit_by,
+        "abn_as_of_date": abn_info.get("last_trade_date"),
+        "space_10d100": abn_info.get("space_10d100"),
+        "space_30d200": abn_info.get("space_30d200"),
+        "last_reset_10d": abn_info.get("last_reset_10d"),
+        "last_reset_30d": abn_info.get("last_reset_30d"),
     }
 
 
@@ -386,8 +417,8 @@ def build_premarket_cache() -> dict:
             df_patch = pd.DataFrame(rows_today)
             df_act = pd.concat([df_act, df_patch], ignore_index=True)
 
-    # 从最新 THS 涨停池补充 ST/退 名单并统一剔除 ST 标的
-    for _zf in glob.glob(f"{THS_ZT_DIR}/*.json")[-5:]:
+    # 从最新 THS 涨停池补充 ST/退 名单并统一剔除 ST 标的与停牌零价行
+    for _zf in sorted(glob.glob(f"{THS_ZT_DIR}/*.json"))[-5:]:
         try:
             for _st_item in json.load(open(_zf, encoding="utf-8")).get("stocks", []):
                 _nm_z = str(_st_item.get("name", ""))
@@ -397,6 +428,7 @@ def build_premarket_cache() -> dict:
             pass
     if st_set:
         df_act = df_act[~df_act["c6"].isin(st_set)].copy()
+    df_act = df_act[(df_act["close"] > 0) & (df_act["open"] > 0)].copy()
 
     df_act.sort_values(["c6", "dt_str"], inplace=True)
     df_act.drop_duplicates(subset=["c6", "dt_str"], keep="first", inplace=True)
@@ -532,22 +564,32 @@ def build_premarket_cache() -> dict:
             pass
         con.close()
 
-    # 合并 kpl/zdjk 重点监控名单
-    for zf in glob.glob(f"{PROJECT_ROOT}/sim-portfolio/data/kpl/zdjk/*.json"):
+    # 合并 kpl/zdjk 重点监控名单 (严格 PIT <= sig_date & start <= buy_date <= end)
+    zdjk_pit_map = _s44_eng.load_zdjk_pit(d1_date, nxt_buy_date_pit)
+    for c6_z, zinfo in zdjk_pit_map.items():
+        d_str = str(zinfo.get("start_date") or "")[:10]
+        if d_str:
+            stock_reg[c6_z].append(d_str)
+            if c6_z.startswith(("00", "60")):
+                ex = "SH" if c6_z.startswith("60") else "SZ"
+                ex_reg[ex].append((d_str, c6_z))
+
+    _sfc_cal = _s44_eng.get_sfc_calendar()
+    _sfc_use = d1_date if d1_date in _sfc_cal else max((d for d in _sfc_cal if d <= d1_date), default=_sfc_cal[-1])
+    if _sfc_use != d1_date:
+        print(f"[WARN] SFC_PQ 最新日期={_sfc_cal[-1]} < D1={d1_date}，S4.4监管与异动空间回退到 {_sfc_use}", file=sys.stderr)
+    reg_pit_map = _s44_eng.load_reg_pit(_sfc_use)
+    abn_pit_map: dict[str, dict] = {}
+    if cands_targets:
+        _cand_codes = sorted({c[0] for c in cands_targets})
         try:
-            with open(zf, "r", encoding="utf-8") as f:
-                zd_data = json.load(f)
-                for it in zd_data.get("List", []):
-                    c6 = str(it[0]).zfill(6)
-                    d_str = str(it[2])[:10]
-                    if d_str >= nxt_buy_date_pit:
-                        continue
-                    stock_reg[c6].append(d_str)
-                    if c6.startswith(("00", "60")):
-                        ex = "SH" if c6.startswith("60") else "SZ"
-                        ex_reg[ex].append((d_str, c6))
+            abn_pit_map = _s44_eng.compute_abn_spaces_batch(_cand_codes, _sfc_use)
         except Exception:
-            pass
+            for _cc in _cand_codes:
+                try:
+                    abn_pit_map[_cc] = _s44_eng.compute_abn_spaces_with_reset(_cc, _sfc_use)
+                except Exception:
+                    pass
 
     # ex_reg 严格按同一股票 7 天内去重 (对齐 build_pit_cache.py)
     for ex in ("SH", "SZ"):
@@ -800,9 +842,24 @@ def build_premarket_cache() -> dict:
         qu1 = sum(1 for dept, amt in d1_buys if Q_RE.search(dept))
 
         lh1_hit = (lh1 >= 3)
+        zdjk_active = bool(c6 in zdjk_pit_map)
+        reg_info = reg_pit_map.get(c6, {})
+        reg_letter_10d = int(reg_info.get("reg_letter_10d", 0) or 0)
+        abn_row = abn_pit_map.get(c6, {})
+        sp10 = float(abn_row.get("space_10d100", 100.0)) if abn_row else 100.0
+        sp30 = float(abn_row.get("space_30d200", 200.0)) if abn_row else 200.0
+        px_93_lim = abn_row.get("px_93_limit") if abn_row else None
 
         veto_reasons = []
-        if s_reg_hit:
+        if zdjk_active:
+            veto_reasons.append("A1_重点监控名单激活")
+        if reg_letter_10d > 0:
+            veto_reasons.append(f"A2_近10日监管关注/问询函({reg_letter_10d})")
+        if sp10 <= 0.0:
+            veto_reasons.append(f"A3_T-1已触及10日100%严重异动({sp10:.2f}%<=0%)")
+        if sp30 <= 15.0:
+            veto_reasons.append(f"A4_30日200%异动空间不足({sp30:.2f}%<=15%)")
+        if s_reg_hit and (not zdjk_active) and (reg_letter_10d <= 0):
             veto_reasons.append("近10日监管工作函/重点监控")
         if tox_hit:
             veto_reasons.append("近90日立案/减持/退市毒丸公告")
@@ -1037,6 +1094,11 @@ def build_premarket_cache() -> dict:
             "mcap": round(mcap_val, 2),
             "fmcap": round(fmcap_val, 2),
             "lock_pct": round(lock_val, 2),
+            "zdjk_active": zdjk_active,
+            "reg_letter_10d": reg_letter_10d,
+            "space_10d100": round(sp10, 2),
+            "space_30d200": round(sp30, 2),
+            "px_93_limit": px_93_lim,
         })
 
     holdings_monitors = []
@@ -1142,6 +1204,19 @@ def build_premarket_cache() -> dict:
     return cache_data
 
 
+def check_cache_freshness_hd(cache: dict) -> str | None:
+    d1 = str(cache.get("as_of_d1") or "")[:10]
+    try:
+        sfc_latest = _s44_eng.get_sfc_calendar()[-1]
+    except Exception:
+        sfc_latest = ""
+    if sfc_latest and d1 and d1 < sfc_latest:
+        msg = f"[WARN] high_dragon 缓存基准D1={d1} 滞后于 SFC_PQ 最新交易日 {sfc_latest}，请重跑 --build-cache"
+        print(msg, file=sys.stderr)
+        return msg
+    return None
+
+
 def load_premarket_cache() -> dict:
     if not os.path.exists(CACHE_FILE):
         return build_premarket_cache()
@@ -1157,9 +1232,12 @@ def print_premarket_panel(cache: dict, hold_codes: list[str] | None = None):
     d2 = cache.get("next_trade_date", "")
     env = cache.get("mkt_env", {})
     cands = cache.get("candidates", [])
+    stale_warn = check_cache_freshness_hd(cache)
 
     print("=" * 78)
     print(f"【高标首阴真阳反包主策略 V5.1 · 盘前决策面板】基准D1={d1} | 决策执行日={d2}")
+    if stale_warn:
+        print(f"  ⚠️ {stale_warn}")
     print("=" * 78)
 
     print("一、全市场高标生态指标面板：")
@@ -1235,6 +1313,7 @@ def run_intraday_instant_mode(cache: dict):
     cands = cache.get("candidates", [])
     d1 = cache.get("as_of_d1", "")
     d2 = cache.get("next_trade_date", "")
+    check_cache_freshness_hd(cache)
 
     valid_cands = [c for c in cands if not c["is_vetoed"]]
 
@@ -1335,6 +1414,11 @@ def main():
             print(f"    * 10日100% 极限价: {dev['w10'].get('p_hard', 0):.2f}元 (基准日={dev['w10'].get('base_day')})")
             print(f"    * 30日200% 极限价: {dev['w30'].get('p_hard', 0):.2f}元 (基准日={dev['w30'].get('base_day')})")
             print(f"    * 较紧约束: {dev['limit_by']} (极限价={dev['tighter_hard']:.2f}元)")
+            sp10 = dev.get("space_10d100")
+            sp30 = dev.get("space_30d200")
+            abn_dt_s = dev.get("abn_as_of_date") or "T-1"
+            if sp10 is not None and sp30 is not None:
+                print(f"    * 截至{abn_dt_s}异动空间(含历史重置/四指数): 10日100%剩余={sp10:.2f}% | 30日200%剩余={sp30:.2f}%")
             print(f"    ★【今日同花顺预埋 93% 缓冲止盈限价单】: {dev['tighter_93']:.2f} 元 (精确到 0.01 元)")
         print("=" * 78)
         return

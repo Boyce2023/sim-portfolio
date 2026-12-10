@@ -24,6 +24,9 @@ EVENTS_PQ = ROOT / "sim-portfolio/backtests_astock/rd_zsxq_deep_wave1_events_202
 OVERLAY_PQ = ROOT / "sim-portfolio/data/feature_store/zsxq_pit_theme_overlay.parquet"
 BT_THEME_MASTER_PQ = ROOT / "sim-portfolio/data/local_stock_theme_master_zsxq_bt.parquet"
 OVERLAY_BUILDER = ROOT / "sim-portfolio/backtests_astock2/l47_zsxq_theme_upgrade_20261207/build_zsxq_pit_theme_overlay.py"
+THEME_MAP_BUILDER = ROOT / "sim-portfolio/backtests_astock2/l47_zsxq_theme_upgrade_20261207/build_zsxq_pit_theme_map.py"
+THEME_EVENTS_SRC = ROOT / "sim-portfolio/backtests_astock2/l47_zsxq_theme_upgrade_20261207/zsxq_pit_theme_events.parquet"
+THEME_EVENTS_DATA = ROOT / "sim-portfolio/data/zsxq_pit_theme_events.parquet"
 INTRADAY_JSON = ROOT / "sim-portfolio/data/zsxq_intraday_latest.json"
 LOCK_FILE = Path("/tmp/zsxq_l47_refresh.lock")
 TZ_CST = timezone(timedelta(hours=8))
@@ -101,6 +104,51 @@ def _write_intraday_snapshot(now_cst: datetime) -> dict:
 
 
 def _fetch_today_posts(lookback_hours: int = 30, stop_on_seen: bool = False) -> dict:
+    sys.path.insert(0, str(V3_DIR))
+    sys.path.insert(0, str(Path(__file__).parent))
+    import zsxq_md_exporter as ze  # type: ignore
+    import zsxq_slow_backfill_md as zb  # type: ignore
+    from headless_profile_lib import profile_ready, zsxq_fetch_headless  # type: ignore
+
+    now_cst = datetime.now(TZ_CST)
+    cutoff_str = (now_cst - timedelta(hours=lookback_hours)).strftime("%Y-%m-%d %H:%M")
+    existing_today = _load_existing_hashes(now_cst.strftime("%Y-%m-%d")) if stop_on_seen else set()
+    max_steps = 25 if stop_on_seen else 180
+
+    # Primary backend: dedicated headless Playwright profile (zero Chrome Allow popup)
+    if profile_ready():
+        all_rows, reached, c1059, hstat = zsxq_fetch_headless(
+            zb.GROUP_URL, cutoff_str, existing_today, stop_on_seen, zb._parse_topic, max_steps=max_steps,
+        )
+        if hstat == "OK_HEADLESS":
+            days = ze.upsert_posts_to_daily_md(all_rows) if all_rows else {}
+            img_mf = MEDIA_DIR / "image_manifest.jsonl"
+            seen_imgs: set[str] = set()
+            if img_mf.exists():
+                for ln in img_mf.read_text(encoding="utf-8", errors="replace").splitlines():
+                    if ln.strip():
+                        try:
+                            seen_imgs.add(json.loads(ln).get("topic_hash", ""))
+                        except Exception:
+                            pass
+            img_new = 0
+            with img_mf.open("a", encoding="utf-8") as f:
+                for rec in all_rows:
+                    if rec.get("images") and rec["topic_hash"] not in seen_imgs:
+                        seen_imgs.add(rec["topic_hash"])
+                        f.write(json.dumps({
+                            "topic_hash": rec["topic_hash"], "topic_id": rec.get("topic_id"),
+                            "date": rec["parsed_time"][:10], "parsed_time": rec["parsed_time"],
+                            "author": rec["author"], "text_head": rec["text"][:160], "images": rec["images"],
+                        }, ensure_ascii=False) + "\n")
+                        img_new += 1
+            ocr_rc = 0
+            if img_new > 0:
+                ym = now_cst.strftime("%Y-%m")
+                ocr_rc = subprocess.run([PY, str(V3_DIR / "zsxq_media_tools/step1_dl_and_ocr.py"), ym], cwd=str(ROOT), capture_output=True, timeout=600).returncode
+            return {"ok": True, "status": "OK_HEADLESS", "pulled": len(all_rows), "reached_cutoff": reached, "img_new": img_new, "ocr_rc": ocr_rc, "days": days}
+
+    # Fallback: daily Chrome CDP proxy if headless profile unavailable or expired
     try:
         h = json.loads(urllib.request.urlopen("http://127.0.0.1:3456/health", timeout=3).read().decode())
         if not h.get("connected"):
@@ -108,13 +156,6 @@ def _fetch_today_posts(lookback_hours: int = 30, stop_on_seen: bool = False) -> 
     except Exception as e:
         return {"ok": False, "status": "SKIP_CDP_OFFLINE", "reason": type(e).__name__, "saved_new": 0}
 
-    sys.path.insert(0, str(V3_DIR))
-    import zsxq_md_exporter as ze  # type: ignore
-    import zsxq_slow_backfill_md as zb  # type: ignore
-
-    now_cst = datetime.now(TZ_CST)
-    cutoff_str = (now_cst - timedelta(hours=lookback_hours)).strftime("%Y-%m-%d %H:%M")
-    existing_today = _load_existing_hashes(now_cst.strftime("%Y-%m-%d")) if stop_on_seen else set()
     tid = zb._open_light_tab()
     if not tid:
         return {"ok": False, "status": "CDP_OPEN_FAIL", "reason": "missing_target_id", "saved_new": 0}
@@ -256,6 +297,7 @@ def main() -> int:
         _dcal = sorted(_pd.read_parquet(ROOT / "sim-portfolio/data/feature_store/mainline_reflexivity_pit.parquet", columns=["trade_date"])["trade_date"].astype(str).str[:10].unique().tolist())
         ov_asof = today_cst if now_cst.hour >= 15 else max((d for d in _dcal if d < today_cst), default=today_cst)
         cmds = [(name, [PY, str(script), "--verify-trunc", ""] if name == "stock_features" else [PY, str(script)]) for name, script in PIPELINE_STEPS]
+        cmds.append(("theme_map_events", [PY, str(THEME_MAP_BUILDER)]))
         cmds.append(("theme_overlay", [PY, str(OVERLAY_BUILDER), "--as-of", ov_asof, "--out-overlay", str(OVERLAY_PQ), "--out-master-shadow", str(BT_THEME_MASTER_PQ)]))
         step_logs = []
         for name, cmd in cmds:
@@ -266,6 +308,11 @@ def main() -> int:
                 err_tail = (p.stderr or p.stdout or "")[-400:]
                 print(json.dumps({"ok": False, "failed_step": name, "fetch": fetch_res, "steps": step_logs, "err": err_tail}, ensure_ascii=False))
                 return 1
+            if name == "theme_map_events" and THEME_EVENTS_SRC.exists():
+                import shutil
+                tmp_ev = THEME_EVENTS_DATA.with_suffix(".parquet.tmp")
+                shutil.copy2(THEME_EVENTS_SRC, tmp_ev)
+                tmp_ev.replace(THEME_EVENTS_DATA)
 
         ov_rows = pq.ParquetFile(OVERLAY_PQ).metadata.num_rows if OVERLAY_PQ.exists() else 0
         out = {

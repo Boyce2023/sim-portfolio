@@ -1,0 +1,882 @@
+#!/opt/homebrew/bin/python3.13
+# -*- coding: utf-8 -*-
+"""
+fast_fangong_today.py — V25.0 第 7 策略《反攻》（s_fangong）实盘与回放选股引擎（M4_PureTape_Integer + S_Fangong_Theme Top 3）
+==================================================================================
+纯股票户版 M4_PureTape_Integer Top 3 等权篮子：
+  1. 右侧放量爆发信号 T0_TAPE（四条件全满足）：
+     - 指数暴涨：(创业板指 >= +3.5%) 或 (沪深300 >= +2.5%) 或 (中证1000 >= +3.5%)
+     - 全场普涨：非北交所可交易A股上涨家数占比 up_ratio >= 82.0%
+     - 此前深跌：T0 前 3 日内存在 等权全A 60日回撤 <= -6.0% 或 沪深300 60日回撤 <= -6.0%
+     - 冷却间隔：距上次 T0_TAPE 触发严格 > 8 个交易日
+  2. 20cm 池硬门（p_gate == 0）：
+     - 创业板 300/301 或 科创板 688/689，非ST，上市 >= 30 交易日，T0 收盘 >= 1.5 元，20日均额 >= 2.0 亿
+     - dd60_pre <= -20.0%，T0 涨幅 >= +5.0%，T0 上影线 < 25.0%，T+1 09:25 开盘 [-3.0%, +6.0%) 且非一字
+  3. M4_PureTape_Integer 打分（底分 60 + p1_washout + p2_thrust + p3_sector + p6_gap_fmv + p_tie_amt）：
+     - 输出 Top 3 等权篮子买点卡；仅当前 6 策略全线空仓且无盘中条件单占槽时买入；
+     - 次日起遇前 6 策略任一出票立刻 09:25 清仓让路，否则最晚持有 5 个交易日 15:00 收盘清仓。
+
+⛔ 铁律：严禁 import yfinance（D12）；腾讯直连走 ProxyHandler({})。
+"""
+from __future__ import annotations
+
+import os
+for _k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ[_k] = "1"
+os.environ["NO_PROXY"] = "*"
+os.environ["no_proxy"] = "*"
+
+import argparse
+import datetime
+import json
+import sys
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any
+
+import numpy as np
+import pandas as pd
+import pyarrow.dataset as ds
+
+assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance forbidden!"
+sys.dont_write_bytecode = True
+
+ROOT = "/Users/huaichuaibeimeng/claude-projects"
+SIM_DIR = f"{ROOT}/sim-portfolio"
+DATA_DIR = f"{SIM_DIR}/data"
+A_DAILY_PARQ = f"{DATA_DIR}/cn_hk_price_db/a_daily.parquet"
+FUND_BASIC_PARQ = f"{DATA_DIR}/a_fundamentals_pit_2015_2026.parquet"
+ST_UNIVERSE_JSON = f"{DATA_DIR}/st_universe.json"
+
+# T0_TAPE 历史已定基准日期（用于冷启动锚定 8 日冷却窗口）
+KNOWN_T0_TAPE_DATES: tuple[str, ...] = (
+    "2022-03-16", "2022-04-27", "2022-10-12", "2022-11-01", "2022-11-29",
+    "2023-07-25", "2023-12-28", "2024-02-08", "2024-02-29", "2024-04-17",
+    "2024-07-31", "2024-09-24", "2024-10-14", "2024-11-05", "2025-01-14",
+    "2026-04-08", "2026-11-04",
+)
+
+INDEX_SPECS = (
+    ("sz399006", "chinext", "创业板指"),
+    ("sh000300", "csi300", "沪深300"),
+    ("sh000852", "csi1000", "中证1000"),
+)
+
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+_UA = {"User-Agent": "Mozilla/5.0"}
+
+
+def _http_text(url: str, timeout: float = 3.0) -> str:
+    req = urllib.request.Request(url, headers=_UA)
+    with _OPENER.open(req, timeout=timeout) as resp:
+        raw = resp.read()
+    for enc in ("utf-8", "gbk"):
+        try:
+            return raw.decode(enc)
+        except Exception:
+            continue
+    return raw.decode("utf-8", errors="ignore")
+
+
+def _fetch_idx_kline(secid: str, limit: int = 180) -> dict[str, float]:
+    url = f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={secid},day,,,{limit},"
+    try:
+        js = json.loads(_http_text(url, timeout=3.0))
+        days = ((js.get("data") or {}).get(secid) or {}).get("day") or []
+        return {str(r[0])[:10]: float(r[2]) for r in days if len(r) >= 3 and float(r[2]) > 0}
+    except Exception:
+        return {}
+
+
+def _fetch_idx_live_snap() -> dict[str, tuple[str, int, float]]:
+    url = "http://qt.gtimg.cn/q=sz399006,sh000300,sh000852"
+    out: dict[str, tuple[str, int, float]] = {}
+    try:
+        txt = _http_text(url, timeout=2.5)
+        for ln in txt.strip().splitlines():
+            if "~" not in ln:
+                continue
+            lhs, _, rhs = ln.partition("=")
+            p = rhs.split("~")
+            if len(p) > 31:
+                secid = lhs.strip().split("_")[-1]
+                cl = float(p[3] or 0.0)
+                dt14 = str(p[30]).strip()
+                q_dt = f"{dt14[:4]}-{dt14[4:6]}-{dt14[6:8]}" if len(dt14) >= 8 and dt14[:8].isdigit() else ""
+                q_hm = int(dt14[8:12]) if len(dt14) >= 12 and dt14[8:12].isdigit() else 0
+                if secid and cl > 0 and q_dt:
+                    out[secid] = (q_dt, q_hm, cl)
+    except Exception:
+        pass
+    return out
+
+
+def fetch_tencent_quotes(codes: list[str], batch_size: int = 80, max_workers: int = 12) -> dict[str, dict[str, Any]]:
+    if not codes:
+        return {}
+    syms = sorted({("sh" if str(c).zfill(6).startswith(("5", "6", "9")) else "sz") + str(c).zfill(6) for c in codes})
+    chunks = [syms[i:i + batch_size] for i in range(0, len(syms), batch_size)]
+
+    def _run_chunk(ch: list[str]) -> dict[str, dict[str, Any]]:
+        out: dict[str, dict[str, Any]] = {}
+        url = "http://qt.gtimg.cn/q=" + ",".join(ch)
+        for _ in range(3):
+            try:
+                raw = _http_text(url, timeout=4.0)
+                for ln in raw.splitlines():
+                    if '="' not in ln:
+                        continue
+                    f = ln.split('="', 1)[1].split("~")
+                    if len(f) <= 38:
+                        continue
+                    c6 = f[2].strip().zfill(6)
+                    cur, pre, op = float(f[3] or 0), float(f[4] or 0), float(f[5] or 0)
+                    hi, lo = float(f[33] or 0), float(f[34] or 0)
+                    b1, s1 = float(f[10] or 0), float(f[20] or 0)
+                    dt8 = str(f[30]).strip()[:8]
+                    q_dt = f"{dt8[:4]}-{dt8[4:6]}-{dt8[6:8]}" if len(dt8) == 8 and dt8.isdigit() else ""
+                    is20 = c6.startswith(("30", "688", "689"))
+                    lim = 1.20 if is20 else 1.10
+                    zt = float(np.floor(pre * lim * 100.0 + 0.5) / 100.0) if pre > 0 else 0.0
+                    opct = (op / pre - 1.0) if (pre > 0 and op > 0) else 0.0
+                    cpct = (cur / pre - 1.0) if (pre > 0 and cur > 0) else 0.0
+                    is_yz = bool(op > 0 and zt > 0 and (op >= zt - 0.011 or (b1 > 0 and s1 == 0 and opct >= 0.195)))
+                    out[c6] = {
+                        "code": c6, "name": f[1].strip(), "pre": pre, "open": op, "cur": cur,
+                        "hi": hi, "lo": lo, "opct": opct, "cpct": cpct, "zt": zt,
+                        "is_yizi": is_yz, "q_dt": q_dt,
+                    }
+                if out:
+                    return out
+            except Exception:
+                pass
+        return out
+
+    if len(chunks) == 1:
+        return _run_chunk(chunks[0])
+    res: dict[str, dict[str, Any]] = {}
+    with ThreadPoolExecutor(max_workers=max_workers) as ex:
+        for part in ex.map(_run_chunk, chunks):
+            res.update(part)
+    return res
+
+
+def _load_st_set() -> set[str]:
+    if not os.path.exists(ST_UNIVERSE_JSON):
+        return set()
+    with open(ST_UNIVERSE_JSON, encoding="utf-8") as f:
+        d = json.load(f)
+    codes = d.get("codes", d) if isinstance(d, dict) else d
+    return {str(x)[-6:].zfill(6) for x in codes}
+
+
+def _next_weekday(dt_s: str) -> str:
+    d = datetime.date.fromisoformat(dt_s) + datetime.timedelta(days=1)
+    while d.weekday() >= 5:
+        d += datetime.timedelta(days=1)
+    return d.isoformat()
+
+
+def _resolve_dates(asof: str | None, idx_series: dict[str, dict[str, float]], ad_dates: list[str]) -> tuple[str, str, str, bool]:
+    """Resolve (t0_date, buy_date, mode, t1_in_adaily) cleanly."""
+    all_closed = sorted(set(ad_dates) | set(idx_series.get("sh000300", {}).keys()))
+    if asof:
+        buy_date = datetime.date.fromisoformat(asof).isoformat()
+        prev = [d for d in all_closed if d < buy_date]
+        if not prev:
+            raise ValueError(f"找不到早于 {buy_date} 的交易日记录")
+        t0_date = prev[-1]
+        return t0_date, buy_date, "asof_replay", (buy_date in set(ad_dates))
+
+    now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
+    today_s = now.strftime("%Y-%m-%d")
+    now_hm = int(now.strftime("%H%M"))
+    is_weekday = now.weekday() < 5
+
+    # 盘后 (>=15:00) 且今日已收盘，则今日即 T0，目标买日为下一交易日
+    if is_weekday and now_hm >= 1500 and today_s in set(all_closed):
+        return today_s, _next_weekday(today_s), "premarket", False
+
+    # 交易日盘前/盘中 (09:25 场景)：严格取上一已收盘日作为 T0
+    if is_weekday and now_hm < 1500:
+        prev = [d for d in all_closed if d < today_s]
+        t0_date = prev[-1]
+        mode = "premarket" if now_hm < 925 else "0925_live"
+        return t0_date, today_s, mode, False
+
+    # 周末或非交易日：取最新已收盘日作 T0
+    t0_date = all_closed[-1]
+    return t0_date, _next_weekday(t0_date), "premarket", False
+
+
+def _load_market_window(
+    start_d: datetime.date,
+    end_d: datetime.date,
+    columns: list[str] | None = None,
+) -> pd.DataFrame:
+    cols = columns or ["date", "ticker", "open", "high", "low", "close", "adj_close", "volume", "amount", "oshare", "qfq_factor"]
+    df = (
+        ds.dataset(A_DAILY_PARQ, format="parquet")
+        .scanner(columns=cols, filter=(ds.field("date") >= ds.scalar(start_d)) & (ds.field("date") <= ds.scalar(end_d)))
+        .to_table()
+        .to_pandas()
+    )
+    u_dates = df["date"].unique()
+    dt_map = {d: pd.Timestamp(d).strftime("%Y-%m-%d") for d in u_dates}
+    df = df.sort_values(["ticker", "date"]).drop_duplicates(["ticker", "date"], keep="first").reset_index(drop=True)
+    df["dt"] = df["date"].map(dt_map)
+    return df
+
+
+def _compute_daily_tape_table(
+    ad: pd.DataFrame,
+    idx_series: dict[str, dict[str, float]],
+    t0_date: str,
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Compute exact T0_TAPE daily trigger table & 8-day cooldown status up to t0_date."""
+    sub = ad[(ad["dt"] <= t0_date) & (~ad["ticker"].str.endswith(".BJ"))].copy()
+    tk_arr = sub["ticker"].to_numpy()
+    ac_arr = sub["adj_close"].to_numpy(dtype=np.float64)
+    prev_ac = np.roll(ac_arr, 1)
+    same_tk = np.empty(len(tk_arr), dtype=bool)
+    same_tk[0] = False
+    same_tk[1:] = (tk_arr[1:] == tk_arr[:-1])
+    sub["r1"] = np.where(same_tk & (prev_ac > 0), ac_arr / prev_ac - 1.0, np.nan)
+    m = (sub["volume"] > 0) & sub["r1"].notna() & (sub["r1"].abs() <= 0.35)
+    sub_m = sub.loc[m, ["dt", "r1"]].copy()
+    sub_m["up_flag"] = (sub_m["r1"] > 0).astype(np.float64)
+    mkt = sub_m.groupby("dt", as_index=True).agg(
+        ew_ret=("r1", "mean"),
+        up_ratio=("up_flag", "mean"),
+    ).sort_index()
+    mkt["ew_lvl"] = (1.0 + mkt["ew_ret"]).cumprod()
+    mkt["ew_dd60"] = mkt["ew_lvl"] / mkt["ew_lvl"].rolling(60, min_periods=10).max() - 1.0
+    mkt["pre_ew_dd60"] = mkt["ew_dd60"].shift(1).rolling(3, min_periods=1).min()
+
+    # Merge index closes
+    for secid, pfx, _ in INDEX_SPECS:
+        s_map = idx_series.get(secid, {})
+        s_ser = pd.Series({d: v for d, v in s_map.items() if d <= t0_date}).sort_index()
+        mkt[f"{pfx}_close"] = mkt.index.map(s_ser)
+        mkt[f"{pfx}_cc_ret"] = mkt[f"{pfx}_close"] / mkt[f"{pfx}_close"].shift(1) - 1.0
+
+    c3 = mkt["csi300_close"]
+    mkt["csi300_dd60"] = c3 / c3.rolling(60, min_periods=10).max() - 1.0
+    mkt["pre_c3_dd60"] = mkt["csi300_dd60"].shift(1).rolling(3, min_periods=1).min()
+
+    idx_surge = (
+        (mkt["chinext_cc_ret"] >= 0.035)
+        | (mkt["csi300_cc_ret"] >= 0.025)
+        | (mkt["csi1000_cc_ret"] >= 0.035)
+    )
+    deep_pre = (mkt["pre_ew_dd60"] <= -0.06) | (mkt["pre_c3_dd60"] <= -0.06)
+    mkt["raw_tape"] = idx_surge & (mkt["up_ratio"] >= 0.82) & deep_pre
+
+    # Cooldown replay (> 8 trading days since prior trigger)
+    dts = list(mkt.index)
+    known_set = set(KNOWN_T0_TAPE_DATES)
+    last_trig_i = -999
+    last_trig_dt: str | None = None
+    trig_flags: list[bool] = []
+    for i, d in enumerate(dts):
+        if d in known_set:
+            is_t = True
+        elif bool(mkt.loc[d, "raw_tape"]) and (i - last_trig_i > 8):
+            is_t = True
+        else:
+            is_t = False
+        if is_t:
+            last_trig_i = i
+            last_trig_dt = d
+        trig_flags.append(is_t)
+    mkt["triggered_tape"] = trig_flags
+
+    if t0_date not in mkt.index:
+        # a_daily lags behind index t0_date; fallback stats from index series + latest a_daily
+        last_ad_dt = dts[-1] if dts else ""
+        row_info = {
+            "t0_in_adaily": False,
+            "adaily_max_dt": last_ad_dt,
+            "chinext_cc_ret": _latest_idx_ret(idx_series.get("sz399006", {}), t0_date),
+            "csi300_cc_ret": _latest_idx_ret(idx_series.get("sh000300", {}), t0_date),
+            "csi1000_cc_ret": _latest_idx_ret(idx_series.get("sh000852", {}), t0_date),
+            "up_ratio": float(mkt["up_ratio"].iloc[-1]) if not mkt.empty else 0.0,
+            "pre_ew_dd60": float(mkt["ew_dd60"].iloc[-1]) if not mkt.empty else 0.0,
+            "pre_c3_dd60": _latest_idx_dd60(idx_series.get("sh000300", {}), t0_date),
+            "raw_signal": False,
+            "triggered": False,
+            "cooldown_blocked": False,
+            "last_trigger_t0": last_trig_dt,
+            "days_since_last_trigger": None,
+        }
+        return mkt, row_info
+
+    cur = mkt.loc[t0_date]
+    t0_i = dts.index(t0_date)
+    prev_trigs = [i for i in range(t0_i) if trig_flags[i]]
+    prev_dt = dts[prev_trigs[-1]] if prev_trigs else (max([d for d in known_set if d < t0_date], default=None))
+    days_since = (t0_i - prev_trigs[-1]) if prev_trigs else None
+    raw_sig = bool(cur["raw_tape"])
+    trig = bool(cur["triggered_tape"])
+    cd_blk = bool(raw_sig and not trig)
+    row_info = {
+        "t0_in_adaily": True,
+        "adaily_max_dt": t0_date,
+        "chinext_cc_ret": float(cur["chinext_cc_ret"]) if pd.notna(cur["chinext_cc_ret"]) else 0.0,
+        "csi300_cc_ret": float(cur["csi300_cc_ret"]) if pd.notna(cur["csi300_cc_ret"]) else 0.0,
+        "csi1000_cc_ret": float(cur["csi1000_cc_ret"]) if pd.notna(cur["csi1000_cc_ret"]) else 0.0,
+        "up_ratio": float(cur["up_ratio"]),
+        "pre_ew_dd60": float(cur["pre_ew_dd60"]) if pd.notna(cur["pre_ew_dd60"]) else 0.0,
+        "pre_c3_dd60": float(cur["pre_c3_dd60"]) if pd.notna(cur["pre_c3_dd60"]) else 0.0,
+        "raw_signal": raw_sig,
+        "triggered": trig,
+        "cooldown_blocked": cd_blk,
+        "last_trigger_t0": prev_dt if not trig else t0_date,
+        "days_since_last_trigger": days_since,
+    }
+    return mkt, row_info
+
+
+def _latest_idx_ret(mp: dict[str, float], t0_date: str) -> float:
+    dts = [d for d in sorted(mp.keys()) if d <= t0_date]
+    if len(dts) < 2:
+        return 0.0
+    return float(mp[dts[-1]] / mp[dts[-2]] - 1.0)
+
+
+def _latest_idx_dd60(mp: dict[str, float], t0_date: str) -> float:
+    dts = [d for d in sorted(mp.keys()) if d <= t0_date][-61:-1]
+    if not dts:
+        return 0.0
+    vals = [mp[d] for d in dts]
+    return float(vals[-1] / max(vals) - 1.0)
+
+
+def _load_sw2_and_names() -> tuple[dict[str, str], dict[str, str]]:
+    df_f = pd.read_parquet(
+        FUND_BASIC_PARQ,
+        columns=["ticker", "SECURITY_NAME_ABBR", "PUBLISHNAME", "NOTICE_DATE"],
+    ).sort_values("NOTICE_DATE").drop_duplicates("ticker", keep="last")
+    sw2_map = dict(zip(df_f["ticker"].astype(str), df_f["PUBLISHNAME"].fillna("未知").astype(str)))
+    nm_map = dict(zip(df_f["ticker"].astype(str), df_f["SECURITY_NAME_ABBR"].fillna("").astype(str)))
+    return sw2_map, nm_map
+
+
+def _count_full_days_listed(tickers: list[str], t0_date: str) -> dict[str, int]:
+    if not tickers:
+        return {}
+    end_d = datetime.date.fromisoformat(t0_date)
+    tbl = (
+        ds.dataset(A_DAILY_PARQ, format="parquet")
+        .scanner(columns=["ticker"], filter=(ds.field("ticker").isin(tickers)) & (ds.field("date") <= ds.scalar(end_d)))
+        .to_table()
+        .to_pandas()
+    )
+    return tbl.groupby("ticker").size().to_dict()
+
+
+def _score_m4_candidates(
+    ad: pd.DataFrame,
+    t0_date: str,
+    buy_date: str,
+    mode: str,
+    t1_in_adaily: bool,
+    st_set: set[str],
+    mock_open: dict[str, float] | None = None,
+) -> list[dict[str, Any]]:
+    sw2_map, nm_map = _load_sw2_and_names()
+
+    ad_t0 = ad[ad["dt"] <= t0_date].copy()
+    qfq = ad_t0["qfq_factor"].replace(0, 1.0)
+    ad_t0["adj_open"] = (ad_t0["open"] / qfq).astype(np.float32)
+    ad_t0["adj_high"] = (ad_t0["high"] / qfq).astype(np.float32)
+    ad_t0["adj_low"] = (ad_t0["low"] / qfq).astype(np.float32)
+    ad_t0["adj_close_f32"] = ad_t0["adj_close"].astype(np.float32)
+
+    dts = sorted(ad_t0["dt"].unique())
+    tm1_date = dts[-2]
+    t0_rows = ad_t0[ad_t0["dt"] == t0_date].set_index("ticker")
+    tm1_rows = ad_t0[ad_t0["dt"] == tm1_date].set_index("ticker")
+    win_cnts = ad_t0.groupby("ticker").size().to_dict()
+
+    # Cross-sectional SW2 stats across all valid non-BJ A-shares on T0
+    r1_all: dict[str, float] = {}
+    for tk, r in t0_rows.iterrows():
+        if tk.endswith(".BJ") or tk[:6] in st_set or float(r["volume"]) <= 0:
+            continue
+        if tk in tm1_rows.index:
+            pc = float(tm1_rows.loc[tk, "adj_close_f32"])
+            if pc > 0:
+                r1_all[tk] = float(np.float32(r["adj_close_f32"]) / np.float32(pc) - np.float32(1.0))
+
+    sw2_groups: dict[str, list[tuple[str, float]]] = {}
+    for tk, rv in r1_all.items():
+        if win_cnts.get(tk, 0) < 20:
+            continue
+        sw = sw2_map.get(tk, "未知")
+        if sw and sw != "未知":
+            sw2_groups.setdefault(sw, []).append((tk, rv))
+
+    sw2_breadth: dict[str, float] = {}
+    in_sw2_rank: dict[str, float] = {}
+    for sw, lst in sw2_groups.items():
+        if len(lst) >= 3:
+            sw2_breadth[sw] = sum(1 for _, v in lst if v >= 0.05) / len(lst)
+        if len(lst) >= 2:
+            rk_ser = pd.Series([v for _, v in lst], index=[k for k, _ in lst]).rank(pct=True)
+            for k, rk in rk_ser.items():
+                in_sw2_rank[k] = float(rk)
+
+    # Pre-filter 20cm candidates (300/301, 688/689)
+    ad20 = ad_t0[ad_t0["ticker"].str[:3].isin(["300", "301", "688", "689"])]
+    t0_pre_cands: list[dict[str, Any]] = []
+    suspicious_dl: list[str] = []
+
+    for tk, g in ad20.groupby("ticker", sort=False):
+        c6 = tk[:6]
+        if c6 in st_set:
+            continue
+        g = g.sort_values("dt").reset_index(drop=True)
+        if g["dt"].iloc[-1] != t0_date or len(g) < 3:
+            continue
+        r0 = g.iloc[-1]
+        rm1 = g.iloc[-2]
+        if float(r0["volume"]) <= 0 or float(r0["close"]) < 1.5:
+            continue
+        amt20_yi = float(g["amount"].tail(20).mean()) / 1e8
+        if amt20_yi < 2.0:
+            continue
+        pc0 = float(rm1["adj_close_f32"])
+        if pc0 <= 0:
+            continue
+        c0 = float(r0["adj_close_f32"])
+        r1_0 = float(np.float32(c0) / np.float32(pc0) - np.float32(1.0))
+        if r1_0 < 0.05:
+            continue
+        o0, h0, l0 = float(r0["adj_open"]), float(r0["adj_high"]), float(r0["adj_low"])
+        rng0 = h0 - l0
+        upsh = (h0 - max(o0, c0)) / rng0 if rng0 > max(pc0 * 1e-4, 1e-6) else 0.0
+        if upsh >= 0.25:
+            continue
+
+        g_pre = g.iloc[:-1]
+        cp = float(g_pre["adj_close_f32"].iloc[-1])
+        hi60 = float(g_pre["adj_high"].tail(60).max())
+        hi20 = float(g_pre["adj_high"].tail(20).max())
+        ma5 = float(g_pre["adj_close_f32"].tail(5).mean())
+        if hi60 <= 0 or hi20 <= 0 or ma5 <= 0:
+            continue
+        dd60_pre = cp / hi60 - 1.0
+        if dd60_pre > -0.20:
+            continue
+        dd20_pre = cp / hi20 - 1.0
+        bias5 = cp / ma5 - 1.0
+        r1_m1 = float(np.float32(rm1["adj_close_f32"]) / np.float32(g.iloc[-3]["adj_close_f32"]) - np.float32(1.0))
+        amt20_pre = float(g["amount"].iloc[-21:-1].mean()) / 1e8
+        amtr20 = (float(r0["amount"]) / 1e8) / amt20_pre if amt20_pre > 1e-6 else 1.0
+        fmv_yi = float(r0["close"]) * float(r0["oshare"]) / 1e8 if float(r0["oshare"]) > 0 else 50.0
+
+        if len(g) < 30:
+            suspicious_dl.append(tk)
+        t0_pre_cands.append({
+            "ticker": tk, "code": c6, "name": nm_map.get(tk) or c6,
+            "sw2": sw2_map.get(tk, "未知"),
+            "close_t0_raw": float(r0["close"]), "adj_close_t0": c0,
+            "r1_t0": r1_0, "r1_tminus1": r1_m1, "upper_shadow_t0": upsh,
+            "is_zt_t0": bool(r1_0 >= 0.197),
+            "dd60_pre": dd60_pre, "dd20_pre": dd20_pre, "bias_ma5_pre": bias5,
+            "amt20_yi": amt20_yi, "amt_ratio20_t0": amtr20, "fmv_yi": fmv_yi,
+            "in_sw2_ret_rank_t0": in_sw2_rank.get(tk, 0.5),
+            "sw2_breadth_t0": sw2_breadth.get(sw2_map.get(tk, "未知"), 0.0),
+            "win_rows": len(g),
+        })
+
+    if suspicious_dl:
+        dl_full = _count_full_days_listed(suspicious_dl, t0_date)
+        t0_pre_cands = [c for c in t0_pre_cands if dl_full.get(c["ticker"], c["win_rows"]) >= 30]
+
+    # Resolve T+1 open price & gap_t1
+    ad_t1 = ad[ad["dt"] == buy_date].set_index("ticker") if (t1_in_adaily and buy_date in set(ad["dt"])) else pd.DataFrame()
+    q_live: dict[str, dict[str, Any]] = {}
+    if not t1_in_adaily and mode != "premarket" and t0_pre_cands:
+        q_live = fetch_tencent_quotes([c["code"] for c in t0_pre_cands])
+
+    fg_thm_map: dict[str, dict[str, Any]] = {}
+    fg_degs: list[str] = []
+    if t0_pre_cands:
+        try:
+            _scripts_dir = os.path.dirname(os.path.abspath(__file__))
+            if _scripts_dir not in sys.path:
+                sys.path.insert(0, _scripts_dir)
+            import theme_engine_v1_pit as te
+            b_fg = te.evaluate_live_theme_bundle(
+                t0_date=t0_date,
+                buy_date=buy_date,
+                cands_fangong=[{"code": c["code"], "score": 0.0} for c in t0_pre_cands],
+                live_open_map=None,
+            )
+            fg_degs = list(b_fg.get("degradations") or [])
+            fg_thm_map = {str(r["code6"]).zfill(6): r for r in (b_fg.get("fangong") or [])}
+        except Exception as _fg_err:
+            fg_degs = [f"FANGONG_THEME_FALLBACK:{_fg_err}"]
+            print(f"[WARN] theme_engine_v1_pit 反攻降级为0分: {_fg_err}", file=sys.stderr)
+
+    evaluated: list[dict[str, Any]] = []
+    for c in t0_pre_cands:
+        tk, c6 = c["ticker"], c["code"]
+        pre_c = c["close_t0_raw"]
+        zt_px = float(np.floor(pre_c * 1.20 * 100.0 + 0.5) / 100.0)
+        gap_t1: float | None = None
+        open_px = 0.0
+        cur_px = pre_c
+        cur_pct = 0.0
+        buyable = True
+        vetos: list[str] = []
+
+        if mock_open and c6 in mock_open:
+            gap_t1 = float(mock_open[c6])
+            open_px = round(pre_c * (1.0 + gap_t1), 2)
+            cur_px = open_px
+            cur_pct = gap_t1
+            if open_px >= zt_px - 0.011 or gap_t1 >= 0.197:
+                buyable = False
+                vetos.append("一字涨停不可买")
+        elif t1_in_adaily:
+            if tk not in ad_t1.index:
+                continue
+            rt1 = ad_t1.loc[tk]
+            if float(rt1["volume"]) <= 0:
+                continue
+            qfq1 = float(rt1["qfq_factor"]) if float(rt1["qfq_factor"]) > 0 else 1.0
+            ao1 = float(rt1["open"]) / qfq1
+            ah1 = float(rt1["high"]) / qfq1
+            al1 = float(rt1["low"]) / qfq1
+            gap_t1 = ao1 / c["adj_close_t0"] - 1.0
+            open_px = round(float(rt1["open"]), 2)
+            cur_px = float(rt1["close"])
+            cur_pct = cur_px / pre_c - 1.0 if pre_c > 0 else 0.0
+            one_zt = (abs(ah1 - al1) <= max(ah1 * 1e-4, 1e-4)) and (gap_t1 >= 0.197)
+            if one_zt or gap_t1 >= 0.197:
+                buyable = False
+                vetos.append("一字涨停不可买")
+        elif mode != "premarket":
+            rq = q_live.get(c6, {})
+            if rq.get("name"):
+                c["name"] = rq["name"]
+            if "ST" in c["name"].upper() or "退" in c["name"]:
+                continue
+            is_lv = (rq.get("q_dt", "") >= buy_date) and float(rq.get("open", 0.0)) > 0
+            if not is_lv:
+                buyable = False
+                vetos.append("待09:25竞价")
+            else:
+                pre_c = float(rq.get("pre") or pre_c)
+                open_px = float(rq["open"])
+                cur_px = float(rq.get("cur") or open_px)
+                gap_t1 = float(rq["opct"])
+                cur_pct = float(rq["cpct"])
+                zt_px = float(rq.get("zt") or zt_px)
+                if rq.get("is_yizi") or gap_t1 >= 0.197:
+                    buyable = False
+                    vetos.append("一字涨停不可买")
+        else:
+            vetos.append("盘前待明日09:25竞价")
+
+        if gap_t1 is not None and not (-0.03 <= gap_t1 < 0.06):
+            vetos.append(f"竞价{gap_t1*100:+.2f}%出[-3%,+6%)")
+
+        p_gate = 0 if (buyable and gap_t1 is not None and -0.03 <= gap_t1 < 0.06) else (-30 if gap_t1 is not None else 0)
+        if mode == "premarket" and not (mock_open and c6 in mock_open):
+            # 盘前模式按平开 0% 预览基础分
+            p_gate_eff = 0
+            gap_eff = 0.0
+        else:
+            p_gate_eff = p_gate
+            gap_eff = gap_t1 if gap_t1 is not None else 0.0
+
+        p1_washout = (
+            (4 if c["bias_ma5_pre"] <= -0.08 else (2 if c["bias_ma5_pre"] <= -0.04 else (-2 if c["bias_ma5_pre"] > 0.01 else 0)))
+            + (2 if c["r1_tminus1"] <= -0.03 else (-2 if c["r1_tminus1"] > 0.03 else 0))
+            + (2 if c["dd20_pre"] <= -0.25 else 0)
+        )
+        r1_pts = int(np.clip(np.floor(c["r1_t0"] * 100.0) - 5, 0, 15))
+        upsh = c["upper_shadow_t0"]
+        amtr20 = c["amt_ratio20_t0"]
+        p2_thrust = (
+            r1_pts
+            + (3 if c["is_zt_t0"] else 0)
+            + (3 if upsh <= 0.05 else (1 if upsh <= 0.12 else (-3 if upsh >= 0.18 else 0)))
+            + (2 if 1.2 <= amtr20 <= 4.5 else (-1 if amtr20 < 0.8 else 0))
+        )
+        in_rk = c["in_sw2_ret_rank_t0"]
+        sw_br = c["sw2_breadth_t0"]
+        p3_sector = (
+            (3 if in_rk >= 0.90 else (1 if in_rk >= 0.75 else (-2 if in_rk < 0.40 else 0)))
+            + (2 if sw_br >= 0.45 else 0)
+        )
+        log_fmv = float(np.log(max(c["fmv_yi"], 0.1)))
+        gap_pts = 0 if (mode == "premarket" and not (mock_open and c6 in mock_open)) else (3 if -0.025 <= gap_eff <= 0.035 else (-2 if gap_eff >= 0.05 else 0))
+        fmv_pts = 2 if log_fmv <= 4.3 else (-2 if log_fmv >= 5.5 else 0)
+        p6_gap_fmv = gap_pts + fmv_pts
+
+        ft = fg_thm_map.get(c6, {})
+        zt1_f = int(ft.get("m1_zt_1d", 0) or 0)
+        byz_f = int(ft.get("m1_big_yizi_1d", 0) or 0)
+        fa_f = int(ft.get("m2_sw2_flash_avail", 0) or 0)
+        nmp_f = ft.get("m2_sw2_news_minus_px", np.nan)
+        gap_f = int(ft.get("m3_best_ml_gap", 999) or 999)
+        t0yz_f = int(ft.get("m4_t0_yizi_cnt", 0) or 0)
+        fg_m1_width = 2 if zt1_f >= 3 else (-2 if zt1_f in (1, 2) else 0)
+        fg_m1_byz = -3 if byz_f >= 1 else 0
+        fg_m2_spring = 2 if (fa_f == 1 and nmp_f is not None and np.isfinite(nmp_f) and float(nmp_f) >= 0.30) else 0
+        fg_m3_old90 = -2 if gap_f > 90 else 0
+        fg_m4_t0yz = -2 if t0yz_f >= 1 else 0
+        s_fg_theme = int(fg_m1_width + fg_m1_byz + fg_m2_spring + fg_m3_old90 + fg_m4_t0yz)
+        fg_reasons = []
+        if fg_m1_width: fg_reasons.append(f"M1宽度({fg_m1_width:+d})")
+        if fg_m1_byz: fg_reasons.append(f"M1大一字({fg_m1_byz:+d})")
+        if fg_m2_spring: fg_reasons.append(f"M2叙事弹簧({fg_m2_spring:+d})")
+        if fg_m3_old90: fg_reasons.append(f"M3老古董({fg_m3_old90:+d})")
+        if fg_m4_t0yz: fg_reasons.append(f"M4_T0一字({fg_m4_t0yz:+d})")
+
+        p_tie = round(0.001 * float(np.clip(amtr20, 0.0, 10.0)), 6)
+        m4_base_int_score = int(60 + p_gate_eff + p1_washout + p2_thrust + p3_sector + p6_gap_fmv)
+        int_score = int(m4_base_int_score + s_fg_theme)
+        total_score = round(float(int_score) + p_tie, 6)
+        passed = bool(buyable and gap_t1 is not None and p_gate == 0 and len(vetos) == 0)
+        limit_px = min(zt_px, round(open_px * 1.005, 2)) if (zt_px > 0 and open_px > 0) else open_px
+
+        evaluated.append({
+            **c,
+            "pre_close": round(pre_c, 2),
+            "open_px": round(open_px, 2),
+            "gap_t1": round(gap_t1, 6) if gap_t1 is not None else None,
+            "cur_px": round(cur_px, 2),
+            "cur_pct": round(cur_pct, 6),
+            "zt_px": round(zt_px, 2),
+            "limit_px": round(limit_px, 2),
+            "p_gate": int(p_gate_eff),
+            "p1_washout": int(p1_washout),
+            "p2_thrust": int(p2_thrust),
+            "p3_sector": int(p3_sector),
+            "p6_gap_fmv": int(p6_gap_fmv),
+            "p_tie_amt": p_tie,
+            "m4_base_int_score": m4_base_int_score,
+            "s_fangong_theme": s_fg_theme,
+            "s_fangong_factors": {
+                "M1_width": fg_m1_width, "M1_big_yizi": fg_m1_byz,
+                "M2_spring": fg_m2_spring, "M3_old90": fg_m3_old90, "M4_t0_yizi": fg_m4_t0yz,
+            },
+            "s_fangong_reasons": fg_reasons,
+            "int_score": int_score,
+            "score": total_score,
+            "passed": passed,
+            "vetos": vetos,
+        })
+
+    evaluated.sort(key=lambda x: (-int(x["passed"]), -x["score"], x["ticker"]))
+    return evaluated, fg_degs
+
+
+def evaluate_fangong_today(
+    asof: str | None = None,
+    premarket: bool = False,
+    mock_open: dict[str, float] | None = None,
+    top_k: int = 3,
+) -> dict[str, Any]:
+    t_start = time.time()
+    anchor_d = datetime.date.fromisoformat(asof) if asof else datetime.date.today()
+    start_d = anchor_d - datetime.timedelta(days=165)
+
+    # 1. Fetch index klines + minimal 4-col tape window concurrently (~0.3s)
+    with ThreadPoolExecutor(max_workers=5) as ex:
+        f_idx = {secid: ex.submit(_fetch_idx_kline, secid, 180) for secid, _, _ in INDEX_SPECS}
+        f_snap = ex.submit(_fetch_idx_live_snap)
+        f_ad = ex.submit(_load_market_window, start_d, anchor_d, ["date", "ticker", "adj_close", "volume"])
+        idx_series = {}
+        for secid, fut in f_idx.items():
+            try:
+                idx_series[secid] = fut.result(timeout=4.0)
+            except Exception:
+                idx_series[secid] = {}
+        try:
+            snap = f_snap.result(timeout=4.0)
+        except Exception:
+            snap = {}
+        ad_tape = f_ad.result()
+
+    now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
+    today_s = now.strftime("%Y-%m-%d")
+    now_hm = int(now.strftime("%H%M"))
+    for secid, (q_dt, q_hm, cl_v) in snap.items():
+        if q_hm >= 1500 or q_dt < today_s or (now_hm >= 1500 and q_dt == today_s):
+            idx_series.setdefault(secid, {})[q_dt] = cl_v
+
+    ad_dates = sorted(ad_tape["dt"].unique())
+
+    t0_date, buy_date, auto_mode, t1_in_adaily = _resolve_dates(asof, idx_series, ad_dates)
+    mode = "asof_replay" if asof else ("premarket" if premarket else auto_mode)
+
+    _, trig_info = _compute_daily_tape_table(ad_tape, idx_series, t0_date)
+    triggered = bool(trig_info["triggered"])
+
+    if not triggered:
+        reasons = []
+        ic = trig_info
+        if not (ic["chinext_cc_ret"] >= 0.035 or ic["csi300_cc_ret"] >= 0.025 or ic["csi1000_cc_ret"] >= 0.035):
+            reasons.append("三大指数未达爆发阈值(创业板>=3.5%/沪深300>=2.5%/中证1000>=3.5%)")
+        if ic["up_ratio"] < 0.82:
+            reasons.append(f"全A普涨度{ic['up_ratio']*100:.2f}%<82%")
+        if not (ic["pre_ew_dd60"] <= -0.06 or ic["pre_c3_dd60"] <= -0.06):
+            reasons.append("T0前3日无60日回撤<=-6%深跌底座")
+        if ic["cooldown_blocked"]:
+            reasons.append(f"处于8交易日冷却期内(上次触发{ic['last_trigger_t0']}，间隔{ic['days_since_last_trigger']}日)")
+        return {
+            "strategy_id": "s_fangong",
+            "strategy_name": "反攻",
+            "scorecard": "M4_PureTape_Integer",
+            "t0_date": t0_date,
+            "buy_date": buy_date,
+            "mode": mode,
+            "triggered": False,
+            "raw_signal": bool(ic["raw_signal"]),
+            "cooldown_blocked": bool(ic["cooldown_blocked"]),
+            "last_trigger_t0": ic["last_trigger_t0"],
+            "days_since_last_trigger": ic["days_since_last_trigger"],
+            "trigger_reason": ("今日日线尚未写入a_daily(仅索引指数日线)；" if not ic.get("t0_in_adaily", True) else "") + ("；".join(reasons) if reasons else "未满足T0_TAPE触发条件"),
+            "index_stats": {
+                "chinext_cc_ret": round(ic["chinext_cc_ret"], 6),
+                "csi300_cc_ret": round(ic["csi300_cc_ret"], 6),
+                "csi1000_cc_ret": round(ic["csi1000_cc_ret"], 6),
+                "up_ratio": round(ic["up_ratio"], 6),
+                "pre_ew_dd60": round(ic["pre_ew_dd60"], 6),
+                "pre_c3_dd60": round(ic["pre_c3_dd60"], 6),
+            },
+            "pool_count": 0,
+            "top3": [],
+            "all_candidates": [],
+            "elapsed_sec": round(time.time() - t_start, 3),
+        }
+
+    ad = _load_market_window(start_d, anchor_d)
+    st_set = _load_st_set()
+    evaluated, fg_degs = _score_m4_candidates(
+        ad=ad, t0_date=t0_date, buy_date=buy_date, mode=mode,
+        t1_in_adaily=t1_in_adaily, st_set=st_set, mock_open=mock_open,
+    )
+    if mode == "premarket" and not mock_open:
+        passed_list = [x for x in evaluated]
+    else:
+        passed_list = [x for x in evaluated if x["passed"]]
+
+    picks = passed_list[:top_k]
+    w_pct = round(100.0 / len(picks), 1) if picks else 0.0
+    top3: list[dict[str, Any]] = []
+    for rk, p in enumerate(picks, 1):
+        top3.append({**p, "rank": rk, "weight_pct": w_pct})
+
+    ic = trig_info
+    return {
+        "strategy_id": "s_fangong",
+        "strategy_name": "反攻",
+        "scorecard": "M4_PureTape_Integer+S_Fangong_Theme",
+        "theme_degradations": fg_degs,
+        "t0_date": t0_date,
+        "buy_date": buy_date,
+        "mode": mode,
+        "triggered": True,
+        "raw_signal": True,
+        "cooldown_blocked": False,
+        "last_trigger_t0": ic["last_trigger_t0"],
+        "days_since_last_trigger": ic["days_since_last_trigger"],
+        "trigger_reason": "T0_TAPE 右侧放量爆发激活",
+        "index_stats": {
+            "chinext_cc_ret": round(ic["chinext_cc_ret"], 6),
+            "csi300_cc_ret": round(ic["csi300_cc_ret"], 6),
+            "csi1000_cc_ret": round(ic["csi1000_cc_ret"], 6),
+            "up_ratio": round(ic["up_ratio"], 6),
+            "pre_ew_dd60": round(ic["pre_ew_dd60"], 6),
+            "pre_c3_dd60": round(ic["pre_c3_dd60"], 6),
+        },
+        "pool_count": len(evaluated),
+        "passed_count": len(passed_list),
+        "top3": top3,
+        "all_candidates": evaluated,
+        "elapsed_sec": round(time.time() - t_start, 3),
+    }
+
+
+def format_fangong_report(
+    res: dict[str, Any],
+    v22_occupied: bool = False,
+    occupying_desc: str = "",
+) -> str:
+    idx = res["index_stats"]
+    lines = [
+        "=== [7] 第五梯队空仓策略《反攻》(s_fangong | V23.1 M4_PureTape_Integer+S_Fangong_Theme Top 3 等权篮子) ===",
+        f"  信号日 T0={res['t0_date']} -> 目标买日={res['buy_date']} | 模式={res['mode']} | 耗时={res['elapsed_sec']:.2f}s",
+        (
+            f"  昨日指数实测：创业板指 {idx['chinext_cc_ret']*100:+.2f}% | "
+            f"沪深300 {idx['csi300_cc_ret']*100:+.2f}% | 中证1000 {idx['csi1000_cc_ret']*100:+.2f}% | "
+            f"全A普涨度 {idx['up_ratio']*100:.2f}% | "
+            f"T0前深跌(等权/沪深300) {idx['pre_ew_dd60']*100:+.2f}% / {idx['pre_c3_dd60']*100:+.2f}%"
+        ),
+    ]
+    if not res["triggered"]:
+        lines.append(f"  触发结论：triggered=False（未触发）| 原因：{res['trigger_reason']}")
+        return "\n".join(lines)
+
+    if v22_occupied:
+        lines.append(f"  触发结论：triggered=True 但让路空仓（前 6 策略已有占槽/条件单：{occupying_desc}）")
+    elif res["mode"] == "premarket":
+        lines.append("  触发结论：triggered=True（盘前预备：待明日 09:25 确认 1 至 6 策略彻底空仓且无条件单占槽，且竞价落入 [-3%, +6%) 后激活买入）")
+    else:
+        lines.append(f"  触发结论：triggered=True ✅【Top 3 等权篮子激活】(硬门通过 {res['passed_count']}/{res['pool_count']} 只)")
+
+    lines.append("  执行铁律：仅当前 6 策略彻底空仓且无盘中条件单占槽时 09:30 开盘等权买入；次日起前 6 策略出票立刻 09:25 让路清仓，否则最晚持有 5 个交易日 15:00 收盘卖。")
+    for p in res["top3"]:
+        gap_s = f"{p['gap_t1']*100:+.2f}%" if p["gap_t1"] is not None else "待09:25"
+        px_s = f"今开{p['open_px']:.2f}(限价{p['limit_px']:.2f})" if p["open_px"] > 0 else f"昨收{p['pre_close']:.2f}"
+        thm_s = f" 题材={p.get('s_fangong_theme', 0):+d}" + (f"({'/'.join(p.get('s_fangong_reasons') or [])})" if p.get("s_fangong_reasons") else "")
+        lines.append(
+            f"  [Top {p['rank']} · 权重{p['weight_pct']:.1f}%] {p['code']} {p['name']} ({p['sw2']}) | "
+            f"M4+题={p['score']:.4f}({p['int_score']}分: M4={p.get('m4_base_int_score', p['int_score'])}{thm_s} [p1={p['p1_washout']:+d} p2={p['p2_thrust']:+d} p3={p['p3_sector']:+d} p6={p['p6_gap_fmv']:+d}]) | "
+            f"{px_s} 竞价{gap_s} | T0={p['r1_t0']*100:+.2f}% dd60={p['dd60_pre']*100:.1f}% 量比={p['amt_ratio20_t0']:.2f}x"
+        )
+    if not res["top3"]:
+        lines.append("  今日无满足 M4 硬门禁的 20cm 标的")
+    return "\n".join(lines)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="V25.0 第 7 策略《反攻》(s_fangong) M4_PureTape_Integer 实盘选股引擎")
+    ap.add_argument("--asof", type=str, default=None, help="历史回放目标买日 YYYY-MM-DD（如 2026-11-30）")
+    ap.add_argument("--premarket", action="store_true", help="盘前推演模式")
+    ap.add_argument("--mock-open", type=str, default="", help="模拟竞价涨幅，如 '300085=0.022'")
+    ap.add_argument("--json", action="store_true", help="输出 JSON 格式")
+    args = ap.parse_args()
+
+    mock_map: dict[str, float] = {}
+    if args.mock_open:
+        for pair in args.mock_open.split(","):
+            if "=" in pair:
+                k, v = pair.split("=", 1)
+                mock_map[k.strip().zfill(6)] = float(v.strip())
+
+    res = evaluate_fangong_today(
+        asof=args.asof,
+        premarket=args.premarket,
+        mock_open=mock_map or None,
+    )
+    if args.json:
+        out_obj = {k: v for k, v in res.items() if k != "all_candidates"}
+        out_obj["candidate_count"] = len(res.get("all_candidates", []))
+        print(json.dumps(out_obj, ensure_ascii=False, indent=2))
+    else:
+        print(format_fangong_report(res))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

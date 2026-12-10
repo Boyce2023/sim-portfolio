@@ -366,7 +366,7 @@ def _arbitrate_v22(
         x = p_45[0]
         o = to_cfg["4to5_Pos5"]
         c6 = str(x["code"]).zfill(6)
-        sc = int(x["score"])
+        sc = round(float(x["score"]), 1)
         best_45 = {
             **o,
             "strategy": "4to5",
@@ -375,7 +375,7 @@ def _arbitrate_v22(
             "name": str(x["name"]),
             "score": sc,
             "order": "09:25直买",
-            "label": f"[Pos5空仓补位]四进五 {c6} {x['name']}({sc}分 {sh21._fmt_open_zh(x['open_pct'])})",
+            "label": f"[Pos5空仓补位]四进五 {c6} {x['name']}({sc:g}分 {sh21._fmt_open_zh(x['open_pct'])})",
         }
         return f"{best_45['order']} {best_45['label']}", best_45
 
@@ -736,8 +736,8 @@ def _build_top3_cards(
                 is_dir = True
                 fine_tier = "20cm_S(>=86)" if sc_val >= 86 else "20cm_A(80-85)"
             else:  # 4to5
-                sc_val = int(x["score"])
-                sc_str = f"{int(sc_val)}"
+                sc_val = round(float(x["score"]), 1)
+                sc_str = f"{sc_val:g}"
                 is_dir = True
                 fine_tier = "4to5_S(>=120)" if sc_val >= 120 else "4to5_A(114-119)"
 
@@ -753,7 +753,7 @@ def _build_top3_cards(
                 "fine_tier": fine_tier,
                 "code": c6,
                 "name": str(x.get("name") or q.get(c6, {}).get("name") or c6),
-                "score": int(sc_val) if strat != "1to2" else float(sc_val),
+                "score": float(sc_val) if strat in ("1to2", "4to5") else int(sc_val),
                 "score_str": sc_str,
                 "is_direct": is_dir,
                 "raw_item": x,

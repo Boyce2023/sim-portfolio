@@ -323,4 +323,20 @@ portfolio_state.json (持仓真相) > nexus/truth/ (脚本结构化) > memory/ (
   1. `sim-portfolio/data/tgb_kol_live_posts_fulltext.parquet`（10 列完整未截断主楼全文归档：`buy_d, pub_dt, kol, uid, pid, tier, title, body_len, full_text, fetched_at`）。
   2. `sim-portfolio/data/tgb_kol_live_signals.parquet`（13 列：`buy_d, pub_dt, kol, uid, pid, title, c6, stock_name, tier, post_type, is_tomorrow_plan, raw_snippet, fetched_at`；胖刺猬限抽明日计划/观察段、偶特慢慢滤纯教学帖、玫瑰优先明日观察段、每条留存 `±200` 字原文片段 `raw_snippet`）。
   3. `sim-portfolio/data/tgb_kol_today_latest.json`（盘前/盘后精简接口，含 `target_buy_d`、`cdp_ok`、`errors`、`core4_post_status`、`core4_full_posts`（核心 4 人最新完整全文）、`core4_strict_resonance`、`core4_strict_signals`、`watch_signals`、`anti5_signals`，供 `09:15/09:25` 扫描脚本毫秒级读取）。
-• 抓取纪律：全程走 `127.0.0.1:3456` 后台 Chrome CDP 登录态同源 `fetch`（防 200 字截断），每批 tab `<=25` 秒自动关闭零抢屏；并发压低至 2 路加 600ms 间隔；CDP 离线 15 秒内 fail-open（退出码 2），遇淘股吧 `AliyunCaptcha`（`generalUserCertPage`）立即中止绝不绕过（退出码 3）。已挂工作日 `20:15`（`task-4922`, `--mode postclose`）与 `09:08`（`task-4923`, `--mode premarket`, ExactTiming）两个守护定时任务。
+• 抓取纪律：主通道已切至独立无头 Playwright 持久化目录（`~/.claude/browser-profiles/astock_headless_profile`，`channel="chromium"`，`headless=True`，`headless_profile_lib.py` 加 `/tmp/astock_headless_profile.lock` 互斥锁，免日常 Chrome `Allow` 弹窗且零抢屏；同时供 `zsxq_l47_daily_refresh.py` 复用；登录过期时可调 `scripts/init_headless_login.py` 一次性扫码）；并发 2 路加 600ms 间隔；遇 `AliyunCaptcha`（`generalUserCertPage`）立即中止绝不绕过（退出码 3）。已挂工作日 `21:00` 晚盘统一批次（`--mode postclose`）与 `09:00` 早盘统一批次末尾（约 09:04 至 09:07，`--mode premarket`）。
+
+
+## S4.4 核心规则引擎、早盘健康自检与独立副仓接口（2026年12月9日上线·S12）
+• **`scripts/s44_rules_engine.py`**（严格禁 `yfinance`，只读表 1 / 重点监控 / 巨潮公告 / 4 基准指数缓存 `scripts/s44_index_klines_cache.json`）：
+  1. `load_zdjk_pit(sig_date, buy_date)`：严格 `file_date <= sig_date` 且 `start_date <= buy_date <= end_date`（修补原 `it[2]` 漏读与提前一晚生效漏洞）。
+  2. `load_reg_pit(sig_date)`：合并表 1 与 `cninfo_notices_5y_pit.db` 计算 `reg_risk_10d`/`reg_letter_10d`/`halt_10d`。
+  3. `load_four_indices_pit(sig_date)` 与 `compute_abn_spaces_with_reset(code6, sig_date)` / `compute_abn_spaces_batch(codes, sig_date)`：全 4 套官方基准指数（`sh000002`/`sz399107`/`sz399102`/`sh000688`）加历史 `10d100%`/`30d200%` 触发重置，输出 `space_10d100`/`space_30d200`/`veto_a3`/`veto_a4`/`px_93_limit`。
+  4. `compute_mkt_ice_3d_max(sig_date)`（`L4` 连冰 `>=3` 熔断）、`compute_mkt_amt_t1(sig_date)`（`s_5ban >= 2.2万亿` 护栏）、`compute_sw2_max_streak(sig_date)`（`L1+L4` 申万二级 `>=4` 板防虹吸）、`filter_and_rank_s44(candidates, sig_date, buy_date)`（`A1..A4` + `P421` 硬顺位 `L4>L2>L1`）。
+• **`scripts/run_s44_morning_pipeline.py [--date YYYY-MM-DD / --sig-date YYYY-MM-DD / --premarket / --live / --json]`**：一键跑 34 项上游数据新鲜度健康灯（写 `data/s44_morning_latest.json`）+ 全市场宏观开关面板 + 独立副仓 `s_abn12` + 淘股吧核心 4 人与 `astock2` 主线共振摘要。
+• **`scripts/fast_s44_abn12_today.py [--date YYYY-MM-DD / --sig-date YYYY-MM-DD / --premarket / --live / --json]`**：`s_abn12`（`S3_Pure`/`S4_Pure` + `ZTRide93`）独立小副仓扫描引擎，严禁与 100% 主仓混用资金。
+• **`scripts/test_s44_live.py`**：生产全套 8 项自动化单元测试与 AST 零 `yfinance` 门禁。
+
+
+## sync_margin_pit_incremental.py 与 audit_live_data_interfaces.py 两融增量同步及全量接口静默空值巡检（2026年12月9日上线·S12）
+• **`scripts/sync_margin_pit_incremental.py`**（纯东财 `RPTA_WEB_RZRQ_GGMX` HTTP，零 `yfinance`/零 `akshare`，严格匹配 `data/a_margin_pit_2015_2026.parquet` 11 列 schema 与 `pit_avail_date` 次一交易日口径，原子写盘）：接管原停更于 `2026-11-26` 的全市场两融个股明细库，已接入 `astock3` 工作日 `21:00` 与 `09:00` 双轮统一批次，确保表 1 两融 5 列与表 2 `F_margin_net_2d_chg` 零滞后。
+• **`scripts/audit_live_data_interfaces.py` + `scripts/audit_live_data_specs.py`**（只读全栈接口与列级静默空值审计引擎，输出 `data/live_data_interface_audit.json`，退出码 `0=全绿 / 1=P1提醒 / 2=P0阻断`）：覆盖 S4.4 短线 + L5.0 长线 + 共享表 1/表 2/星球特征库 + 美股行业 ETF（`SMH`/`SOXX`/`QQQ`）+ 关注度 4 表 + 淘股吧全文 + 政策 v2 + SQLite(`?mode=ro`) + QMT 共 41 项数据源、4 张特征表末日列级空值/全零漂移检测，以及 34 个现役 A 股脚本 AST 语法与 D12 禁 `yfinance` 硬核验。已纳入 `astock3` 工作日 `21:00` 与 `09:00` 双轮统一批次末尾自动终审。

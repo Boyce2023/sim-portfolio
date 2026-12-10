@@ -27,6 +27,7 @@ EV_CANDIDATES = (
     SIM_DIR / "backtests_astock2" / "l47_zsxq_theme_upgrade_20261207" / "zsxq_pit_theme_events.parquet",
 )
 KPL_MERGED = SIM_DIR / "data" / "kpl_plates_2018_2026_merged.jsonl"
+KPL_V2 = SIM_DIR.parent / "news-dashboard" / "output" / "kpl_plates_v2.jsonl"
 
 SUB_TO_FAM: dict[str, str] = {
     "SUB_OPTICAL_CPO": "FAM_OPTICAL_CONN", "SUB_FIBER_LASER_COMM": "FAM_OPTICAL_CONN", "SUB_HIGHSPEED_CONNECT_COPPER": "FAM_OPTICAL_CONN",
@@ -76,7 +77,7 @@ def _load_engine() -> dict[str, Any] | None:
     if "loaded" in _ENGINE_SINGLETON:
         return _ENGINE_SINGLETON["loaded"]
     ev_path = next((p for p in EV_CANDIDATES if p.exists()), None)
-    if ev_path is None or not KPL_MERGED.exists():
+    if ev_path is None or (not KPL_MERGED.exists() and not KPL_V2.exists()):
         _ENGINE_SINGLETON["loaded"] = None
         return None
     try:
@@ -93,24 +94,32 @@ def _load_engine() -> dict[str, Any] | None:
         for (c6, fam), g in fd.groupby(["code6", "fam"], sort=False):
             by_c6[c6][fam] = (g["dt"].tolist(), g["fam_cum"].astype(int).tolist())
 
-        kpl_dts: list[str] = []
         kpl_zt: dict[str, set[str]] = {}
-        with open(KPL_MERGED, encoding="utf-8") as f:
-            for ln in f:
-                if not ln.strip():
-                    continue
-                obj = json.loads(ln)
-                dt = str(obj.get("date", ""))[:10]
-                if dt < "2024-12-01":
-                    continue
-                s = {str(x[0]).strip()[:6].zfill(6) for p in obj.get("plates", []) for x in p.get("stocks", []) if x}
-                kpl_dts.append(dt)
-                kpl_zt[dt] = s
-        kpl_dts.sort()
+        for kpl_fp in (KPL_MERGED, KPL_V2):
+            if not kpl_fp.exists():
+                continue
+            with open(kpl_fp, encoding="utf-8") as f:
+                for ln in f:
+                    if not ln.strip():
+                        continue
+                    obj = json.loads(ln)
+                    dt = str(obj.get("date", ""))[:10]
+                    if dt < "2024-12-01":
+                        continue
+                    s = {
+                        str(x[0] if isinstance(x, (list, tuple)) else x).strip()[:6].zfill(6)
+                        for p in obj.get("plates", [])
+                        for x in (p.get("stocks") or [])
+                        if x
+                    }
+                    if s:
+                        kpl_zt.setdefault(dt, set()).update(s)
+        kpl_dts = sorted(kpl_zt.keys())
         eng = {"by_c6": by_c6, "kpl_dts": kpl_dts, "kpl_zt": kpl_zt, "day_cache": {}, "ev_max_dt": str(ev["dt"].max())}
         _ENGINE_SINGLETON["loaded"] = eng
         return eng
-    except Exception:
+    except Exception as exc:
+        sys.stderr.write(f"[WARN zsxq_pit_theme_overlay] _load_engine failed: {type(exc).__name__}: {exc}\n")
         _ENGINE_SINGLETON["loaded"] = None
         return None
 

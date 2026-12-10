@@ -7,6 +7,7 @@ import pandas as pd
 assert "yfinance" not in sys.modules, "D12 VIOLATION"
 sys.path.insert(0, str(Path(__file__).parent))
 from tgb_kol_parser_lib import build_matcher, next_buy_date, parse_post_signals
+from headless_profile_lib import profile_ready, tgb_fetch_headless
 
 DATA_DIR = Path("sim-portfolio/data")
 ROSTER_FP = DATA_DIR / "tgb_kol_roster.json"
@@ -143,7 +144,8 @@ def main() -> int:
     now = dt.datetime.now()
     as_of = now.strftime("%Y-%m-%d %H:%M:%S")
     min_date = (now.date() - dt.timedelta(days=args.days)).isoformat()
-    ok, hinfo = check_cdp_health()
+    use_headless = profile_ready()
+    ok, hinfo = (True, "headless_profile") if use_headless else check_cdp_health()
     if not ok:
         payload = {"as_of_cst": as_of, "mode": args.mode, "cdp_ok": False, "errors": [f"CDP_DOWN:{hinfo}"], "core4_strict_resonance": [], "core4_strict_signals": []}
         TODAY_JSON.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -159,7 +161,7 @@ def main() -> int:
         for x in json.loads(hist_fp.read_text(encoding="utf-8")):
             if x.get("pid") and len(x.get("btxt", "")) > 260:
                 cached[x["pid"]] = x
-    fetched, errs = fetch_recent_posts_cdp(roster, min_date, cached)
+    fetched, errs = tgb_fetch_headless(roster, min_date, cached) if use_headless else fetch_recent_posts_cdp(roster, min_date, cached)
     CACHE_FP.write_text(json.dumps(cached, ensure_ascii=False), encoding="utf-8")
     # Upsert FULL untruncated post texts into columnar parquet archive
     post_rows = [{

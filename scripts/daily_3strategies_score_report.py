@@ -728,7 +728,7 @@ def main():
         reg_s = "监管否决" if r4["has_stock_reg"] else "监管正常"
         pm_s = "午后炸板否决" if r4["d4_blown_pm"] else "封板正常"
         print(
-            f"{i:02d}|{r4['code']}|{r4['name']}|昨收{r4['px_d4']:.2f}|今开{op45_s}|V22得分{r4['score']:4d}|"
+            f"{i:02d}|{r4['code']}|{r4['name']}|昨收{r4['px_d4']:.2f}|今开{op45_s}|V22得分{str(r4['score']):>4s}|"
             f"异动空间{r4['hr_pit']*100:.1f}%|{pos_tag}|{tox_s}/{reg_s}/{pm_s}|"
             f"f47={float(r4.get('f47_reb_zt_r10') or 0)*100:.1f}% 核={int(r4.get('d4_mkt_nuke_cnt') or 0)} 同板3板={int(r4.get('plate_3b_cnt') or 0)}"
         )

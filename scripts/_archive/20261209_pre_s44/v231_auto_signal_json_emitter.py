@@ -1,0 +1,1918 @@
+#!/opt/homebrew/bin/python3.13
+# -*- coding: utf-8 -*-
+"""
+v231_auto_signal_json_emitter.py — Mac 端 09:25:02 纯 Python 自动信号发射器 (V25.0 统一口径 · 含V23.2卖点深化)
+====================================================================================================
+职责：
+  1. 跳过大模型思考，并发调用现役 fast_v22_shadow_today + fast_fangong_today（~2s），
+     并只读消费 live_account_snapshot.json 与可选 tomorrow_sell_plan.json；
+  2. 生成唯一官方买点 + 卖点参数 JSON（schema="v25_daily_order_signal_v1"），
+     通过临时文件 + os.replace 原子写入 sim-portfolio/qmt/qmt_bridge/daily_order_signal.json；
+  3. 支持 --dry-run-emit（写入 daily_order_signal_test.json，绝不污染正式路径）与
+     --also-render-l24-l70（同步调用 render_v24_param_block.py 打印 L24-L70 可复制兜底块）。
+
+⛔ 安全红线：
+  - 严禁 import yfinance（D12）；严禁调用 execute_trade.py；严禁修改 v24_bigqmt_bundled_executor.py；
+  - 严禁写入 shadow_v22_ledger.jsonl；SQLite 严格只读。
+"""
+import os
+for _k in (
+    "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS",
+):
+    os.environ[_k] = "1"
+os.environ["NO_PROXY"] = "*"
+os.environ["no_proxy"] = "*"
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import datetime
+import json
+import math
+from pathlib import Path
+import subprocess
+import sys
+import time
+import urllib.request
+from zoneinfo import ZoneInfo
+
+assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance imported!"
+sys.dont_write_bytecode = True
+
+TZ_CST = ZoneInfo("Asia/Shanghai")
+ROOT = Path("/Users/huaichuaibeimeng/claude-projects")
+SIM_DIR = ROOT / "sim-portfolio"
+SCRIPTS_DIR = SIM_DIR / "scripts"
+BRIDGE_DIR = SIM_DIR / "qmt" / "qmt_bridge"
+
+LIVE_SNAPSHOT_PATH = BRIDGE_DIR / "live_account_snapshot.json"
+TOMORROW_SELL_PLAN_PATH = BRIDGE_DIR / "tomorrow_sell_plan.json"
+PROD_SIGNAL_PATH = BRIDGE_DIR / "daily_order_signal.json"
+TEST_SIGNAL_PATH = BRIDGE_DIR / "daily_order_signal_test.json"
+
+DEFAULT_ACCOUNT_ID = "18890995"
+DISPLAY_VERSION = "S4.4"
+SYSTEM_VERSION = "V25.0"
+SOURCE_VERSION = "V23.2_Full"
+SCHEMA_VERSION = "v25_daily_order_signal_v1"
+RANGLU_20CM_STRATEGIES = frozenset({"s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen"})
+PRIORITY_S4_STRATEGIES = frozenset({"s_5ban", "s_duli_20cm", "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong"})
+ACTIVE_BUY_STRATEGIES = (
+    "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong",
+    "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen",
+)
+TIER0_STRATEGIES = ("duli_5b", "duli_20cm")
+RETIRED_BUY_STRATEGIES = frozenset({"s_pry", "pry", "s_fund", "s_20cm_deepopen", "20cm_deepopen"})
+RETIRED_STRATEGIES = RETIRED_BUY_STRATEGIES
+
+STRAT_ID_MAP = {
+    "1to2": "s_1to2",
+    "2to3": "s_2to3",
+    "3to4": "s_3to4",
+    "4to5": "s_4to5",
+    "high": "s_high",
+    "pry": "s_pry",
+    "20cm": "s_20cm_deepopen",
+    "20cm_deepopen": "s_20cm_deepopen",
+    "5ban": "s_5ban",
+    "duli_5b": "s_5ban",
+    "s_duli_5b": "s_5ban",
+    "duli5b": "s_5ban",
+    "duli_20cm": "s_duli_20cm",
+    "s_duli_20cm": "s_duli_20cm",
+    "duli20cm": "s_duli_20cm",
+    "fangong": "s_fangong",
+    "s_1to2": "s_1to2",
+    "s_2to3": "s_2to3",
+    "s_3to4": "s_3to4",
+    "s_4to5": "s_4to5",
+    "s_high": "s_high",
+    "s_pry": "s_pry",
+    "s_20cm": "s_20cm",
+    "s_20cm_deepopen": "s_20cm_deepopen",
+    "s_20cm_l4_v11": "s_20cm_l4_v11",
+    "20cm_l4_v11": "s_20cm_l4_v11",
+    "L4_V11_DeepOpen": "s_20cm_l4_v11",
+    "s_20cm_l2_inst": "s_20cm_l2_inst",
+    "20cm_l2_inst": "s_20cm_l2_inst",
+    "L2_Inst": "s_20cm_l2_inst",
+    "s_20cm_l1_lowopen": "s_20cm_l1_lowopen",
+    "20cm_l1_lowopen": "s_20cm_l1_lowopen",
+    "L1_LowOpen": "s_20cm_l1_lowopen",
+    "s_5ban": "s_5ban",
+    "s_duli_20cm": "s_duli_20cm",
+    "s_fangong": "s_fangong",
+}
+
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+import fast_v22_shadow_today as v22  # noqa: E402
+import fast_shadow_4piece_today as sh21  # noqa: E402
+import fast_fangong_today as ffg    # noqa: E402
+import fast_4to5_today as f45       # noqa: E402
+import render_v24_param_block       # noqa: E402
+from strategy_independence_guard import verify_registry_independence  # noqa: E402
+
+assert "yfinance" not in sys.modules, "D12 VIOLATION after imports!"
+_IND_OK, _IND_ERRS = verify_registry_independence()
+assert _IND_OK, f"S4.2 strategy independence guard failed: {_IND_ERRS}"
+
+
+def _safe_run_dual_core() -> tuple[dict | None, str]:
+    """Fail-closed wrapper for dual_core_temp_radar Core-1 (独立五板) + Core-2 (独立20cm); failure never crashes SELL."""
+    try:
+        import dual_core_temp_radar as dctr
+        return dctr.run_radar(), ""
+    except Exception as exc:
+        return None, f"{type(exc).__name__}:{exc}"
+
+
+def _safe_run_20cm_ranglu(
+    premarket: bool = False,
+    mock_open: dict[str, float] | None = None,
+    exclude_codes: set[str] | None = None,
+) -> tuple[dict | None, str]:
+    """Fail-closed wrapper for fast_20cm_ranglu_today (S4.1 20cm让路三独立早盘腿); failure never crashes main S4."""
+    try:
+        import fast_20cm_ranglu_today as f20r
+        return f20r.evaluate_20cm_ranglu_today(
+            premarket=premarket,
+            mock_open=mock_open,
+            exclude_codes=exclude_codes,
+        ), ""
+    except Exception as exc:
+        return None, f"{type(exc).__name__}:{exc}"
+
+
+_safe_run_dual_core_5b = _safe_run_dual_core
+
+
+def now_cst() -> datetime.datetime:
+    return datetime.datetime.now(TZ_CST)
+
+
+def to_qmt_code(code: str) -> str:
+    raw = str(code or "").strip().upper()
+    if not raw:
+        return ""
+    if "." in raw:
+        c6, suf = raw.split(".", 1)
+        return f"{c6.zfill(6)}.{suf}"
+    c6 = raw[-6:].zfill(6)
+    suf = "SH" if c6.startswith(("5", "6", "9")) else "SZ"
+    return f"{c6}.{suf}"
+
+
+def load_json_tolerant(path: Path) -> dict | None:
+    """容错读取 JSON（兼容 RDP \\tsclient\\ wb 覆写残余尾字节）。"""
+    if not path.exists():
+        return None
+    try:
+        raw = path.read_bytes().decode("utf-8", errors="ignore").lstrip("\ufeff \t\r\n\x00")
+        if not raw:
+            return None
+        obj, _ = json.JSONDecoder().raw_decode(raw)
+        return obj if isinstance(obj, dict) else None
+    except Exception:
+        return None
+
+
+def atomic_write_json(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + f".tmp.{os.getpid()}")
+    data = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except Exception:
+                pass
+
+
+def default_buy_params() -> dict:
+    return {
+        "BUY_MODE": "NONE",
+        "BUY_STRATEGY": "s_2to3",
+        "BUY_CODE": "",
+        "BUY_TRIGGER_PX": 0.0,
+        "BUY_LIMIT_PX": 0.0,
+        "BUY_OPEN_REF_PX": 0.0,
+        "BUY_OPEN_MAX_CHASE_PCT": 3.5,
+        "BUY_OPEN_PRE_BURY": True,
+        "BUY_CANCEL_HHMM": 0,
+        "BUY_CASH_RATIO": 0.995,
+        "BUY_MIN_CASH": 20000.0,
+        "BUY_MAX_CASH": 0.0,
+        "BUY_FIXED_SHARES": 0,
+        "BUY_BASKET": [],
+        "BUY_BASKET_REF": {},
+        "BUY_BASKET_MAX_CHASE_PCT": 3.0,
+        "BUY_SWAP_INCREMENTAL": True,
+        "BUY_SWAP_MIN_SLICE_CASH": 10000.0,
+        "BUY_BREAKOUT_CHASE_ONCE": True,
+    }
+
+
+def default_sell_params() -> dict:
+    return {
+        "SELL_CODE": "",
+        "SELL_STRATEGY": "s_2to3",
+        "SELL_PRE_CLOSE": 0.0,
+        "SELL_ZT_PX": 0.0,
+        "SELL_0925_CUT_BELOW": 0.0,
+        "SELL_0925_TP_ABOVE": 0.0,
+        "SELL_PRE_LIMIT_TP_PX": 0.0,
+        "SELL_1030_VWAP_CUT": False,
+        "SELL_1430_ZHA_BAN_RUN": False,
+        "SELL_1430_REQUIRE_1030_ZT": True,
+        "SELL_GUARD_START_HHMM": 1345,
+        "SELL_GUARD_ACTIVATE_PCT": 8.5,
+        "SELL_GUARD_FLOOR_PCT": 6.5,
+        "SELL_1455_MODE": "CLOSE_NOT_ZT",
+        "SELL_1455_YANG_MIN_PCT": 0.0,
+        "SELL_1455_YANG_SUBMODE": "AUTO",
+        "SELL_BASKET": [],
+        "SELL_BASKET_MODE": "OPEN_CLEAR",
+        "SELL_BASKET_REF": {},
+        # V23.2 盘中分时卖点深化字段 (s_3to4 / s_20cm / s_2to3 严格物理隔离)
+        "SELL_V232_3TO4_ENABLED": True,
+        "SELL_3TO4_RISK7_CNT": 0,
+        "SELL_3TO4_REOPEN_START_HHMM": 1000,
+        "SELL_3TO4_REOPEN_CNT_MIN": 2,
+        "SELL_V232_20CM_ENABLED": True,
+        "SELL_20CM_TRAIL_START_HHMM": 1315,
+        "SELL_20CM_TRAIL_ARM_PCT": 8.0,
+        "SELL_20CM_TRAIL_DD_PP": 3.5,
+        "SELL_V232_2TO3_ENABLED": True,
+        "SELL_2TO3_BUY_DAY_SEALED": True,
+        "SELL_2TO3_HOLD_DAY": 1,
+        "SELL_2TO3_UNSEAL_HHMM": 1030,
+        "SELL_2TO3_UNSEAL_BARS": 4,
+        "SELL_2TO3_PM_HHMM": 1330,
+        "SELL_2TO3_PM_BARS": 3,
+        "SELL_2TO3_PM_MAX_PCT": -2.0,
+    }
+
+
+def _fetch_tencent_pre_close(code_qmt: str) -> float:
+    c6 = str(code_qmt).split(".")[0].zfill(6)
+    sym = ("sh" if c6.startswith(("5", "6", "9")) else "sz") + c6
+    url = f"http://qt.gtimg.cn/q={sym}"
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        raw = opener.open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=2.0).read().decode("gbk", "ignore")
+        if '="' in raw:
+            f = raw.split('="', 1)[1].split("~")
+            if len(f) > 5 and float(f[4] or 0.0) > 0.0:
+                return round(float(f[4]), 2)
+    except Exception:
+        pass
+    return 0.0
+
+
+
+V232_SELL_KEYS_3TO4 = (
+    "SELL_V232_3TO4_ENABLED",
+    "SELL_3TO4_RISK7_CNT",
+    "SELL_3TO4_REOPEN_START_HHMM",
+    "SELL_3TO4_REOPEN_CNT_MIN",
+)
+V232_SELL_KEYS_20CM = (
+    "SELL_V232_20CM_ENABLED",
+    "SELL_20CM_TRAIL_START_HHMM",
+    "SELL_20CM_TRAIL_ARM_PCT",
+    "SELL_20CM_TRAIL_DD_PP",
+)
+V232_SELL_KEYS_2TO3 = (
+    "SELL_V232_2TO3_ENABLED",
+    "SELL_2TO3_BUY_DAY_SEALED",
+    "SELL_2TO3_HOLD_DAY",
+    "SELL_2TO3_UNSEAL_HHMM",
+    "SELL_2TO3_UNSEAL_BARS",
+    "SELL_2TO3_PM_HHMM",
+    "SELL_2TO3_PM_BARS",
+    "SELL_2TO3_PM_MAX_PCT",
+)
+V232_SELL_BOOL_KEYS = frozenset({
+    "SELL_1030_VWAP_CUT", "SELL_1430_ZHA_BAN_RUN", "SELL_1430_REQUIRE_1030_ZT",
+    "SELL_V232_3TO4_ENABLED", "SELL_V232_20CM_ENABLED", "SELL_V232_2TO3_ENABLED",
+    "SELL_2TO3_BUY_DAY_SEALED",
+})
+V232_SELL_INT_KEYS = frozenset({
+    "SELL_GUARD_START_HHMM", "SELL_3TO4_RISK7_CNT", "SELL_3TO4_REOPEN_START_HHMM",
+    "SELL_3TO4_REOPEN_CNT_MIN", "SELL_20CM_TRAIL_START_HHMM", "SELL_2TO3_HOLD_DAY",
+    "SELL_2TO3_UNSEAL_HHMM", "SELL_2TO3_UNSEAL_BARS", "SELL_2TO3_PM_HHMM", "SELL_2TO3_PM_BARS",
+})
+V232_SELL_FLOAT_KEYS = frozenset({
+    "SELL_PRE_CLOSE", "SELL_ZT_PX", "SELL_0925_CUT_BELOW", "SELL_0925_TP_ABOVE",
+    "SELL_PRE_LIMIT_TP_PX", "SELL_GUARD_ACTIVATE_PCT", "SELL_GUARD_FLOOR_PCT",
+    "SELL_1455_YANG_MIN_PCT", "SELL_20CM_TRAIL_ARM_PCT", "SELL_20CM_TRAIL_DD_PP",
+    "SELL_2TO3_PM_MAX_PCT",
+})
+
+FEATURE_TABLE1_PATH = SIM_DIR / "data" / "feature_store" / "stock_flow_chip_pit.parquet"
+IDX_5Y_CACHE_PATH = SIM_DIR / "backtests_astock" / "sandbox_lab" / "index_klines_5y_cache.json"
+RD049_IDX_CACHE_PATH = SIM_DIR / "data" / "rd049_index_kline_cache.json"
+CACHE_1TO2_PATH = SIM_DIR / "data" / "1to2_premarket_cache.json"
+CACHE_3TO4_PATH = SIM_DIR / "data" / "3to4_premarket_cache.json"
+
+
+def _compute_3to4_risk7_safe(c6: str, trade_date: str, buy_date: str = "") -> tuple[int, str]:
+    """Fast PIT+local computation of s_3to4 7-factor risk count; conservative fallback=1 on missing data."""
+    c6 = str(c6 or "").split(".")[0].zfill(6)
+    try:
+        if not FEATURE_TABLE1_PATH.exists():
+            return 1, "default_conservative_fallback(missing_table1)"
+        import pandas as pd
+        import pyarrow.parquet as pq
+        t_cut = (pd.Timestamp(trade_date) - pd.Timedelta(days=45)).strftime("%Y-%m-%d")
+        cols = [
+            "date", "code6", "mkt", "is_st", "streak", "is_zt", "ret",
+            "amt_yi", "lhb_inst_net_yi", "reg_letter_10d", "zdjk_active", "halt_10d",
+        ]
+        tbl = pq.read_table(
+            FEATURE_TABLE1_PATH,
+            columns=cols,
+            filters=[("date", ">=", t_cut), ("date", "<", trade_date)],
+        )
+        df = tbl.to_pandas()
+        if df.empty:
+            return 1, "default_conservative_fallback(empty_table1_window)"
+        d_prev = str(df["date"].max())
+        gap_days = (pd.Timestamp(trade_date) - pd.Timestamp(d_prev)).days
+        if gap_days > 10:
+            return 1, f"default_conservative_fallback(stale_table1:{d_prev})"
+        sub_c = df[df["code6"] == c6].sort_values("date")
+        if sub_c.empty or str(sub_c.iloc[-1]["date"]) != d_prev:
+            return 1, f"default_conservative_fallback(missing_{c6}_on_{d_prev})"
+
+        row_prev = sub_c.iloc[-1]
+        hits = []
+
+        # f1: 主概念动态 Elo >= 135 (strictly date-aligned with d_prev)
+        f1 = False
+        try:
+            if CACHE_1TO2_PATH.exists():
+                c1 = json.loads(CACHE_1TO2_PATH.read_text(encoding="utf-8"))
+                if str(c1.get("d1_date") or "") == d_prev:
+                    tb_map = {tb["plate"]: float(tb["elo"]) for tb in (c1.get("theme_board") or []) if tb.get("plate") and tb.get("elo") is not None}
+                    plate_nm = ""
+                    if CACHE_3TO4_PATH.exists():
+                        c3 = json.loads(CACHE_3TO4_PATH.read_text(encoding="utf-8"))
+                        if str(c3.get("d3_date") or "") == d_prev:
+                            for cand in (c3.get("candidates") or []):
+                                if str(cand.get("code", "")).zfill(6) == c6:
+                                    plate_nm = str(cand.get("plate") or "")
+                                    break
+                    if plate_nm and tb_map.get(plate_nm, 100.0) >= 135.0:
+                        f1 = True
+        except Exception:
+            pass
+        if f1:
+            hits.append("f1_elo")
+
+        # f2 & f4: 龙虎榜机构卖出>2000万 / 一日游买入 (aligned with fast_3to4_today RE_DAY_SURF_V41 & TRADE_ID dedup)
+        f2, f4 = False, False
+        try:
+            inst_net_yi = row_prev.get("lhb_inst_net_yi")
+            if pd.notna(inst_net_yi) and float(inst_net_yi) < -0.20:
+                f2 = True
+            lhb_buy_p = SIM_DIR / "backtest/2026-10-20-lhasa/lhb_buy.parquet"
+            lhb_sell_p = SIM_DIR / "backtest/2026-10-20-lhasa/lhb_sell.parquet"
+            if lhb_buy_p.exists() and lhb_sell_p.exists():
+                import re
+                import pyarrow.dataset as ds
+                from collections import Counter, defaultdict
+                re_surf = re.compile(
+                    r"(?:杭州上塘路|宜昌沿江大道|宜昌珍珠路|国泰.*宜昌|佛山绿景路|佛山季华六路|佛山季华五路|"
+                    r"佛山.*路|江阴.*营业部|东吴证券.*苏州|华泰证券.*苏州|国盛.*苏南|苏南分公司|开源.*西安西大街)"
+                )
+                re_cat_exp = re.compile(r"(?:10个交易日|30个交易日|严重异常)")
+                cat_names = {"自然人", "中小投资者", "其他自然人", "机构投资者", "深股通投资者", "沪股通投资者", "机构", "沪股通", "深股通", "投资者分类"}
+                lhb_cols = ["TRADE_DATE", "SECURITY_CODE", "OPERATEDEPT_NAME", "BUY", "SELL", "EXPLANATION", "TRADE_ID"]
+                flt_lhb = (ds.field("TRADE_DATE") >= d_prev) & (ds.field("TRADE_DATE") <= f"{d_prev} 99") & (ds.field("SECURITY_CODE") == c6)
+                b_df = ds.dataset(lhb_buy_p, format="parquet").scanner(columns=lhb_cols, filter=flt_lhb).to_table().to_pandas()
+                s_df = ds.dataset(lhb_sell_p, format="parquet").scanner(columns=lhb_cols, filter=flt_lhb).to_table().to_pandas()
+                b_by_tid, meta_tid, buy_counter = defaultdict(list), {}, Counter()
+                for r in b_df.itertuples(index=False):
+                    exp_s, dept_s = str(r.EXPLANATION or ""), str(r.OPERATEDEPT_NAME or "").strip()
+                    if re_cat_exp.search(exp_s) or dept_s in cat_names:
+                        continue
+                    tid_s = str(r.TRADE_ID or "")
+                    bf, sf = float(r.BUY or 0.0), float(r.SELL or 0.0)
+                    buy_counter[(tid_s, dept_s, round(bf, 2), round(sf, 2))] += 1
+                    b_by_tid[tid_s].append((dept_s, bf, sf))
+                    cur = meta_tid.get(tid_s)
+                    if cur is None:
+                        meta_tid[tid_s] = ["连续" in exp_s, bf + sf]
+                    else:
+                        cur[1] += bf + sf
+                merged_tid = defaultdict(list, {k: list(v) for k, v in b_by_tid.items()})
+                for r in s_df.itertuples(index=False):
+                    exp_s, dept_s = str(r.EXPLANATION or ""), str(r.OPERATEDEPT_NAME or "").strip()
+                    if re_cat_exp.search(exp_s) or dept_s in cat_names:
+                        continue
+                    tid_s = str(r.TRADE_ID or "")
+                    bf, sf = float(r.BUY or 0.0), float(r.SELL or 0.0)
+                    key = (tid_s, dept_s, round(bf, 2), round(sf, 2))
+                    if buy_counter[key] > 0:
+                        buy_counter[key] -= 1
+                        continue
+                    merged_tid[tid_s].append((dept_s, bf, sf))
+                    cur = meta_tid.get(tid_s)
+                    if cur is None:
+                        meta_tid[tid_s] = ["连续" in exp_s, bf + sf]
+                    else:
+                        cur[1] += bf + sf
+                if meta_tid:
+                    best_tid = min(meta_tid.items(), key=lambda kv: (1 if kv[1][0] else 0, -kv[1][1], kv[0]))[0]
+                    chosen = merged_tid[best_tid]
+                    b_only = b_by_tid.get(best_tid, [])
+                    inst_sell = sum(s for nm, _, s in chosen if "机构专用" in nm)
+                    inst_buy = sum(b for nm, b, _ in chosen if "机构专用" in nm)
+                    if inst_sell > 2e7 or (inst_sell - inst_buy) > 2e7:
+                        f2 = True
+                    b_seats = [nm for nm, b, _ in (b_only or chosen) if b > 0]
+                    if any(re_surf.search(nm) for nm in b_seats):
+                        f4 = True
+        except Exception:
+            pass
+        if f2:
+            hits.append("f2_inst_sell")
+        if f4:
+            hits.append("f4_daysurf")
+
+        # f3: 昨成交额 > 5日均量 3.5 倍
+        f3 = False
+        if len(sub_c) >= 3 and pd.notna(row_prev["amt_yi"]):
+            amt_prev = float(row_prev["amt_yi"])
+            ma5_raw = sub_c.iloc[-6:-1]["amt_yi"].mean()
+            ma5_amt = float(ma5_raw) if pd.notna(ma5_raw) else 0.0
+            if ma5_amt > 0.0 and amt_prev / ma5_amt > 3.5:
+                f3 = True
+        if f3:
+            hits.append("f3_vol35x")
+
+        # f5: 新增个股监管函 / 重点监控 / 停牌核查
+        f5 = bool(
+            int(row_prev.get("reg_letter_10d") or 0) > 0
+            or int(row_prev.get("halt_10d") or 0) > 0
+            or bool(row_prev.get("zdjk_active"))
+        )
+        if f5:
+            hits.append("f5_reg")
+
+        # f6: 沪深300昨跌 >= 2% 或 5日跌 >= 2.5%
+        f6 = False
+        try:
+            csi_pts = []
+            for cp in (RD049_IDX_CACHE_PATH, IDX_5Y_CACHE_PATH):
+                if cp.exists():
+                    obj = json.loads(cp.read_text(encoding="utf-8"))
+                    m300 = obj.get("sh000300") or {}
+                    if isinstance(m300, dict) and m300:
+                        csi_pts = sorted((str(k)[:10], float(v)) for k, v in m300.items() if str(k)[:10] <= d_prev)
+                        if len(csi_pts) >= 6:
+                            break
+            if len(csi_pts) >= 6:
+                c1d = csi_pts[-1][1] / csi_pts[-2][1] - 1.0
+                c5d = csi_pts[-1][1] / csi_pts[-6][1] - 1.0
+                if c1d <= -0.020 or c5d <= -0.025:
+                    f6 = True
+        except Exception:
+            pass
+        if f6:
+            hits.append("f6_csi300")
+
+        # f7: 近10日4板+断板反包率 < 20%
+        f7 = False
+        df_10 = df[df["mkt"].isin(["SH10", "SZ10"]) & (~df["is_st"])].sort_values(["code6", "date"]).copy()
+        if not df_10.empty:
+            df_10["prev_streak"] = df_10.groupby("code6")["streak"].shift(1).fillna(0).astype(int)
+            prev_brk = set()
+            reb_hist = []
+            for _, grp in df_10.groupby("date", sort=True):
+                if prev_brk:
+                    sub_r = grp[grp["code6"].isin(prev_brk)]
+                    reb_hist.append((int((sub_r["ret"] > 0).sum()), len(prev_brk)))
+                else:
+                    reb_hist.append((0, 0))
+                prev_brk = set(grp[(grp["prev_streak"] >= 4) & (~grp["is_zt"])]["code6"].tolist())
+            w10 = reb_hist[-10:]
+            reb_n, reb_d = sum(x[0] for x in w10), sum(x[1] for x in w10)
+            if (reb_n / max(1, reb_d)) < 0.20:
+                f7 = True
+        if f7:
+            hits.append("f7_reb_lt20")
+
+        cnt = len(hits)
+        src_desc = f"computed_3to4_risk7(d_prev={d_prev},hit={cnt}/7:{",".join(hits) or "none"})"
+        return cnt, src_desc
+    except Exception as exc:
+        return 1, f"default_conservative_fallback(risk7_err:{type(exc).__name__})"
+
+
+def _compute_2to3_status_safe(c6: str, trade_date: str, buy_date: str = "") -> tuple[bool, int, str]:
+    """Compute (buy_day_sealed, hold_day, source) from Table 1; conservative fallback=(False, 1) on miss."""
+    c6 = str(c6 or "").split(".")[0].zfill(6)
+    try:
+        if not FEATURE_TABLE1_PATH.exists():
+            return False, 1, "default_conservative_fallback(missing_table1)"
+        import pandas as pd
+        import pyarrow.parquet as pq
+        t_cut = (pd.Timestamp(trade_date) - pd.Timedelta(days=30)).strftime("%Y-%m-%d")
+        tbl = pq.read_table(
+            FEATURE_TABLE1_PATH,
+            columns=["date", "code6", "is_zt"],
+            filters=[("date", ">=", t_cut), ("date", "<", trade_date), ("code6", "==", c6)],
+        )
+        df = tbl.to_pandas().sort_values("date")
+        if df.empty:
+            return False, 1, f"default_conservative_fallback(missing_{c6}_bars)"
+        d_prev = str(df.iloc[-1]["date"])
+        if (pd.Timestamp(trade_date) - pd.Timestamp(d_prev)).days > 10:
+            return False, 1, f"default_conservative_fallback(stale_bar:{d_prev})"
+        b_dt = str(buy_date or "").strip()[:10]
+        if b_dt and b_dt < trade_date:
+            match_b = df[df["date"] == b_dt]
+            if not match_b.empty:
+                sealed = bool(match_b.iloc[-1]["is_zt"])
+                hday = int((df["date"] > b_dt).sum()) + 1
+                return sealed, max(1, hday), f"computed_from_pit_buy_date({b_dt}:sealed={sealed},hold_day={max(1, hday)})"
+        sealed_prev = bool(df.iloc[-1]["is_zt"])
+        return sealed_prev, 1, f"computed_from_pit_prev_bar({d_prev}:is_zt={sealed_prev})"
+    except Exception as exc:
+        return False, 1, f"default_conservative_fallback(2to3_err:{type(exc).__name__})"
+
+
+def _coerce_sell_field(key: str, val):
+    if key in V232_SELL_BOOL_KEYS:
+        if isinstance(val, bool):
+            return val
+        if isinstance(val, str):
+            return val.strip().lower() in ("1", "true", "yes", "y", "on")
+        return bool(val)
+    if key in V232_SELL_INT_KEYS:
+        if isinstance(val, bool):
+            raise ValueError(f"{key} expects int, got bool")
+        return int(val)
+    if key in V232_SELL_FLOAT_KEYS:
+        import math
+        if isinstance(val, bool):
+            raise ValueError(f"{key} expects float, got bool")
+        fv = float(val)
+        if not math.isfinite(fv):
+            raise ValueError(f"{key} non-finite float")
+        return fv
+    return val
+
+
+def _apply_v232_sell_fields(
+    sell: dict,
+    strategy_id: str,
+    code_qmt: str,
+    trade_date: str,
+    explicit_keys: set[str],
+    buy_date: str = "",
+) -> dict[str, str]:
+    """Populate & validate V23.2 isolated sell fields with explicit source tracking."""
+    sid = STRAT_ID_MAP.get(str(strategy_id or "").strip(), str(strategy_id or "").strip())
+    sources: dict[str, str] = {}
+    all_v232 = V232_SELL_KEYS_3TO4 + V232_SELL_KEYS_20CM + V232_SELL_KEYS_2TO3
+    for k in all_v232:
+        sources[k] = "tomorrow_sell_plan" if k in explicit_keys else "default_inactive"
+
+    if not code_qmt:
+        return sources
+
+    if sid == "s_3to4":
+        for k in V232_SELL_KEYS_3TO4:
+            if k not in explicit_keys:
+                sources[k] = "v232_3to4_rule_default"
+        if "SELL_3TO4_RISK7_CNT" not in explicit_keys:
+            r7, r7_src = _compute_3to4_risk7_safe(code_qmt, trade_date, buy_date=buy_date)
+            sell["SELL_3TO4_RISK7_CNT"] = int(r7)
+            sources["SELL_3TO4_RISK7_CNT"] = r7_src
+        if "SELL_GUARD_FLOOR_PCT" not in explicit_keys:
+            sell["SELL_GUARD_FLOOR_PCT"] = 8.0 if int(sell.get("SELL_3TO4_RISK7_CNT", 0)) >= 1 else 6.5
+    elif sid in ("s_20cm", "s_20cm_l4_v11"):
+        for k in V232_SELL_KEYS_20CM:
+            if k not in explicit_keys:
+                sources[k] = "v232_20cm_l4_v11_default"
+    elif sid in ("s_20cm_l2_inst", "s_20cm_l1_lowopen"):
+        if "SELL_V232_20CM_ENABLED" not in explicit_keys:
+            sell["SELL_V232_20CM_ENABLED"] = False
+            sources["SELL_V232_20CM_ENABLED"] = f"{sid}_t1_simple2_default"
+    elif sid == "s_2to3":
+        for k in V232_SELL_KEYS_2TO3:
+            if k not in explicit_keys:
+                sources[k] = "v232_2to3_rule_default"
+        if ("SELL_2TO3_BUY_DAY_SEALED" not in explicit_keys) or ("SELL_2TO3_HOLD_DAY" not in explicit_keys):
+            sealed_v, hday_v, s23_src = _compute_2to3_status_safe(code_qmt, trade_date, buy_date=buy_date)
+            if "SELL_2TO3_BUY_DAY_SEALED" not in explicit_keys:
+                sell["SELL_2TO3_BUY_DAY_SEALED"] = bool(sealed_v)
+                sources["SELL_2TO3_BUY_DAY_SEALED"] = s23_src
+            if "SELL_2TO3_HOLD_DAY" not in explicit_keys:
+                sell["SELL_2TO3_HOLD_DAY"] = int(hday_v)
+                sources["SELL_2TO3_HOLD_DAY"] = s23_src
+    return sources
+
+
+def build_v232_buy_exit_ref(buy: dict, trade_date: str, pick_meta: dict | None = None) -> dict | None:
+    """Build informational V23.2 exit reference for today's buy signal (T+1 reference, zero side-effect on sell)."""
+    b_mode = buy.get("BUY_MODE", "NONE")
+    b_code = str(buy.get("BUY_CODE") or "")
+    raw_b = str((pick_meta or {}).get("strategy") or buy.get("BUY_STRATEGY") or "")
+    b_strat = STRAT_ID_MAP.get(raw_b, raw_b)
+    if b_mode == "NONE" or (not b_code) or b_strat in RETIRED_STRATEGIES:
+        return None
+    if b_strat not in ("s_3to4", "s_2to3", "s_20cm", "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen"):
+        return None
+    ref: dict = {"strategy": b_strat, "code": b_code, "fields": {}, "sources": {}}
+    if b_strat == "s_3to4":
+        r7, r7_src = _compute_3to4_risk7_safe(b_code, trade_date)
+        ref["fields"] = {
+            "SELL_V232_3TO4_ENABLED": True,
+            "SELL_3TO4_RISK7_CNT": int(r7),
+            "SELL_3TO4_REOPEN_START_HHMM": 1000,
+            "SELL_3TO4_REOPEN_CNT_MIN": 2,
+            "SELL_GUARD_FLOOR_PCT": 8.0 if r7 >= 1 else 6.5,
+        }
+        ref["sources"] = {"SELL_3TO4_RISK7_CNT": r7_src}
+    elif b_strat in ("s_20cm", "s_20cm_l4_v11"):
+        ref["fields"] = {
+            "SELL_V232_20CM_ENABLED": True,
+            "SELL_20CM_TRAIL_START_HHMM": 1315,
+            "SELL_20CM_TRAIL_ARM_PCT": 8.0,
+            "SELL_20CM_TRAIL_DD_PP": 3.5,
+        }
+        ref["sources"] = {"SELL_V232_20CM_ENABLED": "v232_20cm_l4_v11_default"}
+    elif b_strat in ("s_20cm_l2_inst", "s_20cm_l1_lowopen"):
+        is_l1_deep = (b_strat == "s_20cm_l1_lowopen") and bool(((pick_meta or {}).get("exit_spec") or {}).get("SELL_V232_20CM_ENABLED", False))
+        ref["fields"] = {
+            "SELL_V232_20CM_ENABLED": is_l1_deep,
+            "SELL_1455_MODE": "CLOSE_NOT_ZT",
+        }
+        ref["sources"] = {"SELL_V232_20CM_ENABLED": f"{b_strat}_exit_spec"}
+    elif b_strat == "s_2to3":
+        ref["fields"] = {
+            "SELL_V232_2TO3_ENABLED": True,
+            "SELL_2TO3_BUY_DAY_SEALED": True,
+            "SELL_2TO3_HOLD_DAY": 1,
+            "SELL_2TO3_UNSEAL_HHMM": 1030,
+            "SELL_2TO3_UNSEAL_BARS": 4,
+            "SELL_2TO3_PM_HHMM": 1330,
+            "SELL_2TO3_PM_BARS": 3,
+            "SELL_2TO3_PM_MAX_PCT": -2.0,
+        }
+        ref["sources"] = {"SELL_V232_2TO3_ENABLED": "v232_2to3_rule_default(await_buy_day_close)"}
+    return ref
+
+
+def build_sell_params(
+    trade_date: str,
+    sell_plan_path: Path = TOMORROW_SELL_PLAN_PATH,
+    snapshot: dict | None = None,
+) -> tuple[dict, dict]:
+    sell = default_sell_params()
+    explicit_keys: set[str] = set()
+    buy_date = ""
+    meta = {
+        "has_sell_plan": False,
+        "sell_plan_source": "",
+        "sell_plan_note": "未配置 tomorrow_sell_plan.json，卖出参数留空",
+        "v232_sell_strategy": "",
+        "v232_sell_sources": {},
+    }
+
+    raw_plan = load_json_tolerant(sell_plan_path)
+    if isinstance(raw_plan, dict):
+        plan_date = str(
+            raw_plan.get("trade_date")
+            or raw_plan.get("sell_date")
+            or raw_plan.get("target_date")
+            or ""
+        ).strip()
+        if plan_date and plan_date != trade_date:
+            meta["sell_plan_note"] = f"忽略过期 tomorrow_sell_plan.json (plan_date={plan_date} != {trade_date})"
+        else:
+            src = raw_plan.get("sell") if isinstance(raw_plan.get("sell"), dict) else raw_plan
+            buy_date = str(src.get("buy_date") or raw_plan.get("buy_date") or "").strip()
+            for k in list(sell.keys()):
+                if k in src and src[k] is not None:
+                    if isinstance(src[k], str) and not src[k].strip():
+                        continue
+                    sell[k] = _coerce_sell_field(k, src[k])
+                    explicit_keys.add(k)
+            if sell["SELL_CODE"]:
+                sell["SELL_CODE"] = to_qmt_code(sell["SELL_CODE"])
+            raw_sell_strat = str(sell.get("SELL_STRATEGY") or "").strip()
+            norm_sell_strat = STRAT_ID_MAP.get(raw_sell_strat, raw_sell_strat) if raw_sell_strat else ""
+            if norm_sell_strat in RETIRED_STRATEGIES:
+                retired_code = sell["SELL_CODE"]
+                sell = default_sell_params()
+                explicit_keys.clear()
+                meta["has_sell_plan"] = False
+                meta["sell_plan_source"] = str(sell_plan_path)
+                meta["retired_sell_rejected"] = norm_sell_strat
+                meta["sell_plan_note"] = f"策略 {norm_sell_strat} 已彻底退役，已剥离老卖树不再自动发单({retired_code or '无代码'}，请手工处理)"
+            else:
+                if norm_sell_strat in RANGLU_20CM_STRATEGIES:
+                    meta["strategy"] = norm_sell_strat
+                    meta["wire_sell_strategy"] = "s_20cm"
+                    sell["SELL_STRATEGY"] = "s_20cm"
+                elif norm_sell_strat:
+                    meta["strategy"] = norm_sell_strat
+                    sell["SELL_STRATEGY"] = norm_sell_strat
+                if isinstance(sell["SELL_BASKET"], list):
+                    sell["SELL_BASKET"] = [to_qmt_code(x) for x in sell["SELL_BASKET"] if str(x or "").strip()]
+                if isinstance(sell["SELL_BASKET_REF"], dict):
+                    sell["SELL_BASKET_REF"] = {
+                        to_qmt_code(k): v for k, v in sell["SELL_BASKET_REF"].items() if str(k or "").strip()
+                    }
+                if sell["SELL_CODE"] and float(sell.get("SELL_PRE_CLOSE") or 0.0) <= 0.0:
+                    pre_c = _fetch_tencent_pre_close(sell["SELL_CODE"])
+                    if pre_c > 0.0:
+                        sell["SELL_PRE_CLOSE"] = pre_c
+                has_target = bool(sell["SELL_CODE"]) or bool(sell["SELL_BASKET"])
+                meta["has_sell_plan"] = has_target
+                meta["sell_plan_source"] = str(sell_plan_path)
+                missing_sell_strat_note = (
+                    "（未指定SELL_STRATEGY, 默认s_2to3）"
+                    if (sell["SELL_CODE"] and "SELL_STRATEGY" not in explicit_keys) else ""
+                )
+                meta["sell_plan_note"] = (
+                    f"已加载明日卖点配置({sell['SELL_CODE'] or 'BASKET'}){missing_sell_strat_note}"
+                    if has_target else "tomorrow_sell_plan.json 存在但无卖出标的"
+                )
+
+    eff_sell_strat = str(meta.get("strategy") or sell.get("SELL_STRATEGY") or "")
+    v232_sources = _apply_v232_sell_fields(
+        sell,
+        strategy_id=eff_sell_strat,
+        code_qmt=str(sell.get("SELL_CODE") or ""),
+        trade_date=trade_date,
+        explicit_keys=explicit_keys,
+        buy_date=buy_date,
+    )
+    meta["v232_sell_strategy"] = eff_sell_strat if sell.get("SELL_CODE") else ""
+    meta["v232_sell_sources"] = v232_sources
+
+    # 仅做只读持仓告警提示，不擅自虚构未定义的卖出阈值
+    if isinstance(snapshot, dict) and not meta["has_sell_plan"]:
+        pos_list = snapshot.get("positions") or []
+        sellable = [
+            f"{p.get('code', '')}({int(p.get('can_use') or 0)}/{int(p.get('volume') or 0)}股)"
+            for p in pos_list
+            if int(p.get("volume") or 0) > 0
+        ]
+        if sellable:
+            meta["sell_plan_note"] += f"；快照在持 {', '.join(sellable)}（未自动设卖单）"
+
+    return sell, meta
+
+
+def _append_tier0_note(pick_meta: dict, msg: str) -> None:
+    if not msg:
+        return
+    prev = str(pick_meta.get("tier0_note") or "").strip()
+    pick_meta["tier0_note"] = f"{prev} | {msg}" if prev else msg
+
+
+def _fetch_tier0_live_quotes(
+    cands: list[dict],
+    lim_ratio: float,
+    live_quotes: dict | None,
+    mock_open: dict[str, float] | None,
+) -> tuple[dict, str]:
+    q_map = dict(live_quotes or {})
+    need_syms = []
+    for x in cands:
+        c6_x = str(x.get("code") or "").zfill(6)
+        pre_x = round(float(x.get("close") or 0.0), 2)
+        if mock_open and c6_x in mock_open and pre_x > 0.0:
+            op_m = round(pre_x * (1.0 + float(mock_open[c6_x])), 2)
+            zt_m = round(math.floor(pre_x * (1.0 + lim_ratio) * 100.0 + 0.5 + 1e-9) / 100.0, 2)
+            q_map[c6_x] = {
+                "pre": pre_x, "open": op_m, "raw_open": op_m,
+                "zt": zt_m, "is_yizi": bool(op_m >= zt_m - 0.005), "q_dt": "MOCK_LIVE",
+            }
+        elif c6_x not in q_map and live_quotes is None:
+            need_syms.append(("sh" if c6_x.startswith("6") else "sz") + c6_x)
+    if need_syms:
+        try:
+            q_map.update(sh21.fetch_qq(need_syms))
+        except Exception as exc_q:
+            return q_map, f"{type(exc_q).__name__}"
+    return q_map, ""
+
+
+def _is_duli20cm_eligible(x: dict) -> tuple[bool, str]:
+    c6_x = str(x.get("code") or "").zfill(6)
+    if not c6_x.startswith(("300", "301", "688", "689")):
+        return False, f"{c6_x}非20cm双创代码"
+    if not bool(x.get("actionable")):
+        return False, f"{c6_x}未通过actionable门槛"
+    if bool(x.get("reg_veto", False)):
+        return False, f"{c6_x}触发监管风险否决"
+    if (x.get("base_ok") is False) or (x.get("p1_ok") is False) or (x.get("p2_ok") is False):
+        return False, f"{c6_x}未通过L5基础/机构/成交额门"
+    if x.get("resonance_status", "OK") != "OK":
+        return False, f"{c6_x}Table2共振不可用({x.get('resonance_status')})"
+    if (x.get("best_sub_brk") is not None) and int(x.get("best_sub_brk")) != 0:
+        return False, f"{c6_x}主线断裂(best_sub_brk={x.get('best_sub_brk')})"
+    if (x.get("sc_6pt") is not None) and int(x.get("sc_6pt")) < 3:
+        return False, f"{c6_x}6分卡未过({x.get('sc_6pt')}<3)"
+    if (x.get("lhb_inst_net_1d_yi") is not None) and float(x.get("lhb_inst_net_1d_yi")) < 0.50:
+        return False, f"{c6_x}1日机构<0.50亿"
+    if (x.get("inst_1d_mkt1t_norm") is not None) and float(x.get("inst_1d_mkt1t_norm")) < 0.50:
+        return False, f"{c6_x}万亿归一<0.50"
+    return True, ""
+
+
+def _parse_code_set(raw: str | set[str] | list[str] | None) -> set[str]:
+    if not raw:
+        return set()
+    if isinstance(raw, (set, list, tuple)):
+        items = [str(x) for x in raw]
+    else:
+        items = str(raw).replace("，", ",").replace(" ", ",").split(",")
+    out = set()
+    for it in items:
+        s = it.strip().upper().split(".")[0]
+        if s.isdigit() and len(s) <= 6:
+            out.add(s.zfill(6))
+    return out
+
+
+def _try_promote_tier0_duli5b(
+    buy: dict,
+    pick_meta: dict,
+    res_dc: dict | None,
+    sig_dt_v22: str,
+    dc_asof: str,
+    asof_ok: bool,
+    premarket: bool,
+    live_quotes: dict | None,
+    mock_open: dict[str, float] | None,
+    exclude_codes: set[str] | None = None,
+) -> bool:
+    excl = exclude_codes or set()
+    core1_obj = (res_dc or {}).get("core1_5board") or {}
+    c1_act = [x for x in (core1_obj.get("candidates") or []) if x.get("actionable")]
+    if not c1_act:
+        return False
+    if excl:
+        c1_kept = [x for x in c1_act if str(x.get("code") or "").zfill(6) not in excl]
+        if len(c1_kept) < len(c1_act):
+            dropped = [str(x.get("code") or "").zfill(6) for x in c1_act if str(x.get("code") or "").zfill(6) in excl]
+            _append_tier0_note(pick_meta, f"人工排除独立五板 {','.join(dropped)}")
+        c1_act = c1_kept
+        if not c1_act:
+            return False
+    pick_meta["tier0_duli5b_cands"] = [
+        {
+            "code": str(x.get("code") or "").zfill(6),
+            "name": str(x.get("name") or ""),
+            "mkt": str(x.get("mkt") or ""),
+            "streak": int(x.get("streak") or 0),
+            "cap_open_55": x.get("cap_open_55"),
+            "ref_95_line": x.get("ref_95_line"),
+        }
+        for x in c1_act
+    ]
+    if premarket:
+        _append_tier0_note(pick_meta, f"盘前模式: 独立五板候选 {len(c1_act)} 只待09:25竞价确认")
+        return False
+    if not asof_ok:
+        _append_tier0_note(pick_meta, f"Table1基准日滞后(dc={dc_asof} != sig={sig_dt_v22}), 跳过独立五板")
+        return False
+    q_5b, q_err = _fetch_tier0_live_quotes(c1_act, 0.10, live_quotes, mock_open)
+    if q_err:
+        _append_tier0_note(pick_meta, f"独立五板实时行情拉取失败({q_err})")
+    skip_reasons = []
+    for x in c1_act:
+        c6_x = str(x.get("code") or "").zfill(6)
+        rq = q_5b.get(c6_x) or {}
+        q_dt_x = str(rq.get("q_dt") or "")
+        if not ((q_dt_x == "MOCK_LIVE") or (not sig_dt_v22) or (q_dt_x > sig_dt_v22)):
+            skip_reasons.append(f"{c6_x}未到今日竞价(q_dt={q_dt_x or '无'})")
+            continue
+        pre_c = round(float(rq.get("pre") or x.get("close") or 0.0), 2)
+        open_px = round(float(rq["raw_open"] if ("raw_open" in rq) else (rq.get("open") or 0.0)), 2)
+        zt_px = round(math.floor(pre_c * 1.10 * 100.0 + 0.5 + 1e-9) / 100.0, 2) if pre_c > 0.0 else 0.0
+        cap55 = round(float(x.get("cap_open_55") or (pre_c * 1.055 if pre_c > 0.0 else 0.0)), 2)
+        is_yizi = bool(rq.get("is_yizi", False)) or (zt_px > 0.0 and open_px >= zt_px - 0.005)
+        if pre_c <= 0.0 or open_px <= 0.0 or zt_px <= 0.0:
+            skip_reasons.append(f"{c6_x}今开无效/停牌(open={open_px})")
+            continue
+        if is_yizi:
+            skip_reasons.append(f"{c6_x}一字涨停买不到(open={open_px:.2f})")
+            continue
+        if open_px > cap55 + 1e-6:
+            skip_reasons.append(f"{c6_x}高开>{cap55:.2f}(open={open_px:.2f})")
+            continue
+        buy["BUY_MODE"] = "OPEN_DIRECT"
+        buy["BUY_STRATEGY"] = "s_5ban"
+        buy["BUY_CODE"] = to_qmt_code(c6_x)
+        buy["BUY_TRIGGER_PX"] = 0.0
+        buy["BUY_OPEN_REF_PX"] = open_px
+        buy["BUY_LIMIT_PX"] = zt_px
+        buy["BUY_CANCEL_HHMM"] = 0
+        pick_meta["strategy"] = "s_5ban"
+        pick_meta["score"] = int(x.get("streak") or 0)
+        pick_meta["tier"] = "tier0_duli_5b"
+        pick_meta["open_pct"] = round(open_px / pre_c - 1.0, 5)
+        pick_meta["prev_close"] = pre_c
+        pick_meta["tier0_promoted"] = True
+        pick_meta["tier0_ref_95_line"] = x.get("ref_95_line")
+        pick_meta["v22_pick"] = f"[零梯队]独立五板 {c6_x} {x.get('name', '')}({x.get('streak', 5)}板, 今开{open_px:.2f}<=上限{cap55:.2f})"
+        pick_meta["tier0_note"] = f"零梯队独立五板触发 {c6_x} open={open_px:.2f}<=上限{cap55:.2f}, 压制7策略主仓"
+        return True
+    if skip_reasons:
+        _append_tier0_note(pick_meta, "独立五板未触发(" + "; ".join(skip_reasons) + ")")
+    return False
+
+
+def _try_promote_tier0_duli20cm(
+    buy: dict,
+    pick_meta: dict,
+    res_dc: dict | None,
+    sig_dt_v22: str,
+    dc_asof: str,
+    asof_ok: bool,
+    premarket: bool,
+    live_quotes: dict | None,
+    mock_open: dict[str, float] | None,
+    exclude_codes: set[str] | None = None,
+) -> bool:
+    excl = exclude_codes or set()
+    core2_obj = (res_dc or {}).get("core2_20cm_inst08") or {}
+    l6b_sw = core2_obj.get("l6b_switch") or core2_obj.get("switch") or {}
+    core2_on = bool(l6b_sw.get("on", False))
+    if isinstance(res_dc, dict) and ("core2_on" in res_dc):
+        core2_on = core2_on and bool(res_dc.get("core2_on"))
+    c2_raw = core2_obj.get("candidates_ge_08") or core2_obj.get("candidates") or []
+    c2_act = []
+    veto_reasons = []
+    for x in c2_raw:
+        ok_el, rsn_el = _is_duli20cm_eligible(x)
+        if ok_el:
+            c2_act.append(x)
+        elif x.get("actionable") or x.get("reg_veto"):
+            veto_reasons.append(rsn_el)
+    if any(x.get("rank_score") is not None for x in c2_act):
+        c2_act.sort(key=lambda x: (-float(x.get("rank_score") or 0.0), -float(x.get("amt_yi") or 0.0), str(x.get("code") or "")))
+    if veto_reasons and (not c2_act):
+        _append_tier0_note(pick_meta, "独立20cm候选被拦截(" + "; ".join(veto_reasons) + ")")
+        return False
+    if not c2_act:
+        return False
+    if excl:
+        c2_kept = [x for x in c2_act if str(x.get("code") or "").zfill(6) not in excl]
+        if len(c2_kept) < len(c2_act):
+            dropped = [str(x.get("code") or "").zfill(6) for x in c2_act if str(x.get("code") or "").zfill(6) in excl]
+            _append_tier0_note(pick_meta, f"人工排除独立20cm {','.join(dropped)}")
+        c2_act = c2_kept
+        if not c2_act:
+            return False
+    pick_meta["tier0_duli20cm_cands"] = [
+        {
+            "code": str(x.get("code") or "").zfill(6),
+            "name": str(x.get("name") or ""),
+            "sc_6pt": x.get("sc_6pt"),
+            "rank_score": x.get("rank_score"),
+            "lhb_inst_net_1d_yi": x.get("lhb_inst_net_1d_yi"),
+            "inst_1d_mkt1t_norm": x.get("inst_1d_mkt1t_norm"),
+            "dual_t4": x.get("dual_t4"),
+        }
+        for x in c2_act
+    ]
+    if not core2_on:
+        _append_tier0_note(pick_meta, f"独立20cm L6b开关关({l6b_sw.get('status', 'OFF')}), 退回7策略主仓")
+        return False
+    if premarket:
+        _append_tier0_note(pick_meta, f"盘前模式: 独立20cm候选 {len(c2_act)} 只待09:25竞价确认")
+        return False
+    if not asof_ok:
+        _append_tier0_note(pick_meta, f"Table1基准日滞后(dc={dc_asof} != sig={sig_dt_v22}), 跳过独立20cm")
+        return False
+    q_20, q_err = _fetch_tier0_live_quotes(c2_act, 0.20, live_quotes, mock_open)
+    if q_err:
+        _append_tier0_note(pick_meta, f"独立20cm实时行情拉取失败({q_err})")
+    skip_reasons = []
+    for x in c2_act:
+        c6_x = str(x.get("code") or "").zfill(6)
+        rq = q_20.get(c6_x) or {}
+        q_dt_x = str(rq.get("q_dt") or "")
+        if not ((q_dt_x == "MOCK_LIVE") or (not sig_dt_v22) or (q_dt_x > sig_dt_v22)):
+            skip_reasons.append(f"{c6_x}未到今日竞价(q_dt={q_dt_x or '无'})")
+            continue
+        pre_c = round(float(rq.get("pre") or x.get("close") or 0.0), 2)
+        open_px = round(float(rq["raw_open"] if ("raw_open" in rq) else (rq.get("open") or 0.0)), 2)
+        zt_px = round(math.floor(pre_c * 1.20 * 100.0 + 0.5 + 1e-9) / 100.0, 2) if pre_c > 0.0 else 0.0
+        is_yizi = bool(rq.get("is_yizi", False)) or (zt_px > 0.0 and open_px >= zt_px - 0.005)
+        if pre_c <= 0.0 or open_px <= 0.0 or zt_px <= 0.0:
+            skip_reasons.append(f"{c6_x}今开无效/停牌(open={open_px})")
+            continue
+        if is_yizi:
+            skip_reasons.append(f"{c6_x}一字20cm涨停买不到(open={open_px:.2f})")
+            continue
+        buy["BUY_MODE"] = "OPEN_DIRECT"
+        buy["BUY_STRATEGY"] = "s_duli_20cm"
+        buy["BUY_CODE"] = to_qmt_code(c6_x)
+        buy["BUY_TRIGGER_PX"] = 0.0
+        buy["BUY_OPEN_REF_PX"] = open_px
+        buy["BUY_LIMIT_PX"] = zt_px
+        buy["BUY_CANCEL_HHMM"] = 0
+        pick_meta["strategy"] = "s_duli_20cm"
+        pick_meta["score"] = x.get("sc_6pt")
+        pick_meta["tier"] = "tier0_duli_20cm"
+        pick_meta["open_pct"] = round(open_px / pre_c - 1.0, 5)
+        pick_meta["prev_close"] = pre_c
+        pick_meta["tier0_promoted"] = True
+        pick_meta["tier0_rank_score"] = x.get("rank_score")
+        pick_meta["v22_pick"] = (
+            f"[零梯队]独立20cm {c6_x} {x.get('name', '')}"
+            f"(6分={x.get('sc_6pt', '?')}, rank={x.get('rank_score', '?')}, 今开{open_px:.2f})"
+        )
+        _append_tier0_note(pick_meta, f"零梯队独立20cm触发 {c6_x} open={open_px:.2f}<zt={zt_px:.2f}, 压制7策略主仓")
+        return True
+    if skip_reasons:
+        _append_tier0_note(pick_meta, "独立20cm未触发(" + "; ".join(skip_reasons) + "), 退回7策略主仓")
+    return False
+
+
+def _apply_manual_override_buy(
+    buy: dict,
+    pick_meta: dict,
+    override_buy: str,
+    cards: list[dict],
+    res_dc: dict | None,
+    premarket: bool,
+    live_quotes: dict | None,
+    mock_open: dict[str, float] | None,
+) -> tuple[dict, dict]:
+    raw_ov = str(override_buy or "").strip()
+    if raw_ov.upper() in ("NONE", "EMPTY", "SKIP", "NO"):
+        pick_meta["manual_override"] = "NONE"
+        pick_meta["v22_pick"] = "人工指定今日不买(仅保留持仓卖单)"
+        pick_meta["buy_guard_note"] = "人工指定 BUY_MODE=NONE"
+        return buy, pick_meta
+
+    parts = raw_ov.split(":", 1)
+    c6 = parts[0].strip().upper().split(".")[0]
+    if not (c6.isdigit() and len(c6) <= 6):
+        pick_meta["manual_override"] = raw_ov
+        pick_meta["buy_guard_note"] = f"人工指定代码无效({raw_ov}), 安全置 BUY_MODE=NONE"
+        return buy, pick_meta
+    c6 = c6.zfill(6)
+    explicit_strat = parts[1].strip() if len(parts) > 1 else ""
+    if explicit_strat:
+        explicit_strat = STRAT_ID_MAP.get(explicit_strat, explicit_strat if explicit_strat.startswith("s_") else f"s_{explicit_strat}")
+
+    qmt_code = to_qmt_code(c6)
+    matched_card = next((c for c in cards if str(c.get("code") or "").split(".")[0][-6:].zfill(6) == c6), None)
+    if matched_card is not None:
+        raw_s = str(matched_card.get("strategy") or "").strip()
+        strat_id = explicit_strat or STRAT_ID_MAP.get(raw_s, raw_s if raw_s.startswith("s_") else f"s_{raw_s}")
+        open_px = round(float(matched_card.get("open_px") or 0.0), 2)
+        zt_px = round(float(matched_card.get("zt_px") or 0.0), 2)
+        prev_c = round(float(matched_card.get("prev_close") or 0.0), 2)
+        is_cond = bool(matched_card.get("is_conditional", False))
+        trig_px = round(float(matched_card.get("trigger_px") or 0.0), 2)
+        pick_meta["strategy"] = strat_id
+        pick_meta["score"] = matched_card.get("score")
+        pick_meta["tier"] = str(matched_card.get("tier") or "manual_override")
+        pick_meta["open_pct"] = matched_card.get("open_pct")
+        pick_meta["prev_close"] = prev_c
+        pick_meta["manual_override"] = f"{qmt_code}({strat_id})"
+        pick_meta["v22_pick"] = f"[人工指定] {c6} {matched_card.get('name', '')} ({strat_id})"
+        if premarket or open_px <= 0.0 or zt_px <= 0.0:
+            pick_meta["buy_guard_note"] = f"盘前或参考价缺失(open={open_px}, zt={zt_px}), 安全置 BUY_MODE=NONE"
+            return buy, pick_meta
+        buy["BUY_STRATEGY"] = strat_id
+        buy["BUY_CODE"] = qmt_code
+        buy["BUY_OPEN_REF_PX"] = open_px
+        buy["BUY_LIMIT_PX"] = zt_px
+        if is_cond and trig_px > 0.0:
+            buy["BUY_MODE"] = "BREAKOUT"
+            buy["BUY_TRIGGER_PX"] = trig_px
+            buy["BUY_CANCEL_HHMM"] = _resolve_breakout_cancel_hhmm(strat_id)
+        else:
+            buy["BUY_MODE"] = "OPEN_DIRECT"
+            buy["BUY_TRIGGER_PX"] = 0.0
+            buy["BUY_CANCEL_HHMM"] = 0
+        return buy, pick_meta
+
+    limit_ratio = 0.20 if c6.startswith(("300", "301", "688", "689")) else 0.10
+    strat_id = explicit_strat or ("s_20cm_l4_v11" if limit_ratio == 0.20 else "s_2to3")
+    if strat_id in RETIRED_BUY_STRATEGIES:
+        pick_meta["strategy"] = strat_id
+        pick_meta["manual_override"] = f"{qmt_code}({strat_id})"
+        pick_meta["buy_guard_note"] = f"策略 {strat_id} 已彻底退役，拒绝发射买入信号，安全置 BUY_MODE=NONE"
+        return buy, pick_meta
+    wire_strat = "s_20cm" if strat_id in RANGLU_20CM_STRATEGIES else strat_id
+    q_map, q_err = _fetch_tier0_live_quotes([{"code": c6}], limit_ratio, live_quotes, mock_open)
+    rq = q_map.get(c6) or {}
+    pre_c = round(float(rq.get("pre") or 0.0), 2)
+    open_px = round(float(rq["raw_open"] if ("raw_open" in rq) else (rq.get("open") or 0.0)), 2)
+    zt_px = round(math.floor(pre_c * (1.0 + limit_ratio) * 100.0 + 0.5 + 1e-9) / 100.0, 2) if pre_c > 0.0 else 0.0
+    pick_meta["strategy"] = strat_id
+    if wire_strat != strat_id:
+        pick_meta["wire_buy_strategy"] = wire_strat
+    pick_meta["tier"] = "manual_override"
+    pick_meta["prev_close"] = pre_c
+    pick_meta["open_pct"] = round(open_px / pre_c - 1.0, 5) if pre_c > 0.0 and open_px > 0.0 else None
+    pick_meta["manual_override"] = f"{qmt_code}({strat_id})"
+    pick_meta["v22_pick"] = f"[人工指定] {c6} ({strat_id}, 今开{open_px:.2f})"
+    if premarket or open_px <= 0.0 or zt_px <= 0.0:
+        pick_meta["buy_guard_note"] = f"人工指定票实时行情不可用(open={open_px}, zt={zt_px}, err={q_err}), 安全置 BUY_MODE=NONE"
+        return buy, pick_meta
+    buy["BUY_MODE"] = "OPEN_DIRECT"
+    buy["BUY_STRATEGY"] = wire_strat
+    buy["BUY_CODE"] = qmt_code
+    buy["BUY_TRIGGER_PX"] = 0.0
+    buy["BUY_OPEN_REF_PX"] = open_px
+    buy["BUY_LIMIT_PX"] = zt_px
+    buy["BUY_CANCEL_HHMM"] = 0
+    return buy, pick_meta
+
+
+def _resolve_breakout_cancel_hhmm(strat_id: str) -> int:
+    if strat_id in ("s_1to2", "s_high"):
+        return 1130
+    if strat_id in ("s_3to4", "s_4to5"):
+        return 1030
+    return 0
+
+
+def _find_best_4to5_candidate(
+    res_v22: dict,
+    cards: list[dict],
+    excl: set[str],
+    norm_fn,
+) -> tuple[dict, dict] | None:
+    """Locate highest-priority passed non-excluded s_4to5 candidate across top3_cards and cand_4to5."""
+    for c in cards:
+        c6 = str(c.get("code") or "").split(".")[0][-6:].zfill(6)
+        if c6 and c6 not in excl and norm_fn(str(c.get("strategy") or "")) == "s_4to5":
+            p_obj = {"code": c6, "strategy": "4to5", "score": c.get("score"), "tier": str(c.get("tier") or "")}
+            return p_obj, c
+    raw_pool = list(res_v22.get("cand_4to5") or []) + list((res_v22.get("_details") or {}).get("p_45") or [])
+    passed_45 = [
+        x for x in raw_pool
+        if bool(x.get("passed")) and str(x.get("code") or "").split(".")[0][-6:].zfill(6) not in excl
+    ]
+    if not passed_45:
+        return None
+    passed_45.sort(key=lambda x: (-float(x.get("score") or 0.0), str(x.get("code") or "").zfill(6)))
+    top = passed_45[0]
+    c6 = str(top.get("code") or "").split(".")[0][-6:].zfill(6)
+    pre_c = round(float(top.get("px_d4") or top.get("prev_close") or 0.0), 2)
+    op_px = round(float(top.get("open") or top.get("open_px") or 0.0), 2)
+    op_pct = top.get("open_pct")
+    if op_pct is None and pre_c > 0.0 and op_px > 0.0:
+        op_pct = op_px / pre_c - 1.0
+    zt_px = round(float(top.get("zt_px") or 0.0), 2)
+    if zt_px <= 0.0 and pre_c > 0.0:
+        zt_px = round(math.floor(pre_c * 1.10 * 100.0 + 0.5 + 1e-9) / 100.0, 2)
+    sc = top.get("score")
+    tier = str(top.get("tier") or ("4to5_S(>=120)" if float(sc or 0.0) >= 120.0 else "4to5_A(114-119)"))
+    synth_card = {
+        "code": c6,
+        "name": str(top.get("name") or c6),
+        "strategy": "4to5",
+        "score": sc,
+        "tier": tier,
+        "prev_close": pre_c,
+        "open_px": op_px,
+        "open_pct": op_pct,
+        "zt_px": zt_px,
+        "is_conditional": bool(top.get("is_conditional", False)),
+        "trigger_px": float(top.get("trigger_px") or 0.0),
+    }
+    return {"code": c6, "strategy": "4to5", "score": sc, "tier": tier}, synth_card
+
+
+def build_buy_params(
+    res_v22: dict,
+    res_fg: dict,
+    premarket: bool = False,
+    res_dc: dict | None = None,
+    live_quotes: dict | None = None,
+    mock_open: dict[str, float] | None = None,
+    dc_err: str = "",
+    exclude_codes: str | set[str] | list[str] | None = None,
+    override_buy: str = "",
+    res_20cm: dict | None = None,
+    ranglu_err: str = "",
+) -> tuple[dict, dict]:
+    buy = default_buy_params()
+    pick_obj = res_v22.get("v22_pick_obj")
+    cards = res_v22.get("top3_cards") or []
+    excl = _parse_code_set(exclude_codes)
+    pick_meta = {
+        "v22_pick": str(res_v22.get("v22_pick") or "全线空仓观望"),
+        "rd049_light": str(((res_v22.get("rd049") or {}).get("light_5")) or ""),
+        "strategy": "",
+        "score": None,
+        "tier": "",
+        "open_pct": None,
+        "prev_close": None,
+        "fangong_triggered": bool(res_fg.get("triggered")),
+        "fangong_reason": str(res_fg.get("trigger_reason") or ""),
+        "buy_guard_note": "",
+        "tier0_promoted": False,
+        "tier0_note": "",
+    }
+    if excl:
+        pick_meta["manual_excluded"] = sorted(excl)
+
+    if str(override_buy or "").strip():
+        return _apply_manual_override_buy(buy, pick_meta, override_buy, cards, res_dc, premarket, live_quotes, mock_open)
+
+    if dc_err:
+        pick_meta["tier0_note"] = f"零梯队雷达异常降级跳过({dc_err})"
+
+    # 零梯队 Tier-0 双核优先级: 先独立五板 (duli_5b -> s_5ban), 后独立20cm (duli_20cm -> s_duli_20cm)
+    dc_asof = str((res_dc or {}).get("asof_date") or "").strip()
+    sig_dt_v22 = str(res_v22.get("sig_date") or "").strip()
+    asof_ok = (not sig_dt_v22) or (dc_asof == sig_dt_v22)
+    if _try_promote_tier0_duli5b(buy, pick_meta, res_dc, sig_dt_v22, dc_asof, asof_ok, premarket, live_quotes, mock_open, exclude_codes=excl):
+        return buy, pick_meta
+    if _try_promote_tier0_duli20cm(buy, pick_meta, res_dc, sig_dt_v22, dc_asof, asof_ok, premarket, live_quotes, mock_open, exclude_codes=excl):
+        return buy, pick_meta
+
+    def _norm_strat(raw_s: str) -> str:
+        rs = str(raw_s or "").strip()
+        if not rs:
+            return ""
+        return STRAT_ID_MAP.get(rs, rs if rs.startswith("s_") else f"s_{rs}")
+
+    if excl and pick_obj is not None:
+        p_c6 = str(pick_obj.get("code") or "").strip().split(".")[0][-6:].zfill(6)
+        if p_c6 in excl:
+            next_card = next(
+                (
+                    c for c in cards
+                    if str(c.get("code") or "").split(".")[0][-6:].zfill(6) not in excl
+                    and _norm_strat(str(c.get("strategy") or "")) in (set(ACTIVE_BUY_STRATEGIES) | {"s_5ban"})
+                ),
+                None,
+            )
+            if next_card is not None:
+                pick_obj = {
+                    "code": str(next_card.get("code") or "").zfill(6),
+                    "strategy": str(next_card.get("strategy") or ""),
+                    "score": next_card.get("score"),
+                    "tier": str(next_card.get("tier") or ""),
+                }
+                pick_meta["v22_pick"] = f"[顺延补位] {next_card.get('code')} {next_card.get('name', '')} ({next_card.get('strategy')}, 排除{','.join(sorted(excl))})"
+            else:
+                pick_obj = None
+                pick_meta["v22_pick"] = f"人工排除 {','.join(sorted(excl))} 后无剩余候选"
+
+    if pick_obj is not None:
+        raw_code_pick = str(pick_obj.get("code") or "").strip()
+        if not raw_code_pick:
+            pick_meta["buy_guard_note"] = "pick_obj 缺少有效股票代码, 安全置 BUY_MODE=NONE"
+            return buy, pick_meta
+        c6 = raw_code_pick.split(".")[0][-6:].zfill(6)
+        pick_strat = str(pick_obj.get("strategy") or "").strip()
+        pick_strat_norm = _norm_strat(pick_strat)
+        card = next(
+            (
+                c for c in cards
+                if str(c.get("code") or "").split(".")[0][-6:].zfill(6) == c6
+                and (not pick_strat or _norm_strat(str(c.get("strategy") or "")) == pick_strat_norm)
+            ),
+            None,
+        )
+        raw_strat = str((card or pick_obj).get("strategy") or "").strip()
+        strat_id = _norm_strat(raw_strat)
+        if strat_id in RETIRED_BUY_STRATEGIES or raw_strat in RETIRED_BUY_STRATEGIES:
+            pick_meta["retired_buy_skipped"] = strat_id
+            fallback_card = next(
+                (
+                    c for c in cards
+                    if str(c.get("code") or "").split(".")[0][-6:].zfill(6) not in excl
+                    and _norm_strat(str(c.get("strategy") or "")) in (set(ACTIVE_BUY_STRATEGIES) - RANGLU_20CM_STRATEGIES)
+                ),
+                None,
+            )
+            if fallback_card is not None:
+                c6 = str(fallback_card.get("code") or "").split(".")[0][-6:].zfill(6)
+                card = fallback_card
+                raw_strat = str(fallback_card.get("strategy") or "").strip()
+                strat_id = _norm_strat(raw_strat)
+                pick_obj = {
+                    "code": c6, "strategy": raw_strat,
+                    "score": fallback_card.get("score"), "tier": str(fallback_card.get("tier") or ""),
+                }
+                pick_meta["v22_pick"] = f"[跳过退役{pick_meta['retired_buy_skipped']}] {c6} {fallback_card.get('name', '')} ({strat_id})"
+            else:
+                pick_obj = None
+                pick_meta["buy_guard_note"] = f"策略 {strat_id} 已彻底退役，已剥离买点并跳过"
+    # S4.2 Change 1A: 四进五 (s_4to5) 顺位严格提至一进二 (s_1to2) 之前
+    if pick_obj is None or _norm_strat(str(pick_obj.get("strategy") or "")) == "s_1to2":
+        lifted_45 = _find_best_4to5_candidate(res_v22, cards, excl, _norm_strat)
+        if lifted_45 is not None:
+            lifted_obj, lifted_card = lifted_45
+            prev_s = _norm_strat(str((pick_obj or {}).get("strategy") or ""))
+            pick_obj = lifted_obj
+            card = lifted_card
+            c6 = lifted_obj["code"]
+            raw_strat = "4to5"
+            strat_id = "s_4to5"
+            reason_tag = "压制一进二" if prev_s == "s_1to2" else "S4.2补位"
+            pick_meta["v22_pick"] = (
+                f"[S4.2顺位提升:{reason_tag}] 四进五 {c6} {lifted_card.get('name', '')}({lifted_obj.get('score')}分)"
+            )
+    if pick_obj is not None:
+        if raw_strat in ("duli_20cm", "s_duli_20cm", "duli20cm") or strat_id == "s_duli_20cm":
+            pick_meta["strategy"] = strat_id
+            pick_meta["buy_guard_note"] = f"Tier-0 {raw_strat} 仅限 dual_core_temp_radar(res_dc) 路由接入，禁止经 v22_pick_obj 注入(v25)"
+            return buy, pick_meta
+        if strat_id == "s_fangong":
+            pick_meta["strategy"] = strat_id
+            pick_meta["buy_guard_note"] = "反攻 s_fangong 为等权篮子策略，禁止作为单票 pick_obj 发射 OPEN_DIRECT, 安全置 BUY_MODE=NONE"
+            return buy, pick_meta
+        if strat_id not in (set(ACTIVE_BUY_STRATEGIES) | {"s_5ban"}):
+            pick_meta["strategy"] = strat_id
+            pick_meta["buy_guard_note"] = f"未知或未授权买入策略 {raw_strat or strat_id}, 安全置 BUY_MODE=NONE"
+            return buy, pick_meta
+        qmt_code = to_qmt_code(c6)
+        open_px = round(float((card or {}).get("open_px") or 0.0), 2)
+        zt_px = round(float((card or {}).get("zt_px") or 0.0), 2)
+        prev_c = round(float((card or {}).get("prev_close") or 0.0), 2)
+        is_cond = bool((card or {}).get("is_conditional", False))
+        trig_px = round(float((card or {}).get("trigger_px") or 0.0), 2)
+
+        pick_meta["strategy"] = strat_id
+        pick_meta["score"] = pick_obj.get("score")
+        pick_meta["tier"] = str(pick_obj.get("tier") or "")
+        pick_meta["open_pct"] = (card or {}).get("open_pct")
+        pick_meta["prev_close"] = prev_c
+
+        if premarket or open_px <= 0.0 or zt_px <= 0.0:
+            pick_meta["buy_guard_note"] = (
+                f"盘前或实时开盘参考价缺失(open={open_px}, zt={zt_px}), 安全置 BUY_MODE=NONE"
+            )
+            return buy, pick_meta
+
+        buy["BUY_STRATEGY"] = strat_id
+        buy["BUY_CODE"] = qmt_code
+        buy["BUY_OPEN_REF_PX"] = open_px
+        buy["BUY_LIMIT_PX"] = zt_px
+
+        if is_cond:
+            if trig_px <= 0.0:
+                pick_meta["buy_guard_note"] = f"条件单缺少有效触发价(trig={trig_px}), 安全置 BUY_MODE=NONE"
+                buy["BUY_CODE"] = ""
+                buy["BUY_OPEN_REF_PX"] = 0.0
+                buy["BUY_LIMIT_PX"] = 0.0
+                return buy, pick_meta
+            buy["BUY_MODE"] = "BREAKOUT"
+            buy["BUY_TRIGGER_PX"] = trig_px
+            buy["BUY_CANCEL_HHMM"] = _resolve_breakout_cancel_hhmm(strat_id)
+        else:
+            buy["BUY_MODE"] = "OPEN_DIRECT"
+            buy["BUY_TRIGGER_PX"] = 0.0
+            buy["BUY_CANCEL_HHMM"] = 0
+        return buy, pick_meta
+
+    # 第 7 策略《反攻》空仓补位
+    fg_top3 = [p for p in (res_fg.get("top3") or []) if str(p.get("code") or "").split(".")[0][-6:].zfill(6) not in excl]
+    if (not premarket) and res_fg.get("triggered") and fg_top3:
+        basket_codes = []
+        basket_ref = {}
+        for p in fg_top3:
+            qc = to_qmt_code(p.get("code", ""))
+            op = round(float(p.get("open_px") or 0.0), 2)
+            zt = round(float(p.get("zt_px") or 0.0), 2)
+            pc = round(float(p.get("pre_close") or 0.0), 2)
+            if qc and op > 0.0 and zt > 0.0:
+                basket_codes.append(qc)
+                basket_ref[qc] = {"open": op, "zt": zt, "pre_close": pc}
+        if basket_codes:
+            buy["BUY_MODE"] = "BASKET"
+            buy["BUY_STRATEGY"] = "s_fangong"
+            buy["BUY_BASKET"] = basket_codes
+            buy["BUY_BASKET_REF"] = basket_ref
+            buy["BUY_CANCEL_HHMM"] = 1455
+            pick_meta["strategy"] = "s_fangong"
+            pick_meta["tier"] = "fangong_top3"
+            pick_meta["score"] = fg_top3[0].get("int_score")
+        else:
+            pick_meta["strategy"] = "s_fangong"
+            pick_meta["buy_guard_note"] = "反攻篮子实时开盘/涨停参考价缺失, 安全置 BUY_MODE=NONE"
+        return buy, pick_meta
+
+    # S4.1 尾部并列子策略《20cm让路》(F2c_KeepZT_L1L2L4_925only: s_20cm_l4_v11 / s_20cm_l2_inst / s_20cm_l1_lowopen)
+    if ranglu_err:
+        pick_meta["ranglu_20cm_err"] = ranglu_err
+    if isinstance(res_20cm, dict):
+        legs_info = res_20cm.get("legs") or {}
+        pick_meta["ranglu_20cm"] = {
+            "sig_date": res_20cm.get("sig_date"),
+            "buy_date": res_20cm.get("buy_date"),
+            "halt_ge16": bool(res_20cm.get("halt_ge16", False)),
+            "legs": {
+                sid: {"n_cands": lg.get("n_cands", 0), "n_passed": lg.get("n_passed", 0)}
+                for sid, lg in legs_info.items()
+            },
+        }
+        r_pick = res_20cm.get("pick")
+        if (not premarket) and res_20cm.get("triggered") and isinstance(r_pick, dict):
+            c6_r = str(r_pick.get("code") or "").zfill(6)
+            sid_r = str(r_pick.get("strategy_id") or "")
+            op_r = round(float(r_pick.get("open_px") or 0.0), 2)
+            zt_r = round(float(r_pick.get("zt_px") or 0.0), 2)
+            pre_r = round(float(r_pick.get("pre_close") or 0.0), 2)
+            if c6_r and (c6_r not in excl) and (sid_r in RANGLU_20CM_STRATEGIES) and op_r > 0.0 and zt_r > 0.0 and (not r_pick.get("is_yizi_open")):
+                buy["BUY_MODE"] = "OPEN_DIRECT"
+                buy["BUY_STRATEGY"] = "s_20cm"
+                buy["BUY_CODE"] = to_qmt_code(c6_r)
+                buy["BUY_TRIGGER_PX"] = 0.0
+                buy["BUY_OPEN_REF_PX"] = op_r
+                buy["BUY_LIMIT_PX"] = zt_r
+                buy["BUY_CANCEL_HHMM"] = 0
+                pick_meta["strategy"] = sid_r
+                pick_meta["wire_buy_strategy"] = "s_20cm"
+                pick_meta["score"] = r_pick.get("score_uni")
+                pick_meta["tier"] = f"20cm让路_{sid_r}"
+                pick_meta["open_pct"] = round(float(r_pick.get("open_ret") or 0.0), 5)
+                pick_meta["prev_close"] = pre_r
+                pick_meta["exit_spec"] = r_pick.get("exit_spec")
+                pick_meta["buy_guard_note"] = ""
+                pick_meta["v22_pick"] = f"[20cm让路]{sid_r} {c6_r} {r_pick.get('name', '')}({float(r_pick.get('score_uni') or 0.0):.2f}分, 今开{op_r:.2f})"
+    if buy["BUY_MODE"] == "NONE" and pick_meta.get("retired_buy_skipped"):
+        pick_meta["buy_guard_note"] = f"策略 {pick_meta['retired_buy_skipped']} 已彻底退役，无其他高顺位/20cm让路信号，安全置 BUY_MODE=NONE"
+
+    return buy, pick_meta
+
+
+
+
+def _lookup_prev_ret_safe(c6: str, trade_date: str, sig_date: str = "") -> float | None:
+    """Strictly PIT read-only lookup of yesterday's close return for KeepZT check."""
+    c6 = str(c6 or "").split(".")[0].zfill(6)
+    try:
+        if not FEATURE_TABLE1_PATH.exists():
+            return None
+        import pyarrow.parquet as pq
+        t_cut = sig_date or trade_date
+        import datetime as _dt
+        lo_dt = (_dt.date.fromisoformat(t_cut[:10]) - _dt.timedelta(days=15)).isoformat()
+        tbl = pq.read_table(
+            FEATURE_TABLE1_PATH,
+            columns=["date", "code6", "ret", "is_zt"],
+            filters=[("date", ">=", lo_dt), ("date", "<", trade_date), ("code6", "==", c6)],
+        )
+        df = tbl.to_pandas().sort_values("date")
+        if df.empty:
+            return None
+        row = df.iloc[-1]
+        if bool(row.get("is_zt")) and (row.get("ret") is None or float(row.get("ret") or 0.0) < 0.195):
+            return 0.20
+        return float(row["ret"]) if row.get("ret") is not None else None
+    except Exception:
+        return None
+
+
+def _resolve_held_ranglu_position(
+    trade_date: str,
+    sell: dict,
+    sell_meta: dict,
+    snapshot: dict | None,
+    sell_plan_path: Path,
+    held_override: dict | None = None,
+) -> dict | None:
+    """Detect active open holding from {s_20cm_l4_v11, s_20cm_l2_inst, s_20cm_l1_lowopen}."""
+    if isinstance(held_override, dict):
+        strat = STRAT_ID_MAP.get(str(held_override.get("strategy") or "").strip(), str(held_override.get("strategy") or "").strip())
+        code = to_qmt_code(held_override.get("code") or "")
+        if code and strat in RANGLU_20CM_STRATEGIES:
+            b_dt = str(held_override.get("buy_date") or "").strip()[:10]
+            if b_dt and b_dt >= trade_date:
+                return None
+            return {
+                "code": code, "strategy": strat, "buy_date": b_dt,
+                "prev_ret": held_override.get("prev_ret"),
+                "pre_close": float(held_override.get("pre_close") or 0.0),
+            }
+        return None
+
+    raw_plan = load_json_tolerant(sell_plan_path)
+    if isinstance(raw_plan, dict):
+        p_dt = str(raw_plan.get("trade_date") or raw_plan.get("sell_date") or raw_plan.get("target_date") or "").strip()
+        if (not p_dt) or p_dt == trade_date:
+            src = raw_plan.get("sell") if isinstance(raw_plan.get("sell"), dict) else raw_plan
+            raw_s = str(src.get("SELL_STRATEGY") or src.get("strategy") or sell_meta.get("strategy") or "").strip()
+            strat = STRAT_ID_MAP.get(raw_s, raw_s)
+            code = to_qmt_code(src.get("SELL_CODE") or sell.get("SELL_CODE") or "")
+            b_dt = str(src.get("buy_date") or raw_plan.get("buy_date") or "").strip()[:10]
+            if code and strat in RANGLU_20CM_STRATEGIES and (not b_dt or b_dt < trade_date):
+                return {
+                    "code": code, "strategy": strat, "buy_date": b_dt,
+                    "prev_ret": src.get("prev_ret", raw_plan.get("prev_ret")),
+                    "pre_close": float(src.get("SELL_PRE_CLOSE") or sell.get("SELL_PRE_CLOSE") or 0.0),
+                }
+
+    if isinstance(snapshot, dict):
+        snap_dt = str(snapshot.get("date") or "").strip()[:10]
+        pf_path = SIM_DIR / "portfolio_state.json"
+        pf_pos = {}
+        if pf_path.exists():
+            pf_obj = load_json_tolerant(pf_path) or {}
+            pf_pos = ((pf_obj.get("accounts") or {}).get("a_share") or {}).get("positions") or {}
+        for pos in (snapshot.get("positions") or []):
+            vol = int(pos.get("volume") or 0)
+            can_use = int(pos.get("can_use") or 0)
+            if vol <= 0:
+                continue
+            if snap_dt == trade_date and can_use <= 0:
+                continue
+            qcode = to_qmt_code(pos.get("code") or "")
+            c6 = qcode.split(".")[0]
+            pinfo = pf_pos.get(c6) or pf_pos.get(qcode) or {}
+            raw_s = str(pinfo.get("strategy") or "").strip()
+            strat = STRAT_ID_MAP.get(raw_s, raw_s)
+            if strat in RANGLU_20CM_STRATEGIES:
+                return {
+                    "code": qcode, "strategy": strat,
+                    "buy_date": str(pinfo.get("buy_date") or "")[:10],
+                    "prev_ret": None,
+                    "pre_close": float(sell.get("SELL_PRE_CLOSE") or 0.0),
+                }
+    return None
+
+
+def apply_0925_conditional_yield(
+    buy: dict,
+    sell: dict,
+    pick_meta: dict,
+    sell_meta: dict,
+    trade_date: str,
+    sig_date: str = "",
+    snapshot: dict | None = None,
+    sell_plan_path: Path = TOMORROW_SELL_PLAN_PATH,
+    held_override: dict | None = None,
+) -> tuple[dict, dict, dict, dict]:
+    """S4.1 09:25 条件让路 (F2c_KeepZT): 昨非20%涨停且高顺位策略出票时开盘清仓让位; 昨涨停(>=19.5%) KeepZT 留仓。"""
+    held = _resolve_held_ranglu_position(trade_date, sell, sell_meta, snapshot, sell_plan_path, held_override=held_override)
+    if held is None:
+        sell_meta.setdefault("yield_action", "NONE")
+        return buy, sell, pick_meta, sell_meta
+
+    held_code = held["code"]
+    held_strat = held["strategy"]
+    buy_mode = str(buy.get("BUY_MODE") or "NONE")
+    raw_buy_strat = str(pick_meta.get("strategy") or buy.get("BUY_STRATEGY") or "").strip()
+    buy_strat = STRAT_ID_MAP.get(raw_buy_strat, raw_buy_strat)
+    same_code = (buy_mode in ("OPEN_DIRECT", "BREAKOUT") and to_qmt_code(buy.get("BUY_CODE") or "") == held_code)
+
+    if buy_mode == "NONE" or (buy_strat not in PRIORITY_S4_STRATEGIES) or same_code:
+        sell_meta["yield_action"] = "NO_HIGHER_PRIORITY_SIGNAL"
+        return buy, sell, pick_meta, sell_meta
+
+    prev_ret = held.get("prev_ret")
+    if prev_ret is None:
+        prev_ret = _lookup_prev_ret_safe(held_code, trade_date, sig_date=sig_date)
+    prev_ret_f = float(prev_ret) if prev_ret is not None else 0.0
+
+    if prev_ret_f >= 0.195:
+        sell_meta["yield_action"] = "KEEP_ZT"
+        sell_meta["yield_held_strategy"] = held_strat
+        sell_meta["yield_for_strategy"] = buy_strat
+        sell_meta["yield_prev_ret"] = round(prev_ret_f, 5)
+        sell_meta["yield_reason"] = f"昨日20%涨停(prev_ret={prev_ret_f*100:+.2f}%>=19.5%)，KeepZT留仓不让路"
+        pick_meta["keep_zt_suppressed_buy"] = {
+            "BUY_MODE": buy_mode,
+            "BUY_STRATEGY": buy_strat,
+            "BUY_CODE": buy.get("BUY_CODE", ""),
+            "BUY_BASKET": list(buy.get("BUY_BASKET") or []),
+        }
+        buy["BUY_MODE"] = "NONE"
+        buy["BUY_CODE"] = ""
+        buy["BUY_TRIGGER_PX"] = 0.0
+        buy["BUY_OPEN_REF_PX"] = 0.0
+        buy["BUY_LIMIT_PX"] = 0.0
+        buy["BUY_BASKET"] = []
+        buy["BUY_BASKET_REF"] = {}
+        buy["BUY_CANCEL_HHMM"] = 0
+        pick_meta["strategy"] = ""
+        pick_meta["buy_guard_note"] = f"昨日20%涨停KeepZT留仓({held_code})，单槽位继续持有不换入{buy_strat}"
+        return buy, sell, pick_meta, sell_meta
+
+    pre_c = float(sell.get("SELL_PRE_CLOSE") or held.get("pre_close") or 0.0)
+    if pre_c <= 0.0:
+        pre_c = _fetch_tencent_pre_close(held_code)
+    zt_px = float(sell.get("SELL_ZT_PX") or 0.0)
+    if zt_px <= 0.0 and pre_c > 0.0:
+        zt_px = round(math.floor(pre_c * 1.20 * 100.0 + 0.5 + 1e-9) / 100.0, 2)
+
+    sell["SELL_CODE"] = held_code
+    sell["SELL_STRATEGY"] = "s_20cm"
+    sell["SELL_PRE_CLOSE"] = pre_c
+    sell["SELL_ZT_PX"] = zt_px
+    sell["SELL_0925_CUT_BELOW"] = 9999.0
+    sell["SELL_0925_TP_ABOVE"] = 0.0
+    sell["SELL_PRE_LIMIT_TP_PX"] = 0.0
+    sell["SELL_1455_MODE"] = "NONE"
+    sell["SELL_V232_20CM_ENABLED"] = False
+    sell["SELL_V232_3TO4_ENABLED"] = False
+    sell["SELL_V232_2TO3_ENABLED"] = False
+
+    sell_meta["has_sell_plan"] = True
+    sell_meta["strategy"] = held_strat
+    sell_meta["wire_sell_strategy"] = "s_20cm"
+    sell_meta["v232_sell_strategy"] = held_strat
+    sell_meta["yield_action"] = "YIELD_0925_FOR_HIGHER_PRIORITY"
+    sell_meta["yield_price_tier"] = "YIELD_20CM"
+    sell_meta["yield_held_strategy"] = held_strat
+    sell_meta["yield_for_strategy"] = buy_strat
+    sell_meta["yield_prev_ret"] = round(prev_ret_f, 5)
+    sell_meta["sell_plan_note"] = (
+        f"09:25让位给高顺位策略({buy_strat}): {held_code} ({held_strat}, 昨收{prev_ret_f*100:+.2f}%<19.5%)开盘清仓腾槽"
+    )
+    return buy, sell, pick_meta, sell_meta
+
+
+def summarize_snapshot(snap: dict | None) -> dict:
+    if not isinstance(snap, dict):
+        return {"available_snapshot": False}
+    acct = snap.get("account") or {}
+    positions = snap.get("positions") or []
+    return {
+        "available_snapshot": True,
+        "updated_at": str(snap.get("updated_at") or ""),
+        "date": str(snap.get("date") or ""),
+        "broker_online": bool(snap.get("broker_online", False)),
+        "available": float(acct.get("available") or 0.0),
+        "balance": float(acct.get("balance") or 0.0),
+        "position_count": len(positions),
+        "positions": [
+            {
+                "code": str(p.get("code") or ""),
+                "name": str(p.get("name") or ""),
+                "volume": int(p.get("volume") or 0),
+                "can_use": int(p.get("can_use") or 0),
+            }
+            for p in positions[:6]
+        ],
+    }
+
+
+def make_signal_id(trade_date: str, gen_cst: str, buy: dict, sell: dict) -> str:
+    tm_compact = gen_cst[11:19].replace(":", "") if len(gen_cst) >= 19 else now_cst().strftime("%H%M%S")
+    b_mode = buy.get("BUY_MODE", "NONE")
+    if b_mode in ("OPEN_DIRECT", "BREAKOUT") and buy.get("BUY_CODE"):
+        tag = buy["BUY_CODE"]
+    elif b_mode == "BASKET" and buy.get("BUY_BASKET"):
+        b_list = buy["BUY_BASKET"]
+        tag = f"BASKET{len(b_list)}_{b_list[0]}"
+    elif sell.get("SELL_CODE"):
+        tag = f"SELL_{sell['SELL_CODE']}"
+    elif sell.get("SELL_BASKET"):
+        s_list = sell["SELL_BASKET"]
+        tag = f"SELLBASKET{len(s_list)}_{s_list[0]}"
+    else:
+        tag = "EMPTY"
+    return f"{trade_date}_{tm_compact}_{tag}"
+
+
+def build_human_summary(trade_date: str, buy: dict, sell: dict, pick_meta: dict, sell_meta: dict) -> str:
+    b_mode = buy["BUY_MODE"]
+    if b_mode == "OPEN_DIRECT":
+        b_desc = (
+            f"买入 {buy['BUY_CODE']} ({buy['BUY_STRATEGY']}, OPEN_DIRECT, "
+            f"open={buy['BUY_OPEN_REF_PX']:.2f}, zt={buy['BUY_LIMIT_PX']:.2f})"
+        )
+    elif b_mode == "BREAKOUT":
+        b_desc = (
+            f"突破条件买 {buy['BUY_CODE']} ({buy['BUY_STRATEGY']}, "
+            f"trig={buy['BUY_TRIGGER_PX']:.2f}, zt={buy['BUY_LIMIT_PX']:.2f}, cancel={buy['BUY_CANCEL_HHMM']})"
+        )
+    elif b_mode == "BASKET":
+        b_desc = f"反攻篮子 {', '.join(buy['BUY_BASKET'])}"
+    else:
+        b_desc = f"今日买入空仓 ({pick_meta.get('v22_pick', '全线空仓观望')})"
+        if pick_meta.get("buy_guard_note"):
+            b_desc += f" [{pick_meta['buy_guard_note']}]"
+
+    if sell.get("SELL_CODE"):
+        s_desc = f"卖出守卫 {sell['SELL_CODE']} ({sell['SELL_STRATEGY']})"
+    elif sell.get("SELL_BASKET"):
+        s_desc = f"卖出篮子 {', '.join(sell['SELL_BASKET'])} ({sell['SELL_BASKET_MODE']})"
+    else:
+        s_desc = sell_meta.get("sell_plan_note", "无卖出")
+
+    rd_txt = pick_meta.get("rd049_light") or "未知"
+    return f"{trade_date} [RD049={rd_txt}] | {b_desc} | {s_desc}"
+
+
+def emit_daily_signal(
+    strict: bool = True,
+    premarket: bool = False,
+    mock_open: str = "",
+    dry_run_emit: bool = False,
+    out_path: Path | None = None,
+    account_id: str = DEFAULT_ACCOUNT_ID,
+    sell_plan_path: Path = TOMORROW_SELL_PLAN_PATH,
+    snapshot_path: Path = LIVE_SNAPSHOT_PATH,
+    generated_at_override: str = "",
+    trade_date_override: str = "",
+    exclude_codes: str = "",
+    override_buy: str = "",
+) -> tuple[dict, Path]:
+    t0 = time.time()
+    v22_args = argparse.Namespace(
+        premarket=premarket,
+        strict=strict,
+        refresh_cache=False,
+        mock_open=mock_open,
+        threshold=f45.DEFAULT_4TO5_THRESHOLD,
+    )
+    mock_map: dict[str, float] = {}
+    if mock_open:
+        for pair in mock_open.split(","):
+            if "=" in pair:
+                k, v = pair.split("=", 1)
+                mock_map[k.strip().zfill(6)] = float(v.strip())
+
+    excl_set = _parse_code_set(exclude_codes)
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        fut_fg = ex.submit(ffg.evaluate_fangong_today, premarket=premarket, mock_open=(mock_map or None))
+        fut_dc = ex.submit(_safe_run_dual_core)
+        fut_20 = ex.submit(_safe_run_20cm_ranglu, premarket=premarket, mock_open=(mock_map or None), exclude_codes=excl_set)
+        res_v22 = v22.run_v22_shadow(v22_args, return_details=True)
+        res_fg = fut_fg.result()
+        res_dc, dc_err = fut_dc.result()
+        res_20cm, ranglu_err = fut_20.result()
+
+    snap = load_json_tolerant(snapshot_path)
+    trade_date = str(trade_date_override or res_v22.get("date") or now_cst().strftime("%Y-%m-%d")).strip()
+    gen_cst = str(generated_at_override or now_cst().strftime("%Y-%m-%d %H:%M:%S")).strip()
+
+    buy, pick_meta = build_buy_params(
+        res_v22, res_fg, premarket=premarket,
+        res_dc=res_dc, mock_open=(mock_map or None), dc_err=dc_err,
+        exclude_codes=exclude_codes, override_buy=override_buy,
+        res_20cm=res_20cm, ranglu_err=ranglu_err,
+    )
+    sell, sell_meta = build_sell_params(trade_date, sell_plan_path=sell_plan_path, snapshot=snap)
+    buy, sell, pick_meta, sell_meta = apply_0925_conditional_yield(
+        buy, sell, pick_meta, sell_meta,
+        trade_date=trade_date, sig_date=str(res_v22.get("sig_date") or ""),
+        snapshot=snap, sell_plan_path=sell_plan_path,
+    )
+    buy_v232_ref = build_v232_buy_exit_ref(buy, trade_date, pick_meta=pick_meta)
+    if buy_v232_ref is not None:
+        pick_meta["v232_buy_exit_ref"] = buy_v232_ref
+    sig_id = make_signal_id(trade_date, gen_cst, buy, sell)
+    elapsed_sec = round(time.time() - t0, 3)
+
+    payload = {
+        "schema": SCHEMA_VERSION,
+        "display_version": DISPLAY_VERSION,
+        "system_version": SYSTEM_VERSION,
+        "trade_date": trade_date,
+        "sig_date": str(res_v22.get("sig_date") or ""),
+        "generated_at_cst": gen_cst,
+        "signal_id": sig_id,
+        "source_version": SOURCE_VERSION,
+        "account_id": str(account_id),
+        "dry_run_emit": bool(dry_run_emit),
+        "elapsed_sec": elapsed_sec,
+        "buy": buy,
+        "sell": sell,
+        "pick_meta": pick_meta,
+        "sell_meta": sell_meta,
+        "account_snapshot": summarize_snapshot(snap),
+        "human_summary": build_human_summary(trade_date, buy, sell, pick_meta, sell_meta),
+    }
+
+    target_path = Path(out_path) if out_path else (TEST_SIGNAL_PATH if dry_run_emit else PROD_SIGNAL_PATH)
+    atomic_write_json(target_path, payload)
+    return payload, target_path
+
+
+def _probe_sh000001_ready(today_str: str) -> bool:
+    url = "http://qt.gtimg.cn/q=sh000001"
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        raw = opener.open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=1.5).read().decode("gbk", "ignore")
+        if '="' not in raw:
+            return False
+        f = raw.split('="', 1)[1].split("~")
+        if len(f) <= 30:
+            return False
+        op = float(f[5] or 0.0)
+        dt8 = str(f[30]).strip()[:8]
+        q_dt = f"{dt8[:4]}-{dt8[4:6]}-{dt8[6:8]}" if len(dt8) == 8 and dt8.isdigit() else ""
+        return (q_dt == today_str) and (op > 0.0)
+    except Exception:
+        return False
+
+
+def wait_until_092502_if_needed() -> None:
+    """launchd 于 09:25:00 触发时，精确等待至 09:25:02.2 并探针确认腾讯集合竞价已刷新（最长到 09:25:08）。"""
+    now = now_cst()
+    if now.weekday() >= 5:
+        return
+    today_str = now.strftime("%Y-%m-%d")
+    hms = int(now.strftime("%H%M%S"))
+    if 92455 <= hms < 92502:
+        target = now.replace(hour=9, minute=25, second=2, microsecond=200000)
+        delta = (target - now).total_seconds()
+        if 0.0 < delta <= 8.0:
+            time.sleep(delta)
+    # 若恰好在 09:25:02~09:25:07 之间启动，确认腾讯 sh000001 当日开盘价已就绪（防竞价延迟1~2秒误判空仓）
+    for _ in range(15):
+        cur = now_cst()
+        cur_hms = int(cur.strftime("%H%M%S"))
+        if not (92502 <= cur_hms < 92508):
+            break
+        if _probe_sh000001_ready(today_str):
+            break
+        time.sleep(0.4)
+
+
+def build_l24_overrides_from_payload(
+    payload: dict,
+    dry_run_l24: bool = False,
+    auto_json_enabled: bool = False,
+) -> dict:
+    ov = {
+        "DRY_RUN": bool(dry_run_l24),
+        "AUTO_JSON_ENABLED": bool(auto_json_enabled),
+        "ACCOUNT_ID": str(payload.get("account_id") or DEFAULT_ACCOUNT_ID),
+        "TRADE_DATE": str(payload.get("trade_date") or ""),
+    }
+    ov.update(payload.get("buy") or {})
+    ov.update(payload.get("sell") or {})
+    return ov
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Mac 端 S4.2/V25.0 BigQMT 参数块与信号发射器 (含 20cm让路 + 09:25条件让路)")
+    ap.add_argument("--dry-run-emit", action="store_true", help="演练模式：写入 daily_order_signal_test.json，不覆盖正式信号")
+    ap.add_argument("--also-render-l24-l70", action="store_true", help="同步调用 render_v24_param_block 打印 S4 顶部可复制参数块")
+    ap.add_argument("--pbcopy", action="store_true", help="配合 --also-render-l24-l70 写入 macOS 剪贴板")
+    ap.add_argument("--premarket", action="store_true", help="盘前推演模式")
+    ap.add_argument("--mock-open", type=str, default="", help="模拟竞价涨幅，如 '300287=-0.063'")
+    ap.add_argument("--no-strict", dest="strict", action="store_false", default=True, help="调试时关闭 6 缓存同日严格校验")
+    ap.add_argument("--wait-until-092502", action="store_true", help="09:25:00 启动时精准对齐到 09:25:02 再发射")
+    ap.add_argument("--out", type=str, default="", help="自定义输出路径")
+    ap.add_argument("--json-stdout", action="store_true", help="标准输出完整 JSON")
+    ap.add_argument("--exclude", type=str, default="", help="人工排除股票代码(逗号分隔, 如 000158), 自动顺延下一顺位")
+    ap.add_argument("--override-buy", type=str, default="", help="人工指定买入代码(如 301208 或 301208:s_20cm_l4_v11 或 NONE 强制今日不买)")
+    args = ap.parse_args()
+
+    if args.wait_until_092502:
+        wait_until_092502_if_needed()
+
+    out_p = Path(args.out) if args.out else None
+    payload, written_path = emit_daily_signal(
+        strict=args.strict,
+        premarket=args.premarket,
+        mock_open=args.mock_open,
+        dry_run_emit=args.dry_run_emit,
+        out_path=out_p,
+        exclude_codes=args.exclude,
+        override_buy=args.override_buy,
+    )
+
+    if args.json_stdout:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    else:
+        print(
+            f"[S4_EMITTER {DISPLAY_VERSION} | wire={SYSTEM_VERSION}] OK | elapsed={payload['elapsed_sec']:.3f}s | "
+            f"signal_id={payload['signal_id']} | file={written_path}"
+        )
+        print(f"  摘要: {payload['human_summary']}")
+
+    if args.also_render_l24_l70:
+        ov = build_l24_overrides_from_payload(payload, dry_run_l24=False, auto_json_enabled=False)
+        rendered = render_v24_param_block.render_s4_block(ov)
+        s4_s, s4_e = render_v24_param_block.get_s4_block_range()
+        if args.pbcopy:
+            clip_env = dict(os.environ, LC_ALL="en_US.UTF-8", LANG="en_US.UTF-8", __CF_USER_TEXT_ENCODING="0x1F5:0x08000100:0x08000100")
+            subprocess.run(["pbcopy"], input=rendered.encode("utf-8"), check=True, env=clip_env)
+        print(f"# [覆盖 s4 第 {s4_s} 行至第 {s4_e} 行 · 共 {s4_e - s4_s + 1} 行 · ast.parse PASS]")
+        print(rendered)
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

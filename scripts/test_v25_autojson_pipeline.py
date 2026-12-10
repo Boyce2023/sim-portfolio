@@ -168,7 +168,7 @@ def run_all() -> int:
     assert not leftover_tmps, f"Leftover temp files: {leftover_tmps}"
     emitted = json.loads(TEST_SIGNAL_OUT.read_text(encoding="utf-8"))
     assert emitted["schema"] == "v25_daily_order_signal_v1"
-    assert emitted.get("display_version") in ("S4.0", "S4.1", "S4.2")
+    assert emitted.get("display_version") in ("S4.0", "S4.1", "S4.2", "S4.3", "S4.4")
     assert emitted["source_version"] == "V23.2_Full"
     assert emitted["system_version"] == "V25.0"
     assert emitted["trade_date"] and emitted["sig_date"] and emitted["sig_date"] < emitted["trade_date"]
@@ -1181,10 +1181,10 @@ def run_all() -> int:
             ["/opt/homebrew/bin/python3.13", str(v25_wrap_p), "--dry-run-emit", "--out", str(wrap_out)],
             capture_output=True, text=True, check=True,
         )
-        assert any(v in p_wrap.stdout for v in ("S4.0", "S4.1", "S4.2")) and "V25.0" in p_wrap.stdout
+        assert any(v in p_wrap.stdout for v in ("S4.0", "S4.1", "S4.2", "S4.3", "S4.4")) and "V25.0" in p_wrap.stdout
         w_obj = json.loads(wrap_out.read_text(encoding="utf-8"))
         assert w_obj["schema"] == "v25_daily_order_signal_v1"
-        assert w_obj["display_version"] in ("S4.0", "S4.1", "S4.2")
+        assert w_obj["display_version"] in ("S4.0", "S4.1", "S4.2", "S4.3", "S4.4")
         assert w_obj["system_version"] == "V25.0"
         assert w_obj["buy"] == emitted["buy"] and w_obj["sell"] == emitted["sell"]
         assert emitted.get("system_version") == "V25.0"
@@ -1194,9 +1194,9 @@ def run_all() -> int:
             ["/opt/homebrew/bin/python3.13", str(S4_EMITTER_PATH), "--dry-run-emit", "--out", str(s4_out)],
             capture_output=True, text=True, check=True,
         )
-        assert any(v in p_s4.stdout for v in ("S4.0", "S4.1", "S4.2"))
+        assert any(v in p_s4.stdout for v in ("S4.0", "S4.1", "S4.2", "S4.3", "S4.4"))
         s4_obj = json.loads(s4_out.read_text(encoding="utf-8"))
-        assert s4_obj["display_version"] in ("S4.0", "S4.1", "S4.2") and s4_obj["system_version"] == "V25.0"
+        assert s4_obj["display_version"] in ("S4.0", "S4.1", "S4.2", "S4.3", "S4.4") and s4_obj["system_version"] == "V25.0"
 
     # Executor accepts V23.2_Full / V25.0 / V25.0_Full / S4 / S4.0 / S4.0_Full cleanly
     for sv_ok in ("V23.2_Full", "V25.0", "V25.0_Full", "S4", "S4.0", "S4.0_Full"):
@@ -2102,7 +2102,7 @@ def _run_s4_surgical_fixes_part2(suite_mod, v25_bytes: bytes, set_vwap_tick, bas
             capture_output=True, text=True, check=True,
         )
         p_f8 = json.loads(out_f8.read_text(encoding="utf-8"))
-        assert p_f8["display_version"] in ("S4.0", "S4.1", "S4.2") and p_f8["system_version"] == "V25.0"
+        assert p_f8["display_version"] in ("S4.0", "S4.1", "S4.2", "S4.3", "S4.4") and p_f8["system_version"] == "V25.0"
         assert p_f8["buy"]["BUY_CODE"] != "000158.SZ", f"S4.2 must reject yizi>=3 000158.SZ, got {p_f8['buy']}"
     rec("S4_FIX8_TIER0_DULI5B_EMIT", "S4Fixes", "Tier-0 duli_5b wins over duli_20cm, falls back on >+5.5%/L6b=OFF, S4.2 rejects yizi>=3 000158, & duli_20cm promotes PASS")
 

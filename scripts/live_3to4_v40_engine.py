@@ -31,6 +31,11 @@ import pyarrow.dataset as ds
 
 assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance imported!"
 
+_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+import s44_rules_engine as _s44_eng  # noqa: E402
+
 os.environ["NO_PROXY"] = "*"
 os.environ["no_proxy"] = "*"
 
@@ -109,6 +114,18 @@ def score_single_3to4_v40_row(r: dict) -> dict:
         veto.append("四板一字不可买")
     if bool(r.get("has_tox_notice", False)) or bool(r.get("has_stock_reg", False)):
         veto.append("真立案减持或个股监管函")
+    # S4.4 U1 A1..A4 异动/监管四件套硬门
+    if bool(r.get("zdjk_active", False)):
+        veto.append("A1_zdjk重点监控")
+    _reg_l10 = r.get("reg_letter_10d")
+    if _reg_l10 is not None and int(_reg_l10) > 0:
+        veto.append(f"A2_reg_letter_10d={int(_reg_l10)}")
+    _sp10 = r.get("space_10d100")
+    if _sp10 is not None and pd.notna(_sp10) and float(_sp10) <= 0.0:
+        veto.append(f"A3_space10={float(_sp10):.2f}%<=0")
+    _sp30 = r.get("space_30d200")
+    if _sp30 is not None and pd.notna(_sp30) and float(_sp30) <= 15.0:
+        veto.append(f"A4_space30={float(_sp30):.2f}%<=15")
     # 回测真源 upgrade_3to4_pit.py:631,915 要求 zt_micro_tape.open_board_count >= 1（封板后重开/炸板>=1次，独立于 prev_is_yizi）
     _obc = int(r.get("open_board_count", 0))
     if _obc < 0:
@@ -146,9 +163,7 @@ def score_single_3to4_v40_row(r: dict) -> dict:
     lock_ok = float(r.get("lock_top10", 0.0)) >= 45.0 or float(r.get("real_free_mcap", 0.0)) >= 45.0
     if not lock_ok:
         _add("T16", -10, "锁仓与自由流通盘双低扣10")
-    if not (8.5 <= to <= 31.0):
-        _add("T17", -10, f"三板换手越界({to:.1f}%)扣10")
-    elif 9.5 <= to <= 28.0:
+    if 9.5 <= to <= 28.0:
         _add("T08", 3, "换手黄金带加3")
 
     fs_raw = str(r.get("first_seal_time", "")).replace(":", "")[:4]
@@ -468,16 +483,21 @@ def _compute_plate_elo_fallback(df_act: pd.DataFrame, d3_date: str) -> dict[str,
                 _parts.append(ds.dataset(A_DELISTED, format="parquet").scanner(columns=_cols, filter=(ds.field("date") <= pd.Timestamp(d3_date))).to_table().to_pandas())
             _hf = pd.concat(_parts, ignore_index=True)
             _hf["c6"] = _hf["ticker"].astype(str).str[:6]
-            _hf = _hf[_hf["c6"].str.startswith(("00", "60")) & (~_hf["ticker"].astype(str).str.endswith(".BJ"))].copy()
+            _hf = _hf[
+                _hf["c6"].str.startswith(("00", "60"))
+                & (~_hf["ticker"].astype(str).str.endswith(".BJ"))
+                & (_hf["close"] > 0)
+                & (_hf["open"] > 0)
+            ].copy()
             _hf["dt_str"] = _hf["date"].dt.strftime("%Y-%m-%d")
             _hf.sort_values(["c6", "dt_str"], inplace=True)
             _hf.drop_duplicates(["c6", "dt_str"], keep="first", inplace=True)
             _hf["adjf"] = np.where((_hf["close"] > 0) & _hf["adj_close"].notna() & (_hf["adj_close"] > 0), _hf["adj_close"] / _hf["close"], 1.0)
             _hg = _hf.groupby("c6")
             _hf["pre_c"] = _hg["close"].shift(1) * _hg["adjf"].shift(1) / _hf["adjf"]
-            _hf["pct"] = _hf["close"] / _hf["pre_c"] - 1.0
+            _hf["pct"] = np.where((_hf["pre_c"] > 0) & (_hf["close"] > 0), _hf["close"] / _hf["pre_c"] - 1.0, np.nan)
             _hf["zt_px"] = np.floor(_hf["pre_c"] * 1.10 * 100.0 + 0.5) / 100.0
-            _hf["is_zt"] = (_hf["close"] >= _hf["zt_px"] - 0.011) & (_hf["pct"] >= 0.095) & (_hf["pre_c"] > 0)
+            _hf["is_zt"] = (_hf["close"] > 0) & (_hf["close"] >= _hf["zt_px"] - 0.011) & (_hf["pct"] >= 0.095) & (_hf["pre_c"] > 0)
             _hf["touch_zt"] = (_hf["high"] >= _hf["zt_px"] - 0.011) & (_hf["pre_c"] > 0)
             _hf["is_yizi"] = _hf["is_zt"] & (_hf["open"] >= _hf["zt_px"] - 0.011) & (_hf["low"] >= _hf["zt_px"] - 0.011)
             for r in _hf[["dt_str", "c6", "is_zt", "touch_zt", "is_yizi", "pct"]].itertuples(index=False):
@@ -535,7 +555,12 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
 
     df_act = ds.dataset(A_DAILY, format="parquet").scanner(columns=cols, filter=flt).to_table().to_pandas()
     df_act["c6"] = df_act["ticker"].astype(str).str[:6]
-    df_act = df_act[df_act["c6"].str.startswith(("00", "60")) & (~df_act["ticker"].astype(str).str.endswith(".BJ"))].copy()
+    df_act = df_act[
+        df_act["c6"].str.startswith(("00", "60"))
+        & (~df_act["ticker"].astype(str).str.endswith(".BJ"))
+        & (df_act["close"] > 0)
+        & (df_act["open"] > 0)
+    ].copy()
     df_act["dt_str"] = df_act["date"].dt.strftime("%Y-%m-%d")
     max_p_date = df_act["dt_str"].max()
 
@@ -597,12 +622,12 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
     df_act["adjf"] = np.where((df_act["close"] > 0) & df_act["adj_close"].notna() & (df_act["adj_close"] > 0), df_act["adj_close"] / df_act["close"], 1.0)
     g = df_act.groupby("c6")
     df_act["pre_c"] = g["close"].shift(1) * g["adjf"].shift(1) / df_act["adjf"]
-    df_act["pct"] = df_act["close"] / df_act["pre_c"] - 1.0
+    df_act["pct"] = np.where((df_act["pre_c"] > 0) & (df_act["close"] > 0), df_act["close"] / df_act["pre_c"] - 1.0, np.nan)
     df_act["zt_px"] = np.floor(df_act["pre_c"] * 1.10 * 100.0 + 0.5) / 100.0
-    df_act["is_zt"] = (df_act["close"] >= df_act["zt_px"] - 0.011) & (df_act["pct"] >= 0.095) & (df_act["pre_c"] > 0)
+    df_act["is_zt"] = (df_act["close"] > 0) & (df_act["close"] >= df_act["zt_px"] - 0.011) & (df_act["pct"] >= 0.095) & (df_act["pre_c"] > 0)
     df_act["touch_zt"] = (df_act["high"] >= df_act["zt_px"] - 0.011) & (df_act["pre_c"] > 0)
     df_act["is_yizi"] = df_act["is_zt"] & (df_act["open"] >= df_act["zt_px"] - 0.011) & (df_act["low"] >= df_act["zt_px"] - 0.011)
-    df_act["is_dt"] = (df_act["close"] <= np.floor(df_act["pre_c"] * 0.90 * 100.0 + 0.5) / 100.0 + 0.011) & (df_act["pct"] <= -0.095)
+    df_act["is_dt"] = (df_act["pre_c"] > 0) & (df_act["close"] > 0) & (df_act["close"] <= np.floor(df_act["pre_c"] * 0.90 * 100.0 + 0.5) / 100.0 + 0.011) & (df_act["pct"] <= -0.095)
     s_zt = df_act["is_zt"].astype(int)
     s_shift = g["is_zt"].shift(fill_value=False).astype(bool)
     df_act["streak"] = s_zt.groupby([df_act["c6"], (s_zt != s_shift).cumsum()]).cumsum() * s_zt
@@ -736,20 +761,20 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
         except Exception:
             pass
 
-    for zf in glob.glob(ZDJK_GLOB):
-        try:
-            for it in json.load(open(zf, "r", encoding="utf-8")).get("List", []):
-                dt_z = str(it[2])[:10]
-                c6_z = str(it[0]).zfill(6)
-                if cut_reg <= dt_z <= d3_date:
-                    stk_reg.add(c6_z)
-                if d_m5 <= dt_z <= d3_date:
-                    if c6_z.startswith("60"):
-                        ex_reg_stocks["SH"].add(c6_z)
-                    elif c6_z.startswith("00"):
-                        ex_reg_stocks["SZ"].add(c6_z)
-        except Exception:
-            pass
+    zdjk_active_map: dict[str, dict] = {}
+    try:
+        zdjk_active_map = _s44_eng.load_zdjk_pit(d3_date, nxt_buy_date)
+        for c6_z, z_info in zdjk_active_map.items():
+            stk_reg.add(c6_z)
+            s_z = str(z_info.get("start_date", ""))[:10]
+            f_z = str(z_info.get("file_date", ""))[:10]
+            if (d_m5 <= s_z <= d3_date) or (d_m5 <= f_z <= d3_date):
+                if c6_z.startswith("60"):
+                    ex_reg_stocks["SH"].add(c6_z)
+                elif c6_z.startswith("00"):
+                    ex_reg_stocks["SZ"].add(c6_z)
+    except Exception as e:
+        print(f"[WARN] live_3to4_v40 load_zdjk_pit failed: {e}", file=sys.stderr)
 
     plate_elo_map = {}
     c1_path = f"{DATA_DIR}/1to2_premarket_cache.json"
@@ -779,6 +804,21 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
             print(f"[WARN] live_3to4_v40 LHB parquet error: {e}", file=sys.stderr)
 
     cands_b3 = sorted(d3_df[d3_df["streak"] == 3]["c6"].tolist())
+    reg_pit_map: dict[str, dict] = {}
+    abn_pit_map: dict[str, dict] = {}
+    try:
+        sfc_cal = _s44_eng.get_sfc_calendar()
+        sfc_use = d3_date if d3_date in sfc_cal else (max([d for d in sfc_cal if d <= d3_date], default="") or sfc_cal[-1])
+        if sfc_use != d3_date:
+            print(f"[WARN] live_3to4_v40 SFC_PQ({sfc_use}) lags d3_date={d3_date}; using {sfc_use} for A2..A4", file=sys.stderr)
+        reg_pit_map = _s44_eng.load_reg_pit(sfc_use)
+        for c6_r, r_inf in reg_pit_map.items():
+            if int(r_inf.get("reg_letter_10d", 0) or 0) > 0:
+                stk_reg.add(c6_r)
+        if cands_b3:
+            abn_pit_map = _s44_eng.compute_abn_spaces_batch(cands_b3, sfc_use)
+    except Exception as e:
+        print(f"[WARN] live_3to4_v40 A2..A4 load skipped ({d3_date}): {e}", file=sys.stderr)
     if not lhb_has_d3 and cands_b3:
         for c6_u in cands_b3:
             seats_buy = []
@@ -873,6 +913,9 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
         pos20_val = round(float(sb.iloc[-4]["pos20_today"]), 4) if (len(sb) >= 4 and pd.notna(sb.iloc[-4]["pos20_today"])) else 0.50
         xq_info = xq_map.get(c6, {"total": 0, "db": 0, "live_json": 0})
 
+        abn_inf = abn_pit_map.get(c6, {})
+        reg_l10 = int((reg_pit_map.get(c6) or {}).get("reg_letter_10d", 0) or 0)
+        zdjk_act = c6 in zdjk_active_map
         cand_dict = {
             "code": c6, "name": name, "sig_date": d3_date, "d1_date": d1_dt, "d0_date": d0_dt, "buy_date": nxt_buy_date,
             "is_10cm_non_st": True, "prev_is_yizi": prev_is_yizi, "open_board_count": opn_cnt,
@@ -881,7 +924,12 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
             "real_free_mcap": round(mcap * max(0.05, 1.0 - lock10 / 100.0), 2), "first_seal_time": fst,
             "mkt_max_board_prev": mkt_max_b, "p_elo": p_elo_cand,
             "plate": reason or "主线题材", "reason_type": reason,
-            "has_tox_notice": c6 in tox_stk, "has_stock_reg": c6 in stk_reg, "has_ex_reg": has_ex_reg,
+            "has_tox_notice": c6 in tox_stk, "has_stock_reg": (c6 in stk_reg) or zdjk_act or (reg_l10 > 0), "has_ex_reg": has_ex_reg,
+            "zdjk_active": zdjk_act,
+            "reg_letter_10d": reg_l10,
+            "space_10d100": abn_inf.get("space_10d100"),
+            "space_30d200": abn_inf.get("space_30d200"),
+            "px_93_limit": abn_inf.get("px_93_limit"),
             "ex_reg_cnt": len(ex_reg_stocks[ex_key]),
             "surf_yz_buy": surf_map.get(c6, False), "lhb_lh_cnt": lh_map.get(c6, 0),
             "plate_fb_codes": plate_fb, "plate_zt_codes": plate_zt,
@@ -948,24 +996,42 @@ def fetch_tencent_batch(codes: list[str]) -> dict[str, dict]:
                         s1_v = float(parts[20]) if len(parts) > 20 and parts[20] else 0.0
                         dt8 = str(parts[30]).strip()[:8]
                         q_dt = f"{dt8[:4]}-{dt8[4:6]}-{dt8[6:8]}" if len(dt8) == 8 and dt8.isdigit() else ""
-                        op_px = op if op > 0.0 else px
-                        op_pct = (op_px / pc - 1.0) if pc > 0 else 0.0
+                        is_susp = bool(op <= 0.0 and px <= 0.0)
+                        op_px = op if op > 0.0 else (px if px > 0.0 else 0.0)
+                        op_pct = (op_px / pc - 1.0) if (pc > 0.0 and op_px > 0.0) else 0.0
                         zt_px = float(np.floor(pc * 1.10 * 100.0 + 0.5) / 100.0) if pc > 0 else 999.0
-                        is_yz = bool(op_px >= zt_px - 0.005 or (b1_v > 0 and s1_v == 0 and op_pct >= 0.090))
+                        is_yz = bool((not is_susp) and op_px > 0.0 and (op_px >= zt_px - 0.005 or (b1_v > 0 and s1_v == 0 and op_pct >= 0.090)))
                         res[c6] = {
                             "name": parts[1], "code": c6, "price": px, "pre_c": pc,
-                            "open": op_px, "open_pct": op_pct, "zt_px": zt_px, "is_yizi": is_yz, "q_dt": q_dt,
+                            "open": op_px, "open_pct": op_pct, "zt_px": zt_px, "is_yizi": is_yz,
+                            "is_suspended": is_susp, "q_dt": q_dt,
                         }
         except Exception:
             pass
     return res
 
 
+def check_cache_freshness(cache: dict) -> str:
+    c_dt = str(cache.get("d3_date") or cache.get("data_as_of_date") or "")[:10]
+    try:
+        sfc_latest = _s44_eng.get_sfc_calendar()[-1]
+    except Exception:
+        return ""
+    if c_dt and sfc_latest and c_dt < sfc_latest:
+        msg = f"[WARN] 3to4_premarket_cache 基准日({c_dt}) 落后于 SFC_PQ 最新交易日({sfc_latest})，请先跑 --build-cache 刷新！"
+        print(msg, file=sys.stderr)
+        return msg
+    return ""
+
+
 def run_premarket(cache: dict) -> None:
+    stale_warn = check_cache_freshness(cache)
     env = cache.get("env", {})
     cands = cache.get("candidates", [])
     d3, bd = cache.get("d3_date", ""), cache.get("buy_date", "")
     print("=" * 90)
+    if stale_warn:
+        print(f"⚠️ {stale_warn}")
     print(f"【三进四主战策略 V4.0 (互学瘦身正式版) 盘前环境与推演面板】 信号日: {d3} -> 竞价日: {bd}")
     print(
         f"大盘情绪: 最高连板={env.get('mkt_max_board_prev')}板 | 全市场涨停={env.get('mkt_zt_prev')}家 | "
@@ -1010,6 +1076,7 @@ def run_premarket(cache: dict) -> None:
 
 def run_live_mode(cache: dict, mock_open_map: dict | None = None) -> list[dict]:
     t0 = time.time()
+    stale_warn = check_cache_freshness(cache)
     env = cache.get("env", {})
     cands = cache.get("candidates", [])
     d3_date = cache.get("d3_date", "")
@@ -1052,6 +1119,8 @@ def run_live_mode(cache: dict, mock_open_map: dict | None = None) -> list[dict]:
     mode_lbl = "模拟竞价" if mock_open_map else ("实盘开盘竞价" if any_buy_day_live else "盘后待明日09:25竞价（严禁伪造开盘）")
 
     print("=" * 90)
+    if stale_warn:
+        print(f"⚠️ {stale_warn}")
     print(f"【三进四主战策略 V4.0 极速决策引擎】 信号日={d3_date} -> 买日={buy_date} | 耗时: {time.time()-t0:.3f}s | 时段: {mode_lbl}")
     print("=" * 90)
 
@@ -1159,6 +1228,7 @@ def _enrich_history_v40(rows: pd.DataFrame) -> dict[tuple[str, str], dict]:
     pos20_map: dict[tuple[str, str], float] = {}
     d1_map: dict[tuple[str, str], str] = {}
     if not px_df.empty:
+        px_df = px_df[px_df["close"] > 0].copy()
         px_df["dt_str"] = px_df["date"].dt.strftime("%Y-%m-%d")
         px_df.sort_values(["c6", "dt_str"], inplace=True)
         px_df.drop_duplicates(["c6", "dt_str"], keep="first", inplace=True)

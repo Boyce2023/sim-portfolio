@@ -74,6 +74,9 @@ HEAT_PIT_PQ = DATA_DIR / "pit_flash_ir_industry_heat_2021_2026.parquet"
 FLASH_DB = DATA_DIR / "flash_news_5y_pit.db"
 FLASH_DELTA_PQ = SIM / "backtests_astock/v3_long_term_strategy/_live_cache/flash_news_delta.parquet"
 IR_DB = DATA_DIR / "cninfo_ir_qa_5y_pit.db"
+BROKER_STK_PQ = DATA_DIR / "a_broker_reports_5y_pit.parquet"
+BROKER_IND_PQ = DATA_DIR / "a_industry_reports_5y_pit.parquet"
+BROKER_DELTA_PQ = SIM / "backtests_astock/v3_long_term_strategy/_live_cache/em_reports_delta.parquet"
 NOTICES_DB = DATA_DIR / "cninfo_notices_5y_pit.db"
 REG_TOX_PQ = DATA_DIR / "pit_reg_tox_notices_5y_complete.parquet"
 ZDJK_DIR = DATA_DIR / "kpl/zdjk"
@@ -1439,6 +1442,145 @@ def _build_window_panel(
     else:
         src_max["ir_qa"] = ""
         warnings.append("cninfo_ir_qa_db_missing")
+
+    # 7b. Live Broker Reports Bridge (> max_heat_br_dt, matching build_w0_3_pit_flash_ir_heat.py T-1 5d share)
+    max_heat_br_dt = src_max.get("heat_pq_broker", "") or "2026-11-27"
+    if cutoff > max_heat_br_dt and (BROKER_STK_PQ.exists() or BROKER_DELTA_PQ.exists()):
+        min_br_scan = (pd.Timestamp(max_heat_br_dt) - pd.Timedelta(days=25)).strftime("%Y-%m-%d")
+        if sw2_ac is None or hist_sw2 is None:
+            sw2_ac, _, hist_sw2 = td.load_pit_sw2_table(cutoff)
+        ac_to_sw2_br = {i: sw2_to_idx[nm] for i, nm in enumerate(sw2_ac) if nm in sw2_to_idx}
+        lib_br, ac_br, pat_br = sc_mod.build_ac_matcher(False, cutoff, set(), sw2_ac)
+        out_buf_br = (ctypes.c_int32 * 512)()
+        gold_sub_br, gold_sw2_br = sub_to_idx["SUB_GOLD_PRECIOUS"], sw2_to_idx["贵金属"]
+        br_sw2_cnt = np.zeros((T, len(sw2_list)), dtype=np.float64)
+        br_sub_cnt = np.zeros((T, len(sub_names)), dtype=np.float64)
+        br_tot_d = np.zeros(T, dtype=np.int32)
+        seen_ic: set[str] = set()
+        max_br_pub = max_heat_br_dt
+
+        stk_frames = []
+        for bp in (BROKER_STK_PQ, BROKER_DELTA_PQ):
+            if not bp.exists():
+                continue
+            cols_avail = [c for c in ("publish_date", "code", "name", "title", "industry_name", "info_code") if c in pq.ParquetFile(bp).schema.names]
+            dfb = pd.read_parquet(bp, columns=cols_avail)
+            dfb["publish_date"] = dfb["publish_date"].astype(str).str[:10]
+            dfb = dfb[(dfb["publish_date"] >= min_br_scan) & (dfb["publish_date"] <= cutoff)]
+            if not dfb.empty:
+                for c_req in ("name", "info_code", "industry_name"):
+                    if c_req not in dfb.columns:
+                        dfb[c_req] = ""
+                stk_frames.append(dfb[["publish_date", "code", "name", "title", "industry_name", "info_code"]])
+        if stk_frames:
+            df_st_b = pd.concat(stk_frames, ignore_index=True)
+            for pdt, code, nm, title, ind, ic in zip(
+                df_st_b["publish_date"], df_st_b["code"], df_st_b["name"],
+                df_st_b["title"], df_st_b["industry_name"], df_st_b["info_code"],
+            ):
+                key_ic = str(ic or "").strip() or f"{pdt}|{str(code or '').zfill(6)}|{str(title or '')[:30]}"
+                if key_ic in seen_ic:
+                    continue
+                seen_ic.add(key_ic)
+                if pdt > max_br_pub:
+                    max_br_pub = pdt
+                ei_f = bisect.bisect_left(full_cal, pdt)
+                if ei_f < win_start_idx or ei_f >= T_full:
+                    continue
+                ti_l = ei_f - win_start_idx
+                br_tot_d[ti_l] += 1
+                c6 = str(code or "").strip().zfill(6)
+                sw2s: set[int] = set()
+                if len(c6) == 6 and c6.isdigit():
+                    s2_nm = td.resolve_stock_sw2_asof(hist_sw2, c6, full_cal[ei_f])
+                    if s2_nm in sw2_to_idx:
+                        sw2s.add(sw2_to_idx[s2_nm])
+                ind_s = str(ind or "").strip()
+                txt = f"{title or ''}\n{nm or ''}\n{ind_s}"
+                b = txt.encode("utf-8", errors="ignore")
+                n_h = lib_br.ac_scan_unique(ac_br, b, len(b), out_buf_br, 512)
+                subs, ac_sw2s = set(), set()
+                for k_i in range(n_h):
+                    s_ids, w_ids, _ = pat_br[out_buf_br[k_i]]
+                    if s_ids:
+                        subs.update(s_ids)
+                    for wi_ac in (w_ids or ()):
+                        if wi_ac in ac_to_sw2_br:
+                            ac_sw2s.add(ac_to_sw2_br[wi_ac])
+                if "黄金" in txt and sc_mod.RE_GOLD.search(txt):
+                    subs.add(gold_sub_br)
+                    ac_sw2s.add(gold_sw2_br)
+                if not sw2s:
+                    if ind_s in sw2_to_idx:
+                        sw2s.add(sw2_to_idx[ind_s])
+                    elif ac_sw2s:
+                        sw2s.update(ac_sw2s)
+                for wi in sw2s:
+                    br_sw2_cnt[ti_l, wi] += 1.0
+                for si in subs:
+                    br_sub_cnt[ti_l, si] += 1.0
+
+        if BROKER_IND_PQ.exists():
+            df_in_b = pd.read_parquet(BROKER_IND_PQ, columns=["publish_date", "title", "industry_name"])
+            df_in_b["publish_date"] = df_in_b["publish_date"].astype(str).str[:10]
+            df_in_b = df_in_b[(df_in_b["publish_date"] >= min_br_scan) & (df_in_b["publish_date"] <= cutoff)]
+            for pdt, title, ind in zip(df_in_b["publish_date"], df_in_b["title"], df_in_b["industry_name"]):
+                if pdt > max_br_pub:
+                    max_br_pub = pdt
+                ei_f = bisect.bisect_left(full_cal, pdt)
+                if ei_f < win_start_idx or ei_f >= T_full:
+                    continue
+                ti_l = ei_f - win_start_idx
+                br_tot_d[ti_l] += 1
+                ind_s = str(ind or "").strip()
+                sw2s = {sw2_to_idx[ind_s]} if ind_s in sw2_to_idx else set()
+                txt = f"{title or ''}\n{ind_s}"
+                b = txt.encode("utf-8", errors="ignore")
+                n_h = lib_br.ac_scan_unique(ac_br, b, len(b), out_buf_br, 512)
+                subs = set()
+                for k_i in range(n_h):
+                    s_ids, w_ids, _ = pat_br[out_buf_br[k_i]]
+                    if s_ids:
+                        subs.update(s_ids)
+                    for wi_ac in (w_ids or ()):
+                        if wi_ac in ac_to_sw2_br:
+                            sw2s.add(ac_to_sw2_br[wi_ac])
+                if "黄金" in txt and sc_mod.RE_GOLD.search(txt):
+                    subs.add(gold_sub_br)
+                    sw2s.add(gold_sw2_br)
+                for wi in sw2s:
+                    br_sw2_cnt[ti_l, wi] += 1.0
+                for si in subs:
+                    br_sub_cnt[ti_l, si] += 1.0
+        lib_br.ac_free(ac_br)
+
+        br_day_ok = br_tot_d > 0
+        def _roll5_br_sh(cnt_2d: np.ndarray) -> np.ndarray:
+            sh_o = np.full_like(cnt_2d, np.nan)
+            for ti in range(T):
+                if not br_day_ok[ti]:
+                    continue
+                lo = max(0, ti - 4)
+                m_ok = br_day_ok[lo:ti + 1]
+                if int(m_ok.sum()) < 3:
+                    continue
+                rs = cnt_2d[lo:ti + 1][m_ok].sum(axis=0)
+                tot = float(rs.sum())
+                sh_o[ti] = (rs / tot) if tot > 0.0 else 0.0
+            return sh_o
+
+        br_sw2_sh_live = _roll5_br_sh(br_sw2_cnt)
+        br_sub_sh_live = _roll5_br_sh(br_sub_cnt)
+        for ti in range(1, T):
+            if cal[ti] <= max_heat_br_dt:
+                continue
+            if br_day_ok[ti - 1] and np.any(np.isfinite(br_sw2_sh_live[ti - 1])):
+                br_sw2[ti] = br_sw2_sh_live[ti - 1]
+                br_av_sw2[ti] = True
+            if br_day_ok[ti - 1] and np.any(np.isfinite(br_sub_sh_live[ti - 1])):
+                br_sub[ti] = br_sub_sh_live[ti - 1]
+                br_av_sub[ti] = True
+        src_max["heat_pq_broker"] = max_br_pub
 
     # 8. US Mapped Sector Overnight Returns (< cutoff)
     us_tks = sorted({t for lst in te.US_SECTOR_BASKETS.values() for t in lst})

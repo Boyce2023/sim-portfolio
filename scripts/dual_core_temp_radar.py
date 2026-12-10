@@ -48,6 +48,10 @@ RADAR_VERSION = "V25.0"
 ROOT = Path("/Users/huaichuaibeimeng/claude-projects")
 SIM = ROOT / "sim-portfolio"
 SCRIPTS_DIR = SIM / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+import s44_rules_engine as _s44_eng
+S44_IDX_CACHE = SCRIPTS_DIR / "s44_index_klines_cache.json"
 BUILDER_DIR = SIM / "backtests_astock2/v4_wave0_data_builders"
 FEATURE_PARQ = SIM / "data/feature_store/stock_flow_chip_pit.parquet"
 TABLE2_PARQ = SIM / "data/feature_store/mainline_reflexivity_pit.parquet"
@@ -110,30 +114,32 @@ def _sanitize_json_obj(obj: Any) -> Any:
 
 
 def _load_indices() -> dict[str, dict[str, float]]:
-    if not IDX_CACHE.exists():
-        return {}
-    try:
-        with open(IDX_CACHE, "r", encoding="utf-8") as f:
-            raw = json.load(f)
-    except Exception:
-        return {}
     out: dict[str, dict[str, float]] = {}
-    for k in ("sh000002", "sz399107", "sh000300"):
-        v = raw.get(k)
-        if isinstance(v, dict):
-            out[k] = {str(dt)[:10]: float(px) for dt, px in v.items() if px is not None and math.isfinite(float(px))}
-        elif isinstance(v, list):
-            mp: dict[str, float] = {}
-            for row in v:
-                if isinstance(row, (list, tuple)) and len(row) >= 2:
-                    px = float(row[2] if len(row) > 2 else row[1])
-                    if math.isfinite(px):
-                        mp[str(row[0])[:10]] = px
-                elif isinstance(row, dict) and row.get("date"):
-                    px = float(row["close"])
-                    if math.isfinite(px):
-                        mp[str(row["date"])[:10]] = px
-            out[k] = mp
+    for p_idx in (IDX_CACHE, S44_IDX_CACHE):
+        if not p_idx.exists():
+            continue
+        try:
+            with open(p_idx, "r", encoding="utf-8") as f:
+                raw = json.load(f)
+        except Exception:
+            continue
+        for k in ("sh000002", "sz399107", "sz399102", "sh000688", "sh000300"):
+            v = raw.get(k)
+            mp = out.setdefault(k, {})
+            if isinstance(v, dict):
+                for dt, px in v.items():
+                    if px is not None and math.isfinite(float(px)):
+                        mp.setdefault(str(dt)[:10], float(px))
+            elif isinstance(v, list):
+                for row in v:
+                    if isinstance(row, (list, tuple)) and len(row) >= 2:
+                        px = float(row[2] if len(row) > 2 else row[1])
+                        if math.isfinite(px):
+                            mp.setdefault(str(row[0])[:10], px)
+                    elif isinstance(row, dict) and row.get("date"):
+                        px = float(row["close"])
+                        if math.isfinite(px):
+                            mp.setdefault(str(row["date"])[:10], px)
     return out
 
 
@@ -425,6 +431,48 @@ def _eval_core1_5board(
         else pd.DataFrame()
     )
 
+    try:
+        amt_info = _s44_eng.compute_mkt_amt_t1(asof_date)
+    except Exception:
+        _amt_fallback = float(df[df["date"] == asof_date]["amt_yi"].sum())
+        amt_info = {
+            "sig_date": asof_date,
+            "mkt_amt_yi": round(_amt_fallback, 2),
+            "mkt_amt_t": round(_amt_fallback / 10000.0, 4),
+            "veto_5ban_amt_ge22t": bool(_amt_fallback >= 22000.0),
+            "n_stocks": int((df["date"] == asof_date).sum()),
+        }
+    eco_202607_on = bool(asof_date >= "2026-07-01")
+    amt_ok_5ban = not bool(amt_info.get("veto_5ban_amt_ge22t", False))
+
+    abn_c1: dict[str, dict[str, Any]] = {}
+    c1_all_codes = sorted({x["code"] for x in (live_new + live_hold) if x.get("code")})
+    if c1_all_codes:
+        try:
+            abn_c1 = _s44_eng.compute_abn_spaces_batch(c1_all_codes, asof_date)
+        except Exception:
+            for _c1 in c1_all_codes:
+                try:
+                    abn_c1[_c1] = _s44_eng.compute_abn_spaces_with_reset(_c1, asof_date)
+                except Exception:
+                    pass
+
+    for x in live_hold:
+        ar = abn_c1.get(x["code"], {})
+        if ar:
+            x["space_10d100"] = ar.get("space_10d100")
+            x["space_30d200"] = ar.get("space_30d200")
+            x["px_93_limit"] = ar.get("px_93_limit")
+            if ar.get("last_reset_10d"):
+                g_h = sub[sub["code6"] == x["code"]].sort_values("date").reset_index(drop=True)
+                if not g_h.empty:
+                    idx_m_h = idx_maps.get("sh000002" if x["mkt"] == "SH" else "sz399107", {})
+                    r_mrg = sorted(set(resets_map.get(x["code"], [])) | {ar["last_reset_10d"]})
+                    x["ref_95_line"] = _calc_95_line(
+                        g_h["date"].to_numpy(), g_h["close"].to_numpy(dtype=np.float64),
+                        g_h["qfq_factor"].to_numpy(dtype=np.float64), len(g_h) - 1, idx_m_h, r_mrg, frozen_idx=len(g_h) - 1,
+                    )
+
     def _mkt_switch(mkt_key: str) -> dict[str, Any]:
         if settled.empty:
             return {"on": False, "status": "OFF (历史样本不足)", "recent_3": []}
@@ -436,20 +484,24 @@ def _eval_core1_5board(
         l2 = sub_m.tail(2)
         loss2 = bool((l2["net030_pct"] < 0).all())
         loss3 = bool(len(sub_m) == 3 and (sub_m["net030_pct"] > 0).sum() <= 1 and sub_m["net030_pct"].mean() < 0)
-        if reg_spike or loss2 or loss3:
-            reasons = []
-            if reg_spike:
-                reasons.append(f"近3笔{reg_cnt}笔撞监管风险/函")
-            if loss2:
-                reasons.append("近2笔连亏")
-            if loss3:
-                reasons.append("近3笔均值转负")
+        reasons = []
+        if reg_spike:
+            reasons.append(f"近3笔{reg_cnt}笔撞监管风险/函")
+        if loss2:
+            reasons.append("近2笔连亏")
+        if loss3:
+            reasons.append("近3笔均值转负")
+        if not eco_202607_on:
+            reasons.append("2026.07+生态锁未开")
+        if not amt_ok_5ban:
+            reasons.append(f"T-1成交{amt_info['mkt_amt_yi']:.0f}亿>=22000亿拦截(U6)")
+        if reasons:
             msg = f"OFF ({'+'.join(reasons)})"
             is_on = False
         else:
             wr = float((sub_m["net030_pct"] > 0).mean() * 100.0)
             avg_r = float(sub_m["net030_pct"].mean())
-            msg = f"ON (近{len(sub_m)}笔胜率{wr:.0f}%, 均盈{avg_r:+.1f}%)"
+            msg = f"ON (近{len(sub_m)}笔胜率{wr:.0f}%, 均盈{avg_r:+.1f}%, 成交{amt_info['mkt_amt_yi']:.0f}亿<2.2T)"
             is_on = True
         rec_cols = ["code", "name", "entry_date", "exit_date", "net030_pct", "reg_any_flag"]
         return {"on": is_on, "status": msg, "recent_3": sub_m[rec_cols].to_dict("records")}
@@ -457,6 +509,25 @@ def _eval_core1_5board(
     sz_sw = _mkt_switch("SZ")
     sh_sw = _mkt_switch("SH")
     for item in live_new:
+        ar = abn_c1.get(item["code"], {})
+        sp10 = float(ar.get("space_10d100", 100.0)) if ar else 100.0
+        sp30 = float(ar.get("space_30d200", 200.0)) if ar else 200.0
+        veto_a14 = bool(item.get("zdjk", False) or int(item.get("letter10", 0) or 0) > 0 or (sp10 <= 0.0) or (sp30 <= 15.0))
+        item["space_10d100"] = round(sp10, 2) if ar else None
+        item["space_30d200"] = round(sp30, 2) if ar else None
+        item["px_93_limit"] = ar.get("px_93_limit") if ar else None
+        item["veto_a1_a4"] = veto_a14
+        if ar and ar.get("last_reset_10d"):
+            g_n = sub[sub["code6"] == item["code"]].sort_values("date").reset_index(drop=True)
+            if not g_n.empty:
+                idx_m_n = idx_maps.get("sh000002" if item["mkt"] == "SH" else "sz399107", {})
+                r_mrg = sorted(set(resets_map.get(item["code"], [])) | {ar["last_reset_10d"]})
+                item["ref_95_line"] = _calc_95_line(
+                    g_n["date"].to_numpy(), g_n["close"].to_numpy(dtype=np.float64),
+                    g_n["qfq_factor"].to_numpy(dtype=np.float64), len(g_n) - 1, idx_m_n, r_mrg, frozen_idx=len(g_n) - 1,
+                )
+        if veto_a14:
+            item["reg_veto"] = True
         sw_on = sz_sw["on"] if item["mkt"] == "SZ" else sh_sw["on"]
         item["mkt_switch"] = sw_on
         item["actionable"] = bool(sw_on and (not item["reg_veto"]))
@@ -465,6 +536,8 @@ def _eval_core1_5board(
 
     return {
         "switches": {"SZ": sz_sw, "SH": sh_sw},
+        "mkt_amt_t1": amt_info,
+        "eco_202607_on": eco_202607_on,
         "candidates": live_new,
         "holdings": live_hold,
         "rejected_candidates": rejected_candidates,
@@ -986,7 +1059,7 @@ def _eval_core2_20cm_l5(
                 n_neg = None
             i_all = float(inst_all_arr[i])
             norm_1d = (i1d / (mkt_a / 10000.0)) if (i1d is not None and mkt_a > 0) else None
-            base_ok = (not bool(zdjk[i])) and (int(halt10[i]) == 0) and (int(risk10[i]) == 0)
+            base_ok = (not bool(zdjk[i])) and (int(let10[i]) == 0) and (int(halt10[i]) == 0) and (int(risk10[i]) == 0)
             p1_ok = (i1d is not None) and (i1d >= 0.50) and (norm_1d is not None) and (norm_1d >= 0.50)
             p2_ok = float(amts[i]) >= 5.0
 
@@ -1030,6 +1103,7 @@ def _eval_core2_20cm_l5(
                         "n_inst_neg": n_neg,
                         "ret_20d": round(float(ret20s[i]), 4) if np.isfinite(ret20s[i]) else None,
                         "zdjk": bool(zdjk[i]),
+                        "let10": int(let10[i]),
                         "halt10": int(halt10[i]),
                         "risk10": int(risk10[i]),
                         "reg_veto": _reg_veto_row(int(risk10[i]), int(let10[i]), int(halt10[i]), bool(zdjk[i])),
@@ -1248,10 +1322,28 @@ def _eval_core2_20cm_l5(
     }
 
     # Pass 5: Evaluate asof_date candidates & filtered diagnostics
+    abn_c2: dict[str, dict[str, Any]] = {}
+    if asof_watch_raw:
+        try:
+            abn_c2 = _s44_eng.compute_abn_spaces_batch([x["code"] for x in asof_watch_raw], asof_date)
+        except Exception:
+            for _x2 in asof_watch_raw:
+                try:
+                    abn_c2[_x2["code"]] = _s44_eng.compute_abn_spaces_with_reset(_x2["code"], asof_date)
+                except Exception:
+                    pass
     t2_ok_asof = (res_status == "OK")
     passing_cands: list[dict[str, Any]] = []
     watch_list: list[dict[str, Any]] = []
     for item in asof_watch_raw:
+        ar2 = abn_c2.get(item["code"], {})
+        sp10_2 = float(ar2.get("space_10d100", 100.0)) if ar2 else 100.0
+        sp30_2 = float(ar2.get("space_30d200", 200.0)) if ar2 else 200.0
+        veto_a14_2 = bool(item.get("zdjk", False) or int(item.get("let10", 0) or 0) > 0 or (sp10_2 <= 0.0) or (sp30_2 <= 15.0))
+        item["space_10d100"] = round(sp10_2, 2) if ar2 else None
+        item["space_30d200"] = round(sp30_2, 2) if ar2 else None
+        item["px_93_limit"] = ar2.get("px_93_limit") if ar2 else None
+        item["veto_a1_a4"] = veto_a14_2
         t2f = t2_map.get((asof_date, item["code"]), _table2_unavailable_fields())
         item.update(t2f)
         sc_6pt, sc_detail, rank_score = _calc_sc6_and_rank(
@@ -1268,7 +1360,7 @@ def _eval_core2_20cm_l5(
         item["z_w_hot"] = float(zov.get("z_w_hot", 0.0))
         z_v3_ok = bool(zov.get("duli20_v3_pass", True))
         p3_ok = bool(t2_ok_asof and t2f.get("resonance_status") == "OK" and int(t2f["best_sub_brk"]) == 0 and sc_6pt >= 3 and z_v3_ok)
-        passed_l5 = bool(item["base_ok"] and item["p1_ok"] and item["p2_ok"] and p3_ok)
+        passed_l5 = bool(item["base_ok"] and (not veto_a14_2) and item["p1_ok"] and item["p2_ok"] and p3_ok)
         item["actionable"] = bool(passed_l5 and sw_on)
 
         if passed_l5:
@@ -1278,8 +1370,8 @@ def _eval_core2_20cm_l5(
             i1d_v = item["lhb_inst_net_1d_yi"]
             iall_v = item["lhb_inst_net_yi"]
             norm_v = item["inst_1d_mkt1t_norm"]
-            if not item["base_ok"]:
-                rsn = "重点监控/停牌/监管风险否决"
+            if (not item["base_ok"]) or veto_a14_2:
+                rsn = "重点监控/停牌/监管风险/A1-A4异动否决"
             elif not t2_ok_asof:
                 rsn = "Table2不可用或滞后"
             elif i1d_v is None or i1d_v < 0.50:

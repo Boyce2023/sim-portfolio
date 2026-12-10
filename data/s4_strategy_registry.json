@@ -1,7 +1,7 @@
 {
   "schema": "s4_strategy_independence_registry_v1",
-  "version": "S4.2",
-  "updated_at": "2026-12-04",
+  "version": "S4.4",
+  "updated_at": "2026-12-09",
   "rule": "合体仅限实盘顺位与名义称呼；每条子策略必须独立研发、独立调参、独立打分、独立卖点、独立输出DEV与OOS回测，严禁拿单一因子或权重一刀切混测多条策略。",
   "strategies": [
     {"id": "s_5ban", "name": "独立五板", "display_group": "阶段性双核·连板梯队", "tier": 0, "independent_module": "dual_core_temp_radar.py", "param_namespace": "duli_5b", "exit_tree": "duli_5b_95pct", "allow_shared_tuning": false},
@@ -17,6 +17,7 @@
     {"id": "s_20cm_l1_lowopen", "name": "20cm早盘低开", "display_group": "20cm让路", "tier": 3, "independent_module": "fast_20cm_ranglu_today.py", "param_namespace": "20cm_l1_lowopen", "exit_tree": "t1_keepzt_yield", "allow_shared_tuning": false}
   ],
   "retired_strategies": ["s_pry", "s_fund", "s_20cm_deepopen"],
+  "independent_sub_account_strategies": ["s_abn12", "s_duli_4b"],
   "yield_0925_policy": {
     "yielding_ids": ["s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen"],
     "priority_buyers": ["s_5ban", "s_duli_20cm", "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong"],

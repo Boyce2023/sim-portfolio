@@ -42,6 +42,11 @@ import pyarrow.dataset as ds
 assert "yfinance" not in sys.modules, "D12 violation: yfinance forbidden"
 sys.dont_write_bytecode = True
 
+_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+import s44_rules_engine as _s44_eng  # noqa: E402
+
 ROOT = "/Users/huaichuaibeimeng/claude-projects"
 SIM_DIR = f"{ROOT}/sim-portfolio"
 DATA_DIR = f"{SIM_DIR}/data"
@@ -55,6 +60,7 @@ DB_ZT_TAPE = f"{DATA_DIR}/zt_micro_tape_5y_pit.db"
 LHB_BUY_PATH = f"{SIM_DIR}/backtest/2026-10-20-lhasa/lhb_buy.parquet"
 LHB_SELL_PATH = f"{SIM_DIR}/backtest/2026-10-20-lhasa/lhb_sell.parquet"
 KPL_JSONL = f"{DATA_DIR}/kpl_plates_2018_2026_merged.jsonl"
+KPL_V2 = f"{ROOT}/news-dashboard/output/kpl_plates_v2.jsonl"
 ZDJK_DIR = f"{DATA_DIR}/kpl/zdjk"
 LEDGER_CSV = f"{SIM_DIR}/backtests_astock2/p3_deep_100/w2_4to5_v20_ledger.csv"
 V22_LEDGER_JSONL = f"{DATA_DIR}/shadow_v22_ledger.jsonl"
@@ -383,19 +389,14 @@ def _check_notices_pit_and_live(
         finally:
             con.close()
 
-    # Check KPL 重点监控 strictly within [d10 .. sig_date]
-    d10_ymd = d10.replace("-", "")
-    sig_ymd = sig_date.replace("-", "")
-    for zf in glob.glob(f"{ZDJK_DIR}/*.json"):
-        bname = os.path.splitext(os.path.basename(zf))[0]
-        if bname.isdigit() and len(bname) == 8 and (d10_ymd <= bname <= sig_ymd):
-            try:
-                zd = json.load(open(zf, "r", encoding="utf-8"))
-                for it in zd.get("List", []):
-                    if str(it[0]).zfill(6) == c6:
-                        reg_hits.append(f"{bname} 交易所重点监控")
-            except Exception:
-                pass
+    # Check KPL 重点监控 strictly via S4.4 load_zdjk_pit (file_date <= sig_date & start <= buy <= end)
+    try:
+        zdjk_map = _s44_eng.load_zdjk_pit(sig_date, buy_date)
+        if c6 in zdjk_map:
+            z_it = zdjk_map[c6]
+            reg_hits.append(f"{z_it['file_date']} 交易所重点监控({z_it['start_date']}..{z_it['end_date']})")
+    except Exception as e:
+        print(f"[WARN] fast_4to5 load_zdjk_pit failed: {e}", file=sys.stderr)
 
     # Online Eastmoney announcement check (< buy_date 09:25:00)
     if allow_online:
@@ -635,24 +636,31 @@ def _compute_env_and_bars_slice(sig_date: str, extra_rows: Optional[list[dict[st
 
 
 def _load_kpl_plate_3b_map(sig_date: str, s3_codes: set[str], target_codes: set[str]) -> dict[str, int]:
-    """用 KPL 同日真实板块计算同题材 3 板数量（彻底淘汰旧版 THS 代理）."""
+    """用 KPL 同日真实板块计算同题材 3 板数量（优先 kpl_plates_v2.jsonl 避开 18:25 合并竞态，再回退 KPL_JSONL）."""
     out = {c: 0 for c in target_codes}
-    if not os.path.exists(KPL_JSONL) or not target_codes:
+    if not target_codes:
         return out
-    try:
-        with open(KPL_JSONL, encoding="utf-8") as f:
-            for ln in f:
-                if not ln.strip():
-                    continue
-                obj = json.loads(ln)
-                if str(obj.get("date", ""))[:10] == sig_date:
-                    for pl in obj.get("plates", []):
-                        pcs = {str(s[0])[:6].zfill(6) for s in pl.get("stocks", [])}
-                        cnt_3b = len(pcs & s3_codes)
-                        for c in pcs & target_codes:
-                            out[c] = max(out[c], cnt_3b)
-    except Exception:
-        pass
+    for kpath in (KPL_V2, KPL_JSONL):
+        if not os.path.exists(kpath):
+            continue
+        matched_plates = 0
+        try:
+            with open(kpath, encoding="utf-8") as f:
+                for ln in f:
+                    if not ln.strip():
+                        continue
+                    obj = json.loads(ln)
+                    if str(obj.get("date", ""))[:10] == sig_date and obj.get("plates"):
+                        for pl in obj.get("plates", []):
+                            pcs = {str(s[0])[:6].zfill(6) for s in pl.get("stocks", [])}
+                            cnt_3b = len(pcs & s3_codes)
+                            for c in pcs & target_codes:
+                                out[c] = max(out[c], cnt_3b)
+                            matched_plates += 1
+        except Exception:
+            pass
+        if matched_plates > 0:
+            break
     return out
 
 
@@ -756,6 +764,18 @@ def score_fixed_4to5_row(
         return {"score": -999, "passed": False, "gate_status": "fail_stock_reg", "breakdown": {}, "hr_pit": 0.0}
     if bool(cand.get("d4_blown_pm", False)):
         return {"score": -999, "passed": False, "gate_status": "fail_d4_blown_pm", "breakdown": {}, "hr_pit": 0.0}
+    # S4.4 U1 A1..A4 异动/监管四件套硬门
+    if bool(cand.get("zdjk_active", False)):
+        return {"score": -999, "passed": False, "gate_status": "fail_zdjk_a1", "breakdown": {}, "hr_pit": 0.0}
+    _reg_l10 = cand.get("reg_letter_10d")
+    if _reg_l10 is not None and int(_reg_l10) > 0:
+        return {"score": -999, "passed": False, "gate_status": "fail_reg_letter_a2", "breakdown": {}, "hr_pit": 0.0}
+    _sp10 = cand.get("space_10d100")
+    if _sp10 is not None and float(_sp10) <= 0.0:
+        return {"score": -999, "passed": False, "gate_status": "fail_space10_a3", "breakdown": {}, "hr_pit": 0.0}
+    _sp30 = cand.get("space_30d200")
+    if _sp30 is not None and float(_sp30) <= 15.0:
+        return {"score": -999, "passed": False, "gate_status": "fail_space30_a4", "breakdown": {}, "hr_pit": 0.0}
 
     tight_px = float(cand.get("tight_px", 99999.0))
     px_d4 = float(cand.get("px_d4", cand.get("close", 0.0)) or 0.0)
@@ -768,8 +788,8 @@ def score_fixed_4to5_row(
     if not is_premarket and (op_pct_use < 0.020 or op_pct_use > 0.075):
         return {"score": -999, "passed": False, "gate_status": "fail_open_not_sweet", "breakdown": {}, "hr_pit": hr_pit}
 
-    score = 100
-    bd: dict[str, int] = {}
+    score: float = 100.0
+    bd: dict[str, int | float] = {}
 
     # 1. F49 筹码
     lock_top10 = float(cand.get("lock_top10", 0.0) or 0.0)
@@ -820,24 +840,17 @@ def score_fixed_4to5_row(
     d3_yz = bool(cand.get("d3_prev_is_yizi", False))
     if ((d4_op > 0.092) or (not d4_buy) or d3_yz) and (0.020 <= op_pct_use <= 0.060):
         left_sc += 3
-    obc = int(cand.get("open_board_count", 0) or 0)
-    d3_obc = int(cand.get("d3_open_board_count", 0) or 0)
-    to_r = float(cand.get("to_ratio_d4_d3", 1.0) or 1.0)
-    if (obc >= 1) and (d3_obc >= 1) and (0.70 <= to_r <= 1.35):
-        left_sc += 3
     score += left_sc
     bd["left_gene"] = left_sc
 
-    # 6. 席位博弈
-    lhb_sc = 0
+    # 6. 席位博弈 (U3b: 删除 f51_d4_lh_cnt>=3, 量化卖出罚分减半 -5 -> -2.5)
+    lhb_sc = 0.0
     if int(cand.get("f_d4_quant_sell", 0) or 0) >= 1:
-        lhb_sc -= 5
+        lhb_sc -= 2.5
     if int(cand.get("f52_d4_inst_sell", 0) or 0) >= 1:
         lhb_sc -= 3
     if bool(cand.get("f50_d4_top_yz_new_buy", False)):
         lhb_sc -= 3
-    if int(cand.get("f51_d4_lh_cnt", 0) or 0) >= 3:
-        lhb_sc -= 6
     score += lhb_sc
     bd["lhb_seat"] = lhb_sc
 
@@ -863,8 +876,9 @@ def score_fixed_4to5_row(
     bd["theme_calendar"] = env_sc
 
     passed = (not is_premarket) and (score >= thr)
+    score_val = int(round(score)) if abs(score - round(score)) < 1e-9 else round(float(score), 1)
     return {
-        "score": int(score),
+        "score": score_val,
         "passed": bool(passed),
         "gate_status": "pass" if (is_premarket or passed) else f"score_lt_{thr}",
         "breakdown": bd,
@@ -883,7 +897,11 @@ def enrich_4to5_cache_if_needed(
     + `lhb_buy/sell` + `kpl` 补全全部特征，保证零崩溃与零口径漂移！
     """
     cands = cache.get("candidates") or []
-    req_keys = ("f47_reb_zt_r10", "d4_mkt_nuke_cnt", "plate_3b_cnt", "has_tox_strict", "d4_open_pct", "to_ratio_d4_d3", "f52_d4_inst_sell", "f_d4_quant_sell")
+    req_keys = (
+        "f47_reb_zt_r10", "d4_mkt_nuke_cnt", "plate_3b_cnt", "has_tox_strict", "d4_open_pct",
+        "to_ratio_d4_d3", "f52_d4_inst_sell", "f_d4_quant_sell",
+        "zdjk_active", "reg_letter_10d", "space_10d100", "space_30d200", "s44_u3b_ver",
+    )
     if cache.get("schema_v") == 2 and all(all(k in c for k in req_keys) for c in cands):
         return cache
 
@@ -898,6 +916,22 @@ def enrich_4to5_cache_if_needed(
     cset = {str(c["code"]).zfill(6) for c in cands}
     lhb_map = _load_lhb_features(cset, sig_date)
     plate_3b_map = _load_kpl_plate_3b_map(sig_date, env["s3_codes"], cset)
+    zdjk_map: dict[str, dict] = {}
+    reg_pit_map: dict[str, dict] = {}
+    abn_pit_map: dict[str, dict] = {}
+    try:
+        zdjk_map = _s44_eng.load_zdjk_pit(sig_date, buy_date)
+    except Exception as e:
+        print(f"[WARN] fast_4to5 load_zdjk_pit failed ({sig_date}): {e}", file=sys.stderr)
+    try:
+        sfc_cal = _s44_eng.get_sfc_calendar()
+        sfc_use = sig_date if sig_date in sfc_cal else (max([d for d in sfc_cal if d <= sig_date], default="") or sfc_cal[-1])
+        if sfc_use != sig_date:
+            print(f"[WARN] fast_4to5 SFC_PQ({sfc_use}) lags sig_date={sig_date}; using {sfc_use} for A2..A4", file=sys.stderr)
+        reg_pit_map = _s44_eng.load_reg_pit(sfc_use)
+        abn_pit_map = _s44_eng.compute_abn_spaces_batch(sorted(cset), sfc_use)
+    except Exception as e:
+        print(f"[WARN] fast_4to5 A2..A4 load skipped ({sig_date}): {e}", file=sys.stderr)
 
     # Read zt_micro_tape valid columns ONLY (no last_seal_time!)
     zt_info: dict[tuple[str, str], tuple[str, int]] = {}
@@ -941,6 +975,14 @@ def enrich_4to5_cache_if_needed(
         is_held_34, d4_v34 = _check_is_held_3to4(c6, sig_date)
 
         lh_d = lhb_map.get(c6, {})
+        zdjk_act = c6 in zdjk_map
+        reg_l10 = int((reg_pit_map.get(c6) or {}).get("reg_letter_10d", 0) or 0)
+        abn_inf = abn_pit_map.get(c6, {})
+        if zdjk_act and not any("重点监控" in x for x in reg_list):
+            z_it = zdjk_map[c6]
+            reg_list.append(f"{z_it['file_date']} 重点监控({z_it['start_date']}..{z_it['end_date']})")
+        if reg_l10 > 0 and not any("监管" in x or "关注" in x or "问询" in x for x in reg_list):
+            reg_list.append(f"{sig_date} S4.4_reg_letter_10d={reg_l10}")
         c_new = dict(c)
         c_new.update({
             "px_d4": round(float(c.get("px_d4") or c.get("close") or (float(r4["close"]) if r4 is not None else 0.0)), 2),
@@ -949,8 +991,14 @@ def enrich_4to5_cache_if_needed(
             "has_tox_strict": tox_strict,
             "has_tox_notice": tox_strict,
             "tox_hits": tox_list,
-            "has_stock_reg": reg_10,
-            "reg_hits": reg_list,
+            "has_stock_reg": bool(reg_10 or zdjk_act or reg_l10 > 0),
+            "reg_hits": sorted(set(reg_list)),
+            "zdjk_active": zdjk_act,
+            "reg_letter_10d": reg_l10,
+            "space_10d100": abn_inf.get("space_10d100"),
+            "space_30d200": abn_inf.get("space_30d200"),
+            "px_93_limit": abn_inf.get("px_93_limit"),
+            "s44_u3b_ver": 1,
             "d4_blown_pm": blown_pm,
             "f47_reb_zt_r10": env["f47_reb_zt_r10"],
             "d4_mkt_nuke_cnt": env["d4_mkt_nuke_cnt"],
@@ -976,7 +1024,7 @@ def enrich_4to5_cache_if_needed(
             "is_sole_4b": bool(len(cands) <= 1),
         })
         pre_sc = score_fixed_4to5_row(c_new, threshold=DEFAULT_4TO5_THRESHOLD)
-        c_new["static_score"] = int(pre_sc["score"])
+        c_new["static_score"] = pre_sc["score"]
         c_new["breakdown"] = pre_sc["breakdown"]
         c_new["hr_est"] = round(float(pre_sc["hr_pit"]), 4)
         c_new["static_gate"] = pre_sc["gate_status"]
@@ -1036,12 +1084,15 @@ def build_premarket_cache(verbose: bool = True, as_of: Optional[str] = None, all
 
     base_cands = []
     for c6 in b4_codes:
+        nm_live = str(q_names.get(c6, {}).get("name", c6))
+        if "ST" in nm_live.upper() or "退" in nm_live:
+            continue
         sub = df[df["c6"] == c6].sort_values("dt_str")
         r4 = sub[sub["dt_str"] == sig_date].iloc[-1]
         px_d4 = float(r4["close"])
         osh = float(r4["oshare"]) if pd.notna(r4["oshare"]) and float(r4["oshare"]) > 0 else 0.0
 
-        h_recs = [x for x in holders.get(c6, []) if isinstance(x, (list, tuple)) and len(x) > 2 and str(x[0]) <= sig_date]
+        h_recs = [x for x in holders.get(c6, []) if isinstance(x, (list, tuple)) and len(x) > 2 and "2000-01-01" <= str(x[0])[:10] <= sig_date]
         lock = float(max(h_recs, key=lambda x: str(x[1]))[2]) if h_recs else 38.0
         fmcap = float(px_d4 * osh * (1.0 - lock / 100.0) / 1e8) if osh > 0 else 25.0
 
@@ -1159,23 +1210,27 @@ def evaluate_4to5_candidates(
     for c in cands:
         c6 = str(c["code"]).zfill(6)
         lr = live_rows[c6]
-        is_top1 = (bool(abs(float(lr["open_pct"]) - top_op) < 1e-6) if (lr["is_live"] and top_op is not None) else None)
-        sc_res = score_fixed_4to5_row(
-            c,
-            open_px=lr["open"],
-            open_pct=lr["open_pct"],
-            is_yizi_open=lr["is_yizi"],
-            is_top1_4b_open=is_top1,
-            b4_rival_cnt=b4_cnt if lr["is_live"] else len(cands),
-            threshold=thr,
-        )
+        is_st_live = ("ST" in str(lr["name"]).upper()) or ("退" in str(lr["name"]))
+        if is_st_live:
+            sc_res = {"score": -999, "passed": False, "gate_status": "fail_st_name", "breakdown": {}, "hr_pit": 0.0}
+        else:
+            is_top1 = (bool(abs(float(lr["open_pct"]) - top_op) < 1e-6) if (lr["is_live"] and top_op is not None) else None)
+            sc_res = score_fixed_4to5_row(
+                c,
+                open_px=lr["open"],
+                open_pct=lr["open_pct"],
+                is_yizi_open=lr["is_yizi"],
+                is_top1_4b_open=is_top1,
+                b4_rival_cnt=b4_cnt if lr["is_live"] else len(cands),
+                threshold=thr,
+            )
         rec = {
             "code": c6,
             "name": lr["name"],
             "px_d4": float(c.get("px_d4") or c.get("close") or 0.0),
             "open": lr["open"],
             "open_pct": lr["open_pct"],
-            "score": int(sc_res["score"]),
+            "score": sc_res["score"],
             "passed": bool(sc_res["passed"]),
             "gate_status": sc_res["gate_status"],
             "hr_pit": float(sc_res["hr_pit"]),
@@ -1424,6 +1479,13 @@ def main() -> int:
             return 0
     else:
         cache = json.load(open(CACHE_FILE, encoding="utf-8"))
+        c_sig = str(cache.get("sig_date", ""))[:10]
+        try:
+            sfc_latest = _s44_eng.get_sfc_calendar()[-1]
+            if c_sig and sfc_latest and c_sig < sfc_latest:
+                print(f"[WARN] 4to5_premarket_cache 基准日({c_sig}) 落后于 SFC_PQ 最新交易日({sfc_latest})，请运行 --build-cache 更新！", file=sys.stderr)
+        except Exception:
+            pass
 
     mock_map = {}
     if args.mock_open:

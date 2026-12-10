@@ -46,14 +46,16 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 import fast_shadow_4piece_today as sh21  # noqa: E402
+import s44_rules_engine as eng  # noqa: E402
 
 TABLE1_PQ = SIM_DIR / "data" / "feature_store" / "stock_flow_chip_pit.parquet"
 ZSXQ_STK_PQ = SIM_DIR / "data" / "feature_store" / "zsxq_stock_pit_features.parquet"
 ZSXQ_THM_PQ = SIM_DIR / "data" / "feature_store" / "zsxq_theme_pit_features.parquet"
-ZSXQ_V2_PQ = SIM_DIR / "data" / "feature_store" / "zsxq_v2_event_state_pit.parquet"
+ZSXQ_IND_PQ = SIM_DIR / "backtests_astock" / "rd_zsxq_deep_wave1_industry_ts_20261204" / "_cache" / "zsxq_industry_ts_pit.parquet"
 FUND_HOLD_PQ = SIM_DIR / "data" / "a_fund_holdings_pit_2015_2026.parquet"
 TOP50_PM_PQ = SIM_DIR / "data" / "v3_deps" / "top50_pm_quarterly_consensus_2016_2026.parquet"
 KPL_MERGED = SIM_DIR / "data" / "kpl_plates_2018_2026_merged.jsonl"
+KPL_V2 = ROOT / "news-dashboard" / "output" / "kpl_plates_v2.jsonl"
 IDX_CACHE = SIM_DIR / "backtests_astock" / "sandbox_lab" / "index_klines_5y_cache.json"
 US_DB = SIM_DIR / "data" / "us_price_db"
 ZSXQ_COLLISION_BLACKLIST_JSON = SIM_DIR / "data" / "zsxq_keyword_collision_blacklist.json"
@@ -102,7 +104,7 @@ PARAMS_L2_INST: dict[str, Any] = {
     "thr_uni": 70.0,
     "min_inst_net_yi": 0.80,
     "min_listed_days": 20,
-    "w_us_bear": 6.0, "us_dd_thr": -0.025, "w_us_bounce": 5.0,
+    "w_us_bear": 0.0, "us_dd_thr": -0.025, "w_us_bounce": 5.0,
     "w_def_pen": 4.0, "w_kpl_money": 5.0, "w_kpl_air": 2.0,
     "w_micro_pen": 3.5, "w_chip_tilt": 2.0, "op_mid": -0.02,
     "w_old_lead": 2.5, "w_core_drag": 3.0, "w_inst_lhb": 2.0, "w_zsxq_fund": 3.5,
@@ -175,34 +177,43 @@ def _calc_zt_px_20(pre_close: float) -> float:
 
 
 def _load_kpl_recent(sig_date: str, lookback_days: int = 210) -> tuple[dict[str, str], dict[str, dict[str, Any]], dict[str, int]]:
-    """Read KPL recent plates <= sig_date; returns stock->primary_plate, plate->cycle_stats, plate_180_set."""
+    """Read KPL recent plates <= sig_date (KPL_MERGED + KPL_V2 overlay); returns stock->primary_plate, plate->cycle_stats, plate_180_set."""
     stk_plate: dict[str, str] = {}
     plate_stats: dict[str, dict[str, Any]] = {}
     plate_180_dates: dict[str, int] = defaultdict(int)
-    if not KPL_MERGED.exists():
+    if (not KPL_MERGED.exists()) and (not KPL_V2.exists()):
         return stk_plate, plate_stats, plate_180_dates
     cut_dt = (datetime.date.fromisoformat(sig_date) - datetime.timedelta(days=lookback_days)).isoformat()
+    dt_plates: dict[str, dict[str, list[Any]]] = defaultdict(dict)
+    for fp in (KPL_MERGED, KPL_V2):
+        if not fp.exists():
+            continue
+        with open(fp, encoding="utf-8") as f:
+            for ln in f:
+                if not ln.strip():
+                    continue
+                obj = json.loads(ln)
+                dt_s = str(obj.get("date", ""))[:10]
+                if dt_s < cut_dt or dt_s > sig_date:
+                    continue
+                for p in obj.get("plates", []):
+                    pn = str(p.get("plate") or "").strip()
+                    if not pn:
+                        continue
+                    stks = p.get("stocks") or []
+                    if (fp == KPL_V2 and (stks or pn not in dt_plates[dt_s])) or (pn not in dt_plates[dt_s]):
+                        dt_plates[dt_s][pn] = stks
     by_dt_plate: dict[str, dict[str, int]] = defaultdict(dict)
     by_dt_stk: dict[str, dict[str, str]] = defaultdict(dict)
-    with open(KPL_MERGED, encoding="utf-8") as f:
-        for ln in f:
-            if not ln.strip():
-                continue
-            obj = json.loads(ln)
-            dt_s = str(obj.get("date", ""))[:10]
-            if dt_s < cut_dt or dt_s > sig_date:
-                continue
-            for p in obj.get("plates", []):
-                pn = str(p.get("plate") or "").strip()
-                if not pn:
-                    continue
-                stks = p.get("stocks") or []
-                by_dt_plate[dt_s][pn] = max(by_dt_plate[dt_s].get(pn, 0), len(stks))
-                plate_180_dates[pn] += 1
-                for s in stks:
-                    c6 = str(s).strip().split(".")[0].zfill(6)
-                    if c6 not in by_dt_stk[dt_s]:
-                        by_dt_stk[dt_s][c6] = pn
+    for dt_s, pmap in dt_plates.items():
+        for pn, stks in pmap.items():
+            by_dt_plate[dt_s][pn] = max(by_dt_plate[dt_s].get(pn, 0), len(stks))
+            plate_180_dates[pn] += 1
+            for s in stks:
+                raw_c = s[0] if isinstance(s, (list, tuple)) and s else s
+                c6 = str(raw_c or "").strip().split(".")[0].zfill(6)
+                if len(c6) == 6 and c6.isdigit() and c6 not in by_dt_stk[dt_s]:
+                    by_dt_stk[dt_s][c6] = pn
     cal = sorted(by_dt_plate.keys())
     last5 = cal[-5:] if len(cal) >= 5 else cal
     all_plates = set().union(*(by_dt_plate[d].keys() for d in cal)) if cal else set()
@@ -337,13 +348,24 @@ def _load_zsxq_context(sig_date: str, target_c6: set[str]) -> tuple[dict[str, fl
     except Exception:
         pass
     try:
+        if ZSXQ_IND_PQ.exists():
+            ind_max = str(pd.read_parquet(ZSXQ_IND_PQ, columns=["dt"])["dt"].max())[:10]
+            if ind_max < sig_date:
+                sys.stderr.write(
+                    f"[WARN fast_20cm_ranglu] zsxq_industry_ts_pit.parquet stale (max={ind_max} < sig={sig_date}); "
+                    f"skipping stale KPL_THEME and reading ZSXQ_THM_PQ SW2/SUB_THEME\n"
+                )
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_20cm_ranglu] check ZSXQ_IND_PQ failed: {type(exc).__name__}: {exc}\n")
+    try:
         if ZSXQ_THM_PQ.exists():
             zt = pq.read_table(
                 ZSXQ_THM_PQ,
                 columns=["trade_date", "theme_layer", "theme_name", "eod_indep_cnt", "t2_amt_share_2d_chg", "t2_score_money", "t2_spiral_break_alert"],
                 filters=[("trade_date", ">=", cut60), ("trade_date", "<=", sig_date)],
             ).to_pandas()
-            zt = zt[(zt["theme_layer"] == "KPL_THEME") & (zt["trade_date"] == sig_date)]
+            zt["trade_date"] = zt["trade_date"].astype(str).str[:10]
+            zt = zt[zt["theme_layer"].isin(["SW2", "SUB_THEME"]) & (zt["trade_date"] == sig_date)]
             for r in zt.itertuples(index=False):
                 thm_map[str(r.theme_name)] = {
                     "zsxq_mon_5d": float(r.t2_amt_share_2d_chg or 0.0) if pd.notna(r.t2_amt_share_2d_chg) else 0.0,
@@ -351,8 +373,8 @@ def _load_zsxq_context(sig_date: str, target_c6: set[str]) -> tuple[dict[str, fl
                     "kpl_spiral_break_flag": bool(r.t2_spiral_break_alert) if pd.notna(r.t2_spiral_break_alert) else False,
                     "kpl_msg_20d_sum": float(r.eod_indep_cnt or 0.0),
                 }
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_20cm_ranglu] _load_zsxq_context ZSXQ_THM_PQ failed: {type(exc).__name__}: {exc}\n")
     return stk_sol60, thm_map
 
 
@@ -533,6 +555,18 @@ def _load_l2_seesaw_lead_ctx(sig_date: str) -> dict[str, Any]:
     return out
 
 
+def _next_trading_day(sig_date: str) -> str:
+    cal = eng.get_sfc_calendar()
+    if sig_date in cal:
+        idx = cal.index(sig_date)
+        if idx + 1 < len(cal):
+            return cal[idx + 1]
+    nxt = datetime.date.fromisoformat(sig_date) + datetime.timedelta(days=1)
+    while nxt.weekday() >= 5:
+        nxt += datetime.timedelta(days=1)
+    return nxt.isoformat()
+
+
 def _load_ranglu_context(
     asof_date: str = "",
     premarket: bool = False,
@@ -554,8 +588,11 @@ def _load_ranglu_context(
     df = pq.read_table(TABLE1_PQ, columns=cols, filters=flt).to_pandas()
     if df.empty:
         return {"ok": False, "error": "empty_table1"}
-    sig_date = str(df["date"].max())
-    buy_date = today_cst if (not asof_date and today_cst > sig_date) else sig_date
+    sig_date = str(df["date"].max())[:10]
+    if asof_date:
+        buy_date = _next_trading_day(sig_date)
+    else:
+        buy_date = today_cst if today_cst > sig_date else _next_trading_day(sig_date)
     df_sig = df[df["date"] == sig_date].copy()
     is_20_sig = df_sig["code6"].astype(str).str.zfill(6).str.startswith(("300", "301", "688", "689"))
     non_st_sig = ~df_sig["is_st"].eq(True)
@@ -623,10 +660,12 @@ def _load_ranglu_context(
         for c6_m, op_r in mock_open.items():
             c6_z = str(c6_m).strip().split(".")[0].zfill(6)
             row_m = df_20[df_20["c6"] == c6_z]
+            if row_m.empty:
+                row_m = df_10[df_10["c6"] == c6_z]
             pre_m = float(row_m["close"].iloc[0]) if not row_m.empty else 10.0
             op_px = round(pre_m * (1.0 + float(op_r)), 2)
             zt_px = _calc_zt_px_20(pre_m) if _is_20cm_code(c6_z) else round(pre_m * 1.10, 2)
-            q_map[c6_z] = {"pre": pre_m, "open": op_px, "raw_open": op_px, "zt": zt_px, "is_yizi": bool(op_px >= zt_px - 0.005), "q_dt": "MOCK_LIVE"}
+            q_map[c6_z] = {"pre": pre_m, "open": op_px, "raw_open": op_px, "opct": float(op_r), "zt": zt_px, "is_yizi": bool(op_px >= zt_px - 0.005), "q_dt": "MOCK_LIVE"}
 
     # Market 20cm 09:25 yizi count
     mkt20_yz0925 = 0
@@ -651,18 +690,23 @@ def _load_ranglu_context(
         info["d10_open_ret"] = float(ld_q.get("opct") or 0.0)
         info["d10_yizi_open"] = 1.0 if ld_q.get("is_yizi") else 0.0
 
-    # Index 3d return (sz399107)
+    # 4 benchmark indices via s44_rules_engine (covers 60/00/30:399102/68:000688) & sz399107 3d return
     idx_r3 = 0.0
+    four_indices: dict[str, dict[str, float]] = {}
     try:
-        if IDX_CACHE.exists():
-            idx_obj = json.loads(IDX_CACHE.read_text(encoding="utf-8"))
-            sz_pts = sorted((k, float(v)) for k, v in (idx_obj.get("sz399107") or {}).items() if k <= sig_date)
-            if len(sz_pts) >= 4 and sz_pts[-4][1] > 0:
-                idx_r3 = sz_pts[-1][1] / sz_pts[-4][1] - 1.0
-    except Exception:
-        pass
+        four_indices = eng.load_four_indices_pit(sig_date)
+        sz_pts = sorted((k, float(v)) for k, v in (four_indices.get("00") or {}).items() if k <= sig_date)
+        if len(sz_pts) >= 4 and sz_pts[-4][1] > 0:
+            idx_r3 = sz_pts[-1][1] / sz_pts[-4][1] - 1.0
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_20cm_ranglu] load_four_indices_pit failed ({sig_date}): {type(exc).__name__}: {exc}\n")
 
     target_set = set(cand_df["c6"].tolist())
+    zdjk_map = eng.load_zdjk_pit(sig_date, buy_date)
+    reg_map = eng.load_reg_pit(sig_date)
+    abn_map = eng.compute_abn_spaces_batch(target_set, sig_date) if target_set else {}
+    ice_info = eng.compute_mkt_ice_3d_max(sig_date)
+    sw2_info = eng.compute_sw2_max_streak(sig_date)
     l4_target_set = {
         str(r.c6) for r in cand_df.itertuples(index=False)
         if bool(r.is_zt) and int(r.streak or 0) == 1 and not bool(r.is_yizi)
@@ -729,6 +773,12 @@ def _load_ranglu_context(
         "zsxq_overlay_map": zsxq_overlay_map,
         "l2_seesaw_lead": _load_l2_seesaw_lead_ctx(sig_date),
         "l2_att_map": _load_l2_c2_att_map(sig_date, cand_df),
+        "four_indices": four_indices,
+        "zdjk_map": zdjk_map,
+        "reg_map": reg_map,
+        "abn_map": abn_map,
+        "ice_info": ice_info,
+        "sw2_info": sw2_info,
     }
 
 
@@ -767,6 +817,60 @@ def _calc_p1_short_delta(plate: str, ctx: dict[str, Any], w_p1_short: float) -> 
     return w_p1_short * (0.65 * s_relay + 0.35 * s_flow)
 
 
+def _append_s44_gates(
+    vetos: list[str],
+    c6: str,
+    r: Any,
+    ctx: dict[str, Any],
+    *,
+    allow_tox: bool,
+    apply_ice_veto: bool,
+    apply_sw2_veto: bool,
+) -> dict[str, Any]:
+    """Apply S4.4 PIT A1..A4 + optional U2(L4 ice) + U4b(L1/L4 sw2) vetoes and return S4.4 fields."""
+    zdjk_map = ctx.get("zdjk_map") or {}
+    reg_map = ctx.get("reg_map") or {}
+    abn_map = ctx.get("abn_map") or {}
+    ice_info = ctx.get("ice_info") or {}
+    sw2_info = ctx.get("sw2_info") or {}
+
+    if c6 in zdjk_map:
+        z = zdjk_map[c6]
+        vetos.append(f"A1_zdjk({z['start_date']}..{z['end_date']})")
+    reg_c = reg_map.get(c6) or {}
+    reg_let = int(reg_c.get("reg_letter_10d", int(r.reg_letter_10d or 0)))
+    if reg_let > 0:
+        vetos.append(f"A2_reg_letter_10d={reg_let}")
+    if bool(r.halt_10d) or int(reg_c.get("halt_10d", 0)) > 0:
+        vetos.append("停牌核查10日")
+    if allow_tox and bool(r.tox_90d):
+        vetos.append("毒丸90日")
+
+    abn = abn_map.get(c6) or {}
+    if abn.get("veto_a3"):
+        vetos.append(f"A3_space10={abn['space_10d100']:.2f}%<=0")
+    if abn.get("veto_a4"):
+        vetos.append(f"A4_space30={abn['space_30d200']:.2f}%<=15")
+    if apply_ice_veto and ice_info.get("veto_l4_ice3"):
+        vetos.append(f"U2_VetoL4_Ice={ice_info['mkt_ice_3d_max']}>=3")
+
+    sw2_nm = str((sw2_info.get("stock_sw2") or {}).get(c6, ""))
+    sw2_mx = int((sw2_info.get("stock_sw2_max_stk") or {}).get(c6, 0))
+    if apply_sw2_veto and sw2_mx >= 4:
+        vetos.append(f"U4b_sw2_max_stk={sw2_mx}>=4({sw2_nm})")
+
+    return {
+        "sw2": sw2_nm,
+        "sw2_max_stk": sw2_mx,
+        "zdjk_active": c6 in zdjk_map,
+        "reg_letter_10d": reg_let,
+        "space_10d100": abn.get("space_10d100"),
+        "space_30d200": abn.get("space_30d200"),
+        "min_abn_space": abn.get("min_abn_space"),
+        "px_93_limit": abn.get("px_93_limit"),
+    }
+
+
 def score_l4_v11(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> dict[str, Any]:
     """Independent scorer #1: s_20cm_l4_v11 (20cm深水V1.1)."""
     p = {**PARAMS_L4_V11, **(params or {})}
@@ -786,8 +890,7 @@ def score_l4_v11(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> d
             vetos.append("昨成交额<1亿")
         if int(r.listed_days or 0) <= p["min_listed_days"]:
             vetos.append("上市<=10日")
-        if bool(r.halt_10d) or bool(r.reg_letter_10d) or bool(r.zdjk_active) or bool(r.tox_90d):
-            vetos.append("监管/重点监控/毒丸")
+        s44_f = _append_s44_gates(vetos, c6, r, ctx, allow_tox=True, apply_ice_veto=True, apply_sw2_veto=True)
         if ctx["halt_ge16"]:
             vetos.append(f"昨20cm涨停{ctx['prev_mkt20_zt']}>=16熔断")
         if ctx["premarket"]:
@@ -846,7 +949,7 @@ def score_l4_v11(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> d
             "b1_250": b1_250, "b1_penalty": round(b1_pen, 4),
             "b2_veto": b2_veto, "b2_trad": b2_trad, "b2_biosm": b2_biosm, "fund_cnt_full": int(full_fc), "overseas_down_veto": ov_down_veto,
             "tie_amt_bps": tie_bps, "gates_ok": len(vetos) == 0, "passed": passed,
-            "veto_reasons": vetos, **qf, "exit_spec": EXIT_SPEC_L4_V11,
+            "veto_reasons": vetos, **s44_f, **qf, "exit_spec": EXIT_SPEC_L4_V11,
         })
     cands.sort(key=lambda x: (-int(x["passed"]), -x["score_uni"], -x["tie_amt_bps"]))
     passed_l = [x for x in cands if x["passed"]]
@@ -880,8 +983,7 @@ def score_l2_inst(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> 
         vetos: list[str] = []
         if int(r.listed_days or 0) <= p["min_listed_days"]:
             vetos.append("上市<=20日")
-        if bool(r.halt_10d) or bool(r.reg_letter_10d) or bool(r.zdjk_active):
-            vetos.append("监管/重点监控")
+        s44_f = _append_s44_gates(vetos, c6, r, ctx, allow_tox=False, apply_ice_veto=False, apply_sw2_veto=False)
         if ctx["premarket"]:
             vetos.append("盘前模式待09:25竞价")
         elif not qf["has_live"]:
@@ -903,8 +1005,8 @@ def score_l2_inst(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> 
         amt_rk = int(ctx["plate_rk_map"].get((plate, c6), 99))
         zr60 = float(ctx["stk_sol60"].get(c6, 0.0))
 
-        # _buwen_scorer Logics A + B + C + D
-        sc_a = -p["w_us_bear"] * bear_sev
+        # _buwen_scorer Logics A + B + C + D (U4c: w_us_bear=0.0, L2 A_bear deleted)
+        sc_a = 0.0 if float(p["w_us_bear"]) == 0.0 else -float(p["w_us_bear"]) * bear_sev
         k_mon = float(tm.get("kpl_ind_money_confirm_5d") or 0.0)
         k_spb = bool(tm.get("kpl_spiral_break_flag") or False)
         k_msg = float(tm.get("kpl_msg_20d_sum") or 0.0)
@@ -972,7 +1074,7 @@ def score_l2_inst(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> 
             "l2_sw2_leaders": int(sec_lead_cnt),
             "fund_same_chg": round(f_same, 1), "hn_chg_pct": round(hn_chg, 2), "brok_orgs90": brok_o90, "c2_yield_pen": c2_yield_pen,
             "tie_amt_bps": tie_bps, "gates_ok": len(vetos) == 0, "passed": passed,
-            "veto_reasons": vetos, **qf, "exit_spec": EXIT_SPEC_L2_INST,
+            "veto_reasons": vetos, **s44_f, **qf, "exit_spec": EXIT_SPEC_L2_INST,
         })
     cands.sort(key=lambda x: (-int(x["passed"]), -(x["score_uni"] + x["l2_tiebreak_bonus"]), -x["tie_amt_bps"]))
     passed_l = [x for x in cands if x["passed"]]
@@ -1011,8 +1113,7 @@ def score_l1_lowopen(ctx: dict[str, Any], params: dict[str, Any] | None = None) 
             vetos.append("昨成交额<1亿")
         if int(r.listed_days or 0) <= p["min_listed_days"]:
             vetos.append("上市<=10日")
-        if bool(r.halt_10d) or bool(r.reg_letter_10d) or bool(r.zdjk_active) or bool(r.tox_90d):
-            vetos.append("监管/重点监控/毒丸")
+        s44_f = _append_s44_gates(vetos, c6, r, ctx, allow_tox=True, apply_ice_veto=False, apply_sw2_veto=True)
         if ctx["premarket"]:
             vetos.append("盘前模式待09:25竞价")
         elif not qf["has_live"]:
@@ -1072,7 +1173,7 @@ def score_l1_lowopen(ctx: dict[str, Any], params: dict[str, Any] | None = None) 
             "code": c6, "qmt_code": _to_qmt_code(c6), "name": str(r.name or c6),
             "plate": plate, "score_uni": sc_uni, "score_l1": round(score_l1, 2), "overseas_down_veto": ov_down_veto,
             "tie_amt_bps": tie_bps, "gates_ok": len(vetos) == 0, "passed": passed,
-            "veto_reasons": vetos, **qf, "exit_spec": ex_spec,
+            "veto_reasons": vetos, **s44_f, **qf, "exit_spec": ex_spec,
         })
     cands.sort(key=lambda x: (-int(x["passed"]), -x["score_uni"], -x["tie_amt_bps"]))
     passed_l = [x for x in cands if x["passed"]]
@@ -1103,20 +1204,26 @@ def evaluate_20cm_ranglu_today(
     leg_l1 = score_l1_lowopen(ctx)
     excl = exclude_codes or set()
 
+    leg_prio = {"s_20cm_l4_v11": 0, "s_20cm_l2_inst": 1, "s_20cm_l1_lowopen": 2}
     by_code: dict[str, dict[str, Any]] = {}
     for leg in (leg_l4, leg_l2, leg_l1):
-        leg_cands = [x for x in leg["passed"] if x["code"] not in excl]
-        if not leg_cands:
-            continue
-        top_item = leg_cands[0]
-        c6 = top_item["code"]
-        prev = by_code.get(c6)
-        if prev is None or (top_item["score_uni"], top_item["tie_amt_bps"]) > (prev["score_uni"], prev["tie_amt_bps"]):
-            by_code[c6] = top_item
-    all_passed = sorted(by_code.values(), key=lambda x: (-x["score_uni"], -x["tie_amt_bps"]))
+        leg_cands = sorted(
+            (x for x in leg["passed"] if x["code"] not in excl),
+            key=lambda x: (-x["score_uni"], -x["tie_amt_bps"]),
+        )
+        for item in leg_cands:
+            c6 = item["code"]
+            if c6 not in by_code:
+                by_code[c6] = item
+    all_passed = sorted(
+        by_code.values(),
+        key=lambda x: (leg_prio.get(x["strategy_id"], 9), -x["score_uni"], -x["tie_amt_bps"]),
+    )
     pick = all_passed[0] if all_passed else None
+    ice_info = ctx.get("ice_info") or {}
+    sw2_info = ctx.get("sw2_info") or {}
     return {
-        "schema": "s41_20cm_ranglu_v1",
+        "schema": "s44_20cm_ranglu_v1",
         "ok": True,
         "sig_date": ctx["sig_date"],
         "buy_date": ctx["buy_date"],
@@ -1125,6 +1232,12 @@ def evaluate_20cm_ranglu_today(
         "prev_mkt20_zt": int(ctx["prev_mkt20_zt"]),
         "prev_mkt10_zt": int(ctx["prev_mkt10_zt"]),
         "mkt20_yz0925": int(ctx["mkt20_yz0925"]),
+        "macro_gates": {
+            "mkt_ice_3d_max": ice_info.get("mkt_ice_3d_max"),
+            "veto_l4_ice3": bool(ice_info.get("veto_l4_ice3")),
+            "blocked_sw2_ge4": sw2_info.get("blocked_sw2_ge4") or {},
+            "zdjk_cnt": len(ctx.get("zdjk_map") or {}),
+        },
         "legs": {
             "s_20cm_l4_v11": leg_l4,
             "s_20cm_l2_inst": leg_l2,
@@ -1138,7 +1251,7 @@ def evaluate_20cm_ranglu_today(
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="S4.1 20cm让路三独立早盘子策略实盘扫描")
+    ap = argparse.ArgumentParser(description="S4.4 20cm让路三独立早盘子策略实盘扫描")
     ap.add_argument("--dry-run", action="store_true", help="输出完整 JSON 演练结果")
     ap.add_argument("--premarket", action="store_true", help="盘前推演模式")
     ap.add_argument("--asof", type=str, default="", help="指定信号基准日 YYYY-MM-DD")
@@ -1155,9 +1268,21 @@ def main() -> int:
     if args.json or args.dry_run:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:
-        print(f"[20cm让路 S4.2] sig={res.get('sig_date')} -> buy={res.get('buy_date')} | elapsed={res.get('elapsed_sec')}s | triggered={res.get('triggered')}")
+        mg = res.get("macro_gates") or {}
+        print(
+            f"[20cm让路 S4.4] sig={res.get('sig_date')} -> buy={res.get('buy_date')} | "
+            f"ice3d={mg.get('mkt_ice_3d_max')}(vetoL4={mg.get('veto_l4_ice3')}) | "
+            f"elapsed={res.get('elapsed_sec')}s | triggered={res.get('triggered')}"
+        )
         for sid, lg in (res.get("legs") or {}).items():
             print(f"  - {sid} ({lg['name']}): cands={lg['n_cands']}, passed={lg['n_passed']}")
+            for c in lg.get("candidates") or []:
+                tag = "PASS" if c.get("passed") else "VETO"
+                vr = ",".join(c.get("veto_reasons") or []) or (f"score<{70.0}" if not c.get("passed") else "OK")
+                print(f"      [{tag}] {c['code']} {c['name']} | score={c['score_uni']:.2f} | sw2={c.get('sw2','')}({c.get('sw2_max_stk',0)}B) | abn={c.get('min_abn_space')} | {vr}")
+        if res.get("pick"):
+            pk = res["pick"]
+            print(f"  => PICK (P421 L4>L2>L1): {pk['strategy_id']} {pk['code']} {pk['name']} score={pk['score_uni']:.2f}")
     return 0
 
 

@@ -2093,14 +2093,14 @@
       "company_name": "Nvidia",
       "sector": "GPU",
       "f9_tier": "T2",
-      "verdict": "HOLD_LIVE_22P6_WAIT_1209_10Q_1H_TRIAGE",
+      "verdict": "HOLD_POST_1209_10Q_SCENARIO_A2_NO_CHASE",
       "status": "ACTIVE_CORE",
       "g_tier": "G4",
       "g_pct": 18.0,
       "g_basis": "正常化EPS中枢（2年FCF CAGR达56.6%）",
       "currency": "USD",
       "ref_price": 165.05,
-      "bear_40_floor_px": 79.48,
+      "bear_40_floor_px": 85.51,
       "bear_downside_pct": -39.27,
       "pass_40_gate": true,
       "supply_bottleneck_summary": "CUDA软件与NVLink机柜全栈生态加TSMC先进封装锁客构成绝对供给主柱，现价安全通过四成门。",
@@ -2115,22 +2115,46 @@
         "Form 12b25宽限期12月9日财报披露、Megaspeed合规及DOJ与SEC调查尚待结案"
       ],
       "falsification_triggers": [
-        "2026年12月9日Form 10Q出现重述、PwC审计意见恶化或Megaspeed大额合规拨备",
-        "4Q26E或1Q27E毛利率跌破70.5%或DSO恶化至68天以上",
-        "Neocloud客户违约触发超50亿美元担保赔付"
+        "DOJ/商务部对台湾出货或Megaspeed开出超50亿美元实质罚单或施加核心产品出货限制",
+        "4Q FY27或1Q FY28毛利率跌破70.5%或DSO恶化至68天以上",
+        "Neocloud/SB Energy信用担保触发超50亿美元实际现金赔付或被迫暂停股票回购"
       ],
       "feishu_url": "https://my.feishu.cn/wiki/HEnawfLtIiYLoOkx5Fgchbgan4e",
       "model_path": "semi-hw-research/GPU/NVDA/NVDA_model_claude.xlsx",
       "critic_verdict": "PASS",
       "sector_dir": "semi-hw-research",
       "updated_at": "2026-12-08",
-      "market_trading_variables_and_event_risks": "12/09 10-Q补交(ICFR重大缺陷/PwC是否留任/Megaspeed台湾合规调查)为主导事件；BI砍Neocloud 27-30年CapEx 40%与OpenAI Q4收入低于目标20%推高表外担保坏账至$18B-$28B；情景C(重述或PwC辞任或赔付>$5B)底价塌至$65.55(-49.91%入T4须1小时清仓)，交表前严禁翻三倍加仓。",
+      "market_trading_variables_and_event_risks": "12/09 10-Q已按期交出且零重述、PwC留任、DSO 63.65天、毛利率74.8%、白宫背书复职，情景C崩塌警报已解除；当前遗留交易变量为台湾单客户受控品出口潜在重大罚款(暂无法估算)、SEC/DOJ/商务部多部门调查进展、以及32.37B长期债务与44.22B高波动权益证券结构下的Neocloud信用担保($118B)履约。",
       "live_position_snapshot_20261208": {
         "shares": 16873,
         "avg_cost": 151.29,
         "close_1208": 129.86,
         "weight_pct": 21.8,
         "exposure_usd_m": 2.191
+      },
+      "bear_40_stress_floor_px": 80.5,
+      "q3_fy27_10q_verified_20261209": {
+        "accession": "0001045810-26-000101",
+        "filed_date": "2026-12-09",
+        "scenario_verdict": "Scenario A2 (Pass 40% gate; Scenario C eliminated; ongoing Taiwan/DOJ/SEC/Commerce tail watch)",
+        "restatement": false,
+        "pwc_status": "INTACT_NO_RESIGNATION",
+        "revenue_q3_m": 115844,
+        "gross_margin_pct": 74.8,
+        "operating_income_m": 77520,
+        "net_income_m": 65287,
+        "ar_net_m": 81033,
+        "dso_days": 63.65,
+        "cash_and_debt_sec_m": 53512,
+        "marketable_equity_sec_m": 44219,
+        "total_debt_m": 32371,
+        "buybacks_q3_m": 22212,
+        "buyback_auth_rem_b": 227.3,
+        "off_bs_commitments_b": 518.0,
+        "max_guarantees_b": 118.0,
+        "guarantee_payouts_to_date": 0,
+        "taiwan_export_disclosure": "Potential fines and penalties reasonably possible and could be material; cannot estimate range yet; SEC/DOJ/Commerce/state probes ongoing",
+        "white_house_assurance": true
       }
     },
     "POWL": {
@@ -2880,9 +2904,9 @@
   "portfolio_sync_as_of": "2026-12-08T14:21+08:00",
   "portfolio_sync_note": "10 positions, 1.942x leverage; NVDA 22.6% (16,873 sh, ~$2.252M); IAG 34.8%; TSM 5.7%; RGLD 5.3%; AAPL & LNG exited",
   "overnight_market_sync": {
-    "as_of_cst": "2026-12-09T09:00+08:00",
-    "us_close_date": "2026-12-08",
-    "nvda_10q_status": "UNFILED_AS_OF_20261209_0900_CST_DEADLINE_TONIGHT_US_CLOSE",
+    "as_of_cst": "2026-12-10T08:10+08:00",
+    "us_close_date": "2026-12-09",
+    "nvda_10q_status": "FILED_ON_TIME_20261209_SCENARIO_A2_PASS",
     "prices_20261208": {
       "NVDA": 129.86,
       "TSM": 337.56,
@@ -2904,6 +2928,21 @@
       "CRDO": 90.94,
       "DUOL": 165.65,
       "LNG": 325.79
+    },
+    "prices_20261209": {
+      "NVDA": 132.89,
+      "NVDA_AH": 136.41,
+      "TSM": 341.21,
+      "LRCX": 191.69,
+      "NTRA": 298.2,
+      "IAG": 18.73,
+      "NET": 349.88,
+      "LLY": 1407.27,
+      "MSFT": 457.85,
+      "SPCX": 138.05,
+      "RGLD": 271.27,
+      "AVGO": 316.41,
+      "MU": 739.09
     }
   }
 }

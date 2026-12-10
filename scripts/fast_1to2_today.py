@@ -55,6 +55,11 @@ import numpy as np
 import pandas as pd
 import pyarrow.dataset as ds
 
+_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+import s44_rules_engine as _s44_eng
+
 os.environ["NO_PROXY"] = "*"
 os.environ["no_proxy"] = "*"
 
@@ -868,14 +873,10 @@ def _build_fb20_cln_pool(latest_dt: str, next_dt: str, patched_today: bool, ths_
             if REG_20_PAT.search(t_s) and not REG_20_EXC.search(t_s):
                 reg_m[r_rt.c6].append(ts_s)
 
-    for zf in _glob.glob(f"{SIM_DIR}/data/kpl/zdjk/*.json"):
-        try:
-            for it in json.load(open(zf, encoding="utf-8")).get("List", []):
-                c6, d_z = str(it[0]).zfill(6), str(it[2])[:10]
-                if c6 in all20_set and d_z < next_dt:
-                    reg_m[c6].append(f"{d_z} 08:00:00")
-        except Exception:
-            pass
+    for c6_z, z_info in _s44_eng.load_zdjk_pit(latest_dt, next_dt).items():
+        if c6_z in all20_set:
+            d_z = max(d10_lo[:10], str(z_info.get("start_date") or latest_dt)[:10])
+            reg_m[c6_z].append(f"{d_z} 08:00:00")
 
     st_p = f"{SIM_DIR}/data/st_universe.json"
     st_set20 = {str(x)[:6].zfill(6) for x in json.load(open(st_p, encoding="utf-8")).get("codes", [])} if os.path.exists(st_p) else set()
@@ -1285,6 +1286,24 @@ def build_cache(verbose: bool = True) -> dict:
     if seal_r >= 0.80:
         sc_climax_pen -= 10.0
 
+    # S4.4 U1 (A1..A4): zdjk_active / reg_letter_10d>0 / space_10d100<=0% / space_30d200<=15%
+    _sfc_cal_12 = _s44_eng.get_sfc_calendar()
+    _sfc_use_12 = latest_dt if latest_dt in _sfc_cal_12 else max((d for d in _sfc_cal_12 if d <= latest_dt), default=_sfc_cal_12[-1])
+    if _sfc_use_12 != latest_dt:
+        sys.stderr.write(f"[WARN] SFC_PQ 最新日期={_sfc_cal_12[-1]} < D1={latest_dt}，S4.4监管与异动空间回退到 {_sfc_use_12}\n")
+    zdjk_pit_12 = _s44_eng.load_zdjk_pit(latest_dt, next_dt)
+    reg_pit_12 = _s44_eng.load_reg_pit(_sfc_use_12)
+    abn_pit_12 = {}
+    if c6_tuple:
+        try:
+            abn_pit_12 = _s44_eng.compute_abn_spaces_batch(list(c6_tuple), _sfc_use_12)
+        except Exception:
+            for _cc12 in c6_tuple:
+                try:
+                    abn_pit_12[_cc12] = _s44_eng.compute_abn_spaces_with_reset(_cc12, _sfc_use_12)
+                except Exception:
+                    pass
+
     # 候选股遍历打分
     print(f">>> [4/4] 逐股严格按 V20 对齐计算先验题材分(含纯外行扣20分)、筹码底分、雪球/龙虎榜/封成比与三层净化门...")
     candidates = []
@@ -1349,8 +1368,8 @@ def build_cache(verbose: bool = True) -> dict:
 
         is_granularity = is_pioneer_word or has_new_term or own_new or (sub_cluster_cnt >= 2)
         bonus_spear = (15.0 if is_granularity else 0.0) + (10.0 if s_elo >= 105.0 else (-10.0 if s_elo <= 95.0 else 0.0))
-        # V17 剪除规则 1: f3_bonus 去掉 notice_hard 二次 +8.0 分 (仅保留 s_prior_dual 里的 +18 分与 notice_bad -35.0 分)
-        f3_bonus = -35.0 if notice_bad else 0.0
+        # S4.4 Wave 2A 清理: 移除 0 贡献死项 f_sp_nbad (-35 if notice_bad, notice_bad已由pass_ac/gate_ok硬剔除)
+        f3_bonus = 0.0
         wk_add = 10.0 if is_monday else 0.0
 
         # V16 名字与主业调性只做减法：硬科技题材无并购纯外行扣 20 分，好名字零虚加分
@@ -1400,12 +1419,12 @@ def build_cache(verbose: bool = True) -> dict:
             + sc_mkt_seal + sc_mkt_dt + sc_mkt_zt
         ) if clean_brk60 else s_q_base_orig
 
-        # S5 首板早盘1次开板硬换手加5分 + S6 盘前8日机构调研加5分 + V19 封成比
+        # S5 首板早盘1次开板硬换手加5分 + V19 封成比 (S4.4 Wave 2A 清理: 移除 0 贡献死项 f_bon_tp_ir +5)
         fst_t, ob_cnt, d1_seal_amt = tape_map.get(c6, ("99:99:99", 0, None))
         d1_seal_amt_ratio = round(float(d1_seal_amt) / amt, 6) if (d1_seal_amt is not None and d1_seal_amt > 0 and amt > 0) else None
         is_ht = (ob_cnt == 1) and (fst_t <= "10:30:00") and (d1_tightness >= 38.0)
         has_ir = c6 in ir_set
-        s_q_base = s_q_base_dual + (5.0 if is_ht else 0.0) + (5.0 if has_ir else 0.0)
+        s_q_base = s_q_base_dual + (5.0 if is_ht else 0.0)
 
         xq_cnt_pre = int(len(xq_pids.get(c6, set())))
         lh_cnt_d1, surf_yz_d1 = lhb_map.get(c6, (0, 0))
@@ -1417,11 +1436,20 @@ def build_cache(verbose: bool = True) -> dict:
         pass_ac = (p_sz <= 35) and (not notice_bad)
         p_tight = d1_tightness >= 37.0
 
+        zdjk_active_12 = bool(c6 in zdjk_pit_12)
+        reg_letter_10d_12 = int((reg_pit_12.get(c6) or {}).get("reg_letter_10d", 0) or 0)
+        abn_r12 = abn_pit_12.get(c6, {})
+        sp10_12 = float(abn_r12.get("space_10d100", 100.0)) if abn_r12 else 100.0
+        sp30_12 = float(abn_r12.get("space_30d200", 200.0)) if abn_r12 else 200.0
+        px93_12 = abn_r12.get("px_93_limit") if abn_r12 else None
+        veto_a1_a4_12 = bool(zdjk_active_12 or (reg_letter_10d_12 > 0) or (sp10_12 <= 0.0) or (sp30_12 <= 15.0))
+
         gate_ok = bool(
             (not is_st)
             and (not bool(r["is_yizi"]))
             and (not is_earn)
             and (not notice_bad)
+            and (not veto_a1_a4_12)
             and (18.0 <= mcap <= 220.0)
             and (to <= 20.0)
             and (not (zt_pre20 >= 4 and pos20 > 0.38))
@@ -1504,6 +1532,12 @@ def build_cache(verbose: bool = True) -> dict:
             "static_tot": round(static_tot, 1),
             "need_auc": need_auc,
             "gate_ok": gate_ok,
+            "zdjk_active": zdjk_active_12,
+            "reg_letter_10d": reg_letter_10d_12,
+            "space_10d100": round(sp10_12, 2),
+            "space_30d200": round(sp30_12, 2),
+            "px_93_limit": px93_12,
+            "veto_a1_a4": veto_a1_a4_12,
         })
 
     # 计算动态题材日排名 rk_theme 与题材中位数 p_theme_med (用于拦截第4名及以后冷门题材篡位)
@@ -1650,6 +1684,58 @@ def _auc_requirement_desc(need_auc: int) -> str:
     return f"竞价需>={need_auc}分(>满分97)：静态底分不足，除非板块其他票极端低开否则难达标"
 
 
+def _check_cache_freshness_1to2(cache_obj: dict) -> str | None:
+    d1_dt = str(cache_obj.get("d1_date") or "")[:10]
+    try:
+        sfc_latest = _s44_eng.get_sfc_calendar()[-1]
+    except Exception:
+        sfc_latest = ""
+    if sfc_latest and d1_dt and d1_dt < sfc_latest:
+        msg = f"[WARN] 1to2 缓存基准日 d1_date={d1_dt} 滞后于 SFC_PQ 最新收盘日 {sfc_latest}，请先重跑 --build-cache"
+        sys.stderr.write(msg + "\n")
+        return msg
+    return None
+
+
+def _attach_a1_a4_1to2_if_missing(cands: list[dict], d1_dt: str, next_dt: str) -> None:
+    if not cands or not d1_dt or not any("veto_a1_a4" not in c for c in cands):
+        return
+    try:
+        cal = _s44_eng.get_sfc_calendar()
+        sfc_u = d1_dt if d1_dt in cal else max((d for d in cal if d <= d1_dt), default=cal[-1])
+        bd = next_dt or d1_dt
+        zm = _s44_eng.load_zdjk_pit(d1_dt, bd)
+        rm = _s44_eng.load_reg_pit(sfc_u)
+        am = {}
+        try:
+            am = _s44_eng.compute_abn_spaces_batch([c["c6"] for c in cands if c.get("c6")], sfc_u)
+        except Exception:
+            for c in cands:
+                c6_k = str(c.get("c6") or "").zfill(6)
+                if c6_k:
+                    try:
+                        am[c6_k] = _s44_eng.compute_abn_spaces_with_reset(c6_k, sfc_u)
+                    except Exception:
+                        pass
+        for c in cands:
+            c6_k = str(c.get("c6") or "").zfill(6)
+            za = bool(c6_k in zm)
+            rl = int((rm.get(c6_k) or {}).get("reg_letter_10d", 0) or 0)
+            ar = am.get(c6_k, {})
+            sp10 = float(ar.get("space_10d100", 100.0)) if ar else 100.0
+            sp30 = float(ar.get("space_30d200", 200.0)) if ar else 200.0
+            va = bool(za or (rl > 0) or (sp10 <= 0.0) or (sp30 <= 15.0))
+            c.setdefault("zdjk_active", za)
+            c.setdefault("reg_letter_10d", rl)
+            c.setdefault("space_10d100", round(sp10, 2))
+            c.setdefault("space_30d200", round(sp30, 2))
+            c.setdefault("veto_a1_a4", va)
+            if va:
+                c["gate_ok"] = False
+    except Exception as e:
+        sys.stderr.write(f"[WARN] 1to2 A1..A4 补充核验异常: {e}\n")
+
+
 def print_premarket(cache_obj: dict = None):
     t0 = time.time()
     if cache_obj is None:
@@ -1657,6 +1743,7 @@ def print_premarket(cache_obj: dict = None):
             print("未找到盘后预缓存，请先运行 --build-cache")
             return
         cache_obj = json.load(open(CACHE_PATH, encoding="utf-8"))
+    stale_warn = _check_cache_freshness_1to2(cache_obj)
 
     d1_date = cache_obj.get("d1_date", "")
     next_dt = cache_obj.get("next_dt", "")
@@ -1666,6 +1753,7 @@ def print_premarket(cache_obj: dict = None):
     mkt = cache_obj.get("mkt_sentiment", {})
     themes = cache_obj.get("theme_board", [])
     cands = cache_obj.get("candidates", [])
+    _attach_a1_a4_1to2_if_missing(cands, str(d1_date)[:10], str(next_dt)[:10])
 
     d1_seal_rate = float(mkt.get("d1_1to2_seal_rate", 0.55))
     promo_ma5 = float(mkt.get("d1_1to2_promo_ma5", 0.20))
@@ -1682,6 +1770,8 @@ def print_premarket(cache_obj: dict = None):
     fb20_blk = bool(cache_obj.get("fb20_cln_blocked_by_16", mkt20_cnt >= 16))
     fb20_note = f"昨日20cm涨停={mkt20_cnt}家" + ("(>=16不触发V20扣分)" if fb20_blk else f"(<16 | 清洁20cm首板池={len(fb20_pool)}只，若明早<= -3%>=2家则全池-25分)")
     print(f"=== 一进二生产主策略 V20 跨板协同版盘前预评分 (基准首板日: {d1_date} | 下一交易日: {next_dt} | 生成: {gen_at}) ===")
+    if stale_warn:
+        print(f"🚨 {stale_warn}")
     print(
         f"市场情绪底分项: D1涨停={mkt.get('d1_zt_cnt')}家{climax_str} | D1跌停={mkt.get('d1_dt_cnt')}家 | "
         f"D1一进二封板率={d1_seal_rate*100:.1f}% | 近5日自然晋级率MA5={promo_ma5*100:.1f}% | 生效总分门槛={tot_thr:.1f}分 {gate_note}\n"
@@ -1715,7 +1805,7 @@ def print_premarket(cache_obj: dict = None):
             f"首板家数={t['sz']:2d} (一字={t['n_yizi']}) | 龙头={','.join(t.get('stocks', [])[:3])}{tag_str}"
         )
 
-    valid_cands = [c for c in cands if c.get("purifier_ok") and c.get("s_prior_wk", 0) >= (38.0 if is_monday else 45.0)]
+    valid_cands = [c for c in cands if c.get("purifier_ok") and (not c.get("veto_a1_a4", False)) and c.get("s_prior_wk", 0) >= (38.0 if is_monday else 45.0)]
     valid_cands.sort(key=lambda x: x["static_tot"], reverse=True)
     print(
         f"\n【二、过硬门槛且题材纯洁候选股盘前预评分排行（共 {len(valid_cands)} 只，当前生效门槛: {tot_thr:.1f} 分）】"
@@ -1819,10 +1909,14 @@ def check_live(mock_open: str = ""):
         print("未找到盘后预缓存，请先运行 --build-cache")
         return
     cache_obj = json.load(open(CACHE_PATH, encoding="utf-8"))
+    stale_warn = _check_cache_freshness_1to2(cache_obj)
+    if stale_warn:
+        print(f"🚨 {stale_warn}")
     cands = cache_obj.get("candidates", [])
     if not cands:
         print("今日无符合条件的一进二候选。")
         return
+    _attach_a1_a4_1to2_if_missing(cands, str(cache_obj.get("d1_date") or "")[:10], str(cache_obj.get("next_dt") or "")[:10])
 
     mock_map = {}
     if mock_open:
@@ -2015,11 +2109,10 @@ def check_live(mock_open: str = ""):
         else:
             weak_pen = np.where(df["o_pct"] < 0.031, -15.0, 0.0)
 
-    # 汇流：yizi_gran 50% 进先验 / 50% 进量化，name_pen 扣进先验 (V17 剪除规则 1: 去掉 notice_hard 二次 +8.0 分)
+    # 汇流：yizi_gran 50% 进先验 / 50% 进量化，name_pen 扣进先验 (S4.4 Wave 2A 清理: 移除0贡献死项 notice_bad -35)
     df["s_prior_wk"] = df["s_prior_dual"] + df.apply(
         lambda r: (15.0 if (r["is_pioneer_word"] or r["has_new_term"] or r["own_new"] or r["sub_cluster_cnt"] >= 2) else 0.0)
-        + (10.0 if r["s_elo"] >= 105.0 else (-10.0 if r["s_elo"] <= 95.0 else 0.0))
-        + (-35.0 if r["notice_bad"] else 0.0), axis=1
+        + (10.0 if r["s_elo"] >= 105.0 else (-10.0 if r["s_elo"] <= 95.0 else 0.0)), axis=1
     ) + wk_add + df["name_pen"] + yizi_gran * 0.5
 
     df["s_quant"] = df["s_q_base"] + auc_bonus + weak_pen + yizi_gran * 0.5
@@ -2047,7 +2140,8 @@ def check_live(mock_open: str = ""):
 
     pass_l3 = (p_cnt <= 1) | ((peers_avg >= -0.010) & ((p_avg >= -0.005) | (hi_cnt >= 2)))
     pass_nd = (~((df["p_sz"] >= 2) & (df["true_buy_rk"] >= 3))) & (~((df["plate_d2_yizi_cnt"] >= 1) & (df["d1_tightness"] < 15.0)))
-    common_ok = df["is_buyable_open"] if (not nuclear_halt and not promo_freeze) else pd.Series(False, index=df.index)
+    a14_ok = ~df["veto_a1_a4"].fillna(False).astype(bool) if "veto_a1_a4" in df.columns else pd.Series(True, index=df.index)
+    common_ok = (df["is_buyable_open"] & a14_ok) if (not nuclear_halt and not promo_freeze) else pd.Series(False, index=df.index)
 
     o_ok = df["o_pct"].between(0.020, 0.088) if is_monday else df["o_pct"].between(0.022, 0.078)
     # V17 剪除规则 4: 去掉主通道与周一通道 s_quant >= 150.0 / 145.0 单项限制
@@ -2166,6 +2260,7 @@ def evaluate_1to2_v19_df(cache_obj: dict, quotes_map: dict, mock_map: dict = Non
     mock_map = mock_map or {}
     cands = [dict(x) for x in cache_obj.get("candidates", [])]
     d1_dt_str = cache_obj.get("d1_date", "")
+    _attach_a1_a4_1to2_if_missing(cands, str(d1_dt_str)[:10], str(cache_obj.get("next_dt") or "")[:10])
     is_monday, gap_days = _resolve_monday_and_gap(cache_obj)
 
     mkt = cache_obj.get("mkt_sentiment", {})
@@ -2304,8 +2399,7 @@ def evaluate_1to2_v19_df(cache_obj: dict, quotes_map: dict, mock_map: dict = Non
 
     df["s_prior_wk"] = df["s_prior_dual"] + df.apply(
         lambda r: (15.0 if (r["is_pioneer_word"] or r["has_new_term"] or r["own_new"] or r["sub_cluster_cnt"] >= 2) else 0.0)
-        + (10.0 if r["s_elo"] >= 105.0 else (-10.0 if r["s_elo"] <= 95.0 else 0.0))
-        + (-35.0 if r["notice_bad"] else 0.0), axis=1
+        + (10.0 if r["s_elo"] >= 105.0 else (-10.0 if r["s_elo"] <= 95.0 else 0.0)), axis=1
     ) + wk_add + df["name_pen"] + yizi_gran * 0.5
 
     df["s_quant"] = df["s_q_base"] + auc_bonus + weak_pen + yizi_gran * 0.5
@@ -2329,7 +2423,8 @@ def evaluate_1to2_v19_df(cache_obj: dict, quotes_map: dict, mock_map: dict = Non
 
     pass_l3 = (p_cnt <= 1) | ((peers_avg >= -0.010) & ((p_avg >= -0.005) | (hi_cnt >= 2)))
     pass_nd = (~((df["p_sz"] >= 2) & (df["true_buy_rk"] >= 3))) & (~((df["plate_d2_yizi_cnt"] >= 1) & (df["d1_tightness"] < 15.0)))
-    common_ok = df["is_buyable_open"] if (not nuclear_halt and not promo_freeze) else pd.Series(False, index=df.index)
+    a14_ok = ~df["veto_a1_a4"].fillna(False).astype(bool) if "veto_a1_a4" in df.columns else pd.Series(True, index=df.index)
+    common_ok = (df["is_buyable_open"] & a14_ok) if (not nuclear_halt and not promo_freeze) else pd.Series(False, index=df.index)
 
     o_ok = df["o_pct"].between(0.020, 0.088) if is_monday else df["o_pct"].between(0.022, 0.078)
     m_t1 = common_ok & o_ok & (df["s_prior_wk"] >= 45.0) & (df["tot"] >= tot_thr) & df["purifier_ok"] & pass_l3 & pass_nd

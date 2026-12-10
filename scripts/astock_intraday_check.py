@@ -704,15 +704,18 @@ def calc_window_threshold(
     max_days: int,
     target_dev: float,
     ref_prev_close: float,
+    reset_floor_day: str | None = None,
 ) -> dict:
     """计算连续 1..max_days 个交易日内（含目标日当天）触发 target_dev (1.00 或 2.00) 的最紧价格。
     past_closes 为目标日之前的历史收盘序列（按日期升序，past_closes[-1] 为目标日前一交易日收盘）。
-    若窗口长度 k 天（含目标日），则基准日为 past_closes[-k]！
+    若窗口长度 k 天（含目标日），则基准日为 past_closes[-k]；若历史已触发严重异动则不跨越 reset_floor_day 之前！
     """
     best = None
     limit_k = min(max_days, len(past_closes))
     for k in range(1, limit_k + 1):
         b_day, b_close = past_closes[-k]
+        if reset_floor_day and b_day < reset_floor_day:
+            break
         b_idx = idx_map.get(b_day)
         if not b_idx or b_close <= 0:
             continue
@@ -777,13 +780,23 @@ def analyze_one(
     prev_c = q["prev_close"]
     now_p = q["now"]
 
-    today_10d = calc_window_threshold(past_stk, idx_map, idx_now, 10, 1.00, prev_c)
-    today_30d = calc_window_threshold(past_stk, idx_map, idx_now, 30, 2.00, prev_c)
+    rst10_day = rst30_day = None
+    try:
+        if past_stk and code[:2] in ("60", "00", "30", "68"):
+            import s44_rules_engine as _s44_eng
+            _abn = _s44_eng.compute_abn_spaces_with_reset(code, past_stk[-1][0])
+            rst10_day = _abn.get("last_reset_10d")
+            rst30_day = _abn.get("last_reset_30d")
+    except Exception:
+        pass
+
+    today_10d = calc_window_threshold(past_stk, idx_map, idx_now, 10, 1.00, prev_c, reset_floor_day=rst10_day)
+    today_30d = calc_window_threshold(past_stk, idx_map, idx_now, 30, 2.00, prev_c, reset_floor_day=rst30_day)
 
     past_for_tmr = past_stk + [(live_day_fmt or "TODAY", now_p)]
     idx_map_tmr = dict(idx_map)
     idx_map_tmr[live_day_fmt or "TODAY"] = idx_now
-    tmr_10d = calc_window_threshold(past_for_tmr, idx_map_tmr, idx_now, 10, 1.00, now_p)
+    tmr_10d = calc_window_threshold(past_for_tmr, idx_map_tmr, idx_now, 10, 1.00, now_p, reset_floor_day=rst10_day)
 
     is_20cm = code.startswith(("300", "301", "688", "689"))
     lim_mult = 1.20 if is_20cm else 1.10
