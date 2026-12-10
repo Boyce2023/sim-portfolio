@@ -21,6 +21,8 @@ BULL_RE = re.compile(
     r"(明日观察|明日重点观察|明天看|明日看|重点关注|重点看|关注|观察池|低吸|D\s*吸|打板|接力|反包|博弈|看好|主攻|"
     r"加仓|进场|建仓|上车|持有|持股|锁仓|拿先手|格局|继续看|看修复|看晋级|看回流|机会|标的|补涨|节点|首选|核心|预案|早盘|思路|备选)"
 )
+SOLD_BLOCK_RE = re.compile(r"(操作回顾|清仓止盈|清仓止损|已清仓|已经清仓|全部清仓|清仓离场|止盈离场|止损离场)")
+BLOCK_SPLIT_RE = re.compile(r"(?=(?:(?:\d+|一|二|三|四|五|六|七|八|九|十)[\.、]\s*|后市研判|明日策略|明日观察|明日重点观察|明日计划|明日预案|早盘思路))")
 
 
 def build_matcher() -> tuple[re.Pattern, dict[str, str], dict[str, str]]:
@@ -87,28 +89,51 @@ def parse_post_signals(post: dict, pat: re.Pattern, nmap: dict[str, str], c2n: d
         is_plan = bool(FWD_HDR_RE.search(title) or FWD_HDR_RE.search(body[int(len(body)*0.3):]))
         post_type = "teaching_or_recap" if is_teach else ("premarket" if is_pre else ("tomorrow_plan" if is_plan else "daily_recap"))
 
-    if len(set(pat.findall(work_txt))) > 25:
+    ocr_txt = str(post.get("ocr_text") or "").strip()
+    cm_parts = []
+    for c in (post.get("author_comments") or []):
+        ct = str(c.get("text") or "").strip()
+        co = str(c.get("ocr_text") or "").strip()
+        if ct or co:
+            cm_parts.append(f"【楼主跟帖 {c.get('pub_dt','')}】{ct} {co}".strip())
+    extra_fwd = "\n".join([x for x in ([f"【主帖附图OCR】{ocr_txt}"] if ocr_txt else []) + cm_parts if x])
+    sold_codes: set[str] = set()
+    kept_blocks: list[str] = []
+    for blk in BLOCK_SPLIT_RE.split(work_txt):
+        if SOLD_BLOCK_RE.search(blk):
+            for nm in pat.findall(blk):
+                sold_codes.add(nmap[nm])
+            continue
+        kept_blocks.append(blk)
+    clean_work = "".join(kept_blocks)
+    if extra_fwd:
+        clean_work = f"{clean_work}\n{extra_fwd}"
+    if len(set(pat.findall(clean_work))) > 30:
         return []
-    sents = re.split(r"[。！？!\n；;]", work_txt)
+    sents = re.split(r"[。！？!\n；;]", clean_work)
     fwd_start = 0 if is_plan and uid in ("11520081", "7826561") else int(len(sents) * 0.55)
     for i, s in enumerate(sents):
-        if i >= len(sents) * 0.30 and FWD_HDR_RE.search(s):
-            fwd_start = i
+        if (i >= len(sents) * 0.30 and FWD_HDR_RE.search(s)) or "【楼主跟帖" in s:
+            fwd_start = min(fwd_start, i) if "【楼主跟帖" in s else i
     picks = {}
     for i, s in enumerate(sents):
         hits = pat.findall(s)
         if not hits:
             continue
         prev_s = sents[i - 1] if i > 0 else ""
-        is_excl = bool(EXCLUDE_RE.search(s)) or (bool(EXCLUDE_RE.search(prev_s)) and not BULL_RE.search(s) and len(s) < 45)
+        is_excl = bool(EXCLUDE_RE.search(s)) or bool(SOLD_BLOCK_RE.search(s)) or (bool(EXCLUDE_RE.search(prev_s)) and not BULL_RE.search(s) and len(s) < 45)
         is_bull = bool(BULL_RE.search(s)) or (i >= fwd_start) or (bool(BULL_RE.search(prev_s)) and len(s) < 90)
         if is_excl or not is_bull:
             continue
+        in_strict_fwd = (i >= fwd_start) and (bool(FWD_HDR_RE.search(s)) or "【楼主跟帖" in s)
         for nm in hits:
             c6 = nmap[nm]
+            if c6 in sold_codes and not in_strict_fwd:
+                continue
             if c6 not in picks:
-                pos = work_txt.find(nm)
-                snip = work_txt[max(0, pos - 200):pos + 200].replace("\n", " ").strip() if pos >= 0 else s[:400]
+                s_pos = clean_work.find(s[:30]) if len(s) >= 8 else -1
+                pos = clean_work.find(nm, max(0, s_pos)) if s_pos >= 0 else clean_work.find(nm)
+                snip = clean_work[max(0, pos - 200):pos + 200].replace("\n", " ").strip() if pos >= 0 else s[:400]
                 picks[c6] = {"cnt": 0, "snip": snip}
             picks[c6]["cnt"] += 1
     buy_d = next_buy_date(pub_dt)

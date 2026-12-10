@@ -340,3 +340,11 @@ portfolio_state.json (持仓真相) > nexus/truth/ (脚本结构化) > memory/ (
 ## sync_margin_pit_incremental.py 与 audit_live_data_interfaces.py 两融增量同步及全量接口静默空值巡检（2026年12月9日上线·S12）
 • **`scripts/sync_margin_pit_incremental.py`**（纯东财 `RPTA_WEB_RZRQ_GGMX` HTTP，零 `yfinance`/零 `akshare`，严格匹配 `data/a_margin_pit_2015_2026.parquet` 11 列 schema 与 `pit_avail_date` 次一交易日口径，原子写盘）：接管原停更于 `2026-11-26` 的全市场两融个股明细库，已接入 `astock3` 工作日 `21:00` 与 `09:00` 双轮统一批次，确保表 1 两融 5 列与表 2 `F_margin_net_2d_chg` 零滞后。
 • **`scripts/audit_live_data_interfaces.py` + `scripts/audit_live_data_specs.py`**（只读全栈接口与列级静默空值审计引擎，输出 `data/live_data_interface_audit.json`，退出码 `0=全绿 / 1=P1提醒 / 2=P0阻断`）：覆盖 S4.4 短线 + L5.0 长线 + 共享表 1/表 2/星球特征库 + 美股行业 ETF（`SMH`/`SOXX`/`QQQ`）+ 关注度 4 表 + 淘股吧全文 + 政策 v2 + SQLite(`?mode=ro`) + QMT 共 41 项数据源、4 张特征表末日列级空值/全零漂移检测，以及 34 个现役 A 股脚本 AST 语法与 D12 禁 `yfinance` 硬核验。已纳入 `astock3` 工作日 `21:00` 与 `09:00` 双轮统一批次末尾自动终审。
+
+
+## 淘股吧 V1 图文 OCR + 免费只看楼主跟帖 + 结构化观点/外号/条件可回测管线（2026年12月10日上线·S12）
+• **采集与 OCR 组件**：`scripts/tgb_headless_helper.py` + `scripts/tgb_media_ocr.py`（主帖懒加载真图 `original`/`data-original` + `data/cold_data/tgb_media/{image_manifest.jsonl,images/YYYY-MM/,ocr_raw/YYYY-MM.jsonl}`，复用 Apple Vision M5 `ocr_vision`；免费同源 `moreReplyMod` + `/a/{pid}/{rid}` `#gioMsg_R_{rid}` 拉取楼主精确到分钟的跟帖与评论图，零积分消耗、无头零打扰、遇验证码退 3）。
+• **V1 可回测三表与抽取器**：`scripts/tgb_alias_llm_resolver.py` + `scripts/backfill_tgb_v1_views.py`（走 `claude-headless` `gemini-4-hydrogen-medium` 禁 low 档，PIT 严格 `<= prev_close_date(pub_dt)` 连板梯队含 SW2/SW3/开盘啦题材；断点缓存 `data/tgb_kol_structured_views_cache.jsonl`）：
+  1. `data/tgb_kol_atomic_fragments.parquet`：不可变原始原子片段（`main_text|main_img_ocr|author_comment|comment_img_ocr`），带精确 `pub_dt`、`session_bucket`、`tradable_at_open`（严格 `<=09:24:00`）、`first_seen_at`。
+  2. `data/tgb_kol_structured_views.parquet`：个股观点（`code6/stock_name/match_source/alias_phrase/stance/is_hindsight_recap/conviction/delta_type/trigger_condition/trigger_polarity/price_level_num/evidence_quote`）。
+  3. `data/tgb_kol_market_theme_views.parquet`：大盘情绪与量能阈值（`regime_call/vol_threshold_t`）、板块主线观点（`theme_views_json`）与未匹配外号（`unresolved_aliases_json`）。

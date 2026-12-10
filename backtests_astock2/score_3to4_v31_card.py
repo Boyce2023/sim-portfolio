@@ -33,14 +33,27 @@ def score_single_3to4_row(r: dict) -> dict:
         veto.append("四板一字不可买")
     if bool(r.get("has_tox_notice", False)) or bool(r.get("has_stock_reg", False)):
         veto.append("真立案减持或个股监管函")
-    if int(r.get("open_board_count", 0)) < 1:
+    if bool(r.get("zdjk_active", False)):
+        veto.append("A1_zdjk重点监控")
+    _reg_l10 = r.get("reg_letter_10d")
+    if _reg_l10 is not None and int(_reg_l10) > 0:
+        veto.append(f"A2_reg_letter_10d={int(_reg_l10)}")
+    _sp10 = r.get("space_10d100")
+    if _sp10 is not None and pd.notna(_sp10) and float(_sp10) <= 0.0:
+        veto.append(f"A3_space10={float(_sp10):.2f}%<=0")
+    _sp30 = r.get("space_30d200")
+    if _sp30 is not None and pd.notna(_sp30) and float(_sp30) <= 15.0:
+        veto.append(f"A4_space30={float(_sp30):.2f}%<=15")
+    _obc = int(r.get("open_board_count", 0))
+    if _obc < 0:
+        veto.append("三板封后炸板次数缺失")
+    elif _obc < 1:
         veto.append("三板未开板死封")
     to = float(r.get("prev_to", 0.0))
     op = float(r.get("open_pct", 0.0))
     if not (0.030 <= op <= 0.092):
         veto.append(f"四板竞价越界({op*100:.1f}%)")
     lock_ok = float(r.get("lock_top10", 0.0)) >= 45.0 or float(r.get("real_free_mcap", 0.0)) >= 45.0
-    to_ok = 8.5 <= to <= 31.0
     top1_ok = bool(r.get("is_top1_3b_open", True))
 
     if veto:
@@ -58,8 +71,6 @@ def score_single_3to4_row(r: dict) -> dict:
         sc -= 12; items.append("非同日可买三板竞价头名扣12")
     if not lock_ok:
         sc -= 10; items.append("锁仓与自由流通盘双低扣10")
-    if not to_ok:
-        sc -= 10; items.append(f"三板换手越界({to:.1f}%)扣10")
 
     fs_raw = str(r.get("first_seal_time", "")).replace(":", "")[:4]
     fs = int(fs_raw) if fs_raw.isdigit() else 9999

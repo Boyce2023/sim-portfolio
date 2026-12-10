@@ -14,7 +14,10 @@ def profile_ready() -> bool:
     return (PROFILE_DIR / "Default/Cookies").exists() or (PROFILE_DIR / "Cookies").exists()
 
 
-def tgb_fetch_headless(roster: list[dict], min_date: str, cached: dict[str, dict]) -> tuple[list[dict], list[str]]:
+from tgb_headless_helper import JS_FETCH_AUTHOR_REPLIES, JS_FETCH_BODIES, JS_FETCH_REPLY_DETAILS, JS_FETCH_TOPICS
+
+
+def tgb_fetch_headless(roster: list[dict], min_date: str, cached: dict[str, dict], fetch_comments: bool = True) -> tuple[list[dict], list[str]]:
     errs = []
     LOCK_FILE.parent.mkdir(parents=True, exist_ok=True)
     with open(LOCK_FILE, "w") as lf:
@@ -22,70 +25,58 @@ def tgb_fetch_headless(roster: list[dict], min_date: str, cached: dict[str, dict
         with sync_playwright() as p:
             ctx = p.chromium.launch_persistent_context(
                 user_data_dir=str(PROFILE_DIR), headless=True, channel="chromium",
-                user_agent=CHROME_UA,
-                args=["--disable-blink-features=AutomationControlled"],
+                user_agent=CHROME_UA, args=["--disable-blink-features=AutomationControlled"],
             )
             try:
                 page = ctx.pages[0] if ctx.pages else ctx.new_page()
                 page.goto("https://www.tgb.cn/blog/7826561", wait_until="domcontentloaded", timeout=25000)
                 items = [[r["uid"], r["kol"], r["tier"]] for r in roster]
-                posts = page.evaluate("""async ([items, minDate]) => {
-                  const out = []; let idx = 0;
-                  async function w() {
-                    while (idx < items.length) {
-                      const [uid, kol, tier] = items[idx++];
-                      try {
-                        const h = await fetch('https://www.tgb.cn/user/blog/moreTopic?userID=' + uid + '&pageNo=1', {credentials:'include'}).then(r=>r.text());
-                        const doc = new DOMParser().parseFromString(h, 'text/html');
-                        for (const a of doc.querySelectorAll('a[href*="/a/"]')) {
-                          const m = (a.getAttribute('href')||'').match(/\\/a\\/([A-Za-z0-9]+)/);
-                          const tr = a.closest('tr');
-                          if (!m || !tr) continue;
-                          const tds = Array.from(tr.querySelectorAll('td')).map(t=>t.innerText.trim());
-                          const d = tds.slice().reverse().find(x=>/^202[0-9]-[0-9]{2}-[0-9]{2}/.test(x)) || '';
-                          if (d && d.slice(0,10) >= minDate) out.push({uid, kol, tier, pid: m[1], title: a.innerText.trim(), pub_date: d.slice(0,10)});
-                        }
-                      } catch (e) {}
-                    }
-                  }
-                  await Promise.all(Array.from({length: 6}, () => w()));
-                  return out;
-                }""", [items, min_date])
+                posts = page.evaluate(JS_FETCH_TOPICS, [items, min_date])
                 uniq = {x["pid"]: x for x in posts}
-                todo = [x for pid, x in uniq.items() if pid not in cached or len(cached[pid].get("btxt", "")) <= 260]
+                todo = [x for pid, x in uniq.items() if pid not in cached or len(cached[pid].get("btxt", "")) <= 260 or "image_urls" not in cached[pid]]
                 captcha_hit = False
                 if todo:
-                    got = page.evaluate("""async (pids) => {
-                      const res = {}; let idx = 0; let blocked = false;
-                      const sleep = ms => new Promise(r => setTimeout(r, ms));
-                      async function w() {
-                        while (idx < pids.length && !blocked) {
-                          const pid = pids[idx++];
-                          try {
-                            const resp = await fetch('https://www.tgb.cn/a/' + pid, {credentials:'include'});
-                            const h = await resp.text();
-                            const doc = new DOMParser().parseFromString(h, 'text/html');
-                            const el = doc.querySelector('#first') || doc.querySelector('.p_coten');
-                            if ((resp.url && resp.url.includes('generalUserCertPage')) || (!el && h.includes('AliyunCaptcha'))) {
-                              blocked = true; res.__CAPTCHA__ = resp.url || 'AliyunCaptcha'; break;
-                            }
-                            const m = h.match(/202[0-9]-[0-9]{2}-[0-9]{2}\\s+[0-9]{2}:[0-9]{2}/);
-                            res[pid] = {pub_dt: m ? m[0] : '', btxt: el ? el.innerText.replace(/\\s+/g,' ').trim() : ''};
-                          } catch (e) {}
-                          await sleep(600);
-                        }
-                      }
-                      await Promise.all(Array.from({length: 2}, () => w()));
-                      return res;
-                    }""", [x["pid"] for x in todo])
+                    got = page.evaluate(JS_FETCH_BODIES, [x["pid"] for x in todo])
                     if "__CAPTCHA__" in got:
-                        captcha_hit = True
-                        errs.append(f"CAPTCHA_BLOCKED:{got['__CAPTCHA__']}")
+                        captcha_hit = True; errs.append(f"CAPTCHA_BLOCKED:{got['__CAPTCHA__']}")
                     else:
                         for x in todo:
                             g = got.get(x["pid"], {})
                             if g.get("btxt"):
-                                cached[x["pid"]] = {**x, "pub_dt": g.get("pub_dt") or f"{x['pub_date']} 18:00", "btxt": g["btxt"]}
+                                old_cm = cached.get(x["pid"], {}).get("author_comments", [])
+                                cached[x["pid"]] = {**x, "pub_dt": g.get("pub_dt") or f"{x['pub_date']} 18:00", "btxt": g["btxt"], "image_urls": g.get("image_urls", []), "author_comments": old_cm}
+                if fetch_comments and not captcha_hit and uniq:
+                    c_uids = sorted({str(x["uid"]) for x in uniq.values() if x["tier"] == "core4_strict"})
+                    raw_rep = page.evaluate(JS_FETCH_AUTHOR_REPLIES, [c_uids, min_date, list(uniq.keys())]) if c_uids else []
+                    if any("__CAPTCHA__" in r for r in raw_rep):
+                        captcha_hit = True; errs.append("CAPTCHA_BLOCKED:moreReplyMod")
+                    else:
+                        new_pairs = []
+                        by_pid: dict[str, dict[str, dict]] = {}
+                        for pid in uniq:
+                            if pid in cached:
+                                by_pid[pid] = {str(c["rid"]): c for c in cached[pid].get("author_comments", []) if c.get("rid")}
+                        for r in raw_rep:
+                            pid, rid = r["pid"], str(r["rid"])
+                            if pid not in by_pid or rid in by_pid[pid]:
+                                continue
+                            by_pid[pid][rid] = {"rid": rid, "pub_dt": r["pub_dt"], "text": r["text"], "image_urls": r.get("image_urls", [])}
+                            if r.get("need_full"):
+                                new_pairs.append([pid, rid])
+                        if new_pairs:
+                            det = page.evaluate(JS_FETCH_REPLY_DETAILS, new_pairs[:25])
+                            if "__CAPTCHA__" in det:
+                                captcha_hit = True; errs.append(f"CAPTCHA_BLOCKED:{det['__CAPTCHA__']}")
+                            else:
+                                for pid, rid in new_pairs[:25]:
+                                    d = det.get(rid, {})
+                                    if d.get("text"):
+                                        by_pid[pid][rid]["text"] = d["text"]
+                                    if d.get("image_urls"):
+                                        by_pid[pid][rid]["image_urls"] = sorted(set(by_pid[pid][rid]["image_urls"] + d["image_urls"]))
+                        for pid, rmap in by_pid.items():
+                            if pid in cached:
+                                cached[pid]["author_comments"] = sorted(rmap.values(), key=lambda c: c.get("pub_dt", ""))
                 trunc = sum(1 for x in uniq.values() if len(cached.get(x["pid"], {}).get("btxt", "")) <= 260)
                 if not captcha_hit and uniq and trunc / len(uniq) > 0.45:
                     errs.append(f"LOGIN_TRUNCATION_ALERT:{trunc}/{len(uniq)}<=260c")
