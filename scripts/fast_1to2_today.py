@@ -1286,7 +1286,7 @@ def build_cache(verbose: bool = True) -> dict:
     if seal_r >= 0.80:
         sc_climax_pen -= 10.0
 
-    # S4.4 U1 (A1..A4): zdjk_active / reg_letter_10d>0 / space_10d100<=0% / space_30d200<=15%
+    # S4.4/S4.5 U1 (A1..A4): zdjk_active / reg_letter_10d>0 / space_10d100<=0% / space_30d200<=18% (G_A4_18)
     _sfc_cal_12 = _s44_eng.get_sfc_calendar()
     _sfc_use_12 = latest_dt if latest_dt in _sfc_cal_12 else max((d for d in _sfc_cal_12 if d <= latest_dt), default=_sfc_cal_12[-1])
     if _sfc_use_12 != latest_dt:
@@ -1442,7 +1442,7 @@ def build_cache(verbose: bool = True) -> dict:
         sp10_12 = float(abn_r12.get("space_10d100", 100.0)) if abn_r12 else 100.0
         sp30_12 = float(abn_r12.get("space_30d200", 200.0)) if abn_r12 else 200.0
         px93_12 = abn_r12.get("px_93_limit") if abn_r12 else None
-        veto_a1_a4_12 = bool(zdjk_active_12 or (reg_letter_10d_12 > 0) or (sp10_12 <= 0.0) or (sp30_12 <= 15.0))
+        veto_a1_a4_12 = bool(zdjk_active_12 or (reg_letter_10d_12 > 0) or (sp10_12 <= 0.0) or (sp30_12 <= 18.0))
 
         gate_ok = bool(
             (not is_st)
@@ -1698,7 +1698,24 @@ def _check_cache_freshness_1to2(cache_obj: dict) -> str | None:
 
 
 def _attach_a1_a4_1to2_if_missing(cands: list[dict], d1_dt: str, next_dt: str) -> None:
-    if not cands or not d1_dt or not any("veto_a1_a4" not in c for c in cands):
+    if not cands:
+        return
+    # G_A4_18: 即使旧缓存已有 veto_a1_a4 字段或 d1_dt 缺失，也按 space_30d200 <= 18.0 强制复核收严
+    for c in cands:
+        sp10_c = c.get("space_10d100")
+        sp30_c = c.get("space_30d200")
+        va_upd = bool(
+            c.get("veto_a1_a4", False)
+            or c.get("zdjk_active", False)
+            or (int(c.get("reg_letter_10d", 0) or 0) > 0)
+            or (sp10_c is not None and float(sp10_c) <= 0.0)
+            or (sp30_c is not None and float(sp30_c) <= 18.0)
+        )
+        if va_upd:
+            c["veto_a1_a4"] = True
+            c["gate_ok"] = False
+            c["purifier_ok"] = False
+    if not d1_dt or not any("veto_a1_a4" not in c for c in cands):
         return
     try:
         cal = _s44_eng.get_sfc_calendar()
@@ -1724,7 +1741,7 @@ def _attach_a1_a4_1to2_if_missing(cands: list[dict], d1_dt: str, next_dt: str) -
             ar = am.get(c6_k, {})
             sp10 = float(ar.get("space_10d100", 100.0)) if ar else 100.0
             sp30 = float(ar.get("space_30d200", 200.0)) if ar else 200.0
-            va = bool(za or (rl > 0) or (sp10 <= 0.0) or (sp30 <= 15.0))
+            va = bool(za or (rl > 0) or (sp10 <= 0.0) or (sp30 <= 18.0))
             c.setdefault("zdjk_active", za)
             c.setdefault("reg_letter_10d", rl)
             c.setdefault("space_10d100", round(sp10, 2))
@@ -1732,6 +1749,7 @@ def _attach_a1_a4_1to2_if_missing(cands: list[dict], d1_dt: str, next_dt: str) -
             c.setdefault("veto_a1_a4", va)
             if va:
                 c["gate_ok"] = False
+                c["purifier_ok"] = False
     except Exception as e:
         sys.stderr.write(f"[WARN] 1to2 A1..A4 补充核验异常: {e}\n")
 
@@ -1856,7 +1874,222 @@ def print_premarket(cache_obj: dict = None):
     print(f"[premarket] 读取打印耗时={time.time()-t0:.3f}s")
 
 
+def _annotate_1to2_wide_k1_and_cf(
+    df: pd.DataFrame,
+    cache_obj: dict,
+    is_monday: bool,
+    tot_thr: float,
+    nuclear_halt: bool,
+    promo_freeze: bool,
+    tot_v18_mask: pd.Series,
+    pass_l3: pd.Series,
+    pass_nd: pd.Series,
+    o_ok: pd.Series,
+) -> pd.DataFrame:
+    """Annotate counterfactual score gaps, edge labels, and independent k=1 wide fallback (S12_open_hi85/S12_to_hi20/S12_sp40/S12_tight36)."""
+    _ts = cache_obj.get("theme_structure", {})
+    is_dominant_t1 = bool(_ts.get("is_dominant_t1", False))
+    dom_t1_plate = str(_ts.get("dom_t1_plate", "") or "")
+    is_melee = bool(_ts.get("is_melee", False))
+    t1_has_passed = bool((df.loc[tot_v18_mask, "plate"] == dom_t1_plate).any()) if (is_dominant_t1 and tot_v18_mask.any()) else False
+
+    sp_min = 38.0 if is_monday else 45.0
+    a14_ok_s = ~df["veto_a1_a4"].fillna(False).astype(bool) if "veto_a1_a4" in df.columns else pd.Series(True, index=df.index)
+    if "space_30d200" in df.columns:
+        a14_ok_s = a14_ok_s & (df["space_30d200"].fillna(200.0).astype(float) > 18.0)
+    if "space_10d100" in df.columns:
+        a14_ok_s = a14_ok_s & (df["space_10d100"].fillna(100.0).astype(float) > 0.0)
+    common_ok_s = (df["is_buyable_open"].astype(bool) & a14_ok_s) if (not nuclear_halt and not promo_freeze) else pd.Series(False, index=df.index)
+
+    xq_s = df["xq_cnt_pre"].fillna(0).astype(int) if "xq_cnt_pre" in df.columns else pd.Series(0, index=df.index)
+    lhb_bad_s = df["lhb_bad_seat"].fillna(False).astype(bool) if "lhb_bad_seat" in df.columns else pd.Series(False, index=df.index)
+
+    wide_ok_l, k_wide_l, wide_tags_l, wide_sc_l, wide_trk_l, wide_blk_l = [], [], [], [], [], []
+    cf_gap_l, edge_lbl_l = [], []
+
+    for idx in df.index:
+        r = df.loc[idx]
+        ok_n = bool(r["ok"])
+        tot_v = float(r["tot"])
+        nt3_v = float(r.get("tot_no_t3", tot_v))
+        o_pct = float(r["o_pct"])
+        to_v = float(r.get("to", 0.0) or 0.0)
+        sp_v = float(r.get("s_prior_wk", 0.0) or 0.0)
+        tg_v = float(r.get("d1_tightness", 0.0) or 0.0)
+        gap_v = round(float(tot_thr) - tot_v, 1)
+        cf_gap_l.append(gap_v)
+
+        gate_ok_v = bool(r.get("gate_ok", False)) and bool(a14_ok_s.loc[idx])
+        c_ok = bool(common_ok_s.loc[idx]) and gate_ok_v
+        pur_base = c_ok and bool(r["pass_l1"]) and bool(r["pass_l2"]) and bool(r["pass_ac"])
+        p_l3 = bool(pass_l3.loc[idx])
+        p_nd = bool(pass_nd.loc[idx])
+        o_ok_v = bool(o_ok.loc[idx])
+        rk_t = int(r.get("rk_theme", 99) or 99)
+        tbrk = int(r.get("true_buy_rk", 99) or 99)
+        m_rk = int(r.get("mkt_open_rk", 99) or 99)
+        p_sz = int(r.get("p_sz", 0) or 0)
+        cat_v = bool(r.get("notice_hard") or r.get("is_ma") or r.get("is_pioneer_word") or r.get("has_new_term") or r.get("own_new"))
+
+        if ok_n:
+            edge_lbl_l.append("")
+        elif float(r.get("open_p", 0.0) or 0.0) <= 0.0:
+            edge_lbl_l.append("待09:25")
+        else:
+            n_fail = (
+                int(not c_ok)
+                + int(not (bool(r["pass_l1"]) and bool(r["pass_l2"]) and bool(r["pass_ac"])))
+                + int(not bool(r["p_tight"]))
+                + int(not p_l3)
+                + int(not p_nd)
+                + int(not o_ok_v)
+                + int(sp_v < sp_min)
+            )
+            if n_fail == 0 and gap_v <= 5.0:
+                edge_lbl_l.append(f"★真卡边(门全过,差{gap_v:+.1f}分)")
+            elif n_fail == 1 and gap_v <= 0.0:
+                edge_lbl_l.append(f"★真卡边(分够{tot_v:.1f}>={tot_thr:.1f},单门拦)")
+            else:
+                edge_lbl_l.append(f"非卡边(差{gap_v:+.1f}分,拦{n_fail}门)")
+
+        if ok_n:
+            wide_ok_l.append(False); k_wide_l.append(0); wide_tags_l.append("")
+            wide_sc_l.append(round(tot_v, 1)); wide_trk_l.append(""); wide_blk_l.append("")
+            continue
+
+        hits = []
+        if (not is_monday) and (0.078 < o_pct <= 0.085):
+            hits.append("S12_open_hi85")
+        if 18.0 < to_v <= 20.0:
+            hits.append("S12_to_hi20")
+        if (not is_monday) and (40.0 <= sp_v < 45.0):
+            hits.append("S12_sp40")
+        if 36.0 <= tg_v < 37.0:
+            hits.append("S12_tight36")
+
+        kw = len(hits)
+        tags_s = "|".join(hits)
+        k_wide_l.append(kw)
+        wide_tags_l.append(tags_s)
+
+        struct_ok = (
+            pur_base and p_l3 and p_nd
+            and not (is_dominant_t1 and (not t1_has_passed) and rk_t == 3)
+            and not (is_melee and not ((m_rk <= 2) or bool(r.get("notice_hard")) or bool(r.get("is_ma"))))
+        )
+        # m_t2 does not depend on pass_l1/pass_ac/pass_l3/pass_nd
+        mt2_base = (
+            c_ok and (p_sz == 1) and cat_v and (0.035 <= o_pct <= 0.078)
+            and (m_rk <= 3) and bool(r["pass_l2"])
+            and ((float(r.get("dd20_d0", 1.0)) <= 0.88) or bool(r.get("clean_brk60")))
+        )
+        fb_base = (
+            pur_base and p_l3 and p_nd
+            and (rk_t in (2, 3)) and (tbrk == 1)
+            and (int(xq_s.loc[idx]) < 4) and (float(r.get("pos20_d0", 0.5) if pd.notna(r.get("pos20_d0")) else 0.5) <= 0.40)
+            and cat_v and (not bool(lhb_bad_s.loc[idx]))
+        )
+
+        if kw != 1:
+            wide_ok_l.append(False)
+            wide_sc_l.append(round(tot_v, 1))
+            wide_trk_l.append("")
+            wide_blk_l.append(f"k_wide={kw}>=2拦截({tags_s})" if kw >= 2 else "")
+            continue
+
+        w_rule = hits[0]
+        w_pass, w_sc, w_trk = False, tot_v, ""
+        if w_rule == "S12_open_hi85":
+            w_sc, w_nt3 = tot_v - 6.0, nt3_v - 6.0
+            o_w = (0.022 <= o_pct <= 0.085)
+            if struct_ok and o_w and (tg_v >= 37.0):
+                if (sp_v >= 45.0) and (w_sc >= tot_thr):
+                    w_pass, w_trk = True, "宽兜底_V18主轨(S12_open_hi85)"
+                elif fb_base and (w_nt3 >= 295.0):
+                    w_pass, w_trk = True, "宽兜底_fb295(S12_open_hi85)"
+        elif w_rule == "S12_to_hi20":
+            w_sc, w_nt3 = tot_v + 25.0, nt3_v + 25.0
+            if struct_ok and o_ok_v and (tg_v >= 37.0):
+                if (sp_v >= sp_min) and (w_sc >= tot_thr):
+                    w_pass, w_trk = True, "宽兜底_V18主轨(S12_to_hi20)"
+                elif is_monday and (0.015 <= o_pct <= 0.090) and (sp_v >= 38.0) and (w_sc >= tot_thr):
+                    w_pass, w_trk = True, "宽兜底_周一通道(S12_to_hi20)"
+                elif fb_base and (w_nt3 >= 295.0):
+                    w_pass, w_trk = True, "宽兜底_fb295(S12_to_hi20)"
+        elif w_rule == "S12_sp40":
+            if struct_ok and o_ok_v and (tg_v >= 37.0) and (sp_v >= 40.0) and (tot_v >= tot_thr):
+                w_pass, w_trk = True, "宽兜底_V18主轨(S12_sp40)"
+        elif w_rule == "S12_tight36":
+            if struct_ok and o_ok_v and (sp_v >= sp_min) and (tot_v >= tot_thr):
+                w_pass, w_trk = True, "宽兜底_V18主轨(S12_tight36)"
+            elif mt2_base:
+                w_pass, w_trk = True, "宽兜底_独苗T2(S12_tight36)"
+            elif struct_ok and is_monday and (0.015 <= o_pct <= 0.090) and (sp_v >= 38.0) and (tot_v >= tot_thr):
+                w_pass, w_trk = True, "宽兜底_周一通道(S12_tight36)"
+            elif fb_base and o_ok_v and (nt3_v >= 295.0):
+                w_pass, w_trk = True, "宽兜底_fb295(S12_tight36)"
+
+        wide_ok_l.append(w_pass)
+        wide_sc_l.append(round(w_sc, 1))
+        wide_trk_l.append(w_trk)
+        wide_blk_l.append("" if w_pass else f"单宽({w_rule})仍未过线")
+
+    df["wide_ok"] = wide_ok_l
+    df["k_wide"] = k_wide_l
+    df["wide_tags"] = wide_tags_l
+    df["wide_score"] = wide_sc_l
+    df["wide_track"] = wide_trk_l
+    df["wide_block_reason"] = wide_blk_l
+    df["cf_gap"] = cf_gap_l
+    df["edge_label"] = edge_lbl_l
+    return df
+
+
 def _resolve_monday_and_gap(cache_obj: dict) -> tuple[bool, int]:
+    """优先使用缓存自带的 next_dt / is_monday / gap_days；仅当缓存缺失时才回退系统日期，防周末看旧缓存误判周一。"""
+    d1_dt_str = str(cache_obj.get("d1_date") or "")[:10]
+    next_dt_str = str(cache_obj.get("next_dt") or "")[:10]
+    raw_gap = cache_obj.get("gap_days")
+    raw_mon = cache_obj.get("is_monday")
+
+    gap_days: int | None = None
+    if raw_gap is not None:
+        try:
+            gap_days = int(raw_gap)
+        except Exception:
+            gap_days = None
+
+    if gap_days is None and next_dt_str and d1_dt_str:
+        try:
+            gap_days = max(1, (datetime.date.fromisoformat(next_dt_str) - datetime.date.fromisoformat(d1_dt_str)).days)
+        except Exception:
+            gap_days = None
+
+    if raw_mon is not None:
+        is_mon = bool(raw_mon)
+        if gap_days is None:
+            gap_days = 3 if is_mon else 1
+        return is_mon, gap_days
+
+    if next_dt_str:
+        try:
+            nxt_d = datetime.date.fromisoformat(next_dt_str)
+            if gap_days is None:
+                gap_days = 3 if nxt_d.weekday() == 0 else 1
+            return (nxt_d.weekday() == 0) or (gap_days >= 3), gap_days
+        except Exception:
+            pass
+
+    if gap_days is not None:
+        return (gap_days >= 3), gap_days
+
+    today_d = datetime.date.today()
+    try:
+        d1_d = datetime.date.fromisoformat(d1_dt_str) if d1_dt_str else today_d
+        fb_gap = (today_d - d1_d).days if today_d > d1_d else 1
+    except Exception:
+        fb_gap = 1
+    return (fb_gap >= 3), fb_gap
     """优先使用缓存自带的 next_dt / is_monday / gap_days；仅当缓存缺失时才回退系统日期，防周末看旧缓存误判周一。"""
     d1_dt_str = str(cache_obj.get("d1_date") or "")[:10]
     next_dt_str = str(cache_obj.get("next_dt") or "")[:10]
@@ -2206,12 +2439,19 @@ def check_live(mock_open: str = ""):
             tot_mask = tot_mask & ((df["mkt_open_rk"] <= 2) | has_catalyst)
 
     df["ok"] = tot_mask
+    df["pass_l3"] = pass_l3
+    df["pass_nd"] = pass_nd
+    df["o_ok"] = o_ok
+    df = _annotate_1to2_wide_k1_and_cf(
+        df, cache_obj, is_monday, tot_thr, nuclear_halt, promo_freeze, tot_v18, pass_l3, pass_nd, o_ok
+    )
     v20_banner = f" | [20cm深水错杀>=2家扣25分](命中{fb20_cln_cnt}只)" if v20_fb20_pen < 0 else f" | V20跨板20cm深开={fb20_cln_cnt}只(<2不扣)"
     print(
         f"=== 一进二生产主策略 V20 跨板协同版实时裁决 | 门槛: {tot_thr:.1f} 分 {gate_note} | "
         f"昨日首板竞价均值={prev_zt_auc_avg*100:+.2f}% | 昨日全场涨停={d1_zt_cnt}家{climax_note} | 近5日晋级率={promo_ma5*100:.1f}% | roll20={roll20_ho_zt*100:.1f}%{v20_banner} ==="
     )
     winners = df[df["ok"]].sort_values("rank_sv", ascending=False)
+    wide_winners = df[df["wide_ok"]].sort_values("wide_score", ascending=False)
     if len(winners) > 0:
         w = winners.iloc[0]
         do_direct = is_monday and (w["tot"] >= 310.0) and (w["open_lead"] >= 0.025)
@@ -2227,15 +2467,23 @@ def check_live(mock_open: str = ""):
         print(f"🎯【今日唯一锁定头名】{w['ticker']} {w['name']} ({w['plate']}) | 总分={w['tot']:.1f}{fb_note}{v20_w_tag} | 执行={act_str}")
     else:
         print("🛡️【今日无过线头名标的，全天空仓休息】")
+        if len(wide_winners) > 0:
+            ww_parts = "；".join(
+                f"{ww['ticker']} {ww['name']}[{ww['wide_tags']}|宽分{ww['wide_score']:.1f}/{tot_thr:.1f}|开{ww['o_pct']*100:+.2f}%]"
+                for _, ww in wide_winners.head(3).iterrows()
+            )
+            print(f"🟡【S4.5 宽口径兜底独立提示 k=1（绝不混入窄口径，仅全市场其余策略全无窄口径票时备选）】：{ww_parts}")
 
-    for _, r in df.sort_values(["ok", "rank_sv"], ascending=[False, False]).iterrows():
+    for _, r in df.sort_values(["ok", "wide_ok", "rank_sv"], ascending=[False, False, False]).iterrows():
         c_pen_str = f"+高潮{r['climax_pen']:.0f}" if r.get("climax_pen", 0.0) < 0 else ""
         v18_pen_str = f"+V18扣{abs(r['v18_pen']):.0f}" if r.get("v18_pen", 0.0) < 0 else ""
         v20_pen_str = " [20cm深水错杀>=2家扣25分]" if r.get("v20_fb20_pen", 0.0) < 0 else ""
         trk_str = f" [{r['track_label']}]" if r.get("ok") and r.get("track_label") else ""
+        edge_s = "" if r.get("ok") else (f" | {r['edge_label']}" if r.get("edge_label") else "")
+        w_s = f" | [宽兜底k=1:{r['wide_tags']}->宽分{r['wide_score']:.1f}]" if r.get("wide_ok") else (f" | [{r['wide_block_reason']}]" if r.get("wide_block_reason") else "")
         print(
             f"OK={int(r['ok'])}{trk_str} | {r['ticker']} {r['name']} | {r['plate']}(t_rk={int(r['theme_open_rk'])},m_rk={int(r['mkt_open_rk'])}) "
-            f"| 总分={r['tot']:.1f}(题材{r['s_prior_wk']:.0f}+量化{r['s_quant']:.0f}{c_pen_str}{v18_pen_str}){v20_pen_str} | 开盘={r['open_p']:.2f}({r['o_pct']*100:+.2f}%) "
+            f"| 总分={r['tot']:.1f}/{tot_thr:.1f}(题材{r['s_prior_wk']:.0f}+量化{r['s_quant']:.0f}{c_pen_str}{v18_pen_str}){v20_pen_str}{edge_s}{w_s} | 开盘={r['open_p']:.2f}({r['o_pct']*100:+.2f}%) "
             f"| 点火价={r['trig_p']:.2f} | 现价={r['cur_p']:.2f}(最高{r['high_p']:.2f})"
         )
 
@@ -2479,6 +2727,10 @@ def evaluate_1to2_v19_df(cache_obj: dict, quotes_map: dict, mock_map: dict = Non
     df["ok"] = tot_mask
     df["passed_base"] = tot_mask
     df["is_direct_open"] = is_monday & (df["tot"] >= 310.0) & (df["open_lead"] >= 0.025)
+    df = _annotate_1to2_wide_k1_and_cf(
+        df, cache_obj, is_monday, tot_thr, nuclear_halt, promo_freeze, tot_v18_mask, pass_l3, pass_nd, o_ok
+    )
+    wide_k1_rows = df[df["wide_ok"]].sort_values("wide_score", ascending=False)
     return df, {
         "is_monday": is_monday,
         "tot_thr": tot_thr,
@@ -2489,6 +2741,8 @@ def evaluate_1to2_v19_df(cache_obj: dict, quotes_map: dict, mock_map: dict = Non
         "v20_fb20_pen": v20_fb20_pen,
         "fb20_cln_triggered": bool(v20_fb20_pen < 0),
         "fb20_cln_hits": fb20_hits,
+        "wide_k1_cnt": int(len(wide_k1_rows)),
+        "wide_k1_c6s": wide_k1_rows["c6"].astype(str).tolist() if not wide_k1_rows.empty else [],
     }
 
 

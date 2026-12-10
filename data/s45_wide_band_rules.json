@@ -1,0 +1,141 @@
+{
+  "schema_version": "s45_wide_band_rules_v1",
+  "rules_version": "S4.5",
+  "date": "2026-12-10",
+  "eval_engine": "Wave5B_0925_PIT_80bps",
+  "calibration_note": "2026-12-10 Buwen anti-overfit final: List1 keeps 5 commonsense upgrades + s_high CB + s_abn12 [-3.5%,+3.5%]; L2_thr695, S12_open_hi85, S12_to_hi20 moved to List2 k=1 fallback (20 items)",
+  "scheduling_architecture": {
+    "chosen": "ArchC_List1InMain_Plus_ArchA_WideFallback",
+    "narrow_priority_range": "P0.1..P13.0",
+    "wide_fallback_range": "P20.1..P33.0",
+    "wide_trigger_condition": "Only when zero eligible Narrow (List 1 Main) signals exist market-wide on the day"
+  },
+  "k_budget": {
+    "main_portfolio_max_k": 1,
+    "s_abn12_max_k": 1,
+    "definition": "Each wide-fallback candidate may trigger at most k_wide == 1 wide condition (zero stacking)"
+  },
+  "priority_order_locked": {
+    "unchanged_from": "S4.4",
+    "order": [
+      "s_5ban(0.1)",
+      "s_duli_20cm(0.2)",
+      "s_3to4(1.0)",
+      "s_high(2.0)",
+      "s_2to3(4.0)",
+      "s_4to5(4.5)",
+      "s_1to2(5.0)",
+      "s_fangong(12.0)",
+      "s_20cm_l4_v11(13.1)",
+      "s_20cm_l2_inst(13.2)",
+      "s_20cm_l1_lowopen(13.3)"
+    ]
+  },
+  "list1_direct_main_upgrades": [
+    {
+      "id": "G_A4_18",
+      "scope": "OFFENSIVE_10",
+      "param": "space_30d200_t1",
+      "old": ">15.0%",
+      "new": ">18.0%",
+      "numeric_spec": {"min_gt_pct": 18.0},
+      "role": "tighten_risk_gate"
+    },
+    {
+      "id": "L4_F05_sr",
+      "scope": "s_20cm_l4_v11",
+      "param": "F05_seal_ratio",
+      "old": "sr>=0.10 -> -5.0",
+      "new": "sr<0.10 -> 0.0; 0.10<=sr<=0.15 -> interp(-2.5 -> -5.0); sr>0.15 -> -5.0",
+      "numeric_spec": {"cutoff_lt": 0.10, "xp": [0.10, 0.15], "fp": [-2.5, -5.0]},
+      "role": "slope_fix"
+    },
+    {
+      "id": "L4_F08_yz20",
+      "scope": "s_20cm_l4_v11",
+      "param": "F08_yz20_bomb",
+      "old": "yz20>=1 -> -5.0",
+      "new": "yz20==1 -> -3.0; yz20>=2 -> -5.0",
+      "numeric_spec": {"eq1": -3.0, "ge2": -5.0},
+      "role": "step_slope_fix"
+    },
+    {
+      "id": "L2_rk_slope",
+      "scope": "s_20cm_l2_inst",
+      "param": "amt_rk_wt",
+      "old": "1.0 / 0.4 / 0.0",
+      "new": "1.0 / 0.6 / 0.3",
+      "numeric_spec": {"rk1": 1.0, "rk2": 0.6, "rk3_plus": 0.3},
+      "role": "slope_fix"
+    },
+    {
+      "id": "S34_pos20_50",
+      "scope": "s_3to4",
+      "param": "U01_pos20_d0",
+      "old": "<= 0.40 -> +5.0",
+      "new": "<= 0.50 -> +5.0",
+      "numeric_spec": {"max_le": 0.50, "bonus": 5.0},
+      "role": "plateau_upgrade"
+    }
+  ],
+  "s_high_cb_fix": {
+    "target_script": "fast_high_dragon_today.py",
+    "action": "Restore 2-consecutive-loss CB (loss < -5% -> pause until >0% winning signal) on RAW s_high signal book BEFORE A3/A4 filter"
+  },
+  "list2_wide_fallback_pool_k1": [
+    {"id": "L2_thr695", "sid": "s_20cm_l2_inst", "narrow": ">=70.0", "wide": "[69.5, 70.0)"},
+    {"id": "L1_thr690", "sid": "s_20cm_l1_lowopen", "narrow": ">=70.0", "wide": "[69.0, 70.0)"},
+    {"id": "L4_sw2_eq4_pen4", "sid": "s_20cm_l4_v11", "narrow": "sw2<4", "wide": "sw2==4 & pen=-4 (sw2>=5 hard red)"},
+    {"id": "S12_open_hi85", "sid": "s_1to2", "narrow": "<= +7.8%", "wide": "(7.8%, 8.5%] with -6.0 penalty (no rank_1 recompute)"},
+    {"id": "S12_to_hi20", "sid": "s_1to2", "narrow": "<= 18.0% (-25 above)", "wide": "(18.0%, 20.0%]"},
+    {"id": "SH_thr86", "sid": "s_high", "narrow": ">=88", "wide": "[86, 88) w/ pre-sweet>=88 guard"},
+    {"id": "SH_op2_green75", "sid": "s_high", "narrow": ">=-6.5%", "wide": "[-7.5%, -6.5%)"},
+    {"id": "SH_op2_red_slope", "sid": "s_high", "narrow": "<=+2.5%(+6)", "wide": "(2.5%,4.5%] interp(6->0) if base>=88"},
+    {"id": "SH_lock_slope", "sid": "s_high", "narrow": "max>=45(+6/-6)", "wide": "interp(max(lock,fmcap)/45,[0.7,1.0],[-6,6])"},
+    {"id": "SH_pion25", "sid": "s_high", "narrow": "(4%,22%]", "wide": "(22%,25%] if pre>=88"},
+    {"id": "SH_csi5_m35", "sid": "s_high", "narrow": ">=-2.5%", "wide": "[-3.5%, -2.5%)"},
+    {"id": "FG_dd60_m5", "sid": "s_fangong", "narrow": "<=-6.0%", "wide": "(-6.0%, -5.0]"},
+    {"id": "FG_cy325", "sid": "s_fangong", "narrow": ">=3.50%", "wide": "[3.25%, 3.50%)"},
+    {"id": "FG_cool7", "sid": "s_fangong", "narrow": ">8d", "wide": "[7d, 8d]"},
+    {"id": "S12_sp40", "sid": "s_1to2", "narrow": ">=45", "wide": "[40, 45)"},
+    {"id": "S12_tight36", "sid": "s_1to2", "narrow": ">=37", "wide": "[36, 37)"},
+    {"id": "S34_prev_to_8_32", "sid": "s_3to4", "narrow": "[9.5%, 28%]", "wide": "[8%,9.5%) | (28%,32%]"},
+    {"id": "S34_mkt_zt_30_90", "sid": "s_3to4", "narrow": "[35, 85]", "wide": "[30,35) | (85,90]"},
+    {"id": "S45_px_d4_25", "sid": "s_4to5", "narrow": "<=20", "wide": "(20, 25]"},
+    {"id": "S23_sar30", "sid": "s_2to3", "narrow": ">=25%(-16)", "wide": "30%(-16)"}
+  ],
+  "s_abn12_sub_account_rule": {
+    "direct_upgrade": {
+      "open_ret": "[-3.5%, +3.5%]",
+      "open_ret_min": -0.035,
+      "open_ret_max": 0.035,
+      "real_turn_pct_gt": 35.0,
+      "min_abn_space_gt": 0.0,
+      "min_abn_space_le": 12.0
+    },
+    "yellow_wide_fallback_k1": {
+      "open_ret": "[-4.5%, -3.5%) | (+3.5%, +4.0%]",
+      "open_ret_min": -0.045,
+      "open_ret_max": 0.040,
+      "days_since_last_zt_le": 2,
+      "real_turn_pct_ge": 45.0,
+      "min_abn_space_le": 10.0,
+      "hard_ban": "Never widen real_turn<=35% or min_abn>12%"
+    }
+  },
+  "excluded_conflicts": [
+    "S12_dd20_pen40",
+    "S12_amt_15_20",
+    "L4_dist3_slope",
+    "L2_thr685",
+    "S12_mcap_lo30_yz120",
+    "S12_mon_lead15",
+    "S34_px25",
+    "S23_open_hi35_pen8"
+  ],
+  "verified_benchmarks_80bps": {
+    "Wave5B_BASE": {"m2_80x": 21120.31, "m2_mdd": -33.60, "m3_80x": 92951.44, "m3_mdd": -24.02, "oos26_80x": 381.61, "oos26_wr": 78.9, "oos26_mdd": -16.70},
+    "ArchC_Core8_Only": {"m2_80x": 42709.78, "m2_stCasc": 39234.31, "m2_mdd": -33.60, "m3_80x": 135624.73, "m3_stCasc": 142761.91, "m3_mdd": -21.42, "oos26_80x": 533.58, "oos26_stCasc": 561.65, "oos26_wr": 81.8, "oos26_mdd": -13.36},
+    "ArchC_Final_k1": {"m2_80x": 42709.78, "m2_stCasc": 39234.31, "m2_mdd": -33.60, "m3_80x": 136241.51, "m3_stCasc": 143411.15, "m3_mdd": -21.42, "oos26_80x": 533.58, "oos26_stCasc": 561.65, "oos26_wr": 81.8, "oos26_mdd": -13.36}
+  }
+}

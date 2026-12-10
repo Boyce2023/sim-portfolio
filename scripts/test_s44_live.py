@@ -9,6 +9,9 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
+
+import pandas as pd
 
 assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance forbidden"
 sys.dont_write_bytecode = True
@@ -94,6 +97,7 @@ class TestS44Live(unittest.TestCase):
         self.assertEqual(r_kcb["bench_index"], "sh000688")
         self.assertTrue(r_kcb["trig10_on_sig"])
         self.assertTrue(r_kcb["veto_a3"])
+        self.assertEqual(eng.A4_SPACE30_VETO_LE_PCT, 18.0)
 
 
     def test_04_macro_switches_and_reg_pit(self) -> None:
@@ -164,6 +168,21 @@ class TestS44Live(unittest.TestCase):
         self.assertIn(("s_5ban", "000008"), {(x["sid"], x["code6"]) for x in r_amt["vetoed"]})
         self.assertEqual(r_amt["top_pick"]["sid"], "s_3to4")
 
+        # S4.5 A4 <= 18.0% boundary inside filter_and_rank_s44 (16% vetoed vs 18.5% passed)
+        def _fake_abn(codes, _sd):
+            return {
+                "000001": {"space_10d100": 45.0, "space_30d200": 16.0, "min_abn_space": 16.0, "veto_a3": False, "veto_a4": True, "px_93_limit": 20.0},
+                "000002": {"space_10d100": 45.0, "space_30d200": 18.5, "min_abn_space": 18.5, "veto_a3": False, "veto_a4": False, "px_93_limit": 20.0},
+            }
+
+        with mock.patch.object(eng, "compute_abn_spaces_batch", side_effect=_fake_abn):
+            r_a4 = eng.filter_and_rank_s44([
+                {"sid": "s_3to4", "code6": "000001", "score": 95.0},
+                {"sid": "s_3to4", "code6": "000002", "score": 92.0},
+            ], "2026-12-08", "2026-12-09")
+        self.assertEqual([(x["code6"], any("A4_space30" in v for v in x["veto_reasons"])) for x in r_a4["vetoed"]], [("000001", True)])
+        self.assertEqual([x["code6"] for x in r_a4["passed"]], ["000002"])
+
     def test_06_abn12_oos_and_cli(self) -> None:
         for bd, exp_code in [("2026-02-11", "603618"), ("2026-06-08", "600367"), ("2026-11-11", "002086")]:
             p = subprocess.run([sys.executable, str(SCRIPTS_DIR / "fast_s44_abn12_today.py"), "--date", bd, "--json"], capture_output=True, text=True)
@@ -183,14 +202,23 @@ class TestS44Live(unittest.TestCase):
         for sym in ("sh000002", "sz399107", "sh000300", "sz399102", "sh000688"):
             self.assertIsInstance(next(iter(idx5[sym].values())), float)
         tmp_out = Path("/tmp/test_s44_morning_latest.json")
+        last_stdout = ""
         for dt in ("2026-12-08", "2026-12-09"):
             p = subprocess.run(
                 [sys.executable, str(SCRIPTS_DIR / "run_s44_morning_pipeline.py"), "--date", dt, "--out", str(tmp_out)],
                 capture_output=True, text=True,
             )
             self.assertEqual(p.returncode, 0, msg=p.stderr)
+            last_stdout = p.stdout
         latest = json.loads(tmp_out.read_text(encoding="utf-8"))
         self.assertEqual(latest["buy_date"], "2026-12-09")
+        self.assertEqual(latest.get("rules_version"), "S4.5")
+        self.assertEqual(latest.get("a4_space30_veto_le_pct"), 18.0)
+        self.assertEqual(latest.get("s_high_cb_state", {}).get("rule"), "preW1_2loss_cb")
+        self.assertIsInstance(latest.get("wide_fallback_k1"), list)
+        self.assertEqual(latest.get("s_abn12_summary", {}).get("open_band_pct"), [-3.5, 3.5])
+        for tok in ("S4.5", "18.0%", "preW1", "【S4.5 宽口径兜底 k=1（仅全市场无窄口径时供参考，不自动下单）】", "±3.5%"):
+            self.assertIn(tok, last_stdout)
         src_map = {x["name"]: x["status"] for x in latest["health"]["sources"]}
         for core_nm in ("SFC_PQ", "TABLE2_PQ", "CNINFO_DB", "ZDJK_DIR", "S44_IDX_CACHE", "IDX5_CACHE_ORIG", "ZSXQ_STK_PQ", "ZSXQ_THM_PQ"):
             self.assertEqual(src_map.get(core_nm), "GREEN", msg=core_nm)
@@ -221,6 +249,87 @@ class TestS44Live(unittest.TestCase):
 
         ov = zov.evaluate_zsxq_pit_overlay("2026-12-09", ["301252"])
         self.assertTrue(ov["301252"]["zsxq_overlay_ok"])
+
+    def test_09_s45_rules_and_wide_k1(self) -> None:
+        import fast_20cm_ranglu_today as f20  # noqa: E402
+
+        # 1. s45_wide_band_rules.json schema & k=1 / Arch C / sub-account checks
+        cfg = eng.load_s45_wide_rules()
+        self.assertEqual(cfg["schema_version"], "s45_wide_band_rules_v1")
+        self.assertEqual(cfg["rules_version"], "S4.5")
+        self.assertEqual(cfg["scheduling_architecture"]["chosen"], "ArchC_List1InMain_Plus_ArchA_WideFallback")
+        self.assertEqual(cfg["k_budget"]["main_portfolio_max_k"], 1)
+        self.assertEqual(cfg["k_budget"]["s_abn12_max_k"], 1)
+        self.assertEqual(len(cfg["list1_direct_main_upgrades"]), 5)
+        self.assertEqual(len(cfg["list2_wide_fallback_pool_k1"]), 20)
+        self.assertEqual(len({x["id"] for x in cfg["list2_wide_fallback_pool_k1"]}), 20)
+        self.assertEqual(len(cfg["excluded_conflicts"]), 8)
+        sub_r = cfg["s_abn12_sub_account_rule"]
+        self.assertAlmostEqual(sub_r["direct_upgrade"]["open_ret_min"], -0.035)
+        self.assertAlmostEqual(sub_r["direct_upgrade"]["open_ret_max"], 0.035)
+        self.assertEqual(sub_r["yellow_wide_fallback_k1"]["days_since_last_zt_le"], 2)
+        self.assertAlmostEqual(sub_r["yellow_wide_fallback_k1"]["real_turn_pct_ge"], 45.0)
+        self.assertAlmostEqual(sub_r["yellow_wide_fallback_k1"]["min_abn_space_le"], 10.0)
+
+        # 2. G_A4_18: 16.0% vetoed vs 18.5% passed (while A3 stays >0%)
+        dts = [f"2026-11-{i + 1:02d}" for i in range(30)] + ["2026-12-01"]
+        mi, imap, idict = list(range(31)), [1.0] * 31, {d: 1.0 for d in dts}
+        r_16 = eng._calc_abn_and_px93_from_arrays("300001", dts, [10.0] * 21 + [20.0] * 9 + [30.0 / 1.16], [10.0] * 31, [1.0] * 31, [100.0] * 31, mi, imap, idict, 30.0)
+        r_185 = eng._calc_abn_and_px93_from_arrays("300001", dts, [10.0] * 21 + [20.0] * 9 + [30.0 / 1.185], [10.0] * 31, [1.0] * 31, [100.0] * 31, mi, imap, idict, 30.0)
+        self.assertFalse(r_16["veto_a3"])
+        self.assertAlmostEqual(r_16["space_30d200"], 16.0, places=2)
+        self.assertTrue(r_16["veto_a4"])
+        self.assertFalse(r_185["veto_a3"])
+        self.assertAlmostEqual(r_185["space_30d200"], 18.5, places=2)
+        self.assertFalse(r_185["veto_a4"])
+
+        # 3. classify_candidate_edge (narrow / k=1 pass / k=2 block / true vs fake edge)
+        e_nar = eng.classify_candidate_edge(70.5, 70.0, [])
+        self.assertTrue(e_nar["passed_narrow"])
+        self.assertFalse(e_nar["passed_wide_k1"])
+        e_k1 = eng.classify_candidate_edge(69.7, 70.0, [], wide_hits=["L2_thr695"], max_k=1)
+        self.assertTrue(e_k1["passed_wide_k1"])
+        self.assertEqual(e_k1["k_wide"], 1)
+        e_k2 = eng.classify_candidate_edge(69.7, 70.0, [], wide_hits=["S12_open_hi85", "S12_to_hi20"], max_k=1)
+        self.assertFalse(e_k2["passed_wide_k1"])
+        self.assertEqual(e_k2["k_wide"], 2)
+        e_fake = eng.classify_candidate_edge(55.0, 70.0, ["A1_zdjk", "A2_reg_letter"])
+        self.assertFalse(e_fake["is_true_edge"])
+        self.assertIn("非卡边", e_fake["label"])
+        e_true = eng.classify_candidate_edge(68.8, 70.0, [])
+        self.assertTrue(e_true["is_true_edge"])
+        self.assertIn("真卡边", e_true["label"])
+
+        # 4. L4_F05_sr, L4_F08_yz20, L2_rk_slope & L2 69.7 wide-only
+        self.assertEqual(f20.calc_l4_f05_sr(0.08), 0.0)
+        self.assertAlmostEqual(f20.calc_l4_f05_sr(0.10), -2.5)
+        self.assertAlmostEqual(f20.calc_l4_f05_sr(0.125), -3.75)
+        self.assertAlmostEqual(f20.calc_l4_f05_sr(0.15), -5.0)
+        self.assertAlmostEqual(f20.calc_l4_f05_sr(0.20), -5.0)
+        self.assertEqual((f20.calc_l4_f08_yz20(0), f20.calc_l4_f08_yz20(1), f20.calc_l4_f08_yz20(2), f20.calc_l4_f08_yz20(3)), (0.0, -3.0, -5.0, -5.0))
+        self.assertEqual((f20.calc_l2_rk_wt(1), f20.calc_l2_rk_wt(2), f20.calc_l2_rk_wt(3), f20.calc_l2_rk_wt(5)), (1.0, 0.6, 0.3, 0.3))
+        cand_df = pd.DataFrame([{"c6": "300001", "is_zt": True, "lhb_inst_net_yi": 1.2, "kpl_plate": "P", "close": 10.0, "listed_days": 100, "amt_yi": 5.0, "name": "T", "zt_cnt_60d": 1, "mcap_pct_20cm": 0.5, "reg_letter_10d": 0, "halt_10d": 0, "tox_90d": 0}])
+        ctx_l2 = {"ok": True, "sig_date": "2026-12-08", "buy_date": "2026-12-09", "premarket": False, "cand_df": cand_df, "prev_mkt_amt_yi": 15000.0, "us_state": {"smh_vs_ma20": 0.0, "smh_dd20": 0.0, "qqq_vs_ma20": 0.0}, "q_map": {"300001": {"pre": 10.0, "open": 10.0, "q_dt": "MOCK_LIVE"}}, "thm_map": {}, "wave250_map": {}, "plate_zt_cnt": {}, "plate_rk_map": {}, "stk_sol60": {}, "cb_10_by_plate": {}, "pm_ge1_map": {}, "q_ge2_map": {}, "l2_seesaw_lead": {"ok": False}, "l2_att_map": {}, "zsxq_overlay_map": {}, "plate_stats": {}, "zdjk_map": {}, "reg_map": {}, "abn_map": {}, "ice_info": {}, "sw2_info": {}}
+        probe = f20.score_l2_inst(ctx_l2)
+        shift_697 = 69.7 - float(probe["candidates"][0]["score_uni"]) + float(f20.PARAMS_L2_INST["l2_shift"])
+        res_l2 = f20.score_l2_inst(ctx_l2, params={"l2_shift": shift_697})
+        self.assertEqual(res_l2["n_passed"], 0)
+        self.assertEqual(res_l2["n_wide_k1"], 1)
+        self.assertAlmostEqual(res_l2["wide_candidates"][0]["score_uni"], 69.7, places=2)
+        self.assertEqual(res_l2["wide_candidates"][0]["wide_hits"], ["L2_thr695"])
+
+        # 5. s_abn12 -3.4% direct pass & yellow-light k=1 composite checks
+        r_ab_34 = abn12.scan_abn12(buy_date="2026-02-11", mock_open={"603618": -0.034})
+        self.assertEqual([x["code6"] for x in r_ab_34["s3_triggered"]], ["603618"])
+        self.assertEqual(r_ab_34["s3_yellow_wide_k1"], [])
+        r_ab_yk = abn12.scan_abn12(buy_date="2026-11-11", mock_open={"002086": -0.040})
+        self.assertEqual(r_ab_yk["s3_triggered"], [])
+        self.assertEqual([x["code6"] for x in r_ab_yk["s3_yellow_wide_k1"]], ["002086"])
+        r_ab_yp = abn12.scan_abn12(buy_date="2026-11-11", mock_open={"002086": 0.038})
+        self.assertEqual([x["code6"] for x in r_ab_yp["s3_yellow_wide_k1"]], ["002086"])
+        self.assertEqual(abn12.scan_abn12(buy_date="2026-11-11", mock_open={"002086": -0.046})["s3_yellow_wide_k1"], [])
+        self.assertEqual(abn12.scan_abn12(buy_date="2026-06-08", mock_open={"600367": -0.040})["s3_yellow_wide_k1"], [])  # turn 36.55% < 45%
+        self.assertEqual(abn12.scan_abn12(buy_date="2026-02-11", mock_open={"603618": -0.040})["s3_yellow_wide_k1"], [])  # abn 11.9% > 10%
 
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ SIM = Path(__file__).resolve().parent.parent
 LIVE_CACHE = SIM / "data/tgb_kol_live_fulltext_cache.json"
 HIST_JSON = SIM / "backtests_astock/taoguba_kol_backtest_20261209/tgb_core6_longterm_fulltext.json"
 REST24_JSON = SIM / "data/tgb_kol_rest24_history_fulltext.json"
+CORE7_CMTS_JSON = SIM / "data/tgb_kol_core7_comments_history.json"
 ROSTER_JSON = SIM / "data/tgb_kol_roster.json"
 CORE6_UIDS = {"7826561": "玫瑰抓龙头", "15597659": "翔宇研股", "7105646": "朱雀路作手", "11520081": "风一样的胖刺猬", "13126346": "作手阿意", "1752875": "偶特慢慢"}
 CORE7_UIDS = {**CORE6_UIDS, "15145153": "杭城小七哥"}
@@ -63,6 +64,17 @@ def load_posts(scope: str, since: str, until: str | None = None) -> list[dict]:
                     "title": str(x.get("title", "")), "btxt": str(x.get("btxt", "")),
                     "ocr_text": str(x.get("ocr_text", "")), "author_comments": x.get("author_comments") or [],
                 }
+    if CORE7_CMTS_JSON.exists():
+        cmts_map = json.loads(CORE7_CMTS_JSON.read_text(encoding="utf-8"))
+        for pid, p in by_pid.items():
+            extra = cmts_map.get(pid)
+            if not extra:
+                continue
+            by_rid = {str(c.get("rid", "")): c for c in (p.get("author_comments") or []) if c.get("rid")}
+            for rid, c in (extra.items() if isinstance(extra, dict) else []):
+                if str(c.get("uid", "")) == str(p.get("uid", "")) and str(rid) not in by_rid:
+                    by_rid[str(rid)] = {"rid": str(rid), "pub_dt": c.get("pub_dt", ""), "text": c.get("text", ""), "image_urls": c.get("image_urls") or [], "ocr_text": c.get("ocr_text", "")}
+            p["author_comments"] = sorted(by_rid.values(), key=lambda x: str(x.get("pub_dt", "")))
     posts = [p for p in by_pid.values() if p["pub_dt"][:10] >= since and (not until or p["pub_dt"][:10] <= until)]
     posts.sort(key=lambda p: p["pub_dt"], reverse=True)
     return posts

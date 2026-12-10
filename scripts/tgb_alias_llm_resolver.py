@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import datetime as dt, hashlib, json, os, re, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 import pandas as pd, pyarrow.parquet as pq
@@ -162,8 +163,12 @@ def _load_llm_cache() -> dict[str, dict[str, Any]]:
 
 
 def _build_prompt(post: dict, frags: list[dict], ladder_txt: str, ladder_dt: str) -> str:
-    parts = [f"【{f['source_type']} | pub_dt={f['pub_dt']} | id={f['fragment_id']}】\n{f['raw_text'][:2800]}" for f in frags]
-    body_all = "\n\n".join(parts)[:11000]
+    main_p = [f"【{f['source_type']} | pub_dt={f['pub_dt']} | id={f['fragment_id']}】\n{f['raw_text'][:4500]}" for f in frags if f["source_type"] == "main_text"]
+    ocr_p = [f"【{f['source_type']} | pub_dt={f['pub_dt']} | id={f['fragment_id']}】\n{f['raw_text'][:3000]}" for f in frags if f["source_type"] == "main_img_ocr"]
+    cm_frags = [f for f in frags if f["source_type"] in ("author_comment", "comment_img_ocr")]
+    cm_p = [f"[{f['pub_dt']} | {f['fragment_id']}] {f['raw_text'][:600]}" for f in cm_frags]
+    cm_block = ("【楼主全部跟帖与评论图OCR(含短句，按时间排列；纯客套如发财/谢谢直接忽略，凡涉及大盘/板块/个股/风险/仓位的短句必抽)】\n" + "\n".join(cm_p))[:5500] if cm_p else ""
+    body_all = "\n\n".join([x for x in main_p + ocr_p + ([cm_block] if cm_block else []) if x])
     return f"""你是A股游资复盘结构化抽取器。严禁输出任何解释文字，只输出单个严格合法JSON对象。
 【当日PIT梯队快照(仅截至 {ladder_dt} 收盘)】
 {ladder_txt}
@@ -224,13 +229,15 @@ def extract_structured_views_llm(post: dict, now_str: str, timeout_sec: int = 55
         return {"stock_views": [], "market_view": {}, "theme_views": [], "unresolved_aliases": []}, frags
 
 
-def _atomic_upsert(pq_path: Path, new_df: pd.DataFrame, key_cols: list[str], keep_first_col: str | None = None) -> pd.DataFrame:
+def _atomic_upsert(pq_path: Path, new_df: pd.DataFrame, key_cols: list[str], keep_first_col: str | None = None, replace_by_pid: bool = False) -> pd.DataFrame:
     if pq_path.exists() and len(new_df):
         old = pd.read_parquet(pq_path)
         for c in new_df.columns:
             if c not in old.columns:
                 old[c] = None
         old = old[new_df.columns]
+        if replace_by_pid and "pid" in old.columns and "pid" in new_df.columns:
+            old = old[~old["pid"].astype(str).isin(set(new_df["pid"].astype(str)))]
         if keep_first_col and keep_first_col in old.columns:
             first_map = old.set_index(key_cols)[keep_first_col].to_dict()
             new_df = new_df.copy()
@@ -264,14 +271,25 @@ def _name_to_c6_map() -> dict[str, str]:
     return mp
 
 
-def upsert_v1_tables(posts: list[dict], now_str: str | None = None, force: bool = False) -> dict[str, int]:
+def upsert_v1_tables(posts: list[dict], now_str: str | None = None, force: bool = False, workers: int = 4) -> dict[str, int]:
     now_s = now_str or dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    n2c = _name_to_c6_map()
+    _get_cal(); n2c = _name_to_c6_map()
+    if len(posts) > 1 and workers > 1:
+        with ThreadPoolExecutor(max_workers=min(workers, len(posts))) as ex:
+            futs = [ex.submit(extract_structured_views_llm, p, now_s, 55, force) for p in posts]
+            for fut in as_completed(futs):
+                try:
+                    fut.result()
+                except Exception:
+                    pass
+    cm_pre = _load_llm_cache()
     frag_rows, sv_rows, mt_rows = [], [], []
     for p in posts:
-        res, frags = extract_structured_views_llm(p, now_s, force=force)
+        res, frags = extract_structured_views_llm(p, now_s, force=False)
         frag_rows.extend(frags)
         pid, uid, kol, tier = str(p["pid"]), str(p["uid"]), p["kol"], p["tier"]
+        comb_sha = hashlib.sha1("|".join(f"{f['fragment_id']}:{f['content_sha1']}" for f in frags).encode()).hexdigest()[:16] if frags else ""
+        rec_mid = cm_pre.get(f"{pid}|{comb_sha}|{PROMPT_VER}", {}).get("model_id", MODEL_ID)
         max_pdt = max((f["pub_dt"] for f in frags), default=str(p.get("pub_dt", "")))
         ldr_dt = prev_close_date(max_pdt) if max_pdt else ""
         for v in (res.get("stock_views") or []):
@@ -283,7 +301,7 @@ def upsert_v1_tables(posts: list[dict], now_str: str | None = None, force: bool 
             sv_rows.append({
                 "pid": pid, "fragment_id": str(v.get("fragment_id") or f"{pid}:main"), "uid": uid, "kol": kol, "tier": tier,
                 "pub_dt": vpdt, "session_bucket": bkt, "target_buy_date": tgt, "tradable_at_open": bool(trad),
-                "as_of_ladder_date": ldr_dt, "model_id": MODEL_ID, "prompt_version": PROMPT_VER,
+                "as_of_ladder_date": ldr_dt, "model_id": rec_mid, "prompt_version": PROMPT_VER,
                 "code6": c6, "stock_name": str(v.get("stock_name") or ""), "match_source": str(v.get("match_source") or "exact"),
                 "alias_phrase": str(v.get("alias_phrase") or ""), "match_reason": str(v.get("match_reason") or "")[:200],
                 "stance": str(v.get("stance") or "conditional_watch"), "is_hindsight_recap": bool(v.get("is_hindsight_recap", False)),
@@ -297,7 +315,7 @@ def upsert_v1_tables(posts: list[dict], now_str: str | None = None, force: bool 
         _, mtgt, mtrad = classify_session_and_target(mpdt) if len(mpdt) >= 10 else ("postclose", "", False)
         mt_rows.append({
             "pid": pid, "uid": uid, "kol": kol, "tier": tier, "pub_dt": mpdt, "target_buy_date": mtgt,
-            "tradable_at_open": bool(mtrad), "as_of_ladder_date": ldr_dt, "model_id": MODEL_ID, "prompt_version": PROMPT_VER,
+            "tradable_at_open": bool(mtrad), "as_of_ladder_date": ldr_dt, "model_id": rec_mid, "prompt_version": PROMPT_VER,
             "regime_call": str(mv.get("regime_call") or "none"), "vol_condition_raw": str(mv.get("vol_condition_raw") or ""),
             "vol_threshold_t": float(mv["vol_threshold_t"]) if mv.get("vol_threshold_t") not in (None, "") else None,
             "market_evidence": str(mv.get("evidence_quote") or "")[:160],
@@ -306,8 +324,8 @@ def upsert_v1_tables(posts: list[dict], now_str: str | None = None, force: bool 
             "extracted_at": now_s,
         })
     f_df = _atomic_upsert(FRAG_PQ, pd.DataFrame(frag_rows), ["fragment_id"], keep_first_col="first_seen_at") if frag_rows else pd.DataFrame()
-    s_df = _atomic_upsert(VIEWS_PQ, pd.DataFrame(sv_rows), ["pid", "fragment_id", "code6", "stance", "delta_type"]) if sv_rows else pd.DataFrame()
-    m_df = _atomic_upsert(MKT_PQ, pd.DataFrame(mt_rows), ["pid"]) if mt_rows else pd.DataFrame()
+    s_df = _atomic_upsert(VIEWS_PQ, pd.DataFrame(sv_rows), ["pid", "fragment_id", "code6", "stance", "delta_type"], replace_by_pid=True) if sv_rows else pd.DataFrame()
+    m_df = _atomic_upsert(MKT_PQ, pd.DataFrame(mt_rows), ["pid"], replace_by_pid=True) if mt_rows else pd.DataFrame()
     return {"fragments": len(f_df), "stock_views": len(s_df), "market_theme_views": len(m_df)}
 
 

@@ -149,6 +149,17 @@ FROZEN_L50_SPEC: dict[str, Any] = {
     "pol_min_n": 2,
 }
 
+FROZEN_L51_SPEC: dict[str, Any] = {
+    **FROZEN_L50_SPEC,
+    "strategy_version": "L5.1",
+    "model_id": "L51_CORE_CLEAN",
+    "label": "L5.1 Single-Slot 100% Core Clean (L5.0 + Non-POL Day-1 First Volume Spike Watch Veto: prev_avm<1.5 & avm>=1.8)",
+    "modules": [*FROZEN_L50_SPEC["modules"], "L51_NONPOL_VOL1D_VETO"],
+    "nonpol_vol1d_veto_enabled": True,
+    "nonpol_vol1d_avm_min": 1.8,
+    "nonpol_vol1d_prev_avm_max": 1.5,
+}
+
 RE_TRAD = re.compile(
     r"(?:生态|园林|百货|纺织|农|牧|城建|商贸|食品|实业|水泥|建设|贸易|地产|酒店|旅游|置业|建工|水务|环保|市政|燃气|供热|港务|高速|物流|包装|纸业|化纤|酒|物业)"
 )
@@ -1258,7 +1269,7 @@ def _score_b1_arrays(d: dict[str, np.ndarray], spec: dict[str, Any] = FROZEN_L46
 def _extract_day_b1_candidates(
     env: dict[str, Any], target_date: str, apply_t1_open_filter: bool = False,
     notice_cutoff_ts: str | None = None, b6_ctx: dict[str, Any] | None = None,
-    spec: dict[str, Any] = FROZEN_L50_SPEC,
+    spec: dict[str, Any] = FROZEN_L51_SPEC,
 ) -> dict[str, Any]:
     """Compute exact B1 features, base scores, and notice decomposition for all base_mask candidates on target_date."""
     d2i = env["d2i"]
@@ -1348,6 +1359,7 @@ def _extract_day_b1_candidates(
     ppos60_v = np.full(M, 0.5, dtype=np.float32)
     ma20_60_v, ma_bull_v, climax_v = np.zeros(M, dtype=np.int8), np.zeros(M, dtype=np.int8), np.zeros(M, dtype=np.int8)
     inst10_v, lasa5_v = np.zeros(M, dtype=np.float32), np.zeros(M, dtype=np.float32)
+    avm20_cur_v, avm20_prev_v = np.full(M, np.nan, dtype=np.float32), np.full(M, np.nan, dtype=np.float32)
     ac_m, ah_m, al_m, ao_m = env["ac_ff"], env["ah"], env["al"], env["ao"]
     amt_m, inst_m, lasa_m, a20_m = env["amt_yi"], env["lhb_inst"], env["lhb_lasa"], env["amt20_yi"]
     for ri, jv in enumerate(cand_jj):
@@ -1367,6 +1379,10 @@ def _extract_day_b1_candidates(
         ma20_60_v[ri] = 1 if ma20 > ma60 else 0
         ma_bull_v[ri] = 1 if (ma5 > ma10 > ma20 > ma60) else 0
         amt20_b = float(np.mean(am_s[max(0, k - 19) : k + 1]))
+        avm20_cur_v[ri] = float(am_s[k]) / max(amt20_b, 0.05)
+        if k >= 1:
+            amt20_prev_b = float(np.mean(am_s[max(0, km1 - 19) : km1 + 1]))
+            avm20_prev_v[ri] = float(am_s[km1]) / max(amt20_prev_b, 0.05)
         clv = (float(ac_s[k]) - float(al_s[k])) / max(float(ah_s[k] - al_s[k]), 1e-6) if ah_s[k] > al_s[k] + 1e-6 else 0.5
         climax_v[ri] = 1 if (am_s[k] >= 2.8 * max(amt20_b, 0.05) and clv < 0.35 and ac_s[k] < ao_s[k]) else 0
         inst10_v[ri] = float(np.sum(inst_m[tr_pos[max(0, k - 9) : k + 1], jv])) / max(float(a20_m[tr_pos[k], jv]), 0.05)
@@ -1437,6 +1453,7 @@ def _extract_day_b1_candidates(
         "sw2_r20": sw2_r20_c, "sw2_dd120": np.where(has_sw2, env["sw2_dd120"][t, sw2_safe], 0.0),
         "sw2_pct_r20": sw2_pct_r20_c, "intra_sw2_rk_r1": rk1, "intra_sw2_rk_r20": rk20,
         "stk_amt_mkt_bps": abps_c, "stk_amt_vs_ma20": ar_t,
+        "avm20_l51": avm20_cur_v, "prev_avm20_l51": avm20_prev_v,
         "real_turn": real_turn_c, "real_turn_20d": real_turn20_c,
         "stk_lhb_inst_to_amt": env["lhb_inst"][t, cand_jj] / np.maximum(amt_t_vec[cand_jj], 0.05),
         "stk_lhb_inst_10d_to_amt20": inst10_v,
@@ -1484,7 +1501,7 @@ def score_l46_date(
     apply_t1_open_filter: bool = False,
     notice_cutoff_ts: str | None = None,
     aux: dict[str, Any] | None = None,
-    spec: dict[str, Any] = FROZEN_L50_SPEC,
+    spec: dict[str, Any] = FROZEN_L51_SPEC,
     overlay_pq: Path | None = None,
     apply_l48: bool = True,
     l48_ctx: dict[str, Any] | None = None,
@@ -1685,6 +1702,8 @@ def score_l46_date(
             "hold_days": int(hd[ri]), "tie_ortho": round(tie_v, 6), "close_raw": round(cl_raw, 2),
             "r20_pct": round(float(fd["ret_20d"][ri]) * 100.0, 2), "amt_yi": round(float(ext["amt_t_vec"][jv]), 2),
             "abps": round(abps_v, 4), "float_mv_yi": round(rfm_v, 4),
+            "avm20_l51": (round(float(fd["avm20_l51"][ri]), 6) if np.isfinite(fd["avm20_l51"][ri]) else None),
+            "prev_avm20_l51": (round(float(fd["prev_avm20_l51"][ri]), 6) if np.isfinite(fd["prev_avm20_l51"][ri]) else None),
             "sweet_lo_pct": -2.0, "sweet_hi_pct": 4.5,
             "sweet_lo": round(cl_raw * 0.98, 2), "sweet_hi": round(cl_raw * 1.045, 2),
             "ban_cap_pct": 4.5, "ban_px": round(cl_raw * 1.045, 2),
@@ -1705,6 +1724,8 @@ def score_l46_date(
                 "sw2_pct_r20": round(float(fd["sw2_pct_r20"][ri]), 4),
                 "amt20_yi": round(float(env["amt20_yi"][t, jv]), 4),
                 "abps": round(abps_v, 4), "float_mv_yi": round(rfm_v, 4),
+                "avm20_l51": (round(float(fd["avm20_l51"][ri]), 4) if np.isfinite(fd["avm20_l51"][ri]) else None),
+                "prev_avm20_l51": (round(float(fd["prev_avm20_l51"][ri]), 4) if np.isfinite(fd["prev_avm20_l51"][ri]) else None),
                 "listed_days": int(fd["listed_days"][ri]),
             },
         }
@@ -1715,6 +1736,10 @@ def score_l46_date(
         l48_meta = l48.apply_l50_attention(
             active_cands, as_of=target_date, feed_status=env.get("feed_status"),
             l48_ctx=l48_ctx, thr=thr, pol_min_n=int(spec.get("pol_min_n", 2)),
+            nonpol_vol1d_veto=bool(spec.get("nonpol_vol1d_veto_enabled", False)),
+            vol1d_avm_min=float(spec.get("nonpol_vol1d_avm_min", 1.8)),
+            vol1d_prev_avm_max=float(spec.get("nonpol_vol1d_prev_avm_max", 1.5)),
+            model_id=str(spec.get("model_id", "L5_CORE_CLEAN")),
         )
     elif apply_l48 and bool(spec.get("l48_enabled", True)) and active_cands:
         l48_meta = l48.apply_l48_attention(

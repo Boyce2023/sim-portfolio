@@ -1,3 +1,11 @@
+<!--
+Status: COLD_REFERENCE
+Owner: astock
+Trigger: 旧SABCT研究底稿模板，已由机械账取代
+CodeGate: none
+Last-Verified: 2026-12-10
+-->
+
 # {标的名称} ({代码}) — 研究底稿
 
 ## 基本信息

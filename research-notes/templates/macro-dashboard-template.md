@@ -1,3 +1,11 @@
+<!--
+Status: COLD_REFERENCE
+Owner: research
+Trigger: 历史早期研究笔记模板参考（已被STANDARD_MANUAL_*取代，非开机必读）
+CodeGate: none
+Last-Verified: 2026-12-10
+-->
+
 # 宏观研判 — [YYYY-MM-DD]
 
 > **来源**: yf macro + web-access实时搜索 | **更新**: [时间戳]

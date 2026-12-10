@@ -1,3 +1,11 @@
+<!--
+Status: COLD_REFERENCE
+Owner: astock
+Trigger: 历史政策底研究底稿，非现行操作手册
+CodeGate: none
+Last-Verified: 2026-12-10
+-->
+
 # 策略 1 政策底暴涨买方实战手册（`S1_PolicyBottom`）
 
 > 定位：`InstBeta V4` 精炼第一战，给策略开发与 `PM` 决策用的硬核实战手册。

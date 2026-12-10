@@ -614,12 +614,15 @@ def _query_l50_maps(
 def apply_l50_attention(
     cands: list[dict[str, Any]], as_of: str, feed_status: dict[str, Any] | None = None,
     l48_ctx: dict[str, Any] | None = None, thr: float = 95.0, pol_min_n: int = 2,
+    nonpol_vol1d_veto: bool = False, vol1d_avm_min: float = 1.8, vol1d_prev_avm_max: float = 1.5,
+    model_id: str = "L5_CORE_CLEAN",
 ) -> dict[str, Any]:
     """Apply L5.0 (L5_CORE_CLEAN) strictly PIT <= as_of adjustments & post-adj POL n>=2 gate."""
     ctx = l48_ctx if (l48_ctx is not None and str(l48_ctx.get("cutoff", "")) >= as_of) else build_l48_ctx(as_of)
     pass_rows = [r for r in cands if float(r.get("score", -1e9)) >= thr]
     us_88_rows = [r for r in cands if str(r.get("branch") or r.get("strat") or "") == "US" and 88.0 <= float(r.get("score", -1e9)) < thr]
-    qm = _query_l50_maps(ctx, pass_rows + us_88_rows, as_of, feed_status)
+    sub95_rows = [r for r in cands if str(r.get("branch") or r.get("strat") or "") != "ROT" and 91.0 <= float(r.get("score", -1e9)) < thr]
+    qm = _query_l50_maps(ctx, pass_rows + us_88_rows + sub95_rows, as_of, feed_status)
     z_en = bool(qm["z_meta"]["enabled"])
 
     stats = {"n_adj": 0, "n_sil": 0, "n_hn": 0, "n_kick": 0, "n_gt180": 0, "n_sv30": 0, "n_bt60": 0, "n_z25": 0}
@@ -644,8 +647,11 @@ def apply_l50_attention(
         sv_cnt30, sv_org30 = qm["sv"][cs]
         bt_rfm60 = qm["bt"][cs]
 
+        sc_before_hn = None
         if sc_pre >= thr:
             sc, hn_vetoed = _apply_row_l48(br, sc_pre, z_en, z_gap, z_c30, b_gap, b_c90, b_orgs, lhb_i60, fc_v, pm_v, hn_clean, clamp_95=False)
+            if hn_vetoed:
+                sc_before_hn, _ = _apply_row_l48(br, sc_pre, z_en, z_gap, z_c30, b_gap, b_c90, b_orgs, lhb_i60, fc_v, pm_v, None, clamp_95=False)
         else:
             sc, hn_vetoed = sc_pre, False
 
@@ -678,6 +684,7 @@ def apply_l50_attention(
             "bt_inst_rfm_pct_60d": round(float(bt_rfm60), 4),
             "gt180_pen": gt180_pen, "sv30_bon": sv30_bon, "bt60_bon": bt60_bon, "zsxq_hot25_bon": z25_bon,
             "strict_kicked": bool(strict_kick), "vetoed": bool(hn_vetoed),
+            "sc_before_hn_veto": (round(float(sc_before_hn), 4) if sc_before_hn is not None else None),
         }
         r["score"] = -1e9 if kicked else round(sc, 6)
         r["passed"] = (not kicked) and (sc >= thr)
@@ -707,6 +714,30 @@ def apply_l50_attention(
         if z25_bon > 0: stats["n_z25"] += 1
         if abs(delta) > 1e-6: stats["n_adj"] += 1
 
+    vol1d_blocked: list[dict[str, Any]] = []
+    if nonpol_vol1d_veto:
+        for r in cands:
+            br_s = str(r.get("branch") or r.get("strat") or "")
+            if br_s == "POL" or (not bool(r.get("passed"))) or float(r.get("score", -1e9)) < thr:
+                continue
+            avm_c = r.get("avm20_l51")
+            avm_p = r.get("prev_avm20_l51")
+            if (avm_c is not None) and (avm_p is not None) and np.isfinite(avm_c) and np.isfinite(avm_p):
+                if float(avm_p) < float(vol1d_prev_avm_max) and float(avm_c) >= float(vol1d_avm_min):
+                    vol1d_blocked.append({
+                        "code": str(r["code"]).zfill(6), "ticker": r.get("ticker"), "name": r.get("name"),
+                        "branch": br_s, "sw2": r.get("sw2"),
+                        "score_before_gate": round(float(r["score"]), 4),
+                        "avm20": round(float(avm_c), 3), "prev_avm20": round(float(avm_p), 3),
+                        "blocked_reason": "NONPOL_VOL1D_FIRST_SPIKE",
+                    })
+                    r["score"] = -1e9
+                    r["passed"] = False
+                    r["excess"] = -1e9
+                    r["blocked_reason"] = "NONPOL_VOL1D_FIRST_SPIKE"
+                    r["breakdown"]["blocked_reason"] = "NONPOL_VOL1D_FIRST_SPIKE"
+                    r["breakdown"]["score_before_vol1d"] = round(float(vol1d_blocked[-1]["score_before_gate"]), 4)
+
     pol_pass = [r for r in cands if str(r.get("branch") or r.get("strat") or "") == "POL" and bool(r.get("passed")) and float(r.get("score", -1e9)) >= thr]
     if 0 < len(pol_pass) < int(pol_min_n):
         for r in pol_pass:
@@ -721,8 +752,15 @@ def apply_l50_attention(
             r["blocked_reason"] = f"POL_LONE_WOLF_N{len(pol_pass)}"
             r["breakdown"]["blocked_reason"] = r["blocked_reason"]
 
+    import l51_wideband_helper as wb_h
+    wide_cands = wb_h.collect_eod_wide_candidates(
+        cands, qm, _apply_row_l48, thr=thr, pol_min_n=pol_min_n,
+        vol1d_avm_min=vol1d_avm_min, vol1d_prev_avm_max=vol1d_prev_avm_max,
+    )
     return {
-        "as_of": as_of, "model_id": "L5_CORE_CLEAN", "n_in_passed": len(pass_rows),
+        "as_of": as_of, "model_id": model_id, "n_in_passed": len(pass_rows),
+        "n_wide_candidates": len(wide_cands), "wide_candidates": wide_cands,
+        "n_nonpol_vol1d_blocked": len(vol1d_blocked), "nonpol_vol1d_blocked": vol1d_blocked,
         "n_adjusted": stats["n_adj"], "n_zsxq_silenced": stats["n_sil"], "n_hn_vetoed": stats["n_hn"],
         "n_pol_strict_kicked": stats["n_kick"], "n_pol_gt180_pen": stats["n_gt180"],
         "n_us_sv30_boosted": stats["n_sv30"], "n_pol_bt60_boosted": stats["n_bt60"],

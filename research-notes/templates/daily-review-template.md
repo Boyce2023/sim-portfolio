@@ -1,3 +1,11 @@
+<!--
+Status: COLD_REFERENCE
+Owner: research
+Trigger: 历史早期研究笔记模板参考（已被STANDARD_MANUAL_*取代，非开机必读）
+CodeGate: none
+Last-Verified: 2026-12-10
+-->
+
 # Daily Review — YYYY-MM-DD
 
 > **填写时间**: 收盘后 (A股16:00 BJT / US 04:30 BJT次日)

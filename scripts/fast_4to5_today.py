@@ -739,59 +739,18 @@ def _check_is_held_3to4(
     return False, -999.0
 
 
-def score_fixed_4to5_row(
+def _score_4to5_core_factors(
     cand: dict[str, Any],
-    open_px: Optional[float] = None,
-    open_pct: Optional[float] = None,
-    is_yizi_open: bool = False,
-    is_top1_4b_open: Optional[bool] = None,
-    b4_rival_cnt: Optional[int] = None,
-    threshold: int = DEFAULT_4TO5_THRESHOLD,
-) -> dict[str, Any]:
-    """
-    严格对齐 RD048 `step1_gem1_4to5_polish.py::score_fixed_4to5` 整数打分卡与硬前提门。
-    ⛔ 硬锁：threshold < 110 直接抛出 ValueError！
-    """
-    thr = validate_4to5_threshold(threshold)
-
-    is_premarket = open_pct is None or open_px is None
-    if not is_premarket:
-        if is_yizi_open or float(open_pct) >= 0.098 or float(open_px) <= 0.0:
-            return {"score": -999, "passed": False, "gate_status": "fail_not_buyable", "breakdown": {}, "hr_pit": 0.0}
-    if bool(cand.get("has_tox_strict", cand.get("has_tox_notice", False))):
-        return {"score": -999, "passed": False, "gate_status": "fail_tox_notice", "breakdown": {}, "hr_pit": 0.0}
-    if bool(cand.get("has_stock_reg", False)):
-        return {"score": -999, "passed": False, "gate_status": "fail_stock_reg", "breakdown": {}, "hr_pit": 0.0}
-    if bool(cand.get("d4_blown_pm", False)):
-        return {"score": -999, "passed": False, "gate_status": "fail_d4_blown_pm", "breakdown": {}, "hr_pit": 0.0}
-    # S4.4 U1 A1..A4 异动/监管四件套硬门
-    if bool(cand.get("zdjk_active", False)):
-        return {"score": -999, "passed": False, "gate_status": "fail_zdjk_a1", "breakdown": {}, "hr_pit": 0.0}
-    _reg_l10 = cand.get("reg_letter_10d")
-    if _reg_l10 is not None and int(_reg_l10) > 0:
-        return {"score": -999, "passed": False, "gate_status": "fail_reg_letter_a2", "breakdown": {}, "hr_pit": 0.0}
-    _sp10 = cand.get("space_10d100")
-    if _sp10 is not None and float(_sp10) <= 0.0:
-        return {"score": -999, "passed": False, "gate_status": "fail_space10_a3", "breakdown": {}, "hr_pit": 0.0}
-    _sp30 = cand.get("space_30d200")
-    if _sp30 is not None and float(_sp30) <= 15.0:
-        return {"score": -999, "passed": False, "gate_status": "fail_space30_a4", "breakdown": {}, "hr_pit": 0.0}
-
-    tight_px = float(cand.get("tight_px", 99999.0))
-    px_d4 = float(cand.get("px_d4", cand.get("close", 0.0)) or 0.0)
-    op_use = float(open_px) if not is_premarket else (px_d4 * 1.045)
-    op_pct_use = float(open_pct) if not is_premarket else 0.045
-    hr_pit = (tight_px / op_use - 1.0) if op_use > 0 else 0.0
-
-    if hr_pit < 0.12:
-        return {"score": -999, "passed": False, "gate_status": "fail_headroom_lt12", "breakdown": {}, "hr_pit": hr_pit}
-    if not is_premarket and (op_pct_use < 0.020 or op_pct_use > 0.075):
-        return {"score": -999, "passed": False, "gate_status": "fail_open_not_sweet", "breakdown": {}, "hr_pit": hr_pit}
-
+    px_d4: float,
+    op_pct_use: float,
+    hr_pit: float,
+    is_top1_4b_open: Optional[bool],
+    b4_rival_cnt: Optional[int],
+) -> tuple[float, dict[str, int | float]]:
+    """计算四进五 RD048 SJ114 核心 7 组因子得分（不含硬门拦截，供正常打分与被否决股反事实复用）。"""
     score: float = 100.0
     bd: dict[str, int | float] = {}
 
-    # 1. F49 筹码
     lock_top10 = float(cand.get("lock_top10", 0.0) or 0.0)
     real_mcap = float(cand.get("real_free_mcap", 20.0) or 20.0)
     f49 = 0
@@ -804,31 +763,22 @@ def score_fixed_4to5_row(
     score += f49
     bd["f49_chip"] = f49
 
-    # 2. F58 异动空间
     f58 = 6 if hr_pit >= 0.25 else (4 if hr_pit >= 0.22 else 0)
     score += f58
     bd["f58_headroom"] = f58
 
-    # 3. 身位周期
     max_b = int(cand.get("mkt_max_board_prev", 4) or 4)
     st_sc = 5 if max_b == 4 else (2 if max_b == 5 else (-5 if max_b >= 6 else 0))
     score += st_sc
     bd["status_lead"] = st_sc
 
-    # 4. 四板竞争格局（互斥不叠加）
     rival_cnt = int(cand.get("b4_rival_cnt", 1) if b4_rival_cnt is None else b4_rival_cnt)
     is_sole = (rival_cnt <= 1) if is_top1_4b_open is not None else bool(cand.get("is_sole_4b", False))
     top1_flag = bool(cand.get("is_top1_4b_open", True)) if is_top1_4b_open is None else bool(is_top1_4b_open)
-    if is_sole:
-        rv_sc = 6
-    elif top1_flag and rival_cnt < 2:
-        rv_sc = 3
-    else:
-        rv_sc = -5
+    rv_sc = 6 if is_sole else (3 if (top1_flag and rival_cnt < 2) else -5)
     score += rv_sc
     bd["rival_open"] = rv_sc
 
-    # 5. 左端基因（完全对齐 score_fixed_4to5，绝不用假 85 分）
     left_sc = 0
     d4_s34 = float(cand.get("d4_v34_score", -999.0) or -999.0)
     if (82.0 <= d4_s34 <= 89.0) and is_sole:
@@ -843,7 +793,6 @@ def score_fixed_4to5_row(
     score += left_sc
     bd["left_gene"] = left_sc
 
-    # 6. 席位博弈 (U3b: 删除 f51_d4_lh_cnt>=3, 量化卖出罚分减半 -5 -> -2.5)
     lhb_sc = 0.0
     if int(cand.get("f_d4_quant_sell", 0) or 0) >= 1:
         lhb_sc -= 2.5
@@ -854,7 +803,6 @@ def score_fixed_4to5_row(
     score += lhb_sc
     bd["lhb_seat"] = lhb_sc
 
-    # 7. 题材与日历节律
     env_sc = 0
     if int(cand.get("plate_3b_cnt", 0) or 0) >= 1:
         env_sc -= 6
@@ -874,15 +822,107 @@ def score_fixed_4to5_row(
         env_sc -= 6
     score += env_sc
     bd["theme_calendar"] = env_sc
+    return score, bd
+
+
+def score_fixed_4to5_row(
+    cand: dict[str, Any],
+    open_px: Optional[float] = None,
+    open_pct: Optional[float] = None,
+    is_yizi_open: bool = False,
+    is_top1_4b_open: Optional[bool] = None,
+    b4_rival_cnt: Optional[int] = None,
+    threshold: int = DEFAULT_4TO5_THRESHOLD,
+) -> dict[str, Any]:
+    """
+    严格对齐 RD048 `step1_gem1_4to5_polish.py::score_fixed_4to5` 整数打分卡与硬前提门，
+    同步 S4.5 G_A4_18 (space_30d200<=18.0) 与独立 k=1 宽口径提示 S45_px_d4_25。
+    ⛔ 硬锁：threshold < 110 直接抛出 ValueError！
+    """
+    thr = validate_4to5_threshold(threshold)
+
+    is_premarket = open_pct is None or open_px is None
+    tight_px = float(cand.get("tight_px", 99999.0))
+    px_d4 = float(cand.get("px_d4", cand.get("close", 0.0)) or 0.0)
+    op_use = float(open_px) if not is_premarket else (px_d4 * 1.045)
+    op_pct_use = float(open_pct) if not is_premarket else 0.045
+    hr_pit = (tight_px / op_use - 1.0) if op_use > 0 else 0.0
+
+    gate_fail = None
+    if not is_premarket and (is_yizi_open or float(open_pct) >= 0.098 or float(open_px) <= 0.0):
+        gate_fail = "fail_not_buyable"
+    elif bool(cand.get("has_tox_strict", cand.get("has_tox_notice", False))):
+        gate_fail = "fail_tox_notice"
+    elif bool(cand.get("has_stock_reg", False)):
+        gate_fail = "fail_stock_reg"
+    elif bool(cand.get("d4_blown_pm", False)):
+        gate_fail = "fail_d4_blown_pm"
+    elif bool(cand.get("zdjk_active", False)):
+        gate_fail = "fail_zdjk_a1"
+    elif cand.get("reg_letter_10d") is not None and int(cand.get("reg_letter_10d")) > 0:
+        gate_fail = "fail_reg_letter_a2"
+    elif cand.get("space_10d100") is not None and float(cand.get("space_10d100")) <= 0.0:
+        gate_fail = "fail_space10_a3"
+    elif cand.get("space_30d200") is not None and float(cand.get("space_30d200")) <= 18.0:
+        gate_fail = "fail_space30_a4"
+    elif hr_pit < 0.12:
+        gate_fail = "fail_headroom_lt12"
+    elif not is_premarket and (op_pct_use < 0.020 or op_pct_use > 0.075):
+        gate_fail = "fail_open_not_sweet"
+
+    score, bd = _score_4to5_core_factors(cand, px_d4, op_pct_use, hr_pit, is_top1_4b_open, b4_rival_cnt)
+    cf_val = int(round(score)) if abs(score - round(score)) < 1e-9 else round(float(score), 1)
+    cf_gap = round(float(thr) - float(score), 1)
+
+    if gate_fail is not None:
+        hr_ret = 0.0 if gate_fail in (
+            "fail_not_buyable", "fail_tox_notice", "fail_stock_reg", "fail_d4_blown_pm",
+            "fail_zdjk_a1", "fail_reg_letter_a2", "fail_space10_a3", "fail_space30_a4",
+        ) else round(hr_pit, 4)
+        edge_lbl = (
+            f"★真卡边(反事实{cf_val}/{thr},单门拦:{gate_fail})"
+            if (gate_fail != "fail_not_buyable" and cf_val >= thr)
+            else f"非卡边(反事实{cf_val}/{thr},差{cf_gap:+.1f}分,{gate_fail})"
+        )
+        return {
+            "score": -999, "passed": False, "gate_status": gate_fail, "breakdown": {}, "hr_pit": hr_ret,
+            "cf_score": cf_val, "cf_gap": cf_gap, "edge_label": edge_lbl,
+            "wide_ok": False, "k_wide": 0, "wide_tags": "", "wide_score": cf_val, "wide_block_reason": "",
+        }
 
     passed = (not is_premarket) and (score >= thr)
-    score_val = int(round(score)) if abs(score - round(score)) < 1e-9 else round(float(score), 1)
+    score_val = cf_val
+    in_px_w = (20.0 < px_d4 <= 25.0)
+    k_wide = 1 if ((not is_premarket) and (not passed) and in_px_w) else 0
+    wide_tags = "S45_px_d4_25" if k_wide == 1 else ""
+    w_sc_raw = (score + 6.0) if k_wide == 1 else score
+    w_sc_val = int(round(w_sc_raw)) if abs(w_sc_raw - round(w_sc_raw)) < 1e-9 else round(float(w_sc_raw), 1)
+    wide_ok = bool(k_wide == 1 and w_sc_raw >= thr)
+    wide_blk = f"单宽(S45_px_d4_25)后{w_sc_val}/{thr}仍未过线" if (k_wide == 1 and not wide_ok) else ""
+
+    if passed:
+        edge_lbl = ""
+    elif is_premarket:
+        edge_lbl = "盘前待09:25"
+    elif cf_gap <= 6.0:
+        edge_lbl = f"★真卡边(门全过,总分{score_val}/{thr},差{cf_gap:+.1f}分)"
+    else:
+        edge_lbl = f"非卡边(门全过,总分{score_val}/{thr},差{cf_gap:+.1f}分)"
+
     return {
         "score": score_val,
         "passed": bool(passed),
         "gate_status": "pass" if (is_premarket or passed) else f"score_lt_{thr}",
         "breakdown": bd,
         "hr_pit": round(hr_pit, 4),
+        "cf_score": score_val,
+        "cf_gap": cf_gap,
+        "edge_label": edge_lbl,
+        "wide_ok": wide_ok,
+        "k_wide": k_wide,
+        "wide_tags": wide_tags,
+        "wide_score": w_sc_val,
+        "wide_block_reason": wide_blk,
     }
 
 
@@ -1245,6 +1285,14 @@ def evaluate_4to5_candidates(
             "f47_reb_zt_r10": c.get("f47_reb_zt_r10"),
             "d4_mkt_nuke_cnt": c.get("d4_mkt_nuke_cnt"),
             "plate_3b_cnt": c.get("plate_3b_cnt"),
+            "cf_score": sc_res.get("cf_score", sc_res["score"]),
+            "cf_gap": sc_res.get("cf_gap", 0.0),
+            "edge_label": sc_res.get("edge_label", ""),
+            "wide_ok": bool(sc_res.get("wide_ok", False)),
+            "k_wide": int(sc_res.get("k_wide", 0)),
+            "wide_tags": sc_res.get("wide_tags", ""),
+            "wide_score": sc_res.get("wide_score", sc_res["score"]),
+            "wide_block_reason": sc_res.get("wide_block_reason", ""),
         }
         evaluated.append(rec)
         if rec["passed"]:
@@ -1428,14 +1476,20 @@ def format_cli_report(eval_res: dict[str, Any], premarket: bool) -> str:
             lines.append(f"结论: 盘前扫出 {len(ev)} 只四连板候选（{n_wait}只待 09:25 甜区开盘 2.0%至7.5% 定分）。")
     else:
         lines.append(f"结论: 今日 {len(ev)} 只四连板候选全部未过线（或门禁否决 / 分数低于 {thr} 分）。")
+        w_cands = [r for r in ev if r.get("wide_ok")]
+        if w_cands:
+            w_desc = "；".join(f"{w['code']} {w['name']}[{w['wide_tags']}|宽分{w['wide_score']}/{thr}|昨收{w['px_d4']:.2f}]" for w in w_cands)
+            lines.append(f"🟡【S4.5 宽口径兜底独立提示 k=1（绝不混入窄口径，仅全市场其余策略全无窄口径票时备选）】：{w_desc}")
 
     for r in ev:
         tox_tag = "毒丸否决" if r["has_tox_strict"] else "毒丸正常"
         reg_tag = "监管否决" if r["has_stock_reg"] else "监管正常"
         pm_tag = "午后炸板否决" if r["d4_blown_pm"] else "封板正常"
         op_txt = f"今开 {r['open_pct']*100:+.2f}%" if r["open_pct"] is not None else "待09:25"
+        edge_s = f" | {r['edge_label']}" if (not r["passed"] and r.get("edge_label")) else ""
+        w_s = f" | [宽兜底k=1:{r['wide_tags']}->宽分{r['wide_score']}/{thr}]" if r.get("wide_ok") else (f" | [{r['wide_block_reason']}]" if r.get("wide_block_reason") else "")
         lines.append(
-            f"  {r['code']} {r['name']} | 昨收 {r['px_d4']:.2f} | {op_txt} | 总分 {r['score']} | 状态 {r['gate_status']} | 空间 {r['hr_pit']*100:.1f}% | {tox_tag} / {reg_tag} / {pm_tag} | f47={float(r.get('f47_reb_zt_r10') or 0)*100:.1f}% | 核={int(r.get('d4_mkt_nuke_cnt') or 0)} | 同板3板={int(r.get('plate_3b_cnt') or 0)}"
+            f"  {r['code']} {r['name']} | 昨收 {r['px_d4']:.2f} | {op_txt} | 总分 {r['score']}/{thr} | 状态 {r['gate_status']}{edge_s}{w_s} | 空间 {r['hr_pit']*100:.1f}% | {tox_tag} / {reg_tag} / {pm_tag} | f47={float(r.get('f47_reb_zt_r10') or 0)*100:.1f}% | 核={int(r.get('d4_mkt_nuke_cnt') or 0)} | 同板3板={int(r.get('plate_3b_cnt') or 0)}"
         )
         if r.get("tox_hits"):
             lines.append(f"    毒丸触发: {r['tox_hits'][0]}")

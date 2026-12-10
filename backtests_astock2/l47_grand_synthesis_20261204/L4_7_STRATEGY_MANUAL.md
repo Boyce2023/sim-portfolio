@@ -1,3 +1,11 @@
+<!--
+Status: COLD_REFERENCE
+Owner: astock2
+Trigger: 历史 L4.7 方案留档（已被 L5.0 替代，仅追溯历史口径时查阅）
+CodeGate: none
+Last-Verified: 2026-12-10
+-->
+
 # L4.7 全仓终版长线策略说明书
 
 ## 一、核心定位与最终定论

@@ -83,9 +83,24 @@ def main() -> int:
     if not mt.empty and "unresolved_aliases_json" in mt.columns:
         hard_pids.update(mt.loc[mt["unresolved_aliases_json"].astype(str).str.len() > 4, "pid"].astype(str).tolist())
     all_p = {p["pid"]: p for p in bf.load_posts("all", args.since)}
-    targets = [all_p[pid] for pid in hard_pids if pid in all_p][:args.max_posts]
     now_s = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    print(f"[NEON_ESCALATE] hard_pids={len(hard_pids)} matched_targets={len(targets)} workers={args.workers}", flush=True)
+    cache = rsv._load_llm_cache()
+    cand = []
+    for pid in hard_pids:
+        p = all_p.get(pid)
+        if not p:
+            continue
+        frags = rsv.build_atomic_fragments(p, now_s)
+        if not frags:
+            continue
+        comb_sha = hashlib.sha1("|".join(f"{f['fragment_id']}:{f['content_sha1']}" for f in frags).encode()).hexdigest()[:16]
+        if f"{pid}|{comb_sha}|{NEON_VER}" not in cache:
+            cand.append(p)
+    cand.sort(key=lambda x: (0 if str(x.get("uid", "")) in bf.CORE7_UIDS else 1, x.get("pub_dt", "")), reverse=False)
+    cand.sort(key=lambda x: x.get("pub_dt", ""), reverse=True)
+    cand.sort(key=lambda x: 0 if str(x.get("uid", "")) in bf.CORE7_UIDS else 1)
+    targets = cand[:args.max_posts]
+    print(f"[NEON_ESCALATE] hard_pids={len(hard_pids)} unescalated={len(cand)} matched_targets={len(targets)} workers={args.workers}", flush=True)
     updated = []
     with ThreadPoolExecutor(max_workers=max(1, min(4, args.workers))) as ex:
         fmap = {ex.submit(escalate_one_neon, p, now_s): p for p in targets}

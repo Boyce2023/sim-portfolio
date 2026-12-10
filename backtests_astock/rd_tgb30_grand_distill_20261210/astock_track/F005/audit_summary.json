@@ -1,0 +1,245 @@
+{
+  "fid": "F005",
+  "name": "T-1同题材/同板块个股核按钮(天地板或一字跌停)",
+  "gates_run": [
+    "0",
+    "1",
+    "23",
+    "4"
+  ],
+  "gate0": {
+    "gate": "Gate0_PIT",
+    "pass": true,
+    "data_as_of_date": "2026-12-09",
+    "coverage_pct": {
+      "t1_theme_nuke_any": {
+        "all": 100.0,
+        "21_24": 100.0,
+        "25_26": 100.0
+      },
+      "t1_theme_nuke_kpl20": {
+        "all": 100.0,
+        "21_24": 100.0,
+        "25_26": 100.0
+      },
+      "t1_theme_nuke_kpl5": {
+        "all": 100.0,
+        "21_24": 100.0,
+        "25_26": 100.0
+      },
+      "t1_theme_nuke_tdb": {
+        "all": 100.0,
+        "21_24": 100.0,
+        "25_26": 100.0
+      },
+      "t1_theme_nuke_yzdt": {
+        "all": 100.0,
+        "21_24": 100.0,
+        "25_26": 100.0
+      },
+      "t1_theme_nuke_sw2": {
+        "all": 100.0,
+        "21_24": 100.0,
+        "25_26": 100.0
+      }
+    },
+    "truncation_drift": 0.0,
+    "issues": []
+  },
+  "gate1": {
+    "gate": "Gate1_FullMarket",
+    "pass": true,
+    "n_robust_cells": 11,
+    "robust_cells": [
+      {
+        "grp": "10cm_1进2_断板首阴反包",
+        "bucket": "T-1纯SW2同板块核按钮",
+        "dir": "REV",
+        "sp_21_24_pp": -1.63,
+        "sp_25_26_pp": -1.89,
+        "indep_sp_25_26_pp": -1.8
+      },
+      {
+        "grp": "10cm_2进3",
+        "bucket": "T-1同题材(KPL优先+SW2兜底)核按钮",
+        "dir": "REV",
+        "sp_21_24_pp": -0.63,
+        "sp_25_26_pp": -0.7,
+        "indep_sp_25_26_pp": -0.48
+      },
+      {
+        "grp": "10cm_2进3",
+        "bucket": "T-1同题材一字跌停核按钮",
+        "dir": "REV",
+        "sp_21_24_pp": -2.52,
+        "sp_25_26_pp": -1.89,
+        "indep_sp_25_26_pp": -1.97
+      },
+      {
+        "grp": "10cm_4进5+",
+        "bucket": "T-1同题材(KPL优先+SW2兜底)核按钮",
+        "dir": "REV",
+        "sp_21_24_pp": -1.97,
+        "sp_25_26_pp": -3.56,
+        "indep_sp_25_26_pp": -3.08
+      },
+      {
+        "grp": "10cm_4进5+",
+        "bucket": "T-1纯KPL20d同题材核按钮",
+        "dir": "REV",
+        "sp_21_24_pp": -1.98,
+        "sp_25_26_pp": -3.95,
+        "indep_sp_25_26_pp": -3.51
+      },
+      {
+        "grp": "10cm_4进5+",
+        "bucket": "T-1纯KPL5d热题材核按钮",
+        "dir": "REV",
+        "sp_21_24_pp": -1.85,
+        "sp_25_26_pp": -4.87,
+        "indep_sp_25_26_pp": -4.93
+      },
+      {
+        "grp": "10cm_4进5+",
+        "bucket": "T-1同题材天地板核按钮",
+        "dir": "REV",
+        "sp_21_24_pp": -1.65,
+        "sp_25_26_pp": -5.04,
+        "indep_sp_25_26_pp": -3.28
+      },
+      {
+        "grp": "10cm_4进5+",
+        "bucket": "T-1同题材一字跌停核按钮",
+        "dir": "REV",
+        "sp_21_24_pp": -3.96,
+        "sp_25_26_pp": -2.56,
+        "indep_sp_25_26_pp": -2.92
+      },
+      {
+        "grp": "10cm_4进5+",
+        "bucket": "T-1纯SW2同板块核按钮",
+        "dir": "REV",
+        "sp_21_24_pp": -0.78,
+        "sp_25_26_pp": -1.51,
+        "indep_sp_25_26_pp": -1.22
+      },
+      {
+        "grp": "20cm_1进2",
+        "bucket": "T-1同题材天地板核按钮",
+        "dir": "POS",
+        "sp_21_24_pp": 2.0,
+        "sp_25_26_pp": 0.34,
+        "indep_sp_25_26_pp": 0.57
+      },
+      {
+        "grp": "20cm_1进2",
+        "bucket": "T-1同题材一字跌停核按钮",
+        "dir": "REV",
+        "sp_21_24_pp": -1.25,
+        "sp_25_26_pp": -1.31,
+        "indep_sp_25_26_pp": -1.83
+      }
+    ]
+  },
+  "gate23_10cm": {
+    "1to2": {
+      "pass": false,
+      "passing_variants": [
+        "POS_+25"
+      ],
+      "flags": [
+        "POS高原宽度不足2档(孤点风险)"
+      ],
+      "base": {
+        "21_24": 7.67,
+        "2025": 11.28,
+        "2026_oos": 2.92,
+        "5Y": 252.9,
+        "mdd": 23.55
+      }
+    },
+    "2to3": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 47.21,
+        "2025": 1.54,
+        "2026_oos": 3.66,
+        "5Y": 266.84,
+        "mdd": 30.65
+      }
+    },
+    "3to4": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 29.78,
+        "2025": 7.64,
+        "2026_oos": 2.7,
+        "5Y": 615.67,
+        "mdd": 28.26
+      }
+    },
+    "4to5": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 1.75,
+        "2025": 5.36,
+        "2026_oos": 2.31,
+        "5Y": 21.69,
+        "mdd": 29.61
+      }
+    }
+  },
+  "gate23_20cm": {
+    "L4": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 20.19,
+        "2025": 3.63,
+        "2026_oos": 2.93,
+        "5Y": 214.68,
+        "mdd": 49.5
+      }
+    },
+    "L2_C2": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 0.34,
+        "2025": 1.11,
+        "2026_oos": 5.53,
+        "5Y": 2.09,
+        "mdd": 76.22
+      }
+    },
+    "L1": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 1.86,
+        "2025": 2.36,
+        "2026_oos": 1.97,
+        "5Y": 8.62,
+        "mdd": 33.19
+      }
+    }
+  },
+  "gate4": {
+    "gate": "Gate4_Orthogonality",
+    "pass": true,
+    "max_abs_corr": 0.2278,
+    "dups": []
+  },
+  "overall_verdict": "FAIL",
+  "next_action": "未通过单策略三期与高原门禁，维持现役S4.4不变，已存档防复测",
+  "elapsed_sec": 691.2
+}

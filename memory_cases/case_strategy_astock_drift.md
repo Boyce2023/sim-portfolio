@@ -1,3 +1,11 @@
+<!--
+Status: COLD_REFERENCE
+Owner: astock
+Trigger: 历史规则漂移事故案例复盘
+CodeGate: none
+Last-Verified: 2026-12-10
+-->
+
 ## Case: strategy_astock.md 规则漂移(S12违反·2026-08-14规则考古发现)
 
 **情境**: 2026-07-06全局CLAUDE.md把卖出制度升级到T11b(四类预设信号)，同一天原本应该同步更新sim-portfolio/strategy_astock.md（S12："改脚本函数签名/返回字段/CLI参数/数据源→同一轮改对应接口文档"，规则精神同样适用于策略文档同步）。但strategy_astock.md最后一次提交是07-10的日常扫描更新，没有同步这次升级。结果：§3 X1 Trailing Stop阶梯止盈全套表格、§3 X3"单日>8%机械减半"、§6 Regime表"持仓数≤8/6/4"三处已被证据推翻的旧规则，在正文里原样躺了一个多月，直到2026-08-14才被发现并加警告banner。

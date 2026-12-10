@@ -1,0 +1,43 @@
+{
+  "trade_id": "TRD-0607",
+  "timestamp": "2026-12-10T10:14:04+08:00",
+  "ticker": "NET",
+  "action": "sell",
+  "account": "us",
+  "shares": 1838,
+  "price": 343.19,
+  "value": 630783.22,
+  "currency": "USD",
+  "realized_pnl": 136820.72,
+  "reason": "Buwen 2026-12-10 10:13明确授权补卖1838股NET凑齐一共清80%仓位",
+  "decision_chain": {
+    "trigger": {
+      "type": "manual",
+      "description": "Buwen 2026-12-10 10:13明确授权补卖1838股NET凑齐一共清80%仓位",
+      "source": "execute_trade"
+    },
+    "risk_check": {
+      "pre_trade_cash_pct": -85.74,
+      "post_trade_cash_pct": -79.26,
+      "position_size_pct": 4.32,
+      "single_position_limit_ok": true,
+      "cash_utilization_ok": true
+    },
+    "final_decision": {
+      "approved": true,
+      "approver": "auto",
+      "notes": "Buwen 2026-12-10 10:13明确授权补卖1838股NET凑齐一共清80%仓位"
+    }
+  },
+  "pre_trade_state": {
+    "account_cash_pct": -85.74,
+    "account_total_positions": 10,
+    "account_nav": 9747182.17
+  },
+  "post_trade_state": {
+    "account_cash_pct": -79.26,
+    "account_total_positions": 10,
+    "account_nav": 9748499.69,
+    "realized_pnl": 136820.72
+  }
+}

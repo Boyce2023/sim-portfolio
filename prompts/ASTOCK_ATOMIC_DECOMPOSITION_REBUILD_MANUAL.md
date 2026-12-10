@@ -1,3 +1,11 @@
+<!--
+Status: COLD_REFERENCE
+Owner: astock2
+Trigger: 需要从零做策略原子拆解、查 pwl()/季报锯齿/零 code6 破平代码模板或翻历史重构案例时按需查阅（不进 Session Boot）
+CodeGate: none
+Last-Verified: 2026-12-10
+-->
+
 # A 股策略开发与原子打散重组方法论手册（双席共用定版）
 
 > **核心总结论**：A 股短线连板重组（`astock` / `astock3`）与长线 `L` 系列（`astock2` `L4` 起）研发只服从一个最高目标，就是「样本外与真实未来能赚钱」，绝非靠暴力破解或偷换口径刷出全绿检验标准。所有策略重组必须遵守「先核对物理与口径零 Bug、先做留一 `ablation（消融）` 保住真引擎、再用大一统嵌套内核替代并列互挤、用分段线性平滑 `pwl()` 与跨路共振替代多重硬门槛、用固定信号集逐笔配对验真卖点、用按日等权与 `100%` 满仓单票双口径加 `50` 次联合微调中位留存验收」的六步完整流程，实盘永远严守 `100%` 满仓单票执行。
@@ -502,7 +510,7 @@ def audit_paired_sell_improvement(
 1. **禁止修改的生产红线清单**（预研期间 `100%` 只读参考，严禁改动半个字节）：
    * `sim-portfolio/scripts/v25_auto_signal_json_emitter.py`（及底层 `v231_auto_signal_json_emitter.py`）
    * `sim-portfolio/scripts/fast_1to2_today.py`、`fast_2to3_today.py`、`fast_3to4_today.py`、`fast_4to5_today.py`
-   * `sim-portfolio/qmt/v25_modular/` 全目录及其打包产物 `dist/v25_bigqmt_autojson_executor.py`
+   * `sim-portfolio/qmt/v25_modular/` 全目录及其打包产物 `sim-portfolio/qmt/v25_modular/dist/s4_bigqmt_autojson_executor.py`
    * `sim-portfolio/scripts/execute_trade.py`、`sim-portfolio/portfolio_state.json` 及现役日报/盘中推送与 LaunchAgents 调度任务。
 2. **唯一合法只读预研写入目录**：
    * 全部脚本、中间特征、报告与交易明细写入独立目录：

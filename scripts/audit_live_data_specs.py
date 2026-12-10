@@ -1,6 +1,6 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
-"""Manifest of all active A-share live data sources, feature tables, and scripts (S4.4 + L5.0)."""
+"""Manifest of all active A-share live data sources, feature tables, and scripts (S4.4 + L5.1)."""
 from pathlib import Path
 
 SIM = Path(__file__).resolve().parent.parent

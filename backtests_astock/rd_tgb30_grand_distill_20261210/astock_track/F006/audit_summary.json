@@ -1,0 +1,225 @@
+{
+  "fid": "F006",
+  "name": "T-1尾盘14:30后偷袭封板/烂板晚封",
+  "gates_run": [
+    "0",
+    "1",
+    "23",
+    "4"
+  ],
+  "gate0": {
+    "gate": "Gate0_PIT",
+    "pass": true,
+    "data_as_of_date": "2026-12-09",
+    "coverage_pct": {
+      "t1_late_seal_1430": {
+        "all": 99.97,
+        "21_24": 99.96,
+        "25_26": 99.98
+      },
+      "t1_late_seal_1400": {
+        "all": 99.97,
+        "21_24": 99.96,
+        "25_26": 99.98
+      },
+      "t1_late_reopen": {
+        "all": 99.97,
+        "21_24": 99.96,
+        "25_26": 99.98
+      },
+      "t1_reopen_ge2_1330": {
+        "all": 99.97,
+        "21_24": 99.96,
+        "25_26": 99.98
+      },
+      "t1_seal_hhmm_or0": {
+        "all": 99.97,
+        "21_24": 99.96,
+        "25_26": 99.98
+      }
+    },
+    "truncation_drift": 0.0,
+    "issues": []
+  },
+  "gate1": {
+    "gate": "Gate1_FullMarket",
+    "pass": true,
+    "n_robust_cells": 8,
+    "robust_cells": [
+      {
+        "grp": "10cm_2进3",
+        "bucket": "T-1晚封且烂板(>=1400且reopen>=1)",
+        "dir": "REV",
+        "sp_21_24_pp": -0.55,
+        "sp_25_26_pp": -1.47,
+        "indep_sp_25_26_pp": -1.96
+      },
+      {
+        "grp": "10cm_3进4",
+        "bucket": "T-1下午晚封全集(>=1400)",
+        "dir": "REV",
+        "sp_21_24_pp": -1.15,
+        "sp_25_26_pp": -0.83,
+        "indep_sp_25_26_pp": -0.06
+      },
+      {
+        "grp": "10cm_3进4",
+        "bucket": "T-1晚封且烂板(>=1400且reopen>=1)",
+        "dir": "REV",
+        "sp_21_24_pp": -3.98,
+        "sp_25_26_pp": -1.26,
+        "indep_sp_25_26_pp": -0.31
+      },
+      {
+        "grp": "10cm_4进5+",
+        "bucket": "T-1午后晚封(1400-1429)",
+        "dir": "REV",
+        "sp_21_24_pp": -2.19,
+        "sp_25_26_pp": -5.82,
+        "indep_sp_25_26_pp": -6.79
+      },
+      {
+        "grp": "10cm_4进5+",
+        "bucket": "T-1下午晚封全集(>=1400)",
+        "dir": "REV",
+        "sp_21_24_pp": -1.25,
+        "sp_25_26_pp": -2.28,
+        "indep_sp_25_26_pp": -2.29
+      },
+      {
+        "grp": "20cm_1进2",
+        "bucket": "T-1尾盘偷袭封板(>=1430)",
+        "dir": "POS",
+        "sp_21_24_pp": 1.41,
+        "sp_25_26_pp": 0.92,
+        "indep_sp_25_26_pp": 1.14
+      },
+      {
+        "grp": "20cm_1进2",
+        "bucket": "T-1下午晚封全集(>=1400)",
+        "dir": "POS",
+        "sp_21_24_pp": 0.34,
+        "sp_25_26_pp": 0.7,
+        "indep_sp_25_26_pp": 0.81
+      },
+      {
+        "grp": "20cm_1进2",
+        "bucket": "T-1晚封且烂板(>=1400且reopen>=1)",
+        "dir": "POS",
+        "sp_21_24_pp": 0.32,
+        "sp_25_26_pp": 0.78,
+        "indep_sp_25_26_pp": 1.15
+      }
+    ]
+  },
+  "gate23_10cm": {
+    "1to2": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 7.67,
+        "2025": 11.28,
+        "2026_oos": 2.92,
+        "5Y": 252.9,
+        "mdd": 23.55
+      }
+    },
+    "2to3": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 47.21,
+        "2025": 1.54,
+        "2026_oos": 3.66,
+        "5Y": 266.84,
+        "mdd": 30.65
+      }
+    },
+    "3to4": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 29.78,
+        "2025": 7.64,
+        "2026_oos": 2.7,
+        "5Y": 615.67,
+        "mdd": 28.26
+      }
+    },
+    "4to5": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 1.75,
+        "2025": 5.36,
+        "2026_oos": 2.31,
+        "5Y": 21.69,
+        "mdd": 29.61
+      }
+    }
+  },
+  "gate23_20cm": {
+    "L4": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 20.19,
+        "2025": 3.63,
+        "2026_oos": 2.93,
+        "5Y": 214.68,
+        "mdd": 49.5
+      }
+    },
+    "L2_C2": {
+      "pass": false,
+      "passing_variants": [
+        "REV_-3"
+      ],
+      "flags": [
+        "REV高原宽度不足2档(孤点风险)"
+      ],
+      "base": {
+        "21_24": 0.34,
+        "2025": 1.11,
+        "2026_oos": 5.53,
+        "5Y": 2.09,
+        "mdd": 76.22
+      }
+    },
+    "L1": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 1.86,
+        "2025": 2.36,
+        "2026_oos": 1.97,
+        "5Y": 8.62,
+        "mdd": 33.19
+      }
+    }
+  },
+  "gate4": {
+    "gate": "Gate4_Orthogonality",
+    "pass": false,
+    "max_abs_corr": 1.0,
+    "dups": [
+      {
+        "strategy": "2to3",
+        "atom_col": "f_U4",
+        "corr": -1.0,
+        "abs_corr": 1.0,
+        "jaccard": 1.0,
+        "flag_dup": true
+      }
+    ]
+  },
+  "overall_verdict": "FAIL",
+  "next_action": "未通过单策略三期与高原门禁，维持现役S4.4不变，已存档防复测",
+  "elapsed_sec": 584.5
+}

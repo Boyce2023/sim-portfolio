@@ -1,3 +1,11 @@
+<!--
+Status: COLD_REFERENCE
+Owner: astock2
+Trigger: 历史 L4.6.1 方案留档（已被 L5.0 替代，仅追溯历史口径时查阅）
+CodeGate: none
+Last-Verified: 2026-12-10
+-->
+
 # L4.6.1 统一最终版长线策略说明书（已由 L4.7 替代）
 
 > 版本迁移说明：本策略已于 2026/12/04 正式升级为全仓终版 L4.7。最新本地说明书请见 `backtests_astock2/l47_grand_synthesis_20261204/L4_7_STRATEGY_MANUAL.md`。飞书知识库同节点已原地更新为 L4.7 全仓终版长线策略说明书（`https://my.feishu.cn/wiki/YJKvwE9wSiPSVmkfJd8cNTIpnmc`）。本旧路径文档仅保留作 L4.6.1 历史归档参考。

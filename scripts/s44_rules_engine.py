@@ -1,6 +1,6 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
-"""s44_rules_engine.py — S4.4 strict-PIT rules, abnormal reset & ranking engine."""
+"""s44_rules_engine.py — S4.5 (compat S4.4) strict-PIT rules, abnormal reset, edge classifier & ranking engine."""
 from __future__ import annotations
 
 import datetime
@@ -35,6 +35,8 @@ IDX5_CACHE = SIM_DIR / "backtests_astock/sandbox_lab/index_klines_5y_cache.json"
 S44_IDX_CACHE = CAND_DIR / "s44_index_klines_cache.json"
 SEVERE_HIS = SIM_DIR / "data/kpl/severe_his.json"
 TGB_CARD_JSON = SIM_DIR / "data/tgb_mainline_today_card.json"
+S45_WIDE_RULES_JSON = SIM_DIR / "data/s45_wide_band_rules.json"
+A4_SPACE30_VETO_LE_PCT = 18.0
 
 OFFENSIVE_10 = {
     "s_1to2", "s_2to3", "s_3to4", "s_4to5", "s_high", "s_5ban",
@@ -353,7 +355,7 @@ def _calc_abn_and_px93_from_arrays(
         "code6": c6, "last_trade_date": dts[-1], "close_sig": round(float(closes[-1]), 2),
         "space_10d100": round(float(sp10), 2), "space_30d200": round(float(sp30), 2),
         "min_abn_space": round(float(min(sp10, sp30)), 2),
-        "veto_a3": bool(sp10 <= 0.0), "veto_a4": bool(sp30 <= 15.0),
+        "veto_a3": bool(sp10 <= 0.0), "veto_a4": bool(sp30 <= A4_SPACE30_VETO_LE_PCT),
         "px_93_limit": round(float(bp), 2), "px_93_raw": float(bp), "px_93_driver": drv,
         "last_reset_10d": rst10_dt, "last_reset_30d": rst30_dt,
         "trig10_on_sig": bool(t10_last), "trig30_on_sig": bool(t30_last),
@@ -595,7 +597,7 @@ def _s44_rank_key(item: dict[str, Any]) -> tuple:
 
 
 def filter_and_rank_s44(candidates: list[dict[str, Any]], sig_date: str, buy_date: str) -> dict[str, Any]:
-    """Apply unified S4.4 filters (A1..A4, VetoL4_Ice>=3, sw2>=4(L1L4), s_5ban<2.2T) & explicit priority rank."""
+    """Apply unified S4.5 filters (A1..A4<=18%, VetoL4_Ice>=3, sw2>=4(L1L4), s_5ban<2.2T) & explicit priority rank."""
     sd, bd = _assert_pit_order(sig_date, buy_date)
     zdjk_map = load_zdjk_pit(sd, bd)
     reg_map = load_reg_pit(sd)
@@ -632,7 +634,7 @@ def filter_and_rank_s44(candidates: list[dict[str, Any]], sig_date: str, buy_dat
             if abn["veto_a3"]:
                 veto_reasons.append(f"A3_space10={abn['space_10d100']:.2f}%<=0")
             if abn["veto_a4"]:
-                veto_reasons.append(f"A4_space30={abn['space_30d200']:.2f}%<=15")
+                veto_reasons.append(f"A4_space30={abn['space_30d200']:.2f}%<=18")
         if sid == "s_20cm_l4_v11" and ice_info["veto_l4_ice3"]:
             veto_reasons.append(f"U2_VetoL4_Ice={ice_info['mkt_ice_3d_max']}>=3")
         if sid in ("s_20cm_l1_lowopen", "s_20cm_l4_v11") and sw2_mx >= 4:
@@ -664,4 +666,127 @@ def filter_and_rank_s44(candidates: list[dict[str, Any]], sig_date: str, buy_dat
         "passed": passed, "vetoed": vetoed,
         "top_pick": passed[0] if passed else None,
         "tgb_card_meta": {"target_buy_d": tgb["target_buy_d"], "news_date": tgb["news_date"], "top_themes": tgb["top_themes"]},
+    }
+
+_NON_THRESHOLD_WIDE_RULES = frozenset({
+    "L4_sw2_eq4_pen4",
+    "SH_op2_green75", "SH_op2_red_slope", "SH_lock_slope", "SH_pion25", "SH_csi5_m35",
+    "FG_dd60_m5", "FG_cy325", "FG_cool7",
+    "S12_open_hi85", "S12_to_hi20", "S12_sp40", "S12_tight36",
+    "S34_prev_to_8_32", "S34_mkt_zt_30_90",
+    "S45_px_d4_25", "S23_sar30",
+})
+
+
+def load_s45_wide_rules(rules_path: Path | None = None) -> dict[str, Any]:
+    """Load S4.5 production wide-band & k=1 fallback config from sim-portfolio/data/s45_wide_band_rules.json."""
+    fp = Path(rules_path) if rules_path is not None else S45_WIDE_RULES_JSON
+    if not fp.exists():
+        raise FileNotFoundError(f"Missing S4.5 wide rules config: {fp}")
+    return json.loads(fp.read_text(encoding="utf-8"))
+
+
+def _is_veto_waived_by_wide(veto_reason: str, wide_set: set[str]) -> bool:
+    if "L4_sw2_eq4_pen4" in wide_set and veto_reason.startswith("U4b_sw2_max_stk=4>="):
+        return True
+    return False
+
+
+def classify_candidate_edge(
+    score: float | int | None,
+    threshold: float | int,
+    veto_reasons: list[str] | tuple[str, ...] | None,
+    wide_hits: list[str] | tuple[str, ...] | None = None,
+    max_k: int = 1,
+) -> dict[str, Any]:
+    """Compute counterfactual gap = threshold - score, n_veto, and strict narrow/wide/edge classification."""
+    thr_f = float(threshold)
+    raw_vetos = [str(v).strip() for v in (veto_reasons or []) if str(v).strip()]
+    n_veto = len(raw_vetos)
+    wide_list = [str(w).strip() for w in (wide_hits or []) if str(w).strip()]
+    wide_set = set(wide_list)
+    red_vetos = [v for v in raw_vetos if not _is_veto_waived_by_wide(v, wide_set)]
+    max_k_i = int(max_k)
+
+    if score is None or (isinstance(score, float) and np.isnan(score)):
+        return {
+            "status": "pending_score",
+            "label": f"非卡边(主因总分未知+挂{n_veto}门)",
+            "passed_narrow": False,
+            "passed_wide_k1": False,
+            "is_true_edge": False,
+            "score": None,
+            "threshold": round(thr_f, 4),
+            "gap": None,
+            "n_veto": n_veto,
+            "n_red_veto": len(red_vetos),
+            "veto_reasons": raw_vetos,
+            "wide_hits": wide_list,
+            "k_wide": len(wide_list),
+            "max_k": max_k_i,
+        }
+
+    score_f = float(score)
+    gap = round(thr_f - score_f, 4)
+    if (n_veto == 0) and (score_f >= thr_f) and (len(wide_list) == 0):
+        return {
+            "status": "passed_narrow",
+            "label": "窄口径过线",
+            "passed_narrow": True,
+            "passed_wide_k1": False,
+            "is_true_edge": False,
+            "score": round(score_f, 4),
+            "threshold": round(thr_f, 4),
+            "gap": gap,
+            "n_veto": n_veto,
+            "n_red_veto": len(red_vetos),
+            "veto_reasons": raw_vetos,
+            "wide_hits": wide_list,
+            "k_wide": len(wide_list),
+            "max_k": max_k_i,
+        }
+
+    non_thr_score_fail = bool(wide_list) and all(w in _NON_THRESHOLD_WIDE_RULES for w in wide_list) and (score_f < thr_f)
+    if (len(wide_list) > 0) and (len(wide_list) <= max_k_i) and (len(red_vetos) == 0) and (not non_thr_score_fail):
+        w_tag = wide_list[0] if len(wide_list) == 1 else "|".join(wide_list)
+        return {
+            "status": "passed_wide_k1",
+            "label": f"★宽口径兜底[k={len(wide_list)}: {w_tag}]",
+            "passed_narrow": False,
+            "passed_wide_k1": True,
+            "is_true_edge": False,
+            "score": round(score_f, 4),
+            "threshold": round(thr_f, 4),
+            "gap": gap,
+            "n_veto": n_veto,
+            "n_red_veto": len(red_vetos),
+            "veto_reasons": raw_vetos,
+            "wide_hits": wide_list,
+            "k_wide": len(wide_list),
+            "max_k": max_k_i,
+        }
+
+    if (n_veto == 0) and (0.0 < gap <= 2.0) and (len(wide_list) <= max_k_i):
+        status, label, is_edge = "near_edge_score", "★真卡边(门全过,差<=2分)", True
+    elif (n_veto == 1) and (gap <= 0.0):
+        status, label, is_edge = "near_edge_single_veto", "★真卡边(分够,单门拦)", True
+    else:
+        gap_txt = f"{round(max(0.0, gap), 2):g}"
+        status, label, is_edge = "non_edge", f"非卡边(主因总分差{gap_txt}分+挂{n_veto}门)", False
+
+    return {
+        "status": status,
+        "label": label,
+        "passed_narrow": False,
+        "passed_wide_k1": False,
+        "is_true_edge": is_edge,
+        "score": round(score_f, 4),
+        "threshold": round(thr_f, 4),
+        "gap": gap,
+        "n_veto": n_veto,
+        "n_red_veto": len(red_vetos),
+        "veto_reasons": raw_vetos,
+        "wide_hits": wide_list,
+        "k_wide": len(wide_list),
+        "max_k": max_k_i,
     }

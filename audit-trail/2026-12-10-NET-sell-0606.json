@@ -1,0 +1,43 @@
+{
+  "trade_id": "TRD-0606",
+  "timestamp": "2026-12-10T10:13:02+08:00",
+  "ticker": "NET",
+  "action": "sell",
+  "account": "us",
+  "shares": 3064,
+  "price": 342.76,
+  "value": 1050216.64,
+  "currency": "USD",
+  "realized_pnl": 226766.64,
+  "reason": "Buwen 2026-12-10 10:12明确授权按23/5夜盘实时价减半NET兑现部分盈利并降杠杆",
+  "decision_chain": {
+    "trigger": {
+      "type": "manual",
+      "description": "Buwen 2026-12-10 10:12明确授权按23/5夜盘实时价减半NET兑现部分盈利并降杠杆",
+      "source": "execute_trade"
+    },
+    "risk_check": {
+      "pre_trade_cash_pct": -96.1,
+      "post_trade_cash_pct": -85.74,
+      "position_size_pct": 10.77,
+      "single_position_limit_ok": true,
+      "cash_utilization_ok": true
+    },
+    "final_decision": {
+      "approved": true,
+      "approver": "auto",
+      "notes": "Buwen 2026-12-10 10:12明确授权按23/5夜盘实时价减半NET兑现部分盈利并降杠杆"
+    }
+  },
+  "pre_trade_state": {
+    "account_cash_pct": -96.1,
+    "account_total_positions": 10,
+    "account_nav": 9789097.69
+  },
+  "post_trade_state": {
+    "account_cash_pct": -85.74,
+    "account_total_positions": 10,
+    "account_nav": 9747182.17,
+    "realized_pnl": 226766.64
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "schema_version": "wide_band_rules_v1_proposed",
+  "date": "2026-12-10",
+  "eval_engine": "Wave5B_0925_PIT_80bps",
+  "scheduling_architecture": {
+    "chosen": "ArchC_List1InMain_Plus_ArchA_WideFallback",
+    "narrow_priority_range": "P0.1..P13.0",
+    "wide_fallback_range": "P20.1..P33.0",
+    "wide_trigger_condition": "Only when zero eligible Narrow (List 1 Main) signals exist market-wide on the day",
+    "arch_b_rejected_reason": "Per-strategy wide kills +22.45% 盛帮股份 (L4) and +10.88% 格力博 (L4), cutting ArchC M2 42,710x -> 41,988x under kALL"
+  },
+  "k_budget": {
+    "main_portfolio_max_k": 1,
+    "s_abn12_max_k": 1,
+    "definition": "Each wide-fallback candidate may trigger at most k_wide == 1 wide condition (zero stacking)"
+  },
+  "priority_order_locked": {
+    "unchanged_from": "S4.4",
+    "order": ["s_5ban(0.1)", "s_duli_20cm(0.2)", "s_3to4(1.0)", "s_high(2.0)", "s_2to3(4.0)", "s_4to5(4.5)", "s_1to2(5.0)", "s_fangong(12.0)", "s_20cm_l4_v11(13.1)", "s_20cm_l2_inst(13.2)", "s_20cm_l1_lowopen(13.3)"],
+    "post_upgrade_recheck_verdict": "All swaps fail either 2026 OOS (L2>L4: 370.7x; L1>L4: 478.7x; SH>S34: 422.3x; S12>S23: 389.2x) or M2/M3 (20cm>FG drops M2; 20cm>Phase1 drops M3 to 20,488x)"
+  },
+  "list1_direct_main_upgrades": [
+    {"id": "G_A4_18", "scope": "OFFENSIVE_10", "param": "space_30d200_t1", "old": ">15.0%", "new": ">18.0% (18%..20% equivalent)", "role": "tighten_risk_gate"},
+    {"id": "L4_F05_sr", "scope": "s_20cm_l4_v11", "param": "F05_seal_ratio", "old": "sr>=0.10 -> -5.0", "new": "pwl(sr, [0.099, 0.10, 0.15], [0.0, -2.5, -5.0])", "role": "slope_fix"},
+    {"id": "L4_F08_yz20", "scope": "s_20cm_l4_v11", "param": "F08_yz20_bomb", "old": "yz20>=1 -> -5.0", "new": "yz20==1 -> -3.0; yz20>=2 -> -5.0", "role": "step_slope_fix"},
+    {"id": "L2_rk_slope", "scope": "s_20cm_l2_inst", "param": "amt_rk_wt", "old": "1.0 / 0.4 / 0.0", "new": "1.0 / 0.6 / 0.3", "role": "slope_fix"},
+    {"id": "L2_thr695", "scope": "s_20cm_l2_inst", "param": "score_thr", "old": ">= 70.0", "new": ">= 69.5 (strictly >=69.5; <69.5 stays banned)", "role": "clean_plateau_upgrade"},
+    {"id": "S34_pos20_50", "scope": "s_3to4", "param": "U01_pos20_d0", "old": "<= 0.40 -> +5.0", "new": "<= 0.50 -> +5.0", "role": "plateau_upgrade"},
+    {"id": "S12_open_hi85", "scope": "s_1to2", "param": "non_mon_open_hi", "old": "<= +7.8%", "new": "(7.8%, 8.5%] with -6.0 penalty (no rank_1 recompute)", "role": "yellow_slope_upgrade"},
+    {"id": "S12_to_hi20", "scope": "s_1to2", "param": "sq_to_hi", "old": "<= 18.0% (-25 above)", "new": "<= 20.0% (-25 above)", "role": "dom_nd_fix"}
+  ],
+  "s_high_cb_fix": {
+    "target_script": "fast_high_dragon_today.py",
+    "action": "Restore 2-consecutive-loss CB (loss < -2% or -5% -> pause until >0% winning signal) on RAW s_high signal book BEFORE A3/A4 filter",
+    "reason": "Applying CB post-A3/A4 misses 2025-06-27 诺德股份(-5.53%) vetoed by A3, leaving 2025-07-21 上海物贸(-13.94%) unblocked (ArchC M3 drops 136,737x -> 114,069x). Pre-W1 with -5% threshold also preserves 2022-05-09 湖南发展(+6.71%)."
+  },
+  "list2_wide_fallback_pool_k1": [
+    {"id": "L1_thr690", "sid": "s_20cm_l1_lowopen", "narrow": ">=70.0", "wide": "[69.0, 70.0)", "note": "ArchC M3 +617x via 2025-08-14 铜冠铜箔 +6.56% & 09-02 旋极信息 -5.73%"},
+    {"id": "L4_sw2_eq4_pen4", "sid": "s_20cm_l4_v11", "narrow": "sw2<4", "wide": "sw2==4 & pen=-4 (sw2>=5 hard red)", "note": "Fallback only; M2/M3 zero harm"},
+    {"id": "SH_thr86", "sid": "s_high", "narrow": ">=88", "wide": "[86, 88) w/ pre-sweet>=88 guard", "note": "Fallback only"},
+    {"id": "SH_op2_green75", "sid": "s_high", "narrow": ">=-6.5%", "wide": "[-7.5%, -6.5%)", "note": "Fallback plateau"},
+    {"id": "SH_op2_red_slope", "sid": "s_high", "narrow": "<=+2.5%(+6)", "wide": "(2.5%,4.5%] interp(6->0) if base>=88", "note": "Fallback slope"},
+    {"id": "SH_lock_slope", "sid": "s_high", "narrow": "max>=45(+6/-6)", "wide": "interp(max(lock,fmcap)/45,[0.7,1.0],[-6,6])", "note": "Rescues 鹭燕医药 +8.05% solo"},
+    {"id": "SH_pion25", "sid": "s_high", "narrow": "(4%,22%]", "wide": "(22%,25%] if pre>=88", "note": "Fallback plateau"},
+    {"id": "SH_csi5_m35", "sid": "s_high", "narrow": ">=-2.5%", "wide": "[-3.5%, -2.5%)", "note": "Unlocks 全聚德 +2.94% solo"},
+    {"id": "FG_dd60_m5", "sid": "s_fangong", "narrow": "<=-6.0%", "wide": "(-6.0%, -5.0%]", "note": "Solo 2025-09-05 +13.70%"},
+    {"id": "FG_cy325", "sid": "s_fangong", "narrow": ">=3.50%", "wide": "[3.25%, 3.50%)", "note": "Solo 2023-11-06 +12.50%"},
+    {"id": "FG_cool7", "sid": "s_fangong", "narrow": ">8d", "wide": "[7d, 8d]", "note": "Cooldown plateau"},
+    {"id": "S12_sp40", "sid": "s_1to2", "narrow": ">=45", "wide": "[40, 45)", "note": "Flat safety plateau"},
+    {"id": "S12_tight36", "sid": "s_1to2", "narrow": ">=37", "wide": "[36, 37)", "note": "Extreme tight edge"},
+    {"id": "S34_prev_to_8_32", "sid": "s_3to4", "narrow": "[9.5%, 28%]", "wide": "[8%,9.5%) | (28%,32%]", "note": "Fallback plateau"},
+    {"id": "S34_mkt_zt_30_90", "sid": "s_3to4", "narrow": "[35, 85]", "wide": "[30,35) | (85,90]", "note": "Fallback plateau"},
+    {"id": "S45_px_d4_25", "sid": "s_4to5", "narrow": "<=20", "wide": "(20, 25]", "note": "Fallback plateau"},
+    {"id": "S23_sar30", "sid": "s_2to3", "narrow": ">=25%(-16)", "wide": "30%(-16)", "note": "Fallback plateau"}
+  ],
+  "s_abn12_sub_account_rule": {
+    "direct_upgrade": {"open_ret": "[-3.5%, +3.5%]", "real_turn_pct": ">35.0%", "min_abn_space": "(0%, 12.0%]", "5Y_80x": "15.00x (WR 82.5%, MDD -17.84%)", "Sub2Y_80x": "11.47x"},
+    "yellow_wide_fallback_k1": {"open_ret": "[-4.5%, +4.0%]", "required_composite_guard": "days_since_last_zt<=2 AND real_turn>=45% AND min_abn<=10%", "5Y_80x": "16.74x (WR 80.5%)", "hard_ban": "Never widen real_turn<=35% or min_abn>12% (5Y MDD collapses to -53.05%)"}
+  },
+  "excluded_conflicts": [
+    "S12_dd20_pen40 (clashes w/ S12_to_hi20: kills 国投中鲁 +7.05%, M3 -15,782x, 26OOS 539.5x->481.0x)",
+    "S12_amt_15_20 (unlocks 广博股份 -7.30% blocking 江天化学, M3 -12,899x)",
+    "L4_dist3_slope (unlocks 创益通 blocking 特发服务 +20.09% & 乐普医疗 -5.87%, hurts both M2 & M3)",
+    "L2_thr685 (<69.5 unlocks 百纳千成 -10.94%, M2 -6,706x vs L2>=69.5)",
+    "S12_mcap_lo30_yz120 (false positive in Main via 和胜股份 dom_nd lock; unlocks 延华智能 -7.29% & 路畅科技 -1.56%, ArchC M2 -664x)",
+    "S12_mon_lead15 (both 09:25 unlocks lose >4%: 大港股份 -4.34%, 康欣新材 -4.90%)",
+    "S34_px25 (pure cascade luck, contains 圣龙股份 -15.87%)",
+    "S23_open_hi35_pen8 (M2 stTop1 drops 21,120x->21,034x, M3 zero gain)"
+  ],
+  "verified_benchmarks_80bps": {
+    "Wave5B_BASE": {"m2_80x": 21120.31, "m2_mdd": -33.60, "m3_80x": 92951.44, "m3_mdd": -24.02, "oos26_80x": 381.61, "oos26_wr": 78.9, "oos26_mdd": -16.70},
+    "ArchC_Core8_Only": {"m2_80x": 42709.78, "m2_stCasc": 39234.31, "m2_mdd": -33.60, "m3_80x": 135624.73, "m3_stCasc": 142761.91, "m3_mdd": -21.42, "oos26_80x": 533.58, "oos26_stCasc": 561.65, "oos26_wr": 81.8, "oos26_mdd": -13.36},
+    "ArchC_Final_k1": {"m2_80x": 42709.78, "m2_stCasc": 39234.31, "m2_mdd": -33.60, "m3_80x": 136241.51, "m3_stCasc": 143411.15, "m3_mdd": -21.42, "oos26_80x": 533.58, "oos26_stCasc": 561.65, "oos26_wr": 81.8, "oos26_mdd": -13.36}
+  }
+}

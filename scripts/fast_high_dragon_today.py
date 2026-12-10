@@ -65,6 +65,9 @@ if _THIS_DIR not in sys.path:
     sys.path.insert(0, _THIS_DIR)
 import s44_rules_engine as _s44_eng
 
+SHIGH_SIM_PKL = f"{_s44_eng.SIM_DIR if hasattr(_s44_eng, 'SIM_DIR') else '/Users/huaichuaibeimeng/claude-projects/sim-portfolio'}/backtests_astock/rd_s44_marathon_20261209/wave2c_high_special_ablation_merge/_cache/shigh_119_sim.pkl"
+FIVE_MIN_PIT_PARQ = "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/all_strategies_5m_complete_pit.parquet"
+
 os.environ["NO_PROXY"] = "*"
 os.environ["no_proxy"] = "*"
 
@@ -857,8 +860,8 @@ def build_premarket_cache() -> dict:
             veto_reasons.append(f"A2_近10日监管关注/问询函({reg_letter_10d})")
         if sp10 <= 0.0:
             veto_reasons.append(f"A3_T-1已触及10日100%严重异动({sp10:.2f}%<=0%)")
-        if sp30 <= 15.0:
-            veto_reasons.append(f"A4_30日200%异动空间不足({sp30:.2f}%<=15%)")
+        if sp30 <= 18.0:
+            veto_reasons.append(f"A4_30日200%异动空间不足({sp30:.2f}%<=18%)")
         if s_reg_hit and (not zdjk_active) and (reg_letter_10d <= 0):
             veto_reasons.append("近10日监管工作函/重点监控")
         if tox_hit:
@@ -1094,6 +1097,8 @@ def build_premarket_cache() -> dict:
             "mcap": round(mcap_val, 2),
             "fmcap": round(fmcap_val, 2),
             "lock_pct": round(lock_val, 2),
+            "d1_op": round(d1_op, 6),
+            "csi5_d1": round(csi5_d1, 6),
             "zdjk_active": zdjk_active,
             "reg_letter_10d": reg_letter_10d,
             "space_10d100": round(sp10, 2),
@@ -1176,13 +1181,19 @@ def build_premarket_cache() -> dict:
                 c.setdefault("m1_pion_sh_3d", None)
                 c.setdefault("in_pion_sweet", False)
 
+    cb_info = evaluate_shigh_prew1_cb(next_trade_date)
+
     cache_data = {
-        "version": "HIGH_DRAGON_V51_V231_PROD_20261203",
+        "version": "HIGH_DRAGON_V51_V231_S45_20261210",
         "theme_v231": high_theme_meta,
         "as_of_d1": d1_date,
         "d0_date": d0_date,
         "next_trade_date": next_trade_date,
         "built_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "cb_paused": bool(cb_info["cb_paused"]),
+        "cb_streak": int(cb_info["cb_streak"]),
+        "cb_reason": str(cb_info["cb_reason"]),
+        "cb_recent_signals": cb_info.get("recent_signals", []),
         "mkt_env": {
             "max_streak_d0": max_b_d0,
             "n_zt_d1": n_zt_d1,
@@ -1202,6 +1213,324 @@ def build_premarket_cache() -> dict:
     os.replace(_tmp_cf, CACHE_FILE)
 
     return cache_data
+
+
+def _load_shigh_raw_base_signals(as_of_buy_date: str) -> list[dict]:
+    """加载 shigh_119_sim.pkl 中 A3/A4 之前的原始合格信号（含 A1/A2，不含 A3/A4）。"""
+    if not os.path.exists(SHIGH_SIM_PKL):
+        return []
+    hv = pd.read_pickle(SHIGH_SIM_PKL)
+    mask = (
+        hv["sim_ok"].fillna(False).astype(bool)
+        & (hv["buy_date"].astype(str).str[:10] < as_of_buy_date)
+        & hv["op2"].astype(float).between(-0.065, 0.045)
+        & (hv["d1_to"].astype(float) <= 35.0)
+        & (~hv["s_reg"].fillna(False).astype(bool))
+        & (~hv["tox"].fillna(False).astype(bool))
+        & (hv["ex_reg5"].fillna(0).astype(float) < 2)
+        & (hv["lh1"].fillna(0).astype(float) < 3)
+        & (~hv["us_drop_veto"].fillna(False).astype(bool))
+        & (~hv["early_launch_veto"].fillna(False).astype(bool))
+        & (~hv["zdjk_active"].fillna(False).astype(bool))
+        & (hv["reg_letter_10d"].fillna(0).astype(float) == 0)
+        & (hv["score_v231"].astype(float) >= 88.0)
+    )
+    out = []
+    for r in hv.loc[mask].itertuples(index=False):
+        out.append({
+            "sig_date": str(r.sig_date)[:10],
+            "buy_date": str(r.buy_date)[:10],
+            "buy_hhmm": int(r.buy_hhmm or 925),
+            "exit_date": str(r.exit_date)[:10],
+            "exit_hhmm": int(r.exit_hhmm or 1500),
+            "code6": str(r.code6).zfill(6),
+            "name": str(r.name),
+            "score": float(r.score_v231),
+            "is_untrig": bool(r.is_untrig),
+            "net_ret": float(r.net_ret_080),
+            "sp10": float(r.space_10d100_t1) if pd.notna(r.space_10d100_t1) else 100.0,
+            "sp30": float(r.space_30d200_t1) if pd.notna(r.space_30d200_t1) else 200.0,
+        })
+    return out
+
+
+def _scan_post1028_shigh_raw_signals(as_of_buy_date: str) -> list[dict]:
+    """严格因果扫描 2026-10-28 之后、as_of_buy_date 之前已结算的原始 s_high 信号（A3/A4 之前，零未来函数）。"""
+    if as_of_buy_date <= "2026-10-30" or not os.path.exists(A_DAILY_PATH):
+        return []
+    df = ds.dataset(A_DAILY_PATH, format="parquet").scanner(
+        columns=["date", "ticker", "open", "high", "low", "close", "adj_close", "amount", "oshare", "turn"],
+        filter=(ds.field("date") >= pd.Timestamp("2026-09-20")) & (ds.field("date") < pd.Timestamp(as_of_buy_date)),
+    ).to_table().to_pandas()
+    if df.empty:
+        return []
+    df["c6"] = df["ticker"].astype(str).str[:6]
+    df = df[df["c6"].str.startswith(("00", "60")) & (df["close"] > 0) & (df["open"] > 0)].copy()
+    st_set = set()
+    if os.path.exists(ST_UNIVERSE_PATH):
+        try:
+            st_set = {str(x)[:6].zfill(6) for x in json.load(open(ST_UNIVERSE_PATH, encoding="utf-8")).get("codes", [])}
+        except Exception:
+            pass
+    if st_set:
+        df = df[~df["c6"].isin(st_set)].copy()
+    df["dt_str"] = df["date"].dt.strftime("%Y-%m-%d")
+    df = df.sort_values(["c6", "dt_str"]).drop_duplicates(["c6", "dt_str"], keep="first").reset_index(drop=True)
+    g = df.groupby("c6")
+    df["adjf"] = np.where((df["close"] > 0) & df["adj_close"].notna() & (df["adj_close"] > 0), df["adj_close"] / df["close"], 1.0)
+    df["pre_c"] = g["close"].shift(1) * g["adjf"].shift(1) / df["adjf"]
+    df["pct"] = df["close"] / df["pre_c"] - 1.0
+    df["o_pct"] = df["open"] / df["pre_c"] - 1.0
+    df["zt_price"] = np.floor(df["pre_c"] * 1.10 * 100.0 + 0.5) / 100.0
+    df["dt_price"] = np.floor(df["pre_c"] * 0.90 * 100.0 + 0.5) / 100.0
+    df["is_zt"] = (df["close"] >= df["zt_price"] - 0.011) & (df["pct"] >= 0.095) & (df["pre_c"] > 0)
+    df["is_dt"] = (df["close"] <= df["dt_price"] + 0.011) & (df["pct"] <= -0.095) & (df["pre_c"] > 0)
+    df["is_yizi"] = df["is_zt"] & (df["open"] >= df["zt_price"] - 0.011) & (df["low"] >= df["zt_price"] - 0.011)
+    df["is_yizi_dt"] = df["is_dt"] & (df["open"] <= df["dt_price"] + 0.011) & (df["high"] <= df["dt_price"] + 0.011)
+    s_zt = df["is_zt"].astype(int)
+    s_yz = df["is_yizi"].astype(int)
+    df["streak"] = s_zt.groupby([df["c6"], (s_zt != g["is_zt"].shift().fillna(False)).cumsum()]).cumsum() * s_zt
+    df["yz_streak"] = s_yz.groupby([df["c6"], (s_yz != g["is_yizi"].shift().fillna(False)).cumsum()]).cumsum() * s_yz
+    df["prev_streak"] = g["streak"].shift(1).fillna(0).astype(int)
+    dts = sorted(df["dt_str"].unique())
+    raw_cands = []
+    for i in range(1, len(dts) - 1):
+        d0, d1, d2 = dts[i - 1], dts[i], dts[i + 1]
+        if d1 <= "2026-10-28" or d2 >= as_of_buy_date:
+            continue
+        zt0 = df[(df["dt_str"] == d0) & df["is_zt"]]
+        if zt0.empty:
+            continue
+        mb = int(zt0["streak"].max())
+        if mb < 4:
+            continue
+        top0 = zt0[zt0["streak"] == mb]
+        pool_cs = []
+        if len(top0) <= 2:
+            pool_cs.extend([(r.c6, int(r.streak)) for r in top0.itertuples()])
+        if (top0["yz_streak"] >= 3).all():
+            nz = zt0[(zt0["streak"] < mb) & (zt0["streak"] >= 4) & (zt0["yz_streak"] < 3)]
+            if not nz.empty:
+                sm = int(nz["streak"].max())
+                st = nz[nz["streak"] == sm]
+                if len(st) <= 2:
+                    pool_cs.extend([(r.c6, int(r.streak)) for r in st.itertuples()])
+        g1 = df[df["dt_str"] == d1].set_index("c6")
+        g2 = df[df["dt_str"] == d2].set_index("c6")
+        for c6, stk in pool_cs:
+            if c6 not in g1.index or c6 not in g2.index:
+                continue
+            r1, r2 = g1.loc[c6], g2.loc[c6]
+            if bool(r1["is_zt"]) or float(r1["close"]) <= float(r1["open"]):
+                continue
+            d1_to = float(r1["turn"] * 100.0)
+            op2 = float(r2["o_pct"])
+            b_op = float(r2["open"])
+            if d1_to > 35.0 or not (-0.065 <= op2 <= 0.045):
+                continue
+            if b_op <= 0 or b_op >= float(r2["zt_price"]) - 0.011 or b_op <= float(r2["dt_price"]) + 0.011:
+                continue
+            raw_cands.append((d0, d1, d2, c6, stk, r1, r2, op2))
+    if not raw_cands:
+        return []
+
+    # 对极少数候选用 PIT 规则 + 5m/日线完成打分与出场模拟（仅取 exit_date < as_of_buy_date 已结算单）
+    sfc_cal = _s44_eng.get_sfc_calendar()
+    lhb_b = pd.read_parquet(LHB_BUY_PATH, columns=["TRADE_DATE", "SECURITY_CODE", "OPERATEDEPT_NAME"]) if os.path.exists(LHB_BUY_PATH) else pd.DataFrame()
+    if not lhb_b.empty:
+        lhb_b = lhb_b[lhb_b["TRADE_DATE"].astype(str).str[:10] > "2026-10-20"].copy()
+        lhb_b["dt"] = lhb_b["TRADE_DATE"].astype(str).str[:10]
+        lhb_b["c6"] = lhb_b["SECURITY_CODE"].astype(str).str[:6].str.zfill(6)
+    bars5_lu: dict[tuple[str, str], np.ndarray] = {}
+    if os.path.exists(FIVE_MIN_PIT_PARQ):
+        try:
+            tgt_codes = sorted({x[3] for x in raw_cands})
+            p5 = ds.dataset(FIVE_MIN_PIT_PARQ, format="parquet").scanner(
+                columns=["code6", "trade_date", "hhmm", "open", "high"],
+                filter=(ds.field("trade_date") >= "2026-10-28") & (ds.field("trade_date") < as_of_buy_date),
+            ).to_table().to_pandas()
+            p5 = p5[p5["code6"].astype(str).str.zfill(6).isin(tgt_codes)]
+            for (c_k, d_k), grp in p5.groupby(["code6", "trade_date"]):
+                bars5_lu[(str(c_k).zfill(6), str(d_k)[:10])] = grp.sort_values("hhmm")[["hhmm", "open", "high"]].to_numpy(float)
+        except Exception:
+            pass
+    try:
+        import theme_engine_v1_pit as te
+    except Exception:
+        te = None
+
+    settled_out: list[dict] = []
+    for d0, d1, d2, c6, stk, r1, r2, op2 in raw_cands:
+        sfc_u = d1 if d1 in sfc_cal else max((x for x in sfc_cal if x <= d1), default=sfc_cal[-1])
+        zm = _s44_eng.load_zdjk_pit(d1, d2)
+        rm = _s44_eng.load_reg_pit(sfc_u)
+        if c6 in zm or int((rm.get(c6) or {}).get("reg_letter_10d", 0) or 0) > 0:
+            continue
+        if not lhb_b.empty:
+            lb_d1 = lhb_b[(lhb_b["dt"] == d1) & (lhb_b["c6"] == c6)]
+            if sum(1 for dept in lb_d1["OPERATEDEPT_NAME"].astype(str) if RE_LHASA.search(dept)) >= 3:
+                continue
+        if te is not None:
+            try:
+                bh = te.evaluate_live_theme_bundle(t0_date=d1, buy_date=d2, cands_high=[{"code": c6, "score": 90.0}])
+                hr = {str(x["code6"]).zfill(6): x for x in (bh.get("high") or [])}.get(c6, {})
+                if bool(hr.get("us_drop_veto", False)) or bool(hr.get("early_launch_veto", False)):
+                    continue
+                in_sw = bool(hr.get("in_pion_sweet", False))
+            except Exception:
+                in_sw = False
+        else:
+            in_sw = False
+        # 简化高标因果净值模拟（严格只看 d2..as_of_buy_date 前已收盘日线，未平仓绝不计入）
+        sub = df[(df["c6"] == c6) & (df["dt_str"] >= d2) & (df["dt_str"] < as_of_buy_date)].sort_values("dt_str").reset_index(drop=True)
+        if len(sub) < 2:
+            continue
+        b_op = float(sub.loc[0, "open"])
+        if op2 >= 0.0:
+            b_hhmm, b_px, is_ut = 925, b_op, False
+        else:
+            ipx = round(b_op * 1.015, 2)
+            if ipx >= float(sub.loc[0, "zt_price"]) - 0.011:
+                continue
+            arr5 = bars5_lu.get((c6, d2))
+            if arr5 is not None and len(arr5) > 0:
+                hit = [row for row in arr5 if int(row[0]) <= 1130 and row[2] >= ipx]
+                if not hit:
+                    settled_out.append({
+                        "sig_date": d1, "buy_date": d2, "buy_hhmm": 935, "exit_date": d2, "exit_hhmm": 1130,
+                        "code6": c6, "name": c6, "score": 90.0, "is_untrig": True, "net_ret": 0.0, "sp10": 100.0, "sp30": 200.0,
+                    })
+                    continue
+                b_hhmm, b_px, is_ut = int(hit[0][0]), float(max(hit[0][1], ipx)), False
+            else:
+                if float(sub.loc[0, "high"]) < ipx:
+                    settled_out.append({
+                        "sig_date": d1, "buy_date": d2, "buy_hhmm": 935, "exit_date": d2, "exit_hhmm": 1130,
+                        "code6": c6, "name": c6, "score": 90.0, "is_untrig": True, "net_ret": 0.0, "sp10": 100.0, "sp30": 200.0,
+                    })
+                    continue
+                b_hhmm, b_px, is_ut = 935, ipx, False
+        ep, imm = None, False
+        if bool(sub.loc[0, "is_zt"]):
+            for k in range(1, min(len(sub), 7)):
+                if not bool(sub.loc[k, "is_zt"]):
+                    if (not imm) and float(sub.loc[k, "close"]) > float(sub.loc[k, "open"]):
+                        imm = True
+                        continue
+                    ep = k
+                    break
+        else:
+            p = 1
+            while p < len(sub) and bool(sub.loc[p, "is_yizi_dt"]):
+                p += 1
+            if p < len(sub):
+                if bool(sub.loc[p, "is_zt"]):
+                    for k in range(p + 1, min(len(sub), p + 7)):
+                        if not bool(sub.loc[k, "is_zt"]):
+                            ep = k
+                            break
+                else:
+                    ep = p
+        if ep is None or ep >= len(sub):
+            continue
+        while ep < len(sub) - 1 and bool(sub.loc[ep, "is_yizi_dt"]):
+            ep += 1
+        if bool(sub.loc[ep, "is_yizi_dt"]):
+            continue
+        ex_dt = str(sub.loc[ep, "dt_str"])
+        if ex_dt >= as_of_buy_date:
+            continue
+        e_px = float(sub.loc[ep, "close"])
+        nr = (e_px * float(sub.loc[ep, "adjf"])) / (b_px * float(sub.loc[0, "adjf"])) * (1.0 - 0.0080) - 1.0
+        settled_out.append({
+            "sig_date": d1, "buy_date": d2, "buy_hhmm": b_hhmm, "exit_date": ex_dt, "exit_hhmm": 1500,
+            "code6": c6, "name": c6, "score": 90.0 + (6.0 if in_sw else 0.0), "is_untrig": is_ut, "net_ret": float(nr),
+            "sp10": 100.0, "sp30": 200.0,
+        })
+    return settled_out
+
+
+def evaluate_shigh_prew1_cb(
+    as_of_buy_date: str | None = None,
+    extra_signals: list[dict] | None = None,
+) -> dict:
+    """
+    S4.5 s_high_cb_fix (CB_thresh5_preW1):
+    在 A3/A4 过滤之前的原始 s_high 合格信号流上，因果回溯已结算原始信号（< as_of_buy_date）：
+    连续 2 笔原始信号净收益 <= -5.0% 进入暂停态，直至出现 1 笔原始信号净收益 > 0.0% 自动解除。
+    """
+    cutoff_dt = str(as_of_buy_date or datetime.date.today().isoformat())[:10]
+    sigs = _load_shigh_raw_base_signals(cutoff_dt)
+    if cutoff_dt > "2026-10-30":
+        sigs.extend(_scan_post1028_shigh_raw_signals(cutoff_dt))
+    if extra_signals:
+        for es in extra_signals:
+            if str(es.get("buy_date", ""))[:10] < cutoff_dt:
+                sigs.append(dict(es))
+
+    sigs.sort(key=lambda r: (str(r["buy_date"])[:10], -float(r.get("score", 0.0)), str(r["code6"]).zfill(6)))
+    cur_ed, cur_eh = "", 0
+    streak, paused = 0, False
+    loss_hist: list[str] = []
+    settled_hist: list[dict] = []
+
+    for r in sigs:
+        bd = str(r["buy_date"])[:10]
+        bh = int(r.get("buy_hhmm", 925))
+        ed = str(r.get("exit_date", bd))[:10]
+        eh = int(r.get("exit_hhmm", 1500))
+        if cur_ed and ((bd < cur_ed) or (bd == cur_ed and bh <= cur_eh)):
+            continue
+        if ed >= cutoff_dt:
+            continue
+        if bool(r.get("is_untrig", False)):
+            cur_ed, cur_eh = ed, eh
+            continue
+        nr = float(r.get("net_ret", 0.0))
+        cur_ed, cur_eh = ed, eh
+        lbl = f"{bd} {r.get('name', r['code6'])}({r['code6']},{nr*100:+.2f}%)"
+        if paused:
+            settled_hist.append({**r, "cb_blocked": True})
+            if nr > 0.0:
+                paused = False
+                streak = 0
+                loss_hist = []
+            continue
+        settled_hist.append({**r, "cb_blocked": False})
+        if nr <= -0.05:
+            streak += 1
+            loss_hist.append(lbl)
+            if streak >= 2:
+                paused = True
+        elif nr > 0.0:
+            streak = 0
+            loss_hist = []
+
+    last_desc = (
+        f"{settled_hist[-1]['buy_date']} {settled_hist[-1].get('name', settled_hist[-1]['code6'])}({settled_hist[-1]['net_ret']*100:+.2f}%)"
+        if settled_hist else "无近期已结算信号"
+    )
+    if paused:
+        cb_reason = f"连续{streak}笔pre-W1原始信号亏损<=-5.0%触发暂停({' -> '.join(loss_hist[-2:])}); 需下一笔原始信号净收益>0.0%解冻"
+    else:
+        cb_reason = f"正常放行(当前连亏={streak}/2; 最近已结算: {last_desc})"
+    return {
+        "as_of_buy_date": cutoff_dt,
+        "cb_paused": bool(paused),
+        "cb_streak": int(streak),
+        "cb_reason": cb_reason,
+        "recent_signals": [
+            {
+                "buy_date": x["buy_date"],
+                "exit_date": x["exit_date"],
+                "code6": x["code6"],
+                "name": x.get("name", x["code6"]),
+                "net_ret_pct": round(x["net_ret"] * 100.0, 2),
+                "cb_blocked": bool(x.get("cb_blocked", False)),
+            }
+            for x in settled_hist[-5:]
+        ],
+    }
 
 
 def check_cache_freshness_hd(cache: dict) -> str | None:
@@ -1227,15 +1556,174 @@ def load_premarket_cache() -> dict:
         return build_premarket_cache()
 
 
+def _tighten_shigh_vetoes(cand: dict) -> list[str]:
+    """基于最新 S4.5 规则复核单标的非竞价硬否决列表（强制收严 A4<=18.0）。"""
+    vetos = [str(v) for v in (cand.get("veto_reasons") or []) if not str(v).startswith("A4_")]
+    sp30 = cand.get("space_30d200")
+    if sp30 is not None and float(sp30) <= 18.0:
+        vetos.append(f"A4_30日200%异动空间不足({float(sp30):.2f}%<=18%)")
+    else:
+        for v in (cand.get("veto_reasons") or []):
+            if str(v).startswith("A4_"):
+                vetos.append(str(v))
+    d1_to = float(cand.get("turnover_d1", 0.0) or 0.0)
+    if d1_to > 35.0 and not any("换手" in v for v in vetos):
+        vetos.append(f"D1换手率超标({d1_to:.1f}%>35%)")
+    return vetos
+
+
+def score_shigh_live_and_wide(
+    cand: dict,
+    op2: float,
+    is_yizi_open: bool = False,
+    cb_paused: bool = False,
+    csi5_fallback: float | None = None,
+) -> dict:
+    """
+    计算 s_high 窄口径 V5.1+V23.1 实盘得分 + preW1 熔断拦截 + S4.5 k=1 6项宽口径兜底独立评估 + 反事实卡边标注。
+    宽口径 6 项 (绝不混入窄口径 passed):
+      SH_thr86 / SH_op2_green75 / SH_op2_red_slope / SH_lock_slope / SH_pion25 / SH_csi5_m35
+    """
+    static_sc = float(cand.get("static_score", 0.0))
+    bd = cand.get("breakdown") or {}
+    pts_lock_n = float((bd.get("lock") or {}).get("pts", -6))
+    pts_csi_n = float((bd.get("csi5") or {}).get("pts", 0))
+    lk_fm = max(float(cand.get("lock_pct", 0.0) or 0.0), float(cand.get("fmcap", 0.0) or 0.0))
+    pion_raw = cand.get("m1_pion_sh_3d")
+    pion_v = float(pion_raw) if (pion_raw is not None and np.isfinite(pion_raw)) else -1.0
+    in_sw_n = bool(cand.get("in_pion_sweet", False)) or (0.04 < pion_v <= 0.22)
+    csi5_v = cand.get("csi5_d1")
+    if csi5_v is None:
+        csi5_v = csi5_fallback
+
+    hard_vetos = _tighten_shigh_vetoes(cand)
+    if cb_paused:
+        hard_vetos.append("preW1两连亏熔断激活")
+    if is_yizi_open:
+        hard_vetos.append("买日竞价一字涨停")
+    if op2 > 0.045:
+        hard_vetos.append(f"高开超+4.5%红线({op2*100:+.2f}%)")
+    if op2 < -0.075:
+        hard_vetos.append(f"低开破-7.5%红线({op2*100:+.2f}%)")
+
+    narrow_vetos = list(hard_vetos)
+    if -0.075 <= op2 < -0.065:
+        narrow_vetos.append(f"低开<-6.5%({op2*100:+.2f}%)")
+
+    op2_pts_n = 8.0 if op2 < 0.0 else (6.0 if op2 <= 0.025 else 0.0)
+    base_n = static_sc + op2_pts_n
+    sweet_n = 6.0 if ((not narrow_vetos) and (base_n >= 88.0) and in_sw_n) else 0.0
+    score_n = base_n + sweet_n
+    passed_n = (len(narrow_vetos) == 0) and (base_n >= 88.0)
+
+    cf_gap = round(88.0 - base_n, 2)
+    if passed_n:
+        edge_lbl = ""
+    elif narrow_vetos:
+        nv = len(narrow_vetos)
+        edge_lbl = (
+            f"★真卡边(反事实{base_n:.1f}/88,单门拦:{narrow_vetos[0]})"
+            if (nv == 1 and base_n >= 88.0)
+            else f"非卡边(反事实{base_n:.1f}/88,差{cf_gap:+.1f}分,拦{nv}门)"
+        )
+    else:
+        edge_lbl = (
+            f"★真卡边(门全过,总分{base_n:.1f}/88,差{cf_gap:+.1f}分)"
+            if cf_gap <= 2.0
+            else f"非卡边(门全过,总分{base_n:.1f}/88,差{cf_gap:+.1f}分)"
+        )
+
+    pion25_note = "宽甜区+6升档(22%<先锋<=25%)" if (passed_n and 0.22 < pion_v <= 0.25) else ""
+    if passed_n or hard_vetos:
+        return {
+            "passed": passed_n, "score": score_n if not narrow_vetos else -999.0,
+            "base_score": base_n, "sweet_bonus": sweet_n, "veto_reasons": narrow_vetos,
+            "cf_score": base_n, "cf_gap": cf_gap, "edge_label": edge_lbl,
+            "wide_ok": False, "k_wide": 0, "wide_tags": "", "wide_score": base_n,
+            "wide_base_score": base_n, "wide_block_reason": "", "pion25_sweet_note": pion25_note,
+        }
+
+    non_thr_hits: list[str] = []
+    if -0.075 <= op2 < -0.065:
+        non_thr_hits.append("SH_op2_green75")
+    if 0.025 < op2 <= 0.045:
+        non_thr_hits.append("SH_op2_red_slope")
+    if 31.5 < lk_fm < 45.0:
+        non_thr_hits.append("SH_lock_slope")
+    if 0.22 < pion_v <= 0.25:
+        non_thr_hits.append("SH_pion25")
+    if (csi5_v is not None) and (-0.035 <= float(csi5_v) < -0.025):
+        non_thr_hits.append("SH_csi5_m35")
+
+    def _apply_one(tag: str) -> float:
+        if tag == "SH_op2_green75":
+            return base_n
+        if tag == "SH_op2_red_slope":
+            return round(static_sc + float(np.interp(op2, [0.025, 0.045], [6.0, 0.0])), 2)
+        if tag == "SH_lock_slope":
+            f_lf_w = float(np.interp(lk_fm / 45.0, [0.70, 1.00], [-6.0, 6.0]))
+            return round(base_n + (f_lf_w - pts_lock_n), 2)
+        if tag == "SH_csi5_m35":
+            return round(base_n + (0.0 - pts_csi_n), 2)
+        return base_n
+
+    wide_ok, k_wide, wide_tags, w_base, w_tot, w_blk = False, 0, "", base_n, base_n, ""
+    if len(non_thr_hits) >= 2:
+        k_wide = len(non_thr_hits)
+        wide_tags = "|".join(non_thr_hits)
+        w_blk = f"k_wide={k_wide}>=2拦截({wide_tags})"
+    elif len(non_thr_hits) == 1:
+        tag1 = non_thr_hits[0]
+        w_base = _apply_one(tag1)
+        if tag1 == "SH_pion25":
+            if 86.0 <= w_base < 88.0:
+                k_wide, wide_tags = 2, "SH_pion25|SH_thr86"
+                w_blk = f"k_wide=2拦截({wide_tags})"
+            else:
+                k_wide, wide_tags = 1, tag1
+                w_blk = f"SH_pion25前置底分{w_base:.1f}<88不可单独挽救"
+        elif w_base >= 88.0:
+            sw_w = 6.0 if in_sw_n else 0.0
+            w_tot = round(w_base + sw_w, 2)
+            k_wide, wide_tags, wide_ok = 1, tag1, True
+        elif 86.0 <= w_base < 88.0:
+            k_wide, wide_tags = 2, f"SH_thr86|{tag1}"
+            w_blk = f"k_wide=2拦截({wide_tags})"
+        else:
+            k_wide, wide_tags, w_tot = 1, tag1, w_base
+            w_blk = f"单宽({tag1})后{w_base:.1f}/88仍未过线"
+    else:
+        if 86.0 <= base_n < 88.0:
+            k_wide, wide_tags, w_base, w_tot, wide_ok = 1, "SH_thr86", base_n, base_n, True
+
+    return {
+        "passed": False, "score": score_n if not narrow_vetos else -999.0,
+        "base_score": base_n, "sweet_bonus": 0.0, "veto_reasons": narrow_vetos,
+        "cf_score": base_n, "cf_gap": cf_gap, "edge_label": edge_lbl,
+        "wide_ok": wide_ok, "k_wide": k_wide, "wide_tags": wide_tags, "wide_score": w_tot,
+        "wide_base_score": w_base, "wide_block_reason": w_blk, "pion25_sweet_note": "",
+    }
+
+
 def print_premarket_panel(cache: dict, hold_codes: list[str] | None = None):
     d1 = cache.get("as_of_d1", "")
     d2 = cache.get("next_trade_date", "")
     env = cache.get("mkt_env", {})
     cands = cache.get("candidates", [])
     stale_warn = check_cache_freshness_hd(cache)
+    cb_info = evaluate_shigh_prew1_cb(d2) if d2 else {
+        "cb_paused": bool(cache.get("cb_paused", False)),
+        "cb_streak": int(cache.get("cb_streak", 0)),
+        "cb_reason": str(cache.get("cb_reason", "未检测")),
+    }
+    cb_paused = bool(cb_info["cb_paused"])
 
     print("=" * 78)
-    print(f"【高标首阴真阳反包主策略 V5.1 · 盘前决策面板】基准D1={d1} | 决策执行日={d2}")
+    print(f"【高标首阴真阳反包主策略 V5.1 + S4.5 · 盘前决策面板】基准D1={d1} | 决策执行日={d2}")
+    if cb_paused:
+        print(f"  [⛔s_high preW1 两连亏熔断激活] streak={cb_info['cb_streak']} | {cb_info['cb_reason']}")
+    else:
+        print(f"  [preW1熔断监控] {cb_info['cb_reason']}")
     if stale_warn:
         print(f"  ⚠️ {stale_warn}")
     print("=" * 78)
@@ -1256,8 +1744,10 @@ def print_premarket_panel(cache: dict, hold_codes: list[str] | None = None):
             print(f"  标的 {idx}: {c['code']} {c['name']} | 池层级: {c['pool']} (D0={c['streak_d0']}板, 换手板={c['turn_boards_cnt']})")
             print(f"  行情: D1收盘={c['close_d1']:.2f}元 | 今开={c['open_d1']:.2f}元 | 换手={c['turnover_d1']:.2f}%")
 
-            if c["is_vetoed"]:
-                print(f"  ⛔【一票否决】：该标的已触碰硬红线：{'；'.join(c['veto_reasons'])}！")
+            vetos_eff = _tighten_shigh_vetoes(c)
+            if vetos_eff or cb_paused:
+                all_v = (["preW1两连亏熔断激活"] if cb_paused else []) + vetos_eff
+                print(f"  ⛔【一票否决/熔断】：{'；'.join(all_v)}！")
                 print("      最终裁决：直接否决（-999分），严禁买入，放弃交易！")
             else:
                 sh3 = c.get("m1_pion_sh_3d")
@@ -1284,8 +1774,8 @@ def print_premarket_panel(cache: dict, hold_codes: list[str] | None = None):
 
                 print(f"    情景 1 [绿开 -6.5% ~ 0.0%): 总分={sc_green+b_g}分 ({pass_green}) -> 若>=88可挂同花顺条件单(触发买价=今开*1.015, 11:30未成交撤单)")
                 print(f"    情景 2 [平开/小红开 0.0% ~ +2.5%]: 总分={sc_flat+b_f}分 ({pass_flat}) -> 若>=88直接09:25竞价买入")
-                print(f"    情景 3 [高开 +2.5% ~ +4.5%]: 总分={sc_high+b_h}分 ({pass_high}) -> 若>=88直接09:25竞价买入")
-                print("    情景 4 [高开>+4.5% 或 低开<-6.5%]: 一票否决 (-999分) -> 严禁追高/接核按钮，放弃交易！")
+                print(f"    情景 3 [高开 +2.5% ~ +4.5%]: 总分={sc_high+b_h}分 ({pass_high}) -> 若>=88直接09:25竞价买入(宽斜坡SH_op2_red_slope 6->0仅k=1兜底)")
+                print("    情景 4 [高开>+4.5% 或 低开<-7.5%]: 一票否决 (-999分) -> 严禁追高/接核按钮，[-7.5%,-6.5%)仅k=1宽兜底！")
 
     print("-" * 78)
     print("三、在持高标仓位异动监控与止盈限价单：")
@@ -1308,89 +1798,134 @@ def print_premarket_panel(cache: dict, hold_codes: list[str] | None = None):
     print("=" * 78)
 
 
-def run_intraday_instant_mode(cache: dict):
+def run_intraday_instant_mode(cache: dict, mock_open: dict[str, float] | None = None) -> dict:
     t_start = time.time()
     cands = cache.get("candidates", [])
-    d1 = cache.get("as_of_d1", "")
-    d2 = cache.get("next_trade_date", "")
+    d1 = str(cache.get("as_of_d1", ""))
+    d2 = str(cache.get("next_trade_date", "") or datetime.date.today().isoformat())
+    env = cache.get("mkt_env", {})
+    csi5_fb = env.get("csi5_d1")
     check_cache_freshness_hd(cache)
 
-    valid_cands = [c for c in cands if not c["is_vetoed"]]
+    cb_info = evaluate_shigh_prew1_cb(d2)
+    cb_paused = bool(cb_info["cb_paused"])
+    cb_streak = int(cb_info["cb_streak"])
+    cb_reason = str(cb_info["cb_reason"])
 
-    if not valid_cands:
+    if cb_paused:
+        elapsed = time.time() - t_start
+        print(f"[⛔s_high preW1 两连亏熔断激活] streak={cb_streak} | {cb_reason}")
+        print(f"`【高标首阴反包主策略 V5.1 · 熔断强制空仓】：preW1 两连亏熔断激活（{cb_reason}），强制阻断今日全部 s_high 实盘买单（耗时 {elapsed:.2f}s）。`")
+        return {
+            "as_of_d1": d1, "buy_date": d2, "cb_paused": True, "cb_streak": cb_streak, "cb_reason": cb_reason,
+            "passed": False, "wide_ok": False, "k_wide": 0, "wide_tags": "", "wide_score": -999.0,
+            "cf_gap": None, "edge_label": "preW1熔断阻断", "results": [],
+        }
+
+    print(f"[s_high preW1熔断状态] cb_paused={cb_paused} | cb_streak={cb_streak} | {cb_reason}")
+
+    if not cands:
         elapsed = time.time() - t_start
         print(f"`【高标首阴反包主策略 V5.1 · 09:25 终局指令】：今日空仓休息，全市场无过线候选标的（耗时 {elapsed:.2f}s）。`")
         print(f"说明：基准日 {d1}，全市场无符合条件标的或唯一候选已触碰监管/一票否决红线，严禁盲目出手。")
-        return
+        return {
+            "as_of_d1": d1, "buy_date": d2, "cb_paused": False, "cb_streak": cb_streak, "cb_reason": cb_reason,
+            "passed": False, "wide_ok": False, "k_wide": 0, "wide_tags": "", "wide_score": -999.0,
+            "cf_gap": None, "edge_label": "", "results": [],
+        }
 
-    cand = valid_cands[0]
-    c6 = cand["code"]
-    sym = market_prefix(c6) + c6
+    mock_open = mock_open or {}
+    q_syms = [market_prefix(c["code"]) + c["code"] for c in cands if c["code"] not in mock_open]
+    q_map = fetch_tencent_batch(q_syms) if q_syms else {}
 
-    q_map = fetch_tencent_batch([sym, "sh000300"])
-    q_stk = q_map.get(sym, {})
+    eval_rows: list[dict] = []
+    for cand in cands:
+        c6 = cand["code"]
+        sym = market_prefix(c6) + c6
+        if c6 in mock_open:
+            op2 = float(mock_open[c6])
+            pre_c = float(cand.get("close_d1") or 10.0)
+            op_price = round(pre_c * (1.0 + op2), 2)
+            zt_px = float(cand.get("zt_price_d2") or round(pre_c * 1.10, 2))
+            is_yz_open = bool(op_price >= zt_px - 0.011 or op2 >= 0.098)
+        else:
+            q_stk = q_map.get(sym, {})
+            q_dt = str(q_stk.get("q_dt") or "")
+            if not q_stk or q_stk.get("prev_close", 0) <= 0 or (d1 and q_dt <= d1):
+                elapsed = time.time() - t_start
+                print(f"`【高标首阴反包主策略 V5.1 · 盘前/非实盘竞价】：{c6} {cand['name']} 报价日({q_dt or '无'}) <= 基准D1({d1})，待09:25竞价后再打分（耗时 {elapsed:.2f}s）。`")
+                eval_rows.append({
+                    "code": c6, "name": cand["name"], "passed": False, "score": -999.0,
+                    "wide_ok": False, "k_wide": 0, "wide_tags": "", "wide_score": -999.0,
+                    "cf_gap": None, "edge_label": "待09:25竞价", "veto_reasons": _tighten_shigh_vetoes(cand),
+                })
+                continue
+            op_price = float(q_stk.get("open", 0.0) or q_stk.get("close", 0.0))
+            pre_c = float(q_stk.get("prev_close", 1.0))
+            op2 = (op_price / pre_c - 1.0)
+            zt_px = float(q_stk.get("zt_price", round(pre_c * 1.10, 2)))
+            is_yz_open = bool(op_price >= zt_px - 0.011)
 
-    q_dt = str(q_stk.get("q_dt") or "")
-    if not q_stk or q_stk.get("prev_close", 0) <= 0 or (d1 and q_dt <= d1):
-        elapsed = time.time() - t_start
-        print(f"`【高标首阴反包主策略 V5.1 · 盘前/非实盘竞价】：{c6} {cand['name']} 报价日({q_dt or '无'}) <= 基准D1({d1})，待09:25竞价后再打分（耗时 {elapsed:.2f}s）。`")
-        return
+        sc_res = score_shigh_live_and_wide(cand, op2, is_yizi_open=is_yz_open, cb_paused=False, csi5_fallback=csi5_fb)
+        eval_rows.append({
+            "code": c6, "name": cand["name"], "op2": op2, "op_price": op_price, "zt_px": zt_px, **sc_res,
+        })
 
-    op_price = q_stk.get("open", 0.0) or q_stk.get("close", 0.0)
-    pre_c = q_stk.get("prev_close", 1.0)
-    op2 = (op_price / pre_c - 1.0)
-    zt_px = q_stk.get("zt_price", round(pre_c * 1.10, 2))
-
-    static_sc = cand["static_score"]
-
-    if op2 > 0.045:
-        elapsed = time.time() - t_start
-        print(f"`【高标首阴反包主策略 V5.1 · 放弃交易】：{c6} {cand['name']} 竞价高开超标 ({op2*100:+.2f}% > +4.5%)，触发一票否决（耗时 {elapsed:.2f}s）。`")
-        return
-    elif op2 < -0.065:
-        elapsed = time.time() - t_start
-        print(f"`【高标首阴反包主策略 V5.1 · 放弃交易】：{c6} {cand['name']} 竞价核按钮跌幅过深 ({op2*100:+.2f}% < -6.5%)，情绪恶化放弃（耗时 {elapsed:.2f}s）。`")
-        return
-
-    if op2 < 0.0:
-        op2_pts = 8
-    elif 0.0 <= op2 <= 0.025:
-        op2_pts = 6
-    else:
-        op2_pts = 0
-
-    base_total = static_sc + op2_pts
+    passed_rows = [r for r in eval_rows if r["passed"]]
+    wide_rows = [r for r in eval_rows if r["wide_ok"]]
     elapsed = time.time() - t_start
 
-    if base_total < 88:
-        print(f"`【高标首阴反包主策略 V23.1 · 放弃交易】：{c6} {cand['name']} 基础总分 {base_total} 分 < 88 分门槛（耗时 {elapsed:.2f}s）。`")
-        return
-
-    sweet_bonus = 6 if cand.get("in_pion_sweet", False) else 0
-    total_score = base_total + sweet_bonus
-    sw_note = f"(含V23.1甜区+6升档)" if sweet_bonus > 0 else ""
-
-    if op2 >= 0.0:
-        if op_price >= zt_px - 0.011:
-            print(f"`【高标首阴反包主策略 V23.1 · 放弃交易】：{c6} {cand['name']} 竞价涨停一字无买点（耗时 {elapsed:.2f}s）。`")
-            return
-        print(f"`【高标首阴反包主策略 V23.1 · 09:25 竞价直买指令】：买入 {c6} {cand['name']} | 现价 {op_price:.2f} 元 (今开 {op2*100:+.2f}%) | 总分 {total_score} 分{sw_note} | 仓位 1/1 单仓全额（耗时 {elapsed:.2f}s）。`")
+    if passed_rows:
+        w = passed_rows[0]
+        sw_note = "(含V23.1甜区+6升档)" if w["sweet_bonus"] > 0 else ""
+        p25_note = f" [{w['pion25_sweet_note']}]" if w.get("pion25_sweet_note") else ""
+        if w["op2"] >= 0.0:
+            print(f"`【高标首阴反包主策略 V23.1 · 09:25 竞价直买指令】：买入 {w['code']} {w['name']} | 现价 {w['op_price']:.2f} 元 (今开 {w['op2']*100:+.2f}%) | 总分 {w['score']:.1f} 分{sw_note}{p25_note} | 仓位 1/1 单仓全额（耗时 {elapsed:.2f}s）。`")
+        else:
+            trig_price = round(w["op_price"] * 1.015, 2)
+            if trig_price >= w["zt_px"] - 0.011:
+                print(f"`【高标首阴反包主策略 V23.1 · 放弃交易】：{w['code']} {w['name']} 触发价触及涨停（耗时 {elapsed:.2f}s）。`")
+            else:
+                print(f"`【高标首阴反包主策略 V23.1 · 09:26 同花顺预设条件单指令】：预埋 {w['code']} {w['name']} 条件单 | 触发买入价 {trig_price:.2f} 元 (今开 {w['op_price']:.2f} 元 * 1.015) | 总分 {w['score']:.1f} 分{sw_note}{p25_note} | 提示 11:30 前未成交立即撤单（耗时 {elapsed:.2f}s）。`")
     else:
-        trig_price = round(op_price * 1.015, 2)
-        if trig_price >= zt_px - 0.011:
-            print(f"`【高标首阴反包主策略 V23.1 · 放弃交易】：{c6} {cand['name']} 触发价触及涨停（耗时 {elapsed:.2f}s）。`")
-            return
-        print(f"`【高标首阴反包主策略 V23.1 · 09:26 同花顺预设条件单指令】：预埋 {c6} {cand['name']} 条件单 | 触发买入价 {trig_price:.2f} 元 (今开 {op_price:.2f} 元 * 1.015) | 总分 {total_score} 分{sw_note} | 提示 11:30 前未成交立即撤单（耗时 {elapsed:.2f}s）。`")
+        for r in eval_rows:
+            if r.get("edge_label") == "待09:25竞价":
+                continue
+            v_str = "；".join(r.get("veto_reasons") or []) or f"总分{r['base_score']:.1f}<88"
+            w_s = f" | [宽兜底k=1:{r['wide_tags']}->宽分{r['wide_score']:.1f}/88]" if r["wide_ok"] else (f" | [{r['wide_block_reason']}]" if r.get("wide_block_reason") else "")
+            print(f"`【高标首阴反包主策略 V23.1 · 放弃交易】：{r['code']} {r['name']} | {v_str} | {r['edge_label']}{w_s}（耗时 {elapsed:.2f}s）。`")
+        if wide_rows:
+            w_parts = "；".join(f"{ww['code']} {ww['name']}[{ww['wide_tags']}|宽分{ww['wide_score']:.1f}/88|op2={ww['op2']*100:+.2f}%]" for ww in wide_rows)
+            print(f"🟡【S4.5 宽口径兜底独立提示 k=1（绝不混入窄口径，仅全市场其余策略全无窄口径票时备选）】：{w_parts}")
+
+    top_r = passed_rows[0] if passed_rows else (wide_rows[0] if wide_rows else (eval_rows[0] if eval_rows else {}))
+    return {
+        "as_of_d1": d1, "buy_date": d2, "cb_paused": False, "cb_streak": cb_streak, "cb_reason": cb_reason,
+        "passed": bool(passed_rows),
+        "wide_ok": bool(wide_rows) and (not passed_rows),
+        "k_wide": int(top_r.get("k_wide", 0)),
+        "wide_tags": str(top_r.get("wide_tags", "")),
+        "wide_score": float(top_r.get("wide_score", -999.0)),
+        "cf_gap": top_r.get("cf_gap"),
+        "edge_label": str(top_r.get("edge_label", "")),
+        "results": eval_rows,
+    }
 
 
 def main():
-    parser = argparse.ArgumentParser(description="A股高标首阴真阳反包主策略（方案甲 V5.1 生产定版）极速执行引擎")
+    parser = argparse.ArgumentParser(description="A股高标首阴真阳反包主策略（方案甲 V5.1 + S4.5 熔断&宽口径兜底）极速执行引擎")
     parser.add_argument("--build-cache", action="store_true", help="构建或强制刷新盘前缓存")
     parser.add_argument("--premarket", action="store_true", help="早盘盘前情景推演与打分面板")
     parser.add_argument("--mode", choices=["pre", "live", "build"], default=None, help="运行模式: pre (盘前), live (实时), build (重建缓存)")
     parser.add_argument("--hold", nargs="*", default=None, help="计算指定股票的当日双异动 93%% 限价止盈挂单价")
+    parser.add_argument("--mock-open", type=str, default="", help="模拟竞价涨幅，如 '000536=-0.05'")
+    parser.add_argument("--cb-date", type=str, default="", help="单独核查指定交易日的 preW1 熔断状态 YYYY-MM-DD")
 
     args = parser.parse_args()
+
+    if args.cb_date:
+        print(json.dumps(evaluate_shigh_prew1_cb(args.cb_date), ensure_ascii=False, indent=2))
+        return
 
     if args.build_cache or args.mode == "build":
         t0 = time.time()
@@ -1428,8 +1963,14 @@ def main():
         print_premarket_panel(cache)
         return
 
+    mock_map = {}
+    if args.mock_open:
+        for pair in args.mock_open.split(","):
+            if "=" in pair:
+                k, v = pair.split("=", 1)
+                mock_map[bare_code(k)] = float(v.strip())
     cache = load_premarket_cache()
-    run_intraday_instant_mode(cache)
+    run_intraday_instant_mode(cache, mock_open=mock_map or None)
 
 
 if __name__ == "__main__":

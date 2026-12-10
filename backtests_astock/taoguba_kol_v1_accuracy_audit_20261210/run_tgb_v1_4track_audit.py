@@ -159,3 +159,178 @@ def eval_stock_outcomes(df: pd.DataFrame, px_by_c: dict, c300_px: dict[str, floa
             "ex300_t3%": round(ex300_t3, 2) if pd.notna(ex300_t3) else np.nan,
         })
     return pd.DataFrame(rows)
+
+
+def _agg_bull(sub: pd.DataFrame) -> dict:
+    s = sub[sub["buyable"] & sub["r_t1%"].notna()]
+    if s.empty:
+        return {"n": 0, "days": 0, "wr%": np.nan, "dew_t1%": np.nan, "ex300_t1%": np.nan, "dew_t3%": np.nan, "bl7%": np.nan}
+    g1 = s.groupby("buy_date")["r_t1%"].mean()
+    ge = s.groupby("buy_date")["ex300_t1%"].mean()
+    g3 = s.groupby("buy_date")["r_t3%"].mean()
+    r1 = s["r_t1%"].to_numpy(float)
+    return {
+        "n": int(len(s)), "days": int(len(g1)),
+        "wr%": round(float((r1 > 0).mean() * 100.0), 1),
+        "dew_t1%": round(float(g1.mean()), 2),
+        "ex300_t1%": round(float(ge.mean()), 2) if ge.notna().any() else np.nan,
+        "dew_t3%": round(float(g3.mean()), 2) if g3.notna().any() else np.nan,
+        "bl7%": round(float((r1 <= -7.0).mean() * 100.0), 1),
+    }
+
+
+def _agg_bear(sub: pd.DataFrame) -> dict:
+    s = sub[sub["d0_ret%"].notna()]
+    if s.empty:
+        return {"bear_n": 0, "avoid_wr%": np.nan, "d0_avg%": np.nan, "d1_avg%": np.nan, "drop5%": np.nan}
+    r0 = s["d0_ret%"].to_numpy(float)
+    r1 = s["d1_hold%"].dropna().to_numpy(float)
+    return {
+        "bear_n": int(len(s)),
+        "avoid_wr%": round(float((r0 < 0).mean() * 100.0), 1),
+        "d0_avg%": round(float(r0.mean()), 2),
+        "d1_avg%": round(float(r1.mean()), 2) if len(r1) else np.nan,
+        "drop5%": round(float((r0 <= -5.0).mean() * 100.0), 1),
+    }
+
+
+def run_tracks(out_df: pd.DataFrame, mv: pd.DataFrame, dm: pd.DataFrame) -> None:
+    RECENT_CUT = "2026-11-10"  # Last ~30 calendar days
+    # --- Track 1: Overall stance & trigger condition & match_source breakdown ---
+    print("\n=== [TRACK 1] 全部 PIT 观点按立场 / 条件 / 来源拆解 (扣80bps, 2026.05-12) ===")
+    for lbl, m in [
+        ("bullish_buy(直接看多可买)", out_df["stance"] == "bullish_buy"),
+        ("conditional_watch(条件满足cond_met)", (out_df["stance"] == "conditional_watch") & out_df["cond_met"]),
+        ("conditional_watch(条件未满足)", (out_df["stance"] == "conditional_watch") & (~out_df["cond_met"])),
+        ("正向合计(buy+watch条件满足)", (out_df["stance"] == "bullish_buy") | ((out_df["stance"] == "conditional_watch") & out_df["cond_met"])),
+        ("正向-仅近30天(>=11-10)", ((out_df["stance"] == "bullish_buy") | ((out_df["stance"] == "conditional_watch") & out_df["cond_met"])) & (out_df["buy_date"] >= RECENT_CUT)),
+        ("正向-外号/暗语(alias_llm)", ((out_df["stance"] == "bullish_buy") | ((out_df["stance"] == "conditional_watch") & out_df["cond_met"])) & (out_df["match_source"] == "alias_llm")),
+        ("正向-评论/图片OCR(comment+ocr)", ((out_df["stance"] == "bullish_buy") | ((out_df["stance"] == "conditional_watch") & out_df["cond_met"])) & (out_df["match_source"].isin(["comment", "ocr"]))),
+        ("neutral_anchor(中性锚定)", out_df["stance"] == "neutral_anchor"),
+    ]:
+        st = _agg_bull(out_df[m])
+        print(f"  {lbl:34s}: n={st['n']:4d} days={st['days']:3d} wr={st['wr%']}% dew_t1={st['dew_t1%']}% ex300={st['ex300_t1%']}% dew_t3={st['dew_t3%']}% bl7={st['bl7%']}%")
+
+    # --- Track 2: Bearish / Sold warning accuracy ---
+    print("\n=== [TRACK 2] 看空避坑与清仓警示准确率 (次日真实跌跌幅) ===")
+    for lbl, m in [
+        ("bearish_avoid(明确看空避坑)", out_df["stance"] == "bearish_avoid"),
+        ("sold_exit(发帖提示已清仓)", out_df["stance"] == "sold_exit"),
+        ("看空+清仓-近30天(>=11-10)", out_df["stance"].isin(["bearish_avoid", "sold_exit"]) & (out_df["buy_date"] >= RECENT_CUT)),
+        ("对照: 正向看多票次日涨跌(d0_ret)", out_df["stance"].isin(["bullish_buy", "conditional_watch"])),
+    ]:
+        sb = _agg_bear(out_df[m])
+        print(f"  {lbl:34s}: n={sb['bear_n']:4d} 下跌命中={sb['avoid_wr%']}% 次日均涨跌={sb['d0_avg%']}% 两日均={sb['d1_avg%']}% 跌超5%={sb['drop5%']}%")
+
+    # --- Track 3: Market regime call accuracy ---
+    m_pit = mv[mv["tradable_at_open"].fillna(False).astype(bool)].copy()
+    m_pit["buy_date"] = m_pit["target_buy_date"].astype(str).str[:10]
+    m_pit = m_pit.sort_values(["kol", "buy_date", "pub_dt"]).drop_duplicates(["kol", "buy_date"], keep="last")
+    m_pit = m_pit.merge(dm.reset_index().rename(columns={"date": "buy_date"}), on="buy_date", how="inner")
+    print("\n=== [TRACK 3] 大盘情绪节奏预判准确率 (全体KOL汇总) ===")
+    for rc in ["repair_attack", "chop", "diverge_fade", "ice_defense"]:
+        x = m_pit[m_pit["regime_call"] == rc]
+        if x.empty:
+            continue
+        print(f"  {rc:15s}: n={len(x):3d} 次日上涨占比={x['up_ratio'].mean():5.1f}% 昨涨停溢价={x['prev_zt_prem'].mean():+5.2f}% 沪深300={x['c300_ret%'].mean():+5.2f}% 涨停家数={x['zt_n'].mean():5.1f}")
+
+    # --- Track 4: Resonance & Anti-Warning Overlay on Active S4.4 Passed Trades ---
+    s44_p = SIM / "backtests_astock/rd_pre_board_washout_20261210/s44_all_strategies_washout_trades.csv"
+    if s44_p.exists():
+        s44 = pd.read_csv(s44_p, dtype={"code6": str})
+        s44["buy_date"] = s44["buy_date"].astype(str).str[:10]
+        s44["code6"] = s44["code6"].str.zfill(6)
+        min_v_dt = str(out_df["buy_date"].min())
+        s44 = s44[(s44["buy_date"] >= min_v_dt) & (s44["buy_date"] <= "2026-12-03")].copy()
+        pos_df = out_df[(out_df["stance"] == "bullish_buy") | ((out_df["stance"] == "conditional_watch") & out_df["cond_met"])]
+        neg_df = out_df[out_df["stance"].isin(["bearish_avoid", "sold_exit"])]
+        pos_cnt = pos_df.groupby(["buy_date", "code6"])["kol"].nunique().to_dict()
+        neg_cnt = neg_df.groupby(["buy_date", "code6"])["kol"].nunique().to_dict()
+        s44["pos_kols"] = [pos_cnt.get((r.buy_date, r.code6), 0) for r in s44.itertuples()]
+        s44["neg_kols"] = [neg_cnt.get((r.buy_date, r.code6), 0) for r in s44.itertuples()]
+        print(f"\n=== [TRACK 4] S4.4 全部策略过线单({min_v_dt}..12-03, n={len(s44)}) × 淘股吧结构化观点叠加 (扣80bps) ===")
+        for lbl, m in [
+            ("无人点名(pos=0,neg=0)", (s44["pos_kols"] == 0) & (s44["neg_kols"] == 0)),
+            ("至少1位KOL正向看好(pos>=1)", s44["pos_kols"] >= 1),
+            ("2位以上KOL正向共振(pos>=2)", s44["pos_kols"] >= 2),
+            ("被KOL看空/清仓警示(neg>=1)", s44["neg_kols"] >= 1),
+            ("仅被看空且无看好(neg>=1,pos=0)", (s44["neg_kols"] >= 1) & (s44["pos_kols"] == 0)),
+        ]:
+            x = s44[m]
+            if x.empty:
+                continue
+            r = x["net_ret"].to_numpy(float) * 100.0
+            print(f"  {lbl:30s}: n={len(x):3d} wr={(r>0).mean()*100:5.1f}% avg={r.mean():+6.2f}% bl7={(r<=-7).mean()*100:4.1f}% nav={np.prod(1+r/100):6.2f}x")
+
+    # --- Recency-Weighted KOL Leaderboard (60% Recent 30d + 40% Earlier) ---
+    pos_all = out_df[(out_df["stance"] == "bullish_buy") | ((out_df["stance"] == "conditional_watch") & out_df["cond_met"])]
+    bear_all = out_df[out_df["stance"].isin(["bearish_avoid", "sold_exit"])]
+    # Per-KOL regime spread: up_ratio(repair_attack) - up_ratio(diverge_fade|ice_defense)
+    reg_sp = {}
+    for k, g in m_pit.groupby("kol"):
+        att = g[g["regime_call"] == "repair_attack"]["up_ratio"]
+        dfn = g[g["regime_call"].isin(["diverge_fade", "ice_defense"])]["up_ratio"]
+        if len(att) >= 2 and len(dfn) >= 2:
+            reg_sp[k] = round(float(att.mean() - dfn.mean()), 1)
+
+    lb_rows = []
+    for kol in sorted(out_df["kol"].unique()):
+        p_k = pos_all[pos_all["kol"] == kol]
+        b_k = bear_all[bear_all["kol"] == kol]
+        st_all = _agg_bull(p_k)
+        st_rec = _agg_bull(p_k[p_k["buy_date"] >= RECENT_CUT])
+        st_ear = _agg_bull(p_k[p_k["buy_date"] < RECENT_CUT])
+        sb = _agg_bear(b_k)
+        tier = str(out_df.loc[out_df["kol"] == kol, "tier"].iloc[0])
+        # Recency-weighted score: 60% recent dew_t1 + 40% earlier dew_t1 (fallback if one side missing)
+        r_v, e_v = st_rec["dew_t1%"], st_ear["dew_t1%"]
+        if pd.notna(r_v) and pd.notna(e_v):
+            w_sc = round(0.60 * r_v + 0.40 * e_v, 2)
+        elif pd.notna(r_v):
+            w_sc = round(float(r_v), 2)
+        elif pd.notna(e_v):
+            w_sc = round(float(e_v), 2)
+        else:
+            w_sc = np.nan
+        # Auto classify keeper tag per Buwen's directive
+        if st_all["n"] >= 5 and pd.notna(r_v) and r_v >= 1.0 and (pd.isna(e_v) or e_v >= 0.0):
+            tag = "常青稳健"
+        elif st_rec["n"] >= 3 and pd.notna(r_v) and r_v >= 1.0 and pd.notna(e_v) and e_v < 0.0:
+            tag = "近期黑马"
+        elif (sb["bear_n"] >= 5 and pd.notna(sb["d0_avg%"]) and sb["d0_avg%"] <= -0.8) or (reg_sp.get(kol, 0.0) >= 12.0):
+            tag = "避坑/节奏专才"
+        elif st_all["n"] >= 5 and pd.notna(w_sc) and w_sc <= -0.8:
+            tag = "反指/噪音淘汰"
+        else:
+            tag = "样本偏少/中性观察"
+        lb_rows.append({
+            "kol": kol, "orig_tier": tier, "tag": tag, "w60_40%": w_sc,
+            "all_n": st_all["n"], "all_wr%": st_all["wr%"], "all_t1%": st_all["dew_t1%"], "all_ex300%": st_all["ex300_t1%"],
+            "ear_n": st_ear["n"], "ear_t1%": e_v,
+            "rec30_n": st_rec["n"], "rec30_wr%": st_rec["wr%"], "rec30_t1%": r_v,
+            "bear_n": sb["bear_n"], "bear_d0%": sb["d0_avg%"], "avoid_wr%": sb["avoid_wr%"],
+            "reg_sp_pp": reg_sp.get(kol, np.nan),
+        })
+    lb = pd.DataFrame(lb_rows).sort_values(["w60_40%", "rec30_t1%"], ascending=[False, False], na_position="last")
+    lb.to_csv(OUT / "tgb_kol_v1_4track_leaderboard.csv", index=False)
+    out_df.to_csv(OUT / "tgb_kol_v1_pit_outcomes.csv", index=False)
+    print("\n=== [KOL 近期加权总榜 (60%近30天 + 40%早期, 扣80bps)] ===")
+    print(lb.to_string(index=False))
+
+
+def main() -> None:
+    t0 = time.time()
+    sv = pd.read_parquet(SV_PQ)
+    mv = pd.read_parquet(MV_PQ)
+    pit = resolve_pit_views(sv)
+    print(f"Loaded SV={len(sv):,} -> strict PIT non-recap unique views={len(pit):,} ({pit['kol'].nunique()} KOLs, {pit['target_buy_date'].min()}..{pit['target_buy_date'].max()})", flush=True)
+    min_dt = str(pit["target_buy_date"].min())
+    px_by_c, dm, c300_px = load_market_and_prices(min_dt, set(pit["code6"].unique()))
+    out_df = eval_stock_outcomes(pit, px_by_c, c300_px)
+    print(f"Evaluated {len(out_df):,} tradeable PIT outcomes in {time.time()-t0:.1f}s", flush=True)
+    run_tracks(out_df, mv, dm)
+    print(f"\nDONE 4-Track Audit in {time.time()-t0:.1f}s")
+
+
+if __name__ == "__main__":
+    main()

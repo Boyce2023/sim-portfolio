@@ -1,0 +1,1126 @@
+{
+  "astock": [
+    {
+      "target_seat": "astock",
+      "factor_name": "同题材上层连板拥挤压制",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "is_zt == 1 and streak in [1, 2] and T2_same_theme_count(is_zt == 1 and streak == target.streak + 1) >= 3",
+      "rationale_and_evidence": "96阿明独有梯队卡位否决逻辑，当同题材高一档连板层已有3只及以上个股占位时，低一档连板晋级空间被堵死。证据：2026-10-27 明确以「三板还有6个机器人，所以今日二板基本上没有竞争力」否决万向钱潮(d0=-5.7%)与创维数字(d0=-4.3%)，区别于F011只看独苗或单个领涨卡位。",
+      "kol": "96阿明",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "龙头断板杀三四板中位避险",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "is_zt == 1 and streak in [3, 4] and streak < market_max_streak_t2 and market_any(streak_t2 >= 4 and streak_t2 == market_max_streak_t2 and (is_zt_t1 == 0 or is_dt_t1 == 1))",
+      "rationale_and_evidence": "96阿明「龙头断板杀中位股」核心铁律：最高标断板次日，全市场三四板中位连板最容易集中补跌，应规避三四板而切向低位二进三或新周期。证据：2026-11-24「北纬和两个五板都断板了，龙头断板要杀中位股」；2026-11-04 精确回避三四板阳光照明(d0=-9.9%)、皇台酒业(d0=-4.7%)、东方海洋(d0=-4.1%)，区别于F005/F012的同题材局部传染。",
+      "kol": "96阿明",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "高位放量炸板次日过度高开诱多",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "streak_t2 >= 2 and is_zt_t1 == 0 and reopen_cnt_t1 >= 1 and turn_pct_t1 >= 1.5 * turn_20d_mean_t1 and open_ret >= 0.05",
+      "rationale_and_evidence": "与F015(昨分歧+今0到3%甜区弱转强)构成边界互补。96阿明对炸板/天量分歧要求严格控制在2%至3%良性高开(如龙江交通期望高开2至3%、克来机电op=+3.2%获t1=+11.0%)；一旦昨日连板放量炸板断板后次日竞价直接高开>=5%，实盘极易触发资金兑现重挫。证据：2026-10-21 吉大正元四板放量炸板后次日op=+8.1%大跌t1=-18.3%；2026-11-02 上海沪工op=+8.3%大跌t1=-18.7%。",
+      "kol": "96阿明",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "zdjk_or_reg_break_low_auction_sell",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(zt_cnt_20d_t1 >= 4) & (ret_20d_t1 >= 0.40) & ((zdjk_active_t1 == 1) | (reg_risk_10d_t1 >= 1.0)) & (open_ret_t0 <= -0.02)",
+      "rationale_and_evidence": "区别于F004静态衡量刚破异动幅度与F013统计全市场近5日破异动平均反馈率，此因子精确对应候猎寻龙「卡出异动遭监管精准狙击+次日竞价严重不及预期只卖不买」的避坑铁律。2026-12-04与12-07盛剑科技、中京电子满足监管已触发且竞价低开条件，全部暴跌(d0=-10.0%, t1=-12.5%至-18.8%)。",
+      "kol": "候猎寻龙",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "ground_to_ceiling_overdraw_weak_open",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(is_zt_t1 == 1) & (high_t1 / low_t1 - 1 >= 0.18) & (ret_10d_t1 >= 0.25) & (open_ret_t0 < 0.015)",
+      "rationale_and_evidence": "区别于S4.4超跌撬板买入端与F005同题材跌停传染，此因子捕捉个股经历地天板或超大日内振幅(high/low-1>=18%)强行封板透支接力动能后，次日09:25竞价却无法高开续强(open_ret<1.5%)的闷杀陷阱。对应2026-12-01北纬科技bearish_avoid(d0=-10.0%, t1=-9.4%)：「周五地天透支空间，周一没有续强，基本没有参与买点了」。",
+      "kol": "候猎寻龙",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "压异动临界期5日线不破低开回踩",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "T-1日满足(zt_cnt_20d >= 2) AND (zdjk_active == 0) AND (reg_risk_10d处于临近触发未破区间即reg_risk_10d <= 0.10或占异动上限>=85%未触发) AND (dist_ma5 >= -0.02) AND (ret <= 0.05) AND (T2题材强弱排名位于市场前3); 且T0日09:25满足(-0.075 <= open_ret <= 0.005)",
+      "rationale_and_evidence": "区别于S4.4四进五(要求>=12%异动余量去打五板)与F004(刚破异动后强弱分化)，此人专买高位连板龙一或弹性核心在主动压涨幅控异动、等待10日窗口期滚出(绕异动)且守住5日线时的分歧低开。直接对应2026/12/07华胜天成(op=0%, t1=+7.3%)、2026/12/08慧博云通(op=-2.3%, t1=+12.4%)、2026/12/01凡拓数创(op=-7.2%, t1=+6.0%)、2026/10/30九阳股份(op=-5.0%, t1=+5.9%)。",
+      "kol": "小土堆爆金币",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "分歧日同题材前排分离主动性强转强",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "T-1日满足(T2题材涨跌停宽度下行 OR 同题材zt_cnt_20d>=2前排组中位ret < 0) AND 目标股自身(zt_cnt_20d >= 2) AND (is_yizi == 0) AND (dist_ma5 > 0) AND (amt_yi >= amt_20d_mean) AND (ret - 同题材前排平均ret >= 0.05) AND (ret > 0.03)",
+      "rationale_and_evidence": "区别于F011(独苗孤立板)和F015(纯看个股昨分歧今弱转强)，此人明确定义龙头地位确立来自同批核心补跌分歧日「分离+主动性」的横截面相对强弱分离，如2026/12/08华胜天成在常山分歧补跌时主动分离涨停成为右侧确认点，2026/10/30九阳股份连续四天抗跌。",
+      "kol": "小土堆爆金币",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "活跃主线票破5日线大跌动量断崖否决",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "T-1日满足(zt_cnt_20d >= 1 OR ret_20d >= 0.25) AND (dist_ma5 < 0) AND (ret <= -0.05 OR is_dt == 1) AND (dd_from_20d_high > -0.20) AND (T2市场跌停家数 < 20)",
+      "rationale_and_evidence": "区别于F012(同题材领跌核心昨大面今深水)与S4.4超跌撬板，此人对于近期活跃主线股一旦出现单日大跌且收盘跌破5日线，直接将其踢出观察池并放弃次日低吸博弈，对应2026/12/09神州数码(d0=-7.1%)、东华软件(d0=-5.2%)以及2026/11/16破10日线的芒果超媒(t1=-8.2%)。",
+      "kol": "小土堆爆金币",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "零换手弱封一字陷阱",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "is_yizi == 1 AND streak >= 2 AND (turn_pct / NULLIF(turn_20d_mean, 0)) < 0.35 AND (seal_ratio < 0.05 OR real_free_mcap_yi > 30)",
+      "rationale_and_evidence": "提炼自2026-10-22东安动力(t1=-11.3%)‘昨天不换手今天弱封全看主力心情’与2026-10-28多伦科技(t1=-16.7%)、2026-10-30光洋股份(t1=-1.3%)‘盘子大封单小’，捕捉连板一字缺乏换手基础且封单比例偏弱时的次日核按钮风险，不与S4.4开板接力策略重合。",
+      "kol": "小宝1105",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "非机构高价/稀碎一字审美污染",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "is_yizi == 1 AND streak >= 2 AND fund_cnt == 0 AND lhb_inst <= 0 AND (close >= 30.0 OR real_free_mcap_yi <= 15.0)",
+      "rationale_and_evidence": "提炼自2026-11-16金辰股份(t1=-13.2%)‘俩一字以后继续加速不给分歧，股价高/股本稀碎污染接力审美’与2026-11-06金螳螂(t1=-3.2%)‘不属于机构类型情绪票加单一字诚意不足’，纯游资/量化无机构背书下的高价或小盘连续缩量一字次日承接崩溃率极高。",
+      "kol": "小宝1105",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "孤立加速无板块助攻",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "is_zt == 1 AND streak >= 3 AND open_ret > 0.03 AND T2题材强弱处于当日后50%分位 AND T2涨停宽度中同题材首板+二板家数 <= 1",
+      "rationale_and_evidence": "提炼自2026-11-17金逸影视(t1=-19.0%)‘加速符合预期，但是加速后板块跟不上就要注意风险’；区别于F011只测首板/低位独苗被卡，该因子专抓3板以上高开加速却脱离板块宽度支撑的孤立加速赔率塌陷。",
+      "kol": "小宝1105",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "four_eye_auction_regime_gate",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "于T-1收盘选出4类市场锚定标的: A1=argmax(streak)[空间眼], A2=argmax(amt_yi | is_zt==1 & streak>=2)[情绪/题材眼], A3=argmax(amt_yi | T2主线最强题材内is_zt==1)[题材眼2], A4=argmax(amt_yi | real_free_mcap_yi>=100 & ret>0)[大票中军指数眼]; 于T0 09:25计算 cnt_low_open = sum(open_ret_i < 0 for i in {A1,A2,A3,A4}) 及 cnt_mid_div = sum(-0.01 <= open_ret_i <= 0.03 for i in {A1,A2,A3,A4})。当 cnt_low_open >= 2 时触发剧本C退潮信号(=1)，或当高位打板标的遭遇 cnt_mid_div >= 3 (剧本B分歧禁追高打板) 时，做多追板信号受抑(REV)。",
+      "rationale_and_evidence": "杭城小七哥独创核心风控体系：不看单一指数或单一龙头，而是用4只不同维度盘眼在09:25竞价的截面分布定性当日剧本(2026-11-22「两只以上低开则走剧本C依然退潮」、2026-11-25「四支票竞价在-1到+3以内就是分歧剧本」、2026-10-30「剧本A四大盘眼全+4以上开局」)，可解释其百洋股份/东贝集团/实丰文化未满足剧本A开盘条件而大亏的避坑边界。",
+      "kol": "杭城小七哥",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "sole_carrier_after_leader_failure",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "T-2市场最高连板标的(streak>=4)在T-1断板且收跌(is_zt==0 & ret<0)，同时T-1全市场涨跌停宽度处于冰点(sum(is_zt)<=35 或 sum(is_dt)>=5)；候选标的在T-1收盘满足 is_zt==1 & streak>=2 & streak==max(streak | is_zt==1) 且 amt_yi >= 1.5*amt_20d_mean & turn_pct>=8，并于T0 09:25竞价满足 open_ret>=0.00。",
+      "rationale_and_evidence": "区别于F011(同题材孤立小弟被卡)，此信号捕捉前任总龙头退位、市场冰点后资金全市场重选「唯一替代情绪载体」的跨周期切换机会。对应大赚证据：2026-10-09九阳股份(op=+4.0%, t1=+15.4%, t3=+22.7%「善水科技失败了，资金只能看九阳股份」)、2026-10-16冰山冷热(op=-4.2%, t1=+16.5%, t3=+28.9%「冰点数据后的弱转强」)，且要求open_ret>=0过滤百洋股份(op=-6.5%, t1=-14.1%)无溢价陷阱。",
+      "kol": "杭城小七哥",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "extended_laggard_catchup_crash_risk",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "T-1收盘满足高位累计超涨(ret_20d>=0.45 或 ret_10d>=0.30)且显著偏离中期均线(dist_ma20>=0.20)，同时非当前T2最强主线核心(非当前主线amt_yi或streak第一名，或T-1存在连续缩量一字后首开/断板滞涨 is_zt==0 & dd_from_20d_high>=-0.08)，且当T2题材强弱出现新旧主线切换(新题材大票中军净家数>0)或前期存在高连板退潮余波时触发补跌风险预警。",
+      "rationale_and_evidence": "杭城小七哥bearish_avoid组合T+3均值-4.77%的核心来源：专杀涨幅透支的高位趋势跟风、跨界伪概念和前期缩量躲过退潮的滞后补跌股。对应精准避坑证据：2026-09-15国芳集团(d0=-10.0%, t1=-19.0%「10日线主升涨幅太大，盘眼走出来可能补跌」)、2026-09-15龙版传媒(d0=-10.0%, t1=-13.0%「一字地板属于情绪补跌」)、2026-11-13大东方(t1=-11.3%)、2026-10-16东百集团(t1=-10.8%)。",
+      "kol": "杭城小七哥",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "20cm近新高逼近异动平微低开突破",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "is_20cm == 1 AND is_yizi_t1 == 0 AND dd_from_20d_high_t1 >= -0.04 AND reg_risk_10d_t1 >= 0.80 AND dist_ma5_t1 >= 0 AND ret_t1 >= 0.03 AND amt_yi_t1 >= 2.0 AND open_ret >= -0.03 AND open_ret <= 0.02",
+      "rationale_and_evidence": "区别于S4.4回避异动的4to5/独立五板及F004/F013对已破异动10cm连板的统计，此人专吃20cm标的在10日/20日新高附近、逼近异动阈值且不透支高开时的主动突破溢价；对应 2026-11-26 卡莱特(op=-1.6%, d0=+4.4%, t1=+26.4%)、2026-11-27 卡莱特(op=+0.8%, t1=+41.7%)、旋极信息(op=+1.6%, t1=+29.8%)、奥雅股份(op=-1.3%, t1=+25.4%)。",
+      "kol": "玫瑰抓龙头",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "空军核心翘板破冰日逆势翻红伴飞",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "EXISTS(market_stock: ret_20d_t2 >= 0.35 AND (low_t1 / close_t2 - 1) <= -0.095 AND (close_t1 / low_t1 - 1) >= 0.06) AND is_dt_t1 == 0 AND ret_t1 >= 0.05 AND intraday_ret_t1 >= 0.04 AND amt_yi_t1 >= 3.0 AND dist_ma20_t1 >= 0",
+      "rationale_and_evidence": "区别于F014只数跌停家数与S4.4超跌撬板直接买被撬标的，玫瑰抓龙头是在空军总核心跌停翘板/地天破冰当天，去买未跌停且下午逆势强翻红（尤其20cm或核心辨识度）的新周期伴飞选手；对应 2026-11-27 北总地天时卡莱特翻红(t1=+41.7%)、创源股份抵抗(t1=+22.3%)及 2026-11-22/26 破冰信号。",
+      "kol": "玫瑰抓龙头",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "连续两日深水大长腿承接脱力反转",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(low_t1 / close_t2 - 1 <= -0.04 AND close_t1 / low_t1 - 1 >= 0.05) AND (low_t2 / close_t3 - 1 <= -0.04 AND close_t2 / low_t2 - 1 >= 0.05) AND ret_10d_t1 >= 0.20 AND turn_pct_t1 > turn_20d_mean_t1",
+      "rationale_and_evidence": "区别于F008泛化的连续两日爆量承接，此人明确指出高关注度个股连续两天玩深水大长腿会把做T与承接资金消耗殆尽、「玩的次数多了就会脱」，属于做T过热后的负向脱力信号；对应 2026-12-09 拓维信息(d0=-5.0%)及作者对做T过度的明确警示。",
+      "kol": "玫瑰抓龙头",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "活跃高标非一字高开过热兑现陷阱",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(streak_t1 >= 2 OR zt_cnt_20d_t1 >= 3) AND ret_10d_t1 >= 0.30 AND turn_pct_t1 >= 1.2 * turn_20d_mean_t1 AND open_ret >= 0.045 AND open_ret < 0.095 AND is_yizi == 0",
+      "rationale_and_evidence": "区别于S4.4仅限3to4高开甜区及F015的0至3%弱转强，此人历史最大亏钱效应高度集中在已涨活跃股非一字大幅高开(>=+4.5%)后的盘中砸盘；对应 Top Big Losers 中 立新能源(op=+9.5%, d0=-10.0%, t1=-26.6%)、百大集团(op=+8.8%, t1=-20.4%)、天洋新材(op=+7.9%, t1=-24.3%)、桂林旅游(op=+6.5%, t1=-24.6%)、创新医疗(op=+5.5%, t1=-21.3%)。",
+      "kol": "玫瑰抓龙头",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "人气股昨高开低走放量阴线次日负反馈",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "zt_cnt_20d_t1 >= 2 and open_ret_t1 >= 0.02 and intraday_ret_t1 <= -0.04 and turn_pct_t1 >= 1.5 * turn_20d_mean_t1",
+      "rationale_and_evidence": "他在电科网安(2026-12-08)明文把「高开低走放量阴线」列为果断降仓红线，而实盘大亏样本高度印证该单股形态对次日的剧烈杀伤力：2026-12-03 顺灏股份(op=+2.3%, d0=-3.2%, 次日t1=-15.5%)与2026-11-27 冰山冷热(op=+4.4%, d0=-4.5%, 次日t1=-6.1%)均在T日高开超2%后日内大幅回落并放大换手，导致T+1暴跌；而低开低走的华胜天成(12-03 op=-4.5%, d0=-4.5%, t1=+9.1%)反而不落入此陷阱。",
+      "kol": "翔宇研股",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "老周期人气股深撤缩量弱反抽接飞刀风险",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "zt_cnt_60d_t1 >= 4 and dd_from_20d_high_t1 <= -0.15 and dist_ma5_t1 < 0 and ret_5d_t1 <= -0.08 and (0 < ret_t1 < 0.05) and is_zt_t1 == 0 and amt_yi_t1 < amt_20d_mean_t1",
+      "rationale_and_evidence": "区别于F002首板前深跌洗盘，此信号刻画他在2026-12-02主贴强调的「老周期大资金渐进撤离期，零散资金小幅反抽诱多接飞刀」。高关注度老龙头自20日高点回撤超15%且仍压在5日线下方，当日仅出现缩量不封板的弱反弹(0%至5%)，胜率极低，对应他在华东重机(2026-11-25涨幅受限后11-26跌停d0=-10.0%、t1=-5.5%)与老周期杂毛上的坚决回避逻辑。",
+      "kol": "翔宇研股",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "zdjk_or_high_reg_gap_up_veto",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "((zdjk_active_t1 == 1) | (reg_risk_10d_t1 >= 0.85)) & (zt_cnt_20d_t1 >= 3) & (open_ret_t >= 0.02)",
+      "rationale_and_evidence": "刺猬反复通过重点监控(zdjk_active)与延长监管风险(reg_risk_10d)预判高位股崩盘(2026-04-08法尔胜d0=-9.9%、2026-12-07盛剑科技/中京电子二连跌停、2026-12-10九阳股份受监管压制负向传导)。该因子专注监管压制区的高开追高毒药，与F004/F013的刚破异动幅度及4to5异动余量不重叠。",
+      "kol": "风一样的胖刺猬",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "rebound_zt_next_day_high_gap_overdraft",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(zt_cnt_20d_t2 >= 1) & (streak_t1 == 1) & (ret_10d_t1 >= 0.25) & (open_ret_t >= 0.04) & (is_yizi_t == 0)",
+      "rationale_and_evidence": "针对刺猬实盘Top Big Losers集中爆发区：已有前期涨停基因的标的在断板后走出反包首板(streak_t1==1)，次日竞价却大幅高开>=4%且非一字锁死，兑现抛压极重。直接对应2026-07-28立新能源(op=+9.5%, d0=-10%, t1=-26.6%)、2026-09-15桂林旅游(op=+6.5%, t1=-24.6%)、2025-05-13春光科技(op=+7.8%, t1=-20.2%)。",
+      "kol": "风一样的胖刺猬",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "consecutive_low_turn_yizi_tzi_diverge",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(streak_t1 >= 2) & ((is_yizi_t1 == 1) | (is_yizi_t2 == 1)) & (turn_pct_t1 / turn_20d_mean_t1 < 0.80) & (open_ret_t >= 0.02) & (is_yizi_t == 0)",
+      "rationale_and_evidence": "提炼自刺猬对“二板T字换手不足”与“缩量一字加速次日开板分歧”的严格避坑逻辑：2026-08-24双鹭药业(d0=-10.0%)、2026-11-20全筑股份(d0=-9.8%)、2026-05-20北自科技(d0=-10.0%)均因连续缩量一字/T字换手不足在次日高开非一字时直接崩盘。",
+      "kol": "风一样的胖刺猬",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "early_seal_flat_open_collapse",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(is_zt_t1 == 1) & (first_seal_hhmm_t1 <= 935) & (reopen_cnt_t1 == 0) & (open_ret <= 0.01) & (open_ret >= -0.02)",
+      "rationale_and_evidence": "区别于F015(昨分歧+今0到3%弱转强)，空空龙在2026-11-20针对武汉凡谷(d0=-7.5%, t1=-2.5%)明确指出昨日一开盘秒板强一致、今日竞价平开属于严重不及预期，资金接力意愿坍塌，后市大概率凉凉，形成强一致转平开的负向反杀信号。",
+      "kol": "主升龙头空空龙",
+      "tier": "defense_regime"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "unrecognized_high_expectation_seal_trap",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(is_zt_t1 == 1) & (streak_t1 >= 2) & (amt_yi_t1 < amt_20d_mean_t1 * 1.5) & (youzi_t1 == 0) & (open_ret >= 0.03) & (T2_zhangdieting_breadth_t1 < 0)",
+      "rationale_and_evidence": "对应空空龙避坑率最高的无辨识度预期内连板陷阱：2026-11-13 惠发食品(d0=-10.0%, t1=-16.2%)与2026-11-19 摩恩电气(d0=-9.4%, t1=-10.3%)，既无游资高辨识度成交额支撑，又在偏弱市场环境下一致高开/顶一字，炸板后必遭核按钮闷杀。",
+      "kol": "主升龙头空空龙",
+      "tier": "defense_regime"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "diverge_day_counter_theme_false_break",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(is_zt_t1 == 1) & (streak_t1 == 1) & (T2_dapiaozhongjun_net_t1 < 0) & (T2_zhangdieting_breadth_t1 < 0) & (ret_5d_t1 < 0.15)",
+      "rationale_and_evidence": "对应空空龙2026-12-01(避险/大消费/农业)与2026-12-08(脑机接口)核心regime判断：在指数分歧、大票中军净家数为负且市场宽基涨跌停偏弱时逆势拉起的低位首板或避险支线，缺乏指数共振，次日确定性极低且易补跌。",
+      "kol": "主升龙头空空龙",
+      "tier": "defense_regime"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "高价连板一字接力负向惩罚因子",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(T-1 close >= 20.0) & (T-1 streak >= 2) & (T open_ret >= 0.095)",
+      "rationale_and_evidence": "南山游龙明确将20元以上高绝对股价视为连板接力减分项，连板高价股竞价顶一字或准一字极易被资金兑现。对应2026-10-27 睿能科技(d0=-10.0%, t1=-3.2%)避坑证据「股价太高，睿能20多块减分项，今天顶这个一字很明显不理智」。",
+      "kol": "南山游龙",
+      "tier": "defense_regime"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "连续一字前排封单比骤降降温因子",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(T-2 is_yizi == 1) & (T-1 is_yizi == 1) & (T-2 seal_ratio > 0) & (T-1 seal_ratio / T-2 seal_ratio <= 0.35)",
+      "rationale_and_evidence": "南山游龙高度依赖前排一字封单绝对额较前一日的衰减判断主线降温与强分歧风险，不与F001至F015重复。对应2026-12-07 格尔软件「周五50多亿大单一字，今天11.3亿大幅骤减，不及预期」，当天主线及高标盛剑科技/中京电子批量跌停。",
+      "kol": "南山游龙",
+      "tier": "defense_regime"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "高标断板深水低开日内抢筹反包因子",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(T-2 streak >= 4) & (T-1 is_zt == 0) & (T-1 is_dt == 0) & (T-1 open_ret <= -0.05) & (T-1 intraday_ret >= 0.05) & (T-1 zdjk_active == 0)",
+      "rationale_and_evidence": "区别于S4.4高标首阴和F008连续2日爆量，该因子精确刻画高位连板断板当日早盘恐慌深水低开但盘中大幅抢筹修复且未触发重点监控的筹码强承接，对应2026-11-20 华东重机(op=-10.0%, d0=-3.5%, t1=+17.0%, t3=+29.2%)「尾盘抢筹收红，明天比较关键，能否反包修复是重要看点」。",
+      "kol": "南山游龙",
+      "tier": "defense_regime"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "跌停盘中撬板失败回封放量未出清",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "T-1日 is_dt == 1 且 reopen_cnt >= 1 且 turn_pct >= 1.2 * turn_20d_mean",
+      "rationale_and_evidence": "不同于S4.4超跌撬板与F005一字跌停或天地板传染，该信号刻画盘中虽有资金尝试撬板但最终回封放量跌停的套牢未出清态；直接源自2026-11-03 大业股份(d0=-10.0%, t1=-12.7%：翘板以后重新回到跌停)与2026-11-20 浙文影业(放量跌停，空头未释放完)",
+      "kol": "庄哥说股",
+      "tier": "defense_regime"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "高位退潮期低位首板高开活口陷阱",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "T-1日全市场 streak >= 3 连板股中 is_dt == 1 家数 >= 2 且 T2涨跌停宽度呈现高位退潮分歧, 目标股 T-1日 streak == 1 且 is_zt == 1 且 is_yizi == 0, T日09:25竞价 open_ret >= 0.025",
+      "rationale_and_evidence": "区别于F012同题材领跌核按钮与F014跌停>=20家出清，庄哥PIT大亏高度集中于市场高位股集中退潮时仍高开博弈低位首板所谓活口：2026-10-30 龙溪股份(op=+8.0%, t1=-17.9%)、2026-11-16 东方中科(op=+3.6%, t1=-19.6%)、中马传动(op=+2.9%, t1=-15.9%)全部大面",
+      "kol": "庄哥说股",
+      "tier": "defense_regime"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "yizi_open_trap_rev",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "is_zt_t1 == 1 and (is_yizi_t1 == 1 or (reopen_cnt_t1 == 0 and turn_pct_t1 <= 0.5 * turn_20d_mean_t1)) and zt_cnt_20d_t1 >= 2 and (open_ret >= 0.03 and open_ret < 0.095)",
+      "rationale_and_evidence": "延边刺客独门「只能一字板预期却开板高开」证伪信号，区别于S4.4正常换手或低开甜区：前日缩量无分歧一字/硬封标的，次日09:25本该继续顶一字却仅高开3%至9.5%漏出买点，说明大单承接不足或分歧前置，实盘大面率极高。证据：金逸影视(2026-11-17，op=+3.8%，t1=-19.0%)、日海智能(2026-11-12，op=+9.2%，t1=-16.6%)、吉大正元(2026-10-21，op=+8.1%，t1=-18.3%)、上海沪工(2026-11-02，op=+8.3%，t1=-18.7%)。",
+      "kol": "延边刺客",
+      "tier": "defense_regime"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "theme_elastic_crowd_out",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "is_mainboard == 1 and streak_t1 >= 1 and (theme_elastic_zt_cnt_t1 / max(1, theme_zt_cnt_t1)) >= 0.40 and theme_elastic_zt_cnt_t1 >= 2  # 其中theme_elastic_zt_cnt_t1为同T2题材内T-1日is_zt==1且ret>=0.195的20cm/30cm弹性涨停家数，theme_zt_cnt_t1为同题材T-1总is_zt家数",
+      "rationale_and_evidence": "延边刺客明确提出同一题材内20cm/30cm弹性股扎堆涨停会直接吸干并破坏主板接力欲望，且弹性高标容易透支同题材主板预期，区别于S4.4单纯做20cm反攻与F011孤立小弟。证据：2026-12-04量子科技「不保证量子能发展成主线，因为量子的弹性股太多了，影响主板接力欲望」；2026-11-26创源股份(300703，d0=-8.4%)「三点水消费弹性，透支解百预期」。",
+      "kol": "延边刺客",
+      "tier": "defense_regime"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "dormant_dredge_veto",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "streak_t1 >= 2 and (zt_cnt_60d_t1 - streak_t1) == 0 and ret_60d_t1 < 0 and dist_ma60_t1 < 0 and top50_pm_cnt_t1 == 0 and mkt_max_streak_t1 < mkt_max_streak_t5  # mkt_max_streak_t1为全市场T-1最高连板高度",
+      "rationale_and_evidence": "延边刺客「翻箱倒柜品种」排雷逻辑，区别于F002首板前深跌洗盘：在大盘连板高度处于压缩下行期时，前期长期走熊(60日负收益且在60日线下)、在当前连板前60日内零涨停基因且无公募核心持仓的冷门老票强行走出连板，属资金穷途末路硬拉，极易直接核按钮暴跌。证据：2026-11-13粤宏远A(d0=-9.9%，t1=-19.3%)与中捷资源(d0=-7.6%，t1=-7.3%)「翻箱倒柜找出来的品种，股性存疑，连板高度越来越低」；2026-10-22南威软件(d0=-10.0%，t1=-10.6%)。",
+      "kol": "延边刺客",
+      "tier": "defense_regime"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "mkt_yizi_seal_regime_gate",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "1.0 if (sum_all(is_zt_t1 * is_yizi_t1) >= 20 and sum_all(is_zt_t1 * is_yizi_t1 * seal_ratio_t1 * amt_yi_t1) >= 100.0) else -1.0  # 配合T2涨跌停宽度与T2大票中军净家数判定强进攻或退潮空仓闸门",
+      "rationale_and_evidence": "延边刺客独门市场进攻/冰点二元闸门，区别于F014跌停出清与RD049大盘红绿灯：他用全市场一字板数量与一字板封单规模(20只、百亿级封单，单票至少5亿)判断新主线决心，低于阈值时判定混沌/跨年差环境并要求空仓少买。证据：2026-11-30「一字板数量低于20只，封单无百亿，新主线不坚决」；2026-12-08「一字板续强，我就认」；2026-12-03至12-04「历届跨年今年最差，少买卖」「非连板环境空仓休息」。",
+      "kol": "延边刺客",
+      "tier": "defense_regime"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "non_mainline_reg_risk_veto",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "T2题材强弱排名非前2(非主线) AND (reg_risk_10d >= 0.8 OR zdjk_active == 1) AND streak >= 1",
+      "rationale_and_evidence": "zarili明确指出非主线且偏离值空间受限的个股资金承接欲望低，2026-12-01看空克来机电(603960)当日d0=-10.0%精准避坑。",
+      "kol": "zarili",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "broad_rally_high_vol_breakout_trap",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "T2昨日全市场涨停家数/涨跌停宽度处于近20日90%分位(普涨高潮) AND dd_from_20d_high >= -0.03 AND amt_yi/amt_20d_mean >= 2.0 AND is_zt == 0",
+      "rationale_and_evidence": "zarili在2026-11-10预判多分支普涨空间耗尽后次日迎大分歧，但2026-11-11仍观察前高附近极限放量堆量突破的钧达股份(t1=-11.0%)与西部材料(t1=-5.2%)，双双在T+1大亏。",
+      "kol": "zarili",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "中高位换手板竞价高开过猛甩不掉因子",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(streak_prev >= 3) & (is_yizi_prev == 0) & (turn_pct_prev >= 1.5 * turn_20d_mean_prev) & (open_ret >= 0.05)",
+      "rationale_and_evidence": "七板吃饭独有认知：中高位换手连板若次日开红5%以上，昨日低位获利盘无法充分换手洗出导致砸盘风险剧增。证据：2026-10-21 吉大正元(4板, op=+8.1%, d0=-3.6%, t1=-18.3%, 原文「如果还开红5以上，三板甩不掉了」)；2026-11-02 上海沪工(3板, op=+8.3%, d0=-1.4%, t1=-18.7%)。",
+      "kol": "七板吃饭",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "同题材321梯队完整性共振因子",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(is_zt_prev == 1) & (T2题材涨停家数_prev >= 4) & (同题材_streak_prev>=3_cnt >= 1) & (同题材_streak_prev==2_cnt >= 1) & (同题材_streak_prev==1_cnt >= 1)",
+      "rationale_and_evidence": "区别于F011仅看孤立独苗，七板吃饭以3板、2板、1板是否同时存在来衡量板块容错与持续性。证据：2026-11-02 澳洋健康(d0=+10.0%, t1=+8.6%, 原文「江苏梯队和上海梯队都有321，正好周一检验板块持续性」)，而2026-10-21/27 断档期接力大面积负反馈。",
+      "kol": "七板吃饭",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "连板缩量枯竭板题材未死深水反核因子",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(streak_prev >= 2) & (is_zt_prev == 1) & (turn_pct_prev < 0.7 * turn_20d_mean_prev) & (T2题材强弱_prev > 0) & (T2题材涨停家数_prev >= 2) & (open_ret <= -0.05)",
+      "rationale_and_evidence": "区别于F012领跌大面股与F015的0到3%弱转强，七板吃饭识别前一日极度缩量成为「枯竭板」的连板股，在板块仍高潮或有活口时次日极端深水低开触发反核买点。证据：2026-10-26 海洋王(op=-10.0%, d0=-3.5%, t1=+17.0%, t3=+21.0%, 原文「这下成枯竭板了。不过机器人今天高潮」)。",
+      "kol": "七板吃饭",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "断板后高频涨停基因反包二波因子",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(is_zt_prev == 1) & (streak_prev == 1) & (zt_cnt_20d_prev >= 3) & (dd_from_20d_high_prev >= -0.05) & (zdjk_active_prev == 0)",
+      "rationale_and_evidence": "七板吃饭对前期具备多板基因且断板后快速反包新高的标的给予极高推崇，且规避重点监控压制。证据：2026-10-27 襄阳轴承(op=+4.7%, d0=+10.0%, t1=+14.6%, t3=+17.7%, 原文「三板襄阳，反包，继续推」)。",
+      "kol": "七板吃饭",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "轻度跌停潮与重点监管共振禁开仓过滤",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(market_dt_cnt_t1 > 5) AND ((zdjk_active == 1) OR (reg_risk_10d >= 1))",
+      "rationale_and_evidence": "区别于F014的20家跌停出清拐点，此人独创以全市场跌停大于5家作为收手红线，并与重点监管专班负反馈联动。2026-12-01跌停16家且九阳股份、真视通纳入重点监管，2026-12-09跌停7家，其bearish_avoid组T+1胜率仅29.6%且T+3均亏3.38%，验证轻度跌停潮下监管关联标的接力极易吃大面。",
+      "kol": "九凤盘龙",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "同身位多强PK接力拥挤度惩罚",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(streak >= 2) AND (same_streak_cnt_t1 >= 3) AND (zdjk_active == 0)",
+      "rationale_and_evidence": "九凤盘龙高频寻找同身位连板PK标的但提前押注往往大亏，如2026-10-22东安动力(三只四板PK，t1=-11.3%)、2026-10-28多伦科技(二进三PK，t1=-16.7%)、2026-11-12日海智能(二进三多线PK，t1=-16.6%)。当T-1同身位连板达3只及以上时，筹码分流导致胜者外其余标的次日大幅负反馈。",
+      "kol": "九凤盘龙",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "连板断板后博绕异动深水陷阱",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "zt_cnt_20d >= 3 AND streak == 0 AND dd_from_20d_high <= -0.08 AND open_ret <= -0.02 AND (zdjk_active == 1 OR reg_risk_10d > 0)",
+      "rationale_and_evidence": "此人多次在连板断板深水后试图寻找「模仿前妖绕异动」标的，PIT结果惨烈：2026-10-29多伦科技(op=-6.4%, t1=-14.2%)、赛福天(op=-7.2%, t1=-13.4%)、2026-11-13新华传媒(op=-10.0%, t1=-10.7%)。区别于F004/F013的刚破异动反馈与S4.4高标首阴，该因子专门刻画近20日多次涨停且带监管风险/重点监控的断板股，在已自高点回撤8%以上且竞价继续低开2%以上时的反向补跌风险。",
+      "kol": "多维辩证交易体系",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "高炸板低连板率下的主板高位抱团瓦解避险",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "ts_code[:3] not in ('300','301','688') and streak >= 4 and zt_cnt_20d >= 6 and T2_炸板率 >= 0.35 and T2_连板晋级率 <= 0.10",
+      "rationale_and_evidence": "不同于F001仅看大盘成交额缩放或F014跌停家数出清，此因子捕捉主板情绪退潮期（炸板率高企、连板晋级率跌破10%）对高位连板股的致命反噬。证据为2026年10月21日记录连板率6%、炸板率41%后，10月22日百洋股份(9天7板)、九阳股份(13天8板)及10月28日多伦科技(4连板)全部出现大跌。",
+      "kol": "搞钱老兵",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "次高标深水负开高换手补位",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(streak >= 2) AND (is_yizi == 0) AND (turn_pct >= 1.5 * turn_20d_mean) AND (-0.06 <= open_ret < 0.0) AND (T2_题材强弱 > 0) AND (reg_risk_10d == 0)",
+      "rationale_and_evidence": "区别于S4.4的2to3及F015（昨分歧今0至3%弱转强），该因子捕捉他在2026-11-09连续命中的永臻股份(op=-5.5%, t1=+10.7%)、浙文影业(op=-3.7%, t1=+13.6%)、阳光照明(op=-1.5%, t1=+9.1%)特征：非一字且昨日充分换手的板块次高/情绪标，次日负开承接反而跑出强补位溢价。",
+      "kol": "星辰趋势主升",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "无中军支撑跟风高开近前高否决",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(streak == 1) AND (zt_cnt_20d <= 2) AND (open_ret >= 0.04) AND (dd_from_20d_high >= -0.05) AND (T2_大票中军净家数 <= 0)",
+      "rationale_and_evidence": "精准提炼该KOL全部大亏样本的共性反面教训：在缺乏中军支撑时，对非核心跟风股做高开套利或顶前高压力追涨（盛洋科技op=+5.9% t1=-12.3%、晨曦航空op=+10.2% t1=-12.3%、长城军工op=+6.9% t1=-7.0%）均遭遇剧烈负反馈。",
+      "kol": "星辰趋势主升",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "同题材高标触发异动压制跟风",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(theme_max_streak_zdjk_active == 1 OR theme_max_streak_reg_risk_10d >= 1) AND (streak < theme_max_streak)",
+      "rationale_and_evidence": "区别于F004/F013仅看破异动标的自身反馈，该因子刻画2026-11-02海洋王(d0=-10.0%, t1=-4.5%)揭示的板块周期压制效应：同题材最高标进异动监管期时，板块内其余跟风个股全数受制于高标抢跑周期。",
+      "kol": "星辰趋势主升",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "seal_ratio_expansion_filter",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(is_zt_t1 == 1) & (streak_t1 >= 2) & (seal_ratio_t1 > seal_ratio_t2) & (seal_ratio_t1 >= 0.03)",
+      "rationale_and_evidence": "此人独有信号: 反复以昨日封单绝对规模与跨日增减检验预期差(2026-09-23华媒控股封单2.45亿对比、2026-01-22利欧股份45亿至百亿封单锚定), 封单比衰减往往对应次日崩溃, 现有S4.4与F001至F015均未利用seal_ratio跨日变化。",
+      "kol": "朱雀路作手",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "reopen_flat_dip_mispricing_repair",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(reopen_cnt_t1 >= 1) & (is_zt_t1 == 0) & (amt_yi_t1 >= 1.5 * amt_20d_mean_t1) & (ret_t1 >= 0.0) & (open_ret >= -0.04) & (open_ret <= 0.005)",
+      "rationale_and_evidence": "区别于F015(昨分歧+今0至3%弱转强), 此人PIT大赚案例青山纸业(op=-0.9%, t1=+21.0%)、航天发展(op=-3.7%, t1=+21.2%)与大亏案例广西广电(op=+6.2%, t1=-20.4%)、三维通信(op=+7.2%, t1=-16.9%)鲜明对照: 放量炸板股次日平微低开才出误杀修复溢价, 高开反而易被兑现。",
+      "kol": "朱雀路作手",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "quant_era_high_open_consensus_fade",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(zt_cnt_20d_t1 >= 2) & ((is_zt_t1 == 1) | (reopen_cnt_t1 >= 1)) & (open_ret >= 0.05) & (open_ret < 0.098) & (turn_pct_t1 >= 1.8 * turn_20d_mean_t1)",
+      "rationale_and_evidence": "此人在2026-12-09坦言近半年量化抢跑严重、一致情绪票极难获利; 其PIT大亏榜前8有5只(立新能源+9.5%、吉大正元+8.1%、天洋新材+7.9%、三维通信+7.2%、广西广电+6.2%)属于强放量辨识度票次日非一字大幅高开后全天闷杀(t1跌16.9%至26.6%)。",
+      "kol": "朱雀路作手",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "资金记忆首板午后封板豁免因子",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "is_zt == 1 and streak == 1 and first_seal_hhmm >= 1300 and zt_cnt_60d >= 3",
+      "rationale_and_evidence": "板神看盘独有三不原则明确不开午后板但豁免九十度资金记忆标的（11-29至12-02），区别于S4.4首板只看早盘封板时间及F006高板尾盘偷鸡；检验近期反复涨停过的老妖记忆股在午后首板时的次日溢价是否显著优于无记忆午后首板（注：该KOL当前PIT样本仅n=2且T+1胜率0%，需以独立回测为准）。",
+      "kol": "板神看盘",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "首板次日竞价负3%底线与轻封单开盘因子",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "streak_t1 == 1 and open_ret < -0.03",
+      "rationale_and_evidence": "板神看盘12-01至12-09连续强调首板次日低开不能低于-3%且12-04指出竞价最强但封单不大必开，将首板次日低于-3%开盘作为硬性否决阈值，补充S4.4 1to2对深水低开首板的尾部淘汰边界。",
+      "kol": "板神看盘",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "dt_single_digit_right_side",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "T-1日T2全市场is_dt汇总家数 <= 9 且 T-5日至T-2日曾出现单日is_dt汇总家数 >= 10 且 T-1日大盘/行业指数ret >= 0 且 标的所属T2题材强弱排名前3",
+      "rationale_and_evidence": "区别于F014(跌停>=20家左侧出清拐点)，毕老师2014明确反对左侧抄底，主张等跌停降至个位数且指数止跌才右侧转攻(2026-11-18、2026-11-23)；因样本内pit_outcomes=0，该因子属规则蒸馏待回测信号。",
+      "kol": "毕老师2014",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "连续冰点后A杀出清首日共振爆发因子",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "T2_ice_days_cnt >= 3 AND T1_dt_cnt_change < 0 AND T1_big_cap_net_cnt > 0 AND T1_is_zt == 1 AND T1_first_seal_hhmm <= 1400 AND T1_float_mv_yi >= 30",
+      "rationale_and_evidence": "区别于F014单日跌停>=20家出清，牧成雪紧盯连续多日冰点（如11-19连冰6天、11-29前期连续跌停A杀打开且补跌释放后）出现情绪先于指数回暖的「爆发日」，此时主线先手涨停且非纯小盘玄学题材的标的后劲最足。",
+      "kol": "牧成雪",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "前期旧龙左侧抛压高开遇阻因子",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(zt_cnt_60d - zt_cnt_20d)>=2 AND dd_from_20d_high BETWEEN -0.08 AND 0.0 AND streak>=3 AND open_ret>=0.02 AND amt_yi>amt_20d_mean*1.5",
+      "rationale_and_evidence": "对应2026-10-22 东安动力（d0=-10.0%, t1=-11.3%）避坑逻辑：前期有过独立涨停波段的老龙头在反抽逼近前高密集套牢区且遇市场高度压制时，次日高开极易引发左侧解套盘与短线兑现盘共振砸盘。",
+      "kol": "短狙作手",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "二板同梯队拥挤内卷无中军支撑因子",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "streak==2 AND 同题材T-1日streak==2家数>=3 AND T2大票中军净家数<=0 AND open_ret<0",
+      "rationale_and_evidence": "对应2026-11-19 泰嘉股份（op=-4.5%, d0=-10.0%, t1=-15.8%）与2026-12-03梯队断层警示：当高标之下同时挤出3家以上二板竞争3板晋级名额、且缺乏大票中军稳住板块容量时，竞价低开的二板极易在晋级淘汰赛中直接崩塌。",
+      "kol": "短狙作手",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "sanbanzu_yizi_3b_trap",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(streak >= 3) & (is_zt == 1) & (is_yizi == 1) & (turn_pct < 0.5 * turn_20d_mean) & (seal_ratio > 0.5) & (reopen_cnt == 0)",
+      "rationale_and_evidence": "老李2026-12-06明确拉黑三板组连一字加速杀猪盘（一旦开板接盘25个点起步大面），且对盛洋科技(2026-11-02, t1=-12.3%)、武汉凡谷(2026-11-19, t1=-13.5%)均强调没换手的缩量一字不碰；该因子精准捕捉3板及以上高封单极度缩量一字板的次日接力负收益风险，与S4.4 2to3非一字规则不重叠。",
+      "kol": "酒馆老李",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "high_streak_4b_reopen_volume_pk",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(streak >= 4) & (is_zt == 1) & (reopen_cnt >= 2) & (turn_pct > 2.0 * turn_20d_mean) & (amt_yi > 1.8 * amt_20d_mean)",
+      "rationale_and_evidence": "老李在2026-10-28多伦科技(四板尾盘漏单、板上持续放量，d0=-9.9%, t1=-16.7%)与2026-10-30光洋股份(高换手最高身位接飞刀，d0=-8.7%)避坑成功；该因子聚焦4板及以上盘中多次炸板漏单叠加天量换手分歧，与F006尾盘14:30偷鸡封板及F008连续2日爆量承接区分开。",
+      "kol": "酒馆老李",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "defensive_1to2_mid_gap_in_cap_regime",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(streak_t1 == 1) & (is_zt_t1 == 1) & (is_yizi_t1 == 0) & (turn_pct_t1 >= turn_20d_mean_t1) & (0.02 <= open_ret) & (open_ret <= 0.045) & (T2_market_max_streak_t1 <= 6) & (T2_theme_zt_cnt_t1 >= 2)",
+      "rationale_and_evidence": "老李2026-12-07金徽酒(t1=+12.8%，竞价高开2%至4%标准剧本)与2026-12-06/08指出当市场最高连板被6板压制时资金向1进2切入且消费防御卡位主线分歧；结合T2最高连板压制状态、T-1充分换手首板与09:25 2%-4.5%高开甜区，区别于F015昨分歧+0-3%弱转强。",
+      "kol": "酒馆老李",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "情绪二连分歧后大容量标的平低开博弈修复陷阱",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(T2涨跌停宽度_t1 < 0) & (T2涨跌停宽度_t2 < 0) & (real_free_mcap_yi >= 50) & (ret_20d > 0.15) & (open_ret >= -0.035) & (open_ret <= 0.005)",
+      "rationale_and_evidence": "该KOL核心反指信号：2026-11-16在「指数和情绪二连分歧」后博弈传媒与机器人容量品种修复，点名的凡拓数创(op=-3.2%, t1=-22.1%)、上纬新材(op=-0.5%, t1=-15.7%)、芒果超媒(op=-0.3%, t1=-8.2%)全线暴亏，大容量前期强势股在情绪二连分歧后平低开并非真修复而是补跌陷阱。",
+      "kol": "亿百万实盘",
+      "tier": "noise_anti"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "无机构背书弱属性中位三板淘汰因子",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(streak == 3) & (is_zt == 1) & (lhb_inst == 0) & (top50_pm_cnt == 0) & (zt_cnt_60d <= 4)",
+      "rationale_and_evidence": "对应2026-11-16其罕见准确的看空避坑案例金辰股份(603396，d0=-10.0%, t1=-13.2%)：缺乏机构与头部公募共振、历史股性不活跃且未形成新强题材引领的中位3板次日极易核按钮大亏。",
+      "kol": "亿百万实盘",
+      "tier": "noise_anti"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "consecutive_2d_reopen_fail_open_strong",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(reopen_cnt_t1 >= 1) & (is_zt_t1 == 0) & (reopen_cnt_t2 >= 1) & (is_zt_t2 == 0) & (open_ret > 0) & (open_ret <= 5.0)",
+      "rationale_and_evidence": "区别于F015单日分歧弱转强，刻画「连续两日炸板未封、第3日再一再二不再三且竞价主动高开转强」的最后反包加强窗口。对应2026-03-05豫能控股(op=+0.3%, t1=+10.2%)。",
+      "kol": "作手阿意",
+      "tier": "noise_anti"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "morning_seal_reopen_high_streak_veto",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(streak >= 3) & (first_seal_hhmm <= 1130) & (reopen_cnt >= 1) & (is_zt == 1)",
+      "rationale_and_evidence": "区别于F006尾盘14:30偷鸡封板，刻画高连板早盘虽封板但上午即主动开板漏弱、即便午后勉强回封仍属弱势分歧的避坑信号。对应2026-05-22威龙股份(「上午的开板在我这里是弱的体现，哪怕下午上板也没有买点」，d0=-10.0%)。",
+      "kol": "作手阿意",
+      "tier": "noise_anti"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "ice_streak_3to4_death_veto",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(T-1.streak == 3) & (count_{k=1..5}(T-k.T2涨跌停宽度 <= p20) >= 3) & (T-1.T2大票中军净家数 <= 0)",
+      "rationale_and_evidence": "区别于F014单日跌停>=20家出清及S4.4 3to4常规高开/7因子,该KOL在2026-11-17明确总结连续情绪冰点期的3进4为死亡区域且2026-11-20指出5冰首暖仍易骗炮,专门在连续冰点环境下否决3板接力",
+      "kol": "偶特慢慢",
+      "tier": "noise_anti"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "consensus_dragon_high_open_crowding_rev",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(T-1.ret_5d >= 20.0) & (T-1.is_zt == 1) & ((T-1.is_yizi == 1) | (T-1.turn_pct >= 2.0 * T-1.turn_20d_mean)) & (T-1.dist_ma5 >= 12.0) & (T.open_ret >= 4.0) & (T.open_ret < 9.5) & (T-1.lasa >= 0)",
+      "rationale_and_evidence": "对应偶特慢慢noise_anti属性的核心反向阿尔法:其Top亏损几乎全集中在已大幅偏离5日线且高共识涨停(一字或2倍爆量)后次日高开>=4%的非一字标的(光线传媒op=+15.2%/t1=-31.1%、立新能源op=+9.5%/t1=-26.6%、国际复材op=+9.0%/t1=-22.9%、海鸥住工op=+5.9%/t1=-21.9%、东珠生态op=+4.4%/t1=-22.7%),过分一致高开直接触发当日闷杀",
+      "kol": "偶特慢慢",
+      "tier": "noise_anti"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "高位地天翘板动能透支",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(open_ret <= -0.05) & (intraday_ret >= 0.12) & (streak >= 2 or zt_cnt_20d >= 3) & (turn_pct > 1.5 * turn_20d_mean)",
+      "rationale_and_evidence": "区别于S4.4超跌撬板（针对低位连跌），米开朗基瑞明确指出高位股日内大幅翘板地天会把获利盘置换到右侧并提前消耗做多动能，无先手追高次日极易大面（2026-11-18 九阳股份 bearish_avoid, d0=-10.0%, t1=-4.7%）。",
+      "kol": "米开朗基瑞",
+      "tier": "noise_anti"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "高位一字漏单放量转折",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(open_ret >= 0.095) & (is_yizi == 0) & (reopen_cnt >= 1) & (streak >= 2) & (turn_pct > 1.5 * turn_20d_mean)",
+      "rationale_and_evidence": "区别于F006尾盘偷鸡封板，该因子刻画竞价一字开盘但盘中/尾盘漏单放量开板的强势转弱拐点，米开朗基瑞将其定性为短线情绪转折点（2026-10-28 多伦科技 bearish_avoid, d0=-9.9%, t1=-16.7%）。",
+      "kol": "米开朗基瑞",
+      "tier": "noise_anti"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "大盘连板高开可买透支反杀",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "T-1日(streak>=2 AND float_mv_yi>=80 AND amt_yi>=15 AND is_zt==1) AND T日(open_ret>=0.04 AND is_yizi==0)",
+      "rationale_and_evidence": "赵大野作为noise_anti最典型的翻车模型：如12-04昊华科技(高开+5.0%且9:20前可买，d0=-10.0%，t1=-22.8%)与10-21吉大正元(4板高开+8.1%，d0=-3.6%，t1=-18.3%)，大盘连板非一字高开往往是主力兑现盘。",
+      "kol": "赵大野",
+      "tier": "noise_anti"
+    },
+    {
+      "target_seat": "astock",
+      "factor_name": "昨炸板弱势股次日竞价抢筹砸盘",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "T-1日(reopen_cnt>=1 AND is_zt==0 AND dist_ma60<0) AND T日(open_ret>=0.02)",
+      "rationale_and_evidence": "对应10-29中晶科技避坑案例(上个交易日炸板未封且左侧图形丑，次日竞价抢筹高开又被砸，d0=-9.0%，t1=-6.8%)，区别于F015针对昨分歧板低幅度弱转强的正向逻辑。",
+      "kol": "赵大野",
+      "tier": "noise_anti"
+    }
+  ],
+  "astock2": [
+    {
+      "target_seat": "astock2",
+      "factor_name": "强主线首次大分歧韧性核心回流",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "T2_theme_zt_cnt_t2 >= 4 and T2_theme_zhongjun_net_t2 >= 1 and T2_theme_zt_cnt_t1 <= 0.5 * T2_theme_zt_cnt_t2 and T2_theme_strength_t1 < 0 and ret_5d_t1 >= 0.10 and amt_yi_t1 >= 1.2 * amt_20d_mean_t1 and ret_t1 > -0.05 and is_dt_t1 == 0 and open_ret >= -0.02 and open_ret <= 0.05",
+      "rationale_and_evidence": "96阿明抓住「大主线第一次大分歧是机会不是陷阱」并锁定次日回流大肉的核心信号，覆盖趋势中军与容量核心。证据：2026-12-08 量子科技/华为分歧次日回流点名电科网安(t1=+19.7%)、神州信息(t1=+9.2%)，2026-11-26 算力/机器人分歧次日回流点名全筑股份(t1=+15.2%)、克来机电(t1=+10.5%)，区别于F014全市场出清和F015单股弱转强。",
+      "kol": "96阿明",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "无梯队支撑老核心深水低吸补跌",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "zt_cnt_20d_t1 >= 2 and is_zt_t1 == 0 and ret_t1 < -0.02 and dist_ma5_t1 < 0 and open_ret <= -0.03 and T2_theme_zt_cnt_t1 <= 2",
+      "rationale_and_evidence": "提炼自96阿明PIT最大亏损集群(dip_support失败案例)：当题材内连板接力凋零(涨停家数<=2)时，仅凭前期高辨识度对跌破5日线的老核心做深水低吸极易继续惯性杀跌。证据：2026-12-08 神州数码(op=-4.4%, d0=-8.0%, t1=-11.3%)、深圳华强(op=-4.6%, d0=-2.9%, t1=-9.1%)与2026-10-22 东安动力(op=-5.5%, d0=-10.0%, t1=-11.3%)。",
+      "kol": "96阿明",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "mainline_capacity_dragon_20d_breakout",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(real_free_mcap_yi >= 60) & (amt_yi >= 20) & (amt_yi / amt_20d_mean >= 1.5) & (dd_from_20d_high >= -0.02) & (dist_ma5 > 0) & (dist_ma20 > 0.08) & (streak <= 2) & (is_yizi == 0) & (zdjk_active == 0) & (T2大票中军净家数 > 0) & (T2题材强弱 > 0)",
+      "rationale_and_evidence": "区别于S4.4纯小盘连板接力与F009突破20日最高连板高度，此因子刻画候猎寻龙「容量中军趋势主升」独门大赚逻辑：非一字连板(streak<=2)但真实流通市值>=60亿、日成交额>=20亿且较20日均量放大>=1.5倍、紧贴20日新高(dd_from_20d_high>=-0.02)、未触及重点监控且获板块大票中军净家数共振。对应2026-11-26/11-27/12-01华胜天成三次bullish_buy(t1=+17.8%/+19.9%/+8.2%, t3=+34.1%/+36.5%/+13.7%)。",
+      "kol": "候猎寻龙",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "old_cycle_deep_pullback_double_top_trap",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(zt_cnt_20d >= 5) & (dd_from_20d_high <= -0.15) & (ret_5d <= -0.10) & (dist_ma5 < 0) & (T2题材强弱 < 0)",
+      "rationale_and_evidence": "刻画候猎寻龙「双头模式」失效的清晰边界条件：前期高连板老龙头(zt_cnt_20d>=5)已从20日高点深幅回撤超15%、近5日跌幅超10%跌破MA5且所属老题材T2强弱转负时，若市场已切换至新主线，继续指望新主线强度反推老龙走双头往往遭遇二次补跌。直接对应其2026-12-03九阳股份大亏样本(d0=-10.0%, t1=-12.4%)与12-01老周期退潮避坑结论。",
+      "kol": "候猎寻龙",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "主线容量中军回踩MA20至MA30平铺低吸",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "T-1日满足(real_free_mcap_yi >= 50) AND (amt_20d_mean >= 10) AND (zt_cnt_60d >= 1) AND (ret_60d >= 0.20) AND (-0.03 <= dist_ma20 <= 0.03) AND (dist_ma60 > 0) AND (T2大票中军净家数 > 0); 且T0日09:25满足(-0.035 <= open_ret <= 0.005)",
+      "rationale_and_evidence": "捕捉此人在中线主线多波段结构中的大票中军波段回踩买点：对应2026/12/07拓维信息(op=-1.6%, t1=+10.8%)与常山北明(op=-3.0%, t1=+5.7%)在30日线反包时的分歧平铺，以及2026/11/16对芒果超媒提出的破10日线后等20日线附近再看波段。",
+      "kol": "小土堆爆金币",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "缩量市场机构大票伪突破过滤",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "fund_cnt >= 10 AND float_mv_yi >= 100.0 AND ret > 0.03 AND dist_ma20 > 0.05 AND amt_yi < 1.1 * amt_20d_mean AND T2大票中军净家数 <= 0",
+      "rationale_and_evidence": "提炼自2026-12-02/12-03/11-25小宝1105核心铁律‘认知内机构票需要放量才能信，华为要带动半导体设备/科创芯片权重才算有效拉升’，当大市值机构重仓票在无自身放量且无T2大票中军净家数共振时拉升，次日极易回落。",
+      "kol": "小宝1105",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "抗跌主线机构大票回踩支撑买点",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "fund_cnt >= 5 AND top50_pm_cnt >= 1 AND ret_20d > 0.10 AND dist_ma20 BETWEEN -0.03 AND 0.02 AND ret < 0.02 AND T2题材强弱连续3日排名前20% AND T2大票中军净家数 > 0",
+      "rationale_and_evidence": "提炼自2026-12-01/12-02新易盛及国产算力策略‘看好主线且符合抗跌领涨结构下，回踩到支撑位去关注，而不是追高’，将主观支撑位量化为20日线附近低吸且受强主线大票中军净家数保护。",
+      "kol": "小宝1105",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "科技走弱期逆势抱团机构股补跌",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "fund_cnt >= 10 AND float_mv_yi >= 150.0 AND ret_5d > 0.05 AND T2涨跌停宽度前3日处于萎缩且大票中军净家数由负转正(修复拐点日)",
+      "rationale_and_evidence": "提炼自2026-10-22天孚通信(d0=-8.4%, t1=-8.2%)‘基本上就是科技差的时候表现强，后面再走补跌’，捕捉前期逆大盘/主线弱势期抱团抗跌的大机构票，在整体中军宽度开始止跌修复时面临资金抽血补跌。",
+      "kol": "小宝1105",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "mainline_core_ma5_divergence_dip",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "T-1处于T2强主线板块(T2题材强弱排名前2且大票中军净家数>0)的容量趋势核心：real_free_mcap_yi>=50 & amt_20d_mean>=8.0 & zt_cnt_20d>=2 & ret_20d>=0.15 & dist_ma20>0；T-1出现分歧回调或未加速(is_zt==0 & ret<0.05)且T0 09:25竞价低开回踩5日线附近(open_ret<0 & -0.03 <= (open/(close/(1+dist_ma5)) - 1) <= 0.03)，同时市场处于剧本B分歧日(非系统性崩盘)。",
+      "rationale_and_evidence": "区别于F015(短线连板/分歧次日0-3%弱转强)，此信号针对astock2中军趋势主升段「分歧低吸不打板」的左侧买点。对应证据：2026-12-04「钱在分歧里，不在加速里，低吸是唯一正解」、2026-11-26真视通(op=-5.8%, d0=+4.6%, t1=+18.6%「趋势核心以左侧为主」)、2026-09-04金健米业(op=-6.6%, d0=-2.9%, t1=+13.5%「早盘在5日线附近震荡低吸」)及12月上旬华为/国产算力中军(常山北明、华胜天成)反复回踩低吸逻辑。",
+      "kol": "杭城小七哥",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "众小弟退潮期主线大票抗分歧留强",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "float_mv_yi_t1 >= 80 AND amt_yi_t1 >= 15 AND dist_ma20_t1 >= 0.05 AND dist_ma5_t1 >= 0 AND ret_t1 > 0 AND T2_limit_down_cnt_t1 > T2_limit_down_cnt_t2 AND T2_theme_up_down_breadth_t1 < 0",
+      "rationale_and_evidence": "源自其2026年12月对趋势核心与主线大票的切换逻辑：当同题材小弟加速退潮、板块宽度走弱而某大市值主线核心仍稳在5日/20日线上方且尾盘收红时，往往是分歧洗礼出来的唯一主线真龙；对应 2026-12-07至12-09 华为线 常山北明 在众小弟加速退潮期独立高举高打、尾盘收红。",
+      "kol": "玫瑰抓龙头",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "主线趋势中军前排强背景平低开低吸",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(T2题材强弱_t1排名前3 or 大票中军净家数_t1 > 0) and float_mv_yi_t1 >= 80 and amt_20d_mean_t1 >= 8 and streak_t1 <= 1 and zt_cnt_20d_t1 >= 1 and dist_ma20_t1 > 0 and ret_20d_t1 > 0.10 and (-0.05 <= open_ret <= 0.015)",
+      "rationale_and_evidence": "翔宇研股最核心的正期望超额（conditional_watch T3均收益+5.54%）来自「前排龙头打出强度后，低吸同题材沿均线稳步上行的后排趋势中军」。2026-11-27 华胜天成(op=+0.1%, t1=+19.9%, t3=+36.5%)、超声电子(op=-3.1%, t1=+8.7%, t3=+19.1%)、12-03 华胜天成(op=-4.5%, t1=+9.1%, t3=+18.1%)与12-07 华胜天成(op=+0.0%, t1=+7.3%)均为大流通市值、非连续一字连板、沿MA20走趋势的主线中军在平低开时提供极佳T+1至T+3鱼身收益。",
+      "kol": "翔宇研股",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "midcap_army_flat_open_repair",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(T2大票中军净家数_t1 >= 1) & (T2题材强弱_t1 > 0) & (real_free_mcap_yi_t1 >= 80) & (amt_20d_mean_t1 >= 8) & (zt_cnt_20d_t1 >= 1) & (streak_t1 == 0) & (dist_ma5_t1 >= -0.03) & (dist_ma5_t1 <= 0.06) & (open_ret_t >= -0.03) & (open_ret_t <= 0.015)",
+      "rationale_and_evidence": "捕捉刺猬最具超额收益的“主线中军平低开回流修复”模型：2026-11-26华胜天成(op=-1.8%, t1=+17.8%, t3=+34.1%)与真视通(op=-5.8%, t1=+18.6%)靠中军修复带领回流，同时用open_ret<=1.5%排除2026-07-10兆易创新(op=+3.7%, d0=-7.8%, t1=-20.6%)式高开低吸大面。",
+      "kol": "风一样的胖刺猬",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "segmented_dodge_reg_trend_accumulation",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(zt_cnt_20d_t1 >= 2) & (streak_t1 == 0) & (ret_t1 >= -0.02) & (ret_t1 <= 0.06) & (dist_ma20_t1 > 0.05) & (reg_risk_10d_t1 < 0.80) & (zdjk_active_t1 == 0) & (turn_pct_t1 / turn_20d_mean_t1 >= 1.2)",
+      "rationale_and_evidence": "对应刺猬招牌“绕异动分段趋势”与“主动躲异动释放空间”：标的处于20日线上方强势趋势且前期有涨停基因，昨日刻意断板/收小阳控幅躲过监管压制，同时放量承接(换手>=20日均值1.2倍)。证据为2026-03-25华电能源(t1=+22.1%)及2026-12-05专题方法论。",
+      "kol": "风一样的胖刺猬",
+      "tier": "core_attack"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "baotuan_core_multi_zt_ma20_resilience",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(zt_cnt_20d_t1 >= 4) & (is_yizi_t1 == 0) & (amt_20d_mean_t1 >= 5.0) & (dist_ma20_t1 > 0.05) & (dd_from_20d_high_t1 > -0.15) & (T2_theme_strength_t1 > 0)",
+      "rationale_and_evidence": "区别于S4.4高标首阴和F008连续爆量承接，空空龙在2026-11-20/25九阳股份(t1=+10.3%/+11.1%, t3=+33.5%/+22.9%)及2026-11-24冰山冷热(t1=+7.5%, t3=+13.0%)验证了高辨识度多板抱团核心(有充足流动性和题材前排地位，区别于流动性较差的龙江交通)在20日均线之上分歧后的T+3趋势持续性。",
+      "kol": "主升龙头空空龙",
+      "tier": "defense_regime"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "容量核心断板贴5日线绕异动趋势因子",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(T-1 zt_cnt_20d >= 4) & (T-1 real_free_mcap_yi >= 30.0) & (T-1 is_zt == 0) & (T-1 is_dt == 0) & (T-1 dist_ma5 >= -0.03) & (T-1 dist_ma5 <= 0.05) & (T-1 zdjk_active == 0) & (T-1 reg_risk_10d < 0.85)",
+      "rationale_and_evidence": "此人neutral_anchor标的3日平均收益达+9.54%(胜率68.8%)，核心来源之一是高位容量核心断板后贴均线走趋势绕开异动监管。对应2026-11-26 中京电子(t1=+16.6%, t3=+14.4%)「断板反包转趋势绕异动的概率也比较大」及2026-12-06「高位容量龙头抱团」。",
+      "kol": "南山游龙",
+      "tier": "defense_regime"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "机构重仓大票破20日线叠加中军走弱避险因子",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(T-1 real_free_mcap_yi >= 100.0) & (T-1 fund_cnt >= 20) & (T-1 dist_ma20 < 0) & (T-1 ret_5d <= -0.05) & (T2_大票中军净家数 < 0)",
+      "rationale_and_evidence": "南山游龙在指数调整与题材切换阶段能精准规避高位机构趋势科技大票，对应2026-12-07 新易盛(d0=-8.1%)、中际旭创(d0=-6.9%)、天孚通信(d0=-5.8%)「重灾区科技趋势需要远离」及2026-12-09 神州数码(d0=-7.1%)「已经破位」。",
+      "kol": "南山游龙",
+      "tier": "defense_regime"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "主线趋势核心五日线早盘低开承接",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "T-1日 is_zt == 0 且 zt_cnt_20d >= 2 且 dist_ma5 >= -0.02 且 dist_ma5 <= 0.06 且 amt_yi >= 8 且 amt_yi >= 1.1 * amt_20d_mean 且 reg_risk_10d == 0 且 T2题材强弱排名前3 且 T2大票中军净家数 > 0; T日09:25竞价 -0.05 <= open_ret <= -0.005",
+      "rationale_and_evidence": "不同于F015的0至3%弱转强高开，庄哥在主线趋势容量核心上专挑5日线上方且早盘水下低开时做分歧修复低吸；对应2026-10-22 大普微(op=-1.5%, t1=+17.3%)、2026-11-20 北纬科技(op=-4.7%, t1=+23.9%)、2026-11-26 华胜天成(op=-1.8%, t1=+17.8%, t3=+34.1%)与2026-12-08 华为线开盘下杀深水转一致",
+      "kol": "庄哥说股",
+      "tier": "defense_regime"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "机构重仓破20日线板块缩量反弹延续看空",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "T-1日 (fund_cnt >= 10 或 top50_pm_cnt >= 1) 且 dist_ma20 < -0.02 且 ret > 0 且 ret < 0.05 且 amt_yi < amt_20d_mean 且 ret_10d < -0.05",
+      "rationale_and_evidence": "庄哥对退潮期机构重仓前期科技股在跌破20日线后的无量弱反抽坚持看空回避；对应2026-10-30 新易盛(d0=-14.2%, t1=-5.0%：昨天科技反弹，庄哥依旧看空)以及2026-12-07 指出CPO、PCB、半导体继续释放负反馈",
+      "kol": "庄哥说股",
+      "tier": "defense_regime"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "bigcap_grind_reg_fade",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "float_mv_yi_t1 >= 150 and t2_bigcap_net_cnt_t1 > 0 and sum_all(is_zt_t1 * is_yizi_t1) < 10 and (reg_risk_10d_t1 >= 0.7 or zdjk_active_t1 == 1) and dist_ma20_t1 > 0.08  # t2_bigcap_net_cnt_t1为T2大票中军净家数",
+      "rationale_and_evidence": "针对中大市值趋势中军(astock2)的防追高减仓信号：当市场一字板极少、无新主线接力，只能靠T2大票中军轮动且大票自身临近异动/重点监控(横盘磨异动)时，波段并非主升浪而是避险混沌震荡，冲高应减仓而非追涨。证据：2026-12-07「华为开始大屁股轮动战术...横盘磨异动，无题材可选」；2026-12-01「算力硬件确实是冲高减仓为主，非主升」；2026-11-26「混沌期好死不如赖活着磨趋势」。",
+      "kol": "延边刺客",
+      "tier": "defense_regime"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "机构重仓大票中军未破平台共振反包",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(real_free_mcap_yi >= 150) & (fund_cnt >= 20) & (dist_ma20 >= -0.05) & (dd_from_20d_high >= -0.15) & (ret > 0.01) & (dist_ma5 > 0) & (T2_大票中军净家数 >= 2) & (T2_题材强弱 > 0)",
+      "rationale_and_evidence": "该游资独有的中军共振逻辑（2026-11-26 深南电路T+3=+22.9%、沪电股份T+3=+9.4%），聚焦未跌破中期平台的大市值机构票在板块大票中军净家数转正时的波段反包延续，与现有打板/连板因子无重叠。",
+      "kol": "jl韭菜抄家",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "高位长上影冲高回落放量诱多警示",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "((high - close) / close >= 0.04) & ((high - open) / open >= 0.05) & (intraday_ret < 0.02) & (turn_pct > 1.5 * turn_20d_mean) & (dist_ma20 > 0.08)",
+      "rationale_and_evidence": "对应2026-12-07 润和软件（d0=-5.7%）与华丰科技（d0=-5.2%）的避坑逻辑，捕捉高位放量冲高回落后尾盘虚拉的诱多结构，预警次日及后续接力风险。",
+      "kol": "jl韭菜抄家",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "大票中军高开低走负反馈再高开陷阱",
+      "expected_dir": "REV",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(real_free_mcap_yi >= 150) & (fund_cnt >= 20) & (open_ret_t_minus_1 > 0.01) & (intraday_ret_t_minus_1 < -0.02) & (open_ret > 0.015)",
+      "rationale_and_evidence": "吸取2026-11-02 寒武纪、中际旭创、新易盛在op=+2.0%至+3.6%高开后当日转弱（d0=-0.5%至-2.3%）、次日暴跌15%以上的反面教训，规避大票在日内走弱后次日继续高开诱发的套牢盘砸盘。",
+      "kol": "jl韭菜抄家",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "yizi_leader_turnover_zhongjun",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "T2同题材昨日存在is_yizi==1个股>=1 AND T2题材强弱居前 AND real_free_mcap_yi>=50 AND is_yizi==0 AND amt_yi/amt_20d_mean>=1.5 AND open_ret BETWEEN -0.02 AND 0.04",
+      "rationale_and_evidence": "前排10cm核心开一字无进场机会时，zarili只盯板块内唯一换手中军承接大马拉小车溢出资金（2026-12-01/02 华胜天成）。",
+      "kol": "zarili",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "缩量涨停突破前高且具机构中军底色",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(is_zt == 1) AND (zt_cnt_20d >= 3) AND (dd_from_20d_high >= -0.03) AND (turn_pct <= turn_20d_mean * 1.2) AND (real_free_mcap_yi >= 40) AND (fund_cnt >= 3) AND (t2_big_cap_net_cnt > 0)",
+      "rationale_and_evidence": "对应其「缩量四板过前高，进可走加速，退可走趋势低吸」与「趋势抱团核心」买点。2026-10-27 福莱新材(t1=+14.3%)、2026-11-26 盛剑科技(t1=+15.0%, t3=+21.2%)均在主线中军净家数为正时，以缩量涨停过前高形态走出持续主升。",
+      "kol": "九凤盘龙",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "共振节点一转二分歧承接",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "zt_cnt_20d >= 1 AND streak == 0 AND ret_5d > 0 AND dist_ma5 >= -0.04 AND dist_ma5 <= 0.08 AND dist_ma20 > 0 AND is_dt == 0 AND open_ret >= -0.05 AND open_ret <= 0.05 AND float_mv_yi >= 20 AND float_mv_yi <= 250 AND T2_theme_strength > 0 AND T2_big_cap_net_cnt >= 0",
+      "rationale_and_evidence": "提炼自此人最赚钱的「指数企稳共振节点票一阶段后经分歧转二阶段」战法（避开一阶段高潮与千亿大盘股）。对应2026-11-26中京电子(t1=+16.6%)、荣联科技(t1=+11.2%, t3=+26.4%)、盛剑科技(t1=+15.0%, t3=+21.2%)、全筑股份(t1=+15.2%)及11-27凡拓数创(t1=+24.3%)，均属中等流通盘弹性载体在节点启动后经数日分歧不破20日线且题材维持强势时转入二阶段。",
+      "kol": "多维辩证交易体系",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "大盘存量期大流通盘接力容量错配",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "real_free_mcap_yi >= 300 AND float_mv_yi >= 600 AND ret_5d >= 0.15 AND turn_pct > 2.0 * turn_20d_mean AND T2_theme_breadth_pct < 0.5",
+      "rationale_and_evidence": "提炼自此人2026-11-30「两万亿的市场不太支持大部分上千亿流通盘的个股连续涨」与「一阶段以情绪外溢的中小盘弹性载体为主」的容量约束判断。当自由流通市值与总流通市值偏大且短期已积累较大涨幅、成交放倍量但板块宽度不足以支撑增量接力时，大票持续性显著劣于中小盘载体。",
+      "kol": "多维辩证交易体系",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "双创主线趋势核心深水竞价低吸",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "ts_code[:3] in ('300','301','688') and T1.ret_20d > 0.25 and T1.dist_ma20 > 0 and T1.amt_yi > T1.amt_20d_mean and T1.quant > 0 and open_ret <= -0.03 and open_ret >= -0.15",
+      "rationale_and_evidence": "不同于F012领跌核心昨大面今深水与超跌撬板，此信号专抓有量化资金参与(quant>0)且处于20日均线之上的双创主线强势股，在竞价超预期深水低开(-15%至-3%)时低吸。证据为2026年10月27日华阳智能(301502)竞价-12.4%切入后t1大涨+8.3%，以及2026年11月12日多只双创股水下-3.6%至-4.55%接回做T。",
+      "kol": "搞钱老兵",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "双创翻倍后高位放量滞涨S点预警",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "ts_code[:3] in ('300','301','688') and ret_60d >= 1.00 and dist_ma5 < 0 and dd_from_20d_high <= -0.08 and turn_pct > turn_20d_mean * 1.5",
+      "rationale_and_evidence": "源于其2026年12月5日对双创同题材标的的拆解：卡莱特突破1倍涨幅后高位出现S点震荡，属于鱼尾博弈而非主升。当20cm标的60日涨幅翻倍后出现跌破5日线、距20日高点回撤超8%且换手率放大1.5倍以上时，提示高位派发风险。",
+      "kol": "搞钱老兵",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "板块容量中军企稳先行锚",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(T2_大票中军净家数 > 0) AND (T2_题材强弱 >= 0) AND (dist_ma20 >= 0) AND (real_free_mcap_yi >= 50) AND (ret_20d > 0)",
+      "rationale_and_evidence": "该KOL独有的中军定结构框架（区别于F001至F015）。他在2026-11-04明确以中军宇树科技(688836)不破位定义机器人板块结构性预期（随后t1=+8.7%、t3=+13.8%），并在2026-11-26观察到容量企稳信号后准确预判11-27反拉。",
+      "kol": "星辰趋势主升",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "mainline_volume_vs_return_authenticity",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(real_free_mcap_yi_t1 >= 80.0) & (amt_yi_t1 >= 15.0) & (amt_yi_t1 >= 1.5 * amt_20d_mean_t1) & (T2大票中军净家数_t1 > 0) & (T2题材强弱_t1 > 0) & (ret_10d_t1 > 0.05) & (ret_10d_t1 <= 0.30)",
+      "rationale_and_evidence": "来自2026-12-10独门主线甄别法: 用成交额与大票中军净家数验证主线含金量, 筛除区间涨幅虚高但容量狭小的脉冲小题材(如AI安全1591亿), 锁定真正承接大资金的趋势中军(如华为昇腾7532亿)。",
+      "kol": "朱雀路作手",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "high_id_broken_board_rebound_trend",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(zt_cnt_20d_t1 >= 2) & (is_zt_t1 == 0) & (real_free_mcap_yi_t1 >= 50.0) & (dd_from_20d_high_t1 >= -0.15) & (dist_ma5_t1 >= -0.02) & (T2题材强弱_t1 > 0) & (T2大票中军净家数_t1 >= 0) & (open_ret >= -0.02) & (open_ret <= 0.03)",
+      "rationale_and_evidence": "直接量化他2026-12-06至12-10确立的新风格「断板到分歧到承接到弱转强到反包」: 在主线中军净家数未转负且个股未破5日线的前提下, 捕捉大市值高辨识度龙头(常山北明、华胜天成、香农芯创类)断板分歧后的反包二波起点。",
+      "kol": "朱雀路作手",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "容量辨识度核心水下低开二波启动因子",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "T1_zt_cnt_20d >= 2 AND T1_amt_20d_mean >= 10 AND T1_dd_from_20d_high BETWEEN -0.18 AND -0.04 AND T1_dist_ma20 >= -0.03 AND T0_open_ret BETWEEN -0.04 AND -0.005 AND T2_theme_strength_rank <= 3",
+      "rationale_and_evidence": "牧成雪在conditional_watch池取得T+3均赚31.03%的核心来源是前期高辨识度容量趋势股在分歧回踩后的水下低开承接（如2026-11-06福莱新材op=-3.1%至t3=+31.0%、2026-12-07拓维信息op=-1.6%至t1=+10.8%），而水上高开的新起低位容量股中国长城op=+1.6%反而t1=-8.5%。",
+      "kol": "牧成雪",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "缩量多题材轮动高潮防回落因子",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "T1_market_amt_ratio_20d < 0.90 AND T1_zt_themes_cnt >= 5 AND T1_intraday_ret < -0.02 AND T1_streak == 0 AND T0_open_ret > 0.01",
+      "rationale_and_evidence": "牧成雪多次强调缩量状态下同时轮动过多板块必然导致冲高回落、持续性存疑（2026-11-09缩量1800亿多板块高潮次日分歧、2026-12-08缩量拉多板块预警分化），次日高开跟风股应反向回避。",
+      "kol": "牧成雪",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "板块分支趋势核心温和分歧低吸因子",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "T2题材强弱排名前30% AND T2大票中军净家数>0 AND real_free_mcap_yi BETWEEN 40 AND 200 AND ret_20d>0.15 AND dd_from_20d_high>-0.10 AND T-1日(is_zt==0 AND is_dt==0 AND ret BETWEEN -0.04 AND 0.04 AND turn_pct>turn_20d_mean) AND dist_ma5>-0.03 AND open_ret BETWEEN -0.04 AND 0.01",
+      "rationale_and_evidence": "对应短狙作手在neutral_anchor(T+3均值+7.44%)与分支趋势核心上的高胜率风格（如2026-11-06 福莱新材 op=-3.1%, t1=+8.3%, t3=+31.0%，2026-11-09 浙文影业 op=-3.7%, t1=+13.6%），捕捉有中军支撑的主线里温和断板或分歧换手但未破位的趋势分支核心。",
+      "kol": "短狙作手",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "defense_theme_counter_mainline_diverge",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(T2_market_dt_cnt >= 5) & (T2_theme_zt_cnt >= 3) & (T2_theme_big_net_cnt >= 0) & (dist_ma20 > -0.05) & (dist_ma20 < 0.15) & (ret_20d < 0.25) & (amt_yi > 1.3 * amt_20d_mean)",
+      "rationale_and_evidence": "老李2026-12-07至12-09反复强调算力主线高位分歧时消费、白酒外切承接分歧成为防御避风港（金徽酒t1=+12.8%、西安饮食一字）；该因子用T2跌停宽度反映主线分歧压力，筛选带3家以上涨停且大票中军净家数非负的防御轮动题材内放量低位标的。",
+      "kol": "酒馆老李",
+      "tier": "watch"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "三日MA20压制后放量中阳突破与中军共振",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(dist_ma20_t1 < 0) & (dist_ma20_t2 < 0) & (dist_ma20_t3 < 0) & (dist_ma20 > 0) & (ret >= 0.03) & (amt_yi / amt_20d_mean >= 1.3) & (T2大票中军净家数 > 0)",
+      "rationale_and_evidence": "提炼自其独特20日线压制与突破体系（2026-11-15连续三日受20日线压制回落即退潮、2026-11-30中阳突破20日线压制且日内承接确认转强、2026-11-05九阳股份回踩锚定20日线），用于astock2捕捉大票中军结束中期压制的启动共振点。",
+      "kol": "亿百万实盘",
+      "tier": "noise_anti"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "retreat_large_cap_first_zt_switch",
+      "expected_dir": "POS",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(streak == 1) & (is_zt == 1) & (real_free_mcap_yi >= 50) & (amt_yi >= 12) & (ret_20d < 25) & (T2_跌停家数 >= 10)",
+      "rationale_and_evidence": "区别于S4.4的1to2与F002首板前深跌洗盘，捕捉高位情绪不稳或退潮期(跌停家数放大)资金从高位切向大容量低位换手首板的防御性溢价。对应2026-05-19兆易创新(t1=+13.2%, t3=+19.2%)与2026-05-15巨轮智能(t1=+10.7%)。",
+      "kol": "作手阿意",
+      "tier": "noise_anti"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "cyb_kcb_trend_ma5_dip",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(is_20cm_or_30cm == 1) & (T-1.ret_20d >= 25.0) & (T-1.zt_cnt_20d >= 1) & (T-1.is_dt == 0) & (T-1.dist_ma5 >= -2.0) & (T-1.dist_ma5 <= 5.0) & (T.open_ret >= -4.0) & (T.open_ret <= 1.0) & (T-1.T2题材强弱 >= median)",
+      "rationale_and_evidence": "偶特慢慢仅在20cm/30cm强趋势主线活口回踩5日线且次日低开/平开(-4%至+1%)做T时呈现显著大肉(华盛锂电2025-11-12 op=-1.9% t1=+26.8% t3=+44.6%、横河精密2025-07-28 op=-2.9% t1=+27.1%、向日葵2025-09-24 op=-0.8% t1=+26.1%),与S4.4纯首板反攻20cm不同,核心在于20日强趋势叠加5日均线低吸",
+      "kol": "偶特慢慢",
+      "tier": "noise_anti"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "amt_15000yi_big_cap_trend_veto",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "(market_sum(T-1.amt_yi) < 15000.0) & (T-1.T2大票中军净家数 <= 0) & (T-1.float_mv_yi >= 300.0) & (T-1.dist_ma20 >= 10.0)",
+      "rationale_and_evidence": "区别于F001短线成交额缩放,该KOL在2026-11-19给出1.5万亿为趋势大票与超短线分界线,两市成交跌破1.5万亿且大票中军走弱时追高大市值趋势票极易失血",
+      "kol": "偶特慢慢",
+      "tier": "noise_anti"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "主线总龙急杀深水低吸",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "(zt_cnt_20d >= 4) & (ret_20d >= 0.40) & (open_ret <= -0.05) & (open_ret >= -0.095) & (is_dt == 0) & (T2_theme_rank <= 2)",
+      "rationale_and_evidence": "区别于F012领跌核心传染和F015的0-3%弱转强，针对20日内多次涨停的主线总龙在非跌停锁死状态下深水低开急杀，对应米开朗基瑞'总龙加速分手、急杀去捞'逻辑（2026-11-20 九阳股份 op=-8.2% t1=+10.3% t3=+33.5%；2026-11-20 华升股份 op=-8.2% t1=+7.1% t3=+13.2%）。",
+      "kol": "米开朗基瑞",
+      "tier": "noise_anti"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "主线趋势大屁股阴线回踩低吸",
+      "expected_dir": "POS",
+      "time_class": "B_0925竞价",
+      "formula_pit": "T-1日(float_mv_yi>=100 AND amt_yi>=20 AND zt_cnt_20d>=1 AND ret<0 AND dist_ma5>=-0.03 AND dist_ma5<=0.03 AND reg_risk_10d<0.85 AND T2题材强弱排名<=3) AND T日(open_ret<0 AND open_ret>=-0.04)",
+      "rationale_and_evidence": "对应赵大野12-07总结的华为大屁股趋势打法(不追高、看均线黄线低吸、买阴卖阳)，与专做连板的S4.4及F001..F015完全区分。",
+      "kol": "赵大野",
+      "tier": "noise_anti"
+    },
+    {
+      "target_seat": "astock2",
+      "factor_name": "百亿大屁股缩量共振掉队预警",
+      "expected_dir": "REV",
+      "time_class": "A_盘前T-1",
+      "formula_pit": "T-1日(amt_yi>=50 AND float_mv_yi>=150 AND ret_20d>=0.30 AND intraday_ret<=-0.02 AND T2大票中军净家数<0)",
+      "rationale_and_evidence": "对应12-09大盘缩量至1.4万亿时，深圳华强、神州数码、四川长虹、拓维信息等百亿大屁股互相抽血拖累、没承接自由落地的多杀多负反馈。",
+      "kol": "赵大野",
+      "tier": "noise_anti"
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+{
+  "fid": "F007",
+  "name": "T-1逆指数/共振指数 x T0 09:25大盘高开背离矩阵",
+  "gates_run": [
+    "0",
+    "1",
+    "23",
+    "4"
+  ],
+  "gate0": {
+    "gate": "Gate0_PIT",
+    "pass": true,
+    "data_as_of_date": "2026-12-09",
+    "coverage_pct": {
+      "t1_idx_ret": {
+        "all": 100.0,
+        "21_24": 100.0,
+        "25_26": 100.0
+      },
+      "t0_idx_open_ret": {
+        "all": 100.0,
+        "21_24": 100.0,
+        "25_26": 100.0
+      },
+      "f007_anti_idx_trapped": {
+        "all": 100.0,
+        "21_24": 100.0,
+        "25_26": 100.0
+      },
+      "f007_idx_res_betray": {
+        "all": 100.0,
+        "21_24": 100.0,
+        "25_26": 100.0
+      },
+      "f007_idx_res_confirm": {
+        "all": 100.0,
+        "21_24": 100.0,
+        "25_26": 100.0
+      },
+      "f007_bad_matrix": {
+        "all": 100.0,
+        "21_24": 100.0,
+        "25_26": 100.0
+      }
+    },
+    "truncation_drift": 0.0,
+    "issues": []
+  },
+  "gate1": {
+    "gate": "Gate1_FullMarket",
+    "pass": true,
+    "n_robust_cells": 4,
+    "robust_cells": [
+      {
+        "grp": "10cm_1进2_断板首阴反包",
+        "bucket": "T-1逆指数大涨+T0大盘续跌(<= -0.3%)",
+        "dir": "POS",
+        "sp_21_24_pp": 0.36,
+        "sp_25_26_pp": 1.74,
+        "indep_sp_25_26_pp": 0.59
+      },
+      {
+        "grp": "10cm_2进3",
+        "bucket": "T-1逆指数大涨+T0大盘续跌(<= -0.3%)",
+        "dir": "REV",
+        "sp_21_24_pp": -0.34,
+        "sp_25_26_pp": -0.46,
+        "indep_sp_25_26_pp": -0.5
+      },
+      {
+        "grp": "10cm_4进5+",
+        "bucket": "T-1逆指数大涨+T0大盘续跌(<= -0.3%)",
+        "dir": "POS",
+        "sp_21_24_pp": 0.99,
+        "sp_25_26_pp": 2.7,
+        "indep_sp_25_26_pp": 3.1
+      },
+      {
+        "grp": "20cm_1进2",
+        "bucket": "顺指数共振+T0双高开确认(res_confirm)",
+        "dir": "POS",
+        "sp_21_24_pp": 1.76,
+        "sp_25_26_pp": 0.94,
+        "indep_sp_25_26_pp": 1.53
+      }
+    ]
+  },
+  "gate23_10cm": {
+    "1to2": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 7.67,
+        "2025": 11.28,
+        "2026_oos": 2.92,
+        "5Y": 252.9,
+        "mdd": 23.55
+      }
+    },
+    "2to3": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 47.21,
+        "2025": 1.54,
+        "2026_oos": 3.66,
+        "5Y": 266.84,
+        "mdd": 30.65
+      }
+    },
+    "3to4": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 29.78,
+        "2025": 7.64,
+        "2026_oos": 2.7,
+        "5Y": 615.67,
+        "mdd": 28.26
+      }
+    },
+    "4to5": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 1.75,
+        "2025": 5.36,
+        "2026_oos": 2.31,
+        "5Y": 21.69,
+        "mdd": 29.61
+      }
+    }
+  },
+  "gate23_20cm": {
+    "L4": {
+      "pass": false,
+      "passing_variants": [
+        "POS_+3",
+        "REV_-3"
+      ],
+      "flags": [
+        "双向同涨疑似单槽运气噪音(POS与REV均触发提升)",
+        "POS高原宽度不足2档(孤点风险)",
+        "REV高原宽度不足2档(孤点风险)"
+      ],
+      "base": {
+        "21_24": 20.19,
+        "2025": 3.63,
+        "2026_oos": 2.93,
+        "5Y": 214.68,
+        "mdd": 49.5
+      }
+    },
+    "L2_C2": {
+      "pass": false,
+      "passing_variants": [
+        "POS_+6"
+      ],
+      "flags": [
+        "POS高原宽度不足2档(孤点风险)"
+      ],
+      "base": {
+        "21_24": 0.34,
+        "2025": 1.11,
+        "2026_oos": 5.53,
+        "5Y": 2.09,
+        "mdd": 76.22
+      }
+    },
+    "L1": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 1.86,
+        "2025": 2.36,
+        "2026_oos": 1.97,
+        "5Y": 8.62,
+        "mdd": 33.19
+      }
+    }
+  },
+  "gate4": {
+    "gate": "Gate4_Orthogonality",
+    "pass": true,
+    "max_abs_corr": 0.225,
+    "dups": []
+  },
+  "overall_verdict": "FAIL",
+  "next_action": "未通过单策略三期与高原门禁，维持现役S4.4不变，已存档防复测",
+  "elapsed_sec": 602.2
+}

@@ -69,7 +69,7 @@ def main():
     sfc = pd.read_parquet(SFC_PQ, columns=cols)
     sfc["date"] = sfc["date"].astype(str).str[:10]
     sfc["code6"] = sfc["code6"].astype(str).str.zfill(6)
-    sfc = sfc[sfc["mkt"].isin(["SH10", "SZ10", "CYB20", "KCB20"])].sort_values(["code6", "date"], kind="mergesort").reset_index(drop=True)
+    sfc = sfc[sfc["mkt"].isin(["SH10", "SZ10", "20cm"])].sort_values(["code6", "date"], kind="mergesort").reset_index(drop=True)
     print(f"Loaded SFC ({len(sfc):,} rows) in {time.time()-t0:.1f}s", flush=True)
 
     recs = []
@@ -79,7 +79,7 @@ def main():
             continue
         dts = g["date"].tolist()
         mkt = g["mkt"].iloc[0]
-        is_20 = mkt in ("CYB20", "KCB20")
+        is_20 = (mkt == "20cm")
         op_lim = 0.195 if is_20 else 0.095
         is_st = g["is_st"].fillna(False).to_numpy(bool)
         ldays = g["listed_days"].fillna(0).to_numpy(int)
@@ -171,6 +171,8 @@ def main():
         ("10cm_3进4", df[df["grp"] == "10cm_3进4"], buckets_10),
         ("10cm_4进5+", df[df["grp"] == "10cm_4进5+"], buckets_10[:6]),
         ("20cm_1进2", df[df["grp"] == "20cm_1进2"], buckets_20),
+        ("20cm_1进2_断板首阴反包", df[(df["grp"] == "20cm_1进2") & (df["d0_prev_zt"])], buckets_20[:5] + buckets_20[9:]),
+        ("20cm_2板+", df[df["grp"] == "20cm_2板+"], buckets_20[:5] + buckets_20[9:]),
     ]
     for gname, gdf, bks in subsets:
         for ep, em in [("21-24", gdf["buy_date"] < "2025-01-01"), ("25-26", gdf["buy_date"] >= "2025-01-01"), ("5Y", gdf["buy_date"] >= "2021-01-01")]:
@@ -182,9 +184,13 @@ def main():
     res = pd.DataFrame(rows)
     res.to_csv(OUT / "fullmarket_washout_summary.csv", index=False)
     # Print compact 5Y + 25-26 summary
-    p5 = res[res["label"].str.contains(r"\|5Y\|")]
-    print("\n=== [TRACK A] FULL-MARKET 5Y PRE-BOARD-1 WASHOUT (80bps) ===")
-    print(p5[["label", "n_raw", "raw_wr%", "dew_avg%", "raw_plr", "bl7%", "n_slot", "slot_avg%", "nav80x", "ex300x"]].to_string(index=False))
+    # Print 20cm 5Y + 21-24 vs 25-26 comparison for all core rows
+    p20 = res[res["label"].str.startswith("20cm_") & res["label"].str.contains(r"\|5Y\|")]
+    print("\n=== [TRACK A-20cm] 5Y PRE-BOARD-1 WASHOUT (80bps) ===")
+    print(p20[["label", "n_raw", "raw_wr%", "dew_avg%", "raw_plr", "bl7%", "n_slot", "slot_avg%", "nav80x", "ex300x"]].to_string(index=False))
+    key_m = res["label"].str.contains(r"(ALL_基准|D0收跌<=-7%|D0跌停|D0盘中<=-7%\(全部|D0盘中<=-7%且拉回|D0收跌-5%至-2%|D0收跌<=-10%|D0盘中<=-10%\(20cm)") & (~res["label"].str.contains(r"\|5Y\|"))
+    print("\n=== [TRACK A-EPOCHS] 21-24 vs 25-26 STABILITY CHECK (80bps) ===")
+    print(res[key_m][["label", "n_raw", "days", "raw_wr%", "dew_avg%", "dew_wr%", "raw_plr", "bl7%", "slot_avg%", "nav80x", "ex300x"]].to_string(index=False))
     print(f"\nDONE Track A in {time.time()-t0:.1f}s")
 
 

@@ -1,0 +1,135 @@
+{
+  "fid": "F027",
+  "name": "深水休眠零记忆死股突发连板否决(延边刺客)",
+  "gates_run": [
+    "0",
+    "1",
+    "23",
+    "4"
+  ],
+  "gate0": {
+    "gate": "Gate0_PIT",
+    "pass": true,
+    "data_as_of_date": "2026-12-09",
+    "coverage_pct": {
+      "t1_dormant_dredge": {
+        "all": 100.0,
+        "21_24": 100.0,
+        "25_26": 100.0
+      },
+      "t1_zero_mem60": {
+        "all": 100.0,
+        "21_24": 100.0,
+        "25_26": 100.0
+      }
+    },
+    "truncation_drift": 0.0,
+    "issues": []
+  },
+  "gate1": {
+    "gate": "Gate1_FullMarket",
+    "pass": false,
+    "n_robust_cells": 0,
+    "robust_cells": []
+  },
+  "gate23_10cm": {
+    "1to2": {
+      "pass": true,
+      "passing_variants": [
+        "POS_+30",
+        "POS_+45"
+      ],
+      "flags": [],
+      "base": {
+        "21_24": 7.67,
+        "2025": 11.28,
+        "2026_oos": 2.92,
+        "5Y": 252.9,
+        "mdd": 23.55
+      }
+    },
+    "2to3": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 47.21,
+        "2025": 1.54,
+        "2026_oos": 3.66,
+        "5Y": 266.84,
+        "mdd": 30.65
+      }
+    },
+    "3to4": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 29.78,
+        "2025": 7.64,
+        "2026_oos": 2.7,
+        "5Y": 615.67,
+        "mdd": 28.26
+      }
+    },
+    "4to5": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 1.75,
+        "2025": 5.36,
+        "2026_oos": 2.31,
+        "5Y": 21.69,
+        "mdd": 29.61
+      }
+    }
+  },
+  "gate23_20cm": {
+    "L4": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 20.19,
+        "2025": 3.63,
+        "2026_oos": 2.93,
+        "5Y": 214.68,
+        "mdd": 49.5
+      }
+    },
+    "L2_C2": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 0.34,
+        "2025": 1.11,
+        "2026_oos": 5.53,
+        "5Y": 2.09,
+        "mdd": 76.22
+      }
+    },
+    "L1": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 1.86,
+        "2025": 2.36,
+        "2026_oos": 1.97,
+        "5Y": 8.62,
+        "mdd": 33.19
+      }
+    }
+  },
+  "gate4": {
+    "gate": "Gate4_Orthogonality",
+    "pass": true,
+    "max_abs_corr": 0.2141,
+    "dups": []
+  },
+  "overall_verdict": "CANDIDATE_FOR_GATE5",
+  "next_action": "通过单策略高原与正交门(10cm:1to2)，立即进入Gate 5全仓S4.4前视镜+去运气检验",
+  "elapsed_sec": 602.7
+}

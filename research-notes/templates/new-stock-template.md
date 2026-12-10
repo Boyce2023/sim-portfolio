@@ -1,3 +1,11 @@
+<!--
+Status: COLD_REFERENCE
+Owner: research
+Trigger: 历史早期研究笔记模板参考（已被STANDARD_MANUAL_*取代，非开机必读）
+CodeGate: none
+Last-Verified: 2026-12-10
+-->
+
 # [TICKER] 研究笔记 — [YYYY-MM-DD]
 
 > **研究类型**: 多头 | **状态**: RESEARCH / READY / WATCHLIST / PASS

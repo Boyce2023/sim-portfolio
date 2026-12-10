@@ -1,6 +1,6 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
-"""Unified A-share live data-interface & silent-null auditor (S4.4 + L5.0 + Shared PIT)."""
+"""Unified A-share live data-interface & silent-null auditor (S4.4 + L5.1 + Shared PIT)."""
 from __future__ import annotations
 
 import ast, datetime as dt, json, os, sqlite3, sys, time
@@ -164,8 +164,10 @@ def _check_meta_and_tgb() -> list[dict[str, Any]]:
         d = json.loads(l5.read_text(encoding="utf-8"))
         if d.get("critical_feed_errors"):
             issues.append({"check": "l50_critical_errors", "sev": "P0", "issue": str(d["critical_feed_errors"])[:120]})
-        if d.get("strategy_version") != "L5.0":
-            issues.append({"check": "l50_version", "sev": "P0", "issue": f"ver={d.get('strategy_version')}"})
+        st_p = sp.SIM / "backtests_astock/v3_long_term_strategy/v3_live_state.json"
+        exp_ver = json.loads(st_p.read_text(encoding="utf-8")).get("strategy_version", "L5.1") if st_p.exists() else "L5.1"
+        if d.get("strategy_version") != exp_ver:
+            issues.append({"check": "l5_version_mismatch", "sev": "P0", "issue": f"eod={d.get('strategy_version')}!=state={exp_ver}"})
     s44 = sp.SIM / "data/s44_morning_latest.json"
     if s44.exists():
         d = json.loads(s44.read_text(encoding="utf-8"))

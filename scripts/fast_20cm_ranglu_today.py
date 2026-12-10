@@ -90,6 +90,7 @@ PARAMS_L4_V11: dict[str, Any] = {
     "b1_lookback_bars": 250,
     "b2_bio_min_fund_cnt": 15,
     "l4_csi1000_ma20_skip_overseas": True,
+    "l4_wide_sw2_eq4_pen": 4.0,
 }
 
 PARAMS_L2_INST: dict[str, Any] = {
@@ -102,6 +103,7 @@ PARAMS_L2_INST: dict[str, Any] = {
     "w_p2_10to20": 2.2,
     "w_p3a_fund4y": 2.5,
     "thr_uni": 70.0,
+    "thr_uni_wide_k1": 69.5,
     "min_inst_net_yi": 0.80,
     "min_listed_days": 20,
     "w_us_bear": 0.0, "us_dd_thr": -0.025, "w_us_bounce": 5.0,
@@ -125,6 +127,7 @@ PARAMS_L1_LOWOPEN: dict[str, Any] = {
     "min_listed_days": 10,
     "min_prev_amt_yi": 1.0,
     "l1_csi1000_ma20_skip_overseas": True,
+    "thr_uni_wide_k1": 69.0,
 }
 
 # ---------- 三条独立出场规格 ----------
@@ -159,6 +162,34 @@ EXIT_SPEC_L1_LOWOPEN: dict[str, Any] = {
 def _pwl(x: float | np.ndarray, xp: list[float], fp: list[float]) -> float | np.ndarray:
     res = np.interp(np.asarray(x, dtype=np.float64), xp, fp)
     return float(res) if np.ndim(x) == 0 else res
+
+
+def calc_l4_f05_sr(sr: float) -> float:
+    """S4.5 L4_F05_sr: sr<0.10->0.0; [0.10,0.15]->[-2.5,-5.0]; sr>0.15->-5.0."""
+    sr_f = float(sr)
+    if sr_f < 0.10:
+        return 0.0
+    return float(_pwl(sr_f, [0.10, 0.15], [-2.5, -5.0]))
+
+
+def calc_l4_f08_yz20(yz20: float | int) -> float:
+    """S4.5 L4_F08_yz20: 0->0.0, 1->-3.0, >=2->-5.0."""
+    yz_f = float(yz20)
+    if yz_f >= 2.0:
+        return -5.0
+    if yz_f >= 1.0:
+        return -3.0
+    return 0.0
+
+
+def calc_l2_rk_wt(amt_rk: int) -> float:
+    """S4.5 L2_rk_slope: rank 1->1.0, rank 2->0.6, rank>=3->0.3."""
+    rk_i = int(amt_rk)
+    if rk_i == 1:
+        return 1.0
+    if rk_i == 2:
+        return 0.6
+    return 0.3
 
 
 def _is_20cm_code(c6: str) -> bool:
@@ -849,8 +880,10 @@ def _append_s44_gates(
     abn = abn_map.get(c6) or {}
     if abn.get("veto_a3"):
         vetos.append(f"A3_space10={abn['space_10d100']:.2f}%<=0")
-    if abn.get("veto_a4"):
-        vetos.append(f"A4_space30={abn['space_30d200']:.2f}%<=15")
+    sp30_val = abn.get("space_30d200")
+    if abn.get("veto_a4") or (sp30_val is not None and float(sp30_val) <= eng.A4_SPACE30_VETO_LE_PCT):
+        sp30_f = float(sp30_val) if sp30_val is not None else 0.0
+        vetos.append(f"A4_space30={sp30_f:.2f}%<=18")
     if apply_ice_veto and ice_info.get("veto_l4_ice3"):
         vetos.append(f"U2_VetoL4_Ice={ice_info['mkt_ice_3d_max']}>=3")
 
@@ -876,7 +909,7 @@ def score_l4_v11(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> d
     p = {**PARAMS_L4_V11, **(params or {})}
     cands: list[dict[str, Any]] = []
     if not ctx.get("ok"):
-        return {"strategy_id": p["strategy_id"], "name": "20cm深水V1.1", "params": p, "exit_spec": EXIT_SPEC_L4_V11, "n_cands": 0, "n_passed": 0, "candidates": [], "passed": []}
+        return {"strategy_id": p["strategy_id"], "name": "20cm深水V1.1", "params": p, "exit_spec": EXIT_SPEC_L4_V11, "n_cands": 0, "n_passed": 0, "n_wide_k1": 0, "candidates": [], "passed": [], "wide_candidates": []}
     cand_df = ctx["cand_df"]
     mkt_amt = float(ctx["prev_mkt_amt_yi"])
     for r in cand_df.itertuples(index=False):
@@ -929,10 +962,12 @@ def score_l4_v11(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> d
         v11_sc += (4.0 if rfm <= 20.0 else 0.0)
         v11_sc += (4.0 if dist3 >= 0.10 else 0.0)
         v11_sc += (5.0 if zt60 >= 2.0 else 0.0)
-        v11_sc += (-5.0 if sr >= 0.10 else 0.0)
+        f05_sr = calc_l4_f05_sr(sr)
+        f08_yz20 = calc_l4_f08_yz20(yz20)
+        v11_sc += f05_sr
         v11_sc += (5.0 if inst > 0.0 else 0.0)
         v11_sc += (7.0 if m10 > 70.0 else (4.0 if m10 > 55.0 else 0.0))
-        v11_sc += (-5.0 if yz20 >= 1.0 else 0.0)
+        v11_sc += f08_yz20
         v11_sc += (-8.0 if ctx["is_monday"] else 0.0)
 
         base_sc = 70.0 + p["w_l4_v11"] * (v11_sc - p["thr_v11_dev"]) / p["sd_v11_dev"] * 10.0
@@ -942,21 +977,31 @@ def score_l4_v11(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> d
         sc_uni = round(base_sc + p1_d - b1_pen, 4)
         tie_bps = round(float(r.amt_yi or 0.0) / mkt_amt * 10000.0, 4)
         passed = (len(vetos) == 0) and (sc_uni >= p["thr_uni"])
+        sw2_mx = int(s44_f.get("sw2_max_stk") or 0)
+        non_sw2_vetos = [v for v in vetos if not v.startswith("U4b_sw2_max_stk=")]
+        l4_wide_pen = float(p.get("l4_wide_sw2_eq4_pen", 4.0))
+        sc_wide = round(sc_uni - l4_wide_pen, 4) if sw2_mx == 4 else sc_uni
+        wide_hits = ["L4_sw2_eq4_pen4"] if ((not passed) and (sw2_mx == 4) and (len(non_sw2_vetos) == 0) and (sc_wide >= p["thr_uni"])) else []
+        edge = eng.classify_candidate_edge(sc_wide if wide_hits else sc_uni, p["thr_uni"], vetos, wide_hits=wide_hits, max_k=1)
         cands.append({
             "strategy_id": p["strategy_id"], "wire_strategy": WIRE_STRATEGY_20CM,
             "code": c6, "qmt_code": _to_qmt_code(c6), "name": str(r.name or c6),
-            "plate": str(r.kpl_plate or ""), "score_uni": sc_uni, "v11_score": round(v11_sc, 2),
+            "plate": str(r.kpl_plate or ""), "score_uni": sc_uni, "score_uni_wide": sc_wide,
+            "thr_uni": float(p["thr_uni"]), "v11_score": round(v11_sc, 2),
+            "f05_sr_pen": round(f05_sr, 4), "f08_yz20_pen": round(f08_yz20, 4),
             "b1_250": b1_250, "b1_penalty": round(b1_pen, 4),
             "b2_veto": b2_veto, "b2_trad": b2_trad, "b2_biosm": b2_biosm, "fund_cnt_full": int(full_fc), "overseas_down_veto": ov_down_veto,
             "tie_amt_bps": tie_bps, "gates_ok": len(vetos) == 0, "passed": passed,
+            "wide_hits": wide_hits, "wide_passed_k1": bool(edge["passed_wide_k1"]), "edge": edge,
             "veto_reasons": vetos, **s44_f, **qf, "exit_spec": EXIT_SPEC_L4_V11,
         })
-    cands.sort(key=lambda x: (-int(x["passed"]), -x["score_uni"], -x["tie_amt_bps"]))
+    cands.sort(key=lambda x: (-int(x["passed"]), -int(x["wide_passed_k1"]), -x["score_uni"], -x["tie_amt_bps"]))
     passed_l = [x for x in cands if x["passed"]]
+    wide_l = sorted((x for x in cands if x["wide_passed_k1"]), key=lambda x: (-x["score_uni_wide"], -x["tie_amt_bps"]))
     return {
         "strategy_id": p["strategy_id"], "name": "20cm深水V1.1", "params": p,
         "exit_spec": EXIT_SPEC_L4_V11, "n_cands": len(cands), "n_passed": len(passed_l),
-        "candidates": cands, "passed": passed_l,
+        "n_wide_k1": len(wide_l), "candidates": cands, "passed": passed_l, "wide_candidates": wide_l,
     }
 
 
@@ -965,7 +1010,7 @@ def score_l2_inst(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> 
     p = {**PARAMS_L2_INST, **(params or {})}
     cands: list[dict[str, Any]] = []
     if not ctx.get("ok"):
-        return {"strategy_id": p["strategy_id"], "name": "20cm早盘真公募", "params": p, "exit_spec": EXIT_SPEC_L2_INST, "n_cands": 0, "n_passed": 0, "candidates": [], "passed": []}
+        return {"strategy_id": p["strategy_id"], "name": "20cm早盘真公募", "params": p, "exit_spec": EXIT_SPEC_L2_INST, "n_cands": 0, "n_passed": 0, "n_wide_k1": 0, "candidates": [], "passed": [], "wide_candidates": []}
     cand_df = ctx["cand_df"]
     mkt_amt = float(ctx["prev_mkt_amt_yi"])
     us = ctx["us_state"]
@@ -1015,7 +1060,7 @@ def score_l2_inst(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> 
             sc_b -= p["w_kpl_air"]
         sc_c = -p["w_micro_pen"] * float(_pwl(m_pct, [0.0, 0.15, 0.30], [1.0, 0.5, 0.0]))
         sc_c += float(_pwl(op, [-0.06, p["op_mid"], 0.04, 0.08], [-1.0, 1.5, 1.0, -2.5]))
-        rk_wt = 1.0 if amt_rk == 1 else (0.4 if amt_rk == 2 else 0.0)
+        rk_wt = calc_l2_rk_wt(amt_rk)
         sc_d = p["w_old_lead"] * (0.6 * float(_pwl(zt60, [0.0, 1.0, 3.0], [0.0, 0.4, 1.0])) + 0.4 * float(_pwl(w250, [0.15, 0.45, 1.00], [0.0, 0.5, 1.0])))
         sc_d += p["w_core_drag"] * float(_pwl(p_zt_cnt, [1.0, 3.0, 6.0], [0.0, 0.7, 1.0])) * rk_wt
         sc_d += p["w_inst_lhb"] * float(_pwl(inst, [0.0, 0.4, 0.8, 2.0], [0.0, 0.3, 0.7, 1.0]))
@@ -1063,10 +1108,14 @@ def score_l2_inst(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> 
                     pass
         zov = (ctx.get("zsxq_overlay_map") or {}).get(c6) or {}
         l2_tb = 4.0 if (passed and bool(zov.get("l2_tiebreak_hit"))) else 0.0
+        wide_thr = float(p.get("thr_uni_wide_k1", 69.5))
+        wide_hits = ["L2_thr695"] if ((not passed) and (len(vetos) == 0) and (wide_thr <= sc_uni < p["thr_uni"])) else []
+        edge = eng.classify_candidate_edge(sc_uni, p["thr_uni"], vetos, wide_hits=wide_hits, max_k=1)
         cands.append({
             "strategy_id": p["strategy_id"], "wire_strategy": WIRE_STRATEGY_20CM,
             "code": c6, "qmt_code": _to_qmt_code(c6), "name": str(r.name or c6),
-            "plate": plate, "score_uni": sc_uni, "score_l2": round(score_l2, 2),
+            "plate": plate, "score_uni": sc_uni, "score_uni_wide": sc_uni, "thr_uni": float(p["thr_uni"]),
+            "score_l2": round(score_l2, 2), "rk_wt": rk_wt,
             "inst_net_yi": round(inst, 3), "pm4y_q_ge1": int(pm4), "fund4y_q_ge2": int(f4),
             "z_role": str(zov.get("z_role", "NA")), "z_top1_fam": str(zov.get("z_top1_fam", "")),
             "z_w1": float(zov.get("z_w1", 0.0)), "z_w_hot": float(zov.get("z_w_hot", 0.0)),
@@ -1074,14 +1123,16 @@ def score_l2_inst(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> 
             "l2_sw2_leaders": int(sec_lead_cnt),
             "fund_same_chg": round(f_same, 1), "hn_chg_pct": round(hn_chg, 2), "brok_orgs90": brok_o90, "c2_yield_pen": c2_yield_pen,
             "tie_amt_bps": tie_bps, "gates_ok": len(vetos) == 0, "passed": passed,
+            "wide_hits": wide_hits, "wide_passed_k1": bool(edge["passed_wide_k1"]), "edge": edge,
             "veto_reasons": vetos, **s44_f, **qf, "exit_spec": EXIT_SPEC_L2_INST,
         })
-    cands.sort(key=lambda x: (-int(x["passed"]), -(x["score_uni"] + x["l2_tiebreak_bonus"]), -x["tie_amt_bps"]))
+    cands.sort(key=lambda x: (-int(x["passed"]), -int(x["wide_passed_k1"]), -(x["score_uni"] + x["l2_tiebreak_bonus"]), -x["tie_amt_bps"]))
     passed_l = [x for x in cands if x["passed"]]
+    wide_l = sorted((x for x in cands if x["wide_passed_k1"]), key=lambda x: (-(x["score_uni"] + x["l2_tiebreak_bonus"]), -x["tie_amt_bps"]))
     return {
         "strategy_id": p["strategy_id"], "name": "20cm早盘真公募", "params": p,
         "exit_spec": EXIT_SPEC_L2_INST, "n_cands": len(cands), "n_passed": len(passed_l),
-        "candidates": cands, "passed": passed_l,
+        "n_wide_k1": len(wide_l), "candidates": cands, "passed": passed_l, "wide_candidates": wide_l,
     }
 
 
@@ -1090,7 +1141,7 @@ def score_l1_lowopen(ctx: dict[str, Any], params: dict[str, Any] | None = None) 
     p = {**PARAMS_L1_LOWOPEN, **(params or {})}
     cands: list[dict[str, Any]] = []
     if not ctx.get("ok"):
-        return {"strategy_id": p["strategy_id"], "name": "20cm早盘低开", "params": p, "exit_spec": EXIT_SPEC_L1_LOWOPEN, "n_cands": 0, "n_passed": 0, "candidates": [], "passed": []}
+        return {"strategy_id": p["strategy_id"], "name": "20cm早盘低开", "params": p, "exit_spec": EXIT_SPEC_L1_LOWOPEN, "n_cands": 0, "n_passed": 0, "n_wide_k1": 0, "candidates": [], "passed": [], "wide_candidates": []}
     cand_df = ctx["cand_df"]
     mkt_amt = float(ctx["prev_mkt_amt_yi"])
     yz20 = float(ctx["mkt20_yz0925"])
@@ -1165,22 +1216,28 @@ def score_l1_lowopen(ctx: dict[str, Any], params: dict[str, Any] | None = None) 
         sc_uni = round(base_sc + d_p1 + d_p2_siph, 4)
         tie_bps = round(float(r.amt_yi or 0.0) / mkt_amt * 10000.0, 4)
         passed = (len(vetos) == 0) and (sc_uni >= p["thr_uni"])
+        wide_thr = float(p.get("thr_uni_wide_k1", 69.0))
+        wide_hits = ["L1_thr690"] if ((not passed) and (len(vetos) == 0) and (wide_thr <= sc_uni < p["thr_uni"])) else []
+        edge = eng.classify_candidate_edge(sc_uni, p["thr_uni"], vetos, wide_hits=wide_hits, max_k=1)
         ex_spec = dict(EXIT_SPEC_L1_LOWOPEN)
         if -0.10 <= op <= -0.03:
             ex_spec["SELL_V232_20CM_ENABLED"] = True
         cands.append({
             "strategy_id": p["strategy_id"], "wire_strategy": WIRE_STRATEGY_20CM,
             "code": c6, "qmt_code": _to_qmt_code(c6), "name": str(r.name or c6),
-            "plate": plate, "score_uni": sc_uni, "score_l1": round(score_l1, 2), "overseas_down_veto": ov_down_veto,
+            "plate": plate, "score_uni": sc_uni, "score_uni_wide": sc_uni, "thr_uni": float(p["thr_uni"]),
+            "score_l1": round(score_l1, 2), "overseas_down_veto": ov_down_veto,
             "tie_amt_bps": tie_bps, "gates_ok": len(vetos) == 0, "passed": passed,
+            "wide_hits": wide_hits, "wide_passed_k1": bool(edge["passed_wide_k1"]), "edge": edge,
             "veto_reasons": vetos, **s44_f, **qf, "exit_spec": ex_spec,
         })
-    cands.sort(key=lambda x: (-int(x["passed"]), -x["score_uni"], -x["tie_amt_bps"]))
+    cands.sort(key=lambda x: (-int(x["passed"]), -int(x["wide_passed_k1"]), -x["score_uni"], -x["tie_amt_bps"]))
     passed_l = [x for x in cands if x["passed"]]
+    wide_l = sorted((x for x in cands if x["wide_passed_k1"]), key=lambda x: (-x["score_uni_wide"], -x["tie_amt_bps"]))
     return {
         "strategy_id": p["strategy_id"], "name": "20cm早盘低开", "params": p,
         "exit_spec": EXIT_SPEC_L1_LOWOPEN, "n_cands": len(cands), "n_passed": len(passed_l),
-        "candidates": cands, "passed": passed_l,
+        "n_wide_k1": len(wide_l), "candidates": cands, "passed": passed_l, "wide_candidates": wide_l,
     }
 
 
@@ -1196,8 +1253,9 @@ def evaluate_20cm_ranglu_today(
     ctx = _load_ranglu_context(asof_date=asof_date, premarket=premarket, mock_open=mock_open, live_quotes=live_quotes)
     if not ctx.get("ok"):
         return {
-            "schema": "s41_20cm_ranglu_v1", "ok": False, "error": ctx.get("error", "context_failed"),
-            "triggered": False, "pick": None, "legs": {}, "elapsed_sec": round(time.time() - t0, 3),
+            "schema": "s44_20cm_ranglu_v1", "rules_version": "S4.5", "ok": False, "error": ctx.get("error", "context_failed"),
+            "triggered": False, "pick": None, "legs": {}, "wide_fallback_k1": [], "wide_pick_k1": None,
+            "elapsed_sec": round(time.time() - t0, 3),
         }
     leg_l4 = score_l4_v11(ctx)
     leg_l2 = score_l2_inst(ctx)
@@ -1220,10 +1278,25 @@ def evaluate_20cm_ranglu_today(
         key=lambda x: (leg_prio.get(x["strategy_id"], 9), -x["score_uni"], -x["tie_amt_bps"]),
     )
     pick = all_passed[0] if all_passed else None
+    wide_by_code: dict[str, dict[str, Any]] = {}
+    for leg in (leg_l4, leg_l2, leg_l1):
+        for item in sorted(
+            (x for x in (leg.get("wide_candidates") or []) if x["code"] not in excl),
+            key=lambda x: (-float(x.get("score_uni_wide", x["score_uni"])), -x["tie_amt_bps"]),
+        ):
+            c6 = item["code"]
+            if c6 not in wide_by_code:
+                wide_by_code[c6] = item
+    wide_fallback_k1 = sorted(
+        wide_by_code.values(),
+        key=lambda x: (leg_prio.get(x["strategy_id"], 9), -float(x.get("score_uni_wide", x["score_uni"])), -x["tie_amt_bps"]),
+    )
+    wide_pick_k1 = wide_fallback_k1[0] if wide_fallback_k1 else None
     ice_info = ctx.get("ice_info") or {}
     sw2_info = ctx.get("sw2_info") or {}
     return {
         "schema": "s44_20cm_ranglu_v1",
+        "rules_version": "S4.5",
         "ok": True,
         "sig_date": ctx["sig_date"],
         "buy_date": ctx["buy_date"],
@@ -1246,6 +1319,8 @@ def evaluate_20cm_ranglu_today(
         "triggered": bool(pick is not None),
         "pick": pick,
         "all_passed": all_passed,
+        "wide_fallback_k1": wide_fallback_k1,
+        "wide_pick_k1": wide_pick_k1,
         "elapsed_sec": round(time.time() - t0, 3),
     }
 
@@ -1270,19 +1345,44 @@ def main() -> int:
     else:
         mg = res.get("macro_gates") or {}
         print(
-            f"[20cm让路 S4.4] sig={res.get('sig_date')} -> buy={res.get('buy_date')} | "
+            f"[20cm让路 S4.5] sig={res.get('sig_date')} -> buy={res.get('buy_date')} | "
             f"ice3d={mg.get('mkt_ice_3d_max')}(vetoL4={mg.get('veto_l4_ice3')}) | "
-            f"elapsed={res.get('elapsed_sec')}s | triggered={res.get('triggered')}"
+            f"elapsed={res.get('elapsed_sec')}s | triggered={res.get('triggered')} | wide_k1={len(res.get('wide_fallback_k1') or [])}"
         )
+        leg_short = {"s_20cm_l4_v11": "L4", "s_20cm_l2_inst": "L2", "s_20cm_l1_lowopen": "L1"}
         for sid, lg in (res.get("legs") or {}).items():
-            print(f"  - {sid} ({lg['name']}): cands={lg['n_cands']}, passed={lg['n_passed']}")
+            thr_lg = float((lg.get("params") or {}).get("thr_uni", 70.0))
+            print(f"  - {leg_short.get(sid, sid)} | {sid} ({lg['name']}): thr={thr_lg:.1f}, cands={lg['n_cands']}, passed={lg['n_passed']}, wide_k1={lg.get('n_wide_k1', 0)}")
             for c in lg.get("candidates") or []:
-                tag = "PASS" if c.get("passed") else "VETO"
-                vr = ",".join(c.get("veto_reasons") or []) or (f"score<{70.0}" if not c.get("passed") else "OK")
-                print(f"      [{tag}] {c['code']} {c['name']} | score={c['score_uni']:.2f} | sw2={c.get('sw2','')}({c.get('sw2_max_stk',0)}B) | abn={c.get('min_abn_space')} | {vr}")
+                ed = c.get("edge") or {}
+                tag = "PASS" if c.get("passed") else ("WIDE_K1" if c.get("wide_passed_k1") else "VETO")
+                sc_show = float(c.get("score_uni_wide", c["score_uni"])) if c.get("wide_passed_k1") else float(c["score_uni"])
+                gap_v = ed.get("gap")
+                gap_s = f"gap={gap_v:+.2f}" if gap_v is not None else "gap=N/A"
+                vr = ",".join(c.get("veto_reasons") or []) or (f"score<{thr_lg:.1f}" if not c.get("passed") else "OK")
+                lbl = ed.get("label", "")
+                print(
+                    f"      [{tag}] {leg_short.get(sid, sid)} {c['code']} {c['name']} | "
+                    f"score={sc_show:.2f}/{thr_lg:.1f}({gap_s}) | {lbl} | "
+                    f"sw2={c.get('sw2','')}({c.get('sw2_max_stk',0)}B) | abn={c.get('min_abn_space')} | 主因:{vr}"
+                )
         if res.get("pick"):
             pk = res["pick"]
-            print(f"  => PICK (P421 L4>L2>L1): {pk['strategy_id']} {pk['code']} {pk['name']} score={pk['score_uni']:.2f}")
+            print(f"  => 窄口径正选 PICK (P421 L4>L2>L1): {pk['strategy_id']} {pk['code']} {pk['name']} score={pk['score_uni']:.2f}")
+        wlist = res.get("wide_fallback_k1") or []
+        print("  [宽口径兜底 k=1 独立提示区（严禁混入现役窄口径 passed 与 QMT 信号）]")
+        if not wlist:
+            print("    (无符合 k=1 宽口径兜底的 20cm 候选)")
+        else:
+            note_s = "当前已有窄口径正选，以下仅作观察不触发" if res.get("triggered") else "窄口径空缺，仅作人工兜底提示（未入QMT信号）"
+            print(f"    状态: {note_s}")
+            for w in wlist:
+                ls = leg_short.get(w["strategy_id"], w["strategy_id"])
+                print(
+                    f"    * {w['edge']['label']} | {ls} {w['code']} {w['name']} | "
+                    f"原分={w['score_uni']:.2f} 宽分={w.get('score_uni_wide', w['score_uni']):.2f}/{w.get('thr_uni', 70.0):.1f} | "
+                    f"sw2={w.get('sw2','')}({w.get('sw2_max_stk',0)}B) | abn={w.get('min_abn_space')}"
+                )
     return 0
 
 

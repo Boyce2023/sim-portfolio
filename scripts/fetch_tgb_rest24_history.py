@@ -46,6 +46,7 @@ JS_LIST_PAGES = """async ([items, minDate, maxPages]) => {
 JS_FETCH_CHUNK = """async (pids) => {
   const res = {}; let idx = 0; let blocked = false;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const goodImg = u => u && /^https?:\\/\\//.test(u) && u.includes('image.tgb.cn') && !/(placeHolder|\\/face\\/|user_icon|_60wh|_80wh|_40wh|avatar|VIP\\.png)/i.test(u);
   async function w() {
     while (idx < pids.length && !blocked) {
       const pid = pids[idx++];
@@ -58,7 +59,14 @@ JS_FETCH_CHUNK = """async (pids) => {
           blocked = true; res.__CAPTCHA__ = resp.url || 'AliyunCaptcha'; break;
         }
         const m = h.match(/202[0-9]-[0-9]{2}-[0-9]{2}\\s+[0-9]{2}:[0-9]{2}/);
-        res[pid] = {pub_dt: m ? m[0] : '', btxt: el ? el.innerText.replace(/\\s+/g,' ').trim() : ''};
+        const imgs = []; const seen = new Set();
+        if (el) {
+          for (const im of el.querySelectorAll('img')) {
+            const u = (im.getAttribute('original') || im.getAttribute('data-original') || im.getAttribute('data-src') || im.getAttribute('src') || '').trim();
+            if (goodImg(u) && !seen.has(u)) { seen.add(u); imgs.push(u); }
+          }
+        }
+        res[pid] = {pub_dt: m ? m[0] : '', btxt: el ? el.innerText.replace(/\\s+/g,' ').trim() : '', image_urls: imgs};
       } catch (e) {}
       await sleep(900);
     }
@@ -107,7 +115,7 @@ def main() -> int:
                     for x in ch:
                         g = got.get(x["pid"], {})
                         if g.get("btxt"):
-                            cached[x["pid"]] = {**x, "pub_dt": g.get("pub_dt") or f"{x['pub_date']} 18:00", "btxt": g["btxt"]}
+                            cached[x["pid"]] = {**x, "pub_dt": g.get("pub_dt") or f"{x['pub_date']} 18:00", "btxt": g["btxt"], "image_urls": g.get("image_urls") or []}
                     OUT_JSON.write_text(json.dumps(cached, ensure_ascii=False), encoding="utf-8")
                     print(f"  saved {min(i+20, len(todo))}/{len(todo)} total_cached={len(cached)}", flush=True)
             finally:

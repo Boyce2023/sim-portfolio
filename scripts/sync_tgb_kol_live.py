@@ -138,6 +138,12 @@ def fetch_recent_posts_cdp(roster: list[dict], min_date: str, cached: dict[str, 
     return [{**cached[pid], "tier": uniq[pid]["tier"], "kol": uniq[pid]["kol"]} for pid in uniq if pid in cached], errs
 
 
+CORE_TIERS = ("core_attack", "core4_strict")
+DEFENSE_TIERS = ("defense_regime",)
+NOISE_TIERS = ("noise_anti", "anti5", "watch_noise")
+PREMARKET_EXTRA_UIDS = ("13498098", "7105646")  # 九凤盘龙、朱雀路作手
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["postclose", "premarket", "backfill"], default="postclose")
@@ -154,8 +160,8 @@ def main() -> int:
         print(f"FAIL_OPEN CDP_DOWN: {hinfo}", flush=True)
         return 2
     roster = json.loads(ROSTER_FP.read_text(encoding="utf-8"))
-    if args.mode == "premarket":  # 09:08 fast pass: core4_strict + watch key + anti5 (fast <=8s!)
-        roster = [r for r in roster if r["tier"] in ("core4_strict", "anti5") or r["uid"] in ("13126346", "13498098", "15114043")]
+    if args.mode == "premarket":  # 09:08 fast pass: core_attack + defense_regime + key watch (fast <=12s)
+        roster = [r for r in roster if r["tier"] in CORE_TIERS + DEFENSE_TIERS or r["uid"] in PREMARKET_EXTRA_UIDS]
     cached = json.loads(CACHE_FP.read_text(encoding="utf-8")) if CACHE_FP.exists() else {}
     # Seed cache from historical untruncated core6 cache if present
     hist_fp = Path("sim-portfolio/backtests_astock/taoguba_kol_backtest_20261209/tgb_core6_longterm_fulltext.json")
@@ -167,7 +173,7 @@ def main() -> int:
     # Download + Apple Vision OCR for main post & author-comment images (core4 100%, all KOLs in postclose)
     media_items = []
     for p in fetched:
-        if args.mode == "premarket" and p["tier"] != "core4_strict":
+        if args.mode == "premarket" and p["tier"] not in CORE_TIERS + DEFENSE_TIERS and str(p["uid"]) not in PREMARKET_EXTRA_UIDS:
             continue
         for idx, u in enumerate(p.get("image_urls") or []):
             media_items.append({"pid": p["pid"], "src_type": "post", "rid": "", "kol": p["kol"], "uid": str(p["uid"]), "pub_dt": p["pub_dt"], "img_idx": idx, "url": u})
@@ -212,14 +218,14 @@ def main() -> int:
     pfull = pfull.drop_duplicates(subset=["pid"], keep="last").sort_values(["buy_d", "pub_dt", "kol"])
     pfull.to_parquet(POSTS_PQ, index=False)
 
-    core4_posts = [p for p in fetched if p["tier"] == "core4_strict"]
-    if core4_posts:
-        upsert_v1_tables(core4_posts, now_str=as_of)
+    v1_posts = fetched if args.mode != "premarket" else [p for p in fetched if p["tier"] in CORE_TIERS + DEFENSE_TIERS or str(p["uid"]) in PREMARKET_EXTRA_UIDS]
+    if v1_posts:
+        upsert_v1_tables(v1_posts, now_str=as_of)
     pat, nmap, c2n = build_matcher()
     new_rows = []
     for p in fetched:
         regex_rows = parse_post_signals(p, pat, nmap, c2n)
-        llm_res = resolve_post_llm(p, c2n) if p["tier"] == "core4_strict" else []
+        llm_res = resolve_post_llm(p, c2n) if p["tier"] in CORE_TIERS + DEFENSE_TIERS else []
         sold_llm = {x["c6"] for x in llm_res if x.get("intent") == "sold_review"}
         by_c6: dict[str, dict] = {}
         for row in regex_rows:
@@ -264,7 +270,8 @@ def main() -> int:
         td += dt.timedelta(days=1)
     target_d = td.isoformat()
     sub = full_df[full_df["buy_d"] == target_d]
-    c4 = sub[sub["tier"] == "core4_strict"]
+    c4 = sub[sub["tier"].isin(CORE_TIERS)]
+    def_sub = sub[sub["tier"].isin(DEFENSE_TIERS)]
     res_list = []
     for c6, g in c4.groupby("c6"):
         kols = sorted(g["kol"].unique().tolist())
@@ -272,18 +279,23 @@ def main() -> int:
             res_list.append({"c6": c6, "stock_name": g["stock_name"].iloc[0], "n_kol": len(kols), "kols": kols})
     post_stat, c4_full = {}, {}
     for p in fetched:
-        if p["tier"] == "core4_strict":
+        if p["tier"] in CORE_TIERS:
             cur = post_stat.get(p["kol"])
             if not cur or p["pub_dt"] > cur["pub_dt"]:
                 post_stat[p["kol"]] = {"pub_dt": p["pub_dt"], "title": p["title"][:45], "body_len": len(p.get("btxt", "")), "n_imgs": len(p.get("image_urls") or []), "n_author_comments": len(p.get("author_comments") or [])}
                 c4_full[p["kol"]] = {"pid": p["pid"], "pub_dt": p["pub_dt"], "title": p["title"], "body_len": len(p.get("btxt", "")), "full_text": p.get("btxt", ""), "image_urls": p.get("image_urls") or [], "ocr_text": p.get("ocr_text", ""), "author_comments": p.get("author_comments") or [], "comment_ocr_text": p.get("comment_ocr_text", "")}
+    c4_recs = c4[COLS[:-1]].to_dict("records")
+    def_recs = def_sub[COLS[:-1]].to_dict("records")
+    noise_recs = sub[sub["tier"].isin(NOISE_TIERS)][COLS[:-1]].to_dict("records")
     summary = {
         "as_of_cst": as_of, "mode": args.mode, "target_buy_d": target_d, "cdp_ok": True,
         "n_roster": len(roster), "n_posts_fetched": len(fetched), "n_fulltext_archived": len(pfull),
         "n_signals_total": len(full_df), "errors": errs, "core4_post_status": post_stat,
-        "core4_strict_resonance": res_list, "core4_strict_signals": c4[COLS[:-1]].to_dict("records"),
-        "watch_signals": sub[sub["tier"].isin(["watch", "watch_noise"])][COLS[:-1]].to_dict("records"),
-        "anti5_signals": sub[sub["tier"] == "anti5"][COLS[:-1]].to_dict("records"),
+        "core_attack_resonance": res_list, "core_attack_signals": c4_recs,
+        "defense_regime_signals": def_recs, "noise_anti_signals": noise_recs,
+        "core4_strict_resonance": res_list, "core4_strict_signals": c4_recs,
+        "watch_signals": sub[sub["tier"] == "watch"][COLS[:-1]].to_dict("records"),
+        "anti5_signals": noise_recs,
         "core4_full_posts": c4_full,
     }
     TODAY_JSON.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")

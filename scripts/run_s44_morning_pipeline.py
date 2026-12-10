@@ -1,15 +1,22 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
-"""run_s44_morning_pipeline.py — One-shot S4.4 09:25 orchestrator & upstream health auditor."""
+"""run_s44_morning_pipeline.py — One-shot S4.5 09:25 orchestrator, s_high preW1 CB & Arch-C k=1 fallback reporter."""
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime
+import importlib
+import inspect
+import io
 import json
 import os
+import re
 import sqlite3
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +36,27 @@ import s44_rules_engine as eng  # noqa: E402
 SIM_DIR = eng.SIM_DIR
 ROOT_DIR = eng.ROOT_DIR
 OUT_LATEST = SIM_DIR / "data/s44_morning_latest.json"
+
+S45_PRIO_SPEC: dict[str, tuple[float, str]] = {
+    "s_5ban": (0.1, "独立五板"),
+    "s_duli_20cm": (0.2, "独立20cm"),
+    "s_3to4": (1.0, "三进四"),
+    "s_high": (2.0, "高标首阴"),
+    "s_2to3": (4.0, "二进三"),
+    "s_4to5": (4.5, "四进五"),
+    "s_1to2": (5.0, "一进二"),
+    "s_fangong": (12.0, "反攻"),
+    "s_20cm_l4_v11": (13.1, "20cm深水V1.1"),
+    "s_20cm_l2_inst": (13.2, "20cm真公募"),
+    "s_20cm_l1_lowopen": (13.3, "20cm低开"),
+}
+_WIDE_LINE_RE = re.compile(
+    r"(?:★?宽口径兜底|🟡【?S4\.5\s*宽口径|\[宽兜底k=1|WIDE_K1)"
+    r".*?(\b\d{6}\b)\s*([^\s\|\[\(]+)?",
+)
+_WIDE_RULE_RE = re.compile(r"\b((?:L1|L2|L4|SH|FG|S12|S23|S34|S45)_[A-Za-z0-9_]+)\b")
+_WIDE_SCORE_RE = re.compile(r"(?:宽分|score)[=：:\s]*(-?\d+(?:\.\d+)?)")
+_SH_CB_CACHE: dict[str, dict[str, Any]] = {}
 
 DATA_SPECS = [
     ("SFC_PQ", SIM_DIR / "data/feature_store/stock_flow_chip_pit.parquet", "pq", "date", "core"),
@@ -177,6 +205,458 @@ def _check_premarket_caches(cal: list[str]) -> list[dict[str, Any]]:
     return res
 
 
+def _import_script_safe(mod_name: str) -> Any | None:
+    try:
+        return importlib.import_module(mod_name)
+    except Exception:
+        return None
+
+
+class _ThreadLocalStdout:
+    def __init__(self, real: Any) -> None:
+        self._real = real
+        self._tl = threading.local()
+
+    def set_buf(self, buf: io.StringIO | None) -> None:
+        self._tl.buf = buf
+
+    def write(self, s: str) -> int:
+        b = getattr(self._tl, "buf", None)
+        return b.write(s) if b is not None else self._real.write(s)
+
+    def flush(self) -> None:
+        b = getattr(self._tl, "buf", None)
+        (b if b is not None else self._real).flush()
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._real, name)
+
+
+@contextlib.contextmanager
+def _capture_stdout_safe():
+    buf = io.StringIO()
+    cur = sys.stdout
+    if isinstance(cur, _ThreadLocalStdout):
+        prev = getattr(cur._tl, "buf", None)
+        cur.set_buf(buf)
+        try:
+            yield buf
+        finally:
+            cur.set_buf(prev)
+    else:
+        yield buf
+
+
+def _safe_getattr_call(mod: Any, fn_names: tuple[str, ...], *args: Any, **kwargs: Any) -> Any:
+    if mod is None:
+        return None
+    for name in fn_names:
+        fn = getattr(mod, name, None)
+        if not callable(fn):
+            continue
+        try:
+            sig = inspect.signature(fn)
+            params = sig.parameters
+            has_varkw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
+            pos_names = [
+                p.name for p in params.values()
+                if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+            ]
+            used_pos = args[:len(pos_names)]
+            bound_names = set(pos_names[:len(used_pos)])
+            f_kw = {k: v for k, v in kwargs.items() if (has_varkw or k in params) and k not in bound_names}
+            return fn(*used_pos, **f_kw)
+        except Exception:
+            continue
+    return None
+
+
+def _parse_wide_lines_regex(text: str, default_sid: str = "") -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    if not text:
+        return out
+    for ln in text.splitlines():
+        if not any(tok in ln for tok in ("宽口径", "宽兜底", "WIDE_K1")):
+            continue
+        m = _WIDE_LINE_RE.search(ln)
+        if not m:
+            continue
+        c6 = m.group(1).zfill(6)
+        nm = str(m.group(2) or c6).strip()
+        rm = _WIDE_RULE_RE.findall(ln)
+        if len(rm) >= 2:
+            continue
+        sm = _WIDE_SCORE_RE.search(ln)
+        sid = default_sid
+        for cand_sid in S45_PRIO_SPEC:
+            if cand_sid in ln:
+                sid = cand_sid
+                break
+        if sid not in S45_PRIO_SPEC:
+            continue
+        prio, sname = S45_PRIO_SPEC[sid]
+        out.append({
+            "sid": sid, "strategy_name": sname, "prio": prio,
+            "code6": c6, "name": nm,
+            "wide_tags": rm[0] if rm else "宽口径k=1",
+            "wide_score": float(sm.group(1)) if sm else None,
+            "open_pct": None, "edge_label": "宽口径兜底k=1(正则解析)",
+            "source": "regex_stdout",
+        })
+    return out
+
+
+def _normalize_wide_item(raw: Any, default_sid: str = "") -> dict[str, Any] | None:
+    if raw is None:
+        return None
+    getv = (lambda k, d=None: raw.get(k, d)) if isinstance(raw, dict) else (lambda k, d=None: getattr(raw, k, d))
+    sid_raw = str(getv("strategy_id") or getv("sid") or getv("strategy") or default_sid).strip()
+    sid = eng._SID_ALIASES.get(sid_raw, sid_raw) if hasattr(eng, "_SID_ALIASES") else sid_raw
+    if sid not in S45_PRIO_SPEC:
+        return None
+    is_w = bool(getv("wide_ok") or getv("wide_passed_k1") or getv("passed_wide_k1") or getv("wide_triggered"))
+    edge = getv("edge")
+    if isinstance(edge, dict) and edge.get("passed_wide_k1"):
+        is_w = True
+    if not is_w:
+        return None
+    hits_raw = getv("wide_hits") or getv("wide_tags") or []
+    hits = [str(x).strip() for x in hits_raw if str(x).strip()] if isinstance(hits_raw, (list, tuple)) else [x.strip() for x in str(hits_raw).split("|") if x.strip()]
+    k_w = int(getv("k_wide") or (len(hits) if hits else 1))
+    if k_w > 1:
+        return None
+    c6 = str(getv("code6") or getv("code") or getv("ticker") or "").strip().split(".")[0].zfill(6)
+    if not c6.isdigit():
+        return None
+    prio, sname = S45_PRIO_SPEC[sid]
+    w_sc = getv("wide_score") if getv("wide_score") is not None else (getv("score_uni_wide") if getv("score_uni_wide") is not None else getv("score"))
+    op = getv("open_pct") if getv("open_pct") is not None else (getv("open_ret") if getv("open_ret") is not None else getv("o_pct"))
+    return {
+        "sid": sid, "strategy_name": sname, "prio": prio, "code6": c6,
+        "name": str(getv("name") or c6),
+        "wide_tags": "|".join(hits) if hits else str(getv("wide_track") or "宽口径k=1"),
+        "wide_score": round(float(w_sc), 2) if w_sc is not None else None,
+        "open_pct": round(float(op) * 100.0, 2) if op is not None else None,
+        "edge_label": str((edge.get("label") if isinstance(edge, dict) else None) or getv("edge_label") or getv("wide_track") or ""),
+        "source": "structured",
+    }
+
+
+def _collect_shigh_prew1_cb(sd: str, bd: str, res_v22: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Read s_high preW1 two-loss CB state from v22, cache, or fast_high_dragon_today (never crashes)."""
+    if isinstance(res_v22, dict):
+        vcb = res_v22.get("s_high_cb_state") or res_v22.get("cb_state")
+        if isinstance(vcb, dict) and ("cb_paused" in vcb or "paused" in vcb):
+            p = bool(vcb.get("cb_paused", vcb.get("paused")))
+            st = int(vcb.get("cb_streak", vcb.get("consec_losses", 0)) or 0)
+            rsn = str(vcb.get("cb_reason") or vcb.get("reason") or "")
+            return {
+                "rule": "preW1_2loss_cb", "loss_threshold_pct": -5.0,
+                "cb_paused": p, "cb_streak": st, "cb_reason": rsn,
+                "recent_signals": list(vcb.get("recent_signals") or []),
+                "status_label": f"ON(熔断暂停,连亏{st}笔)" if p else f"OFF(正常放行,连亏={st}/2)",
+                "source": "v22_shadow",
+            }
+    hd_cache_p = SIM_DIR / "data/high_dragon_premarket_cache.json"
+    if hd_cache_p.exists():
+        try:
+            hc = json.loads(hd_cache_p.read_text(encoding="utf-8"))
+            if str(hc.get("next_trade_date") or "")[:10] == bd and ("cb_paused" in hc):
+                p = bool(hc.get("cb_paused"))
+                st = int(hc.get("cb_streak", 0) or 0)
+                return {
+                    "rule": "preW1_2loss_cb", "loss_threshold_pct": -5.0,
+                    "cb_paused": p, "cb_streak": st,
+                    "cb_reason": str(hc.get("cb_reason") or ""),
+                    "recent_signals": list(hc.get("cb_recent_signals") or []),
+                    "status_label": f"ON(熔断暂停,连亏{st}笔)" if p else f"OFF(正常放行,连亏={st}/2)",
+                    "source": "high_dragon_cache",
+                }
+        except Exception:
+            pass
+    if bd in _SH_CB_CACHE:
+        return dict(_SH_CB_CACHE[bd])
+    hd_mod = _import_script_safe("fast_high_dragon_today")
+    with _capture_stdout_safe():
+        cb_res = _safe_getattr_call(
+            hd_mod,
+            ("evaluate_shigh_prew1_cb", "get_prew1_cb_state", "get_shigh_cb_state", "compute_prew1_cb_state"),
+            bd,
+            as_of_buy_date=bd,
+        )
+    if isinstance(cb_res, dict) and ("cb_paused" in cb_res or "paused" in cb_res):
+        p = bool(cb_res.get("cb_paused", cb_res.get("paused")))
+        st = int(cb_res.get("cb_streak", cb_res.get("consec_losses", 0)) or 0)
+        out = {
+            "rule": "preW1_2loss_cb", "loss_threshold_pct": -5.0,
+            "cb_paused": p, "cb_streak": st,
+            "cb_reason": str(cb_res.get("cb_reason") or cb_res.get("reason") or ""),
+            "recent_signals": list(cb_res.get("recent_signals") or []),
+            "status_label": f"ON(熔断暂停,连亏{st}笔)" if p else f"OFF(正常放行,连亏={st}/2)",
+            "source": "fast_high_dragon_today",
+        }
+        _SH_CB_CACHE[bd] = dict(out)
+        return out
+    return {
+        "rule": "preW1_2loss_cb", "loss_threshold_pct": -5.0,
+        "cb_paused": None, "cb_streak": None,
+        "cb_reason": "待fast_high_dragon_today注入preW1状态(A3/A4前<=-5%连亏2笔暂停至>0%解冻)",
+        "recent_signals": [],
+        "status_label": "PENDING(规则已挂接,待缓存同步)",
+        "source": "fallback_spec",
+    }
+
+
+def _check_cache_alignment(sd: str) -> tuple[bool, dict[str, str]]:
+    specs = [
+        ("s_1to2", SIM_DIR / "data/1to2_premarket_cache.json", "d1_date"),
+        ("s_2to3", SIM_DIR / "data/2to3_premarket_cache.json", "sig_date"),
+        ("s_3to4", SIM_DIR / "data/3to4_premarket_cache.json", "d3_date"),
+        ("s_4to5", SIM_DIR / "data/4to5_premarket_cache.json", "sig_date"),
+        ("s_high", SIM_DIR / "data/high_dragon_premarket_cache.json", "as_of_d1"),
+    ]
+    dts: dict[str, str] = {}
+    for k, fp, col in specs:
+        try:
+            obj = json.loads(fp.read_text(encoding="utf-8")) if fp.exists() else {}
+            dts[k] = str(obj.get(col) or obj.get("data_as_of_date") or "")[:10]
+        except Exception:
+            dts[k] = ""
+    return bool(dts) and all(v == sd for v in dts.values()), dts
+
+
+def _make_sig_item(sid: str, c6: str, name: Any, score: Any = None, open_pct: Any = None, note: str = "") -> dict[str, Any]:
+    prio, sname = S45_PRIO_SPEC.get(sid, (99.0, sid))
+    op_v = round(float(open_pct) * 100.0, 2) if (open_pct is not None and abs(float(open_pct)) <= 1.0) else (round(float(open_pct), 2) if open_pct is not None else None)
+    return {
+        "sid": sid, "strategy_name": sname, "prio": prio,
+        "code6": str(c6).strip().split(".")[0].zfill(6),
+        "name": str(name or c6),
+        "score": round(float(score), 2) if score is not None else None,
+        "open_pct": op_v, "note": note,
+    }
+
+
+def _eval_tier0_narrow(sd: str, bd: str, live: bool, premarket: bool, cal: list[str]) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str]:
+    dctr = _import_script_safe("dual_core_temp_radar")
+    if dctr is None:
+        return [], [], "module_unavailable"
+    with _capture_stdout_safe():
+        rdc = _safe_getattr_call(dctr, ("run_radar",), asof_date=sd)
+    if not isinstance(rdc, dict):
+        return [], [], "error"
+    picks = list(rdc.get("tier0_top_picks") or [])
+    if not picks:
+        return [], [], "ok_empty"
+    if premarket:
+        pend = [_make_sig_item("s_5ban" if x.get("strategy_id") == "duli_5b" else "s_duli_20cm", x.get("code", ""), x.get("name", ""), score=x.get("streak") or x.get("sc_6pt"), note="盘前待09:25") for x in picks]
+        return [], pend, "premarket_pending"
+
+    codes = [str(x.get("code") or "").zfill(6) for x in picks if x.get("code")]
+    q_map: dict[str, dict[str, Any]] = {}
+    if bd in cal:
+        bdf = pq.read_table(eng.SFC_PQ, columns=["code6", "open", "pre_close", "is_yizi", "is_st", "open_ret"], filters=[("date", "==", bd), ("code6", "in", codes)]).to_pandas()
+        for r in bdf.itertuples(index=False):
+            q_map[str(r.code6).zfill(6)] = {"open": float(r.open or 0.0), "pre_close": float(r.pre_close or 0.0), "is_yizi": bool(r.is_yizi), "is_st": bool(r.is_st), "open_ret": r.open_ret}
+    elif live:
+        adl = _import_script_safe("astock_data_layer")
+        raw_q = _safe_getattr_call(adl, ("get_batch_prices",), codes) or {}
+        for c6, rq in raw_q.items():
+            pc = float(rq.get("prev_close") or 0.0)
+            op = float(rq.get("open") or rq.get("price") or 0.0)
+            q_map[str(c6).zfill(6)] = {"open": op, "pre_close": pc, "is_yizi": False, "is_st": "ST" in str(rq.get("name") or "").upper(), "open_ret": (op / pc - 1.0) if (op > 0 and pc > 0) else None}
+    else:
+        pend = [_make_sig_item("s_5ban" if x.get("strategy_id") == "duli_5b" else "s_duli_20cm", x.get("code", ""), x.get("name", ""), score=x.get("streak") or x.get("sc_6pt"), note="待09:25开盘价") for x in picks]
+        return [], pend, "awaiting_live_open"
+
+    rank_in, meta_by_k = [], {}
+    for x in picks:
+        sid = "s_5ban" if x.get("strategy_id") == "duli_5b" else "s_duli_20cm"
+        c6 = str(x.get("code") or "").zfill(6)
+        qm = q_map.get(c6) or {}
+        op, pc = float(qm.get("open") or 0.0), float(qm.get("pre_close") or 0.0)
+        lim = 1.20 if c6.startswith(("30", "68")) else 1.10
+        zt = round(pc * lim, 2) if pc > 0 else 9999.0
+        if op <= 0 or pc <= 0 or qm.get("is_st") or qm.get("is_yizi") or op >= zt - 0.005:
+            continue
+        if sid == "s_5ban" and float(x.get("cap_open_55") or 9999.0) + 1e-6 < op:
+            continue
+        sc = float(x.get("streak") or x.get("sc_6pt") or 0.0)
+        rank_in.append({"sid": sid, "code6": c6, "name": str(x.get("name") or c6), "score": sc})
+        meta_by_k[(sid, c6)] = qm.get("open_ret")
+    if not rank_in:
+        return [], [], "ok_filtered"
+    ranked = eng.filter_and_rank_s44(rank_in, sd, bd)
+    confirmed = [_make_sig_item(r["sid"], r["code6"], r.get("name"), score=r.get("score"), open_pct=meta_by_k.get((r["sid"], r["code6"])), note="零梯队") for r in ranked.get("passed", [])]
+    return confirmed, [], "ok"
+
+
+def _extract_v22_s45(sd: str, premarket: bool, sh_cb: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any] | None, str]:
+    v22 = _import_script_safe("fast_v22_shadow_today")
+    if v22 is None:
+        return [], [], None, "module_unavailable"
+    ns = argparse.Namespace(premarket=premarket, strict=False, refresh_cache=False, mock_open="", threshold=114)
+    with _capture_stdout_safe() as buf:
+        res_v22 = _safe_getattr_call(v22, ("run_v22_shadow",), ns, return_details=True)
+    if not isinstance(res_v22, dict):
+        return [], [], None, "error"
+    det = res_v22.get("_details") or {}
+    narrow, wide = [], []
+    wide.extend(_parse_wide_lines_regex(buf.getvalue()))
+    for rw in (res_v22.get("wide_fallback_k1") or []):
+        nw = _normalize_wide_item(rw)
+        if nw:
+            wide.append(nw)
+
+    for sid, rows, p_key in [
+        ("s_3to4", det.get("t34_eval") or [], "passed_v22"),
+        ("s_high", det.get("hd_eval") or [], "passed_base"),
+        ("s_2to3", det.get("e23_eval") or [], "passed_std90"),
+        ("s_4to5", (det.get("eval45") or {}).get("evaluated") or [], "passed"),
+    ]:
+        for r in rows:
+            if r.get(p_key) and not (sid == "s_high" and sh_cb.get("cb_paused")):
+                narrow.append(_make_sig_item(sid, r.get("code", ""), r.get("name"), score=r.get("sc_base") or r.get("score"), open_pct=r.get("open_pct")))
+            if not (sid == "s_high" and sh_cb.get("cb_paused")):
+                nw = _normalize_wide_item(r, sid)
+                if nw:
+                    wide.append(nw)
+
+    t34_eval = det.get("t34_eval") or []
+    if t34_eval and ("wide_ok" not in t34_eval[0]) and not premarket:
+        l34 = _import_script_safe("live_3to4_v40_engine")
+        c3_obj = det.get("c3") or {}
+        if l34 is not None and c3_obj.get("candidates"):
+            with _capture_stdout_safe() as buf34:
+                r34_l = _safe_getattr_call(l34, ("run_live_mode",), c3_obj) or []
+            for r34 in r34_l:
+                nw = _normalize_wide_item(r34, "s_3to4")
+                if nw:
+                    wide.append(nw)
+            wide.extend(_parse_wide_lines_regex(buf34.getvalue(), "s_3to4"))
+
+    hd_eval = det.get("hd_eval") or []
+    if hd_eval and ("wide_ok" not in hd_eval[0]) and not sh_cb.get("cb_paused") and not premarket:
+        hd_mod = _import_script_safe("fast_high_dragon_today")
+        fn_hd = getattr(hd_mod, "score_shigh_live_and_wide", None)
+        q_map = det.get("q") or {}
+        if callable(fn_hd):
+            for c in (det.get("ch") or {}).get("candidates") or []:
+                rq = q_map.get(str(c.get("code") or "").zfill(6), {})
+                if rq.get("open", 0) > 0:
+                    try:
+                        sc_h = fn_hd(c, float(rq.get("opct", 0.0)), is_yizi_open=bool(rq.get("is_yizi")), cb_paused=False)
+                        nw = _normalize_wide_item({**c, **sc_h}, "s_high")
+                        if nw:
+                            wide.append(nw)
+                    except Exception:
+                        pass
+
+    df1 = det.get("df1")
+    if df1 is not None and hasattr(df1, "empty") and not df1.empty:
+        for r in df1.to_dict("records"):
+            if r.get("ok"):
+                narrow.append(_make_sig_item("s_1to2", r.get("c6", ""), r.get("name"), score=r.get("tot"), open_pct=r.get("o_pct"), note=str(r.get("track_label") or "")))
+            nw = _normalize_wide_item(r, "s_1to2")
+            if nw:
+                wide.append(nw)
+    return narrow, wide, res_v22, "ok"
+
+
+def _collect_s45_signals(
+    sd: str, bd: str, live: bool, premarket: bool, cal: list[str],
+) -> dict[str, Any]:
+    eng.load_four_indices_pit(sd)
+    aligned, cache_dts = _check_cache_alignment(sd)
+    narrow: list[dict[str, Any]] = []
+    pending: list[dict[str, Any]] = []
+    wide_raw: list[dict[str, Any]] = []
+    scan_status: dict[str, str] = {}
+    res_v22: dict[str, Any] | None = None
+
+    def _run_20cm() -> tuple[list, list, str]:
+        mod = _import_script_safe("fast_20cm_ranglu_today")
+        if mod is None:
+            return [], [], "module_unavailable"
+        with _capture_stdout_safe() as buf:
+            r20 = _safe_getattr_call(mod, ("evaluate_20cm_ranglu_today",), asof_date=sd, premarket=premarket)
+        if not isinstance(r20, dict) or not r20.get("ok"):
+            return [], _parse_wide_lines_regex(buf.getvalue()), "error"
+        n_l = [_make_sig_item(x["strategy_id"], x["code"], x.get("name"), score=x.get("score_uni"), open_pct=x.get("open_ret")) for x in (r20.get("all_passed") or []) if not premarket]
+        w_l = [nw for nw in (_normalize_wide_item(x) for x in (r20.get("wide_fallback_k1") or [])) if nw]
+        w_l.extend(_parse_wide_lines_regex(buf.getvalue()))
+        return n_l, w_l, "ok"
+
+    def _run_fg() -> tuple[list, list, str]:
+        mod = _import_script_safe("fast_fangong_today")
+        if mod is None:
+            return [], [], "module_unavailable"
+        with _capture_stdout_safe() as buf:
+            rfg = _safe_getattr_call(mod, ("evaluate_fangong_today",), asof=bd, premarket=premarket)
+        if not isinstance(rfg, dict):
+            return [], _parse_wide_lines_regex(buf.getvalue()), "error"
+        n_l = [_make_sig_item("s_fangong", p["code"], p.get("name"), score=p.get("score"), open_pct=p.get("gap_t1"), note="Top3等权") for p in (rfg.get("top3") or [])] if (rfg.get("triggered") and not premarket) else []
+        w_l: list[dict[str, Any]] = []
+        if rfg.get("wide_ok") or rfg.get("wide_triggered"):
+            wt = str(rfg.get("wide_tags") or "")
+            kw = int(rfg.get("k_wide") or 1)
+            for p in (rfg.get("wide_top3") or rfg.get("wide_candidates") or rfg.get("wide_fallback_k1") or []):
+                nw = _normalize_wide_item({**p, "wide_ok": True, "k_wide": kw, "wide_tags": wt}, "s_fangong") if isinstance(p, dict) else None
+                if nw:
+                    w_l.append(nw)
+        w_l.extend(_parse_wide_lines_regex(buf.getvalue(), "s_fangong"))
+        return n_l, w_l, "ok"
+
+    orig_out = sys.stdout
+    sys.stdout = _ThreadLocalStdout(orig_out)
+    try:
+        with ThreadPoolExecutor(max_workers=5) as ex:
+            f_cb = ex.submit(_collect_shigh_prew1_cb, sd, bd)
+            f_t0 = ex.submit(_eval_tier0_narrow, sd, bd, live, premarket, cal)
+            f_20 = ex.submit(_run_20cm)
+            f_fg = ex.submit(_run_fg)
+            f_v22 = ex.submit(_extract_v22_s45, sd, premarket, {}) if aligned else None
+
+            sh_cb = f_cb.result()
+            t0_n, t0_p, scan_status["tier0"] = f_t0.result()
+            n20, w20, scan_status["20cm_ranglu"] = f_20.result()
+            nfg, wfg, scan_status["fangong"] = f_fg.result()
+            narrow.extend(t0_n + n20 + nfg)
+            pending.extend(t0_p)
+            wide_raw.extend(w20 + wfg)
+            if f_v22 is not None:
+                nv, wv, res_v22, scan_status["v22_5strats"] = f_v22.result()
+                if sh_cb.get("cb_paused"):
+                    nv = [x for x in nv if x["sid"] != "s_high"]
+                    wv = [x for x in wv if x["sid"] != "s_high"]
+                narrow.extend(nv)
+                wide_raw.extend(wv)
+            else:
+                scan_status["v22_5strats"] = f"skipped_cache_date_mismatch({cache_dts})"
+            if isinstance(res_v22, dict) and (res_v22.get("s_high_cb_state") or res_v22.get("cb_state")):
+                sh_cb = _collect_shigh_prew1_cb(sd, bd, res_v22=res_v22)
+    finally:
+        sys.stdout = orig_out
+
+    n_seen, n_list = set(), []
+    for x in sorted(narrow, key=lambda r: (r["prio"], -(r["score"] or 0.0), r["code6"])):
+        k = (x["sid"], x["code6"])
+        if k not in n_seen:
+            n_seen.add(k)
+            n_list.append(x)
+    w_seen, w_list = set(), []
+    for w in sorted(wide_raw, key=lambda r: (r["prio"], -(r["wide_score"] or 0.0), r["code6"])):
+        k = (w["sid"], w["code6"])
+        if k not in n_seen and k not in w_seen:
+            w_seen.add(k)
+            w_list.append(w)
+    return {
+        "cache_aligned": aligned, "cache_dates": cache_dts, "scan_status": scan_status,
+        "s_high_cb_state": sh_cb, "narrow_buys": n_list, "narrow_pending": pending,
+        "wide_fallback_k1": w_list, "zero_narrow_market_wide": len(n_list) == 0, "res_v22": res_v22,
+    }
+
+
 def build_morning_report(
     buy_date: str | None = None,
     sig_date: str | None = None,
@@ -198,6 +678,14 @@ def build_morning_report(
     reg_letters = sorted([c for c, v in reg.items() if v.get("reg_letter_10d", 0) > 0])
     abn12_res = abn12.scan_abn12(buy_date=bd if not sig_date else None, sig_date=sd if sig_date else None, live=live, premarket=premarket)
     tgb = eng.load_tgb_mainline_card()
+    s45_sig = _collect_s45_signals(sd, bd, live, premarket, cal)
+    sh_cb = s45_sig["s_high_cb_state"]
+    a4_thr = float(getattr(eng, "A4_SPACE30_VETO_LE_PCT", 18.0))
+    wide_cfg_fn = getattr(eng, "load_s45_wide_rules", None)
+    try:
+        wide_cfg = wide_cfg_fn() if callable(wide_cfg_fn) else {}
+    except Exception:
+        wide_cfg = {}
 
     tgb_ge2 = [x for x in tgb["by_code"].values() if int(x.get("n_kol", 0)) >= 2]
     tgb_ge2.sort(key=lambda x: (-int(x.get("n_kol", 0)), -float(x.get("amt_yi", 0.0))))
@@ -206,6 +694,8 @@ def build_morning_report(
     red_items = [x for x in health_sources + health_caches if x["status"] == "RED"]
     payload = {
         "schema": "s44_morning_pipeline_v1",
+        "rules_version": "S4.5",
+        "a4_space30_veto_le_pct": a4_thr,
         "generated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "latest_sfc_date": cal[-1],
         "sig_date": sd,
@@ -220,6 +710,7 @@ def build_morning_report(
             "premarket_caches": health_caches,
         },
         "macro_switches": {
+            "a4_space30_veto_le_pct": a4_thr,
             "mkt_ice_3d_max": ice["mkt_ice_3d_max"],
             "mkt_ice_streak": ice["mkt_ice_streak"],
             "veto_l4_ice3": ice["veto_l4_ice3"],
@@ -230,8 +721,29 @@ def build_morning_report(
             "blocked_sw2_leaders": sw2["blocked_sw2_leaders"],
             "zdjk_active": list(zdjk.values()),
             "reg_letter_10d_codes": reg_letters,
+            "s_high_prew1_cb": sh_cb,
         },
+        "s_high_cb_state": sh_cb,
+        "s45_summary": {
+            "rules_version": "S4.5",
+            "arch": (wide_cfg.get("scheduling_architecture") or {}).get("chosen", "ArchC_List1InMain_Plus_ArchA_WideFallback"),
+            "wide_pool_count": len(wide_cfg.get("list2_wide_fallback_pool_k1") or []),
+            "cache_aligned": s45_sig["cache_aligned"],
+            "cache_dates": s45_sig["cache_dates"],
+            "scan_status": s45_sig["scan_status"],
+            "narrow_buys": s45_sig["narrow_buys"],
+            "narrow_pending": s45_sig["narrow_pending"],
+            "zero_narrow_market_wide": s45_sig["zero_narrow_market_wide"],
+            "wide_fallback_k1": s45_sig["wide_fallback_k1"],
+        },
+        "wide_fallback_k1": s45_sig["wide_fallback_k1"],
         "s_abn12_sub_account": abn12_res,
+        "s_abn12_summary": {
+            "open_band_pct": abn12_res.get("open_band_pct", [-3.5, 3.5]),
+            "s3_triggered_cnt": len(abn12_res.get("s3_triggered") or []),
+            "s4_triggered_cnt": len(abn12_res.get("s4_triggered") or []),
+            "s3_yellow_wide_k1": abn12_res.get("s3_yellow_wide_k1") or [],
+        },
         "tgb_mainline_summary": {
             "target_buy_d": tgb["target_buy_d"],
             "news_date": tgb["news_date"],
@@ -251,8 +763,12 @@ def build_morning_report(
 
 def format_pipeline_report(p: dict[str, Any]) -> str:
     h, m, ab, tg = p["health"], p["macro_switches"], p["s_abn12_sub_account"], p["tgb_mainline_summary"]
+    rv = p.get("rules_version", "S4.5")
+    a4_thr = float(p.get("a4_space30_veto_le_pct") or m.get("a4_space30_veto_le_pct") or 18.0)
+    cb = p.get("s_high_cb_state") or m.get("s_high_prew1_cb") or {}
+    s45 = p.get("s45_summary") or {}
     lines = [
-        f"=== S4.4 早盘总调度与健康自检 (sig={p['sig_date']} -> buy={p['buy_date']} | SFC最新={p['latest_sfc_date']} | 耗时={p['elapsed_sec']}s) ===",
+        f"=== {rv} 早盘总调度与健康自检 (sig={p['sig_date']} -> buy={p['buy_date']} | SFC最新={p['latest_sfc_date']} | 耗时={p['elapsed_sec']}s) ===",
         f"\n[1] 上游数据源健康灯: GREEN={h['green_cnt']} | AMBER={h['amber_cnt']} | RED={h['red_cnt']}",
     ]
     for r in h["red_alerts"]:
@@ -263,8 +779,11 @@ def format_pipeline_report(p: dict[str, Any]) -> str:
 
     sw2_str = ", ".join(f"{k}({v}B:{'/'.join(m['blocked_sw2_leaders'].get(k, []))})" for k, v in m["blocked_sw2_ge4"].items()) or "无"
     zd_str = ", ".join(f"{z['code6']}{z['name']}({z['start_date']}..{z['end_date']})" for z in m["zdjk_active"]) or "无"
+    cb_line = f"{cb.get('status_label', '未知')} | {cb.get('cb_reason', '')}".strip(" |")
     lines.extend([
-        "\n[2] S4.4 全市场宏观开关面板:",
+        f"\n[2] {rv} 全市场宏观开关与风控面板:",
+        f"  * 全局 A4 30日200%异动空间硬线: > {a4_thr:.1f}% (<= {a4_thr:.1f}% 否决; A3 10日100% > 0%)",
+        f"  * 高标 s_high preW1 两连亏熔断 (<=-5.0%): {cb_line}",
         f"  * 连冰3日最大: {m['mkt_ice_3d_max']} (连冰={m['mkt_ice_streak']}) | VetoL4_Ice>=3: {'ON(停L4)' if m['veto_l4_ice3'] else 'OFF(放行L4)'}",
         f"  * T-1沪深总成交: {m['mkt_amt_yi']:.1f}亿 ({m['mkt_amt_t']:.4f}T) | s_5ban<2.2T护栏: {'VETO(>=2.2T停五板)' if m['veto_5ban_amt_ge22t'] else 'ON(<2.2T放行)'}",
         f"  * 申万二级>=4板虹吸受阻行业 (仅拦L1+L4): {sw2_str}",
@@ -281,11 +800,44 @@ def format_pipeline_report(p: dict[str, Any]) -> str:
             f"{x['c6']}{x['name']}[{x['risk_alert'][:16]}]" for x in tg["risk_alerts"][:6]
         ) or "无"),
     ])
+
+    n_buys = s45.get("narrow_buys") or []
+    n_pend = s45.get("narrow_pending") or []
+    w_list = s45.get("wide_fallback_k1") or p.get("wide_fallback_k1") or []
+    cov_s = "全11策略对齐" if s45.get("cache_aligned") else "局部扫描(5缓存基准日!=sig_date)"
+    lines.append(f"\n[5] S4.5 主仓窄口径状态 (P0.1..P13.0, 100%纯净直通QMT | {cov_s}):")
+    if n_buys:
+        lines.append("  * 窄口径已过线: " + " | ".join(f"[{x['strategy_name']}] {x['code6']} {x['name']}(分={x['score']})" for x in n_buys))
+    elif n_pend:
+        lines.append("  * 窄口径盘前待定(待09:25): " + " | ".join(f"[{x['strategy_name']}] {x['code6']} {x['name']}" for x in n_pend))
+    else:
+        lines.append("  * 全市场窄口径买单: 0只（空仓）")
+
+    lines.append("\n【S4.5 宽口径兜底 k=1（仅全市场无窄口径时供参考，不自动下单）】")
+    if not n_buys:
+        lines.append("  ★ 全市场零窄口径买单 -> 高亮列出按原策略顺位排出的 k=1 宽口径参考票（严禁进 QMT 自动单）:")
+        if w_list:
+            for rk, w in enumerate(w_list, 1):
+                sc_s = f"{w['wide_score']}" if w.get("wide_score") is not None else "N/A"
+                op_s = f"{w['open_pct']:+.2f}%" if w.get("open_pct") is not None else "待09:25"
+                lines.append(f"  ★ [{rk}·P{w['prio']}] {w['strategy_name']} {w['code6']} {w['name']} | 规则={w['wide_tags']} | 宽分={sc_s} | 竞价={op_s}")
+        else:
+            lines.append("  (今日无命中 k=1 宽口径兜底候选)")
+    else:
+        lines.append(f"  已有窄口径买单 {len(n_buys)} 只，按 Arch C 全窄优先原则宽口径不触发（备查候选 {len(w_list)} 只，绝不自动下单）。")
+
+    y_list = ab.get("s3_yellow_wide_k1") or []
+    lines.append(
+        f"  * 副仓 s_abn12（独立资金）: 主副仓 ±3.5% ([-3.5%,+3.5%]) 触发={len(ab.get('s3_triggered') or [])}只(S4={len(ab.get('s4_triggered') or [])})"
+        f" | 黄灯宽口径 k=1={len(y_list)}只"
+    )
+    for y in y_list:
+        lines.append(f"    ★ [副仓黄灯宽口径 k=1] {y['code6']} {y['name']} | 竞价={y['open_ret_pct']:+.2f}% | 断{y['ds_zt']}d 换{y['real_turn_pct']:.1f}% 余{y['min_abn_space']:.2f}%")
     return "\n".join(lines)
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="S4.4 09:25 morning pipeline & health check")
+    ap = argparse.ArgumentParser(description="S4.5 09:25 morning pipeline & health check")
     ap.add_argument("--date", type=str, default="", help="Target buy_date YYYY-MM-DD (default: today)")
     ap.add_argument("--sig-date", type=str, default="", help="Explicit T-1 close sig_date YYYY-MM-DD")
     ap.add_argument("--live", action="store_true", help="Fetch live open prices via astock_data_layer")

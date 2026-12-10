@@ -46,7 +46,7 @@ def tgb_fetch_headless(roster: list[dict], min_date: str, cached: dict[str, dict
                                 old_cm = cached.get(x["pid"], {}).get("author_comments", [])
                                 cached[x["pid"]] = {**x, "pub_dt": g.get("pub_dt") or f"{x['pub_date']} 18:00", "btxt": g["btxt"], "image_urls": g.get("image_urls", []), "author_comments": old_cm}
                 if fetch_comments and not captcha_hit and uniq:
-                    c_uids = sorted({str(x["uid"]) for x in uniq.values() if x["tier"] == "core4_strict"})
+                    c_uids = sorted({str(x["uid"]) for x in uniq.values() if x["tier"] in ("core_attack", "defense_regime", "core4_strict") or str(x["uid"]) in ("13498098", "7105646")})
                     raw_rep = page.evaluate(JS_FETCH_AUTHOR_REPLIES, [c_uids, min_date, list(uniq.keys())]) if c_uids else []
                     if any("__CAPTCHA__" in r for r in raw_rep):
                         captcha_hit = True; errs.append("CAPTCHA_BLOCKED:moreReplyMod")
@@ -64,11 +64,11 @@ def tgb_fetch_headless(roster: list[dict], min_date: str, cached: dict[str, dict
                             if r.get("need_full"):
                                 new_pairs.append([pid, rid])
                         if new_pairs:
-                            det = page.evaluate(JS_FETCH_REPLY_DETAILS, new_pairs[:25])
+                            det = page.evaluate(JS_FETCH_REPLY_DETAILS, new_pairs[:40])
                             if "__CAPTCHA__" in det:
                                 captcha_hit = True; errs.append(f"CAPTCHA_BLOCKED:{det['__CAPTCHA__']}")
                             else:
-                                for pid, rid in new_pairs[:25]:
+                                for pid, rid in new_pairs[:40]:
                                     d = det.get(rid, {})
                                     if d.get("text"):
                                         by_pid[pid][rid]["text"] = d["text"]

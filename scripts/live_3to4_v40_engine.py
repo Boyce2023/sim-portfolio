@@ -103,51 +103,9 @@ def _extract_keywords(reason: str) -> set[str]:
     return kws
 
 
-def score_single_3to4_v40_row(r: dict) -> dict:
-    """三进四 V4.0 22项打分卡（底分78，标准>=90，S档>=102）。"""
-    veto: list[str] = []
-    if not bool(r.get("is_10cm_non_st", True)):
-        veto.append("非主板10厘米或ST")
-    if bool(r.get("prev_is_yizi", False)):
-        veto.append("三板一字缩量")
-    if not bool(r.get("buyable_open", True)):
-        veto.append("四板一字不可买")
-    if bool(r.get("has_tox_notice", False)) or bool(r.get("has_stock_reg", False)):
-        veto.append("真立案减持或个股监管函")
-    # S4.4 U1 A1..A4 异动/监管四件套硬门
-    if bool(r.get("zdjk_active", False)):
-        veto.append("A1_zdjk重点监控")
-    _reg_l10 = r.get("reg_letter_10d")
-    if _reg_l10 is not None and int(_reg_l10) > 0:
-        veto.append(f"A2_reg_letter_10d={int(_reg_l10)}")
-    _sp10 = r.get("space_10d100")
-    if _sp10 is not None and pd.notna(_sp10) and float(_sp10) <= 0.0:
-        veto.append(f"A3_space10={float(_sp10):.2f}%<=0")
-    _sp30 = r.get("space_30d200")
-    if _sp30 is not None and pd.notna(_sp30) and float(_sp30) <= 15.0:
-        veto.append(f"A4_space30={float(_sp30):.2f}%<=15")
-    # 回测真源 upgrade_3to4_pit.py:631,915 要求 zt_micro_tape.open_board_count >= 1（封板后重开/炸板>=1次，独立于 prev_is_yizi）
-    _obc = int(r.get("open_board_count", 0))
-    if _obc < 0:
-        veto.append("三板封后炸板次数缺失")
-    elif _obc < 1:
-        veto.append("三板首封未炸板(open_board_count=0，回测要求封后重开>=1次)")
-
+def _calc_3to4_v40_core_score(r: dict) -> tuple[int, list[str], dict[str, int]]:
+    """计算三进四 V4.0 核心 22 项打分（不含硬骨架否决），供正常算分与被否决股反事实分差复用。"""
     to = float(r.get("prev_to", 0.0))
-    op = float(r.get("open_pct", 0.0))
-    if not (0.030 <= op <= 0.092):
-        veto.append(f"四板竞价越界({op*100:.1f}%)")
-
-    if veto:
-        return {
-            "passed_skeleton": False,
-            "score": -999,
-            "tier": "淘汰（未过硬骨架）",
-            "veto_reasons": veto,
-            "breakdown_str": "未过硬骨架：" + "、".join(veto),
-            "components": {},
-        }
-
     sc = 78
     items = ["V4.0底分78"]
     comps: dict[str, int] = {}
@@ -221,14 +179,81 @@ def score_single_3to4_v40_row(r: dict) -> dict:
         _add("T23", -4, "1月年报预告或5月退潮窗扣4")
 
     pos20_raw = r.get("pos20_d0")
-    pos20 = float(pos20_raw) if (pos20_raw is not None and pd.notna(pos20_raw)) else 0.50
-    if pos20 <= 0.40:
-        _add("U01", 5, f"U01启动前20日低位({pos20:.2f}<=0.40)加5")
+    has_pos20 = (pos20_raw is not None) and pd.notna(pos20_raw) and (not bool(r.get("pos20_missing", False)))
+    pos20 = float(pos20_raw) if has_pos20 else 0.50
+    if has_pos20 and pos20 <= 0.50:
+        _add("U01", 5, f"U01启动前20日低位({pos20:.2f}<=0.50)加5")
 
     xq_cnt = int(r.get("xq_cnt_2d") or 0)
     if xq_cnt >= 4:
         _add("U02", -15, f"U02雪球盘前高热({xq_cnt}帖>=4)扣15")
 
+    return int(sc), items, comps
+
+
+def score_single_3to4_v40_row(r: dict) -> dict:
+    """三进四 V4.0 22项打分卡（底分78，标准>=90，S档>=102，含 S34_pos20_50、G_A4_18 与 k=1 宽口径兜底独立提示）。"""
+    veto: list[str] = []
+    if not bool(r.get("is_10cm_non_st", True)):
+        veto.append("非主板10厘米或ST")
+    if bool(r.get("prev_is_yizi", False)):
+        veto.append("三板一字缩量")
+    if not bool(r.get("buyable_open", True)):
+        veto.append("四板一字不可买")
+    if bool(r.get("has_tox_notice", False)) or bool(r.get("has_stock_reg", False)):
+        veto.append("真立案减持或个股监管函")
+    # S4.4/S4.5 U1 A1..A4 异动/监管四件套硬门
+    if bool(r.get("zdjk_active", False)):
+        veto.append("A1_zdjk重点监控")
+    _reg_l10 = r.get("reg_letter_10d")
+    if _reg_l10 is not None and int(_reg_l10) > 0:
+        veto.append(f"A2_reg_letter_10d={int(_reg_l10)}")
+    _sp10 = r.get("space_10d100")
+    if _sp10 is not None and pd.notna(_sp10) and float(_sp10) <= 0.0:
+        veto.append(f"A3_space10={float(_sp10):.2f}%<=0")
+    _sp30 = r.get("space_30d200")
+    if _sp30 is not None and pd.notna(_sp30) and float(_sp30) <= 18.0:
+        veto.append(f"A4_space30={float(_sp30):.2f}%<=18")
+    # 回测真源 upgrade_3to4_pit.py:631,915 要求 zt_micro_tape.open_board_count >= 1（封板后重开/炸板>=1次，独立于 prev_is_yizi）
+    _obc = int(r.get("open_board_count", 0))
+    if _obc < 0:
+        veto.append("三板封后炸板次数缺失")
+    elif _obc < 1:
+        veto.append("三板首封未炸板(open_board_count=0，回测要求封后重开>=1次)")
+
+    to = float(r.get("prev_to", 0.0))
+    op = float(r.get("open_pct", 0.0))
+    if not (0.030 <= op <= 0.092):
+        veto.append(f"四板竞价越界({op*100:.1f}%)")
+
+    raw_sc, items, comps = _calc_3to4_v40_core_score(r)
+    mzt = int(r.get("mkt_zt_prev", 50))
+
+    if veto:
+        cf_gap = 90 - raw_sc
+        edge_lbl = (
+            f"★真卡边(反事实{raw_sc}/90,单门拦:{veto[0]})"
+            if (len(veto) == 1 and raw_sc >= 90)
+            else f"非卡边(反事实{raw_sc}/90,差{cf_gap:+d}分,拦{len(veto)}门)"
+        )
+        return {
+            "passed_skeleton": False,
+            "score": -999,
+            "tier": "淘汰（未过硬骨架）",
+            "veto_reasons": veto,
+            "breakdown_str": "未过硬骨架：" + "、".join(veto),
+            "components": {},
+            "cf_score": raw_sc,
+            "cf_gap": cf_gap,
+            "edge_label": edge_lbl,
+            "wide_ok": False,
+            "k_wide": 0,
+            "wide_tags": "",
+            "wide_score": raw_sc,
+            "wide_block_reason": "",
+        }
+
+    sc = raw_sc
     if sc >= 102:
         tier = "S档极严防守单（满102分）"
     elif sc >= 98:
@@ -238,6 +263,37 @@ def score_single_3to4_v40_row(r: dict) -> dict:
     else:
         tier = "总分未达90分放弃"
 
+    cf_gap = 90 - sc
+    wide_hits: list[str] = []
+    wide_delta = 0
+    if (8.0 <= to < 9.5) or (28.0 < to <= 32.0):
+        wide_hits.append("S34_prev_to_8_32")
+        wide_delta += 3
+    if (30 <= mzt < 35) or (85 < mzt <= 90):
+        wide_hits.append("S34_mkt_zt_30_90")
+        wide_delta += 5
+
+    k_wide = len(wide_hits) if sc < 90 else 0
+    wide_tags = "|".join(wide_hits) if sc < 90 else ""
+    wide_ok = False
+    wide_sc = sc
+    wide_blk = ""
+    if sc < 90:
+        if k_wide == 1:
+            wide_sc = sc + wide_delta
+            wide_ok = wide_sc >= 90
+            if not wide_ok:
+                wide_blk = f"单宽({wide_tags})后{wide_sc}/90仍未过线"
+        elif k_wide >= 2:
+            wide_blk = f"k_wide={k_wide}>=2拦截({wide_tags})"
+
+    if sc >= 90:
+        edge_lbl = ""
+    elif cf_gap <= 5:
+        edge_lbl = f"★真卡边(门全过,总分{sc}/90,差{cf_gap}分)"
+    else:
+        edge_lbl = f"非卡边(门全过,总分{sc}/90,差{cf_gap}分)"
+
     return {
         "passed_skeleton": True,
         "score": int(sc),
@@ -245,6 +301,14 @@ def score_single_3to4_v40_row(r: dict) -> dict:
         "veto_reasons": [],
         "breakdown_str": "，".join(items),
         "components": comps,
+        "cf_score": int(sc),
+        "cf_gap": int(cf_gap),
+        "edge_label": edge_lbl,
+        "wide_ok": bool(wide_ok),
+        "k_wide": int(k_wide),
+        "wide_tags": wide_tags,
+        "wide_score": int(wide_sc),
+        "wide_block_reason": wide_blk,
     }
 
 
@@ -910,7 +974,8 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
 
         d1_dt = str(sb.iloc[-3]["dt_str"]) if len(sb) >= 3 else d3_date
         d0_dt = str(sb.iloc[-4]["dt_str"]) if len(sb) >= 4 else d1_dt
-        pos20_val = round(float(sb.iloc[-4]["pos20_today"]), 4) if (len(sb) >= 4 and pd.notna(sb.iloc[-4]["pos20_today"])) else 0.50
+        has_pos20_c = (len(sb) >= 4) and pd.notna(sb.iloc[-4]["pos20_today"])
+        pos20_val = round(float(sb.iloc[-4]["pos20_today"]), 4) if has_pos20_c else 0.50
         xq_info = xq_map.get(c6, {"total": 0, "db": 0, "live_json": 0})
 
         abn_inf = abn_pit_map.get(c6, {})
@@ -934,6 +999,7 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
             "surf_yz_buy": surf_map.get(c6, False), "lhb_lh_cnt": lh_map.get(c6, 0),
             "plate_fb_codes": plate_fb, "plate_zt_codes": plate_zt,
             "pos20_d0": pos20_val,
+            "pos20_missing": not has_pos20_c,
             "xq_cnt_2d": int(xq_info["total"]),
             "xq_cnt_db": int(xq_info["db"]),
             "xq_cnt_live_json": int(xq_info["live_json"]),
@@ -1037,7 +1103,7 @@ def run_premarket(cache: dict) -> None:
         f"大盘情绪: 最高连板={env.get('mkt_max_board_prev')}板 | 全市场涨停={env.get('mkt_zt_prev')}家 | "
         f"三板跌停={env.get('prev_3b_dt_cnt')}家 | 沪深300 1日={env.get('csi_1d_prev', 0)*100:+.2f}%, 5日={env.get('csi_5d_prev', 0)*100:+.2f}%"
     )
-    print("V4.0规则: 底分78 · 22项打分(删T10周一/T14百股过热/T20高价32元; 增U01低位<=0.40+5 / U02雪球>=4帖-15) | 撤单窗: 09:30至10:30")
+    print("V4.0规则: 底分78 · 22项打分(删T10周一/T14百股过热/T20高价32元; 增U01低位<=0.50+5 / U02雪球>=4帖-15 / A4<=18%) | 撤单窗: 09:30至10:30")
     print("=" * 90)
 
     if not cands:
@@ -1063,9 +1129,11 @@ def run_premarket(cache: dict) -> None:
             f"封板: {fst} (开板{opn}次) | U01低位pos20_d0={pos20:.2f} | U02雪球2日={xq2}帖(库{c.get('xq_cnt_db',0)}+实时{c.get('xq_cnt_live_json',0)})"
         )
         if not res_base["passed_skeleton"]:
-            print(f"  ❌ 硬骨架否决: {res_base['breakdown_str']}")
+            print(f"  ❌ 硬骨架否决: {res_base['breakdown_str']} | {res_base['edge_label']}")
             continue
-        print(f"  ✅ V4.0静态基准预评分: {res_base['score']}分 ({res_base['tier']})")
+        w_info = f" | [宽兜底k=1:{res_base['wide_tags']}->宽分{res_base['wide_score']}]" if res_base.get("wide_ok") else (f" | [{res_base['wide_block_reason']}]" if res_base.get("wide_block_reason") else "")
+        e_info = f" | {res_base['edge_label']}" if res_base.get("edge_label") else ""
+        print(f"  ✅ V4.0静态基准预评分: {res_base['score']}/90分 ({res_base['tier']}){e_info}{w_info}")
         print(f"  📝 V4.0加减分细目: {res_base['breakdown_str']}")
         print("  🎯 09:25 竞价过线推演:")
         print(f"     - 标准主力单 (>=90分): 竞价 +3.0% 至 +9.2% 且为可买三板头名即得 {res_base['score']}分")
@@ -1186,15 +1254,30 @@ def run_live_mode(cache: dict, mock_open_map: dict | None = None) -> list[dict]:
             "tier": sc_res["tier"], "trig_px": trig, "breakdown": sc_res["breakdown_str"],
             "passed": sc_res["passed_skeleton"], "pos20_d0": c.get("pos20_d0", 0.50),
             "xq_cnt_2d": c.get("xq_cnt_2d", 0),
+            "cf_score": sc_res.get("cf_score", sc_res["score"]),
+            "cf_gap": sc_res.get("cf_gap", 0),
+            "edge_label": sc_res.get("edge_label", ""),
+            "wide_ok": bool(sc_res.get("wide_ok", False)),
+            "k_wide": int(sc_res.get("k_wide", 0)),
+            "wide_tags": sc_res.get("wide_tags", ""),
+            "wide_score": sc_res.get("wide_score", sc_res["score"]),
+            "wide_block_reason": sc_res.get("wide_block_reason", ""),
         })
 
         status_tag = "🚀 [S档>=102]" if sc_res["score"] >= 102 else ("🚀 [达标主力>=90]" if sc_res["score"] >= 90 else "⛔ [未达标]")
+        edge_s = f" | {sc_res['edge_label']}" if sc_res.get("edge_label") else ""
+        wide_s = f" | 🟡[S4.5宽兜底k=1独立提示: {sc_res['wide_tags']}->宽分{sc_res['wide_score']}/90]" if sc_res.get("wide_ok") else (f" | [{sc_res['wide_block_reason']}]" if sc_res.get("wide_block_reason") else "")
         print(
             f"\n{status_tag} {c6} {name:6s} | 竞价: {op_pct*100:+.2f}% (头名={is_top1}) | "
-            f"V4.0总分: {sc_res['score']:4d} | 分档: {sc_res['tier']} | pos20={c.get('pos20_d0',0.5):.2f} xq={c.get('xq_cnt_2d',0)}帖"
+            f"V4.0总分: {sc_res['score']:4d}/90 | 分档: {sc_res['tier']}{edge_s}{wide_s} | pos20={c.get('pos20_d0',0.5):.2f} xq={c.get('xq_cnt_2d',0)}帖"
         )
         print(f"  触发价: {trig:6.2f}元 (max(昨收*1.065, 今开)) | 执行: 09:26挂突破条件单，卖五价扫入，09:30至10:30有效，10:30未触立即撤单")
         print(f"  细目: {sc_res['breakdown_str']}")
+    if results and not any(r.get("score", -999) >= 90 for r in results):
+        w_cands = [r for r in results if r.get("wide_ok")]
+        if w_cands:
+            w_desc = "；".join(f"{w['code']} {w['name']}[{w['wide_tags']}|宽分{w['wide_score']}/90]" for w in w_cands)
+            print(f"\n🟡【S4.5 宽口径兜底独立提示 k=1（绝不混入窄口径，仅全市场其余策略全无窄口径票时备选）】：{w_desc}")
     return results
 
 

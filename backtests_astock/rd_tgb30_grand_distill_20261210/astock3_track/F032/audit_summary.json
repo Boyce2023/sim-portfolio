@@ -1,0 +1,141 @@
+{
+  "fid": "F032",
+  "name": "重点监控或监管风险期竞价高开否决(胖刺猬+候猎+九凤)",
+  "gates_run": [
+    "0",
+    "1",
+    "23",
+    "4"
+  ],
+  "gate0": {
+    "gate": "Gate0_PIT",
+    "pass": true,
+    "data_as_of_date": "2026-12-09",
+    "coverage_pct": {
+      "t1_reg_flag": {
+        "all": 100.0,
+        "21_24": 100.0,
+        "25_26": 100.0
+      },
+      "reg_gap_up2": {
+        "all": 100.0,
+        "21_24": 100.0,
+        "25_26": 100.0
+      }
+    },
+    "truncation_drift": 0.0,
+    "issues": []
+  },
+  "gate1": {
+    "gate": "Gate1_FullMarket",
+    "pass": true,
+    "n_robust_cells": 1,
+    "robust_cells": [
+      {
+        "grp": "10cm_4进5+",
+        "bucket": "重点监控/近10日监管风险(全开盘)",
+        "dir": "REV",
+        "sp_21_24_pp": -2.67,
+        "sp_25_26_pp": -0.76,
+        "indep_sp_25_26_pp": -0.36
+      }
+    ]
+  },
+  "gate23_10cm": {
+    "1to2": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 7.67,
+        "2025": 11.28,
+        "2026_oos": 2.92,
+        "5Y": 252.9,
+        "mdd": 23.55
+      }
+    },
+    "2to3": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 47.21,
+        "2025": 1.54,
+        "2026_oos": 3.66,
+        "5Y": 266.84,
+        "mdd": 30.65
+      }
+    },
+    "3to4": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 29.78,
+        "2025": 7.64,
+        "2026_oos": 2.7,
+        "5Y": 615.67,
+        "mdd": 28.26
+      }
+    },
+    "4to5": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 1.75,
+        "2025": 5.36,
+        "2026_oos": 2.31,
+        "5Y": 21.69,
+        "mdd": 29.61
+      }
+    }
+  },
+  "gate23_20cm": {
+    "L4": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 20.19,
+        "2025": 3.63,
+        "2026_oos": 2.93,
+        "5Y": 214.68,
+        "mdd": 49.5
+      }
+    },
+    "L2_C2": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 0.34,
+        "2025": 1.11,
+        "2026_oos": 5.53,
+        "5Y": 2.09,
+        "mdd": 76.22
+      }
+    },
+    "L1": {
+      "pass": false,
+      "passing_variants": [],
+      "flags": [],
+      "base": {
+        "21_24": 1.86,
+        "2025": 2.36,
+        "2026_oos": 1.97,
+        "5Y": 8.62,
+        "mdd": 33.19
+      }
+    }
+  },
+  "gate4": {
+    "gate": "Gate4_Orthogonality",
+    "pass": true,
+    "max_abs_corr": 0.1289,
+    "dups": []
+  },
+  "overall_verdict": "FAIL",
+  "next_action": "未通过单策略三期与高原门禁，维持现役S4.4不变，已存档防复测",
+  "elapsed_sec": 215.0
+}

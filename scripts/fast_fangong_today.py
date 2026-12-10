@@ -338,6 +338,78 @@ def _compute_daily_tape_table(
     return mkt, row_info
 
 
+def _eval_fangong_t0_wide_and_cf(row_info: dict[str, Any]) -> dict[str, Any]:
+    """
+    S4.5 s_fangong k=1 宽口径兜底独立评估与反事实卡边标签（绝不混入窄口径 triggered/top3）：
+      - FG_dd60_m5: min_dd60 in (-6.0%, -5.0%]
+      - FG_cy325  : chinext_cc_ret in [3.25%, 3.50%) 且 csi300<2.5% 且 csi1000<3.5%
+      - FG_cool7  : 冷却期 cool_days=7 (i-last_trig_i > 7，即 days_since==8；<8仍拦)
+    硬红线: up_ratio >= 82.0%, 至少一项指数达标(含cy>=3.25%), min_dd60 <= -5.0%, days_since > 7。
+    """
+    trig = bool(row_info.get("triggered", False))
+    cy = float(row_info.get("chinext_cc_ret", 0.0) or 0.0)
+    c3 = float(row_info.get("csi300_cc_ret", 0.0) or 0.0)
+    ck = float(row_info.get("csi1000_cc_ret", 0.0) or 0.0)
+    up = float(row_info.get("up_ratio", 0.0) or 0.0)
+    ew_dd = float(row_info.get("pre_ew_dd60", 0.0) or 0.0)
+    c3_dd = float(row_info.get("pre_c3_dd60", 0.0) or 0.0)
+    min_dd = min(ew_dd, c3_dd)
+    ds = row_info.get("days_since_last_trigger")
+
+    idx_n = (cy >= 0.035) or (c3 >= 0.025) or (ck >= 0.035)
+    dd_n = (ew_dd <= -0.06) or (c3_dd <= -0.06)
+    cd_n = (ds is None) or (int(ds) > 8)
+    up_n = up >= 0.82
+
+    if trig:
+        return {
+            "wide_ok": False, "wide_triggered": False, "k_wide": 0, "wide_tags": "",
+            "wide_block_reason": "", "cf_gap": 0.0, "edge_label": "",
+        }
+
+    # 反事实距离：按 4 项 T0_TAPE 中未达标维度统计卡边程度
+    n_miss = int(not idx_n) + int(not up_n) + int(not dd_n) + int(not cd_n)
+    idx_ratio = max(cy / 0.035, c3 / 0.025, ck / 0.035)
+    up_gap_pp = round((0.82 - up) * 100.0, 2)
+    cf_gap = round(max(0.0, up_gap_pp, (1.0 - idx_ratio) * 3.5, (min_dd - (-0.06)) * 100.0), 2)
+
+    red_up_ok = up >= 0.82
+    red_idx_ok = idx_n or (0.0325 <= cy < 0.035)
+    red_dd_ok = min_dd <= -0.05
+    red_cd_ok = (ds is None) or (int(ds) > 7)
+    all_red_ok = red_up_ok and red_idx_ok and red_dd_ok and red_cd_ok
+
+    hits: list[str] = []
+    if (not dd_n) and (-0.06 < min_dd <= -0.05):
+        hits.append("FG_dd60_m5")
+    if (not idx_n) and (0.0325 <= cy < 0.035):
+        hits.append("FG_cy325")
+    if (not cd_n) and (ds is not None and int(ds) == 8):
+        hits.append("FG_cool7")
+
+    k_wide = len(hits) if all_red_ok else 0
+    wide_tags = "|".join(hits) if all_red_ok else ""
+    wide_ok = bool(all_red_ok and k_wide == 1)
+    wide_blk = f"k_wide={k_wide}>=2拦截({wide_tags})" if (all_red_ok and k_wide >= 2) else ""
+
+    if n_miss == 1 and all_red_ok:
+        edge_lbl = f"★真卡边(单维临界:{wide_tags or '冷却/回撤'})"
+    elif up_n and idx_ratio >= 0.90 and min_dd <= -0.045:
+        edge_lbl = f"★真卡边(缺{n_miss}维,普涨{up*100:.1f}%,指数倍{idx_ratio:.2f}x)"
+    else:
+        edge_lbl = f"非卡边(缺{n_miss}维,普涨{up*100:.1f}%,指数倍{idx_ratio:.2f}x,dd60={min_dd*100:.2f}%)"
+
+    return {
+        "wide_ok": wide_ok,
+        "wide_triggered": wide_ok,
+        "k_wide": k_wide,
+        "wide_tags": wide_tags,
+        "wide_block_reason": wide_blk,
+        "cf_gap": cf_gap,
+        "edge_label": edge_lbl,
+    }
+
+
 def _latest_idx_ret(mp: dict[str, float], t0_date: str) -> float:
     dts = [d for d in sorted(mp.keys()) if d <= t0_date]
     if len(dts) < 2:
@@ -448,16 +520,16 @@ def _score_m4_candidates(
         if amt20_yi < 2.0:
             continue
         pc0 = float(rm1["adj_close_f32"])
-        if pc0 <= 0:
-            continue
         c0 = float(r0["adj_close_f32"])
+        if not (np.isfinite(pc0) and pc0 > 0 and np.isfinite(c0) and c0 > 0):
+            continue
         r1_0 = float(np.float32(c0) / np.float32(pc0) - np.float32(1.0))
-        if r1_0 < 0.05:
+        if not np.isfinite(r1_0) or r1_0 < 0.05:
             continue
         o0, h0, l0 = float(r0["adj_open"]), float(r0["adj_high"]), float(r0["adj_low"])
         rng0 = h0 - l0
-        upsh = (h0 - max(o0, c0)) / rng0 if rng0 > max(pc0 * 1e-4, 1e-6) else 0.0
-        if upsh >= 0.25:
+        upsh = (h0 - max(o0, c0)) / rng0 if (np.isfinite(rng0) and rng0 > max(pc0 * 1e-4, 1e-6)) else 0.0
+        if not np.isfinite(upsh) or upsh >= 0.25:
             continue
 
         g_pre = g.iloc[:-1]
@@ -465,14 +537,15 @@ def _score_m4_candidates(
         hi60 = float(g_pre["adj_high"].tail(60).max())
         hi20 = float(g_pre["adj_high"].tail(20).max())
         ma5 = float(g_pre["adj_close_f32"].tail(5).mean())
-        if hi60 <= 0 or hi20 <= 0 or ma5 <= 0:
+        if not (np.isfinite(cp) and np.isfinite(hi60) and hi60 > 0 and np.isfinite(hi20) and hi20 > 0 and np.isfinite(ma5) and ma5 > 0):
             continue
         dd60_pre = cp / hi60 - 1.0
         if dd60_pre > -0.20:
             continue
         dd20_pre = cp / hi20 - 1.0
         bias5 = cp / ma5 - 1.0
-        r1_m1 = float(np.float32(rm1["adj_close_f32"]) / np.float32(g.iloc[-3]["adj_close_f32"]) - np.float32(1.0))
+        pc_m2 = float(g.iloc[-3]["adj_close_f32"])
+        r1_m1 = float(np.float32(rm1["adj_close_f32"]) / np.float32(pc_m2) - np.float32(1.0)) if (np.isfinite(pc_m2) and pc_m2 > 0) else 0.0
         amt20_pre = float(g["amount"].iloc[-21:-1].mean()) / 1e8
         amtr20 = (float(r0["amount"]) / 1e8) / amt20_pre if amt20_pre > 1e-6 else 1.0
         fmv_yi = float(r0["close"]) * float(r0["oshare"]) / 1e8 if float(r0["oshare"]) > 0 else 50.0
@@ -690,8 +763,9 @@ def evaluate_fangong_today(
     start_d = anchor_d - datetime.timedelta(days=165)
 
     # 1. Fetch index klines + minimal 4-col tape window concurrently (~0.3s)
+    idx_lim = 180 if not asof else max(180, min(1800, int((datetime.date.today() - anchor_d).days * 0.75) + 220))
     with ThreadPoolExecutor(max_workers=5) as ex:
-        f_idx = {secid: ex.submit(_fetch_idx_kline, secid, 180) for secid, _, _ in INDEX_SPECS}
+        f_idx = {secid: ex.submit(_fetch_idx_kline, secid, idx_lim) for secid, _, _ in INDEX_SPECS}
         f_snap = ex.submit(_fetch_idx_live_snap)
         f_ad = ex.submit(_load_market_window, start_d, anchor_d, ["date", "ticker", "adj_close", "volume"])
         idx_series = {}
@@ -720,6 +794,7 @@ def evaluate_fangong_today(
 
     _, trig_info = _compute_daily_tape_table(ad_tape, idx_series, t0_date)
     triggered = bool(trig_info["triggered"])
+    wide_meta = _eval_fangong_t0_wide_and_cf(trig_info)
 
     if not triggered:
         reasons = []
@@ -732,10 +807,27 @@ def evaluate_fangong_today(
             reasons.append("T0前3日无60日回撤<=-6%深跌底座")
         if ic["cooldown_blocked"]:
             reasons.append(f"处于8交易日冷却期内(上次触发{ic['last_trigger_t0']}，间隔{ic['days_since_last_trigger']}日)")
+
+        wide_top3: list[dict[str, Any]] = []
+        wide_cands: list[dict[str, Any]] = []
+        fg_degs_w: list[str] = []
+        if wide_meta["wide_ok"]:
+            ad_w = _load_market_window(start_d, anchor_d)
+            st_set_w = _load_st_set()
+            wide_cands, fg_degs_w = _score_m4_candidates(
+                ad=ad_w, t0_date=t0_date, buy_date=buy_date, mode=mode,
+                t1_in_adaily=t1_in_adaily, st_set=st_set_w, mock_open=mock_open,
+            )
+            w_passed = [x for x in wide_cands] if (mode == "premarket" and not mock_open) else [x for x in wide_cands if x["passed"]]
+            w_picks = w_passed[:top_k]
+            w_pct = round(100.0 / len(w_picks), 1) if w_picks else 0.0
+            wide_top3 = [{**p, "rank": rk, "weight_pct": w_pct} for rk, p in enumerate(w_picks, 1)]
+
         return {
             "strategy_id": "s_fangong",
             "strategy_name": "反攻",
             "scorecard": "M4_PureTape_Integer",
+            "theme_degradations": fg_degs_w,
             "t0_date": t0_date,
             "buy_date": buy_date,
             "mode": mode,
@@ -756,6 +848,15 @@ def evaluate_fangong_today(
             "pool_count": 0,
             "top3": [],
             "all_candidates": [],
+            "wide_ok": bool(wide_meta["wide_ok"]),
+            "wide_triggered": bool(wide_meta["wide_triggered"]),
+            "k_wide": int(wide_meta["k_wide"]),
+            "wide_tags": str(wide_meta["wide_tags"]),
+            "wide_block_reason": str(wide_meta["wide_block_reason"]),
+            "wide_top3": wide_top3,
+            "wide_candidates": wide_cands,
+            "cf_gap": wide_meta["cf_gap"],
+            "edge_label": wide_meta["edge_label"],
             "elapsed_sec": round(time.time() - t_start, 3),
         }
 
@@ -803,6 +904,15 @@ def evaluate_fangong_today(
         "passed_count": len(passed_list),
         "top3": top3,
         "all_candidates": evaluated,
+        "wide_ok": False,
+        "wide_triggered": False,
+        "k_wide": 0,
+        "wide_tags": "",
+        "wide_block_reason": "",
+        "wide_top3": [],
+        "wide_candidates": [],
+        "cf_gap": 0.0,
+        "edge_label": "",
         "elapsed_sec": round(time.time() - t_start, 3),
     }
 
@@ -824,7 +934,20 @@ def format_fangong_report(
         ),
     ]
     if not res["triggered"]:
-        lines.append(f"  触发结论：triggered=False（未触发）| 原因：{res['trigger_reason']}")
+        edge_s = f" | {res['edge_label']}" if res.get("edge_label") else ""
+        blk_s = f" | [{res['wide_block_reason']}]" if res.get("wide_block_reason") else ""
+        lines.append(f"  触发结论：triggered=False（未触发）| 原因：{res['trigger_reason']}{edge_s}{blk_s}")
+        if res.get("wide_ok"):
+            lines.append(f"  🟡【S4.5 宽口径兜底独立提示 k=1（{res['wide_tags']}，绝不混入窄口径，仅全市场其余策略全无窄口径票时备选）】：")
+            for p in (res.get("wide_top3") or []):
+                gap_s = f"{p['gap_t1']*100:+.2f}%" if p["gap_t1"] is not None else "待09:25"
+                px_s = f"今开{p['open_px']:.2f}(限价{p['limit_px']:.2f})" if p["open_px"] > 0 else f"昨收{p['pre_close']:.2f}"
+                lines.append(
+                    f"    [宽Top {p['rank']} · 权重{p['weight_pct']:.1f}%] {p['code']} {p['name']} ({p['sw2']}) | "
+                    f"M4+题={p['score']:.4f}({p['int_score']}分) | {px_s} 竞价{gap_s} | T0={p['r1_t0']*100:+.2f}% dd60={p['dd60_pre']*100:.1f}%"
+                )
+            if not res.get("wide_top3"):
+                lines.append("    宽口径触发日内无满足 M4 硬门禁的 20cm 标的")
         return "\n".join(lines)
 
     if v22_occupied:

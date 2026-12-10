@@ -22,7 +22,7 @@ for p in (W5B, W4A):
         sys.path.insert(0, str(p))
 
 import _fm_pit_audit as pa
-import _w4a_bundle as wb
+import _w4a_builder as wb
 import run_wave5b_audit as w5
 
 
@@ -113,7 +113,7 @@ def main():
     d21, _, _ = w5._build_2124_df(comp, cfg_2124, "080", "2021-01-04")
     d25, _, _ = wb.build_step_dfs(comp, cfg_2526, "TrackB_Tier0_SZ", "080")
     cal_5y_all = sorted({str(d)[:10] for d in assets["ra_full"]["cal_5y"]} | set(assets["cal_full"]))
-    abn12_df = pa.build_abn12_with_reset_fix(cal_5y_all)["S4_Pure"][1].copy()
+    abn12_df = pa.build_abn12_with_reset_fix(cal_5y_all)["s4_fixed"][1].copy()
     abn12_df["sid"] = "s_abn12"
 
     def _norm(df: pd.DataFrame, ep: str) -> pd.DataFrame:

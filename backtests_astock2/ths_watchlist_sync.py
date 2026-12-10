@@ -94,6 +94,7 @@ def load_and_sync_watchlist() -> tuple[dict, list[str]]:
         codes = new_front + codes
 
     new_state = {
+        **state,
         "updated_at": now_s,
         "last_ths_scan_at": now_s,
         "codes": codes,

@@ -1,0 +1,43 @@
+{
+  "trade_id": "TRD-0608",
+  "timestamp": "2026-12-10T10:19:38+08:00",
+  "ticker": "SPCX",
+  "action": "sell",
+  "account": "us",
+  "shares": 2286,
+  "price": 136.65,
+  "value": 312381.9,
+  "currency": "USD",
+  "realized_pnl": 5440.68,
+  "reason": "Buwen 2026-12-10 10:19明示执行减半SPCX：风控与集中度调整，对应us_thesis_invalidation监控项(7.976亿股180天IPO解禁筹码承压、与Tesla合并终止、及与半导体持仓高相关性降杠杆换仓储备)",
+  "decision_chain": {
+    "trigger": {
+      "type": "manual",
+      "description": "Buwen 2026-12-10 10:19明示执行减半SPCX：风控与集中度调整，对应us_thesis_invalidation监控项(7.976亿股180天IPO解禁筹码承压、与Tesla合并终止、及与半导体持仓高相关性降杠杆换仓储备)",
+      "source": "execute_trade"
+    },
+    "risk_check": {
+      "pre_trade_cash_pct": -79.26,
+      "post_trade_cash_pct": -76.1,
+      "position_size_pct": 3.21,
+      "single_position_limit_ok": true,
+      "cash_utilization_ok": true
+    },
+    "final_decision": {
+      "approved": true,
+      "approver": "auto",
+      "notes": "Buwen 2026-12-10 10:19明示执行减半SPCX：风控与集中度调整，对应us_thesis_invalidation监控项(7.976亿股180天IPO解禁筹码承压、与Tesla合并终止、及与半导体持仓高相关性降杠杆换仓储备)"
+    }
+  },
+  "pre_trade_state": {
+    "account_cash_pct": -79.26,
+    "account_total_positions": 10,
+    "account_nav": 9748499.69
+  },
+  "post_trade_state": {
+    "account_cash_pct": -76.1,
+    "account_total_positions": 10,
+    "account_nav": 9742417.6,
+    "realized_pnl": 5440.68
+  }
+}

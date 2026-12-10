@@ -11,6 +11,7 @@ if DIR not in sys.path:
     sys.path.insert(0, DIR)
 from l46_rules import CONS_SW1_L47, compute_a1c_0925_ranks, load_full_market_0925_for_a1c, score_a1c_candidates
 import mainline_news_helper as mnh
+import l51_wideband_helper as wb_h
 REPORT_PATH = os.path.join(DIR, "latest_eod_report.json")
 CSV_DEFAULT = os.path.join(DIR, "monday_20261130_all42_policy_v3.csv")
 OUT_PATH = os.path.join(DIR, "latest_0925_result.txt")
@@ -188,7 +189,7 @@ def _indep_summary_line(rep: dict) -> str:
     ind = rep.get("independent_strategies") or {}
     ver = str(rep.get("strategy_version") or "L4.1")
     if ver in ("L4.1", "L4.5") or any(k in ind for k in ("POL", "US", "SG", "PB", "ROT")):
-        brs = ("POL", "US", "SG", "PB") if ver == "L5.0" else ("POL", "US", "SG", "PB", "ROT")
+        brs = ("POL", "US", "SG", "PB") if ver in ("L5.0", "L5.1") else ("POL", "US", "SG", "PB", "ROT")
         segs = []
         for k in brs:
             d = ind.get(k) or {}
@@ -196,10 +197,13 @@ def _indep_summary_line(rep: dict) -> str:
             t1_s = f"#1 {top1.get('name', '-')}({float(top1.get('score', 0)):.2f}分)" if top1 else "无候选"
             m1_s = f",M1拦{d.get('n_m1_blocked', 0)}" if (k == "POL" and d.get("n_m1_blocked", 0) > 0) else ""
             segs.append(f"{k}(入围{d.get('n_eligible', 0)},过线{d.get('n_passed', 0)}{m1_s},{t1_s})")
-        if ver == "L5.0":
-            lw = ((rep.get("l50_summary") or {}).get("pol_lone_wolf_blocked") or [])
+        if ver in ("L5.0", "L5.1"):
+            l5s = rep.get("l50_summary") or {}
+            lw = l5s.get("pol_lone_wolf_blocked") or []
+            v1 = l5s.get("nonpol_vol1d_blocked") or []
             lw_s = f" | POL独苗拦{len(lw)}只" if lw else ""
-            return "【L5.0 四路主线(无ROT)】" + " | ".join(segs) + lw_s + "。"
+            v1_s = f" | 首爆量拦{len(v1)}只" if v1 else ""
+            return f"【{ver} 四路主线(无ROT)】" + " | ".join(segs) + lw_s + v1_s + "。"
         tag = ver if ver in ("L4.5", "L4.6", "L4.6.1", "L4.7", "L4.8") else "L4.1"
         return f"【{tag} 五路嵌套】" + " | ".join(segs) + "。"
     if not ind:
@@ -398,10 +402,10 @@ def scan_daily(report_path: str, args) -> tuple[str | None, dict]:
     amt20_map = {str(r["code"]): float((r.get("breakdown") or {}).get("amt20_yi") or 0.0) for r in (buys + s4_watch_cands)}
     adv_codes = [str(a["code"]) for a in advisories]
     adv_cmap = {str(a["code"]): float(a["close_raw"]) for a in advisories}
-    is_l46 = (rep.get("strategy_version") in ("L4.6", "L4.6.1", "L4.7", "L4.8", "L5.0"))
-    is_l45 = (rep.get("strategy_version") in ("L4.5", "L4.6", "L4.6.1", "L4.7", "L4.8", "L5.0"))
+    is_l46 = (rep.get("strategy_version") in ("L4.6", "L4.6.1", "L4.7", "L4.8", "L5.0", "L5.1"))
+    is_l45 = (rep.get("strategy_version") in ("L4.5", "L4.6", "L4.6.1", "L4.7", "L4.8", "L5.0", "L5.1"))
     is_l41 = (rep.get("strategy_version") == "L4.1")
-    if rep.get("strategy_version") == "L5.0" and buys:
+    if rep.get("strategy_version") in ("L5.0", "L5.1") and buys:
         buys = [b for b in buys if str(b.get("branch") or "") != "ROT"]
     a1c_ctx = rep.get("l45_a1c_ctx") if is_l45 else None
     preloaded_q: dict[str, dict] | None = None
@@ -427,8 +431,11 @@ def scan_daily(report_path: str, args) -> tuple[str | None, dict]:
                     "open_gap_pct": qpr.get("open_gap_pct"), "open": qpr.get("open"),
                 })
 
-    codes = list(dict.fromkeys([str(r["code"]) for r in buys + sells] + upg_codes + s4_codes + adv_codes))
-    close_map = {**adv_cmap, **upg_cmap, **s4_cmap, **{str(r["code"]): float(r["close_raw"]) for r in buys + sells}}
+    wide_cands = rep.get("wide_candidates") or []
+    wide_codes = [str(w["code"]).zfill(6) for w in wide_cands if w.get("code")]
+    wide_cmap = {str(w["code"]).zfill(6): float(w.get("close_raw") or 0.0) for w in wide_cands if w.get("code") and float(w.get("close_raw") or 0.0) > 0}
+    codes = list(dict.fromkeys([str(r["code"]) for r in buys + sells] + upg_codes + s4_codes + adv_codes + wide_codes))
+    close_map = {**wide_cmap, **adv_cmap, **upg_cmap, **s4_cmap, **{str(r["code"]): float(r["close_raw"]) for r in buys + sells}}
     quotes, fresh_ok = fetch_fresh_quotes(codes, close_map, dry_run=args.dry_run, amt20_map=amt20_map, preloaded_quotes=preloaded_q)
     if (not args.dry_run) and (not args.force) and (not fresh_ok):
         print("[09:25] stale prev_close or market closed (holiday/lag), skip Feishu push.")
@@ -555,15 +562,22 @@ def scan_daily(report_path: str, args) -> tuple[str | None, dict]:
             parts.append("单仓100%当前空仓，今日无新买入信号。")
         slot_res[sk] = {"action": rep.get("slot1_action", "CASH")}
 
+    narrow_bought = (slot_res.get("slot1") or {}).get("action") == "BUY"
+    wide_0925_hits = wb_h.evaluate_0925_wide_candidates(buy_by_slot.get("slot1") or [], wide_cands, quotes, is_20cm) if (not advisories and not sells and not narrow_bought) else []
+    if wide_0925_hits:
+        wb_0925_line = wb_h.format_0925_wide_line(wide_0925_hits)
+        if wb_0925_line:
+            parts.append(wb_0925_line)
     parts.append(_indep_summary_line(rep))
     parts.append(_zsxq_summary_line(zsxq_shadow))
     parts.append(mnh.format_mainline_news_text(news_brief, compact=False))
     if is_l46:
-        ver = str(rep.get("strategy_version") or "L5.0")
-        if ver == "L5.0":
-            msg = "【L5.0 长线 09:25 竞价（100%单仓 L5_CORE_CLEAN: POL/US/SG/PB无ROT+严选POL+调研大宗+星球U形+POL>=2）】" + "".join(parts)
-            ver_notes = rep.get("version_notes", "L5.0 L5_CORE_CLEAN: 去ROT + 取消95.01下限锁 + POL严踢&>180亿-3 + US30d调研+4/POL60d大宗+3 + 星球U形 + POL>=2")
-            arch = rep.get("architecture", "SINGLE_SLOT_100_L50_CORE_CLEAN")
+        ver = str(rep.get("strategy_version") or "L5.1")
+        if ver in ("L5.0", "L5.1"):
+            tag_cn = "L51_CORE_CLEAN: 四路无ROT+严选POL+调研大宗+星球U形+POL>=2+非POL首爆量观望" if ver == "L5.1" else "L5_CORE_CLEAN: POL/US/SG/PB无ROT+严选POL+调研大宗+星球U形+POL>=2"
+            msg = f"【{ver} 长线 09:25 竞价（100%单仓 {tag_cn}）】" + "".join(parts)
+            ver_notes = rep.get("version_notes", f"{ver} {tag_cn}")
+            arch = rep.get("architecture", "SINGLE_SLOT_100_L51_CORE_CLEAN" if ver == "L5.1" else "SINGLE_SLOT_100_L50_CORE_CLEAN")
         elif ver == "L4.8":
             msg = "【L4.8 长线 09:25 竞价（100%单仓 全仓终版: L4.7+五分支定制资金关注度）】" + "".join(parts)
             ver_notes = rep.get("version_notes", "L4.8 全仓终版: L4.7 + 五分支定制资金关注度(星球沉寂让位/研报/机构榜/公募/户数避坑)")
@@ -591,6 +605,7 @@ def scan_daily(report_path: str, args) -> tuple[str | None, dict]:
         "l45_0925_preview": l45_0925_preview,
         "s4_0925": s4_0925_meta,
         "slots": slot_res,
+        "wide_0925_hits": wide_0925_hits,
         "hold_advisories": advisories,
         "zsxq_shadow": {"status": zsxq_shadow.get("status"), "hit_count": zsxq_shadow.get("hit_count", 0), "hits": (zsxq_shadow.get("hits") or [])[:5]},
         "mainline_news_brief": news_brief,

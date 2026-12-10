@@ -267,8 +267,8 @@ def evaluate_2to3_candidate(cand: dict, open_pct: float, buyable_open: bool) -> 
     if sp10_v is not None and float(sp10_v) <= 0.0:
         veto_reasons.append(f"A3_T-1已触及10日100%严重异动({float(sp10_v):.2f}%<=0%)")
     sp30_v = cand.get("space_30d200")
-    if sp30_v is not None and float(sp30_v) <= 15.0:
-        veto_reasons.append(f"A4_30日200%异动空间不足({float(sp30_v):.2f}%<=15%)")
+    if sp30_v is not None and float(sp30_v) <= 18.0:
+        veto_reasons.append(f"A4_30日200%异动空间不足({float(sp30_v):.2f}%<=18%)")
     psz = int(cand.get("plate_sz", 0))
     if psz >= 15:
         veto_reasons.append(f"板块涨停{psz}>=15过热")
@@ -327,6 +327,9 @@ def evaluate_2to3_candidate(cand: dict, open_pct: float, buyable_open: bool) -> 
     u4_late_bad = -6 if (d2_sec is not None and float(d2_sec) >= 12600.0) else 0
     p5_1 = 5 if open_pct < 0.0 else 0
 
+    p4_2_fb = -8 if d2_fast_zero else (6 if d2_weak_late else 0)
+    p4_2_narrow = -16 if sar_hi >= 0.25 else p4_2_fb
+
     pts = [
         6 if b01 == 1 else (-10 if top1_sh >= 0.30 else 0),
         8 if both_low else (5 if p23 < 0.28 else 0),
@@ -337,7 +340,7 @@ def evaluate_2to3_candidate(cand: dict, open_pct: float, buyable_open: bool) -> 
         0 if xq_cnt == 0 else (-18 if xq_cnt >= 4 else -10),
         -10 if ir20 == 1 else 0,
         6 if d2_lp <= -0.02 else 0,
-        -16 if sar_hi >= 0.25 else (-8 if d2_fast_zero else (6 if d2_weak_late else 0)),
+        p4_2_narrow,
         6 if pos20_v <= 0.40 else 0,
         p4_4,
         4 if u1_outsider else 0,
@@ -362,6 +365,13 @@ def evaluate_2to3_candidate(cand: dict, open_pct: float, buyable_open: bool) -> 
     passed_strict96 = passed_gates and (raw_score >= 96)
     bd_parts = [f"{lb}({p:+d})" for lb, p in zip(labels, pts) if p != 0]
 
+    in_sar_w = (d2_sar is not None) and (0.25 <= sar_hi < 0.30)
+    k_wide = 1 if (passed_gates and (not passed_std90) and in_sar_w) else 0
+    wide_tags = "S23_sar30" if k_wide == 1 else ""
+    wide_score = int(raw_score - p4_2_narrow + p4_2_fb) if k_wide == 1 else int(raw_score)
+    wide_ok = bool(k_wide == 1 and wide_score >= 90)
+    wide_blk = f"单宽(S23_sar30)后{wide_score}/90仍未过线" if (k_wide == 1 and not wide_ok) else ""
+
     return {
         "score": int(raw_score),
         "static_score": int(static_score),
@@ -371,6 +381,12 @@ def evaluate_2to3_candidate(cand: dict, open_pct: float, buyable_open: bool) -> 
         "veto_reasons": veto_reasons,
         "breakdown_str": " ".join(bd_parts) if bd_parts else "全0项(仅底分60)",
         "components": dict(zip(labels, pts)),
+        "cf_gap": 90 - int(raw_score),
+        "wide_ok": wide_ok,
+        "k_wide": k_wide,
+        "wide_tags": wide_tags,
+        "wide_score": wide_score,
+        "wide_block_reason": wide_blk,
     }
 
 
@@ -1366,6 +1382,7 @@ def run_live(cache: dict, mock_map: dict | None = None, strict_only: bool = Fals
                 "passed_gates": False, "passed_std90": False, "passed_strict96": False,
                 "veto_reasons": [f"未获取当日09:25竞价(q_dt={q_dt_s}<=sig_date={sig_date})"],
                 "breakdown_str": "盘后待明日09:25竞价（拒绝伪造平开）", "components": {},
+                "cf_gap": None, "wide_ok": False, "k_wide": 0, "wide_tags": "", "wide_score": -999, "wide_block_reason": "",
             }
             tier = "⏳盘前/盘后待明日09:25竞价"
 
@@ -1391,12 +1408,33 @@ def run_live(cache: dict, mock_map: dict | None = None, strict_only: bool = Fals
         print("`⛔[s_2to3 高严>=96档] 今日无>=96分标的，高严档空仓。`")
     elif not passed90:
         print("`⛔[s_2to3 第4顺位] 今日无>=90分过线标的，二进三空仓。`")
+    if (not passed90) and any(r.get("wide_ok") for r in results):
+        w_parts = "；".join(
+            f"{w['code']} {w['name']}[{w['wide_tags']}|宽分{w['wide_score']}/90]"
+            for w in results if w.get("wide_ok")
+        )
+        print(f"🟡【S4.5 宽口径兜底独立提示 k=1（绝不混入窄口径，仅全市场其余策略全无窄口径票时备选）】：{w_parts}")
     print("=" * 92)
     for i, r in enumerate(results, 1):
         v_str = "；".join(r["veto_reasons"]) if r["veto_reasons"] else "门禁全过"
         op_s = f"{r['open_pct']*100:+.2f}%" if r["open_pct"] is not None else "待09:25"
+        edge_tag = ""
+        if (not r["passed_std90"]) and (r["score"] > -900):
+            gap = 90 - int(r["score"])
+            nv = len(r["veto_reasons"])
+            if nv == 0 and 0 < gap <= 2:
+                edge_tag = f"|★真卡边(门全过,差{gap}分)"
+            elif nv == 1 and gap <= 0:
+                edge_tag = f"|★真卡边(分够{r['score']}>=90,单门拦)"
+            elif gap > 0 and nv >= 1:
+                edge_tag = f"|非卡边(主因总分差{gap}分+挂{nv}门)"
+            elif gap > 2:
+                edge_tag = f"|非卡边(主因总分差{gap}分)"
+            else:
+                edge_tag = f"|非卡边(挂{nv}门)"
+        w_s = f"|🟡[宽兜底k=1:{r['wide_tags']}->宽分{r['wide_score']}/90]" if r.get("wide_ok") else (f"|[{r['wide_block_reason']}]" if r.get("wide_block_reason") else "")
         print(f"  {i:02d}|{r['code']}|{r['name']}|{r['ths_tag']}|{r['plate'][:6]}(sz={r['plate_sz']})|"
-              f"总分{r['score']:3d}|今开{op_s}|现{r['cur_pct']*100:+.2f}%|{r['tier_label']}|{v_str}")
+              f"总分{r['score']:3d}/90|今开{op_s}|现{r['cur_pct']*100:+.2f}%|{r['tier_label']}{edge_tag}{w_s}|{v_str}")
         print(f"     {r['breakdown_str']}")
     if not results:
         print("  今日全市场无二连板候选。")
