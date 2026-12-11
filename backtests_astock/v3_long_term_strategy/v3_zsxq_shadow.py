@@ -14,7 +14,10 @@ import urllib.parse
 import urllib.request
 from zoneinfo import ZoneInfo
 
+import sys
 import pandas as pd
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+from crawler_guard_lib import guard_check, record_requests, trip_circuit
 
 TZ_CST = ZoneInfo("Asia/Shanghai")
 THIS_DIR = Path(__file__).resolve().parent
@@ -411,6 +414,9 @@ def _save_daily_posts_local(topics: list[dict], today_cst: str, cutoff_str: str,
 
 
 def _fetch_since_cutoff_via_cdp(cutoff_dt: datetime, now_cst: datetime) -> dict:
+    ok_g, rsn_g, _ = guard_check("wx.zsxq.com", planned_reqs=15)
+    if not ok_g:
+        return {"status": f"GUARD_SKIP:{rsn_g}", "topics": []}
     """Open ZSXQ in a background tab via cdp-proxy, gently scroll pure text back to prev-close 15:00, zero downloads."""
     try:
         health = _http_json("/health", timeout=2.5)

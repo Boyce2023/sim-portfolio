@@ -25,33 +25,28 @@ import bisect
 import argparse
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
-import requests
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from crawler_guard_lib import guard_check
+from crawler_http_client import GuardedHttpSession
 
 os.environ["NO_PROXY"] = "*"
 os.environ["no_proxy"] = "*"
 
 DB_PATH = "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cninfo_notices_5y_pit.db"
 API_URL = (
-    "http://np-anotice-stock.eastmoney.com/api/security/ann"
+    "https://np-anotice-stock.eastmoney.com/api/security/ann"
     "?sr=-1&page_size=100&page_index={page}&ann_type={ann_type}&client_source=web"
     "&f_node=0&s_node=0&begin_time={date}&end_time={date}"
 )
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36",
-    "Referer": "http://data.eastmoney.com/",
-    "Connection": "keep-alive",
-}
+HEADERS = {"Referer": "https://data.eastmoney.com/"}
 
 _tls = threading.local()
 
 def get_session():
     s = getattr(_tls, "session", None)
     if s is None:
-        s = requests.Session()
-        s.trust_env = False
-        adapter = requests.adapters.HTTPAdapter(pool_connections=10, pool_maxsize=10, max_retries=2)
-        s.mount("http://", adapter)
-        s.mount("https://", adapter)
+        s = GuardedHttpSession(domain="np-anotice-stock.eastmoney.com", timeout=(6.0, 15.0), default_headers=HEADERS)
         _tls.session = s
     return s
 
@@ -163,33 +158,20 @@ def parse_time_str(time_str: str) -> datetime.datetime:
             pass
     return None
 
-def fetch_page(date_str: str, ann_type: str, page: int, retries: int = 5):
+def fetch_page(date_str: str, ann_type: str, page: int, retries: int = 3):
     url = API_URL.format(page=page, ann_type=ann_type, date=date_str)
-    last_err = None
-    for attempt in range(retries):
-        session = get_session()
-        try:
-            resp = session.get(url, headers=HEADERS, timeout=15)
-            if resp.status_code == 567:
-                _tls.session = None
-                time.sleep(2.0 * (attempt + 1))
-                last_err = RuntimeError(f"HTTP 567 rate limited on {date_str} p={page}")
-                continue
-            resp.raise_for_status()
-            js = resp.json()
-            data = js.get("data")
-            if data is None:
-                if js.get("success") in (True, 1) or "data" in js:
-                    return 0, []
-                raise RuntimeError(f"unexpected response on {date_str}: {str(js)[:120]}")
-            total_hits = int(data.get("total_hits") or 0)
-            items = data.get("list") or []
-            return total_hits, items
-        except Exception as e:
-            last_err = e
-            _tls.session = None
-            time.sleep(1.0 * (attempt + 1))
-    raise RuntimeError(f"[{date_str} {ann_type} p={page}] failed after {retries} retries: {last_err}")
+    session = get_session()
+    resp = session.get(url, timeout=(6.0, 15.0), expect_json=True)
+    resp.raise_for_status()
+    js = resp.json()
+    data = js.get("data")
+    if data is None:
+        if js.get("success") in (True, 1) or "data" in js:
+            return 0, []
+        raise RuntimeError(f"unexpected response on {date_str}: {str(js)[:120]}")
+    total_hits = int(data.get("total_hits") or 0)
+    items = data.get("list") or []
+    return total_hits, items
 
 def fetch_single_market(date_str: str, ann_type: str):
     total_hits, first_items = fetch_page(date_str, ann_type, 1)
@@ -290,7 +272,7 @@ def main():
     parser.add_argument("--end", default=None)
     parser.add_argument("--recent", action="store_true", help="Unconditionally re-fetch [today-4d, today+4d] for zero-lag evening/morning updates")
     parser.add_argument("--force", action="store_true", help="Force re-fetch even if date is in done_dates")
-    parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--test-date", default=None)
     args = parser.parse_args()
 
@@ -330,7 +312,12 @@ def main():
 
     print(f"Total target dates to process: {len(target_dates)} (already done: {len(done_set)})")
 
-    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+    ok_g, rsn_g, _ = guard_check("np-anotice-stock.eastmoney.com", planned_reqs=len(target_dates) * 2)
+    if not ok_g:
+        print(f"GUARD_SKIP:{rsn_g}", flush=True)
+        return
+    eff_workers = max(1, min(int(args.workers), 2))
+    with ThreadPoolExecutor(max_workers=eff_workers) as pool:
         future_map = {pool.submit(fetch_day_notices, d, resolver): d for d in target_dates}
         completed = 0
         total_rows_batch = 0

@@ -157,7 +157,7 @@ def _probe_tencent_live_date():
     """快速探测腾讯指数最新交易日（<0.2s），判断是否可用批量快照秒拉当日全市场日线。"""
     try:
         op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        raw = op.open(urllib.request.Request("http://qt.gtimg.cn/q=sh000001", headers={"User-Agent": "Mozilla/5.0"}), timeout=5).read().decode("gbk", "ignore")
+        raw = op.open(urllib.request.Request("http://qt.gtimg.cn/q=sh000001", headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"}), timeout=5).read().decode("gbk", "ignore")
         p = raw.split('="', 1)[1].split("~")
         ts = str(p[30])[:8]
         return f"{ts[:4]}-{ts[4:6]}-{ts[6:8]}" if len(ts) == 8 and ts.isdigit() else None
@@ -182,7 +182,7 @@ def fetch_tencent_batch(tickers, expected_date):
         raw = ""
         for att in range(3):
             try:
-                raw = op.open(urllib.request.Request("http://qt.gtimg.cn/q=" + ",".join(ql), headers={"User-Agent": "Mozilla/5.0"}), timeout=6).read().decode("gbk", "ignore")
+                raw = op.open(urllib.request.Request("http://qt.gtimg.cn/q=" + ",".join(ql), headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"}), timeout=6).read().decode("gbk", "ignore")
                 if raw:
                     break
             except Exception:
@@ -227,7 +227,7 @@ def fetch_tencent_batch(tickers, expected_date):
         return out, miss
 
     rows, failed = [], []
-    with ThreadPoolExecutor(max_workers=16) as ex:
+    with ThreadPoolExecutor(max_workers=4) as ex:  # capped <=4 per qt.gtimg.cn policy
         for out_c, miss_c in ex.map(_pull, chunks):
             rows.extend(out_c)
             failed.extend(miss_c)
@@ -242,7 +242,7 @@ def _fetch_tencent_kline_gap(tickers, start, end):
         url = f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={ex.lower()}{code},day,{start},{end},160,"
         try:
             op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-            j = json.loads(op.open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=6).read())
+            j = json.loads(op.open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"}), timeout=6).read())
             kl = j.get("data", {}).get(f"{ex.lower()}{code}", {}).get("day") or []
             out = []
             prev_c = None
@@ -260,7 +260,7 @@ def _fetch_tencent_kline_gap(tickers, start, end):
         except Exception:
             return []
     rows = []
-    with ThreadPoolExecutor(max_workers=8) as ex:
+    with ThreadPoolExecutor(max_workers=3) as ex:  # capped <=3 per web.ifzq.gtimg.cn policy (HTTP 501 at >3)
         for r in ex.map(_one, tickers):
             rows.extend(r)
     return pd.DataFrame(rows)
@@ -277,7 +277,7 @@ def _verify_exrights_cross_source(ev_df, new_df):
         op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         req = urllib.request.Request(
             "http://hq.sinajs.cn/list=" + ",".join(ql),
-            headers={"User-Agent": "Mozilla/5.0", "Referer": "https://finance.sina.com.cn"},
+            headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36", "Referer": "https://finance.sina.com.cn"},
         )
         raw = op.open(req, timeout=5).read().decode("gbk", "ignore")
         sina_pc = {}

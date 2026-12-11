@@ -289,7 +289,7 @@ def _fetch_cctv(dates_to_check: list[str]) -> list[dict]:
                 if a and a.get("href") and "cctv.com" in a.get("href"):
                     urls.append(a["href"])
             if urls:
-                with ThreadPoolExecutor(max_workers=6) as ex:
+                with ThreadPoolExecutor(max_workers=2) as ex:
                     for art in ex.map(lambda link: _fetch_cctv_article(link, dt), urls[:25]):
                         if art:
                             items.append(art)

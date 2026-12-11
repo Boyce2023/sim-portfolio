@@ -4,6 +4,11 @@
 import argparse, csv, datetime, json, os, subprocess, sys, time, urllib.request
 from zoneinfo import ZoneInfo
 
+for _k in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "all_proxy"):
+    os.environ.pop(_k, None)
+os.environ["NO_PROXY"] = "*"
+os.environ["no_proxy"] = "*"
+_DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 TZ_CST = ZoneInfo("Asia/Shanghai")
 ROOT = "/Users/huaichuaibeimeng/claude-projects"
 DIR = os.path.join(ROOT, "sim-portfolio/backtests_astock/v3_long_term_strategy")
@@ -41,7 +46,7 @@ def _fetch_qt_rich_quotes(codes: list[str], amt20_map: dict[str, float] | None =
         chunk = [str(c).zfill(6) for c in codes[i:i + 200]]
         q_str = ",".join(("sh" if c[0] == "6" else ("bj" if c.startswith(("4", "8", "92")) else "sz")) + c for c in chunk)
         try:
-            raw = urllib.request.urlopen(f"http://qt.gtimg.cn/q={q_str}", timeout=8).read().decode("gbk", errors="ignore")
+            raw = _DIRECT_OPENER.open(f"http://qt.gtimg.cn/q={q_str}", timeout=8).read().decode("gbk", errors="ignore")
         except Exception:
             continue
         for line in raw.strip().split(";"):
@@ -87,7 +92,7 @@ def _fetch_mkt_open_yizi_cnt() -> tuple[float, dict]:
         chunk = all_codes[i:i + 450]
         q_str = ",".join(("sh" if c[0] == "6" else "sz") + c for c in chunk)
         try:
-            raw = urllib.request.urlopen(f"http://qt.gtimg.cn/q={q_str}", timeout=8).read().decode("gbk", errors="ignore")
+            raw = _DIRECT_OPENER.open(f"http://qt.gtimg.cn/q={q_str}", timeout=8).read().decode("gbk", errors="ignore")
         except Exception:
             continue
         for line in raw.strip().split(";"):

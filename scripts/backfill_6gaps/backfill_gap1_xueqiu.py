@@ -11,7 +11,10 @@ import time
 import json
 import sqlite3
 import datetime
-import urllib.request
+import sys, urllib.request
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from crawler_guard_lib import guard_check, record_requests, trip_circuit
 import urllib.parse
 import random
 
@@ -30,6 +33,9 @@ def cdp_call(path, data=None):
         return resp.read().decode("utf-8", "ignore")
 
 def get_xueqiu_tab():
+    ok_g, rsn_g, _ = guard_check("xueqiu.com", planned_reqs=20)
+    if not ok_g:
+        raise RuntimeError(f"GUARD_SKIP:{rsn_g}")
     try:
         targets = json.loads(cdp_call("/targets"))
         for t in targets:

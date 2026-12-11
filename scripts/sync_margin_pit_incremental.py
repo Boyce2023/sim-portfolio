@@ -1,48 +1,53 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
-"""Incremental PIT sync for data/a_margin_pit_2015_2026.parquet via Eastmoney HTTP."""
+"""Incremental PIT sync for data/a_margin_pit_2015_2026.parquet via GuardedHttpSession (Eastmoney)."""
+from __future__ import annotations
+
 import os
 for k in list(os.environ.keys()):
     if "proxy" in k.lower():
         os.environ.pop(k, None)
 os.environ["NO_PROXY"] = "*"
 
-import concurrent.futures, datetime as dt, sys, time
+import concurrent.futures, datetime as dt, random, sys, time
 from pathlib import Path
-import numpy as np, pandas as pd, requests
+import numpy as np, pandas as pd
 
 assert "yfinance" not in sys.modules, "D12 violation"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from crawler_guard_lib import atomic_write_parquet, guard_check
+from crawler_http_client import GuardedHttpSession
 
 SIM = Path(__file__).resolve().parent.parent
 OUT_PQ = SIM / "data/a_margin_pit_2015_2026.parquet"
 AD_PQ = SIM / "data/cn_hk_price_db/a_daily.parquet"
 URL = "https://datacenter-web.eastmoney.com/api/data/v1/get"
 COLS = "DATE,SCODE,SECUCODE,RZYE,RZMRE,RZJME,RQYE,RQYL,RZRQYE,RZYEZB"
-HDR = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", "Referer": "https://data.eastmoney.com/"}
+HDR = {"Referer": "https://data.eastmoney.com/"}
 
 
-def _get_page(sess: requests.Session, start_d: str, end_d: str, page: int) -> dict:
-    p = {"reportName": "RPTA_WEB_RZRQ_GGMX", "columns": COLS,
-         "filter": f"(DATE>='{start_d}')(DATE<='{end_d}')",
-         "sortColumns": "DATE,SCODE", "sortTypes": "1,1", "pageNumber": str(page), "pageSize": "500"}
-    for att in range(5):
-        try:
-            r = sess.get(URL, params=p, timeout=20)
-            if r.status_code == 200:
-                j = r.json()
-                if j.get("success") is True:
-                    return j.get("result") or {}
-                if j.get("code") == 9201:
-                    return {"data": [], "pages": 0, "count": 0}
-        except Exception:
-            pass
-        time.sleep(0.4 * (2 ** att))
-    raise RuntimeError(f"margin fetch failed {start_d}..{end_d} p={page}")
+def _get_page(sess: GuardedHttpSession, start_d: str, end_d: str, page: int) -> dict:
+    p = {
+        "reportName": "RPTA_WEB_RZRQ_GGMX", "columns": COLS,
+        "filter": f"(DATE>='{start_d}')(DATE<='{end_d}')",
+        "sortColumns": "DATE,SCODE", "sortTypes": "1,1", "pageNumber": str(page), "pageSize": "500",
+    }
+    r = sess.get(URL, params=p, timeout=(6.0, 20.0), expect_json=True)
+    r.raise_for_status()
+    j = r.json()
+    if j.get("success") is True:
+        return j.get("result") or {}
+    if j.get("code") == 9201:
+        return {"data": [], "pages": 0, "count": 0}
+    raise RuntimeError(f"margin unexpected response {start_d}..{end_d} p={page}: {str(j)[:120]}")
 
 
 def _fetch_range(start_d: str, end_d: str) -> list[dict]:
-    s = requests.Session(); s.trust_env = False; s.headers.update(HDR)
-    r1 = _get_page(s, start_d, end_d, 1)
+    ok_g, rsn_g, _ = guard_check("datacenter-web.eastmoney.com", planned_reqs=10)
+    if not ok_g:
+        raise RuntimeError(f"GUARD_SKIP:{rsn_g}")
+    with GuardedHttpSession(domain="datacenter-web.eastmoney.com", timeout=(6.0, 20.0), default_headers=HDR) as s:
+        r1 = _get_page(s, start_d, end_d, 1)
     pages = int(r1.get("pages") or 0)
     if pages == 0:
         return []
@@ -53,9 +58,10 @@ def _fetch_range(start_d: str, end_d: str) -> list[dict]:
     rows = list(r1.get("data") or [])
     if pages > 1:
         def _pg(pg: int) -> list[dict]:
-            ss = requests.Session(); ss.trust_env = False; ss.headers.update(HDR)
-            return list(_get_page(ss, start_d, end_d, pg).get("data") or [])
-        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+            time.sleep(random.uniform(0.15, 0.35))
+            with GuardedHttpSession(domain="datacenter-web.eastmoney.com", timeout=(6.0, 20.0), default_headers=HDR) as ss:
+                return list(_get_page(ss, start_d, end_d, pg).get("data") or [])
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
             for chunk in ex.map(_pg, range(2, pages + 1)):
                 rows.extend(chunk)
     return rows
@@ -68,12 +74,17 @@ def main() -> int:
     today = dt.date.today().isoformat()
     start_d = (dt.date.fromisoformat(max_old) + dt.timedelta(days=1)).isoformat()
     if start_d > today:
-        print(f"[margin_sync] up to date: max={max_old}"); return 0
+        print(f"[margin_sync] up to date: max={max_old}")
+        return 0
     rows = _fetch_range(start_d, today)
     if not rows:
-        print(f"[margin_sync] no new rows for {start_d}..{today} (max={max_old})"); return 0
-    ndf = pd.DataFrame(rows).rename(columns={"DATE": "date", "SCODE": "code", "SECUCODE": "secucode",
-        "RZYE": "rzye", "RZMRE": "rzmre", "RZJME": "rzjme", "RQYE": "rqye", "RQYL": "rqyl", "RZRQYE": "rzrqye", "RZYEZB": "rzyezb"})
+        print(f"[margin_sync] no new rows for {start_d}..{today} (max={max_old})")
+        return 0
+    ndf = pd.DataFrame(rows).rename(columns={
+        "DATE": "date", "SCODE": "code", "SECUCODE": "secucode",
+        "RZYE": "rzye", "RZMRE": "rzmre", "RZJME": "rzjme",
+        "RQYE": "rqye", "RQYL": "rqyl", "RZRQYE": "rzrqye", "RZYEZB": "rzyezb",
+    })
     ndf["date"] = pd.to_datetime(ndf["date"]).dt.strftime("%Y-%m-%d")
     ndf["code"] = ndf["code"].astype(str).str.strip().str.zfill(6)
     ndf["secucode"] = ndf["secucode"].astype(str).str.strip()
@@ -91,9 +102,7 @@ def main() -> int:
     assert int((ndf["pit_avail_date"] <= ndf["date"]).sum()) == 0, "PIT violation"
     cols = ["date", "pit_avail_date", "code", "secucode", "rzye", "rzmre", "rzjme", "rqye", "rqyl", "rzrqye", "rzyezb"]
     merged = pd.concat([old[cols], ndf[cols]], ignore_index=True).sort_values(["date", "code"]).drop_duplicates(["date", "code"], keep="last").reset_index(drop=True)
-    tmp = OUT_PQ.with_suffix(".parquet.tmp")
-    merged.to_parquet(tmp, index=False, compression="snappy")
-    os.replace(tmp, OUT_PQ)
+    atomic_write_parquet(merged, OUT_PQ, compression="snappy")
     print(f"[margin_sync OK] +{len(ndf)} raw rows | date {max_old} -> {merged['date'].max()} | pit_avail={merged['pit_avail_date'].max()} | total={len(merged):,} ({time.time()-t0:.1f}s)")
     return 0
 

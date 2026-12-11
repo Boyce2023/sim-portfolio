@@ -117,12 +117,15 @@ def _repair_yahoo_null_close_batch(tickers_all):
     if not cands or len(cands) > len(last_dates) * 0.99:
         pass
     if not cands: return 0
-    sess = requests.Session()
-    sess.headers.update({'User-Agent': 'Mozilla/5.0'})
-    def _fix_one(t):
+    from crawler_http_client import CrawlerBlockedError, GuardedHttpSession
+    blocked = False
+    def _fix_one(sess, t):
+        nonlocal blocked
+        if blocked:
+            return None
         url = f'https://query1.finance.yahoo.com/v8/finance/chart/{t}?range=5d&interval=1d&events=div,splits'
         try:
-            j = sess.get(url, timeout=8).json()['chart']['result'][0]
+            j = sess.get(url, expect_json=True, timeout=(5.0, 12.0)).json()['chart']['result'][0]
             m = j.get('meta', {})
             rmt_ts, rmp = m.get('regularMarketTime'), m.get('regularMarketPrice')
             if not rmt_ts or not rmp or float(rmp) <= 0: return None
@@ -149,19 +152,24 @@ def _repair_yahoo_null_close_batch(tickers_all):
             if float(l_v) > 0 and float(h_v) > 0 and not (float(l_v) * 0.998 <= rmp <= float(h_v) * 1.002):
                 return None
             return (t, float(o_v), float(h_v), float(l_v), rmp, rmp, float(v_v))
+        except CrawlerBlockedError:
+            blocked = True
+            return None
         except Exception:
             return None
     repaired = 0
-    with ThreadPoolExecutor(max_workers=12) as ex:
-        for res in ex.map(_fix_one, cands):
-            if not res: continue
-            t, o_v, h_v, l_v, c_v, ac_v, v_v = res
-            fp = os.path.join(PR, f'{t}.parquet')
-            old = pd.read_parquet(fp)
-            ts_idx = pd.Timestamp(target_str, tz=old.index.tz) if old.index.tz is not None else pd.Timestamp(target_str)
-            row = pd.DataFrame({'open':[o_v],'high':[h_v],'low':[l_v],'close':[c_v],'adj_close':[ac_v],'volume':[v_v]}, index=pd.DatetimeIndex([ts_idx], name='date'))
-            merged = pd.concat([old, row]); merged = merged[~merged.index.duplicated(keep='last')].sort_index()
-            merged.to_parquet(fp); repaired += 1
+    with GuardedHttpSession('query1.finance.yahoo.com', timeout=(5.0, 12.0), max_retries=2, pool_maxsize=3) as sess:
+        with ThreadPoolExecutor(max_workers=3) as ex:
+            for res in ex.map(lambda tk_: _fix_one(sess, tk_), cands):
+                if not res: continue
+                t, o_v, h_v, l_v, c_v, ac_v, v_v = res
+                fp = os.path.join(PR, f'{t}.parquet')
+                old = pd.read_parquet(fp)
+                ts_idx = pd.Timestamp(target_str, tz=old.index.tz) if old.index.tz is not None else pd.Timestamp(target_str)
+                row = pd.DataFrame({'open':[o_v],'high':[h_v],'low':[l_v],'close':[c_v],'adj_close':[ac_v],'volume':[v_v]}, index=pd.DatetimeIndex([ts_idx], name='date'))
+                merged = pd.concat([old, row]); merged = merged[~merged.index.duplicated(keep='last')].sort_index()
+                tmp_fp = f'{fp}.tmp.{os.getpid()}'
+                merged.to_parquet(tmp_fp); os.replace(tmp_fp, fp); repaired += 1
     if repaired:
         print(f'  [v8_null_close_repair] target={target_str} 候选{len(cands)}只 成功三校验回填{repaired}只', flush=True)
     return repaired

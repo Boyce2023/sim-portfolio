@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-10T09:04:59+08:00",
+  "checked_at": "2026-12-11T07:36:37+08:00",
   "status": "GREEN",
   "errors": [],
   "sec_13f": {
@@ -26,8 +26,8 @@
     "incremental_max_filed": "2026-12-09",
     "max_filed": "2026-12-09",
     "max_end": "2026-11-01",
-    "lag_days": 1,
-    "refreshed_now": true,
+    "lag_days": 2,
+    "refreshed_now": false,
     "tsm_warning": {
       "flag": "TSM_needs_ixbrl_or_xlsx_fallback",
       "companyfacts_max_end": "2024-12-31",
@@ -45,10 +45,9 @@
   "v4": {
     "script": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/us_ops/us_v4_weekly_refresh.py",
     "brief_json": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.json",
-    "refreshed_now": true,
+    "refreshed_now": false,
     "note": "fresh",
     "updated_at": "2026-12-10T09:07:39+08:00",
-    "elapsed_s": 7.4,
     "as_of_date": "2026-12-09",
     "live_total_ge10b": 740,
     "live_ge25b": 424,
@@ -67,31 +66,7 @@
       "SPCX",
       "TSM",
       "RGLD"
-    ],
-    "top15_25b_tickers": [
-      "ASML",
-      "NVDA",
-      "MSFT",
-      "INTU",
-      "LRCX",
-      "GOOG",
-      "NFLX",
-      "TSM",
-      "MA",
-      "MELI",
-      "MCO",
-      "META",
-      "SPGI",
-      "AAPL",
-      "AMAT"
-    ],
-    "outputs": {
-      "core_board_csv": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/live_buwen_v4_core_board_latest.csv",
-      "discovery_radar_csv": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/live_buwen_v4_discovery_radar_latest.csv",
-      "peer_brief_md": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.md",
-      "peer_brief_json": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.json"
-    },
-    "bug_c_passed": true
+    ]
   },
-  "elapsed_s": 160.3
+  "elapsed_s": 0.0
 }

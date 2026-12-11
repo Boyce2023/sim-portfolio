@@ -88,8 +88,9 @@ def _check_one_source(spec: tuple, cal: list[str], us_ref: str) -> dict[str, Any
             obj = json.loads(path.read_text(encoding="utf-8"))
             rec["max_date"] = str(obj.get("target_buy_d") or obj.get("as_of_date") or "")[:10]
             rec["last_rows"] = len(obj.get("core4_full_posts") or obj.get("signals") or [])
-            if obj.get("errs"):
-                rec["status"], rec["issue"] = sev, f"tgb_errs={len(obj['errs'])}"
+            tgb_errs = obj.get("errors") or obj.get("errs") or []
+            if tgb_errs:
+                rec["status"], rec["issue"] = sev, f"tgb_errs={len(tgb_errs)}:{str(tgb_errs[0])[:60]}"
                 return rec
         ref_cal = cal if kind not in ("pq_us", "pq_us_idx") else [d for d in cal if d <= us_ref]
         lag = _lag_bdays(ref_cal or cal, rec["max_date"])
@@ -154,6 +155,15 @@ def _check_scripts() -> list[dict[str, Any]]:
                 issues.append({"script": p.name, "sev": "P0", "issue": "D12_yfinance_import"})
             elif isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] == "yfinance":
                 issues.append({"script": p.name, "sev": "P0", "issue": "D12_yfinance_from"})
+    # P0 crawler AST compliance gate (zero timeout/TLS/concurrency/guard regressions)
+    try:
+        import verify_crawler_compliance as vcc
+        for rel in vcc.CORE_CRAWLERS:
+            cerrs = vcc.audit_script(rel)
+            if cerrs:
+                issues.append({"script": Path(rel).name, "sev": "P0", "issue": f"crawler_compliance:{','.join(cerrs[:3])}"})
+    except Exception as exc:
+        issues.append({"script": "verify_crawler_compliance.py", "sev": "P0", "issue": f"gate_err:{type(exc).__name__}"})
     return issues
 
 

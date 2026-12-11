@@ -1,10 +1,9 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
-"""Taoguba media downloader + Apple Vision M5 OCR (aligned to ZSXQ media architecture)."""
+"""Taoguba media downloader + Apple Vision M5 OCR (guarded serial polite download, zero failure poisoning)."""
 from __future__ import annotations
 
-import hashlib, json, os, subprocess, sys, urllib.request
-from concurrent.futures import ThreadPoolExecutor
+import hashlib, json, random, subprocess, sys, time
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +15,7 @@ MANIFEST = MEDIA_DIR / "image_manifest.jsonl"
 IMG_ROOT = MEDIA_DIR / "images"
 OCR_ROOT = MEDIA_DIR / "ocr_raw"
 OCR_BIN = SIM_DIR / "backtests_astock/v3_long_term_strategy/zsxq_media_tools/ocr_vision"
-HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36", "Referer": "https://www.tgb.cn/"}
+HEADERS = {"Referer": "https://www.tgb.cn/"}
 
 
 def _url_hash(url: str) -> str:
@@ -32,14 +31,16 @@ def load_ocr_cache() -> dict[str, dict[str, Any]]:
                 continue
             try:
                 o = json.loads(ln)
-                if o.get("url"):
+                # Only treat OK or permanent TINY_FILE/404 as permanently cached (transient errors remain retryable)
+                st = str(o.get("status") or "")
+                if o.get("url") and (st == "OK" or "TINY_FILE" in st or "404" in st):
                     cache[o["url"]] = o
             except Exception:
-                pass
+                continue
     return cache
 
 
-def _download_one(it: dict[str, Any]) -> dict[str, Any]:
+def _download_one(sess: Any, it: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     ym = str(it.get("pub_dt") or "unknown")[:7]
     out_dir = IMG_ROOT / ym
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -47,17 +48,24 @@ def _download_one(it: dict[str, Any]) -> dict[str, Any]:
     ext = ".png" if ".png" in url.lower() else (".webp" if ".webp" in url.lower() else ".jpg")
     tag = f"{it['pid']}_{it['src_type']}_{it.get('rid') or '0'}_{it['img_idx']}_{_url_hash(url)}{ext}"
     fpath = out_dir / tag
-    if not (fpath.exists() and fpath.stat().st_size > 2048):
-        try:
-            req = urllib.request.Request(url, headers=HEADERS)
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                data = resp.read()
-            if len(data) < 2500:
-                return {**it, "local_path": None, "dl_err": "TINY_FILE"}
-            fpath.write_bytes(data)
-        except Exception as exc:
-            return {**it, "local_path": None, "dl_err": str(exc)[:100]}
-    return {**it, "local_path": str(fpath), "dl_err": None}
+    if fpath.exists() and fpath.stat().st_size > 2048:
+        return {**it, "local_path": str(fpath), "dl_err": None}, False
+    try:
+        resp = sess.get(url, timeout=(6.0, 15.0), min_delay=0.7)
+        if resp.status_code == 404:
+            return {**it, "local_path": None, "dl_err": "HTTP_404"}, False
+        resp.raise_for_status()
+        data = resp.content
+        if len(data) < 2500:
+            return {**it, "local_path": None, "dl_err": "TINY_FILE"}, False
+        tmp = fpath.with_suffix(fpath.suffix + ".tmp")
+        tmp.write_bytes(data)
+        tmp.replace(fpath)
+        return {**it, "local_path": str(fpath), "dl_err": None}, False
+    except Exception as exc:
+        from crawler_http_client import CrawlerBlockedError
+        blocked = isinstance(exc, CrawlerBlockedError)
+        return {**it, "local_path": None, "dl_err": str(exc)[:100]}, blocked
 
 
 def run_tgb_media_ocr(items: list[dict[str, Any]]) -> dict[str, str]:
@@ -70,7 +78,7 @@ def run_tgb_media_ocr(items: list[dict[str, Any]]) -> dict[str, str]:
             try:
                 seen_manifest.add(json.loads(ln).get("url"))
             except Exception:
-                pass
+                continue
     todo: list[dict[str, Any]] = []
     new_manifest: list[dict[str, Any]] = []
     seen_todo: set[str] = set()
@@ -89,9 +97,20 @@ def run_tgb_media_ocr(items: list[dict[str, Any]]) -> dict[str, str]:
             for row in new_manifest:
                 mf.write(json.dumps(row, ensure_ascii=False) + "\n")
     if todo:
-        with ThreadPoolExecutor(max_workers=8) as ex:
-            dl_res = list(ex.map(_download_one, todo))
-        proc = subprocess.Popen([str(OCR_BIN)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1) if OCR_BIN.exists() else None
+        from crawler_guard_lib import guard_check
+        from crawler_http_client import GuardedHttpSession
+        ok_img, _, img_budget = guard_check("image.tgb.cn", planned_reqs=len(todo))
+        dl_res = []
+        if ok_img:
+            with GuardedHttpSession(domain="image.tgb.cn", timeout=(6.0, 15.0), default_headers=HEADERS) as sess:
+                for idx_i, it_i in enumerate(todo[:img_budget]):
+                    r_i, blocked = _download_one(sess, it_i)
+                    if blocked:
+                        break
+                    dl_res.append(r_i)
+                    if idx_i + 1 < min(len(todo), img_budget):
+                        time.sleep(random.uniform(0.7, 1.5))
+        proc = subprocess.Popen([str(OCR_BIN)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1) if (dl_res and OCR_BIN.exists()) else None
         try:
             for it in dl_res:
                 rec = {k: it.get(k) for k in ("pid", "src_type", "rid", "kol", "uid", "pub_dt", "img_idx", "url", "local_path")}
@@ -105,10 +124,12 @@ def run_tgb_media_ocr(items: list[dict[str, Any]]) -> dict[str, str]:
                         rec["ocr_chars"], rec["ocr_text"], rec["status"] = 0, "", f"OCR_ERR:{exc}"
                 else:
                     rec["ocr_chars"], rec["ocr_text"], rec["status"] = 0, "", f"DL_ERR:{it.get('dl_err') or 'NO_OCR_BIN'}"
-                ym = str(rec.get("pub_dt") or "unknown")[:7]
-                with (OCR_ROOT / f"{ym}.jsonl").open("a", encoding="utf-8") as of:
-                    of.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                cache[rec["url"]] = rec
+                # Only persist OK or permanent TINY_FILE/HTTP_404 to avoid poisoning retryable transient errors
+                if rec["status"] == "OK" or "TINY_FILE" in rec["status"] or "HTTP_404" in rec["status"]:
+                    ym = str(rec.get("pub_dt") or "unknown")[:7]
+                    with (OCR_ROOT / f"{ym}.jsonl").open("a", encoding="utf-8") as of:
+                        of.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                    cache[rec["url"]] = rec
         finally:
             if proc is not None:
                 try:

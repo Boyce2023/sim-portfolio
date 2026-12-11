@@ -324,7 +324,7 @@ def _hyst_state(raw: np.ndarray, k_on: int = 3, k_off: int = 3) -> np.ndarray:
 def _fetch_tencent_index_klines(sym: str, n_days: int = 320) -> pd.DataFrame:
     url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={sym},day,,,{n_days},qfq"
     try:
-        resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
+        resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"}, timeout=10)
         resp.raise_for_status()
         obj = resp.json().get("data", {}).get(sym, {})
         rows = obj.get("day") or obj.get("qfqday") or []
@@ -355,51 +355,54 @@ def fetch_em_reports_incremental(cutoff: str, feed_status: dict) -> pd.DataFrame
         start_fetch = (datetime.strptime(mx_d, "%Y-%m-%d") - timedelta(days=1)).strftime("%Y-%m-%d")
 
     new_recs, errors = [], []
-    hdrs = {"User-Agent": "Mozilla/5.0"}
-    for qt in (0, 1):
-        try:
-            page, hits = 1, None
-            while True:
-                params = {
-                    "industryCode": "*", "pageSize": 100, "industry": "*", "rating": "",
-                    "ratingChange": "", "beginTime": start_fetch, "endTime": cutoff,
-                    "pageNo": page, "fields": "", "qType": qt, "orgCode": "", "code": "*", "rcode": "",
-                }
-                resp = requests.get(EM_REPORT_API, params=params, headers=hdrs, timeout=12)
-                resp.raise_for_status()
-                js = resp.json()
-                if hits is None:
-                    hits = int(js.get("hits") or 0)
-                rows = js.get("data") or []
-                for r in rows:
-                    ic = str(r.get("infoCode") or "").strip()
-                    if not ic:
-                        continue
-                    pdt = str(r.get("publishDate") or "").strip()
-                    rc = str(r.get("stockCode") or "").strip()
-                    c6 = rc.zfill(6) if (rc and rc.isdigit() and len(rc) <= 6) else rc
-                    ttl = str(r.get("title") or "").strip()
-                    rc_code = "" if r.get("ratingChange") is None else str(r.get("ratingChange")).strip()
-                    new_recs.append({
-                        "publish_date": pdt[:10], "publish_datetime": pdt, "code": c6, "title": ttl,
-                        "org_name": str(r.get("orgSName") or "").strip() or str(r.get("orgName") or "").strip(),
-                        "org_full_name": str(r.get("orgName") or "").strip(),
-                        "is_first_coverage": bool((rc_code == "2") or first_cov_re.search(ttl)),
-                        "industry_name": str(r.get("indvInduName") or "").strip() or str(r.get("industryName") or "").strip(),
-                        "info_code": ic, "qtype": qt,
-                    })
-                if page * 100 >= (hits or 0) or not rows or page >= 30:
-                    break
-                page += 1
-                time.sleep(0.15)
-        except Exception as exc:
-            errors.append(f"qt{qt}:{type(exc).__name__}")
+    sys.path.insert(0, str(SIM / "scripts"))
+    from crawler_guard_lib import atomic_write_parquet
+    from crawler_http_client import GuardedHttpSession
+    with GuardedHttpSession(domain="reportapi.eastmoney.com", timeout=(6.0, 15.0), default_headers={"Referer": "https://data.eastmoney.com/"}) as sess:
+        for qt in (0, 1):
+            try:
+                page, hits = 1, None
+                while True:
+                    params = {
+                        "industryCode": "*", "pageSize": 100, "industry": "*", "rating": "",
+                        "ratingChange": "", "beginTime": start_fetch, "endTime": cutoff,
+                        "pageNo": page, "fields": "", "qType": qt, "orgCode": "", "code": "*", "rcode": "",
+                    }
+                    resp = sess.get(EM_REPORT_API, params=params, expect_json=True)
+                    resp.raise_for_status()
+                    js = resp.json()
+                    if hits is None:
+                        hits = int(js.get("hits") or 0)
+                    rows = js.get("data") or []
+                    for r in rows:
+                        ic = str(r.get("infoCode") or "").strip()
+                        if not ic:
+                            continue
+                        pdt = str(r.get("publishDate") or "").strip()
+                        rc = str(r.get("stockCode") or "").strip()
+                        c6 = rc.zfill(6) if (rc and rc.isdigit() and len(rc) <= 6) else rc
+                        ttl = str(r.get("title") or "").strip()
+                        rc_code = "" if r.get("ratingChange") is None else str(r.get("ratingChange")).strip()
+                        new_recs.append({
+                            "publish_date": pdt[:10], "publish_datetime": pdt, "code": c6, "title": ttl,
+                            "org_name": str(r.get("orgSName") or "").strip() or str(r.get("orgName") or "").strip(),
+                            "org_full_name": str(r.get("orgName") or "").strip(),
+                            "is_first_coverage": bool((rc_code == "2") or first_cov_re.search(ttl)),
+                            "industry_name": str(r.get("indvInduName") or "").strip() or str(r.get("industryName") or "").strip(),
+                            "info_code": ic, "qtype": qt,
+                        })
+                    if page * 100 >= (hits or 0) or not rows or page >= 30:
+                        break
+                    page += 1
+                    time.sleep(0.25)
+            except Exception as exc:
+                errors.append(f"qt{qt}:{type(exc).__name__}")
 
     if new_recs:
         df_new = pd.DataFrame(new_recs)
         delta_df = pd.concat([delta_df, df_new], ignore_index=True).drop_duplicates("info_code", keep="last")
         delta_df = delta_df.sort_values(["publish_date", "info_code"]).reset_index(drop=True)
-        delta_df.to_parquet(EM_DELTA_PARQ, index=False, compression="zstd")
+        atomic_write_parquet(delta_df, EM_DELTA_PARQ, compression="zstd")
     mx_out = str(delta_df["publish_date"].max()) if not delta_df.empty else "2026-11-27"
     feed_status["em_reports"] = {
         "status": ("WARN_PARTIAL" if errors else "OK_LIVE"), "max_date": mx_out,
@@ -409,59 +412,52 @@ def fetch_em_reports_incremental(cutoff: str, feed_status: dict) -> pd.DataFrame
 
 
 def _sina_fetch_range(lo_id: int, hi_id: int) -> list[tuple[str, int, str, str, str]]:
-    sess = requests.Session()
-    sess.trust_env = False
-    hdrs = {"User-Agent": "Mozilla/5.0", "Referer": "https://finance.sina.com.cn/"}
+    sys.path.insert(0, str(SIM / "scripts"))
+    from crawler_http_client import GuardedHttpSession
     cur = hi_id + 1
     recs: list[tuple[str, int, str, str, str]] = []
     empty = 0
     tag_rx = re.compile(r"<[^>]+>")
     ttl_rx = re.compile(r"【(.*?)】(.*)")
-    while cur > lo_id:
-        items = None
-        for _ in range(3):
+    with GuardedHttpSession(domain="zhibo.sina.com.cn", timeout=(6.0, 12.0), default_headers={"Referer": "https://finance.sina.com.cn/"}) as sess:
+        while cur > lo_id:
+            items = None
             try:
-                resp = sess.get(
-                    SINA_724_API,
-                    params={"zhibo_id": 152, "id": cur, "type": 1, "page_size": 100},
-                    headers=hdrs,
-                    timeout=10,
-                )
+                resp = sess.get(SINA_724_API, params={"zhibo_id": 152, "id": cur, "type": 1, "page_size": 100}, expect_json=True)
                 if resp.status_code == 200:
                     items = resp.json().get("result", {}).get("data", {}).get("feed", {}).get("list", [])
-                    break
             except Exception:
-                time.sleep(0.25)
-        if not items:
-            empty += 1
-            if empty >= 3:
-                cur -= 200
-                empty = 0
-                continue
-            time.sleep(0.15)
-            continue
-        empty = 0
-        ids = []
-        for it in items:
-            try:
-                iid = int(it["id"])
-            except Exception:
-                continue
-            ids.append(iid)
-            if lo_id <= iid <= hi_id:
-                pdt = str(it.get("create_time") or "")[:19]
-                if not pdt:
+                items = None
+            if not items:
+                empty += 1
+                if empty >= 3:
+                    cur -= 200
+                    empty = 0
                     continue
-                txt = tag_rx.sub("", it.get("rich_text") or it.get("text") or "").strip()
-                m = ttl_rx.match(txt)
-                ttl = m.group(1).strip() if m else txt[:40]
-                cnt = m.group(2).strip() if m else txt
-                recs.append((str(iid), iid, pdt, ttl, cnt))
-        if not ids:
-            break
-        mn = min(ids)
-        cur = (cur - 100) if mn >= cur else mn
-        time.sleep(0.04)
+                time.sleep(0.25)
+                continue
+            empty = 0
+            ids = []
+            for it in items:
+                try:
+                    iid = int(it["id"])
+                except Exception:
+                    continue
+                ids.append(iid)
+                if lo_id <= iid <= hi_id:
+                    pdt = str(it.get("create_time") or "")[:19]
+                    if not pdt:
+                        continue
+                    txt = tag_rx.sub("", it.get("rich_text") or it.get("text") or "").strip()
+                    m = ttl_rx.match(txt)
+                    ttl = m.group(1).strip() if m else txt[:40]
+                    cnt = m.group(2).strip() if m else txt
+                    recs.append((str(iid), iid, pdt, ttl, cnt))
+            if not ids:
+                break
+            mn = min(ids)
+            cur = (cur - 100) if mn >= cur else mn
+            time.sleep(0.22)
     return recs
 
 
@@ -481,28 +477,25 @@ def fetch_flash_news_incremental(cutoff: str) -> tuple[pd.DataFrame, str]:
     stop_id = int(delta_df["id_num"].max()) if not delta_df.empty else FLASH_ANCHOR_ID
     err_tag = ""
     try:
-        sess = requests.Session()
-        sess.trust_env = False
-        r0 = sess.get(
-            SINA_724_API,
-            params={"zhibo_id": 152, "page": 1, "page_size": 100, "type": 0},
-            headers={"User-Agent": "Mozilla/5.0", "Referer": "https://finance.sina.com.cn/"},
-            timeout=10,
-        )
-        r0.raise_for_status()
-        lst0 = r0.json().get("result", {}).get("data", {}).get("feed", {}).get("list", [])
+        sys.path.insert(0, str(SIM / "scripts"))
+        from crawler_guard_lib import atomic_write_parquet
+        from crawler_http_client import GuardedHttpSession
+        with GuardedHttpSession(domain="zhibo.sina.com.cn", timeout=(6.0, 12.0), default_headers={"Referer": "https://finance.sina.com.cn/"}) as sess:
+            r0 = sess.get(SINA_724_API, params={"zhibo_id": 152, "page": 1, "page_size": 100, "type": 0}, expect_json=True)
+            r0.raise_for_status()
+            lst0 = r0.json().get("result", {}).get("data", {}).get("feed", {}).get("list", [])
         if lst0:
             head_id = max(int(x["id"]) for x in lst0 if x.get("id"))
             if head_id > stop_id:
                 span = head_id - stop_id
                 if span > 4000:
-                    n_sh = 6
+                    n_sh = 2
                     step = span // n_sh + 1
                     bounds = [
                         (max(stop_id + 1, stop_id + 1 + i * step - 80), min(head_id, stop_id + (i + 1) * step + 80))
                         for i in range(n_sh)
                     ]
-                    with ThreadPoolExecutor(max_workers=6) as ex:
+                    with ThreadPoolExecutor(max_workers=2) as ex:
                         parts = list(ex.map(lambda b: _sina_fetch_range(b[0], b[1]), bounds))
                     new_recs = [r for p in parts for r in p]
                 else:
@@ -513,9 +506,7 @@ def fetch_flash_news_incremental(cutoff: str) -> tuple[pd.DataFrame, str]:
                     if not df_new.empty:
                         delta_df = pd.concat([delta_df, df_new], ignore_index=True).drop_duplicates("news_id", keep="last")
                         delta_df = delta_df.sort_values(["pub_datetime_cst", "id_num"]).reset_index(drop=True)
-                        tmp_p = FLASH_DELTA_PARQ.with_suffix(".parquet.tmp")
-                        delta_df.to_parquet(tmp_p, index=False, compression="zstd")
-                        os.replace(tmp_p, FLASH_DELTA_PARQ)
+                        atomic_write_parquet(delta_df, FLASH_DELTA_PARQ, compression="zstd")
     except Exception as exc:
         err_tag = f"WARN_FETCH_{type(exc).__name__}"
 
@@ -1919,7 +1910,7 @@ def _fetch_live_info_qt(tickers: list[str]) -> dict[str, dict]:
     for i in range(0, len(syms), 400):
         chunk = syms[i : i + 400]
         try:
-            r = requests.get(f"https://qt.gtimg.cn/q={','.join(chunk)}", headers={"User-Agent": "Mozilla/5.0"}, timeout=8)
+            r = requests.get(f"https://qt.gtimg.cn/q={','.join(chunk)}", headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"}, timeout=8)
             for ln in r.text.splitlines():
                 if "=" in ln and "~" in ln:
                     parts = ln.split("~")

@@ -109,46 +109,53 @@ def _fetch_today_posts(lookback_hours: int = 30, stop_on_seen: bool = False) -> 
     import zsxq_md_exporter as ze  # type: ignore
     import zsxq_slow_backfill_md as zb  # type: ignore
     from headless_profile_lib import profile_ready, zsxq_fetch_headless  # type: ignore
+    from crawler_guard_lib import SoftFuseTracker, guard_check, record_requests, record_success, trip_circuit  # type: ignore
 
     now_cst = datetime.now(TZ_CST)
     cutoff_str = (now_cst - timedelta(hours=lookback_hours)).strftime("%Y-%m-%d %H:%M")
     existing_today = _load_existing_hashes(now_cst.strftime("%Y-%m-%d")) if stop_on_seen else set()
-    max_steps = 25 if stop_on_seen else 180
+    max_steps = 25 if stop_on_seen else 120
 
     # Primary backend: dedicated headless Playwright profile (zero Chrome Allow popup)
     if profile_ready():
         all_rows, reached, c1059, hstat = zsxq_fetch_headless(
             zb.GROUP_URL, cutoff_str, existing_today, stop_on_seen, zb._parse_topic, max_steps=max_steps,
         )
-        if hstat == "OK_HEADLESS":
+        # Never bypass tripped circuit breaker / rate-limit / auth-expired by falling back to Chrome CDP!
+        if hstat != "OK_HEADLESS":
             days = ze.upsert_posts_to_daily_md(all_rows) if all_rows else {}
-            img_mf = MEDIA_DIR / "image_manifest.jsonl"
-            seen_imgs: set[str] = set()
-            if img_mf.exists():
-                for ln in img_mf.read_text(encoding="utf-8", errors="replace").splitlines():
-                    if ln.strip():
-                        try:
-                            seen_imgs.add(json.loads(ln).get("topic_hash", ""))
-                        except Exception:
-                            pass
-            img_new = 0
-            with img_mf.open("a", encoding="utf-8") as f:
-                for rec in all_rows:
-                    if rec.get("images") and rec["topic_hash"] not in seen_imgs:
-                        seen_imgs.add(rec["topic_hash"])
-                        f.write(json.dumps({
-                            "topic_hash": rec["topic_hash"], "topic_id": rec.get("topic_id"),
-                            "date": rec["parsed_time"][:10], "parsed_time": rec["parsed_time"],
-                            "author": rec["author"], "text_head": rec["text"][:160], "images": rec["images"],
-                        }, ensure_ascii=False) + "\n")
-                        img_new += 1
-            ocr_rc = 0
-            if img_new > 0:
-                ym = now_cst.strftime("%Y-%m")
-                ocr_rc = subprocess.run([PY, str(V3_DIR / "zsxq_media_tools/step1_dl_and_ocr.py"), ym], cwd=str(ROOT), capture_output=True, timeout=600).returncode
-            return {"ok": True, "status": "OK_HEADLESS", "pulled": len(all_rows), "reached_cutoff": reached, "img_new": img_new, "ocr_rc": ocr_rc, "days": days}
+            return {"ok": False, "status": f"GUARD_STOP:{hstat}", "pulled": len(all_rows), "c1059": c1059, "days": days}
+        days = ze.upsert_posts_to_daily_md(all_rows) if all_rows else {}
+        img_mf = MEDIA_DIR / "image_manifest.jsonl"
+        seen_imgs: set[str] = set()
+        if img_mf.exists():
+            for ln in img_mf.read_text(encoding="utf-8", errors="replace").splitlines():
+                if ln.strip():
+                    try:
+                        seen_imgs.add(json.loads(ln).get("topic_hash", ""))
+                    except Exception:
+                        continue
+        img_new = 0
+        with img_mf.open("a", encoding="utf-8") as f:
+            for rec in all_rows:
+                if rec.get("images") and rec["topic_hash"] not in seen_imgs:
+                    seen_imgs.add(rec["topic_hash"])
+                    f.write(json.dumps({
+                        "topic_hash": rec["topic_hash"], "topic_id": rec.get("topic_id"),
+                        "date": rec["parsed_time"][:10], "parsed_time": rec["parsed_time"],
+                        "author": rec["author"], "text_head": rec["text"][:160], "images": rec["images"],
+                    }, ensure_ascii=False) + "\n")
+                    img_new += 1
+        ocr_rc = 0
+        if img_new > 0:
+            ym = now_cst.strftime("%Y-%m")
+            ocr_rc = subprocess.run([PY, str(V3_DIR / "zsxq_media_tools/step1_dl_and_ocr.py"), ym], cwd=str(ROOT), capture_output=True, timeout=600).returncode
+        return {"ok": True, "status": "OK_HEADLESS", "pulled": len(all_rows), "reached_cutoff": reached, "img_new": img_new, "ocr_rc": ocr_rc, "days": days}
 
-    # Fallback: daily Chrome CDP proxy if headless profile unavailable or expired
+    # Fallback ONLY when headless profile does not exist: still strictly guarded by crawler_guard_lib
+    ok_g, g_rsn, g_budget = guard_check("wx.zsxq.com", planned_reqs=max_steps)
+    if not ok_g:
+        return {"ok": False, "status": f"GUARD_SKIP:{g_rsn}", "saved_new": 0}
     try:
         h = json.loads(urllib.request.urlopen("http://127.0.0.1:3456/health", timeout=3).read().decode())
         if not h.get("connected"):
@@ -159,14 +166,22 @@ def _fetch_today_posts(lookback_hours: int = 30, stop_on_seen: bool = False) -> 
     tid = zb._open_light_tab()
     if not tid:
         return {"ok": False, "status": "CDP_OPEN_FAIL", "reason": "missing_target_id", "saved_new": 0}
-    all_rows, seen_th, no_new, reached, c1059 = [], set(), 0, False, 0
-    max_steps = 25 if stop_on_seen else 180
+    all_rows, seen_th, no_new, reached, steps_done, clean_ok = [], set(), 0, False, 0, False
+    fuse = SoftFuseTracker(max_consecutive=2, max_total=5)
     try:
-        time.sleep(1.2)
-        for _ in range(max_steps):
+        time.sleep(1.5)
+        for _ in range(min(max_steps, g_budget)):
+            steps_done += 1
             got, batch_new, batch_times = 0, 0, []
             for item in zb._drain_queue(tid):
-                if not isinstance(item, dict) or int(item.get("status") or 0) != 200:
+                if not isinstance(item, dict):
+                    continue
+                st_code = int(item.get("status") or 0)
+                if st_code in (401, 403, 429):
+                    ec = "AUTH_EXPIRED" if st_code == 401 else "RATE_LIMIT_BLOCK"
+                    trip_circuit("wx.zsxq.com", ec, f"cdp_http_{st_code}")
+                    return {"ok": False, "status": f"{ec}:HTTP_{st_code}", "pulled": len(all_rows)}
+                if st_code != 200:
                     continue
                 raw_b = item.get("body")
                 try:
@@ -177,11 +192,11 @@ def _fetch_today_posts(lookback_hours: int = 30, stop_on_seen: bool = False) -> 
                     continue
                 if not payload.get("succeeded"):
                     if payload.get("code") == 1059:
-                        c1059 += 1
-                        time.sleep(2.5)
-                        if c1059 >= 6:
+                        if fuse.hit("cdp_1059"):
                             break
+                        time.sleep(random.uniform(2.5, 4.2))
                     continue
+                fuse.ok()
                 for tp in (payload.get("resp_data") or {}).get("topics") or []:
                     rec = zb._parse_topic(tp)
                     if not rec or rec["topic_hash"] in seen_th:
@@ -193,8 +208,11 @@ def _fetch_today_posts(lookback_hours: int = 30, stop_on_seen: bool = False) -> 
                         batch_times.append(rec["parsed_time"])
                         if rec["topic_hash"] not in existing_today:
                             batch_new += 1
-            if (len(batch_times) >= 5 and max(batch_times) < cutoff_str) or c1059 >= 6:
-                reached = c1059 < 6
+            if fuse.tripped:
+                trip_circuit("wx.zsxq.com", "RATE_LIMIT_BLOCK", f"cdp_1059_c={fuse.consecutive}_t={fuse.total}", manual_unlock=False, cooldown_hours=2)
+                break
+            if len(batch_times) >= 5 and max(batch_times) < cutoff_str:
+                reached = True
                 break
             if stop_on_seen and len(batch_times) >= 5 and batch_new == 0:
                 reached = True
@@ -202,10 +220,15 @@ def _fetch_today_posts(lookback_hours: int = 30, stop_on_seen: bool = False) -> 
             no_new = 0 if got > 0 else (no_new + 1)
             if no_new >= 6:
                 break
-            zb._human_scroll_step(tid, nudge_bottom=(no_new >= 3), fast_mode=True, turbo_mode=True)
-            time.sleep(random.uniform(0.3, 0.55))
+            zb._human_scroll_step(tid, nudge_bottom=(no_new >= 3), fast_mode=False, turbo_mode=False)
+            time.sleep(random.uniform(0.85, 1.45))
+        clean_ok = not fuse.tripped
     finally:
         zb._close_tab(tid)
+        if steps_done > 0:
+            record_requests("wx.zsxq.com", steps_done)
+        if clean_ok:
+            record_success("wx.zsxq.com")
 
     days = ze.upsert_posts_to_daily_md(all_rows) if all_rows else {}
     img_mf = MEDIA_DIR / "image_manifest.jsonl"

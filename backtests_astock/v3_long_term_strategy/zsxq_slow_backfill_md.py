@@ -17,6 +17,9 @@ import urllib.parse
 import urllib.request
 from zoneinfo import ZoneInfo
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+from crawler_guard_lib import guard_check, trip_circuit
 from zsxq_md_exporter import CACHE_DIR, DAILY_MD_DIR, upsert_posts_to_daily_md
 
 TZ_CST = ZoneInfo("Asia/Shanghai")
@@ -148,6 +151,9 @@ def _eval_js(tid: str, js: str, timeout: float = 15.0):
 
 
 def _open_light_tab() -> str | None:
+    _ok_g, _rsn_g, _ = guard_check("wx.zsxq.com", planned_reqs=10)
+    if not _ok_g:
+        return None
     opened = _http_json("/new?" + urllib.parse.urlencode({"url": "about:blank"}), timeout=12.0)
     tid = opened.get("targetId") or opened.get("id") if isinstance(opened, dict) else None
     if not tid:
@@ -828,7 +834,7 @@ def run_segmented_backfill(
                         break
 
                 # Adaptive pacing before next scroll
-                turbo_mode = (min_sleep <= 0.4)
+                turbo_mode = False  # P0 crawler policy: disable turbo scroll
                 fast_mode = (min_sleep <= 1.5)
                 if no_new_attempts == 0:
                     if pages_done >= next_rest_at:

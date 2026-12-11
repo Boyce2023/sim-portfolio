@@ -1,0 +1,62 @@
+{
+  "domains": {
+    "www.tgb.cn": {
+      "state": "OPEN",
+      "error_class": "RATE_LIMIT_BLOCK",
+      "reason": "2026-12-10 21:25 userAccessBlockError after morning backfill + evening burst (locked until Buwen confirms normal access)",
+      "tripped_at": "2026-12-11T00:36:40",
+      "blocked_until": "2026-12-11T12:36:40",
+      "manual_unlock_required": true
+    },
+    "gamma-api.polymarket.com": {
+      "last_req_epoch": 1796947093.5828412,
+      "consecutive_failures": 0,
+      "adaptive_delay_mult": 1.0,
+      "daily_date": "2026-12-11",
+      "daily_count": 240,
+      "last_req_at": "2026-12-10T23:58:13+00:00"
+    },
+    "clob.polymarket.com": {
+      "last_req_epoch": 1796947100.7369611,
+      "consecutive_failures": 0,
+      "adaptive_delay_mult": 1.0,
+      "daily_date": "2026-12-11",
+      "daily_count": 147,
+      "last_req_at": "2026-12-10T23:58:20+00:00"
+    },
+    "hq.sinajs.cn": {
+      "consecutive_failures": 0,
+      "adaptive_delay_mult": 1.0
+    },
+    "datacenter-web.eastmoney.com": {
+      "consecutive_failures": 0,
+      "adaptive_delay_mult": 1.0
+    },
+    "guba.eastmoney.com": {
+      "consecutive_failures": 0,
+      "adaptive_delay_mult": 1.0
+    },
+    "data.10jqka.com.cn": {
+      "consecutive_failures": 0,
+      "adaptive_delay_mult": 1.0
+    },
+    "www.cninfo.com.cn": {
+      "consecutive_failures": 0,
+      "adaptive_delay_mult": 1.0
+    },
+    "query1.finance.yahoo.com": {
+      "last_req_epoch": 1796945628.3688362,
+      "state": "OPEN",
+      "error_class": "RATE_LIMIT_BLOCK",
+      "reason": "HTTP_429:query1.finance.yahoo.com",
+      "tripped_at": "2026-12-10T23:33:48+00:00",
+      "blocked_until": "2026-12-11T01:33:48+00:00",
+      "manual_unlock_required": false,
+      "consecutive_failures": 3,
+      "adaptive_delay_mult": 3.375,
+      "daily_date": "2026-12-11",
+      "daily_count": 3,
+      "last_req_at": "2026-12-10T23:33:48+00:00"
+    }
+  }
+}

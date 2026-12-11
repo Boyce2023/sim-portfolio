@@ -1,26 +1,29 @@
 {
   "schema_version": "2.1",
-  "generated_at": "2026-12-08T13:29:34+08:00",
+  "generated_at": "2026-12-11T03:45:00+08:00",
   "owner": "research (shared read by pick & us)",
-  "total_tickers": 79,
+  "total_tickers": 87,
   "summary_stats": {
     "f9_tier_counts": {
+      "T3": 46,
+      "T2": 20,
       "T1": 3,
-      "T2": 24,
-      "T3": 42,
-      "T4": 10
+      "T4": 18
     },
     "verdict_counts": {
-      "NO_BUY_VALUATION": 39,
-      "WATCH": 13,
+      "NO_BUY_VALUATION": 41,
+      "WATCH": 10,
       "BUY_CANDIDATE": 7,
-      "NO_BUY_BUSINESS_MODEL": 8,
-      "FALSIFIED": 7,
-      "HOLD_CORE": 5
+      "NO_BUY_BUSINESS_MODEL": 9,
+      "FALSIFIED": 8,
+      "NO_BUY_EXIT_40PCT_BREACHED": 1,
+      "HOLD_CORE": 3,
+      "HOLD_POST_1209_10Q_SCENARIO_A2_NO_CHASE": 1,
+      "FAIL_40_BEAR_GATE": 7
     },
-    "critic_pass_count": 50,
-    "model_file_count": 72,
-    "feishu_url_count": 72,
+    "critic_pass_count": 60,
+    "model_file_count": 80,
+    "feishu_url_count": 80,
     "field_fill_rates_pct": {
       "f9_tier": 100.0,
       "verdict": 100.0,
@@ -37,6 +40,26 @@
       "model_path": 91.1,
       "critic_verdict": 63.3,
       "updated_at": 100.0
+    },
+    "total_tickers": 87,
+    "pass_40_gate_count": 25,
+    "total": 87,
+    "by_tier": {
+      "T3": 46,
+      "T2": 20,
+      "T1": 3,
+      "T4": 18
+    },
+    "by_verdict": {
+      "NO_BUY_VALUATION": 41,
+      "WATCH": 10,
+      "BUY_CANDIDATE": 7,
+      "NO_BUY_BUSINESS_MODEL": 9,
+      "FALSIFIED": 8,
+      "NO_BUY_EXIT_40PCT_BREACHED": 1,
+      "HOLD_CORE": 3,
+      "HOLD_POST_1209_10Q_SCENARIO_A2_NO_CHASE": 1,
+      "FAIL_40_BEAR_GATE": 7
     }
   },
   "lessons_for_pick_model": {
@@ -1436,38 +1459,48 @@
     },
     "INTC": {
       "ticker": "INTC",
-      "company_name": "Intel",
+      "company_name": "Intel Corporation",
       "sector": "CPU",
       "f9_tier": "T4",
       "verdict": "FALSIFIED",
       "status": "FALSIFIED",
       "g_tier": "G3",
-      "g_pct": 25.0,
-      "g_basis": "自建驱动树周期修复增速",
+      "g_pct": 13.6,
+      "g_basis": "Base Clean Operating EPS $1.07 (FY26E) -> $0.69 (FY27E trough) -> $1.38 (FY28E) -> $2.45 (FY30E); $57.55 prices +$117.2B implied Foundry value vs TSMC 14.6x Fwd PE",
       "currency": "USD",
-      "ref_price": 59.66,
-      "bear_40_floor_px": 26.11,
-      "bear_downside_pct": -56.24,
+      "ref_price": 57.55,
+      "bear_40_floor_px": 19.06,
+      "bear_downside_pct": -66.89,
       "pass_40_gate": false,
-      "supply_bottleneck_summary": "先进制程研发与晶圆厂维持CapEx每年超$23.0B难以压降，代工巨亏致真实扣SBC现金流持续深负。",
+      "supply_bottleneck_summary": "Market implies +$117.2B Foundry value while 9M26 true non-Altera external Foundry revenue is only $432M (50.8% of $878M was deconsolidated Altera) and Foundry loses -$8.08B FY26E / -$6.46B FY27E. Nov 18 Microsoft win is EMIB packaging + Xeon only (zero 18A/14A front-end wafers; 14A 0.9 PDK verdict mid-2027); 4Q26 NG GM shocked -610 bps to 38.0%.",
       "business_model_flags": [
-        "NEGATIVE_FCF",
-        "FOUNDRY_BLEED",
-        "MINORITY_CASH_LEAK"
+        "FOUNDRY_IMPLIED_117B_BUBBLE",
+        "SCIP_BROOKFIELD_CASH_LEAK",
+        "DOC_240M_WARRANT_POISON_PILL",
+        "NEGATIVE_2027_OWNER_FCF_KNOTHOLE"
       ],
       "accounting_traps": [
-        "CY27E真实扣SBC自由现金流仍为负$5.43B，熊市28E恶化至负$7.05B",
-        "卖方将Brookfield等合资伙伴注资计入现金缓冲，掩盖真实股东现金流失血"
+        "Paid $14.2B cash (Apr 2026) to exit Apollo Fab 34; 49% Brookfield Arizona SCIP ($14.37B NCI) extracted +$556M NI ($322M dist) in 9M26 under minimum-volume penalties -> True Owner FCF -$2.17B FY26E / -$4.43B FY27E knothole",
+        "240.5M $20 US DOC foundry warrants trigger if Intel ownership drops <51%, blocking foundry spin-off",
+        "GS model contains 361 Excel errors (209 #DIV/0!, 152 #REF!), triple-counted NCI ($10.85B), and $18.38B (2x) internal 2030E FCF split ($36.88B INTC vs $18.50B worksheet)"
       ],
       "falsification_triggers": [
-        "Intel Foundry营业亏损连续两季无法收窄至$1.0B以内",
-        "不计入政府补贴与合资注资的真实扣SBC自由现金流无法转正"
+        "Bear falsified if 14A 0.9 PDK secures >=$10B external front-end wafer commitments by mid-2027, NG GM recovers >=42%, and Foundry breaks even by FY28E",
+        "Bull broken if 14A external verdict fails in mid-2027, FY27E Owner FCF deficit exceeds -$6B, or CCG/DCAI lose further server share"
       ],
-      "feishu_url": "https://my.feishu.cn/wiki/G2zlwsrsZi0lvNkiutdc7HVJnOd",
-      "model_path": "semi-hw-research/CPU/INTC/INTC_model_claude.xlsx",
-      "critic_verdict": null,
-      "sector_dir": "semi-hw-research",
-      "updated_at": "2026-11-24"
+      "feishu_url": "https://feishu.cn/wiki/JhiGwTQLsiUF4ckObDUcm4FAned",
+      "model_path": "/Users/huaichuaibeimeng/Desktop/Semi Research/CPU/INTC/INTC_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "research/equity/intc_20261210",
+      "updated_at": "2026-12-11T00:24:00+08:00",
+      "market_trading_variables_and_event_risks": [
+        "Extreme 3Q26 13F crowding (21 PMs $7.33B avg $120.23) vs CEO Lip-Bu Tan $44.7M personal buys & Nov 2026 San Jose $95 offering class action (Jan 12, 2027 lead-plaintiff deadline)",
+        "PIT 2-yr large-cap semi (>=$50B) turnaround beat-SPY win rate 40.0% (-17.7% median alpha); INTC own history 0.0% (-56.9% alpha); Core Bear SOTP $19.06 (-66.9%, $18.53 w/ DOC warrants)"
+      ],
+      "feishu_legacy_url": "https://my.feishu.cn/wiki/G2zlwsrsZi0lvNkiutdc7HVJnOd",
+      "us_t19_verdict": "NO_BUY",
+      "us_t19_note": "未持仓，不买；代工部仅 $432M 真外部收入却隐含 +$117.2B 估值，14A 客户判决推至 2027 年中",
+      "us_t19_date": "2026-12-11"
     },
     "INTU": {
       "ticker": "INTU",
@@ -1894,38 +1927,49 @@
     },
     "MRVL": {
       "ticker": "MRVL",
-      "company_name": "Marvell Technology",
+      "company_name": "Marvell Technology, Inc.",
       "sector": "GPU",
-      "f9_tier": "T3",
-      "verdict": "NO_BUY_VALUATION",
-      "status": "REJECT_VALUATION",
-      "g_tier": "G2",
-      "g_pct": 88.4,
-      "g_basis": "低基数与WC扰动下3年FCF ex SBC CAGR",
+      "f9_tier": "T4",
+      "verdict": "FALSIFIED",
+      "status": "FALSIFIED",
+      "g_tier": "G1/G2",
+      "g_pct": 23.8,
+      "g_basis": "Standalone FY28E Clean EPS $7.32 (21.0x PE / 0.88x PEG) & Lumentum PF Clean EPS $6.62 (23.2x PE / 0.97x PEG, 1,400M sh); recent +$4B FY28 raise is 100% Optics/Switching and 0% Custom Silicon",
       "currency": "USD",
-      "ref_price": 144.74,
-      "bear_40_floor_px": 52.95,
-      "bear_downside_pct": -63.42,
+      "ref_price": 153.88,
+      "bear_40_floor_px": 73.13,
+      "bear_downside_pct": -52.48,
       "pass_40_gate": false,
-      "supply_bottleneck_summary": "800G及1.6T光互联DSP与AWS定制芯片受制于高估值和单客户议价，现价隐含远高于合理稳态现金流门槛。",
+      "supply_bottleneck_summary": "1.6T/3.2T PAM4 DSP, InP EML/CW lasers and Teralynx ESUN are genuine bottlenecks driving 100% of the +$4B FY28 raise, but Trainium3 main compute die is 0% MRVL (Alchip/Annapurna), FY29 >$12B ASIC bets on Maia 300 (N2P+Intel EMIB) & Google $120B (6.60% warrant contra-rev pulling ASIC net GM to 41.1%-46.5%), and Lumentum 4.5x merger triggers direct Systems ($508.4M/qtr) channel conflict vs InnoLight/Eoptolink/Coherent.",
       "business_model_flags": [
-        "CUSTOMER_CONCENTRATION_RISK",
-        "HIGH_SBC_DILUTION",
-        "LOW_BASE_PEG_TRAP"
+        "LUMENTUM_CHANNEL_CONFLICT",
+        "TRAINIUM3_ZERO_COMPUTE_SHARE",
+        "NEGATIVE_FY27_28E_OWNER_UFCF",
+        "SAMR_3_2B_BREAKUP_FEE_RISK"
       ],
       "accounting_traps": [
-        "88.4%三年现金流复合增速源于极低起点与2028E营运资金压水效应，0.38x表面PEG属低基数陷阱",
-        "含Nvidia优先股后完全摊薄股本达899.77M，30x成熟倍数要求28E真现金流达$43.75亿"
+        "$12,091.2M unconditional wafer/OSAT commitments (+4.5x in 9M) + $742.5M prepayments push Standalone incl-SBC Owner UFCF negative (-$0.17B FY27E / -$0.15B FY28E) vs GS $4.38B fantasy",
+        "9M27 SBC surged +86.1% to $833.2M; RSU withholding taxes ($588.2M) consumed 98% of $600M buybacks",
+        "Lumentum 4.500x stock deal adds +421.1M shares (~33% dilution) & ~$4.82B-$4.96B/yr amort (9M27 PF GAAP EPS -$6.39); $3.2B breakup fee = 81.6% of $3.92B cash",
+        "GS model MRVL_model_26Q3.xlsx has 5 major bugs (incl -$894.8M omitted FY28E R&D SBC, 94.3% fake 1Q27A GM, hardcoded 5% CapEx)"
       ],
       "falsification_triggers": [
-        "AWS下一代Trainium定制架构丢单或单芯片毛利率滑向45%下方",
-        "光互联DSP面临Broadcom与内部自研分流致数据中心增速跌破20%"
+        "Bear falsified if HSR/SAMR clear cleanly without $3.2B fee, InnoLight/Eoptolink hold DSP share, Maia 300 ramps on time, and Owner UFCF turns positive ahead of FY29E",
+        "Bull broken if SAMR blocks deal triggering $3.2B cash drain, module customers switch DSP to Broadcom, or Maia 300 slips into FY30"
       ],
-      "feishu_url": "https://my.feishu.cn/wiki/Q1p8wc7I2inqsTkA5Mncr46CnOc",
-      "model_path": "semi-hw-research/GPU/MRVL/MRVL_model_claude.xlsx",
+      "feishu_url": "https://feishu.cn/wiki/YtLcwhZGPiF6I6kA2djcwrUTnTh",
+      "model_path": "/Users/huaichuaibeimeng/Desktop/Semi Research/GPU/MRVL/MRVL_model_claude.xlsx",
       "critic_verdict": "PASS",
-      "sector_dir": "semi-hw-research",
-      "updated_at": "2026-11-27"
+      "sector_dir": "research/equity/mrvl_20261210",
+      "updated_at": "2026-12-11T00:24:00+08:00",
+      "market_trading_variables_and_event_risks": [
+        "2026-12-21 US HSR waiting period expiration + China SAMR review (43% shipments to mainland China; $3.2B breakup fee risk -> Bear B $73.13 / -52.5%, Bear A $80.85 / -47.5%)",
+        "$59.46M 2026 insider sales (0 buys), abrupt CFO departure & non-10b5-1 executive sales; Oriental Harbor exited 3Q26 before -53% drawdown"
+      ],
+      "feishu_legacy_url": "https://my.feishu.cn/wiki/Q1p8wc7I2inqsTkA5Mncr46CnOc",
+      "us_t19_verdict": "NO_BUY",
+      "us_t19_note": "未持仓，不买；双熊底 -47.5%/-52.5%，Lumentum 全股稀释 33% 加 $3.2B 分手费且 Trainium3 主芯片 0%",
+      "us_t19_date": "2026-12-11"
     },
     "MTZ": {
       "ticker": "MTZ",
@@ -2351,38 +2395,41 @@
     },
     "SNDK": {
       "ticker": "SNDK",
-      "company_name": "Sandisk Corporation",
+      "company_name": "Sandisk Corp",
       "sector": "Memory",
-      "f9_tier": "T2",
-      "verdict": "WATCH",
-      "status": "WATCH_PASS_OR_RISK",
-      "g_tier": "G2",
-      "g_pct": 8.8,
-      "g_basis": "CY26E至CY28E稀释EPS复合增速",
+      "f9_tier": "T4",
+      "verdict": "FAIL_40_BEAR_GATE",
+      "status": "REJECT_BEAR_GATE",
+      "g_tier": "G1/G2/G4",
+      "g_pct": -22.2,
+      "g_basis": "FY27E peak ($25.95 GAAP EPS) to FY30E cycle normalization ($8.82 GAAP EPS) 3Y CAGR -30.2% (2Y FY27E-FY29E -37.2%); peak FY27E P/E 3.4x expands to FY30E 10.0x / P/Owner FCF 14.8x; PEG N/M on negative multi-year earnings CAGR",
       "currency": "USD",
-      "ref_price": 87.71,
-      "bear_40_floor_px": 54.94,
-      "bear_downside_pct": -37.36,
-      "pass_40_gate": true,
-      "supply_bottleneck_summary": "企业级SSD占比过半且签有$94B总长协与$1.6B押金，拆股回调后按3.1x CY27E PE惊险通过四成门。",
+      "ref_price": 88.38,
+      "bear_40_floor_px": 32.92,
+      "bear_downside_pct": -62.75,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "Zero standalone wafer fabs; 50/50 Flash Ventures JV with Kioxia ($7,320M JV assets, $7,141M commitments, 50% fixed cost cliff <86% util -> COGS $0.052 to $0.060-$0.069/GB). 3D NAND needs 0 EUV layers & 6-9 mo shell conversion (2027 industry +25%-30% bit supply, 512Gb spot -20%+). SEC statutory RPO is $88.9B (NOT $94B) with only 17.9% ($15.9B) backing and 4 months zero new signings; trades +60.1% to +84.8% EV premium over same-fab Kioxia (285A.T). DOWNGRADED from Nov 24 shallow T2 WATCH -> T4 FAIL.",
       "business_model_flags": [
         "STRONG_CYCLICAL_TOP_TRAP",
         "FIXED_COST_JV_LEVERAGE",
-        "TAKE_OR_PAY_RENEGOTIATION_RISK"
+        "TAKE_OR_PAY_COLLATERAL_THIN",
+        "ZERO_EUV_OVERBUILD_RISK",
+        "SAME_FAB_KIOXIA_PREMIUM"
       ],
-      "accounting_traps": [
-        "Flash Ventures合资厂绑定50%固定成本，一旦稼动率跌至86%单位成本立刻跳涨压垮毛利",
-        "CY27E后NBM长协面临云客户违约或重议保底价条款风险"
-      ],
+      "accounting_traps": "1Q27A OCF includes $1.53B prepayments & $1.60B refundable customer deposits; -$755M RSU net-share-settlement tax buried in Financing CF (-23.1% Owner FCF haircut to $4,850M); $9.52B peak buybacks @ $198.86 avg already -55.6% underwater (-$5.29B) vs $137.24M Form 4 insider selling; GS model has 10 bugs incl. $907M double OpEx SBC deduction and missing FY30E.",
+      "market_trading_variables_and_event_risks": "Q2 FY27 earnings Feb 4-5 2027 (NBM signing freeze & Q3 seasonal ASP test); post-8-for-1 split retail gamma & 5.17% SI; S&P 500 flows; YMTC export/capacity headlines; +15% USD/JPY shock (-$386M-$667M/yr); NBM Blend-and-Extend renegotiation risk.",
       "falsification_triggers": [
-        "主要云客户触发长协违约或修改保底价致CY28E约65%产能保护失效",
-        "NAND综合均价跌破$0.16/GB或库存天数突破110天"
+        "Bear Confirm 1 (Feb 2027): NBM zero new signings continues, RPO <$82B, or Blend-and-Extend / deposit refund",
+        "Bear Confirm 2 (1H27): eSSD ASP <$0.270/GB or blended ASP <$0.220/GB",
+        "Bear Confirm 3 (May-Aug 2027): DIO >185d or Flash Ventures util <90% with >$30M/qtr idle charges",
+        "Bear Confirm 4 (FY27): True Owner FCF trails headline FCF >25% or USD/JPY <140",
+        "Bull Reversal (2 consecutive Qs Feb-Aug 2027): Blended ASP >=$0.300/GB, GAAP GM >=78%, RPO >=$100B (>20% backing), HBF commercial order & DIO <=135d"
       ],
-      "feishu_url": "https://my.feishu.cn/wiki/FPmowpY14iJHR4kU76AcaN5ln5g",
-      "model_path": "semi-hw-research/Memory/SNDK/SNDK_model_claude.xlsx",
-      "critic_verdict": null,
-      "sector_dir": "semi-hw-research",
-      "updated_at": "2026-11-24"
+      "feishu_url": "https://feishu.cn/wiki/CAWGwMRZvirPLjkeAyscVKxrnYb",
+      "model_path": "research/equity/sndk_20261211/SNDK_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "Memory/SNDK",
+      "updated_at": "2026-12-11T03:45:00+08:00"
     },
     "SNPS": {
       "ticker": "SNPS",
@@ -2915,6 +2962,352 @@
       "critic_verdict": "PASS",
       "sector_dir": "us-power-research",
       "updated_at": "2026-11-27"
+    },
+    "MSFT": {
+      "ticker": "MSFT",
+      "company_name": "Microsoft Corporation",
+      "sector": "Cloud & Hyperscalers",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "LIVE_HOLDING_ALERT",
+      "g_tier": "G1/G2",
+      "g_pct": 16.81,
+      "g_basis": "2Y Clean EPS CAGR (FY26A $17.28 -> FY28E $23.58) grounded in Q2 FY27 Azure 49%-50% CC guide & $677B commercial RPO, full SBC & $25B bond interest deducted; FY27E Clean PE 23.72x / Clean PEG 1.41x",
+      "currency": "USD",
+      "ref_price": 457.85,
+      "bear_40_floor_px": 274.44,
+      "bear_downside_pct": -40.06,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "1Q27 standalone Azure $33.17B includes $10.0B (30.2%) OpenAI related-party revenue (ex-OpenAI +22.7% to +35.8%); 1 MW liquid-cooled GB200 NVL72 costs ~$42M with 3.9%-11.4% pre-tax ROIC under Nvidia 74.82% GM tax & Maia 200/300 lag; Copilot stalled at ~6.7% paid penetration with 40%-60% enterprise discounts.",
+      "business_model_flags": [
+        "OPENAI_CONCENTRATION_30PCT",
+        "NEGATIVE_FY28E_OWNER_FCF",
+        "MAIA_SILICON_LAG",
+        "CLOUD_GM_COMPRESSION_TO_57PCT"
+      ],
+      "accounting_traps": [
+        "15->25 yr building useful-life shift moved Q1 leases from FinLease (-43%) to OpLease (+360%), parking $364.6B uncommenced DC leases off-BS",
+        "Notes-only Net Cash +$29.0B flips to -$41.95B True Net Debt incl $70.97B Finance Leases + $25B Oct 29 notes (<24h after CFO said not tapped debt)",
+        "GS model Shares!R38 rolling bug undercounts SBC by -$20.5B across FY27E-30E; Q1 FY27 reorg reduced disclosure & halted Copilot seat updates"
+      ],
+      "market_trading_variables_and_event_risks": [
+        "Azure ex-OpenAI growth deceleration vs 49%-50% CC headline guide; OpenAI Nov ARR stalled at $50B (-20% vs Q4 target)",
+        "Microsoft Cloud GM sliding toward 60% & True Owner FCF turning -$14.6B in FY28E forcing repeat debt issuance",
+        "2026-12-08 EU DMA designated Azure gatekeeper (6-month compliance cliff to 2027-06-08)",
+        "Maia 300 Intel EMIB 2027 ramp slippage & $70.69B goodwill (59.1%) concentrated in shrinking D&C"
+      ],
+      "falsification_triggers": [
+        "Bear falsified if Maia 300 scales early lifting Cloud GM >=64% and Azure ex-OpenAI sustains >=35% with positive FY28E Owner FCF",
+        "Bull broken if Cloud GM breaks <60% early, additional >=$25B debt issued for CapEx gap, or OpenAI diversifies >40% incremental spend to AWS/OCI"
+      ],
+      "feishu_url": "https://feishu.cn/wiki/XKnswoZzmip2M3knByIcl7rsnle",
+      "model_path": "/Users/huaichuaibeimeng/Desktop/Semi Research/Cloud & Hyperscalers/MSFT/MSFT_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "research/equity/msft_20261210",
+      "updated_at": "2026-12-11T00:24:00+08:00",
+      "us_t19_verdict": "NO_ADD_HIGH_ALERT_HOLD",
+      "us_t19_note": "现持仓 1,947 股 (9.2% NAV/-14.2%)，不加仓高警戒持有，云毛利<60%或再发>=$25B债即清仓",
+      "us_t19_date": "2026-12-10",
+      "feishu_ai_addendum_url": "https://feishu.cn/wiki/IV6PwP39liOrnrkZch6cwiZUnGf"
+    },
+    "AMZN": {
+      "ticker": "AMZN",
+      "company_name": "Amazon.com, Inc.",
+      "sector": "Cloud & Hyperscalers",
+      "f9_tier": "T4",
+      "verdict": "FAIL_40_BEAR_GATE",
+      "status": "ACTIVE_WATCH",
+      "g_tier": "G1/G2/G4",
+      "g_pct": 15.4,
+      "g_basis": "2Y Clean Operating EPS CAGR (FY26E $7.80 -> FY28E $10.39, ex-MtM, full SBC) under 5-yr vintage server D&A cliff; FY27E Consol Clean PE 29.1x / PEG 1.88x (Ex-Stakes Core $223.13 -> 25.2x PE / 1.63x PEG)",
+      "currency": "USD",
+      "ref_price": 257.67,
+      "bear_40_floor_px": 147.77,
+      "bear_downside_pct": -42.65,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "AWS $46.0B (+39.3%) & $578B 6.1-yr RPO aided by Trainium3 ($28M-$35M/MW vs $45M-$60M/MW Nvidia), but 65% 5-yr server PP&E creates a 2027-2028 D&A cliff compressing AWS OPM 38.5% -> 31.5%; 41%-50% RPO concentrated in OpenAI/Anthropic; NA fulfillment plateaued at $6.69/unit while 3P rake hits 38%-40%.",
+      "business_model_flags": [
+        "FIVE_YR_DA_CLIFF",
+        "CIRCULAR_AI_RPO_EQUITY",
+        "NEGATIVE_OWNER_FCF_BURN",
+        "DUAL_FTC_LITIGATION",
+        "LEO_STRANDED_CAPACITY"
+      ],
+      "accounting_traps": [
+        "TTM True Owner FCF -$64.2B (FY26E -$76.9B, FY27E All-In -$100.2B) masked by +$21.5B 1-yr extended supplier AP and hidden $80.0B Q1-27 to Q3-28 Secured Supplier Loan Facility (Q3 10-Q Note 5, omitted on calls)",
+        "9M26 headline NI $113.6B inflated by $53.2B non-op Anthropic/OpenAI MtM gains ($60.4B true operating NI); correlated 50%+ haircut hits stakes in any AI downturn",
+        "GS model bugs: Intl OPM plugged at 26.1% Q3-29E (driving -$25.4B to -$88.0B OI variance), -$14.4B Q4-27E D&A cliff, Net Debt subtracts current debt, 84M stale share count"
+      ],
+      "market_trading_variables_and_event_risks": [
+        "2026-12-15 Anthropic 303M-share IPO lock-up expiry ($321.6B after-tax AMZN stake = 11.4% of MCap)",
+        "2027-03-29 FTC core retail antitrust bench trial + FTC/22-state $20B+ advertising soft-reserve lawsuit",
+        "AWS sustaining >40% growth vs 5-yr D&A OPM compression & peak FY28E Net Financial Debt $161.4B",
+        "Amazon Leo rocket failures (New Glenn/Vulcan) & FCC DA 26-553 spectrum priority loss ($7.5B launch deposit expensing)"
+      ],
+      "falsification_triggers": [
+        "Bear falsified if AWS OPM holds >=36% through FY28E via Trainium3 mix and All-In Owner FCF inflects positive by FY27E without drawing $80B supplier loan",
+        "Bull broken if AWS OPM breaks <31%, Net Financial Debt exceeds $165B, FTC enjoins soft-reserve ad auctions, or OpenAI/Anthropic defer RPO"
+      ],
+      "feishu_url": "https://feishu.cn/wiki/CNoZwjl6Ai9QcqkMF8Ucv13Jnhh",
+      "model_path": "/Users/huaichuaibeimeng/Desktop/Semi Research/Cloud & Hyperscalers/AMZN/AMZN_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "research/equity/amzn_20261210",
+      "updated_at": "2026-12-11T00:24:00+08:00",
+      "us_t19_verdict": "NO_BUY",
+      "us_t19_note": "未持仓，T4 Bear -42.65%，不买",
+      "us_t19_date": "2026-12-10",
+      "feishu_ai_addendum_url": "https://feishu.cn/wiki/DEUgwfLeOi2zNtkx546cKh2AnWd"
+    },
+    "LLY": {
+      "ticker": "LLY",
+      "company_name": "Eli Lilly and Company",
+      "sector": "US Healthcare",
+      "f9_tier": "T4",
+      "verdict": "FAIL_40_BEAR_GATE",
+      "status": "LIVE_HOLDING_ALERT",
+      "g_tier": "G4",
+      "g_pct": 9.53,
+      "g_basis": "4Y Clean GAAP EPS CAGR (FY26E $34.66 -> FY30E $47.63, full SBC + $4.5B/yr steady Acquired IPR&D) factoring 2027 US price reset & Foundayo cannibalization; 40.6x Clean 26E PE / 4.26x Clean PEG",
+      "currency": "USD",
+      "ref_price": 1407.27,
+      "bear_40_floor_px": 563.21,
+      "bear_downside_pct": -59.98,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "Foundayo small-molecule synthesis costs $0.50-$2.00/mo vs Oral Wegovy 73-146x peptide burn, but $299/mo self-pay cannibalizes $449 Zepbound (-$2.09B GP per 1M switchers); 2027 brings $274 Medicare IPAY, $245 Bridge & NVO $675 WAC cuts; non-incretin launches 83.6% offset by legacy LOE; Retatrutide tolerability limits it to BMI>=35 niche.",
+      "business_model_flags": [
+        "EXTREME_MULTIPLE_40X",
+        "ORAL_CANNIBALIZATION",
+        "2027_PRICE_RESET",
+        "BD_CONSUMES_99PCT_FCF"
+      ],
+      "accounting_traps": [
+        "50.0M Employee Benefit Trust (EBT) shares inside 940.75M statutory shares overstate MCap by $70.36B in unadjusted databases (true economic 890.75M / diluted 893.4M)",
+        "9M26 FCF-SBC ($18.42B) was 99.0% consumed by $18.24B BD acquisitions (+$181M left before $8.97B dividends/buybacks funded via $44.62B net debt); $7.54B 9M26 Acquired IPR&D is recurring outsourced R&D",
+        "GS model flips Net Interest sign in 2029E/2030E inflating pre-tax profit by +$3.01B / +$2.82B and plugs $0 future IPR&D ($32.54B 2030E rev / $21.48 EPS divergence)"
+      ],
+      "market_trading_variables_and_event_risks": [
+        "2027-01-01 NVO $274 Medicare IPAY & $675 WAC cuts resetting commercial PBM net-price anchors",
+        "Weekly Foundayo vs Wegovy pill TRx share (NVO Q3 $0.80B = 4.4x Foundayo $184M) & 4Q26 Foundayo T2D / Merida ($2.9B unrecorded)",
+        "Lilly Endowment $3.09B Form 144 stock sales (90.07M sh overhang, zero insider buys)",
+        "1Q27 Retatrutide BLA filing/litigation, China Apr 2027 semaglutide exclusivity cliff, Roche/Amgen 2027-2028 P3 readouts, 2030-2032 IRA negotiation"
+      ],
+      "falsification_triggers": [
+        "Bear falsified if Foundayo overtakes >50% US oral NBRx by 2H27 with Zepbound net price decline <10%, Clean EPS grows >=22% in 2027, and annual BD drops <$5B",
+        "Bull broken if 2027 commercial PBM net prices drop >20%, Foundayo switcher share exceeds 35%, or Retatrutide receives cardiovascular/neuropathy label restriction"
+      ],
+      "feishu_url": "https://feishu.cn/wiki/UBZwwlkWOikS42kmwYgcWCx0nOc",
+      "model_path": "/Users/huaichuaibeimeng/Desktop/Semi Research/US Healthcare/LLY Eli Lilly/LLY_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "research/equity/lly_20261210",
+      "updated_at": "2026-12-10T18:52:00+08:00",
+      "us_t19_verdict": "NO_BUY_PROPOSE_TRIM_EXIT",
+      "us_t19_note": "现持仓 1,707 股 (24.7% NAV/+10.3%)，触发口服与2027降价证伪，已提议大幅减仓或清仓等T0拍板",
+      "us_t19_date": "2026-12-10"
+    },
+    "GEV": {
+      "ticker": "GEV",
+      "company_name": "GE Vernova Inc.",
+      "sector": "Energy",
+      "f9_tier": "T4",
+      "verdict": "FAIL_40_BEAR_GATE",
+      "status": "ACTIVE_WATCH",
+      "g_tier": "G1/G2/G4",
+      "g_pct": 19.2,
+      "g_basis": "3Y Clean GAAP EPS CAGR (FY27E $26.29 -> FY30E $44.55, stripping $3.99B Prolec gain & $2.91B tax VA, full SBC & 24% cash tax); 28.2x 27E Clean PE / 1.47x Clean PEG, Real Econ EV $206.85B ex-deposits",
+      "currency": "USD",
+      "ref_price": 741.32,
+      "bear_40_floor_px": 393.23,
+      "bear_downside_pct": -46.96,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "Gas turbine build scales 20->24->30 GW (2030) gated by Howmet/PCC SX blades (5-6 yr lead), with 58 GW non-RPO SRAs carrying 20%-25% deposits (SoftBank Nov 2026 $3.7B write-off proves walk-away risk); LPT 150-210 wk lead & Prolec/Trench cap Elec steady-state at 22%-26%; OPG BWRX-300 SMR delayed past Oct 2030 ($0 EBITDA pre-2031).",
+      "business_model_flags": [
+        "DEPOSIT_PENDULUM_UNWIND",
+        "PEAK_CYCLE_MULTIPLE",
+        "CSA_NEGATIVE_CATCHUPS",
+        "PEAK_CYCLE_MA_14B"
+      ],
+      "accounting_traps": [
+        "9M26 headline FCF $15.31B includes +$19.51B customer deposit inflows (CL $45.75B); True Ex-Deposit Owner FCF is -$4.20B (-$4.40B ex-SBC), and 2029E-2030E deposit unwind drains -$5.81B / -$7.43B/yr collapsing Headline FCF to $2.44B / $1.87B",
+        "Power CSA ($3.34B net contract asset) booked 3 straight years of negative EAC catch-ups (-$763M cumulative) completely unmentioned on earnings calls",
+        "GS model freezes dCL=$0 in 4Q26-28E yet manufactures +$9.29B/+$10.90B phantom WC via -69.0d CCC, double-deducts tax, and stops at 2028E right before unwind cliff"
+      ],
+      "market_trading_variables_and_event_risks": [
+        "2027-01-27 4Q26 earnings: 4Q gas signings (15 vs 20 GW), first 2026 backlog margin disclosure, and 2027E deposit guidance",
+        "Contagion risk of a second AI SPV canceling SRAs following SoftBank $3.7B Nov 2026 write-off",
+        "2027 EU/US regulatory approvals & tariff risks on Prolec (Mexico) and $8B Trench Group (Europe, 50/50 cash/debt)",
+        "Institutional PM exodus (Union 38 PMs down 6 -> 2; Coatue 7 straight trims, Fundsmith -56.5%) & Dogger Bank wind burn through YE27"
+      ],
+      "falsification_triggers": [
+        "Bear falsified if annual gas signings stay >=45 GW through 2029, True Ex-Deposit Owner FCF exceeds $11B by 2028, and Power CSA turns positive for 4 quarters",
+        "Bull broken if 2027-01-27 4Q signings fall <15 GW, 2027E deposit inflows drop sharply, another AI SRA defaults, or CSA negative catch-ups exceed -$400M/yr"
+      ],
+      "feishu_url": "https://feishu.cn/wiki/Q7ORwDqHDiavYOkceeHcZnBAn79",
+      "model_path": "/Users/huaichuaibeimeng/Desktop/Semi Research/Energy/GEV/GEV_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "research/equity/gev_20261210",
+      "updated_at": "2026-12-10T18:52:00+08:00",
+      "us_t19_verdict": "NO_BUY",
+      "us_t19_note": "未持仓，T4 Bear -47.0%，不买",
+      "us_t19_date": "2026-12-10"
+    },
+    "GOOG": {
+      "ticker": "GOOG",
+      "company_name": "Alphabet Inc.",
+      "sector": "Cloud & Hyperscalers",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
+      "g_tier": "G1/G3",
+      "g_pct": 11.55,
+      "g_basis": "2Y Clean Core Operating EPS CAGR (FY26E $10.66 -> FY28E $13.27, ex-$129.58B SpaceX/equity MtM, full SBC, $1.2B/yr pref div & post-2Q debt); FY27E Clean PE 23.82x (PEG 2.06x) / Ex-Eq Core PE 22.09x (PEG 1.91x) / Ex-All incl Waymo 21.50x",
+      "currency": "USD",
+      "ref_price": 278.59,
+      "bear_40_floor_px": 166.31,
+      "bear_downside_pct": -40.3,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "Best AI silicon & model independence among 3 clouds: 1 MW TPU v7 Ironwood costs $26.1M-$29.6M (saving $13.48M/MW vs GB200 $42.0M/MW), Gemini 32B tok/min interactive serving cost $0.21-$0.28/Mtok (65%-90%+ API GM). However, Search AI Mode (1B MAU) carries 0.50-0.65 RPM discount slowing Search YoY 19.1%->12.0%, external TPU sales (Crux AI $16.8B/$6.6B buyback guarantee) dilute Cloud OPM from 36.21% toward 29%, and $145.27B CWIP drives D&A $21.5B->$141.3B.",
+      "business_model_flags": [
+        "AI_MODE_RPM_CANNIBALIZATION",
+        "NEGATIVE_FY26_28E_OWNER_FCF",
+        "CWIP_DA_AND_LEASE_WALL",
+        "EXTERNAL_TPU_MARGIN_DILUTION"
+      ],
+      "accounting_traps": [
+        "4Q25-3Q26 OI&E contains +$129.58B pre-tax ($8.64/sh after-tax) SpaceX/equity MtM distorting headline TTM EPS $18.89 vs true Core EPS $10.51",
+        "Pivoted to $147.2B 9M26 debt+equity + $16.2B Oct-Nov debt, halted buybacks, $27.6B unissued ATM overhang; Ex-Eq Fixed Net Debt climbs to -$82.6B FY28E",
+        "$145.27B non-depreciating CWIP (39% Net PP&E) + $130.5B uncommenced leases + $802.1B commitments; GS model has 15 bugs (+$3.8B/yr phantom SpaceX interest, +$320.7B DCF discount error, +786 bps Services plug)"
+      ],
+      "market_trading_variables_and_event_risks": [
+        "DOJ Search antitrust appeal hearing in Jan 2027 (Safari default / ~$20B TAC vs traffic loss)",
+        "Search YoY deceleration below 10% if AI Mode monetization parity lags",
+        "Berkshire 105.98M sh (11.96%) verified UNCHANGED across 2Q-3Q26; Li Lu 45.2% & Hohn 8.6%; executive sales collapsed to $0.37M in 3Q-4Q26, but $27.6B ATM overhangs market"
+      ],
+      "falsification_triggers": [
+        "Bear falsified if Search YoY stabilizes >=10% with AI Mode RPM parity confirmed, Cloud OPM holds >=30% post-external TPU ramp, and 2027 CapEx peaks restoring positive Owner FCF",
+        "Bull broken if Search YoY breaks <8%, Cloud OPM slips <26%, or DOJ forces Chrome/data divestiture"
+      ],
+      "feishu_url": "https://feishu.cn/wiki/EKhlw6iTWilO8fktLascb7RVn7b",
+      "model_path": "/Users/huaichuaibeimeng/Desktop/Semi Research/Cloud & Hyperscalers/GOOG/GOOG_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "research/equity/goog_20261210",
+      "updated_at": "2026-12-11T00:24:00+08:00",
+      "us_t19_verdict": "NO_BUY",
+      "us_t19_note": "未持仓，不买；待 Search YoY 稳 >=10% 证实 AI Mode RPM 追平且 2027 CapEx 见顶重开正 FCF 再重评",
+      "us_t19_date": "2026-12-11"
+    },
+    "ORCL": {
+      "ticker": "ORCL",
+      "company_name": "Oracle Corporation",
+      "sector": "Cloud & Hyperscalers",
+      "f9_tier": "T4",
+      "verdict": "FAIL_40_BEAR_GATE",
+      "status": "REJECT_BEAR_GATE",
+      "g_tier": "G1/G2/G4",
+      "g_pct": -35.0,
+      "g_basis": "FY26A ($5.83) to FY30E ($1.04) post-preferred GAAP Diluted EPS 4Y CAGR -35.0% as OCI GPU depreciation, 15-19yr lease ramp, 7.77% debt interest & Nov 4 117M share dilution overwhelm legacy DB earnings; PEG N/M",
+      "currency": "USD",
+      "ref_price": 98.69,
+      "bear_40_floor_px": 51.84,
+      "bear_downside_pct": -47.47,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "Leveraged GPUaaS sublessor wearing enterprise DB shell: 0% custom AI silicon (74.8% Nvidia tax), 1 MW GB200/GB300 cluster costs $32.5M IT + $20M lease PV earning max 7.4% pre-tax ROIC (0.7%-1.0% on 5-yr GPU life) BELOW Nov 4 7.767% debt coupon. Fatal 15-19 yr $288.0B off-BS uncommenced DC lease (6.5-9.5 GW) vs 3-5 yr OpenAI-concentrated RPO ($664B total, only 13% 12M cRPO; OpenAI $710B-$1.06T+ total commitments vs $50B ARR). MSFT offloaded lowest-ROIC training CapEx onto ORCL BBB- BS.",
+      "business_model_flags": [
+        "ROIC_BELOW_DEBT_COST",
+        "LEASE_DURATION_MISMATCH_19YR",
+        "OPENAI_COUNTERPARTY_CONCENTRATION",
+        "FALLEN_ANGEL_JUNK_RISK",
+        "FOUNDER_SHARE_PLEDGE_413M"
+      ],
+      "accounting_traps": "TTM underlying FCF ex-$15.96B customer prepayments is -$54.85B (FY27E -$64.40B); $288.0B off-BS uncommenced leases push on-BS Net Debt+Leases from $135.5B to $352.7B by FY30E; Nov 4 broke $20B FY27-30 funding cap in 5 days ($10B equity @ $116 + $10B 7.767% debt, 424B2 $107.2B structurally senior sub debt); GS model misclassified $33.97B ROU into intangibles, froze $30.59B lease liability, missed Nov 4 deal & preferred dividends, and drove Other NCL to -$18.2B.",
+      "market_trading_variables_and_event_risks": "Q2 FY27 earnings Dec 14 2026 AMC (immediate catalyst); Dec 18 litigation filing; S&P BBB- (1 notch above Junk) & Moody's Baa2 Neg ($100B-$125B+ record Fallen Angel risk, 5Y CDS 385 bps); Larry Ellison 413M ($40.76B) pledged shares margin-call risk below $75; BofA 3.0x leverage covenant; Project Jupiter force majeure.",
+      "falsification_triggers": [
+        "Bear Confirm 1 (Dec 14 Q2 FY27): OCI GM <=22%, single-quarter underlying burn <-$15B, or uncommenced leases >$300B",
+        "Bear Confirm 2: Moody's cut to Baa3 / S&P Junk / 5Y CDS >=400 bps / BofA 3.0x breach",
+        "Bear Confirm 3: OpenAI 1Q27 ARR <$60B or 12M cRPO <11%",
+        "Bear Confirm 4: 2027 equity reissue or 8.5%+ debt while keeping $6B/yr dividend",
+        "Bull Reversal: Cap uncommenced leases <=$288B, cut FY27 CapEx <=$60B, OCI GM >=30%, pivot BYOC & suspend dividend"
+      ],
+      "feishu_url": "https://feishu.cn/wiki/OwG2wess9it578kiaLRc7WRSnwf",
+      "model_path": "research/equity/orcl_20261211/ORCL_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "Cloud & Hyperscalers/ORCL",
+      "updated_at": "2026-12-11T03:45:00+08:00"
+    },
+    "META": {
+      "ticker": "META",
+      "company_name": "Meta Platforms, Inc.",
+      "sector": "Cloud & Hyperscalers",
+      "f9_tier": "T4",
+      "verdict": "FAIL_40_BEAR_GATE",
+      "status": "REJECT_BEAR_GATE",
+      "g_tier": "G1/G3/G4",
+      "g_pct": 9.8,
+      "g_basis": "FY26E ($28.29) to FY28E ($34.07) Pro Forma Diluted GAAP EPS 2Y CAGR +9.75% (FY26E-FY30E 4Y CAGR +5.0% as D&A avalanche $27.3B->$121.3B flattens EPS around $33.5-$34.4); FY27E PE 21.8x -> PEG 2.23x; 4Y DCF $473.57 (-27.2%)",
+      "currency": "USD",
+      "ref_price": 650.51,
+      "bear_40_floor_px": 350.01,
+      "bear_downside_pct": -46.19,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "Spends 18.4% of 5-Hyperscaler 2026E CapEx ($140B->200B FY27E) with $0 public cloud IaaS P&L. 3.64B DAP (~70% ex-China ceiling) & 34%-36% ex-China digital ad share constrain long-term ad compounding; MTIA (<8% of 27E CapEx per AVGO cross-check) only runs DLRM inference leaving frontier training captive to Nvidia ($18.3M/MW tax = 3.8x Google TPU). $89.5B CWIP locks in D&A avalanche ($18.6B->$121.3B FY30E), driving True Owner FCF to -$37.1B (26E) / -$82.4B (27E) / -$38.7B (28E).",
+      "business_model_flags": [
+        "HYPERSCALER_CAPEX_ZERO_CLOUD",
+        "LOCKED_IN_DA_AVALANCHE",
+        "OFF_BS_JV_AND_LEASE_WALL",
+        "DUAL_CLASS_ZUCKERBERG_61PCT_CONTROL",
+        "YOUTH_LITIGATION_43B_EXPOSURE"
+      ],
+      "accounting_traps": "5-day reversal from denying equity plans (Oct 21) to issuing $25.08B bonds (30Y 7.50%) + $14.375B METAM preferred (dividend stopper) + $24.9B-$28.7B 40M+ forward equity; $355.73B uncommenced leases + $454.52B contracts + $68.40B off-BS Blue Owl/BlackRock JVs ($41.49B RVG, $0 on BS); $75.59B unrecognized RSUs (9M26 SBC +44.8% despite -15% HC); GS model has 5 huge bugs incl. +$101B fake WC/D&A OCF inflows & 2%/qtr (8%+) phantom cash interest.",
+      "market_trading_variables_and_event_risks": "Q4 2026 earnings late Jan/early Feb 2027 (official FY27 CapEx/OpEx guidance shock); S&P AA-/Negative 1.0x leverage downgrade trigger; $18.59B 52-state youth settlement + $25B New Mexico Oct 21 verdict (15% interest & appeal bond); Class C trial Apr 19 2027; 18/38 Union PM crowding right before Nov financing wave; EU Muse 10x inference cost hurdle.",
+      "falsification_triggers": [
+        "Bear Confirm 1 (4Q26 earnings): FY27 CapEx guide >$210B or OpEx >=$210B",
+        "Bear Confirm 2: FoA impressions <+8% or NA price <+10% pulling ad growth <+14%",
+        "Bear Confirm 3: S&P downgrade to A+, 30Y spread >+250 bps, or secondary equity raise",
+        "Bear Confirm 4 (by 2Q27): Muse fails 10x cost drop & FoA Other+API <$8B",
+        "Bear Confirm 5 / Bull Reversal: TTM Owner FCF <-$45B or NM bond freezes >$5B | Bull reversal if FY27 CapEx capped <=$170B with FoA >=+18% & Muse scaling"
+      ],
+      "feishu_url": "https://feishu.cn/wiki/CLmKwNbqBiuyCgk5wkxcM5znncg",
+      "model_path": "research/equity/meta_20261211/META_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "Cloud & Hyperscalers/META",
+      "updated_at": "2026-12-11T03:45:00+08:00"
+    },
+    "PLTR": {
+      "ticker": "PLTR",
+      "company_name": "Palantir Technologies Inc.",
+      "sector": "AI Applications & Software",
+      "f9_tier": "T4",
+      "verdict": "FAIL_40_BEAR_GATE",
+      "status": "REJECT_BEAR_GATE",
+      "g_tier": "G1/G3/G4",
+      "g_pct": 25.9,
+      "g_basis": "FY26E ($1.70) to FY28E ($2.70) Normalized GAAP EPS 2Y CAGR +25.9% (reflecting 1Q28E IRC 172 NOL exhaustion & 1.4%->22.5% ETR step-down); FY27E Norm PE 93.4x -> PEG 3.61x; EV/TTM Owner FCF 156.6x (4.8x APP); 4Y DCF $90.60 (-50.9%)",
+      "currency": "USD",
+      "ref_price": 184.71,
+      "bear_40_floor_px": 73.36,
+      "bear_downside_pct": -60.28,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "Genuine Ontology + Apollo/IL6 operational-AI moat driving +95.9% 3Q26 growth (+148% US Comm, 165% NDR), NOT a fraud — YET $475.4B diluted MCap ($465.3B EV = 63.8x TTM Rev / 156.6x TTM Owner FCF) requires $42.2B-$64.9B FY30E rev (48.8%-65.8% 4Y CAGR) just for 10% IRR, colliding with Fortune 1000 IT budgets, frozen European commercial logos (218, +1 net add 2Q-3Q26), 5-quarter customer-add slowdown (+41 QoQ), -31.4% QoQ USC TCV, and $5.6B cloud commit cutting GAAP GM -335 bps (75.4% incremental GM -> 79.2% steady-state).",
+      "business_model_flags": [
+        "EXTREME_MULTIPLE_64X_EV_SALES",
+        "US_ONLY_84PCT_EU_FROZEN",
+        "CUSTOMER_CONCENTRATION_TOP20_40PCT",
+        "NOL_TAX_CLIFF_1PCT_TO_22PCT",
+        "SUPER_VOTING_CLASS_F_49_99PCT"
+      ],
+      "accounting_traps": "TTM True Owner FCF ($2,970.8M-$2,972.4M) sits -28.5% below Adj FCF (-35.6% ex-T-bill interest & SpaceX/Anduril MtM); $9.0B Fed NOLs exhaust 1Q28E + $3.45B 1Q27E VA release drives -21% after-tax EPS step-down; 201.0M award overhang (146.8M options @ $10.16 + 18.5M SARs) & $1B buyback quietly killed at 14.1%; GS model has 3 #DIV/0! errors, 15 bugs, ignores $6.76B UST interest & $8.24B SBC in FCF, and sits +$6.47B higher on FY29E FCF.",
+      "market_trading_variables_and_event_risks": "4Q26 earnings ~Feb 1 2027 (FY27 deceleration guidance test); only 1/38 Union PMs owns (Cathie Wood 2.8% -> extreme retail/options gamma fragility); Class F 49.999999% vote & 14.61M pledged shares; $2.25B 24M insider sales (Karp 7.08M new plan) offset by Peter Thiel $122.25M 10b5-1 buy @ $143.81 (Nov 20, 22.1% below spot); FY27 US Federal Continuing Resolution DoD risk.",
+      "falsification_triggers": [
+        "Bear Confirm 1 (~Feb 1 2027 4Q26 earnings): FY27 rev guide <+48% (<$12.6B) or Adj OPM <61%",
+        "Bear Confirm 2: Net customer adds <+45/qtr, USC TCV <$1.5B, Intl Comm <225, or Customer I >30% AR",
+        "Bear Confirm 3: GAAP GM <81.5% on cloud COGS",
+        "Bear Confirm 4: Post-VA GAAP ETR >=22% triggering -20%+ EPS step-down",
+        "Bull Reversal: 4Q26 >=$2.76B & FY27 guide >=+55% (>=$13.3B), USC adds >=+55/qtr, RPO >$5.5B, GAAP GM >=83.5% via Inkling 30B, >=5/38 Union PMs initiate"
+      ],
+      "feishu_url": "https://feishu.cn/wiki/RsyDwnS0xidbX9kknxZciOEyn8d",
+      "model_path": "research/equity/pltr_20261211/PLTR_model_claude.xlsx",
+      "critic_verdict": "PASS",
+      "sector_dir": "Software/PLTR",
+      "updated_at": "2026-12-11T03:45:00+08:00"
     }
   },
   "portfolio_sync_as_of": "2026-12-08T14:21+08:00",

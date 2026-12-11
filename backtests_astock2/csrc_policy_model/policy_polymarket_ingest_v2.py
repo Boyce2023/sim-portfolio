@@ -288,7 +288,8 @@ def _fetch_tx_kline(sym: str, n_bars: int = 160) -> pd.DataFrame:
     ]
     for u in urls:
         try:
-            r = requests.get(u, headers=HEADERS, timeout=6).json()
+            time.sleep(0.22)
+            r = requests.get(u, headers=HEADERS, timeout=(3, 6)).json()
             d = (r.get("data") or {}).get(sym) or {}
             bars = d.get("qfqday") or d.get("day") or []
             rows = []
@@ -451,7 +452,7 @@ def build_dynamic_v3_panel(target_end_date: str, a_daily_stk: pd.DataFrame = Non
         ("sh000001", "上证指数"), ("sh000016", "上证50"), ("sh000300", "沪深300"),
         ("sh000905", "中证500"), ("sh000852", "中证1000"), ("sh000688", "科创50"), ("sz399006", "创业板指"),
     ]
-    with ThreadPoolExecutor(max_workers=7) as ex:
+    with ThreadPoolExecutor(max_workers=3) as ex:
         idx_res = list(ex.map(lambda x: (x[0], x[1], _fetch_tx_kline(x[0], 90)), v3_idx_syms))
     idx_tail = []
     for sym, nm, df_i in idx_res:
@@ -494,7 +495,7 @@ def build_dynamic_v3_panel(target_end_date: str, a_daily_stk: pd.DataFrame = Non
     for c, nm in extra_defs:
         etf_jobs.append((c, nm, "SSE", "SECTOR", "T2", 0.0, False))
 
-    with ThreadPoolExecutor(max_workers=12) as ex:
+    with ThreadPoolExecutor(max_workers=2) as ex:
         etf_tails = list(ex.map(lambda j: (j, _fetch_sina_etf_tail(j[0], j[2])), etf_jobs))
 
     add_21, add_ex = [], []
@@ -610,7 +611,7 @@ def build_dynamic_v3_panel(target_end_date: str, a_daily_stk: pd.DataFrame = Non
             # tx volume is in lots(手) or shares; approx turnover if needed
             df_s["amount"] = df_s["amount"] * df_s["close"] * 100.0
             return df_s[stk_c.columns]
-        with ThreadPoolExecutor(max_workers=8) as ex:
+        with ThreadPoolExecutor(max_workers=3) as ex:
             for d_tx in ex.map(_tx_stock, tks_23):
                 if not d_tx.empty:
                     stk_tail_parts.append(d_tx)
@@ -776,7 +777,7 @@ def build_extended_market_panel(target_end_date: str, refresh_panel: bool = Fals
 
     # 1. Fetch fresh index OHLC concurrently via Tencent fqkline (D12 compliant)
     syms = list(INDEX_MAP.items())
-    with ThreadPoolExecutor(max_workers=8) as ex:
+    with ThreadPoolExecutor(max_workers=3) as ex:
         fetched = list(ex.map(lambda kv: (kv[0], kv[1], _fetch_tx_kline(kv[0], 160)), syms))
 
     idx_tail_frames = {}

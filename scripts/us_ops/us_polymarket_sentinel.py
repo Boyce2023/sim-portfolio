@@ -23,6 +23,9 @@ from typing import Any, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
 import requests
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from crawler_guard_lib import atomic_write_json
+from crawler_http_client import CrawlerBlockedError, GuardedHttpSession
 
 ROOT = Path("/Users/huaichuaibeimeng/claude-projects")
 PORTFOLIO_JSON = ROOT / "sim-portfolio/portfolio_state.json"
@@ -51,13 +54,18 @@ GOV_MACRO_ALLOW_RE = re.compile(
 )
 
 
-def _get_session() -> requests.Session:
-    s = requests.Session()
-    s.headers.update({"User-Agent": "OHIM-Polymarket-Sentinel/1.0"})
+def _get_session() -> GuardedHttpSession:
+    s = GuardedHttpSession(
+        domain="gamma-api.polymarket.com",
+        timeout=(5.0, 12.0),
+        max_retries=2,
+        pool_maxsize=2,
+        default_headers={"User-Agent": "OHIM-Polymarket-Sentinel/1.0"},
+    )
     if not (os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")):
         try:
             with socket.create_connection(("127.0.0.1", 1082), timeout=0.5):
-                s.proxies.update({"http": "http://127.0.0.1:1082", "https": "http://127.0.0.1:1082"})
+                s._sess.proxies.update({"http": "http://127.0.0.1:1082", "https": "http://127.0.0.1:1082"})
         except OSError:
             pass
     return s
@@ -113,7 +121,7 @@ def _fetch_24h_change(sess: requests.Session, m: Dict[str, Any], cur_p: float, p
     if tids:
         try:
             r = sess.get("https://clob.polymarket.com/prices-history",
-                         params={"market": tids[0], "interval": "1w", "fidelity": 60}, timeout=8).json()
+                         params={"market": tids[0], "interval": "1w", "fidelity": 60}, expect_json=True, timeout=(5.0, 10.0)).json()
             hist = r.get("history") or []
             if hist:
                 cutoff = datetime.now(timezone.utc).timestamp() - 86400
@@ -137,7 +145,7 @@ def _collect_markets(sess: requests.Session, held: List[str]) -> Tuple[List[Dict
         ("https://gamma-api.polymarket.com/public-search", {"q": "beat quarterly earnings", "limit_per_type": 50}),
     ]:
         try:
-            res = sess.get(url, params=params, timeout=10).json()
+            res = sess.get(url, params=params, expect_json=True, timeout=(5.0, 12.0)).json()
             evs = res if isinstance(res, list) else (res.get("events") or [])
             for ev in evs:
                 if ev.get("closed"): continue
@@ -156,7 +164,7 @@ def _collect_markets(sess: requests.Session, held: List[str]) -> Tuple[List[Dict
     for kw in dict.fromkeys(kws):
         try:
             res = sess.get("https://gamma-api.polymarket.com/public-search",
-                           params={"q": kw, "limit_per_type": 10}, timeout=10).json()
+                           params={"q": kw, "limit_per_type": 10}, expect_json=True, timeout=(5.0, 12.0)).json()
             for ev in (res.get("events") or []):
                 if ev.get("closed"): continue
                 title = str(ev.get("title") or "")
@@ -285,8 +293,8 @@ def main() -> int:
     args = ap.parse_args()
     state = json.loads(STATE_JSON.read_text(encoding="utf-8")) if STATE_JSON.exists() else {}
     held = _load_held_tickers()
-    sess = _get_session()
-    raw_alerts, stats = evaluate_alerts(sess, held, state)
+    with _get_session() as sess:
+        raw_alerts, stats = evaluate_alerts(sess, held, state)
     fresh = _filter_dedup(raw_alerts, state)
     out = {
         "checked_at_bj": datetime.now(TZ_BJ).isoformat(timespec="seconds"),
@@ -303,9 +311,7 @@ def main() -> int:
             with open(ALERT_LOG, "a", encoding="utf-8") as f:
                 f.write(json.dumps({"ts_bj": out["checked_at_bj"], "alerts": fresh, "dispatch": out["dispatch"]}, ensure_ascii=False) + "\n")
     if not args.dry_run:
-        tmp = STATE_JSON.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        os.replace(tmp, STATE_JSON)
+        atomic_write_json(STATE_JSON, state)
     print(json.dumps(out, ensure_ascii=False, indent=2))
     return 0
 

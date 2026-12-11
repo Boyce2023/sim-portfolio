@@ -23,66 +23,48 @@ import datetime
 import argparse
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
-import requests
+from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from crawler_guard_lib import PaginationGuard, guard_check
+from crawler_http_client import GuardedHttpSession
 
 os.environ["NO_PROXY"] = "*"
 os.environ["no_proxy"] = "*"
 
 DB_PATH = "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtest/2026-08-24-daban/notices.db"
 API_URL = (
-    "http://np-anotice-stock.eastmoney.com/api/security/ann"
+    "https://np-anotice-stock.eastmoney.com/api/security/ann"
     "?sr=-1&page_size=100&page_index={p}&ann_type=A&client_source=web"
     "&f_node=0&s_node=0&begin_time={d}&end_time={d}"
 )
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36",
-    "Referer": "http://data.eastmoney.com/",
-    "Connection": "keep-alive",
-}
+HEADERS = {"Referer": "https://data.eastmoney.com/"}
 
 _tls = threading.local()
 
 
-def _get_session() -> requests.Session:
+def _get_session() -> GuardedHttpSession:
     s = getattr(_tls, "session", None)
     if s is None:
-        s = requests.Session()
-        s.trust_env = False
-        adapter = requests.adapters.HTTPAdapter(pool_connections=8, pool_maxsize=8)
-        s.mount("http://", adapter)
-        s.mount("https://", adapter)
+        s = GuardedHttpSession(domain="np-anotice-stock.eastmoney.com", timeout=(6.0, 15.0), default_headers=HEADERS)
         _tls.session = s
     return s
 
 
-def _fetch_page(d: str, page: int, retries: int = 6):
+def _fetch_page(d: str, page: int, retries: int = 3):
     url = API_URL.format(p=page, d=d)
-    last_err = None
-    for attempt in range(retries):
-        session = _get_session()
-        try:
-            resp = session.get(url, headers=HEADERS, timeout=15)
-            if resp.status_code == 567:
-                # 东财 WAF 限流，重置连接并退避等待
-                _tls.session = None
-                time.sleep(2.5 * (attempt + 1))
-                last_err = RuntimeError(f"HTTP 567 rate limited on {d} p={page}")
-                continue
-            resp.raise_for_status()
-            js = resp.json()
-            data = js.get("data")
-            if data is None:
-                if js.get("success") in (True, 1) or "data" in js:
-                    return 0, []
-                raise RuntimeError(f"unexpected response: {str(js)[:120]}")
-            total_hits = int(data.get("total_hits") or 0)
-            items = data.get("list") or []
-            return total_hits, items
-        except Exception as e:
-            last_err = e
-            _tls.session = None
-            time.sleep(1.2 * (attempt + 1))
-    raise RuntimeError(f"[{d} p={page}] failed after {retries} retries: {last_err}")
+    session = _get_session()
+    resp = session.get(url, timeout=(6.0, 15.0), expect_json=True)
+    resp.raise_for_status()
+    js = resp.json()
+    data = js.get("data")
+    if data is None:
+        if js.get("success") in (True, 1) or "data" in js:
+            return 0, []
+        raise RuntimeError(f"unexpected response: {str(js)[:120]}")
+    total_hits = int(data.get("total_hits") or 0)
+    items = data.get("list") or []
+    return total_hits, items
 
 
 def fetch_one_day(d: str):
@@ -157,7 +139,7 @@ def main():
     ap.add_argument("--end", default=None, help="End calendar date YYYY-MM-DD (default: today+3d)")
     ap.add_argument("--recent", action="store_true", help="Sync recent window [today-3d, today+4d] unconditionally")
     ap.add_argument("--force", action="store_true", help="Force re-fetch even if date is in done table")
-    ap.add_argument("--workers", type=int, default=4, help="Concurrent day workers")
+    ap.add_argument("--workers", type=int, default=2, help="Concurrent day workers (capped <=2 per Eastmoney policy)")
     args = ap.parse_args()
 
     t0 = time.time()
@@ -194,7 +176,13 @@ def main():
     fail_days = []
     total_inserted = 0
 
-    with ThreadPoolExecutor(max_workers=args.workers) as ex:
+    ok_g, rsn_g, _ = guard_check("np-anotice-stock.eastmoney.com", planned_reqs=len(todo) * 2)
+    if not ok_g:
+        print(f"[sync_notices_db] GUARD_SKIP: {rsn_g}", flush=True)
+        conn.close()
+        return 4
+    eff_workers = max(1, min(int(args.workers), 2))
+    with ThreadPoolExecutor(max_workers=eff_workers) as ex:
         fut_map = {ex.submit(fetch_one_day, d): d for d in todo}
         done_cnt = 0
         for fut in as_completed(fut_map):

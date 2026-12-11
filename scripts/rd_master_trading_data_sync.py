@@ -22,7 +22,7 @@ def _probe_tencent_sh_date() -> str:
     try:
         import urllib.request
         op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        raw = op.open(urllib.request.Request("http://qt.gtimg.cn/q=sh000001", headers={"User-Agent": "Mozilla/5.0"}), timeout=3).read().decode("gbk", "ignore")
+        raw = op.open(urllib.request.Request("http://qt.gtimg.cn/q=sh000001", headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"}), timeout=3).read().decode("gbk", "ignore")
         p = raw.split('="', 1)[1].split("~")
         ts = str(p[30])[:8]
         return f"{ts[:4]}-{ts[4:6]}-{ts[6:8]}" if len(ts) == 8 and ts.isdigit() else ""
@@ -126,7 +126,9 @@ def _sync_st_universe_union(latest_dt: str) -> dict:
         def _fetch_chunk(ch):
             ql = [f"{'sh' if c.startswith('6') else 'sz'}{c}" for c in ch]
             op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-            raw = op.open(urllib.request.Request("http://qt.gtimg.cn/q=" + ",".join(ql), headers={"User-Agent": "Mozilla/5.0"}), timeout=4).read().decode("gbk", "ignore")
+            ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"
+            with op.open(urllib.request.Request("http://qt.gtimg.cn/q=" + ",".join(ql), headers={"User-Agent": ua}), timeout=6) as r:
+                raw = r.read().decode("gbk", "ignore")
             out = {}
             for ln in raw.splitlines():
                 if "~" not in ln: continue
@@ -136,7 +138,7 @@ def _sync_st_universe_union(latest_dt: str) -> dict:
             return out
         chunks = [active_0060[i:i+80] for i in range(0, len(active_0060), 80)]
         qmap = {}
-        with ThreadPoolExecutor(max_workers=24) as ex:
+        with ThreadPoolExecutor(max_workers=4) as ex:  # capped <=4 per qt.gtimg.cn policy
             for r in ex.map(_fetch_chunk, chunks):
                 qmap.update(r)
         if len(qmap) < 2000:
@@ -155,9 +157,8 @@ def _sync_st_universe_union(latest_dt: str) -> dict:
                 },
                 "codes": union_codes,
             }
-            tmp_st = st_path + ".tmp"
-            json.dump(new_js, open(tmp_st, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-            os.replace(tmp_st, st_path)
+            from crawler_guard_lib import atomic_write_json
+            atomic_write_json(st_path, new_js, indent=1)
             return {"ok": True, "count": len(union_codes), "added": added}
         return {"ok": True, "count": len(old_codes), "added": []}
     except Exception as e:

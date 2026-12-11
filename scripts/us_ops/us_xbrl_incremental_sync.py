@@ -64,7 +64,7 @@ TZ_BJ = timezone(timedelta(hours=8))
 CUTOFF_FILED = "2026-11-09"
 BACKFILL_MIN_END = "2009-01-01"
 SEC_USER_AGENT = "OHIM Research buwen@ohim.com"
-SEC_MIN_INTERVAL_S = 0.155  # <= 6.45 req/s (strictly <= 7 req/s)
+SEC_MIN_INTERVAL_S = 0.22   # P0 crawler standard: data.sec.gov >= 0.22s, concurrency <= 3
 
 VALID_FORMS = {"10-Q", "10-K", "10-Q/A", "10-K/A", "20-F", "20-F/A", "40-F", "40-F/A", "6-K"}
 ANNUAL_FOREIGN_FORMS = {"20-F", "20-F/A", "40-F", "40-F/A"}
@@ -249,44 +249,38 @@ IFRS_AP_BROAD = ["TradeAndOtherCurrentPayables", "OtherPayables"]
 
 
 class SecClient:
-    """Thread-safe SEC EDGAR HTTP client enforcing <= 7 req/s with retries."""
+    """Guarded SEC EDGAR HTTP client (CircuitBreaker outside Retry, >=0.22s pacing, tuple timeout)."""
 
     def __init__(self, user_agent: str = SEC_USER_AGENT, min_interval: float = SEC_MIN_INTERVAL_S):
-        self._min_interval = min_interval
-        self._lock = threading.Lock()
-        self._last_ts = 0.0
-        self._sess = requests.Session()
-        retry = Retry(
-            total=4,
-            backoff_factor=0.6,
-            status_forcelist=(429, 500, 502, 503, 504),
-            allowed_methods=("GET",),
+        scripts_root = str(Path(__file__).resolve().parents[1])
+        if scripts_root not in sys.path:
+            sys.path.insert(0, scripts_root)
+        from crawler_http_client import CrawlerBlockedError, GuardedHttpSession
+        self._blocked_exc = CrawlerBlockedError
+        self._min_interval = max(0.22, float(min_interval))
+        self._sess = GuardedHttpSession(
+            domain="data.sec.gov",
+            timeout=(6.0, 35.0),
+            max_retries=2,
+            pool_maxsize=3,
+            default_headers={"User-Agent": user_agent, "Accept-Encoding": "gzip, deflate"},
         )
-        adapter = HTTPAdapter(max_retries=retry, pool_connections=8, pool_maxsize=8)
-        self._sess.mount("https://", adapter)
-        self._sess.headers.update({
-            "User-Agent": user_agent,
-            "Accept-Encoding": "gzip, deflate",
-        })
+
+    def close(self) -> None:
+        self._sess.close()
 
     def get_bytes(self, url: str, timeout: int = 30) -> Optional[bytes]:
-        for attempt in range(3):
-            with self._lock:
-                wait = self._min_interval - (time.monotonic() - self._last_ts)
-                if wait > 0:
-                    time.sleep(wait)
-                self._last_ts = time.monotonic()
-            try:
-                resp = self._sess.get(url, timeout=timeout)
-                if resp.status_code == 200:
-                    return resp.content
-                if resp.status_code == 404:
-                    return None
-                if resp.status_code in (403, 429):
-                    time.sleep(1.5 * (attempt + 1))
-            except Exception:
-                time.sleep(0.8 * (attempt + 1))
-        return None
+        eff_timeout = (6.0, float(timeout)) if isinstance(timeout, (int, float)) else timeout
+        try:
+            resp = self._sess.get(url, timeout=eff_timeout, min_delay=self._min_interval)
+            if resp.status_code == 200:
+                return resp.content
+            return None
+        except self._blocked_exc as e:
+            print(f"[SEC_GUARD_BLOCK] {e}", flush=True)
+            return None
+        except Exception:
+            return None
 
     def get_json(self, url: str, timeout: int = 30) -> Optional[dict]:
         raw = self.get_bytes(url, timeout=timeout)

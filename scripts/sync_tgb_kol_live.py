@@ -7,6 +7,7 @@ import pandas as pd
 assert "yfinance" not in sys.modules, "D12 VIOLATION"
 sys.path.insert(0, str(Path(__file__).parent))
 from tgb_kol_parser_lib import build_matcher, next_buy_date, parse_post_signals
+from crawler_guard_lib import atomic_write_json, atomic_write_parquet, classify_tgb_block, guard_check, record_requests, trip_circuit
 from headless_profile_lib import profile_ready, tgb_fetch_headless
 from tgb_media_ocr import run_tgb_media_ocr
 from tgb_alias_llm_resolver import resolve_post_llm, upsert_v1_tables
@@ -50,91 +51,87 @@ def open_tgb_tab() -> str:
 
 
 def fetch_recent_posts_cdp(roster: list[dict], min_date: str, cached: dict[str, dict]) -> tuple[list[dict], list[str]]:
-    errs, posts = [], []
+    allowed, reason, budget = guard_check("www.tgb.cn", planned_reqs=len(roster))
+    if not allowed:
+        return [], [reason]
+    errs, posts, reqs_used = [], [], 0
     tid = open_tgb_tab()
+    reqs_used += 1
     try:
-        u_js = json.dumps([[r["uid"], r["kol"], r["tier"]] for r in roster], ensure_ascii=False)
+        items_lim = [[r["uid"], r["kol"], r["tier"]] for r in roster[:max(1, budget - 1)]]
+        u_js = json.dumps(items_lim, ensure_ascii=False)
         js_list = f"""(async () => {{
-          const items = {u_js}; const out = [];
-          let idx = 0;
-          async function w() {{
-            while (idx < items.length) {{
-              const [uid, kol, tier] = items[idx++];
-              try {{
-                const h = await fetch('https://www.tgb.cn/user/blog/moreTopic?userID=' + uid + '&pageNo=1', {{credentials:'include'}}).then(r=>r.text());
-                const doc = new DOMParser().parseFromString(h, 'text/html');
-                for (const a of doc.querySelectorAll('a[href*="/a/"]')) {{
-                  const m = (a.getAttribute('href')||'').match(/\\/a\\/([A-Za-z0-9]+)/);
-                  const tr = a.closest('tr');
-                  if (!m || !tr) continue;
-                  const tds = Array.from(tr.querySelectorAll('td')).map(t=>t.innerText.trim());
-                  const d = tds.slice().reverse().find(x=>/^202[0-9]-[0-9]{{2}}-[0-9]{{2}}/.test(x)) || '';
-                  if (d && d.slice(0,10) >= '{min_date}') out.push({{uid, kol, tier, pid: m[1], title: a.innerText.trim(), pub_date: d.slice(0,10)}});
-                }}
-              }} catch (e) {{}}
-            }}
+          const items = {u_js}; const out = []; let blocked = ''; let reqs = 0;
+          const sleep = ms => new Promise(r => setTimeout(r, ms));
+          const isBlk = (st, u, h) => st === 401 || st === 403 || st === 429 || (u && (u.includes('generalUserCertPage') || u.includes('userAccessBlockError') || u.includes('/login'))) || h.includes('AliyunCaptcha') || h.includes('userAccessBlockError');
+          for (let i = 0; i < items.length; i++) {{
+            const [uid, kol, tier] = items[i];
+            try {{
+              reqs++; const resp = await fetch('https://www.tgb.cn/user/blog/moreTopic?userID=' + uid + '&pageNo=1', {{credentials:'include', headers:{{'X-Requested-With':'XMLHttpRequest'}}}});
+              const h = await resp.text();
+              if (isBlk(resp.status, resp.url, h)) {{ blocked = resp.url || ('HTTP_' + resp.status); break; }}
+              const doc = new DOMParser().parseFromString(h, 'text/html');
+              for (const a of doc.querySelectorAll('a[href*="/a/"]')) {{
+                const m = (a.getAttribute('href')||'').match(/\\/a\\/([A-Za-z0-9]+)/);
+                const tr = a.closest('tr');
+                if (!m || !tr) continue;
+                const tds = Array.from(tr.querySelectorAll('td')).map(t=>t.innerText.trim());
+                const d = tds.slice().reverse().find(x=>/^202[0-9]-[0-9]{{2}}-[0-9]{{2}}/.test(x)) || '';
+                if (d && d.slice(0,10) >= '{min_date}') out.push({{uid, kol, tier, pid: m[1], title: a.innerText.trim(), pub_date: d.slice(0,10)}});
+              }}
+            }} catch (e) {{}}
+            if (i + 1 < items.length) await sleep(1500 + Math.floor(Math.random() * 1100));
           }}
-          await Promise.all(Array.from({{length: 8}}, () => w()));
-          return JSON.stringify(out);
+          return JSON.stringify({{posts: out, blocked, reqs}});
         }})()"""
-        posts = json.loads(json.loads(cdp(f"/eval?target={tid}", js_list, timeout=22))["value"])
+        raw_res = json.loads(json.loads(cdp(f"/eval?target={tid}", js_list, timeout=90))["value"])
+        posts = raw_res.get("posts", [])
+        reqs_used += int(raw_res.get("reqs") or 0)
+        if raw_res.get("blocked"):
+            ec, det = classify_tgb_block(raw_res["blocked"], raw_res["blocked"], False)
+            ec = ec or "RATE_LIMIT_BLOCK"
+            trip_circuit("www.tgb.cn", ec, det or raw_res["blocked"])
+            errs.append(f"{ec}:{det or raw_res['blocked']}")
+            record_requests("www.tgb.cn", reqs_used)
+            return [], errs
     finally:
         try:
             cdp(f"/close?target={tid}", timeout=5)
         except Exception:
             pass
-    # Deduplicate by pid and fetch ONLY uncached or truncated (<=260c) bodies gently (2 workers, 600ms delay, immediate CAPTCHA abort)
     uniq = {p["pid"]: p for p in posts}
-    todo = [p for pid, p in uniq.items() if pid not in cached or len(cached[pid].get("btxt", "")) <= 260]
-    captcha_hit = False
-    for i in range(0, len(todo), 30):
-        if captcha_hit:
+    todo = [p for pid, p in uniq.items() if pid not in cached or (len(cached[pid].get("btxt", "")) <= 260 and not cached[pid].get("short_ok"))]
+    halted = False
+    for p_item in todo[:max(0, budget - reqs_used)]:
+        if halted:
             break
-        chunk = todo[i:i + 30]
+        time.sleep(2.4)
         tid2 = open_tgb_tab()
         try:
-            pids_js = json.dumps([p["pid"] for p in chunk])
-            js_b = f"""(async () => {{
-              const pids = {pids_js}; const res = {{}}; let idx = 0; let blocked = false;
-              const sleep = ms => new Promise(r => setTimeout(r, ms));
-              async function w() {{
-                while (idx < pids.length && !blocked) {{
-                  const pid = pids[idx++];
-                  try {{
-                    const resp = await fetch('https://www.tgb.cn/a/' + pid, {{credentials:'include'}});
-                    const h = await resp.text();
-                    const doc = new DOMParser().parseFromString(h, 'text/html');
-                    const el = doc.querySelector('#first') || doc.querySelector('.p_coten');
-                    if ((resp.url && resp.url.includes('generalUserCertPage')) || (!el && h.includes('AliyunCaptcha'))) {{
-                      blocked = true; res.__CAPTCHA__ = resp.url || 'AliyunCaptcha'; break;
-                    }}
-                    const m = h.match(/202[0-9]-[0-9]{{2}}-[0-9]{{2}}\\s+[0-9]{{2}}:[0-9]{{2}}/);
-                    const txt = el ? el.innerText.replace(/\\s+/g,' ').trim() : '';
-                    res[pid] = {{pub_dt: m ? m[0] : '', btxt: txt}};
-                  }} catch (e) {{}}
-                  await sleep(600);
-                }}
-              }}
-              await Promise.all(Array.from({{length: 2}}, () => w()));
-              return JSON.stringify(res);
-            }})()"""
-            got = json.loads(json.loads(cdp(f"/eval?target={tid2}", js_b, timeout=26))["value"])
-            if "__CAPTCHA__" in got:
-                captcha_hit = True
-                errs.append(f"CAPTCHA_BLOCKED:{got['__CAPTCHA__']}")
+            cdp(f"/navigate?target={tid2}&url=https://www.tgb.cn/a/{p_item['pid']}", timeout=18)
+            reqs_used += 1
+            time.sleep(1.4)
+            js_one = """(() => {
+              const el = document.querySelector('#first') || document.querySelector('.p_coten');
+              const h = document.documentElement.innerHTML || '';
+              const m = h.match(/202[0-9]-[0-9]{2}-[0-9]{2}\\s+[0-9]{2}:[0-9]{2}/);
+              return JSON.stringify({url: location.href, has_el: !!el, pub_dt: m ? m[0] : '', btxt: el ? el.innerText.replace(/\\s+/g,' ').trim() : '', head: h.slice(0, 2000)});
+            })()"""
+            g = json.loads(json.loads(cdp(f"/eval?target={tid2}", js_one, timeout=14))["value"])
+            ec, det = classify_tgb_block(g.get("url", ""), g.get("head", ""), bool(g.get("has_el")))
+            if ec:
+                trip_circuit("www.tgb.cn", ec, det)
+                errs.append(f"{ec}:{det}")
+                halted = True
                 break
-            for p in chunk:
-                g = got.get(p["pid"], {})
-                if g.get("btxt"):
-                    cached[p["pid"]] = {**p, "pub_dt": g.get("pub_dt") or f"{p['pub_date']} 18:00", "btxt": g["btxt"]}
+            if g.get("btxt"):
+                cached[p_item["pid"]] = {**p_item, "pub_dt": g.get("pub_dt") or f"{p_item['pub_date']} 18:00", "btxt": g["btxt"], "short_ok": bool(g.get("has_el") and len(g["btxt"]) <= 260)}
         finally:
             try:
                 cdp(f"/close?target={tid2}", timeout=5)
             except Exception:
                 pass
-    trunc = sum(1 for p in uniq.values() if len(cached.get(p["pid"], {}).get("btxt", "")) <= 260)
-    if not captcha_hit and uniq and trunc / len(uniq) > 0.45:
-        errs.append(f"LOGIN_TRUNCATION_ALERT:{trunc}/{len(uniq)}<=260c")
+    record_requests("www.tgb.cn", reqs_used)
     return [{**cached[pid], "tier": uniq[pid]["tier"], "kol": uniq[pid]["kol"]} for pid in uniq if pid in cached], errs
 
 
@@ -152,11 +149,21 @@ def main() -> int:
     now = dt.datetime.now()
     as_of = now.strftime("%Y-%m-%d %H:%M:%S")
     min_date = (now.date() - dt.timedelta(days=args.days)).isoformat()
+    ok_g, rsn_g, _ = guard_check("www.tgb.cn", planned_reqs=15)
+    if not ok_g:
+        try:
+            old_j = json.loads(TODAY_JSON.read_text(encoding="utf-8")) if TODAY_JSON.exists() else {}
+        except Exception:
+            old_j = {}
+        old_j.update({"as_of_cst": as_of, "mode": args.mode, "errors": [rsn_g], "skipped_by_guard": True})
+        atomic_write_json(TODAY_JSON, old_j, indent=2)
+        print(f"GUARD_SKIP mode={args.mode} errs={[rsn_g]}", flush=True)
+        return 4
     use_headless = profile_ready()
     ok, hinfo = (True, "headless_profile") if use_headless else check_cdp_health()
     if not ok:
         payload = {"as_of_cst": as_of, "mode": args.mode, "cdp_ok": False, "errors": [f"CDP_DOWN:{hinfo}"], "core4_strict_resonance": [], "core4_strict_signals": []}
-        TODAY_JSON.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        atomic_write_json(TODAY_JSON, payload, indent=2)
         print(f"FAIL_OPEN CDP_DOWN: {hinfo}", flush=True)
         return 2
     roster = json.loads(ROSTER_FP.read_text(encoding="utf-8"))
@@ -170,16 +177,27 @@ def main() -> int:
             if x.get("pid") and len(x.get("btxt", "")) > 260:
                 cached[x["pid"]] = x
     fetched, errs = tgb_fetch_headless(roster, min_date, cached) if use_headless else fetch_recent_posts_cdp(roster, min_date, cached)
-    # Download + Apple Vision OCR for main post & author-comment images (core4 100%, all KOLs in postclose)
+    if errs and any(e.startswith(("CIRCUIT_OPEN", "CIRCUIT_HALF_OPEN", "DAILY_BUDGET_EXCEEDED", "HUMAN_ONLY")) for e in errs) and not fetched:
+        try:
+            old_j = json.loads(TODAY_JSON.read_text(encoding="utf-8")) if TODAY_JSON.exists() else {}
+        except Exception:
+            old_j = {}
+        old_j.update({"as_of_cst": as_of, "mode": args.mode, "errors": errs, "skipped_by_guard": True})
+        atomic_write_json(TODAY_JSON, old_j, indent=2)
+        print(f"GUARD_SKIP mode={args.mode} errs={errs}", flush=True)
+        return 4
+    hit_block = any(e.startswith(("RATE_LIMIT_BLOCK", "INTERACTIVE_CAPTCHA", "AUTH_EXPIRED")) for e in errs)
+    # Download + Apple Vision OCR ONLY if www.tgb.cn was not blocked during this run
     media_items = []
-    for p in fetched:
-        if args.mode == "premarket" and p["tier"] not in CORE_TIERS + DEFENSE_TIERS and str(p["uid"]) not in PREMARKET_EXTRA_UIDS:
-            continue
-        for idx, u in enumerate(p.get("image_urls") or []):
-            media_items.append({"pid": p["pid"], "src_type": "post", "rid": "", "kol": p["kol"], "uid": str(p["uid"]), "pub_dt": p["pub_dt"], "img_idx": idx, "url": u})
-        for cm in (p.get("author_comments") or []):
-            for idx, u in enumerate(cm.get("image_urls") or []):
-                media_items.append({"pid": p["pid"], "src_type": "comment", "rid": str(cm.get("rid", "")), "kol": p["kol"], "uid": str(p["uid"]), "pub_dt": cm.get("pub_dt") or p["pub_dt"], "img_idx": idx, "url": u})
+    if not hit_block:
+        for p in fetched:
+            if args.mode == "premarket" and p["tier"] not in CORE_TIERS + DEFENSE_TIERS and str(p["uid"]) not in PREMARKET_EXTRA_UIDS:
+                continue
+            for idx, u in enumerate(p.get("image_urls") or []):
+                media_items.append({"pid": p["pid"], "src_type": "post", "rid": "", "kol": p["kol"], "uid": str(p["uid"]), "pub_dt": p["pub_dt"], "img_idx": idx, "url": u})
+            for cm in (p.get("author_comments") or []):
+                for idx, u in enumerate(cm.get("image_urls") or []):
+                    media_items.append({"pid": p["pid"], "src_type": "comment", "rid": str(cm.get("rid", "")), "kol": p["kol"], "uid": str(p["uid"]), "pub_dt": cm.get("pub_dt") or p["pub_dt"], "img_idx": idx, "url": u})
     ocr_map = run_tgb_media_ocr(media_items) if media_items else {}
     for p in fetched:
         p_ocr = [ocr_map.get(u, "").strip() for u in (p.get("image_urls") or []) if ocr_map.get(u, "").strip()]
@@ -195,7 +213,7 @@ def main() -> int:
             cached[p["pid"]]["ocr_text"] = p["ocr_text"]
             cached[p["pid"]]["comment_ocr_text"] = p["comment_ocr_text"]
             cached[p["pid"]]["author_comments"] = p.get("author_comments") or []
-    CACHE_FP.write_text(json.dumps(cached, ensure_ascii=False), encoding="utf-8")
+    atomic_write_json(CACHE_FP, cached, indent=None)
     # Upsert FULL untruncated post texts + OCR + author comments into columnar parquet archive
     post_rows = [{
         "buy_d": next_buy_date(p["pub_dt"]), "pub_dt": p["pub_dt"], "kol": p["kol"], "uid": str(p["uid"]),
@@ -216,7 +234,7 @@ def main() -> int:
     else:
         pfull = pdf_new
     pfull = pfull.drop_duplicates(subset=["pid"], keep="last").sort_values(["buy_d", "pub_dt", "kol"])
-    pfull.to_parquet(POSTS_PQ, index=False)
+    atomic_write_parquet(pfull, POSTS_PQ)
 
     v1_posts = fetched if args.mode != "premarket" else [p for p in fetched if p["tier"] in CORE_TIERS + DEFENSE_TIERS or str(p["uid"]) in PREMARKET_EXTRA_UIDS]
     if v1_posts:
@@ -261,7 +279,7 @@ def main() -> int:
     else:
         full_df = ndf
     full_df = full_df.drop_duplicates(subset=["pid", "c6"], keep="last").sort_values(["buy_d", "pub_dt", "kol"])
-    full_df.to_parquet(SIG_PQ, index=False)
+    atomic_write_parquet(full_df, SIG_PQ)
     # Determine target_buy_d: premarket -> today; postclose -> next trading weekday
     td = now.date()
     if args.mode == "postclose" and now.hour >= 15:
@@ -298,9 +316,9 @@ def main() -> int:
         "anti5_signals": noise_recs,
         "core4_full_posts": c4_full,
     }
-    TODAY_JSON.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    atomic_write_json(TODAY_JSON, summary, indent=2)
     print(f"OK mode={args.mode} target_buy_d={target_d} posts={len(fetched)} new_sig={len(ndf)} total_sig={len(full_df)} c4_today={len(c4)} c4_res={len(res_list)} errs={errs}", flush=True)
-    if any(e.startswith("CAPTCHA_BLOCKED") for e in errs):
+    if any(e.startswith(("CAPTCHA_BLOCKED", "INTERACTIVE_CAPTCHA", "RATE_LIMIT_BLOCK", "AUTH_EXPIRED")) for e in errs):
         return 3
     return 0
 

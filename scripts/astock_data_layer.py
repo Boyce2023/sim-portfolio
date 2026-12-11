@@ -118,14 +118,24 @@ _EM_BASE = 'https://push2delay.eastmoney.com/api/qt'
 #   5915 只全部没有行业字段, 调仓时"板块主线"这一栏永远是未知 —— 不是市场没数据,
 #   是我们从来没要过。实测 clist 带 f100 可正常返回(专用设备/化学制药/半导体)。
 _EM_FIELDS_LIST = 'f2,f3,f4,f5,f6,f7,f8,f9,f12,f13,f14,f15,f16,f17,f18,f20,f21,f23,f24,f25,f62,f100'
-_EM_UA = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'}
+_EM_UA = {
+    'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36',
+    'Referer': 'https://quote.eastmoney.com/',
+}
 
 
 def _em_request(url: str, timeout: int = 15) -> dict:
-    """发送Eastmoney API请求，返回JSON。"""
-    req = urllib.request.Request(url, headers=_EM_UA)
-    resp = urllib.request.urlopen(req, timeout=timeout)
-    return json.loads(resp.read())
+    """发送Eastmoney API请求，走共享护栏与完整浏览器头，返回JSON。"""
+    try:
+        from crawler_http_client import GuardedHttpSession
+        with GuardedHttpSession(domain='push2delay.eastmoney.com', timeout=(6.0, float(timeout)), default_headers=_EM_UA) as sess:
+            resp = sess.get(url, expect_json=True)
+            resp.raise_for_status()
+            return resp.json()
+    except ImportError:
+        req = urllib.request.Request(url, headers=_EM_UA)
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read())
 
 
 def get_tradable_market(**kw) -> list[dict]:

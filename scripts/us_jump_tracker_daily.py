@@ -132,8 +132,20 @@ JUMP_THRESHOLD = 0.10
 MIN_MCAP_B = 5.0
 
 SEC_UA = {"User-Agent": "Buwen Deng research buwendeng@gmail.com"}
+
+def _atomic_dump_json(obj, path: str, ensure_ascii: bool = False) -> None:
+    tmp = f"{path}.tmp.{os.getpid()}"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=ensure_ascii)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+from crawler_http_client import CrawlerBlockedError, GuardedHttpSession
+from crawler_policies import CHROME_UA
+
 NASDAQ_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
+    "User-Agent": CHROME_UA,
     "Accept": "application/json",
     "Accept-Language": "en-US,en;q=0.9",
 }
@@ -307,13 +319,13 @@ def fetch_nasdaq_screener(cache_dir: str) -> dict:
                 return cached_rows
         except Exception:
             pass
-    for att in range(2):
+    with GuardedHttpSession("api.nasdaq.com", timeout=(6.0, 20.0), max_retries=2, pool_maxsize=2, default_headers=NASDAQ_HEADERS) as nsess:
         try:
-            req = urllib.request.Request(
+            rows = nsess.get(
                 "https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=8000&download=true",
-                headers=NASDAQ_HEADERS,
-            )
-            rows = json.loads(urllib.request.urlopen(req, timeout=20).read().decode("utf-8"))["data"]["rows"]
+                expect_json=True,
+                timeout=(6.0, 20.0),
+            ).json()["data"]["rows"]
             out = {}
             for r in rows:
                 sym = str(r.get("symbol") or "").strip()
@@ -343,8 +355,8 @@ def fetch_nasdaq_screener(cache_dir: str) -> dict:
             if len(out) > 1000:
                 json.dump({"date": today_str, "data": out}, open(scr_path, "w", encoding="utf-8"))
             return out
-        except Exception:
-            time.sleep(2 * (att + 1))
+        except (CrawlerBlockedError, Exception):
+            pass
     return cached_rows
 
 
@@ -570,12 +582,15 @@ def update_nasdaq_earnings_calendar(start_date: dt.date, end_date: dt.date, cach
 
     if need_dates:
         print(f"[财报日历] 同步 NASDAQ 官方财报日历: {len(need_dates)} 个交易日...")
-        def fetch_one_day(ds: str):
-            for att in range(3):
+        cal_blocked = False
+        with GuardedHttpSession("api.nasdaq.com", timeout=(6.0, 25.0), max_retries=2, pool_maxsize=2, default_headers=NASDAQ_HEADERS) as nsess:
+            def fetch_one_day(ds: str):
+                nonlocal cal_blocked
+                if cal_blocked:
+                    return ds, None
                 try:
                     url = f"https://api.nasdaq.com/api/calendar/earnings?date={ds}"
-                    req = urllib.request.Request(url, headers=NASDAQ_HEADERS)
-                    j = json.loads(urllib.request.urlopen(req, timeout=30).read().decode("utf-8"))
+                    j = nsess.get(url, expect_json=True, timeout=(6.0, 25.0)).json()
                     rows = (j.get("data") or {}).get("rows") or []
                     slim = []
                     for r in rows:
@@ -585,15 +600,17 @@ def update_nasdaq_earnings_calendar(start_date: dt.date, end_date: dt.date, cach
                             "fq": str(r.get("fiscalQuarterEnding") or ""),
                         })
                     return ds, slim
+                except CrawlerBlockedError:
+                    cal_blocked = True
+                    return ds, None
                 except Exception:
-                    time.sleep(2 * (att + 1))
-            return ds, None
+                    return ds, None
 
-        with cf.ThreadPoolExecutor(max_workers=6) as ex:
-            for ds, rows in ex.map(fetch_one_day, need_dates):
-                if rows is not None:
-                    cal[ds] = rows
-        json.dump(cal, open(cal_path, "w", encoding="utf-8"), ensure_ascii=False)
+            with cf.ThreadPoolExecutor(max_workers=2) as ex:
+                for ds, rows in ex.map(fetch_one_day, need_dates):
+                    if rows is not None:
+                        cal[ds] = rows
+        _atomic_dump_json(cal, cal_path, ensure_ascii=False)
 
     return cal
 
@@ -609,10 +626,10 @@ def update_sec_8k_for_jump_tickers(jump_tickers: list, latest_jump_by_tk: dict, 
         cik_map = json.load(open(cik_path, "r", encoding="utf-8"))
     else:
         try:
-            raw = urllib.request.urlopen(urllib.request.Request("https://www.sec.gov/files/company_tickers.json", headers=SEC_UA), timeout=40).read()
-            ct = json.loads(raw.decode("utf-8"))
+            with GuardedHttpSession("www.sec.gov", timeout=(6.0, 30.0), max_retries=2, pool_maxsize=2, default_headers=SEC_UA) as ssess:
+                ct = ssess.get("https://www.sec.gov/files/company_tickers.json", expect_json=True, timeout=(6.0, 30.0)).json()
             cik_map = {str(v["ticker"]).replace(".", "-").upper(): int(v["cik_str"]) for v in ct.values()}
-            json.dump(cik_map, open(cik_path, "w", encoding="utf-8"))
+            _atomic_dump_json(cik_map, cik_path, ensure_ascii=True)
         except Exception as e:
             print(f"[SEC] CIK 映射拉取警告: {e}")
 
@@ -629,13 +646,16 @@ def update_sec_8k_for_jump_tickers(jump_tickers: list, latest_jump_by_tk: dict, 
         print(f"[SEC 8-K] 核验跳涨股 8-K Item 2.02 财报时间戳: {len(to_fetch)} 只...")
         asof_today = str(dt.date.today())
 
-        def pull_sec_one(tk: str):
-            cik = cik_map[tk]
-            for att in range(3):
+        sec_blocked = False
+        with GuardedHttpSession("data.sec.gov", timeout=(6.0, 30.0), max_retries=2, pool_maxsize=3, default_headers=SEC_UA) as ssess:
+            def pull_sec_one(tk: str):
+                nonlocal sec_blocked
+                if sec_blocked:
+                    return tk, None
+                cik = cik_map[tk]
                 try:
                     url = f"https://data.sec.gov/submissions/CIK{cik:010d}.json"
-                    raw = urllib.request.urlopen(urllib.request.Request(url, headers=SEC_UA), timeout=40).read()
-                    rc = json.loads(raw.decode("utf-8"))["filings"]["recent"]
+                    rc = ssess.get(url, expect_json=True, timeout=(6.0, 30.0), min_delay=0.22).json()["filings"]["recent"]
                     e202 = []
                     q_periods = []
                     for fm, fd, rd, it, acc in zip(
@@ -659,17 +679,18 @@ def update_sec_8k_for_jump_tickers(jump_tickers: list, latest_jump_by_tk: dict, 
                                 e202.append({"date_et": fd, "time_et": "16:30", "report_date": str(rd or "")})
                         elif fm in ("10-Q", "10-K", "20-F", "40-F") and rd:
                             q_periods.append({"filing_date": fd, "report_date": rd, "form": fm})
-                    time.sleep(0.12)
                     return tk, {"asof": asof_today, "e202": e202, "q_periods": q_periods}
+                except CrawlerBlockedError:
+                    sec_blocked = True
+                    return tk, None
                 except Exception:
-                    time.sleep(1.5 * (att + 1))
-            return tk, None
+                    return tk, None
 
-        with cf.ThreadPoolExecutor(max_workers=5) as ex:
-            for tk, data in ex.map(pull_sec_one, to_fetch):
-                if data is not None:
-                    sec_cache[tk] = data
-        json.dump(sec_cache, open(sec_path, "w", encoding="utf-8"), ensure_ascii=False)
+            with cf.ThreadPoolExecutor(max_workers=3) as ex:
+                for tk, data in ex.map(pull_sec_one, to_fetch):
+                    if data is not None:
+                        sec_cache[tk] = data
+        _atomic_dump_json(sec_cache, sec_path, ensure_ascii=False)
 
     return sec_cache
 
@@ -974,13 +995,13 @@ def update_financials_and_meta(
         prev_hide = YfConfig.debug.hide_exceptions
         YfConfig.debug.hide_exceptions = False
         try:
-            with cf.ThreadPoolExecutor(max_workers=4) as ex:
+            with cf.ThreadPoolExecutor(max_workers=3) as ex:
                 for tk, rec in ex.map(fetch_fin_one, to_fetch):
                     fin_cache[tk] = rec
         finally:
             YfConfig.debug.hide_exceptions = prev_hide
         print(f"[基本面] 401会话重置={stats['reset_401']} 次 | XBRL本地兜底={stats['xbrl_fb']} 只")
-        json.dump(fin_cache, open(fin_path, "w", encoding="utf-8"), ensure_ascii=False)
+        _atomic_dump_json(fin_cache, fin_path, ensure_ascii=False)
 
     # 实时用当日 NASDAQ 市值刷新 mc_b（保证每日市值鲜活）
     for tk in jump_tickers:

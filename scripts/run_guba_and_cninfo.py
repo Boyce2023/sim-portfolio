@@ -5,7 +5,10 @@ import time
 import json
 import sqlite3
 import datetime
-import requests
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from crawler_guard_lib import PaginationGuard, guard_check
+from crawler_http_client import GuardedHttpSession
 from bs4 import BeautifulSoup
 
 DB_COMMUNITY = "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/astock_community_5y_pit.db"
@@ -28,7 +31,8 @@ for code in stocks:
     for page in range(1, 6):
         url = f"https://guba.eastmoney.com/list,{code},f_{page}.html"
         try:
-            r = requests.get(url, headers=headers_guba, timeout=10)
+            with GuardedHttpSession(domain="guba.eastmoney.com", timeout=(6.0, 12.0), default_headers=headers_guba) as _gs:
+                r = _gs.get(url)
             if r.status_code != 200:
                 continue
             soup = BeautifulSoup(r.text, "html.parser")
@@ -83,7 +87,7 @@ for code in stocks:
                 break
         except Exception as e:
             print(f"Error fetching {code} p={page}: {e}")
-        time.sleep(0.3)
+        time.sleep(0.9)
     if total_posts >= 550:
         break
 
@@ -124,7 +128,8 @@ for page in range(1, 4):
         "seDate": "2021-01-05~2021-01-05"
     }
     try:
-        r = requests.post("http://www.cninfo.com.cn/new/hisAnnouncement/query", data=payload, headers=headers_cninfo, timeout=10)
+        with GuardedHttpSession(domain="www.cninfo.com.cn", timeout=(6.0, 15.0), default_headers=headers_cninfo) as _cs:
+            r = _cs.post("https://www.cninfo.com.cn/new/hisAnnouncement/query", data=payload, idempotent=True, expect_json=True)
         if r.status_code == 200:
             ann_list = r.json().get("announcements") or []
             for item in ann_list:
@@ -154,7 +159,7 @@ for page in range(1, 4):
             conn_n.commit()
     except Exception as e:
         print(f"Cninfo err: {e}")
-    time.sleep(0.3)
+    time.sleep(0.9)
 
 cur_n.execute("SELECT count(*) FROM notices")
 n_cnt_after = cur_n.fetchone()[0]

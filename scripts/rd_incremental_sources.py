@@ -25,7 +25,8 @@ IR_QA_DB = f"{SIM_DIR}/backtests_astock2/data_5y/cninfo_ir_qa_5y_pit.db"
 THS_DIR = f"{DATA_DIR}/ths_limit_up_daily"
 LHB_COLS = ["TRADE_DATE", "SECURITY_CODE", "OPERATEDEPT_CODE", "OPERATEDEPT_NAME", "BUY", "SELL",
             "NET", "EXPLANATION", "CHANGE_TYPE", "CHANGE_RATE", "CLOSE_PRICE", "TRADE_ID"]
-UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"}
+from crawler_guard_lib import atomic_write_json, guard_check, record_requests, trip_circuit
+UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36", "Referer": "https://data.eastmoney.com/"}
 
 def sync_index_klines_cache(latest_dt: str) -> dict:
     cache = json.load(open(IDX_PATH, "r", encoding="utf-8")) if os.path.exists(IDX_PATH) else {}
@@ -51,9 +52,7 @@ def sync_index_klines_cache(latest_dt: str) -> dict:
             except Exception as e:
                 print(f"[WARN] tencent index fallback {sym}: {e}", file=sys.stderr)
         cache[sym] = dict(sorted(mp.items()))
-    tmp = IDX_PATH + ".tmp"
-    json.dump(cache, open(tmp, "w", encoding="utf-8"), ensure_ascii=False)
-    os.replace(tmp, IDX_PATH)
+    atomic_write_json(IDX_PATH, cache, indent=None)
     # 同步刷新 S4.2 海外链滤网依赖的 rd049_index_kline_cache.json (sh000852/sz399303/sh000300)
     rd049 = json.load(open(RD049_IDX_PATH, "r", encoding="utf-8")) if os.path.exists(RD049_IDX_PATH) else {}
     for sym in ("sz399303", "sh000300", "sh000852"):
@@ -80,21 +79,25 @@ def sync_index_klines_cache(latest_dt: str) -> dict:
                 except Exception as e:
                     print(f"[WARN] tencent rd049 fallback {sym}: {e}", file=sys.stderr)
         rd049[sym] = dict(sorted(mp.items()))
-    tmp049 = RD049_IDX_PATH + ".tmp"
-    json.dump(rd049, open(tmp049, "w", encoding="utf-8"), ensure_ascii=False)
-    os.replace(tmp049, RD049_IDX_PATH)
+    atomic_write_json(RD049_IDX_PATH, rd049, indent=None)
     out = {k: max(v.keys()) for k, v in cache.items() if v}
     if rd049.get("sh000852"):
         out["sh000852"] = max(rd049["sh000852"].keys())
     return out
 
 def _fetch_lhb_page(sess_box: list, params: dict) -> dict:
+    ok_g, rsn_g, _ = guard_check("datacenter-web.eastmoney.com", planned_reqs=1)
+    if not ok_g:
+        raise RuntimeError(f"GUARD_SKIP:{rsn_g}")
     backoff = (2, 6, 12)
     url = "https://datacenter-web.eastmoney.com/api/data/v1/get"
     for att in range(len(backoff) + 1):
         try:
             resp = sess_box[0].get(url, params=params, headers=UA, timeout=20)
-            if resp.status_code in (429, 502, 503, 504):
+            if resp.status_code in (401, 403, 429):
+                trip_circuit("datacenter-web.eastmoney.com", "RATE_LIMIT_BLOCK", f"HTTP_{resp.status_code}")
+                raise RuntimeError(f"RATE_LIMIT_BLOCK:HTTP_{resp.status_code}")
+            if resp.status_code in (502, 503, 504):
                 raise requests.exceptions.HTTPError(f"HTTP {resp.status_code}", response=resp)
             resp.raise_for_status()
             return resp.json()
@@ -160,8 +163,7 @@ def sync_ths_kpl_and_micro_tape(trade_dates: list[str]) -> dict:
                        f"filter=HS,GEM2STAR&order_field=330324&order_type=0&date={ymd}")
                 info = json.loads(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=10).read().decode("utf-8")).get("data", {}).get("info", [])
                 if info:
-                    json.dump({"date": dt, "archived_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "total_count": len(info), "stocks": info},
-                              open(out_p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+                    atomic_write_json(out_p, {"date": dt, "archived_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "total_count": len(info), "stocks": info}, indent=2)
             except Exception as e:
                 print(f"[WARN] THS archive {dt}: {e}", file=sys.stderr)
 

@@ -13,7 +13,11 @@ import json
 import sqlite3
 import datetime
 import urllib.request
+import sys
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from crawler_guard_lib import guard_check
 
 DB_PATH = "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/xueqiu_guba_5y_pit.db"
 KPL_JSONL = "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/kpl_plates_5y_2021_2026_complete.jsonl"
@@ -168,7 +172,10 @@ def main():
     total_saved = 0
     t0 = time.time()
     
-    with ThreadPoolExecutor(max_workers=10) as executor:
+    ok_g, rsn_g, _ = guard_check("guba.eastmoney.com", planned_reqs=40)
+    if not ok_g:
+        raise RuntimeError(f"GUARD_SKIP:{rsn_g}")
+    with ThreadPoolExecutor(max_workers=2) as executor:
         for i in range(0, len(tasks), batch_size):
             chunk = tasks[i:i+batch_size]
             futures = [executor.submit(process_item, t) for t in chunk]
