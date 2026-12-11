@@ -8,7 +8,7 @@
   "as_of_d1": "2026-12-10",
   "d0_date": "2026-12-09",
   "next_trade_date": "2026-12-11",
-  "built_at": "2026-12-10 21:30:59",
+  "built_at": "2026-12-11 09:13:09",
   "cb_paused": false,
   "cb_streak": 1,
   "cb_reason": "正常放行(当前连亏=1/2; 最近已结算: 2026-12-09 000536(-13.84%))",
@@ -73,8 +73,10 @@
       "open_d1": 22.48,
       "pre_c_d1": 22.51,
       "turnover_d1": 20.88,
-      "is_vetoed": false,
-      "veto_reasons": [],
+      "is_vetoed": true,
+      "veto_reasons": [
+        "V23.1美股映射昨夜跌<-3%(链S4=-3.68%)"
+      ],
       "static_score": 79,
       "has_lhb_d1": false,
       "p_elo": 100.0,
@@ -200,10 +202,10 @@
       "px_93_limit": 23.81,
       "lifecycle_stage": "Climax_Accel",
       "us_overnight_ret": null,
-      "a2_us_s4_1d": 0.02567,
-      "us_drop_veto": false,
+      "a2_us_s4_1d": -0.03676,
+      "us_drop_veto": true,
       "early_launch_veto": false,
-      "dual_mine_ok": true,
+      "dual_mine_ok": false,
       "m1_pion_sh_3d": 0.118421,
       "in_pion_sweet": true
     }

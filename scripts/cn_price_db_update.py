@@ -470,6 +470,123 @@ def backfill_stale(df, last_ok, end):
     return full, len(sa)
 
 
+def _discover_live_a_tickers(ref_date):
+    """官方沪深交易所全量A股清单（3次请求，失败回退 baostock），返回 {ticker: list_date}。"""
+    os.environ["NO_PROXY"] = "*"
+    os.environ["no_proxy"] = "*"
+    found = {}
+    try:
+        import akshare as ak
+        for fn, kw, ex in (
+            (ak.stock_info_sh_name_code, {"symbol": "主板A股"}, "SH"),
+            (ak.stock_info_sh_name_code, {"symbol": "科创板"}, "SH"),
+            (ak.stock_info_sz_name_code, {"symbol": "A股列表"}, "SZ"),
+        ):
+            tdf = fn(**kw)
+            ccol = next(c for c in tdf.columns if "代码" in c)
+            dcol = next((c for c in tdf.columns if "上市日期" in c), None)
+            for _, row in tdf.iterrows():
+                c = str(row[ccol]).strip().zfill(6)
+                if len(c) == 6 and c.isdigit():
+                    ld = str(row[dcol])[:10] if dcol and pd.notna(row[dcol]) else ""
+                    found[f"{c}.{ex}"] = ld if len(ld) == 10 and ld[4] == "-" else ""
+    except Exception as e:
+        print(f"   [WARN] 交易所新股发现异常({e})，尝试 baostock 回退", flush=True)
+    if len(found) >= 4500:
+        return found
+    try:
+        import baostock as bs
+        _patch_baostock_recv()
+        lg = bs.login()
+        if lg and lg.error_code == "0":
+            rs = bs.query_all_stock(day=ref_date)
+            while rs.error_code == "0" and rs.next():
+                c = rs.get_row_data()[0]
+                if c.startswith(("sh.60", "sh.688", "sh.689", "sz.00", "sz.30")):
+                    ex, num = c.split(".")
+                    found.setdefault(f"{num}.{ex.upper()}", "")
+            bs.logout()
+    except Exception as e:
+        print(f"   [WARN] baostock 新股回退异常({e})", flush=True)
+    return found
+
+
+def discover_and_backfill_new_ipos(df, last_ok, end):
+    """自动发现并补全沪深新上市次新股（覆盖历史遗漏与当日首发）。返回 (new_df, n_added, today_new_tickers)。"""
+    if os.environ.get("UNIVERSE_LIMIT"):
+        return df, 0, []
+    cap_dt = min(pd.Timestamp(end), last_ok)
+    cap = cap_dt.date().isoformat()
+    live_map = _discover_live_a_tickers(cap)
+    if len(live_map) < 4500:
+        print(f"   [WARN] 新股扫描清单偏小({len(live_map)})，跳过本轮新股补全", flush=True)
+        return df, 0, []
+    known = set(df["ticker"].unique())
+    missing = {tk: ld for tk, ld in live_map.items() if tk not in known}
+    if not missing:
+        return df, 0, []
+    hist_tks, today_tks = {}, []
+    for tk, ld in sorted(missing.items()):
+        if ld and ld > end:
+            continue  # 尚未上市
+        if ld and ld > cap:
+            today_tks.append(tk)  # 今日首日上市，交给主拉数流程抓取首日收盘
+        else:
+            hist_tks[tk] = ld
+    if not hist_tks:
+        if today_tks:
+            print(f"   新股发现: 今日首发 {len(today_tks)} 只将并入主拉数 {today_tks[:8]}", flush=True)
+        return df, 0, today_tks
+    starts = [ld for ld in hist_tks.values() if ld]
+    min_start = min(starts) if starts else (cap_dt - pd.Timedelta(days=120)).date().isoformat()
+    print(f"   新股自动补全: 发现 {len(hist_tks)} 只漏录次新 ({min_start}~{cap}): {sorted(hist_tks.keys())[:10]}", flush=True)
+    got, failed = fetch_baostock(sorted(hist_tks.keys()), min_start, cap)
+    if got.empty:
+        print(f"   [WARN] 新股回补未拉到有效行 (failed={len(failed)})", flush=True)
+        return df, 0, today_tks
+    got["date"] = pd.to_datetime(got["date"])
+    for c in ["open", "high", "low", "close", "volume", "amount", "turn_pct", "preclose"]:
+        got[c] = pd.to_numeric(got[c], errors="coerce")
+    got = got.dropna(subset=["close"]).drop_duplicates(["ticker", "date"]).sort_values(["ticker", "date"])
+    got["turn"] = got["turn_pct"] / 100.0
+    # 用有效交易日 volume/turn 中位数反推流通股本 oshare（与腾讯流通市值口径实测一致）
+    valid_vt = got[(got["turn"] > 0) & (got["volume"] > 0)].copy()
+    valid_vt["vt_osh"] = valid_vt["volume"] / valid_vt["turn"]
+    osh_med = valid_vt.groupby("ticker")["vt_osh"].median()
+    got["oshare"] = got["ticker"].map(osh_med)
+    got["prev_close"] = got.groupby("ticker")["close"].shift(1)
+    got["r"] = got["preclose"] / got["prev_close"]
+    ev = got[got["prev_close"].notna() & ((got["r"] - 1).abs() > EXRIGHT_TOL)][["ticker", "date", "r"]]
+    got["qfq_factor"] = 1.0
+    for tk, g in ev.groupby("ticker"):
+        idx = got.index[got["ticker"] == tk]
+        for _, e in g.sort_values("date").iterrows():
+            m = idx[got.loc[idx, "date"] < e["date"]]
+            got.loc[m, "qfq_factor"] = got.loc[m, "qfq_factor"] / e["r"]
+    got["adj_close"] = got["close"] / got["qfq_factor"]
+    cols = ["date", "ticker", "open", "high", "low", "close", "adj_close", "volume", "amount", "oshare", "turn", "qfq_factor"]
+    full = pd.concat([df[cols], got[cols]], ignore_index=True).sort_values(["ticker", "date"]).reset_index(drop=True)
+    print(f"   新股自动补全完成: 入库 {got['ticker'].nunique()} 只 {len(got)} 行 (除权 {len(ev)} 起, 未拉到 {len(failed)} 只)", flush=True)
+    return full, len(got), today_tks
+
+
+def _sync_universe_codes(full):
+    """同步更新 data/cn_hk_price_db/universe_codes.json，保留原 industry 字典只增不丢。"""
+    upath = os.path.join(os.path.dirname(DB), "universe_codes.json")
+    try:
+        old = json.load(open(upath, "r", encoding="utf-8")) if os.path.exists(upath) else {"codes": [], "industry": {}}
+        codes = sorted(set(old.get("codes") or []) | {str(t).split(".")[0].zfill(6) for t in full["ticker"].unique()})
+        if len(codes) > len(old.get("codes") or []):
+            old["codes"] = codes
+            tmp = upath + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(old, f, ensure_ascii=False)
+            os.replace(tmp, upath)
+            print(f"   universe_codes.json 已同步扩容至 {len(codes)} 只", flush=True)
+    except Exception as e:
+        print(f"   [WARN] universe_codes.json 同步异常: {e}", flush=True)
+
+
 def write_db(full, t0, note):
     tmp = DB + ".tmp"
     full.to_parquet(tmp, index=False)
@@ -478,6 +595,7 @@ def write_db(full, t0, note):
         die("临时文件读回行数不符, 不替换")
     os.replace(DB, DB + ".bak")
     os.replace(tmp, DB)
+    _sync_universe_codes(full)
     print(f"[OK] {note}, 原文件备份为 a_daily.parquet.bak。耗时 {time.time()-t0:.0f}s", flush=True)
 
 def main():
@@ -517,14 +635,15 @@ def main():
     df = df[~drop].copy()
 
     df, n_back = backfill_stale(df, last_ok, end)
+    df, n_ipo, today_new_ipos = discover_and_backfill_new_ipos(df, last_ok, end)
     start = (last_ok + pd.Timedelta(days=1)).date().isoformat()
     if start > end:
-        if n_back and not DRY:
-            write_db(df, t0, f"无新交易日, 仅写入停牌复牌补拉 {n_back} 行")
+        if (n_back or n_ipo) and not DRY:
+            write_db(df, t0, f"无新交易日, 写入停牌复牌补拉 {n_back} 行 + 新股自动补全 {n_ipo} 行")
         else:
             print("   无需追加, 退出", flush=True)
         return
-    universe = sorted(df.loc[df["date"] == last_ok, "ticker"].unique())
+    universe = sorted(set(df.loc[df["date"] == last_ok, "ticker"].unique()) | set(today_new_ipos))
     if os.environ.get("UNIVERSE_LIMIT"):   # 仅测试用(须配合 DRY_RUN): 抽样核对的 5 只 + 前 N 只, 覆盖基准改按池子大小
         if not DRY:
             die("UNIVERSE_LIMIT 只能与 DRY_RUN=1 同用")
@@ -612,8 +731,11 @@ def main():
     print(f"   识别除权除息事件 {len(ev)} 起" + (f": {ev.head(12).to_dict('records')}" if len(ev) else ""), flush=True)
 
     new["qfq_factor"] = 1.0
-    new["oshare"] = new["ticker"].map(last_oshare)
     new["turn"] = new["turn_pct"] / 100.0
+    new["oshare"] = new["ticker"].map(last_oshare)
+    miss_osh = new["oshare"].isna() & (new["turn"] > 0) & (new["volume"] > 0)
+    if miss_osh.any():
+        new.loc[miss_osh, "oshare"] = new.loc[miss_osh, "volume"] / new.loc[miss_osh, "turn"]
     out_new = new[["date", "ticker", "open", "high", "low", "close", "volume", "amount", "oshare", "turn", "qfq_factor"]].copy()
 
     full = pd.concat([df.drop(columns=["adj_close"]), out_new], ignore_index=True)
@@ -670,6 +792,7 @@ def main():
         die("临时文件读回行数不符, 不替换")
     os.replace(DB, DB + ".bak")
     os.replace(tmp, DB)
+    _sync_universe_codes(full)
     print(f"[OK] 已写库, 原文件备份为 a_daily.parquet.bak。耗时 {time.time()-t0:.0f}s", flush=True)
     if (src not in ("iFinD", "tencent_batch")) or trimmed:
         fs_alert(f"⛔[A股价格库] 已用 {src} 补到 {lastd}" + (f", 未结算待补: {trimmed}" if trimmed else ""))

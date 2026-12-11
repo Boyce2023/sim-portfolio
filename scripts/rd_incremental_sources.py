@@ -30,7 +30,7 @@ UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit
 
 def sync_index_klines_cache(latest_dt: str) -> dict:
     cache = json.load(open(IDX_PATH, "r", encoding="utf-8")) if os.path.exists(IDX_PATH) else {}
-    syms = ["sh000002", "sz399107", "sh000300", "sh000001", "sz399001"]
+    syms = sorted(set(["sh000002", "sz399107", "sh000300", "sh000001", "sz399001", "sz399102", "sh000688"]) | set(cache.keys()))
     for sym in syms:
         mp = cache.get(sym, {})
         url = f"https://quotes.sina.cn/cn/api/jsonp_v2.php/var/CN_MarketDataService.getKLineData?symbol={sym}&scale=240&ma=no&datalen=60"

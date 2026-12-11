@@ -2,11 +2,11 @@
   "schema": "s44_morning_pipeline_v1",
   "rules_version": "S4.5",
   "a4_space30_veto_le_pct": 18.0,
-  "generated_at": "2026-12-10 21:23:55",
+  "generated_at": "2026-12-11 09:45:19",
   "latest_sfc_date": "2026-12-10",
   "sig_date": "2026-12-10",
   "buy_date": "2026-12-11",
-  "elapsed_sec": 9.737,
+  "elapsed_sec": 16.396,
   "health": {
     "green_cnt": 26,
     "amber_cnt": 9,
@@ -33,7 +33,7 @@
         "name": "CNINFO_DB",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cninfo_notices_5y_pit.db",
-        "max_date": "2026-12-10",
+        "max_date": "2026-12-11",
         "status": "GREEN",
         "note": ""
       },
@@ -49,7 +49,7 @@
         "name": "S44_IDX_CACHE",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/s44_index_klines_cache.json",
-        "max_date": "2026-12-09",
+        "max_date": "2026-12-10",
         "status": "GREEN",
         "note": "4指数齐备(含399102/000688)"
       },
@@ -89,7 +89,7 @@
         "name": "TGB_KOL",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/tgb_kol_today_latest.json",
-        "max_date": "2026-12-10",
+        "max_date": "2026-12-11",
         "status": "GREEN",
         "note": ""
       },
@@ -201,7 +201,7 @@
         "name": "FLASH_DELTA_PQ",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/v3_long_term_strategy/_live_cache/flash_news_delta.parquet",
-        "max_date": "2026-12-10",
+        "max_date": "2026-12-11",
         "status": "GREEN",
         "note": ""
       },
@@ -288,8 +288,8 @@
     "mkt_ice_3d_max": 1,
     "mkt_ice_streak": 0,
     "veto_l4_ice3": false,
-    "mkt_amt_yi": 16579.23,
-    "mkt_amt_t": 1.6579,
+    "mkt_amt_yi": 16671.52,
+    "mkt_amt_t": 1.6672,
     "veto_5ban_amt_ge22t": false,
     "blocked_sw2_ge4": {
       "酒店餐饮": 4,
@@ -479,9 +479,35 @@
     "narrow_buys": [],
     "narrow_pending": [],
     "zero_narrow_market_wide": true,
-    "wide_fallback_k1": []
+    "wide_fallback_k1": [
+      {
+        "sid": "s_1to2",
+        "strategy_name": "一进二",
+        "prio": 5.0,
+        "code6": "000030",
+        "name": "富奥股份",
+        "wide_tags": "S12_open_hi85",
+        "wide_score": 338.2,
+        "open_pct": 8.09,
+        "edge_label": "★真卡边(分够344.2>=304.8,单门拦)",
+        "source": "structured"
+      }
+    ]
   },
-  "wide_fallback_k1": [],
+  "wide_fallback_k1": [
+    {
+      "sid": "s_1to2",
+      "strategy_name": "一进二",
+      "prio": 5.0,
+      "code6": "000030",
+      "name": "富奥股份",
+      "wide_tags": "S12_open_hi85",
+      "wide_score": 338.2,
+      "open_pct": 8.09,
+      "edge_label": "★真卡边(分够344.2>=304.8,单门拦)",
+      "source": "structured"
+    }
+  ],
   "s_abn12_sub_account": {
     "schema": "s44_abn12_v1",
     "rules_version": "S4.5",
@@ -495,7 +521,7 @@
     ],
     "sig_date": "2026-12-10",
     "buy_date": "2026-12-11",
-    "mode": "premarket",
+    "mode": "live",
     "s3_pure_pool": [
       {
         "sid": "s_abn12",

@@ -1,28 +1,35 @@
 {
   "domains": {
     "www.tgb.cn": {
-      "state": "OPEN",
-      "error_class": "RATE_LIMIT_BLOCK",
-      "reason": "2026-12-10 21:25 userAccessBlockError after morning backfill + evening burst (locked until Buwen confirms normal access)",
-      "tripped_at": "2026-12-11T00:36:40",
-      "blocked_until": "2026-12-11T12:36:40",
-      "manual_unlock_required": true
+      "state": "CLOSED",
+      "error_class": "AUTH_EXPIRED",
+      "reason": "https://sso.tgb.cn/web/login/index",
+      "tripped_at": "2026-12-11T01:16:41+00:00",
+      "blocked_until": "",
+      "manual_unlock_required": false,
+      "consecutive_failures": 0,
+      "adaptive_delay_mult": 1.0,
+      "reset_at": "2026-12-11T01:17:11+00:00",
+      "daily_date": "2026-12-11",
+      "daily_count": 50,
+      "last_req_at": "2026-12-11T01:22:02+00:00",
+      "last_req_epoch": 1796952122.0914922
     },
     "gamma-api.polymarket.com": {
-      "last_req_epoch": 1796947093.5828412,
+      "last_req_epoch": 1796953610.088902,
       "consecutive_failures": 0,
       "adaptive_delay_mult": 1.0,
       "daily_date": "2026-12-11",
-      "daily_count": 240,
-      "last_req_at": "2026-12-10T23:58:13+00:00"
+      "daily_count": 289,
+      "last_req_at": "2026-12-11T01:46:50+00:00"
     },
     "clob.polymarket.com": {
-      "last_req_epoch": 1796947100.7369611,
+      "last_req_epoch": 1796953623.83202,
       "consecutive_failures": 0,
       "adaptive_delay_mult": 1.0,
       "daily_date": "2026-12-11",
-      "daily_count": 147,
-      "last_req_at": "2026-12-10T23:58:20+00:00"
+      "daily_count": 180,
+      "last_req_at": "2026-12-11T01:47:03+00:00"
     },
     "hq.sinajs.cn": {
       "consecutive_failures": 0,
@@ -30,7 +37,11 @@
     },
     "datacenter-web.eastmoney.com": {
       "consecutive_failures": 0,
-      "adaptive_delay_mult": 1.0
+      "adaptive_delay_mult": 1.0,
+      "last_req_epoch": 1796950791.952267,
+      "daily_date": "2026-12-11",
+      "daily_count": 9,
+      "last_req_at": "2026-12-11T00:59:51+00:00"
     },
     "guba.eastmoney.com": {
       "consecutive_failures": 0,
@@ -57,6 +68,86 @@
       "daily_date": "2026-12-11",
       "daily_count": 3,
       "last_req_at": "2026-12-10T23:33:48+00:00"
+    },
+    "api.nasdaq.com": {
+      "last_req_epoch": 1796948434.50817,
+      "consecutive_failures": 0,
+      "adaptive_delay_mult": 1.582,
+      "daily_date": "2026-12-11",
+      "daily_count": 5,
+      "last_req_at": "2026-12-11T00:20:34+00:00"
+    },
+    "data.sec.gov": {
+      "last_req_epoch": 1796948435.192469,
+      "consecutive_failures": 0,
+      "adaptive_delay_mult": 1.0,
+      "daily_date": "2026-12-11",
+      "daily_count": 1,
+      "last_req_at": "2026-12-11T00:20:35+00:00"
+    },
+    "push2delay.eastmoney.com": {
+      "last_req_epoch": 1796953526.382994,
+      "daily_date": "2026-12-11",
+      "daily_count": 106,
+      "last_req_at": "2026-12-11T01:45:26+00:00",
+      "consecutive_failures": 0,
+      "adaptive_delay_mult": 1.0
+    },
+    "np-anotice-stock.eastmoney.com": {
+      "last_req_epoch": 1796951549.985006,
+      "consecutive_failures": 0,
+      "adaptive_delay_mult": 1.0,
+      "daily_date": "2026-12-11",
+      "daily_count": 541,
+      "last_req_at": "2026-12-11T01:12:29+00:00"
+    },
+    "zhibo.sina.com.cn": {
+      "last_req_epoch": 1796950831.559436,
+      "consecutive_failures": 0,
+      "adaptive_delay_mult": 1.0,
+      "daily_date": "2026-12-11",
+      "daily_count": 10,
+      "last_req_at": "2026-12-11T01:00:31+00:00"
+    },
+    "wx.zsxq.com": {
+      "daily_date": "2026-12-11",
+      "daily_count": 77,
+      "last_req_at": "2026-12-11T01:45:36+00:00",
+      "last_req_epoch": 1796953536.1417449,
+      "consecutive_failures": 0,
+      "adaptive_delay_mult": 1.0
+    },
+    "images.zsxq.com": {
+      "last_req_epoch": 1796953542.6125782,
+      "consecutive_failures": 0,
+      "adaptive_delay_mult": 1.0,
+      "daily_date": "2026-12-11",
+      "daily_count": 20,
+      "last_req_at": "2026-12-11T01:45:42+00:00"
+    },
+    "reportapi.eastmoney.com": {
+      "last_req_epoch": 1796950832.382188,
+      "consecutive_failures": 0,
+      "adaptive_delay_mult": 1.0,
+      "daily_date": "2026-12-11",
+      "daily_count": 2,
+      "last_req_at": "2026-12-11T01:00:32+00:00"
+    },
+    "js.tgb.cn": {
+      "last_req_epoch": 1796951905.330959,
+      "consecutive_failures": 0,
+      "adaptive_delay_mult": 1.0,
+      "daily_date": "2026-12-11",
+      "daily_count": 2,
+      "last_req_at": "2026-12-11T01:18:25+00:00"
+    },
+    "qt.gtimg.cn": {
+      "last_req_epoch": 1796953899.0433862,
+      "consecutive_failures": 0,
+      "adaptive_delay_mult": 1.0,
+      "daily_date": "2026-12-11",
+      "daily_count": 2,
+      "last_req_at": "2026-12-11T01:51:39+00:00"
     }
   }
 }

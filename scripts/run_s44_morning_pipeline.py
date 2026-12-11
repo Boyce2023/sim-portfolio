@@ -676,9 +676,10 @@ def build_morning_report(
     zdjk = eng.load_zdjk_pit(sd, bd)
     reg = eng.load_reg_pit(sd)
     reg_letters = sorted([c for c, v in reg.items() if v.get("reg_letter_10d", 0) > 0])
+    # Must run _collect_s45_signals BEFORE abn12(live=True), because astock_data_layer's D12 guard imports yfinance into sys.modules
+    s45_sig = _collect_s45_signals(sd, bd, live, premarket, cal)
     abn12_res = abn12.scan_abn12(buy_date=bd if not sig_date else None, sig_date=sd if sig_date else None, live=live, premarket=premarket)
     tgb = eng.load_tgb_mainline_card()
-    s45_sig = _collect_s45_signals(sd, bd, live, premarket, cal)
     sh_cb = s45_sig["s_high_cb_state"]
     a4_thr = float(getattr(eng, "A4_SPACE30_VETO_LE_PCT", 18.0))
     wide_cfg_fn = getattr(eng, "load_s45_wide_rules", None)
@@ -805,7 +806,11 @@ def format_pipeline_report(p: dict[str, Any]) -> str:
     n_pend = s45.get("narrow_pending") or []
     w_list = s45.get("wide_fallback_k1") or p.get("wide_fallback_k1") or []
     cov_s = "全11策略对齐" if s45.get("cache_aligned") else "局部扫描(5缓存基准日!=sig_date)"
+    scan_st = s45.get("scan_status") or {}
+    bad_scans = {k: v for k, v in scan_st.items() if any(tok in str(v) for tok in ("unavailable", "error", "skipped"))}
     lines.append(f"\n[5] S4.5 主仓窄口径状态 (P0.1..P13.0, 100%纯净直通QMT | {cov_s}):")
+    if bad_scans:
+        lines.append(f"  [RED_SCAN_FAULT] 策略引擎扫描异常(绝非合法空仓): {bad_scans}")
     if n_buys:
         lines.append("  * 窄口径已过线: " + " | ".join(f"[{x['strategy_name']}] {x['code6']} {x['name']}(分={x['score']})" for x in n_buys))
     elif n_pend:

@@ -242,7 +242,7 @@ def _atomic_write_json(obj: dict[str, Any], out_path: Path) -> None:
 
 
 def _load_recent_trade_dates(n_days: int = 10) -> list[str]:
-    cutoff = pd.Timestamp.today() - pd.Timedelta(days=60)
+    cutoff = pd.Timestamp.today() - pd.Timedelta(days=max(60, n_days * 2 + 25))
     tbl = ds.dataset(A_DAILY_PARQ, format="parquet").scanner(
         columns=["date"],
         filter=ds.field("date") >= cutoff,

@@ -1,0 +1,109 @@
+{
+  "version": "1.0",
+  "created_at": "2026-12-11",
+  "source_data": {
+    "enriched_buys": "sim-portfolio/data/tgb_annual_top10_buys_enriched.parquet",
+    "deep_factors_json": "sim-portfolio/data/tgb_annual_top10_deep_factors.json",
+    "table1_pit": "sim-portfolio/data/feature_store/stock_flow_chip_pit.parquet",
+    "table2_pit": "sim-portfolio/data/feature_store/mainline_reflexivity_pit.parquet",
+    "breadth_pit": "sim-portfolio/data/feature_store/mkt_breadth_daily_pit.parquet",
+    "bars_5m_pit": "sim-portfolio/data/all_strategies_5m_complete_pit.parquet"
+  },
+  "hard_guardrails": [
+    "Strict PIT: zero T0 close-price lookahead; split Track A (09:25 open) vs Track B (5m bar t trigger -> bar t+1 open fill)",
+    "Temporal split: 2021-2023 IS / 2024-2025 VAL / 2026 single blind-box OOS; never overfit 2026H2",
+    "Zero financial valuation fields, zero BJ 30cm in production, zero Table 2 fwd_* columns, fund_cnt strict Q2/Q4 YoY (no qoq)",
+    "Never contaminate L5.1 core 8-10d exit with short-term early-cut stop (falsified in L5.0 Stage 3)",
+    "D15 4-checks + non-yizi buyable + touch-board failed-seal in denominator + 80bps/120bps friction",
+    "All results logged to FACTOR_REGISTRY.jsonl & backtests_shared_ledger.md"
+  ],
+  "killed_upfront_no_repeat": [
+    "Naked 09:25 gap-down dip buy on 30B cores (#7 韧性 o2c 1d/3d/5d = -1.84%/-3.60%/-5.26%; G_绿盘低吸 -2.90%/-4.04%)",
+    "Unstructured prior-limit-up divergence dip buy (D_昨板分歧 -3.01%/-3.95%, consistent with S4.5 & TGB30)",
+    "Shortening L5.1 core exit or early-cut stop on L5.1 (killed in L5.0 Stage 3)",
+    "20cm +10%~19.9% failed-seal chase (RD033) & 20cm ZT+LHB 3d fill (Stage 4 F1_20CM_INST)",
+    "Long-term sub-new / BJ 30cm (RD042 0/247; B_次新 c2c 3d/5d/10d = -4.05%/-7.21%/-7.99%)"
+  ],
+  "wave1_astock_short_term": [
+    {
+      "id": "W1_C_LAIWUYING",
+      "priority": 1,
+      "owner": "astock",
+      "name": "P99 强动量+连续放量+LHB活跃+09:25微低开承接 (#3 来无影)",
+      "exit_grid": [
+        "T+1 close",
+        "T+1 weak-open<-1% cut else T+3/MA5"
+      ]
+    },
+    {
+      "id": "W1_B1_PAOFU_0925",
+      "priority": 2,
+      "owner": "astock",
+      "name": "20cm 公募+两融+Table2主线非板趋势 09:25平微开日切 (#2 跑夫短线版)",
+      "exit_grid": [
+        "T+1 close",
+        "T+1 weak-open<-1% cut else T+2/T+3"
+      ]
+    },
+    {
+      "id": "W1_D_BREADTH_GATE",
+      "priority": 3,
+      "owner": "astock",
+      "name": "T-1 全市场上涨家数广度空仓门 (<30%/35%/37%/40%) 对 S4.5 全池及新线过滤",
+      "check_collinear": "RD049"
+    },
+    {
+      "id": "W1_A_SUBNEW_SPLIT",
+      "priority": 4,
+      "owner": "astock",
+      "name": "次新严拆两轨: A1(2023.04+ d1~5无涨跌幅) vs A2(d6~60缩量深回撤09:25基线)",
+      "note": "仅窄口径证伪/留种，严剔北交所"
+    }
+  ],
+  "wave1_astock2_swing_rd": [
+    {
+      "id": "W1_B_PAOFU_SWING",
+      "priority": 1,
+      "owner": "astock2",
+      "name": "20cm 机构底仓(公募>=5同季/Top50 PM>=1)+两融+Table2主线+贴MA20温放量(非首爆量) 2~3d/5d 独立子线",
+      "paired_exit_mirror": "fixed-buy delta_r_i: n1_open<-1% fast cut vs D3/D5; check L5.1 corr<0.20 & empty-slot yield"
+    },
+    {
+      "id": "W1_D_BREADTH_L51",
+      "priority": 2,
+      "owner": "astock2",
+      "name": "T-1 广度门 (<30%/35%/40%) 仅测 L5.1 非POL分支(SG/PB/US)及 B类新子线（禁误杀POL反转）",
+      "check_collinear": "RD049"
+    },
+    {
+      "id": "W1_C_SWING_3_5D",
+      "priority": 3,
+      "owner": "astock2",
+      "name": "#3 来无影 强动量+连续放量承接 3~5d 短波段及与 L5.1 SG 重叠/正交度检验"
+    }
+  ],
+  "wave2_5m_intraday_after_astock3_backfill": [
+    {
+      "id": "W2_B2_PAOFU_5M",
+      "owners": [
+        "astock",
+        "astock2"
+      ],
+      "name": "20cm 非板趋势 09:35~11:00 5m放量站稳触发 -> 下根5m开盘成交 (80/120bps)"
+    },
+    {
+      "id": "W2_E_CUBU_5M",
+      "owners": [
+        "astock"
+      ],
+      "name": "17亿主板龙头放量扫板/半路 (5m严格计入摸板炸板分母、剔一字)"
+    },
+    {
+      "id": "W2_D_INTRADAY_5M",
+      "owners": [
+        "astock"
+      ],
+      "name": "30亿核心低开后盘中5m止跌放量站回均线反包（严禁09:25裸接）"
+    }
+  ]
+}

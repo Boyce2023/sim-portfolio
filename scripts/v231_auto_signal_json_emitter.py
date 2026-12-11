@@ -1136,13 +1136,27 @@ def _apply_manual_override_buy(
     if premarket or open_px <= 0.0 or zt_px <= 0.0:
         pick_meta["buy_guard_note"] = f"人工指定票实时行情不可用(open={open_px}, zt={zt_px}, err={q_err}), 安全置 BUY_MODE=NONE"
         return buy, pick_meta
-    buy["BUY_MODE"] = "OPEN_DIRECT"
     buy["BUY_STRATEGY"] = wire_strat
     buy["BUY_CODE"] = qmt_code
-    buy["BUY_TRIGGER_PX"] = 0.0
     buy["BUY_OPEN_REF_PX"] = open_px
     buy["BUY_LIMIT_PX"] = zt_px
-    buy["BUY_CANCEL_HHMM"] = 0
+    is_mon = (datetime.date.today().weekday() == 0)
+    if wire_strat == "s_1to2" and (not is_mon) and pre_c > 0.0:
+        buy["BUY_MODE"] = "BREAKOUT"
+        buy["BUY_TRIGGER_PX"] = min(zt_px, round(max(open_px * 1.012, pre_c * 1.065), 2))
+        buy["BUY_CANCEL_HHMM"] = 1130
+    elif wire_strat == "s_3to4" and pre_c > 0.0:
+        buy["BUY_MODE"] = "BREAKOUT"
+        buy["BUY_TRIGGER_PX"] = min(zt_px, round(max(open_px, pre_c * 1.065), 2))
+        buy["BUY_CANCEL_HHMM"] = 1030
+    elif wire_strat == "s_high" and pre_c > 0.0 and open_px < pre_c:
+        buy["BUY_MODE"] = "BREAKOUT"
+        buy["BUY_TRIGGER_PX"] = min(zt_px, round(open_px * 1.015, 2))
+        buy["BUY_CANCEL_HHMM"] = 1130
+    else:
+        buy["BUY_MODE"] = "OPEN_DIRECT"
+        buy["BUY_TRIGGER_PX"] = 0.0
+        buy["BUY_CANCEL_HHMM"] = 0
     return buy, pick_meta
 
 
