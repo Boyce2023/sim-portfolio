@@ -1,0 +1,328 @@
+{
+  "track": "W2_B2_PAOFU_5M",
+  "verdict": "FAIL / FALSIFIED",
+  "coverage_v1_top1_pct": 100.0,
+  "n_candidates": 1422,
+  "vol_unit_check": "shares (median amount/(vol*close) = 1.000060)",
+  "frozen_spec": {
+    "frozen_at_phase": "IS_VAL_2021_2025_ONLY",
+    "zero_2026_peeking": true,
+    "is_val_pre_verdict": "FALSIFIED_ON_IS_VAL (0/108 D3 and 0/133 D1 variants positive net@80bps or EW1>1.0x in both IS and VAL; 5m pull-up confirmation pays +1.6%..+4.2% slippage on T0 while post-T0 forward drift remains <=0)",
+    "primary_pool": "V1_PWL_STRICT_TOP1_1422_EX924",
+    "variants": {
+      "B0_0925_OPEN": {
+        "node": "Baseline",
+        "desc": "09:25 auction open (bar 935 open), D3 close exit",
+        "exit_mode": "D3",
+        "cut_thr": -0.01,
+        "adv_min": -1.0
+      },
+      "V1_N1_EARLY_940": {
+        "node": "Node1_Early",
+        "desc": "09:35-09:40 open in [-2%,+2.5%], close>open & >vwap & proj_vol_ratio>=1.2x -> t+1 open, D3",
+        "open_lo": -0.02,
+        "open_hi": 0.025,
+        "b_lo_h": 935,
+        "b_hi_h": 940,
+        "ret_lo": -0.05,
+        "ret_hi": 0.09,
+        "vr_thr": 1.2,
+        "req_cl_gt_op": true,
+        "exit_mode": "D3",
+        "cut_thr": -0.01,
+        "adv_min": -1.0
+      },
+      "V1_N1_EARLY_940_D1": {
+        "node": "Node1_Early",
+        "desc": "Same Node1 09:35-09:40 confirmation with D1 close exit (best paired exit in IS+VAL)",
+        "open_lo": -0.02,
+        "open_hi": 0.025,
+        "b_lo_h": 935,
+        "b_hi_h": 940,
+        "ret_lo": -0.05,
+        "ret_hi": 0.09,
+        "vr_thr": 1.2,
+        "req_cl_gt_op": true,
+        "exit_mode": "D1",
+        "cut_thr": -0.01,
+        "adv_min": -1.0
+      },
+      "V2_N2A_PAOFU_BREAK": {
+        "node": "Node2A_Paofu",
+        "desc": "09:35-11:00 Paofu pull-up +2.0%..+7.0% & close>vwap & proj_vol_ratio>=1.2x -> t+1 open, D3",
+        "open_lo": -0.2,
+        "open_hi": 0.2,
+        "b_lo_h": 935,
+        "b_hi_h": 1100,
+        "ret_lo": 0.02,
+        "ret_hi": 0.07,
+        "vr_thr": 1.2,
+        "req_cl_gt_op": false,
+        "exit_mode": "D3",
+        "cut_thr": -0.01,
+        "adv_min": -1.0
+      },
+      "V2_N2A_PAOFU_D1": {
+        "node": "Node2A_Paofu",
+        "desc": "Same Node2A Paofu pull-up with D1 close exit",
+        "open_lo": -0.2,
+        "open_hi": 0.2,
+        "b_lo_h": 935,
+        "b_hi_h": 1100,
+        "ret_lo": 0.02,
+        "ret_hi": 0.07,
+        "vr_thr": 1.2,
+        "req_cl_gt_op": false,
+        "exit_mode": "D1",
+        "cut_thr": -0.01,
+        "adv_min": -1.0
+      },
+      "V2_N2A_PAOFU_ADV35": {
+        "node": "Node2A_Paofu_Breadth",
+        "desc": "Node2A Paofu pull-up + signal day S adv_pct >= 35%",
+        "open_lo": -0.2,
+        "open_hi": 0.2,
+        "b_lo_h": 935,
+        "b_hi_h": 1100,
+        "ret_lo": 0.02,
+        "ret_hi": 0.07,
+        "vr_thr": 1.2,
+        "req_cl_gt_op": false,
+        "exit_mode": "D3",
+        "cut_thr": -0.01,
+        "adv_min": 35.0
+      },
+      "V3_N2B_1040_NODE": {
+        "node": "Node2B_1040",
+        "desc": "Fixed 10:40 divergence breakout (+1.5%..+7.0%, >vwap, >open, vr>=1.2x) -> 10:45 open, D3",
+        "open_lo": -0.2,
+        "open_hi": 0.2,
+        "b_lo_h": 1040,
+        "b_hi_h": 1040,
+        "ret_lo": 0.015,
+        "ret_hi": 0.07,
+        "vr_thr": 1.2,
+        "req_cl_gt_op": true,
+        "exit_mode": "D3",
+        "cut_thr": -0.01,
+        "adv_min": -1.0
+      },
+      "V4_N3B_1345_NODE_D1": {
+        "node": "Node3B_1345",
+        "desc": "Fixed 13:45 afternoon confirmation (+1.5%..+9.0%, >vwap, >open, vr>=1.2x) -> 13:50 open, D1",
+        "open_lo": -0.2,
+        "open_hi": 0.2,
+        "b_lo_h": 1345,
+        "b_hi_h": 1345,
+        "ret_lo": 0.015,
+        "ret_hi": 0.09,
+        "vr_thr": 1.2,
+        "req_cl_gt_op": true,
+        "exit_mode": "D1",
+        "cut_thr": -0.01,
+        "adv_min": -1.0
+      },
+      "V4_N3B_1345_NODE": {
+        "node": "Node3B_1345",
+        "desc": "Fixed 13:45 afternoon confirmation (+1.5%..+9.0%, >vwap, >open, vr>=1.2x) -> 13:50 open, D3",
+        "open_lo": -0.2,
+        "open_hi": 0.2,
+        "b_lo_h": 1345,
+        "b_hi_h": 1345,
+        "ret_lo": 0.015,
+        "ret_hi": 0.09,
+        "vr_thr": 1.2,
+        "req_cl_gt_op": true,
+        "exit_mode": "D3",
+        "cut_thr": -0.01,
+        "adv_min": -1.0
+      }
+    }
+  },
+  "corr_vs_l51": {
+    "V1_N1_EARLY_940": {
+      "corr_all_days_80bps": 0.1726,
+      "corr_active_days_80bps": 0.1756
+    },
+    "V1_N1_EARLY_940_D1": {
+      "corr_all_days_80bps": 0.1256,
+      "corr_active_days_80bps": 0.1319
+    },
+    "V2_N2A_PAOFU_BREAK": {
+      "corr_all_days_80bps": 0.1678,
+      "corr_active_days_80bps": 0.171
+    },
+    "V2_N2A_PAOFU_D1": {
+      "corr_all_days_80bps": 0.1257,
+      "corr_active_days_80bps": 0.1322
+    },
+    "V4_N3B_1345_NODE_D1": {
+      "corr_all_days_80bps": 0.0291,
+      "corr_active_days_80bps": 0.032
+    }
+  },
+  "mc50_perturbation": {
+    "V1_N1_EARLY_940": {
+      "base_full_ew1_80": 0.0419,
+      "med_full_ew1_80": 0.0333,
+      "p10_full": 0.0083,
+      "p90_full": 0.0636,
+      "full_retention": 0.795,
+      "pct_beat_c300_full": 0.0,
+      "base_oos_ew1_80": 0.4362,
+      "med_oos_ew1_80": 0.4736,
+      "p10_oos": 0.3154,
+      "p90_oos": 0.5657,
+      "oos_retention": 1.086,
+      "pct_beat_c300_oos": 0.0
+    },
+    "V2_N2A_PAOFU_BREAK": {
+      "base_full_ew1_80": 0.0073,
+      "med_full_ew1_80": 0.0067,
+      "p10_full": 0.0036,
+      "p90_full": 0.0091,
+      "full_retention": 0.918,
+      "pct_beat_c300_full": 0.0,
+      "base_oos_ew1_80": 0.3057,
+      "med_oos_ew1_80": 0.2947,
+      "p10_oos": 0.2386,
+      "p90_oos": 0.3315,
+      "oos_retention": 0.964,
+      "pct_beat_c300_oos": 0.0
+    },
+    "V2_N2A_PAOFU_D1": {
+      "base_full_ew1_80": 0.0119,
+      "med_full_ew1_80": 0.0112,
+      "p10_full": 0.0056,
+      "p90_full": 0.013,
+      "full_retention": 0.937,
+      "pct_beat_c300_full": 0.0,
+      "base_oos_ew1_80": 0.3323,
+      "med_oos_ew1_80": 0.318,
+      "p10_oos": 0.2922,
+      "p90_oos": 0.3494,
+      "oos_retention": 0.957,
+      "pct_beat_c300_oos": 0.0
+    },
+    "V4_N3B_1345_NODE_D1": {
+      "base_full_ew1_80": 0.6132,
+      "med_full_ew1_80": 0.5831,
+      "p10_full": 0.4888,
+      "p90_full": 0.7192,
+      "full_retention": 0.951,
+      "pct_beat_c300_full": 4.0,
+      "base_oos_ew1_80": 0.958,
+      "med_oos_ew1_80": 0.9041,
+      "p10_oos": 0.8431,
+      "p90_oos": 0.9692,
+      "oos_retention": 0.944,
+      "pct_beat_c300_oos": 72.0
+    }
+  },
+  "truncation_2024_12_31": {
+    "n_pairs_2024": 953,
+    "max_frac_is_diff": 0.0,
+    "max_proj_vr_diff": 0.0,
+    "max_vwap_diff": 0.0,
+    "variants": {
+      "V1_N1_EARLY_940": {
+        "max_fill_bar_diff": 0,
+        "max_p_fill_raw_diff": 0.0,
+        "pass": true
+      },
+      "V2_N2A_PAOFU_BREAK": {
+        "max_fill_bar_diff": 0,
+        "max_p_fill_raw_diff": 0.0,
+        "pass": true
+      },
+      "V3_N2B_1040_NODE": {
+        "max_fill_bar_diff": 0,
+        "max_p_fill_raw_diff": 0.0,
+        "pass": true
+      },
+      "V4_N3B_1345_NODE_D1": {
+        "max_fill_bar_diff": 0,
+        "max_p_fill_raw_diff": 0.0,
+        "pass": true
+      }
+    }
+  },
+  "spot_check_5_extreme": [
+    {
+      "code6": "300280",
+      "name": "紫天科技",
+      "entry": "2024-02-22",
+      "fill_hhmm": 940,
+      "p_fill_raw": 34.35,
+      "qfq_factor_T0": 1.0,
+      "p_fill_qfq": 34.35,
+      "exit": "2024-02-27",
+      "reason": "TGT_CLOSE",
+      "bt_ret_pct": 21.9316,
+      "raw_ret_pct": 21.9316,
+      "diff": 3.53e-08,
+      "pass": true
+    },
+    {
+      "code6": "300903",
+      "name": "科翔股份",
+      "entry": "2026-09-14",
+      "fill_hhmm": 945,
+      "p_fill_raw": 93.17,
+      "qfq_factor_T0": 1.0,
+      "p_fill_qfq": 93.17,
+      "exit": "2026-09-17",
+      "reason": "TGT_CLOSE",
+      "bt_ret_pct": 20.1573,
+      "raw_ret_pct": 20.1573,
+      "diff": 1.62e-08,
+      "pass": true
+    },
+    {
+      "code6": "301377",
+      "name": "鼎泰高科",
+      "entry": "2025-12-22",
+      "fill_hhmm": 950,
+      "p_fill_raw": 118.17,
+      "qfq_factor_T0": 1.004747,
+      "p_fill_qfq": 117.6116,
+      "exit": "2025-12-25",
+      "reason": "TGT_CLOSE",
+      "bt_ret_pct": 17.7474,
+      "raw_ret_pct": 17.7474,
+      "diff": 2.83e-08,
+      "pass": true
+    },
+    {
+      "code6": "301058",
+      "name": "中粮科工",
+      "entry": "2024-01-31",
+      "fill_hhmm": 1100,
+      "p_fill_raw": 11.41,
+      "qfq_factor_T0": 1.047005,
+      "p_fill_qfq": 10.8977,
+      "exit": "2024-02-05",
+      "reason": "TGT_CLOSE",
+      "bt_ret_pct": -23.9241,
+      "raw_ret_pct": -23.9241,
+      "diff": 4.16e-08,
+      "pass": true
+    },
+    {
+      "code6": "300871",
+      "name": "回盛生物",
+      "entry": "2025-04-07",
+      "fill_hhmm": 940,
+      "p_fill_raw": 36.83,
+      "qfq_factor_T0": 1.03064,
+      "p_fill_qfq": 35.7351,
+      "exit": "2025-04-10",
+      "reason": "TGT_CLOSE",
+      "bt_ret_pct": -27.9209,
+      "raw_ret_pct": -27.9209,
+      "diff": 5.7e-10,
+      "pass": true
+    }
+  ],
+  "elapsed_sec": 23.9
+}

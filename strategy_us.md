@@ -3,7 +3,7 @@ Status: ACTIVE
 Owner: us
 Trigger: 进入美股慢账研究、个股评估、持仓复核或调仓前必读
 CodeGate: sim-portfolio/scripts/us_thesis_review.py
-Last-Verified: 2026-12-10
+Last-Verified: 2026-12-11
 -->
 
 # 美股投资策略与慢账运行准则
@@ -31,3 +31,4 @@ Last-Verified: 2026-12-10
 3. **一手原件与飞书真源**：评个股与财报必先查飞书《财报纪要 / 2026Q3 财报季专区》（活跃空间 `7702350621394947083`，经 `us_market_utils.list_feishu_q3_earnings_nodes()` 读取）及本地模型；归因业绩异动必看原表前三项金额。
 4. **新开仓双同步**：开新仓同一步补齐 `sim-portfolio/config/us_thesis_invalidation.json` 并跑通 `us_thesis_review.py`；清仓标的移入同文件 `closed_positions_archive`。
 5. **每日早盘跨席同步**：美股交易日次日早上将隔夜指数、美债、板块分化与重大催化整理错峰同步 `research` 与 `pick`（标明无需回复）。
+6. **Google AI 工具箱实测融入与排除（2026-12-11）**：仅保留 3 项真提效工具——① `infra/google_ai/transcribe_audio.py --translate-zh` 转写持仓财报电话会/访谈录音核对 `G1` 指引；② `infra/google_ai/notebooklm_bridge.py` 为重点/高警戒持仓建跨季度 `10-Q`/纪要档案本追问前后口径漂移（硬过滤 `thirdbridge`）；③ `infra/google_ai/gemini_web_tools.py`（`url`/`file-qa`）速读百页法案/起诉书/`10-Q` 原件，配 `semantic_vault.py search` 在减仓复盘前 5 秒回查历史错题。`gdrive`/`gsheets` 实测云端无活跃美股账本（仅在用户发链接时只读），`banana3`/`computer_use`/`tts`/`live_voice` 及日常 `deep_research` 全部排除不碰。

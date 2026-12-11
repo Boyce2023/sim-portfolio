@@ -27,10 +27,8 @@ def main() -> int:
             try:
                 p1 = ctx.pages[0] if ctx.pages else ctx.new_page()
                 p1.goto("https://wx.zsxq.com/", wait_until="domcontentloaded", timeout=30000)
-                p2 = ctx.new_page()
-                p2.goto("https://www.tgb.cn/user/login", wait_until="domcontentloaded", timeout=30000)
                 p1.bring_to_front()
-                print("READY: Tab 1 = ZSXQ, Tab 2 = Taoguba. Close browser window after logging into both.", flush=True)
+                print("READY: Tab 1 = ZSXQ ONLY (Taoguba uses pure anonymous incognito; never log in here). Close window when done.", flush=True)
                 t0 = time.time()
                 while time.time() - t0 < 600:
                     try:

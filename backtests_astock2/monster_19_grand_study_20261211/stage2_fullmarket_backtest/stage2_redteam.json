@@ -1,0 +1,120 @@
+{
+  "perturbation_50x": {
+    "TrackA": {
+      "base_full_80": 1.0216,
+      "med_full_80": 0.8918,
+      "ret_pct_full": 87.3,
+      "pct_beat_c300_full": 62.0,
+      "pct_gt1_full": 44.0,
+      "base_oos26_80": 0.847,
+      "med_oos26_80": 0.8449,
+      "pct_beat_c300_oos26": 42.0,
+      "pct_gt1_oos26": 4.0
+    },
+    "TrackB": {
+      "base_full_80": 1.1244,
+      "med_full_80": 1.4967,
+      "ret_pct_full": 133.1,
+      "pct_beat_c300_full": 100.0,
+      "pct_gt1_full": 84.0,
+      "base_oos26_80": 0.7423,
+      "med_oos26_80": 0.8412,
+      "pct_beat_c300_oos26": 38.0,
+      "pct_gt1_oos26": 16.0
+    },
+    "TrackC": {
+      "base_full_80": 1.4039,
+      "med_full_80": 1.2948,
+      "ret_pct_full": 92.2,
+      "pct_beat_c300_full": 98.0,
+      "pct_gt1_full": 84.0,
+      "base_oos26_80": 0.6948,
+      "med_oos26_80": 0.7169,
+      "pct_beat_c300_oos26": 18.0,
+      "pct_gt1_oos26": 8.0
+    }
+  },
+  "truncation_2024_12_31": {
+    "TrackA": {
+      "n_rows_full": 14257,
+      "n_rows_trunc": 14257,
+      "max_score_diff": 0.0,
+      "n_mask_diff": 0,
+      "top1_exact_equal": true,
+      "n_top1_picks": 149
+    },
+    "TrackB": {
+      "n_rows_full": 85995,
+      "n_rows_trunc": 85995,
+      "max_score_diff": 0.0,
+      "n_mask_diff": 0,
+      "top1_exact_equal": true,
+      "n_top1_picks": 596
+    },
+    "TrackC": {
+      "n_rows_full": 30954,
+      "n_rows_trunc": 30954,
+      "max_score_diff": 0.0,
+      "n_mask_diff": 0,
+      "top1_exact_equal": true,
+      "n_top1_picks": 393
+    }
+  },
+  "raw_spotcheck_5": [
+    {
+      "track": "TrackA",
+      "code6": "300466",
+      "name": "赛摩智能",
+      "entry": "2024-02-06",
+      "exit": "2024-03-21",
+      "ledger_ret": 0.77976736,
+      "raw_ret": 0.77976741,
+      "abs_diff": 5.215478671161122e-08,
+      "pass": true
+    },
+    {
+      "track": "TrackB",
+      "code6": "688600",
+      "name": "皖仪科技",
+      "entry": "2022-09-07",
+      "exit": "2022-10-20",
+      "ledger_ret": 0.98958659,
+      "raw_ret": 0.9895864,
+      "abs_diff": 1.8033913817827596e-07,
+      "pass": true
+    },
+    {
+      "track": "TrackB",
+      "code6": "605488",
+      "name": "福莱新材",
+      "entry": "2023-12-29",
+      "exit": "2024-02-05",
+      "ledger_ret": -0.34284009,
+      "raw_ret": -0.3428401,
+      "abs_diff": 1.444459679644794e-08,
+      "pass": true
+    },
+    {
+      "track": "TrackC",
+      "code6": "688221",
+      "name": "前沿生物",
+      "entry": "2025-06-10",
+      "exit": "2025-07-22",
+      "ledger_ret": 1.07485238,
+      "raw_ret": 1.07485249,
+      "abs_diff": 1.1037365155175394e-07,
+      "pass": true
+    },
+    {
+      "track": "TrackC",
+      "code6": "300521",
+      "name": "爱司凯",
+      "entry": "2021-09-07",
+      "exit": "2021-10-28",
+      "ledger_ret": -0.39823693,
+      "raw_ret": -0.39823692,
+      "abs_diff": 8.54818638096333e-09,
+      "pass": true
+    }
+  ]
+}

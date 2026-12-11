@@ -1,0 +1,637 @@
+{
+  "verdicts": {
+    "TrackA": "FAIL",
+    "TrackB": "FAIL",
+    "TrackC": "FAIL",
+    "recommendation": "DO NOT deploy Track A, Track B, or Track C standalone or as L5.1 empty-day fill. Keep L5.1 (409.55x @80bps, OOS26 4.586x) untouched."
+  },
+  "l51_baseline": {
+    "ew_30": {
+      "mult": 106.9707,
+      "cagr_pct": 121.12,
+      "mdd_pct": -43.37,
+      "calmar": 2.79,
+      "wr_pct": 67.1,
+      "pnl_ratio": 1.8,
+      "mean_ret_pct": 7.283,
+      "c300_pct": -22.6,
+      "ex300_pct": 10619.7,
+      "ex3_mult": 717847.5442,
+      "ex5_mult": 353202.5796,
+      "n": 255,
+      "in_mkt_pct": 69.5
+    },
+    "1s_30": {
+      "mult": 552.8827,
+      "cagr_pct": 192.26,
+      "mdd_pct": -28.72,
+      "calmar": 6.7,
+      "wr_pct": 78.3,
+      "pnl_ratio": 2.9,
+      "mean_ret_pct": 13.12,
+      "c300_pct": -22.6,
+      "ex300_pct": 55210.9,
+      "ex3_mult": 190.5433,
+      "ex5_mult": 107.3261,
+      "n": 60,
+      "in_mkt_pct": 56.3
+    },
+    "1s_30_26": {
+      "mult": 4.8456,
+      "cagr_pct": 462.95,
+      "mdd_pct": -20.34,
+      "calmar": 22.76,
+      "wr_pct": 90.9,
+      "pnl_ratio": 4.83,
+      "mean_ret_pct": 16.108,
+      "c300_pct": -13.6,
+      "ex300_pct": 398.2,
+      "ex3_mult": 2.1442,
+      "ex5_mult": 1.4285,
+      "n": 11,
+      "in_mkt_pct": 61.1
+    },
+    "ew_80": {
+      "mult": 70.3953,
+      "cagr_pct": 105.95,
+      "mdd_pct": -44.66,
+      "calmar": 2.37,
+      "wr_pct": 64.7,
+      "pnl_ratio": 1.82,
+      "mean_ret_pct": 6.748,
+      "c300_pct": -22.6,
+      "ex300_pct": 6962.2,
+      "ex3_mult": 203554.1252,
+      "ex5_mult": 101161.5842,
+      "n": 255,
+      "in_mkt_pct": 69.5
+    },
+    "1s_80": {
+      "mult": 409.5539,
+      "cagr_pct": 177.74,
+      "mdd_pct": -30.13,
+      "calmar": 5.9,
+      "wr_pct": 76.7,
+      "pnl_ratio": 2.88,
+      "mean_ret_pct": 12.556,
+      "c300_pct": -22.6,
+      "ex300_pct": 40878.0,
+      "ex3_mult": 143.2807,
+      "ex5_mult": 81.5162,
+      "n": 60,
+      "in_mkt_pct": 56.3
+    },
+    "1s_80_26": {
+      "mult": 4.5862,
+      "cagr_pct": 430.04,
+      "mdd_pct": -20.74,
+      "calmar": 20.73,
+      "wr_pct": 81.8,
+      "pnl_ratio": 9.2,
+      "mean_ret_pct": 15.529,
+      "c300_pct": -13.6,
+      "ex300_pct": 372.2,
+      "ex3_mult": 2.0601,
+      "ex5_mult": 1.3863,
+      "n": 11,
+      "in_mkt_pct": 61.1
+    },
+    "ew_120": {
+      "mult": 50.3855,
+      "cagr_pct": 94.58,
+      "mdd_pct": -45.66,
+      "calmar": 2.07,
+      "wr_pct": 63.5,
+      "pnl_ratio": 1.77,
+      "mean_ret_pct": 6.321,
+      "c300_pct": -22.6,
+      "ex300_pct": 4961.2,
+      "ex3_mult": 74266.0802,
+      "ex5_mult": 37205.0188,
+      "n": 255,
+      "in_mkt_pct": 69.5
+    },
+    "1s_120": {
+      "mult": 322.1452,
+      "cagr_pct": 166.64,
+      "mdd_pct": -31.24,
+      "calmar": 5.33,
+      "wr_pct": 75.0,
+      "pnl_ratio": 2.89,
+      "mean_ret_pct": 12.106,
+      "c300_pct": -22.6,
+      "ex300_pct": 32137.1,
+      "ex3_mult": 114.0621,
+      "ex5_mult": 65.4143,
+      "n": 60,
+      "in_mkt_pct": 56.3
+    },
+    "1s_120_26": {
+      "mult": 4.3887,
+      "cagr_pct": 405.1,
+      "mdd_pct": -21.06,
+      "calmar": 19.24,
+      "wr_pct": 81.8,
+      "pnl_ratio": 7.57,
+      "mean_ret_pct": 15.067,
+      "c300_pct": -13.6,
+      "ex300_pct": 352.5,
+      "ex3_mult": 1.9952,
+      "ex5_mult": 1.3534,
+      "n": 11,
+      "in_mkt_pct": 61.1
+    }
+  },
+  "tracks_overview": {
+    "TrackA": {
+      "verdict": "FAIL",
+      "name": "M_WAVE1_RIDE_EARLY",
+      "exit_mode": "THICK_20_10_H30",
+      "thr": 114.0,
+      "nD_full": 220,
+      "ew_top1_80": {
+        "IS_21_23": 1.4402,
+        "VAL_24_25_EX924": 0.8374,
+        "OOS_26_1202": 0.8559,
+        "OOS_26_FULL": 0.847,
+        "FULL_21_26_EX924": 1.0216
+      },
+      "ew_top1_120": {
+        "IS_21_23": 1.3592,
+        "VAL_24_25_EX924": 0.8191,
+        "OOS_26_1202": 0.8442,
+        "OOS_26_FULL": 0.8334,
+        "FULL_21_26_EX924": 0.9279
+      },
+      "recall_counts": {
+        "pool_n": 1,
+        "top1_n": 0,
+        "2slot_n": 0,
+        "1slot_n": 0
+      },
+      "corr_l51_s44": {
+        "corr_l51_all_80bps": 0.1995,
+        "corr_l51_act_80bps": 0.1995,
+        "corr_s44_all_80bps": 0.0697,
+        "corr_s44_act_80bps": 0.0697,
+        "overlap_top1_vs_l51_top1": 0,
+        "overlap_pool_vs_l51_pool": 2,
+        "overlap_top1_vs_s44": 0
+      },
+      "fill_80bps": [
+        {
+          "Track": "TrackA",
+          "bps": 80,
+          "Window": "OOS26_1202",
+          "L51_Base": 4.5862,
+          "L51_MDD": -20.74,
+          "L51_InMkt": 61.1,
+          "Fill_Yield": 3.1979,
+          "Fill_Yield_MDD": -27.36,
+          "Fill_Yield_InMkt": 81.4,
+          "Fill_NoYield": 1.5719,
+          "Fill_NoYield_MDD": -52.32,
+          "n_disp": 0,
+          "n_yields": 2,
+          "n_fills": 3
+        },
+        {
+          "Track": "TrackA",
+          "bps": 80,
+          "Window": "FULL_1202",
+          "L51_Base": 409.5539,
+          "L51_MDD": -30.13,
+          "L51_InMkt": 56.3,
+          "Fill_Yield": 7.1254,
+          "Fill_Yield_MDD": -29.82,
+          "Fill_Yield_InMkt": 95.5,
+          "Fill_NoYield": 2.3068,
+          "Fill_NoYield_MDD": -23.66,
+          "n_disp": 47,
+          "n_yields": 7,
+          "n_fills": 10
+        }
+      ],
+      "perturbation_50x": {
+        "base_full_80": 1.0216,
+        "med_full_80": 0.8918,
+        "ret_pct_full": 87.3,
+        "pct_beat_c300_full": 62.0,
+        "pct_gt1_full": 44.0,
+        "base_oos26_80": 0.847,
+        "med_oos26_80": 0.8449,
+        "pct_beat_c300_oos26": 42.0,
+        "pct_gt1_oos26": 4.0
+      },
+      "ledger_csv": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/monster_19_grand_study_20261211/stage2_fullmarket_backtest/tracka_trades_80bps.csv"
+    },
+    "TrackB": {
+      "verdict": "FAIL",
+      "name": "M_WAVE2_REIGNITE_SHRINK_DIP",
+      "exit_mode": "WAVE_MA10_H25",
+      "thr": 125.0,
+      "nD_full": 821,
+      "ew_top1_80": {
+        "IS_21_23": 1.3194,
+        "VAL_24_25_EX924": 1.1481,
+        "OOS_26_1202": 0.7386,
+        "OOS_26_FULL": 0.7423,
+        "FULL_21_26_EX924": 1.1244
+      },
+      "ew_top1_120": {
+        "IS_21_23": 1.1857,
+        "VAL_24_25_EX924": 1.0682,
+        "OOS_26_1202": 0.7175,
+        "OOS_26_FULL": 0.7192,
+        "FULL_21_26_EX924": 0.9108
+      },
+      "recall_counts": {
+        "pool_n": 1,
+        "top1_n": 0,
+        "2slot_n": 0,
+        "1slot_n": 0
+      },
+      "corr_l51_s44": {
+        "corr_l51_all_80bps": 0.2061,
+        "corr_l51_act_80bps": 0.2061,
+        "corr_s44_all_80bps": 0.0522,
+        "corr_s44_act_80bps": 0.0522,
+        "overlap_top1_vs_l51_top1": 0,
+        "overlap_pool_vs_l51_pool": 0,
+        "overlap_top1_vs_s44": 0
+      },
+      "fill_80bps": [
+        {
+          "Track": "TrackB",
+          "bps": 80,
+          "Window": "OOS26_1202",
+          "L51_Base": 4.5862,
+          "L51_MDD": -20.74,
+          "L51_InMkt": 61.1,
+          "Fill_Yield": 3.4731,
+          "Fill_Yield_MDD": -21.18,
+          "Fill_Yield_InMkt": 96.4,
+          "Fill_NoYield": 0.8198,
+          "Fill_NoYield_MDD": -68.06,
+          "n_disp": 0,
+          "n_yields": 7,
+          "n_fills": 8
+        },
+        {
+          "Track": "TrackB",
+          "bps": 80,
+          "Window": "FULL_1202",
+          "L51_Base": 409.5539,
+          "L51_MDD": -30.13,
+          "L51_InMkt": 56.3,
+          "Fill_Yield": 223.6984,
+          "Fill_Yield_MDD": -36.38,
+          "Fill_Yield_InMkt": 95.9,
+          "Fill_NoYield": 1.5453,
+          "Fill_NoYield_MDD": -61.16,
+          "n_disp": 0,
+          "n_yields": 46,
+          "n_fills": 53
+        }
+      ],
+      "perturbation_50x": {
+        "base_full_80": 1.1244,
+        "med_full_80": 1.4967,
+        "ret_pct_full": 133.1,
+        "pct_beat_c300_full": 100.0,
+        "pct_gt1_full": 84.0,
+        "base_oos26_80": 0.7423,
+        "med_oos26_80": 0.8412,
+        "pct_beat_c300_oos26": 38.0,
+        "pct_gt1_oos26": 16.0
+      },
+      "ledger_csv": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/monster_19_grand_study_20261211/stage2_fullmarket_backtest/trackb_trades_80bps.csv"
+    },
+    "TrackC": {
+      "verdict": "FAIL",
+      "name": "M_TREND_ALL_1ST",
+      "exit_mode": "THICK_20_10_H30",
+      "thr": 107.0,
+      "nD_full": 506,
+      "ew_top1_80": {
+        "IS_21_23": 1.5336,
+        "VAL_24_25_EX924": 1.3175,
+        "OOS_26_1202": 0.7183,
+        "OOS_26_FULL": 0.6948,
+        "FULL_21_26_EX924": 1.4039
+      },
+      "ew_top1_120": {
+        "IS_21_23": 1.3868,
+        "VAL_24_25_EX924": 1.2317,
+        "OOS_26_1202": 0.6994,
+        "OOS_26_FULL": 0.6747,
+        "FULL_21_26_EX924": 1.1524
+      },
+      "recall_counts": {
+        "pool_n": 1,
+        "top1_n": 1,
+        "2slot_n": 0,
+        "1slot_n": 0
+      },
+      "corr_l51_s44": {
+        "corr_l51_all_80bps": 0.1685,
+        "corr_l51_act_80bps": 0.1685,
+        "corr_s44_all_80bps": 0.0588,
+        "corr_s44_act_80bps": 0.0587,
+        "overlap_top1_vs_l51_top1": 0,
+        "overlap_pool_vs_l51_pool": 0,
+        "overlap_top1_vs_s44": 0
+      },
+      "fill_80bps": [
+        {
+          "Track": "TrackC",
+          "bps": 80,
+          "Window": "OOS26_1202",
+          "L51_Base": 4.5862,
+          "L51_MDD": -20.74,
+          "L51_InMkt": 61.1,
+          "Fill_Yield": 4.2321,
+          "Fill_Yield_MDD": -22.37,
+          "Fill_Yield_InMkt": 80.5,
+          "Fill_NoYield": 6.6598,
+          "Fill_NoYield_MDD": -29.27,
+          "n_disp": 0,
+          "n_yields": 3,
+          "n_fills": 4
+        },
+        {
+          "Track": "TrackC",
+          "bps": 80,
+          "Window": "FULL_1202",
+          "L51_Base": 409.5539,
+          "L51_MDD": -30.13,
+          "L51_InMkt": 56.3,
+          "Fill_Yield": 542.9994,
+          "Fill_Yield_MDD": -32.87,
+          "Fill_Yield_InMkt": 89.1,
+          "Fill_NoYield": 29.3979,
+          "Fill_NoYield_MDD": -47.09,
+          "n_disp": 0,
+          "n_yields": 35,
+          "n_fills": 39
+        }
+      ],
+      "perturbation_50x": {
+        "base_full_80": 1.4039,
+        "med_full_80": 1.2948,
+        "ret_pct_full": 92.2,
+        "pct_beat_c300_full": 98.0,
+        "pct_gt1_full": 84.0,
+        "base_oos26_80": 0.6948,
+        "med_oos26_80": 0.7169,
+        "pct_beat_c300_oos26": 18.0,
+        "pct_gt1_oos26": 8.0
+      },
+      "ledger_csv": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/monster_19_grand_study_20261211/stage2_fullmarket_backtest/trackc_trades_80bps.csv"
+    }
+  },
+  "redteam": {
+    "perturbation_50x": {
+      "TrackA": {
+        "base_full_80": 1.0216,
+        "med_full_80": 0.8918,
+        "ret_pct_full": 87.3,
+        "pct_beat_c300_full": 62.0,
+        "pct_gt1_full": 44.0,
+        "base_oos26_80": 0.847,
+        "med_oos26_80": 0.8449,
+        "pct_beat_c300_oos26": 42.0,
+        "pct_gt1_oos26": 4.0
+      },
+      "TrackB": {
+        "base_full_80": 1.1244,
+        "med_full_80": 1.4967,
+        "ret_pct_full": 133.1,
+        "pct_beat_c300_full": 100.0,
+        "pct_gt1_full": 84.0,
+        "base_oos26_80": 0.7423,
+        "med_oos26_80": 0.8412,
+        "pct_beat_c300_oos26": 38.0,
+        "pct_gt1_oos26": 16.0
+      },
+      "TrackC": {
+        "base_full_80": 1.4039,
+        "med_full_80": 1.2948,
+        "ret_pct_full": 92.2,
+        "pct_beat_c300_full": 98.0,
+        "pct_gt1_full": 84.0,
+        "base_oos26_80": 0.6948,
+        "med_oos26_80": 0.7169,
+        "pct_beat_c300_oos26": 18.0,
+        "pct_gt1_oos26": 8.0
+      }
+    },
+    "truncation_2024_12_31": {
+      "TrackA": {
+        "n_rows_full": 14257,
+        "n_rows_trunc": 14257,
+        "max_score_diff": 0.0,
+        "n_mask_diff": 0,
+        "top1_exact_equal": true,
+        "n_top1_picks": 149
+      },
+      "TrackB": {
+        "n_rows_full": 85995,
+        "n_rows_trunc": 85995,
+        "max_score_diff": 0.0,
+        "n_mask_diff": 0,
+        "top1_exact_equal": true,
+        "n_top1_picks": 596
+      },
+      "TrackC": {
+        "n_rows_full": 30954,
+        "n_rows_trunc": 30954,
+        "max_score_diff": 0.0,
+        "n_mask_diff": 0,
+        "top1_exact_equal": true,
+        "n_top1_picks": 393
+      }
+    },
+    "raw_spotcheck_5": [
+      {
+        "track": "TrackA",
+        "code6": "300466",
+        "name": "赛摩智能",
+        "entry": "2024-02-06",
+        "exit": "2024-03-21",
+        "ledger_ret": 0.77976736,
+        "raw_ret": 0.77976741,
+        "abs_diff": 5.215478671161122e-08,
+        "pass": true
+      },
+      {
+        "track": "TrackB",
+        "code6": "688600",
+        "name": "皖仪科技",
+        "entry": "2022-09-07",
+        "exit": "2022-10-20",
+        "ledger_ret": 0.98958659,
+        "raw_ret": 0.9895864,
+        "abs_diff": 1.8033913817827596e-07,
+        "pass": true
+      },
+      {
+        "track": "TrackB",
+        "code6": "605488",
+        "name": "福莱新材",
+        "entry": "2023-12-29",
+        "exit": "2024-02-05",
+        "ledger_ret": -0.34284009,
+        "raw_ret": -0.3428401,
+        "abs_diff": 1.444459679644794e-08,
+        "pass": true
+      },
+      {
+        "track": "TrackC",
+        "code6": "688221",
+        "name": "前沿生物",
+        "entry": "2025-06-10",
+        "exit": "2025-07-22",
+        "ledger_ret": 1.07485238,
+        "raw_ret": 1.07485249,
+        "abs_diff": 1.1037365155175394e-07,
+        "pass": true
+      },
+      {
+        "track": "TrackC",
+        "code6": "300521",
+        "name": "爱司凯",
+        "entry": "2021-09-07",
+        "exit": "2021-10-28",
+        "ledger_ret": -0.39823693,
+        "raw_ret": -0.39823692,
+        "abs_diff": 8.54818638096333e-09,
+        "pass": true
+      }
+    ]
+  },
+  "live_2026_top15_gainers": [
+    {
+      "code6": "688146",
+      "name": "中船特气",
+      "max_run_pct": 855.7,
+      "peak_date": "2026-06-22",
+      "rfm_jan26": 35.3,
+      "caught_by": []
+    },
+    {
+      "code6": "603629",
+      "name": "利通电子",
+      "max_run_pct": 770.6,
+      "peak_date": "2026-05-29",
+      "rfm_jan26": 33.8,
+      "caught_by": []
+    },
+    {
+      "code6": "603256",
+      "name": "宏和科技",
+      "max_run_pct": 734.1,
+      "peak_date": "2026-06-26",
+      "rfm_jan26": 44.4,
+      "caught_by": []
+    },
+    {
+      "code6": "301362",
+      "name": "民爆光电",
+      "max_run_pct": 706.2,
+      "peak_date": "2026-06-18",
+      "rfm_jan26": 8.5,
+      "caught_by": []
+    },
+    {
+      "code6": "301319",
+      "name": "唯特偶",
+      "max_run_pct": 678.5,
+      "peak_date": "2026-06-26",
+      "rfm_jan26": 21.9,
+      "caught_by": []
+    },
+    {
+      "code6": "300489",
+      "name": "光智科技",
+      "max_run_pct": 662.9,
+      "peak_date": "2026-06-30",
+      "rfm_jan26": 33.2,
+      "caught_by": []
+    },
+    {
+      "code6": "600396",
+      "name": "华电辽能",
+      "max_run_pct": 662.8,
+      "peak_date": "2026-06-04",
+      "rfm_jan26": 16.7,
+      "caught_by": []
+    },
+    {
+      "code6": "002636",
+      "name": "金安国纪",
+      "max_run_pct": 650.3,
+      "peak_date": "2026-06-30",
+      "rfm_jan26": 39.2,
+      "caught_by": []
+    },
+    {
+      "code6": "301526",
+      "name": "国际复材",
+      "max_run_pct": 647.8,
+      "peak_date": "2026-06-26",
+      "rfm_jan26": 52.5,
+      "caught_by": []
+    },
+    {
+      "code6": "688485",
+      "name": "九州一轨",
+      "max_run_pct": 639.1,
+      "peak_date": "2026-09-23",
+      "rfm_jan26": 10.3,
+      "caught_by": [
+        "TrackC(2026-01-09,+30.0%)"
+      ]
+    },
+    {
+      "code6": "300209",
+      "name": "行云科技",
+      "max_run_pct": 619.8,
+      "peak_date": "2026-08-17",
+      "rfm_jan26": 22.0,
+      "caught_by": []
+    },
+    {
+      "code6": "603618",
+      "name": "杭电股份",
+      "max_run_pct": 595.7,
+      "peak_date": "2026-06-25",
+      "rfm_jan26": 26.1,
+      "caught_by": []
+    },
+    {
+      "code6": "301396",
+      "name": "宏景科技",
+      "max_run_pct": 590.0,
+      "peak_date": "2026-06-30",
+      "rfm_jan26": 42.1,
+      "caught_by": []
+    },
+    {
+      "code6": "301217",
+      "name": "铜冠铜箔",
+      "max_run_pct": 568.4,
+      "peak_date": "2026-06-18",
+      "rfm_jan26": 63.5,
+      "caught_by": []
+    },
+    {
+      "code6": "603115",
+      "name": "海星股份",
+      "max_run_pct": 566.6,
+      "peak_date": "2026-06-25",
+      "rfm_jan26": 13.8,
+      "caught_by": []
+    }
+  ]
+}

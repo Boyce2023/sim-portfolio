@@ -4,12 +4,21 @@
   "broker": "中金财富普通股票账户",
   "maintained_by": "astock3",
   "priority_policy": "平时短线优先，短线生态差时切长线（下周可试）；短线卖出后不于 14:55 抢买长线，留现金过夜保留次日 09:25 双向期权。",
-  "status": "CASH",
-  "cash_pct": 100.0,
-  "position": null,
+  "status": "HOLD",
+  "cash_pct": 0.66,
+  "position": {
+    "code": "000030.SZ",
+    "name": "富奥股份",
+    "volume": 52800,
+    "can_use": 0,
+    "open_price": 4.081,
+    "market_value": 215424.0,
+    "float_profit": 0.0,
+    "source": "qmt_live_observer"
+  },
   "confirmed_by": "Buwen",
   "confirmed_at": "2026-12-02 10:22 CST",
-  "updated_at": "2026-12-11T08:59:59+08:00",
+  "updated_at": "2026-12-11T15:18:03+08:00",
   "note": "2026/12/02 已确认 100% 纯空仓（什么都没买）；今日仅做 44 元 513130.SH QMT 实盘冒烟单，不计入策略仓位。",
   "history": [],
   "smoke_test_lot": {
@@ -27,20 +36,89 @@
     "closed": true
   },
   "qmt_live_sync": {
-    "synced_at": "2026-12-11T08:59:59+08:00",
+    "synced_at": "2026-12-11T15:18:03+08:00",
     "schema": "qmt_live_observer_v2",
-    "snapshot_updated_at": "2026-12-10 17:06:14",
-    "snapshot_date": "2026-12-10",
+    "snapshot_updated_at": "2026-12-11 15:17:43",
+    "snapshot_date": "2026-12-11",
     "broker_online": true,
-    "available": 216911.5,
-    "balance": 216911.5,
+    "available": 1433.64,
+    "balance": 216857.64,
     "frozen_cash": 0.0,
-    "market_value": 0.0,
-    "positions_total": 0,
-    "strategy_positions_count": 0,
-    "orders_count": 0,
-    "deals_count": 0,
-    "orders": [],
-    "deals": []
+    "market_value": 215424.0,
+    "positions_total": 1,
+    "strategy_positions_count": 1,
+    "orders_count": 1,
+    "deals_count": 5,
+    "orders": [
+      {
+        "code": "000030.SZ",
+        "order_id": "1233675828",
+        "op_type": 48,
+        "limit_px": 4.08,
+        "vol": 52800,
+        "traded_vol": 52800,
+        "status": 56,
+        "insert_date": "20261211",
+        "insert_time": "093002",
+        "remark": "V23_SEMI_AUTO_B"
+      }
+    ],
+    "deals": [
+      {
+        "code": "000030.SZ",
+        "order_id": "1233675828",
+        "trade_id": "0102000002065525",
+        "op_type": 48,
+        "traded_px": 4.08,
+        "traded_vol": 2097,
+        "traded_amt": 8555.76,
+        "trade_time": "93025",
+        "remark": "V23_SEMI_AUTO_B"
+      },
+      {
+        "code": "000030.SZ",
+        "order_id": "1233675828",
+        "trade_id": "0102000002067156",
+        "op_type": 48,
+        "traded_px": 4.08,
+        "traded_vol": 9300,
+        "traded_amt": 37944.0,
+        "trade_time": "93025",
+        "remark": "V23_SEMI_AUTO_B"
+      },
+      {
+        "code": "000030.SZ",
+        "order_id": "1233675828",
+        "trade_id": "0102000002067343",
+        "op_type": 48,
+        "traded_px": 4.08,
+        "traded_vol": 15000,
+        "traded_amt": 61200.0,
+        "trade_time": "93025",
+        "remark": "V23_SEMI_AUTO_B"
+      },
+      {
+        "code": "000030.SZ",
+        "order_id": "1233675828",
+        "trade_id": "0102000002067638",
+        "op_type": 48,
+        "traded_px": 4.08,
+        "traded_vol": 600,
+        "traded_amt": 2448.0,
+        "trade_time": "93025",
+        "remark": "V23_SEMI_AUTO_B"
+      },
+      {
+        "code": "000030.SZ",
+        "order_id": "1233675828",
+        "trade_id": "0102000002067990",
+        "op_type": 48,
+        "traded_px": 4.08,
+        "traded_vol": 25803,
+        "traded_amt": 105276.24,
+        "trade_time": "93025",
+        "remark": "V23_SEMI_AUTO_B"
+      }
+    ]
   }
 }

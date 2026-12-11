@@ -1,0 +1,45 @@
+{
+  "frozen_at_phase": "IS_VAL_2021_2025_ONLY",
+  "zero_2026_peeking": true,
+  "primary_spec": "V1_PWL_STRICT",
+  "variants": {
+    "V1_PWL_STRICT": {
+      "description": "Faithful Class B continuous pwl() (liquidity + seasonality-clean inst + near-MA20 + Table 2 mainline)",
+      "exit_mode": "D3",
+      "cut_thr": -0.01,
+      "gap_lo": -2.0,
+      "gap_hi": 3.0,
+      "adv_min": -1.0
+    },
+    "V2_PWL_MAINLINE": {
+      "description": "Mainline-weighted continuous pwl() Class B + KPL SUB_THEME + ASYM_D3 (-1% T+1 open cut)",
+      "exit_mode": "ASYM_D3",
+      "cut_thr": -0.01,
+      "gap_lo": -2.0,
+      "gap_hi": 3.0,
+      "adv_min": -1.0
+    },
+    "V3_PWL_DECROWD": {
+      "description": "De-crowded mainline pullback pwl() (relaxes toxic top-10% turnover & heavy fund crowding)",
+      "exit_mode": "D3",
+      "cut_thr": -0.01,
+      "gap_lo": -3.0,
+      "gap_hi": 2.0,
+      "adv_min": -1.0
+    }
+  },
+  "core_params": {
+    "liq_lo": 0.85,
+    "liq_hi": 0.95,
+    "sw2_rk_cap": 15.0,
+    "dm_mid": 0.02,
+    "dd_mid": 0.12,
+    "avm_lo": 0.90,
+    "avm_hi": 1.60,
+    "thr_v1": 72.0,
+    "thr_v2": 65.0,
+    "thr_v3": 62.0
+  },
+  "breadth_gates_to_test": [-1.0, 30.0, 35.0, 40.0],
+  "is_val_pre_verdict": "FALSIFIED_ON_IS_VAL (All Class B variants negative net@80/120bps and lose heavily vs CSI300 & 20cm mother pool)"
+}

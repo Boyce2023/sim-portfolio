@@ -1,0 +1,194 @@
+#!/opt/homebrew/bin/python3.13
+# -*- coding: utf-8 -*-
+"""s45_morning_watchlist_helper.py — Premarket full-watchlist extractor & wide-k1 execution enricher."""
+from __future__ import annotations
+
+import datetime
+import json
+from pathlib import Path
+import sys
+from typing import Any
+
+assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance forbidden"
+import render_v24_param_block as _RPB  # noqa: E402
+sys.dont_write_bytecode = True
+
+
+def _short_reason(text: str, limit: int = 56) -> str:
+    s = str(text or "").replace("\n", " ").strip()
+    for pfx in ("盘后待明日竞价 | ", "未过硬骨架："):
+        if pfx in s:
+            s = s.split(pfx, 1)[1].strip()
+    return s[:limit] + ("..." if len(s) > limit else "")
+
+
+def extract_premarket_watchlist(
+    res_v22: dict[str, Any] | None,
+    r20: dict[str, Any] | None,
+    rfg: dict[str, Any] | None,
+    t0_pend: list[dict[str, Any]],
+    sh_cb: dict[str, Any],
+) -> dict[str, Any]:
+    """Build complete priority-ordered premarket watchlist + high-profile rejections."""
+    groups: list[dict[str, Any]] = []
+    rejected: list[dict[str, Any]] = []
+    if t0_pend:
+        groups.append({
+            "prio": 0.1, "strategy_name": "Tier0(独立五板/20cm)", "open_band": "竞价非一字(<5.5%上限)",
+            "count": len(t0_pend),
+            "items": [{"code6": x["code6"], "name": x["name"], "score": x.get("score"), "note": x.get("note", "")} for x in t0_pend],
+        })
+    det = (res_v22 or {}).get("_details") or {}
+    t34_ok, t34_rej = [], []
+    c3_map = {str(x.get("code") or "").zfill(6): x for x in ((det.get("c3") or {}).get("candidates") or [])}
+    static_veto_toks = ("三板首封未炸板", "三板一字", "重点监控", "发函", "异动", "毒瘤", "非连板", "ST")
+    for r in det.get("t34_eval") or []:
+        c6, nm = str(r.get("code") or "").zfill(6), str(r.get("name") or "")
+        bstr = str(r.get("breakdown_str") or r.get("tier") or "")
+        has_static_veto = any(tok in bstr for tok in static_veto_toks) or (int((c3_map.get(c6) or {}).get("open_board_count", 1) or 0) == 0)
+        if r.get("passed_skeleton") or not has_static_veto:
+            sc_v = r.get("sc_base")
+            if sc_v is None or float(sc_v) <= -500:
+                sc_v = (c3_map.get(c6) or {}).get("static_score") or r.get("static_score")
+            pl = str((c3_map.get(c6) or {}).get("plate") or r.get("plate") or "")[:12]
+            t34_ok.append({"code6": c6, "name": nm, "score": sc_v if sc_v is not None else "待竞价", "note": f"{pl} 触{r.get('trig_px','')}".strip()})
+        else:
+            t34_rej.append({"sid": "s_3to4", "strategy_name": "三进四", "code6": c6, "name": nm, "reason": _short_reason(bstr)})
+    if t34_ok:
+        groups.append({"prio": 1.0, "strategy_name": "三进四", "open_band": "+3.0%至+9.2%", "count": len(t34_ok), "items": t34_ok})
+    rejected.extend(t34_rej)
+
+    hd_ok = []
+    for r in det.get("hd_eval") or []:
+        c6, nm = str(r.get("code") or "").zfill(6), str(r.get("name") or "")
+        st = r.get("static_score") or r.get("v51_raw")
+        if sh_cb.get("cb_paused"):
+            rejected.append({"sid": "s_high", "strategy_name": "高标首阴", "code6": c6, "name": nm, "reason": "preW1两连亏熔断暂停"})
+        else:
+            hd_ok.append({"code6": c6, "name": nm, "score": st, "note": f"静{st}分({r.get('streak_d0','')}B)"})
+    if hd_ok:
+        groups.append({"prio": 2.0, "strategy_name": "高标首阴", "open_band": "非一字(宽口径83+/窄88+)", "count": len(hd_ok), "items": hd_ok})
+
+    e23_ok = []
+    for r in det.get("e23_eval") or []:
+        if not (r.get("prev_is_yizi") or r.get("has_tox_90d") or r.get("has_reg_10d")):
+            e23_ok.append({"code6": str(r.get("code") or "").zfill(6), "name": str(r.get("name") or ""), "score": r.get("static_score") or r.get("score"), "note": str(r.get("ths_tag") or "")})
+    if e23_ok:
+        groups.append({"prio": 4.0, "strategy_name": "二进三", "open_band": "竞价入窗且>=90分", "count": len(e23_ok), "items": e23_ok[:8]})
+
+    e45_ok = [{"code6": str(r.get("code") or "").zfill(6), "name": str(r.get("name") or ""), "score": r.get("score"), "note": ""} for r in (det.get("eval45") or {}).get("evaluated") or [] if not r.get("vetoed")]
+    if e45_ok:
+        groups.append({"prio": 4.5, "strategy_name": "四进五", "open_band": "非一字竞价过门", "count": len(e45_ok), "items": e45_ok[:6]})
+
+    df1 = det.get("df1")
+    if df1 is not None and hasattr(df1, "empty") and not df1.empty:
+        sc_col = "tot" if "tot" in df1.columns else ("static_score" if "static_score" in df1.columns else None)
+        d_s = df1.sort_values(sc_col, ascending=False) if sc_col else df1
+        top12 = [{"code6": str(r.get("c6") or "").zfill(6), "name": str(r.get("name") or ""), "score": round(float(r.get(sc_col)), 1) if sc_col and r.get(sc_col) is not None else None, "note": str(r.get("plate") or "")[:10]} for r in d_s.head(8).to_dict("records")]
+        groups.append({"prio": 5.0, "strategy_name": "一进二", "open_band": "竞价+3.0%至+7.8%(宽+8.5%)/非周一突破", "count": int(len(df1)), "items": top12})
+
+    if isinstance(rfg, dict) and (rfg.get("raw_signal") or rfg.get("all_candidates")):
+        fg_c = rfg.get("top3") or rfg.get("all_candidates") or []
+        groups.append({"prio": 12.0, "strategy_name": "反攻", "open_band": "T0信号触发Top3等权", "count": len(fg_c), "items": [{"code6": str(x.get("code") or "").zfill(6), "name": str(x.get("name") or ""), "score": x.get("score"), "note": ""} for x in fg_c[:5]]})
+
+    for sid, prio, sname, band in [
+        ("s_20cm_l4_v11", 13.1, "20cm深水V1.1(两融)", "低开<=-2.5%且两融"),
+        ("s_20cm_l2_inst", 13.2, "20cm真公募", "竞价非一字过分"),
+        ("s_20cm_l1_lowopen", 13.3, "20cm低开", "低开入窗过分"),
+    ]:
+        leg = ((r20 or {}).get("legs") or {}).get(sid) or {}
+        cands = leg.get("candidates") or []
+        if cands:
+            groups.append({
+                "prio": prio, "strategy_name": sname, "open_band": band, "count": len(cands),
+                "items": [{"code6": str(x.get("code") or "").zfill(6), "name": str(x.get("name") or ""), "score": round(float(x.get("score_uni")), 1) if x.get("score_uni") is not None else None, "note": f"两融={x.get('margin_elig', '?')}" if sid == "s_20cm_l4_v11" else ""} for x in cands[:6]],
+            })
+    groups.sort(key=lambda g: g["prio"])
+    return {"total_groups": len(groups), "total_candidates": sum(g["count"] for g in groups), "groups": groups, "rejected_high_profile": rejected}
+
+
+def enrich_wide_execution(w_list: list[dict[str, Any]], res_v22: dict[str, Any] | None, buy_date: str) -> None:
+    """Attach exact buy_mode, trigger_px, zt_px, cancel_time & 1-line emit_cmd to wide_fallback_k1."""
+    det = (res_v22 or {}).get("_details") or {}
+    df1 = det.get("df1")
+    d1_map: dict[str, dict[str, Any]] = {}
+    if df1 is not None and hasattr(df1, "empty") and not df1.empty:
+        for r in df1.to_dict("records"):
+            d1_map[str(r.get("c6") or "").zfill(6)] = r
+    is_mon = datetime.date.fromisoformat(buy_date).weekday() == 0
+    for w in w_list:
+        c6, sid = w["code6"], w["sid"]
+        w["emit_cmd"] = f"/opt/homebrew/bin/python3.13 sim-portfolio/scripts/s4_auto_signal_json_emitter.py --override-buy {c6}:{sid} --also-render-l24-l70 --pbcopy"
+        if sid == "s_1to2" and c6 in d1_map:
+            r = d1_map[c6]
+            pc = float(r.get("pre_c") or 0.0)
+            op = float(r.get("o_px") or r.get("open_px") or (pc * (1.0 + float(w["open_pct"]) / 100.0) if (pc > 0 and w.get("open_pct") is not None) else 0.0))
+            zt = round(pc * 1.10, 2) if pc > 0 else 0.0
+            if not is_mon and pc > 0 and op > 0:
+                trig = min(zt, round(max(op * 1.012, pc * 1.065), 2))
+                w.update({"buy_mode": "BREAKOUT", "open_px": round(op, 2), "trigger_px": trig, "zt_px": zt, "cancel_time": "11:30"})
+            else:
+                w.update({"buy_mode": "OPEN_DIRECT", "open_px": round(op, 2), "zt_px": zt})
+        else:
+            w.setdefault("buy_mode", "OPEN_DIRECT")
+
+
+def format_premarket_section(wl: dict[str, Any]) -> list[str]:
+    lines = [f"\n[5] S4.5 主仓盘前待盯清单 (待09:25竞价 | 共{wl['total_groups']}路 / 候选{wl['total_candidates']}只):"]
+    for g in wl.get("groups") or []:
+        head = " | ".join(f"{x['code6']}{x['name']}({x['score'] if x['score'] is not None else '?'}{' ' + x['note'] if x['note'] else ''})".strip() for x in g["items"])
+        more = f" ...共{g['count']}只" if g["count"] > len(g["items"]) else ""
+        lines.append(f"  * [P{g['prio']}] {g['strategy_name']} ({g['open_band']}): {head}{more}")
+    if not wl.get("groups"):
+        lines.append("  * 今日盘前主仓 0 候选")
+    rej = wl.get("rejected_high_profile") or []
+    if rej:
+        lines.append("  * 盘前硬门已淘汰: " + " | ".join(f"[{r['strategy_name']}]{r['code6']}{r['name']}({r['reason']})" for r in rej))
+    return lines
+
+
+def render_wide_qmt_block(w_top: dict[str, Any], buy_date: str) -> dict[str, Any]:
+    """Fast 0.01s in-memory QMT L25-L94 block render for top wide k=1 without mutating live AutoJSON."""
+    try:
+        c6 = str(w_top["code6"]).zfill(6)
+        sid = str(w_top["sid"])
+        qmt_code = f"{c6}.SH" if c6.startswith(("6", "9")) else f"{c6}.SZ"
+        wire_strat = "s_20cm" if sid.startswith("s_20cm_") else sid
+        buy_mode = str(w_top.get("buy_mode") or "OPEN_DIRECT")
+        op_px = round(float(w_top.get("open_px") or 0.0), 2)
+        zt_px = round(float(w_top.get("zt_px") or 0.0), 2)
+        trig_px = round(float(w_top.get("trigger_px") or 0.0), 2) if buy_mode == "BREAKOUT" else 0.0
+        cancel_hhmm = int(str(w_top.get("cancel_time") or "1130").replace(":", "")) if buy_mode == "BREAKOUT" else (1030 if sid == "s_3to4" else 1130)
+        td_s = buy_date[:10]
+        ov: dict[str, Any] = {
+            "DRY_RUN": False,
+            "AUTO_JSON_ENABLED": False,
+            "ACCOUNT_ID": "18890995",
+            "TRADE_DATE": td_s,
+            "BUY_CODE": qmt_code,
+            "BUY_STRATEGY": wire_strat,
+            "BUY_MODE": buy_mode,
+            "BUY_TRIGGER_PX": trig_px,
+            "BUY_OPEN_REF_PX": op_px,
+            "BUY_LIMIT_PX": zt_px,
+            "BUY_CANCEL_HHMM": cancel_hhmm,
+            "BUY_BASKET": [],
+            "BUY_BASKET_REF": {},
+        }
+        sig_p = Path(__file__).resolve().parent.parent / "qmt/v25_modular/dist/daily_order_signal.json"
+        if sig_p.exists():
+            try:
+                cur_sig = json.loads(sig_p.read_text(encoding="utf-8"))
+                if str(cur_sig.get("trade_date") or "") == td_s and isinstance(cur_sig.get("sell"), dict):
+                    ov.update(cur_sig["sell"])
+            except Exception:
+                pass
+        block = _RPB.render_s4_block(ov)
+        s4_s, s4_e = _RPB.get_s4_block_range()
+        return {
+            "ok": True, "code6": c6, "sid": sid, "line_range": f"{s4_s}-{s4_e}",
+            "human_summary": f"[宽口径k=1备用] {qmt_code} {w_top.get('name','')} {buy_mode} trig={trig_px} zt={zt_px}",
+            "qmt_block": block,
+        }
+    except Exception as exc:
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}

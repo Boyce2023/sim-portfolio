@@ -1,0 +1,18 @@
+{
+  "schema": "s_core30_ma5_watch_v1",
+  "strategy_id": "s_core30_ma5_watch",
+  "status": "WATCH_SUB_ACCOUNT",
+  "sig_date": "2026-12-10",
+  "buy_date": "2026-12-11",
+  "mode": "live",
+  "generated_at": "2026-12-11 14:29:28",
+  "t1_adv_pct": 83.53,
+  "t1_adv_src": "mkt_breadth_daily_pit",
+  "breadth_gate_lt35_pass": false,
+  "pool_count": 0,
+  "candidates": [],
+  "triggered": [],
+  "top_pick": null,
+  "exit_rule": "T+1相对T0收低开<-2%开盘卖; 否则T+1收<T0收则T+1收卖; 否则T+3收卖",
+  "kill_switch": "连亏3笔 / 单月回撤超-12% / 近5笔均益<-1.5% / 月胜率<35% 立即停用(观察满2027-01-10)"
+}

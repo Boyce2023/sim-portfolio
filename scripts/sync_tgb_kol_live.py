@@ -1,14 +1,14 @@
 #!/opt/homebrew/bin/python3.13
-"""Daily incremental Taoguba KOL live crawler (bg CDP logged-in same-origin fetch, <=25s/tab, <=15s fail-open)."""
-import argparse, datetime as dt, json, sys, time, urllib.request
+"""Daily incremental Taoguba KOL live crawler (pure ephemeral incognito headless Chromium; zero login, zero Chrome CDP)."""
+import argparse, datetime as dt, json, sys
 from pathlib import Path
 import pandas as pd
 
 assert "yfinance" not in sys.modules, "D12 VIOLATION"
 sys.path.insert(0, str(Path(__file__).parent))
 from tgb_kol_parser_lib import build_matcher, next_buy_date, parse_post_signals
-from crawler_guard_lib import atomic_write_json, atomic_write_parquet, classify_tgb_block, guard_check, record_requests, trip_circuit
-from headless_profile_lib import profile_ready, tgb_fetch_headless
+from crawler_guard_lib import atomic_write_json, atomic_write_parquet, guard_check
+from headless_profile_lib import tgb_fetch_headless
 from tgb_media_ocr import run_tgb_media_ocr
 from tgb_alias_llm_resolver import resolve_post_llm, upsert_v1_tables
 
@@ -22,118 +22,6 @@ COLS = ["buy_d", "pub_dt", "kol", "uid", "pid", "title", "c6", "stock_name", "ti
 POST_COLS = ["buy_d", "pub_dt", "kol", "uid", "pid", "tier", "title", "body_len", "full_text", "image_urls_json", "ocr_text", "author_comments_json", "comment_ocr_text", "fetched_at"]
 
 
-def cdp(path: str, body: str | None = None, timeout: int = 14) -> str:
-    req = urllib.request.Request(f"http://127.0.0.1:3456{path}", data=(body.encode() if isinstance(body, str) else body))
-    if body is not None:
-        req.add_header("Content-Type", "text/plain; charset=utf-8")
-    return urllib.request.urlopen(req, timeout=timeout).read().decode("utf-8", "ignore")
-
-
-def check_cdp_health() -> tuple[bool, str]:
-    try:
-        h = json.loads(cdp("/health", timeout=5))
-        return bool(h.get("connected")), json.dumps(h)
-    except Exception as e:
-        return False, str(e)
-
-
-def open_tgb_tab() -> str:
-    tid = json.loads(cdp("/new?url=https://www.tgb.cn/blog/7826561", timeout=10))["targetId"]
-    for _ in range(16):
-        time.sleep(0.35)
-        try:
-            host = json.loads(cdp(f"/eval?target={tid}", "location.hostname + '|' + document.readyState", timeout=5))["value"]
-            if "tgb.cn" in str(host) and ("interactive" in str(host) or "complete" in str(host)):
-                return tid
-        except Exception:
-            pass
-    return tid
-
-
-def fetch_recent_posts_cdp(roster: list[dict], min_date: str, cached: dict[str, dict]) -> tuple[list[dict], list[str]]:
-    allowed, reason, budget = guard_check("www.tgb.cn", planned_reqs=len(roster))
-    if not allowed:
-        return [], [reason]
-    errs, posts, reqs_used = [], [], 0
-    tid = open_tgb_tab()
-    reqs_used += 1
-    try:
-        items_lim = [[r["uid"], r["kol"], r["tier"]] for r in roster[:max(1, budget - 1)]]
-        u_js = json.dumps(items_lim, ensure_ascii=False)
-        js_list = f"""(async () => {{
-          const items = {u_js}; const out = []; let blocked = ''; let reqs = 0;
-          const sleep = ms => new Promise(r => setTimeout(r, ms));
-          const isBlk = (st, u, h) => st === 401 || st === 403 || st === 429 || (u && (u.includes('generalUserCertPage') || u.includes('userAccessBlockError') || u.includes('/login'))) || h.includes('AliyunCaptcha') || h.includes('userAccessBlockError');
-          for (let i = 0; i < items.length; i++) {{
-            const [uid, kol, tier] = items[i];
-            try {{
-              reqs++; const resp = await fetch('https://www.tgb.cn/user/blog/moreTopic?userID=' + uid + '&pageNo=1', {{credentials:'include', headers:{{'X-Requested-With':'XMLHttpRequest'}}}});
-              const h = await resp.text();
-              if (isBlk(resp.status, resp.url, h)) {{ blocked = resp.url || ('HTTP_' + resp.status); break; }}
-              const doc = new DOMParser().parseFromString(h, 'text/html');
-              for (const a of doc.querySelectorAll('a[href*="/a/"]')) {{
-                const m = (a.getAttribute('href')||'').match(/\\/a\\/([A-Za-z0-9]+)/);
-                const tr = a.closest('tr');
-                if (!m || !tr) continue;
-                const tds = Array.from(tr.querySelectorAll('td')).map(t=>t.innerText.trim());
-                const d = tds.slice().reverse().find(x=>/^202[0-9]-[0-9]{{2}}-[0-9]{{2}}/.test(x)) || '';
-                if (d && d.slice(0,10) >= '{min_date}') out.push({{uid, kol, tier, pid: m[1], title: a.innerText.trim(), pub_date: d.slice(0,10)}});
-              }}
-            }} catch (e) {{}}
-            if (i + 1 < items.length) await sleep(1500 + Math.floor(Math.random() * 1100));
-          }}
-          return JSON.stringify({{posts: out, blocked, reqs}});
-        }})()"""
-        raw_res = json.loads(json.loads(cdp(f"/eval?target={tid}", js_list, timeout=90))["value"])
-        posts = raw_res.get("posts", [])
-        reqs_used += int(raw_res.get("reqs") or 0)
-        if raw_res.get("blocked"):
-            ec, det = classify_tgb_block(raw_res["blocked"], raw_res["blocked"], False)
-            ec = ec or "RATE_LIMIT_BLOCK"
-            trip_circuit("www.tgb.cn", ec, det or raw_res["blocked"])
-            errs.append(f"{ec}:{det or raw_res['blocked']}")
-            record_requests("www.tgb.cn", reqs_used)
-            return [], errs
-    finally:
-        try:
-            cdp(f"/close?target={tid}", timeout=5)
-        except Exception:
-            pass
-    uniq = {p["pid"]: p for p in posts}
-    todo = [p for pid, p in uniq.items() if pid not in cached or (len(cached[pid].get("btxt", "")) <= 260 and not cached[pid].get("short_ok"))]
-    halted = False
-    for p_item in todo[:max(0, budget - reqs_used)]:
-        if halted:
-            break
-        time.sleep(2.4)
-        tid2 = open_tgb_tab()
-        try:
-            cdp(f"/navigate?target={tid2}&url=https://www.tgb.cn/a/{p_item['pid']}", timeout=18)
-            reqs_used += 1
-            time.sleep(1.4)
-            js_one = """(() => {
-              const el = document.querySelector('#first') || document.querySelector('.p_coten');
-              const h = document.documentElement.innerHTML || '';
-              const m = h.match(/202[0-9]-[0-9]{2}-[0-9]{2}\\s+[0-9]{2}:[0-9]{2}/);
-              return JSON.stringify({url: location.href, has_el: !!el, pub_dt: m ? m[0] : '', btxt: el ? el.innerText.replace(/\\s+/g,' ').trim() : '', head: h.slice(0, 2000)});
-            })()"""
-            g = json.loads(json.loads(cdp(f"/eval?target={tid2}", js_one, timeout=14))["value"])
-            ec, det = classify_tgb_block(g.get("url", ""), g.get("head", ""), bool(g.get("has_el")))
-            if ec:
-                trip_circuit("www.tgb.cn", ec, det)
-                errs.append(f"{ec}:{det}")
-                halted = True
-                break
-            if g.get("btxt"):
-                cached[p_item["pid"]] = {**p_item, "pub_dt": g.get("pub_dt") or f"{p_item['pub_date']} 18:00", "btxt": g["btxt"], "short_ok": bool(g.get("has_el") and len(g["btxt"]) <= 260)}
-        finally:
-            try:
-                cdp(f"/close?target={tid2}", timeout=5)
-            except Exception:
-                pass
-    record_requests("www.tgb.cn", reqs_used)
-    return [{**cached[pid], "tier": uniq[pid]["tier"], "kol": uniq[pid]["kol"]} for pid in uniq if pid in cached], errs
-
 
 CORE_TIERS = ("core_attack", "core4_strict")
 DEFENSE_TIERS = ("defense_regime",)
@@ -145,6 +33,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["postclose", "premarket", "backfill"], default="postclose")
     ap.add_argument("--days", type=int, default=4)
+    ap.add_argument("--all-30", action="store_true", help="Include low-signal watch/noise accounts (default: 14 core accounts only)")
     args = ap.parse_args()
     now = dt.datetime.now()
     as_of = now.strftime("%Y-%m-%d %H:%M:%S")
@@ -159,15 +48,8 @@ def main() -> int:
         atomic_write_json(TODAY_JSON, old_j, indent=2)
         print(f"GUARD_SKIP mode={args.mode} errs={[rsn_g]}", flush=True)
         return 4
-    use_headless = profile_ready()
-    ok, hinfo = (True, "headless_profile") if use_headless else check_cdp_health()
-    if not ok:
-        payload = {"as_of_cst": as_of, "mode": args.mode, "cdp_ok": False, "errors": [f"CDP_DOWN:{hinfo}"], "core4_strict_resonance": [], "core4_strict_signals": []}
-        atomic_write_json(TODAY_JSON, payload, indent=2)
-        print(f"FAIL_OPEN CDP_DOWN: {hinfo}", flush=True)
-        return 2
     roster = json.loads(ROSTER_FP.read_text(encoding="utf-8"))
-    if args.mode == "premarket":  # 09:08 fast pass: core_attack + defense_regime + key watch (fast <=12s)
+    if args.mode == "premarket" or not args.all_30:  # Default to 14 core accounts to stay far below TGB WAF threshold
         roster = [r for r in roster if r["tier"] in CORE_TIERS + DEFENSE_TIERS or r["uid"] in PREMARKET_EXTRA_UIDS]
     cached = json.loads(CACHE_FP.read_text(encoding="utf-8")) if CACHE_FP.exists() else {}
     # Seed cache from historical untruncated core6 cache if present
@@ -176,7 +58,7 @@ def main() -> int:
         for x in json.loads(hist_fp.read_text(encoding="utf-8")):
             if x.get("pid") and len(x.get("btxt", "")) > 260:
                 cached[x["pid"]] = x
-    fetched, errs = tgb_fetch_headless(roster, min_date, cached) if use_headless else fetch_recent_posts_cdp(roster, min_date, cached)
+    fetched, errs = tgb_fetch_headless(roster, min_date, cached)
     if errs and any(e.startswith(("CIRCUIT_OPEN", "CIRCUIT_HALF_OPEN", "DAILY_BUDGET_EXCEEDED", "HUMAN_ONLY")) for e in errs) and not fetched:
         try:
             old_j = json.loads(TODAY_JSON.read_text(encoding="utf-8")) if TODAY_JSON.exists() else {}
@@ -306,7 +188,7 @@ def main() -> int:
     def_recs = def_sub[COLS[:-1]].to_dict("records")
     noise_recs = sub[sub["tier"].isin(NOISE_TIERS)][COLS[:-1]].to_dict("records")
     summary = {
-        "as_of_cst": as_of, "mode": args.mode, "target_buy_d": target_d, "cdp_ok": True,
+        "as_of_cst": as_of, "mode": args.mode, "target_buy_d": target_d, "cdp_ok": False, "crawler_mode": "incognito_headless",
         "n_roster": len(roster), "n_posts_fetched": len(fetched), "n_fulltext_archived": len(pfull),
         "n_signals_total": len(full_df), "errors": errs, "core4_post_status": post_stat,
         "core_attack_resonance": res_list, "core_attack_signals": c4_recs,

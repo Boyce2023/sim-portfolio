@@ -160,6 +160,18 @@ FROZEN_L51_SPEC: dict[str, Any] = {
     "nonpol_vol1d_prev_avm_max": 1.5,
 }
 
+FROZEN_L52_SPEC: dict[str, Any] = {
+    **FROZEN_L51_SPEC,
+    "strategy_version": "L5.2",
+    "model_id": "L52_CORE_CLEAN",
+    "label": "L5.2 Single-Slot 100% Core Clean (L5.1 + PB MA20 Band [-3%,+8%] 15pt replacing 4-knot PWL, Delta DOF=-3)",
+    "modules": [*FROZEN_L51_SPEC["modules"], "L52_PB_DMA20_BAND_15PT"],
+    "pb_dma20_band_enabled": True,
+    "pb_dma20_band_lo": -0.03,
+    "pb_dma20_band_hi": 0.08,
+    "pb_dma20_band_pts": 15.0,
+}
+
 RE_TRAD = re.compile(
     r"(?:生态|园林|百货|纺织|农|牧|城建|商贸|食品|实业|水泥|建设|贸易|地产|酒店|旅游|置业|建工|水务|环保|市政|燃气|供热|港务|高速|物流|包装|纸业|化纤|酒|物业)"
 )
@@ -1201,11 +1213,21 @@ def _score_b1_arrays(d: dict[str, np.ndarray], spec: dict[str, Any] = FROZEN_L46
         & (sw2_r20 >= 0.025) & (ret <= 0.045) & (ret >= -0.05) & (is_zt == 0) & (dma20 >= -0.015) & (dma20 <= 0.20)
         & (avm20 >= 0.45) & (avm20 <= 1.15) & (rturn <= 24.0) & (fc >= 5.0)
     )
+    pb_dma20_pts = (
+        np.where(
+            (dma20 >= float(spec.get("pb_dma20_band_lo", -0.03)))
+            & (dma20 <= float(spec.get("pb_dma20_band_hi", 0.08))),
+            float(spec.get("pb_dma20_band_pts", 15.0)),
+            0.0,
+        )
+        if bool(spec.get("pb_dma20_band_enabled", False))
+        else pwl(dma20, [-0.015, 0.04, 0.12, 0.20], [14.0, 16.0, 8.0, 0.0])
+    )
     sc_pb_raw = np.where(
         pb_elig,
         (pwl(abps, [4.2, 9.0, 18.0, 30.0], [8.0, 16.0, 14.0, 6.0]) + pwl(avm20, [0.45, 0.72, 1.00, 1.15], [18.0, 14.0, 6.0, 0.0])
          + pwl(sw2_r20, [0.025, 0.10, 0.22], [6.0, 15.0, 20.0]) + pwl(rturn, [3.0, 10.0, 18.0, 24.0], [8.0, 4.0, -4.0, -10.0])
-         + pwl(dma20, [-0.015, 0.04, 0.12, 0.20], [14.0, 16.0, 8.0, 0.0]) + pwl(-dd20, [0.05, 0.14, 0.24], [8.0, 15.0, 18.0])
+         + pb_dma20_pts + pwl(-dd20, [0.05, 0.14, 0.24], [8.0, 15.0, 18.0])
          + pwl(ext_zt, [0.0, 0.04, 0.10], [0.0, 8.0, 14.0]) + pwl(t4, [15.0, 40.0, 60.0, 80.0], [-10.0, 2.0, 10.0, 16.0]))
         + is20 * 16.0 + inst_bonus * 0.5 + demine,
         -1e9,
@@ -1269,7 +1291,7 @@ def _score_b1_arrays(d: dict[str, np.ndarray], spec: dict[str, Any] = FROZEN_L46
 def _extract_day_b1_candidates(
     env: dict[str, Any], target_date: str, apply_t1_open_filter: bool = False,
     notice_cutoff_ts: str | None = None, b6_ctx: dict[str, Any] | None = None,
-    spec: dict[str, Any] = FROZEN_L51_SPEC,
+    spec: dict[str, Any] = FROZEN_L52_SPEC,
 ) -> dict[str, Any]:
     """Compute exact B1 features, base scores, and notice decomposition for all base_mask candidates on target_date."""
     d2i = env["d2i"]
@@ -1501,7 +1523,7 @@ def score_l46_date(
     apply_t1_open_filter: bool = False,
     notice_cutoff_ts: str | None = None,
     aux: dict[str, Any] | None = None,
-    spec: dict[str, Any] = FROZEN_L51_SPEC,
+    spec: dict[str, Any] = FROZEN_L52_SPEC,
     overlay_pq: Path | None = None,
     apply_l48: bool = True,
     l48_ctx: dict[str, Any] | None = None,

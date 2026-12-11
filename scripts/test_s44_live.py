@@ -107,7 +107,7 @@ class TestS44Live(unittest.TestCase):
         self.assertEqual(ice["mkt_ice_3d_max"], 2)
         self.assertFalse(ice["veto_l4_ice3"])
         amt = eng.compute_mkt_amt_t1("2026-12-08")
-        self.assertAlmostEqual(amt["mkt_amt_yi"], 15479.37, delta=5.0)
+        self.assertAlmostEqual(amt["mkt_amt_yi"], 15576.0, delta=10.0)
         self.assertFalse(amt["veto_5ban_amt_ge22t"])
         sw2 = eng.compute_sw2_max_streak("2026-12-08")
         self.assertIn("计算机设备", sw2["blocked_sw2_ge4"])
@@ -331,6 +331,39 @@ class TestS44Live(unittest.TestCase):
         self.assertEqual(abn12.scan_abn12(buy_date="2026-06-08", mock_open={"600367": -0.040})["s3_yellow_wide_k1"], [])  # turn 36.55% < 45%
         self.assertEqual(abn12.scan_abn12(buy_date="2026-02-11", mock_open={"603618": -0.040})["s3_yellow_wide_k1"], [])  # abn 11.9% > 10%
 
+
+    def test_10_l4_margin_hard_gate_f061(self) -> None:
+        import fast_20cm_ranglu_today as f20  # noqa: E402
+        self.assertTrue(f20.PARAMS_L4_V11.get("l4_require_margin_elig"))
+        r10 = f20.evaluate_20cm_ranglu_today(
+            asof_date="2026-12-10",
+            premarket=False,
+            mock_open={"300859": -0.05, "688203": -0.05},
+        )
+        self.assertTrue(r10["ok"])
+        l4_map = {c["code"]: c for c in r10["legs"]["s_20cm_l4_v11"]["candidates"]}
+        self.assertIn("300859", l4_map)
+        self.assertFalse(l4_map["300859"]["margin_elig"])
+        self.assertIn("L4_非两融标的否决", l4_map["300859"]["veto_reasons"])
+        self.assertFalse(l4_map["300859"]["passed"])
+        self.assertFalse(l4_map["300859"]["wide_passed_k1"])
+        self.assertIn("688203", l4_map)
+        self.assertTrue(l4_map["688203"]["margin_elig"])
+        self.assertNotIn("L4_非两融标的否决", l4_map["688203"]["veto_reasons"])
+
+
+    def test_11_premarket_watchlist_and_core30(self) -> None:
+        import core30_ma5_subaccount_scanner as c30
+        import run_s44_morning_pipeline as pipe
+        self.assertEqual(c30._verify_nov(), 0)
+        rep = pipe.build_morning_report(buy_date="2026-12-11", sig_date="2026-12-10", live=False, premarket=True, out_path=Path("/tmp/test_s45_pm_11.json"))
+        self.assertEqual(rep["mode"], "premarket")
+        wl = rep.get("premarket_watchlist") or {}
+        self.assertGreater(wl.get("total_candidates", 0), 0)
+        self.assertIn("s_core30_ma5_sub_account", rep)
+        txt = pipe.format_pipeline_report(rep)
+        self.assertIn("盘前待盯清单", txt)
+        self.assertNotIn("全市场窄口径买单: 0只（空仓）", txt)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -53,6 +53,7 @@ ZSXQ_STK_PQ = SIM_DIR / "data" / "feature_store" / "zsxq_stock_pit_features.parq
 ZSXQ_THM_PQ = SIM_DIR / "data" / "feature_store" / "zsxq_theme_pit_features.parquet"
 ZSXQ_IND_PQ = SIM_DIR / "backtests_astock" / "rd_zsxq_deep_wave1_industry_ts_20261204" / "_cache" / "zsxq_industry_ts_pit.parquet"
 FUND_HOLD_PQ = SIM_DIR / "data" / "a_fund_holdings_pit_2015_2026.parquet"
+MARGIN_PARQ = SIM_DIR / "data" / "a_margin_pit_2015_2026.parquet"
 TOP50_PM_PQ = SIM_DIR / "data" / "v3_deps" / "top50_pm_quarterly_consensus_2016_2026.parquet"
 KPL_MERGED = SIM_DIR / "data" / "kpl_plates_2018_2026_merged.jsonl"
 KPL_V2 = ROOT / "news-dashboard" / "output" / "kpl_plates_v2.jsonl"
@@ -91,6 +92,7 @@ PARAMS_L4_V11: dict[str, Any] = {
     "b2_bio_min_fund_cnt": 15,
     "l4_csi1000_ma20_skip_overseas": True,
     "l4_wide_sw2_eq4_pen": 4.0,
+    "l4_require_margin_elig": True,
 }
 
 PARAMS_L2_INST: dict[str, Any] = {
@@ -382,10 +384,12 @@ def _load_zsxq_context(sig_date: str, target_c6: set[str]) -> tuple[dict[str, fl
         if ZSXQ_IND_PQ.exists():
             ind_max = str(pd.read_parquet(ZSXQ_IND_PQ, columns=["dt"])["dt"].max())[:10]
             if ind_max < sig_date:
-                sys.stderr.write(
-                    f"[WARN fast_20cm_ranglu] zsxq_industry_ts_pit.parquet stale (max={ind_max} < sig={sig_date}); "
-                    f"skipping stale KPL_THEME and reading ZSXQ_THM_PQ SW2/SUB_THEME\n"
-                )
+                thm_ok = ZSXQ_THM_PQ.exists() and str(pd.read_parquet(ZSXQ_THM_PQ, columns=["trade_date"])["trade_date"].max())[:10] >= sig_date
+                if not thm_ok:
+                    sys.stderr.write(
+                        f"[WARN fast_20cm_ranglu] zsxq_industry_ts_pit.parquet stale (max={ind_max} < sig={sig_date}); "
+                        f"and ZSXQ_THM_PQ stale/missing\n"
+                    )
     except Exception as exc:
         sys.stderr.write(f"[WARN fast_20cm_ranglu] check ZSXQ_IND_PQ failed: {type(exc).__name__}: {exc}\n")
     try:
@@ -488,6 +492,46 @@ def _load_l4_b1_b2_context(
         pass
 
     return b1_map, full_fc_map
+
+
+def _load_l4_margin_elig_map(
+    sig_date: str,
+    buy_date: str,
+    l4_target_c6: set[str],
+    df_sig: pd.DataFrame,
+) -> tuple[dict[str, bool], str]:
+    """Strictly PIT margin eligibility for L4 (a_margin_pit pit_avail<=buy_date & date<=sig_date; fallback Table1)."""
+    out: dict[str, bool] = {}
+    as_of = ""
+    if not l4_target_c6:
+        return out, as_of
+    try:
+        if MARGIN_PARQ.exists():
+            cut_m = (datetime.date.fromisoformat(sig_date) - datetime.timedelta(days=15)).isoformat()
+            mg = pq.read_table(
+                MARGIN_PARQ,
+                columns=["date", "pit_avail_date", "code"],
+                filters=[("date", ">=", cut_m), ("date", "<=", sig_date), ("pit_avail_date", "<=", buy_date)],
+            ).to_pandas()
+            if not mg.empty:
+                as_of = str(mg["date"].max())[:10]
+                gap_d = (datetime.date.fromisoformat(sig_date) - datetime.date.fromisoformat(as_of)).days
+                if gap_d <= 10:
+                    mset = set(mg.loc[mg["date"].astype(str).str[:10] == as_of, "code"].astype(str).str.zfill(6))
+                    for c6 in l4_target_c6:
+                        out[c6] = c6 in mset
+                    return out, as_of
+                sys.stderr.write(f"[WARN fast_20cm_ranglu] MARGIN_PARQ stale (as_of={as_of} vs sig={sig_date}); fallback Table1\n")
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_20cm_ranglu] load MARGIN_PARQ failed: {type(exc).__name__}: {exc}\n")
+    if "margin_elig" in df_sig.columns:
+        sub = df_sig.copy()
+        sub["c6"] = sub["code6"].astype(str).str.zfill(6)
+        mmap = dict(zip(sub["c6"], sub["margin_elig"].eq(True)))
+        for c6 in l4_target_c6:
+            out[c6] = bool(mmap.get(c6, False))
+        as_of = sig_date
+    return out, as_of
 
 
 def _load_us_tech_state(buy_date: str) -> dict[str, float]:
@@ -611,7 +655,7 @@ def _load_ranglu_context(
         "date", "code6", "name", "mkt", "is_st", "listed_days", "close", "ret",
         "amt_yi", "real_free_mcap_yi", "ret_5d", "is_zt", "is_yizi", "streak",
         "zt_cnt_60d", "seal_ratio", "lhb_inst_net_yi", "reg_letter_10d",
-        "halt_10d", "zdjk_active", "tox_90d",
+        "halt_10d", "zdjk_active", "tox_90d", "margin_elig",
     ]
     flt = [("date", ">=", cut_dt)]
     if asof_date:
@@ -746,6 +790,7 @@ def _load_ranglu_context(
     stk_sol60, thm_map = _load_zsxq_context(sig_date, target_set)
     us_state = _load_us_tech_state(buy_date)
     l4_b1_map, l4_full_fc_map = _load_l4_b1_b2_context(sig_date, l4_target_set, lookback_bars=int(PARAMS_L4_V11["b1_lookback_bars"]))
+    l4_margin_elig_map, l4_margin_as_of = _load_l4_margin_elig_map(sig_date, buy_date, l4_target_set, df_sig)
     overseas_chain_set = _load_overseas_chain_set()
     csi1000_state = _load_csi1000_below_ma20(sig_date)
 
@@ -798,6 +843,8 @@ def _load_ranglu_context(
         "plate_rk_map": plate_rk_map,
         "l4_b1_map": l4_b1_map,
         "l4_full_fc_map": l4_full_fc_map,
+        "l4_margin_elig_map": l4_margin_elig_map,
+        "l4_margin_as_of": l4_margin_as_of,
         "overseas_chain_set": overseas_chain_set,
         "csi1000_state": csi1000_state,
         "csi1000_lt_ma20": bool(csi1000_state.get("below_ma20")),
@@ -948,6 +995,9 @@ def score_l4_v11(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> d
         ov_down_veto = bool(p.get("l4_csi1000_ma20_skip_overseas")) and bool(ctx.get("csi1000_lt_ma20")) and (c6 in (ctx.get("overseas_chain_set") or ()))
         if ov_down_veto:
             vetos.append("中证1000破20日线_跳过非公募海外链")
+        is_margin_elig = bool((ctx.get("l4_margin_elig_map") or {}).get(c6, False))
+        if bool(p.get("l4_require_margin_elig", True)) and (not is_margin_elig):
+            vetos.append("L4_非两融标的否决")
 
         r3 = float(ctx["ret3_map"].get(c6, 0.0))
         dist3 = 0.30 - (r3 - float(ctx["idx_r3_sz399107"]))
@@ -991,6 +1041,7 @@ def score_l4_v11(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> d
             "f05_sr_pen": round(f05_sr, 4), "f08_yz20_pen": round(f08_yz20, 4),
             "b1_250": b1_250, "b1_penalty": round(b1_pen, 4),
             "b2_veto": b2_veto, "b2_trad": b2_trad, "b2_biosm": b2_biosm, "fund_cnt_full": int(full_fc), "overseas_down_veto": ov_down_veto,
+            "margin_elig": is_margin_elig, "margin_as_of": str(ctx.get("l4_margin_as_of", "")),
             "tie_amt_bps": tie_bps, "gates_ok": len(vetos) == 0, "passed": passed,
             "wide_hits": wide_hits, "wide_passed_k1": bool(edge["passed_wide_k1"]), "edge": edge,
             "veto_reasons": vetos, **s44_f, **qf, "exit_spec": EXIT_SPEC_L4_V11,

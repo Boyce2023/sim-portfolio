@@ -1,0 +1,62 @@
+{
+  "params": {
+    "v1_amt_lo": 0.85,
+    "v1_r20_lo": 0.9,
+    "v1_dm_mid": 0.06,
+    "v1_dm_hi": 0.25,
+    "v1_dd_lo": 0.01,
+    "v1_dd_mid": 0.06,
+    "v1_dd_hi": 0.16,
+    "v1_pavm_min": 1.2,
+    "v1_avm_min": 1.5,
+    "v1_thr": 85.0,
+    "v1_gap_lo": -3.5,
+    "v1_gap_hi": 0.5,
+    "v2_thr": 80.0,
+    "v2_gap_lo": -3.5,
+    "v2_gap_hi": 1.0,
+    "v3_r20_lo": 0.85,
+    "v3_dm_mid": 0.04,
+    "v3_fc_mid": 40.0,
+    "v3_thr": 92.0,
+    "v3_gap_lo": -2.5,
+    "v3_gap_hi": 1.0,
+    "asym_cut": -0.01
+  },
+  "perturbation_isval_v1": {
+    "IS": {
+      "base_mult": 0.1348,
+      "med_mult": 0.127,
+      "p10_mult": 0.0943,
+      "p90_mult": 0.1686,
+      "retention_med_pct": 94.2,
+      "beat_csi300_pct": 0.0
+    },
+    "VAL": {
+      "base_mult": 0.3631,
+      "med_mult": 0.2611,
+      "p10_mult": 0.1838,
+      "p90_mult": 0.3699,
+      "retention_med_pct": 71.9,
+      "beat_csi300_pct": 0.0
+    }
+  },
+  "perturbation_isval_v3": {
+    "IS": {
+      "base_mult": 0.1458,
+      "med_mult": 0.1239,
+      "p10_mult": 0.0962,
+      "p90_mult": 0.1751,
+      "retention_med_pct": 84.9,
+      "beat_csi300_pct": 0.0
+    },
+    "VAL": {
+      "base_mult": 0.8298,
+      "med_mult": 1.0078,
+      "p10_mult": 0.6926,
+      "p90_mult": 1.9385,
+      "retention_med_pct": 121.4,
+      "beat_csi300_pct": 32.0
+    }
+  }
+}

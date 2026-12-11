@@ -18,8 +18,6 @@ CORE_CRAWLERS = [
     "sim-portfolio/scripts/tgb_headless_helper.py",
     "sim-portfolio/scripts/tgb_media_ocr.py",
     "sim-portfolio/scripts/sync_tgb_kol_live.py",
-    "sim-portfolio/scripts/fetch_tgb_rest24_history.py",
-    "sim-portfolio/scripts/fetch_tgb_core7_comments_history.py",
     "sim-portfolio/scripts/init_headless_login.py",
     "sim-portfolio/scripts/zsxq_l47_daily_refresh.py",
     "sim-portfolio/backtests_astock/v3_long_term_strategy/zsxq_slow_backfill_md.py",
@@ -83,6 +81,19 @@ def audit_script(rel: str) -> list[str]:
         errs.append("P0_TRUNCATED_BOT_UA")
     if "launch_persistent_context" in src and "browser_profile_lock" not in src:
         errs.append("P0_UNPROTECTED_PERSISTENT_PROFILE")
+    # 1b. Buwen 2026-12-11 hard rule: Taoguba MUST use pure anonymous incognito (ZERO Chrome CDP, ZERO persistent login profile)
+    if not is_lib and "www.tgb.cn" in src:
+        if "127.0.0.1:3456" in src:
+            errs.append("P0_TGB_CHROME_CDP_FORBIDDEN")
+        if p.name == "headless_profile_lib.py":
+            for nd in tree.body:
+                if isinstance(nd, ast.FunctionDef) and nd.name == "tgb_fetch_headless":
+                    for sub in ast.walk(nd):
+                        if (isinstance(sub, ast.Attribute) and sub.attr == "launch_persistent_context") or (isinstance(sub, ast.Name) and sub.id == "PROFILE_DIR"):
+                            errs.append("P0_TGB_PERSISTENT_PROFILE_FORBIDDEN")
+                            break
+        elif "launch_persistent_context" in src:
+            errs.append("P0_TGB_PERSISTENT_PROFILE_FORBIDDEN")
 
     # 2. High-risk domains must wire crawler_guard_lib or crawler_http_client
     if not is_lib and p.name not in ("tgb_headless_helper.py", "init_headless_login.py"):

@@ -1,18 +1,18 @@
 <!--
 Status: ACTIVE
 Owner: astock2
-Trigger: 研发或修订 A 股长线策略、改动 L5.1 生产脚本、或新增回测长线子分支与注意力因子时必读
-CodeGate: sim-portfolio/backtests_astock/v3_long_term_strategy/verify_l51_live_parity.py
-Last-Verified: 2026-12-10
+Trigger: 研发或修订 A 股长线策略、改动 L5.2 生产脚本、或新增回测长线子分支与注意力因子时必读
+CodeGate: sim-portfolio/backtests_astock/v3_long_term_strategy/verify_l52_live_parity.py
+Last-Verified: 2026-12-11
 -->
 
-# A 股长线策略标准开发与运维手册（`L5.1` 现行版）
+# A 股长线策略标准开发与运维手册（`L5.2` 现行版）
 
 本手册只写长线策略的稳定方法论、代码接口边界与上线硬门禁。当日持仓、实时信号和流水状态一律读取 `sim-portfolio/backtests_astock/v3_long_term_strategy/v3_live_state.json` 与 `latest_eod_report.json`，目录索引见 `sim-portfolio/backtests_astock2/CURRENT_MANIFEST.md`。旧版多轮重构案例和代码模板已移入冷参考 `sim-portfolio/prompts/ASTOCK_ATOMIC_DECOMPOSITION_REBUILD_MANUAL.md`。
 
 ## 第 0 章：命名边界、反极端实用主义与十条硬红线
 
-1. 命名与分账边界：A 股长线策略统一用 `L` 系列连续编号（现役生产为 `L5.1` / `L51_CORE_CLEAN`，以后每次经核验上线的小更新一律按版本递增（如 `L5.0` 至 `L5.1` 至 `L5.2`）并保留切换前 `_archive/` 备份），永久禁止称呼为「Beta」。长线与短线机械账（`astock`）及美股慢账（`us`）彻底分开，代码目录、状态文件、定时任务和槽位互不借用。
+1. 命名与分账边界：A 股长线策略统一用 `L` 系列连续编号（现役生产为 `L5.2` / `L52_CORE_CLEAN`，以后每次经核验上线的小更新一律按版本递增（如 `L5.0` 至 `L5.1` 至 `L5.2`）并保留切换前 `_archive/` 备份），永久禁止称呼为「Beta」。长线与短线机械账（`astock`）及美股慢账（`us`）彻底分开，代码目录、状态文件、定时任务和槽位互不借用。
 2. 实盘单票死线：实盘永久执行 `100%` 满仓单票集中持有。研究阶段并行看等权 `EW` 与双槽 `2Slot`，只是为了去掉单仓排期运气噪声，严禁把任何分仓、半仓或双槽摊薄方案写入实盘建议。
 3. 两类问题严格分界：研发唯一目标是样本外与未来真实赚钱。遇到异常先分清两类：
    - 硬 Bug（零容忍，直接停手返工）：未来函数（读入表 2 的 `7` 列 `fwd_*` 或盘后数据用于盘前）、口径错算（未复权涨跌停、漏退市股、用 `Q1/Q3` 前十大去比 `Q2/Q4` 全持仓）、同分按代码 `code6` 升序抽奖、单规则 `1D` 假绿灯掩盖联合微调崩盘、调 `±1` 分收益腰斩的针尖孤峰、`2024-12-31` 截断漂移非 `0`。
@@ -31,11 +31,11 @@ Last-Verified: 2026-12-10
 | 9 | 单次盲盒开箱与截断零漂移 | `IS` + `VAL` 冻结参数后再对盲盒 `2026 OOS（样本外）` 单次开箱；物理删去未来数据后 `2024-12-31` 截断漂移 `== 0.0` |
 | 10 | 规则 `T0` 人工下单硬断开 | 生产脚本全程只读算分与提醒，任何实盘或模拟盘成交变动必须由 `Buwen` 当轮明确确认 |
 
-立项前先答穿五问再写代码：① 填补现役 `L5.1` 哪段收益缺口或空仓窗；② 一句话讲清未来 `5` 至 `20` 天谁被迫让利、谁持续锁筹；③ 在按日等权 `EW` 口径下是否具备真实正 `Alpha`；④ 并入唯一单仓后是否增厚而不挤杀强分支；⑤ 剔 `.BJ` 与一字板、加 `120 bps` 摩擦后是否仍清晰跑赢基准。
+立项前先答穿五问再写代码：① 填补现役 `L5.2` 哪段收益缺口或空仓窗；② 一句话讲清未来 `5` 至 `20` 天谁被迫让利、谁持续锁筹；③ 在按日等权 `EW` 口径下是否具备真实正 `Alpha`；④ 并入唯一单仓后是否增厚而不挤杀强分支；⑤ 剔 `.BJ` 与一字板、加 `120 bps` 摩擦后是否仍清晰跑赢基准。
 
-## 第 1 章：现役 `L5.1` (`L51_CORE_CLEAN`) 架构与代码真源
+## 第 1 章：现役 `L5.2` (`L52_CORE_CLEAN`) 架构与代码真源
 
-`L5.1` 在 `L5.0` 干净单核（四分支内部偏移嵌套 + 严格 `PIT（点时点）` 注意力规则 + `POL` 孤苗过滤 + 逐笔验证锁盈 + 盘后主线催化）之上，正式纳入小宝 1105 实证有效的「非 `POL` 首爆量观望」否决门（`prev_avm < 1.5` 且 `avm >= 1.8` 拦截单日突兀首爆量、保留连续放量承接）。
+`L5.2` 在 `L5.1` 干净单核（四分支 `POL`/`US`/`SG`/`PB` 无 `ROT` + `PIT（点时点）` 注意力 + `POL` 孤苗 `n>=2` + 非 `POL` 首爆量观望 `prev_avm<1.5 & avm>=1.8`）之上，正式把 `PB` 分支 4 节点 20 日均线乖离分段简化为单区间 `[-3%, +8%]` 给 `15` 分（减 3 个自由度，全期按日等权 `106.97x -> 121.99x`、`80bps 70.40x -> 80.28x`，双槽/单仓/`2026 OOS` 全平且联合 `50` 次扰动 `100%` 胜基线）。历史演进：`L5.1` 在 `L5.0` 干净单核（四分支内部偏移嵌套 + 严格 `PIT（点时点）` 注意力规则 + `POL` 孤苗过滤 + 逐笔验证锁盈 + 盘后主线催化）之上，正式纳入小宝 1105 实证有效的「非 `POL` 首爆量观望」否决门（`prev_avm < 1.5` 且 `avm >= 1.8` 拦截单日突兀首爆量、保留连续放量承接）。
 
 1. 四分支内部嵌套（`np.maximum` 内部竞争，零外部抢槽）：
    - `POL`（政策底反转）：加入 `POL_LONE_WOLF_N1` 门禁，全天仅过线 `1` 只孤苗时拦截空仓（`n >= 2` 共振才放行），并实施微盘严踢与大盘扣分。
@@ -48,15 +48,15 @@ Last-Verified: 2026-12-10
    - 研发裁判与底表门禁：`sim-portfolio/backtests_astock2/l50_ground_up_20261209/l50_data_gate.py`、`l50_px_builder.py`、`l50_feature_builders.py`、`l50_referee.py`、`l50_referee_ext.py`。
    - 生产评分与规则引擎：`sim-portfolio/backtests_astock/v3_long_term_strategy/l41_live_engine.py`、`l46_rules.py`、`l48_attention_rules.py`、`mainline_news_helper.py`、`v34_stage2b_feed.py`、`v3_data_feed.py`、`v3_zsxq_shadow.py`。
    - 生产调度与状态文件：`sim-portfolio/backtests_astock/v3_long_term_strategy/v3_daily_pipeline.py`、`live_auction_scan.py`、`v3_live_state.json`、`latest_eod_report.json`。
-   - 实盘回测一致性门禁：`sim-portfolio/backtests_astock/v3_long_term_strategy/verify_l51_live_parity.py`（强制验证实盘引擎与 `L51_CORE_CLEAN` 回测分数最大误差 `< 1e-4`、峰值内存 `RSS < 1800 MB`、零 `ROT` 泄漏、零 `yfinance`、零财务估值参数）。
+   - 实盘回测一致性门禁：`sim-portfolio/backtests_astock/v3_long_term_strategy/verify_l52_live_parity.py`（强制验证实盘引擎与 `L52_CORE_CLEAN` 回测分数最大误差 `< 1e-4`、峰值内存 `RSS < 1800 MB`、零 `ROT` 泄漏、零 `yfinance`、零财务估值参数）。
 
 ## 第 2 章：十步标准化研发与验真流水线（`Phase 0` 至 `Phase 9`）
 
-所有基于 `L5.1` 的后续迭代（新因子、新子分支、出场微调）必须按 `Phase 0` 至 `Phase 9` 执行，关键裁判逻辑统一复用 `sim-portfolio/backtests_astock2/l50_ground_up_20261209/l50_referee_ext.py`。
+所有基于 `L5.2` 的后续迭代（新因子、新子分支、出场微调）必须按 `Phase 0` 至 `Phase 9` 执行，关键裁判逻辑统一复用 `sim-portfolio/backtests_astock2/l50_ground_up_20261209/l50_referee_ext.py`。
 
 | 阶段 | 核心动作 | 过关标准 | 一票否决红线 |
 |---|---|---|---|
-| `Phase 0` 立项防重 | 答穿立项五问；查 `sim-portfolio/backtests_astock2/backtests_shared_ledger.md` 与废弃记录墙 | 讲清资金锁筹逻辑、填补哪段生态缺口、预设失效条件 | 碰财务/估值/低波/`.BJ`/建议分仓/重复测已证伪死路 |
+| `Phase 0` 立项防重 | 答穿立项五问；查 `backtests_shared_ledger.md`、`FACTOR_REGISTRY.md` 与废弃记录墙，并跑 `semantic_vault.py search` 跨词防重 | 讲清资金锁筹逻辑、填补哪段生态缺口、预设失效条件 | 碰财务/估值/低波/`.BJ`/建议分仓/重复测已证伪死路 |
 | `Phase 1` 数据洁净 | 加载全母体退市日线、表 1、表 2、`kpl_plates` 与 `?mode=ro` 库；加零 `yfinance` 与禁 `fwd_*` 断言 | `2024-12-31` 截断漂移 `== 0.0`；季报字段 12 月正值极差 `<= 0.35` | 混入表 2 `7` 列 `fwd_*`、读 `yfinance`、未复权涨跌停、`fund_cnt_qoq` 锯齿 |
 | `Phase 2` 去风险拆账 | 把物理可买性归入 `hygiene_gates`，真实可调参数如实登记入 `tuned_dof` | 洁净池真龙误杀率 `< 20%`；不拿短线 `DOF <= 15` 机械砍腿 | 非物理硬门误杀超 40% 真龙，或隐藏参数不报 |
 | `Phase 3` 消融与平滑 | 逐项做留一 `ablation（消融）`；连续物理量用 `pwl()` 分段线性替代多重硬 `AND` | 保留项留一消融为正；消除阶梯断崖 | 未经消融一刀砍废核心引擎，或用黑箱强拟合 |
@@ -65,7 +65,7 @@ Last-Verified: 2026-12-10
 | `Phase 6` 联合微调冻结 | 在 `IS` + `VAL` 冻结参数；全部核心参数同步 `±10%` 跑 `50` 次联合蒙特卡洛扰动 | `50` 次联合微调中位留存 `>= 60%` 且 `>= 75%` 邻居跑赢沪深 300 | 调 `±1` 分收益腰斩，或用单规则 `1D` 顶替联合微调 |
 | `Phase 7` 单次盲盒验收 | 对严格锁死的盲盒 `OOS（样本外）` 仅开箱一次；用 `l50_referee_ext.py` 出三口径与 4 硬数 | `EW`、`2Slot`、`Act_1S` 均稳健且 `80/120 bps` 与 `ExTop3/ExTop5` 后跑赢基准 | 看完盲盒回头改参再测（如 `L5.1` 的 `SG` 否决在盲盒栽跟头即直接放弃） |
 | `Phase 8` 物理取证红队 | 回查原生 `a_daily` + `a_delisted_daily` 价格与复权因子；过 `sim-portfolio/scripts/verify_astock_rd_gate.py` 与独立挑刺 | 原盘核价误差 `< 1e-6`、截断漂移 `== 0.0`、零停牌一字与同日 `09:25` 换股 | 发现未除权误差、`T-2` 双重滞后或线上不支持特征 |
-| `Phase 9` 对账与授权切换 | 接入 `v3_long_term_strategy/` 跑 `verify_l51_live_parity.py` 与影子观察，获 `Buwen` 授权后切换 | `MaxDiff < 1e-4`、`RSS < 1800 MB`、零违规、获 `Buwen` 当轮书面拍板 | 擅自切换实盘、静默填 `0` 退化不报警或内存越线 |
+| `Phase 9` 对账与授权切换 | 接入 `v3_long_term_strategy/` 跑 `verify_l52_live_parity.py` 与影子观察，获 `Buwen` 授权后切换 | `MaxDiff < 1e-4`、`RSS < 1800 MB`、零违规、获 `Buwen` 当轮书面拍板 | 擅自切换实盘、静默填 `0` 退化不报警或内存越线 |
 
 ## 第 3 章：公共只读底表、口径清洗与永久废弃记录墙
 
@@ -86,7 +86,7 @@ Last-Verified: 2026-12-10
 
 永久废弃记录墙（严禁复活或重复立项）：
 1. 财务、估值、低波因子入卡，或拿短线 `DOF <= 15` 强砍长线多因子内核、堆 5 重硬 `AND` 针尖孤峰。
-2. `ROT` 轮动分支放回实盘 `L5.1`、`IGN` 普通 20cm 首板、10cm 冷启动首板塞进长线主核、北交所 `.BJ`、科创 50 成分股调入。
+2. `ROT` 轮动分支放回实盘 `L5.2`、`IGN` 普通 20cm 首板、10cm 冷启动首板塞进长线主核、北交所 `.BJ`、科创 50 成分股调入。
 3. 前期已证伪死路：`SG` 热度一票否决（`hn_clean >= 10` 在盲盒 `2026 OOS（样本外）` 砍飞牛股，单仓从 `4.85x` 摔到 `1.92x`）、`POL` `-4%` 至 `-2%` 深开缺口（伤 `2024` 至 `2026`）、两融因子在 `TRAIN/VAL` 变号。
 4. 机械均线止损、`EarlyCut (-6.5%, 2d)`（盲盒逐笔配对倒亏 `-1.249pp`）、短线《反攻》接入长线政策底、知识星球盘中追高、任何实盘分仓或双槽摊薄、以及用「Beta」称呼长线。
 
@@ -95,8 +95,8 @@ Last-Verified: 2026-12-10
 1. 每日自动运行节拍（全部只读、零自动下单）：
    - `15:05`：`~/Library/LaunchAgents/com.claude.astock2-daily-theme-top5.plist` 跑 `sim-portfolio/backtests_astock2/daily_theme_top5_journal/run_daily_theme_top5.sh`，刷新 `latest_news_catalyst.json`。
    - `19:45`：`~/Library/LaunchAgents/com.claude.astock2-policy-daily-sync.plist` 跑 `sim-portfolio/backtests_astock2/csrc_policy_model/run_policy_daily_eod_sync.sh` 并链式触发收盘跑分。
-   - `20:30` 与 `08:35`：`~/Library/LaunchAgents/com.claude.astock2-v3-daily-eod.plist` 跑 `v3_daily_pipeline.py --eod`（自动增量刷新 `attention_pit`、挂载主线催化、输出 `latest_eod_report.json`；早盘附带零权重 `v3_zsxq_shadow.py`）。
+   - `20:30` 与 `08:05`：`~/Library/LaunchAgents/com.claude.astock2-v3-daily-eod.plist` 跑 `v3_daily_pipeline.py --eod`（自动增量刷新 `attention_pit`、挂载主线催化、输出 `latest_eod_report.json`；早盘附带零权重 `v3_zsxq_shadow.py`）。
    - `09:25`：`~/Library/LaunchAgents/com.claude.astock2-v3-daily-0925.plist` 跑 `live_auction_scan.py --daily`，完成竞价开盘核验与安静日静默退出。
-2. 工程安全红线：全程 `RSS < 1800 MB`；SQLite 仅 `?mode=ro`；`critical_feed_errors` 显式报错严禁静默填 `0`；仅在 `Buwen` 确认实盘成交后才能更新 `v3_live_state.json`。
+2. 工程安全红线与辅助工具边界：全程 `RSS < 1800 MB`；SQLite 仅 `?mode=ro`；`critical_feed_errors` 显式报错严禁静默填 `0`；仅在 `Buwen` 确认实盘成交后才能更新 `v3_live_state.json`。辅助研究工具边界（见 `docs/90_内部_给Claude读/GOOGLE_AI_TOOLKIT_MANUAL.md`，严禁进入 `L5.2` 算分与量化回测）：大宗/期货研报可用 `gemini_web_tools.py file-qa` 预读长文档（关键数字须核原表）、`notebooklm_bridge.py` 做多份 PDF 交叉问答、`transcribe_audio.py --translate-zh` 转写专家录音、以及 `gdrive readonly`/`gsheets readonly` 读云端材料（Paid Billing 后加 `deep_research_scout.py` 查海外矿山与炼厂盲点）；`Phase 0` 可配合 `semantic_vault.py search` 搜跨词教训（未覆盖 `sim-portfolio/` 前仍须直读本地账本）；明确排除 `tts_brief`/`live_voice_chat`/`banana3_image`/`computer_use_fallback` 及 `calc`/`url`/`search`。
 3. 生产版本升级切换十项硬门禁（缺一不可）：
-   ① `L` 命名与三本账隔离核销、零实盘分仓；② 静态扫描零 `yfinance`、零表 2 `fwd_*`、零财务估值低波、SQLite 全 `?mode=ro`；③ 合并退市日线、零 `.BJ`、动态 `*ST` 涨跌停；④ 公募同季同比、相对归一化、零 `code6` 抽奖；⑤ `2024-12-31` 物理截断漂移 `== 0.0` 且原盘核价 `< 1e-6`；⑥ 留一 `ablation（消融）` 为正且不机械砍腿；⑦ 出场改动通过固定买单逐笔配对差值镜；⑧ `l50_referee_ext.py` 三口径（`EW`/`2Slot`/`Act_1S`）+ 实盘 4 硬数 + `50` 次联合微调留存 `>= 60%`；⑨ 盲盒 `OOS（样本外）` 单次开箱胜出且独立挑刺 `PASS`；⑩ 跑通 `sim-portfolio/backtests_astock/v3_long_term_strategy/verify_l51_live_parity.py`（`MaxDiff < 1e-4`、`RSS < 1800 MB`），获 `Buwen` 本轮书面拍板后按新上旧退把旧版脚本归档至 `_archive/YYYYMMDD_说明/` 再切换真源。
+   ① `L` 命名与三本账隔离核销、零实盘分仓；② 静态扫描零 `yfinance`、零表 2 `fwd_*`、零财务估值低波、SQLite 全 `?mode=ro`；③ 合并退市日线、零 `.BJ`、动态 `*ST` 涨跌停；④ 公募同季同比、相对归一化、零 `code6` 抽奖；⑤ `2024-12-31` 物理截断漂移 `== 0.0` 且原盘核价 `< 1e-6`；⑥ 留一 `ablation（消融）` 为正且不机械砍腿；⑦ 出场改动通过固定买单逐笔配对差值镜；⑧ `l50_referee_ext.py` 三口径（`EW`/`2Slot`/`Act_1S`）+ 实盘 4 硬数 + `50` 次联合微调留存 `>= 60%`；⑨ 盲盒 `OOS（样本外）` 单次开箱胜出且独立挑刺 `PASS`；⑩ 跑通 `sim-portfolio/backtests_astock/v3_long_term_strategy/verify_l52_live_parity.py`（`MaxDiff < 1e-4`、`RSS < 1800 MB`），获 `Buwen` 本轮书面拍板后按新上旧退把旧版脚本归档至 `_archive/YYYYMMDD_说明/` 再切换真源。

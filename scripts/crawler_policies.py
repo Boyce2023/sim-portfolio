@@ -24,7 +24,7 @@ CN_DIRECT_SUFFIXES = (
 
 # Empirically verified per-domain crawler rules (conservative budgets + polite pacing)
 DOMAIN_POLICIES: dict[str, dict[str, Any]] = {
-    "www.tgb.cn": {"daily": 90, "per_run": 55, "cooldown_hours": 12, "min_delay": 1.6, "max_workers": 1, "manual_on_block": True},
+    "www.tgb.cn": {"daily": 100, "per_run": 38, "cooldown_hours": 24, "min_delay": 2.4, "max_workers": 1, "manual_on_block": True},
     "image.tgb.cn": {"daily": 120, "per_run": 40, "cooldown_hours": 6, "min_delay": 0.7, "max_workers": 1},
     "wx.zsxq.com": {"daily": 250, "per_run": 120, "cooldown_hours": 2, "min_delay": 0.75, "max_workers": 1},
     "api.zsxq.com": {"daily": 250, "per_run": 120, "cooldown_hours": 2, "min_delay": 0.75, "max_workers": 1},

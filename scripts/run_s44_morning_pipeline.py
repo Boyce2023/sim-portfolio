@@ -30,8 +30,10 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+import core30_ma5_subaccount_scanner as core30  # noqa: E402
 import fast_s44_abn12_today as abn12  # noqa: E402
 import s44_rules_engine as eng  # noqa: E402
+import s45_morning_watchlist_helper as wl_helper  # noqa: E402
 
 SIM_DIR = eng.SIM_DIR
 ROOT_DIR = eng.ROOT_DIR
@@ -574,27 +576,27 @@ def _collect_s45_signals(
     scan_status: dict[str, str] = {}
     res_v22: dict[str, Any] | None = None
 
-    def _run_20cm() -> tuple[list, list, str]:
+    def _run_20cm() -> tuple[list, list, dict[str, Any] | None, str]:
         mod = _import_script_safe("fast_20cm_ranglu_today")
         if mod is None:
-            return [], [], "module_unavailable"
+            return [], [], None, "module_unavailable"
         with _capture_stdout_safe() as buf:
             r20 = _safe_getattr_call(mod, ("evaluate_20cm_ranglu_today",), asof_date=sd, premarket=premarket)
         if not isinstance(r20, dict) or not r20.get("ok"):
-            return [], _parse_wide_lines_regex(buf.getvalue()), "error"
+            return [], _parse_wide_lines_regex(buf.getvalue()), None, "error"
         n_l = [_make_sig_item(x["strategy_id"], x["code"], x.get("name"), score=x.get("score_uni"), open_pct=x.get("open_ret")) for x in (r20.get("all_passed") or []) if not premarket]
         w_l = [nw for nw in (_normalize_wide_item(x) for x in (r20.get("wide_fallback_k1") or [])) if nw]
         w_l.extend(_parse_wide_lines_regex(buf.getvalue()))
-        return n_l, w_l, "ok"
+        return n_l, w_l, r20, "ok"
 
-    def _run_fg() -> tuple[list, list, str]:
+    def _run_fg() -> tuple[list, list, dict[str, Any] | None, str]:
         mod = _import_script_safe("fast_fangong_today")
         if mod is None:
-            return [], [], "module_unavailable"
+            return [], [], None, "module_unavailable"
         with _capture_stdout_safe() as buf:
             rfg = _safe_getattr_call(mod, ("evaluate_fangong_today",), asof=bd, premarket=premarket)
         if not isinstance(rfg, dict):
-            return [], _parse_wide_lines_regex(buf.getvalue()), "error"
+            return [], _parse_wide_lines_regex(buf.getvalue()), None, "error"
         n_l = [_make_sig_item("s_fangong", p["code"], p.get("name"), score=p.get("score"), open_pct=p.get("gap_t1"), note="Top3等权") for p in (rfg.get("top3") or [])] if (rfg.get("triggered") and not premarket) else []
         w_l: list[dict[str, Any]] = []
         if rfg.get("wide_ok") or rfg.get("wide_triggered"):
@@ -605,7 +607,7 @@ def _collect_s45_signals(
                 if nw:
                     w_l.append(nw)
         w_l.extend(_parse_wide_lines_regex(buf.getvalue(), "s_fangong"))
-        return n_l, w_l, "ok"
+        return n_l, w_l, rfg, "ok"
 
     orig_out = sys.stdout
     sys.stdout = _ThreadLocalStdout(orig_out)
@@ -619,8 +621,8 @@ def _collect_s45_signals(
 
             sh_cb = f_cb.result()
             t0_n, t0_p, scan_status["tier0"] = f_t0.result()
-            n20, w20, scan_status["20cm_ranglu"] = f_20.result()
-            nfg, wfg, scan_status["fangong"] = f_fg.result()
+            n20, w20, r20_raw, scan_status["20cm_ranglu"] = f_20.result()
+            nfg, wfg, rfg_raw, scan_status["fangong"] = f_fg.result()
             narrow.extend(t0_n + n20 + nfg)
             pending.extend(t0_p)
             wide_raw.extend(w20 + wfg)
@@ -650,10 +652,15 @@ def _collect_s45_signals(
         if k not in n_seen and k not in w_seen:
             w_seen.add(k)
             w_list.append(w)
+    wl = wl_helper.extract_premarket_watchlist(res_v22, r20_raw, rfg_raw, pending, sh_cb) if premarket else {}
+    if not premarket and w_list:
+        wl_helper.enrich_wide_execution(w_list, res_v22, bd)
+    wide_qmt = None
     return {
         "cache_aligned": aligned, "cache_dates": cache_dts, "scan_status": scan_status,
         "s_high_cb_state": sh_cb, "narrow_buys": n_list, "narrow_pending": pending,
-        "wide_fallback_k1": w_list, "zero_narrow_market_wide": len(n_list) == 0, "res_v22": res_v22,
+        "wide_fallback_k1": w_list, "zero_narrow_market_wide": len(n_list) == 0,
+        "premarket_watchlist": wl, "wide_qmt_preview": wide_qmt, "res_v22": res_v22,
     }
 
 
@@ -678,7 +685,10 @@ def build_morning_report(
     reg_letters = sorted([c for c, v in reg.items() if v.get("reg_letter_10d", 0) > 0])
     # Must run _collect_s45_signals BEFORE abn12(live=True), because astock_data_layer's D12 guard imports yfinance into sys.modules
     s45_sig = _collect_s45_signals(sd, bd, live, premarket, cal)
+    if live and not premarket and s45_sig["zero_narrow_market_wide"] and s45_sig["wide_fallback_k1"]:
+        s45_sig["wide_qmt_preview"] = wl_helper.render_wide_qmt_block(s45_sig["wide_fallback_k1"][0], bd)
     abn12_res = abn12.scan_abn12(buy_date=bd if not sig_date else None, sig_date=sd if sig_date else None, live=live, premarket=premarket)
+    core30_res = core30.scan_core30_ma5(buy_date=bd, sig_date=sd, live=live, premarket=premarket)
     tgb = eng.load_tgb_mainline_card()
     sh_cb = s45_sig["s_high_cb_state"]
     a4_thr = float(getattr(eng, "A4_SPACE30_VETO_LE_PCT", 18.0))
@@ -696,6 +706,7 @@ def build_morning_report(
     payload = {
         "schema": "s44_morning_pipeline_v1",
         "rules_version": "S4.5",
+        "mode": "premarket" if premarket else ("live" if live else "replay"),
         "a4_space30_veto_le_pct": a4_thr,
         "generated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "latest_sfc_date": cal[-1],
@@ -737,8 +748,11 @@ def build_morning_report(
             "zero_narrow_market_wide": s45_sig["zero_narrow_market_wide"],
             "wide_fallback_k1": s45_sig["wide_fallback_k1"],
         },
+        "premarket_watchlist": s45_sig.get("premarket_watchlist") or {},
         "wide_fallback_k1": s45_sig["wide_fallback_k1"],
+        "wide_qmt_preview": s45_sig.get("wide_qmt_preview"),
         "s_abn12_sub_account": abn12_res,
+        "s_core30_ma5_sub_account": core30_res,
         "s_abn12_summary": {
             "open_band_pct": abn12_res.get("open_band_pct", [-3.5, 3.5]),
             "s3_triggered_cnt": len(abn12_res.get("s3_triggered") or []),
@@ -775,7 +789,7 @@ def format_pipeline_report(p: dict[str, Any]) -> str:
     for r in h["red_alerts"]:
         lines.append(f"  [RED] {r['name']} (max={r['max_date'] or 'N/A'}) -> {r['note']}")
     for c in h["premarket_caches"]:
-        if c["status"] != "GREEN":
+        if c["status"] != "GREEN" and c["name"] != "cache_pry_retired":
             lines.append(f"  [{c['status']}] {c['name']} (max={c['max_date']}) -> {c['note']}")
 
     sw2_str = ", ".join(f"{k}({v}B:{'/'.join(m['blocked_sw2_leaders'].get(k, []))})" for k, v in m["blocked_sw2_ge4"].items()) or "无"
@@ -792,6 +806,8 @@ def format_pipeline_report(p: dict[str, Any]) -> str:
         f"  * 近10日发函禁买(A2): {len(m['reg_letter_10d_codes'])}只 {m['reg_letter_10d_codes']}",
         "",
         abn12.format_cli(ab),
+        "",
+        core30.format_cli(p["s_core30_ma5_sub_account"]) if p.get("s_core30_ma5_sub_account") else "",
         f"\n[4] 淘股吧核心4人 x astock2 主线融合摘要 (card_buy={tg['target_buy_d']} | news={tg['news_date']} | 日期对齐={tg['date_aligned_to_buy']}):",
         f"  * 主线前5: {' / '.join(tg['top_themes']) or '空'}",
         f"  * >=2人共振({len(tg['core4_ge2_resonance'])}只): " + (" | ".join(
@@ -808,28 +824,39 @@ def format_pipeline_report(p: dict[str, Any]) -> str:
     cov_s = "全11策略对齐" if s45.get("cache_aligned") else "局部扫描(5缓存基准日!=sig_date)"
     scan_st = s45.get("scan_status") or {}
     bad_scans = {k: v for k, v in scan_st.items() if any(tok in str(v) for tok in ("unavailable", "error", "skipped"))}
-    lines.append(f"\n[5] S4.5 主仓窄口径状态 (P0.1..P13.0, 100%纯净直通QMT | {cov_s}):")
-    if bad_scans:
-        lines.append(f"  [RED_SCAN_FAULT] 策略引擎扫描异常(绝非合法空仓): {bad_scans}")
-    if n_buys:
-        lines.append("  * 窄口径已过线: " + " | ".join(f"[{x['strategy_name']}] {x['code6']} {x['name']}(分={x['score']})" for x in n_buys))
-    elif n_pend:
-        lines.append("  * 窄口径盘前待定(待09:25): " + " | ".join(f"[{x['strategy_name']}] {x['code6']} {x['name']}" for x in n_pend))
+    if p.get("mode") == "premarket":
+        if bad_scans:
+            lines.append(f"\n  [RED_SCAN_FAULT] 策略引擎扫描异常: {bad_scans}")
+        lines.extend(wl_helper.format_premarket_section(p.get("premarket_watchlist") or {}))
     else:
-        lines.append("  * 全市场窄口径买单: 0只（空仓）")
-
-    lines.append("\n【S4.5 宽口径兜底 k=1（仅全市场无窄口径时供参考，不自动下单）】")
-    if not n_buys:
-        lines.append("  ★ 全市场零窄口径买单 -> 高亮列出按原策略顺位排出的 k=1 宽口径参考票（严禁进 QMT 自动单）:")
-        if w_list:
-            for rk, w in enumerate(w_list, 1):
-                sc_s = f"{w['wide_score']}" if w.get("wide_score") is not None else "N/A"
-                op_s = f"{w['open_pct']:+.2f}%" if w.get("open_pct") is not None else "待09:25"
-                lines.append(f"  ★ [{rk}·P{w['prio']}] {w['strategy_name']} {w['code6']} {w['name']} | 规则={w['wide_tags']} | 宽分={sc_s} | 竞价={op_s}")
+        lines.append(f"\n[5] S4.5 主仓窄口径状态 (P0.1..P13.0, 100%纯净直通QMT | {cov_s}):")
+        if bad_scans:
+            lines.append(f"  [RED_SCAN_FAULT] 策略引擎扫描异常(绝非合法空仓): {bad_scans}")
+        if n_buys:
+            lines.append("  * 窄口径已过线: " + " | ".join(f"[{x['strategy_name']}] {x['code6']} {x['name']}(分={x['score']})" for x in n_buys))
+        elif n_pend:
+            lines.append("  * 窄口径盘前待定(待09:25): " + " | ".join(f"[{x['strategy_name']}] {x['code6']} {x['name']}" for x in n_pend))
         else:
-            lines.append("  (今日无命中 k=1 宽口径兜底候选)")
-    else:
-        lines.append(f"  已有窄口径买单 {len(n_buys)} 只，按 Arch C 全窄优先原则宽口径不触发（备查候选 {len(w_list)} 只，绝不自动下单）。")
+            lines.append("  * 全市场窄口径买单: 0只（空仓）")
+
+        lines.append("\n【S4.5 宽口径兜底 k=1（仅全市场无窄口径时供参考，不自动下单）】")
+        if not n_buys:
+            if w_list:
+                for rk, w in enumerate(w_list, 1):
+                    sc_s = f"{w['wide_score']}" if w.get("wide_score") is not None else "N/A"
+                    op_s = f"{w['open_pct']:+.2f}%" if w.get("open_pct") is not None else "待09:25"
+                    trig_s = f" | 模式={w['buy_mode']} 触发={w['trigger_px']:.2f} 涨停={w['zt_px']:.2f} 撤单={w.get('cancel_time','')}" if w.get("trigger_px") else f" | 模式={w.get('buy_mode','DIRECT')}"
+                    lines.append(f"  ★ [{rk}·P{w['prio']}] {w['strategy_name']} {w['code6']} {w['name']} | 规则={w['wide_tags']} | 宽分={sc_s} | 竞价={op_s}{trig_s}")
+                    if w.get("emit_cmd"):
+                        lines.append(f"    一键写入AutoJSON+剪贴板: {w['emit_cmd']}")
+                wq = p.get("wide_qmt_preview") or {}
+                if wq.get("ok") and wq.get("qmt_block"):
+                    lines.append(f"\n# [宽口径备用 QMT 代码块 · 覆盖 s4 第 {wq['line_range']} 行 · 未改AutoJSON · 需人工确认复制]")
+                    lines.append(wq["qmt_block"])
+            else:
+                lines.append("  (今日无命中 k=1 宽口径兜底候选)")
+        else:
+            lines.append(f"  已有窄口径买单 {len(n_buys)} 只，按 Arch C 全窄优先原则宽口径不触发（备查候选 {len(w_list)} 只，绝不自动下单）。")
 
     y_list = ab.get("s3_yellow_wide_k1") or []
     lines.append(

@@ -1,12 +1,13 @@
 {
   "schema": "s44_morning_pipeline_v1",
   "rules_version": "S4.5",
+  "mode": "live",
   "a4_space30_veto_le_pct": 18.0,
-  "generated_at": "2026-12-11 09:45:19",
+  "generated_at": "2026-12-11 14:29:28",
   "latest_sfc_date": "2026-12-10",
   "sig_date": "2026-12-10",
   "buy_date": "2026-12-11",
-  "elapsed_sec": 16.396,
+  "elapsed_sec": 14.328,
   "health": {
     "green_cnt": 26,
     "amber_cnt": 9,
@@ -490,10 +491,17 @@
         "wide_score": 338.2,
         "open_pct": 8.09,
         "edge_label": "★真卡边(分够344.2>=304.8,单门拦)",
-        "source": "structured"
+        "source": "structured",
+        "emit_cmd": "/opt/homebrew/bin/python3.13 sim-portfolio/scripts/s4_auto_signal_json_emitter.py --override-buy 000030:s_1to2 --also-render-l24-l70 --pbcopy",
+        "buy_mode": "BREAKOUT",
+        "open_px": 4.01,
+        "trigger_px": 4.06,
+        "zt_px": 4.08,
+        "cancel_time": "11:30"
       }
     ]
   },
+  "premarket_watchlist": {},
   "wide_fallback_k1": [
     {
       "sid": "s_1to2",
@@ -505,9 +513,23 @@
       "wide_score": 338.2,
       "open_pct": 8.09,
       "edge_label": "★真卡边(分够344.2>=304.8,单门拦)",
-      "source": "structured"
+      "source": "structured",
+      "emit_cmd": "/opt/homebrew/bin/python3.13 sim-portfolio/scripts/s4_auto_signal_json_emitter.py --override-buy 000030:s_1to2 --also-render-l24-l70 --pbcopy",
+      "buy_mode": "BREAKOUT",
+      "open_px": 4.01,
+      "trigger_px": 4.06,
+      "zt_px": 4.08,
+      "cancel_time": "11:30"
     }
   ],
+  "wide_qmt_preview": {
+    "ok": true,
+    "code6": "000030",
+    "sid": "s_1to2",
+    "line_range": "25-94",
+    "human_summary": "[宽口径k=1备用] 000030.SZ 富奥股份 BREAKOUT trig=4.06 zt=4.08",
+    "qmt_block": "# ==================== 每日参数区 (S4.0 路线1纯剪贴板直贴模式; AUTO_JSON_ENABLED=False) ====================\nDRY_RUN = False                   # 实盘真单已由Buwen于2026-12-04显式授权开启; 改True可切回演练\nAUTO_JSON_ENABLED = False         # 路线1总闸: False=纯剪贴板直贴参数块模式(大QMT全盘零读文件); True=读本地JSON\nAUTO_JSON_PATH = r\"C:\\qmt_state\\daily_order_signal.json\"  # 本机同步路径(严禁直接读UNC防QMT Forbidden fileIO)\nAUTO_JSON_MANUAL_OVERRIDE = False # True=强制手工优先; False下若顶部填了BUY_CODE/SELL_CODE仍以手工优先\nACCOUNT_ID = '18890995'           # 中金财富普通股票资金账号 (勿填客户号 23270291)\nTRADE_DATE = '2026-12-11'         # 当日交易日锁 (AUTO_JSON成功加载后自动刷新为当日YYYY-MM-DD)\n\n# --- [模块 A] 买入任务 (不买则 BUY_MODE = \"NONE\") ---\nBUY_MODE = 'BREAKOUT'             # \"NONE\" | \"OPEN_DIRECT\"(直买) | \"BREAKOUT\"(盘中突破) | \"BASKET\"(反攻篮子)\nBUY_STRATEGY = 's_1to2'           # s_1to2|s_2to3|s_3to4|s_4to5|s_high|s_20cm|s_20cm_deepopen|s_5ban|s_duli_20cm|s_fangong (s_pry已退役)\nBUY_CODE = '000030.SZ'            # 单票代码加后缀, 如 \"002651.SZ\" / \"688592.SH\"\nBUY_TRIGGER_PX = 4.06             # 突破触发价 (BREAKOUT 专用, 现价>=此价瞬间笼子顶格扫入)\nBUY_LIMIT_PX = 4.08               # 买单涨停上限价 (直买/突破均填今日涨停价)\nBUY_OPEN_REF_PX = 4.01            # 开盘参考价 (09:25正式开盘价; OPEN_DIRECT必填, <=0硬拦截防盲扫涨停)\nBUY_OPEN_MAX_CHASE_PCT = 3.5      # 直买最高容忍溢价% (09:30后有效; 5年实证+3.5%最优)\nBUY_OPEN_PRE_BURY = True          # True(默认)=09:26黄金+1.5%(+0.06)预埋+09:30双保险A/B; False=09:30实时ask1\nBUY_CANCEL_HHMM = 1130            # 超时撤单时间 (0=按BUY_STRATEGY自动推导: s_1to2/s_high=1130, s_3to4=1030)\nBUY_CASH_RATIO = 0.995            # 单仓资金使用比例 (自动预留手续费缓冲)\nBUY_MIN_CASH = 20000.0            # 最低资金门槛(元): 防旧股未回笼前拿零头乱买\nBUY_MAX_CASH = 0.0                # 小额试单上限(元): 0=不限按BUY_CASH_RATIO全仓, >0=单笔/总预算上限如5000.0\nBUY_FIXED_SHARES = 0              # 强制指定买入股数: 0=按资金算, >0=买指定股数(校验科创板>=200与主板100整数倍)\nBUY_BASKET = []                   # 第8策略反攻Top3篮子, 如 [\"300085.SZ\", \"300461.SZ\", \"688502.SH\"]\nBUY_BASKET_REF = {}               # 反攻各股参数: {\"300085.SZ\": {\"open\": 25.0, \"zt\": 30.0}, ...}\nBUY_BASKET_MAX_CHASE_PCT = 3.0    # 反攻篮子最大容忍追价% (启用09:26+1.5%预埋+09:30:03保险B上限+3.0%)\nBUY_SWAP_INCREMENTAL = True       # True=边卖边买滚动追加换仓; False=旧模式严格等旧仓100%清零且资金回笼再买\nBUY_SWAP_MIN_SLICE_CASH = 10000.0 # 边卖边买单次最小触发回笼资金门槛(元), 防碎单多交5元佣金底费\nBUY_BREAKOUT_CHASE_ONCE = True    # True=BREAKOUT盘中突破单发出>=3秒仍未全成且穿价踏空时, 撤旧单单次补追\n\n# --- [模块 B] 持仓卖出守卫 (无持仓则 SELL_CODE = \"\" 且 SELL_BASKET = []) ---\nSELL_CODE = \"\"                    # 单票在持代码加后缀, 如 \"600722.SH\"\nSELL_STRATEGY = \"s_2to3\"          # s_1to2|s_2to3|s_3to4|s_4to5|s_high|s_20cm|s_20cm_deepopen|s_5ban|s_duli_20cm|s_fangong|s_pry(仅兼容卖出)\nSELL_PRE_CLOSE = 0.0              # 昨日收盘价\nSELL_ZT_PX = 0.0                  # 今日涨停价 (0且昨收>0时自动按板块10%/20%精准四舍五入推导, 保护一字板)\nSELL_0925_CUT_BELOW = 0.0         # 早盘低开破位斩仓线: open<=此价早盘清仓 (0=关, 9999=开盘必清)\nSELL_0925_TP_ABOVE = 0.0          # 早盘极高开止盈线: open>=此价且非一字早盘直接止盈 (0=关)\nSELL_PRE_LIMIT_TP_PX = 0.0        # 盘前预挂固定限价止盈价 (高开越过此线且未封板立即按笼子底格兑现)\nSELL_1030_VWAP_CUT = False        # 一进二专属: 10:30:00-10:30:20单次快照, 未封板且last<VWAP弱斩\nSELL_1430_ZHA_BAN_RUN = False     # 一进二专属: 10:30封死涨停, 14:30后炸板抢跑\nSELL_1430_REQUIRE_1030_ZT = True  # True=严格校验10:30已封死; False=晚于10:30启动时按high>=zt兼容判定\nSELL_GUARD_START_HHMM = 1345      # 护利监控生效时间 (1345; 填0关闭护利监控)\nSELL_GUARD_ACTIVATE_PCT = 8.5     # 护利激活线: 日内最高涨幅>=+8.5%\nSELL_GUARD_FLOOR_PCT = 6.5        # 护利回落线: 二进三=6.5, 四进五高风=6.5/低风=5.0, 三进四V23.2高风=8.0/低风=6.5\nSELL_1455_MODE = \"CLOSE_NOT_ZT\"   # \"NONE\" | \"CLOSE_NOT_ZT\" | \"KEEP_TRUE_YANG\" | \"DROP_1_5\"\nSELL_1455_YANG_MIN_PCT = 0.0      # KEEP_TRUE_YANG 最小涨幅要求 (二进三/三进四/四进五=0.0; 一进二3板=2.0)\nSELL_1455_YANG_SUBMODE = \"AUTO\"   # \"AUTO\" | \"PURE_YANG\"(高标last>open) | \"BOARD_YANG\" | \"PCT_ONLY\"\nSELL_BASKET = []                  # 第8策略反攻卖出篮子, 如 [\"300085.SZ\", \"300461.SZ\", \"688502.SH\"]\nSELL_BASKET_MODE = \"OPEN_CLEAR\"   # \"OPEN_CLEAR\"(冲突09:25一键全清让路) | \"CLOSE_CLEAR\"(第5天14:55尾盘全清)\nSELL_BASKET_REF = {}              # 可选各股昨收/涨停价: {\"300085.SZ\": {\"pre_close\": 25.0, \"zt\": 30.0}, ...}\n\n# --- [模块 C] V23.2 盘中分时卖点深化开关 (严格物理隔离: 仅作用于 s_3to4 / s_20cm / s_2to3) ---\nSELL_V232_3TO4_ENABLED = True     # 总开关(s_3to4专属): risk7>=1剥离首阴豁免 + >=10:00二次炸板破均价 + 13:45护利+6.5%/+8.0%\nSELL_3TO4_RISK7_CNT = 0           # s_3to4 7项风险因子命中数 (0=低风险底线+6.5%保留首阴豁免; >=1=底线+8.0%并剥离14:55首阴豁免)\nSELL_3TO4_REOPEN_START_HHMM = 1000  # s_3to4 二次炸板破均价监控起始时间\nSELL_3TO4_REOPEN_CNT_MIN = 2      # s_3to4 最小开板次数 (>=2 且 last<VWAP 卖出)\n\nSELL_V232_20CM_ENABLED = True     # 总开关(s_20cm/s_20cm_deepopen专属): >=13:15峰值>=+8%回撤>=3.5pp且破均价锁盈(限价止盈优先)\nSELL_20CM_TRAIL_START_HHMM = 1315 # s_20cm 午后动态锁盈起始时间\nSELL_20CM_TRAIL_ARM_PCT = 8.0     # s_20cm 日内相对昨收最高涨幅激活门槛 (%)\nSELL_20CM_TRAIL_DD_PP = 3.5       # s_20cm 自日内最高涨幅回撤百分点门槛 (pp)\n\nSELL_V232_2TO3_ENABLED = True     # 总开关(s_2to3专属): D3不涨停>=10:30连破4根5m均价 + 全体>=13:30连破3根5m均价且<=-2%\nSELL_2TO3_BUY_DAY_SEALED = True   # s_2to3 买入日(D3)是否封死涨停 (False=次日不涨停触发10:30连破4根5m均价先撤; True=封板连板期)\nSELL_2TO3_HOLD_DAY = 1            # s_2to3 持仓天数 (买入次日=1; 仅 hold_day==1 且不涨停走10:30连破4根5m均价)\nSELL_2TO3_UNSEAL_HHMM = 1030      # s_2to3 未涨停股破均价监控起始时间\nSELL_2TO3_UNSEAL_BARS = 4         # s_2to3 未涨停股连续5m破均价根数 (>=4)\nSELL_2TO3_PM_HHMM = 1330          # s_2to3 全体持仓午后走弱监控起始时间\nSELL_2TO3_PM_BARS = 3             # s_2to3 全体持仓连续5m破均价根数 (>=3)\nSELL_2TO3_PM_MAX_PCT = -2.0       # s_2to3 全体持仓午后走弱实时涨幅上限 (%)\n# ================================================================================="
+  },
   "s_abn12_sub_account": {
     "schema": "s44_abn12_v1",
     "rules_version": "S4.5",
@@ -571,6 +593,24 @@
     "s4_triggered": [],
     "s3_yellow_wide_k1": [],
     "s4_yellow_wide_k1": []
+  },
+  "s_core30_ma5_sub_account": {
+    "schema": "s_core30_ma5_watch_v1",
+    "strategy_id": "s_core30_ma5_watch",
+    "status": "WATCH_SUB_ACCOUNT",
+    "sig_date": "2026-12-10",
+    "buy_date": "2026-12-11",
+    "mode": "live",
+    "generated_at": "2026-12-11 14:29:28",
+    "t1_adv_pct": 83.53,
+    "t1_adv_src": "mkt_breadth_daily_pit",
+    "breadth_gate_lt35_pass": false,
+    "pool_count": 0,
+    "candidates": [],
+    "triggered": [],
+    "top_pick": null,
+    "exit_rule": "T+1相对T0收低开<-2%开盘卖; 否则T+1收<T0收则T+1收卖; 否则T+3收卖",
+    "kill_switch": "连亏3笔 / 单月回撤超-12% / 近5笔均益<-1.5% / 月胜率<35% 立即停用(观察满2027-01-10)"
   },
   "s_abn12_summary": {
     "open_band_pct": [

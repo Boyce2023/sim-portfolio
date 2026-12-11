@@ -33,7 +33,7 @@ Last-Verified: 2026-12-10
 | `scripts/fast_4to5_today.py` | `--build-cache` / `--premarket` / `--hold CODE`：四进五 Pos5（`>=114` 硬锁 `>=110`），S4.5 `A4<=18%` 与 `k=1` 宽口径 `S45_px_d4_25` |
 | `scripts/fast_high_dragon_today.py` | `--build-cache` / `--premarket` / `--hold CODE`：高标首阴 V5.1 + V23.1 双风控、`evaluate_shigh_prew1_cb`（`A3/A4` 前 `<=-5%` 两连亏熔断至 `>0%` 解冻）与 `k=1` 宽口径 6 项 |
 | `scripts/fast_fangong_today.py` | `--asof` / `--premarket` / `--json`：反攻 Pos6（`T0_TAPE` 爆发日次日 20cm `M4+5F` Top 3 等权篮子）与 `k=1` 宽口径 `FG_dd60_m5`/`FG_cy325`/`FG_cool7` |
-| `scripts/fast_20cm_ranglu_today.py` | `--premarket` / `--live` / `--json`：20cm让路三独立腿（硬顺位 `L4>L2>L1` + `KeepZT`；`L4` 增 `F05` `[0.10,0.15]` 斜坡、`F08` `1:-3/>=2:-5` 与 `L4_sw2_eq4_pen4`，`L2` 成交排名 `1.0/0.6/0.3` 与 `L2_thr695`，`L1` 增 `L1_thr690`） |
+| `scripts/fast_20cm_ranglu_today.py` | `--premarket` / `--live` / `--json`：20cm让路三独立腿（硬顺位 `L4>L2>L1` + `KeepZT`；`L4` 加 `F061` 两融标的硬门（读 `a_margin_pit_2015_2026.parquet` `pit_avail_date<=buy_date`，兜底 `stock_flow_chip_pit.margin_elig`）及 增 `F05` `[0.10,0.15]` 斜坡、`F08` `1:-3/>=2:-5` 与 `L4_sw2_eq4_pen4`，`L2` 成交排名 `1.0/0.6/0.3` 与 `L2_thr695`，`L1` 增 `L1_thr690`） |
 | `scripts/fast_five_board_today.py` & `scripts/dual_core_temp_radar.py` | 零梯队双核只读雷达：独立五板（深市避函 + `<2.2万亿` 护栏 + 95% 线）与独立 20cm（原子共振 + 卖方 V3） |
 | `scripts/fast_s44_abn12_today.py` | `--premarket` / `--live` / `--json`：独立小副仓 `s_abn12`（主副仓开盘 `[-3.5%, +3.5%]` + 黄灯 `k=1` `[-4.5%,-3.5%)|(+3.5%,+4.0%]` 且 `ds<=2`/`换>=45%`/`余<=10%`），严禁混主仓资金 |
 | `scripts/fast_v22_shadow_today.py` & `scripts/daily_3strategies_score_report.py` | 总控仲裁、`RD049` 五档灯（`fast_rd049_regime_today.py`）、每日全量涨停与打分主日报、`top3_cards` 漏单补买裁决 |
@@ -73,3 +73,6 @@ Last-Verified: 2026-12-10
 - 总线根目录 `~/.claude/nexus/`（结构定义 `~/.claude/nexus/signals/_schema.json`，路由矩阵 `~/.claude/nexus/signals/routing.json`，消费脚本 `sim-portfolio/scripts/consume_signals.py --workstream trading_astock`）。
 - **发信号红线**：跨会话 signal 与 truth 文件严禁携带持仓股数、成本、市值、盈亏、现金或净值（`sim-portfolio/scripts/verify_isolation.py` 硬拦）。
 - **冲突裁决优先级**：`sim-portfolio/portfolio_state.json`（持仓真相） ＞ `~/.claude/nexus/truth/`（脚本结构化） ＞ `memory/`（规则知识）。
+
+- **`core30_ma5_subaccount_scanner.py`** (2026-12-11 新增，独立观察副仓)：严格 PIT 扫描 `T-1 adv_pct < 35%` + `amt_yi >= 30亿` + `ret20_rk >= 0.95` + `dist_ma20 > 0` + `adj_close >= ma5_adj*0.995`，次日低开 `<=-0.5%` 早盘回踩 `PIT MA5*1.003` 低吸，退出 `X9_Asym_T1Cut_T3`（T+1 低开<-2%开盘卖，T+1收弱收卖，否则T+3收卖）；写入 `sim-portfolio/data/core30_ma5_watch_latest.json`，已接入 `run_s44_morning_pipeline.py` 每日盘前/盘中通报（绝不进 QMT 自动单）。
+- **`s45_morning_watchlist_helper.py`** (2026-12-11 新增)：为 `run_s44_morning_pipeline.py` 提供 `--premarket` 全顺位盘前待盯清单与硬门淘汰清单提取，以及 `--live` 零窄口径命中宽口径 `k=1` 时 `0.02s` 内存预渲染 QMT 第 25 至 94 行代码块（不改正式 `daily_order_signal.json`）。
