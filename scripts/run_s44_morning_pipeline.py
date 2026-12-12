@@ -702,7 +702,10 @@ def build_morning_report(
     tgb_ge2.sort(key=lambda x: (-int(x.get("n_kol", 0)), -float(x.get("amt_yi", 0.0))))
     tgb_risks = [x for x in tgb["by_code"].values() if x.get("risk_alert")]
 
+    sell_guard = wl_helper.check_live_sell_plan_guard(bd)
     red_items = [x for x in health_sources + health_caches if x["status"] == "RED"]
+    if sell_guard.get("status") == "RED":
+        red_items.append({"name": "live_sell_plan_guard", "status": "RED", "max_date": sell_guard.get("plan_date", ""), "note": sell_guard["note"]})
     payload = {
         "schema": "s44_morning_pipeline_v1",
         "rules_version": "S4.5",
@@ -751,6 +754,7 @@ def build_morning_report(
         "premarket_watchlist": s45_sig.get("premarket_watchlist") or {},
         "wide_fallback_k1": s45_sig["wide_fallback_k1"],
         "wide_qmt_preview": s45_sig.get("wide_qmt_preview"),
+        "live_sell_plan_guard": sell_guard,
         "s_abn12_sub_account": abn12_res,
         "s_core30_ma5_sub_account": core30_res,
         "s_abn12_summary": {
@@ -788,6 +792,10 @@ def format_pipeline_report(p: dict[str, Any]) -> str:
     ]
     for r in h["red_alerts"]:
         lines.append(f"  [RED] {r['name']} (max={r['max_date'] or 'N/A'}) -> {r['note']}")
+    sg = p.get("live_sell_plan_guard") or {}
+    if sg.get("held_codes"):
+        tag = "[RED_SELL_PLAN_MISSING]" if sg.get("status") == "RED" else "[SELL_PLAN_OK]"
+        lines.append(f"  {tag} {sg.get('note', '')}")
     for c in h["premarket_caches"]:
         if c["status"] != "GREEN" and c["name"] != "cache_pry_retired":
             lines.append(f"  [{c['status']}] {c['name']} (max={c['max_date']}) -> {c['note']}")

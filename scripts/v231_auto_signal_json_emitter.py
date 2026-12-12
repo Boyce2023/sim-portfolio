@@ -765,16 +765,29 @@ def build_sell_params(
     meta["v232_sell_strategy"] = eff_sell_strat if sell.get("SELL_CODE") else ""
     meta["v232_sell_sources"] = v232_sources
 
-    # 仅做只读持仓告警提示，不擅自虚构未定义的卖出阈值
-    if isinstance(snapshot, dict) and not meta["has_sell_plan"]:
-        pos_list = snapshot.get("positions") or []
-        sellable = [
-            f"{p.get('code', '')}({int(p.get('can_use') or 0)}/{int(p.get('volume') or 0)}股)"
-            for p in pos_list
-            if int(p.get("volume") or 0) > 0
-        ]
-        if sellable:
-            meta["sell_plan_note"] += f"；快照在持 {', '.join(sellable)}（未自动设卖单）"
+    # 强制核对快照全部可卖实盘持仓是否已纳入卖出守卫，漏配直接红灯告警
+    meta["sell_guard_missing_codes"] = []
+    if isinstance(snapshot, dict):
+        snap_dt = str(snapshot.get("date") or snapshot.get("updated_at") or "")[:10]
+        cov_c6: set[str] = set()
+        if sell.get("SELL_CODE"):
+            cov_c6.add(str(sell["SELL_CODE"]).split(".")[0].zfill(6))
+        for bc in (sell.get("SELL_BASKET") or []):
+            cov_c6.add(str(bc).split(".")[0].zfill(6))
+        missing_pos = []
+        for p in (snapshot.get("positions") or []):
+            vol = int(p.get("volume") or 0)
+            can_use = int(p.get("can_use") or 0)
+            if vol <= 0 or (snap_dt == trade_date and can_use <= 0):
+                continue
+            c6 = str(p.get("code") or "").split(".")[0].zfill(6)
+            if c6 not in cov_c6:
+                meta["sell_guard_missing_codes"].append(c6)
+                missing_pos.append(f"{p.get('code', c6)}({can_use}/{vol}股)")
+        if missing_pos:
+            warn_msg = f"⛔[SELL_GUARD_MISSING] 实盘在持 {', '.join(missing_pos)} 未配 {trade_date} tomorrow_sell_plan.json，QMT将无卖点保护！"
+            meta["sell_plan_note"] += f"；{warn_msg}"
+            print(warn_msg, file=sys.stderr)
 
     return sell, meta
 

@@ -176,13 +176,27 @@ def render_wide_qmt_block(w_top: dict[str, Any], buy_date: str) -> dict[str, Any
             "BUY_BASKET_REF": {},
         }
         sig_p = Path(__file__).resolve().parent.parent / "qmt/v25_modular/dist/daily_order_signal.json"
+        sell_loaded = False
         if sig_p.exists():
             try:
                 cur_sig = json.loads(sig_p.read_text(encoding="utf-8"))
                 if str(cur_sig.get("trade_date") or "") == td_s and isinstance(cur_sig.get("sell"), dict):
                     ov.update(cur_sig["sell"])
+                    sell_loaded = bool(cur_sig["sell"].get("SELL_CODE") or cur_sig["sell"].get("SELL_BASKET"))
             except Exception:
                 pass
+        if not sell_loaded:
+            plan_p = Path(__file__).resolve().parent.parent / "qmt/qmt_bridge/tomorrow_sell_plan.json"
+            if plan_p.exists():
+                try:
+                    pl = json.loads(plan_p.read_text(encoding="utf-8"))
+                    if str(pl.get("trade_date") or "")[:10] == td_s:
+                        psrc = pl.get("sell") if isinstance(pl.get("sell"), dict) else pl
+                        for k, v in psrc.items():
+                            if str(k).startswith("SELL_"):
+                                ov[k] = v
+                except Exception:
+                    pass
         block = _RPB.render_s4_block(ov)
         s4_s, s4_e = _RPB.get_s4_block_range()
         return {
@@ -192,3 +206,67 @@ def render_wide_qmt_block(w_top: dict[str, Any], buy_date: str) -> dict[str, Any
         }
     except Exception as exc:
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+
+
+def check_live_sell_plan_guard(trade_date: str, bridge_dir: Path | None = None) -> dict[str, Any]:
+    """Verify every live holding in live_account_snapshot.json is covered by a valid tomorrow_sell_plan.json."""
+    bdir = bridge_dir or (Path(__file__).resolve().parent.parent / "qmt/qmt_bridge")
+    snap_p = bdir / "live_account_snapshot.json"
+    plan_p = bdir / "tomorrow_sell_plan.json"
+    td = str(trade_date or "")[:10]
+    res: dict[str, Any] = {
+        "status": "GREEN", "trade_date": td, "snap_date": "", "plan_date": "",
+        "held_codes": [], "covered_codes": [], "missing_codes": [], "note": "无实盘在持或卖点计划已对齐",
+    }
+    if not snap_p.exists():
+        res["note"] = "未发现 live_account_snapshot.json"
+        return res
+    try:
+        snap = json.loads(snap_p.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return {**res, "status": "AMBER", "note": f"快照解析失败({type(exc).__name__})"}
+    snap_dt = str(snap.get("date") or snap.get("updated_at") or "")[:10]
+    res["snap_date"] = snap_dt
+    held: list[str] = []
+    for pos in (snap.get("positions") or []):
+        vol = int(pos.get("volume") or 0)
+        can_use = int(pos.get("can_use") or 0)
+        if vol <= 0:
+            continue
+        if snap_dt == td and can_use <= 0:
+            continue
+        raw_c = str(pos.get("code") or "").strip().upper()
+        c6 = raw_c.split(".")[0].zfill(6)
+        if c6.isdigit():
+            held.append(c6)
+    res["held_codes"] = sorted(set(held))
+    if not res["held_codes"]:
+        res["note"] = "实盘空仓，无需卖出计划"
+        return res
+    covered: set[str] = set()
+    plan_dt = ""
+    if plan_p.exists():
+        try:
+            plan = json.loads(plan_p.read_text(encoding="utf-8"))
+            plan_dt = str(plan.get("trade_date") or plan.get("sell_date") or plan.get("target_date") or "")[:10]
+            res["plan_date"] = plan_dt
+            if (not plan_dt) or plan_dt == td:
+                src = plan.get("sell") if isinstance(plan.get("sell"), dict) else plan
+                sc = str(src.get("SELL_CODE") or "").strip().split(".")[0]
+                if sc.isdigit():
+                    covered.add(sc.zfill(6))
+                for bc in (src.get("SELL_BASKET") or []):
+                    b6 = str(bc or "").strip().split(".")[0]
+                    if b6.isdigit():
+                        covered.add(b6.zfill(6))
+        except Exception as exc:
+            return {**res, "status": "RED", "missing_codes": res["held_codes"], "note": f"tomorrow_sell_plan.json解析失败({type(exc).__name__})"}
+    res["covered_codes"] = sorted(covered)
+    missing = [c for c in res["held_codes"] if c not in covered]
+    res["missing_codes"] = missing
+    if missing:
+        res["status"] = "RED"
+        res["note"] = f"实盘在持{missing}缺少{td}有效tomorrow_sell_plan.json(当前plan_date={plan_dt or '无'})，QMT将无卖点保护！"
+    else:
+        res["note"] = f"实盘在持{res['held_codes']}已由{td}卖出计划全覆盖"
+    return res

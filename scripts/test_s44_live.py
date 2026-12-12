@@ -365,5 +365,32 @@ class TestS44Live(unittest.TestCase):
         self.assertIn("盘前待盯清单", txt)
         self.assertNotIn("全市场窄口径买单: 0只（空仓）", txt)
 
+    def test_12_live_sell_plan_guard(self):
+        """实盘持仓缺少或过期 tomorrow_sell_plan.json 必须触发 RED 告警；对齐覆盖后返回 GREEN。"""
+        import tempfile
+        import s45_morning_watchlist_helper as wl_helper
+
+        with tempfile.TemporaryDirectory() as td:
+            bdir = Path(td)
+            (bdir / "live_account_snapshot.json").write_text(json.dumps({
+                "date": "2026-12-11",
+                "positions": [{"code": "000030.SZ", "volume": 52800, "can_use": 0}],
+            }), encoding="utf-8")
+            # 1) Expired sell plan -> RED
+            (bdir / "tomorrow_sell_plan.json").write_text(json.dumps({
+                "trade_date": "2026-12-07", "SELL_CODE": "300287.SZ", "SELL_STRATEGY": "s_20cm_l4_v11",
+            }), encoding="utf-8")
+            r_bad = wl_helper.check_live_sell_plan_guard("2026-12-14", bridge_dir=bdir)
+            self.assertEqual(r_bad["status"], "RED")
+            self.assertEqual(r_bad["missing_codes"], ["000030"])
+            # 2) Valid matching sell plan -> GREEN
+            (bdir / "tomorrow_sell_plan.json").write_text(json.dumps({
+                "trade_date": "2026-12-14", "SELL_CODE": "000030.SZ", "SELL_STRATEGY": "s_1to2",
+            }), encoding="utf-8")
+            r_ok = wl_helper.check_live_sell_plan_guard("2026-12-14", bridge_dir=bdir)
+            self.assertEqual(r_ok["status"], "GREEN")
+            self.assertEqual(r_ok["missing_codes"], [])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

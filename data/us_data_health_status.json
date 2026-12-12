@@ -1,75 +1,75 @@
 {
   "status": "GREEN_ZERO_LAG",
-  "expected_us_close_date": "2026-12-10",
-  "checked_at": "2026-12-11T07:36:37+08:00",
-  "elapsed_s": 395.7,
+  "expected_us_close_date": "2026-12-11",
+  "checked_at": "2026-12-12T07:36:53+08:00",
+  "elapsed_s": 409.2,
   "errors": [],
   "warnings": [],
   "price_db": {
-    "all_daily_rows": 8143319,
-    "all_daily_max_date": "2026-12-10",
+    "all_daily_rows": 8144700,
+    "all_daily_max_date": "2026-12-11",
     "target_day_tickers": 1379,
     "target_day_valid_close": 1379,
     "prior_day_tickers": 1381,
     "coverage_pct": 99.86,
     "benchmarks": {
       "SPY": {
-        "max_date": "2026-12-10",
-        "close": 703.5,
-        "rows": 8525
+        "max_date": "2026-12-11",
+        "close": 705.29,
+        "rows": 8526
       },
       "QQQ": {
-        "max_date": "2026-12-10",
-        "close": 632.6,
-        "rows": 6983
+        "max_date": "2026-12-11",
+        "close": 640.57,
+        "rows": 6984
       },
       "GSPC": {
-        "max_date": "2026-12-10",
-        "close": 7046.57,
-        "rows": 9304
+        "max_date": "2026-12-11",
+        "close": 7066.17,
+        "rows": 9305
       }
     }
   },
   "fundamental_radars": {
-    "as_of_date": "2026-12-10",
-    "elapsed_s": 59.6,
-    "yf_mcap_verified": "82/90",
+    "as_of_date": "2026-12-11",
+    "elapsed_s": 60.8,
+    "yf_mcap_verified": "80/88",
     "4active": {
-      "path": "/Users/huaichuaibeimeng/claude-projects/output/us_strategy_meta_audit_30y_20261123/live_4active_verified_20261210.csv",
+      "path": "/Users/huaichuaibeimeng/claude-projects/output/us_strategy_meta_audit_30y_20261123/live_4active_verified_20261211.csv",
       "latest_path": "/Users/huaichuaibeimeng/claude-projects/output/us_strategy_meta_audit_30y_20261123/live_4active_verified_latest.csv",
-      "n_hits": 61,
+      "n_hits": 58,
       "n_core_ge2": 10,
-      "max_px_dt": "2026-12-10"
+      "max_px_dt": "2026-12-11"
     },
     "b4_6_new": {
-      "path": "/Users/huaichuaibeimeng/claude-projects/output/us_deep_sector_growth_30y_20261126/wave3_redteam/live_new_strategies_20261210.csv",
+      "path": "/Users/huaichuaibeimeng/claude-projects/output/us_deep_sector_growth_30y_20261126/wave3_redteam/live_new_strategies_20261211.csv",
       "latest_path": "/Users/huaichuaibeimeng/claude-projects/output/us_deep_sector_growth_30y_20261126/wave3_redteam/live_new_strategies_latest.csv",
-      "n_hits": 36,
-      "n_b4_6": 30,
-      "max_px_dt": "2026-12-10"
+      "n_hits": 38,
+      "n_b4_6": 31,
+      "max_px_dt": "2026-12-11"
     }
   },
   "pv_radars": {
-    "as_of_date": "2026-12-10",
-    "elapsed_s": 93.6,
+    "as_of_date": "2026-12-11",
+    "elapsed_s": 126.6,
     "yf_mcap_verified": "43/43",
     "r1": {
-      "path": "/Users/huaichuaibeimeng/claude-projects/output/us_dragon_momentum_30y_20261201/wave3_redteam/live_us_dragon_pv_20261210.csv",
+      "path": "/Users/huaichuaibeimeng/claude-projects/output/us_dragon_momentum_30y_20261201/wave3_redteam/live_us_dragon_pv_20261211.csv",
       "latest_path": "/Users/huaichuaibeimeng/claude-projects/output/us_dragon_momentum_30y_20261201/wave3_redteam/live_us_dragon_pv_latest.csv",
-      "n_rows": 85,
-      "n_as_of": 17,
+      "n_rows": 80,
+      "n_as_of": 8,
       "n_s3b_as_of": 1
     },
     "v2": {
-      "path": "/Users/huaichuaibeimeng/claude-projects/output/us_dragon_v2_grand_opt_20261201/wave4_redteam/live_us_dragon_v2_20261210.csv",
+      "path": "/Users/huaichuaibeimeng/claude-projects/output/us_dragon_v2_grand_opt_20261201/wave4_redteam/live_us_dragon_v2_20261211.csv",
       "latest_path": "/Users/huaichuaibeimeng/claude-projects/output/us_dragon_v2_grand_opt_20261201/wave4_redteam/live_us_dragon_v2_latest.csv",
       "n_rows": 38,
-      "n_grand_t90_as_of": 6,
-      "n_pure_t90_as_of": 12
+      "n_grand_t90_as_of": 5,
+      "n_pure_t90_as_of": 9
     }
   },
   "fundamentals_permanent": {
-    "checked_at": "2026-12-11T07:36:37+08:00",
+    "checked_at": "2026-12-12T07:36:53+08:00",
     "status": "GREEN",
     "errors": [],
     "sec_13f": {
@@ -96,7 +96,7 @@
       "incremental_max_filed": "2026-12-09",
       "max_filed": "2026-12-09",
       "max_end": "2026-11-01",
-      "lag_days": 2,
+      "lag_days": 3,
       "refreshed_now": false,
       "tsm_warning": {
         "flag": "TSM_needs_ixbrl_or_xlsx_fallback",
@@ -117,25 +117,25 @@
       "brief_json": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.json",
       "refreshed_now": false,
       "note": "fresh",
-      "updated_at": "2026-12-10T09:07:39+08:00",
-      "as_of_date": "2026-12-09",
-      "live_total_ge10b": 740,
-      "live_ge25b": 424,
-      "live_10b_25b": 316,
+      "updated_at": "2026-12-11T09:02:05+08:00",
+      "as_of_date": "2026-12-10",
+      "live_total_ge10b": 726,
+      "live_ge25b": 412,
+      "live_10b_25b": 314,
       "live_foreign_xbrl_cnt": 14,
-      "radar_total_leads": 224,
+      "radar_total_leads": 227,
       "holdings_count": 10,
       "held_tickers": [
         "NTRA",
         "IAG",
         "LLY",
         "NVDA",
-        "NET",
         "LRCX",
         "MSFT",
-        "SPCX",
         "TSM",
-        "RGLD"
+        "RGLD",
+        "NET",
+        "SPCX"
       ]
     },
     "elapsed_s": 0.0

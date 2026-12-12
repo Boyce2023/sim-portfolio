@@ -30,6 +30,7 @@ from datetime import datetime, timedelta
 import json
 import sqlite3
 import sys
+import time
 import warnings
 from zoneinfo import ZoneInfo
 
@@ -304,7 +305,8 @@ def _fetch_tx_kline(sym: str, n_bars: int = 160) -> pd.DataFrame:
                 })
             if rows:
                 return pd.DataFrame(rows).sort_values("date").drop_duplicates("date").reset_index(drop=True)
-        except Exception:
+        except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+            print(f"[Panel] WARN: _fetch_tx_kline({sym}) failed on {u}: {exc}", file=sys.stderr)
             continue
     return pd.DataFrame(columns=["date", "open", "close", "high", "low", "amount"])
 
@@ -802,6 +804,11 @@ def build_extended_market_panel(target_end_date: str, refresh_panel: bool = Fals
 
     new_dates = sorted(d for d in all_new_dates if d > orig_max)
     print(f"[Panel] Extending with {len(new_dates)} trading days: {new_dates}")
+    if target_end_date > orig_max and not new_dates:
+        raise RuntimeError(
+            f"[Panel] FATAL: fetched 0 new trading days beyond {orig_max} (target={target_end_date}); "
+            "aborting to prevent overwriting latest panel with stale base."
+        )
     a_daily_stk = None
     lagged_dates = []
 
@@ -959,7 +966,7 @@ def build_extended_market_panel(target_end_date: str, refresh_panel: bool = Fals
 
     # 4. Merge notices.db dense exchange halt-check & severe abnormal notices
     if os.path.exists(NOTICES_DB):
-        conn = sqlite3.connect(NOTICES_DB)
+        conn = sqlite3.connect(f"file:{NOTICES_DB}?mode=ro", uri=True)
         q = """
         SELECT ndate AS date,
           SUM(CASE WHEN title LIKE '%停牌核查%' AND title NOT LIKE '%复牌%' AND title NOT LIKE '%核查结果%' THEN 1 ELSE 0 END) AS notices_halt_check_cnt,
@@ -991,6 +998,20 @@ def build_extended_market_panel(target_end_date: str, refresh_panel: bool = Fals
 
     if "ex_cnt5" in mp_ext.columns:
         mp_ext["ex_cnt5"] = mp_ext["ex_cnt5"].ffill()
+
+    new_max_date = str(mp_ext["date"].max())
+    if os.path.exists(V2_MP_LATEST_PQ):
+        try:
+            prev_max_date = str(pd.read_parquet(V2_MP_LATEST_PQ, columns=["date"])["date"].max())
+            if new_max_date < prev_max_date:
+                raise RuntimeError(
+                    f"[Panel] FATAL: refusing to overwrite {V2_MP_LATEST_PQ} backwards "
+                    f"({prev_max_date} -> {new_max_date})."
+                )
+        except RuntimeError:
+            raise
+        except Exception:
+            pass
 
     mp_ext.to_parquet(V2_MP_PQ, index=False)
     mp_ext.to_parquet(V2_MP_LATEST_PQ, index=False)
