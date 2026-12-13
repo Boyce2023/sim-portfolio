@@ -65,6 +65,7 @@ Last-Verified: 2026-12-10
 2. **淘股吧 V1 OCR + 跟帖 + 可回测三表**：
    - `sim-portfolio/scripts/tgb_headless_helper.py` + `tgb_media_ocr.py`（主帖真图与免费楼主跟帖 OCR，Apple Vision M5）；`sim-portfolio/scripts/tgb_alias_llm_resolver.py` + `backfill_tgb_v1_views.py`（走 `claude-headless` `gemini-4-hydrogen-medium`，断点缓存 `sim-portfolio/data/tgb_kol_structured_views_cache.jsonl`）。
    - 三张可回测真源：`sim-portfolio/data/tgb_kol_atomic_fragments.parquet`（不可变原文/图/评论片段，含 `pub_dt` 与 `tradable_at_open <= 09:24:00`）、`sim-portfolio/data/tgb_kol_structured_views.parquet`（个股观点、立场、外号、触发条件与复盘标记）、`sim-portfolio/data/tgb_kol_market_theme_views.parquet`（大盘情绪、量能阈值与主线观点）。
+   - 三维独立分档记分卡真源（2026-12-13 定版）：`sim-portfolio/data/tgb_kol_confidence_scorecard.json`（schema `tgb_kol_confidence_scorecard_v1`），由 `sim-portfolio/scripts/tgb_kol_scorecard_lib.py` 与 `sim-portfolio/backtests_astock/taoguba_kol_v1_accuracy_audit_20261210/run_tgb_v1_4track_audit.py` 滚动生成（建议每周五盘后 `stock_flow_chip_pit.parquet` 更新后重跑）；含 30 位游资在进攻看多（`attack_bull`）、避坑看空（`avoid_bear`）、大盘节奏（`regime_timing`）三条线的独立四档（`A/B/C/D`）、D15 日期等权近 30 日与全期去极值指标、`allow_in_list` 准入开关与即用 `badge` 标签。
 3. **新因子标准化工具箱（`sim-portfolio/factor_lab/`）**：
    - 配套手册 `sim-portfolio/prompts/ASTOCK_NEW_FACTOR_SOP.md`；引擎 `sim-portfolio/factor_lab/factor_test_kit.py`（封装 `_kit_core.py`/`_kit_gate1.py`/`_kit_gate234.py`/`_kit_gate5.py`）与一键入口 `sim-portfolio/factor_lab/run_factor_audit.py --plugin <plugin.py> [--gates 0,1,23,4] [--register]`；双席永久登记账本 `sim-portfolio/factor_lab/FACTOR_REGISTRY.jsonl` 与 `FACTOR_REGISTRY.md`。
 

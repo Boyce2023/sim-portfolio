@@ -11,13 +11,17 @@ from crawler_guard_lib import atomic_write_json, atomic_write_parquet, guard_che
 from headless_profile_lib import tgb_fetch_headless
 from tgb_media_ocr import run_tgb_media_ocr
 from tgb_alias_llm_resolver import resolve_post_llm, upsert_v1_tables
+from tgb_kol_scorecard_lib import load_scorecard
 
 DATA_DIR = Path("sim-portfolio/data")
 ROSTER_FP = DATA_DIR / "tgb_kol_roster.json"
 CACHE_FP = DATA_DIR / "tgb_kol_live_fulltext_cache.json"
 POSTS_PQ = DATA_DIR / "tgb_kol_live_posts_fulltext.parquet"
 SIG_PQ = DATA_DIR / "tgb_kol_live_signals.parquet"
+VIEWS_PQ = DATA_DIR / "tgb_kol_structured_views.parquet"
+MVIEWS_PQ = DATA_DIR / "tgb_kol_market_theme_views.parquet"
 TODAY_JSON = DATA_DIR / "tgb_kol_today_latest.json"
+STOCK_GRADES_JSON = DATA_DIR / "tgb_kol_stock_grades_latest.json"
 COLS = ["buy_d", "pub_dt", "kol", "uid", "pid", "title", "c6", "stock_name", "tier", "post_type", "is_tomorrow_plan", "match_source", "intent", "raw_snippet", "fetched_at"]
 POST_COLS = ["buy_d", "pub_dt", "kol", "uid", "pid", "tier", "title", "body_len", "full_text", "image_urls_json", "ocr_text", "author_comments_json", "comment_ocr_text", "fetched_at"]
 
@@ -26,7 +30,211 @@ POST_COLS = ["buy_d", "pub_dt", "kol", "uid", "pid", "tier", "title", "body_len"
 CORE_TIERS = ("core_attack", "core4_strict")
 DEFENSE_TIERS = ("defense_regime",)
 NOISE_TIERS = ("noise_anti", "anti5", "watch_noise")
-PREMARKET_EXTRA_UIDS = ("13498098", "7105646")  # 九凤盘龙、朱雀路作手
+PREMARKET_EXTRA_UIDS = ("13498098", "7105646", "15114043")  # 九凤盘龙、朱雀路作手、酒馆老李
+_GRADE_RANK = {"A": 0, "B": 1, "C": 2, "D": 3}
+
+
+def _scorecard_ab_kols() -> set[str]:
+    """Return all KOL names currently graded A or B on any of the 3 tracks."""
+    try:
+        sc = load_scorecard()
+        out = set()
+        for k, v in (sc.get("kols") or {}).items():
+            if any((v.get(d) or {}).get("grade") in ("A", "B") for d in ("attack_bull", "avoid_bear", "regime_timing")):
+                out.add(k)
+        return out
+    except Exception:
+        return set()
+
+
+def _build_graded_views(target_d: str) -> dict:
+    """Attach astock 3-track confidence scorecard (A/B/C/D) and full cross-scored stock grades."""
+    try:
+        sc = load_scorecard()
+    except Exception:
+        return {"scorecard_as_of": "", "graded_attack_bull": [], "graded_avoid_bear": [], "graded_regime_timing": [], "graded_stocks_by_ticker": []}
+    kols = sc.get("kols") or {}
+    att, avd, reg, all_stock_rows = [], [], [], []
+    if VIEWS_PQ.exists():
+        sv = pd.read_parquet(VIEWS_PQ)
+        sub = sv[(sv["target_buy_date"].astype(str) == target_d) & (sv["is_hindsight_recap"].astype(str) != "True")]
+        for _, r in sub.iterrows():
+            k, st = str(r.get("kol") or ""), str(r.get("stance") or "")
+            c6, sname = str(r.get("code6") or ""), str(r.get("stock_name") or "")
+            pdt, qt = str(r.get("pub_dt") or ""), str(r.get("evidence_quote") or "")[:180]
+            kv = kols.get(k) or {}
+            if st in ("bullish_buy", "conditional_watch"):
+                m = kv.get("attack_bull") or {}
+                g = str(m.get("grade") or "C")
+                pts = (3 if st == "bullish_buy" else 2) if g == "A" else ((2 if st == "bullish_buy" else 1) if g == "B" else 0)
+                rec = {"kol": k, "dim": "attack_bull", "grade": g, "rank_score": float(m.get("rank_score") or 0),
+                       "badge": m.get("badge", f"[{g}]"), "pub_dt": pdt, "stance": st, "pts": pts,
+                       "code6": c6, "stock_name": sname, "evidence_quote": qt}
+                all_stock_rows.append(rec)
+                if g in ("A", "B", "C"):
+                    att.append(rec)
+            elif st in ("bearish_avoid", "sold_exit"):
+                m = kv.get("avoid_bear") or {}
+                g = str(m.get("grade") or "C")
+                pts = -3 if (g == "A" and m.get("allow_in_list")) else (-2 if (g == "B" and m.get("allow_in_list")) else 0)
+                rec = {"kol": k, "dim": "avoid_bear", "grade": g, "rank_score": float(m.get("rank_score") or 0),
+                       "badge": m.get("badge", f"[{g}]"), "pub_dt": pdt, "stance": st, "pts": pts,
+                       "code6": c6, "stock_name": sname, "evidence_quote": qt}
+                all_stock_rows.append(rec)
+                if m.get("allow_in_list") is True:
+                    avd.append(rec)
+            elif st == "neutral_anchor":
+                rm = kv.get("regime_timing") or {}
+                g = str(rm.get("grade") or "C")
+                all_stock_rows.append({
+                    "kol": k, "dim": "anchor", "grade": g, "rank_score": float(rm.get("rank_score") or 0),
+                    "badge": f"[节奏{g}]", "pub_dt": pdt, "stance": st, "pts": 0,
+                    "code6": c6, "stock_name": sname, "evidence_quote": qt,
+                })
+    if MVIEWS_PQ.exists():
+        mv = pd.read_parquet(MVIEWS_PQ)
+        msub = mv[mv["target_buy_date"].astype(str) == target_d]
+        for _, r in msub.iterrows():
+            k = str(r.get("kol") or "")
+            m = (kols.get(k) or {}).get("regime_timing") or {}
+            g = str(m.get("grade") or "C")
+            tvs = json.loads(r["theme_views_json"]) if r.get("theme_views_json") else []
+            reg.append({
+                "kol": k, "grade": g, "rank_score": float(m.get("rank_score") or 0),
+                "badge": m.get("badge", f"[{g}]"), "pub_dt": str(r.get("pub_dt") or ""),
+                "regime_call": str(r.get("regime_call") or ""), "market_evidence": str(r.get("market_evidence") or "")[:200],
+                "themes": [{"name": t.get("theme_name"), "stance": t.get("theme_stance"), "quote": str(t.get("evidence_quote") or "")[:140]} for t in tvs],
+            })
+    key_fn = lambda x: (_GRADE_RANK.get(x["grade"], 9), -x["rank_score"], x["pub_dt"])
+    att.sort(key=key_fn)
+    avd.sort(key=key_fn)
+    reg.sort(key=key_fn)
+    stock_grades = _aggregate_stock_grades(all_stock_rows)
+    theme_grades = _aggregate_theme_grades(reg)
+    return {
+        "scorecard_as_of": str(sc.get("as_of_close_date") or ""),
+        "graded_attack_bull": att,
+        "graded_avoid_bear": avd,
+        "graded_regime_timing": [r for r in reg if r["grade"] in ("A", "B", "C")],
+        "graded_stocks_by_ticker": stock_grades,
+        "graded_themes_by_name": theme_grades,
+    }
+
+
+def _canon_theme(raw_name: str) -> str:
+    s = str(raw_name or "").strip()
+    if any(w in s for w in ("消费", "旅游", "白酒", "食品", "农业", "零售", "冰雪")):
+        return "大消费与旅游农业"
+    if any(w in s for w in ("DeepSeek", "Deepseek", "DS", "人工智能", "AI应用", "国产AI")):
+        return "DeepSeek与AI应用"
+    if any(w in s for w in ("华为", "国产替代", "国产算力", "科技线", "大科技", "芯片", "算力")):
+        return "华为与国产算力"
+    if any(w in s for w in ("量子", "网安")):
+        return "量子科技与网安"
+    if any(w in s for w in ("机器人", "人形")):
+        return "机器人"
+    if any(w in s for w in ("抱团", "羊字辈", "老龙")):
+        return "老龙与羊字辈抱团"
+    if any(w in s for w in ("电力", "热电")):
+        return "电力防御"
+    if "数字货币" in s:
+        return "数字货币"
+    return s or "其他"
+
+
+def _aggregate_theme_grades(reg_rows: list[dict]) -> list[dict]:
+    """Cross-score EVERY theme using each KOL's verified regime_timing A/B grade."""
+    by_th: dict[str, dict] = {}
+    for r in reg_rows:
+        g = r["grade"]
+        for t in r.get("themes") or []:
+            cname = _canon_theme(t.get("name"))
+            st = str(t.get("stance") or "")
+            if g == "A":
+                pts = 3 if st == "attack_mainline" else (1 if st == "defense_transition" else (-3 if st == "accel_fade" else 0))
+            elif g == "B":
+                pts = 2 if st == "attack_mainline" else (1 if st == "defense_transition" else (-2 if st == "accel_fade" else 0))
+            else:
+                pts = 0
+            rec = by_th.setdefault(cname, {"theme": cname, "by_kol": {}})
+            item = {"kol": r["kol"], "grade": g, "rank_score": r["rank_score"], "badge": r["badge"],
+                    "pub_dt": r["pub_dt"], "raw_theme": t.get("name"), "stance": st, "pts": pts, "quote": t.get("quote", "")}
+            prev = rec["by_kol"].get(r["kol"])
+            if (not prev) or item["pub_dt"] > prev["pub_dt"] or (item["pub_dt"] == prev["pub_dt"] and abs(item["pts"]) > abs(prev["pts"])):
+                rec["by_kol"][r["kol"]] = item
+    tier_ord = {"主攻": 0, "轮动观察": 1, "分歧": 2, "退潮避坑": 3, "低置信参考": 4}
+    out = []
+    for cname, rec in by_th.items():
+        vs = sorted(rec["by_kol"].values(), key=lambda z: (-abs(z["pts"]), -z["pts"], _GRADE_RANK.get(z["grade"], 9), -z["rank_score"]))
+        pos_strong = [z for z in vs if z["pts"] >= 2]
+        pos_any = [z for z in vs if z["pts"] > 0]
+        neg_any = [z for z in vs if z["pts"] < 0]
+        score = sum(z["pts"] for z in vs)
+        if not pos_any and not neg_any:
+            tg = "低置信参考"
+        elif score >= 5 and len(pos_strong) >= 2:
+            tg = "主攻"
+        elif score <= -4:
+            tg = "退潮避坑"
+        elif pos_any and neg_any:
+            tg = "分歧"
+        elif score >= 4 and len(pos_any) >= 2:
+            tg = "主攻"
+        elif score <= -2:
+            tg = "退潮避坑"
+        else:
+            tg = "轮动观察"
+        out.append({"theme": cname, "theme_grade": tg, "net_score": score, "n_kol": len(vs), "views": vs})
+    out.sort(key=lambda x: (tier_ord[x["theme_grade"]], -x["net_score"], -x["n_kol"], x["theme"]))
+    return out
+
+
+def _aggregate_stock_grades(rows: list[dict]) -> list[dict]:
+    """Cross-score EVERY mentioned stock across ALL KOLs (dedup latest per KOL, scoring ONLY verified A/B tracks)."""
+    by_stock: dict[str, dict] = {}
+    for x in rows:
+        c6 = str(x.get("code6") or "").strip()
+        if not c6 or c6 == "unmatched":
+            continue
+        rec = by_stock.setdefault(c6, {"code6": c6, "stock_name": x.get("stock_name") or c6, "by_kol": {}})
+        prev = rec["by_kol"].get(x["kol"])
+        # Keep latest pub_dt per KOL; on same pub_dt prefer non-zero scored view over neutral_anchor
+        if (not prev) or (x["pub_dt"] > prev["pub_dt"]) or (x["pub_dt"] == prev["pub_dt"] and abs(x["pts"]) > abs(prev["pts"])):
+            rec["by_kol"][x["kol"]] = x
+
+    tier_ord = {"S": 0, "A": 1, "B": 2, "分歧": 3, "避坑": 4, "低置信/锚定": 5}
+    out = []
+    for c6, rec in by_stock.items():
+        views = sorted(rec["by_kol"].values(), key=lambda z: (-abs(z["pts"]), -z["pts"], _GRADE_RANK.get(z["grade"], 9), -z["rank_score"]))
+        pos_v = [z for z in views if z["pts"] > 0]
+        neg_v = [z for z in views if z["pts"] < 0]
+        zero_v = [z for z in views if z["pts"] == 0]
+        score = sum(z["pts"] for z in views)
+        n_ba = sum(1 for z in pos_v if z["grade"] == "A")
+        n_bb = sum(1 for z in pos_v if z["grade"] == "B")
+        n_aa = sum(1 for z in neg_v if z["grade"] == "A")
+        n_ab = sum(1 for z in neg_v if z["grade"] == "B")
+        if pos_v and neg_v:
+            sgrade = "分歧"
+        elif neg_v:
+            sgrade = "避坑"
+        elif score >= 3 and len(pos_v) >= 2:
+            sgrade = "S"
+        elif score >= 2:
+            sgrade = "A"
+        elif score == 1:
+            sgrade = "B"
+        else:
+            sgrade = "低置信/锚定"
+        out.append({
+            "code6": c6, "stock_name": rec["stock_name"], "stock_grade": sgrade, "net_score": score,
+            "n_kol_total": len(views), "bull_a": n_ba, "bull_b": n_bb, "avoid_a": n_aa, "avoid_b": n_ab,
+            "scored_bull": [{"kol": z["kol"], "grade": z["grade"], "pts": z["pts"], "badge": z["badge"], "stance": z["stance"], "pub_dt": z["pub_dt"], "quote": z["evidence_quote"]} for z in pos_v],
+            "scored_avoid": [{"kol": z["kol"], "grade": z["grade"], "pts": z["pts"], "badge": z["badge"], "stance": z["stance"], "pub_dt": z["pub_dt"], "quote": z["evidence_quote"]} for z in neg_v],
+            "unscored_mentions": [{"kol": z["kol"], "dim": z["dim"], "grade": z["grade"], "badge": z["badge"], "stance": z["stance"], "pub_dt": z["pub_dt"], "quote": z["evidence_quote"]} for z in zero_v],
+        })
+    out.sort(key=lambda r: (tier_ord[r["stock_grade"]], -r["net_score"], -r["bull_a"], -r["n_kol_total"], r["code6"]))
+    return out
 
 
 def main() -> int:
@@ -49,8 +257,9 @@ def main() -> int:
         print(f"GUARD_SKIP mode={args.mode} errs={[rsn_g]}", flush=True)
         return 4
     roster = json.loads(ROSTER_FP.read_text(encoding="utf-8"))
-    if args.mode == "premarket" or not args.all_30:  # Default to 14 core accounts to stay far below TGB WAF threshold
-        roster = [r for r in roster if r["tier"] in CORE_TIERS + DEFENSE_TIERS or r["uid"] in PREMARKET_EXTRA_UIDS]
+    ab_kols = _scorecard_ab_kols()
+    if args.mode == "premarket" or not args.all_30:  # Core + any A/B KOL from live scorecard (auto-includes newly promoted accounts)
+        roster = [r for r in roster if r["tier"] in CORE_TIERS + DEFENSE_TIERS or r["uid"] in PREMARKET_EXTRA_UIDS or r["kol"] in ab_kols]
     cached = json.loads(CACHE_FP.read_text(encoding="utf-8")) if CACHE_FP.exists() else {}
     # Seed cache from historical untruncated core6 cache if present
     hist_fp = Path("sim-portfolio/backtests_astock/taoguba_kol_backtest_20261209/tgb_core6_longterm_fulltext.json")
@@ -73,7 +282,7 @@ def main() -> int:
     media_items = []
     if not hit_block:
         for p in fetched:
-            if args.mode == "premarket" and p["tier"] not in CORE_TIERS + DEFENSE_TIERS and str(p["uid"]) not in PREMARKET_EXTRA_UIDS:
+            if args.mode == "premarket" and p["tier"] not in CORE_TIERS + DEFENSE_TIERS and str(p["uid"]) not in PREMARKET_EXTRA_UIDS and p["kol"] not in ab_kols:
                 continue
             for idx, u in enumerate(p.get("image_urls") or []):
                 media_items.append({"pid": p["pid"], "src_type": "post", "rid": "", "kol": p["kol"], "uid": str(p["uid"]), "pub_dt": p["pub_dt"], "img_idx": idx, "url": u})
@@ -118,7 +327,7 @@ def main() -> int:
     pfull = pfull.drop_duplicates(subset=["pid"], keep="last").sort_values(["buy_d", "pub_dt", "kol"])
     atomic_write_parquet(pfull, POSTS_PQ)
 
-    v1_posts = fetched if args.mode != "premarket" else [p for p in fetched if p["tier"] in CORE_TIERS + DEFENSE_TIERS or str(p["uid"]) in PREMARKET_EXTRA_UIDS]
+    v1_posts = fetched if args.mode != "premarket" else [p for p in fetched if p["tier"] in CORE_TIERS + DEFENSE_TIERS or str(p["uid"]) in PREMARKET_EXTRA_UIDS or p["kol"] in ab_kols]
     if v1_posts:
         upsert_v1_tables(v1_posts, now_str=as_of)
     pat, nmap, c2n = build_matcher()
@@ -187,6 +396,7 @@ def main() -> int:
     c4_recs = c4[COLS[:-1]].to_dict("records")
     def_recs = def_sub[COLS[:-1]].to_dict("records")
     noise_recs = sub[sub["tier"].isin(NOISE_TIERS)][COLS[:-1]].to_dict("records")
+    graded_block = _build_graded_views(target_d)
     summary = {
         "as_of_cst": as_of, "mode": args.mode, "target_buy_d": target_d, "cdp_ok": False, "crawler_mode": "incognito_headless",
         "n_roster": len(roster), "n_posts_fetched": len(fetched), "n_fulltext_archived": len(pfull),
@@ -197,8 +407,16 @@ def main() -> int:
         "watch_signals": sub[sub["tier"] == "watch"][COLS[:-1]].to_dict("records"),
         "anti5_signals": noise_recs,
         "core4_full_posts": c4_full,
+        **graded_block,
     }
     atomic_write_json(TODAY_JSON, summary, indent=2)
+    atomic_write_json(STOCK_GRADES_JSON, {
+        "as_of_cst": as_of, "target_buy_d": target_d, "scorecard_as_of": graded_block["scorecard_as_of"],
+        "rule": "全量交叉赋分: 个股仅计进攻A(+3/+2)/B(+2/+1)与避坑A(-3)/B(-2), 题材仅计节奏A(+3/+1/-3)/B(+2/+1/-2), C/D与锚定均保留展示计0分",
+        "themes": graded_block["graded_themes_by_name"],
+        "stocks": graded_block["graded_stocks_by_ticker"],
+        "regime_timing_ab": [r for r in graded_block["graded_regime_timing"] if r["grade"] in ("A", "B")],
+    }, indent=2)
     print(f"OK mode={args.mode} target_buy_d={target_d} posts={len(fetched)} new_sig={len(ndf)} total_sig={len(full_df)} c4_today={len(c4)} c4_res={len(res_list)} errs={errs}", flush=True)
     if any(e.startswith(("CAPTCHA_BLOCKED", "INTERACTIVE_CAPTCHA", "RATE_LIMIT_BLOCK", "AUTH_EXPIRED")) for e in errs):
         return 3

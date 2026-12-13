@@ -20,10 +20,15 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 SV_PQ = SIM / "data/tgb_kol_structured_views.parquet"
 MV_PQ = SIM / "data/tgb_kol_market_theme_views.parquet"
+ROSTER_JSON = SIM / "data/tgb_kol_roster.json"
+SCORECARD_JSON = SIM / "data/tgb_kol_confidence_scorecard.json"
 SFC_PQ = SIM / "data/feature_store/stock_flow_chip_pit.parquet"
 IDX_JSON = SIM / "scripts/s44_index_klines_cache.json"
 S44_LEDGER = SIM / "backtests_astock/rd_s44_marathon_20261209/wave5b_forward_mirror_audit/fm_trade_ledger_s44.csv"
 FEE_RT = 0.0080  # D15 strict 80bps roundtrip
+
+sys.path.insert(0, str(SIM / "scripts"))
+from tgb_kol_scorecard_lib import atomic_write_json, build_scorecard
 
 
 def load_market_and_prices(min_dt: str, target_codes: set[str]):
@@ -41,7 +46,7 @@ def load_market_and_prices(min_dt: str, target_codes: set[str]):
     # Daily market breadth for Track 3
     sfc_m = sfc[sfc["code6"].str[:2].isin(["60", "00", "30", "68"])].sort_values(["code6", "date"])
     same_p = sfc_m["code6"] == sfc_m["code6"].shift(1)
-    sfc_m["prev_zt"] = np.where(same_p, sfc_m["is_zt"].shift(1).fillna(False), False)
+    sfc_m["prev_zt"] = same_p & sfc_m["is_zt"].shift(1).eq(True)
     dm = sfc_m.groupby("date").agg(
         mkt_n=("code6", "count"),
         up_n=("ret", lambda x: int((x > 0).sum())),
@@ -194,8 +199,10 @@ def _agg_bear(sub: pd.DataFrame) -> dict:
     }
 
 
-def run_tracks(out_df: pd.DataFrame, mv: pd.DataFrame, dm: pd.DataFrame) -> None:
-    RECENT_CUT = "2026-11-10"  # Last ~30 calendar days
+def run_tracks(out_df: pd.DataFrame, mv: pd.DataFrame, dm: pd.DataFrame) -> dict:
+    as_of_close = str(dm.index.max())
+    RECENT_CUT = (pd.Timestamp(as_of_close) - pd.Timedelta(days=30)).strftime("%Y-%m-%d")
+    print(f"Rolling window: as_of_close={as_of_close}, RECENT_CUT={RECENT_CUT} (30 calendar days)", flush=True)
     # --- Track 1: Overall stance & trigger condition & match_source breakdown ---
     print("\n=== [TRACK 1] 全部 PIT 观点按立场 / 条件 / 来源拆解 (扣80bps, 2026.05-12) ===")
     for lbl, m in [
@@ -203,7 +210,7 @@ def run_tracks(out_df: pd.DataFrame, mv: pd.DataFrame, dm: pd.DataFrame) -> None
         ("conditional_watch(条件满足cond_met)", (out_df["stance"] == "conditional_watch") & out_df["cond_met"]),
         ("conditional_watch(条件未满足)", (out_df["stance"] == "conditional_watch") & (~out_df["cond_met"])),
         ("正向合计(buy+watch条件满足)", (out_df["stance"] == "bullish_buy") | ((out_df["stance"] == "conditional_watch") & out_df["cond_met"])),
-        ("正向-仅近30天(>=11-10)", ((out_df["stance"] == "bullish_buy") | ((out_df["stance"] == "conditional_watch") & out_df["cond_met"])) & (out_df["buy_date"] >= RECENT_CUT)),
+        (f"正向-仅近30天(>={RECENT_CUT[5:]})", ((out_df["stance"] == "bullish_buy") | ((out_df["stance"] == "conditional_watch") & out_df["cond_met"])) & (out_df["buy_date"] >= RECENT_CUT)),
         ("正向-外号/暗语(alias_llm)", ((out_df["stance"] == "bullish_buy") | ((out_df["stance"] == "conditional_watch") & out_df["cond_met"])) & (out_df["match_source"] == "alias_llm")),
         ("正向-评论/图片OCR(comment+ocr)", ((out_df["stance"] == "bullish_buy") | ((out_df["stance"] == "conditional_watch") & out_df["cond_met"])) & (out_df["match_source"].isin(["comment", "ocr"]))),
         ("neutral_anchor(中性锚定)", out_df["stance"] == "neutral_anchor"),
@@ -216,7 +223,7 @@ def run_tracks(out_df: pd.DataFrame, mv: pd.DataFrame, dm: pd.DataFrame) -> None
     for lbl, m in [
         ("bearish_avoid(明确看空避坑)", out_df["stance"] == "bearish_avoid"),
         ("sold_exit(发帖提示已清仓)", out_df["stance"] == "sold_exit"),
-        ("看空+清仓-近30天(>=11-10)", out_df["stance"].isin(["bearish_avoid", "sold_exit"]) & (out_df["buy_date"] >= RECENT_CUT)),
+        (f"看空+清仓-近30天(>={RECENT_CUT[5:]})", out_df["stance"].isin(["bearish_avoid", "sold_exit"]) & (out_df["buy_date"] >= RECENT_CUT)),
         ("对照: 正向看多票次日涨跌(d0_ret)", out_df["stance"].isin(["bullish_buy", "conditional_watch"])),
     ]:
         sb = _agg_bear(out_df[m])
@@ -311,11 +318,24 @@ def run_tracks(out_df: pd.DataFrame, mv: pd.DataFrame, dm: pd.DataFrame) -> None
             "bear_n": sb["bear_n"], "bear_d0%": sb["d0_avg%"], "avoid_wr%": sb["avoid_wr%"],
             "reg_sp_pp": reg_sp.get(kol, np.nan),
         })
+    roster = json.loads(ROSTER_JSON.read_text(encoding="utf-8")) if ROSTER_JSON.exists() else []
+    scorecard = build_scorecard(out_df, m_pit, roster, as_of_close, RECENT_CUT)
+    atomic_write_json(SCORECARD_JSON, scorecard)
+    for row in lb_rows:
+        km = scorecard["kols"].get(row["kol"], {})
+        row["bull_g"] = km.get("attack_bull", {}).get("grade", "C")
+        row["bear_g"] = km.get("avoid_bear", {}).get("grade", "C")
+        row["reg_g"] = km.get("regime_timing", {}).get("grade", "C")
     lb = pd.DataFrame(lb_rows).sort_values(["w60_40%", "rec30_t1%"], ascending=[False, False], na_position="last")
     lb.to_csv(OUT / "tgb_kol_v1_4track_leaderboard.csv", index=False)
     out_df.to_csv(OUT / "tgb_kol_v1_pit_outcomes.csv", index=False)
     print("\n=== [KOL 近期加权总榜 (60%近30天 + 40%早期, 扣80bps)] ===")
     print(lb.to_string(index=False))
+    print(f"\n=== [3-Track Scorecard SSOT -> {SCORECARD_JSON} (as_of={as_of_close}, n={scorecard['n_kols']})] ===")
+    for dim, lbl in (("attack_bull", "进攻看多"), ("avoid_bear", "避坑看空"), ("regime_timing", "大盘节奏")):
+        ts = scorecard["tier_summary"][dim]
+        print(f"  {lbl}: A={ts['A']} | B={ts['B']} | C({len(ts['C'])}) | D({len(ts['D'])})={ts['D']}")
+    return scorecard
 
 
 def main() -> None:
