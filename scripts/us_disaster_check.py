@@ -183,7 +183,9 @@ def enqueue(positions, breaches, target, dry=False):
     except Exception as e:
         print(f"⛔ {DSTATE} 损坏({type(e).__name__}), 无法判断是否已处理过, 本轮不自动挂单")
         return None
-    pf = json.load(open(PORTFOLIO))
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from portfolio_io import atomic_write_json, load_portfolio, save_portfolio
+    pf = load_portfolio()
     pending = pf.get('pending_orders') or []
     # 撤掉上一轮遗留的本脚本挂单(收盘日不是本轮 target 的), 防止第二天重复执行
     stale = [o for o in pending if o.get('source') == ORDER_SOURCE and o.get('close_date') != str(target)]
@@ -200,12 +202,9 @@ def enqueue(positions, breaches, target, dry=False):
         return orders
     if orders or stale:
         pf['pending_orders'] = keep + orders
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        from portfolio_io import save_portfolio
         save_portfolio(pf, reason=f"us_disaster_check: 灾难线自动挂单 {[o['ticker'] for o in orders]}", auto_sync=False)
     dstate.update(upd)
-    with open(DSTATE, 'w') as f:
-        json.dump(dstate, f, ensure_ascii=False, indent=1)
+    atomic_write_json(DSTATE, dstate)
     return orders
 
 

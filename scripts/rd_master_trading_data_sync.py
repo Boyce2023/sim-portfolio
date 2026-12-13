@@ -3,6 +3,8 @@
 """rd_master_trading_data_sync.py — V25.0 七大现役策略全套零延迟数据同步、缓存重算与 SLA 硬门禁总控"""
 import os, sys, json, time, sqlite3, datetime, subprocess, urllib.request
 from concurrent.futures import ThreadPoolExecutor
+import tempfile
+import pandas as pd
 import pyarrow.dataset as ds
 
 os.environ["NO_PROXY"] = "*"
@@ -17,6 +19,20 @@ if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
 
 from rd_incremental_sources import sync_index_klines_cache, sync_lhb_parquets, sync_ths_kpl_and_micro_tape
+
+
+def _atomic_write_json(path: str, data: dict) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".tmp_", suffix=".json")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except Exception:
+        if os.path.exists(tmp): os.unlink(tmp)
+        raise
 
 def _probe_tencent_sh_date() -> str:
     try:
@@ -215,16 +231,13 @@ def main():
         return kt_max, loc_err
 
     def _w1_cninfo_ir_chain():
-        rc2, ex2 = _run_cmd_safe([sys.executable, f"{SCRIPTS_DIR}/backfill_cninfo_5y_pit.py", "--recent"], 150)
+        # E5 dedup: single Eastmoney fetch writes both cninfo_notices_5y_pit.db and notices.db (<=2 workers, zero duplicate hits)
+        rc2, ex2 = _run_cmd_safe([sys.executable, f"{SCRIPTS_DIR}/backfill_cninfo_5y_pit.py", "--recent", "--also-sync-notices-db"], 180)
         loc_err = []
         if rc2 != 0:
             loc_err.append(f"backfill_cninfo_5y_pit rc={rc2}" + (f"({ex2})" if ex2 else ""))
         ir_m = _sync_ir_qa_recent()
         return ir_m, loc_err
-
-    def _w1_notices():
-        rc1, ex1 = _run_cmd_safe([sys.executable, f"{SCRIPTS_DIR}/sync_notices_db.py", "--recent"], 120)
-        return [] if rc1 == 0 else [f"sync_notices_db rc={rc1}" + (f"({ex1})" if ex1 else "")]
 
     def _w1_concepts_dry():
         _, ex = _run_cmd_safe([sys.executable, f"{ND_DIR}/astock_concepts.py", "--skip-extract", "--dry"], 35)
@@ -237,10 +250,9 @@ def main():
             print(f"[WARN] sync_community_live_to_pit rc={rc_c} ({ex_c})", file=sys.stderr)
 
     t_w1 = time.time()
-    with ThreadPoolExecutor(max_workers=8) as ex1:
+    with ThreadPoolExecutor(max_workers=7) as ex1:
         fut_kpl = ex1.submit(_w1_kpl_chain)
         fut_cninfo = ex1.submit(_w1_cninfo_ir_chain)
-        fut_notices = ex1.submit(_w1_notices)
         fut_idx = ex1.submit(sync_index_klines_cache, latest_dt)
         fut_lhb = ex1.submit(sync_lhb_parquets, latest_dt)
         fut_st = ex1.submit(_sync_st_universe_union, latest_dt)
@@ -251,7 +263,6 @@ def main():
         ir_max, cninfo_errs = fut_cninfo.result()
         errors.extend(kpl_errs)
         errors.extend(cninfo_errs)
-        errors.extend(fut_notices.result())
         idx_max = fut_idx.result()
         try:
             lhb_max = fut_lhb.result()
@@ -415,12 +426,12 @@ def main():
         "warnings": warnings,
     }
     os.makedirs(f"{SIM_DIR}/signals/pending", exist_ok=True)
-    json.dump(report, open(f"{DATA_DIR}/rd_data_health_status.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-    json.dump(report, open(f"{SIM_DIR}/signals/pending/rd_premarket_ready.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    _atomic_write_json(f"{DATA_DIR}/rd_data_health_status.json", report)
+    _atomic_write_json(f"{SIM_DIR}/signals/pending/rd_premarket_ready.json", report)
     print(f"[RD_MASTER_SYNC] status={report['status']} | latest_dt={latest_dt} | elapsed={report['elapsed_sec']}s (W1={w1_sec}s, W2={w2_sec}s) | errors={errors}", flush=True)
     urgent_p = f"{SIM_DIR}/signals/pending/URGENT_RD_DATA_ALERT.json"
     if errors:
-        json.dump(report, open(urgent_p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+        _atomic_write_json(urgent_p, report)
         sys.exit(2)
     elif os.path.exists(urgent_p):
         os.remove(urgent_p)

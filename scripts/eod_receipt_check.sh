@@ -62,7 +62,7 @@ PY
 )
 
 if [ "$LISTEN" -eq 0 ]; then
-  MSG="⛔[astock·日终未闭环告警] 截至16:40仍未生成今日 eod_done/$(date +%Y%m%d) 对账标记(当日成交 $TRADES 笔)。请检查 /tmp/quant_4bucket.log 是否报错。"
+  MSG="⛔[astock·日终未闭环告警] 截至16:40仍未生成今日 eod_done/$(date +%Y%m%d) 对账标记(当日成交 $TRADES 笔)。请检查 /tmp/s45_eod_closeout.log 是否报错。"
 else
   MSG="[astock⚠️告警] 16:00收盘版调仓四步尚未闭环(标记 $(basename $M) 未打), \
 但 astock 的 inbox 监听进程在($LISTEN 个), 当日已成交 $TRADES 笔、有 $NOON 个阶段性标记。\

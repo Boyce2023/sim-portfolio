@@ -84,7 +84,8 @@ def run_all_tests() -> None:
         assert cg.guard_check("www.tgb.cn")[0] is True
 
         # 7. Daily budget cutoff & midnight rollover
-        cg.record_requests("www.tgb.cn", 90)
+        tgb_cap = int(cp.DOMAIN_POLICIES["www.tgb.cn"]["daily"])
+        cg.record_requests("www.tgb.cn", tgb_cap)
         ok, rsn, bud = cg.guard_check("www.tgb.cn")
         assert not ok and "DAILY_BUDGET_EXCEEDED" in rsn and bud == 0, (ok, rsn, bud)
         st = json.loads(cg.STATE_FP.read_text())

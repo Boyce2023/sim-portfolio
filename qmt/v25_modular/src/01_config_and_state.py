@@ -257,6 +257,7 @@ def _new_global_state():
         "basket_pending_avail_drop": 0.0,
         "stale_tick_warned": {},
         "last_clock_drift_chk_ts": 0.0,
+        "clock_drift_sec": None,
         "inflight_order": None,
         "in_dispatch": False,
         "pending_fast_dispatch": "",

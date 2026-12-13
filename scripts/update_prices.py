@@ -26,7 +26,8 @@ REPO_ROOT = SCRIPT_DIR.parent
 PORTFOLIO_PATH = REPO_ROOT / "portfolio_state.json"
 
 sys.path.insert(0, str(SCRIPT_DIR))
-from fetch_prices import fetch_cn_prices, fetch_us_prices, fetch_benchmark_prices, save_prices_atomic
+from fetch_prices import fetch_cn_prices, fetch_us_prices, fetch_benchmark_prices
+from portfolio_io import atomic_write_json, load_portfolio, portfolio_lock, _refresh_session_views
 
 
 def update_position(pos: dict, price_data: dict) -> list[str]:
@@ -151,8 +152,11 @@ def main() -> int:
             args.market = "cn"
             print(f"[AUTO] BJT {now_bj.strftime('%H:%M')} → 非盘中，默认仅更新cn")
 
-    with open(PORTFOLIO_PATH, encoding="utf-8") as f:
-        state = json.load(f)
+    if args.dry_run:
+        with open(PORTFOLIO_PATH, encoding="utf-8") as f:
+            state = json.load(f)
+    else:
+        state = load_portfolio()
 
     all_changes: list[str] = []
     all_errors: list[str] = []
@@ -343,28 +347,10 @@ def main() -> int:
     if args.dry_run:
         print("\n[DRY-RUN] No changes saved.")
     else:
-        save_prices_atomic(state, PORTFOLIO_PATH)
-        print(f"\n[OK] portfolio_state.json updated at {now.strftime('%H:%M:%S')}")
-
-        # Refresh session views so they reflect latest prices
-        try:
-            from session_view import build_view, build_all_view
-            markets_to_rebuild = []
-            if args.market in ("cn", "all"):
-                markets_to_rebuild.append(("cn", "cn"))
-            if args.market in ("us", "all"):
-                markets_to_rebuild.append(("us", "us"))
-            for market, suffix in markets_to_rebuild:
-                view = build_view(state, market)
-                out_path = PORTFOLIO_PATH.parent / f"session_view_{suffix}.json"
-                out_path.write_text(json.dumps(view, ensure_ascii=False, indent=2), encoding="utf-8")
-            if args.market == "all":
-                all_view = build_all_view(state)
-                (PORTFOLIO_PATH.parent / "session_view_all.json").write_text(
-                    json.dumps(all_view, ensure_ascii=False, indent=2), encoding="utf-8")
-            print("[OK] session_view files refreshed")
-        except Exception as e:
-            print(f"[WARN] session_view refresh failed: {e}")
+        with portfolio_lock():
+            atomic_write_json(PORTFOLIO_PATH, state, allow_nan=False)
+            print(f"\n[OK] portfolio_state.json updated (locked+atomic) at {now.strftime('%H:%M:%S')}")
+            _refresh_session_views(state)
 
     return 1 if all_errors else 0
 

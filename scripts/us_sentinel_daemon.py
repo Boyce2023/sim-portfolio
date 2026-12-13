@@ -58,13 +58,11 @@ def _wake_us_antigravity(rec: dict) -> bool:
         if not conv_id:
             return False
         wake_text = f"【美股哨兵慢账复核提示 · {rec['ts']}】\n{rec['text']}"
-        res = subprocess.run(
-            [AGY_BIN, 'agentapi', 'send-message', conv_id, wake_text],
-            capture_output=True,
-            text=True,
-            timeout=25,
-        )
-        return res.returncode == 0
+        if os.path.expanduser("~/.claude/session-remote") not in sys.path:
+            sys.path.insert(0, os.path.expanduser("~/.claude/session-remote"))
+        import agy_agentapi_helper as _ah
+        ok, _ = _ah.send_message(conv_id, wake_text, title="美股哨兵慢账复核", retries=2, timeout=25)
+        return ok
     except Exception:
         return False
 

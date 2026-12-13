@@ -20,6 +20,7 @@ qmt_bridge_daily_ingest.py — Mac 侧 QMT 桥接真相流消费与盘后高频�
 """
 import argparse
 from datetime import datetime
+import fcntl
 import json
 import time
 import os
@@ -47,6 +48,7 @@ TRADES_PATH = DATA_DIR / "real_broker_trades_cn.json"
 
 M1_ARCHIVE_PARQ = DATA_DIR / "qmt_daily_1m_archive.parquet"
 TICK_ARCHIVE_PARQ = DATA_DIR / "qmt_daily_3s_ticks_archive.parquet"
+LOCK_PATH = DATA_DIR / ".locks" / "qmt_bridge_daily_ingest.lock"
 
 M1_COLS = [
     "code", "trade_date", "time", "open", "high", "low", "close",
@@ -664,19 +666,25 @@ def main() -> int:
     out = {"run_at": _now_cst().strftime("%Y-%m-%d %H:%M:%S CST"), "results": {}}
     overall_ok = True
 
-    if do_sync:
-        r_sync = sync_account_and_trades()
-        out["results"]["sync_account"] = r_sync
-        if not r_sync.get("ok"):
-            # QMT 离线/快照不存在时不算致命故障，但仍如实标记
-            if r_sync.get("error") not in ("snapshot_missing_or_empty",):
-                overall_ok = False
+    LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with open(LOCK_PATH, "a+", encoding="utf-8") as lock_fh:
+        fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+        try:
+            if do_sync:
+                r_sync = sync_account_and_trades()
+                out["results"]["sync_account"] = r_sync
+                if not r_sync.get("ok"):
+                    # QMT 离线/快照不存在时不算致命故障，但仍如实标记
+                    if r_sync.get("error") not in ("snapshot_missing_or_empty",):
+                        overall_ok = False
 
-    if do_arch:
-        r_arch = archive_daily_dumps(dry_run=args.dry_run)
-        out["results"]["archive_qmt"] = r_arch
-        if not r_arch.get("ok"):
-            overall_ok = False
+            if do_arch:
+                r_arch = archive_daily_dumps(dry_run=args.dry_run)
+                out["results"]["archive_qmt"] = r_arch
+                if not r_arch.get("ok"):
+                    overall_ok = False
+        finally:
+            fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
 
     out["ok"] = overall_ok
     if args.json:

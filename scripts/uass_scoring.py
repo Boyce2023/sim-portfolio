@@ -252,12 +252,6 @@ def score_d5_elasticity(
 
 # ── 历史数据获取 Helper 函数 ──────────────────────────────────────────────────
 
-def _yf_code(code: str) -> str:
-    if code.startswith(("6", "9")):
-        return f"{code}.SS"
-    return f"{code}.SZ"
-
-
 def _baostock_code(code: str) -> str:
     if code.startswith("6") or code.startswith("9"):
         return f"sh.{code}"
@@ -293,30 +287,6 @@ def _fetch_hist_baostock(code: str, days: int = 65):
         return df.tail(days) if len(df) >= 20 else None
     finally:
         bs.logout()
-
-
-def _fetch_hist_akshare(code: str, days: int = 65):
-    """akshare历史行情(东方财富源) — VPN下可能被阻断."""
-    import akshare as ak
-    end = datetime.now().strftime("%Y%m%d")
-    start = (datetime.now() - timedelta(days=int(days * 1.5) + 10)).strftime("%Y%m%d")
-    df = ak.stock_zh_a_hist(symbol=code, period="daily", start_date=start, end_date=end, adjust="qfq")
-    if df is None or df.empty:
-        return None
-    df = df.rename(columns={"日期": "Date", "开盘": "Open", "最高": "High", "最低": "Low", "收盘": "Close", "成交量": "Volume"})
-    return df.tail(days)
-
-
-def _fetch_hist_yf(code: str, days: int = 65):
-    """yfinance兜底 — 使用start/end而非period参数."""
-    import yfinance as yf
-    from datetime import date
-    end_date = date.today()
-    start_date = end_date - timedelta(days=int(days * 1.5) + 10)
-    hist = yf.Ticker(_yf_code(code)).history(start=start_date.isoformat(), end=end_date.isoformat())
-    if hist is not None and len(hist) > 0:
-        return hist.tail(days)
-    return None
 
 
 def _fetch_hist(code: str, days: int = 65):

@@ -1,0 +1,1 @@
+【定时触发 · 工作日 13:45 午盘盘中护利核查】第一步立刻写入 /Users/huaichuaibeimeng/.claude/nexus/logs/astock_bells_flags/sent_{TODAY}_1345.flag 防重复；第二步检查 live_account_snapshot.json 与 portfolio_state.json 是否有未平仓短线持仓。若空仓无异常则一句话静默确认不打扰；若有持仓立刻运行 /opt/homebrew/bin/python3.13 sim-portfolio/scripts/astock_intraday_check.py 核对全隔离卖点（含一进二 14:30 炸板抢跑前瞻、三进四 13:45 后摸 +8.5% 回落护利、独立四板护利、独立五板 95% 线与破位风控），触发卖点立即大白话汇报。

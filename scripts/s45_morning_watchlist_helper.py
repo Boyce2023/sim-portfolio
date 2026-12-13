@@ -175,11 +175,11 @@ def render_wide_qmt_block(w_top: dict[str, Any], buy_date: str) -> dict[str, Any
             "BUY_BASKET": [],
             "BUY_BASKET_REF": {},
         }
-        sig_p = Path(__file__).resolve().parent.parent / "qmt/v25_modular/dist/daily_order_signal.json"
+        sig_p = Path(__file__).resolve().parent.parent / "qmt/qmt_bridge/daily_order_signal.json"
         sell_loaded = False
         if sig_p.exists():
             try:
-                cur_sig = json.loads(sig_p.read_text(encoding="utf-8"))
+                cur_sig = _load_json_tolerant(sig_p)
                 if str(cur_sig.get("trade_date") or "") == td_s and isinstance(cur_sig.get("sell"), dict):
                     ov.update(cur_sig["sell"])
                     sell_loaded = bool(cur_sig["sell"].get("SELL_CODE") or cur_sig["sell"].get("SELL_BASKET"))
@@ -189,7 +189,7 @@ def render_wide_qmt_block(w_top: dict[str, Any], buy_date: str) -> dict[str, Any
             plan_p = Path(__file__).resolve().parent.parent / "qmt/qmt_bridge/tomorrow_sell_plan.json"
             if plan_p.exists():
                 try:
-                    pl = json.loads(plan_p.read_text(encoding="utf-8"))
+                    pl = _load_json_tolerant(plan_p)
                     if str(pl.get("trade_date") or "")[:10] == td_s:
                         psrc = pl.get("sell") if isinstance(pl.get("sell"), dict) else pl
                         for k, v in psrc.items():
@@ -208,6 +208,17 @@ def render_wide_qmt_block(w_top: dict[str, Any], buy_date: str) -> dict[str, Any
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
 
+def _load_json_tolerant(path: Path) -> dict[str, Any]:
+    """Parse first JSON object via raw_decode (immune to Windows RDP \\tsclient\\ trailing bytes)."""
+    raw = path.read_text(encoding="utf-8", errors="ignore").lstrip("\ufeff \t\r\n\x00")
+    if not raw:
+        raise ValueError("empty json")
+    obj, _ = json.JSONDecoder().raw_decode(raw)
+    if not isinstance(obj, dict):
+        raise ValueError("non-dict json")
+    return obj
+
+
 def check_live_sell_plan_guard(trade_date: str, bridge_dir: Path | None = None) -> dict[str, Any]:
     """Verify every live holding in live_account_snapshot.json is covered by a valid tomorrow_sell_plan.json."""
     bdir = bridge_dir or (Path(__file__).resolve().parent.parent / "qmt/qmt_bridge")
@@ -222,7 +233,7 @@ def check_live_sell_plan_guard(trade_date: str, bridge_dir: Path | None = None) 
         res["note"] = "未发现 live_account_snapshot.json"
         return res
     try:
-        snap = json.loads(snap_p.read_text(encoding="utf-8"))
+        snap = _load_json_tolerant(snap_p)
     except Exception as exc:
         return {**res, "status": "AMBER", "note": f"快照解析失败({type(exc).__name__})"}
     snap_dt = str(snap.get("date") or snap.get("updated_at") or "")[:10]
@@ -247,7 +258,7 @@ def check_live_sell_plan_guard(trade_date: str, bridge_dir: Path | None = None) 
     plan_dt = ""
     if plan_p.exists():
         try:
-            plan = json.loads(plan_p.read_text(encoding="utf-8"))
+            plan = _load_json_tolerant(plan_p)
             plan_dt = str(plan.get("trade_date") or plan.get("sell_date") or plan.get("target_date") or "")[:10]
             res["plan_date"] = plan_dt
             if (not plan_dt) or plan_dt == td:

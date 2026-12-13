@@ -17,6 +17,7 @@ save_portfolio() 自动执行:
   from portfolio_io import load_portfolio, save_portfolio
 """
 
+from contextlib import contextmanager
 import fcntl
 import json
 import os
@@ -53,6 +54,31 @@ def _acquire_lock(timeout: int = 90):
                     f"[portfolio_io] ⛔ {timeout}s内未取得portfolio锁 — "
                     "另一session可能正在交易或持锁进程挂死, 请稍后重试或检查 .portfolio.lock 持有者")
             time.sleep(0.5)
+
+
+@contextmanager
+def portfolio_lock(timeout: int = 90):
+    """排他锁上下文管理器：确保 portfolio_state.json 读-改-写串行化。"""
+    _acquire_lock(timeout=timeout)
+    yield
+
+
+def atomic_write_json(path: Path, data: dict, *, allow_nan: bool = True) -> None:
+    """同目录 mkstemp + fsync + os.replace 原子写 JSON，防半截文件与固定 .tmp 竞态。"""
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_path = tempfile.mkstemp(dir=p.parent, prefix=f".{p.stem}_", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False, allow_nan=allow_nan)
+            f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, p)
+    except Exception:
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+        raise
 
 
 def load_portfolio() -> dict:
@@ -96,18 +122,12 @@ def save_portfolio(state: dict, reason: str = "portfolio update", auto_sync: boo
         reason: 变更原因(用于git commit message)
         auto_sync: 是否自动sync+push (默认True, 测试时可关闭)
     """
-    # 0. 强制数值字段类型(根因修复: 防字符串污染SSOT, 顺带清洗存量脏数据)
+    # 0. 兜底确保持锁 + 强制数值字段类型
+    _acquire_lock()
     _normalize_numeric_fields(state)
 
-    # 1. Atomic write portfolio_state.json (tmpfile → rename)
-    tmp_fd, tmp_path = tempfile.mkstemp(dir=PORTFOLIO_PATH.parent, suffix=".tmp")
-    try:
-        with os.fdopen(tmp_fd, "w") as f:
-            json.dump(state, f, indent=2, ensure_ascii=False)
-        os.replace(tmp_path, PORTFOLIO_PATH)
-    except:
-        os.unlink(tmp_path)
-        raise
+    # 1. Atomic write portfolio_state.json (mkstemp + fsync + os.replace)
+    atomic_write_json(PORTFOLIO_PATH, state, allow_nan=False)
     print(f"[portfolio_io] ✓ portfolio_state.json saved (atomic)")
 
     if not auto_sync:
@@ -247,13 +267,9 @@ def _refresh_session_views(state: dict):
         from session_view import build_view, build_all_view
         for mkt in ("cn", "us"):
             v = build_view(state, mkt)
-            (REPO / f"session_view_{mkt}.json").write_text(
-                json.dumps(v, ensure_ascii=False, indent=2), encoding="utf-8"
-            )
+            atomic_write_json(REPO / f"session_view_{mkt}.json", v)
         av = build_all_view(state)
-        (REPO / "session_view_all.json").write_text(
-            json.dumps(av, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        atomic_write_json(REPO / "session_view_all.json", av)
         print(f"[portfolio_io] ✓ session_views refreshed")
     except ImportError:
         pass

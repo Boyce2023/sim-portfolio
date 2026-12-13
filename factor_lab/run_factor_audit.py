@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import re
 import sys
 import time
 from datetime import datetime
@@ -57,6 +58,83 @@ def _write_verdict_md(out_dir: Path, meta: dict[str, Any], summary: dict[str, An
     (out_dir / "VERDICT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def _norm_tokens(text: str) -> set[str]:
+    s = re.sub(r"[^0-9a-zA-Z\u4e00-\u9fff]+", " ", str(text or "").lower()).strip()
+    toks: set[str] = set()
+    for w in s.split():
+        if len(w) >= 2:
+            toks.add(w)
+            if re.search(r"[\u4e00-\u9fff]", w) and len(w) >= 4:
+                for i in range(len(w) - 1):
+                    toks.add(w[i : i + 2])
+    return toks
+
+
+def _check_pre_audit_duplicate(fid: str, name: str, fcols: list[str], allow_dup: bool = False) -> dict[str, Any]:
+    """C7 pre-audit guard: block duplicate fid/name/dead-end factors before running Gate 0..4."""
+    fid_u = str(fid).strip().upper()
+    name_norm = re.sub(r"\s+", " ", str(name or "").strip().lower())
+    name_prefix = re.split(r"[:：]", name_norm, maxsplit=1)[0].strip()
+    q_toks = _norm_tokens(name)
+    blocks: list[str] = []
+    warns: list[str] = []
+
+    if ftk.REG_JSONL.exists():
+        for raw_ln in ftk.REG_JSONL.read_text(encoding="utf-8", errors="ignore").splitlines():
+            raw_ln = raw_ln.strip()
+            if not raw_ln:
+                continue
+            try:
+                rec = json.loads(raw_ln)
+            except Exception:
+                continue
+            rfid = str(rec.get("fid", "")).strip().upper()
+            rname = re.sub(r"\s+", " ", str(rec.get("name", "")).strip().lower())
+            rpref = re.split(r"[:：]", rname, maxsplit=1)[0].strip()
+            rver = str(rec.get("verdict", ""))
+            rdate = str(rec.get("date", ""))
+            if rfid == fid_u:
+                blocks.append(f"FACTOR_REGISTRY fid 重复: {rfid} ({rver}, {rdate}) {rec.get('name', '')[:80]}")
+            elif name_norm and (rname == name_norm or (len(name_prefix) >= 6 and rpref == name_prefix) or (len(name_norm) >= 8 and name_norm in rname)):
+                blocks.append(f"FACTOR_REGISTRY 同名因子已登记: {rfid} ({rver}, {rdate}) {rec.get('name', '')[:80]}")
+            elif q_toks:
+                rtoks = _norm_tokens(rname)
+                inter = len(q_toks & rtoks)
+                jacc = inter / (len(q_toks | rtoks) or 1)
+                cov = inter / len(q_toks)
+                if jacc >= 0.72 or (len(q_toks) >= 6 and cov >= 0.85):
+                    blocks.append(f"FACTOR_REGISTRY 高度重合(J={jacc:.2f},cov={cov:.2f}): {rfid} ({rver}, {rdate}) {rec.get('name', '')[:80]}")
+                elif jacc >= 0.45:
+                    warns.append(f"FACTOR_REGISTRY 相似因子(J={jacc:.2f}): {rfid} ({rver}) {rec.get('name', '')[:70]}")
+
+    ledger_p = ftk.SIM / "backtests_shared_ledger.md"
+    if ledger_p.exists():
+        for m in re.finditer(r"<tr><td>((?:RD|DF)\d{3})</td><td>([^<]*)</td><td>([^<]+)</td>", ledger_p.read_text(encoding="utf-8", errors="ignore")):
+            rid, col2, desc = m.group(1), m.group(2), m.group(3)
+            desc_norm = re.sub(r"\s+", " ", desc.strip().lower())
+            if fid_u and re.search(rf"\b{re.escape(fid_u)}\b", desc, flags=re.IGNORECASE):
+                warns.append(f"backtests_shared_ledger 已出现 {fid_u}: {rid}({col2}) {desc[:70]}")
+            elif rid.startswith("DF") and q_toks:
+                dtoks = _norm_tokens(desc_norm)
+                inter = len(q_toks & dtoks)
+                jacc = inter / (len(q_toks | dtoks) or 1)
+                cov = inter / len(q_toks)
+                if (len(name_norm) >= 8 and name_norm in desc_norm) or jacc >= 0.72 or (len(q_toks) >= 6 and cov >= 0.85):
+                    blocks.append(f"死胡同因子库高度重合(J={jacc:.2f},cov={cov:.2f}): {rid}({col2}) {desc[:70]}")
+                elif jacc >= 0.45:
+                    warns.append(f"死胡同因子库相似(J={jacc:.2f}): {rid}({col2}) {desc[:70]}")
+
+    for w in warns[:5]:
+        print(f"  [PreAudit WARN] {w}", flush=True)
+    if blocks and not allow_dup:
+        print(f"[PreAudit BLOCKED] 立项查重拦截 {fid_u} ({name}):", file=sys.stderr, flush=True)
+        for b in blocks[:5]:
+            print(f"  - {b}", file=sys.stderr, flush=True)
+        print("  若确认需要刻意重跑，请显式传 --allow-duplicate。", file=sys.stderr, flush=True)
+        sys.exit(2)
+    return {"checked": True, "blocks": blocks, "warns": warns, "allow_duplicate": allow_dup}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="S4.4 Standardized New-Factor Audit Runner")
     ap.add_argument("--plugin", required=True, help="Path to factor plugin .py file")
@@ -64,6 +142,7 @@ def main() -> None:
     ap.add_argument("--out-dir", default="", help="Optional output directory")
     ap.add_argument("--register", action="store_true", help="Write final verdict into FACTOR_REGISTRY")
     ap.add_argument("--skip-trunc", action="store_true", help="Skip 2024-12-31 truncation recompute (fast smoke)")
+    ap.add_argument("--allow-duplicate", action="store_true", help="Bypass C7 pre-audit duplicate check for intentional reruns")
     args = ap.parse_args()
 
     t0 = time.time()
@@ -72,6 +151,7 @@ def main() -> None:
     meta = mod.FACTOR_META
     fid = str(meta["fid"])
     fcols = list(meta["factor_cols"])
+    dup_info = _check_pre_audit_duplicate(fid, str(meta.get("name", "")), fcols, allow_dup=args.allow_duplicate)
     gates = {g.strip() for g in args.gates.split(",") if g.strip()}
     day_tag = datetime.now().strftime("%Y%m%d")
     out_dir = Path(args.out_dir).resolve() if args.out_dir else (ftk.SIM / f"backtests_astock/rd_factor_{fid.lower()}_{day_tag}")

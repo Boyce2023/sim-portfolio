@@ -37,15 +37,28 @@ import time
 import urllib.request
 
 assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance imported!"
+try:
+    import certifi as _certifi
+    SSL_CTX = ssl.create_default_context(cafile=_certifi.where())
+except Exception:
+    SSL_CTX = ssl.create_default_context()
+
 _NO_PROXY_OPENER = urllib.request.build_opener(
     urllib.request.ProxyHandler({}),
-    urllib.request.HTTPSHandler(context=ssl._create_unverified_context()),
+    urllib.request.HTTPSHandler(context=SSL_CTX),
 )
 
 SYSTEM_VERSION = "V25.0"
 
-SSL_CTX = ssl._create_unverified_context()
-HEADERS = {"User-Agent": "Mozilla/5.0"}
+try:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from crawler_policies import CHROME_UA as _CHROME_UA
+except Exception:
+    _CHROME_UA = (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    )
+HEADERS = {"User-Agent": _CHROME_UA}
 CACHE_1TO2_PATH = Path(__file__).resolve().parent.parent / "data" / "1to2_premarket_cache.json"
 
 

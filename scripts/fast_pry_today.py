@@ -336,7 +336,7 @@ def _print_pry_v21_rules() -> None:
 def _fetch_qfq_kline_pry(symbol: str, datalen: int = 35) -> list[dict]:
     url = f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={symbol},day,,,{datalen},qfq"
     try:
-        ctx = ssl._create_unverified_context()
+        ctx = ssl.create_default_context(cafile=__import__('certifi').where())
         txt = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=3, context=ctx).read().decode("utf-8", "ignore")
         d = json.loads(txt).get("data", {}).get(symbol, {})
         rows = d.get("qfqday") or d.get("day") or []
@@ -348,7 +348,7 @@ def _fetch_qfq_kline_pry(symbol: str, datalen: int = 35) -> list[dict]:
 def _fetch_sina_kline_pry(symbol: str, datalen: int = 35) -> list[dict]:
     url = f"https://quotes.sina.cn/cn/api/jsonp_v2.php/var/CN_MarketDataService.getKLineData?symbol={symbol}&scale=240&ma=no&datalen={datalen}"
     try:
-        ctx = ssl._create_unverified_context()
+        ctx = ssl.create_default_context(cafile=__import__('certifi').where())
         txt = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=3, context=ctx).read().decode("utf-8", "ignore")
         i, j = txt.find("["), txt.rfind("]")
         if i >= 0 and j > i:

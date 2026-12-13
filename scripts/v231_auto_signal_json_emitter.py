@@ -815,7 +815,7 @@ def _fetch_tier0_live_quotes(
             zt_m = round(math.floor(pre_x * (1.0 + lim_ratio) * 100.0 + 0.5 + 1e-9) / 100.0, 2)
             q_map[c6_x] = {
                 "pre": pre_x, "open": op_m, "raw_open": op_m,
-                "zt": zt_m, "is_yizi": bool(op_m >= zt_m - 0.005), "q_dt": "MOCK_LIVE",
+                "zt": zt_m, "is_yizi": bool(op_m >= zt_m - 0.005), "q_dt": "MOCK_LIVE", "q_hhmm": "0925",
             }
         elif c6_x not in q_map and live_quotes is None:
             need_syms.append(("sh" if c6_x.startswith("6") else "sz") + c6_x)
@@ -915,8 +915,10 @@ def _try_promote_tier0_duli5b(
         c6_x = str(x.get("code") or "").zfill(6)
         rq = q_5b.get(c6_x) or {}
         q_dt_x = str(rq.get("q_dt") or "")
-        if not ((q_dt_x == "MOCK_LIVE") or (not sig_dt_v22) or (q_dt_x > sig_dt_v22)):
-            skip_reasons.append(f"{c6_x}未到今日竞价(q_dt={q_dt_x or '无'})")
+        q_hhmm_x = str(rq.get("q_hhmm") or "")
+        q_time_ok = (not q_hhmm_x) or (len(q_hhmm_x) == 4 and q_hhmm_x.isdigit() and q_hhmm_x >= "0925")
+        if not ((q_dt_x == "MOCK_LIVE") or (((not sig_dt_v22) or (q_dt_x > sig_dt_v22)) and q_time_ok)):
+            skip_reasons.append(f"{c6_x}未到09:25锁定竞价(q_dt={q_dt_x or '无'},hhmm={q_hhmm_x or '无'})")
             continue
         pre_c = round(float(rq.get("pre") or x.get("close") or 0.0), 2)
         open_px = round(float(rq["raw_open"] if ("raw_open" in rq) else (rq.get("open") or 0.0)), 2)
@@ -1025,8 +1027,10 @@ def _try_promote_tier0_duli20cm(
         c6_x = str(x.get("code") or "").zfill(6)
         rq = q_20.get(c6_x) or {}
         q_dt_x = str(rq.get("q_dt") or "")
-        if not ((q_dt_x == "MOCK_LIVE") or (not sig_dt_v22) or (q_dt_x > sig_dt_v22)):
-            skip_reasons.append(f"{c6_x}未到今日竞价(q_dt={q_dt_x or '无'})")
+        q_hhmm_x = str(rq.get("q_hhmm") or "")
+        q_time_ok = (not q_hhmm_x) or (len(q_hhmm_x) == 4 and q_hhmm_x.isdigit() and q_hhmm_x >= "0925")
+        if not ((q_dt_x == "MOCK_LIVE") or (((not sig_dt_v22) or (q_dt_x > sig_dt_v22)) and q_time_ok)):
+            skip_reasons.append(f"{c6_x}未到09:25锁定竞价(q_dt={q_dt_x or '无'},hhmm={q_hhmm_x or '无'})")
             continue
         pre_c = round(float(rq.get("pre") or x.get("close") or 0.0), 2)
         open_px = round(float(rq["raw_open"] if ("raw_open" in rq) else (rq.get("open") or 0.0)), 2)
@@ -1844,9 +1848,11 @@ def _probe_sh000001_ready(today_str: str) -> bool:
         if len(f) <= 30:
             return False
         op = float(f[5] or 0.0)
-        dt8 = str(f[30]).strip()[:8]
+        q_ts = str(f[30]).strip()
+        dt8 = q_ts[:8]
         q_dt = f"{dt8[:4]}-{dt8[4:6]}-{dt8[6:8]}" if len(dt8) == 8 and dt8.isdigit() else ""
-        return (q_dt == today_str) and (op > 0.0)
+        q_hhmm = q_ts[8:12] if len(q_ts) >= 12 and q_ts[8:12].isdigit() else ""
+        return (q_dt == today_str) and (q_hhmm >= "0925") and (op > 0.0)
     except Exception:
         return False
 

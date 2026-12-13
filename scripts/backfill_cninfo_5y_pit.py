@@ -34,6 +34,7 @@ os.environ["NO_PROXY"] = "*"
 os.environ["no_proxy"] = "*"
 
 DB_PATH = "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cninfo_notices_5y_pit.db"
+NOTICES_DB_PATH = "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtest/2026-08-24-daban/notices.db"
 API_URL = (
     "https://np-anotice-stock.eastmoney.com/api/security/ann"
     "?sr=-1&page_size=100&page_index={page}&ann_type={ann_type}&client_source=web"
@@ -188,7 +189,7 @@ def fetch_single_market(date_str: str, ann_type: str):
         all_items.extend(items)
     return all_items
 
-def fetch_day_notices(date_str: str, resolver: DateResolver):
+def fetch_day_notices(date_str: str, resolver: DateResolver, include_notice_rows: bool = False):
     # 先尝试全量 A 股拉取
     total_hits, first_items = fetch_page(date_str, "A", 1)
     all_raw_items = []
@@ -207,6 +208,8 @@ def fetch_day_notices(date_str: str, resolver: DateResolver):
 
     rows = []
     seen = set()
+    notice_rows = []
+    seen_notice = set()
     for it in all_raw_items:
         art_code = str(it.get("art_code") or "").strip()
         title = str(it.get("title") or it.get("title_ch") or "").strip()
@@ -214,6 +217,8 @@ def fetch_day_notices(date_str: str, resolver: DateResolver):
             continue
         cols = it.get("columns") or []
         ntype = str(cols[0].get("column_name") or "").strip() if cols and isinstance(cols[0], dict) else ""
+        ndate_raw = str(it.get("notice_date") or date_str).strip()[:10]
+        ndate = ndate_raw if len(ndate_raw) == 10 else date_str
 
         # 解析时间戳: 优先 eiTime (交易所精确时间), 次选 sort_date, notice_date
         dt = parse_time_str(it.get("eiTime"))
@@ -246,8 +251,42 @@ def fetch_day_notices(date_str: str, resolver: DateResolver):
             if ann_id not in seen:
                 seen.add(ann_id)
                 rows.append((ann_id, code6, sname, title, ntype, pub_ts_ms, pub_datetime_cst, trade_avail))
+            if include_notice_rows:
+                nkey = (code6, title, ndate)
+                if nkey not in seen_notice:
+                    seen_notice.add(nkey)
+                    notice_rows.append((code6, sname, title, ntype, ndate))
 
+    if include_notice_rows:
+        return date_str, rows, notice_rows
     return date_str, rows
+
+def save_notices_db_day(notices_db_path: str, date_str: str, notice_rows: list):
+    """Mirror single-fetch day rows into legacy notices.db (E5 zero duplicate HTTP)."""
+    os.makedirs(os.path.dirname(notices_db_path), exist_ok=True)
+    conn = sqlite3.connect(notices_db_path, timeout=60.0)
+    try:
+        conn.execute("CREATE TABLE IF NOT EXISTS notice(code text, name text, title text, ntype text, ndate text)")
+        conn.execute("CREATE INDEX IF NOT EXISTS ix_nd ON notice(ndate)")
+        conn.execute("CREATE INDEX IF NOT EXISTS ix_nc ON notice(code,ndate)")
+        conn.execute("CREATE TABLE IF NOT EXISTS done(d text primary key, n int)")
+        with conn:
+            conn.execute("DELETE FROM notice WHERE ndate = ?", (date_str,))
+            rows_to_ins = list(notice_rows)
+            if rows_to_ins:
+                other_ndates = {r[4] for r in rows_to_ins if r[4] != date_str}
+                for ond in other_ndates:
+                    existing = {
+                        (c, t)
+                        for c, t in conn.execute(
+                            "SELECT code, title FROM notice WHERE ndate = ?", (ond,)
+                        ).fetchall()
+                    }
+                    rows_to_ins = [r for r in rows_to_ins if not (r[4] == ond and (r[0], r[2]) in existing)]
+                conn.executemany("INSERT INTO notice VALUES (?,?,?,?,?)", rows_to_ins)
+            conn.execute("INSERT OR REPLACE INTO done VALUES (?,?)", (date_str, len(rows_to_ins)))
+    finally:
+        conn.close()
 
 def save_day_results(db_path: str, date_str: str, rows: list):
     conn = sqlite3.connect(db_path, timeout=60.0)
@@ -274,6 +313,7 @@ def main():
     parser.add_argument("--force", action="store_true", help="Force re-fetch even if date is in done_dates")
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--test-date", default=None)
+    parser.add_argument("--also-sync-notices-db", action="store_true", help="Mirror same single-fetch rows into notices.db (E5 dedup)")
     args = parser.parse_args()
 
     init_db(DB_PATH)
@@ -283,12 +323,20 @@ def main():
     if args.test_date:
         d = args.test_date
         print(f"[TEST] Fetching {d} ...")
-        d_str, rows = fetch_day_notices(d, resolver)
-        print(f"[TEST] {d} fetched {len(rows)} A-share notices.")
+        if args.also_sync_notices_db:
+            d_str, rows, n_rows = fetch_day_notices(d, resolver, include_notice_rows=True)
+        else:
+            d_str, rows = fetch_day_notices(d, resolver)
+            n_rows = []
+        print(f"[TEST] {d} fetched {len(rows)} A-share notices (notice_db={len(n_rows)}).")
         if rows:
             print("Sample row:", rows[0])
             save_day_results(DB_PATH, d_str, rows)
+            if args.also_sync_notices_db:
+                save_notices_db_day(NOTICES_DB_PATH, d_str, n_rows)
             print("[TEST] Saved successfully.")
+        elif args.also_sync_notices_db:
+            save_notices_db_day(NOTICES_DB_PATH, d_str, [])
         return
 
     today_dt = datetime.date.today()
@@ -318,15 +366,24 @@ def main():
         return
     eff_workers = max(1, min(int(args.workers), 2))
     with ThreadPoolExecutor(max_workers=eff_workers) as pool:
-        future_map = {pool.submit(fetch_day_notices, d, resolver): d for d in target_dates}
+        future_map = {
+            pool.submit(fetch_day_notices, d, resolver, args.also_sync_notices_db): d
+            for d in target_dates
+        }
         completed = 0
         total_rows_batch = 0
         t0 = time.time()
         for f in as_completed(future_map):
             d = future_map[f]
             try:
-                d_str, rows = f.result()
+                if args.also_sync_notices_db:
+                    d_str, rows, n_rows = f.result()
+                else:
+                    d_str, rows = f.result()
+                    n_rows = []
                 save_day_results(DB_PATH, d_str, rows)
+                if args.also_sync_notices_db:
+                    save_notices_db_day(NOTICES_DB_PATH, d_str, n_rows)
                 completed += 1
                 total_rows_batch += len(rows)
                 if completed % 10 == 0 or completed == len(target_dates):

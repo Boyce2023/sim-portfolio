@@ -62,13 +62,10 @@ if dry_run:
 delivered = False
 if conv_id and os.path.exists(agy_bin):
     try:
-        res = subprocess.run(
-            [agy_bin, "agentapi", "send-message", conv_id, us_msg],
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        delivered = res.returncode == 0
+        _sr = os.path.expanduser("~/.claude/session-remote")
+        if _sr not in sys.path: sys.path.insert(0, _sr)
+        import agy_agentapi_helper as _ah
+        delivered, _ = _ah.send_message(conv_id, us_msg, title="美股早盘复核", retries=2, timeout=30)
     except Exception:
         delivered = False
 

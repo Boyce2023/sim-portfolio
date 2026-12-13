@@ -154,27 +154,18 @@ def now_iso() -> str:
 
 
 def load_portfolio() -> dict:
-    with open(PORTFOLIO_PATH, encoding="utf-8") as f:
-        return json.load(f)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from portfolio_io import load_portfolio as _pio_load
+    return _pio_load()
 
 
 def save_portfolio_atomic(state: dict) -> None:
-    """写 tmp 文件再 rename，保证原子性。"""
-    dir_ = PORTFOLIO_PATH.parent
+    """持排他锁 + 原子写盘（复用 portfolio_io 唯一锁与 fsync 原子写）。"""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from portfolio_io import atomic_write_json, portfolio_lock
     try:
-        fd, tmp_path = tempfile.mkstemp(dir=dir_, suffix=".tmp", prefix="portfolio_")
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as f:
-                json.dump(state, f, indent=2, ensure_ascii=False)
-                f.write("\n")
-            os.replace(tmp_path, PORTFOLIO_PATH)
-        except Exception:
-            # 清理 tmp
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
-            raise
+        with portfolio_lock():
+            atomic_write_json(PORTFOLIO_PATH, state)
     except Exception as e:
         raise RuntimeError(f"JSON写入失败，回滚: {e}") from e
 
@@ -551,7 +542,7 @@ def _enrich_position_from_watchlist(ticker: str, account_key: str) -> dict:
                     "name": item.get("name", ""),
                     "sector": item.get("sector", ""),
                     "type": item.get("type", ""),
-                    "stop_loss": item.get("stop_loss"),
+                    "stop_loss": item.get("stop_loss") if account_key == CN_ACCOUNT_KEY else None,
                     "target_1": item.get("target_1"),
                     "target_2": item.get("target_2"),
                     "bear_case": item.get("bear_case", ""),
@@ -2153,51 +2144,11 @@ def execute_buy(state: dict, account_key: str, ticker: str, shares: int, price: 
                 new_pos["stop_loss_note"] = f"硬止损{ASTOCK_HARD_STOP_PCT:.0%} (3轮回测迭代)"
                 print(f"  [止损] ¥{new_pos['stop_loss']:,.2f} (入场¥{price:.2f} × {ASTOCK_HARD_STOP_PCT:.0%})")
 
-        # V7.0: US buy — ATR stop is ADVISORY for longs, thesis-based exit is primary.
-        # Leveraged ETFs: NO stop loss (3x volatility = ATR stops trigger on normal noise).
+        # C3 (2026-12-12): 美股慢账彻底取消机械止损，新建仓不再写入 stop_loss / stop_loss_note
         if account_key == US_ACCOUNT_KEY:
-            if ticker.upper() in LEVERAGED_ETF_NO_STOP:
-                new_pos["stop_loss"] = None
-                new_pos["stop_loss_note"] = "V7.0: leveraged ETF — thesis-based exit only, no mechanical stop"
-                print(f"  [V7.0] 杠杆ETF {ticker}: 不设机械止损，仅thesis驱动退出")
-            else:
-                _K = ATR_STOP["K"]
-                _PERIOD = ATR_STOP["period"]
-                _FLOOR = ATR_STOP["floor_pct"]
-                import yfinance as yf
-                yf_sym = YF_TICKER_MAP.get(ticker.upper(), ticker.upper())
-                try:
-                    hist = yf.Ticker(yf_sym).history(period="30d")
-                    if len(hist) >= _PERIOD:
-                        _high = hist["High"]
-                        _low = hist["Low"]
-                        _close = hist["Close"]
-                        _tr = pd.concat([
-                            _high - _low,
-                            (_high - _close.shift()).abs(),
-                            (_low - _close.shift()).abs()
-                        ], axis=1).max(axis=1)
-                        atr_14 = float(_tr.rolling(_PERIOD).mean().iloc[-1])
-                        atr_stop = price - _K * atr_14
-                        floor_stop = price * (1 + _FLOOR)
-                        new_pos["stop_loss"] = round(max(atr_stop, floor_stop), 2)
-                        new_pos["stop_loss_note"] = (
-                            f"ADVISORY ATR({_PERIOD})={atr_14:.2f}, ref=entry-{_K}×ATR, floor={_FLOOR:.0%}. "
-                            f"V7.0: thesis-based exit primary, this is a review trigger not auto-sell"
-                        )
-                        print(f"  [ATR] 参考止损(advisory): ${new_pos['stop_loss']:,.2f} "
-                              f"(entry ${price:.2f} - {_K}×ATR {atr_14:.2f})")
-                        print(f"  [V7.0] 价值投资: 价格触及此线→强制thesis review，不自动卖出")
-                    else:
-                        _fb = ATR_STOP.get("fallback_pct", -0.20)
-                        new_pos["stop_loss"] = round(price * (1 + _fb), 2)
-                        new_pos["stop_loss_note"] = f"ADVISORY fallback {_fb:.0%}. V7.0: thesis-based exit primary"
-                        print(f"  [ATR] 参考止损(advisory): ${new_pos['stop_loss']:,.2f} (固定{_fb:.0%})")
-                except Exception as _atr_err:
-                    _fb = ATR_STOP.get("fallback_pct", -0.20)
-                    new_pos["stop_loss"] = round(price * (1 + _fb), 2)
-                    new_pos["stop_loss_note"] = f"ADVISORY fallback {_fb:.0%} (ATR failed: {_atr_err}). V7.0: thesis-based exit primary"
-                    print(f"  [ATR] 参考止损(advisory): ${new_pos['stop_loss']:,.2f} (固定{_fb:.0%})")
+            new_pos.pop("stop_loss", None)
+            new_pos.pop("stop_loss_note", None)
+            print(f"  [美股慢账] {ticker}: 不设机械止损，仅由 thesis 三问驱动退出")
 
         # Bug 1 Fix: append new_pos to positions list
         account["positions"].append(new_pos)

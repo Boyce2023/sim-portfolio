@@ -663,7 +663,7 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
                     return out
 
                 live_q = {}
-                with ThreadPoolExecutor(max_workers=16) as ex:
+                with ThreadPoolExecutor(max_workers=4) as ex:
                     for fq in as_completed([ex.submit(_fetch_ch, t_list[i : i + 80]) for i in range(0, len(t_list), 80)]):
                         live_q.update(fq.result())
                 patch_rows = [

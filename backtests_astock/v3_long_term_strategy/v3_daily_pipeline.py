@@ -24,6 +24,7 @@ import re
 import sqlite3
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -134,10 +135,32 @@ def load_state(path: Path = STATE_PATH) -> dict:
     return _normalize_state(json.loads(path.read_text(encoding="utf-8")))
 
 
+
+def _atomic_write_text(path: Path, text: str, encoding: str = "utf-8") -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=str(path.parent), prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding=encoding) as fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp_name, path)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+
+def _atomic_write_json(path: Path, payload: object, indent: int | None = 2) -> None:
+    _atomic_write_text(path, json.dumps(payload, ensure_ascii=False, indent=indent), encoding="utf-8")
+
+
 def save_state(state: dict, path: Path = STATE_PATH) -> None:
     _normalize_state(state)
     state["updated_at"] = datetime.now(TZ_CST).strftime("%Y-%m-%d %H:%M:%S CST")
-    path.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+    _atomic_write_json(path, state, indent=2)
 
 
 def _norm_code_ticker(raw_code: str) -> tuple[str, str]:
@@ -1041,12 +1064,12 @@ def run_eod(args) -> dict:
     ]
 
     if not args.dry_run:
-        REPORT_JSON.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-        pd.DataFrame(csv_rows).to_csv(CAND_CSV, index=False, encoding="utf-8-sig")
+        _atomic_write_json(REPORT_JSON, report, indent=2)
+        _atomic_write_text(CAND_CSV, pd.DataFrame(csv_rows).to_csv(index=False), encoding="utf-8-sig")
         if (pos_raw is None) or (str(pos_raw.get("entry_date", "")) <= as_of):
             save_state(state, state_p)
     elif args.out_json:
-        Path(args.out_json).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        _atomic_write_json(Path(args.out_json), report, indent=2)
 
     no_push = bool(getattr(args, "no_push", False)) or bool(getattr(args, "no_notify", False))
     done_flag = LOG_DIR / f"v3_eod_{as_of}.done"
@@ -1059,7 +1082,7 @@ def run_eod(args) -> dict:
     )
     report["feishu_text_preview"] = feishu_msg
     if args.dry_run and args.out_json:
-        Path(args.out_json).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        _atomic_write_json(Path(args.out_json), report, indent=2)
     if args.notify and (not args.dry_run) and (not no_push):
         gap_days = (now_cst.date() - datetime.strptime(as_of, "%Y-%m-%d").date()).days
         date_valid = (0 <= gap_days <= 12) if is_morning_refresh else (as_of == today_cst)
@@ -1073,12 +1096,12 @@ def run_eod(args) -> dict:
                     _push_feishu_and_inbox(f"L5.2 长线早盘复扫变更（{as_of.replace('-', '/')}）：隔夜更新后原拟操作取消，当前维持持仓或空仓，零新下单。")
                 else:
                     print(f"[EOD] Quiet day for {as_of} (sig={sig_hash}), silent zero-push.")
-                done_flag.write_text(json.dumps({"as_of": as_of, "sig_hash": sig_hash, "sig": sig_obj, "notified": False, "morning_refresh": is_morning_refresh, "updated_at": now_cst.isoformat()}, ensure_ascii=False), encoding="utf-8")
+                _atomic_write_json(done_flag, {"as_of": as_of, "sig_hash": sig_hash, "sig": sig_obj, "notified": False, "morning_refresh": is_morning_refresh, "updated_at": now_cst.isoformat()}, indent=None)
             elif (not args.force) and done_flag.exists() and prev_notified and (prev_hash == sig_hash):
                 print(f"[EOD] Already notified with identical signature for {as_of} ({sig_hash}), skip duplicate push.")
             else:
                 _push_feishu_and_inbox(feishu_msg)
-                done_flag.write_text(json.dumps({"as_of": as_of, "sig_hash": sig_hash, "sig": sig_obj, "notified": True, "morning_refresh": is_morning_refresh, "updated_at": now_cst.isoformat()}, ensure_ascii=False), encoding="utf-8")
+                _atomic_write_json(done_flag, {"as_of": as_of, "sig_hash": sig_hash, "sig": sig_obj, "notified": True, "morning_refresh": is_morning_refresh, "updated_at": now_cst.isoformat()}, indent=None)
 
     adv_str = ""
     if hold_advisories:

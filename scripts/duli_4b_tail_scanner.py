@@ -66,14 +66,30 @@ def load_prev_4b_pool(asof_date: str | None = None) -> tuple[str, pd.DataFrame]:
     return last_dt, pool
 
 
+def _load_json_tolerant(path: Path) -> dict[str, Any]:
+    """Parse first JSON object via raw_decode (immune to Windows RDP \\tsclient\\ trailing bytes)."""
+    raw = path.read_text(encoding="utf-8", errors="ignore").lstrip("\ufeff \t\r\n\x00")
+    if not raw:
+        raise ValueError("empty json")
+    obj, _ = json.JSONDecoder().raw_decode(raw)
+    if not isinstance(obj, dict):
+        raise ValueError("non-dict json")
+    return obj
+
+
 def check_account_empty() -> tuple[bool, int, float]:
     """Check whether live QMT account currently holds 0 positions (ignoring <=200 sh lot)."""
     if not SNAPSHOT_JSON.exists():
         return True, 0, 0.0
     try:
-        snap = json.loads(SNAPSHOT_JSON.read_text(encoding="utf-8"))
+        snap = _load_json_tolerant(SNAPSHOT_JSON)
         pos = [p for p in snap.get("positions", []) if int(p.get("volume", 0) or 0) > 200]
-        avail = float(snap.get("available_cash", snap.get("available", 0.0)) or 0.0)
+        acct = snap.get("account") if isinstance(snap.get("account"), dict) else {}
+        avail = float(
+            acct.get("available")
+            if acct.get("available") is not None
+            else (snap.get("available_cash", snap.get("available", 0.0)) or 0.0)
+        )
         return len(pos) == 0, len(pos), avail
     except Exception:
         return True, 0, 0.0
@@ -85,8 +101,9 @@ def _fetch_tencent_quotes(codes: list[str]) -> dict[str, dict[str, float]]:
         return {}
     syms = [f"{'sh' if c.startswith('6') else 'sz'}{c}" for c in codes]
     url = "https://qt.gtimg.cn/q=" + ",".join(syms)
-    raw = urllib.request.urlopen(url, timeout=8).read().decode("gbk", errors="ignore")
-    out: dict[str, dict[str, float]] = {}
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    raw = opener.open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=8).read().decode("gbk", errors="ignore")
+    out: dict[str, dict[str, Any]] = {}
     for ln in raw.strip().splitlines():
         if '="' not in ln:
             continue
@@ -95,6 +112,10 @@ def _fetch_tencent_quotes(codes: list[str]) -> dict[str, dict[str, float]]:
         if len(f) < 39:
             continue
         c6 = f[2].zfill(6)
+        q_ts = str(f[30]).strip() if len(f) > 30 else ""
+        dt8 = q_ts[:8]
+        q_dt = f"{dt8[:4]}-{dt8[4:6]}-{dt8[6:8]}" if len(dt8) == 8 and dt8.isdigit() else ""
+        q_hhmm = q_ts[8:12] if len(q_ts) >= 12 and q_ts[8:12].isdigit() else ""
         out[c6] = {
             "price": float(f[3] or 0),
             "prev_close": float(f[4] or 0),
@@ -102,6 +123,8 @@ def _fetch_tencent_quotes(codes: list[str]) -> dict[str, dict[str, float]]:
             "high": float(f[33] or 0),
             "turnover": float(f[37] or 0) / 1e4,
             "turnover_rate": float(f[38] or 0),
+            "q_dt": q_dt,
+            "q_hhmm": q_hhmm,
         }
     return out
 
@@ -139,9 +162,13 @@ def scan_live(asof_date: str | None = None) -> dict[str, Any]:
         rturn = (amt_yi / rff * 100.0) if rff > 0 else 0.0
         nturn = float(q.get("turnover_rate") or 0.0) or ((amt_yi / fmv * 100.0) if fmv > 0 else 0.0)
 
+        q_dt = str(q.get("q_dt") or "")
+        q_hhmm = str(q.get("q_hhmm") or "")
         reasons: list[str] = []
         if px <= 0:
             reasons.append("无实时报价")
+        elif q_dt and (q_dt <= last_dt or (len(q_hhmm) == 4 and q_hhmm.isdigit() and q_hhmm < "0930")):
+            reasons.append(f"行情未刷新(q_dt={q_dt} {q_hhmm}<=基准{last_dt})")
         else:
             if not (RET_MIN_PCT < now_pct < RET_MAX_PCT):
                 reasons.append(f"现涨跌幅{now_pct:+.2f}%不在(-9.5%,0%)")
@@ -155,6 +182,7 @@ def scan_live(asof_date: str | None = None) -> dict[str, Any]:
         rec = {
             "code": c6, "name": str(r.name), "prev_streak": int(r.streak),
             "exch": "SH" if c6.startswith("60") else "SZ",
+            "q_dt": q_dt, "q_hhmm": q_hhmm,
             "open_pct": round(o_pct, 2), "high_pct": round(h_pct, 2),
             "now_px": round(px, 2), "now_pct": round(now_pct, 2),
             "amt_yi": round(amt_yi, 2), "real_turn_pct": round(rturn, 1),

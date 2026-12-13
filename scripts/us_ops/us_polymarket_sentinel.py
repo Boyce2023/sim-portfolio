@@ -280,8 +280,11 @@ def _dispatch(msg: str, dry_run: bool) -> Dict[str, Any]:
         try:
             cid = json.loads(REG_US.read_text(encoding="utf-8")).get("conversation_id")
             if cid:
-                r = subprocess.run([str(AGY_BIN), "agentapi", "send-message", cid, msg], capture_output=True, text=True, timeout=20)
-                res["us_wake"] = "ok" if r.returncode == 0 else f"err_rc_{r.returncode}"
+                _sr = os.path.expanduser("~/.claude/session-remote")
+                if _sr not in sys.path: sys.path.insert(0, _sr)
+                import agy_agentapi_helper as _ah
+                _ok, _info = _ah.send_message(cid, msg, title="Polymarket哨兵", retries=2, timeout=20)
+                res["us_wake"] = "ok" if _ok else f"err_{_info[:40]}"
         except Exception as e:
             res["us_wake"] = f"exc_{type(e).__name__}"
     return res

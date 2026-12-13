@@ -24,6 +24,7 @@ AD_PQ = SIM / "data/cn_hk_price_db/a_daily.parquet"
 URL = "https://datacenter-web.eastmoney.com/api/data/v1/get"
 COLS = "DATE,SCODE,SECUCODE,RZYE,RZMRE,RZJME,RQYE,RQYL,RZRQYE,RZYEZB"
 HDR = {"Referer": "https://data.eastmoney.com/"}
+MIN_FULL_DAY_ROWS = 3500
 
 
 def _get_page(sess: GuardedHttpSession, start_d: str, end_d: str, page: int) -> dict:
@@ -70,11 +71,22 @@ def _fetch_range(start_d: str, end_d: str) -> list[dict]:
 def main() -> int:
     t0 = time.time()
     old = pd.read_parquet(OUT_PQ)
-    max_old = str(old["date"].max())[:10]
+    old_dates = old["date"].astype(str).str[:10]
+    max_old = str(old_dates.max())
     today = dt.date.today().isoformat()
-    start_d = (dt.date.fromisoformat(max_old) + dt.timedelta(days=1)).isoformat()
+    recent_floor = (dt.date.fromisoformat(max_old) - dt.timedelta(days=7)).isoformat()
+    recent_counts = old_dates[old_dates >= recent_floor].value_counts()
+    incomplete_dates = sorted(d for d, cnt in recent_counts.items() if int(cnt) < MIN_FULL_DAY_ROWS)
+    if incomplete_dates:
+        start_d = incomplete_dates[0]
+        print(
+            f"[margin_sync] incomplete recent dates (<{MIN_FULL_DAY_ROWS}): "
+            f"{[(d, int(recent_counts[d])) for d in incomplete_dates]} -> rollback start_d={start_d}"
+        )
+    else:
+        start_d = (dt.date.fromisoformat(max_old) + dt.timedelta(days=1)).isoformat()
     if start_d > today:
-        print(f"[margin_sync] up to date: max={max_old}")
+        print(f"[margin_sync] up to date: max={max_old} rows={int(recent_counts.get(max_old, 0))}")
         return 0
     rows = _fetch_range(start_d, today)
     if not rows:
@@ -103,7 +115,11 @@ def main() -> int:
     cols = ["date", "pit_avail_date", "code", "secucode", "rzye", "rzmre", "rzjme", "rqye", "rqyl", "rzrqye", "rzyezb"]
     merged = pd.concat([old[cols], ndf[cols]], ignore_index=True).sort_values(["date", "code"]).drop_duplicates(["date", "code"], keep="last").reset_index(drop=True)
     atomic_write_parquet(merged, OUT_PQ, compression="snappy")
-    print(f"[margin_sync OK] +{len(ndf)} raw rows | date {max_old} -> {merged['date'].max()} | pit_avail={merged['pit_avail_date'].max()} | total={len(merged):,} ({time.time()-t0:.1f}s)")
+    new_max = str(merged["date"].max())[:10]
+    new_max_rows = int((merged["date"].astype(str).str[:10] == new_max).sum())
+    if new_max_rows < MIN_FULL_DAY_ROWS:
+        print(f"[margin_sync WARN] date={new_max} has {new_max_rows}<{MIN_FULL_DAY_ROWS} rows (partial exchange publish; will auto-retry next run)")
+    print(f"[margin_sync OK] +{len(ndf)} raw rows | date {max_old} -> {new_max} (last_rows={new_max_rows}) | pit_avail={merged['pit_avail_date'].max()} | total={len(merged):,} ({time.time()-t0:.1f}s)")
     return 0
 
 

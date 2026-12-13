@@ -286,6 +286,7 @@ if [ -f "${SCRIPTS_DIR}/us_thesis_review.py" ]; then
         0) echo "  [thesis复核] ✅ 16只全部有失效条件, 已摆出今日该看的" ;;
         2) echo "  [thesis复核] ⛔ 配置缺失或损坏 — 无法复核, 这不是'没问题'" ;;
         3) echo "  [thesis复核] ⛔ 有持仓未定义失效条件 — 那几只的thesis无人看管" ;;
+        4) echo "  [thesis复核] ⛔ 在持 T4 或 pending T19 卡超 48h 未写入 t19_verdicts.jsonl — 须立即给出二元裁决" ;;
         *) echo "  [thesis复核] ⛔ 未知退出码 $TR_RC" ;;
     esac
 else

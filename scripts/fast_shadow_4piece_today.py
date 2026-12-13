@@ -790,7 +790,7 @@ def compute_market_t1_features(sig_date: str, buy_date: str, refs: dict, mkt_sli
     nt_f8_dump = float(((f8_df["oc_ret"] <= -0.020) & (f8_spk >= 1.2)).sum()) if len(f8_df) else 0.0
 
     # Parallel lightweight HTTP fetches (VIX, Futures, Indexes, Margin)
-    with ThreadPoolExecutor(max_workers=6) as ex:
+    with ThreadPoolExecutor(max_workers=4) as ex:
         f_vix_fut = ex.submit(_fetch_sina_vix_and_fut)
         f_c300 = ex.submit(_fetch_sina_idx_klines, "sh000300", 35)
         f_bank = ex.submit(_fetch_sina_idx_klines, "sz399986", 10)
@@ -1591,7 +1591,22 @@ HIGH_ATOM_KEY_MAP = {
 }
 
 
-def fetch_qq(codes: list[str], max_workers: int = 24) -> dict[str, dict]:
+def is_qq_0925_live(rq: dict | None, prev_sig_dt: str = "") -> bool:
+    """E3: require quote date > prev_sig_dt AND Tencent f[30] HHMM >= 0925 (reject pre-auction)."""
+    if not isinstance(rq, dict) or not rq:
+        return False
+    q_dt = str(rq.get("q_dt") or "")
+    if q_dt in ("MOCK_LIVE", "9999-12-31"):
+        return True
+    if prev_sig_dt and not (q_dt > prev_sig_dt):
+        return False
+    q_hhmm = str(rq.get("q_hhmm") or "")
+    if len(q_hhmm) == 4 and q_hhmm.isdigit():
+        return q_hhmm >= "0925"
+    return True
+
+
+def fetch_qq(codes: list[str], max_workers: int = 4) -> dict[str, dict]:
     """Read-only batch Tencent live quote fetcher (zero yfinance)."""
     uniq = sorted({c for c in codes if c})
     if not uniq:
@@ -1615,8 +1630,11 @@ def fetch_qq(codes: list[str], max_workers: int = 24) -> dict[str, dict]:
                         cur, pre, opn = float(f[3] or 0), float(f[4] or 0), float(f[5] or 0)
                         hi, lo, amt = float(f[33] or 0), float(f[34] or 0), float(f[37] or 0) / 10000.0
                         b1, s1 = float(f[10] or 0), float(f[20] or 0)
-                        dt8 = str(f[30]).strip()[:8] if len(f) > 30 else ""
+                        q_ts = str(f[30]).strip() if len(f) > 30 else ""
+                        dt8 = q_ts[:8]
                         q_dt = f"{dt8[:4]}-{dt8[4:6]}-{dt8[6:8]}" if len(dt8) == 8 and dt8.isdigit() else ""
+                        q_hhmm = q_ts[8:12] if len(q_ts) >= 12 and q_ts[8:12].isdigit() else ""
+                        q_0925_ok = bool(len(q_hhmm) == 4 and q_hhmm >= "0925")
                         op_px = opn if opn > 0 else cur
                         opct = (op_px / pre - 1.0) if pre > 0 and op_px > 0 else 0.0
                         cpct = (cur / pre - 1.0) if pre > 0 and cur > 0 else 0.0
@@ -1628,7 +1646,7 @@ def fetch_qq(codes: list[str], max_workers: int = 24) -> dict[str, dict]:
                         res[c6] = {
                             "name": nm, "pre": pre, "open": op_px, "raw_open": opn, "cur": cur, "hi": hi, "lo": lo,
                             "b1": b1, "s1": s1, "opct": opct, "cpct": cpct, "amt_yi": amt, "zt": zt,
-                            "is_yizi": is_yz, "q_dt": q_dt,
+                            "is_yizi": is_yz, "q_dt": q_dt, "q_hhmm": q_hhmm, "q_is_0925_ready": q_0925_ok,
                         }
                 if res:
                     return res
@@ -1639,7 +1657,7 @@ def fetch_qq(codes: list[str], max_workers: int = 24) -> dict[str, dict]:
     if len(chunks) == 1:
         return _chunk(chunks[0])
     out = {}
-    with ThreadPoolExecutor(max_workers=max_workers) as ex:
+    with ThreadPoolExecutor(max_workers=min(4, max(1, int(max_workers)))) as ex:
         for res in ex.map(_chunk, chunks):
             out.update(res)
     return out
@@ -1851,7 +1869,7 @@ def run_shadow_compare(args) -> dict[str, Any]:
                 "name": q.get(c6m, {}).get("name", c6m),
                 "pre": pre_m, "open": op_m, "cur": op_m, "hi": op_m, "lo": op_m,
                 "b1": 0.0, "s1": 0.0, "opct": opv, "cpct": opv,
-                "zt": zt_m, "is_yizi": bool(op_m >= zt_m - 0.005), "q_dt": "9999-12-31",
+                "zt": zt_m, "is_yizi": bool(op_m >= zt_m - 0.005), "q_dt": "9999-12-31", "q_hhmm": "0925", "q_is_0925_ready": True,
             }
 
     # Seasonal SR map for rk_prio
@@ -1874,7 +1892,7 @@ def run_shadow_compare(args) -> dict[str, Any]:
     for r in ch.get("candidates", []):
         c6 = r["code"]
         rq = q.get(c6, {})
-        is_lv = (not args.premarket or c6 in mock_map) and ((not dhd_str) or rq.get("q_dt", "") > dhd_str)
+        is_lv = (not args.premarket or c6 in mock_map) and is_qq_0925_live(rq, dhd_str)
         op = rq.get("opct", 0.0) if is_lv else -0.99
         op2_pts = (8 if op < 0 else (6 if op <= 0.025 else 0)) if is_lv else 0
         v51_raw = int(r["static_score"]) + op2_pts
@@ -1922,7 +1940,7 @@ def run_shadow_compare(args) -> dict[str, Any]:
     t34_v20, t34_sh = [], []
 
     def _is3b(ri, rqi):
-        ilv = (not args.premarket or ri["code"] in mock_map) and ((not d3_str) or rqi.get("q_dt", "") > d3_str)
+        ilv = (not args.premarket or ri["code"] in mock_map) and is_qq_0925_live(rqi, d3_str)
         opx = float(rqi.get("open", 0.0) or 0.0)
         zpx = float(rqi.get("zt") or (np.floor(ri["px_d3"] * 1.10 * 100.0 + 0.5) / 100.0))
         return bool(ilv and opx > 0 and float(rqi.get("opct", -1.0)) < 0.098 and opx < zpx - 0.005 and (not rqi.get("is_yizi", False)))
@@ -1937,9 +1955,9 @@ def run_shadow_compare(args) -> dict[str, Any]:
     for idx, r in enumerate(cands3):
         c6 = r["code"]
         rq = q.get(c6, {})
-        ilv = (not args.premarket or c6 in mock_map) and ((not d3_str) or rq.get("q_dt", "") > d3_str)
-        fb_ops = [q.get(fc, {}) for fc in r.get("plate_fb_codes", []) if fc in q and ((not d3_str) or q.get(fc, {}).get("q_dt", "") > d3_str)]
-        zt_ops = [q.get(zc, {}).get("opct", 0.0) for zc in r.get("plate_zt_codes", []) if zc in q and ((not d3_str) or q.get(zc, {}).get("q_dt", "") > d3_str)]
+        ilv = (not args.premarket or c6 in mock_map) and is_qq_0925_live(rq, d3_str)
+        fb_ops = [q.get(fc, {}) for fc in r.get("plate_fb_codes", []) if fc in q and is_qq_0925_live(q.get(fc, {}), d3_str)]
+        zt_ops = [q.get(zc, {}).get("opct", 0.0) for zc in r.get("plate_zt_codes", []) if zc in q and is_qq_0925_live(q.get(zc, {}), d3_str)]
         row = dict(r, **env3)
         row["open_pct"] = rq.get("opct", 0.0) if ilv else 0.0
         row["buyable_open"] = _is3b(r, rq)
@@ -1979,7 +1997,7 @@ def run_shadow_compare(args) -> dict[str, Any]:
     for c in pry_cands:
         c6_p = c["code"]
         qp = q.get(c6_p, {})
-        ilv = (not args.premarket or c6_p in mock_map) and ((not dpr_str) or qp.get("q_dt", "") > dpr_str)
+        ilv = (not args.premarket or c6_p in mock_map) and is_qq_0925_live(qp, dpr_str)
         op_px = float(qp.get("open", 0.0)) if ilv else 0.0
         op_p = float(qp.get("opct", 0.0)) if (ilv and op_px > 0) else 0.0
         is_st_p = (c6_p in st_set) or ("ST" in str(qp.get("name", c.get("name", ""))).upper()) or ("退" in str(qp.get("name", c.get("name", ""))))
@@ -1994,14 +2012,14 @@ def run_shadow_compare(args) -> dict[str, Any]:
             zt_open_cnt = sum(
                 1 for ck, v in qm.items()
                 if ck not in st_set and "ST" not in str(v.get("name", "")).upper() and "退" not in str(v.get("name", ""))
-                and ((not dpr_str) or v.get("q_dt", "") > dpr_str)
+                and is_qq_0925_live(v, dpr_str)
                 and v.get("open", 0.0) > 0 and v.get("open", 0.0) >= v.get("zt", 999.0) - 0.005
             )
     p_pry = []
     for c in pry_cands:
         c6_p = c["code"]
         qp = q.get(c6_p, {})
-        ilv = (not args.premarket or c6_p in mock_map) and ((not dpr_str) or qp.get("q_dt", "") > dpr_str)
+        ilv = (not args.premarket or c6_p in mock_map) and is_qq_0925_live(qp, dpr_str)
         op_px = float(qp.get("open", 0.0)) if ilv else 0.0
         op_p = float(qp.get("opct", 0.0)) if (ilv and op_px > 0) else 0.0
         is_st_p = (c6_p in st_set) or ("ST" in str(qp.get("name", c.get("name", ""))).upper()) or ("退" in str(qp.get("name", c.get("name", ""))))
@@ -2024,7 +2042,7 @@ def run_shadow_compare(args) -> dict[str, Any]:
     for idx, r in enumerate(c23_list):
         c6 = r["code"]
         rq = q.get(c6, {})
-        ilv = (not args.premarket or c6 in mock_map) and ((not d23_str) or rq.get("q_dt", "") > d23_str)
+        ilv = (not args.premarket or c6 in mock_map) and is_qq_0925_live(rq, d23_str)
         pre_c = float(r.get("prev_close", 0.0)) or rq.get("pre", 0.0)
         opn = rq.get("open", 0.0) if ilv else 0.0
         op = rq.get("opct", 0.0) if (ilv and opn > 0) else 0.0
@@ -2065,7 +2083,7 @@ def run_shadow_compare(args) -> dict[str, Any]:
         auc_yz = None
         if is_lv20:
             peers10 = stocks_f.get(c6, {}).get("_peers_10_on_sig", [])
-            auc_yz = 1.0 if any(((not d20_str) or q.get(pc, {}).get("q_dt", "") > d20_str) and float(q.get(pc, {}).get("opct", 0.0)) >= 0.095 for pc in peers10) else 0.0
+            auc_yz = 1.0 if any(is_qq_0925_live(q.get(pc, {}), d20_str) and float(q.get(pc, {}).get("opct", 0.0)) >= 0.095 for pc in peers10) else 0.0
         fdict = enrich_live_and_ix_features(mkt_f, stocks_f.get(c6, {}), op_v, auc_yz)
         d_cb = int(score_card_by_name([fdict], m20_cards["card_cb"])[0])
         d_mn = int(score_card_by_name([fdict], m20_cards["card_mn"])[0])

@@ -392,5 +392,32 @@ class TestS44Live(unittest.TestCase):
             self.assertEqual(r_ok["missing_codes"], [])
 
 
+    def test_13_e3_qhhmm_0925_and_eod_closeout(self):
+        """E3 09:25 竞价锁定门 + Tencent 并发<=4 + A4 S4.5 EOD closeout 回归验证。"""
+        import inspect
+        import fast_shadow_4piece_today as sh4
+        import fast_20cm_ranglu_today as r20
+        import s45_eod_closeout as eod
+
+        # E3: fetch_qq default max_workers <= 4
+        sig = inspect.signature(sh4.fetch_qq)
+        self.assertLessEqual(sig.parameters["max_workers"].default, 4)
+
+        # E3: 09:24 pre-auction quote must be REJECTED; 09:25 locked quote ACCEPTED
+        q_pre = {"q_dt": "2026-12-14", "q_hhmm": "0924", "open": 10.5}
+        q_ok = {"q_dt": "2026-12-14", "q_hhmm": "0925", "open": 10.5}
+        q_old = {"q_dt": "2026-12-11", "q_hhmm": "1500", "open": 10.5}
+        self.assertFalse(sh4.is_qq_0925_live(q_pre, "2026-12-11"))
+        self.assertTrue(sh4.is_qq_0925_live(q_ok, "2026-12-11"))
+        self.assertFalse(sh4.is_qq_0925_live(q_old, "2026-12-11"))
+        self.assertFalse(r20._is_rq_0925_live(q_pre, "2026-12-11"))
+        self.assertTrue(r20._is_rq_0925_live(q_ok, "2026-12-11"))
+
+        # A4: S4.5 EOD closeout dry-run verifies 2026-12-11 -> next 2026-12-14 GREEN
+        res = eod.run_eod_closeout(trade_date="2026-12-11", dry_run=True)
+        self.assertEqual(res["next_trade_date"], "2026-12-14")
+        self.assertEqual(res["sell_plan_guard_status"], "GREEN")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

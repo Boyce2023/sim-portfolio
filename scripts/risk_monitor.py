@@ -29,7 +29,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import astock_data_layer  # noqa: F401 — activates YFinanceCNBlocker
 
 import requests
-import yfinance as yf
 from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
@@ -208,122 +207,51 @@ def load_watchlist() -> dict:
 # ──────────────────────────────────────────────────────────────────────────────
 # 实时价格获取
 # ──────────────────────────────────────────────────────────────────────────────
-def _cn_suffix(ticker: str) -> str:
-    return ticker + ".SS" if ticker.startswith("6") else ticker + ".SZ"
-
-
 def _us_yf(ticker: str) -> str:
     return YF_TICKER_MAP.get(ticker.upper(), ticker.upper())
 
 
-def _fetch_price_cn_akshare(code: str) -> Optional[float]:
-    """Fetch A-stock price via akshare (primary source). Returns None on failure."""
+_cn_batch_cache: dict[str, tuple[float, str]] = {}
+
+
+def _prefetch_cn_batch(codes: list[str]) -> None:
+    """Batch pre-fetch A-share prices via astock_data_layer (D12 compliant)."""
+    if not codes:
+        return
     try:
-        import akshare as ak
-        df = ak.stock_zh_a_spot_em()
-        row = df[df["代码"] == code]
-        if not row.empty:
-            price = float(row["最新价"].iloc[0])
-            if price > 0:
-                return price
-    except Exception:
-        pass
-    return None
-
-
-# Module-level cache for akshare spot data (shared across all CN tickers in one run)
-_akshare_spot_cache: Optional[object] = None
-
-
-def _get_akshare_spot() -> Optional[object]:
-    """Fetch the full akshare spot DataFrame once and cache it for this run."""
-    global _akshare_spot_cache
-    if _akshare_spot_cache is not None:
-        return _akshare_spot_cache
-    try:
-        import akshare as ak
-        _akshare_spot_cache = ak.stock_zh_a_spot_em()
-        return _akshare_spot_cache
-    except Exception:
-        return None
-
-
-def _fetch_price_cn_push2delay(code: str) -> Optional[float]:
-    """Fetch A-stock price via Eastmoney push2delay API (fallback). Returns None on failure."""
-    try:
-        secid = f"1.{code}" if code.startswith("6") else f"0.{code}"
-        url = (
-            f"https://push2delay.eastmoney.com/api/qt/stock/get"
-            f"?secid={secid}&fields=f43,f44,f45,f46,f47,f48,f50,f57,f58,f60,f170"
-        )
-        resp = requests.get(url, timeout=5).json()
-        raw = resp.get("data", {}).get("f43")
-        if raw is not None and raw > 0:
-            return float(raw) / 100  # f43 is in 分
-    except Exception:
-        pass
-    return None
-
-
-def _fetch_price_cn_yfinance(code: str) -> Optional[float]:
-    """Fetch A-stock price via yfinance (last resort). Returns None on failure."""
-    yf_sym = _cn_suffix(code)
-    for attempt in range(3):
-        try:
-            info = yf.Ticker(yf_sym).fast_info
-            price = info.last_price
-            if price and price > 0:
-                return float(price)
-            hist = yf.Ticker(yf_sym).history(period="1d", auto_adjust=True)
-            if not hist.empty:
-                p = float(hist["Close"].iloc[-1])
-                if p > 0:
-                    return p
-        except Exception:
-            pass
-        if attempt < 2:
-            time.sleep(1.5)
-    return None
+        batch = astock_data_layer.get_batch_prices(codes)
+        for code, info in (batch or {}).items():
+            p = info.get("price") if isinstance(info, dict) else None
+            if p is not None and float(p) > 0:
+                _cn_batch_cache[str(code)] = (float(p), str(info.get("source") or "astock_data_layer"))
+    except Exception as e:
+        print(f"[risk_monitor] astock_data_layer 批量拉价异常: {e}", file=sys.stderr)
 
 
 def _fetch_price_cn(code: str) -> tuple[Optional[float], str]:
-    """
-    Fetch A-stock price with source fallback chain:
-      akshare (primary) → push2delay (backup) → yfinance (last resort)
-    Returns (price_or_None, source_label).
-    Uses cached akshare DataFrame when available.
-    """
-    # Try akshare via shared cache first
-    df = _get_akshare_spot()
-    if df is not None:
-        try:
-            row = df[df["代码"] == code]
-            if not row.empty:
-                price = float(row["最新价"].iloc[0])
-                if price > 0:
-                    return price, "akshare"
-        except Exception:
-            pass
-
-    # Fallback: push2delay
-    price = _fetch_price_cn_push2delay(code)
-    if price is not None:
-        return price, "push2delay"
-
-    # 2026-09-10: yfinance 对 A 股是 D12 禁用源(被拦截器挡, 永远 None), 改为 astock_data_layer 的腾讯 qt 兜底
+    """Fetch A-stock price via astock_data_layer (push2delay -> Tencent qt)."""
+    bare = astock_data_layer.bare_code(code)
+    if bare in _cn_batch_cache:
+        return _cn_batch_cache[bare]
     try:
-        r = astock_data_layer._fallback_single(code)
-        if r and r.get("price"):
-            return float(r["price"]), r.get("source", "tencent_qt")
+        r = astock_data_layer.get_single_price(bare)
+        if r and r.get("price") is not None and float(r["price"]) > 0:
+            return float(r["price"]), str(r.get("source") or "astock_data_layer")
     except Exception as e:
-        print(f"[risk_monitor] 腾讯兜底异常 {code}: {e}", file=sys.stderr)
-
-    print(f"[risk_monitor] ⛔ {code} 三源全失败(akshare/push2delay/腾讯), 价格缺失不是 0 也不是卖出信号", file=sys.stderr)
+        print(f"[risk_monitor] astock_data_layer 单票异常 {bare}: {e}", file=sys.stderr)
+    try:
+        r = astock_data_layer._fallback_single(bare)
+        if r and r.get("price") is not None and float(r["price"]) > 0:
+            return float(r["price"]), str(r.get("source") or "tencent_qt")
+    except Exception as e:
+        print(f"[risk_monitor] 腾讯兜底异常 {bare}: {e}", file=sys.stderr)
+    print(f"[risk_monitor] ⛔ {bare} A股行情源全失败(astock_data_layer/腾讯), 价格缺失不是 0 也不是卖出信号", file=sys.stderr)
     return None, "failed"
 
 
 def _fetch_price_us(yf_ticker: str, retries: int = 3) -> Optional[float]:
     """Fetch US stock / ETF / index price via yfinance. Returns None on failure."""
+    import yfinance as yf
     for attempt in range(retries):
         try:
             info = yf.Ticker(yf_ticker).fast_info
@@ -354,15 +282,13 @@ def fetch_current_prices(
 ) -> dict[str, Optional[float]]:
     """
     Returns {original_ticker: price_or_None}.
-    A-stock: akshare (primary) → push2delay (backup) → yfinance (last resort).
+    A-stock: astock_data_layer (push2delay -> Tencent qt, D12 strict).
     US stocks / VIX: yfinance (unchanged).
-    Fetches all tickers using a thread pool; akshare bulk data is pre-fetched once.
     """
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
-    # Pre-warm akshare cache once before parallel fetch (avoids N concurrent akshare calls)
     if positions_cn:
-        _get_akshare_spot()
+        _prefetch_cn_batch([pos["ticker"] for pos in positions_cn])
 
     # Build task list: (orig_ticker, is_cn)
     tasks_us: list[tuple[str, str]] = []
@@ -737,6 +663,7 @@ def _check_circuit_breaker(
 def _fetch_vix() -> Optional[float]:
     """Fetch current VIX level via yfinance. Returns None on failure."""
     try:
+        import yfinance as yf
         vix = yf.Ticker("^VIX")
         info = vix.fast_info
         price = info.last_price

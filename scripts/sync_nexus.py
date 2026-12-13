@@ -5,7 +5,7 @@
 """sync_nexus.py — Auto-sync portfolio_state.json → nexus-package after trades.
 
 Three-phase pipeline:
-  1. BACKFILL — fetch missing CSI300/SPY benchmark data from yfinance,
+  1. BACKFILL — fetch missing CSI300 (Sina/Tencent) & SPY (yfinance) benchmark data,
      write back to portfolio_state.json (source-of-truth fix, not just patch)
   2. COMPUTE  — full_snapshot() builds the public JSON
   3. VERIFY   — every daily_snapshot must have sse_return_pct + spy_return_pct;
@@ -24,12 +24,11 @@ GIT = "/usr/bin/git"
 
 sys.path.insert(0, str(REPO_DIR / "scripts"))
 from core.compute import full_snapshot
+from portfolio_io import atomic_write_json, portfolio_lock
 
 
 def atomic_write(path: Path, data: dict):
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    tmp.replace(path)
+    atomic_write_json(path, data)
 
 
 def git_push(cwd: str, files: list[str], msg: str) -> bool:
@@ -45,38 +44,38 @@ def git_push(cwd: str, files: list[str], msg: str) -> bool:
 
 # ── Phase 1: Backfill benchmark data into portfolio_state.json ──
 
-def _fetch_csi300_akshare(start_date: str) -> dict:
-    """CSI300 from akshare (A-stock primary source). Returns {date: cumulative_return_%}."""
+def _fetch_csi300_tencent(start_date: str) -> dict:
+    """CSI300 fallback via Tencent web.ifzq.gtimg.cn (GuardedHttpSession) + local cache."""
+    rows_map: dict[str, float] = {}
     try:
-        import akshare as ak
-        start_dt = datetime.strptime(start_date, "%Y-%m-%d")
-        fetch_start = (start_dt - timedelta(days=5)).strftime("%Y%m%d")
-        fetch_end = datetime.now().strftime("%Y%m%d")
-        _fn_em = getattr(ak, "index_zh_hist_em", None) or getattr(ak, "index_zh_a_hist")
-        df = _fn_em(symbol="000300", period="daily",
-                                start_date=fetch_start, end_date=fetch_end)
-        if df is None or df.empty:
-            print("[benchmark] WARN: akshare CSI300 returned empty")
-            return {}
-
-        base_rows = df[df["日期"].astype(str) == start_date]
-        if base_rows.empty:
-            base_rows = df[df["日期"].astype(str) <= start_date].tail(1)
-        if base_rows.empty:
-            print("[benchmark] WARN: no CSI300 base date found")
-            return {}
-
-        base_price = float(base_rows["收盘"].iloc[0])
-        result = {}
-        for _, row in df.iterrows():
-            ds = str(row["日期"])[:10]
-            if ds >= start_date:
-                result[ds] = round((float(row["收盘"]) / base_price - 1) * 100, 2)
-        print(f"[benchmark] ✓ CSI300 from akshare: {len(result)} days")
-        return result
+        from crawler_http_client import GuardedHttpSession
+        fetch_start = (datetime.strptime(start_date, "%Y-%m-%d") - timedelta(days=10)).strftime("%Y-%m-%d")
+        url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh000300,day,{fetch_start},,800,qfq"
+        with GuardedHttpSession(domain="web.ifzq.gtimg.cn", timeout=(6.0, 12.0)) as sess:
+            raw = (sess.get(url, expect_json=True).json().get("data") or {}).get("sh000300", {})
+            days = raw.get("day") or raw.get("qfqday") or []
+            for r in days:
+                if len(r) >= 3:
+                    rows_map[str(r[0])[:10]] = float(r[2])
     except Exception as e:
-        print(f"[benchmark] WARN: akshare CSI300 failed: {e}")
+        print(f"[benchmark] WARN: Tencent CSI300 failed: {e}")
+    if not rows_map:
+        cache_p = REPO_DIR / "data" / "rd049_index_kline_cache.json"
+        if cache_p.exists():
+            try:
+                rows_map = {str(k)[:10]: float(v) for k, v in (json.loads(cache_p.read_text(encoding="utf-8")).get("sh000300") or {}).items()}
+            except Exception:
+                pass
+    if not rows_map:
         return {}
+    dates = sorted(rows_map.keys())
+    base_candidates = [d for d in dates if d <= start_date]
+    if not base_candidates:
+        return {}
+    base_price = rows_map[base_candidates[-1]]
+    result = {d: round((rows_map[d] / base_price - 1) * 100, 2) for d in dates if d >= start_date}
+    print(f"[benchmark] ✓ CSI300 from Tencent/cache: {len(result)} days")
+    return result
 
 
 def _fetch_csi300_sina(start_date: str) -> dict:
@@ -102,32 +101,6 @@ def _fetch_csi300_sina(start_date: str) -> dict:
         return result
     except Exception as e:
         print(f"[benchmark] WARN: 新浪 CSI300 failed: {e}")
-        return {}
-
-
-def _fetch_csi300_yf_fallback(start_date: str) -> dict:
-    """CSI300 fallback via yfinance (only if akshare fails)."""
-    try:
-        import yfinance as yf
-        start_dt = datetime.strptime(start_date, "%Y-%m-%d")
-        fetch_start = (start_dt - timedelta(days=5)).strftime("%Y-%m-%d")
-        csi = yf.Ticker("000300.SS")
-        hist = csi.history(start=fetch_start, end=(datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d"))
-        if hist.empty:
-            return {}
-        base_rows = hist[hist.index.strftime("%Y-%m-%d") <= start_date].tail(1)
-        if base_rows.empty:
-            return {}
-        base_price = float(base_rows["Close"].iloc[0])
-        result = {}
-        for dt, row in hist.iterrows():
-            ds = dt.strftime("%Y-%m-%d")
-            if ds >= start_date:
-                result[ds] = round((float(row["Close"]) / base_price - 1) * 100, 2)
-        print(f"[benchmark] ✓ CSI300 from yfinance fallback: {len(result)} days")
-        return result
-    except Exception as e:
-        print(f"[benchmark] WARN: yfinance CSI300 fallback failed: {e}")
         return {}
 
 
@@ -158,15 +131,11 @@ def _fetch_spy_returns(start_date: str) -> dict:
 
 
 def _fetch_benchmark_returns(start_date: str) -> tuple[dict, dict]:
-    """Fetch benchmark returns: CSI300 from akshare (→yf fallback), SPY from yfinance."""
-    # 多源故障切换: 新浪(盘中稳定,首选) → akshare/EM(push2,盘中常挂) → yfinance(末选)
+    """Fetch benchmark returns: CSI300 from Sina -> Tencent/cache (D12 strict), SPY from yfinance."""
     csi_ret = _fetch_csi300_sina(start_date)
     if not csi_ret:
-        print("[benchmark] 新浪 failed, trying akshare(EM push2)...")
-        csi_ret = _fetch_csi300_akshare(start_date)
-    if not csi_ret:
-        print("[benchmark] akshare failed, trying yfinance fallback...")
-        csi_ret = _fetch_csi300_yf_fallback(start_date)
+        print("[benchmark] 新浪 failed, trying Tencent/local cache fallback...")
+        csi_ret = _fetch_csi300_tencent(start_date)
     spy_ret = _fetch_spy_returns(start_date)
     return csi_ret, spy_ret
 
@@ -241,10 +210,10 @@ def main():
         print(f"[nexus-sync] ERROR: {NEXUS_DIR} not found")
         sys.exit(1)
 
-    ssot = json.loads(SOURCE.read_text(encoding="utf-8"))
-
-    # Phase 1: Backfill missing benchmark data into source
-    source_changed = backfill_benchmarks(ssot)
+    with portfolio_lock():
+        ssot = json.loads(SOURCE.read_text(encoding="utf-8"))
+        # Phase 1: Backfill missing benchmark data into source (locked)
+        source_changed = backfill_benchmarks(ssot)
 
     # Phase 2: Build public snapshot
     output = full_snapshot(ssot)

@@ -84,7 +84,7 @@ RE_DAY_SURF_V41 = re.compile(
 )
 LHB_CAT_EXPLAIN_RE = re.compile(r"(?:10个交易日|30个交易日|严重异常)")
 LHB_CAT_NAMES = {"自然人", "中小投资者", "其他自然人", "机构投资者", "深股通投资者", "机构", "沪股通", "投资者分类"}
-SSL_CTX = ssl._create_unverified_context()
+SSL_CTX = ssl.create_default_context(cafile=__import__('certifi').where())
 _NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=SSL_CTX))
 
 

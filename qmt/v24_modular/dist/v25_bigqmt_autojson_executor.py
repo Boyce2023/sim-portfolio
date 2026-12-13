@@ -258,6 +258,7 @@ def _new_global_state():
         "basket_pending_avail_drop": 0.0,
         "stale_tick_warned": {},
         "last_clock_drift_chk_ts": 0.0,
+        "clock_drift_sec": None,
         "inflight_order": None,
         "in_dispatch": False,
         "pending_fast_dispatch": "",
@@ -1403,9 +1404,9 @@ def _warn_stale_tick_once(stock_code, tk):
 
 
 def _check_clock_drift(tk, trade_date_str):
-    """R5-P1-3+v2.4: 仅在连续竞价盘中时段每60秒核对本地时钟偏差(>5.0秒告警)"""
+    """R5-P1-3+A9: 仅在连续竞价09:30:05至11:30:00与13:00:05至14:56:50每60秒核对有符号时差(|drift|>3.0秒告警)"""
     hhmmss = _hhmmss_int()
-    if not ((93000 <= hhmmss <= 113000) or (130005 <= hhmmss <= 145958)):
+    if not ((93005 <= hhmmss <= 113000) or (130005 <= hhmmss <= 145650)):
         return
     tick_date, tick_ts = _parse_tick_timestamp(tk)
     if tick_ts is None or tick_date != str(trade_date_str or "").strip():
@@ -1418,10 +1419,15 @@ def _check_clock_drift(tk, trade_date_str):
     if last_chk > 0.0 and abs(local_ts - last_chk) < 60.0:
         return
     _G_STATE["last_clock_drift_chk_ts"] = local_ts
-    drift = abs(float(tick_ts) - float(local_ts))
-    if drift > 5.0:
-        _log("[CLOCK DRIFT WARNING] 本地时钟与当日行情时间戳偏差={0:.2f}秒(>5.0秒), 请核查Windows NTP校时防撞09:30/14:57!".format(
-            drift))
+    signed_drift = float(tick_ts) - float(local_ts)
+    _G_STATE["clock_drift_sec"] = _round2(signed_drift)
+    if abs(signed_drift) > 3.0:
+        if signed_drift > 0.0:
+            direction = "本地云服务器时钟偏慢(高危,可能晚触发)"
+        else:
+            direction = "行情时间戳滞后于本地(本地偏快或封板/冷门无新成交)"
+        _log("[CLOCK DRIFT WARNING] clock_drift_sec={0:+.2f}s (>3.0s) | {1} | 请核查Windows NTP校时!".format(
+            signed_drift, direction))
 
 
 def _get_fresh_tick_or_none(ticks, code):

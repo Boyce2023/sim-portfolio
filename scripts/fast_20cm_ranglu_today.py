@@ -740,20 +740,22 @@ def _load_ranglu_context(
             pre_m = float(row_m["close"].iloc[0]) if not row_m.empty else 10.0
             op_px = round(pre_m * (1.0 + float(op_r)), 2)
             zt_px = _calc_zt_px_20(pre_m) if _is_20cm_code(c6_z) else round(pre_m * 1.10, 2)
-            q_map[c6_z] = {"pre": pre_m, "open": op_px, "raw_open": op_px, "opct": float(op_r), "zt": zt_px, "is_yizi": bool(op_px >= zt_px - 0.005), "q_dt": "MOCK_LIVE"}
+            q_map[c6_z] = {"pre": pre_m, "open": op_px, "raw_open": op_px, "opct": float(op_r), "zt": zt_px, "is_yizi": bool(op_px >= zt_px - 0.005), "q_dt": "MOCK_LIVE", "q_hhmm": "0925"}
 
-    # Market 20cm 09:25 yizi count
+    # Market 20cm 09:25 yizi count (E3: strictly require q_hhmm >= 0925)
     mkt20_yz0925 = 0
     for c6_z in df_20[df_20["is_zt"].eq(True)]["c6"].tolist():
         rq = q_map.get(c6_z) or {}
-        if rq.get("is_yizi") or (float(rq.get("opct") or 0.0) >= 0.195):
+        if _is_rq_0925_live(rq, sig_date) and (rq.get("is_yizi") or (float(rq.get("opct") or 0.0) >= 0.195)):
             mkt20_yz0925 += 1
 
-    # 10cm 09:25 yizi & strong open per plate
+    # 10cm 09:25 yizi & strong open per plate (E3: strictly require q_hhmm >= 0925)
     for pn, info in cb_10_by_plate.items():
         yz09, str09 = 0, 0
         for pc in info["peers"]:
             rq = q_map.get(pc) or {}
+            if not _is_rq_0925_live(rq, sig_date):
+                continue
             op_r = float(rq.get("opct") or 0.0)
             if rq.get("is_yizi") or op_r >= 0.095:
                 yz09 += 1
@@ -762,8 +764,9 @@ def _load_ranglu_context(
         info["t0_0925_10cm_yizi_cnt"] = float(yz09)
         info["plate_0925_strong_cnt_ex"] = float(str09)
         ld_q = q_map.get(info["d10_leader_c6"]) or {}
-        info["d10_open_ret"] = float(ld_q.get("opct") or 0.0)
-        info["d10_yizi_open"] = 1.0 if ld_q.get("is_yizi") else 0.0
+        ld_ok = _is_rq_0925_live(ld_q, sig_date)
+        info["d10_open_ret"] = float(ld_q.get("opct") or 0.0) if ld_ok else 0.0
+        info["d10_yizi_open"] = 1.0 if (ld_ok and ld_q.get("is_yizi")) else 0.0
 
     # 4 benchmark indices via s44_rules_engine (covers 60/00/30:399102/68:000688) & sz399107 3d return
     idx_r3 = 0.0
@@ -869,6 +872,20 @@ def _load_l2_c2_att_map(sig_date: str, cand_df: pd.DataFrame) -> dict[str, dict[
         return {}
 
 
+def _is_rq_0925_live(rq: dict | None, sig_dt: str = "") -> bool:
+    if not isinstance(rq, dict) or not rq:
+        return False
+    q_dt = str(rq.get("q_dt") or "")
+    if q_dt in ("MOCK_LIVE", "9999-12-31"):
+        return True
+    if sig_dt and not (q_dt > sig_dt):
+        return False
+    q_hhmm = str(rq.get("q_hhmm") or "")
+    if len(q_hhmm) == 4 and q_hhmm.isdigit():
+        return q_hhmm >= "0925"
+    return True
+
+
 def _extract_quote_fields(c6: str, pre_fallback: float, ctx: dict[str, Any]) -> dict[str, Any]:
     rq = (ctx.get("q_map") or {}).get(c6) or {}
     q_dt = str(rq.get("q_dt") or "")
@@ -876,7 +893,7 @@ def _extract_quote_fields(c6: str, pre_fallback: float, ctx: dict[str, Any]) -> 
     pre_c = round(float(rq.get("pre") or pre_fallback or 0.0), 2)
     open_px = round(float(rq["raw_open"] if "raw_open" in rq else (rq.get("open") or 0.0)), 2)
     zt_px = _calc_zt_px_20(pre_c)
-    has_live = (not ctx.get("premarket")) and open_px > 0.0 and pre_c > 0.0 and ((q_dt == "MOCK_LIVE") or (not sig_dt) or (q_dt > sig_dt))
+    has_live = (not ctx.get("premarket")) and open_px > 0.0 and pre_c > 0.0 and _is_rq_0925_live(rq, sig_dt)
     open_ret = (open_px / pre_c - 1.0) if (has_live and pre_c > 0.0) else 0.0
     is_yizi = bool(rq.get("is_yizi", False)) or (has_live and zt_px > 0.0 and open_px >= zt_px - 0.005)
     return {

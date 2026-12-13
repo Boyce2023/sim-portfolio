@@ -215,7 +215,7 @@ def _fetch_tencent_chunk(ch: list[str]) -> dict[str, dict[str, Any]]:
     return res
 
 
-def fetch_tencent_batch(codes: list[str], max_workers: int = 24, batch_size: int = 80) -> dict[str, dict[str, Any]]:
+def fetch_tencent_batch(codes: list[str], max_workers: int = 4, batch_size: int = 80) -> dict[str, dict[str, Any]]:
     """腾讯实时行情并发批量抓取（ProxyHandler({}) 绕过代理，零 yfinance）."""
     uniq = sorted({str(c).zfill(6) for c in codes if c})
     if not uniq:
@@ -257,7 +257,7 @@ def _fetch_post_close_patch_rows(max_p_date: str, q_dt: str) -> list[dict[str, A
         r.c6: (float(r.adj_close) / float(r.close) if (pd.notna(r.adj_close) and pd.notna(r.close) and float(r.close) > 0) else 1.0)
         for r in last_df.itertuples(index=False)
     }
-    live_q = fetch_tencent_batch(c_list, max_workers=24, batch_size=80)
+    live_q = fetch_tencent_batch(c_list, max_workers=4, batch_size=80)
     q_ts = pd.Timestamp(q_dt)
     patch_rows: list[dict[str, Any]] = []
     for c in c_list:

@@ -132,7 +132,7 @@ def _time_to_sec(tstr: str) -> float | None:
         return None
 
 
-def fetch_tencent_quotes(codes: list[str], batch_size: int = 80, max_workers: int = 16) -> dict[str, dict]:
+def fetch_tencent_quotes(codes: list[str], batch_size: int = 80, max_workers: int = 4) -> dict[str, dict]:
     if not codes:
         return {}
     clist = sorted(set(str(c).zfill(6) for c in codes))
@@ -736,7 +736,7 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
             c_list = last_sub["c6"].tolist()
             tk_map = dict(zip(last_sub["c6"], last_sub["ticker"]))
             osh_map = dict(zip(last_sub["c6"], last_sub["oshare"]))
-            live_q = fetch_tencent_quotes(c_list, batch_size=80, max_workers=24)
+            live_q = fetch_tencent_quotes(c_list, batch_size=80, max_workers=4)
             patch_rows = []
             for c in c_list:
                 q = live_q.get(c)

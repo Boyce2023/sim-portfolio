@@ -3,7 +3,7 @@
 产出: output/astock_daily_brief.json — main每日7:30晨报直读
 机械字段自动生成;"要点"字段保留session手写内容(当日已写则不覆盖)。
 """
-import json, os, sys, datetime, glob
+import json, os, sys, datetime, glob, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(BASE, 'output', 'astock_daily_brief.json')
@@ -75,5 +75,18 @@ out = {
     '持仓数': len(a['positions']),
     '今日催化剂': cats, '持仓异动': pos_moves, '信号': sigs, '要点': notes,
 }
-json.dump(out, open(OUT, 'w'), ensure_ascii=False, indent=1)
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
+_fd, _tmp = tempfile.mkstemp(dir=os.path.dirname(OUT), prefix=".astock_daily_brief.", suffix=".tmp")
+try:
+    with os.fdopen(_fd, "w", encoding="utf-8") as _fh:
+        json.dump(out, _fh, ensure_ascii=False, indent=1)
+        _fh.flush()
+        os.fsync(_fh.fileno())
+    os.replace(_tmp, OUT)
+except Exception:
+    try:
+        os.unlink(_tmp)
+    except OSError:
+        pass
+    raise
 print(f"✓ {OUT} 已更新 催化剂{len(cats)} 异动{len(pos_moves)} 信号{len(sigs)} 要点{len(notes)}")

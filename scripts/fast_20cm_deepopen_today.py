@@ -127,7 +127,7 @@ def _probe_tencent_close_date() -> tuple[str, int]:
         return "", 0
 
 
-def fetch_tencent_quotes(symbols_or_codes: list[str], batch_size: int = 80, max_workers: int = 24) -> dict[str, dict]:
+def fetch_tencent_quotes(symbols_or_codes: list[str], batch_size: int = 80, max_workers: int = 4) -> dict[str, dict]:
     if not symbols_or_codes:
         return {}
     syms = []
@@ -417,7 +417,7 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
             c_list = last_sub["c6"].tolist()
             tk_map = dict(zip(last_sub["c6"], last_sub["ticker"]))
             osh_map = dict(zip(last_sub["c6"], last_sub["oshare"]))
-            lv_map = fetch_tencent_quotes(c_list, batch_size=80, max_workers=24)
+            lv_map = fetch_tencent_quotes(c_list, batch_size=80, max_workers=4)
             patch_rows = []
             for c in c_list:
                 q = lv_map.get(c)

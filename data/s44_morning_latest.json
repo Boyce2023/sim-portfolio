@@ -3,16 +3,23 @@
   "rules_version": "S4.5",
   "mode": "premarket",
   "a4_space30_veto_le_pct": 18.0,
-  "generated_at": "2026-12-11 21:06:38",
+  "generated_at": "2026-12-12 17:55:24",
   "latest_sfc_date": "2026-12-11",
-  "sig_date": "2026-12-10",
-  "buy_date": "2026-12-11",
-  "elapsed_sec": 13.996,
+  "sig_date": "2026-12-11",
+  "buy_date": "2026-12-12",
+  "elapsed_sec": 14.357,
   "health": {
     "green_cnt": 26,
     "amber_cnt": 9,
-    "red_cnt": 0,
-    "red_alerts": [],
+    "red_cnt": 1,
+    "red_alerts": [
+      {
+        "name": "live_sell_plan_guard",
+        "status": "RED",
+        "max_date": "2026-12-14",
+        "note": "实盘在持['000030']缺少2026-12-12有效tomorrow_sell_plan.json(当前plan_date=2026-12-14)，QMT将无卖点保护！"
+      }
+    ],
     "sources": [
       {
         "name": "SFC_PQ",
@@ -50,7 +57,7 @@
         "name": "S44_IDX_CACHE",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/s44_index_klines_cache.json",
-        "max_date": "2026-12-10",
+        "max_date": "2026-12-11",
         "status": "GREEN",
         "note": "4指数齐备(含399102/000688)"
       },
@@ -82,7 +89,7 @@
         "name": "TGB_CARD",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/tgb_mainline_today_card.json",
-        "max_date": "2026-12-10",
+        "max_date": "2026-12-14",
         "status": "GREEN",
         "note": ""
       },
@@ -90,7 +97,7 @@
         "name": "TGB_KOL",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/tgb_kol_today_latest.json",
-        "max_date": "2026-12-11",
+        "max_date": "2026-12-12",
         "status": "GREEN",
         "note": ""
       },
@@ -202,7 +209,7 @@
         "name": "FLASH_DELTA_PQ",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/v3_long_term_strategy/_live_cache/flash_news_delta.parquet",
-        "max_date": "2026-12-11",
+        "max_date": "2026-12-12",
         "status": "GREEN",
         "note": ""
       },
@@ -289,69 +296,56 @@
     "mkt_ice_3d_max": 1,
     "mkt_ice_streak": 0,
     "veto_l4_ice3": false,
-    "mkt_amt_yi": 16671.52,
-    "mkt_amt_t": 1.6672,
+    "mkt_amt_yi": 17140.89,
+    "mkt_amt_t": 1.7141,
     "veto_5ban_amt_ge22t": false,
     "blocked_sw2_ge4": {
-      "酒店餐饮": 4,
-      "非白酒": 4
+      "酒店餐饮": 5
     },
     "blocked_sw2_leaders": {
       "酒店餐饮": [
-        "000721(西安饮食:4B)"
-      ],
-      "非白酒": [
-        "601579(会稽山:4B)"
+        "000721(西安饮食:5B)"
       ]
     },
     "zdjk_active": [
-      {
-        "code6": "301391",
-        "name": "卡莱特",
-        "start_date": "2026-11-30",
-        "end_date": "2026-12-11",
-        "file_date": "2026-12-10"
-      },
       {
         "code6": "002242",
         "name": "九阳股份",
         "start_date": "2026-12-01",
         "end_date": "2026-12-14",
-        "file_date": "2026-12-10"
+        "file_date": "2026-12-11"
       },
       {
         "code6": "002771",
         "name": "真视通",
         "start_date": "2026-12-01",
         "end_date": "2026-12-14",
-        "file_date": "2026-12-10"
+        "file_date": "2026-12-11"
       },
       {
         "code6": "605255",
         "name": "天普股份",
         "start_date": "2026-12-03",
         "end_date": "2026-12-16",
-        "file_date": "2026-12-10"
+        "file_date": "2026-12-11"
       },
       {
         "code6": "603030",
         "name": "全筑股份",
         "start_date": "2026-12-04",
         "end_date": "2026-12-17",
-        "file_date": "2026-12-10"
+        "file_date": "2026-12-11"
       },
       {
         "code6": "688489",
         "name": "三未信安",
         "start_date": "2026-12-07",
         "end_date": "2026-12-18",
-        "file_date": "2026-12-10"
+        "file_date": "2026-12-11"
       }
     ],
     "reg_letter_10d_codes": [
       "002086",
-      "600156",
-      "603030",
       "603083",
       "603501",
       "605090"
@@ -463,7 +457,7 @@
     "rules_version": "S4.5",
     "arch": "ArchC_List1InMain_Plus_ArchA_WideFallback",
     "wide_pool_count": 20,
-    "cache_aligned": false,
+    "cache_aligned": true,
     "cache_dates": {
       "s_1to2": "2026-12-11",
       "s_2to3": "2026-12-11",
@@ -475,7 +469,7 @@
       "tier0": "ok_empty",
       "20cm_ranglu": "ok",
       "fangong": "ok",
-      "v22_5strats": "skipped_cache_date_mismatch({'s_1to2': '2026-12-11', 's_2to3': '2026-12-11', 's_3to4': '2026-12-11', 's_4to5': '2026-12-11', 's_high': '2026-12-11'})"
+      "v22_5strats": "ok"
     },
     "narrow_buys": [],
     "narrow_pending": [],
@@ -483,9 +477,141 @@
     "wide_fallback_k1": []
   },
   "premarket_watchlist": {
-    "total_groups": 3,
-    "total_candidates": 9,
+    "total_groups": 5,
+    "total_candidates": 59,
     "groups": [
+      {
+        "prio": 1.0,
+        "strategy_name": "三进四",
+        "open_band": "+3.0%至+9.2%",
+        "count": 2,
+        "items": [
+          {
+            "code6": "002017",
+            "name": "东信和平",
+            "score": "待竞价",
+            "note": "后量子密码+数字身份安全 触18.51"
+          },
+          {
+            "code6": "603370",
+            "name": "华新精科",
+            "score": "待竞价",
+            "note": "董事长提议回购+人形机器 触32.19"
+          }
+        ]
+      },
+      {
+        "prio": 4.0,
+        "strategy_name": "二进三",
+        "open_band": "竞价入窗且>=90分",
+        "count": 9,
+        "items": [
+          {
+            "code6": "605179",
+            "name": "一鸣食品",
+            "score": 79,
+            "note": "4天3板"
+          },
+          {
+            "code6": "603191",
+            "name": "望变电气",
+            "score": 78,
+            "note": "2天2板"
+          },
+          {
+            "code6": "600712",
+            "name": "南宁百货",
+            "score": 77,
+            "note": "4天3板"
+          },
+          {
+            "code6": "000812",
+            "name": "陕西金叶",
+            "score": 75,
+            "note": "2天2板"
+          },
+          {
+            "code6": "002696",
+            "name": "百洋股份",
+            "score": 75,
+            "note": "4天3板"
+          },
+          {
+            "code6": "600658",
+            "name": "电子城",
+            "score": 68,
+            "note": "2天2板"
+          },
+          {
+            "code6": "000978",
+            "name": "桂林旅游",
+            "score": 67,
+            "note": "2天2板"
+          },
+          {
+            "code6": "603166",
+            "name": "福达股份",
+            "score": 67,
+            "note": "2天2板"
+          }
+        ]
+      },
+      {
+        "prio": 5.0,
+        "strategy_name": "一进二",
+        "open_band": "竞价+3.0%至+7.8%(宽+8.5%)/非周一突破",
+        "count": 40,
+        "items": [
+          {
+            "code6": "600127",
+            "name": "金健米业",
+            "score": 233.1,
+            "note": "农业"
+          },
+          {
+            "code6": "601086",
+            "name": "国芳集团",
+            "score": 230.4,
+            "note": "零售"
+          },
+          {
+            "code6": "600396",
+            "name": "华电辽能",
+            "score": 226.5,
+            "note": "电力"
+          },
+          {
+            "code6": "000409",
+            "name": "云鼎科技",
+            "score": 218.6,
+            "note": "人工智能(DeepS"
+          },
+          {
+            "code6": "002623",
+            "name": "亚玛顿",
+            "score": 204.5,
+            "note": "电力"
+          },
+          {
+            "code6": "000818",
+            "name": "航锦科技",
+            "score": 195.6,
+            "note": "人工智能(DeepS"
+          },
+          {
+            "code6": "603991",
+            "name": "领先股份",
+            "score": 195.5,
+            "note": "芯片"
+          },
+          {
+            "code6": "600467",
+            "name": "好当家",
+            "score": 194.2,
+            "note": "农业"
+          }
+        ]
+      },
       {
         "prio": 13.1,
         "strategy_name": "20cm深水V1.1(两融)",
@@ -493,42 +619,28 @@
         "count": 4,
         "items": [
           {
-            "code6": "688203",
-            "name": "海正生材",
-            "score": 88.3,
-            "note": "两融=True"
-          },
-          {
-            "code6": "688651",
-            "name": "盛邦安全",
-            "score": 77.5,
-            "note": "两融=True"
-          },
-          {
-            "code6": "300859",
-            "name": "西域旅游",
-            "score": 73.7,
+            "code6": "301287",
+            "name": "康力源",
+            "score": 54.4,
             "note": "两融=False"
           },
           {
-            "code6": "688797",
-            "name": "臻宝科技",
-            "score": 66.7,
+            "code6": "688798",
+            "name": "艾为电子",
+            "score": 54.2,
             "note": "两融=True"
-          }
-        ]
-      },
-      {
-        "prio": 13.2,
-        "strategy_name": "20cm真公募",
-        "open_band": "竞价非一字过分",
-        "count": 1,
-        "items": [
+          },
           {
-            "code6": "688203",
-            "name": "海正生材",
-            "score": 65.8,
-            "note": ""
+            "code6": "300313",
+            "name": "天山生物",
+            "score": 48.8,
+            "note": "两融=False"
+          },
+          {
+            "code6": "300766",
+            "name": "每日互动",
+            "score": 48.1,
+            "note": "两融=False"
           }
         ]
       },
@@ -539,45 +651,57 @@
         "count": 4,
         "items": [
           {
-            "code6": "688797",
-            "name": "臻宝科技",
-            "score": 59.4,
+            "code6": "300766",
+            "name": "每日互动",
+            "score": 46.4,
             "note": ""
           },
           {
-            "code6": "688203",
-            "name": "海正生材",
-            "score": 59.4,
+            "code6": "688798",
+            "name": "艾为电子",
+            "score": 44.3,
             "note": ""
           },
           {
-            "code6": "688651",
-            "name": "盛邦安全",
-            "score": 57.1,
+            "code6": "301287",
+            "name": "康力源",
+            "score": 42.9,
             "note": ""
           },
           {
-            "code6": "300859",
-            "name": "西域旅游",
-            "score": 48.2,
+            "code6": "300313",
+            "name": "天山生物",
+            "score": 33.3,
             "note": ""
           }
         ]
       }
     ],
-    "rejected_high_profile": []
+    "rejected_high_profile": [
+      {
+        "sid": "s_3to4",
+        "strategy_name": "三进四",
+        "code6": "000888",
+        "name": "峨眉山A",
+        "reason": "三板一字缩量、四板一字不可买、三板首封未炸板(open_board_count=0，回测要求封后重开>=1次)、..."
+      }
+    ]
   },
   "wide_fallback_k1": [],
   "wide_qmt_preview": null,
   "live_sell_plan_guard": {
-    "status": "GREEN",
-    "trade_date": "2026-12-11",
+    "status": "RED",
+    "trade_date": "2026-12-12",
     "snap_date": "2026-12-11",
-    "plan_date": "",
-    "held_codes": [],
+    "plan_date": "2026-12-14",
+    "held_codes": [
+      "000030"
+    ],
     "covered_codes": [],
-    "missing_codes": [],
-    "note": "实盘空仓，无需卖出计划"
+    "missing_codes": [
+      "000030"
+    ],
+    "note": "实盘在持['000030']缺少2026-12-12有效tomorrow_sell_plan.json(当前plan_date=2026-12-14)，QMT将无卖点保护！"
   },
   "s_abn12_sub_account": {
     "schema": "s44_abn12_v1",
@@ -590,53 +714,10 @@
       -4.5,
       4.0
     ],
-    "sig_date": "2026-12-10",
-    "buy_date": "2026-12-11",
+    "sig_date": "2026-12-11",
+    "buy_date": "2026-12-12",
     "mode": "premarket",
-    "s3_pure_pool": [
-      {
-        "sid": "s_abn12",
-        "code6": "603232",
-        "name": "格尔软件",
-        "sig_date": "2026-12-10",
-        "buy_date": "2026-12-11",
-        "ds_zt": 3,
-        "max_streak_20d": 4,
-        "amt_yi": 15.95,
-        "real_turn_pct": 44.65,
-        "reg_risk_10d": 2,
-        "reg_letter_10d": 0,
-        "space_10d100": 8.59,
-        "space_30d200": 46.59,
-        "min_abn_space": 8.59,
-        "px_93_limit": 24.95,
-        "px_93_driver": "10d93",
-        "px_93_next_if_zt": null,
-        "close_sig": 23.8,
-        "open_range_3pct": [
-          23.09,
-          24.51
-        ],
-        "open_range_35pct": [
-          22.97,
-          24.63
-        ],
-        "open_range_yellow_pct": [
-          22.73,
-          24.75
-        ],
-        "open_ret_pct": null,
-        "open_pass": null,
-        "yellow_guard_ok": false,
-        "yellow_wide_k1": false,
-        "yellow_wide_tag": "",
-        "is_s4_pure": false,
-        "is_s3_pure": true,
-        "tgb_n_kol": 0,
-        "tgb_kols": [],
-        "tgb_tags": []
-      }
-    ],
+    "s3_pure_pool": [],
     "s4_pure_pool": [],
     "s3_triggered": [],
     "s4_triggered": [],
@@ -647,12 +728,12 @@
     "schema": "s_core30_ma5_watch_v1",
     "strategy_id": "s_core30_ma5_watch",
     "status": "WATCH_SUB_ACCOUNT",
-    "sig_date": "2026-12-10",
-    "buy_date": "2026-12-11",
+    "sig_date": "2026-12-11",
+    "buy_date": "2026-12-14",
     "mode": "premarket",
-    "generated_at": "2026-12-11 21:06:38",
-    "t1_adv_pct": 83.53,
-    "t1_adv_src": "mkt_breadth_daily_pit",
+    "generated_at": "2026-12-12 17:55:24",
+    "t1_adv_pct": 54.35,
+    "t1_adv_src": "sfc_fallback",
     "breadth_gate_lt35_pass": false,
     "pool_count": 0,
     "candidates": [],
@@ -671,58 +752,18 @@
     "s3_yellow_wide_k1": []
   },
   "tgb_mainline_summary": {
-    "target_buy_d": "2026-12-10",
-    "news_date": "2026-12-10",
+    "target_buy_d": "2026-12-14",
+    "news_date": "2026-12-11",
     "date_aligned_to_buy": false,
     "top_themes": [
-      "旅游免税与航空机场",
       "大众食品饮料与新消费",
-      "家电家居与纺织服装",
+      "旅游免税与航空机场",
+      "教育与职业培训",
       "白酒与烈酒",
-      "AI芯片与国产算力"
+      "家电家居与纺织服装"
     ],
-    "news_summary": "2026-12-10全市场成交16672亿元，涨跌停68/14家，昨涨停均溢价+2.82%，情绪温度「绿灯强势」。主线前排为旅游免税与航空机场(14涨停/新催化起爆)、大众食品饮料与新消费(14涨停/新催化起爆)、家电家居与纺织服装(13涨停/真螺旋延续)；知识星球去重有效帖252条（纪要研报248条、政策宏观43条、订单催化33条），最近政策重点「[2026-12-07 中共中央政治局] 中共中央政治局召开会议 分析研究2027年经济工作」，全球宏观状态为「regime SIDEWAYS | AI/Token引擎=稳定+10 · 全球流动性引擎=稳定-3」。避坑方面，无明显冷门警报资金反馈偏弱，另有0只个股触发解禁/减持/异动避雷提醒。",
-    "core4_ge2_resonance": [
-      {
-        "c6": "600410",
-        "name": "华胜天成",
-        "n_kol": 2,
-        "kols": [
-          "玫瑰抓龙头",
-          "朱雀路作手"
-        ],
-        "n_plan": 1,
-        "theme": "",
-        "strong_cat": false,
-        "risk_alert": "",
-        "amt_yi": 92.2,
-        "real_turn": 31.4,
-        "prev_ret_pct": -4.23,
-        "gap_pct": null,
-        "tags": []
-      },
-      {
-        "c6": "002268",
-        "name": "电科网安",
-        "n_kol": 2,
-        "kols": [
-          "玫瑰抓龙头",
-          "朱雀路作手"
-        ],
-        "n_plan": 1,
-        "theme": "其他计算机设备",
-        "strong_cat": true,
-        "risk_alert": "",
-        "amt_yi": 40.9,
-        "real_turn": 36.3,
-        "prev_ret_pct": 10.02,
-        "gap_pct": null,
-        "tags": [
-          "昨5连板",
-          "主线强催化:其他计算机设备"
-        ]
-      }
-    ],
+    "news_summary": "2026-12-11全市场成交17141亿元，涨跌停66/15家，昨涨停均溢价+2.19%，情绪温度「红灯偏冷/大跌多」。主线前排为大众食品饮料与新消费(12涨停/真螺旋延续)、旅游免税与航空机场(12涨停/真螺旋延续)、教育与职业培训(1涨停/新催化起爆)；知识星球去重有效帖158条（纪要研报156条、政策宏观26条、涨价催化15条），最近政策重点「[2026-12-10 中央经济工作会议] 中央经济工作会议在北京举行」，全球宏观状态为「regime SIDEWAYS | AI/Token引擎=稳定-11 · 全球流动性引擎=稳定-12」。避坑方面，医疗美容、贵金属、电子化学品Ⅱ资金反馈偏弱，另有0只个股触发解禁/减持/异动避雷提醒。",
+    "core4_ge2_resonance": [],
     "risk_alerts": []
   }
 }

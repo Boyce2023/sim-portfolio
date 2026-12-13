@@ -204,6 +204,138 @@ def build_view(state: dict, market: str) -> dict:
     return _sanitize_json_numbers(view)
 
 
+
+def _fetch_usdcny_rate() -> tuple[float, str]:
+    """Fetch USD/CNY rate via GuardedHttpSession (Yahoo FX JSON); fallback 7.25 without yfinance."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from crawler_http_client import GuardedHttpSession
+        with GuardedHttpSession("query1.finance.yahoo.com", timeout=(3.0, 5.0), max_retries=1, pool_maxsize=1) as sess:
+            for sym, invert in (("CNY=X", False), ("CNYUSD=X", True)):
+                try:
+                    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=5d&interval=1d"
+                    data = sess.get(url, expect_json=True, timeout=(3.0, 5.0)).json()
+                    closes = [x for x in data["chart"]["result"][0]["indicators"]["quote"][0]["close"] if x]
+                    if closes:
+                        val = (1.0 / float(closes[-1])) if invert else float(closes[-1])
+                        if 6.0 <= val <= 8.5:
+                            return round(val, 4), f"yahoo_fx:{sym}"
+                except Exception:
+                    continue
+    except Exception:
+        pass
+    return 7.25, "fallback:performance.CNY_USD_FALLBACK"
+
+
+def _build_unified_risk_panel(state: dict) -> dict:
+    """C8 跨市场统一只读风险聚合视图（18890995 短线/长线共用同一账户资金，绝不重复计入净值）。"""
+    fx, fx_src = _fetch_usdcny_rate()
+    us_acc = (state.get("accounts") or {}).get("us") or {}
+    us_nav_usd = float(us_acc.get("total_assets") or 0.0)
+    us_long_usd = sum(float(p.get("market_value") or 0.0) for p in (us_acc.get("positions") or []))
+    us_short_usd = sum(
+        abs(float(sp.get("shares") or 0.0)) * float(sp.get("current_price") or sp.get("entry_price") or 0.0)
+        for sp in (us_acc.get("short_positions") or [])
+    )
+
+    ssot_p = REPO_ROOT / "data/real_account_18890995_ssot.json"
+    snap_p = REPO_ROOT / "qmt/qmt_bridge/live_account_snapshot.json"
+    qmt = json.loads(ssot_p.read_text(encoding="utf-8")) if ssot_p.exists() else {}
+    ql = qmt.get("qmt_live_sync") or {}
+    if (not ql) and snap_p.exists():
+        try:
+            raw_snap = snap_p.read_text(encoding="utf-8")
+            ql = json.JSONDecoder().raw_decode(raw_snap.lstrip())[0].get("account") or {}
+        except Exception:
+            ql = {}
+    qmt_nav_rmb = float(ql.get("balance") or 0.0)
+    if isinstance(qmt.get("positions_all"), list) and qmt["positions_all"]:
+        qmt_pos = [p for p in qmt["positions_all"] if isinstance(p, dict) and float(p.get("market_value") or 0) > 0]
+    elif isinstance(qmt.get("position"), dict) and float(qmt["position"].get("market_value") or 0) > 0:
+        qmt_pos = [qmt["position"]]
+    else:
+        qmt_pos = []
+    qmt_long_rmb = sum(float(p.get("market_value") or 0.0) for p in qmt_pos)
+
+    v3_p = REPO_ROOT / "backtests_astock/v3_long_term_strategy/v3_live_state.json"
+    v3 = json.loads(v3_p.read_text(encoding="utf-8")) if v3_p.exists() else {}
+    v3_pos = ((v3.get("slot1") or {}).get("position"))
+
+    # v3 共享 18890995 实盘资金池不重复加总; 纸面 a_share 单独披露不混入实盘净值
+    total_nav_rmb = round(us_nav_usd * fx + qmt_nav_rmb, 2)
+    total_net_rmb = round((us_long_usd - us_short_usd) * fx + qmt_long_rmb, 2)
+    net_lev = round(total_net_rmb / total_nav_rmb, 4) if total_nav_rmb > 0 else 0.0
+
+    tmap_path = REPO_ROOT / "config/unified_theme_map.json"
+    tmap = json.loads(tmap_path.read_text(encoding="utf-8")) if tmap_path.exists() else {}
+    all_pos, themes, unclassified = [], {}, []
+
+    for p in (us_acc.get("positions") or []):
+        mv_rmb = float(p.get("market_value") or 0.0) * fx
+        tk = str(p.get("ticker") or "")
+        all_pos.append({
+            "market": "us", "ticker": tk, "name": p.get("name", ""),
+            "value_rmb": round(mv_rmb, 2),
+            "pct_of_total_nav": round(mv_rmb / total_nav_rmb * 100, 2) if total_nav_rmb else 0.0,
+        })
+        th = tmap.get(tk, "UNCLASSIFIED")
+        if th == "UNCLASSIFIED":
+            unclassified.append(tk)
+        b = themes.setdefault(th, {"theme": th, "value_rmb": 0.0, "us_rmb": 0.0, "cn_rmb": 0.0, "tickers": []})
+        b["value_rmb"] += mv_rmb
+        b["us_rmb"] += mv_rmb
+        b["tickers"].append(tk)
+
+    for p in qmt_pos:
+        mv_rmb = float(p.get("market_value") or 0.0)
+        tk = str(p.get("code") or "")
+        all_pos.append({
+            "market": "cn_qmt", "ticker": tk, "name": p.get("name", ""),
+            "value_rmb": round(mv_rmb, 2),
+            "pct_of_total_nav": round(mv_rmb / total_nav_rmb * 100, 2) if total_nav_rmb else 0.0,
+        })
+        th = tmap.get(tk, tmap.get(tk.split(".")[0], "UNCLASSIFIED"))
+        if th == "UNCLASSIFIED":
+            unclassified.append(tk)
+        b = themes.setdefault(th, {"theme": th, "value_rmb": 0.0, "us_rmb": 0.0, "cn_rmb": 0.0, "tickers": []})
+        b["value_rmb"] += mv_rmb
+        b["cn_rmb"] += mv_rmb
+        b["tickers"].append(tk)
+
+    theme_merged = sorted([
+        {
+            **v,
+            "value_rmb": round(v["value_rmb"], 2),
+            "us_rmb": round(v["us_rmb"], 2),
+            "cn_rmb": round(v["cn_rmb"], 2),
+            "pct_of_total_nav": round(v["value_rmb"] / total_nav_rmb * 100, 2) if total_nav_rmb else 0.0,
+        }
+        for v in themes.values()
+    ], key=lambda x: -x["value_rmb"])
+    top5 = sorted(all_pos, key=lambda x: -x["value_rmb"])[:5]
+
+    return {
+        "fx_usdcny": fx,
+        "fx_source": fx_src,
+        "total_nav_rmb": total_nav_rmb,
+        "total_net_exposure_rmb": total_net_rmb,
+        "total_net_leverage": net_lev,
+        "accounts_breakdown": {
+            "us_nav_usd": us_nav_usd,
+            "us_nav_rmb": round(us_nav_usd * fx, 2),
+            "qmt_18890995_nav_rmb": qmt_nav_rmb,
+            "qmt_snapshot_date": ql.get("snapshot_date"),
+            "v3_long_term_version": v3.get("strategy_version"),
+            "v3_long_term_position": v3_pos,
+            "v3_dedup_note": "v3 shares 18890995 balance; not double-counted in total_nav_rmb",
+            "sim_a_share_paper_nav_rmb": float(((state.get("accounts") or {}).get("a_share") or {}).get("total_assets") or 0.0),
+        },
+        "theme_exposure_merged": theme_merged,
+        "unclassified_tickers": unclassified,
+        "top5_positions": top5,
+    }
+
+
 def build_all_view(state: dict) -> dict:
     """Build a slim, NaN-free view for both markets."""
     cutoff = _cutoff_7d()
@@ -228,6 +360,7 @@ def build_all_view(state: dict) -> dict:
             _trim_trade(t) for t in state.get("trade_log", [])
             if t.get("date", "") >= cutoff
         ][-TRADE_LOG_MAX * 2:],
+        "unified_risk_panel": _build_unified_risk_panel(state),
     }
 
     return _sanitize_json_numbers(view)
@@ -268,7 +401,9 @@ def main() -> None:
 
     suffix = args.market
     output_path = REPO_ROOT / f"session_view_{suffix}.json"
-    output_path.write_text(output_json, encoding="utf-8")
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from portfolio_io import atomic_write_json
+    atomic_write_json(output_path, view, allow_nan=False)
 
     size_kb = len(output_json.encode("utf-8")) / 1024
     print(output_json)

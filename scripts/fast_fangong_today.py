@@ -112,7 +112,7 @@ def _fetch_idx_live_snap() -> dict[str, tuple[str, int, float]]:
     return out
 
 
-def fetch_tencent_quotes(codes: list[str], batch_size: int = 80, max_workers: int = 12) -> dict[str, dict[str, Any]]:
+def fetch_tencent_quotes(codes: list[str], batch_size: int = 80, max_workers: int = 4) -> dict[str, dict[str, Any]]:
     if not codes:
         return {}
     syms = sorted({("sh" if str(c).zfill(6).startswith(("5", "6", "9")) else "sz") + str(c).zfill(6) for c in codes})
@@ -764,7 +764,7 @@ def evaluate_fangong_today(
 
     # 1. Fetch index klines + minimal 4-col tape window concurrently (~0.3s)
     idx_lim = 180 if not asof else max(180, min(1800, int((datetime.date.today() - anchor_d).days * 0.75) + 220))
-    with ThreadPoolExecutor(max_workers=5) as ex:
+    with ThreadPoolExecutor(max_workers=4) as ex:
         f_idx = {secid: ex.submit(_fetch_idx_kline, secid, idx_lim) for secid, _, _ in INDEX_SPECS}
         f_snap = ex.submit(_fetch_idx_live_snap)
         f_ad = ex.submit(_load_market_window, start_d, anchor_d, ["date", "ticker", "adj_close", "volume"])

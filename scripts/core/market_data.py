@@ -4,11 +4,10 @@ Unified price fetching with file-backed cache.
 All scripts should use this instead of calling yfinance directly.
 
 Cache file format:
-    {"prices": {"NVDA": 135.5, "002028.SZ": 67.8, ...}, "updated_at": "2026-05-27T10:00:00+08:00"}
+    {"prices": {"NVDA": 135.5, "002028": 67.8, ...}, "updated_at": "2026-05-27T10:00:00+08:00"}
 
-A-share tickers are stored in the cache with their yfinance suffix (.SZ/.SS) but
-returned to callers in the same form they were requested (bare 6-digit codes or
-suffixed, whichever was passed in).
+A-share tickers are routed strictly to astock_data_layer (D12 strict) and cached by bare 6-digit code;
+US tickers use lazy yfinance.
 """
 
 from __future__ import annotations
@@ -23,7 +22,6 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Optional
 
-import yfinance as yf
 
 logger = logging.getLogger(__name__)
 
@@ -46,32 +44,22 @@ _YF_TICKER_MAP: dict[str, str] = {
 
 # ─── Ticker helpers ───────────────────────────────────────────────────────────
 
-def cn_to_yf(ticker: str) -> str:
-    """Convert A-share ticker for yfinance: 002028 -> 002028.SZ, 600000 -> 600000.SS"""
-    t = ticker.strip()
-    if "." in t:
-        return t  # already suffixed
-    if t.startswith("6"):
-        return t + ".SS"
-    return t + ".SZ"  # 0xxxxx / 3xxxxx → Shenzhen
-
-
 def yf_to_cn(ticker: str) -> str:
-    """Reverse: 002028.SZ -> 002028, 600000.SS -> 600000"""
-    return ticker.split(".")[0] if "." in ticker else ticker
+    """Normalize suffixed A-share ticker to bare 6-digit code."""
+    return ticker.strip().split(".")[0] if "." in ticker else ticker.strip()
 
 
 def _is_cn_ticker(ticker: str) -> bool:
-    """Return True if ticker looks like a bare 6-digit A-share code."""
+    """Return True if ticker looks like a 6-digit A-share code."""
     bare = yf_to_cn(ticker)
     return bare.isdigit() and len(bare) == 6
 
 
-def _to_yf_symbol(ticker: str) -> str:
-    """Map any ticker to the symbol yfinance expects."""
+def _cache_key(ticker: str) -> str:
+    """Cache key: bare 6-digit code for A-shares, mapped uppercase symbol for US."""
     if _is_cn_ticker(ticker):
-        return cn_to_yf(ticker)
-    upper = ticker.upper()
+        return yf_to_cn(ticker)
+    upper = ticker.strip().upper()
     return _YF_TICKER_MAP.get(upper, upper)
 
 
@@ -119,11 +107,30 @@ def _write_cache(prices: dict[str, float]) -> None:
 
 # ─── yfinance fetch ───────────────────────────────────────────────────────────
 
+def _fetch_cn_batch(cn_codes: list[str]) -> dict[str, float]:
+    """Fetch A-share prices via astock_data_layer (D12 strict)."""
+    if not cn_codes:
+        return {}
+    import sys
+    scripts_dir = str(Path(__file__).resolve().parent.parent)
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    import astock_data_layer
+    raw = astock_data_layer.get_batch_prices(cn_codes)
+    out: dict[str, float] = {}
+    for c in cn_codes:
+        info = (raw or {}).get(c) or {}
+        p = info.get("price")
+        if p is not None and float(p) > 0:
+            out[c] = round(float(p), 4)
+    return out
+
+
 def _fetch_yf_price(yf_symbol: str) -> Optional[float]:
-    """
-    Fetch a single price from yfinance with retry + history fallback.
-    Returns float price on success, None on failure (logged as warning).
-    """
+    """Fetch a single US/non-CN price via lazy yfinance with retry + history fallback."""
+    if _is_cn_ticker(yf_symbol):
+        raise ValueError(f"D12 VIOLATION: A-share {yf_symbol} forbidden in yfinance")
+    import yfinance as yf
     last_error = ""
     for attempt in range(_RETRY_ATTEMPTS):
         try:
@@ -154,17 +161,17 @@ def _fetch_yf_price(yf_symbol: str) -> Optional[float]:
     return None
 
 
-def _batch_fetch(yf_symbols: list[str]) -> dict[str, float]:
-    """
-    Fetch prices for a list of yfinance symbols.
-    Returns {yf_symbol: price}; missing/failed tickers are omitted.
-    """
+def _batch_fetch(symbols: list[str]) -> dict[str, float]:
+    """Route A-share symbols to astock_data_layer and US symbols to yfinance."""
+    cn_syms = [s for s in symbols if _is_cn_ticker(s)]
+    us_syms = [s for s in symbols if not _is_cn_ticker(s)]
     results: dict[str, float] = {}
-    for sym in yf_symbols:
+    if cn_syms:
+        results.update(_fetch_cn_batch(cn_syms))
+    for sym in us_syms:
         price = _fetch_yf_price(sym)
         if price is not None:
             results[sym] = price
-        # else: already logged inside _fetch_yf_price
     return results
 
 
@@ -174,8 +181,7 @@ def get_prices(tickers: list[str], max_age: int = DEFAULT_MAX_AGE) -> dict[str, 
     """Batch fetch prices with file-backed cache.
 
     Args:
-        tickers: list of tickers — bare A-share codes ("002028"), suffixed ("002028.SZ"),
-                 or US symbols ("NVDA", "SPUT").
+        tickers: list of tickers — bare 6-digit A-share codes ("002028") or US symbols ("NVDA", "SPUT").
         max_age: cache TTL in seconds. Set to 0 to force a fresh fetch for all tickers.
 
     Returns:
@@ -192,8 +198,8 @@ def get_prices(tickers: list[str], max_age: int = DEFAULT_MAX_AGE) -> dict[str, 
     if not tickers:
         return {}
 
-    # Map each original ticker → yfinance symbol
-    orig_to_yf = {t: _to_yf_symbol(t) for t in tickers}
+    # Map each original ticker → normalized cache key
+    orig_to_key = {t: _cache_key(t) for t in tickers}
 
     # Read existing cache
     cached_prices, updated_at = _read_cache()
@@ -202,25 +208,25 @@ def get_prices(tickers: list[str], max_age: int = DEFAULT_MAX_AGE) -> dict[str, 
     cache_age = (now - updated_at).total_seconds() if updated_at else float("inf")
     cache_fresh = max_age > 0 and cache_age < max_age
 
-    # Decide which yf symbols need a fresh fetch
+    # Decide which symbols need a fresh fetch
     if cache_fresh:
-        stale_yf = [yf_sym for yf_sym in orig_to_yf.values() if yf_sym not in cached_prices]
+        stale_keys = list(dict.fromkeys(k for k in orig_to_key.values() if k not in cached_prices))
     else:
-        stale_yf = list(orig_to_yf.values())
+        stale_keys = list(dict.fromkeys(orig_to_key.values()))
 
     # Fetch missing / stale prices
-    if stale_yf:
-        fresh = _batch_fetch(stale_yf)
+    if stale_keys:
+        fresh = _batch_fetch(stale_keys)
         cached_prices.update(fresh)
         _write_cache(cached_prices)
 
     # Build result keyed by original ticker form
     result: dict[str, float] = {}
-    for orig, yf_sym in orig_to_yf.items():
-        if yf_sym in cached_prices:
-            result[orig] = cached_prices[yf_sym]
+    for orig, key in orig_to_key.items():
+        if key in cached_prices:
+            result[orig] = cached_prices[key]
         else:
-            logger.warning("No price available for %s (yf: %s)", orig, yf_sym)
+            logger.warning("No price available for %s (key: %s)", orig, key)
 
     return result
 

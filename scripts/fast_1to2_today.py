@@ -321,7 +321,7 @@ def _patch_today_daily_if_needed(df: pd.DataFrame) -> tuple[pd.DataFrame, bool]:
     batches = [q_codes[i:i + batch_size] for i in range(0, len(q_codes), batch_size)]
 
     live_map = {}
-    with ThreadPoolExecutor(max_workers=8) as ex:
+    with ThreadPoolExecutor(max_workers=4) as ex:
         futs = [ex.submit(_fetch_tencent_batch, b) for b in batches]
         for f in as_completed(futs):
             try:
@@ -739,7 +739,7 @@ def _build_fb20_cln_pool(latest_dt: str, next_dt: str, patched_today: bool, ths_
         q_codes20 = [("sh" + c if c.startswith("6") else "sz" + c) for c in last_20["c6"].tolist()]
         batches20 = [q_codes20[i:i + 80] for i in range(0, len(q_codes20), 80)]
         lv20 = {}
-        with ThreadPoolExecutor(max_workers=8) as ex20:
+        with ThreadPoolExecutor(max_workers=4) as ex20:
             for f in as_completed([ex20.submit(_fetch_tencent_batch, b) for b in batches20]):
                 try:
                     lv20.update(f.result())

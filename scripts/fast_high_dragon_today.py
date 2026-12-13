@@ -389,7 +389,7 @@ def build_premarket_cache() -> dict:
         batch_size = 80
         batches = [q_codes[i:i + batch_size] for i in range(0, len(q_codes), batch_size)]
         live_quotes = {}
-        with ThreadPoolExecutor(max_workers=8) as ex:
+        with ThreadPoolExecutor(max_workers=4) as ex:
             futs = [ex.submit(fetch_tencent_batch, b) for b in batches]
             for f in as_completed(futs):
                 live_quotes.update(f.result())
