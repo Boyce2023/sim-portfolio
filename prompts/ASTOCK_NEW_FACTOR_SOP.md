@@ -1,37 +1,32 @@
 <!--
 Status: ACTIVE
 Owner: astock
-Trigger: 测试新因子并评估是否纳入现役S4.4打分表或过滤规则时
+Trigger: 测试新因子并评估是否纳入现役S5.0打分表或过滤规则时
 CodeGate: sim-portfolio/factor_lab/run_factor_audit.py
 Last-Verified: 2026-12-14
 -->
 
-# A 股短线新因子回测与打分表纳入标准化手册（`V1.0` · `S4.4` 正式版）
+# A 股短线新因子回测与打分表纳入标准化手册（`V1.1` · `S5.0` 正式版）
 
-> **核心用途**：本手册专门规范「把一个新因子塞进现役 `S4.4`（`V25.0` 内核）策略打分表或过滤规则」的完整回测、防伪与准入流程。与 [ASTOCK_SHORT_TERM_STRATEGY_DEV_PLAYBOOK.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/prompts/ASTOCK_SHORT_TERM_STRATEGY_DEV_PLAYBOOK.md)（从零开发全新独立策略）形成互补，共用底层 `PIT（点时点）` 数据、D15 绩效标准与防过拟合纪律，但聚焦单因子增量注入、双向阶梯测试、边际单解剖与全仓槽位冲突审计。配套一键执行工具位于 `sim-portfolio/factor_lab/`。
+> **核心用途**：本手册专门规范「把一个新因子塞进现役 `S5.0`（`V25.0` 内核，主仓 10 席 = Tier 0 独立五板 + 9 纯单仓，外加独立小副仓）策略打分表或过滤规则」的完整回测、防伪与准入流程。与 [ASTOCK_SHORT_TERM_STRATEGY_DEV_PLAYBOOK.md](file:///Users/huaichuaibeimeng/claude-projects/sim-portfolio/prompts/ASTOCK_SHORT_TERM_STRATEGY_DEV_PLAYBOOK.md)（从零开发全新独立策略）形成互补，共用底层 `PIT（点时点）` 数据、D15 绩效标准与防过拟合纪律，但聚焦单因子增量注入、双向阶梯测试、边际单解剖与全仓槽位冲突审计。配套一键执行工具位于 `sim-portfolio/factor_lab/`。
 
-## 第 0 章：适用范围、权限边界与现役靶点清单
+## 第 0 章：适用范围与现役靶点
 
-1. **什么时候走本手册**：凡是提出新价量形态、资金流、筹码结构、竞价强度、题材热度、情绪过滤或参数改写想法，准备测试能否以「加分项、扣分项、一票否决、阈值替换」形式纳入现有 `S4.4` 策略时，一律走本手册 `Gate 0` 至 `Gate 6` 七道硬关。
-2. **什么时候不走本手册**：如果要从零建立一条独立的新子策略（例如独立反包策略、新周期卫星），走 `ASTOCK_SHORT_TERM_STRATEGY_DEV_PLAYBOOK.md`；如果要测美股或长线基本面因子，严格隔离不进本手册。
-3. **修改权与两席协同边界**：`astock` 与 `astock2` 共用本手册与 `factor_lab/FACTOR_REGISTRY.jsonl` 登记账本，避免重复测同一条死路；现役生产脚本（`scripts/fast_*_today.py`）与总纲 `strategy_astock.md` 的最终上线修改权唯一归属 `astock`，且必须由 Buwen 拍板后才能切换实盘。
-4. **现役 `S4.4` 全部 `11` 条主仓 + `1` 条副仓测试靶点**：
-   - `10cm` 打分卡四梯队（接入 `Wave 2A` 精确引擎）：`s_1to2`（一进二 `V20`，阈值 `304.8`）、`s_2to3`（二进三 `V23.2+C2`，阈值 `90`）、`s_3to4`（三进四 `V23.2`，阈值 `90` / S档 `102`）、`s_4to5`（四进五 `RD048`，阈值 `114`）。
-   - `20cm` 让路三独立腿（接入 `Wave 2B` 精确引擎，硬顺位 `L4 > L2 > L1`，统一分阈值 `70.0`）：`s_20cm_l4_v11`（深水 `V1.1`）、`s_20cm_l2_inst`（早盘真公募 + `C2`）、`s_20cm_l1_lowopen`（早盘低开）。
-   - 独立规则与暂态策略（接入 `Wave 5B` 全仓池）：`s_high`（高标首阴 `V5.1`，阈值 `88` / S档 `96`）、`s_fangong`（冰点反攻 `Top 3` 篮子）、`s_5ban`（零梯队独立五板，暂态开关）、`s_duli_20cm`（零梯队独立 `20cm`，暂态开关）、`s_abn12`（控异动近 `12%` 副仓反包）。
+1. **适用边界**：凡测试新因子能否以「加分、扣分、否决、阈值替换」纳入现役打分表或过滤规则，一律走本手册 `Gate 0` 至 `Gate 6`；从零开发独立子策略走 `sim-portfolio/prompts/ASTOCK_SHORT_TERM_STRATEGY_DEV_PLAYBOOK.md`。
+2. **权限边界**：`astock` 与 `astock2` 共用 `sim-portfolio/factor_lab/FACTOR_REGISTRY.jsonl` 防重复试错；现役脚本与 `sim-portfolio/strategy_astock.md` 修改权唯一归属 `astock`，上线须 Buwen 拍板。
+3. **现役靶点清单**（唯一机器总账见 `sim-portfolio/data/astock_strategy_catalog.json`）：
+   - `10cm` 四梯队（`Wave 2A`）：`s_1to2`（`304.8`）、`s_2to3`（`90`）、`s_3to4`（`90`/`S102`）、`s_4to5`（`114`）。
+   - `20cm` 让路三腿（`Wave 2B`，硬顺位 `L4 > L2 > L1`，统一 `70.0`）：`s_20cm_l4_v11`、`s_20cm_l2_inst`、`s_20cm_l1_lowopen`。
+   - 独立与暂态策略（`Wave 5B`）：`s_high`（`88`/`S96`）、`s_fangong`、`s_5ban`（Tier 0）、`s_duli_20cm`、`s_abn12`、`s_duli_4b`。
 
 ## 第 1 章：立项预登记、因子分类与时间窗冻结纪律
 
-### 1.1 开跑前必填四问（写入 `factor_meta`，缺一不开工）
+### 1.1 开跑前必填四问（写入 `factor_meta`）
 
-1. **交易逻辑一句话**：说清楚这个因子抓的是哪拨人的行为（谁被迫割肉、谁主动承接、为什么这个优势在次日或持仓期不会立刻消失）。讲不出人话逻辑的纯数据挖掘特征直接否决。
-2. **预期方向与适用板位**：写明开跑前预期是正向加分还是反向扣分，预期生效在哪几条策略（例如只针对首板还是针对高标）。开跑后允许测双向，但预期方向与实测方向彻底相反时必须按严格反例重新核验，禁止事后编故事圆场。
-3. **时间戳可用性声明**：明确写清该因子在实盘几点几分能拿到真实数据，对照下方四类时间桶：
-   - **A 类（盘前固定因子，`T-1` 收盘可算）**：截至买入日前一交易日 `15:00` 价格、成交、连板、换手、复权指标；`T-1` 盘后龙虎榜与 `18:30` 前落定的题材归属；发布时间严格早于买入日 `09:25:00` 的巨潮公告与监管函。
-   - **B 类（`09:25` 集合竞价因子，`T0 09:25:00` 可算）**：开盘涨跌幅、竞价相对全市场排序、板块开盘联动与 `20cm` 跨板低开家数。盘前不可用，回测中严禁掺入任何 `09:30` 后盘中高低点。
-   - **C 类（盘中条件单因子，`09:30` 至 `11:30` 触发）**：仅限已配备完整 `5m` 历史数据（`data/all_strategies_5m_complete_pit.parquet`）的策略使用，严禁拿日线最高最低价伪造盘中实时信号。
-   - **D 类（持仓期卖点因子，`T+1` 起生效）**：专门测试对出场树的改动，不得混入买点打分表同时调参，防止买卖点互相掩盖过拟合。
-4. **现役重复度与历史踩坑自查**：开工前先查 `factor_lab/FACTOR_REGISTRY.jsonl` 与现役打分表是否已有同源因子（例如 `s_1to2` 已有 `sc_d0` 首板前一日涨跌分与 `sc_amt` 成交额分，`s_20cm_l2_inst` 已有 `C2` 筹码与公募分），并运行 `/opt/homebrew/bin/python3.13 infra/google_ai/semantic_vault.py search "<新因子关键词或坑点>" --top 5` 检索历史 `PIT` 与回测教训；若涉及超长交易所规则或监管公告 PDF 核对，可用 `infra/google_ai/gemini_web_tools.py file-qa --files <pdf> --question ...` 提炼条款（仅限工程查证，严禁引入打分）。写明新因子和旧因子的区别在哪里。
+1. **交易逻辑一句话**：讲清抓的是哪拨人行为（谁被迫卖、谁主动接、为何次日留得出溢价）；讲不出逻辑的纯数据挖掘直接否决。
+2. **预期方向与板位**：写明加分或扣分及目标策略；方向与预期彻底相反时须按反例重核，禁事后编故事。
+3. **时间桶声明**：**A 类**（`T-1` 收盘及买日 `09:25:00` 前公告/龙虎榜/题材）；**B 类**（`T0 09:25:00` 竞价，禁掺盘中高低点）；**C 类**（盘中条件单，仅限 `sim-portfolio/data/all_strategies_5m_complete_pit.parquet` 完整覆盖策略，禁拿日线伪造）；**D 类**（`T+1` 起卖点因子，不得与买点打分同调）。
+4. **重复度自查**：开工前必查 `sim-portfolio/factor_lab/FACTOR_REGISTRY.jsonl` 与现役打分表是否同源，并运行 `infra/google_ai/semantic_vault.py search "<关键词>" --top 5` 检索历史 `PIT` 坑点。
 
 ### 1.2 三段锁仓时间窗（永久现代注册制 `2021` 年起）
 
@@ -42,7 +37,7 @@ Last-Verified: 2026-12-14
 | **硬盲测段（`2026 OOS（样本外）`）** | `2026-01-01` 至最新收盘日 | 独立样本外真考场（含轮动、震荡与缩量退潮） | **一次性盲检裁判**，检验是否过拟合 | **严禁对着 `2026` 微调阈值、权重或删改个案** |
 | **实盘前瞻窗** | `2026-12-10` 起真实未来 | 上线后的真实实盘 | 每 `20` 至 `30` 笔滚动盯胜率、去最大 `1` 笔均益、滑点与相对原始池超额 | 严禁用 `5` 年复利倍数当实盘预期锚点 |
 
-> **关于 `2026 OOS（样本外）` 何时释放的硬规矩**：在日常新因子回测与 `S4.x` 迭代期间，`2026` 年始终保持盲测 `OOS（样本外）` 地位不动；只有未来实盘攒够真实未来样本并正式启动 `S5` 大版本重构时，才允许在 Buwen 明确授权下将 `2026` 并入开发段并切出新的未来盲测期。
+> **关于 `2026 OOS（样本外）` 何时释放的硬规矩**：在日常新因子回测与 `S5.x` 迭代期间，`2026` 年始终保持盲测 `OOS（样本外）` 地位不动；只有未来实盘攒够真实未来样本并正式启动下一大版本重构时，才允许在 Buwen 明确授权下将 `2026` 并入开发段并切出新的未来盲测期。
 
 ## 第 2 章：底数真源、列名字典与十条物理防伪铁律
 
@@ -56,7 +51,7 @@ Last-Verified: 2026-12-14
 | **`5` 分钟完整微观库** | `sim-portfolio/data/all_strategies_5m_complete_pit.parquet` | 唯一合法 `5m` 库（已淘汰止于 `2023-08` 的旧 `firstboard_5m_5y_pit.db`） |
 | **现役 `10cm` 打分表引擎** | `sim-portfolio/backtests_astock/rd_s44_marathon_20261209/wave2a_10cm_ladder_ablation/` | 含 `_cache/w2a_{1to2,2to3,3to4,4to5}_data.pkl` 与 `step1_lo_factor_ablation.py` 精确评估函数 |
 | **现役 `20cm` 打分表引擎** | `sim-portfolio/backtests_astock/rd_s44_marathon_20261209/wave2b_20cm_ablation_merge/` | 含 `_cache_w2b.pkl`（`l4`/`l2`/`l1`/`d80_9`）与 `step2_wave1_4clues_audit.py` 精确评估函数（`L2` 必叠 `C2` 规则 `fund_same_chg < 8.0` 及让位扣分） |
-| **全仓 `S4.4` 前视镜引擎** | `sim-portfolio/backtests_astock/rd_s44_marathon_20261209/wave5b_forward_mirror_audit/` | 含 `_fm_daybyday_engine.py`、`run_wave5b_audit.py` 与去级联运气函数 `_strip_luck_forward` |
+| **全仓 `S5.0` 前视镜引擎** | `sim-portfolio/backtests_astock/rd_s44_marathon_20261209/wave5b_forward_mirror_audit/` | 沿用 `rd_s44_marathon_20261209` 骨架，含 `_fm_daybyday_engine.py`、`run_wave5b_audit.py` 与去级联运气函数 `_strip_luck_forward`（适配 `S5.0` 10 主仓席位口径） |
 
 ### 十条物理防伪铁律（触发任一条，整份回测直接作废）
 
@@ -123,16 +118,16 @@ Last-Verified: 2026-12-14
   2. **自由度预算纪律**：现役主力打分表已处于高自由度边界，每新增 `1` 个常驻打分项，优先核查能否顺手删去 `1` 个经留一 `ablation（消融）` 零贡献或负贡献的老因子，严禁只增不减造成规则膨胀。
   3. **暂态策略隔离**：`独立五板`、`独立20cm` 等暂态开关策略，严禁拿 `5` 年全周期去否决或硬塞常驻重参数，只在适用期核验核心物理约束。
 
-### `Gate 5`：全仓 `S4.4` 11 策略前视镜 + 去运气剥离门
+### `Gate 5`：全仓 `S5.0` 10 主仓席位前视镜 + 去运气剥离门
 
 > **核心真相**：单策略跑赢不等于全仓赚钱！在 `T+1` 纯单仓里，一条高顺位策略多买一笔 `+2%` 的边际票，第二天早上 `09:25` 锁死资金就可能挤掉后面一条 `+45%` 的主线总龙；反之，一次毫无道理的扣分也可能纯靠运气错开一笔亏钱单、刚好腾出仓位撞上一只翻倍大牛股。
 
-- **执行动作**：把通过 `Gate 0` 至 `Gate 4` 的候选改动装进 `sim-portfolio/backtests_astock/rd_s44_marathon_20261209/wave5b_forward_mirror_audit/_fm_daybyday_engine.py`，逐日零前视重跑全仓双模型：
-  - **`M2_Hist9S`（`2021-11-16` 至 `2024-12-31` 全历史 9 策略合体）**；
-  - **`M3_Live2Y`（`2025-02-13` 至最新收盘日 `S4.4` 全 11 策略含双核合体）**；
+- **执行动作**：把通过 `Gate 0` 至 `Gate 4` 的候选改动装进 `sim-portfolio/backtests_astock/rd_s44_marathon_20261209/wave5b_forward_mirror_audit/_fm_daybyday_engine.py`（对齐 `sim-portfolio/data/astock_strategy_catalog.json` 的 `S5.0` 四层架构），逐日零前视重跑全仓双模型：
+  - **`M2_Hist9S`（`2021-11-16` 至 `2024-12-31` 全历史 9 常驻策略合体）**；
+  - **`M3_Live2Y`（`2025-02-13` 至最新收盘日 `S5.0` 全 10 主仓席位含 Tier 0 `s_5ban` 合体，`s_duli_20cm` 独立副仓不抢主仓）**；
   - 强制调用 `_strip_luck_forward` 做 **去级联运气剥离**：把「因为换票时间差偶然撞上的非直接改动交易」全部按基线还原，只核算新因子直接新增或直接剔除的那几笔交易带来的真实净贡献。
 - **硬性通过标准（四项全达标）**：
-  1. `M2_Hist9S` 与 `M3_Live2Y` 扣 `80bps` 净值双期均高于现役 `S4.4` 基线（或一平一升，严禁任何一期明显倒退）；
+  1. `M2_Hist9S` 与 `M3_Live2Y` 扣 `80bps` 净值双期均高于现役 `S5.0` 基线（或一平一升，严禁任何一期明显倒退）；
   2. **去级联运气后的净值（`stripCasc_80x`）仍严格高于现役基线**；
   3. `M2` 与 `M3` 最大回撤均不得在无显著收益补偿下恶化超 `1.0pp`；
   4. 给出完整的 D15 四必核指标（含 `2026 OOS（样本外）` 单年净值与同期沪深300净超额）。
@@ -141,50 +136,12 @@ Last-Verified: 2026-12-14
 
 1. **未过关因子（`FAIL` / `WATCH`）**：**严禁修改任何生产脚本与 `strategy_astock.md`**；必须调用 `factor_lab/factor_test_kit.py::register_factor()` 写入 `factor_lab/FACTOR_REGISTRY.jsonl` 与 `FACTOR_REGISTRY.md`，写清假设、各关实数、死因与脚本路径，防止两席未来重复回测。
 2. **过关因子（`PASS`）上线前四步**：
-   - 先由 Buwen 明确拍板批准升级（例如从 `S4.4` 升 `S4.5`）；
+   - 先由 Buwen 明确拍板批准升级（例如从 `S5.0` 升 `S5.1`）；
    - 修改对应 `scripts/fast_*_today.py`，并用最近 `10` 个交易日做「回测打分 vs 线上脚本打分」逐票逐分对账，要求最大误差 `== 0.0`；
    - 更新 `sim-portfolio/strategy_astock.md`（守 `wc -c < 20000` 红线）与 `sim-portfolio/prompts/data-interfaces.md`；
    - 写入 `FACTOR_REGISTRY.jsonl` 并通知 `astock2` 同步最新口径。
 
-## 第 4 章：八大高频造假与过拟合陷阱案例库（全源自本系统真实回测）
+## 第 4 章：案例库与 `factor_lab` 工程入口
 
-每次跑新因子前对照自查，命中任意一条立刻停手修正：
-
-| 陷阱编号 | 陷阱名称 | 真实案例与实数教训 | 本手册拦截关卡 |
-|---|---|---|---|
-| **T1** | **已过线切片错觉** | `20cm L1` 在已过线的 `51` 笔交割单里切片，首板前一天盘中破 `-7%` 的 `13` 笔胜率 `76.9%`、笔均 `+8.06%`、零大面；但真正加分塞进打分表后，`2026 OOS（样本外）` 从 `1.97x` 单调摔到 `1.04x`，因为加分把大量 `60` 至 `69` 分的亏钱边缘票硬拉过了 `70` 线 | `Gate 2`（强制原打分表真注入 + `add_n` 解剖） |
-| **T2** | **单边或双向伪高原** | `20cm L2` 把盘中破 `-7%` 当反指时，`-10` 分（`2.69x`）与否决（`2.76x`）三期全涨，但轻扣 `-5` 分在 `2026 OOS（样本外）` 暴跌到 `4.68x`，甚至反向加 `+5` 分也靠 `1` 笔换票运气涨到 `2.75x` | `Gate 3`（双向对称 + 折返否决） |
-| **T3** | **反指误杀稳赚低爆发单** | `s_1to2` 里首板前一天收破 `-7%` 的票笔均 `+3.39%` 低于无洗盘 `+4.98%`，直觉想当反指扣分；实装后 `-15`/`-25`/`-40`/否决令 `21` 至 `24`、`2025`、`2026 OOS（样本外）` 三期全跌（五年 `252.90x` 摔到 `151.76x`），因为 `+3.39%` 且零大面的单子远好过空仓或次优替补 | `Gate 2`（`drop_n` 真实收益审查） |
-| **T4** | **救市日扎堆幻觉** | 全市场低位无板首板前一天长下影深洗（`711` 笔）原始胜率高达 `59.5%`、盈亏比 `1.39`，但按日等权却是负的 `-0.35%`（`21` 至 `24` 与 `25` 至 `26` 两期全亏），只因 `2024-02` 救市日单天扎堆出上百只普涨票拉偏了笔数均值 | `Gate 1`（按日等权 + 剥离大盘日与最挤 `5` 天） |
-| **T5** | **预过滤缓存样本偏差** | 测试把成交额或机构净买改小（如 `20cm L2` 从 `0.8` 亿改按大盘比例降到 `0.3` 亿）时，如果直接拿已经预筛 `>= 0.8` 亿的旧缓存回测，完全测不到低量期新放进来的 `84` 笔假机构亏钱单（胜率 `38.1%`，净值 `0.30x`） | `Gate 0` / 第 `2` 章第 `10` 条（强制回 raw `Table 1` 建无偏池） |
-| **T6** | **绝对金额盲改大盘比例** | 直观以为缩量市要把成交额门槛按大盘总量等比缩放；实测 `s_1to2`（`252.90x` 摔到 `59.67x`）、`20cm L2`（`4.31x` 摔到 `1.46x`）、`s_abn12`（`8.45x` 摔到 `6.54x`）三处全败，因为游资与公募单票进出有固定绝对资金下限 | `Gate 1` 至 `Gate 3`（拆单边上下限 + 缩量/放量双期对照） |
-| **T7** | **纯单仓槽位级联运气** | `s_abn12` 单跑五年 `8.45x`、胜率 `76.2%`，但混入主仓排在早盘前面时，因 `09:25` 先占槽锁死了 `2025-12-19 神剑股份` 等翻倍大牛股，令主仓两年净值反从 `92,951x` 跌到 `87,619x` | `Gate 5`（全仓前视镜 + 去级联运气剥离） |
-| **T8** | **脚本与回测口径静默漂移** | 实盘脚本漏接 `reg_risk_10d > 0`、漏用重置版严重异动、把停牌 `0.0` 当 `-100%`、或混用龙虎榜 `1` 日与 `3` 日字段，导致回测成绩与实盘跑出的信号和分数完全对不上 | `Gate 6`（最近 `10` 日逐票逐分误差 `== 0.0` 对账） |
-| **T9** | **严门槛尾部策略降门槛伪增益** | `20cm L1` 门槛 `70` 位于 97.9% 高分位，裸降到 `67` 单跑即可由 `8.62x` 暴涨至 `174.49x`，导致 `F009`/`F011`/`F013`/`F014`/`F020` 等任意 `+3/+5` 正加分都在孤腿假过关，但一进全仓反因锁死资金把 `Live2Y` 拖垮至 `79,645x` 至 `89,268x` | `Gate 2` + `Gate 5`（强制对照同笔数裸降门槛基线并过全仓前视镜） |
-| **T10** | **跨板块内部特征正交漏检** | `F031`（60 日涨停基因）在 `Gate 4` 仅对 `10cm` 原子列核查过关，进入 `20cm L4` 内部一查与既有 `prev_zt_cnt_60d` 相关高达 `0.7886`；且 `Gate 5` 必须同步检查 `stripTop1` 去单笔最大交易防 `F037` 靠单笔 `+46.09%` 运气过关 | `Gate 4` + `Gate 5`（补查目标策略内部全特征列 + 强核 `stripTop1`） |
-
-## 第 5 章：一键标准化工程工具使用说明（`sim-portfolio/factor_lab/`）
-
-为了保证每次新因子回测颗粒度一致、口径零漂移、最快 `1` 分钟跑出全套报告，所有新因子实验统一走 `sim-portfolio/factor_lab/`：
-
-1. **目录结构**：
-   - `sim-portfolio/factor_lab/factor_test_kit.py`：核心引擎库（内置 `Gate 0` 覆盖与截断核查、`Gate 1` 全市场无偏分梯队扫描与救市日剥离、`Gate 2+3` `10cm` 四梯队与 `20cm` 三腿真实打分表双向阶梯注入、`Gate 4` 正交相关性核查、`Gate 6` 登记账本读写）。
-   - `sim-portfolio/factor_lab/run_factor_audit.py`：标准命令行入口，自动依次跑完 `Gate 0` 至 `Gate 4` 并在 `sim-portfolio/backtests_astock/rd_factor_<fid>_<YYYYMMDD>/` 生成 `audit_summary.json`、`gate1_fullmarket.csv`、`gate23_10cm.csv`、`gate23_20cm.csv`、`gate4_ortho.csv` 与人话判定摘要 `VERDICT.md`。
-   - `sim-portfolio/factor_lab/plugins/`：新因子插件目录。每次有新想法，只需新建一个约 `20` 至 `40` 行的插件文件，定义 `FACTOR_META` 字典、`compute_sfc_factor(sfc)` 函数与 `INJECT_SPECS` 权重阶梯即可一键开跑。
-   - `sim-portfolio/factor_lab/FACTOR_REGISTRY.jsonl` 与 `FACTOR_REGISTRY.md`：双席共享永久新因子账本（机器可读 JSONL + 人类可读 Markdown），每完成一次审计必须登记，编号顺延 `F001`、`F002`、`F003`...
-2. **标准调用命令**：
-   ```bash
-   # 跑完整 Gate 0 -> Gate 4 审计（全市场 + 10cm 4策略 + 20cm 3腿 + 正交性 + 自动判绿/红）
-   /opt/homebrew/bin/python3.13 sim-portfolio/factor_lab/run_factor_audit.py \
-     --plugin sim-portfolio/factor_lab/plugins/example_d0_washout.py
-
-   # 只跑 Gate 0 + Gate 1 快速全市场初筛（~5秒）
-   /opt/homebrew/bin/python3.13 sim-portfolio/factor_lab/run_factor_audit.py \
-     --plugin sim-portfolio/factor_lab/plugins/example_d0_washout.py --gates 0,1
-
-   # 跑完直接把结论登记进 FACTOR_REGISTRY.jsonl 与 FACTOR_REGISTRY.md
-   /opt/homebrew/bin/python3.13 sim-portfolio/factor_lab/run_factor_audit.py \
-     --plugin sim-portfolio/factor_lab/plugins/example_d0_washout.py --register
-   ```
-3. **只有当 `run_factor_audit.py` 在某条策略上打出 `GATE23_PASS` 且 `GATE4_PASS` 时，才启动 `Gate 5`（调用 `wave5b_forward_mirror_audit` 全仓前视镜 + 去级联运气检验）**；`Gate 5` 也过关后，呈报 Buwen 拍板再进入 `Gate 6` 修改实盘脚本。
-4. **多因子三轨批量扇出强制路由（`2026-12-14` S20）**：同时跑 `> 3` 个候选因子、三轨独立回测或全矩阵扫参时，优先使用 Antigravity 原生 `run_workflow`（Python DAG 并发编排，只向主会话回传 `<2KB` 汇总终表与产物路径，严禁在主会话手循环派子 agent 撑爆上下文）；盘后漏斗与次日卖树展示优先用原生 `generative_ui`。
+- **十大高频造假与过拟合陷阱案例库（`T1` 至 `T10`）及完整 CLI 示例**：已拆至冷参考附录 `sim-portfolio/prompts/ASTOCK_NEW_FACTOR_SOP_CASES_APPENDIX.md`（`Status: COLD_REFERENCE`），每次跑新因子前必核。
+- **一键执行与登记**：运行 `/opt/homebrew/bin/python3.13 sim-portfolio/factor_lab/run_factor_audit.py --plugin <plugin.py> [--gates 0,1] [--register]`；仅 `GATE23_PASS` 且 `GATE4_PASS` 才进 `Gate 5`（全仓前视镜 + 去级联运气）；`> 3` 个候选批量扇出优先走原生 `run_workflow`。

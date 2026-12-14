@@ -139,12 +139,20 @@ def _is_us_ticker(ticker: str) -> bool:
 def _build_catalyst_calendar(state: dict, account_key: str) -> list:
     """Return catalyst events strictly relevant to the target account.
 
-    Checks both `ticker` and `holdings` list:
-      - 'a_share': event ticker is CN, OR any ticker in `holdings` is CN.
-      - 'us': event has a valid US ticker, OR has non-CN holdings in `holdings`
-        (pure CN holdings like ['600489', '000426'] and non-US conference
-        placeholders with CN A-share actions are excluded from `us`).
+    For `us`, prefers standalone `sim-portfolio/data/us_catalyst_calendar_latest.json`
+    (decoupled from portfolio_state.json on 2026-12-14 per P1-09) before falling back
+    to legacy `catalyst_calendar_30d`.
     """
+    if account_key == "us":
+        us_cal_path = REPO_ROOT / "data" / "us_catalyst_calendar_latest.json"
+        if us_cal_path.exists():
+            try:
+                cal_obj = json.loads(us_cal_path.read_text(encoding="utf-8"))
+                evs = cal_obj.get("events", [])
+                if isinstance(evs, list):
+                    return evs
+            except Exception:
+                pass
     calendar = state.get("catalyst_calendar_30d", [])
     out = []
     for e in calendar:

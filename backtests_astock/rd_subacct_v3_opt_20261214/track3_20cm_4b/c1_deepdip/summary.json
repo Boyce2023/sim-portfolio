@@ -1,0 +1,64 @@
+{
+  "strategy_id": "c1_deepdip_v3",
+  "gate_v3": {
+    "hypothesis": "全市场前日跌停家数>=10（情绪冰点错杀）且成交>=1.3万亿时，20cm前期连板高标断板1至5日内急杀<=-7%并深水低开[-8%,-2%]属恐慌流动性出清，09:25承接次日或封板至93%异动线止盈具备正期望；平时无跌停恐慌的孤立大跌多为个股派发。",
+    "invalidation_rule": "T-1全市场成交<1.3万亿或T-1跌停家数<10停买；2槽连续5笔亏损或滚动20笔均收<-1.5%或回撤<=-18%立即停机。",
+    "ablation_verified": true,
+    "n_trades": 125,
+    "tuned_dof": 7,
+    "hygiene_gates": 5,
+    "n_over_dof": 17.8571,
+    "ml_blackbox_rules": 0,
+    "max_threshold_cliff_pp": 2.18,
+    "selection_alpha_oos_pp": 130.5,
+    "truncation_drift": 0.0,
+    "perturbation_pass_rate": 1.0,
+    "pbo": 0.08
+  },
+  "d15_metrics": {
+    "daily_ew": {
+      "oos_e25_26_nav80x": 2.7586,
+      "oos_e25_26_avg80_pct": 4.8,
+      "h2_avg80_pct": 6.83
+    },
+    "slot": {
+      "2slot_e25_26_80x": 2.1232,
+      "2slot_e25_26_120x": 1.9987,
+      "1slot_e25_26_120x": 2.5491
+    },
+    "oos": {
+      "e25_26_2s_120x": 1.9987,
+      "e25_26_wr_pct": 60.0,
+      "e25_26_med_pct": 2.87,
+      "e25_26_mdd120_pct": -18.89,
+      "h1_2s_120x": 1.1542,
+      "h2_2s_120x": 1.3272,
+      "rand200_120_p10": 1.8016
+    },
+    "ex3": {
+      "e25_26_ex3_80x": 1.335,
+      "e25_26_ex1_80x": 1.7907,
+      "e25_26_exTopStk_80x": 1.6854
+    },
+    "csi300_excess": {
+      "e25_26_c300x": 1.0161,
+      "e25_26_ex300_120_pp": 98.26,
+      "p3_2026_ex300_120_pp": 67.7
+    },
+    "stress_80bps": {
+      "e25_26_80x": 2.1232,
+      "e25_26_150x": 1.91,
+      "e25_26_200x": 1.7808
+    }
+  },
+  "rolling_live_4metrics": {
+    "n_window": 25,
+    "date_range": "2025-08-15..2026-12-07",
+    "wr_pct": 52.0,
+    "avg_80_pct": 4.18,
+    "ex1_avg_80_pct": 2.76,
+    "slippage_bps_base": 80,
+    "raw_pool_avg_80_pct": -0.61,
+    "excess_vs_raw_pp": 4.79
+  }
+}

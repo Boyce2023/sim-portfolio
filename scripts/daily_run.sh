@@ -180,15 +180,7 @@ fi
 run_step "astock_catalyst_calendar.py" \
     "${UV_BIN}" run --script "${SCRIPTS_DIR}/astock_catalyst_calendar.py"
 
-# ---------- Step 2d: Track B 盘后日评（TB持仓天数+CB追踪） ----------
-if [ -f "${SCRIPTS_DIR}/tb_review.py" ]; then
-    log ">>> 步骤：tb_review.py（Track B 盘后日评）"
-    if "${UV_BIN}" run --script "${SCRIPTS_DIR}/tb_review.py" >> "${LOG_FILE}" 2>&1; then
-        log "    ✓ tb_review.py 成功"
-    else
-        log "    ⚠ tb_review.py 失败（非阻断，继续）"
-    fi
-fi
+# ---------- Step 2d: [已退役 2026-10-20 / 2026-12-14 R5-P0-11 清理] Track B tb_review.py 已废止 ----------
 
 # ---------- Step 3 (pre): Truth Store 维护（after update_prices, before decision_engine） ----------
 run_step "maintain_truth.py" \
@@ -217,19 +209,7 @@ if [ -f "${SCRIPTS_DIR}/signal_consumer.py" ]; then
         "${UV_BIN}" run --script "${SCRIPTS_DIR}/signal_consumer.py" --consume
 fi
 
-# ---------- Step 3b: A股 Regime Detection（宏观环境5信号） ----------
-if [ -f "${SCRIPTS_DIR}/astock_regime.py" ]; then
-    run_step "astock_regime.py" \
-        "${UV_BIN}" run --script "${SCRIPTS_DIR}/astock_regime.py"
-fi
-
-# ---------- Step 3b2: 灾难线自动止损检测（现价 vs avg_cost×0.88，只告警不下单，T0铁律） ----------
-# ⛔ 2026-08-24新增：三环集团+生益科技双双破灾难线全靠人肉盯盘才发现，此步骤补漏。
-# 破线时exit code非零 → run_step标"✗失败"，在日志汇总里显眼标红，人不可能错过。
-if [ -f "${SCRIPTS_DIR}/auto_stop_check.py" ]; then
-    run_step "auto_stop_check.py（灾难线检测）" \
-        "${UV_BIN}" run --script "${SCRIPTS_DIR}/auto_stop_check.py"
-fi
+# ---------- Step 3b/3b2: [已退役 2026-10-20 / 2026-12-14 R5-P0-11 清理] 已删 astock_regime.py 与退役 A 股判断止损 auto_stop_check.py ----------
 
 # ---------- Step 3b2.5: 价格库口径门 + 成交与裁决对账（2026-09-17 新增） ----------
 # ⛔为什么补这两步: 两个脚本 09-17 建好并双向验证通过, 但零调用方 —— 建了门没接进路径。
@@ -371,14 +351,7 @@ if [ -f "${SCRIPTS_DIR}/exit_signal_detector.py" ]; then
         "${UV_BIN}" run --script "${SCRIPTS_DIR}/exit_signal_detector.py"
 fi
 
-# ---------- Step 3: 更新持仓 ----------
-# trading_engine.py 可能还不存在，条件执行
-if [ -f "${SCRIPTS_DIR}/trading_engine.py" ]; then
-    run_step "trading_engine.py" \
-        "${UV_BIN}" run "${SCRIPTS_DIR}/trading_engine.py"
-else
-    log ">>> 步骤：trading_engine.py（文件不存在，跳过）"
-fi
+# ---------- Step 3: [2026-12-14 R5-P0-11 清理] 已删除 trading_engine.py 占位检查移除 ----------
 
 # ---------- Step 4: 生成决策（读取 exit_signal_detector 产生的 nexus 信号） ----------
 if [ -f "${SCRIPTS_DIR}/decision_engine.py" ]; then

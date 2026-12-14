@@ -1,3 +1,11 @@
+<!--
+Status: COLD_REFERENCE
+Owner: astock2
+Trigger: 复核 RD064 Wave-Elo、去白马画像与 L5.3 (NB_MISS2_GE13T_NONPOL) 历史回测证据时按需查阅
+CodeGate: none
+Last-Verified: 2026-12-14
+-->
+
 # RD064 波次时钟 Wave-Elo 与去老白马游资中腰策略 D15 全量回测报告
 
 > **总结论**：`在现役 L5.2 上直接叠加 1.3 万亿以上非 POL 掉队老龙不顶替保护（miss_streak >= 2 转空仓，NB_MISS2_GE13T_NONPOL）全线过关且大幅增厚，全期等权 80bps 净值从 80.28x 翻倍至 153.02x，2026 OOS（样本外）单仓稳守 4.85x、等权升至 2.73x；独立原生 Track B 日频策略因 2026H2 溃败（0.41x 至 0.50x）未能独立立项，但仅在 L5.2 休眠满 10 日充当空窗替补的 COMB_WL_PB_GE13T_D10 将全期 80bps 单仓从 409.55x 推升至 734.84x（2026 OOS 4.62x 对比 4.59x，最大回撤维持 30.13%）。`

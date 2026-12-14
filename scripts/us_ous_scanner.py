@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -68,9 +69,18 @@ def load_cache() -> dict[str, dict]:
         return {}
 
 
+def _atomic_write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + f".tmp.{os.getpid()}")
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
 def save_cache(cache: dict[str, dict]):
-    CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    CACHE_FILE.write_text(json.dumps(cache, indent=2, ensure_ascii=False, default=str))
+    _atomic_write_text(CACHE_FILE, json.dumps(cache, indent=2, ensure_ascii=False, default=str))
 
 
 def is_cache_fresh(entry: dict) -> bool:
@@ -990,13 +1000,13 @@ def save_results(results: list[StockScan]):
         },
         "results": [asdict(r) for r in results],
     }
-    RESULTS_FILE.write_text(json.dumps(output, indent=2, ensure_ascii=False, default=str))
+    _atomic_write_text(RESULTS_FILE, json.dumps(output, indent=2, ensure_ascii=False, default=str))
 
     # Update last_scan in universe file
     try:
         uni_data = json.loads(UNIVERSE_FILE.read_text())
         uni_data["_meta"]["last_scan"] = datetime.now(timezone.utc).isoformat()
-        UNIVERSE_FILE.write_text(json.dumps(uni_data, indent=2, ensure_ascii=False))
+        _atomic_write_text(UNIVERSE_FILE, json.dumps(uni_data, indent=2, ensure_ascii=False))
     except Exception:
         pass
 
@@ -1009,7 +1019,7 @@ def main():
     parser.add_argument("--delta", "-d", action="store_true", help="Show changes since last scan only")
     parser.add_argument("--json", action="store_true", help="JSON output")
     parser.add_argument("--delay", type=float, default=0.15, help="Delay between tickers (sec, legacy)")
-    parser.add_argument("--workers", "-w", type=int, default=5, help="Parallel workers (default 5)")
+    parser.add_argument("--workers", "-w", type=int, default=3, help="Parallel workers (default 3, P0 cap)")
     parser.add_argument("--no-save", action="store_true", help="Don't save results to file")
     parser.add_argument("--no-cache", action="store_true", help="Ignore fundamentals cache")
     parser.add_argument("--f21", action="store_true", help="Force F21 for ALL stocks (default: portfolio+T1/T2 only)")

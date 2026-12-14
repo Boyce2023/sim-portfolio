@@ -1,0 +1,258 @@
+{
+  "audit_meta": {
+    "round": "Round 2 (Big-Cap Youzi Anchor & Subaccount System Optimization)",
+    "auditor": "critic2 (Gate 5 Independent Red-Team)",
+    "audit_date": "2026-12-14",
+    "data_as_of_date": "2026-12-11",
+    "python_bin": "/opt/homebrew/bin/python3.13",
+    "yfinance_used": false,
+    "production_scripts_modified": false,
+    "spotcheck_csv": "sim-portfolio/backtests_astock/rd_bigcap_anchor_subacct_20261214/w4_critic/round2_redteam_spotcheck.csv",
+    "spotcheck_rows": 90,
+    "pit_raw_bars_checked": 635
+  },
+  "coordinator_59_fatal_checks": {
+    "check1_B_Trail8_6_intraday_lookahead": {
+      "status": "PASS_WITH_EXECUTION_NOTE",
+      "amt_yi_pit_check": "40/40 matched T-1 amt_yi (0 matched T0)",
+      "causal_mechanism": "D2_TrailLock evaluates max(D0_high, D1_high) >= +8% AND D1_close <= peak - 6% at Day 2 close and exits at Day 2 closing price (15:00), respecting T+1 with zero intraday high-vs-low ordering lookahead",
+      "live_execution_caveat": "Live execution must snapshot D1 running high at 14:55 and place closing-auction sell order at 14:57; 2025 full year still lost 0.690x (120bps) so strictly restrict to 2026.07+ & >=1.7T & L6b ON"
+    },
+    "check2_A_Dual_and_D1_M5b_pit_a14_extop": {
+      "status": "PASS_WITH_2_MINOR_NOTES",
+      "lhb_1d_dedup_audit": "All 289 surviving EXPLANATION strings verified pure 1-day lists; 0 three-day lists leaked; all 342 W2 trades passed ad<=sd<bd<ed & 1d LHB anchor check",
+      "minor_discrepancies": [
+        "A1_S4Pure_b35 002084 (2026-09-03): independent 4-index recompute gave sp10=-1.37 (boundary diff); gross +1.14% / net120 -0.06%; dropping it lifts A_Combo 1s 120bps from 11.108x to 11.624x",
+        "A2_C3_AbnCtrl_A14 002342 (2025-03-26): exit return -7.731% matches exact DT-deferred next-day open 5.49/5.95-1 on 2025-04-01; only exit_hhmm label was misstamped 1500 instead of 925"
+      ],
+      "A_Combo_1s_exTop3_120bps": 4.343,
+      "A_Combo_1s_exTop3_150bps": 3.917,
+      "D1_M5b_2s_exTop3_120bps": 1.131,
+      "D1_M5b_2s_exTop3_150bps": 1.08
+    },
+    "check3_C_duli4b_Opt_p1a_and_small_sample": {
+      "status": "DOWNGRADED_SMALL_SAMPLE_AND_P1A_FAIL",
+      "t1_shift_check": "t1_mkt_amt_ratio_20d max diff vs shift(1) = 0.00000000 (clean PIT)",
+      "sample_size": "E25_26 exec n=15 (2025=10, 2026H1=0, 2026H2=5); P1a=0 under 1.3T floor",
+      "p1a_ablation_ratio115_only": "n=40, nav120=0.155x, wr=27.5% (ratio<=1.15 fails completely in Pre-924 low-volume regime)",
+      "exTop3_120_150bps": "1.161x / 1.119x (highly concentrated in 002086 +39.2%)",
+      "decision": "Upgrade over C_Base (0.420x->2.103x) is real in 25-26, but live capital downgraded to WATCH_ZERO_CASH (or <=10% cap after 5 live trades), rejecting w3's 20% allocation"
+    }
+  },
+  "verdicts": {
+    "A_Combo_b35_C3A14": {
+      "verdict": "PASS_UPGRADE",
+      "era_label": "TRANSIENT_2025+_HIGH_VOLUME (P1a 1s 0.640x / 2s 0.833x; E25_26 1s 11.108x / 2s 3.812x at 120bps)",
+      "recommended_slots": "1-slot (aggressive) or 2-slot (low-MDD -13.1%)",
+      "metrics_e25_26_120bps": {
+        "n": 37,
+        "wr%": 75.7,
+        "nav120": 11.108,
+        "nav150": 9.926,
+        "nav200": 8.223,
+        "mdd120%": -21.79,
+        "exTop1": 7.254,
+        "exTop3": 4.343,
+        "exTopStk": 7.254,
+        "rand200_150_p10": 6.724
+      },
+      "overlap": {
+        "S5.0": "6/56 (10.7%)",
+        "Core30": "0%",
+        "L5.2_cand": "0%",
+        "L5.1_exec": "0%"
+      },
+      "subacct_weight": "40%-45%",
+      "stop_redlines": [
+        "t1_mkt_t < 1.3T pause C3",
+        "2 consecutive limit-downs or single loss <= -10%",
+        "rolling 8-trade WR < 50%",
+        "subaccount MDD <= -20%",
+        "exchange tightens 10d100/30d200 rule"
+      ]
+    },
+    "B_duli20cm_Cap2_TR8D3C": {
+      "verdict": "PASS_UPGRADE",
+      "era_label": "TRANSIENT_2026H2+_TREND_20CM (STRICTLY >=1.7T & L6b ON; 2025 full year LOST 0.690x at 120bps)",
+      "recommended_slots": "2-slot",
+      "metrics_26h2_120bps": {
+        "n": 17,
+        "wr%": 76.5,
+        "nav120": 1.347,
+        "nav150": 1.313,
+        "nav200": 1.257,
+        "mdd120%": -10.87,
+        "exTop1": 1.22,
+        "exTop3": 1.041,
+        "exTopStk": 1.22,
+        "rand200_150_p10": 1.313
+      },
+      "overlap": {
+        "S5.0": "3/25 (12.0%)",
+        "Core30": "0%",
+        "L5.2_cand": "0%",
+        "L5.1_exec": "0%"
+      },
+      "subacct_weight": "20%",
+      "stop_redlines": [
+        "t1_mkt_t < 1.7T or L6b OFF immediate halt",
+        "4 consecutive losses",
+        "subaccount MDD <= -15%"
+      ]
+    },
+    "C_duli4b_Opt_13_185_R115": {
+      "verdict": "WATCH_ZERO_CASH",
+      "upgrade_note": "PASS_UPGRADE vs C_Base (0.420x->2.103x), but downgraded to WATCH_ZERO_CASH (max 10% cap if live-tested) due to n=15 tiny sample, 0 trades in 26H1, and P1a ratio<=1.15 collapse (0.155x)",
+      "era_label": "TRANSIENT_2025+_1.3_1.85T_ZDJK_CAP (P1a N/A under 1.3T; 26H2 n=5)",
+      "recommended_slots": "1-slot (paper watch first)",
+      "metrics_e25_26_120bps": {
+        "n": 15,
+        "wr%": 73.3,
+        "nav120": 2.103,
+        "nav150": 2.009,
+        "nav200": 1.862,
+        "mdd120%": -23.34,
+        "exTop1": 1.511,
+        "exTop3": 1.161,
+        "exTopStk": 1.511,
+        "rand200_150_p10": 1.647
+      },
+      "overlap": {
+        "S5.0": "0%",
+        "Core30": "0%",
+        "L5.2_cand": "0%",
+        "L5.1_exec": "0%"
+      },
+      "subacct_weight": "0% (paper) or <=10% pilot",
+      "stop_redlines": [
+        "t1_mkt_t >= 1.9T or < 1.3T immediate halt",
+        "any single trade loss <= -10%",
+        "2 consecutive losses",
+        "5-to-6 board regulation loosened"
+      ]
+    },
+    "D1_M5b_exS4_A14_T1": {
+      "verdict": "PASS_SUBACCOUNT",
+      "era_label": "ALL_5Y_POSITIVE_T1_BURST (P1a 1.174x / P2 0.972x flat-weak / P3 1.497x / P4 1.389x at 120bps 2-slot; NOT a multi-day swing, T+3 collapses to 0.246x)",
+      "recommended_slots": "2-slot ONLY (forbid 1-slot and forbid merging into A_Dual 1-slot)",
+      "metrics_e25_26_2s_120bps": {
+        "n": 34,
+        "wr%": 61.8,
+        "nav120": 1.455,
+        "nav150": 1.382,
+        "nav200": 1.268,
+        "mdd120%": -17.89,
+        "exTop1": 1.314,
+        "exTop3": 1.131,
+        "exTopStk": 1.314,
+        "rand200_150_p10": 1.382
+      },
+      "overlap": {
+        "S5.0": "5/70 (7.1%)",
+        "Core30": "1/70 (1.4%)",
+        "s_abn12": "1/70 (1.4%)",
+        "C3": "0%",
+        "L5.2_cand": "0%",
+        "L5.1_exec": "0%"
+      },
+      "subacct_weight": "15%",
+      "stop_redlines": [
+        "strict A1..A4 <= 18% & 1d LHB anchor <= 25d",
+        "4 consecutive losses",
+        "rolling 15-trade WR < 45%",
+        "subaccount MDD <= -18%"
+      ]
+    },
+    "D2_M2_Anc3_MA20_T5": {
+      "verdict": "FAIL",
+      "era_label": "OVERFIT_2026_SPIKE",
+      "fatal_evidence": [
+        "ALL_5Y 2s 200x rand 150bps median=0.842x (2% win); 1s 120bps p10=0.772x",
+        "P1a loses 0.641x (WR 37.5%), P2 1s loses 0.902x",
+        "Cliff drop on every parameter axis: anc2->0.429x, vr85->0.766x, open[-4,0]->0.178x (even P3 drops to 0.761x), T3->0.431x, T10->0.244x"
+      ],
+      "subacct_weight": "0%"
+    },
+    "M1_M3_M4_M5a_M6_M7": {
+      "verdict": "FAIL",
+      "fatal_evidence": "All multi-day unconditional big-cap youzi swing modes (M1/M3/M4/M6) fail 200x rand or exTopStk; M7 (ebb-day 09:25 blind pre-positioning in old demon/consumer/pharma stocks) shows +0.3% to +1.0% relative resilience but 0/200+ cells achieve positive expectation after 80/120/150bps (ex-post gainer-list concentration bias)"
+    },
+    "Track2B_W1_to_W5_LongLifeWaves": {
+      "verdict": "FAIL",
+      "pit_spotcheck": "36/36 PASS (0 errors); 0/166 matrix rows > 1.0x in E25_26 (max 0.697x) or P4_26H2 (max 0.736x)",
+      "false_negative_check": "W2a_DeepBounce_AB +3.33% mean was P1a bear-bounce driven (+6.74%); 26H1 -1.69% & 26H2 -2.59% at 120bps; 5m coverage 6.4% with +1.26% upward backfill bias still lost across all rows (0.009x-0.229x)"
+    },
+    "Track2C_WashoutRhythm_C4": {
+      "verdict": "WATCH_ZERO_CASH",
+      "era_label": "5Y_FAIL (P1a 0.204x/MDD -87.23%); 2025-2026_PAPER_WATCH_ONLY",
+      "pit_audit": "201/201 E25_26 C4 trades PASS raw SFC PIT check (0 errors); E2/E3 5m exits verified strictly causal next-bar open from T+1 with DT lock check",
+      "redteam_blockers": [
+        "C4_ALL E25_26 (amt_yi sort) MDD120 = -55.65% (1s) / -48.16% (2s)",
+        "C4_ALL exTop3 collapses at 120/150bps: 1s 0.882x/0.647x, 2s 0.868x/0.686x",
+        "Adding >=1.3T gate breaks C4 2s in E25_26 (120bps 0.967x / 150bps 0.792x)"
+      ],
+      "paper_watch_subbranch": {
+        "id": "C4_ds2_5 (2-slot) + live E2/E3 5m exit",
+        "e25_26_2s": {
+          "n": 120,
+          "nav120": 2.106,
+          "nav150": 1.756,
+          "mdd120%": -35.35,
+          "exTop3_120": 1.233,
+          "exTop3_150": 1.033,
+          "rand200_150_p10": 1.683,
+          "split_25_26H1_26H2_120": [
+            1.648,
+            1.105,
+            1.296
+          ]
+        },
+        "overlap": {
+          "S5.0": "0.5%",
+          "Core30": "1.0%",
+          "s_abn12": "0.5%",
+          "L5.2": "0.0%"
+        }
+      }
+    }
+  },
+  "portfolio_unmasked_audit": {
+    "hindsight_mask_finding": "w3's Port2_Core4 masked B_duli20cm off until 2026-07-01, hiding its 2025 -31% loss; unmasked E25_26 MDD120 widens from -8.05% to -10.31%",
+    "RT_Rec_NoC_UNMASKED": {
+      "weights": "A_Combo(1s) 45% + B_Cap2_TR8D3C(2s) 20% + D1_M5b(2s) 15% + R_C1_DeepDip(2s) 20% (12%-15% of total equity)",
+      "e25_26_80_120_150_200bps": [
+        4.848,
+        4.23,
+        3.818,
+        3.218
+      ],
+      "ex300_120bps": 4.172,
+      "mdd120%": -11.51,
+      "sharpe120": 2.75,
+      "split_25_26H1_26H2_120bps": [
+        1.483,
+        1.358,
+        2.1
+      ],
+      "pos_months_120bps": "18/24"
+    },
+    "RT_Rec_Safe2s_UNMASKED": {
+      "weights": "A_Combo(2s) 45% + B_Cap2_TR8D3C(2s) 20% + D1_M5b(2s) 15% + R_C1_DeepDip(2s) 20%",
+      "e25_26_80_120_150_200bps": [
+        2.789,
+        2.502,
+        2.306,
+        2.013
+      ],
+      "ex300_120bps": 2.468,
+      "mdd120%": -9.19,
+      "sharpe120": 2.65,
+      "split_25_26H1_26H2_120bps": [
+        1.307,
+        1.214,
+        1.577
+      ],
+      "pos_months_120bps": "16/24"
+    }
+  }
+}

@@ -407,39 +407,11 @@
   },
   "catalyst_calendar_30d": [
     {
-      "date": "2026-05-28",
-      "ticker": "MRVL",
-      "event": "MRVL Q1 FY27财报 (AMC盘后) — V7.6 Phase 2",
-      "urgency": "CRITICAL",
-      "precommitted_action": "Beat ≥5%→买入MRVL ~55sh(MOM #3, 7.7%); Miss→跳过, 考虑LRCX替代"
-    },
-    {
-      "date": "2026-05-29",
-      "ticker": "DELL",
-      "event": "DELL Q1 FY27财报 (AMC盘后) — V7.6 Phase 3",
-      "urgency": "HIGH",
-      "precommitted_action": "Beat+ISG>70%→买入DELL ~35sh(MOM #7, 7.2%); 平庸→跳过"
-    },
-    {
       "date": "2026-05-29",
       "ticker": "600276",
       "event": "ASCO 2026 LBA口头报告 — 恒瑞医药催化剂",
       "urgency": "HIGH",
       "precommitted_action": "数据积极(HER2 ADC/Nectin-4 ADC)→加仓至12%; 数据平庸→维持; 数据差→止损"
-    },
-    {
-      "date": "2026-06-01",
-      "ticker": "COMPUTEX",
-      "event": "COMPUTEX 2026 / GTC Taipei (Jensen keynote)",
-      "urgency": "CRITICAL",
-      "precommitted_action": "AI硬件超预期→持有沪电/新易盛/安集/CLS/MU/AMAT; 1.6T验证→新易盛升级A; 不及预期→启动减仓"
-    },
-    {
-      "date": "2026-06-25",
-      "ticker": "MU",
-      "event": "MU Q3 FY26财报 — V7.6 PEAD ADD触发点",
-      "urgency": "HIGH",
-      "precommitted_action": "Beat ≥5%→PEAD ADD 7% NAV(~$10.5K); Beat+guidance raise→考虑加至15%; Miss→评估止损"
     },
     {
       "date": "2026-09-11",
@@ -12100,64 +12072,7 @@
     "combined_return_pct": 2.67,
     "us_return_pct": 3.05
   },
-  "catalyst_calendar": [
-    {
-      "date": "2026-05-29",
-      "ticker": "DELL",
-      "event": "DELL Q1 FY27财报 (AMC盘后)",
-      "urgency": "CRITICAL",
-      "precommitted_action": "Beat+ISG>70%→加仓; Miss→止损$273.35"
-    },
-    {
-      "date": "2026-06-01",
-      "ticker": "COMPUTEX",
-      "event": "COMPUTEX 2026 / Jensen GTC Taipei",
-      "urgency": "CRITICAL",
-      "precommitted_action": "AI硬件超预期→持有CLS/MU; 不及预期→CLS减仓"
-    },
-    {
-      "date": "2026-06-12",
-      "ticker": "AVGO",
-      "event": "AVGO Q2 FY26财报 (AMC)",
-      "urgency": "HIGH",
-      "precommitted_action": "Beat→升A+加仓; Miss→评估B+是否维持"
-    },
-    {
-      "date": "2026-06-25",
-      "ticker": "MU",
-      "event": "MU Q3 FY26财报",
-      "urgency": "HIGH",
-      "precommitted_action": "Beat→PEAD加仓; Miss→评估止损"
-    },
-    {
-      "date": "2026-07-01",
-      "ticker": "AMD",
-      "event": "AMD Q2 FY26财报 (预估)",
-      "urgency": "HIGH",
-      "precommitted_action": "MI300X出货beat→加仓至40%; 不达预期→减仓"
-    },
-    {
-      "date": "2026-07-15",
-      "ticker": "CLS",
-      "event": "CLS Q2 FY26财报 (预估)",
-      "urgency": "MEDIUM",
-      "precommitted_action": "10/10 beats→维持A; Miss→降B+"
-    },
-    {
-      "date": "2026-07-15",
-      "ticker": "VST",
-      "event": "VST Q2财报 (预估)",
-      "urgency": "MEDIUM",
-      "precommitted_action": "DC PPA进展→维持; 无进展→考虑清仓"
-    },
-    {
-      "date": "2026-08-15",
-      "ticker": "ALL",
-      "event": "关税暂停到期(90天) — 最大系统性风险",
-      "urgency": "CRITICAL",
-      "precommitted_action": "到期前2周评估减仓/对冲"
-    }
-  ],
+  "catalyst_calendar": [],
   "voided_entries": [
     {
       "voided_at": "2026-09-08T11:17:54",
@@ -12177,5 +12092,6 @@
       },
       "reason": "⛔撤销错误录入, 非交易。该笔现实中未成交: 龙版传媒09:30:47首封涨停, 我10:39才挂涨停价买单, 晚69分钟, 前面压着巨额封单排不进(可成交性NEAR_ZERO)。⛔我此前的处理也错: 去调sell接口想'卖出冲销', 被T+1挡住后说'撤不掉, 明天卖'。但未成交委托本来就随时可撤(接受申报时间内未成交申报均可撤销, 仅9:20-9:25与14:57-15:00不接受撤单), 根本不该走卖出通道 —— 我把'撤销未成交委托'和'卖出平仓'混为一谈。撤销后B账本恢复空仓, B策略真实起点2026-09-09。"
     }
-  ]
+  ],
+  "catalyst_calendar_us_source": "sim-portfolio/data/us_catalyst_calendar_latest.json"
 }

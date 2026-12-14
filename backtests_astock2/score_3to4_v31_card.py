@@ -42,8 +42,8 @@ def score_single_3to4_row(r: dict) -> dict:
     if _sp10 is not None and pd.notna(_sp10) and float(_sp10) <= 0.0:
         veto.append(f"A3_space10={float(_sp10):.2f}%<=0")
     _sp30 = r.get("space_30d200")
-    if _sp30 is not None and pd.notna(_sp30) and float(_sp30) <= 15.0:
-        veto.append(f"A4_space30={float(_sp30):.2f}%<=15")
+    if _sp30 is not None and pd.notna(_sp30) and float(_sp30) <= 18.0:
+        veto.append(f"A4_space30={float(_sp30):.2f}%<=18")
     _obc = int(r.get("open_board_count", 0))
     if _obc < 0:
         veto.append("三板封后炸板次数缺失")
@@ -129,8 +129,10 @@ def score_single_3to4_row(r: dict) -> dict:
     if b_mon in (1, 5):
         sc -= 4; items.append("1月年报预告或5月退潮窗扣4")
 
-    pos20_d0 = float(r.get("pos20_d0", 0.50)) if pd.notna(r.get("pos20_d0", 0.50)) else 0.50
-    if pos20_d0 <= 0.40:
+    _pos20_raw = r.get("pos20_d0")
+    _has_pos20 = (_pos20_raw is not None) and pd.notna(_pos20_raw)
+    pos20_d0 = float(_pos20_raw) if _has_pos20 else 0.50
+    if _has_pos20 and pos20_d0 <= 0.50:
         sc += 5; items.append(f"启动前20日箱体低位({pos20_d0*100:.0f}%)加5")
 
     xq_cnt = int(r.get("xq_cnt_2d", 0) or 0)

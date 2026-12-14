@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "owner": "pick (shared read by us)",
+  "updated_at": "2026-12-14T18:45:00+08:00",
+  "verified_date": "2026-12-14",
+  "note": "Verified delisted/acquired/halted US tickers with zero Yahoo Finance bars after last_trade_date. Used by us_jump_tracker_daily.py and us_daily_data_sync.py to suppress false-alarm missing-bar warnings.",
+  "tickers": {
+    "QRVO": {"last_trade_date": "2026-10-05", "status": "delisted_or_acquired", "in_all_daily": true, "verified_at": "2026-12-14"},
+    "WBD":  {"last_trade_date": "2026-10-05", "status": "delisted_or_acquired", "in_all_daily": true, "verified_at": "2026-12-14"},
+    "ACA":  {"last_trade_date": "2026-10-22", "status": "delisted_or_acquired", "in_all_daily": true, "verified_at": "2026-12-14"},
+    "PSKY": {"last_trade_date": "2026-10-22", "status": "delisted_or_acquired", "in_all_daily": true, "verified_at": "2026-12-14"},
+    "KVUE": {"last_trade_date": "2026-10-30", "status": "delisted_or_acquired", "in_all_daily": true, "verified_at": "2026-12-14"},
+    "ROKU": {"last_trade_date": "2026-11-09", "status": "delisted_or_acquired", "in_all_daily": true, "verified_at": "2026-12-14"},
+    "NWE":  {"last_trade_date": "2026-11-17", "status": "delisted_or_acquired", "in_all_daily": false, "verified_at": "2026-12-14"},
+    "BIPC": {"last_trade_date": "2026-11-20", "status": "delisted_or_acquired", "in_all_daily": false, "verified_at": "2026-12-14"},
+    "BKH":  {"last_trade_date": "2026-11-23", "status": "delisted_or_acquired", "in_all_daily": true, "verified_at": "2026-12-14"},
+    "VAL":  {"last_trade_date": "2026-12-01", "status": "delisted_or_acquired", "in_all_daily": true, "verified_at": "2026-12-14"},
+    "BNT":  {"last_trade_date": "2026-12-02", "status": "delisted_or_acquired", "in_all_daily": true, "verified_at": "2026-12-14"},
+    "TECH": {"last_trade_date": "2026-12-02", "status": "delisted_or_acquired", "in_all_daily": true, "verified_at": "2026-12-14"},
+    "AES":  {"last_trade_date": "2026-12-04", "status": "delisted_or_acquired", "in_all_daily": true, "verified_at": "2026-12-14"}
+  }
+}

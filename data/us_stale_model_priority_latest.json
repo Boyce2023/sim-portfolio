@@ -1,14 +1,14 @@
 {
   "schema_version": "1.0",
   "owner": "research (shared read by us & pick)",
-  "generated_at": "2026-12-14T08:34:11+08:00",
+  "generated_at": "2026-12-14T18:49:38+08:00",
   "as_of_date": "2026-12-14",
   "counts": {
     "P0": 0,
     "P1": 4,
     "P2": 1,
     "P3": 22,
-    "P4": 1
+    "P4": 0
   },
   "priority_protocol": {
     "P0": "现役持仓新财报过时或>=6%异动 -> 立刻触发1小时增量速刷",
@@ -25,7 +25,7 @@
         "priority": "P1",
         "reason": "HOLDING_NO_MODEL_BLIND_SPOT",
         "action": "RUN_9WAY_WORKFLOW_AFTER_BUWEN_BUDGET_OK",
-        "holding_weight_pct": 37.1,
+        "holding_weight_pct": 36.9,
         "latest_filing": {
           "form": "40-F",
           "end_dt": "2025-12-31",
@@ -49,20 +49,6 @@
         "explicit_order": 2
       },
       {
-        "ticker": "RGLD",
-        "priority": "P1",
-        "reason": "HOLDING_NO_MODEL_BLIND_SPOT",
-        "action": "RUN_9WAY_WORKFLOW_AFTER_BUWEN_BUDGET_OK",
-        "holding_weight_pct": 5.8,
-        "latest_filing": {
-          "form": "10-Q",
-          "end_dt": "2026-09-30",
-          "filed_dt": "2026-11-05"
-        },
-        "v4_rank_25b": null,
-        "explicit_order": 3
-      },
-      {
         "ticker": "SPCX",
         "priority": "P1",
         "reason": "HOLDING_NO_MODEL_BLIND_SPOT",
@@ -75,6 +61,20 @@
         },
         "v4_rank_25b": null,
         "explicit_order": 4
+      },
+      {
+        "ticker": "U",
+        "priority": "P1",
+        "reason": "HOLDING_NO_MODEL_BLIND_SPOT",
+        "action": "RUN_9WAY_WORKFLOW_AFTER_BUWEN_BUDGET_OK",
+        "holding_weight_pct": 10.1,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-09-30",
+          "filed_dt": "2026-11-05"
+        },
+        "v4_rank_25b": 343,
+        "explicit_order": 99
       }
     ],
     "P2": [
@@ -407,36 +407,10 @@
         }
       }
     ],
-    "P4": [
-      {
-        "ticker": "TSM",
-        "priority": "P4",
-        "reason": "FOREIGN_ANNUAL_20F_40F_LAG",
-        "action": "WATCH_6K_OR_MONTHLY_REV_VIA_SEC_MCP",
-        "holding_weight_pct": 6.0,
-        "f9_tier": "T1",
-        "model_covered_dt": "2026-12-08",
-        "latest_filing": {
-          "form": "20-F",
-          "end_dt": "2025-12-31",
-          "filed_dt": "2026-04-16"
-        }
-      }
-    ]
+    "P4": []
   },
   "ticker_flags": {
     "NET": {
-      "priority": "P1",
-      "stale": true,
-      "reason": "HOLDING_NO_MODEL_BLIND_SPOT"
-    },
-    "TSM": {
-      "priority": "P4",
-      "stale": false,
-      "reason": "FOREIGN_ANNUAL_20F_40F_LAG",
-      "latest_filed_dt": "2026-04-16"
-    },
-    "RGLD": {
       "priority": "P1",
       "stale": true,
       "reason": "HOLDING_NO_MODEL_BLIND_SPOT"
@@ -447,6 +421,11 @@
       "reason": "HOLDING_NO_MODEL_BLIND_SPOT"
     },
     "IAG": {
+      "priority": "P1",
+      "stale": true,
+      "reason": "HOLDING_NO_MODEL_BLIND_SPOT"
+    },
+    "U": {
       "priority": "P1",
       "stale": true,
       "reason": "HOLDING_NO_MODEL_BLIND_SPOT"

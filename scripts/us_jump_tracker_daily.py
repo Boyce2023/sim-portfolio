@@ -42,6 +42,8 @@ import yfinance as yf
 from yfinance.config import YfConfig
 
 XBRL_PARQUET = os.path.expanduser("~/claude-projects/sim-portfolio/data/us_fundamentals_30y_permanent/xbrl_master_enriched_2009_2026.parquet")
+XBRL_INC_PARQUET = os.path.expanduser("~/claude-projects/sim-portfolio/data/us_fundamentals_30y_permanent/xbrl_incremental_post_20261109.parquet")
+DELISTED_REGISTRY_PATH = os.path.expanduser("~/claude-projects/sim-portfolio/data/us_delisted_or_halted_registry.json")
 _YF_RESET_LOCK = threading.Lock()
 
 def _is_yf_401(exc: Exception) -> bool:
@@ -77,25 +79,77 @@ def _reset_yf_session() -> None:
         except Exception:
             pass
 
+def _load_delisted_or_halted_tickers() -> set:
+    if not os.path.exists(DELISTED_REGISTRY_PATH):
+        return set()
+    try:
+        with open(DELISTED_REGISTRY_PATH, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        tks = data.get("tickers", {})
+        if isinstance(tks, dict):
+            return {str(k).upper() for k in tks.keys()}
+        if isinstance(tks, list):
+            return {str(k).upper() for k in tks}
+        return set()
+    except Exception:
+        return set()
+
+
 def _load_xbrl_fallback_map() -> dict:
-    if not os.path.exists(XBRL_PARQUET):
+    frames = []
+    meta_fallback = {}
+    if os.path.exists(XBRL_PARQUET):
+        try:
+            cols_m = ["ticker", "end", "filed", "rev", "ni", "nm_q", "mcap_usd_b", "sector", "industry", "name"]
+            df_m = pd.read_parquet(XBRL_PARQUET, columns=cols_m)
+            df_m["ticker"] = df_m["ticker"].astype(str).str.upper()
+            df_m["_src_prio"] = 0
+            m_latest = df_m.dropna(subset=["ticker", "end"]).sort_values(["end", "filed"]).drop_duplicates("ticker", keep="last")
+            for row in m_latest.itertuples(index=False):
+                meta_fallback[row.ticker] = {
+                    "mc_b": round(float(row.mcap_usd_b), 1) if pd.notna(row.mcap_usd_b) and float(row.mcap_usd_b) > 0 else None,
+                    "sector": str(row.sector) if pd.notna(row.sector) else "",
+                    "industry": str(row.industry) if pd.notna(row.industry) else "",
+                    "name": str(row.name) if pd.notna(row.name) else "",
+                }
+            frames.append(df_m)
+        except Exception:
+            pass
+    if os.path.exists(XBRL_INC_PARQUET):
+        try:
+            cols_i = ["ticker", "end", "filed", "rev", "ni", "nm_q", "sector", "industry", "name"]
+            df_i = pd.read_parquet(XBRL_INC_PARQUET, columns=cols_i)
+            df_i["ticker"] = df_i["ticker"].astype(str).str.upper()
+            df_i["mcap_usd_b"] = np.nan
+            df_i["_src_prio"] = 1
+            frames.append(df_i)
+        except Exception:
+            pass
+    if not frames:
         return {}
     try:
-        cols = ["ticker", "end", "rev", "ni", "nm_q", "mcap_usd_b", "sector", "industry", "name"]
-        df = pd.read_parquet(XBRL_PARQUET, columns=cols)
-        df = df.dropna(subset=["ticker", "end"]).sort_values("end").drop_duplicates("ticker", keep="last")
+        df = pd.concat(frames, ignore_index=True)
+        df["end_s"] = df["end"].astype(str).str[:10]
+        df["filed_s"] = df["filed"].fillna("").astype(str).str[:10]
+        df = df.dropna(subset=["ticker", "end"]).sort_values(["end_s", "filed_s", "_src_prio"]).drop_duplicates("ticker", keep="last")
         mp = {}
         for row in df.itertuples(index=False):
+            tk = str(row.ticker).upper()
+            fb = meta_fallback.get(tk, {})
             rev = float(row.rev) if pd.notna(row.rev) and float(row.rev) > 0 else None
             nm = float(row.nm_q) if pd.notna(row.nm_q) else (float(row.ni) / rev if rev and pd.notna(row.ni) else None)
-            mp[str(row.ticker).upper()] = {
+            mc_b = round(float(row.mcap_usd_b), 1) if pd.notna(row.mcap_usd_b) and float(row.mcap_usd_b) > 0 else fb.get("mc_b")
+            sector = str(row.sector) if pd.notna(row.sector) and str(row.sector).strip() else fb.get("sector", "")
+            industry = str(row.industry) if pd.notna(row.industry) and str(row.industry).strip() else fb.get("industry", "")
+            name = str(row.name) if pd.notna(row.name) and str(row.name).strip() else fb.get("name", "")
+            mp[tk] = {
                 "q_end": str(row.end)[:10],
                 "q_rev_m": round(rev / 1e6, 1) if rev is not None else None,
                 "q_nm": nm,
-                "mc_b": round(float(row.mcap_usd_b), 1) if pd.notna(row.mcap_usd_b) and float(row.mcap_usd_b) > 0 else None,
-                "sector": str(row.sector) if pd.notna(row.sector) else "",
-                "industry": str(row.industry) if pd.notna(row.industry) else "",
-                "name": str(row.name) if pd.notna(row.name) else "",
+                "mc_b": mc_b,
+                "sector": sector,
+                "industry": industry,
+                "name": name,
             }
         return mp
     except Exception:
@@ -424,8 +478,13 @@ def load_all_prices(universe_tks: list, cache_dir: str):
 
     still_need_full = []
     still_need_recent = []
+    delisted_set = _load_delisted_or_halted_tickers()
+    skipped_delisted = []
     checked_today = extra_cache.get("_checked_date") == str(dt.date.today())
     for tk in stale_or_missing:
+        if tk.upper() in delisted_set:
+            skipped_delisted.append(tk)
+            continue
         if tk in extra_cache and isinstance(extra_cache[tk], pd.DataFrame) and not extra_cache[tk].empty:
             df_ex = extra_cache[tk]
             if tk not in series_map or df_ex.index[-1] > series_map[tk].index[-1]:
@@ -481,6 +540,8 @@ def load_all_prices(universe_tks: list, cache_dir: str):
                 except Exception:
                     time.sleep(3 * (att + 1))
 
+    if skipped_delisted:
+        print(f"[行情] 跳过已登记退市/停牌股 ({len(skipped_delisted)} 只): {', '.join(sorted(skipped_delisted))}")
     if still_need_full:
         print(f"[行情] 首次补拉全段日线: {len(still_need_full)} 只...")
         batch_pull(still_need_full, "2025-09-01")
@@ -490,7 +551,9 @@ def load_all_prices(universe_tks: list, cache_dir: str):
         batch_pull(still_need_recent, start_recent)
 
     extra_cache["_checked_date"] = str(dt.date.today())
-    pd.to_pickle(extra_cache, extra_pkl)
+    tmp_pkl = f"{extra_pkl}.tmp.{os.getpid()}"
+    pd.to_pickle(extra_cache, tmp_pkl)
+    os.replace(tmp_pkl, extra_pkl)
     return series_map, target_last_day
 
 

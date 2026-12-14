@@ -1,7 +1,7 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
 """rd_master_trading_data_sync.py — V25.0 七大现役策略全套零延迟数据同步、缓存重算与 SLA 硬门禁总控"""
-import os, sys, json, time, sqlite3, datetime, subprocess, urllib.request
+import os, sys, json, time, fcntl, sqlite3, datetime, subprocess, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import tempfile
 import pandas as pd
@@ -191,12 +191,12 @@ def _run_cmd_safe(cmd, timeout=120, cwd=None, quiet=False):
     try:
         return subprocess.run(cmd, **kw).returncode, None
     except subprocess.TimeoutExpired:
-        return -9, "timeout"
+        return -9, f"timeout({timeout}s)"
     except Exception as e:
         return -1, str(e)
 
 
-def main():
+def _run_main_locked():
     t0 = time.time()
     now = datetime.datetime.now()
     today_s = now.strftime("%Y-%m-%d")
@@ -294,25 +294,28 @@ def main():
 
     def _build_one(item):
         key, cmd, cpath = item
-        rc, ex = _run_cmd_safe(cmd, timeout=120)
+        rc, ex = _run_cmd_safe(cmd, timeout=240)
+        if rc == -9 or (ex and "timeout" in str(ex)):
+            print(f"[RETRY] {key} hit {rc}({ex}), retrying once serially...", flush=True)
+            rc, ex = _run_cmd_safe(cmd, timeout=300)
         return key, cpath, rc, ex
 
     t_w2 = time.time()
     cache_status = {}
-    with ThreadPoolExecutor(max_workers=8) as ex2:
+    # 分阶段限流 max_workers=2，防止 6 路重 parquet 并发争抢 32GB 内存与 CPU 导致超时 rc=-9
+    with ThreadPoolExecutor(max_workers=2) as ex2:
         cb_futs = [ex2.submit(_build_one, it) for it in cache_builders]
-        fut_nt = ex2.submit(_run_cmd_safe, [sys.executable, f"{SIM_DIR}/backtests_astock2/csrc_policy_model/csrc_national_team_monitor.py", "--today"], 45, None, True)
-        fut_news = ex2.submit(_run_cmd_safe, [sys.executable, f"{SCRIPTS_DIR}/news_layer.py"], 45, None, True)
 
         for f in cb_futs:
             key, cpath, rc, ex = f.result()
             if rc != 0 or not os.path.exists(cpath):
+                err_tag = f"{key}_build_failed(rc={rc}" + (f",{ex}" if ex else "") + ")"
                 if key == "s3_4to5":
-                    print(f"[WARN] optional R&D {key}_build_failed(rc={rc}), non-blocking", flush=True)
-                    cache_status[key] = {"ok": False, "optional_rd": True, "rc": rc}
+                    print(f"[WARN] optional R&D {err_tag}, non-blocking", flush=True)
+                    cache_status[key] = {"ok": False, "optional_rd": True, "rc": rc, "ex": ex}
                 else:
-                    errors.append(f"{key}_build_failed(rc={rc})")
-                    cache_status[key] = {"ok": False}
+                    errors.append(err_tag)
+                    cache_status[key] = {"ok": False, "rc": rc, "ex": ex}
                 continue
             js = json.load(open(cpath, "r", encoding="utf-8"))
             c_dt = js.get("as_of_d1") or js.get("sig_date") or js.get("d3_date") or js.get("d1_date") or ""
@@ -333,14 +336,16 @@ def main():
                     errors.append(f"{key}_stale({c_dt}<{latest_dt})")
             cache_status[key] = {"ok": ok, "signal_date": c_dt, "candidates": n_cands, "mtime": datetime.datetime.fromtimestamp(os.path.getmtime(cpath)).strftime("%Y-%m-%d %H:%M:%S")}
 
-        # Wave 2b: 每日考题(non-blocking)、反攻只读健康探针与零漂移校验并行执行
+        # Wave 2b: 轻探针 + 每日考题(non-blocking) + 反攻探针 + 零漂移校验（限流 max_workers=2）
         warnings = []
-        fut_lq = ex2.submit(_run_cmd_safe, [sys.executable, f"{SIM_DIR}/backtests_astock2/live_daily_question_builder.py", "--premarket"], 120)
-        fut_fg = ex2.submit(_run_cmd_safe, [sys.executable, f"{SCRIPTS_DIR}/fast_fangong_today.py", "--premarket", "--json"], 60, None, True)
+        fut_nt = ex2.submit(_run_cmd_safe, [sys.executable, f"{SIM_DIR}/backtests_astock2/csrc_policy_model/csrc_national_team_monitor.py", "--today"], 60, None, True)
+        fut_news = ex2.submit(_run_cmd_safe, [sys.executable, f"{SCRIPTS_DIR}/news_layer.py"], 60, None, True)
+        fut_lq = ex2.submit(_run_cmd_safe, [sys.executable, f"{SIM_DIR}/backtests_astock2/live_daily_question_builder.py", "--premarket"], 180)
+        fut_fg = ex2.submit(_run_cmd_safe, [sys.executable, f"{SCRIPTS_DIR}/fast_fangong_today.py", "--premarket", "--json"], 90, None, True)
         fut_drift = ex2.submit(_verify_cross_script_zero_drift)
 
         rc_lq, ex_lq = fut_lq.result()
-        if ex_lq == "timeout":
+        if ex_lq and "timeout" in str(ex_lq):
             warnings.append("live_daily_premarket_timeout")
             print("[WARN] live_daily_question_builder --premarket timeout (non-blocking)", flush=True)
         elif rc_lq != 0:
@@ -348,7 +353,7 @@ def main():
             print(f"[WARN] live_daily_question_builder --premarket rc={rc_lq} (non-blocking)", flush=True)
 
         rc_fg, ex_fg = fut_fg.result()
-        fg_ok = (rc_fg == 0 and ex_fg != "timeout")
+        fg_ok = (rc_fg == 0 and not (ex_fg and "timeout" in str(ex_fg)))
         if not fg_ok:
             errors.append(f"s8_fangong_probe_failed(rc={rc_fg},ex={ex_fg})")
         cache_status["s8_fangong"] = {
@@ -435,6 +440,17 @@ def main():
         sys.exit(2)
     elif os.path.exists(urgent_p):
         os.remove(urgent_p)
+
+def main():
+    lock_p = f"{DATA_DIR}/.locks/rd_master_trading_data_sync.lock"
+    os.makedirs(os.path.dirname(lock_p), exist_ok=True)
+    with open(lock_p, "a+", encoding="utf-8") as lfh:
+        fcntl.flock(lfh.fileno(), fcntl.LOCK_EX)
+        try:
+            _run_main_locked()
+        finally:
+            fcntl.flock(lfh.fileno(), fcntl.LOCK_UN)
+
 
 if __name__ == "__main__":
     main()

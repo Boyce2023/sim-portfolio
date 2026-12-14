@@ -1452,6 +1452,51 @@ def run_incremental_sync(
             for fut in as_completed(futs):
                 all_rows.extend(fut.result())
 
+    # P1-11 (2026-12-14): Parse TSM & ASML quarterly 6-K HTML exhibits to close 11-month 20-F lag
+    foreign_6k_summary: Dict[str, Any] = {}
+    try:
+        _ops_dir = str(Path(__file__).resolve().parent)
+        if _ops_dir not in sys.path:
+            sys.path.insert(0, _ops_dir)
+        import foreign_6k_parser as f6k  # noqa: E402
+        by_tk = {c["ticker"]: c for c in candidates}
+        cache_6k = CACHE_DIR / "foreign_6k_html"
+        fx_fn = lambda cur_s, ord_i: lookup_fx_to_usd(fx_map, cur_s, ord_i)
+        if "ASML" in by_tk:
+            asml_rows, asml_st = f6k.extract_asml_6k_rows(
+                cik=by_tk["ASML"]["cik"], meta=by_tk["ASML"], client=client,
+                fx_lookup=fx_fn, cache_dir=cache_6k,
+            )
+            all_rows.extend(asml_rows)
+            foreign_6k_summary["ASML"] = asml_st
+        if "TSM" in by_tk:
+            fy_anchors: Dict[int, Dict[str, float]] = {}
+            tsm_sh = np.nan
+            for r in all_rows:
+                if r.get("ticker") == "TSM" and str(r.get("end", "")).endswith("-12-31"):
+                    fx_r = float(r.get("fx_to_usd") or 0)
+                    if fx_r > 0:
+                        yr = int(str(r["end"])[:4])
+                        fy_anchors[yr] = {
+                            k: (float(r[col]) / fx_r if pd.notna(r.get(col)) else np.nan)
+                            for k, col in (
+                                ("rev", "rev_ttm"), ("gp", "gp_ttm"), ("opinc", "opinc_ttm"),
+                                ("ni", "ni_ttm"), ("rd", "rd_ttm"), ("sga", "sga_ttm"),
+                                ("sbc", "sbc_ttm"), ("ocf", "ocf_ttm"), ("capex", "capex_ttm"),
+                                ("div", "div_ttm"), ("da", "da_ttm"), ("interest_exp", "interest_exp_ttm"),
+                            )
+                        }
+                        if pd.notna(r.get("shares")):
+                            tsm_sh = float(r["shares"])
+            tsm_rows, tsm_st = f6k.extract_tsm_6k_rows(
+                cik=by_tk["TSM"]["cik"], meta=by_tk["TSM"], fy_anchors_twd=fy_anchors,
+                fy_shares=tsm_sh, client=client, fx_lookup=fx_fn, cache_dir=cache_6k,
+            )
+            all_rows.extend(tsm_rows)
+            foreign_6k_summary["TSM"] = tsm_st
+    except Exception as _e6k:
+        foreign_6k_summary["error"] = f"{type(_e6k).__name__}: {_e6k}"
+
     if all_rows:
         df_out = pd.DataFrame(all_rows)
         df_out = df_out.sort_values(["ticker", "end", "filed"]).drop_duplicates(
@@ -1529,6 +1574,7 @@ def run_incremental_sync(
         "max_end": str(df_out["end"].max()) if len(df_out) else None,
         "submissions_sync_summary": sub_summary,
         "tsm_warning": sub_summary.get("tsm_status", {}),
+        "foreign_6k_summary": foreign_6k_summary,
         "foreign_9_core_audit": foreign_9_audit,
         "primitive_non_null_pct": non_null_pct,
         "sample_incremental_tickers": sorted(inc_rows["ticker"].unique().tolist())[:40] if len(inc_rows) else [],

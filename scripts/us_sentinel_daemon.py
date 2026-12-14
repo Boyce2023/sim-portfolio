@@ -31,12 +31,30 @@ AGY_BIN = '/Users/huaichuaibeimeng/.gemini/bin/agy'
 FS = os.path.expanduser('~/.claude/session-remote/fs-reply.sh')
 HB = f'{R}/.sentinel_heartbeat'
 STATE = f'{R}/.sentinel_daemon_state.json'
-# 注: RGLD 为当前美股慢账持仓, NEM 保留作上游金矿对照基准以观测权益金模式相对矿山股的抗跌性
-NEED = ['DX-Y.NYB', 'GDX', 'GC=F', '^TNX', 'NEM', 'RGLD']
+# P1-10 (2026-12-14): 改为动态读取 portfolio_state.json 现持仓，移除硬编码 RGLD/FCX，自动覆盖 IAG 等贵金属现持仓
+MACRO_ANCHORS = ['DX-Y.NYB', 'GDX', 'GC=F', '^TNX']
+GOLD_METALS_UNIVERSE = {'IAG', 'RGLD', 'NEM', 'AEM', 'WPM', 'FNV', 'GDX', 'GDXJ', 'GLD', 'GOLD', 'FCX', 'SCCO', 'SLV'}
 
 DXY_FILE = R + '/.dxy_count.json'
 DXY_LINE = 99.60
-DXY_RULE_DESC = '美元哨兵(慢账复核): 连续3个交易日收盘站上99.60 且 5/10/30日窗口同向 → 触发RGLD/FCX慢账基本面复核(非自动减仓)'
+DXY_RULE_DESC = '美元哨兵(慢账复核): 连续3个交易日收盘站上99.60 且 5/10/30日窗口同向 → 触发黄金与资源现持仓慢账基本面复核(非自动减仓)'
+
+
+def load_dynamic_us_targets():
+    """动态读取 portfolio_state.json 美股现持仓，返回 (all_held, gold_held)。"""
+    all_held, gold_held = [], []
+    try:
+        with open(f'{R}/portfolio_state.json', encoding='utf-8') as f:
+            pos = json.load(f).get('accounts', {}).get('us', {}).get('positions', [])
+        for p in pos:
+            tk = str(p.get('ticker') or '').strip().upper()
+            if tk and float(p.get('shares') or 0) != 0:
+                all_held.append(tk)
+                if tk in GOLD_METALS_UNIVERSE:
+                    gold_held.append(tk)
+    except Exception:
+        pass
+    return all_held, gold_held
 
 
 def ny_now():
@@ -209,12 +227,16 @@ def _extract_close_series(df, ticker):
 def check():
     import yfinance as yf
     from concurrent.futures import ThreadPoolExecutor
+    _, gold_held = load_dynamic_us_targets()
+    watch_gold = gold_held or ['GDX']
+    need = list(dict.fromkeys(MACRO_ANCHORS + watch_gold))
+    gold_label = "/".join(watch_gold)
     d = {}
     wins = {}
     h3 = {}
     dates = {}
     try:
-        batch = yf.download(NEED, period='3mo', group_by='ticker', threads=True, progress=False, auto_adjust=False)
+        batch = yf.download(need, period='3mo', group_by='ticker', threads=True, progress=False, auto_adjust=False)
     except Exception:
         batch = None
 
@@ -228,20 +250,20 @@ def check():
             wins.update({k: (float(h.iloc[-1]) / float(h.iloc[-1 - k]) - 1) * 100 for k in (5, 10, 30)})
 
     if batch is not None and not batch.empty:
-        for t in NEED:
+        for t in need:
             _consume(t, _extract_close_series(batch, t))
 
-    missing = [t for t in NEED if t not in d]
+    missing = [t for t in need if t not in d]
     if missing:
         def _fetch_one(t):
             try:
                 return t, yf.Ticker(t).history(period='3mo')['Close'].dropna()
             except Exception:
                 return t, None
-        with ThreadPoolExecutor(max_workers=len(missing)) as ex:
+        with ThreadPoolExecutor(max_workers=min(3, len(missing))) as ex:
             for t, h in ex.map(_fetch_one, missing):
                 _consume(t, h)
-    miss = [t for t in NEED if t not in d]
+    miss = [t for t in need if t not in d]
     if miss:
         return 'STALE', f"哨兵取不到数: {','.join(miss)}, 当前读数不可用"
 
@@ -274,12 +296,12 @@ def check():
         m.append(f"美元{dxy:.2f}跌回线下→若收盘确认计数({cnt}天)归零")
         lvl = 'warn'
 
-    c1 = (d['NEM'][1] + d['RGLD'][1]) / 2
-    c3 = (h3['NEM'] + h3['RGLD']) / 2
+    c1 = sum(d[t][1] for t in watch_gold) / len(watch_gold)
+    c3 = sum(h3[t] for t in watch_gold) / len(watch_gold)
     if c1 <= -3 or c3 <= -6:
         m.append(
-            f"金矿对照簇(RGLD/NEM) 单日{c1:+.2f}%/三日{c3:+.2f}% 越波动观察线"
-            "→收盘后复核RGLD权益金基本面与相对GDX抗跌性(慢账不自动减仓)"
+            f"现持黄金资源簇({gold_label}) 单日{c1:+.2f}%/三日{c3:+.2f}% 越波动观察线"
+            f"→收盘后复核{gold_label}基本面与相对GDX抗跌性(慢账不自动减仓)"
         )
         lvl = 'crit'
     if gxc <= -4:
@@ -293,7 +315,7 @@ def check():
     if not m:
         return (
             'OK',
-            f"美元{dxy:.2f}({dxc:+.2f}%) 计数{cnt}天 金矿簇1日{c1:+.2f}%/3日{c3:+.2f}% "
+            f"美元{dxy:.2f}({dxc:+.2f}%) 计数{cnt}天 现持黄金({gold_label})1日{c1:+.2f}%/3日{c3:+.2f}% "
             f"GDX{gxc:+.2f}% 金{auc:+.2f}% 10Y{tn:.2f}%",
         )
     return lvl.upper(), " | ".join(m)
@@ -321,9 +343,11 @@ def post_close_maintain(t):
         if cnt >= 3 and cnt != _last:
             with open(_af, 'w', encoding='utf-8') as f:
                 json.dump({'cnt': cnt, 'date': d.isoformat()}, f)
+            _, _gh = load_dynamic_us_targets()
+            _g_lbl = "/".join(_gh) if _gh else "黄金/资源现持仓"
             emit(
                 f"⛔美元哨兵条件①达成: 美元连续{cnt}个收盘站上{DXY_LINE} "
-                f"(今日收{float(h.iloc[-1]):.3f}), 请核对5/10/30日窗口并复核RGLD/FCX基本面(慢账不自动卖)",
+                f"(今日收{float(h.iloc[-1]):.3f}), 请核对5/10/30日窗口并复核{_g_lbl}基本面(慢账不自动卖)",
                 'crit',
             )
     except Exception as e:

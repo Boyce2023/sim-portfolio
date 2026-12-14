@@ -1,0 +1,436 @@
+{
+  "meta": {
+    "version": "round2_v1",
+    "created_date": "2026-12-14",
+    "author": "tgb_scholar",
+    "strict_pit_rules": [
+      "Zero financial or valuation indicators",
+      "Zero 30cm (Beijing Stock Exchange) and zero ST stocks",
+      "LHB must filter is_three == 0 (1-day list only) and dedup on (date, stock_code, dept_code); earliest usable date is T+1",
+      "Buy day T 09:25 uses only T-1 close/LHB features and T 09:25 open < zt_price (never use is_yizi as 09:25 filter)",
+      "Multi-day exit must defer on limit-down lock or suspension and count failed seal attempts in denominator",
+      "Mandatory 5-regime reporting: P1a (2021.11-2024.09.23), P1b (2024.09.24-10.31), P2 (2025), P3 (2026 OOS), P4 (2026H2)"
+    ],
+    "lhb_seat_codes_1d_verified": {
+      "zyd_wuhan": [
+        "10026937"
+      ],
+      "zhangmengzhu_jiangsulu": [
+        "10025080"
+      ],
+      "chenxiaoqun_dalianhuanghe": [
+        "10030463"
+      ],
+      "huatai_suzhouwuzhong": [
+        "10437429"
+      ],
+      "xian_zhuquedajie": [
+        "10561512",
+        "10453418"
+      ],
+      "zhaoshang_liuyizhonglu": [
+        "10318896"
+      ],
+      "northbound_and_foreign_quant": [
+        "10434470",
+        "10634757",
+        "10000399618",
+        "10110478",
+        "10000100571"
+      ],
+      "lasa_retail_seats": [
+        "10472087",
+        "10484371",
+        "10678762"
+      ]
+    }
+  },
+  "table_a_anchor_miner_bigcap_factors": [
+    {
+      "factor_id": "A1_BIGCAP_LIQUIDITY_UNIVERSE",
+      "name": "大容量主战场流动性门槛",
+      "role": "universe_and_regime",
+      "tgb_origin": "杭城小七哥(12-07)量能不足时载体从大容量切换小票; Top10跑夫(中位市值207亿)与梦想在上chao(334亿)专注大容量核心",
+      "pit_formula": "(t1_float_mv_yi >= 80 or t1_amt_yi >= 15 or t1_amt_20d_mean >= 12) and t1_mkt_amt_yi >= 15000",
+      "neighborhood_grid": {
+        "t1_float_mv_yi": [
+          60,
+          80,
+          100
+        ],
+        "t1_amt_yi": [
+          12,
+          15,
+          20
+        ],
+        "t1_mkt_amt_yi": [
+          13000,
+          15000,
+          17000
+        ]
+      },
+      "guardrail": "严禁在市场总成交额低于1.3T的纯微盘缩量期硬推百亿大票"
+    },
+    {
+      "factor_id": "A2_SEAT_COST_ANCHOR_UNEXITED",
+      "name": "1日龙虎榜大游资成本锚与未出清滞留度",
+      "role": "entry_anchor",
+      "tgb_origin": "星辰趋势主升(11-03)大游资二板锁仓成成本锚; 华胜天成/冰山冷热/神剑股份实证大游资多轮进出; 空空龙(12-14)主力真金白银被套3日内有自救冲动",
+      "pit_formula": "in clean_lhb_5y (is_three==0), exist T-k (k in 1..15) with famous_youzi_net_yi >= 0.50 and cumulative net sell by same dept since T-k < 0.70 * anchor_buy and t1_lhb_lasa_buy_pct < 15",
+      "neighborhood_grid": {
+        "lookback_k": [
+          5,
+          10,
+          15,
+          20
+        ],
+        "min_anchor_net_yi": [
+          0.3,
+          0.5,
+          0.8
+        ],
+        "max_lasa_pct": [
+          12,
+          15,
+          20
+        ]
+      },
+      "guardrail": "必须剔除is_three==1三日榜并按(date,stock_code,dept_code)去重; LHB仅T+1可用"
+    },
+    {
+      "factor_id": "A3_SEAT_REFLOW_SYNERGY",
+      "name": "大游资二次回流与沪深股通/外资量化托底共振",
+      "role": "entry_resonance",
+      "tgb_origin": "华胜天成(600410)沪股通+摩根大通+陈小群反复接力; 紫阳东路26H2 45日回流均益+0.70%显著高于首次; 米开朗基瑞(12-01)大容量持续走强靠机构与大资金合力",
+      "pit_formula": "(t1_lhb_repeat_seat_cnt_25d >= 2 or t1_lhb_famous_cnt_15d >= 2) and (t1_lhb_north_net_yi > 0 or t1_lhb_youzi_net_yi > 0) and not (lhb_inst_net_1d_yi < -0.5 and t1_lhb_youzi_net_yi <= 0)",
+      "neighborhood_grid": {
+        "repeat_window_d": [
+          15,
+          25,
+          45
+        ],
+        "min_repeat_cnt": [
+          2,
+          3
+        ]
+      },
+      "guardrail": "必须对比有席位名 vs 纯量价结构(如净买入大额换手回踩), 防止单席位过拟合"
+    },
+    {
+      "factor_id": "A4_SHRINK_PULLBACK_MA10_MA20",
+      "name": "深洗回踩MA10或MA20缩量止跌(首次生命线回踩)",
+      "role": "entry_setup",
+      "tgb_origin": "庄哥说股(12-14)华胜天成沿10日线走趋势; 杭城小七哥(12-07/08)龙头首次跌穿/回踩10日线往往是独特机会, 20日线是最后修复点; Round1 Family D 0/108证伪无缩量止跌的09:25盲接",
+      "pit_formula": "t1_dd_from_20d_high between [-0.22, -0.05] and (t1_dist_ma10 between [-0.02, 0.04] or t1_dist_ma20 between [-0.03, 0.05]) and (t1_amt_yi / t1_amt_5d_mean <= 0.85) and t1_ret between [-0.03, 0.04] and prior_5d_below_ma10_days <= 1",
+      "neighborhood_grid": {
+        "dd_low": [
+          -0.25,
+          -0.22,
+          -0.18
+        ],
+        "vol_shrink": [
+          0.75,
+          0.85,
+          0.95
+        ],
+        "ma_band": [
+          0.03,
+          0.04,
+          0.05
+        ]
+      },
+      "guardrail": "严格要求首次回踩且昨日未放量破位大阴线, 避开F054简单缩量回踩MA10陷阱"
+    },
+    {
+      "factor_id": "A5_OPEN_UNDERTAKING_NO_BLIND_DIP",
+      "name": "09:25平微开承接确认(禁大低开核按钮与高开一致加速)",
+      "role": "entry_timing",
+      "tgb_origin": "Top10实证D_昨板分歧(-4.33%)与G_绿盘盲吸(-2.03%)均亏, F_趋势阳(+4.61%)与H_温和阳(+2.08%)胜; 紫阳东路平开微红[-2%,+2%]胜率56.2%",
+      "pit_formula": "t0_open_ret between [-0.015, 0.035] and t0_open < zt_price",
+      "neighborhood_grid": {
+        "open_low": [
+          -0.02,
+          -0.015,
+          -0.01
+        ],
+        "open_high": [
+          0.02,
+          0.035,
+          0.045
+        ]
+      },
+      "guardrail": "严禁t0_open_ret <= -3%盲接跌停/大低开, 盘中反抽需走Track B 5m级别触发"
+    },
+    {
+      "factor_id": "A6_L1_INDUSTRY_RESONANCE_AND_NEW_LEADER_CHECK",
+      "name": "L1大行业主线共振与新龙卡位分流避险",
+      "role": "sector_filter",
+      "tgb_origin": "偶特慢慢(12-04)新老大出山后老中军拓维/华胜必然分流减仓; 玫瑰抓龙头(11-30)玩新不玩旧; 实证L1 32大行业H=3d/5d全期胜过L2/L3",
+      "pit_formula": "mainline_reflexivity_pit(theme_layer==L1): rk_spread_2d >= 0.65 and F_big_core_net >= 0 and stock_amt_rank_in_L1 <= 3",
+      "neighborhood_grid": {
+        "rk_spread_2d": [
+          0.55,
+          0.65,
+          0.75
+        ],
+        "amt_rank_in_L1": [
+          2,
+          3,
+          5
+        ]
+      },
+      "guardrail": "若同L1板块出现新连板一字龙头且老中军放量滞涨(amt_ratio>1.3 & ret<1%), 应降权退出"
+    },
+    {
+      "factor_id": "A7_MULTIDAY_SWING_HOLD_AND_ABN_PACE",
+      "name": "3至5日波段持有与异动空间节奏控制",
+      "role": "holding_policy",
+      "tgb_origin": "Top10 hold_2d_plus比hold_1d有更高20d动量(26.6% vs 5.4%)与基金背书(14 vs 8); 风一样的胖刺猬(12-07)剩余21%异动空间要分摊十几天绕, 高位不强攻",
+      "pit_formula": "target_hold_days in [3, 5]; if t1_min_abn_space <= 0.05 then halve_or_avoid_chase",
+      "neighborhood_grid": {
+        "hold_days": [
+          3,
+          4,
+          5
+        ],
+        "abn_caution_pct": [
+          0.05,
+          0.08,
+          0.12
+        ]
+      },
+      "guardrail": "持仓期间若遇跌停锁死或停牌必须顺延卖出日, 严禁假定跌停板可成交"
+    },
+    {
+      "factor_id": "A8_EXIT_MA10_BREAK_NO_REBOUND",
+      "name": "跌破MA10生命线且无量反抽即止损退出",
+      "role": "exit_rule",
+      "tgb_origin": "庄哥说股(12-14)华胜天成跌破10日线触发量化批量兑现, 若不能快速反包则按纪律减仓清仓",
+      "pit_formula": "during hold: close < ma10 and (next_day_close < ma10 or (ret < 0 and amt_yi < amt_5d_mean)) -> exit at next open (defer if dt)",
+      "neighborhood_grid": {
+        "ma_window": [
+          10,
+          20
+        ],
+        "confirm_days": [
+          1,
+          2
+        ]
+      },
+      "guardrail": "仅限短波段(3至5日), 严禁移植到L5.1长线Core30主策略"
+    },
+    {
+      "factor_id": "A9_EXIT_HIGH_GAP_FADE_TRAILING",
+      "name": "高位竞价即最高点与冲高不过前高移动止盈",
+      "role": "exit_rule",
+      "tgb_origin": "玫瑰抓龙头(11-30)竞价即最高点且三次冲高被打下说明抱团减弱; 九凤盘龙(12-11)反弹不过前高不板走人",
+      "pit_formula": "if cum_ret_since_entry >= 0.10 or t1_dist_ma5 >= 0.08: exit if (open_ret >= 0.04 and intraday_ret <= -0.03) or open_ret <= -0.015 or reached_hold_cap",
+      "neighborhood_grid": {
+        "profit_trigger": [
+          0.08,
+          0.1,
+          0.12
+        ],
+        "weak_open_cut": [
+          -0.02,
+          -0.015,
+          -0.01
+        ]
+      },
+      "guardrail": "盘中触发需明确是收盘确认次日开盘走, 还是5m bar t+1开盘走, 不可用当日收盘价当日平"
+    }
+  ],
+  "table_b_subacct_optimizer_factors": [
+    {
+      "factor_id": "B1_ABN_SPACE_SAFETY_FLOOR",
+      "name": "控异动剩余空间安全垫底线(剔除贴死红线)",
+      "target_subacct": "C3_AbnCtrl_A14 / s_abn12",
+      "role": "entry_filter",
+      "tgb_origin": "九凤盘龙(12-10/14)距严重异动仅剩3至5%极易套人; C3实盘台账显示哈药股份剩余空间跌至1.43%/0.27%/0.13%时连续3笔亏10%",
+      "pit_formula": "0.025 <= t1_min_abn_space <= 0.120",
+      "neighborhood_grid": {
+        "space_min": [
+          0.02,
+          0.025,
+          0.03
+        ],
+        "space_max": [
+          0.1,
+          0.12,
+          0.14
+        ]
+      },
+      "guardrail": "C3_A14仅14笔, 须同时在Full(23-48笔)与邻域高原检验, 不可只卡14笔雕花"
+    },
+    {
+      "factor_id": "B2_CHURN_VS_SHRINK_VOL_SPLIT",
+      "name": "断板天数与量能结构互斥双引擎分流",
+      "target_subacct": "s_abn12_S4_Pure + C3_AbnCtrl_A14",
+      "role": "pool_combination",
+      "tgb_origin": "杭城小七哥(12-04)锁仓缩量绕异动; 实证断板1至2日靠高换手(>35%)博反核, 断板3至18日必须靠缩量(<=0.90)避开格尔软件式放量派发雷",
+      "pit_formula": "Engine1(s_abn12): ds_zt in [1,2] & real_turn > 35%; Engine2(C3): ds_zt in [3,18] & amt_ratio_1d <= 0.90 & a14_pass",
+      "neighborhood_grid": {
+        "c3_amt_ratio": [
+          0.8,
+          0.9,
+          1.0
+        ],
+        "c3_ds_max": [
+          15,
+          18,
+          20
+        ]
+      },
+      "guardrail": "严禁在ds_zt>=3中混入高换手(>35%)派发票(已证伪的S3only陷阱)"
+    },
+    {
+      "factor_id": "B3_LASA_CROWD_AND_WAVE_MISS_FILTER",
+      "name": "拉萨高接盘与板块波次缺席硬剔除",
+      "target_subacct": "s_abn12 / C3 / s_duli_20cm",
+      "role": "toxicity_filter",
+      "tgb_origin": "风一样的胖刺猬(12-14)板块无承接退潮期反抽多诱多; Round1实证高拉萨接盘(>20%至30%)5年亏至0.01x, wave_miss_streak>=2为退潮信号",
+      "pit_formula": "t1_lhb_lasa_buy_pct < 20.0 and t1_wave_miss_streak <= 1",
+      "neighborhood_grid": {
+        "max_lasa_pct": [
+          15,
+          20,
+          25
+        ],
+        "max_miss_streak": [
+          1,
+          2
+        ]
+      },
+      "guardrail": "若该票T-1未上龙虎榜则lasa_pct为0不误杀, 仅剔除明确上榜且拉萨霸榜接盘标的"
+    },
+    {
+      "factor_id": "B4_DULI20_RESONANCE_SCORE_AND_CAP",
+      "name": "20cm共振6分制门槛与大成交优先截断Top2",
+      "target_subacct": "s_duli_20cm",
+      "role": "selection_and_ranking",
+      "tgb_origin": "跑夫专注于20cm机构+大成交核心; 26H2实证sc_6pt==3(n=4)胜率仅25%均益-5.16%, sc_6pt>=4(n=31)胜率61.3%均益+3.59%, 12.01四中三坑全因低分混入与无上限扫射",
+      "pit_formula": "sc_6pt >= 4 and amt_yi >= 15.0; daily max picks <= 2 ranked by (sc_6pt, rank_score, amt_yi)",
+      "neighborhood_grid": {
+        "min_sc_6pt": [
+          4,
+          5
+        ],
+        "min_amt_yi": [
+          12,
+          15,
+          20
+        ],
+        "daily_cap": [
+          1,
+          2,
+          3
+        ]
+      },
+      "guardrail": "须在2025至2026全期(非仅26H2)测试邻域稳定性与120/150bps滑点表现"
+    },
+    {
+      "factor_id": "B5_DULI20_INST_SELL_BIAS_AND_GAP_TRAP",
+      "name": "20cm机构净卖出分歧、高乖离MA20与深低开防雷",
+      "target_subacct": "s_duli_20cm",
+      "role": "anti_trap_filter",
+      "tgb_origin": "米开朗基瑞(12-01)20cm核心靠机构合力; 12.01凡拓数创(n_inst_neg=2, gap=-7.25%, dist_ma20=38.3%)与斯菱智驱(n_inst_neg=1, gap=-2.55%)全军覆没",
+      "pit_formula": "n_inst_neg <= 1 and t1_dist_ma20 <= 0.28 and entry_gap_pct >= -2.0",
+      "neighborhood_grid": {
+        "max_inst_neg": [
+          0,
+          1
+        ],
+        "max_dist_ma20": [
+          0.22,
+          0.28,
+          0.35
+        ],
+        "min_gap_pct": [
+          -2.5,
+          -2.0,
+          -1.5
+        ]
+      },
+      "guardrail": "必须检查是否误杀真正深水反抽赢家(如26H2润和软件gap=-3.89%但amt=52.8亿且n_inst_neg=0), 可测试与amt_yi联动豁免"
+    },
+    {
+      "factor_id": "B6_DULI20_TRAILING_AND_D1WEAK_REFINE",
+      "name": "20cm D1弱切精细化与浮盈破MA5锁盈",
+      "target_subacct": "s_duli_20cm",
+      "role": "exit_optimization",
+      "tgb_origin": "跑夫与梦想在上chao持有20cm趋势核心时, 只要收盘不破5日均线且次日无大幅弱开则持有2至4日",
+      "pit_formula": "compare baseline(D1Weak_D2Open / D4_Close) vs (if D1_ret < -0.02 and close < ma5 -> D2_open exit; if peak_ret >= 0.08 and close < ma5 -> next_open exit; cap D4_Close)",
+      "neighborhood_grid": {
+        "peak_trail_trig": [
+          0.06,
+          0.08,
+          0.1
+        ],
+        "d1_weak_ret": [
+          -0.03,
+          -0.02,
+          -0.01
+        ]
+      },
+      "guardrail": "必须扣除120/150bps滑点与剔除Top1/Top3单笔后仍优于原退出才采用"
+    },
+    {
+      "factor_id": "B7_DULI4B_TURNOVER_SEESAW_SWITCH",
+      "name": "独立四板市场成交额跷跷板物理择时开关",
+      "target_subacct": "s_duli_4b",
+      "role": "regime_switch",
+      "tgb_origin": "杭城小七哥(12-07)量能不足时行情载体从大容量切换小票; 2026实测amt_T<1.8T(10至12月6笔)100%胜率均益+13.1%, amt_T>=1.8T(1至9月16笔)胜率43.8%均益-0.91%",
+      "pit_formula": "1.30 <= t1_mkt_amt_t <= 1.85 and t1_mkt_amt_ratio_20d <= 1.15",
+      "neighborhood_grid": {
+        "amt_max_t": [
+          1.75,
+          1.8,
+          1.85,
+          1.9
+        ],
+        "amt_min_t": [
+          1.15,
+          1.25,
+          1.3
+        ]
+      },
+      "guardrail": "严禁在7笔国庆后样本上加选股细条件! 该开关为宏观流动性物理开关, 必须在2025至2026全样本61笔跨期验证"
+    },
+    {
+      "factor_id": "B8_DULI4B_ICE_NON_EUPHORIA_REGIME",
+      "name": "独立四板非普涨高潮与同日拥挤度控制",
+      "target_subacct": "s_duli_4b",
+      "role": "regime_switch",
+      "tgb_origin": "候猎寻龙/空空龙(12-14)亏钱效应出清与冰点期资金被迫抱团唯一高标; 7至9月输单多发生于adv_pct>60%普涨日或08-14三只同日互抽血, 国庆后胜单多发于adv_pct 13%至45%分歧冰点",
+      "pit_formula": "t1_adv_pct < 55.0 and same_day_duli4b_cand_cnt <= 2",
+      "neighborhood_grid": {
+        "max_adv_pct": [
+          45.0,
+          50.0,
+          55.0
+        ],
+        "max_same_day": [
+          1,
+          2
+        ]
+      },
+      "guardrail": "同样只作市场环境开关在2025至2026全期检验, 不得针对国庆后7笔微调个股参数"
+    },
+    {
+      "factor_id": "B9_DULI4B_ZT_RIDE_OR_BREAK_EXIT",
+      "name": "独立四板连板锁仓与断板即走退出规则",
+      "target_subacct": "s_duli_4b",
+      "role": "exit_rule",
+      "tgb_origin": "九凤盘龙/南山游龙高标接力纪律: 封板锁仓吃主升溢价, 一旦断板不封或高开冲高不过前高立刻兑现",
+      "pit_formula": "if T+1 is_zt -> hold until first non_zt day close (or T+2 close if non_zt); if T+1 not zt -> exit at T+1 close (or T+2 open if dt deferred)",
+      "neighborhood_grid": {
+        "max_hold_cap": [
+          2,
+          3,
+          5
+        ]
+      },
+      "guardrail": "需与现行固定持仓天数对比, 精确处理跌停封死无法卖出顺延, 检验120/150bps滑点"
+    }
+  ]
+}

@@ -58,7 +58,7 @@ def write_group_doc(g, as_of):
     if not fw.clear_doc(doc_id):
         raise RuntimeError(f"clear_doc failed: {g['group_name']} {doc_id}")
     fw.append_blocks(doc_id, [
-        fw.text(R(f"口径截至 {as_of}｜严格对齐 L5.2 / RD064 波段定义（15日涨幅>=8%且超全A>=3.5%起波，回撤6%或10日滞涨收波，连续2波掉队踢出前5）；叠加 2 至 3 日启动先强防透支与知识星球近30日升温；点行前小三角展开市值、三波排名与核心业务锚。", color=7))
+        fw.text(R(f"口径截至 {as_of}｜融合本地 10 大库（知识星球催化纯度与深度、开盘啦正宗度、同花顺精确概念、主营营收占比、申万三级、券商研报、互动易、龙虎榜机构、淘股吧观点与行情波段），按 35% WaveElo + 35% 10源共识 + 30% 3日快启动防透支排序，连续2波掉队踢出前5。点行前小三角展开市值、三波排名与核心业务锚。", color=7))
     ])
     for ind in g["industries"]:
         t5 = ind["top5"]
@@ -87,9 +87,10 @@ def write_group_doc(g, as_of):
 def write_root_index(data):
     if not fw.clear_doc(ROOT_DOC):
         raise RuntimeError("clear_doc failed on root")
+    tot_segs = sum(len(i["segments"]) for g in data["groups"] for i in g["industries"])
     fw.append_blocks(ROOT_DOC, [
-        fw.text(R(f"全A股 32 行业 181 细分核心前 5 总目录（截至 {data['as_of']}）", bold=True, bg=3)),
-        fw.text(R("严格对齐 astock2 L5.2 / RD064 波段口径（15日涨>=8%且超全A>=3.5%起波、连续2波掉队硬淘汰），融合 45% WaveElo + 35% 启动先强防透支 + 20% 知识星球近30日机构升温；40 至 300 亿中腰活龙排前 5，300 亿以上大白马各子页另附容量前 2。点左侧 7 个子目录进各细分折叠表。", color=7)),
+        fw.text(R(f"全A股 32 行业 {tot_segs} 细分 10 源核心前 5 总目录（截至 {data['as_of']}）", bold=True, bg=3)),
+        fw.text(R("融合知识星球、开盘啦、同花顺、主营营收、申万、券商研报、互动易、龙虎榜、淘股吧与 RD064 波段（35% WaveElo + 35% 10源共识 + 30% 3日快启动防透支，连续2波掉队硬淘汰）；35 至 320 亿中腰活龙排前 5，300 亿以上大白马各子页另附容量前 2。点左侧 7 个子目录进各细分折叠表。", color=7)),
     ])
     for g in data["groups"]:
         gname = g["group_name"]

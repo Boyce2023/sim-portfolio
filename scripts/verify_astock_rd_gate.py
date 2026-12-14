@@ -919,6 +919,8 @@ def _check_dir_v3(target: Path, track: str) -> int:
     _check_yfinance_imports(target, fails)
     _check_sqlite_ro_only(target, fails)
     _check_cold_storage(target, fails, warns)
+    if "backtests_astock2" in str(target):
+        _check_astock2_hard_rails(target, fails, warns)
 
     # Parse summary.json & validate V3 anti-overfitting rails
     sj_path = target / "summary.json"
@@ -958,10 +960,94 @@ def _check_dir_v3(target: Path, track: str) -> int:
     return 0
 
 
+def _check_astock2_hard_rails(target: Path, fails: list[str], warns: list[str]) -> None:
+    """Enforce astock2 single-line & anti-illusion hard rails (P1-06):
+    1) Zero rd_era_* / _era_gate5_lib imports (pure astock2 single line, no astock S4.5 mixing).
+    2) Buyer-DNA / cohort classification must use hold_pct_float or hold_mv (never fund_cnt alone).
+    3) Joint50 / MC perturbation evaluators must mask CUTOFF_924 or delegate to _slice_metrics.
+    """
+    dna_re = re.compile(r"(buyer_dna|inst_cohort|youzi_cohort|INST_DOMINANT|is_whitehorse)")
+    fc_re = re.compile(r"\b(fund_cnt|fund_full_cnt)\b")
+    hpf_re = re.compile(r"\b(hold_pct_float|hold_mv|hpf_full|hmv_full)\b")
+    j50_re = re.compile(r"def\s+(eval_joint50|_quick_ew_1s|run_joint50|eval_mc50)\w*\s*\(")
+    era_re = re.compile(r"(?:import\s+.*_era_gate5_lib|from\s+.*_era_gate5_lib|rd_era_[A-Za-z0-9_]+)")
+    for p in _iter_py_files(target):
+        txt = p.read_text(encoding="utf-8", errors="ignore")
+        if era_re.search(txt):
+            fails.append(f"G_ASTOCK2_NO_RD_ERA 禁止混入短线 rd_era_* / _era_gate5_lib: {p.name}")
+        if dna_re.search(txt) and fc_re.search(txt) and not hpf_re.search(txt):
+            fails.append(f"G_ASTOCK2_HOLD_PCT_FLOAT 买家基因/白马分层禁止仅用 fund_cnt，须引入 hold_pct_float/hold_mv: {p.name}")
+        if j50_re.search(txt) and ("CUTOFF_924" not in txt and "_slice_metrics" not in txt):
+            fails.append(f"G_ASTOCK2_CUTOFF_924 Joint50/MC快评函数必须剔除 CUTOFF_924 或调用 _slice_metrics: {p.name}")
+
+
+def _check_schema_contract_and_wave_elo(fails: list[str], warns: list[str]) -> dict[str, Any]:
+    """Validate sim-portfolio/data/mainline_master/SCHEMA_CONTRACT.json & Wave-Elo lag amber light (P1-05/P1-07)."""
+    import pyarrow.parquet as pq
+    repo = Path(__file__).resolve().parents[2]
+    contract_p = repo / "sim-portfolio/data/mainline_master/SCHEMA_CONTRACT.json"
+    info: dict[str, Any] = {"contract_ok": False, "tables_checked": 0, "elo_lag_td": None, "elo_health": "UNKNOWN"}
+    if not contract_p.exists():
+        fails.append(f"G_SCHEMA_CONTRACT 缺失契约文件: {contract_p}")
+        return info
+    cobj = json.loads(contract_p.read_text(encoding="utf-8"))
+    for tname, tspec in (cobj.get("tables") or {}).items():
+        tp = repo / str(tspec["path"])
+        if not tp.exists():
+            fails.append(f"G_SCHEMA_CONTRACT 表不存在: {tname} -> {tspec['path']}")
+            continue
+        names = set(pq.ParquetFile(tp).schema_arrow.names)
+        missing = [c for c in (tspec.get("required_cols") or []) if c not in names]
+        if missing:
+            fails.append(f"G_SCHEMA_CONTRACT 列漂移 {tname}: 缺失 {missing}")
+        info["tables_checked"] += 1
+    info["contract_ok"] = not any("G_SCHEMA_CONTRACT" in f for f in fails)
+    # Wave-Elo lag check against a_daily trading calendar
+    ad_p = repo / "sim-portfolio/data/cn_hk_price_db/a_daily.parquet"
+    elo_p = repo / "sim-portfolio/data/mainline_master/stock_wave_elo_pit_5y.parquet"
+    thr_td = int(cobj.get("wave_elo_amber_lag_trading_days", 3))
+    if ad_p.exists() and elo_p.exists():
+        ad_dates = sorted(pd.read_parquet(ad_p, columns=["date"])["date"].astype(str).str[:10].unique().tolist())
+        elo_max = str(pd.read_parquet(elo_p, columns=["as_of_date"])["as_of_date"].astype(str).str[:10].max())
+        ad_max = ad_dates[-1] if ad_dates else ""
+        lag_td = sum(1 for d in ad_dates if d > elo_max)
+        info.update({"a_daily_max": ad_max, "elo_max": elo_max, "elo_lag_td": int(lag_td), "amber_thr_td": thr_td})
+        if lag_td > thr_td:
+            info["elo_health"] = "AMBER_STALE"
+            warns.append(f"G_WAVE_ELO_AMBER Wave-Elo滞后 {lag_td} 交易日(> {thr_td}日阈值): elo_max={elo_max} vs a_daily_max={ad_max}")
+        else:
+            info["elo_health"] = "OK"
+    return info
+
+
+def _check_dir_astock2(target: Path, check_contract: bool = True) -> int:
+    fails: list[str] = []
+    warns: list[str] = []
+    _check_yfinance_imports(target, fails)
+    _check_sqlite_ro_only(target, fails)
+    _check_cold_storage(target, fails, warns)
+    _check_astock2_hard_rails(target, fails, warns)
+    cinfo = _check_schema_contract_and_wave_elo(fails, warns) if check_contract else {}
+    print(f"=== A-Share astock2 R&D Gate Check: {target.name} ===")
+    if cinfo:
+        print(f"  SchemaContract: ok={cinfo.get('contract_ok')} ({cinfo.get('tables_checked')} tables) | WaveElo: {cinfo.get('elo_health')} (elo={cinfo.get('elo_max')}, ad={cinfo.get('a_daily_max')}, lag={cinfo.get('elo_lag_td')}td)")
+    for w in warns:
+        print(f"  [WARN] {w}")
+    if fails:
+        for f in fails:
+            print(f"  [FAIL] {f}")
+        print(f"RESULT: FAIL ({len(fails)} hard violations)")
+        return 1
+    print("RESULT: PASS (all astock2 hard gates green)")
+    return 0
+
+
 def check_dir(target: Path, mode: str = "v3", track: str = "logic") -> int:
     if not target.is_dir():
         print(f"[FAIL] 目标目录不存在: {target}")
         return 1
+    if mode == "astock2":
+        return _check_dir_astock2(target)
     if mode in ("v2", "legacy"):
         return _check_dir_v2_legacy(target, mode=mode)
     return _check_dir_v3(target, track=track)
@@ -969,14 +1055,14 @@ def check_dir(target: Path, mode: str = "v3", track: str = "logic") -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="A股短线策略研发代码级硬门禁 V3.0 (默认 --mode v3 --track logic；向后兼容 --mode v2 / --mode legacy)"
+        description="A股策略研发代码级硬门禁 V3.1 (支持短线 v3/v2/legacy 与 astock2 单线硬门/Schema契约/Wave-Elo黄灯检测)"
     )
-    parser.add_argument("rd_strategy_dir", help="研发策略输出目录路径")
+    parser.add_argument("rd_strategy_dir", nargs="?", default=None, help="研发策略输出目录路径（仅跑 --check-wave-elo 时可省）")
     parser.add_argument(
         "--mode",
-        choices=("v3", "v2", "legacy"),
+        choices=("v3", "v2", "legacy", "astock2"),
         default="v3",
-        help="校验模式: v3 (默认，极简逻辑优先与零黑箱), v2 (G1-G10 历史兼容), legacy (G1-G6 历史兼容)",
+        help="校验模式: v3 (短线默认), astock2 (长线单线3硬门+Schema契约+Wave-Elo黄灯), v2/legacy (历史兼容)",
     )
     parser.add_argument(
         "--track",
@@ -984,7 +1070,15 @@ def main(argv: list[str] | None = None) -> int:
         default="logic",
         help="V3 轨道选择: logic (默认，tuned_dof<=15 无强制打分卡) 或 scorecard (整数等权打分卡，tuned_dof<=20 且 Spearman>0)",
     )
+    parser.add_argument("--check-wave-elo", action="store_true", help="独立校验 SCHEMA_CONTRACT.json 与 Wave-Elo 滞后黄灯")
     args = parser.parse_args(argv)
+    if args.check_wave_elo and not args.rd_strategy_dir:
+        fails, warns = [], []
+        cinfo = _check_schema_contract_and_wave_elo(fails, warns)
+        print(json.dumps({"ok": len(fails) == 0, "fails": fails, "warns": warns, **cinfo}, ensure_ascii=False))
+        return 1 if fails else 0
+    if not args.rd_strategy_dir:
+        parser.error("rd_strategy_dir is required unless --check-wave-elo is specified")
     return check_dir(Path(args.rd_strategy_dir).resolve(), mode=args.mode, track=args.track)
 
 

@@ -1,0 +1,404 @@
+{
+  "schema_version": "1.0",
+  "generated_at_cst": "2026-12-14T00:13:00+08:00",
+  "owner_role": "astock3",
+  "owner_cid": "692e820c-4845-4c93-81a8-1d3be2a59749",
+  "python_bin": "/opt/homebrew/bin/python3.13",
+  "workdir": "/Users/huaichuaibeimeng/claude-projects",
+  "wake_script": "/Users/huaichuaibeimeng/.claude/nexus/scripts/wake_session.py",
+  "heartbeat_script": "/Users/huaichuaibeimeng/claude-projects/infra/heartbeat.py",
+  "flag_dir": "/Users/huaichuaibeimeng/.claude/nexus/logs/astock3_bells_flags",
+  "log_dir": "/Users/huaichuaibeimeng/buwen-data/logs/launchd",
+  "migration_note": "6 astock3 session schedule daemons (task-8876..task-8881) prepared for main to install as ~/Library/LaunchAgents/com.claude.astock3-*.plist via wake_session.py (same pattern as com.claude.astock-0800-premarket.plist). Once main loads these plists and confirms dry-run pass, astock3 can retire its 6 in-session schedule daemons.",
+  "jobs": [
+    {
+      "job_id": "astock3_postclose_a",
+      "label": "com.claude.astock3-2100-postclose-a",
+      "title": "astock3-21:00晚盘班A",
+      "existing_session_task_id": "692e820c-4845-4c93-81a8-1d3be2a59749/task-8876",
+      "cron": "0 21 * * 1-5",
+      "exact_timing": true,
+      "weekdays_only": true,
+      "start_calendar_interval": [
+        {
+          "Weekday": 1,
+          "Hour": 21,
+          "Minute": 0
+        },
+        {
+          "Weekday": 2,
+          "Hour": 21,
+          "Minute": 0
+        },
+        {
+          "Weekday": 3,
+          "Hour": 21,
+          "Minute": 0
+        },
+        {
+          "Weekday": 4,
+          "Hour": 21,
+          "Minute": 0
+        },
+        {
+          "Weekday": 5,
+          "Hour": 21,
+          "Minute": 0
+        }
+      ],
+      "execution_mode": "wake_session",
+      "prompt_file": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/prompts/astock3_wake_prompts/2100_postclose_a.txt",
+      "flag_file": "/Users/huaichuaibeimeng/.claude/nexus/logs/astock3_bells_flags/sent_{TODAY}_2100.flag",
+      "program_arguments": [
+        "/opt/homebrew/bin/python3.13",
+        "/Users/huaichuaibeimeng/.claude/nexus/scripts/wake_session.py",
+        "--role",
+        "astock3",
+        "--title",
+        "astock3-21:00晚盘班A",
+        "--prompt-file",
+        "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/prompts/astock3_wake_prompts/2100_postclose_a.txt",
+        "--flag-file",
+        "/Users/huaichuaibeimeng/.claude/nexus/logs/astock3_bells_flags/sent_{TODAY}_2100.flag",
+        "--weekdays-only",
+        "--alert-on-fail"
+      ],
+      "direct_script_steps": [
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/sync_margin_pit_incremental.py",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/sync_attention_factors_pit.py --incremental --inc-days 14",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/zsxq_l47_daily_refresh.py",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/qmt_bridge_daily_ingest.py --all --json",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/build_shared_feature_store.py --mode incremental --inc-days 5",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/update_mainline_reflexivity_table2.py --mode incremental --inc-days 5",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/run_s44_morning_pipeline.py --premarket",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/audit_live_data_interfaces.py"
+      ],
+      "dead_man_switch": {
+        "id": "astock3_postclose_a",
+        "schedule": "cn_trading_day",
+        "deadline": "21:35",
+        "check": "mtime_today",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/live_data_interface_audit.json"
+      },
+      "stdout_path": "/Users/huaichuaibeimeng/buwen-data/logs/launchd/com.claude.astock3-2100-postclose-a.out",
+      "stderr_path": "/Users/huaichuaibeimeng/buwen-data/logs/launchd/com.claude.astock3-2100-postclose-a.err",
+      "constraints": [
+        "headless_only",
+        "no_yfinance_ashare",
+        "sqlite_ro",
+        "no_strategy_edit",
+        "no_trade_exec"
+      ]
+    },
+    {
+      "job_id": "astock3_postclose_b_tgb",
+      "label": "com.claude.astock3-2106-postclose-b-tgb",
+      "title": "astock3-21:06晚盘班B淘股吧",
+      "existing_session_task_id": "692e820c-4845-4c93-81a8-1d3be2a59749/task-8877",
+      "cron": "6 21 * * 1-5",
+      "exact_timing": true,
+      "weekdays_only": true,
+      "start_calendar_interval": [
+        {
+          "Weekday": 1,
+          "Hour": 21,
+          "Minute": 6
+        },
+        {
+          "Weekday": 2,
+          "Hour": 21,
+          "Minute": 6
+        },
+        {
+          "Weekday": 3,
+          "Hour": 21,
+          "Minute": 6
+        },
+        {
+          "Weekday": 4,
+          "Hour": 21,
+          "Minute": 6
+        },
+        {
+          "Weekday": 5,
+          "Hour": 21,
+          "Minute": 6
+        }
+      ],
+      "execution_mode": "wake_session",
+      "prompt_file": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/prompts/astock3_wake_prompts/2106_postclose_b_tgb.txt",
+      "flag_file": "/Users/huaichuaibeimeng/.claude/nexus/logs/astock3_bells_flags/sent_{TODAY}_2106.flag",
+      "program_arguments": [
+        "/opt/homebrew/bin/python3.13",
+        "/Users/huaichuaibeimeng/.claude/nexus/scripts/wake_session.py",
+        "--role",
+        "astock3",
+        "--title",
+        "astock3-21:06晚盘班B淘股吧",
+        "--prompt-file",
+        "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/prompts/astock3_wake_prompts/2106_postclose_b_tgb.txt",
+        "--flag-file",
+        "/Users/huaichuaibeimeng/.claude/nexus/logs/astock3_bells_flags/sent_{TODAY}_2106.flag",
+        "--weekdays-only",
+        "--alert-on-fail"
+      ],
+      "direct_script_steps": [
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/sync_tgb_kol_live.py --mode postclose --days 2",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/escalate_tgb_views_neon.py"
+      ],
+      "dead_man_switch": {
+        "id": "astock3_postclose_b_tgb",
+        "schedule": "cn_trading_day",
+        "deadline": "21:30",
+        "check": "mtime_today",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/tgb_kol_today_latest.json"
+      },
+      "stdout_path": "/Users/huaichuaibeimeng/buwen-data/logs/launchd/com.claude.astock3-2106-postclose-b-tgb.out",
+      "stderr_path": "/Users/huaichuaibeimeng/buwen-data/logs/launchd/com.claude.astock3-2106-postclose-b-tgb.err",
+      "constraints": [
+        "incognito_headless_only",
+        "never_touch_buwen_chrome",
+        "stop_on_captcha_rc3"
+      ]
+    },
+    {
+      "job_id": "astock3_premarket_a",
+      "label": "com.claude.astock3-0800-premarket-a",
+      "title": "astock3-08:00早盘班A",
+      "existing_session_task_id": "692e820c-4845-4c93-81a8-1d3be2a59749/task-8878",
+      "cron": "0 8 * * 1-5",
+      "exact_timing": false,
+      "weekdays_only": true,
+      "start_calendar_interval": [
+        {
+          "Weekday": 1,
+          "Hour": 8,
+          "Minute": 0
+        },
+        {
+          "Weekday": 2,
+          "Hour": 8,
+          "Minute": 0
+        },
+        {
+          "Weekday": 3,
+          "Hour": 8,
+          "Minute": 0
+        },
+        {
+          "Weekday": 4,
+          "Hour": 8,
+          "Minute": 0
+        },
+        {
+          "Weekday": 5,
+          "Hour": 8,
+          "Minute": 0
+        }
+      ],
+      "execution_mode": "wake_session",
+      "prompt_file": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/prompts/astock3_wake_prompts/0800_premarket_a.txt",
+      "flag_file": "/Users/huaichuaibeimeng/.claude/nexus/logs/astock3_bells_flags/sent_{TODAY}_0800.flag",
+      "program_arguments": [
+        "/opt/homebrew/bin/python3.13",
+        "/Users/huaichuaibeimeng/.claude/nexus/scripts/wake_session.py",
+        "--role",
+        "astock3",
+        "--title",
+        "astock3-08:00早盘班A",
+        "--prompt-file",
+        "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/prompts/astock3_wake_prompts/0800_premarket_a.txt",
+        "--flag-file",
+        "/Users/huaichuaibeimeng/.claude/nexus/logs/astock3_bells_flags/sent_{TODAY}_0800.flag",
+        "--weekdays-only",
+        "--alert-on-fail"
+      ],
+      "direct_script_steps": [
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/us_daily_data_sync.py",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/us_price_db_refresh_aux.py --only sectors",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/backfill_cninfo_5y_pit.py --recent --workers 2 --also-sync-notices-db",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/qmt_bridge_daily_ingest.py --all --json",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/sync_margin_pit_incremental.py",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/build_shared_feature_store.py --mode incremental --inc-days 5",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/update_mainline_reflexivity_table2.py --mode incremental --inc-days 5"
+      ],
+      "dead_man_switch": {
+        "id": "astock3_premarket_a",
+        "schedule": "cn_trading_day",
+        "deadline": "08:35",
+        "check": "exists_date",
+        "path": "/Users/huaichuaibeimeng/.claude/nexus/logs/astock3_bells_flags/sent_{YYYY-MM-DD}_0800.flag"
+      },
+      "stdout_path": "/Users/huaichuaibeimeng/buwen-data/logs/launchd/com.claude.astock3-0800-premarket-a.out",
+      "stderr_path": "/Users/huaichuaibeimeng/buwen-data/logs/launchd/com.claude.astock3-0800-premarket-a.err",
+      "constraints": [
+        "headless_only",
+        "no_yfinance_ashare",
+        "sqlite_ro",
+        "no_strategy_edit"
+      ]
+    },
+    {
+      "job_id": "astock3_premarket_b",
+      "label": "com.claude.astock3-0906-premarket-b",
+      "title": "astock3-09:06早盘班B终审绿灯",
+      "existing_session_task_id": "692e820c-4845-4c93-81a8-1d3be2a59749/task-8879",
+      "cron": "6 9 * * 1-5",
+      "exact_timing": true,
+      "weekdays_only": true,
+      "start_calendar_interval": [
+        {
+          "Weekday": 1,
+          "Hour": 9,
+          "Minute": 6
+        },
+        {
+          "Weekday": 2,
+          "Hour": 9,
+          "Minute": 6
+        },
+        {
+          "Weekday": 3,
+          "Hour": 9,
+          "Minute": 6
+        },
+        {
+          "Weekday": 4,
+          "Hour": 9,
+          "Minute": 6
+        },
+        {
+          "Weekday": 5,
+          "Hour": 9,
+          "Minute": 6
+        }
+      ],
+      "execution_mode": "wake_session",
+      "prompt_file": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/prompts/astock3_wake_prompts/0906_premarket_b.txt",
+      "flag_file": "/Users/huaichuaibeimeng/.claude/nexus/logs/astock3_bells_flags/sent_{TODAY}_0906.flag",
+      "program_arguments": [
+        "/opt/homebrew/bin/python3.13",
+        "/Users/huaichuaibeimeng/.claude/nexus/scripts/wake_session.py",
+        "--role",
+        "astock3",
+        "--title",
+        "astock3-09:06早盘班B终审绿灯",
+        "--prompt-file",
+        "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/prompts/astock3_wake_prompts/0906_premarket_b.txt",
+        "--flag-file",
+        "/Users/huaichuaibeimeng/.claude/nexus/logs/astock3_bells_flags/sent_{TODAY}_0906.flag",
+        "--weekdays-only",
+        "--alert-on-fail"
+      ],
+      "direct_script_steps": [
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/sync_margin_pit_incremental.py",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/build_shared_feature_store.py --mode incremental --inc-days 5",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/update_mainline_reflexivity_table2.py --mode incremental --inc-days 5",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/sync_tgb_kol_live.py --mode premarket --days 2",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/run_s44_morning_pipeline.py --premarket",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/audit_live_data_interfaces.py"
+      ],
+      "dead_man_switch": {
+        "id": "astock3_premarket_health",
+        "schedule": "cn_trading_day",
+        "deadline": "09:12",
+        "check": "mtime_today",
+        "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/rd_data_health_status.json"
+      },
+      "stdout_path": "/Users/huaichuaibeimeng/buwen-data/logs/launchd/com.claude.astock3-0906-premarket-b.out",
+      "stderr_path": "/Users/huaichuaibeimeng/buwen-data/logs/launchd/com.claude.astock3-0906-premarket-b.err",
+      "constraints": [
+        "incognito_tgb_fail_open",
+        "must_finish_before_0909",
+        "golden_window_0915_0930_quiet"
+      ]
+    },
+    {
+      "job_id": "astock3_sat_5m_backfill",
+      "label": "com.claude.astock3-sat-0900-5m-backfill",
+      "title": "astock3-周六09:00全市场5m回补",
+      "existing_session_task_id": "692e820c-4845-4c93-81a8-1d3be2a59749/task-8880",
+      "cron": "0 9 * * 6",
+      "exact_timing": false,
+      "weekdays_only": false,
+      "start_calendar_interval": [
+        {
+          "Weekday": 6,
+          "Hour": 9,
+          "Minute": 0
+        }
+      ],
+      "execution_mode": "wake_session",
+      "prompt_file": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/prompts/astock3_wake_prompts/sat_0900_5m_backfill.txt",
+      "flag_file": "/Users/huaichuaibeimeng/.claude/nexus/logs/astock3_bells_flags/sent_{TODAY}_sat5m.flag",
+      "program_arguments": [
+        "/opt/homebrew/bin/python3.13",
+        "/Users/huaichuaibeimeng/.claude/nexus/scripts/wake_session.py",
+        "--role",
+        "astock3",
+        "--title",
+        "astock3-周六09:00全市场5m回补",
+        "--prompt-file",
+        "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/prompts/astock3_wake_prompts/sat_0900_5m_backfill.txt",
+        "--flag-file",
+        "/Users/huaichuaibeimeng/.claude/nexus/logs/astock3_bells_flags/sent_{TODAY}_sat5m.flag",
+        "--alert-on-fail"
+      ],
+      "direct_script_steps": [
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/sync_5m_pit_warehouse.py --workers 2"
+      ],
+      "dead_man_switch": null,
+      "stdout_path": "/Users/huaichuaibeimeng/buwen-data/logs/launchd/com.claude.astock3-sat-0900-5m-backfill.out",
+      "stderr_path": "/Users/huaichuaibeimeng/buwen-data/logs/launchd/com.claude.astock3-sat-0900-5m-backfill.err",
+      "constraints": [
+        "no_yfinance_ashare",
+        "sqlite_ro",
+        "baostock_workers_le_2"
+      ]
+    },
+    {
+      "job_id": "astock3_monthly_base",
+      "label": "com.claude.astock3-monthly-01-0930-base",
+      "title": "astock3-每月1日09:30基础表与冷热切分",
+      "existing_session_task_id": "692e820c-4845-4c93-81a8-1d3be2a59749/task-8881",
+      "cron": "30 9 1 * *",
+      "exact_timing": false,
+      "weekdays_only": false,
+      "start_calendar_interval": [
+        {
+          "Day": 1,
+          "Hour": 9,
+          "Minute": 30
+        }
+      ],
+      "execution_mode": "wake_session",
+      "prompt_file": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/prompts/astock3_wake_prompts/monthly_01_0930_base.txt",
+      "flag_file": "/Users/huaichuaibeimeng/.claude/nexus/logs/astock3_bells_flags/sent_{TODAY}_m01.flag",
+      "program_arguments": [
+        "/opt/homebrew/bin/python3.13",
+        "/Users/huaichuaibeimeng/.claude/nexus/scripts/wake_session.py",
+        "--role",
+        "astock3",
+        "--title",
+        "astock3-每月1日09:30基础表与冷热切分",
+        "--prompt-file",
+        "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/prompts/astock3_wake_prompts/monthly_01_0930_base.txt",
+        "--flag-file",
+        "/Users/huaichuaibeimeng/.claude/nexus/logs/astock3_bells_flags/sent_{TODAY}_m01.flag",
+        "--alert-on-fail"
+      ],
+      "direct_script_steps": [
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/sync_zsxq_unified_ssot.py --full",
+        "/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/audit_live_data_interfaces.py"
+      ],
+      "dead_man_switch": null,
+      "stdout_path": "/Users/huaichuaibeimeng/buwen-data/logs/launchd/com.claude.astock3-monthly-01-0930-base.out",
+      "stderr_path": "/Users/huaichuaibeimeng/buwen-data/logs/launchd/com.claude.astock3-monthly-01-0930-base.err",
+      "constraints": [
+        "no_yfinance_ashare",
+        "sqlite_ro",
+        "cold_hot_boundary"
+      ]
+    }
+  ]
+}

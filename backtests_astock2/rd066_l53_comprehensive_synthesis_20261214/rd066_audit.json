@@ -1,0 +1,1395 @@
+{
+  "truncation": {
+    "trunc24_max_drift": 0.0,
+    "trunc25_zsxq_max_drift": 0.0,
+    "details_24": {
+      "sc53": 0.0,
+      "r120": 0.0,
+      "rel_r120_l1": 0.0,
+      "rel_r120_l2": 0.0,
+      "fast_onset_mkt": 0.0,
+      "fast_onset_trk": 0.0,
+      "turn20_over10": 0.0,
+      "l1_p_top3": 0.0,
+      "l1_p_early": 0.0,
+      "l1_p_pb": 0.0,
+      "is_t1": 0.0,
+      "u_elo": 0.0
+    },
+    "details_25": {
+      "p15_cnt_30d": 0.0,
+      "eod_cnt_30d": 0.0,
+      "p15_bull_30d": 0.0,
+      "eod_bull_30d": 0.0,
+      "p15_surge60": 0.0,
+      "eod_surge60": 0.0,
+      "p15_surge90": 0.0,
+      "eod_surge90": 0.0,
+      "p15_breadth_30d": 0.0,
+      "eod_breadth_30d": 0.0
+    }
+  },
+  "collinearity": [
+    {
+      "new_feat": "fast_onset_mkt",
+      "old_atom": "ret3",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.7457
+    },
+    {
+      "new_feat": "fast_onset_mkt",
+      "old_atom": "ret3",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.7006
+    },
+    {
+      "new_feat": "fast_onset_mkt",
+      "old_atom": "real_turn_20d",
+      "pool": "L53_ELIG",
+      "pearson_r": -0.2641
+    },
+    {
+      "new_feat": "rel_r120_l1",
+      "old_atom": "ret20",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.3196
+    },
+    {
+      "new_feat": "rel_r120_l1",
+      "old_atom": "ret20",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.433
+    },
+    {
+      "new_feat": "rel_r120_l1",
+      "old_atom": "ret60",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.6263
+    },
+    {
+      "new_feat": "rel_r120_l1",
+      "old_atom": "ret60",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.6486
+    },
+    {
+      "new_feat": "rel_r120_l1",
+      "old_atom": "real_turn_20d",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.3728
+    },
+    {
+      "new_feat": "rel_r120_l1",
+      "old_atom": "real_turn_20d",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.3432
+    },
+    {
+      "new_feat": "turn20_over10",
+      "old_atom": "ret20",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.3081
+    },
+    {
+      "new_feat": "turn20_over10",
+      "old_atom": "ret60",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.3087
+    },
+    {
+      "new_feat": "turn20_over10",
+      "old_atom": "ret60",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.3227
+    },
+    {
+      "new_feat": "turn20_over10",
+      "old_atom": "real_turn_20d",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.93
+    },
+    {
+      "new_feat": "turn20_over10",
+      "old_atom": "real_turn_20d",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.7238
+    },
+    {
+      "new_feat": "zp15_cnt30",
+      "old_atom": "l53_zsxq_cnt30",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.9907
+    },
+    {
+      "new_feat": "zp15_cnt30",
+      "old_atom": "l53_zsxq_cnt30",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.9918
+    },
+    {
+      "new_feat": "zp15_cnt30",
+      "old_atom": "l53_zsxq_gap",
+      "pool": "DEV25_HYG",
+      "pearson_r": -0.0935
+    },
+    {
+      "new_feat": "zp15_cnt30",
+      "old_atom": "l53_zsxq_gap",
+      "pool": "L53_ELIG",
+      "pearson_r": -0.4003
+    },
+    {
+      "new_feat": "zp15_cnt30",
+      "old_atom": "l53_zsxq_90",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.352
+    },
+    {
+      "new_feat": "zp15_cnt30",
+      "old_atom": "l53_zsxq_90",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.8667
+    },
+    {
+      "new_feat": "zp15_cnt30",
+      "old_atom": "l53_m5a_flag",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.7596
+    },
+    {
+      "new_feat": "zp15_cnt30",
+      "old_atom": "l53_m5a_flag",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.7618
+    },
+    {
+      "new_feat": "zp15_cnt30",
+      "old_atom": "ret60",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.254
+    },
+    {
+      "new_feat": "zp15_cnt30",
+      "old_atom": "ret60",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.3689
+    },
+    {
+      "new_feat": "zp15_breadth30",
+      "old_atom": "l53_zsxq_cnt30",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.8994
+    },
+    {
+      "new_feat": "zp15_breadth30",
+      "old_atom": "l53_zsxq_cnt30",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.9754
+    },
+    {
+      "new_feat": "zp15_breadth30",
+      "old_atom": "l53_zsxq_gap",
+      "pool": "DEV25_HYG",
+      "pearson_r": -0.1354
+    },
+    {
+      "new_feat": "zp15_breadth30",
+      "old_atom": "l53_zsxq_gap",
+      "pool": "L53_ELIG",
+      "pearson_r": -0.4549
+    },
+    {
+      "new_feat": "zp15_breadth30",
+      "old_atom": "l53_zsxq_90",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.3062
+    },
+    {
+      "new_feat": "zp15_breadth30",
+      "old_atom": "l53_zsxq_90",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.8549
+    },
+    {
+      "new_feat": "zp15_breadth30",
+      "old_atom": "l53_m5a_flag",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.6684
+    },
+    {
+      "new_feat": "zp15_breadth30",
+      "old_atom": "l53_m5a_flag",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.7753
+    },
+    {
+      "new_feat": "zp15_breadth30",
+      "old_atom": "ret60",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.3697
+    },
+    {
+      "new_feat": "zp15_surge60",
+      "old_atom": "l53_zsxq_cnt30",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.278
+    },
+    {
+      "new_feat": "zp15_surge60",
+      "old_atom": "l53_zsxq_cnt30",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.2353
+    },
+    {
+      "new_feat": "zp15_surge60",
+      "old_atom": "l53_zsxq_gap",
+      "pool": "DEV25_HYG",
+      "pearson_r": -0.1031
+    },
+    {
+      "new_feat": "zp15_surge60",
+      "old_atom": "l53_zsxq_gap",
+      "pool": "L53_ELIG",
+      "pearson_r": -0.267
+    },
+    {
+      "new_feat": "zp15_surge60",
+      "old_atom": "l53_zsxq_90",
+      "pool": "DEV25_HYG",
+      "pearson_r": -0.0308
+    },
+    {
+      "new_feat": "zp15_surge60",
+      "old_atom": "l53_zsxq_90",
+      "pool": "L53_ELIG",
+      "pearson_r": -0.0393
+    },
+    {
+      "new_feat": "zp15_surge60",
+      "old_atom": "l53_m5a_flag",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.1712
+    },
+    {
+      "new_feat": "zp15_surge60",
+      "old_atom": "l53_m5a_flag",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.2846
+    },
+    {
+      "new_feat": "zp15_surge60",
+      "old_atom": "ret20",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.4176
+    },
+    {
+      "new_feat": "zp15_surge60",
+      "old_atom": "real_turn_20d",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.3402
+    },
+    {
+      "new_feat": "zp15_surge60",
+      "old_atom": "u_elo",
+      "pool": "L53_ELIG",
+      "pearson_r": -0.4935
+    },
+    {
+      "new_feat": "zp15_cons",
+      "old_atom": "l53_zsxq_cnt30",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.6842
+    },
+    {
+      "new_feat": "zp15_cons",
+      "old_atom": "l53_zsxq_cnt30",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.8394
+    },
+    {
+      "new_feat": "zp15_cons",
+      "old_atom": "l53_zsxq_gap",
+      "pool": "DEV25_HYG",
+      "pearson_r": -0.0274
+    },
+    {
+      "new_feat": "zp15_cons",
+      "old_atom": "l53_zsxq_gap",
+      "pool": "L53_ELIG",
+      "pearson_r": -0.3271
+    },
+    {
+      "new_feat": "zp15_cons",
+      "old_atom": "l53_zsxq_90",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.195
+    },
+    {
+      "new_feat": "zp15_cons",
+      "old_atom": "l53_zsxq_90",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.6771
+    },
+    {
+      "new_feat": "zp15_cons",
+      "old_atom": "l53_m5a_flag",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.4873
+    },
+    {
+      "new_feat": "zp15_cons",
+      "old_atom": "l53_m5a_flag",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.6791
+    },
+    {
+      "new_feat": "zp15_cons",
+      "old_atom": "ret20",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.3078
+    },
+    {
+      "new_feat": "zeod_cons",
+      "old_atom": "l53_zsxq_cnt30",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.6833
+    },
+    {
+      "new_feat": "zeod_cons",
+      "old_atom": "l53_zsxq_cnt30",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.8453
+    },
+    {
+      "new_feat": "zeod_cons",
+      "old_atom": "l53_zsxq_gap",
+      "pool": "DEV25_HYG",
+      "pearson_r": -0.0262
+    },
+    {
+      "new_feat": "zeod_cons",
+      "old_atom": "l53_zsxq_gap",
+      "pool": "L53_ELIG",
+      "pearson_r": -0.327
+    },
+    {
+      "new_feat": "zeod_cons",
+      "old_atom": "l53_zsxq_90",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.195
+    },
+    {
+      "new_feat": "zeod_cons",
+      "old_atom": "l53_zsxq_90",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.6883
+    },
+    {
+      "new_feat": "zeod_cons",
+      "old_atom": "l53_m5a_flag",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.486
+    },
+    {
+      "new_feat": "zeod_cons",
+      "old_atom": "l53_m5a_flag",
+      "pool": "L53_ELIG",
+      "pearson_r": 0.6886
+    },
+    {
+      "new_feat": "zeod_cons",
+      "old_atom": "ret20",
+      "pool": "DEV25_HYG",
+      "pearson_r": 0.3121
+    }
+  ],
+  "spot_checks": {
+    "A_REL120_GT50_NB_ALLMKT_POL": [
+      {
+        "ticker": "300408.SZ",
+        "code6": "300408",
+        "name": "三环集团",
+        "entry_date": "2026-10-22",
+        "exit_date": "2026-11-12",
+        "bt_ret80_pct": -17.1208,
+        "raw_ret80_pct": -17.1208,
+        "abs_diff": 4.16e-08,
+        "pass": true
+      },
+      {
+        "ticker": "300442.SZ",
+        "code6": "300442",
+        "name": "润泽科技",
+        "entry_date": "2025-05-06",
+        "exit_date": "2025-05-27",
+        "bt_ret80_pct": -10.1962,
+        "raw_ret80_pct": -10.1962,
+        "abs_diff": 7.48e-08,
+        "pass": true
+      },
+      {
+        "ticker": "688256.SH",
+        "code6": "688256",
+        "name": "寒武纪",
+        "entry_date": "2025-04-15",
+        "exit_date": "2025-05-09",
+        "bt_ret80_pct": 10.1649,
+        "raw_ret80_pct": 10.1649,
+        "abs_diff": 4.16e-08,
+        "pass": true
+      }
+    ],
+    "B_WEAK_SURGE_NB_zp15_ALL": [
+      {
+        "ticker": "688200.SH",
+        "code6": "688200",
+        "name": "华峰测控",
+        "entry_date": "2026-11-06",
+        "exit_date": "2026-11-27",
+        "bt_ret80_pct": -19.7925,
+        "raw_ret80_pct": -19.7925,
+        "abs_diff": 4.44e-09,
+        "pass": true
+      },
+      {
+        "ticker": "300776.SZ",
+        "code6": "300776",
+        "name": "帝尔激光",
+        "entry_date": "2026-11-05",
+        "exit_date": "2026-11-26",
+        "bt_ret80_pct": -18.9433,
+        "raw_ret80_pct": -18.9433,
+        "abs_diff": 2.93e-08,
+        "pass": true
+      },
+      {
+        "ticker": "300408.SZ",
+        "code6": "300408",
+        "name": "三环集团",
+        "entry_date": "2026-10-22",
+        "exit_date": "2026-11-12",
+        "bt_ret80_pct": -17.1208,
+        "raw_ret80_pct": -17.1208,
+        "abs_diff": 4.16e-08,
+        "pass": true
+      },
+      {
+        "ticker": "002916.SZ",
+        "code6": "002916",
+        "name": "深南电路",
+        "entry_date": "2026-04-02",
+        "exit_date": "2026-04-17",
+        "bt_ret80_pct": 17.0634,
+        "raw_ret80_pct": 17.0633,
+        "abs_diff": 7.06e-08,
+        "pass": true
+      },
+      {
+        "ticker": "301236.SZ",
+        "code6": "301236",
+        "name": "软通动力",
+        "entry_date": "2026-11-16",
+        "exit_date": "2026-12-02",
+        "bt_ret80_pct": 16.8921,
+        "raw_ret80_pct": 16.8921,
+        "abs_diff": 7.44e-08,
+        "pass": true
+      }
+    ],
+    "D1_TIER_ELO_AO_RR": [
+      {
+        "ticker": "688630.SH",
+        "code6": "688630",
+        "name": "芯碁微装",
+        "entry_date": "2026-11-20",
+        "exit_date": "2026-12-02",
+        "bt_ret80_pct": 40.1915,
+        "raw_ret80_pct": 40.1915,
+        "abs_diff": 1.51e-08,
+        "pass": true
+      },
+      {
+        "ticker": "688536.SH",
+        "code6": "688536",
+        "name": "思瑞浦",
+        "entry_date": "2025-01-24",
+        "exit_date": "2025-02-24",
+        "bt_ret80_pct": 34.8757,
+        "raw_ret80_pct": 34.8757,
+        "abs_diff": 1.2e-08,
+        "pass": true
+      },
+      {
+        "ticker": "300394.SZ",
+        "code6": "300394",
+        "name": "天孚通信",
+        "entry_date": "2026-10-22",
+        "exit_date": "2026-11-12",
+        "bt_ret80_pct": -34.398,
+        "raw_ret80_pct": -34.398,
+        "abs_diff": 0.0,
+        "pass": true
+      },
+      {
+        "ticker": "300604.SZ",
+        "code6": "300604",
+        "name": "长川科技",
+        "entry_date": "2026-11-19",
+        "exit_date": "2026-12-02",
+        "bt_ret80_pct": 28.515,
+        "raw_ret80_pct": 28.515,
+        "abs_diff": 2.01e-08,
+        "pass": true
+      },
+      {
+        "ticker": "000960.SZ",
+        "code6": "000960",
+        "name": "锡业股份",
+        "entry_date": "2026-01-13",
+        "exit_date": "2026-01-27",
+        "bt_ret80_pct": 22.5181,
+        "raw_ret80_pct": 22.5181,
+        "abs_diff": 3.95e-08,
+        "pass": true
+      }
+    ],
+    "D2_10CM_T1_MISS0_P6_RR": [
+      {
+        "ticker": "000739.SZ",
+        "code6": "000739",
+        "name": "普洛药业",
+        "entry_date": "2022-05-10",
+        "exit_date": "2022-05-31",
+        "bt_ret80_pct": -8.6175,
+        "raw_ret80_pct": -8.6175,
+        "abs_diff": 2.8e-08,
+        "pass": true
+      },
+      {
+        "ticker": "000807.SZ",
+        "code6": "000807",
+        "name": "云铝股份",
+        "entry_date": "2025-01-06",
+        "exit_date": "2025-01-27",
+        "bt_ret80_pct": 8.5797,
+        "raw_ret80_pct": 8.5797,
+        "abs_diff": 6.6e-09,
+        "pass": true
+      },
+      {
+        "ticker": "600188.SH",
+        "code6": "600188",
+        "name": "兖矿能源",
+        "entry_date": "2026-11-17",
+        "exit_date": "2026-12-02",
+        "bt_ret80_pct": -8.0067,
+        "raw_ret80_pct": -8.0067,
+        "abs_diff": 5.12e-08,
+        "pass": true
+      },
+      {
+        "ticker": "000975.SZ",
+        "code6": "000975",
+        "name": "银泰黄金",
+        "entry_date": "2024-01-25",
+        "exit_date": "2024-02-23",
+        "bt_ret80_pct": 5.5061,
+        "raw_ret80_pct": 5.5061,
+        "abs_diff": 8.62e-08,
+        "pass": true
+      },
+      {
+        "ticker": "002791.SZ",
+        "code6": "002791",
+        "name": "坚朗五金",
+        "entry_date": "2022-05-09",
+        "exit_date": "2022-05-30",
+        "bt_ret80_pct": -4.5917,
+        "raw_ret80_pct": -4.5917,
+        "abs_diff": 7.28e-08,
+        "pass": true
+      }
+    ],
+    "SYN_RR_D1_D2_A_B": [
+      {
+        "ticker": "688630.SH",
+        "code6": "688630",
+        "name": "芯碁微装",
+        "entry_date": "2026-11-20",
+        "exit_date": "2026-12-02",
+        "bt_ret80_pct": 40.1915,
+        "raw_ret80_pct": 40.1915,
+        "abs_diff": 1.51e-08,
+        "pass": true
+      },
+      {
+        "ticker": "300394.SZ",
+        "code6": "300394",
+        "name": "天孚通信",
+        "entry_date": "2026-10-22",
+        "exit_date": "2026-11-12",
+        "bt_ret80_pct": -34.398,
+        "raw_ret80_pct": -34.398,
+        "abs_diff": 0.0,
+        "pass": true
+      },
+      {
+        "ticker": "300604.SZ",
+        "code6": "300604",
+        "name": "长川科技",
+        "entry_date": "2026-11-19",
+        "exit_date": "2026-12-02",
+        "bt_ret80_pct": 28.515,
+        "raw_ret80_pct": 28.515,
+        "abs_diff": 2.01e-08,
+        "pass": true
+      },
+      {
+        "ticker": "688076.SH",
+        "code6": "688076",
+        "name": "ST诺泰",
+        "entry_date": "2024-10-21",
+        "exit_date": "2024-11-11",
+        "bt_ret80_pct": -22.5624,
+        "raw_ret80_pct": -22.5624,
+        "abs_diff": 6.79e-09,
+        "pass": true
+      },
+      {
+        "ticker": "688692.SH",
+        "code6": "688692",
+        "name": "达梦数据",
+        "entry_date": "2025-01-10",
+        "exit_date": "2025-02-10",
+        "bt_ret80_pct": 22.0804,
+        "raw_ret80_pct": 22.0804,
+        "abs_diff": 5.53e-08,
+        "pass": true
+      }
+    ]
+  },
+  "swaps_2026": {
+    "A_REL120_GT50_NB_ALLMKT_POL": [
+      {
+        "entry_date": "2026-10-22",
+        "old": "300408 三环集团(POL,T1)",
+        "old_ret80": -17.12,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": 17.12
+      }
+    ],
+    "B_WEAK_SURGE_NB_zp15_ALL": [
+      {
+        "entry_date": "2026-01-12",
+        "old": "603993 洛阳钼业(SG,T2)",
+        "old_ret80": 1.17,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": -1.17
+      },
+      {
+        "entry_date": "2026-04-02",
+        "old": "002916 深南电路(US,T1)",
+        "old_ret80": 17.06,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": -17.06
+      },
+      {
+        "entry_date": "2026-06-25",
+        "old": "301611 珂玛科技(SG,T2)",
+        "old_ret80": -7.49,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": 7.49
+      },
+      {
+        "entry_date": "2026-07-21",
+        "old": "688568 中科星图(POL,T2)",
+        "old_ret80": 3.55,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": -3.55
+      },
+      {
+        "entry_date": "2026-07-23",
+        "old": "300274 阳光电源(POL,T2)",
+        "old_ret80": 5.37,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": -5.37
+      },
+      {
+        "entry_date": "2026-07-24",
+        "old": "688390 固德威(POL,T1)",
+        "old_ret80": 0.53,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": -0.53
+      },
+      {
+        "entry_date": "2026-08-06",
+        "old": "600487 亨通光电(US,T1)",
+        "old_ret80": 10.12,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": -10.12
+      },
+      {
+        "entry_date": "2026-10-22",
+        "old": "300408 三环集团(POL,T1)",
+        "old_ret80": -17.12,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": 17.12
+      },
+      {
+        "entry_date": "2026-10-26",
+        "old": "300058 蓝色光标(POL,T2)",
+        "old_ret80": 8.29,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": -8.29
+      },
+      {
+        "entry_date": "2026-10-29",
+        "old": "300604 长川科技(POL,T1)",
+        "old_ret80": -1.28,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": 1.28
+      },
+      {
+        "entry_date": "2026-11-03",
+        "old": "688630 芯碁微装(POL,T1)",
+        "old_ret80": 7.28,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": -7.28
+      },
+      {
+        "entry_date": "2026-11-05",
+        "old": "300776 帝尔激光(POL,T1)",
+        "old_ret80": -18.94,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": 18.94
+      },
+      {
+        "entry_date": "2026-11-06",
+        "old": "688200 华峰测控(POL,T2)",
+        "old_ret80": -19.79,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": 19.79
+      },
+      {
+        "entry_date": "2026-11-09",
+        "old": "002025 航天电器(POL,T3)",
+        "old_ret80": 11.16,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": -11.16
+      },
+      {
+        "entry_date": "2026-11-11",
+        "old": "300620 光库科技(POL,T2)",
+        "old_ret80": 8.64,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": -8.64
+      },
+      {
+        "entry_date": "2026-11-13",
+        "old": "688200 华峰测控(POL,T2)",
+        "old_ret80": 9.91,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": -9.91
+      },
+      {
+        "entry_date": "2026-11-16",
+        "old": "301236 软通动力(POL,T2)",
+        "old_ret80": 16.89,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": -16.89
+      },
+      {
+        "entry_date": "2026-11-17",
+        "old": "300677 英科医疗(POL,T3)",
+        "old_ret80": -4.84,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": 4.84
+      },
+      {
+        "entry_date": "2026-11-19",
+        "old": "688008 澜起科技(POL,T2)",
+        "old_ret80": 12.67,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": -12.67
+      },
+      {
+        "entry_date": "2026-11-30",
+        "old": "300037 新宙邦(POL,T2)",
+        "old_ret80": -1.93,
+        "new": "CASH",
+        "new_ret80": 0.0,
+        "delta_pct": 1.93
+      }
+    ],
+    "D1_TIER_ELO_AO_RR": [
+      {
+        "entry_date": "2026-01-06",
+        "old": "688615 合合信息(SG,T3)",
+        "old_ret80": 26.94,
+        "new": "002738 中矿资源(SG,T2)",
+        "new_ret80": -1.96,
+        "delta_pct": -28.91
+      },
+      {
+        "entry_date": "2026-01-13",
+        "old": "000426 兴业银锡(SG,T1)",
+        "old_ret80": 39.25,
+        "new": "000960 锡业股份(SG,T1)",
+        "new_ret80": 22.52,
+        "delta_pct": -16.74
+      },
+      {
+        "entry_date": "2026-04-30",
+        "old": "300620 光库科技(PB,T2)",
+        "old_ret80": 12.66,
+        "new": "688275 万润新能(SG,T2)",
+        "new_ret80": -16.62,
+        "delta_pct": -29.28
+      },
+      {
+        "entry_date": "2026-10-22",
+        "old": "300408 三环集团(POL,T1)",
+        "old_ret80": -17.12,
+        "new": "300394 天孚通信(POL,T1)",
+        "new_ret80": -34.4,
+        "delta_pct": -17.28
+      },
+      {
+        "entry_date": "2026-10-26",
+        "old": "300058 蓝色光标(POL,T2)",
+        "old_ret80": 8.29,
+        "new": "300170 汉得信息(POL,T2)",
+        "new_ret80": -12.66,
+        "delta_pct": -20.95
+      },
+      {
+        "entry_date": "2026-11-02",
+        "old": "301606 绿联科技(POL,T3)",
+        "old_ret80": 18.34,
+        "new": "300806 斯迪克(POL,T2)",
+        "new_ret80": -19.14,
+        "delta_pct": -37.47
+      },
+      {
+        "entry_date": "2026-11-04",
+        "old": "688556 高测股份(POL,T3)",
+        "old_ret80": -19.95,
+        "new": "300274 阳光电源(POL,T2)",
+        "new_ret80": -7.92,
+        "delta_pct": 12.03
+      },
+      {
+        "entry_date": "2026-11-10",
+        "old": "688002 睿创微纳(POL,T3)",
+        "old_ret80": -4.43,
+        "new": "300972 万辰集团(POL,T1)",
+        "new_ret80": 9.54,
+        "delta_pct": 13.98
+      },
+      {
+        "entry_date": "2026-11-13",
+        "old": "688200 华峰测控(POL,T2)",
+        "old_ret80": 9.91,
+        "new": "300604 长川科技(POL,T1)",
+        "new_ret80": 19.12,
+        "delta_pct": 9.21
+      },
+      {
+        "entry_date": "2026-11-16",
+        "old": "301236 软通动力(POL,T2)",
+        "old_ret80": 16.89,
+        "new": "603268 松发股份(POL,T2)",
+        "new_ret80": 11.8,
+        "delta_pct": -5.09
+      },
+      {
+        "entry_date": "2026-11-17",
+        "old": "300677 英科医疗(POL,T3)",
+        "old_ret80": -4.84,
+        "new": "600188 兖矿能源(POL,T1)",
+        "new_ret80": -8.01,
+        "delta_pct": -3.17
+      },
+      {
+        "entry_date": "2026-11-19",
+        "old": "688008 澜起科技(POL,T2)",
+        "old_ret80": 12.67,
+        "new": "300604 长川科技(POL,T1)",
+        "new_ret80": 28.52,
+        "delta_pct": 15.85
+      },
+      {
+        "entry_date": "2026-11-20",
+        "old": "300416 苏试试验(POL,T4)",
+        "old_ret80": 22.74,
+        "new": "688630 芯碁微装(POL,T1)",
+        "new_ret80": 40.19,
+        "delta_pct": 17.46
+      },
+      {
+        "entry_date": "2026-11-30",
+        "old": "300037 新宙邦(POL,T2)",
+        "old_ret80": -1.93,
+        "new": "300776 帝尔激光(POL,T1)",
+        "new_ret80": 6.55,
+        "delta_pct": 8.48
+      }
+    ],
+    "D2_10CM_T1_MISS0_P6_RR": [
+      {
+        "entry_date": "2026-11-17",
+        "old": "300677 英科医疗(POL,T3)",
+        "old_ret80": -4.84,
+        "new": "600188 兖矿能源(POL,T1)",
+        "new_ret80": -8.01,
+        "delta_pct": -3.17
+      }
+    ],
+    "SYN_RR_D1_D2_A_B": [
+      {
+        "entry_date": "2026-01-06",
+        "old": "688615 合合信息(SG,T3)",
+        "old_ret80": 26.94,
+        "new": "002738 中矿资源(SG,T2)",
+        "new_ret80": -1.96,
+        "delta_pct": -28.91
+      },
+      {
+        "entry_date": "2026-10-22",
+        "old": "300408 三环集团(POL,T1)",
+        "old_ret80": -17.12,
+        "new": "300394 天孚通信(POL,T1)",
+        "new_ret80": -34.4,
+        "delta_pct": -17.28
+      },
+      {
+        "entry_date": "2026-11-02",
+        "old": "301606 绿联科技(POL,T3)",
+        "old_ret80": 18.34,
+        "new": "603338 浙江鼎力(POL,T2)",
+        "new_ret80": 5.53,
+        "delta_pct": -12.81
+      },
+      {
+        "entry_date": "2026-11-04",
+        "old": "688556 高测股份(POL,T3)",
+        "old_ret80": -19.95,
+        "new": "300274 阳光电源(POL,T2)",
+        "new_ret80": -7.92,
+        "delta_pct": 12.03
+      },
+      {
+        "entry_date": "2026-11-10",
+        "old": "688002 睿创微纳(POL,T3)",
+        "old_ret80": -4.43,
+        "new": "300972 万辰集团(POL,T1)",
+        "new_ret80": 9.54,
+        "delta_pct": 13.98
+      },
+      {
+        "entry_date": "2026-11-11",
+        "old": "300620 光库科技(POL,T2)",
+        "old_ret80": 8.64,
+        "new": "002463 沪电股份(POL,T1)",
+        "new_ret80": 12.17,
+        "delta_pct": 3.54
+      },
+      {
+        "entry_date": "2026-11-13",
+        "old": "688200 华峰测控(POL,T2)",
+        "old_ret80": 9.91,
+        "new": "300604 长川科技(POL,T1)",
+        "new_ret80": 19.12,
+        "delta_pct": 9.21
+      },
+      {
+        "entry_date": "2026-11-16",
+        "old": "301236 软通动力(POL,T2)",
+        "old_ret80": 16.89,
+        "new": "603268 松发股份(POL,T2)",
+        "new_ret80": 11.8,
+        "delta_pct": -5.09
+      },
+      {
+        "entry_date": "2026-11-17",
+        "old": "300677 英科医疗(POL,T3)",
+        "old_ret80": -4.84,
+        "new": "600188 兖矿能源(POL,T1)",
+        "new_ret80": -8.01,
+        "delta_pct": -3.17
+      },
+      {
+        "entry_date": "2026-11-19",
+        "old": "688008 澜起科技(POL,T2)",
+        "old_ret80": 12.67,
+        "new": "300604 长川科技(POL,T1)",
+        "new_ret80": 28.52,
+        "delta_pct": 15.85
+      },
+      {
+        "entry_date": "2026-11-20",
+        "old": "300416 苏试试验(POL,T4)",
+        "old_ret80": 22.74,
+        "new": "688630 芯碁微装(POL,T1)",
+        "new_ret80": 40.19,
+        "delta_pct": 17.46
+      },
+      {
+        "entry_date": "2026-11-30",
+        "old": "300037 新宙邦(POL,T2)",
+        "old_ret80": -1.93,
+        "new": "300308 中际旭创(POL,T1)",
+        "new_ret80": -3.98,
+        "delta_pct": -2.05
+      }
+    ]
+  },
+  "forensic_2026_named": {
+    "五洲新春": {
+      "code6": "603667",
+      "in_df26": 220,
+      "sc53_ge95_cnt": 0,
+      "max_sc53": 93.11,
+      "max_sc_pre_l52": 93.11,
+      "picked_2026_dates": {}
+    },
+    "北特科技": {
+      "code6": "603009",
+      "in_df26": 104,
+      "sc53_ge95_cnt": 1,
+      "max_sc53": 106.96,
+      "max_sc_pre_l52": 106.96,
+      "picked_2026_dates": {}
+    },
+    "华丰科技": {
+      "code6": "688629",
+      "in_df26": 221,
+      "sc53_ge95_cnt": 5,
+      "max_sc53": 113.72,
+      "max_sc_pre_l52": 113.72,
+      "picked_2026_dates": {}
+    },
+    "高测股份": {
+      "code6": "688556",
+      "in_df26": 85,
+      "sc53_ge95_cnt": 1,
+      "max_sc53": 125.73,
+      "max_sc_pre_l52": 125.73,
+      "picked_2026_dates": {
+        "L53_BASELINE": [
+          "2026-11-04"
+        ],
+        "A_REL120_GT50_NB_ALLMKT_POL": [
+          "2026-11-04"
+        ],
+        "B_WEAK_SURGE_NB_zp15_ALL": [
+          "2026-11-04"
+        ],
+        "D2_10CM_T1_MISS0_P6_RR": [
+          "2026-11-04"
+        ],
+        "D2_REDUCE_IS20_5_RESCUE": [
+          "2026-11-04"
+        ],
+        "D2_10CM_T1_MISS0_P6_RESCUE": [
+          "2026-11-04"
+        ],
+        "D2_10CM_T12_MISS0_P6_RESCUE": [
+          "2026-11-04"
+        ]
+      }
+    },
+    "帝尔激光": {
+      "code6": "300776",
+      "in_df26": 209,
+      "sc53_ge95_cnt": 6,
+      "max_sc53": 129.71,
+      "max_sc_pre_l52": 129.71,
+      "picked_2026_dates": {
+        "L53_BASELINE": [
+          "2026-05-12",
+          "2026-05-14",
+          "2026-11-05"
+        ],
+        "A_REL120_GT50_NB_ALLMKT_POL": [
+          "2026-05-12",
+          "2026-05-14",
+          "2026-11-05"
+        ],
+        "B_WEAK_SURGE_NB_zp15_ALL": [
+          "2026-05-12",
+          "2026-05-14"
+        ],
+        "D1_TIER_ELO_AO_RR": [
+          "2026-05-12",
+          "2026-05-14",
+          "2026-11-05",
+          "2026-11-30"
+        ],
+        "D2_10CM_T1_MISS0_P6_RR": [
+          "2026-05-12",
+          "2026-05-14",
+          "2026-11-05"
+        ],
+        "SYN_RR_D1_D2_A_B": [
+          "2026-05-12",
+          "2026-05-14",
+          "2026-11-05"
+        ],
+        "SYN_D1_TIER_AO_ZS_PLUS_10CM_T1_P6": [
+          "2026-05-12",
+          "2026-05-14",
+          "2026-11-05"
+        ],
+        "SYN_D1_T12_STRONG_PLUS_10CM_T12_P6": [
+          "2026-05-12",
+          "2026-05-14",
+          "2026-11-05"
+        ],
+        "D1_T12_STRONG_RR_EQTR": [
+          "2026-05-12",
+          "2026-05-14",
+          "2026-11-05",
+          "2026-11-30"
+        ],
+        "D2_REDUCE_IS20_5_RESCUE": [
+          "2026-05-12",
+          "2026-05-14",
+          "2026-11-05"
+        ],
+        "D2_10CM_T1_MISS0_P6_RESCUE": [
+          "2026-05-12",
+          "2026-05-14",
+          "2026-11-05"
+        ],
+        "D2_10CM_T12_MISS0_P6_RESCUE": [
+          "2026-05-12",
+          "2026-05-14",
+          "2026-11-05"
+        ]
+      }
+    },
+    "睿创微纳": {
+      "code6": "688002",
+      "in_df26": 221,
+      "sc53_ge95_cnt": 1,
+      "max_sc53": 133.19,
+      "max_sc_pre_l52": 133.19,
+      "picked_2026_dates": {
+        "L53_BASELINE": [
+          "2026-11-10"
+        ],
+        "A_REL120_GT50_NB_ALLMKT_POL": [
+          "2026-11-10"
+        ],
+        "B_WEAK_SURGE_NB_zp15_ALL": [
+          "2026-11-10"
+        ],
+        "D2_10CM_T1_MISS0_P6_RR": [
+          "2026-11-10"
+        ],
+        "D2_REDUCE_IS20_5_RESCUE": [
+          "2026-11-10"
+        ],
+        "D2_10CM_T1_MISS0_P6_RESCUE": [
+          "2026-11-10"
+        ],
+        "D2_10CM_T12_MISS0_P6_RESCUE": [
+          "2026-11-10"
+        ]
+      }
+    }
+  },
+  "frozen_l53": [
+    "L53_BASELINE",
+    "A_REL120_GT50_NB_ALLMKT_POL",
+    "A_REL120_RR_W3_POL",
+    "A_REL120_RR_W5_POL",
+    "B_WEAK_SURGE_NB_zp15_ALL",
+    "B_WEAK_SURGE_NB_zp15_NONPOL",
+    "B_WEAK_SURGE_NB_zeod_ALL",
+    "C1_NB_UNPROBED_OR_T34_NONPOL_GE13T",
+    "C1_l1_p_zt_CORE_AO_RR_ALL",
+    "C1_l1_p_pb_CORE_AO_RR_ALL",
+    "D1_TIER_ELO_AO_RR",
+    "D1_TIER_ELO_RR",
+    "D1_TIER_ELO_AO_RR_EQTR",
+    "D2_10CM_T1_MISS0_P6_RR",
+    "D2_10CM_T1_MISS0_P8_RR",
+    "D2_10CM_T12_MISS0_P4_RESCUE",
+    "SYN_RR_D1_D2_A_B",
+    "SYN_D1_TIER_AO_ZS_PLUS_10CM_T1_P6",
+    "SYN_D1_T12_STRONG_PLUS_10CM_T12_P6",
+    "A_FO_MKT_RR_W3_ALL",
+    "A_T20_RR_A8_ALL",
+    "A_T20_GT10_NB_ALLMKT_ALL",
+    "A_T20_GT10_NB_GE13T_NONPOL",
+    "A_REL120_RR_W3_ALL",
+    "A_TRIO_RR_W4_A8_ALL",
+    "A_TRIO_UC_W4_A8_ALL",
+    "B_CONS_zp15_RR_W3_ALL",
+    "B_CONS_zeod_RR_W3_ALL",
+    "B_HISG_UNEXT_zp15_RR_P5",
+    "B_HISG_UNEXT_zp15_RESCUE_P5",
+    "B_WEAK_BR2_NB_zp15_ALL",
+    "C1_l1_p_early_CORE_AO_RR_ALL",
+    "D1_TIER_ELO_AO_ZS_RR",
+    "D1_T12_STRONG_RR_EQTR",
+    "D2_REDUCE_IS20_5_RESCUE",
+    "D2_REDUCE_IS20_5_RR",
+    "D2_10CM_T1_MISS0_P6_RESCUE",
+    "D2_10CM_T12_MISS0_P6_RESCUE"
+  ],
+  "frozen_c2": [
+    [
+      "C2_P_TOP3_PB_AO_DD6R5_17T_5D_L52",
+      "p_top3",
+      "PB_AO",
+      "DD6R5",
+      17000.0,
+      5,
+      "l52_trail"
+    ],
+    [
+      "C2_P_PB_PB_AO_DD6R5_17T_5D_L52",
+      "p_pb",
+      "PB_AO",
+      "DD6R5",
+      17000.0,
+      5,
+      "l52_trail"
+    ],
+    [
+      "C2_P_PB_PB_AO_DD6R5_13T_10D_CLO",
+      "p_pb",
+      "PB_AO",
+      "DD6R5",
+      13000.0,
+      10,
+      "close_n"
+    ],
+    [
+      "C2_P_PB_PB_AO_DD6R5_17T_10D_CLO",
+      "p_pb",
+      "PB_AO",
+      "DD6R5",
+      17000.0,
+      10,
+      "close_n"
+    ],
+    [
+      "C2_P_EARLY_PB_AO_DD6R5_13T_15D_L52",
+      "p_early",
+      "PB_AO",
+      "DD6R5",
+      13000.0,
+      15,
+      "l52_trail"
+    ],
+    [
+      "C2_P_TOP3_PB_AO_DD6R5_13T_15D_L52",
+      "p_top3",
+      "PB_AO",
+      "DD6R5",
+      13000.0,
+      15,
+      "l52_trail"
+    ],
+    [
+      "C2_P_EARLY_PB_AO_DD6R5_13T_20D_CLO",
+      "p_early",
+      "PB_AO",
+      "DD6R5",
+      13000.0,
+      20,
+      "close_n"
+    ],
+    [
+      "C2_P_EARLY_PB_AO_DD6R5_13T_20D_L52",
+      "p_early",
+      "PB_AO",
+      "DD6R5",
+      13000.0,
+      20,
+      "l52_trail"
+    ]
+  ],
+  "frozen_c2_pan": [
+    [
+      "C2PAN_L1_P_EARLY_13T_5D_L52",
+      "l1_p_early",
+      13000.0,
+      5,
+      "l52_trail"
+    ],
+    [
+      "C2PAN_L1_P_PB_17T_5D_L52",
+      "l1_p_pb",
+      17000.0,
+      5,
+      "l52_trail"
+    ],
+    [
+      "C2PAN_L1_P_PB_17T_10D_L52",
+      "l1_p_pb",
+      17000.0,
+      10,
+      "l52_trail"
+    ],
+    [
+      "C2PAN_L1_P_PB_17T_10D_CLO",
+      "l1_p_pb",
+      17000.0,
+      10,
+      "close_n"
+    ],
+    [
+      "C2PAN_L1_P_PB_13T_15D_L52",
+      "l1_p_pb",
+      13000.0,
+      15,
+      "l52_trail"
+    ],
+    [
+      "C2PAN_L1_P_PB_17T_15D_L52",
+      "l1_p_pb",
+      17000.0,
+      15,
+      "l52_trail"
+    ],
+    [
+      "C2PAN_L1_P_PB_13T_20D_CLO",
+      "l1_p_pb",
+      13000.0,
+      20,
+      "close_n"
+    ],
+    [
+      "C2PAN_L1_P_PB_17T_20D_CLO",
+      "l1_p_pb",
+      17000.0,
+      20,
+      "close_n"
+    ]
+  ]
+}

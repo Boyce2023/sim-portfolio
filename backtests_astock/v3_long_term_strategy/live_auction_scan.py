@@ -194,7 +194,7 @@ def _indep_summary_line(rep: dict) -> str:
     ind = rep.get("independent_strategies") or {}
     ver = str(rep.get("strategy_version") or "L4.1")
     if ver in ("L4.1", "L4.5") or any(k in ind for k in ("POL", "US", "SG", "PB", "ROT")):
-        brs = ("POL", "US", "SG", "PB") if ver in ("L5.0", "L5.1", "L5.2") else ("POL", "US", "SG", "PB", "ROT")
+        brs = ("POL", "US", "SG", "PB") if ver in ("L5.0", "L5.1", "L5.2", "L5.3") else ("POL", "US", "SG", "PB", "ROT")
         segs = []
         for k in brs:
             d = ind.get(k) or {}
@@ -202,13 +202,16 @@ def _indep_summary_line(rep: dict) -> str:
             t1_s = f"#1 {top1.get('name', '-')}({float(top1.get('score', 0)):.2f}分)" if top1 else "无候选"
             m1_s = f",M1拦{d.get('n_m1_blocked', 0)}" if (k == "POL" and d.get("n_m1_blocked", 0) > 0) else ""
             segs.append(f"{k}(入围{d.get('n_eligible', 0)},过线{d.get('n_passed', 0)}{m1_s},{t1_s})")
-        if ver in ("L5.0", "L5.1", "L5.2"):
+        if ver in ("L5.0", "L5.1", "L5.2", "L5.3"):
             l5s = rep.get("l50_summary") or {}
+            l53s = rep.get("l53_summary") or {}
             lw = l5s.get("pol_lone_wolf_blocked") or []
             v1 = l5s.get("nonpol_vol1d_blocked") or []
             lw_s = f" | POL独苗拦{len(lw)}只" if lw else ""
             v1_s = f" | 首爆量拦{len(v1)}只" if v1 else ""
-            return f"【{ver} 四路主线(无ROT)】" + " | ".join(segs) + lw_s + v1_s + "。"
+            m2_s = " | L5.3掉队老龙拦1只" if l53s.get("nonpol_miss2_veto") else ""
+            t4_s = f" | POL_T4降权{len(l53s.get('pol_t4_penalized') or [])}只" if l53s.get("pol_t4_penalized") else ""
+            return f"【{ver} 四路主线(无ROT)】" + " | ".join(segs) + lw_s + v1_s + m2_s + t4_s + "。"
         tag = ver if ver in ("L4.5", "L4.6", "L4.6.1", "L4.7", "L4.8") else "L4.1"
         return f"【{tag} 五路嵌套】" + " | ".join(segs) + "。"
     if not ind:
@@ -410,10 +413,10 @@ def scan_daily(report_path: str, args) -> tuple[str | None, dict]:
     amt20_map = {str(r["code"]): float((r.get("breakdown") or {}).get("amt20_yi") or 0.0) for r in (buys + s4_watch_cands)}
     adv_codes = [str(a["code"]) for a in advisories]
     adv_cmap = {str(a["code"]): float(a["close_raw"]) for a in advisories}
-    is_l46 = (rep.get("strategy_version") in ("L4.6", "L4.6.1", "L4.7", "L4.8", "L5.0", "L5.1", "L5.2"))
-    is_l45 = (rep.get("strategy_version") in ("L4.5", "L4.6", "L4.6.1", "L4.7", "L4.8", "L5.0", "L5.1", "L5.2"))
+    is_l46 = (rep.get("strategy_version") in ("L4.6", "L4.6.1", "L4.7", "L4.8", "L5.0", "L5.1", "L5.2", "L5.3"))
+    is_l45 = (rep.get("strategy_version") in ("L4.5", "L4.6", "L4.6.1", "L4.7", "L4.8", "L5.0", "L5.1", "L5.2", "L5.3"))
     is_l41 = (rep.get("strategy_version") == "L4.1")
-    if rep.get("strategy_version") in ("L5.0", "L5.1", "L5.2") and buys:
+    if rep.get("strategy_version") in ("L5.0", "L5.1", "L5.2", "L5.3") and buys:
         buys = [b for b in buys if str(b.get("branch") or "") != "ROT"]
     a1c_ctx = rep.get("l45_a1c_ctx") if is_l45 else None
     preloaded_q: dict[str, dict] | None = None
@@ -580,12 +583,18 @@ def scan_daily(report_path: str, args) -> tuple[str | None, dict]:
     parts.append(_zsxq_summary_line(zsxq_shadow))
     parts.append(mnh.format_mainline_news_text(news_brief, compact=False))
     if is_l46:
-        ver = str(rep.get("strategy_version") or "L5.2")
-        if ver in ("L5.0", "L5.1", "L5.2"):
-            tag_cn = ("L52_CORE_CLEAN: 四路无ROT+严选POL+调研大宗+星球U形+POL>=2+非POL首爆量观望+PB20日线单区间" if ver == "L5.2" else ("L51_CORE_CLEAN: 四路无ROT+严选POL+调研大宗+星球U形+POL>=2+非POL首爆量观望" if ver == "L5.1" else "L5_CORE_CLEAN: POL/US/SG/PB无ROT+严选POL+调研大宗+星球U形+POL>=2"))
+        ver = str(rep.get("strategy_version") or "L5.3")
+        if ver in ("L5.0", "L5.1", "L5.2", "L5.3"):
+            tag_cn = (
+                "L53_POL_HYB: L5.2+>=1.3T非POL掉队老龙空仓避坑+POL边缘T4降权10分" if ver == "L5.3" else (
+                    "L52_CORE_CLEAN: 四路无ROT+严选POL+调研大宗+星球U形+POL>=2+非POL首爆量观望+PB20日线单区间" if ver == "L5.2" else (
+                        "L51_CORE_CLEAN: 四路无ROT+严选POL+调研大宗+星球U形+POL>=2+非POL首爆量观望" if ver == "L5.1" else "L5_CORE_CLEAN: POL/US/SG/PB无ROT+严选POL+调研大宗+星球U形+POL>=2"
+                    )
+                )
+            )
             msg = f"【{ver} 长线 09:25 竞价（100%单仓 {tag_cn}）】" + "".join(parts)
             ver_notes = rep.get("version_notes", f"{ver} {tag_cn}")
-            arch = rep.get("architecture", "SINGLE_SLOT_100_L52_CORE_CLEAN" if ver == "L5.2" else ("SINGLE_SLOT_100_L51_CORE_CLEAN" if ver == "L5.1" else "SINGLE_SLOT_100_L50_CORE_CLEAN"))
+            arch = rep.get("architecture", "SINGLE_SLOT_100_L53_POL_HYB" if ver == "L5.3" else ("SINGLE_SLOT_100_L52_CORE_CLEAN" if ver == "L5.2" else ("SINGLE_SLOT_100_L51_CORE_CLEAN" if ver == "L5.1" else "SINGLE_SLOT_100_L50_CORE_CLEAN")))
         elif ver == "L4.8":
             msg = "【L4.8 长线 09:25 竞价（100%单仓 全仓终版: L4.7+五分支定制资金关注度）】" + "".join(parts)
             ver_notes = rep.get("version_notes", "L4.8 全仓终版: L4.7 + 五分支定制资金关注度(星球沉寂让位/研报/机构榜/公募/户数避坑)")

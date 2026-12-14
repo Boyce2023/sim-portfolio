@@ -1,3 +1,7 @@
 #!/bin/bash
-# 每周一投递维护体检提示到astock inbox(2026-08-27维护建立)。监听中的session会收到并执行。
-printf '{"ts":"%s","from":"weekly-maintenance-cron","kind":"maintenance","instruction":"【周期维护】执行精简版体检: ①外部数据源探活 ②后台任务验活(产出mtime vs now) ③push探针状态(/tmp/push_all_failcount) ④MEMORY.md对账 ⑤本周声称完成的复验2项。发现问题按维护流程处理,回执发飞书(fs-reply.sh)。参考: memory_cases/case_background_task_blind_spot.md + feedback_progress_reporting"}\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')" >> ~/.claude/session-inbox/astock.jsonl
+# [RETIRED 2026-12-14 R5-P0-11]
+# 原周一 08:30 crontab 触发违反 08:30 至 08:59 早盘静默红线且引用旧路径，
+# 已被 com.buwen.periodic-maintenance.plist 与 com.nexus.weeklyaudit.plist 全面替代。
+# 因 macOS TCC 限制后台进程改写 crontab，此处先置为空操作防止 08:30 误注入；
+# 待 Buwen 在终端移除 crontab 中 30 8 * * 1 条目后可归档本脚本。
+exit 0

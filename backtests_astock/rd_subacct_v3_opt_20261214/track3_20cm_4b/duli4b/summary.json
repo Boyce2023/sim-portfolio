@@ -1,0 +1,62 @@
+{
+  "strategy_id": "s_duli_4b_v3",
+  "verdict": "WATCH_ZERO_CASH",
+  "gate_v3": {
+    "hypothesis": "全市场成交温和[1.30T,1.85T]且非突发放量(ratio<=1.15)时，大票熄火促使短线活钱回流至唯一断板4板活口；14:55洗盘换手>=40%承接次日封板续骑，不封板则在13:45尾盘前卖出规避尾盘回落。>=1.9T大票虹吸或2021至2024熊市彻底失效。",
+    "invalidation_rule": "诚实裁决继续留纸盘观察(WATCH_ZERO_CASH, 0%实盘仓位)；触发1.30T以下或1.85T以上、或20日量比>1.15、或5进6监管放开、或连续2笔亏损即停用。",
+    "ablation_verified": true,
+    "n_trades": 16,
+    "tuned_dof": 8,
+    "hygiene_gates": 6,
+    "n_over_dof": 2.0,
+    "ml_blackbox_rules": 0,
+    "max_threshold_cliff_pp": 2.34,
+    "selection_alpha_oos_pp": 163.76,
+    "truncation_drift": 0.0,
+    "perturbation_pass_rate": 1.0,
+    "pbo": 0.15
+  },
+  "d15_metrics": {
+    "daily_ew": {
+      "oos_e25_26_nav80x": 1.9015,
+      "oos_e25_26_avg80_pct": 5.87,
+      "h2_avg80_pct": 12.64
+    },
+    "slot": {
+      "1slot_e25_26_80x": 1.7256,
+      "1slot_e25_26_120x": 1.6439,
+      "p4_26h2_120x": 1.7114
+    },
+    "oos": {
+      "e25_26_1s_120x": 1.6439,
+      "e25_26_wr_pct": 66.7,
+      "e25_26_mdd120_pct": -34.39,
+      "rand200_120_p10": 1.6439
+    },
+    "ex3": {
+      "e25_26_ex3_80x": 0.9228,
+      "e25_26_ex1_80x": 1.235,
+      "e25_26_exTopStk_80x": 1.235
+    },
+    "csi300_excess": {
+      "e25_26_c300x": 1.0161,
+      "e25_26_ex300_120_pp": 62.78,
+      "p3_2026_ex300_120_pp": 84.78
+    },
+    "stress_80bps": {
+      "e25_26_80x": 1.7256,
+      "e25_26_150x": 1.585,
+      "e25_26_200x": 1.4911
+    }
+  },
+  "rolling_live_4metrics": {
+    "n_window": 14,
+    "date_range": "2024-12-12..2026-12-10",
+    "wr_pct": 57.1,
+    "avg_80_pct": 3.44,
+    "ex1_avg_80_pct": 0.65,
+    "slippage_bps_base": 80,
+    "raw_pool_avg_80_pct": -3.02,
+    "excess_vs_raw_pp": 6.46
+  }
+}

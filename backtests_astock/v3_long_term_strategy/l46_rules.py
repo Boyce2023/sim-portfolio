@@ -172,6 +172,21 @@ FROZEN_L52_SPEC: dict[str, Any] = {
     "pb_dma20_band_pts": 15.0,
 }
 
+FROZEN_L53_SPEC: dict[str, Any] = {
+    **FROZEN_L52_SPEC,
+    "strategy_version": "L5.3",
+    "model_id": "L53_POL_HYB",
+    "label": "L5.3 Single-Slot 100% (L5.2 + >=1.3T Non-POL Wave-Elo miss>=2 Cash Veto + POL T4 -10pt Rerank Floor 95.01)",
+    "modules": [*FROZEN_L52_SPEC["modules"], "L53_NONPOL_MISS2_VETO", "L53_POL_T4_PENALTY_10"],
+    "l53_enabled": True,
+    "l53_nonpol_miss2_veto_enabled": True,
+    "l53_mkt_amt_ge": 13000.0,
+    "l53_miss_ge": 2,
+    "l53_pol_t4_penalty_enabled": True,
+    "l53_pol_t4_penalty_pts": 10.0,
+    "l53_pol_t4_floor": 95.01,
+}
+
 RE_TRAD = re.compile(
     r"(?:生态|园林|百货|纺织|农|牧|城建|商贸|食品|实业|水泥|建设|贸易|地产|酒店|旅游|置业|建工|水务|环保|市政|燃气|供热|港务|高速|物流|包装|纸业|化纤|酒|物业)"
 )
@@ -1514,6 +1529,7 @@ def _build_l46_empty_res(target_date: str, env: dict[str, Any], t: int, mkt_str:
         "m1_blocked": [], "l41_passed_top5": [], "candidates": [], "passed": [],
         "by_branch": {b: [] for b in ("POL", "US", "SG", "PB", "ROT")}, "a1c_ctx": a1c_ctx,
         "l48_meta": {"as_of": target_date, "n_in_passed": 0},
+        "l53_meta": {"as_of": target_date, "skipped": True, "nonpol_miss2_veto": False, "pol_t4_penalized": []},
     }
 
 
@@ -1523,12 +1539,13 @@ def score_l46_date(
     apply_t1_open_filter: bool = False,
     notice_cutoff_ts: str | None = None,
     aux: dict[str, Any] | None = None,
-    spec: dict[str, Any] = FROZEN_L52_SPEC,
+    spec: dict[str, Any] = FROZEN_L53_SPEC,
     overlay_pq: Path | None = None,
     apply_l48: bool = True,
     l48_ctx: dict[str, Any] | None = None,
+    l53_ctx: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Score target_date with L5.0 Champion (L5_CORE_CLEAN) or explicit spec."""
+    """Score target_date with L5.3 Champion (L53_POL_HYB) or explicit spec."""
     if aux is None:
         aux = build_l46_aux_ctx(env)
     t_day = int(env["d2i"][target_date])
@@ -1769,6 +1786,12 @@ def score_l46_date(
             l48_ctx=l48_ctx, thr=thr,
         )
 
+    l53_meta: dict[str, Any] = {"as_of": target_date, "skipped": True, "nonpol_miss2_veto": False, "pol_t4_penalized": []}
+    if bool(spec.get("l53_enabled", False)):
+        import l53_track_guard as l53_mod
+        _ctx53 = l53_ctx if l53_ctx is not None else l53_mod.build_l53_ctx(target_date)
+        l53_meta = l53_mod.apply_l53_guards(active_cands, target_date, env, t, spec, _ctx53, thr=thr)
+
     if apply_t1_open_filter and (t + 1 < int(env["T"])) and active_cands:
         valid_t1 = env["ht"][t + 1] & (~env["is_st"][t + 1]) & np.isfinite(env["ao"][t + 1]) & (env["ao"][t + 1] > 0) & np.isfinite(env["pac"][t + 1]) & (env["pac"][t + 1] > 0)
         a1c_ranks = compute_a1c_0925_ranks(a1c_ctx, env["ao"][t + 1].astype(np.float64), env["pac"][t + 1].astype(np.float64), valid_t1, spec)
@@ -1804,7 +1827,7 @@ def score_l46_date(
     return {
         "as_of": target_date, "strategy_version": spec.get("strategy_version", "L5.0"), "model_id": spec["model_id"],
         "n_zsxq_risk_blocked": int(zsxq_risk_blocked.sum()), "n_zsxq_crowd140_blocked": int(zsxq_crowd_blocked.sum()),
-        "zsxq_blocked": z_blk_rows, "zsxq_l47_meta": zsxq_l47_meta, "zsxq_b6_meta": b6_ctx["meta"], "l48_meta": l48_meta, "l50_meta": l48_meta,
+        "zsxq_blocked": z_blk_rows, "zsxq_l47_meta": zsxq_l47_meta, "zsxq_b6_meta": b6_ctx["meta"], "l48_meta": l48_meta, "l50_meta": l48_meta, "l53_meta": l53_meta,
         "cons_rot_veto": cons_rot_veto, "cons_rot_veto_top1": cons_rot_veto_top1,
         "n_eligible": len(active_cands), "n_passed": len(passed_list), "n_code6_ties": n_code6_ties,
         "reg_dual": bool(env["reg_dual"][t]), "mkt_has_strong_t4": mkt_has_strong_t4,

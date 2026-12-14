@@ -1,0 +1,259 @@
+{
+  "as_of": "2026-12-14",
+  "total_strategies": 17,
+  "tier2_yield_engine": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_subacct_v3_opt_20261214/track4_v3_critic/s5_tier2_uncond_yield_engine.py",
+  "main_10": [
+    {
+      "id": "s_5ban",
+      "group": "S5_MAIN_10",
+      "prio_s5": 0.1,
+      "role": "CORE_TRANSIENT_13T_22T",
+      "verdict": "KEEP_ACTIVE",
+      "upgrades": [],
+      "source": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_lingering_dragon_repeat_20261214/w3_integration/s5_p13_baseline_cache.pkl",
+      "pool_keys": [
+        "v3_clean"
+      ]
+    },
+    {
+      "id": "s_3to4",
+      "group": "S5_MAIN_10",
+      "prio_s5": 1.0,
+      "role": "IRON_PILLAR",
+      "verdict": "KEEP_ACTIVE_TRIM_3F",
+      "upgrades": [
+        "W2A drop dead T15/T18/T21"
+      ],
+      "source": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_lingering_dragon_repeat_20261214/w3_integration/s5_p13_baseline_cache.pkl",
+      "pool_keys": [
+        "v2_p13",
+        "v3_clean"
+      ]
+    },
+    {
+      "id": "s_high",
+      "group": "S5_MAIN_10",
+      "prio_s5": 2.0,
+      "role": "CORE_MAIN",
+      "verdict": "KEEP_ACTIVE_TRIM_7F",
+      "upgrades": [
+        "W2A T9b drop 4 dead + f_kpl_theme,f_top_locked,f_n_zt"
+      ],
+      "source": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_lingering_dragon_repeat_20261214/w3_integration/s5_p13_baseline_cache.pkl",
+      "pool_keys": [
+        "v2_p13",
+        "v3_clean"
+      ]
+    },
+    {
+      "id": "s_2to3",
+      "group": "S5_MAIN_10",
+      "prio_s5": 4.0,
+      "role": "IRON_PILLAR",
+      "verdict": "KEEP_ACTIVE_NO_TRIM",
+      "upgrades": [
+        "Keep f_P4_3/f_U5; 1345_FL75 watch only"
+      ],
+      "source": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_lingering_dragon_repeat_20261214/w3_integration/s5_p13_baseline_cache.pkl",
+      "pool_keys": [
+        "v2_p13",
+        "v3_clean"
+      ]
+    },
+    {
+      "id": "s_4to5",
+      "group": "S5_MAIN_10",
+      "prio_s5": 4.5,
+      "role": "CORE_MAIN",
+      "verdict": "KEEP_ACTIVE",
+      "upgrades": [],
+      "source": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_lingering_dragon_repeat_20261214/w3_integration/s5_p13_baseline_cache.pkl",
+      "pool_keys": [
+        "v2_p13",
+        "v3_clean"
+      ]
+    },
+    {
+      "id": "s_1to2",
+      "group": "S5_MAIN_10",
+      "prio_s5": 5.0,
+      "role": "IRON_PILLAR",
+      "verdict": "KEEP_ACTIVE_TRIM_2F",
+      "upgrades": [
+        "W2A drop dead f_sp_nbad/f_bon_tp_ir; keep S1c"
+      ],
+      "source": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_lingering_dragon_repeat_20261214/w3_integration/s5_p13_baseline_cache.pkl",
+      "pool_keys": [
+        "v2_p13",
+        "v3_clean"
+      ]
+    },
+    {
+      "id": "s_fangong",
+      "group": "S5_MAIN_10",
+      "prio_s5": 12.0,
+      "role": "BEAR_DEFENDER",
+      "verdict": "KEEP_ACTIVE",
+      "upgrades": [],
+      "source": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_lingering_dragon_repeat_20261214/w3_integration/s5_p13_baseline_cache.pkl",
+      "pool_keys": [
+        "v2_p13",
+        "v3_clean"
+      ]
+    },
+    {
+      "id": "s_20cm_l4_v11",
+      "group": "S5_MAIN_10",
+      "prio_s5": 13.0,
+      "role": "IRON_PILLAR_YIELD20",
+      "verdict": "KEEP_ACTIVE",
+      "upgrades": [],
+      "source": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_lingering_dragon_repeat_20261214/w3_integration/s5_p13_baseline_cache.pkl",
+      "pool_keys": [
+        "v2_p13",
+        "v3_clean"
+      ]
+    },
+    {
+      "id": "s_20cm_l2_inst",
+      "group": "S5_MAIN_10",
+      "prio_s5": 13.0,
+      "role": "CORE_MAIN_YIELD20",
+      "verdict": "UPGRADE_EXIT_L2_WEAK_OPEN_M30",
+      "upgrades": [
+        "W2A drop dead A_bounce",
+        "W2B L2_WEAK_OPEN_M30 (T+1 09:25 gap<-3% cut)"
+      ],
+      "source": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_lingering_dragon_repeat_20261214/w3_integration/s5_p13_baseline_cache.pkl",
+      "pool_keys": [
+        "v2_p13",
+        "v3_clean"
+      ]
+    },
+    {
+      "id": "s_20cm_l1_lowopen",
+      "group": "S5_MAIN_10",
+      "prio_s5": 13.0,
+      "role": "REPLACEABLE_WEAK_TAIL",
+      "verdict": "DEMOTE_OR_REPLACE_CANDIDATE",
+      "upgrades": [
+        "W2A drop KPL_spb; only 5 trades in 5Y, candidate for Wave 4 replacement"
+      ],
+      "source": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_lingering_dragon_repeat_20261214/w3_integration/s5_p13_baseline_cache.pkl",
+      "pool_keys": [
+        "v2_p13",
+        "v3_clean"
+      ]
+    }
+  ],
+  "subacct_7": [
+    {
+      "id": "Y4a",
+      "group": "V3_SUBACCT_7",
+      "final_id": "Y4a_V3_GZB_10_O10_60_ZT93_TY1",
+      "verdict": "ADOPT_V3_OPT",
+      "wave4_role": "SUBACCOUNT_PERMANENT_5Y (DO NOT put in S5 Tier-2 yield)",
+      "parquet_path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_subacct_v3_opt_20261214/track1_y4a_y5/y4a/opt_trades.parquet",
+      "gate_passed": true,
+      "pit_errors": 0
+    },
+    {
+      "id": "Y5",
+      "group": "V3_SUBACCT_7",
+      "final_id": "Y5_V3_Sh10_Pr20_MaxStk_ZT93",
+      "verdict": "ADOPT_V3_OPT",
+      "wave4_role": "SUBACCOUNT_TRANSIENT_2025 (>=1.1T stop) + OPTIONAL S5 Tier-2 (>=1.3T)",
+      "parquet_path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_subacct_v3_opt_20261214/track1_y4a_y5/y5/opt_trades.parquet",
+      "gate_passed": true,
+      "pit_errors": 0
+    },
+    {
+      "id": "AbnCombo",
+      "group": "V3_SUBACCT_7",
+      "final_id": "AbnCombo_V3_S4PureZT93_C3T2ZT93_GE13T",
+      "verdict": "ADOPT_V3_OPT",
+      "wave4_role": "BEST_S5_TIER2_FILLER (>=1.3T, 0% M2 damage, +22..42% M3) + SUBACCOUNT_CORE",
+      "parquet_path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_subacct_v3_opt_20261214/track2_abn_m5b/abn_combo/opt_trades.parquet",
+      "gate_passed": true,
+      "pit_errors": 0
+    },
+    {
+      "id": "D1_M5b",
+      "group": "V3_SUBACCT_7",
+      "final_id": "D1_M5b_Sp0_18_ZT93",
+      "verdict": "ADOPT_V3_OPT",
+      "wave4_role": "SUBACCOUNT_PERMANENT_5Y (DO NOT put in S5 Tier-2 yield)",
+      "parquet_path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_subacct_v3_opt_20261214/track2_abn_m5b/m5b/opt_trades.parquet",
+      "gate_passed": true,
+      "pit_errors": 0
+    },
+    {
+      "id": "Duli20cm",
+      "group": "V3_SUBACCT_7",
+      "final_id": "Duli20cm_V3_GapM2P8_D1W3_Cap2_D4C",
+      "verdict": "ADOPT_V3_OPT_WITH_BUGFIX_AND_SWITCH_CAUTION",
+      "wave4_role": "SUBACCOUNT_TRANSIENT_OPTIONAL (small weight <=10% or L6b+>=1.7T; DO NOT put in S5 Tier-2)",
+      "parquet_path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_subacct_v3_opt_20261214/track3_20cm_4b/duli20cm/opt_trades.parquet",
+      "gate_passed": true,
+      "pit_errors": 0
+    },
+    {
+      "id": "C1_DeepDip",
+      "group": "V3_SUBACCT_7",
+      "final_id": "C1_V3_DT10_GE13T_ZT93",
+      "verdict": "ADOPT_V3_OPT",
+      "wave4_role": "SUBACCOUNT_TRANSIENT_CORE + SECONDARY S5 Tier-2 candidate (check exTop1)",
+      "parquet_path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_subacct_v3_opt_20261214/track3_20cm_4b/c1_deepdip/opt_trades.parquet",
+      "gate_passed": true,
+      "pit_errors": 0
+    },
+    {
+      "id": "Duli4b",
+      "group": "V3_SUBACCT_7",
+      "final_id": "Duli4b_V3_130_185T_R115_5M1345",
+      "verdict": "WATCH_ZERO_CASH",
+      "wave4_role": "PAPER_WATCH_ONLY (DO NOT deploy real cash)",
+      "parquet_path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_subacct_v3_opt_20261214/track3_20cm_4b/duli4b/opt_trades.parquet",
+      "gate_passed": true,
+      "pit_errors": 0
+    }
+  ],
+  "wave4_verified_main_upgrades": {
+    "w2a_main_factor_trim": {
+      "T9a_SAFE_TRIM_13F": {
+        "verdict": "PASS_ZERO_RISK_TRIM",
+        "dof_saved": 13,
+        "M2_80x": "39340.94 -> 43861.06 (stC 40722.86)",
+        "M3_80x": "111562.84 -> 111562.84 (0 drop, 0 add, 0 cascade)",
+        "artifact": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_grand_marathon_s6_20261214/w2a_main_factor_trim/s5_trim_portfolio_verify.csv"
+      },
+      "T9b_SAFE_TRIM_14F": {
+        "verdict": "PASS_RECOMMENDED_TRIM",
+        "dof_saved": 14,
+        "M2_80x": "39340.94 -> 47994.53 (stC 39106.06)",
+        "M3_80x": "111562.84 -> 114187.18 (120bps 65712.84 -> 67530.94, 0 cascade, 1 losing s_high dropped)",
+        "artifact": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_grand_marathon_s6_20261214/w2a_main_factor_trim/s5_trim_portfolio_verify.csv"
+      }
+    },
+    "w2b_main_exit_upgrade": {
+      "s_20cm_l2_inst_T1_WEAK_OPEN_M30": {
+        "verdict": "PASS_ADOPT_MAIN_EXIT_UPGRADE",
+        "rule": "D0 not ZT and T+1 09:25 open gap < -3.0% (and > DT limit) -> sell at T+1 09:25 open",
+        "independent_raw_pit_verified": "4/4 canonical S5 L2 non-yielded trades 100% improved: 300418 (+6.77pp), 300147 (+0.71pp), 301076 (+6.68pp), 688418 (+6.66pp); 0 cascades; plateau [-4.0%,-2.5%]",
+        "M2_80x": "39340.94 -> 42429.80 (stC 42429.80)",
+        "M3_80x": "111562.84 -> 128536.91 (120bps 65712.84 -> 75710.92, 0 drop, 0 cascade)",
+        "artifact": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/rd_grand_marathon_s6_20261214/w2b_main_exit_and_switch/gate5_exit_upgrades.csv"
+      },
+      "unified_liquidity_or_emotion_shutdown": {
+        "verdict": "REJECT_CONFIRMED"
+      },
+      "dynamic_priority_reordering": {
+        "verdict": "REJECT_CONFIRMED (IS vs 2026 OOS rank corr -0.80..+0.45)"
+      }
+    },
+    "r2_duli20cm_bug_confirmed": {
+      "file": "sim-portfolio/backtests_astock/rd_bigcap_anchor_subacct_20261214/w3_subacct_opt/step1b_4subaccounts_audit.py:L163",
+      "detail": "Passed active subset sub_all (~40% mkt turnover) instead of full market to extract_duli20cm_2026, inflating 26H2 trades 16 -> 68"
+    }
+  }
+}

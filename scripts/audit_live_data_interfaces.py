@@ -197,6 +197,87 @@ def _check_meta_and_tgb() -> list[dict[str, Any]]:
     return issues
 
 
+def _check_ops_live_health(cal: list[str]) -> list[dict[str, Any]]:
+    """4 项实盘/社区硬巡检：QMT 心跳时钟偏差、s4_live.log 跨日轮转、ZSXQ 连续性、TGB 验证码熔断。"""
+    issues: list[dict[str, Any]] = []
+    now = dt.datetime.now()
+    today_s, today_ymd = now.strftime("%Y-%m-%d"), now.strftime("%Y%m%d")
+    hhmm = now.hour * 100 + now.minute
+    in_trading = (now.weekday() < 5) and (905 <= hhmm <= 1515)
+
+    # 1) QMT observer_heartbeat.txt 新鲜度与 Win/Mac 时钟偏差(>3s)
+    hb_p = sp.SIM / "qmt/qmt_bridge/observer_heartbeat.txt"
+    if not hb_p.exists():
+        issues.append({"check": "qmt_observer_heartbeat", "sev": "P0" if in_trading else "P1", "issue": "heartbeat_missing"})
+    else:
+        st = hb_p.stat()
+        mtime_dt = dt.datetime.fromtimestamp(st.st_mtime)
+        raw = hb_p.read_bytes().decode("utf-8", errors="ignore").strip("\ufeff \t\r\n\x00")
+        parts = [x.strip() for x in raw.split("|")]
+        try:
+            hb_dt = dt.datetime.strptime(parts[0][:19], "%Y-%m-%d %H:%M:%S")
+        except Exception:
+            hb_dt = None
+        if hb_dt is None:
+            issues.append({"check": "qmt_observer_heartbeat", "sev": "P0" if in_trading else "P1", "issue": "heartbeat_unparseable"})
+        else:
+            drift = round((mtime_dt - hb_dt).total_seconds(), 2)
+            online = any(x == "online=True" for x in parts)
+            if abs(drift) > 3.0:
+                issues.append({"check": "qmt_observer_heartbeat", "sev": "P0", "issue": f"win_clock_drift({drift:+.2f}s>3.0s)"})
+            if in_trading:
+                age = (now - hb_dt).total_seconds()
+                if (not online) or hb_dt.strftime("%Y-%m-%d") != today_s or age > 300:
+                    issues.append({"check": "qmt_observer_heartbeat", "sev": "P0", "issue": f"stale_or_offline(online={online},hb={parts[0][:19]},age={age:.0f}s)"})
+            elif hb_dt.strftime("%Y-%m-%d") < cal[-1] and (today_s > cal[-1] or hhmm >= 1530):
+                issues.append({"check": "qmt_observer_heartbeat", "sev": "P1", "issue": f"stale_eod({parts[0][:10]}<{cal[-1]})"})
+
+    # 2) QMT s4_live.log 体积上限与非交易时段跨日轮转校验
+    s4_log = sp.SIM / "qmt/qmt_bridge/s4_live.log"
+    if s4_log.exists():
+        st2 = s4_log.stat()
+        if st2.st_size > 20 * 1024 * 1024:
+            issues.append({"check": "qmt_s4_live_log", "sev": "P1", "issue": f"oversized({st2.st_size // 1048576}MB>20MB)"})
+        mtime_ymd = dt.datetime.fromtimestamp(st2.st_mtime).strftime("%Y%m%d")
+        if (not (900 <= hhmm <= 1525)) and st2.st_size > 0 and mtime_ymd < today_ymd:
+            issues.append({"check": "qmt_s4_live_log", "sev": "P1", "issue": f"unrotated_stale_log(mtime={mtime_ymd}<{today_ymd},bytes={st2.st_size})"})
+
+    # 3) zsxq_ssot_status.json 末日断档与总量/增量跌落校验
+    zs_p = sp.SIM / "data/zsxq_ssot_status.json"
+    if not zs_p.exists():
+        issues.append({"check": "zsxq_ssot_continuity", "sev": "P0", "issue": "status_json_missing"})
+    else:
+        zd = json.loads(zs_p.read_text(encoding="utf-8"))
+        z_dt = str(zd.get("as_of_date") or "")[:10]
+        z_rows = int(zd.get("total_rows") or 0)
+        z_lag = _lag_bdays(cal, z_dt)
+        if z_lag > 1:
+            issues.append({"check": "zsxq_ssot_continuity", "sev": "P0", "issue": f"as_of_lag({z_dt},lag={z_lag}d>1d)"})
+        if z_rows < 150000:
+            issues.append({"check": "zsxq_ssot_continuity", "sev": "P0", "issue": f"row_drop({z_rows}<150000)"})
+        ssot_pq = sp.SIM / "data/zsxq_unified_ssot_pit.parquet"
+        if ssot_pq.exists() and z_dt:
+            try:
+                zdf = pd.read_parquet(ssot_pq, columns=["date", "is_recap"])
+                sub_z = zdf[zdf["date"].astype(str).str[:10] == z_dt]
+                non_recap = int((~sub_z["is_recap"].fillna(False).astype(bool)).sum())
+                if non_recap < 5:
+                    issues.append({"check": "zsxq_ssot_continuity", "sev": "P1", "issue": f"low_non_recap_rows({non_recap}<5 on {z_dt})"})
+            except Exception as exc:
+                issues.append({"check": "zsxq_ssot_continuity", "sev": "P1", "issue": f"ssot_pq_read_err:{type(exc).__name__}"})
+
+    # 4) tgb_kol_today_latest.json 验证码熔断(rc=3)与零帖抓取检测
+    tgb_p = sp.SIM / "data/tgb_kol_today_latest.json"
+    if tgb_p.exists():
+        td = json.loads(tgb_p.read_text(encoding="utf-8"))
+        errs_txt = " | ".join(str(x) for x in (td.get("errors") or []))
+        if any(k in errs_txt.lower() for k in ("rc=3", "captcha", "验证码", "熔断", "风控")):
+            issues.append({"check": "tgb_captcha_breaker", "sev": "P0", "issue": f"captcha_circuit_breaker:{errs_txt[:100]}"})
+        elif int(td.get("n_roster") or 0) > 0 and int(td.get("n_posts_fetched") or 0) == 0:
+            issues.append({"check": "tgb_captcha_breaker", "sev": "P0", "issue": "zero_posts_fetched"})
+    return issues
+
+
 def main() -> int:
     t0 = time.time()
     cal = _get_trading_cal()
@@ -205,13 +286,14 @@ def main() -> int:
     sources = [_check_one_source(x, cal, us_ref) for x in sp.SOURCE_SPECS]
     drifts = [a for args in sp.DRIFT_TABLES for a in _check_column_drift(*args, cal)]
     script_issues = _check_scripts()
-    meta_issues = _check_meta_and_tgb()
+    meta_issues = _check_meta_and_tgb() + _check_ops_live_health(cal)
     p0 = [x for x in sources if x["status"] == "P0"] + [x for x in drifts + script_issues + meta_issues if x["sev"] == "P0"]
     p1 = [x for x in sources if x["status"] == "P1"] + [x for x in drifts + script_issues + meta_issues if x["sev"] == "P1"]
     out = {
         "audited_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "latest_cn_date": cal[-1], "latest_us_date": us_ref, "elapsed_sec": round(time.time() - t0, 2),
         "summary": {"sources_checked": len(sources), "scripts_checked": len(sp.ACTIVE_ASHARE_SCRIPTS),
+                    "ops_checks": ["qmt_observer_heartbeat", "qmt_s4_live_log", "zsxq_ssot_continuity", "tgb_captcha_breaker"],
                     "p0_count": len(p0), "p1_count": len(p1), "status": "FAIL_P0" if p0 else ("WARN_P1" if p1 else "ALL_GREEN")},
         "p0_issues": p0, "p1_issues": p1, "sources": sources,
     }

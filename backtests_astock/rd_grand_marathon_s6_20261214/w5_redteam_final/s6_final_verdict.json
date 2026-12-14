@@ -1,0 +1,84 @@
+{
+  "schema": "astock_grand_marathon_s6_verdict_v1",
+  "date": "2026-12-14",
+  "status": "REDTEAM_DUAL_BLIND_PASSED_AWAITING_USER_GO",
+  "redteam_consensus": "100%_UNANIMOUS_v3_critic_AND_s6_redteam_pragmatic",
+  "recommended_216k_architecture": "S6_A2_T9a_SAFE_5F_L2M30_Tier2Abn_PlanA",
+  "recommended_500k_plus_architecture": "Account1_S6_A2_FullSingleSlot + Account2_V3_Core5_NoDailyRebalance",
+  "safe_factor_trim_5f": [
+    "s_high:f_qu1",
+    "s_high:f_kpl_theme",
+    "s_high:f_top_locked",
+    "s_20cm_l2_inst:A_bounce",
+    "s_20cm_l1_lowopen:KPL_spb"
+  ],
+  "already_removed_in_live_2f": [
+    "s_1to2:f_sp_nbad",
+    "s_1to2:f_bon_tp_ir"
+  ],
+  "protected_do_not_delete": [
+    "s_high:sweet_bonus",
+    "s_high:f_n_zt",
+    "s_high:f_lh_heavy",
+    "s_high:f_day_surf",
+    "s_3to4:f_T15_peers_nuke",
+    "s_3to4:f_T18_csi_drop",
+    "s_3to4:f_T21_lh3"
+  ],
+  "key_metrics_120bps": {
+    "A0_S5_BASE": {
+      "M2": 18857.51,
+      "M3": 65978.89,
+      "P3_26OOS": 401.43,
+      "MDD120": -32.93
+    },
+    "A1_T9a_L2M30": {
+      "M2": 22766.68,
+      "M3": 76017.45,
+      "P3_26OOS": 430.74,
+      "MDD120": -32.93
+    },
+    "A2_S6_CHAMPION_PlanA": {
+      "M2": 22766.68,
+      "M3": 92804.89,
+      "P3_26OOS": 427.55,
+      "MDD120": -26.37,
+      "M3_ex1_direct": 79786.64,
+      "M3_ex3_direct": 66439.27,
+      "M3_t2_slip150": 83353.0,
+      "M3_od_chase150": 86050.0
+    },
+    "A3_AbnY5_PlanA": {
+      "M2": 20056.84,
+      "M3": 109767.77,
+      "P3_26OOS": 451.06,
+      "MDD120": -26.37,
+      "M3_ex3_direct": 62637.63,
+      "worst_mo": -5.1
+    },
+    "V3_Core5_SubAcct": {
+      "E25_26": 4.382,
+      "5Y": 6.608,
+      "MDD_2Y": -6.87,
+      "Sharpe_2Y": 4.18,
+      "mo_win": "20/24"
+    }
+  },
+  "rejected_items": [
+    "T9b_drop_f_n_zt",
+    "Y5_in_main_Tier2_default",
+    "plan_T1_preclear_092430",
+    "plan_B_intraday_lookahead",
+    "any_main10_replacement",
+    "dynamic_priority_by_turnover",
+    "all_6_emotion_switches",
+    "2slot_half_capital_main",
+    "daily_rebalance_90_10"
+  ],
+  "rollout_prerequisites_before_live": [
+    "v231_auto_signal_json_emitter.py: add ~10 lines for L2_WEAK_OPEN_M30 (D0 non-ZT -> SELL_0925_CUT_BELOW=round(pre_close*0.97,2))",
+    "fast_s44_abn12_today.py: add C3_A14 scanner including 300/688 20cm stocks",
+    "v231_auto_signal_json_emitter.py: wire s_abn12 into Tier2 yield whitelist + 93% intraday deviation TP",
+    "Keep QMT executor core unchanged in Phase 1; log 10-20 days of 09:30 swap slippage before evaluating 09:24:20 conditional clear"
+  ]
+}

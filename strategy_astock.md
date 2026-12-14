@@ -74,7 +74,7 @@ Last-Verified: 2026-12-14
 
 1. **三套实盘独立小副仓（严禁混用主仓 100% 资金，各自独立分账）**：
    - **`独立20cm`（`s_duli_20cm` · `2026年7月后有效`）**：`dual_core_temp_radar.py`。S5.0 移出主仓 Tier 0 至独立小副仓，绝不抢占主仓 9 策略。硬门：`T-1 >= 1.7T` + `L6b ON` + `1日>=0.5亿`&`万亿归一>=0.5`、`额>=5亿`、`best_sub_brk==0`、`6分>=3`、卖方 V3（A类或热度 `>=2.0`）；`D1<=-4%` 次开撤，余 `D4` 封板续骑 `<=D8`。
-   - **`控异动副仓`（`s_abn12` · `2025年起有效，2026年7月后提纯`）**：`fast_s44_abn12_today.py`。S5.0 正式退役 `S3only`（断板 3 至 5 天），**只留 `S4_Pure`（断板 1 至 2 天）** + 单槽同股在持防重锁（`sim-portfolio/data/s_abn12_active_pos.json`）；开盘窗 `[-3.5%, +3.5%]`（`real_turn>35%`、`min_abn_space` `(0%,12%]`）+ 副仓黄灯 `k=1`（`[-4.5%,-3.5%)|(+3.5%,+4.0%]` 且 `ds_zt<=2`/`换>=45%`/`余<=10%`），配合 `ZTRide93`。
+   - **`控异动副仓`（`s_abn12` · `2025年起有效，2026年7月后提纯`）**：`fast_s44_abn12_today.py`。S5.0 正式退役 `S3only`（断板 3 至 5 天），**只留 `S4_Pure`（断板 1 至 2 天）** + 单槽同股在持防重锁（`sim-portfolio/data/s_abn12_active_pos.json` `[runtime-created]`）；开盘窗 `[-3.5%, +3.5%]`（`real_turn>35%`、`min_abn_space` `(0%,12%]`）+ 副仓黄灯 `k=1`（`[-4.5%,-3.5%)|(+3.5%,+4.0%]` 且 `ds_zt<=2`/`换>=45%`/`余<=10%`），配合 `ZTRide93`。
    - **`独立四板`（`s_duli_4b` · `2026年10月起有效`）**：`duli_4b_tail_scanner.py`。`14:55` 尾盘扫描，每日 `08:00`/`09:25`/`15:01` 报告必报有无候选。S5.0 新增 `T-1 >= 2.0T` 过热警示标签（国庆后 7 连胜全在 `1.42T` 至 `1.70T`）。
 2. **现役链路与门禁**：`s44_rules_engine.py`、`s5_regime_engine.py`、`sim-portfolio/data/s45_wide_band_rules.json`（`S5.0`）、`run_s44_morning_pipeline.py`、`s4_auto_signal_json_emitter.py`、`sim-portfolio/qmt/v25_modular/dist/s4_bigqmt_autojson_executor.py`、`daily_3strategies_score_report.py`、`dual_core_temp_radar.py`、`duli_4b_tail_scanner.py`、`astock_intraday_check.py`。门禁：`test_s44_live.py`、`verify_astock_rd_gate.py`、`strategy_independence_guard.py`、`sim-portfolio/factor_lab/run_factor_audit.py`。
 3. **在线衰减报警红线（黄灯半仓 / 红灯停新仓，5000 次标定 `FA_5Y<5%`）**：

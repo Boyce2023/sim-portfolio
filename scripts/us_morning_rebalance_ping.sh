@@ -30,12 +30,12 @@ reg_us = os.path.expanduser("~/.claude/session-registry/us.json")
 agy_bin = "/Users/huaichuaibeimeng/.gemini/bin/agy"
 
 us_msg = (
-    "【每日必备·美股慢账复核与调仓裁决】按最近一个已收盘美股交易日按以下四步执行："
-    "①股票级收盘完备性硬校验：先跑 `python3 scripts/price_gap_guard.py`（退出码 0=13只持仓收盘完备放行，宏观期货日历差异仅软提示；1=持仓个股缺口或未入库则中止，严禁拿滞后价出正式裁决；2=守卫异常）。"
-    "②反处置效应论点盲审：跑 `python3 scripts/us_thesis_review.py`（隐藏成本价与浮盈亏，逐只核验慢账三问与近7日催化剂窗口；跌破-12%仅触发论点三问复核，绝不自动止损）。"
-    "③扫描与新叙事三行卡接棒：跑 `rebuild_mech.py` + `combine.py` 刷新综合分，核查 `_narrative_labels.json` 中「需要判断」新叙事及 `pick`/`research` 发来的三行决策卡，给出明确「买或不买、买则换出哪只工具仓或已兑现持仓」裁决，严禁写「等」或「继续观察」。"
-    "④保存与汇报：检查 `/tmp/us_track_daily.log` 确认活表已更新，将当日裁决保存至 `research-notes/us-database/YYYY-MM-DD_调仓裁决.md` 并飞书回执（严守 T0 铁律：未经 Buwen 本轮明示执行指令前只展示调仓计划，绝不擅自调用 execute_trade.py）。"
-    "⑤隔夜美股同步 research 与 pick（2026-11-26 Buwen 明确指令）：每个美股交易日次日早上，将隔夜大盘/美债/板块轮动、核心宏观与政策催化及重点行业异动整理成精炼简报，错峰（间隔 2 秒）发给 research 与 pick（从 ~/.claude/session-registry 动态读 CID，标明无需回复防互刷）。"
+    "【每日必备·美股慢账复核与调仓裁决】按最近一个已收盘美股交易日执行（遵守第11条前台彻底静默）："
+    "①股票级收盘完备性硬校验：跑 `/opt/homebrew/bin/python3.13 sim-portfolio/scripts/price_gap_guard.py`（退出码 0=全持仓收盘完备放行，宏观期货日历差异仅软提示；1=持仓个股缺口则中止；2=守卫异常）。"
+    "②反处置效应论点盲审与 T19 SLA：跑 `/opt/homebrew/bin/python3.13 sim-portfolio/scripts/us_thesis_review.py`（隐藏成本价，核验慢账三问与 48h T19 SLA；跌破-12%仅触发论点复核，绝不自动止损）。"
+    "③V4/过时队列与新叙事接棒：核查 `sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.md`、`sim-portfolio/data/us_stale_model_priority_latest.json`、`news-dashboard/output/_narrative_labels.json` 近 3 日「需要判断」条目及 `pick`/`research` 发来的三行决策卡，写入 `sim-portfolio/data/t19_verdicts.jsonl` 明确二元裁决，禁写「继续观察」。"
+    "④保存与静默记录：将当日裁决写入 `research-notes/us-database/YYYY-MM-DD_调仓裁决.md` 并走 `fs-reply.sh` 记账（严守 T0：未经 Buwen 本轮明示「执行/go」绝不下单）。"
+    "⑤隔夜美股同步 research 与 pick：仅在上一夜为美股交易日时，将隔夜指数/美债/板块轮动与重大催化精炼错峰同步 research 与 pick（标明无需回复）。"
     "幂等保护：若今日已对同一美股收盘日完成复核并保存则忽略本条。"
 )
 

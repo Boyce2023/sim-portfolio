@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-13T09:05:41+08:00",
-  "elapsed_s": 341.0,
+  "updated_at": "2026-12-14T18:48:58+08:00",
+  "elapsed_s": 24.6,
   "scope": "priority",
   "cutoff_filed": "2026-11-09",
   "master_parquet_untouched": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_fundamentals_30y_permanent/xbrl_master_enriched_2009_2026.parquet",
   "incremental_parquet": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_fundamentals_30y_permanent/xbrl_incremental_post_20261109.parquet",
-  "total_rows": 268,
+  "total_rows": 273,
   "unique_tickers": 76,
   "incremental_post_20261109_rows": 62,
   "incremental_post_20261109_tickers": 62,
@@ -16,8 +16,8 @@
   "max_end": "2026-11-07",
   "submissions_sync_summary": {
     "candidates_scanned": 517,
-    "submissions_api_calls": 515,
-    "submissions_cache_hits": 2,
+    "submissions_api_calls": 15,
+    "submissions_cache_hits": 502,
     "skipped_no_new_filing": 439,
     "companyfacts_downloaded": 0,
     "companyfacts_cache_reused": 78,
@@ -47,26 +47,45 @@
     },
     "ixbrl_fallback_recovered": true
   },
+  "foreign_6k_summary": {
+    "ASML": {
+      "status": "ok",
+      "acc": "0001628280-26-065813",
+      "filed": "2026-10-14",
+      "quarters_extracted": [
+        "2026-06-28",
+        "2026-09-27"
+      ]
+    },
+    "TSM": {
+      "status": "ok",
+      "quarters_extracted": [
+        "2026-03-31(2026-05-15)",
+        "2026-06-30(2026-08-14)",
+        "2026-09-30(2026-11-13)"
+      ]
+    }
+  },
   "foreign_9_core_audit": {
     "TSM": {
       "source": "incremental_parquet",
-      "rows": 10,
+      "rows": 13,
       "currency": "TWD",
-      "max_end": "2025-12-31",
-      "max_filed": "2026-04-16",
-      "form": "20-F",
-      "rev_ttm_usd_b": 121.91,
-      "da_ttm_usd_b": 22.02
+      "max_end": "2026-09-30",
+      "max_filed": "2026-11-13",
+      "form": "6-K",
+      "rev_ttm_usd_b": 155.25,
+      "da_ttm_usd_b": 23.43
     },
     "ASML": {
       "source": "incremental_parquet",
-      "rows": 17,
+      "rows": 19,
       "currency": "EUR",
-      "max_end": "2025-12-31",
-      "max_filed": "2026-02-25",
-      "form": "20-F",
-      "rev_ttm_usd_b": 38.38,
-      "da_ttm_usd_b": 1.21
+      "max_end": "2026-09-27",
+      "max_filed": "2026-10-14",
+      "form": "6-K",
+      "rev_ttm_usd_b": 44.9,
+      "da_ttm_usd_b": 1.17
     },
     "CP": {
       "source": "incremental_parquet",
@@ -137,37 +156,37 @@
     }
   },
   "primitive_non_null_pct": {
-    "rev": 51.9,
-    "gp": 30.6,
-    "opinc": 55.6,
-    "ni": 58.2,
-    "rd": 19.8,
-    "sbc": 56.7,
+    "rev": 52.7,
+    "gp": 31.9,
+    "opinc": 56.4,
+    "ni": 59.0,
+    "rd": 21.2,
+    "sbc": 56.8,
     "ocf": 57.5,
-    "capex": 49.6,
-    "fcf_q": 49.6,
+    "capex": 49.8,
+    "fcf_q": 49.8,
     "assets": 100.0,
-    "total_debt": 84.3,
+    "total_debt": 84.6,
     "cash": 100.0,
     "equity": 100.0,
-    "deferred_rev": 53.0,
-    "inventory": 54.1,
+    "deferred_rev": 52.7,
+    "inventory": 54.9,
     "shares": 97.4,
-    "buyback_q": 35.8,
-    "div_q": 41.4,
-    "rev_ttm": 92.9,
-    "opinc_ttm": 94.4,
-    "ni_ttm": 98.1,
-    "ocf_ttm": 98.1,
-    "capex_ttm": 86.2,
-    "fcf_ttm": 86.2,
-    "da_ttm": 98.1,
-    "goodwill": 76.1,
-    "intangibles_net": 66.8,
+    "buyback_q": 35.9,
+    "div_q": 41.8,
+    "rev_ttm": 93.0,
+    "opinc_ttm": 94.5,
+    "ni_ttm": 98.2,
+    "ocf_ttm": 98.2,
+    "capex_ttm": 86.4,
+    "fcf_ttm": 86.4,
+    "da_ttm": 98.2,
+    "goodwill": 75.5,
+    "intangibles_net": 67.4,
     "ppe_net": 98.5,
-    "interest_exp_ttm": 80.6,
-    "ar_xbrl": 95.5,
-    "ap": 96.3
+    "interest_exp_ttm": 80.2,
+    "ar_xbrl": 94.5,
+    "ap": 95.6
   },
   "sample_incremental_tickers": [
     "ADI",

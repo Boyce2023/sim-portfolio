@@ -1,0 +1,88 @@
+{
+  "schema_version": "1.0.0",
+  "owner": "astock2",
+  "updated_at": "2026-12-14",
+  "description": "Machine-readable schema & PIT boundary contract for astock2 mainline, Wave-Elo, fund-holdings, and price tables. Read before writing any backtest or pipeline script.",
+  "hard_invariants": [
+    "ZERO yfinance imports for A-shares (D12)",
+    "ZERO .BJ (4*/8*/92*) stocks in all panels",
+    "ZERO financial/valuation/low-vol columns",
+    "SQLite connections MUST use ?mode=ro and uri=True",
+    "Institutional vs Youzi buyer-DNA MUST use semi-annual hold_pct_float / hold_mv (NOT raw fund_cnt alone)",
+    "NEVER overwrite historical rows in all_a_mainline_pit_5y.parquet; live overrides apply strictly from live_master_cutover_date onward",
+    "NEVER mix astock short-term (rd_era_* / S4.5) traces into astock2 single-line evaluations"
+  ],
+  "live_master_cutover_date": "2026-12-14",
+  "wave_elo_amber_lag_trading_days": 3,
+  "tables": {
+    "a_daily": {
+      "path": "sim-portfolio/data/cn_hk_price_db/a_daily.parquet",
+      "id_col": "ticker",
+      "id_format": "6-digit + suffix (.SH/.SZ)",
+      "date_col": "date",
+      "required_cols": ["date", "ticker", "open", "high", "low", "close", "adj_close", "volume", "amount", "qfq_factor"],
+      "pit_rule": "Raw daily bars; pair with a_delisted_daily.parquet for full survivorship-free universe"
+    },
+    "a_delisted_daily": {
+      "path": "sim-portfolio/data/cn_hk_price_db/a_delisted_daily.parquet",
+      "id_col": "ticker",
+      "id_format": "6-digit + suffix (.SH/.SZ)",
+      "date_col": "date",
+      "required_cols": ["date", "ticker", "open", "high", "low", "close", "adj_close", "volume", "amount", "qfq_factor"],
+      "pit_rule": "Delisted A-share history; mandatory merge with a_daily for 5Y backtests"
+    },
+    "l50_master_panel": {
+      "path": "sim-portfolio/backtests_astock2/l50_ground_up_20261209/l50_master_panel_2021_2026.parquet",
+      "id_col": "code6",
+      "id_format": "6-digit zero-padded string",
+      "date_col": "date",
+      "required_cols": ["date", "code6", "name", "sw1", "sw2", "amt_yi", "float_mv_yi", "fund_cnt", "fund_full_cnt", "sc_l48", "br_l48"],
+      "pit_rule": "Row date=S is signal day for T+1 open entry; NEVER read fwd_* columns as features"
+    },
+    "a_fund_holdings_pit": {
+      "path": "sim-portfolio/data/a_fund_holdings_pit_2015_2026.parquet",
+      "id_col": "code",
+      "alt_id_col": "secucode",
+      "id_format": "6-digit zero-padded string",
+      "date_col": "pit_avail_date",
+      "report_date_col": "report_date",
+      "required_cols": ["code", "secucode", "report_date", "pit_avail_date", "fund_cnt", "hold_mv", "hold_pct_float", "hold_pct_total"],
+      "pit_rule": "Filter pit_avail_date <= sig_date; use semi-annual (06-30/12-31) hold_pct_float & hold_mv for buyer-DNA (never compare Q1/Q3 top10 against Q2/Q4 full holdings)"
+    },
+    "all_a_mainline_pit_5y": {
+      "path": "sim-portfolio/data/mainline_master/all_a_mainline_pit_5y.parquet",
+      "id_col": "code6",
+      "id_format": "6-digit zero-padded string",
+      "date_col": "as_of_date",
+      "tier_col": "core_tier",
+      "rank_filter": "stock_ml_rank == 1",
+      "required_cols": ["as_of_date", "code6", "l1_id", "l1_name", "l2_id", "l2_name", "stock_ml_rank", "core_tier"],
+      "pit_rule": "Strictly as_of_date <= sig_date; immutable 5Y PIT history (<=2026-12-11)"
+    },
+    "all_a_mainline_live_master": {
+      "path": "sim-portfolio/data/mainline_master/all_a_mainline_live_master.parquet",
+      "id_col": "code6",
+      "id_format": "6-digit zero-padded string",
+      "date_col": "live_as_of_date",
+      "tier_col": "primary_core_tier",
+      "required_cols": ["code6", "live_as_of_date", "primary_l1_id", "primary_l2_id", "primary_core_tier", "override_applied"],
+      "pit_rule": "Static live snapshot with Buwen overrides; ONLY for live production dates >= 2026-12-14, NEVER for historical backtests"
+    },
+    "stock_wave_elo_pit_5y": {
+      "path": "sim-portfolio/data/mainline_master/stock_wave_elo_pit_5y.parquet",
+      "id_col": "code6",
+      "id_format": "6-digit zero-padded string",
+      "date_col": "as_of_date",
+      "required_cols": ["as_of_date", "code6", "l1_id", "l2_id", "wave_elo_score", "miss_streak", "lead_cnt", "defected_flag"],
+      "pit_rule": "Strictly as_of_date <= sig_date; amber-light alert if lag > 3 trading days behind a_daily max date"
+    },
+    "mainline_reflexivity_pit": {
+      "path": "sim-portfolio/data/feature_store/mainline_reflexivity_pit.parquet",
+      "id_col": null,
+      "date_col": "trade_date",
+      "required_cols": ["trade_date", "mkt_amt_yi"],
+      "forbidden_feature_cols": ["fwd_ew_ex_1d", "fwd_ew_ex_2d", "fwd_ew_ex_5d", "fwd_oc_ex_1d", "fwd_oc_ex_2d", "fwd_zt_cnt_1d", "fwd_zt_rate_1d"],
+      "pit_rule": "Market turnover reference (mkt_amt_yi); live production falls back to env['amt_yi'] sum on newer dates"
+    }
+  }
+}

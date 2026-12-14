@@ -28,6 +28,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 PORTFOLIO_PATH = REPO / "portfolio_state.json"
+US_THESIS_PATH = REPO / "config" / "us_thesis_invalidation.json"
+THEME_MAP_PATH = REPO / "config" / "unified_theme_map.json"
+T19_VERDICTS_PATH = REPO / "data" / "t19_verdicts.jsonl"
+US_CATALYST_PATH = REPO / "data" / "us_catalyst_calendar_latest.json"
 _LOCK_PATH = REPO / ".portfolio.lock"
 _LOCK_FH = None  # 进程级持有, 退出时OS自动释放
 
@@ -129,6 +133,14 @@ def save_portfolio(state: dict, reason: str = "portfolio update", auto_sync: boo
     # 1. Atomic write portfolio_state.json (mkstemp + fsync + os.replace)
     atomic_write_json(PORTFOLIO_PATH, state, allow_nan=False)
     print(f"[portfolio_io] ✓ portfolio_state.json saved (atomic)")
+
+    # 1.5 Non-blocking US tri-table consistency audit (P1-09)
+    try:
+        chk = check_us_tri_table_consistency(state)
+        if not chk["ok"]:
+            print(f"[portfolio_io] ⚠️ US三表一致性告警: {chk['issues']}")
+    except Exception as e:
+        print(f"[portfolio_io] ⚠️ US三表一致性检查异常: {e}")
 
     if not auto_sync:
         return
@@ -275,3 +287,100 @@ def _refresh_session_views(state: dict):
         pass
     except Exception as e:
         print(f"[portfolio_io] ⚠️ session_view: {e}")
+
+
+def check_us_tri_table_consistency(state: dict | None = None) -> dict:
+    """P1-09: Verify US holdings consistency across portfolio_state, us_thesis_invalidation,
+    unified_theme_map, t19_verdicts.jsonl (ts schema), and us_catalyst_calendar_latest.json.
+    """
+    if state is None:
+        state = json.loads(PORTFOLIO_PATH.read_text(encoding="utf-8"))
+    us_positions = state.get("accounts", {}).get("us", {}).get("positions", [])
+    held = {
+        str(p.get("ticker", "")).strip().upper()
+        for p in us_positions
+        if float(p.get("shares") or 0) != 0 and p.get("ticker")
+    }
+    legacy_stops = [
+        str(p.get("ticker")) for p in us_positions
+        if "stop_loss" in p or "stop_loss_note" in p
+    ]
+    issues: list[str] = []
+
+    thesis_keys: set[str] = set()
+    if US_THESIS_PATH.exists():
+        th = json.loads(US_THESIS_PATH.read_text(encoding="utf-8"))
+        thesis_keys = {str(k).strip().upper() for k in th.get("positions", {}).keys()}
+    else:
+        issues.append("missing_us_thesis_invalidation_json")
+
+    missing_in_thesis = sorted(held - thesis_keys)
+    extra_in_thesis = sorted(thesis_keys - held)
+    if missing_in_thesis:
+        issues.append(f"missing_in_thesis:{','.join(missing_in_thesis)}")
+    if extra_in_thesis:
+        issues.append(f"extra_in_thesis:{','.join(extra_in_thesis)}")
+
+    missing_in_theme: list[str] = []
+    if THEME_MAP_PATH.exists():
+        tm = json.loads(THEME_MAP_PATH.read_text(encoding="utf-8"))
+        tm_keys = {str(k).strip().upper() for k in tm.keys() if not str(k).startswith("_")}
+        missing_in_theme = sorted(held - tm_keys)
+        if missing_in_theme:
+            issues.append(f"missing_in_theme_map:{','.join(missing_in_theme)}")
+    else:
+        issues.append("missing_unified_theme_map_json")
+
+    bad_t19_lines: list[int] = []
+    t19_count = 0
+    if T19_VERDICTS_PATH.exists():
+        for i, line in enumerate(T19_VERDICTS_PATH.read_text(encoding="utf-8").splitlines(), 1):
+            if not line.strip():
+                continue
+            t19_count += 1
+            try:
+                rec = json.loads(line)
+                if not isinstance(rec, dict) or not str(rec.get("ts") or "").strip():
+                    bad_t19_lines.append(i)
+            except Exception:
+                bad_t19_lines.append(i)
+    if bad_t19_lines:
+        issues.append(f"t19_missing_ts_lines:{bad_t19_lines[:10]}")
+
+    if legacy_stops:
+        issues.append(f"legacy_stop_loss_keys:{','.join(legacy_stops)}")
+
+    catalyst_ok = False
+    if US_CATALYST_PATH.exists():
+        try:
+            cal = json.loads(US_CATALYST_PATH.read_text(encoding="utf-8"))
+            catalyst_ok = isinstance(cal.get("events"), list)
+        except Exception:
+            catalyst_ok = False
+    if not catalyst_ok:
+        issues.append("missing_or_invalid_us_catalyst_calendar_latest_json")
+
+    return {
+        "ok": len(issues) == 0,
+        "us_holdings_count": len(held),
+        "held_tickers": sorted(held),
+        "missing_in_thesis": missing_in_thesis,
+        "extra_in_thesis": extra_in_thesis,
+        "missing_in_theme_map": missing_in_theme,
+        "t19_verdicts_count": t19_count,
+        "bad_t19_lines": bad_t19_lines,
+        "legacy_stop_loss_tickers": legacy_stops,
+        "catalyst_calendar_ok": catalyst_ok,
+        "issues": issues,
+    }
+
+
+if __name__ == "__main__":
+    import argparse, sys
+    ap = argparse.ArgumentParser(description="portfolio_io US tri-table consistency & calendar helper")
+    ap.add_argument("--check-consistency", action="store_true", help="Run US tri-table consistency gate")
+    args = ap.parse_args()
+    if args.check_consistency:
+        res = check_us_tri_table_consistency()
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        sys.exit(0 if res["ok"] else 1)

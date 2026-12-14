@@ -1,0 +1,227 @@
+{
+  "audit_meta": {
+    "round": "Round 3 (Youzi Full Playbook Sweep: Y1-Y6)",
+    "auditor": "critic2 (Gate 5 Independent Red-Team)",
+    "audit_date": "2026-12-14",
+    "data_as_of_date": "2026-12-11",
+    "python_bin": "/opt/homebrew/bin/python3.13",
+    "yfinance_used": false,
+    "production_scripts_modified": false,
+    "spotcheck_csv": "sim-portfolio/backtests_astock/rd_youzi_full_playbook_20261214/w4_critic/round3_redteam_spotcheck.csv",
+    "spotcheck_rows": 45,
+    "raw_pit_rows_verified": 690
+  },
+  "verdicts": {
+    "Y4a_GZB_10_O10_60": {
+      "verdict": "PASS_PERMANENT_SUBACCOUNT",
+      "era_label": "5Y_PERMANENT (ALL 5 periods > 1.0x at 120bps & 150bps in 2-slot T1_C & E1_ZT; beats HS300 0.655x in P1a bear market)",
+      "pit_audit": "441/441 rows PASS (0 errors: exact ROUND_HALF_UP t1_hit_zt_intra & t0_open<zt_px, non-IPO listed_days>5, non-ST/30cm, A1..A4 sp10>0 & sp30>18, exact qfq & DT deferral)",
+      "recommended_mode": "T1_C 2-slot (low MDD -9.50%) or T1_C 1-slot (higher slope 3.578x, MDD -18.44%); E1_ZT 2-slot equally valid (5Y 3.577x)",
+      "metrics_t1c_2s": {
+        "all5y_120_150_200": [
+          2.901,
+          2.564,
+          2.087
+        ],
+        "p1a_120_150": [
+          1.062,
+          1.012
+        ],
+        "e25_26_n": 35,
+        "e25_26_wr120%": 68.6,
+        "e25_26_120_150_200": [
+          1.938,
+          1.837,
+          1.68
+        ],
+        "e25_26_mdd120%": -9.5,
+        "e25_26_exTop3_120_150": [
+          1.509,
+          1.437
+        ],
+        "rand200_150_p10": 1.837
+      },
+      "metrics_t1c_1s": {
+        "all5y_120_150_200": [
+          5.578,
+          4.468,
+          3.081
+        ],
+        "e25_26_n": 33,
+        "e25_26_wr120%": 69.7,
+        "e25_26_120_150_200": [
+          3.578,
+          3.236,
+          2.736
+        ],
+        "e25_26_mdd120%": -18.44,
+        "e25_26_exTop3_120_150": [
+          2.191,
+          2.0
+        ],
+        "rand200_150_p10": 2.585
+      },
+      "overlap": {
+        "S5.0_same_day_buy": "0/81 (0.0%); 2/81 were S5 prior-day sells",
+        "Core30": "0%",
+        "s_abn12": "0%",
+        "C3": "0%",
+        "M5b": "0%",
+        "L5.2": "0%",
+        "Y5": "0.6%"
+      },
+      "plateau": "9/9 neighborhood cells (amt 8/10/12/15, ret<-1/0/+1%, open 0-5/0.5-5.5/1-6/1.5-6.5%) positive in 5Y (1.73x-6.10x) & E25_26 (1.07x-4.42x); low-open negative control [-6,-2] crashes to 0.036x",
+      "stop_redlines": [
+        "rolling 12-trade WR < 45%",
+        "subaccount MDD <= -20% (1s) or -15% (2s)",
+        "strict A1..A4 <= 18%"
+      ]
+    },
+    "Y5_Sh10_Pr20_Op05_55_2s": {
+      "verdict": "PASS_SUBACCOUNT_2025_TRANSIENT",
+      "era_label": "TRANSIENT_2025+_HIGH_LIQUIDITY (P1a loses 0.626x / MDD -45.56%; 2025/26H1/26H2 all positive: 1.993 / 1.131 / 1.547x at 120bps)",
+      "pit_audit": "154/154 rows PASS (0 errors); amt_vs_ma5 causality verified (median_diff_T1=0.000000 vs T0=0.200); t1_lb_promo verified strict eco.shift(1) T-1",
+      "recommended_mode": "2-slot ONLY (E1_ZT daily; optional live E2/E3 5m exit adds modest gain on matched 5m subset)",
+      "metrics_e25_26_2s": {
+        "n": 82,
+        "wr120%": 57.3,
+        "nav120_150_200": [
+          3.488,
+          3.082,
+          2.505
+        ],
+        "mdd120%": -18.93,
+        "exTop1_3_5_120": [
+          2.958,
+          2.351,
+          1.945
+        ],
+        "exTop3_150": 2.086,
+        "rand200_150_p10": 2.989
+      },
+      "metrics_all5y_2s": {
+        "n": 141,
+        "nav120_150_200": [
+          2.073,
+          1.676,
+          1.174
+        ],
+        "exTop3_150": 1.032,
+        "rand200_150_p10": 1.553
+      },
+      "overlap": {
+        "S5.0": "1/154 (0.6%)",
+        "Y4a_GZB": "1/154 (0.6%)",
+        "Core30": "0%",
+        "s_abn12": "0%",
+        "L5.2": "0%"
+      },
+      "plateau": "Broad smooth plateau across ds2-4/2-5, Op0-45/05-50/05-55, Sh09/Sh10/Sh11, NoPr/Pr20/Pr25/Pr30 (all E25_26 cells 1.36x-3.78x; even Sh10 alone without Pr20 achieves 3.250x / MDD -18.93%); expand-vol negative control >=1.0 fails at 0.752x",
+      "stop_redlines": [
+        "2-slot ONLY",
+        "t1_mkt_t < 1.3T or sustained low-volume bear regime halt",
+        "rolling 15-trade WR < 40%",
+        "subaccount MDD <= -20%"
+      ]
+    },
+    "Y1b_Prem2d10_Stk2_Amt5": {
+      "verdict": "WATCH_ZERO_CASH",
+      "era_label": "WATCH_SPARSE_PERMANENT (5/5 periods > 1.0x in 1s, 95/95 raw PIT PASS, but E25_26 only n=5 trades & rand150_p10=0.960x; too sparse for dedicated cash slot)",
+      "metrics_all5y_1s": {
+        "n": 21,
+        "wr120%": 61.9,
+        "nav120_150": [
+          1.931,
+          1.811
+        ],
+        "mdd120%": -22.76,
+        "e25_26_n": 5,
+        "e25_26_nav120": 1.323
+      }
+    },
+    "Y1a_Y1c_Y2_Y3_Y4b_Y6": {
+      "verdict": "FAIL",
+      "summary": "All confirmed FAIL without false negatives: Y1a/Y2/Y4b collapse once S5.0 overlap is stripped; Y1c/Y3/Y6 fail across 5Y and E25_26"
+    },
+    "Round4A_Y7_Y8": {
+      "verdict": "FAIL",
+      "pit_spotcheck": "30/30 PASS (0 errors)",
+      "summary": "Y8 (~hit_zt_intra DT high-open) fails across all 340 rows (E25_26 0.485x), validating Y4a first-principles hit_zt_intra requirement; Y7a/Y7b fail after EX_ACTIVE & Y4a dedup"
+    },
+    "Round4B_Y9_Y10": {
+      "verdict": "FAIL",
+      "pit_spotcheck": "30/30 PASS (0 errors)",
+      "summary": "Y9 all <=0.912x 5Y & exTop3<=0.834x; Y10a Fade12 single point fails rand150_p10 (0.928x) & neighbor cliffs (0.608-0.685x); Y10b high-open loses 0.771x in E25_26"
+    }
+  },
+  "joint_r2_r3_unmasked_portfolios": {
+    "note": "ZERO hindsight time masking (B_20cm runs across full E25_26 including 2025 loss); idle cash=0%; E25_26 HS300=1.0139x",
+    "max_pairwise_corr_Y4a_Y5_vs_R2": 0.089,
+    "R2_Base_4Leg_UNMASKED": {
+      "weights": "A1s 45% + B2s 20% + D1_2s 15% + R_C1_2s 20%",
+      "nav_80_120_150_200": [
+        4.848,
+        4.23,
+        3.818,
+        3.218
+      ],
+      "mdd120%": -11.51,
+      "sharpe120": 2.75,
+      "pos_months": "18/24"
+    },
+    "R3_Core6_GZB1s_UNMASKED": {
+      "weights": "A1s 25% + Y4a_GZB1s 15% + Y5_2s 20% + B2s 15% + D1_2s 10% + R_C1_2s 15%",
+      "nav_80_120_150_200": [
+        4.392,
+        3.812,
+        3.427,
+        2.87
+      ],
+      "ex300_120": 3.76,
+      "mdd120%": -8.05,
+      "sharpe120": 3.62,
+      "split_25_26H1_26H2_120": [
+        1.638,
+        1.287,
+        1.809
+      ],
+      "pos_months": "20/24"
+    },
+    "R3_Core6_UNMASKED": {
+      "weights": "A1s 30% + Y4a_GZB2s 15% + Y5_2s 15% + B2s 15% + D1_2s 10% + R_C1_2s 15%",
+      "nav_80_120_150_200": [
+        4.174,
+        3.66,
+        3.317,
+        2.814
+      ],
+      "ex300_120": 3.61,
+      "mdd120%": -8.21,
+      "sharpe120": 3.33,
+      "split_25_26H1_26H2_120": [
+        1.552,
+        1.291,
+        1.826
+      ],
+      "pos_months": "19/24"
+    },
+    "R3_Safe2s_Core6_UNMASKED": {
+      "weights": "A2s 30% + Y4a_GZB2s 15% + Y5_2s 15% + B2s 15% + D1_2s 10% + R_C1_2s 15%",
+      "nav_80_120_150_200": [
+        2.861,
+        2.556,
+        2.349,
+        2.039
+      ],
+      "ex300_120": 2.521,
+      "mdd120%": -7.06,
+      "sharpe120": 3.4,
+      "split_25_26H1_26H2_120": [
+        1.422,
+        1.195,
+        1.504
+      ],
+      "pos_months": "20/24"
+    }
+  }
+}

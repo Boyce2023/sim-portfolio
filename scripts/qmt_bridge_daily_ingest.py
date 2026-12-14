@@ -25,6 +25,7 @@ import json
 import time
 import os
 from pathlib import Path
+import subprocess
 import sys
 from zoneinfo import ZoneInfo
 
@@ -49,6 +50,7 @@ TRADES_PATH = DATA_DIR / "real_broker_trades_cn.json"
 M1_ARCHIVE_PARQ = DATA_DIR / "qmt_daily_1m_archive.parquet"
 TICK_ARCHIVE_PARQ = DATA_DIR / "qmt_daily_3s_ticks_archive.parquet"
 LOCK_PATH = DATA_DIR / ".locks" / "qmt_bridge_daily_ingest.lock"
+FS_ALERT_SH = Path.home() / ".claude" / "session-remote" / "fs-alert.sh"
 
 M1_COLS = [
     "code", "trade_date", "time", "open", "high", "low", "close",
@@ -651,6 +653,65 @@ def archive_daily_dumps(dry_run: bool = False) -> dict:
     return res
 
 
+def check_observer_heartbeat(dry_run: bool = False, alert_on_fail: bool = True) -> dict:
+    """盘前(08:50-09:15)及盘中校验 observer_heartbeat.txt 存活、online=True 与 Win/Mac 时钟偏差(>3s告警)。"""
+    now = _now_cst()
+    today_s = now.strftime("%Y-%m-%d")
+    hhmm = int(now.strftime("%H%M"))
+    is_weekday = now.weekday() < 5
+    pre_0905 = is_weekday and (850 <= hhmm <= 915)
+    in_trading = is_weekday and (850 <= hhmm <= 1515)
+    res = {
+        "ok": True, "sev": "OK", "checked_at": now.strftime("%Y-%m-%d %H:%M:%S"),
+        "pre_0905_window": pre_0905, "in_trading_window": in_trading,
+        "online": None, "hb_ts": "", "mtime_ts": "", "age_sec": None,
+        "clock_drift_sec": None, "issues": [], "alert_sent": False,
+    }
+    if not HEARTBEAT_PATH.exists():
+        res["issues"].append("observer_heartbeat_missing")
+        res["sev"] = "P0" if in_trading else "WARN"
+        res["ok"] = not in_trading
+    else:
+        st = HEARTBEAT_PATH.stat()
+        mtime_dt = datetime.fromtimestamp(st.st_mtime, TZ_CST)
+        res["mtime_ts"] = mtime_dt.strftime("%Y-%m-%d %H:%M:%S")
+        raw = HEARTBEAT_PATH.read_bytes().decode("utf-8", errors="ignore").strip("\ufeff \t\r\n\x00")
+        parts = [p.strip() for p in raw.split("|")]
+        try:
+            hb_dt = datetime.strptime(parts[0][:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=TZ_CST)
+        except Exception:
+            hb_dt = None
+        if hb_dt is None:
+            res["issues"].append(f"observer_heartbeat_unparseable({raw[:40]})")
+            res["sev"] = "P0" if in_trading else "WARN"
+            res["ok"] = not in_trading
+        else:
+            res["hb_ts"] = hb_dt.strftime("%Y-%m-%d %H:%M:%S")
+            res["age_sec"] = round((now - hb_dt).total_seconds(), 1)
+            res["clock_drift_sec"] = round((mtime_dt - hb_dt).total_seconds(), 2)
+            online = any(p == "online=True" for p in parts)
+            res["online"] = online
+            if abs(res["clock_drift_sec"]) > 3.0:
+                res["issues"].append(f"win_clock_drift({res['clock_drift_sec']:+.2f}s>3.0s)")
+                res["sev"], res["ok"] = "P0", False
+            if in_trading:
+                if not online:
+                    res["issues"].append("observer_offline")
+                    res["sev"], res["ok"] = "P0", False
+                max_age = 180.0 if pre_0905 else 300.0
+                if hb_dt.strftime("%Y-%m-%d") != today_s or res["age_sec"] > max_age:
+                    res["issues"].append(f"heartbeat_stale(hb={res['hb_ts']},age={res['age_sec']}s>{max_age:.0f}s)")
+                    res["sev"], res["ok"] = "P0", False
+    if res["sev"] == "P0" and alert_on_fail and not dry_run and FS_ALERT_SH.exists():
+        msg = f"[QMT桥接心跳告警] {'; '.join(res['issues'])} | hb={res['hb_ts'] or 'N/A'} | drift={res['clock_drift_sec']}s"
+        try:
+            subprocess.run([str(FS_ALERT_SH), msg, f"qmt_hb_{now.strftime('%Y%m%d')}"], check=False, timeout=15)
+            res["alert_sent"] = True
+        except Exception as exc:
+            res["alert_error"] = str(exc)
+    return res
+
+
 def rotate_stale_s4_live_log(dry_run: bool = False) -> dict:
     """盘前/跨日自动归档旧日 s4_live.log 并截断归零，防 Windows RDP wb 覆写残留前日尾行。"""
     log_p = BRIDGE_DIR / "s4_live.log"
@@ -686,12 +747,14 @@ def main() -> int:
     ap.add_argument("--sync-account", action="store_true", help="同步实时账户快照至 SSOT 与实盘成交表")
     ap.add_argument("--archive-qmt", action="store_true", help="归档 daily_dump/ 中已完成的 1m 与 3s 盘口包至永久 Parquet")
     ap.add_argument("--all", action="store_true", help="同时执行 --sync-account 与 --archive-qmt")
+    ap.add_argument("--check-heartbeat", action="store_true", help="校验 observer_heartbeat.txt 存活与 Win/Mac 时钟偏差")
     ap.add_argument("--dry-run", action="store_true", help="归档仅校验不写盘不删 staging")
     ap.add_argument("--json", action="store_true", help="仅输出单行 JSON 汇总")
     args = ap.parse_args()
 
-    do_sync = args.sync_account or args.all or (not args.archive_qmt)
+    do_sync = args.sync_account or args.all or (not args.archive_qmt and not args.check_heartbeat)
     do_arch = args.archive_qmt or args.all
+    do_hb = args.check_heartbeat or do_sync or args.all
 
     out = {"run_at": _now_cst().strftime("%Y-%m-%d %H:%M:%S CST"), "results": {}}
     overall_ok = True
@@ -700,6 +763,11 @@ def main() -> int:
     with open(LOCK_PATH, "a+", encoding="utf-8") as lock_fh:
         fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
         try:
+            if do_hb:
+                r_hb = check_observer_heartbeat(dry_run=args.dry_run, alert_on_fail=not args.dry_run)
+                out["results"]["observer_heartbeat"] = r_hb
+                if r_hb.get("sev") == "P0":
+                    overall_ok = False
             if do_sync:
                 r_sync = sync_account_and_trades()
                 out["results"]["sync_account"] = r_sync

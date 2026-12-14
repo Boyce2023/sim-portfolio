@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import json
 import os
 import socket
 import sys
@@ -20,6 +21,7 @@ sys.dont_write_bytecode = True
 
 SIM = Path("/Users/huaichuaibeimeng/claude-projects/sim-portfolio")
 MAIN_5M_PQ = SIM / "data/all_strategies_5m_complete_pit.parquet"
+COVERAGE_META_JSON = SIM / "data/all_strategies_5m_coverage_meta.json"
 DEFAULT_QUEUE_PQ = SIM / "data/wave2_5m_backfill_queue_astock.parquet"
 CANON_COLS = ["c6", "date", "time", "open", "high", "low", "close", "volume", "amount", "hhmm", "hhmm_int"]
 
@@ -159,11 +161,47 @@ def _worker_fetch(args: tuple[int, list[tuple[str, str, str, set[str]]]]) -> tup
     return rows_out, no_data
 
 
+def write_5m_coverage_meta(pq_path: Path = MAIN_5M_PQ, meta_path: Path | None = None) -> dict:
+    """按列只读(c6, date)生成 5m PIT 仓库伴生覆盖率元数据 JSON，零全表加载。"""
+    mp = meta_path or (COVERAGE_META_JSON if pq_path.resolve() == MAIN_5M_PQ.resolve() else pq_path.with_name(pq_path.stem + "_coverage_meta.json"))
+    df = pd.read_parquet(pq_path, columns=["c6", "date"])
+    df["c6"] = df["c6"].astype(str).str.zfill(6)
+    df["date"] = df["date"].astype(str).str[:10]
+    pairs = df.drop_duplicates(["c6", "date"])
+    years = sorted(pairs["date"].str[:4].unique().tolist())
+    by_year = {}
+    for yr in years:
+        sub_r = df[df["date"].str[:4] == yr]
+        sub_p = pairs[pairs["date"].str[:4] == yr]
+        by_year[yr] = {"rows": int(len(sub_r)), "pairs": int(len(sub_p)), "dates": int(sub_p["date"].nunique()), "codes": int(sub_p["c6"].nunique())}
+    last5_s = pairs.groupby("date")["c6"].nunique().tail(5)
+    meta = {
+        "schema_version": "1.0",
+        "updated_at_cst": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S CST"),
+        "parquet_file": str(pq_path),
+        "file_bytes": int(pq_path.stat().st_size),
+        "total_rows": int(len(df)),
+        "unique_codes": int(pairs["c6"].nunique()),
+        "unique_dates": int(pairs["date"].nunique()),
+        "unique_pairs": int(len(pairs)),
+        "min_date": str(pairs["date"].min()) if len(pairs) else "",
+        "max_date": str(pairs["date"].max()) if len(pairs) else "",
+        "by_year": by_year,
+        "last_5_dates_pair_counts": {str(k): int(v) for k, v in last5_s.items()},
+    }
+    tmp = mp.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, mp)
+    return meta
+
+
 def _atomic_save(df: pd.DataFrame, out_path: Path) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_path.with_suffix(".parquet.tmp")
     df.to_parquet(tmp, index=False, compression="snappy")
     os.replace(tmp, out_path)
+    if out_path.resolve() == MAIN_5M_PQ.resolve():
+        write_5m_coverage_meta(out_path, COVERAGE_META_JSON)
 
 
 def main() -> None:
@@ -175,7 +213,13 @@ def main() -> None:
     ap.add_argument("--max-gap", type=int, default=45)
     ap.add_argument("--batch-size", type=int, default=300)
     ap.add_argument("--harvest-local", action="store_true")
+    ap.add_argument("--write-meta-only", action="store_true", help="仅重建伴生 coverage_meta.json，不拉取 Baostock")
     args = ap.parse_args()
+
+    if args.write_meta_only:
+        meta = write_5m_coverage_meta(args.out)
+        print(f"[sync_5m META] rows={meta['total_rows']:,} pairs={meta['unique_pairs']:,} codes={meta['unique_codes']:,} range={meta['min_date']}..{meta['max_date']}", flush=True)
+        return
 
     t0 = time.time()
     qdf = pd.read_parquet(args.queue)
