@@ -32,6 +32,7 @@ if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 
 import astock_attention_pit_helper as att_helper  # noqa: E402
+import cn_trading_calendar as cn_cal  # noqa: E402
 import s44_rules_engine as eng  # noqa: E402
 
 ROOT_DIR = eng.ROOT_DIR
@@ -56,7 +57,7 @@ STRATEGY_EFFECTIVE_PERIODS: dict[str, str] = {
     "s_main9_s5": "5年常驻（2021年11月起）",
     "s_5ban": "2026年7月后有效（阶段性，[1.3T, 2.2T)）",
     "s_duli_20cm": "2026年7月后有效（独立小副仓，>=1.7T）",
-    "s_abn12": "2025年起有效（2026年7月后提纯，仅S4_Pure断板1至2天）",
+    "s_abn12": "2025年起有效（S6.0第2层无条件让路：S4_Pure > C3_A14 含20cm，T-1>=1.3T）",
     "s_duli_4b": "2026年10月起有效（尾盘14:55，暂态<2.0T提醒）",
     "s_proto_a_3to4_watch": "2026年7月后有效（零资金观察至2027Q1末）",
     "s_core30_ma5_watch": "2026年11月后有效（零资金观察至2027.01.10）",
@@ -134,10 +135,7 @@ def _norm_date(dt: str, name: str = "date") -> str:
 
 
 def _next_weekday(dt_s: str) -> str:
-    d = datetime.date.fromisoformat(dt_s) + datetime.timedelta(days=1)
-    while d.weekday() >= 5:
-        d += datetime.timedelta(days=1)
-    return d.isoformat()
+    return cn_cal.next_cn_trading_day(dt_s)
 
 
 def _sqlite_ro(db_path: Path) -> sqlite3.Connection:
@@ -232,6 +230,7 @@ def get_s5_turnover_regime(sig_date: str) -> dict[str, Any]:
         "w_05_10_10": w10,
         "w_05_10_15": w15,
         "s5ban_vol_ok": bool(1.3 <= amt_t < 2.2),
+        "abn12_vol_ok": bool(amt_t >= 1.3),
         "duli20cm_vol_ok": bool(amt_t >= 1.7),
         "duli4b_overheat_warn": bool(amt_t >= 2.0),
         "s1c_active": bool(amt_t >= 1.3),
@@ -866,7 +865,7 @@ def compute_live_s5_features(
     if sd not in cal_le:
         raise AssertionError(f"sig_date {sd} not in SFC_PQ calendar (latest={full_cal[-1]})")
     idx_sd = len(cal_le) - 1
-    target_bd = full_cal[idx_sd + 1] if idx_sd + 1 < len(full_cal) else _next_weekday(sd)
+    target_bd = full_cal[idx_sd + 1] if idx_sd + 1 < len(full_cal) else cn_cal.next_cn_trading_day(sd)
 
     sfc_ctx = _load_sfc_window_cached(sd, target_bd)
     kinfo = _compute_kpl_prim_and_tape(sd, target_bd, c_list, sfc_ctx, kpl_plates_by_code)
@@ -1105,9 +1104,9 @@ def check_s5_1to2_s1c_flag(
         t1_dt = _norm_date(check_date, "check_date")
     elif bd in full_cal:
         idx_b = full_cal.index(bd)
-        t1_dt = full_cal[idx_b + 1] if idx_b + 1 < len(full_cal) else _next_weekday(bd)
+        t1_dt = full_cal[idx_b + 1] if idx_b + 1 < len(full_cal) else cn_cal.next_cn_trading_day(bd)
     else:
-        t1_dt = _next_weekday(bd)
+        t1_dt = cn_cal.next_cn_trading_day(bd)
     ref_sd = bd if bd in full_cal else ([d for d in full_cal if d <= bd][-1] if full_cal else bsd)
 
     reg = get_s5_turnover_regime(bsd)

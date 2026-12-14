@@ -1229,7 +1229,8 @@ def run_all() -> int:
     assert ns_def["SYSTEM_VERSION"] == "S4.0"
     manifest_lines = (SIM_DIR / "CURRENT_MANIFEST.md").read_text(encoding="utf-8").splitlines()
     assert 1 <= len(manifest_lines) <= 15, f"Manifest lines {len(manifest_lines)} > 15!"
-    assert "V25.0" in "\n".join(manifest_lines)
+    manifest_txt = "\n".join(manifest_lines)
+    assert ("V25.0" in manifest_txt) or ("V25.1" in manifest_txt)
     rec("V25_23_WRAPPER_AND_V25_PARITY", "VersionParity", f"v25_auto_signal_json_emitter equivalence, V23.2_Full/V25.0/V25.0_Full accept, & manifest {len(manifest_lines)}L PASS")
 
     # V25_24: Tier-0 Seasonal Dual-Core Upgrade (独立五板 + 独立20cm L5+L6b)
@@ -1476,8 +1477,8 @@ def run_all() -> int:
     arb_pry_str, arb_pry_obj = v22_27._arbitrate_v22([], [], [{"code": "000001", "name": "TEST_PRY", "score": 195}], [], [], [], [])
     assert arb_pry_obj is None and arb_pry_str == "全线空仓观望", f"pry leaked through _arbitrate_v22: {arb_pry_obj}"
 
-    # Verify emitters have 10 active buy strategies (S6.0: 6 main + 3 independent 20cm让路 + s_abn12) and block retired s_pry/s_20cm_deepopen
-    assert len(em25.ACTIVE_BUY_STRATEGIES) == 10 and "s_abn12" in em25.ACTIVE_BUY_STRATEGIES and "s_pry" not in em25.ACTIVE_BUY_STRATEGIES and "s_20cm_deepopen" not in em25.ACTIVE_BUY_STRATEGIES
+    # Verify emitters have 11 active buy strategies (S6.0: 6 main + 3 independent 20cm让路 + s_abn12 + s_duli_4b) and block retired s_pry/s_20cm_deepopen
+    assert len(em25.ACTIVE_BUY_STRATEGIES) == 11 and "s_abn12" in em25.ACTIVE_BUY_STRATEGIES and "s_duli_4b" in em25.ACTIVE_BUY_STRATEGIES and "s_pry" not in em25.ACTIVE_BUY_STRATEGIES and "s_20cm_deepopen" not in em25.ACTIVE_BUY_STRATEGIES
     assert "s_pry" in em25.RETIRED_BUY_STRATEGIES and "s_pry" in emitter.RETIRED_BUY_STRATEGIES
     blk_pry_buy, blk_pry_meta = emitter.build_buy_params(
         {"v22_pick_obj": {"code": "000001", "strategy": "pry", "score": 195}, "top3_cards": []},
@@ -1509,8 +1510,12 @@ def run_all() -> int:
     })
     assert m_mp._G_STATE["config_blocked"] and "HARD BLOCK" in o_mp, "Manual BUY_STRATEGY=s_pry not blocked!"
 
-    # Verify execute_trade whitelist & 20cm/2to3 untouched integrity
-    assert len(et27.CN_VALID_BUY_STRATEGY_IDS) == 7 and "s_pry" not in et27.CN_VALID_BUY_STRATEGY_IDS
+    # Verify execute_trade whitelist (S6.0 dynamic 12 LIVE main + L3, retired s_pry/s_20cm_deepopen blocked) & 20cm/2to3 untouched integrity
+    assert len(et27.CN_VALID_BUY_STRATEGY_IDS) >= 12
+    for req_sid in ("s_duli_4b", "s_5ban", "s_abn12", "s_20cm_l4_v11", "s_2to3", "s_3to4"):
+        assert req_sid in et27.CN_VALID_BUY_STRATEGY_IDS, f"Missing LIVE strategy {req_sid}"
+    for ban_sid in ("s_pry", "s_fund", "s_20cm_deepopen"):
+        assert ban_sid not in et27.CN_VALID_BUY_STRATEGY_IDS, f"Retired strategy {ban_sid} leaked into whitelist!"
     causal_27 = sh21_27.build_or_load_causal_cache(force_refresh=False)
     assert len(causal_27["models"]["2to3"]["factors"]) == 10, "2to3 m2_pair_cold45_d15 altered!"
     assert "stack_c50_avg" in v22_src_27 and "m2_pair_cold45_d15" in v22_src_27
@@ -2369,6 +2374,10 @@ def _run_s4_surgical_fixes_part3(suite_mod, v25_bytes: bytes, v25_src: str, set_
     except ValueError as ve_s4:
         assert "BAD_S4_TYPO_KEY" in str(ve_s4)
     rec("S4_FIX11_CLIPBOARD_PASTE_S4_BLOCK", "S4Fixes", "S4 daily param block paste (s_5ban/s_duli_20cm/s_fangong/V23.2) compiles & executes PASS")
+
+
+def test_v25_autojson_pipeline_all() -> None:
+    assert run_all() == 0
 
 
 if __name__ == "__main__":

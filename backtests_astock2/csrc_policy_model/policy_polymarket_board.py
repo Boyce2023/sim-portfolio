@@ -25,6 +25,10 @@ from scipy.stats import beta as beta_dist
 
 THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, THIS_DIR)
+_V3_ATOMIC_DIR = os.path.abspath(os.path.join(THIS_DIR, "../../backtests_astock/v3_long_term_strategy"))
+if _V3_ATOMIC_DIR not in sys.path:
+    sys.path.insert(0, _V3_ATOMIC_DIR)
+from _atomic_io import atomic_write_json as _atomic_write_json
 import policy_polymarket_engine as eng
 
 TZ_CST = ZoneInfo("Asia/Shanghai")
@@ -726,8 +730,7 @@ def update_ledger(contracts: list, as_of_date: str = None):
         "resolved_count": sum(1 for x in merged if x.get("status") != "OPEN"),
         "entries": merged,
     }
-    with open(LEDGER_OUT, "w", encoding="utf-8") as f:
-        json.dump(ledger, f, ensure_ascii=False, indent=2)
+    _atomic_write_json(LEDGER_OUT, ledger, indent=2)
     return ledger
 
 
@@ -751,8 +754,7 @@ def main():
         "live_contracts": contracts,
     }
     for out_p in (BOARD_OUT, BOARD_LATEST, board_dated):
-        with open(out_p, "w", encoding="utf-8") as f:
-            json.dump(board, f, ensure_ascii=False, indent=2)
+        _atomic_write_json(out_p, board, indent=2)
 
     print(f"\n=== HISTORICAL ZERO-LOOKAHEAD REPLAYS ({len(replays)}) ===")
     for rp in replays:

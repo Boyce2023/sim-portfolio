@@ -9,7 +9,9 @@ import os
 import re
 import sqlite3
 import sys
+import threading
 import urllib.request
+import uuid
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -209,10 +211,14 @@ def load_reg_pit(sig_date: str) -> dict[str, dict[str, int]]:
     return out
 
 
+_direct_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 def _fetch_tx_index(sym: str, bars_n: int = 2000) -> dict[str, float]:
     url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={sym},day,,,{bars_n},qfq"
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    raw = json.loads(urllib.request.urlopen(req, timeout=12).read().decode("utf-8"))
+    with _direct_opener.open(req, timeout=12) as resp:
+        raw = json.loads(resp.read().decode("utf-8"))
     node = (raw.get("data") or {}).get(sym) or {}
     bars = node.get("day") or node.get("qfqday") or []
     return {str(b[0])[:10]: float(b[2]) for b in bars if len(b) >= 3 and float(b[2]) > 0}
@@ -247,9 +253,19 @@ def load_four_indices_pit(sig_date: str) -> dict[str, dict[str, float]]:
                 _IDX_MEM_CACHE[sym] = mp
                 dirty = True
     if dirty:
-        tmp = S44_IDX_CACHE.with_suffix(".tmp")
-        tmp.write_text(json.dumps(_IDX_MEM_CACHE, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, S44_IDX_CACHE)
+        tmp = S44_IDX_CACHE.with_name(
+            f".{S44_IDX_CACHE.name}.tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}"
+        )
+        try:
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(_IDX_MEM_CACHE, fh, ensure_ascii=False)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp, S44_IDX_CACHE)
+        except Exception:
+            if tmp.exists():
+                tmp.unlink(missing_ok=True)
+            raise
 
     bench_map = {"60": "sh000002", "00": "sz399107", "30": "sz399102", "68": "sh000688"}
     out: dict[str, dict[str, float]] = {}
@@ -432,6 +448,19 @@ def compute_mkt_amt_t1(sig_date: str) -> dict[str, Any]:
     if amt_yi <= 100.0:
         raise RuntimeError(f"Abnormal SH+SZ mkt_amt_yi={amt_yi} on {sd}")
     amt_t = round(amt_yi / 10000.0, 4)
+    # Causal 20-day turnover ratio (<= sig_date) for s_duli_4b macro gate
+    idx_sd = cal.index(sd)
+    win_dts = cal[max(0, idx_sd - 19) : idx_sd + 1]
+    ratio_20d = 1.0
+    if len(win_dts) >= 5:
+        df20 = pq.read_table(SFC_PQ, columns=["date", "mkt", "amt_yi"], filters=[("date", "in", win_dts)]).to_pandas()
+        shsz20 = df20[df20["mkt"].isin(["SH10", "SZ10", "20cm"])]
+        day_sums = shsz20.groupby("date")["amt_yi"].sum()
+        valid_sums = day_sums[day_sums > 100.0]
+        if len(valid_sums) >= 5:
+            ma20 = float(valid_sums.mean())
+            if ma20 > 100.0:
+                ratio_20d = round(amt_yi / ma20, 4)
     if amt_t < 1.3:
         tier_lbl, w10, w15 = "<1.3T", 0.0, 0.0
     elif amt_t < 1.7:
@@ -444,11 +473,13 @@ def compute_mkt_amt_t1(sig_date: str) -> dict[str, Any]:
         "sig_date": sd,
         "mkt_amt_yi": round(amt_yi, 2),
         "mkt_amt_t": amt_t,
+        "mkt_amt_ratio_20d": ratio_20d,
         "veto_5ban_amt_lt13t": bool(amt_yi < 13000.0),
         "veto_5ban_amt_ge22t": bool(amt_yi >= 22000.0),
         "veto_5ban_amt_oob": bool(amt_yi < 13000.0 or amt_yi >= 22000.0),
         "duli20cm_amt_ok": bool(amt_yi >= 17000.0),
         "duli4b_overheat_ge20t": bool(amt_yi >= 20000.0),
+        "duli4b_gate_ok": bool(13000.0 <= amt_yi <= 18500.0 and ratio_20d <= 1.15),
         "s5_tier_label": tier_lbl,
         "s5_w_05_10_10": w10,
         "s5_w_05_10_15": w15,

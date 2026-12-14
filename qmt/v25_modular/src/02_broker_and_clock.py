@@ -766,6 +766,45 @@ def _get_pos_volumes(stock_code):
     return (tot_vol, can_vol)
 
 
+def _is_broker_account_empty_safe():
+    """Fail-closed empty-account check for 14:55 TAIL_DIRECT: requires account online, 0 positions & 0 active orders."""
+    if DRY_RUN:
+        if SELL_CODE:
+            sl_s = _G_STATE.get("sell_single") or {}
+            if (not sl_s.get("sell_done")) and (not (sl_s.get("sell_active") and int(sl_s.get("sell_attempts", 0)) >= 1)):
+                return (False, "DRY_SELL_PENDING:{0}".format(SELL_CODE))
+        for sc in (SELL_BASKET or []):
+            if sc:
+                sl_b = (_G_STATE.get("sell_basket") or {}).get(sc) or {}
+                if (not sl_b.get("sell_done")) and (not (sl_b.get("sell_active") and int(sl_b.get("sell_attempts", 0)) >= 1)):
+                    return (False, "DRY_BASKET_SELL_PENDING:{0}".format(sc))
+        return (True, "DRY_RUN_EMPTY")
+    if not _is_account_online(None):
+        return (False, "ACCOUNT_OFFLINE")
+    try:
+        pos_list = get_trade_detail_data(ACCOUNT_ID, "stock", "POSITION")
+        if not isinstance(pos_list, (list, tuple)):
+            return (False, "POS_QUERY_FAIL")
+        for p in pos_list:
+            iv = _safe_int(getattr(p, "m_nVolume", None), None)
+            ic = _safe_int(getattr(p, "m_nCanUseVolume", 0), 0)
+            if iv is None or iv < 0:
+                return (False, "POS_DIRTY_VOL")
+            if iv > 0 or ic > 0:
+                return (False, "HAS_POS:{0}:{1}".format(_code6(getattr(p, "m_strInstrumentID", "")), iv))
+        ord_list = get_trade_detail_data(ACCOUNT_ID, "stock", "ORDER")
+        if not isinstance(ord_list, (list, tuple)):
+            return (False, "ORD_QUERY_FAIL")
+        for o in ord_list:
+            st_v = _safe_int(getattr(o, "m_nOrderStatus", None), None)
+            if st_v is None or st_v in _ACTIVE_OR_UNKNOWN_STATUSES:
+                return (False, "HAS_ACTIVE_ORD:{0}:{1}".format(_code6(getattr(o, "m_strInstrumentID", "")), st_v))
+        return (True, "EMPTY_VERIFIED")
+    except Exception as e:
+        _log("ERR _is_broker_account_empty_safe: {0}".format(e))
+        return (False, "EXC:{0}".format(type(e).__name__))
+
+
 def _is_account_online(ContextInfo):
     """R5-P0-1: 校验账户是否在线(ACCOUNT列表非空且命中ACCOUNT_ID; DRY_RUN=True豁免)"""
     if DRY_RUN:
@@ -1062,7 +1101,7 @@ def _snapshot_terminal_oids(stock_code, handled_oids):
         pass
 
 
-def _cancel_orders(ContextInfo, stock_code, tag_filter=None, exclude_tag=None):
+def _cancel_orders(ContextInfo, stock_code, tag_filter=None, exclude_tag=None, record_oids=None):
     """撤掉指定股票的可撤委托(48/49/50/55); 14:57-15:00 收盘集合竞价硬禁撤单"""
     hhmmss = _hhmmss_int()
     if 145700 <= hhmmss <= 150030:
@@ -1073,7 +1112,7 @@ def _cancel_orders(ContextInfo, stock_code, tag_filter=None, exclude_tag=None):
         orders = get_trade_detail_data(ACCOUNT_ID, "stock", "ORDER")
         if not isinstance(orders, (list, tuple)):
             return 0
-        for o in orders:
+        for idx, o in enumerate(orders):
             inst = _code6(getattr(o, "m_strInstrumentID", ""))
             remark = _order_remark(o)
             status = _safe_int(getattr(o, "m_nOrderStatus", -1), -1)
@@ -1088,8 +1127,11 @@ def _cancel_orders(ContextInfo, stock_code, tag_filter=None, exclude_tag=None):
                 _log("WARN 委托尚未获得柜台合同号(m_strOrderSysID为空, status={0}), 等待回报后再撤: {1} remark={2}".format(
                     status, stock_code, remark))
                 continue
+            okey = _order_key(o, idx)
             if DRY_RUN:
                 _log("[DRY_RUN演练撤单] {0} oid={1} remark={2}".format(stock_code, oid, remark))
+                if isinstance(record_oids, dict):
+                    record_oids[okey] = True
                 cnt += 1
             else:
                 try:
@@ -1099,6 +1141,8 @@ def _cancel_orders(ContextInfo, stock_code, tag_filter=None, exclude_tag=None):
                             stock_code, oid, remark))
                     else:
                         _log("[LIVE已发撤单] {0} oid={1} remark={2}".format(stock_code, oid, remark))
+                        if isinstance(record_oids, dict):
+                            record_oids[okey] = True
                         cnt += 1
                 except Exception as ce:
                     _log("ERR cancel {0} oid={1}: {2}".format(stock_code, oid, ce))
@@ -1141,7 +1185,7 @@ def _send_order(ContextInfo, is_buy, stock_code, limit_px, shares, reason, tag=S
             return False
         _log("[LIVE已发实盘委托] {0} {1} 股数={2} 限价={3:.2f} tag={4} 原因={5}".format(
             side, stock_code, shares, px, tag, reason))
-        if BUY_MODE != "NONE" and (bool(SELL_CODE) or bool(SELL_BASKET)):
+        if BUY_MODE not in ("NONE", "TAIL_DIRECT") and (bool(SELL_CODE) or bool(SELL_BASKET)):
             side_cn = "买单发出" if is_buy else "卖单发出"
             _log("[SWAP_MS] {0}@{1} {2} 股数={3} 限价={4:.2f} tag={5}".format(
                 side_cn, _now_ms_str(), stock_code, shares, px, tag))

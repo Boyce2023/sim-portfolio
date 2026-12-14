@@ -261,17 +261,17 @@
     {
       "id": "s_duli_4b",
       "name": "独立四板(尾盘14:55)",
-      "layer": "L4_WATCH",
-      "prio": 99.0,
-      "stage": "RAW_DISCOVERY",
-      "effective_period": "2026年10月起有效",
-      "volume_gate": "T-1 [1.3T, 1.85T) + 20日量比<=1.15",
-      "yield_policy": "NONE",
-      "exit_tree": "upgrading_v3",
-      "v3_gate": false,
+      "layer": "L2_MAIN_YIELD",
+      "prio": 15.0,
+      "stage": "LIVE_PROD",
+      "effective_period": "2026年10月起有效(阶段暂态)",
+      "volume_gate": "T-1 [1.30T, 1.85T] + 20日量比<=1.15",
+      "yield_policy": "UNCOND_0925_PLAN_A",
+      "exit_tree": "T+1 09:25无条件让路(plan_A) / 13:45未封板自动卖(封板续骑)",
+      "v3_gate": true,
       "script": "sim-portfolio/scripts/duli_4b_tail_scanner.py",
-      "s6_verdict": "WATCH_ZERO_CASH",
-      "s6_note": "样本自由度比2.00<3.0且21-24亏，维持零真金纸盘观察"
+      "s6_verdict": "LIVE_S6_L2_TAIL",
+      "s6_note": "2026-12-15 Buwen拍板升入主仓第2层末尾(10月起3笔补进全胜零撞车+23.67%)，QMT V25.1自动TAIL_DIRECT+13:45未封卖，连亏2笔或单笔亏>10%退回纸盘"
     },
     {
       "id": "s_core30_ma5_watch",

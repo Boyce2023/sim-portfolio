@@ -48,6 +48,8 @@ import math
 import sqlite3
 import datetime
 import argparse
+import threading
+import uuid
 import warnings
 import urllib.request
 from collections import Counter, defaultdict
@@ -64,6 +66,9 @@ _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 if _THIS_DIR not in sys.path:
     sys.path.insert(0, _THIS_DIR)
 import s44_rules_engine as _s44_eng
+from cn_trading_calendar import is_cn_trading_day, next_cn_trading_day
+
+_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 SHIGH_SIM_PKL = f"{_s44_eng.SIM_DIR if hasattr(_s44_eng, 'SIM_DIR') else '/Users/huaichuaibeimeng/claude-projects/sim-portfolio'}/backtests_astock/rd_s44_marathon_20261209/wave2c_high_special_ablation_merge/_cache/shigh_119_sim.pkl"
 FIVE_MIN_PIT_PARQ = "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/all_strategies_5m_complete_pit.parquet"
@@ -133,7 +138,8 @@ def fetch_tencent_batch(q_list: list[str]) -> dict[str, dict]:
     url = "http://qt.gtimg.cn/q=" + ",".join(q_list)
     req = urllib.request.Request(url, headers=HEADERS)
     try:
-        raw = urllib.request.urlopen(req, timeout=5).read().decode("gbk", "ignore")
+        with _NO_PROXY_OPENER.open(req, timeout=5) as resp:
+            raw = resp.read().decode("gbk", "ignore")
     except Exception:
         return {}
     out = {}
@@ -176,7 +182,8 @@ def fetch_tencent_batch(q_list: list[str]) -> dict[str, dict]:
 def fetch_tencent_qfq_kline(symbol: str, datalen: int = 40) -> list[dict]:
     url = f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={symbol},day,,,{datalen},qfq"
     try:
-        txt = urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=4).read().decode("utf-8", "ignore")
+        with _NO_PROXY_OPENER.open(urllib.request.Request(url, headers=HEADERS), timeout=4) as resp:
+            txt = resp.read().decode("utf-8", "ignore")
         d = json.loads(txt).get("data", {}).get(symbol, {})
         rows = d.get("qfqday") or d.get("day") or []
         return [
@@ -194,7 +201,8 @@ def fetch_sina_kline(symbol: str, datalen: int = 40) -> list[dict]:
     )
     req = urllib.request.Request(url, headers=HEADERS)
     try:
-        txt = urllib.request.urlopen(req, timeout=3).read().decode("utf-8", "ignore")
+        with _NO_PROXY_OPENER.open(req, timeout=3) as resp:
+            txt = resp.read().decode("utf-8", "ignore")
         i, j = txt.find("["), txt.rfind("]")
         if i < 0 or j <= i:
             return []
@@ -335,7 +343,8 @@ def query_eastmoney_lhb_seats(c6: str, target_dates: set[str]) -> tuple[dict, di
         )
         try:
             req = urllib.request.Request(url, headers=HEADERS)
-            raw = urllib.request.urlopen(req, timeout=4).read().decode()
+            with _NO_PROXY_OPENER.open(req, timeout=4) as resp:
+                raw = resp.read().decode()
             data = json.loads(raw)
             rows = data.get("result", {}).get("data", []) or []
             for r in rows:
@@ -366,7 +375,8 @@ def build_premarket_cache() -> dict:
     st_set = set()
     if os.path.exists(ST_UNIVERSE_PATH):
         try:
-            st_set = {str(x)[:6].zfill(6) for x in json.load(open(ST_UNIVERSE_PATH, encoding="utf-8")).get("codes", [])}
+            with open(ST_UNIVERSE_PATH, encoding="utf-8") as f:
+                st_set = {str(x)[:6].zfill(6) for x in json.load(f).get("codes", [])}
         except Exception as _est:
             print(f"[WARN] st_universe.json read error: {_est}", file=sys.stderr)
     if os.path.exists(CSRC_L2_PATH):
@@ -382,7 +392,7 @@ def build_premarket_cache() -> dict:
     max_p_date = df_act["dt_str"].max()
 
     needs_patch = False
-    if now.weekday() < 5 and (now.hour > 15 or (now.hour == 15 and now.minute >= 5)):
+    if is_cn_trading_day(now.date()) and (now.hour > 15 or (now.hour == 15 and now.minute >= 5)):
         if max_p_date < today_str:
             needs_patch = True
 
@@ -439,7 +449,9 @@ def build_premarket_cache() -> dict:
     # 从最新 THS 涨停池补充 ST/退 名单并统一剔除 ST 标的与停牌零价行
     for _zf in sorted(glob.glob(f"{THS_ZT_DIR}/*.json"))[-5:]:
         try:
-            for _st_item in json.load(open(_zf, encoding="utf-8")).get("stocks", []):
+            with open(_zf, encoding="utf-8") as f:
+                ths_stocks_z = json.load(f).get("stocks", [])
+            for _st_item in ths_stocks_z:
                 _nm_z = str(_st_item.get("name", ""))
                 if "ST" in _nm_z.upper() or "退" in _nm_z:
                     st_set.add(bare_code(_st_item.get("code", "")))
@@ -478,11 +490,7 @@ def build_premarket_cache() -> dict:
     all_dts = sorted(df_act["dt_str"].unique())
     d1_date = all_dts[-1]
     d0_date = all_dts[-2] if len(all_dts) >= 2 else d1_date
-    _d1_obj_pit = datetime.date.fromisoformat(d1_date)
-    _nxt_pit = _d1_obj_pit + datetime.timedelta(days=1)
-    while _nxt_pit.weekday() >= 5:
-        _nxt_pit += datetime.timedelta(days=1)
-    nxt_buy_date_pit = _nxt_pit.isoformat()
+    nxt_buy_date_pit = next_cn_trading_day(d1_date)
     cutoff_pit = f"{nxt_buy_date_pit} 09:25:00"
 
     g0 = df_act[df_act["dt_str"] == d0_date]
@@ -624,7 +632,8 @@ def build_premarket_cache() -> dict:
     holders = {}
     if os.path.exists(HOLDERS_PATH):
         try:
-            _h_raw = json.load(open(HOLDERS_PATH, encoding="utf-8"))
+            with open(HOLDERS_PATH, encoding="utf-8") as f:
+                _h_raw = json.load(f)
             holders = {
                 ck: [x for x in lst if isinstance(x, (list, tuple)) and len(x) > 2 and str(x[0])[:10] >= "2000-01-01"]
                 for ck, lst in _h_raw.items()
@@ -633,7 +642,8 @@ def build_premarket_cache() -> dict:
             holders = {}
     if os.path.exists(HOLDERS_FREE_PATH):
         try:
-            p_free = json.load(open(HOLDERS_FREE_PATH, encoding="utf-8"))
+            with open(HOLDERS_FREE_PATH, encoding="utf-8") as f:
+                p_free = json.load(f)
             for c6_h, lst in p_free.items():
                 if lst and c6_h not in holders:
                     by_ed = {}
@@ -782,7 +792,8 @@ def build_premarket_cache() -> dict:
     c1_path = f"{DATA_DIR}/1to2_premarket_cache.json"
     if os.path.exists(c1_path):
         try:
-            c1_data = json.load(open(c1_path, "r", encoding="utf-8"))
+            with open(c1_path, "r", encoding="utf-8") as f:
+                c1_data = json.load(f)
             if c1_data.get("d1_date") == d1_date and c1_data.get("theme_board"):
                 for tb in c1_data["theme_board"]:
                     plate_elo_map[tb["plate"]] = float(tb["elo"])
@@ -1057,7 +1068,8 @@ def build_premarket_cache() -> dict:
             ths_d0_p = f"{THS_ZT_DIR}/{d0_date}.json"
             if os.path.exists(ths_d0_p):
                 try:
-                    d_obj = json.load(open(ths_d0_p))
+                    with open(ths_d0_p, encoding="utf-8") as f:
+                        d_obj = json.load(f)
                     for st in d_obj.get("stocks", []):
                         if bare_code(st.get("code", "")) == c6:
                             raw_t = st.get("first_limit_up_time")
@@ -1133,11 +1145,7 @@ def build_premarket_cache() -> dict:
         except Exception as _ehm:
             print(f"[WARN] holdings_monitors check error: {_ehm}", file=sys.stderr)
 
-    _d1_obj = datetime.date.fromisoformat(d1_date)
-    _nxt = _d1_obj + datetime.timedelta(days=1)
-    while _nxt.weekday() >= 5:
-        _nxt += datetime.timedelta(days=1)
-    next_trade_date = _nxt.isoformat()
+    next_trade_date = next_cn_trading_day(d1_date)
 
     high_theme_meta = {"enabled": True, "degradations": [], "error": None}
     if evaluated_candidates:
@@ -1219,9 +1227,11 @@ def build_premarket_cache() -> dict:
     }
 
     os.makedirs(os.path.dirname(CACHE_FILE), exist_ok=True)
-    _tmp_cf = CACHE_FILE + ".tmp"
+    _tmp_cf = f"{CACHE_FILE}.tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}"
     with open(_tmp_cf, "w", encoding="utf-8") as f:
         json.dump(cache_data, f, ensure_ascii=False, indent=2)
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(_tmp_cf, CACHE_FILE)
 
     return cache_data
@@ -1488,7 +1498,8 @@ def _scan_post1028_shigh_raw_signals(as_of_buy_date: str) -> list[dict]:
     st_set = set()
     if os.path.exists(ST_UNIVERSE_PATH):
         try:
-            st_set = {str(x)[:6].zfill(6) for x in json.load(open(ST_UNIVERSE_PATH, encoding="utf-8")).get("codes", [])}
+            with open(ST_UNIVERSE_PATH, encoding="utf-8") as f:
+                st_set = {str(x)[:6].zfill(6) for x in json.load(f).get("codes", [])}
         except Exception as _est:
             print(f"[WARN] _scan_post1028 st_universe load error: {_est}", file=sys.stderr)
     if st_set:
@@ -1559,13 +1570,15 @@ def _scan_post1028_shigh_raw_signals(as_of_buy_date: str) -> list[dict]:
     csi_map_cb: dict[str, float] = {}
     if os.path.exists(INDEX_CACHE_PATH):
         try:
-            csi_map_cb = {str(k)[:10]: float(v) for k, v in (json.load(open(INDEX_CACHE_PATH, encoding="utf-8")).get("sh000300") or {}).items()}
+            with open(INDEX_CACHE_PATH, encoding="utf-8") as f:
+                csi_map_cb = {str(k)[:10]: float(v) for k, v in (json.load(f).get("sh000300") or {}).items()}
         except Exception as _ecsi:
             print(f"[WARN] _scan_post1028 INDEX_CACHE load error: {_ecsi}", file=sys.stderr)
     holders_cb = {}
     if os.path.exists(HOLDERS_PATH):
         try:
-            _hr_cb = json.load(open(HOLDERS_PATH, encoding="utf-8"))
+            with open(HOLDERS_PATH, encoding="utf-8") as f:
+                _hr_cb = json.load(f)
             holders_cb = {ck: [x for x in lst if isinstance(x, (list, tuple)) and len(x) > 2 and str(x[0])[:10] >= "2000-01-01"] for ck, lst in _hr_cb.items()}
         except Exception as _ehd:
             print(f"[WARN] _scan_post1028 HOLDERS load error: {_ehd}", file=sys.stderr)
@@ -2226,9 +2239,11 @@ def _refresh_v231_theme_for_cache_if_stale(cache: dict) -> dict:
                     and str(_disk_c.get("next_trade_date") or "")[:10] == d2
                     and _disk_codes == _cur_codes
                 ):
-                    _tmp_c = f"{CACHE_FILE}.tmp.{os.getpid()}"
+                    _tmp_c = f"{CACHE_FILE}.tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}"
                     with open(_tmp_c, "w", encoding="utf-8") as _f_w:
                         json.dump(cache, _f_w, ensure_ascii=False, indent=2)
+                        _f_w.flush()
+                        os.fsync(_f_w.fileno())
                     os.replace(_tmp_c, CACHE_FILE)
         except Exception as _w_err:
             print(f"[WARN] 09:25 V23.1 盘前缓存同步落盘失败: {_w_err}", file=sys.stderr)

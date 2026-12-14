@@ -88,9 +88,75 @@ SABCT_LIMITS: dict[str, float] = {
 }
 VALID_CN_GRADES = set(SABCT_LIMITS.keys())  # 无C级/S级/T级
 
-# ⛔2026-11-17/11-24/12-03 Buwen 军令：实盘合法开仓策略ID白名单（V25.0 七大现役策略）
-# s_fund 与 s_pry (超跌撬板, 2026-12-03) 已永久废止退役；仅保留 7 个现役策略
-CN_VALID_BUY_STRATEGY_IDS: set[str] = {"s_high", "s_3to4", "s_1to2", "s_2to3", "s_20cm_deepopen", "s_4to5", "s_fangong"}
+# ⛔2026-11-17/11-24/12-03/12-15 Buwen 军令：实盘合法开仓策略ID白名单（动态读取 S6.0 registry + catalog）
+# s_fund、s_pry (超跌撬板)、s_20cm_deepopen、s_abn12_s3only、wide_band_k1_all20 已永久废止退役
+CN_RETIRED_STRATEGY_IDS: frozenset[str] = frozenset({
+    "s_fund", "s_pry", "s_20cm_deepopen", "s_abn12_s3only", "wide_band_k1_all20",
+})
+_CN_FALLBACK_BUY_STRATEGY_IDS: frozenset[str] = frozenset({
+    "s_5ban", "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong",
+    "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen", "s_abn12", "s_duli_4b",
+    "s_duli_20cm", "s_20cm",
+})
+
+
+def _load_cn_valid_buy_strategy_ids() -> set[str]:
+    """Dynamically load LIVE A-share strategy IDs (+ L3_SUB_ACCOUNT) with static fallback."""
+    data_dir = Path(__file__).resolve().parent.parent / "data"
+    reg_path = data_dir / "s4_strategy_registry.json"
+    cat_path = data_dir / "astock_strategy_catalog.json"
+    loaded: set[str] = set()
+    retired: set[str] = set(CN_RETIRED_STRATEGY_IDS)
+    if reg_path.exists():
+        try:
+            with open(reg_path, encoding="utf-8") as f:
+                reg = json.load(f)
+            for rid in (reg.get("retired_strategies") or []):
+                if rid:
+                    retired.add(str(rid).strip())
+            for item in (reg.get("strategies") or []):
+                if isinstance(item, dict) and item.get("id"):
+                    loaded.add(str(item["id"]).strip())
+        except Exception as exc:
+            print(f"[WARN execute_trade] 读取 s4_strategy_registry.json 失败: {type(exc).__name__}: {exc}", file=sys.stderr)
+    if cat_path.exists():
+        try:
+            with open(cat_path, encoding="utf-8") as f:
+                cat = json.load(f)
+            for item in (cat.get("strategies") or []):
+                if not isinstance(item, dict) or not item.get("id"):
+                    continue
+                sid = str(item["id"]).strip()
+                layer = str(item.get("layer") or "").strip()
+                stage = str(item.get("stage") or "").strip()
+                if layer == "RETIRED" or stage == "RETIRED":
+                    retired.add(sid)
+                elif stage == "LIVE_PROD" or layer == "L3_SUB_ACCOUNT":
+                    loaded.add(sid)
+        except Exception as exc:
+            print(f"[WARN execute_trade] 读取 astock_strategy_catalog.json 失败: {type(exc).__name__}: {exc}", file=sys.stderr)
+    if not loaded:
+        loaded = set(_CN_FALLBACK_BUY_STRATEGY_IDS)
+    else:
+        loaded.add("s_20cm")
+    return loaded - retired
+
+
+def _assert_cn_valid_buy_strategy_id(strategy_id: str | None, gate_name: str = "A股买入") -> None:
+    valid_sids = CN_VALID_BUY_STRATEGY_IDS - CN_RETIRED_STRATEGY_IDS
+    if not strategy_id:
+        sys.exit(
+            f"[BLOCKED] ⛔ {gate_name}强制要求显式传入 --strategy-id（合法白名单: {sorted(valid_sids)}）。"
+            f"禁止缺传绕过白名单与物理隔离锁！交易取消。"
+        )
+    if strategy_id in CN_RETIRED_STRATEGY_IDS or strategy_id not in valid_sids:
+        sys.exit(
+            f"[BLOCKED] ⛔ 非法或已退役实盘策略ID '{strategy_id}'：s_fund/s_pry/s_20cm_deepopen 已永久废止退役。"
+            f"合法白名单为 {sorted(valid_sids)}。交易取消。"
+        )
+
+
+CN_VALID_BUY_STRATEGY_IDS: set[str] = _load_cn_valid_buy_strategy_ids()
 
 TZ_BEIJING = timezone(timedelta(hours=8))
 
@@ -343,7 +409,8 @@ def _fetch_cn_price_tencent(ticker: str) -> float | None:
     try:
         import urllib.request
         pre = 'sh' if ticker.startswith('6') else ('bj' if ticker.startswith(('4', '8', '92')) else 'sz')   # 92 开头是 2025 起的北交所新代码段
-        raw = urllib.request.urlopen(f'http://qt.gtimg.cn/q={pre}{ticker}', timeout=5).read().decode('gbk')
+        with urllib.request.urlopen(f'http://qt.gtimg.cn/q={pre}{ticker}', timeout=5) as _resp:
+            raw = _resp.read().decode('gbk')
         f = raw.split('~')
         if len(f) > 3 and f[3]:
             return round(float(f[3]), 4)
@@ -748,16 +815,7 @@ def validate_buy(account: dict, account_key: str, ticker: str, shares: int, pric
                 )
 
         # ⛔2026-11-23 P0安全锁修复：A股买入强制要求 --strategy-id，彻底移除 --book b 短路跳过，并强制实施纯单仓硬拦
-        if not strategy_id:
-            sys.exit(
-                f"[BLOCKED] ⛔ A股买入必须显式传入 --strategy-id（合法白名单: {sorted(CN_VALID_BUY_STRATEGY_IDS)}）。"
-                f"禁止缺传绕过白名单与物理隔离锁！交易取消。"
-            )
-        if strategy_id in ("s_fund", "s_pry") or strategy_id not in CN_VALID_BUY_STRATEGY_IDS:
-            sys.exit(
-                f"[BLOCKED] ⛔ 非法或已退役实盘策略ID '{strategy_id}'：s_fund/s_pry 已永久废止退役。"
-                f"合法白名单为 s_3to4、s_high、s_2to3、s_1to2、s_20cm_deepopen、s_4to5、s_fangong。交易取消。"
-            )
+        _assert_cn_valid_buy_strategy_id(strategy_id, "A股买入")
         other_positions = [
             p for p in account.get("positions", [])
             if p.get("instrument_type") != "call_option" and (p.get("shares") or 0) > 0 and p.get("ticker") != ticker
@@ -1423,7 +1481,8 @@ def _prev_close_for(code):
     try:
         import urllib.request
         mk='sh' if code[0] in '56' else ('bj' if code[0] in '48' or code.startswith('92') else 'sz')
-        raw=urllib.request.urlopen(f'http://qt.gtimg.cn/q={mk}{code}',timeout=6).read().decode('gbk','ignore')
+        with urllib.request.urlopen(f'http://qt.gtimg.cn/q={mk}{code}',timeout=6) as _resp:
+            raw=_resp.read().decode('gbk','ignore')
         p=raw.split('~')
         return float(p[4]) if len(p)>4 and p[4] else None
     except Exception: return None
@@ -1434,7 +1493,8 @@ def _seal_state(code):
     try:
         import urllib.request, datetime
         mk='sh' if code[0] in '56' else ('bj' if code[0] in '48' or code.startswith('92') else 'sz')
-        raw=urllib.request.urlopen(f'http://qt.gtimg.cn/q={mk}{code}',timeout=6).read().decode('gbk','ignore')
+        with urllib.request.urlopen(f'http://qt.gtimg.cn/q={mk}{code}',timeout=6) as _resp2:
+            raw=_resp2.read().decode('gbk','ignore')
         p=raw.split('~')
         if len(p)<35: return None,None
         now,pc,low=float(p[3]),float(p[4]),float(p[34])
@@ -1450,7 +1510,9 @@ def _seal_state(code):
         zt=f'{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/data/zt_pool/{datetime.date.today():%Y%m%d}.json'
         t1=None
         if os.path.exists(zt):
-            for r in json.load(open(zt)):
+            with open(zt, encoding="utf-8") as _f_zt:
+                _zt_rows = json.load(_f_zt)
+            for r in _zt_rows:
                 if str(r.get('代码'))==code:
                     t1=str(r.get('首次封板时间') or '')
                     opened = (r.get('炸板次数') or 0) > 0
@@ -1488,7 +1550,8 @@ def _us_intraday_guard(account_key: str, action: str, at_price, now=None):
     if ny.weekday() >= 5:
         return
     try:
-        cal = json.load(open(PORTFOLIO_PATH.parent / "market_calendar.json"))
+        with open(PORTFOLIO_PATH.parent / "market_calendar.json", encoding="utf-8") as _f_cal:
+            cal = json.load(_f_cal)
         closed = set(cal.get("trading_days_by_market", {}).get("us_closed_dates", []))
     except Exception as e:
         # ⛔不许静默: 日历读不到 → 假日会被当交易日拦(偏保守, 可接受), 但必须让人知道为什么。
@@ -1567,13 +1630,7 @@ def _astock_pre_buy_gate(ticker: str, shares: int, price: float, reason: str, bo
     except ImportError:
         pass
 
-    if not strategy_id:
-        sys.exit(f"[BLOCKED] ⛔ A股建仓门强制要求传入 --strategy-id（白名单: {sorted(CN_VALID_BUY_STRATEGY_IDS)}）。交易取消。")
-    if strategy_id in ("s_fund", "s_pry") or strategy_id not in CN_VALID_BUY_STRATEGY_IDS:
-        sys.exit(
-            f"[BLOCKED] ⛔ 非法或已退役实盘策略ID '{strategy_id}'：s_fund/s_pry 已永久废止退役。"
-            f"合法白名单为 s_3to4、s_high、s_2to3、s_1to2、s_20cm_deepopen、s_4to5、s_fangong。交易取消。"
-        )
+    _assert_cn_valid_buy_strategy_id(strategy_id, "A股建仓门")
     if blocks:
         msg = "\n".join(blocks)
         sys.exit(f"{'='*60}\n⛔ A股机械策略建仓前置拦截 ({strategy_id}) — {ticker}\n{'='*60}\n{msg}\n\n此拦截不可绕过。修复条件后重试。")
@@ -3230,7 +3287,7 @@ def build_parser() -> argparse.ArgumentParser:
     buy_p.add_argument("--book", choices=["core", "b"], default="core",
                        help="账本: core=基本面盘(默认,走完整SABCT门) / b=B策略专户(游资打板,无thesis无SABCT,改查B池纪律)")
     buy_p.add_argument("--strategy-id", default=None,
-                       help="A股实盘开仓策略ID（必填；白名单限 s_3to4/s_high/s_2to3/s_1to2/s_20cm_deepopen/s_4to5/s_fangong；s_pry已退役）")
+                       help=f"A股实盘开仓策略ID（必填；白名单: {','.join(sorted(CN_VALID_BUY_STRATEGY_IDS))}；s_fund/s_pry/s_20cm_deepopen已退役）")
     buy_p.add_argument("--allow-multi-slot", action="store_true",
                        help="紧急开关：绕过A股纯单仓硬拦（默认持仓未平时严禁新开第二只）")
     buy_p.add_argument("--bear-case-downside", type=float, default=None,

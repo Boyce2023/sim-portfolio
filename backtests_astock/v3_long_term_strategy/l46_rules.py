@@ -187,6 +187,21 @@ FROZEN_L53_SPEC: dict[str, Any] = {
     "l53_pol_t4_floor": 95.01,
 }
 
+FROZEN_L54_SPEC: dict[str, Any] = {
+    **FROZEN_L53_SPEC,
+    "strategy_version": "L5.4",
+    "model_id": "L54_POL_HYB_POLPURE_15D",
+    "label": "L5.4 Single-Slot 100% (L5.3 + L6_POL_PURE 15D Filler on Cash + Strict Causal EOD Yield + Clean F_DM_LASA5 & L5.1)",
+    "modules": [*FROZEN_L53_SPEC["modules"], "L54_POLPURE_FILLER_15D", "L54_CAUSAL_YIELD_NEXT_OPEN"],
+    "enable_dm_lasa5": False,
+    "l54_filler_enabled": True,
+    "l54_filler_strategy_id": "L6_POL_PURE",
+    "l54_filler_hold_days": 15,
+    "l54_filler_exit_mode": "l52_trail",
+    "l54_filler_min_n": 2,
+    "l54_causal_yield_enabled": True,
+}
+
 RE_TRAD = re.compile(
     r"(?:生态|园林|百货|纺织|农|牧|城建|商贸|食品|实业|水泥|建设|贸易|地产|酒店|旅游|置业|建工|水务|环保|市政|燃气|供热|港务|高速|物流|包装|纸业|化纤|酒|物业)"
 )
@@ -219,16 +234,19 @@ def _get_sw1_map() -> dict[str, str]:
     return _SW1_CACHE
 
 
-def _query_zsxq_l47_day(c6_list: list[str], target_date: str) -> tuple[dict[str, int], dict[str, int], dict[str, Any]]:
-    """Strictly PIT query for L4.7 ZSXQ reverse filters (risk_alert_5d_cnt & trailing 90d zsxq_90). Fails open if feed stale/missing."""
+def _query_zsxq_l47_day(c6_list: list[str], target_date: str, crowd_enabled: bool = False) -> tuple[dict[str, int], dict[str, int], dict[str, Any]]:
+    """Strictly PIT query for L4.7 ZSXQ reverse filters (risk_alert_5d_cnt & trailing 90d zsxq_90). Fail-closed on error/missing >= 2025-02-13."""
     c_set = {str(c).zfill(6) for c in c6_list}
     risk_map: dict[str, int] = {c: 0 for c in c_set}
     z90_map: dict[str, int] = {c: 0 for c in c_set}
-    meta: dict[str, Any] = {"risk_ok": False, "crowd_ok": False, "as_of": target_date}
-    if not c_set or target_date < "2025-02-13":
+    meta: dict[str, Any] = {"risk_ok": False, "crowd_ok": False, "as_of": target_date, "critical": False}
+    if target_date < "2025-02-13":
         return risk_map, z90_map, meta
-    try:
-        if ZSXQ_STOCK_PQ.exists():
+    if not ZSXQ_STOCK_PQ.exists():
+        meta["risk_err"] = f"MISSING_ZSXQ_STOCK_PQ:{ZSXQ_STOCK_PQ}"
+        meta["critical"] = True
+    else:
+        try:
             df_r = pd.read_parquet(
                 ZSXQ_STOCK_PQ,
                 columns=["trade_date", "code6", "eod_avail_flag", "risk_alert_5d_cnt"],
@@ -236,11 +254,20 @@ def _query_zsxq_l47_day(c6_list: list[str], target_date: str) -> tuple[dict[str,
             )
             if not df_r.empty:
                 df_r = df_r[df_r["eod_avail_flag"] == 1]
-                meta["risk_ok"] = True
-                for r in df_r[df_r["code6"].astype(str).str.zfill(6).isin(c_set)].itertuples(index=False):
-                    risk_map[str(r.code6).zfill(6)] = int(r.risk_alert_5d_cnt or 0)
-    except Exception as e:
-        meta["risk_err"] = str(e)[:120]
+                if df_r.empty:
+                    meta["risk_err"] = f"NO_EOD_AVAIL_ROWS:{target_date}"
+                    meta["critical"] = True
+                else:
+                    meta["risk_ok"] = True
+                    if c_set:
+                        for r in df_r[df_r["code6"].astype(str).str.zfill(6).isin(c_set)].itertuples(index=False):
+                            risk_map[str(r.code6).zfill(6)] = int(r.risk_alert_5d_cnt or 0)
+            else:
+                meta["risk_err"] = f"EMPTY_RISK_DAY:{target_date}"
+                meta["critical"] = True
+        except Exception as e:
+            meta["risk_err"] = str(e)[:120]
+            meta["critical"] = True
     try:
         if ZSXQ_EVENTS_PQ.exists():
             dt_end = pd.Timestamp(target_date)
@@ -256,16 +283,23 @@ def _query_zsxq_l47_day(c6_list: list[str], target_date: str) -> tuple[dict[str,
                 if lag_days <= 10:
                     meta["crowd_ok"] = True
                     meta["crowd_max_date"] = max_d
-                    df_e = df_e[df_e["pit_ok"].fillna(False) & (df_e["tickers"].astype(str).str.len() > 0)]
-                    for tks in df_e["tickers"].astype(str):
-                        for tk in tks.split(","):
-                            c6 = tk.strip()[:6]
-                            if c6 in z90_map:
-                                z90_map[c6] += 1
+                    if c_set:
+                        df_e = df_e[df_e["pit_ok"].fillna(False) & (df_e["tickers"].astype(str).str.len() > 0)]
+                        for tks in df_e["tickers"].astype(str):
+                            for tk in tks.split(","):
+                                c6 = tk.strip()[:6]
+                                if c6 in z90_map:
+                                    z90_map[c6] += 1
                 else:
                     meta["crowd_stale_lag_days"] = int(lag_days)
+                    if crowd_enabled:
+                        meta["critical"] = True
+        elif crowd_enabled:
+            meta["crowd_err"] = f"MISSING_ZSXQ_EVENTS_PQ:{ZSXQ_EVENTS_PQ}"
+            meta["critical"] = True
     except Exception as e:
         meta["crowd_err"] = str(e)[:120]
+        meta["critical"] = True
     return risk_map, z90_map, meta
 
 
@@ -505,14 +539,24 @@ def _fetch_tencent_full_market(
     n = len(codes)
     open_arr, prev_arr, valid_arr = np.zeros(n, dtype=np.float64), np.zeros(n, dtype=np.float64), np.zeros(n, dtype=bool)
     quotes: dict[str, dict[str, Any]] = {}
+    failed_chunks: list[str] = []
     c2j = {str(c).zfill(6): idx for idx, c in enumerate(codes)}
     clean_codes = [str(c).zfill(6) for c in codes if not str(c).zfill(6).startswith(("4", "8", "92"))]
     for i in range(0, len(clean_codes), 450):
         chunk = clean_codes[i : i + 450]
         q_str = ",".join(("sh" if c[0] in ("6", "9") else "sz") + c for c in chunk)
-        try:
-            raw = urllib.request.urlopen(f"http://qt.gtimg.cn/q={q_str}", timeout=8).read().decode("gbk", errors="ignore")
-        except Exception:
+        raw = ""
+        last_exc: Exception | None = None
+        for _try in range(2):
+            try:
+                raw = urllib.request.urlopen(f"http://qt.gtimg.cn/q={q_str}", timeout=8).read().decode("gbk", errors="ignore")
+                last_exc = None
+                break
+            except Exception as exc:
+                last_exc = exc
+        if last_exc is not None:
+            failed_chunks.append(f"chunk_{i}:{str(last_exc)[:80]}")
+            print(f"[A1C-QT-ERR] chunk {i}..{i+len(chunk)} failed: {last_exc}")
             continue
         for line in raw.strip().split(";"):
             if "~" not in line:
@@ -532,13 +576,16 @@ def _fetch_tencent_full_market(
             vr = _safe_float(f[49]) if len(f) > 49 and f[49] else None
             if open_p > 0 and prev_c > 0 and vol > 0 and not st_flag:
                 open_arr[j], prev_arr[j], valid_arr[j] = open_p, prev_c, True
-            eff_open = open_p if open_p > 0 else px
             quotes[c] = {
-                "code": c, "name": nm, "price": px or None, "prev_close": prev_c or None, "open": open_p or None,
-                "open_gap_pct": round((eff_open / prev_c - 1.0) * 100.0, 2) if (eff_open > 0 and prev_c > 0) else None,
+                "code": c, "name": nm, "price": px or None, "prev_close": prev_c or None,
+                "open": (open_p if open_p > 0 else None),
+                "open_gap_pct": round((open_p / prev_c - 1.0) * 100.0, 2) if (open_p > 0 and prev_c > 0) else None,
                 "volume": vol or None, "turnover": round(amt_wan / 10000.0, 4) if amt_wan > 0 else None,
                 "turnover_rate": turn_pct or None, "volume_ratio": vr or None, "source": "tencent_qt",
+                "quote_date": (str(f[30]).strip()[:8] if len(f) > 30 and f[30] else ""),
             }
+    if failed_chunks:
+        quotes["__fetch_errors__"] = {"errors": failed_chunks}
     return open_arr, prev_arr, valid_arr, quotes
 
 
@@ -570,20 +617,29 @@ def load_full_market_0925_for_a1c(
             vol, amt = _safe_float(item.get("volume")), _safe_float(item.get("amount"))
             if open_p > 0 and prev_c > 0 and vol > 0 and not st_flag:
                 open_arr[j], prev_arr[j], valid_arr[j] = open_p, prev_c, True
-            eff_open = open_p if open_p > 0 else last_p
             quotes[c] = {
-                "code": c, "name": nm, "price": (last_p if last_p > 0 else (open_p or None)), "prev_close": prev_c or None,
-                "open": open_p or None, "open_gap_pct": round((eff_open / prev_c - 1.0) * 100.0, 2) if (eff_open > 0 and prev_c > 0) else None,
+                "code": c, "name": nm, "price": (last_p if last_p > 0 else (open_p if open_p > 0 else None)), "prev_close": prev_c or None,
+                "open": (open_p if open_p > 0 else None),
+                "open_gap_pct": round((open_p / prev_c - 1.0) * 100.0, 2) if (open_p > 0 and prev_c > 0) else None,
                 "volume": vol or None, "turnover": round(amt / 1e8, 4) if amt > 0 else None,
                 "turnover_rate": None, "volume_ratio": None, "source": src_tag,
+                "quote_date": str(today_yyyymmdd)[:8],
             }
         v_cnt = int(valid_arr.sum())
         if v_cnt >= 3500:
-            return open_arr, prev_arr, valid_arr, quotes, {"source": src_tag, "path": str(qpath), "captured_at": obj.get("captured_at"), "valid_open": v_cnt, "total_raw": len(stocks)}
+            return open_arr, prev_arr, valid_arr, quotes, {"source": src_tag, "path": str(qpath), "captured_at": obj.get("captured_at"), "valid_open": v_cnt, "total_raw": len(stocks), "failed_chunks": [], "failed_chunk_cnt": 0, "critical": False}
     if not allow_tencent_fallback:
-        return np.zeros(n), np.zeros(n), np.zeros(n, dtype=bool), {}, {"source": "NONE", "valid_open": 0}
+        return np.zeros(n), np.zeros(n), np.zeros(n, dtype=bool), {}, {"source": "NONE", "valid_open": 0, "failed_chunks": [], "failed_chunk_cnt": 0, "critical": True}
     open_arr, prev_arr, valid_arr, quotes = _fetch_tencent_full_market(codes, is_st_list)
-    return open_arr, prev_arr, valid_arr, quotes, {"source": "tencent_qt_5200", "path": None, "captured_at": None, "valid_open": int(valid_arr.sum()), "total_raw": len(quotes)}
+    err_meta = quotes.pop("__fetch_errors__", {}) or {}
+    f_chunks = list(err_meta.get("errors") or [])
+    v_cnt = int(valid_arr.sum())
+    return open_arr, prev_arr, valid_arr, quotes, {
+        "source": "tencent_qt_5200", "path": None, "captured_at": None,
+        "valid_open": v_cnt, "total_raw": len(quotes),
+        "failed_chunks": f_chunks, "failed_chunk_cnt": len(f_chunks),
+        "critical": bool(f_chunks) or (v_cnt < 3500),
+    }
 
 
 def _build_pit_sw3_buw_ctx(env: dict[str, Any], cutoff: str) -> dict[str, Any]:
@@ -803,20 +859,26 @@ def _eval_notices_90d_t1(
         return empty
     req_c6 = set(cand_c6.tolist())
     max_cn_ts = ""
+    ntc_err = ""
     tdf = pd.DataFrame()
-    if CNINFO_DB.exists():
-        con = sqlite3.connect(f"file:{CNINFO_DB}?mode=ro", uri=True)
-        row_mx = con.execute("SELECT MAX(pub_datetime_cst) FROM notices").fetchone()
-        max_cn_ts = str(row_mx[0] or "") if row_mx else ""
-        sql_base = (
-            "SELECT sec_code, title, pub_datetime_cst FROM notices WHERE "
-            + ("pub_datetime_cst <= ?" if notice_cutoff_ts else "trade_date_avail <= ?")
-            + " AND (title LIKE '%减持%' OR title LIKE '%立案%' OR title LIKE '%退市风险%' OR title LIKE '%违法违规%' OR title LIKE '%风险提示%')"
-        )
-        tdf = pd.read_sql_query(sql_base, con, params=(notice_cutoff_ts or cutoff,))
-        con.close()
-        tdf["code6"] = tdf["sec_code"].astype(str).str[:6].str.zfill(6)
-        tdf = tdf[tdf["code6"].isin(req_c6) & tdf["title"].astype(str).str.contains(TOX_STRICT_RE)].copy()
+    if not CNINFO_DB.exists():
+        ntc_err = f"MISSING_CNINFO_DB:{CNINFO_DB}"
+    else:
+        try:
+            con = sqlite3.connect(f"file:{CNINFO_DB}?mode=ro", uri=True)
+            row_mx = con.execute("SELECT MAX(pub_datetime_cst) FROM notices").fetchone()
+            max_cn_ts = str(row_mx[0] or "") if row_mx else ""
+            sql_base = (
+                "SELECT sec_code, title, pub_datetime_cst FROM notices WHERE "
+                + ("pub_datetime_cst <= ?" if notice_cutoff_ts else "trade_date_avail <= ?")
+                + " AND (title LIKE '%减持%' OR title LIKE '%立案%' OR title LIKE '%退市风险%' OR title LIKE '%违法违规%' OR title LIKE '%风险提示%')"
+            )
+            tdf = pd.read_sql_query(sql_base, con, params=(notice_cutoff_ts or cutoff,))
+            con.close()
+            tdf["code6"] = tdf["sec_code"].astype(str).str[:6].str.zfill(6)
+            tdf = tdf[tdf["code6"].isin(req_c6) & tdf["title"].astype(str).str.contains(TOX_STRICT_RE)].copy()
+        except Exception as exc:
+            ntc_err = f"ERR_CNINFO_READ:{str(exc)[:120]}"
     if not tdf.empty:
         tdf["pub_dt"] = tdf["pub_datetime_cst"].astype(str).str[:10]
         tdf["pub_hm"] = tdf["pub_datetime_cst"].astype(str).str[11:16]
@@ -853,6 +915,7 @@ def _eval_notices_90d_t1(
         "has_alert": _flag_90d_t1(_build_ev_ti_map(tdf[is_alert], cal, True), cand_ti, cand_c6, T) if not tdf.empty else np.zeros(M, dtype=bool),
         "has_hard_p": _flag_90d_t1(_build_ev_ti_map(pall, cal, True), cand_ti, cand_c6, T) if not pall.empty else np.zeros(M, dtype=bool),
         "max_cn_ts": max_cn_ts,
+        "err": ntc_err,
     }
 
 
@@ -962,26 +1025,31 @@ def _build_zsxq_b6_day_ctx(
 ) -> dict[str, Any]:
     """Build strictly PIT F5A_B6_PURITY60 (56-family + ~clean_existing + fam_share>=60%) day override."""
     if (not bool(spec.get("zsxq_b6_enabled", True))) or (target_date < str(spec.get("zsxq_win_start", "2025-02-13"))):
-        return {"active": False, "meta": {"status": "PRE_WINDOW", "target_date": target_date, "n_replaced": 0}}
+        return {"active": False, "meta": {"status": "PRE_WINDOW", "target_date": target_date, "n_replaced": 0, "critical": False}}
     cand_p = Path(overlay_pq) if overlay_pq is not None else (ZSXQ_THEME_OVERLAY_PQ if ZSXQ_THEME_OVERLAY_PQ.exists() else ZSXQ_THEME_OVERLAY_SHADOW_PQ)
     if not cand_p.exists():
-        print(f"[ZSXQ-B6-ERROR] Missing overlay parquet {cand_p}; failing open to BASE")
-        return {"active": False, "meta": {"status": "MISSING_FALLBACK", "path": str(cand_p), "target_date": target_date, "n_replaced": 0}}
+        print(f"[ZSXQ-B6-ERROR] Missing overlay parquet {cand_p}; fail-closed critical=True")
+        return {"active": False, "meta": {"status": "MISSING_FALLBACK", "path": str(cand_p), "target_date": target_date, "n_replaced": 0, "critical": True}}
     try:
         ov_df = pd.read_parquet(cand_p)
     except Exception as exc:
-        print(f"[ZSXQ-B6-ERROR] Failed reading {cand_p}: {exc}; failing open to BASE")
-        return {"active": False, "meta": {"status": "READ_ERROR_FALLBACK", "err": str(exc)[:120], "target_date": target_date, "n_replaced": 0}}
+        print(f"[ZSXQ-B6-ERROR] Failed reading {cand_p}: {exc}; fail-closed critical=True")
+        return {"active": False, "meta": {"status": "READ_ERROR_FALLBACK", "err": str(exc)[:120], "path": str(cand_p), "target_date": target_date, "n_replaced": 0, "critical": True}}
     if ov_df.empty:
-        print(f"[ZSXQ-B6-WARN] Empty overlay {cand_p}; failing open to BASE")
-        return {"active": False, "meta": {"status": "EMPTY_FALLBACK", "path": str(cand_p), "target_date": target_date, "n_replaced": 0}}
-    ov_asof = str(ov_df["as_of_date"].astype(str).max())[:10]
+        print(f"[ZSXQ-B6-ERROR] Empty overlay {cand_p}; fail-closed critical=True")
+        return {"active": False, "meta": {"status": "EMPTY_FALLBACK", "path": str(cand_p), "target_date": target_date, "n_replaced": 0, "critical": True}}
+    ov_df["as_of_date"] = ov_df["as_of_date"].astype(str).str[:10]
+    ov_pit = ov_df[ov_df["as_of_date"] <= target_date]
+    if ov_pit.empty:
+        ov_asof = str(ov_df["as_of_date"].max())[:10]
+        print(f"[ZSXQ-B6-ERROR] Future PIT violation ov_asof={ov_asof} > target_date={target_date}; blocked critical=True")
+        return {"active": False, "meta": {"status": "FUTURE_PIT_BLOCKED", "ov_asof": ov_asof, "target_date": target_date, "path": str(cand_p), "n_replaced": 0, "critical": True}}
+    ov_asof = str(ov_pit["as_of_date"].max())[:10]
+    ov_df = ov_pit[ov_pit["as_of_date"] == ov_asof].copy()
     lag_days = int((pd.Timestamp(target_date) - pd.Timestamp(ov_asof)).days)
-    if ov_asof > target_date:
-        print(f"[ZSXQ-B6-ERROR] Future PIT violation ov_asof={ov_asof} > target_date={target_date}; blocked")
-        return {"active": False, "meta": {"status": "FUTURE_PIT_BLOCKED", "ov_asof": ov_asof, "target_date": target_date, "n_replaced": 0}}
+    max_lag_crit = max(5, int(spec.get("zsxq_b6_max_lag_days", 3)))
     if lag_days > 0:
-        print(f"[ZSXQ-B6-WARN] Overlay lags {lag_days}d ({ov_asof} vs {target_date}); continuing with local table")
+        print(f"[ZSXQ-B6-WARN] Overlay lags {lag_days}d ({ov_asof} vs {target_date})")
 
     N = int(env["N"])
     c2j = {str(c).zfill(6): j for j, c in enumerate(env["codes"])}
@@ -1060,7 +1128,8 @@ def _build_zsxq_b6_day_ctx(
     return {
         "active": bool(rep_flag.any()), "rep_flag": rep_flag, "rep_fam_idx": rep_fam_idx,
         "fam_mask_eff": fam_mask_eff, "fam_t4": fam_t4, "fam_sp2": fam_sp2, "fam_ext": fam_ext, "fam_brk": fam_brk,
-        "meta": {"status": "OK" if lag_days == 0 else "OK_LAG", "ov_asof": ov_asof, "lag_days": lag_days,
+        "meta": {"status": "STALE_FALLBACK" if lag_days > max_lag_crit else ("OK" if lag_days == 0 else "OK_LAG"),
+                 "ov_asof": ov_asof, "lag_days": lag_days, "critical": bool(lag_days > max_lag_crit),
                  "path": str(cand_p), "k_thr": k_thr, "min_share": min_sh, "n_replaced": int(rep_flag.sum())},
     }
 
@@ -1172,9 +1241,10 @@ def _score_b1_arrays(d: dict[str, np.ndarray], spec: dict[str, Any] = FROZEN_L46
     brk, reg_d, ldays = _a("t2_any_brk"), _a("reg_dual") == 1, _a("listed_days")
 
     safe = buy_ok & ((lasa <= 16.0) | ((abps >= 6.0) & (fc >= 20.0) & (lasa <= 48.0)))
+    lasa5_term = pwl(lasa5, [0.0, 12.0, 22.0, 35.0], [0.0, 0.0, -3.0, -8.0]) if bool(spec.get("enable_dm_lasa5", True)) else 0.0
     demine = (
         pwl(lasa, [0.0, 7.0, 14.0, 24.0, 40.0], [0.0, 0.0, -5.0, -15.0, -26.0])
-        + pwl(lasa5, [0.0, 12.0, 22.0, 35.0], [0.0, 0.0, -3.0, -8.0])
+        + lasa5_term
         + climax * -9.0 + brk * -3.5 + pwl(pol_crk, [0.0, 1.0, 3.0], [0.0, -3.0, -7.0])
     )
     inst_bonus = (
@@ -1228,16 +1298,8 @@ def _score_b1_arrays(d: dict[str, np.ndarray], spec: dict[str, Any] = FROZEN_L46
         & (sw2_r20 >= 0.025) & (ret <= 0.045) & (ret >= -0.05) & (is_zt == 0) & (dma20 >= -0.015) & (dma20 <= 0.20)
         & (avm20 >= 0.45) & (avm20 <= 1.15) & (rturn <= 24.0) & (fc >= 5.0)
     )
-    pb_dma20_pts = (
-        np.where(
-            (dma20 >= float(spec.get("pb_dma20_band_lo", -0.03)))
-            & (dma20 <= float(spec.get("pb_dma20_band_hi", 0.08))),
-            float(spec.get("pb_dma20_band_pts", 15.0)),
-            0.0,
-        )
-        if bool(spec.get("pb_dma20_band_enabled", False))
-        else pwl(dma20, [-0.015, 0.04, 0.12, 0.20], [14.0, 16.0, 8.0, 0.0])
-    )
+    # Note: L5.2 PB dma20 flat band replacement is applied AFTER W4A & L4.8/L5.0 (matches stage1_experiments.py)
+    pb_dma20_pts = pwl(dma20, [-0.015, 0.04, 0.12, 0.20], [14.0, 16.0, 8.0, 0.0])
     sc_pb_raw = np.where(
         pb_elig,
         (pwl(abps, [4.2, 9.0, 18.0, 30.0], [8.0, 16.0, 14.0, 6.0]) + pwl(avm20, [0.45, 0.72, 1.00, 1.15], [18.0, 14.0, 6.0, 0.0])
@@ -1469,7 +1531,14 @@ def _extract_day_b1_candidates(
     buyable_t1o = env["buyable_open"][t + 1, cand_jj].astype(np.int8) if (apply_t1_open_filter and (t + 1 < T)) else np.ones(M, dtype=np.int8)
 
     ntc = _eval_notices_90d_t1(cand_ti, cand_c6, cal, target_date, notice_cutoff_ts=notice_cutoff_ts)
-    env["feed_status"]["cninfo_notices"] = {"status": "OK", "max_datetime": ntc["max_cn_ts"], "critical": False}
+    max_cn = str(ntc.get("max_cn_ts") or "")
+    cn_crit = bool(ntc.get("err")) or (not CNINFO_DB.exists()) or (not max_cn) or (max_cn[:10] < target_date)
+    env["feed_status"]["cninfo_notices"] = {
+        "status": "ERR_STALE_OR_MISSING" if cn_crit else "OK",
+        "max_datetime": max_cn,
+        "err": ntc.get("err", ""),
+        "critical": cn_crit,
+    }
     lock_c = env["lock_pct"][t, cand_jj]
     real_turn_c = env["turn_pct"][t, cand_jj] / np.maximum(0.08, 1.0 - lock_c / 100.0)
     real_turn20_c = env["turn_20m"][t, cand_jj] / np.maximum(0.08, 1.0 - lock_c / 100.0)
@@ -1550,14 +1619,22 @@ def score_l46_date(
         aux = build_l46_aux_ctx(env)
     t_day = int(env["d2i"][target_date])
     b6_ctx = _build_zsxq_b6_day_ctx(env, aux, t_day, target_date, overlay_pq=overlay_pq, spec=spec)
+    env["feed_status"]["zsxq_b6_overlay"] = {**b6_ctx["meta"], "critical": bool(b6_ctx["meta"].get("critical", False))}
     ext = _extract_day_b1_candidates(env, target_date, apply_t1_open_filter=apply_t1_open_filter, notice_cutoff_ts=notice_cutoff_ts, b6_ctx=b6_ctx, spec=spec)
     t = int(ext["t"]) if "t" in ext else t_day
     K2, unk_id = len(env["sw2_list"]), int(env.get("unk_id", -1))
     mkt_has_strong_t4 = bool(((env["sw2_t4_zero"][t] >= float(spec["m1_mk_t4"])) & (env["sw2_t2_zero"][t] >= float(spec["m1_mk_t2"]))).any())
     a1c_ctx = build_a1c_eod_ctx(env, t, SUB_THEME_IDS)
     if ext["M"] == 0:
+        if "cninfo_notices" not in env.get("feed_status", {}):
+            env.setdefault("feed_status", {})["cninfo_notices"] = {
+                "status": "OK" if CNINFO_DB.exists() else "ERR_MISSING",
+                "max_datetime": "", "err": "" if CNINFO_DB.exists() else "MISSING_CNINFO_DB",
+                "critical": not CNINFO_DB.exists(),
+            }
         res_empty = _build_l46_empty_res(target_date, env, t, mkt_has_strong_t4, a1c_ctx, spec)
         res_empty["zsxq_b6_meta"] = b6_ctx["meta"]
+        res_empty["factor_stats"] = {}
         return res_empty
 
     M, cand_jj, cand_c6 = ext["M"], ext["cand_jj"], ext["cand_c6"]
@@ -1685,13 +1762,13 @@ def score_l46_date(
     zsxq_crowd_blocked = np.zeros(M, dtype=bool)
     zsxq_risk_vals = np.zeros(M, dtype=np.int32)
     zsxq_z90_vals = np.zeros(M, dtype=np.int32)
-    zsxq_l47_meta: dict[str, Any] = {"risk_ok": False, "crowd_ok": False, "as_of": target_date}
+    zsxq_l47_meta: dict[str, Any] = {"risk_ok": False, "crowd_ok": False, "as_of": target_date, "critical": False}
     if bool(spec.get("zsxq_l47_enabled", True)) and target_date >= str(spec.get("zsxq_win_start", "2025-02-13")):
         elig_z = (sc >= thr) & (br != "POL") & (~m1_blocked)
-        if elig_z.any():
-            z_idx = np.flatnonzero(elig_z)
-            rmap, zmap, zsxq_l47_meta = _query_zsxq_l47_day([str(cand_c6[ri]) for ri in z_idx], target_date)
-            crowd_en = bool(spec.get("zsxq_crowd_enabled", True))
+        crowd_en = bool(spec.get("zsxq_crowd_enabled", True))
+        z_idx = np.flatnonzero(elig_z) if elig_z.any() else np.empty(0, dtype=np.int64)
+        rmap, zmap, zsxq_l47_meta = _query_zsxq_l47_day([str(cand_c6[ri]) for ri in z_idx], target_date, crowd_enabled=crowd_en)
+        if len(z_idx) > 0:
             crowd_th = int(spec.get("zsxq_crowd_th", 140))
             for ri in z_idx:
                 c6s = str(cand_c6[ri])
@@ -1706,6 +1783,7 @@ def score_l46_date(
             z_blk = zsxq_risk_blocked | zsxq_crowd_blocked
             if z_blk.any():
                 sc = np.where(z_blk, -1e9, sc)
+    env["feed_status"]["zsxq_l47"] = {**zsxq_l47_meta, "critical": bool(zsxq_l47_meta.get("critical", False))}
 
     # 6. Assemble L4.5-compatible candidate dicts, apply ROT_AvoidDead + optional T+1 09:25 A1c
     c3 = env["c300_c"].astype(np.float64)
@@ -1751,6 +1829,7 @@ def score_l46_date(
             "tier": init_tier, "w5b_unlocked": bool(w5b_unlocked[ri]), "w5c_rescued": bool(w5c_rescued[ri]),
             "w2c_pen": round(float(w2c_pen[ri]), 4), "w4a_adj": round(float(w4a_adj[ri]), 4),
             "fine_sub_buw": round(float(fine_sub_buw[ri]), 4), "b2_bad": bool(b2_bad[ri]),
+            "dist_ma20": float(fd["dist_ma20"][ri]),
             "breakdown": {
                 "sc_b1": round(float(sc_b1[ri]), 6) if sc_b1[ri] > -1e8 else None,
                 "w5c_delta": round(float(w5c_delta[ri]), 4), "w2c_pen": round(float(w2c_pen[ri]), 4),
@@ -1779,18 +1858,23 @@ def score_l46_date(
             vol1d_avm_min=float(spec.get("nonpol_vol1d_avm_min", 1.8)),
             vol1d_prev_avm_max=float(spec.get("nonpol_vol1d_prev_avm_max", 1.5)),
             model_id=str(spec.get("model_id", "L5_CORE_CLEAN")),
+            pb_band_spec=spec,
         )
     elif apply_l48 and bool(spec.get("l48_enabled", True)) and active_cands:
         l48_meta = l48.apply_l48_attention(
             active_cands, as_of=target_date, feed_status=env.get("feed_status"),
             l48_ctx=l48_ctx, thr=thr,
         )
+        l48.apply_pb_dma20_band(active_cands, spec, thr=thr)
+    else:
+        l48.apply_pb_dma20_band(active_cands, spec, thr=thr)
 
-    l53_meta: dict[str, Any] = {"as_of": target_date, "skipped": True, "nonpol_miss2_veto": False, "pol_t4_penalized": []}
+    l53_meta: dict[str, Any] = {"as_of": target_date, "skipped": True, "nonpol_miss2_veto": False, "pol_t4_penalized": [], "critical": False}
     if bool(spec.get("l53_enabled", False)):
         import l53_track_guard as l53_mod
         _ctx53 = l53_ctx if l53_ctx is not None else l53_mod.build_l53_ctx(target_date)
         l53_meta = l53_mod.apply_l53_guards(active_cands, target_date, env, t, spec, _ctx53, thr=thr)
+    env["feed_status"]["l53_track_guard"] = {**l53_meta, "critical": bool(l53_meta.get("critical", False))}
 
     if apply_t1_open_filter and (t + 1 < int(env["T"])) and active_cands:
         valid_t1 = env["ht"][t + 1] & (~env["is_st"][t + 1]) & np.isfinite(env["ao"][t + 1]) & (env["ao"][t + 1] > 0) & np.isfinite(env["pac"][t + 1]) & (env["pac"][t + 1] > 0)
@@ -1824,6 +1908,57 @@ def score_l46_date(
         }
         for ri in np.flatnonzero(zsxq_risk_blocked | zsxq_crowd_blocked)[:15]
     ]
+    factor_stats: dict[str, dict[str, Any]] = {}
+    cov_arrays: dict[str, np.ndarray] = {
+        **fd,
+        "amt_yi": ext["amt_t_vec"][cand_jj],
+        "fine_sub_buw": fine_sub_buw,
+        "b2_bad": b2_bad.astype(np.float32),
+        "pwa_60d_w2c": pwa,
+        "dd60_w2c": dd60,
+        "pm1_cnt": pm1_cnt,
+    }
+    raw_t1_map = env.get("t1_raw_null_by_t") or {}
+    raw_t2_map = env.get("t2_raw_null_by_t") or {}
+    t1_row_cnt_arr = env.get("t1_row_cnt_by_t")
+    t1_lhb_nn = env.get("t1_lhb_nonnull_by_t") or {}
+    _T1_COL_MAP = {
+        "ret_20d": "ret_20d", "dd_from_20d_high": "dd_from_20d_high",
+        "dist_ma20": "dist_ma20", "dist_ma60": "dist_ma60",
+        "real_turn": "turn_pct", "stk_amt_vs_ma20": "amt_20d_mean",
+        "amt_yi": "ret", "stk_amt_mkt_bps": "ret", "is_20cm": "ret",
+        "mkt_zt20_cnt": "ret", "climax_mine": "ret",
+    }
+    _T1_LHB_MAP = {
+        "lhb_lasa_buy_pct": "lhb_lasa_buy_pct", "lhb_lasa_5d_max": "lhb_lasa_buy_pct",
+        "stk_lhb_inst_to_amt": "lhb_inst_net_yi", "stk_lhb_inst_10d_to_amt20": "lhb_inst_net_yi",
+    }
+    _T2_COL_MAP = {
+        "t2_dual_t4": "score_track4_reflex", "t2_bsub_sp2": "F_up_dn_spread_ratio_2d",
+        "t2_bsub_ext_zt_sh": "ext_zt_amt_share", "t2_any_brk": "F_spiral_break_alert",
+    }
+    for fname, farr in cov_arrays.items():
+        fa = np.asarray(farr, dtype=np.float64)
+        n_tot = int(len(fa))
+        n_fin = int(np.isfinite(fa).sum())
+        npct = (n_tot - n_fin) / max(n_tot, 1)
+        raw_npct: float | None = None
+        if fname in _T1_COL_MAP and _T1_COL_MAP[fname] in raw_t1_map:
+            raw_npct = float(raw_t1_map[_T1_COL_MAP[fname]][t])
+            npct = max(npct, raw_npct)
+        elif fname in _T2_COL_MAP and _T2_COL_MAP[fname] in raw_t2_map:
+            raw_npct = float(raw_t2_map[_T2_COL_MAP[fname]][t])
+            npct = max(npct, raw_npct)
+        elif fname in _T1_LHB_MAP and _T1_LHB_MAP[fname] in t1_lhb_nn and t1_row_cnt_arr is not None:
+            rcnt_t = int(t1_row_cnt_arr[t])
+            lnn_t = int(t1_lhb_nn[_T1_LHB_MAP[fname]][t])
+            raw_npct = round(1.0 - lnn_t / max(rcnt_t, 1), 6) if rcnt_t > 0 else 1.0
+            if rcnt_t >= 1000 and lnn_t == 0:
+                npct = 1.0
+        entry: dict[str, Any] = {"n": n_tot, "null_pct": round(float(npct), 6)}
+        if raw_npct is not None:
+            entry["raw_null_pct"] = round(float(raw_npct), 6)
+        factor_stats[fname] = entry
     return {
         "as_of": target_date, "strategy_version": spec.get("strategy_version", "L5.0"), "model_id": spec["model_id"],
         "n_zsxq_risk_blocked": int(zsxq_risk_blocked.sum()), "n_zsxq_crowd140_blocked": int(zsxq_crowd_blocked.sum()),
@@ -1840,6 +1975,7 @@ def score_l46_date(
         "us_reb_ok": us_ok_t, "ov_day_cnt": ov_day_cnt,
         "m1_blocked": m1_blk_passed, "l41_passed_top5": l41_passed_top5,
         "candidates": active_cands, "passed": passed_list, "by_branch": by_br, "a1c_ctx": a1c_ctx,
+        "factor_stats": factor_stats,
     }
 
 
@@ -1872,19 +2008,29 @@ def _match_live_macro_theme(
 
 
 
-def load_zsxq_theme_overlay_map(overlay_pq: Path | None = None) -> dict[str, dict[str, Any]]:
+def load_zsxq_theme_overlay_map(overlay_pq: Path | None = None, target_date: str | None = None) -> dict[str, dict[str, Any]]:
     """Load read-only PIT ZSXQ theme overlay keyed by 6-digit code (display enrichment only)."""
     cand_p = overlay_pq or (ZSXQ_THEME_OVERLAY_PQ if ZSXQ_THEME_OVERLAY_PQ.exists() else ZSXQ_THEME_OVERLAY_SHADOW_PQ)
     if not cand_p.exists():
         return {}
     df = pd.read_parquet(cand_p)
+    if df.empty:
+        return {}
+    if "as_of_date" in df.columns:
+        df["as_of_date"] = df["as_of_date"].astype(str).str[:10]
+        if target_date:
+            df = df[df["as_of_date"] <= str(target_date)[:10]]
+            if df.empty:
+                return {}
+        df = df[df["as_of_date"] == str(df["as_of_date"].max())[:10]]
     df["code6"] = df["code6"].astype(str).str.zfill(6)
+    df = df.drop_duplicates("code6", keep="last")
     return df.set_index("code6").to_dict(orient="index")
 
 
-def attach_zsxq_pit_themes(rows: list[dict[str, Any]], overlay_pq: Path | None = None) -> None:
+def attach_zsxq_pit_themes(rows: list[dict[str, Any]], overlay_pq: Path | None = None, target_date: str | None = None) -> None:
     """Attach ZSXQ PIT sub-theme metadata onto candidate dicts without altering mechanical scores/ranks."""
-    ov_map = load_zsxq_theme_overlay_map(overlay_pq)
+    ov_map = load_zsxq_theme_overlay_map(overlay_pq, target_date=target_date)
     for r in rows:
         c6 = str(r.get("code") or r.get("code6") or "").split(".")[0].zfill(6)
         oi = ov_map.get(c6)
@@ -2087,9 +2233,244 @@ def check_t2_bigdrop_catchup(
         "score": float(prev_top1.get("score") or 95.0),
         "hold_days": int(prev_top1.get("hold_days") or 15),
         "close_raw": round(cl_raw, 2),
+        "wave_elo_miss_streak": prev_top1.get("wave_elo_miss_streak"),
         "prev_counter_open": bool(prev_counter_open),
         "d1_oc_pct": round(d1_oc_pct, 2),
         "d1_up_pct": round(d1_up_pct, 1),
         "hint": "L47_T2_BIGDROP_CATCHUP_BUY" if trig else "NO_CATCHUP",
         "reason": f"昨日第1名 {c6} {prev_top1.get('name','')} 今日开收 {d1_oc_pct:+.2f}%、全市场涨家比 {d1_up_pct:.1f}%（{status_txt}）",
+    }
+
+
+CATALOG_JSON = DATA_DIR / "astock2_strategy_catalog.json"
+
+_FACTOR_FEED_DEPS: dict[str, tuple[str, ...]] = {
+    "lhb_lasa_buy_pct": ("table1_flow_chip", "a_daily"),
+    "lhb_lasa_5d_max": ("table1_flow_chip", "a_daily"),
+    "climax_mine": ("table1_flow_chip", "a_daily"),
+    "stk_lhb_inst_to_amt": ("table1_flow_chip", "a_daily"),
+    "stk_lhb_inst_10d_to_amt20": ("table1_flow_chip", "a_daily"),
+    "is_20cm": ("table1_flow_chip", "a_daily"),
+    "real_turn": ("table1_flow_chip", "a_daily"),
+    "amt_yi": ("table1_flow_chip", "a_daily"),
+    "ret_20d": ("table1_flow_chip", "a_daily"),
+    "stk_amt_mkt_bps": ("table1_flow_chip", "a_daily"),
+    "stk_amt_vs_ma20": ("table1_flow_chip", "a_daily"),
+    "dd_from_20d_high": ("table1_flow_chip", "a_daily"),
+    "mkt_zt20_cnt": ("table1_flow_chip", "a_daily"),
+    "t2_any_brk": ("table2_reflexivity",),
+    "t2_dual_t4": ("table2_reflexivity",),
+    "t2_bsub_sp2": ("table2_reflexivity",),
+    "t2_bsub_ext_zt_sh": ("table2_reflexivity",),
+    "pol_crack_5d": ("policy_events",),
+    "pol_macro_shock": ("policy_events", "broad_indices"),
+    "pol_liq_5d": ("policy_events",),
+    "pol_rescue_10d": ("policy_events",),
+    "pol_dom_5d": ("policy_events",),
+    "csi300_dd120": ("broad_indices",),
+    "fund_yoy_log": ("fund_holdings",),
+    "fund_cnt": ("fund_holdings",),
+    "b2_bad": ("fund_holdings",),
+    "fine_sub_buw": ("table2_reflexivity", "zsxq_b6_overlay"),
+    "sw2_pct_r20": ("a_daily",), "brk_180d": ("a_daily",), "sw2_dd120": ("a_daily",),
+    "prev_pos_60d_box": ("a_daily",), "pwa_60d_w2c": ("a_daily",), "dd60_w2c": ("a_daily",),
+    "avm20_l51": ("a_daily",), "prev_avm20_l51": ("a_daily",), "sw2_r20": ("a_daily",),
+    "dist_ma60": ("a_daily",), "dist_ma20": ("a_daily",),
+    "us_scissor_60d": ("us_chains",), "us_scissor_20d": ("us_chains",), "us_chain_ex20": ("us_chains",),
+    "pm1_cnt": ("top50_pm_consensus",),
+    "zsxq_gap": ("zsxq_clean",), "zsxq_cnt30": ("zsxq_clean",),
+    "risk_alert_5d_cnt": ("zsxq_l47",),
+    "brok_cnt_90d": ("broker_reports",), "brok_gap": ("broker_reports",), "brok_orgs_90d": ("broker_reports",),
+    "fund_full_cnt": ("fund_holdings_full",),
+    "pm_nh": ("top50_pm_consensus",),
+    "bt_inst_rfm_pct_60d": ("block_trade",),
+    "sv_org_30d": ("inst_survey",), "sv_cnt_30d": ("inst_survey",),
+    "lhb_inst_cnt60": ("lhb_inst",),
+    "hn_clean": ("holder_num",),
+    "wave_elo_miss_streak": ("l53_track_guard",), "wave_elo_score": ("l53_track_guard",),
+    "mainline_core_tier": ("l53_track_guard",), "mkt_amt_yi": ("l53_track_guard",),
+    "tox_90d": ("table1_flow_chip", "l54_polpure_filler"),
+    "reg_risk_10d": ("table1_flow_chip",),
+    "listed_days": ("table1_flow_chip",),
+    "is_zt": ("table1_flow_chip", "a_daily"),
+    "is_yizi": ("table1_flow_chip", "a_daily"),
+    "is_financial": ("l54_polpure_filler",),
+    "abps": ("table1_flow_chip", "table2_reflexivity", "l54_polpure_filler"),
+    "ew_dd20": ("table1_flow_chip", "a_daily"),
+    "mkt_up": ("a_daily", "l54_polpure_filler"),
+    "pos60": ("a_daily", "l54_polpure_filler"),
+    "ret": ("table1_flow_chip", "a_daily"),
+    "clv": ("table1_flow_chip", "l54_polpure_filler"),
+    "ml_any_t12": ("l53_track_guard", "l54_polpure_filler"),
+    "daily_l2_r1": ("l54_polpure_filler",),
+}
+
+
+_GATE_FEED_DEPS: dict[str, tuple[str, ...]] = {
+    "G_UNIV_CLEAN": ("table1_flow_chip", "a_daily"),
+    "G_BUYABLE_T1O": ("a_daily",),
+    "G_TOX_90D": ("cninfo_notices", "table1_flow_chip"),
+    "G_LASA_SAFE": ("table1_flow_chip", "a_daily"),
+    "G_IN_W8": ("table1_flow_chip", "a_daily", "policy_events", "us_chains"),
+    "G_THR_95": ("table1_flow_chip", "a_daily", "table2_reflexivity"),
+    "G_POL_ELIG": ("table1_flow_chip", "a_daily", "policy_events", "broad_indices"),
+    "G_M1_POL": ("table2_reflexivity", "a_daily"),
+    "G_PF7B_PM0": ("policy_events", "top50_pm_consensus"),
+    "G_L50_POL_KICK": ("zsxq_clean", "broker_reports", "fund_holdings_full"),
+    "G_L50_POL_N2": ("table1_flow_chip",),
+    "G_US_ELIG": ("us_chains", "table1_flow_chip", "a_daily"),
+    "G_ZSXQ_RISK5D": ("zsxq_l47",),
+    "G_VOL1D_SPIKE": ("a_daily",),
+    "G_SG_ELIG": ("table1_flow_chip", "a_daily", "table2_reflexivity"),
+    "G_PB_ELIG": ("table1_flow_chip", "a_daily", "table2_reflexivity"),
+    "G_PB_HN_VETO": ("holder_num",),
+    "G_L53_NONPOL_MISS2": ("l53_track_guard",),
+    "G_L53_POL_T4": ("l53_track_guard",),
+    "G_L53_ELO_LAG": ("l53_track_guard",),
+    "G_L54_FILLER_DATA": ("l54_polpure_filler", "table1_flow_chip", "a_daily", "l53_track_guard"),
+    "G_L54_FILLER_RESONANCE": ("l54_polpure_filler", "table1_flow_chip"),
+    "G_L54_CAUSAL_YIELD": ("l54_polpure_filler", "l53_track_guard"),
+}
+
+
+def verify_catalog_factor_coverage(
+    res_l46: dict[str, Any] | None,
+    feed_status: dict[str, Any] | None,
+    as_of: str,
+    stage: str = "EOD",
+    extra_0925: dict[str, Any] | None = None,
+    catalog_path: Path | None = None,
+) -> dict[str, Any]:
+    """Verify 100% of LIVE_PROD required_factors & required_gates in astock2_strategy_catalog.json."""
+    cat_p = Path(catalog_path) if catalog_path else CATALOG_JSON
+    fs = feed_status if isinstance(feed_status, dict) else {}
+    if not cat_p.exists():
+        msg = f"[FACTOR_COVERAGE] verified=0/0 | missing=1 | upstream_dates=as_of={as_of} | status=RED_SCAN_FAULT (missing catalog)"
+        return {"ok": False, "verified": 0, "total": 0, "missing": 1, "missing_names": ["CATALOG_JSON"], "missing_details": [{"name": "CATALOG_JSON", "reason": "MISSING_FILE"}], "gates_verified": 0, "gates_total": 0, "status": "RED_SCAN_FAULT", "log_line": msg}
+    cat = json.loads(cat_p.read_text(encoding="utf-8"))
+    req_factors: dict[str, dict[str, Any]] = {}
+    req_gates: dict[str, dict[str, Any]] = {}
+    legacy_l53 = str((res_l46 or {}).get("strategy_version") or "") in (
+        "L4.1", "L4.5", "L4.6", "L4.6.1", "L4.7", "L4.8", "L5.0", "L5.1", "L5.2", "L5.3",
+    )
+    _l48_feed_only = frozenset({
+        "zsxq_gap", "zsxq_cnt30", "risk_alert_5d_cnt",
+        "brok_cnt_90d", "brok_gap", "brok_orgs_90d",
+        "fund_full_cnt", "pm_nh", "bt_inst_rfm_pct_60d",
+        "sv_org_30d", "sv_cnt_30d", "lhb_inst_cnt60", "hn_clean",
+    })
+    _l53_ctx_factors = {"wave_elo_miss_streak", "mkt_amt_yi"}
+    if legacy_l53:
+        _l53_ctx_factors |= {"wave_elo_score", "mainline_core_tier"}
+    for s in cat.get("strategies", []):
+        if s.get("stage") == "LIVE_PROD":
+            if legacy_l53 and s.get("id") == "l54_polpure_filler":
+                continue
+            for f in s.get("required_factors") or []:
+                req_factors[str(f["name"])] = f
+            for g in s.get("required_gates") or []:
+                req_gates[str(g["gate_id"])] = g
+
+    fstats = (res_l46 or {}).get("factor_stats") or {}
+    a1c_ctx = (res_l46 or {}).get("a1c_ctx") or {}
+    l53_m = (res_l46 or {}).get("l53_meta") or fs.get("l53_track_guard") or {}
+    missing_details: list[dict[str, Any]] = []
+    verified = 0
+
+    for fname, fmeta in req_factors.items():
+        fail_code = str(fmeta.get("fail_code") or "RED_FACTOR_MISSING")
+        max_null = float(fmeta.get("max_null_pct", 0.05))
+        reason = ""
+        deps = _FACTOR_FEED_DEPS.get(fname, ())
+        for dk in deps:
+            d_info = fs.get(dk)
+            if not isinstance(d_info, dict):
+                reason = f"MISSING_FEED:{dk}"
+                break
+            if d_info.get("critical"):
+                reason = f"CRITICAL_FEED:{dk}({d_info.get('status', 'ERR')})"
+                break
+        if (not reason) and fname == "best_comp_rk":
+            if not (a1c_ctx and len(a1c_ctx.get("codes") or []) > 0):
+                reason = "MISSING_A1C_EOD_CTX"
+            elif stage == "0925" and extra_0925 and (not extra_0925.get("a1c_ok", True)):
+                reason = str(extra_0925.get("a1c_err") or "A1C_0925_UNAVAILABLE")
+        elif (not reason) and fname in _l53_ctx_factors:
+            if stage == "EOD" and ((not l53_m.get("elo_max_date")) or (not l53_m.get("ml_max_date"))):
+                reason = "MISSING_L53_ELO_OR_ML"
+        elif (not reason) and fname in fstats:
+            npct = float(fstats[fname].get("null_pct", 1.0))
+            if npct > max_null:
+                reason = f"NULL_PCT:{npct:.4f}>{max_null:.4f}"
+        elif (not reason) and fname not in _l48_feed_only:
+            reason = f"MISSING_FACTOR_STAT:{fname}"
+        elif (not reason) and (not deps):
+            reason = "UNMAPPED_FACTOR"
+
+        if reason:
+            missing_details.append({"name": fname, "fail_code": fail_code, "reason": reason})
+        else:
+            verified += 1
+
+    gates_verified = 0
+    for g_id, g_meta in req_gates.items():
+        g_fail_code = str(g_meta.get("fail_code") or "RED_GATE_FAULT")
+        g_reason = ""
+        g_deps = _GATE_FEED_DEPS.get(g_id)
+        if g_deps is None:
+            g_reason = "UNMAPPED_GATE"
+        else:
+            for dk in g_deps:
+                d_info = fs.get(dk)
+                if not isinstance(d_info, dict):
+                    g_reason = f"MISSING_FEED:{dk}"
+                    break
+                if d_info.get("critical"):
+                    g_reason = f"CRITICAL_FEED:{dk}({d_info.get('status', 'ERR')})"
+                    break
+            if (not g_reason) and g_id == "G_L53_ELO_LAG":
+                if int(l53_m.get("elo_lag_td", 0) or 0) >= 999 or (bool(l53_m.get("live_mode")) and bool(l53_m.get("elo_amber_stale"))):
+                    g_reason = f"ELO_LAG_CRITICAL:{l53_m.get('elo_lag_td')}"
+        if g_reason:
+            missing_details.append({"name": g_id, "fail_code": g_fail_code, "reason": g_reason})
+        else:
+            gates_verified += 1
+
+    kpl_info = fs.get("kpl_zt_theme")
+    if isinstance(kpl_info, dict) and kpl_info.get("critical"):
+        missing_details.append({"name": "kpl_zt_theme", "fail_code": "RED_KPL_ZT_STALE", "reason": f"CRITICAL_FEED:kpl_zt_theme({kpl_info.get('status', 'ERR')})"})
+
+    if stage == "0925" and extra_0925 and extra_0925.get("quote_missing_top1"):
+        missing_details.append({"name": "0925_top1_quote", "fail_code": "RED_0925_QUOTE_MISSING", "reason": str(extra_0925["quote_missing_top1"])})
+
+    total = len(req_factors)
+    gates_total = len(req_gates)
+    n_miss = len(missing_details)
+    status = "RED_SCAN_FAULT" if n_miss > 0 else "GREEN"
+    up_parts = [
+        f"t1={fs.get('table1_flow_chip', {}).get('max_date', '?')}",
+        f"t2={fs.get('table2_reflexivity', {}).get('max_date', '?')}",
+        f"elo={l53_m.get('elo_max_date', '?')}",
+        f"ml={l53_m.get('ml_max_date', '?')}",
+        f"zsxq={fs.get('zsxq_clean', {}).get('max_eod', '?')}",
+        f"b6={fs.get('zsxq_b6_overlay', {}).get('ov_asof', '?')}",
+    ]
+    up_str = ",".join(up_parts)
+    log_line = f"[FACTOR_COVERAGE] verified={verified}/{total} | missing={n_miss} | gates={gates_verified}/{gates_total} | upstream_dates={up_str} | status={status}"
+    if missing_details:
+        log_line += " | miss_items=" + ",".join(f"{x['name']}({x['fail_code']}:{x['reason']})" for x in missing_details[:8])
+    return {
+        "ok": n_miss == 0,
+        "stage": stage,
+        "as_of": as_of,
+        "verified": verified,
+        "total": total,
+        "missing": n_miss,
+        "missing_names": [x["name"] for x in missing_details],
+        "missing_details": missing_details,
+        "gates_verified": gates_verified,
+        "gates_total": gates_total,
+        "upstream_dates": up_str,
+        "status": status,
+        "log_line": log_line,
     }

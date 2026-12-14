@@ -53,6 +53,7 @@ if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
 
 import s44_rules_engine as eng  # noqa: E402
+from cn_trading_calendar import is_cn_trading_day, next_cn_trading_day  # noqa: E402
 
 DATA_DIR = f"{SIM_DIR}/data"
 A_DAILY_PARQ = f"{DATA_DIR}/cn_hk_price_db/a_daily.parquet"
@@ -237,10 +238,7 @@ def _load_st_set() -> set[str]:
 
 
 def _next_weekday(dt_s: str) -> str:
-    d = datetime.date.fromisoformat(dt_s) + datetime.timedelta(days=1)
-    while d.weekday() >= 5:
-        d += datetime.timedelta(days=1)
-    return d.isoformat()
+    return next_cn_trading_day(dt_s)
 
 
 def _resolve_dates(asof: str | None, idx_series: dict[str, dict[str, float]], ad_dates: list[str]) -> tuple[str, str, str, bool]:
@@ -257,7 +255,7 @@ def _resolve_dates(asof: str | None, idx_series: dict[str, dict[str, float]], ad
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
     today_s = now.strftime("%Y-%m-%d")
     now_hm = int(now.strftime("%H%M"))
-    is_weekday = now.weekday() < 5
+    is_weekday = is_cn_trading_day(now.date())
 
     # 盘后 (>=15:00) 且今日已收盘，则今日即 T0，目标买日为下一交易日
     if is_weekday and now_hm >= 1500 and today_s in set(all_closed):

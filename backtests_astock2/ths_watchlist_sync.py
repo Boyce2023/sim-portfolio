@@ -18,6 +18,13 @@ import argparse
 import subprocess
 
 CURR_DIR = os.path.dirname(os.path.abspath(__file__))
+_SIM_SCRIPTS = os.path.abspath(os.path.join(CURR_DIR, "../scripts"))
+_V3_ATOMIC_DIR = os.path.abspath(os.path.join(CURR_DIR, "../backtests_astock/v3_long_term_strategy"))
+for _p in (_SIM_SCRIPTS, _V3_ATOMIC_DIR):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+from _atomic_io import atomic_write_json as _atomic_write_json
+from cn_trading_calendar import is_cn_trading_day
 DATA_5Y_DIR = os.path.join(CURR_DIR, "data_5y")
 WATCHLIST_JSON = os.path.join(DATA_5Y_DIR, "user_watchlist.json")
 THS_CLOUD_GLOB = os.path.expanduser(
@@ -103,10 +110,7 @@ def load_and_sync_watchlist() -> tuple[dict, list[str]]:
         "added_meta": added_meta,
     }
     if newly_added or (not os.path.exists(WATCHLIST_JSON)) or state.get("ths_pinned_now") != ths_pinned:
-        tmp_p = WATCHLIST_JSON + ".tmp"
-        with open(tmp_p, "w", encoding="utf-8") as f:
-            json.dump(new_state, f, ensure_ascii=False, indent=2)
-        os.replace(tmp_p, WATCHLIST_JSON)
+        _atomic_write_json(WATCHLIST_JSON, new_state, indent=2)
     return new_state, newly_added
 
 
@@ -139,10 +143,9 @@ def main():
                 changed = True
     if changed and (args.add or args.remove):
         state["updated_at"] = now.strftime("%Y-%m-%d %H:%M:%S")
-        with open(WATCHLIST_JSON, "w", encoding="utf-8") as f:
-            json.dump(state, f, ensure_ascii=False, indent=2)
+        _atomic_write_json(WATCHLIST_JSON, state, indent=2)
 
-    in_mkt_hours = (now.weekday() < 5) and (9 <= now.hour <= 15)
+    in_mkt_hours = is_cn_trading_day(now.date()) and (9 <= now.hour <= 15)
     if changed or (args.hourly and in_mkt_hours):
         builder = os.path.join(CURR_DIR, "live_daily_question_builder.py")
         cache_p = os.path.join(os.path.dirname(CURR_DIR), "data", "1to2_premarket_cache.json")
@@ -153,7 +156,7 @@ def main():
             except Exception:
                 cache_next = ""
         today_s = now.strftime("%Y-%m-%d")
-        use_auc = (cache_next == today_s) and (now.weekday() < 5) and (now.hour > 9 or (now.hour == 9 and now.minute >= 25))
+        use_auc = (cache_next == today_s) and is_cn_trading_day(now.date()) and (now.hour > 9 or (now.hour == 9 and now.minute >= 25))
         mode_flag = "--auction" if use_auc else "--premarket"
         subprocess.run([sys.executable, builder, mode_flag], check=False, timeout=50)
     print(f"[ths-watchlist] codes={len(state['codes'])} ths_pinned={len(state['ths_pinned_now'])} newly_added={newly_added}")

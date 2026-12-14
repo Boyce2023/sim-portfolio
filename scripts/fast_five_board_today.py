@@ -29,6 +29,7 @@ _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 if _THIS_DIR not in sys.path:
     sys.path.insert(0, _THIS_DIR)
 import s44_rules_engine as _s44_eng
+from cn_trading_calendar import next_cn_trading_day
 
 ROOT = "/Users/huaichuaibeimeng/claude-projects"
 SIM = f"{ROOT}/sim-portfolio"
@@ -46,7 +47,8 @@ _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 def _get_json(url: str, timeout: int = 8) -> dict:
     req = urllib.request.Request(url, headers=HEADERS)
-    return json.loads(_OPENER.open(req, timeout=timeout).read().decode("utf-8"))
+    with _OPENER.open(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
 
 
 def _get_kline(sym: str, n: int = 25) -> list:
@@ -61,7 +63,8 @@ def _get_quotes(codes: list) -> dict:
     if not codes:
         return {}
     u = "http://qt.gtimg.cn/q=" + ",".join(_sym(c) for c in codes)
-    raw = _OPENER.open(u, timeout=8).read().decode("gbk", "ignore")
+    with _OPENER.open(u, timeout=8) as resp:
+        raw = resp.read().decode("gbk", "ignore")
     out = {}
     for line in raw.strip().split(";"):
         if "~" not in line:
@@ -214,10 +217,7 @@ def print_five_board_section():
             mode_tag = "今日09:25实盘窗口"
         else:
             sig_date = cal_dates[-1]
-            _sd_obj = datetime.date.fromisoformat(sig_date) + datetime.timedelta(days=1)
-            while _sd_obj.weekday() >= 5:
-                _sd_obj += datetime.timedelta(days=1)
-            buy_date_est = _sd_obj.isoformat()
+            buy_date_est = next_cn_trading_day(sig_date)
             mode_tag = "盘后备战明日09:25"
 
         sfc_cal = _s44_eng.get_sfc_calendar()
@@ -236,8 +236,16 @@ def print_five_board_section():
         zdjk_map = _s44_eng.load_zdjk_pit(sig_date, buy_date_est)
         reg_map = _s44_eng.load_reg_pit(sfc_use)
 
-        free_map = json.load(open(FREE_CACHE, encoding="utf-8")) if os.path.exists(FREE_CACHE) else {}
-        all_map = json.load(open(ALL_CACHE, encoding="utf-8")) if os.path.exists(ALL_CACHE) else {}
+        if os.path.exists(FREE_CACHE):
+            with open(FREE_CACHE, encoding="utf-8") as f:
+                free_map = json.load(f)
+        else:
+            free_map = {}
+        if os.path.exists(ALL_CACHE):
+            with open(ALL_CACHE, encoding="utf-8") as f:
+                all_map = json.load(f)
+        else:
+            all_map = {}
 
         # A. 扫描信号日全市场所有 >= 5 连板主板非 ST 股（100% 全量并列）
         pool_sig = _fetch_em_zt_date(sig_date.replace("-", ""))

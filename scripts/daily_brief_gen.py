@@ -10,7 +10,8 @@ OUT = os.path.join(BASE, 'output', 'astock_daily_brief.json')
 today = datetime.date.today().isoformat()
 
 # 1) 持仓概览+异动(读SSOT)
-st = json.load(open(os.path.join(BASE, 'portfolio_state.json')))
+with open(os.path.join(BASE, 'portfolio_state.json'), 'r', encoding='utf-8') as _f_st:
+    st = json.load(_f_st)
 a = st['accounts']['a_share']
 nav = a.get('total_assets', 0)
 pos_moves = []
@@ -23,7 +24,8 @@ for p in a['positions']:
 # 2) 今日催化剂(中报判决日历: watchlist的next_catalyst_date==今日/明日)
 cats = []
 try:
-    wl = json.load(open(os.path.join(BASE, 'watchlist_config.json')))
+    with open(os.path.join(BASE, 'watchlist_config.json'), 'r', encoding='utf-8') as _f_wl:
+        wl = json.load(_f_wl)
     tomorrow = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
     for it in wl.get('cn_watchlist', []):
         d = it.get('next_catalyst_date', '')
@@ -39,20 +41,22 @@ except Exception as e:
 sigs = []
 for f in sorted(glob.glob(os.path.expanduser('~/.claude/nexus/signals/pending/sig-*.json'))):
     try:
-        d = json.load(open(f))
+        with open(f, 'r', encoding='utf-8') as _f_sig:
+            d = json.load(_f_sig)
         sigs.append(f"[{d.get('priority')}] {str(d.get('title'))[:60]}")
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"[WARN] daily_brief_gen read signal {f} failed: {e}", file=sys.stderr)
 
 # 4) 要点: 保留当日session手写
 notes = []
 if os.path.exists(OUT):
     try:
-        old = json.load(open(OUT))
+        with open(OUT, 'r', encoding='utf-8') as _f_old:
+            old = json.load(_f_old)
         if old.get('date') == today:
             notes = old.get('要点', [])
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"[WARN] daily_brief_gen read existing brief {OUT} failed: {e}", file=sys.stderr)
 
 
 # 5) 每日行业业绩普遍情况扫描与飞书播报 (2026-11-02 Buwen令)
@@ -86,7 +90,7 @@ try:
 except Exception:
     try:
         os.unlink(_tmp)
-    except OSError:
-        pass
+    except OSError as rm_err:
+        print(f"[WARN] cleanup {_tmp} failed: {rm_err}", file=sys.stderr)
     raise
 print(f"✓ {OUT} 已更新 催化剂{len(cats)} 异动{len(pos_moves)} 信号{len(sigs)} 要点{len(notes)}")

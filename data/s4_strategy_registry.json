@@ -1,27 +1,32 @@
 {
   "schema": "s4_strategy_independence_registry_v1",
-  "version": "S5.0",
+  "version": "S6.0",
   "updated_at": "2026-12-14",
   "rule": "合体仅限实盘顺位与名义称呼；每条子策略必须独立研发、独立调参、独立打分、独立卖点、独立输出DEV与OOS回测，严禁拿单一因子或权重一刀切混测多条策略；所有策略必须显式标注适用期。",
   "strategies": [
     {"id": "s_5ban", "name": "独立五板", "display_group": "零梯队·连板梯队", "account": "main", "tier": 0, "effective_period": "2026年7月后有效", "volume_gate": "[1.3T, 2.2T)", "independent_module": "dual_core_temp_radar.py", "param_namespace": "duli_5b", "exit_tree": "duli_5b_95pct", "allow_shared_tuning": false},
     {"id": "s_3to4", "name": "三进四", "display_group": "主仓9·连板梯队", "account": "main", "tier": 1, "effective_period": "5年常驻（2021年11月起）", "independent_module": "fast_v22_shadow_today.py", "param_namespace": "3to4_v232", "exit_tree": "3to4_vwap_1345", "allow_shared_tuning": false},
-    {"id": "s_high", "name": "高标首阴", "display_group": "主仓9·高标首阴", "account": "main", "tier": 1, "effective_period": "5年常驻（2021年11月起）", "independent_module": "fast_v22_shadow_today.py", "param_namespace": "high_v51", "exit_tree": "high_93buf", "allow_shared_tuning": false},
+    {"id": "s_high", "name": "高标首阴", "display_group": "主仓9·高标首阴", "account": "main", "tier": 1, "effective_period": "5年常驻（2021年11月起；S6.0删3纯死因子）", "independent_module": "fast_v22_shadow_today.py", "param_namespace": "high_v51", "exit_tree": "high_93buf", "allow_shared_tuning": false},
     {"id": "s_2to3", "name": "二进三", "display_group": "主仓9·连板梯队", "account": "main", "tier": 1, "effective_period": "5年常驻（2021年11月起；S5三档开关1.3T+不顶位）", "independent_module": "fast_v22_shadow_today.py", "param_namespace": "2to3_v232", "exit_tree": "2to3_vwap_1345", "allow_shared_tuning": false},
     {"id": "s_4to5", "name": "四进五", "display_group": "主仓9·连板梯队", "account": "main", "tier": 1, "effective_period": "5年常驻（2021年11月起）", "independent_module": "fast_4to5_today.py", "param_namespace": "4to5_sj114", "exit_tree": "e4_dtdefer", "allow_shared_tuning": false},
     {"id": "s_1to2", "name": "一进二", "display_group": "主仓9·连板梯队", "account": "main", "tier": 1, "effective_period": "5年常驻（2021年11月起；S5三档>=1.3T加S1c 09:35弱退）", "independent_module": "fast_v22_shadow_today.py", "param_namespace": "1to2_v232", "exit_tree": "1to2_v232_s5_s1c", "allow_shared_tuning": false},
     {"id": "s_fangong", "name": "反攻", "display_group": "主仓9·反攻", "account": "main", "tier": 2, "effective_period": "5年常驻（2021年11月起）", "independent_module": "fast_fangong_today.py", "param_namespace": "fangong_m4", "exit_tree": "fangong_5d_yield", "allow_shared_tuning": false},
-    {"id": "s_20cm_l4_v11", "name": "20cm深水V1.1", "display_group": "主仓9·20cm让路", "account": "main", "tier": 3, "effective_period": "5年常驻（2021年11月起；S5三档开关1.3T+不顶位）", "independent_module": "fast_20cm_ranglu_today.py", "param_namespace": "20cm_l4_v11", "exit_tree": "v11_4branch_keepzt_yield", "allow_shared_tuning": false},
-    {"id": "s_20cm_l2_inst", "name": "20cm早盘真公募", "display_group": "主仓9·20cm让路", "account": "main", "tier": 3, "effective_period": "5年常驻（2021年11月起）", "independent_module": "fast_20cm_ranglu_today.py", "param_namespace": "20cm_l2_inst", "exit_tree": "t1_keepzt_yield", "allow_shared_tuning": false},
-    {"id": "s_20cm_l1_lowopen", "name": "20cm早盘低开", "display_group": "主仓9·20cm让路", "account": "main", "tier": 3, "effective_period": "5年常驻（2021年11月起）", "independent_module": "fast_20cm_ranglu_today.py", "param_namespace": "20cm_l1_lowopen", "exit_tree": "t1_keepzt_yield", "allow_shared_tuning": false},
-    {"id": "s_duli_20cm", "name": "独立20cm", "display_group": "独立小副仓·20cm", "account": "sub_account", "tier": 14, "effective_period": "2026年7月后有效", "volume_gate": ">= 1.7T + L6b ON", "independent_module": "dual_core_temp_radar.py", "param_namespace": "duli_20cm", "exit_tree": "duli_20cm_v1", "allow_shared_tuning": false}
+    {"id": "s_20cm_l4_v11", "name": "20cm深水V1.1", "display_group": "第2层让路·20cm", "account": "main", "tier": 3, "effective_period": "5年常驻（2021年11月起；S5三档开关1.3T+不顶位）", "independent_module": "fast_20cm_ranglu_today.py", "param_namespace": "20cm_l4_v11", "exit_tree": "v11_4branch_keepzt_yield", "allow_shared_tuning": false},
+    {"id": "s_20cm_l2_inst", "name": "20cm早盘真公募", "display_group": "第2层让路·20cm", "account": "main", "tier": 3, "effective_period": "5年常驻（2021年11月起；S6.0删A_bounce+L2_M30弱开斩仓）", "independent_module": "fast_20cm_ranglu_today.py", "param_namespace": "20cm_l2_inst", "exit_tree": "t1_weak_open_m30_keepzt_yield", "allow_shared_tuning": false},
+    {"id": "s_20cm_l1_lowopen", "name": "20cm早盘低开", "display_group": "第2层让路·20cm", "account": "main", "tier": 3, "effective_period": "5年常驻（2021年11月起；S6.0删KPL_spb，半年0笔退役）", "independent_module": "fast_20cm_ranglu_today.py", "param_namespace": "20cm_l1_lowopen", "exit_tree": "t1_keepzt_yield", "allow_shared_tuning": false},
+    {"id": "s_abn12", "name": "控异动双引擎V3(S4>C3)", "display_group": "第2层让路·控异动", "account": "main", "tier": 4, "effective_period": "2025年起有效（>=1.3T，排20cm让路后）", "volume_gate": ">= 1.3T", "independent_module": "fast_s44_abn12_today.py", "param_namespace": "abn12_v3_combo", "exit_tree": "s4_t1_c3_t2_keepzt_93tp_uncond_yield", "allow_shared_tuning": false},
+    {"id": "s_duli_4b", "name": "独立四板(尾盘14:55)", "display_group": "第2层让路·尾盘四板", "account": "main", "tier": 5, "effective_period": "2026年10月起有效（[1.30T,1.85T]且20日量比<=1.15，排控异动后）", "volume_gate": "[1.30T, 1.85T] & ratio20<=1.15", "independent_module": "duli_4b_tail_scanner.py", "param_namespace": "duli_4b", "exit_tree": "t1_1345_notzt_keepzt_uncond_yield", "allow_shared_tuning": false},
+    {"id": "s_duli_20cm", "name": "独立20cm", "display_group": "2号独立副仓·20cm", "account": "sub_account", "tier": 14, "effective_period": "2026年7月后有效", "volume_gate": ">= 1.7T + L6b ON", "independent_module": "dual_core_temp_radar.py", "param_namespace": "duli_20cm", "exit_tree": "duli_20cm_v3", "allow_shared_tuning": false}
   ],
   "retired_strategies": ["s_pry", "s_fund", "s_20cm_deepopen", "s_abn12_s3only", "wide_band_k1_all20"],
-  "independent_sub_account_strategies": ["s_duli_20cm", "s_abn12", "s_duli_4b"],
-  "watch_sub_account_strategies": ["s_core30_ma5_watch", "s_proto_a_3to4_watch"],
+  "independent_sub_account_strategies": ["s_y5_washout", "s_y4a_gzb", "s_m5b_abn", "s_c1_deepdip", "s_duli_20cm"],
+  "watch_sub_account_strategies": ["s_core30_ma5_watch", "s_proto_a_3to4_watch", "s_y1b_ice2d"],
   "yield_0925_policy": {
     "yielding_ids": ["s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen"],
     "priority_buyers": ["s_5ban", "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong"],
-    "keep_condition": "prev_close_zt_20cm (prev_ret >= 19.5%)"
+    "keep_condition": "prev_close_zt_20cm (prev_ret >= 19.5%)",
+    "uncond_yielding_ids": ["s_abn12", "s_duli_4b"],
+    "uncond_priority_buyers": ["s_5ban", "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong", "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen", "s_abn12"],
+    "uncond_policy": "S6.0 plan_A: unconditional 09:25 yield (no KeepZT) whenever any higher-priority main candidate exists"
   }
 }

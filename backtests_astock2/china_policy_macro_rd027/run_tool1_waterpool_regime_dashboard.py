@@ -18,6 +18,10 @@ import pandas as pd
 
 THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, THIS_DIR)
+_V3_ATOMIC_DIR = os.path.abspath(os.path.join(THIS_DIR, "../../backtests_astock/v3_long_term_strategy"))
+if _V3_ATOMIC_DIR not in sys.path:
+    sys.path.insert(0, _V3_ATOMIC_DIR)
+from _atomic_io import atomic_write_json as _atomic_write_json
 import rd027_common as cm
 from pit_utils import pit_asof_join
 
@@ -478,8 +482,7 @@ def main():
             "pit_completed_month": snap_pit,
             "with_nov_mtd": snap_mtd,
         }
-        with open(LIVE_OUT_JSON, "w", encoding="utf-8") as f:
-            json.dump(live_doc, f, ensure_ascii=False, indent=2)
+        _atomic_write_json(LIVE_OUT_JSON, live_doc, indent=2)
         print(f"[Tool1-Live] {latest_mkt_dt} PIT Score={snap_pit['total_score']} [{snap_pit['regime_label']}] (A={snap_pit['breakdown']['A_physical_gates_25']['score']}, B={snap_pit['breakdown']['B_waterpool_ledger_20']}, C={snap_pit['breakdown']['C_breadth_erp_25']}, D={snap_pit['breakdown']['D_top_meetings_diff_15']}, E={snap_pit['breakdown']['E_macro_pain_cn_us_15']}) | Saved -> {LIVE_OUT_JSON}")
         return
 
@@ -536,8 +539,7 @@ def main():
         "bucket_forward_returns": bt_out["bucket_forward_returns"],
         "landmark_scores": lm_rows,
     }
-    with open(OUT_JSON, "w", encoding="utf-8") as f:
-        json.dump(audit, f, ensure_ascii=False, indent=2)
+    _atomic_write_json(OUT_JSON, audit, indent=2)
 
     print("=== TOOL 1: WATERPOOL REGIME DASHBOARD V1.0 ===")
     print(f"{latest_mkt_dt} Strict PIT (2026-10 WP): Score={snap_pit['total_score']} [{snap_pit['regime_label']}] | "

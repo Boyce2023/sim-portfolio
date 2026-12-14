@@ -26,6 +26,12 @@ os.environ["NO_PROXY"] = "*"
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import sys
+from pathlib import Path as _Path
+_V3_ATOMIC_DIR = str(_Path(__file__).resolve().parents[2] / "backtests_astock/v3_long_term_strategy")
+if _V3_ATOMIC_DIR not in sys.path:
+    sys.path.insert(0, _V3_ATOMIC_DIR)
+from _atomic_io import atomic_write_json as _atomic_write_json, atomic_write_parquet as _atomic_write_parquet
 from datetime import datetime, timedelta
 import json
 import sqlite3
@@ -1013,8 +1019,8 @@ def build_extended_market_panel(target_end_date: str, refresh_panel: bool = Fals
         except Exception:
             pass
 
-    mp_ext.to_parquet(V2_MP_PQ, index=False)
-    mp_ext.to_parquet(V2_MP_LATEST_PQ, index=False)
+    _atomic_write_parquet(mp_ext, V2_MP_PQ, index=False)
+    _atomic_write_parquet(mp_ext, V2_MP_LATEST_PQ, index=False)
     print(f"[Panel] Saved {V2_MP_PQ} & {V2_MP_LATEST_PQ}: {len(mp_ext)} days [{mp_ext['date'].min()} -> {mp_ext['date'].max()}], {len(mp_ext.columns)} cols")
     return mp_ext, lagged_dates
 
@@ -1173,8 +1179,8 @@ def build_v2_events(mp_ext: pd.DataFrame, extra_json_path: str = None, lagged_da
         for tidx in ev_tidx
     ]
 
-    df_all.to_parquet(V2_EV_PQ, index=False)
-    df_all.to_parquet(V2_EV_LATEST_PQ, index=False)
+    _atomic_write_parquet(df_all, V2_EV_PQ, index=False)
+    _atomic_write_parquet(df_all, V2_EV_LATEST_PQ, index=False)
 
     now_cst_str = datetime.now(TZ_CST).strftime("%Y-%m-%d")
     audit = {
@@ -1196,8 +1202,7 @@ def build_v2_events(mp_ext: pd.DataFrame, extra_json_path: str = None, lagged_da
             for r in new_rows
         ],
     }
-    with open(AUDIT_JSON, "w", encoding="utf-8") as f:
-        json.dump(audit, f, ensure_ascii=False, indent=2)
+    _atomic_write_json(AUDIT_JSON, audit, indent=2)
     print(f"[Events] Saved {V2_EV_PQ} & {V2_EV_LATEST_PQ}: {len(df_all)} events (live_v2={audit['events_live_v2']}, auto={audit['events_auto_watch']}, lead0_rem={audit['non_hard_lead0_remaining']})")
     return df_all
 

@@ -42,10 +42,12 @@ import sys
 import re
 import json
 import time
+import uuid
 import bisect
 import sqlite3
 import datetime
 import argparse
+import threading
 import subprocess
 import urllib.request
 from collections import defaultdict, Counter
@@ -59,6 +61,9 @@ _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 if _THIS_DIR not in sys.path:
     sys.path.insert(0, _THIS_DIR)
 import s44_rules_engine as _s44_eng
+from cn_trading_calendar import is_cn_trading_day, next_cn_trading_day
+
+_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 os.environ["NO_PROXY"] = "*"
 os.environ["no_proxy"] = "*"
@@ -178,7 +183,8 @@ SYNC_NOTICES_SCRIPT = f"{SIM_DIR}/scripts/sync_notices_db.py"
 def _fetch_tencent_batch(q_list: list) -> dict:
     url = "http://qt.gtimg.cn/q=" + ",".join(q_list)
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"})
-    txt = urllib.request.urlopen(req, timeout=8).read().decode("gbk", errors="ignore")
+    with _NO_PROXY_OPENER.open(req, timeout=8) as resp:
+        txt = resp.read().decode("gbk", errors="ignore")
     out = {}
     for ln in txt.strip().splitlines():
         if '="' not in ln:
@@ -304,7 +310,7 @@ def _recompute_adjf_technicals(df: pd.DataFrame) -> pd.DataFrame:
 def _patch_today_daily_if_needed(df: pd.DataFrame) -> tuple[pd.DataFrame, bool]:
     """若 15:05 后 parquet 未含今日收盘日线，并发拉取腾讯实时收盘快照无缝补齐"""
     now = datetime.datetime.now()
-    if now.weekday() >= 5:
+    if not is_cn_trading_day(now.date()):
         return df, False
     if now.hour < 15 or (now.hour == 15 and now.minute < 5):
         return df, False
@@ -382,7 +388,8 @@ def _fetch_ths_limit_up_pool(latest_dt: str) -> list:
     )
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"})
     try:
-        raw = urllib.request.urlopen(req, timeout=10).read().decode("utf-8")
+        with _NO_PROXY_OPENER.open(req, timeout=10) as resp:
+            raw = resp.read().decode("utf-8")
         d = json.loads(raw)
         return d.get("data", {}).get("info", []) or []
     except Exception as e:
@@ -448,42 +455,45 @@ def build_8y_purified_theme_metadata_complete(df: pd.DataFrame, latest_dt: str, 
     kpl_days_map = {}
 
     if os.path.exists(KPL_MERGED_PATH):
-        for ln in open(KPL_MERGED_PATH, encoding="utf-8"):
-            if ln.strip():
-                try:
-                    d = json.loads(ln)
-                    dt = d.get("date", "")
-                    if dt:
-                        kpl_days_map[dt] = d
-                except Exception as e:
-                    sys.stderr.write(f"[WARN] KPL_MERGED_PATH 行解析异常: {e}\n")
+        with open(KPL_MERGED_PATH, encoding="utf-8") as f:
+            for ln in f:
+                if ln.strip():
+                    try:
+                        d = json.loads(ln)
+                        dt = d.get("date", "")
+                        if dt:
+                            kpl_days_map[dt] = d
+                    except Exception as e:
+                        sys.stderr.write(f"[WARN] KPL_MERGED_PATH 行解析异常: {e}\n")
     else:
         sys.stderr.write(f"[WARN] KPL_MERGED_PATH 不存在: {KPL_MERGED_PATH}\n")
 
     if os.path.exists(KPL_5Y_PATH):
-        for ln in open(KPL_5Y_PATH, encoding="utf-8"):
-            if ln.strip():
-                try:
-                    d = json.loads(ln)
-                    dt = d.get("date", "")
-                    if dt >= "2021-01-01":
-                        kpl_days_map[dt] = d
-                except Exception as e:
-                    sys.stderr.write(f"[WARN] KPL_5Y_PATH 行解析异常: {e}\n")
+        with open(KPL_5Y_PATH, encoding="utf-8") as f:
+            for ln in f:
+                if ln.strip():
+                    try:
+                        d = json.loads(ln)
+                        dt = d.get("date", "")
+                        if dt >= "2021-01-01":
+                            kpl_days_map[dt] = d
+                    except Exception as e:
+                        sys.stderr.write(f"[WARN] KPL_5Y_PATH 行解析异常: {e}\n")
     else:
         sys.stderr.write(f"[WARN] KPL_5Y_PATH 不存在: {KPL_5Y_PATH}\n")
 
     if os.path.exists(KPL_V2_PATH):
-        for ln in open(KPL_V2_PATH, encoding="utf-8"):
-            if ln.strip():
-                try:
-                    d = json.loads(ln)
-                    dt = d.get("date", "")
-                    if dt:
-                        if dt not in kpl_days_map or len(d.get("plates", [])) >= len(kpl_days_map[dt].get("plates", [])):
-                            kpl_days_map[dt] = d
-                except Exception as e:
-                    sys.stderr.write(f"[WARN] KPL_V2_PATH 行解析异常: {e}\n")
+        with open(KPL_V2_PATH, encoding="utf-8") as f:
+            for ln in f:
+                if ln.strip():
+                    try:
+                        d = json.loads(ln)
+                        dt = d.get("date", "")
+                        if dt:
+                            if dt not in kpl_days_map or len(d.get("plates", [])) >= len(kpl_days_map[dt].get("plates", [])):
+                                kpl_days_map[dt] = d
+                    except Exception as e:
+                        sys.stderr.write(f"[WARN] KPL_V2_PATH 行解析异常: {e}\n")
 
     # [工程硬锁] 若今日开盘啦官方题材尚未落地，直接阻断正式缓存写入，彻底废除非标同花顺拼凑覆盖！
     used_ths_plate_fallback = False
@@ -743,8 +753,8 @@ def _build_fb20_cln_pool(latest_dt: str, next_dt: str, patched_today: bool, ths_
             for f in as_completed([ex20.submit(_fetch_tencent_batch, b) for b in batches20]):
                 try:
                     lv20.update(f.result())
-                except Exception:
-                    pass
+                except Exception as _ef20:
+                    sys.stderr.write(f"[WARN] 1to2 fb20 tencent batch failed: {_ef20}\n")
         p_rows = []
         for r_20 in last_20.itertuples(index=False):
             q_v = lv20.get(r_20.c6)
@@ -773,8 +783,8 @@ def _build_fb20_cln_pool(latest_dt: str, next_dt: str, patched_today: bool, ths_
         if patched_today:
             for ck in hist_age:
                 hist_age[ck] += 1
-    except Exception:
-        pass
+    except Exception as _epa:
+        sys.stderr.write(f"[WARN] 1to2 fb20 live close patch failed: {_epa}\n")
 
     g20 = df20.groupby("c6", sort=False)
     sc20 = df20["adj_close"] / df20["close"]
@@ -879,7 +889,11 @@ def _build_fb20_cln_pool(latest_dt: str, next_dt: str, patched_today: bool, ths_
             reg_m[c6_z].append(f"{d_z} 08:00:00")
 
     st_p = f"{SIM_DIR}/data/st_universe.json"
-    st_set20 = {str(x)[:6].zfill(6) for x in json.load(open(st_p, encoding="utf-8")).get("codes", [])} if os.path.exists(st_p) else set()
+    if os.path.exists(st_p):
+        with open(st_p, encoding="utf-8") as f:
+            st_set20 = {str(x)[:6].zfill(6) for x in json.load(f).get("codes", [])}
+    else:
+        st_set20 = set()
     st_tl = {k: ([x[0] for x in sorted(v)], [x[1] for x in sorted(v)]) for k, v in st_ev.items()}
     for m in (tox_m, reg_m):
         for k in list(m.keys()):
@@ -977,11 +991,7 @@ def build_cache(verbose: bool = True) -> dict:
     if latest_idx < len(all_dts) - 1:
         next_dt = all_dts[latest_idx + 1]
     else:
-        # 顺延下一个自然交易日（周一至周五）
-        cur_d = d1_date_obj + datetime.timedelta(days=1)
-        while cur_d.weekday() >= 5:
-            cur_d += datetime.timedelta(days=1)
-        next_dt = cur_d.isoformat()
+        next_dt = next_cn_trading_day(d1_date_obj)
 
     gap_days = (datetime.date.fromisoformat(next_dt) - d1_date_obj).days
     is_monday = gap_days >= 3
@@ -990,7 +1000,8 @@ def build_cache(verbose: bool = True) -> dict:
     ths_stocks_mem = []
     if os.path.exists(ths_daily_p):
         try:
-            ths_stocks_mem = json.load(open(ths_daily_p, encoding="utf-8")).get("stocks", []) or []
+            with open(ths_daily_p, encoding="utf-8") as f:
+                ths_stocks_mem = json.load(f).get("stocks", []) or []
         except Exception as e:
             sys.stderr.write(f"[WARN] 同花顺涨停文件 ({ths_daily_p}) 解析异常: {e}\n")
     elif not os.path.exists(ths_daily_p):
@@ -1004,10 +1015,11 @@ def build_cache(verbose: bool = True) -> dict:
     c6_tuple = tuple(fb_df["c6"].unique().tolist())
 
     print(f">>> [3/4] 只读挂载公告库、微观盘口与 PIT 机构调研 (首板候选 {len(fb_df)} 只)...")
-    # 1. 公告库只读检索 ([d1 - 4天, 当前时刻])
+    # 1. 公告库只读检索 (短期催化/风险提示 [d1 - 4天, next_dt 09:25], 毒丸 TOX_20_PAT 扩展至 90 天防漏 5-90d 立案/减持毒丸)
     notice_start = (d1_date_obj - datetime.timedelta(days=4)).isoformat()
+    tox_90_start = (d1_date_obj - datetime.timedelta(days=90)).isoformat()
     notice_end = f"{next_dt} 09:25:00"
-    stock_notices = defaultdict(lambda: {"notice_hard": False, "notice_bad": False, "notice_ma": False, "notice_earn": False, "notice_neg": False, "titles": []})
+    stock_notices = defaultdict(lambda: {"notice_hard": False, "notice_bad": False, "notice_ma": False, "notice_earn": False, "notice_neg": False, "notice_tox90": False, "titles": []})
 
     # notices.db 检索 (兼容主路径与备选路径)
     found_notices_db = False
@@ -1019,18 +1031,25 @@ def build_cache(verbose: bool = True) -> dict:
                     conn = sqlite3.connect(f"file:{p_notices}?mode=ro", uri=True)
                     placeholders = ",".join(["?"] * len(c6_tuple))
                     q = f"SELECT code, ndate, title FROM notice WHERE ndate >= ? AND ndate < ? AND code IN ({placeholders})"
-                    for code, ndate, title in conn.execute(q, (notice_start, next_dt, *c6_tuple)).fetchall():
+                    for code, ndate, title in conn.execute(q, (tox_90_start, next_dt, *c6_tuple)).fetchall():
                         c6 = str(code).strip()[:6]
+                        nd_s = str(ndate or "")[:10]
                         ts = str(title or "").strip()
                         info = stock_notices[c6]
-                        is_neg = bool(NEG_NOTICE_PAT.search(ts))
-                        is_bad = bool(BAD_NOTICE_PAT.search(ts) or re.search(r"(澄清|辟谣|传闻澄清|澄清说明|不涉及|不存在相关)", ts))
-                        if is_neg: info["notice_neg"] = True
-                        if is_bad: info["notice_bad"] = True
-                        if HARD_NOTICE_PAT.search(ts) and not is_neg and not is_bad: info["notice_hard"] = True
-                        if MA_NOTICE_PAT.search(ts) and not is_neg and not is_bad: info["notice_ma"] = True
-                        if EARN_NOTICE_PAT.search(ts): info["notice_earn"] = True
-                        if len(info["titles"]) < 3: info["titles"].append(f"[{ndate}] {ts[:45]}")
+                        if TOX_20_PAT.search(ts):
+                            info["notice_tox90"] = True
+                            info["notice_bad"] = True
+                            if len(info["titles"]) < 3:
+                                info["titles"].append(f"[TOX90:{nd_s}] {ts[:40]}")
+                        if nd_s >= notice_start:
+                            is_neg = bool(NEG_NOTICE_PAT.search(ts))
+                            is_bad = bool(BAD_NOTICE_PAT.search(ts) or re.search(r"(澄清|辟谣|传闻澄清|澄清说明|不涉及|不存在相关)", ts))
+                            if is_neg: info["notice_neg"] = True
+                            if is_bad: info["notice_bad"] = True
+                            if HARD_NOTICE_PAT.search(ts) and not is_neg and not is_bad: info["notice_hard"] = True
+                            if MA_NOTICE_PAT.search(ts) and not is_neg and not is_bad: info["notice_ma"] = True
+                            if EARN_NOTICE_PAT.search(ts): info["notice_earn"] = True
+                            if len(info["titles"]) < 3: info["titles"].append(f"[{nd_s}] {ts[:45]}")
                     conn.close()
                 except Exception as e:
                     sys.stderr.write(f"[WARN] notices.db ({p_notices}) 查询异常: {e}\n")
@@ -1046,19 +1065,27 @@ def build_cache(verbose: bool = True) -> dict:
                 placeholders = ",".join(["?"] * len(c6_tuple))
                 cutoff_pit = f"{next_dt} 09:25:00"
                 q_pit = f"SELECT sec_code, pub_datetime_cst, title FROM notices WHERE pub_datetime_cst >= ? AND pub_datetime_cst < ? AND sec_code IN ({placeholders})"
-                for code, pub_dt, title in conn_pit.execute(q_pit, (notice_start, cutoff_pit, *c6_tuple)).fetchall():
+                for code, pub_dt, title in conn_pit.execute(q_pit, (tox_90_start, cutoff_pit, *c6_tuple)).fetchall():
                     c6 = str(code).strip()[:6]
+                    pub_s = str(pub_dt or "")[:10]
                     ts = str(title or "").strip()
                     info = stock_notices[c6]
-                    is_neg = bool(NEG_NOTICE_PAT.search(ts))
-                    is_bad = bool(BAD_NOTICE_PAT.search(ts) or re.search(r"(澄清|辟谣|传闻澄清|澄清说明|不涉及|不存在相关)", ts))
-                    if is_neg: info["notice_neg"] = True
-                    if is_bad: info["notice_bad"] = True
-                    if HARD_NOTICE_PAT.search(ts) and not is_neg and not is_bad: info["notice_hard"] = True
-                    if MA_NOTICE_PAT.search(ts) and not is_neg and not is_bad: info["notice_ma"] = True
-                    if EARN_NOTICE_PAT.search(ts): info["notice_earn"] = True
-                    entry = f"[{str(pub_dt)[:10]}] {ts[:45]}"
-                    if len(info["titles"]) < 3 and entry not in info["titles"]: info["titles"].append(entry)
+                    if TOX_20_PAT.search(ts):
+                        info["notice_tox90"] = True
+                        info["notice_bad"] = True
+                        entry_tox = f"[TOX90:{pub_s}] {ts[:40]}"
+                        if len(info["titles"]) < 3 and entry_tox not in info["titles"]:
+                            info["titles"].append(entry_tox)
+                    if pub_s >= notice_start:
+                        is_neg = bool(NEG_NOTICE_PAT.search(ts))
+                        is_bad = bool(BAD_NOTICE_PAT.search(ts) or re.search(r"(澄清|辟谣|传闻澄清|澄清说明|不涉及|不存在相关)", ts))
+                        if is_neg: info["notice_neg"] = True
+                        if is_bad: info["notice_bad"] = True
+                        if HARD_NOTICE_PAT.search(ts) and not is_neg and not is_bad: info["notice_hard"] = True
+                        if MA_NOTICE_PAT.search(ts) and not is_neg and not is_bad: info["notice_ma"] = True
+                        if EARN_NOTICE_PAT.search(ts): info["notice_earn"] = True
+                        entry = f"[{pub_s}] {ts[:45]}"
+                        if len(info["titles"]) < 3 and entry not in info["titles"]: info["titles"].append(entry)
                 conn_pit.close()
             except Exception as e:
                 sys.stderr.write(f"[WARN] cninfo_notices_5y_pit.db ({PIT_NOTICES_DB_PATH}) 查询异常: {e}\n")
@@ -1211,7 +1238,8 @@ def build_cache(verbose: bool = True) -> dict:
 
     if os.path.exists(COMMUNITY_PATH) and c6_tuple:
         try:
-            comm_list = json.load(open(COMMUNITY_PATH, encoding="utf-8"))
+            with open(COMMUNITY_PATH, encoding="utf-8") as f:
+                comm_list = json.load(f)
             for item in comm_list:
                 if item.get("src") != "雪球":
                     continue
@@ -1259,7 +1287,8 @@ def build_cache(verbose: bool = True) -> dict:
                 f"filter=(TRADE_DATE%3D%27{latest_dt}%27)&pageNumber=1&pageSize=500&source=WEB&client=WEB"
             )
             req_l = urllib.request.Request(lhb_url, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"})
-            js_l = json.loads(urllib.request.urlopen(req_l, timeout=4).read().decode("utf-8", "ignore"))
+            with _NO_PROXY_OPENER.open(req_l, timeout=4) as resp_l:
+                js_l = json.loads(resp_l.read().decode("utf-8", "ignore"))
             rows_l = (js_l.get("result") or {}).get("data") or []
             seats_by_c6 = defaultdict(set)
             for it_l in rows_l:
@@ -1297,12 +1326,14 @@ def build_cache(verbose: bool = True) -> dict:
     if c6_tuple:
         try:
             abn_pit_12 = _s44_eng.compute_abn_spaces_batch(list(c6_tuple), _sfc_use_12)
-        except Exception:
+        except Exception as _eab12:
+            sys.stderr.write(f"[WARN] 1to2 compute_abn_spaces_batch failed: {_eab12}; falling back per-code\n")
             for _cc12 in c6_tuple:
                 try:
                     abn_pit_12[_cc12] = _s44_eng.compute_abn_spaces_with_reset(_cc12, _sfc_use_12)
-                except Exception:
-                    pass
+                except Exception as _eao12:
+                    sys.stderr.write(f"[ERR] 1to2 A3/A4 fail-closed for {_cc12}: {_eao12}\n")
+                    abn_pit_12[_cc12] = {"space_10d100": 0.0, "space_30d200": 0.0, "a3_a4_error": str(_eao12)}
 
     # 候选股遍历打分
     print(f">>> [4/4] 逐股严格按 V20 对齐计算先验题材分(含纯外行扣20分)、筹码底分、雪球/龙虎榜/封成比与三层净化门...")
@@ -1438,11 +1469,11 @@ def build_cache(verbose: bool = True) -> dict:
 
         zdjk_active_12 = bool(c6 in zdjk_pit_12)
         reg_letter_10d_12 = int((reg_pit_12.get(c6) or {}).get("reg_letter_10d", 0) or 0)
-        abn_r12 = abn_pit_12.get(c6, {})
-        sp10_12 = float(abn_r12.get("space_10d100", 100.0)) if abn_r12 else 100.0
-        sp30_12 = float(abn_r12.get("space_30d200", 200.0)) if abn_r12 else 200.0
-        px93_12 = abn_r12.get("px_93_limit") if abn_r12 else None
-        veto_a1_a4_12 = bool(zdjk_active_12 or (reg_letter_10d_12 > 0) or (sp10_12 <= 0.0) or (sp30_12 <= 18.0))
+        abn_r12 = abn_pit_12.get(c6)
+        sp10_12 = float(abn_r12.get("space_10d100", 0.0)) if abn_r12 is not None else 0.0
+        sp30_12 = float(abn_r12.get("space_30d200", 0.0)) if abn_r12 is not None else 0.0
+        px93_12 = abn_r12.get("px_93_limit") if abn_r12 is not None else None
+        veto_a1_a4_12 = bool(zdjk_active_12 or (reg_letter_10d_12 > 0) or (sp10_12 <= 0.0) or (sp30_12 <= 18.0) or (abn_r12 is None) or bool(abn_r12.get("a3_a4_error")))
 
         gate_ok = bool(
             (not is_st)
@@ -1592,9 +1623,9 @@ def build_cache(verbose: bool = True) -> dict:
     for d, grp in fb_hist.groupby("d2_dt"):
         mkt_open_avg = grp[grp["is_buyable_open"]]["d2_o_pct"].mean()
         p_ma5 = promo_ma5_map.get(d, 0.20)
-        is_nuclear = mkt_open_avg < 0.0
-        is_freeze = p_ma5 < 0.13
-        buyable = grp[grp["is_buyable_open"] & (~is_nuclear) & (~is_freeze)]
+        is_nuclear = bool(mkt_open_avg < 0.0)
+        is_freeze = bool(p_ma5 < 0.13)
+        buyable = grp[grp["is_buyable_open"]] if ((not is_nuclear) and (not is_freeze)) else grp.iloc[0:0]
         ho = buyable[buyable["d2_o_pct"] >= 0.055]
         n_ho = len(ho)
         rate_ho_zt = (ho["d2_is_zt"].sum() / n_ho) if n_ho > 0 else np.nan
@@ -1655,9 +1686,11 @@ def build_cache(verbose: bool = True) -> dict:
     }
 
     os.makedirs(os.path.dirname(CACHE_PATH), exist_ok=True)
-    tmp_p = CACHE_PATH + ".tmp"
+    tmp_p = f"{CACHE_PATH}.tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}"
     with open(tmp_p, "w", encoding="utf-8") as f:
         json.dump(cache_obj, f, ensure_ascii=False, indent=2)
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(tmp_p, CACHE_PATH)
 
     if verbose:
@@ -1726,22 +1759,24 @@ def _attach_a1_a4_1to2_if_missing(cands: list[dict], d1_dt: str, next_dt: str) -
         am = {}
         try:
             am = _s44_eng.compute_abn_spaces_batch([c["c6"] for c in cands if c.get("c6")], sfc_u)
-        except Exception:
+        except Exception as _eb:
+            sys.stderr.write(f"[WARN] 1to2 compute_abn_spaces_batch failed: {_eb}; falling back per-code\n")
             for c in cands:
                 c6_k = str(c.get("c6") or "").zfill(6)
                 if c6_k:
                     try:
                         am[c6_k] = _s44_eng.compute_abn_spaces_with_reset(c6_k, sfc_u)
-                    except Exception:
-                        pass
+                    except Exception as _eo:
+                        sys.stderr.write(f"[ERR] 1to2 A3/A4 fail-closed for {c6_k}: {_eo}\n")
+                        am[c6_k] = {"space_10d100": 0.0, "space_30d200": 0.0, "a3_a4_error": str(_eo)}
         for c in cands:
             c6_k = str(c.get("c6") or "").zfill(6)
             za = bool(c6_k in zm)
             rl = int((rm.get(c6_k) or {}).get("reg_letter_10d", 0) or 0)
-            ar = am.get(c6_k, {})
-            sp10 = float(ar.get("space_10d100", 100.0)) if ar else 100.0
-            sp30 = float(ar.get("space_30d200", 200.0)) if ar else 200.0
-            va = bool(za or (rl > 0) or (sp10 <= 0.0) or (sp30 <= 18.0))
+            ar = am.get(c6_k)
+            sp10 = float(ar.get("space_10d100", 0.0)) if ar is not None else 0.0
+            sp30 = float(ar.get("space_30d200", 0.0)) if ar is not None else 0.0
+            va = bool(za or (rl > 0) or (sp10 <= 0.0) or (sp30 <= 18.0) or (ar is None) or bool(ar.get("a3_a4_error")))
             c.setdefault("zdjk_active", za)
             c.setdefault("reg_letter_10d", rl)
             c.setdefault("space_10d100", round(sp10, 2))
@@ -1760,7 +1795,8 @@ def print_premarket(cache_obj: dict = None):
         if not os.path.exists(CACHE_PATH):
             print("未找到盘后预缓存，请先运行 --build-cache")
             return
-        cache_obj = json.load(open(CACHE_PATH, encoding="utf-8"))
+        with open(CACHE_PATH, encoding="utf-8") as f:
+            cache_obj = json.load(f)
     stale_warn = _check_cache_freshness_1to2(cache_obj)
 
     d1_date = cache_obj.get("d1_date", "")
@@ -2040,52 +2076,8 @@ def _resolve_monday_and_gap(cache_obj: dict) -> tuple[bool, int]:
             if gap_days is None:
                 gap_days = 3 if nxt_d.weekday() == 0 else 1
             return (nxt_d.weekday() == 0) or (gap_days >= 3), gap_days
-        except Exception:
-            pass
-
-    if gap_days is not None:
-        return (gap_days >= 3), gap_days
-
-    today_d = datetime.date.today()
-    try:
-        d1_d = datetime.date.fromisoformat(d1_dt_str) if d1_dt_str else today_d
-        fb_gap = (today_d - d1_d).days if today_d > d1_d else 1
-    except Exception:
-        fb_gap = 1
-    return (fb_gap >= 3), fb_gap
-    """优先使用缓存自带的 next_dt / is_monday / gap_days；仅当缓存缺失时才回退系统日期，防周末看旧缓存误判周一。"""
-    d1_dt_str = str(cache_obj.get("d1_date") or "")[:10]
-    next_dt_str = str(cache_obj.get("next_dt") or "")[:10]
-    raw_gap = cache_obj.get("gap_days")
-    raw_mon = cache_obj.get("is_monday")
-
-    gap_days: int | None = None
-    if raw_gap is not None:
-        try:
-            gap_days = int(raw_gap)
-        except Exception:
-            gap_days = None
-
-    if gap_days is None and next_dt_str and d1_dt_str:
-        try:
-            gap_days = max(1, (datetime.date.fromisoformat(next_dt_str) - datetime.date.fromisoformat(d1_dt_str)).days)
-        except Exception:
-            gap_days = None
-
-    if raw_mon is not None:
-        is_mon = bool(raw_mon)
-        if gap_days is None:
-            gap_days = 3 if is_mon else 1
-        return is_mon, gap_days
-
-    if next_dt_str:
-        try:
-            nxt_d = datetime.date.fromisoformat(next_dt_str)
-            if gap_days is None:
-                gap_days = 3 if nxt_d.weekday() == 0 else 1
-            return (nxt_d.weekday() == 0) or (gap_days >= 3), gap_days
-        except Exception:
-            pass
+        except Exception as _eg1:
+            sys.stderr.write(f"[WARN] 1to2 monday gap calc failed ({d1_dt_str}->{next_dt_str}): {_eg1}\n")
 
     if gap_days is not None:
         return (gap_days >= 3), gap_days
@@ -2104,7 +2096,8 @@ def check_live(mock_open: str = ""):
     if not os.path.exists(CACHE_PATH):
         print("未找到盘后预缓存，请先运行 --build-cache")
         return
-    cache_obj = json.load(open(CACHE_PATH, encoding="utf-8"))
+    with open(CACHE_PATH, encoding="utf-8") as f:
+        cache_obj = json.load(f)
     stale_warn = _check_cache_freshness_1to2(cache_obj)
     if stale_warn:
         print(f"🚨 {stale_warn}")
@@ -2147,7 +2140,8 @@ def check_live(mock_open: str = ""):
     try:
         for i_b in range(0, len(q_codes), 80):
             batch = q_codes[i_b:i_b + 80]
-            txt = urllib.request.urlopen("http://qt.gtimg.cn/q=" + ",".join(batch), timeout=5).read().decode("gbk", errors="ignore")
+            with _NO_PROXY_OPENER.open("http://qt.gtimg.cn/q=" + ",".join(batch), timeout=5) as resp_q:
+                txt = resp_q.read().decode("gbk", errors="ignore")
             for ln in txt.strip().splitlines():
                 if '="' not in ln:
                     continue
@@ -2430,13 +2424,17 @@ def check_live(mock_open: str = ""):
         s1c_note = ""
         try:
             import s5_regime_engine as _s5_eng
-            _sig_d1 = str(cache_obj.get("latest_dt") or cache_obj.get("data_as_of_date") or "")
-            _buy_d1 = str(cache_obj.get("buy_date") or datetime.datetime.now().strftime("%Y-%m-%d"))
-            _s1c = _s5_eng.check_s5_1to2_s1c_flag(str(w["c6"]).zfill(6), _buy_d1, _sig_d1)
-            if _s1c.get("s1c_watch_active"):
-                s1c_note = f"\n  ⚠️[S5.0 G2_1to2_S1c] {_s1c.get('action_hint', '')}"
-        except Exception:
-            pass
+            _sig_d1 = str(cache_obj.get("d1_date") or cache_obj.get("latest_dt") or cache_obj.get("data_as_of_date") or "")[:10]
+            _buy_d1 = str(cache_obj.get("next_dt") or cache_obj.get("buy_date") or datetime.datetime.now().strftime("%Y-%m-%d"))[:10]
+            if not _sig_d1:
+                sys.stderr.write("[WARN] fast_1to2 S5.0 G2_1to2_S1c skipped: missing d1_date/latest_dt in cache\n")
+            else:
+                _s1c = _s5_eng.check_s5_1to2_s1c_flag(str(w["c6"]).zfill(6), _buy_d1, _sig_d1)
+                if _s1c.get("s1c_watch_active"):
+                    s1c_note = f"\n  ⚠️[S5.0 G2_1to2_S1c] {_s1c.get('action_hint', '')}"
+        except Exception as _s1c_e:
+            sys.stderr.write(f"[WARN] fast_1to2 S5.0 G2_1to2_S1c check error for {w.get('c6')}: {_s1c_e}\n")
+            s1c_note = f"\n  ⚠️[S5.0 G2_1to2_S1c 校验异常] {_s1c_e}"
         print(f"🎯【今日唯一锁定头名 [5年常驻]】{w['ticker']} {w['name']} ({w['plate']}) | 总分={w['tot']:.1f}{fb_note}{v20_w_tag} | 执行={act_str}{s1c_note}")
     else:
         print("🛡️【今日无过线头名标的，全天空仓休息】")
@@ -2548,7 +2546,17 @@ def evaluate_1to2_v19_df(cache_obj: dict, quotes_map: dict, mock_map: dict = Non
     nuclear_halt = bool((not is_partial_mock) and len(valid_opens) > 0 and prev_zt_auc_avg < 0.0)
 
     if "name_pen" not in df.columns:
-        df["name_pen"] = 0.0
+        csrc_map_v = load_csrc_ind_map(target_dt=str(cache_obj.get("next_dt") or cache_obj.get("buy_date") or ""))
+        name_pens_v = []
+        for _, r_cand_v in df.iterrows():
+            c6_tv = str(r_cand_v["c6"])
+            cs_ind_v = str(csrc_map_v.get(c6_tv, ""))
+            cs_sec_v = cs_ind_v[:3] if cs_ind_v else "UNK"
+            ht_v = bool(re.search(r"(?:机器人|减速器|工业母机|芯片|半导体|光通信|算力|人工智能|AI|软件|信创|华为|消费电子|PCB|通信|数据|数字|智能驾驶|无人驾驶)", str(r_cand_v.get("plate", ""))))
+            hm_v = bool(r_cand_v.get("notice_hard") or r_cand_v.get("is_ma"))
+            is_out_v = bool(ht_v and (cs_sec_v in CSRC_PURE_OUTSIDER) and (not hm_v))
+            name_pens_v.append(-20.0 if is_out_v else 0.0)
+        df["name_pen"] = name_pens_v
     else:
         df["name_pen"] = df["name_pen"].fillna(0.0)
 
@@ -2700,6 +2708,30 @@ def evaluate_1to2_v19_df(cache_obj: dict, quotes_map: dict, mock_map: dict = Non
     df["ok"] = tot_mask
     df["passed_base"] = tot_mask
     df["is_direct_open"] = is_monday & (df["tot"] >= 310.0) & (df["open_lead"] >= 0.025)
+    df["s1c_watch_active"] = False
+    df["s1c_action_hint"] = ""
+    df["s1c_error"] = ""
+    s1c_top_meta = {"s1c_watch_active": False, "action_hint": "", "s1c_error": ""}
+    if tot_mask.any():
+        w_top = df[tot_mask].sort_values("rank_sv", ascending=False).iloc[0]
+        _sig_d1 = str(cache_obj.get("d1_date") or cache_obj.get("latest_dt") or cache_obj.get("data_as_of_date") or "")[:10]
+        _buy_d1 = str(cache_obj.get("next_dt") or cache_obj.get("buy_date") or datetime.datetime.now().strftime("%Y-%m-%d"))[:10]
+        if _sig_d1:
+            try:
+                import s5_regime_engine as _s5_eng
+                _s1c_res = _s5_eng.check_s5_1to2_s1c_flag(str(w_top["c6"]).zfill(6), _buy_d1, _sig_d1)
+                _s1c_act = bool(_s1c_res.get("s1c_watch_active", False))
+                _s1c_hint = str(_s1c_res.get("action_hint") or "")
+                df.loc[w_top.name, "s1c_watch_active"] = _s1c_act
+                df.loc[w_top.name, "s1c_action_hint"] = _s1c_hint
+                s1c_top_meta = {"s1c_watch_active": _s1c_act, "action_hint": _s1c_hint, "s1c_error": ""}
+            except Exception as _s1c_e:
+                sys.stderr.write(f"[WARN] evaluate_1to2_v19_df S1c check error for {w_top.get('c6')}: {_s1c_e}\n")
+                df.loc[w_top.name, "s1c_error"] = str(_s1c_e)
+                s1c_top_meta = {"s1c_watch_active": False, "action_hint": "", "s1c_error": str(_s1c_e)}
+        else:
+            sys.stderr.write("[WARN] evaluate_1to2_v19_df S1c skipped: missing d1_date in cache_obj\n")
+            s1c_top_meta = {"s1c_watch_active": False, "action_hint": "", "s1c_error": "missing_d1_date"}
     df = _annotate_1to2_wide_k1_and_cf(
         df, cache_obj, is_monday, tot_thr, nuclear_halt, promo_freeze, tot_v18_mask, pass_l3, pass_nd, o_ok
     )
@@ -2716,6 +2748,7 @@ def evaluate_1to2_v19_df(cache_obj: dict, quotes_map: dict, mock_map: dict = Non
         "fb20_cln_hits": fb20_hits,
         "wide_k1_cnt": int(len(wide_k1_rows)),
         "wide_k1_c6s": wide_k1_rows["c6"].astype(str).tolist() if not wide_k1_rows.empty else [],
+        **s1c_top_meta,
     }
 
 
@@ -2762,13 +2795,18 @@ def sync_all():
             f"filter=HS,GEM2STAR&order_field=330324&order_type=0&date={ymd}"
         )
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"})
-        resp = json.loads(urllib.request.urlopen(req, timeout=10).read().decode("utf-8"))
+        with _NO_PROXY_OPENER.open(req, timeout=10) as resp_ths:
+            resp = json.loads(resp_ths.read().decode("utf-8"))
         info = resp.get("data", {}).get("info", [])
         if info:
             out_p = f"{SIM_DIR}/data/ths_limit_up_daily/{today_str}.json"
             os.makedirs(os.path.dirname(out_p), exist_ok=True)
-            with open(out_p, "w", encoding="utf-8") as f:
+            tmp_out = f"{out_p}.tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}"
+            with open(tmp_out, "w", encoding="utf-8") as f:
                 json.dump({"date": today_str, "archived_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "total_count": len(info), "stocks": info}, f, ensure_ascii=False, indent=2)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp_out, out_p)
             print(f"  ✅ 归档同花顺涨停池至 ths_limit_up_daily/{today_str}.json (涨停数: {len(info)}只)", flush=True)
     except Exception as e:
         sys.stderr.write(f"[WARN] 同花顺涨停池归档异常: {e}\n")

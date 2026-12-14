@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime
 from decimal import Decimal, ROUND_HALF_UP
 import json
@@ -25,6 +26,7 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 import s44_rules_engine as eng  # noqa: E402
+from cn_trading_calendar import next_cn_trading_day  # noqa: E402
 
 
 def _is_20cm_code(code6: str, mkt: str = "") -> bool:
@@ -56,7 +58,8 @@ def _fetch_tencent_quotes_batch(codes: list[str]) -> dict[str, dict[str, Any]]:
         syms = [f"sh{c}" if c.startswith("6") else f"sz{c}" for c in batch]
         url = "http://qt.gtimg.cn/q=" + ",".join(syms)
         try:
-            raw = opener.open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=3.0).read().decode("gbk", "ignore")
+            with contextlib.closing(opener.open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=3.0)) as resp:
+                raw = resp.read().decode("gbk", "ignore")
         except Exception as exc:
             print(f"[WARN_ABN12_TENCENT] batch fetch failed: {type(exc).__name__}: {exc}", file=sys.stderr)
             continue
@@ -125,10 +128,7 @@ def _resolve_dates(date_arg: str | None, sig_arg: str | None) -> tuple[str, str,
         idx = cal.index(sd)
         if idx + 1 < len(cal):
             return sd, cal[idx + 1], True
-        nxt = datetime.date.fromisoformat(sd) + datetime.timedelta(days=1)
-        while nxt.weekday() >= 5:
-            nxt += datetime.timedelta(days=1)
-        return sd, nxt.isoformat(), False
+        return sd, next_cn_trading_day(sd), False
 
     bd = eng._norm_date(date_arg, "date") if date_arg else datetime.date.today().isoformat()
     prevs = [d for d in cal if d < bd]

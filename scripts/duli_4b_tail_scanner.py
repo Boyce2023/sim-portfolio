@@ -37,9 +37,15 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 import s44_rules_engine as eng  # noqa: E402
+from cn_trading_calendar import is_cn_trading_day, prev_cn_trading_day  # noqa: E402
 
 FEATURE_PARQ = SIM / "data/feature_store/stock_flow_chip_pit.parquet"
 SNAPSHOT_JSON = SIM / "qmt/qmt_bridge/live_account_snapshot.json"
+PORTFOLIO_JSON = SIM / "portfolio_state.json"
+PROD_SIGNAL_PATH = SIM / "qmt/qmt_bridge/daily_order_signal.json"
+TEST_SIGNAL_PATH = SIM / "qmt/qmt_bridge/daily_order_signal_test.json"
+DULI4B_ACTIVE_POS_PATH = SIM / "data/s_duli4b_active_pos.json"
+DULI4B_CB_STATE_PATH = SIM / "data/s_duli4b_cb_state.json"
 PIT_TOP10_JSON = SIM / "backtests_astock/sandbox_lab/grand_factor_matrix_20261112/pit_top10_all_codes.json"
 TOX_NOTICES_PQ = SIM / "data/pit_reg_tox_notices_5y_complete.parquet"
 
@@ -50,6 +56,8 @@ RET_MAX_PCT = 0.0
 REAL_TURN_MIN_PCT = 40.0
 SWEET_AMT_MIN_T = 1.3
 SWEET_AMT_MAX_T = 1.85
+RATIO_20D_MAX = 1.15
+DEFAULT_ACCOUNT_ID = "18890995"
 
 DULI4B_TOX_RE = re.compile(
     r"(?:立案告知书|立案调查|收到立案|减持.*(?:计划|预披露|公告)|(?:计划|预披露).*减持|减持计划|退市风险|违法违规)"
@@ -102,7 +110,7 @@ def _query_duli4b_tox_90d(codes: list[str], sig_date: str) -> dict[str, list[str
             ).fetchall()
             rows.extend((str(sc).zfill(6), str(pdt or ""), str(ttl or "")) for sc, pdt, ttl in q_rows)
         except Exception as exc:
-            print(f"[WARN duli_4b] CNINFO_DB 查询毒丸失败: {type(exc).__name__}: {exc}", file=sys.stderr)
+            raise RuntimeError(f"CNINFO_DB毒丸查询失败:{type(exc).__name__}:{exc}") from exc
         finally:
             con.close()
     if TOX_NOTICES_PQ.exists():
@@ -117,7 +125,7 @@ def _query_duli4b_tox_90d(codes: list[str], sig_date: str) -> dict[str, list[str
                 if lo90 <= pdt <= hi:
                     rows.append((str(r.sec_code).zfill(6), pdt, str(r.title or "")))
         except Exception as exc:
-            print(f"[WARN duli_4b] TOX_NOTICES_PQ 查询毒丸失败: {type(exc).__name__}: {exc}", file=sys.stderr)
+            raise RuntimeError(f"TOX_NOTICES_PQ毒丸查询失败:{type(exc).__name__}:{exc}") from exc
     seen: set[tuple[str, str, str]] = set()
     for c6, pdt, ttl in rows:
         if DULI4B_TOX_RE.search(ttl) and (not DULI4B_TOX_EXC_RE.search(ttl)):
@@ -151,8 +159,9 @@ def load_prev_4b_pool(asof_date: str | None = None) -> tuple[str, pd.DataFrame]:
     return last_dt, pool
 
 
-def check_account_empty() -> tuple[bool, int, float]:
-    """Check whether live QMT account currently holds 0 positions (fail-closed on missing/corrupt/offline)."""
+def check_account_empty(today_str: str | None = None, require_today_snapshot: bool = False) -> tuple[bool, int, float]:
+    """Fail-closed empty-account check across live snapshot (online/date/pos/active orders), portfolio_state a_share, and morning daily_order_signal."""
+    td = (today_str or datetime.date.today().isoformat())[:10]
     if not SNAPSHOT_JSON.exists():
         print(f"[WARN duli_4b] 缺失账户快照 {SNAPSHOT_JSON} (fail-closed)", file=sys.stderr)
         return False, -1, 0.0
@@ -163,16 +172,97 @@ def check_account_empty() -> tuple[bool, int, float]:
         snap, _ = json.JSONDecoder().raw_decode(raw)
         if not isinstance(snap, dict):
             raise ValueError("snapshot json is not dict")
-        if snap.get("broker_online") is False:
-            print("[WARN duli_4b] broker_online is False (fail-closed)", file=sys.stderr)
+        if snap.get("broker_online") is not True:
+            print(f"[WARN duli_4b] broker_online={snap.get('broker_online')!r} 非True (fail-closed)", file=sys.stderr)
             return False, -1, 0.0
-        pos = [p for p in (snap.get("positions") or []) if int(p.get("volume", 0) or 0) > 0]
+        snap_acct = str(snap.get("account_id") or "").strip()
+        if snap_acct and snap_acct != DEFAULT_ACCOUNT_ID:
+            print(f"[WARN duli_4b] snapshot account_id={snap_acct} != {DEFAULT_ACCOUNT_ID} (fail-closed)", file=sys.stderr)
+            return False, -1, 0.0
+        snap_upd = str(snap.get("updated_at") or "").strip()
+        snap_dt = str(snap.get("date") or snap_upd or "").strip()[:10]
+        snap_hhmm = snap_upd[11:16] if len(snap_upd) >= 16 else ""
+        if require_today_snapshot:
+            if snap_dt != td:
+                print(f"[WARN duli_4b] 账户快照过期 date={snap_dt!r} != 今日{td} (fail-closed)", file=sys.stderr)
+                return False, -1, 0.0
+            if (not snap_hhmm) or snap_hhmm < "14:50":
+                print(f"[WARN duli_4b] 账户快照非尾盘刷新 updated_at={snap_upd!r} (<14:50, fail-closed)", file=sys.stderr)
+                return False, -1, 0.0
+        pos = [
+            p for p in (snap.get("positions") or [])
+            if isinstance(p, dict) and (int(p.get("volume", 0) or 0) > 0 or int(p.get("can_use", 0) or 0) > 0)
+        ]
+        active_ords = [
+            o for o in (snap.get("orders") or [])
+            if isinstance(o, dict) and int(o.get("status", -1) if o.get("status") is not None else -1) in (48, 49, 50, 51, 52, 55, 255)
+        ]
+        if active_ords:
+            print(f"[WARN duli_4b] 快照含 {len(active_ords)} 笔在途委托 (fail-closed)", file=sys.stderr)
+            return False, max(1, len(pos)), 0.0
+        if require_today_snapshot:
+            def _is_buy_rec(rec: dict) -> bool:
+                op = rec.get("op_type", rec.get("offset_flag", rec.get("side")))
+                rmk = str(rec.get("remark") or rec.get("tag") or "")
+                return (op in (23, 48, "BUY", "buy")) or ("V23_SEMI_AUTO_B" in rmk)
+            bought_ords = [
+                o for o in (snap.get("orders") or [])
+                if isinstance(o, dict) and _is_buy_rec(o) and (
+                    int(o.get("traded_vol", o.get("traded_volume", 0)) or 0) > 0
+                    or int(o.get("status", -1) if o.get("status") is not None else -1) in (48, 49, 50, 51, 52, 53, 55, 56, 255)
+                )
+            ]
+            bought_deals = [
+                d for d in (snap.get("deals") or [])
+                if isinstance(d, dict) and _is_buy_rec(d) and int(d.get("volume", d.get("traded_vol", 1)) or 0) > 0
+            ]
+            if bought_ords or bought_deals:
+                print(f"[WARN duli_4b] 当日已有早盘买入成交/在途单(ords={len(bought_ords)}, deals={len(bought_deals)}, fail-closed)", file=sys.stderr)
+                return False, max(1, len(pos)), 0.0
         acct = snap.get("account") if isinstance(snap.get("account"), dict) else {}
         avail_raw = acct.get("available")
         if avail_raw is None:
             avail_raw = snap.get("available_cash", snap.get("available", 0.0))
         avail = float(avail_raw or 0.0)
-        return len(pos) == 0, len(pos), avail
+        n_pos = len(pos)
+        if PORTFOLIO_JSON.exists():
+            try:
+                pf_raw = json.loads(PORTFOLIO_JSON.read_text(encoding="utf-8", errors="ignore"))
+                if isinstance(pf_raw, dict):
+                    a_pos = ((pf_raw.get("accounts") or {}).get("a_share") or {}).get("positions")
+                    if a_pos is None:
+                        a_pos = pf_raw.get("positions")
+                else:
+                    a_pos = []
+                if isinstance(a_pos, dict):
+                    pf_open = [v for v in a_pos.values() if isinstance(v, dict) and int(v.get("shares", v.get("volume", 1)) or 0) > 0]
+                elif isinstance(a_pos, list):
+                    pf_open = [v for v in a_pos if isinstance(v, dict) and int(v.get("shares", v.get("volume", 1)) or 0) > 0]
+                else:
+                    pf_open = []
+                n_pos = max(n_pos, len(pf_open))
+            except Exception as pf_exc:
+                print(f"[WARN duli_4b] portfolio_state.json 解析失败(fail-closed): {type(pf_exc).__name__}", file=sys.stderr)
+                return False, -1, 0.0
+        if require_today_snapshot and PROD_SIGNAL_PATH.exists():
+            try:
+                sig_raw = json.loads(PROD_SIGNAL_PATH.read_text(encoding="utf-8", errors="ignore"))
+                if isinstance(sig_raw, dict) and str(sig_raw.get("trade_date") or "")[:10] == td:
+                    b_cfg = sig_raw.get("buy") if isinstance(sig_raw.get("buy"), dict) else {}
+                    b_mode = str(b_cfg.get("BUY_MODE") or "NONE")
+                    if b_mode not in ("NONE", "TAIL_DIRECT"):
+                        b_strat = str(b_cfg.get("BUY_STRATEGY") or "")
+                        b_can = int(b_cfg.get("BUY_CANCEL_HHMM") or 0)
+                        if b_can <= 0:
+                            b_can = 1455 if (b_mode == "BASKET" or b_strat == "s_fangong") else (1130 if b_strat in ("s_1to2", "s_high") else 1030)
+                        can_hhmm_str = f"{b_can // 100:02d}:{b_can % 100:02d}"
+                        if snap_hhmm < can_hhmm_str:
+                            print(f"[WARN duli_4b] 早盘买单窗尚未结束 BUY_MODE={b_mode} cancel={can_hhmm_str} > snap={snap_hhmm} (fail-closed)", file=sys.stderr)
+                            return False, max(1, n_pos), avail
+            except Exception as sig_exc:
+                print(f"[WARN duli_4b] daily_order_signal.json 读取异常(fail-closed): {type(sig_exc).__name__}", file=sys.stderr)
+                return False, -1, 0.0
+        return n_pos == 0, n_pos, avail
     except Exception as exc:
         print(f"[WARN duli_4b] 账户快照解析失败(fail-closed): {type(exc).__name__}: {exc}", file=sys.stderr)
         return False, -1, 0.0
@@ -185,7 +275,8 @@ def _fetch_tencent_quotes(codes: list[str]) -> dict[str, dict[str, float]]:
     syms = [f"{'sh' if c.startswith('6') else 'sz'}{c}" for c in codes]
     url = "https://qt.gtimg.cn/q=" + ",".join(syms)
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    raw = opener.open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=8).read().decode("gbk", errors="ignore")
+    with opener.open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=8) as resp:
+        raw = resp.read().decode("gbk", errors="ignore")
     out: dict[str, dict[str, Any]] = {}
     for ln in raw.strip().splitlines():
         if '="' not in ln:
@@ -236,7 +327,7 @@ def scan_live(asof_date: str | None = None) -> dict[str, Any]:
             if last_dt in cal_4b and cal_4b.index(last_dt) + 1 < len(cal_4b):
                 bd_4b = cal_4b[cal_4b.index(last_dt) + 1]
             else:
-                bd_4b = datetime.date.today().isoformat() if asof_date is None else last_dt
+                bd_4b = datetime.date.today().isoformat()
             zdjk_map = eng.load_zdjk_pit(last_dt, bd_4b)
         except Exception as exc:
             gate_errors.append(f"A1_zdjk校验异常(fail-closed):{type(exc).__name__}")
@@ -251,7 +342,11 @@ def scan_live(asof_date: str | None = None) -> dict[str, Any]:
         except Exception as exc:
             gate_errors.append(f"A3_A4异动校验异常(fail-closed):{type(exc).__name__}")
             print(f"[ERROR duli_4b] compute_abn_spaces_batch({last_dt}) 失败(fail-closed): {type(exc).__name__}: {exc}", file=sys.stderr)
-        tox_map = _query_duli4b_tox_90d(codes, last_dt)
+        try:
+            tox_map = _query_duli4b_tox_90d(codes, last_dt)
+        except Exception as exc:
+            gate_errors.append(f"毒丸公告查询异常(fail-closed):{type(exc).__name__}")
+            print(f"[ERROR duli_4b] _query_duli4b_tox_90d({last_dt}) 失败(fail-closed): {type(exc).__name__}: {exc}", file=sys.stderr)
 
     items: list[dict[str, Any]] = []
     hits: list[dict[str, Any]] = []
@@ -309,8 +404,8 @@ def scan_live(asof_date: str | None = None) -> dict[str, Any]:
         if tox_hits:
             reasons.append(f"毒丸({tox_hits[-1]})")
 
-        if px <= 0:
-            reasons.append("无实时报价")
+        if px <= 0 or op <= 0:
+            reasons.append("无有效实时报价或今开<=0")
         elif not (q_dt > last_dt and len(q_hhmm) == 4 and q_hhmm.isdigit() and q_hhmm >= "0930"):
             reasons.append(f"行情未刷新(q_dt={q_dt or '?'} {q_hhmm or '?'}<=基准{last_dt}/0930)")
         else:
@@ -327,6 +422,7 @@ def scan_live(asof_date: str | None = None) -> dict[str, Any]:
             "code": c6, "name": str(r.name), "prev_streak": int(r.streak),
             "exch": "SH" if c6.startswith("60") else "SZ",
             "q_dt": q_dt, "q_hhmm": q_hhmm,
+            "prev_close": round(pre, 2),
             "reg_letter_10d": reg_let,
             "space_10d100": sp10, "space_30d200": sp30,
             "tox_hits": tox_hits,
@@ -341,48 +437,245 @@ def scan_live(asof_date: str | None = None) -> dict[str, Any]:
             hits.append(rec)
 
     hits.sort(key=lambda x: x["real_turn_pct"], reverse=True)
-    mkt_t, sweet_zone_ok, overheat_ge20t = None, False, False
+    mkt_t, ratio_20d, sweet_zone_ok, overheat_ge20t, macro_gate_ok = None, None, False, False, False
     try:
         am = eng.compute_mkt_amt_t1(last_dt)
         mkt_t = float(am.get("mkt_amt_t") or 0.0)
-        sweet_zone_ok = bool(SWEET_AMT_MIN_T <= mkt_t < SWEET_AMT_MAX_T)
+        ratio_20d = float(am.get("mkt_amt_ratio_20d") or 1.0)
+        sweet_zone_ok = bool(SWEET_AMT_MIN_T <= mkt_t <= SWEET_AMT_MAX_T)
         overheat_ge20t = bool(am.get("duli4b_overheat_ge20t", mkt_t >= 2.0))
+        macro_gate_ok = bool(am.get("duli4b_gate_ok", sweet_zone_ok and ratio_20d <= RATIO_20D_MAX))
     except Exception as exc:
-        print(f"[WARN duli_4b] compute_mkt_amt_t1({last_dt}) 失败: {type(exc).__name__}: {exc}", file=sys.stderr)
+        print(f"[WARN duli_4b] compute_mkt_amt_t1({last_dt}) 失败(fail-closed): {type(exc).__name__}: {exc}", file=sys.stderr)
+    cb_paused, cb_reason = False, ""
+    if DULI4B_CB_STATE_PATH.exists():
+        try:
+            cb_obj = json.loads(DULI4B_CB_STATE_PATH.read_text(encoding="utf-8"))
+            if isinstance(cb_obj, dict):
+                consec = int(cb_obj.get("consec_losses") or 0)
+                last_ret = float(cb_obj.get("last_ret_pct") or 0.0)
+                if cb_obj.get("paused") or consec >= 2 or last_ret <= -10.0:
+                    cb_paused = True
+                    cb_reason = f"CB停机(consec={consec},last={last_ret:+.2f}%)"
+        except Exception as cb_exc:
+            cb_paused, cb_reason = True, f"CB文件损坏(fail-closed:{type(cb_exc).__name__})"
+    switch_state = "ON" if (macro_gate_ok and not cb_paused) else (f"OFF_CB:{cb_reason}" if cb_paused else "OFF_MACRO_GATE")
     return {
-        "strategy": "duli_4b", "version": "S6.0(V1.1)",
-        "effective_period": "2026年10月起有效（尾盘14:55，[1.3T, 1.85T)甜区，>=2.0T过热提醒）",
-        "base_date": last_dt, "mkt_amt_t1_t": mkt_t,
-        "sweet_zone": "[1.3T, 1.85T)", "sweet_zone_ok": sweet_zone_ok,
-        "overheat_ge20t": overheat_ge20t,
+        "strategy": "s_duli_4b", "version": "S6.0(V25.1)",
+        "effective_period": "2026年10月起有效（主仓第2层末尾p=15.0，[1.30T,1.85T]且20日量比<=1.15，14:55空仓自动买+次日09:25让路/13:45未封卖）",
+        "base_date": last_dt, "mkt_amt_t1_t": mkt_t, "mkt_amt_ratio_20d": ratio_20d,
+        "sweet_zone": "[1.30T, 1.85T] & ratio20<=1.15", "sweet_zone_ok": sweet_zone_ok,
+        "macro_gate_ok": macro_gate_ok, "overheat_ge20t": overheat_ge20t,
+        "cb_paused": cb_paused, "cb_reason": cb_reason,
         "account_empty": empty_ok, "live_positions": n_pos, "available_cash": round(avail, 2),
-        "switch_state": "ON", "pool_count": len(items), "hit_count": len(hits),
-        "top_pick": hits[0] if hits else None, "items": items,
+        "switch_state": switch_state, "pool_count": len(items), "hit_count": len(hits),
+        "top_pick": hits[0] if (hits and switch_state == "ON") else None, "raw_hits": hits, "items": items,
     }
 
 
+def _has_nonempty_sell(sell_obj: Any) -> bool:
+    if not isinstance(sell_obj, dict):
+        return False
+    return bool(str(sell_obj.get("SELL_CODE") or "").strip()) or bool(
+        [x for x in (sell_obj.get("SELL_BASKET") or []) if str(x or "").strip()]
+    )
+
+
+def _extract_morning_sell_archive(out_path: Path, trade_date: str) -> dict[str, Any] | None:
+    if not out_path.exists():
+        return None
+    try:
+        raw = out_path.read_text(encoding="utf-8", errors="ignore").lstrip("\ufeff \t\r\n\x00")
+        if not raw:
+            return None
+        prev, _ = json.JSONDecoder().raw_decode(raw)
+        if not isinstance(prev, dict):
+            return None
+        if str(prev.get("trade_date") or "").strip()[:10] != trade_date[:10]:
+            return None
+        prev_sell = prev.get("sell")
+        if _has_nonempty_sell(prev_sell):
+            return {
+                "signal_id": str(prev.get("signal_id") or "").strip(),
+                "sell": prev_sell,
+                "sell_meta": prev.get("sell_meta") if isinstance(prev.get("sell_meta"), dict) else {},
+            }
+        prev_arch = prev.get("archived_morning_sell")
+        if isinstance(prev_arch, dict) and _has_nonempty_sell(prev_arch.get("sell")):
+            return prev_arch
+    except Exception as exc:
+        print(f"[WARN duli_4b] 读取已有信号 {out_path} 归档早盘卖单失败: {type(exc).__name__}: {exc}", file=sys.stderr)
+    return None
+
+
+def build_tail_signal_payload(
+    res: dict[str, Any],
+    trade_date: str | None = None,
+    gen_cst: str | None = None,
+    archived_morning_sell: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """Build v25_daily_order_signal_v1 TAIL_DIRECT payload for QMT V25.1 hot-reload (fail-closed)."""
+    if res.get("switch_state") != "ON" or (not res.get("account_empty")) or (not res.get("top_pick")):
+        return None
+    pick = res["top_pick"]
+    c6 = str(pick["code"]).zfill(6)
+    exch = "SH" if c6.startswith("6") else "SZ"
+    qcode = f"{c6}.{exch}"
+    now_px = float(pick.get("now_px") or 0.0)
+    if now_px <= 0.0:
+        return None
+    pre_c = round(float(pick.get("prev_close") or 0.0), 2)
+    if pre_c <= 0.0:
+        pre_c = round(now_px / (1.0 + float(pick.get("now_pct") or 0.0) / 100.0), 2)
+    import math
+    zt_px = round(math.floor(pre_c * 1.10 * 100.0 + 0.5 + 1e-9) / 100.0, 2) if pre_c > 0.0 else round(now_px * 1.10, 2)
+    td = (trade_date or str(pick.get("q_dt") or "") or datetime.date.today().isoformat())[:10]
+    gcst = gen_cst or datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    sig_id = f"{td.replace('-', '')}_1455_duli4b_{c6}"
+    payload: dict[str, Any] = {
+        "schema": "v25_daily_order_signal_v1",
+        "source_version": "V23.2_Full",
+        "system_version": "V25.0",
+        "display_version": "S6.0",
+        "account_id": DEFAULT_ACCOUNT_ID,
+        "trade_date": td,
+        "generated_at_cst": gcst,
+        "signal_id": sig_id,
+        "buy": {
+            "BUY_MODE": "TAIL_DIRECT",
+            "BUY_STRATEGY": "s_duli_4b",
+            "BUY_CODE": qcode,
+            "BUY_OPEN_REF_PX": round(now_px, 2),
+            "BUY_LIMIT_PX": zt_px,
+            "BUY_TRIGGER_PX": 0.0,
+            "BUY_OPEN_MAX_CHASE_PCT": 1.5,
+            "BUY_OPEN_PRE_BURY": False,
+            "BUY_SWAP_INCREMENTAL": False,
+            "BUY_BREAKOUT_CHASE_ONCE": False,
+            "BUY_CANCEL_HHMM": 1500,
+            "BUY_CASH_RATIO": 0.995,
+            "BUY_MIN_CASH": 5000.0,
+            "BUY_MAX_CASH": 0.0,
+            "BUY_FIXED_SHARES": 0,
+            "BUY_BASKET": [],
+            "BUY_BASKET_REF": {},
+            "BUY_BASKET_MAX_CHASE_PCT": 1.5,
+        },
+        "sell": {},
+        "meta": {
+            "strategy": "s_duli_4b",
+            "name": pick.get("name", ""),
+            "real_turn_pct": pick.get("real_turn_pct"),
+            "now_pct": pick.get("now_pct"),
+            "mkt_amt_t1_t": res.get("mkt_amt_t1_t"),
+            "mkt_amt_ratio_20d": res.get("mkt_amt_ratio_20d"),
+            "exit_tree": "T+1 09:25 plan_A无条件让路 / 13:45未封涨停自动清仓(CLOSE_1345_NOT_ZT)",
+        },
+    }
+    if isinstance(archived_morning_sell, dict) and _has_nonempty_sell(archived_morning_sell.get("sell")):
+        payload["archived_morning_sell"] = archived_morning_sell
+    return payload
+
+
+def _atomic_write_json(path: Path, obj: dict[str, Any]) -> None:
+    import os
+    import threading
+    import uuid
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(f"{path.suffix}.tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}")
+    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def emit_tail_signal(res: dict[str, Any], out_path: Path, dry_run: bool = True, force_time: bool = False) -> tuple[bool, str]:
+    """Validate strict freshness/empty/time gates & emit TAIL_DIRECT JSON atomically."""
+    now_dt = datetime.datetime.now()
+    today_str = now_dt.strftime("%Y-%m-%d")
+    hhmmss = int(now_dt.strftime("%H%M%S"))
+    if (not force_time) and (hhmmss < 145400 or hhmmss > 145930):
+        return False, f"非14:54-14:59:30尾盘发单窗(当前{hhmmss:06d}), 拒绝写入"
+    pick = res.get("top_pick")
+    if res.get("switch_state") != "ON" or (not res.get("account_empty")) or (not pick):
+        return False, f"未满足发单条件(switch={res.get('switch_state')}, empty={res.get('account_empty')}, hit={res.get('hit_count')})"
+    if not force_time:
+        if not is_cn_trading_day(today_str):
+            return False, f"非A股交易日({today_str}), 拒绝写入"
+        # Strict freshness gates for live emission: today snapshot + today >=14:50 quote + base_date == prev_cn_trading_day(today)
+        emp_live, _, _ = check_account_empty(today_str=today_str, require_today_snapshot=True)
+        if not emp_live:
+            return False, f"发单前严格空仓/当日快照/早盘单复核未通过(today={today_str}), 拒绝写入"
+        if str(pick.get("q_dt") or "")[:10] != today_str:
+            return False, f"行情日期不匹配(q_dt={pick.get('q_dt')} != {today_str}), 拒绝写入"
+        if str(pick.get("q_hhmm") or "") < "1450":
+            return False, f"行情非尾盘刷新(q_hhmm={pick.get('q_hhmm')}<1450), 拒绝写入"
+        b_dt = str(res.get("base_date") or "")[:10]
+        expected_prev_td = prev_cn_trading_day(today_str)
+        if (not b_dt) or b_dt >= today_str or b_dt != expected_prev_td:
+            return False, f"基准日异常或SFC_PQ过期(base_date={b_dt} != prev_cn_trading_day={expected_prev_td}), 拒绝写入"
+        cal_chk = [d for d in eng.get_sfc_calendar() if d < today_str]
+        if cal_chk and b_dt != cal_chk[-1]:
+            return False, f"基准日非最新SFC交易日(base_date={b_dt} != {cal_chk[-1]}), 拒绝写入"
+        day_gap = (datetime.date.fromisoformat(today_str) - datetime.date.fromisoformat(b_dt)).days
+        if day_gap > 12:
+            return False, f"基准日过于陈旧(base_date={b_dt}, gap={day_gap}天), 拒绝写入"
+    payload = build_tail_signal_payload(res, trade_date=today_str if (not force_time) else None, gen_cst=now_dt.strftime("%Y-%m-%d %H:%M:%S"))
+    if payload is None:
+        return False, "build_tail_signal_payload 返回 None"
+    archived_sell = _extract_morning_sell_archive(out_path, payload["trade_date"])
+    if archived_sell:
+        payload["archived_morning_sell"] = archived_sell
+    _atomic_write_json(out_path, payload)
+    if not dry_run:
+        c6 = str(pick["code"]).zfill(6)
+        _atomic_write_json(DULI4B_ACTIVE_POS_PATH, {
+            "updated_at": payload["generated_at_cst"],
+            "positions": [{
+                "code6": c6,
+                "code": payload["buy"]["BUY_CODE"],
+                "name": pick.get("name", ""),
+                "strategy": "s_duli_4b",
+                "buy_date": payload["trade_date"],
+                "signal_id": payload["signal_id"],
+            }],
+        })
+    return True, f"已原子写入 {out_path} (signal_id={payload['signal_id']} {payload['buy']['BUY_CODE']} ref={payload['buy']['BUY_OPEN_REF_PX']})"
+
+
 def main() -> None:
-    ap = argparse.ArgumentParser(description="独立四板 V1.1 14:55尾盘扫描器（纯4板+拒冲5板失败）")
+    ap = argparse.ArgumentParser(description="独立四板 S6.0 14:55尾盘扫描与自动发单器")
     ap.add_argument("--live", action="store_true", help="拉取实时盘口核验")
     ap.add_argument("--asof", default=None, help="指定前日基准日 YYYY-MM-DD")
     ap.add_argument("--json", action="store_true", help="输出JSON")
+    ap.add_argument("--emit-json", action="store_true", help="命中且空仓时原子写入生产 daily_order_signal.json")
+    ap.add_argument("--dry-run-emit", action="store_true", help="命中且空仓时写入测试 daily_order_signal_test.json")
+    ap.add_argument("--out", default=None, help="自定义输出JSON路径")
+    ap.add_argument("--force-time", action="store_true", help="测试跳过14:54-14:59发单窗检查")
     args = ap.parse_args()
 
     res = scan_live(args.asof)
+    if args.emit_json or args.dry_run_emit:
+        out_p = Path(args.out) if args.out else (PROD_SIGNAL_PATH if args.emit_json else TEST_SIGNAL_PATH)
+        ok_em, msg_em = emit_tail_signal(res, out_p, dry_run=(not args.emit_json), force_time=args.force_time)
+        res["emit_ok"] = ok_em
+        res["emit_msg"] = msg_em
+        if not args.json:
+            print(f"[EMIT_TAIL] ok={ok_em} | {msg_em}")
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return
     if res.get("mkt_amt_t1_t") is not None:
         mt = res["mkt_amt_t1_t"]
+        r20 = res.get("mkt_amt_ratio_20d")
+        r20_s = f" 20d量比={r20:.2f}" if r20 is not None else ""
         if res.get("overheat_ge20t"):
-            ov_s = f" | [>=2.0T过热提醒: T-1={mt:.2f}T]"
-        elif res.get("sweet_zone_ok"):
-            ov_s = f" | T-1成交={mt:.2f}T([1.3T, 1.85T)甜区)"
+            ov_s = f" | [>=2.0T过热休眠: T-1={mt:.2f}T{r20_s}]"
+        elif res.get("macro_gate_ok"):
+            ov_s = f" | T-1成交={mt:.2f}T{r20_s}(开关ON)"
         else:
-            ov_s = f" | T-1成交={mt:.2f}T(非[1.3T, 1.85T)甜区)"
+            ov_s = f" | T-1成交={mt:.2f}T{r20_s}(非[1.30T,1.85T]&<=1.15开关OFF)"
     else:
         ov_s = ""
-    print(f"=== 独立四板 {res.get('version','S6.0(V1.1)')} [{res.get('effective_period','2026年10月起有效')}] (基准={res['base_date']}{ov_s} | 开关={res['switch_state']} | 账户空仓={res['account_empty']} 持仓={res['live_positions']}) ===")
+    print(f"=== 独立四板 {res.get('version','S6.0(V25.1)')} [{res.get('effective_period','')}] (基准={res['base_date']}{ov_s} | 开关={res['switch_state']} | 账户空仓={res['account_empty']} 持仓={res['live_positions']}) ===")
     if not res["items"]:
         print("昨日无严格 4 连板主板非ST候选。")
         return
@@ -392,6 +685,8 @@ def main() -> None:
     if res["top_pick"] and res["account_empty"]:
         p = res["top_pick"]
         print(f"--> [14:55 命中主选] {p['code']} {p['name']} (真换={p['real_turn_pct']:.1f}%, 现={p['now_px']:.2f} / {p['now_pct']:+.2f}%)")
+    elif res.get("raw_hits") and res["switch_state"] != "ON":
+        print(f"--> [开关休眠跳过] switch={res['switch_state']}，有 {len(res['raw_hits'])} 只技术命中但宏观/CB开关关闭。")
     elif res["top_pick"]:
         print(f"--> [命中但跳过] 账户已有 {res['live_positions']} 只在持策略仓位，不抢槽。")
     else:

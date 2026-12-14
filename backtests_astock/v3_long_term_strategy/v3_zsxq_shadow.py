@@ -349,8 +349,16 @@ def _prev_close_cutoff(as_of_date: str | None, now_cst: datetime) -> datetime:
         except Exception:
             pass
     d = now_cst.replace(hour=15, minute=0, second=0, microsecond=0) - timedelta(days=1)
-    while d.weekday() >= 5:
-        d -= timedelta(days=1)
+    try:
+        _sc_dir = str(Path(__file__).resolve().parents[2] / "scripts")
+        if _sc_dir not in sys.path:
+            sys.path.insert(0, _sc_dir)
+        from cn_trading_calendar import is_cn_trading_day as _is_cn_td
+        while not _is_cn_td(d.date()):
+            d -= timedelta(days=1)
+    except Exception:
+        while d.weekday() >= 5:
+            d -= timedelta(days=1)
     return d
 
 
@@ -608,7 +616,11 @@ def run_zsxq_shadow(
         "by_code": by_code,
     }
     if not dry_run:
-        CACHE_PATH.write_text(json.dumps(full_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        _v3_dir = str(Path(__file__).resolve().parent)
+        if _v3_dir not in sys.path:
+            sys.path.insert(0, _v3_dir)
+        from _atomic_io import atomic_write_json as _awj
+        _awj(CACHE_PATH, full_payload, indent=2)
     return _sanitize_report_payload(full_payload)
 
 

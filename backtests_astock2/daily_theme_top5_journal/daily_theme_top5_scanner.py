@@ -461,9 +461,13 @@ def load_ths_limit_up(iso_date: str) -> list[dict[str, Any]]:
 def load_prev_limit_up_pool(iso_date: str) -> tuple[str, str, dict[str, dict[str, Any]]]:
     """按交易日往前找最近一日涨停池: 优先 ths_limit_up_daily, 兜底 zt_pool。"""
     base_dt = datetime.strptime(iso_date, "%Y-%m-%d")
+    _sc_dir = str(SIM / "scripts")
+    if _sc_dir not in sys.path:
+        sys.path.insert(0, _sc_dir)
+    from cn_trading_calendar import is_cn_trading_day as _is_cn_td
     for delta in range(1, 21):
         cand = base_dt - timedelta(days=delta)
-        if cand.weekday() >= 5:
+        if not _is_cn_td(cand.date()):
             continue
         c_iso, c_ymd = cand.strftime("%Y-%m-%d"), cand.strftime("%Y%m%d")
         ths_p = THS_LU_DIR / f"{c_iso}.json"
@@ -880,9 +884,12 @@ def main() -> int:
         "ths_limit_up_top10": ths_top10,
     }
     if args.json_out:
+        _v3_dir = str(SIM / "backtests_astock/v3_long_term_strategy")
+        if _v3_dir not in sys.path:
+            sys.path.insert(0, _v3_dir)
+        from _atomic_io import atomic_write_json as _awj
         out_p = Path(args.json_out)
-        out_p.parent.mkdir(parents=True, exist_ok=True)
-        out_p.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+        _awj(out_p, summary, indent=2)
 
     print(format_terminal_report(summary))
     return 0

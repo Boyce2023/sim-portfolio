@@ -86,7 +86,7 @@ def check_required_and_deleted_factors() -> list[str]:
         ),
         (
             "duli_4b_tail_scanner.py",
-            ["duli_4b", "2.0", "1.3"],
+            ["duli4b_gate_ok", "1.85", "1.15", "TAIL_DIRECT", "DULI4B_ACTIVE_POS_PATH", "prev_close"],
             ["import astock_data_layer"],
         ),
         (
@@ -256,6 +256,40 @@ def check_live_backtest_parity_and_qmt() -> list[str]:
     }, "2026-12-15")
     if (not ok1) or abs(float(s_l2["SELL_0925_CUT_BELOW"]) - 29.10) > 1e-6:
         errs.append(f"QMT_PARITY_FAIL_CASE1: ok={ok1} {c1} {m1} cut={s_l2['SELL_0925_CUT_BELOW']}")
+
+    # 3b. S6.0 s_duli_4b QMT V25.1 TAIL_DIRECT + CLOSE_1345_NOT_ZT + plan_A yield + render_s4 parity
+    import duli_4b_tail_scanner as d4b
+    import render_v24_param_block as r24
+    mock_d4b_res = {
+        "switch_state": "ON", "account_empty": True, "mkt_amt_t1_t": 1.67, "mkt_amt_ratio_20d": 1.02,
+        "top_pick": {"code": "601579", "name": "会稽山", "now_px": 27.70, "prev_close": 29.30, "now_pct": -5.46, "real_turn_pct": 48.9, "q_dt": "2026-12-15", "q_hhmm": "1455"},
+    }
+    p_tail = d4b.build_tail_signal_payload(mock_d4b_res, trade_date="2026-12-15", gen_cst="2026-12-15 14:55:02")
+    ok_t, ct, mt = qmt._v25_validate_json_payload(p_tail, "2026-12-15")
+    if (not ok_t) or p_tail["buy"]["BUY_LIMIT_PX"] != 32.23:
+        errs.append(f"DULI4B_TAIL_QMT_FAIL: ok={ok_t} {ct} {mt} lim={p_tail['buy'].get('BUY_LIMIT_PX')}")
+    r24.render_s4_block(p_tail)
+    s_d4 = em.default_sell_params()
+    s_d4.update({"SELL_CODE": "601579.SH", "SELL_STRATEGY": "s_duli_4b", "SELL_PRE_CLOSE": 27.70, "SELL_ZT_PX": 30.47})
+    em._apply_v232_sell_fields(s_d4, "s_duli_4b", "601579.SH", "2026-12-15", set())
+    ok_h, ch, mh = qmt._v25_validate_json_payload({
+        "schema": "v25_daily_order_signal_v1", "trade_date": "2026-12-15",
+        "generated_at_cst": "2026-12-15 09:25:05", "signal_id": "parity_d4b_hold",
+        "source_version": "V23.2_Full", "system_version": "V25.0", "account_id": "18890995",
+        "buy": em.default_buy_params(), "sell": s_d4,
+    }, "2026-12-15")
+    if (not ok_h) or s_d4.get("SELL_1455_MODE") != "CLOSE_1345_NOT_ZT":
+        errs.append(f"DULI4B_HOLD_QMT_FAIL: ok={ok_h} {ch} {mh} mode={s_d4.get('SELL_1455_MODE')}")
+    b_y, s_y, _, sm_y = em.apply_0925_conditional_yield(
+        buy_abn.copy(), s_d4.copy(), {"strategy": "s_abn12"}, {},
+        trade_date="2026-12-15", held_override={"code": "601579.SH", "strategy": "s_duli_4b", "buy_date": "2026-12-11", "pre_close": 27.70},
+    )
+    if sm_y.get("yield_action") != "YIELD_0925_UNCOND_PLAN_A" or s_y.get("SELL_0925_CUT_BELOW") != 9999.0 or s_y.get("SELL_1455_MODE") != "NONE":
+        errs.append(f"DULI4B_YIELD_PARITY_FAIL: action={sm_y.get('yield_action')} cut={s_y.get('SELL_0925_CUT_BELOW')} m1455={s_y.get('SELL_1455_MODE')}")
+    import s44_rules_engine as _eng_chk
+    m_1210 = _eng_chk.compute_mkt_amt_t1("2026-12-10")
+    if not m_1210.get("duli4b_gate_ok"):
+        errs.append(f"DULI4B_MACRO_PARITY_FAIL: 2026-12-10 expected duli4b_gate_ok=True, got {m_1210}")
 
     # 4. Premarket cache alignment check (all 5 active caches == latest_sfc_dt; 20cm_deepopen retired in S5/S6)
     import s44_rules_engine as eng

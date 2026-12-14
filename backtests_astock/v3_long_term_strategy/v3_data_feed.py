@@ -614,8 +614,8 @@ def load_us_baskets_r20(dates_ev: np.ndarray, cutoff: str, feed_status: dict, mo
         else:
             out[bn] = np.full(t_ev, np.nan, dtype=np.float32)
     feed_status["us_baskets"] = {
-        "status": ("WARN_STALE" if lag_days > 7 else "OK"),
-        "max_date": max_us, "lag_days": int(lag_days), "critical": False,
+        "status": ("WARN_STALE" if (not max_us or lag_days > 7) else "OK"),
+        "max_date": max_us, "lag_days": int(lag_days), "critical": bool((not max_us) or (lag_days > 7)),
     }
     return out
 
@@ -715,8 +715,8 @@ def load_us_chains_s4(dates_ev: np.ndarray, cutoff: str, feed_status: dict, morn
         chain_ex20[:, cid] = (chain_r20[:, cid] - spy_r20).astype(np.float32)
 
     feed_status["us_chains_s4"] = {
-        "status": ("WARN_STALE" if lag_days > 7 else "OK"),
-        "max_date": max_us, "lag_days": int(lag_days), "critical": False,
+        "status": ("WARN_STALE" if (not max_us or lag_days > 7) else "OK"),
+        "max_date": max_us, "lag_days": int(lag_days), "critical": bool((not max_us) or (lag_days > 7)),
     }
     return {"us_s4_r20": chain_r20, "us_s4_r60": chain_r60, "us_s4_ex20": chain_ex20}
 
@@ -724,7 +724,7 @@ def load_us_chains_s4(dates_ev: np.ndarray, cutoff: str, feed_status: dict, morn
 def _build_live_policy_llm(cal_dates: list[str], cutoff: str, feed_status: dict) -> pd.DataFrame:
     """Compute causal Policy-LLM signals from master_events_v2_latest + live_events_store <= cutoff."""
     if not V2_EV_LAT.exists():
-        feed_status["policy_events"] = {"status": "ERROR_MISSING", "critical": False}
+        feed_status["policy_events"] = {"status": "ERROR_MISSING", "critical": True}
         return pd.DataFrame({"date": cal_dates})
     ev = pd.read_parquet(V2_EV_LAT)
     drop_fwd = [c for c in ev.columns if c.startswith(("ret_", "fwd"))]

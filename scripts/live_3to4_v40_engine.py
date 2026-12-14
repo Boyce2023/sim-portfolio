@@ -20,8 +20,10 @@ import os
 import re
 import sqlite3
 import sys
+import threading
 import time
 import urllib.request
+import uuid
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -35,6 +37,9 @@ _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 if _THIS_DIR not in sys.path:
     sys.path.insert(0, _THIS_DIR)
 import s44_rules_engine as _s44_eng  # noqa: E402
+from cn_trading_calendar import next_cn_trading_day  # noqa: E402
+
+_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 os.environ["NO_PROXY"] = "*"
 os.environ["no_proxy"] = "*"
@@ -78,17 +83,15 @@ def _next_trading_day(sig_date: str) -> str:
                 return cal[idx + 1]
     except Exception as e:
         print(f"[WARN] live_3to4_v40 _next_trading_day calendar fallback: {e}", file=sys.stderr)
-    d = datetime.date.fromisoformat(sig_date) + datetime.timedelta(days=1)
-    while d.weekday() >= 5:
-        d += datetime.timedelta(days=1)
-    return d.isoformat()
+    return next_cn_trading_day(sig_date)
 
 
 def _load_st_universe_set() -> set[str]:
     st_s: set[str] = set()
     if os.path.exists(ST_UNIVERSE):
         try:
-            d = json.load(open(ST_UNIVERSE, "r", encoding="utf-8"))
+            with open(ST_UNIVERSE, "r", encoding="utf-8") as f:
+                d = json.load(f)
             codes = d.get("codes", d) if isinstance(d, dict) else d
             st_s.update(str(x)[-6:].zfill(6) for x in codes)
         except Exception as e:
@@ -516,16 +519,22 @@ def _fetch_ths_pool_online(sig_date: str) -> list[dict]:
     )
     try:
         req = urllib.request.Request(url, headers=UA)
-        js = json.loads(urllib.request.urlopen(req, timeout=6).read().decode("utf-8", "ignore"))
+        with _NO_PROXY_OPENER.open(req, timeout=6) as resp:
+            js = json.loads(resp.read().decode("utf-8", "ignore"))
         return js.get("data", {}).get("info", []) or []
     except Exception:
         return []
 
 
 def _load_holders_merged() -> dict:
-    p_all = json.load(open(HOLDERS_PATH, "r", encoding="utf-8")) if os.path.exists(HOLDERS_PATH) else {}
+    if os.path.exists(HOLDERS_PATH):
+        with open(HOLDERS_PATH, "r", encoding="utf-8") as f:
+            p_all = json.load(f)
+    else:
+        p_all = {}
     if os.path.exists(HOLDERS_FREE_PATH):
-        p_free = json.load(open(HOLDERS_FREE_PATH, "r", encoding="utf-8"))
+        with open(HOLDERS_FREE_PATH, "r", encoding="utf-8") as f:
+            p_free = json.load(f)
         for c6, lst in p_free.items():
             if lst and c6 not in p_all:
                 by_ed = {}
@@ -678,7 +687,8 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
     live_csi_close = None
     if not as_of_date:
         try:
-            idx_raw = urllib.request.urlopen("http://qt.gtimg.cn/q=sh000300", timeout=3).read().decode("gbk", errors="ignore")
+            with _NO_PROXY_OPENER.open("http://qt.gtimg.cn/q=sh000300", timeout=3) as resp_idx:
+                idx_raw = resp_idx.read().decode("gbk", errors="ignore")
             idx_p = idx_raw.split("~")
             dt14 = str(idx_p[30]).strip() if len(idx_p) > 30 else ""
             q_dt = f"{dt14[:4]}-{dt14[4:6]}-{dt14[6:8]}" if len(dt14) >= 8 and dt14[:8].isdigit() else ""
@@ -702,7 +712,8 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
                     ql = [f"{'sh' if x[:6].startswith('60') else 'sz'}{x[:6]}" for x in ch]
                     out = {}
                     try:
-                        raw = urllib.request.urlopen(f"http://qt.gtimg.cn/q={','.join(ql)}", timeout=3).read().decode("gbk", errors="ignore")
+                        with _NO_PROXY_OPENER.open(f"http://qt.gtimg.cn/q={','.join(ql)}", timeout=3) as resp_ch:
+                            raw = resp_ch.read().decode("gbk", errors="ignore")
                         for ln in raw.strip().split(";"):
                             if "~" not in ln:
                                 continue
@@ -783,7 +794,8 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
     csi_1d, csi_5d = -0.0068, -0.010
     if os.path.exists(IDX_PATH):
         try:
-            csi_m = dict(json.load(open(IDX_PATH, "r", encoding="utf-8"))["sh000300"])
+            with open(IDX_PATH, "r", encoding="utf-8") as f:
+                csi_m = dict(json.load(f)["sh000300"])
             if live_csi_close and live_csi_close[0] == d3_date:
                 csi_m[d3_date] = live_csi_close[1]
             d_idx = sorted(k for k in csi_m if k <= d3_date)
@@ -797,7 +809,11 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
             print(f"[WARN] live_3to4_v40 IDX_PATH read error: {e}", file=sys.stderr)
 
     ths_path = f"{THS_DIR}/{d3_date}.json"
-    ths_stocks = json.load(open(ths_path, "r", encoding="utf-8")).get("stocks", []) if os.path.exists(ths_path) else _fetch_ths_pool_online(d3_date)
+    if os.path.exists(ths_path):
+        with open(ths_path, "r", encoding="utf-8") as f:
+            ths_stocks = json.load(f).get("stocks", [])
+    else:
+        ths_stocks = _fetch_ths_pool_online(d3_date)
     ths_map = {str(s.get("code"))[:6].zfill(6): s for s in ths_stocks}
     mkt_zt_prev = len(ths_stocks) if ths_stocks else int(d3_df["is_zt"].sum())
 
@@ -909,7 +925,8 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
     c1_path = f"{DATA_DIR}/1to2_premarket_cache.json"
     if os.path.exists(c1_path):
         try:
-            c1_data = json.load(open(c1_path, "r", encoding="utf-8"))
+            with open(c1_path, "r", encoding="utf-8") as f:
+                c1_data = json.load(f)
             if c1_data.get("d1_date") == d3_date and c1_data.get("theme_board"):
                 for tb in c1_data["theme_board"]:
                     plate_elo_map[tb["plate"]] = float(tb["elo"])
@@ -978,7 +995,7 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
                     f"filter=(SECURITY_CODE%3D%22{c6_u}%22)&sortColumns=TRADE_DATE&sortTypes=-1&pageNumber=1&pageSize=50&source=WEB&client=WEB"
                 )
                 req = urllib.request.Request(url, headers=UA)
-                with urllib.request.urlopen(req, timeout=4) as resp:
+                with _NO_PROXY_OPENER.open(req, timeout=4) as resp:
                     js = json.loads(resp.read().decode("utf-8", "ignore"))
                     for r_item in (js.get("result") or {}).get("data") or []:
                         if str(r_item.get("TRADE_DATE", ""))[:10] == d3_date:
@@ -1120,9 +1137,11 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
     }
     if not as_of_date:
         os.makedirs(DATA_DIR, exist_ok=True)
-        tmp = CACHE_FILE + ".tmp"
+        tmp = f"{CACHE_FILE}.tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(cache, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
         os.replace(tmp, CACHE_FILE)
     if verbose:
         print(f"[+] V4.0 Premarket cache built in {time.time()-t0:.2f}s -> {CACHE_FILE} | {len(candidates)} candidates on {d3_date} (patched={patched_today})")
@@ -1140,7 +1159,7 @@ def fetch_tencent_batch(codes: list[str]) -> dict[str, dict]:
         url = f"http://qt.gtimg.cn/q={','.join(q_list)}"
         req = urllib.request.Request(url, headers=UA)
         try:
-            with urllib.request.urlopen(req, timeout=2.5) as resp:
+            with _NO_PROXY_OPENER.open(req, timeout=2.5) as resp:
                 content = resp.read().decode("gbk", errors="ignore")
                 for line in content.strip().split(";"):
                     if not line.strip() or "~" not in line:
@@ -1454,7 +1473,8 @@ def query_history(date_str: str = "", recent_n: int = 0) -> None:
         sub = df_l[df_l["buy_date"] == date_str].copy()
         print(f"=== 三进四 V4.0 历史台账查询 (buy_date={date_str}, 来源=ledger_upg_3to4_std.csv) ===")
         if sub.empty and os.path.exists(SUMMARY_V40_JSON):
-            sm = json.load(open(SUMMARY_V40_JSON, "r", encoding="utf-8"))
+            with open(SUMMARY_V40_JSON, "r", encoding="utf-8") as f:
+                sm = json.load(f)
             tails = sm.get("zero_lookahead_and_5m_audit", {}).get("five_minute_coverage", {}).get("period_2026_11_11_to_16", {}).get("detail_scores", [])
             hits = [x for x in tails if x.get("buy_date") == date_str]
             if hits:

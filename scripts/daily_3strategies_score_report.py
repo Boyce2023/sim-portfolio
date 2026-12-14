@@ -455,14 +455,28 @@ def main():
     f45.validate_4to5_threshold(args.threshold)
 
     # 先快速确定 THS 基准日与国家队路径，并发预拉指数/连板、独立五板与国家队5m脉冲
-    c1_hdr = json.load(open(f"{DATA_DIR}/1to2_premarket_cache.json", encoding="utf-8")) if os.path.exists(f"{DATA_DIR}/1to2_premarket_cache.json") else {}
-    c20_hdr = json.load(open(f"{DATA_DIR}/20cm_deepopen_premarket_cache.json", encoding="utf-8")) if os.path.exists(f"{DATA_DIR}/20cm_deepopen_premarket_cache.json") else {}
+    c1_p = f"{DATA_DIR}/1to2_premarket_cache.json"
+    c3_p = f"{DATA_DIR}/3to4_premarket_cache.json"
+    if os.path.exists(c1_p):
+        with open(c1_p, encoding="utf-8") as _f:
+            c1_hdr = json.load(_f)
+    else:
+        c1_hdr = {}
+    if os.path.exists(c3_p):
+        with open(c3_p, encoding="utf-8") as _f:
+            c3_hdr = json.load(_f)
+    else:
+        c3_hdr = {}
     d1_peek = c1_hdr.get("d1_date", "")
-    ref_peek = max([d for d in (d1_peek, c20_hdr.get("sig_date", "")) if d], default="")
+    ref_peek = max([d for d in (d1_peek, c3_hdr.get("d3_date", "")) if d], default="")
     ths_p = f"{DATA_DIR}/ths_limit_up_daily/{ref_peek}.json" if ref_peek else ""
     if (not ths_p or not os.path.exists(ths_p)) and d1_peek:
         ths_p = f"{DATA_DIR}/ths_limit_up_daily/{d1_peek}.json"
-    ths_stocks = json.load(open(ths_p, encoding="utf-8")).get("stocks", []) if (ths_p and os.path.exists(ths_p)) else []
+    if ths_p and os.path.exists(ths_p):
+        with open(ths_p, encoding="utf-8") as _f:
+            ths_stocks = json.load(_f).get("stocks", [])
+    else:
+        ths_stocks = []
 
     idx_codes = ["sh000001", "sz399001", "sh000300", "sz399006", "sh000852"]
     for s in ths_stocks:
@@ -472,7 +486,11 @@ def main():
 
     nt_p = f"{ROOT}/output/csrc_policy_100factors_20261114/national_team/latest_monitor_snapshot.json"
     ev_p = f"{ROOT}/output/csrc_policy_100factors_20261114/backtest/master_events_pit.parquet"
-    nt_snap = json.load(open(nt_p, encoding="utf-8")) if os.path.exists(nt_p) else None
+    if os.path.exists(nt_p):
+        with open(nt_p, encoding="utf-8") as _f:
+            nt_snap = json.load(_f)
+    else:
+        nt_snap = None
 
     v22_args = argparse.Namespace(
         premarket=args.premarket,

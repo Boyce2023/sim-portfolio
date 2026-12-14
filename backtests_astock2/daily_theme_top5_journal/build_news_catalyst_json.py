@@ -94,10 +94,11 @@ def _clean_snippet(text: str, max_len: int = 120) -> str:
 
 
 def _atomic_write_json(path: Path, data: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(tmp, path)
+    _v3_dir = str(Path(__file__).resolve().parents[2] / "backtests_astock/v3_long_term_strategy")
+    if _v3_dir not in sys.path:
+        sys.path.insert(0, _v3_dir)
+    from _atomic_io import atomic_write_json as _awj
+    _awj(path, data, indent=2)
 
 
 def load_stock_master() -> tuple[dict[str, dict[str, str]], dict[str, str], re.Pattern[str] | None, set[str]]:

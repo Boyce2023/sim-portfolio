@@ -171,7 +171,7 @@ def _parse_seal_sec(time_str: str | None, hhmm_f: float) -> float:
     return float(np.clip(m_tr * 60.0, 0.0, 14400.0))
 
 
-def _load_c300_series(cal: np.ndarray, allow_live_fetch: bool = False) -> np.ndarray:
+def _load_c300_series(cal: np.ndarray, allow_live_fetch: bool = False) -> tuple[np.ndarray, dict[str, Any]]:
     s_comb = pd.Series(dtype=np.float64)
     if CSI300_PQ.exists():
         c3_df = pd.read_parquet(CSI300_PQ)
@@ -182,6 +182,7 @@ def _load_c300_series(cal: np.ndarray, allow_live_fetch: bool = False) -> np.nda
         if j:
             s_js = pd.Series({str(k)[:10]: float(v) for k, v in j.items()})
             s_comb = s_comb.combine_first(s_js) if not s_comb.empty else s_js
+    fetch_err = ""
     if allow_live_fetch and (s_comb.empty or str(s_comb.index.max()) < str(cal[-1])):
         try:
             url = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh000300,day,,,320,qfq"
@@ -189,9 +190,15 @@ def _load_c300_series(cal: np.ndarray, allow_live_fetch: bool = False) -> np.nda
             obj = json.loads(raw)["data"]["sh000300"]["day"]
             s_live = pd.Series({str(r[0])[:10]: float(r[2]) for r in obj})
             s_comb = s_live.combine_first(s_comb) if not s_comb.empty else s_live
-        except Exception:
-            pass
-    return s_comb.reindex(cal).ffill().bfill().to_numpy(np.float64)
+        except Exception as exc:
+            fetch_err = f"ERR_C300_LIVE_FETCH:{str(exc)[:120]}"
+    max_d = str(s_comb.index.max()) if not s_comb.empty else ""
+    stale = (not max_d) or (max_d < str(cal[-1]))
+    crit = bool((allow_live_fetch and (fetch_err or stale)) or s_comb.empty or stale)
+    meta = {"max_date": max_d, "err": fetch_err, "critical": crit}
+    if s_comb.empty:
+        return np.full(len(cal), np.nan, dtype=np.float64), meta
+    return s_comb.reindex(cal).ffill().bfill().to_numpy(np.float64), meta
 
 
 def _load_strict_policy_ctx(cal: np.ndarray, cutoff: str) -> dict[str, Any]:
@@ -206,6 +213,7 @@ def _load_strict_policy_ctx(cal: np.ndarray, cutoff: str) -> dict[str, Any]:
     if not MASTER_EVENTS_PQ.exists():
         return {
             "dates": np.array(cal_l, dtype="<U10"), "max_event_date": "", "n_events": 0,
+            "err": f"MISSING_MASTER_EVENTS_PQ:{MASTER_EVENTS_PQ}",
             "rescue_1d": rescue_1d, "rescue_5d": rescue_1d, "rescue_10d": rescue_1d,
             "liq_5d": liq_1d, "crack_5d": crack_1d, "top_auth_5d": top_auth_1d,
             "dom_5d": dom_1d, "dom_10d": dom_1d, "dom_15d": dom_1d,
@@ -213,6 +221,7 @@ def _load_strict_policy_ctx(cal: np.ndarray, cutoff: str) -> dict[str, Any]:
     me = pd.read_parquet(MASTER_EVENTS_PQ)
     causal_cols = [c for c in me.columns if not any(k in c for k in ("ret_", "fwd", "subseq", "min_policy", "has_policy_within", "pos_cluster", "entry_"))]
     me = me[causal_cols].copy()
+    live_ev_err = ""
     if LIVE_EVENTS_JSON.exists():
         try:
             raw_st = json.loads(LIVE_EVENTS_JSON.read_text(encoding="utf-8"))
@@ -225,8 +234,8 @@ def _load_strict_policy_ctx(cal: np.ndarray, cutoff: str) -> dict[str, Any]:
                     if col not in df_ex.columns:
                         df_ex[col] = np.nan if me[col].dtype.kind in "fc" else (0 if me[col].dtype.kind in "iu" else "")
                 me = pd.concat([me, df_ex[me.columns]], ignore_index=True)
-        except Exception:
-            pass
+        except Exception as exc:
+            live_ev_err = f"ERR_LIVE_EVENTS_JSON:{str(exc)[:140]}"
     me["ev_d"] = me["event_date"].astype(str).str[:10]
     me_win = me[(me["ev_d"] >= "2021-01-01") & (me["ev_d"] <= cutoff)].copy()
     max_ev = str(me_win["ev_d"].max()) if not me_win.empty else ""
@@ -235,7 +244,16 @@ def _load_strict_policy_ctx(cal: np.ndarray, cutoff: str) -> dict[str, Any]:
         ed = str(r.ev_d)
         slot = str(getattr(r, "release_slot", "AMC"))
         td = str(getattr(r, "tradable_date", ""))[:10]
-        pub_d = ed if slot in ("BMO", "INTRADAY") else (td if (td and td != "PENDING_NEXT_OPEN") else ed)
+        if slot in ("BMO", "INTRADAY"):
+            pub_d = ed
+        elif td and td != "PENDING_NEXT_OPEN":
+            pub_d = td
+        else:
+            # AMC / WEEKEND event with PENDING_NEXT_OPEN aligns to NEXT trading day after ed (matches 2021-2025 history)
+            nxt_i = bisect.bisect_right(cal_l, ed)
+            if nxt_i >= T:
+                continue
+            pub_d = cal_l[nxt_i]
         if pub_d < cal_l[0] or pub_d > cutoff:
             continue
         ti = bisect.bisect_left(cal_l, pub_d)
@@ -267,7 +285,7 @@ def _load_strict_policy_ctx(cal: np.ndarray, cutoff: str) -> dict[str, Any]:
                 dom_1d[d][ti] += float(wt * min(pos_mag, 2.5))
 
     return {
-        "dates": np.array(cal_l, dtype="<U10"), "max_event_date": max_ev, "n_events": n_ev,
+        "dates": np.array(cal_l, dtype="<U10"), "max_event_date": max_ev, "n_events": n_ev, "err": live_ev_err,
         "rescue_1d": rescue_1d, "rescue_5d": _roll_sum_1d(rescue_1d, 5), "rescue_10d": _roll_sum_1d(rescue_1d, 10),
         "liq_5d": _roll_sum_1d(liq_1d, 5), "crack_5d": _roll_sum_1d(crack_1d, 5),
         "top_auth_5d": _roll_sum_1d(top_auth_1d, 5),
@@ -883,7 +901,8 @@ def build_l41_env(
     T = len(cal)
     d2i = {str(d): i for i, d in enumerate(cal)}
 
-    feed_status["a_daily"] = {"status": "OK", "max_date": ad_max, "win_days": T, "critical": False}
+    ad_crit = bool((not ad_max) or (ad_max < max_cutoff))
+    feed_status["a_daily"] = {"status": "LAG" if ad_crit else "OK", "max_date": ad_max, "win_days": T, "critical": ad_crit}
     t1_lag = t1_max < max_cutoff
     t2_lag = t2_max < max_cutoff
     feed_status["table1_flow_chip"] = {"status": ("LAG" if t1_lag else "OK"), "max_date": t1_max, "critical": t1_lag}
@@ -991,7 +1010,7 @@ def build_l41_env(
         if m_na.any():
             ac_ff[t, m_na] = prev_row[m_na]
     pac = np.vstack([pre_ac[None, :], ac_ff[:-1]]).astype(np.float32)
-    c300_c = _load_c300_series(cal, allow_live_fetch=allow_live_fetch)
+    c300_c, c300_meta = _load_c300_series(cal, allow_live_fetch=allow_live_fetch)
 
     # Populate Table 1 matrices on (T, N)
     ret = np.zeros((T, N), dtype=np.float32)
@@ -1022,6 +1041,13 @@ def build_l41_env(
     clean_base = np.zeros((T, N), dtype=bool)
     names_last = np.full(N, "", dtype=object)
 
+    _T1_DENSE_COLS = ("ret", "ret_20d", "dd_from_20d_high", "dist_ma20", "turn_pct", "amt_20d_mean")
+    _T1_LHB_COLS = ("lhb_inst_net_yi", "lhb_lasa_buy_pct")
+    t1_row_cnt = np.zeros(T, dtype=np.int32)
+    t1_row60_cnt = np.zeros(T, dtype=np.int32)
+    t1_null_cnt = {c: np.zeros(T, dtype=np.int32) for c in (*_T1_DENSE_COLS, "dist_ma60")}
+    t1_lhb_nonnull = {c: np.zeros(T, dtype=np.int32) for c in _T1_LHB_COLS}
+
     col_d_idx = pf_t1.schema_arrow.get_field_index("date")
     rg_keep = []
     for rgi in range(pf_t1.num_row_groups):
@@ -1043,6 +1069,32 @@ def build_l41_env(
             continue
         sf_df = sf_df.loc[ok_sf]; ti_sf = ti_sf[ok_sf]; jj_sf = jj_sf[ok_sf]
 
+        ld_v = sf_df["listed_days"].fillna(0).to_numpy(np.int32)
+        is_st_v = sf_df["is_st"].fillna(True).to_numpy(bool)
+        halt_v = sf_df["halt_10d"].fillna(1).to_numpy(np.int32)
+        m_el20 = (~is_st_v) & (ld_v >= 20) & (halt_v == 0)
+        m_el60 = (~is_st_v) & (ld_v >= 60) & (halt_v == 0)
+        if m_el20.any():
+            ti_20 = ti_sf[m_el20]
+            np.add.at(t1_row_cnt, ti_20, 1)
+            for _ck in _T1_DENSE_COLS:
+                _cv = sf_df[_ck].to_numpy(np.float32)[m_el20]
+                _na = ~np.isfinite(_cv)
+                if _na.any():
+                    np.add.at(t1_null_cnt[_ck], ti_20[_na], 1)
+            for _lk in _T1_LHB_COLS:
+                _lv = sf_df[_lk].to_numpy(np.float32)[m_el20]
+                _ok_l = np.isfinite(_lv)
+                if _ok_l.any():
+                    np.add.at(t1_lhb_nonnull[_lk], ti_20[_ok_l], 1)
+        if m_el60.any():
+            ti_60 = ti_sf[m_el60]
+            np.add.at(t1_row60_cnt, ti_60, 1)
+            _d60v = sf_df["dist_ma60"].to_numpy(np.float32)[m_el60]
+            _na60 = ~np.isfinite(_d60v)
+            if _na60.any():
+                np.add.at(t1_null_cnt["dist_ma60"], ti_60[_na60], 1)
+
         ret[ti_sf, jj_sf] = np.nan_to_num(sf_df["ret"].to_numpy(np.float32), nan=0.0)
         intra_ret[ti_sf, jj_sf] = np.nan_to_num(sf_df["intraday_ret"].to_numpy(np.float32), nan=0.0)
         r20[ti_sf, jj_sf] = np.nan_to_num(sf_df["ret_20d"].to_numpy(np.float32), nan=0.0)
@@ -1059,11 +1111,9 @@ def build_l41_env(
         rfm_l50_yi[ti_sf, jj_sf] = np.where(np.isfinite(rf) & (rf >= 1.0), rf, np.where(np.isfinite(fm) & (fm >= 1.0), fm, 50.0)).astype(np.float32)
         lhb_inst[ti_sf, jj_sf] = np.nan_to_num(sf_df["lhb_inst_net_yi"].to_numpy(np.float32), nan=0.0)
         lhb_lasa[ti_sf, jj_sf] = np.nan_to_num(sf_df["lhb_lasa_buy_pct"].to_numpy(np.float32), nan=0.0)
-        ld_v = sf_df["listed_days"].fillna(0).to_numpy(np.int32)
         listed_d[ti_sf, jj_sf] = ld_v
         zt_cnt_20d[ti_sf, jj_sf] = np.nan_to_num(sf_df["zt_cnt_20d"].to_numpy(np.float32), nan=0.0).astype(np.int16)
         reg_risk[ti_sf, jj_sf] = sf_df["reg_risk_10d"].fillna(1).to_numpy(np.int16)
-        is_st_v = sf_df["is_st"].fillna(True).to_numpy(bool)
         is_st[ti_sf, jj_sf] = is_st_v
         is_zt_t1[ti_sf, jj_sf] = sf_df["is_zt"].fillna(False).to_numpy(bool)
         is_yz_t1[ti_sf, jj_sf] = sf_df["is_yizi"].fillna(False).to_numpy(bool)
@@ -1206,6 +1256,15 @@ def build_l41_env(
     ti_m = mr_sw2["trade_date"].astype(str).map(d2i).fillna(-1).to_numpy(np.int32)
     ki_m = mr_sw2["theme_name"].astype(str).map(sw2_to_k).fillna(-1).to_numpy(np.int32)
     ok_m = (ti_m >= 0) & (ki_m >= 0)
+    t2_row_cnt = np.zeros(T, dtype=np.int32)
+    t2_null_cnt = {c: np.zeros(T, dtype=np.int32) for c in ("score_track4_reflex", "F_up_dn_spread_ratio_2d", "ext_zt_amt_share", "F_spiral_break_alert")}
+    if ok_m.any():
+        np.add.at(t2_row_cnt, ti_m[ok_m], 1)
+        for _t2c in t2_null_cnt:
+            _t2v = mr_sw2[_t2c].to_numpy(np.float32)[ok_m]
+            _t2na = ~np.isfinite(_t2v)
+            if _t2na.any():
+                np.add.at(t2_null_cnt[_t2c], ti_m[ok_m][_t2na], 1)
     for src, dst, dv in [
         ("score_track4_reflex", sw2_t4, 50.0), ("score_track4_reflex", sw2_t4_zero, 0.0),
         ("score_track2_money", sw2_t2_zero, 0.0), ("F_up_dn_spread_ratio_2d", sw2_sp2, 0.0),
@@ -1237,15 +1296,52 @@ def build_l41_env(
     us_ctx = _load_us_chain_ctx(cal, max_cutoff)
     fc_pit, fc_yoy_log, fund_av = _load_fund_yoy_pit(cal, c2j, max_cutoff)
 
-    feed_status["fund_holdings"] = {"status": "OK_PIT", "max_avail_date": fund_av, "critical": False}
-    feed_status["policy_events"] = {"status": "OK" if pol_ctx["n_events"] > 0 else "WARN_EMPTY", "max_event_date": pol_ctx["max_event_date"], "n_events": pol_ctx["n_events"], "critical": False}
-    feed_status["us_chains"] = {"status": "OK" if us_ctx["max_us_date"] else "WARN_EMPTY", "max_us_date": us_ctx["max_us_date"], "critical": False}
-    feed_status["kpl_zt_theme"] = {"status": "OK", "kpl_max": kpl_max_dt, "zt_max": zt_max_dt, "critical": False}
-    feed_status["broad_indices"] = {"status": "OK", "max_date": str(cal[-1]), "csi300_last": round(float(c300_c[-1]), 2), "critical": False}
+    pol_err = str(pol_ctx.get("err") or "")
+    pol_crit = bool(pol_err) or (int(pol_ctx.get("n_events", 0)) == 0)
+    us_max_dt = str(us_ctx.get("max_us_date") or "")
+    us_lag_d = int((pd.Timestamp(max_cutoff) - pd.Timestamp(us_max_dt)).days) if us_max_dt else 9999
+    us_crit = bool((not us_max_dt) or (us_lag_d > 5))
+    c3_last = round(float(c300_c[-1]), 2) if (len(c300_c) and np.isfinite(c300_c[-1])) else None
+    feed_status["fund_holdings"] = {"status": "OK_PIT" if fund_av else "ERR_EMPTY", "max_avail_date": fund_av, "critical": bool(not fund_av)}
+    feed_status["policy_events"] = {
+        "status": "ERR_LIVE_EVENTS" if pol_err else ("OK" if pol_ctx["n_events"] > 0 else "WARN_EMPTY"),
+        "max_event_date": pol_ctx["max_event_date"], "n_events": pol_ctx["n_events"],
+        "err": pol_err, "critical": pol_crit,
+    }
+    feed_status["us_chains"] = {
+        "status": "ERR_EMPTY" if not us_max_dt else ("WARN_STALE" if us_lag_d > 5 else "OK"),
+        "max_us_date": us_max_dt, "lag_days": us_lag_d, "critical": us_crit,
+    }
+    kpl_lag_d = int((pd.Timestamp(max_cutoff) - pd.Timestamp(kpl_max_dt)).days) if kpl_max_dt else 9999
+    zt_lag_d = int((pd.Timestamp(max_cutoff) - pd.Timestamp(zt_max_dt)).days) if zt_max_dt else 9999
+    kpl_missing = (not KPL_JSONL.exists()) or (not kpl_max_dt) or (not ZT_DB.exists()) or (not zt_max_dt)
+    kpl_stale = (kpl_lag_d > 5) or (zt_lag_d > 5)
+    kpl_crit = bool(kpl_missing or kpl_stale)
+    feed_status["kpl_zt_theme"] = {
+        "status": ("ERR_MISSING" if kpl_missing else ("ERR_STALE" if kpl_stale else "OK")),
+        "kpl_max": kpl_max_dt, "zt_max": zt_max_dt,
+        "kpl_lag_days": kpl_lag_d, "zt_lag_days": zt_lag_d, "critical": kpl_crit,
+    }
+    feed_status["broad_indices"] = {
+        "status": "ERR_STALE_C300" if c300_meta["critical"] else "OK",
+        "max_date": c300_meta["max_date"] or str(cal[-1]),
+        "csi300_last": c3_last,
+        "err": c300_meta["err"],
+        "critical": bool(c300_meta["critical"]),
+    }
 
+    t1_raw_null_by_t = {
+        c: np.where(t1_row_cnt > 0, t1_null_cnt[c] / np.maximum(t1_row_cnt, 1), 1.0).astype(np.float32)
+        for c in _T1_DENSE_COLS
+    }
+    t1_raw_null_by_t["dist_ma60"] = np.where(t1_row60_cnt > 0, t1_null_cnt["dist_ma60"] / np.maximum(t1_row60_cnt, 1), 1.0).astype(np.float32)
+    t2_raw_null_by_t = {
+        c: np.where(t2_row_cnt > 0, t2_null_cnt[c] / np.maximum(t2_row_cnt, 1), 1.0).astype(np.float32)
+        for c in t2_null_cnt
+    }
     gc.collect()
     return {
-        "as_of": max_cutoff, "cal": cal, "T": T, "N": N, "d2i": d2i, "c2j": c2j, "t2j": t2j,
+        "as_of": max_cutoff, "allow_live_fetch": bool(allow_live_fetch), "cal": cal, "T": T, "N": N, "d2i": d2i, "c2j": c2j, "t2j": t2j,
         "codes": codes, "tickers": tickers, "board_id": board_id, "names_last": names_last,
         "ao": ao, "ah": ah, "al": al, "ac_ff": ac_ff, "pac": pac, "cl_raw": cl_raw,
         "amt_yi": amt_yi, "ht": ht, "is_st": is_st, "is_zt": is_zt, "is_yizi": is_yizi,
@@ -1264,6 +1360,8 @@ def build_l41_env(
         "sub_sp2": sub_sp2, "sub_ext": sub_ext, "sub_brk": sub_brk,
         "pol_ctx": pol_ctx, "us_ctx": us_ctx,
         "kpl_best_plate": kpl_best_plate, "zt_plates_map": zt_plates_map,
+        "t1_raw_null_by_t": t1_raw_null_by_t, "t1_row_cnt_by_t": t1_row_cnt,
+        "t1_lhb_nonnull_by_t": t1_lhb_nonnull, "t2_raw_null_by_t": t2_raw_null_by_t,
         "feed_status": feed_status,
     }
 
@@ -1580,7 +1678,7 @@ def evaluate_held_position_l41(env: dict[str, Any], target_date: str, pos: dict[
     ma5_raw = round(ma5_adj * q_cur, 2)
 
     strat = str(pos.get("strat") or "POL")
-    base_hold_map = {**FROZEN_B1_SPEC["branch_holds"], "S1": 15, "S2": 8, "S3": 10, "S4": 20}
+    base_hold_map = {**FROZEN_B1_SPEC["branch_holds"], "L6_POL_PURE": 15, "S1": 15, "S2": 8, "S3": 10, "S4": 20}
     hb = int(base_hold_map.get(strat, 15))
     ecfg = FROZEN_B1_SPEC["exit_cfg"]
     is_zt_today = bool(env["is_zt"][t, j])

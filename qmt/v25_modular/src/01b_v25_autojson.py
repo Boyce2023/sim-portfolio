@@ -13,7 +13,10 @@ AUTO_JSON_STATE_PATH = ""
 
 SYSTEM_VERSION = "S4.0"
 DISPLAY_VERSION = "S4.2"
-ACCEPTED_SOURCE_VERSIONS = ("V23.2_Full", "V25.0", "V25.0_Full", "S4", "S4.0", "S4.0_Full", "S4.1", "S4.1_Full", "S4.2", "S4.2_Full")
+ACCEPTED_SOURCE_VERSIONS = (
+    "V23.2_Full", "V25.0", "V25.0_Full", "V25.1", "V25.1_Full",
+    "S4", "S4.0", "S4.0_Full", "S4.1", "S4.1_Full", "S4.2", "S4.2_Full", "S6.0", "S6.0_Full",
+)
 _V25_SCHEMA = "v25_daily_order_signal_v1"
 
 _V25_BUY_FLOAT_KEYS = (
@@ -248,17 +251,19 @@ def _v25_validate_json_payload(payload, today_str, check_buy=True, check_sell=Tr
             elif b_strat not in ("", None) and b_strat not in _VALID_BUY_STRATEGIES:
                 return (False, "BAD_BUY_STRAT", "[AUTO_JSON] 铁锁5校验失败: BUY_STRATEGY={0} 非法或已退役".format(repr(b_strat)))
         if b_mode != "NONE":
-            if b_mode == "OPEN_DIRECT":
+            if b_mode in ("OPEN_DIRECT", "TAIL_DIRECT"):
                 b_code = buy_cfg.get("BUY_CODE", "")
                 if not b_code:
-                    return (False, "EMPTY_BUY_CODE", "[AUTO_JSON] 铁锁5校验失败: OPEN_DIRECT 缺少 BUY_CODE")
+                    return (False, "EMPTY_BUY_CODE", "[AUTO_JSON] 铁锁5校验失败: {0} 缺少 BUY_CODE".format(b_mode))
                 ce = _validate_stock_code(b_code, "BUY_CODE")
                 if ce:
                     return (False, "BAD_BUY_CODE", "[AUTO_JSON] 铁锁5校验失败: {0}".format(ce))
+                if b_mode == "TAIL_DIRECT" and buy_cfg.get("BUY_STRATEGY") != "s_duli_4b":
+                    return (False, "BAD_TAIL_STRAT", "[AUTO_JSON] 铁锁5校验失败: TAIL_DIRECT 仅允许 BUY_STRATEGY='s_duli_4b'")
                 if (not _v25_is_num(buy_cfg.get("BUY_OPEN_REF_PX"))) or _safe_pos_float(buy_cfg.get("BUY_OPEN_REF_PX"), 0.0) <= 0.0:
-                    return (False, "BAD_OPEN_REF", "[AUTO_JSON] 铁锁5校验失败: OPEN_DIRECT BUY_OPEN_REF_PX 必须>0")
+                    return (False, "BAD_OPEN_REF", "[AUTO_JSON] 铁锁5校验失败: {0} BUY_OPEN_REF_PX 必须>0".format(b_mode))
                 if (not _v25_is_num(buy_cfg.get("BUY_LIMIT_PX"))) or _safe_pos_float(buy_cfg.get("BUY_LIMIT_PX"), 0.0) <= 0.0:
-                    return (False, "BAD_LIMIT_PX", "[AUTO_JSON] 铁锁5校验失败: OPEN_DIRECT BUY_LIMIT_PX 必须>0")
+                    return (False, "BAD_LIMIT_PX", "[AUTO_JSON] 铁锁5校验失败: {0} BUY_LIMIT_PX 必须>0".format(b_mode))
             elif b_mode == "BREAKOUT":
                 b_code = buy_cfg.get("BUY_CODE", "")
                 if not b_code:
@@ -402,7 +407,7 @@ def _v25_capture_manual_boot_cfg(st):
     st["auto_json_manual_sell"] = m_sell
 
 
-def _v25_apply_payload_to_globals(today_str, buy_cfg, sell_cfg, inject_buy=True, inject_sell=True, force_buy_none=False):
+def _v25_apply_payload_to_globals(today_str, buy_cfg, sell_cfg, inject_buy=True, inject_sell=True, force_buy_none=False, reset_buy_defaults=False):
     g = globals()
     g["TRADE_DATE"] = str(today_str)
     if inject_buy:
@@ -415,6 +420,23 @@ def _v25_apply_payload_to_globals(today_str, buy_cfg, sell_cfg, inject_buy=True,
             g["BUY_BASKET"] = []
             g["BUY_BASKET_REF"] = {}
         else:
+            is_tail_buy = reset_buy_defaults or (str(buy_cfg.get("BUY_MODE") or "") == "TAIL_DIRECT")
+            if is_tail_buy:
+                g["BUY_CODE"] = ""
+                g["BUY_BASKET"] = []
+                g["BUY_BASKET_REF"] = {}
+                g["BUY_TRIGGER_PX"] = 0.0
+                g["BUY_LIMIT_PX"] = 0.0
+                g["BUY_OPEN_REF_PX"] = 0.0
+                g["BUY_OPEN_MAX_CHASE_PCT"] = 1.5
+                g["BUY_CANCEL_HHMM"] = 1500
+                g["BUY_FIXED_SHARES"] = 0
+                g["BUY_MAX_CASH"] = 0.0
+                g["BUY_CASH_RATIO"] = 0.995
+                g["BUY_MIN_CASH"] = 5000.0
+                g["BUY_OPEN_PRE_BURY"] = False
+                g["BUY_SWAP_INCREMENTAL"] = False
+                g["BUY_BREAKOUT_CHASE_ONCE"] = False
             for k in _V25_BUY_STR_KEYS:
                 if k in buy_cfg and buy_cfg[k] is not None:
                     if k == "BUY_STRATEGY" and (not str(buy_cfg[k]).strip()):

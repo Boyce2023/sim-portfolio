@@ -41,6 +41,8 @@ import urllib.request
 from datetime import datetime, timezone, timedelta
 from typing import Any
 
+_direct_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
 TZ_BEIJING = timezone(timedelta(hours=8))
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -144,7 +146,7 @@ def _em_request(url: str, timeout: int = 15) -> dict:
             return resp.json()
     except ImportError:
         req = urllib.request.Request(url, headers=_EM_UA)
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _direct_opener.open(req, timeout=timeout) as resp:
             return json.loads(resp.read())
 
 
@@ -487,8 +489,8 @@ def _fallback_tencent(code: str, now_ts: str) -> dict:
     """腾讯qt.gtimg备源: f[3]=现价 f[44]=流通市值(亿) f[45]=总市值(亿)。内部一致(流通<=总),代理不挡。"""
     c6 = bare_code(code)
     pre = _cn_exchange_prefix(c6)
-    op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    raw = op.open(f'http://qt.gtimg.cn/q={pre}{c6}', timeout=8).read().decode('gbk')
+    with _direct_opener.open(f'http://qt.gtimg.cn/q={pre}{c6}', timeout=8) as resp:
+        raw = resp.read().decode('gbk')
     f = raw.split('~')
     if len(f) < 46 or not f[3]:
         raise ValueError('tencent empty')
@@ -519,7 +521,8 @@ def _fallback_full_market_tencent() -> list[dict]:
     if not os.path.exists(uni_path):
         return []
     try:
-        u = json.load(open(uni_path))
+        with open(uni_path, 'r', encoding='utf-8') as f:
+            u = json.load(f)
         codes = u.get('codes', [])
         ind_map = u.get('industry', {})
     except Exception:
@@ -530,8 +533,8 @@ def _fallback_full_market_tencent() -> list[dict]:
         chunk = codes[i:i + batch_size]
         q_str = ','.join(_cn_exchange_prefix(c) + bare_code(c) for c in chunk)
         try:
-            op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-            raw = op.open(f'http://qt.gtimg.cn/q={q_str}', timeout=8).read().decode('gbk', errors='ignore')
+            with _direct_opener.open(f'http://qt.gtimg.cn/q={q_str}', timeout=8) as resp:
+                raw = resp.read().decode('gbk', errors='ignore')
         except Exception:
             continue
         for line in raw.strip().split(';'):
@@ -589,8 +592,8 @@ def get_index_quotes(codes: list[str] | None = None) -> dict[str, dict]:
     if codes is None:
         codes = ['sh000001', 'sz399001', 'sh000300', 'sz399006', 'sh000688']
     try:
-        raw = urllib.request.urlopen(
-            'http://qt.gtimg.cn/q=' + ','.join(codes), timeout=8).read().decode('gbk')
+        with _direct_opener.open('http://qt.gtimg.cn/q=' + ','.join(codes), timeout=8) as resp:
+            raw = resp.read().decode('gbk')
     except Exception as e:
         return {'_error': str(e)}
     out = {}
@@ -791,7 +794,7 @@ def get_top10_free_lock_pct(
         url = f'https://emweb.securities.eastmoney.com/PC_HSF10/ShareholderResearch/PageAjax?code={secu}'
         try:
             req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-            with urllib.request.urlopen(req, timeout=8) as r:
+            with _direct_opener.open(req, timeout=8) as r:
                 d = json.loads(r.read().decode('utf-8'))
             sdltgd = d.get('sdltgd') or []
             if sdltgd:

@@ -77,7 +77,7 @@ def _query_zsxq_day(z_idx: dict[str, Any], c6_list: list[str], as_of: str) -> tu
     in_win = as_of >= ZSXQ_SILENCE_START
     enabled = bool(z_idx.get("ok") and in_win and max_eod and lag <= 5)
     st = "PRE_WINDOW" if not in_win else ("OK" if enabled else "STALE_DISABLED")
-    meta = {"status": st, "max_eod": max_eod, "lag_days": lag, "enabled": enabled, "critical": False}
+    meta = {"status": st, "max_eod": max_eod, "lag_days": lag, "enabled": enabled, "critical": bool(in_win and not enabled)}
     do = pd.Timestamp(as_of).toordinal()
     any_m = z_idx.get("any_m") or {}
     out: dict[str, tuple[int, int]] = {}
@@ -131,7 +131,8 @@ def _query_brok_day(b_idx: dict[str, Any], c6_list: list[str], as_of: str) -> tu
     pos = bisect.bisect_right(dates_u, as_of)
     max_dt = dates_u[pos - 1] if pos > 0 else ""
     lag = _lag_days(as_of, max_dt)
-    meta = {"status": "OK" if (max_dt and lag <= 7) else "STALE", "max_date": max_dt, "delta_max_date": b_idx.get("delta_max", ""), "lag_days": lag, "critical": False}
+    crit = bool((not b_idx.get("ok")) or (not max_dt) or (lag > 7))
+    meta = {"status": "OK" if (not crit) else "STALE", "max_date": max_dt, "delta_max_date": b_idx.get("delta_max", ""), "lag_days": lag, "critical": crit}
     do = pd.Timestamp(as_of).toordinal()
     br_map = b_idx.get("br_map") or {}
     out: dict[str, tuple[int, int, int]] = {}
@@ -189,7 +190,8 @@ def _query_lhb_inst_day(l_idx: dict[str, Any], c6_list: list[str], as_of: str) -
     dates_u = l_idx.get("dates") or []
     pos = bisect.bisect_right(dates_u, as_of)
     max_dt = dates_u[pos - 1] if pos > 0 else ""
-    meta = {"status": "OK" if max_dt else "EMPTY", "max_date": max_dt, "lhb_hist_max": l_idx.get("hist_max", ""), "sfc_max": l_idx.get("sfc_max", ""), "critical": False}
+    crit = bool((not l_idx.get("ok")) or (not max_dt))
+    meta = {"status": "OK" if (not crit) else "EMPTY", "max_date": max_dt, "lhb_hist_max": l_idx.get("hist_max", ""), "sfc_max": l_idx.get("sfc_max", ""), "critical": crit}
     do = pd.Timestamp(as_of).toordinal()
     inst_m = l_idx.get("inst_m") or {}
     out: dict[str, int] = {}
@@ -262,8 +264,11 @@ def _query_pm_nh_day(p_idx: dict[str, Any], c6_list: list[str], as_of: str) -> t
 
 def _load_hn_index(cutoff: str) -> dict[str, Any]:
     if not HN_PQ.exists():
-        return {"ok": False, "av_dates": [], "ed_by_av": [], "by_c": {}}
-    hn = pd.read_parquet(HN_PQ, columns=["code6", "pit_avail_date", "end_date", "pre_holder_num", "holder_num_chg_pct"])
+        return {"ok": False, "err": f"MISSING_HN_PQ:{HN_PQ}", "av_dates": [], "ed_by_av": [], "by_c": {}}
+    try:
+        hn = pd.read_parquet(HN_PQ, columns=["code6", "pit_avail_date", "end_date", "pre_holder_num", "holder_num_chg_pct"])
+    except Exception as exc:
+        return {"ok": False, "err": f"ERR_HN_READ:{str(exc)[:120]}", "av_dates": [], "ed_by_av": [], "by_c": {}}
     hn["c6"] = hn["code6"].astype(str).str[:6].str.zfill(6)
     hn["av"] = hn["pit_avail_date"].astype(str).str[:10]
     hn["ed"] = hn["end_date"].astype(str).str[:10]
@@ -287,7 +292,8 @@ def _query_hn_day(hn_idx: dict[str, Any], c6_list: list[str], listed_map: dict[s
     max_av = av_dates[pos - 1] if pos > 0 else ""
     max_ed = max(ed_list[:pos]) if pos > 0 else ""
     lag = _lag_days(as_of, max_av)
-    meta = {"status": "OK" if (max_av and lag <= 7) else "STALE", "max_avail": max_av, "max_end_date": max_ed, "lag_days": lag, "critical": False}
+    crit = bool((not hn_idx.get("ok")) or (not max_av) or (lag > 7))
+    meta = {"status": "OK" if (not crit) else ("ERR_MISSING" if not hn_idx.get("ok") else "STALE"), "max_avail": max_av, "max_end_date": max_ed, "lag_days": lag, "err": hn_idx.get("err", ""), "critical": crit}
     sd = int(_to_days(pd.Series([as_of]))[0])
     by_c = hn_idx.get("by_c") or {}
     out: dict[str, tuple[float | None, float | None, float | None]] = {}
@@ -314,11 +320,11 @@ def _query_hn_day(hn_idx: dict[str, Any], c6_list: list[str], listed_map: dict[s
 
 def _load_inst_survey_index(cutoff: str) -> dict[str, Any]:
     if not SV_PQ.exists():
-        return {"ok": False, "av_dates": [], "sd_by_av": [], "by_c": {}}
+        return {"ok": False, "err": f"MISSING_SV_PQ:{SV_PQ}", "av_dates": [], "sd_by_av": [], "by_c": {}}
     try:
         sv = pd.read_parquet(SV_PQ, columns=["code6", "pit_avail_date", "survey_date", "org_cnt"])
-    except Exception:
-        return {"ok": False, "av_dates": [], "sd_by_av": [], "by_c": {}}
+    except Exception as exc:
+        return {"ok": False, "err": f"ERR_SV_READ:{str(exc)[:120]}", "av_dates": [], "sd_by_av": [], "by_c": {}}
     sv["c6"] = sv["code6"].astype(str).str[:6].str.zfill(6)
     sv["av"] = sv["pit_avail_date"].astype(str).str[:10]
     sv["sd"] = sv["survey_date"].astype(str).str[:10]
@@ -338,7 +344,8 @@ def _load_inst_survey_index(cutoff: str) -> dict[str, Any]:
 
 def _query_inst_survey_day(sv_idx: dict[str, Any], c6_list: list[str], as_of: str) -> tuple[dict[str, tuple[int, int]], dict[str, Any]]:
     if not sv_idx.get("ok"):
-        meta = {"status": "MISSING_FALLBACK", "max_avail": "", "max_survey_date": "", "lag_days": 9999, "critical": False}
+        st = "ERR_READ" if sv_idx.get("err") else "MISSING_FALLBACK"
+        meta = {"status": st, "err": sv_idx.get("err", ""), "max_avail": "", "max_survey_date": "", "lag_days": 9999, "critical": True}
         return {cs: (0, 0) for cs in c6_list}, meta
     av_dates = sv_idx.get("av_dates") or []
     sd_list = sv_idx.get("sd_by_av") or []
@@ -346,7 +353,8 @@ def _query_inst_survey_day(sv_idx: dict[str, Any], c6_list: list[str], as_of: st
     max_av = av_dates[pos - 1] if pos > 0 else ""
     max_sd = max(sd_list[:pos]) if pos > 0 else ""
     lag = _lag_days(as_of, max_av)
-    meta = {"status": "OK" if (max_av and lag <= 7) else "STALE", "max_avail": max_av, "max_survey_date": max_sd, "lag_days": lag, "critical": False}
+    crit = bool((not max_av) or (lag > 7))
+    meta = {"status": "OK" if (not crit) else "STALE", "max_avail": max_av, "max_survey_date": max_sd, "lag_days": lag, "critical": crit}
     sd_i = int(_to_days(pd.Series([as_of]))[0])
     by_c = sv_idx.get("by_c") or {}
     out: dict[str, tuple[int, int]] = {}
@@ -371,11 +379,11 @@ def _query_inst_survey_day(sv_idx: dict[str, Any], c6_list: list[str], as_of: st
 
 def _load_block_trade_index(cutoff: str) -> dict[str, Any]:
     if not BT_PQ.exists():
-        return {"ok": False, "av_dates": [], "td_by_av": [], "by_c": {}}
+        return {"ok": False, "err": f"MISSING_BT_PQ:{BT_PQ}", "av_dates": [], "td_by_av": [], "by_c": {}}
     try:
         bt = pd.read_parquet(BT_PQ, columns=["trade_date", "pit_avail_date", "code6", "deal_amt_yuan", "is_inst_buyer"])
-    except Exception:
-        return {"ok": False, "av_dates": [], "td_by_av": [], "by_c": {}}
+    except Exception as exc:
+        return {"ok": False, "err": f"ERR_BT_READ:{str(exc)[:120]}", "av_dates": [], "td_by_av": [], "by_c": {}}
     bt["c6"] = bt["code6"].astype(str).str[:6].str.zfill(6)
     bt["av"] = bt["pit_avail_date"].astype(str).str[:10]
     bt["td"] = bt["trade_date"].astype(str).str[:10]
@@ -398,7 +406,8 @@ def _query_block_trade_day(
     bt_idx: dict[str, Any], c6_list: list[str], rfm_map: dict[str, float], as_of: str,
 ) -> tuple[dict[str, float], dict[str, Any]]:
     if not bt_idx.get("ok"):
-        meta = {"status": "MISSING_FALLBACK", "max_avail": "", "max_trade_date": "", "lag_days": 9999, "critical": False}
+        st = "ERR_READ" if bt_idx.get("err") else "MISSING_FALLBACK"
+        meta = {"status": st, "err": bt_idx.get("err", ""), "max_avail": "", "max_trade_date": "", "lag_days": 9999, "critical": True}
         return {cs: 0.0 for cs in c6_list}, meta
     av_dates = bt_idx.get("av_dates") or []
     td_list = bt_idx.get("td_by_av") or []
@@ -406,7 +415,8 @@ def _query_block_trade_day(
     max_av = av_dates[pos - 1] if pos > 0 else ""
     max_td = max(td_list[:pos]) if pos > 0 else ""
     lag = _lag_days(as_of, max_av)
-    meta = {"status": "OK" if (max_av and lag <= 7) else "STALE", "max_avail": max_av, "max_trade_date": max_td, "lag_days": lag, "critical": False}
+    crit = bool((not max_av) or (lag > 7))
+    meta = {"status": "OK" if (not crit) else "STALE", "max_avail": max_av, "max_trade_date": max_td, "lag_days": lag, "critical": crit}
     sd_i = int(_to_days(pd.Series([as_of]))[0])
     by_c = bt_idx.get("by_c") or {}
     out: dict[str, float] = {}
@@ -514,8 +524,8 @@ def apply_l48_attention(
         feed_status["zsxq_clean"] = z_meta
         feed_status["broker_reports"] = b_meta
         feed_status["lhb_inst"] = l_meta
-        feed_status["fund_holdings_full"] = {"status": "OK" if fh_rd else "EMPTY", "report_date": fh_rd, "critical": False}
-        feed_status["top50_pm_consensus"] = {"status": "OK" if pm_rd else "EMPTY", "report_date": pm_rd, "critical": False}
+        feed_status["fund_holdings_full"] = {"status": "OK" if fh_rd else "EMPTY", "report_date": fh_rd, "critical": bool(not fh_rd)}
+        feed_status["top50_pm_consensus"] = {"status": "OK" if pm_rd else "EMPTY", "report_date": pm_rd, "critical": bool(not pm_rd)}
         feed_status["holder_num"] = hn_meta
 
     n_adj, n_bt_drop, n_hn_veto, n_sil = 0, 0, 0, 0
@@ -599,8 +609,8 @@ def _query_l50_maps(
         feed_status["zsxq_clean"] = z_meta
         feed_status["broker_reports"] = b_meta
         feed_status["lhb_inst"] = l_meta
-        feed_status["fund_holdings_full"] = {"status": "OK" if fh_rd else "EMPTY", "report_date": fh_rd, "critical": False}
-        feed_status["top50_pm_consensus"] = {"status": "OK" if pm_rd else "EMPTY", "report_date": pm_rd, "critical": False}
+        feed_status["fund_holdings_full"] = {"status": "OK" if fh_rd else "EMPTY", "report_date": fh_rd, "critical": bool(not fh_rd)}
+        feed_status["top50_pm_consensus"] = {"status": "OK" if pm_rd else "EMPTY", "report_date": pm_rd, "critical": bool(not pm_rd)}
         feed_status["holder_num"] = hn_meta
         feed_status["inst_survey"] = sv_meta
         feed_status["block_trade"] = bt_meta
@@ -611,11 +621,39 @@ def _query_l50_maps(
     }
 
 
+def apply_pb_dma20_band(cands: list[dict[str, Any]], spec: dict[str, Any], thr: float = 95.0) -> None:
+    """Replace old 4-knot PB dma20 PWL with L5.2 flat band [-3%, +8%] -> 15pt AFTER L4.8/L5.0 attention (matches stage1_experiments)."""
+    if not bool(spec.get("pb_dma20_band_enabled", False)):
+        return
+    lo_b = float(spec.get("pb_dma20_band_lo", -0.03))
+    hi_b = float(spec.get("pb_dma20_band_hi", 0.08))
+    pts_b = float(spec.get("pb_dma20_band_pts", 15.0))
+    for r in cands:
+        if str(r.get("branch") or r.get("strat") or "") != "PB":
+            continue
+        sc_cur = float(r.get("score", -1e9))
+        if sc_cur <= -1e8:
+            continue
+        dma20_v = r.get("dist_ma20")
+        if dma20_v is None or not np.isfinite(float(dma20_v)):
+            continue
+        dma_f = float(dma20_v)
+        old_pb = float(np.interp(dma_f, [-0.015, 0.04, 0.12, 0.20], [14.0, 16.0, 8.0, 0.0]))
+        new_pb = pts_b if (lo_b <= dma_f <= hi_b) else 0.0
+        sc_new = sc_cur - old_pb + new_pb
+        r["score"] = round(sc_new, 6)
+        r["passed"] = bool(sc_new >= thr)
+        r["excess"] = round(sc_new - thr, 4)
+        bd = r.get("breakdown")
+        if isinstance(bd, dict):
+            bd["pb_dma20_delta"] = round(new_pb - old_pb, 6)
+
+
 def apply_l50_attention(
     cands: list[dict[str, Any]], as_of: str, feed_status: dict[str, Any] | None = None,
     l48_ctx: dict[str, Any] | None = None, thr: float = 95.0, pol_min_n: int = 2,
     nonpol_vol1d_veto: bool = False, vol1d_avm_min: float = 1.8, vol1d_prev_avm_max: float = 1.5,
-    model_id: str = "L5_CORE_CLEAN",
+    model_id: str = "L5_CORE_CLEAN", pb_band_spec: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Apply L5.0 (L5_CORE_CLEAN) strictly PIT <= as_of adjustments & post-adj POL n>=2 gate."""
     ctx = l48_ctx if (l48_ctx is not None and str(l48_ctx.get("cutoff", "")) >= as_of) else build_l48_ctx(as_of)
@@ -714,6 +752,9 @@ def apply_l50_attention(
         if z25_bon > 0: stats["n_z25"] += 1
         if abs(delta) > 1e-6: stats["n_adj"] += 1
 
+    if pb_band_spec is not None:
+        apply_pb_dma20_band(cands, pb_band_spec, thr=thr)
+
     vol1d_blocked: list[dict[str, Any]] = []
     if nonpol_vol1d_veto:
         for r in cands:
@@ -752,14 +793,8 @@ def apply_l50_attention(
             r["blocked_reason"] = f"POL_LONE_WOLF_N{len(pol_pass)}"
             r["breakdown"]["blocked_reason"] = r["blocked_reason"]
 
-    import l51_wideband_helper as wb_h
-    wide_cands = wb_h.collect_eod_wide_candidates(
-        cands, qm, _apply_row_l48, thr=thr, pol_min_n=pol_min_n,
-        vol1d_avm_min=vol1d_avm_min, vol1d_prev_avm_max=vol1d_prev_avm_max,
-    )
     return {
         "as_of": as_of, "model_id": model_id, "n_in_passed": len(pass_rows),
-        "n_wide_candidates": len(wide_cands), "wide_candidates": wide_cands,
         "n_nonpol_vol1d_blocked": len(vol1d_blocked), "nonpol_vol1d_blocked": vol1d_blocked,
         "n_adjusted": stats["n_adj"], "n_zsxq_silenced": stats["n_sil"], "n_hn_vetoed": stats["n_hn"],
         "n_pol_strict_kicked": stats["n_kick"], "n_pol_gt180_pen": stats["n_gt180"],

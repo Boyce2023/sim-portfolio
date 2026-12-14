@@ -1,0 +1,1388 @@
+{
+  "generated_at": "2026-12-14 22:47:14 CST",
+  "elapsed_sec": 340.4,
+  "peak_rss_mb": 8405.0,
+  "trunc24": {
+    "verified": true,
+    "d52": 0.0,
+    "d53": 0.0,
+    "d53h": 0.0,
+    "d_elo": 0.0,
+    "br_eq": true
+  },
+  "exp1_max_recon_diff": 0.0,
+  "exp2_details": {
+    "G_L50_POL_KICK": {
+      "trig_stats": {
+        "n_raw_trig": 1735,
+        "n_pass_trig": 137,
+        "n_top1_trig": 0
+      },
+      "leak": {
+        "n_added_pass": 105,
+        "n_dropped_pass": 0,
+        "n_added_buyable": 79,
+        "added_buyable_wr_pct": 49.4,
+        "added_buyable_mean_pct": 1.62,
+        "added_buyable_min_pct": -24.05,
+        "added_buyable_samples": [
+          {
+            "sig_date": "2022-03-16",
+            "code6": "300299",
+            "name": "富春股份",
+            "branch": "POL",
+            "abps": 2.22,
+            "amt_yi": 2.62,
+            "ret80_pct": 24.98
+          },
+          {
+            "sig_date": "2022-03-16",
+            "code6": "600330",
+            "name": "天通股份",
+            "branch": "POL",
+            "abps": 2.1,
+            "amt_yi": 2.49,
+            "ret80_pct": -14.55
+          },
+          {
+            "sig_date": "2022-03-16",
+            "code6": "688707",
+            "name": "振华新材",
+            "branch": "POL",
+            "abps": 2.45,
+            "amt_yi": 2.9,
+            "ret80_pct": -8.96
+          },
+          {
+            "sig_date": "2022-03-17",
+            "code6": "300820",
+            "name": "英杰电气",
+            "branch": "POL",
+            "abps": 2.17,
+            "amt_yi": 2.75,
+            "ret80_pct": -3.3
+          },
+          {
+            "sig_date": "2022-03-17",
+            "code6": "603306",
+            "name": "华懋科技",
+            "branch": "POL",
+            "abps": 2.13,
+            "amt_yi": 2.7,
+            "ret80_pct": -12.76
+          },
+          {
+            "sig_date": "2022-03-18",
+            "code6": "000503",
+            "name": "国新健康",
+            "branch": "POL",
+            "abps": 2.93,
+            "amt_yi": 2.88,
+            "ret80_pct": -12.92
+          },
+          {
+            "sig_date": "2022-03-18",
+            "code6": "002421",
+            "name": "达实智能",
+            "branch": "POL",
+            "abps": 2.72,
+            "amt_yi": 2.67,
+            "ret80_pct": -5.59
+          },
+          {
+            "sig_date": "2022-03-21",
+            "code6": "300578",
+            "name": "会畅科技",
+            "branch": "POL",
+            "abps": 2.29,
+            "amt_yi": 2.31,
+            "ret80_pct": -21.33
+          },
+          {
+            "sig_date": "2022-03-21",
+            "code6": "300820",
+            "name": "英杰电气",
+            "branch": "POL",
+            "abps": 2.83,
+            "amt_yi": 2.86,
+            "ret80_pct": -10.36
+          },
+          {
+            "sig_date": "2022-03-21",
+            "code6": "603703",
+            "name": "盛洋科技",
+            "branch": "POL",
+            "abps": 2.38,
+            "amt_yi": 2.4,
+            "ret80_pct": -15.85
+          }
+        ]
+      },
+      "v3_deps": [
+        {
+          "file": "l48_attention_rules.py",
+          "line": 698,
+          "code": "strict_kick = (not hn_vetoed) and (br == \"POL\") and (abps < 3.5) and (((b_c90 == 0) and (fc_v < 30.0)) or (z_en and (z_g"
+        },
+        {
+          "file": "l48_attention_rules.py",
+          "line": 699,
+          "code": "kicked = hn_vetoed or strict_kick"
+        },
+        {
+          "file": "l48_attention_rules.py",
+          "line": 700,
+          "code": "if strict_kick:"
+        },
+        {
+          "file": "l48_attention_rules.py",
+          "line": 724,
+          "code": "\"strict_kicked\": bool(strict_kick), \"vetoed\": bool(hn_vetoed),"
+        },
+        {
+          "file": "l48_attention_rules.py",
+          "line": 738,
+          "code": "elif strict_kick:"
+        },
+        {
+          "file": "l48_attention_rules.py",
+          "line": 806,
+          "code": "\"n_pol_strict_kicked\": stats[\"n_kick\"], \"n_pol_gt180_pen\": stats[\"n_gt180\"],"
+        },
+        {
+          "file": "l48_attention_rules.py",
+          "line": 809,
+          "code": "\"vetoed\": vetoed_rows[:15], \"pol_strict_kicked\": kicked_rows[:15],"
+        }
+      ],
+      "ew_diff": [
+        0,
+        ""
+      ],
+      "s1_decomp": {
+        "ratio": 1.0,
+        "zero_cascade": true
+      }
+    },
+    "F_ATT_ZSXQ_SIL": {
+      "trig_stats": {
+        "n_raw_trig": 80271,
+        "n_pass_trig": 22,
+        "n_top1_trig": 1
+      },
+      "leak": {
+        "n_added_pass": 5,
+        "n_dropped_pass": 0,
+        "n_added_buyable": 5,
+        "added_buyable_wr_pct": 20.0,
+        "added_buyable_mean_pct": -0.08,
+        "added_buyable_min_pct": -5.2,
+        "added_buyable_samples": [
+          {
+            "sig_date": "2026-07-24",
+            "code6": "688593",
+            "name": "新相微",
+            "branch": "POL",
+            "abps": 4.08,
+            "amt_yi": 7.83,
+            "ret80_pct": 9.9
+          },
+          {
+            "sig_date": "2026-10-23",
+            "code6": "000528",
+            "name": "柳工",
+            "branch": "POL",
+            "abps": 6.01,
+            "amt_yi": 11.62,
+            "ret80_pct": -5.2
+          },
+          {
+            "sig_date": "2026-10-23",
+            "code6": "002223",
+            "name": "鱼跃医疗",
+            "branch": "POL",
+            "abps": 4.37,
+            "amt_yi": 8.45,
+            "ret80_pct": -0.87
+          },
+          {
+            "sig_date": "2026-11-17",
+            "code6": "002246",
+            "name": "北化股份",
+            "branch": "POL",
+            "abps": 5.2,
+            "amt_yi": 7.5,
+            "ret80_pct": -0.85
+          },
+          {
+            "sig_date": "2026-11-18",
+            "code6": "600666",
+            "name": "奥瑞德",
+            "branch": "POL",
+            "abps": 4.77,
+            "amt_yi": 6.47,
+            "ret80_pct": -3.4
+          }
+        ]
+      },
+      "v3_deps": [
+        {
+          "file": "l46_rules.py",
+          "line": 2200,
+          "code": "\"zsxq_gap\": (\"zsxq_clean\",), \"zsxq_cnt30\": (\"zsxq_clean\",),"
+        },
+        {
+          "file": "l48_attention_rules.py",
+          "line": 467,
+          "code": "br: str, sc0: float, z_en: bool, z_gap: int, z_c30: int,"
+        },
+        {
+          "file": "l48_attention_rules.py",
+          "line": 476,
+          "code": "if z_en and (z_gap > 14 or z_c30 < 3):"
+        },
+        {
+          "file": "l48_attention_rules.py",
+          "line": 543,
+          "code": "z_gap, z_c30 = z_map[cs]"
+        },
+        {
+          "file": "l48_attention_rules.py",
+          "line": 548,
+          "code": "br, sc_pre, bool(z_meta[\"enabled\"]), z_gap, z_c30, b_gap, b_c90, b_orgs, lhb_i60, fc_v, pm_v, hn_clean,"
+        },
+        {
+          "file": "l48_attention_rules.py",
+          "line": 553,
+          "code": "\"zsxq_gap\": int(z_gap), \"zsxq_cnt30\": int(z_c30), \"zsxq_enabled\": bool(z_meta[\"enabled\"]),"
+        },
+        {
+          "file": "l48_attention_rules.py",
+          "line": 570,
+          "code": "if bool(z_meta[\"enabled\"]) and (z_gap > 14 or z_c30 < 3):"
+        },
+        {
+          "file": "l48_attention_rules.py",
+          "line": 681,
+          "code": "z_gap, z_c30 = qm[\"z\"][cs]"
+        },
+        {
+          "file": "l48_attention_rules.py",
+          "line": 690,
+          "code": "sc, hn_vetoed = _apply_row_l48(br, sc_pre, z_en, z_gap, z_c30, b_gap, b_c90, b_orgs, lhb_i60, fc_v, pm_v, hn_clean, clam"
+        },
+        {
+          "file": "l48_attention_rules.py",
+          "line": 692,
+          "code": "sc_before_hn, _ = _apply_row_l48(br, sc_pre, z_en, z_gap, z_c30, b_gap, b_c90, b_orgs, lhb_i60, fc_v, pm_v, None, clamp_"
+        },
+        {
+          "file": "l48_attention_rules.py",
+          "line": 698,
+          "code": "strict_kick = (not hn_vetoed) and (br == \"POL\") and (abps < 3.5) and (((b_c90 == 0) and (fc_v < 30.0)) or (z_en and (z_g"
+        },
+        {
+          "file": "l48_attention_rules.py",
+          "line": 717,
+          "code": "\"zsxq_gap\": int(z_gap), \"zsxq_cnt30\": int(z_c30), \"zsxq_enabled\": z_en,"
+        },
+        {
+          "file": "l48_attention_rules.py",
+          "line": 741,
+          "code": "kicked_rows.append({\"code\": cs, \"name\": r.get(\"name\"), \"abps\": round(abps, 2), \"amt_yi\": round(amt_yi, 2), \"z_c30\": int("
+        },
+        {
+          "file": "l48_attention_rules.py",
+          "line": 744,
+          "code": "if z_en and (z_gap > 14 or z_c30 < 3): stats[\"n_sil\"] += 1"
+        },
+        {
+          "file": "live_auction_scan.py",
+          "line": 668,
+          "code": "zg = int(l48_dt.get(\"zsxq_gap\", 9999)) if l48_dt else 9999"
+        },
+        {
+          "file": "live_auction_scan.py",
+          "line": 669,
+          "code": "zc = int(l48_dt.get(\"zsxq_cnt30\", 0)) if l48_dt else 0"
+        },
+        {
+          "file": "v3_daily_pipeline.py",
+          "line": 738,
+          "code": "zg = int(l50_dt.get(\"zsxq_gap\", 9999)) if l50_dt else 9999"
+        },
+        {
+          "file": "v3_daily_pipeline.py",
+          "line": 739,
+          "code": "zc = int(l50_dt.get(\"zsxq_cnt30\", 0)) if l50_dt else 0"
+        }
+      ],
+      "ew_diff": [
+        0,
+        ""
+      ],
+      "s1_decomp": {
+        "ratio": 1.0,
+        "zero_cascade": true
+      }
+    },
+    "F_DM_LASA1": {
+      "trig_stats": {
+        "n_raw_trig": 25511,
+        "n_pass_trig": 1,
+        "n_top1_trig": 0
+      },
+      "leak": {
+        "n_added_pass": 0,
+        "n_dropped_pass": 0,
+        "n_added_buyable": 0,
+        "added_buyable_wr_pct": 0.0,
+        "added_buyable_mean_pct": 0.0,
+        "added_buyable_min_pct": 0.0,
+        "added_buyable_samples": []
+      },
+      "v3_deps": [
+        {
+          "file": "l41_live_engine.py",
+          "line": 721,
+          "code": "lasa = _a(\"lhb_lasa_buy_pct\"); lasa5 = _a(\"lhb_lasa_5d_max\"); climax = _a(\"climax_mine\")"
+        },
+        {
+          "file": "l41_live_engine.py",
+          "line": 927,
+          "code": "\"seal_ratio\", \"first_seal_hhmm\", \"reopen_cnt\", \"lhb_inst_net_yi\", \"lhb_lasa_buy_pct\","
+        },
+        {
+          "file": "l41_live_engine.py",
+          "line": 1080,
+          "code": "lhb_lasa[ti_sf, jj_sf] = np.nan_to_num(sf_df[\"lhb_lasa_buy_pct\"].to_numpy(np.float32), nan=0.0)"
+        },
+        {
+          "file": "l41_live_engine.py",
+          "line": 1506,
+          "code": "\"lhb_lasa_buy_pct\": env[\"lhb_lasa\"][t, cand_jj], \"lhb_lasa_5d_max\": lasa5_v, \"climax_mine\": climax_v,"
+        },
+        {
+          "file": "l46_rules.py",
+          "line": 1198,
+          "code": "lasa, lasa5, climax = _a(\"lhb_lasa_buy_pct\"), _a(\"lhb_lasa_5d_max\"), _a(\"climax_mine\")"
+        },
+        {
+          "file": "l46_rules.py",
+          "line": 1533,
+          "code": "\"lhb_lasa_buy_pct\": env[\"lhb_lasa\"][t, cand_jj], \"lhb_lasa_5d_max\": lasa5_v, \"climax_mine\": climax_v,"
+        },
+        {
+          "file": "l46_rules.py",
+          "line": 2167,
+          "code": "\"lhb_lasa_buy_pct\": (\"table1_flow_chip\", \"a_daily\"),"
+        }
+      ],
+      "ew_diff": [
+        0,
+        ""
+      ],
+      "s1_decomp": {
+        "ratio": 1.0,
+        "zero_cascade": true
+      }
+    },
+    "F_DM_LASA5": {
+      "trig_stats": {
+        "n_raw_trig": 65697,
+        "n_pass_trig": 5,
+        "n_top1_trig": 0
+      },
+      "leak": {
+        "n_added_pass": 0,
+        "n_dropped_pass": 0,
+        "n_added_buyable": 0,
+        "added_buyable_wr_pct": 0.0,
+        "added_buyable_mean_pct": 0.0,
+        "added_buyable_min_pct": 0.0,
+        "added_buyable_samples": []
+      },
+      "v3_deps": [
+        {
+          "file": "l41_live_engine.py",
+          "line": 721,
+          "code": "lasa = _a(\"lhb_lasa_buy_pct\"); lasa5 = _a(\"lhb_lasa_5d_max\"); climax = _a(\"climax_mine\")"
+        },
+        {
+          "file": "l41_live_engine.py",
+          "line": 1506,
+          "code": "\"lhb_lasa_buy_pct\": env[\"lhb_lasa\"][t, cand_jj], \"lhb_lasa_5d_max\": lasa5_v, \"climax_mine\": climax_v,"
+        },
+        {
+          "file": "l46_rules.py",
+          "line": 1198,
+          "code": "lasa, lasa5, climax = _a(\"lhb_lasa_buy_pct\"), _a(\"lhb_lasa_5d_max\"), _a(\"climax_mine\")"
+        },
+        {
+          "file": "l46_rules.py",
+          "line": 1533,
+          "code": "\"lhb_lasa_buy_pct\": env[\"lhb_lasa\"][t, cand_jj], \"lhb_lasa_5d_max\": lasa5_v, \"climax_mine\": climax_v,"
+        },
+        {
+          "file": "l46_rules.py",
+          "line": 2168,
+          "code": "\"lhb_lasa_5d_max\": (\"table1_flow_chip\", \"a_daily\"),"
+        }
+      ],
+      "ew_diff": [
+        0,
+        ""
+      ],
+      "s1_decomp": {
+        "ratio": 1.0,
+        "zero_cascade": true
+      }
+    },
+    "G_PF7B_PM0": {
+      "trig_stats": {
+        "n_raw_trig": 6079,
+        "n_pass_trig": 0,
+        "n_top1_trig": 5
+      },
+      "leak": {
+        "n_added_pass": 0,
+        "n_dropped_pass": 0,
+        "n_added_buyable": 0,
+        "added_buyable_wr_pct": 0.0,
+        "added_buyable_mean_pct": 0.0,
+        "added_buyable_min_pct": 0.0,
+        "added_buyable_samples": []
+      },
+      "v3_deps": [
+        {
+          "file": "l46_rules.py",
+          "line": 112,
+          "code": "\"pf7b_enabled\": True, \"pf7b_bench_th\": 0.015, \"pf7b_up_th\": 0.80, \"pf7b_ew_th\": -0.12,"
+        },
+        {
+          "file": "l46_rules.py",
+          "line": 1649,
+          "code": "pf7b_blocked = np.zeros(M, dtype=bool)"
+        },
+        {
+          "file": "l46_rules.py",
+          "line": 1655,
+          "code": "if bool(spec.get(\"pf7b_enabled\", True)) and len(pol_pass_idx) > 0:"
+        },
+        {
+          "file": "l46_rules.py",
+          "line": 1659,
+          "code": "pf7b_blocked = (br == \"POL\") & (sc >= thr) & (pm1_cnt == 0.0) & (~counter_ok)"
+        },
+        {
+          "file": "l46_rules.py",
+          "line": 1660,
+          "code": "sc = np.where(pf7b_blocked, -1e9, sc)"
+        },
+        {
+          "file": "l46_rules.py",
+          "line": 1892,
+          "code": "\"n_pf7b_blocked\": int(pf7b_blocked.sum()),"
+        },
+        {
+          "file": "l46_rules.py",
+          "line": 1893,
+          "code": "\"pf7b_blocked\": [{\"code\": str(cand_c6[ri]), \"name\": str(env[\"names_last\"][cand_jj[ri]] or cand_c6[ri]), \"sw2\": str(ext[\""
+        },
+        {
+          "file": "v3_daily_pipeline.py",
+          "line": 1109,
+          "code": "\"l46_summary\": {\"n_w5b_unlocked\": res_l41.get(\"n_w5b_unlocked\", 0), \"n_w5c_rescued\": res_l41.get(\"n_w5c_rescued\", 0), \"n"
+        }
+      ],
+      "ew_diff": [
+        0,
+        ""
+      ],
+      "s1_decomp": {
+        "ratio": 1.0,
+        "zero_cascade": true
+      }
+    },
+    "F_DM_CLIMAX": {
+      "trig_stats": {
+        "n_raw_trig": 27925,
+        "n_pass_trig": 1,
+        "n_top1_trig": 0
+      },
+      "leak": {
+        "n_added_pass": 2,
+        "n_dropped_pass": 0,
+        "n_added_buyable": 1,
+        "added_buyable_wr_pct": 100.0,
+        "added_buyable_mean_pct": 10.22,
+        "added_buyable_min_pct": 10.22,
+        "added_buyable_samples": [
+          {
+            "sig_date": "2024-01-29",
+            "code6": "688617",
+            "name": "惠泰医疗",
+            "branch": "POL",
+            "abps": 6.68,
+            "amt_yi": 5.35,
+            "ret80_pct": 10.22
+          }
+        ]
+      },
+      "v3_deps": [
+        {
+          "file": "l41_live_engine.py",
+          "line": 721,
+          "code": "lasa = _a(\"lhb_lasa_buy_pct\"); lasa5 = _a(\"lhb_lasa_5d_max\"); climax = _a(\"climax_mine\")"
+        },
+        {
+          "file": "l41_live_engine.py",
+          "line": 1506,
+          "code": "\"lhb_lasa_buy_pct\": env[\"lhb_lasa\"][t, cand_jj], \"lhb_lasa_5d_max\": lasa5_v, \"climax_mine\": climax_v,"
+        },
+        {
+          "file": "l46_rules.py",
+          "line": 1198,
+          "code": "lasa, lasa5, climax = _a(\"lhb_lasa_buy_pct\"), _a(\"lhb_lasa_5d_max\"), _a(\"climax_mine\")"
+        },
+        {
+          "file": "l46_rules.py",
+          "line": 1533,
+          "code": "\"lhb_lasa_buy_pct\": env[\"lhb_lasa\"][t, cand_jj], \"lhb_lasa_5d_max\": lasa5_v, \"climax_mine\": climax_v,"
+        },
+        {
+          "file": "l46_rules.py",
+          "line": 2169,
+          "code": "\"climax_mine\": (\"table1_flow_chip\", \"a_daily\"),"
+        }
+      ],
+      "ew_diff": [
+        1,
+        "~2024-01-30:603195(公牛集团,+4.2%)->688617(惠泰医疗,+10.2%)"
+      ],
+      "s1_decomp": {
+        "ratio": 1.0,
+        "zero_cascade": true
+      }
+    }
+  },
+  "exp3_landmine_notes": {
+    "INDIV_G_L50_POL_KICK": {
+      "dPass": 105,
+      "AddBuyable": 79,
+      "false_alarm": 0,
+      "main_missed": 0,
+      "zero_cascade_vs_polpure": true,
+      "only_in_new": [],
+      "only_in_base": []
+    },
+    "INDIV_F_ATT_ZSXQ_SIL": {
+      "dPass": 5,
+      "AddBuyable": 5,
+      "false_alarm": 0,
+      "main_missed": 0,
+      "zero_cascade_vs_polpure": true,
+      "only_in_new": [],
+      "only_in_base": []
+    },
+    "INDIV_F_DM_LASA1": {
+      "dPass": 0,
+      "AddBuyable": 0,
+      "false_alarm": 0,
+      "main_missed": 0,
+      "zero_cascade_vs_polpure": true,
+      "only_in_new": [],
+      "only_in_base": []
+    },
+    "INDIV_F_DM_LASA5": {
+      "dPass": 0,
+      "AddBuyable": 0,
+      "false_alarm": 0,
+      "main_missed": 0,
+      "zero_cascade_vs_polpure": true,
+      "only_in_new": [],
+      "only_in_base": []
+    },
+    "INDIV_G_PF7B_PM0": {
+      "dPass": 0,
+      "AddBuyable": 0,
+      "false_alarm": 0,
+      "main_missed": 0,
+      "zero_cascade_vs_polpure": true,
+      "only_in_new": [],
+      "only_in_base": []
+    },
+    "INDIV_F_DM_CLIMAX": {
+      "dPass": 2,
+      "AddBuyable": 1,
+      "false_alarm": 0,
+      "main_missed": 0,
+      "zero_cascade_vs_polpure": true,
+      "only_in_new": [],
+      "only_in_base": []
+    },
+    "BUNDLE_ALL6": {
+      "dPass": 124,
+      "AddBuyable": 94,
+      "false_alarm": 0,
+      "main_missed": 0,
+      "zero_cascade_vs_polpure": true,
+      "only_in_new": [],
+      "only_in_base": []
+    },
+    "BUNDLE_5_ZERO_T1": {
+      "dPass": 122,
+      "AddBuyable": 93,
+      "false_alarm": 0,
+      "main_missed": 0,
+      "zero_cascade_vs_polpure": true,
+      "only_in_new": [],
+      "only_in_base": []
+    },
+    "BUNDLE_5_NO_KICK": {
+      "dPass": 7,
+      "AddBuyable": 6,
+      "false_alarm": 0,
+      "main_missed": 0,
+      "zero_cascade_vs_polpure": true,
+      "only_in_new": [],
+      "only_in_base": []
+    },
+    "BUNDLE_4_NO_KICK_CLIMAX": {
+      "dPass": 5,
+      "AddBuyable": 5,
+      "false_alarm": 0,
+      "main_missed": 0,
+      "zero_cascade_vs_polpure": true,
+      "only_in_new": [],
+      "only_in_base": []
+    },
+    "BUNDLE_3_LASA_PF7B": {
+      "dPass": 0,
+      "AddBuyable": 0,
+      "false_alarm": 0,
+      "main_missed": 0,
+      "zero_cascade_vs_polpure": true,
+      "only_in_new": [],
+      "only_in_base": []
+    },
+    "BUNDLE_2_LASA1_LASA5": {
+      "dPass": 0,
+      "AddBuyable": 0,
+      "false_alarm": 0,
+      "main_missed": 0,
+      "zero_cascade_vs_polpure": true,
+      "only_in_new": [],
+      "only_in_base": []
+    },
+    "BUNDLE_2_KICK_SIL": {
+      "dPass": 122,
+      "AddBuyable": 93,
+      "false_alarm": 0,
+      "main_missed": 0,
+      "zero_cascade_vs_polpure": true,
+      "only_in_new": [],
+      "only_in_base": []
+    }
+  },
+  "exp3_mc50": {
+    "BASE": {
+      "MC50_Med": 648.66,
+      "MC50_P10": 520.55,
+      "MC50_P90": 648.66,
+      "Beat_Ref_Pct": 0.0
+    },
+    "BUNDLE_ALL6": {
+      "MC50_Med": 648.66,
+      "MC50_P10": 520.55,
+      "MC50_P90": 648.66,
+      "Beat_Ref_Pct": 0.0
+    },
+    "BUNDLE_5_ZERO_T1": {
+      "MC50_Med": 648.66,
+      "MC50_P10": 520.55,
+      "MC50_P90": 648.66,
+      "Beat_Ref_Pct": 0.0
+    },
+    "BUNDLE_4_NO_KICK_CLIMAX": {
+      "MC50_Med": 648.66,
+      "MC50_P10": 520.55,
+      "MC50_P90": 648.66,
+      "Beat_Ref_Pct": 0.0
+    },
+    "BUNDLE_3_LASA_PF7B": {
+      "MC50_Med": 648.66,
+      "MC50_P10": 520.55,
+      "MC50_P90": 648.66,
+      "Beat_Ref_Pct": 0.0
+    },
+    "BUNDLE_2_LASA1_LASA5": {
+      "MC50_Med": 648.66,
+      "MC50_P10": 520.55,
+      "MC50_P90": 648.66,
+      "Beat_Ref_Pct": 0.0
+    }
+  },
+  "exp3_joint50_fixed_thr": {
+    "BASE": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 298.05,
+        "p10": 126.92,
+        "p90": 548.85,
+        "retention_pct": 45.9
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.98,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    },
+    "BUNDLE_ALL6": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 298.05,
+        "p10": 126.92,
+        "p90": 548.85,
+        "retention_pct": 45.9
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.98,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    },
+    "BUNDLE_4_NO_KICK_CLIMAX": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 298.05,
+        "p10": 126.92,
+        "p90": 548.85,
+        "retention_pct": 45.9
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.98,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    },
+    "BUNDLE_3_LASA_PF7B": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 298.05,
+        "p10": 126.92,
+        "p90": 548.85,
+        "retention_pct": 45.9
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.98,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    },
+    "INDIV_G_L50_POL_KICK": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 298.05,
+        "p10": 126.92,
+        "p90": 548.85,
+        "retention_pct": 45.9
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.98,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    },
+    "INDIV_F_ATT_ZSXQ_SIL": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 298.05,
+        "p10": 126.92,
+        "p90": 548.85,
+        "retention_pct": 45.9
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.98,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    },
+    "INDIV_F_DM_LASA1": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 298.05,
+        "p10": 126.92,
+        "p90": 548.85,
+        "retention_pct": 45.9
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.98,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    },
+    "INDIV_F_DM_LASA5": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 298.05,
+        "p10": 126.92,
+        "p90": 548.85,
+        "retention_pct": 45.9
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.98,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    },
+    "INDIV_G_PF7B_PM0": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 298.05,
+        "p10": 126.92,
+        "p90": 548.85,
+        "retention_pct": 45.9
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.98,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    },
+    "INDIV_F_DM_CLIMAX": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 298.05,
+        "p10": 126.92,
+        "p90": 548.85,
+        "retention_pct": 45.9
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.98,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    }
+  },
+  "exp3_joint50_vary_thr": {
+    "BASE": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 302.49,
+        "p10": 126.92,
+        "p90": 592.45,
+        "retention_pct": 46.6
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.98,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    },
+    "BUNDLE_ALL6": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 281.28,
+        "p10": 120.1,
+        "p90": 577.99,
+        "retention_pct": 43.4
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.97,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    },
+    "BUNDLE_4_NO_KICK_CLIMAX": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 281.28,
+        "p10": 120.1,
+        "p90": 577.99,
+        "retention_pct": 43.4
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.97,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    },
+    "BUNDLE_3_LASA_PF7B": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 281.28,
+        "p10": 120.1,
+        "p90": 577.99,
+        "retention_pct": 43.4
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.97,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    },
+    "INDIV_G_L50_POL_KICK": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 302.49,
+        "p10": 126.92,
+        "p90": 592.45,
+        "retention_pct": 46.6
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.98,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    },
+    "INDIV_F_ATT_ZSXQ_SIL": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 281.28,
+        "p10": 120.1,
+        "p90": 577.99,
+        "retention_pct": 43.4
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.97,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    },
+    "INDIV_F_DM_LASA1": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 281.28,
+        "p10": 120.1,
+        "p90": 577.99,
+        "retention_pct": 43.4
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.97,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    },
+    "INDIV_F_DM_LASA5": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 281.28,
+        "p10": 120.1,
+        "p90": 577.99,
+        "retention_pct": 43.4
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.97,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    },
+    "INDIV_G_PF7B_PM0": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 281.28,
+        "p10": 120.1,
+        "p90": 577.99,
+        "retention_pct": 43.4
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.97,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    },
+    "INDIV_F_DM_CLIMAX": {
+      "base": {
+        "FULL_1S80": 648.66,
+        "OOS26_1S80": 5.27
+      },
+      "FULL_1S80": {
+        "base": 648.66,
+        "med": 281.28,
+        "p10": 120.1,
+        "p90": 577.99,
+        "retention_pct": 43.4
+      },
+      "OOS26_1S80": {
+        "base": 5.27,
+        "med": 3.83,
+        "p10": 2.97,
+        "p90": 5.27,
+        "retention_pct": 72.7
+      }
+    }
+  },
+  "exp4_wb_sa_trades": [
+    {
+      "et": 213,
+      "ex_t": 223,
+      "sig_ti": 212,
+      "j": 1614,
+      "sig_date": "2021-11-19",
+      "entry_date": "2021-11-22",
+      "exit_date": "2021-12-06",
+      "code6": "300034",
+      "name": "钢研高纳",
+      "branch": "SG",
+      "hold_d": 10,
+      "exit_mode": "l52_trail",
+      "ret": 0.019760229584567357
+    },
+    {
+      "et": 362,
+      "ex_t": 372,
+      "sig_ti": 361,
+      "j": 2010,
+      "sig_date": "2022-07-04",
+      "entry_date": "2022-07-05",
+      "exit_date": "2022-07-19",
+      "code6": "300438",
+      "name": "鹏辉能源",
+      "branch": "SG",
+      "hold_d": 10,
+      "exit_mode": "l52_trail",
+      "ret": 0.15894633618113274
+    },
+    {
+      "et": 592,
+      "ex_t": 612,
+      "sig_ti": 591,
+      "j": 979,
+      "sig_date": "2023-06-13",
+      "entry_date": "2023-06-14",
+      "exit_date": "2023-07-14",
+      "code6": "002410",
+      "name": "广联达",
+      "branch": "US",
+      "hold_d": 20,
+      "exit_mode": "l52_trail",
+      "ret": -0.22658402282544798
+    },
+    {
+      "et": 597,
+      "ex_t": 607,
+      "sig_ti": 596,
+      "j": 4823,
+      "sig_date": "2023-06-20",
+      "entry_date": "2023-06-21",
+      "exit_date": "2023-07-07",
+      "code6": "688017",
+      "name": "绿的谐波",
+      "branch": "SG",
+      "hold_d": 10,
+      "exit_mode": "l52_trail",
+      "ret": -0.18468326366265675
+    },
+    {
+      "et": 925,
+      "ex_t": 935,
+      "sig_ti": 924,
+      "j": 2334,
+      "sig_date": "2024-10-30",
+      "entry_date": "2024-10-31",
+      "exit_date": "2024-11-14",
+      "code6": "300773",
+      "name": "拉卡拉",
+      "branch": "PB",
+      "hold_d": 10,
+      "exit_mode": "l52_trail",
+      "ret": 0.04706498199853759
+    }
+  ],
+  "exp4_wb_empty_trades": [
+    {
+      "sig_date": "2021-11-19",
+      "ent_date": "2021-11-22",
+      "code6": "300034",
+      "name": "钢研高纳",
+      "branch": "SG",
+      "raw_score": 106.6127700805664
+    },
+    {
+      "sig_date": "2022-07-04",
+      "ent_date": "2022-07-05",
+      "code6": "300438",
+      "name": "鹏辉能源",
+      "branch": "SG",
+      "raw_score": 113.2960205078125
+    }
+  ],
+  "exp4_n_wb_2025_2026": 0,
+  "exp4_v3_cleanup_lines": [
+    {
+      "file": "l48_attention_rules.py",
+      "line": 796,
+      "code": "import l51_wideband_helper as wb_h"
+    },
+    {
+      "file": "l48_attention_rules.py",
+      "line": 797,
+      "code": "wide_cands = wb_h.collect_eod_wide_candidates("
+    },
+    {
+      "file": "l48_attention_rules.py",
+      "line": 803,
+      "code": "\"n_wide_candidates\": len(wide_cands), \"wide_candidates\": wide_cands,"
+    },
+    {
+      "file": "l51_wideband_helper.py",
+      "line": 3,
+      "code": "\"\"\"l51_wideband_helper.py — Read-only L5.1 wide-band backup (ONLY 2 proven positive-EV rules; ZERO narrow mutation).\"\"\""
+    },
+    {
+      "file": "l51_wideband_helper.py",
+      "line": 18,
+      "code": "def collect_eod_wide_candidates("
+    },
+    {
+      "file": "l51_wideband_helper.py",
+      "line": 82,
+      "code": "def format_eod_wide_line(wide_cands: list[dict[str, Any]], max_show: int = 3) -> str:"
+    },
+    {
+      "file": "l51_wideband_helper.py",
+      "line": 83,
+      "code": "if not wide_cands:"
+    },
+    {
+      "file": "l51_wideband_helper.py",
+      "line": 85,
+      "code": "segs = [f\"{w['branch']} {w['code']}{w['name']}({float(w['score_raw']):.2f}分，{w['wide_tag']}，甜区{float(w['sweet_lo']):.2f}"
+    },
+    {
+      "file": "l51_wideband_helper.py",
+      "line": 89,
+      "code": "def evaluate_0925_wide_candidates("
+    },
+    {
+      "file": "l51_wideband_helper.py",
+      "line": 90,
+      "code": "narrow_cands: list[dict[str, Any]], wide_cands: list[dict[str, Any]], quotes: dict[str, dict[str, Any]], is_20cm_fn: Any"
+    },
+    {
+      "file": "l51_wideband_helper.py",
+      "line": 95,
+      "code": "for w in wide_cands or []:"
+    },
+    {
+      "file": "live_auction_scan.py",
+      "line": 22,
+      "code": "import l51_wideband_helper as wb_h"
+    },
+    {
+      "file": "live_auction_scan.py",
+      "line": 528,
+      "code": "wide_cands = [] if eod_red_fault else (rep.get(\"wide_candidates\") or [])"
+    },
+    {
+      "file": "live_auction_scan.py",
+      "line": 529,
+      "code": "wide_codes = [str(w[\"code\"]).zfill(6) for w in wide_cands if w.get(\"code\")]"
+    },
+    {
+      "file": "live_auction_scan.py",
+      "line": 530,
+      "code": "wide_cmap = {str(w[\"code\"]).zfill(6): float(w.get(\"close_raw\") or 0.0) for w in wide_cands if w.get(\"code\") and float(w."
+    },
+    {
+      "file": "live_auction_scan.py",
+      "line": 531,
+      "code": "codes = list(dict.fromkeys([str(r[\"code\"]) for r in buys + sells] + upg_codes + s4_codes + adv_codes + wide_codes))"
+    },
+    {
+      "file": "live_auction_scan.py",
+      "line": 532,
+      "code": "close_map = {**wide_cmap, **adv_cmap, **upg_cmap, **s4_cmap, **{str(r[\"code\"]): float(r[\"close_raw\"]) for r in buys + se"
+    },
+    {
+      "file": "live_auction_scan.py",
+      "line": 710,
+      "code": "wide_0925_hits = []"
+    },
+    {
+      "file": "live_auction_scan.py",
+      "line": 715,
+      "code": "wide_0925_hits = wb_h.evaluate_0925_wide_candidates(buy_by_slot.get(\"slot1\") or [], wide_cands, quotes, is_20cm) if (not"
+    },
+    {
+      "file": "live_auction_scan.py",
+      "line": 716,
+      "code": "if wide_0925_hits:"
+    },
+    {
+      "file": "live_auction_scan.py",
+      "line": 717,
+      "code": "wb_0925_line = wb_h.format_0925_wide_line(wide_0925_hits)"
+    },
+    {
+      "file": "live_auction_scan.py",
+      "line": 718,
+      "code": "if wb_0925_line:"
+    },
+    {
+      "file": "live_auction_scan.py",
+      "line": 719,
+      "code": "parts.append(wb_0925_line)"
+    },
+    {
+      "file": "live_auction_scan.py",
+      "line": 764,
+      "code": "\"wide_0925_hits\": wide_0925_hits,"
+    },
+    {
+      "file": "v3_daily_pipeline.py",
+      "line": 43,
+      "code": "import l51_wideband_helper as wb_h  # noqa: E402"
+    },
+    {
+      "file": "v3_daily_pipeline.py",
+      "line": 745,
+      "code": "wide_cands_msg = l50_meta.get(\"wide_candidates\") or []"
+    },
+    {
+      "file": "v3_daily_pipeline.py",
+      "line": 746,
+      "code": "if wide_cands_msg and (not hold_advisories) and (not pending_sells):"
+    },
+    {
+      "file": "v3_daily_pipeline.py",
+      "line": 747,
+      "code": "wb_line = wb_h.format_eod_wide_line(wide_cands_msg)"
+    },
+    {
+      "file": "v3_daily_pipeline.py",
+      "line": 748,
+      "code": "if wb_line:"
+    },
+    {
+      "file": "v3_daily_pipeline.py",
+      "line": 749,
+      "code": "parts.append(wb_line)"
+    },
+    {
+      "file": "v3_daily_pipeline.py",
+      "line": 1056,
+      "code": "handoff_for_0925[\"wide_candidates\"] = [] if red_fault else (l50_meta.get(\"wide_candidates\") or [])"
+    },
+    {
+      "file": "v3_daily_pipeline.py",
+      "line": 1113,
+      "code": "\"wide_candidates\": [] if red_fault else (l50_meta.get(\"wide_candidates\") or []),"
+    }
+  ]
+}

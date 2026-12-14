@@ -17,6 +17,7 @@ import sqlite3
 import sys
 import threading
 import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -845,6 +846,8 @@ def build_morning_report(
             "veto_5ban_amt_oob": amt.get("veto_5ban_amt_oob", False),
             "duli20cm_amt_ok": amt.get("duli20cm_amt_ok", False),
             "duli4b_overheat_ge20t": amt.get("duli4b_overheat_ge20t", False),
+            "duli4b_gate_ok": amt.get("duli4b_gate_ok", False),
+            "mkt_amt_ratio_20d": amt.get("mkt_amt_ratio_20d"),
             "s5_regime": s5_regime,
             "blocked_sw2_ge4": sw2["blocked_sw2_ge4"],
             "blocked_sw2_leaders": sw2["blocked_sw2_leaders"],
@@ -900,9 +903,19 @@ def build_morning_report(
         },
     }
     payload["elapsed_sec"] = round(time.time() - t0, 3)
-    tmp = out_path.with_name(f".{out_path.name}.tmp.{os.getpid()}")
-    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(tmp, out_path)
+    tmp = out_path.with_name(
+        f".{out_path.name}.tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}"
+    )
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, ensure_ascii=False, indent=2)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, out_path)
+    except Exception:
+        if tmp.exists():
+            tmp.unlink(missing_ok=True)
+        raise
     return payload
 
 
@@ -941,7 +954,7 @@ def format_pipeline_report(p: dict[str, Any]) -> str:
         f"\n[2] {rv} 全市场宏观开关与风控面板:",
         f"  * 全局 A4 30日200%异动空间硬线: > {a4_thr:.1f}% (<= {a4_thr:.1f}% 否决; A3 10日100% > 0%)",
         f"  * S5.0 三档T-1成交开关 (NO_PROMOTE不顶位): {m['mkt_amt_yi']:.1f}亿 ({m['mkt_amt_t']:.4f}T) 档位={s5r.get('tier_label', 'N/A')} | 2to3权重={s5r.get('w_05_10_10', 0):.1f} | L4权重={s5r.get('w_05_10_15', 0):.1f} | 1to2_S1c={'ON' if s5r.get('s1c_active') else 'OFF'}",
-        f"  * 独立五板[2026年7月后有效] [1.3T,2.2T)护栏: {s5ban_st} | 独立20cm[小副仓,>=1.7T]: {'ON' if m.get('duli20cm_amt_ok') else 'OFF'} | 独立四板[2026年10月起有效,>=2.0T过热]: {'过热警示' if m.get('duli4b_overheat_ge20t') else '甜区'}",
+        f"  * 独立五板[2026年7月后有效] [1.3T,2.2T)护栏: {s5ban_st} | 独立20cm[小副仓,>=1.7T]: {'ON' if m.get('duli20cm_amt_ok') else 'OFF'} | 独立四板[主仓p=15.0,1.30T..1.85T&量比<=1.15]: {'ON(甜区)' if m.get('duli4b_gate_ok') else ('过热警示(>=2.0T)' if m.get('duli4b_overheat_ge20t') else 'OFF(非甜区/量比>1.15)')}",
         f"  * 高标 s_high preW1 两连亏熔断 (<=-5.0%): {cb_line}",
         f"  * 连冰3日最大: {m['mkt_ice_3d_max']} (连冰={m['mkt_ice_streak']}) | VetoL4_Ice>=3: {'ON(停L4)' if m['veto_l4_ice3'] else 'OFF(放行L4)'}",
         f"  * 申万二级>=4板虹吸受阻行业 (仅拦L1+L4): {sw2_str}",

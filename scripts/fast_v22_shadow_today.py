@@ -34,8 +34,10 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.request
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Optional
 
@@ -145,7 +147,8 @@ def _fetch_tencent_qfq_30d(c6: str) -> list[dict[str, Any]]:
     url = f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={sym},day,,,35,qfq"
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
-        raw = opener.open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=2.0).read().decode("utf-8", "ignore")
+        with opener.open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=2.0) as resp:
+            raw = resp.read().decode("utf-8", "ignore")
         js = json.loads(raw)
         rows = (((js.get("data") or {}).get(sym) or {}).get("qfqday")) or (((js.get("data") or {}).get(sym) or {}).get("day")) or []
         out = []
@@ -413,7 +416,8 @@ def _load_ths_recent_concepts() -> dict[str, tuple[str, str]]:
     for fp in files:
         dt_lbl = os.path.basename(fp).replace(".json", "")
         try:
-            data = json.load(open(fp, encoding="utf-8"))
+            with open(fp, encoding="utf-8") as f:
+                data = json.load(f)
             for st in data.get("stocks", []):
                 c6 = str(st.get("code") or "")[-6:].zfill(6)
                 if not c6 or c6 in mp:
@@ -870,22 +874,23 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
 
     def _load_cache(fname: str) -> dict[str, Any]:
         p = f"{DATA_DIR}/{fname}"
-        return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {"candidates": []}
+        if not os.path.exists(p):
+            return {"candidates": []}
+        with open(p, encoding="utf-8") as f:
+            return json.load(f)
 
     c1 = _load_cache("1to2_premarket_cache.json")
     c3 = _load_cache("3to4_premarket_cache.json")
     ch = _load_cache("high_dragon_premarket_cache.json")
     c23 = _load_cache("2to3_premarket_cache.json")
-    c20 = _load_cache("20cm_deepopen_premarket_cache.json")
     c45_raw = _load_cache("4to5_premarket_cache.json")
 
     d1_str = c1.get("d1_date", "")
     d3_str = c3.get("d3_date", "")
     dhd_str = ch.get("as_of_d1", "")
     d23_str = c23.get("data_as_of_date") or c23.get("sig_date", "")
-    d20_str = c20.get("sig_date", "")
     d45_str = c45_raw.get("sig_date", "")
-    all_dates = [d1_str, d3_str, dhd_str, d23_str, d20_str, d45_str]
+    all_dates = [d1_str, d3_str, dhd_str, d23_str, d45_str]
     dates_nonempty = [d for d in all_dates if d]
     all_aligned = bool(d1_str and len(set(all_dates)) == 1)
 
@@ -894,13 +899,20 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
             "[S15真源阻断] 1to2_premarket_cache 仍为同花顺临时兜底，开盘啦官方题材未落地，阻断出表！"
         )
         assert all_aligned, (
-            f"[S15基准日硬断言阻断] 六大盘前缓存基准日不一致或为空: 1to2={d1_str}, 3to4={d3_str}, "
-            f"hd={dhd_str}, 2to3={d23_str}, 20cm={d20_str}, 4to5={d45_str}，请先运行 rd_master_trading_data_sync.py 全量同步"
+            f"[S15基准日硬断言阻断] 五大现役盘前缓存基准日不一致或为空: 1to2={d1_str}, 3to4={d3_str}, "
+            f"hd={dhd_str}, 2to3={d23_str}, 4to5={d45_str}，请先运行 rd_master_trading_data_sync.py 全量同步"
         )
-    assert dates_nonempty, "[ERR] 六大盘前缓存全部缺失或基准日为空"
+    assert dates_nonempty, "[ERR] 五大现役盘前缓存全部缺失或基准日为空"
 
     sig_date = max(dates_nonempty)
-    buy_date = c20.get("buy_date") or c3.get("buy_date") or c23.get("buy_date") or c45_raw.get("buy_date") or datetime.date.today().isoformat()
+    # s_20cm_deepopen 已在 S6.0 退役，不再由 rd_master_trading_data_sync 重建；仅当日恰好同日才读取，否则置空防旧缓存污染
+    c20_raw = _load_cache("20cm_deepopen_premarket_cache.json")
+    d20_raw = c20_raw.get("sig_date", "")
+    c20 = c20_raw if (d20_raw and d20_raw == sig_date) else {"candidates": []}
+    d20_str = d20_raw if (d20_raw and d20_raw == sig_date) else ""
+
+    from cn_trading_calendar import next_cn_trading_day as _next_cn_td
+    buy_date = c3.get("buy_date") or c23.get("buy_date") or c45_raw.get("buy_date") or _next_cn_td(sig_date)
 
     # Load V21 causal models + T-1 snapshot + RD049 regime
     causal = sh21.build_or_load_causal_cache(force_refresh=args.refresh_cache)
@@ -1619,10 +1631,12 @@ def write_idempotent_v22_ledger(res: dict[str, Any]) -> None:
                         existing.append(obj)
     existing.append(rec)
     existing.sort(key=lambda x: (str(x.get("date", "")), str(x.get("mode", ""))))
-    tmp = LEDGER_V22_JSONL + ".tmp"
+    tmp = f"{LEDGER_V22_JSONL}.tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}"
     with open(tmp, "w", encoding="utf-8") as f:
         for obj in existing:
             f.write(json.dumps(obj, ensure_ascii=False) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(tmp, LEDGER_V22_JSONL)
 
 
@@ -1701,7 +1715,8 @@ def run_verify_parity() -> int:
     }
 
     # 3. RD049 2026-11-12..25 parity test vs p4_part2_audit.json
-    p4 = json.load(open(f"{SIM_DIR}/backtests_astock/v22_grand_convergence_20261126/p4_institutional_jianyan/part2_micro_capacity_decay/p4_part2_audit.json"))
+    with open(f"{SIM_DIR}/backtests_astock/v22_grand_convergence_20261126/p4_institutional_jianyan/part2_micro_capacity_decay/p4_part2_audit.json", encoding="utf-8") as f:
+        p4 = json.load(f)
     nov_ref = p4["data_horizon_note"]["post_cutoff_rd049_20261112_25"]
     rd49_mismatches = 0
     for row in nov_ref:
@@ -1755,7 +1770,8 @@ def run_verify_parity() -> int:
     df45_e = pd.read_parquet(f"{SIM_DIR}/backtests_astock2/p3_deep_100/w2_4to5_enriched_master.parquet")
     df_tox = pd.read_parquet(f"{SIM_DIR}/data/pit_reg_tox_notices_5y_complete.parquet")
     df_strict_tox = df_tox[df_tox["title"].astype(str).str.contains(f45.TOX_STRICT_RE)].copy()
-    holders_raw = json.load(open(f45.HOLDERS_PATH, encoding="utf-8"))
+    with open(f45.HOLDERS_PATH, encoding="utf-8") as f:
+        holders_raw = json.load(f)
     with open(f"{SIM_DIR}/backtests_astock/v22_grand_convergence_20261126/p3_v22_grand_assembly/_cache/v22_dirb_ledgers_full.pkl", "rb") as f:
         dirb_sj = pickle.load(f)["ledgers"]["SJ114_E4_DtDefer"]["raw"]
     sj_26 = dirb_sj[dirb_sj["buy_date"] >= "2026-01-01"].copy()
@@ -1958,7 +1974,8 @@ def _infer_strategy_from_ssot_or_ledger(c6: str) -> str:
     pf_path = f"{SIM_DIR}/portfolio_state.json"
     if os.path.exists(pf_path):
         try:
-            pf = json.load(open(pf_path, encoding="utf-8"))
+            with open(pf_path, encoding="utf-8") as f:
+                pf = json.load(f)
             positions = ((pf.get("accounts") or {}).get("a_share") or {}).get("positions")
             pos_iter = (
                 [(str(k), v) for k, v in positions.items() if isinstance(v, dict)]
@@ -2020,7 +2037,11 @@ def run_hold_router(code: str, strategy: str = "", buy_date: str = "", buy_px: f
     if sid == "s_pry":
         print("[RETIRED 2026-12-03] s_pry 已永久退役，仅保留历史持仓卖出只读核查兼容。")
         from fast_pry_today import CACHE_FILE as PRY_CACHE, run_hold_check_pry
-        pry_c = json.load(open(PRY_CACHE, encoding="utf-8")) if os.path.exists(PRY_CACHE) else None
+        if os.path.exists(PRY_CACHE):
+            with open(PRY_CACHE, encoding="utf-8") as f:
+                pry_c = json.load(f)
+        else:
+            pry_c = None
         run_hold_check_pry(c6, buy_date_arg=buy_date, buy_px_arg=buy_px, cache=pry_c)
         return 0
     if sid == "s_20cm":

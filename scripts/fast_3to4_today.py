@@ -50,6 +50,7 @@ if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
 
 import s44_rules_engine as _s44_eng  # noqa: E402
+from cn_trading_calendar import is_cn_trading_day  # noqa: E402
 from live_3to4_v40_engine import (
     A_DAILY,
     CACHE_FILE,
@@ -101,7 +102,8 @@ def _print_v41_exit_banner() -> None:
 def _fetch_sina_kline(symbol: str, datalen: int = 25) -> list[dict]:
     url = f"https://quotes.sina.cn/cn/api/jsonp_v2.php/var/CN_MarketDataService.getKLineData?symbol={symbol}&scale=240&ma=no&datalen={datalen}"
     try:
-        txt = _NO_PROXY_OPENER.open(urllib.request.Request(url, headers=UA), timeout=3).read().decode("utf-8", "ignore")
+        with _NO_PROXY_OPENER.open(urllib.request.Request(url, headers=UA), timeout=3) as resp:
+            txt = resp.read().decode("utf-8", "ignore")
         i, j = txt.find("["), txt.rfind("]")
         if i >= 0 and j > i:
             return [{"day": str(r["day"])[:10], "open": float(r["open"]), "high": float(r["high"]), "low": float(r["low"]), "close": float(r["close"]), "vol": float(r.get("volume", 0) or 0)} for r in json.loads(txt[i : j + 1]) if float(r.get("close", 0) or 0) > 0]
@@ -180,7 +182,8 @@ def _query_lhb_prev(c6: str, d_prev: str) -> tuple[float, float, list[str], str]
             f"&filter=(SECURITY_CODE%3D%22{c6}%22)&sortColumns=TRADE_DATE&sortTypes=-1&pageNumber=1&pageSize=60&source=WEB&client=WEB"
         )
         try:
-            js = json.loads(_NO_PROXY_OPENER.open(urllib.request.Request(url, headers=UA), timeout=4).read().decode("utf-8", "ignore"))
+            with _NO_PROXY_OPENER.open(urllib.request.Request(url, headers=UA), timeout=4) as resp:
+                js = json.loads(resp.read().decode("utf-8", "ignore"))
             for it in (js.get("result") or {}).get("data") or []:
                 if str(it.get("TRADE_DATE", ""))[:10] == d_prev:
                     dst.append((it.get("TRADE_ID", ""), it.get("EXPLANATION", ""), it.get("OPERATEDEPT_NAME", ""), it.get("BUY", 0), it.get("SELL", 0)))
@@ -206,8 +209,8 @@ def run_hold_check_3to4(raw_code: str, buy_date: str = "") -> None:
     now_dt = datetime.datetime.now()
     today_str = now_dt.strftime("%Y-%m-%d")
     q_dt = q.get("q_dt", "")
-    # 工作日盘前 (09:15前) q_dt 仍为上一交易日，必须以 today_str 作核查日，严禁退回昨日
-    if now_dt.weekday() < 5:
+    # 交易日盘前 (09:15前) q_dt 仍为上一交易日，必须以 today_str 作核查日，严禁退回昨日
+    if is_cn_trading_day(now_dt.date()):
         target_dt = today_str
     else:
         target_dt = q_dt if (q_dt and q.get("price", 0) > 0) else today_str
@@ -251,7 +254,8 @@ def run_hold_check_3to4(raw_code: str, buy_date: str = "") -> None:
     c1_p = f"{DATA_DIR}/1to2_premarket_cache.json"
     if os.path.exists(c1_p):
         try:
-            c1 = json.load(open(c1_p, encoding="utf-8"))
+            with open(c1_p, encoding="utf-8") as f:
+                c1 = json.load(f)
             if c1.get("d1_date") == d_prev and c1.get("theme_board"):
                 plate_elo_map = {tb["plate"]: float(tb["elo"]) for tb in c1["theme_board"]}
         except Exception as _ec1:
@@ -278,7 +282,9 @@ def run_hold_check_3to4(raw_code: str, buy_date: str = "") -> None:
                         print(f"[WARN] fast_3to4 KPL line parse failed: {_ekpl}", file=sys.stderr)
     latest_plate = max(stock_plates, key=lambda x: x[0])[1] if stock_plates else ""
     if not latest_plate and os.path.exists(f"{THS_DIR}/{d_prev}.json"):
-        for s in json.load(open(f"{THS_DIR}/{d_prev}.json", encoding="utf-8")).get("stocks", []):
+        with open(f"{THS_DIR}/{d_prev}.json", encoding="utf-8") as f:
+            ths_stocks_d = json.load(f).get("stocks", [])
+        for s in ths_stocks_d:
             if str(s.get("code", "")).zfill(6) == c6:
                 latest_plate = str(s.get("reason_type", "")).split("+")[0].strip()
                 break
@@ -341,7 +347,8 @@ def run_hold_check_3to4(raw_code: str, buy_date: str = "") -> None:
         print(f"[WARN] fast_3to4 load_zdjk_pit failed: {e}", file=sys.stderr)
     try:
         ann_url = f"https://np-anotice-stock.eastmoney.com/api/security/ann?sr=-1&page_size=20&page_index=1&ann_type=A&stock_list={c6}"
-        ann_js = json.loads(_NO_PROXY_OPENER.open(urllib.request.Request(ann_url, headers=UA), timeout=3).read().decode("utf-8", "ignore"))
+        with _NO_PROXY_OPENER.open(urllib.request.Request(ann_url, headers=UA), timeout=3) as resp:
+            ann_js = json.loads(resp.read().decode("utf-8", "ignore"))
         for it in (ann_js.get("data") or {}).get("list") or []:
             nd = str(it.get("notice_date") or "")[:19]
             disp = str(it.get("display_time") or "")[:19]
@@ -357,7 +364,8 @@ def run_hold_check_3to4(raw_code: str, buy_date: str = "") -> None:
     # 6) 沪深300昨跌 >= 2% 或 5日跌 >= 2.5%
     csi_bars = [b for b in csi_kl if b["day"] <= d_prev]
     if len(csi_bars) < 6 and os.path.exists(IDX_PATH):
-        cm = json.load(open(IDX_PATH, encoding="utf-8")).get("sh000300", {})
+        with open(IDX_PATH, encoding="utf-8") as f:
+            cm = json.load(f).get("sh000300", {})
         csi_bars = [{"day": k, "close": float(v)} for k, v in sorted(cm.items()) if k <= d_prev][-15:]
     csi_1d = (csi_bars[-1]["close"] / csi_bars[-2]["close"] - 1.0) if len(csi_bars) >= 2 else 0.0
     csi_5d = (csi_bars[-1]["close"] / csi_bars[-6]["close"] - 1.0) if len(csi_bars) >= 6 else 0.0
@@ -366,7 +374,8 @@ def run_hold_check_3to4(raw_code: str, buy_date: str = "") -> None:
     # 7) 近10日4板+断板反包率 < 20%
     st_set = set()
     if os.path.exists(f"{DATA_DIR}/st_universe.json"):
-        st_set = {str(x)[:6].zfill(6) for x in json.load(open(f"{DATA_DIR}/st_universe.json", encoding="utf-8")).get("codes", [])}
+        with open(f"{DATA_DIR}/st_universe.json", encoding="utf-8") as f:
+            st_set = {str(x)[:6].zfill(6) for x in json.load(f).get("codes", [])}
     df_nonst = df_a[~df_a["c6"].isin(st_set)].copy()
     df_nonst["prev_streak"] = df_nonst.groupby("c6")["streak"].shift(1).fillna(0).astype(int)
     prev_brk = set()

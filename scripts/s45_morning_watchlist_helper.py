@@ -273,7 +273,7 @@ def check_live_sell_plan_guard(trade_date: str, bridge_dir: Path | None = None) 
     if plan_p.exists():
         try:
             plan = _load_json_tolerant(plan_p)
-            plan_dt = str(plan.get("trade_date") or plan.get("sell_date") or plan.get("target_date") or "")[:10]
+            plan_dt = str(plan.get("plan_date") or plan.get("trade_date") or plan.get("sell_date") or plan.get("target_date") or "")[:10]
             res["plan_date"] = plan_dt
             if plan_dt and plan_dt == td:
                 src = plan.get("sell") if isinstance(plan.get("sell"), dict) else plan

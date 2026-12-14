@@ -94,9 +94,9 @@ Last-Verified: 2026-12-15
 ## 第 4 章：日常运维四节点与生产切换十项硬门禁
 
 1. 每日自动运行节拍（全部只读、零自动下单，其他子系统详见 `sim-portfolio/prompts/ASTOCK2_SUBSYSTEMS_OPS_MANUAL.md`）：
-   - `09:25` 与 `15:05`：`~/Library/LaunchAgents/com.claude.astock2-daily-theme-top5.plist` 跑 `sim-portfolio/backtests_astock2/daily_theme_top5_journal/run_daily_theme_top5.sh`，刷新每日主线扫描与 `latest_news_catalyst.json`。
-   - `19:45`：`~/Library/LaunchAgents/com.claude.astock2-policy-daily-sync.plist` 跑 `sim-portfolio/backtests_astock2/csrc_policy_model/run_policy_daily_eod_sync.sh` 并链式触发收盘跑分。
-   - `20:30` 与 `08:10`：`~/Library/LaunchAgents/com.claude.astock2-v3-daily-eod.plist` 跑 `v3_daily_pipeline.py --eod`（自动刷新 `attention_pit`、运行 `L5.4` 主核与 `l54_polpure_filler`、触发 `CAUSAL_YIELD_NEXT_OPEN`、校验 `[FACTOR_COVERAGE]` 73 因子 / 23 门禁 `GREEN`，早盘附带零权重 `v3_zsxq_shadow.py`）。
+   - `09:27` 与 `15:05`：`~/Library/LaunchAgents/com.claude.astock2-daily-theme-top5.plist` 跑 `sim-portfolio/backtests_astock2/daily_theme_top5_journal/run_daily_theme_top5.sh`（错峰避让 09:25 竞价，接入 `cn_trading_calendar.py` 节假日门），刷新每日主线扫描与 `latest_news_catalyst.json`。
+   - `19:45`：`~/Library/LaunchAgents/com.claude.astock2-policy-daily-sync.plist` 跑 `sim-portfolio/backtests_astock2/csrc_policy_model/run_policy_daily_eod_sync.sh` 并链式触发 `v3_daily_pipeline.py --eod --no-push` 预热。
+   - `21:40` 与 `08:40`：`~/Library/LaunchAgents/com.claude.astock2-v3-daily-eod.plist` 跑 `v3_daily_pipeline.py --eod --notify`（带 `fcntl.flock` 单例锁、先调 `refresh_mainline_wave_elo_daily.py` 增量推进主线与 Wave Elo，再跑 `L5.4` 主核与 `l54_polpure_filler`、校验 73 因子 / 23 门禁 `GREEN`，早盘附带零权重 `v3_zsxq_shadow.py`）。
    - `09:25`：`~/Library/LaunchAgents/com.claude.astock2-v3-daily-0925.plist` 跑 `live_auction_scan.py --daily`，执行 `09:25` 卖旧补位、同股免卖直升、甜区过滤、`A1c` 与 `>=1.3T` 重检；任意关键缺失直接 `RED_SCAN_FAULT` 并清空买卖提示。
 2. 工程安全红线与辅助工具边界：全程 `RSS < 1800 MB`；内存预计 `> 6GB` 重回测外包 `infra/heavy_backtest_lock.py` 单跑排队，读大 parquet 传 `columns=[...]`；SQLite 仅 `?mode=ro`；`critical_feed_errors` 显式报错严禁静默填 `0`；仅在 `Buwen` 确认实盘成交后才能更新 `v3_live_state.json`。辅助工具边界见 `docs/90_内部_给Claude读/PLATFORM_CAPABILITY_ROUTER.md`。
 3. 生产版本升级切换十项硬门禁（缺一不可）：

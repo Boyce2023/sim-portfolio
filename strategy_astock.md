@@ -6,19 +6,19 @@ CodeGate: sim-portfolio/scripts/test_s44_live.py
 Last-Verified: 2026-12-14
 -->
 
-# 短线策略总纲（S6.0 / V25.0 QMT 内核，1号主钱袋11席单仓 + 2号副仓分账）
+# 短线策略总纲（S6.0 / V25.1 QMT 内核，1号主钱袋12席单仓 + 2号副仓分账）
 
-> **官方定版（2026-12-14 S6.0 方案 A2 · F088 双红队全票通过）**：1 号主钱袋 100% 单仓固定顺位为 `L1` 核心 7 条（`独立五板[1.3T,2.2T)` > `三进四` > `高标首阴` > `二进三` > `四进五` > `一进二` > `反攻`）+ `L2` 尾部让路 4 条（`20cm让路[L4>L2>L1] KeepZT` > `控异动 V3[>=1.3T, S4>C3] plan_A 无条件让路`）。在 `S5.0`（三档量能开关 + `NO_PROMOTE` + 宽口径全退）上新增三项升级：① `T9a_SAFE_5F` 仅新删 5 项死因子（留 `sweet_bonus`/`f_n_zt`/`f_lh_heavy`/`f_day_surf`/`T15/T18/T21`）；② `L2` 加 `L2_M30` 弱开斩仓；③ `s_abn12` 升入第 2 层末尾（回撤 `-32.93%` 降至 `-26.37%`、零熊市损伤、零级联）。21.6 万不拆仓，50 万以上单开 2 号副仓跑 V3 五核精简版；`独立四板` 零真金观察；全程零财务零估值。
+> **官方定版（2026-12-15 S6.0 方案 A2 + 独立四板尾盘自动直买）**：1 号主钱袋 100% 单仓固定顺位为 `L1` 核心 7 条（`独立五板[1.3T,2.2T)` > `三进四` > `高标首阴` > `二进三` > `四进五` > `一进二` > `反攻`）+ `L2` 尾部让路 5 条（`20cm让路[L4>L2>L1] KeepZT` > `控异动 V3[>=1.3T, S4>C3]` > `独立四板[14:55空仓补位, 1.30T..1.85T & 量比<=1.15]`，后二者均为 `plan_A` 无条件 `09:25` 让路）。在 `S5.0` 上新增四项升级：① `T9a_SAFE_5F` 仅新删 5 项死因子；② `L2` 加 `L2_M30` 弱开斩仓；③ `s_abn12` 升入第 2 层（回撤 `-32.93%` 降至 `-26.37%`）；④ `独立四板` 升入第 2 层末尾（`2026年10月` 起 `3` 笔补进全胜零撞车 `+23.67%`，QMT V25.1 自动 `TAIL_DIRECT` + `CLOSE_1345_NOT_ZT`，连亏 2 笔或单笔亏超 10% 退回纸盘）。21.6 万不拆仓，50 万以上单开 2 号副仓跑 V3 五核精简版；全程零财务零估值。
 
 ## ⛔ Buwen 最高交易宗旨
 
-> **S6.0 单槽固定顺位（`P0.1..P14.0`，零动态切排）：`独立五板[1.3T,2.2T)` ＞ `三进四` ＞ `高标首阴` ＞ `二进三` ＞ `四进五` ＞ `一进二` ＞ `反攻` ＞ `20cm让路[L4>L2>L1]` ＞ `控异动V3[>=1.3T, S4>C3]`。共用 `s44_rules_engine.py`、`s5_regime_engine.py`、`s45_wide_band_rules.json`、`astock_strategy_catalog.json` 与 34 源日检。所有策略与每日报告必标适用期与 `14:55` 独立四板预告。**
+> **S6.0 单槽固定顺位（`P0.1..P15.0`，零动态切排）：`独立五板[1.3T,2.2T)` ＞ `三进四` ＞ `高标首阴` ＞ `二进三` ＞ `四进五` ＞ `一进二` ＞ `反攻` ＞ `20cm让路[L4>L2>L1]` ＞ `控异动V3[>=1.3T, S4>C3]` ＞ `独立四板[14:55空仓, 1.30T..1.85T]`。共用 `s44_rules_engine.py`、`s5_regime_engine.py`、`s45_wide_band_rules.json`、`astock_strategy_catalog.json` 与 34 源日检。**
 
 ## 第零节 元规则、全局避雷与 S5.0 三档开关不顶位总则
 
 **永远纯单仓，空仓日按第一节固定顺位分唯一槽位。**
 1. **五条元规则**：①参数源自全市场实证，买日为第 1 天，严禁任何财务与估值指标；②禁私补门槛或盘中加戏；③绩效防伪四必核（日等权+纯单仓、剔一字计炸板、分期胜率盈亏比、减沪深300净超额）；④新数据冲突首句直认；⑤`RD049` 五档灯调三进四门槛（`L2/L3` 99+`af03`，`L4` 102+`af03`），叠 `P2`（`pos750<0.50` 豁免）。
-2. **主仓 11 席与 2 号独立副仓分账（`sim-portfolio/data/s4_strategy_registry.json` + `sim-portfolio/data/astock_strategy_catalog.json`）**：1 号主钱袋含 `L1` 7 条核心（`s_5ban`、`s_3to4`、`s_high`、`s_2to3`、`s_4to5`、`s_1to2`、`s_fangong`）+ `L2` 4 条让路（`s_20cm_l4_v11`、`s_20cm_l2_inst`、`s_20cm_l1_lowopen`、`s_abn12`）。2 号独立副仓（50 万以上单开，不碰主仓单槽）：`s_y5_washout`、`s_y4a_gzb`、`s_m5b_abn`、`s_c1_deepdip`、`s_duli_20cm`（`<=10%`）。零真金观察：`s_duli_4b`、`s_core30_ma5_watch`、`s_proto_a_3to4_watch`、`s_y1b_ice2d`。永久退役：基本面短线、超跌撬板、`20cm错杀`、主仓全部 `20` 项 `wide_k1` 宽口径、`s_abn12 S3only`（断板 3 至 5 天高换手）。
+2. **主仓 12 席与 2 号独立副仓分账（`sim-portfolio/data/s4_strategy_registry.json` + `sim-portfolio/data/astock_strategy_catalog.json`）**：1 号主钱袋含 `L1` 7 条核心（`s_5ban`、`s_3to4`、`s_high`、`s_2to3`、`s_4to5`、`s_1to2`、`s_fangong`）+ `L2` 5 条让路（`s_20cm_l4_v11`、`s_20cm_l2_inst`、`s_20cm_l1_lowopen`、`s_abn12`、`s_duli_4b`）。2 号独立副仓（50 万以上单开，不碰主仓单槽）：`s_y5_washout`、`s_y4a_gzb`、`s_m5b_abn`、`s_c1_deepdip`、`s_duli_20cm`（`<=10%`）。零真金观察：`s_core30_ma5_watch`、`s_proto_a_3to4_watch`、`s_y1b_ice2d`。永久退役：基本面短线、超跌撬板、`20cm错杀`、主仓全部 `20` 项 `wide_k1` 宽口径、`s_abn12 S3only`（断板 3 至 5 天高换手）。
 3. **S5.0 全局避雷（`sim-portfolio/scripts/s44_rules_engine.py`）**：进攻策略执行 `A1..A4`：`A1` 重点监控（`file<=sig` 且 `start<=buy<=end`）、`A2` 10日监管函（`reg_letter_10d>0`）、`A3` 10日100% 空间 `<=0%`、**`A4` 30日200% 空间 `<=18.0%`**（`>18.0%` 放行，4 指数 + 历史重置；已补全 `立案告知书` 毒丸正则）。早盘必跑 `sim-portfolio/scripts/run_s44_morning_pipeline.py`。
 4. **播报、漏单与反事实分差铁律**：封板 100% 列分与否决因；直买 `min(zt,round(op*1.005,2))`，条件单 `1to2/high=11:30`、`3to4/4to5=10:30` 撤。第 1 漏单禁补同策略第 2 名；跨策略仅 `三进四`/`高标`/`二进三`/`四进五>=120` 可补；`一进二`/`20cm`/`四进五114至119` 禁补。**未过线候选仍报反事实分差（`gap = 门槛 - 实际分`）与挂门数**供盘前审视，但主仓严禁任何宽口径下单。
 5. **三档 T-1 成交开关 + `NO_PROMOTE`（`sim-portfolio/scripts/s5_regime_engine.py`）**：`<1.3T` 权 `0`、`[1.3T,1.7T)` `0.5x`、`[1.7T,2.0T)` `1.0x`、`>=2.0T` `1.5x`（`s_2to3` 封顶 `1.0x`）。先锁原窄口径 Rank #1 再扣分，跌破门槛当日空仓禁 Rank #2 顶位：①`G1_ANC_2to3`（`<=40.7157` 或 NaN 扣 `10*w`）；②`G1_REF3_2to3` 扣 `10*w`；③`G1_E02_L4` 扣 `8*clip(v/0.186444,0,1)*w`；④`G2_1to2_S1c`（买日 `>=1.3T` 命中缺陷次日 `09:35` 未封弱退）。
@@ -76,7 +76,7 @@ Last-Verified: 2026-12-14
 1. **第 2 层最末主钱袋与 2 号独立副仓分账**：
    - **`控异动 V3`（`s_abn12` · `2025年起`，主钱袋 `p=14.0`）**：`fast_s44_abn12_today.py`。硬门 `T-1>=1.3T`；`S4_Pure`（10cm 断 1 至 2d、换 `>35%`、开 `[-3.5%,+3.5%]`、`T+1 KeepZT+93%`）> `C3_A14`（10/20cm 断 3 至 18d、缩量 `<=0.90`、30d `>18%`、开 `[-4%,+2%]`、`T+2 KeepZT+93%`）+ 同股锁（`sim-portfolio/data/s_abn12_active_pos.json` `[runtime-created]`）；主钱袋走 `plan_A` 无条件 `09:25` 让路，QMT 走 `s_5ban` 通道零内核改动。
    - **2 号独立副仓（50 万+ 单开禁日度调仓）**：V3 五核精简版（`Abn 25% + Y5 20% + Y4a 20% + M5b 15% + C1 20%`，2Y `4.382x`、回撤 `-6.87%`、月胜 `20/24`）；`独立20cm`（`s_duli_20cm`，`>=1.7T+L6b`）最多 `<=10%`。
-   - **`独立四板`（`s_duli_4b` · 零真金观察）**：`duli_4b_tail_scanner.py`。`14:55` 尾盘扫描每日必报，标 `[1.3T,1.85T)` 与 `>=2.0T` 过热警示。
+   - **`独立四板`（`s_duli_4b` · `2026年10月起` 暂态，主钱袋 `p=15.0`）**：`duli_4b_tail_scanner.py --live --emit-json`。硬门 `T-1 [1.30T,1.85T]` 且 20 日量比 `<=1.15`；仅主仓空仓时 `14:55` QMT V25.1 自动热加载 `TAIL_DIRECT` 尾盘直买；次日遇前 11 策略走 `plan_A` 无条件 `09:25` 让路，否则自动执行 `CLOSE_1345_NOT_ZT`（`13:45` 未封涨停清仓、封板续骑）；活跃持仓锁 `sim-portfolio/data/s_duli4b_active_pos.json` `[runtime-created]`；连亏 2 笔或单笔亏超 10% 停机退回观察。
 2. **现役链路与门禁**：`s44_rules_engine.py`、`s5_regime_engine.py`、`sim-portfolio/data/s45_wide_band_rules.json`（`S6.0`）、`sim-portfolio/data/astock_strategy_catalog.json`（`S6.0`）、`run_s44_morning_pipeline.py`、`s4_auto_signal_json_emitter.py`、`sim-portfolio/qmt/v25_modular/dist/s4_bigqmt_autojson_executor.py`、`daily_3strategies_score_report.py`、`dual_core_temp_radar.py`、`duli_4b_tail_scanner.py`、`astock_intraday_check.py`。门禁：`test_s44_live.py`、`verify_astock_rd_gate.py`、`strategy_independence_guard.py`、`astock_catalog_ctl.py`、`sim-portfolio/factor_lab/run_factor_audit.py`。
 3. **在线衰减报警红线（黄灯半仓 / 红灯停新仓，5000 次标定 `FA_5Y<5%`）**：
 

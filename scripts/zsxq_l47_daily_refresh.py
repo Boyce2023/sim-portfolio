@@ -184,7 +184,7 @@ def _maybe_alert_fetch_failure(fetch_res: dict, mode: str) -> None:
     dedup_key = f"zsxq_{matched.lower()}_{datetime.now(TZ_CST).strftime('%Y%m%d')}"
     msg = f"ZSXQ抓取异常({mode}): {st}"
     try:
-        subprocess.run([str(ALERT_SCRIPT), msg, dedup_key], capture_output=True, text=True, timeout=20)
+        subprocess.run(["/bin/bash", str(ALERT_SCRIPT), msg, dedup_key], capture_output=True, text=True, timeout=20)
     except Exception:
         pass
 

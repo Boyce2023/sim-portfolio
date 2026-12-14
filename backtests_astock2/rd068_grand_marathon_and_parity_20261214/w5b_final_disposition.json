@@ -1,0 +1,440 @@
+{
+  "audit_id": "RD068_W5B_REDTEAM_B_BLIND_AUDIT",
+  "generated_at": "2026-12-14",
+  "auditor": "w5-redteam-b-audit",
+  "double_blind_confirmed": true,
+  "prod_files_modified": 0,
+  "overall_release_gate": "BLOCK_L54_UPGRADE_AND_PATCH_W0B_P0_FIRST",
+  "wave4_finalist_verdicts": {
+    "M0_L53_BASE": {
+      "verdict": "KEEP_LIVE_MAIN_100_1S_AFTER_P0_FIX",
+      "reason": "唯一经6年大考与25日平价核验的主钱袋核心，须先封口Wave 0B残余3项P0工程漏洞。"
+    },
+    "M1_15D_L53_PLUS_POLPURE_0935": {
+      "verdict": "STAGE_SHADOW_FIRST",
+      "hold_choice": "LOCK_15D_L52_TRAIL (REJECT_12D_PEAK_CHASE)",
+      "reason": "7笔补位删前2肥仍正增厚(120bps exTop2=1.1145x, 极端+250bps滑点exTop2=1.0359x)，但n=7/4过薄(二项p=0.2266, 95% CI下界0.9602)且2022两次换仓5分钟滑点+277/+305bps；须先封P0漏洞后影子实盘跑2至3次真实让路验证执行无卡顿再升L5.4。",
+      "red_light_stop_line": "影子实盘连续3次让路实测滑点>150bps，或出现1次旧持仓09:25跌停无法卖出/新买单09:35前封板踏空，即中止转正。"
+    },
+    "M1_12D_L53_PLUS_POLPURE_0935": {
+      "verdict": "REJECT_PEAK_CHASE",
+      "reason": "比15D高+7.2%全靠DEV25的3笔提前3天出场噪音与躲开1笔滑点，OOS26完全持平(5.27x)，删前2肥后反输15D(1.1019x vs 1.1145x)，独立Alpha更弱(2.53x vs 3.35x)。"
+    },
+    "M2_NONPOL_DD6R5": {
+      "verdict": "REJECT_THIN_SAMPLE",
+      "reason": "6年1S仅改1笔(2024-07-10蓝思科技-7.62%)、OOS26 0笔、EW仅3笔(t=-0.377, p=0.7427)且误删2026中控技术(+12.41%)导致OOS26 EW与2S双跌、MC50 OOS26胜率14%、r5_thr+1%即跌破基线(408.99<442.31x)。"
+    },
+    "M3_0935_5M_COMBINED": {
+      "verdict": "REJECT_THIN_SAMPLE_COMPONENT",
+      "reason": "因包含已被否决的NONPOL_DD6R5(n=1孤例)，否决M3整体上线；仅剥离保留M1_15D进入影子阶段。"
+    },
+    "BUNDLE_3_LASA_PF7B": {
+      "verdict": "SPLIT_KEEP_LASA1_PF7B_OPTIONAL_DELETE_LASA5",
+      "reason": "F_DM_LASA1依赖lhb_lasa_buy_pct(仍被G_LASA_SAFE与dim4共用，省不下任何数据源且保护16..48%大票例外带)；G_PF7B_PM0与W5B(pm1_cnt)及T2_CATCHUP(policy_counter_gate)存在隐蔽强耦合；仅F_DM_LASA5无耦合可安全单删(须同步删catalog 4处)。"
+    },
+    "L51_WIDEBAND_BACKUP": {
+      "verdict": "APPROVE_RETIRE_NOW",
+      "reason": "2023至2026零触发、独立0.96x、与窄口径零耦合；Wave 6立即归档清理4文件。"
+    },
+    "T2_V2_DD6R5_17T_5D": {
+      "verdict": "OPTIONAL_SUB_ACCOUNT_SHADOW_ONLY",
+      "reason": "2Slot 120bps反输L5.3(57.22<60.04x且MDD恶化至-27.06%)；独立120bps仅2.89x/MDD -33.15%/Calmar 0.59；80/20降回撤主要来自抽离主仓20%资金(与20%现金相比边际性价比有限)。严禁进主钱袋，仅限独立2号副账影子或极小仓观察。"
+    }
+  },
+  "engineering_residual_bugs": [
+    {
+      "bug_id": "W0B_RESIDUAL_P0_1",
+      "severity": "P0_CRASH",
+      "file": "sim-portfolio/backtests_astock/v3_long_term_strategy/live_auction_scan.py",
+      "lines": "169-179, 534",
+      "repro_confirmed": "KeyError:'source'",
+      "root_cause": "_fetch_qt_rich_quotes失败时写入out['__fetch_errors__']={'errors':...}(无'source'键)，fetch_fresh_quotes遍历qt_rich.items()在178行直接读取qr['source']抛KeyError崩溃且丢弃'errors'键。",
+      "fix_patch": "在170行循环开头增加 `if str(c).startswith('__'): quotes[c] = qr; continue`。"
+    },
+    {
+      "bug_id": "W0B_RESIDUAL_P0_2",
+      "severity": "P0_CONTRADICTORY_SIGNAL",
+      "file": "sim-portfolio/backtests_astock/v3_long_term_strategy/live_auction_scan.py",
+      "lines": "457-461, 706-712",
+      "repro_confirmed": true,
+      "root_cause": "09:25 fc_0925失败或fetch_errs触发时仅parts.insert(0,告警)，未清除parts中已拼好的'优先顺位买入'文案，导致同一条飞书同时报阻断与买入；707行未覆盖UPGRADE_SWITCH；459行未清空s4_watch_cands。",
+      "fix_patch": "459行补s4_watch_cands=[]；706行触发阻断时重置parts=[红色阻断告警]并同时清空BUY与UPGRADE_SWITCH的picked。"
+    },
+    {
+      "bug_id": "W0B_RESIDUAL_P0_3",
+      "severity": "P0_PARITY_AND_FAILCLOSED",
+      "file": "sim-portfolio/backtests_astock/v3_long_term_strategy/l53_track_guard.py",
+      "lines": "117-138, 188-212",
+      "repro_confirmed": true,
+      "root_cause": "(1) EOD 188行排序未含POL优先级(tier)，同日SG 115分(miss=2)会误杀POL 105分(miss=0)为整日CASH；且在09:25甜区过滤前提前清零所有passed导致与离线09:25 non_bumping偏差；(2) check_0925_nonpol_miss2_veto在缺wave_elo_miss_streak(如T2_CATCHUP)或mkt_amt_yi<=0时静默放行。",
+      "fix_patch": "(1) EOD排序增加POL优先(-int(x.get('branch')=='POL'))且若Top1仅因非POL miss>=2拦截且当日还有其它候选，评估改在09:25最终买单队列统一执行non_bumping或至少保护POL；(2) check_0925对mkt_amt_yi<=0或缺失wave_elo_miss_streak返回fail-closed告警；v3_daily_pipeline.py:922 T2_CATCHUP补写wave_elo_miss_streak。"
+    },
+    {
+      "bug_id": "W0B_RESIDUAL_P1_4",
+      "severity": "P1_FALSE_COVERAGE_CHECK",
+      "file": "sim-portfolio/backtests_astock/v3_long_term_strategy/l46_rules.py",
+      "lines": "2166-2308",
+      "repro_confirmed": true,
+      "root_cause": "(1) gates=20/20系硬编码len(req_gates)零核验；(2) cninfo_notices不在_FACTOR_FEED_DEPS，断更仍返GREEN；(3) stage='0925'缺feed_status静默跳过；(4) l41_live_engine.py:1065-1080先nan_to_num使Table-1 null_pct永远为0。",
+      "fix_patch": "在verify_catalog_factor_coverage逐条核验关键门禁feed(含cninfo_notices)、0925阶段同样强检MISSING_FEED、并在l41_live_engine加载Table-1时记录raw_null_pct再做nan_to_num。"
+    },
+    {
+      "bug_id": "W0B_RESIDUAL_P1_5",
+      "severity": "P1_REGULATORY_RULE_DRIFT",
+      "file": "sim-portfolio/backtests_astock/v3_long_term_strategy/live_auction_scan.py",
+      "lines": "35-48",
+      "repro_confirmed": true,
+      "root_cause": "_calc_limit_prices硬编码主板ST 5%，漏掉2026-07-06起主板ST涨跌停改10%新规，与l46_rules.py:1384冲突，实盘持仓转ST跌6%会被误判跌停封死。",
+      "fix_patch": "_calc_limit_prices增加trade_date参数，仅trade_date < '2026-07-06'时主板ST用1.05/0.95，>= '2026-07-06'统一用1.10/0.90。"
+    },
+    {
+      "bug_id": "W0B_RESIDUAL_P1_6",
+      "severity": "P1_SILENT_CHUNK_AND_GAP_FALLBACK",
+      "file": "sim-portfolio/backtests_astock/v3_long_term_strategy/l46_rules.py",
+      "lines": "532-535, 554-557, 592-595",
+      "repro_confirmed": true,
+      "root_cause": "_fetch_tencent_full_market仍有静默except: continue丢分片无计数；且554/592行eff_open在open_p==0时仍回退px/last_p导致停牌股open_gap_pct伪造0.00%进入09:25预览。",
+      "fix_patch": "停牌股open_p<=0时open_gap_pct置None禁回退px；_fetch_tencent_full_market记录failed_chunks并在>0时回传给a1c_src_meta触发告警。"
+    },
+    {
+      "bug_id": "W0B_RESIDUAL_P2_7",
+      "severity": "P2_HYGIENE",
+      "file": "sim-portfolio/backtests_astock/v3_long_term_strategy/l41_live_engine.py",
+      "lines": "1275",
+      "repro_confirmed": true,
+      "root_cause": "kpl_zt_theme无条件硬编码status='OK', critical=False；另l46_rules.py:1951 attach_zsxq_pit_themes未透传as_of。",
+      "fix_patch": "当KPL_JSONL/ZT_DB缺失或滞后超5日标WARN/critical，attach_zsxq_pit_themes透传target_date=as_of。"
+    },
+    {
+      "bug_id": "W0B_RESIDUAL_P2_8",
+      "severity": "P2_TEST_BLIND_SPOTS",
+      "file": "sim-portfolio/backtests_astock/v3_long_term_strategy/verify_l53_live_parity.py",
+      "lines": "119, 181-225, 282",
+      "repro_confirmed": true,
+      "root_cause": "5项盲区：(1) 282行对2025-09-05硬编码豁免set_eq；(2) Suite D未端到端测fetch_fresh_quotes/scan_daily/run_eod故障阻断；(3) 223行仍断言ST 5%；(4) 未测cninfo_notices与l48断更；(5) /tmp缓存未校验上游源码变更。",
+      "fix_patch": "Suite D补齐上述4项端到端单测，移除2025-09-05盲豁免改为显式断言EOD集+09:25 veto，ST断言按2026-07-06分期校验。"
+    }
+  ],
+  "all_32_strategies_disposition": [
+    {
+      "id": "l53_pol",
+      "name": "L5.3 政策底部反转 (POL)",
+      "current_stage": "LIVE_PROD",
+      "disposition": "KEEP_LIVE_CORE",
+      "live_pocket_role": "MAIN_100_1S_PRIO1",
+      "effective_period": "5年常驻(2021.01起)",
+      "red_light_stop_line": "实盘连续15笔胜率<55%或政策口径膨胀未去重(res10>16.5/liq5>10.5)停机复核",
+      "action_w6": "保持实盘主线；暂保留G_PF7B_PM0与F_DM_LASA1，先修P0工程漏洞"
+    },
+    {
+      "id": "l53_us",
+      "name": "L5.3 美股映射补涨 (US)",
+      "current_stage": "LIVE_PROD",
+      "disposition": "KEEP_LIVE_CORE",
+      "live_pocket_role": "MAIN_100_1S_PRIO2",
+      "effective_period": "5年常驻(2021.01起)",
+      "red_light_stop_line": "us_chains滞后>5天自动RED_SCAN_FAULT；连续10笔负超额复核",
+      "action_w6": "保持实盘主线；保留W5B对pm1_cnt的完整依赖"
+    },
+    {
+      "id": "l53_sg",
+      "name": "L5.3 主升突破龙头 (SG)",
+      "current_stage": "LIVE_PROD",
+      "disposition": "KEEP_LIVE_CORE",
+      "live_pocket_role": "MAIN_100_1S_PRIO2",
+      "effective_period": "5年常驻(2021.01起)",
+      "red_light_stop_line": "连续10笔胜率<45%或与PB共振失真复核",
+      "action_w6": "保持实盘主线；维持POL>SG/PB/US静态优先级"
+    },
+    {
+      "id": "l53_pb",
+      "name": "L5.3 缩量回踩二波 (PB)",
+      "current_stage": "LIVE_PROD",
+      "disposition": "KEEP_LIVE_CORE",
+      "live_pocket_role": "MAIN_100_1S_PRIO2",
+      "effective_period": "5年常驻(2021.01起)",
+      "red_light_stop_line": "PB dma20[-3%,+8%]与10d退出保持冻结；严禁切换PB15",
+      "action_w6": "保持实盘主线；彻底禁止BO_BOTH_PB15_ONLY进单仓"
+    },
+    {
+      "id": "l53_track_guard",
+      "name": "L5.3 82赛道WaveElo护栏与A1c竞价重排",
+      "current_stage": "LIVE_PROD",
+      "disposition": "KEEP_LIVE_CORE_PATCH_P0",
+      "live_pocket_role": "MAIN_100_1S_GUARD",
+      "effective_period": "全A成交>=1.3T常驻(1.1T至1.4T宽高原)",
+      "red_light_stop_line": "elo_lag_td>3或ml_live_asof!=today触发RED_SCAN_FAULT",
+      "action_w6": "维持1.3T不动；Wave 6须修EOD忽略POL层级与09:25缺失字段默认0漏洞"
+    },
+    {
+      "id": "rd058_wave2_reignite",
+      "name": "RD058 妖股缩量二波 (TrackB)",
+      "current_stage": "RAW_DISCOVERY",
+      "disposition": "KILL_RETIRE",
+      "live_pocket_role": "NONE",
+      "effective_period": "已证伪(OOS负)",
+      "red_light_stop_line": "永久禁入生产SPEC",
+      "action_w6": "归档转RETIRED"
+    },
+    {
+      "id": "rd058_trend_scarcity",
+      "name": "RD058 小盘真空趋势突破 (TrackC)",
+      "current_stage": "RAW_DISCOVERY",
+      "disposition": "KILL_RETIRE",
+      "live_pocket_role": "NONE",
+      "effective_period": "已证伪(OOS负)",
+      "red_light_stop_line": "永久禁入生产SPEC",
+      "action_w6": "归档转RETIRED"
+    },
+    {
+      "id": "rd061_tgb_theme_overlay",
+      "name": "RD061 淘股吧游资题材交叉打分",
+      "current_stage": "RAW_DISCOVERY",
+      "disposition": "HOLD_WATCH_READONLY",
+      "live_pocket_role": "NONE",
+      "effective_period": "2025.02起(仅研究观察)",
+      "red_light_stop_line": "严禁注入主线打分",
+      "action_w6": "保持只读观察不进主仓"
+    },
+    {
+      "id": "rd062_t2_l2pb_v2",
+      "name": "RD062/065 Beta门控82赛道回踩 T2_V2",
+      "current_stage": "V3_GATE_PASSED",
+      "disposition": "OPTIONAL_SUB_ACCOUNT_SHADOW_ONLY",
+      "live_pocket_role": "SUB_ACCOUNT_2_ONLY_BANNED_1S_2S",
+      "effective_period": "全A成交>=1.7T且满足DD6R5(非金融)",
+      "red_light_stop_line": "独立2号副账回撤<=-20%或近20笔胜率<45%或全A成交连续20日<1.5T即停机",
+      "action_w6": "严禁进主钱袋或2Slot(120bps 57.22<60.04x)；仅作独立副账年度再平衡影子/极小仓观察"
+    },
+    {
+      "id": "rd063_era_turnover_watch",
+      "name": "RD063 时代分化与>=2T高换手预警",
+      "current_stage": "V3_OPT_IN_PROGRESS",
+      "disposition": "KILL_DYNAMIC_KEEP_STATIC",
+      "live_pocket_role": "NONE",
+      "effective_period": "2024Q4起(仅监控看板)",
+      "red_light_stop_line": "严禁接入动态换序/动态开关(0/18证伪)",
+      "action_w6": "保留只读成交额监控，彻底否决动态切换"
+    },
+    {
+      "id": "rd064_awh_midcap_rerank",
+      "name": "RD064 去老白马1.3-2.0T中腰重排",
+      "current_stage": "V3_OPT_IN_PROGRESS",
+      "disposition": "HOLD_WATCH_BANNED_1S",
+      "live_pocket_role": "RESEARCH_2S_BENCHMARK_ONLY",
+      "effective_period": "1.3T至2.0T区间(OOS26 1S零增厚)",
+      "red_light_stop_line": "禁止入1S主仓",
+      "action_w6": "锁定HOLD_WATCH/BANNED_1S"
+    },
+    {
+      "id": "rd066_l53_ablation_modules",
+      "name": "RD066 L5.3模块A/B/C/D合成测试",
+      "current_stage": "V3_OPT_IN_PROGRESS",
+      "disposition": "PARTIAL_CLEANUP_DEFER_LASA1_PF7B",
+      "live_pocket_role": "NONE",
+      "effective_period": "5年(研究审定完成)",
+      "red_light_stop_line": "G_L50_POL_KICK/F_ATT_ZSXQ_SIL/F_DM_CLIMAX永久保留",
+      "action_w6": "F_DM_LASA5可安全单删(需同步改catalog)；F_DM_LASA1与G_PF7B_PM0因隐蔽耦合与尾风兜底建议保留"
+    },
+    {
+      "id": "rd067_l6_inst",
+      "name": "RD067 L6.0 公募长持独立分支",
+      "current_stage": "V3_OPT_IN_PROGRESS",
+      "disposition": "KILL_RETIRE",
+      "live_pocket_role": "NONE",
+      "effective_period": "已证伪(1S=0.96x,186次撞单败给T2_V2)",
+      "red_light_stop_line": "永久禁入生产SPEC",
+      "action_w6": "归档转RETIRED"
+    },
+    {
+      "id": "rd067_l6_youzi",
+      "name": "RD067 L6.0 游资5日短持分支",
+      "current_stage": "RAW_DISCOVERY",
+      "disposition": "KILL_RETIRE",
+      "live_pocket_role": "NONE",
+      "effective_period": "已证伪(OOS26=0.64x拖累主线)",
+      "red_light_stop_line": "永久禁入生产SPEC",
+      "action_w6": "归档转RETIRED"
+    },
+    {
+      "id": "rd067_l6_spillover",
+      "name": "RD067 L6.0 高标二三波补涨",
+      "current_stage": "RAW_DISCOVERY",
+      "disposition": "KILL_RETIRE",
+      "live_pocket_role": "NONE",
+      "effective_period": "已证伪(REJECT)",
+      "red_light_stop_line": "永久禁入生产SPEC",
+      "action_w6": "归档转RETIRED"
+    },
+    {
+      "id": "rd067_l6_pol_pure",
+      "name": "RD067 L6.0 纯净政策底 L6_POL_PURE",
+      "current_stage": "V3_GATE_PASSED",
+      "disposition": "STAGE_SHADOW_FIRST_15D",
+      "live_pocket_role": "SHADOW_FILLER_AFTER_P0_FIX",
+      "effective_period": "空仓政策底期(锁定15D l52_trail,否决12D)",
+      "red_light_stop_line": "影子实盘连续3次让路实际滑点>150bps或出现1次卖旧封跌停/买新踏空即冻结",
+      "action_w6": "先封Wave 0B P0漏洞，再影子跑2至3次真实次日09:25卖旧->09:30/09:35买新流程后评估转正L5.4"
+    },
+    {
+      "id": "pol_mkt_reaction_guard",
+      "name": "POL 政策市场反应门控 (PF7/V32)",
+      "current_stage": "V3_OPT_IN_PROGRESS",
+      "disposition": "KEEP_PF7B_OR_HOLD_WATCH",
+      "live_pocket_role": "NONE",
+      "effective_period": "政策底窗口(G_PF7B_PM0现役耦合T2补买)",
+      "red_light_stop_line": "严禁单独拆删policy_counter_gate",
+      "action_w6": "暂维持现状防打断T2_CATCHUP与W5B"
+    },
+    {
+      "id": "l50_orthogonal_fillers",
+      "name": "L5.0 正交熊市空仓补位候选池",
+      "current_stage": "V3_OPT_IN_PROGRESS",
+      "disposition": "KILL_F4_FILLER_HOLD_WATCH_SA",
+      "live_pocket_role": "NONE",
+      "effective_period": "熊市空仓期(F4全部持有期拖累OOS26 1S)",
+      "red_light_stop_line": "严禁作为主钱袋补位",
+      "action_w6": "禁止进主钱袋补位，降级观察或退役"
+    },
+    {
+      "id": "l51_wideband_backup",
+      "name": "L5.1 宽口径2条只读备选规则",
+      "current_stage": "V3_GATE_PASSED",
+      "disposition": "APPROVE_RETIRE_NOW",
+      "live_pocket_role": "NONE",
+      "effective_period": "2023至2026零触发(独立0.96x)",
+      "red_light_stop_line": "永久停用清理",
+      "action_w6": "Wave 6归档l51_wideband_helper.py并清理4文件引用，目录改RETIRED"
+    },
+    {
+      "id": "csrc_policy_radar",
+      "name": "证监会/政策底与国家队监控雷达",
+      "current_stage": "LIVE_RADAR_READONLY",
+      "disposition": "KEEP_READONLY_RADAR",
+      "live_pocket_role": "L3_RADAR_AUX",
+      "effective_period": "常驻只读零下单",
+      "red_light_stop_line": "上游政策爬虫重复需加事件去重防分数通胀",
+      "action_w6": "保持只读；优先修上游政策去重"
+    },
+    {
+      "id": "daily_theme_top5_catalyst",
+      "name": "每日主线催化与题材Top5",
+      "current_stage": "LIVE_RADAR_READONLY",
+      "disposition": "KEEP_READONLY_RADAR",
+      "live_pocket_role": "L3_RADAR_AUX",
+      "effective_period": "常驻只读零下单",
+      "red_light_stop_line": "数据源断更转降级提示不影响主线",
+      "action_w6": "保持只读"
+    },
+    {
+      "id": "zsxq_shadow",
+      "name": "知识星球早盘零权重影子",
+      "current_stage": "LIVE_RADAR_READONLY",
+      "disposition": "KEEP_READONLY_RADAR",
+      "live_pocket_role": "L3_RADAR_AUX",
+      "effective_period": "仅08:35早盘只读零权重",
+      "red_light_stop_line": "不参与机械打分",
+      "action_w6": "保持只读零权重"
+    },
+    {
+      "id": "frontsight_82tracks_elo",
+      "name": "全A 82赛道前视镜花名册与买家DNA",
+      "current_stage": "LIVE_RADAR_READONLY",
+      "disposition": "KEEP_READONLY_RADAR",
+      "live_pocket_role": "L3_RADAR_AUX",
+      "effective_period": "常驻82赛道Elo看板",
+      "red_light_stop_line": "底层parquet滞后>3交易日联动L5.3 RED告警",
+      "action_w6": "保持只读看板"
+    },
+    {
+      "id": "rot_v1",
+      "name": "平滑温和轮动 ROT_V1 (L4.5-L4.8)",
+      "current_stage": "RETIRED",
+      "disposition": "KEEP_RETIRED_LOCKED",
+      "live_pocket_role": "NONE",
+      "effective_period": "永久退役",
+      "red_light_stop_line": "astock2_catalog_ctl.py check 强制锁定禁激活",
+      "action_w6": "保持RETIRED锁定不动"
+    },
+    {
+      "id": "rot_v2",
+      "name": "RD062 复活轮动分支 ROT_V2",
+      "current_stage": "RETIRED",
+      "disposition": "KEEP_RETIRED_LOCKED",
+      "live_pocket_role": "NONE",
+      "effective_period": "永久退役",
+      "red_light_stop_line": "astock2_catalog_ctl.py check 强制锁定禁激活",
+      "action_w6": "保持RETIRED锁定不动"
+    },
+    {
+      "id": "ign_20cm",
+      "name": "L4.1 20cm/10cm 点火分支 IGN",
+      "current_stage": "RETIRED",
+      "disposition": "KEEP_RETIRED_LOCKED",
+      "live_pocket_role": "NONE",
+      "effective_period": "永久退役",
+      "red_light_stop_line": "astock2_catalog_ctl.py check 强制锁定禁激活",
+      "action_w6": "保持RETIRED锁定不动"
+    },
+    {
+      "id": "sg_hn10_veto",
+      "name": "SG 分支股东户数>=10%否决",
+      "current_stage": "RETIRED",
+      "disposition": "KEEP_RETIRED_LOCKED",
+      "live_pocket_role": "NONE",
+      "effective_period": "永久退役",
+      "red_light_stop_line": "astock2_catalog_ctl.py check 强制锁定禁激活",
+      "action_w6": "保持RETIRED锁定不动"
+    },
+    {
+      "id": "earlycut_65_2d",
+      "name": "早期弱势砍仓 (EarlyCut / X6 / X7)",
+      "current_stage": "RETIRED",
+      "disposition": "KEEP_RETIRED_LOCKED",
+      "live_pocket_role": "NONE",
+      "effective_period": "永久退役",
+      "red_light_stop_line": "astock2_catalog_ctl.py check 强制锁定禁激活",
+      "action_w6": "保持RETIRED锁定不动"
+    },
+    {
+      "id": "l6_pure_new",
+      "name": "RD067 纯新建 L6_PURE_DNA_PBCORE",
+      "current_stage": "RETIRED",
+      "disposition": "KEEP_RETIRED_LOCKED",
+      "live_pocket_role": "NONE",
+      "effective_period": "永久退役",
+      "red_light_stop_line": "astock2_catalog_ctl.py check 强制锁定禁激活",
+      "action_w6": "保持RETIRED锁定不动"
+    },
+    {
+      "id": "whitehorse_hardcut_2t",
+      "name": "RD063/064 >=2.0T白马一刀切 (NB_FF300_GE20T)",
+      "current_stage": "RETIRED",
+      "disposition": "KEEP_RETIRED_LOCKED",
+      "live_pocket_role": "NONE",
+      "effective_period": "永久退役",
+      "red_light_stop_line": "astock2_catalog_ctl.py check 强制锁定禁激活",
+      "action_w6": "保持RETIRED锁定不动"
+    },
+    {
+      "id": "rd064_nb_lead4_act_veto",
+      "name": "RD064 活跃老龙lead>=4惩罚",
+      "current_stage": "RETIRED",
+      "disposition": "KEEP_RETIRED_LOCKED",
+      "live_pocket_role": "NONE",
+      "effective_period": "永久退役",
+      "red_light_stop_line": "astock2_catalog_ctl.py check 强制锁定禁激活",
+      "action_w6": "保持RETIRED锁定不动"
+    },
+    {
+      "id": "zsxq_crowd140_cap",
+      "name": "L4.7 知识星球90日>=140拥挤封顶",
+      "current_stage": "RETIRED",
+      "disposition": "KEEP_RETIRED_LOCKED",
+      "live_pocket_role": "NONE",
+      "effective_period": "永久退役",
+      "red_light_stop_line": "astock2_catalog_ctl.py check 强制锁定禁激活",
+      "action_w6": "保持RETIRED锁定不动"
+    }
+  ]
+}

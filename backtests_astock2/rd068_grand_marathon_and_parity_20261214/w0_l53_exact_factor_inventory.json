@@ -1,0 +1,1086 @@
+{
+  "schema": "w0_l53_exact_factor_inventory_v1",
+  "strategy_id": "L53_POL_HYB",
+  "universe_rows": 1653261,
+  "l53_passed_rows": 2559,
+  "branch_passed_counts": {
+    "POL": 2288,
+    "US": 50,
+    "SG": 179,
+    "PB": 42
+  },
+  "total_inventory_items": 68,
+  "items": [
+    {
+      "id": "F_DM_LASA1",
+      "category": "SCORE_PENALTY_COMMON",
+      "var_name": "lhb_lasa_buy_pct",
+      "l46_rules_ref": "l46_rules.py:L1166,L1176",
+      "stage4_offline_ref": "stage4_l50_modules.py:L224,L256",
+      "formula": "pwl(lasa, [0,7,14,24,40], [0,0,-5,-15,-26])",
+      "branches": [
+        "POL",
+        "US",
+        "SG",
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 1,
+        "den": 2559,
+        "pct": 0.04
+      }
+    },
+    {
+      "id": "F_DM_LASA5",
+      "category": "SCORE_PENALTY_COMMON",
+      "var_name": "lhb_lasa_5d_max",
+      "l46_rules_ref": "l46_rules.py:L1166,L1177",
+      "stage4_offline_ref": "stage4_l50_modules.py:L225,L257",
+      "formula": "pwl(lasa5, [0,12,22,35], [0,0,-3,-8])",
+      "branches": [
+        "POL",
+        "US",
+        "SG",
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 5,
+        "den": 2559,
+        "pct": 0.2
+      }
+    },
+    {
+      "id": "F_DM_CLIMAX",
+      "category": "SCORE_PENALTY_COMMON",
+      "var_name": "climax_mine",
+      "l46_rules_ref": "l46_rules.py:L1166,L1178",
+      "stage4_offline_ref": "stage4_l50_modules.py:L226,L258",
+      "formula": "climax_mine * -9.0",
+      "branches": [
+        "POL",
+        "US",
+        "SG",
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "note": "1/2559 (0.0391%) in L5.3 passed pool"
+      }
+    },
+    {
+      "id": "F_DM_T2BRK",
+      "category": "SCORE_PENALTY_COMMON",
+      "var_name": "t2_any_brk",
+      "l46_rules_ref": "l46_rules.py:L1171,L1178",
+      "stage4_offline_ref": "stage4_l50_modules.py:L240,L258",
+      "formula": "t2_any_brk * -3.5",
+      "branches": [
+        "POL",
+        "US",
+        "SG",
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 143,
+        "den": 2559,
+        "pct": 5.59
+      }
+    },
+    {
+      "id": "F_DM_POLCRK",
+      "category": "SCORE_PENALTY_COMMON",
+      "var_name": "pol_crack_5d",
+      "l46_rules_ref": "l46_rules.py:L1167,L1178",
+      "stage4_offline_ref": "stage4_l50_modules.py:L229,L258",
+      "formula": "pwl(pol_crack_5d, [0,1,3], [0,-3,-7])",
+      "branches": [
+        "POL",
+        "US",
+        "SG",
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 1605,
+        "den": 2288,
+        "pct": 70.15
+      }
+    },
+    {
+      "id": "F_INST1",
+      "category": "SCORE_BONUS_COMMON",
+      "var_name": "stk_lhb_inst_to_amt",
+      "l46_rules_ref": "l46_rules.py:L1162,L1181",
+      "stage4_offline_ref": "stage4_l50_modules.py:L214,L261",
+      "formula": "pwl(inst1, [0,0.02,0.06,0.12], [0,4,9,14]) * (0.6 if SG else 0.5)",
+      "branches": [
+        "POL",
+        "US",
+        "SG",
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 42,
+        "den": 2288,
+        "pct": 1.84
+      }
+    },
+    {
+      "id": "F_INST10",
+      "category": "SCORE_BONUS_COMMON",
+      "var_name": "stk_lhb_inst_10d_to_amt20",
+      "l46_rules_ref": "l46_rules.py:L1162,L1182",
+      "stage4_offline_ref": "stage4_l50_modules.py:L215,L262",
+      "formula": "pwl(inst10, [0,0.05,0.15,0.30], [0,3,6,9]) * (0.6 if SG else 0.5)",
+      "branches": [
+        "POL",
+        "US",
+        "SG",
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 42,
+        "den": 2288,
+        "pct": 1.84
+      }
+    },
+    {
+      "id": "F_RES_BONUS",
+      "category": "SCORE_RESONANCE",
+      "var_name": "res_bonus (dim1..dim4, rcnt)",
+      "l46_rules_ref": "l46_rules.py:L1287-L1296",
+      "stage4_offline_ref": "stage4_l50_modules.py:L302-L308,L332-L335",
+      "formula": "if sc_base>=92: +6 if rcnt>=3 else (+3 if rcnt==2 else 0)",
+      "branches": [
+        "POL",
+        "US",
+        "SG",
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "note": "4 orthogonal dims: multi-branch>=86, t4>=58|sw_r20>=0.8, b180>=0.92|sg/pb>=86, lasa<=12&(inst|fyl>=0.3)"
+      }
+    },
+    {
+      "id": "F_POL_MSHK",
+      "category": "SCORE_TERM_POL",
+      "var_name": "pol_macro_shock",
+      "l46_rules_ref": "l46_rules.py:L1167,L1188,L1468",
+      "stage4_offline_ref": "stage4_l50_modules.py:L228,L275",
+      "formula": "pwl(mshk, [0.2,0.5,1.0,1.8], [10,22,34,42])",
+      "branches": [
+        "POL"
+      ],
+      "trigger_stats_5y": {
+        "note": "100% active on POL elig (mshk>=0.25 or liq5/res10>=1)"
+      }
+    },
+    {
+      "id": "F_POL_LIQ5",
+      "category": "SCORE_TERM_POL",
+      "var_name": "pol_liq_5d",
+      "l46_rules_ref": "l46_rules.py:L1168,L1188",
+      "stage4_offline_ref": "stage4_l50_modules.py:L231,L276",
+      "formula": "pwl(pol_liq_5d, [0,1,2], [0,10,16])",
+      "branches": [
+        "POL"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 2288,
+        "den": 2288,
+        "pct": 100.0
+      }
+    },
+    {
+      "id": "F_POL_RES10",
+      "category": "SCORE_TERM_POL",
+      "var_name": "pol_rescue_10d",
+      "l46_rules_ref": "l46_rules.py:L1168,L1189",
+      "stage4_offline_ref": "stage4_l50_modules.py:L230,L277",
+      "formula": "pwl(pol_rescue_10d, [0,1,3], [0,8,15])",
+      "branches": [
+        "POL"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 2288,
+        "den": 2288,
+        "pct": 100.0
+      }
+    },
+    {
+      "id": "F_POL_DOM5",
+      "category": "SCORE_TERM_POL",
+      "var_name": "pol_dom_5d",
+      "l46_rules_ref": "l46_rules.py:L1167,L1189",
+      "stage4_offline_ref": "stage4_l50_modules.py:L227,L278",
+      "formula": "pwl(pol_dom_5d, [0,1,3], [0,3,6])",
+      "branches": [
+        "POL"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 464,
+        "den": 2288,
+        "pct": 20.28
+      }
+    },
+    {
+      "id": "F_POL_C3DD",
+      "category": "SCORE_TERM_POL",
+      "var_name": "csi300_dd120",
+      "l46_rules_ref": "l46_rules.py:L1164,L1190",
+      "stage4_offline_ref": "stage4_l50_modules.py:L221,L279",
+      "formula": "pwl(-c3_dd120, [0.03,0.08,0.16], [5,16,24])",
+      "branches": [
+        "POL"
+      ],
+      "trigger_stats_5y": {
+        "note": "100% active on POL"
+      }
+    },
+    {
+      "id": "F_POL_SW2DD",
+      "category": "SCORE_TERM_POL",
+      "var_name": "sw2_dd120",
+      "l46_rules_ref": "l46_rules.py:L1160,L1190",
+      "stage4_offline_ref": "stage4_l50_modules.py:L209,L280",
+      "formula": "pwl(-sw2_dd120, [0.04,0.12,0.25], [2,8,14])",
+      "branches": [
+        "POL"
+      ],
+      "trigger_stats_5y": {
+        "note": "100% active on POL"
+      }
+    },
+    {
+      "id": "F_POL_POS60",
+      "category": "SCORE_TERM_POL",
+      "var_name": "prev_pos_60d_box",
+      "l46_rules_ref": "l46_rules.py:L1154,L1191",
+      "stage4_offline_ref": "stage4_l50_modules.py:L195,L281",
+      "formula": "pwl(pos60, [0.05,0.30,0.58], [16,9,0])",
+      "branches": [
+        "POL"
+      ],
+      "trigger_stats_5y": {
+        "note": "pos60<=0.58 gate"
+      }
+    },
+    {
+      "id": "F_POL_FC",
+      "category": "SCORE_TERM_POL",
+      "var_name": "fund_cnt",
+      "l46_rules_ref": "l46_rules.py:L1163,L1191",
+      "stage4_offline_ref": "stage4_l50_modules.py:L216,L282",
+      "formula": "pwl(fund_cnt, [8,30,90], [5,11,17])",
+      "branches": [
+        "POL"
+      ],
+      "trigger_stats_5y": {
+        "note": "fc>=8 gate"
+      }
+    },
+    {
+      "id": "F_POL_IS20",
+      "category": "SCORE_TERM_POL",
+      "var_name": "is_20cm",
+      "l46_rules_ref": "l46_rules.py:L1156,L1192",
+      "stage4_offline_ref": "stage4_l50_modules.py:L200,L283",
+      "formula": "is_20cm * 10.0",
+      "branches": [
+        "POL"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 1252,
+        "den": 2288,
+        "pct": 54.72
+      }
+    },
+    {
+      "id": "F_POL_RTURN",
+      "category": "SCORE_TERM_POL",
+      "var_name": "real_turn",
+      "l46_rules_ref": "l46_rules.py:L1158,L1192",
+      "stage4_offline_ref": "stage4_l50_modules.py:L204,L283",
+      "formula": "pwl(real_turn, [3,10,18], [4,0,-6])",
+      "branches": [
+        "POL"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 529,
+        "den": 2288,
+        "pct": 23.12
+      }
+    },
+    {
+      "id": "F_US_SC60",
+      "category": "SCORE_TERM_US",
+      "var_name": "us_scissor_60d",
+      "l46_rules_ref": "l46_rules.py:L1169,L1203",
+      "stage4_offline_ref": "stage4_l50_modules.py:L234,L289",
+      "formula": "pwl(usc60, [0.05,0.18,0.35], [4,18,30])",
+      "branches": [
+        "US"
+      ],
+      "trigger_stats_5y": {
+        "note": "100% active on US"
+      }
+    },
+    {
+      "id": "F_US_SC20",
+      "category": "SCORE_TERM_US",
+      "var_name": "us_scissor_20d",
+      "l46_rules_ref": "l46_rules.py:L1169,L1203",
+      "stage4_offline_ref": "stage4_l50_modules.py:L233,L289",
+      "formula": "pwl(usc20, [0.05,0.14,0.25], [4,14,22])",
+      "branches": [
+        "US"
+      ],
+      "trigger_stats_5y": {
+        "note": "100% active on US"
+      }
+    },
+    {
+      "id": "F_US_EX20",
+      "category": "SCORE_TERM_US",
+      "var_name": "us_chain_ex20",
+      "l46_rules_ref": "l46_rules.py:L1170,L1204",
+      "stage4_offline_ref": "stage4_l50_modules.py:L235,L289",
+      "formula": "pwl(uex20, [0.05,0.11,0.20], [6,15,22])",
+      "branches": [
+        "US"
+      ],
+      "trigger_stats_5y": {
+        "note": "uex20>=0.05 gate"
+      }
+    },
+    {
+      "id": "F_US_SP2",
+      "category": "SCORE_TERM_US",
+      "var_name": "t2_bsub_sp2",
+      "l46_rules_ref": "l46_rules.py:L1171,L1204",
+      "stage4_offline_ref": "stage4_l50_modules.py:L238,L289",
+      "formula": "pwl(sp2, [0.05,0.25,0.50], [0,8,14])",
+      "branches": [
+        "US"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 49,
+        "den": 50,
+        "pct": 98.0
+      }
+    },
+    {
+      "id": "F_US_C3DD",
+      "category": "SCORE_TERM_US",
+      "var_name": "csi300_dd120",
+      "l46_rules_ref": "l46_rules.py:L1164,L1205",
+      "stage4_offline_ref": "stage4_l50_modules.py:L221,L289",
+      "formula": "pwl(-c3_dd120, [0.0,0.08,0.16], [0,10,18])",
+      "branches": [
+        "US"
+      ],
+      "trigger_stats_5y": {
+        "note": "100% active on US"
+      }
+    },
+    {
+      "id": "F_US_POS60",
+      "category": "SCORE_TERM_US",
+      "var_name": "prev_pos_60d_box",
+      "l46_rules_ref": "l46_rules.py:L1154,L1206",
+      "stage4_offline_ref": "stage4_l50_modules.py:L195,L289",
+      "formula": "pwl(pos60, [0.10,0.40,0.70], [14,7,0])",
+      "branches": [
+        "US"
+      ],
+      "trigger_stats_5y": {
+        "note": "100% active on US"
+      }
+    },
+    {
+      "id": "F_US_RTURN",
+      "category": "SCORE_TERM_US",
+      "var_name": "real_turn",
+      "l46_rules_ref": "l46_rules.py:L1158,L1206",
+      "stage4_offline_ref": "stage4_l50_modules.py:L204,L289",
+      "formula": "pwl(rturn, [3,10,22], [6,0,-8])",
+      "branches": [
+        "US"
+      ],
+      "trigger_stats_5y": {
+        "note": "100% active on US"
+      }
+    },
+    {
+      "id": "F_US_IS20",
+      "category": "SCORE_TERM_US",
+      "var_name": "is_20cm",
+      "l46_rules_ref": "l46_rules.py:L1156,L1207",
+      "stage4_offline_ref": "stage4_l50_modules.py:L200,L289",
+      "formula": "is_20cm * 10.0",
+      "branches": [
+        "US"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 28,
+        "den": 50,
+        "pct": 56.0
+      }
+    },
+    {
+      "id": "F_SG_B180",
+      "category": "SCORE_TERM_SG",
+      "var_name": "brk_180d",
+      "l46_rules_ref": "l46_rules.py:L1155,L1218",
+      "stage4_offline_ref": "stage4_l50_modules.py:L198,L291",
+      "formula": "pwl(b180, [0.88,0.95,1.00], [4,14,22])",
+      "branches": [
+        "SG"
+      ],
+      "trigger_stats_5y": {
+        "note": "b180>=0.88 gate"
+      }
+    },
+    {
+      "id": "F_SG_SW2R20",
+      "category": "SCORE_TERM_SG",
+      "var_name": "sw2_r20",
+      "l46_rules_ref": "l46_rules.py:L1160,L1218",
+      "stage4_offline_ref": "stage4_l50_modules.py:L208,L291",
+      "formula": "pwl(sw2_r20, [0.02,0.08,0.18], [6,15,22])",
+      "branches": [
+        "SG"
+      ],
+      "trigger_stats_5y": {
+        "note": "sw2_r20>=0.02 gate"
+      }
+    },
+    {
+      "id": "F_SG_R20",
+      "category": "SCORE_TERM_SG",
+      "var_name": "ret_20d",
+      "l46_rules_ref": "l46_rules.py:L1152,L1219",
+      "stage4_offline_ref": "stage4_l50_modules.py:L191,L291",
+      "formula": "pwl(r20, [0.18,0.35,0.60,0.85], [10,16,12,2])",
+      "branches": [
+        "SG"
+      ],
+      "trigger_stats_5y": {
+        "note": "0.18<=r20<=0.85 gate"
+      }
+    },
+    {
+      "id": "F_SG_DMA60",
+      "category": "SCORE_TERM_SG",
+      "var_name": "dist_ma60",
+      "l46_rules_ref": "l46_rules.py:L1153,L1219",
+      "stage4_offline_ref": "stage4_l50_modules.py:L194,L291",
+      "formula": "pwl(dma60, [0.10,0.28,0.45,0.65], [12,12,4,-8])",
+      "branches": [
+        "SG"
+      ],
+      "trigger_stats_5y": {
+        "note": "dma60<=0.65 gate"
+      }
+    },
+    {
+      "id": "F_SG_RTURN",
+      "category": "SCORE_TERM_SG",
+      "var_name": "real_turn",
+      "l46_rules_ref": "l46_rules.py:L1158,L1220",
+      "stage4_offline_ref": "stage4_l50_modules.py:L204,L291",
+      "formula": "pwl(rturn, [4,10,17,25], [10,10,0,-10])",
+      "branches": [
+        "SG"
+      ],
+      "trigger_stats_5y": {
+        "note": "rturn<=25 gate"
+      }
+    },
+    {
+      "id": "F_SG_EXTZT",
+      "category": "SCORE_TERM_SG",
+      "var_name": "t2_bsub_ext_zt_sh",
+      "l46_rules_ref": "l46_rules.py:L1171,L1220",
+      "stage4_offline_ref": "stage4_l50_modules.py:L239,L291",
+      "formula": "pwl(ext_zt, [0,0.04,0.10], [0,8,15])",
+      "branches": [
+        "SG"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 179,
+        "den": 179,
+        "pct": 100.0
+      }
+    },
+    {
+      "id": "F_SG_T4",
+      "category": "SCORE_TERM_SG",
+      "var_name": "t2_dual_t4",
+      "l46_rules_ref": "l46_rules.py:L1171,L1221",
+      "stage4_offline_ref": "stage4_l50_modules.py:L237,L291",
+      "formula": "pwl(t4, [20,40,60,80], [-8,2,10,16])",
+      "branches": [
+        "SG"
+      ],
+      "trigger_stats_5y": {
+        "note": "100% active on SG"
+      }
+    },
+    {
+      "id": "F_SG_MKTZT20",
+      "category": "SCORE_TERM_SG",
+      "var_name": "mkt_zt20_cnt",
+      "l46_rules_ref": "l46_rules.py:L1165,L1221",
+      "stage4_offline_ref": "stage4_l50_modules.py:L223,L291",
+      "formula": "pwl(mkt_zt20, [4,12,24], [0,4,8])",
+      "branches": [
+        "SG"
+      ],
+      "trigger_stats_5y": {
+        "note": "100% active on SG"
+      }
+    },
+    {
+      "id": "F_SG_IS20",
+      "category": "SCORE_TERM_SG",
+      "var_name": "is_20cm",
+      "l46_rules_ref": "l46_rules.py:L1156,L1222",
+      "stage4_offline_ref": "stage4_l50_modules.py:L200,L291",
+      "formula": "is_20cm * 15.0",
+      "branches": [
+        "SG"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 136,
+        "den": 179,
+        "pct": 75.98
+      }
+    },
+    {
+      "id": "F_PB_ABPS",
+      "category": "SCORE_TERM_PB",
+      "var_name": "stk_amt_mkt_bps",
+      "l46_rules_ref": "l46_rules.py:L1157,L1243",
+      "stage4_offline_ref": "stage4_l50_modules.py:L202,L293",
+      "formula": "pwl(abps, [4.2,9,18,30], [8,16,14,6])",
+      "branches": [
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "note": "abps>=4.2 gate"
+      }
+    },
+    {
+      "id": "F_PB_AVM20",
+      "category": "SCORE_TERM_PB",
+      "var_name": "stk_amt_vs_ma20",
+      "l46_rules_ref": "l46_rules.py:L1157,L1243",
+      "stage4_offline_ref": "stage4_l50_modules.py:L203,L293",
+      "formula": "pwl(avm20, [0.45,0.72,1.00,1.15], [18,14,6,0])",
+      "branches": [
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "note": "0.45<=avm20<=1.15 gate"
+      }
+    },
+    {
+      "id": "F_PB_SW2R20",
+      "category": "SCORE_TERM_PB",
+      "var_name": "sw2_r20",
+      "l46_rules_ref": "l46_rules.py:L1160,L1244",
+      "stage4_offline_ref": "stage4_l50_modules.py:L208,L293",
+      "formula": "pwl(sw2_r20, [0.025,0.10,0.22], [6,15,20])",
+      "branches": [
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "note": "sw2_r20>=0.025 gate"
+      }
+    },
+    {
+      "id": "F_PB_RTURN",
+      "category": "SCORE_TERM_PB",
+      "var_name": "real_turn",
+      "l46_rules_ref": "l46_rules.py:L1158,L1244",
+      "stage4_offline_ref": "stage4_l50_modules.py:L204,L293",
+      "formula": "pwl(rturn, [3,10,18,24], [8,4,-4,-10])",
+      "branches": [
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "note": "rturn<=24 gate"
+      }
+    },
+    {
+      "id": "F_PB_DMA20_L52",
+      "category": "SCORE_TERM_PB",
+      "var_name": "dist_ma20 (pb_dma20_band)",
+      "l46_rules_ref": "l46_rules.py:L1231-L1240",
+      "stage4_offline_ref": "rd062/stage1_experiments.py:L30-L35",
+      "formula": "15.0 if -0.03<=dma20<=0.08 else 0.0 (L5.2)",
+      "branches": [
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 36,
+        "den": 42,
+        "pct": 85.71
+      }
+    },
+    {
+      "id": "F_PB_DD20",
+      "category": "SCORE_TERM_PB",
+      "var_name": "dd_from_20d_high",
+      "l46_rules_ref": "l46_rules.py:L1154,L1245",
+      "stage4_offline_ref": "stage4_l50_modules.py:L196,L293",
+      "formula": "pwl(-dd20, [0.05,0.14,0.24], [8,15,18])",
+      "branches": [
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "note": "100% active on PB"
+      }
+    },
+    {
+      "id": "F_PB_EXTZT",
+      "category": "SCORE_TERM_PB",
+      "var_name": "t2_bsub_ext_zt_sh",
+      "l46_rules_ref": "l46_rules.py:L1171,L1246",
+      "stage4_offline_ref": "stage4_l50_modules.py:L239,L293",
+      "formula": "pwl(ext_zt, [0,0.04,0.10], [0,8,14])",
+      "branches": [
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "note": "active on PB"
+      }
+    },
+    {
+      "id": "F_PB_T4",
+      "category": "SCORE_TERM_PB",
+      "var_name": "t2_dual_t4",
+      "l46_rules_ref": "l46_rules.py:L1171,L1246",
+      "stage4_offline_ref": "stage4_l50_modules.py:L237,L293",
+      "formula": "pwl(t4, [15,40,60,80], [-10,2,10,16])",
+      "branches": [
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "note": "100% active on PB"
+      }
+    },
+    {
+      "id": "F_PB_IS20",
+      "category": "SCORE_TERM_PB",
+      "var_name": "is_20cm",
+      "l46_rules_ref": "l46_rules.py:L1156,L1247",
+      "stage4_offline_ref": "stage4_l50_modules.py:L200,L293",
+      "formula": "is_20cm * 16.0",
+      "branches": [
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 42,
+        "den": 42,
+        "pct": 100.0
+      }
+    },
+    {
+      "id": "F_W5C_SGT4",
+      "category": "OVERLAY_RESCUE",
+      "var_name": "w5c_delta",
+      "l46_rules_ref": "l46_rules.py:L1582-L1590",
+      "stage4_offline_ref": "stage4_l50_modules.py:L336-L338",
+      "formula": "if SG & 88<=sc<95 & rcnt>=3 & sw2_r20>=0.12 & t4<40: max(0, 2-t4_pwl) (+6 if cross 92)",
+      "branches": [
+        "SG"
+      ],
+      "trigger_stats_5y": {
+        "note": "Near-miss SG rescue"
+      }
+    },
+    {
+      "id": "G_M1_POL",
+      "category": "GATE_POL",
+      "var_name": "apply_m1_gate",
+      "l46_rules_ref": "l46_rules.py:L315-L328,L1592-L1601",
+      "stage4_offline_ref": "stage4_l50_modules.py:L312,L339",
+      "formula": "block POL>=95 if mkt_strong_t4 & sw2_t4<35 & sw2_pct_r20<0.50 & rcnt<1",
+      "branches": [
+        "POL"
+      ],
+      "trigger_stats_5y": {
+        "note": "M1 strong-mainline gate"
+      }
+    },
+    {
+      "id": "F_W2C_LAG",
+      "category": "OVERLAY_PENALTY",
+      "var_name": "w2c_pen (pwa, dd60, rk20)",
+      "l46_rules_ref": "l46_rules.py:L1131-L1142,L1603-L1612",
+      "stage4_offline_ref": "stage4_l50_modules.py:L180+",
+      "formula": "-5.0*clip((pwa-0.25)/0.3,0,1)*clip((-dd60-0.03)/0.12,0,1)*clip((0.90-rk20)/0.25,0,1)",
+      "branches": [
+        "US",
+        "SG",
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 61,
+        "den": 271,
+        "pct": 22.51
+      }
+    },
+    {
+      "id": "G_PF7B_PM0",
+      "category": "GATE_POL",
+      "var_name": "pf7b_blocked (pm1_cnt)",
+      "l46_rules_ref": "l46_rules.py:L1614-L1627",
+      "stage4_offline_ref": "stage4_l50_modules.py:L313-L315,L340",
+      "formula": "block POL>=95 if pm1_cnt==0 & ~(p2_5td|bench>=1.5%|up>=80%|ew_dd20<=-12%)",
+      "branches": [
+        "POL"
+      ],
+      "trigger_stats_5y": {
+        "note": "PF7b counterattack gate"
+      }
+    },
+    {
+      "id": "F_W4A_SPREAD",
+      "category": "OVERLAY_ADJ",
+      "var_name": "w4a_adj (fine_sub_buw, b2_bad)",
+      "l46_rules_ref": "l46_rules.py:L1068-L1129,L1629-L1643",
+      "stage4_offline_ref": "stage4_l50_modules.py:L341-L342",
+      "formula": "10.0*(fine_sub_buw-0.5)*2.0 (capped<=0 if b2_bad), clamp>=95.01",
+      "branches": [
+        "US",
+        "SG",
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 1,
+        "den": 271,
+        "pct": 0.37
+      }
+    },
+    {
+      "id": "F_W5B_USREB",
+      "category": "OVERLAY_UNLOCK",
+      "var_name": "w5b_unlocked",
+      "l46_rules_ref": "l46_rules.py:L1645-L1681",
+      "stage4_offline_ref": "stage4_l50_modules.py:L180+",
+      "formula": "if empty queue & US rebound & ov_cnt>=2 & pm1>=1: unlock US Tier0 H=10d >=95.01",
+      "branches": [
+        "US"
+      ],
+      "trigger_stats_5y": {
+        "note": "Empty-queue US overseas rebound"
+      }
+    },
+    {
+      "id": "G_ZSXQ_RISK5D",
+      "category": "GATE_NONPOL",
+      "var_name": "risk_alert_5d_cnt",
+      "l46_rules_ref": "l46_rules.py:L222-L269,L1683-L1708",
+      "stage4_offline_ref": "stage4_l50_modules.py:L180+",
+      "formula": "veto Non-POL>=95 if date>=2025-02-13 & risk_alert_5d_cnt>=1 (crowd140 disabled in L5+)",
+      "branches": [
+        "US",
+        "SG",
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 0,
+        "den": 111,
+        "pct": 0.0
+      }
+    },
+    {
+      "id": "F_ATT_ZSXQ_SIL",
+      "category": "ATTENTION_L48_L50",
+      "var_name": "zsxq_gap, zsxq_cnt30",
+      "l46_rules_ref": "l48_attention_rules.py:L466-L467,L652",
+      "stage4_offline_ref": "stage4_l50_modules.py:L484,L651-L654",
+      "formula": "-5.0 unclamped if date>=2025-05-15 & (zsxq_gap>14 | zsxq_cnt30<3)",
+      "branches": [
+        "POL",
+        "US",
+        "SG",
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 22,
+        "den": 812,
+        "pct": 2.71
+      }
+    },
+    {
+      "id": "F_ATT_ZSXQ_HOT25",
+      "category": "ATTENTION_L50",
+      "var_name": "zsxq_cnt30 > 25",
+      "l46_rules_ref": "l48_attention_rules.py:L674-L675",
+      "stage4_offline_ref": "stage4_l50_modules.py:L656",
+      "formula": "+2.0 if date>=2025-05-15 & sc>=95 & zsxq_cnt30>25",
+      "branches": [
+        "POL",
+        "US",
+        "SG",
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 254,
+        "den": 812,
+        "pct": 31.28
+      }
+    },
+    {
+      "id": "F_ATT_BROK0",
+      "category": "ATTENTION_L48",
+      "var_name": "brok_cnt_90d == 0",
+      "l46_rules_ref": "l48_attention_rules.py:L468-L483",
+      "stage4_offline_ref": "stage4_l50_modules.py:L349-L352,L485",
+      "formula": "-3.0 if brok_cnt_90d==0 (POL, PB, US)",
+      "branches": [
+        "POL",
+        "US",
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 563,
+        "den": 2288,
+        "pct": 24.61
+      }
+    },
+    {
+      "id": "F_ATT_BROK_WARM",
+      "category": "ATTENTION_L48",
+      "var_name": "brok_gap<=30 | brok_orgs>=2",
+      "l46_rules_ref": "l48_attention_rules.py:L470-L481",
+      "stage4_offline_ref": "stage4_l50_modules.py:L344,L350-L352",
+      "formula": "+3.0 if brok_gap<=30 or brok_orgs_90d>=2 (SG, PB, US)",
+      "branches": [
+        "US",
+        "SG",
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 111,
+        "den": 179,
+        "pct": 62.01
+      }
+    },
+    {
+      "id": "F_ATT_PB_LHB60",
+      "category": "ATTENTION_L48",
+      "var_name": "lhb_inst_cnt60 >= 1",
+      "l46_rules_ref": "l48_attention_rules.py:L473-L474",
+      "stage4_offline_ref": "stage4_l50_modules.py:L351",
+      "formula": "+3.0 if PB & lhb_inst_cnt60>=1",
+      "branches": [
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 32,
+        "den": 42,
+        "pct": 76.19
+      }
+    },
+    {
+      "id": "F_ATT_CROWD350",
+      "category": "ATTENTION_L48",
+      "var_name": "fund_full_cnt>350 & pm_nh==0",
+      "l46_rules_ref": "l48_attention_rules.py:L484-L486",
+      "stage4_offline_ref": "stage4_l50_modules.py:L346,L486",
+      "formula": "-3.5*clip((fc_full-350)/200,0,1) if br!=PB & pm_nh==0",
+      "branches": [
+        "POL",
+        "US",
+        "SG"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 696,
+        "den": 2559,
+        "pct": 27.2
+      }
+    },
+    {
+      "id": "F_ATT_PM_NH",
+      "category": "ATTENTION_L48",
+      "var_name": "pm_nh",
+      "l46_rules_ref": "l48_attention_rules.py:L487-L490",
+      "stage4_offline_ref": "stage4_l50_modules.py:L345,L353",
+      "formula": "+4.0 if pm_nh>=2 else (+2.5 if pm_nh>=1 else 0.0) on SG/PB/US",
+      "branches": [
+        "US",
+        "SG",
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 35,
+        "den": 179,
+        "pct": 19.55
+      }
+    },
+    {
+      "id": "G_ATT_PB_HN10",
+      "category": "GATE_PB",
+      "var_name": "hn_clean >= 10.0",
+      "l46_rules_ref": "l48_attention_rules.py:L491-L492",
+      "stage4_offline_ref": "stage4_l50_modules.py:L356-L358",
+      "formula": "veto PB if hn_clean>=10.0 (listed>=120 & pre_holder>=100)",
+      "branches": [
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 65,
+        "den": 295,
+        "pct": 22.03
+      }
+    },
+    {
+      "id": "G_L50_POL_KICK",
+      "category": "GATE_POL",
+      "var_name": "strict_kick",
+      "l46_rules_ref": "l48_attention_rules.py:L660-L663",
+      "stage4_offline_ref": "stage4_l50_modules.py:L528,L587-L588",
+      "formula": "veto POL if abps<3.5 & ((brok90==0 & fc_full<30) | zsxq_silence)",
+      "branches": [
+        "POL"
+      ],
+      "trigger_stats_5y": {
+        "note": "137/3759 (3.64%) of L4.8 passed"
+      }
+    },
+    {
+      "id": "F_L50_POL_GT180",
+      "category": "ATTENTION_L50",
+      "var_name": "amt_yi > 180.0",
+      "l46_rules_ref": "l48_attention_rules.py:L665-L666",
+      "stage4_offline_ref": "stage4_l50_modules.py:L589-L591",
+      "formula": "-3.0 if POL & sc>=95 & amt_yi>180.0",
+      "branches": [
+        "POL"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 13,
+        "den": 2288,
+        "pct": 0.57
+      }
+    },
+    {
+      "id": "F_L50_US_SV30",
+      "category": "ATTENTION_L50",
+      "var_name": "sv_org_30d>=20 | sv_cnt_30d>=2",
+      "l46_rules_ref": "l48_attention_rules.py:L668-L669",
+      "stage4_offline_ref": "stage4_l50_modules.py:L624,L629-L631",
+      "formula": "+4.0 if US & sc>=88 & (sv_org_30d>=20 | sv_cnt_30d>=2)",
+      "branches": [
+        "US"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 17,
+        "den": 50,
+        "pct": 34.0
+      }
+    },
+    {
+      "id": "F_L50_POL_BT60",
+      "category": "ATTENTION_L50",
+      "var_name": "bt_inst_rfm_pct_60d > 0.5",
+      "l46_rules_ref": "l48_attention_rules.py:L671-L672",
+      "stage4_offline_ref": "stage4_l50_modules.py:L644-L646",
+      "formula": "+3.0 if POL & sc>=95 & bt_inst_rfm_pct_60d>0.5",
+      "branches": [
+        "POL"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 78,
+        "den": 2288,
+        "pct": 3.41
+      }
+    },
+    {
+      "id": "G_L50_POL_N2",
+      "category": "GATE_POL",
+      "var_name": "pol_min_n >= 2",
+      "l46_rules_ref": "l48_attention_rules.py:L741-L753",
+      "stage4_offline_ref": "stage4_l50_modules.py:L442-L448",
+      "formula": "veto POL day if count(POL_passed) < 2",
+      "branches": [
+        "POL"
+      ],
+      "trigger_stats_5y": {
+        "note": "18 rows vetoed across 2021-2026"
+      }
+    },
+    {
+      "id": "G_L51_VOL1D",
+      "category": "GATE_NONPOL",
+      "var_name": "avm20_l51>=1.8 & prev_avm20_l51<1.5",
+      "l46_rules_ref": "l48_attention_rules.py:L718-L739",
+      "stage4_offline_ref": "l51_lab_core.py:L118-L120",
+      "formula": "veto Non-POL if prev_avm20<1.5 & avm20>=1.8",
+      "branches": [
+        "US",
+        "SG",
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 49,
+        "den": 344,
+        "pct": 14.24
+      }
+    },
+    {
+      "id": "G_L53_MISS2",
+      "category": "TRACK_GUARD_L53",
+      "var_name": "wave_elo_miss_streak>=2 & mkt>=13000",
+      "l46_rules_ref": "l53_track_guard.py:L121-L133",
+      "stage4_offline_ref": "rd067/04_l60_synthesizer.py:L166-L168",
+      "formula": "if top1.branch!=POL & mkt_amt_yi>=13000 & miss_streak>=2: veto all day (cash)",
+      "branches": [
+        "US",
+        "SG",
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 22,
+        "den": 2581,
+        "pct": 0.85
+      }
+    },
+    {
+      "id": "F_L53_POL_T4",
+      "category": "TRACK_GUARD_L53",
+      "var_name": "mainline_core_tier == 'T4_边缘观察'",
+      "l46_rules_ref": "l53_track_guard.py:L134-L147",
+      "stage4_offline_ref": "rd067/04_l60_synthesizer.py:L178-L180",
+      "formula": "if POL & core_tier=='T4_边缘观察': max(score-10.0, 95.01)",
+      "branches": [
+        "POL"
+      ],
+      "trigger_stats_5y": {
+        "cnt": 142,
+        "den": 2288,
+        "pct": 6.21
+      }
+    },
+    {
+      "id": "F_A1C_TIER",
+      "category": "AUCTION_0925_RERANK",
+      "var_name": "best_comp_rk, a1c_flag, tier",
+      "l46_rules_ref": "l46_rules.py:L341-L473,L1795-L1798",
+      "stage4_offline_ref": "l50_referee.py (09:25 A1c tier)",
+      "formula": "tier = 0 if w5b else (2*(POL or best_comp_rk>=0.80) + non_dead); sort (-tier,-score,-tie_ortho,code)",
+      "branches": [
+        "POL",
+        "US",
+        "SG",
+        "PB"
+      ],
+      "trigger_stats_5y": {
+        "note": "T+1 09:25 execution tiering"
+      }
+    }
+  ]
+}

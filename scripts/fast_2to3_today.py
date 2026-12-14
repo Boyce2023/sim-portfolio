@@ -15,10 +15,12 @@ import sys
 import re
 import json
 import time
+import uuid
 import bisect
 import sqlite3
 import datetime
 import argparse
+import threading
 import urllib.request
 from collections import defaultdict, Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -31,6 +33,9 @@ _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 if _THIS_DIR not in sys.path:
     sys.path.insert(0, _THIS_DIR)
 import s44_rules_engine as _s44_eng
+from cn_trading_calendar import is_cn_trading_day, next_cn_trading_day
+
+_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 os.environ["NO_PROXY"] = "*"
 os.environ["no_proxy"] = "*"
@@ -143,7 +148,8 @@ def fetch_tencent_quotes(codes: list[str], batch_size: int = 80, max_workers: in
         out = {}
         for _ in range(3):
             try:
-                raw = urllib.request.urlopen(req, timeout=3.0).read().decode("gbk", errors="ignore")
+                with _NO_PROXY_OPENER.open(req, timeout=3.0) as resp:
+                    raw = resp.read().decode("gbk", errors="ignore")
                 for ln in raw.strip().split(";"):
                     if "~" not in ln:
                         continue
@@ -198,9 +204,10 @@ def _get_latest_parquet_date() -> str:
 
 def _check_tencent_close_date() -> tuple[str, int]:
     try:
-        raw = urllib.request.urlopen(
+        with _NO_PROXY_OPENER.open(
             urllib.request.Request("http://qt.gtimg.cn/q=sh000300", headers=UA), timeout=2.5
-        ).read().decode("gbk", errors="ignore")
+        ) as resp:
+            raw = resp.read().decode("gbk", errors="ignore")
         p = raw.split("~")
         dt14 = str(p[30]).strip() if len(p) > 30 else ""
         q_dt = f"{dt14[:4]}-{dt14[4:6]}-{dt14[6:8]}" if len(dt14) >= 8 and dt14[:8].isdigit() else ""
@@ -218,7 +225,8 @@ def _fetch_ths_limit_up_pool(sig_date: str) -> list:
         f"filter=HS,GEM2STAR&order_field=330324&order_type=0&date={ymd}"
     )
     try:
-        return json.loads(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=8).read().decode("utf-8")).get("data", {}).get("info", []) or []
+        with _NO_PROXY_OPENER.open(urllib.request.Request(url, headers=UA), timeout=8) as resp:
+            return json.loads(resp.read().decode("utf-8")).get("data", {}).get("info", []) or []
     except Exception:
         return []
 
@@ -477,8 +485,16 @@ def _load_notice_hard_set(cand_d1_pairs: list[tuple[str, str]], buy_date: str, s
 
 
 def _load_holders_map() -> dict:
-    p_all = json.load(open(HOLDERS_ALL, encoding="utf-8")) if os.path.exists(HOLDERS_ALL) else {}
-    p_free = json.load(open(HOLDERS_FREE, encoding="utf-8")) if os.path.exists(HOLDERS_FREE) else {}
+    if os.path.exists(HOLDERS_ALL):
+        with open(HOLDERS_ALL, encoding="utf-8") as f:
+            p_all = json.load(f)
+    else:
+        p_all = {}
+    if os.path.exists(HOLDERS_FREE):
+        with open(HOLDERS_FREE, encoding="utf-8") as f:
+            p_free = json.load(f)
+    else:
+        p_free = {}
     for c6, lst in p_free.items():
         if lst and c6 not in p_all:
             by_ed = {}
@@ -749,7 +765,7 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
                 df = pd.concat([df, pd.DataFrame(patch_rows)], ignore_index=True)
                 df.drop_duplicates(subset=["c6", "dt"], keep="last", inplace=True)
                 patched_today = True
-        elif now.weekday() < 5 and (now.hour > 15 or (now.hour == 15 and now.minute >= 5)) and q_dt > max_p_date and q_hhmm < 1500:
+        elif is_cn_trading_day(now.date()) and (now.hour > 15 or (now.hour == 15 and now.minute >= 5)) and q_dt > max_p_date and q_hhmm < 1500:
             pass
 
     df.sort_values(["c6", "dt"], inplace=True)
@@ -776,13 +792,21 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
 
     all_dts = sorted(df["dt"].unique())
     sig_date = all_dts[-1]
-    sig_ts = pd.Timestamp(sig_date)
-    nxt_buy_date = (sig_ts + pd.Timedelta(days=(3 if sig_ts.weekday() == 4 else 1))).strftime("%Y-%m-%d")
+    _cal_23 = _s44_eng.get_sfc_calendar()
+    if sig_date in _cal_23 and _cal_23.index(sig_date) + 1 < len(_cal_23):
+        nxt_buy_date = _cal_23[_cal_23.index(sig_date) + 1]
+    else:
+        nxt_buy_date = next_cn_trading_day(sig_date)
 
-    st_2026 = set(json.load(open(ST_UNIVERSE))["codes"]) if os.path.exists(ST_UNIVERSE) else set()
+    if os.path.exists(ST_UNIVERSE):
+        with open(ST_UNIVERSE, encoding="utf-8") as f:
+            st_2026 = set(json.load(f)["codes"])
+    else:
+        st_2026 = set()
     ths_path = f"{THS_DIR}/{sig_date}.json"
     if os.path.exists(ths_path):
-        ths_stocks = json.load(open(ths_path, encoding="utf-8")).get("stocks", [])
+        with open(ths_path, encoding="utf-8") as f:
+            ths_stocks = json.load(f).get("stocks", [])
     else:
         ths_stocks = _fetch_ths_limit_up_pool(sig_date) if not as_of_date else []
     ths_map = {str(s.get("code", ""))[:6].zfill(6): s for s in ths_stocks}
@@ -1248,8 +1272,11 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
     }
     if not as_of_date:
         os.makedirs(DATA_DIR, exist_ok=True)
-        tmp = CACHE_FILE + ".tmp"
-        json.dump(cache, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+        tmp = f"{CACHE_FILE}.tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(cache, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
         os.replace(tmp, CACHE_FILE)
     if verbose:
         print(f"[+] 二进三 V2.0 盘前缓存已生成 (data_as_of_date={sig_date}, 耗时{time.time()-t0:.2f}s): {len(candidates)} 只二板候选")
@@ -1267,7 +1294,7 @@ def assert_data_as_of_date(cache: dict) -> None:
     now = datetime.datetime.now()
     q_dt, q_hhmm = _check_tencent_close_date()
     expected_dt = max(d for d in (p_max, sfc_latest) if d) if (p_max or sfc_latest) else ""
-    if now.weekday() < 5 and q_dt > expected_dt and q_hhmm >= 1500:
+    if is_cn_trading_day(now.date()) and q_dt > expected_dt and q_hhmm >= 1500:
         expected_dt = q_dt
     assert c_dt == expected_dt, f"[ASSERT FAIL] data_as_of_date ({c_dt}) != 最新收盘日 ({expected_dt})，请先跑 --build-cache"
 
@@ -1569,7 +1596,8 @@ def main():
         if args.build_cache:
             return
     else:
-        cache = json.load(open(CACHE_FILE, "r", encoding="utf-8"))
+        with open(CACHE_FILE, "r", encoding="utf-8") as f:
+            cache = json.load(f)
 
     if args.premarket:
         assert_data_as_of_date(cache)

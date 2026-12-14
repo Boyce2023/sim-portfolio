@@ -28,6 +28,7 @@ import math
 import re
 import sys
 import time
+import urllib.request
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -47,6 +48,9 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 import fast_shadow_4piece_today as sh21  # noqa: E402
 import s44_rules_engine as eng  # noqa: E402
+from cn_trading_calendar import next_cn_trading_day  # noqa: E402
+
+_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 TABLE1_PQ = SIM_DIR / "data" / "feature_store" / "stock_flow_chip_pit.parquet"
 ZSXQ_STK_PQ = SIM_DIR / "data" / "feature_store" / "zsxq_stock_pit_features.parquet"
@@ -325,10 +329,9 @@ def _load_csi1000_below_ma20(sig_date: str) -> dict[str, Any]:
     max_dt = max(series.keys()) if series else ""
     if max_dt < sig_date:
         try:
-            import urllib.request
             url = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh000852,day,,,30,qfq"
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=3.0) as resp:
+            with _NO_PROXY_OPENER.open(req, timeout=3.0) as resp:
                 j = json.loads(resp.read().decode("utf-8", errors="ignore"))
             bars = ((j.get("data") or {}).get("sh000852") or {}).get("day") or []
             for b in bars:
@@ -604,9 +607,9 @@ def _load_l2_seesaw_lead_ctx(sig_date: str) -> dict[str, Any]:
             if isinstance(raw_idx, dict):
                 c3_map = {str(k)[:10]: float(v) for k, v in raw_idx.items() if v is not None}
         if sig_date not in c3_map:
-            import urllib.request
             u = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh000300,day,{dates[-10]},{sig_date},20,qfq"
-            rd = json.loads(urllib.request.urlopen(u, timeout=6).read())["data"]["sh000300"]["day"]
+            with _NO_PROXY_OPENER.open(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=6) as resp:
+                rd = json.loads(resp.read().decode("utf-8", errors="ignore"))["data"]["sh000300"]["day"]
             for row in rd:
                 c3_map[str(row[0])[:10]] = float(row[2])
         c3_dts = sorted(d for d in c3_map if d <= sig_date)
@@ -649,10 +652,7 @@ def _next_trading_day(sig_date: str) -> str:
         idx = cal.index(sig_date)
         if idx + 1 < len(cal):
             return cal[idx + 1]
-    nxt = datetime.date.fromisoformat(sig_date) + datetime.timedelta(days=1)
-    while nxt.weekday() >= 5:
-        nxt += datetime.timedelta(days=1)
-    return nxt.isoformat()
+    return next_cn_trading_day(sig_date)
 
 
 def _load_ranglu_context(

@@ -31,7 +31,9 @@ import re
 import sqlite3
 import ssl
 import sys
+import threading
 import urllib.request
+import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Optional
 
@@ -46,6 +48,7 @@ _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 if _THIS_DIR not in sys.path:
     sys.path.insert(0, _THIS_DIR)
 import s44_rules_engine as _s44_eng  # noqa: E402
+from cn_trading_calendar import is_cn_trading_day, next_cn_trading_day  # noqa: E402
 
 ROOT = "/Users/huaichuaibeimeng/claude-projects"
 SIM_DIR = f"{ROOT}/sim-portfolio"
@@ -121,7 +124,8 @@ def _load_st_set() -> set[str]:
     p = f"{DATA_DIR}/st_universe.json"
     if not os.path.exists(p):
         return set()
-    d = json.load(open(p, encoding="utf-8"))
+    with open(p, encoding="utf-8") as f:
+        d = json.load(f)
     codes = d.get("codes", d) if isinstance(d, dict) else d
     return {str(x)[-6:].zfill(6) for x in codes}
 
@@ -135,10 +139,7 @@ def _next_weekday(dt_s: str) -> str:
                 return cal[idx + 1]
     except Exception as e:
         print(f"[WARN] fast_4to5 _next_weekday calendar fallback: {e}", file=sys.stderr)
-    d = datetime.date.fromisoformat(dt_s) + datetime.timedelta(days=1)
-    while d.weekday() >= 5:
-        d += datetime.timedelta(days=1)
-    return d.isoformat()
+    return next_cn_trading_day(dt_s)
 
 
 def _check_tencent_close_date() -> tuple[str, int]:
@@ -330,7 +331,8 @@ def _fetch_live_index_map() -> tuple[dict[str, float], dict[str, float]]:
     sh_map, sz_map = {}, {}
     if os.path.exists(IDX_PATH):
         try:
-            idx_data = json.load(open(IDX_PATH, encoding="utf-8"))
+            with open(IDX_PATH, encoding="utf-8") as f:
+                idx_data = json.load(f)
             sh_map = {str(k)[:10]: float(v) for k, v in (idx_data.get("sh000002") or idx_data.get("sh000001") or {}).items()}
             sz_map = {str(k)[:10]: float(v) for k, v in (idx_data.get("sz399107") or idx_data.get("sz399001") or {}).items()}
         except Exception as exc:
@@ -1037,7 +1039,9 @@ def enrich_4to5_cache_if_needed(
             ths_p4 = f"{DATA_DIR}/ths_limit_up_daily/{sig_date}.json"
             if os.path.exists(ths_p4):
                 try:
-                    for st_item in json.load(open(ths_p4, encoding="utf-8")).get("stocks", []):
+                    with open(ths_p4, encoding="utf-8") as f:
+                        ths_items = json.load(f).get("stocks", [])
+                    for st_item in ths_items:
                         if str(st_item.get("code", "")).zfill(6) == c6:
                             fts_t = st_item.get("first_limit_up_time")
                             if fts_t:
@@ -1144,7 +1148,7 @@ def build_premarket_cache(verbose: bool = True, as_of: Optional[str] = None, all
         now_hm = now.hour * 100 + now.minute
         today_s = now.strftime("%Y-%m-%d")
         q_dt, q_hhmm = _check_tencent_close_date()
-        if q_dt > max_p_date and q_hhmm >= 1500 and (now.weekday() >= 5 or q_dt < today_s or now_hm >= 1505):
+        if q_dt > max_p_date and q_hhmm >= 1500 and ((not is_cn_trading_day(now.date())) or q_dt < today_s or now_hm >= 1505):
             cand_patch = _fetch_post_close_patch_rows(max_p_date, q_dt)
             if len(cand_patch) >= 2000:
                 patch_rows = cand_patch
@@ -1163,7 +1167,11 @@ def build_premarket_cache(verbose: bool = True, as_of: Optional[str] = None, all
     b4_df = sig_10[sig_10["streak"] == 4].copy()
     b4_codes = sorted(b4_df["c6"].tolist())
 
-    holders = json.load(open(HOLDERS_PATH, encoding="utf-8")) if os.path.exists(HOLDERS_PATH) else {}
+    if os.path.exists(HOLDERS_PATH):
+        with open(HOLDERS_PATH, encoding="utf-8") as f:
+            holders = json.load(f)
+    else:
+        holders = {}
     sh_map, sz_map = _fetch_live_index_map()
 
     # Query names via Tencent if available
@@ -1239,9 +1247,11 @@ def build_premarket_cache(verbose: bool = True, as_of: Optional[str] = None, all
     enriched["build_time_sec"] = round((pd.Timestamp.now() - t0).total_seconds(), 3)
 
     if not as_of:
-        tmp = CACHE_FILE + ".tmp"
+        tmp = f"{CACHE_FILE}.tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(enriched, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
         os.replace(tmp, CACHE_FILE)
     if verbose:
         print(f"[+] 四进五 RD048 SJ114 盘前缓存已生成 ({sig_date} -> {buy_date}): 4连板候选 {len(base_cands)} 只 (最高连板={env['mkt_max_b']}板, f47={env['f47_reb_zt_r10']*100:.1f}%, nuke={env['d4_mkt_nuke_cnt']}, 耗时 {enriched['build_time_sec']}s)")
@@ -1613,7 +1623,8 @@ def main() -> int:
         if args.build_cache:
             return 0
     else:
-        cache = json.load(open(CACHE_FILE, encoding="utf-8"))
+        with open(CACHE_FILE, encoding="utf-8") as f:
+            cache = json.load(f)
         c_sig = str(cache.get("sig_date", ""))[:10]
         try:
             sfc_latest = _s44_eng.get_sfc_calendar()[-1]

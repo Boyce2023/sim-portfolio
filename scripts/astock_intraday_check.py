@@ -122,9 +122,9 @@ STRATEGY_INTRADAY_RULES = {
         "exit_rule": "买入次日(D2)至D4盘中触及或越过10日100%严重异动95%止盈线立即止盈(max(今开,95%线+0.01))；否则持至D4收盘清仓(跌停顺延)",
     },
     "duli_4b": {
-        "name": "独立四板 V1.0（>=4板高换手断板收绿）",
-        "buy_window": "暂态三号核（仅09:25全空仓时14:55补位）：10cm非ST昨日>=4连板无重点监控/停牌，今日开<+5%、14:55涨幅(-9.5%,0%)、真实换手>=40%",
-        "exit_rule": "T+1起：14:50封涨停留仓骑乘(最多D4)；>=10:00相对买入价峰值>=+8.0%回撤>=3.0pp破VWAP立刻锁盈；不设早盘低开止损；余14:50未板清仓(跌停顺延)",
+        "name": "独立四板 S6.0 (尾盘14:55 · 主仓第2层末尾 p=15.0)",
+        "buy_window": "主仓空仓尾盘14:55自动直买(TAIL_DIRECT)：T-1成交[1.30T,1.85T]且20日量比<=1.15，10cm非ST严格4连板无A1..A4/毒丸，今开<+5%、最高<+9.5%、14:55涨跌(-9.5%,0%)、真实换手>=40%",
+        "exit_rule": "T+1起：①遇前11条主仓策略出单则09:25 plan_A无条件让路清仓；②不让路则走QMT自动CLOSE_1345_NOT_ZT，13:45未封涨停直接清仓，封涨停续骑至首个断板日13:45未封清仓(禁用早盘破均线或回撤止盈防洗飞东方海洋类龙头)",
     },
     "s_fangong": {
         "name": "反攻 V23.1",
@@ -644,6 +644,22 @@ def build_strategy_intraday_hint(
             else:
                 hints.append(
                     f"[s_abn12 控异动 S6.0] {hd_abn} | {p93_s} | S4_Pure T+1(14:55未板清) / C3_A14 T+2 KeepZT + 93%止盈 | plan_A无条件09:25让路前10策略（20cm持仓不让路给s_abn12）"
+                )
+        elif k == "duli_4b":
+            hd_4b = f"持仓D{int(hold_day)}" if hold_day is not None else "持仓T+1+"
+            if is_suspended:
+                hints.append(f"[s_duli_4b 独立四板 S6.0] {hd_4b} | 今日停牌零成交，顺延观察")
+            elif is_dt_locked:
+                hints.append(f"🚨[S6.0 s_duli_4b 跌停顺延] {hd_4b} | 跌停封死({dt_p:.2f}元)无法卖出，顺延至次日非一字跌停开盘")
+            elif is_zt_now:
+                hints.append(f"[s_duli_4b 独立四板 S6.0] {hd_4b} | 当前封涨停({zt_p:.2f}元)，继续持仓骑乘（13:45后若开板立即触发自动清仓）")
+            elif eff_hm >= 1345:
+                hints.append(
+                    f"🚨[S6.0 s_duli_4b CLOSE_1345_NOT_ZT 触发] {hd_4b} | 当前{eff_hm:04d}>=1345 且未封涨停(现价{now_p:.2f}<涨停{zt_p:.2f}) -> QMT自动全清卖出，请核对成交！"
+                )
+            else:
+                hints.append(
+                    f"[s_duli_4b 独立四板 S6.0] {hd_4b} | 当前{eff_hm:04d}<1345 正常持仓观察（不设早盘破均线或回撤止盈，等待13:45判定未封清仓/封板续骑）"
                 )
         else:
             hints.append(f"[{k} {rule['name']}] 买窗: {rule['buy_window']} | 离场: {rule['exit_rule']}")

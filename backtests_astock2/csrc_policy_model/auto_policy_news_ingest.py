@@ -103,6 +103,10 @@ NOISE_TITLE_PATTERNS = [
     r"韩国央行", r"澳洲联储", r"汇率", r"黄金", r"原油", r"比特币", r"加密货币",
     r"汇金科技", r"国新健康", r"诚通.*", r"社保缴纳", r"医保", r"退休金",
     r"逆回购", r"MLF到期", r"公开市场实现", r"净回笼", r"净投放.*亿元",
+    # Media digests / weekend recaps / individual private-fund or single-stock admin tickets
+    r"要闻汇总", r"周末要闻", r"一周要闻", r"重磅汇总", r"早报[：:丨|]", r"晚报[：:丨|]", r"盘前必读", r"大事前瞻",
+    r"责令改正", r"警示函", r"投资基金管理", r"资产管理中心", r"私募基金",
+    r"涉嫌.*立案", r"遭证监会立案", r"决定对.*立案", r"被证监会立案",
 ]
 NOISE_RE = re.compile("|".join(NOISE_TITLE_PATTERNS))
 
@@ -117,11 +121,20 @@ def _infer_release_slot(pub_dt_str: str) -> str:
     s = str(pub_dt_str or "").strip()
     dt_part = s[:10]
     try:
-        wd = datetime.strptime(dt_part, "%Y-%m-%d").weekday()
-        if wd >= 5:
+        from pathlib import Path as _Path
+        _sc_dir = str(_Path(__file__).resolve().parents[2] / "scripts")
+        if _sc_dir not in sys.path:
+            sys.path.insert(0, _sc_dir)
+        from cn_trading_calendar import is_cn_trading_day as _is_cn_td
+        if not _is_cn_td(dt_part):
             return "WEEKEND_HOLIDAY"
     except Exception:
-        pass
+        try:
+            wd = datetime.strptime(dt_part, "%Y-%m-%d").weekday()
+            if wd >= 5:
+                return "WEEKEND_HOLIDAY"
+        except Exception:
+            pass
     if len(s) >= 16 and ":" in s[11:16]:
         hhmm = s[11:16]
         if hhmm < "09:30":
@@ -389,7 +402,7 @@ def classify_policy_item(item: dict) -> dict | None:
         tech_sig = 1 if re.search(r"科技|新质生产力|创新", full_txt) else 0
 
     # Bucket 2: 中央经济工作会议
-    elif re.search(r"中央经济工作会议", title) and re.search(r"举行|召开|闭幕|指出|强调|部署", full_txt) and not re.search(r"前瞻|如何|预期|机构", title):
+    elif re.search(r"中央经济工作会议", title) and re.search(r"举行|召开|闭幕|指出|强调|部署", full_txt) and not re.search(r"前瞻|如何|预期|机构|学习|贯彻|传达|通报|党组|党委", title):
         bucket = "CEWC"
         auth = "CENTRAL_ECON_CONF"
         venue = "CENTRAL_CONF"
@@ -681,11 +694,74 @@ def load_store() -> dict:
 def _semantic_dedup_key(ev: dict) -> tuple:
     dt = str(ev.get("event_date", ""))[:10]
     auth = str(ev.get("authority_level", ""))
-    # Same day + same authority for single-occurrence meetings/actions avoids multi-wire duplicates
-    if auth in ("POLITBURO", "CENTRAL_ECON_CONF", "STATE_COUNCIL_EXEC"):
-        return ("DAY_AUTH", dt, auth)
-    title_norm = re.sub(r"[^\w\u4e00-\u9fff]+", "", str(ev.get("title_or_occasion", "")))[:16]
+    title = str(ev.get("title_or_occasion", ""))
+    try:
+        iso_wk = datetime.strptime(dt, "%Y-%m-%d").strftime("%G-W%V")
+    except Exception:
+        iso_wk = dt[:7]
+    # Top-level single-occurrence meetings: 1 canonical event per ISO week + authority (blocks Fri->Sun recap dupes)
+    if auth in ("POLITBURO", "CENTRAL_ECON_CONF", "STATE_COUNCIL_EXEC", "FSDC_VICE_PREMIER", "FISCAL_SASAC"):
+        return ("WK_AUTH", iso_wk, auth)
+    # One PBOC meeting split into "汇金类平准" + "降准降息" -> collapse to 1 canonical PBOC event per day
+    if auth in ("PBOC_HARD_TOOL", "HUIJIN_NATIONAL_TEAM"):
+        if re.search(r"央行|中国人民银行|潘功胜", title):
+            return ("DAY_PBOC", dt)
+        if re.search(r"证监会|吴清", title):
+            return ("DAY_CSRC_NT", dt)
+        return ("DAY_NT", dt, auth)
+    # Routine weekly exchange surveillance (SSE/SZSE/BSE) -> 1 canonical row per ISO week (aligns 2021-2025 history)
+    if auth == "EXCHANGE_SURVEILLANCE" and re.search(r"自律监管|异常交易|重点监控", title):
+        return ("WK_EXCHANGE_SURV", iso_wk)
+    # Same-day CSRC draft rule consultations split across wires -> 1 canonical event per day
+    if auth == "CSRC_OFFICIAL" and re.search(r"征求意见|实施规则", title):
+        return ("DAY_CSRC_DRAFT", dt)
+    title_norm = re.sub(r"[^\w\u4e00-\u9fff]+", "", title)[:16]
     return ("DAY_TITLE", dt, auth, title_norm)
+
+
+def reclean_live_store(dry_run: bool = False) -> dict:
+    """Re-apply strict anti-noise & canonical dedup to all auto_* entries in live_events_store.json."""
+    store = load_store()
+    events = list(store.get("events", []))
+    kept, dropped = [], []
+    seen_sem: set = set()
+    # Keep all verified non-auto events first and seed seen_sem
+    non_auto = [e for e in events if not str(e.get("shard_src", "")).startswith("auto_")]
+    auto_evs = [e for e in events if str(e.get("shard_src", "")).startswith("auto_")]
+    for e in non_auto:
+        kept.append(e)
+        seen_sem.add(_semantic_dedup_key(e))
+    # Sort auto events by earliest date & official/higher signal priority
+    src_prio = {"auto_gov_cn_zc": 0, "auto_gov_cn_rss": 0, "auto_csrc_web": 1, "auto_sse_web": 1, "auto_cctv_xwlb": 2, "auto_xinhua_fortune": 2, "auto_eastmoney_724": 3, "auto_sina_724": 4}
+    auto_evs.sort(key=lambda e: (str(e.get("event_date", "")), src_prio.get(str(e.get("shard_src", "")), 9), -(int(e.get("market_rescue_signal", 0) or 0) + int(e.get("liquidity_long_term_capital", 0) or 0))))
+    for e in auto_evs:
+        ti = _clean_text(e.get("title_or_occasion", ""))
+        if NOISE_RE.search(ti):
+            dropped.append((e.get("event_date"), e.get("authority_level"), "NOISE_RE", ti[:40]))
+            continue
+        if e.get("authority_level") == "CENTRAL_ECON_CONF" and re.search(r"前瞻|如何|预期|机构|学习|贯彻|传达|通报|党组|党委", ti):
+            dropped.append((e.get("event_date"), e.get("authority_level"), "CEWC_ECHO", ti[:40]))
+            continue
+        sk = _semantic_dedup_key(e)
+        if sk in seen_sem:
+            dropped.append((e.get("event_date"), e.get("authority_level"), f"DUP:{sk}", ti[:40]))
+            continue
+        seen_sem.add(sk)
+        kept.append(e)
+    kept.sort(key=lambda x: (str(x.get("event_date", "")), str(x.get("master_id", ""))))
+    print(f"[RecleanStore] before={len(events)} (auto={len(auto_evs)}) -> after={len(kept)} (auto_kept={len(kept)-len(non_auto)}, dropped={len(dropped)})")
+    for d in dropped:
+        print(f"  DROP {d[0]} | {d[1]:22s} | {d[2]:24s} | {d[3]}")
+    if not dry_run:
+        from pathlib import Path as _Path
+        _v3_dir = str(_Path(__file__).resolve().parents[2] / "backtests_astock/v3_long_term_strategy")
+        if _v3_dir not in sys.path:
+            sys.path.insert(0, _v3_dir)
+        from _atomic_io import atomic_write_json as _awj
+        store["updated_at"] = datetime.now(TZ_CST).strftime("%Y-%m-%d %H:%M:%S")
+        store["events"] = kept
+        _awj(STORE_JSON, store, indent=2)
+    return {"before": len(events), "after": len(kept), "dropped": len(dropped)}
 
 
 def run_ingest(lookback_days: int = 2, dry_run: bool = False) -> dict:
@@ -784,8 +860,12 @@ def run_ingest(lookback_days: int = 2, dry_run: bool = False) -> dict:
             "last_watch_summary": summary,
             "events": merged_events,
         }
-        with open(STORE_JSON, "w", encoding="utf-8") as f:
-            json.dump(out_doc, f, ensure_ascii=False, indent=2)
+        from pathlib import Path as _Path
+        _v3_dir = str(_Path(__file__).resolve().parents[2] / "backtests_astock/v3_long_term_strategy")
+        if _v3_dir not in sys.path:
+            sys.path.insert(0, _v3_dir)
+        from _atomic_io import atomic_write_json as _awj
+        _awj(STORE_JSON, out_doc, indent=2)
 
     print(f"[AutoPolicyWatch] CST={summary['run_at_cst']} | scanned={summary['raw_scanned']} | matched={summary['whitelist_matched']} | new_auto={summary['new_auto_added_count']} | total_store={summary['store_total_events']}")
     for sname, st in source_stats.items():
@@ -806,7 +886,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--lookback-days", type=int, default=2, help="Lookback calendar days to scan")
     ap.add_argument("--dry-run", action="store_true", help="Scan & classify without writing live_events_store.json")
+    ap.add_argument("--reclean-store", action="store_true", help="Purge noise/duplicate auto_* entries in live_events_store.json")
     args = ap.parse_args()
+    if args.reclean_store:
+        reclean_live_store(dry_run=args.dry_run)
+        return
     run_ingest(lookback_days=args.lookback_days, dry_run=args.dry_run)
 
 

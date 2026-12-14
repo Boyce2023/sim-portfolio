@@ -1,0 +1,563 @@
+{
+  "generated_at": "2026-12-14 20:54:38 CST",
+  "elapsed_sec": 43.99,
+  "peak_rss_mb": 7404.6,
+  "mother_panel_audit": {
+    "master_rows": 1649039,
+    "master_dates": 1433,
+    "master_range": [
+      "2021-01-04",
+      "2026-12-02"
+    ],
+    "sanity_rows": 4222,
+    "sanity_dates": 4,
+    "sanity_range": [
+      "2026-12-03",
+      "2026-12-08"
+    ],
+    "combined_rows": 1653261,
+    "combined_dates": 1437,
+    "schema_identical": true,
+    "n_cols": 140,
+    "bj_count": 0,
+    "table2_fwd_leak_in_mother": [],
+    "table2_fwd_cols_in_raw_mainline_reflexivity": [
+      "fwd_ew_ex_1d",
+      "fwd_ew_ex_2d",
+      "fwd_ew_ex_5d",
+      "fwd_oc_ex_1d",
+      "fwd_oc_ex_2d",
+      "fwd_zt_cnt_1d",
+      "fwd_zt_rate_1d"
+    ],
+    "fin_val_leak_in_mother": [],
+    "delisted_2021_2026_codes_nonbj": 209,
+    "delisted_in_l50_px": 209,
+    "delisted_in_mother_panel": 141,
+    "a_daily_dates_from_2026_12_08": [
+      "2026-12-08",
+      "2026-12-09",
+      "2026-12-10",
+      "2026-12-11",
+      "2026-12-14"
+    ]
+  },
+  "truncation_2024_audit": {
+    "cutoff": "2024-12-31",
+    "rows_2024": 1118602,
+    "max_diff_sc52": 0.0,
+    "max_diff_sc53": 0.0,
+    "max_diff_sc53_pol_hyb": 0.0,
+    "max_diff_wave_elo_miss": 0.0,
+    "branch_exact_match": true,
+    "pass": true
+  },
+  "five_m_coverage_l53": {
+    "total_5m_pairs": 58848,
+    "total_l53_pass": 2559,
+    "total_l53_pass_ent_5m_pct": 0.7,
+    "total_l53_top1": 243,
+    "total_l53_top1_ent_5m_pct": 0.41,
+    "by_year": [
+      {
+        "year": "2021",
+        "all_rows": 259171,
+        "l53_pass_n": 78,
+        "l53_pass_sig_5m_n": 0,
+        "l53_pass_sig_5m_pct": 0.0,
+        "l53_pass_ent_5m_n": 0,
+        "l53_pass_ent_5m_pct": 0.0,
+        "l53_buyable_n": 64,
+        "l53_buyable_ent_5m_pct": 0.0,
+        "l53_top1_n": 41,
+        "l53_top1_ent_5m_n": 0,
+        "l53_top1_ent_5m_pct": 0.0
+      },
+      {
+        "year": "2022",
+        "all_rows": 291219,
+        "l53_pass_n": 770,
+        "l53_pass_sig_5m_n": 21,
+        "l53_pass_sig_5m_pct": 2.73,
+        "l53_pass_ent_5m_n": 3,
+        "l53_pass_ent_5m_pct": 0.39,
+        "l53_buyable_n": 648,
+        "l53_buyable_ent_5m_pct": 0.31,
+        "l53_top1_n": 42,
+        "l53_top1_ent_5m_n": 0,
+        "l53_top1_ent_5m_pct": 0.0
+      },
+      {
+        "year": "2023",
+        "all_rows": 282878,
+        "l53_pass_n": 284,
+        "l53_pass_sig_5m_n": 0,
+        "l53_pass_sig_5m_pct": 0.0,
+        "l53_pass_ent_5m_n": 0,
+        "l53_pass_ent_5m_pct": 0.0,
+        "l53_buyable_n": 259,
+        "l53_buyable_ent_5m_pct": 0.0,
+        "l53_top1_n": 35,
+        "l53_top1_ent_5m_n": 0,
+        "l53_top1_ent_5m_pct": 0.0
+      },
+      {
+        "year": "2024",
+        "all_rows": 285334,
+        "l53_pass_n": 392,
+        "l53_pass_sig_5m_n": 0,
+        "l53_pass_sig_5m_pct": 0.0,
+        "l53_pass_ent_5m_n": 0,
+        "l53_pass_ent_5m_pct": 0.0,
+        "l53_buyable_n": 374,
+        "l53_buyable_ent_5m_pct": 0.0,
+        "l53_top1_n": 30,
+        "l53_top1_ent_5m_n": 0,
+        "l53_top1_ent_5m_pct": 0.0
+      },
+      {
+        "year": "2025",
+        "all_rows": 291578,
+        "l53_pass_n": 258,
+        "l53_pass_sig_5m_n": 0,
+        "l53_pass_sig_5m_pct": 0.0,
+        "l53_pass_ent_5m_n": 0,
+        "l53_pass_ent_5m_pct": 0.0,
+        "l53_buyable_n": 221,
+        "l53_buyable_ent_5m_pct": 0.0,
+        "l53_top1_n": 44,
+        "l53_top1_ent_5m_n": 0,
+        "l53_top1_ent_5m_pct": 0.0
+      },
+      {
+        "year": "2026",
+        "all_rows": 243081,
+        "l53_pass_n": 777,
+        "l53_pass_sig_5m_n": 17,
+        "l53_pass_sig_5m_pct": 2.19,
+        "l53_pass_ent_5m_n": 15,
+        "l53_pass_ent_5m_pct": 1.93,
+        "l53_buyable_n": 558,
+        "l53_buyable_ent_5m_pct": 1.97,
+        "l53_top1_n": 51,
+        "l53_top1_ent_5m_n": 1,
+        "l53_top1_ent_5m_pct": 1.96
+      }
+    ]
+  },
+  "l53_trigger_rates": {
+    "n_universe_rows": 1653261,
+    "n_l48_pass": 3759,
+    "n_l52_pass": 2581,
+    "n_l53_pass": 2559,
+    "branch_pass_l53": {
+      "POL": {
+        "count": 2288,
+        "denom": 2559,
+        "pct": 89.4099
+      },
+      "US": {
+        "count": 50,
+        "denom": 2559,
+        "pct": 1.9539
+      },
+      "SG": {
+        "count": 179,
+        "denom": 2559,
+        "pct": 6.9949
+      },
+      "PB": {
+        "count": 42,
+        "denom": 2559,
+        "pct": 1.6413
+      },
+      "ROT_disabled": {
+        "count": 108829,
+        "denom": 1653261,
+        "pct": 6.5827
+      }
+    },
+    "gates_and_mods": {
+      "rot_excluded": {
+        "count": 108829,
+        "denom": 1653261,
+        "pct": 6.5827
+      },
+      "l48_zsxq_silence": {
+        "count": 98,
+        "denom": 3759,
+        "pct": 2.6071
+      },
+      "l48_brok0_pol": {
+        "count": 779,
+        "denom": 2603,
+        "pct": 29.927
+      },
+      "l48_brok_warm_nonpol": {
+        "count": 200,
+        "denom": 3759,
+        "pct": 5.3206
+      },
+      "l48_lhb_inst60_pb": {
+        "count": 34,
+        "denom": 45,
+        "pct": 75.5556
+      },
+      "l48_crowd350_pen": {
+        "count": 1087,
+        "denom": 3759,
+        "pct": 28.9173
+      },
+      "l48_pm_nh_bonus": {
+        "count": 81,
+        "denom": 3759,
+        "pct": 2.1548
+      },
+      "l48_pb_hn10_veto": {
+        "count": 841,
+        "denom": 1653261,
+        "pct": 0.0509
+      },
+      "l50_pol_strict_kick": {
+        "count": 137,
+        "denom": 3759,
+        "pct": 3.6446
+      },
+      "l50_pol_gt180_pen": {
+        "count": 13,
+        "denom": 2306,
+        "pct": 0.5637
+      },
+      "l50_us_sv30_bon": {
+        "count": 34,
+        "denom": 165,
+        "pct": 20.6061
+      },
+      "l50_pol_bt60_bon": {
+        "count": 79,
+        "denom": 2306,
+        "pct": 3.4258
+      },
+      "l50_zsxq_hot25_bon": {
+        "count": 265,
+        "denom": 2650,
+        "pct": 10.0
+      },
+      "l50_pol_n_ge_2_veto": {
+        "count": 18,
+        "denom": 1653261,
+        "pct": 0.0011
+      },
+      "l51_nonpol_vol1d_veto": {
+        "count": 49,
+        "denom": 1653261,
+        "pct": 0.003
+      },
+      "l52_pb_dma20_band_hit": {
+        "count": 36,
+        "denom": 42,
+        "pct": 85.7143
+      },
+      "l53_nonpol_miss2_veto": {
+        "count": 22,
+        "denom": 1653261,
+        "pct": 0.0013
+      },
+      "l53_pol_t4_pen10": {
+        "count": 142,
+        "denom": 2288,
+        "pct": 6.2063
+      }
+    },
+    "universe_feature_stats": {
+      "is_20cm": {
+        "count": 523340,
+        "denom": 1653261,
+        "pct": 31.655
+      },
+      "w2c_lag_pos": {
+        "count": 271,
+        "denom": 2559,
+        "pct": 10.5901
+      },
+      "w4a_b2_bad": {
+        "count": 70,
+        "denom": 2559,
+        "pct": 2.7354
+      },
+      "lasa_gt14": {
+        "count": 0,
+        "denom": 2559,
+        "pct": 0.0
+      },
+      "climax_mine": {
+        "count": 1,
+        "denom": 2559,
+        "pct": 0.0391
+      },
+      "t2_any_brk": {
+        "count": 143,
+        "denom": 2559,
+        "pct": 5.5881
+      },
+      "pol_crack_gt0": {
+        "count": 1605,
+        "denom": 2559,
+        "pct": 62.7198
+      },
+      "inst1_gt0": {
+        "count": 21,
+        "denom": 2559,
+        "pct": 0.8206
+      },
+      "inst10_gt0": {
+        "count": 101,
+        "denom": 2559,
+        "pct": 3.9469
+      },
+      "is_overseas": {
+        "count": 62583,
+        "denom": 1653261,
+        "pct": 3.7854
+      }
+    }
+  },
+  "upstream_tables": {
+    "a_daily": {
+      "path": "sim-portfolio/data/cn_hk_price_db/a_daily.parquet",
+      "exists": true,
+      "rows": 16925600,
+      "n_cols": 12,
+      "date_min": "1990-12-19",
+      "date_max": "2026-12-14",
+      "n_dates": 8785,
+      "n_keys": 5231,
+      "bj_rows": 0
+    },
+    "a_delisted_daily": {
+      "path": "sim-portfolio/data/cn_hk_price_db/a_delisted_daily.parquet",
+      "exists": true,
+      "rows": 480688,
+      "n_cols": 12,
+      "date_min": "2015-01-05",
+      "date_max": "2026-07-16",
+      "n_dates": 2802,
+      "n_keys": 255,
+      "bj_rows": 0
+    },
+    "all_strategies_5m_complete_pit": {
+      "path": "sim-portfolio/data/all_strategies_5m_complete_pit.parquet",
+      "exists": true,
+      "rows": 2824704,
+      "n_cols": 11,
+      "date_min": "2021-01-04",
+      "date_max": "2026-12-11",
+      "n_dates": 1424,
+      "n_keys": 4255,
+      "bj_rows": 0
+    },
+    "stock_wave_elo_pit_5y": {
+      "path": "sim-portfolio/data/mainline_master/stock_wave_elo_pit_5y.parquet",
+      "exists": true,
+      "rows": 474591,
+      "n_cols": 27,
+      "date_min": "2021-01-29",
+      "date_max": "2026-12-11",
+      "n_dates": 549,
+      "n_keys": 5449,
+      "bj_rows": 0
+    },
+    "all_a_mainline_pit_5y": {
+      "path": "sim-portfolio/data/mainline_master/all_a_mainline_pit_5y.parquet",
+      "exists": true,
+      "rows": 382634,
+      "n_cols": 33,
+      "date_min": "2021-01-29",
+      "date_max": "2026-12-11",
+      "n_dates": 72,
+      "n_keys": 5449,
+      "bj_rows": 0
+    },
+    "stock_flow_chip_pit": {
+      "path": "sim-portfolio/data/feature_store/stock_flow_chip_pit.parquet",
+      "exists": true,
+      "rows": 7349841,
+      "n_cols": 64,
+      "date_min": "2021-01-04",
+      "date_max": "2026-12-14",
+      "n_dates": 1441,
+      "n_keys": 5789,
+      "bj_rows": 264638
+    },
+    "mainline_reflexivity_pit": {
+      "path": "sim-portfolio/data/feature_store/mainline_reflexivity_pit.parquet",
+      "exists": true,
+      "rows": 275231,
+      "n_cols": 84,
+      "date_min": "2021-01-04",
+      "date_max": "2026-12-14",
+      "n_dates": 1441,
+      "n_keys": 191,
+      "bj_rows": 0
+    },
+    "a_fund_holdings_pit_2015_2026": {
+      "path": "sim-portfolio/data/a_fund_holdings_pit_2015_2026.parquet",
+      "exists": true,
+      "rows": 159542,
+      "n_cols": 21,
+      "date_min": "2015-05-01",
+      "date_max": "2026-11-01",
+      "n_dates": 47,
+      "n_keys": 5822,
+      "bj_rows": 2488
+    },
+    "zsxq_stock_pit_features": {
+      "path": "sim-portfolio/data/feature_store/zsxq_stock_pit_features.parquet",
+      "exists": true,
+      "rows": 2437555,
+      "n_cols": 36,
+      "date_min": "2025-02-13",
+      "date_max": "2026-12-14",
+      "n_dates": 448,
+      "n_keys": 5627,
+      "bj_rows": 122890
+    },
+    "zsxq_pit_theme_overlay": {
+      "path": "sim-portfolio/data/feature_store/zsxq_pit_theme_overlay.parquet",
+      "exists": true,
+      "rows": 2732,
+      "n_cols": 22,
+      "date_min": "2026-12-14",
+      "date_max": "2026-12-14",
+      "n_dates": 1,
+      "n_keys": 2732,
+      "bj_rows": 0
+    },
+    "holder_num_pit_2021_2026": {
+      "path": "sim-portfolio/data/attention_pit/holder_num_pit_2021_2026.parquet",
+      "exists": true,
+      "rows": 266875,
+      "n_cols": 12,
+      "date_min": "2021-01-02",
+      "date_max": "2026-12-14",
+      "n_dates": 1979,
+      "n_keys": 5497,
+      "bj_rows": 6714
+    },
+    "inst_survey_pit_2021_2026": {
+      "path": "sim-portfolio/data/attention_pit/inst_survey_pit_2021_2026.parquet",
+      "exists": true,
+      "rows": 121463,
+      "n_cols": 13,
+      "date_min": "2021-01-03",
+      "date_max": "2026-12-15",
+      "n_dates": 2051,
+      "n_keys": 5197,
+      "bj_rows": 3790
+    },
+    "block_trade_pit_2021_2026": {
+      "path": "sim-portfolio/data/attention_pit/block_trade_pit_2021_2026.parquet",
+      "exists": true,
+      "rows": 182869,
+      "n_cols": 15,
+      "date_min": "2021-01-04",
+      "date_max": "2026-12-14",
+      "n_dates": 1441,
+      "n_keys": 5113,
+      "bj_rows": 3047
+    },
+    "a_broker_reports_5y_pit": {
+      "path": "sim-portfolio/data/a_broker_reports_5y_pit.parquet",
+      "exists": true,
+      "rows": 102066,
+      "n_cols": 26,
+      "date_min": "2021-01-02",
+      "date_max": "2026-12-14",
+      "n_dates": 1985,
+      "n_keys": 4136,
+      "bj_rows": 2857
+    },
+    "top50_pm_quarterly_consensus": {
+      "path": "sim-portfolio/data/v3_deps/top50_pm_quarterly_consensus_2016_2026.parquet",
+      "exists": true,
+      "rows": 19509,
+      "n_cols": 26,
+      "date_min": "2016-05-01",
+      "date_max": "2026-11-01",
+      "n_dates": 43,
+      "n_keys": 2884,
+      "bj_rows": 22
+    },
+    "rd064_anti_whitehorse": {
+      "path": "sim-portfolio/backtests_astock2/rd064_wave_leader_engine_20261214/anti_whitehorse_score_pit_5y.parquet",
+      "exists": true,
+      "rows": 7081362,
+      "n_cols": 19,
+      "date_min": "2021-01-04",
+      "date_max": "2026-12-11",
+      "n_dates": 1440,
+      "n_keys": 5438,
+      "bj_rows": 0
+    },
+    "rd064_daily_l2_ignition": {
+      "path": "sim-portfolio/backtests_astock2/rd064_wave_leader_engine_20261214/daily_l2_ignition_5y_pit.parquet",
+      "exists": true,
+      "rows": 112735,
+      "n_cols": 31,
+      "n_keys": 82,
+      "bj_rows": 0
+    },
+    "rd067_track_buyer_dna": {
+      "path": "sim-portfolio/backtests_astock2/rd067_l60_ground_up_rebuild_20261214/track_buyer_dna_pit_5y.parquet",
+      "exists": true,
+      "rows": 5723,
+      "n_cols": 28,
+      "date_min": "2021-01-29",
+      "date_max": "2026-12-11",
+      "n_dates": 72,
+      "n_keys": 82,
+      "bj_rows": 0
+    },
+    "rd067_market_style_radar": {
+      "path": "sim-portfolio/backtests_astock2/rd067_l60_ground_up_rebuild_20261214/market_style_radar_pit_5y.parquet",
+      "exists": true,
+      "rows": 1440,
+      "n_cols": 19
+    }
+  },
+  "wave_windows": {
+    "IS": [
+      "2021-01-04",
+      "2024-12-31"
+    ],
+    "VAL": [
+      "2025-01-01",
+      "2025-12-31"
+    ],
+    "DEV25": [
+      "2021-01-04",
+      "2025-12-31"
+    ],
+    "OOS26": [
+      "2026-01-01",
+      "2026-12-08"
+    ],
+    "26H2_exJul": [
+      "2026-08-01",
+      "2026-12-08"
+    ],
+    "FULL": [
+      "2021-01-04",
+      "2026-12-08"
+    ],
+    "RECENT_LIVE_4D": {
+      "dates": [
+        "2026-12-09",
+        "2026-12-10",
+        "2026-12-11",
+        "2026-12-14"
+      ],
+      "can_extend_backtest_safely": "2026-12-09..2026-12-11 have full PIT wave_elo/mainline_pit/5m_complete and T+1 open; 2026-12-14 has no T+1 open yet (today EOD) and wave_elo/5m_complete lag at 2026-12-11, so keep 2026-12-09..2026-12-14 as live forward-verification slice while locking Wave 1-5 FULL to 2021-01-04..2026-12-08."
+    }
+  }
+}

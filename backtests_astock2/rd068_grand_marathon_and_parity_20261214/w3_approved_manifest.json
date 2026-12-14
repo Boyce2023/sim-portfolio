@@ -1,0 +1,154 @@
+{
+  "manifest_version": "RD068_W3_LOCKED_20261214",
+  "owner": "w3-redteam-midgame",
+  "unified_engine": "sim-portfolio/backtests_astock2/rd068_grand_marathon_and_parity_20261214/w3_unified_engine.py",
+  "engine_selftest_status": "PASS_15_OF_15_EXIT_0",
+  "mandatory_engine_contract": {
+    "mother_panel": "l50_master_panel_2021_2026 + hydrated l50_sanity_20261208 (FULL=2021-01-04..2026-12-08, 1,437 days, 1,653,261 rows)",
+    "truncation_2024_12_31_drift": 0.0,
+    "price_lookup_policy": "STRICT_100PCT_RAISE_KEYERROR (zero silent dict.get skips)",
+    "limit_pricing": "Decimal ROUND_HALF_UP (10%/20%/ST 5% pre-2026-07-06)",
+    "frictions_bps": [80, 120, 150, 200],
+    "primary_extop_rule": "direct_exTop1 / direct_exTop3 / direct_exTop5 (no substitute unlock); rerun_exTop3 reported as control only",
+    "yield_execution_rule": "MUST use causal_eod_same0925 / causal_eod_0930_override (with 5m 09:30/09:35 slip) alongside NoSameDaySwap control; theoretical_same0925 banned as primary judge",
+    "live_main_slot_rule": "100% single-slot full allocation (2Slot / Dual-Sleeve are research or independent sub-account benchmarks only)",
+    "prohibitions": ["no yfinance", "no .BJ", "no Table2 fwd_* 7 cols", "no financial/valuation/low-vol cols", "SQLite ?mode=ro", "OMP_NUM_THREADS=1", "heavy_backtest_lock.py"]
+  },
+  "baseline_anchor_l53_pol_hyb": {
+    "nDays": 243,
+    "DEV25": {"EW80": 59.29, "2S80": 27.82, "1S80": 104.63},
+    "OOS26": {"EW80": 2.61, "2S80": 2.66, "1S80": 4.52},
+    "26H2_exJul": {"EW80": 1.09, "1S80": 1.87},
+    "FULL_80bps": {"EW": 154.71, "2S": 73.90, "1S": 442.31, "EW_dEx3": 100.00, "1S_dEx3": 154.74, "1S_dEx5": 88.04, "1S_rerunEx3": 150.67},
+    "FULL_120_150_200_1S": [347.91, 290.58, 215.25],
+    "MC50_1S_FULL_Med": 442.31,
+    "Decimal_limit_violations": 0
+  },
+  "candidate_verdicts": {
+    "L53_POL_HYB": {"verdict": "KEEP_CORE", "w4_track": "ALL_BASELINE", "reason": "Verified 100% parity, 0 Decimal limit violations, 0.0 trunc24 drift."},
+    "L6_POL_PURE_NEXTDAY_YIELD": {
+      "verdict": "APPROVE_FOR_W4",
+      "w4_track": "W4B_AND_W4D",
+      "conditions": [
+        "Strictly causal EOD trigger (false_alarm=0, identical to theoretical)",
+        "Must report real 5m 09:25 sell -> 09:30/09:35 continuous-open buy (648.66x @ 80bps, 496.13x @ 120bps, dEx3=226.93x) and 30/50bps slip",
+        "Zero clock-cascade verified (60/60 L5.3 trades unchanged, filler_ratio=1.5046x), Joint50 FULL retention=83.1% (med 553.35x > 442.31x), MC50 beat=100%",
+        "Flag small sample (n_fill=7, n_yield=4) for Wave 5 tick-level verification"
+      ]
+    },
+    "T2_V2_DD6R5_17T_5D": {
+      "verdict": "APPROVE_FOR_W4",
+      "w4_track": "W4D_SUB_OR_2SLOT_ONLY",
+      "conditions": [
+        "BANNED from L5.3 100% single-slot filler (drags OOS26 1S to 4.00x)",
+        "Approved for Wave 4D 2Slot & Dual-Sleeve independent sub-account (80/20 cuts FULL MDD to -21.29%, Calmar=6.80, OOS26 1S=1.93x standalone)",
+        "Beats L6_INST on 186 same-day collisions -> takes sole >=1.7T sub-sleeve slot"
+      ]
+    },
+    "SW_DD6_OR_R5_NONPOL": {
+      "verdict": "APPROVE_FOR_W4",
+      "w4_track": "W4C",
+      "conditions": [
+        "DEV25 1S 104.63->113.25x, FULL EW 154.71->175.39x, FULL 1S 442.31->478.78x, OOS26 1S 4.52x unchanged (OOS26 EW slight dip 2.61->2.57x)",
+        "Must pass W4C Joint50 + de-cascade + 120/150/200bps stress test"
+      ]
+    },
+    "W2A_6_LOO_FACTORS": {
+      "verdict": "APPROVE_FOR_W4",
+      "w4_track": "W4A",
+      "factors": ["G_L50_POL_KICK", "F_ATT_ZSXQ_SIL", "F_DM_LASA1", "F_DM_LASA5", "G_PF7B_PM0", "F_DM_CLIMAX"],
+      "conditions": [
+        "Zero blind deletion; must test individually and jointly inside full L5.3 + L6_POL_PURE combined architecture",
+        "Verify source trigger count, pass-gate leakage (e.g. G_L50_POL_KICK dPass=+105), and v3_long_term_strategy grep deps"
+      ]
+    },
+    "BO_BOTH_PB15_ONLY": {
+      "verdict": "HOLD_WATCH",
+      "w4_track": "W4D_2SLOT_CONTROL_ONLY_BANNED_1S",
+      "reason": "INTERCEPTED BY RED TEAM: BLOWOFF triggered only 3 times in 6y (0 in OOS26), with 688313 sitting on exact knife-edge avm20=2.00; Joint50 +/-10% FULL 1S80 median collapses to 388.57x (P10=288.42x) < 442.31x baseline! DEV25 loses on all 3 metrics (1S 100.68<104.63x); OOS26 n=3 driven by 1 stock (300903 +40.62%, ExMax2=-0.97pp); 1S clock-cascade shift_ratio=0.6375. Only EW/2Slot positive (EW Joint50 med 171.17x)."
+    },
+    "US_GAP_WIDE": {
+      "verdict": "HOLD_WATCH",
+      "w4_track": "NONE",
+      "reason": "OOS26 n=2 too thin; zero 1S impact (442.31x unchanged, OOS26 1S 4.52x unchanged)."
+    },
+    "AWH_13_20T": {
+      "verdict": "HOLD_WATCH",
+      "w4_track": "W4D_2SLOT_CONTROL_ONLY_BANNED_1S",
+      "reason": "OOS26 10 swaps lost -5.80pp (WR 20%), dragging OOS26 EW 2.61->2.43x with zero OOS26 1S gain (4.52x); only strong on DEV25/2Slot."
+    },
+    "F4_LOW_BASE_ZT_STRICT": {
+      "verdict": "KILL_NOW_AS_FILLER_HOLD_WATCH_SA10D",
+      "w4_track": "NONE",
+      "reason": "Tested 3d/5d/10d (close_n/open_n/fast_trail/l52_trail): ALL hold lengths drag OOS26 1S below 4.52x baseline (4.10x/4.24x/4.28x/3.75x); 3d/5d standalone dEx3 < 1.0x (0.56x/0.98x)."
+    },
+    "POL_MSHK_GE_18": {
+      "verdict": "KILL_NOW",
+      "w4_track": "NONE",
+      "reason": "DATA-REGIME CRAWLER INFLATION ARTIFACT + OOS OVERFIT: DEV25 n=1 (2022-03-22), OOS26 n=7 ALL in 2026-11 when master_events_v2 exploded 8.2x (2.56/mo -> 21 in Nov) via un-deduplicated Nov 2-4 SFISF/re-lending repeats; ZERO 2S/1S impact (73.90x/442.31x unchanged). Fix upstream policy deduplication instead."
+    },
+    "SG_CLN_GAP_LE35": {
+      "verdict": "KILL_NOW",
+      "w4_track": "NONE",
+      "reason": "Drops ONLY 1 Top1 trade in 6y (2026-06-25 301611 -7.49% gap +4.25%); zero 2S/1S impact; textbook n=1 OOS hindsight overfit."
+    },
+    "US_H15_CLOSE": {
+      "verdict": "KILL_NOW",
+      "w4_track": "NONE",
+      "reason": "Destroys full L5.3 1S80 from 442.31x down to 187.18x (-57.7%) due to severe schedule disruption."
+    },
+    "L6_INST_17T": {
+      "verdict": "KILL_NOW",
+      "w4_track": "NONE",
+      "reason": "1S80=0.96x (dEx3=0.46x), 26H2_exJul=0.74x, drags L5.3 1S to 311.39x, and loses to T2_V2 across 186 same-day collisions."
+    },
+    "L6_YOUZI_13_20T": {
+      "verdict": "KILL_NOW",
+      "w4_track": "NONE",
+      "reason": "OOS26 EW=0.70x (-16.9% vs CSI300), OOS26 1S=0.64x, drags L5.3 OOS26 1S from 4.52x to 3.51x (-22.3%)."
+    },
+    "L51_WIDEBAND_BACKUP": {
+      "verdict": "KILL_NOW",
+      "w4_track": "W4A_CONFIRM_RETIRE",
+      "reason": "Confirmed RETIRE: only 5 trades in 6y, 0 in 2025-2026, negative mean -3.71%, zero 2S/1S/OOS26 value."
+    }
+  },
+  "wave4_dispatch": {
+    "W4A": {
+      "focus": "Factor Joint-Architecture Ablation & Legacy Cleanup",
+      "experiments": [
+        "W4A_BASE_L53_PARITY (verify 100% match with w3_unified_engine.py)",
+        "W4A_LOO6_INDIVIDUAL_ON_L53 (drop each of 6 LOO factors individually on L5.3)",
+        "W4A_LOO6_JOINT_ON_L53_AND_POLPURE (drop 6 factors individually & as bundle inside L5.3 + L6_POL_PURE causal yield)",
+        "W4A_RETIRE_L51_WIDEBAND_PARITY (confirm zero regression after removing L5.1 wideband helper)"
+      ]
+    },
+    "W4B": {
+      "focus": "Empty-Day Filler, Causal NextDayYield Realism, Exit & Priority Showdown",
+      "experiments": [
+        "W4B_L53_PLUS_POLPURE_CAUSAL_0935_5M (causal EOD trigger + 5m 09:30/09:35 buy + 0/30/50bps slip vs NoYield vs NoSameDaySwap)",
+        "W4B_POLPURE_HOLD_SWEEP_10_12_15D (10d/12d/15d l52_trail vs close_n under causal yield + Joint50)",
+        "W4B_PRIORITY_COUNTERFACTUAL_COMBINED (POL>SG/PB/US vs score-only under L5.3 + L6_POL_PURE)",
+        "W4B_PB15_STRESS_CHECK (verify whether BO_BOTH_PB15_ONLY or smoother PB15 without knife-edge passes Joint50 1S80 > 442.31x)"
+      ]
+    },
+    "W4C": {
+      "focus": "Macro/Turnover Regime Switches & Dynamic OOS Falsification",
+      "experiments": [
+        "W4C_NONPOL_DD6R5_FULL_TEST (on L5.3 and L5.3 + L6_POL_PURE: 80/120/150/200bps, direct_exTop3/5, decompose_1s, MC50, Joint50)",
+        "W4C_TRACK_GUARD_PLATEAU_11_13_15T (confirm 1.3T stability inside combined architecture)",
+        "W4C_POL_GE20T_SOFT_PENALTY_TEST (test whether soft penalty on POL >= 2.0T helps OOS26 without hurting DEV25; NO POL_MSHK>=1.8)",
+        "W4C_DYNAMIC_REGIME_SWITCH_OOS_FALSIFICATION (walk-forward dynamic turnover/branch switching vs static L5.3)"
+      ]
+    },
+    "W4D": {
+      "focus": "Capital Allocation (1S vs 2S vs Dual-Sleeve), De-Cascade Luck & Master 4-Hard-Numbers Leaderboard",
+      "experiments": [
+        "W4D_1S_FINALISTS (L5.3 Base vs L5.3+POLPURE_Causal0935 vs L5.3+NONPOL_DD6R5 vs combined)",
+        "W4D_2SLOT_BENCHMARKS (L5.3 2S vs L5.3+T2_V2 2S vs L5.3+PB15 2S vs AWH_13_20T 2S — research/benchmark only)",
+        "W4D_DUAL_SLEEVE_INDEPENDENT_ACCOUNTS (L5.3 1S + T2_V2 1S at 80/20, 70/30, 50/50 — Calmar/MDD/OOS26)",
+        "W4D_MASTER_4HARD_AND_DECASCADE_TABLE (80/120/150/200bps, direct_exTop1/3/5 vs rerun_exTop3, ex924 vs incl924, MC50, decompose_1s_delta)"
+      ]
+    }
+  }
+}

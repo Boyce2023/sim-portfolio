@@ -90,17 +90,20 @@ def evaluate_0925_wide_candidates(
     narrow_cands: list[dict[str, Any]], wide_cands: list[dict[str, Any]], quotes: dict[str, dict[str, Any]], is_20cm_fn: Any, max_show: int = 3,
 ) -> list[dict[str, Any]]:
     """Evaluate 09:25 live quotes for the 2 proven wide-band backup rules within [-2.0%, +4.5%]."""
+    from decimal import Decimal, ROUND_HALF_UP
     hits, seen = [], set()
     for w in wide_cands or []:
         c6 = str(w.get("code") or "").zfill(6)
         q = quotes.get(c6)
         if (not q) or (c6 in seen):
             continue
-        px, base = float(q.get("open") or q.get("price") or 0.0), float(q.get("prev_close") or w.get("close_raw") or 0.0)
+        px, base = float(q.get("open") or 0.0), float(q.get("prev_close") or w.get("close_raw") or 0.0)
         if px <= 0 or base <= 0:
             continue
-        gap, lim = round((px / base - 1.0) * 100.0, 2), (19.5 if is_20cm_fn(c6) else 9.8)
-        if (-2.0 - 1e-6 <= gap <= 4.5 + 1e-6) and gap < lim:
+        mult = Decimal("1.20") if is_20cm_fn(c6) else Decimal("1.10")
+        zt_px = float((Decimal(str(round(base, 4))) * mult).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+        gap = round((px / base - 1.0) * 100.0, 2)
+        if (-2.0 - 1e-6 <= gap <= 4.5 + 1e-6) and (px < zt_px - 1e-6):
             seen.add(c6)
             hits.append({"code": c6, "name": str(w.get("name") or c6), "branch": str(w.get("branch") or ""), "score": round(float(w.get("score_raw") or 0.0), 2), "gap": gap, "px": round(px, 2), "wide_key": str(w.get("wide_key") or "WIDE"), "wide_tag": str(w.get("wide_tag") or "")})
     return hits[:max_show]

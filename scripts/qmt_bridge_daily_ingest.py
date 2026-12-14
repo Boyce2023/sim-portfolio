@@ -161,8 +161,9 @@ def _load_s4_signal_attribution(trade_date: str) -> dict:
     if not sig_path.exists():
         return out
     try:
-        sig = json.loads(sig_path.read_text(encoding="utf-8", errors="ignore"))
-    except Exception:
+        sig = load_json_tolerant(sig_path)
+    except Exception as exc:
+        print(f"[WARN qmt_ingest] 读取 {sig_path} 归因失败: {type(exc).__name__}: {exc}", file=sys.stderr)
         return out
     if not isinstance(sig, dict):
         return out
@@ -180,16 +181,33 @@ def _load_s4_signal_attribution(trade_date: str) -> dict:
         bcu = str(bc or "").strip().upper()
         if bcu and b_strat:
             out["buy_map"][bcu] = {"strategy": b_strat, "display_version": out["display_version"]}
-    s_strat = str(sell.get("SELL_STRATEGY") or "").strip()
-    s_code = str(sell.get("SELL_CODE") or "").strip().upper()
-    is_yield = bool(float(sell.get("SELL_0925_CUT_BELOW") or 0.0) >= 9000.0 or sell_meta.get("yield_price_tier"))
-    if s_code and s_strat:
-        out["sell_map"][s_code] = {
+
+    def _add_sell_entries(s_obj: dict, m_obj: dict) -> None:
+        if not isinstance(s_obj, dict):
+            return
+        m_dict = m_obj if isinstance(m_obj, dict) else {}
+        s_strat = str(s_obj.get("SELL_STRATEGY") or m_dict.get("strategy") or s_obj.get("SELL_BASKET_MODE") or "").strip()
+        if not s_strat:
+            return
+        is_yield = bool(float(s_obj.get("SELL_0925_CUT_BELOW") or 0.0) >= 9000.0 or m_dict.get("yield_price_tier"))
+        entry = {
             "strategy": s_strat,
             "display_version": out["display_version"],
             "is_yield_clear": is_yield,
-            "yield_price_tier": str(sell_meta.get("yield_price_tier") or ""),
+            "yield_price_tier": str(m_dict.get("yield_price_tier") or ""),
         }
+        s_code = str(s_obj.get("SELL_CODE") or "").strip().upper()
+        if s_code:
+            out["sell_map"].setdefault(s_code, dict(entry))
+        for sc in (s_obj.get("SELL_BASKET") or []):
+            scu = str(sc or "").strip().upper()
+            if scu:
+                out["sell_map"].setdefault(scu, dict(entry))
+
+    _add_sell_entries(sell, sell_meta)
+    arch = sig.get("archived_morning_sell")
+    if isinstance(arch, dict):
+        _add_sell_entries(arch.get("sell") or {}, arch.get("sell_meta") or {})
     return out
 
 
@@ -751,7 +769,7 @@ def check_observer_heartbeat(dry_run: bool = False, alert_on_fail: bool = True) 
     if res["sev"] == "P0" and alert_on_fail and not dry_run and FS_ALERT_SH.exists():
         msg = f"[QMT桥接心跳告警] {'; '.join(res['issues'])} | hb={res['hb_ts'] or 'N/A'} | drift={res['clock_drift_sec']}s"
         try:
-            subprocess.run([str(FS_ALERT_SH), msg, f"qmt_hb_{now.strftime('%Y%m%d')}"], check=False, timeout=15)
+            subprocess.run(["/bin/bash", str(FS_ALERT_SH), msg, f"qmt_hb_{now.strftime('%Y%m%d')}"], check=False, timeout=15)
             res["alert_sent"] = True
         except Exception as exc:
             res["alert_error"] = str(exc)

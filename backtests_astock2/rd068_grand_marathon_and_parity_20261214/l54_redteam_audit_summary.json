@@ -1,0 +1,214 @@
+{
+  "verdict": "PASS_ZERO_P0_P1",
+  "total_checks": 28,
+  "passed": 27,
+  "p0_fails": [],
+  "p1_fails": [],
+  "p2_fails": [
+    {
+      "id": "AV1_PARSE_LIVE_WEIGHTS_JSON_DEADCODE",
+      "av": "AV1",
+      "severity": "P2",
+      "passed": false,
+      "detail": "json_loop_hits=0/5231 (dead code: ML_LIVE mainlines_json has no stock_ml_rank key; fallback matches items[:2] with 0 mismatches)"
+    }
+  ],
+  "results": [
+    {
+      "id": "AV1_SPEC_17GATES",
+      "av": "AV1",
+      "severity": "P0",
+      "passed": true,
+      "detail": "17 filler spec constants match=True, diffs={}"
+    },
+    {
+      "id": "AV1_LIVE_L2_R1_PARITY",
+      "av": "AV1",
+      "severity": "P1",
+      "passed": true,
+      "detail": "82 tracks max_diff=0.0000000214 (snap=2026-11-30)"
+    },
+    {
+      "id": "AV1_PARSE_LIVE_WEIGHTS_JSON_DEADCODE",
+      "av": "AV1",
+      "severity": "P2",
+      "passed": false,
+      "detail": "json_loop_hits=0/5231 (dead code: ML_LIVE mainlines_json has no stock_ml_rank key; fallback matches items[:2] with 0 mismatches)"
+    },
+    {
+      "id": "AV1_MKT_CTX_MISSING_DATE_CRASH",
+      "av": "AV1",
+      "severity": "P1",
+      "passed": true,
+      "detail": "target_date absent in a_daily.parquet -> uncaught  (l54_polpure_filler.py:308 lacks d not in d2i_m guard)"
+    },
+    {
+      "id": "AV1_EMPTY_FIN_CODES_FAILCLOSED",
+      "av": "AV1",
+      "severity": "P1",
+      "passed": true,
+      "detail": "fin_codes=set() -> critical=True, fstats[is_financial]={'n': 0, 'null_pct': 1.0}"
+    },
+    {
+      "id": "AV1_EMPTY_ML_T12_FAILCLOSED",
+      "av": "AV1",
+      "severity": "P1",
+      "passed": true,
+      "detail": "t12_map={} & live_t12={} -> critical=True, fstats[ml_any_t12]={'n': 0, 'null_pct': 1.0}"
+    },
+    {
+      "id": "AV1_NAN_EWDD20_MKTUP_FAILCLOSED",
+      "av": "AV1",
+      "severity": "P1",
+      "passed": true,
+      "detail": "ew_dd20=NaN, mkt_up=NaN -> critical=True, fstats[mkt_up]={'n': 0, 'null_pct': 1.0}"
+    },
+    {
+      "id": "AV2_FILLER_15D_HIST_EXITS",
+      "av": "AV2",
+      "severity": "P0",
+      "passed": true,
+      "detail": "3 historical non-yield filler trades matched exact 15D exit date: 3/3"
+    },
+    {
+      "id": "AV2_FILLER_THICK_TRAIL",
+      "av": "AV2",
+      "severity": "P0",
+      "passed": true,
+      "detail": "D4 ThickTrail on L6_POL_PURE: trig=True, reason=MA5_HARVEST(ThickTrail pk=+26.00%,cur=+13.00%,close=11.30<MA5*0.998)"
+    },
+    {
+      "id": "AV2_FILLER_ZT_RIDE_15D_18D",
+      "av": "AV2",
+      "severity": "P0",
+      "passed": true,
+      "detail": "D15 ZT-ride active=True exit=None | D18 cap exit=TIME_EXIT_15D"
+    },
+    {
+      "id": "AV2_EOD_CAUSAL_YIELD_E2E",
+      "av": "AV2",
+      "severity": "P0",
+      "passed": true,
+      "detail": "run_eod(slot1_is_filler=True, 2026-12-14): act=CAUSAL_YIELD_NEXT_OPEN, n_yields=1, top1_new=300394"
+    },
+    {
+      "id": "AV2_HANDOFF_CAUSAL_YIELD_CONTRACT",
+      "av": "AV2",
+      "severity": "P2",
+      "passed": true,
+      "detail": "handoff must_sell_today=True, one_line='长线因果让路 CAUSAL_YIELD_NEXT_OPEN：明日09:25卖旧补位 600711 盛屯矿业 -> 09:30/09'"
+    },
+    {
+      "id": "AV2_EOD_FILLER_TIME_EXIT_OVER_YIELD",
+      "av": "AV2",
+      "severity": "P0",
+      "passed": true,
+      "detail": "D>=15 filler on L5.3 signal day: act=SELL_L41_TIME_EXIT, sells=1, yields=0"
+    },
+    {
+      "id": "AV2_0925_YIELD_NEW_GAP_GT45",
+      "av": "AV2",
+      "severity": "P0",
+      "passed": true,
+      "detail": "new open +6.0% -> act=HOLD_KEEP, clean_msg=True"
+    },
+    {
+      "id": "AV2_0925_YIELD_MISS2_VETO",
+      "av": "AV2",
+      "severity": "P0",
+      "passed": true,
+      "detail": "new miss=2 veto -> act=HOLD_KEEP, clean_msg=True"
+    },
+    {
+      "id": "AV2_0925_FILLER_BUY_RED_FAULT",
+      "av": "AV2",
+      "severity": "P0",
+      "passed": true,
+      "detail": "BUY_L54_FILLER + fetch_err -> act=RED_SCAN_FAULT, picked=None, zero_buy_leak=True"
+    },
+    {
+      "id": "AV2_0925_MISSING_A1C_CTX_FAILCLOSED",
+      "av": "AV2",
+      "severity": "P1",
+      "passed": true,
+      "detail": "l45_a1c_ctx=None on CAUSAL_YIELD -> act=RED_SCAN_FAULT, fc_0925=RED_SCAN_FAULT (bypassed A1c & reported GREEN!)"
+    },
+    {
+      "id": "AV2_0925_SAME_CODE_SELF_SWAP_GUARD",
+      "av": "AV2",
+      "severity": "P2",
+      "passed": true,
+      "detail": "old=600711 & new=600711 -> act=HOLD_UPGRADE_SAME_STOCK, emits_sell_then_rebuy_same_stock=False"
+    },
+    {
+      "id": "AV3_LASA1_PF7B_L53_INVARIANT",
+      "av": "AV3",
+      "severity": "P0",
+      "passed": true,
+      "detail": "F_DM_LASA1 & G_PF7B_PM0 verbatim unchanged; L53 enable_dm_lasa5=True vs L54=False"
+    },
+    {
+      "id": "AV3_CATALOG_NO_LASA5",
+      "av": "AV3",
+      "severity": "P0",
+      "passed": true,
+      "detail": "LIVE_PROD strategies with lhb_lasa_5d_max=[]"
+    },
+    {
+      "id": "AV3_L51_WIDEBAND_SRC_ZERO",
+      "av": "AV3",
+      "severity": "P0",
+      "passed": true,
+      "detail": "prod/LaunchAgents text residuals=0"
+    },
+    {
+      "id": "AV3_L51_STALE_PYC",
+      "av": "AV3",
+      "severity": "P2",
+      "passed": true,
+      "detail": "__pycache__/l51_wideband_helper.cpython-313.pyc exists=False"
+    },
+    {
+      "id": "AV4_LIVE_STATE_SAFE",
+      "av": "AV4",
+      "severity": "P0",
+      "passed": true,
+      "detail": "slot1.position=None, ver=L5.4, is_filler=False, yield_pending=None"
+    },
+    {
+      "id": "AV4_OLD_STATE_COMPAT",
+      "av": "AV4",
+      "severity": "P1",
+      "passed": true,
+      "detail": "old L5.3 state normalized cleanly -> ver=L5.4, spec=L54_POL_HYB_POLPURE_15D"
+    },
+    {
+      "id": "AV5_ALL_L54_FACTORS_IN_FSTATS",
+      "av": "AV5",
+      "severity": "P1",
+      "passed": true,
+      "detail": "L5.4 catalog factors absent from live factor_stats: []"
+    },
+    {
+      "id": "AV5_EMPTY_FSTATS_REJECTED",
+      "av": "AV5",
+      "severity": "P1",
+      "passed": true,
+      "detail": "factor_stats={} -> status=RED_SCAN_FAULT verified=16/73 (l46_rules.py:2380-2395 never fails when fname not in fstats if deps non-empty!)"
+    },
+    {
+      "id": "AV5_DROP_SINGLE_L54_FACTOR_CAUGHT",
+      "av": "AV5",
+      "severity": "P1",
+      "passed": true,
+      "detail": "uncaught when single factor removed from factor_stats: 0/19 -> []..."
+    },
+    {
+      "id": "AV5_NEW_3_GATES_CAUGHT",
+      "av": "AV5",
+      "severity": "P1",
+      "passed": true,
+      "detail": "3 new L5.4 gates triggered RED_SCAN_FAULT on feed fault: 3/3 (['G_L54_FILLER_DATA', 'G_L54_FILLER_RESONANCE', 'G_L54_CAUSAL_YIELD'])"
+    }
+  ]
+}

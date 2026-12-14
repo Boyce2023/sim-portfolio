@@ -1261,6 +1261,18 @@ def _apply_live_overrides_and_deep_l2(
 
 
 
+def _resolve_default_live_as_of(latest_pit_date: str) -> str:
+    """Anchor live_as_of_date to a_daily.parquet max trading date (never wall-clock today())."""
+    if DAILY_ACTIVE_PATH.exists():
+        try:
+            dmax = pd.to_datetime(pd.read_parquet(DAILY_ACTIVE_PATH, columns=["date"])["date"]).max()
+            if pd.notna(dmax):
+                return dmax.strftime("%Y-%m-%d")
+        except Exception:
+            pass
+    return str(latest_pit_date)[:10]
+
+
 def build_live_master(
     pit_df: pd.DataFrame,
     active_codes: list[str],
@@ -1272,11 +1284,12 @@ def build_live_master(
     tax: dict[str, Any],
     out_dir: Path,
     p4_latest: pd.DataFrame | None = None,
+    live_as_of_date: str | None = None,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Build 5,200+ active A-share live cognitive master (.parquet & .json)."""
     dates = sorted(pit_df["as_of_date"].unique())
     latest_date = dates[-1]
-    live_as_of = dt.date.today().isoformat()
+    live_as_of = str(live_as_of_date)[:10] if live_as_of_date else _resolve_default_live_as_of(latest_date)
 
     # Select 5-year milestone snapshots strictly from existing PIT dates
     def _pick_milestone(target_ym: str) -> str | None:
@@ -1521,6 +1534,7 @@ def parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser(description="Build 5Y strict PIT mainline master & live cognitive master.")
     ap.add_argument("--mode", choices=("full", "pit-only", "live-only", "incremental"), default="full")
     ap.add_argument("--truncate-date", default=None, help="Strict PIT physical cutoff YYYY-MM-DD (zero drift audit)")
+    ap.add_argument("--as-of", default=None, help="Anchor live_as_of_date YYYY-MM-DD (default: a_daily max trade date)")
     ap.add_argument("--work-dir", default=str(WORK_DIR_DEFAULT))
     ap.add_argument("--out-dir", default=str(OUT_DIR_DEFAULT))
     ap.add_argument("--corr-dir", default=None, help="Dir containing stock_track_3d_corr_pit.parquet (default: out-dir fallback)")
@@ -1577,7 +1591,7 @@ def main() -> None:
         live_df, _ = build_live_master(
             pit_df, meta["active_live_codes"], meta["latest_names"],
             overrides_all, deep_l2, sw_by_d[meta["as_of_dates"][-1]], c3d_latest, tax, out_dir,
-            p4_latest=p4_latest,
+            p4_latest=p4_latest, live_as_of_date=args.as_of,
         )
         print(f"[live-only] rebuilt live_master: {len(live_df)} active stocks in {time.time() - t0:.1f}s")
         return
@@ -1635,7 +1649,7 @@ def main() -> None:
         live_df, _ = build_live_master(
             pit_df, meta["active_live_codes"], meta["latest_names"],
             overrides_live, deep_l2, sw_by_d[as_of_dates[-1]], c3d_g.get(as_of_dates[-1]), tax, out_dir,
-            p4_latest=p4_g.get(as_of_dates[-1]),
+            p4_latest=p4_g.get(as_of_dates[-1]), live_as_of_date=args.as_of,
         )
         print(f"[live_master] wrote {len(live_df):,} active stocks (overrides={int(live_df['override_applied'].sum())}, "
               f"deep_l2={int(live_df['deep_l2_covered'].sum())}) in {time.time() - t0:.1f}s")

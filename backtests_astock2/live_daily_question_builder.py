@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
 """
 live_daily_question_builder.py
@@ -26,6 +26,18 @@ import numpy as np
 import pandas as pd
 
 os.environ["NO_PROXY"] = "*"
+_LDQB_DIR = os.path.dirname(os.path.abspath(__file__))
+_SIM_SCRIPTS = os.path.abspath(os.path.join(_LDQB_DIR, "../scripts"))
+_V3_ATOMIC_DIR = os.path.abspath(os.path.join(_LDQB_DIR, "../backtests_astock/v3_long_term_strategy"))
+for _p in (_SIM_SCRIPTS, _V3_ATOMIC_DIR):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+from _atomic_io import (
+    atomic_write_json as _atomic_write_json,
+    atomic_write_pickle as _atomic_write_pickle,
+    atomic_write_text as _atomic_write_text,
+)
+from cn_trading_calendar import is_cn_trading_day
 os.environ["no_proxy"] = "*"
 _DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -197,7 +209,7 @@ def update_sh_index_up_to(d1_date: str):
             df_add = pd.DataFrame(new_recs)
             df_sh = pd.concat([df_sh, df_add], ignore_index=True)
             df_sh = df_sh.sort_values("date").drop_duplicates("date_str", keep="last").reset_index(drop=True)
-            df_sh.drop(columns=["date_str"]).to_pickle(SH_PKL_PATH)
+            _atomic_write_pickle(df_sh.drop(columns=["date_str"]), SH_PKL_PATH)
 
     closes = df_sh["close"].astype(float)
     ma5 = closes.rolling(5, min_periods=1).mean()
@@ -233,10 +245,7 @@ def update_sh_index_up_to(d1_date: str):
             "    SH_DATE_INDEX[SH_INDEX_SERIES[i][0]] = i;\n"
             "}\n"
         )
-        tmp_js = SH_JS_PATH + ".tmp"
-        with open(tmp_js, "w", encoding="utf-8") as f:
-            f.write(js_txt)
-        os.replace(tmp_js, SH_JS_PATH)
+        _atomic_write_text(SH_JS_PATH, js_txt, encoding="utf-8")
 
     d1_idx = sh_date_to_idx.get(d1_date, len(sh_rows_5) - 1)
     idx_bars = sh_rows_5[max(0, d1_idx - 29): d1_idx + 1]
@@ -1020,10 +1029,7 @@ def write_live_htmls(case_obj: dict):
     data_arr = [case_obj]
     data_str = json.dumps(data_arr, ensure_ascii=False, separators=(",", ":"))
 
-    tmp_json = LIVE_CASE_JSON + ".tmp"
-    with open(tmp_json, "w", encoding="utf-8") as f:
-        json.dump(data_arr, f, ensure_ascii=False, indent=2)
-    os.replace(tmp_json, LIVE_CASE_JSON)
+    _atomic_write_json(LIVE_CASE_JSON, data_arr, indent=2)
 
     fe_js, _, sh_js = load_static_assets()
     stats_key = f"astock2_live_{case_obj['date'].replace('-', '')}"
@@ -1031,17 +1037,12 @@ def write_live_htmls(case_obj: dict):
     page_title = f"A股今日实时实战题（{case_obj['date']} {case_obj['weekday_str']} · V19.1 关注池+一进二+二进三+三进四+高标）"
 
     unlocked_html = build_unlocked_html_content(data_str, cur_html, cur_fe, sh_js, page_title)
-    tmp_u = OUT_HTML_UNLOCKED + ".tmp"
-    with open(tmp_u, "w", encoding="utf-8") as f:
-        f.write(unlocked_html)
-    os.replace(tmp_u, OUT_HTML_UNLOCKED)
+    _atomic_write_text(OUT_HTML_UNLOCKED, unlocked_html, encoding="utf-8")
 
     try:
         os.makedirs(DESKTOP_QUIZ_DIR, exist_ok=True)
         d_u = os.path.join(DESKTOP_QUIZ_DIR, "今日题.html")
-        with open(d_u + ".tmp", "w", encoding="utf-8") as f:
-            f.write(unlocked_html)
-        os.replace(d_u + ".tmp", d_u)
+        _atomic_write_text(d_u, unlocked_html, encoding="utf-8")
     except Exception as e:
         print(f"[WARN] Desktop quiz sync skipped: {e}")
 
@@ -1082,10 +1083,7 @@ def build_premarket_bundle():
     }
 
     os.makedirs(DATA_5Y_DIR, exist_ok=True)
-    tmp_b = BUNDLE_PATH + ".tmp"
-    with open(tmp_b, "w", encoding="utf-8") as f:
-        json.dump(bundle, f, ensure_ascii=False)
-    os.replace(tmp_b, BUNDLE_PATH)
+    _atomic_write_json(BUNDLE_PATH, bundle, indent=None)
 
     scored_cands, auc_meta = score_auction_candidates(cache_obj, live_quotes=None)
     case_obj = assemble_live_case_dict(cache_obj, bundle, scored_cands, auc_meta, live_stage="premarket", live_quotes=None)
@@ -1205,9 +1203,9 @@ def run_auction_fast_complete(dry_run_bench: bool = False):
 def run_scheduled_0925_burst():
     """供 launchd 09:25:00 触发：精确等到 09:25:03.2 首轮生成，09:25:07.5 二次校验刷新确保零漏单"""
     now = datetime.datetime.now()
-    # 周末直接跳过
-    if now.weekday() >= 5:
-        print("[scheduled-0925] Weekend, skip.")
+    # 非交易日与法定节假日直接跳过 (2026-2027 cn_trading_calendar)
+    if not is_cn_trading_day(now.date()):
+        print(f"[scheduled-0925] Non-trading day / CN holiday ({now.date().isoformat()}), skip.")
         return
     target_1 = now.replace(hour=9, minute=25, second=3, microsecond=200000)
     wait_1 = (target_1 - datetime.datetime.now()).total_seconds()

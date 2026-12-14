@@ -28,8 +28,10 @@ import pickle
 import re
 import sqlite3
 import sys
+import threading
 import time
 import urllib.request
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Optional
 
@@ -485,8 +487,8 @@ def build_or_load_causal_cache(force_refresh: bool = False, cutoff_dt: Optional[
                 obj = pickle.load(f)
             if obj.get("schema_v") == 3 and obj.get("cutoff_dt") == cutoff_dt:
                 return obj
-        except Exception:
-            pass
+        except Exception as exc:
+            sys.stderr.write(f"[WARN fast_shadow_4piece] load causal cache failed ({CAUSAL_CACHE_PKL}): {exc}\n")
 
     lib20, wfc, cm, m12, m34 = _lazy_import_rd038()
     with open(f"{RD038_DIR}/_cache/rd038_master_cache.pkl", "rb") as f:
@@ -522,9 +524,11 @@ def build_or_load_causal_cache(force_refresh: bool = False, cutoff_dt: Optional[
         },
         "refs": _extract_compact_ref_tails(cutoff_dt),
     }
-    tmp = CAUSAL_CACHE_PKL + ".tmp"
+    tmp = f"{CAUSAL_CACHE_PKL}.tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}"
     with open(tmp, "wb") as f:
         pickle.dump(obj, f, protocol=pickle.HIGHEST_PROTOCOL)
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(tmp, CAUSAL_CACHE_PKL)
     return obj
 
@@ -552,7 +556,8 @@ def _load_st_set() -> set[str]:
     p = f"{DATA_DIR}/st_universe.json"
     if not os.path.exists(p):
         return set()
-    d = json.load(open(p, encoding="utf-8"))
+    with open(p, encoding="utf-8") as f:
+        d = json.load(f)
     codes = d.get("codes", d) if isinstance(d, dict) else d
     return {str(x)[-6:].zfill(6) for x in codes}
 
@@ -567,8 +572,8 @@ def _fetch_sina_idx_klines(sym: str, datalen: int = 35) -> dict[str, float]:
         i, j = txt.find("["), txt.rfind("]")
         if i >= 0 and j > i:
             return {str(r["day"])[:10]: float(r["close"]) for r in json.loads(txt[i : j + 1])}
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_shadow_4piece] _fetch_sina_idx_klines({sym}) failed: {exc}\n")
     return {}
 
 
@@ -596,8 +601,8 @@ def _fetch_sina_vix_and_fut() -> dict[str, Any]:
                 out["RB0"] = (str(parts[17])[:10], float(parts[8] or 0.0))
             elif k.endswith("nf_AL0") and len(parts) >= 18:
                 out["AL0"] = (str(parts[17])[:10], float(parts[8] or 0.0))
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_shadow_4piece] _fetch_sina_vix_and_fut failed: {exc}\n")
     return out
 
 
@@ -609,8 +614,8 @@ def _fetch_fut_daily_sina(sym: str) -> dict[str, float]:
         if i >= 0 and j > i:
             rows = json.loads(txt[i : j + 1])[-25:]
             return {str(r.get("d", r.get("date", "")))[:10]: float(r.get("c", r.get("close", 0.0))) for r in rows}
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_shadow_4piece] _fetch_fut_daily_sina({sym}) failed: {exc}\n")
     return {}
 
 
@@ -627,8 +632,8 @@ def _fetch_margin_latest_yi() -> Optional[tuple[str, float]]:
             dt_s = str(rows[0]["DIM_DATE"])[:10]
             bal = float(rows[0]["FIN_BALANCE"]) / 1e8
             return dt_s, bal
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_shadow_4piece] _fetch_margin_latest_yi failed: {exc}\n")
     return None
 
 
@@ -864,7 +869,8 @@ def compute_market_t1_features(sig_date: str, buy_date: str, refs: dict, mkt_sli
     nt_snap_p = f"{ROOT}/output/csrc_policy_100factors_20261114/national_team/latest_monitor_snapshot.json"
     if os.path.exists(nt_snap_p):
         try:
-            nt_js = json.load(open(nt_snap_p, encoding="utf-8"))
+            with open(nt_snap_p, encoding="utf-8") as f:
+                nt_js = json.load(f)
             v3_rs = nt_js.get("v3_rescue_score") or {}
             # In EOD settled snapshot, base + D5 + D1_5d + D2 + D3 + D4_f8_lag match live_score logic
             if str(v3_rs.get("settled_date", "")) == t1_dt:
@@ -879,8 +885,8 @@ def compute_market_t1_features(sig_date: str, buy_date: str, refs: dict, mkt_sli
                         if not any(lbl in str(it.get("label", "")) for lbl in eod_only_labels)
                     )
                     nt_v3_live = float(max(0, min(100, sc_adj)))
-        except Exception:
-            pass
+        except Exception as exc:
+            sys.stderr.write(f"[WARN fast_shadow_4piece] read {nt_snap_p} failed: {exc}\n")
 
     # Margin / Total float mcap
     tot_fmcap = float(amt_by_d.loc[t1_dt, "tot_fmcap"]) if t1_dt in amt_by_d.index else 800000.0
@@ -1007,8 +1013,8 @@ def compute_stocks_t1_features(
             if not sd_sub.empty:
                 sd_sub["rfm_pct"] = sd_sub["free_mcap_yi_t1"].rank(pct=True)
                 rfm_pct_map = dict(zip(sd_sub["c6"].astype(str), sd_sub["rfm_pct"]))
-        except Exception:
-            pass
+        except Exception as exc:
+            sys.stderr.write(f"[WARN fast_shadow_4piece] read {sd_core_p} failed: {exc}\n")
     if not rfm_pct_map and not d_t1.empty:
         # Approximate rfm cross-section cleanly from mcap_yi (or pre_lock for cands)
         rfm_s = d_t1["mcap_yi"] * (1.0 - 0.35)
@@ -1082,8 +1088,8 @@ def compute_stocks_t1_features(
             con.close()
             for sc, sa in rows:
                 seal_yi_map[str(sc).zfill(6)] = float(sa or 0.0) / 1e8
-        except Exception:
-            pass
+        except Exception as exc:
+            sys.stderr.write(f"[WARN fast_shadow_4piece] zt_db query failed ({zt_db}): {exc}\n")
 
     # LHB T-1 on sig_date (exact rd016 canonical TRADE_ID + side deduplication)
     lhb_on_map, lhb_inst_map = {}, {}
@@ -1115,8 +1121,8 @@ def compute_stocks_t1_features(
                     lhb_on_map[ck] = 1.0
                     inst_v = grp.loc[grp["is_inst"], "NET"].sum() / 1e8
                     lhb_inst_map[ck] = float(inst_v)
-        except Exception:
-            pass
+        except Exception as exc:
+            sys.stderr.write(f"[WARN fast_shadow_4piece] lhb query failed: {exc}\n")
 
     # Community (XQ 1d/3d/1y & comm_active_month_ratio_1y) strictly < buy_date 09:25:00
     xq_3d_map = {c: 0.0 for c in cands}
@@ -1174,8 +1180,8 @@ def compute_stocks_t1_features(
                 if dt_s[:7] in ym_set:
                     comm_ym_cnt[c6_k][dt_s[:7]] = comm_ym_cnt[c6_k].get(dt_s[:7], 0) + int(cnt)
             con.close()
-        except Exception:
-            pass
+        except Exception as exc:
+            sys.stderr.write(f"[WARN fast_shadow_4piece] db1 query failed ({db1}): {exc}\n")
     if os.path.exists(db2):
         try:
             con = sqlite3.connect(f"file:{db2}?mode=ro", uri=True)
@@ -1194,8 +1200,8 @@ def compute_stocks_t1_features(
                 if dt_s[:7] in ym_set:
                     comm_ym_cnt[c6_k][dt_s[:7]] = comm_ym_cnt[c6_k].get(dt_s[:7], 0) + 1
             con.close()
-        except Exception:
-            pass
+        except Exception as exc:
+            sys.stderr.write(f"[WARN fast_shadow_4piece] db2 query failed ({db2}): {exc}\n")
     for c6_k in cands:
         ev = sorted(xq_events[c6_k])
         if ev:
@@ -1385,7 +1391,8 @@ def build_or_load_t1_cache(
     cands_set = {str(c).zfill(6) for c in cand_codes if c}
     if (not force_refresh) and os.path.exists(T1_CACHE_JSON):
         try:
-            old = json.load(open(T1_CACHE_JSON, encoding="utf-8"))
+            with open(T1_CACHE_JSON, encoding="utf-8") as f:
+                old = json.load(f)
             if (
                 old.get("schema_v") == 3
                 and old.get("sig_date") == sig_date
@@ -1393,8 +1400,8 @@ def build_or_load_t1_cache(
                 and cands_set.issubset(set(old.get("stocks", {}).keys()))
             ):
                 return old
-        except Exception:
-            pass
+        except Exception as exc:
+            sys.stderr.write(f"[WARN fast_shadow_4piece] load t1 cache failed ({T1_CACHE_JSON}): {exc}\n")
 
     mkt_slice = _compute_daily_adaily_slice(sig_date, st_set, refs.get("pit_st_tl"))
     mkt_f = compute_market_t1_features(sig_date, buy_date, refs, mkt_slice)
@@ -1424,9 +1431,11 @@ def build_or_load_t1_cache(
         "mkt": mkt_f,
         "stocks": stocks_f,
     }
-    tmp = T1_CACHE_JSON + ".tmp"
+    tmp = f"{T1_CACHE_JSON}.tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(obj, f, ensure_ascii=False)
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(tmp, T1_CACHE_JSON)
     return obj
 
@@ -1619,7 +1628,8 @@ def fetch_qq(codes: list[str], max_workers: int = 4) -> dict[str, dict]:
         url = "http://qt.gtimg.cn/q=" + ",".join(ch)
         for _ in range(2):
             try:
-                raw = op.open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=2.5).read().decode("gbk", errors="ignore")
+                with op.open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=2.5) as resp:
+                    raw = resp.read().decode("gbk", errors="ignore")
                 for ln in raw.split(";"):
                     if "~" not in ln:
                         continue
@@ -1650,8 +1660,8 @@ def fetch_qq(codes: list[str], max_workers: int = 4) -> dict[str, dict]:
                         }
                 if res:
                     return res
-            except Exception:
-                pass
+            except Exception as exc:
+                sys.stderr.write(f"[WARN fast_shadow_4piece] fetch_qq chunk retry failed: {exc}\n")
         return res
 
     if len(chunks) == 1:
@@ -1762,21 +1772,33 @@ def run_shadow_compare(args) -> dict[str, Any]:
     from fast_20cm_deepopen_today import evaluate_20cm_candidates
     assert "yfinance" not in sys.modules, "D12 violation"
 
-    c1 = json.load(open(f"{DATA_DIR}/1to2_premarket_cache.json", encoding="utf-8"))
-    c3 = json.load(open(f"{DATA_DIR}/3to4_premarket_cache.json", encoding="utf-8"))
-    ch = json.load(open(f"{DATA_DIR}/high_dragon_premarket_cache.json", encoding="utf-8"))
+    with open(f"{DATA_DIR}/1to2_premarket_cache.json", encoding="utf-8") as f:
+        c1 = json.load(f)
+    with open(f"{DATA_DIR}/3to4_premarket_cache.json", encoding="utf-8") as f:
+        c3 = json.load(f)
+    with open(f"{DATA_DIR}/high_dragon_premarket_cache.json", encoding="utf-8") as f:
+        ch = json.load(f)
     cpry = {"candidates": []}  # s_pry retired 2026-12-03
-    c23 = json.load(open(f"{DATA_DIR}/2to3_premarket_cache.json", encoding="utf-8"))
-    c20 = json.load(open(f"{DATA_DIR}/20cm_deepopen_premarket_cache.json", encoding="utf-8"))
+    with open(f"{DATA_DIR}/2to3_premarket_cache.json", encoding="utf-8") as f:
+        c23 = json.load(f)
 
     d1_str = c1.get("d1_date", "")
     d3_str = c3.get("d3_date", "")
     dhd_str = ch.get("as_of_d1", "")
     dpr_str = cpry.get("sig_date", "")
     d23_str = c23.get("data_as_of_date") or c23.get("sig_date", "")
-    d20_str = c20.get("sig_date", "")
-    sig_date = max(d for d in (d20_str, d3_str, d23_str, dhd_str, d1_str, dpr_str) if d)
-    buy_date = c20.get("buy_date") or c3.get("buy_date") or c23.get("buy_date") or datetime.date.today().isoformat()
+    sig_date = max(d for d in (d3_str, d23_str, dhd_str, d1_str, dpr_str) if d)
+    # s_20cm_deepopen 已在 S6.0 退役，仅当日恰好同日才读取，否则置空防旧缓存污染
+    c20_p = f"{DATA_DIR}/20cm_deepopen_premarket_cache.json"
+    c20_raw: dict[str, Any] = {"candidates": []}
+    if os.path.exists(c20_p):
+        with open(c20_p, encoding="utf-8") as f:
+            c20_raw = json.load(f)
+    d20_raw = c20_raw.get("sig_date", "")
+    c20 = c20_raw if (d20_raw and d20_raw == sig_date) else {"candidates": []}
+    d20_str = d20_raw if (d20_raw and d20_raw == sig_date) else ""
+    from cn_trading_calendar import next_cn_trading_day as _next_cn_td
+    buy_date = c3.get("buy_date") or c23.get("buy_date") or _next_cn_td(sig_date)
 
     # Load / refresh causal models + T-1 feature snapshot
     causal = build_or_load_causal_cache(force_refresh=args.refresh_cache)
@@ -1874,7 +1896,11 @@ def run_shadow_compare(args) -> dict[str, Any]:
 
     # Seasonal SR map for rk_prio
     sr_p = f"{DATA_DIR}/seasonal_rolling_sr_state.json"
-    sr_st = json.load(open(sr_p, encoding="utf-8")) if os.path.exists(sr_p) else {"train_stds_2021_2025": {}, "blended_seasonal_sr": {}}
+    if os.path.exists(sr_p):
+        with open(sr_p, encoding="utf-8") as f:
+            sr_st = json.load(f)
+    else:
+        sr_st = {"train_stds_2021_2025": {}, "blended_seasonal_sr": {}}
     stds_m = sr_st.get("train_stds_2021_2025", {})
     bsr_m = sr_st.get("blended_seasonal_sr", {})
     std_34, bsr_34 = float(stds_m.get("三进四_V41", 7.2638)), float(bsr_m.get("三进四_V41", 0.6412))
@@ -2200,10 +2226,12 @@ def write_idempotent_ledger(res: dict[str, Any]) -> None:
                         existing.append(obj)
     existing.append(rec)
     existing.sort(key=lambda x: (str(x.get("date", "")), str(x.get("mode", ""))))
-    tmp = LEDGER_JSONL + ".tmp"
+    tmp = f"{LEDGER_JSONL}.tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}"
     with open(tmp, "w", encoding="utf-8") as f:
         for obj in existing:
             f.write(json.dumps(obj, ensure_ascii=False) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(tmp, LEDGER_JSONL)
 
 

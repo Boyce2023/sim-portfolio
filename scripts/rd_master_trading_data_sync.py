@@ -1,7 +1,7 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
 """rd_master_trading_data_sync.py — V25.0 七大现役策略全套零延迟数据同步、缓存重算与 SLA 硬门禁总控"""
-import os, sys, json, time, fcntl, sqlite3, datetime, subprocess, urllib.request
+import os, sys, json, time, fcntl, sqlite3, datetime, subprocess, urllib.request, argparse, threading, uuid
 from concurrent.futures import ThreadPoolExecutor
 import tempfile
 import pandas as pd
@@ -39,7 +39,8 @@ def _probe_tencent_sh_date() -> str:
     try:
         import urllib.request
         op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        raw = op.open(urllib.request.Request("http://qt.gtimg.cn/q=sh000001", headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"}), timeout=3).read().decode("gbk", "ignore")
+        with op.open(urllib.request.Request("http://qt.gtimg.cn/q=sh000001", headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"}), timeout=3) as resp:
+            raw = resp.read().decode("gbk", "ignore")
         p = raw.split('="', 1)[1].split("~")
         ts = str(p[30])[:8]
         return f"{ts[:4]}-{ts[4:6]}-{ts[6:8]}" if len(ts) == 8 and ts.isdigit() else ""
@@ -58,7 +59,8 @@ def _verify_cross_script_zero_drift() -> list[str]:
         from live_3to4_v40_engine import score_single_3to4_v40_row
         from score_3to4_v31_card import score_single_3to4_row
 
-        c1 = json.load(open(f"{DATA_DIR}/1to2_premarket_cache.json", encoding="utf-8"))
+        with open(f"{DATA_DIR}/1to2_premarket_cache.json", encoding="utf-8") as f:
+            c1 = json.load(f)
         mock_q = {}
         for i, x in enumerate(c1.get("candidates", [])):
             pre = float(x["pre_c"])
@@ -72,7 +74,8 @@ def _verify_cross_script_zero_drift() -> list[str]:
             if m1 != m2:
                 errs.append("drift_1to2_ssot_vs_quiz")
 
-        c3 = json.load(open(f"{DATA_DIR}/3to4_premarket_cache.json", encoding="utf-8"))
+        with open(f"{DATA_DIR}/3to4_premarket_cache.json", encoding="utf-8") as f:
+            c3 = json.load(f)
         for r in c3.get("candidates", []):
             row = dict(r, **c3.get("env", {}), open_pct=0.055, buyable_open=True, is_top1_3b_open=True, plate_fb_ho_cnt=2, plate_fb_yz_cnt=0, plate_peers_open_avg=0.02)
             r_a = score_single_3to4_v40_row(row)
@@ -113,24 +116,35 @@ def _sync_ir_qa_recent():
     mx = c_dst.execute("SELECT max(pub_datetime_cst) FROM ir_qa").fetchone()[0] or ""
     c_dst.close()
     # 原子热备同步到 data/cninfo_ir_qa_5y_pit.db，消灭双库分叉（WAL安全）
+    tmp_ir = f"{data_ir_db}.tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}"
     try:
-        tmp_ir = data_ir_db + ".tmp"
-        if os.path.exists(tmp_ir):
-            os.remove(tmp_ir)
         b_src = sqlite3.connect(f"file:{ir_db}?mode=ro", uri=True)
-        b_dst = sqlite3.connect(tmp_ir)
-        b_src.backup(b_dst)
-        b_dst.close()
-        b_src.close()
+        try:
+            b_dst = sqlite3.connect(tmp_ir)
+            try:
+                b_src.backup(b_dst)
+            finally:
+                b_dst.close()
+        finally:
+            b_src.close()
         os.replace(tmp_ir, data_ir_db)
     except Exception as e:
+        if os.path.exists(tmp_ir):
+            try:
+                os.remove(tmp_ir)
+            except OSError as rm_err:
+                print(f"[WARN] cleanup {tmp_ir} failed: {rm_err}", file=sys.stderr)
         print(f"[WARN] atomic copy ir_qa to data/ failed: {e}", file=sys.stderr)
     return mx[:10]
 
 def _sync_st_universe_union(latest_dt: str) -> dict:
     """拉取腾讯实时00/60活跃股票中名称含ST或退的代码，只增不减并集回写 st_universe.json"""
     st_path = f"{DATA_DIR}/st_universe.json"
-    old_js = json.load(open(st_path, "r", encoding="utf-8")) if os.path.exists(st_path) else {"_meta": {}, "codes": []}
+    if os.path.exists(st_path):
+        with open(st_path, "r", encoding="utf-8") as f:
+            old_js = json.load(f)
+    else:
+        old_js = {"_meta": {}, "codes": []}
     old_codes = {str(x)[:6].zfill(6) for x in old_js.get("codes", [])}
     try:
         tbl = ds.dataset(f"{DATA_DIR}/cn_hk_price_db/a_daily.parquet", format="parquet").scanner(
@@ -197,7 +211,7 @@ def _run_cmd_safe(cmd, timeout=120, cwd=None, quiet=False):
         return -1, str(e)
 
 
-def _run_main_locked():
+def _run_main_locked(force: bool = False):
     t0 = time.time()
     now = datetime.datetime.now()
     today_s = now.strftime("%Y-%m-%d")
@@ -219,6 +233,38 @@ def _run_main_locked():
             t_dates.append(sh_dt)
     latest_dt = t_dates[-1]
     prev_dt = t_dates[-2] if len(t_dates) >= 2 else latest_dt
+
+    f_4to5 = f"{SCRIPTS_DIR}/fast_4to5_today.py" if os.path.exists(f"{SCRIPTS_DIR}/fast_4to5_today.py") else f"{SIM_DIR}/backtests_astock2/fast_4to5_today.py"
+    cache_builders = [
+        ("s5_1to2",        [sys.executable, f"{SCRIPTS_DIR}/fast_1to2_today.py", "--build-cache"],        f"{DATA_DIR}/1to2_premarket_cache.json"),
+        ("s1_high_dragon", [sys.executable, f"{SCRIPTS_DIR}/fast_high_dragon_today.py", "--build-cache"], f"{DATA_DIR}/high_dragon_premarket_cache.json"),
+        ("s2_3to4",        [sys.executable, f"{SCRIPTS_DIR}/fast_3to4_today.py", "--build-cache"],        f"{DATA_DIR}/3to4_premarket_cache.json"),
+        ("s3_4to5",        [sys.executable, f"{f_4to5}", "--build-cache"],                                f"{DATA_DIR}/4to5_premarket_cache.json"),
+        ("s6_2to3",        [sys.executable, f"{SCRIPTS_DIR}/fast_2to3_today.py", "--build-cache"],        f"{DATA_DIR}/2to3_premarket_cache.json"),
+    ]
+
+    if not is_cn_td and not force:
+        all_fresh = bool(latest_dt)
+        stale_items = []
+        for key, _, cpath in cache_builders:
+            if not os.path.exists(cpath):
+                all_fresh = False
+                stale_items.append(f"{key}:missing")
+                continue
+            try:
+                with open(cpath, "r", encoding="utf-8") as cf:
+                    cjs = json.load(cf)
+                c_dt = str(cjs.get("as_of_d1") or cjs.get("sig_date") or cjs.get("d3_date") or cjs.get("d1_date") or "")[:10]
+                if c_dt < latest_dt:
+                    all_fresh = False
+                    stale_items.append(f"{key}:{c_dt}<{latest_dt}")
+            except Exception as ce:
+                all_fresh = False
+                stale_items.append(f"{key}:err({ce})")
+        if all_fresh:
+            print(f"[RD_MASTER_SYNC] HOLIDAY_NOOP_SKIP: today={today_s} is CN non-trading day and all {len(cache_builders)} premarket caches already match latest_dt={latest_dt} (use --force to rebuild)", flush=True)
+            return
+        print(f"[RD_MASTER_SYNC] holiday detected (today={today_s}), rebuilding because caches stale/missing: {stale_items}", flush=True)
 
     # Wave 1 (DAG 并发数据入库): 所有互不冲突的数据源同时并发拉取
     def _w1_kpl_chain():
@@ -286,23 +332,14 @@ def _run_main_locked():
                 if os.path.exists(pq_p):
                     try:
                         lhb_max[sd] = str(pd.read_parquet(pq_p, columns=["TRADE_DATE"])["TRADE_DATE"].max())[:10]
-                    except Exception:
-                        pass
+                    except Exception as le:
+                        print(f"[WARN] fallback read lhb_{sd} max date failed: {le}", file=sys.stderr, flush=True)
         st_sync = fut_st.result()
         fut_comm.result()
         fut_dry.result()
     w1_sec = round(time.time() - t_w1, 2)
 
-    # Wave 2 (DAG 并发策略缓存重算 + 独立监控刷新): 6路策略缓存(s_pry已于2026-12-03退役) + 国队监控 + 晨间新闻并行执行
-    f_4to5 = f"{SCRIPTS_DIR}/fast_4to5_today.py" if os.path.exists(f"{SCRIPTS_DIR}/fast_4to5_today.py") else f"{SIM_DIR}/backtests_astock2/fast_4to5_today.py"
-    cache_builders = [
-        ("s5_1to2",        [sys.executable, f"{SCRIPTS_DIR}/fast_1to2_today.py", "--build-cache"],        f"{DATA_DIR}/1to2_premarket_cache.json"),
-        ("s1_high_dragon", [sys.executable, f"{SCRIPTS_DIR}/fast_high_dragon_today.py", "--build-cache"], f"{DATA_DIR}/high_dragon_premarket_cache.json"),
-        ("s2_3to4",        [sys.executable, f"{SCRIPTS_DIR}/fast_3to4_today.py", "--build-cache"],        f"{DATA_DIR}/3to4_premarket_cache.json"),
-        ("s3_4to5",        [sys.executable, f"{f_4to5}", "--build-cache"],                                f"{DATA_DIR}/4to5_premarket_cache.json"),
-        ("s6_2to3",        [sys.executable, f"{SCRIPTS_DIR}/fast_2to3_today.py", "--build-cache"],        f"{DATA_DIR}/2to3_premarket_cache.json"),
-        ("s7_20cm_deepopen", [sys.executable, f"{SCRIPTS_DIR}/fast_20cm_deepopen_today.py", "--build-cache"], f"{DATA_DIR}/20cm_deepopen_premarket_cache.json"),
-    ]
+    # Wave 2 (DAG 并发策略缓存重算 + 独立监控刷新): 5路策略缓存(s_pry与s_20cm_deepopen已退役) + 国队监控 + 晨间新闻并行执行
 
     def _build_one(item):
         key, cmd, cpath = item
@@ -322,14 +359,11 @@ def _run_main_locked():
             key, cpath, rc, ex = f.result()
             if rc != 0 or not os.path.exists(cpath):
                 err_tag = f"{key}_build_failed(rc={rc}" + (f",{ex}" if ex else "") + ")"
-                if key == "s3_4to5":
-                    print(f"[WARN] optional R&D {err_tag}, non-blocking", flush=True)
-                    cache_status[key] = {"ok": False, "optional_rd": True, "rc": rc, "ex": ex}
-                else:
-                    errors.append(err_tag)
-                    cache_status[key] = {"ok": False, "rc": rc, "ex": ex}
+                errors.append(err_tag)
+                cache_status[key] = {"ok": False, "rc": rc, "ex": ex}
                 continue
-            js = json.load(open(cpath, "r", encoding="utf-8"))
+            with open(cpath, "r", encoding="utf-8") as cf:
+                js = json.load(cf)
             c_dt = js.get("as_of_d1") or js.get("sig_date") or js.get("d3_date") or js.get("d1_date") or ""
             cands_arr = js.get("candidates") or []
             n_cands = len(cands_arr)
@@ -342,10 +376,7 @@ def _run_main_locked():
                     ok = False
                     errors.append("s2_3to4_missing_v40_fields")
             if not ok:
-                if key == "s3_4to5":
-                    print(f"[WARN] optional R&D {key}_stale({c_dt}<{latest_dt}), non-blocking", flush=True)
-                else:
-                    errors.append(f"{key}_stale({c_dt}<{latest_dt})")
+                errors.append(f"{key}_stale({c_dt}<{latest_dt})")
             cache_status[key] = {"ok": ok, "signal_date": c_dt, "candidates": n_cands, "mtime": datetime.datetime.fromtimestamp(os.path.getmtime(cpath)).strftime("%Y-%m-%d %H:%M:%S")}
 
         # Wave 2b: 轻探针 + 每日考题(non-blocking) + 反攻探针 + 零漂移校验（限流 max_workers=2）
@@ -456,12 +487,15 @@ def _run_main_locked():
         os.remove(urgent_p)
 
 def main():
+    ap = argparse.ArgumentParser(description="V25.1 / S6.0 master trading data sync & premarket cache builder")
+    ap.add_argument("--force", action="store_true", help="Force full sync and cache rebuild even on CN non-trading days")
+    args = ap.parse_args()
     lock_p = f"{DATA_DIR}/.locks/rd_master_trading_data_sync.lock"
     os.makedirs(os.path.dirname(lock_p), exist_ok=True)
     with open(lock_p, "a+", encoding="utf-8") as lfh:
         fcntl.flock(lfh.fileno(), fcntl.LOCK_EX)
         try:
-            _run_main_locked()
+            _run_main_locked(force=args.force)
         finally:
             fcntl.flock(lfh.fileno(), fcntl.LOCK_UN)
 

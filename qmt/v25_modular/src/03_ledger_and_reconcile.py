@@ -671,6 +671,7 @@ def _is_slot_rolling_eligible(stock_code, slot=None):
         has_saw = True
     return (
         BUY_SWAP_INCREMENTAL
+        and (BUY_MODE != "TAIL_DIRECT")
         and bool(_get_all_sell_codes())
         and has_saw
         and (_code6(stock_code) not in _get_sell_c6_set())

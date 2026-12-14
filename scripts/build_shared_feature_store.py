@@ -32,7 +32,9 @@ import json
 import re
 import sqlite3
 import sys
+import threading
 import time
+import uuid
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -215,7 +217,7 @@ def _classify_mkt(ticker_series: pd.Series) -> pd.Series:
 
 def _atomic_write_parquet(table: pa.Table, out_path: Path) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out_path.with_name(f".{out_path.name}.tmp.{os.getpid()}")
+    tmp = out_path.with_name(f".{out_path.name}.tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}")
     try:
         pq.write_table(table, tmp, compression="zstd", compression_level=1, row_group_size=500_000, use_dictionary=True)
         os.replace(tmp, out_path)
@@ -223,23 +225,25 @@ def _atomic_write_parquet(table: pa.Table, out_path: Path) -> None:
         if tmp.exists():
             try:
                 tmp.unlink()
-            except Exception:
-                pass
+            except Exception as exc:
+                sys.stderr.write(f"[WARN] build_shared_feature_store parquet tmp cleanup failed ({tmp}): {exc}\n")
 
 
 def _atomic_write_json(obj: dict[str, Any], out_path: Path) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out_path.with_name(f".{out_path.name}.tmp.{os.getpid()}")
+    tmp = out_path.with_name(f".{out_path.name}.tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}")
     try:
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(obj, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
         os.replace(tmp, out_path)
     finally:
         if tmp.exists():
             try:
                 tmp.unlink()
-            except Exception:
-                pass
+            except Exception as exc:
+                sys.stderr.write(f"[WARN] build_shared_feature_store json tmp cleanup failed ({tmp}): {exc}\n")
 
 
 def _load_recent_trade_dates(n_days: int = 10) -> list[str]:
@@ -328,7 +332,8 @@ def _load_pit_lockup_map() -> dict[str, tuple[np.ndarray, np.ndarray]]:
     for p in (HOLDERS_ALL_JSON, HOLDERS_20CM_JSON):
         if not p.exists():
             continue
-        raw = json.load(open(p, "r", encoding="utf-8"))
+        with open(p, "r", encoding="utf-8") as f:
+            raw = json.load(f)
         for c6, lst in raw.items():
             if not lst:
                 continue
@@ -342,7 +347,8 @@ def _load_pit_lockup_map() -> dict[str, tuple[np.ndarray, np.ndarray]]:
                         recs.append((nd, ed, float(np.clip(float(x[2]), 0.0, 95.0))))
 
     if HOLDERS_FREE_JSON.exists():
-        raw_f = json.load(open(HOLDERS_FREE_JSON, "r", encoding="utf-8"))
+        with open(HOLDERS_FREE_JSON, "r", encoding="utf-8") as f:
+            raw_f = json.load(f)
         for c6, lst in raw_f.items():
             c6_s = str(c6).zfill(6)
             if c6_s in merged or not lst:
@@ -410,8 +416,8 @@ def _attach_pit_st_and_names(df: pd.DataFrame, warmup_start: str) -> pd.DataFram
             for c, nm in zip(cdf["code"], cdf["code_name"]):
                 if c and nm:
                     base_name[str(c)[-6:].zfill(6)] = str(nm).strip()
-        except Exception:
-            pass
+        except Exception as exc:
+            sys.stderr.write(f"[WARN] build_shared_feature_store CSRC_L2_CSV read failed ({CSRC_L2_CSV}): {exc}\n")
 
     # Gather PIT (code6, dt_str, name) from cninfo and zt_micro_tape (fast baseline + window split in incremental mode)
     name_events: dict[str, list[tuple[str, str]]] = defaultdict(list)
@@ -512,7 +518,8 @@ def _attach_pit_st_and_names(df: pd.DataFrame, warmup_start: str) -> pd.DataFram
     post_val = (df["date_str"] > val_max_dt).to_numpy()
     is_st = np.where(has_isst & (~post_val), val_st, val_st | name_st)
     if ST_UNIV_JSON.exists() and post_val.any():
-        st_u = {str(x)[-6:].zfill(6) for x in json.load(open(ST_UNIV_JSON, "r", encoding="utf-8")).get("codes", [])}
+        with open(ST_UNIV_JSON, "r", encoding="utf-8") as f:
+            st_u = {str(x)[-6:].zfill(6) for x in json.load(f).get("codes", [])}
         is_st = is_st | (post_val & df["code6"].isin(st_u).to_numpy())
     df["is_st"] = is_st.astype(bool)
     df.drop(columns=["isST"], inplace=True)
@@ -1277,8 +1284,8 @@ def _merge_and_write_meta(meta: dict[str, Any], meta_path: Path = META_JSON) -> 
                 prev_meta, _ = json.JSONDecoder().raw_decode(raw)
                 if isinstance(prev_meta, dict) and "table2" in prev_meta:
                     meta["table2"] = prev_meta["table2"]
-        except Exception:
-            pass
+        except Exception as exc:
+            sys.stderr.write(f"[WARN] build_shared_feature_store meta read failed ({meta_path}): {exc}\n")
     _atomic_write_json(meta, meta_path)
     return meta
 

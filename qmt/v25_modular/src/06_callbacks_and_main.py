@@ -155,10 +155,6 @@ def _dispatch_tick_safe(ContextInfo, trigger_source="on_timer"):
 
     if not st.get("initialized"):
         return False
-    if AUTO_JSON_ENABLED and (not st.get("auto_json_resolved")):
-        _try_load_auto_json(ContextInfo, st, from_init=False)
-    if st.get("config_blocked"):
-        return False
     if st.get("in_dispatch"):
         if trigger_source != "on_timer":
             st["pending_fast_dispatch"] = trigger_source
@@ -168,6 +164,16 @@ def _dispatch_tick_safe(ContextInfo, trigger_source="on_timer"):
     cur_src = trigger_source
     last_ret = False
     try:
+        if AUTO_JSON_ENABLED and (not st.get("auto_json_resolved")):
+            _try_load_auto_json(ContextInfo, st, from_init=False)
+        if st.get("config_blocked"):
+            return False
+        if (AUTO_JSON_ENABLED and st.get("auto_json_resolved")
+                and (not AUTO_JSON_MANUAL_OVERRIDE) and (not st.get("auto_json_manual_buy"))
+                and (not st.get("auto_json_tail_loaded"))):
+            _try_load_auto_json_tail(ContextInfo, st)
+        if st.get("config_blocked"):
+            return False
         for _pass in range(3):
             st["pending_fast_dispatch"] = ""
             if (AUTO_JSON_ENABLED and (not st.get("auto_json_resolved"))
@@ -197,7 +203,7 @@ def _dispatch_tick_safe(ContextInfo, trigger_source="on_timer"):
                     break
 
             cancel_hhmm = _resolve_buy_cancel_hhmm()
-            if BUY_MODE in ("OPEN_DIRECT", "BREAKOUT") and BUY_CODE:
+            if BUY_MODE in ("OPEN_DIRECT", "BREAKOUT", "TAIL_DIRECT") and BUY_CODE:
                 bslot = _get_buy_slot(BUY_CODE, is_basket=False)
                 if (bslot["sent"] or bslot["chase_pending"]) and (not bslot["canceled"]) and (not bslot["done"]) and hhmmss >= cancel_hhmm * 100:
                     _try_cancel_timeout_buy(ContextInfo, bslot, BUY_CODE, cancel_hhmm, hhmmss, "买入")
@@ -322,13 +328,14 @@ def account_callback(ContextInfo, accountInfo):
 
 
 
-def _apply_config_and_runtime_setup(ContextInfo, st, from_init=True):
+def _apply_config_and_runtime_setup(ContextInfo, st, from_init=True, preserve_session=False):
     st["date"] = TRADE_DATE
     st["date_warned"] = False
     st["idle_window_logged"] = False
-    st["start_hhmmss"] = _hhmmss_int()
-    st["init_avail_cash"] = _get_avail_cash()
-    st["last_avail_cash"] = st["init_avail_cash"]
+    if not preserve_session:
+        st["start_hhmmss"] = _hhmmss_int()
+        st["init_avail_cash"] = _get_avail_cash()
+        st["last_avail_cash"] = st["init_avail_cash"]
 
     cfg_errs, cfg_warns = _validate_config()
     for w in cfg_warns:
@@ -375,7 +382,7 @@ def _apply_config_and_runtime_setup(ContextInfo, st, from_init=True):
             st["swap_saw_old_pos"] = True
             st["swap_peak_pos"][c] = max(int(st["swap_peak_pos"].get(c, 0)), tot)
 
-    if (not DRY_RUN) and BUY_SWAP_INCREMENTAL and _has_swap_config():
+    if (not DRY_RUN) and BUY_MODE != "TAIL_DIRECT" and BUY_SWAP_INCREMENTAL and _has_swap_config():
         buy_chk = [c for c in (BUY_BASKET or []) if c] if BUY_MODE == "BASKET" else ([BUY_CODE] if BUY_CODE else [])
         seen_ib = {}
         prior_bought_tot = 0.0
@@ -504,6 +511,35 @@ def _try_load_auto_json_inner(ContextInfo, st, from_init=False):
             _log("[AUTO_JSON] 铁锁4时窗拦截: 当前时间 {0:06d} 已超过 09:30:30, 拒绝对 {1} 补发过时开盘直买!".format(
                 hhmmss, eff_buy_mode))
             eff_buy_mode = "NONE"
+    elif (not m_buy) and eff_buy_mode == "TAIL_DIRECT":
+        _ok_gt, _gen_hms = _v25_parse_gen_cst(payload.get("generated_at_cst"), today_str)
+        if (not _ok_gt) or _gen_hms < 145400 or hhmmss > 145940:
+            buy_blocked_win = True
+            _log("[AUTO_JSON] 铁锁4时窗拦截: TAIL_DIRECT 仅限 14:54:00至14:59:40 且信号时间>=14:54:00 (当前={0:06d}, 信号={1})!".format(
+                hhmmss, _gen_hms))
+            eff_buy_mode = "NONE"
+        elif hhmmss < 145400:
+            return False
+        else:
+            if _has_morning_buy_activity(st):
+                buy_blocked_win = True
+                _log("[AUTO_JSON] TAIL_DIRECT 拦截: 当日早盘已有买入记录, 严禁双仓!")
+                eff_buy_mode = "NONE"
+            else:
+                _emp_ok_i, _emp_rsn_i = _is_broker_account_empty_safe()
+                if not _emp_ok_i:
+                    _is_tr_i = (
+                        _emp_rsn_i in ("ACCOUNT_OFFLINE", "POS_QUERY_FAIL", "ORD_QUERY_FAIL", "POS_DIRTY_VOL")
+                        or _emp_rsn_i.startswith("EXC:")
+                        or _emp_rsn_i.startswith("HAS_ACTIVE_ORD:")
+                    )
+                    if _is_tr_i:
+                        _v25_log_reject_once(st, "TAIL_COLD_WAIT:" + _emp_rsn_i,
+                                             "[AUTO_JSON] TAIL_DIRECT 等待柜台就绪({0}), 下秒重试".format(_emp_rsn_i))
+                        return False
+                    buy_blocked_win = True
+                    _log("[AUTO_JSON] TAIL_DIRECT 拦截: 账户非空({0}), 严禁双仓!".format(_emp_rsn_i))
+                    eff_buy_mode = "NONE"
     elif (not m_buy) and eff_buy_mode == "BREAKOUT":
         b_cancel = _safe_int(buy_cfg.get("BUY_CANCEL_HHMM"), 0)
         b_strat = str(buy_cfg.get("BUY_STRATEGY") or "s_2to3")
@@ -554,6 +590,8 @@ def _try_load_auto_json_inner(ContextInfo, st, from_init=False):
     st["auto_json_loaded"] = True
     st["auto_json_resolved"] = True
     st["auto_json_signal_id"] = sig_id
+    if BUY_MODE == "TAIL_DIRECT":
+        st["auto_json_tail_loaded"] = True
 
     buy_desc = "{0}:{1}".format(
         BUY_MODE,
@@ -569,6 +607,116 @@ def _try_load_auto_json_inner(ContextInfo, st, from_init=False):
     _log("[AUTO_JSON] 已于 {0} 加载今日信号 id={1} | BUY={2} | SELL={3} (DRY_RUN={4}) [{5}]".format(
         datetime.now().strftime("%H:%M:%S"), sig_id, buy_desc, sell_desc, DRY_RUN, SYSTEM_VERSION))
     return True
+
+
+def _has_morning_buy_activity(st):
+    """Return True if any morning single/basket buy slot already sent, filled, or completed."""
+    bs = st.get("buy_single") or {}
+    if bs.get("sent") or bs.get("done") or _safe_nonneg_float(bs.get("filled_amt_acc"), 0.0) > 0.0 or int(bs.get("swap_filled_shares", 0)) > 0:
+        return True
+    for sl in (st.get("buy_basket") or {}).values():
+        if isinstance(sl, dict) and (sl.get("sent") or sl.get("done") or _safe_nonneg_float(sl.get("filled_amt_acc"), 0.0) > 0.0 or int(sl.get("swap_filled_shares", 0)) > 0):
+            return True
+    return False
+
+
+def _try_load_auto_json_tail(ContextInfo, st):
+    """14:54:00-14:59:40 safe hot-reload strictly for empty-account TAIL_DIRECT (s_duli_4b) signals."""
+    try:
+        hhmmss = _hhmmss_int()
+        if hhmmss < 145400 or hhmmss > 145940:
+            return False
+        if (not AUTO_JSON_PATH) or (not os.path.exists(AUTO_JSON_PATH)):
+            return False
+        try:
+            cur_mt = float(os.path.getmtime(AUTO_JSON_PATH))
+        except Exception:
+            return False
+        if cur_mt > 0.0 and cur_mt == float(st.get("auto_json_tail_mtime") or 0.0):
+            return False
+        payload, read_err = _v25_read_json_tolerant(AUTO_JSON_PATH)
+        if payload is None:
+            return False
+        today_str = _today_str()
+        if str(payload.get("trade_date") or "").strip() != today_str:
+            st["auto_json_tail_mtime"] = cur_mt
+            return False
+        sig_id = str(payload.get("signal_id") or "").strip()
+        if (not sig_id) or sig_id == st.get("auto_json_signal_id") or sig_id == st.get("auto_json_tail_skip_sig"):
+            st["auto_json_tail_mtime"] = cur_mt
+            return False
+        buy_cfg = payload.get("buy") if isinstance(payload.get("buy"), dict) else {}
+        if str(buy_cfg.get("BUY_MODE") or "") != "TAIL_DIRECT" or str(buy_cfg.get("BUY_STRATEGY") or "") != "s_duli_4b":
+            st["auto_json_tail_mtime"] = cur_mt
+            return False
+        ok_gt, gen_hms = _v25_parse_gen_cst(payload.get("generated_at_cst"), today_str)
+        if (not ok_gt) or gen_hms < 145400:
+            st["auto_json_tail_skip_sig"] = sig_id
+            st["auto_json_tail_mtime"] = cur_mt
+            _log("[AUTO_JSON][TAIL] 拒绝过早尾盘信号 id={0} (generated_at_cst须>=14:54:00)".format(sig_id))
+            return False
+        if _v25_is_signal_consumed(sig_id, DRY_RUN):
+            st["auto_json_tail_skip_sig"] = sig_id
+            st["auto_json_tail_mtime"] = cur_mt
+            _log("[AUTO_JSON][TAIL] 铁锁3幂等拦截: signal_id={0} 已消费, 拒绝重复尾盘买入!".format(sig_id))
+            return False
+        if _has_morning_buy_activity(st):
+            st["auto_json_tail_skip_sig"] = sig_id
+            st["auto_json_tail_mtime"] = cur_mt
+            _log("[AUTO_JSON][TAIL] 早盘已有买入记录, 严禁尾盘独立四板双仓! id={0}".format(sig_id))
+            return False
+        empty_ok, empty_reason = _is_broker_account_empty_safe()
+        if not empty_ok:
+            is_transient = (
+                empty_reason in ("ACCOUNT_OFFLINE", "POS_QUERY_FAIL", "ORD_QUERY_FAIL", "POS_DIRTY_VOL")
+                or empty_reason.startswith("EXC:")
+                or empty_reason.startswith("HAS_ACTIVE_ORD:")
+            )
+            if is_transient:
+                _v25_log_reject_once(st, "TAIL_WAIT:{0}|{1}".format(empty_reason, sig_id),
+                                     "[AUTO_JSON][TAIL] 等待柜台空仓就绪({0}), 下秒重试 id={1}".format(empty_reason, sig_id))
+            else:
+                st["auto_json_tail_skip_sig"] = sig_id
+                st["auto_json_tail_mtime"] = cur_mt
+                _log("[AUTO_JSON][TAIL] 账户非空({0}), 拒绝加载尾盘独立四板! id={1}".format(empty_reason, sig_id))
+            return False
+        ok_vb, err_cb, err_mb = _v25_validate_json_payload(payload, today_str, check_buy=True, check_sell=False)
+        if not ok_vb:
+            st["auto_json_tail_mtime"] = cur_mt
+            _v25_log_reject_once(st, "TAIL:{0}|{1}".format(err_cb, sig_id), err_mb)
+            return False
+        g = globals()
+        snap_keys = list(_V25_BUY_STR_KEYS) + list(_V25_BUY_FLOAT_KEYS) + list(_V25_BUY_INT_KEYS) + list(_V25_BUY_BOOL_KEYS) + ["BUY_BASKET", "BUY_BASKET_REF"]
+        snap_bak = dict((k, list(g[k]) if isinstance(g.get(k), list) else (dict(g[k]) if isinstance(g.get(k), dict) else g.get(k))) for k in snap_keys)
+        old_bs = st.get("buy_single")
+        old_bb = st.get("buy_basket")
+        old_blk = bool(st.get("config_blocked"))
+        old_errs = list(st.get("config_errors") or [])
+        _v25_apply_payload_to_globals(today_str=today_str, buy_cfg=buy_cfg, sell_cfg={}, inject_buy=True, inject_sell=False, force_buy_none=False, reset_buy_defaults=True)
+        st["buy_single"] = _new_buy_slot()
+        st["buy_basket"] = {}
+        st["wait_cash_logged"] = False
+        if not _apply_config_and_runtime_setup(ContextInfo, st, from_init=False, preserve_session=True):
+            for k, v in snap_bak.items():
+                g[k] = v
+            st["buy_single"] = old_bs if isinstance(old_bs, dict) else _new_buy_slot()
+            st["buy_basket"] = old_bb if isinstance(old_bb, dict) else {}
+            st["config_blocked"] = old_blk
+            st["config_errors"] = old_errs
+            st["auto_json_tail_skip_sig"] = sig_id
+            st["auto_json_tail_mtime"] = cur_mt
+            return False
+        _v25_mark_signal_consumed(sig_id, today_str, DRY_RUN, "TAIL_DIRECT:{0}".format(BUY_CODE))
+        st["auto_json_buy_loaded"] = True
+        st["auto_json_tail_loaded"] = True
+        st["auto_json_tail_mtime"] = cur_mt
+        st["auto_json_signal_id"] = sig_id
+        _log("[AUTO_JSON][TAIL] 已于 {0} 热加载独立四板尾盘信号 id={1} | BUY=TAIL_DIRECT:{2} (DRY_RUN={3}) [{4}]".format(
+            datetime.now().strftime("%H:%M:%S"), sig_id, BUY_CODE, DRY_RUN, SYSTEM_VERSION))
+        return True
+    except Exception as _et:
+        _v25_log_reject_once(st, "TAIL_EXC:" + type(_et).__name__, "[AUTO_JSON][TAIL] 热加载异常(已拦截): {0}".format(_et))
+        return False
 
 
 def init(ContextInfo):

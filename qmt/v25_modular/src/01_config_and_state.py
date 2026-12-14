@@ -109,14 +109,14 @@ _CLOSING_HOLD_STATUSES = (50, 55)
 _CLOSING_TRANSIT_STATUSES = (48, 49, 51, 52, 255)
 _ACTIVE_OR_FILLED_STATUSES = (48, 49, 50, 51, 52, 53, 55, 56, 255)
 
-_VALID_BUY_MODES = ("NONE", "OPEN_DIRECT", "BREAKOUT", "BASKET")
+_VALID_BUY_MODES = ("NONE", "OPEN_DIRECT", "BREAKOUT", "BASKET", "TAIL_DIRECT")
 _VALID_BUY_STRATEGIES = (
     "s_1to2", "s_2to3", "s_3to4", "s_4to5",
-    "s_high", "s_20cm", "s_20cm_deepopen", "s_5ban", "s_duli_20cm", "s_fangong",
+    "s_high", "s_20cm", "s_20cm_deepopen", "s_5ban", "s_duli_20cm", "s_fangong", "s_duli_4b",
 )
 _VALID_SELL_STRATEGIES = _VALID_BUY_STRATEGIES + ("s_pry",)
 _VALID_STRATEGIES = _VALID_SELL_STRATEGIES
-_VALID_1455_MODES = ("NONE", "CLOSE_NOT_ZT", "KEEP_TRUE_YANG", "DROP_1_5")
+_VALID_1455_MODES = ("NONE", "CLOSE_NOT_ZT", "KEEP_TRUE_YANG", "DROP_1_5", "CLOSE_1345_NOT_ZT")
 _VALID_YANG_SUBMODES = ("AUTO", "PURE_YANG", "BOARD_YANG", "PCT_ONLY")
 _VALID_SELL_BASKET_MODES = ("OPEN_CLEAR", "CLOSE_CLEAR")
 
@@ -133,6 +133,7 @@ def _new_buy_slot():
         "handled_oids": {},
         "ref_warned": False,
         "skip_warned": False,
+        "skip_warned_key": "",
         "pre_bury_logged": False,
         "retry_exhausted": False,
         "committed_cash": 0.0,
@@ -283,6 +284,9 @@ def _new_global_state():
         "buy_single": _new_buy_slot(),
         "buy_basket": {},
         "sell_single": _new_sell_slot(),
+        "auto_json_tail_loaded": False,
+        "auto_json_tail_mtime": 0.0,
+        "auto_json_tail_skip_sig": "",
         "sell_basket": {},
         "auto_json_resolved": False,
         "auto_json_loaded": False,
@@ -421,6 +425,8 @@ def _resolve_buy_cancel_hhmm():
         return 1030
     if BUY_MODE == "BASKET" or BUY_STRATEGY == "s_fangong":
         return 1455
+    if BUY_MODE == "TAIL_DIRECT" or BUY_STRATEGY == "s_duli_4b":
+        return 1500
     return 1030
 
 
@@ -554,8 +560,10 @@ def _validate_config():
         errs.append("参数互斥拦截: 不能同时填写 SELL_CODE({0}) 与 SELL_BASKET({1}), 请清空其一!".format(
             SELL_CODE, sell_basket_list))
 
-    if BUY_MODE in ("OPEN_DIRECT", "BREAKOUT") and (not has_buy_code):
+    if BUY_MODE in ("OPEN_DIRECT", "BREAKOUT", "TAIL_DIRECT") and (not has_buy_code):
         errs.append("BUY_MODE={0} 但 BUY_CODE 为空, 请填买入代码或改 BUY_MODE='NONE'".format(BUY_MODE))
+    if BUY_MODE == "TAIL_DIRECT" and BUY_STRATEGY != "s_duli_4b":
+        errs.append("BUY_MODE='TAIL_DIRECT' 仅允许 BUY_STRATEGY='s_duli_4b', 当前={0}".format(repr(BUY_STRATEGY)))
     if BUY_MODE == "BASKET" and (not has_buy_basket):
         errs.append("BUY_MODE='BASKET' 但 BUY_BASKET 为空, 请填篮子代码列表")
     if BUY_MODE == "NONE" and (has_buy_code or has_buy_basket):

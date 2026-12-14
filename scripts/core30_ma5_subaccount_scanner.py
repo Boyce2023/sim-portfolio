@@ -9,7 +9,10 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
 import sys
+import threading
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -212,7 +215,7 @@ def scan_core30_ma5(
         "kill_switch": "连亏3笔 / 单月回撤超-12% / 近5笔均益<-1.5% / 月胜率<35% 立即停用(观察满2027-01-10)",
     }
     if write_latest:
-        tmp = OUT_LATEST.with_suffix(".tmp")
+        tmp = OUT_LATEST.with_suffix(f".tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}")
         tmp.write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
         tmp.replace(OUT_LATEST)
     return res
