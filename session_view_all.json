@@ -4,11 +4,11 @@
     "purpose": "Claude模拟盘唯一真相源。所有交易计算基于此文件。",
     "start_date": "2026-05-18",
     "end_date": "2026-06-18",
-    "last_updated": "2026-12-14T15:53:23+08:00",
+    "last_updated": "2026-12-14T15:54:29+08:00",
     "update_trigger": "execute_trade",
     "note": "v7.0: 三层ATR止损+S级恢复+10x全面修复+发现系统+研究底稿数据库",
     "last_engine_run": "2026-05-28",
-    "_view_generated": "2026-12-14T15:53:23.753025+08:00",
+    "_view_generated": "2026-12-14T15:54:29.926956+08:00",
     "_view_market": "all",
     "_view_trade_log_cutoff": "2026-12-07",
     "_source": "portfolio_state.json (slim view — verbose fields stripped)"
@@ -21,12 +21,12 @@
       "max_gross_exposure": 20000000,
       "shorting_allowed": true,
       "t_plus_0": true,
-      "cash": -5905930.22,
-      "total_invested": 14933126.14,
-      "total_assets": 9027195.92,
-      "realized_pnl": 115724.4915,
-      "unrealized_pnl": -849965.16,
-      "trade_count": 329,
+      "cash": -4996997.0,
+      "total_invested": 14038873.12,
+      "total_assets": 9041876.12,
+      "realized_pnl": 185141.6661,
+      "unrealized_pnl": -904702.14,
+      "trade_count": 330,
       "positions": [
         {
           "ticker": "NTRA",
@@ -80,19 +80,19 @@
         },
         {
           "ticker": "LLY",
-          "shares": 1707,
+          "shares": 1050,
           "avg_cost": 1277.8022,
           "instrument_type": "stock",
           "entry_date": "2026-07-29T16:05:10+08:00",
-          "last_updated": "2026-12-14T08:00:19.857284+08:00",
+          "last_updated": "2026-12-14T15:54:29+08:00",
           "name": "Eli Lilly and Company",
           "track_b_entry": null,
-          "current_price": 1374.86,
-          "unrealized_pnl": 165677.66,
-          "market_value": 2346886.02,
-          "cost_basis": 2181208.36,
-          "unrealized_pnl_pct": 7.6,
-          "portfolio_pct": 0.26,
+          "current_price": 1383.46,
+          "unrealized_pnl": 110940.69,
+          "market_value": 1452633.0,
+          "cost_basis": 1341692.31,
+          "unrealized_pnl_pct": 8.27,
+          "portfolio_pct": 0.161,
           "prev_close": 1369.5308,
           "change_pct": 0.39,
           "peak_price": 1443.5,
@@ -197,7 +197,7 @@
           "market_value": 3339901.04,
           "cost_basis": 3287330.77,
           "unrealized_pnl_pct": 1.6,
-          "portfolio_pct": 0.37,
+          "portfolio_pct": 0.369,
           "prev_close": 17.5054,
           "change_pct": 1.23,
           "peak_price": 18.73,
@@ -205,7 +205,7 @@
         }
       ],
       "short_positions": [],
-      "cash_pct": -0.654,
+      "cash_pct": -0.553,
       "last_updated": "2026-11-09T13:13:00+08:00",
       "return_pct": 0.0
     },
@@ -530,17 +530,35 @@
       "fee": 0.0,
       "fee_detail": null,
       "reason": "Buwen本轮明示执行：换仓与集中度调整，清仓RGLD（2008股），保留IAG黄金主仓并腾出资金换入GH与U"
+    },
+    {
+      "id": "TRD-0612",
+      "timestamp": "2026-12-14T15:54:29+08:00",
+      "date": "2026-12-14",
+      "action": "sell",
+      "account": "us",
+      "ticker": "LLY",
+      "name": "Eli Lilly and Company",
+      "shares": 657,
+      "price": 1383.46,
+      "value": 908933.22,
+      "currency": "USD",
+      "realized_pnl": 69417.1746,
+      "gross_pnl": 69417.1746,
+      "fee": 0.0,
+      "fee_detail": null,
+      "reason": "Buwen本轮明示执行：换仓与风控降杠杆，减仓10%净值规模LLY（657股，从26.0%降至16.0%），配合T4降级…"
     }
   ],
   "unified_risk_panel": {
     "fx_usdcny": 7.25,
     "fx_source": "fallback:performance.CNY_USD_FALLBACK",
-    "total_nav_rmb": 65663871.49,
-    "total_net_exposure_rmb": 108265164.52,
-    "total_net_leverage": 1.6488,
+    "total_nav_rmb": 65770302.94,
+    "total_net_exposure_rmb": 101781830.12,
+    "total_net_leverage": 1.5475,
     "accounts_breakdown": {
-      "us_nav_usd": 9027195.92,
-      "us_nav_rmb": 65447170.42,
+      "us_nav_usd": 9041876.12,
+      "us_nav_rmb": 65553601.87,
       "qmt_18890995_nav_rmb": 216701.07,
       "qmt_snapshot_date": "2026-12-14",
       "v3_long_term_version": "L5.2",
@@ -551,14 +569,14 @@
     "theme_exposure_merged": [
       {
         "theme": "创新药与生命科学",
-        "value_rmb": 47866794.05,
-        "us_rmb": 47866794.05,
+        "value_rmb": 41383459.65,
+        "us_rmb": 41383459.65,
         "cn_rmb": 0.0,
         "tickers": [
           "NTRA",
           "LLY"
         ],
-        "pct_of_total_nav": 72.9
+        "pct_of_total_nav": 62.92
       },
       {
         "theme": "中美AI算力与芯片",
@@ -571,7 +589,7 @@
           "MSFT",
           "LRCX"
         ],
-        "pct_of_total_nav": 51.45
+        "pct_of_total_nav": 51.37
       },
       {
         "theme": "贵金属与资源",
@@ -581,7 +599,7 @@
         "tickers": [
           "IAG"
         ],
-        "pct_of_total_nav": 36.88
+        "pct_of_total_nav": 36.82
       },
       {
         "theme": "商业航天与高端制造",
@@ -591,7 +609,7 @@
         "tickers": [
           "SPCX"
         ],
-        "pct_of_total_nav": 3.66
+        "pct_of_total_nav": 3.65
       }
     ],
     "unclassified_tickers": [],
@@ -601,35 +619,35 @@
         "ticker": "NTRA",
         "name": "Natera, Inc.",
         "value_rmb": 30851870.4,
-        "pct_of_total_nav": 46.98
+        "pct_of_total_nav": 46.91
       },
       {
         "market": "us",
         "ticker": "IAG",
         "name": "Iamgold Corporation",
         "value_rmb": 24214282.54,
-        "pct_of_total_nav": 36.88
-      },
-      {
-        "market": "us",
-        "ticker": "LLY",
-        "name": "Eli Lilly and Company",
-        "value_rmb": 17014923.64,
-        "pct_of_total_nav": 25.91
+        "pct_of_total_nav": 36.82
       },
       {
         "market": "us",
         "ticker": "NVDA",
         "name": "NVIDIA Corporation",
         "value_rmb": 15600649.25,
-        "pct_of_total_nav": 23.76
+        "pct_of_total_nav": 23.72
       },
       {
         "market": "us",
         "ticker": "LRCX",
         "name": "Lam Research Corporation",
         "value_rmb": 12317119.61,
-        "pct_of_total_nav": 18.76
+        "pct_of_total_nav": 18.73
+      },
+      {
+        "market": "us",
+        "ticker": "LLY",
+        "name": "Eli Lilly and Company",
+        "value_rmb": 10531589.25,
+        "pct_of_total_nav": 16.01
       }
     ]
   }
