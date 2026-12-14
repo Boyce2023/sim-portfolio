@@ -26,10 +26,12 @@ def _fetch_page(params: dict, retries: int = 2) -> tuple[int, list[dict]]:
         resp = sess.get(EM_URL, params=params, expect_json=True)
         resp.raise_for_status()
         d = resp.json()
-    if not d.get("success"):
-        raise RuntimeError(f"success=False msg={d.get('message')}")
-    res = d.get("result") or {}
-    return int(res.get("pages") or 0), list(res.get("data") or [])
+    if d.get("success") is True:
+        res = d.get("result") or {}
+        return int(res.get("pages") or 0), list(res.get("data") or [])
+    if int(d.get("code") or 0) == 9201 or "数据为空" in str(d.get("message") or ""):
+        return 0, []
+    raise RuntimeError(f"success=False code={d.get('code')} msg={d.get('message')}")
 
 
 def _fetch_all(report: str, columns: str, flt: str, sort_col: str, page_size: int = 500, workers: int = 2) -> list[dict]:
@@ -172,8 +174,10 @@ def sync_hot_rank() -> dict:
             for it in (d.get("data") or []):
                 sc = str(it.get("sc", ""))
                 rows.append({"date": today, "pit_avail_date": today, "captured_at": ts, "code6": sc[-6:].zfill(6), "secucode": sc, "hot_rank": int(it.get("rk", 0)), "rank_chg": int(it.get("rc", 0)), "his_rank_chg": int(it.get("hisRc", 0))})
-    df = pd.DataFrame(rows)
     out = DATA_DIR / "retail_hot_rank_daily.parquet"
+    if not rows:
+        return {"path": str(out), "rows": 0, "empty": True}
+    df = pd.DataFrame(rows)
     df = _merge_save(df, out, ["date", "code6"], ["date", "hot_rank"])
     return {"path": str(out), "rows": len(df), "dates": int(df["date"].nunique()), "latest": today}
 
@@ -307,20 +311,32 @@ def main() -> int:
     args = ap.parse_args()
     start_dt = (pd.Timestamp.now() - pd.Timedelta(days=args.inc_days)).strftime("%Y-%m-%d") if args.incremental else args.start
     res = {"mode": "incremental" if args.incremental else "full", "start": start_dt}
+    tasks: list[tuple[str, object]] = []
     if args.only in ("all", "survey"):
-        res["inst_survey"] = sync_inst_survey(start_dt)
+        tasks.append(("inst_survey", lambda: sync_inst_survey(start_dt)))
     if args.only == "survey_hist":
-        res["inst_survey_hist"] = sync_inst_survey_hist(start_dt, "2025-12-10")
+        tasks.append(("inst_survey_hist", lambda: sync_inst_survey_hist(start_dt, "2025-12-10")))
     if args.only in ("all", "holder"):
-        res["holder_num"] = sync_holder_num(start_dt)
+        tasks.append(("holder_num", lambda: sync_holder_num(start_dt)))
     if args.only in ("all", "block"):
-        res["block_trade"] = sync_block_trade(start_dt)
+        tasks.append(("block_trade", lambda: sync_block_trade(start_dt)))
     if args.only in ("all", "hot"):
-        res["hot_rank"] = sync_hot_rank()
+        tasks.append(("hot_rank", sync_hot_rank))
     if args.only in ("all", "broker"):
-        res["broker_reports"] = sync_broker_reports_pit(start_dt)
+        tasks.append(("broker_reports", lambda: sync_broker_reports_pit(start_dt)))
+
+    errors: list[str] = []
+    for key, fn in tasks:
+        try:
+            res[key] = fn()  # type: ignore[operator]
+        except Exception as exc:
+            res[key] = {"ok": False, "error": f"{type(exc).__name__}:{exc}"}
+            errors.append(key)
+    if errors:
+        res["errors"] = errors
+    res["ok"] = len(errors) == 0
     print(json.dumps(res, ensure_ascii=False, indent=2))
-    return 0
+    return 0 if not errors else 1
 
 
 if __name__ == "__main__":

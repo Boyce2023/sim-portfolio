@@ -64,7 +64,7 @@ def fetch_aligned(tickers, days=10, bench=BENCH):
     """按基准日历对齐取价, 返回 (df, report)。保留原签名兼容所有库调用方。"""
     import yfinance as yf
     tk = list(dict.fromkeys(list(tickers) + [bench]))
-    raw = yf.download(tk, period=f'{days}d', progress=False, auto_adjust=True, threads=True)
+    raw = yf.download(tk, period=f'{days}d', progress=False, auto_adjust=True, threads=3)
     if raw is None or raw.empty or 'Close' not in raw:
         return pd.DataFrame(), {'ok': False, 'reason': '行情下载返回空表', 'gap_tickers': {}}
     df = raw['Close']

@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime
+from decimal import Decimal, ROUND_HALF_UP
 import importlib
 import inspect
 import io
@@ -30,6 +31,7 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+import cn_trading_calendar as cn_cal  # noqa: E402
 import core30_ma5_subaccount_scanner as core30  # noqa: E402
 import fast_s44_abn12_today as abn12  # noqa: E402
 import s44_rules_engine as eng  # noqa: E402
@@ -49,9 +51,10 @@ S45_PRIO_SPEC: dict[str, tuple[float, str]] = {
     "s_1to2": (5.0, "一进二[5年常驻]"),
     "s_fangong": (12.0, "反攻[5年常驻]"),
     "s_20cm_l4_v11": (13.1, "20cm深水V1.1[5年常驻]"),
-    "s_20cm_l2_inst": (13.2, "20cm真公募[5年常驻]"),
+    "s_20cm_l2_inst": (13.2, "20cm真公募[5年常驻·S6 L2_M30]"),
     "s_20cm_l1_lowopen": (13.3, "20cm低开[5年常驻]"),
-    "s_duli_20cm": (14.2, "独立20cm[小副仓·2026年7月后有效]"),
+    "s_abn12": (14.0, "控异动双引擎V3[第2层让路·2025年起·>=1.3T]"),
+    "s_duli_20cm": (14.2, "独立20cm[2号副仓·2026年7月后有效]"),
 }
 _WIDE_LINE_RE = re.compile(
     r"(?:★?宽口径兜底|🟡【?S4\.5\s*宽口径|\[宽兜底k=1|WIDE_K1)"
@@ -167,7 +170,7 @@ def check_upstream_health(cal: list[str]) -> list[dict[str, Any]]:
             elif not md:
                 rec["status"] = "RED"
                 rec["note"] = "空日期"
-            elif md >= cal[-2]:
+            elif md >= latest_dt:
                 rec["status"] = "GREEN"
             elif md >= cut_2d and cat == "core":
                 rec["status"] = "AMBER"
@@ -190,7 +193,6 @@ def _check_premarket_caches(cal: list[str]) -> list[dict[str, Any]]:
         ("cache_3to4", SIM_DIR / "data/3to4_premarket_cache.json", "d3_date", "active"),
         ("cache_4to5", SIM_DIR / "data/4to5_premarket_cache.json", "sig_date", "active"),
         ("cache_high_dragon", SIM_DIR / "data/high_dragon_premarket_cache.json", "as_of_d1", "active"),
-        ("cache_20cm_deepopen", SIM_DIR / "data/20cm_deepopen_premarket_cache.json", "sig_date", "active"),
         ("cache_pry_retired", SIM_DIR / "data/pry_premarket_cache.json", "sig_date", "retired"),
     ]
     res = []
@@ -203,8 +205,8 @@ def _check_premarket_caches(cal: list[str]) -> list[dict[str, Any]]:
         if role == "retired":
             res.append({"name": nm, "max_date": dt, "status": "AMBER", "note": "已退役(fast_26q4已摘除)"})
         else:
-            st = "GREEN" if dt >= cal[-2] else "RED"
-            res.append({"name": nm, "max_date": dt, "status": st, "note": "" if st == "GREEN" else f"过期(<{cal[-2]})"})
+            st = "GREEN" if dt >= latest_dt else "RED"
+            res.append({"name": nm, "max_date": dt, "status": st, "note": "" if st == "GREEN" else f"过期(<{latest_dt})"})
     return res
 
 
@@ -375,8 +377,8 @@ def _collect_shigh_prew1_cb(sd: str, bd: str, res_v22: dict[str, Any] | None = N
                     "status_label": f"ON(熔断暂停,连亏{st}笔)" if p else f"OFF(正常放行,连亏={st}/2)",
                     "source": "high_dragon_cache",
                 }
-        except Exception:
-            pass
+        except Exception as exc_hc:
+            print(f"[WARN_SHIGH_CB_CACHE] {hd_cache_p}: {type(exc_hc).__name__}:{exc_hc}", file=sys.stderr)
     if bd in _SH_CB_CACHE:
         return dict(_SH_CB_CACHE[bd])
     hd_mod = _import_script_safe("fast_high_dragon_today")
@@ -440,6 +442,13 @@ def _make_sig_item(sid: str, c6: str, name: Any, score: Any = None, open_pct: An
     }
 
 
+def _round_zt_decimal(pc: float, is_20cm: bool) -> float:
+    if pc <= 0.0:
+        return 9999.0
+    mult = Decimal("1.20") if is_20cm else Decimal("1.10")
+    return float((Decimal(str(pc)) * mult).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
 def _eval_tier0_narrow(sd: str, bd: str, live: bool, premarket: bool, cal: list[str]) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str]:
     dctr = _import_script_safe("dual_core_temp_radar")
     if dctr is None:
@@ -462,12 +471,32 @@ def _eval_tier0_narrow(sd: str, bd: str, live: bool, premarket: bool, cal: list[
         for r in bdf.itertuples(index=False):
             q_map[str(r.code6).zfill(6)] = {"open": float(r.open or 0.0), "pre_close": float(r.pre_close or 0.0), "is_yizi": bool(r.is_yizi), "is_st": bool(r.is_st), "open_ret": r.open_ret}
     elif live:
-        adl = _import_script_safe("astock_data_layer")
-        raw_q = _safe_getattr_call(adl, ("get_batch_prices",), codes) or {}
-        for c6, rq in raw_q.items():
-            pc = float(rq.get("prev_close") or 0.0)
-            op = float(rq.get("open") or rq.get("price") or 0.0)
-            q_map[str(c6).zfill(6)] = {"open": op, "pre_close": pc, "is_yizi": False, "is_st": "ST" in str(rq.get("name") or "").upper(), "open_ret": (op / pc - 1.0) if (op > 0 and pc > 0) else None}
+        sh4 = _import_script_safe("fast_shadow_4piece_today")
+        syms = [("sh" if c.startswith(("5", "6", "9")) else "sz") + c for c in codes]
+        raw_q = _safe_getattr_call(sh4, ("fetch_qq",), syms) or {}
+        for c6_k, rq in raw_q.items():
+            c6 = str(c6_k).zfill(6)
+            pc = float(rq.get("pre") or 0.0)
+            op = float(rq.get("open") or rq.get("raw_open") or 0.0)
+            is20 = c6.startswith(("30", "68"))
+            zt_d = _round_zt_decimal(pc, is20)
+            b1 = float(rq.get("b1") or 0.0)
+            s1 = float(rq.get("s1") or 0.0)
+            op_ret = (op / pc - 1.0) if (op > 0.0 and pc > 0.0) else None
+            zt_thr = 0.195 if is20 else 0.098
+            is_yz = bool(
+                rq.get("is_yizi", False)
+                or (op > 0.0 and pc > 0.0 and op >= zt_d - (0.011 if is20 else 0.005))
+                or (b1 > 0.0 and s1 == 0.0 and op_ret is not None and op_ret >= zt_thr)
+            )
+            nm_s = str(rq.get("name") or "")
+            q_map[c6] = {
+                "open": op,
+                "pre_close": pc,
+                "is_yizi": is_yz,
+                "is_st": ("ST" in nm_s.upper()) or ("退" in nm_s),
+                "open_ret": op_ret,
+            }
     else:
         pend = [_make_sig_item("s_5ban" if x.get("strategy_id") == "duli_5b" else "s_duli_20cm", x.get("code", ""), x.get("name", ""), score=x.get("streak") or x.get("sc_6pt"), note="待09:25开盘价") for x in picks]
         return [], pend, "awaiting_live_open"
@@ -478,9 +507,9 @@ def _eval_tier0_narrow(sd: str, bd: str, live: bool, premarket: bool, cal: list[
         c6 = str(x.get("code") or "").zfill(6)
         qm = q_map.get(c6) or {}
         op, pc = float(qm.get("open") or 0.0), float(qm.get("pre_close") or 0.0)
-        lim = 1.20 if c6.startswith(("30", "68")) else 1.10
-        zt = round(pc * lim, 2) if pc > 0 else 9999.0
-        if op <= 0 or pc <= 0 or qm.get("is_st") or qm.get("is_yizi") or op >= zt - 0.005:
+        is20 = c6.startswith(("30", "68"))
+        zt = _round_zt_decimal(pc, is20)
+        if op <= 0 or pc <= 0 or qm.get("is_st") or qm.get("is_yizi") or op >= zt - (0.011 if is20 else 0.005):
             continue
         if sid == "s_5ban" and float(x.get("cap_open_55") or 9999.0) + 1e-6 < op:
             continue
@@ -552,8 +581,8 @@ def _extract_v22_s45(sd: str, premarket: bool, sh_cb: dict[str, Any]) -> tuple[l
                         nw = _normalize_wide_item({**c, **sc_h}, "s_high")
                         if nw:
                             wide.append(nw)
-                    except Exception:
-                        pass
+                    except Exception as exc_hdw:
+                        print(f"[WARN_SHIGH_WIDE_SCORE] {c.get('code')}: {type(exc_hdw).__name__}:{exc_hdw}", file=sys.stderr)
 
     df1 = det.get("df1")
     if df1 is not None and hasattr(df1, "empty") and not df1.empty:
@@ -613,14 +642,12 @@ def _collect_s45_signals(
     orig_out = sys.stdout
     sys.stdout = _ThreadLocalStdout(orig_out)
     try:
-        with ThreadPoolExecutor(max_workers=5) as ex:
-            f_cb = ex.submit(_collect_shigh_prew1_cb, sd, bd)
+        with ThreadPoolExecutor(max_workers=4) as ex:
             f_t0 = ex.submit(_eval_tier0_narrow, sd, bd, live, premarket, cal)
             f_20 = ex.submit(_run_20cm)
             f_fg = ex.submit(_run_fg)
             f_v22 = ex.submit(_extract_v22_s45, sd, premarket, {}) if aligned else None
 
-            sh_cb = f_cb.result()
             t0_n, t0_p, scan_status["tier0"] = f_t0.result()
             n20, w20, r20_raw, scan_status["20cm_ranglu"] = f_20.result()
             nfg, wfg, rfg_raw, scan_status["fangong"] = f_fg.result()
@@ -629,15 +656,16 @@ def _collect_s45_signals(
             wide_raw.extend(w20 + wfg)
             if f_v22 is not None:
                 nv, wv, res_v22, scan_status["v22_5strats"] = f_v22.result()
+            else:
+                nv, wv = [], []
+                scan_status["v22_5strats"] = f"skipped_cache_date_mismatch({cache_dts})"
+            sh_cb = _collect_shigh_prew1_cb(sd, bd, res_v22=res_v22)
+            if nv or wv:
                 if sh_cb.get("cb_paused"):
                     nv = [x for x in nv if x["sid"] != "s_high"]
                     wv = [x for x in wv if x["sid"] != "s_high"]
                 narrow.extend(nv)
                 wide_raw.extend(wv)
-            else:
-                scan_status["v22_5strats"] = f"skipped_cache_date_mismatch({cache_dts})"
-            if isinstance(res_v22, dict) and (res_v22.get("s_high_cb_state") or res_v22.get("cb_state")):
-                sh_cb = _collect_shigh_prew1_cb(sd, bd, res_v22=res_v22)
     finally:
         sys.stdout = orig_out
 
@@ -726,7 +754,18 @@ def build_morning_report(
 ) -> dict[str, Any]:
     t0 = time.time()
     cal = eng.get_sfc_calendar()
-    sd, bd, _ = abn12._resolve_dates(buy_date, sig_date)
+    user_sig_date = sig_date is not None
+    if premarket and buy_date is None and sig_date is None:
+        now_cst = datetime.datetime.now(cn_cal.TZ_CST)
+        today_s = now_cst.date().isoformat()
+        if (now_cst.hour * 100 + now_cst.minute) >= 1515 and cal and cal[-1] == today_s:
+            sig_date = cal[-1]
+            buy_date = cn_cal.next_cn_trading_day(cal[-1])
+    if buy_date is not None and sig_date is not None:
+        sd = eng._norm_date(sig_date, "sig_date")
+        bd = eng._norm_date(buy_date, "buy_date")
+    else:
+        sd, bd, _ = abn12._resolve_dates(buy_date, sig_date)
 
     health_sources = check_upstream_health(cal)
     health_caches = _check_premarket_caches(cal)
@@ -736,11 +775,11 @@ def build_morning_report(
     zdjk = eng.load_zdjk_pit(sd, bd)
     reg = eng.load_reg_pit(sd)
     reg_letters = sorted([c for c, v in reg.items() if v.get("reg_letter_10d", 0) > 0])
-    # Must run _collect_s45_signals BEFORE abn12(live=True), because astock_data_layer's D12 guard imports yfinance into sys.modules
+    # Both _collect_s45_signals and abn12(live=True) use direct Tencent quotes (zero yfinance import)
     s45_sig = _collect_s45_signals(sd, bd, live, premarket, cal)
     if live and not premarket and s45_sig["zero_narrow_market_wide"] and s45_sig["wide_fallback_k1"]:
         s45_sig["wide_qmt_preview"] = wl_helper.render_wide_qmt_block(s45_sig["wide_fallback_k1"][0], bd)
-    abn12_res = abn12.scan_abn12(buy_date=bd if not sig_date else None, sig_date=sd if sig_date else None, live=live, premarket=premarket)
+    abn12_res = abn12.scan_abn12(buy_date=bd if not user_sig_date else None, sig_date=sd if user_sig_date else None, live=live, premarket=premarket)
     core30_res = core30.scan_core30_ma5(buy_date=bd, sig_date=sd, live=live, premarket=premarket)
     duli4b_watch = scan_duli_4b_tail_watch(sd, bd)
     try:
@@ -756,8 +795,8 @@ def build_morning_report(
                 _rdc = _safe_getattr_call(_dctr, ("run_radar",), asof_date=sd)
             if isinstance(_rdc, dict):
                 duli20_sub_cands = list(_rdc.get("sub_account_20cm_picks") or [])
-    except Exception:
-        pass
+    except Exception as exc_d20:
+        print(f"[WARN_DULI20_SUB_SCAN] {sd}: {type(exc_d20).__name__}:{exc_d20}", file=sys.stderr)
     tgb = eng.load_tgb_mainline_card()
     sh_cb = s45_sig["s_high_cb_state"]
     a4_thr = float(getattr(eng, "A4_SPACE30_VETO_LE_PCT", 18.0))
@@ -777,7 +816,7 @@ def build_morning_report(
         red_items.append({"name": "live_sell_plan_guard", "status": "RED", "max_date": sell_guard.get("plan_date", ""), "note": sell_guard["note"]})
     payload = {
         "schema": "s44_morning_pipeline_v1",
-        "rules_version": "S5.0",
+        "rules_version": "S6.0",
         "effective_periods": dict(s5_eng.STRATEGY_EFFECTIVE_PERIODS),
         "mode": "premarket" if premarket else ("live" if live else "replay"),
         "a4_space30_veto_le_pct": a4_thr,
@@ -815,8 +854,8 @@ def build_morning_report(
         },
         "s_high_cb_state": sh_cb,
         "s45_summary": {
-            "rules_version": "S5.0",
-            "arch": (wide_cfg.get("scheduling_architecture") or {}).get("chosen", "S5_PureNarrow_3TierSwitch_NoPromote"),
+            "rules_version": "S6.0",
+            "arch": (wide_cfg.get("scheduling_architecture") or {}).get("chosen", "S6_A2_T9a5F_L2M30_Tier2Abn_PlanA"),
             "wide_pool_count": len(wide_cfg.get("list2_wide_fallback_pool_k1") or []),
             "cache_aligned": s45_sig["cache_aligned"],
             "cache_dates": s45_sig["cache_dates"],
@@ -841,8 +880,13 @@ def build_morning_report(
         "s_duli_4b_tail_watch": duli4b_watch,
         "s_abn12_summary": {
             "open_band_pct": abn12_res.get("open_band_pct", [-3.5, 3.5]),
+            "c3_open_band_pct": abn12_res.get("c3_open_band_pct", [-4.0, 2.0]),
+            "t1_mkt_amt_t": abn12_res.get("t1_mkt_amt_t"),
+            "vol_gate_ge13t_ok": bool(abn12_res.get("vol_gate_ge13t_ok", False)),
             "s3_triggered_cnt": len(abn12_res.get("s3_triggered") or []),
             "s4_triggered_cnt": len(abn12_res.get("s4_triggered") or []),
+            "c3_triggered_cnt": len(abn12_res.get("c3_a14_triggered") or []),
+            "combo_triggered_cnt": len(abn12_res.get("combo_triggered") or []),
             "s3_yellow_wide_k1": abn12_res.get("s3_yellow_wide_k1") or [],
         },
         "tgb_mainline_summary": {
@@ -856,7 +900,7 @@ def build_morning_report(
         },
     }
     payload["elapsed_sec"] = round(time.time() - t0, 3)
-    tmp = out_path.with_suffix(".tmp")
+    tmp = out_path.with_name(f".{out_path.name}.tmp.{os.getpid()}")
     tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     os.replace(tmp, out_path)
     return payload
@@ -934,7 +978,7 @@ def format_pipeline_report(p: dict[str, Any]) -> str:
             lines.append(f"\n  [RED_SCAN_FAULT] 策略引擎扫描异常: {bad_scans}")
         lines.extend(wl_helper.format_premarket_section(p.get("premarket_watchlist") or {}))
     else:
-        lines.append(f"\n[5] S5.0 主仓纯窄口径状态 (Tier 0 独立五板 + 主仓9常驻, 100%纯净直通QMT | {cov_s}):")
+        lines.append(f"\n[5] S6.0 主仓纯窄口径状态 (Tier 0 独立五板 + 主仓9常驻 + 第2层控异动V3, 100%纯净直通QMT | {cov_s}):")
         if bad_scans:
             lines.append(f"  [RED_SCAN_FAULT] 策略引擎扫描异常(绝非合法空仓): {bad_scans}")
         if n_buys:
@@ -943,11 +987,12 @@ def format_pipeline_report(p: dict[str, Any]) -> str:
             lines.append("  * 窄口径盘前待定(待09:25): " + " | ".join(f"[{x['strategy_name']}] {x['code6']} {x['name']}" for x in n_pend))
         else:
             lines.append("  * 全市场窄口径买单: 0只（空仓）")
-        lines.append("  * S5.0 主仓 20 项宽口径 k=1 已全部退役（Pure Narrow Only，零宽口径兜底）。")
+        lines.append("  * S6.0 主仓 20 项宽口径 k=1 已全部退役（Pure Narrow Only，零宽口径兜底；保留 T9a_SAFE_5F 精简与 L2_M30 弱开斩仓）。")
 
     y_list = ab.get("s3_yellow_wide_k1") or []
     lines.append(
-        f"  * 副仓 s_abn12（独立资金）: 主副仓 ±3.5% ([-3.5%,+3.5%]) 触发={len(ab.get('s3_triggered') or [])}只(S4={len(ab.get('s4_triggered') or [])})"
+        f"  * S6.0 第2层让路 s_abn12 (S4_Pure ±3.5% > C3_A14 [-4%,+2%] 含20cm | >=1.3T={'ON' if ab.get('vol_gate_ge13t_ok') else 'OFF'}): "
+        f"有效触发={len(ab.get('combo_triggered') or [])}只(S4={len(ab.get('s4_triggered') or [])}/C3={len(ab.get('c3_a14_triggered') or [])})"
         f" | 黄灯宽口径 k=1={len(y_list)}只"
     )
     for y in y_list:
@@ -959,7 +1004,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="S4.5 09:25 morning pipeline & health check")
     ap.add_argument("--date", type=str, default="", help="Target buy_date YYYY-MM-DD (default: today)")
     ap.add_argument("--sig-date", type=str, default="", help="Explicit T-1 close sig_date YYYY-MM-DD")
-    ap.add_argument("--live", action="store_true", help="Fetch live open prices via astock_data_layer")
+    ap.add_argument("--live", action="store_true", help="Fetch live open prices via Tencent fetch_qq (zero yfinance)")
     ap.add_argument("--premarket", action="store_true", help="Premarket mode (skip replay EOD open)")
     ap.add_argument("--json", action="store_true", help="Print full JSON")
     ap.add_argument("--out", type=str, default="", help="Custom output JSON path")

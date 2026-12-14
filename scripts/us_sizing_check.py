@@ -83,7 +83,7 @@ def main():
     try:
         import yfinance as yf
         px = yf.download([r["t"] for r in rows], period="6mo",
-                         auto_adjust=True, progress=False)["Close"]
+                         auto_adjust=True, progress=False, threads=3)["Close"]
         for r in rows:
             s = px[r["t"]].dropna() if r["t"] in px.columns else None
             if s is not None and len(s) >= 60:

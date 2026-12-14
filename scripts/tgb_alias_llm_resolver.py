@@ -104,7 +104,7 @@ def build_pit_ladder_text(as_of_date: str) -> str:
     hi = df[df["streak"] >= 2].sort_values(["streak", "amt_yi"], ascending=[False, False])
     zt1 = df[(df["streak"] == 1) & (df["is_zt"] == 1)].sort_values("amt_yi", ascending=False).head(30)
     zhaban = df[(df["is_zt"] == 0) & (df["reopen_cnt"] >= 1) & (df["amt_yi"] >= 8.0)].sort_values("amt_yi", ascending=False).head(20)
-    sub = pd.concat([hi, zt1, zhaban], ignore_index=True).drop_duplicates("code6")
+    sub = _safe_concat([hi, zt1, zhaban]).drop_duplicates("code6")
     lines = [f"日期={as_of_date} | 格式: code6|名称|连板|一字|开板次|换手%|额亿|SW2/SW3|题材"]
     for r in sub.itertuples(index=False):
         th = (str(r.kpl) if pd.notna(r.kpl) and str(r.kpl) else "") or (str(r.primary_theme) if pd.notna(r.primary_theme) else "")
@@ -229,8 +229,23 @@ def extract_structured_views_llm(post: dict, now_str: str, timeout_sec: int = 55
         return {"stock_views": [], "market_view": {}, "theme_views": [], "unresolved_aliases": []}, frags
 
 
+def _safe_concat(frames: list[pd.DataFrame]) -> pd.DataFrame:
+    non_empty = [f for f in frames if f is not None and not f.empty]
+    if not non_empty:
+        return frames[0].iloc[0:0].copy() if frames else pd.DataFrame()
+    if len(non_empty) == 1:
+        return non_empty[0].copy()
+    cols = list(non_empty[0].columns)
+    trimmed = [f[[c for c in cols if c in f.columns and not f[c].isna().all()]] for f in non_empty]
+    res = pd.concat(trimmed, ignore_index=True)
+    for c in cols:
+        if c not in res.columns:
+            res[c] = None
+    return res[cols]
+
+
 def _atomic_upsert(pq_path: Path, new_df: pd.DataFrame, key_cols: list[str], keep_first_col: str | None = None, replace_by_pid: bool = False) -> pd.DataFrame:
-    if pq_path.exists() and len(new_df):
+    if pq_path.exists() and not new_df.empty:
         old = pd.read_parquet(pq_path)
         for c in new_df.columns:
             if c not in old.columns:
@@ -238,11 +253,14 @@ def _atomic_upsert(pq_path: Path, new_df: pd.DataFrame, key_cols: list[str], kee
         old = old[new_df.columns]
         if replace_by_pid and "pid" in old.columns and "pid" in new_df.columns:
             old = old[~old["pid"].astype(str).isin(set(new_df["pid"].astype(str)))]
-        if keep_first_col and keep_first_col in old.columns:
+        if keep_first_col and keep_first_col in old.columns and not old.empty:
             first_map = old.set_index(key_cols)[keep_first_col].to_dict()
             new_df = new_df.copy()
             new_df[keep_first_col] = [first_map.get(k if len(key_cols) > 1 else k[0], v) for k, v in zip(new_df[key_cols].itertuples(index=False, name=None), new_df[keep_first_col])]
-        merged = pd.concat([old, new_df], ignore_index=True).drop_duplicates(subset=key_cols, keep="last")
+        if old.empty:
+            merged = new_df.drop_duplicates(subset=key_cols, keep="last").copy()
+        else:
+            merged = _safe_concat([old, new_df]).drop_duplicates(subset=key_cols, keep="last")
     elif pq_path.exists():
         merged = pd.read_parquet(pq_path)
     else:

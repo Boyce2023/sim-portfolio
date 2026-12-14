@@ -97,7 +97,7 @@ BAD_NOTICE_PAT = re.compile(
 NEG_NOTICE_PAT = re.compile(
     r"(不存在|不涉及|未筹划|未发现|无应披露|股票交易异常波动|异常波动公告|风险提示|占比极小|敬请广大投资者注意)"
 )
-TOX_RE = re.compile(r"(?:减持计划|股东减持|立案调查|收到立案|立案告知书|退市风险|违法违规|终止上市|风险提示|问询函|监管函|关注函|警示函|停牌核查)")
+TOX_RE = re.compile(r"(?:减持计划|股东减持|减持股份|立案调查|收到立案|立案告知书|退市风险|违法违规|终止上市)")
 REG_RE = re.compile(r"(?:监管工作函|监管函|关注函|重点监控|停牌核查|问询函|警示函|风险提示)")
 REG_BENIGN_EXC = re.compile(r"(?:回复|回函|核查意见|延期的|不涉及)")
 
@@ -175,8 +175,8 @@ def fetch_tencent_quotes(codes: list[str], batch_size: int = 80, max_workers: in
                         }
                 if out:
                     return out
-            except Exception:
-                pass
+            except Exception as _etx:
+                sys.stderr.write(f"[WARN] 2to3 tencent chunk failed: {_etx}\n")
         return out
 
     chunks = [clist[i:i + batch_size] for i in range(0, len(clist), batch_size)]
@@ -506,13 +506,16 @@ def _load_reg_tox_maps(codes: list[str], sig_date: str, buy_date: str) -> tuple[
     tox_set, reg_set = set(), set()
 
     if os.path.exists(REG_TOX_PQ):
-        rt = pd.read_parquet(REG_TOX_PQ, columns=["sec_code", "pub_datetime_cst"])
+        rt = pd.read_parquet(REG_TOX_PQ, columns=["sec_code", "pub_datetime_cst", "title"])
         rt["c6"] = rt["sec_code"].astype(str).str[:6].str.zfill(6)
         rt = rt[rt["c6"].isin(cset)]
-        for c6, pdt in zip(rt["c6"], rt["pub_datetime_cst"].astype(str)):
-            if d90 <= pdt[:10] and pdt < cutoff and pdt[:10] < buy_date:
+        for c6, pdt, ti in zip(rt["c6"], rt["pub_datetime_cst"].astype(str), rt["title"].astype(str)):
+            if pdt >= cutoff:
+                continue
+            dt10 = pdt[:10]
+            if dt10 >= d90 and TOX_RE.search(ti):
                 tox_set.add(c6)
-            if d10 <= pdt[:10] and pdt < cutoff:
+            if dt10 >= d10 and REG_RE.search(ti) and not REG_BENIGN_EXC.search(ti):
                 reg_set.add(c6)
 
     if cset:
@@ -526,11 +529,9 @@ def _load_reg_tox_maps(codes: list[str], sig_date: str, buy_date: str) -> tuple[
                     (d90, buy_date, *clist),
                 ):
                     c6, t = str(c_raw)[:6].zfill(6), str(ti or "")
-                    if REG_BENIGN_EXC.search(t):
-                        continue
                     if TOX_RE.search(t) and nd < buy_date:
                         tox_set.add(c6)
-                    if nd >= d10 and REG_RE.search(t):
+                    if nd >= d10 and REG_RE.search(t) and not REG_BENIGN_EXC.search(t):
                         reg_set.add(c6)
             finally:
                 con.close()
@@ -542,11 +543,9 @@ def _load_reg_tox_maps(codes: list[str], sig_date: str, buy_date: str) -> tuple[
                     (d90, cutoff, *clist),
                 ):
                     c6, t, pd_s = str(c_raw)[:6].zfill(6), str(ti or ""), str(pdt)
-                    if REG_BENIGN_EXC.search(t):
-                        continue
-                    if TOX_RE.search(t) and pd_s[:10] < buy_date:
+                    if TOX_RE.search(t):
                         tox_set.add(c6)
-                    if pd_s[:10] >= d10 and REG_RE.search(t):
+                    if pd_s[:10] >= d10 and REG_RE.search(t) and not REG_BENIGN_EXC.search(t):
                         reg_set.add(c6)
             finally:
                 con.close()
@@ -1041,12 +1040,14 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
     if cand_codes:
         try:
             abn_pit_23 = _s44_eng.compute_abn_spaces_batch(cand_codes, _sfc_use_23)
-        except Exception:
+        except Exception as _eab23:
+            sys.stderr.write(f"[WARN] 2to3 compute_abn_spaces_batch failed: {_eab23}; falling back per-code\n")
             for _cc23 in cand_codes:
                 try:
                     abn_pit_23[_cc23] = _s44_eng.compute_abn_spaces_with_reset(_cc23, _sfc_use_23)
-                except Exception:
-                    pass
+                except Exception as _eao23:
+                    sys.stderr.write(f"[ERR] 2to3 A3/A4 fail-closed for {_cc23}: {_eao23}\n")
+                    abn_pit_23[_cc23] = {"space_10d100": 0.0, "space_30d200": 0.0, "a3_a4_error": str(_eao23)}
 
     # Firstboard 5m fallback events (D1/D2)
     fb_ev = {}
@@ -1076,8 +1077,8 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
             if "code_name" in _dfn.columns:
                 _cc = "sec_code" if "sec_code" in _dfn.columns else "code"
                 csrc_name_map = dict(zip(_dfn[_cc].astype(str).str[-6:].str.zfill(6), _dfn["code_name"]))
-        except Exception:
-            pass
+        except Exception as _ecsrc:
+            sys.stderr.write(f"[WARN] 2to3 csrc_industry_l2 read error: {_ecsrc}\n")
     cand_names = {
         c6: str(ths_map.get(c6, {}).get("name") or tape_map.get(c6, {}).get("sec_name") or csrc_name_map.get(c6, ""))
         for c6 in cand_codes
@@ -1309,8 +1310,8 @@ def run_live(cache: dict, mock_map: dict | None = None, strict_only: bool = Fals
             _sv_m = load_2to3_survey_org60(sig_date, [c["code"] for c in cands])
             for _c in cands:
                 _c.setdefault("sv_org_60d", int(_sv_m.get(_c["code"], 0)))
-        except Exception:
-            pass
+        except Exception as _esv:
+            sys.stderr.write(f"[WARN] 2to3 load_2to3_survey_org60 failed: {_esv}\n")
     if cands and sig_date and any("space_10d100" not in c for c in cands):
         try:
             _cal_l = _s44_eng.get_sfc_calendar()
@@ -1321,21 +1322,30 @@ def run_live(cache: dict, mock_map: dict | None = None, strict_only: bool = Fals
             _am = {}
             try:
                 _am = _s44_eng.compute_abn_spaces_batch([c["code"] for c in cands], _sfc_u)
-            except Exception:
+            except Exception as _abn_batch_e:
+                sys.stderr.write(f"[WARN] 2to3 compute_abn_spaces_batch failed: {_abn_batch_e}, falling back per-code\n")
                 for _c in cands:
                     try:
                         _am[_c["code"]] = _s44_eng.compute_abn_spaces_with_reset(_c["code"], _sfc_u)
-                    except Exception:
-                        pass
+                    except Exception as _abn_one_e:
+                        sys.stderr.write(f"[ERR] 2to3 compute_abn_spaces_with_reset({_c['code']}) failed: {_abn_one_e}\n")
             for _c in cands:
                 _cc = _c["code"]
-                _ar = _am.get(_cc, {})
+                _ar = _am.get(_cc)
                 _c.setdefault("zdjk_active", bool(_cc in _zm))
                 _c.setdefault("reg_letter_10d", int((_rm.get(_cc) or {}).get("reg_letter_10d", 0) or 0))
-                _c.setdefault("space_10d100", round(float(_ar.get("space_10d100", 100.0)), 2) if _ar else 100.0)
-                _c.setdefault("space_30d200", round(float(_ar.get("space_30d200", 200.0)), 2) if _ar else 200.0)
-        except Exception:
-            pass
+                if _ar is None:
+                    sys.stderr.write(f"[ERR] 2to3 fail-closed: missing A3/A4 abn_spaces for {_cc}\n")
+                    _c.setdefault("space_10d100", 0.0)
+                    _c.setdefault("space_30d200", 0.0)
+                else:
+                    _c.setdefault("space_10d100", round(float(_ar["space_10d100"]), 2))
+                    _c.setdefault("space_30d200", round(float(_ar["space_30d200"]), 2))
+        except Exception as _a14_e:
+            sys.stderr.write(f"[ERR] 2to3 A1..A4 fail-closed: {_a14_e}\n")
+            for _c in cands:
+                _c["zdjk_active"] = True
+                _c["a1_a4_error"] = str(_a14_e)
     quotes = fetch_tencent_quotes([c["code"] for c in cands]) if cands else {}
 
     results = []
@@ -1362,8 +1372,8 @@ def run_live(cache: dict, mock_map: dict | None = None, strict_only: bool = Fals
                 try:
                     from astock_attention_pit_helper import log_c2_live_audit_event
                     log_c2_live_audit_event(str(cache.get("buy_date", "")), "s_2to3", "C2_VETO_SV20", c6, str(c.get("name", "")), {"sv_org_60d": int(c.get("sv_org_60d", 0)), "score": ev["score"], "open_pct": round(op_pct * 100, 2)})
-                except Exception:
-                    pass
+                except Exception as _eaud:
+                    sys.stderr.write(f"[WARN] log_c2_live_audit_event failed ({c6}): {_eaud}\n")
             tier = (
                 "★满96分高严档" if ev["passed_strict96"]
                 else ("✅标准过线(第4顺位)" if ev["passed_std90"] else "⛔未过线/否决")
@@ -1432,7 +1442,15 @@ def run_live(cache: dict, mock_map: dict | None = None, strict_only: bool = Fals
                     w0["passed_strict96"] = False
                     passed96 = [r for r in passed90 if r["passed_strict96"]]
         except Exception as _s5_e:
-            sys.stderr.write(f"[WARN] s5_regime_engine s_2to3 hook error: {_s5_e}\n")
+            sys.stderr.write(f"[ERR] s5_regime_engine s_2to3 hook fail-closed: {_s5_e}\n")
+            for _r_blk in passed90:
+                _r_blk["passed_std90"] = False
+                _r_blk["passed_strict96"] = False
+                _r_blk["tier_label"] = "⛔S5钩子异常阻断(fail-closed)"
+                _r_blk["veto_reasons"] = list(_r_blk.get("veto_reasons") or []) + [f"S5_ERR_FAIL_CLOSED({_s5_e})"]
+            s5_blocked_msg = f"⛔[S5.0 二进三 fail-closed 阻断] s5_regime_engine 异常 ({_s5_e})，禁止放行未校验买单。"
+            passed90 = []
+            passed96 = []
 
     print("=" * 92)
     print(f"【二进三 S5.0 [5年常驻 2021年11月起] (s_2to3, 底分60, 第4顺位) · 09:25 实时算分 | data_as_of_date={cache['data_as_of_date']}{s5_banner} | 耗时 {time.time()-t0:.2f}s】")

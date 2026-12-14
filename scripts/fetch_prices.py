@@ -12,12 +12,10 @@ Usage:
 """
 
 from __future__ import annotations
-import os as _np_os  # ⛔代理劫持eastmoney防护(07-23 M5迁移):设NO_PROXY绕代理直连东财
-_np_os.environ.setdefault('NO_PROXY', '*')
-_np_os.environ.setdefault('no_proxy', '*')
 
 import json
 import os
+import socket
 import sys
 import tempfile
 import time
@@ -25,6 +23,31 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 import yfinance as yf
+
+
+def _ensure_local_proxy() -> None:
+    """Auto-detect local 127.0.0.1:1082 proxy under launchd where shell proxy env vars are absent."""
+    if os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy"):
+        return
+    try:
+        with socket.create_connection(("127.0.0.1", 1082), timeout=0.5):
+            for k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+                os.environ[k] = "http://127.0.0.1:1082"
+            os.environ.setdefault("NO_PROXY", "localhost,127.0.0.1")
+    except OSError:
+        pass
+
+
+_ensure_local_proxy()
+
+
+def _cn_direct_get(url: str, timeout: float = 10.0):
+    """Send an HTTP GET directly to a CN domestic endpoint, bypassing any local/system proxy."""
+    import requests
+
+    with requests.Session() as sess:
+        sess.trust_env = False
+        return sess.get(url, timeout=timeout, proxies={"http": None, "https": None})
 
 # ─── Paths ────────────────────────────────────────────────────────────────────
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -119,6 +142,7 @@ def fetch_us_prices(tickers: list[str]) -> dict[str, dict]:
     if not tickers:
         return {}
 
+    _ensure_local_proxy()
     ticker_map = {t: normalize_us_ticker(t) for t in tickers}
     yf_syms = list(dict.fromkeys(ticker_map.values()))
     now_ts = datetime.now(TZ_BEIJING).isoformat()
@@ -142,7 +166,7 @@ def fetch_us_prices(tickers: list[str]) -> dict[str, dict]:
                 data["yf_symbol"] = yf_sym
             return ticker, data
 
-        with ThreadPoolExecutor(max_workers=min(len(failed), 8)) as pool:
+        with ThreadPoolExecutor(max_workers=min(len(failed), 3)) as pool:
             for fut in as_completed(pool.submit(_fallback, t) for t in failed):
                 ticker, data = fut.result()
                 results[ticker] = data
@@ -162,8 +186,6 @@ def _fetch_cn_eastmoney(tickers: list[str]) -> dict[str, dict]:
     Fetch A-share prices from Eastmoney push2delay API (primary source).
     Uses push2delay.eastmoney.com HTTPS — works even when VPN blocks push2.eastmoney.com.
     """
-    import requests
-
     secids = ",".join(_cn_secid(t) for t in tickers)
     url = (
         "https://push2delay.eastmoney.com/api/qt/ulist.np/get"
@@ -171,7 +193,7 @@ def _fetch_cn_eastmoney(tickers: list[str]) -> dict[str, dict]:
         f"&fields=f2,f3,f4,f12,f14,f17,f18&secids={secids}"
     )
     try:
-        resp = requests.get(url, timeout=10)
+        resp = _cn_direct_get(url, timeout=10)
         resp.raise_for_status()
         data = resp.json()
     except Exception as e:
@@ -210,8 +232,6 @@ def _fetch_cn_push2delay_single(ticker: str) -> dict:
     Fetch a single A-share price from push2delay.eastmoney.com (fallback source).
     Uses the single-stock endpoint (f43 = current price × 100).
     """
-    import requests
-
     secid = f"1.{ticker}" if ticker.startswith("6") else f"0.{ticker}"
     url = (
         f"https://push2delay.eastmoney.com/api/qt/stock/get"
@@ -219,7 +239,7 @@ def _fetch_cn_push2delay_single(ticker: str) -> dict:
     )
     now_ts = datetime.now(TZ_BEIJING).isoformat()
     try:
-        resp = requests.get(url, timeout=8)
+        resp = _cn_direct_get(url, timeout=8)
         resp.raise_for_status()
         data = resp.json()
         d = data.get("data") or {}
@@ -250,12 +270,13 @@ def _fetch_cn_push2delay_single(ticker: str) -> dict:
 def _fetch_cn_tencent_batch(tickers: list[str]) -> dict[str, dict]:
     """A股批量实时价 — 腾讯qt.gtimg(不延迟)。2026-06-22加: push2delay滞后15分钟,
     盘中持仓/X1判断不能用延迟价。腾讯实时, 批量一次取。"""
-    import urllib.request
     now_ts = datetime.now(TZ_BEIJING).isoformat()
     out: dict[str, dict] = {}
     try:
         codes = ','.join(('sh' if t.startswith('6') else ('bj' if t.startswith(('4', '8', '92')) else 'sz')) + t for t in tickers)   # 92 开头是北交所新代码段(10-20 修)
-        raw = urllib.request.urlopen('http://qt.gtimg.cn/q=' + codes, timeout=8).read().decode('gbk')
+        resp = _cn_direct_get('http://qt.gtimg.cn/q=' + codes, timeout=8)
+        resp.raise_for_status()
+        raw = resp.content.decode('gbk')
         for line in raw.strip().split('\n'):
             if '~' not in line:
                 continue
@@ -313,14 +334,13 @@ def fetch_benchmark_prices() -> dict[str, dict]:
       2. Eastmoney push2delay     — real-time fallback (intraday)
       yfinance is NOT used for CSI300 (deprecated for A-shares).
     """
-    import requests
-
+    _ensure_local_proxy()
     result: dict[str, dict] = {}
     now_ts = datetime.now(TZ_BEIJING).isoformat()
 
     # ── CSI 300: Tencent direct quote primary (2026-12-03 main修: 零依赖且免uv缺akshare与EM断连) ──
     try:
-        r_tx = requests.get("http://qt.gtimg.cn/q=sh000300", timeout=8, proxies={"http": None, "https": None})
+        r_tx = _cn_direct_get("http://qt.gtimg.cn/q=sh000300", timeout=8)
         parts = r_tx.text.split("~")
         if len(parts) > 32 and float(parts[3]) > 0:
             close = round(float(parts[3]), 2)
@@ -339,7 +359,12 @@ def fetch_benchmark_prices() -> dict[str, dict]:
 
     # ── CSI 300: akshare fallback (compat 1.18 & 1.20.44+) ───────────────────
     if not result.get("csi300", {}).get("close"):
+        prev_no_proxy = os.environ.get("NO_PROXY")
+        prev_no_proxy_low = os.environ.get("no_proxy")
         try:
+            cn_bypass = "localhost,127.0.0.1,.eastmoney.com,.dfcfw.com,.gtimg.cn,.sina.com.cn,.sinajs.cn"
+            os.environ["NO_PROXY"] = cn_bypass
+            os.environ["no_proxy"] = cn_bypass
             import akshare as ak
             from datetime import date
 
@@ -362,6 +387,15 @@ def fetch_benchmark_prices() -> dict[str, dict]:
               print(f"  [CSI300] akshare primary OK: {close}")
         except Exception as e:
             print(f"  [CSI300] akshare primary failed: {e}, trying Eastmoney fallback...")
+        finally:
+            if prev_no_proxy is None:
+                os.environ.pop("NO_PROXY", None)
+            else:
+                os.environ["NO_PROXY"] = prev_no_proxy
+            if prev_no_proxy_low is None:
+                os.environ.pop("no_proxy", None)
+            else:
+                os.environ["no_proxy"] = prev_no_proxy_low
 
     # ── CSI 300: Eastmoney push2delay fallback (real-time, intraday) ─────────
     if not result.get("csi300", {}).get("close"):
@@ -371,7 +405,7 @@ def fetch_benchmark_prices() -> dict[str, dict]:
                 "?ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2"
                 "&fields=f2,f3,f4,f12,f14,f17,f18&secids=1.000300"
             )
-            resp = requests.get(url, timeout=10)
+            resp = _cn_direct_get(url, timeout=10)
             data = resp.json()
             if data.get("rc") == 0 and data.get("data", {}).get("diff"):
                 item = data["data"]["diff"][0]

@@ -163,15 +163,31 @@ class GuardedHttpSession:
                     head = ""
                 err_cls, detail = classify_response_block(dom, resp.status_code, resp.url, head, expect_json=expect_json)
                 if err_cls == "SOFT_RATE_LIMIT":
-                    resp.close()
-                    if self.soft_fuse.hit(detail):
-                        trip_circuit(dom, "RATE_LIMIT_BLOCK", f"soft_fuse({self.soft_fuse.total}):{detail}", manual_unlock=False)
-                        raise CrawlerBlockedError("RATE_LIMIT_BLOCK", detail, resp.status_code)
                     ra = parse_retry_after(resp.headers.get("Retry-After"))
-                    time.sleep(ra if ra is not None else random.uniform(2.5, 4.5))
-                    if attempt < retries:
+                    code = resp.status_code
+                    resp.close()
+                    is_em_waf = (code == 567) or ("HTTP_567" in detail)
+                    tripped = self.soft_fuse.hit(detail)
+                    fuse_trip = tripped if is_em_waf else (self.soft_fuse.total >= self.soft_fuse.max_total)
+                    if attempt < retries and not fuse_trip:
+                        if is_em_waf:
+                            wait_s = ra if ra is not None else random.uniform(2.5, 4.5)
+                        else:
+                            exp_backoff = 1.5 * (2 ** attempt)
+                            base_wait = max(ra, exp_backoff) if ra is not None else exp_backoff
+                            wait_s = min(base_wait + random.uniform(0.3, 1.2), 30.0)
+                        time.sleep(wait_s)
                         continue
-                    raise CrawlerBlockedError("SOFT_RATE_LIMIT", detail, resp.status_code)
+                    if fuse_trip or (not is_em_waf and (retries > 0 or self.soft_fuse.tripped)):
+                        trip_circuit(
+                            dom,
+                            "RATE_LIMIT_BLOCK",
+                            f"soft_fuse({self.soft_fuse.total}):{detail}",
+                            manual_unlock=False,
+                            retry_after_sec=ra,
+                        )
+                        raise CrawlerBlockedError("RATE_LIMIT_BLOCK", detail, code)
+                    raise CrawlerBlockedError("SOFT_RATE_LIMIT", detail, code)
                 if err_cls:
                     ra = parse_retry_after(resp.headers.get("Retry-After"))
                     resp.close()

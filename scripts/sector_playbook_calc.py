@@ -2,12 +2,13 @@
 """全A股32行业210细分「10源本地库融合 + RD064波段核心前5」计算器 v4（零yfinance）。
 融合：知识星球(深度+活跃+催化纯度减风险+升温) + 开盘啦(倒U正宗度) + 同花顺精准概念 + 主营营收 + 券商研报 + 龙虎榜机构 + RD064 Wave-Elo(miss<2) + 3d快启动防120d透支 + 换手<=10%。
 """
-import json, urllib.request
+import json, os, urllib.request
 from collections import Counter, defaultdict
 from datetime import datetime
 import pandas as pd, numpy as np
 
-SSOT_L3 = "sim-portfolio/data/mainline_master/l3_9pt_audited_core_pools_20261214.json"
+_L3_LATEST = "sim-portfolio/data/mainline_master/l3_core_pools_latest.json"
+SSOT_L3 = _L3_LATEST if os.path.exists(_L3_LATEST) else "sim-portfolio/data/mainline_master/l3_9pt_audited_core_pools_20261214.json"
 MASTER_PATH = "sim-portfolio/data/mainline_master/all_a_mainline_live_master.json"
 PIT_PATH = "sim-portfolio/data/feature_store/stock_flow_chip_pit.parquet"
 ZSXQ_PATH = "sim-portfolio/data/zsxq_unified_ssot_pit.parquet"
@@ -52,17 +53,21 @@ def fetch_tx_quotes(codes):
                 pass
     return out
 
-def detect_rd064_waves(sec_ret_s, mkt_ret_s, gain_th=0.08, ex_th=0.035, lookback=15, close_dd=-0.06, stale_days=10):
+def detect_rd064_waves(sec_ret_s, mkt_ret_s, gain_th=0.09, ex_th=0.04, lookback=10, close_dd=-0.068, stale_days=10, merge_gap=2, min_span=5):
     dfw = pd.DataFrame({"sr": sec_ret_s, "mr": mkt_ret_s}).dropna()
     if len(dfw) < 30: return [], None
     dates = list(dfw.index)
     sec_nav = (1.0 + dfw["sr"].values).cumprod()
     mkt_nav = (1.0 + dfw["mr"].values).cumprod()
-    waves, in_wave, start_i, peak_i, peak_nav = [], False, 0, 0, 0.0
+    ex_nav = sec_nav / mkt_nav
+    raw, in_wave, start_i, peak_i, peak_nav, last_end_i = [], False, 0, 0, 0.0, 0
     for i in range(lookback, len(dates)):
         if not in_wave:
-            win = sec_nav[i - lookback:i + 1]
-            lo_i = i - lookback + int(np.argmin(win))
+            lo_bound = max(last_end_i, i - lookback)
+            if lo_bound >= i: continue
+            lo_sec = lo_bound + int(np.argmin(sec_nav[lo_bound:i + 1]))
+            lo_ex = lo_bound + int(np.argmin(ex_nav[lo_bound:i + 1]))
+            lo_i = max(lo_sec, lo_ex)
             gain = sec_nav[i] / sec_nav[lo_i] - 1.0
             mkt_gain = mkt_nav[i] / mkt_nav[lo_i] - 1.0
             if gain >= gain_th and (gain - mkt_gain) >= ex_th:
@@ -70,12 +75,38 @@ def detect_rd064_waves(sec_ret_s, mkt_ret_s, gain_th=0.08, ex_th=0.035, lookback
         else:
             if sec_nav[i] > peak_nav: peak_nav, peak_i = sec_nav[i], i
             if (sec_nav[i] / peak_nav - 1.0) <= close_dd or (i - peak_i) >= stale_days:
-                waves.append({"start_date": dates[start_i], "peak_date": dates[peak_i],
-                              "confirm_end": dates[i], "gain_pct": round((peak_nav / sec_nav[start_i] - 1.0) * 100.0, 1)})
+                if (peak_i - start_i) >= min_span:
+                    raw.append({"start_i": start_i, "peak_i": peak_i, "end_i": peak_i, "confirm_i": i, "active": False})
+                last_end_i = i
                 in_wave = False
-    active = ({"start_date": dates[start_i], "peak_date": dates[peak_i], "confirm_end": dates[-1],
-               "gain_pct": round((peak_nav / sec_nav[start_i] - 1.0) * 100.0, 1)} if in_wave else None)
-    return waves, active
+    if in_wave and ((len(dates) - 1 - start_i) >= min_span or (sec_nav[peak_i] / sec_nav[start_i] - 1.0) >= gain_th):
+        raw.append({"start_i": start_i, "peak_i": peak_i, "end_i": len(dates) - 1, "confirm_i": len(dates) - 1, "active": True})
+    merged = []
+    for w in raw:
+        if merged and (w["start_i"] - merged[-1]["confirm_i"]) <= merge_gap:
+            prev = merged[-1]
+            prev["confirm_i"] = w["confirm_i"]
+            prev["end_i"] = w["end_i"]
+            sub_nav = sec_nav[prev["start_i"]:prev["confirm_i"] + 1]
+            prev["peak_i"] = prev["start_i"] + int(np.argmax(sub_nav))
+            if w["active"]: prev["active"] = True
+            else: prev["end_i"] = prev["peak_i"]
+        else:
+            merged.append(dict(w))
+    waves_out, act_out = [], None
+    for w in merged:
+        s_i, p_i, e_i = w["start_i"], w["peak_i"], w["end_i"]
+        end_mark = e_i if w["active"] else p_i
+        obj = {
+            "start_date": dates[s_i], "peak_date": dates[p_i], "confirm_end": dates[w["confirm_i"]],
+            "eval_end": dates[end_mark],
+            "gain_pct": round((sec_nav[p_i] / sec_nav[s_i] - 1.0) * 100.0, 1),
+            "now_pct": round((sec_nav[e_i] / sec_nav[s_i] - 1.0) * 100.0, 1),
+            "active": bool(w["active"]),
+        }
+        if obj["active"]: act_out = obj
+        else: waves_out.append(obj)
+    return waves_out, act_out
 
 def zscore(s):
     std = s.std(ddof=0)
@@ -223,12 +254,14 @@ def run_calc():
             l1_codes = sorted({c for s in segs for c in s["codes"] if c in snap and c in piv_ret.columns})
             if len(l1_codes) < 5: continue
             sec_ret_s = piv_ret[l1_codes].mean(axis=1)
-            waves, active_w = detect_rd064_waves(sec_ret_s, mkt_ret_s, gain_th=0.08, ex_th=0.035)
-            if len(waves) < 3:
-                waves, active_w = detect_rd064_waves(sec_ret_s, mkt_ret_s, gain_th=0.05, ex_th=0.02)
-            if len(waves) == 0 and active_w: waves = [active_w]
-            w_recs = [(piv_c.loc[w["peak_date"], l1_codes] / piv_c.loc[w["start_date"], l1_codes] - 1.0) * 100.0
-                      for w in waves if w["start_date"] in piv_c.index and w["peak_date"] in piv_c.index]
+            waves, active_w = detect_rd064_waves(sec_ret_s, mkt_ret_s, gain_th=0.09, ex_th=0.035)
+            if len(waves) + (1 if active_w else 0) < 3:
+                waves, active_w = detect_rd064_waves(sec_ret_s, mkt_ret_s, gain_th=0.06, ex_th=0.02)
+            all_waves = waves + ([active_w] if active_w else [])
+            for wi in range(len(all_waves) - 1):
+                assert all_waves[wi + 1]["start_date"] >= all_waves[wi]["confirm_end"], f"Wave overlap in {l1}: {all_waves[wi]} vs {all_waves[wi+1]}"
+            w_recs = [(piv_c.loc[w["eval_end"], l1_codes] / piv_c.loc[w["start_date"], l1_codes] - 1.0) * 100.0
+                      for w in all_waves if w["start_date"] in piv_c.index and w["eval_end"] in piv_c.index]
             w_df = pd.DataFrame(w_recs)
 
             def rank_pool(pool_codes, biz_notes=None):
@@ -289,28 +322,38 @@ def run_calc():
             if len(mid) < 5: mid = l1_df.copy()
             top5 = mid.sort_values("score", ascending=False).head(5).to_dict("records")
             top5_c = {x["code6"] for x in top5}
+            liq_df = l1_df[l1_df["avg20"] >= 1.5].copy()
+            if len(liq_df) < 3: liq_df = l1_df.copy()
+            latest_dragons = liq_df.sort_values(["rk_1", "w1"], ascending=[True, False]).head(3).to_dict("records")
             wh = l1_df[(l1_df["float_mv"] >= 300) & (l1_df["miss"] < 2) & (~l1_df["code6"].isin(top5_c))].sort_values("score", ascending=False).head(2).to_dict("records")
 
             segs_out = []
             for s in segs:
                 sdf = rank_pool(s["codes"], s.get("biz_notes") or {})
                 if len(sdf) == 0: continue
-                # 保留综合前4 + 历次/近3/最新前2 + 10源共识前1(不漏中科飞测/华丰/茅台这类标杆)，每细分最多6只
+                # 必留最新1波龙1/龙2 + 近3波前2 + 历次前2 + 10源共识前1 + 综合前5，每细分最多8只
                 must = set(sdf[(sdf["rk_all"] <= 2) | (sdf["rk_3"] <= 2) | (sdf["rk_1"] <= 2)]["code6"])
                 must.add(sdf.sort_values("cons10", ascending=False).iloc[0]["code6"])
                 sdf_s = sdf.sort_values("score", ascending=False)
-                chosen = []
+                chosen, seen = [], set()
+                # 先锁最新1波龙1/龙2不遗漏
+                for _, rw in sdf[sdf["rk_1"] <= 2].sort_values(["rk_1", "w1"], ascending=[True, False]).iterrows():
+                    if rw["code6"] not in seen and len(chosen) < 2:
+                        chosen.append(rw.to_dict()); seen.add(rw["code6"])
                 for _, rw in sdf_s.iterrows():
-                    if len(chosen) < 6 and (len(chosen) < 4 or rw["code6"] in must or len(sdf_s) <= 6):
-                        chosen.append(rw.to_dict())
-                if len(chosen) < min(5, len(sdf_s)):
-                    seen = {x["code6"] for x in chosen}
+                    if rw["code6"] in seen: continue
+                    if len(chosen) < 8 and (len(chosen) < 6 or rw["code6"] in must or len(sdf_s) <= 8):
+                        chosen.append(rw.to_dict()); seen.add(rw["code6"])
+                if len(chosen) < min(8, len(sdf_s)):
                     for _, rw in sdf_s.iterrows():
-                        if rw["code6"] not in seen and len(chosen) < min(5, len(sdf_s)):
+                        if rw["code6"] not in seen and len(chosen) < min(8, len(sdf_s)):
                             chosen.append(rw.to_dict()); seen.add(rw["code6"])
-                chosen.sort(key=lambda x: -x["score"])
+                # 最新1波龙1/龙2置顶，其余按综合分降序
+                chosen.sort(key=lambda x: (0 if x["rk_1"] == 1 else (1 if x["rk_1"] == 2 else 2), -x["score"]))
                 for x in chosen:
                     tags = []
+                    if x["rk_1"] == 1: tags.append(f"最新波龙1({x['w1']:+.0f}%)")
+                    elif x["rk_1"] == 2: tags.append(f"最新波龙2({x['w1']:+.0f}%)")
                     if x["biz"]: tags.append(x["biz"])
                     if x["miss"] >= 2: tags.append(f"连续{x['miss']}波掉队")
                     elif x["rk_all"] <= 2 and x["rk_3"] <= 2 and x["rk_1"] <= 2: tags.append("三波全前2")
@@ -320,10 +363,19 @@ def run_calc():
                     x["note"] = "｜".join(tags[:2])
                 segs_out.append({"seg_name": s["seg"], "stocks": chosen})
 
+            def _fmt_w(w):
+                pct = w["now_pct"] if w["active"] else w["gain_pct"]
+                s = w["start_date"][2:].replace("-", "/")
+                if w["active"]:
+                    return f"{s}至今({pct:+.0f}%)"
+                return f"{s}至{w['peak_date'][5:].replace('-', '/')}({pct:+.0f}%)"
+            last_w_label = _fmt_w(all_waves[-1]) if all_waves else ""
             g_obj["industries"].append({
-                "l1": l1, "waves_n": len(waves),
-                "rec3_waves": [f"{w['start_date'][2:].replace('-','/')}至{w['peak_date'][5:].replace('-','/')}({w['gain_pct']:+.0f}%)" for w in waves[-3:]],
-                "active_wave": f"{active_w['start_date'][5:].replace('-','/')}起({active_w['gain_pct']:+.0f}%进行中)" if active_w else "",
+                "l1": l1, "waves_n": len(all_waves),
+                "rec3_waves": [_fmt_w(w) for w in all_waves[-3:]],
+                "latest_wave_label": last_w_label,
+                "active_wave": f"{active_w['start_date'][5:].replace('-','/')}起({active_w['now_pct']:+.0f}%进行中)" if active_w else "",
+                "latest_dragons": latest_dragons,
                 "top5": top5, "whitehorse2": wh, "segments": segs_out,
             })
         out["groups"].append(g_obj)

@@ -2,6 +2,7 @@
 """Dedicated headless Playwright crawler: pure incognito for Taoguba (zero login/cookies/CDP) + persistent profile for ZSXQ only."""
 from __future__ import annotations
 
+import datetime as dt
 import random
 import time
 from pathlib import Path
@@ -11,8 +12,12 @@ from crawler_guard_lib import (
     CHROME_UA,
     PaginationGuard,
     SoftFuseTracker,
+    _load_locked,
+    _state_lock,
     browser_profile_lock,
     classify_tgb_block,
+    extract_domain,
+    get_policy,
     guard_check,
     record_requests,
     record_success,
@@ -137,15 +142,46 @@ def tgb_fetch_headless(roster: list[dict], min_date: str, cached: dict[str, dict
                     if clean_ok:
                         record_success("www.tgb.cn")
 
-def zsxq_fetch_headless(group_url: str, cutoff_str: str, existing_today: set[str], stop_on_seen: bool, parse_topic_fn, max_steps: int = 120) -> tuple[list[dict], bool, int, str]:
+def _remaining_daily_quota(domain: str) -> int:
+    dom = extract_domain(domain)
+    cfg = get_policy(dom)
+    today = dt.date.today().isoformat()
+    with _state_lock():
+        st = _load_locked()
+        if st.get("_corrupt"):
+            return 0
+        d = (st.get("domains") or {}).get(dom) or {}
+        used = int(d.get("daily_count", 0)) if d.get("daily_date") == today else 0
+        return max(0, int(cfg["daily"]) - used)
+
+
+def zsxq_fetch_headless(group_url: str, cutoff_str: str, existing_today: set[str], stop_on_seen: bool, parse_topic_fn, max_steps: int = 120, reserve_daily: int = 0) -> tuple[list[dict], bool, int, str]:
     allowed, reason, budget = guard_check("wx.zsxq.com", planned_reqs=min(max_steps, 120))
     if not allowed:
         return [], False, 0, reason
+    effective_budget = budget
+    if reserve_daily > 0:
+        per_run_cap = int(get_policy("wx.zsxq.com")["per_run"])
+        if reason == "HALF_OPEN_PROBE":
+            rem_daily = _remaining_daily_quota("wx.zsxq.com")
+            if rem_daily <= reserve_daily:
+                return [], False, 0, f"GUARD_RESERVE_YIELD(rem={rem_daily}<={reserve_daily})"
+            effective_budget = min(budget, max(1, rem_daily - reserve_daily))
+        elif budget <= reserve_daily:
+            return [], False, 0, f"GUARD_RESERVE_YIELD(rem={budget}<={reserve_daily})"
+        elif budget < per_run_cap:
+            effective_budget = max(1, budget - reserve_daily)
+        else:
+            rem_daily = _remaining_daily_quota("wx.zsxq.com")
+            if reserve_daily >= per_run_cap and rem_daily <= reserve_daily:
+                return [], False, 0, f"GUARD_RESERVE_YIELD(rem={rem_daily}<={reserve_daily})"
+            if rem_daily > reserve_daily:
+                effective_budget = min(budget, rem_daily - reserve_daily)
     queue: list[dict] = []
     http_block: list[tuple[int, str]] = []
-    steps_done, clean_ok = 0, False
+    api_reqs, clean_ok = 0, False
     fuse = SoftFuseTracker(max_consecutive=2, max_total=5)
-    pguard = PaginationGuard(max_pages=min(max_steps, budget), max_zero_new_pages=6)
+    pguard = PaginationGuard(max_pages=min(max_steps, effective_budget), max_zero_new_pages=6)
     with browser_profile_lock(PROFILE_DIR) as pdir:
         with sync_playwright() as p:
             ctx = p.chromium.launch_persistent_context(
@@ -157,7 +193,9 @@ def zsxq_fetch_headless(group_url: str, cutoff_str: str, existing_today: set[str
                 page = ctx.pages[0] if ctx.pages else ctx.new_page()
                 page.route("**/*", lambda route: route.abort() if any(e in route.request.url.lower() for e in MEDIA_EXTS) else route.continue_())
                 def on_resp(resp):
+                    nonlocal api_reqs
                     if "api.zsxq.com" in resp.url and "/topics" in resp.url:
+                        api_reqs += 1
                         if resp.status in (401, 403, 429):
                             http_block.append((resp.status, resp.url))
                             return
@@ -168,7 +206,6 @@ def zsxq_fetch_headless(group_url: str, cutoff_str: str, existing_today: set[str
                                 http_block.append((200, "invalid_json_soft_block"))
                 page.on("response", on_resp)
                 resp0 = page.goto(group_url, wait_until="domcontentloaded", timeout=30000)
-                steps_done += 1
                 if resp0 and resp0.status in (401, 403, 429):
                     ec = "AUTH_EXPIRED" if resp0.status == 401 else "RATE_LIMIT_BLOCK"
                     trip_circuit("wx.zsxq.com", ec, f"HTTP_{resp0.status}")
@@ -178,13 +215,12 @@ def zsxq_fetch_headless(group_url: str, cutoff_str: str, existing_today: set[str
                     trip_circuit("wx.zsxq.com", "AUTH_EXPIRED", page.url)
                     return [], False, 0, "SKIP_NEED_LOGIN"
                 all_rows, seen_th, no_new, reached = [], set(), 0, False
-                for _ in range(min(max_steps, budget)):
+                for _ in range(min(max_steps, effective_budget)):
                     if http_block:
                         st_code, u_blk = http_block[0]
                         ec = "AUTH_EXPIRED" if st_code == 401 else "RATE_LIMIT_BLOCK"
                         trip_circuit("wx.zsxq.com", ec, f"api_http_{st_code}:{u_blk[:80]}")
                         return all_rows, False, fuse.total, f"{ec}:HTTP_{st_code}"
-                    steps_done += 1
                     got, batch_new, batch_times, batch_ids = 0, 0, [], []
                     while queue:
                         payload = queue.pop(0)
@@ -220,21 +256,23 @@ def zsxq_fetch_headless(group_url: str, cutoff_str: str, existing_today: set[str
                     if len(batch_times) >= 5 and max(batch_times) < cutoff_str:
                         reached = True
                         break
-                    if stop_on_seen and len(batch_times) >= 5 and batch_new == 0:
+                    if stop_on_seen and len(batch_times) >= 1 and batch_new == 0:
                         reached = True
                         break
                     no_new = 0 if got > 0 else (no_new + 1)
-                    if no_new >= 6:
+                    if no_new >= 6 or api_reqs >= effective_budget:
                         break
                     page.evaluate("window.scrollBy(0, Math.floor(window.innerHeight * 1.4))")
                     time.sleep(random.uniform(0.85, 1.45))
+                if api_reqs == 0 and len(all_rows) == 0:
+                    return all_rows, False, fuse.total, "EMPTY_SPA_NO_XHR"
                 clean_ok = True
                 return all_rows, reached, fuse.total, "OK_HEADLESS"
             finally:
                 try:
                     ctx.close()
                 finally:
-                    if steps_done > 0:
-                        record_requests("wx.zsxq.com", steps_done)
+                    if api_reqs > 0:
+                        record_requests("wx.zsxq.com", api_reqs)
                     if clean_ok:
                         record_success("wx.zsxq.com")

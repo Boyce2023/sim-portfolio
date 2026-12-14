@@ -22,12 +22,18 @@ memory 记的"增量走 kline_cache.update_from_db"是反的, 那个函数只从
 ⛔ 15:30 之前运行时截止日自动取前一日, 不写当天未收盘的 bar。
 """
 import os, sys, json, time, datetime as dt, urllib.request
+os.environ.setdefault("NO_PROXY", "*")
+os.environ.setdefault("no_proxy", "*")
 import pandas as pd
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
-import ifind_data_layer as I
+from cn_trading_calendar import cn_trading_days_between
+try:
+    import ifind_data_layer as I
+except ImportError:
+    I = None
 
 DB = os.path.join(ROOT, "data", "cn_hk_price_db", "a_daily.parquet")
 DRY = os.environ.get("DRY_RUN") == "1"
@@ -66,6 +72,8 @@ def target_end():
 
 
 def fetch_ifind(tickers, start, end):
+    if I is None:
+        raise RuntimeError("ifind_data_layer unavailable")
     rows, failed = [], []
     for i in range(0, len(tickers), BATCH):
         batch = tickers[i:i + BATCH]
@@ -253,7 +261,8 @@ def _fetch_tencent_kline_gap(tickers, start, end):
                 vol_sh = vol_h if code.startswith(("688", "689")) else vol_h * 100.0
                 out.append({
                     "date": d_s, "ticker": tk, "open": o_v, "high": h_v, "low": l_v, "close": c_v,
-                    "preclose": prev_c if prev_c else o_v, "volume": vol_sh, "amount": vol_sh * c_v, "turn_pct": 0.0,
+                    "preclose": prev_c if prev_c is not None else np.nan,
+                    "volume": vol_sh, "amount": vol_sh * c_v, "turn_pct": 0.0,
                 })
                 prev_c = c_v
             return out
@@ -309,7 +318,7 @@ def _verify_exrights_cross_source(ev_df, new_df):
     return ev_df
 
 
-def fetch_baostock(tickers, start, end):
+def fetch_baostock(tickers, start, end, die_on_login_fail=True):
     """iFinD 不可用时的备用源(2026-09-29 加)。baostock 单进程(并行 login 会被拉黑), 约 0.3 秒一只。
     字段与 iFinD 同单位: volume=股, amount=元, turn=百分数, preclose=交易所前收盘(除权后), 除权识别照常。
     ⛔免费源收盘后结算慢, 当天的 bar 可能还没有, 由 main() 的末尾裁剪处理, 不在这里补猜。"""
@@ -331,7 +340,10 @@ def fetch_baostock(tickers, start, end):
             break
         time.sleep(2)
     else:
-        die("baostock 登录 3 次失败或超时")
+        _PROG["on"] = False
+        if die_on_login_fail:
+            die("baostock 登录 3 次失败或超时")
+        return pd.DataFrame(), list(tickers)
     rows, failed = [], []
     for i, tk in enumerate(tickers):
         code, ex = tk.split(".")
@@ -407,7 +419,12 @@ def tencent_close(ticker, d):
     code, ex = ticker.split(".")
     url = f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={ex.lower()}{code},day,{d},{d},1,"
     try:
-        j = json.loads(urllib.request.urlopen(url, timeout=10).read())
+        op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"},
+        )
+        j = json.loads(op.open(req, timeout=10).read())
         k = j["data"][f"{ex.lower()}{code}"].get("day") or []
         return float(k[0][2]) if k else None
     except Exception:
@@ -436,25 +453,42 @@ def backfill_stale(df, last_ok, end):
             return df, 0
         check_list = resumed
     gap_start = (stale.loc[check_list].min() + pd.Timedelta(days=1)).date().isoformat()
-    got = _fetch_tencent_kline_gap(check_list, gap_start, cap)
-    if got.empty:
-        print(f"   停牌后复牌补拉: {len(stale)} 只候选({len(check_list)}只当日有成交), 历史缺口区间 {gap_start}~{cap} 无新增行", flush=True)
-        return df, 0
-    add = []
-    if len(got):
-        got = got[pd.to_datetime(got["date"]) > got["ticker"].map(stale)]
-        if len(got): add.append(got)
-    if not add:
+    bs_list = [tk for tk in check_list if tk.endswith((".SH", ".SZ"))]
+    got_parts = []
+    got_bs = pd.DataFrame()
+    if bs_list:
+        try:
+            got_bs, _ = fetch_baostock(bs_list, gap_start, cap, die_on_login_fail=False)
+        except Exception as e:
+            print(f"   [WARN] backfill_stale baostock 异常({e}), 降级腾讯日K", flush=True)
+            got_bs = pd.DataFrame()
+    if not got_bs.empty:
+        got_bs = got_bs[pd.to_datetime(got_bs["date"]) > got_bs["ticker"].map(stale)]
+        if not got_bs.empty:
+            got_parts.append(got_bs)
+    covered = set(got_bs["ticker"].unique()) if not got_bs.empty else set()
+    tc_list = [tk for tk in check_list if tk not in covered]
+    if tc_list:
+        got_tc = _fetch_tencent_kline_gap(tc_list, gap_start, cap)
+        if not got_tc.empty:
+            got_tc = got_tc[pd.to_datetime(got_tc["date"]) > got_tc["ticker"].map(stale)]
+            if not got_tc.empty:
+                got_parts.append(got_tc)
+    if not got_parts:
         print(f"   停牌后复牌补拉: {len(stale)} 只候选, 均无新行(仍停牌或已退市)", flush=True)
         return df, 0
-    sa = pd.concat(add, ignore_index=True); sa["date"] = pd.to_datetime(sa["date"])
+    sa = pd.concat(got_parts, ignore_index=True); sa["date"] = pd.to_datetime(sa["date"])
     for c in ["open", "high", "low", "close", "volume", "amount", "turn_pct", "preclose"]:
         sa[c] = pd.to_numeric(sa[c], errors="coerce")
-    sa = sa.drop_duplicates(["ticker", "date"]).sort_values(["ticker", "date"])
+    sa = sa.dropna(subset=["close"]).drop_duplicates(["ticker", "date"]).sort_values(["ticker", "date"])
     last_close = df.sort_values("date").groupby("ticker")["close"].last()
     last_oshare = df.sort_values("date").groupby("ticker")["oshare"].last()
     sa["prev_close"] = sa.groupby("ticker")["close"].shift(1).fillna(sa["ticker"].map(last_close))
-    sa["r"] = sa["preclose"] / sa["prev_close"]
+    # 严禁以 open 假冒 preclose; 缺少真实交易所 preclose 时保持 preclose = prev_close(首日即 last_close), 不触发伪除权
+    miss_pc = sa["preclose"].isna() | (sa["preclose"] <= 0)
+    sa.loc[miss_pc, "preclose"] = sa.loc[miss_pc, "prev_close"]
+    valid_r = (sa["prev_close"] > 0) & (sa["preclose"] > 0)
+    sa["r"] = np.where(valid_r, sa["preclose"] / sa["prev_close"], 1.0)
     ev = sa[(sa["r"] - 1).abs() > EXRIGHT_TOL][["ticker", "date", "r"]]
     sa["qfq_factor"] = 1.0; sa["oshare"] = sa["ticker"].map(last_oshare); sa["turn"] = sa["turn_pct"] / 100.0
     cols = ["date", "ticker", "open", "high", "low", "close", "volume", "amount", "oshare", "turn", "qfq_factor"]
@@ -634,15 +668,14 @@ def main():
     print(f"   最后完整交易日 {last_ok.date()} ({cnt[last_ok]} 只, 基准 {base}); 丢弃其后残行 {int(drop.sum()):,} 行", flush=True)
     df = df[~drop].copy()
 
+    start = (last_ok + pd.Timedelta(days=1)).date().isoformat()
+    cal_days = cn_trading_days_between(start, end) if start <= end else []
+    if start > end or not cal_days:
+        msg = "无需追加, 退出" if start > end else f"{start} 到 {end} 无新交易日(周末或节假日), 零网络/Baostock 查询正常退出"
+        print(f"   {msg}", flush=True)
+        return
     df, n_back = backfill_stale(df, last_ok, end)
     df, n_ipo, today_new_ipos = discover_and_backfill_new_ipos(df, last_ok, end)
-    start = (last_ok + pd.Timedelta(days=1)).date().isoformat()
-    if start > end:
-        if (n_back or n_ipo) and not DRY:
-            write_db(df, t0, f"无新交易日, 写入停牌复牌补拉 {n_back} 行 + 新股自动补全 {n_ipo} 行")
-        else:
-            print("   无需追加, 退出", flush=True)
-        return
     universe = sorted(set(df.loc[df["date"] == last_ok, "ticker"].unique()) | set(today_new_ipos))
     if os.environ.get("UNIVERSE_LIMIT"):   # 仅测试用(须配合 DRY_RUN): 抽样核对的 5 只 + 前 N 只, 覆盖基准改按池子大小
         if not DRY:
@@ -656,7 +689,7 @@ def main():
     new, failed = pd.DataFrame(), list(universe)
     live_dt = _probe_tencent_live_date()
     gap_days = (pd.Timestamp(end) - last_ok).days
-    can_fast_batch = (live_dt == end) and (gap_days <= 3 or (trade_days(start, end) == [end]))
+    can_fast_batch = (live_dt == end) and (gap_days <= 3 or (cal_days == [end]))
     if os.environ.get("IFIND_ENABLED") == "1":
         src = "iFinD"
         try:
@@ -681,7 +714,7 @@ def main():
         new, failed = fetch_baostock(universe, start, end)
     if new.empty and not failed:
         # ⛔2026-09-29: 原来这里直接当"节假日"退出。免费源收盘后未结算时也是全部返回空, 会被误判成节假日静默跳过。
-        td = trade_days(start, end)
+        td = cal_days if cal_days else trade_days(start, end)
         if td:
             fs_alert(f"⛔[A股价格库] {src} 对交易日 {td} 还没有数据(未结算), 本次未写库, 库仍停在 {last_ok.date()}, 下次运行再补")
             print(f"   ⛔ 区间内有交易日 {td} 但 {src} 尚无数据(未结算), 未写库", flush=True)

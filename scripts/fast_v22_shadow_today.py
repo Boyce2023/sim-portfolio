@@ -78,12 +78,12 @@ V22_PRIORITY_CONFIG: dict[str, Any] = {
         "3to4_Ad": {"tier_group": 2, "phase": 0, "prio": 3.0},
         "high_Ad": {"tier_group": 2, "phase": 0, "prio": 4.0},
         "2to3": {"tier_group": 2, "phase": 0, "prio": 6.0},
-        "1to2_d": {"tier_group": 2, "phase": 0, "prio": 7.0},
-        "20cm": {"tier_group": 2, "phase": 0, "prio": 8.0},
         "3to4_Ac": {"tier_group": 3, "phase": 1, "prio": 9.0},
         "high_Ac": {"tier_group": 3, "phase": 1, "prio": 10.0},
-        "1to2_c": {"tier_group": 3, "phase": 1, "prio": 11.0},
-        "4to5_Pos5": {"tier_group": 4, "phase": 2, "prio": 99.0},
+        "4to5_Pos5": {"tier_group": 4, "phase": 0, "prio": 11.0},
+        "1to2_d": {"tier_group": 5, "phase": 0, "prio": 12.0},
+        "1to2_c": {"tier_group": 5, "phase": 1, "prio": 13.0},
+        "20cm": {"tier_group": 6, "phase": 0, "prio": 20.0},
     },
 }
 
@@ -358,16 +358,12 @@ def _arbitrate_v22(
         tier_12 = "1to2_S(>=340)" if sc12 >= 340 else ("1to2_A(304.8-339.9)" if sc12 >= 304.8 else "1to2_FB(295-304.7)")
         top_v21.append({**o, "strategy": "1to2", "tier": tier_12, "code": c6, "name": str(x["name"]), "score": sc12, "order": "条件单(11:30撤)", "label": f"[三梯队盘中单]一进二盘中 {c6} {x['name']}({sc12:.1f}分)"})
 
-    if top_v21:
-        best = sorted(top_v21, key=lambda r: (r["tier_group"], r["phase"], r["prio"]))[0]
-        return f"{best['order']} {best['label']}", best
-
     if p_45:
         x = p_45[0]
         o = to_cfg["4to5_Pos5"]
         c6 = str(x["code"]).zfill(6)
         sc = round(float(x["score"]), 1)
-        best_45 = {
+        top_v21.append({
             **o,
             "strategy": "4to5",
             "tier": "4to5_SJ114_E4_DtDefer",
@@ -375,9 +371,12 @@ def _arbitrate_v22(
             "name": str(x["name"]),
             "score": sc,
             "order": "09:25直买",
-            "label": f"[Pos5空仓补位]四进五 {c6} {x['name']}({sc:g}分 {sh21._fmt_open_zh(x['open_pct'])})",
-        }
-        return f"{best_45['order']} {best_45['label']}", best_45
+            "label": f"[四进五优先于一进二]四进五 {c6} {x['name']}({sc:g}分 {sh21._fmt_open_zh(x['open_pct'])})",
+        })
+
+    if top_v21:
+        best = sorted(top_v21, key=lambda r: (r["tier_group"], r["phase"], r["prio"]))[0]
+        return f"{best['order']} {best['label']}", best
 
     return "全线空仓观望", None
 
@@ -398,8 +397,8 @@ def _load_csrc_ind_map() -> dict[str, str]:
                     ind = str(row.get("industry") or "").strip()
                     if c6 and ind:
                         mp[c6] = ind
-        except Exception:
-            pass
+        except Exception as exc_csrc:
+            print(f"[WARN_CSRC_IND_MAP] {csv_p}: {type(exc_csrc).__name__}:{exc_csrc}", file=sys.stderr)
     _CSRC_IND_CACHE = mp
     return mp
 
@@ -446,8 +445,8 @@ def _query_zt_tape_latest_concept(c6: str, sig_date: str) -> tuple[str, str]:
                 return str(row[1]).strip(), str(row[0]).strip()
         finally:
             conn.close()
-    except Exception:
-        pass
+    except Exception as exc_zt:
+        print(f"[WARN_ZT_TAPE_CONCEPT] {c6} {sig_date}: {type(exc_zt).__name__}:{exc_zt}", file=sys.stderr)
     return "", ""
 
 
@@ -1019,7 +1018,19 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
 
     v22_diffs: list[dict[str, Any]] = []
 
-    # 1. 高标首阴 (V21 m1_causal_cold_drop40_t0)
+    # 1. 高标首阴 (V21 m1_causal_cold_drop40_t0 + S4.5/S6.0 preW1 两连亏熔断)
+    ch_cb_obj = ch.get("cb_state") if isinstance(ch.get("cb_state"), dict) else {}
+    sh_cb_paused = bool(ch.get("cb_paused", ch_cb_obj.get("cb_paused", ch_cb_obj.get("paused", False))))
+    sh_cb_streak = int(ch.get("cb_streak", ch_cb_obj.get("cb_streak", ch_cb_obj.get("consec_losses", 0))) or 0)
+    sh_cb_reason = str(ch.get("cb_reason") or ch_cb_obj.get("cb_reason") or ch_cb_obj.get("reason") or "")
+    s_high_cb_state: dict[str, Any] = {
+        "rule": "preW1_2loss_cb",
+        "loss_threshold_pct": -5.0,
+        "cb_paused": sh_cb_paused,
+        "cb_streak": sh_cb_streak,
+        "cb_reason": sh_cb_reason,
+        "recent_signals": list(ch.get("cb_recent_signals") or ch_cb_obj.get("recent_signals") or []),
+    }
     hd_eval, hd_v21 = [], []
     drop_cols_hi = causal["models"]["high_drop_cols"]
     for r in ch.get("candidates", []):
@@ -1031,6 +1042,8 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
         v51_raw = int(r["static_score"]) + op2_pts
         vetos = list(r.get("veto_reasons", []))
         is_yz_hd = bool(is_lv and (rq.get("is_yizi") or (rq.get("open", 0) > 0 and rq.get("open", 0) >= rq.get("zt", 999) - 0.005)))
+        if sh_cb_paused and not any("preW1" in str(vt) or "熔断" in str(vt) for vt in vetos):
+            vetos.insert(0, f"preW1两连亏熔断暂停({sh_cb_reason})" if sh_cb_reason else "preW1两连亏熔断暂停")
         if not is_lv:
             vetos.append("盘前待09:25")
         else:
@@ -1044,7 +1057,7 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
             vetos.append("V23.1美股映射昨夜跌<-3%")
         if early_v and not any("Early_Launch" in str(vt) for vt in vetos):
             vetos.append("V23.1题材启动初期D1至D3规避(Early_Launch_D1_D3)")
-        is_veto = bool(r.get("is_vetoed", False)) or us_drop_v or early_v or bool(vetos)
+        is_veto = bool(r.get("is_vetoed", False)) or us_drop_v or early_v or sh_cb_paused or bool(vetos)
         drop_pts = 0
         if yest_10cm_zt < 40 and drop_cols_hi:
             bd = r.get("breakdown", {})
@@ -1059,8 +1072,10 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
         # V23.1 M1 sweet-zone bonus: +6 ONLY when not vetoed and base score already >= 88
         sweet_bonus = 6 if ((not is_veto) and (sc_v21 >= 88) and in_sweet) else 0
         sc_s = (sc_v21 + sweet_bonus) if not is_veto else -999
-        pass_s = (sc_s >= 88) and (not is_veto)
-        if is_lv and (not bool(r.get("is_vetoed", False)) or us_drop_v or early_v):
+        pass_s = (sc_s >= 88) and (not is_veto) and (not sh_cb_paused)
+        if is_lv and sh_cb_paused and ((v51_raw - drop_pts) >= 88):
+            v22_diffs.append({"strategy": "high", "code": c6, "name": r.get("name", c6), "type": "preW1熔断拦截高标", "v20_score": int(v51_raw - drop_pts), "shadow_score": -999, "reason": sh_cb_reason or "preW1两连亏熔断暂停"})
+        elif is_lv and (not bool(r.get("is_vetoed", False)) or us_drop_v or early_v):
             if (us_drop_v or early_v) and ((v51_raw - drop_pts) >= 88):
                 v22_diffs.append({"strategy": "high", "code": c6, "name": r.get("name", c6), "type": "V23.1高标双风控过滤", "v20_score": int(v51_raw - drop_pts), "shadow_score": -999, "reason": "；".join([v for v in vetos if "V23.1" in v])})
             elif sweet_bonus > 0 and sc_v21 < 96 <= sc_s:
@@ -1083,7 +1098,8 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
             "a2_us_s4_1d": r.get("a2_us_s4_1d"),
             "us_drop_veto": us_drop_v,
             "early_launch_veto": early_v,
-            "dual_mine_ok": bool((not us_drop_v) and (not early_v)),
+            "cb_paused": sh_cb_paused,
+            "dual_mine_ok": bool((not us_drop_v) and (not early_v) and (not sh_cb_paused)),
             "sc_base": int(sc_s),
             "is_vetoed": is_veto,
             "veto_reasons": vetos,
@@ -1248,6 +1264,74 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
             p23_v21.append(it_23)
     e23_eval.sort(key=lambda x: (-int(x["passed_std90"]), -x["score"], x["open_pct"], x["plate_sz"], x["code"]))
     p23_v21.sort(key=lambda x: (-x["score"], x["open_pct"], x["plate_sz"], x["code"]))
+    # S5.0/S6.0 二进三 Rank #1 三档量能扣分 (G1_ANC / G1_REF3) + 严格 NO_PROMOTE (异常 fail-closed)
+    s5_2to3_rank1_res: dict[str, Any] | None = None
+    if p23_v21:
+        r1_23 = p23_v21[0]
+        r1_c6 = str(r1_23["code"]).zfill(6)
+        r1_sc = float(r1_23["score"])
+        try:
+            import s5_regime_engine as s5_eng
+            kpl_map_23 = {
+                str(x.get("code") or "").zfill(6): str(x.get("plate") or "")
+                for x in c23_list if x.get("code") and x.get("plate")
+            }
+            s5_2to3_rank1_res = s5_eng.apply_s5_2to3_rank1(
+                r1_c6, r1_sc, sig_date, pass_thr=90.0, enable_ref3=True,
+                kpl_plates_by_code=kpl_map_23 or None,
+            )
+            r1_23["s5_rank1"] = s5_2to3_rank1_res
+            r1_23["s5_score"] = float(s5_2to3_rank1_res["s5_score"])
+            r1_23["s5_delta_anc"] = float(s5_2to3_rank1_res["delta_anc"])
+            r1_23["s5_delta_ref3"] = float(s5_2to3_rank1_res["delta_ref3"])
+            if s5_2to3_rank1_res["s5_passed"]:
+                new_sc = round(float(s5_2to3_rank1_res["s5_score"]), 2)
+                r1_23["score"] = int(round(new_sc)) if abs(new_sc - round(new_sc)) < 1e-6 else new_sc
+                r1_23["passed_strict96"] = bool(r1_23["score"] >= 96)
+                if float(s5_2to3_rank1_res["delta_anc"]) < 0 or float(s5_2to3_rank1_res["delta_ref3"]) < 0:
+                    v22_diffs.append({
+                        "strategy": "2to3", "code": r1_c6, "name": r1_23.get("name", r1_c6),
+                        "type": "S5.0_2to3扣分仍过线",
+                        "v20_score": r1_sc, "shadow_score": r1_23["score"],
+                        "reason": str(s5_2to3_rank1_res.get("reason") or ""),
+                    })
+            else:
+                veto_msg = f"S5.0_NO_PROMOTE拦截({s5_2to3_rank1_res.get('reason') or 's5_passed=False'})"
+                for it in e23_eval:
+                    if it.get("passed_std90"):
+                        it["passed_std90"] = False
+                        it["passed_strict96"] = False
+                        if str(it.get("code") or "").zfill(6) == r1_c6:
+                            it["s5_rank1"] = s5_2to3_rank1_res
+                            it["s5_score"] = float(s5_2to3_rank1_res["s5_score"])
+                            it["score"] = float(s5_2to3_rank1_res["s5_score"])
+                            it["veto_reasons"] = list(it.get("veto_reasons") or []) + [veto_msg]
+                        else:
+                            it["veto_reasons"] = list(it.get("veto_reasons") or []) + [f"S5.0_NO_PROMOTE连带置空(Rank1 {r1_c6}未过,严禁Rank2顶位)"]
+                v22_diffs.append({
+                    "strategy": "2to3", "code": r1_c6, "name": r1_23.get("name", r1_c6),
+                    "type": "S5.0_2to3_NO_PROMOTE拦截",
+                    "v20_score": r1_sc, "shadow_score": float(s5_2to3_rank1_res["s5_score"]),
+                    "reason": str(s5_2to3_rank1_res.get("reason") or ""),
+                })
+                p23_v21 = []
+        except Exception as exc_s5:
+            err_msg = f"S5.0_2to3异常fail_closed({type(exc_s5).__name__}: {exc_s5})"
+            s5_2to3_rank1_res = {"sid": "s_2to3", "code6": r1_c6, "sig_date": sig_date, "s5_passed": False, "error": err_msg}
+            print(f"[ERR_S5_2TO3_FAIL_CLOSED] {err_msg}", file=sys.stderr)
+            for it in e23_eval:
+                if it.get("passed_std90"):
+                    it["passed_std90"] = False
+                    it["passed_strict96"] = False
+                    it["veto_reasons"] = list(it.get("veto_reasons") or []) + [err_msg]
+            v22_diffs.append({
+                "strategy": "2to3", "code": r1_c6, "name": r1_23.get("name", r1_c6),
+                "type": "S5.0_2to3异常fail_closed",
+                "v20_score": r1_sc, "shadow_score": -999,
+                "reason": err_msg,
+            })
+            p23_v21 = []
+        e23_eval.sort(key=lambda x: (-int(x["passed_std90"]), -x["score"], x["open_pct"], x["plate_sz"], x["code"]))
     p23_96 = [x for x in p23_v21 if x["score"] >= 96]
 
     # 6. 20cm (V23.1_Filter_PureSort: gate=(stack_c50_avg + S_20cm_Theme)>=80, multi-stock sort=pure stack_c50_avg)
@@ -1350,10 +1434,10 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
 
     for ev4 in eval45["evaluated"]:
         if ev4["passed"]:
-            if v21_pick_obj is not None:
-                v22_diffs.append({"strategy": "4to5", "code": ev4["code"], "name": ev4["name"], "type": "Pos5顺位让行", "v20_score": "不上实盘", "shadow_score": ev4["score"], "reason": f"四进五过线但今日已有V21主战单({v21_pick_obj['strategy']})占槽"})
-            else:
-                v22_diffs.append({"strategy": "4to5", "code": ev4["code"], "name": ev4["name"], "type": "Pos5空仓补位", "v20_score": "空仓", "shadow_score": ev4["score"], "reason": f"V21空仓且四进五得{ev4['score']}分>={thr_45}直接补位"})
+            if v22_pick_obj is not None and v22_pick_obj.get("strategy") == "4to5" and v22_pick_obj.get("code") == str(ev4["code"]).zfill(6):
+                v22_diffs.append({"strategy": "4to5", "code": ev4["code"], "name": ev4["name"], "type": "S6.0四进五胜出", "v20_score": (v21_pick_obj["strategy"] if v21_pick_obj else "空仓"), "shadow_score": ev4["score"], "reason": f"四进五得{ev4['score']}分>={thr_45}且优先于一进二"})
+            elif v22_pick_obj is not None:
+                v22_diffs.append({"strategy": "4to5", "code": ev4["code"], "name": ev4["name"], "type": "核心顺位让行", "v20_score": "不上实盘", "shadow_score": ev4["score"], "reason": f"四进五过线但今日已有更高顺位({v22_pick_obj['strategy']})占槽"})
         elif ev4["score"] < -500 or args.premarket:
             v22_diffs.append({"strategy": "4to5", "code": ev4["code"], "name": ev4["name"], "type": "4to5预检", "v20_score": "无", "shadow_score": ev4["score"], "reason": f"状态={ev4['gate_status']}"})
 
@@ -1389,6 +1473,8 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
         "top3_cards": top3_cards,
         "is_same_vs_v21": is_same_v21_v22,
         "v22_diffs": v22_diffs,
+        "s_high_cb_state": s_high_cb_state,
+        "s5_2to3_rank1": s5_2to3_rank1_res,
         "cand_4to5": eval45["evaluated"],
         "pos750_3to4": {k: (round(v, 4) if np.isfinite(v) else None) for k, v in pos750_map.items()},
         "obs_20cm_76_79": [
@@ -1408,11 +1494,12 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
             "q": q,
             "yest_10cm_zt": yest_10cm_zt,
             "hd_eval": hd_eval,
+            "s_high_cb_state": s_high_cb_state,
             "t34_eval": t34_eval,
             "df1": df1, "meta1": meta1, "p_12": p_12,
             "pry_eval": pry_eval, "p_pry_v22": p_pry_v22, "pry_ok_v22": pry_ok_v22,
             "need_pry_mkt": bool(need_pry_mkt), "zt_open_cnt": zt_open_cnt, "valid_mkt_cnt": valid_mkt_cnt,
-            "e23_eval": e23_eval, "p23_v21": p23_v21, "p23_96": p23_96,
+            "e23_eval": e23_eval, "p23_v21": p23_v21, "p23_96": p23_96, "s5_2to3_rank1": s5_2to3_rank1_res,
             "c20_v22_eval": c20_v22_eval, "p20_v21": p20_v21, "p20_obs": p20_obs, "meta20": meta20,
             "eval45": eval45, "p_45": p_45, "thr_45": thr_45,
         }
@@ -1872,14 +1959,20 @@ def _infer_strategy_from_ssot_or_ledger(c6: str) -> str:
     if os.path.exists(pf_path):
         try:
             pf = json.load(open(pf_path, encoding="utf-8"))
-            positions = ((pf.get("accounts") or {}).get("a_share") or {}).get("positions") or {}
-            for k_pos, pv in positions.items():
-                if str(pv.get("code") or k_pos)[-6:].zfill(6) == c6 and int(pv.get("shares", 0) or 0) > 0:
+            positions = ((pf.get("accounts") or {}).get("a_share") or {}).get("positions")
+            pos_iter = (
+                [(str(k), v) for k, v in positions.items() if isinstance(v, dict)]
+                if isinstance(positions, dict) else
+                [(str(v.get("ticker") or v.get("code") or ""), v) for v in (positions or []) if isinstance(v, dict)]
+            )
+            for k_pos, pv in pos_iter:
+                raw_c = str(pv.get("ticker") or pv.get("code") or k_pos).split(".")[0]
+                if raw_c[-6:].zfill(6) == c6 and int(pv.get("shares", 0) or 0) > 0:
                     sid = str(pv.get("strategy_id") or pv.get("strategy") or "").strip()
                     if sid:
                         return sid
-        except Exception:
-            pass
+        except Exception as exc_pf:
+            print(f"[WARN_INFER_STRAT_PF] {c6}: {type(exc_pf).__name__}:{exc_pf}", file=sys.stderr)
     if os.path.exists(LEDGER_V22_JSONL):
         try:
             with open(LEDGER_V22_JSONL, encoding="utf-8") as f:
@@ -1890,8 +1983,8 @@ def _infer_strategy_from_ssot_or_ledger(c6: str) -> str:
                     pk = o.get("v22_pick_obj") or {}
                     if isinstance(pk, dict) and str(pk.get("code", "")).zfill(6) == c6 and pk.get("strategy"):
                         return str(pk["strategy"])
-        except Exception:
-            pass
+        except Exception as exc_ldg:
+            print(f"[WARN_INFER_STRAT_LEDGER] {c6}: {type(exc_ldg).__name__}:{exc_ldg}", file=sys.stderr)
     return "s_20cm" if c6.startswith(("30", "688", "689")) else ""
 
 

@@ -17,7 +17,11 @@ def rank_runs(ra, r3, r1):
     return out
 
 def build_folded_seg_desc(seg_name, stocks):
-    summary = "、".join(x["disp"] for x in stocks)
+    def _tag_disp(x):
+        if x.get("rk_1") == 1: return f"[龙1]{x['disp']}"
+        if x.get("rk_1") == 2: return f"[龙2]{x['disp']}"
+        return x["disp"]
+    summary = "、".join(_tag_disp(x) for x in stocks)
     desc, cnt = [], [0]
     def nid():
         cnt[0] += 1; return f"s{cnt[0]}"
@@ -31,17 +35,17 @@ def build_folded_seg_desc(seg_name, stocks):
     desc.append({
         "block_id": t_id, "block_type": 31,
         "table": {"property": {"row_size": 1 + len(stocks), "column_size": 4,
-                               "header_row": True, "column_width": [145, 80, 165, 260]}},
+                               "header_row": True, "column_width": [155, 75, 165, 255]}},
         "children": cell_ids,
     })
-    for h in ("核心标的", "市值", "历次 / 近3波 / 最新1波", "状态与业务提醒"):
+    for h in ("核心标的", "市值", "历次 / 近3波 / 最新1波", "最新波龙1/2与业务锚"):
         cid, pid = nid(), nid()
         cell_ids.append(cid)
         desc.append({"block_id": cid, "block_type": 32, "table_cell": {}, "children": [pid]})
         desc.append({"block_id": pid, "block_type": 2, "text": {"elements": [R(h, bold=True)], "style": {}}})
     for x in stocks:
         cells = [
-            [R(x["disp"], bold=True)],
+            [R(_tag_disp(x), bold=True)],
             [R(f"{x['mcap']}亿")],
             rank_runs(x["rk_all"], x["rk_3"], x["rk_1"]),
             [R(x.get("note", ""))],
@@ -63,17 +67,22 @@ def write_group_doc(g, as_of):
     for ind in g["industries"]:
         t5 = ind["top5"]
         t5_names = "、".join(f"{x['disp']}({x['mcap']}亿)" for x in t5)
+        ld = ind.get("latest_dragons") or []
+        ld_lbl = ind.get("latest_wave_label") or "最新波"
+        ld_names = "、".join(f"龙{i+1} {x['disp']}({x['w1']:+.0f}%)" for i, x in enumerate(ld[:2]))
+        if len(ld) >= 3:
+            ld_names += f"、龙3 {ld[2]['disp']}({ld[2]['w1']:+.0f}%)"
         wh = ind.get("whitehorse2") or []
         wh_txt = ("；大白马容量：" + "、".join(f"{x['disp']}({x['mcap']}亿)" for x in wh)) if wh else ""
         w3s = "，".join(ind["rec3_waves"])
-        act = f"；当前 {ind['active_wave']}" if ind.get("active_wave") else ""
         fw.append_blocks(doc_id, [
             fw.h2(ind["l1"]),
             fw.text(
-                R("核心活龙前 5："),
-                R(t5_names, bold=True, bg=3),
-                R(f"{wh_txt}。"),
-                R(f"  近3波：{w3s}{act}", color=7),
+                R(f"最新一波（{ld_lbl}）："),
+                R(ld_names, bold=True, bg=3),
+            ),
+            fw.text(
+                R(f"综合活龙前 5：{t5_names}{wh_txt}。  近3波（零重合）：{w3s}", color=7),
             ),
         ])
         for seg in ind["segments"]:

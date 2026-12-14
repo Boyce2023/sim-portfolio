@@ -46,7 +46,7 @@ S44_PRIO = {
     "s_5ban": 0.1,
     "s_3to4": 1.0, "s_high": 2.0, "s_2to3": 4.0, "s_4to5": 4.5, "s_1to2": 5.0,
     "s_fangong": 12.0,
-    "s_20cm_l4_v11": 13.0, "s_20cm_l2_inst": 13.0, "s_20cm_l1_lowopen": 13.0,
+    "s_20cm_l4_v11": 13.1, "s_20cm_l2_inst": 13.2, "s_20cm_l1_lowopen": 13.3,
     "s_abn12": 14.0, "s_duli_20cm": 14.2, "s_duli_4b": 14.5,
 }
 P421 = {"s_20cm_l4_v11": 1.0, "s_20cm_l2_inst": 2.0, "s_20cm_l1_lowopen": 3.0}
@@ -599,17 +599,24 @@ def load_tgb_mainline_card() -> dict[str, Any]:
 def _s44_rank_key(item: dict[str, Any]) -> tuple:
     sid = str(item["sid"])
     p_val = S44_PRIO[sid]
-    grp = 0.0 if p_val < 10.0 else p_val
     bh = int(item.get("buy_hhmm", 925) or 925)
     tier = str(item.get("tier", sid))
     sc = float(item.get("score", 0.0) or 0.0)
     tie = float(item.get("tie_amt_bps", item.get("amt_yi", 0.0)) or 0.0)
+    code6 = str(item["code6"])
+    # S6.0 固定顺位: s_5ban > {s_3to4, s_high, s_2to3}(含Tier-3条件单) > s_4to5 > s_1to2 > s_fangong > 20cm(L4>L2>L1) > s_abn12
     if sid in P421:
-        return (grp, 0, P421[sid], -sc, bh, -tie, str(item["code6"]))
-    if sid in ("s_4to5", "s_fangong"):
-        return (grp, 0, p_val, -sc, bh, -tie, str(item["code6"]))
+        return (13.0, 0, P421[sid], -sc, bh, -tie, code6)
+    if sid == "s_5ban":
+        return (0.1, 0 if bh <= 925 else 1, p_val, -sc, bh, -tie, code6)
+    if sid in ("s_3to4", "s_high", "s_2to3"):
+        phase = 0 if (bh <= 925 or tier in T1_S_TIERS) else 1
+        return (1.0, phase, p_val, -sc, bh, -tie, code6)
+    if sid in ("s_4to5", "s_1to2", "s_fangong"):
+        phase = 0 if bh <= 925 else 1
+        return (p_val, phase, p_val, -sc, bh, -tie, code6)
     phase = 0 if (bh <= 925 or tier in T1_S_TIERS) else 1
-    return (grp, phase, p_val, -sc, bh, -tie, str(item["code6"]))
+    return (p_val, phase, p_val, -sc, bh, -tie, code6)
 
 
 def filter_and_rank_s44(candidates: list[dict[str, Any]], sig_date: str, buy_date: str) -> dict[str, Any]:
@@ -712,7 +719,8 @@ def is_wide_k1_enabled(rules_path: Path | None = None) -> bool:
     try:
         cfg = load_s45_wide_rules(rules_path=rules_path)
         return len(cfg.get("list2_wide_fallback_pool_k1") or []) > 0
-    except Exception:
+    except Exception as exc:
+        print(f"[WARN_S45_WIDE_RULES] is_wide_k1_enabled fallback=False ({type(exc).__name__}: {exc})", file=sys.stderr)
         return False
 
 

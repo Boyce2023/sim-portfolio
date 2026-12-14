@@ -1,0 +1,316 @@
+#!/opt/homebrew/bin/python3.13
+# -*- coding: utf-8 -*-
+"""verify_astock_live_parity.py — S6.0 11-strategy zero-omission, fail-closed & live-vs-backtest parity gate."""
+from __future__ import annotations
+
+import ast
+import importlib.util
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance forbidden"
+sys.dont_write_bytecode = True
+
+ROOT = Path("/Users/huaichuaibeimeng/claude-projects")
+SIM_DIR = ROOT / "sim-portfolio"
+SCRIPTS_DIR = SIM_DIR / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+
+def check_catalog_and_independence() -> list[str]:
+    import astock_catalog_ctl as ctl
+    import strategy_independence_guard as sig
+    errs: list[str] = []
+    if ctl.cmd_check() != 0:
+        errs.append("astock_catalog_ctl check FAILED")
+    ok, ierrs = sig.verify_registry_independence()
+    if not ok:
+        errs.extend([f"independence_guard: {e}" for e in ierrs])
+    return errs
+
+
+def check_required_and_deleted_factors() -> list[str]:
+    """Static + runtime manifest assertion: zero missing required rules, zero resurrected deleted rules."""
+    import fast_20cm_ranglu_today as f20
+    import s44_rules_engine as eng
+    errs: list[str] = []
+
+    manifest: list[tuple[str, list[str], list[str]]] = [
+        (
+            "fast_high_dragon_today.py",
+            ['"sweet_bonus": sweet_n', "pts_lh_heavy = -10", "pts_surf = -6", "S6.0 T9a_SAFE_5F: f_qu1 removed", "S6.0 T9a_SAFE_5F: f_kpl_theme & f_top_locked removed", "立案告知书"],
+            [],
+        ),
+        (
+            "live_3to4_v40_engine.py",
+            ["T15", "T18", "T21", "立案告知书", "space_30d200"],
+            [],
+        ),
+        (
+            "fast_2to3_today.py",
+            ["立案告知书", "apply_s5_2to3_rank1"],
+            [],
+        ),
+        (
+            "fast_1to2_today.py",
+            ["立案告知书"],
+            [],
+        ),
+        (
+            "fast_4to5_today.py",
+            ["立案告知书", "TOX_STRICT_RE"],
+            [],
+        ),
+        (
+            "fast_20cm_ranglu_today.py",
+            ["t1_weak_open_m30_keepzt_yield", "S6.0 T9a_SAFE_5F: A_bounce removed", "S6.0 T9a_SAFE_5F: KPL_spb (-4.0) removed", "apply_s5_l4_rank1"],
+            ["- (4.0 if spb else 0.0)"],
+        ),
+        (
+            "fast_s44_abn12_today.py",
+            ["C3_A14", "S4_Pure", "vol_gate_ge13t_ok", "sp30 > 18.0", "ROUND_HALF_UP"],
+            ["import astock_data_layer"],
+        ),
+        (
+            "fast_fangong_today.py",
+            ["82.0", "3.25", "立案告知书", "0925"],
+            [],
+        ),
+        (
+            "dual_core_temp_radar.py",
+            ['RADAR_VERSION = "V25.0"', "compute_mkt_amt_t1", "18.0"],
+            ["space_30d200 <= 15.0", "sp30_2 <= 15.0"],
+        ),
+        (
+            "duli_4b_tail_scanner.py",
+            ["duli_4b", "2.0", "1.3"],
+            ["import astock_data_layer"],
+        ),
+        (
+            "build_shared_feature_store.py",
+            ["TOX_STRICT_RE", "立案告知书"],
+            [],
+        ),
+        (
+            "fast_v22_shadow_today.py",
+            ["apply_s5_2to3_rank1", "cb_paused"],
+            [],
+        ),
+        (
+            "v231_auto_signal_json_emitter.py",
+            ["YIELD_0925_UNCOND_PLAN_A", "s6_l2_weak_open_m30_d0_non_zt", "TIER2_ABN_STRATEGIES", 'DISPLAY_VERSION = "S6.0"'],
+            [],
+        ),
+    ]
+    for fname, must_have, must_not in manifest:
+        txt = (SCRIPTS_DIR / fname).read_text(encoding="utf-8")
+        for tok in must_have:
+            if tok not in txt:
+                errs.append(f"MISSING_REQUIRED_RULE in {fname}: {tok}")
+        for tok in must_not:
+            if tok in txt:
+                errs.append(f"FORBIDDEN_OR_RESURRECTED in {fname}: {tok}")
+        # AST check for D12: zero import yfinance in any live script
+        try:
+            tree_m = ast.parse(txt, filename=fname)
+        except SyntaxError as exc:
+            errs.append(f"SYNTAX_ERROR in {fname}: {exc}")
+            continue
+        for nd in ast.walk(tree_m):
+            if isinstance(nd, ast.Import) and any(a.name == "yfinance" or a.name.startswith("yfinance.") for a in nd.names):
+                errs.append(f"D12_AST_YFINANCE_IMPORT in {fname}:{nd.lineno}")
+            elif isinstance(nd, ast.ImportFrom) and nd.module and (nd.module == "yfinance" or nd.module.startswith("yfinance.")):
+                errs.append(f"D12_AST_YFINANCE_IMPORT in {fname}:{nd.lineno}")
+
+    # Mandatory check: every active script defining a poison-pill regex MUST include '立案告知书'
+    import re as _re
+    retired_or_skip = {
+        "fast_pry_today.py", "fast_20cm_deepopen_today.py",
+        "astock_gto_mapper.py", "backfill_2016_2020_pit_data.py",
+        "backfill_eastmoney_datacenter_5y.py", "publish_feishu_s5_wiki.py",
+    }
+    for py_fp in sorted(SCRIPTS_DIR.glob("*.py")):
+        if py_fp.name in retired_or_skip or py_fp.name.startswith(("test_", "verify_")):
+            continue
+        src_txt = py_fp.read_text(encoding="utf-8", errors="ignore")
+        has_tox_regex = bool(
+            _re.search(r"(?:TOX_[A-Z0-9_]*|_STRICT_TOX_PAT)\s*=\s*re\.compile", src_txt)
+            or _re.search(r"re\.compile\([^\n]*(?:立案调查|收到立案)", src_txt)
+        )
+        if has_tox_regex and ("立案告知书" not in src_txt):
+            errs.append(f"TOX_REGEX_MISSING_LIANGZS in {py_fp.name}: poison-pill regex missing '立案告知书'")
+
+    # Static check: fast_high_dragon_today._scan_post1028_shigh_raw_signals MUST NOT hardcode score=90.0
+    fhd_path = SCRIPTS_DIR / "fast_high_dragon_today.py"
+    fhd_tree = ast.parse(fhd_path.read_text(encoding="utf-8"), filename="fast_high_dragon_today.py")
+    for node in ast.walk(fhd_tree):
+        if isinstance(node, ast.FunctionDef) and node.name == "_scan_post1028_shigh_raw_signals":
+            for sub in ast.walk(node):
+                if isinstance(sub, ast.Dict):
+                    for k_n, v_n in zip(sub.keys, sub.values):
+                        if isinstance(k_n, ast.Constant) and k_n.value == "score":
+                            is_hc_90 = isinstance(v_n, ast.Constant) and v_n.value == 90.0
+                            is_hc_90_add = (
+                                isinstance(v_n, ast.BinOp)
+                                and isinstance(v_n.left, ast.Constant)
+                                and v_n.left.value == 90.0
+                            )
+                            if is_hc_90 or is_hc_90_add:
+                                errs.append(
+                                    f"PREW1_HARDCODED_SCORE90 in fast_high_dragon_today.py:{sub.lineno} ({node.name})"
+                                )
+
+    if f20.PARAMS_L2_INST.get("w_us_bounce") != 0.0:
+        errs.append(f"L2 A_bounce not zeroed: {f20.PARAMS_L2_INST.get('w_us_bounce')}")
+    if f20.PARAMS_L2_INST.get("w_us_bear") != 0.0:
+        errs.append(f"L2 A_bear not zeroed: {f20.PARAMS_L2_INST.get('w_us_bear')}")
+    if eng.is_wide_k1_enabled():
+        errs.append("Main wide_k1 must remain retired (False) in S6.0")
+    return errs
+
+
+def check_ast_silent_swallows() -> tuple[list[str], list[str]]:
+    """Full-AST scan across all 20 core live scripts for 'except: pass' & dangerous 'return True' fallbacks."""
+    warns: list[str] = []
+    crit_errs: list[str] = []
+    targets = (
+        "fast_high_dragon_today.py", "fast_20cm_ranglu_today.py",
+        "fast_s44_abn12_today.py", "fast_2to3_today.py",
+        "fast_1to2_today.py", "fast_3to4_today.py", "fast_4to5_today.py",
+        "s5_regime_engine.py", "v231_auto_signal_json_emitter.py",
+        "fast_fangong_today.py", "dual_core_temp_radar.py",
+        "duli_4b_tail_scanner.py", "live_3to4_v40_engine.py",
+        "build_shared_feature_store.py", "fast_v22_shadow_today.py",
+        "s44_rules_engine.py", "run_s44_morning_pipeline.py",
+        "astock_intraday_check.py", "theme_engine_v1_pit.py",
+        "fast_shadow_4piece_today.py",
+    )
+
+    def _walk_scope(scope_node: ast.AST, fn: str, scope_name: str) -> None:
+        for child in ast.iter_child_nodes(scope_node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                _walk_scope(child, fn, child.name)
+                continue
+            if isinstance(child, ast.ClassDef):
+                _walk_scope(child, fn, child.name)
+                continue
+            if isinstance(child, ast.ExceptHandler):
+                if len(child.body) == 1 and isinstance(child.body[0], ast.Pass):
+                    warns.append(f"{fn}:{child.lineno} ({scope_name}) has silent 'except: pass'")
+                for stmt in child.body:
+                    if isinstance(stmt, ast.Return) and isinstance(stmt.value, ast.Constant) and stmt.value.value is True:
+                        msg = f"{fn}:{child.lineno} ({scope_name}) has dangerous silent fallback 'except: return True'"
+                        warns.append(msg)
+                        crit_errs.append(f"DANGEROUS_SILENT_RETURN_TRUE: {msg}")
+            _walk_scope(child, fn, scope_name)
+
+    for fn in targets:
+        p = SCRIPTS_DIR / fn
+        if not p.exists():
+            continue
+        tree = ast.parse(p.read_text(encoding="utf-8"), filename=fn)
+        _walk_scope(tree, fn, "<module>")
+    return warns, crit_errs
+
+
+def check_live_backtest_parity_and_qmt() -> list[str]:
+    import fast_s44_abn12_today as abn
+    import s5_regime_engine as s5
+    import v231_auto_signal_json_emitter as em
+    errs: list[str] = []
+
+    # 1. AbnCombo_V3 5-date exact leg + code6 parity
+    for bd, exp_leg, exp_c6 in (
+        ("2026-07-24", "C3_A14", "300534"),
+        ("2026-09-28", "S4_Pure", "605058"),
+        ("2026-10-16", "C3_A14", "002242"),
+        ("2026-10-30", "C3_A14", "688071"),
+        ("2026-12-08", "C3_A14", "301316"),
+    ):
+        r = abn.scan_abn12(buy_date=bd)
+        pk = r.get("pick") or {}
+        if pk.get("leg") != exp_leg or pk.get("code6") != exp_c6:
+            errs.append(f"ABN_PARITY_DRIFT {bd}: got {pk.get('leg')}:{pk.get('code6')}, exp {exp_leg}:{exp_c6}")
+
+    # 2. S5 NO_PROMOTE parity check
+    if s5.apply_s5_2to3_rank1("000812", 95.0, "2026-12-11").get("s5_passed"):
+        errs.append("S5_PARITY_DRIFT: 000812 on 2026-12-11 should be NO_PROMOTE blocked")
+
+    # 3. Untouched Windows BigQMT native payload validation
+    spec = importlib.util.spec_from_file_location("qmt_exec_chk", str(SIM_DIR / "qmt/v25_modular/dist/s4_bigqmt_autojson_executor.py"))
+    qmt = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(qmt)
+    r_c3 = abn.scan_abn12(buy_date="2026-07-24")
+    buy_abn, _ = em.build_buy_params({"v22_pick_obj": None, "top3_cards": []}, {"triggered": False, "top3": []}, premarket=False, res_20cm={"triggered": False}, res_abn12=r_c3)
+    s_l2 = em.default_sell_params()
+    s_l2.update({"SELL_CODE": "300418.SZ", "SELL_STRATEGY": "s_20cm", "SELL_PRE_CLOSE": 30.0, "SELL_ZT_PX": 36.0})
+    em._apply_v232_sell_fields(s_l2, "s_20cm_l2_inst", "300418.SZ", "2026-12-15", set(), prev_ret_hint=0.05)
+    ok1, c1, m1 = qmt._v25_validate_json_payload({
+        "schema": "v25_daily_order_signal_v1", "trade_date": "2026-12-15",
+        "generated_at_cst": "2026-12-15 09:25:05", "signal_id": "parity_1",
+        "source_version": "V23.2_Full", "system_version": "V25.0", "account_id": "18890995",
+        "buy": buy_abn, "sell": s_l2,
+    }, "2026-12-15")
+    if (not ok1) or abs(float(s_l2["SELL_0925_CUT_BELOW"]) - 29.10) > 1e-6:
+        errs.append(f"QMT_PARITY_FAIL_CASE1: ok={ok1} {c1} {m1} cut={s_l2['SELL_0925_CUT_BELOW']}")
+
+    # 4. Premarket cache alignment check (all 5 active caches == latest_sfc_dt; 20cm_deepopen retired in S5/S6)
+    import s44_rules_engine as eng
+    cal_sfc = eng.get_sfc_calendar()
+    latest_sfc_dt = str(cal_sfc[-1])[:10] if cal_sfc else ""
+    if not latest_sfc_dt:
+        errs.append("MISSING_LATEST_SFC_DT: s44_rules_engine.get_sfc_calendar() returned empty")
+    cache_specs = [
+        ("1to2", "1to2_premarket_cache.json", "d1_date"),
+        ("2to3", "2to3_premarket_cache.json", "sig_date"),
+        ("3to4", "3to4_premarket_cache.json", "d3_date"),
+        ("4to5", "4to5_premarket_cache.json", "sig_date"),
+        ("high", "high_dragon_premarket_cache.json", "as_of_d1"),
+    ]
+    dts = {}
+    for nm, fn, key in cache_specs:
+        fp = SIM_DIR / "data" / fn
+        if not fp.exists():
+            errs.append(f"MISSING_CACHE: {fn}")
+            continue
+        obj = json.loads(fp.read_text(encoding="utf-8"))
+        c_dt = str(obj.get(key) or obj.get("data_as_of_date") or "")[:10]
+        dts[nm] = c_dt
+        if latest_sfc_dt and c_dt != latest_sfc_dt:
+            errs.append(f"CACHE_STALE_VS_SFC: {nm}={c_dt} != latest_sfc_dt={latest_sfc_dt}")
+    if len(set(dts.values())) > 1:
+        errs.append(f"CACHE_DATE_MISMATCH: {dts}")
+
+    # 5. Runtime check: s_high preW1 circuit-breaker on 2026-12-15 (must not pollute with 000536 / cb_streak=0)
+    import fast_high_dragon_today as fhd
+    prew1_r = fhd.evaluate_shigh_prew1_cb("2026-12-15")
+    if int(prew1_r.get("cb_streak") or 0) != 0 or bool(prew1_r.get("cb_paused")):
+        errs.append(f"PREW1_CB_POLLUTED_20261215: {prew1_r}")
+    if any(str(x.get("code6") or "") == "000536" for x in (prew1_r.get("recent_signals") or [])):
+        errs.append(f"PREW1_CB_000536_LEAKED: {prew1_r.get('recent_signals')}")
+
+    if "yfinance" in sys.modules:
+        errs.append("D12_VIOLATION: yfinance imported during live parity check")
+    return errs
+
+
+def main() -> int:
+    errs: list[str] = []
+    errs.extend(check_catalog_and_independence())
+    errs.extend(check_required_and_deleted_factors())
+    errs.extend(check_live_backtest_parity_and_qmt())
+    swallows, crit_swallows = check_ast_silent_swallows()
+    errs.extend(crit_swallows)
+    print(f"[ASTOCK_S6_LIVE_PARITY] errors={len(errs)} | silent_swallow_audit_items={len(swallows)}")
+    for w in swallows:
+        print(f"  [AUDIT_SWALLOW] {w}")
+    for e in errs:
+        print(f"  [ERROR] {e}")
+    return 1 if errs else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

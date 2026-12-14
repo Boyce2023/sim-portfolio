@@ -15,6 +15,7 @@ import numpy as np, pandas as pd
 
 assert "yfinance" not in sys.modules, "D12 violation"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cn_trading_calendar import next_cn_trading_day
 from crawler_guard_lib import atomic_write_parquet, guard_check
 from crawler_http_client import GuardedHttpSession
 
@@ -103,14 +104,9 @@ def main() -> int:
     ndf = ndf[ndf["code"].str.fullmatch(r"\d{6}") & ndf["secucode"].str.endswith((".SH", ".SZ", ".BJ"))].copy()
     for c in ("rzye", "rzmre", "rzjme", "rqye", "rqyl", "rzrqye", "rzyezb"):
         ndf[c] = pd.to_numeric(ndf[c], errors="coerce").astype(np.float64)
-    ad = pd.read_parquet(AD_PQ, columns=["date"])
-    cal = sorted(pd.to_datetime(ad["date"]).dt.strftime("%Y-%m-%d").unique())
-    nxt = dt.date.fromisoformat(cal[-1]) + dt.timedelta(days=1)
-    while nxt.weekday() >= 5:
-        nxt += dt.timedelta(days=1)
-    cal_arr = np.array(cal + [nxt.isoformat()], dtype="<U10")
-    idx = np.clip(np.searchsorted(cal_arr, ndf["date"].to_numpy("<U10"), side="right"), 0, len(cal_arr) - 1)
-    ndf["pit_avail_date"] = cal_arr[idx]
+    uniq_dates = sorted(ndf["date"].astype(str).str[:10].unique())
+    pit_map = {d: next_cn_trading_day(d) for d in uniq_dates}
+    ndf["pit_avail_date"] = ndf["date"].map(pit_map)
     assert int((ndf["pit_avail_date"] <= ndf["date"]).sum()) == 0, "PIT violation"
     cols = ["date", "pit_avail_date", "code", "secucode", "rzye", "rzmre", "rzjme", "rqye", "rqyl", "rzrqye", "rzyezb"]
     merged = pd.concat([old[cols], ndf[cols]], ignore_index=True).sort_values(["date", "code"]).drop_duplicates(["date", "code"], keep="last").reset_index(drop=True)

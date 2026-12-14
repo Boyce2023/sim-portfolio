@@ -19,6 +19,7 @@ import datetime as dt
 import glob
 import hashlib
 import json
+import logging
 import os
 import re
 import shutil
@@ -45,14 +46,30 @@ XBRL_PARQUET = os.path.expanduser("~/claude-projects/sim-portfolio/data/us_funda
 XBRL_INC_PARQUET = os.path.expanduser("~/claude-projects/sim-portfolio/data/us_fundamentals_30y_permanent/xbrl_incremental_post_20261109.parquet")
 DELISTED_REGISTRY_PATH = os.path.expanduser("~/claude-projects/sim-portfolio/data/us_delisted_or_halted_registry.json")
 _YF_RESET_LOCK = threading.Lock()
+_YF_RESET_LAST_TS = 0.0
+_YF_RESET_GEN = 0
+
+
+def _get_yf_reset_gen() -> int:
+    with _YF_RESET_LOCK:
+        return _YF_RESET_GEN
+
 
 def _is_yf_401(exc: Exception) -> bool:
     code = getattr(getattr(exc, "response", None), "status_code", None)
     msg = str(exc)
     return code == 401 or "401" in msg or "Unauthorized" in msg or "Invalid Crumb" in msg
 
-def _reset_yf_session() -> None:
+
+def _reset_yf_session(expected_gen: int | None = None, cooldown_s: float = 5.0, force: bool = False) -> bool:
+    global _YF_RESET_LAST_TS, _YF_RESET_GEN
     with _YF_RESET_LOCK:
+        now = time.monotonic()
+        if not force:
+            if expected_gen is not None and _YF_RESET_GEN != expected_gen:
+                return False
+            if (now - _YF_RESET_LAST_TS) < cooldown_s:
+                return False
         try:
             import yfinance.cache as yc
             cc = yc.get_cookie_cache()
@@ -67,17 +84,45 @@ def _reset_yf_session() -> None:
                 d._crumb = None
                 d._cookie = None
                 d._cookie_strategy = "basic"
-                try:
-                    if d._session is not None:
-                        d._session.close()
-                except Exception:
-                    pass
+                # Do NOT close d._session while sibling threads may hold references; let GC clean old session safely.
                 from yfinance.config import YfConfig as _Yc
-                d._session = yd.new_session()
+                new_sess = yd.new_session()
                 if _Yc.network.proxy is not None:
-                    d._session.proxies = _Yc.network.proxy
+                    new_sess.proxies = _Yc.network.proxy
+                d._session = new_sess
         except Exception:
             pass
+        _YF_RESET_LAST_TS = time.monotonic()
+        _YF_RESET_GEN += 1
+        return True
+
+
+def _prewarm_yf_session() -> None:
+    """Pre-warm YfData cookie/crumb single-threaded before starting ThreadPoolExecutor."""
+    try:
+        import yfinance.data as yd
+        d = yd.YfData()
+        if d._crumb is None:
+            d._get_cookie_and_crumb()
+        try:
+            _ = yf.Ticker("SPY").info
+        except Exception as exc:
+            if _is_yf_401(exc):
+                _reset_yf_session(force=True)
+                _ = yf.Ticker("SPY").info
+    except Exception:
+        pass
+
+
+class _Yf401LogWatch(logging.Handler):
+    def __init__(self) -> None:
+        super().__init__()
+        self.saw_401 = False
+
+    def emit(self, record: logging.LogRecord) -> None:
+        msg = str(record.getMessage())
+        if "401" in msg or "Unauthorized" in msg or "Invalid Crumb" in msg:
+            self.saw_401 = True
 
 def _load_delisted_or_halted_tickers() -> set:
     if not os.path.exists(DELISTED_REGISTRY_PATH):
@@ -136,8 +181,14 @@ def _load_xbrl_fallback_map() -> dict:
         for row in df.itertuples(index=False):
             tk = str(row.ticker).upper()
             fb = meta_fallback.get(tk, {})
-            rev = float(row.rev) if pd.notna(row.rev) and float(row.rev) > 0 else None
-            nm = float(row.nm_q) if pd.notna(row.nm_q) else (float(row.ni) / rev if rev and pd.notna(row.ni) else None)
+            rev = float(row.rev) if pd.notna(row.rev) and float(row.rev) >= 0 else None
+            raw_nm = float(row.nm_q) if pd.notna(row.nm_q) else None
+            if raw_nm is not None and np.isfinite(raw_nm):
+                nm = raw_nm
+            elif rev is not None and rev > 0 and pd.notna(row.ni):
+                nm = float(row.ni) / rev
+            else:
+                nm = None
             mc_b = round(float(row.mcap_usd_b), 1) if pd.notna(row.mcap_usd_b) and float(row.mcap_usd_b) > 0 else fb.get("mc_b")
             sector = str(row.sector) if pd.notna(row.sector) and str(row.sector).strip() else fb.get("sector", "")
             industry = str(row.industry) if pd.notna(row.industry) and str(row.industry).strip() else fb.get("industry", "")
@@ -187,13 +238,20 @@ MIN_MCAP_B = 5.0
 
 SEC_UA = {"User-Agent": "Buwen Deng research buwendeng@gmail.com"}
 
-def _atomic_dump_json(obj, path: str, ensure_ascii: bool = False) -> None:
+def _atomic_dump_json(obj, path: str, ensure_ascii: bool = False, indent: int | None = None) -> None:
     tmp = f"{path}.tmp.{os.getpid()}"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(obj, f, ensure_ascii=ensure_ascii)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, path)
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(obj, f, ensure_ascii=ensure_ascii, indent=indent)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
 
 from crawler_http_client import CrawlerBlockedError, GuardedHttpSession
 from crawler_policies import CHROME_UA
@@ -210,7 +268,7 @@ MONTH_MAP = {
 }
 
 # ── 1. 用户批注与格式资产无损继承 ───────────────────────────────────────
-def harvest_user_assets(xlsx_path: str, cache_dir: str) -> dict:
+def harvest_user_assets(xlsx_path: str, cache_dir: str, dry_run: bool = False) -> dict:
     """每次写入前先读取现有工作簿，把用户的红字/黄底/U列手写介绍/A2横幅/J2L2阈值永久固化到 JSON"""
     os.makedirs(cache_dir, exist_ok=True)
     ann_path = os.path.join(cache_dir, "user_annotations.json")
@@ -227,7 +285,8 @@ def harvest_user_assets(xlsx_path: str, cache_dir: str) -> dict:
     }
     if os.path.exists(ann_path):
         try:
-            saved = json.load(open(ann_path, "r", encoding="utf-8"))
+            with open(ann_path, "r", encoding="utf-8") as f:
+                saved = json.load(f)
             for k in state:
                 if k in saved:
                     state[k] = saved[k]
@@ -288,7 +347,8 @@ def harvest_user_assets(xlsx_path: str, cache_dir: str) -> dict:
 
     state["red_tickers"] = sorted(red_set)
     state["red_yellow_tickers"] = sorted(ry_set)
-    json.dump(state, open(ann_path, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    if not dry_run:
+        _atomic_dump_json(state, ann_path, ensure_ascii=False, indent=2)
     return state
 
 
@@ -361,13 +421,14 @@ def map_buwen_sector_tag(tk: str, industry: str, sector: str, q2_tags: dict) -> 
 
 
 # ── 3. 股票池与日线行情装配（本地价格库 + NASDAQ 实时增补 + Yahoo 增量） ──
-def fetch_nasdaq_screener(cache_dir: str) -> dict:
+def fetch_nasdaq_screener(cache_dir: str, dry_run: bool = False) -> dict:
     scr_path = os.path.join(cache_dir, "nasdaq_screener.json")
     today_str = str(dt.date.today())
     cached_rows = {}
     if os.path.exists(scr_path):
         try:
-            obj = json.load(open(scr_path, "r", encoding="utf-8"))
+            with open(scr_path, "r", encoding="utf-8") as f:
+                obj = json.load(f)
             cached_rows = obj.get("data") or {}
             if obj.get("date") == today_str and len(cached_rows) > 1000:
                 return cached_rows
@@ -406,19 +467,20 @@ def fetch_nasdaq_screener(cache_dir: str) -> dict:
                     "sector": str(r.get("sector") or ""),
                     "industry": str(r.get("industry") or ""),
                 }
-            if len(out) > 1000:
-                json.dump({"date": today_str, "data": out}, open(scr_path, "w", encoding="utf-8"))
+            if len(out) > 1000 and not dry_run:
+                _atomic_dump_json({"date": today_str, "data": out}, scr_path, ensure_ascii=False)
             return out
         except (CrawlerBlockedError, Exception):
             pass
     return cached_rows
 
 
-def load_all_prices(universe_tks: list, cache_dir: str):
+def load_all_prices(universe_tks: list, cache_dir: str, dry_run: bool = False):
     """读取 us_price_db + 增补股票日线，确保对齐至最新美股已收盘交易日"""
     # 锚定 SPY 最新收盘交易日
     target_last_day = None
     for _att in range(2):
+        gen_before = _get_yf_reset_gen()
         try:
             spy_df = yf.Ticker("SPY").history(period="15d", auto_adjust=False)
             spy_close = spy_df["Close"].dropna()
@@ -427,7 +489,7 @@ def load_all_prices(universe_tks: list, cache_dir: str):
                 break
         except Exception as _e:
             if _att == 0 and _is_yf_401(_e):
-                _reset_yf_session()
+                _reset_yf_session(expected_gen=gen_before)
                 continue
             break
     if target_last_day is None:
@@ -450,6 +512,8 @@ def load_all_prices(universe_tks: list, cache_dir: str):
             raise FileNotFoundError(f"No valid parquet files in {PDB_PRICES_DIR} for target_last_day fallback")
         target_last_day = max(best_days)
 
+    prune_cutoff = target_last_day - pd.DateOffset(months=14)
+    full_start_str = str(prune_cutoff.date())
     series_map = {}
     stale_or_missing = []
 
@@ -463,11 +527,12 @@ def load_all_prices(universe_tks: list, cache_dir: str):
                     df.index = pd.to_datetime([d.date() if hasattr(d, "date") else pd.Timestamp(d).date() for d in df.index])
                     df = df[~df.index.duplicated(keep="last")].sort_index()
                     # 只取近 14 个月算 52 周高点与 6 个月跳涨，极致省内存
-                    df = df[df.index >= pd.Timestamp("2025-09-01")]
-                    series_map[tk] = df
-                    if df.index[-1] < target_last_day:
-                        stale_or_missing.append(tk)
-                    continue
+                    df = df[df.index >= prune_cutoff]
+                    if not df.empty:
+                        series_map[tk] = df
+                        if df.index[-1] < target_last_day:
+                            stale_or_missing.append(tk)
+                        continue
             except Exception:
                 pass
         stale_or_missing.append(tk)
@@ -501,59 +566,125 @@ def load_all_prices(universe_tks: list, cache_dir: str):
     def batch_pull(tks: list, start_date: str):
         if not tks:
             return
+        yf_logger = logging.getLogger("yfinance")
         for i in range(0, len(tks), 80):
-            batch = tks[i:i + 80]
+            cur_batch = tks[i:i + 80]
             for att in range(3):
+                if not cur_batch:
+                    break
+                watcher = _Yf401LogWatch()
+                yf_logger.addHandler(watcher)
+                gen_before = _get_yf_reset_gen()
                 try:
                     raw = yf.download(
-                        batch,
+                        cur_batch,
                         start=start_date,
                         progress=False,
                         auto_adjust=False,
-                        threads=True,
+                        threads=3,
                         group_by="ticker",
                     )
-                    if raw is None or raw.empty:
-                        break
-                    for btk in batch:
-                        try:
-                            sub = raw[btk] if len(batch) > 1 else raw
-                            sub = sub[["Close", "Adj Close", "Volume"]].rename(
-                                columns={"Close": "close", "Adj Close": "adj_close", "Volume": "volume"}
-                            )
-                            sub = sub.dropna(subset=["close"])
-                            if sub.empty:
-                                continue
-                            sub.index = pd.to_datetime([d.date() for d in sub.index])
-                            sub = sub[~sub.index.duplicated(keep="last")].sort_index()
-                            if btk in series_map and start_date > "2025-10-01":
-                                old = series_map[btk]
-                                merged = pd.concat([old[old.index < sub.index[0]], sub]).sort_index()
-                                merged = merged[~merged.index.duplicated(keep="last")]
-                                series_map[btk] = merged
-                            else:
-                                series_map[btk] = sub
-                            extra_cache[btk] = series_map[btk]
-                        except Exception:
-                            continue
+                except Exception as exc:
+                    if att < 2 and _is_yf_401(exc):
+                        _reset_yf_session(expected_gen=gen_before)
+                        time.sleep(1.5 * (att + 1))
+                    else:
+                        time.sleep(3 * (att + 1))
+                    continue
+                finally:
+                    yf_logger.removeHandler(watcher)
+
+                if raw is None or raw.empty:
+                    if att < 2 and (watcher.saw_401 or len(cur_batch) > 1):
+                        if watcher.saw_401:
+                            _reset_yf_session(expected_gen=gen_before)
+                        time.sleep(1.5 * (att + 1))
+                        continue
                     break
-                except Exception:
-                    time.sleep(3 * (att + 1))
+
+                populated = set()
+                is_multi = isinstance(raw.columns, pd.MultiIndex)
+                lvl0 = set(raw.columns.get_level_values(0)) if is_multi else set()
+                for btk in cur_batch:
+                    try:
+                        btk_u = btk.upper()
+                        if is_multi:
+                            col_key = btk if btk in lvl0 else (btk_u if btk_u in lvl0 else None)
+                            if col_key is None:
+                                continue
+                            sub = raw[col_key].copy()
+                        elif len(cur_batch) == 1:
+                            sub = raw.copy()
+                        else:
+                            continue
+                        if not isinstance(sub, pd.DataFrame) or "Close" not in sub.columns:
+                            continue
+                        if "Adj Close" not in sub.columns:
+                            sub["Adj Close"] = sub["Close"]
+                        if "Volume" not in sub.columns:
+                            sub["Volume"] = np.nan
+                        sub = sub[["Close", "Adj Close", "Volume"]].rename(
+                            columns={"Close": "close", "Adj Close": "adj_close", "Volume": "volume"}
+                        )
+                        sub = sub.dropna(subset=["close"])
+                        if sub.empty:
+                            continue
+                        sub.index = pd.to_datetime([d.date() for d in sub.index])
+                        sub = sub[~sub.index.duplicated(keep="last")].sort_index()
+                        if btk in series_map and start_date > full_start_str:
+                            old = series_map[btk]
+                            merged = pd.concat([old[old.index < sub.index[0]], sub]).sort_index()
+                            merged = merged[~merged.index.duplicated(keep="last")]
+                            series_map[btk] = merged
+                        else:
+                            series_map[btk] = sub
+                        extra_cache[btk] = series_map[btk]
+                        populated.add(btk)
+                    except Exception:
+                        continue
+                missing_401 = [btk for btk in cur_batch if btk not in populated]
+                if watcher.saw_401 and missing_401 and att < 2:
+                    _reset_yf_session(expected_gen=gen_before)
+                    cur_batch = missing_401
+                    time.sleep(1.5 * (att + 1))
+                    continue
+                break
 
     if skipped_delisted:
         print(f"[行情] 跳过已登记退市/停牌股 ({len(skipped_delisted)} 只): {', '.join(sorted(skipped_delisted))}")
     if still_need_full:
         print(f"[行情] 首次补拉全段日线: {len(still_need_full)} 只...")
-        batch_pull(still_need_full, "2025-09-01")
+        batch_pull(still_need_full, full_start_str)
     if still_need_recent:
         start_recent = str((target_last_day - pd.Timedelta(days=12)).date())
         print(f"[行情] 增量补齐最新交易日 ({target_last_day.date()}): {len(still_need_recent)} 只...")
         batch_pull(still_need_recent, start_recent)
 
-    extra_cache["_checked_date"] = str(dt.date.today())
-    tmp_pkl = f"{extra_pkl}.tmp.{os.getpid()}"
-    pd.to_pickle(extra_cache, tmp_pkl)
-    os.replace(tmp_pkl, extra_pkl)
+    pruned_cache = {}
+    for k, v in extra_cache.items():
+        if not isinstance(k, str) or k.startswith("_"):
+            continue
+        if k.upper() in delisted_set:
+            continue
+        if not isinstance(v, pd.DataFrame) or v.empty:
+            continue
+        df_trimmed = v[v.index >= prune_cutoff]
+        if df_trimmed.empty:
+            continue
+        pruned_cache[k] = df_trimmed
+    pruned_cache["_checked_date"] = str(dt.date.today())
+
+    if not dry_run:
+        tmp_pkl = f"{extra_pkl}.tmp.{os.getpid()}"
+        try:
+            pd.to_pickle(pruned_cache, tmp_pkl)
+            os.replace(tmp_pkl, extra_pkl)
+        finally:
+            if os.path.exists(tmp_pkl):
+                try:
+                    os.remove(tmp_pkl)
+                except OSError:
+                    pass
     return series_map, target_last_day
 
 
@@ -615,16 +746,22 @@ def nasdaq_fq_to_qlabel(fq_str: str, edate_str: str) -> str:
         return f"{(y - 1) % 100:02d}Q4"
 
 
-def update_nasdaq_earnings_calendar(start_date: dt.date, end_date: dt.date, cache_dir: str) -> dict:
+def update_nasdaq_earnings_calendar(start_date: dt.date, end_date: dt.date, cache_dir: str, dry_run: bool = False) -> dict:
     """增量更新 NASDAQ 每日财报日历缓存 {date_str: [rows]}"""
     cal_path = os.path.join(cache_dir, "nasdaq_earnings_cal.json")
-    cal = json.load(open(cal_path, "r", encoding="utf-8")) if os.path.exists(cal_path) else {}
+    if os.path.exists(cal_path):
+        with open(cal_path, "r", encoding="utf-8") as f:
+            cal = json.load(f)
+    else:
+        cal = {}
 
     # 首次运行时直接吸收 跳涨板块_2026-10-19/earn_cal.json 中已抓好的 08-24..10-16 数据
     seed_cal = os.path.join(D1019_DIR, "earn_cal.json")
     if not cal and os.path.exists(seed_cal):
         by_d = defaultdict(list)
-        for r in json.load(open(seed_cal, "r", encoding="utf-8")):
+        with open(seed_cal, "r", encoding="utf-8") as f:
+            seed_rows = json.load(f)
+        for r in seed_rows:
             if r.get("_date"):
                 by_d[r["_date"]].append({
                     "symbol": str(r.get("symbol") or "").strip().replace(".", "-").upper(),
@@ -673,26 +810,33 @@ def update_nasdaq_earnings_calendar(start_date: dt.date, end_date: dt.date, cach
                 for ds, rows in ex.map(fetch_one_day, need_dates):
                     if rows is not None:
                         cal[ds] = rows
-        _atomic_dump_json(cal, cal_path, ensure_ascii=False)
+        if not dry_run:
+            _atomic_dump_json(cal, cal_path, ensure_ascii=False)
 
     return cal
 
 
-def update_sec_8k_for_jump_tickers(jump_tickers: list, latest_jump_by_tk: dict, cache_dir: str) -> dict:
+def update_sec_8k_for_jump_tickers(jump_tickers: list, latest_jump_by_tk: dict, cache_dir: str, dry_run: bool = False) -> dict:
     """对发生跳涨的个股拉取 SEC EDGAR 8-K Item 2.02 精确时间戳与 10-Q/10-K reportDate"""
     sec_path = os.path.join(cache_dir, "sec_8k_earnings.json")
-    sec_cache = json.load(open(sec_path, "r", encoding="utf-8")) if os.path.exists(sec_path) else {}
+    if os.path.exists(sec_path):
+        with open(sec_path, "r", encoding="utf-8") as f:
+            sec_cache = json.load(f)
+    else:
+        sec_cache = {}
 
     cik_path = os.path.join(cache_dir, "sec_cik_map.json")
     cik_map = {}
     if os.path.exists(cik_path) and (time.time() - os.path.getmtime(cik_path) < 7 * 86400):
-        cik_map = json.load(open(cik_path, "r", encoding="utf-8"))
+        with open(cik_path, "r", encoding="utf-8") as f:
+            cik_map = json.load(f)
     else:
         try:
             with GuardedHttpSession("www.sec.gov", timeout=(6.0, 30.0), max_retries=2, pool_maxsize=2, default_headers=SEC_UA) as ssess:
                 ct = ssess.get("https://www.sec.gov/files/company_tickers.json", expect_json=True, timeout=(6.0, 30.0)).json()
             cik_map = {str(v["ticker"]).replace(".", "-").upper(): int(v["cik_str"]) for v in ct.values()}
-            _atomic_dump_json(cik_map, cik_path, ensure_ascii=True)
+            if not dry_run:
+                _atomic_dump_json(cik_map, cik_path, ensure_ascii=True)
         except Exception as e:
             print(f"[SEC] CIK 映射拉取警告: {e}")
 
@@ -753,7 +897,8 @@ def update_sec_8k_for_jump_tickers(jump_tickers: list, latest_jump_by_tk: dict, 
                 for tk, data in ex.map(pull_sec_one, to_fetch):
                     if data is not None:
                         sec_cache[tk] = data
-        _atomic_dump_json(sec_cache, sec_path, ensure_ascii=False)
+        if not dry_run:
+            _atomic_dump_json(sec_cache, sec_path, ensure_ascii=False)
 
     return sec_cache
 
@@ -871,15 +1016,29 @@ def fetch_fx_to_usd() -> dict:
         "BRL": "BRLUSD=X", "ILS": "ILSUSD=X", "MXN": "MXNUSD=X", "HKD": "HKDUSD=X",
         "SGD": "SGDUSD=X", "NOK": "NOKUSD=X", "ZAR": "ZARUSD=X", "ARS": "ARSUSD=X",
     }
-    try:
-        raw = yf.download(list(pairs.values()), period="5d", progress=False, auto_adjust=False)["Close"]
-        for ccy, sym in pairs.items():
-            if sym in raw.columns:
-                s = raw[sym].dropna()
-                if not s.empty:
-                    fx[ccy] = float(s.iloc[-1])
-    except Exception:
-        pass
+    for att in range(2):
+        gen_before = _get_yf_reset_gen()
+        try:
+            raw = yf.download(list(pairs.values()), period="5d", progress=False, auto_adjust=False, threads=3)
+            if raw is None or raw.empty:
+                if att == 0:
+                    _reset_yf_session(expected_gen=gen_before)
+                    time.sleep(1.0)
+                    continue
+                break
+            close_df = raw["Close"] if "Close" in raw.columns else raw
+            for ccy, sym in pairs.items():
+                if isinstance(close_df, pd.DataFrame) and sym in close_df.columns:
+                    s = close_df[sym].dropna()
+                    if not s.empty:
+                        fx[ccy] = float(s.iloc[-1])
+            break
+        except Exception as exc:
+            if att == 0 and _is_yf_401(exc):
+                _reset_yf_session(expected_gen=gen_before)
+                time.sleep(1.0)
+                continue
+            break
     # 稳健兜底汇率（仅当雅虎汇率序列偶发为空时生效）
     fallbacks = {
         "TWD": 0.0315, "EUR": 1.08, "JPY": 0.0066, "GBP": 1.29, "CNY": 0.139,
@@ -954,10 +1113,15 @@ def update_financials_and_meta(
     latest_jump_by_tk: dict,
     nasdaq_map: dict,
     cache_dir: str,
+    dry_run: bool = False,
 ) -> dict:
     """拉取并缓存跳涨个股的最新季度营收（折算百万美元）、净利率%、报告期末、市值与业务简介"""
     fin_path = os.path.join(cache_dir, "financials_meta.json")
-    fin_cache = json.load(open(fin_path, "r", encoding="utf-8")) if os.path.exists(fin_path) else {}
+    if os.path.exists(fin_path):
+        with open(fin_path, "r", encoding="utf-8") as f:
+            fin_cache = json.load(f)
+    else:
+        fin_cache = {}
 
     # 载入本地已有 tags.json / desc_cache.json / info.json 加速并提升中文主业准确度
     tags_1019 = {}
@@ -967,7 +1131,8 @@ def update_financials_and_meta(
         fp = os.path.join(D1019_DIR, fn)
         if os.path.exists(fp):
             try:
-                target.update(json.load(open(fp, "r", encoding="utf-8")))
+                with open(fp, "r", encoding="utf-8") as f:
+                    target.update(json.load(f))
             except Exception:
                 pass
 
@@ -988,15 +1153,23 @@ def update_financials_and_meta(
         stat_lock = threading.Lock()
 
         def _yf_call(fn):
-            for att in range(2):
+            for att in range(3):
+                gen_before = _get_yf_reset_gen()
                 try:
                     return fn()
                 except Exception as exc:
-                    if att == 0 and _is_yf_401(exc):
-                        with stat_lock:
-                            stats["reset_401"] += 1
-                        _reset_yf_session()
-                        time.sleep(0.8)
+                    if att < 2:
+                        if _is_yf_401(exc):
+                            if _reset_yf_session(expected_gen=gen_before):
+                                with stat_lock:
+                                    stats["reset_401"] += 1
+                            time.sleep(0.8 * (att + 1))
+                            continue
+                        code = getattr(getattr(exc, "response", None), "status_code", None)
+                        msg = str(exc)
+                        if code == 404 or "404" in msg or "Not Found" in msg:
+                            return None
+                        time.sleep(0.8 * (2 ** att))
                         continue
                     return None
             return None
@@ -1015,7 +1188,7 @@ def update_financials_and_meta(
                         if rk in qi.index and pd.notna(qi.loc[rk, col]):
                             rev = float(qi.loc[rk, col])
                             break
-                    if rev and rev > 0:
+                    if rev is not None and rev >= 0:
                         q_end = str(col)[:10]
                         q_rev_m = round((rev * rate) / 1e6, 1)
                         ni = None
@@ -1023,7 +1196,7 @@ def update_financials_and_meta(
                             if nk in qi.index and pd.notna(qi.loc[nk, col]):
                                 ni = float(qi.loc[nk, col])
                                 break
-                        if ni is not None:
+                        if ni is not None and rev > 0:
                             q_nm = float(ni / rev)
                         break
             mc_b = None
@@ -1055,6 +1228,7 @@ def update_financials_and_meta(
                 "ccy": ccy,
             }
 
+        _prewarm_yf_session()
         prev_hide = YfConfig.debug.hide_exceptions
         YfConfig.debug.hide_exceptions = False
         try:
@@ -1064,7 +1238,8 @@ def update_financials_and_meta(
         finally:
             YfConfig.debug.hide_exceptions = prev_hide
         print(f"[基本面] 401会话重置={stats['reset_401']} 次 | XBRL本地兜底={stats['xbrl_fb']} 只")
-        _atomic_dump_json(fin_cache, fin_path, ensure_ascii=False)
+        if not dry_run:
+            _atomic_dump_json(fin_cache, fin_path, ensure_ascii=False)
 
     # 实时用当日 NASDAQ 市值刷新 mc_b（保证每日市值鲜活）
     for tk in jump_tickers:
@@ -1427,49 +1602,56 @@ def write_lossless_xlsx(
     asof_str: str,
 ):
     """基于原 ZIP 容器只替换 sheet1/sheet2/sheet4 与追加后的 sharedStrings，其余文件字节级原封不动"""
-    tmp_out = dst_xlsx + ".tmp"
-    with zipfile.ZipFile(src_xlsx, "r") as zin:
-        sst = SharedStringTable(zin.read("xl/sharedStrings.xml"))
-        earn_cnt = sum(1 for r in records if r["qlabel"])
-        uniq_cnt = len({r["tk"] for r in records})
+    tmp_out = f"{dst_xlsx}.tmp.{os.getpid()}"
+    try:
+        with zipfile.ZipFile(src_xlsx, "r") as zin:
+            sst = SharedStringTable(zin.read("xl/sharedStrings.xml"))
+            earn_cnt = sum(1 for r in records if r["qlabel"])
+            uniq_cnt = len({r["tk"] for r in records})
 
-        s1_bytes = render_sheet1_cover(sst, w0_str, asof_str, len(records), uniq_cnt, earn_cnt)
-        s2_bytes = render_sheet2_main(sst, records, user_state, w0_str, asof_str)
-        s4_bytes = render_sheet4_segment(sst, records, asof_str)
-        sst_bytes = sst.to_bytes()
+            s1_bytes = render_sheet1_cover(sst, w0_str, asof_str, len(records), uniq_cnt, earn_cnt)
+            s2_bytes = render_sheet2_main(sst, records, user_state, w0_str, asof_str)
+            s4_bytes = render_sheet4_segment(sst, records, asof_str)
+            sst_bytes = sst.to_bytes()
 
-        with zipfile.ZipFile(tmp_out, "w", compression=zipfile.ZIP_DEFLATED) as zout:
-            for item in zin.infolist():
-                fn = item.filename
-                if fn == "xl/calcChain.xml":
-                    # 移除旧行数 calcChain，让 Excel 打开时静默根据缓存值与公式自建，零修复弹窗
-                    continue
-                data = zin.read(fn)
-                if fn == "[Content_Types].xml":
-                    txt = data.decode("utf-8")
-                    txt = re.sub(r'<Override[^>]*PartName="/xl/calcChain\.xml"[^>]*/?>', "", txt)
-                    data = txt.encode("utf-8")
-                elif fn == "xl/_rels/workbook.xml.rels":
-                    txt = data.decode("utf-8")
-                    txt = re.sub(r'<Relationship[^>]*Target="calcChain\.xml"[^>]*/?>', "", txt)
-                    data = txt.encode("utf-8")
-                elif fn == "xl/workbook.xml":
-                    # 强制在部分未缓存环境打开时自动全簿重算，同时保留全部工作表定义
-                    txt = data.decode("utf-8")
-                    if "fullCalcOnLoad" not in txt:
-                        txt = txt.replace("<calcPr ", '<calcPr fullCalcOnLoad="1" ')
-                    data = txt.encode("utf-8")
-                elif fn == "xl/sharedStrings.xml":
-                    data = sst_bytes
-                elif fn == "xl/worksheets/sheet1.xml":
-                    data = s1_bytes
-                elif fn == "xl/worksheets/sheet2.xml":
-                    data = s2_bytes
-                elif fn == "xl/worksheets/sheet4.xml":
-                    data = s4_bytes
-                zout.writestr(item, data)
+            with zipfile.ZipFile(tmp_out, "w", compression=zipfile.ZIP_DEFLATED) as zout:
+                for item in zin.infolist():
+                    fn = item.filename
+                    if fn == "xl/calcChain.xml":
+                        # 移除旧行数 calcChain，让 Excel 打开时静默根据缓存值与公式自建，零修复弹窗
+                        continue
+                    data = zin.read(fn)
+                    if fn == "[Content_Types].xml":
+                        txt = data.decode("utf-8")
+                        txt = re.sub(r'<Override[^>]*PartName="/xl/calcChain\.xml"[^>]*/?>', "", txt)
+                        data = txt.encode("utf-8")
+                    elif fn == "xl/_rels/workbook.xml.rels":
+                        txt = data.decode("utf-8")
+                        txt = re.sub(r'<Relationship[^>]*Target="calcChain\.xml"[^>]*/?>', "", txt)
+                        data = txt.encode("utf-8")
+                    elif fn == "xl/workbook.xml":
+                        # 强制在部分未缓存环境打开时自动全簿重算，同时保留全部工作表定义
+                        txt = data.decode("utf-8")
+                        if "fullCalcOnLoad" not in txt:
+                            txt = txt.replace("<calcPr ", '<calcPr fullCalcOnLoad="1" ')
+                        data = txt.encode("utf-8")
+                    elif fn == "xl/sharedStrings.xml":
+                        data = sst_bytes
+                    elif fn == "xl/worksheets/sheet1.xml":
+                        data = s1_bytes
+                    elif fn == "xl/worksheets/sheet2.xml":
+                        data = s2_bytes
+                    elif fn == "xl/worksheets/sheet4.xml":
+                        data = s4_bytes
+                    zout.writestr(item, data)
 
-    os.replace(tmp_out, dst_xlsx)
+        os.replace(tmp_out, dst_xlsx)
+    finally:
+        if os.path.exists(tmp_out):
+            try:
+                os.remove(tmp_out)
+            except OSError:
+                pass
 
 
 # ── 7. 主流程执行 ────────────────────────────────────────────────────────
@@ -1477,6 +1659,7 @@ def main():
     dry_out = None
     if "--dry" in sys.argv:
         dry_out = sys.argv[sys.argv.index("--dry") + 1]
+    dry_run = bool(dry_out)
 
     os.makedirs(CACHE_DIR, exist_ok=True)
     os.makedirs(ARCHIVE_DIR, exist_ok=True)
@@ -1484,11 +1667,11 @@ def main():
 
     # 备份原始文件（首次升级必存 nexus/backups，每日首次运行归档进 _归档_底稿与旧版）
     orig_bak = os.path.join(NEXUS_BACKUP_DIR, "1_选股_美股2026中报财报日涨跌_orig_20261109.xlsx")
-    if os.path.exists(TARGET_XLSX) and not os.path.exists(orig_bak):
+    if not dry_run and os.path.exists(TARGET_XLSX) and not os.path.exists(orig_bak):
         shutil.copy2(TARGET_XLSX, orig_bak)
         print(f"[备份] 已保存原始 Q2 工作簿至 {orig_bak}")
 
-    if not dry_out and os.path.exists(TARGET_XLSX):
+    if not dry_run and os.path.exists(TARGET_XLSX):
         mtime_date = dt.date.fromtimestamp(os.path.getmtime(TARGET_XLSX))
         if mtime_date < dt.date.today():
             stamp = dt.datetime.now().strftime("%Y%m%d_%H%M")
@@ -1497,22 +1680,26 @@ def main():
             print(f"[归档] 已备份上一版活表至 {arch_path}")
 
     # Step 1: 无损提取用户手写笔记、红字、黄底与阈值设置
-    user_state = harvest_user_assets(TARGET_XLSX, CACHE_DIR)
+    user_state = harvest_user_assets(TARGET_XLSX, CACHE_DIR, dry_run=dry_run)
 
     # Step 2: 构建全市场监测股票池（us_price_db 1392只 + 原Q2表全部标的 + NASDAQ实时市值>=50亿美元标的）
     pdb_tks = {os.path.basename(f).replace(".parquet", "") for f in glob.glob(os.path.join(PDB_PRICES_DIR, "*.parquet"))}
     q2_tks = set(user_state["q2_sector_tags"].keys())
-    nasdaq_map = fetch_nasdaq_screener(CACHE_DIR)
+    nasdaq_map = fetch_nasdaq_screener(CACHE_DIR, dry_run=dry_run)
     live_5b = {tk for tk, v in nasdaq_map.items() if v["mc_b"] >= MIN_MCAP_B and v["last"] >= 5.0}
     extra_pkl_u = os.path.join(CACHE_DIR, "extra_prices.pkl")
     extra_tks = {k for k in (pd.read_pickle(extra_pkl_u).keys() if os.path.exists(extra_pkl_u) else []) if isinstance(k, str) and not k.startswith("_")}
     fin_pkl_u = os.path.join(CACHE_DIR, "financials_meta.json")
-    fin_5b_tks = {k for k, v in (json.load(open(fin_pkl_u)).items() if os.path.exists(fin_pkl_u) else []) if (v.get("mc_b") or 0) >= MIN_MCAP_B}
+    fin_raw = {}
+    if os.path.exists(fin_pkl_u):
+        with open(fin_pkl_u, "r", encoding="utf-8") as f:
+            fin_raw = json.load(f)
+    fin_5b_tks = {k for k, v in fin_raw.items() if (v.get("mc_b") or 0) >= MIN_MCAP_B}
     universe = sorted((pdb_tks | q2_tks | live_5b | extra_tks | fin_5b_tks) - {"CCZ"})
     print(f"[股票池] 合计监测 {len(universe)} 只美股 (价格库 {len(pdb_tks)} | 原Q2池 {len(q2_tks)} | 实时50亿+ {len(live_5b)})")
 
     # Step 3: 加载并增量补齐日线至最新交易日
-    series_map, asof_ts = load_all_prices(universe, CACHE_DIR)
+    series_map, asof_ts = load_all_prices(universe, CACHE_DIR, dry_run=dry_run)
     asof_date = asof_ts.date()
     w0_date = asof_date - dt.timedelta(days=WINDOW_DAYS)
     asof_str = str(asof_date)
@@ -1585,14 +1772,14 @@ def main():
 
     # Step 5: 财报季度精确归因（NASDAQ 官方日历 + SEC EDGAR 8-K Item 2.02 + 10-Q/10-K reportDate）
     cal_start = w0_date - dt.timedelta(days=5)
-    nasdaq_cal = update_nasdaq_earnings_calendar(cal_start, asof_date, CACHE_DIR)
-    sec_cache = update_sec_8k_for_jump_tickers(jump_tickers, latest_jump_by_tk, CACHE_DIR)
+    nasdaq_cal = update_nasdaq_earnings_calendar(cal_start, asof_date, CACHE_DIR, dry_run=dry_run)
+    sec_cache = update_sec_8k_for_jump_tickers(jump_tickers, latest_jump_by_tk, CACHE_DIR, dry_run=dry_run)
     earn_lookup = build_earnings_reaction_lookup(
         jump_tickers, trading_days, nasdaq_cal, sec_cache, user_state["q2_verified_earnings"]
     )
 
     # Step 6: 基本面财务指标（USD 口径）与中文主业/用户笔记装配
-    fin_meta = update_financials_and_meta(jump_tickers, latest_jump_by_tk, nasdaq_map, CACHE_DIR)
+    fin_meta = update_financials_and_meta(jump_tickers, latest_jump_by_tk, nasdaq_map, CACHE_DIR, dry_run=dry_run)
 
     records = []
     new_auto_notes = dict(user_state.get("auto_notes", {}))
@@ -1644,12 +1831,13 @@ def main():
 
     # 持久化 auto_notes 以便下次区分用户新写笔记
     user_state["auto_notes"] = new_auto_notes
-    json.dump(
-        user_state,
-        open(os.path.join(CACHE_DIR, "user_annotations.json"), "w", encoding="utf-8"),
-        ensure_ascii=False,
-        indent=2,
-    )
+    if not dry_run:
+        _atomic_dump_json(
+            user_state,
+            os.path.join(CACHE_DIR, "user_annotations.json"),
+            ensure_ascii=False,
+            indent=2,
+        )
 
     out_path = dry_out if dry_out else TARGET_XLSX
     write_lossless_xlsx(TARGET_XLSX, out_path, records, user_state, w0_str, asof_str)

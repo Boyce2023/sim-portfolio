@@ -154,9 +154,110 @@ def now_iso() -> str:
 
 
 def load_portfolio() -> dict:
+    """只读读取账本（不占排他写锁），用于前置 gate 校验。"""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from portfolio_io import load_portfolio as _pio_load
+    from portfolio_io import load_portfolio_readonly as _pio_load
     return _pio_load()
+
+
+def load_portfolio_for_write() -> dict:
+    """写前读取账本（显式持排他写锁 LOCK_EX）。"""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from portfolio_io import load_portfolio_for_write as _pio_load_w
+    return _pio_load_w()
+
+
+def append_us_t19_verdict_after_trade(
+    ticker: str,
+    action: str,
+    shares: int,
+    price: float,
+    reason: str,
+    *,
+    trade_id: str | None = None,
+    bear_case_downside: float | None = None,
+    buwen_override_bear_gate: bool = False,
+    sell_all: bool = False,
+    verdicts_path: Path | None = None,
+    ssot_path: Path | None = None,
+    thesis_path: Path | None = None,
+) -> dict | None:
+    """美股调仓后自动追加带 `ts` 与论点链接的 t19_verdicts.jsonl 记录，防止新买/处置 T4 票即刻触发 48h SLA 报错。"""
+    tk = str(ticker or "").strip().upper()
+    if not tk:
+        return None
+    repo = PORTFOLIO_PATH.parent
+    v_path = Path(verdicts_path) if verdicts_path is not None else (repo / "data" / "t19_verdicts.jsonl")
+    s_path = Path(ssot_path) if ssot_path is not None else (repo / "data" / "us_research_verdicts_ssot.json")
+    t_path = Path(thesis_path) if thesis_path is not None else (repo / "config" / "us_thesis_invalidation.json")
+
+    srec = {}
+    if s_path.exists():
+        try:
+            srec = (json.loads(s_path.read_text(encoding="utf-8")).get("tickers") or {}).get(tk) or {}
+        except Exception:
+            srec = {}
+
+    f9_tier = str(srec.get("f9_tier") or "")
+    s_verdict = str(srec.get("verdict") or "")
+    is_t4_or_fail = (f9_tier == "T4") or (s_verdict in ("FAIL_40_BEAR_GATE", "FALSIFIED", "NO_BUY_EXIT_40PCT_BREACHED"))
+
+    if action == "buy":
+        if buwen_override_bear_gate:
+            verdict_code = "BUY_OVERRIDE_BUWEN"
+        elif is_t4_or_fail:
+            verdict_code = "BUY_T4_AUTHORIZED"
+        else:
+            verdict_code = "BUY_EXECUTED"
+    elif action == "sell":
+        verdict_code = "EXIT_EXECUTED" if sell_all else "TRIM_EXECUTED"
+    else:
+        return None
+
+    thesis_linked = False
+    thesis_summary = ""
+    if t_path.exists():
+        try:
+            th_doc = json.loads(t_path.read_text(encoding="utf-8"))
+            th_pos = (th_doc.get("positions") or {}).get(tk)
+            if isinstance(th_pos, dict):
+                thesis_linked = True
+                thesis_summary = str(th_pos.get("thesis") or "")[:160]
+        except Exception:
+            pass
+
+    if bear_case_downside is not None:
+        bear_str = f"{bear_case_downside * 100:.2f}%"
+    elif srec.get("bear_downside_pct") is not None:
+        bear_str = f"{float(srec['bear_downside_pct']):.2f}%"
+    else:
+        bear_str = ""
+
+    record = {
+        "ts": now_iso(),
+        "from_role": "us",
+        "ticker": tk,
+        "verdict": verdict_code,
+        "verdict_cn": f"交易联动({action} {shares}股 @ {price:.2f}): {reason}",
+        "trade_id": trade_id,
+        "swap_out_candidate": None,
+        "bear_case_downside_pct": bear_str,
+        "f9_tier": f9_tier or ("T4" if buwen_override_bear_gate else ""),
+        "thesis_ref": "sim-portfolio/config/us_thesis_invalidation.json",
+        "thesis_linked": thesis_linked,
+        "thesis_summary": thesis_summary,
+        "feishu_wiki": str(srec.get("feishu_wiki") or ""),
+    }
+
+    v_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(v_path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+    print(f"[T19] ✓ 已自动追加 t19_verdicts.jsonl: {tk} {verdict_code} (ts={record['ts']}, thesis_linked={thesis_linked})")
+    if action == "buy" and not thesis_linked:
+        print(f"[T19] ⚠️ {tk} 尚未写入 config/us_thesis_invalidation.json，请本轮同步补全论点与证伪红线")
+    return record
 
 
 def save_portfolio_atomic(state: dict) -> None:
@@ -3243,15 +3344,8 @@ def main():
 
     # Options/futures don't need ticker normalization or price fetch
     if args.action in ("option", "close_option", "future", "close_future"):
-        try:
-            state = load_portfolio()
-        except Exception as e:
-            sys.exit(f"[ERROR] 无法读取 portfolio_state.json: {e}")
-        account = state["accounts"][account_key]
         ticker = getattr(args, "ticker", getattr(args, "product", getattr(args, "id", "OPT/FUT"))).upper()
         price = 0
-        pre_snapshot = _snapshot_account(account, ticker, price)
-        trade_log_len_before = len(state["trade_log"])
     else:
         ticker = args.ticker.upper() if not args.ticker.isdigit() else args.ticker
 
@@ -3286,8 +3380,13 @@ def main():
             print(f"[INFO] 成交价: {price}")
             globals()["_PRICE_SOURCE"] = "live"
 
+    # ⛔2026-12-15 W3-USPERS-P1-01修: 用 portfolio_lock() 包裹完整读-改-写临界区，
+    # 退出 with 块即释放 LOCK_EX（无论正常落盘还是 sys.exit/异常），绝不阻塞后续 sync_nexus / git push。
+    sys.path.insert(0, str(Path(__file__).parent))
+    from portfolio_io import portfolio_lock as _pio_lock, load_portfolio_readonly as _pio_read_in_lock
+    with _pio_lock():
         try:
-            state = load_portfolio()
+            state = _pio_read_in_lock()
         except Exception as e:
             sys.exit(f"[ERROR] 无法读取 portfolio_state.json: {e}")
 
@@ -3295,59 +3394,59 @@ def main():
         pre_snapshot = _snapshot_account(account, ticker, price)
         trade_log_len_before = len(state["trade_log"])
 
-    if args.action == "buy":
-        bear_case = getattr(args, "bear_case_downside", None)
-        _book = getattr(args, "book", "core")
-        _sid = getattr(args, "strategy_id", None)
-        _allow_multi = bool(getattr(args, "allow_multi_slot", False))
-        if _book == "b" and B_REASON_MARK not in (args.reason or ""):
-            sys.exit(f"[BLOCKED] --book b 的 reason 必须含标记 '{B_REASON_MARK}', 便于两本账分离归因。交易取消。")
-        _override_bear = bool(getattr(args, "buwen_override_bear_gate", False))
-        validate_buy(account, account_key, ticker, args.shares, price, bear_case,
-                     trade_log=state.get("trade_log", []), book=_book, strategy_id=_sid,
-                     allow_multi_slot=_allow_multi, buwen_override_bear_gate=_override_bear)
-        # A股 Round Trip 检查（新买入时检查本周是否已有反向操作）
-        if account_key == CN_ACCOUNT_KEY:
-            _check_round_trip_penalty(state.get("trade_log", []), account, ticker)
-        execute_buy(state, account_key, ticker, args.shares, price, args.reason, book=_book, strategy_id=_sid)
+        if args.action == "buy":
+            bear_case = getattr(args, "bear_case_downside", None)
+            _book = getattr(args, "book", "core")
+            _sid = getattr(args, "strategy_id", None)
+            _allow_multi = bool(getattr(args, "allow_multi_slot", False))
+            if _book == "b" and B_REASON_MARK not in (args.reason or ""):
+                sys.exit(f"[BLOCKED] --book b 的 reason 必须含标记 '{B_REASON_MARK}', 便于两本账分离归因。交易取消。")
+            _override_bear = bool(getattr(args, "buwen_override_bear_gate", False))
+            validate_buy(account, account_key, ticker, args.shares, price, bear_case,
+                         trade_log=state.get("trade_log", []), book=_book, strategy_id=_sid,
+                         allow_multi_slot=_allow_multi, buwen_override_bear_gate=_override_bear)
+            # A股 Round Trip 检查（新买入时检查本周是否已有反向操作）
+            if account_key == CN_ACCOUNT_KEY:
+                _check_round_trip_penalty(state.get("trade_log", []), account, ticker)
+            execute_buy(state, account_key, ticker, args.shares, price, args.reason, book=_book, strategy_id=_sid)
 
-    elif args.action == "sell":
-        sell_all = getattr(args, "sell_all", False)
-        sell_shares = getattr(args, "shares", None) or 0
-        _sid = getattr(args, "strategy_id", None)
-        actual_shares = validate_sell(account, account_key, ticker, sell_shares, sell_all,
-                                      reason=args.reason, price=price, strategy_id=_sid)
-        # A股 Round Trip 检查（卖出时检查本周是否已有反向操作）
-        if account_key == CN_ACCOUNT_KEY:
-            _check_round_trip_penalty(state.get("trade_log", []), account, ticker)
-        execute_sell(state, account_key, ticker, actual_shares, price, args.reason, strategy_id=_sid)
+        elif args.action == "sell":
+            sell_all = getattr(args, "sell_all", False)
+            sell_shares = getattr(args, "shares", None) or 0
+            _sid = getattr(args, "strategy_id", None)
+            actual_shares = validate_sell(account, account_key, ticker, sell_shares, sell_all,
+                                          reason=args.reason, price=price, strategy_id=_sid)
+            # A股 Round Trip 检查（卖出时检查本周是否已有反向操作）
+            if account_key == CN_ACCOUNT_KEY:
+                _check_round_trip_penalty(state.get("trade_log", []), account, ticker)
+            execute_sell(state, account_key, ticker, actual_shares, price, args.reason, strategy_id=_sid)
 
-    elif args.action == "short":
-        execute_short(state, account_key, ticker, args.shares, price, args.reason)
+        elif args.action == "short":
+            execute_short(state, account_key, ticker, args.shares, price, args.reason)
 
-    elif args.action == "cover":
-        cover_all = getattr(args, "cover_all", False)
-        cover_shares = getattr(args, "shares", None) or 0
-        execute_cover(state, account_key, ticker, cover_shares, price, args.reason, cover_all)
+        elif args.action == "cover":
+            cover_all = getattr(args, "cover_all", False)
+            cover_shares = getattr(args, "shares", None) or 0
+            execute_cover(state, account_key, ticker, cover_shares, price, args.reason, cover_all)
 
-    elif args.action == "option":
-        execute_option(state, account_key, args)
+        elif args.action == "option":
+            execute_option(state, account_key, args)
 
-    elif args.action == "close_option":
-        execute_close_option(state, account_key, args)
+        elif args.action == "close_option":
+            execute_close_option(state, account_key, args)
 
-    elif args.action == "future":
-        execute_future(state, account_key, args)
+        elif args.action == "future":
+            execute_future(state, account_key, args)
 
-    elif args.action == "close_future":
-        execute_close_future(state, account_key, args)
+        elif args.action == "close_future":
+            execute_close_future(state, account_key, args)
 
-    try:
-        save_portfolio_atomic(state)
-        print(f"[OK] portfolio_state.json 已更新。")
-    except RuntimeError as e:
-        print(f"[CRITICAL] {e}")
-        sys.exit(1)
+        try:
+            save_portfolio_atomic(state)
+            print(f"[OK] portfolio_state.json 已更新。")
+        except RuntimeError as e:
+            print(f"[CRITICAL] {e}")
+            sys.exit(1)
 
     # Post-trade compliance check — pass --market flag based on the account used
     try:
@@ -3369,31 +3468,58 @@ def main():
         print(f"[WARN] compliance_check failed (non-blocking): {_comp_err}")
 
     # 生成 audit trail（写入失败不阻塞）
+    _last_trade_entry = None
     try:
         if len(state["trade_log"]) > trade_log_len_before:
-            trade_entry = state["trade_log"][-1]
+            _last_trade_entry = state["trade_log"][-1]
             post_snapshot = _snapshot_account(
                 state["accounts"][account_key], ticker, price
             )
-            generate_audit_trail(trade_entry, pre_snapshot, post_snapshot)
+            generate_audit_trail(_last_trade_entry, pre_snapshot, post_snapshot)
     except Exception as _audit_err:
         print(f"[WARN] Audit trail 写入失败（不影响交易）: {_audit_err}")
 
-    # 全链路同步: session_view + nexus(Railway) + git push
-    # 统一通过 portfolio_io 模块处理
+    # 美股调仓后自动追加带 ts 与论点链接的 t19_verdicts.jsonl（防止次日 us_thesis_review.py 退出码 4）
+    if account_key == US_ACCOUNT_KEY and args.action in ("buy", "sell"):
+        try:
+            _act_shares = (_last_trade_entry or {}).get("shares") or getattr(args, "shares", 0) or 0
+            append_us_t19_verdict_after_trade(
+                ticker=ticker,
+                action=args.action,
+                shares=int(_act_shares),
+                price=float(price),
+                reason=str(getattr(args, "reason", "") or ""),
+                trade_id=(_last_trade_entry or {}).get("id"),
+                bear_case_downside=getattr(args, "bear_case_downside", None),
+                buwen_override_bear_gate=bool(getattr(args, "buwen_override_bear_gate", False)),
+                sell_all=bool(getattr(args, "sell_all", False)),
+            )
+        except Exception as _t19_err:
+            print(f"[WARN] t19_verdicts.jsonl 自动联动写入失败（不影响交易）: {_t19_err}")
+
+    # 全链路同步: session_view + 本地快照异步派发 + git push（已解耦 60s uv sync_nexus 阻塞）
     try:
         sys.path.insert(0, str(Path(__file__).parent))
-        from portfolio_io import save_portfolio as _pio_save
-        state_fresh = json.loads(Path(PORTFOLIO_PATH).read_text(encoding="utf-8"))
-        _pio_save(state_fresh, reason=f"{args.action} {args.ticker} {args.shares}股")
+        from portfolio_io import load_portfolio_readonly as _pio_read, save_portfolio as _pio_save
+        state_fresh = _pio_read()
+        _pio_save(
+            state_fresh,
+            reason=f"{args.action} {getattr(args, 'ticker', ticker)} {getattr(args, 'shares', '')}股",
+            sync_nexus_async=True,
+        )
     except Exception as e:
         print(f"⚠️ [sync] portfolio_io chain failed: {e}")
-        # Fallback: at least sync nexus
+        # Fallback: non-blocking local snapshot refresh via prod python (no uv 60s timeout)
         try:
             sync_script = Path(__file__).parent / "sync_nexus.py"
             if sync_script.exists():
-                subprocess.run(["uv", "run", "--script", str(sync_script)],
-                    capture_output=True, text=True, timeout=60)
+                py_bin = "/opt/homebrew/bin/python3.13" if os.path.exists("/opt/homebrew/bin/python3.13") else sys.executable
+                subprocess.Popen(
+                    [py_bin, str(sync_script), "--no-git-push"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    start_new_session=True,
+                )
         except Exception:
             pass
 

@@ -29,25 +29,87 @@ os.environ["no_proxy"] = "*"
 import argparse
 import datetime
 import json
+import re
+import sqlite3
 import sys
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 import pyarrow.dataset as ds
+import pyarrow.parquet as pq
 
 assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance forbidden!"
 sys.dont_write_bytecode = True
 
 ROOT = "/Users/huaichuaibeimeng/claude-projects"
 SIM_DIR = f"{ROOT}/sim-portfolio"
+SCRIPTS_DIR = f"{SIM_DIR}/scripts"
+if SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, SCRIPTS_DIR)
+
+import s44_rules_engine as eng  # noqa: E402
+
 DATA_DIR = f"{SIM_DIR}/data"
 A_DAILY_PARQ = f"{DATA_DIR}/cn_hk_price_db/a_daily.parquet"
 FUND_BASIC_PARQ = f"{DATA_DIR}/a_fundamentals_pit_2015_2026.parquet"
 ST_UNIVERSE_JSON = f"{DATA_DIR}/st_universe.json"
+TOX_NOTICES_PQ = Path(DATA_DIR) / "pit_reg_tox_notices_5y_complete.parquet"
+
+FANGONG_TOX_RE = re.compile(
+    r"(?:立案告知书|立案调查|收到立案|减持.*(?:计划|预披露|公告)|(?:计划|预披露).*减持|减持计划|退市风险|违法违规)"
+)
+FANGONG_TOX_EXC_RE = re.compile(r"(?:回复|回函|核查意见|延期的|不涉及|风险评估报告|事前认可函)")
+
+
+def _query_fangong_tox_90d(codes: list[str], t0_date: str, buy_date: str) -> dict[str, list[str]]:
+    """Query strict poison-pill notices (立案告知书/立案调查/减持计划/退市风险) strictly < buy_date 09:25."""
+    out: dict[str, list[str]] = {}
+    clean = sorted({str(c).zfill(6) for c in codes if c})
+    if not clean:
+        return out
+    lo90 = f"{(datetime.date.fromisoformat(t0_date) - datetime.timedelta(days=90)).isoformat()} 00:00:00"
+    hi = f"{buy_date} 09:25:00"
+    rows: list[tuple[str, str, str]] = []
+    if eng.CNINFO_DB.exists():
+        con = sqlite3.connect(f"file:{eng.CNINFO_DB}?mode=ro", uri=True)
+        try:
+            ph = ",".join("?" * len(clean))
+            q_rows = con.execute(
+                f"SELECT sec_code, pub_datetime_cst, title FROM notices "
+                f"WHERE sec_code IN ({ph}) AND pub_datetime_cst >= ? AND pub_datetime_cst < ?",
+                clean + [lo90, hi],
+            ).fetchall()
+            rows.extend((str(sc).zfill(6), str(pdt or ""), str(ttl or "")) for sc, pdt, ttl in q_rows)
+        except Exception as exc:
+            print(f"[WARN fast_fangong] CNINFO_DB 查询毒丸失败: {type(exc).__name__}: {exc}", file=sys.stderr)
+        finally:
+            con.close()
+    if TOX_NOTICES_PQ.exists():
+        try:
+            t_df = pq.read_table(
+                TOX_NOTICES_PQ,
+                columns=["sec_code", "pub_datetime_cst", "title"],
+                filters=[("sec_code", "in", clean)],
+            ).to_pandas()
+            for r in t_df.itertuples(index=False):
+                pdt = str(r.pub_datetime_cst or "")
+                if lo90 <= pdt < hi:
+                    rows.append((str(r.sec_code).zfill(6), pdt, str(r.title or "")))
+        except Exception as exc:
+            print(f"[WARN fast_fangong] TOX_NOTICES_PQ 查询毒丸失败: {type(exc).__name__}: {exc}", file=sys.stderr)
+    seen: set[tuple[str, str, str]] = set()
+    for c6, pdt, ttl in rows:
+        if FANGONG_TOX_RE.search(ttl) and (not FANGONG_TOX_EXC_RE.search(ttl)):
+            k = (c6, pdt[:10], ttl[:50])
+            if k not in seen:
+                seen.add(k)
+                out.setdefault(c6, []).append(f"{pdt[:10]}:{ttl[:28]}")
+    return out
 
 # T0_TAPE 历史已定基准日期（用于冷启动锚定 8 日冷却窗口）
 KNOWN_T0_TAPE_DATES: tuple[str, ...] = (
@@ -74,7 +136,7 @@ def _http_text(url: str, timeout: float = 3.0) -> str:
     for enc in ("utf-8", "gbk"):
         try:
             return raw.decode(enc)
-        except Exception:
+        except UnicodeDecodeError:
             continue
     return raw.decode("utf-8", errors="ignore")
 
@@ -85,7 +147,8 @@ def _fetch_idx_kline(secid: str, limit: int = 180) -> dict[str, float]:
         js = json.loads(_http_text(url, timeout=3.0))
         days = ((js.get("data") or {}).get(secid) or {}).get("day") or []
         return {str(r[0])[:10]: float(r[2]) for r in days if len(r) >= 3 and float(r[2]) > 0}
-    except Exception:
+    except Exception as exc:
+        print(f"[WARN fast_fangong] _fetch_idx_kline({secid}) 失败: {type(exc).__name__}: {exc}", file=sys.stderr)
         return {}
 
 
@@ -107,8 +170,8 @@ def _fetch_idx_live_snap() -> dict[str, tuple[str, int, float]]:
                 q_hm = int(dt14[8:12]) if len(dt14) >= 12 and dt14[8:12].isdigit() else 0
                 if secid and cl > 0 and q_dt:
                     out[secid] = (q_dt, q_hm, cl)
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"[WARN fast_fangong] _fetch_idx_live_snap 失败: {type(exc).__name__}: {exc}", file=sys.stderr)
     return out
 
 
@@ -134,8 +197,10 @@ def fetch_tencent_quotes(codes: list[str], batch_size: int = 80, max_workers: in
                     cur, pre, op = float(f[3] or 0), float(f[4] or 0), float(f[5] or 0)
                     hi, lo = float(f[33] or 0), float(f[34] or 0)
                     b1, s1 = float(f[10] or 0), float(f[20] or 0)
-                    dt8 = str(f[30]).strip()[:8]
+                    q_ts = str(f[30]).strip()
+                    dt8 = q_ts[:8]
                     q_dt = f"{dt8[:4]}-{dt8[4:6]}-{dt8[6:8]}" if len(dt8) == 8 and dt8.isdigit() else ""
+                    q_hhmm = q_ts[8:12] if len(q_ts) >= 12 and q_ts[8:12].isdigit() else ""
                     is20 = c6.startswith(("30", "688", "689"))
                     lim = 1.20 if is20 else 1.10
                     zt = float(np.floor(pre * lim * 100.0 + 0.5) / 100.0) if pre > 0 else 0.0
@@ -145,12 +210,12 @@ def fetch_tencent_quotes(codes: list[str], batch_size: int = 80, max_workers: in
                     out[c6] = {
                         "code": c6, "name": f[1].strip(), "pre": pre, "open": op, "cur": cur,
                         "hi": hi, "lo": lo, "opct": opct, "cpct": cpct, "zt": zt,
-                        "is_yizi": is_yz, "q_dt": q_dt,
+                        "is_yizi": is_yz, "q_dt": q_dt, "q_hhmm": q_hhmm,
                     }
                 if out:
                     return out
-            except Exception:
-                pass
+            except Exception as exc:
+                print(f"[WARN fast_fangong] fetch_tencent_quotes chunk retry failed: {type(exc).__name__}: {exc}", file=sys.stderr)
         return out
 
     if len(chunks) == 1:
@@ -295,8 +360,13 @@ def _compute_daily_tape_table(
     if t0_date not in mkt.index:
         # a_daily lags behind index t0_date; fallback stats from index series + latest a_daily
         last_ad_dt = dts[-1] if dts else ""
+        print(
+            f"[WARN fast_fangong] a_daily滞后: t0_date={t0_date} 不在 a_daily 最新截面({last_ad_dt})中，T0_TAPE按滞后数据估算！",
+            file=sys.stderr,
+        )
         row_info = {
             "t0_in_adaily": False,
+            "adaily_lag_warning": True,
             "adaily_max_dt": last_ad_dt,
             "chinext_cc_ret": _latest_idx_ret(idx_series.get("sz399006", {}), t0_date),
             "csi300_cc_ret": _latest_idx_ret(idx_series.get("sh000300", {}), t0_date),
@@ -322,6 +392,7 @@ def _compute_daily_tape_table(
     cd_blk = bool(raw_sig and not trig)
     row_info = {
         "t0_in_adaily": True,
+        "adaily_lag_warning": False,
         "adaily_max_dt": t0_date,
         "chinext_cc_ret": float(cur["chinext_cc_ret"]) if pd.notna(cur["chinext_cc_ret"]) else 0.0,
         "csi300_cc_ret": float(cur["csi300_cc_ret"]) if pd.notna(cur["csi300_cc_ret"]) else 0.0,
@@ -340,7 +411,7 @@ def _compute_daily_tape_table(
 
 def _eval_fangong_t0_wide_and_cf(row_info: dict[str, Any]) -> dict[str, Any]:
     """
-    S4.5 s_fangong k=1 宽口径兜底独立评估与反事实卡边标签（绝不混入窄口径 triggered/top3）：
+    S6.0 s_fangong 反事实卡边标签评估（原宽口径兜底 k=1 已于 S5.0 永久退役，绝不混入窄口径 triggered/top3）：
       - FG_dd60_m5: min_dd60 in (-6.0%, -5.0%]
       - FG_cy325  : chinext_cc_ret in [3.25%, 3.50%) 且 csi300<2.5% 且 csi1000<3.5%
       - FG_cool7  : 冷却期 cool_days=7 (i-last_trig_i > 7，即 days_since==8；<8仍拦)
@@ -567,6 +638,45 @@ def _score_m4_candidates(
         dl_full = _count_full_days_listed(suspicious_dl, t0_date)
         t0_pre_cands = [c for c in t0_pre_cands if dl_full.get(c["ticker"], c["win_rows"]) >= 30]
 
+    cand_c6_list = sorted({c["code"] for c in t0_pre_cands})
+    zdjk_map: dict[str, dict[str, Any]] = {}
+    reg_map: dict[str, dict[str, int]] = {}
+    abn_map: dict[str, dict[str, Any]] = {}
+    halt_map: dict[str, int] = {}
+    tox_map: dict[str, list[str]] = {}
+    gate_errors: list[str] = []
+    if cand_c6_list:
+        try:
+            zdjk_map = eng.load_zdjk_pit(t0_date, buy_date)
+        except Exception as exc:
+            gate_errors.append(f"A1_zdjk校验异常(fail-closed):{type(exc).__name__}")
+            print(f"[ERROR fast_fangong] load_zdjk_pit({t0_date},{buy_date}) 失败(fail-closed): {type(exc).__name__}: {exc}", file=sys.stderr)
+        try:
+            cal_sfc = eng.get_sfc_calendar()
+            sfc_sd = t0_date if (cal_sfc and t0_date in cal_sfc) else (max([d for d in cal_sfc if d <= t0_date], default="") if cal_sfc else "")
+            if not sfc_sd:
+                raise RuntimeError(f"SFC_PQ无<=t0_date({t0_date})交易日历")
+            if sfc_sd != t0_date:
+                print(f"[WARN fast_fangong] SFC_PQ滞后(t0={t0_date}, sfc={sfc_sd})，A2/A3/A4/halt_10d使用{sfc_sd}+CNINFO", file=sys.stderr)
+            reg_map = eng.load_reg_pit(sfc_sd)
+            abn_map = eng.compute_abn_spaces_batch(cand_c6_list, sfc_sd)
+            hdf = pq.read_table(
+                eng.SFC_PQ, columns=["code6", "halt_10d"],
+                filters=[("date", "==", sfc_sd), ("code6", "in", cand_c6_list)],
+            ).to_pandas()
+            for hr in hdf.itertuples(index=False):
+                halt_map[str(hr.code6).zfill(6)] = int(hr.halt_10d or 0)
+            if sfc_sd != t0_date:
+                cn_reg = eng._cninfo_reg_10d_counts(t0_date)
+                for c6_k, cnts in cn_reg.items():
+                    cur_r = reg_map.setdefault(c6_k, {"reg_risk_10d": 0, "reg_letter_10d": 0, "halt_10d": 0})
+                    for rk in ("reg_risk_10d", "reg_letter_10d", "halt_10d"):
+                        cur_r[rk] = max(int(cur_r.get(rk, 0)), int(cnts.get(rk, 0)))
+        except Exception as exc:
+            gate_errors.append(f"A2_A3_A4_halt校验异常(fail-closed):{type(exc).__name__}")
+            print(f"[ERROR fast_fangong] A2/A3/A4/halt_10d 校验异常(fail-closed): {type(exc).__name__}: {exc}", file=sys.stderr)
+        tox_map = _query_fangong_tox_90d(cand_c6_list, t0_date, buy_date)
+
     # Resolve T+1 open price & gap_t1
     ad_t1 = ad[ad["dt"] == buy_date].set_index("ticker") if (t1_in_adaily and buy_date in set(ad["dt"])) else pd.DataFrame()
     q_live: dict[str, dict[str, Any]] = {}
@@ -604,6 +714,42 @@ def _score_m4_candidates(
         cur_pct = 0.0
         buyable = True
         vetos: list[str] = []
+        hard_vetoed = False
+
+        if gate_errors:
+            vetos.extend(gate_errors)
+            hard_vetoed = True
+        if c6 in zdjk_map:
+            z = zdjk_map[c6]
+            vetos.append(f"A1_zdjk({z['start_date']}..{z['end_date']})")
+            hard_vetoed = True
+        reg_c = reg_map.get(c6) or {}
+        reg_let = int(reg_c.get("reg_letter_10d", 0) or 0)
+        if reg_let > 0:
+            vetos.append(f"A2_reg_letter_10d={reg_let}")
+            hard_vetoed = True
+        h10 = max(int(halt_map.get(c6, 0) or 0), int(reg_c.get("halt_10d", 0) or 0))
+        if h10 > 0:
+            vetos.append("停牌核查10日(halt_10d)")
+            hard_vetoed = True
+        abn_c = abn_map.get(c6) or {}
+        sp10 = abn_c.get("space_10d100")
+        sp30 = abn_c.get("space_30d200")
+        if (not gate_errors) and (c6 not in abn_map):
+            vetos.append(f"A3_A4异动数据缺失({c6},fail-closed)")
+            hard_vetoed = True
+        if abn_c.get("veto_a3") or (sp10 is not None and float(sp10) <= 0.0):
+            vetos.append(f"A3_space10={float(sp10 or 0.0):.2f}%<=0")
+            hard_vetoed = True
+        if abn_c.get("veto_a4") or (sp30 is not None and float(sp30) <= eng.A4_SPACE30_VETO_LE_PCT):
+            vetos.append(f"A4_space30={float(sp30 or 0.0):.2f}%<=18")
+            hard_vetoed = True
+        tox_hits = tox_map.get(c6) or []
+        if tox_hits:
+            vetos.append(f"毒丸({tox_hits[-1]})")
+            hard_vetoed = True
+        if hard_vetoed:
+            buyable = False
 
         if mock_open and c6 in mock_open:
             gap_t1 = float(mock_open[c6])
@@ -637,7 +783,14 @@ def _score_m4_candidates(
                 c["name"] = rq["name"]
             if "ST" in c["name"].upper() or "退" in c["name"]:
                 continue
-            is_lv = (rq.get("q_dt", "") >= buy_date) and float(rq.get("open", 0.0)) > 0
+            q_dt_s = str(rq.get("q_dt") or "")
+            q_hm_s = str(rq.get("q_hhmm") or "")
+            is_lv = (
+                (q_dt_s > t0_date)
+                and (q_dt_s >= buy_date)
+                and (len(q_hm_s) == 4 and q_hm_s.isdigit() and q_hm_s >= "0925")
+                and float(rq.get("open", 0.0)) > 0.0
+            )
             if not is_lv:
                 buyable = False
                 vetos.append("待09:25竞价")
@@ -743,6 +896,12 @@ def _score_m4_candidates(
             "int_score": int_score,
             "score": total_score,
             "passed": passed,
+            "hard_vetoed": hard_vetoed,
+            "space_10d100": sp10,
+            "space_30d200": sp30,
+            "reg_letter_10d": reg_let,
+            "halt_10d": h10,
+            "tox_hits": tox_hits,
             "vetos": vetos,
         })
 
@@ -770,11 +929,13 @@ def evaluate_fangong_today(
         for secid, fut in f_idx.items():
             try:
                 idx_series[secid] = fut.result(timeout=4.0)
-            except Exception:
+            except Exception as exc:
+                print(f"[WARN fast_fangong] idx_kline({secid}) timeout/err: {type(exc).__name__}: {exc}", file=sys.stderr)
                 idx_series[secid] = {}
         try:
             snap = f_snap.result(timeout=4.0)
-        except Exception:
+        except Exception as exc:
+            print(f"[WARN fast_fangong] idx_live_snap timeout/err: {type(exc).__name__}: {exc}", file=sys.stderr)
             snap = {}
         ad_tape = f_ad.result()
 
@@ -816,7 +977,7 @@ def evaluate_fangong_today(
                 ad=ad_w, t0_date=t0_date, buy_date=buy_date, mode=mode,
                 t1_in_adaily=t1_in_adaily, st_set=st_set_w, mock_open=mock_open,
             )
-            w_passed = [x for x in wide_cands] if (mode == "premarket" and not mock_open) else [x for x in wide_cands if x["passed"]]
+            w_passed = [x for x in wide_cands if not x.get("hard_vetoed")] if (mode == "premarket" and not mock_open) else [x for x in wide_cands if x["passed"]]
             w_picks = w_passed[:top_k]
             w_pct = round(100.0 / len(w_picks), 1) if w_picks else 0.0
             wide_top3 = [{**p, "rank": rk, "weight_pct": w_pct} for rk, p in enumerate(w_picks, 1)]
@@ -825,6 +986,7 @@ def evaluate_fangong_today(
             "strategy_id": "s_fangong",
             "strategy_name": "反攻",
             "scorecard": "M4_PureTape_Integer",
+            "adaily_lag_warning": bool(ic.get("adaily_lag_warning", False)),
             "theme_degradations": fg_degs_w,
             "t0_date": t0_date,
             "buy_date": buy_date,
@@ -865,7 +1027,7 @@ def evaluate_fangong_today(
         t1_in_adaily=t1_in_adaily, st_set=st_set, mock_open=mock_open,
     )
     if mode == "premarket" and not mock_open:
-        passed_list = [x for x in evaluated]
+        passed_list = [x for x in evaluated if not x.get("hard_vetoed")]
     else:
         passed_list = [x for x in evaluated if x["passed"]]
 
@@ -880,6 +1042,7 @@ def evaluate_fangong_today(
         "strategy_id": "s_fangong",
         "strategy_name": "反攻",
         "scorecard": "M4_PureTape_Integer+S_Fangong_Theme",
+        "adaily_lag_warning": bool(ic.get("adaily_lag_warning", False)),
         "theme_degradations": fg_degs,
         "t0_date": t0_date,
         "buy_date": buy_date,
@@ -936,7 +1099,7 @@ def format_fangong_report(
         blk_s = f" | [{res['wide_block_reason']}]" if res.get("wide_block_reason") else ""
         lines.append(f"  触发结论：triggered=False（未触发）| 原因：{res['trigger_reason']}{edge_s}{blk_s}")
         if res.get("wide_ok"):
-            lines.append(f"  🟡【S4.5 宽口径兜底独立提示 k=1（{res['wide_tags']}，绝不混入窄口径，仅全市场其余策略全无窄口径票时备选）】：")
+            lines.append(f"  🟡【S6.0 观察标签（原宽口径已退役，{res['wide_tags']}）】：")
             for p in (res.get("wide_top3") or []):
                 gap_s = f"{p['gap_t1']*100:+.2f}%" if p["gap_t1"] is not None else "待09:25"
                 px_s = f"今开{p['open_px']:.2f}(限价{p['limit_px']:.2f})" if p["open_px"] > 0 else f"昨收{p['pre_close']:.2f}"

@@ -36,8 +36,9 @@ def load():
     except Exception as e:
         return None, None, None, f'失效条件文件损坏: {type(e).__name__}'
     try:
-        with open(PF, encoding='utf-8') as f:
-            us_acc = json.load(f)['accounts']['us']
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from portfolio_io import load_portfolio_readonly
+        us_acc = load_portfolio_readonly(PF)['accounts']['us']
         pos = us_acc['positions']
         nav = float(us_acc.get('total_assets') or 0.0)
         if nav <= 0:
@@ -76,24 +77,43 @@ def _load_research_ssot():
 
 
 
-def _check_t19_sla(held_tickers, ssot_map, now_dt):
-    """C4 硬检查: 在持 T4/FAIL 或 pending T19 卡超 48h 未写入 t19_verdicts.jsonl 则报红返回非 0。"""
-    verdict_p = f"{R}/data/t19_verdicts.jsonl"
+def _check_t19_sla(held_tickers, ssot_map, now_dt, *, verdict_path=None, pending_glob=None):
+    """C4 硬检查: 在持 T4/FAIL 或 pending T19 卡超 48h 未写入 t19_verdicts.jsonl 则报红返回非 0。
+    对坏 JSONL 行/缺失 ts 做容错保护与可见告警，绝不因单行格式错误整脚本崩溃。
+    """
+    verdict_p = verdict_path or f"{R}/data/t19_verdicts.jsonl"
     latest_v = {}
+    bad_lines = []
     if os.path.exists(verdict_p):
         with open(verdict_p, encoding="utf-8") as f:
-            for ln in f:
+            for lineno, ln in enumerate(f, 1):
                 if not ln.strip():
                     continue
-                rec = json.loads(ln)
-                tk = str(rec.get("ticker") or "").upper()
-                ts_s = str(rec.get("ts") or "")
-                if tk and ts_s:
+                try:
+                    rec = json.loads(ln)
+                    if not isinstance(rec, dict):
+                        bad_lines.append((lineno, "non-dict"))
+                        continue
+                    tk = str(rec.get("ticker") or "").upper()
+                    ts_s = str(rec.get("ts") or "").strip()
+                    if not ts_s:
+                        bad_lines.append((lineno, "missing_ts"))
+                        continue
                     vdt = datetime.datetime.fromisoformat(ts_s)
                     if vdt.tzinfo is None:
                         vdt = vdt.replace(tzinfo=now_dt.tzinfo)
-                    if tk not in latest_v or vdt > latest_v[tk]["dt"]:
-                        latest_v[tk] = {"dt": vdt, "verdict": rec.get("verdict", "")}
+                    if tk:
+                        if tk not in latest_v or vdt > latest_v[tk]["dt"]:
+                            latest_v[tk] = {
+                                "dt": vdt,
+                                "verdict": rec.get("verdict", ""),
+                                "thesis_linked": rec.get("thesis_linked"),
+                            }
+                except Exception as exc:
+                    bad_lines.append((lineno, type(exc).__name__))
+    if bad_lines:
+        print(f"  ⚠️ [t19_verdicts.jsonl] 跳过 {len(bad_lines)} 行异常记录(需补 ts 或修 JSON): {bad_lines[:5]}", file=sys.stderr)
+
     overdue = []
     for tk in sorted(held_tickers):
         srec = ssot_map.get(tk) or {}
@@ -108,9 +128,11 @@ def _check_t19_sla(held_tickers, ssot_map, now_dt):
             lv = latest_v.get(tk)
             if (lv is None or lv["dt"] < udt) and (now_dt - udt).total_seconds() >= 48 * 3600:
                 overdue.append(f"{tk}(在持T4自{u_raw[:16]}起超48h未写入t19_verdicts.jsonl)")
-    for fp in sorted(glob.glob(os.path.expanduser("~/.claude/nexus/signals/pending/*t19*.json"))):
+    glob_pat = pending_glob or os.path.expanduser("~/.claude/nexus/signals/pending/*t19*.json")
+    for fp in sorted(glob.glob(glob_pat)):
         try:
-            c = json.load(open(fp, encoding="utf-8"))
+            with open(fp, encoding="utf-8") as pf_in:
+                c = json.load(pf_in)
             tk = str(c.get("ticker") or "").upper()
             cdt = datetime.datetime.fromisoformat(str(c.get("ts") or c.get("created_at")))
             if cdt.tzinfo is None:

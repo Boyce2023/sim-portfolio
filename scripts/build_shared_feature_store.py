@@ -27,6 +27,7 @@ os.environ["ARROW_DEFAULT_MEMORY_POOL"] = "system"
 import argparse
 import bisect
 import datetime
+import fcntl
 import json
 import re
 import sqlite3
@@ -110,7 +111,7 @@ YOUZI_DEPT_CODES = {
 }
 
 TOX_STRICT_RE = re.compile(
-    r"(?:减持.*(?:计划|预披露|公告)|(?:计划|预披露).*减持|立案调查|收到立案|退市风险|违法违规|股票交易风险提示)"
+    r"(?:减持.*(?:计划|预披露|公告)|(?:计划|预披露).*减持|立案调查|收到立案|立案告知书|退市风险|违法违规|股票交易风险提示)"
 )
 
 OUTPUT_COLUMNS = [
@@ -214,7 +215,7 @@ def _classify_mkt(ticker_series: pd.Series) -> pd.Series:
 
 def _atomic_write_parquet(table: pa.Table, out_path: Path) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out_path.with_suffix(".parquet.tmp")
+    tmp = out_path.with_name(f".{out_path.name}.tmp.{os.getpid()}")
     try:
         pq.write_table(table, tmp, compression="zstd", compression_level=1, row_group_size=500_000, use_dictionary=True)
         os.replace(tmp, out_path)
@@ -228,7 +229,7 @@ def _atomic_write_parquet(table: pa.Table, out_path: Path) -> None:
 
 def _atomic_write_json(obj: dict[str, Any], out_path: Path) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out_path.with_suffix(".json.tmp")
+    tmp = out_path.with_name(f".{out_path.name}.tmp.{os.getpid()}")
     try:
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(obj, f, ensure_ascii=False, indent=2)
@@ -758,12 +759,13 @@ def _load_reg_and_tox_events(min_output_date: str, max_dt: str) -> tuple[dict[st
             if fdt > max_dt:
                 continue
             try:
-                obj = json.load(open(ZDJK_DIR / fn, "r", encoding="utf-8"))
+                with open(ZDJK_DIR / fn, "r", encoding="utf-8") as zf:
+                    obj = json.load(zf)
                 for item in obj.get("List", []):
                     c6, s_dt, e_dt = str(item[0]).zfill(6), str(item[2])[:10], str(item[3])[:10]
                     zd_intervals[c6].append((fdt, s_dt, e_dt))
-            except Exception:
-                pass
+            except Exception as exc:
+                print(f"[WARN feature_store] ZDJK {fn} read failed: {type(exc).__name__}: {exc}", file=sys.stderr)
     return events, zd_intervals, max_notice_dt
 
 
@@ -1281,12 +1283,7 @@ def _merge_and_write_meta(meta: dict[str, Any], meta_path: Path = META_JSON) -> 
     return meta
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description="Build shared read-only PIT Table 1: stock_flow_chip_pit.parquet")
-    ap.add_argument("--mode", choices=("full", "incremental"), default="full")
-    ap.add_argument("--inc-days", type=int, default=5, help="Number of trailing trading days to refresh in incremental mode")
-    args = ap.parse_args()
-
+def _run_main_locked(args: argparse.Namespace) -> int:
     t0 = time.time()
     if args.mode == "incremental" and not OUT_PARQ.exists():
         print("[WARN] Target parquet does not exist; falling back to --mode full", flush=True)
@@ -1320,6 +1317,22 @@ def main() -> int:
         flush=True,
     )
     return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Build shared read-only PIT Table 1: stock_flow_chip_pit.parquet")
+    ap.add_argument("--mode", choices=("full", "incremental"), default="full")
+    ap.add_argument("--inc-days", type=int, default=5, help="Number of trailing trading days to refresh in incremental mode")
+    args = ap.parse_args()
+
+    lock_path = DATA_DIR / ".locks" / "feature_store_t1.lock"
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(lock_path, "a+", encoding="utf-8") as lfh:
+        fcntl.flock(lfh.fileno(), fcntl.LOCK_EX)
+        try:
+            return _run_main_locked(args)
+        finally:
+            fcntl.flock(lfh.fileno(), fcntl.LOCK_UN)
 
 
 if __name__ == "__main__":

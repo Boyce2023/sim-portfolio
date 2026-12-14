@@ -8,15 +8,18 @@ Usage via run_workflow tool:
   )
 """
 import json
+import os
 from pathlib import Path
 
 ROOT = Path("/Users/huaichuaibeimeng/claude-projects")
 OUT_DIR = ROOT / "output" / "us_research_backlog_20261207" / "mode1_cards"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-tickers = args.get("tickers", [])
-batch_size = int(args.get("batch_size", 6))
+raw_tickers = args.get("tickers", [])
+tickers = list(dict.fromkeys(str(t).strip().upper() for t in raw_tickers if str(t).strip()))
+batch_size = max(1, int(args.get("batch_size", 6)))
 out_json = Path(args.get("out_json", str(OUT_DIR / "mode1_batch_latest.json")))
+out_json.parent.mkdir(parents=True, exist_ok=True)
 
 CARD_SCHEMA = {
     "type": "object",
@@ -56,29 +59,98 @@ def build_prompt(ticker: str) -> str:
     )
 
 
-phase("Mode 1 Batch Fan-Out")
-results = []
-for i in range(0, len(tickers), batch_size):
-    chunk = tickers[i : i + batch_size]
-    log(f"Batch {i // batch_size + 1}: {chunk}")
-    batch_res = await parallel(
-        chunk,
-        lambda t: agent(
-            build_prompt(t),
+def save_checkpoint(items: list) -> None:
+    tmp_path = out_json.with_name(f"{out_json.name}.tmp.{os.getpid()}")
+    try:
+        tmp_path.write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp_path, out_json)
+    finally:
+        if tmp_path.exists():
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+
+
+async def run_one(ticker: str) -> dict:
+    try:
+        card = await agent(
+            build_prompt(ticker),
             schema=CARD_SCHEMA,
-            role=f"Mode1 {t}",
+            role=f"Mode1 {ticker}",
             model="flash",
-        ),
-    )
-    results.extend(batch_res)
+        )
+        if isinstance(card, dict):
+            card.setdefault("ticker", ticker)
+            return card
+        return {
+            "ticker": ticker,
+            "v4_score": None,
+            "v4_rank": None,
+            "ssot_status": "ERROR",
+            "stale_priority": "ERROR",
+            "bottleneck": "",
+            "g_source": "",
+            "form4_signal": "",
+            "falsification": "",
+            "verdict": "ERROR",
+            "error": f"Unexpected agent result type: {type(card).__name__}",
+        }
+    except Exception as exc:
+        log(f"ERROR {ticker}: {type(exc).__name__}: {exc}")
+        return {
+            "ticker": ticker,
+            "v4_score": None,
+            "v4_rank": None,
+            "ssot_status": "ERROR",
+            "stale_priority": "ERROR",
+            "bottleneck": "",
+            "g_source": "",
+            "form4_signal": "",
+            "falsification": "",
+            "verdict": "ERROR",
+            "error": str(exc),
+        }
+
+
+results_by_ticker = {}
+completed_tickers = set()
+if out_json.exists():
+    try:
+        loaded = json.loads(out_json.read_text(encoding="utf-8"))
+        if isinstance(loaded, list):
+            for item in loaded:
+                if isinstance(item, dict) and item.get("ticker"):
+                    tk = str(item["ticker"]).strip().upper()
+                    results_by_ticker[tk] = item
+                    if item.get("verdict") != "ERROR":
+                        completed_tickers.add(tk)
+    except Exception as exc:
+        log(f"Warning: failed to load existing checkpoint {out_json}: {exc}")
+
+skipped_tickers = [t for t in tickers if t in completed_tickers]
+pending_tickers = [t for t in tickers if t not in completed_tickers]
+
+phase("Mode 1 Batch Fan-Out")
+if skipped_tickers:
+    log(f"Resuming from {out_json}: skipping {len(skipped_tickers)} completed tickers")
+for i in range(0, len(pending_tickers), batch_size):
+    chunk = pending_tickers[i : i + batch_size]
+    log(f"Batch {i // batch_size + 1}: {chunk}")
+    batch_res = await parallel(chunk, run_one)
+    for card in batch_res:
+        if isinstance(card, dict) and card.get("ticker"):
+            results_by_ticker[str(card["ticker"]).strip().upper()] = card
+    save_checkpoint(list(results_by_ticker.values()))
+    log(f"Checkpointed {len(results_by_ticker)} cards -> {out_json}")
 
 phase("Aggregate")
-tmp_path = out_json.with_suffix(".tmp")
-tmp_path.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
-tmp_path.replace(out_json)
+results = list(results_by_ticker.values())
+save_checkpoint(results)
 
-go_list = [r["ticker"] for r in results if r["verdict"] == "GO_RESEARCH"]
-watch_list = [r["ticker"] for r in results if r["verdict"] == "WATCH_RADAR"]
-nogo_list = [r["ticker"] for r in results if r["verdict"] == "NO_GO"]
+go_list = [r["ticker"] for r in results if r.get("verdict") == "GO_RESEARCH"]
+watch_list = [r["ticker"] for r in results if r.get("verdict") == "WATCH_RADAR"]
+nogo_list = [r["ticker"] for r in results if r.get("verdict") == "NO_GO"]
+err_list = [r["ticker"] for r in results if r.get("verdict") == "ERROR"]
 log(f"Saved {len(results)} cards -> {out_json}")
-print(json.dumps({"total": len(results), "GO_RESEARCH": go_list, "WATCH_RADAR": watch_list, "NO_GO": nogo_list}, ensure_ascii=False))
+print(json.dumps({"total": len(results), "GO_RESEARCH": go_list, "WATCH_RADAR": watch_list, "NO_GO": nogo_list, "ERROR": err_list}, ensure_ascii=False))

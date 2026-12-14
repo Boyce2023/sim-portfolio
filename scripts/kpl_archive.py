@@ -8,7 +8,13 @@
   zdjk/YYYYMMDD.json   重点监控当日名单
 用法: python3 scripts/kpl_archive.py [his|pianlizhi|all]   (launchd: 09:45/14:40 跑 pianlizhi, 15:25 跑 all)
 ⛔ 接口返回空或 errcode 不是 0, 一律飞书报警并非零退出, 不当成"今天没有异动"。"""
-import json, os, sys, time, gzip, zlib, datetime, subprocess, urllib.request
+import fcntl, json, os, sys, time, gzip, zlib, datetime, subprocess, urllib.request
+
+_SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from cn_trading_calendar import is_cn_trading_day
+from crawler_guard_lib import atomic_write_json
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'data', 'kpl')
@@ -55,46 +61,56 @@ def get(host, params):
 
 def his():
     p = os.path.join(OUT, 'severe_his.json')
-    old = json.load(open(p)) if os.path.exists(p) else {'rows': []}
-    key = lambda r: (r[0], r[18], r[2])
-    seen = {key(r) for r in old['rows']}
-    new, idx, total = [], 0, None
-    while True:
-        d = get('apphis', {'c': 'StockBidYiDong', 'a': 'GetYDTPZFPL_W46_HisAll', 'Index': idx})
-        L = d.get('List_His') or []
-        total = d.get('List_His_Total')
-        fresh = [r for r in L if key(r) not in seen]
-        new += fresh
-        idx += len(L)
-        # 首次全量; 之后翻到整页都是旧记录就停
-        if not L or (old['rows'] and not fresh) or (total and idx >= int(total)):
-            break
-        time.sleep(0.6)
-    rows = new + old['rows']
-    rows.sort(key=lambda r: r[18], reverse=True)
-    json.dump({'total_api': total, 'updated': datetime.datetime.now().isoformat(timespec='seconds'), 'rows': rows},
-              open(p, 'w'), ensure_ascii=False)
-    print(f'严重异动历史: 新增 {len(new)} 条, 本地共 {len(rows)} 条, 接口总数 {total}')
+    lock_p = os.path.join(ROOT, 'data', '.locks', 'kpl_severe_his.lock')
+    os.makedirs(os.path.dirname(lock_p), exist_ok=True)
+    with open(lock_p, 'a+', encoding='utf-8') as lf:
+        fcntl.flock(lf.fileno(), fcntl.LOCK_EX)
+        try:
+            if os.path.exists(p):
+                with open(p, 'r', encoding='utf-8') as f:
+                    old = json.load(f)
+            else:
+                old = {'rows': []}
+            key = lambda r: (r[0], r[18], r[2])
+            seen = {key(r) for r in old['rows']}
+            new, idx, total = [], 0, None
+            while True:
+                d = get('apphis', {'c': 'StockBidYiDong', 'a': 'GetYDTPZFPL_W46_HisAll', 'Index': idx})
+                L = d.get('List_His') or []
+                total = d.get('List_His_Total')
+                fresh = [r for r in L if key(r) not in seen]
+                new += fresh
+                idx += len(L)
+                # 首次全量; 之后翻到整页都是旧记录就停
+                if not L or (old['rows'] and not fresh) or (total and idx >= int(total)):
+                    break
+                time.sleep(0.6)
+            rows = new + old['rows']
+            rows.sort(key=lambda r: r[18], reverse=True)
+            atomic_write_json(p, {'total_api': total, 'updated': datetime.datetime.now().isoformat(timespec='seconds'), 'rows': rows}, indent=None)
+            print(f'严重异动历史: 新增 {len(new)} 条, 本地共 {len(rows)} 条, 接口总数 {total}')
+        finally:
+            fcntl.flock(lf.fileno(), fcntl.LOCK_UN)
 
 
 def pianlizhi():
     d = get('apphwhq', {'c': 'StockBidYiDong', 'a': 'GetPianLiZhi_W46'})
     os.makedirs(os.path.join(OUT, 'pianlizhi'), exist_ok=True)
     fn = datetime.datetime.now().strftime('%Y%m%d_%H%M') + '.json'
-    json.dump(d, open(os.path.join(OUT, 'pianlizhi', fn), 'w'), ensure_ascii=False)
+    atomic_write_json(os.path.join(OUT, 'pianlizhi', fn), d, indent=None)
     print(f'临界名单 {fn}: 今日 {len(d.get("List_Today") or [])} 只, 明日 {len(d.get("List_Tormorow") or [])} 只')
 
 
 def zdjk():
     d = get('apphwhq', {'c': 'StockBidYiDong', 'a': 'GetYDTP_ZDJK_Today'})
     os.makedirs(os.path.join(OUT, 'zdjk'), exist_ok=True)
-    json.dump(d, open(os.path.join(OUT, 'zdjk', datetime.date.today().strftime('%Y%m%d') + '.json'), 'w'), ensure_ascii=False)
+    atomic_write_json(os.path.join(OUT, 'zdjk', datetime.date.today().strftime('%Y%m%d') + '.json'), d, indent=None)
     print(f'重点监控 {len(d.get("List") or [])} 只')
 
 
 def main():
-    if datetime.date.today().weekday() >= 5:
-        print('周末跳过'); return 0
+    if not is_cn_trading_day(datetime.date.today()):
+        print('非交易日跳过'); return 0
     os.makedirs(OUT, exist_ok=True)
     what = sys.argv[1] if len(sys.argv) > 1 else 'all'
     jobs = {'his': [his], 'pianlizhi': [pianlizhi], 'zdjk': [zdjk], 'all': [his, pianlizhi, zdjk]}[what]

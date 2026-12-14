@@ -63,6 +63,70 @@ KPL_MERGED = f"{DATA_DIR}/kpl_plates_2018_2026_merged.jsonl"
 KPL_5Y = f"{DATA_DIR}/kpl_plates_5y_2021_2026_complete.jsonl"
 KPL_V2 = f"{ND_DIR}/output/kpl_plates_v2.jsonl"
 LHB_PATH = f"{SIM_DIR}/backtest/2026-10-20-lhasa/lhb_buy.parquet"
+LHB_SELL_PATH = f"{SIM_DIR}/backtest/2026-10-20-lhasa/lhb_sell.parquet"
+ST_UNIVERSE = f"{DATA_DIR}/st_universe.json"
+LHB_CAT_EXPLAIN_RE = re.compile(r"(?:10个交易日|30个交易日|严重异常)")
+LHB_CAT_NAMES = {"自然人", "中小投资者", "其他自然人", "机构投资者", "深股通投资者", "沪股通投资者", "机构", "沪股通", "深股通", "投资者分类"}
+
+
+def _next_trading_day(sig_date: str) -> str:
+    try:
+        cal = _s44_eng.get_sfc_calendar()
+        if sig_date in cal:
+            idx = cal.index(sig_date)
+            if idx + 1 < len(cal):
+                return cal[idx + 1]
+    except Exception as e:
+        print(f"[WARN] live_3to4_v40 _next_trading_day calendar fallback: {e}", file=sys.stderr)
+    d = datetime.date.fromisoformat(sig_date) + datetime.timedelta(days=1)
+    while d.weekday() >= 5:
+        d += datetime.timedelta(days=1)
+    return d.isoformat()
+
+
+def _load_st_universe_set() -> set[str]:
+    st_s: set[str] = set()
+    if os.path.exists(ST_UNIVERSE):
+        try:
+            d = json.load(open(ST_UNIVERSE, "r", encoding="utf-8"))
+            codes = d.get("codes", d) if isinstance(d, dict) else d
+            st_s.update(str(x)[-6:].zfill(6) for x in codes)
+        except Exception as e:
+            print(f"[WARN] live_3to4_v40 st_universe.json load error: {e}", file=sys.stderr)
+    return st_s
+
+
+def _extract_d3_lhb_dedup(rows: list[tuple], target_codes: set[str] | None = None) -> tuple[dict[str, int], dict[str, bool]]:
+    """按 TRADE_ID 选取当日主榜 (1日优先3日/同日取最小TRADE_ID) 并去重统计拉萨席位与一日游席位。"""
+    b_by_tid: dict[tuple[str, str], list[str]] = defaultdict(list)
+    meta: dict[tuple[str, str], list] = {}
+    for c6_u, tid_s, exp_s, dept_s, bf, sf in rows:
+        if target_codes is not None and c6_u not in target_codes:
+            continue
+        if LHB_CAT_EXPLAIN_RE.search(exp_s) or dept_s in LHB_CAT_NAMES:
+            continue
+        k = (c6_u, tid_s)
+        b_by_tid[k].append(dept_s)
+        cur = meta.get(k)
+        is_3d = 1 if ("连续" in exp_s or "三个交易日" in exp_s or "3个交易日" in exp_s) else 0
+        if cur is None:
+            meta[k] = [is_3d, bf + sf]
+        else:
+            cur[1] += bf + sf
+    best_tid: dict[str, str] = {}
+    best_key: dict[str, tuple] = {}
+    for (c6_u, tid_s), (is_3d, vol) in meta.items():
+        ck = (is_3d, -vol, tid_s)
+        if c6_u not in best_key or ck < best_key[c6_u]:
+            best_key[c6_u] = ck
+            best_tid[c6_u] = tid_s
+    lh_out: dict[str, int] = {}
+    surf_out: dict[str, bool] = {}
+    for c6_u, tid_s in best_tid.items():
+        seats = list(dict.fromkeys(b_by_tid[(c6_u, tid_s)]))
+        lh_out[c6_u] = sum(1 for s in seats if "拉萨" in s)
+        surf_out[c6_u] = any(SURF_YZ.search(s) for s in seats)
+    return lh_out, surf_out
 
 UPG_DIR = f"{SIM_DIR}/backtests_astock/clean_3strategies_mutual_upgrade_20261117"
 LEDGER_V40_STD = f"{UPG_DIR}/ledger_upg_3to4_std.csv"
@@ -80,7 +144,7 @@ NON_THEME = {
 }
 REG_INC = ("监管工作函", "监管函", "关注函", "重点监控", "停牌核查")
 REG_EXC = ("ST", "回复", "回函", "延期", "核查意见", "复牌", "募集资金", "监事", "独立董事", "保荐")
-TOX_RE = re.compile(r"(?:减持计划|股东减持|立案调查|收到立案|退市风险)")
+TOX_RE = re.compile(r"(?:减持计划|股东减持|减持股份|立案调查|收到立案|立案告知书|退市风险|违法违规|终止上市)")
 SECTOR_SYNONYMS = {
     "半导体": {"半导体", "芯片", "光刻胶", "集成电路", "玻璃基", "玻璃基板", "存储器", "GPU"},
     "芯片": {"半导体", "芯片", "光刻胶", "集成电路", "玻璃基", "玻璃基板", "存储器", "GPU"},
@@ -432,7 +496,7 @@ def _infer_ths_open_count(ts: dict) -> int:
         try:
             return int(raw_on)
         except (TypeError, ValueError):
-            pass
+            return -1
     ft = str(ts.get("first_limit_up_time") or "").strip()
     lt = str(ts.get("last_limit_up_time") or "").strip()
     again = int(ts.get("is_again_limit") or 0)
@@ -491,8 +555,8 @@ def _compute_plate_elo_fallback(df_act: pd.DataFrame, d3_date: str) -> dict[str,
                         dt = d.get("date", "")
                         if dt and dt < "2021-01-01":
                             kpl_days_map[dt] = d
-                    except Exception:
-                        pass
+                    except Exception as _ek1:
+                        print(f"[WARN] live_3to4 KPL_HIST parse error: {_ek1}", file=sys.stderr)
     if os.path.exists(KPL_5Y):
         with open(KPL_5Y, encoding="utf-8") as f:
             for ln in f:
@@ -502,8 +566,8 @@ def _compute_plate_elo_fallback(df_act: pd.DataFrame, d3_date: str) -> dict[str,
                         dt = d.get("date", "")
                         if dt and dt >= "2021-01-01":
                             kpl_days_map[dt] = d
-                    except Exception:
-                        pass
+                    except Exception as _ek2:
+                        print(f"[WARN] live_3to4 KPL_MERGED parse error: {_ek2}", file=sys.stderr)
     if os.path.exists(KPL_V2):
         with open(KPL_V2, encoding="utf-8") as f:
             for ln in f:
@@ -514,8 +578,8 @@ def _compute_plate_elo_fallback(df_act: pd.DataFrame, d3_date: str) -> dict[str,
                         pls = d.get("plates", [])
                         if dt and pls and (dt not in kpl_days_map or len(pls) >= len(kpl_days_map[dt].get("plates", []))):
                             kpl_days_map[dt] = d
-                    except Exception:
-                        pass
+                    except Exception as _ek3:
+                        print(f"[WARN] live_3to4 KPL_V2 parse error: {_ek3}", file=sys.stderr)
 
     d_stk_map = {}
     dts_span = (pd.Timestamp(df_act["dt_str"].max()) - pd.Timestamp(df_act["dt_str"].min())).days if not df_act.empty else 0
@@ -599,9 +663,11 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
 
     df_act = ds.dataset(A_DAILY, format="parquet").scanner(columns=cols, filter=flt).to_table().to_pandas()
     df_act["c6"] = df_act["ticker"].astype(str).str[:6]
+    st_set = _load_st_universe_set()
     df_act = df_act[
         df_act["c6"].str.startswith(("00", "60"))
         & (~df_act["ticker"].astype(str).str.endswith(".BJ"))
+        & (~df_act["c6"].isin(st_set))
         & (df_act["close"] > 0)
         & (df_act["open"] > 0)
     ].copy()
@@ -623,6 +689,14 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
                 last_sub = df_act[df_act["dt_str"] == max_p_date]
                 t_list = last_sub["ticker"].tolist()
                 osh_map = dict(zip(last_sub["ticker"], last_sub["oshare"]))
+                prev_adjc_map = {
+                    r.ticker: (float(r.adj_close) if pd.notna(r.adj_close) and float(r.adj_close) > 0 else float(r.close or 0.0))
+                    for r in last_sub.itertuples(index=False)
+                }
+                prev_adjf_map = {
+                    r.ticker: (float(r.adj_close) / float(r.close) if (pd.notna(r.adj_close) and pd.notna(r.close) and float(r.close) > 0) else 1.0)
+                    for r in last_sub.itertuples(index=False)
+                }
 
                 def _fetch_ch(ch):
                     ql = [f"{'sh' if x[:6].startswith('60') else 'sz'}{x[:6]}" for x in ch]
@@ -637,23 +711,34 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
                                 out[p[2].strip()] = (
                                     float(p[5] or p[3]), float(p[33] or p[3]), float(p[34] or p[3]),
                                     float(p[3]), float(p[38] or 0) / 100.0, float(p[37] or 0) * 10000.0,
+                                    float(p[4] or 0), str(p[1] or ""),
                                 )
-                    except Exception:
-                        pass
+                    except Exception as _ef:
+                        print(f"[WARN] live_3to4_v40 close patch chunk failed: {_ef}", file=sys.stderr)
                     return out
 
                 live_q = {}
                 with ThreadPoolExecutor(max_workers=4) as ex:
                     for fq in as_completed([ex.submit(_fetch_ch, t_list[i : i + 80]) for i in range(0, len(t_list), 80)]):
                         live_q.update(fq.result())
-                patch_rows = [
-                    {
+                patch_rows = []
+                for tk in t_list:
+                    v = live_q.get(tk[:6])
+                    if v is None:
+                        continue
+                    nm_l = str(v[7] or "")
+                    if "ST" in nm_l.upper() or "退" in nm_l:
+                        st_set.add(tk[:6])
+                        continue
+                    px_l = float(v[3])
+                    pre_c_l = float(v[6] or 0.0)
+                    p_adjc = prev_adjc_map.get(tk, 0.0)
+                    adjc_l = (px_l * (p_adjc / pre_c_l)) if (p_adjc > 0 and pre_c_l > 0) else (px_l * prev_adjf_map.get(tk, 1.0))
+                    patch_rows.append({
                         "date": pd.Timestamp(q_dt), "ticker": tk, "open": v[0], "high": v[1],
-                        "low": v[2], "close": v[3], "adj_close": v[3], "turn": v[4], "oshare": osh_map.get(tk, np.nan),
+                        "low": v[2], "close": px_l, "adj_close": adjc_l, "turn": v[4], "oshare": osh_map.get(tk, np.nan),
                         "amount": v[5], "c6": tk[:6], "dt_str": q_dt,
-                    }
-                    for tk in t_list if (v := live_q.get(tk[:6])) is not None
-                ]
+                    })
                 if len(patch_rows) >= 2000:
                     df_act = pd.concat([df_act, pd.DataFrame(patch_rows)], ignore_index=True)
                     df_act.drop_duplicates(subset=["c6", "dt_str"], keep="last", inplace=True)
@@ -688,7 +773,7 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
     d_list = sorted(df_act["dt_str"].unique())
     d3_date, prev_d = d_list[-1], (d_list[-2] if len(d_list) >= 2 else d_list[-1])
     d3_ts = pd.Timestamp(d3_date)
-    nxt_buy_date = (d3_ts + pd.Timedelta(days=(3 if d3_ts.weekday() == 4 else 1))).strftime("%Y-%m-%d")
+    nxt_buy_date = _next_trading_day(d3_date)
 
     d3_df = df_act[df_act["dt_str"] == d3_date]
     mkt_max_b = int(d3_df["streak"].max()) if not d3_df.empty else 4
@@ -708,8 +793,8 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
                     csi_1d = float(csi_m[d_idx[pos_idx]] / csi_m[d_idx[pos_idx - 1]] - 1.0)
                 if pos_idx >= 5:
                     csi_5d = float(csi_m[d_idx[pos_idx]] / csi_m[d_idx[pos_idx - 5]] - 1.0)
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"[WARN] live_3to4_v40 IDX_PATH read error: {e}", file=sys.stderr)
 
     ths_path = f"{THS_DIR}/{d3_date}.json"
     ths_stocks = json.load(open(ths_path, "r", encoding="utf-8")).get("stocks", []) if os.path.exists(ths_path) else _fetch_ths_pool_online(d3_date)
@@ -723,8 +808,8 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
             _df_nm = pd.read_csv(csrc_l2_p, usecols=["code", "code_name"])
             _df_nm["c6"] = _df_nm["code"].astype(str).str[-6:].str.zfill(6)
             csrc_name_map = dict(zip(_df_nm["c6"], _df_nm["code_name"].fillna("")))
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"[WARN] live_3to4_v40 csrc_industry_l2 read error: {e}", file=sys.stderr)
 
     tape_map = {}
     if os.path.exists(DB_ZT_TAPE):
@@ -802,8 +887,8 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
                             ex_reg_stocks["SH"].add(sc)
                         elif sc.startswith("00"):
                             ex_reg_stocks["SZ"].add(sc)
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"[WARN] live_3to4_v40 PQ_REG_TOX read error: {e}", file=sys.stderr)
 
     zdjk_active_map: dict[str, dict] = {}
     try:
@@ -828,22 +913,30 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
             if c1_data.get("d1_date") == d3_date and c1_data.get("theme_board"):
                 for tb in c1_data["theme_board"]:
                     plate_elo_map[tb["plate"]] = float(tb["elo"])
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"[WARN] live_3to4_v40 1to2_premarket_cache read error: {e}", file=sys.stderr)
     if not plate_elo_map:
         plate_elo_map = _compute_plate_elo_fallback(df_act, d3_date)
 
     lh_map, surf_map, lhb_has_d3 = {}, {}, False
     if os.path.exists(LHB_PATH):
         try:
-            lb = pd.read_parquet(LHB_PATH, columns=["TRADE_DATE", "SECURITY_CODE", "OPERATEDEPT_NAME"])
+            lb = pd.read_parquet(LHB_PATH, columns=["TRADE_DATE", "SECURITY_CODE", "OPERATEDEPT_NAME", "BUY", "SELL", "EXPLANATION", "TRADE_ID"])
             lb_d3 = lb[lb["TRADE_DATE"].astype(str).str[:10] == d3_date]
             if not lb_d3.empty:
                 lhb_has_d3 = True
-                for c6_u, grp in lb_d3.groupby(lb_d3["SECURITY_CODE"].astype(str).str[:6].str.zfill(6)):
-                    seats = grp["OPERATEDEPT_NAME"].astype(str).tolist()
-                    lh_map[c6_u] = sum(1 for s in seats if "拉萨" in s)
-                    surf_map[c6_u] = any(SURF_YZ.search(s) for s in seats)
+                lhb_rows_d3 = [
+                    (
+                        str(r.SECURITY_CODE)[:6].zfill(6),
+                        str(r.TRADE_ID or ""),
+                        str(r.EXPLANATION or ""),
+                        str(r.OPERATEDEPT_NAME or "").strip(),
+                        float(r.BUY or 0.0),
+                        float(r.SELL or 0.0),
+                    )
+                    for r in lb_d3.itertuples(index=False)
+                ]
+                lh_map, surf_map = _extract_d3_lhb_dedup(lhb_rows_d3)
         except Exception as e:
             print(f"[WARN] live_3to4_v40 LHB parquet error: {e}", file=sys.stderr)
 
@@ -860,16 +953,28 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
             if int(r_inf.get("reg_letter_10d", 0) or 0) > 0:
                 stk_reg.add(c6_r)
         if cands_b3:
-            abn_pit_map = _s44_eng.compute_abn_spaces_batch(cands_b3, sfc_use)
+            try:
+                abn_pit_map = _s44_eng.compute_abn_spaces_batch(cands_b3, sfc_use)
+            except Exception as e_ab:
+                print(f"[WARN] live_3to4_v40 compute_abn_spaces_batch failed: {e_ab}; falling back per-code", file=sys.stderr)
+                for c6_ab in cands_b3:
+                    try:
+                        abn_pit_map[c6_ab] = _s44_eng.compute_abn_spaces_with_reset(c6_ab, sfc_use)
+                    except Exception as e_one:
+                        print(f"[ERR] live_3to4_v40 A3/A4 fail-closed for {c6_ab}: {e_one}", file=sys.stderr)
+                        abn_pit_map[c6_ab] = {"space_10d100": 0.0, "space_30d200": 0.0, "a3_a4_error": str(e_one)}
     except Exception as e:
-        print(f"[WARN] live_3to4_v40 A2..A4 load skipped ({d3_date}): {e}", file=sys.stderr)
+        print(f"[ERR] live_3to4_v40 A2..A4 fail-closed ({d3_date}): {e}", file=sys.stderr)
+        for c6_ab in cands_b3:
+            stk_reg.add(c6_ab)
+            abn_pit_map[c6_ab] = {"space_10d100": 0.0, "space_30d200": 0.0, "a3_a4_error": str(e)}
     if not lhb_has_d3 and cands_b3:
         for c6_u in cands_b3:
-            seats_buy = []
+            onl_rows = []
             try:
                 url = (
                     "https://datacenter-web.eastmoney.com/api/data/v1/get?"
-                    "reportName=RPT_BILLBOARD_DAILYDETAILSBUY&columns=TRADE_DATE,SECURITY_CODE,OPERATEDEPT_NAME&"
+                    "reportName=RPT_BILLBOARD_DAILYDETAILSBUY&columns=TRADE_DATE,SECURITY_CODE,OPERATEDEPT_NAME,BUY,SELL,EXPLANATION,TRADE_ID&"
                     f"filter=(SECURITY_CODE%3D%22{c6_u}%22)&sortColumns=TRADE_DATE&sortTypes=-1&pageNumber=1&pageSize=50&source=WEB&client=WEB"
                 )
                 req = urllib.request.Request(url, headers=UA)
@@ -877,12 +982,20 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
                     js = json.loads(resp.read().decode("utf-8", "ignore"))
                     for r_item in (js.get("result") or {}).get("data") or []:
                         if str(r_item.get("TRADE_DATE", ""))[:10] == d3_date:
-                            seats_buy.append(str(r_item.get("OPERATEDEPT_NAME", "")))
-            except Exception:
-                pass
-            if seats_buy:
-                lh_map[c6_u] = sum(1 for s in seats_buy if "拉萨" in s)
-                surf_map[c6_u] = any(SURF_YZ.search(s) for s in seats_buy)
+                            onl_rows.append((
+                                c6_u,
+                                str(r_item.get("TRADE_ID") or ""),
+                                str(r_item.get("EXPLANATION") or ""),
+                                str(r_item.get("OPERATEDEPT_NAME") or "").strip(),
+                                float(r_item.get("BUY") or 0.0),
+                                float(r_item.get("SELL") or 0.0),
+                            ))
+            except Exception as _el:
+                print(f"[WARN] live_3to4_v40 Eastmoney LHB fallback failed for {c6_u}: {_el}", file=sys.stderr)
+            if onl_rows:
+                _lh_o, _sf_o = _extract_d3_lhb_dedup(onl_rows, {c6_u})
+                lh_map.update(_lh_o)
+                surf_map.update(_sf_o)
 
     cand_bars_map: dict[str, pd.DataFrame] = {
         c6: df_act[df_act["c6"] == c6].sort_values("dt_str").reset_index(drop=True)
@@ -1052,8 +1165,8 @@ def fetch_tencent_batch(codes: list[str]) -> dict[str, dict]:
                             "open": op_px, "open_pct": op_pct, "zt_px": zt_px, "is_yizi": is_yz,
                             "is_suspended": is_susp, "q_dt": q_dt,
                         }
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"[WARN] live_3to4_v40 PQ_REG_TOX read error: {e}", file=sys.stderr)
     return res
 
 

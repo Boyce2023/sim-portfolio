@@ -23,6 +23,7 @@ import argparse
 import bisect
 import ctypes
 import datetime as dt_mod
+import fcntl
 import gc
 import hashlib
 import json
@@ -304,7 +305,7 @@ def _sha256_file(path: Path) -> str:
 
 def _atomic_write_parquet(table: pa.Table, out_path: Path) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out_path.with_suffix(".parquet.tmp")
+    tmp = out_path.with_name(f".{out_path.name}.tmp.{os.getpid()}")
     try:
         if tmp.exists():
             tmp.unlink()
@@ -320,7 +321,7 @@ def _atomic_write_parquet(table: pa.Table, out_path: Path) -> None:
 
 def _atomic_write_json(obj: dict[str, Any], out_path: Path) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out_path.with_suffix(".json.tmp")
+    tmp = out_path.with_name(f".{out_path.name}.tmp.{os.getpid()}")
     try:
         if tmp.exists():
             tmp.unlink()
@@ -1905,14 +1906,7 @@ def _write_meta_table2_only(table2_meta: dict[str, Any]) -> None:
     _atomic_write_json(meta, META_JSON)
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description="Build/refresh shared PIT Table 2: mainline_reflexivity_pit.parquet")
-    ap.add_argument("--mode", choices=("incremental", "full"), default="incremental")
-    ap.add_argument("--inc-days", type=int, default=5, help="Trailing existing trading days to refresh")
-    ap.add_argument("--warmup-days", type=int, default=95, help="Warmup trading days before refresh_start")
-    ap.add_argument("--cutoff", default=None, help="Optional YYYY-MM-DD cutoff (default: latest a_daily date)")
-    args = ap.parse_args()
-
+def _run_main_locked(args: argparse.Namespace) -> int:
     t0 = time.time()
     mode = args.mode
     if mode == "incremental" and not OUT_PARQ.exists():
@@ -2049,6 +2043,24 @@ def main() -> int:
         flush=True,
     )
     return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Build/refresh shared PIT Table 2: mainline_reflexivity_pit.parquet")
+    ap.add_argument("--mode", choices=("incremental", "full"), default="incremental")
+    ap.add_argument("--inc-days", type=int, default=5, help="Trailing existing trading days to refresh")
+    ap.add_argument("--warmup-days", type=int, default=95, help="Warmup trading days before refresh_start")
+    ap.add_argument("--cutoff", default=None, help="Optional YYYY-MM-DD cutoff (default: latest a_daily date)")
+    args = ap.parse_args()
+
+    lock_path = DATA_DIR / ".locks" / "feature_store_t2.lock"
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(lock_path, "a+", encoding="utf-8") as lfh:
+        fcntl.flock(lfh.fileno(), fcntl.LOCK_EX)
+        try:
+            return _run_main_locked(args)
+        finally:
+            fcntl.flock(lfh.fileno(), fcntl.LOCK_UN)
 
 
 if __name__ == "__main__":

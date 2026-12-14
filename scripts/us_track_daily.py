@@ -6,10 +6,40 @@ Sheet3: 只刷数值列, 不动结构
 Sheet2: 13F季度更新, 本脚本不动
 ⛔覆盖守卫: 表头与预期不符则中止(防冲掉Buwen的改动)。用法: us_track_daily.py [--dry OUT.xlsx]
 """
-import sys, os, json, datetime, warnings
+import sys, os, json, datetime, socket, tempfile, warnings
 import pandas as pd, numpy as np, yfinance as yf, openpyxl
 from openpyxl.styles import Font, Alignment
 from openpyxl.utils import get_column_letter
+
+
+def _ensure_local_proxy():
+    """launchd 环境下自动探测 127.0.0.1:1082 代理。"""
+    if os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy"):
+        return
+    try:
+        with socket.create_connection(("127.0.0.1", 1082), timeout=0.5):
+            for k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+                os.environ[k] = "http://127.0.0.1:1082"
+            os.environ.setdefault("NO_PROXY", "localhost,127.0.0.1")
+    except OSError:
+        pass
+
+
+_ensure_local_proxy()
+
+
+def _atomic_save_workbook(wb, out_path: str) -> None:
+    parent = os.path.dirname(os.path.abspath(out_path))
+    os.makedirs(parent, exist_ok=True)
+    fd, tmp_path = tempfile.mkstemp(dir=parent, prefix=".us_track_", suffix=".xlsx")
+    os.close(fd)
+    try:
+        wb.save(tmp_path)
+        os.replace(tmp_path, out_path)
+    except Exception:
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+        raise
 
 def nasdaq_jumps(min_pct=0.10, min_mc_b=5.0):
     """当日跳涨主源: NASDAQ screener(收盘即可得, 不依赖Yahoo日线入库)。
@@ -69,7 +99,9 @@ def main():
     for ws,H in ((ws1,H1),(ws3,H3)):
         cur=[ws.cell(4,c).value for c in range(1,len(H)+1)]
         if cur!=H: sys.exit(f"⛔ 中止: {ws.title} 表头与预期不符(可能被手改), 现有{cur[:5]}... 预期{H[:5]}...")
-    uni=json.load(open(UNI)); tk=[x['t'] for x in uni]; meta={x['t']:x for x in uni}
+    with open(UNI, encoding="utf-8") as _uf:
+        uni = json.load(_uf)
+    tk = [x['t'] for x in uni]; meta = {x['t']: x for x in uni}
     spy=yf.Ticker('SPY').history(period='10d')['Close'].dropna()
     days=[pd.Timestamp(d.date()) for d in spy.index]
     last=days[-1]; prev=days[-2]
@@ -103,12 +135,15 @@ def main():
         have=set()
         for r in range(5,ws1.max_row+1):
             if str(ws1.cell(r,1).value)==str(last.date()): have.add(ws1.cell(r,2).value)
-        px=yf.download(tk,period='2mo',progress=False,auto_adjust=False,threads=True)['Close']
+        px=yf.download(tk,period='2mo',progress=False,auto_adjust=False,threads=False)['Close']
+        if isinstance(px, pd.Series):
+            px = px.to_frame(name=tk[0] if len(tk) == 1 else 'Close')
         px.index=pd.to_datetime([d.date() for d in px.index])
         new=[]
         for t in tk:
             if t not in px.columns or t in have: continue
-            s=px[t].dropna()
+            col = px[t]
+            s = (col.iloc[:, 0] if isinstance(col, pd.DataFrame) else col).dropna()
             if last not in s.index or prev not in s.index: continue
             chg=float(s.loc[last])/float(s.loc[prev])-1
             if chg>=0.10:
@@ -148,7 +183,7 @@ def main():
         except Exception: pass
     t1=ws1.cell(1,1).value or ''; ws1.cell(1,1).value=t1.split('· 更新至')[0].rstrip()+f'· 更新至 {last_used.date()}'
     t3=ws3.cell(1,1).value or ''; ws3.cell(1,1).value=t3.split('· 更新至')[0].rstrip()+f'· 更新至 {last_used.date()}'
-    wb.save(OUT)
+    _atomic_save_workbook(wb, OUT)
     print(f"✓ {OUT} | 交易日{last_used.date()} 新增跳涨{len(new)}条: {[j['t'] for j in new][:15]} | Sheet3已刷")
 
 if __name__=='__main__': main()

@@ -1,0 +1,2595 @@
+{
+  "schema": "astock2_strategy_catalog_v1",
+  "version": "L5.4",
+  "updated_at": "2026-12-15T00:15:00+08:00",
+  "live_architecture": "SINGLE_SLOT_100_L54_POL_HYB_POLPURE_15D",
+  "live_state_path": "sim-portfolio/backtests_astock/v3_long_term_strategy/v3_live_state.json",
+  "spec_source_path": "sim-portfolio/backtests_astock/v3_long_term_strategy/l46_rules.py",
+  "spec_symbol": "FROZEN_L54_SPEC",
+  "layers": {
+    "L1_MAIN_CORE": "现役唯一100%单仓核心 L5.4 (L54_POL_HYB_POLPURE_15D: L5.3四分支 + 82赛道Wave Elo护栏 + L6_POL_PURE 15D空仓补位与因果让路)",
+    "L2_RESEARCH_CANDIDATE": "待Wave 1-5大考或复审的候补/实验分支与模块",
+    "L3_RADAR_AUX": "只读零下单雷达/催化/花名册子系统",
+    "RETIRED": "已证伪或被替代的永久退役分支(严禁在生产SPEC激活)"
+  },
+  "lifecycle_order": [
+    "IDEA",
+    "RAW_DISCOVERY",
+    "V3_OPT_IN_PROGRESS",
+    "V3_GATE_PASSED",
+    "LIVE_PROD",
+    "LIVE_RADAR_READONLY",
+    "RETIRED"
+  ],
+  "strategies": [
+    {
+      "id": "l53_pol",
+      "name": "L5.3 政策底部反转 (POL)",
+      "layer": "L1_MAIN_CORE",
+      "parent_strategy": "L53_POL_HYB",
+      "prio": 1.0,
+      "stage": "LIVE_PROD",
+      "effective_period": "5年常驻(2021.01起)",
+      "branch_code": "POL",
+      "hold_days": 15,
+      "offset": -22.0,
+      "exit_mode": "L41_ZT_RIDE_3D_THICK_TRAIL_BASE_HOLD",
+      "script": "sim-portfolio/backtests_astock/v3_long_term_strategy/l46_rules.py",
+      "verdict": "LIVE_PROD",
+      "required_factors": [
+        {
+          "name": "lhb_lasa_buy_pct",
+          "branch": "ALL",
+          "weight_or_range": "[-26.0, 0.0]",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0.0,
+            100.0
+          ],
+          "fail_code": "RED_LHB_LASA_MISSING"
+        },
+        {
+          "name": "climax_mine",
+          "branch": "ALL",
+          "weight_or_range": "-9.0 if 1 else 0.0",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_CLIMAX_MISSING"
+        },
+        {
+          "name": "t2_any_brk",
+          "branch": "ALL",
+          "weight_or_range": "-3.5 if 1 else 0.0",
+          "source_table": "mainline_reflexivity_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_T2_BRK_MISSING"
+        },
+        {
+          "name": "pol_crack_5d",
+          "branch": "ALL",
+          "weight_or_range": "[-7.0, 0.0]",
+          "source_table": "policy_polymarket_v1/master_events_v2_latest.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0.0,
+            20.0
+          ],
+          "fail_code": "RED_POL_CRACK_MISSING"
+        },
+        {
+          "name": "stk_lhb_inst_to_amt",
+          "branch": "ALL",
+          "weight_or_range": "[0.0, 14.0]*w",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            -2.0,
+            2.0
+          ],
+          "fail_code": "RED_LHB_INST1_MISSING"
+        },
+        {
+          "name": "stk_lhb_inst_10d_to_amt20",
+          "branch": "ALL",
+          "weight_or_range": "[0.0, 9.0]*w",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            -2.0,
+            2.0
+          ],
+          "fail_code": "RED_LHB_INST10_MISSING"
+        },
+        {
+          "name": "t2_dual_t4",
+          "branch": "ALL",
+          "weight_or_range": "res_dim2 >=58.0",
+          "source_table": "mainline_reflexivity_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0.0,
+            100.0
+          ],
+          "fail_code": "RED_T2_T4_MISSING"
+        },
+        {
+          "name": "sw2_pct_r20",
+          "branch": "ALL",
+          "weight_or_range": "res_dim2 >=0.80",
+          "source_table": "a_daily.parquet + sw_2021_pit_clean.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            1.0
+          ],
+          "fail_code": "RED_SW2_PCT_MISSING"
+        },
+        {
+          "name": "brk_180d",
+          "branch": "ALL",
+          "weight_or_range": "res_dim3 >=0.92",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            1.5
+          ],
+          "fail_code": "RED_BRK180_MISSING"
+        },
+        {
+          "name": "fund_yoy_log",
+          "branch": "ALL",
+          "weight_or_range": "res_dim4 >=0.30",
+          "source_table": "a_fund_holdings_pit_2015_2026.parquet",
+          "max_null_pct": 0.15,
+          "valid_range": [
+            -5.0,
+            5.0
+          ],
+          "fail_code": "RED_FUND_YOY_MISSING"
+        },
+        {
+          "name": "zsxq_gap",
+          "branch": "ALL",
+          "weight_or_range": "-5.0 if >14 (unclamped)",
+          "source_table": "zsxq_stock_pit_features.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            9999
+          ],
+          "fail_code": "RED_ZSXQ_STALE"
+        },
+        {
+          "name": "zsxq_cnt30",
+          "branch": "ALL",
+          "weight_or_range": "-5.0 if <3; +2.0 if >25",
+          "source_table": "zsxq_stock_pit_features.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            5000
+          ],
+          "fail_code": "RED_ZSXQ_STALE"
+        },
+        {
+          "name": "brok_cnt_90d",
+          "branch": "ALL",
+          "weight_or_range": "-3.0 if 0 (POL/US/PB)",
+          "source_table": "a_broker_reports_5y_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            500
+          ],
+          "fail_code": "RED_BROK_MISSING"
+        },
+        {
+          "name": "fund_full_cnt",
+          "branch": "ALL",
+          "weight_or_range": "[-3.5,0.0] if >350 & pm==0",
+          "source_table": "a_fund_holdings_pit_2015_2026.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0,
+            5000
+          ],
+          "fail_code": "RED_FUND_FULL_MISSING"
+        },
+        {
+          "name": "pm_nh",
+          "branch": "ALL",
+          "weight_or_range": "crowd_guard + +2.5/+4.0",
+          "source_table": "top50_pm_quarterly_consensus_2016_2026.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0,
+            50
+          ],
+          "fail_code": "RED_PM_NH_MISSING"
+        },
+        {
+          "name": "risk_alert_5d_cnt",
+          "branch": "NONPOL",
+          "weight_or_range": "veto if >=1 (>=2025-02-13)",
+          "source_table": "zsxq_stock_pit_features.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            100
+          ],
+          "fail_code": "RED_ZSXQ_RISK_STALE"
+        },
+        {
+          "name": "pol_macro_shock",
+          "branch": "POL",
+          "weight_or_range": "[10.0, 42.0]",
+          "source_table": "daily_market_panel_v2_latest.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0.0,
+            10.0
+          ],
+          "fail_code": "RED_POL_MSHK_MISSING"
+        },
+        {
+          "name": "pol_liq_5d",
+          "branch": "POL",
+          "weight_or_range": "[0.0, 16.0]",
+          "source_table": "master_events_v2_latest.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0.0,
+            20.0
+          ],
+          "fail_code": "RED_POL_LIQ_MISSING"
+        },
+        {
+          "name": "pol_rescue_10d",
+          "branch": "POL",
+          "weight_or_range": "[0.0, 15.0]",
+          "source_table": "master_events_v2_latest.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0.0,
+            20.0
+          ],
+          "fail_code": "RED_POL_RES_MISSING"
+        },
+        {
+          "name": "pol_dom_5d",
+          "branch": "POL",
+          "weight_or_range": "[0.0, 6.0]",
+          "source_table": "master_events_v2_latest.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0.0,
+            20.0
+          ],
+          "fail_code": "RED_POL_DOM_MISSING"
+        },
+        {
+          "name": "csi300_dd120",
+          "branch": "POL",
+          "weight_or_range": "[5.0, 24.0]",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.0,
+          "valid_range": [
+            -0.8,
+            0.0
+          ],
+          "fail_code": "RED_C300_DD120_MISSING"
+        },
+        {
+          "name": "sw2_dd120",
+          "branch": "POL",
+          "weight_or_range": "[2.0, 14.0]",
+          "source_table": "a_daily.parquet + sw_2021_pit_clean.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            -0.9,
+            0.0
+          ],
+          "fail_code": "RED_SW2_DD120_MISSING"
+        },
+        {
+          "name": "prev_pos_60d_box",
+          "branch": "POL",
+          "weight_or_range": "[0.0, 16.0]",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            1.0
+          ],
+          "fail_code": "RED_POS60_MISSING"
+        },
+        {
+          "name": "fund_cnt",
+          "branch": "POL",
+          "weight_or_range": "[5.0, 17.0]",
+          "source_table": "a_fund_holdings_pit_2015_2026.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0.0,
+            5000.0
+          ],
+          "fail_code": "RED_FUNDCNT_MISSING"
+        },
+        {
+          "name": "is_20cm",
+          "branch": "POL",
+          "weight_or_range": "+10.0 if 1 else 0.0",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.0,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_IS20_MISSING"
+        },
+        {
+          "name": "real_turn",
+          "branch": "POL",
+          "weight_or_range": "[-6.0, 4.0]",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            100.0
+          ],
+          "fail_code": "RED_REALTURN_MISSING"
+        },
+        {
+          "name": "bt_inst_rfm_pct_60d",
+          "branch": "POL",
+          "weight_or_range": "+3.0 if >0.5",
+          "source_table": "block_trade_pit_2021_2026.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            100.0
+          ],
+          "fail_code": "RED_BLOCKTRADE_STALE"
+        },
+        {
+          "name": "amt_yi",
+          "branch": "POL",
+          "weight_or_range": "-3.0 if >180.0",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.0,
+          "valid_range": [
+            0.0,
+            2000.0
+          ],
+          "fail_code": "RED_AMTYI_MISSING"
+        },
+        {
+          "name": "pm1_cnt",
+          "branch": "POL",
+          "weight_or_range": "PF7b gate",
+          "source_table": "top50_pm_quarterly_consensus_2016_2026.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0,
+            50
+          ],
+          "fail_code": "RED_PM1_MISSING"
+        }
+      ],
+      "required_gates": [
+        {
+          "gate_id": "G_UNIV_CLEAN",
+          "expr": "clean_base & ht & ~is_st & stk_amt_mkt_bps>=1.5",
+          "fail_code": "RED_SCAN_FAULT_UNIV"
+        },
+        {
+          "gate_id": "G_BUYABLE_T1O",
+          "expr": "buyable_t1o==1 & is_yizi==0 & t1_open_gap_pct in [-2.0,4.5]",
+          "fail_code": "RED_SCAN_FAULT_T1OPEN"
+        },
+        {
+          "gate_id": "G_TOX_90D",
+          "expr": "tox_90d_t1_0925==0 & reg_risk_10d==0",
+          "fail_code": "RED_SCAN_FAULT_NOTICE"
+        },
+        {
+          "gate_id": "G_LASA_SAFE",
+          "expr": "lasa<=16.0 | (abps>=6.0 & fc>=20.0 & lasa<=48.0)",
+          "fail_code": "RED_SCAN_FAULT_LHB"
+        },
+        {
+          "gate_id": "G_IN_W8",
+          "expr": "in_w8==1",
+          "fail_code": "RED_SCAN_FAULT_W8"
+        },
+        {
+          "gate_id": "G_THR_95",
+          "expr": "score>=95.0",
+          "fail_code": "DROP_BELOW_THR"
+        },
+        {
+          "gate_id": "G_POL_ELIG",
+          "expr": "abps>=2.0 & (mshk>=0.25|pol_liq5>=1|pol_res10>=1) & mkt_dd<=-0.025 & pos60<=0.58 & ret>=0.035 & is_zt==0 & rk1>=0.88 & fc>=8 & rturn<=18",
+          "fail_code": "DROP_POL_ELIG"
+        },
+        {
+          "gate_id": "G_M1_POL",
+          "expr": "not mkt_has_strong_t4 | sw2_t4>=35 | sw2_pct_r20>=0.50 | rcnt>=1",
+          "fail_code": "VETO_M1_WEAK_POL"
+        },
+        {
+          "gate_id": "G_PF7B_PM0",
+          "expr": "pm1_cnt>0 | has_p2_5td | bench_ret>=0.015 | up_ratio>=0.80 | ew_dd20<=-0.12",
+          "fail_code": "VETO_PF7B_COUNTER"
+        },
+        {
+          "gate_id": "G_L50_POL_KICK",
+          "expr": "not (abps<3.5 & ((brok90==0 & fc_full<30) | zsxq_silence))",
+          "fail_code": "VETO_POL_MICROCAP_KICK"
+        },
+        {
+          "gate_id": "G_L50_POL_N2",
+          "expr": "count(POL_passed_day) >= 2",
+          "fail_code": "VETO_POL_LONE_WOLF"
+        }
+      ],
+      "rd068_verdict": "KEEP_LIVE_CORE",
+      "red_light_stop": "实盘连续15笔胜率<55%或政策口径膨胀未去重(res10>16.5/liq5>10.5)停机复核"
+    },
+    {
+      "id": "l53_us",
+      "name": "L5.3 美股映射补涨 (US)",
+      "layer": "L1_MAIN_CORE",
+      "parent_strategy": "L53_POL_HYB",
+      "prio": 2.0,
+      "stage": "LIVE_PROD",
+      "effective_period": "5年常驻(2021.01起)",
+      "branch_code": "US",
+      "hold_days": 20,
+      "offset": -10.0,
+      "exit_mode": "L41_ZT_RIDE_3D_THICK_TRAIL_BASE_HOLD",
+      "script": "sim-portfolio/backtests_astock/v3_long_term_strategy/l46_rules.py",
+      "verdict": "LIVE_PROD",
+      "required_factors": [
+        {
+          "name": "lhb_lasa_buy_pct",
+          "branch": "ALL",
+          "weight_or_range": "[-26.0, 0.0]",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0.0,
+            100.0
+          ],
+          "fail_code": "RED_LHB_LASA_MISSING"
+        },
+        {
+          "name": "climax_mine",
+          "branch": "ALL",
+          "weight_or_range": "-9.0 if 1 else 0.0",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_CLIMAX_MISSING"
+        },
+        {
+          "name": "t2_any_brk",
+          "branch": "ALL",
+          "weight_or_range": "-3.5 if 1 else 0.0",
+          "source_table": "mainline_reflexivity_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_T2_BRK_MISSING"
+        },
+        {
+          "name": "pol_crack_5d",
+          "branch": "ALL",
+          "weight_or_range": "[-7.0, 0.0]",
+          "source_table": "policy_polymarket_v1/master_events_v2_latest.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0.0,
+            20.0
+          ],
+          "fail_code": "RED_POL_CRACK_MISSING"
+        },
+        {
+          "name": "stk_lhb_inst_to_amt",
+          "branch": "ALL",
+          "weight_or_range": "[0.0, 14.0]*w",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            -2.0,
+            2.0
+          ],
+          "fail_code": "RED_LHB_INST1_MISSING"
+        },
+        {
+          "name": "stk_lhb_inst_10d_to_amt20",
+          "branch": "ALL",
+          "weight_or_range": "[0.0, 9.0]*w",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            -2.0,
+            2.0
+          ],
+          "fail_code": "RED_LHB_INST10_MISSING"
+        },
+        {
+          "name": "t2_dual_t4",
+          "branch": "ALL",
+          "weight_or_range": "res_dim2 >=58.0",
+          "source_table": "mainline_reflexivity_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0.0,
+            100.0
+          ],
+          "fail_code": "RED_T2_T4_MISSING"
+        },
+        {
+          "name": "sw2_pct_r20",
+          "branch": "ALL",
+          "weight_or_range": "res_dim2 >=0.80",
+          "source_table": "a_daily.parquet + sw_2021_pit_clean.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            1.0
+          ],
+          "fail_code": "RED_SW2_PCT_MISSING"
+        },
+        {
+          "name": "brk_180d",
+          "branch": "ALL",
+          "weight_or_range": "res_dim3 >=0.92",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            1.5
+          ],
+          "fail_code": "RED_BRK180_MISSING"
+        },
+        {
+          "name": "fund_yoy_log",
+          "branch": "ALL",
+          "weight_or_range": "res_dim4 >=0.30",
+          "source_table": "a_fund_holdings_pit_2015_2026.parquet",
+          "max_null_pct": 0.15,
+          "valid_range": [
+            -5.0,
+            5.0
+          ],
+          "fail_code": "RED_FUND_YOY_MISSING"
+        },
+        {
+          "name": "zsxq_gap",
+          "branch": "ALL",
+          "weight_or_range": "-5.0 if >14 (unclamped)",
+          "source_table": "zsxq_stock_pit_features.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            9999
+          ],
+          "fail_code": "RED_ZSXQ_STALE"
+        },
+        {
+          "name": "zsxq_cnt30",
+          "branch": "ALL",
+          "weight_or_range": "-5.0 if <3; +2.0 if >25",
+          "source_table": "zsxq_stock_pit_features.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            5000
+          ],
+          "fail_code": "RED_ZSXQ_STALE"
+        },
+        {
+          "name": "brok_cnt_90d",
+          "branch": "ALL",
+          "weight_or_range": "-3.0 if 0 (POL/US/PB)",
+          "source_table": "a_broker_reports_5y_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            500
+          ],
+          "fail_code": "RED_BROK_MISSING"
+        },
+        {
+          "name": "fund_full_cnt",
+          "branch": "ALL",
+          "weight_or_range": "[-3.5,0.0] if >350 & pm==0",
+          "source_table": "a_fund_holdings_pit_2015_2026.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0,
+            5000
+          ],
+          "fail_code": "RED_FUND_FULL_MISSING"
+        },
+        {
+          "name": "pm_nh",
+          "branch": "ALL",
+          "weight_or_range": "crowd_guard + +2.5/+4.0",
+          "source_table": "top50_pm_quarterly_consensus_2016_2026.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0,
+            50
+          ],
+          "fail_code": "RED_PM_NH_MISSING"
+        },
+        {
+          "name": "risk_alert_5d_cnt",
+          "branch": "NONPOL",
+          "weight_or_range": "veto if >=1 (>=2025-02-13)",
+          "source_table": "zsxq_stock_pit_features.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            100
+          ],
+          "fail_code": "RED_ZSXQ_RISK_STALE"
+        },
+        {
+          "name": "fine_sub_buw",
+          "branch": "NONPOL",
+          "weight_or_range": "[-10.0, +10.0] (b2_bad cap<=0, clamp 95.01)",
+          "source_table": "local_stock_theme_master.parquet + mainline_reflexivity_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            1.0
+          ],
+          "fail_code": "RED_W4A_THEME_MISSING"
+        },
+        {
+          "name": "b2_bad",
+          "branch": "NONPOL",
+          "weight_or_range": "cap w4a<=0 if 1",
+          "source_table": "local_stock_theme_master.parquet + a_fund_holdings_pit_2015_2026.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_B2BAD_MISSING"
+        },
+        {
+          "name": "pwa_60d_w2c",
+          "branch": "NONPOL",
+          "weight_or_range": "[-5.0, 0.0] W2C lag",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            10.0
+          ],
+          "fail_code": "RED_W2C_MISSING"
+        },
+        {
+          "name": "dd60_w2c",
+          "branch": "NONPOL",
+          "weight_or_range": "[-5.0, 0.0] W2C lag",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            -1.0,
+            0.0
+          ],
+          "fail_code": "RED_W2C_MISSING"
+        },
+        {
+          "name": "brok_gap",
+          "branch": "NONPOL",
+          "weight_or_range": "+3.0 if <=30 or orgs>=2",
+          "source_table": "a_broker_reports_5y_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            9999
+          ],
+          "fail_code": "RED_BROK_MISSING"
+        },
+        {
+          "name": "brok_orgs_90d",
+          "branch": "NONPOL",
+          "weight_or_range": "+3.0 if >=2",
+          "source_table": "a_broker_reports_5y_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            200
+          ],
+          "fail_code": "RED_BROK_MISSING"
+        },
+        {
+          "name": "avm20_l51",
+          "branch": "NONPOL",
+          "weight_or_range": "veto if prev<1.5 & cur>=1.8",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0.0,
+            50.0
+          ],
+          "fail_code": "RED_AVM20_MISSING"
+        },
+        {
+          "name": "prev_avm20_l51",
+          "branch": "NONPOL",
+          "weight_or_range": "veto if prev<1.5 & cur>=1.8",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0.0,
+            50.0
+          ],
+          "fail_code": "RED_PREV_AVM20_MISSING"
+        },
+        {
+          "name": "us_scissor_60d",
+          "branch": "US",
+          "weight_or_range": "[4.0, 30.0]",
+          "source_table": "us_price_db/all_daily.parquet + a_daily.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            -2.0,
+            3.0
+          ],
+          "fail_code": "RED_US_SCISSOR60_MISSING"
+        },
+        {
+          "name": "us_scissor_20d",
+          "branch": "US",
+          "weight_or_range": "[4.0, 22.0]",
+          "source_table": "us_price_db/all_daily.parquet + a_daily.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            -2.0,
+            3.0
+          ],
+          "fail_code": "RED_US_SCISSOR20_MISSING"
+        },
+        {
+          "name": "us_chain_ex20",
+          "branch": "US",
+          "weight_or_range": "[6.0, 22.0]",
+          "source_table": "us_price_db/all_daily.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            -1.0,
+            2.0
+          ],
+          "fail_code": "RED_US_EX20_MISSING"
+        },
+        {
+          "name": "t2_bsub_sp2",
+          "branch": "US",
+          "weight_or_range": "[0.0, 14.0]",
+          "source_table": "mainline_reflexivity_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            -1.0,
+            2.0
+          ],
+          "fail_code": "RED_T2_SP2_MISSING"
+        },
+        {
+          "name": "csi300_dd120",
+          "branch": "US",
+          "weight_or_range": "[0.0, 18.0]",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.0,
+          "valid_range": [
+            -0.8,
+            0.0
+          ],
+          "fail_code": "RED_C300_DD120_MISSING"
+        },
+        {
+          "name": "prev_pos_60d_box",
+          "branch": "US",
+          "weight_or_range": "[0.0, 14.0]",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            1.0
+          ],
+          "fail_code": "RED_POS60_MISSING"
+        },
+        {
+          "name": "real_turn",
+          "branch": "US",
+          "weight_or_range": "[-8.0, 6.0]",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            100.0
+          ],
+          "fail_code": "RED_REALTURN_MISSING"
+        },
+        {
+          "name": "is_20cm",
+          "branch": "US",
+          "weight_or_range": "+10.0 if 1 else 0.0",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.0,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_IS20_MISSING"
+        },
+        {
+          "name": "sv_org_30d",
+          "branch": "US",
+          "weight_or_range": "+4.0 if >=20 or cnt>=2 (sc>=88)",
+          "source_table": "inst_survey_pit_2021_2026.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            1000
+          ],
+          "fail_code": "RED_INST_SURVEY_STALE"
+        },
+        {
+          "name": "sv_cnt_30d",
+          "branch": "US",
+          "weight_or_range": "+4.0 if >=2 (sc>=88)",
+          "source_table": "inst_survey_pit_2021_2026.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            50
+          ],
+          "fail_code": "RED_INST_SURVEY_STALE"
+        }
+      ],
+      "required_gates": [
+        {
+          "gate_id": "G_UNIV_CLEAN",
+          "expr": "clean_base & ht & ~is_st & stk_amt_mkt_bps>=1.5",
+          "fail_code": "RED_SCAN_FAULT_UNIV"
+        },
+        {
+          "gate_id": "G_BUYABLE_T1O",
+          "expr": "buyable_t1o==1 & is_yizi==0 & t1_open_gap_pct in [-2.0,4.5]",
+          "fail_code": "RED_SCAN_FAULT_T1OPEN"
+        },
+        {
+          "gate_id": "G_TOX_90D",
+          "expr": "tox_90d_t1_0925==0 & reg_risk_10d==0",
+          "fail_code": "RED_SCAN_FAULT_NOTICE"
+        },
+        {
+          "gate_id": "G_LASA_SAFE",
+          "expr": "lasa<=16.0 | (abps>=6.0 & fc>=20.0 & lasa<=48.0)",
+          "fail_code": "RED_SCAN_FAULT_LHB"
+        },
+        {
+          "gate_id": "G_IN_W8",
+          "expr": "in_w8==1",
+          "fail_code": "RED_SCAN_FAULT_W8"
+        },
+        {
+          "gate_id": "G_THR_95",
+          "expr": "score>=95.0",
+          "fail_code": "DROP_BELOW_THR"
+        },
+        {
+          "gate_id": "G_US_ELIG",
+          "expr": "abps>=4.5 & ucid>=0 & (usc20>=0.06|usc60>=0.12) & uex20>=0.05 & r20<=0.10 & ret>=0.03 & is_zt==0 & rk1>=0.85 & avm20>=1.15 & rturn<=22 & (ew_r5>=-0.002|ur1>=0.04)",
+          "fail_code": "DROP_US_ELIG"
+        },
+        {
+          "gate_id": "G_ZSXQ_RISK5D",
+          "expr": "risk_alert_5d_cnt==0 (date>=2025-02-13)",
+          "fail_code": "VETO_ZSXQ_RISK5D"
+        },
+        {
+          "gate_id": "G_VOL1D_SPIKE",
+          "expr": "not (prev_avm20_l51<1.5 & avm20_l51>=1.8)",
+          "fail_code": "VETO_NONPOL_VOL1D_FIRST_SPIKE"
+        }
+      ],
+      "rd068_verdict": "KEEP_LIVE_CORE",
+      "red_light_stop": "us_chains滞后>5天自动RED_SCAN_FAULT；连续10笔负超额复核"
+    },
+    {
+      "id": "l53_sg",
+      "name": "L5.3 主升突破龙头 (SG)",
+      "layer": "L1_MAIN_CORE",
+      "parent_strategy": "L53_POL_HYB",
+      "prio": 3.0,
+      "stage": "LIVE_PROD",
+      "effective_period": "5年常驻(2021.01起)",
+      "branch_code": "SG",
+      "hold_days": 10,
+      "offset": 0.0,
+      "exit_mode": "L41_ZT_RIDE_3D_THICK_TRAIL_BASE_HOLD",
+      "script": "sim-portfolio/backtests_astock/v3_long_term_strategy/l46_rules.py",
+      "verdict": "LIVE_PROD",
+      "required_factors": [
+        {
+          "name": "lhb_lasa_buy_pct",
+          "branch": "ALL",
+          "weight_or_range": "[-26.0, 0.0]",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0.0,
+            100.0
+          ],
+          "fail_code": "RED_LHB_LASA_MISSING"
+        },
+        {
+          "name": "climax_mine",
+          "branch": "ALL",
+          "weight_or_range": "-9.0 if 1 else 0.0",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_CLIMAX_MISSING"
+        },
+        {
+          "name": "t2_any_brk",
+          "branch": "ALL",
+          "weight_or_range": "-3.5 if 1 else 0.0",
+          "source_table": "mainline_reflexivity_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_T2_BRK_MISSING"
+        },
+        {
+          "name": "pol_crack_5d",
+          "branch": "ALL",
+          "weight_or_range": "[-7.0, 0.0]",
+          "source_table": "policy_polymarket_v1/master_events_v2_latest.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0.0,
+            20.0
+          ],
+          "fail_code": "RED_POL_CRACK_MISSING"
+        },
+        {
+          "name": "stk_lhb_inst_to_amt",
+          "branch": "ALL",
+          "weight_or_range": "[0.0, 14.0]*w",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            -2.0,
+            2.0
+          ],
+          "fail_code": "RED_LHB_INST1_MISSING"
+        },
+        {
+          "name": "stk_lhb_inst_10d_to_amt20",
+          "branch": "ALL",
+          "weight_or_range": "[0.0, 9.0]*w",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            -2.0,
+            2.0
+          ],
+          "fail_code": "RED_LHB_INST10_MISSING"
+        },
+        {
+          "name": "t2_dual_t4",
+          "branch": "ALL",
+          "weight_or_range": "res_dim2 >=58.0",
+          "source_table": "mainline_reflexivity_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0.0,
+            100.0
+          ],
+          "fail_code": "RED_T2_T4_MISSING"
+        },
+        {
+          "name": "sw2_pct_r20",
+          "branch": "ALL",
+          "weight_or_range": "res_dim2 >=0.80",
+          "source_table": "a_daily.parquet + sw_2021_pit_clean.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            1.0
+          ],
+          "fail_code": "RED_SW2_PCT_MISSING"
+        },
+        {
+          "name": "brk_180d",
+          "branch": "ALL",
+          "weight_or_range": "res_dim3 >=0.92",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            1.5
+          ],
+          "fail_code": "RED_BRK180_MISSING"
+        },
+        {
+          "name": "fund_yoy_log",
+          "branch": "ALL",
+          "weight_or_range": "res_dim4 >=0.30",
+          "source_table": "a_fund_holdings_pit_2015_2026.parquet",
+          "max_null_pct": 0.15,
+          "valid_range": [
+            -5.0,
+            5.0
+          ],
+          "fail_code": "RED_FUND_YOY_MISSING"
+        },
+        {
+          "name": "zsxq_gap",
+          "branch": "ALL",
+          "weight_or_range": "-5.0 if >14 (unclamped)",
+          "source_table": "zsxq_stock_pit_features.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            9999
+          ],
+          "fail_code": "RED_ZSXQ_STALE"
+        },
+        {
+          "name": "zsxq_cnt30",
+          "branch": "ALL",
+          "weight_or_range": "-5.0 if <3; +2.0 if >25",
+          "source_table": "zsxq_stock_pit_features.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            5000
+          ],
+          "fail_code": "RED_ZSXQ_STALE"
+        },
+        {
+          "name": "brok_cnt_90d",
+          "branch": "ALL",
+          "weight_or_range": "-3.0 if 0 (POL/US/PB)",
+          "source_table": "a_broker_reports_5y_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            500
+          ],
+          "fail_code": "RED_BROK_MISSING"
+        },
+        {
+          "name": "fund_full_cnt",
+          "branch": "ALL",
+          "weight_or_range": "[-3.5,0.0] if >350 & pm==0",
+          "source_table": "a_fund_holdings_pit_2015_2026.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0,
+            5000
+          ],
+          "fail_code": "RED_FUND_FULL_MISSING"
+        },
+        {
+          "name": "pm_nh",
+          "branch": "ALL",
+          "weight_or_range": "crowd_guard + +2.5/+4.0",
+          "source_table": "top50_pm_quarterly_consensus_2016_2026.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0,
+            50
+          ],
+          "fail_code": "RED_PM_NH_MISSING"
+        },
+        {
+          "name": "risk_alert_5d_cnt",
+          "branch": "NONPOL",
+          "weight_or_range": "veto if >=1 (>=2025-02-13)",
+          "source_table": "zsxq_stock_pit_features.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            100
+          ],
+          "fail_code": "RED_ZSXQ_RISK_STALE"
+        },
+        {
+          "name": "fine_sub_buw",
+          "branch": "NONPOL",
+          "weight_or_range": "[-10.0, +10.0] (b2_bad cap<=0, clamp 95.01)",
+          "source_table": "local_stock_theme_master.parquet + mainline_reflexivity_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            1.0
+          ],
+          "fail_code": "RED_W4A_THEME_MISSING"
+        },
+        {
+          "name": "b2_bad",
+          "branch": "NONPOL",
+          "weight_or_range": "cap w4a<=0 if 1",
+          "source_table": "local_stock_theme_master.parquet + a_fund_holdings_pit_2015_2026.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_B2BAD_MISSING"
+        },
+        {
+          "name": "pwa_60d_w2c",
+          "branch": "NONPOL",
+          "weight_or_range": "[-5.0, 0.0] W2C lag",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            10.0
+          ],
+          "fail_code": "RED_W2C_MISSING"
+        },
+        {
+          "name": "dd60_w2c",
+          "branch": "NONPOL",
+          "weight_or_range": "[-5.0, 0.0] W2C lag",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            -1.0,
+            0.0
+          ],
+          "fail_code": "RED_W2C_MISSING"
+        },
+        {
+          "name": "brok_gap",
+          "branch": "NONPOL",
+          "weight_or_range": "+3.0 if <=30 or orgs>=2",
+          "source_table": "a_broker_reports_5y_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            9999
+          ],
+          "fail_code": "RED_BROK_MISSING"
+        },
+        {
+          "name": "brok_orgs_90d",
+          "branch": "NONPOL",
+          "weight_or_range": "+3.0 if >=2",
+          "source_table": "a_broker_reports_5y_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            200
+          ],
+          "fail_code": "RED_BROK_MISSING"
+        },
+        {
+          "name": "avm20_l51",
+          "branch": "NONPOL",
+          "weight_or_range": "veto if prev<1.5 & cur>=1.8",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0.0,
+            50.0
+          ],
+          "fail_code": "RED_AVM20_MISSING"
+        },
+        {
+          "name": "prev_avm20_l51",
+          "branch": "NONPOL",
+          "weight_or_range": "veto if prev<1.5 & cur>=1.8",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0.0,
+            50.0
+          ],
+          "fail_code": "RED_PREV_AVM20_MISSING"
+        },
+        {
+          "name": "brk_180d",
+          "branch": "SG",
+          "weight_or_range": "[4.0, 22.0]",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            1.5
+          ],
+          "fail_code": "RED_BRK180_MISSING"
+        },
+        {
+          "name": "sw2_r20",
+          "branch": "SG",
+          "weight_or_range": "[6.0, 22.0]",
+          "source_table": "a_daily.parquet + sw_2021_pit_clean.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            -0.6,
+            2.0
+          ],
+          "fail_code": "RED_SW2_R20_MISSING"
+        },
+        {
+          "name": "ret_20d",
+          "branch": "SG",
+          "weight_or_range": "[2.0, 16.0]",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            -0.8,
+            5.0
+          ],
+          "fail_code": "RED_RET20_MISSING"
+        },
+        {
+          "name": "dist_ma60",
+          "branch": "SG",
+          "weight_or_range": "[-8.0, 12.0]",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            -0.8,
+            3.0
+          ],
+          "fail_code": "RED_DMA60_MISSING"
+        },
+        {
+          "name": "real_turn",
+          "branch": "SG",
+          "weight_or_range": "[-10.0, 10.0]",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            100.0
+          ],
+          "fail_code": "RED_REALTURN_MISSING"
+        },
+        {
+          "name": "t2_bsub_ext_zt_sh",
+          "branch": "SG",
+          "weight_or_range": "[0.0, 15.0]",
+          "source_table": "mainline_reflexivity_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0.0,
+            1.0
+          ],
+          "fail_code": "RED_T2_EXTZT_MISSING"
+        },
+        {
+          "name": "t2_dual_t4",
+          "branch": "SG",
+          "weight_or_range": "[-8.0, 16.0] + W5C floor 2.0",
+          "source_table": "mainline_reflexivity_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0.0,
+            100.0
+          ],
+          "fail_code": "RED_T2_T4_MISSING"
+        },
+        {
+          "name": "mkt_zt20_cnt",
+          "branch": "SG",
+          "weight_or_range": "[0.0, 8.0]",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.0,
+          "valid_range": [
+            0.0,
+            200.0
+          ],
+          "fail_code": "RED_MKT_ZT20_MISSING"
+        },
+        {
+          "name": "is_20cm",
+          "branch": "SG",
+          "weight_or_range": "+15.0 if 1 else 0.0",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.0,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_IS20_MISSING"
+        }
+      ],
+      "required_gates": [
+        {
+          "gate_id": "G_UNIV_CLEAN",
+          "expr": "clean_base & ht & ~is_st & stk_amt_mkt_bps>=1.5",
+          "fail_code": "RED_SCAN_FAULT_UNIV"
+        },
+        {
+          "gate_id": "G_BUYABLE_T1O",
+          "expr": "buyable_t1o==1 & is_yizi==0 & t1_open_gap_pct in [-2.0,4.5]",
+          "fail_code": "RED_SCAN_FAULT_T1OPEN"
+        },
+        {
+          "gate_id": "G_TOX_90D",
+          "expr": "tox_90d_t1_0925==0 & reg_risk_10d==0",
+          "fail_code": "RED_SCAN_FAULT_NOTICE"
+        },
+        {
+          "gate_id": "G_LASA_SAFE",
+          "expr": "lasa<=16.0 | (abps>=6.0 & fc>=20.0 & lasa<=48.0)",
+          "fail_code": "RED_SCAN_FAULT_LHB"
+        },
+        {
+          "gate_id": "G_IN_W8",
+          "expr": "in_w8==1",
+          "fail_code": "RED_SCAN_FAULT_W8"
+        },
+        {
+          "gate_id": "G_THR_95",
+          "expr": "score>=95.0",
+          "fail_code": "DROP_BELOW_THR"
+        },
+        {
+          "gate_id": "G_SG_ELIG",
+          "expr": "abps>=4.5 & ma_bull==1 & rk20>=0.90 & rk1>=0.84 & b180>=0.88 & 0.18<=r20<=0.85 & r60>=0.25 & sw2_r20>=0.02 & 0.04<=ret<=0.165 & is_zt==0 & 1.10<=avm20<=2.80 & rturn<=25 & dma60<=0.65 & fc>=4",
+          "fail_code": "DROP_SG_ELIG"
+        },
+        {
+          "gate_id": "G_ZSXQ_RISK5D",
+          "expr": "risk_alert_5d_cnt==0 (date>=2025-02-13)",
+          "fail_code": "VETO_ZSXQ_RISK5D"
+        },
+        {
+          "gate_id": "G_VOL1D_SPIKE",
+          "expr": "not (prev_avm20_l51<1.5 & avm20_l51>=1.8)",
+          "fail_code": "VETO_NONPOL_VOL1D_FIRST_SPIKE"
+        }
+      ],
+      "rd068_verdict": "KEEP_LIVE_CORE",
+      "red_light_stop": "连续10笔胜率<45%或与PB共振失真复核"
+    },
+    {
+      "id": "l53_pb",
+      "name": "L5.3 缩量回踩二波 (PB)",
+      "layer": "L1_MAIN_CORE",
+      "parent_strategy": "L53_POL_HYB",
+      "prio": 4.0,
+      "stage": "LIVE_PROD",
+      "effective_period": "5年常驻(2021.01起)",
+      "branch_code": "PB",
+      "hold_days": 10,
+      "offset": -12.0,
+      "exit_mode": "L41_ZT_RIDE_3D_THICK_TRAIL_BASE_HOLD",
+      "script": "sim-portfolio/backtests_astock/v3_long_term_strategy/l46_rules.py",
+      "verdict": "LIVE_PROD",
+      "required_factors": [
+        {
+          "name": "lhb_lasa_buy_pct",
+          "branch": "ALL",
+          "weight_or_range": "[-26.0, 0.0]",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0.0,
+            100.0
+          ],
+          "fail_code": "RED_LHB_LASA_MISSING"
+        },
+        {
+          "name": "climax_mine",
+          "branch": "ALL",
+          "weight_or_range": "-9.0 if 1 else 0.0",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_CLIMAX_MISSING"
+        },
+        {
+          "name": "t2_any_brk",
+          "branch": "ALL",
+          "weight_or_range": "-3.5 if 1 else 0.0",
+          "source_table": "mainline_reflexivity_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_T2_BRK_MISSING"
+        },
+        {
+          "name": "pol_crack_5d",
+          "branch": "ALL",
+          "weight_or_range": "[-7.0, 0.0]",
+          "source_table": "policy_polymarket_v1/master_events_v2_latest.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0.0,
+            20.0
+          ],
+          "fail_code": "RED_POL_CRACK_MISSING"
+        },
+        {
+          "name": "stk_lhb_inst_to_amt",
+          "branch": "ALL",
+          "weight_or_range": "[0.0, 14.0]*w",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            -2.0,
+            2.0
+          ],
+          "fail_code": "RED_LHB_INST1_MISSING"
+        },
+        {
+          "name": "stk_lhb_inst_10d_to_amt20",
+          "branch": "ALL",
+          "weight_or_range": "[0.0, 9.0]*w",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            -2.0,
+            2.0
+          ],
+          "fail_code": "RED_LHB_INST10_MISSING"
+        },
+        {
+          "name": "t2_dual_t4",
+          "branch": "ALL",
+          "weight_or_range": "res_dim2 >=58.0",
+          "source_table": "mainline_reflexivity_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0.0,
+            100.0
+          ],
+          "fail_code": "RED_T2_T4_MISSING"
+        },
+        {
+          "name": "sw2_pct_r20",
+          "branch": "ALL",
+          "weight_or_range": "res_dim2 >=0.80",
+          "source_table": "a_daily.parquet + sw_2021_pit_clean.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            1.0
+          ],
+          "fail_code": "RED_SW2_PCT_MISSING"
+        },
+        {
+          "name": "brk_180d",
+          "branch": "ALL",
+          "weight_or_range": "res_dim3 >=0.92",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            1.5
+          ],
+          "fail_code": "RED_BRK180_MISSING"
+        },
+        {
+          "name": "fund_yoy_log",
+          "branch": "ALL",
+          "weight_or_range": "res_dim4 >=0.30",
+          "source_table": "a_fund_holdings_pit_2015_2026.parquet",
+          "max_null_pct": 0.15,
+          "valid_range": [
+            -5.0,
+            5.0
+          ],
+          "fail_code": "RED_FUND_YOY_MISSING"
+        },
+        {
+          "name": "zsxq_gap",
+          "branch": "ALL",
+          "weight_or_range": "-5.0 if >14 (unclamped)",
+          "source_table": "zsxq_stock_pit_features.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            9999
+          ],
+          "fail_code": "RED_ZSXQ_STALE"
+        },
+        {
+          "name": "zsxq_cnt30",
+          "branch": "ALL",
+          "weight_or_range": "-5.0 if <3; +2.0 if >25",
+          "source_table": "zsxq_stock_pit_features.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            5000
+          ],
+          "fail_code": "RED_ZSXQ_STALE"
+        },
+        {
+          "name": "brok_cnt_90d",
+          "branch": "ALL",
+          "weight_or_range": "-3.0 if 0 (POL/US/PB)",
+          "source_table": "a_broker_reports_5y_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            500
+          ],
+          "fail_code": "RED_BROK_MISSING"
+        },
+        {
+          "name": "fund_full_cnt",
+          "branch": "ALL",
+          "weight_or_range": "[-3.5,0.0] if >350 & pm==0",
+          "source_table": "a_fund_holdings_pit_2015_2026.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0,
+            5000
+          ],
+          "fail_code": "RED_FUND_FULL_MISSING"
+        },
+        {
+          "name": "pm_nh",
+          "branch": "ALL",
+          "weight_or_range": "crowd_guard + +2.5/+4.0",
+          "source_table": "top50_pm_quarterly_consensus_2016_2026.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0,
+            50
+          ],
+          "fail_code": "RED_PM_NH_MISSING"
+        },
+        {
+          "name": "risk_alert_5d_cnt",
+          "branch": "NONPOL",
+          "weight_or_range": "veto if >=1 (>=2025-02-13)",
+          "source_table": "zsxq_stock_pit_features.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            100
+          ],
+          "fail_code": "RED_ZSXQ_RISK_STALE"
+        },
+        {
+          "name": "fine_sub_buw",
+          "branch": "NONPOL",
+          "weight_or_range": "[-10.0, +10.0] (b2_bad cap<=0, clamp 95.01)",
+          "source_table": "local_stock_theme_master.parquet + mainline_reflexivity_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            1.0
+          ],
+          "fail_code": "RED_W4A_THEME_MISSING"
+        },
+        {
+          "name": "b2_bad",
+          "branch": "NONPOL",
+          "weight_or_range": "cap w4a<=0 if 1",
+          "source_table": "local_stock_theme_master.parquet + a_fund_holdings_pit_2015_2026.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_B2BAD_MISSING"
+        },
+        {
+          "name": "pwa_60d_w2c",
+          "branch": "NONPOL",
+          "weight_or_range": "[-5.0, 0.0] W2C lag",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            10.0
+          ],
+          "fail_code": "RED_W2C_MISSING"
+        },
+        {
+          "name": "dd60_w2c",
+          "branch": "NONPOL",
+          "weight_or_range": "[-5.0, 0.0] W2C lag",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            -1.0,
+            0.0
+          ],
+          "fail_code": "RED_W2C_MISSING"
+        },
+        {
+          "name": "brok_gap",
+          "branch": "NONPOL",
+          "weight_or_range": "+3.0 if <=30 or orgs>=2",
+          "source_table": "a_broker_reports_5y_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            9999
+          ],
+          "fail_code": "RED_BROK_MISSING"
+        },
+        {
+          "name": "brok_orgs_90d",
+          "branch": "NONPOL",
+          "weight_or_range": "+3.0 if >=2",
+          "source_table": "a_broker_reports_5y_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            200
+          ],
+          "fail_code": "RED_BROK_MISSING"
+        },
+        {
+          "name": "avm20_l51",
+          "branch": "NONPOL",
+          "weight_or_range": "veto if prev<1.5 & cur>=1.8",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0.0,
+            50.0
+          ],
+          "fail_code": "RED_AVM20_MISSING"
+        },
+        {
+          "name": "prev_avm20_l51",
+          "branch": "NONPOL",
+          "weight_or_range": "veto if prev<1.5 & cur>=1.8",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0.0,
+            50.0
+          ],
+          "fail_code": "RED_PREV_AVM20_MISSING"
+        },
+        {
+          "name": "stk_amt_mkt_bps",
+          "branch": "PB",
+          "weight_or_range": "[6.0, 16.0]",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.0,
+          "valid_range": [
+            0.0,
+            1000.0
+          ],
+          "fail_code": "RED_ABPS_MISSING"
+        },
+        {
+          "name": "stk_amt_vs_ma20",
+          "branch": "PB",
+          "weight_or_range": "[0.0, 18.0]",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0.0,
+            50.0
+          ],
+          "fail_code": "RED_AVM20_MISSING"
+        },
+        {
+          "name": "sw2_r20",
+          "branch": "PB",
+          "weight_or_range": "[6.0, 20.0]",
+          "source_table": "a_daily.parquet + sw_2021_pit_clean.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            -0.6,
+            2.0
+          ],
+          "fail_code": "RED_SW2_R20_MISSING"
+        },
+        {
+          "name": "real_turn",
+          "branch": "PB",
+          "weight_or_range": "[-10.0, 8.0]",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            100.0
+          ],
+          "fail_code": "RED_REALTURN_MISSING"
+        },
+        {
+          "name": "dist_ma20",
+          "branch": "PB",
+          "weight_or_range": "+15.0 if [-0.03,0.08] else 0.0 (L5.2)",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            -0.5,
+            1.5
+          ],
+          "fail_code": "RED_DMA20_MISSING"
+        },
+        {
+          "name": "dd_from_20d_high",
+          "branch": "PB",
+          "weight_or_range": "[8.0, 18.0]",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            -0.9,
+            0.0
+          ],
+          "fail_code": "RED_DD20_MISSING"
+        },
+        {
+          "name": "t2_bsub_ext_zt_sh",
+          "branch": "PB",
+          "weight_or_range": "[0.0, 14.0]",
+          "source_table": "mainline_reflexivity_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0.0,
+            1.0
+          ],
+          "fail_code": "RED_T2_EXTZT_MISSING"
+        },
+        {
+          "name": "t2_dual_t4",
+          "branch": "PB",
+          "weight_or_range": "[-10.0, 16.0]",
+          "source_table": "mainline_reflexivity_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0.0,
+            100.0
+          ],
+          "fail_code": "RED_T2_T4_MISSING"
+        },
+        {
+          "name": "is_20cm",
+          "branch": "PB",
+          "weight_or_range": "+16.0 if 1 else 0.0",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.0,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_IS20_MISSING"
+        },
+        {
+          "name": "lhb_inst_cnt60",
+          "branch": "PB",
+          "weight_or_range": "+3.0 if >=1",
+          "source_table": "clean_lhb_5y.parquet + stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            60
+          ],
+          "fail_code": "RED_LHB_INST60_STALE"
+        },
+        {
+          "name": "hn_clean",
+          "branch": "PB",
+          "weight_or_range": "veto if >=10.0 (listed>=120 & pre>=100)",
+          "source_table": "holder_num_pit_2021_2026.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            -90.0,
+            500.0
+          ],
+          "fail_code": "RED_HOLDERNUM_STALE"
+        }
+      ],
+      "required_gates": [
+        {
+          "gate_id": "G_UNIV_CLEAN",
+          "expr": "clean_base & ht & ~is_st & stk_amt_mkt_bps>=1.5",
+          "fail_code": "RED_SCAN_FAULT_UNIV"
+        },
+        {
+          "gate_id": "G_BUYABLE_T1O",
+          "expr": "buyable_t1o==1 & is_yizi==0 & t1_open_gap_pct in [-2.0,4.5]",
+          "fail_code": "RED_SCAN_FAULT_T1OPEN"
+        },
+        {
+          "gate_id": "G_TOX_90D",
+          "expr": "tox_90d_t1_0925==0 & reg_risk_10d==0",
+          "fail_code": "RED_SCAN_FAULT_NOTICE"
+        },
+        {
+          "gate_id": "G_LASA_SAFE",
+          "expr": "lasa<=16.0 | (abps>=6.0 & fc>=20.0 & lasa<=48.0)",
+          "fail_code": "RED_SCAN_FAULT_LHB"
+        },
+        {
+          "gate_id": "G_IN_W8",
+          "expr": "in_w8==1",
+          "fail_code": "RED_SCAN_FAULT_W8"
+        },
+        {
+          "gate_id": "G_THR_95",
+          "expr": "score>=95.0",
+          "fail_code": "DROP_BELOW_THR"
+        },
+        {
+          "gate_id": "G_PB_ELIG",
+          "expr": "abps>=4.2 & ma20_gt_ma60==1 & rk20>=0.88 & hr30>=1.50 & r60>=0.45 & r20>=0.08 & sw2_r20>=0.025 & -0.05<=ret<=0.045 & is_zt==0 & -0.015<=dma20<=0.20 & 0.45<=avm20<=1.15 & rturn<=24 & fc>=5",
+          "fail_code": "DROP_PB_ELIG"
+        },
+        {
+          "gate_id": "G_PB_HN_VETO",
+          "expr": "hn_clean is None or hn_clean < 10.0",
+          "fail_code": "VETO_PB_HN_DISP"
+        },
+        {
+          "gate_id": "G_ZSXQ_RISK5D",
+          "expr": "risk_alert_5d_cnt==0 (date>=2025-02-13)",
+          "fail_code": "VETO_ZSXQ_RISK5D"
+        },
+        {
+          "gate_id": "G_VOL1D_SPIKE",
+          "expr": "not (prev_avm20_l51<1.5 & avm20_l51>=1.8)",
+          "fail_code": "VETO_NONPOL_VOL1D_FIRST_SPIKE"
+        }
+      ],
+      "rd068_verdict": "KEEP_LIVE_CORE",
+      "red_light_stop": "PB dma20[-3%,+8%]与10d退出保持冻结；严禁切换PB15"
+    },
+    {
+      "id": "l53_track_guard",
+      "name": "L5.3 82赛道WaveElo护栏与A1c竞价重排",
+      "layer": "L1_MAIN_CORE",
+      "parent_strategy": "L53_POL_HYB",
+      "prio": 5.0,
+      "stage": "LIVE_PROD",
+      "effective_period": "全A成交>=1.3T常驻(1.1T至1.4T宽高原)",
+      "branch_code": "GUARD",
+      "hold_days": 0,
+      "offset": 0.0,
+      "exit_mode": "L41_ZT_RIDE_3D_THICK_TRAIL_BASE_HOLD",
+      "script": "sim-portfolio/backtests_astock/v3_long_term_strategy/l53_track_guard.py",
+      "verdict": "LIVE_PROD",
+      "required_factors": [
+        {
+          "name": "wave_elo_miss_streak",
+          "branch": "GUARD",
+          "weight_or_range": "veto day if non-POL Top1 miss>=2 & mkt>=1.3T",
+          "source_table": "stock_wave_elo_pit_5y.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            50
+          ],
+          "fail_code": "RED_WAVE_ELO_STALE"
+        },
+        {
+          "name": "wave_elo_score",
+          "branch": "GUARD",
+          "weight_or_range": "track Elo reference",
+          "source_table": "stock_wave_elo_pit_5y.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            500.0,
+            2000.0
+          ],
+          "fail_code": "RED_WAVE_ELO_STALE"
+        },
+        {
+          "name": "mainline_core_tier",
+          "branch": "GUARD",
+          "weight_or_range": "-10pt floor 95.01 if POL & T4_边缘观察",
+          "source_table": "all_a_mainline_pit_5y.parquet + all_a_mainline_live_master.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            "T1_双硬核核心",
+            "T2_逻辑主线",
+            "T3_轮动分支",
+            "T4_边缘观察",
+            "NONE"
+          ],
+          "fail_code": "RED_MAINLINE_STALE"
+        },
+        {
+          "name": "mkt_amt_yi",
+          "branch": "GUARD",
+          "weight_or_range": "gate >=13000.0 yi",
+          "source_table": "mainline_reflexivity_pit.parquet + a_daily.parquet",
+          "max_null_pct": 0.0,
+          "valid_range": [
+            1000.0,
+            50000.0
+          ],
+          "fail_code": "RED_MKT_AMT_MISSING"
+        },
+        {
+          "name": "best_comp_rk",
+          "branch": "A1C",
+          "weight_or_range": "09:25 Tier=2*a1c_flag+non_dead",
+          "source_table": "l46_rules.py (op_ret + op_zt + sw2/sub t4)",
+          "max_null_pct": 0.0,
+          "valid_range": [
+            0.0,
+            1.0
+          ],
+          "fail_code": "RED_A1C_OPEN_MISSING"
+        }
+      ],
+      "required_gates": [
+        {
+          "gate_id": "G_L53_NONPOL_MISS2",
+          "expr": "not (top1.branch!='POL' and mkt_amt_yi>=13000 and top1.wave_elo_miss_streak>=2)",
+          "fail_code": "VETO_L53_NONPOL_MISS2_CASH"
+        },
+        {
+          "gate_id": "G_L53_POL_T4",
+          "expr": "if POL and core_tier=='T4_边缘观察': max(score-10.0, 95.01)",
+          "fail_code": "PENALTY_L53_POL_T4"
+        },
+        {
+          "gate_id": "G_L53_ELO_LAG",
+          "expr": "elo_lag_td <= 3 (AMBER_STALE if >3)",
+          "fail_code": "AMBER_WAVE_ELO_STALE"
+        }
+      ],
+      "rd068_verdict": "KEEP_LIVE_CORE_PATCH_P0",
+      "red_light_stop": "elo_lag_td>3或ml_live_asof!=today触发RED_SCAN_FAULT"
+    },
+    {
+      "id": "l54_polpure_filler",
+      "name": "L5.4 空仓纯净政策底补位 (L6_POL_PURE 15D)",
+      "layer": "L1_MAIN_CORE",
+      "parent_strategy": "L54_POL_HYB_POLPURE_15D",
+      "prio": 6.0,
+      "stage": "LIVE_PROD",
+      "effective_period": "空仓且L5.3无买单日启用(n>=2共振)，主线出信号次日09:25让路换仓",
+      "branch_code": "L6_POL_PURE",
+      "hold_days": 15,
+      "offset": 0.0,
+      "exit_mode": "L41_ZT_RIDE_3D_THICK_TRAIL_BASE_HOLD",
+      "script": "sim-portfolio/backtests_astock/v3_long_term_strategy/l54_polpure_filler.py",
+      "verdict": "LIVE_PROD",
+      "required_factors": [
+        {
+          "name": "tox_90d",
+          "branch": "FILLER",
+          "weight_or_range": "==0",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_L54_TOX90_MISSING"
+        },
+        {
+          "name": "reg_risk_10d",
+          "branch": "FILLER",
+          "weight_or_range": "==0",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_L54_REGRISK_MISSING"
+        },
+        {
+          "name": "listed_days",
+          "branch": "FILLER",
+          "weight_or_range": ">=120",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0,
+            15000
+          ],
+          "fail_code": "RED_L54_LISTED_DAYS_MISSING"
+        },
+        {
+          "name": "is_zt",
+          "branch": "FILLER",
+          "weight_or_range": "==0",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_L54_ISZT_MISSING"
+        },
+        {
+          "name": "is_yizi",
+          "branch": "FILLER",
+          "weight_or_range": "==0",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_L54_ISYIZI_MISSING"
+        },
+        {
+          "name": "is_financial",
+          "branch": "FILLER",
+          "weight_or_range": "==0",
+          "source_table": "local_stock_theme_master.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_L54_FIN_MASTER_MISSING"
+        },
+        {
+          "name": "lhb_lasa_buy_pct",
+          "branch": "FILLER",
+          "weight_or_range": "<=16.0",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0.0,
+            100.0
+          ],
+          "fail_code": "RED_LHB_LASA_MISSING"
+        },
+        {
+          "name": "abps",
+          "branch": "FILLER",
+          "weight_or_range": ">=2.5",
+          "source_table": "stock_flow_chip_pit.parquet + mainline_reflexivity_pit.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0.0,
+            1000.0
+          ],
+          "fail_code": "RED_L54_ABPS_MISSING"
+        },
+        {
+          "name": "real_turn",
+          "branch": "FILLER",
+          "weight_or_range": "<=18.0",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0.0,
+            100.0
+          ],
+          "fail_code": "RED_L54_RTURN_MISSING"
+        },
+        {
+          "name": "ew_dd20",
+          "branch": "FILLER",
+          "weight_or_range": "<=-0.08 + 0.8*clip(-ew_dd20*20,0,4)",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            -0.8,
+            0.0
+          ],
+          "fail_code": "RED_L54_EW_DD20_MISSING"
+        },
+        {
+          "name": "mkt_up",
+          "branch": "FILLER",
+          "weight_or_range": ">=0.60",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0.0,
+            1.0
+          ],
+          "fail_code": "RED_L54_MKT_UP_MISSING"
+        },
+        {
+          "name": "pos60",
+          "branch": "FILLER",
+          "weight_or_range": "<=0.55",
+          "source_table": "a_daily.parquet",
+          "max_null_pct": 0.05,
+          "valid_range": [
+            0.0,
+            1.0
+          ],
+          "fail_code": "RED_L54_POS60_MISSING"
+        },
+        {
+          "name": "ret_20d",
+          "branch": "FILLER",
+          "weight_or_range": "<=-0.10 + 1.0*clip(-ret20*10,0,4)",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            -0.9,
+            5.0
+          ],
+          "fail_code": "RED_L54_RET20_MISSING"
+        },
+        {
+          "name": "ret",
+          "branch": "FILLER",
+          "weight_or_range": ">=0.035",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            -0.3,
+            0.3
+          ],
+          "fail_code": "RED_L54_RET1_MISSING"
+        },
+        {
+          "name": "clv",
+          "branch": "FILLER",
+          "weight_or_range": ">=0.50",
+          "source_table": "stock_flow_chip_pit.parquet",
+          "max_null_pct": 0.01,
+          "valid_range": [
+            0.0,
+            1.0
+          ],
+          "fail_code": "RED_L54_CLV_MISSING"
+        },
+        {
+          "name": "mainline_core_tier",
+          "branch": "FILLER",
+          "weight_or_range": "not in (T4_边缘观察, NONE)",
+          "source_table": "all_a_mainline_pit_5y.parquet + all_a_mainline_live_master.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            "T1_双硬核核心",
+            "T2_逻辑主线",
+            "T2_中军与新切活票",
+            "T3_轮动分支",
+            "T3_弱共振慢票"
+          ],
+          "fail_code": "RED_MAINLINE_STALE"
+        },
+        {
+          "name": "ml_any_t12",
+          "branch": "FILLER",
+          "weight_or_range": "0.8*(1.5 if 1 else 0.0)",
+          "source_table": "all_a_mainline_pit_5y.parquet + all_a_mainline_live_master.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            0,
+            1
+          ],
+          "fail_code": "RED_L54_ML_T12_MISSING"
+        },
+        {
+          "name": "wave_elo_score",
+          "branch": "FILLER",
+          "weight_or_range": "0.5*clip((elo-1000)/100,-1,2)",
+          "source_table": "stock_wave_elo_pit_5y.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            500.0,
+            2000.0
+          ],
+          "fail_code": "RED_WAVE_ELO_STALE"
+        },
+        {
+          "name": "daily_l2_r1",
+          "branch": "FILLER",
+          "weight_or_range": "0.5*clip(daily_l2_r1*20,-1,2)",
+          "source_table": "daily_l2_ignition_5y_pit.parquet + all_a_mainline_live_master.parquet",
+          "max_null_pct": 0.02,
+          "valid_range": [
+            -0.3,
+            0.3
+          ],
+          "fail_code": "RED_L54_DAILY_L2_R1_MISSING"
+        }
+      ],
+      "required_gates": [
+        {
+          "gate_id": "G_L54_FILLER_DATA",
+          "expr": "feed_status['l54_polpure_filler']['critical']==False",
+          "fail_code": "RED_L54_FILLER_DATA_FAULT"
+        },
+        {
+          "gate_id": "G_L54_FILLER_RESONANCE",
+          "expr": "n_matched>=2 & ew_dd20<=-0.08 & mkt_up>=0.60 & pos60<=0.55",
+          "fail_code": "VETO_L54_FILLER_LONE_WOLF"
+        },
+        {
+          "gate_id": "G_L54_CAUSAL_YIELD",
+          "expr": "if slot1_is_filler and L5.3_EOD_passed: 09:25 sell filler(non-dt/susp) -> 09:30/09:35 swap in L5.3",
+          "fail_code": "BLOCK_CAUSAL_YIELD_DT_OR_SUSP"
+        }
+      ],
+      "rd068_verdict": "LIVE_PROD_L54_UPGRADED",
+      "red_light_stop": "缺失必算字段或live_master滞后即触发RED_SCAN_FAULT"
+    },
+    {
+      "id": "rd058_wave2_reignite",
+      "name": "RD058 妖股缩量二波 (TrackB)",
+      "layer": "L2_RESEARCH_CANDIDATE",
+      "prio": 20.0,
+      "stage": "RAW_DISCOVERY",
+      "effective_period": "已证伪(OOS负)",
+      "script": "sim-portfolio/backtests_astock2/monster_19_grand_study_20261211/stage2_fullmarket_backtest/m_track_specs.py",
+      "verdict": "FALSIFIED_IN_MONSTER19_WAIT_W1",
+      "note": "F054 FAIL: 26OOS 0.742x, Wave 1 复审边界",
+      "rd068_verdict": "KILL_RETIRE",
+      "red_light_stop": "永久禁入生产SPEC"
+    },
+    {
+      "id": "rd058_trend_scarcity",
+      "name": "RD058 小盘真空趋势突破 (TrackC)",
+      "layer": "L2_RESEARCH_CANDIDATE",
+      "prio": 20.0,
+      "stage": "RAW_DISCOVERY",
+      "effective_period": "已证伪(OOS负)",
+      "script": "sim-portfolio/backtests_astock2/monster_19_grand_study_20261211/stage2_fullmarket_backtest/m_track_specs.py",
+      "verdict": "FALSIFIED_IN_MONSTER19_WAIT_W1",
+      "note": "F055 FAIL: 26OOS 0.695x, Wave 1 复审边界",
+      "rd068_verdict": "KILL_RETIRE",
+      "red_light_stop": "永久禁入生产SPEC"
+    },
+    {
+      "id": "rd061_tgb_theme_overlay",
+      "name": "RD061 淘股吧游资题材交叉打分",
+      "layer": "L2_RESEARCH_CANDIDATE",
+      "prio": 20.0,
+      "stage": "RAW_DISCOVERY",
+      "effective_period": "2025.02起(仅研究观察)",
+      "script": "sim-portfolio/backtests_astock2/rd061_tgb_theme_cross_audit_20261213/step3_l52_three_track_and_redteam.py",
+      "verdict": "FAIL_INJECT_WATCH_FADE_ONLY",
+      "note": "F070 FAIL进L5.2; 仅TH_HIT退潮避坑有预警参考",
+      "rd068_verdict": "HOLD_WATCH_READONLY",
+      "red_light_stop": "严禁注入主线打分"
+    },
+    {
+      "id": "rd062_t2_l2pb_v2",
+      "name": "RD062/065 Beta门控82赛道回踩 T2_V2",
+      "layer": "L2_RESEARCH_CANDIDATE",
+      "prio": 20.0,
+      "stage": "V3_GATE_PASSED",
+      "effective_period": "全A成交>=1.7T且满足DD6R5(非金融)",
+      "script": "sim-portfolio/backtests_astock2/rd065_l3_beta_gate_l53_20261214/02_beta_gated_t2_l2pb_v2.py",
+      "verdict": "PASS_PARALLEL_BRANCH",
+      "note": "T2_V2_DD6R5_17T_5D: FULL EW80 2.79x / 26OOS 1.57x",
+      "rd068_verdict": "OPTIONAL_SUB_ACCOUNT_SHADOW_ONLY",
+      "red_light_stop": "独立2号副账回撤<=-20%或近20笔胜率<45%或全A成交连续20日<1.5T即停机"
+    },
+    {
+      "id": "rd063_era_turnover_watch",
+      "name": "RD063 时代分化与>=2T高换手预警",
+      "layer": "L2_RESEARCH_CANDIDATE",
+      "prio": 20.0,
+      "stage": "V3_OPT_IN_PROGRESS",
+      "effective_period": "2024Q4起(仅监控看板)",
+      "script": "sim-portfolio/backtests_astock2/rd063_era_divergence_l52_20261214/rd063_era_scan_and_inject.py",
+      "verdict": "WATCH",
+      "note": "F081 WATCH: NB_WEAK_PRI_L1_GE17T_ALL",
+      "rd068_verdict": "KILL_DYNAMIC_KEEP_STATIC",
+      "red_light_stop": "严禁接入动态换序/动态开关(0/18证伪)"
+    },
+    {
+      "id": "rd064_awh_midcap_rerank",
+      "name": "RD064 去老白马1.3-2.0T中腰重排",
+      "layer": "L2_RESEARCH_CANDIDATE",
+      "prio": 20.0,
+      "stage": "V3_OPT_IN_PROGRESS",
+      "effective_period": "1.3T至2.0T区间(OOS26 1S零增厚)",
+      "script": "sim-portfolio/backtests_astock2/rd064_wave_leader_engine_20261214/04_wave_elo_strategy_backtest.py",
+      "verdict": "WATCH",
+      "note": "RE_AWH_W8_13_20T_ALL 与 COMB_WL_PB_GE13T_D10 WATCH",
+      "rd068_verdict": "HOLD_WATCH_BANNED_1S",
+      "red_light_stop": "禁止入1S主仓"
+    },
+    {
+      "id": "rd066_l53_ablation_modules",
+      "name": "RD066 L5.3模块A/B/C/D合成测试",
+      "layer": "L2_RESEARCH_CANDIDATE",
+      "prio": 20.0,
+      "stage": "V3_OPT_IN_PROGRESS",
+      "effective_period": "5年(研究审定完成)",
+      "script": "sim-portfolio/backtests_astock2/rd066_l53_comprehensive_synthesis_20261214/rd066_l53_synthesis.py",
+      "verdict": "WATCH_REJECT_MIX",
+      "note": "A_REL120_GT50与B_WEAK_SURGE列WATCH; 其余REJECT",
+      "rd068_verdict": "PARTIAL_CLEANUP_DEFER_LASA1_PF7B",
+      "red_light_stop": "G_L50_POL_KICK/F_ATT_ZSXQ_SIL/F_DM_CLIMAX永久保留"
+    },
+    {
+      "id": "rd067_l6_inst",
+      "name": "RD067 L6.0 公募长持独立分支",
+      "layer": "L2_RESEARCH_CANDIDATE",
+      "prio": 20.0,
+      "stage": "V3_OPT_IN_PROGRESS",
+      "effective_period": "已证伪(1S=0.96x,186次撞单败给T2_V2)",
+      "script": "sim-portfolio/backtests_astock2/rd067_l60_ground_up_rebuild_20261214/02_l6_inst_engine.py",
+      "verdict": "WATCH",
+      "note": "FULL EW80 1.88x / OOS26 1.21x; 实证15d+单调有效",
+      "rd068_verdict": "KILL_RETIRE",
+      "red_light_stop": "永久禁入生产SPEC"
+    },
+    {
+      "id": "rd067_l6_youzi",
+      "name": "RD067 L6.0 游资5日短持分支",
+      "layer": "L2_RESEARCH_CANDIDATE",
+      "prio": 20.0,
+      "stage": "RAW_DISCOVERY",
+      "effective_period": "已证伪(OOS26=0.64x拖累主线)",
+      "script": "sim-portfolio/backtests_astock2/rd067_l60_ground_up_rebuild_20261214/03_l6_youzi_engine.py",
+      "verdict": "REJECT_SOLO_PASS_5D_RULE",
+      "note": "独立OOS 0.71x REJECT; 证实游资票5d短持优于15d",
+      "rd068_verdict": "KILL_RETIRE",
+      "red_light_stop": "永久禁入生产SPEC"
+    },
+    {
+      "id": "rd067_l6_spillover",
+      "name": "RD067 L6.0 高标二三波补涨",
+      "layer": "L2_RESEARCH_CANDIDATE",
+      "prio": 20.0,
+      "stage": "RAW_DISCOVERY",
+      "effective_period": "已证伪(REJECT)",
+      "script": "sim-portfolio/backtests_astock2/rd067_l60_ground_up_rebuild_20261214/06_super_highflyer_spillover.py",
+      "verdict": "REJECT",
+      "note": "OOS26 0.83x; 混入主线稀释至38.62x",
+      "rd068_verdict": "KILL_RETIRE",
+      "red_light_stop": "永久禁入生产SPEC"
+    },
+    {
+      "id": "rd067_l6_pol_pure",
+      "name": "RD067 L6.0 纯净政策底 L6_POL_PURE",
+      "layer": "L2_RESEARCH_CANDIDATE",
+      "prio": 20.0,
+      "stage": "V3_GATE_PASSED",
+      "effective_period": "空仓政策底期(锁定15D l52_trail,否决12D)",
+      "script": "sim-portfolio/backtests_astock2/rd067_l60_ground_up_rebuild_20261214/04_l60_synthesizer.py",
+      "verdict": "WATCH_PRIORITY_DD_REDUCER",
+      "note": "L6_HYB_POLPURE将FULL MDD从-29.81%压至-24.00%",
+      "rd068_verdict": "STAGE_SHADOW_FIRST_15D",
+      "red_light_stop": "影子实盘连续3次让路实际滑点>150bps或出现1次卖旧封跌停/买新踏空即冻结"
+    },
+    {
+      "id": "pol_mkt_reaction_guard",
+      "name": "POL 政策市场反应门控 (PF7/V32)",
+      "layer": "L2_RESEARCH_CANDIDATE",
+      "prio": 20.0,
+      "stage": "V3_OPT_IN_PROGRESS",
+      "effective_period": "政策底窗口(G_PF7B_PM0现役耦合T2补买)",
+      "script": "sim-portfolio/backtests_astock2/l46_pol_rerank_and_t2_branch_entry_20261204/part1_pol_fixes.py",
+      "verdict": "WATCH_EXP_PF7_GATE",
+      "note": "PF7b已进生产; PF7a/PF7c/V32市场反应分层门待Wave 1联合评估",
+      "rd068_verdict": "KEEP_PF7B_OR_HOLD_WATCH",
+      "red_light_stop": "严禁单独拆删policy_counter_gate"
+    },
+    {
+      "id": "l50_orthogonal_fillers",
+      "name": "L5.0 正交熊市空仓补位候选池",
+      "layer": "L2_RESEARCH_CANDIDATE",
+      "prio": 20.0,
+      "stage": "V3_OPT_IN_PROGRESS",
+      "effective_period": "熊市空仓期(F4全部持有期拖累OOS26 1S)",
+      "script": "sim-portfolio/backtests_astock2/l50_ground_up_20261209/stage4_orthogonal_fillers.py",
+      "verdict": "WATCH",
+      "note": "正交空仓补位试验库(Wave 1-4统一重检)",
+      "rd068_verdict": "KILL_F4_FILLER_HOLD_WATCH_SA",
+      "red_light_stop": "严禁作为主钱袋补位"
+    },
+    {
+      "id": "l51_wideband_backup",
+      "name": "L5.1 宽口径2条只读备选规则",
+      "layer": "RETIRED",
+      "prio": 99.0,
+      "stage": "RETIRED",
+      "effective_period": "2023至2026零触发(独立0.96x)",
+      "script": "sim-portfolio/backtests_astock/v3_long_term_strategy/_archive/20261215_before_l54_upgrade/l51_wideband_helper.py",
+      "verdict": "RETIRED",
+      "note": "PB_HN [10%,15%) & VOL1D prev[1.35,1.50)",
+      "rd068_verdict": "RETIRED_CLEANED_IN_L54",
+      "red_light_stop": "永久退役清理(已移入_archive/20261215_before_l54_upgrade/)"
+    },
+    {
+      "id": "csrc_policy_radar",
+      "name": "证监会/政策底与国家队监控雷达",
+      "layer": "L3_RADAR_AUX",
+      "prio": 50.0,
+      "stage": "LIVE_RADAR_READONLY",
+      "effective_period": "常驻只读零下单",
+      "script": "sim-portfolio/backtests_astock2/csrc_policy_model/csrc_national_team_monitor.py",
+      "verdict": "READONLY_AUX",
+      "note": "每日19:45同步政策事件与水池面板，为POL分支提供PIT政策与国家队输入",
+      "rd068_verdict": "KEEP_READONLY_RADAR",
+      "red_light_stop": "上游政策爬虫重复需加事件去重防分数通胀"
+    },
+    {
+      "id": "daily_theme_top5_catalyst",
+      "name": "每日主线催化与题材Top5",
+      "layer": "L3_RADAR_AUX",
+      "prio": 50.0,
+      "stage": "LIVE_RADAR_READONLY",
+      "effective_period": "常驻只读零下单",
+      "script": "sim-portfolio/backtests_astock2/daily_theme_top5_journal/daily_theme_top5_scanner.py",
+      "verdict": "READONLY_AUX",
+      "note": "每日09:25/15:05写latest_news_catalyst.json，mainline_news_helper只读挂载",
+      "rd068_verdict": "KEEP_READONLY_RADAR",
+      "red_light_stop": "数据源断更转降级提示不影响主线"
+    },
+    {
+      "id": "zsxq_shadow",
+      "name": "知识星球早盘零权重影子",
+      "layer": "L3_RADAR_AUX",
+      "prio": 50.0,
+      "stage": "LIVE_RADAR_READONLY",
+      "effective_period": "仅08:35早盘只读零权重",
+      "script": "sim-portfolio/backtests_astock/v3_long_term_strategy/v3_zsxq_shadow.py",
+      "verdict": "READONLY_AUX",
+      "note": "08:35硬涨价/断供零权重展示与zsxq_l47_daily_refresh覆盖层",
+      "rd068_verdict": "KEEP_READONLY_RADAR",
+      "red_light_stop": "不参与机械打分"
+    },
+    {
+      "id": "frontsight_82tracks_elo",
+      "name": "全A 82赛道前视镜花名册与买家DNA",
+      "layer": "L3_RADAR_AUX",
+      "prio": 50.0,
+      "stage": "LIVE_RADAR_READONLY",
+      "effective_period": "常驻82赛道Elo看板",
+      "script": "sim-portfolio/backtests_astock2/rd064_wave_leader_engine_20261214/05_build_frontsight_roster.py",
+      "verdict": "READONLY_AUX",
+      "note": "82赛道Wave Elo + 去老白马 + track_buyer_dna只读看盘雷达",
+      "rd068_verdict": "KEEP_READONLY_RADAR",
+      "red_light_stop": "底层parquet滞后>3交易日联动L5.3 RED告警"
+    },
+    {
+      "id": "rot_v1",
+      "name": "平滑温和轮动 ROT_V1 (L4.5-L4.8)",
+      "layer": "RETIRED",
+      "prio": 99.0,
+      "stage": "RETIRED",
+      "effective_period": "永久退役",
+      "script": "sim-portfolio/backtests_astock2/l46_rot_shorten_and_yield_20261204/run_rot_experiments.py",
+      "verdict": "RETIRED",
+      "note": "L5.0永久禁用(disable_rot=True)，拖累单仓",
+      "rd068_verdict": "KEEP_RETIRED_LOCKED",
+      "red_light_stop": "astock2_catalog_ctl.py check 强制锁定禁激活"
+    },
+    {
+      "id": "rot_v2",
+      "name": "RD062 复活轮动分支 ROT_V2",
+      "layer": "RETIRED",
+      "prio": 99.0,
+      "stage": "RETIRED",
+      "effective_period": "永久退役",
+      "script": "sim-portfolio/backtests_astock2/rd062_mainline_master_l52_20261214/stage2_small_reassembly_and_new_branches.py",
+      "verdict": "RETIRED",
+      "note": "26H2胜率5.0%腰斩单仓，永久退役",
+      "rd068_verdict": "KEEP_RETIRED_LOCKED",
+      "red_light_stop": "astock2_catalog_ctl.py check 强制锁定禁激活"
+    },
+    {
+      "id": "ign_20cm",
+      "name": "L4.1 20cm/10cm 点火分支 IGN",
+      "layer": "RETIRED",
+      "prio": 99.0,
+      "stage": "RETIRED",
+      "effective_period": "永久退役",
+      "script": "sim-portfolio/backtests_astock2/l41_spiral_resonance_sorting_exits_20261203/step1a_iv_diagnostics.py",
+      "verdict": "RETIRED",
+      "note": "L4.5起移除，被SG/PB/US替代",
+      "rd068_verdict": "KEEP_RETIRED_LOCKED",
+      "red_light_stop": "astock2_catalog_ctl.py check 强制锁定禁激活"
+    },
+    {
+      "id": "sg_hn10_veto",
+      "name": "SG 分支股东户数>=10%否决",
+      "layer": "RETIRED",
+      "prio": 99.0,
+      "stage": "RETIRED",
+      "effective_period": "永久退役",
+      "script": "sim-portfolio/backtests_astock2/l50_ground_up_20261209/stage5_l51_optimization.py",
+      "verdict": "RETIRED",
+      "note": "B1_SG4a_HN10_VETO在L5.1淘汰，仅保留PB端hn_clean>=10 veto",
+      "rd068_verdict": "KEEP_RETIRED_LOCKED",
+      "red_light_stop": "astock2_catalog_ctl.py check 强制锁定禁激活"
+    },
+    {
+      "id": "earlycut_65_2d",
+      "name": "早期弱势砍仓 (EarlyCut / X6 / X7)",
+      "layer": "RETIRED",
+      "prio": 99.0,
+      "stage": "RETIRED",
+      "effective_period": "永久退役",
+      "script": "sim-portfolio/backtests_astock2/l50_ground_up_20261209/stage3_exits.py",
+      "verdict": "RETIRED",
+      "note": "L4.2/L4.6/L5.0多轮验证早砍卖在洗盘低点，永久禁用",
+      "rd068_verdict": "KEEP_RETIRED_LOCKED",
+      "red_light_stop": "astock2_catalog_ctl.py check 强制锁定禁激活"
+    },
+    {
+      "id": "l6_pure_new",
+      "name": "RD067 纯新建 L6_PURE_DNA_PBCORE",
+      "layer": "RETIRED",
+      "prio": 99.0,
+      "stage": "RETIRED",
+      "effective_period": "永久退役",
+      "script": "sim-portfolio/backtests_astock2/rd067_l60_ground_up_rebuild_20261214/04_l60_synthesizer.py",
+      "verdict": "RETIRED",
+      "note": "FULL EW80 4.72x远输L5.3 153.02x，永久退役",
+      "rd068_verdict": "KEEP_RETIRED_LOCKED",
+      "red_light_stop": "astock2_catalog_ctl.py check 强制锁定禁激活"
+    },
+    {
+      "id": "whitehorse_hardcut_2t",
+      "name": "RD063/064 >=2.0T白马一刀切 (NB_FF300_GE20T)",
+      "layer": "RETIRED",
+      "prio": 99.0,
+      "stage": "RETIRED",
+      "effective_period": "永久退役",
+      "script": "sim-portfolio/backtests_astock2/rd064_wave_leader_engine_20261214/04_wave_elo_strategy_backtest.py",
+      "verdict": "RETIRED",
+      "note": "26OOS单仓崩至1.64x，永久禁用",
+      "rd068_verdict": "KEEP_RETIRED_LOCKED",
+      "red_light_stop": "astock2_catalog_ctl.py check 强制锁定禁激活"
+    },
+    {
+      "id": "rd064_nb_lead4_act_veto",
+      "name": "RD064 活跃老龙lead>=4惩罚",
+      "layer": "RETIRED",
+      "prio": 99.0,
+      "stage": "RETIRED",
+      "effective_period": "永久退役",
+      "script": "sim-portfolio/backtests_astock2/rd064_wave_leader_engine_20261214/04_wave_elo_strategy_backtest.py",
+      "verdict": "RETIRED",
+      "note": "错杀miss==0持续领涨核心龙头，永久禁用",
+      "rd068_verdict": "KEEP_RETIRED_LOCKED",
+      "red_light_stop": "astock2_catalog_ctl.py check 强制锁定禁激活"
+    },
+    {
+      "id": "zsxq_crowd140_cap",
+      "name": "L4.7 知识星球90日>=140拥挤封顶",
+      "layer": "RETIRED",
+      "prio": 99.0,
+      "stage": "RETIRED",
+      "effective_period": "永久退役",
+      "script": "sim-portfolio/backtests_astock/v3_long_term_strategy/l46_rules.py",
+      "verdict": "RETIRED",
+      "note": "L5.0起永久关闭(zsxq_crowd_enabled=False)",
+      "rd068_verdict": "KEEP_RETIRED_LOCKED",
+      "red_light_stop": "astock2_catalog_ctl.py check 强制锁定禁激活"
+    }
+  ],
+  "rd068_status": "W0_TO_W6_L54_UPGRADE_PROD"
+}

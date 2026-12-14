@@ -89,10 +89,10 @@ _NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), 
 
 
 def _print_v41_exit_banner() -> None:
-    print("\n【三进四 V4.1 现行定版离场铁律 (XF30_7f_ge1)】")
+    print("\n【三进四 V23.2 (S6.0) 现行定版离场铁律】")
     print("  1. 未封四板：沿用 V4.0 规则，仅当买日收阳不跌且次日高开 >= +0.5% 留至收盘，否则次日 09:25 斩仓。")
-    print("  2. 封死四板连板期：13:45 后曾摸 +8.5% 时触发回落护利监控；首次真阳（收>开且收>=昨收）断板免死 1 次不变。")
-    print("  3. 7项持仓动态风险因子开关（满足 >= 1 项收紧至 +7.0%，0 命中保持 +5.0%）：")
+    print("  2. 封死四板连板期：>=10:00 二次炸板且破均价实时卖；13:45 后摸 +8.5% 回落护利（risk7>=1 破 +8.0% 并剥离首真阳免死；risk7==0 破 +6.5% 且保留首真阳免死 1 次）。")
+    print("  3. 7项持仓动态风险因子开关（满足 >= 1 项收紧至 +8.0% 且剥离首真阳免死，0 命中保持 +6.5%）：")
     print("     ①主概念动态Elo>=135 | ②昨龙虎榜机构卖出>2000万 | ③昨成交额>5日均量3.5倍 | ④昨一日游席位买入")
     print("     ⑤持仓新增个股监管函 | ⑥沪深300昨跌>=2%或5日跌>=2.5% | ⑦近10日4板+断板反包率<20%")
     print("  4. 实盘持仓复核：python3.13 sim-portfolio/scripts/fast_3to4_today.py --hold <CODE> [--buy-date YYYY-MM-DD]")
@@ -105,8 +105,8 @@ def _fetch_sina_kline(symbol: str, datalen: int = 25) -> list[dict]:
         i, j = txt.find("["), txt.rfind("]")
         if i >= 0 and j > i:
             return [{"day": str(r["day"])[:10], "open": float(r["open"]), "high": float(r["high"]), "low": float(r["low"]), "close": float(r["close"]), "vol": float(r.get("volume", 0) or 0)} for r in json.loads(txt[i : j + 1]) if float(r.get("close", 0) or 0) > 0]
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"[WARN] _fetch_sina_kline({symbol}) failed: {exc}", file=sys.stderr)
     return []
 
 
@@ -163,8 +163,8 @@ def _query_lhb_prev(c6: str, d_prev: str) -> tuple[float, float, list[str], str]
                 sub = df_l[(df_l["TRADE_DATE"].astype(str).str[:10] == d_prev) & (df_l["SECURITY_CODE"].astype(str).str[:6].str.zfill(6) == c6)]
                 for r in sub.itertuples(index=False):
                     dst.append((r.TRADE_ID, r.EXPLANATION, r.OPERATEDEPT_NAME, r.BUY, r.SELL))
-            except Exception:
-                pass
+            except Exception as _elp:
+                print(f"[WARN] fast_3to4 LHB parquet read failed ({c6}): {_elp}", file=sys.stderr)
     if buy_rows or sell_rows:
         chosen, b_only = _pick_tid(buy_rows, sell_rows)
         inst_s = sum(s for nm, _, s in chosen if "机构专用" in nm)
@@ -184,8 +184,8 @@ def _query_lhb_prev(c6: str, d_prev: str) -> tuple[float, float, list[str], str]
             for it in (js.get("result") or {}).get("data") or []:
                 if str(it.get("TRADE_DATE", ""))[:10] == d_prev:
                     dst.append((it.get("TRADE_ID", ""), it.get("EXPLANATION", ""), it.get("OPERATEDEPT_NAME", ""), it.get("BUY", 0), it.get("SELL", 0)))
-        except Exception:
-            pass
+        except Exception as _el_on:
+            print(f"[WARN] fast_3to4 online LHB failed ({c6}): {_el_on}", file=sys.stderr)
     if onl_buy or onl_sell:
         chosen, b_only = _pick_tid(onl_buy, onl_sell)
         inst_s = sum(s for nm, _, s in chosen if "机构专用" in nm)
@@ -254,8 +254,8 @@ def run_hold_check_3to4(raw_code: str, buy_date: str = "") -> None:
             c1 = json.load(open(c1_p, encoding="utf-8"))
             if c1.get("d1_date") == d_prev and c1.get("theme_board"):
                 plate_elo_map = {tb["plate"]: float(tb["elo"]) for tb in c1["theme_board"]}
-        except Exception:
-            pass
+        except Exception as _ec1:
+            print(f"[WARN] fast_3to4 1to2_cache read failed: {_ec1}", file=sys.stderr)
     if not plate_elo_map and d_prev:
         plate_elo_map = _compute_plate_elo_fallback(df_a, d_prev)
 
@@ -274,8 +274,8 @@ def run_hold_check_3to4(raw_code: str, buy_date: str = "") -> None:
                                 pn = pl.get("plate", "")
                                 if pn and any(str(s[0]).strip()[:6].zfill(6) == c6 for s in pl.get("stocks", [])):
                                     stock_plates.append((dt_k, pn))
-                    except Exception:
-                        pass
+                    except Exception as _ekpl:
+                        print(f"[WARN] fast_3to4 KPL line parse failed: {_ekpl}", file=sys.stderr)
     latest_plate = max(stock_plates, key=lambda x: x[0])[1] if stock_plates else ""
     if not latest_plate and os.path.exists(f"{THS_DIR}/{d_prev}.json"):
         for s in json.load(open(f"{THS_DIR}/{d_prev}.json", encoding="utf-8")).get("stocks", []):
@@ -318,7 +318,7 @@ def run_hold_check_3to4(raw_code: str, buy_date: str = "") -> None:
                 for pdt, ti in con.execute(f"SELECT {cd}, title FROM {tb} WHERE {cc} = ? AND {cd} >= ? AND {cd} < ?", (c6, win_lo[:10], win_hi)):
                     ts_s, ti_s = str(pdt), str(ti or "")
                     if len(ts_s) == 10:
-                        ts_s += " 00:00:00"
+                        ts_s += " 18:00:00"
                     if win_lo <= ts_s < win_hi and any(w in ti_s for w in REG_INC) and not any(w in ti_s for w in REG_EXC):
                         reg_hits.append(f"{ts_s[:16]} {ti_s[:28]}")
             finally:
@@ -330,8 +330,8 @@ def run_hold_check_3to4(raw_code: str, buy_date: str = "") -> None:
             for pdt, ti in zip(rt["pub_datetime_cst"].astype(str), rt["title"].astype(str)):
                 if win_lo <= pdt < win_hi and any(w in ti for w in REG_INC) and not any(w in ti for w in REG_EXC):
                     reg_hits.append(f"{pdt[:16]} {ti[:28]}")
-        except Exception:
-            pass
+        except Exception as _epq:
+            print(f"[WARN] fast_3to4 PQ_REG_TOX read failed for {c6}: {_epq}", file=sys.stderr)
     try:
         zdjk_pit = _s44_eng.load_zdjk_pit(d_prev or target_dt, target_dt)
         if c6 in zdjk_pit:
@@ -349,8 +349,8 @@ def run_hold_check_3to4(raw_code: str, buy_date: str = "") -> None:
             ti_s = str(it.get("title") or "")
             if win_lo <= ts_em < win_hi and (not nd or nd[:10] <= target_dt) and any(w in ti_s for w in REG_INC) and not any(w in ti_s for w in REG_EXC):
                 reg_hits.append(f"{ts_em[:16]} {ti_s[:28]}")
-    except Exception:
-        pass
+    except Exception as _eem:
+        print(f"[WARN] fast_3to4 Eastmoney online notice failed for {c6}: {_eem}", file=sys.stderr)
     reg_hits = sorted(set(reg_hits))
     f5_hit = len(reg_hits) > 0
 
@@ -387,13 +387,13 @@ def run_hold_check_3to4(raw_code: str, buy_date: str = "") -> None:
     hits = [f1_hit, f2_hit, f3_hit, f4_hit, f5_hit, f6_hit, f7_hit]
     risk_pts = sum(int(x) for x in hits)
     p_arm = round(pre_c * 1.085, 2)
-    p_70 = round(pre_c * 1.070, 2)
-    p_50 = round(pre_c * 1.050, 2)
-    p_guard = p_70 if risk_pts >= 1 else p_50
+    p_80 = round(pre_c * 1.080, 2)
+    p_65 = round(pre_c * 1.065, 2)
+    p_guard = p_80 if risk_pts >= 1 else p_65
     zt_p = float(q.get("zt_px") or np.floor(pre_c * 1.10 * 100.0 + 0.5) / 100.0)
 
     print("=" * 90)
-    print(f"【三进四 V4.1 持仓动态风险因子与护利触发价核查】 {c6} {name} | 核查日={target_dt} (前收日={d_prev})")
+    print(f"【三进四 V23.2 (S6.0) 持仓动态风险因子与护利触发价核查】 {c6} {name} | 核查日={target_dt} (前收日={d_prev})")
     print(f"昨收: {pre_c:.2f}元 | 今开: {q.get('open', 0):.2f}元 ({q.get('open_pct', 0)*100:+.2f}%) | 现价: {q.get('price', 0):.2f}元 | 涨停价: {zt_p:.2f}元")
     print("-" * 90)
     print(f"  ① 主概念动态Elo>=135       : [{'HIT' if f1_hit else 'OK '}] 板块={latest_plate or '未匹配'} | Elo={elo_val:.1f}")
@@ -404,8 +404,9 @@ def run_hold_check_3to4(raw_code: str, buy_date: str = "") -> None:
     print(f"  ⑥ 沪深300昨跌>=2%/5日>=2.5%: [{'HIT' if f6_hit else 'OK '}] 1日={csi_1d*100:+.2f}% | 5日={csi_5d*100:+.2f}%")
     print(f"  ⑦ 近10日4板+断板反包率<20% : [{'HIT' if f7_hit else 'OK '}] {reb_n}/{reb_d}={reb_r10*100:.1f}% (库截止={max_a_dt})")
     print("-" * 90)
-    print(f"`风险分={risk_pts}/7 | 今日13:45后摸 +8.5% ({p_arm:.2f}元) 激活，回落跌破 {'+7.0%收紧线' if risk_pts>=1 else '+5.0%宽松线'} ({p_guard:.2f}元) 且未封板立即止盈！`")
-    print(f"对照参考: +8.5%激活={p_arm:.2f}元 | +7.0%收紧={p_70:.2f}元 | +5.0%宽松={p_50:.2f}元 | 首次真阳(收>开且>={pre_c:.2f})断板免死1次不变")
+    imm_note = "已剥离 14:55/15:00 首真阳免死（未封板必清仓）" if risk_pts >= 1 else f"首次真阳(收>开且>={pre_c:.2f})断板免死1次保留"
+    print(f"`风险分={risk_pts}/7 | 今日13:45后摸 +8.5% ({p_arm:.2f}元) 激活，回落跌破 {'+8.0%收紧线' if risk_pts>=1 else '+6.5%宽松线'} ({p_guard:.2f}元) 且未封板立即止盈！`")
+    print(f"对照参考: +8.5%激活={p_arm:.2f}元 | +8.0%收紧={p_80:.2f}元 | +6.5%宽松={p_65:.2f}元 | {imm_note}")
     print("=" * 90)
 
 
@@ -413,7 +414,7 @@ def main():
     parser = argparse.ArgumentParser(description="三进四主战策略 V4.1 (V4.0买点+7因子护利) 实盘极速决策引擎")
     parser.add_argument("--build-cache", action="store_true", help="构建/刷新盘前特征缓存")
     parser.add_argument("--premarket", action="store_true", help="输出早盘盘前 V4.1 推演面板")
-    parser.add_argument("--hold", type=str, default="", help="核查持仓股当日7项风险因子与+8.5%%/+7.0%%/+5.0%%护利价")
+    parser.add_argument("--hold", type=str, default="", help="核查持仓股当日7项风险因子与+8.5%%/+8.0%%/+6.5%%护利价")
     parser.add_argument("--buy-date", type=str, default="", help="可选：配合--hold指定买入日期 (YYYY-MM-DD)")
     parser.add_argument("--mock-open", type=str, default="", help="模拟竞价开盘涨幅，如 '603396=0.055,002148=0.040'")
     parser.add_argument("--date", type=str, default="", help="查询历史台账指定买日 (YYYY-MM-DD)")

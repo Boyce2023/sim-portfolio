@@ -41,16 +41,43 @@ OUT_LIVE_CSV = LIVE_DIR / "live_buwen_v4_core_board_latest.csv"
 OUT_RADAR_CSV = LIVE_DIR / "live_buwen_v4_discovery_radar_latest.csv"
 OUT_BRIEF_MD = LIVE_DIR / "weekly_v4_portfolio_peer_brief.md"
 OUT_BRIEF_JSON = LIVE_DIR / "weekly_v4_portfolio_peer_brief.json"
+FOREIGN_REGISTRY_JSON = HOT_DEPS / "foreign_xbrl_registry.json"
 TZ_BJ = timezone(timedelta(hours=8))
 
-FOREIGN_SUB16_MAP: Dict[str, str] = {
+_DEFAULT_FOREIGN_SUB16_MAP: Dict[str, str] = {
     "TSM": "01_半导体与设备", "ASML": "01_半导体与设备", "ARM": "01_半导体与设备",
     "SAP": "03_企业软件与网安", "SE": "04_互联网平台与数字媒体", "SPOT": "04_互联网平台与数字媒体",
     "NVO": "05_创新药与生物制药", "CP": "10_工业机械运输与分销",
     "AEM": "13_油气管道与大宗材料", "B": "13_油气管道与大宗材料", "IAG": "13_油气管道与大宗材料",
     "NU": "16_银行保险资管与REITs", "RACE": "11_可选消费零售与出行", "VIK": "11_可选消费零售与出行",
 }
-ADR_DIV: Dict[str, float] = {"TSM": 5.0}
+_DEFAULT_ADR_DIV: Dict[str, float] = {"TSM": 5.0}
+
+
+def _load_foreign_xbrl_registry() -> Tuple[Dict[str, str], Dict[str, float]]:
+    if FOREIGN_REGISTRY_JSON.exists():
+        try:
+            data = json.loads(FOREIGN_REGISTRY_JSON.read_text(encoding="utf-8"))
+            sub16 = data.get("FOREIGN_SUB16_MAP")
+            adr = data.get("ADR_DIV")
+            if isinstance(sub16, dict) and isinstance(adr, dict):
+                return (
+                    {str(k): str(v) for k, v in sub16.items()},
+                    {str(k): float(v) for k, v in adr.items()},
+                )
+        except Exception:
+            pass
+    return dict(_DEFAULT_FOREIGN_SUB16_MAP), dict(_DEFAULT_ADR_DIV)
+
+
+FOREIGN_SUB16_MAP, ADR_DIV = _load_foreign_xbrl_registry()
+
+
+def _safe_str(val: Any, default: str = "") -> str:
+    if val is None or pd.isna(val):
+        return default
+    s = str(val).strip()
+    return default if (not s or s.lower() == "nan") else s
 
 
 def _atomic_write_text(text: str, path: Path) -> None:
@@ -381,6 +408,7 @@ def build_live_v4_and_radar(df_raw: pd.DataFrame) -> Tuple[pd.DataFrame, pd.Data
 
     prep_sub = prep_all.loc[idx_a].drop(columns=[c for c in sc_all.columns if c in prep_all.columns])
     act = pd.concat([prep_sub, sc_all.loc[idx_a]], axis=1).copy()
+    act["as_of_date"] = as_of_str
     act["close_date"] = as_of_str
     act["close_latest"] = act_meta["close_latest"].to_numpy(float)
     act["mcap_live_b"] = act_meta["mcap_live_b"].to_numpy(float)
@@ -411,7 +439,7 @@ def build_live_v4_and_radar(df_raw: pd.DataFrame) -> Tuple[pd.DataFrame, pd.Data
     csv_cols = [
         "rank_v4_25b", "rank_v4_10b", "ticker", "name", "mcap_tier", "is_foreign_xbrl",
         "sub16_unrestricted", "form", "end_dt", "filed_dt", "stale_xbrl_flag", "is_blacklisted", "mcap_glitch_recovered",
-        "close_date", "close_latest", "mcap_live_b", "data_sufficiency", "rank_eligible", "den_p1", "den_p2", "den_p4",
+        "as_of_date", "close_date", "close_latest", "mcap_live_b", "data_sufficiency", "rank_eligible", "den_p1", "den_p2", "den_p4",
         "buwen_score_v4", "buwen_tier_v4", "s1_target_weight_25b_pct",
         "P1_v4", "P2_v4", "P3_v4", "P4_v4", "G5_risk_deduct", "v4_b2_active", "rd_source_v4",
         "ANNUAL_20F_LAG_WARNING", "ZERO_PM_DECEL_TRAP_WATCH", "CYCLICAL_CONTRACTOR_TOP_WATCH", "side_panel_watch_flags",
@@ -427,6 +455,13 @@ def build_live_v4_and_radar(df_raw: pd.DataFrame) -> Tuple[pd.DataFrame, pd.Data
     _atomic_write_csv(board_out, OUT_LIVE_CSV)
 
     radar_full = v4.run_v4_discovery_radar(act, top_n=None, as_of_date=as_of_str)
+    if "as_of_date" not in radar_full.columns:
+        if "close_date" in radar_full.columns:
+            radar_full.insert(list(radar_full.columns).index("close_date"), "as_of_date", as_of_str)
+        else:
+            radar_full["as_of_date"] = as_of_str
+    else:
+        radar_full["as_of_date"] = as_of_str
     _atomic_write_csv(radar_full, OUT_RADAR_CSV)
     meta = {
         "as_of_date": as_of_str,
@@ -491,9 +526,9 @@ def _build_brief_data(board: pd.DataFrame, radar: pd.DataFrame, meta: Dict[str, 
             "ticker": tk, "rank_v4_25b": int(r["rank_v4_25b"]),
             "buwen_score_v4": _val_or_none(r.get("buwen_score_v4")),
             "mcap_live_b": _val_or_none(r.get("mcap_live_b"), 1),
-            "sub16_unrestricted": str(r.get("sub16_unrestricted", "")),
-            "side_panel_watch_flags": str(r.get("side_panel_watch_flags", "") or ""),
-            "ssot_verdict": None if pd.isna(r.get("ssot_verdict")) else str(r.get("ssot_verdict")),
+            "sub16_unrestricted": _safe_str(r.get("sub16_unrestricted")),
+            "side_panel_watch_flags": _safe_str(r.get("side_panel_watch_flags")),
+            "ssot_verdict": _safe_str(r.get("ssot_verdict"), "") or None,
         })
         if len(unheld_top5) >= 5:
             break
@@ -509,7 +544,7 @@ def _build_brief_data(board: pd.DataFrame, radar: pd.DataFrame, meta: Dict[str, 
         tk = str(pos["ticker"]).upper().strip()
         canon = v4.DUAL_CLASS_MAP.get(tk, tk)
         r = b_map.get(tk) if tk in b_map else b_map.get(canon)
-        sec = str(r.get("sub16_unrestricted", "")) if r is not None else ""
+        sec = _safe_str(r.get("sub16_unrestricted")) if r is not None else ""
         peers = []
         if sec and sec in peer_groups:
             for _, pr in peer_groups[sec].iterrows():
@@ -520,8 +555,8 @@ def _build_brief_data(board: pd.DataFrame, radar: pd.DataFrame, meta: Dict[str, 
                     "mcap_live_b": _val_or_none(pr.get("mcap_live_b"), 1),
                     "is_held": (ptk in held_all or v4.DUAL_CLASS_MAP.get(ptk, ptk) in held_all),
                 })
-        w_flags = str(r.get("side_panel_watch_flags", "") or "") if r is not None else "NOT_ON_10B_BOARD"
-        r_labels = str(r.get("risk_labels", "") or "") if r is not None else ""
+        w_flags = _safe_str(r.get("side_panel_watch_flags")) if r is not None else "NOT_ON_10B_BOARD"
+        r_labels = _safe_str(r.get("risk_labels")) if r is not None else ""
         holding_audits.append({
             "ticker": tk,
             "portfolio_pct": _val_or_none((pos.get("portfolio_pct") or 0.0) * 100.0, 1),
@@ -530,7 +565,7 @@ def _build_brief_data(board: pd.DataFrame, radar: pd.DataFrame, meta: Dict[str, 
             "mcap_live_b": _val_or_none(r.get("mcap_live_b"), 1) if r is not None else None,
             "sub16_unrestricted": sec,
             "buwen_score_v4": _val_or_none(r.get("buwen_score_v4")) if r is not None else None,
-            "buwen_tier_v4": str(r.get("buwen_tier_v4", "")) if r is not None else "NOT_ON_10B_BOARD",
+            "buwen_tier_v4": _safe_str(r.get("buwen_tier_v4")) if r is not None else "NOT_ON_10B_BOARD",
             "rank_v4_25b": int(r["rank_v4_25b"]) if (r is not None and pd.notna(r.get("rank_v4_25b"))) else None,
             "rank_v4_10b": int(r["rank_v4_10b"]) if (r is not None and pd.notna(r.get("rank_v4_10b"))) else None,
             "P1_v4": _val_or_none(r.get("P1_v4")) if r is not None else None,
@@ -538,10 +573,10 @@ def _build_brief_data(board: pd.DataFrame, radar: pd.DataFrame, meta: Dict[str, 
             "P3_v4": _val_or_none(r.get("P3_v4")) if r is not None else None,
             "P4_v4": _val_or_none(r.get("P4_v4")) if r is not None else None,
             "G5_risk_deduct": _val_or_none(r.get("G5_risk_deduct")) if r is not None else None,
-            "data_sufficiency": str(r.get("data_sufficiency", "")) if r is not None else "NOT_ON_10B_BOARD",
+            "data_sufficiency": _safe_str(r.get("data_sufficiency")) if r is not None else "NOT_ON_10B_BOARD",
             "side_panel_watch_flags": w_flags,
             "risk_labels": r_labels,
-            "stale_xbrl_flag": bool(r.get("stale_xbrl_flag")) if r is not None else False,
+            "stale_xbrl_flag": bool(r.get("stale_xbrl_flag")) if (r is not None and pd.notna(r.get("stale_xbrl_flag"))) else False,
             "ssot_status": None if (r is None or pd.isna(r.get("ssot_status"))) else str(r.get("ssot_status")),
             "ssot_verdict": None if (r is None or pd.isna(r.get("ssot_verdict"))) else str(r.get("ssot_verdict")),
             "ssot_f9_tier": None if (r is None or pd.isna(r.get("ssot_f9_tier"))) else str(r.get("ssot_f9_tier")),

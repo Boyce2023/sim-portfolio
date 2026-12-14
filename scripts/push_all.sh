@@ -3,8 +3,30 @@
 # 用法: bash scripts/push_all.sh ["commit message"]
 set -euo pipefail
 
-SIM_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+_SCRIPT_SRC="${BASH_SOURCE[0]:-$0}"
+while [ -L "$_SCRIPT_SRC" ]; do
+    _LINK_DIR="$(cd -P "$(dirname "$_SCRIPT_SRC")" && pwd)"
+    _SCRIPT_SRC="$(readlink "$_SCRIPT_SRC")"
+    [[ "$_SCRIPT_SRC" != /* ]] && _SCRIPT_SRC="$_LINK_DIR/$_SCRIPT_SRC"
+done
+SCRIPT_DIR="$(cd -P "$(dirname "$_SCRIPT_SRC")" && pwd)"
+SIM_DIR="$(cd -P "$SCRIPT_DIR/.." && pwd)"
 NEXUS_DIR="$HOME/claude-projects/nexus-package"
+
+# 2026-12-14: 强校验 SIM_DIR 绝不能误指向父仓库 claude-projects
+if [ "$(basename "$SIM_DIR")" != "sim-portfolio" ] || [ ! -f "$SIM_DIR/portfolio_state.json" ]; then
+    echo "⛔ [push_all] SIM_DIR 解析异常: $SIM_DIR（期望 sim-portfolio 且含 portfolio_state.json），中止防误提交父仓" >&2
+    exit 1
+fi
+
+if [ "${1:-}" = "--dry-run" ] || [ "${1:-}" = "--check" ]; then
+    echo "[push_all dry-run] SCRIPT_DIR=$SCRIPT_DIR"
+    echo "[push_all dry-run] SIM_DIR=$SIM_DIR"
+    echo "[push_all dry-run] NEXUS_DIR=$NEXUS_DIR"
+    echo "[push_all dry-run] update_prices=$( [ -f "$SIM_DIR/scripts/update_prices.py" ] && echo ok || echo missing ) sync_nexus=$( [ -f "$SIM_DIR/scripts/sync_nexus.py" ] && echo ok || echo missing )"
+    exit 0
+fi
+
 MSG="${1:-auto: push_all}"
 
 echo "═══════════════════════════════════════"

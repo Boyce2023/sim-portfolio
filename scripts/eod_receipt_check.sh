@@ -14,6 +14,12 @@
 #   ②在听但未闭环 标记无 + 监听进程在  → 不建议唤醒, 提示自查是否卡住
 #   ③已闭环      标记在              → 静默退出
 DOW=$(date +%u); [ "$DOW" -gt 5 ] && exit 0
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+IS_TD=$(/opt/homebrew/bin/python3.13 "$SCRIPT_DIR/cn_trading_calendar.py" --is-cn-trading-day "${CHECK_DATE:-TODAY}" 2>/dev/null)
+if [ "$IS_TD" = "0" ]; then
+  echo "$(date '+%F %T') 法定节假日休市(${CHECK_DATE:-TODAY}), 跳过日终检查"
+  exit 0
+fi
 
 # ⛔2026-09-18 10:05 补两道守卫, 起因是我自己踩的坑:
 #   改完这个脚本后我"干跑"验证了一次, 它真的往飞书发了一条告警,

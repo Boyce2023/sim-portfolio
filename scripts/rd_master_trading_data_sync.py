@@ -19,6 +19,7 @@ if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
 
 from rd_incremental_sources import sync_index_klines_cache, sync_lhb_parquets, sync_ths_kpl_and_micro_tape
+from cn_trading_calendar import is_cn_trading_day
 
 
 def _atomic_write_json(path: str, data: dict) -> None:
@@ -201,15 +202,18 @@ def _run_main_locked():
     now = datetime.datetime.now()
     today_s = now.strftime("%Y-%m-%d")
     hm = now.hour * 100 + now.minute
+    is_cn_td = is_cn_trading_day(now.date())
     errors = []
 
-    # Stage 0: 若工作日 >=15:15 且日线未到今日，先跑并发日线入库（~15秒）
+    # Stage 0: 若 A 股交易日 >=15:15 且日线未到今日，先跑并发日线入库（~15秒）
     t_dates = _get_trade_dates()
-    if now.weekday() < 5 and hm >= 1515 and (not t_dates or t_dates[-1] < today_s):
-        _run_cmd_safe([sys.executable, f"{SCRIPTS_DIR}/cn_price_db_update.py"], timeout=240)
+    if is_cn_td and hm >= 1515 and (not t_dates or t_dates[-1] < today_s):
+        rc0, ex0 = _run_cmd_safe([sys.executable, f"{SCRIPTS_DIR}/cn_price_db_update.py"], timeout=240)
+        if rc0 != 0 or str(ex0 or "").startswith("timeout"):
+            errors.append(f"stage0_cn_price_db_update_failed(rc={rc0},ex={ex0})")
         t_dates = _get_trade_dates()
     a_daily_max = t_dates[-1] if t_dates else ""
-    if now.weekday() < 5 and hm >= 1515:
+    if is_cn_td and hm >= 1515:
         sh_dt = _probe_tencent_sh_date()
         if sh_dt and (not t_dates or sh_dt > t_dates[-1]):
             t_dates.append(sh_dt)
@@ -219,14 +223,20 @@ def _run_main_locked():
     # Wave 1 (DAG 并发数据入库): 所有互不冲突的数据源同时并发拉取
     def _w1_kpl_chain():
         loc_err = []
-        if hm >= 1515 and now.weekday() < 5:
+        if hm >= 1515 and is_cn_td:
             with ThreadPoolExecutor(max_workers=2) as kex:
                 f_v = kex.submit(_run_cmd_safe, [sys.executable, f"{ND_DIR}/astock_concept_vocab.py", "--today"], 90)
                 f_z = kex.submit(_run_cmd_safe, [sys.executable, f"{SCRIPTS_DIR}/kpl_archive.py", "zdjk"], 45, SIM_DIR)
-                if f_v.result()[1] == "timeout":
+                rc_v, ex_v = f_v.result()
+                rc_z, ex_z = f_z.result()
+                if str(ex_v or "").startswith("timeout"):
                     loc_err.append("kpl_vocab_timeout")
-                if f_z.result()[1] == "timeout":
+                elif rc_v != 0:
+                    loc_err.append(f"kpl_vocab_rc({rc_v},{ex_v})")
+                if str(ex_z or "").startswith("timeout"):
                     loc_err.append("kpl_zdjk_timeout")
+                elif rc_z != 0:
+                    loc_err.append(f"kpl_zdjk_rc({rc_z},{ex_z})")
         kt_max = sync_ths_kpl_and_micro_tape(t_dates)
         return kt_max, loc_err
 
@@ -240,9 +250,11 @@ def _run_main_locked():
         return ir_m, loc_err
 
     def _w1_concepts_dry():
-        _, ex = _run_cmd_safe([sys.executable, f"{ND_DIR}/astock_concepts.py", "--skip-extract", "--dry"], 35)
-        if ex == "timeout":
+        rc_d, ex = _run_cmd_safe([sys.executable, f"{ND_DIR}/astock_concepts.py", "--skip-extract", "--dry"], 35)
+        if str(ex or "").startswith("timeout"):
             print("[WARN] astock_concepts --dry timed out after 35s, continuing core sync", flush=True)
+        elif rc_d != 0:
+            print(f"[WARN] astock_concepts --dry rc={rc_d} ({ex}), continuing core sync", flush=True)
 
     def _w1_community():
         rc_c, ex_c = _run_cmd_safe([sys.executable, f"{SCRIPTS_DIR}/sync_community_live_to_pit.py"], 45)
@@ -370,15 +382,16 @@ def _run_main_locked():
             print(f"[WARN] news_layer.py rc={rc_nw} ({ex_nw}) (non-blocking)", flush=True)
     w2_sec = round(time.time() - t_w2, 2)
 
-    # Wave 2c: 共享只读双基础数据表增量刷新 (Table 1 stock_flow_chip_pit.parquet, 紧跟上游日线/龙虎榜/公告完成后执行, non-blocking)
+    # Wave 2c: 共享只读双基础数据表增量刷新 (Table 1 stock_flow_chip_pit.parquet, 紧跟上游日线/龙虎榜/公告完成后执行)
     t_fs = time.time()
     fs_script = f"{SCRIPTS_DIR}/build_shared_feature_store.py"
     if os.path.exists(fs_script):
         rc_fs, ex_fs = _run_cmd_safe([sys.executable, fs_script, "--mode", "incremental"], 120)
-        fs_ok = (rc_fs == 0 and ex_fs != "timeout")
+        fs_ok = (rc_fs == 0 and not str(ex_fs or "").startswith("timeout"))
         if not fs_ok:
-            warnings.append(f"shared_feature_store_t1_fail(rc={rc_fs},ex={ex_fs})")
-            print(f"[WARN] build_shared_feature_store.py --mode incremental rc={rc_fs} ({ex_fs}) (non-blocking)", flush=True)
+            err_fs = f"shared_feature_store_t1_fail(rc={rc_fs},ex={ex_fs})"
+            errors.append(err_fs)
+            print(f"[ERROR] build_shared_feature_store.py --mode incremental rc={rc_fs} ({ex_fs})", flush=True)
         cache_status["shared_feature_store_t1"] = {
             "ok": fs_ok,
             "mode": "incremental",
@@ -390,10 +403,11 @@ def _run_main_locked():
     fs2_script = f"{SCRIPTS_DIR}/update_mainline_reflexivity_table2.py"
     if os.path.exists(fs2_script):
         rc_fs2, ex_fs2 = _run_cmd_safe([sys.executable, fs2_script, "--mode", "incremental"], 120)
-        fs2_ok = (rc_fs2 == 0 and ex_fs2 != "timeout")
+        fs2_ok = (rc_fs2 == 0 and not str(ex_fs2 or "").startswith("timeout"))
         if not fs2_ok:
-            warnings.append(f"shared_feature_store_t2_fail(rc={rc_fs2},ex={ex_fs2})")
-            print(f"[WARN] update_mainline_reflexivity_table2.py --mode incremental rc={rc_fs2} ({ex_fs2}) (non-blocking)", flush=True)
+            err_fs2 = f"shared_feature_store_t2_fail(rc={rc_fs2},ex={ex_fs2})"
+            errors.append(err_fs2)
+            print(f"[ERROR] update_mainline_reflexivity_table2.py --mode incremental rc={rc_fs2} ({ex_fs2})", flush=True)
         cache_status["shared_feature_store_t2"] = {
             "ok": fs2_ok,
             "mode": "incremental",
@@ -405,7 +419,7 @@ def _run_main_locked():
     # Step 5: 严格零延迟 SLA 门禁校验 (任何滞后立即吼叫报警，绝不静默降级)
     if a_daily_max < latest_dt:
         errors.append(f"a_daily_lag({a_daily_max}<{latest_dt})")
-    lhb_req_dt = prev_dt if (now.weekday() < 5 and 1500 <= hm < 1730 and latest_dt == today_s) else latest_dt
+    lhb_req_dt = prev_dt if (is_cn_td and 1500 <= hm < 1730 and latest_dt == today_s) else latest_dt
     for k in ("sh000002", "sz399107", "sh000300"):
         if idx_max.get(k, "") < latest_dt: errors.append(f"index_{k}_lag({idx_max.get(k)}<{latest_dt})")
     for sd in ("buy", "sell"):

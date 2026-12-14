@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import fcntl
 import json
 import os
 import socket
@@ -23,6 +24,8 @@ SIM = Path("/Users/huaichuaibeimeng/claude-projects/sim-portfolio")
 MAIN_5M_PQ = SIM / "data/all_strategies_5m_complete_pit.parquet"
 COVERAGE_META_JSON = SIM / "data/all_strategies_5m_coverage_meta.json"
 DEFAULT_QUEUE_PQ = SIM / "data/wave2_5m_backfill_queue_astock.parquet"
+A_DAILY_PQ = SIM / "data/cn_hk_price_db/a_daily.parquet"
+LOCK_PATH = SIM / "data/.locks/sync_5m_pit_warehouse.lock"
 CANON_COLS = ["c6", "date", "time", "open", "high", "low", "close", "volume", "amount", "hhmm", "hhmm_int"]
 
 LOCAL_OHLCVA_CACHES = [
@@ -103,18 +106,42 @@ def _build_queries(pairs: list[tuple[str, str]], max_gap: int = 45) -> list[tupl
     return out
 
 
+def _patch_baostock_recv() -> None:
+    """Empty recv() = server closed connection (prevent 100% CPU spin EOF loop, ref cn_price_db_update.py)."""
+    import baostock.util.socketutil as S
+    cons, context = S.cons, S.context
+
+    def send_msg(msg):
+        try:
+            s = getattr(context, "default_socket", None)
+            if s is None:
+                return None
+            s.settimeout(12.0)
+            s.send(bytes(msg + "\n", encoding="utf-8"))
+            receive = b""
+            while receive[-13:] != b"<![CDATA[]]>\n":
+                r = s.recv(8192)
+                if not r:
+                    raise ConnectionError("baostock server closed connection (empty recv)")
+                receive += r
+            head_str = bytes.decode(receive[0:cons.MESSAGE_HEADER_LENGTH])
+            head_arr = head_str.split(cons.MESSAGE_SPLIT)
+            if head_arr[1] in cons.COMPRESSED_MESSAGE_TYPE_TUPLE:
+                n = int(head_arr[2])
+                body = receive[cons.MESSAGE_HEADER_LENGTH:cons.MESSAGE_HEADER_LENGTH + n]
+                return head_str + bytes.decode(S.zlib.decompress(body))
+            return bytes.decode(receive)
+        except Exception:
+            return None
+
+    S.send_msg = send_msg
+
+
 def _worker_fetch(args: tuple[int, list[tuple[str, str, str, set[str]]]]) -> tuple[list[tuple], int]:
     wid, q_list = args
     socket.setdefaulttimeout(12.0)
     bs.common.contants.BAOSTOCK_SERVER_IP = "114.94.20.42"
-    import baostock.util.socketutil as su
-    _orig_send = su.send_msg
-    def _safe_send(msg):
-        s = getattr(su.context, "default_socket", None)
-        if s is not None:
-            s.settimeout(12.0)
-        return _orig_send(msg)
-    su.send_msg = _safe_send
+    _patch_baostock_recv()
 
     lg = bs.login()
     if lg.error_code != "0":
@@ -189,7 +216,7 @@ def write_5m_coverage_meta(pq_path: Path = MAIN_5M_PQ, meta_path: Path | None = 
         "by_year": by_year,
         "last_5_dates_pair_counts": {str(k): int(v) for k, v in last5_s.items()},
     }
-    tmp = mp.with_suffix(".json.tmp")
+    tmp = mp.with_name(f".{mp.name}.tmp.{os.getpid()}")
     tmp.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, mp)
     return meta
@@ -197,50 +224,77 @@ def write_5m_coverage_meta(pq_path: Path = MAIN_5M_PQ, meta_path: Path | None = 
 
 def _atomic_save(df: pd.DataFrame, out_path: Path) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out_path.with_suffix(".parquet.tmp")
+    tmp = out_path.with_name(f".{out_path.name}.tmp.{os.getpid()}")
     df.to_parquet(tmp, index=False, compression="snappy")
     os.replace(tmp, out_path)
     if out_path.resolve() == MAIN_5M_PQ.resolve():
         write_5m_coverage_meta(out_path, COVERAGE_META_JSON)
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--queue", type=Path, default=DEFAULT_QUEUE_PQ)
-    ap.add_argument("--tags", type=str, default="", help="Comma-separated pool_tags substrings to filter")
-    ap.add_argument("--out", type=Path, default=MAIN_5M_PQ)
-    ap.add_argument("--workers", type=int, default=2)
-    ap.add_argument("--max-gap", type=int, default=45)
-    ap.add_argument("--batch-size", type=int, default=300)
-    ap.add_argument("--harvest-local", action="store_true")
-    ap.add_argument("--write-meta-only", action="store_true", help="仅重建伴生 coverage_meta.json，不拉取 Baostock")
-    args = ap.parse_args()
+def _auto_recent_pairs_from_daily(out_path: Path) -> tuple[set[tuple[str, str]], str, list[str]]:
+    wh_max = ""
+    if out_path.exists():
+        wh_dts = pd.read_parquet(out_path, columns=["date"])["date"].dropna().astype(str).str[:10]
+        if len(wh_dts):
+            wh_max = str(wh_dts.max())
+    if not wh_max:
+        wh_max = (datetime.date.today() - datetime.timedelta(days=7)).isoformat()
+    daily = pd.read_parquet(A_DAILY_PQ, columns=["date", "ticker"])
+    daily["dt"] = pd.to_datetime(daily["date"]).dt.strftime("%Y-%m-%d")
+    sub = daily[daily["dt"] > wh_max].copy()
+    if sub.empty:
+        return set(), wh_max, []
+    sub["c6"] = sub["ticker"].astype(str).str[:6].str.zfill(6)
+    sub = sub[sub["c6"].str.startswith(("00", "30", "60", "68"))]
+    new_dts = sorted(sub["dt"].unique().tolist())
+    return set(zip(sub["c6"], sub["dt"])), wh_max, new_dts
 
+
+def _run_main_locked(args: argparse.Namespace) -> None:
     if args.write_meta_only:
         meta = write_5m_coverage_meta(args.out)
         print(f"[sync_5m META] rows={meta['total_rows']:,} pairs={meta['unique_pairs']:,} codes={meta['unique_codes']:,} range={meta['min_date']}..{meta['max_date']}", flush=True)
         return
 
     t0 = time.time()
-    qdf = pd.read_parquet(args.queue)
-    if "code6" in qdf.columns and "c6" not in qdf.columns:
-        qdf = qdf.rename(columns={"code6": "c6"})
-    if "buy_date" in qdf.columns and "date" not in qdf.columns:
-        qdf = qdf.rename(columns={"buy_date": "date"})
-    if "source" in qdf.columns and "pool_tags" not in qdf.columns:
-        qdf = qdf.rename(columns={"source": "pool_tags"})
-    qdf["c6"] = qdf["c6"].astype(str).str.zfill(6)
-    qdf["date"] = qdf["date"].astype(str).str[:10]
-    if args.tags:
-        pats = [x.strip() for x in args.tags.split(",") if x.strip()]
-        m = qdf["pool_tags"].astype(str).apply(lambda s: any(p in s for p in pats))
-        qdf = qdf[m].copy()
-    target_pairs = set(zip(qdf["c6"], qdf["date"]))
+    if args.auto_recent_from_daily or args.queue is None:
+        target_pairs, wh_max, new_dts = _auto_recent_pairs_from_daily(args.out)
+        print(f"[sync_5m auto-recent] warehouse_max={wh_max} new_dates={new_dts} target_pairs={len(target_pairs):,}", flush=True)
+    else:
+        qdf = pd.read_parquet(args.queue)
+        if "code6" in qdf.columns and "c6" not in qdf.columns:
+            qdf = qdf.rename(columns={"code6": "c6"})
+        if "buy_date" in qdf.columns and "date" not in qdf.columns:
+            qdf = qdf.rename(columns={"buy_date": "date"})
+        if "source" in qdf.columns and "pool_tags" not in qdf.columns:
+            qdf = qdf.rename(columns={"source": "pool_tags"})
+        qdf["c6"] = qdf["c6"].astype(str).str.zfill(6)
+        qdf["date"] = qdf["date"].astype(str).str[:10]
+        if args.tags:
+            pats = [x.strip() for x in args.tags.split(",") if x.strip()]
+            m = qdf["pool_tags"].astype(str).apply(lambda s: any(p in s for p in pats))
+            qdf = qdf[m].copy()
+        target_pairs = set(zip(qdf["c6"], qdf["date"]))
 
-    base_df = pd.read_parquet(args.out) if args.out.exists() else pd.DataFrame(columns=CANON_COLS)
-    have_pairs = set(zip(base_df["c6"].astype(str).str.zfill(6), base_df["date"].astype(str).str[:10])) if len(base_df) else set()
+    if args.out.exists():
+        have_df = pd.read_parquet(args.out, columns=["c6", "date"])
+        have_pairs = set(zip(have_df["c6"].astype(str).str.zfill(6), have_df["date"].astype(str).str[:10])) if len(have_df) else set()
+        del have_df
+    else:
+        have_pairs = set()
     todo = target_pairs - have_pairs
     print(f"[sync_5m] target={len(target_pairs):,} have={len(target_pairs)-len(todo):,} todo={len(todo):,} out={args.out.name}", flush=True)
+
+    if args.dry_run:
+        queries = _build_queries(sorted(todo), max_gap=args.max_gap) if todo else []
+        print(f"[sync_5m DRY_RUN] todo_pairs={len(todo):,} planned_queries={len(queries):,} workers={max(1, min(int(args.workers), 2))}", flush=True)
+        return
+
+    if not todo:
+        print(f"[sync_5m DONE] 0 todo remaining in {time.time()-t0:.1f}s", flush=True)
+        return
+
+    base_df = pd.read_parquet(args.out) if args.out.exists() else pd.DataFrame(columns=CANON_COLS)
 
     if args.harvest_local and todo:
         loc = _harvest_local(todo)
@@ -281,6 +335,29 @@ def main() -> None:
 
     pairs_fin = base_df[["c6", "date"]].drop_duplicates().shape[0]
     print(f"[sync_5m DONE] rows={len(base_df):,} pairs={pairs_fin:,} max_dt={base_df['date'].max()} no_data={total_nd} elapsed={time.time()-t0:.1f}s", flush=True)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--queue", type=Path, default=None, help="Explicit queue parquet (defaults to --auto-recent-from-daily when omitted)")
+    ap.add_argument("--auto-recent-from-daily", action="store_true", help="Auto-generate (c6, date) pairs from a_daily.parquet for dates > warehouse max_date")
+    ap.add_argument("--dry-run", action="store_true", help="Print target/todo/query counts without fetching or writing")
+    ap.add_argument("--tags", type=str, default="", help="Comma-separated pool_tags substrings to filter")
+    ap.add_argument("--out", type=Path, default=MAIN_5M_PQ)
+    ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--max-gap", type=int, default=45)
+    ap.add_argument("--batch-size", type=int, default=300)
+    ap.add_argument("--harvest-local", action="store_true")
+    ap.add_argument("--write-meta-only", action="store_true", help="仅重建伴生 coverage_meta.json，不拉取 Baostock")
+    args = ap.parse_args()
+
+    LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with open(LOCK_PATH, "a+", encoding="utf-8") as lfh:
+        fcntl.flock(lfh.fileno(), fcntl.LOCK_EX)
+        try:
+            _run_main_locked(args)
+        finally:
+            fcntl.flock(lfh.fileno(), fcntl.LOCK_UN)
 
 
 if __name__ == "__main__":

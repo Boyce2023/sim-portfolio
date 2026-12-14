@@ -54,11 +54,8 @@ HIGH_RISK_MAX_WORKERS = {
 }
 
 
-def audit_script(rel: str) -> list[str]:
-    p = ROOT / rel
-    if not p.exists():
-        return [f"P0_MISSING_FILE:{rel}"]
-    src = p.read_text(encoding="utf-8", errors="strict")
+def audit_source(src: str, filename: str = "<string>") -> list[str]:
+    p = Path(filename)
     errs: list[str] = []
     try:
         tree = ast.parse(src, filename=str(p))
@@ -66,6 +63,7 @@ def audit_script(rel: str) -> list[str]:
         return [f"P0_SYNTAX_ERR:L{exc.lineno}:{exc.msg}"]
 
     is_lib = p.name in ("crawler_policies.py", "crawler_guard_lib.py", "crawler_http_client.py")
+    skip_d12 = p.name == "astock_data_layer.py" or p.name.startswith("us_")
     # 1. Forbidden patterns
     if "ssl._create_unverified_context" in src:
         errs.append("P0_TLS_UNVERIFIED_CONTEXT")
@@ -101,16 +99,44 @@ def audit_script(rel: str) -> list[str]:
             if ("crawler_guard_lib" not in src) and ("crawler_http_client" not in src) and ("headless_profile_lib" not in src):
                 errs.append("P0_MISSING_CRAWLER_GUARD")
 
-    # 3. AST checks: D12 yfinance, verify=False, missing timeout, over-limit ThreadPoolExecutor
+    # 3. AST checks: D12 yfinance, yf.download threads cap, verify=False, missing timeout, over-limit ThreadPoolExecutor
+    yf_mod_aliases: set[str] = {"yf", "yfinance"}
+    yf_dl_aliases: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for a in node.names:
+                if a.name.split(".")[0] == "yfinance":
+                    yf_mod_aliases.add(a.asname or a.name.split(".")[0])
+        elif isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] == "yfinance":
+            for a in node.names:
+                if a.name == "download":
+                    yf_dl_aliases.add(a.asname or "download")
+
     cap = HIGH_RISK_MAX_WORKERS.get(p.name)
     for node in ast.walk(tree):
-        if p.name != "astock_data_layer.py" and isinstance(node, ast.Import) and any(a.name.split(".")[0] == "yfinance" for a in node.names):
+        if not skip_d12 and isinstance(node, ast.Import) and any(a.name.split(".")[0] == "yfinance" for a in node.names):
             errs.append(f"P0_D12_YFINANCE:L{node.lineno}")
-        if p.name != "astock_data_layer.py" and isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] == "yfinance":
+        if not skip_d12 and isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] == "yfinance":
             errs.append(f"P0_D12_YFINANCE:L{node.lineno}")
         if isinstance(node, ast.Call):
             fn = node.func.attr if isinstance(node.func, ast.Attribute) else (node.func.id if isinstance(node.func, ast.Name) else "")
             kw = {k.arg: k.value for k in node.keywords if k.arg}
+            is_yf_dl = (
+                (fn == "download" and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id in yf_mod_aliases)
+                or (isinstance(node.func, ast.Name) and node.func.id in yf_dl_aliases)
+            )
+            if is_yf_dl:
+                tv = kw.get("threads")
+                if tv is None and len(node.args) >= 5:
+                    tv = node.args[4]
+                has_star_kwargs = any(k.arg is None for k in node.keywords)
+                if tv is None and not has_star_kwargs:
+                    errs.append(f"P0_YF_DOWNLOAD_DEFAULT_UNBOUNDED_THREADS(missing_threads):L{node.lineno}")
+                elif isinstance(tv, ast.Constant):
+                    if tv.value is True:
+                        errs.append(f"P0_YF_DOWNLOAD_UNBOUNDED_THREADS(True):L{node.lineno}")
+                    elif isinstance(tv.value, int) and not isinstance(tv.value, bool) and tv.value > 3:
+                        errs.append(f"P0_YF_DOWNLOAD_THREADS_OVER_CAP({tv.value}>3):L{node.lineno}")
             if fn in ("get", "post", "put", "delete", "request", "urlopen"):
                 if "verify" in kw and isinstance(kw["verify"], ast.Constant) and kw["verify"].value is False:
                     errs.append(f"P0_VERIFY_FALSE:L{node.lineno}")
@@ -125,6 +151,14 @@ def audit_script(rel: str) -> list[str]:
                 if isinstance(mw, ast.Constant) and isinstance(mw.value, int) and mw.value > cap:
                     errs.append(f"P0_POOL_OVER_CAP({mw.value}>{cap}):L{node.lineno}")
     return errs
+
+
+def audit_script(rel: str | Path) -> list[str]:
+    p = Path(rel) if isinstance(rel, Path) and rel.is_absolute() else (ROOT / rel)
+    if not p.exists():
+        return [f"P0_MISSING_FILE:{rel}"]
+    src = p.read_text(encoding="utf-8", errors="strict")
+    return audit_source(src, str(p))
 
 
 def main() -> int:

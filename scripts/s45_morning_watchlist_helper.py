@@ -71,12 +71,26 @@ def extract_premarket_watchlist(
 
     e23_ok = []
     for r in det.get("e23_eval") or []:
-        if not (r.get("prev_is_yizi") or r.get("has_tox_90d") or r.get("has_reg_10d")):
+        sp10 = r.get("space_10d100")
+        sp30 = r.get("space_30d200")
+        v_rsns = [str(x) for x in (r.get("veto_reasons") or [])]
+        a1_a4_hit = (
+            bool(r.get("zdjk_active"))
+            or (int(r.get("reg_letter_10d") or 0) > 0)
+            or (sp10 is not None and float(sp10) <= 0.0)
+            or (sp30 is not None and float(sp30) <= 18.0)
+            or any(v.startswith(("A1_", "A2_", "A3_", "A4_")) for v in v_rsns)
+        )
+        if not (r.get("prev_is_yizi") or r.get("has_tox_90d") or r.get("has_reg_10d") or a1_a4_hit):
             e23_ok.append({"code6": str(r.get("code") or "").zfill(6), "name": str(r.get("name") or ""), "score": r.get("static_score") or r.get("score"), "note": str(r.get("ths_tag") or "")})
     if e23_ok:
         groups.append({"prio": 4.0, "strategy_name": "二进三", "open_band": "竞价入窗且>=90分", "count": len(e23_ok), "items": e23_ok[:8]})
 
-    e45_ok = [{"code6": str(r.get("code") or "").zfill(6), "name": str(r.get("name") or ""), "score": r.get("score"), "note": ""} for r in (det.get("eval45") or {}).get("evaluated") or [] if not r.get("vetoed")]
+    e45_ok = [
+        {"code6": str(r.get("code") or "").zfill(6), "name": str(r.get("name") or ""), "score": r.get("score"), "note": str(r.get("gate_status") or "")}
+        for r in (det.get("eval45") or {}).get("evaluated") or []
+        if r.get("score") is not None and float(r.get("score")) > -500.0
+    ]
     if e45_ok:
         groups.append({"prio": 4.5, "strategy_name": "四进五", "open_band": "非一字竞价过门", "count": len(e45_ok), "items": e45_ok[:6]})
 
@@ -134,7 +148,7 @@ def enrich_wide_execution(w_list: list[dict[str, Any]], res_v22: dict[str, Any] 
 
 
 def format_premarket_section(wl: dict[str, Any]) -> list[str]:
-    lines = [f"\n[5] S5.0 主仓盘前待盯清单 (待09:25竞价 | 共{wl['total_groups']}路 / 候选{wl['total_candidates']}只):"]
+    lines = [f"\n[5] S6.0 主仓盘前待盯清单 (待09:25竞价 | 共{wl['total_groups']}路 / 候选{wl['total_candidates']}只):"]
     for g in wl.get("groups") or []:
         head = " | ".join(f"{x['code6']}{x['name']}({x['score'] if x['score'] is not None else '?'}{' ' + x['note'] if x['note'] else ''})".strip() for x in g["items"])
         more = f" ...共{g['count']}只" if g["count"] > len(g["items"]) else ""
@@ -183,8 +197,8 @@ def render_wide_qmt_block(w_top: dict[str, Any], buy_date: str) -> dict[str, Any
                 if str(cur_sig.get("trade_date") or "") == td_s and isinstance(cur_sig.get("sell"), dict):
                     ov.update(cur_sig["sell"])
                     sell_loaded = bool(cur_sig["sell"].get("SELL_CODE") or cur_sig["sell"].get("SELL_BASKET"))
-            except Exception:
-                pass
+            except Exception as exc_sig:
+                print(f"[WARN_WIDE_RENDER_SIG] {sig_p}: {type(exc_sig).__name__}:{exc_sig}", file=sys.stderr)
         if not sell_loaded:
             plan_p = Path(__file__).resolve().parent.parent / "qmt/qmt_bridge/tomorrow_sell_plan.json"
             if plan_p.exists():
@@ -195,8 +209,8 @@ def render_wide_qmt_block(w_top: dict[str, Any], buy_date: str) -> dict[str, Any
                         for k, v in psrc.items():
                             if str(k).startswith("SELL_"):
                                 ov[k] = v
-                except Exception:
-                    pass
+                except Exception as exc_pl:
+                    print(f"[WARN_WIDE_RENDER_PLAN] {plan_p}: {type(exc_pl).__name__}:{exc_pl}", file=sys.stderr)
         block = _RPB.render_s4_block(ov)
         s4_s, s4_e = _RPB.get_s4_block_range()
         return {
@@ -261,7 +275,7 @@ def check_live_sell_plan_guard(trade_date: str, bridge_dir: Path | None = None) 
             plan = _load_json_tolerant(plan_p)
             plan_dt = str(plan.get("trade_date") or plan.get("sell_date") or plan.get("target_date") or "")[:10]
             res["plan_date"] = plan_dt
-            if (not plan_dt) or plan_dt == td:
+            if plan_dt and plan_dt == td:
                 src = plan.get("sell") if isinstance(plan.get("sell"), dict) else plan
                 sc = str(src.get("SELL_CODE") or "").strip().split(".")[0]
                 if sc.isdigit():

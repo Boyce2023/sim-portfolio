@@ -7,7 +7,8 @@
 六项: yfinance / 腾讯行情 / news pulse新鲜度 / telegram脚本 / git远端可达 / git积压数。
 任一FAIL → exit非零(daily_run的run_step会标红✗); 全过 → exit 0。只告警不修。
 """
-import os, subprocess, sys, time
+import datetime, os, re, socket, subprocess, sys, time
+from zoneinfo import ZoneInfo
 
 R = os.path.expanduser("~/claude-projects/sim-portfolio")
 fails = []
@@ -21,7 +22,24 @@ def check(name, fn):
     if not ok:
         fails.append(f"{name}({msg[:40]})")
 
+def _ensure_local_proxy() -> None:
+    """Auto-detect local 127.0.0.1:1082 proxy under launchd where shell proxy env vars are absent."""
+    if os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy"):
+        return
+    try:
+        with socket.create_connection(("127.0.0.1", 1082), timeout=0.5):
+            for k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+                os.environ[k] = "http://127.0.0.1:1082"
+            os.environ.setdefault("NO_PROXY", "localhost,127.0.0.1")
+    except OSError:
+        pass
+
+
+_ensure_local_proxy()
+
+
 def c_yf():
+    _ensure_local_proxy()
     import warnings; warnings.filterwarnings('ignore')
     import yfinance as yf
     h = yf.Ticker('SPY').history(period='2d')['Close']
@@ -30,7 +48,7 @@ def c_yf():
     return age_d < 5, f"SPY {float(h.iloc[-1]):.2f} bar龄{age_d:.1f}天"
 
 def c_tencent():
-    r = subprocess.run(["curl","-s","--max-time","8","https://qt.gtimg.cn/q=sh000300"],
+    r = subprocess.run(["curl","--noproxy","*","-s","--max-time","8","https://qt.gtimg.cn/q=sh000300"],
                        capture_output=True)  # 腾讯返回GBK, 不能按utf-8解text
     out = r.stdout.decode('utf-8', errors='ignore')
     return ("v_sh000300" in out), f"返回{len(r.stdout)}字节"
@@ -73,13 +91,74 @@ def c_git_backlog():
     return n < 10, f"未push commit {n}个" + ("" if n<10 else " ⛔积压")
 
 
+def _mac_last_wake_epoch() -> float | None:
+    """Return latest Mac wake/boot epoch via sysctl (fast path) and pmset log fallback."""
+    best_ts: float | None = None
+    try:
+        r = subprocess.run(
+            ["/usr/sbin/sysctl", "-n", "kern.waketime", "kern.boottime"],
+            capture_output=True, text=True, timeout=3,
+        )
+        if r.returncode == 0:
+            for m in re.finditer(r"sec\s*=\s*(\d+)", r.stdout):
+                val = float(m.group(1))
+                if val > 0 and (best_ts is None or val > best_ts):
+                    best_ts = val
+    except Exception:
+        pass
+    if best_ts is None or (time.time() - best_ts) / 60.0 > 45.0:
+        try:
+            r2 = subprocess.run(["/usr/bin/pmset", "-g", "log"], capture_output=True, text=True, timeout=6)
+            if r2.returncode == 0:
+                for line in reversed(r2.stdout.splitlines()):
+                    m = re.match(
+                        r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [+-]\d{4})\s+(?:Wake|DarkWake)\b",
+                        line,
+                    )
+                    if m:
+                        val = datetime.datetime.strptime(m.group(1), "%Y-%m-%d %H:%M:%S %z").timestamp()
+                        if best_ts is None or val > best_ts:
+                            best_ts = val
+                        break
+        except Exception:
+            pass
+    return best_ts
+
+
 def c_sentinel():
-    """反查监控器的层(2026-08-27圆桌从interview学到): 哨兵Monitor死了是静默的,
-    此项检查心跳文件mtime——哨兵每轮(15分钟)写一次, 超过45分钟没写=哨兵死了。"""
+    """反查监控器的层: 检查 launchd 哨兵状态与心跳新鲜度 (兼容 Mac 隔夜休眠唤醒窗口)."""
+    label = "com.claude.us-sentinel-daemon"
+    try:
+        lc = subprocess.run(["/bin/launchctl", "list", label], capture_output=True, text=True, timeout=5)
+    except Exception as e:
+        return False, f"launchctl检查失败({e})"
+    if lc.returncode != 0:
+        return False, f"哨兵launchd未加载({label})"
+    pid_m = re.search(r'"PID"\s*=\s*(\d+)', lc.stdout)
+    exit_m = re.search(r'"LastExitStatus"\s*=\s*(\d+)', lc.stdout)
+    if not pid_m and exit_m and int(exit_m.group(1)) != 0:
+        return False, f"哨兵launchd异常退出(LastExitStatus={exit_m.group(1)})"
+
     f = os.path.join(R, ".sentinel_heartbeat")
-    if not os.path.exists(f): return False, "心跳文件不存在(哨兵从未启动或被清)"
-    age = (time.time() - os.path.getmtime(f)) / 60
-    return age < 45, f"哨兵心跳{age:.0f}分钟前"
+    if not os.path.exists(f):
+        return False, "心跳文件不存在(哨兵从未启动或被清)"
+    now = time.time()
+    age_min = (now - os.path.getmtime(f)) / 60.0
+    if age_min < 45:
+        return True, f"哨兵心跳{age_min:.0f}分钟前"
+
+    ny_now = datetime.datetime.now(ZoneInfo("America/New_York"))
+    us_market_open = ny_now.weekday() < 5 and (9, 30) <= (ny_now.hour, ny_now.minute) <= (16, 15)
+    if us_market_open:
+        return False, f"美股开盘中且哨兵心跳超时({age_min:.0f}分钟前)"
+
+    wake_ts = _mac_last_wake_epoch()
+    if wake_ts is None:
+        return False, f"哨兵心跳{age_min:.0f}分钟前(无法确认唤醒时间)"
+    awake_min = max(0.0, (now - wake_ts) / 60.0)
+    if awake_min <= 45.0:
+        return True, f"休眠刚唤醒{awake_min:.0f}分钟且哨兵launchd在线(旧心跳{age_min:.0f}分钟前)"
+    return False, f"Mac已唤醒{awake_min:.0f}分钟但哨兵心跳{age_min:.0f}分钟前"
 
 print("═══ health_check (外部源探活) ═══")
 check("yfinance", c_yf)
@@ -102,7 +181,6 @@ if fails:
 print("✓ 全部通过")
 # 周一平安报(2026-08-27圆桌从interview学到: 让沉默变成信号——每周一即使无事也报一声,
 # Buwen的眼睛是不回归的最后一层, 从此"连续静默"本身成为异常信号)
-import datetime
 if datetime.date.today().weekday() == 0:
     try:
         subprocess.run(["bash", os.path.expanduser("~/.claude/session-remote/fs-reply.sh"),

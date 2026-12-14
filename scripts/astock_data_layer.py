@@ -32,6 +32,8 @@ import os as _os
 _os.environ.setdefault('NO_PROXY', '*')
 _os.environ.setdefault('no_proxy', '*')
 
+import importlib.abc
+import importlib.util
 import json
 import sys
 import time
@@ -46,7 +48,7 @@ TZ_BEIJING = timezone(timedelta(hours=8))
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 _CN_SUFFIXES = ('.SS', '.SZ', '.BJ', '.SH')
-_CN_PREFIXES = ('60', '00', '30', '68', '8', '4', '9')
+_CN_PREFIXES = ('60', '00', '30', '68', '8', '4', '9', '50', '51', '52', '56', '58', '159')
 
 
 
@@ -91,22 +93,30 @@ def is_cn_ticker(ticker: str) -> bool:
 
 def bare_code(ticker: str) -> str:
     """提取6位纯数字代码: '600519.SS' → '600519', '600519' → '600519'"""
-    return ticker.strip().split('.')[0]
+    t = ticker.strip().upper()
+    code = t.split('.')[0]
+    for pfx in ('SH', 'SZ', 'BJ'):
+        if code.startswith(pfx) and len(code) > 2 and code[2:].isdigit():
+            return code[2:]
+    return code
+
+
+def _cn_exchange_prefix(code: str) -> str:
+    """统一A股/ETF交易所前缀映射: 沪sh(6/50/51/52/56/58/900), 北bj(4/8/92), 深sz(0/1/2/3/159)。"""
+    c = bare_code(str(code))
+    if c.startswith(('4', '8', '92')):
+        return 'bj'
+    if c.startswith(('6', '50', '51', '52', '56', '58', '900')):
+        return 'sh'
+    if c.startswith(('0', '1', '2', '3', '159')):
+        return 'sz'
+    return 'sh'
 
 
 def to_secid(ticker: str) -> str:
-    """转Eastmoney secid: 沪(6xxxxx股票 / 5xx,588 ETF)→1., 深/北→0.
-
-    ⛔2026-09-16修: 原规则只看是不是6开头, 于是沪市ETF(510300/510050/588000)被判成
-      0.510300 送去深市, 东财查不到 → _fallback_single 也拿不到 → 静默返回 price=None,
-      调用方完全看不出是市场判错了(实测 0.510300 取不到, 1.510300 返回 沪深300ETF 4.553)。
-      同族病见 feedback_exchange_prefix_silent_corruption(前缀错了接口不报错)。
-    """
+    """转Eastmoney secid: 沪(6/50/51/52/56/58/900)→1., 深/北→0."""
     code = bare_code(ticker)
-    # 沪市ETF/LOF/基金: 50x 51x 52x 56x 58x; 科创50ETF 588xxx 亦在其中
-    if code.startswith('6') or code[:2] in ('50', '51', '52', '56', '58'):
-        return f'1.{code}'
-    return f'0.{code}'
+    return f'1.{code}' if _cn_exchange_prefix(code) == 'sh' else f'0.{code}'
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -238,29 +248,34 @@ def get_batch_prices(tickers: list[str]) -> dict[str, dict]:
         return {}
 
     codes = [bare_code(t) for t in tickers]
-    secids = ','.join(to_secid(c) for c in codes)
-
-    url = (
-        f'{_EM_BASE}/ulist.np/get'
-        f'?ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2'
-        f'&fields=f2,f3,f4,f5,f6,f7,f8,f9,f12,f13,f14,f15,f16,f17,f18,f20,f21,f23'
-        f'&secids={secids}'
-    )
     now_ts = datetime.now(TZ_BEIJING).isoformat()
     results: dict[str, dict] = {}
+    chunk_size = 80
 
-    try:
-        data = _em_request(url)
-        items = data.get('data', {}).get('diff', [])
-        for item in items:
-            code = str(item.get('f12', ''))
-            parsed = _parse_em_item(item)
-            parsed['source'] = 'eastmoney'
-            parsed['timestamp'] = now_ts
-            results[code] = parsed
-    except Exception as e:
-        for c in codes:
-            results[c] = {'price': None, 'error': str(e), 'source': 'eastmoney', 'timestamp': now_ts}
+    for i in range(0, len(codes), chunk_size):
+        chunk = codes[i:i + chunk_size]
+        secids = ','.join(to_secid(c) for c in chunk)
+        url = (
+            f'{_EM_BASE}/ulist.np/get'
+            f'?ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2'
+            f'&fields=f2,f3,f4,f5,f6,f7,f8,f9,f12,f13,f14,f15,f16,f17,f18,f20,f21,f23'
+            f'&secids={secids}'
+        )
+        try:
+            data = _em_request(url) or {}
+            diff_obj = data.get('data')
+            items = (diff_obj.get('diff') if isinstance(diff_obj, dict) else None) or []
+            for item in items:
+                code = str(item.get('f12', ''))
+                if not code:
+                    continue
+                parsed = _parse_em_item(item)
+                parsed['source'] = 'eastmoney'
+                parsed['timestamp'] = now_ts
+                results[code] = parsed
+        except Exception as e:
+            for c in chunk:
+                results.setdefault(c, {'price': None, 'error': str(e), 'source': 'eastmoney', 'timestamp': now_ts})
 
     missing = [c for c in codes if c not in results or results[c].get('price') is None]
     if missing:
@@ -411,24 +426,50 @@ def _parse_em_item(item: dict) -> dict:
         'circulating_cap': round((_safe_float(item.get('f21')) or 0) / 1e8, 1),  # 亿
         'amplitude': _safe_float(item.get('f7')),      # %
         'market': market,
-        'suffix': '.SS' if market == 1 else '.SZ' if code.startswith(('0', '3')) else '.BJ',
+        'suffix': '.SS' if (market == 1 or _cn_exchange_prefix(code) == 'sh') else '.SZ' if _cn_exchange_prefix(code) == 'sz' else '.BJ',
         'industry': str(item.get('f100') or '') or None,   # ⛔2026-09-16加, 见 _EM_FIELDS_LIST 注释
     }
 
 
 def _fallback_single(code: str) -> dict:
-    """单只股票备源: ①push2delay stock/get ②腾讯qt.gtimg(代理挡EM时兜底,带市值)。"""
-    secid = to_secid(code)
-    url = f'{_EM_BASE}/stock/get?secid={secid}&fields=f43,f44,f45,f46,f170,f171,f58'
+    """单只股票备源: ①push2delay stock/get (按f59动态精度缩放) ②腾讯qt.gtimg。"""
+    c6 = bare_code(code)
+    secid = to_secid(c6)
+    url = f'{_EM_BASE}/stock/get?secid={secid}&fields=f43,f44,f45,f46,f58,f59,f60,f170,f116,f117'
     now_ts = datetime.now(TZ_BEIJING).isoformat()
     try:
-        data = _em_request(url)
+        data = _em_request(url) or {}
         d = data.get('data') or {}
-        raw_price = d.get('f43')
-        if raw_price and raw_price > 0:
-            price = round(raw_price / 100, 4)
+        raw_price = _safe_float(d.get('f43'))
+        if raw_price is not None and raw_price > 0:
+            prec = int(_safe_float(d.get('f59')) or 2)
+            scale = 10 ** prec
+            price = round(raw_price / scale, prec)
+            prev_raw = _safe_float(d.get('f60'))
+            prev_close = round(prev_raw / scale, prec) if prev_raw and prev_raw > 0 else None
+            high_raw = _safe_float(d.get('f44'))
+            low_raw = _safe_float(d.get('f45'))
+            open_raw = _safe_float(d.get('f46'))
+            chg_raw = _safe_float(d.get('f170'))
+            chg_pct = round(chg_raw / 100.0, 2) if chg_raw is not None else (
+                round((price / prev_close - 1) * 100, 2) if prev_close else None
+            )
+            mkt_raw = _safe_float(d.get('f116'))
+            flt_raw = _safe_float(d.get('f117'))
+            mkt_cap = round(mkt_raw / 1e8, 1) if mkt_raw is not None else None
+            flt_cap = round(flt_raw / 1e8, 1) if flt_raw is not None else None
             return {
+                'code': c6,
+                'name': str(d.get('f58') or ''),
                 'price': price,
+                'prev_close': prev_close,
+                'change_pct': chg_pct,
+                'open': round(open_raw / scale, prec) if open_raw and open_raw > 0 else None,
+                'high': round(high_raw / scale, prec) if high_raw and high_raw > 0 else None,
+                'low': round(low_raw / scale, prec) if low_raw and low_raw > 0 else None,
+                'market_cap': mkt_cap,
+                'float_market_cap': flt_cap,
+                'circulating_cap': flt_cap,
                 'source': 'eastmoney_single',
                 'timestamp': now_ts,
             }
@@ -436,28 +477,36 @@ def _fallback_single(code: str) -> dict:
         pass
     # ②腾讯兜底 (2026-06-16: EM被代理挡时仍能拿价+市值,禁yfinance)
     try:
-        return _fallback_tencent(code, now_ts)
+        return _fallback_tencent(c6, now_ts)
     except Exception:
         pass
-    return {'price': None, 'error': 'all sources failed', 'timestamp': now_ts}
+    return {'code': c6, 'price': None, 'error': 'all sources failed', 'timestamp': now_ts}
 
 
 def _fallback_tencent(code: str, now_ts: str) -> dict:
     """腾讯qt.gtimg备源: f[3]=现价 f[44]=流通市值(亿) f[45]=总市值(亿)。内部一致(流通<=总),代理不挡。"""
-    pre = 'sh' if str(code)[0] == '6' else ('bj' if str(code).startswith(('4', '8', '92')) else 'sz')   # 92 开头是北交所新代码段(10-20 修)
-    raw = urllib.request.urlopen(f'http://qt.gtimg.cn/q={pre}{code}', timeout=8).read().decode('gbk')
+    c6 = bare_code(code)
+    pre = _cn_exchange_prefix(c6)
+    op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    raw = op.open(f'http://qt.gtimg.cn/q={pre}{c6}', timeout=8).read().decode('gbk')
     f = raw.split('~')
     if len(f) < 46 or not f[3]:
         raise ValueError('tencent empty')
     prev = _safe_float(f[4])
-    price = _safe_float(f[3])
-    chg = round((price / prev - 1) * 100, 2) if prev else None
+    raw_price = _safe_float(f[3])
+    price = raw_price if (raw_price is not None and raw_price > 0) else None
+    chg = round((price / prev - 1) * 100, 2) if (price is not None and prev is not None and prev > 0) else None
+    flt_cap = _safe_float(f[44])
     return {
-        'code': str(code), 'name': f[1], 'price': price, 'prev_close': prev,
+        'code': c6, 'name': f[1], 'price': price, 'prev_close': prev,
         'change_pct': chg,
+        'open': _safe_float(f[5]) if len(f) > 5 else None,
+        'high': _safe_float(f[33]) if len(f) > 33 else None,
+        'low': _safe_float(f[34]) if len(f) > 34 else None,
         'pe': _safe_float(f[39]) if len(f) > 39 and f[39] else None,
         'market_cap': _safe_float(f[45]),          # 总市值(亿)
-        'circulating_cap': _safe_float(f[44]),      # 流通市值(亿)
+        'float_market_cap': flt_cap,               # 流通市值(亿)
+        'circulating_cap': flt_cap,                # 兼容旧字段名
         'source': 'tencent', 'timestamp': now_ts,
     }
 
@@ -479,9 +528,10 @@ def _fallback_full_market_tencent() -> list[dict]:
     batch_size = 450
     for i in range(0, len(codes), batch_size):
         chunk = codes[i:i + batch_size]
-        q_str = ','.join(('sh' if c[0] == '6' else ('bj' if c.startswith(('4', '8', '92')) else 'sz')) + c for c in chunk)
+        q_str = ','.join(_cn_exchange_prefix(c) + bare_code(c) for c in chunk)
         try:
-            raw = urllib.request.urlopen(f'http://qt.gtimg.cn/q={q_str}', timeout=8).read().decode('gbk', errors='ignore')
+            op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            raw = op.open(f'http://qt.gtimg.cn/q={q_str}', timeout=8).read().decode('gbk', errors='ignore')
         except Exception:
             continue
         for line in raw.strip().split(';'):
@@ -505,7 +555,8 @@ def _fallback_full_market_tencent() -> list[dict]:
             amp_pct = _safe_float(f[43])
             circ_cap = _safe_float(f[44])
             mkt_cap = _safe_float(f[45])
-            mkt = 1 if c.startswith('6') else 0
+            pre = _cn_exchange_prefix(c)
+            mkt = 1 if pre == 'sh' else 0
             out.append({
                 'code': c,
                 'name': f[1],
@@ -524,7 +575,7 @@ def _fallback_full_market_tencent() -> list[dict]:
                 'circulating_cap': round(circ_cap or 0, 1),
                 'amplitude': amp_pct,
                 'market': mkt,
-                'suffix': '.SS' if mkt == 1 else '.SZ' if c.startswith(('0', '3')) else '.BJ',
+                'suffix': '.SS' if pre == 'sh' else '.SZ' if pre == 'sz' else '.BJ',
                 'industry': ind_map.get(c),
                 'source': 'tencent_batch',
             })
@@ -573,21 +624,58 @@ def get_index_quotes(codes: list[str] | None = None) -> dict[str, dict]:
 # §3 yfinance拦截器
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+class _YFinanceBlockerFinder(importlib.abc.MetaPathFinder):
+    """惰性 import hook: 仅在外部真正 import yfinance 时才加载并挂载 A 股拦截器。"""
+
+    def __init__(self):
+        self._in_find = False
+
+    def find_spec(self, fullname, path, target=None):
+        if fullname != 'yfinance' or self._in_find:
+            return None
+        self._in_find = True
+        try:
+            real_spec = importlib.util.find_spec('yfinance')
+        finally:
+            self._in_find = False
+        if real_spec is None or real_spec.loader is None:
+            return None
+        real_loader = real_spec.loader
+        if getattr(real_loader, '_yf_cn_patched', False):
+            return real_spec
+
+        class _PatchingLoader(importlib.abc.Loader):
+            _yf_cn_patched = True
+
+            def create_module(self, spec):
+                if hasattr(real_loader, 'create_module'):
+                    return real_loader.create_module(spec)
+                return None
+
+            def exec_module(self, module):
+                real_loader.exec_module(module)
+                YFinanceCNBlocker._patch_module(module)
+
+            def get_resource_reader(self, name):
+                if hasattr(real_loader, 'get_resource_reader'):
+                    return real_loader.get_resource_reader(name)
+                return None
+
+        real_spec.loader = _PatchingLoader()
+        return real_spec
+
+
 class YFinanceCNBlocker:
     """
     yfinance拦截器: 检测到A股ticker自动报错并引导用这个模块。
-    安装后yfinance.Ticker('600519.SS')会抛异常。
-    yfinance.Ticker('AAPL')不受影响。
+    采用 sys.meta_path 惰性注册，import astock_data_layer 时绝不提前导入 yfinance。
+    yfinance.Ticker('600519.SS')会抛异常；yfinance.Ticker('AAPL')不受影响。
     """
 
     @staticmethod
-    def install():
-        """安装拦截器。在astock_data_layer被import时自动执行。"""
-        try:
-            import yfinance as yf
-        except ImportError:
+    def _patch_module(yf):
+        if getattr(yf, '_cn_blocker_installed', False):
             return
-
         _original_ticker_init = yf.Ticker.__init__
 
         def _patched_init(self, ticker, *args, **kwargs):
@@ -607,7 +695,6 @@ class YFinanceCNBlocker:
             return _original_ticker_init(self, ticker, *args, **kwargs)
 
         yf.Ticker.__init__ = _patched_init
-
         _original_download = yf.download
 
         def _patched_download(tickers=None, *args, **kwargs):
@@ -627,7 +714,16 @@ class YFinanceCNBlocker:
             return _original_download(tickers, *args, **kwargs)
 
         yf.download = _patched_download
-        print('[astock_data_layer] yfinance A股拦截器已安装', file=sys.stderr)
+        yf._cn_blocker_installed = True
+
+    @staticmethod
+    def install():
+        """安装惰性拦截器。仅在已导入或后续真正 import yfinance 时挂载。"""
+        if 'yfinance' in sys.modules:
+            YFinanceCNBlocker._patch_module(sys.modules['yfinance'])
+            return
+        if not any(isinstance(f, _YFinanceBlockerFinder) for f in sys.meta_path):
+            sys.meta_path.insert(0, _YFinanceBlockerFinder())
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -691,7 +787,7 @@ def get_top10_free_lock_pct(
     if allow_live_fetch:
         if c6 in _TOP10_LIVE_CACHE:
             return _TOP10_LIVE_CACHE[c6]
-        secu = ('SH' if c6.startswith(('6', '9')) else 'SZ') + c6
+        secu = _cn_exchange_prefix(c6).upper() + c6
         url = f'https://emweb.securities.eastmoney.com/PC_HSF10/ShareholderResearch/PageAjax?code={secu}'
         try:
             req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})

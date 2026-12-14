@@ -6,17 +6,38 @@ Zero modifications to pick's locked strategy parameters; 100% isolated from A-sh
 """
 from __future__ import annotations
 
-import argparse, json, os, re, time
+import argparse, json, os, re, socket, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import numpy as np, pandas as pd, yfinance as yf
+import numpy as np, pandas as pd
+
+
+def _ensure_local_proxy() -> None:
+    """Auto-detect local 127.0.0.1:1082 proxy under launchd where shell proxy env vars are absent."""
+    if os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy"):
+        return
+    try:
+        with socket.create_connection(("127.0.0.1", 1082), timeout=0.5):
+            for k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+                os.environ[k] = "http://127.0.0.1:1082"
+            os.environ.setdefault("NO_PROXY", "localhost,127.0.0.1")
+    except OSError:
+        pass
+
+
+_ensure_local_proxy()
+
+import yfinance as yf
 
 ROOT = Path("/Users/huaichuaibeimeng/claude-projects")
 ALL_DAILY = ROOT / "sim-portfolio/data/us_price_db/all_daily.parquet"
 SPY_PATH = ROOT / "sim-portfolio/data/us_price_db/benchmarks/SPY.parquet"
 PIT_PANEL = ROOT / "output/us_deep_sector_growth_30y_20261126/data/us_30y_master_pit_clean.parquet"
+INC_XBRL = ROOT / "sim-portfolio/data/us_fundamentals_30y_permanent/xbrl_incremental_post_20261109.parquet"
 OUT_4ACT_DIR = ROOT / "output/us_strategy_meta_audit_30y_20261123"
 OUT_B46_DIR = ROOT / "output/us_deep_sector_growth_30y_20261126/wave3_redteam"
+_YF_RESET_LOCK = threading.Lock()
+_YF_RESET_GEN = 0
 
 _ASHARE_RE = re.compile(r"^(\d{6}(\.(SS|SZ|BJ))?|(sh|sz)\d{6})$", re.IGNORECASE)
 PERM_BLACKLIST = {
@@ -35,9 +56,44 @@ BAD_COUNTRIES = {
 
 def _atomic_csv(df: pd.DataFrame, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".csv.tmp")
+    tmp = path.with_suffix(f".csv.tmp.{os.getpid()}")
     df.to_csv(tmp, index=False)
     os.replace(tmp, path)
+
+
+def _is_yf_401(exc: Exception) -> bool:
+    code = getattr(getattr(exc, "response", None), "status_code", None)
+    msg = str(exc)
+    return code == 401 or "401" in msg or "Unauthorized" in msg or "Invalid Crumb" in msg
+
+
+def _reset_yf_session(seen_gen: int) -> int:
+    global _YF_RESET_GEN
+    with _YF_RESET_LOCK:
+        if _YF_RESET_GEN != seen_gen:
+            return _YF_RESET_GEN
+        try:
+            import yfinance.cache as yc
+            cc = yc.get_cookie_cache()
+            for k in ("curlCffi", "basic", "csrf"):
+                cc.store(k, None)
+        except Exception:
+            pass
+        try:
+            import yfinance.data as yd
+            from yfinance.config import YfConfig as _Yc
+            d = yd.YfData()
+            with d._cookie_lock:
+                d._crumb = None
+                d._cookie = None
+                d._cookie_strategy = "basic"
+                d._session = yd.new_session()
+                if _Yc.network.proxy is not None:
+                    d._session.proxies = _Yc.network.proxy
+        except Exception:
+            pass
+        _YF_RESET_GEN += 1
+        return _YF_RESET_GEN
 
 
 def _latest_spy_date() -> str:
@@ -50,19 +106,165 @@ def _yf_verify_info(tk: str) -> tuple[str, dict]:
     if _ASHARE_RE.match(tk):
         raise ValueError(f"D12 VIOLATION: {tk}")
     time.sleep(0.12)
-    try:
-        inf = yf.Ticker(tk).info or {}
-        mc = inf.get("marketCap")
-        mcap_b = round(float(mc) / 1e9, 2) if mc and np.isfinite(mc) else np.nan
-        return tk, {
-            "yf_country": str(inf.get("country") or ""),
-            "yf_mcap_b": mcap_b,
-            "yf_pe": round(float(inf["trailingPE"]), 1) if inf.get("trailingPE") and np.isfinite(inf["trailingPE"]) else np.nan,
-            "yf_ps": round(float(inf["priceToSalesTrailing12Months"]), 2) if inf.get("priceToSalesTrailing12Months") and np.isfinite(inf["priceToSalesTrailing12Months"]) else np.nan,
-            "yf_name": str(inf.get("shortName") or ""),
-        }
-    except Exception:
-        return tk, {"yf_country": "", "yf_mcap_b": np.nan, "yf_pe": np.nan, "yf_ps": np.nan, "yf_name": ""}
+    last_err = ""
+    for attempt in range(2):
+        gen = _YF_RESET_GEN
+        try:
+            inf = yf.Ticker(tk).info or {}
+            mc = inf.get("marketCap")
+            mcap_b = round(float(mc) / 1e9, 2) if mc and np.isfinite(mc) else np.nan
+            return tk, {
+                "yf_country": str(inf.get("country") or "").strip(),
+                "yf_mcap_b": mcap_b,
+                "yf_pe": round(float(inf["trailingPE"]), 1) if inf.get("trailingPE") and np.isfinite(inf["trailingPE"]) else np.nan,
+                "yf_ps": round(float(inf["priceToSalesTrailing12Months"]), 2) if inf.get("priceToSalesTrailing12Months") and np.isfinite(inf["priceToSalesTrailing12Months"]) else np.nan,
+                "yf_name": str(inf.get("shortName") or ""),
+                "yf_error": "",
+            }
+        except Exception as exc:
+            last_err = f"{type(exc).__name__}: {exc}"
+            if attempt == 0 and _is_yf_401(exc):
+                _reset_yf_session(gen)
+                time.sleep(0.4)
+                continue
+            break
+    return tk, {"yf_country": "", "yf_mcap_b": np.nan, "yf_pe": np.nan, "yf_ps": np.nan, "yf_name": "", "yf_error": last_err}
+
+
+def _lag_idx(end_days: np.ndarray, i_start: int, cur_idx: int, lo_d: int, hi_d: int, tgt: float) -> int:
+    """Return index p in [i_start, cur_idx) closest to cur_d - tgt within [lo_d, hi_d]."""
+    cd, bp, bd = end_days[cur_idx], -1, 1e9
+    for p in range(cur_idx - 1, i_start - 1, -1):
+        dd = cd - end_days[p]
+        if dd > hi_d:
+            break
+        if dd >= lo_d and abs(dd - tgt) < bd:
+            bd, bp = abs(dd - tgt), p
+    return bp
+
+
+def _prepare_inc_pit_rows(inc_raw: pd.DataFrame, pit_last: pd.DataFrame, px_df: pd.DataFrame) -> pd.DataFrame:
+    """Map metadata, entry prices, mcap, and base quarterly/TTM ratios onto incremental XBRL rows."""
+    inc = inc_raw[~inc_raw["ticker"].isin(PERM_BLACKLIST)].copy()
+    inc["sub16"] = inc["ticker"].map(pit_last["sub16"])
+    inc = inc[inc["sub16"].notna()].copy()
+    if len(inc) == 0:
+        return inc
+    inc["end_dt"] = pd.to_datetime(inc["end_dt"]).dt.tz_localize(None)
+    inc["filed_dt"] = pd.to_datetime(inc["filed_dt"]).dt.tz_localize(None)
+    inc["entry_dt"] = inc["filed_dt"] + pd.offsets.BDay(1)
+    inc["is_blacklisted"] = False
+    inc["shares_split_adj_2026"] = inc["shares"].to_numpy(float)
+
+    px_map = {tk: (g["date"].to_numpy("datetime64[D]"), g["close"].to_numpy(float)) for tk, g in px_df.groupby("ticker")}
+
+    def _px_at(tk: str, dt: pd.Timestamp) -> float:
+        tup = px_map.get(tk)
+        if not tup:
+            return np.nan
+        idx = int(np.searchsorted(tup[0], np.datetime64(dt, "D"), side="right")) - 1
+        return float(tup[1][idx]) if idx >= 0 else np.nan
+
+    inc["ad_close"] = [_px_at(str(t), d) for t, d in zip(inc["ticker"], inc["entry_dt"])]
+    mcs = []
+    for _, r in inc.iterrows():
+        tk, px_e, sh = str(r["ticker"]), float(r["ad_close"]), float(r["shares_split_adj_2026"])
+        if tk in pit_last.index and pd.notna(pit_last.loc[tk, "mcap_usd_b_clean"]) and pd.notna(px_e) and pd.notna(pit_last.loc[tk, "ad_close"]) and float(pit_last.loc[tk, "ad_close"]) > 0:
+            mc_b = float(pit_last.loc[tk, "mcap_usd_b_clean"]) * (px_e / float(pit_last.loc[tk, "ad_close"]))
+        else:
+            mc_b = sh * px_e / 1e9 if (np.isfinite(sh) and np.isfinite(px_e)) else np.nan
+        mcs.append(mc_b if (np.isfinite(mc_b) and mc_b < 6000.0) else np.nan)
+    inc["mcap_usd_b_clean"] = mcs
+
+    rv, gp, op, fcf, ni = [inc[c].to_numpy(float) for c in ("rev_ttm", "gp_ttm", "opinc_ttm", "fcf_ttm", "ni_ttm")]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        inc["gm_ttm"] = np.where((rv > 0) & (-0.5 <= gp / rv) & (gp / rv <= 1.0), gp / rv, np.nan)
+        inc["opm_ttm"] = np.where((rv > 0) & (-5.0 <= op / rv) & (op / rv <= 1.0), op / rv, np.nan)
+        inc["gm_use"] = inc["gm_ttm"].fillna(inc["gm_q"])
+        inc["opm_use"] = inc["opm_ttm"].fillna(inc["opm_q"])
+        inc["fcf_margin_clean"] = np.where((rv > 0) & np.isfinite(fcf), np.clip(fcf / rv, -5.0, 1.0), np.nan)
+    inc["is_neg_ni_ttm"] = np.where(np.isfinite(ni), ni <= 0.0, False)
+    return inc
+
+
+def _overlay_incremental_xbrl(pit: pd.DataFrame, px_df: pd.DataFrame) -> pd.DataFrame:
+    """Overlay xbrl_incremental_post_20261109.parquet onto PIT_PANEL and recompute causal YoY/5Y features."""
+    if not INC_XBRL.exists():
+        return pit
+    inc_raw = pd.read_parquet(INC_XBRL)
+    if len(inc_raw) == 0:
+        return pit
+    pit_last = pit.sort_values(["ticker", "end_dt", "filed_dt"]).drop_duplicates("ticker", keep="last").set_index("ticker")
+    inc = _prepare_inc_pit_rows(inc_raw, pit_last, px_df)
+    if len(inc) == 0:
+        return pit
+
+    inc_tks = set(inc["ticker"].astype(str))
+    inc["_is_inc"] = True
+    base_sub = pit[pit["ticker"].isin(inc_tks)].copy()
+    base_sub["_is_inc"] = False
+    with np.errstate(divide="ignore", invalid="ignore"):
+        base_sub["gm_q"] = np.where(base_sub["rev"] > 0, base_sub["gp"] / base_sub["rev"], np.nan)
+        base_sub["opm_q"] = np.where(base_sub["rev"] > 0, base_sub["opinc"] / base_sub["rev"], np.nan)
+    keep_cols = list(pit.columns) + ["gm_q", "opm_q", "_is_inc"]
+    comb = pd.concat([base_sub[keep_cols], inc.reindex(columns=keep_cols)], ignore_index=True)
+    comb["end_dt"] = pd.to_datetime(comb["end_dt"]).dt.tz_localize(None)
+    comb["filed_dt"] = pd.to_datetime(comb["filed_dt"]).dt.tz_localize(None)
+    comb = comb.sort_values(["ticker", "end_dt", "filed_dt", "_is_inc"]).drop_duplicates(["ticker", "end_dt", "filed_dt"], keep="last").reset_index(drop=True)
+
+    ed = comb["end_dt"].to_numpy("datetime64[D]").astype(np.int64)
+    tks, inc_m = comb["ticker"].to_numpy(), comb["_is_inc"].to_numpy(bool)
+    cv = {c: comb[c].to_numpy(float) for c in ("rev", "rev_ttm", "deferred_rev", "gm_q", "opm_q", "gm_use", "opm_use", "gm_ttm", "opm_ttm", "shares_split_adj_2026", "mcap_usd_b_clean", "ad_close")}
+    i, n_c = 0, len(comb)
+    while i < n_c:
+        j = i + 1
+        while j < n_c and tks[j] == tks[i]:
+            j += 1
+        sh_cl, prior_sh = np.full(j - i, np.nan), []
+        for k in range(i, j):
+            sv, mc_b, ad_k = cv["shares_split_adj_2026"][k], cv["mcap_usd_b_clean"][k], cv["ad_close"][k]
+            if np.isfinite(sv) and sv > 0:
+                imp = (mc_b * 1e9 / ad_k) if (np.isfinite(mc_b) and mc_b > 0 and np.isfinite(ad_k) and ad_k > 0) else np.nan
+                ok = not ((np.isfinite(imp) and (sv / imp > 4.0 or sv / imp < 0.25)) or (prior_sh and (sv / np.median(prior_sh[-8:]) > 5.0 or sv / np.median(prior_sh[-8:]) < 0.20)))
+                if ok:
+                    sh_cl[k - i] = sv
+                    prior_sh.append(sv)
+        s5 = i
+        for k in range(i, j):
+            cd = ed[k]
+            while s5 < k and ed[s5] < cd - 1860:
+                s5 += 1
+            if not inc_m[k]:
+                continue
+            p1 = _lag_idx(ed, i, k, 300, 430, 365.25)
+            if p1 >= 0:
+                if np.isfinite(cv["rev_ttm"][k]) and cv["rev_ttm"][p1] > 1e5:
+                    comb.at[k, "rev_yoy_ttm"] = float(np.clip(cv["rev_ttm"][k] / cv["rev_ttm"][p1] - 1.0, -0.95, 10.0))
+                if np.isfinite(cv["rev"][k]) and cv["rev"][p1] > 1e5:
+                    comb.at[k, "rev_q_yoy"] = float(np.clip(cv["rev"][k] / cv["rev"][p1] - 1.0, -0.95, 10.0))
+                if pd.notna(comb.at[k, "rev_q_yoy"]) and pd.notna(comb.at[k, "rev_yoy_ttm"]):
+                    comb.at[k, "rev_q_vs_ttm_accel"] = float(comb.at[k, "rev_q_yoy"] - comb.at[k, "rev_yoy_ttm"])
+                if np.isfinite(cv["opm_ttm"][k]) and np.isfinite(cv["opm_ttm"][p1]):
+                    comb.at[k, "opm_yoy_chg_ttm"] = float(np.clip(cv["opm_ttm"][k] - cv["opm_ttm"][p1], -2.0, 2.0))
+                if np.isfinite(cv["opm_q"][k]) and np.isfinite(cv["opm_q"][p1]):
+                    comb.at[k, "opm_yoy_chg_q"] = float(np.clip(cv["opm_q"][k] - cv["opm_q"][p1], -2.0, 2.0))
+                if np.isfinite(cv["gm_q"][k]) and np.isfinite(cv["gm_q"][p1]):
+                    comb.at[k, "gm_yoy_chg_q"] = float(np.clip(cv["gm_q"][k] - cv["gm_q"][p1], -1.0, 1.0))
+                if np.isfinite(cv["deferred_rev"][k]) and cv["deferred_rev"][p1] > 1e5:
+                    comb.at[k, "deferred_rev_yoy"] = float(np.clip(cv["deferred_rev"][k] / cv["deferred_rev"][p1] - 1.0, -0.95, 10.0))
+                if np.isfinite(sh_cl[k - i]) and np.isfinite(sh_cl[p1 - i]) and sh_cl[p1 - i] > 0:
+                    comb.at[k, "dilution_yoy_clean"] = float(np.clip(sh_cl[k - i] / sh_cl[p1 - i] - 1.0, -0.5, 1.0))
+            d5 = ed[s5:k + 1]
+            g5 = cv["gm_use"][s5:k + 1]; mg5 = np.isfinite(g5)
+            if mg5.sum() >= 3 and (cd - d5[mg5][0]) >= 500:
+                comb.at[k, "gm_5y_std_causal"] = float(np.std(g5[mg5], ddof=1))
+            o5 = cv["opm_use"][s5:k + 1]; mo5 = np.isfinite(o5)
+            if np.isfinite(cv["opm_use"][k]) and mo5.sum() >= 4 and (cd - d5[mo5][0]) >= 680:
+                comb.at[k, "opm_5y_pct_causal"] = float(np.mean(o5[mo5] <= cv["opm_use"][k]))
+        i = j
+
+    pit_keep = pit[~pit["ticker"].isin(inc_tks)].copy()
+    return pd.concat([pit_keep, comb[list(pit.columns)]], ignore_index=True)
 
 
 def run_refresh(target_date: str | None = None, verify_yf: bool = True) -> dict:
@@ -85,18 +287,21 @@ def run_refresh(target_date: str | None = None, verify_yf: bool = True) -> dict:
     px_snap["dd_1y_pct"] = ((px_snap["px"] / px_snap["hi_1y"] - 1.0) * 100.0).round(1)
     px_snap["dd_2y_pct"] = ((px_snap["px"] / px_snap["hi_2y"] - 1.0) * 100.0).round(1)
 
-    # 2. Load latest PIT fundamentals per active ticker from us_30y_master_pit_clean.parquet
+    # 2. Load latest PIT fundamentals per active ticker from us_30y_master_pit_clean.parquet + incremental XBRL overlay
     cols = [
-        "ticker", "name", "sub16", "sector", "industry", "entry_dt", "filed_dt", "is_blacklisted",
-        "ad_close", "mcap_usd_b_clean", "shares_split_adj_2026", "rev_ttm", "gp_ttm", "opinc_ttm",
-        "ni_ttm", "fcf_ttm", "cash", "total_debt", "gm_use", "opm_use", "fcf_margin_clean",
-        "rev_yoy_ttm", "rev_q_yoy", "rev_q_vs_ttm_accel", "opm_yoy_chg_ttm", "opm_yoy_chg_q",
-        "gm_yoy_chg_q", "deferred_rev_yoy", "opm_5y_pct_causal", "roic_ttm", "dilution_yoy_clean",
-        "gm_5y_std_causal", "is_neg_ni_ttm",
+        "ticker", "name", "sub16", "sector", "industry", "end_dt", "filed_dt", "entry_dt", "is_blacklisted",
+        "ad_close", "mcap_usd_b_clean", "shares_split_adj_2026", "rev", "gp", "opinc", "ni", "deferred_rev",
+        "rev_ttm", "gp_ttm", "opinc_ttm", "ni_ttm", "fcf_ttm", "cash", "total_debt", "gm_ttm", "opm_ttm",
+        "gm_use", "opm_use", "fcf_margin_clean", "rev_yoy_ttm", "rev_q_yoy", "rev_q_vs_ttm_accel",
+        "opm_yoy_chg_ttm", "opm_yoy_chg_q", "gm_yoy_chg_q", "deferred_rev_yoy", "opm_5y_pct_causal",
+        "roic_ttm", "dilution_yoy_clean", "gm_5y_std_causal", "is_neg_ni_ttm",
     ]
     pit = pd.read_parquet(PIT_PANEL, columns=cols)
-    pit["entry_dt"] = pd.to_datetime(pit["entry_dt"])
-    pit = pit[(~pit["is_blacklisted"]) & (~pit["ticker"].isin(PERM_BLACKLIST)) & pit["sub16"].notna()].sort_values(["ticker", "entry_dt"])
+    pit["entry_dt"] = pd.to_datetime(pit["entry_dt"]).dt.tz_localize(None)
+    pit["end_dt"] = pd.to_datetime(pit["end_dt"]).dt.tz_localize(None)
+    pit["filed_dt"] = pd.to_datetime(pit["filed_dt"]).dt.tz_localize(None)
+    pit = pit[(~pit["is_blacklisted"]) & (~pit["ticker"].isin(PERM_BLACKLIST)) & pit["sub16"].notna()].copy()
+    pit = _overlay_incremental_xbrl(pit, px_df).sort_values(["ticker", "end_dt", "filed_dt"])
     latest = pit.groupby("ticker", sort=False).last().reset_index()
     latest = latest[latest["entry_dt"] >= pd.Timestamp("2025-07-01")].copy()
 
@@ -150,6 +355,16 @@ def run_refresh(target_date: str | None = None, verify_yf: bool = True) -> dict:
     df["country"] = df["ticker"].map(lambda x: yf_ver.get(x, {}).get("yf_country", ""))
     df["yf_mcap_b"] = df["ticker"].map(lambda x: yf_ver.get(x, {}).get("yf_mcap_b", np.nan))
     df["mcap_b"] = df["yf_mcap_b"].combine_first(df["mcap_b"]).round(1)
+    df["country_unknown_flag"] = False
+    unknown_country_tickers = []
+    if verify_yf:
+        unk_mask = df["country"].astype(str).str.strip() == ""
+        df.loc[unk_mask, "country"] = "UNKNOWN"
+        df["country_unknown_flag"] = unk_mask
+        hit_mask = (df["n_all5"] >= 1) | (df["n_new_hits"] >= 1)
+        unknown_country_tickers = sorted(df.loc[unk_mask & hit_mask & (df["mcap_b"] >= 25.0), "ticker"].unique().tolist())
+        if unknown_country_tickers:
+            print(f"[WARN] Unknown Yahoo country (flagged, never silent): {unknown_country_tickers}", file=sys.stderr, flush=True)
     df = df[(df["mcap_b"] >= 25.0) & (~df["country"].isin(BAD_COUNTRIES)) & (~df["ticker"].isin(PERM_BLACKLIST))].copy()
 
     lbl4 = [("hit_06_1", "06_1半导体"), ("hit_06_2", "06_2电网机电"), ("hit_S05a", "S05a 45法则"), ("hit_F01", "F01低PEG"), ("hit_06_3", "06_3支付防守")]
@@ -172,7 +387,10 @@ def run_refresh(target_date: str | None = None, verify_yf: bool = True) -> dict:
     yf_ok = int(df.loc[df["ticker"].isin(hit_tkrs), "yf_mcap_b"].notna().sum())
     return {
         "as_of_date": as_of, "elapsed_s": round(time.time() - t0, 1),
+        "pit_max_filed_dt": str(latest["filed_dt"].max().date()) if len(latest) else None,
         "yf_mcap_verified": f"{yf_ok}/{len(hit_tkrs)}",
+        "unknown_country_count": len(unknown_country_tickers),
+        "unknown_country_tickers": unknown_country_tickers,
         "4active": {"path": str(p4), "latest_path": str(p4l), "n_hits": int(len(df_4act)), "n_core_ge2": int((df_4act["n_core"] >= 2).sum()), "max_px_dt": str(df_4act["px_dt"].max()) if len(df_4act) else None},
         "b4_6_new": {"path": str(pb), "latest_path": str(pbl), "n_hits": int(len(df_new)), "n_b4_6": int(df_new["hit_B4_6"].sum()), "max_px_dt": str(df_new["px_dt"].max()) if len(df_new) else None},
     }

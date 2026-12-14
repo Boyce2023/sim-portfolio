@@ -3,10 +3,10 @@ Status: ACTIVE
 Owner: astock
 Trigger: 盘前/集合竞价/盘中/收盘自动化排障、实盘对账、QMT桥接或查询全部策略层级与状态时
 CodeGate: sim-portfolio/scripts/astock_catalog_ctl.py
-Last-Verified: 2026-12-14
+Last-Verified: 2026-12-15
 -->
 
-# A股短线日频运维、QMT 执行与唯一策略总账手册（S5.0 / V25.0）
+# A股短线日频运维、QMT 执行与唯一策略总账手册（S6.0 / V25.0）
 
 > 补齐此前散落在 LaunchAgents 与脚本里的古早及近期在役资产：覆盖 5 档交易日闹钟、盘前缓存、集合竞价发射、QMT 桥接、盘中卖树、收盘对账与机器策略总账。严禁在本手册写入任何动态持仓或流水战报（一律读 `sim-portfolio/portfolio_state.json`）。
 
@@ -15,7 +15,7 @@ Last-Verified: 2026-12-14
 1. **唯一机器真源**：`sim-portfolio/data/astock_strategy_catalog.json`（与 `sim-portfolio/data/s4_strategy_registry.json` 由 `sim-portfolio/scripts/astock_catalog_ctl.py check` 强制对账）。
 2. **四层严格互斥定义**（废除「独立策略 vs 副仓」模糊混叫）：
    - `L1_MAIN_CORE`：1 号主钱袋强占位核心（`s_5ban` 零梯队 + 主仓 6 核心，绝不给低顺位让路）。
-   - `L2_MAIN_YIELD`：1 号主钱袋尾部空仓让路层（吃主仓空仓日，次日 `09:25` 给 `L1` 让路；现役为 `20cm` 让路三腿）。
+   - `L2_MAIN_YIELD`：1 号主钱袋尾部空仓让路层（吃主仓空仓日，次日 `09:25` 给高顺位让路；S6.0 现役为 `20cm` 让路三腿 `KeepZT` > `控异动双引擎 V3 (s_abn12)` `plan_A` 无条件让路，其中 `L2` 含 `L2_M30` 弱开斩仓）。
    - `L3_SUB_ACCOUNT`：2 号独立钱袋分账副仓（绝不碰 1 号主钱袋槽位）。
    - `L4_WATCH`：零资金观察池（每日通报盯数据，绝不进 QMT 自动单）。
 3. **强制生命周期门禁**：每条策略必标 `stage`（`IDEA` / `RAW_DISCOVERY` / `V3_OPT_IN_PROGRESS` / `V3_GATE_PASSED` / `LIVE_PROD` / `RETIRED`）与 `v3_gate` 布尔值；凡 `v3_gate == false` 一律为半成品，严禁当成品报上线配比。
@@ -41,6 +41,29 @@ Last-Verified: 2026-12-14
 1. **QMT 实盘执行器**：现役主执行器为 `sim-portfolio/qmt/v25_modular/dist/s4_bigqmt_autojson_executor.py`（兜底禁改 `sim-portfolio/qmt/v24_modular/dist/v24_bigqmt_bundled_executor.py`）；Windows 端严禁大 QMT 直读 UNC 网络路径，只允许单向写日志镜像回 Mac，由 `sim-portfolio/scripts/qmt_bridge_daily_ingest.py` 定时入库对账。
 2. **交易与隔离硬门**：模拟盘记账统一走 `sim-portfolio/scripts/execute_trade.py`（须满足 T0 三问本轮明确授权 + 真实市价）；跨席发信号必须过 `sim-portfolio/scripts/verify_isolation.py`（零持仓/资金泄露）。
 3. **每日与每周必跑自检**：
-   - 策略与代码门禁：`sim-portfolio/scripts/test_s44_live.py`、`sim-portfolio/scripts/test_s5_regime_engine.py`、`sim-portfolio/scripts/strategy_independence_guard.py`、`sim-portfolio/scripts/astock_catalog_ctl.py check`。
+   - 策略与代码门禁：`sim-portfolio/scripts/verify_astock_live_parity.py`（已接入 `08:00` 自动盘前）、`sim-portfolio/scripts/test_s6_engineering_stress.py`（`16` 项 S6.0 压测与红队回归）、`sim-portfolio/scripts/test_v25_autojson_pipeline.py`（`43` 项 V25/BigQMT 回归）、`sim-portfolio/scripts/test_s44_live.py`、`sim-portfolio/scripts/test_s5_regime_engine.py`、`sim-portfolio/scripts/strategy_independence_guard.py`、`sim-portfolio/scripts/astock_catalog_ctl.py check`。
    - 手册与数据门禁：`infra/verify_manuals.py --owner astock`（要求 `0 errors`）、`sim-portfolio/scripts/audit_live_data_interfaces.py`（43 源全绿）。
    - 回测防假阴性红线：凡测 `10cm` 策略的次日 `09:25` 让路，严禁直接复用仅认 `20cm` 字典的旧让路分支，必须断言 `yield_evs > 0` 与全品种价格覆盖率 `== 100%`。
+
+## 四、S6.0 实盘工程防错、多轮 Debug 与上线门禁规范
+
+### 1. 多轮工程 Debug 与独立红队标准流程（重大改动必走三轮）
+1. **第一轮（分文件隔离查改）**：按核心调度发射、连板主策略、尾部与盘中监控、测试门禁拆开文件所有权并行排查修改，严禁两路改同一文件。
+2. **第二轮（实跑建缓存加对抗红队）**：必须真跑全部 5 份策略 `--build-cache`（不只跑读旧缓存的 `--premarket`，防局部变量或初始化崩溃漏网），并派独立只读高阶红队专门击穿新改代码。
+3. **第三轮（清零加复验）**：红队打出的每条 P0/P1 全部补写对应自动化回归用例进 `sim-portfolio/scripts/test_s6_engineering_stress.py`，全量重跑直到红队给出 `ALL_CLEAR`；结项前必须逐份核查 5 份真实盘前缓存、`sim-portfolio/portfolio_state.json`、`sim-portfolio/qmt/qmt_bridge/daily_order_signal.json` 与 `s4_bigqmt_autojson_executor.py` 未被测试污染。
+
+### 2. 已踩实锤的 10 条实盘工程铁律（严禁复发）
+1. **异常一律 fail-closed**：`A1` 至 `A4`、`NO_PROMOTE`、`s_high` 熔断、公告库、账号空仓检查（`volume > 0`）任何异常或缺失一律拦单报错，严禁 `except: pass` 或 `return True` 假放行。
+2. **字典键维度严格对齐**：`defaultdict(list)` 查表必核元组维数（如 `fast_high_dragon_today.py` 龙虎榜 `(dt, c6, tid)` 3 元组绝不可误查 2 元组，防静默清空龙虎榜）。
+3. **全路径同步接线**：凡新增熔断、扣分、不顶位或弱退规则（`s_high preW1`、`s_2to3 S5.0`、`s_1to2 S1c`），必须同步打通单策略脚本、`fast_v22_shadow_today.py`、`v231_auto_signal_json_emitter.py`、`run_s44_morning_pipeline.py` 与 `astock_intraday_check.py`。
+4. **三处固定顺位 100% 统一**：`fast_v22_shadow_today.py`、`v231_auto_signal_json_emitter.py` 与 `s44_rules_engine.py` 统一遵守 `S6.0` 固定顺位，绝不允许 `s_4to5` 抢跑 `s_3to4`/`s_high`/`s_2to3`；高顺位熔断暂停时必须正常顺延给低顺位，绝不早退空仓。
+5. **毒丸与监管函严格分离**：全线毒丸正则必含 `立案告知书`，先判纯毒丸再对监管问询函单独去良性回复，严禁把问询函回复或普通异常波动风险提示混进 90 天毒丸误杀（`S4_Pure` 需 `reg_risk>0`，严禁对其误加含风险提示的 `tox90`）；公告截止用 `buy_date 09:25:00` 覆盖买日盘前新毒丸。
+6. **多日单与让路卖点必须落实到发射器**：`s_abn12` `C3_A14` 第 1 个可卖日显式设 `SELL_1455_MODE="NONE"`、到期日设 `"CLOSE_NOT_ZT"`，并由 `s_abn12_active_pos.json`、实盘快照、卖单计划三源维护同股锁；`L2_M30` 腾讯拉昨收失败回退 `stock_flow_chip_pit.parquet` 昨收；`_lookup_prev_ret_safe` 仅对 `30/68` 20cm 映射 `0.20` 且核对精确 `T-1`。
+7. **拒读无日期卖单与盘前假报价**：`tomorrow_sell_plan.json` 严校 `plan_date == trade_date`；腾讯实时报价必校 `f[30]` 落入 `q_dt > sig_date` 且 `q_hhmm >= "0925"`、强制 `f[5] > 0`（严禁回退 `last_px` 造假 `open_ret=0`）；晚间盘前推算目标买日而非硬用当天日期。
+8. **并发线程禁导 `astock_data_layer`**：并发跑管线时导入 `astock_data_layer` 会向 `sys.modules` 注入 `yfinance` 触发 D12 断言炸掉主策略，一律改用纯腾讯直连。
+9. **兼容 `portfolio_state.json` 列表持仓**：`accounts.a_share.positions` 为 `list`，读取持仓必须同时兼容 `list` 与 `dict`，杜绝缺卖单时 `09:25` 抛 `AttributeError`。
+10. **测试与盘中写回防污染真实文件**：`09:12` 后复算写回 `high_dragon_premarket_cache.json` 必须核验 `cb_paused` 键与候选代码集一致；`test_v25_autojson_pipeline.py` 与 `test_s6_engineering_stress.py` 必须隔离 `BRIDGE_DIR` 与临时目录，跑完后仓库根目录零残留。
+
+### 3. 老文档归档与大矩阵清理规程
+1. 作废老文档先查零引用后移入 `sim-portfolio/_archive/YYYYMMDD_说明/`（严禁直接删除），并过 `infra/verify_manuals.py --owner astock`。
+2. 历史回测无引用 `.pkl`/`.npz`/`.parquet` 矩阵文件交给 `main` 走 `infra/quarantine_backtest_caches.py` 隔离清理，保留全部报告与现役白名单依赖。

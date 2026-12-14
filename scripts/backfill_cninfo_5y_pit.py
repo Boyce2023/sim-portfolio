@@ -27,6 +27,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cn_trading_calendar import cn_trading_days_between, next_cn_trading_day
 from crawler_guard_lib import guard_check
 from crawler_http_client import GuardedHttpSession
 
@@ -86,7 +87,7 @@ def load_trading_days() -> list:
     kline_db = "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/kline_cache.db"
     if os.path.exists(kline_db):
         try:
-            c = sqlite3.connect(kline_db)
+            c = sqlite3.connect(f"file:{kline_db}?mode=ro", uri=True)
             rows = c.execute("SELECT DISTINCT date FROM daily_kline WHERE date >= '2020-01-01'").fetchall()
             for r in rows:
                 if r[0]:
@@ -105,13 +106,9 @@ def load_trading_days() -> list:
     except Exception:
         pass
 
-    if not trade_days:
-        cur = datetime.date(2020, 1, 1)
-        end = datetime.date(2027, 1, 1)
-        while cur <= end:
-            if cur.weekday() < 5:
-                trade_days.add(cur.strftime("%Y-%m-%d"))
-            cur += datetime.timedelta(days=1)
+    end_cal = f"{datetime.date.today().year + 1}-12-31"
+    start_cal = "2020-01-01" if not trade_days else "2026-01-01"
+    trade_days.update(cn_trading_days_between(start_cal, end_cal))
 
     return sorted(list(trade_days))
 
@@ -134,10 +131,10 @@ class DateResolver:
                 return d_str
             else:
                 idx = bisect.bisect_right(self.days, d_str)
-                return self.days[idx] if idx < len(self.days) else d_str
+                return self.days[idx] if idx < len(self.days) else next_cn_trading_day(d_str)
         else:
             idx = bisect.bisect_right(self.days, d_str)
-            return self.days[idx] if idx < len(self.days) else d_str
+            return self.days[idx] if idx < len(self.days) else next_cn_trading_day(d_str)
 
 def parse_time_str(time_str: str) -> datetime.datetime:
     if not time_str:

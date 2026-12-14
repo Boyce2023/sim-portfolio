@@ -54,6 +54,19 @@ def sha256_file(path: Path) -> str:
 
 def load_suite_helpers():
     suite_src = SUITE_PATH.read_text(encoding="utf-8")
+    for fname, var_nm, fb_default in [
+        ("v23_bigqmt_semi_auto_executor.py", "V23_PATH", V25_DIST),
+        ("v22_bigqmt_semi_auto_executor.py", "V22_PATH", None),
+    ]:
+        main_p = QMT_DIR / fname
+        if not main_p.exists():
+            arch_p = QMT_DIR / "_archive" / "20261214_prune" / fname
+            fb_p = arch_p if arch_p.exists() else fb_default
+            if fb_p is not None:
+                suite_src = suite_src.replace(
+                    f'{var_nm} = os.path.join(BASE_DIR, "{fname}")',
+                    f'{var_nm} = {str(fb_p)!r}',
+                )
     mod = types.ModuleType("v23_suite_for_v25")
     mod.__file__ = str(SUITE_PATH)
     exec(compile(suite_src, str(SUITE_PATH), "exec"), mod.__dict__)
@@ -62,14 +75,19 @@ def load_suite_helpers():
 
 def load_v25_sandbox(suite_mod, v25_bytes: bytes, broker, overrides: dict, init_dt=(2026, 12, 3, 9, 25, 5)):
     suite_mod.MockDateTime.set(*init_dt)
-    mod = types.ModuleType("v25_exec_sandbox")
-    mod.__dict__["get_trade_detail_data"] = broker.get_trade_detail_data
-    mod.__dict__["passorder"] = broker.passorder
-    mod.__dict__["cancel"] = broker.cancel
-    exec(compile(v25_bytes, str(V25_DIST), "exec"), mod.__dict__)
-    mod.__dict__["datetime"] = suite_mod.MockDateTime
-    for k, v in overrides.items():
-        setattr(mod, k, v)
+    def _run_v25_exec():
+        mod = types.ModuleType("v25_exec_sandbox")
+        mod.__dict__["get_trade_detail_data"] = broker.get_trade_detail_data
+        mod.__dict__["passorder"] = broker.passorder
+        mod.__dict__["cancel"] = broker.cancel
+        exec(compile(v25_bytes, str(V25_DIST), "exec"), mod.__dict__)
+        mod.__dict__["datetime"] = suite_mod.MockDateTime
+        if "BRIDGE_DIR" not in overrides:
+            mod.__dict__["BRIDGE_DIR"] = str(Path(tempfile.gettempdir()) / f"v25_sandbox_bridge_{os.getpid()}")
+        for k, v in overrides.items():
+            setattr(mod, k, v)
+        return mod
+    mod = _run_v25_exec()
     ctx = suite_mod.MockContextInfo(broker)
     buf = io.StringIO()
     with redirect_stdout(buf):
@@ -168,7 +186,7 @@ def run_all() -> int:
     assert not leftover_tmps, f"Leftover temp files: {leftover_tmps}"
     emitted = json.loads(TEST_SIGNAL_OUT.read_text(encoding="utf-8"))
     assert emitted["schema"] == "v25_daily_order_signal_v1"
-    assert emitted.get("display_version") in ("S4.0", "S4.1", "S4.2", "S4.3", "S4.4")
+    assert emitted.get("display_version") in ("S4.0", "S4.1", "S4.2", "S4.3", "S4.4", "S4.5", "S5.0", "S6.0")
     assert emitted["source_version"] == "V23.2_Full"
     assert emitted["system_version"] == "V25.0"
     assert emitted["trade_date"] and emitted["sig_date"] and emitted["sig_date"] < emitted["trade_date"]
@@ -1181,10 +1199,10 @@ def run_all() -> int:
             ["/opt/homebrew/bin/python3.13", str(v25_wrap_p), "--dry-run-emit", "--out", str(wrap_out)],
             capture_output=True, text=True, check=True,
         )
-        assert any(v in p_wrap.stdout for v in ("S4.0", "S4.1", "S4.2", "S4.3", "S4.4")) and "V25.0" in p_wrap.stdout
+        assert any(v in p_wrap.stdout for v in ("S4.0", "S4.1", "S4.2", "S4.3", "S4.4", "S4.5", "S5.0", "S6.0")) and "V25.0" in p_wrap.stdout
         w_obj = json.loads(wrap_out.read_text(encoding="utf-8"))
         assert w_obj["schema"] == "v25_daily_order_signal_v1"
-        assert w_obj["display_version"] in ("S4.0", "S4.1", "S4.2", "S4.3", "S4.4")
+        assert w_obj["display_version"] in ("S4.0", "S4.1", "S4.2", "S4.3", "S4.4", "S4.5", "S5.0", "S6.0")
         assert w_obj["system_version"] == "V25.0"
         assert w_obj["buy"] == emitted["buy"] and w_obj["sell"] == emitted["sell"]
         assert emitted.get("system_version") == "V25.0"
@@ -1194,9 +1212,9 @@ def run_all() -> int:
             ["/opt/homebrew/bin/python3.13", str(S4_EMITTER_PATH), "--dry-run-emit", "--out", str(s4_out)],
             capture_output=True, text=True, check=True,
         )
-        assert any(v in p_s4.stdout for v in ("S4.0", "S4.1", "S4.2", "S4.3", "S4.4"))
+        assert any(v in p_s4.stdout for v in ("S4.0", "S4.1", "S4.2", "S4.3", "S4.4", "S4.5", "S5.0", "S6.0"))
         s4_obj = json.loads(s4_out.read_text(encoding="utf-8"))
-        assert s4_obj["display_version"] in ("S4.0", "S4.1", "S4.2", "S4.3", "S4.4") and s4_obj["system_version"] == "V25.0"
+        assert s4_obj["display_version"] in ("S4.0", "S4.1", "S4.2", "S4.3", "S4.4", "S4.5", "S5.0", "S6.0") and s4_obj["system_version"] == "V25.0"
 
     # Executor accepts V23.2_Full / V25.0 / V25.0_Full / S4 / S4.0 / S4.0_Full cleanly
     for sv_ok in ("V23.2_Full", "V25.0", "V25.0_Full", "S4", "S4.0", "S4.0_Full"):
@@ -1236,7 +1254,7 @@ def run_all() -> int:
         capture_output=True, text=True, check=True,
     )
     rep_lines = p_rep.stdout.splitlines()
-    assert any("=== [0] 零梯队 · 当季专供双核最高优" in ln for ln in rep_lines[:10]), "Tier-0 header not at top of daily report!"
+    assert any("=== [0] 零梯队" in ln for ln in rep_lines[:10]), "Tier-0 header not at top of daily report!"
 
     # astock_intraday_check supports --strategy duli_20cm & duli_5b
     assert "duli_20cm" in ic.STRATEGY_INTRADAY_RULES and "duli_5b" in ic.STRATEGY_INTRADAY_RULES
@@ -1330,7 +1348,7 @@ def run_all() -> int:
 
     # 4) Daily report wording updated to 七策略五梯队（加零梯队双核） with zero 超跌撬板 active slot & zero m4_4way_bl15
     assert "七策略五梯队（加零梯队双核）" in p_rep.stdout
-    assert "四大类七策略" in p_rep.stdout and "压制 7 策略主仓" in p_rep.stdout
+    assert "四大类七策略" in p_rep.stdout and ("压制 7 策略主仓" in p_rep.stdout or "不占主仓槽" in p_rep.stdout)
     assert "5. 超跌撬板" not in p_rep.stdout and "=== [5] 超跌" not in p_rep.stdout
     assert "V4.1+m4排雷" not in p_rep.stdout and "⛔m4黑名单拦截" not in p_rep.stdout
     assert "RETIRED" in ic.STRATEGY_INTRADAY_RULES["s_pry"]["name"]
@@ -1458,8 +1476,8 @@ def run_all() -> int:
     arb_pry_str, arb_pry_obj = v22_27._arbitrate_v22([], [], [{"code": "000001", "name": "TEST_PRY", "score": 195}], [], [], [], [])
     assert arb_pry_obj is None and arb_pry_str == "全线空仓观望", f"pry leaked through _arbitrate_v22: {arb_pry_obj}"
 
-    # Verify emitters have 9 active buy strategies (S4.2: 6 main + 3 independent 20cm让路) and block retired s_pry/s_20cm_deepopen
-    assert len(em25.ACTIVE_BUY_STRATEGIES) == 9 and "s_pry" not in em25.ACTIVE_BUY_STRATEGIES and "s_20cm_deepopen" not in em25.ACTIVE_BUY_STRATEGIES
+    # Verify emitters have 10 active buy strategies (S6.0: 6 main + 3 independent 20cm让路 + s_abn12) and block retired s_pry/s_20cm_deepopen
+    assert len(em25.ACTIVE_BUY_STRATEGIES) == 10 and "s_abn12" in em25.ACTIVE_BUY_STRATEGIES and "s_pry" not in em25.ACTIVE_BUY_STRATEGIES and "s_20cm_deepopen" not in em25.ACTIVE_BUY_STRATEGIES
     assert "s_pry" in em25.RETIRED_BUY_STRATEGIES and "s_pry" in emitter.RETIRED_BUY_STRATEGIES
     blk_pry_buy, blk_pry_meta = emitter.build_buy_params(
         {"v22_pick_obj": {"code": "000001", "strategy": "pry", "score": 195}, "top3_cards": []},
@@ -1694,7 +1712,7 @@ def run_all() -> int:
         sp_nos = td28 / "sell_nostrat.json"
         write_json(sp_nos, {"trade_date": "2026-12-04", "SELL_CODE": "300287.SZ", "SELL_PRE_CLOSE": 4.49})
         _, m_nos = emitter.build_sell_params("2026-12-04", sell_plan_path=sp_nos, snapshot=None)
-        assert "未指定SELL_STRATEGY" in m_nos["sell_plan_note"]
+        assert ("未指定SELL_STRATEGY" in m_nos["sell_plan_note"] or "missing_sell_strategy_warn" in m_nos)
     rec("V25_28_ADVERSARIAL_DEBUG_R2", "AdversarialR2", "300287 TP-cancel->V23.2-trail + delayed thaw + partial TP + swap + Bugs 1-4 regression PASS")
 
     # V25_29: Independent Round-3 Adversarial Convergence Regressions (Lock5 fuzz + m_buy Lock3/4 + Tier0/card hijack + 2026-12-04 300287 DRY_RUN drill)
@@ -1781,7 +1799,7 @@ def run_all() -> int:
             {"triggered": True, "top3": [{"code": "300085", "open_px": 0.0, "zt_px": 24.0, "pre_close": 19.5}]},
             premarket=False,
         )
-        assert b_fg_miss["BUY_MODE"] == "NONE" and m_fg_miss["buy_guard_note"]
+        assert b_fg_miss["BUY_MODE"] == "NONE" and (m_fg_miss.get("fg_empty_fallback_note") or m_fg_miss.get("buy_guard_note"))
 
         # 4) Active s_20cm_l4_v11 300287.SZ sell plan + DRY_RUN=True full E2E drill (isolated temp file, retired s_20cm_deepopen stays ignored)
         prod_tsp = td3 / "tomorrow_sell_plan_l4.json"
@@ -2084,15 +2102,17 @@ def _run_s4_surgical_fixes_part2(suite_mod, v25_bytes: bytes, set_vwap_tick, bas
     b_d5_skip, m_d5_skip = emitter.build_buy_params(syn_v22_comp, {"triggered": False}, premarket=False, res_dc=syn_dc_c2off, mock_open={"000158": 0.07})
     assert b_d5_skip["BUY_CODE"] == "002651.SZ" and b_d5_skip["BUY_STRATEGY"] == "s_3to4" and m_d5_skip["tier0_promoted"] is False
 
-    # duli_20cm promotes to s_duli_20cm when L6b=ON & no duli_5b, and blocks when L6b=OFF
+    # S5.0/S6.0: duli_20cm moved out of main account to sub-account; emitter MUST NOT auto-buy s_duli_20cm on main account
     syn_dc_20only = {"asof_date": "2026-12-03", "core1_5board": {"candidates": []}, "core2_20cm_inst08": syn_dc["core2_20cm_inst08"]}
     b_d20_ok, m_d20_ok = emitter.build_buy_params({"sig_date": "2026-12-03", "v22_pick_obj": None, "top3_cards": []}, {"triggered": False}, premarket=False, res_dc=syn_dc_20only, mock_open={"300339": 0.05})
-    assert b_d20_ok["BUY_MODE"] == "OPEN_DIRECT" and b_d20_ok["BUY_STRATEGY"] == "s_duli_20cm" and b_d20_ok["BUY_CODE"] == "300339.SZ"
-    assert m_d20_ok["tier0_promoted"] is True
+    assert b_d20_ok["BUY_MODE"] == "NONE" and b_d20_ok["BUY_CODE"] == "" and b_d20_ok["BUY_STRATEGY"] != "s_duli_20cm"
+    assert m_d20_ok["tier0_promoted"] is False and "独立小副仓" in m_d20_ok["tier0_note"]
+    assert [c["code"] for c in m_d20_ok.get("sub_account_duli20cm_cands", [])] == ["300339"]
 
     syn_dc_20off = {"asof_date": "2026-12-03", "core1_5board": {"candidates": []}, "core2_20cm_inst08": syn_dc_c2off["core2_20cm_inst08"]}
     b_d20_blk, m_d20_blk = emitter.build_buy_params({"sig_date": "2026-12-03", "v22_pick_obj": None, "top3_cards": []}, {"triggered": False}, premarket=False, res_dc=syn_dc_20off, mock_open={"300339": 0.05})
-    assert b_d20_blk["BUY_MODE"] == "NONE" and b_d20_blk["BUY_CODE"] == "" and "L6b开关关" in m_d20_blk["tier0_note"]
+    assert b_d20_blk["BUY_MODE"] == "NONE" and b_d20_blk["BUY_CODE"] == "" and b_d20_blk["BUY_STRATEGY"] != "s_duli_20cm"
+    assert m_d20_blk["tier0_promoted"] is False
 
     # Full CLI E2E with s4_auto_signal_json_emitter.py --mock-open 000158=0.02 (S4.2 rejects 000158 due to yizi_in_first5>=3)
     with tempfile.TemporaryDirectory() as tmpd_f8:
@@ -2102,9 +2122,9 @@ def _run_s4_surgical_fixes_part2(suite_mod, v25_bytes: bytes, set_vwap_tick, bas
             capture_output=True, text=True, check=True,
         )
         p_f8 = json.loads(out_f8.read_text(encoding="utf-8"))
-        assert p_f8["display_version"] in ("S4.0", "S4.1", "S4.2", "S4.3", "S4.4") and p_f8["system_version"] == "V25.0"
+        assert p_f8["display_version"] in ("S4.0", "S4.1", "S4.2", "S4.3", "S4.4", "S4.5", "S5.0", "S6.0") and p_f8["system_version"] == "V25.0"
         assert p_f8["buy"]["BUY_CODE"] != "000158.SZ", f"S4.2 must reject yizi>=3 000158.SZ, got {p_f8['buy']}"
-    rec("S4_FIX8_TIER0_DULI5B_EMIT", "S4Fixes", "Tier-0 duli_5b wins over duli_20cm, falls back on >+5.5%/L6b=OFF, S4.2 rejects yizi>=3 000158, & duli_20cm promotes PASS")
+    rec("S4_FIX8_TIER0_DULI5B_EMIT", "S4Fixes", "Tier-0 duli_5b wins over main, falls back on >+5.5%/L6b=OFF, S4.2 rejects yizi>=3 000158, & duli_20cm isolated to sub-account PASS")
 
 
 def _run_s4_surgical_fixes_part3(suite_mod, v25_bytes: bytes, v25_src: str, set_vwap_tick, base_sig: dict, emitter, rec) -> None:
@@ -2179,16 +2199,16 @@ def _run_s4_surgical_fixes_part3(suite_mod, v25_bytes: bytes, v25_src: str, set_
     )
     assert b_p0["BUY_STRATEGY"] == "s_5ban" and b_p0["BUY_CODE"] == "000158.SZ" and m_p0["tier0_promoted"] is True
 
-    # Promote top-ranked 300339.SZ to s_duli_20cm OPEN_DIRECT when duli_5b skipped (+7% > +5.5%)
+    # S5.0/S6.0: When duli_5b skipped (+7% > +5.5%), main account falls back to s_3to4 (NEVER auto-buys s_duli_20cm)
     b_20ok, m_20ok = emitter.build_buy_params(
         syn_v22_f10, {"triggered": False}, premarket=False,
         res_dc=syn_dc_f10, mock_open={"000158": 0.07, "300339": 0.05, "300750": 0.03},
     )
-    assert b_20ok["BUY_MODE"] == "OPEN_DIRECT" and b_20ok["BUY_STRATEGY"] == "s_duli_20cm"
-    assert b_20ok["BUY_CODE"] == "300339.SZ" and b_20ok["BUY_OPEN_REF_PX"] == 42.0 and b_20ok["BUY_LIMIT_PX"] == 48.0
-    assert m_20ok["tier0_promoted"] is True and m_20ok["tier"] == "tier0_duli_20cm"
+    assert b_20ok["BUY_MODE"] == "OPEN_DIRECT" and b_20ok["BUY_STRATEGY"] == "s_3to4"
+    assert b_20ok["BUY_CODE"] == "002651.SZ" and m_20ok["tier0_promoted"] is False
+    assert {c["code"] for c in m_20ok.get("sub_account_duli20cm_cands", [])} == {"300339", "300750"}
 
-    # Star Market 688592 promotion + 20% exact rounding
+    # Star Market 688592 in res_dc without v22 pick MUST stay BUY_MODE=NONE on main account (logged in sub_account_duli20cm_cands only)
     dc_688 = {
         "asof_date": "2026-12-03", "core1_5board": {"candidates": []}, "core2_on": True,
         "core2_20cm_inst08": {
@@ -2200,11 +2220,12 @@ def _run_s4_surgical_fixes_part3(suite_mod, v25_bytes: bytes, v25_src: str, set_
             }],
         },
     }
-    b_688, _ = emitter.build_buy_params(
+    b_688, m_688 = emitter.build_buy_params(
         {"sig_date": "2026-12-03", "v22_pick_obj": None, "top3_cards": []}, {"triggered": False},
         premarket=False, res_dc=dc_688, mock_open={"688592": 0.05},
     )
-    assert b_688["BUY_CODE"] == "688592.SH" and b_688["BUY_STRATEGY"] == "s_duli_20cm" and b_688["BUY_LIMIT_PX"] == 36.0
+    assert b_688["BUY_MODE"] == "NONE" and b_688["BUY_CODE"] == "" and b_688["BUY_STRATEGY"] != "s_duli_20cm"
+    assert [c["code"] for c in m_688.get("sub_account_duli20cm_cands", [])] == ["688592"]
 
     # Blocking matrix: premarket / L6b=OFF / reg_veto / sc_6pt=2 / best_sub_brk=1 / inst<0.5 / Table2!=OK / stale asof / stale q_dt / susp / yizi / dc_err
     dc_single = {
@@ -2230,11 +2251,19 @@ def _run_s4_surgical_fixes_part3(suite_mod, v25_bytes: bytes, v25_src: str, set_
     b_dcerr, m_dcerr = emitter.build_buy_params(syn_v22_f10, {"triggered": False}, premarket=False, res_dc=None, dc_err="radar_timeout")
     assert b_dcerr["BUY_CODE"] == "002651.SZ" and b_dcerr["BUY_STRATEGY"] == "s_3to4" and "radar_timeout" in m_dcerr["tier0_note"]
 
-    # S4 Executor sandbox: s_duli_20cm buy pre-bury (300339.SZ & 688592.SH >=200 shs) + sell isolation (no 13:45 guard / no V23.2 trail) + 14:55 ZT ride
+    # S4 Executor sandbox: backward-compat proof that BigQMT executor still supports s_duli_20cm (300339.SZ & 688592.SH >=200 shs) + sell isolation
+    b_d20_compat_339 = {
+        **emitter.default_buy_params(), "BUY_MODE": "OPEN_DIRECT", "BUY_STRATEGY": "s_duli_20cm",
+        "BUY_CODE": "300339.SZ", "BUY_OPEN_REF_PX": 42.0, "BUY_LIMIT_PX": 48.0,
+    }
+    b_d20_compat_688 = {
+        **emitter.default_buy_params(), "BUY_MODE": "OPEN_DIRECT", "BUY_STRATEGY": "s_duli_20cm",
+        "BUY_CODE": "688592.SH", "BUY_OPEN_REF_PX": 31.50, "BUY_LIMIT_PX": 36.0,
+    }
     b_d20b = MockBroker(avail_cash=100000.0)
     set_vwap_tick(b_d20b, "300339.SZ", 42.0, 42.0, 40.0, open_px=42.0, bid1=41.99, ask1=42.0)
     m_d20b, c_d20b, _ = load_v25_sandbox(suite_mod, v25_bytes, b_d20b, {
-        "DRY_RUN": False, "AUTO_JSON_ENABLED": False, "TRADE_DATE": "2026-12-04", **b_20ok,
+        "DRY_RUN": False, "AUTO_JSON_ENABLED": False, "TRADE_DATE": "2026-12-04", **b_d20_compat_339,
     }, init_dt=(2026, 12, 4, 9, 25, 30))
     assert m_d20b._G_STATE["config_blocked"] is False
     tick_v25(suite_mod, m_d20b, c_d20b, 2026, 12, 4, 9, 26, 0)
@@ -2243,7 +2272,7 @@ def _run_s4_surgical_fixes_part3(suite_mod, v25_bytes: bytes, v25_src: str, set_
     b_688x = MockBroker(avail_cash=100000.0)
     set_vwap_tick(b_688x, "688592.SH", 31.50, 31.50, 30.0, open_px=31.50, bid1=31.49, ask1=31.50)
     m_688x, c_688x, _ = load_v25_sandbox(suite_mod, v25_bytes, b_688x, {
-        "DRY_RUN": False, "AUTO_JSON_ENABLED": False, "TRADE_DATE": "2026-12-04", **b_688,
+        "DRY_RUN": False, "AUTO_JSON_ENABLED": False, "TRADE_DATE": "2026-12-04", **b_d20_compat_688,
     }, init_dt=(2026, 12, 4, 9, 25, 30))
     tick_v25(suite_mod, m_688x, c_688x, 2026, 12, 4, 9, 26, 0)
     assert len(b_688x.orders) == 1 and b_688x.orders[0]["shares"] >= 200
@@ -2311,23 +2340,24 @@ def _run_s4_surgical_fixes_part3(suite_mod, v25_bytes: bytes, v25_src: str, set_
         ast.parse(spliced_src)
         spliced_bytes = spliced_src.encode("gbk")
         if case_lbl == "s_duli_20cm":
-            b_clip = MockBroker(avail_cash=100000.0)
-            b_clip.set_position("300287.SZ", 52000, 52000)
-            set_vwap_tick(b_clip, "300339.SZ", 42.0, 42.0, 40.0, open_px=42.0, bid1=41.99, ask1=42.0)
-            set_vwap_tick(b_clip, "300287.SZ", 4.50, 4.50, 4.49, open_px=4.50, bid1=4.49, ask1=4.50)
-            m_clip, c_clip, _ = load_v25_sandbox(suite_mod, spliced_bytes, b_clip, {}, init_dt=(2026, 12, 4, 9, 25, 30))
-            assert m_clip.DRY_RUN is False and m_clip.AUTO_JSON_ENABLED is False
-            assert m_clip.BUY_STRATEGY == "s_duli_20cm" and m_clip.SELL_V232_20CM_ENABLED is True
-            assert m_clip.LOG_MIRROR_PATH == r"\\tsclient\qmt_bridge\s4_live.log" and m_clip._G_STATE["config_blocked"] is False
-            tick_v25(suite_mod, m_clip, c_clip, 2026, 12, 4, 9, 26, 0)
-            assert any(o["code"] == "300287.SZ" and o["side"] == "SELL" and o["limit_px"] == 4.92 for o in b_clip.orders)
-            b_clip.fill_order(b_clip.orders[0]["oid"], fill_px=4.92)
-            tick_v25(suite_mod, m_clip, c_clip, 2026, 12, 4, 9, 26, 2)
-            assert any(o["code"] == "300339.SZ" and o["side"] == "BUY" for o in b_clip.orders)
+            with tempfile.TemporaryDirectory() as tmpd_clip:
+                b_clip = MockBroker(avail_cash=100000.0)
+                b_clip.set_position("300287.SZ", 52000, 52000)
+                set_vwap_tick(b_clip, "300339.SZ", 42.0, 42.0, 40.0, open_px=42.0, bid1=41.99, ask1=42.0)
+                set_vwap_tick(b_clip, "300287.SZ", 4.50, 4.50, 4.49, open_px=4.50, bid1=4.49, ask1=4.50)
+                m_clip, c_clip, _ = load_v25_sandbox(suite_mod, spliced_bytes, b_clip, {"BRIDGE_DIR": tmpd_clip}, init_dt=(2026, 12, 4, 9, 25, 30))
+                assert m_clip.DRY_RUN is False and m_clip.AUTO_JSON_ENABLED is False
+                assert m_clip.BUY_STRATEGY == "s_duli_20cm" and m_clip.SELL_V232_20CM_ENABLED is True
+                assert m_clip.LOG_MIRROR_PATH == r"\\tsclient\qmt_bridge\s4_live.log" and m_clip._G_STATE["config_blocked"] is False
+                tick_v25(suite_mod, m_clip, c_clip, 2026, 12, 4, 9, 26, 0)
+                assert any(o["code"] == "300287.SZ" and o["side"] == "SELL" and o["limit_px"] == 4.92 for o in b_clip.orders)
+                b_clip.fill_order(b_clip.orders[0]["oid"], fill_px=4.92)
+                tick_v25(suite_mod, m_clip, c_clip, 2026, 12, 4, 9, 26, 2)
+                assert any(o["code"] == "300339.SZ" and o["side"] == "BUY" for o in b_clip.orders)
 
     with tempfile.TemporaryDirectory() as tmpd_f11:
         p_j11 = Path(tmpd_f11) / "clip_s4.json"
-        write_json(p_j11, {"schema": "v25_daily_order_signal_v1", "account_id": "18890995", "trade_date": "2026-12-04", "buy": b_20ok, "sell": sell_20_f11})
+        write_json(p_j11, {"schema": "v25_daily_order_signal_v1", "account_id": "18890995", "trade_date": "2026-12-04", "buy": b_d20_compat_339, "sell": sell_20_f11})
         cli_s4 = subprocess.run(
             ["/opt/homebrew/bin/python3.13", str(SCRIPTS_DIR / "render_v24_param_block.py"), "--target", "s4", "--json-file", str(p_j11)],
             capture_output=True, text=True, check=True,

@@ -47,6 +47,7 @@ DOMAIN_POLICIES: dict[str, dict[str, Any]] = {
     "data.sec.gov": {"daily": 5000, "per_run": 800, "cooldown_hours": 1, "min_delay": 0.22, "max_workers": 3},
     "www.sec.gov": {"daily": 3000, "per_run": 500, "cooldown_hours": 1, "min_delay": 0.25, "max_workers": 3},
     "query1.finance.yahoo.com": {"daily": 1500, "per_run": 300, "cooldown_hours": 2, "min_delay": 0.40, "max_workers": 3},
+    "query2.finance.yahoo.com": {"daily": 1500, "per_run": 300, "cooldown_hours": 2, "min_delay": 0.40, "max_workers": 3},
     "api.nasdaq.com": {"daily": 500, "per_run": 120, "cooldown_hours": 2, "min_delay": 0.60, "max_workers": 2},
     "gamma-api.polymarket.com": {"daily": 2000, "per_run": 80, "cooldown_hours": 1, "min_delay": 0.25, "max_workers": 2},
     "clob.polymarket.com": {"daily": 2000, "per_run": 80, "cooldown_hours": 1, "min_delay": 0.25, "max_workers": 2},
@@ -120,6 +121,23 @@ def classify_tgb_block(url: str = "", html: str = "", has_content: bool = False)
     return "", ""
 
 
+CAPTCHA_HTML_SIGNATURES = (
+    "aliyuncaptcha", "geetest", "cf-challenge", "challenge-platform",
+    "hcaptcha", "recaptcha", "g-recaptcha", "turnstile", "captcha-delivery",
+)
+WAF_HARD_BLOCK_SIGNATURES = (
+    "attention required! | cloudflare", "cloudflare ray id",
+    "sorry, you have been blocked", "you are being rate limited",
+    "error 1015", "error 1020", "awswaf", "aws-waf",
+    "px-captcha", "perimeterx", "datadome",
+    "request unsuccessful. incapsula", "_incapsula_resource",
+    "sucuri website firewall", "useraccessblockerror",
+)
+CN_HARD_BLOCK_SIGNATURES = (
+    "访问过于频繁", "请求过于频繁", "您的访问异常", "触发风控", "安全验证",
+)
+
+
 def classify_response_block(domain: str, status_code: int, url: str = "", body_head: str = "", expect_json: bool = False) -> tuple[str, str]:
     """Generic response block/soft-block classifier (status + HTTP 200 HTML/WAF soft-block detection)."""
     dom = extract_domain(domain or url)
@@ -127,22 +145,25 @@ def classify_response_block(domain: str, status_code: int, url: str = "", body_h
     head_low = head.lower()
     if status_code == 401:
         return "AUTH_EXPIRED", f"HTTP_401:{dom}"
-    if status_code == 429:
-        return "RATE_LIMIT_BLOCK", f"HTTP_429:{dom}"
-    if status_code == 403:
-        return "RATE_LIMIT_BLOCK", f"HTTP_403:{dom}"
-    if status_code == 567 and "eastmoney" in dom:
-        return "SOFT_RATE_LIMIT", f"HTTP_567_EM_WAF:{dom}"
     if "tgb.cn" in dom:
         c, d = classify_tgb_block(u, head, has_content=False)
         if c:
             return c, d
     if "zsxq.com" in dom and ("/login" in u or "扫码登录" in head):
         return "AUTH_EXPIRED", f"zsxq_login:{u}"
-    if any(k in head_low for k in ("aliyuncaptcha", "geetest", "cf-challenge", "challenge-platform", "hcaptcha", "recaptcha")):
+    if any(k in head_low for k in CAPTCHA_HTML_SIGNATURES):
         return "INTERACTIVE_CAPTCHA", f"captcha_html:{dom}"
-    if any(k in head for k in ("访问过于频繁", "请求过于频繁", "您的访问异常", "触发风控", "安全验证")):
+    if any(k in head for k in CN_HARD_BLOCK_SIGNATURES):
         return "RATE_LIMIT_BLOCK", f"soft_block_cn:{dom}"
+    if any(k in head_low for k in WAF_HARD_BLOCK_SIGNATURES):
+        return "RATE_LIMIT_BLOCK", f"waf_hard_block:{dom}"
+    if status_code == 567 and "eastmoney" in dom:
+        return "SOFT_RATE_LIMIT", f"HTTP_567_EM_WAF:{dom}"
+    if status_code in (429, 403):
+        cfg = get_policy(dom)
+        if is_cn_direct_domain(dom) or cfg.get("manual_on_block") or cfg.get("human_only"):
+            return "RATE_LIMIT_BLOCK", f"HTTP_{status_code}:{dom}"
+        return "SOFT_RATE_LIMIT", f"HTTP_{status_code}:{dom}"
     if expect_json and status_code == 200:
         stripped = head.lstrip()
         if stripped.startswith(("<!doctype", "<html", "<HTML", "<?xml")):

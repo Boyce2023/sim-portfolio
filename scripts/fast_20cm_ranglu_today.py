@@ -108,7 +108,7 @@ PARAMS_L2_INST: dict[str, Any] = {
     "thr_uni_wide_k1": 69.5,
     "min_inst_net_yi": 0.80,
     "min_listed_days": 20,
-    "w_us_bear": 0.0, "us_dd_thr": -0.025, "w_us_bounce": 5.0,
+    "w_us_bear": 0.0, "us_dd_thr": -0.025, "w_us_bounce": 0.0,  # S6.0 T9a_SAFE_5F: A_bounce removed
     "w_def_pen": 4.0, "w_kpl_money": 5.0, "w_kpl_air": 2.0,
     "w_micro_pen": 3.5, "w_chip_tilt": 2.0, "op_mid": -0.02,
     "w_old_lead": 2.5, "w_core_drag": 3.0, "w_inst_lhb": 2.0, "w_zsxq_fund": 3.5,
@@ -145,9 +145,10 @@ EXIT_SPEC_L4_V11: dict[str, Any] = {
 }
 
 EXIT_SPEC_L2_INST: dict[str, Any] = {
-    "exit_tree": "t1_keepzt_yield",
+    "exit_tree": "t1_weak_open_m30_keepzt_yield",  # S6.0 L2_WEAK_OPEN_M30: D0 non-ZT & D1 open <= -3.0% -> 09:30 immediate cut
     "wire_sell_strategy": WIRE_STRATEGY_20CM,
     "SELL_V232_20CM_ENABLED": False,
+    "SELL_0925_CUT_BELOW_PCT": -0.03,
     "SELL_1455_MODE": "CLOSE_NOT_ZT",
     "yield_0925_keepzt_thr": 0.195,
 }
@@ -275,8 +276,8 @@ def _load_fund4y_maps(target_c6: set[str], buy_date: str) -> tuple[dict[str, int
             for c6, grp in fh.groupby("c6", sort=False):
                 lat = grp.drop_duplicates("rpt", keep="last")
                 q_ge2[str(c6)] = int((lat["fund_cnt"].fillna(0) >= 2).sum())
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_20cm_ranglu] _load_fund4y_maps FUND_HOLD_PQ failed: {type(exc).__name__}: {exc}\n")
     try:
         if TOP50_PM_PQ.exists():
             t50 = pq.read_table(TOP50_PM_PQ, columns=["pool_type", "report_date", "pit_avail_date", "stock_code", "n_top_pm_hold"]).to_pandas()
@@ -288,8 +289,8 @@ def _load_fund4y_maps(target_c6: set[str], buy_date: str) -> tuple[dict[str, int
             for c6, grp in t50.groupby("c6", sort=False):
                 lat = grp.drop_duplicates("rpt", keep="last")
                 pm_ge1[str(c6)] = int((lat["n_top_pm_hold"].fillna(0) >= 1).sum())
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_20cm_ranglu] _load_fund4y_maps TOP50_PM_PQ failed: {type(exc).__name__}: {exc}\n")
     return q_ge2, pm_ge1
 
 
@@ -301,8 +302,8 @@ def _load_overseas_chain_set() -> set[str]:
             tm = pd.read_parquet(THEME_MASTER_PQ, columns=["code6", "chain", "primary_theme"])
             m = tm["chain"].astype(str).str.contains("海外", na=False) | tm["primary_theme"].astype(str).str.contains("海外", na=False)
             return {str(c).strip().zfill(6) for c in tm.loc[m, "code6"].tolist() if str(c).strip()}
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_20cm_ranglu] _load_overseas_chain_set failed: {type(exc).__name__}: {exc}\n")
     return set()
 
 
@@ -319,8 +320,8 @@ def _load_csi1000_below_ma20(sig_date: str) -> dict[str, Any]:
             elif isinstance(raw, list):
                 for r in raw:
                     series[str(r[0])[:10]] = float(r[2])
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_20cm_ranglu] _load_csi1000_below_ma20 cache failed: {type(exc).__name__}: {exc}\n")
     max_dt = max(series.keys()) if series else ""
     if max_dt < sig_date:
         try:
@@ -333,8 +334,8 @@ def _load_csi1000_below_ma20(sig_date: str) -> dict[str, Any]:
             for b in bars:
                 if isinstance(b, list) and len(b) >= 3:
                     series[str(b[0])[:10]] = float(b[2])
-        except Exception:
-            pass
+        except Exception as exc:
+            sys.stderr.write(f"[WARN fast_20cm_ranglu] _load_csi1000_below_ma20 live fetch failed: {type(exc).__name__}: {exc}\n")
     pts = sorted((d, c) for d, c in series.items() if d <= sig_date)
     if len(pts) < 20:
         return {"ok": False, "below_ma20": False, "close": 0.0, "ma20": 0.0, "as_of": pts[-1][0] if pts else ""}
@@ -352,8 +353,8 @@ def _load_zsxq_collision_set() -> set[str]:
             codes = obj.get("codes") if isinstance(obj, dict) else obj
             if isinstance(codes, list):
                 return {str(c).strip().zfill(6) for c in codes if str(c).strip()}
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_20cm_ranglu] _load_zsxq_collision_set failed: {type(exc).__name__}: {exc}\n")
     return set()
 
 
@@ -378,8 +379,8 @@ def _load_zsxq_context(sig_date: str, target_c6: set[str]) -> tuple[dict[str, fl
                     continue
                 sol = ((grp["eod_indep_cnt"].fillna(0) >= 1) & (grp["eod_repeat_ratio"].fillna(1.0) <= 0.5)).sum()
                 stk_sol60[c6_s] = float(sol)
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_20cm_ranglu] _load_zsxq_context ZSXQ_STK_PQ failed: {type(exc).__name__}: {exc}\n")
     try:
         if ZSXQ_IND_PQ.exists():
             ind_max = str(pd.read_parquet(ZSXQ_IND_PQ, columns=["dt"])["dt"].max())[:10]
@@ -472,8 +473,8 @@ def _load_l4_b1_b2_context(
                         c250 += 1
                         last_s = int(s)
                 b1_map[str(c6)] = int(c250)
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_20cm_ranglu] _load_l4_b1_b2_context B1 failed: {type(exc).__name__}: {exc}\n")
 
     # 2) B2: H1/FY (rm in {6, 12}) full holdings fund_cnt strictly pit_avail_date < sig_date
     try:
@@ -488,8 +489,8 @@ def _load_l4_b1_b2_context(
                 fh = fh[fh["rm"].isin([6, 12]) & (fh["avail"] < sig_date)].sort_values(["c6", "avail", "rdate"])
                 for c6, grp in fh.groupby("c6", sort=False):
                     full_fc_map[str(c6)] = float(np.nan_to_num(grp["fund_cnt"].iloc[-1], nan=0.0))
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_20cm_ranglu] _load_l4_b1_b2_context B2 failed: {type(exc).__name__}: {exc}\n")
 
     return b1_map, full_fc_map
 
@@ -566,8 +567,8 @@ def _load_us_tech_state(buy_date: str) -> dict[str, float]:
                 out[f"{pfx}_vs_ma20"] = last_px / ma20 - 1.0 if ma20 > 0 else 0.0
                 if pfx == "smh":
                     out["smh_dd20"] = last_px / hi20 - 1.0 if hi20 > 0 else 0.0
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_20cm_ranglu] _load_us_tech_state failed: {type(exc).__name__}: {exc}\n")
     return out
 
 
@@ -637,8 +638,8 @@ def _load_l2_seesaw_lead_ctx(sig_date: str) -> dict[str, Any]:
         v4["sw2"] = v4.index.map(sw2_map)
         sw_cnt = v4.dropna(subset=["sw2"]).groupby("sw2")["is_lead"].sum().astype(int).to_dict()
         out.update({"ok": True, "quad1": quad1, "big_vol_dom": big_vol_dom, "c3_ret": round(c3_ret, 5), "sw2_map": sw2_map, "sw2_leaders": sw_cnt})
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_20cm_ranglu] _load_l2_seesaw_lead_ctx failed: {type(exc).__name__}: {exc}\n")
     return out
 
 
@@ -741,8 +742,8 @@ def _load_ranglu_context(
         if need_syms:
             try:
                 q_map.update(sh21.fetch_qq(need_syms))
-            except Exception:
-                pass
+            except Exception as exc:
+                sys.stderr.write(f"[WARN fast_20cm_ranglu] fetch_qq live quote failed: {type(exc).__name__}: {exc}\n")
     if mock_open:
         for c6_m, op_r in mock_open.items():
             c6_z = str(c6_m).strip().split(".")[0].zfill(6)
@@ -826,7 +827,8 @@ def _load_ranglu_context(
     try:
         from zsxq_pit_theme_overlay import evaluate_zsxq_pit_overlay
         zsxq_overlay_map = evaluate_zsxq_pit_overlay(sig_date, [str(c) for c in cand_df["c6"].unique().tolist()])
-    except Exception:
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_20cm_ranglu] evaluate_zsxq_pit_overlay failed: {type(exc).__name__}: {exc}\n")
         zsxq_overlay_map = {}
 
     return {
@@ -880,7 +882,8 @@ def _load_l2_c2_att_map(sig_date: str, cand_df: pd.DataFrame) -> dict[str, dict[
         from astock_attention_pit_helper import load_l2_attention_pit
         l2_c6 = {str(r.c6) for r in cand_df.itertuples(index=False) if bool(r.is_zt) and float(r.lhb_inst_net_yi or 0.0) >= float(PARAMS_L2_INST["min_inst_net_yi"])}
         return load_l2_attention_pit(sig_date, l2_c6)
-    except Exception:
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_20cm_ranglu] _load_l2_c2_att_map failed: {type(exc).__name__}: {exc}\n")
         return {}
 
 
@@ -1101,7 +1104,13 @@ def score_l4_v11(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> d
                 s5_l4_blocked_rank1 = {"code": w0["code"], "name": w0["name"], "reason": s5_r["reason"], "s5_eval": s5_r}
                 passed_l = []
         except Exception as _s5_e:
-            sys.stderr.write(f"[WARN] s5_regime_engine s_20cm_l4_v11 hook error: {_s5_e}\n")
+            sys.stderr.write(f"[ERROR fast_20cm_ranglu] s5_regime_engine s_20cm_l4_v11 hook error (fail-closed): {type(_s5_e).__name__}: {_s5_e}\n")
+            for x_blk in passed_l:
+                x_blk["passed"] = False
+                x_blk["s5_no_promote_blocked"] = True
+                x_blk["veto_reasons"] = list(x_blk.get("veto_reasons") or []) + [f"S5_L4_HOOK_ERROR({type(_s5_e).__name__})"]
+            s5_l4_blocked_rank1 = {"code": passed_l[0]["code"], "name": passed_l[0]["name"], "reason": f"S5_L4_HOOK_ERROR:{_s5_e}", "s5_eval": None}
+            passed_l = []
     wide_l = sorted((x for x in cands if x["wide_passed_k1"]), key=lambda x: (-x["score_uni_wide"], -x["tie_amt_bps"]))
     return {
         "strategy_id": p["strategy_id"], "name": "20cm深水V1.1", "params": p,
@@ -1205,14 +1214,14 @@ def score_l2_inst(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> 
                 try:
                     from astock_attention_pit_helper import log_c2_live_audit_event
                     log_c2_live_audit_event(str(ctx.get("buy_date", "")), "s_20cm_l2_inst", "C2_VETO_FUND_SAME", c6, str(r.name or c6), {"fund_same_chg": round(f_same, 1), "sc_uni": sc_uni})
-                except Exception:
-                    pass
+                except Exception as exc:
+                    sys.stderr.write(f"[WARN fast_20cm_ranglu] log_c2_live_audit_event(C2_VETO_FUND_SAME) failed: {type(exc).__name__}: {exc}\n")
             elif c2_yield_pen < 0:
                 try:
                     from astock_attention_pit_helper import log_c2_live_audit_event
                     log_c2_live_audit_event(str(ctx.get("buy_date", "")), "s_20cm_l2_inst", "C2_YIELD_RANK", c6, str(r.name or c6), {"hn_chg_pct": round(hn_chg, 2), "brok_orgs90": brok_o90, "sc_uni_after": sc_uni})
-                except Exception:
-                    pass
+                except Exception as exc:
+                    sys.stderr.write(f"[WARN fast_20cm_ranglu] log_c2_live_audit_event(C2_YIELD_RANK) failed: {type(exc).__name__}: {exc}\n")
         zov = (ctx.get("zsxq_overlay_map") or {}).get(c6) or {}
         l2_tb = 4.0 if (passed and bool(zov.get("l2_tiebreak_hit"))) else 0.0
         # S5.0: all 20 main-portfolio wide_k1 rules retired (Pure Narrow Only)
@@ -1313,8 +1322,8 @@ def score_l1_lowopen(ctx: dict[str, Any], params: dict[str, Any] | None = None) 
         tm = (ctx.get("thm_map") or {}).get(plate) or {}
         if tm:
             mon5 = float(tm.get("kpl_ind_money_confirm_5d") or 0.0)
-            spb = bool(tm.get("kpl_spiral_break_flag") or False)
-            score_l1 += float(_pwl(mon5, [-0.03, -0.005, 0.0, 0.008, 0.025], [-5.0, -1.5, 0.0, 3.5, 6.0])) - (4.0 if spb else 0.0)
+            # S6.0 T9a_SAFE_5F: KPL_spb (-4.0) removed
+            score_l1 += float(_pwl(mon5, [-0.03, -0.005, 0.0, 0.008, 0.025], [-5.0, -1.5, 0.0, 3.5, 6.0]))
 
         base_sc = 70.0 + (score_l1 - p["thr_l1_dev"]) / p["sd_l1_dev"] * 10.0
         d_p1 = _calc_p1_short_delta(plate, ctx, p["w_p1_short"])
@@ -1360,7 +1369,7 @@ def evaluate_20cm_ranglu_today(
     ctx = _load_ranglu_context(asof_date=asof_date, premarket=premarket, mock_open=mock_open, live_quotes=live_quotes)
     if not ctx.get("ok"):
         return {
-            "schema": "s44_20cm_ranglu_v1", "rules_version": "S5.0", "ok": False, "error": ctx.get("error", "context_failed"),
+            "schema": "s44_20cm_ranglu_v1", "rules_version": "S6.0", "ok": False, "error": ctx.get("error", "context_failed"),
             "triggered": False, "pick": None, "legs": {}, "wide_fallback_k1": [], "wide_pick_k1": None,
             "elapsed_sec": round(time.time() - t0, 3),
         }
@@ -1374,7 +1383,7 @@ def evaluate_20cm_ranglu_today(
     for leg in (leg_l4, leg_l2, leg_l1):
         leg_cands = sorted(
             (x for x in leg["passed"] if x["code"] not in excl),
-            key=lambda x: (-x["score_uni"], -x["tie_amt_bps"]),
+            key=lambda x: (-(x["score_uni"] + float(x.get("l2_tiebreak_bonus", 0.0) or 0.0)), -x["tie_amt_bps"]),
         )
         for item in leg_cands:
             c6 = item["code"]
@@ -1382,7 +1391,7 @@ def evaluate_20cm_ranglu_today(
                 by_code[c6] = item
     all_passed = sorted(
         by_code.values(),
-        key=lambda x: (leg_prio.get(x["strategy_id"], 9), -x["score_uni"], -x["tie_amt_bps"]),
+        key=lambda x: (leg_prio.get(x["strategy_id"], 9), -(x["score_uni"] + float(x.get("l2_tiebreak_bonus", 0.0) or 0.0)), -x["tie_amt_bps"]),
     )
     pick = all_passed[0] if all_passed else None
     wide_by_code: dict[str, dict[str, Any]] = {}
@@ -1403,7 +1412,7 @@ def evaluate_20cm_ranglu_today(
     sw2_info = ctx.get("sw2_info") or {}
     return {
         "schema": "s44_20cm_ranglu_v1",
-        "rules_version": "S5.0",
+        "rules_version": "S6.0",
         "effective_period": "5年常驻（2021年11月起）",
         "ok": True,
         "sig_date": ctx["sig_date"],

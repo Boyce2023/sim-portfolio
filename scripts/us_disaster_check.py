@@ -20,7 +20,41 @@
   幂等: .disaster_state.json 记每只票最后一次动作对应的收盘日, 同一收盘日不重复挂单;
   上一轮遗留未清的本脚本挂单在新一轮开头先撤掉, 防 Step 4b2 清单失败时第二天重复减半。
 """
-import json, os, sys, datetime, argparse
+import json, os, socket, sys, datetime, argparse
+
+
+def _ensure_local_proxy():
+    """Auto-detect local 127.0.0.1:1082 proxy under launchd where shell proxy env vars are absent."""
+    if os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy"):
+        return
+    try:
+        with socket.create_connection(("127.0.0.1", 1082), timeout=0.5):
+            for k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+                os.environ[k] = "http://127.0.0.1:1082"
+            os.environ.setdefault("NO_PROXY", "localhost,127.0.0.1")
+    except OSError:
+        pass
+
+
+_ensure_local_proxy()
+
+
+def _extract_scalar_series(close_obj, ticker):
+    """Safely extract 1-D Series from yfinance 1.4+ DataFrame/MultiIndex/Series (no FutureWarning)."""
+    import pandas as pd
+    if close_obj is None:
+        return pd.Series(dtype=float)
+    if isinstance(close_obj, pd.Series):
+        return close_obj.dropna()
+    if isinstance(close_obj, pd.DataFrame):
+        if ticker in close_obj.columns:
+            sub = close_obj[ticker]
+            if isinstance(sub, pd.DataFrame):
+                sub = sub.iloc[:, 0]
+            return sub.dropna()
+        if close_obj.shape[1] == 1:
+            return close_obj.iloc[:, 0].dropna()
+    return pd.Series(dtype=float)
 
 R = os.path.expanduser('~/claude-projects/sim-portfolio')
 PORTFOLIO = f'{R}/portfolio_state.json'
@@ -86,11 +120,11 @@ def fetch_prices(tickers, target=None):
     out = {}
     try:
         import yfinance as yf
-        d = yf.download(tickers, period='5d', progress=False, auto_adjust=False)['Close']
+        d = yf.download(tickers, period='5d', progress=False, auto_adjust=False, threads=3)['Close']
         d = d[d.index.dayofweek < 5]
         for t in tickers:
             try:
-                s = d[t].dropna()
+                s = _extract_scalar_series(d, t)
                 if len(s):
                     out[t] = (float(s.iloc[-1]), s.index[-1].date())
             except Exception:
@@ -104,7 +138,7 @@ def fetch_prices(tickers, target=None):
             try:
                 import yfinance as yf, pandas as pd
                 m = yf.download(need, period='2d', interval='5m', progress=False,
-                                auto_adjust=False, prepost=False)['Close']
+                                auto_adjust=False, prepost=False, threads=3)['Close']
                 if not m.empty:
                     et = m.index.tz_convert('America/New_York')
                     keep = (pd.Series(et.date).values == target) & \
@@ -112,7 +146,7 @@ def fetch_prices(tickers, target=None):
                     m = m[keep]
                     for t in need:
                         try:
-                            s = (m[t] if len(need) > 1 else m).dropna()
+                            s = _extract_scalar_series(m, t)
                             if len(s):
                                 out[t] = (float(s.iloc[-1]), target)
                         except Exception:
@@ -177,40 +211,43 @@ def plan_orders(positions, breaches, target, prev_below, pending, dstate, trade_
 def enqueue(positions, breaches, target, dry=False):
     """把 plan_orders 的结果写进 pending_orders(走 portfolio_io, 不直写 state)。返回挂单列表。"""
     try:
-        dstate = json.load(open(DSTATE))
+        with open(DSTATE, encoding='utf-8') as f:
+            dstate = json.load(f)
     except FileNotFoundError:
         dstate = {}
     except Exception as e:
         print(f"⛔ {DSTATE} 损坏({type(e).__name__}), 无法判断是否已处理过, 本轮不自动挂单")
         return None
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from portfolio_io import atomic_write_json, load_portfolio, save_portfolio
-    pf = load_portfolio()
-    pending = pf.get('pending_orders') or []
-    # 撤掉上一轮遗留的本脚本挂单(收盘日不是本轮 target 的), 防止第二天重复执行
-    stale = [o for o in pending if o.get('source') == ORDER_SOURCE and o.get('close_date') != str(target)]
-    keep = [o for o in pending if o not in stale]
-    orders, upd, notes = plan_orders(positions, breaches, target, prev_close_below, keep, dstate,
-                                     pf.get('trade_log') or [])
-    for n in notes:
-        print(f"  [自动挂单] {n}")
-    for o in stale:
-        print(f"  [自动挂单] ⛔ 撤掉遗留挂单 {o['ticker']} {o.get('kind')} (收盘日 {o.get('close_date')}), 上一轮未被执行或未被清除")
-    for o in orders:
-        print(f"  [自动挂单] {'(dry)' if dry else ''} sell {o['ticker']} {o['shares'] or '全部'}股 [{o['kind']}] {o['reason']}")
-    if dry or (not orders and not stale and not upd):
-        return orders
-    if orders or stale:
-        pf['pending_orders'] = keep + orders
-        save_portfolio(pf, reason=f"us_disaster_check: 灾难线自动挂单 {[o['ticker'] for o in orders]}", auto_sync=False)
-    dstate.update(upd)
-    atomic_write_json(DSTATE, dstate)
+    from portfolio_io import atomic_write_json, load_portfolio_readonly, portfolio_lock, save_portfolio
+    with portfolio_lock():
+        pf = load_portfolio_readonly()
+        pending = pf.get('pending_orders') or []
+        # 撤掉上一轮遗留的本脚本挂单(收盘日不是本轮 target 的), 防止第二天重复执行
+        stale = [o for o in pending if o.get('source') == ORDER_SOURCE and o.get('close_date') != str(target)]
+        keep = [o for o in pending if o not in stale]
+        orders, upd, notes = plan_orders(positions, breaches, target, prev_close_below, keep, dstate,
+                                         pf.get('trade_log') or [])
+        for n in notes:
+            print(f"  [自动挂单] {n}")
+        for o in stale:
+            print(f"  [自动挂单] ⛔ 撤掉遗留挂单 {o['ticker']} {o.get('kind')} (收盘日 {o.get('close_date')}), 上一轮未被执行或未被清除")
+        for o in orders:
+            print(f"  [自动挂单] {'(dry)' if dry else ''} sell {o['ticker']} {o['shares'] or '全部'}股 [{o['kind']}] {o['reason']}")
+        if dry or (not orders and not stale and not upd):
+            return orders
+        if orders or stale:
+            pf['pending_orders'] = keep + orders
+            save_portfolio(pf, reason=f"us_disaster_check: 灾难线自动挂单 {[o['ticker'] for o in orders]}", auto_sync=False)
+        dstate.update(upd)
+        atomic_write_json(DSTATE, dstate)
     return orders
 
 
 def run(verbose=True, notify=False, do_enqueue=False, dry=False):
     try:
-        pf = json.load(open(PORTFOLIO))
+        with open(PORTFOLIO, encoding='utf-8') as f:
+            pf = json.load(f)
     except Exception as e:
         print(f"⛔ 读不到 portfolio_state.json: {type(e).__name__} — 无法判断, 不是'安全'")
         return 2
@@ -293,13 +330,15 @@ def run(verbose=True, notify=False, do_enqueue=False, dry=False):
     queued = []
     if do_enqueue and breaches:
         print("  [慢账规则] ⛔ 2026-10-20 Buwen 定美股走慢账: 跌破-12%只触发论点复核, 已停用自动挂卖单(--enqueue 忽略)")
-    elif near:
+    elif not breaches and near:
         print(f"\n⚠️  无击穿, 但 {len(near)} 只逼近灾难线 3% 以内:")
         for t, px, ln, d in near: print(f"     {t}: ${px:.2f} 距灾难线 {d:+.2f}%")
-    elif not skipped and not stale and target:
-        print(f"\n✅  {len(rows)}/{len(positions)} 只全部检查完毕 (收盘日 {target}), 无击穿, 最深 {min(r[4] for r in rows):+.2f}%")
+    elif not breaches and not skipped and not stale and target:
+        deepest = f"{min(r[4] for r in rows):+.2f}%" if rows else "NA"
+        print(f"\n✅  {len(rows)}/{len(positions)} 只全部检查完毕 (收盘日 {target}), 无击穿, 最深 {deepest}")
     elif not target:
-        print(f"\n⛔  {len(rows)} 只已列出但**新鲜度未知**, 不打安全结论。最深读数 {min(r[4] for r in rows):+.2f}% 仅供参考。")
+        deepest = f"{min(r[4] for r in rows):+.2f}%" if rows else "NA"
+        print(f"\n⛔  {len(rows)} 只已列出但**新鲜度未知**, 不打安全结论。最深读数 {deepest} 仅供参考。")
 
     if notify and (breaches or skipped or stale or not target):
         rec = dict(ts=datetime.datetime.now().isoformat(timespec='seconds'),

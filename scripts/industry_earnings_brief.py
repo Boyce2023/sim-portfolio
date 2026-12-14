@@ -13,25 +13,34 @@ import argparse, datetime, json, subprocess, sys
 import requests
 import pandas as pd
 
+_SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from cn_trading_calendar import is_cn_trading_day  # noqa: E402
+
 UA = {"User-Agent": "Mozilla/5.0"}
 TZ_CN = datetime.timezone(datetime.timedelta(hours=8))
-CAL_PATH = os.path.expanduser("~/claude-projects/sim-portfolio/trading_calendar.json")
 
 
 def is_trading_day(d: datetime.date) -> bool:
-    if d.weekday() >= 5:
-        return False
-    if os.path.exists(CAL_PATH):
-        try:
-            cal = json.load(open(CAL_PATH, encoding="utf-8"))
-            if d.isoformat() in set(cal.get("trading_days_by_market", {}).get("cn_closed_dates", [])):
-                return False
-        except Exception:
-            pass
-    return True
+    return is_cn_trading_day(d)
 
 
-def fetch_latest_season_summary(report_date: str = "2026-09-30") -> dict:
+def default_latest_report_date(today: datetime.date | None = None) -> str:
+    """按 A 股法定定期报告披露截止日动态推算最近已完整披露的季报期。"""
+    d = today or datetime.datetime.now(TZ_CN).date()
+    y, m = d.year, d.month
+    if m >= 11:
+        return f"{y}-09-30"
+    if m >= 9:
+        return f"{y}-06-30"
+    if m >= 5:
+        return f"{y}-03-31"
+    return f"{y - 1}-09-30"
+
+
+def fetch_latest_season_summary(report_date: str | None = None) -> dict:
+    report_date = report_date or default_latest_report_date()
     s = requests.Session()
     s.trust_env = False
     rows = []

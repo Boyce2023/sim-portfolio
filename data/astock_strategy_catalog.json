@@ -1,10 +1,10 @@
 {
   "schema": "astock_strategy_catalog_v1",
-  "version": "S5.0",
-  "updated_at": "2026-12-14T19:20:00+08:00",
+  "version": "S6.0",
+  "updated_at": "2026-12-14T20:30:00+08:00",
   "layers": {
     "L1_MAIN_CORE": "1号主钱袋·强占位核心(绝不给低顺位让路)",
-    "L2_MAIN_YIELD": "1号主钱袋·尾部空仓让路层(空仓日买入,次日09:25给L1让路)",
+    "L2_MAIN_YIELD": "1号主钱袋·尾部空仓让路层(空仓日买入,次日09:25给高顺位让路: 20cm三腿KeepZT > 控异动V3无条件plan_A)",
     "L3_SUB_ACCOUNT": "2号独立钱袋·分账副仓(绝不碰1号主钱袋槽位)",
     "L4_WATCH": "零资金观察池(每日通报盯盘,绝不放真钱)",
     "RETIRED": "永久退役(禁止启用)"
@@ -60,7 +60,7 @@
       "exit_tree": "high_93buf",
       "v3_gate": true,
       "script": "sim-portfolio/scripts/fast_high_dragon_today.py",
-      "s6_verdict": "TRIM_FACTORS",
+      "s6_verdict": "LIVE_S6_TRIMMED_3F",
       "s6_note": "S6待删3死因子(f_qu1/f_kpl_theme/f_top_locked)；严禁删sweet_bonus/f_n_zt/f_lh_heavy/f_day_surf"
     },
     {
@@ -147,10 +147,10 @@
       "effective_period": "5年常驻(2021.11起)",
       "volume_gate": "ALL",
       "yield_policy": "KEEP_ZT_0925",
-      "exit_tree": "t1_keepzt_yield",
+      "exit_tree": "t1_weak_open_m30_keepzt_yield",
       "v3_gate": true,
       "script": "sim-portfolio/scripts/fast_20cm_ranglu_today.py",
-      "s6_verdict": "UPGRADE_L1_MAIN",
+      "s6_verdict": "LIVE_S6_UPGRADED",
       "s6_note": "S6待删A_bounce并升级L2_WEAK_OPEN_M30(09:30立即斩仓)"
     },
     {
@@ -165,22 +165,22 @@
       "exit_tree": "t1_keepzt_yield",
       "v3_gate": true,
       "script": "sim-portfolio/scripts/fast_20cm_ranglu_today.py",
-      "s6_verdict": "TRIM_FACTORS",
+      "s6_verdict": "LIVE_S6_TRIMMED_1F",
       "s6_note": "S6待删KPL_spb，保留不换槽(连续半年0笔再退役)"
     },
     {
       "id": "s_abn12",
-      "name": "控异动双引擎(S4_Pure+C3)",
-      "layer": "L3_SUB_ACCOUNT",
-      "prio": 99.0,
-      "stage": "V3_GATE_PASSED",
-      "effective_period": "2025年起放量有效",
+      "name": "控异动双引擎V3(S4>C3)",
+      "layer": "L2_MAIN_YIELD",
+      "prio": 14.0,
+      "stage": "LIVE_PROD",
+      "effective_period": "2025年起有效(>=1.3T)",
       "volume_gate": "T-1 >= 1.3T",
-      "yield_policy": "CANDIDATE_L2_PLAN_A_UNCOND_0925",
-      "exit_tree": "S4_Pure(T+1 KeepZT+93%TP) / C3_A14(T+2 KeepZT+93%TP)",
+      "yield_policy": "UNCOND_0925_PLAN_A",
+      "exit_tree": "S4_Pure(T+1 KeepZT+93%TP) / C3_A14(T+2 KeepZT+93%TP,含20cm)",
       "v3_gate": true,
       "script": "sim-portfolio/scripts/fast_s44_abn12_today.py",
-      "s6_verdict": "PROMOTE_L2_YIELD",
+      "s6_verdict": "LIVE_S6_L2_YIELD",
       "s6_note": "S6_A2唯一主钱袋第2层候选(排20cm后，需补C3_A14 20cm扫描与发射器接线)"
     },
     {

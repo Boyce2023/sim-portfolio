@@ -57,6 +57,7 @@ SUB_CACHE_JSON = CACHE_DIR / "submissions_check_cache.json"
 TICKERS_CACHE_JSON = CACHE_DIR / "company_tickers.json"
 FX_CACHE_PARQUET = CACHE_DIR / "fx_daily_to_usd.parquet"
 PORTFOLIO_STATE = ROOT / "sim-portfolio/portfolio_state.json"
+V4_CORE_CSV = ROOT / "sim-portfolio/data/us_v4_live/live_buwen_v4_core_board_latest.csv"
 CIK_MAP_FALLBACK = ROOT / "sim-portfolio/data/us_jump_tracker_cache/sec_cik_map.json"
 DEXUSEU_PARQUET = ROOT / "sim-portfolio/data/us_price_db/macro/DEXUSEU.parquet"
 
@@ -323,7 +324,7 @@ def load_fx_rates(force_refresh: bool = False) -> Dict[str, Tuple[np.ndarray, np
     if stale:
         import yfinance as yf  # FX rates only (never A-shares per D12)
         tickers = [v[0] for v in FX_TICKERS.values()]
-        dl = yf.download(tickers, start="2008-01-01", progress=False, auto_adjust=False)
+        dl = yf.download(tickers, start="2008-01-01", progress=False, auto_adjust=False, threads=3)
         close = dl["Close"] if isinstance(dl.columns, pd.MultiIndex) else dl[["Close"]]
         out = pd.DataFrame(index=pd.to_datetime(close.index).tz_localize(None))
         for cur, (yf_tk, mode) in FX_TICKERS.items():
@@ -406,13 +407,17 @@ def load_sec_ticker_map(client: SecClient) -> Dict[str, int]:
 def build_candidate_pool(
     sec_tmap: Dict[str, int],
     scope: str = "priority",
-    min_mcap_b: float = 20.0,
+    min_mcap_b: float = 9.0,
 ) -> Tuple[List[Dict[str, Any]], set]:
     """Build deduplicated target pool of (ticker, cik, in_master, reason) from master + holdings + 20-F."""
-    cols = ["ticker", "cik", "name", "filed", "mcap_usd_b", "sector", "industry", "sector_type"]
+    cols = ["ticker", "cik", "name", "end", "filed", "form", "mcap_usd_b", "sector", "industry", "sector_type"]
     xb = pd.read_parquet(MASTER_PARQUET, columns=cols)
-    latest = xb.sort_values(["ticker", "filed"]).drop_duplicates("ticker", keep="last")
+    xb["end"] = xb["end"].astype(str).str.slice(0, 10)
+    xb["filed"] = xb["filed"].astype(str).str.slice(0, 10)
+    latest = xb.sort_values(["ticker", "end", "filed"]).drop_duplicates("ticker", keep="last")
     master_tickers = set(latest["ticker"].astype(str).unique())
+    master_max_end_map = xb.groupby("ticker")["end"].max().to_dict()
+    master_max_filed_map = xb.groupby("ticker")["filed"].max().to_dict()
 
     holdings: set = set()
     if PORTFOLIO_STATE.exists():
@@ -421,7 +426,15 @@ def build_candidate_pool(
             if pos.get("shares", 0) != 0 and pos.get("ticker"):
                 holdings.add(str(pos["ticker"]).upper().strip())
 
-    priority_set = set(FOREIGN_20F_CORE) | set(FOREIGN_20F_EXTRA) | set(RESEARCH_WATCH) | holdings
+    v4_live_tks: set = set()
+    if scope == "priority" and min_mcap_b <= 10.0 and V4_CORE_CSV.exists():
+        try:
+            v4_df = pd.read_csv(V4_CORE_CSV, usecols=["ticker"])
+            v4_live_tks = {str(t).upper().strip() for t in v4_df["ticker"].dropna()}
+        except Exception:
+            v4_live_tks = set()
+
+    priority_set = set(FOREIGN_20F_CORE) | set(FOREIGN_20F_EXTRA) | set(RESEARCH_WATCH) | holdings | v4_live_tks
     if scope == "all":
         sel = latest.copy()
     elif scope == "core":
@@ -451,7 +464,8 @@ def build_candidate_pool(
             "name": str(m_info.get("name")) if m_info and pd.notna(m_info.get("name")) else "",
             "in_master": in_master,
             "is_foreign_pool": is_20f,
-            "master_max_filed": str(m_info["filed"]) if m_info else None,
+            "master_max_filed": str(master_max_filed_map.get(tk) or (m_info["filed"] if m_info else "")) or None,
+            "master_max_end": str(master_max_end_map.get(tk) or (m_info["end"] if m_info else "")) or None,
             "mcap_master_b": float(m_info["mcap_usd_b"]) if m_info and pd.notna(m_info.get("mcap_usd_b")) else None,
             "sector": str(m_info["sector"]) if m_info and pd.notna(m_info.get("sector")) else None,
             "industry": str(m_info["industry"]) if m_info and pd.notna(m_info.get("industry")) else None,
@@ -484,6 +498,8 @@ def inspect_submissions_and_sync_cache(
     cf_downloads = 0
     cf_cache_reused = 0
     skipped_no_new = 0
+    failed_submissions: List[Dict[str, str]] = []
+    failed_companyfacts: List[Dict[str, str]] = []
     tsm_ixbrl_fallback_used = False
     tsm_flag: Optional[str] = None
     tsm_detail: Dict[str, Any] = {}
@@ -506,6 +522,7 @@ def inspect_submissions_and_sync_cache(
             sub = client.get_json(f"https://data.sec.gov/submissions/CIK{cik_key}.json", timeout=25)
             sub_api_calls += 1
             if not sub:
+                failed_submissions.append({"ticker": tk, "cik": cik_key})
                 continue
             rec = sub.get("filings", {}).get("recent", {})
             forms = rec.get("form", [])
@@ -525,11 +542,13 @@ def inspect_submissions_and_sync_cache(
                     "is_xbrl": int(bool(ix or iix)), "acc": acc,
                 })
             max_fin_filed = max((x["filed"] for x in fin_filings), default="")
-            post_cutoff = [x for x in fin_filings if x["filed"] > cutoff_filed]
+            max_fin_end = max((x["end"] for x in fin_filings if x.get("end")), default="")
+            post_cutoff = [x for x in fin_filings if x["filed"] >= cutoff_filed]
             sub_meta = {
                 "checked_ts": now_ts,
                 "entity_name": sub.get("name", ""),
                 "max_fin_filed": max_fin_filed,
+                "max_fin_end": max_fin_end,
                 "post_cutoff_count": len(post_cutoff),
                 "post_cutoff_latest": post_cutoff[0] if post_cutoff else None,
                 "latest_annual_foreign": next((x for x in fin_filings if x["form"] in ANNUAL_FOREIGN_FORMS), None),
@@ -537,6 +556,10 @@ def inspect_submissions_and_sync_cache(
                     x for x in fin_filings
                     if x.get("is_xbrl") and (x["form"] in ANNUAL_FOREIGN_FORMS or x["form"] == "6-K")
                 ][:12],
+                "xbrl_domestic_filings": [
+                    x for x in fin_filings
+                    if x.get("is_xbrl") and x["form"] in ("10-Q", "10-K")
+                ][:6],
                 "latest_fin": fin_filings[0] if fin_filings else None,
             }
             sub_cache[cik_key] = sub_meta
@@ -544,28 +567,44 @@ def inspect_submissions_and_sync_cache(
         if not c["name"] and sub_meta.get("entity_name"):
             c["name"] = sub_meta["entity_name"]
 
-        has_new = sub_meta.get("post_cutoff_count", 0) > 0
-        need_extract = has_new or (not c["in_master"]) or c["is_foreign_pool"]
+        max_fin_filed = str(sub_meta.get("max_fin_filed") or "")
+        sub_latest_fin = sub_meta.get("latest_fin") or {}
+        sub_latest_filed = str(sub_latest_fin.get("filed") or max_fin_filed or "")
+        sub_latest_end = str(sub_meta.get("max_fin_end") or sub_latest_fin.get("end") or "")
+        master_max_end = str(c.get("master_max_end") or "")
+        master_max_filed = str(c.get("master_max_filed") or "")
+
+        has_new = (sub_meta.get("post_cutoff_count", 0) > 0) or (max_fin_filed >= cutoff_filed)
+        has_master_gap = bool(c["in_master"]) and (
+            (bool(sub_latest_end) and bool(master_max_end) and sub_latest_end > master_max_end)
+            or (bool(sub_latest_filed) and bool(master_max_filed) and sub_latest_filed > master_max_filed)
+        )
+        need_extract = has_new or has_master_gap or (not c["in_master"]) or c["is_foreign_pool"]
         if not need_extract:
             skipped_no_new += 1
             continue
 
         gz_path = GZ_DIR / f"CIK{cik_key}.json.gz"
-        gz_mtime_date = (
-            datetime.fromtimestamp(gz_path.stat().st_mtime, TZ_BJ).strftime("%Y-%m-%d")
-            if gz_path.exists() and gz_path.stat().st_size > 100
-            else ""
+        cf_max_filed, cf_max_end = ("", "")
+        if gz_path.exists() and gz_path.stat().st_size >= 100:
+            cf_max_filed, cf_max_end = _quick_companyfacts_max_filed_and_end(gz_path)
+        need_cf_dl = (
+            (not gz_path.exists())
+            or (gz_path.stat().st_size < 100)
+            or (bool(sub_latest_filed) and cf_max_filed < sub_latest_filed)
+            or (bool(sub_latest_end) and cf_max_end < sub_latest_end)
         )
-        max_fin_filed = sub_meta.get("max_fin_filed", "")
-        need_cf_dl = (not gz_path.exists()) or (gz_path.stat().st_size < 100) or (max_fin_filed >= gz_mtime_date)
         if need_cf_dl:
             cf_raw = client.get_bytes(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik_key}.json", timeout=45)
             if cf_raw and len(cf_raw) > 50:
                 gz_bytes = gzip.compress(cf_raw, compresslevel=6)
                 _atomic_write_bytes(gz_bytes, gz_path)
                 cf_downloads += 1
-            elif not gz_path.exists():
-                continue
+                cf_max_filed, cf_max_end = _quick_companyfacts_max_filed_and_end(gz_path)
+            else:
+                failed_companyfacts.append({"ticker": tk, "cik": cik_key})
+                if not gz_path.exists():
+                    continue
         else:
             cf_cache_reused += 1
 
@@ -574,7 +613,6 @@ def inspect_submissions_and_sync_cache(
         c["ixbrl_meta"] = None
         c["ixbrl_items"] = []
         if c["is_foreign_pool"]:
-            cf_max_end = _quick_companyfacts_max_end(gz_path)
             f_cands = sub_meta.get("xbrl_foreign_filings") or (
                 [sub_meta["latest_annual_foreign"]] if sub_meta.get("latest_annual_foreign") else []
             )
@@ -620,9 +658,28 @@ def inspect_submissions_and_sync_cache(
                         "latest_20f_submission": lat_ann,
                         "ixbrl_fallback_recovered": tsm_ixbrl_fallback_used,
                     }
+        else:
+            # Domestic 10-Q/10-K iXBRL fallback when SEC companyfacts API lags recent filings (e.g. C, NEE, ROST, PLD, DUK)
+            dom_cands = sub_meta.get("xbrl_domestic_filings") or (
+                [sub_latest_fin] if sub_latest_fin and sub_latest_fin.get("is_xbrl") else []
+            )
+            newer_dom = [
+                xf for xf in dom_cands
+                if xf and xf.get("is_xbrl") and xf.get("acc") and xf.get("end")
+                and (xf["end"] > cf_max_end or (bool(xf.get("filed")) and xf["filed"] > cf_max_filed))
+            ]
+            newer_dom.sort(key=lambda x: (x.get("end", ""), x.get("filed", "")))
+            for xf in newer_dom[:4]:
+                xml_gz = _fetch_ixbrl_instance_xml(cik, xf["acc"], client)
+                if xml_gz is not None:
+                    c["ixbrl_items"].append((str(xml_gz), xf))
 
         c["sub_max_fin_filed"] = max_fin_filed
-        c["sub_post_cutoff_count"] = sub_meta.get("post_cutoff_count", 0)
+        c["sub_max_fin_end"] = sub_latest_end
+        c["sub_post_cutoff_count"] = max(
+            int(sub_meta.get("post_cutoff_count", 0)),
+            1 if max_fin_filed >= cutoff_filed else 0,
+        )
         active_targets.append(c)
 
         if (idx + 1) % 100 == 0:
@@ -638,6 +695,10 @@ def inspect_submissions_and_sync_cache(
         "submissions_api_calls": sub_api_calls,
         "submissions_cache_hits": sub_hits,
         "skipped_no_new_filing": skipped_no_new,
+        "failed_submissions_count": len(failed_submissions),
+        "failed_submissions": failed_submissions,
+        "failed_companyfacts_count": len(failed_companyfacts),
+        "failed_companyfacts": failed_companyfacts,
         "companyfacts_downloaded": cf_downloads,
         "companyfacts_cache_reused": cf_cache_reused,
         "active_targets_for_extraction": len(active_targets),
@@ -646,21 +707,38 @@ def inspect_submissions_and_sync_cache(
     return active_targets, summary
 
 
-def _quick_companyfacts_max_end(gz_path: Path) -> str:
+def _quick_companyfacts_max_filed_and_end(gz_path: Path) -> Tuple[str, str]:
+    """Return internal (max_filed, max_end) from cached companyfacts_gz (ignoring TZ/mtime and future maturity/typo end dates)."""
     try:
         with gzip.open(gz_path, "rt", encoding="utf-8", errors="ignore") as f:
             facts = json.load(f).get("facts", {})
-        max_e = ""
+        today_str = datetime.now(TZ_BJ).strftime("%Y-%m-%d")
+        max_f, max_e = "", ""
+        max_f_any, max_e_any = "", ""
         for tax in ("ifrs-full", "us-gaap"):
             for node in facts.get(tax, {}).values():
                 for arr in node.get("units", {}).values():
                     for it in arr:
-                        e = it.get("end", "")
-                        if e > max_e:
-                            max_e = e
-        return max_e
+                        fd = str(it.get("filed") or "")[:10]
+                        ed = str(it.get("end") or "")[:10]
+                        valid_fd = len(fd) == 10 and fd <= today_str
+                        valid_ed = len(ed) == 10 and ed <= today_str and (not valid_fd or ed <= fd)
+                        if valid_fd and fd > max_f_any:
+                            max_f_any = fd
+                        if valid_ed and ed > max_e_any:
+                            max_e_any = ed
+                        if it.get("form") in VALID_FORMS:
+                            if valid_fd and fd > max_f:
+                                max_f = fd
+                            if valid_ed and ed > max_e:
+                                max_e = ed
+        return (max_f or max_f_any, max_e or max_e_any)
     except Exception:
-        return ""
+        return "", ""
+
+
+def _quick_companyfacts_max_end(gz_path: Path) -> str:
+    return _quick_companyfacts_max_filed_and_end(gz_path)[1]
 
 
 def _fetch_ixbrl_instance_xml(cik: int, acc: str, client: SecClient) -> Optional[Path]:
@@ -1193,6 +1271,8 @@ def _extract_one_company(args: Tuple[Dict[str, Any], Dict[str, Tuple[np.ndarray,
             cand_ends[e_ord] = (f_ord, f_str, form)
 
     in_master = bool(meta["in_master"])
+    master_max_end = str(meta.get("master_max_end") or "")
+    master_max_filed = str(meta.get("master_max_filed") or "")
     sync_mode = "incremental_post_20261109" if in_master else "foreign_20f_backfill"
 
     rows: List[Dict[str, Any]] = []
@@ -1200,7 +1280,12 @@ def _extract_one_company(args: Tuple[Dict[str, Any], Dict[str, Tuple[np.ndarray,
         f_ord, f_str, form_str = cand_ends[e_ord]
         end_str = datetime.fromordinal(e_ord).strftime("%Y-%m-%d")
         if in_master:
-            if f_str <= cutoff_filed:
+            is_post_cutoff = f_str >= cutoff_filed
+            is_master_gap = (
+                (bool(master_max_end) and end_str > master_max_end)
+                or (bool(master_max_filed) and f_str > master_max_filed)
+            )
+            if not (is_post_cutoff or is_master_gap):
                 continue
         else:
             if end_str < BACKFILL_MIN_END:
@@ -1428,7 +1513,7 @@ def _extract_one_company(args: Tuple[Dict[str, Any], Dict[str, Tuple[np.ndarray,
 
 def run_incremental_sync(
     scope: str = "priority",
-    min_mcap_b: float = 20.0,
+    min_mcap_b: float = 9.0,
     sub_ttl_hours: float = 12.0,
     force_submissions: bool = False,
     workers: int = 8,
@@ -1499,9 +1584,21 @@ def run_incremental_sync(
 
     if all_rows:
         df_out = pd.DataFrame(all_rows)
-        df_out = df_out.sort_values(["ticker", "end", "filed"]).drop_duplicates(
-            subset=["ticker", "end"], keep="first"
+        df_out = df_out.sort_values(["ticker", "end", "form", "filed"]).drop_duplicates(
+            subset=["ticker", "end", "form"], keep="last"
         ).reset_index(drop=True)
+        m_keys_df = pd.read_parquet(MASTER_PARQUET, columns=["ticker", "end", "form", "filed"])
+        m_keys = set(zip(
+            m_keys_df["ticker"].astype(str),
+            m_keys_df["end"].astype(str).str.slice(0, 10),
+            m_keys_df["form"].astype(str),
+            m_keys_df["filed"].astype(str).str.slice(0, 10),
+        ))
+        keep_mask = [
+            (str(t), str(e)[:10], str(fm), str(fd)[:10]) not in m_keys
+            for t, e, fm, fd in zip(df_out["ticker"], df_out["end"], df_out["form"], df_out["filed"])
+        ]
+        df_out = df_out.loc[keep_mask].reset_index(drop=True)
     else:
         df_out = pd.DataFrame(columns=["ticker", "cik", "form", "end", "filed"])
 
@@ -1572,6 +1669,8 @@ def run_incremental_sync(
         "max_filed": max_filed_all,
         "max_filed_incremental": max_filed_inc,
         "max_end": str(df_out["end"].max()) if len(df_out) else None,
+        "failed_submissions_count": sub_summary.get("failed_submissions_count", 0),
+        "failed_submissions": sub_summary.get("failed_submissions", []),
         "submissions_sync_summary": sub_summary,
         "tsm_warning": sub_summary.get("tsm_status", {}),
         "foreign_6k_summary": foreign_6k_summary,
@@ -1586,7 +1685,7 @@ def run_incremental_sync(
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--scope", choices=("priority", "core", "all"), default="priority")
-    ap.add_argument("--min-mcap", type=float, default=20.0)
+    ap.add_argument("--min-mcap", type=float, default=9.0)
     ap.add_argument("--sub-ttl-hours", type=float, default=12.0)
     ap.add_argument("--force-submissions", action="store_true")
     ap.add_argument("--workers", type=int, default=8)

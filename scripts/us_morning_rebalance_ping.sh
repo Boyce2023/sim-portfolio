@@ -2,21 +2,24 @@
 # 每交易日 09:30 投递美股慢账盘后复核指令 (2026-10-29 收口至 Antigravity 原生唤醒链路 + 慢账规则对齐)
 # 用法: bash us_morning_rebalance_ping.sh [--dry-run]
 
+PYTHON_BIN="$HOME/buwen-data/venv/prod/bin/python"
+[ -x "$PYTHON_BIN" ] || PYTHON_BIN="/opt/homebrew/bin/python3.13"
+
 DRY_RUN=0
 if [ "${1:-}" = "--dry-run" ]; then
   DRY_RUN=1
 else
   DOW=$(date +%u)
   [ "$DOW" -gt 5 ] && exit 0
-  # 周一早上对应上周五美股收盘; 先机械更新活表与跳涨底稿, 失败不阻塞复核投递
-  LOG=/tmp/us_track_daily.log
-  /Users/huaichuaibeimeng/.local/bin/uv run --quiet --with yfinance --with openpyxl --with pandas python "$HOME/claude-projects/sim-portfolio/scripts/us_track_daily.py" >> "$LOG" 2>&1
+  # 周一早上对应上周五美股收盘; 仅运行现役 us_track_daily.py（直调生产 Python，持久日志）
+  LOG_DIR="$HOME/buwen-data/logs/us"
+  mkdir -p "$LOG_DIR"
+  LOG="$LOG_DIR/us_track_daily.log"
+  "$PYTHON_BIN" "$HOME/claude-projects/sim-portfolio/scripts/us_track_daily.py" >> "$LOG" 2>&1
   rc=$?; [ $rc -ne 0 ] && echo "$(date) us_track_daily FAILED rc=$rc" >> "$LOG"
-  /Users/huaichuaibeimeng/.local/bin/uv run --quiet --with yfinance --with openpyxl --with pandas python "$HOME/claude-projects/sim-portfolio/scripts/us_jump_judge_prep.py" >> "$LOG" 2>&1
-  rc=$?; [ $rc -ne 0 ] && echo "$(date) us_jump_judge_prep FAILED rc=$rc" >> "$LOG"
 fi
 
-/opt/homebrew/bin/python3 - "$DRY_RUN" <<'PY'
+"$PYTHON_BIN" - "$DRY_RUN" <<'PY'
 import datetime
 import json
 import os

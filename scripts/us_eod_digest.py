@@ -15,8 +15,10 @@ import datetime
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
+import tempfile
 import time as _t
 import warnings
 
@@ -24,6 +26,67 @@ warnings.filterwarnings('ignore')
 
 R = os.path.expanduser("~/claude-projects/sim-portfolio")
 DATE_RE = re.compile(r"(20\d{2}-\d{2}-\d{2})")
+
+
+def _ensure_local_proxy():
+    if os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy"):
+        return
+    try:
+        with socket.create_connection(("127.0.0.1", 1082), timeout=0.5):
+            for k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+                os.environ[k] = "http://127.0.0.1:1082"
+            os.environ.setdefault("NO_PROXY", "localhost,127.0.0.1")
+    except OSError:
+        pass
+
+
+_ensure_local_proxy()
+
+
+def _atomic_write_json(path: str, data: dict) -> None:
+    parent = os.path.dirname(os.path.abspath(path))
+    os.makedirs(parent, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=parent, prefix=f".{os.path.basename(path)}_", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except Exception:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
+def _extract_close_series(df, ticker: str):
+    import pandas as pd
+    if df is None:
+        return pd.Series(dtype=float)
+    if isinstance(df, pd.Series):
+        return df.dropna()
+    if isinstance(df, pd.DataFrame):
+        if ticker in df.columns:
+            col = df[ticker]
+            return (col.iloc[:, 0] if isinstance(col, pd.DataFrame) else col).dropna()
+        if df.shape[1] == 1:
+            return df.iloc[:, 0].dropna()
+    return pd.Series(dtype=float)
+
+
+def resolve_initial_capital(us_account: dict) -> float:
+    """从 portfolio_state.json 动态读取美股初始本金。"""
+    raw = us_account.get("initial_capital") or us_account.get("starting_capital") or 10_000_000
+    val = float(raw)
+    return val if val > 0 else 10_000_000.0
+
+
+def build_review_line(hard_alerts: list[str], upcoming: list[str], n_positions: int) -> str:
+    review_parts = list(hard_alerts)
+    if upcoming:
+        review_parts.append(f"7日内催化:{' '.join(upcoming)}")
+    return "; ".join(review_parts) if review_parts else f"{n_positions}只论点全覆盖, 无破-12%复核项"
 
 
 def _load_thesis_status(held_tickers: list[str], today: datetime.date):
@@ -56,42 +119,46 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="仅打印摘要与JSON预览, 不写文件不发飞书")
     args = ap.parse_args()
 
-    with open(f"{R}/portfolio_state.json", encoding="utf-8") as f:
-        st = json.load(f)["accounts"]["us"]
+    sys.path.insert(0, f"{R}/scripts")
+    from portfolio_io import load_portfolio_readonly
+    st = load_portfolio_readonly(f"{R}/portfolio_state.json")["accounts"]["us"]
     pos = st["positions"]
     items = list(pos.values()) if isinstance(pos, dict) else pos
 
     import yfinance as yf
     tk = [p["ticker"] for p in items]
     try:
-        raw = yf.download(tk, period="5d", progress=False, auto_adjust=True, threads=True)
+        raw = yf.download(tk, period="5d", progress=False, auto_adjust=True, threads=False)
         d = raw["Close"] if raw is not None and not raw.empty and "Close" in raw else None
     except Exception:
         d = None
 
-    if d is not None:
-        for t in tk:
-            if t not in d.columns or d[t].dropna().empty:
-                for _ in range(3):
-                    try:
-                        h = yf.Ticker(t).history(period="5d")["Close"].dropna()
-                        if not h.empty:
-                            d[t] = h
-                            break
-                    except Exception:
-                        pass
-                    _t.sleep(2)
+    series_map = {}
+    for t in tk:
+        s = _extract_close_series(d, t) if d is not None else None
+        if s is None or s.empty:
+            for _ in range(3):
+                try:
+                    h = yf.Ticker(t).history(period="5d")["Close"].dropna()
+                    if not h.empty:
+                        s = h
+                        break
+                except Exception:
+                    pass
+                _t.sleep(2)
+        if s is not None and not s.empty:
+            series_map[t] = s
 
     live = {}
     bar_dates = {}
     fallback_tickers = []
     for p in items:
         t = p["ticker"]
-        try:
-            s = d[t].dropna()
+        s = series_map.get(t)
+        if s is not None and len(s):
             live[t] = float(s.iloc[-1])
             bar_dates[t] = str(s.index[-1].date())
-        except Exception:
+        else:
             live[t] = p["current_price"]
             fallback_tickers.append(t)
 
@@ -107,12 +174,9 @@ def main():
     for p in items:
         t = p["ticker"]
         chg = None
-        try:
-            s = d[t].dropna()
-            if len(s) >= 2:
-                chg = (float(s.iloc[-1]) / float(s.iloc[-2]) - 1) * 100
-        except Exception:
-            pass
+        s = series_map.get(t)
+        if s is not None and len(s) >= 2:
+            chg = (float(s.iloc[-1]) / float(s.iloc[-2]) - 1) * 100
         cb = p.get("cost_basis", 0) / p["shares"] if p.get("cost_basis") else p.get("avg_cost", 0)
         unreal_pct = (p["current_price"] / cb - 1) * 100 if cb else 0.0
         rows.append((chg if chg is not None else 0.0, t, p["shares"] * p["current_price"] / nav * 100, unreal_pct))
@@ -136,10 +200,7 @@ def main():
     if deep_drawdown:
         hard_alerts.append(f"破-12%慢账复核线(只审论点不自动卖):{' '.join(deep_drawdown)}")
 
-    review_parts = list(hard_alerts)
-    if upcoming:
-        review_parts.append(f"7日内催化:{' '.join(upcoming)}")
-    review_line = "; ".join(review_parts) if review_parts else "13只论点全覆盖, 无破-12%复核项"
+    review_line = build_review_line(hard_alerts, upcoming, len(items))
 
     # 宏观观察值
     macro = ""
@@ -159,7 +220,7 @@ def main():
     except Exception:
         macro = "宏观取数失败"
 
-    init = 1_500_000
+    init = resolve_initial_capital(st)
     date_tag = f" 收盘日{latest_bar_date}" if latest_bar_date else ""
     msg = (
         ("⛔ " if hard_alerts else "")
@@ -195,9 +256,7 @@ def main():
         print("\n[dry-run] brief preview:", json.dumps(brief, ensure_ascii=False))
         return 0
 
-    os.makedirs(f"{R}/output", exist_ok=True)
-    with open(f"{R}/output/us_daily_brief.json", "w", encoding="utf-8") as f:
-        json.dump(brief, f, ensure_ascii=False, indent=1)
+    _atomic_write_json(f"{R}/output/us_daily_brief.json", brief)
     subprocess.run(
         ["bash", os.path.expanduser("~/.claude/session-remote/fs-reply.sh"), msg],
         stdout=subprocess.DEVNULL,

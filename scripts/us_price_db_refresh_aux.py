@@ -28,9 +28,47 @@
 
 退出码: 0=全部干净 / 1=有序列失败 / 2=整体失败(熔断) / 4=新鲜度或空值断言不通过
 """
-import warnings, sys, os, time, argparse, json
+import warnings, sys, os, time, argparse, json, socket
 warnings.filterwarnings('ignore')
+
+def _ensure_local_proxy() -> None:
+    if os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy'):
+        return
+    try:
+        with socket.create_connection(('127.0.0.1', 1082), timeout=0.5):
+            for k in ('HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy'):
+                os.environ[k] = 'http://127.0.0.1:1082'
+            os.environ.setdefault('NO_PROXY', 'localhost,127.0.0.1')
+    except OSError:
+        pass
+
+_ensure_local_proxy()
+
 import pandas as pd
+
+def _atomic_to_parquet(df, path):
+    tmp = f'{path}.tmp.{os.getpid()}'
+    try:
+        df.to_parquet(tmp)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+
+def _atomic_to_csv(df, path):
+    tmp = f'{path}.tmp.{os.getpid()}'
+    try:
+        df.to_csv(tmp, index=False)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB   = os.path.join(ROOT, 'data', 'us_price_db')
@@ -164,7 +202,7 @@ def refresh(subdir):
             merged = new if old is None else pd.concat([old, new])
             merged = merged[~merged.index.duplicated(keep='last')].sort_index()
             if not args.dry_run:
-                merged.to_parquet(fp)
+                _atomic_to_parquet(merged, fp)
             vcol = 'value' if 'value' in merged.columns else 'close'
             # ⛔FRED 序列的新鲜度不能用"离今天几天"判。那衡量的是 FRED 发布得勤不勤, 不是我同步得对不对:
             #   CPI 是月频、GDP 是季频、FYFSGDA188S 是年频, 它们停在两个月前本来就是正常的。
@@ -225,7 +263,7 @@ if not args.dry_run and all_done:
             cat.loc[cat.series == series, 'status'] = 'ok'
     for sub, series, err in all_failed:
         cat.loc[cat.series == series, 'status'] = 'failed'
-    cat.to_csv(CAT, index=False)
+    _atomic_to_csv(cat, CAT)
     print(f'\ncatalog.csv 已回写 {len(all_done)} 条', flush=True)
 
 print(f'\n汇总: 成功 {len(all_done)} | 失败 {len(all_failed)} | 超新鲜度 {len(all_stale)}', flush=True)

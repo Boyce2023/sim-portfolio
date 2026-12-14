@@ -84,7 +84,8 @@ def _safe_qfq(val: Any) -> float:
     try:
         fv = float(val)
         return fv if (math.isfinite(fv) and fv > 0.0) else 1.0
-    except Exception:
+    except Exception as exc:
+        print(f"[WARN dual_core_radar] _safe_qfq({val!r}) failed: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1.0
 
 
@@ -94,7 +95,8 @@ def _safe_round(val: Any, nd: int = 2) -> float | None:
     try:
         fv = float(val)
         return round(fv, nd) if math.isfinite(fv) else None
-    except Exception:
+    except Exception as exc:
+        print(f"[WARN dual_core_radar] _safe_round({val!r}) failed: {type(exc).__name__}: {exc}", file=sys.stderr)
         return None
 
 
@@ -121,7 +123,8 @@ def _load_indices() -> dict[str, dict[str, float]]:
         try:
             with open(p_idx, "r", encoding="utf-8") as f:
                 raw = json.load(f)
-        except Exception:
+        except Exception as exc:
+            print(f"[WARN dual_core_radar] _load_indices({p_idx}) failed: {type(exc).__name__}: {exc}", file=sys.stderr)
             continue
         for k in ("sh000002", "sz399107", "sz399102", "sh000688", "sh000300"):
             v = raw.get(k)
@@ -149,7 +152,8 @@ def _load_severe_resets(asof_date: str) -> dict[str, list[str]]:
     try:
         with open(SEVERE_HIS, "r", encoding="utf-8") as f:
             rows = json.load(f).get("rows", [])
-    except Exception:
+    except Exception as exc:
+        print(f"[WARN dual_core_radar] _load_severe_resets({SEVERE_HIS}) failed: {type(exc).__name__}: {exc}", file=sys.stderr)
         return {}
     resets: dict[str, set[str]] = {}
     for r in rows:
@@ -433,17 +437,18 @@ def _eval_core1_5board(
 
     try:
         amt_info = _s44_eng.compute_mkt_amt_t1(asof_date)
-    except Exception:
-        _amt_fallback = float(df[df["date"] == asof_date]["amt_yi"].sum())
+    except Exception as exc:
+        print(f"[ERROR dual_core_radar] compute_mkt_amt_t1({asof_date}) failed (fail-closed, zero subset sum): {type(exc).__name__}: {exc}", file=sys.stderr)
         amt_info = {
             "sig_date": asof_date,
-            "mkt_amt_yi": round(_amt_fallback, 2),
-            "mkt_amt_t": round(_amt_fallback / 10000.0, 4),
-            "veto_5ban_amt_lt13t": bool(_amt_fallback < 13000.0),
-            "veto_5ban_amt_ge22t": bool(_amt_fallback >= 22000.0),
-            "veto_5ban_amt_oob": bool(_amt_fallback < 13000.0 or _amt_fallback >= 22000.0),
-            "duli20cm_amt_ok": bool(_amt_fallback >= 17000.0),
-            "n_stocks": int((df["date"] == asof_date).sum()),
+            "mkt_amt_yi": 0.0,
+            "mkt_amt_t": 0.0,
+            "veto_5ban_amt_lt13t": True,
+            "veto_5ban_amt_ge22t": False,
+            "veto_5ban_amt_oob": True,
+            "duli20cm_amt_ok": False,
+            "n_stocks": 0,
+            "error": f"{type(exc).__name__}:{exc}",
         }
     eco_202607_on = bool(asof_date >= "2026-07-01")
     amt_lt13t = bool(amt_info.get("veto_5ban_amt_lt13t", float(amt_info.get("mkt_amt_yi", 0.0)) < 13000.0))
@@ -455,12 +460,13 @@ def _eval_core1_5board(
     if c1_all_codes:
         try:
             abn_c1 = _s44_eng.compute_abn_spaces_batch(c1_all_codes, asof_date)
-        except Exception:
+        except Exception as exc:
+            print(f"[WARN dual_core_radar] compute_abn_spaces_batch(core1,{asof_date}) failed: {type(exc).__name__}: {exc}", file=sys.stderr)
             for _c1 in c1_all_codes:
                 try:
                     abn_c1[_c1] = _s44_eng.compute_abn_spaces_with_reset(_c1, asof_date)
-                except Exception:
-                    pass
+                except Exception as exc_i:
+                    print(f"[WARN dual_core_radar] compute_abn_spaces_with_reset({_c1},{asof_date}) failed: {type(exc_i).__name__}: {exc_i}", file=sys.stderr)
 
     for x in live_hold:
         ar = abn_c1.get(x["code"], {})
@@ -563,8 +569,8 @@ def _load_lhb_1d_detail(asof_date: str) -> dict[tuple[str, str], tuple[float, in
                 tbl = ds.dataset(pq_p, format="parquet").scanner(columns=cols, filter=flt).to_table()
                 if tbl.num_rows > 0:
                     frames.append(tbl.to_pandas())
-            except Exception:
-                pass
+            except Exception as exc:
+                print(f"[WARN dual_core_radar] _load_lhb_1d_detail({pq_p.name}) failed: {type(exc).__name__}: {exc}", file=sys.stderr)
     if not frames:
         return {}
     lhb = pd.concat(frames, ignore_index=True)
@@ -793,14 +799,15 @@ def _compute_pit_stock_themes_multi(
                 f"WHERE trade_date >= ? AND trade_date <= ? AND sec_code IN ({ph})",
                 [zt_min_dt, max_eff] + sorted(tset),
             ).fetchall()
-        except sqlite3.Error:
+        except sqlite3.Error as exc:
+            print(f"[WARN dual_core_radar] ZT_DB query failed: {type(exc).__name__}: {exc}", file=sys.stderr)
             zrows = []
         finally:
             if conn_z is not None:
                 try:
                     conn_z.close()
-                except Exception:
-                    pass
+                except Exception as exc_c:
+                    print(f"[WARN dual_core_radar] ZT_DB close failed: {type(exc_c).__name__}: {exc_c}", file=sys.stderr)
         for dt_s, sc, pl, rs in zrows:
             c6 = str(sc).zfill(6)
             ti_z = bisect.bisect_left(cal, str(dt_s)[:10])
@@ -891,7 +898,8 @@ def _resolve_table2_features(
 
     try:
         themes_map = _compute_pit_stock_themes_multi(valid_pairs, cal)
-    except Exception:
+    except Exception as exc:
+        print(f"[WARN dual_core_radar] _compute_pit_stock_themes_multi failed: {type(exc).__name__}: {exc}", file=sys.stderr)
         return {p: _table2_unavailable_fields() for p in pairs}
     need_dts = {dt for dt, _ in valid_pairs}
     df_sub_d = df_t2[df_t2["trade_date"].isin(need_dts)]
@@ -1122,7 +1130,8 @@ def _eval_core2_20cm_l5(
     try:
         from zsxq_pit_theme_overlay import evaluate_zsxq_pit_overlay_pairs
         zov_map = evaluate_zsxq_pit_overlay_pairs(sorted(pair_set))
-    except Exception:
+    except Exception as exc:
+        print(f"[WARN dual_core_radar] evaluate_zsxq_pit_overlay_pairs failed: {type(exc).__name__}: {exc}", file=sys.stderr)
         zov_map = {}
 
     # Pass 3: Filter L5 historical trades (incl. verified ZSXQ V3 overlay), apply same_stock_cooldown=4
@@ -1306,9 +1315,9 @@ def _eval_core2_20cm_l5(
 
     try:
         _c2_amt = _s44_eng.compute_mkt_amt_t1(asof_date)
-    except Exception:
-        _c2_amt_yi = float(df[df["date"] == asof_date]["amt_yi"].sum())
-        _c2_amt = {"mkt_amt_yi": round(_c2_amt_yi, 2), "duli20cm_amt_ok": bool(_c2_amt_yi >= 17000.0)}
+    except Exception as exc:
+        print(f"[ERROR dual_core_radar] core2 compute_mkt_amt_t1({asof_date}) failed (fail-closed): {type(exc).__name__}: {exc}", file=sys.stderr)
+        _c2_amt = {"mkt_amt_yi": 0.0, "duli20cm_amt_ok": False, "error": f"{type(exc).__name__}:{exc}"}
     c2_amt_ok = bool(_c2_amt.get("duli20cm_amt_ok", float(_c2_amt.get("mkt_amt_yi", 0.0)) >= 17000.0))
     if res_status != "OK" and df_t2 is None:
         is_off = True
@@ -1342,12 +1351,13 @@ def _eval_core2_20cm_l5(
     if asof_watch_raw:
         try:
             abn_c2 = _s44_eng.compute_abn_spaces_batch([x["code"] for x in asof_watch_raw], asof_date)
-        except Exception:
+        except Exception as exc:
+            print(f"[WARN dual_core_radar] compute_abn_spaces_batch(core2,{asof_date}) failed: {type(exc).__name__}: {exc}", file=sys.stderr)
             for _x2 in asof_watch_raw:
                 try:
                     abn_c2[_x2["code"]] = _s44_eng.compute_abn_spaces_with_reset(_x2["code"], asof_date)
-                except Exception:
-                    pass
+                except Exception as exc_2:
+                    print(f"[WARN dual_core_radar] compute_abn_spaces_with_reset({_x2['code']},{asof_date}) failed: {type(exc_2).__name__}: {exc_2}", file=sys.stderr)
     t2_ok_asof = (res_status == "OK")
     passing_cands: list[dict[str, Any]] = []
     watch_list: list[dict[str, Any]] = []
@@ -1355,7 +1365,7 @@ def _eval_core2_20cm_l5(
         ar2 = abn_c2.get(item["code"], {})
         sp10_2 = float(ar2.get("space_10d100", 100.0)) if ar2 else 100.0
         sp30_2 = float(ar2.get("space_30d200", 200.0)) if ar2 else 200.0
-        veto_a14_2 = bool(item.get("zdjk", False) or int(item.get("let10", 0) or 0) > 0 or (sp10_2 <= 0.0) or (sp30_2 <= 15.0))
+        veto_a14_2 = bool(item.get("zdjk", False) or int(item.get("let10", 0) or 0) > 0 or (sp10_2 <= 0.0) or (sp30_2 <= 18.0))
         item["space_10d100"] = round(sp10_2, 2) if ar2 else None
         item["space_30d200"] = round(sp30_2, 2) if ar2 else None
         item["px_93_limit"] = ar2.get("px_93_limit") if ar2 else None

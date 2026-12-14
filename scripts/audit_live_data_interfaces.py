@@ -16,6 +16,8 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 import audit_live_data_specs as sp  # noqa: E402
+import cn_trading_calendar as cal_lib  # noqa: E402
+from crawler_policies import get_policy  # noqa: E402
 
 OUT_JSON = sp.SIM / "data/live_data_interface_audit.json"
 
@@ -36,29 +38,63 @@ def _lag_bdays(cal: list[str], dt_str: str) -> int:
     return 99
 
 
-def _check_one_source(spec: tuple, cal: list[str], us_ref: str) -> dict[str, Any]:
+def _check_one_source(
+    spec: tuple,
+    cal: list[str],
+    us_ref: str,
+    expected_cn: str = "",
+    expected_us: str = "",
+    now_cst: dt.datetime | None = None,
+) -> dict[str, Any]:
     name, path, kind, col, sev, max_lag, min_rows = spec
     rec: dict[str, Any] = {"name": name, "path": str(path), "sev": sev, "status": "OK", "max_date": "", "last_rows": 0, "issue": ""}
     if not path.exists():
         rec["status"], rec["issue"] = sev, "file_missing"
         return rec
+    now = (now_cst or dt.datetime.now(cal_lib.TZ_CST)).replace(tzinfo=None)
+    today_s = now.strftime("%Y-%m-%d")
+    hhmm = now.hour * 100 + now.minute
+    ready_hhmm = sp.READY_AFTER_HHMM.get(name)
+    in_grace = False
+    if ready_hhmm is not None and len(cal) >= 2 and hhmm < ready_hhmm:
+        in_grace = (cal[-1] == today_s) if ready_hhmm >= 1200 else cal_lib.is_cn_trading_day(today_s)
+    eff_cal = cal[:-1] if in_grace else cal
+    cal_set = set(cal)
+    drop_sev = sp.DROP_GUARD_SOURCES.get(name, "")
+    drop_issue = ""
     try:
         if kind in ("pq", "pq_live", "pq_us", "pq_ymd"):
             df = pd.read_parquet(path, columns=[col])
             s = df[col].astype(str)
             if kind == "pq_ymd":
-                s = s.str.replace("-", "", regex=False).str.slice(0, 8)
-                mx_raw = s.max()
-                mx = f"{mx_raw[:4]}-{mx_raw[4:6]}-{mx_raw[6:8]}" if len(mx_raw) == 8 else ""
-                last_n = int((s == mx_raw).sum())
+                s_ymd = s.str.replace("-", "", regex=False).str.slice(0, 8)
+                s_norm = s_ymd.str.slice(0, 4) + "-" + s_ymd.str.slice(4, 6) + "-" + s_ymd.str.slice(6, 8)
             else:
-                s = s.str.slice(0, 10)
-                mx = s.max()
-                if kind == "pq_live" and cal and mx > cal[-1]:
-                    last_n = int((s >= cal[-1]).sum())
-                else:
-                    last_n = int((s == mx).sum())
+                s_norm = s.str.slice(0, 10)
+            vc = s_norm.value_counts()
+            mx = str(s_norm.max()) if len(s_norm) else ""
+            ref_end = eff_cal[-1] if (kind != "pq_us" and eff_cal) else mx
+            if kind != "pq_us" and ref_end and mx > ref_end:
+                eval_d = ref_end
+                last_n = int((s_norm >= ref_end).sum())
+            else:
+                eval_d = mx
+                last_n = int(vc.get(mx, 0)) if mx else 0
             rec["max_date"], rec["last_rows"] = mx, last_n
+            if drop_sev and eval_d:
+                if kind == "pq_us":
+                    is_td_eval = cal_lib.is_us_trading_day(eval_d)
+                    hist_dts = sorted(d for d in vc.index if d < eval_d and cal_lib.is_us_trading_day(d))[-20:]
+                else:
+                    is_td_eval = eval_d in cal_set
+                    hist_dts = [d for d in cal if d < eval_d][-20:]
+                if is_td_eval:
+                    hist_vals = [int(vc[d]) for d in hist_dts if d in vc.index]
+                    if len(hist_vals) >= 5:
+                        med20 = float(np.median(hist_vals))
+                        rec["med20_rows"] = round(med20, 1)
+                        if last_n < max(min_rows, 0.35 * med20):
+                            drop_issue = f"row_drop({last_n}<0.35*med20={med20:.0f} on {eval_d})"
         elif kind == "pq_us_idx":
             df = pd.read_parquet(path)
             idx_s = pd.Index(df.index).astype(str).str.slice(0, 10)
@@ -67,10 +103,41 @@ def _check_one_source(spec: tuple, cal: list[str], us_ref: str) -> dict[str, Any
             tbl, dcol = col.split(":")
             con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
             try:
-                mx = con.execute(f'SELECT MAX("{dcol}") FROM "{tbl}"').fetchone()[0]
-                rec["max_date"], rec["last_rows"] = str(mx or "")[:10], 1
+                mx_raw = con.execute(f'SELECT MAX("{dcol}") FROM "{tbl}"').fetchone()[0]
+                mx = str(mx_raw or "")[:10]
+                cut_d = cal[max(0, len(cal) - 35)] if cal else "2020-01-01"
+                if tbl == "notices" and dcol == "pub_datetime_cst":
+                    cut_ms = int(dt.datetime.strptime(cut_d, "%Y-%m-%d").replace(tzinfo=cal_lib.TZ_CST).timestamp() * 1000)
+                    cnt_rows = con.execute(
+                        'SELECT substr("pub_datetime_cst", 1, 10) AS d, COUNT(*) FROM "notices" WHERE pub_ts_ms >= ? GROUP BY d',
+                        (cut_ms,),
+                    ).fetchall()
+                elif drop_sev:
+                    cnt_rows = con.execute(
+                        f'SELECT substr("{dcol}", 1, 10) AS d, COUNT(*) FROM "{tbl}" WHERE "{dcol}" >= ? GROUP BY d',
+                        (cut_d,),
+                    ).fetchall()
+                else:
+                    cnt_rows = [(mx, con.execute(f'SELECT COUNT(*) FROM "{tbl}" WHERE "{dcol}" >= ?', (mx,)).fetchone()[0])] if mx else []
+                vc_map = {str(r[0])[:10]: int(r[1]) for r in cnt_rows if r[0]}
             finally:
                 con.close()
+            ref_end = eff_cal[-1] if eff_cal else mx
+            if ref_end and mx > ref_end:
+                eval_d = ref_end
+                last_n = sum(cnt for d, cnt in vc_map.items() if d >= ref_end)
+            else:
+                eval_d = mx
+                last_n = int(vc_map.get(mx, 0))
+            rec["max_date"], rec["last_rows"] = mx, last_n
+            if drop_sev and eval_d and eval_d in cal_set:
+                hist_dts = [d for d in cal if d < eval_d][-20:]
+                hist_vals = [vc_map[d] for d in hist_dts if d in vc_map]
+                if len(hist_vals) >= 5:
+                    med20 = float(np.median(hist_vals))
+                    rec["med20_rows"] = round(med20, 1)
+                    if last_n < max(min_rows, 0.35 * med20):
+                        drop_issue = f"row_drop({last_n}<0.35*med20={med20:.0f} on {eval_d})"
         elif kind == "jsonl":
             last = ""
             with open(path, "r", encoding="utf-8") as f:
@@ -95,14 +162,25 @@ def _check_one_source(spec: tuple, cal: list[str], us_ref: str) -> dict[str, Any
             if tgb_errs:
                 rec["status"], rec["issue"] = sev, f"tgb_errs={len(tgb_errs)}:{str(tgb_errs[0])[:60]}"
                 return rec
-        ref_cal = cal if kind not in ("pq_us", "pq_us_idx") else [d for d in cal if d <= us_ref]
+        ref_cal = eff_cal if kind not in ("pq_us", "pq_us_idx") else [d for d in cal if d <= us_ref]
         lag = _lag_bdays(ref_cal or cal, rec["max_date"])
-        if kind in ("pq_us", "pq_us_idx") and rec["max_date"] < us_ref:
-            rec["status"], rec["issue"] = sev, f"us_lag({rec['max_date']}<{us_ref})"
+        if name == "a_daily" and expected_cn and rec["max_date"] < expected_cn:
+            rec["status"], rec["issue"] = sev, f"wall_clock_stale({rec['max_date']}<expected_cn={expected_cn})"
+        elif kind in ("pq_us", "pq_us_idx"):
+            if expected_us and rec["max_date"] < expected_us:
+                rec["status"], rec["issue"] = sev, f"us_wall_clock_stale({rec['max_date']}<expected_us={expected_us})"
+            elif rec["max_date"] < us_ref:
+                rec["status"], rec["issue"] = sev, f"us_lag({rec['max_date']}<{us_ref})"
+            elif rec["last_rows"] < min_rows:
+                rec["status"], rec["issue"] = sev, f"low_rows({rec['last_rows']}<{min_rows})"
+            elif drop_issue:
+                rec["status"], rec["issue"] = drop_sev, drop_issue
         elif lag > max_lag:
             rec["status"], rec["issue"] = sev, f"stale({rec['max_date']},lag={lag}d>{max_lag}d)"
         elif rec["last_rows"] < min_rows:
             rec["status"], rec["issue"] = sev, f"low_rows({rec['last_rows']}<{min_rows})"
+        elif drop_issue:
+            rec["status"], rec["issue"] = drop_sev, drop_issue
     except Exception as exc:
         rec["status"], rec["issue"] = sev, f"err:{type(exc).__name__}:{exc}"
     return rec
@@ -197,13 +275,14 @@ def _check_meta_and_tgb() -> list[dict[str, Any]]:
     return issues
 
 
-def _check_ops_live_health(cal: list[str]) -> list[dict[str, Any]]:
-    """4 项实盘/社区硬巡检：QMT 心跳时钟偏差、s4_live.log 跨日轮转、ZSXQ 连续性、TGB 验证码熔断。"""
+def _check_ops_live_health(cal: list[str], now_cst: dt.datetime | None = None) -> list[dict[str, Any]]:
+    """5 项实盘/社区硬巡检：QMT 心跳时钟偏差、s4_live.log 跨日轮转、ZSXQ 连续性、TGB 验证码熔断、爬虫守卫预算与断路器。"""
     issues: list[dict[str, Any]] = []
-    now = dt.datetime.now()
+    now = (now_cst or dt.datetime.now(cal_lib.TZ_CST)).replace(tzinfo=None)
     today_s, today_ymd = now.strftime("%Y-%m-%d"), now.strftime("%Y%m%d")
     hhmm = now.hour * 100 + now.minute
-    in_trading = (now.weekday() < 5) and (905 <= hhmm <= 1515)
+    is_td = cal_lib.is_cn_trading_day(now.date())
+    in_trading = is_td and (905 <= hhmm <= 1515)
 
     # 1) QMT observer_heartbeat.txt 新鲜度与 Win/Mac 时钟偏差(>3s)
     hb_p = sp.SIM / "qmt/qmt_bridge/observer_heartbeat.txt"
@@ -239,8 +318,10 @@ def _check_ops_live_health(cal: list[str]) -> list[dict[str, Any]]:
         if st2.st_size > 20 * 1024 * 1024:
             issues.append({"check": "qmt_s4_live_log", "sev": "P1", "issue": f"oversized({st2.st_size // 1048576}MB>20MB)"})
         mtime_ymd = dt.datetime.fromtimestamp(st2.st_mtime).strftime("%Y%m%d")
-        if (not (900 <= hhmm <= 1525)) and st2.st_size > 0 and mtime_ymd < today_ymd:
-            issues.append({"check": "qmt_s4_live_log", "sev": "P1", "issue": f"unrotated_stale_log(mtime={mtime_ymd}<{today_ymd},bytes={st2.st_size})"})
+        prev_td_ymd = cal_lib.prev_cn_trading_day(today_s).replace("-", "")
+        stale_thresh = today_ymd if hhmm >= 1525 else prev_td_ymd
+        if (not (900 <= hhmm < 1525)) and st2.st_size > 0 and mtime_ymd < stale_thresh:
+            issues.append({"check": "qmt_s4_live_log", "sev": "P1", "issue": f"unrotated_stale_log(mtime={mtime_ymd}<{stale_thresh},bytes={st2.st_size})"})
 
     # 3) zsxq_ssot_status.json 末日断档与总量/增量跌落校验
     zs_p = sp.SIM / "data/zsxq_ssot_status.json"
@@ -266,34 +347,78 @@ def _check_ops_live_health(cal: list[str]) -> list[dict[str, Any]]:
             except Exception as exc:
                 issues.append({"check": "zsxq_ssot_continuity", "sev": "P1", "issue": f"ssot_pq_read_err:{type(exc).__name__}"})
 
-    # 4) tgb_kol_today_latest.json 验证码熔断(rc=3)与零帖抓取检测
+    # 4) tgb_kol_today_latest.json 验证码熔断与零帖抓取检测
     tgb_p = sp.SIM / "data/tgb_kol_today_latest.json"
     if tgb_p.exists():
         td = json.loads(tgb_p.read_text(encoding="utf-8"))
         errs_txt = " | ".join(str(x) for x in (td.get("errors") or []))
-        if any(k in errs_txt.lower() for k in ("rc=3", "captcha", "验证码", "熔断", "风控")):
+        breaker_kws = (
+            "rc=3", "captcha", "interactive_captcha", "rate_limit_block",
+            "auth_expired", "circuit_open", "daily_budget_exceeded",
+            "验证码", "熔断", "风控",
+        )
+        if any(k in errs_txt.lower() for k in breaker_kws):
             issues.append({"check": "tgb_captcha_breaker", "sev": "P0", "issue": f"captcha_circuit_breaker:{errs_txt[:100]}"})
         elif int(td.get("n_roster") or 0) > 0 and int(td.get("n_posts_fetched") or 0) == 0:
             issues.append({"check": "tgb_captcha_breaker", "sev": "P0", "issue": "zero_posts_fetched"})
+
+    # 5) crawler_guard_state.json 核心域名日配额与断路器巡检
+    guard_p = sp.SIM / "data/crawler_guard_state.json"
+    if guard_p.exists():
+        try:
+            gs = json.loads(guard_p.read_text(encoding="utf-8"))
+            doms = gs.get("domains") or {}
+            now_utc = dt.datetime.now(dt.timezone.utc)
+            for dom in sp.CORE_GUARD_DOMAINS:
+                info = doms.get(dom)
+                if not isinstance(info, dict):
+                    continue
+                daily_lim = int(get_policy(dom).get("daily") or 0)
+                used = int(info.get("daily_count") or 0) if info.get("daily_date") == today_s else 0
+                if str(info.get("state") or "CLOSED").upper() == "OPEN":
+                    still_open = bool(info.get("manual_unlock_required"))
+                    until_s = str(info.get("blocked_until") or "")
+                    if not still_open and until_s:
+                        try:
+                            u_dt = dt.datetime.fromisoformat(until_s)
+                            if u_dt.tzinfo is None:
+                                u_dt = u_dt.replace(tzinfo=dt.timezone.utc)
+                            still_open = now_utc < u_dt.astimezone(dt.timezone.utc)
+                        except Exception:
+                            still_open = True
+                    if still_open:
+                        issues.append({"check": "crawler_guard_state", "sev": "P0", "issue": f"CIRCUIT_OPEN({dom}:{info.get('error_class', '')})"})
+                        continue
+                if daily_lim > 0 and used >= daily_lim:
+                    issues.append({"check": "crawler_guard_state", "sev": "P0", "issue": f"DAILY_BUDGET_EXCEEDED({dom}:{used}/{daily_lim})"})
+                elif daily_lim > 0 and used >= 0.85 * daily_lim:
+                    issues.append({"check": "crawler_guard_state", "sev": "P1", "issue": f"daily_budget_high({dom}:{used}/{daily_lim}={used / daily_lim:.0%})"})
+        except Exception as exc:
+            issues.append({"check": "crawler_guard_state", "sev": "P1", "issue": f"guard_state_read_err:{type(exc).__name__}"})
     return issues
 
 
 def main() -> int:
     t0 = time.time()
+    now_cst = dt.datetime.now(cal_lib.TZ_CST)
+    expected_cn = cal_lib.expected_latest_cn_trade_date(now_cst, cutoff_hhmm=1600)
+    expected_us = cal_lib.expected_latest_us_trade_date()
     cal = _get_trading_cal()
     us_df = pd.read_parquet(sp.SIM / "data/us_price_db/all_daily.parquet", columns=["date"])
     us_ref = str(pd.to_datetime(us_df["date"]).dt.strftime("%Y-%m-%d").max())[:10]
-    sources = [_check_one_source(x, cal, us_ref) for x in sp.SOURCE_SPECS]
+    sources = [_check_one_source(x, cal, us_ref, expected_cn=expected_cn, expected_us=expected_us, now_cst=now_cst) for x in sp.SOURCE_SPECS]
     drifts = [a for args in sp.DRIFT_TABLES for a in _check_column_drift(*args, cal)]
     script_issues = _check_scripts()
-    meta_issues = _check_meta_and_tgb() + _check_ops_live_health(cal)
+    meta_issues = _check_meta_and_tgb() + _check_ops_live_health(cal, now_cst=now_cst)
     p0 = [x for x in sources if x["status"] == "P0"] + [x for x in drifts + script_issues + meta_issues if x["sev"] == "P0"]
     p1 = [x for x in sources if x["status"] == "P1"] + [x for x in drifts + script_issues + meta_issues if x["sev"] == "P1"]
     out = {
-        "audited_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "latest_cn_date": cal[-1], "latest_us_date": us_ref, "elapsed_sec": round(time.time() - t0, 2),
+        "audited_at": now_cst.strftime("%Y-%m-%d %H:%M:%S"),
+        "latest_cn_date": cal[-1], "expected_cn_date": expected_cn,
+        "latest_us_date": us_ref, "expected_us_date": expected_us,
+        "elapsed_sec": round(time.time() - t0, 2),
         "summary": {"sources_checked": len(sources), "scripts_checked": len(sp.ACTIVE_ASHARE_SCRIPTS),
-                    "ops_checks": ["qmt_observer_heartbeat", "qmt_s4_live_log", "zsxq_ssot_continuity", "tgb_captcha_breaker"],
+                    "ops_checks": ["qmt_observer_heartbeat", "qmt_s4_live_log", "zsxq_ssot_continuity", "tgb_captcha_breaker", "crawler_guard_state"],
                     "p0_count": len(p0), "p1_count": len(p1), "status": "FAIL_P0" if p0 else ("WARN_P1" if p1 else "ALL_GREEN")},
         "p0_issues": p0, "p1_issues": p1, "sources": sources,
     }

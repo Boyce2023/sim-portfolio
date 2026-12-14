@@ -1,18 +1,21 @@
 #!/bin/bash
-# 每周五 15:10 合并执行 weekly-scorecard 与 tree-tracker (2026-11-23 合并减负)
+# 每周五 15:10 执行产品树涨跌追踪（日志持久化至 ~/buwen-data/logs/us/）
 set -u
 RC=0
-echo "=== [$(date '+%F %T')] us_friday_batch start ===" >> /tmp/us_friday_batch.log
+LOG_DIR="$HOME/buwen-data/logs/us"
+mkdir -p "$LOG_DIR"
+BATCH_LOG="$LOG_DIR/us_friday_batch.log"
+TREE_LOG="$LOG_DIR/tree_tracker.log"
+
+PYTHON_BIN="$HOME/buwen-data/venv/prod/bin/python"
+[ -x "$PYTHON_BIN" ] || PYTHON_BIN="/opt/homebrew/bin/python3.13"
+
+echo "=== [$(date '+%F %T')] us_friday_batch start ===" >> "$BATCH_LOG"
 
 cd /Users/huaichuaibeimeng/claude-projects/sim-portfolio
-env -u HTTPS_PROXY -u HTTP_PROXY /opt/homebrew/bin/python3.13 scripts/strategy_scoreboard.py weekly >> /tmp/weekly_scorecard.log 2>&1
-rc1=$?
-echo "[$(date '+%F %T')] weekly-scorecard rc=$rc1" >> /tmp/us_friday_batch.log
-[ $rc1 -ne 0 ] && RC=$rc1
-
-/opt/homebrew/bin/python3.13 /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/tree_tracker.py >> /tmp/tree_tracker.log 2>&1
-rc2=$?
-echo "[$(date '+%F %T')] tree-tracker rc=$rc2" >> /tmp/us_friday_batch.log
-[ $rc2 -ne 0 ] && RC=$rc2
+"$PYTHON_BIN" /Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/tree_tracker.py >> "$TREE_LOG" 2>&1
+rc=$?
+echo "[$(date '+%F %T')] tree-tracker rc=$rc" >> "$BATCH_LOG"
+[ $rc -ne 0 ] && RC=$rc
 
 exit $RC

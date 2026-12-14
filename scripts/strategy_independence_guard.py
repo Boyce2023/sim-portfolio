@@ -71,4 +71,5 @@ if __name__ == "__main__":
         if not ok2:
             print("FAIL_BACKTEST_AUDIT:", errs2)
             sys.exit(1)
-    print("PASS: S4 strategy independence guard verified (11 active independent strategies, 0 shared tuning).")
+    n_act = len(json.loads(REGISTRY_PATH.read_text(encoding="utf-8")).get("strategies", []))
+    print(f"PASS: S6 strategy independence guard verified ({n_act} active independent strategies, 0 shared tuning).")

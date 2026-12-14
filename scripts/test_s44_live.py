@@ -193,7 +193,7 @@ class TestS44Live(unittest.TestCase):
         for extra in (["--date", "2026-12-09"], ["--sig-date", "2026-12-09", "--live"]):
             p = subprocess.run([sys.executable, str(SCRIPTS_DIR / "fast_s44_abn12_today.py"), *extra], capture_output=True, text=True)
             self.assertEqual(p.returncode, 0, msg=p.stderr)
-            self.assertIn("独立小副仓（不与100%主仓混用资金）", p.stdout)
+            self.assertIn("S6.0 第2层让路·控异动双引擎 s_abn12", p.stdout)
 
     def test_07_morning_pipeline_cli(self) -> None:
         self.assertEqual(eng.S44_IDX_CACHE, SCRIPTS_DIR / "s44_index_klines_cache.json")
@@ -213,14 +213,14 @@ class TestS44Live(unittest.TestCase):
             last_stdout = p.stdout
         latest = json.loads(tmp_out.read_text(encoding="utf-8"))
         self.assertEqual(latest["buy_date"], "2026-12-09")
-        self.assertEqual(latest.get("rules_version"), "S5.0")
+        self.assertEqual(latest.get("rules_version"), "S6.0")
         self.assertEqual(latest.get("a4_space30_veto_le_pct"), 18.0)
         self.assertEqual(latest.get("s_high_cb_state", {}).get("rule"), "preW1_2loss_cb")
         self.assertEqual(latest.get("wide_fallback_k1"), [])
         self.assertEqual(latest.get("s_abn12_summary", {}).get("open_band_pct"), [-3.5, 3.5])
         self.assertIn("s_proto_a_3to4_watch", latest)
         self.assertIn("s_duli_20cm_sub_account", latest)
-        for tok in ("S5.0", "18.0%", "preW1", "S5.0 主仓 20 项宽口径 k=1 已全部退役", "±3.5%", "2026年7月后有效", "2026年10月起有效"):
+        for tok in ("S6.0", "18.0%", "preW1", "S6.0 主仓 20 项宽口径 k=1 已全部退役", "±3.5%", "2026年7月后有效", "2026年10月起有效"):
             self.assertIn(tok, last_stdout)
         src_map = {x["name"]: x["status"] for x in latest["health"]["sources"]}
         for core_nm in ("SFC_PQ", "TABLE2_PQ", "CNINFO_DB", "ZDJK_DIR", "S44_IDX_CACHE", "IDX5_CACHE_ORIG", "ZSXQ_STK_PQ", "ZSXQ_THM_PQ"):
@@ -256,10 +256,10 @@ class TestS44Live(unittest.TestCase):
     def test_09_s45_rules_and_wide_k1(self) -> None:
         import fast_20cm_ranglu_today as f20  # noqa: E402
 
-        # 1. s45_wide_band_rules.json S5.0 schema: all 20 main wide_k1 retired, 3-tier switch + NO_PROMOTE locked
+        # 1. s45_wide_band_rules.json S6.0 schema: all 20 main wide_k1 retired, 3-tier switch + NO_PROMOTE + Tier2 AbnV3 locked
         cfg = eng.load_s45_wide_rules()
         self.assertEqual(cfg["schema_version"], "s45_wide_band_rules_v1")
-        self.assertEqual(cfg["rules_version"], "S5.0")
+        self.assertEqual(cfg["rules_version"], "S6.0")
         self.assertFalse(eng.is_wide_k1_enabled())
         self.assertEqual(cfg["list2_wide_fallback_pool_k1"], [])
         self.assertEqual(len(cfg["retired_wide_band_rules_s5"]), 20)
@@ -459,7 +459,7 @@ class TestS44Live(unittest.TestCase):
 
         # 4. s_abn12 S3only retired (2026-12-11 603232 ds_zt=4 must be in s3only_retired_pool, not s4_pure_pool)
         r_ab = abn12.scan_abn12(buy_date="2026-12-11", premarket=True)
-        self.assertEqual(r_ab.get("rules_version"), "S5.0")
+        self.assertEqual(r_ab.get("rules_version"), "S6.0")
         self.assertTrue(r_ab.get("s3only_retired"))
         self.assertIn("603232", [x["code6"] for x in (r_ab.get("s3only_retired_pool") or [])])
         self.assertNotIn("603232", [x["code6"] for x in (r_ab.get("s4_pure_pool") or [])])
@@ -467,6 +467,87 @@ class TestS44Live(unittest.TestCase):
         # 5. Proto A zero-cash watch hits 601579 on 2026-12-09
         r_pa = s5.scan_proto_a_3to4_watch("2026-12-09", "2026-12-10")
         self.assertIn("601579", [x["code6"] for x in (r_pa.get("candidates") or [])])
+
+    def test_15_s6_complete_upgrade_and_qmt_parity(self):
+        """S6.0 全套验收：T9a_SAFE_5F 精简、L2_M30 弱开斩仓、AbnCombo_V3 (S4>C3含20cm)、plan_A无条件让路、QMT校验通过。"""
+        import fast_20cm_ranglu_today as f20
+        import v231_auto_signal_json_emitter as em
+
+        # 1. T9a_SAFE_5F: A_bounce zeroed, EXIT_SPEC_L2_INST upgraded, sweet_bonus/f_lh_heavy/f_day_surf preserved
+        self.assertEqual(f20.PARAMS_L2_INST["w_us_bounce"], 0.0)
+        self.assertEqual(f20.EXIT_SPEC_L2_INST["exit_tree"], "t1_weak_open_m30_keepzt_yield")
+        self.assertAlmostEqual(f20.EXIT_SPEC_L2_INST["SELL_0925_CUT_BELOW_PCT"], -0.03)
+        sh_src = (SCRIPTS_DIR / "fast_high_dragon_today.py").read_text(encoding="utf-8")
+        self.assertIn("S6.0 T9a_SAFE_5F: f_qu1 removed", sh_src)
+        self.assertIn("S6.0 T9a_SAFE_5F: f_kpl_theme & f_top_locked removed", sh_src)
+        self.assertIn("pts_lh_heavy = -10", sh_src)
+        self.assertIn("pts_surf = -6", sh_src)
+        self.assertIn('"sweet_bonus": sweet_n', sh_src)
+
+        # 2. AbnCombo_V3 (S4_Pure > C3_A14 incl. 20cm) + >=1.3T gate
+        r_c3 = abn12.scan_abn12(buy_date="2026-07-24")
+        self.assertTrue(r_c3["vol_gate_ge13t_ok"])
+        self.assertEqual(r_c3["pick"]["leg"], "C3_A14")
+        self.assertEqual(r_c3["pick"]["code6"], "300534")
+        r_both = abn12.scan_abn12(buy_date="2026-09-28")
+        self.assertEqual(r_both["pick"]["leg"], "S4_Pure")
+        self.assertEqual(r_both["pick"]["code6"], "605058")
+        self.assertIn("688137", [x["code6"] for x in r_both["c3_a14_triggered"]])
+
+        # 3. L2_WEAK_OPEN_M30 in emitter: D0 non-ZT sets round(pre_close*0.97, 2); D0 ZT keeps 0.0
+        s_nonzt = em.default_sell_params()
+        s_nonzt["SELL_CODE"] = "300418.SZ"
+        s_nonzt["SELL_PRE_CLOSE"] = 30.00
+        src_n = em._apply_v232_sell_fields(s_nonzt, "s_20cm_l2_inst", "300418.SZ", "2026-12-15", set(), prev_ret_hint=0.05)
+        self.assertAlmostEqual(s_nonzt["SELL_0925_CUT_BELOW"], 29.10)
+        self.assertEqual(src_n["SELL_0925_CUT_BELOW"], "s6_l2_weak_open_m30_d0_non_zt")
+
+        s_zt = em.default_sell_params()
+        s_zt["SELL_CODE"] = "300418.SZ"
+        s_zt["SELL_PRE_CLOSE"] = 30.00
+        em._apply_v232_sell_fields(s_zt, "s_20cm_l2_inst", "300418.SZ", "2026-12-15", set(), prev_ret_hint=0.20)
+        self.assertEqual(s_zt["SELL_0925_CUT_BELOW"], 0.0)
+
+        # 4. Emitter Tier 2 buy (after 20cm empty) wires BUY_STRATEGY='s_5ban' + strict plan_A uncond yield (even on ZT!)
+        buy_abn, pm_abn = em.build_buy_params(
+            {"v22_pick": "空仓", "v22_pick_obj": None, "top3_cards": []},
+            {"triggered": False, "top3": []},
+            premarket=False,
+            res_20cm={"triggered": False, "legs": {}},
+            res_abn12=r_c3,
+        )
+        self.assertEqual(buy_abn["BUY_MODE"], "OPEN_DIRECT")
+        self.assertEqual(buy_abn["BUY_STRATEGY"], "s_5ban")
+        self.assertEqual(buy_abn["BUY_CODE"], "300534.SZ")
+        self.assertEqual(pm_abn["strategy"], "s_abn12")
+        self.assertEqual(pm_abn["abn12_leg"], "C3_A14")
+
+        # Held s_abn12 with yesterday ZT (+10%) STILL yields unconditionally to 20cm (L4) under plan_A!
+        buy_l4 = em.default_buy_params()
+        buy_l4.update({"BUY_MODE": "OPEN_DIRECT", "BUY_STRATEGY": "s_20cm", "BUY_CODE": "300001.SZ", "BUY_OPEN_REF_PX": 10.0, "BUY_LIMIT_PX": 12.0})
+        pm_l4 = {"strategy": "s_20cm_l4_v11"}
+        sell_abn = em.default_sell_params()
+        sm_abn = {}
+        _, sell_out, _, sm_out = em.apply_0925_conditional_yield(
+            buy_l4, sell_abn, pm_l4, sm_abn,
+            trade_date="2026-12-15",
+            held_override={"code": "002086.SZ", "strategy": "s_abn12", "buy_date": "2026-12-14", "prev_ret": 0.10, "pre_close": 10.0},
+        )
+        self.assertEqual(sm_out["yield_action"], "YIELD_0925_UNCOND_PLAN_A")
+        self.assertEqual(sell_out["SELL_0925_CUT_BELOW"], 9999.0)
+        self.assertEqual(sell_out["SELL_STRATEGY"], "s_5ban")
+        self.assertEqual(sell_out["SELL_ZT_PX"], 11.0)
+
+        # Held 20cm MUST NOT yield to s_abn12!
+        sell_20 = em.default_sell_params()
+        sm_20 = {}
+        _, sell_20_out, _, sm_20_out = em.apply_0925_conditional_yield(
+            dict(buy_abn), sell_20, dict(pm_abn), sm_20,
+            trade_date="2026-12-15",
+            held_override={"code": "300002.SZ", "strategy": "s_20cm_l4_v11", "buy_date": "2026-12-14", "prev_ret": 0.02, "pre_close": 20.0},
+        )
+        self.assertEqual(sm_20_out["yield_action"], "NO_HIGHER_PRIORITY_SIGNAL")
+        self.assertEqual(sell_20_out["SELL_0925_CUT_BELOW"], 0.0)
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@
   (首版 except 吞异常, 480只全失败还在跑, 根因缺pyarrow, 09-09踩过)
 """
 import warnings; warnings.filterwarnings('ignore')
-import json, time, os, sys, argparse, resource
+import json, time, os, sys, argparse, resource, socket, threading, logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -24,10 +24,124 @@ try:
 except Exception:
     pass
 
+def _ensure_local_proxy() -> None:
+    """launchd 无环境代理时自动探测本地 1082 代理端口"""
+    if os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy'):
+        return
+    try:
+        with socket.create_connection(('127.0.0.1', 1082), timeout=0.5):
+            for k in ('HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy'):
+                os.environ[k] = 'http://127.0.0.1:1082'
+            os.environ.setdefault('NO_PROXY', 'localhost,127.0.0.1')
+    except OSError:
+        pass
+
+_ensure_local_proxy()
+
 HERE=os.path.dirname(os.path.abspath(__file__))
-OUT=os.path.join(os.path.dirname(HERE),'data','us_price_db')
+DATA_DIR=os.path.join(os.path.dirname(HERE),'data')
+OUT=os.path.join(DATA_DIR,'us_price_db')
 PR=os.path.join(OUT,'prices')
+DELISTED_REGISTRY_PATH=os.path.join(DATA_DIR,'us_delisted_or_halted_registry.json')
+PORTFOLIO_STATE_PATH=os.path.join(os.path.dirname(HERE),'portfolio_state.json')
 os.makedirs(PR,exist_ok=True)
+
+_YF_RESET_LOCK=threading.Lock()
+_YF_RESET_LAST_TS=0.0
+_YF_RESET_GEN=0
+
+def _get_yf_reset_gen() -> int:
+    with _YF_RESET_LOCK:
+        return _YF_RESET_GEN
+
+def _is_yf_401(exc: Exception) -> bool:
+    code = getattr(getattr(exc, 'response', None), 'status_code', None)
+    msg = str(exc)
+    return code == 401 or '401' in msg or 'Unauthorized' in msg or 'Invalid Crumb' in msg
+
+def _reset_yf_session(expected_gen: int | None = None, cooldown_s: float = 5.0) -> bool:
+    global _YF_RESET_LAST_TS, _YF_RESET_GEN
+    with _YF_RESET_LOCK:
+        now = time.monotonic()
+        if expected_gen is not None and _YF_RESET_GEN != expected_gen:
+            return False
+        if (now - _YF_RESET_LAST_TS) < cooldown_s:
+            return False
+        try:
+            import yfinance.cache as yc
+            cc = yc.get_cookie_cache()
+            for k in ('curlCffi', 'basic', 'csrf'):
+                cc.store(k, None)
+        except Exception:
+            pass
+        try:
+            import yfinance.data as yd
+            d = yd.YfData()
+            with d._cookie_lock:
+                d._crumb = None
+                d._cookie = None
+                d._cookie_strategy = 'basic'
+                from yfinance.config import YfConfig as _Yc
+                new_sess = yd.new_session()
+                if _Yc.network.proxy is not None:
+                    new_sess.proxies = _Yc.network.proxy
+                d._session = new_sess
+        except Exception:
+            pass
+        _YF_RESET_LAST_TS = time.monotonic()
+        _YF_RESET_GEN += 1
+        return True
+
+class _Yf401LogWatch(logging.Handler):
+    def __init__(self):
+        super().__init__()
+        self.saw_401 = False
+    def emit(self, record):
+        msg = str(record.getMessage())
+        if '401' in msg or 'Unauthorized' in msg or 'Invalid Crumb' in msg:
+            self.saw_401 = True
+
+def _atomic_to_parquet(df: pd.DataFrame, path: str, **kwargs) -> None:
+    tmp = f'{path}.tmp.{os.getpid()}'
+    try:
+        df.to_parquet(tmp, **kwargs)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+
+def _atomic_dump_json(obj, path: str, indent: int = 1) -> None:
+    tmp = f'{path}.tmp.{os.getpid()}'
+    try:
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(obj, f, ensure_ascii=False, indent=indent)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+
+def _load_delisted_or_halted_tickers() -> set:
+    if not os.path.exists(DELISTED_REGISTRY_PATH):
+        return set()
+    try:
+        with open(DELISTED_REGISTRY_PATH, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        tks = data.get('tickers', {})
+        if isinstance(tks, dict):
+            return {str(k).upper() for k in tks.keys()}
+        if isinstance(tks, list):
+            return {str(k).upper() for k in tks}
+        return set()
+    except Exception:
+        return set()
 
 ap=argparse.ArgumentParser()
 ap.add_argument('--incremental',action='store_true',help='只拉每只末日之后的, 追加')
@@ -38,8 +152,41 @@ ap.add_argument('--start',default='2015-01-01',help='全量模式起点')
 ap.add_argument('--merge',action='store_true',help='拉完后重新合并 all_daily.parquet')
 args=ap.parse_args()
 
+def _load_active_us_holdings() -> list:
+    if not os.path.exists(PORTFOLIO_STATE_PATH):
+        return []
+    try:
+        with open(PORTFOLIO_STATE_PATH, 'r', encoding='utf-8') as f:
+            ps = json.load(f)
+        pos = ps.get('accounts', {}).get('us', {}).get('positions', [])
+        out = []
+        for p in pos:
+            if not isinstance(p, dict):
+                continue
+            tk_ = str(p.get('ticker') or '').strip().upper()
+            sh = float(p.get('shares') or 0)
+            if tk_ and sh > 0 and tk_ not in out:
+                out.append(tk_)
+        return out
+    except Exception:
+        return []
+
 uni=pd.read_csv(os.path.join(OUT,'universe.csv'))
-tk=args.tickers or list(uni.ticker)
+delisted_set = _load_delisted_or_halted_tickers()
+if args.tickers:
+    raw_tk = list(args.tickers)
+else:
+    raw_tk = list(uni.ticker)
+    held_us = _load_active_us_holdings()
+    seen_up = {str(x).upper() for x in raw_tk}
+    added_held = [h for h in held_us if h not in seen_up]
+    if added_held:
+        raw_tk.extend(added_held)
+        print(f'[持仓并入] 从 portfolio_state.json 自动并入 {len(added_held)} 只现役持仓: {", ".join(added_held)}', flush=True)
+skipped_delisted = [t for t in raw_tk if str(t).upper() in delisted_set]
+tk = [t for t in raw_tk if str(t).upper() not in delisted_set]
+if skipped_delisted:
+    print(f'[退市跳过] 跳过已登记退市/停牌股 ({len(skipped_delisted)}只): {", ".join(sorted(skipped_delisted))}', flush=True)
 END=(pd.Timestamp.today()+pd.Timedelta(days=1)).strftime('%Y-%m-%d')
 failed=[]; done_n=0; t0=time.time(); rows_added=0; need_full=[]
 
@@ -59,19 +206,51 @@ def _clean(s):
 
 def pull(batch, tag, start, force_full=False):
     global done_n, rows_added
+    yf_logger = logging.getLogger('yfinance')
+    df = None
     for attempt in range(3):
+        watcher = _Yf401LogWatch()
+        yf_logger.addHandler(watcher)
+        gen_before = _get_yf_reset_gen()
         try:
             # actions=True 才会带回 Dividends 与 Stock Splits 两列, 用来发现"这个窗口里发生过除权"
-            df=yf.download(batch,start=start,end=END,auto_adjust=False,progress=False,threads=8,group_by='ticker',actions=True)
+            df=yf.download(batch,start=start,end=END,auto_adjust=False,progress=False,threads=3,group_by='ticker',actions=True)
+            if (df is None or df.empty) and watcher.saw_401 and attempt < 2:
+                _reset_yf_session(expected_gen=gen_before)
+                time.sleep(2*(attempt+1))
+                continue
             break
         except Exception as e:
+            if _is_yf_401(e) and attempt < 2:
+                _reset_yf_session(expected_gen=gen_before)
             print(f'  [{tag}] 第{attempt+1}次失败 {type(e).__name__}: {str(e)[:80]}',flush=True); time.sleep(15*(attempt+1))
+        finally:
+            yf_logger.removeHandler(watcher)
     else:
         failed.extend(batch); return
+    if df is None or df.empty:
+        failed.extend(batch)
+        if len(batch)>=10 and all(t in failed for t in batch):
+            print(f'\n⛔⛔ [{tag}] 整批{len(batch)}只全部失败, 判为系统性故障, 熔断退出。',flush=True); sys.exit(3)
+        return
+    is_multi = isinstance(df.columns, pd.MultiIndex)
+    lvl0 = set(df.columns.get_level_values(0)) if is_multi else set()
     for t in batch:
         try:
             # ⛔按列结构判不按batch长度判: 新版yfinance单ticker也返回MultiIndex, 09-09 --tickers AAPL 当场炸
-            s=_clean(df[t] if isinstance(df.columns,pd.MultiIndex) else df)
+            t_u = str(t).upper()
+            if is_multi:
+                col_key = t if t in lvl0 else (t_u if t_u in lvl0 else None)
+                if col_key is None:
+                    if args.incremental and not force_full and os.path.exists(os.path.join(PR,f'{t}.parquet')):
+                        continue
+                    failed.append(t); continue
+                s_raw = df[col_key]
+            elif len(batch) == 1:
+                s_raw = df
+            else:
+                raise KeyError(t)
+            s=_clean(s_raw)
             fp=os.path.join(PR,f'{t}.parquet')
             # ⛔2026-09-16: 一次分红或拆股会重算该标的**全部历史**行的 adj_close, 而增量只覆盖 lookback
             #   窗口内的行, 窗口以外的历史仍带着除权前的旧因子 —— 收盘价全对、日期全对、没有空值,
@@ -89,10 +268,10 @@ def pull(batch, tag, start, force_full=False):
                     continue                                  # 无新数据, 不动旧文件
                 s.index=s.index.tz_convert(old.index.tz) if s.index.tz is not None and old.index.tz is not None else s.index
                 merged=pd.concat([old,s]); merged=merged[~merged.index.duplicated(keep='last')].sort_index()
-                rows_added+=len(merged)-len(old); merged.to_parquet(fp)
+                rows_added+=len(merged)-len(old); _atomic_to_parquet(merged, fp)
             else:
                 if s.empty: failed.append(t); continue
-                s.to_parquet(fp)
+                _atomic_to_parquet(s, fp)
             done_n+=1
         except Exception as e:
             failed.append(t); print(f'  ⛔ {t}: {type(e).__name__}: {str(e)[:120]}',flush=True)
@@ -104,6 +283,8 @@ def _repair_yahoo_null_close_batch(tickers_all):
     et = ZoneInfo('America/New_York')
     last_dates = {}
     for t in tickers_all:
+        if str(t).upper() in delisted_set:
+            continue
         fp = os.path.join(PR, f'{t}.parquet')
         if not os.path.exists(fp): continue
         o = pd.read_parquet(fp, columns=['close'])
@@ -168,8 +349,7 @@ def _repair_yahoo_null_close_batch(tickers_all):
                 ts_idx = pd.Timestamp(target_str, tz=old.index.tz) if old.index.tz is not None else pd.Timestamp(target_str)
                 row = pd.DataFrame({'open':[o_v],'high':[h_v],'low':[l_v],'close':[c_v],'adj_close':[ac_v],'volume':[v_v]}, index=pd.DatetimeIndex([ts_idx], name='date'))
                 merged = pd.concat([old, row]); merged = merged[~merged.index.duplicated(keep='last')].sort_index()
-                tmp_fp = f'{fp}.tmp.{os.getpid()}'
-                merged.to_parquet(tmp_fp); os.replace(tmp_fp, fp); repaired += 1
+                _atomic_to_parquet(merged, fp); repaired += 1
     if repaired:
         print(f'  [v8_null_close_repair] target={target_str} 候选{len(cands)}只 成功三校验回填{repaired}只', flush=True)
     return repaired
@@ -228,11 +408,14 @@ else:
 
 # 更新 manifest 的拉取时间与失败清单(其他字段保留)
 mp=os.path.join(OUT,'manifest.json')
-try: m=json.load(open(mp))
-except Exception: m={}
+try:
+    with open(mp, 'r', encoding='utf-8') as f:
+        m=json.load(f)
+except Exception:
+    m={}
 m.update(dict(start=args.start if not args.incremental else m.get('start'),last_pull=time.strftime('%Y-%m-%dT%H:%M:%S%z'),last_mode='incremental' if args.incremental else 'full',
               last_failed=failed,last_rows_added=rows_added if args.incremental else None))
-json.dump(m,open(mp,'w'),ensure_ascii=False,indent=1)
+_atomic_dump_json(m, mp, indent=1)
 if args.merge:
     parts=[]
     for f in sorted(os.listdir(PR)):
@@ -240,28 +423,32 @@ if args.merge:
         d=pd.read_parquet(os.path.join(PR,f)); d['ticker']=f[:-8]; parts.append(d.reset_index())
     big=pd.concat(parts,ignore_index=True); big['date']=pd.to_datetime(big['date']).dt.tz_localize(None)
     big=big[['date','ticker','open','high','low','close','adj_close','volume']].sort_values(['ticker','date'])
-    big.to_parquet(os.path.join(OUT,'all_daily.parquet'),index=False)
+    _atomic_to_parquet(big, os.path.join(OUT,'all_daily.parquet'), index=False)
     # ⛔2026-09-16: 这里原本只打印"末日 xx-xx"就算成功, 而那天全库 93% 的 close 是 NaN。
     #   行数对、末日对、退出码 0 — 输出和"一切正常"长得一模一样, 这正是这个 bug 活了一周的原因。
     #   末日覆盖率和近期空收盘数必须出现在输出里, 不达标就非零退出。
     n_tk=big.ticker.nunique(); last_d=big.date.max()
-    cov=big[(big.date==last_d)&big.close.notna()].ticker.nunique()
+    active_big=big[~big['ticker'].str.upper().isin(delisted_set)] if delisted_set else big
+    if active_big.empty:
+        active_big=big
+    active_n=active_big.ticker.nunique()
+    cov=active_big[(active_big.date==last_d)&active_big.close.notna()].ticker.nunique()
     nan_recent=int(big[big.date>=last_d-pd.Timedelta(days=30)].close.isna().sum())
-    print(f'合并 all_daily.parquet: {len(big):,}行 {n_tk}只 末日{last_d.date()} 覆盖{cov}/{n_tk}({cov/n_tk:.1%}) 近30日空收盘{nan_recent}行',flush=True)
+    print(f'合并 all_daily.parquet: {len(big):,}行 {n_tk}只(活跃{active_n}只) 末日{last_d.date()} 覆盖{cov}/{active_n}({cov/active_n:.1%}) 近30日空收盘{nan_recent}行',flush=True)
     # ⛔2026-09-17 补: 绝对阈值挡不住"相邻日跳水"。覆盖率 91% 看着还行, 但若前一日是 100%,
     #   那就是一夜之间 126 只标的凭空消失, 而 91% > 90% 照样放行。⛔比变化率远比比绝对值灵敏。
     #   同族病(另一市场的库今日实证): 末根 bar 日期是最新的, 但那一天只剩一小部分标的有数据,
     #   剩下的少数标的把"末日"撑住, 于是新鲜度断言全绿——新鲜度只问最新一天在不在, 不问那天还剩几个人。
-    days=sorted(big[big.date>=last_d-pd.Timedelta(days=30)].date.unique())
+    days=sorted(active_big[active_big.date>=last_d-pd.Timedelta(days=30)].date.unique())
     drop=None
     if len(days)>=2:
-        c=[(d, big[(big.date==d)&big.close.notna()].ticker.nunique()) for d in days]
+        c=[(d, active_big[(active_big.date==d)&active_big.close.notna()].ticker.nunique()) for d in days]
         for (d0,c0),(d1,c1) in zip(c,c[1:]):
             if c0>0 and c1/c0 < 0.80:
                 drop=(str(pd.Timestamp(d0).date()),c0,str(pd.Timestamp(d1).date()),c1,c1/c0-1)
     if drop:
         print(f'⛔⛔ 相邻交易日覆盖跳水: {drop[0]} {drop[1]}只 -> {drop[2]} {drop[3]}只 ({drop[4]*100:+.1f}%), 退出码 4',flush=True); sys.exit(4)
-    if cov < n_tk*0.90 or nan_recent:
+    if cov < active_n*0.90 or nan_recent:
         print(f'⛔⛔ 末日覆盖不足 90% 或近30日仍有空收盘行 — 库不可用于回测, 退出码 4',flush=True); sys.exit(4)
 elif args.incremental:
     print('⛔ 提醒: 逐只文件已更新, all_daily.parquet 未合并, 加 --merge 或手动合并',flush=True)

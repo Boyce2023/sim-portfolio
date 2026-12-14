@@ -981,8 +981,8 @@ def _export_full_market_slot(ContextInfo, d8, slot):
                 "ask1_px": _num4(ap1),
                 "ask1_vol": int(av1),
             }
-    if len(stocks) < 100:
-        _log("[FULL_MARKET] slot={0} date={1} 仅取到 {2} 只(<100), 跳过写盘稍后重试".format(slot, d8, len(stocks)))
+    if len(stocks) < 4000:
+        _log("[FULL_MARKET] slot={0} date={1} 仅取到 {2} 只(<4000), 跳过写盘稍后重试".format(slot, d8, len(stocks)))
         return False
     vu = _detect_vol_unit(ratios)
     payload = {

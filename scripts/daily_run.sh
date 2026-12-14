@@ -107,20 +107,17 @@ run_step() {
     fi
 }
 
-# ---------- Step 1: git pull ----------
-# ---------- Step 0: 外部数据源探活(2026-08-27维护新增, 坏了当天知道不等用户发现) ----------
-if [ -f "${SCRIPTS_DIR}/health_check.py" ]; then
-    run_step "health_check.py（外部源探活）" \
-        "${PY}" "${SCRIPTS_DIR}/health_check.py"
-fi
-
-# ---------- Step 0.5: 网络门(2026-09-30, #59 与 us 09-30 报告同根) ----------
+# ---------- Step 0: 网络门(2026-09-30, #59 与 us 09-30 报告同根) ----------
 # ⛔ 09-30 08:00 机器休眠断网下整轮照跑, 取价全失败却无报警, 美股灾难线检查与 QQQ 挂单都没执行。
 #   两个行情源都不通 = 本轮所有决策都建立在旧价上, 宁可整轮不跑也不能假装跑过。
 net_ok() {
     local a b
-    a=$(curl -s -o /dev/null -w '%{http_code}' --max-time 8 "https://qt.gtimg.cn/q=sh000001" 2>/dev/null)
-    b=$(curl -s -o /dev/null -w '%{http_code}' --max-time 8 "https://query1.finance.yahoo.com/v8/finance/chart/SPY?range=1d" 2>/dev/null)
+    local -a yf_proxy_args=()
+    if nc -z -G 1 127.0.0.1 1082 >/dev/null 2>&1; then
+        yf_proxy_args=(-x "http://127.0.0.1:1082")
+    fi
+    a=$(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' --max-time 8 "https://qt.gtimg.cn/q=sh000001" 2>/dev/null)
+    b=$(curl -s "${yf_proxy_args[@]}" -o /dev/null -w '%{http_code}' --max-time 8 "https://query1.finance.yahoo.com/v8/finance/chart/SPY?range=1d" 2>/dev/null)
     log "    网络门: 腾讯=${a} 雅虎=${b}"
     # 任一源有 HTTP 响应(含 429 限流)即网络通; 两个都是 000 才是断网
     [ -n "${a}" ] && [ "${a}" != "000" ] || { [ -n "${b}" ] && [ "${b}" != "000" ]; }
@@ -136,6 +133,14 @@ until net_ok; do
     log "    网络门: 第 ${_net_try} 次不通, 300 秒后重试"
     sleep 300
 done
+
+# ---------- Step 0.5: 外部数据源探活(2026-08-27维护新增; 2026-12-14移至网络门后防唤醒抢跑) ----------
+if [ -f "${SCRIPTS_DIR}/health_check.py" ]; then
+    run_step "health_check.py（外部源探活）" \
+        "${PY}" "${SCRIPTS_DIR}/health_check.py"
+fi
+
+# ---------- Step 1: git pull ----------
 
 run_step "git pull" \
     "${GIT_BIN}" pull --ff-only
@@ -241,17 +246,17 @@ fi
 # ⛔2026-10-20 Buwen 定两本账: 美股走慢账, 跌破-12%只触发复核、不自动卖(去掉 --enqueue)。
 # 退出码: 0=全查完无击穿 / 1=有触及复核线 / 2=无法判断 / 3=检查不完整(有漏检)
 if [ -f "${SCRIPTS_DIR}/us_disaster_check.py" ]; then
-    "${PY}" "${SCRIPTS_DIR}/us_disaster_check.py" --notify
+    "${PY}" "${SCRIPTS_DIR}/us_disaster_check.py" --notify >> "${LOG_FILE}" 2>&1
     DC_RC=$?
     case $DC_RC in
-        0) echo "  [慢账复核线] ✅ 美股全部检查完毕, 无触及-12%复核线" ;;
-        1) echo "  [慢账复核线] 🚨 有持仓触及-12%复核线 — 慢账不自动卖, 已推 us inbox 触发 thesis 三问复核" ;;
-        2) echo "  [慢账复核线] ⛔ 无法判断(state结构或取价失败) — 这不是'安全', 需人工检查" ;;
-        3) echo "  [慢账复核线] ⛔ 检查不完整(有漏检) — 不构成全仓安全结论, 需人工确认" ;;
-        *) echo "  [慢账复核线] ⛔ 未知退出码 $DC_RC" ;;
+        0) log "  [慢账复核线] ✅ 美股全部检查完毕, 无触及-12%复核线" ;;
+        1) log "  [慢账复核线] 🚨 有持仓触及-12%复核线 — 慢账不自动卖, 已推 us inbox 触发 thesis 三问复核" ;;
+        2) log "  [慢账复核线] ⛔ 无法判断(state结构或取价失败) — 这不是'安全', 需人工检查"; STEP_FAILED=1 ;;
+        3) log "  [慢账复核线] ⛔ 检查不完整(有漏检) — 不构成全仓安全结论, 需人工确认"; STEP_FAILED=1 ;;
+        *) log "  [慢账复核线] ⛔ 未知退出码 $DC_RC"; STEP_FAILED=1 ;;
     esac
 else
-    echo "  [慢账复核线] ⛔ us_disaster_check.py 不存在 — 美股复核线本轮未检查"
+    log "  [慢账复核线] ⛔ us_disaster_check.py 不存在 — 美股复核线本轮未检查"; STEP_FAILED=1
 fi
 
 # ---------- Step 3b3.6: 美股 thesis 复核提示 (2026-09-08 接入) ----------
@@ -260,17 +265,17 @@ fi
 # ⛔本步不是新增扳机, 是把 thesis 三问从"靠自觉"变成"每天必然摆到眼前"。只提示不下单。
 # 退出码: 0=全覆盖 / 2=配置缺失或损坏 / 3=有持仓没定义失效条件(新建仓忘了加)
 if [ -f "${SCRIPTS_DIR}/us_thesis_review.py" ]; then
-    "${PY}" "${SCRIPTS_DIR}/us_thesis_review.py"
+    "${PY}" "${SCRIPTS_DIR}/us_thesis_review.py" >> "${LOG_FILE}" 2>&1
     TR_RC=$?
     case $TR_RC in
-        0) echo "  [thesis复核] ✅ 16只全部有失效条件, 已摆出今日该看的" ;;
-        2) echo "  [thesis复核] ⛔ 配置缺失或损坏 — 无法复核, 这不是'没问题'" ;;
-        3) echo "  [thesis复核] ⛔ 有持仓未定义失效条件 — 那几只的thesis无人看管" ;;
-        4) echo "  [thesis复核] ⛔ 在持 T4 或 pending T19 卡超 48h 未写入 t19_verdicts.jsonl — 须立即给出二元裁决" ;;
-        *) echo "  [thesis复核] ⛔ 未知退出码 $TR_RC" ;;
+        0) log "  [thesis复核] ✅ 现役美股持仓全部有失效条件, 已摆出今日该看的" ;;
+        2) log "  [thesis复核] ⛔ 配置缺失或损坏 — 无法复核, 这不是'没问题'"; STEP_FAILED=1 ;;
+        3) log "  [thesis复核] ⛔ 有持仓未定义失效条件 — 那几只的thesis无人看管"; STEP_FAILED=1 ;;
+        4) log "  [thesis复核] ⛔ 在持 T4 或 pending T19 卡超 48h 未写入 t19_verdicts.jsonl — 须立即给出二元裁决"; STEP_FAILED=1 ;;
+        *) log "  [thesis复核] ⛔ 未知退出码 $TR_RC"; STEP_FAILED=1 ;;
     esac
 else
-    echo "  [thesis复核] ⛔ us_thesis_review.py 不存在 — 本轮未做thesis复核"
+    log "  [thesis复核] ⛔ us_thesis_review.py 不存在 — 本轮未做thesis复核"; STEP_FAILED=1
 fi
 
 # ---------- Step 3b3.7: 美股仓位体检 (2026-09-09 接入) ----------
@@ -280,16 +285,16 @@ fi
 # 拦不住"已经躺在死区里的存量仓"。本步每天把存量摆出来。
 # ⛔只报不动手: 调仓是judgment。退出码 0=无死区 / 1=有死区仓 / 2=数据不足无法判断
 if [ -f "${SCRIPTS_DIR}/us_sizing_check.py" ]; then
-    "${PY}" "${SCRIPTS_DIR}/us_sizing_check.py"
+    "${PY}" "${SCRIPTS_DIR}/us_sizing_check.py" >> "${LOG_FILE}" 2>&1
     SZ_RC=$?
     case $SZ_RC in
-        0) echo "  [仓位体检] ✅ 无仓位落在 8%到15% 死区" ;;
-        1) echo "  [仓位体检] ⛔ 有仓位落在死区 — 见上表, 需逐只判断是减到probe还是加到信念档" ;;
-        2) echo "  [仓位体检] ⛔ 数据不足无法判断 — 这不是'没问题'" ;;
-        *) echo "  [仓位体检] ⛔ 未知退出码 $SZ_RC" ;;
+        0) log "  [仓位体检] ✅ 无仓位落在 8%到15% 死区" ;;
+        1) log "  [仓位体检] ⛔ 有仓位落在死区 — 见上表, 需逐只判断是减到probe还是加到信念档" ;;
+        2) log "  [仓位体检] ⛔ 数据不足无法判断 — 这不是'没问题'"; STEP_FAILED=1 ;;
+        *) log "  [仓位体检] ⛔ 未知退出码 $SZ_RC"; STEP_FAILED=1 ;;
     esac
 else
-    echo "  [仓位体检] ⛔ us_sizing_check.py 不存在 — 本轮未做仓位体检"
+    log "  [仓位体检] ⛔ us_sizing_check.py 不存在 — 本轮未做仓位体检"; STEP_FAILED=1
 fi
 
 # ---------- Step 3b3.8: 美股价格库每日增量 (2026-09-09 接入) ----------

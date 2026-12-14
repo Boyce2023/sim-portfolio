@@ -35,6 +35,11 @@ import pyarrow.parquet as pq
 
 assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance imported!"
 
+_SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(_SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_DIR))
+from cn_trading_calendar import is_cn_trading_day  # noqa: E402
+
 TZ_CST = ZoneInfo("Asia/Shanghai")
 ROOT = Path("/Users/huaichuaibeimeng/claude-projects")
 SIM = ROOT / "sim-portfolio"
@@ -188,16 +193,18 @@ def _load_s4_signal_attribution(trade_date: str) -> dict:
     return out
 
 
-def sync_account_and_trades() -> dict:
+def sync_account_and_trades(dry_run: bool = False) -> dict:
     """将 live_account_snapshot.json 幂等同步至 SSOT 与实盘成交流水。"""
     now_iso = _now_cst().strftime("%Y-%m-%dT%H:%M:%S+08:00")
     res = {
         "action": "sync_account",
         "ok": False,
+        "dry_run": bool(dry_run),
         "snapshot_exists": SNAPSHOT_PATH.exists(),
         "broker_online": False,
         "snapshot_updated_at": "",
         "ssot_updated": False,
+        "ssot_timestamp_updated": False,
         "new_deals_added": 0,
         "total_qmt_deals": 0,
         "error": "",
@@ -224,7 +231,8 @@ def sync_account_and_trades() -> dict:
     res["snapshot_updated_at"] = snap_updated_at
 
     # 1. 更新 real_account_18890995_ssot.json（严格保留 smoke_test_lot 隔离结构）
-    if SSOT_PATH.exists():
+    ssot_existed = SSOT_PATH.exists()
+    if ssot_existed:
         with open(SSOT_PATH, "r", encoding="utf-8") as f:
             ssot = json.load(f)
     else:
@@ -238,6 +246,15 @@ def sync_account_and_trades() -> dict:
             "position": None,
             "history": [],
         }
+
+    def _norm_ssot_cmp(doc: dict) -> str:
+        c = json.loads(json.dumps(doc, ensure_ascii=False))
+        c.pop("updated_at", None)
+        if isinstance(c.get("qmt_live_sync"), dict):
+            c["qmt_live_sync"].pop("synced_at", None)
+        return json.dumps(c, ensure_ascii=False, sort_keys=True)
+
+    ssot_before_sig = _norm_ssot_cmp(ssot) if ssot_existed else ""
 
     smoke_lot = ssot.get("smoke_test_lot")
     strategy_positions = []
@@ -294,9 +311,14 @@ def sync_account_and_trades() -> dict:
             ssot["position"] = None
             ssot.pop("positions_all", None)
 
-    ssot["updated_at"] = now_iso
+    prev_sync = ssot.get("qmt_live_sync") if isinstance(ssot.get("qmt_live_sync"), dict) else {}
+    prev_snap_ts = str(prev_sync.get("snapshot_updated_at") or "").strip()
+    snap_stale_older = bool(prev_snap_ts and snap_updated_at and snap_updated_at < prev_snap_ts)
+    snap_advanced = bool(snap_updated_at and snap_updated_at > prev_snap_ts)
+    should_bump_ts = bool(snap_advanced or not ssot.get("updated_at"))
+    prev_synced_at = str(prev_sync.get("synced_at") or "").strip()
     ssot["qmt_live_sync"] = {
-        "synced_at": now_iso,
+        "synced_at": now_iso if should_bump_ts else (prev_synced_at or now_iso),
         "schema": str(snap.get("schema") or "qmt_live_observer_v1"),
         "snapshot_updated_at": snap_updated_at,
         "snapshot_date": snap_date,
@@ -312,11 +334,27 @@ def sync_account_and_trades() -> dict:
         "orders": orders,
         "deals": deals,
     }
-    _atomic_write_json(SSOT_PATH, ssot)
-    res["ssot_updated"] = True
+    content_changed = (not ssot_existed) or (_norm_ssot_cmp(ssot) != ssot_before_sig)
+    need_write_ssot = (not snap_stale_older) and bool(snap_advanced or content_changed)
+    if snap_stale_older:
+        res["stale_snapshot_skipped"] = True
+    if should_bump_ts:
+        ssot["updated_at"] = now_iso
+    if need_write_ssot and not dry_run:
+        ssot["qmt_live_sync"]["synced_at"] = now_iso
+        _atomic_write_json(SSOT_PATH, ssot)
+        res["ssot_updated"] = True
+        res["ssot_timestamp_updated"] = should_bump_ts
+    else:
+        res["ssot_updated"] = False
+        res["ssot_timestamp_updated"] = False
+        if dry_run:
+            res["would_update_ssot"] = need_write_ssot
+            res["would_bump_timestamp"] = should_bump_ts
 
     # 2. 按 order_id + trade_date 去重追加成交记录到 real_broker_trades_cn.json
-    if TRADES_PATH.exists():
+    trades_existed = TRADES_PATH.exists()
+    if trades_existed:
         with open(TRADES_PATH, "r", encoding="utf-8") as f:
             trades_doc = json.load(f)
     else:
@@ -325,6 +363,8 @@ def sync_account_and_trades() -> dict:
             "as_of_date": snap_date,
             "trades": [],
         }
+    prev_trades_as_of = str(trades_doc.get("as_of_date") or "")
+    prev_deals_sig = json.dumps(trades_doc.get("qmt_deals") or [], ensure_ascii=False, sort_keys=True) if trades_existed else ""
 
     qmt_deals = trades_doc.get("qmt_deals")
     if not isinstance(qmt_deals, list):
@@ -417,10 +457,15 @@ def sync_account_and_trades() -> dict:
 
     qmt_deals.sort(key=lambda x: (str(x.get("trade_date", "")), str(x.get("trade_time", "")), str(x.get("order_id", ""))))
     trades_doc["qmt_deals"] = qmt_deals
-    trades_doc["qmt_synced_at"] = now_iso
-    if snap_date and (snap_date > str(trades_doc.get("as_of_date") or "")):
-        trades_doc["as_of_date"] = snap_date
-    _atomic_write_json(TRADES_PATH, trades_doc)
+    new_as_of = snap_date if (snap_date and snap_date > prev_trades_as_of) else prev_trades_as_of
+    trades_changed = (not trades_existed) or (added > 0) or (new_as_of != prev_trades_as_of) or (
+        json.dumps(qmt_deals, ensure_ascii=False, sort_keys=True) != prev_deals_sig
+    )
+    if trades_changed and not dry_run:
+        trades_doc["qmt_synced_at"] = now_iso
+        if new_as_of:
+            trades_doc["as_of_date"] = new_as_of
+        _atomic_write_json(TRADES_PATH, trades_doc)
 
     res["new_deals_added"] = added
     res["total_qmt_deals"] = len(qmt_deals)
@@ -658,11 +703,12 @@ def check_observer_heartbeat(dry_run: bool = False, alert_on_fail: bool = True) 
     now = _now_cst()
     today_s = now.strftime("%Y-%m-%d")
     hhmm = int(now.strftime("%H%M"))
-    is_weekday = now.weekday() < 5
-    pre_0905 = is_weekday and (850 <= hhmm <= 915)
-    in_trading = is_weekday and (850 <= hhmm <= 1515)
+    is_trading_day = is_cn_trading_day(now.date())
+    pre_0905 = is_trading_day and (850 <= hhmm <= 915)
+    in_trading = is_trading_day and (850 <= hhmm <= 1515)
     res = {
         "ok": True, "sev": "OK", "checked_at": now.strftime("%Y-%m-%d %H:%M:%S"),
+        "is_cn_trading_day": is_trading_day,
         "pre_0905_window": pre_0905, "in_trading_window": in_trading,
         "online": None, "hb_ts": "", "mtime_ts": "", "age_sec": None,
         "clock_drift_sec": None, "issues": [], "alert_sent": False,
@@ -724,12 +770,12 @@ def rotate_stale_s4_live_log(dry_run: bool = False) -> dict:
     today_ymd = now.strftime("%Y%m%d")
     mtime_dt = datetime.fromtimestamp(st.st_mtime, TZ_CST)
     mtime_ymd = mtime_dt.strftime("%Y%m%d")
-    # 仅在跨日（mtime < 今日）或盘后15:30后归档当日时才动，盘中09:00-15:25绝不触碰
-    hhmm = int(now.strftime("%H%M"))
-    if 900 <= hhmm <= 1525:
-        return {"rotated": False, "reason": "intraday_skip", "mtime_ymd": mtime_ymd}
     if mtime_ymd >= today_ymd:
         return {"rotated": False, "reason": "already_today", "mtime_ymd": mtime_ymd}
+    # 前日旧日志：仅在非活跃盘中（< 09:10 或 >= 15:25）允许跨日轮转，09:10-15:25 绝不触碰
+    hhmm = int(now.strftime("%H%M"))
+    if 910 <= hhmm < 1525:
+        return {"rotated": False, "reason": "intraday_skip", "mtime_ymd": mtime_ymd}
     arch_dir = BRIDGE_DIR / "log_archive"
     arch_p = arch_dir / f"s4_live_{mtime_ymd}.log"
     if dry_run:
@@ -769,7 +815,7 @@ def main() -> int:
                 if r_hb.get("sev") == "P0":
                     overall_ok = False
             if do_sync:
-                r_sync = sync_account_and_trades()
+                r_sync = sync_account_and_trades(dry_run=args.dry_run)
                 out["results"]["sync_account"] = r_sync
                 if not r_sync.get("ok"):
                     # QMT 离线/快照不存在时不算致命故障，但仍如实标记

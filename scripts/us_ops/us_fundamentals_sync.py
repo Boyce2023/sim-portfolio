@@ -38,11 +38,12 @@ Q3_13F_SCRIPT = ROOT / "output/us_pm_13f_q3_2026_20261202/fetch_and_analyze_q3_2
 INC_XBRL_SCRIPT = ROOT / "sim-portfolio/scripts/us_ops/us_xbrl_incremental_sync.py"
 V4_REFRESH_SCRIPT = ROOT / "sim-portfolio/scripts/us_ops/us_v4_weekly_refresh.py"
 V4_BRIEF_JSON = ROOT / "sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.json"
+V4_CORE_CSV = ROOT / "sim-portfolio/data/us_v4_live/live_buwen_v4_core_board_latest.csv"
 TZ_BJ = timezone(timedelta(hours=8))
 
 
 def _atomic_json(obj: dict, path: Path) -> None:
-    tmp = path.with_suffix(".json.tmp")
+    tmp = path.with_suffix(f".json.tmp.{os.getpid()}")
     tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, path)
 
@@ -110,7 +111,7 @@ def check_and_sync_13f(force: bool = False) -> dict:
             ciks_new = set(nr["cik"].unique())
             keep = full[~((full["report_date"].astype(str) == target_q) & (full["cik"].astype(str).isin(ciks_new)))].copy()
             merged = pd.concat([keep, nr], ignore_index=True).sort_values(["report_date", "cik", "cusip"]).reset_index(drop=True)
-            tmp = PERM_13F.with_suffix(".parquet.tmp")
+            tmp = PERM_13F.with_suffix(f".parquet.tmp.{os.getpid()}")
             merged.to_parquet(tmp, index=False)
             os.replace(tmp, PERM_13F)
             pf = pq.ParquetFile(PERM_13F)
@@ -195,6 +196,64 @@ def check_and_sync_xbrl(
     }
 
 
+def _compute_v4_staleness_gate() -> dict:
+    if not V4_CORE_CSV.exists():
+        return {"staleness_gate_status": "MISSING_V4_CSV"}
+    try:
+        df = pd.read_csv(V4_CORE_CSV)
+        stale_m = df["stale_xbrl_flag"].fillna(False).astype(bool) if "stale_xbrl_flag" in df.columns else pd.Series(False, index=df.index)
+        for_m = df["is_foreign_xbrl"].fillna(False).astype(bool) if "is_foreign_xbrl" in df.columns else pd.Series(False, index=df.index)
+        dom_m = ~for_m
+        tier_s = df["mcap_tier"].astype(str) if "mcap_tier" in df.columns else pd.Series("", index=df.index)
+        dom_25b_df = df.loc[stale_m & dom_m & (tier_s == ">=25B")]
+        dom_25b = dom_25b_df["ticker"].astype(str).tolist() if "ticker" in df.columns else []
+        dom_25b_cnt = int(len(dom_25b))
+        # Cross-check submissions_check_cache.json to distinguish true missing filings from off-calendar fiscal years
+        sub_cache_p = FUND_DIR / "raw_sec_cache" / "submissions_check_cache.json"
+        actionable_25b = []
+        off_calendar_25b = []
+        if sub_cache_p.exists() and "end_dt" in dom_25b_df.columns and "ticker" in dom_25b_df.columns:
+            try:
+                sub_cache = json.loads(sub_cache_p.read_text(encoding="utf-8"))
+                tk_to_cik = {}
+                if "cik" in dom_25b_df.columns:
+                    for row in dom_25b_df.itertuples(index=False):
+                        cv = getattr(row, "cik", None)
+                        if pd.notna(cv):
+                            tk_to_cik[str(getattr(row, "ticker", "")).upper()] = f"{int(float(cv)):010d}"
+                elif PERM_XBRL.exists():
+                    m_cik = pd.read_parquet(PERM_XBRL, columns=["ticker", "cik"]).dropna().drop_duplicates("ticker", keep="last")
+                    tk_to_cik = {str(r.ticker).upper(): f"{int(float(r.cik)):010d}" for r in m_cik.itertuples(index=False)}
+                for row in dom_25b_df.itertuples(index=False):
+                    tk_ = str(getattr(row, "ticker", ""))
+                    end_s = str(getattr(row, "end_dt", ""))[:10]
+                    cik_k = tk_to_cik.get(tk_.upper(), "")
+                    meta = sub_cache.get(cik_k) if cik_k else None
+                    sub_end = str((meta or {}).get("max_fin_end") or ((meta or {}).get("latest_fin") or {}).get("end") or "")[:10]
+                    if sub_end and end_s and sub_end <= end_s:
+                        off_calendar_25b.append(tk_)
+                    else:
+                        actionable_25b.append(tk_)
+            except Exception:
+                actionable_25b = list(dom_25b)
+        else:
+            actionable_25b = list(dom_25b)
+        act_cnt = int(len(actionable_25b))
+        return {
+            "staleness_gate_status": "WARN_STALE_XBRL" if act_cnt > 5 else "OK",
+            "stale_total_cnt": int(stale_m.sum()),
+            "stale_domestic_ge25b_cnt": dom_25b_cnt,
+            "stale_domestic_ge25b_actionable_cnt": act_cnt,
+            "stale_domestic_ge25b_actionable_tickers": actionable_25b[:30],
+            "stale_domestic_ge25b_off_calendar_cnt": int(len(off_calendar_25b)),
+            "stale_domestic_ge25b_tickers": dom_25b[:30],
+            "stale_domestic_10b_25b_cnt": int((stale_m & dom_m & (tier_s == "10B_25B")).sum()),
+            "stale_foreign_cnt": int((stale_m & for_m).sum()),
+        }
+    except Exception as e:
+        return {"staleness_gate_status": f"ERROR: {e}"}
+
+
 def run_v4_refresh(refresh: bool = False) -> dict:
     refreshed = False
     v4_summary: dict = {}
@@ -226,11 +285,14 @@ def run_v4_refresh(refresh: bool = False) -> dict:
             "held_tickers": brief.get("held_tickers", []),
         }
 
+    staleness_gate = _compute_v4_staleness_gate()
     return {
         "script": str(V4_REFRESH_SCRIPT),
         "brief_json": str(V4_BRIEF_JSON),
         "refreshed_now": refreshed,
         "note": "fresh" if v4_summary else "missing_needs_refresh_v4",
+        "staleness_gate_status": staleness_gate.get("staleness_gate_status"),
+        "xbrl_staleness_gate": staleness_gate,
         **v4_summary,
     }
 
@@ -245,7 +307,8 @@ def main() -> int:
     a = ap.parse_args()
     t0 = time.time()
     errors = []
-    res = {"checked_at": datetime.now(TZ_BJ).isoformat(timespec="seconds"), "status": "GREEN", "errors": errors}
+    warnings = []
+    res = {"checked_at": datetime.now(TZ_BJ).isoformat(timespec="seconds"), "status": "GREEN", "errors": errors, "warnings": warnings}
     try:
         res["sec_13f"] = check_and_sync_13f(force=a.force_13f)
     except Exception as e:
@@ -260,6 +323,12 @@ def main() -> int:
         errors.append(f"xbrl: {e}")
     try:
         res["v4"] = run_v4_refresh(refresh=a.refresh_v4)
+        sg = res["v4"].get("xbrl_staleness_gate", {})
+        res["xbrl_staleness_gate"] = sg
+        if sg.get("staleness_gate_status") == "WARN_STALE_XBRL":
+            warnings.append(
+                f"v4: WARN_STALE_XBRL (stale_domestic_ge25b_cnt={sg.get('stale_domestic_ge25b_cnt')})"
+            )
     except Exception as e:
         errors.append(f"v4: {e}")
     res["elapsed_s"] = round(time.time() - t0, 1)

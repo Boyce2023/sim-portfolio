@@ -109,7 +109,7 @@ RE_DAY_SURF = re.compile(
 )
 RE_LHASA = re.compile(r"(?:拉萨|东方财富证券.*拉萨)")
 RE_INST = re.compile(r"机构专用")
-TOX_RE = re.compile(r"(?:减持计划|股东减持|立案调查|收到立案|退市风险)")
+TOX_RE = re.compile(r"(?:减持计划|股东减持|减持股份|立案调查|收到立案|立案告知书|退市风险|违法违规|终止上市)")
 TECH_RE = re.compile(r"(?:算力|芯片|半导体|机器人|人工智能|AI|华为|低空|固态电池)")
 
 
@@ -344,8 +344,8 @@ def query_eastmoney_lhb_seats(c6: str, target_dates: set[str]) -> tuple[dict, di
                     dept = str(r.get("OPERATEDEPT_NAME", "")).strip()
                     amt = float(r.get(side, 0) or 0)
                     dic[dt].append((dept, amt))
-        except Exception:
-            pass
+        except Exception as _el:
+            print(f"[WARN] load_lhb({side}) error: {_el}", file=sys.stderr)
     return buys_by_dt, sells_by_dt
 
 
@@ -355,17 +355,20 @@ def build_premarket_cache() -> dict:
     today_str = now.strftime("%Y-%m-%d")
 
     cols = ["date", "ticker", "open", "high", "low", "close", "adj_close", "volume", "amount", "oshare", "turn"]
-    ds_act = ds.dataset(A_DAILY_PATH, format="parquet")
-    df_act = ds_act.scanner(columns=cols, filter=(ds.field("date") >= pd.Timestamp("2026-09-01"))).to_table().to_pandas()
+    hist_cut_ts = pd.Timestamp.today() - pd.Timedelta(days=1300)
+    parts_act = [ds.dataset(A_DAILY_PATH, format="parquet").scanner(columns=cols, filter=(ds.field("date") >= hist_cut_ts)).to_table().to_pandas()]
+    if os.path.exists(A_DELISTED_PATH):
+        parts_act.append(ds.dataset(A_DELISTED_PATH, format="parquet").scanner(columns=cols, filter=(ds.field("date") >= hist_cut_ts)).to_table().to_pandas())
+    df_act = pd.concat(parts_act, ignore_index=True)
     df_act["c6"] = df_act["ticker"].astype(str).str[:6]
-    df_act = df_act[df_act["c6"].str.startswith(("00", "60"))].copy()
+    df_act = df_act[df_act["c6"].str.startswith(("00", "60")) & (~df_act["ticker"].astype(str).str.endswith(".BJ"))].copy()
     df_act["dt_str"] = df_act["date"].dt.strftime("%Y-%m-%d")
     st_set = set()
     if os.path.exists(ST_UNIVERSE_PATH):
         try:
             st_set = {str(x)[:6].zfill(6) for x in json.load(open(ST_UNIVERSE_PATH, encoding="utf-8")).get("codes", [])}
-        except Exception:
-            pass
+        except Exception as _est:
+            print(f"[WARN] st_universe.json read error: {_est}", file=sys.stderr)
     if os.path.exists(CSRC_L2_PATH):
         try:
             _nm_df = pd.read_csv(CSRC_L2_PATH, usecols=["code", "code_name"]).fillna("")
@@ -373,8 +376,8 @@ def build_premarket_cache() -> dict:
                 _rn_s = str(_rn)
                 if "ST" in _rn_s.upper() or "退" in _rn_s:
                     st_set.add(str(_rc)[-6:].zfill(6))
-        except Exception:
-            pass
+        except Exception as _ecs:
+            print(f"[WARN] csrc_industry_l2.csv ST read error: {_ecs}", file=sys.stderr)
 
     max_p_date = df_act["dt_str"].max()
 
@@ -384,7 +387,16 @@ def build_premarket_cache() -> dict:
             needs_patch = True
 
     if needs_patch:
-        main_tickers = df_act[df_act["dt_str"] == max_p_date]["ticker"].unique().tolist()
+        last_sub = df_act[df_act["dt_str"] == max_p_date]
+        main_tickers = last_sub["ticker"].unique().tolist()
+        prev_adjc_map = {
+            r.ticker: (float(r.adj_close) if pd.notna(r.adj_close) and float(r.adj_close) > 0 else float(r.close or 0.0))
+            for r in last_sub.itertuples(index=False)
+        }
+        prev_adjf_map = {
+            r.ticker: (float(r.adj_close) / float(r.close) if (pd.notna(r.adj_close) and pd.notna(r.close) and float(r.close) > 0) else 1.0)
+            for r in last_sub.itertuples(index=False)
+        }
         q_codes = [(market_prefix(t[:6]) + t[:6]) for t in main_tickers]
         batch_size = 80
         batches = [q_codes[i:i + batch_size] for i in range(0, len(q_codes), batch_size)]
@@ -401,14 +413,18 @@ def build_premarket_cache() -> dict:
             if q and q.get("q_dt") == today_str and q.get("close", 0) > 0:
                 if "ST" in str(q.get("name", "")).upper() or "退" in str(q.get("name", "")):
                     st_set.add(c)
+                px_q = float(q["close"])
+                pre_q = float(q.get("prev_close") or 0.0)
+                p_adjc = prev_adjc_map.get(t, 0.0)
+                adjc_q = (px_q * (p_adjc / pre_q)) if (p_adjc > 0 and pre_q > 0) else (px_q * prev_adjf_map.get(t, 1.0))
                 rows_today.append({
                     "date": pd.Timestamp(today_str),
                     "ticker": t,
                     "open": q["open"],
                     "high": q["high"],
                     "low": q["low"],
-                    "close": q["close"],
-                    "adj_close": q["close"],
+                    "close": px_q,
+                    "adj_close": adjc_q,
                     "volume": 0.0,
                     "amount": q["amount"],
                     "oshare": 0.0,
@@ -427,8 +443,8 @@ def build_premarket_cache() -> dict:
                 _nm_z = str(_st_item.get("name", ""))
                 if "ST" in _nm_z.upper() or "退" in _nm_z:
                     st_set.add(bare_code(_st_item.get("code", "")))
-        except Exception:
-            pass
+        except Exception as _eths:
+            print(f"[WARN] THS zt ST filter error: {_eths}", file=sys.stderr)
     if st_set:
         df_act = df_act[~df_act["c6"].isin(st_set)].copy()
     df_act = df_act[(df_act["close"] > 0) & (df_act["open"] > 0)].copy()
@@ -516,8 +532,8 @@ def build_premarket_cache() -> dict:
                 csi_d1 = csi_map[d1_date]
             d5_prior_dt = all_dts[max(0, len(all_dts) - 6)]
             csi_d5_prior = csi_map.get(d5_prior_dt)
-        except Exception:
-            pass
+        except Exception as _eidx:
+            print(f"[WARN] index_klines_5y_cache read error: {_eidx}", file=sys.stderr)
 
     if csi_d1 is None or csi_d5_prior is None:
         q_idx = fetch_tencent_batch(["sh000300"])
@@ -548,8 +564,8 @@ def build_premarket_cache() -> dict:
                     if c6.startswith(("00", "60")):
                         ex = "SH" if c6.startswith("60") else "SZ"
                         ex_reg[ex].append((nd, c6))
-        except Exception:
-            pass
+        except Exception as _endb:
+            print(f"[WARN] notices.db ex_reg query error: {_endb}", file=sys.stderr)
         con.close()
 
     if os.path.exists(DB_PIT_NOTICES):
@@ -563,8 +579,8 @@ def build_premarket_cache() -> dict:
                     if c6.startswith(("00", "60")):
                         ex = "SH" if c6.startswith("60") else "SZ"
                         ex_reg[ex].append((dt, c6))
-        except Exception:
-            pass
+        except Exception as _ecndb:
+            print(f"[WARN] cninfo_notices_5y_pit.db ex_reg query error: {_ecndb}", file=sys.stderr)
         con.close()
 
     # 合并 kpl/zdjk 重点监控名单 (严格 PIT <= sig_date & start <= buy_date <= end)
@@ -587,12 +603,14 @@ def build_premarket_cache() -> dict:
         _cand_codes = sorted({c[0] for c in cands_targets})
         try:
             abn_pit_map = _s44_eng.compute_abn_spaces_batch(_cand_codes, _sfc_use)
-        except Exception:
+        except Exception as _abn_b_err:
+            print(f"[WARN] fast_high_dragon compute_abn_spaces_batch failed: {_abn_b_err}; falling back per-code", file=sys.stderr)
             for _cc in _cand_codes:
                 try:
                     abn_pit_map[_cc] = _s44_eng.compute_abn_spaces_with_reset(_cc, _sfc_use)
-                except Exception:
-                    pass
+                except Exception as _abn_o_err:
+                    print(f"[ERR] fast_high_dragon A3/A4 fail-closed for {_cc}: {_abn_o_err}", file=sys.stderr)
+                    abn_pit_map[_cc] = {"space_10d100": 0.0, "space_30d200": 0.0, "a3_a4_error": str(_abn_o_err)}
 
     # ex_reg 严格按同一股票 7 天内去重 (对齐 build_pit_cache.py)
     for ex in ("SH", "SZ"):
@@ -631,8 +649,8 @@ def build_premarket_cache() -> dict:
                                 rec[2] += rt
                     if by_ed:
                         holders[c6_h] = sorted([[v[0], ed, round(min(95.0, v[1]), 2), round(min(95.0, v[2]), 2)] for ed, v in by_ed.items()])
-        except Exception:
-            pass
+        except Exception as _ehld:
+            print(f"[WARN] holders parquet read error: {_ehld}", file=sys.stderr)
 
     kpl_stock_zt_days = defaultdict(list)
     kpl_plate_dates = defaultdict(set)
@@ -652,8 +670,8 @@ def build_premarket_cache() -> dict:
                             r2 = st[3] if len(st) > 3 else ""
                             reason = f"{r1} {r2}".strip()
                             kpl_stock_zt_days[c6].append((d, pname, name, reason))
-        except Exception:
-            pass
+        except Exception as _ekpl:
+            print(f"[WARN] KPL plates jsonl read error: {_ekpl}", file=sys.stderr)
 
     tape_map = {}
     if os.path.exists(DB_ZT_TAPE):
@@ -669,8 +687,8 @@ def build_premarket_cache() -> dict:
                     "reason_desc": rd or "",
                 }
             con.close()
-        except Exception:
-            pass
+        except Exception as _etp:
+            print(f"[WARN] zt_micro_tape query error: {_etp}", file=sys.stderr)
 
     for zt_file in [f"{THS_ZT_DIR}/{d0_date}.json", f"{THS_ZT_DIR}/{d1_date}.json"]:
         if os.path.exists(zt_file):
@@ -707,8 +725,8 @@ def build_premarket_cache() -> dict:
                                 cur_entry["open_board_count"] = int(st["open_num"])
                             if cur_entry.get("first_seal_time") in ("99:99:99", ""):
                                 cur_entry["first_seal_time"] = fst_val
-            except Exception:
-                pass
+            except Exception as _eths2:
+                print(f"[WARN] THS zt tape merge error ({zt_file}): {_eths2}", file=sys.stderr)
 
     lhb_daily_buy = defaultdict(list)
     lhb_daily_sell = defaultdict(list)
@@ -746,11 +764,11 @@ def build_premarket_cache() -> dict:
                 best_tid[(dt_l, c6_l)] = (cand_k, tid_s)
         for (dt_l, c6_l), (_, tid_s) in best_tid.items():
             if (dt_l, c6_l, tid_s) in b_by_tid:
-                lhb_daily_buy[(dt_l, c6_l)] = b_by_tid[(dt_l, c6_l)]
+                lhb_daily_buy[(dt_l, c6_l)] = b_by_tid[(dt_l, c6_l, tid_s)]
             if (dt_l, c6_l, tid_s) in s_by_tid:
-                lhb_daily_sell[(dt_l, c6_l)] = s_by_tid[(dt_l, c6_l)]
-    except Exception:
-        pass
+                lhb_daily_sell[(dt_l, c6_l)] = s_by_tid[(dt_l, c6_l, tid_s)]
+    except Exception as _elhb_b:
+        print(f"[WARN] build_premarket_cache LHB load error: {_elhb_b}", file=sys.stderr)
 
     evaluated_candidates = []
     w5_start = all_dts[max(0, len(all_dts) - 6)]
@@ -768,8 +786,8 @@ def build_premarket_cache() -> dict:
             if c1_data.get("d1_date") == d1_date and c1_data.get("theme_board"):
                 for tb in c1_data["theme_board"]:
                     plate_elo_map[tb["plate"]] = float(tb["elo"])
-        except Exception:
-            pass
+        except Exception as _ec1:
+            print(f"[WARN] 1to2_premarket_cache plate_elo read error: {_ec1}", file=sys.stderr)
 
     for c6, pool_tag, streak_d0, yz_streak_d0 in cands_targets:
         sub_c = df_act[df_act["c6"] == c6].sort_values("dt_str")
@@ -848,12 +866,20 @@ def build_premarket_cache() -> dict:
         zdjk_active = bool(c6 in zdjk_pit_map)
         reg_info = reg_pit_map.get(c6, {})
         reg_letter_10d = int(reg_info.get("reg_letter_10d", 0) or 0)
-        abn_row = abn_pit_map.get(c6, {})
-        sp10 = float(abn_row.get("space_10d100", 100.0)) if abn_row else 100.0
-        sp30 = float(abn_row.get("space_30d200", 200.0)) if abn_row else 200.0
-        px_93_lim = abn_row.get("px_93_limit") if abn_row else None
+        abn_row = abn_pit_map.get(c6)
+        if abn_row is None:
+            print(f"[ERR] fast_high_dragon A3/A4 fail-closed: missing abn_pit_map for {c6}", file=sys.stderr)
+            sp10, sp30, px_93_lim = 0.0, 0.0, None
+            abn_err_msg = "A3_A4_abn数据缺失(fail-closed)"
+        else:
+            sp10 = float(abn_row.get("space_10d100", 0.0))
+            sp30 = float(abn_row.get("space_30d200", 0.0))
+            px_93_lim = abn_row.get("px_93_limit")
+            abn_err_msg = abn_row.get("a3_a4_error")
 
         veto_reasons = []
+        if abn_err_msg:
+            veto_reasons.append(f"A3_A4_异常空间计算失败({abn_err_msg})")
         if zdjk_active:
             veto_reasons.append("A1_重点监控名单激活")
         if reg_letter_10d > 0:
@@ -986,9 +1012,9 @@ def build_premarket_cache() -> dict:
             "pts": pts_lock,
         }
 
-        pts_qu = 4 if (qu1 >= 1 and lh1 <= 1) else 0
-        static_score += pts_qu
-        breakdown["qu1"] = {"name": "D1量化做T且少拉萨", "val": f"qu={qu1},lh={lh1}", "pts": pts_qu}
+        # S6.0 T9a_SAFE_5F: f_qu1 removed (5Y zero-change redundant bonus)
+        pts_qu = 0
+        breakdown["qu1"] = {"name": "D1量化做T且少拉萨(S6.0已删)", "val": f"qu={qu1},lh={lh1}", "pts": 0}
 
         bars_before_streak = hist_bars_c.iloc[:-streak_len] if len(hist_bars_c) > streak_len else pd.DataFrame()
         max_s_1y, max_s_3y = 0, 0
@@ -1001,29 +1027,13 @@ def build_premarket_cache() -> dict:
         static_score += pts_hist
         breakdown["kpl_hist"] = {"name": "历史妖股记忆(1年/3年>=5板)", "val": f"1y={max_s_1y},3y={max_s_3y}", "pts": pts_hist}
 
-        past_zts = [x for x in kpl_stock_zt_days.get(c6, []) if x[0] < d0_date]
-        d0_ts = pd.Timestamp(d0_date)
-        zt_1y = [x for x in past_zts if (d0_ts - pd.Timestamp(x[0])).days <= 365]
-        is_new_face = (len(zt_1y) == 0)
-        hist_plates_45_500d = set(x[1] for x in past_zts if 45 <= (d0_ts - pd.Timestamp(x[0])).days <= 500)
+        # S6.0 T9a_SAFE_5F: f_kpl_theme & f_top_locked removed (verified dead/noisy; keep sweet_bonus/f_n_zt/f_lh_heavy/f_day_surf)
         curr_theme = d0_rec.get("plate_name", "")
         pts_theme = 0
-        if not is_new_face and curr_theme:
-            if curr_theme in hist_plates_45_500d:
-                pts_theme = 3
-            else:
-                pts_theme = -5
-        static_score += pts_theme
-        breakdown["kpl_theme"] = {"name": "老票新炒与冷饭区分", "val": curr_theme or "新面孔", "pts": pts_theme}
+        breakdown["kpl_theme"] = {"name": "老票新炒与冷饭区分(S6.0已删)", "val": curr_theme or "新面孔", "pts": 0}
 
-        d0_top_names = [dept for dept, amt in d0_buys if RE_TOP_YOUZI.search(dept)]
-        d1_sell_names = [dept for dept, amt in d1_sells]
-        d0_top_locked = False
-        if d0_top_names:
-            d0_top_locked = not any(any(top_n in sell_n for top_n in d0_top_names) for sell_n in d1_sell_names)
-        pts_locked = 5 if d0_top_locked else 0
-        static_score += pts_locked
-        breakdown["top_locked"] = {"name": "D0顶级游资D1锁仓", "val": f"{len(d0_top_names)}家锁仓" if d0_top_locked else "无", "pts": pts_locked}
+        pts_locked = 0
+        breakdown["top_locked"] = {"name": "D0顶级游资D1锁仓(S6.0已删)", "val": "S6.0已删", "pts": 0}
 
         tot_b = sum(amt for dept, amt in d1_buys)
         tot_s = sum(amt for dept, amt in d1_sells)
@@ -1057,8 +1067,8 @@ def build_premarket_cache() -> dict:
                                 elif ":" in str(raw_t):
                                     fst = str(raw_t)
                             break
-                except Exception:
-                    pass
+                except Exception as _ez5:
+                    print(f"[WARN] 5m first_seal_time fallback error ({c6}): {_ez5}", file=sys.stderr)
         pts_early = -5 if fst <= "09:35:00" else 0
         static_score += pts_early
         breakdown["early_seal"] = {"name": "D0封板过早一致性顶死", "val": fst, "pts": pts_early}
@@ -1120,8 +1130,8 @@ def build_premarket_cache() -> dict:
                     dev_info["shares"] = pos.get("shares", 0)
                     dev_info["cost"] = pos.get("avg_cost", 0.0)
                     holdings_monitors.append(dev_info)
-        except Exception:
-            pass
+        except Exception as _ehm:
+            print(f"[WARN] holdings_monitors check error: {_ehm}", file=sys.stderr)
 
     _d1_obj = datetime.date.fromisoformat(d1_date)
     _nxt = _d1_obj + datetime.timedelta(days=1)
@@ -1169,17 +1179,19 @@ def build_premarket_cache() -> dict:
                     c["veto_reasons"].append("V23.1题材启动初期D1至D3规避(Early_Launch_D1_D3)")
                     c["is_vetoed"] = True
         except Exception as _hi_err:
-            high_theme_meta = {"enabled": False, "degradations": [f"HIGH_THEME_FALLBACK:{_hi_err}"], "error": str(_hi_err)}
-            print(f"[WARN] theme_engine_v1_pit 高标降级放行: {_hi_err}", file=sys.stderr)
+            high_theme_meta = {"enabled": False, "degradations": [f"HIGH_THEME_ERROR:{_hi_err}"], "error": str(_hi_err)}
+            print(f"[ERR] theme_engine_v1_pit 高标失败 fail-closed: {_hi_err}", file=sys.stderr)
             for c in evaluated_candidates:
-                c.setdefault("lifecycle_stage", "")
-                c.setdefault("us_overnight_ret", None)
-                c.setdefault("a2_us_s4_1d", None)
-                c.setdefault("us_drop_veto", False)
-                c.setdefault("early_launch_veto", False)
-                c.setdefault("dual_mine_ok", True)
-                c.setdefault("m1_pion_sh_3d", None)
-                c.setdefault("in_pion_sweet", False)
+                c["lifecycle_stage"] = ""
+                c["us_overnight_ret"] = None
+                c["a2_us_s4_1d"] = None
+                c["us_drop_veto"] = False
+                c["early_launch_veto"] = False
+                c["dual_mine_ok"] = False
+                c["m1_pion_sh_3d"] = None
+                c["in_pion_sweet"] = False
+                c["veto_reasons"].append(f"V23.1_THEME_ERROR_FAIL_CLOSED({_hi_err})")
+                c["is_vetoed"] = True
 
     cb_info = evaluate_shigh_prew1_cb(next_trade_date)
 
@@ -1254,24 +1266,231 @@ def _load_shigh_raw_base_signals(as_of_buy_date: str) -> list[dict]:
     return out
 
 
+def _score_shigh_static_card(
+    c6: str,
+    d0_date: str,
+    d1_date: str,
+    r1,
+    d0_row,
+    sub_c: pd.DataFrame,
+    streak_d0: int,
+    top1_streak_d0: int,
+    top2_streak_d0: int,
+    brk_r10_d1: float,
+    n_zt_d1: int,
+    csi5_d1: float,
+    tape_map: dict,
+    plate_elo_map: dict,
+    holders: dict,
+    d0_buys: list,
+    d1_buys: list,
+    d1_sells: list,
+    has_lhb_d1: bool,
+    ths_d0_fst: str = "",
+) -> tuple[int, dict, dict]:
+    """计算 s_high 21 项静态评分明细，供 build_premarket_cache 与 _scan_post1028_shigh_raw_signals 共用。"""
+    c_close = float(r1["close"])
+    c_pre = float(r1["pre_c"])
+    c_low = float(r1["low"])
+    lh1 = sum(1 for dept, amt in d1_buys if RE_LHASA.search(dept))
+    in1 = sum(1 for dept, amt in d1_buys if RE_INST.search(dept))
+    qu1 = sum(1 for dept, amt in d1_buys if Q_RE.search(dept))
+
+    breakdown = {}
+    static_score = 60
+
+    pts_brk = 12 if brk_r10_d1 >= 0.20 else -8
+    static_score += pts_brk
+    breakdown["brk_r10"] = {"name": "近10日高标断板跌停反包率", "val": f"{brk_r10_d1*100:.1f}%", "pts": pts_brk}
+
+    pts_nzt = 10 if n_zt_d1 < 70 else (-10 if n_zt_d1 >= 95 else 0)
+    static_score += pts_nzt
+    breakdown["n_zt"] = {"name": "全市场昨日涨停家数", "val": f"{n_zt_d1}家", "pts": pts_nzt}
+
+    pts_csi = 8 if csi5_d1 >= -0.005 else (-10 if csi5_d1 < -0.025 else 0)
+    static_score += pts_csi
+    breakdown["csi5"] = {"name": "沪深300近5日涨跌幅", "val": f"{csi5_d1*100:+.2f}%", "pts": pts_csi}
+
+    d1_op = float(r1["o_pct"])
+    pts_d1op = 8 if d1_op < 0.0 else 0
+    static_score += pts_d1op
+    breakdown["d1_op"] = {"name": "D1首阴开盘低吸承接", "val": f"{d1_op*100:+.2f}%", "pts": pts_d1op}
+
+    d0_rec = tape_map.get((d0_date, c6), {})
+    obc = int(d0_rec.get("open_board_count", 0))
+    d0_close = float(d0_row["close"])
+    d0_open = float(d0_row["open"])
+    d0_high = float(d0_row["high"])
+    d0_pre = float(d0_row["pre_c"])
+    d0_low_pct = (float(d0_row["low"]) / d0_pre - 1.0) if d0_pre > 0 else 0.0
+    d0_body_pct = (d0_close - d0_open) / (d0_pre + 1e-6)
+    d0_tight = (
+        (1.0 if d0_close == d0_high else 0.0) * 30.0
+        + np.clip(d0_low_pct * 100.0, -10.0, 10.0) * 1.5
+        + np.clip(d0_body_pct * 100.0, 0.0, 10.0) * 2.0
+    )
+    pts_tight = 6 if (obc == 0 and d0_tight >= 35.0) else 0
+    static_score += pts_tight
+    breakdown["d0_tight"] = {"name": "D0零炸板且高封板紧度", "val": f"obc={obc},tight={d0_tight:.1f}", "pts": pts_tight}
+
+    c_plate = str(r1.get("plate", d0_rec.get("plate_name", "")))
+    c_reason = str(d0_rec.get("reason_desc", ""))
+    matched_elos = [p_val for p_name, p_val in plate_elo_map.items() if p_name in c_plate or p_name in c_reason]
+    p_elo = max(matched_elos, default=100.0)
+
+    mb_gap = int(streak_d0 - top2_streak_d0)
+    is_dom = bool(streak_d0 >= top1_streak_d0 and mb_gap >= 2)
+    if p_elo < 135.0 and (not is_dom):
+        pts_pelo = 6
+        pelo_val = f"Elo={p_elo:.1f}<135非过热且非独大"
+    else:
+        pts_pelo = 0
+        pelo_val = f"Elo={p_elo:.1f}>=135过热高潮" if p_elo >= 135.0 else f"独立独大抱团独苗(gap={mb_gap})"
+    static_score += pts_pelo
+    breakdown["pelo"] = {"name": "板块非过热与主线承接", "val": pelo_val, "pts": pts_pelo}
+
+    pts_lh1 = 6 if lh1 == 0 else (-10 if lh1 == 2 else 0)
+    static_score += pts_lh1
+    lh1_desc = f"{lh1}家({'未上榜' if not has_lhb_d1 else '上榜零拉萨'})"
+    breakdown["lh1"] = {"name": "D1龙虎榜拉萨席位数", "val": lh1_desc, "pts": pts_lh1}
+
+    pts_in1 = -6 if in1 >= 1 else 0
+    static_score += pts_in1
+    breakdown["in1"] = {"name": "D1龙虎榜机构出逃席位", "val": f"{in1}家", "pts": pts_in1}
+
+    pts_price = 5 if c_close <= 20.0 else (-10 if c_close > 35.0 else 0)
+    static_score += pts_price
+    breakdown["price_tier"] = {"name": "绝对股价偏好档位", "val": f"{c_close:.2f}元", "pts": pts_price}
+
+    hist_bars_c = sub_c[sub_c["dt_str"] <= d0_date]
+    streak_len = streak_d0
+    streak_sub = hist_bars_c.iloc[-streak_len:] if len(hist_bars_c) >= streak_len else hist_bars_c
+    turn_boards_cnt = sum(1 for _, row in streak_sub.iterrows() if row["is_zt"] and not row["is_yizi"])
+    pts_turn = 5 if turn_boards_cnt >= 4 else (-5 if turn_boards_cnt <= 2 else 0)
+    static_score += pts_turn
+    breakdown["turn_boards"] = {"name": "换手成龙连板数", "val": f"{turn_boards_cnt}板", "pts": pts_turn}
+
+    d1_deep_dip = (c_low / c_pre - 1.0) <= -0.06 if c_pre > 0 else False
+    pts_dip = 5 if d1_deep_dip else 0
+    static_score += pts_dip
+    breakdown["d1_deep_dip"] = {"name": "D1触及跌停深水撬起", "val": f"最低{((c_low/c_pre-1)*100 if c_pre>0 else 0.0):+.2f}%", "pts": pts_dip}
+
+    lock_val = 38.0
+    if c6 in holders:
+        h_rows = [x for x in holders[c6] if "2000-01-01" <= str(x[0])[:10] < d1_date]
+        if h_rows:
+            lock_val = float(max(h_rows, key=lambda x: x[1])[2])
+
+    mcap_val = float(r1.get("mcap", 0.0) or 0.0)
+    if mcap_val <= 0.0:
+        osh = float(r1.get("oshare", 0.0) or 0.0)
+        if osh > 0.0:
+            mcap_val = float(r1["close"]) * osh / 1e8
+        else:
+            to_val = float(r1.get("turn", 0.0) or 0.0)
+            amt_val = float(r1.get("amount", 0.0) or 0.0)
+            mcap_val = (amt_val / to_val / 1e8) if to_val > 0.0 else 50.0
+
+    fmcap_val = mcap_val * (1.0 - lock_val / 100.0)
+    f1_ok = (lock_val >= 45.0) or (fmcap_val >= 45.0)
+    pts_lock = 6 if f1_ok else -6
+    static_score += pts_lock
+    breakdown["lock"] = {
+        "name": "十大股东锁仓或真流通市值",
+        "val": f"锁仓{lock_val:.1f}%,真流通{fmcap_val:.1f}亿",
+        "pts": pts_lock,
+    }
+
+    breakdown["qu1"] = {"name": "D1量化做T且少拉萨(S6.0已删)", "val": f"qu={qu1},lh={lh1}", "pts": 0}
+
+    bars_before_streak = hist_bars_c.iloc[:-streak_len] if len(hist_bars_c) > streak_len else pd.DataFrame()
+    max_s_1y, max_s_3y = 0, 0
+    if not bars_before_streak.empty:
+        b1 = bars_before_streak.iloc[-250:]
+        max_s_1y = int(b1["streak"].max()) if not b1.empty else 0
+        b3 = bars_before_streak.iloc[-750:]
+        max_s_3y = int(b3["streak"].max()) if not b3.empty else 0
+    pts_hist = 6 if max_s_1y >= 5 else (3 if max_s_3y >= 5 else 0)
+    static_score += pts_hist
+    breakdown["kpl_hist"] = {"name": "历史妖股记忆(1年/3年>=5板)", "val": f"1y={max_s_1y},3y={max_s_3y}", "pts": pts_hist}
+
+    curr_theme = d0_rec.get("plate_name", "")
+    breakdown["kpl_theme"] = {"name": "老票新炒与冷饭区分(S6.0已删)", "val": curr_theme or "新面孔", "pts": 0}
+    breakdown["top_locked"] = {"name": "D0顶级游资D1锁仓(S6.0已删)", "val": "S6.0已删", "pts": 0}
+
+    tot_b = sum(amt for dept, amt in d1_buys)
+    tot_s = sum(amt for dept, amt in d1_sells)
+    lh_b = sum(amt for dept, amt in d1_buys if RE_LHASA.search(dept))
+    lh_ratio = (lh_b / tot_b) if tot_b > 0 else 0.0
+    pts_lh_heavy = -10 if (lh_ratio >= 0.20 and tot_b > 0) else 0
+    static_score += pts_lh_heavy
+    breakdown["lh_heavy"] = {"name": "D1拉萨买入占比>=20%", "val": f"{lh_ratio*100:.1f}%", "pts": pts_lh_heavy}
+
+    pts_net_pos = -5 if (tot_b - tot_s > 0 and tot_b > 0) else 0
+    static_score += pts_net_pos
+    breakdown["net_pos"] = {"name": "D1龙虎榜散户净买入为正", "val": f"净买{(tot_b-tot_s)/1e4:+.1f}万", "pts": pts_net_pos}
+
+    d0_day_surf = any(RE_DAY_SURF.search(dept) for dept, amt in d0_buys)
+    pts_surf = -6 if d0_day_surf else 0
+    static_score += pts_surf
+    breakdown["day_surf"] = {"name": "D0一日游游资买入", "val": "有" if d0_day_surf else "无", "pts": pts_surf}
+
+    fst = d0_rec.get("first_seal_time", "99:99:99")
+    if fst in ("99:99:99", "") and ths_d0_fst:
+        fst = ths_d0_fst
+    pts_early = -5 if fst <= "09:35:00" else 0
+    static_score += pts_early
+    breakdown["early_seal"] = {"name": "D0封板过早一致性顶死", "val": fst, "pts": pts_early}
+
+    rdesc = d0_rec.get("reason_desc", "")
+    pts_tech = -4 if bool(TECH_RE.search(rdesc)) else 0
+    static_score += pts_tech
+    breakdown["reason_tech"] = {"name": "D0科技热词退潮踩踏", "val": "科技热词" if pts_tech < 0 else "非科技", "pts": pts_tech}
+
+    meta = {
+        "p_elo": round(p_elo, 2),
+        "is_dom": is_dom,
+        "turn_boards_cnt": turn_boards_cnt,
+        "mcap_val": mcap_val,
+        "fmcap_val": fmcap_val,
+        "lock_val": lock_val,
+        "d1_op": d1_op,
+        "d0_rec": d0_rec,
+        "lh1": lh1,
+    }
+    return int(static_score), breakdown, meta
+
+
 def _scan_post1028_shigh_raw_signals(as_of_buy_date: str) -> list[dict]:
-    """严格因果扫描 2026-10-28 之后、as_of_buy_date 之前已结算的原始 s_high 信号（A3/A4 之前，零未来函数）。"""
+    """严格因果扫描 2026-10-28 之后、as_of_buy_date 之前已结算的原始 s_high 信号（A3/A4 之前，含真实静态+竞价打分>=88门槛，零未来函数）。"""
     if as_of_buy_date <= "2026-10-30" or not os.path.exists(A_DAILY_PATH):
         return []
-    df = ds.dataset(A_DAILY_PATH, format="parquet").scanner(
-        columns=["date", "ticker", "open", "high", "low", "close", "adj_close", "amount", "oshare", "turn"],
-        filter=(ds.field("date") >= pd.Timestamp("2026-09-20")) & (ds.field("date") < pd.Timestamp(as_of_buy_date)),
-    ).to_table().to_pandas()
+    cols_sc = ["date", "ticker", "open", "high", "low", "close", "adj_close", "amount", "oshare", "turn"]
+    cut_hist = pd.Timestamp(as_of_buy_date) - pd.Timedelta(days=1300)
+    parts = [
+        ds.dataset(A_DAILY_PATH, format="parquet").scanner(
+            columns=cols_sc,
+            filter=(ds.field("date") >= cut_hist) & (ds.field("date") < pd.Timestamp(as_of_buy_date)),
+        ).to_table().to_pandas()
+    ]
+    if os.path.exists(A_DELISTED_PATH):
+        parts.append(
+            ds.dataset(A_DELISTED_PATH, format="parquet").scanner(
+                columns=cols_sc,
+                filter=(ds.field("date") >= cut_hist) & (ds.field("date") < pd.Timestamp(as_of_buy_date)),
+            ).to_table().to_pandas()
+        )
+    df = pd.concat(parts, ignore_index=True)
     if df.empty:
         return []
     df["c6"] = df["ticker"].astype(str).str[:6]
-    df = df[df["c6"].str.startswith(("00", "60")) & (df["close"] > 0) & (df["open"] > 0)].copy()
+    df = df[df["c6"].str.startswith(("00", "60")) & (~df["ticker"].astype(str).str.endswith(".BJ")) & (df["close"] > 0) & (df["open"] > 0)].copy()
     st_set = set()
     if os.path.exists(ST_UNIVERSE_PATH):
         try:
             st_set = {str(x)[:6].zfill(6) for x in json.load(open(ST_UNIVERSE_PATH, encoding="utf-8")).get("codes", [])}
-        except Exception:
-            pass
+        except Exception as _est:
+            print(f"[WARN] _scan_post1028 st_universe load error: {_est}", file=sys.stderr)
     if st_set:
         df = df[~df["c6"].isin(st_set)].copy()
     df["dt_str"] = df["date"].dt.strftime("%Y-%m-%d")
@@ -1292,6 +1511,8 @@ def _scan_post1028_shigh_raw_signals(as_of_buy_date: str) -> list[dict]:
     df["streak"] = s_zt.groupby([df["c6"], (s_zt != g["is_zt"].shift().fillna(False)).cumsum()]).cumsum() * s_zt
     df["yz_streak"] = s_yz.groupby([df["c6"], (s_yz != g["is_yizi"].shift().fillna(False)).cumsum()]).cumsum() * s_yz
     df["prev_streak"] = g["streak"].shift(1).fillna(0).astype(int)
+    df["mcap"] = df["close"] * df["oshare"] / 1e8
+    df["mcap"] = np.where(df["mcap"] > 0, df["mcap"], np.where(df["turn"] > 0, df["amount"] / df["turn"] / 1e8, 50.0))
     dts = sorted(df["dt_str"].unique())
     raw_cands = []
     for i in range(1, len(dts) - 1):
@@ -1334,30 +1555,127 @@ def _scan_post1028_shigh_raw_signals(as_of_buy_date: str) -> list[dict]:
     if not raw_cands:
         return []
 
-    # 对极少数候选用 PIT 规则 + 5m/日线完成打分与出场模拟（仅取 exit_date < as_of_buy_date 已结算单）
     sfc_cal = _s44_eng.get_sfc_calendar()
-    lhb_b = pd.read_parquet(LHB_BUY_PATH, columns=["TRADE_DATE", "SECURITY_CODE", "OPERATEDEPT_NAME"]) if os.path.exists(LHB_BUY_PATH) else pd.DataFrame()
-    if not lhb_b.empty:
-        lhb_b = lhb_b[lhb_b["TRADE_DATE"].astype(str).str[:10] > "2026-10-20"].copy()
-        lhb_b["dt"] = lhb_b["TRADE_DATE"].astype(str).str[:10]
-        lhb_b["c6"] = lhb_b["SECURITY_CODE"].astype(str).str[:6].str.zfill(6)
+    csi_map_cb: dict[str, float] = {}
+    if os.path.exists(INDEX_CACHE_PATH):
+        try:
+            csi_map_cb = {str(k)[:10]: float(v) for k, v in (json.load(open(INDEX_CACHE_PATH, encoding="utf-8")).get("sh000300") or {}).items()}
+        except Exception as _ecsi:
+            print(f"[WARN] _scan_post1028 INDEX_CACHE load error: {_ecsi}", file=sys.stderr)
+    holders_cb = {}
+    if os.path.exists(HOLDERS_PATH):
+        try:
+            _hr_cb = json.load(open(HOLDERS_PATH, encoding="utf-8"))
+            holders_cb = {ck: [x for x in lst if isinstance(x, (list, tuple)) and len(x) > 2 and str(x[0])[:10] >= "2000-01-01"] for ck, lst in _hr_cb.items()}
+        except Exception as _ehd:
+            print(f"[WARN] _scan_post1028 HOLDERS load error: {_ehd}", file=sys.stderr)
+
+    tape_map_cb: dict[tuple[str, str], dict] = {}
+    if os.path.exists(DB_ZT_TAPE):
+        con_t = sqlite3.connect(f"file:{DB_ZT_TAPE}?mode=ro", uri=True)
+        try:
+            for td, sc, fst, obc, pn, rd in con_t.execute(
+                "SELECT trade_date, sec_code, first_seal_time, open_board_count, plate_name, reason_desc "
+                "FROM zt_micro_tape WHERE trade_date >= '2026-10-20' AND trade_date < ?",
+                (as_of_buy_date,),
+            ):
+                tape_map_cb[(str(td)[:10], bare_code(sc))] = {
+                    "first_seal_time": fst or "99:99:99",
+                    "open_board_count": int(obc or 0),
+                    "plate_name": pn or "",
+                    "reason_desc": rd or "",
+                }
+        except Exception as _etp:
+            print(f"[WARN] _scan_post1028 zt_micro_tape query error: {_etp}", file=sys.stderr)
+        finally:
+            con_t.close()
+
+    lhb_daily_b: dict[tuple[str, str], list] = defaultdict(list)
+    lhb_daily_s: dict[tuple[str, str], list] = defaultdict(list)
+    try:
+        lhb_cols = ["TRADE_DATE", "SECURITY_CODE", "OPERATEDEPT_NAME", "BUY", "SELL", "EXPLANATION", "TRADE_ID"]
+        b_tid, s_tid, tid_m = defaultdict(list), defaultdict(list), {}
+        for p_pq, dst_m, is_b in ((LHB_BUY_PATH, b_tid, True), (LHB_SELL_PATH, s_tid, False)):
+            if not os.path.exists(p_pq):
+                continue
+            ldf = pd.read_parquet(p_pq, columns=lhb_cols)
+            ldf["dt"] = ldf["TRADE_DATE"].astype(str).str[:10]
+            ldf["c6"] = ldf["SECURITY_CODE"].astype(str).str[:6].str.zfill(6)
+            ldf = ldf[(ldf["dt"] > "2026-10-20") & (ldf["dt"] < as_of_buy_date)]
+            for r in ldf.itertuples(index=False):
+                exp_s, dept_s = str(r.EXPLANATION or ""), str(r.OPERATEDEPT_NAME or "").strip()
+                if LHB_CAT_EXPLAIN_RE.search(exp_s) or dept_s in LHB_CAT_NAMES:
+                    continue
+                tid_s = str(r.TRADE_ID or "")
+                bf, sf = float(r.BUY or 0.0), float(r.SELL or 0.0)
+                kt = (r.dt, r.c6, tid_s)
+                dst_m[kt].append((dept_s, bf if is_b else sf))
+                cur = tid_m.get(kt)
+                if cur is None:
+                    tid_m[kt] = ["连续" in exp_s, bf + sf]
+                else:
+                    cur[1] += bf + sf
+        best_t = {}
+        for (dt_l, c6_l, tid_s), (is3, vol) in tid_m.items():
+            ck = (1 if is3 else 0, -vol, tid_s)
+            if (dt_l, c6_l) not in best_t or ck < best_t[(dt_l, c6_l)][0]:
+                best_t[(dt_l, c6_l)] = (ck, tid_s)
+        for (dt_l, c6_l), (_, tid_s) in best_t.items():
+            if (dt_l, c6_l, tid_s) in b_tid:
+                lhb_daily_b[(dt_l, c6_l)] = b_tid[(dt_l, c6_l, tid_s)]
+            if (dt_l, c6_l, tid_s) in s_tid:
+                lhb_daily_s[(dt_l, c6_l)] = s_tid[(dt_l, c6_l, tid_s)]
+    except Exception as _elhb:
+        print(f"[WARN] _scan_post1028 LHB load error: {_elhb}", file=sys.stderr)
+
     bars5_lu: dict[tuple[str, str], np.ndarray] = {}
     if os.path.exists(FIVE_MIN_PIT_PARQ):
         try:
             tgt_codes = sorted({x[3] for x in raw_cands})
             p5 = ds.dataset(FIVE_MIN_PIT_PARQ, format="parquet").scanner(
-                columns=["code6", "trade_date", "hhmm", "open", "high"],
-                filter=(ds.field("trade_date") >= "2026-10-28") & (ds.field("trade_date") < as_of_buy_date),
+                columns=["c6", "date", "hhmm_int", "open", "high"],
+                filter=(ds.field("date") >= "2026-10-28") & (ds.field("date") < as_of_buy_date),
             ).to_table().to_pandas()
-            p5 = p5[p5["code6"].astype(str).str.zfill(6).isin(tgt_codes)]
-            for (c_k, d_k), grp in p5.groupby(["code6", "trade_date"]):
-                bars5_lu[(str(c_k).zfill(6), str(d_k)[:10])] = grp.sort_values("hhmm")[["hhmm", "open", "high"]].to_numpy(float)
-        except Exception:
-            pass
+            p5 = p5[p5["c6"].astype(str).str.zfill(6).isin(tgt_codes)]
+            for (c_k, d_k), grp in p5.groupby(["c6", "date"]):
+                bars5_lu[(str(c_k).zfill(6), str(d_k)[:10])] = grp.sort_values("hhmm_int")[["hhmm_int", "open", "high"]].to_numpy(float)
+        except Exception as _e5:
+            print(f"[WARN] _scan_post1028 5m bars load error: {_e5}", file=sys.stderr)
     try:
         import theme_engine_v1_pit as te
-    except Exception:
+    except Exception as _ete:
+        print(f"[ERR] _scan_post1028 theme_engine_v1_pit import error: {_ete}", file=sys.stderr)
         te = None
+
+    _REG_INC = ("监管工作函", "监管函", "关注函", "重点监控", "停牌核查")
+    _REG_EXC = ("ST", "回复", "回函", "延期", "核查意见", "复牌", "募集资金", "监事", "独立董事", "保荐")
+    def _is_clean_reg_cb(title_s: str) -> bool:
+        t = str(title_s)
+        return (not any(w in t for w in _REG_EXC)) and any(w in t for w in _REG_INC)
+
+    raw_reg_events: list[tuple[str, str, str]] = []
+    raw_tox_events: list[tuple[str, str]] = []
+    tgt_c6_set = {x[3] for x in raw_cands}
+    for _dbp, _sql in (
+        (DB_NOTICES, "SELECT code, ndate, title FROM notice WHERE ndate >= '2026-07-15' AND ndate < ?"),
+        (DB_PIT_NOTICES, "SELECT sec_code, pub_datetime_cst, title FROM notices WHERE pub_datetime_cst >= '2026-07-15' AND pub_datetime_cst < ?"),
+    ):
+        if not os.path.exists(_dbp):
+            continue
+        con = sqlite3.connect(f"file:{_dbp}?mode=ro", uri=True)
+        try:
+            _arg = as_of_buy_date if _dbp == DB_NOTICES else f"{as_of_buy_date} 09:25:00"
+            for sc, nd, ti in con.execute(_sql, (_arg,)):
+                c6_n = bare_code(sc)
+                d_n = str(nd)[:10]
+                if c6_n.startswith(("00", "60")) and _is_clean_reg_cb(ti):
+                    raw_reg_events.append((d_n, c6_n, str(nd)))
+                if c6_n in tgt_c6_set and TOX_RE.search(str(ti)):
+                    raw_tox_events.append((d_n, c6_n))
+        except Exception as _e:
+            print(f"[WARN] _scan_post1028 reg/tox query error: {_e}", file=sys.stderr)
+        finally:
+            con.close()
 
     settled_out: list[dict] = []
     for d0, d1, d2, c6, stk, r1, r2, op2 in raw_cands:
@@ -1366,22 +1684,86 @@ def _scan_post1028_shigh_raw_signals(as_of_buy_date: str) -> list[dict]:
         rm = _s44_eng.load_reg_pit(sfc_u)
         if c6 in zm or int((rm.get(c6) or {}).get("reg_letter_10d", 0) or 0) > 0:
             continue
-        if not lhb_b.empty:
-            lb_d1 = lhb_b[(lhb_b["dt"] == d1) & (lhb_b["c6"] == c6)]
-            if sum(1 for dept in lb_d1["OPERATEDEPT_NAME"].astype(str) if RE_LHASA.search(dept)) >= 3:
+        d1_ts = pd.Timestamp(d1)
+        d90_s = (d1_ts - datetime.timedelta(days=90)).strftime("%Y-%m-%d")
+        if any(c_t == c6 and d90_s <= d_t < d2 for d_t, c_t in raw_tox_events):
+            continue
+        d1_idx = dts.index(d1) if d1 in dts else len(dts) - 1
+        w5_s = dts[max(0, d1_idx - 5)]
+        ex_c = "SH" if c6.startswith("60") else "SZ"
+        ex_pairs = []
+        s_reg_hit_cb = False
+        for d_n, c6_n, _raw_dt in raw_reg_events:
+            if d_n >= d2:
                 continue
+            if c6_n == c6 and 0 <= (d1_ts - pd.Timestamp(d_n)).days <= 10:
+                s_reg_hit_cb = True
+            if (ex_c == "SH" and c6_n.startswith("60")) or (ex_c == "SZ" and c6_n.startswith("00")):
+                ex_pairs.append((d_n, c6_n))
+        for c6_z, zinfo in zm.items():
+            d_z = str(zinfo.get("start_date") or "")[:10]
+            if d_z and d_z <= d1:
+                if c6_z == c6 and 0 <= (d1_ts - pd.Timestamp(d_z)).days <= 10:
+                    s_reg_hit_cb = True
+                if (ex_c == "SH" and c6_z.startswith("60")) or (ex_c == "SZ" and c6_z.startswith("00")):
+                    ex_pairs.append((d_z, c6_z))
+        if s_reg_hit_cb:
+            continue
+        ded_ex, seen_ex = [], {}
+        for d_e, c_e in sorted(set(ex_pairs)):
+            if c_e not in seen_ex or (pd.Timestamp(d_e) - seen_ex[c_e]).days > 7:
+                seen_ex[c_e] = pd.Timestamp(d_e)
+                ded_ex.append((d_e, c_e))
+        if len({c_e for d_e, c_e in ded_ex if w5_s <= d_e <= d1}) >= 2:
+            continue
+        d0_buys_c = lhb_daily_b.get((d0, c6), [])
+        d1_buys_c = lhb_daily_b.get((d1, c6), [])
+        d1_sells_c = lhb_daily_s.get((d1, c6), [])
+        if sum(1 for dept, _ in d1_buys_c if RE_LHASA.search(dept)) >= 3:
+            continue
+
+        # 计算真实静态+竞价核心得分（>=88分门槛）
+        brk_h = []
+        for d_b in dts[max(0, d1_idx - 14):d1_idx + 1]:
+            sd_b = df[df["dt_str"] == d_b]
+            br_b = sd_b[(sd_b["prev_streak"] >= 4) & (~sd_b["is_zt"])]
+            brk_h.append((int(br_b["is_dt"].sum()), int(len(br_b))))
+        w10_b = brk_h[-10:]
+        brk_r10_cb = (sum(x[0] for x in w10_b) / max(1, sum(x[1] for x in w10_b))) if sum(x[1] for x in w10_b) > 0 else 0.0
+        n_zt_cb = int(len(df[(df["dt_str"] == d1) & df["is_zt"]]))
+        d5_cb = dts[max(0, d1_idx - 5)]
+        csi5_cb = (csi_map_cb[d1] / csi_map_cb[d5_cb] - 1.0) if (d1 in csi_map_cb and d5_cb in csi_map_cb and csi_map_cb[d5_cb] > 0) else 0.0
+        d0_sts = sorted(df[df["dt_str"] == d0]["streak"].tolist(), reverse=True)
+        t1_s_cb = d0_sts[0] if len(d0_sts) > 0 else 4
+        t2_s_cb = d0_sts[1] if len(d0_sts) > 1 else 0
+        sub_c_cb = df[(df["c6"] == c6) & (df["dt_str"] <= d1)].sort_values("dt_str")
+        d0_row_cb = sub_c_cb[sub_c_cb["dt_str"] == d0].iloc[0]
+        static_sc_cb, _, _ = _score_shigh_static_card(
+            c6=c6, d0_date=d0, d1_date=d1, r1=r1, d0_row=d0_row_cb, sub_c=sub_c_cb,
+            streak_d0=stk, top1_streak_d0=t1_s_cb, top2_streak_d0=t2_s_cb,
+            brk_r10_d1=brk_r10_cb, n_zt_d1=n_zt_cb, csi5_d1=csi5_cb,
+            tape_map=tape_map_cb, plate_elo_map={}, holders=holders_cb,
+            d0_buys=d0_buys_c, d1_buys=d1_buys_c, d1_sells=d1_sells_c,
+            has_lhb_d1=bool(d1_buys_c or d1_sells_c),
+        )
+        op2_pts_cb = 8.0 if op2 < 0.0 else (6.0 if op2 <= 0.025 else 0.0)
+        base_score_cb = float(static_sc_cb) + op2_pts_cb
+        if base_score_cb < 88.0:
+            continue
+
         if te is not None:
             try:
-                bh = te.evaluate_live_theme_bundle(t0_date=d1, buy_date=d2, cands_high=[{"code": c6, "score": 90.0}])
+                bh = te.evaluate_live_theme_bundle(t0_date=d1, buy_date=d2, cands_high=[{"code": c6, "score": base_score_cb}])
                 hr = {str(x["code6"]).zfill(6): x for x in (bh.get("high") or [])}.get(c6, {})
                 if bool(hr.get("us_drop_veto", False)) or bool(hr.get("early_launch_veto", False)):
                     continue
                 in_sw = bool(hr.get("in_pion_sweet", False))
-            except Exception:
-                in_sw = False
+            except Exception as _ehi:
+                print(f"[ERR] _scan_post1028 theme_engine fail-closed for {c6} ({d1}): {_ehi}", file=sys.stderr)
+                continue
         else:
-            in_sw = False
-        # 简化高标因果净值模拟（严格只看 d2..as_of_buy_date 前已收盘日线，未平仓绝不计入）
+            continue
+        score_cb = base_score_cb + (6.0 if in_sw else 0.0)
         sub = df[(df["c6"] == c6) & (df["dt_str"] >= d2) & (df["dt_str"] < as_of_buy_date)].sort_values("dt_str").reset_index(drop=True)
         if len(sub) < 2:
             continue
@@ -1398,7 +1780,7 @@ def _scan_post1028_shigh_raw_signals(as_of_buy_date: str) -> list[dict]:
                 if not hit:
                     settled_out.append({
                         "sig_date": d1, "buy_date": d2, "buy_hhmm": 935, "exit_date": d2, "exit_hhmm": 1130,
-                        "code6": c6, "name": c6, "score": 90.0, "is_untrig": True, "net_ret": 0.0, "sp10": 100.0, "sp30": 200.0,
+                        "code6": c6, "name": c6, "score": score_cb, "is_untrig": True, "net_ret": 0.0, "sp10": 100.0, "sp30": 200.0,
                     })
                     continue
                 b_hhmm, b_px, is_ut = int(hit[0][0]), float(max(hit[0][1], ipx)), False
@@ -1406,7 +1788,7 @@ def _scan_post1028_shigh_raw_signals(as_of_buy_date: str) -> list[dict]:
                 if float(sub.loc[0, "high"]) < ipx:
                     settled_out.append({
                         "sig_date": d1, "buy_date": d2, "buy_hhmm": 935, "exit_date": d2, "exit_hhmm": 1130,
-                        "code6": c6, "name": c6, "score": 90.0, "is_untrig": True, "net_ret": 0.0, "sp10": 100.0, "sp30": 200.0,
+                        "code6": c6, "name": c6, "score": score_cb, "is_untrig": True, "net_ret": 0.0, "sp10": 100.0, "sp30": 200.0,
                     })
                     continue
                 b_hhmm, b_px, is_ut = 935, ipx, False
@@ -1444,7 +1826,7 @@ def _scan_post1028_shigh_raw_signals(as_of_buy_date: str) -> list[dict]:
         nr = (e_px * float(sub.loc[ep, "adjf"])) / (b_px * float(sub.loc[0, "adjf"])) * (1.0 - 0.0080) - 1.0
         settled_out.append({
             "sig_date": d1, "buy_date": d2, "buy_hhmm": b_hhmm, "exit_date": ex_dt, "exit_hhmm": 1500,
-            "code6": c6, "name": c6, "score": 90.0 + (6.0 if in_sw else 0.0), "is_untrig": is_ut, "net_ret": float(nr),
+            "code6": c6, "name": c6, "score": score_cb, "is_untrig": is_ut, "net_ret": float(nr),
             "sp10": 100.0, "sp30": 200.0,
         })
     return settled_out
@@ -1772,8 +2154,98 @@ def print_premarket_panel(cache: dict, hold_codes: list[str] | None = None):
     print("=" * 78)
 
 
+def _refresh_v231_theme_for_cache_if_stale(cache: dict) -> dict:
+    """若实时 09:25 检查时缓存构建时间早于 09:12（美股隔夜行情落盘前），就地复算 V23.1 美股隔夜映射与双排雷并写回结果字段。"""
+    cands = cache.get("candidates") or []
+    if not cands:
+        return cache
+    d1 = str(cache.get("as_of_d1") or "")[:10]
+    d2 = str(cache.get("next_trade_date") or "")[:10]
+    if not d1 or not d2:
+        return cache
+    built_at_s = str(cache.get("built_at") or "")[:19]
+    now_dt = datetime.datetime.now()
+    today_s = now_dt.strftime("%Y-%m-%d")
+    now_hm = now_dt.hour * 100 + now_dt.minute
+    # 仅在已进入买日 >= 09:12 且 built_at < today 09:12:00 时触发复算
+    cutoff_0912 = f"{today_s} 09:12:00"
+    if not ((today_s == d2 and now_hm >= 912) and (not built_at_s or built_at_s < cutoff_0912)):
+        return cache
+    try:
+        _scripts_dir = os.path.dirname(os.path.abspath(__file__))
+        if _scripts_dir not in sys.path:
+            sys.path.insert(0, _scripts_dir)
+        import theme_engine_v1_pit as te
+        b_hi = te.evaluate_live_theme_bundle(
+            t0_date=d1,
+            buy_date=d2,
+            cands_high=[{"code": c["code"], "score": float(c["static_score"])} for c in cands],
+            live_open_map=None,
+        )
+        hi_map = {str(r["code6"]).zfill(6): r for r in (b_hi.get("high") or [])}
+        for c in cands:
+            hr = hi_map.get(c["code"], {})
+            u1 = hr.get("us_overnight_ret", np.nan)
+            u4 = hr.get("a2_us_s4_1d", np.nan)
+            ps3 = hr.get("m1_pion_sh_3d", np.nan)
+            us_drop = bool(hr.get("us_drop_veto", False))
+            early_v = bool(hr.get("early_launch_veto", False))
+            c["lifecycle_stage"] = str(hr.get("lifecycle_stage") or "")
+            c["us_overnight_ret"] = round(float(u1), 5) if (u1 is not None and np.isfinite(u1)) else None
+            c["a2_us_s4_1d"] = round(float(u4), 5) if (u4 is not None and np.isfinite(u4)) else None
+            c["us_drop_veto"] = us_drop
+            c["early_launch_veto"] = early_v
+            c["dual_mine_ok"] = bool((not us_drop) and (not early_v))
+            c["m1_pion_sh_3d"] = round(float(ps3), 6) if (ps3 is not None and np.isfinite(ps3)) else None
+            c["in_pion_sweet"] = bool(hr.get("in_pion_sweet", False))
+            c["veto_reasons"] = [v for v in (c.get("veto_reasons") or []) if not str(v).startswith(("V23.1美股映射", "V23.1题材启动初期", "V23.1_THEME_ERROR"))]
+            if us_drop:
+                u_parts = []
+                if c["us_overnight_ret"] is not None: u_parts.append(f"板块{c['us_overnight_ret']*100:+.2f}%")
+                if c["a2_us_s4_1d"] is not None: u_parts.append(f"链S4={c['a2_us_s4_1d']*100:+.2f}%")
+                c["veto_reasons"].append(f"V23.1美股映射昨夜跌<-3%({'/'.join(u_parts)})")
+            if early_v:
+                c["veto_reasons"].append("V23.1题材启动初期D1至D3规避(Early_Launch_D1_D3)")
+            c["is_vetoed"] = bool(c["veto_reasons"])
+        refreshed_ts = now_dt.strftime("%Y-%m-%d %H:%M:%S")
+        cache["built_at"] = refreshed_ts
+        cache["theme_v231"] = {
+            "enabled": True,
+            "degradations": list(b_hi.get("degradations") or []),
+            "error": None,
+            "refreshed_at": refreshed_ts,
+        }
+        try:
+            if os.path.exists(CACHE_FILE) and ("cb_paused" in cache):
+                with open(CACHE_FILE, "r", encoding="utf-8") as _f_chk:
+                    _disk_c = json.load(_f_chk)
+                _disk_codes = {str(x.get("code") or "") for x in (_disk_c.get("candidates") or [])}
+                _cur_codes = {str(x.get("code") or "") for x in cands}
+                if (
+                    str(_disk_c.get("as_of_d1") or "")[:10] == d1
+                    and str(_disk_c.get("next_trade_date") or "")[:10] == d2
+                    and _disk_codes == _cur_codes
+                ):
+                    _tmp_c = f"{CACHE_FILE}.tmp.{os.getpid()}"
+                    with open(_tmp_c, "w", encoding="utf-8") as _f_w:
+                        json.dump(cache, _f_w, ensure_ascii=False, indent=2)
+                    os.replace(_tmp_c, CACHE_FILE)
+        except Exception as _w_err:
+            print(f"[WARN] 09:25 V23.1 盘前缓存同步落盘失败: {_w_err}", file=sys.stderr)
+    except Exception as _re_err:
+        print(f"[ERR] 09:25 V23.1 美股隔夜复算失败 fail-closed: {_re_err}", file=sys.stderr)
+        for c in cands:
+            c["dual_mine_ok"] = False
+            c["veto_reasons"] = [v for v in (c.get("veto_reasons") or []) if not str(v).startswith("V23.1_THEME_ERROR")]
+            c["veto_reasons"].append(f"V23.1_THEME_ERROR_FAIL_CLOSED({_re_err})")
+            c["is_vetoed"] = True
+        cache["theme_v231"] = {"enabled": False, "degradations": [f"HIGH_THEME_ERROR:{_re_err}"], "error": str(_re_err)}
+    return cache
+
+
 def run_intraday_instant_mode(cache: dict, mock_open: dict[str, float] | None = None) -> dict:
     t_start = time.time()
+    cache = _refresh_v231_theme_for_cache_if_stale(cache)
     cands = cache.get("candidates", [])
     d1 = str(cache.get("as_of_d1", ""))
     d2 = str(cache.get("next_trade_date", "") or datetime.date.today().isoformat())

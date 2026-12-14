@@ -21,7 +21,8 @@ assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance forbidden"
 sys.dont_write_bytecode = True
 
 SIM = Path("/Users/huaichuaibeimeng/claude-projects/sim-portfolio")
-FINE_POOL_JSON = SIM / "data/mainline_master/l3_9pt_audited_core_pools_20261214.json"
+_LATEST_L3 = SIM / "data/mainline_master/l3_core_pools_latest.json"
+FINE_POOL_JSON = _LATEST_L3 if _LATEST_L3.exists() else (SIM / "data/mainline_master/l3_9pt_audited_core_pools_20261214.json")
 LIVE_MASTER_JSON = SIM / "data/mainline_master/all_a_mainline_live_master.json"
 ST_UNIVERSE_JSON = SIM / "data/st_universe.json"
 FLOW_CHIP_PQ = SIM / "data/feature_store/stock_flow_chip_pit.parquet"

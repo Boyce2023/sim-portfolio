@@ -127,6 +127,14 @@ def _load_st_set() -> set[str]:
 
 
 def _next_weekday(dt_s: str) -> str:
+    try:
+        cal = _s44_eng.get_sfc_calendar()
+        if dt_s in cal:
+            idx = cal.index(dt_s)
+            if idx + 1 < len(cal):
+                return cal[idx + 1]
+    except Exception as e:
+        print(f"[WARN] fast_4to5 _next_weekday calendar fallback: {e}", file=sys.stderr)
     d = datetime.date.fromisoformat(dt_s) + datetime.timedelta(days=1)
     while d.weekday() >= 5:
         d += datetime.timedelta(days=1)
@@ -210,8 +218,8 @@ def _fetch_tencent_chunk(ch: list[str]) -> dict[str, dict[str, Any]]:
                 }
             if res:
                 return res
-        except Exception:
-            pass
+        except Exception as exc:
+            print(f"[WARN] _fetch_tencent_chunk failed (len={len(ch)}): {exc}", file=sys.stderr)
     return res
 
 
@@ -325,16 +333,16 @@ def _fetch_live_index_map() -> tuple[dict[str, float], dict[str, float]]:
             idx_data = json.load(open(IDX_PATH, encoding="utf-8"))
             sh_map = {str(k)[:10]: float(v) for k, v in (idx_data.get("sh000002") or idx_data.get("sh000001") or {}).items()}
             sz_map = {str(k)[:10]: float(v) for k, v in (idx_data.get("sz399107") or idx_data.get("sz399001") or {}).items()}
-        except Exception:
-            pass
+        except Exception as exc:
+            print(f"[WARN] _fetch_live_index_map({IDX_PATH}) failed: {exc}", file=sys.stderr)
     for secid, mp in (("sh000002", sh_map), ("sz399107", sz_map)):
         try:
             js = json.loads(_http_get_text(f"https://web.ifzq.gtimg.cn/appstock/app/newfqkline/get?param={secid},day,,,45,", timeout=1.8))
             for r in ((js.get("data") or {}).get(secid) or {}).get("day") or []:
                 if len(r) >= 3:
                     mp[str(r[0])[:10]] = float(r[2])
-        except Exception:
-            pass
+        except Exception as exc:
+            print(f"[WARN] _fetch_live_index_map({secid}) failed: {exc}", file=sys.stderr)
     return sh_map, sz_map
 
 
@@ -354,11 +362,14 @@ def _check_notices_pit_and_live(
 
     tox_hits, reg_hits = [], []
 
+    db_checked = 0
     for db_p in (DB_PIT_NOTICES, DB_NOTICES):
         if not os.path.exists(db_p):
             continue
-        con = sqlite3.connect(f"file:{db_p}?mode=ro", uri=True)
+        db_checked += 1
+        con = None
         try:
+            con = sqlite3.connect(f"file:{db_p}?mode=ro", uri=True)
             is_cn = "cninfo" in db_p
             col_c = "sec_code" if is_cn else "code"
             col_d = "pub_datetime_cst" if is_cn else "ndate"
@@ -384,10 +395,15 @@ def _check_notices_pit_and_live(
                     tox_hits.append(f"{pdt_s[:16]} {ti_s[:36]}")
                 if pdt_s[:10] >= d10 and any(w in ti_s for w in REG_INC) and not any(w in ti_s for w in REG_EXC):
                     reg_hits.append(f"{pdt_s[:16]} {ti_s[:36]}")
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"[ERR] fast_4to5 {db_p} notice query failed for {c6}: {e}", file=sys.stderr)
+            raise
         finally:
-            con.close()
+            if con is not None:
+                con.close()
+    if db_checked == 0:
+        print(f"[ERR] fast_4to5 no local notice DB found (fail-closed) for {c6}", file=sys.stderr)
+        tox_hits.append(f"{sig_date} NO_NOTICE_DB_FAIL_CLOSED")
 
     # Check KPL 重点监控 strictly via S4.4 load_zdjk_pit (file_date <= sig_date & start <= buy <= end)
     try:
@@ -396,7 +412,8 @@ def _check_notices_pit_and_live(
             z_it = zdjk_map[c6]
             reg_hits.append(f"{z_it['file_date']} 交易所重点监控({z_it['start_date']}..{z_it['end_date']})")
     except Exception as e:
-        print(f"[WARN] fast_4to5 load_zdjk_pit failed: {e}", file=sys.stderr)
+        print(f"[ERR] fast_4to5 load_zdjk_pit fail-closed: {e}", file=sys.stderr)
+        reg_hits.append(f"{sig_date} S4.4_zdjk_error_fail_closed")
 
     # Online Eastmoney announcement check (< buy_date 09:25:00)
     if allow_online:
@@ -416,8 +433,8 @@ def _check_notices_pit_and_live(
                         tox_hits.append(f"{ts_s[:16]} {ti_s[:36]}")
                     if ts_s[:10] >= d10 and any(w in ti_s for w in REG_INC) and not any(w in ti_s for w in REG_EXC):
                         reg_hits.append(f"{ts_s[:16]} {ti_s[:36]}")
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"[WARN] fast_4to5 Eastmoney online notice check failed for {c6}: {e}", file=sys.stderr)
 
     tox_hits = sorted(set(tox_hits))
     reg_hits = sorted(set(reg_hits))
@@ -438,8 +455,8 @@ def _query_em_lhb_dedup(c6: str, sig_date: str) -> dict[str, Any]:
             for r in (js.get("result") or {}).get("data") or []:
                 if str(r.get("TRADE_DATE", ""))[:10] == sig_date:
                     rows_all.append({**r, "side": "B" if side == "BUY" else "S"})
-        except Exception:
-            pass
+        except Exception as _eeml:
+            print(f"[WARN] fast_4to5 _query_em_lhb_dedup({c6}, {side}) failed: {_eeml}", file=sys.stderr)
     return _aggregate_clean_lhb_rows(pd.DataFrame(rows_all), {c6}).get(c6, {})
 
 
@@ -528,8 +545,8 @@ def _load_lhb_features(codes: set[str], sig_date: str) -> dict[str, dict[str, An
             if not d.empty:
                 d["side"] = side
                 frames.append(d)
-        except Exception:
-            pass
+        except Exception as exc:
+            print(f"[WARN] _load_lhb_features({path}, {sig_date}) failed: {exc}", file=sys.stderr)
     out = _aggregate_clean_lhb_rows(pd.concat(frames, ignore_index=True), codes) if frames else {}
     # 若本地 parquet 尚无当日龙虎榜，线上东财 API 兜底
     missing = [c for c in codes if c not in out]
@@ -657,8 +674,8 @@ def _load_kpl_plate_3b_map(sig_date: str, s3_codes: set[str], target_codes: set[
                             for c in pcs & target_codes:
                                 out[c] = max(out[c], cnt_3b)
                             matched_plates += 1
-        except Exception:
-            pass
+        except Exception as exc:
+            print(f"[WARN] _load_kpl_plate_3b_map({kpath}, {sig_date}) failed: {exc}", file=sys.stderr)
         if matched_plates > 0:
             break
     return out
@@ -734,8 +751,8 @@ def _check_is_held_3to4(
                 code_hit, sc = _parse_pick_str_3to4(str(o.get("shadow_pick") or o.get("v20_pick") or ""))
                 if code_hit == c6:
                     return True, sc
-        except Exception:
-            pass
+        except Exception as _elog:
+            print(f"[WARN] fast_4to5 shadow ledger line parse failed: {_elog}", file=sys.stderr)
     return False, -999.0
 
 
@@ -859,11 +876,17 @@ def score_fixed_4to5_row(
         gate_fail = "fail_d4_blown_pm"
     elif bool(cand.get("zdjk_active", False)):
         gate_fail = "fail_zdjk_a1"
-    elif cand.get("reg_letter_10d") is not None and int(cand.get("reg_letter_10d")) > 0:
+    elif cand.get("reg_letter_10d") is None:
+        gate_fail = "fail_reg_letter_a2_missing"
+    elif int(cand.get("reg_letter_10d")) > 0:
         gate_fail = "fail_reg_letter_a2"
-    elif cand.get("space_10d100") is not None and float(cand.get("space_10d100")) <= 0.0:
+    elif cand.get("space_10d100") is None:
+        gate_fail = "fail_space10_a3_missing"
+    elif float(cand.get("space_10d100")) <= 0.0:
         gate_fail = "fail_space10_a3"
-    elif cand.get("space_30d200") is not None and float(cand.get("space_30d200")) <= 18.0:
+    elif cand.get("space_30d200") is None:
+        gate_fail = "fail_space30_a4_missing"
+    elif float(cand.get("space_30d200")) <= 18.0:
         gate_fail = "fail_space30_a4"
     elif hr_pit < 0.12:
         gate_fail = "fail_headroom_lt12"
@@ -957,16 +980,28 @@ def enrich_4to5_cache_if_needed(
     try:
         zdjk_map = _s44_eng.load_zdjk_pit(sig_date, buy_date)
     except Exception as e:
-        print(f"[WARN] fast_4to5 load_zdjk_pit failed ({sig_date}): {e}", file=sys.stderr)
+        print(f"[ERR] fast_4to5 load_zdjk_pit fail-closed ({sig_date}): {e}", file=sys.stderr)
+        zdjk_map = {c6_e: {"file_date": sig_date, "start_date": buy_date, "end_date": buy_date, "error": str(e)} for c6_e in cset}
     try:
         sfc_cal = _s44_eng.get_sfc_calendar()
         sfc_use = sig_date if sig_date in sfc_cal else (max([d for d in sfc_cal if d <= sig_date], default="") or sfc_cal[-1])
         if sfc_use != sig_date:
             print(f"[WARN] fast_4to5 SFC_PQ({sfc_use}) lags sig_date={sig_date}; using {sfc_use} for A2..A4", file=sys.stderr)
         reg_pit_map = _s44_eng.load_reg_pit(sfc_use)
-        abn_pit_map = _s44_eng.compute_abn_spaces_batch(sorted(cset), sfc_use)
+        try:
+            abn_pit_map = _s44_eng.compute_abn_spaces_batch(sorted(cset), sfc_use)
+        except Exception as e_ab:
+            print(f"[WARN] fast_4to5 compute_abn_spaces_batch failed: {e_ab}; falling back per-code", file=sys.stderr)
+            for c6_ab in sorted(cset):
+                try:
+                    abn_pit_map[c6_ab] = _s44_eng.compute_abn_spaces_with_reset(c6_ab, sfc_use)
+                except Exception as e_one:
+                    print(f"[ERR] fast_4to5 A3/A4 fail-closed for {c6_ab}: {e_one}", file=sys.stderr)
+                    abn_pit_map[c6_ab] = {"space_10d100": 0.0, "space_30d200": 0.0, "a3_a4_error": str(e_one)}
     except Exception as e:
-        print(f"[WARN] fast_4to5 A2..A4 load skipped ({sig_date}): {e}", file=sys.stderr)
+        print(f"[ERR] fast_4to5 A2..A4 fail-closed ({sig_date}): {e}", file=sys.stderr)
+        reg_pit_map = {c6_e: {"reg_letter_10d": 1, "error": str(e)} for c6_e in cset}
+        abn_pit_map = {c6_e: {"space_10d100": 0.0, "space_30d200": 0.0, "a3_a4_error": str(e)} for c6_e in cset}
 
     # Read zt_micro_tape valid columns ONLY (no last_seal_time!)
     zt_info: dict[tuple[str, str], tuple[str, int]] = {}
@@ -998,6 +1033,23 @@ def enrich_4to5_cache_if_needed(
         tox_strict, reg_10, tox_list, reg_list = _check_notices_pit_and_live(c6, sig_date, buy_date, allow_online=allow_online)
         fst4, obc4 = zt_info.get((sig_date, c6), ("", 0))
         _, obc3 = zt_info.get((d3_dt, c6), ("", 0)) if d3_dt else ("", 0)
+        if not fst4:
+            ths_p4 = f"{DATA_DIR}/ths_limit_up_daily/{sig_date}.json"
+            if os.path.exists(ths_p4):
+                try:
+                    for st_item in json.load(open(ths_p4, encoding="utf-8")).get("stocks", []):
+                        if str(st_item.get("code", "")).zfill(6) == c6:
+                            fts_t = st_item.get("first_limit_up_time")
+                            if fts_t:
+                                if isinstance(fts_t, (int, float)) or (isinstance(fts_t, str) and str(fts_t).isdigit()):
+                                    fst4 = datetime.datetime.fromtimestamp(int(fts_t)).strftime("%H:%M:%S")
+                                elif ":" in str(fts_t):
+                                    fst4 = str(fts_t)
+                            if obc4 == 0 and st_item.get("open_num") is not None:
+                                obc4 = int(st_item["open_num"])
+                            break
+                except Exception as _et4:
+                    print(f"[WARN] fast_4to5 THS fallback failed ({sig_date} {c6}): {_et4}", file=sys.stderr)
         blown_pm = bool(c.get("d4_blown_pm", False)) or (fst4 > "13:45:00" and obc4 >= 1)
 
         t4 = float(r4["turn"]) if (r4 is not None and pd.notna(r4["turn"])) else 1.0
@@ -1147,7 +1199,21 @@ def build_premarket_cache(verbose: bool = True, as_of: Optional[str] = None, all
             bc = cls_s[pos - k]
             if bi and bc > 0:
                 p200 = min(p200, bc * (3.0 + (ir / bi - 1.0)))
-        tight_px = min(p100, p200)
+        try:
+            sfc_cal_t = _s44_eng.get_sfc_calendar()
+            sfc_u_t = sig_date if sig_date in sfc_cal_t else (max([d for d in sfc_cal_t if d <= sig_date], default="") or sfc_cal_t[-1])
+            abn_t = _s44_eng.compute_abn_spaces_with_reset(c6, sfc_u_t)
+            sp10_t = float(abn_t.get("space_10d100", 100.0))
+            sp30_t = float(abn_t.get("space_30d200", 200.0))
+            tight_px = min(
+                px_d4 * (1.0 + sp10_t / 100.0) if sp10_t > -99.0 else 99999.0,
+                px_d4 * (1.0 + sp30_t / 100.0) if sp30_t > -99.0 else 99999.0,
+            )
+            if not np.isfinite(tight_px) or tight_px <= 0:
+                tight_px = min(p100, p200)
+        except Exception as _et_px:
+            print(f"[WARN] fast_4to5 tight_px s44 fallback failed for {c6}: {_et_px}", file=sys.stderr)
+            tight_px = min(p100, p200)
 
         base_cands.append({
             "code": c6,
@@ -1326,27 +1392,47 @@ def run_hold_check_4to5(code: str, buy_px_arg: Optional[float] = None, buy_date_
     today_s = q["q_dt"] or datetime.date.today().isoformat()
 
     # Build recent daily bar trajectory (a_daily + Tencent qfq kline tail + today's quote)
+    # 统一采用前复权(qfq)口径对齐：a_daily 先按最新收盘复权因子缩放至今日前复权价，再叠加腾讯 qfq kline
     tkr = f"{c6}.SH" if c6.startswith("6") else f"{c6}.SZ"
     hist = (
         ds.dataset(A_DAILY, format="parquet")
-        .scanner(columns=["date", "open", "high", "low", "close"], filter=(ds.field("ticker") == tkr) & (ds.field("date") >= pd.Timestamp("2026-10-15")))
+        .scanner(columns=["date", "open", "high", "low", "close", "adj_close"], filter=(ds.field("ticker") == tkr) & (ds.field("date") >= pd.Timestamp("2026-10-15")))
         .to_table()
         .to_pandas()
+        .sort_values("date")
     )
     bars_map: dict[str, dict[str, float]] = {}
+    qfq_kl = _fetch_tencent_kline_stock(c6, 30)
+    qfq_map = {kb["dt"]: kb for kb in qfq_kl}
+    latest_adjf = 1.0
+    if not hist.empty:
+        last_h = hist.iloc[-1]
+        if pd.notna(last_h["adj_close"]) and float(last_h["adj_close"]) > 0 and float(last_h["close"]) > 0:
+            latest_adjf = float(last_h["adj_close"]) / float(last_h["close"])
     for r in hist.itertuples(index=False):
-        bars_map[r.date.strftime("%Y-%m-%d")] = {
-            "open": float(r.open), "high": float(r.high), "low": float(r.low), "close": float(r.close)
-        }
-    for kb in _fetch_tencent_kline_stock(c6, 20):
-        bars_map.setdefault(kb["dt"], {k: kb[k] for k in ("open", "high", "low", "close")})
+        dt_r = r.date.strftime("%Y-%m-%d")
+        if dt_r in qfq_map:
+            kb = qfq_map[dt_r]
+            bars_map[dt_r] = {k: kb[k] for k in ("open", "high", "low", "close")}
+        else:
+            ac_r = float(r.adj_close) if (pd.notna(r.adj_close) and float(r.adj_close) > 0) else float(r.close)
+            scale = (ac_r / float(r.close)) / latest_adjf if (float(r.close) > 0 and latest_adjf > 0) else 1.0
+            bars_map[dt_r] = {
+                "open": float(r.open) * scale, "high": float(r.high) * scale,
+                "low": float(r.low) * scale, "close": float(r.close) * scale,
+            }
+    for dt_k, kb in qfq_map.items():
+        bars_map.setdefault(dt_k, {k: kb[k] for k in ("open", "high", "low", "close")})
     bars_map[today_s] = {"open": op, "high": float(q["high"]), "low": float(q["low"]), "close": cur}
 
     dts = sorted(bars_map.keys())
     bars = []
     for i, d in enumerate(dts):
         b = bars_map[d]
-        pc_i = bars_map[dts[i - 1]]["close"] if i > 0 else b["open"]
+        if d == today_s and pre_c > 0:
+            pc_i = pre_c
+        else:
+            pc_i = bars_map[dts[i - 1]]["close"] if i > 0 else b["open"]
         zt_i = float(np.floor(pc_i * 1.10 * 100.0 + 0.5) / 100.0) if pc_i > 0 else 999.0
         dt_i = float(np.floor(pc_i * 0.90 * 100.0 + 0.5) / 100.0) if pc_i > 0 else 0.0
         is_zt_i = bool(pc_i > 0 and b["close"] >= zt_i - 0.011 and b["close"] / pc_i - 1.0 >= 0.095)
@@ -1533,8 +1619,8 @@ def main() -> int:
             sfc_latest = _s44_eng.get_sfc_calendar()[-1]
             if c_sig and sfc_latest and c_sig < sfc_latest:
                 print(f"[WARN] 4to5_premarket_cache 基准日({c_sig}) 落后于 SFC_PQ 最新交易日({sfc_latest})，请运行 --build-cache 更新！", file=sys.stderr)
-        except Exception:
-            pass
+        except Exception as _esfc:
+            print(f"[WARN] fast_4to5 SFC_PQ staleness check failed: {_esfc}", file=sys.stderr)
 
     mock_map = {}
     if args.mock_open:

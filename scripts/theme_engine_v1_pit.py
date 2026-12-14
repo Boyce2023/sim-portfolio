@@ -46,6 +46,7 @@ A_DAILY_PQ = DATA_DIR / "cn_hk_price_db/a_daily.parquet"
 A_DELISTED_PQ = DATA_DIR / "cn_hk_price_db/a_delisted_daily.parquet"
 ZT_DB = DATA_DIR / "zt_micro_tape_5y_pit.db"
 KPL_MERGED_JSONL = DATA_DIR / "kpl_plates_2018_2026_merged.jsonl"
+KPL_V2_JSONL = ROOT / "news-dashboard/output/kpl_plates_v2.jsonl"
 THS_ZT_DIR = DATA_DIR / "ths_limit_up_daily"
 SW_PIT_PQ = DATA_DIR / "v3_deps/sw_2021_pit_clean.parquet"
 CB_PIT_PQ = DATA_DIR / "a_concept_business_pit.parquet"
@@ -341,8 +342,11 @@ class ThemeEnginePIT:
         d2i, c2j, T = self.d2i, self.c2j, self.T
         kpl_t2: dict[tuple[str, str], set[str]] = {}
         t1_daily: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
-        if KPL_MERGED_JSONL.exists():
-            with open(KPL_MERGED_JSONL, encoding="utf-8") as f:
+        kpl_by_dt: dict[str, list[dict]] = {}
+        for kpl_fp in (KPL_MERGED_JSONL, KPL_V2_JSONL):
+            if not kpl_fp.exists():
+                continue
+            with open(kpl_fp, encoding="utf-8") as f:
                 for line in f:
                     if not line.strip():
                         continue
@@ -350,21 +354,27 @@ class ThemeEnginePIT:
                     dt = str(d.get("date", ""))[:10]
                     if dt < "2021-01-01" or dt > cutoff or dt not in d2i:
                         continue
-                    for p in d.get("plates", []):
-                        pl = str(p.get("plate", "")).strip()
-                        for st in p.get("stocks", []):
-                            c6 = str(st[0]).zfill(6)
-                            raw_l = [pl, st[2] if len(st) > 2 else "", st[3] if len(st) > 3 else ""]
-                            tags = parse_t2_tags(raw_l)
-                            if tags:
-                                kpl_t2.setdefault((dt, c6), set()).update(tags)
-                            fn, co = parse_t1_tags(pl, st[2] if len(st) > 2 else "", st[3] if len(st) > 3 else "")
-                            rec = t1_daily[dt].get(c6)
-                            if rec is None:
-                                t1_daily[dt][c6] = {"board": 1, "fine": fn, "coarse": co}
-                            else:
-                                rec["fine"] = list(dict.fromkeys(rec["fine"] + fn))
-                                rec["coarse"] = list(dict.fromkeys(rec["coarse"] + co))
+                    pls = d.get("plates", [])
+                    if not pls:
+                        continue
+                    if dt not in kpl_by_dt or kpl_fp == KPL_V2_JSONL:
+                        kpl_by_dt[dt] = pls
+        for dt, pls in sorted(kpl_by_dt.items()):
+            for p in pls:
+                pl = str(p.get("plate", "")).strip()
+                for st in p.get("stocks", []):
+                    c6 = str(st[0]).zfill(6)
+                    raw_l = [pl, st[2] if len(st) > 2 else "", st[3] if len(st) > 3 else ""]
+                    tags = parse_t2_tags(raw_l)
+                    if tags:
+                        kpl_t2.setdefault((dt, c6), set()).update(tags)
+                    fn, co = parse_t1_tags(pl, st[2] if len(st) > 2 else "", st[3] if len(st) > 3 else "")
+                    rec = t1_daily[dt].get(c6)
+                    if rec is None:
+                        t1_daily[dt][c6] = {"board": 1, "fine": fn, "coarse": co}
+                    else:
+                        rec["fine"] = list(dict.fromkeys(rec["fine"] + fn))
+                        rec["coarse"] = list(dict.fromkeys(rec["coarse"] + co))
 
         conn = sqlite3.connect(f"file:{ZT_DB}?mode=ro", uri=True)
         zt_df = pd.read_sql_query(
@@ -645,7 +655,9 @@ class ThemeEnginePIT:
                     continue
                 rk_s = pd.Series(sh5[di]).rank(pct=True, method="average").to_numpy(float)
                 lo5 = max(0, di - 4)
-                ew5_row = np.nanprod(1.0 + ew1[lo5 : di + 1], axis=0) - 1.0
+                ew_win = ew1[lo5 : di + 1]
+                has_valid_ew = np.any(np.isfinite(ew_win), axis=0)
+                ew5_row = np.where(has_valid_ew, np.nanprod(1.0 + ew_win, axis=0) - 1.0, np.nan)
                 for ki, s2 in enumerate(sw2_list):
                     prev_t = self.sw2_lu.get((s2, dt_s))
                     ew5_v = prev_t[3] if (prev_t is not None and np.isfinite(prev_t[3])) else float(ew5_row[ki])
@@ -743,12 +755,18 @@ class ThemeEnginePIT:
                 else:
                     stage = "Early_Launch_D1_D3"
 
-        # US overnight ret strictly < bd (<= 4 calendar days)
+        # US overnight ret strictly < bd (<= 4 calendar days, warn if > 2 trading days stale)
         us_secs = map_themes_to_us_sectors(fine, coarse)
         idx_us = bisect.bisect_left(self.us_dates, bd) - 1
         us_ret = np.nan
         if idx_us >= 0 and us_secs:
             us_dt = self.us_dates[idx_us]
+            us_td_gap = sum(1 for d_cal in self.cal if us_dt < d_cal < bd)
+            if us_td_gap > 2:
+                print(
+                    f"[WARN theme_engine_v1_pit] us_dt={us_dt} lags buy_date={bd} by {us_td_gap} A-share trading days (>2) for {c6}",
+                    file=sys.stderr,
+                )
             if (pd.Timestamp(bd) - pd.Timestamp(us_dt)).days <= 4:
                 vals = [self.us_sec_daily[s][us_dt] for s in us_secs[:1] if us_dt in self.us_sec_daily[s]]
                 if vals:

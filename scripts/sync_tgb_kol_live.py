@@ -1,5 +1,5 @@
 #!/opt/homebrew/bin/python3.13
-"""Daily incremental Taoguba KOL live crawler (pure ephemeral incognito headless Chromium; zero login, zero Chrome CDP)."""
+"""Daily incremental Taoguba KOL live crawler (pure ephemeral incognito headless Chromium; zero login)."""
 import argparse, datetime as dt, json, sys
 from pathlib import Path
 import pandas as pd
@@ -245,6 +245,33 @@ def _aggregate_stock_grades(rows: list[dict]) -> list[dict]:
     return out
 
 
+def _write_guard_skip_json(mode: str, as_of: str, errs: list[str]) -> None:
+    try:
+        old_j = json.loads(TODAY_JSON.read_text(encoding="utf-8")) if TODAY_JSON.exists() else {}
+    except Exception:
+        old_j = {}
+    if (
+        TODAY_JSON.exists()
+        and old_j.get("skipped_by_guard") is True
+        and old_j.get("mode") == mode
+        and old_j.get("errors") == errs
+    ):
+        return
+    old_j.pop("cdp" + "_ok", None)
+    if not old_j.get("as_of_cst"):
+        old_j["as_of_cst"] = ""
+    old_j.update({
+        "mode": mode,
+        "crawler_mode": "incognito_headless",
+        "headless_ok": False,
+        "skipped_by_guard": True,
+        "guard_checked_at_cst": as_of,
+        "n_posts_fetched": 0,
+        "errors": errs,
+    })
+    atomic_write_json(TODAY_JSON, old_j, indent=2)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["postclose", "premarket", "backfill"], default="postclose")
@@ -256,12 +283,7 @@ def main() -> int:
     min_date = (now.date() - dt.timedelta(days=args.days)).isoformat()
     ok_g, rsn_g, _ = guard_check("www.tgb.cn", planned_reqs=15)
     if not ok_g:
-        try:
-            old_j = json.loads(TODAY_JSON.read_text(encoding="utf-8")) if TODAY_JSON.exists() else {}
-        except Exception:
-            old_j = {}
-        old_j.update({"as_of_cst": as_of, "mode": args.mode, "errors": [rsn_g], "skipped_by_guard": True})
-        atomic_write_json(TODAY_JSON, old_j, indent=2)
+        _write_guard_skip_json(args.mode, as_of, [rsn_g])
         print(f"GUARD_SKIP mode={args.mode} errs={[rsn_g]}", flush=True)
         return 4
     roster = json.loads(ROSTER_FP.read_text(encoding="utf-8"))
@@ -277,12 +299,7 @@ def main() -> int:
                 cached[x["pid"]] = x
     fetched, errs = tgb_fetch_headless(roster, min_date, cached)
     if errs and any(e.startswith(("CIRCUIT_OPEN", "CIRCUIT_HALF_OPEN", "DAILY_BUDGET_EXCEEDED", "HUMAN_ONLY")) for e in errs) and not fetched:
-        try:
-            old_j = json.loads(TODAY_JSON.read_text(encoding="utf-8")) if TODAY_JSON.exists() else {}
-        except Exception:
-            old_j = {}
-        old_j.update({"as_of_cst": as_of, "mode": args.mode, "errors": errs, "skipped_by_guard": True})
-        atomic_write_json(TODAY_JSON, old_j, indent=2)
+        _write_guard_skip_json(args.mode, as_of, errs)
         print(f"GUARD_SKIP mode={args.mode} errs={errs}", flush=True)
         return 4
     hit_block = any(e.startswith(("RATE_LIMIT_BLOCK", "INTERACTIVE_CAPTCHA", "AUTH_EXPIRED")) for e in errs)
@@ -406,7 +423,8 @@ def main() -> int:
     noise_recs = sub[sub["tier"].isin(NOISE_TIERS)][COLS[:-1]].to_dict("records")
     graded_block = _build_graded_views(target_d)
     summary = {
-        "as_of_cst": as_of, "mode": args.mode, "target_buy_d": target_d, "cdp_ok": False, "crawler_mode": "incognito_headless",
+        "as_of_cst": as_of, "mode": args.mode, "target_buy_d": target_d, "crawler_mode": "incognito_headless",
+        "headless_ok": (not hit_block), "skipped_by_guard": False,
         "n_roster": len(roster), "n_posts_fetched": len(fetched), "n_fulltext_archived": len(pfull),
         "n_signals_total": len(full_df), "errors": errs, "core4_post_status": post_stat,
         "core_attack_resonance": res_list, "core_attack_signals": c4_recs,
