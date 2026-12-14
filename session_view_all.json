@@ -4,11 +4,11 @@
     "purpose": "Claude模拟盘唯一真相源。所有交易计算基于此文件。",
     "start_date": "2026-05-18",
     "end_date": "2026-06-18",
-    "last_updated": "2026-12-14T15:50:18+08:00",
+    "last_updated": "2026-12-14T15:51:25+08:00",
     "update_trigger": "execute_trade",
     "note": "v7.0: 三层ATR止损+S级恢复+10x全面修复+发现系统+研究底稿数据库",
     "last_engine_run": "2026-05-28",
-    "_view_generated": "2026-12-14T15:50:18.969205+08:00",
+    "_view_generated": "2026-12-14T15:51:25.839525+08:00",
     "_view_market": "all",
     "_view_trade_log_cutoff": "2026-12-07",
     "_source": "portfolio_state.json (slim view — verbose fields stripped)"
@@ -21,12 +21,12 @@
       "max_gross_exposure": 20000000,
       "shorting_allowed": true,
       "t_plus_0": true,
-      "cash": -6983738.61,
-      "total_invested": 15999874.07,
-      "total_assets": 9016135.46,
-      "realized_pnl": 168955.0348,
-      "unrealized_pnl": -914256.16,
-      "trade_count": 327,
+      "cash": -6439074.3,
+      "total_invested": 15456752.3,
+      "total_assets": 9017678.0,
+      "realized_pnl": 97522.3048,
+      "unrealized_pnl": -841280.89,
+      "trade_count": 328,
       "positions": [
         {
           "ticker": "NTRA",
@@ -141,33 +141,6 @@
           "change_pct": 0.12
         },
         {
-          "ticker": "TSM",
-          "shares": 1641,
-          "avg_cost": 375.44,
-          "instrument_type": "stock",
-          "entry_date": "2026-11-09T13:13:00+08:00",
-          "last_updated": "2026-12-14T08:00:19.857325+08:00",
-          "book": "core",
-          "name": "Taiwan Semiconductor",
-          "sector": "Semiconductor Foundry",
-          "type": "core_position",
-          "bear_case_downside": -0.18,
-          "thesis_short": "全球唯一先进制程代工(3nm/2nm物理垄断), AI芯片100%依赖TSMC, N3/N2产能至2…",
-          "conviction_level": "A",
-          "next_catalyst": "Q2 earnings",
-          "track_b_entry": null,
-          "current_price": 330.97,
-          "unrealized_pnl": -72975.27,
-          "market_value": 543121.77,
-          "cost_basis": 616097.04,
-          "unrealized_pnl_pct": -11.84,
-          "portfolio_pct": 0.06,
-          "peak_price": 413.35,
-          "x1_stop": 330.39,
-          "prev_close": 322.31,
-          "change_pct": 2.69
-        },
-        {
           "ticker": "RGLD",
           "shares": 2008,
           "avg_cost": 256.445166,
@@ -252,7 +225,7 @@
         }
       ],
       "short_positions": [],
-      "cash_pct": -0.775,
+      "cash_pct": -0.714,
       "last_updated": "2026-11-09T13:13:00+08:00",
       "return_pct": 0.0
     },
@@ -541,17 +514,35 @@
       "fee": 0.0,
       "fee_detail": null,
       "reason": "Buwen本轮明示执行：清一半MSFT（974股），降低云毛利承压与OpenAI集中度敞口并腾出资金调仓"
+    },
+    {
+      "id": "TRD-0610",
+      "timestamp": "2026-12-14T15:51:25+08:00",
+      "date": "2026-12-14",
+      "action": "sell",
+      "account": "us",
+      "ticker": "TSM",
+      "name": "Taiwan Semiconductor",
+      "shares": 1641,
+      "price": 331.91,
+      "value": 544664.31,
+      "currency": "USD",
+      "realized_pnl": -71432.73,
+      "gross_pnl": -71432.73,
+      "fee": 0.0,
+      "fee_detail": null,
+      "reason": "Buwen本轮明示执行：清仓TSM（1641股），腾出资金换入GH与U"
     }
   ],
   "unified_risk_panel": {
     "fx_usdcny": 7.25,
     "fx_source": "fallback:performance.CNY_USD_FALLBACK",
-    "total_nav_rmb": 65583683.16,
-    "total_net_exposure_rmb": 115999087.01,
-    "total_net_leverage": 1.7687,
+    "total_nav_rmb": 65594866.57,
+    "total_net_exposure_rmb": 112061454.18,
+    "total_net_leverage": 1.7084,
     "accounts_breakdown": {
-      "us_nav_usd": 9016135.46,
-      "us_nav_rmb": 65366982.09,
+      "us_nav_usd": 9017678.0,
+      "us_nav_rmb": 65378165.5,
       "qmt_18890995_nav_rmb": 216701.07,
       "qmt_snapshot_date": "2026-12-14",
       "v3_long_term_version": "L5.2",
@@ -569,21 +560,20 @@
           "NTRA",
           "LLY"
         ],
-        "pct_of_total_nav": 72.99
+        "pct_of_total_nav": 72.97
       },
       {
         "theme": "中美AI算力与芯片",
-        "value_rmb": 37721491.39,
-        "us_rmb": 37721491.39,
+        "value_rmb": 33783858.56,
+        "us_rmb": 33783858.56,
         "cn_rmb": 0.0,
         "tickers": [
           "NVDA",
           "NET",
           "MSFT",
-          "TSM",
           "LRCX"
         ],
-        "pct_of_total_nav": 57.52
+        "pct_of_total_nav": 51.5
       },
       {
         "theme": "贵金属与资源",
@@ -594,7 +584,7 @@
           "RGLD",
           "IAG"
         ],
-        "pct_of_total_nav": 42.71
+        "pct_of_total_nav": 42.7
       },
       {
         "theme": "商业航天与高端制造",
@@ -614,14 +604,14 @@
         "ticker": "NTRA",
         "name": "Natera, Inc.",
         "value_rmb": 30851870.4,
-        "pct_of_total_nav": 47.04
+        "pct_of_total_nav": 47.03
       },
       {
         "market": "us",
         "ticker": "IAG",
         "name": "Iamgold Corporation",
         "value_rmb": 24214282.54,
-        "pct_of_total_nav": 36.92
+        "pct_of_total_nav": 36.91
       },
       {
         "market": "us",
@@ -635,7 +625,7 @@
         "ticker": "NVDA",
         "name": "NVIDIA Corporation",
         "value_rmb": 15600649.25,
-        "pct_of_total_nav": 23.79
+        "pct_of_total_nav": 23.78
       },
       {
         "market": "us",
