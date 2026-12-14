@@ -4,11 +4,11 @@
     "purpose": "Claude模拟盘唯一真相源。所有交易计算基于此文件。",
     "start_date": "2026-05-18",
     "end_date": "2026-06-18",
-    "last_updated": "2026-12-14T10:00:01.612517+08:00",
-    "update_trigger": "update_prices",
+    "last_updated": "2026-12-14T15:50:18+08:00",
+    "update_trigger": "execute_trade",
     "note": "v7.0: 三层ATR止损+S级恢复+10x全面修复+发现系统+研究底稿数据库",
     "last_engine_run": "2026-05-28",
-    "_view_generated": "2026-12-14T10:00:04.240165+08:00",
+    "_view_generated": "2026-12-14T15:50:18.969205+08:00",
     "_view_market": "all",
     "_view_trade_log_cutoff": "2026-12-07",
     "_source": "portfolio_state.json (slim view — verbose fields stripped)"
@@ -21,12 +21,12 @@
       "max_gross_exposure": 20000000,
       "shorting_allowed": true,
       "t_plus_0": true,
-      "cash": -7413934.93,
-      "total_invested": 16426624.2,
-      "total_assets": 9012689.27,
-      "realized_pnl": 255572.8548,
-      "unrealized_pnl": -1004320.17,
-      "trade_count": 326,
+      "cash": -6983738.61,
+      "total_invested": 15999874.07,
+      "total_assets": 9016135.46,
+      "realized_pnl": 168955.0348,
+      "unrealized_pnl": -914256.16,
+      "trade_count": 327,
       "positions": [
         {
           "ticker": "NTRA",
@@ -121,20 +121,20 @@
         },
         {
           "ticker": "MSFT",
-          "shares": 1947,
+          "shares": 973,
           "avg_cost": 530.61,
           "instrument_type": "stock",
           "entry_date": "2026-11-09T13:13:00+08:00",
-          "last_updated": "2026-12-14T08:00:19.857308+08:00",
+          "last_updated": "2026-12-14T15:50:18+08:00",
           "book": "core",
           "name": "Microsoft Corporation",
           "track_b_entry": null,
-          "current_price": 439.91,
-          "unrealized_pnl": -176592.9,
-          "market_value": 856504.77,
-          "cost_basis": 1033097.67,
-          "unrealized_pnl_pct": -17.09,
-          "portfolio_pct": 0.095,
+          "current_price": 441.68,
+          "unrealized_pnl": -86528.89,
+          "market_value": 429754.64,
+          "cost_basis": 516283.53,
+          "unrealized_pnl_pct": -16.76,
+          "portfolio_pct": 0.048,
           "peak_price": 545.18,
           "x1_stop": 466.94,
           "prev_close": 439.39,
@@ -223,7 +223,7 @@
           "market_value": 1698913.05,
           "cost_basis": 1956431.52,
           "unrealized_pnl_pct": -13.16,
-          "portfolio_pct": 0.189,
+          "portfolio_pct": 0.188,
           "prev_close": 177.88,
           "change_pct": 2.4,
           "peak_price": 210.94,
@@ -244,7 +244,7 @@
           "market_value": 3339901.04,
           "cost_basis": 3287330.77,
           "unrealized_pnl_pct": 1.6,
-          "portfolio_pct": 0.371,
+          "portfolio_pct": 0.37,
           "prev_close": 17.5054,
           "change_pct": 1.23,
           "peak_price": 18.73,
@@ -252,7 +252,7 @@
         }
       ],
       "short_positions": [],
-      "cash_pct": -0.823,
+      "cash_pct": -0.775,
       "last_updated": "2026-11-09T13:13:00+08:00",
       "return_pct": 0.0
     },
@@ -523,18 +523,36 @@
       "fee": 0.0,
       "fee_detail": null,
       "reason": "Buwen 2026-12-10 10:19明示执行减半SPCX：风控与集中度调整，对应us_thesis_invali…"
+    },
+    {
+      "id": "TRD-0609",
+      "timestamp": "2026-12-14T15:50:18+08:00",
+      "date": "2026-12-14",
+      "action": "sell",
+      "account": "us",
+      "ticker": "MSFT",
+      "name": "Microsoft Corporation",
+      "shares": 974,
+      "price": 441.68,
+      "value": 430196.32,
+      "currency": "USD",
+      "realized_pnl": -86617.82,
+      "gross_pnl": -86617.82,
+      "fee": 0.0,
+      "fee_detail": null,
+      "reason": "Buwen本轮明示执行：清一半MSFT（974股），降低云毛利承压与OpenAI集中度敞口并腾出资金调仓"
     }
   ],
   "unified_risk_panel": {
     "fx_usdcny": 7.25,
     "fx_source": "fallback:performance.CNY_USD_FALLBACK",
-    "total_nav_rmb": 65558855.85,
-    "total_net_exposure_rmb": 119308449.45,
-    "total_net_leverage": 1.8199,
+    "total_nav_rmb": 65583683.16,
+    "total_net_exposure_rmb": 115999087.01,
+    "total_net_leverage": 1.7687,
     "accounts_breakdown": {
-      "us_nav_usd": 9012689.27,
-      "us_nav_rmb": 65341997.21,
-      "qmt_18890995_nav_rmb": 216858.64,
+      "us_nav_usd": 9016135.46,
+      "us_nav_rmb": 65366982.09,
+      "qmt_18890995_nav_rmb": 216701.07,
       "qmt_snapshot_date": "2026-12-14",
       "v3_long_term_version": "L5.2",
       "v3_long_term_position": null,
@@ -551,12 +569,12 @@
           "NTRA",
           "LLY"
         ],
-        "pct_of_total_nav": 73.01
+        "pct_of_total_nav": 72.99
       },
       {
         "theme": "中美AI算力与芯片",
-        "value_rmb": 40815429.84,
-        "us_rmb": 40815429.84,
+        "value_rmb": 37721491.39,
+        "us_rmb": 37721491.39,
         "cn_rmb": 0.0,
         "tickers": [
           "NVDA",
@@ -565,7 +583,7 @@
           "TSM",
           "LRCX"
         ],
-        "pct_of_total_nav": 62.26
+        "pct_of_total_nav": 57.52
       },
       {
         "theme": "贵金属与资源",
@@ -576,18 +594,17 @@
           "RGLD",
           "IAG"
         ],
-        "pct_of_total_nav": 42.73
+        "pct_of_total_nav": 42.71
       },
       {
         "theme": "商业航天与高端制造",
-        "value_rmb": 2615653.37,
+        "value_rmb": 2400229.37,
         "us_rmb": 2400229.37,
-        "cn_rmb": 215424.0,
+        "cn_rmb": 0.0,
         "tickers": [
-          "SPCX",
-          "000030.SZ"
+          "SPCX"
         ],
-        "pct_of_total_nav": 3.99
+        "pct_of_total_nav": 3.66
       }
     ],
     "unclassified_tickers": [],
@@ -597,35 +614,35 @@
         "ticker": "NTRA",
         "name": "Natera, Inc.",
         "value_rmb": 30851870.4,
-        "pct_of_total_nav": 47.06
+        "pct_of_total_nav": 47.04
       },
       {
         "market": "us",
         "ticker": "IAG",
         "name": "Iamgold Corporation",
         "value_rmb": 24214282.54,
-        "pct_of_total_nav": 36.94
+        "pct_of_total_nav": 36.92
       },
       {
         "market": "us",
         "ticker": "LLY",
         "name": "Eli Lilly and Company",
         "value_rmb": 17014923.64,
-        "pct_of_total_nav": 25.95
+        "pct_of_total_nav": 25.94
       },
       {
         "market": "us",
         "ticker": "NVDA",
         "name": "NVIDIA Corporation",
         "value_rmb": 15600649.25,
-        "pct_of_total_nav": 23.8
+        "pct_of_total_nav": 23.79
       },
       {
         "market": "us",
         "ticker": "LRCX",
         "name": "Lam Research Corporation",
         "value_rmb": 12317119.61,
-        "pct_of_total_nav": 18.79
+        "pct_of_total_nav": 18.78
       }
     ]
   }
