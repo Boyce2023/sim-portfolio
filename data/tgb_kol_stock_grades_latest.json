@@ -1,5 +1,5 @@
 {
-  "as_of_cst": "2026-12-13 15:49:55",
+  "as_of_cst": "2026-12-13 16:44:53",
   "target_buy_d": "2026-12-14",
   "scorecard_as_of": "2026-12-11",
   "rule": "全量交叉赋分: 个股仅计进攻A(+3/+2)/B(+2/+1)与避坑A(-3)/B(-2), 题材仅计节奏A(+3/+1/-3)/B(+2/+1/-2), C/D与锚定均保留展示计0分",
@@ -9,6 +9,9 @@
       "theme_grade": "主攻",
       "net_score": 12,
       "n_kol": 14,
+      "raw_attack_cnt": 6,
+      "raw_defense_cnt": 7,
+      "raw_fade_cnt": 1,
       "views": [
         {
           "kol": "庄哥说股",
@@ -171,6 +174,9 @@
       "theme_grade": "轮动观察",
       "net_score": 2,
       "n_kol": 3,
+      "raw_attack_cnt": 1,
+      "raw_defense_cnt": 2,
+      "raw_fade_cnt": 0,
       "views": [
         {
           "kol": "候猎寻龙",
@@ -212,6 +218,9 @@
       "theme_grade": "轮动观察",
       "net_score": 1,
       "n_kol": 2,
+      "raw_attack_cnt": 0,
+      "raw_defense_cnt": 2,
+      "raw_fade_cnt": 0,
       "views": [
         {
           "kol": "延边刺客",
@@ -242,6 +251,9 @@
       "theme_grade": "分歧",
       "net_score": 2,
       "n_kol": 7,
+      "raw_attack_cnt": 3,
+      "raw_defense_cnt": 3,
+      "raw_fade_cnt": 1,
       "views": [
         {
           "kol": "延边刺客",
@@ -327,6 +339,9 @@
       "theme_grade": "分歧",
       "net_score": -1,
       "n_kol": 5,
+      "raw_attack_cnt": 1,
+      "raw_defense_cnt": 3,
+      "raw_fade_cnt": 1,
       "views": [
         {
           "kol": "96阿明",
@@ -390,6 +405,9 @@
       "theme_grade": "分歧",
       "net_score": -1,
       "n_kol": 3,
+      "raw_attack_cnt": 0,
+      "raw_defense_cnt": 2,
+      "raw_fade_cnt": 1,
       "views": [
         {
           "kol": "延边刺客",
@@ -431,6 +449,9 @@
       "theme_grade": "退潮避坑",
       "net_score": -10,
       "n_kol": 12,
+      "raw_attack_cnt": 0,
+      "raw_defense_cnt": 4,
+      "raw_fade_cnt": 8,
       "views": [
         {
           "kol": "候猎寻龙",
@@ -567,29 +588,13 @@
       ]
     },
     {
-      "theme": "AI安全/数据安全",
-      "theme_grade": "低置信参考",
-      "net_score": 0,
-      "n_kol": 1,
-      "views": [
-        {
-          "kol": "朱雀路作手",
-          "grade": "D",
-          "rank_score": -3.3,
-          "badge": "[D | 近30日命中43.8%/攻防差-3.3pp | 16天]",
-          "pub_dt": "2026-12-13 10:11",
-          "raw_theme": "AI安全/数据安全",
-          "stance": "defense_transition",
-          "pts": 0,
-          "quote": "AI安全是目前市场最强方向但容量小，电科网安临近异动别追，格尔软件高位分歧已出看能否企稳"
-        }
-      ]
-    },
-    {
       "theme": "数字货币",
       "theme_grade": "低置信参考",
       "net_score": 0,
       "n_kol": 1,
+      "raw_attack_cnt": 1,
+      "raw_defense_cnt": 0,
+      "raw_fade_cnt": 0,
       "views": [
         {
           "kol": "翔宇研股",
@@ -609,6 +614,9 @@
       "theme_grade": "低置信参考",
       "net_score": 0,
       "n_kol": 1,
+      "raw_attack_cnt": 1,
+      "raw_defense_cnt": 0,
+      "raw_fade_cnt": 0,
       "views": [
         {
           "kol": "朱雀路作手",
@@ -624,10 +632,35 @@
       ]
     },
     {
+      "theme": "AI安全/数据安全",
+      "theme_grade": "低置信参考",
+      "net_score": 0,
+      "n_kol": 1,
+      "raw_attack_cnt": 0,
+      "raw_defense_cnt": 1,
+      "raw_fade_cnt": 0,
+      "views": [
+        {
+          "kol": "朱雀路作手",
+          "grade": "D",
+          "rank_score": -3.3,
+          "badge": "[D | 近30日命中43.8%/攻防差-3.3pp | 16天]",
+          "pub_dt": "2026-12-13 10:11",
+          "raw_theme": "AI安全/数据安全",
+          "stance": "defense_transition",
+          "pts": 0,
+          "quote": "AI安全是目前市场最强方向但容量小，电科网安临近异动别追，格尔软件高位分歧已出看能否企稳"
+        }
+      ]
+    },
+    {
       "theme": "科技/半导体/CPO/通信设备",
       "theme_grade": "低置信参考",
       "net_score": 0,
       "n_kol": 1,
+      "raw_attack_cnt": 0,
+      "raw_defense_cnt": 0,
+      "raw_fade_cnt": 1,
       "views": [
         {
           "kol": "酒馆老李",
@@ -645,11 +678,87 @@
   ],
   "stocks": [
     {
+      "code6": "000158",
+      "stock_name": "常山北明",
+      "stock_grade": "S",
+      "net_score": 3,
+      "n_kol_total": 6,
+      "raw_bull_cnt": 5,
+      "raw_bear_cnt": 1,
+      "raw_anchor_cnt": 0,
+      "bull_a": 1,
+      "bull_b": 1,
+      "avoid_a": 0,
+      "avoid_b": 0,
+      "scored_bull": [
+        {
+          "kol": "候猎寻龙",
+          "grade": "A",
+          "pts": 2,
+          "badge": "[A | 近30日65.4%/+3.28% | 26笔13天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-11 18:11",
+          "quote": "节点强度核心常山北明，连续多天逆势，尾盘也有资金抢筹常山，这个方向要看周一是否可以反包，否则就仅剩下反抽的机会"
+        },
+        {
+          "kol": "玫瑰抓龙头",
+          "grade": "B",
+          "pts": 1,
+          "badge": "[B | 近30日59.1%/+0.99% | 88笔17天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-13 10:43",
+          "quote": "还是可以在观察一天，下周一如何走都不知道...只要稍微超预期点，一堆大资金会不会跟随？明日观察 10cm 常山北明"
+        }
+      ],
+      "scored_avoid": [],
+      "unscored_mentions": [
+        {
+          "kol": "主升龙头空空龙",
+          "dim": "attack_bull",
+          "grade": "C",
+          "badge": "[C | 近30日66.7%/+4.45% | 3笔2天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-13 14:12",
+          "quote": "而这个荣联和常山北明又没有涨停的情况下，那就只能双双把家还直接芭比Q...这种辨识度就只能急杀的时候关注啊"
+        },
+        {
+          "kol": "南山游龙",
+          "dim": "attack_bull",
+          "grade": "C",
+          "badge": "[C | 近30日56.2%/+0.69% | 32笔10天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-13 14:19",
+          "quote": "只有荣联科技和常山北明还在10日线之上...华胜和常山谁带头是需要重点观察"
+        },
+        {
+          "kol": "朱雀路作手",
+          "dim": "attack_bull",
+          "grade": "C",
+          "badge": "[C | 近30日51.7%/+0.59% | 29笔10天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-13 10:11",
+          "quote": "关键看常山北明下周一怎么走，最简单的方法就是观察哪天常山北明或者华胜天成突然走强，或者封板预期第一时间关注思考"
+        },
+        {
+          "kol": "杭城小七哥",
+          "dim": "avoid_bear",
+          "grade": "D",
+          "badge": "[D | 全期避坑40.0%/次日+1.28%(近30日仅4笔) | 30笔22天]",
+          "stance": "bearish_avoid",
+          "pub_dt": "2026-12-11 16:08",
+          "quote": "10:38分，此时常山北明的承接已经即将衰竭。第一梯队的核心票只要出现传导，跑路就是你要做的事。"
+        }
+      ]
+    },
+    {
       "code6": "000721",
       "stock_name": "西安饮食",
       "stock_grade": "S",
       "net_score": 4,
       "n_kol_total": 9,
+      "raw_bull_cnt": 4,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 5,
       "bull_a": 1,
       "bull_b": 2,
       "avoid_a": 0,
@@ -747,6 +856,9 @@
       "stock_grade": "S",
       "net_score": 4,
       "n_kol_total": 4,
+      "raw_bull_cnt": 3,
+      "raw_bear_cnt": 1,
+      "raw_anchor_cnt": 0,
       "bull_a": 0,
       "bull_b": 3,
       "avoid_a": 0,
@@ -794,124 +906,14 @@
       ]
     },
     {
-      "code6": "000158",
-      "stock_name": "常山北明",
-      "stock_grade": "S",
-      "net_score": 3,
-      "n_kol_total": 6,
-      "bull_a": 1,
-      "bull_b": 1,
-      "avoid_a": 0,
-      "avoid_b": 0,
-      "scored_bull": [
-        {
-          "kol": "候猎寻龙",
-          "grade": "A",
-          "pts": 2,
-          "badge": "[A | 近30日65.4%/+3.28% | 26笔13天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-11 18:11",
-          "quote": "节点强度核心常山北明，连续多天逆势，尾盘也有资金抢筹常山，这个方向要看周一是否可以反包，否则就仅剩下反抽的机会"
-        },
-        {
-          "kol": "玫瑰抓龙头",
-          "grade": "B",
-          "pts": 1,
-          "badge": "[B | 近30日59.1%/+0.99% | 88笔17天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-13 10:43",
-          "quote": "还是可以在观察一天，下周一如何走都不知道...只要稍微超预期点，一堆大资金会不会跟随？明日观察 10cm 常山北明"
-        }
-      ],
-      "scored_avoid": [],
-      "unscored_mentions": [
-        {
-          "kol": "主升龙头空空龙",
-          "dim": "attack_bull",
-          "grade": "C",
-          "badge": "[C | 近30日66.7%/+4.45% | 3笔2天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-13 14:12",
-          "quote": "而这个荣联和常山北明又没有涨停的情况下，那就只能双双把家还直接芭比Q...这种辨识度就只能急杀的时候关注啊"
-        },
-        {
-          "kol": "南山游龙",
-          "dim": "attack_bull",
-          "grade": "C",
-          "badge": "[C | 近30日56.2%/+0.69% | 32笔10天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-13 14:19",
-          "quote": "只有荣联科技和常山北明还在10日线之上...华胜和常山谁带头是需要重点观察"
-        },
-        {
-          "kol": "朱雀路作手",
-          "dim": "attack_bull",
-          "grade": "C",
-          "badge": "[C | 近30日51.7%/+0.59% | 29笔10天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-13 10:11",
-          "quote": "关键看常山北明下周一怎么走，最简单的方法就是观察哪天常山北明或者华胜天成突然走强，或者封板预期第一时间关注思考"
-        },
-        {
-          "kol": "杭城小七哥",
-          "dim": "avoid_bear",
-          "grade": "D",
-          "badge": "[D | 全期避坑40.0%/次日+1.28%(近30日仅4笔) | 30笔22天]",
-          "stance": "bearish_avoid",
-          "pub_dt": "2026-12-11 16:08",
-          "quote": "10:38分，此时常山北明的承接已经即将衰竭。第一梯队的核心票只要出现传导，跑路就是你要做的事。"
-        }
-      ]
-    },
-    {
-      "code6": "000530",
-      "stock_name": "冰山冷热",
-      "stock_grade": "S",
-      "net_score": 3,
-      "n_kol_total": 3,
-      "bull_a": 1,
-      "bull_b": 1,
-      "avoid_a": 0,
-      "avoid_b": 0,
-      "scored_bull": [
-        {
-          "kol": "候猎寻龙",
-          "grade": "A",
-          "pts": 2,
-          "badge": "[A | 近30日65.4%/+3.28% | 26笔13天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-11 18:11",
-          "quote": "独立个股抱团行情，从东方海洋到冰山冷热；冰山冷热是紫阳东路引导，所以后续溢价席位也是弱势核心炒作方向"
-        },
-        {
-          "kol": "九凤盘龙",
-          "grade": "B",
-          "pts": 1,
-          "badge": "[B | 近30日63.5%/+0.53% | 52笔16天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-12 17:01",
-          "quote": "换手晋级二连板，超预期上板介入，趋势龙头和核心的地位无可挑衅，可作为大消费的趋势标的持续关注"
-        }
-      ],
-      "scored_avoid": [],
-      "unscored_mentions": [
-        {
-          "kol": "庄哥说股",
-          "dim": "attack_bull",
-          "grade": "D",
-          "badge": "[D | 近30日39.1%/-1.09% | 69笔20天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-13 14:31",
-          "quote": "二板五只桂林旅游和冰山冷热辨识度相对更高"
-        }
-      ]
-    },
-    {
       "code6": "000521",
       "stock_name": "长虹美菱",
       "stock_grade": "S",
       "net_score": 3,
       "n_kol_total": 4,
+      "raw_bull_cnt": 3,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 1,
       "bull_a": 0,
       "bull_b": 3,
       "avoid_a": 0,
@@ -959,145 +961,14 @@
       ]
     },
     {
-      "code6": "000888",
-      "stock_name": "峨眉山Ａ",
-      "stock_grade": "S",
-      "net_score": 3,
-      "n_kol_total": 3,
-      "bull_a": 0,
-      "bull_b": 2,
-      "avoid_a": 0,
-      "avoid_b": 0,
-      "scored_bull": [
-        {
-          "kol": "九凤盘龙",
-          "grade": "B",
-          "pts": 2,
-          "badge": "[B | 近30日63.5%/+0.53% | 52笔16天]",
-          "stance": "bullish_buy",
-          "pub_dt": "2026-12-12 17:01",
-          "quote": "午盘完美收入囊中。按照龙头西饮食7版的话，峨眉5版到6版是不是也是可以期待的"
-        },
-        {
-          "kol": "酒馆老李",
-          "grade": "B",
-          "pts": 1,
-          "badge": "[B | 近30日53.8%/+0.63% | 26笔15天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-11 16:03",
-          "quote": "峨眉山A，昨天和计划进场的老哥们，今天已经吃上肉了，周一同样一并聊，跟西安饮食的反馈联起来看"
-        }
-      ],
-      "scored_avoid": [],
-      "unscored_mentions": [
-        {
-          "kol": "南山游龙",
-          "dim": "anchor",
-          "grade": "B",
-          "badge": "[节奏B]",
-          "stance": "neutral_anchor",
-          "pub_dt": "2026-12-13 14:19",
-          "quote": "3板: 峨眉山：消费3板小弟。同一个网红带货，同样加速不好接。"
-        }
-      ]
-    },
-    {
-      "code6": "600127",
-      "stock_name": "金健米业",
-      "stock_grade": "A",
-      "net_score": 3,
-      "n_kol_total": 3,
-      "bull_a": 1,
-      "bull_b": 0,
-      "avoid_a": 0,
-      "avoid_b": 0,
-      "scored_bull": [
-        {
-          "kol": "翔宇研股",
-          "grade": "A",
-          "pts": 3,
-          "badge": "[A | 近30日69.6%/+4.16% | 23笔11天]",
-          "stance": "bullish_buy",
-          "pub_dt": "2026-12-11 16:15",
-          "quote": "金健米业（6成仓，核心持仓），位置低、安全边际高，下周盈利兑现确定性强，周一调仓出来切去金健"
-        }
-      ],
-      "scored_avoid": [],
-      "unscored_mentions": [
-        {
-          "kol": "庄哥说股",
-          "dim": "attack_bull",
-          "grade": "D",
-          "badge": "[D | 近30日39.1%/-1.09% | 69笔20天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-13 14:31",
-          "quote": "首板13只只看曲江文旅、南京新百、金健米业谁先2板"
-        },
-        {
-          "kol": "延边刺客",
-          "dim": "avoid_bear",
-          "grade": "D",
-          "badge": "[D | 近30日避坑54.3%/次日+1.69% | 46笔13天]",
-          "stance": "bearish_avoid",
-          "pub_dt": "2026-12-11 16:46",
-          "quote": "发酵够呛能信，高位兑现你也是一点办法没有的，提前透支预期差，可玩性不高"
-        }
-      ]
-    },
-    {
-      "code6": "601991",
-      "stock_name": "大唐发电",
-      "stock_grade": "A",
-      "net_score": 3,
-      "n_kol_total": 1,
-      "bull_a": 1,
-      "bull_b": 0,
-      "avoid_a": 0,
-      "avoid_b": 0,
-      "scored_bull": [
-        {
-          "kol": "翔宇研股",
-          "grade": "A",
-          "pts": 3,
-          "badge": "[A | 近30日69.6%/+4.16% | 23笔11天]",
-          "stance": "bullish_buy",
-          "pub_dt": "2026-12-11 16:15",
-          "quote": "今天新进的大唐发电，走的是电力防御+低位补涨逻辑，安全性高，下周可从容下车，无需过度担心"
-        }
-      ],
-      "scored_avoid": [],
-      "unscored_mentions": []
-    },
-    {
-      "code6": "002104",
-      "stock_name": "恒宝股份",
-      "stock_grade": "A",
-      "net_score": 2,
-      "n_kol_total": 1,
-      "bull_a": 1,
-      "bull_b": 0,
-      "avoid_a": 0,
-      "avoid_b": 0,
-      "scored_bull": [
-        {
-          "kol": "翔宇研股",
-          "grade": "A",
-          "pts": 2,
-          "badge": "[A | 近30日69.6%/+4.16% | 23笔11天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-11 16:15",
-          "quote": "恒宝股份（2成仓，试错标的），日内回撤约7%，非趋势性破位，周一观察承接力，弱则果断离场"
-        }
-      ],
-      "scored_avoid": [],
-      "unscored_mentions": []
-    },
-    {
       "code6": "000818",
       "stock_name": "航锦科技",
       "stock_grade": "A",
       "net_score": 2,
       "n_kol_total": 4,
+      "raw_bull_cnt": 3,
+      "raw_bear_cnt": 1,
+      "raw_anchor_cnt": 0,
       "bull_a": 0,
       "bull_b": 1,
       "avoid_a": 0,
@@ -1145,69 +1016,14 @@
       ]
     },
     {
-      "code6": "600797",
-      "stock_name": "浙大网新",
-      "stock_grade": "A",
-      "net_score": 2,
-      "n_kol_total": 2,
-      "bull_a": 0,
-      "bull_b": 1,
-      "avoid_a": 0,
-      "avoid_b": 0,
-      "scored_bull": [
-        {
-          "kol": "风一样的胖刺猬",
-          "grade": "B",
-          "pts": 2,
-          "badge": "[B | 近30日45.5%/+2.71% | 33笔10天]",
-          "stance": "bullish_buy",
-          "pub_dt": "2026-12-11 15:10",
-          "quote": "持；长虹美菱、浙大网新、桂林旅游、吉大正元"
-        }
-      ],
-      "scored_avoid": [],
-      "unscored_mentions": [
-        {
-          "kol": "庄哥说股",
-          "dim": "attack_bull",
-          "grade": "D",
-          "badge": "[D | 近30日39.1%/-1.09% | 69笔20天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-13 14:31",
-          "quote": "明天浙大网新3板是板块高度确认"
-        }
-      ]
-    },
-    {
-      "code6": "003029",
-      "stock_name": "吉大正元",
-      "stock_grade": "A",
-      "net_score": 2,
-      "n_kol_total": 1,
-      "bull_a": 0,
-      "bull_b": 1,
-      "avoid_a": 0,
-      "avoid_b": 0,
-      "scored_bull": [
-        {
-          "kol": "风一样的胖刺猬",
-          "grade": "B",
-          "pts": 2,
-          "badge": "[B | 近30日45.5%/+2.71% | 33笔10天]",
-          "stance": "bullish_buy",
-          "pub_dt": "2026-12-11 15:10",
-          "quote": "持；长虹美菱、浙大网新、桂林旅游、吉大正元"
-        }
-      ],
-      "scored_avoid": [],
-      "unscored_mentions": []
-    },
-    {
       "code6": "300766",
       "stock_name": "每日互动",
       "stock_grade": "B",
       "net_score": 1,
       "n_kol_total": 4,
+      "raw_bull_cnt": 3,
+      "raw_bear_cnt": 1,
+      "raw_anchor_cnt": 0,
       "bull_a": 0,
       "bull_b": 1,
       "avoid_a": 0,
@@ -1255,11 +1071,60 @@
       ]
     },
     {
+      "code6": "000530",
+      "stock_name": "冰山冷热",
+      "stock_grade": "S",
+      "net_score": 3,
+      "n_kol_total": 3,
+      "raw_bull_cnt": 3,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 0,
+      "bull_a": 1,
+      "bull_b": 1,
+      "avoid_a": 0,
+      "avoid_b": 0,
+      "scored_bull": [
+        {
+          "kol": "候猎寻龙",
+          "grade": "A",
+          "pts": 2,
+          "badge": "[A | 近30日65.4%/+3.28% | 26笔13天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-11 18:11",
+          "quote": "独立个股抱团行情，从东方海洋到冰山冷热；冰山冷热是紫阳东路引导，所以后续溢价席位也是弱势核心炒作方向"
+        },
+        {
+          "kol": "九凤盘龙",
+          "grade": "B",
+          "pts": 1,
+          "badge": "[B | 近30日63.5%/+0.53% | 52笔16天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-12 17:01",
+          "quote": "换手晋级二连板，超预期上板介入，趋势龙头和核心的地位无可挑衅，可作为大消费的趋势标的持续关注"
+        }
+      ],
+      "scored_avoid": [],
+      "unscored_mentions": [
+        {
+          "kol": "庄哥说股",
+          "dim": "attack_bull",
+          "grade": "D",
+          "badge": "[D | 近30日39.1%/-1.09% | 69笔20天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-13 14:31",
+          "quote": "二板五只桂林旅游和冰山冷热辨识度相对更高"
+        }
+      ]
+    },
+    {
       "code6": "000978",
       "stock_name": "桂林旅游",
       "stock_grade": "B",
       "net_score": 1,
       "n_kol_total": 3,
+      "raw_bull_cnt": 3,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 0,
       "bull_a": 0,
       "bull_b": 1,
       "avoid_a": 0,
@@ -1298,261 +1163,14 @@
       ]
     },
     {
-      "code6": "002242",
-      "stock_name": "九阳股份",
-      "stock_grade": "B",
-      "net_score": 1,
-      "n_kol_total": 3,
-      "bull_a": 0,
-      "bull_b": 1,
-      "avoid_a": 0,
-      "avoid_b": 0,
-      "scored_bull": [
-        {
-          "kol": "九凤盘龙",
-          "grade": "B",
-          "pts": 1,
-          "badge": "[B | 近30日63.5%/+0.53% | 52笔16天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-12 17:01",
-          "quote": "下周一直接冲板有被续杯风险，建议冲高后及时跑路，回调下来不触发续杯可再接回来"
-        }
-      ],
-      "scored_avoid": [],
-      "unscored_mentions": [
-        {
-          "kol": "庄哥说股",
-          "dim": "anchor",
-          "grade": "A",
-          "badge": "[节奏A]",
-          "stance": "neutral_anchor",
-          "pub_dt": "2026-12-13 14:31",
-          "quote": "能打败它的只有jg，周一晚上出结果，后手也不好参与了"
-        },
-        {
-          "kol": "小宝1105",
-          "dim": "avoid_bear",
-          "grade": "C",
-          "badge": "[C | 近30日避坑50.0%/次日+0.58% | 10笔4天]",
-          "stance": "bearish_avoid",
-          "pub_dt": "2026-12-11 15:00",
-          "quote": "下午资金感觉一直在暗示九阳，山东、消费、家电、机器人，都是九阳属性。但是这么搞，九阳能有预期差吗？"
-        }
-      ]
-    },
-    {
-      "code6": "000525",
-      "stock_name": "红太阳",
-      "stock_grade": "B",
-      "net_score": 1,
-      "n_kol_total": 2,
-      "bull_a": 0,
-      "bull_b": 1,
-      "avoid_a": 0,
-      "avoid_b": 0,
-      "scored_bull": [
-        {
-          "kol": "玫瑰抓龙头",
-          "grade": "B",
-          "pts": 1,
-          "badge": "[B | 近30日59.1%/+0.99% | 88笔17天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-13 10:43",
-          "quote": "明日观察 10cm 西安饮食 常山北明 东信和平 红太阳 长虹美菱"
-        }
-      ],
-      "scored_avoid": [],
-      "unscored_mentions": [
-        {
-          "kol": "风一样的胖刺猬",
-          "dim": "avoid_bear",
-          "grade": "D",
-          "badge": "[D | 近30日避坑47.6%/次日+0.84% | 21笔6天]",
-          "stance": "sold_exit",
-          "pub_dt": "2026-12-11 15:10",
-          "quote": "出荣联科技、红太阳、华东重机、东信和平……"
-        }
-      ]
-    },
-    {
-      "code6": "301287",
-      "stock_name": "康力源",
-      "stock_grade": "B",
-      "net_score": 1,
-      "n_kol_total": 1,
-      "bull_a": 0,
-      "bull_b": 1,
-      "avoid_a": 0,
-      "avoid_b": 0,
-      "scored_bull": [
-        {
-          "kol": "玫瑰抓龙头",
-          "grade": "B",
-          "pts": 1,
-          "badge": "[B | 近30日59.1%/+0.99% | 88笔17天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-13 10:43",
-          "quote": "明日观察 ... 20cm 康力源 每日互动"
-        }
-      ],
-      "scored_avoid": [],
-      "unscored_mentions": []
-    },
-    {
-      "code6": "600658",
-      "stock_name": "电子城",
-      "stock_grade": "B",
-      "net_score": 1,
-      "n_kol_total": 1,
-      "bull_a": 0,
-      "bull_b": 1,
-      "avoid_a": 0,
-      "avoid_b": 0,
-      "scored_bull": [
-        {
-          "kol": "风一样的胖刺猬",
-          "grade": "B",
-          "pts": 1,
-          "badge": "[B | 近30日45.5%/+2.71% | 33笔10天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-12 22:21",
-          "quote": "周五板块只有东信和平、电子城、长虹美菱三家涨停，周一重点看电科网安稳住板块情绪的前提下，板块活口能否超预期走强带领板块回流"
-        }
-      ],
-      "scored_avoid": [],
-      "unscored_mentions": []
-    },
-    {
-      "code6": "603919",
-      "stock_name": "金徽酒",
-      "stock_grade": "B",
-      "net_score": 1,
-      "n_kol_total": 1,
-      "bull_a": 0,
-      "bull_b": 1,
-      "avoid_a": 0,
-      "avoid_b": 0,
-      "scored_bull": [
-        {
-          "kol": "风一样的胖刺猬",
-          "grade": "B",
-          "pts": 1,
-          "badge": "[B | 近30日45.5%/+2.71% | 33笔10天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-11 15:10",
-          "quote": "白酒板块大涨，开盘你跑啥。虽然主力不作人，等一等，慌啥子嘛"
-        }
-      ],
-      "scored_avoid": [],
-      "unscored_mentions": []
-    },
-    {
-      "code6": "920092",
-      "stock_name": "汉鑫科技",
-      "stock_grade": "B",
-      "net_score": 1,
-      "n_kol_total": 1,
-      "bull_a": 0,
-      "bull_b": 1,
-      "avoid_a": 0,
-      "avoid_b": 0,
-      "scored_bull": [
-        {
-          "kol": "玫瑰抓龙头",
-          "grade": "B",
-          "pts": 1,
-          "badge": "[B | 近30日59.1%/+0.99% | 88笔17天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-13 10:43",
-          "quote": "明日观察 ... 30cm 汉鑫科技"
-        }
-      ],
-      "scored_avoid": [],
-      "unscored_mentions": []
-    },
-    {
-      "code6": "002261",
-      "stock_name": "拓维信息",
-      "stock_grade": "避坑",
-      "net_score": -3,
-      "n_kol_total": 3,
-      "bull_a": 0,
-      "bull_b": 0,
-      "avoid_a": 1,
-      "avoid_b": 0,
-      "scored_bull": [],
-      "scored_avoid": [
-        {
-          "kol": "庄哥说股",
-          "grade": "A",
-          "pts": -3,
-          "badge": "[A | 近30日避坑61.4%/次日-2.33% | 44笔15天]",
-          "stance": "bearish_avoid",
-          "pub_dt": "2026-12-13 14:31",
-          "quote": "四川长虹（600839.SH）、拓维信息（002261.SZ）：过气了，早点切换吧"
-        }
-      ],
-      "unscored_mentions": [
-        {
-          "kol": "主升龙头空空龙",
-          "dim": "attack_bull",
-          "grade": "C",
-          "badge": "[C | 近30日66.7%/+4.45% | 3笔2天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-13 14:12",
-          "quote": "拓维信息早盘往下杀...这种辨识度就只能急杀的时候关注啊"
-        },
-        {
-          "kol": "杭城小七哥",
-          "dim": "avoid_bear",
-          "grade": "D",
-          "badge": "[D | 全期避坑40.0%/次日+1.28%(近30日仅4笔) | 30笔22天]",
-          "stance": "bearish_avoid",
-          "pub_dt": "2026-12-13 10:15",
-          "quote": "华为板块退潮三信号，第一梯队的三只票任意一只跌停无理由走人。周五拓维信息跌停，直接按死。"
-        }
-      ]
-    },
-    {
-      "code6": "600839",
-      "stock_name": "四川长虹",
-      "stock_grade": "避坑",
-      "net_score": -3,
-      "n_kol_total": 2,
-      "bull_a": 0,
-      "bull_b": 0,
-      "avoid_a": 1,
-      "avoid_b": 0,
-      "scored_bull": [],
-      "scored_avoid": [
-        {
-          "kol": "庄哥说股",
-          "grade": "A",
-          "pts": -3,
-          "badge": "[A | 近30日避坑61.4%/次日-2.33% | 44笔15天]",
-          "stance": "bearish_avoid",
-          "pub_dt": "2026-12-13 14:31",
-          "quote": "四川长虹（600839.SH）、拓维信息（002261.SZ）：过气了，早点切换吧"
-        }
-      ],
-      "unscored_mentions": [
-        {
-          "kol": "主升龙头空空龙",
-          "dim": "attack_bull",
-          "grade": "C",
-          "badge": "[C | 近30日66.7%/+4.45% | 3笔2天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-13 14:12",
-          "quote": "四川长虹一直做不起来，就是都是在大深水-6到-9这个点...这种辨识度就只能急杀的时候关注啊"
-        }
-      ]
-    },
-    {
       "code6": "002642",
       "stock_name": "荣联科技",
       "stock_grade": "低置信/锚定",
       "net_score": 0,
       "n_kol_total": 4,
+      "raw_bull_cnt": 2,
+      "raw_bear_cnt": 1,
+      "raw_anchor_cnt": 1,
       "bull_a": 0,
       "bull_b": 0,
       "avoid_a": 0,
@@ -1604,6 +1222,9 @@
       "stock_grade": "低置信/锚定",
       "net_score": 0,
       "n_kol_total": 4,
+      "raw_bull_cnt": 2,
+      "raw_bear_cnt": 1,
+      "raw_anchor_cnt": 1,
       "bull_a": 0,
       "bull_b": 0,
       "avoid_a": 0,
@@ -1650,11 +1271,271 @@
       ]
     },
     {
+      "code6": "000888",
+      "stock_name": "峨眉山Ａ",
+      "stock_grade": "S",
+      "net_score": 3,
+      "n_kol_total": 3,
+      "raw_bull_cnt": 2,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 1,
+      "bull_a": 0,
+      "bull_b": 2,
+      "avoid_a": 0,
+      "avoid_b": 0,
+      "scored_bull": [
+        {
+          "kol": "九凤盘龙",
+          "grade": "B",
+          "pts": 2,
+          "badge": "[B | 近30日63.5%/+0.53% | 52笔16天]",
+          "stance": "bullish_buy",
+          "pub_dt": "2026-12-12 17:01",
+          "quote": "午盘完美收入囊中。按照龙头西饮食7版的话，峨眉5版到6版是不是也是可以期待的"
+        },
+        {
+          "kol": "酒馆老李",
+          "grade": "B",
+          "pts": 1,
+          "badge": "[B | 近30日53.8%/+0.63% | 26笔15天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-11 16:03",
+          "quote": "峨眉山A，昨天和计划进场的老哥们，今天已经吃上肉了，周一同样一并聊，跟西安饮食的反馈联起来看"
+        }
+      ],
+      "scored_avoid": [],
+      "unscored_mentions": [
+        {
+          "kol": "南山游龙",
+          "dim": "anchor",
+          "grade": "B",
+          "badge": "[节奏B]",
+          "stance": "neutral_anchor",
+          "pub_dt": "2026-12-13 14:19",
+          "quote": "3板: 峨眉山：消费3板小弟。同一个网红带货，同样加速不好接。"
+        }
+      ]
+    },
+    {
+      "code6": "600127",
+      "stock_name": "金健米业",
+      "stock_grade": "A",
+      "net_score": 3,
+      "n_kol_total": 3,
+      "raw_bull_cnt": 2,
+      "raw_bear_cnt": 1,
+      "raw_anchor_cnt": 0,
+      "bull_a": 1,
+      "bull_b": 0,
+      "avoid_a": 0,
+      "avoid_b": 0,
+      "scored_bull": [
+        {
+          "kol": "翔宇研股",
+          "grade": "A",
+          "pts": 3,
+          "badge": "[A | 近30日69.6%/+4.16% | 23笔11天]",
+          "stance": "bullish_buy",
+          "pub_dt": "2026-12-11 16:15",
+          "quote": "金健米业（6成仓，核心持仓），位置低、安全边际高，下周盈利兑现确定性强，周一调仓出来切去金健"
+        }
+      ],
+      "scored_avoid": [],
+      "unscored_mentions": [
+        {
+          "kol": "庄哥说股",
+          "dim": "attack_bull",
+          "grade": "D",
+          "badge": "[D | 近30日39.1%/-1.09% | 69笔20天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-13 14:31",
+          "quote": "首板13只只看曲江文旅、南京新百、金健米业谁先2板"
+        },
+        {
+          "kol": "延边刺客",
+          "dim": "avoid_bear",
+          "grade": "D",
+          "badge": "[D | 近30日避坑54.3%/次日+1.69% | 46笔13天]",
+          "stance": "bearish_avoid",
+          "pub_dt": "2026-12-11 16:46",
+          "quote": "发酵够呛能信，高位兑现你也是一点办法没有的，提前透支预期差，可玩性不高"
+        }
+      ]
+    },
+    {
+      "code6": "600797",
+      "stock_name": "浙大网新",
+      "stock_grade": "A",
+      "net_score": 2,
+      "n_kol_total": 2,
+      "raw_bull_cnt": 2,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 0,
+      "bull_a": 0,
+      "bull_b": 1,
+      "avoid_a": 0,
+      "avoid_b": 0,
+      "scored_bull": [
+        {
+          "kol": "风一样的胖刺猬",
+          "grade": "B",
+          "pts": 2,
+          "badge": "[B | 近30日45.5%/+2.71% | 33笔10天]",
+          "stance": "bullish_buy",
+          "pub_dt": "2026-12-11 15:10",
+          "quote": "持；长虹美菱、浙大网新、桂林旅游、吉大正元"
+        }
+      ],
+      "scored_avoid": [],
+      "unscored_mentions": [
+        {
+          "kol": "庄哥说股",
+          "dim": "attack_bull",
+          "grade": "D",
+          "badge": "[D | 近30日39.1%/-1.09% | 69笔20天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-13 14:31",
+          "quote": "明天浙大网新3板是板块高度确认"
+        }
+      ]
+    },
+    {
+      "code6": "600571",
+      "stock_name": "信雅达",
+      "stock_grade": "低置信/锚定",
+      "net_score": 0,
+      "n_kol_total": 2,
+      "raw_bull_cnt": 2,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 0,
+      "bull_a": 0,
+      "bull_b": 0,
+      "avoid_a": 0,
+      "avoid_b": 0,
+      "scored_bull": [],
+      "scored_avoid": [],
+      "unscored_mentions": [
+        {
+          "kol": "南山游龙",
+          "dim": "attack_bull",
+          "grade": "C",
+          "badge": "[C | 近30日56.2%/+0.69% | 32笔10天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-13 14:19",
+          "quote": "会打板排撤的朋友可以看一下。主板核心：浙大网安、九安医疗、杭钢股份、航锦科技、信雅达、梦网科技。"
+        },
+        {
+          "kol": "庄哥说股",
+          "dim": "attack_bull",
+          "grade": "D",
+          "badge": "[D | 近30日39.1%/-1.09% | 69笔20天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-13 14:31",
+          "quote": "首板9只只看信雅达、航锦科技、每日互动谁先2板"
+        }
+      ]
+    },
+    {
+      "code6": "002242",
+      "stock_name": "九阳股份",
+      "stock_grade": "B",
+      "net_score": 1,
+      "n_kol_total": 3,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 1,
+      "raw_anchor_cnt": 1,
+      "bull_a": 0,
+      "bull_b": 1,
+      "avoid_a": 0,
+      "avoid_b": 0,
+      "scored_bull": [
+        {
+          "kol": "九凤盘龙",
+          "grade": "B",
+          "pts": 1,
+          "badge": "[B | 近30日63.5%/+0.53% | 52笔16天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-12 17:01",
+          "quote": "下周一直接冲板有被续杯风险，建议冲高后及时跑路，回调下来不触发续杯可再接回来"
+        }
+      ],
+      "scored_avoid": [],
+      "unscored_mentions": [
+        {
+          "kol": "庄哥说股",
+          "dim": "anchor",
+          "grade": "A",
+          "badge": "[节奏A]",
+          "stance": "neutral_anchor",
+          "pub_dt": "2026-12-13 14:31",
+          "quote": "能打败它的只有jg，周一晚上出结果，后手也不好参与了"
+        },
+        {
+          "kol": "小宝1105",
+          "dim": "avoid_bear",
+          "grade": "C",
+          "badge": "[C | 近30日避坑50.0%/次日+0.58% | 10笔4天]",
+          "stance": "bearish_avoid",
+          "pub_dt": "2026-12-11 15:00",
+          "quote": "下午资金感觉一直在暗示九阳，山东、消费、家电、机器人，都是九阳属性。但是这么搞，九阳能有预期差吗？"
+        }
+      ]
+    },
+    {
+      "code6": "002261",
+      "stock_name": "拓维信息",
+      "stock_grade": "避坑",
+      "net_score": -3,
+      "n_kol_total": 3,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 2,
+      "raw_anchor_cnt": 0,
+      "bull_a": 0,
+      "bull_b": 0,
+      "avoid_a": 1,
+      "avoid_b": 0,
+      "scored_bull": [],
+      "scored_avoid": [
+        {
+          "kol": "庄哥说股",
+          "grade": "A",
+          "pts": -3,
+          "badge": "[A | 近30日避坑61.4%/次日-2.33% | 44笔15天]",
+          "stance": "bearish_avoid",
+          "pub_dt": "2026-12-13 14:31",
+          "quote": "四川长虹（600839.SH）、拓维信息（002261.SZ）：过气了，早点切换吧"
+        }
+      ],
+      "unscored_mentions": [
+        {
+          "kol": "主升龙头空空龙",
+          "dim": "attack_bull",
+          "grade": "C",
+          "badge": "[C | 近30日66.7%/+4.45% | 3笔2天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-13 14:12",
+          "quote": "拓维信息早盘往下杀...这种辨识度就只能急杀的时候关注啊"
+        },
+        {
+          "kol": "杭城小七哥",
+          "dim": "avoid_bear",
+          "grade": "D",
+          "badge": "[D | 全期避坑40.0%/次日+1.28%(近30日仅4笔) | 30笔22天]",
+          "stance": "bearish_avoid",
+          "pub_dt": "2026-12-13 10:15",
+          "quote": "华为板块退潮三信号，第一梯队的三只票任意一只跌停无理由走人。周五拓维信息跌停，直接按死。"
+        }
+      ]
+    },
+    {
       "code6": "002268",
       "stock_name": "电科网安",
       "stock_grade": "低置信/锚定",
       "net_score": 0,
       "n_kol_total": 3,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 2,
+      "raw_anchor_cnt": 0,
       "bull_a": 0,
       "bull_b": 0,
       "avoid_a": 0,
@@ -1692,11 +1573,88 @@
       ]
     },
     {
+      "code6": "000525",
+      "stock_name": "红太阳",
+      "stock_grade": "B",
+      "net_score": 1,
+      "n_kol_total": 2,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 1,
+      "raw_anchor_cnt": 0,
+      "bull_a": 0,
+      "bull_b": 1,
+      "avoid_a": 0,
+      "avoid_b": 0,
+      "scored_bull": [
+        {
+          "kol": "玫瑰抓龙头",
+          "grade": "B",
+          "pts": 1,
+          "badge": "[B | 近30日59.1%/+0.99% | 88笔17天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-13 10:43",
+          "quote": "明日观察 10cm 西安饮食 常山北明 东信和平 红太阳 长虹美菱"
+        }
+      ],
+      "scored_avoid": [],
+      "unscored_mentions": [
+        {
+          "kol": "风一样的胖刺猬",
+          "dim": "avoid_bear",
+          "grade": "D",
+          "badge": "[D | 近30日避坑47.6%/次日+0.84% | 21笔6天]",
+          "stance": "sold_exit",
+          "pub_dt": "2026-12-11 15:10",
+          "quote": "出荣联科技、红太阳、华东重机、东信和平……"
+        }
+      ]
+    },
+    {
+      "code6": "600839",
+      "stock_name": "四川长虹",
+      "stock_grade": "避坑",
+      "net_score": -3,
+      "n_kol_total": 2,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 1,
+      "raw_anchor_cnt": 0,
+      "bull_a": 0,
+      "bull_b": 0,
+      "avoid_a": 1,
+      "avoid_b": 0,
+      "scored_bull": [],
+      "scored_avoid": [
+        {
+          "kol": "庄哥说股",
+          "grade": "A",
+          "pts": -3,
+          "badge": "[A | 近30日避坑61.4%/次日-2.33% | 44笔15天]",
+          "stance": "bearish_avoid",
+          "pub_dt": "2026-12-13 14:31",
+          "quote": "四川长虹（600839.SH）、拓维信息（002261.SZ）：过气了，早点切换吧"
+        }
+      ],
+      "unscored_mentions": [
+        {
+          "kol": "主升龙头空空龙",
+          "dim": "attack_bull",
+          "grade": "C",
+          "badge": "[C | 近30日66.7%/+4.45% | 3笔2天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-13 14:12",
+          "quote": "四川长虹一直做不起来，就是都是在大深水-6到-9这个点...这种辨识度就只能急杀的时候关注啊"
+        }
+      ]
+    },
+    {
       "code6": "002432",
       "stock_name": "九安医疗",
       "stock_grade": "低置信/锚定",
       "net_score": 0,
       "n_kol_total": 2,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 1,
+      "raw_anchor_cnt": 0,
       "bull_a": 0,
       "bull_b": 0,
       "avoid_a": 0,
@@ -1730,6 +1688,9 @@
       "stock_grade": "低置信/锚定",
       "net_score": 0,
       "n_kol_total": 2,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 1,
+      "raw_anchor_cnt": 0,
       "bull_a": 0,
       "bull_b": 0,
       "avoid_a": 0,
@@ -1763,6 +1724,9 @@
       "stock_grade": "低置信/锚定",
       "net_score": 0,
       "n_kol_total": 2,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 1,
+      "raw_anchor_cnt": 0,
       "bull_a": 0,
       "bull_b": 0,
       "avoid_a": 0,
@@ -1791,44 +1755,14 @@
       ]
     },
     {
-      "code6": "600571",
-      "stock_name": "信雅达",
-      "stock_grade": "低置信/锚定",
-      "net_score": 0,
-      "n_kol_total": 2,
-      "bull_a": 0,
-      "bull_b": 0,
-      "avoid_a": 0,
-      "avoid_b": 0,
-      "scored_bull": [],
-      "scored_avoid": [],
-      "unscored_mentions": [
-        {
-          "kol": "南山游龙",
-          "dim": "attack_bull",
-          "grade": "C",
-          "badge": "[C | 近30日56.2%/+0.69% | 32笔10天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-13 14:19",
-          "quote": "会打板排撤的朋友可以看一下。主板核心：浙大网安、九安医疗、杭钢股份、航锦科技、信雅达、梦网科技。"
-        },
-        {
-          "kol": "庄哥说股",
-          "dim": "attack_bull",
-          "grade": "D",
-          "badge": "[D | 近30日39.1%/-1.09% | 69笔20天]",
-          "stance": "conditional_watch",
-          "pub_dt": "2026-12-13 14:31",
-          "quote": "首板9只只看信雅达、航锦科技、每日互动谁先2板"
-        }
-      ]
-    },
-    {
       "code6": "600706",
       "stock_name": "曲江文旅",
       "stock_grade": "低置信/锚定",
       "net_score": 0,
       "n_kol_total": 2,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 1,
+      "raw_anchor_cnt": 0,
       "bull_a": 0,
       "bull_b": 0,
       "avoid_a": 0,
@@ -1857,52 +1791,193 @@
       ]
     },
     {
-      "code6": "000030",
-      "stock_name": "富奥股份",
-      "stock_grade": "低置信/锚定",
-      "net_score": 0,
+      "code6": "601991",
+      "stock_name": "大唐发电",
+      "stock_grade": "A",
+      "net_score": 3,
       "n_kol_total": 1,
-      "bull_a": 0,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 0,
+      "bull_a": 1,
       "bull_b": 0,
       "avoid_a": 0,
       "avoid_b": 0,
-      "scored_bull": [],
-      "scored_avoid": [],
-      "unscored_mentions": [
+      "scored_bull": [
         {
-          "kol": "南山游龙",
-          "dim": "avoid_bear",
-          "grade": "D",
-          "badge": "[D | 近30日避坑57.9%/次日+2.08% | 19笔8天]",
-          "stance": "bearish_avoid",
-          "pub_dt": "2026-12-13 14:19",
-          "quote": "2板：富奥股份：谨慎三哥。"
+          "kol": "翔宇研股",
+          "grade": "A",
+          "pts": 3,
+          "badge": "[A | 近30日69.6%/+4.16% | 23笔11天]",
+          "stance": "bullish_buy",
+          "pub_dt": "2026-12-11 16:15",
+          "quote": "今天新进的大唐发电，走的是电力防御+低位补涨逻辑，安全性高，下周可从容下车，无需过度担心"
         }
-      ]
+      ],
+      "scored_avoid": [],
+      "unscored_mentions": []
     },
     {
-      "code6": "000409",
-      "stock_name": "云鼎科技",
-      "stock_grade": "低置信/锚定",
-      "net_score": 0,
+      "code6": "002104",
+      "stock_name": "恒宝股份",
+      "stock_grade": "A",
+      "net_score": 2,
       "n_kol_total": 1,
-      "bull_a": 0,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 0,
+      "bull_a": 1,
       "bull_b": 0,
       "avoid_a": 0,
       "avoid_b": 0,
-      "scored_bull": [],
-      "scored_avoid": [],
-      "unscored_mentions": [
+      "scored_bull": [
         {
-          "kol": "延边刺客",
-          "dim": "avoid_bear",
-          "grade": "D",
-          "badge": "[D | 近30日避坑54.3%/次日+1.69% | 46笔13天]",
-          "stance": "bearish_avoid",
-          "pub_dt": "2026-12-11 16:46",
-          "quote": "九阳出监管+华为补跌，还去弄这个山东华为图啥呢？关键时来自爆用？"
+          "kol": "翔宇研股",
+          "grade": "A",
+          "pts": 2,
+          "badge": "[A | 近30日69.6%/+4.16% | 23笔11天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-11 16:15",
+          "quote": "恒宝股份（2成仓，试错标的），日内回撤约7%，非趋势性破位，周一观察承接力，弱则果断离场"
         }
-      ]
+      ],
+      "scored_avoid": [],
+      "unscored_mentions": []
+    },
+    {
+      "code6": "003029",
+      "stock_name": "吉大正元",
+      "stock_grade": "A",
+      "net_score": 2,
+      "n_kol_total": 1,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 0,
+      "bull_a": 0,
+      "bull_b": 1,
+      "avoid_a": 0,
+      "avoid_b": 0,
+      "scored_bull": [
+        {
+          "kol": "风一样的胖刺猬",
+          "grade": "B",
+          "pts": 2,
+          "badge": "[B | 近30日45.5%/+2.71% | 33笔10天]",
+          "stance": "bullish_buy",
+          "pub_dt": "2026-12-11 15:10",
+          "quote": "持；长虹美菱、浙大网新、桂林旅游、吉大正元"
+        }
+      ],
+      "scored_avoid": [],
+      "unscored_mentions": []
+    },
+    {
+      "code6": "301287",
+      "stock_name": "康力源",
+      "stock_grade": "B",
+      "net_score": 1,
+      "n_kol_total": 1,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 0,
+      "bull_a": 0,
+      "bull_b": 1,
+      "avoid_a": 0,
+      "avoid_b": 0,
+      "scored_bull": [
+        {
+          "kol": "玫瑰抓龙头",
+          "grade": "B",
+          "pts": 1,
+          "badge": "[B | 近30日59.1%/+0.99% | 88笔17天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-13 10:43",
+          "quote": "明日观察 ... 20cm 康力源 每日互动"
+        }
+      ],
+      "scored_avoid": [],
+      "unscored_mentions": []
+    },
+    {
+      "code6": "600658",
+      "stock_name": "电子城",
+      "stock_grade": "B",
+      "net_score": 1,
+      "n_kol_total": 1,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 0,
+      "bull_a": 0,
+      "bull_b": 1,
+      "avoid_a": 0,
+      "avoid_b": 0,
+      "scored_bull": [
+        {
+          "kol": "风一样的胖刺猬",
+          "grade": "B",
+          "pts": 1,
+          "badge": "[B | 近30日45.5%/+2.71% | 33笔10天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-12 22:21",
+          "quote": "周五板块只有东信和平、电子城、长虹美菱三家涨停，周一重点看电科网安稳住板块情绪的前提下，板块活口能否超预期走强带领板块回流"
+        }
+      ],
+      "scored_avoid": [],
+      "unscored_mentions": []
+    },
+    {
+      "code6": "603919",
+      "stock_name": "金徽酒",
+      "stock_grade": "B",
+      "net_score": 1,
+      "n_kol_total": 1,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 0,
+      "bull_a": 0,
+      "bull_b": 1,
+      "avoid_a": 0,
+      "avoid_b": 0,
+      "scored_bull": [
+        {
+          "kol": "风一样的胖刺猬",
+          "grade": "B",
+          "pts": 1,
+          "badge": "[B | 近30日45.5%/+2.71% | 33笔10天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-11 15:10",
+          "quote": "白酒板块大涨，开盘你跑啥。虽然主力不作人，等一等，慌啥子嘛"
+        }
+      ],
+      "scored_avoid": [],
+      "unscored_mentions": []
+    },
+    {
+      "code6": "920092",
+      "stock_name": "汉鑫科技",
+      "stock_grade": "B",
+      "net_score": 1,
+      "n_kol_total": 1,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 0,
+      "bull_a": 0,
+      "bull_b": 1,
+      "avoid_a": 0,
+      "avoid_b": 0,
+      "scored_bull": [
+        {
+          "kol": "玫瑰抓龙头",
+          "grade": "B",
+          "pts": 1,
+          "badge": "[B | 近30日59.1%/+0.99% | 88笔17天]",
+          "stance": "conditional_watch",
+          "pub_dt": "2026-12-13 10:43",
+          "quote": "明日观察 ... 30cm 汉鑫科技"
+        }
+      ],
+      "scored_avoid": [],
+      "unscored_mentions": []
     },
     {
       "code6": "002148",
@@ -1910,6 +1985,9 @@
       "stock_grade": "低置信/锚定",
       "net_score": 0,
       "n_kol_total": 1,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 0,
       "bull_a": 0,
       "bull_b": 0,
       "avoid_a": 0,
@@ -1929,35 +2007,14 @@
       ]
     },
     {
-      "code6": "002696",
-      "stock_name": "百洋股份",
-      "stock_grade": "低置信/锚定",
-      "net_score": 0,
-      "n_kol_total": 1,
-      "bull_a": 0,
-      "bull_b": 0,
-      "avoid_a": 0,
-      "avoid_b": 0,
-      "scored_bull": [],
-      "scored_avoid": [],
-      "unscored_mentions": [
-        {
-          "kol": "延边刺客",
-          "dim": "avoid_bear",
-          "grade": "D",
-          "badge": "[D | 近30日避坑54.3%/次日+1.69% | 46笔13天]",
-          "stance": "bearish_avoid",
-          "pub_dt": "2026-12-11 16:46",
-          "quote": "百洋股份、九阳红盘配合中，但是主动性差冰山一点+东洋跌停，属于潜在败笔"
-        }
-      ]
-    },
-    {
       "code6": "300984",
       "stock_name": "金沃股份",
       "stock_grade": "低置信/锚定",
       "net_score": 0,
       "n_kol_total": 1,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 0,
       "bull_a": 0,
       "bull_b": 0,
       "avoid_a": 0,
@@ -1977,35 +2034,14 @@
       ]
     },
     {
-      "code6": "301316",
-      "stock_name": "慧博云通",
-      "stock_grade": "低置信/锚定",
-      "net_score": 0,
-      "n_kol_total": 1,
-      "bull_a": 0,
-      "bull_b": 0,
-      "avoid_a": 0,
-      "avoid_b": 0,
-      "scored_bull": [],
-      "scored_avoid": [],
-      "unscored_mentions": [
-        {
-          "kol": "庄哥说股",
-          "dim": "anchor",
-          "grade": "A",
-          "badge": "[节奏A]",
-          "stance": "neutral_anchor",
-          "pub_dt": "2026-12-13 14:31",
-          "quote": "周一最该盯的锚定：1.华胜天成、四川长虹、拓维信息、慧博云通的负反馈减少"
-        }
-      ]
-    },
-    {
       "code6": "301391",
       "stock_name": "卡莱特",
       "stock_grade": "低置信/锚定",
       "net_score": 0,
       "n_kol_total": 1,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 0,
       "bull_a": 0,
       "bull_b": 0,
       "avoid_a": 0,
@@ -2030,6 +2066,9 @@
       "stock_grade": "低置信/锚定",
       "net_score": 0,
       "n_kol_total": 1,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 0,
       "bull_a": 0,
       "bull_b": 0,
       "avoid_a": 0,
@@ -2054,6 +2093,9 @@
       "stock_grade": "低置信/锚定",
       "net_score": 0,
       "n_kol_total": 1,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 0,
       "bull_a": 0,
       "bull_b": 0,
       "avoid_a": 0,
@@ -2078,6 +2120,9 @@
       "stock_grade": "低置信/锚定",
       "net_score": 0,
       "n_kol_total": 1,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 0,
       "bull_a": 0,
       "bull_b": 0,
       "avoid_a": 0,
@@ -2102,6 +2147,9 @@
       "stock_grade": "低置信/锚定",
       "net_score": 0,
       "n_kol_total": 1,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 0,
       "bull_a": 0,
       "bull_b": 0,
       "avoid_a": 0,
@@ -2126,6 +2174,9 @@
       "stock_grade": "低置信/锚定",
       "net_score": 0,
       "n_kol_total": 1,
+      "raw_bull_cnt": 1,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 0,
       "bull_a": 0,
       "bull_b": 0,
       "avoid_a": 0,
@@ -2141,6 +2192,114 @@
           "stance": "conditional_watch",
           "pub_dt": "2026-12-13 14:19",
           "quote": "2板：南宁百货/桂林旅游/一鸣食品：消费的2板小弟，明天有个PK关系。"
+        }
+      ]
+    },
+    {
+      "code6": "000030",
+      "stock_name": "富奥股份",
+      "stock_grade": "低置信/锚定",
+      "net_score": 0,
+      "n_kol_total": 1,
+      "raw_bull_cnt": 0,
+      "raw_bear_cnt": 1,
+      "raw_anchor_cnt": 0,
+      "bull_a": 0,
+      "bull_b": 0,
+      "avoid_a": 0,
+      "avoid_b": 0,
+      "scored_bull": [],
+      "scored_avoid": [],
+      "unscored_mentions": [
+        {
+          "kol": "南山游龙",
+          "dim": "avoid_bear",
+          "grade": "D",
+          "badge": "[D | 近30日避坑57.9%/次日+2.08% | 19笔8天]",
+          "stance": "bearish_avoid",
+          "pub_dt": "2026-12-13 14:19",
+          "quote": "2板：富奥股份：谨慎三哥。"
+        }
+      ]
+    },
+    {
+      "code6": "000409",
+      "stock_name": "云鼎科技",
+      "stock_grade": "低置信/锚定",
+      "net_score": 0,
+      "n_kol_total": 1,
+      "raw_bull_cnt": 0,
+      "raw_bear_cnt": 1,
+      "raw_anchor_cnt": 0,
+      "bull_a": 0,
+      "bull_b": 0,
+      "avoid_a": 0,
+      "avoid_b": 0,
+      "scored_bull": [],
+      "scored_avoid": [],
+      "unscored_mentions": [
+        {
+          "kol": "延边刺客",
+          "dim": "avoid_bear",
+          "grade": "D",
+          "badge": "[D | 近30日避坑54.3%/次日+1.69% | 46笔13天]",
+          "stance": "bearish_avoid",
+          "pub_dt": "2026-12-11 16:46",
+          "quote": "九阳出监管+华为补跌，还去弄这个山东华为图啥呢？关键时来自爆用？"
+        }
+      ]
+    },
+    {
+      "code6": "002696",
+      "stock_name": "百洋股份",
+      "stock_grade": "低置信/锚定",
+      "net_score": 0,
+      "n_kol_total": 1,
+      "raw_bull_cnt": 0,
+      "raw_bear_cnt": 1,
+      "raw_anchor_cnt": 0,
+      "bull_a": 0,
+      "bull_b": 0,
+      "avoid_a": 0,
+      "avoid_b": 0,
+      "scored_bull": [],
+      "scored_avoid": [],
+      "unscored_mentions": [
+        {
+          "kol": "延边刺客",
+          "dim": "avoid_bear",
+          "grade": "D",
+          "badge": "[D | 近30日避坑54.3%/次日+1.69% | 46笔13天]",
+          "stance": "bearish_avoid",
+          "pub_dt": "2026-12-11 16:46",
+          "quote": "百洋股份、九阳红盘配合中，但是主动性差冰山一点+东洋跌停，属于潜在败笔"
+        }
+      ]
+    },
+    {
+      "code6": "301316",
+      "stock_name": "慧博云通",
+      "stock_grade": "低置信/锚定",
+      "net_score": 0,
+      "n_kol_total": 1,
+      "raw_bull_cnt": 0,
+      "raw_bear_cnt": 0,
+      "raw_anchor_cnt": 1,
+      "bull_a": 0,
+      "bull_b": 0,
+      "avoid_a": 0,
+      "avoid_b": 0,
+      "scored_bull": [],
+      "scored_avoid": [],
+      "unscored_mentions": [
+        {
+          "kol": "庄哥说股",
+          "dim": "anchor",
+          "grade": "A",
+          "badge": "[节奏A]",
+          "stance": "neutral_anchor",
+          "pub_dt": "2026-12-13 14:31",
+          "quote": "周一最该盯的锚定：1.华胜天成、四川长虹、拓维信息、慧博云通的负反馈减少"
         }
       ]
     }

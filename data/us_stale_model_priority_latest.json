@@ -1,0 +1,467 @@
+{
+  "schema_version": "1.0",
+  "owner": "research (shared read by us & pick)",
+  "generated_at": "2026-12-14T00:12:02+08:00",
+  "as_of_date": "2026-12-14",
+  "counts": {
+    "P0": 0,
+    "P1": 4,
+    "P2": 1,
+    "P3": 22,
+    "P4": 1
+  },
+  "priority_protocol": {
+    "P0": "现役持仓新财报过时或>=6%异动 -> 立刻触发1小时增量速刷",
+    "P1": "现役持仓缺独立模型盲区 -> 待Buwen批预算后走9路run_workflow(IAG/NET优先于RGLD/SPCX)",
+    "P2": "非持仓T1/T2核心候选新财报过时 -> 优先1小时增量速刷",
+    "P3": "非持仓T3过时或V4核心前30/雷达前15未覆盖 -> 轻量40%熊门初筛队列",
+    "P4": "外国20-F/40-F持仓年报滞后>95天 -> 盯6-K与月度营收"
+  },
+  "queues": {
+    "P0": [],
+    "P1": [
+      {
+        "ticker": "IAG",
+        "priority": "P1",
+        "reason": "HOLDING_NO_MODEL_BLIND_SPOT",
+        "action": "RUN_9WAY_WORKFLOW_AFTER_BUWEN_BUDGET_OK",
+        "holding_weight_pct": 37.3,
+        "latest_filing": {
+          "form": "40-F",
+          "end_dt": "2025-12-31",
+          "filed_dt": "2026-02-18"
+        },
+        "v4_rank_25b": null,
+        "explicit_order": 1
+      },
+      {
+        "ticker": "NET",
+        "priority": "P1",
+        "reason": "HOLDING_NO_MODEL_BLIND_SPOT",
+        "action": "RUN_9WAY_WORKFLOW_AFTER_BUWEN_BUDGET_OK",
+        "holding_weight_pct": 4.6,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-09-30",
+          "filed_dt": "2026-11-05"
+        },
+        "v4_rank_25b": 285,
+        "explicit_order": 2
+      },
+      {
+        "ticker": "RGLD",
+        "priority": "P1",
+        "reason": "HOLDING_NO_MODEL_BLIND_SPOT",
+        "action": "RUN_9WAY_WORKFLOW_AFTER_BUWEN_BUDGET_OK",
+        "holding_weight_pct": 5.9,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-09-30",
+          "filed_dt": "2026-11-05"
+        },
+        "v4_rank_25b": null,
+        "explicit_order": 3
+      },
+      {
+        "ticker": "SPCX",
+        "priority": "P1",
+        "reason": "HOLDING_NO_MODEL_BLIND_SPOT",
+        "action": "RUN_9WAY_WORKFLOW_AFTER_BUWEN_BUDGET_OK",
+        "holding_weight_pct": 3.6,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-09-30",
+          "filed_dt": "2026-10-22"
+        },
+        "v4_rank_25b": null,
+        "explicit_order": 4
+      }
+    ],
+    "P2": [
+      {
+        "ticker": "AMAT",
+        "priority": "P2",
+        "reason": "SSOT_NEW_FILING_AFTER_MODEL",
+        "action": "1H_INCREMENTAL_REFRESH",
+        "f9_tier": "T2",
+        "verdict": "BUY_CANDIDATE",
+        "model_covered_dt": "2026-11-24",
+        "latest_filing": {
+          "form": "10-K",
+          "end_dt": "2026-10-25",
+          "filed_dt": "2026-12-11"
+        },
+        "v4_rank_25b": 5,
+        "v4_score": 82.4
+      }
+    ],
+    "P3": [
+      {
+        "ticker": "VEEV",
+        "priority": "P3",
+        "reason": "SSOT_NEW_FILING_AFTER_MODEL",
+        "action": "OPTIONAL_REFRESH_ON_DEMAND",
+        "f9_tier": "T3",
+        "verdict": "NO_BUY_VALUATION",
+        "model_covered_dt": "2026-11-26",
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-10-31",
+          "filed_dt": "2026-12-04"
+        },
+        "v4_rank_25b": 32,
+        "v4_score": 72.41
+      },
+      {
+        "ticker": "NFLX",
+        "priority": "P3",
+        "reason": "V4_CORE_TOP30_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "v4_rank_25b": 9,
+        "v4_score": 80.0,
+        "mcap_live_b": 259.64,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-09-30",
+          "filed_dt": "2026-10-21"
+        }
+      },
+      {
+        "ticker": "MA",
+        "priority": "P3",
+        "reason": "V4_CORE_TOP30_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "v4_rank_25b": 10,
+        "v4_score": 79.98,
+        "mcap_live_b": 579.33,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-09-30",
+          "filed_dt": "2026-10-29"
+        }
+      },
+      {
+        "ticker": "MELI",
+        "priority": "P3",
+        "reason": "V4_CORE_TOP30_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "v4_rank_25b": 12,
+        "v4_score": 79.18,
+        "mcap_live_b": 147.66,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-09-30",
+          "filed_dt": "2026-11-05"
+        }
+      },
+      {
+        "ticker": "AAPL",
+        "priority": "P3",
+        "reason": "V4_CORE_TOP30_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "v4_rank_25b": 15,
+        "v4_score": 78.34,
+        "mcap_live_b": 4988.82,
+        "latest_filing": {
+          "form": "10-K",
+          "end_dt": "2026-09-26",
+          "filed_dt": "2026-11-03"
+        }
+      },
+      {
+        "ticker": "FTNT",
+        "priority": "P3",
+        "reason": "V4_CORE_TOP30_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "v4_rank_25b": 16,
+        "v4_score": 77.46,
+        "mcap_live_b": 128.55,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-09-30",
+          "filed_dt": "2026-10-30"
+        }
+      },
+      {
+        "ticker": "V",
+        "priority": "P3",
+        "reason": "V4_CORE_TOP30_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "v4_rank_25b": 18,
+        "v4_score": 77.22,
+        "mcap_live_b": 675.89,
+        "latest_filing": {
+          "form": "10-K",
+          "end_dt": "2026-09-30",
+          "filed_dt": "2026-11-05"
+        }
+      },
+      {
+        "ticker": "RACE",
+        "priority": "P3",
+        "reason": "V4_CORE_TOP30_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "v4_rank_25b": 19,
+        "v4_score": 77.16,
+        "mcap_live_b": 72.94,
+        "latest_filing": {
+          "form": "20-F",
+          "end_dt": "2025-12-31",
+          "filed_dt": "2026-02-19"
+        }
+      },
+      {
+        "ticker": "DXCM",
+        "priority": "P3",
+        "reason": "V4_CORE_TOP30_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "v4_rank_25b": 23,
+        "v4_score": 75.6,
+        "mcap_live_b": 29.77,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-09-30",
+          "filed_dt": "2026-10-29"
+        }
+      },
+      {
+        "ticker": "COP",
+        "priority": "P3",
+        "reason": "V4_CORE_TOP30_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "v4_rank_25b": 25,
+        "v4_score": 74.78,
+        "mcap_live_b": 154.52,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-09-30",
+          "filed_dt": "2026-11-05"
+        }
+      },
+      {
+        "ticker": "ABNB",
+        "priority": "P3",
+        "reason": "V4_CORE_TOP30_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "v4_rank_25b": 27,
+        "v4_score": 73.39,
+        "mcap_live_b": 113.2,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-09-30",
+          "filed_dt": "2026-11-05"
+        }
+      },
+      {
+        "ticker": "SAP",
+        "priority": "P3",
+        "reason": "V4_CORE_TOP30_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "v4_rank_25b": 28,
+        "v4_score": 73.34,
+        "mcap_live_b": 230.81,
+        "latest_filing": {
+          "form": "20-F",
+          "end_dt": "2025-12-31",
+          "filed_dt": "2026-02-26"
+        }
+      },
+      {
+        "ticker": "CB",
+        "priority": "P3",
+        "reason": "V4_CORE_TOP30_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "v4_rank_25b": 29,
+        "v4_score": 72.93,
+        "mcap_live_b": 138.71,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-09-30",
+          "filed_dt": "2026-10-28"
+        }
+      },
+      {
+        "ticker": "A",
+        "priority": "P3",
+        "reason": "V4_CORE_TOP30_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "v4_rank_25b": 30,
+        "v4_score": 72.75,
+        "mcap_live_b": 49.92,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-07-31",
+          "filed_dt": "2026-09-01"
+        }
+      },
+      {
+        "ticker": "APP",
+        "priority": "P3",
+        "reason": "V4_RADAR_TOP15_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "radar_rank": 3,
+        "radar_buckets": "B1_SCurve_Inflect+B3_PM_NonCore_Add",
+        "v4_score": 71.87,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-09-30",
+          "filed_dt": "2026-11-04"
+        }
+      },
+      {
+        "ticker": "INSM",
+        "priority": "P3",
+        "reason": "V4_RADAR_TOP15_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "radar_rank": 7,
+        "radar_buckets": "B1_SCurve_Inflect+B3_PM_NonCore_Add",
+        "v4_score": 39.81,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-09-30",
+          "filed_dt": "2026-10-29"
+        }
+      },
+      {
+        "ticker": "NU",
+        "priority": "P3",
+        "reason": "V4_RADAR_TOP15_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "radar_rank": 9,
+        "radar_buckets": "B3_PM_NonCore_Add+B3_Foreign_20F_40F",
+        "v4_score": 70.34,
+        "latest_filing": {
+          "form": "20-F",
+          "end_dt": "2025-12-31",
+          "filed_dt": "2026-04-08"
+        }
+      },
+      {
+        "ticker": "SPOT",
+        "priority": "P3",
+        "reason": "V4_RADAR_TOP15_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "radar_rank": 10,
+        "radar_buckets": "B3_PM_NonCore_Add+B3_Foreign_20F_40F",
+        "v4_score": 64.15,
+        "latest_filing": {
+          "form": "20-F",
+          "end_dt": "2025-12-31",
+          "filed_dt": "2026-02-10"
+        }
+      },
+      {
+        "ticker": "SE",
+        "priority": "P3",
+        "reason": "V4_RADAR_TOP15_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "radar_rank": 11,
+        "radar_buckets": "B3_PM_NonCore_Add+B3_Foreign_20F_40F",
+        "v4_score": 62.48,
+        "latest_filing": {
+          "form": "20-F",
+          "end_dt": "2025-12-31",
+          "filed_dt": "2026-04-17"
+        }
+      },
+      {
+        "ticker": "CRDO",
+        "priority": "P3",
+        "reason": "V4_RADAR_TOP15_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "radar_rank": 12,
+        "radar_buckets": "B1_SCurve_Inflect+B3_PM_NonCore_Add",
+        "v4_score": 55.02,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-10-31",
+          "filed_dt": "2026-12-02"
+        }
+      },
+      {
+        "ticker": "LSCC",
+        "priority": "P3",
+        "reason": "V4_RADAR_TOP15_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "radar_rank": 13,
+        "radar_buckets": "B1_SCurve_Inflect+B3_PM_NonCore_Add",
+        "v4_score": 61.16,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-10-03",
+          "filed_dt": "2026-11-03"
+        }
+      },
+      {
+        "ticker": "VRT",
+        "priority": "P3",
+        "reason": "V4_RADAR_TOP15_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "radar_rank": 15,
+        "radar_buckets": "B2_CashBillings_Surge",
+        "v4_score": 61.17,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-09-30",
+          "filed_dt": "2026-10-28"
+        }
+      }
+    ],
+    "P4": [
+      {
+        "ticker": "TSM",
+        "priority": "P4",
+        "reason": "FOREIGN_ANNUAL_20F_40F_LAG",
+        "action": "WATCH_6K_OR_MONTHLY_REV_VIA_SEC_MCP",
+        "holding_weight_pct": 6.0,
+        "f9_tier": "T1",
+        "model_covered_dt": "2026-12-08",
+        "latest_filing": {
+          "form": "20-F",
+          "end_dt": "2025-12-31",
+          "filed_dt": "2026-04-16"
+        }
+      }
+    ]
+  },
+  "ticker_flags": {
+    "NET": {
+      "priority": "P1",
+      "stale": true,
+      "reason": "HOLDING_NO_MODEL_BLIND_SPOT"
+    },
+    "TSM": {
+      "priority": "P4",
+      "stale": false,
+      "reason": "FOREIGN_ANNUAL_20F_40F_LAG",
+      "latest_filed_dt": "2026-04-16"
+    },
+    "RGLD": {
+      "priority": "P1",
+      "stale": true,
+      "reason": "HOLDING_NO_MODEL_BLIND_SPOT"
+    },
+    "SPCX": {
+      "priority": "P1",
+      "stale": true,
+      "reason": "HOLDING_NO_MODEL_BLIND_SPOT"
+    },
+    "IAG": {
+      "priority": "P1",
+      "stale": true,
+      "reason": "HOLDING_NO_MODEL_BLIND_SPOT"
+    },
+    "AMAT": {
+      "priority": "P2",
+      "stale": true,
+      "reason": "SSOT_NEW_FILING_AFTER_MODEL",
+      "latest_filed_dt": "2026-12-11"
+    },
+    "VEEV": {
+      "priority": "P3",
+      "stale": true,
+      "reason": "SSOT_NEW_FILING_AFTER_MODEL",
+      "latest_filed_dt": "2026-12-04"
+    }
+  }
+}

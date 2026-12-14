@@ -3,7 +3,7 @@ Status: ACTIVE
 Owner: us
 Trigger: 进入美股慢账研究、个股评估、持仓复核或调仓前必读
 CodeGate: sim-portfolio/scripts/us_thesis_review.py
-Last-Verified: 2026-12-11
+Last-Verified: 2026-12-14
 -->
 
 # 美股投资策略与慢账运行准则
@@ -31,4 +31,4 @@ Last-Verified: 2026-12-11
 3. **一手原件与飞书真源**：评个股与财报必先查飞书《财报纪要 / 2026Q3 财报季专区》（活跃空间 `7702350621394947083`，经 `us_market_utils.list_feishu_q3_earnings_nodes()` 读取）及本地模型；归因业绩异动必看原表前三项金额。
 4. **新开仓双同步**：开新仓同一步补齐 `sim-portfolio/config/us_thesis_invalidation.json` 并跑通 `us_thesis_review.py`；清仓标的移入同文件 `closed_positions_archive`。
 5. **每日早盘跨席同步**：美股交易日次日早上将隔夜指数、美债、板块分化与重大催化整理错峰同步 `research` 与 `pick`（标明无需回复）。
-6. **Google AI 工具箱实测融入与排除（2026-12-11）**：仅保留 3 项真提效工具——① `infra/google_ai/transcribe_audio.py --translate-zh` 转写持仓财报电话会/访谈录音核对 `G1` 指引；② `infra/google_ai/notebooklm_bridge.py` 为重点/高警戒持仓建跨季度 `10-Q`/纪要档案本追问前后口径漂移（硬过滤 `thirdbridge`）；③ `infra/google_ai/gemini_web_tools.py`（`url`/`file-qa`）速读百页法案/起诉书/`10-Q` 原件，配 `semantic_vault.py search` 在减仓复盘前 5 秒回查历史错题。`gdrive`/`gsheets` 实测云端无活跃美股账本（仅在用户发链接时只读），`banana3`/`computer_use`/`tts`/`live_voice` 及日常 `deep_research` 全部排除不碰。
+6. **平台原生能力与 Google AI 工具强制路由（2026-12-14，详见 `PLATFORM_CAPABILITY_ROUTER.md`）**：查美股 `8-K`/`10-Q`/`Form 4`/`XBRL` 优先调 `sec-edgar` MCP（`analyze_8k`、`analyze_form4_transactions`、`compare_periods`、`get_financials`）；查医药临床试验、文献与美联储宏观序列优先调 `personal-suite` MCP（`clinical_trials_search`、`pubmed_literature_search`、`fred_macro_series`）；海外财报电话会与 CEO 演讲视频优先用 `infra/google_ai/youtube_intel.py`（带 `[MM:SS]` 原话与 `G1` 指引），本地音频用 `infra/google_ai/transcribe_audio.py --translate-zh`；前 5 重仓跨 4 季 `10-Q` 口径漂移用 `infra/google_ai/notebooklm_bridge.py`（硬过滤 `thirdbridge`），百页原件用 `gemini_web_tools.py`，回查历史错题用 `semantic_vault.py search`；汇报组合杠杆、多维筛选与情景对比优先用原生 `generative_ui`。日常排班含周二至周六 `07:30` `com.claude.us-daily-sync`（末尾已串行接入 8 秒 `us_v4_weekly_refresh.py` 消除工作日 V4 滞后）及周六 `07:45` `com.buwen.us-sat-price-sync`（补齐周五美股收盘价入账）。`gdrive`/`gsheets` 仅在用户发链接时只读，`banana3`/`computer_use`/`tts`/`live_voice` 排除不碰。

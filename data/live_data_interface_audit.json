@@ -1,12 +1,12 @@
 {
-  "audited_at": "2026-12-12 19:10:25",
+  "audited_at": "2026-12-14 00:12:46",
   "latest_cn_date": "2026-12-11",
   "latest_us_date": "2026-12-11",
-  "elapsed_sec": 17.15,
+  "elapsed_sec": 19.93,
   "summary": {
-    "sources_checked": 41,
-    "scripts_checked": 34,
-    "p0_count": 2,
+    "sources_checked": 43,
+    "scripts_checked": 36,
+    "p0_count": 1,
     "p1_count": 0,
     "status": "FAIL_P0"
   },
@@ -19,11 +19,6 @@
       "max_date": "2026-12-14",
       "last_rows": 2020,
       "issue": "low_rows(2020<3500)"
-    },
-    {
-      "check": "s44_red_cnt",
-      "sev": "P0",
-      "issue": "red_cnt=1"
     }
   ],
   "p1_issues": [],
@@ -80,6 +75,24 @@
       "status": "OK",
       "max_date": "2026-12-12",
       "last_rows": 37,
+      "issue": ""
+    },
+    {
+      "name": "zsxq_unified_ssot",
+      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/zsxq_unified_ssot_pit.parquet",
+      "sev": "P0",
+      "status": "OK",
+      "max_date": "2026-12-12",
+      "last_rows": 37,
+      "issue": ""
+    },
+    {
+      "name": "zsxq_ssot_status",
+      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/zsxq_ssot_status.json",
+      "sev": "P0",
+      "status": "OK",
+      "max_date": "2026-12-12",
+      "last_rows": 1,
       "issue": ""
     },
     {
@@ -222,8 +235,8 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/output/csrc_policy_100factors_20261114/policy_polymarket_v1/master_events_v2_latest.parquet",
       "sev": "P1",
       "status": "OK",
-      "max_date": "2026-12-12",
-      "last_rows": 1,
+      "max_date": "2026-12-13",
+      "last_rows": 2,
       "issue": ""
     },
     {
@@ -231,7 +244,7 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cninfo_notices_5y_pit.db",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-11",
+      "max_date": "2026-12-13",
       "last_rows": 1,
       "issue": ""
     },
@@ -249,7 +262,7 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cninfo_ir_qa_5y_pit.db",
       "sev": "P1",
       "status": "OK",
-      "max_date": "2026-12-11",
+      "max_date": "2026-12-13",
       "last_rows": 1,
       "issue": ""
     },

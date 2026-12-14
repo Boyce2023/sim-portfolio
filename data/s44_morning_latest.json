@@ -3,23 +3,16 @@
   "rules_version": "S4.5",
   "mode": "premarket",
   "a4_space30_veto_le_pct": 18.0,
-  "generated_at": "2026-12-12 17:55:24",
+  "generated_at": "2026-12-14 08:00:24",
   "latest_sfc_date": "2026-12-11",
   "sig_date": "2026-12-11",
-  "buy_date": "2026-12-12",
-  "elapsed_sec": 14.357,
+  "buy_date": "2026-12-14",
+  "elapsed_sec": 4.971,
   "health": {
     "green_cnt": 26,
     "amber_cnt": 9,
-    "red_cnt": 1,
-    "red_alerts": [
-      {
-        "name": "live_sell_plan_guard",
-        "status": "RED",
-        "max_date": "2026-12-14",
-        "note": "实盘在持['000030']缺少2026-12-12有效tomorrow_sell_plan.json(当前plan_date=2026-12-14)，QMT将无卖点保护！"
-      }
-    ],
+    "red_cnt": 0,
+    "red_alerts": [],
     "sources": [
       {
         "name": "SFC_PQ",
@@ -41,7 +34,7 @@
         "name": "CNINFO_DB",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cninfo_notices_5y_pit.db",
-        "max_date": "2026-12-11",
+        "max_date": "2026-12-13",
         "status": "GREEN",
         "note": ""
       },
@@ -97,7 +90,7 @@
         "name": "TGB_KOL",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/tgb_kol_today_latest.json",
-        "max_date": "2026-12-12",
+        "max_date": "2026-12-13",
         "status": "GREEN",
         "note": ""
       },
@@ -399,7 +392,7 @@
         }
       ],
       "status_label": "OFF(正常放行,连亏=1/2)",
-      "source": "fast_high_dragon_today"
+      "source": "high_dragon_cache"
     }
   },
   "s_high_cb_state": {
@@ -451,7 +444,7 @@
       }
     ],
     "status_label": "OFF(正常放行,连亏=1/2)",
-    "source": "fast_high_dragon_today"
+    "source": "high_dragon_cache"
   },
   "s45_summary": {
     "rules_version": "S4.5",
@@ -507,22 +500,10 @@
         "count": 9,
         "items": [
           {
-            "code6": "605179",
-            "name": "一鸣食品",
-            "score": 79,
-            "note": "4天3板"
-          },
-          {
             "code6": "603191",
             "name": "望变电气",
             "score": 78,
             "note": "2天2板"
-          },
-          {
-            "code6": "600712",
-            "name": "南宁百货",
-            "score": 77,
-            "note": "4天3板"
           },
           {
             "code6": "000812",
@@ -543,15 +524,27 @@
             "note": "2天2板"
           },
           {
-            "code6": "000978",
-            "name": "桂林旅游",
+            "code6": "603166",
+            "name": "福达股份",
             "score": 67,
             "note": "2天2板"
           },
           {
-            "code6": "603166",
-            "name": "福达股份",
-            "score": 67,
+            "code6": "605179",
+            "name": "一鸣食品",
+            "score": 61,
+            "note": "4天3板"
+          },
+          {
+            "code6": "600712",
+            "name": "南宁百货",
+            "score": 59,
+            "note": "4天3板"
+          },
+          {
+            "code6": "000978",
+            "name": "桂林旅游",
+            "score": 59,
             "note": "2天2板"
           }
         ]
@@ -690,18 +683,18 @@
   "wide_fallback_k1": [],
   "wide_qmt_preview": null,
   "live_sell_plan_guard": {
-    "status": "RED",
-    "trade_date": "2026-12-12",
-    "snap_date": "2026-12-11",
+    "status": "GREEN",
+    "trade_date": "2026-12-14",
+    "snap_date": "2026-12-13",
     "plan_date": "2026-12-14",
     "held_codes": [
       "000030"
     ],
-    "covered_codes": [],
-    "missing_codes": [
+    "covered_codes": [
       "000030"
     ],
-    "note": "实盘在持['000030']缺少2026-12-12有效tomorrow_sell_plan.json(当前plan_date=2026-12-14)，QMT将无卖点保护！"
+    "missing_codes": [],
+    "note": "实盘在持['000030']已由2026-12-14卖出计划全覆盖"
   },
   "s_abn12_sub_account": {
     "schema": "s44_abn12_v1",
@@ -715,7 +708,7 @@
       4.0
     ],
     "sig_date": "2026-12-11",
-    "buy_date": "2026-12-12",
+    "buy_date": "2026-12-14",
     "mode": "premarket",
     "s3_pure_pool": [],
     "s4_pure_pool": [],
@@ -731,7 +724,7 @@
     "sig_date": "2026-12-11",
     "buy_date": "2026-12-14",
     "mode": "premarket",
-    "generated_at": "2026-12-12 17:55:24",
+    "generated_at": "2026-12-14 08:00:24",
     "t1_adv_pct": 54.35,
     "t1_adv_src": "sfc_fallback",
     "breadth_gate_lt35_pass": false,
@@ -754,7 +747,7 @@
   "tgb_mainline_summary": {
     "target_buy_d": "2026-12-14",
     "news_date": "2026-12-11",
-    "date_aligned_to_buy": false,
+    "date_aligned_to_buy": true,
     "top_themes": [
       "大众食品饮料与新消费",
       "旅游免税与航空机场",

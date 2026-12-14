@@ -3,7 +3,7 @@ Status: ACTIVE
 Owner: astock
 Trigger: 调用或修改A股数据源、脚本接口、盘前缓存、特征库或淘股吧管线时
 CodeGate: sim-portfolio/scripts/audit_live_data_interfaces.py
-Last-Verified: 2026-12-10
+Last-Verified: 2026-12-14
 -->
 
 # A 股现役交易系统 · 数据源与脚本接口清单（`S4.5`）
@@ -48,14 +48,15 @@ Last-Verified: 2026-12-10
 2. **基础行情、公告、龙虎榜、开盘啦与 5m 真源**：
    - 日线与 5m：`sim-portfolio/data/cn_hk_price_db/a_daily.parquet` + `a_delisted_daily.parquet`、`sim-portfolio/data/all_strategies_5m_complete_pit.parquet`。
    - 只读 SQLite（强制 `?mode=ro`）：`sim-portfolio/data/cninfo_notices_5y_pit.db`、`sim-portfolio/backtest/2026-08-24-daban/notices.db`、`sim-portfolio/data/zt_micro_tape_5y_pit.db`、`sim-portfolio/data/xueqiu_guba_5y_pit.db`、`sim-portfolio/data/astock_community_5y_pit.db`、`sim-portfolio/backtests_astock2/data_5y/cninfo_ir_qa_5y_pit.db`。
-   - 题材、锁仓、龙虎榜与异动：`sim-portfolio/data/kpl_plates_2018_2026_merged.jsonl`、`sim-portfolio/data/local_stock_theme_master.parquet`、`sim-portfolio/data/buwen_theme_taxonomy.json`、`sim-portfolio/backtest/2026-10-20-lhasa/lhb_buy.parquet` & `lhb_sell.parquet`、`sim-portfolio/backtests_astock/sandbox_lab/grand_factor_matrix_20261112/pit_top10_all_codes.json`、`sim-portfolio/data/kpl/`（由 `sim-portfolio/scripts/kpl_archive.py` 每日 `09:45`/`14:40`/`15:25` 拉取）。
+   - 题材、锁仓、龙虎榜与异动：`sim-portfolio/data/stock_subsector_kb.json`（800 股细分环节与盘面联动事实库，`astock2` 维护，按 6 位代码读 `stocks[code6]` 定位业务环节与 `market_core_tier`）、`sim-portfolio/data/kpl_plates_2018_2026_merged.jsonl`、`sim-portfolio/data/local_stock_theme_master.parquet`、`sim-portfolio/data/buwen_theme_taxonomy.json`、`sim-portfolio/backtest/2026-10-20-lhasa/lhb_buy.parquet` & `lhb_sell.parquet`、`sim-portfolio/backtests_astock/sandbox_lab/grand_factor_matrix_20261112/pit_top10_all_codes.json`、`sim-portfolio/data/kpl/`（由 `sim-portfolio/scripts/kpl_archive.py` 每日 `09:45`/`14:40`/`15:25` 拉取）。
    - 盘前总同步与行业晨报：`sim-portfolio/scripts/rd_master_trading_data_sync.py` + `rd_incremental_sources.py`（每日 6 轮更新日线、公告 `sync_notices_db.py`、龙虎榜与盘前缓存，写 `sim-portfolio/data/rd_data_health_status.json`，异常写 `signals/pending/URGENT_RD_DATA_ALERT.json` `[runtime-created]`）；`sim-portfolio/scripts/industry_earnings_brief.py` 随晨报写 `data/industry_earnings_latest.json` `[runtime-created]`。
 3. **C2 只读关注度辅助（`sim-portfolio/scripts/astock_attention_pit_helper.py`）**：
    - `load_2to3_survey_org60(sig_date, codes)`：读 `sim-portfolio/data/attention_pit/inst_survey_pit_2021_2026.parquet`（`pit_avail_date <= sig_date` 近 60 自然日），专供 `fast_2to3_today.py`。
    - `load_l2_attention_pit(sig_date, codes)`：读 `sim-portfolio/data/a_fund_holdings_pit_2015_2026.parquet`（严格同口径中报/年报全持仓与季报前十大分别对比，禁跨口径）、`sim-portfolio/data/attention_pit/holder_num_pit_2021_2026.parquet`、`sim-portfolio/data/a_broker_reports_5y_pit.parquet`，专供 `fast_20cm_ranglu_today.py` 的 `s_20cm_l2_inst`。
-4. **两融增量与 41 项全栈接口巡检**：
+4. **两融增量、知识星球唯一增量真源与 43 项全栈接口巡检**：
    - `sim-portfolio/scripts/sync_margin_pit_incremental.py`：纯东财 `RPTA_WEB_RZRQ_GGMX` HTTP，原子更新 `sim-portfolio/data/a_margin_pit_2015_2026.parquet`（11 列，`pit_avail_date` 次一交易日口径），挂接 `astock3` `21:00`/`09:00` 批次。
-   - `sim-portfolio/scripts/audit_live_data_interfaces.py` + `audit_live_data_specs.py`：只读巡检 41 项数据源、4 张特征表末日列级空值/全零漂移及 34 现役脚本 AST 与 D12 零 `yfinance` 硬核验，输出 `sim-portfolio/data/live_data_interface_audit.json`（`0=全绿 / 1=P1提醒 / 2=P0阻断`）。
+   - 知识星球唯一每日增量真源（2026-12-14 收口）：`sim-portfolio/data/zsxq_unified_ssot_pit.parquet`（合并 `_cleaned_zsxq_pit.parquet` + `zsxq_daily_posts/*.jsonl` 全文不截断 + `_live_cache/zsxq_posts_archive.jsonl` + `reports_md` 链接与孤立研报，按 `(date, parsed_time, topic_hash)` 升序），状态文件 `sim-portfolio/data/zsxq_ssot_status.json`（标明 `as_of_date` 与 `latest_parsed_time`），增量构建 `sim-portfolio/scripts/sync_zsxq_unified_ssot.py`（已挂接 `zsxq_l47_daily_refresh.py` 盘中与盘后），统一只读检索入口 `sim-portfolio/scripts/query_zsxq_ssot.py`（支持 `--status`/`--ticker`/`--keyword`/`--keywords`/`--since`/`--days`/`--reports-only`/`--json`）。
+   - `sim-portfolio/scripts/audit_live_data_interfaces.py` + `audit_live_data_specs.py`：只读巡检 43 项数据源、4 张特征表末日列级空值/全零漂移及 36 现役脚本 AST 与 D12 零 `yfinance` 硬核验，输出 `sim-portfolio/data/live_data_interface_audit.json`（`0=全绿 / 1=P1提醒 / 2=P0阻断`）。
 
 ## 四、淘股吧 V1 图文/跟帖/结构化观点管线与新因子工具箱
 
@@ -68,6 +69,7 @@ Last-Verified: 2026-12-10
    - 三维独立分档记分卡真源（2026-12-13 定版）：`sim-portfolio/data/tgb_kol_confidence_scorecard.json`（schema `tgb_kol_confidence_scorecard_v1`），由 `sim-portfolio/scripts/tgb_kol_scorecard_lib.py` 与 `sim-portfolio/backtests_astock/taoguba_kol_v1_accuracy_audit_20261210/run_tgb_v1_4track_audit.py` 滚动生成（建议每周五盘后 `stock_flow_chip_pit.parquet` 更新后重跑）；含 30 位游资在进攻看多（`attack_bull`）、避坑看空（`avoid_bear`）、大盘节奏（`regime_timing`）三条线的独立四档（`A/B/C/D`）、D15 日期等权近 30 日与全期去极值指标、`allow_in_list` 准入开关与即用 `badge` 标签。
 3. **新因子标准化工具箱（`sim-portfolio/factor_lab/`）**：
    - 配套手册 `sim-portfolio/prompts/ASTOCK_NEW_FACTOR_SOP.md`；引擎 `sim-portfolio/factor_lab/factor_test_kit.py`（封装 `_kit_core.py`/`_kit_gate1.py`/`_kit_gate234.py`/`_kit_gate5.py`）与一键入口 `sim-portfolio/factor_lab/run_factor_audit.py --plugin <plugin.py> [--gates 0,1,23,4] [--register]`；双席永久登记账本 `sim-portfolio/factor_lab/FACTOR_REGISTRY.jsonl` 与 `FACTOR_REGISTRY.md`。
+   - 平台原生能力路由（详见 `docs/90_内部_给Claude读/PLATFORM_CAPABILITY_ROUTER.md`）：超 3 路多因子三轨批量回测优先走原生 `run_workflow`（主会话只收 `<2KB` 终表）；盘后连板漏斗与次日卖树展示优先用原生 `generative_ui`；知识星球本地音频纪要转写走 `infra/google_ai/transcribe_audio.py <file> --translate-zh`。
 
 ## 五、Nexus 跨会话总线与 SSOT 优先级
 

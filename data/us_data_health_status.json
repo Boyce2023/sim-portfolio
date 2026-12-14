@@ -1,8 +1,8 @@
 {
   "status": "GREEN_ZERO_LAG",
   "expected_us_close_date": "2026-12-11",
-  "checked_at": "2026-12-12T07:36:53+08:00",
-  "elapsed_s": 409.2,
+  "checked_at": "2026-12-14T00:12:02+08:00",
+  "elapsed_s": 13.0,
   "errors": [],
   "warnings": [],
   "price_db": {
@@ -30,46 +30,96 @@
       }
     }
   },
-  "fundamental_radars": {
+  "fundamental_radars": null,
+  "pv_radars": null,
+  "v4_daily_refresh": {
+    "updated_at": "2026-12-14T00:12:01+08:00",
+    "elapsed_s": 9.6,
     "as_of_date": "2026-12-11",
-    "elapsed_s": 60.8,
-    "yf_mcap_verified": "80/88",
-    "4active": {
-      "path": "/Users/huaichuaibeimeng/claude-projects/output/us_strategy_meta_audit_30y_20261123/live_4active_verified_20261211.csv",
-      "latest_path": "/Users/huaichuaibeimeng/claude-projects/output/us_strategy_meta_audit_30y_20261123/live_4active_verified_latest.csv",
-      "n_hits": 58,
-      "n_core_ge2": 10,
-      "max_px_dt": "2026-12-11"
+    "live_total_ge10b": 728,
+    "live_ge25b": 411,
+    "live_10b_25b": 317,
+    "live_foreign_xbrl_cnt": 14,
+    "radar_total_leads": 226,
+    "holdings_count": 10,
+    "held_tickers": [
+      "NTRA",
+      "IAG",
+      "LLY",
+      "NVDA",
+      "LRCX",
+      "MSFT",
+      "TSM",
+      "RGLD",
+      "NET",
+      "SPCX"
+    ],
+    "top15_25b_tickers": [
+      "ASML",
+      "NVDA",
+      "MSFT",
+      "INTU",
+      "AMAT",
+      "LRCX",
+      "GOOG",
+      "TSM",
+      "NFLX",
+      "MA",
+      "MCO",
+      "MELI",
+      "SPGI",
+      "META",
+      "AAPL"
+    ],
+    "outputs": {
+      "core_board_csv": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/live_buwen_v4_core_board_latest.csv",
+      "discovery_radar_csv": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/live_buwen_v4_discovery_radar_latest.csv",
+      "peer_brief_md": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.md",
+      "peer_brief_json": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.json"
     },
-    "b4_6_new": {
-      "path": "/Users/huaichuaibeimeng/claude-projects/output/us_deep_sector_growth_30y_20261126/wave3_redteam/live_new_strategies_20261211.csv",
-      "latest_path": "/Users/huaichuaibeimeng/claude-projects/output/us_deep_sector_growth_30y_20261126/wave3_redteam/live_new_strategies_latest.csv",
-      "n_hits": 38,
-      "n_b4_6": 31,
-      "max_px_dt": "2026-12-11"
-    }
+    "bug_c_passed": true
   },
-  "pv_radars": {
-    "as_of_date": "2026-12-11",
-    "elapsed_s": 126.6,
-    "yf_mcap_verified": "43/43",
-    "r1": {
-      "path": "/Users/huaichuaibeimeng/claude-projects/output/us_dragon_momentum_30y_20261201/wave3_redteam/live_us_dragon_pv_20261211.csv",
-      "latest_path": "/Users/huaichuaibeimeng/claude-projects/output/us_dragon_momentum_30y_20261201/wave3_redteam/live_us_dragon_pv_latest.csv",
-      "n_rows": 80,
-      "n_as_of": 8,
-      "n_s3b_as_of": 1
+  "stale_model_priority": {
+    "as_of_date": "2026-12-14",
+    "counts": {
+      "P0": 0,
+      "P1": 4,
+      "P2": 1,
+      "P3": 22,
+      "P4": 1
     },
-    "v2": {
-      "path": "/Users/huaichuaibeimeng/claude-projects/output/us_dragon_v2_grand_opt_20261201/wave4_redteam/live_us_dragon_v2_20261211.csv",
-      "latest_path": "/Users/huaichuaibeimeng/claude-projects/output/us_dragon_v2_grand_opt_20261201/wave4_redteam/live_us_dragon_v2_latest.csv",
-      "n_rows": 38,
-      "n_grand_t90_as_of": 5,
-      "n_pure_t90_as_of": 9
-    }
+    "P0": [],
+    "P1": [
+      "IAG(37.3%)",
+      "NET(4.6%)",
+      "RGLD(5.9%)",
+      "SPCX(3.6%)"
+    ],
+    "P2": [
+      "AMAT(T2,10-K 2026-12-11)"
+    ],
+    "P3_stale_ssot": [
+      "VEEV"
+    ],
+    "P3_v4_uncovered_top10": [
+      "NFLX",
+      "MA",
+      "MELI",
+      "AAPL",
+      "FTNT",
+      "V",
+      "RACE",
+      "DXCM",
+      "COP",
+      "ABNB"
+    ],
+    "P4": [
+      "TSM"
+    ],
+    "out_path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_stale_model_priority_latest.json"
   },
   "fundamentals_permanent": {
-    "checked_at": "2026-12-12T07:36:53+08:00",
+    "checked_at": "2026-12-14T00:12:02+08:00",
     "status": "GREEN",
     "errors": [],
     "sec_13f": {
@@ -87,15 +137,15 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_fundamentals_30y_permanent/xbrl_master_enriched_2009_2026.parquet",
       "incremental_parquet": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_fundamentals_30y_permanent/xbrl_incremental_post_20261109.parquet",
       "master_rows": 66850,
-      "incremental_rows": 265,
-      "incremental_post_20261109_rows": 59,
+      "incremental_rows": 268,
+      "incremental_post_20261109_rows": 62,
       "foreign_20f_backfill_rows": 206,
-      "total_rows": 67115,
+      "total_rows": 67118,
       "unique_tickers": 1327,
       "master_max_filed": "2026-11-09",
-      "incremental_max_filed": "2026-12-09",
-      "max_filed": "2026-12-09",
-      "max_end": "2026-11-01",
+      "incremental_max_filed": "2026-12-11",
+      "max_filed": "2026-12-11",
+      "max_end": "2026-11-07",
       "lag_days": 3,
       "refreshed_now": false,
       "tsm_warning": {
@@ -117,13 +167,13 @@
       "brief_json": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.json",
       "refreshed_now": false,
       "note": "fresh",
-      "updated_at": "2026-12-11T09:02:05+08:00",
-      "as_of_date": "2026-12-10",
-      "live_total_ge10b": 726,
-      "live_ge25b": 412,
-      "live_10b_25b": 314,
+      "updated_at": "2026-12-14T00:12:01+08:00",
+      "as_of_date": "2026-12-11",
+      "live_total_ge10b": 728,
+      "live_ge25b": 411,
+      "live_10b_25b": 317,
       "live_foreign_xbrl_cnt": 14,
-      "radar_total_leads": 227,
+      "radar_total_leads": 226,
       "holdings_count": 10,
       "held_tickers": [
         "NTRA",

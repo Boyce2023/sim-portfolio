@@ -66,30 +66,14 @@ def load_prev_4b_pool(asof_date: str | None = None) -> tuple[str, pd.DataFrame]:
     return last_dt, pool
 
 
-def _load_json_tolerant(path: Path) -> dict[str, Any]:
-    """Parse first JSON object via raw_decode (immune to Windows RDP \\tsclient\\ trailing bytes)."""
-    raw = path.read_text(encoding="utf-8", errors="ignore").lstrip("\ufeff \t\r\n\x00")
-    if not raw:
-        raise ValueError("empty json")
-    obj, _ = json.JSONDecoder().raw_decode(raw)
-    if not isinstance(obj, dict):
-        raise ValueError("non-dict json")
-    return obj
-
-
 def check_account_empty() -> tuple[bool, int, float]:
     """Check whether live QMT account currently holds 0 positions (ignoring <=200 sh lot)."""
     if not SNAPSHOT_JSON.exists():
         return True, 0, 0.0
     try:
-        snap = _load_json_tolerant(SNAPSHOT_JSON)
+        snap = json.loads(SNAPSHOT_JSON.read_text(encoding="utf-8"))
         pos = [p for p in snap.get("positions", []) if int(p.get("volume", 0) or 0) > 200]
-        acct = snap.get("account") if isinstance(snap.get("account"), dict) else {}
-        avail = float(
-            acct.get("available")
-            if acct.get("available") is not None
-            else (snap.get("available_cash", snap.get("available", 0.0)) or 0.0)
-        )
+        avail = float(snap.get("available_cash", snap.get("available", 0.0)) or 0.0)
         return len(pos) == 0, len(pos), avail
     except Exception:
         return True, 0, 0.0

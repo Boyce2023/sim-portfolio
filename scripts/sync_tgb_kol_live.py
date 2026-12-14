@@ -184,8 +184,12 @@ def _aggregate_theme_grades(reg_rows: list[dict]) -> list[dict]:
             tg = "退潮避坑"
         else:
             tg = "轮动观察"
-        out.append({"theme": cname, "theme_grade": tg, "net_score": score, "n_kol": len(vs), "views": vs})
-    out.sort(key=lambda x: (tier_ord[x["theme_grade"]], -x["net_score"], -x["n_kol"], x["theme"]))
+        raw_att = sum(1 for z in vs if z["stance"] == "attack_mainline")
+        raw_def = sum(1 for z in vs if z["stance"] == "defense_transition")
+        raw_fad = sum(1 for z in vs if z["stance"] in ("accel_fade", "avoid_fade"))
+        out.append({"theme": cname, "theme_grade": tg, "net_score": score, "n_kol": len(vs),
+                    "raw_attack_cnt": raw_att, "raw_defense_cnt": raw_def, "raw_fade_cnt": raw_fad, "views": vs})
+    out.sort(key=lambda x: (tier_ord[x["theme_grade"]], -x["raw_attack_cnt"], -x["net_score"], -x["n_kol"], x["theme"]))
     return out
 
 
@@ -226,14 +230,18 @@ def _aggregate_stock_grades(rows: list[dict]) -> list[dict]:
             sgrade = "B"
         else:
             sgrade = "低置信/锚定"
+        raw_bull = sum(1 for z in views if z["stance"] in ("bullish_buy", "conditional_watch"))
+        raw_bear = sum(1 for z in views if z["stance"] in ("bearish_avoid", "sold_exit"))
+        raw_anc = sum(1 for z in views if z["stance"] == "neutral_anchor")
         out.append({
             "code6": c6, "stock_name": rec["stock_name"], "stock_grade": sgrade, "net_score": score,
-            "n_kol_total": len(views), "bull_a": n_ba, "bull_b": n_bb, "avoid_a": n_aa, "avoid_b": n_ab,
+            "n_kol_total": len(views), "raw_bull_cnt": raw_bull, "raw_bear_cnt": raw_bear, "raw_anchor_cnt": raw_anc,
+            "bull_a": n_ba, "bull_b": n_bb, "avoid_a": n_aa, "avoid_b": n_ab,
             "scored_bull": [{"kol": z["kol"], "grade": z["grade"], "pts": z["pts"], "badge": z["badge"], "stance": z["stance"], "pub_dt": z["pub_dt"], "quote": z["evidence_quote"]} for z in pos_v],
             "scored_avoid": [{"kol": z["kol"], "grade": z["grade"], "pts": z["pts"], "badge": z["badge"], "stance": z["stance"], "pub_dt": z["pub_dt"], "quote": z["evidence_quote"]} for z in neg_v],
             "unscored_mentions": [{"kol": z["kol"], "dim": z["dim"], "grade": z["grade"], "badge": z["badge"], "stance": z["stance"], "pub_dt": z["pub_dt"], "quote": z["evidence_quote"]} for z in zero_v],
         })
-    out.sort(key=lambda r: (tier_ord[r["stock_grade"]], -r["net_score"], -r["bull_a"], -r["n_kol_total"], r["code6"]))
+    out.sort(key=lambda r: (-r["raw_bull_cnt"], -r["n_kol_total"], tier_ord[r["stock_grade"]], -r["net_score"], r["code6"]))
     return out
 
 

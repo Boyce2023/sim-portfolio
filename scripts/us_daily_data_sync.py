@@ -176,7 +176,32 @@ def main() -> int:
         except Exception as e:
             warnings.append(f"pv_radars exc: {e}")
 
-    # Step 5: Audit permanent fundamentals snapshot (fast read-only check)
+    # Step 4.5: Daily 8s price-only V4 core board refresh (eliminates 1-4d weekday lag for pick/us)
+    v4_daily_res = None
+    if not errors and (SCRIPTS / "us_ops/us_v4_weekly_refresh.py").exists():
+        try:
+            rc45, out45, err45 = _run_cmd([sys.executable, str(SCRIPTS / "us_ops/us_v4_weekly_refresh.py")], timeout_s=120)
+            if rc45 == 0:
+                v4_daily_res = _parse_trailing_json(out45)
+            else:
+                warnings.append(f"v4_daily_refresh rc={rc45}: {(err45 or out45)[-200:]}")
+        except Exception as e:
+            warnings.append(f"v4_daily_refresh exc: {e}")
+
+    # Step 4.6: Pure-local PIT earnings-triggered stale-model priority snapshot (owned by research)
+    stale_prio_res = None
+    stale_script = ROOT / "research/scripts/us_earnings_stale_priority.py"
+    if not errors and stale_script.exists():
+        try:
+            rc46, out46, err46 = _run_cmd([sys.executable, str(stale_script)], timeout_s=60)
+            if rc46 == 0:
+                stale_prio_res = _parse_trailing_json(out46)
+            else:
+                warnings.append(f"stale_model_priority rc={rc46}: {(err46 or out46)[-200:]}")
+        except Exception as e:
+            warnings.append(f"stale_model_priority exc: {e}")
+
+    # Step 5: Audit permanent fundamentals snapshot (fast read-only check; picks up fresh V4 as_of_date)
     fund_db = None
     try:
         rc5, out5, _ = _run_cmd([sys.executable, str(SCRIPTS / "us_ops/us_fundamentals_sync.py")], timeout_s=60)
@@ -196,6 +221,8 @@ def main() -> int:
         "price_db": price_health,
         "fundamental_radars": fund_radar_res,
         "pv_radars": pv_radar_res,
+        "v4_daily_refresh": v4_daily_res,
+        "stale_model_priority": stale_prio_res,
         "fundamentals_permanent": fund_db,
     }
     _atomic_json(health, HEALTH_JSON)

@@ -28,6 +28,9 @@ THEME_MAP_BUILDER = ROOT / "sim-portfolio/backtests_astock2/l47_zsxq_theme_upgra
 THEME_EVENTS_SRC = ROOT / "sim-portfolio/backtests_astock2/l47_zsxq_theme_upgrade_20261207/zsxq_pit_theme_events.parquet"
 THEME_EVENTS_DATA = ROOT / "sim-portfolio/data/zsxq_pit_theme_events.parquet"
 INTRADAY_JSON = ROOT / "sim-portfolio/data/zsxq_intraday_latest.json"
+UNIFIED_SSOT_SCRIPT = ROOT / "sim-portfolio/scripts/sync_zsxq_unified_ssot.py"
+UNIFIED_SSOT_PQ = ROOT / "sim-portfolio/data/zsxq_unified_ssot_pit.parquet"
+UNIFIED_SSOT_STATUS = ROOT / "sim-portfolio/data/zsxq_ssot_status.json"
 LOCK_FILE = Path("/tmp/zsxq_l47_refresh.lock")
 TZ_CST = timezone(timedelta(hours=8))
 
@@ -284,6 +287,7 @@ def main() -> int:
             "events_pq_max": _parquet_max_date(EVENTS_PQ, "date"),
             "overlay_pq_max": _parquet_max_date(OVERLAY_PQ, "as_of_date"),
             "overlay_rows": ov_rows,
+            "unified_ssot_max": _parquet_max_date(UNIFIED_SSOT_PQ, "date"),
         }
         print(json.dumps(out, ensure_ascii=False))
         return 0
@@ -303,11 +307,13 @@ def main() -> int:
                 min(args.lookback_hours, 12), stop_on_seen=True
             )
             snap_info = _write_intraday_snapshot(now_cst)
+            ssot_rc = subprocess.run([PY, str(UNIFIED_SSOT_SCRIPT), "--incremental", "--inc-days", "3"], cwd=str(ROOT), capture_output=True, timeout=180).returncode
             print(json.dumps({
                 "ok": True,
                 "mode": "intraday_fast",
                 "fetch": fetch_res,
                 "snapshot": snap_info,
+                "unified_ssot_rc": ssot_rc,
                 "elapsed_sec": round(time.time() - t0, 1),
             }, ensure_ascii=False))
             return 0
@@ -322,6 +328,7 @@ def main() -> int:
         cmds = [(name, [PY, str(script), "--verify-trunc", ""] if name == "stock_features" else [PY, str(script)]) for name, script in PIPELINE_STEPS]
         cmds.append(("theme_map_events", [PY, str(THEME_MAP_BUILDER)]))
         cmds.append(("theme_overlay", [PY, str(OVERLAY_BUILDER), "--as-of", ov_asof, "--out-overlay", str(OVERLAY_PQ), "--out-master-shadow", str(BT_THEME_MASTER_PQ)]))
+        cmds.append(("unified_ssot", [PY, str(UNIFIED_SSOT_SCRIPT), "--incremental", "--inc-days", "7"]))
         step_logs = []
         for name, cmd in cmds:
             ts = time.time()
@@ -348,6 +355,8 @@ def main() -> int:
             "overlay_rows": ov_rows,
             "bt_theme_master": str(BT_THEME_MASTER_PQ),
             "bt_theme_master_max": _parquet_max_date(BT_THEME_MASTER_PQ, "zsxq_as_of_date"),
+            "unified_ssot_max": _parquet_max_date(UNIFIED_SSOT_PQ, "date"),
+            "unified_ssot_status": str(UNIFIED_SSOT_STATUS),
             "elapsed_sec": round(time.time() - t0, 1),
         }
         print(json.dumps(out, ensure_ascii=False))

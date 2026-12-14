@@ -25,10 +25,10 @@
   },
   "exit_mode": "L41_ZT_RIDE_3D_THICK_TRAIL_BASE_HOLD",
   "as_of_date": "2026-12-11",
-  "generated_at": "2026-12-11 21:13:18 CST",
-  "morning_refresh": false,
+  "generated_at": "2026-12-14 08:05:19 CST",
+  "morning_refresh": true,
   "notify_sig_hash": "1ae284f22f70b7d0",
-  "rss_mb": 1457.7,
+  "rss_mb": 1462.7,
   "feed_status": {
     "a_daily": {
       "status": "OK",
@@ -54,12 +54,12 @@
     "policy_events": {
       "status": "OK",
       "max_event_date": "2026-12-11",
-      "n_events": 315,
+      "n_events": 317,
       "critical": false
     },
     "us_chains": {
       "status": "OK",
-      "max_us_date": "2026-12-10",
+      "max_us_date": "2026-12-11",
       "critical": false
     },
     "kpl_zt_theme": {
@@ -80,7 +80,7 @@
     },
     "cninfo_notices": {
       "status": "OK",
-      "max_datetime": "2026-12-11 18:25:12",
+      "max_datetime": "2026-12-13 21:16:06",
       "critical": false
     },
     "zsxq_clean": {
@@ -136,19 +136,16 @@
       "critical": false
     },
     "zsxq_b6_overlay": {
-      "status": "OK",
-      "ov_asof": "2026-12-11",
-      "lag_days": 0,
-      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/feature_store/zsxq_pit_theme_overlay.parquet",
-      "k_thr": 3,
-      "min_share": 0.6,
-      "n_replaced": 863,
+      "status": "FUTURE_PIT_BLOCKED",
+      "ov_asof": "2026-12-12",
+      "target_date": "2026-12-11",
+      "n_replaced": 0,
       "critical": false
     },
     "zsxq_shadow": {
-      "status": "OK",
-      "hit_count": 8,
-      "from_cache": true,
+      "status": "SKIP_CDP_OFFLINE",
+      "hit_count": 0,
+      "from_cache": false,
       "zero_weight": true,
       "critical": false
     },
@@ -374,289 +371,18 @@
   "s4_watch_cands": [],
   "hold_advisories": [],
   "zsxq_shadow": {
-    "status": "OK",
-    "ok": true,
+    "status": "SKIP_CDP_OFFLINE",
+    "ok": false,
     "zero_weight": true,
-    "from_cache": true,
-    "cache_age_sec": 0,
-    "updated_at": "2026-12-11 08:35:13 CST",
-    "as_of_date": "2026-12-10",
-    "cutoff": "2026-12-10 15:00",
-    "scrolls": 2,
-    "reached_cutoff": false,
-    "elapsed_sec": 5.55,
-    "topic_count": 20,
-    "saved_new_posts": 20,
-    "local_archive": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/v3_long_term_strategy/_live_cache/zsxq_daily_posts/2026-12-11.jsonl",
-    "mention_count": 45,
-    "mentioned_codes": [
-      "000430",
-      "000558",
-      "000610",
-      "000721",
-      "000888",
-      "000978",
-      "002017",
-      "002162",
-      "002172",
-      "002173",
-      "002432",
-      "002627",
-      "002685",
-      "002786",
-      "002866",
-      "300024",
-      "300144",
-      "300146",
-      "300209",
-      "300386",
-      "300577",
-      "300672",
-      "300750",
-      "300766",
-      "300859",
-      "300977",
-      "600020",
-      "600054",
-      "600127",
-      "600150",
-      "600371",
-      "600576",
-      "600662",
-      "600702",
-      "600749",
-      "600825",
-      "600861",
-      "603199",
-      "603370",
-      "603402"
-    ],
-    "hit_count": 8,
-    "ledger_added": 8,
-    "hits": [
-      {
-        "code": "002173",
-        "ticker": "002173.SZ",
-        "name": "创新医疗",
-        "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
-        ],
-        "keywords": [
-          "涨价"
-        ],
-        "topic_time": "2026-12-11 08:30",
-        "zero_weight": true
-      },
-      {
-        "code": "002866",
-        "ticker": "002866.SZ",
-        "name": "传艺科技",
-        "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
-        ],
-        "keywords": [
-          "涨价"
-        ],
-        "topic_time": "2026-12-11 08:30",
-        "zero_weight": true
-      },
-      {
-        "code": "300209",
-        "ticker": "300209.SZ",
-        "name": "行云科技",
-        "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
-        ],
-        "keywords": [
-          "涨价"
-        ],
-        "topic_time": "2026-12-11 08:30",
-        "zero_weight": true
-      },
-      {
-        "code": "300672",
-        "ticker": "300672.SZ",
-        "name": "国科微",
-        "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
-        ],
-        "keywords": [
-          "涨价"
-        ],
-        "topic_time": "2026-12-11 08:30",
-        "zero_weight": true
-      },
-      {
-        "code": "300750",
-        "ticker": "300750.SZ",
-        "name": "宁德时代",
-        "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
-        ],
-        "keywords": [
-          "涨价"
-        ],
-        "topic_time": "2026-12-11 08:30",
-        "zero_weight": true
-      },
-      {
-        "code": "600150",
-        "ticker": "600150.SH",
-        "name": "中国船舶",
-        "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
-        ],
-        "keywords": [
-          "涨价"
-        ],
-        "topic_time": "2026-12-11 08:30",
-        "zero_weight": true
-      },
-      {
-        "code": "002627",
-        "ticker": "002627.SZ",
-        "name": "三峡旅游",
-        "tags": [
-          "ZSXQ_PRICE_HIKE"
-        ],
-        "keywords": [
-          "提价"
-        ],
-        "topic_time": "2026-12-11 08:22",
-        "zero_weight": true
-      },
-      {
-        "code": "300859",
-        "ticker": "300859.SZ",
-        "name": "西域旅游",
-        "tags": [
-          "ZSXQ_PRICE_HIKE"
-        ],
-        "keywords": [
-          "涨价"
-        ],
-        "topic_time": "2026-12-11 08:22",
-        "zero_weight": true
-      }
-    ],
-    "by_code": {
-      "002173": {
-        "code": "002173",
-        "ticker": "002173.SZ",
-        "name": "创新医疗",
-        "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
-        ],
-        "keywords": [
-          "涨价"
-        ],
-        "topic_time": "2026-12-11 08:30",
-        "zero_weight": true
-      },
-      "002866": {
-        "code": "002866",
-        "ticker": "002866.SZ",
-        "name": "传艺科技",
-        "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
-        ],
-        "keywords": [
-          "涨价"
-        ],
-        "topic_time": "2026-12-11 08:30",
-        "zero_weight": true
-      },
-      "300209": {
-        "code": "300209",
-        "ticker": "300209.SZ",
-        "name": "行云科技",
-        "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
-        ],
-        "keywords": [
-          "涨价"
-        ],
-        "topic_time": "2026-12-11 08:30",
-        "zero_weight": true
-      },
-      "300672": {
-        "code": "300672",
-        "ticker": "300672.SZ",
-        "name": "国科微",
-        "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
-        ],
-        "keywords": [
-          "涨价"
-        ],
-        "topic_time": "2026-12-11 08:30",
-        "zero_weight": true
-      },
-      "300750": {
-        "code": "300750",
-        "ticker": "300750.SZ",
-        "name": "宁德时代",
-        "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
-        ],
-        "keywords": [
-          "涨价"
-        ],
-        "topic_time": "2026-12-11 08:30",
-        "zero_weight": true
-      },
-      "600150": {
-        "code": "600150",
-        "ticker": "600150.SH",
-        "name": "中国船舶",
-        "tags": [
-          "ZSXQ_PRICE_HIKE",
-          "PREOPEN_PRIME"
-        ],
-        "keywords": [
-          "涨价"
-        ],
-        "topic_time": "2026-12-11 08:30",
-        "zero_weight": true
-      },
-      "002627": {
-        "code": "002627",
-        "ticker": "002627.SZ",
-        "name": "三峡旅游",
-        "tags": [
-          "ZSXQ_PRICE_HIKE"
-        ],
-        "keywords": [
-          "提价"
-        ],
-        "topic_time": "2026-12-11 08:22",
-        "zero_weight": true
-      },
-      "300859": {
-        "code": "300859",
-        "ticker": "300859.SZ",
-        "name": "西域旅游",
-        "tags": [
-          "ZSXQ_PRICE_HIKE"
-        ],
-        "keywords": [
-          "涨价"
-        ],
-        "topic_time": "2026-12-11 08:22",
-        "zero_weight": true
-      }
-    }
+    "from_cache": false,
+    "updated_at": "2026-12-14 08:05:13 CST",
+    "as_of_date": "2026-12-11",
+    "topic_count": 0,
+    "mention_count": 0,
+    "hit_count": 0,
+    "hits": [],
+    "by_code": {},
+    "reason": "chrome_cdp_not_connected"
   },
   "top_candidates": {
     "L50": [
@@ -858,7 +584,7 @@
         "score": 87.540001,
         "sc_base": 87.540001,
         "bonus": 0.0,
-        "res_cnt": 1,
+        "res_cnt": 0,
         "thr": 95.0,
         "excess": -7.46,
         "passed": false,
@@ -888,14 +614,14 @@
         "w5c_rescued": false,
         "w2c_pen": 0.0,
         "w4a_adj": 0.0,
-        "fine_sub_buw": 0.7257,
+        "fine_sub_buw": 0.6657,
         "b2_bad": false,
         "breakdown": {
           "sc_b1": 87.540001,
           "w5c_delta": 0.0,
           "w2c_pen": 0.0,
           "w4a_adj": 0.0,
-          "fine_sub_buw": 0.7257,
+          "fine_sub_buw": 0.6657,
           "b2_bad": false,
           "w5b_unlocked": false,
           "pm1_cnt": 0,
@@ -906,7 +632,7 @@
           "amp20": 0.044045,
           "beta_20d": 1.448853,
           "non_dead": 1,
-          "t2_dual_t4": 61.3,
+          "t2_dual_t4": 22.36,
           "sw2_pct_r20": 0.379,
           "amt20_yi": 1.3172,
           "abps": 2.844,
@@ -1084,14 +810,14 @@
         "w5c_rescued": false,
         "w2c_pen": 0.0,
         "w4a_adj": 0.0,
-        "fine_sub_buw": 0.3567,
+        "fine_sub_buw": 0.3389,
         "b2_bad": false,
         "breakdown": {
           "sc_b1": 85.239998,
           "w5c_delta": 0.0,
           "w2c_pen": 0.0,
           "w4a_adj": 0.0,
-          "fine_sub_buw": 0.3567,
+          "fine_sub_buw": 0.3389,
           "b2_bad": false,
           "w5b_unlocked": false,
           "pm1_cnt": 0,
@@ -1122,18 +848,13 @@
         "notices_7d": [
           {
             "date": "2026-12-09",
-            "type": "沪主板发行上市审核委会议结果公告",
-            "title": "上海证券交易所上市审核委员会2026年第59次审议会议结果公告"
-          },
-          {
-            "date": "2026-12-09",
             "type": "其他",
             "title": "永和股份:浙江永和制冷股份有限公司关于向不特定对象发行可转换公司债券申请获得上海证券交易所上市审核委员会审核通过的公告"
           },
           {
-            "date": "2026-12-08",
-            "type": "股东/实际控制人股份增持",
-            "title": "永和股份:浙江永和制冷股份有限公司关于控股股东、实际控制人兼董事长增持公司股份的公告"
+            "date": "2026-12-09",
+            "type": "沪主板发行上市审核委会议结果公告",
+            "title": "上海证券交易所上市审核委员会2026年第59次审议会议结果公告"
           },
           {
             "date": "2026-12-08",
@@ -1144,6 +865,11 @@
             "date": "2026-12-08",
             "type": "员工持股计划",
             "title": "永和股份:浙江永和制冷股份有限公司2026年员工持股计划第一次持有人会议决议公告"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "股东/实际控制人股份增持",
+            "title": "永和股份:浙江永和制冷股份有限公司关于控股股东、实际控制人兼董事长增持公司股份的公告"
           },
           {
             "date": "2026-12-08",
@@ -1350,6 +1076,31 @@
         "l50_detail": {},
         "rank": 7,
         "notices_7d": [
+          {
+            "date": "2026-12-14",
+            "type": "高管人员任职变动",
+            "title": "海信家电:关于拟变更董事及调整董事会专门委员会委员的公告"
+          },
+          {
+            "date": "2026-12-14",
+            "type": "高管人员任职变动",
+            "title": "海信家电:第十二届董事会2026年第六次临时会议决议公告"
+          },
+          {
+            "date": "2026-12-14",
+            "type": "股东大会资料",
+            "title": "海信家电:2026年第三次临时股东会会议资料"
+          },
+          {
+            "date": "2026-12-14",
+            "type": "召开股东大会通知",
+            "title": "海信家电:关于召开2026年第三次临时股东会的通知"
+          },
+          {
+            "date": "2026-12-14",
+            "type": "公司章程修订",
+            "title": "海信家电:关于修订《公司章程》的公告"
+          },
           {
             "date": "2026-12-07",
             "type": "其他",
@@ -1757,7 +1508,7 @@
         "score": 87.540001,
         "sc_base": 87.540001,
         "bonus": 0.0,
-        "res_cnt": 1,
+        "res_cnt": 0,
         "thr": 95.0,
         "excess": -7.46,
         "passed": false,
@@ -1787,14 +1538,14 @@
         "w5c_rescued": false,
         "w2c_pen": 0.0,
         "w4a_adj": 0.0,
-        "fine_sub_buw": 0.7257,
+        "fine_sub_buw": 0.6657,
         "b2_bad": false,
         "breakdown": {
           "sc_b1": 87.540001,
           "w5c_delta": 0.0,
           "w2c_pen": 0.0,
           "w4a_adj": 0.0,
-          "fine_sub_buw": 0.7257,
+          "fine_sub_buw": 0.6657,
           "b2_bad": false,
           "w5b_unlocked": false,
           "pm1_cnt": 0,
@@ -1805,7 +1556,7 @@
           "amp20": 0.044045,
           "beta_20d": 1.448853,
           "non_dead": 1,
-          "t2_dual_t4": 61.3,
+          "t2_dual_t4": 22.36,
           "sw2_pct_r20": 0.379,
           "amt20_yi": 1.3172,
           "abps": 2.844,
@@ -1983,14 +1734,14 @@
         "w5c_rescued": false,
         "w2c_pen": 0.0,
         "w4a_adj": 0.0,
-        "fine_sub_buw": 0.3567,
+        "fine_sub_buw": 0.3389,
         "b2_bad": false,
         "breakdown": {
           "sc_b1": 85.239998,
           "w5c_delta": 0.0,
           "w2c_pen": 0.0,
           "w4a_adj": 0.0,
-          "fine_sub_buw": 0.3567,
+          "fine_sub_buw": 0.3389,
           "b2_bad": false,
           "w5b_unlocked": false,
           "pm1_cnt": 0,
@@ -2021,18 +1772,13 @@
         "notices_7d": [
           {
             "date": "2026-12-09",
-            "type": "沪主板发行上市审核委会议结果公告",
-            "title": "上海证券交易所上市审核委员会2026年第59次审议会议结果公告"
-          },
-          {
-            "date": "2026-12-09",
             "type": "其他",
             "title": "永和股份:浙江永和制冷股份有限公司关于向不特定对象发行可转换公司债券申请获得上海证券交易所上市审核委员会审核通过的公告"
           },
           {
-            "date": "2026-12-08",
-            "type": "股东/实际控制人股份增持",
-            "title": "永和股份:浙江永和制冷股份有限公司关于控股股东、实际控制人兼董事长增持公司股份的公告"
+            "date": "2026-12-09",
+            "type": "沪主板发行上市审核委会议结果公告",
+            "title": "上海证券交易所上市审核委员会2026年第59次审议会议结果公告"
           },
           {
             "date": "2026-12-08",
@@ -2043,6 +1789,11 @@
             "date": "2026-12-08",
             "type": "员工持股计划",
             "title": "永和股份:浙江永和制冷股份有限公司2026年员工持股计划第一次持有人会议决议公告"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "股东/实际控制人股份增持",
+            "title": "永和股份:浙江永和制冷股份有限公司关于控股股东、实际控制人兼董事长增持公司股份的公告"
           },
           {
             "date": "2026-12-08",
@@ -2249,6 +2000,31 @@
         "l50_detail": {},
         "rank": 7,
         "notices_7d": [
+          {
+            "date": "2026-12-14",
+            "type": "高管人员任职变动",
+            "title": "海信家电:关于拟变更董事及调整董事会专门委员会委员的公告"
+          },
+          {
+            "date": "2026-12-14",
+            "type": "高管人员任职变动",
+            "title": "海信家电:第十二届董事会2026年第六次临时会议决议公告"
+          },
+          {
+            "date": "2026-12-14",
+            "type": "股东大会资料",
+            "title": "海信家电:2026年第三次临时股东会会议资料"
+          },
+          {
+            "date": "2026-12-14",
+            "type": "召开股东大会通知",
+            "title": "海信家电:关于召开2026年第三次临时股东会的通知"
+          },
+          {
+            "date": "2026-12-14",
+            "type": "公司章程修订",
+            "title": "海信家电:关于修订《公司章程》的公告"
+          },
           {
             "date": "2026-12-07",
             "type": "其他",
@@ -2656,7 +2432,7 @@
         "score": 87.540001,
         "sc_base": 87.540001,
         "bonus": 0.0,
-        "res_cnt": 1,
+        "res_cnt": 0,
         "thr": 95.0,
         "excess": -7.46,
         "passed": false,
@@ -2686,14 +2462,14 @@
         "w5c_rescued": false,
         "w2c_pen": 0.0,
         "w4a_adj": 0.0,
-        "fine_sub_buw": 0.7257,
+        "fine_sub_buw": 0.6657,
         "b2_bad": false,
         "breakdown": {
           "sc_b1": 87.540001,
           "w5c_delta": 0.0,
           "w2c_pen": 0.0,
           "w4a_adj": 0.0,
-          "fine_sub_buw": 0.7257,
+          "fine_sub_buw": 0.6657,
           "b2_bad": false,
           "w5b_unlocked": false,
           "pm1_cnt": 0,
@@ -2704,7 +2480,7 @@
           "amp20": 0.044045,
           "beta_20d": 1.448853,
           "non_dead": 1,
-          "t2_dual_t4": 61.3,
+          "t2_dual_t4": 22.36,
           "sw2_pct_r20": 0.379,
           "amt20_yi": 1.3172,
           "abps": 2.844,
@@ -2882,14 +2658,14 @@
         "w5c_rescued": false,
         "w2c_pen": 0.0,
         "w4a_adj": 0.0,
-        "fine_sub_buw": 0.3567,
+        "fine_sub_buw": 0.3389,
         "b2_bad": false,
         "breakdown": {
           "sc_b1": 85.239998,
           "w5c_delta": 0.0,
           "w2c_pen": 0.0,
           "w4a_adj": 0.0,
-          "fine_sub_buw": 0.3567,
+          "fine_sub_buw": 0.3389,
           "b2_bad": false,
           "w5b_unlocked": false,
           "pm1_cnt": 0,
@@ -2920,18 +2696,13 @@
         "notices_7d": [
           {
             "date": "2026-12-09",
-            "type": "沪主板发行上市审核委会议结果公告",
-            "title": "上海证券交易所上市审核委员会2026年第59次审议会议结果公告"
-          },
-          {
-            "date": "2026-12-09",
             "type": "其他",
             "title": "永和股份:浙江永和制冷股份有限公司关于向不特定对象发行可转换公司债券申请获得上海证券交易所上市审核委员会审核通过的公告"
           },
           {
-            "date": "2026-12-08",
-            "type": "股东/实际控制人股份增持",
-            "title": "永和股份:浙江永和制冷股份有限公司关于控股股东、实际控制人兼董事长增持公司股份的公告"
+            "date": "2026-12-09",
+            "type": "沪主板发行上市审核委会议结果公告",
+            "title": "上海证券交易所上市审核委员会2026年第59次审议会议结果公告"
           },
           {
             "date": "2026-12-08",
@@ -2942,6 +2713,11 @@
             "date": "2026-12-08",
             "type": "员工持股计划",
             "title": "永和股份:浙江永和制冷股份有限公司2026年员工持股计划第一次持有人会议决议公告"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "股东/实际控制人股份增持",
+            "title": "永和股份:浙江永和制冷股份有限公司关于控股股东、实际控制人兼董事长增持公司股份的公告"
           },
           {
             "date": "2026-12-08",
@@ -3148,6 +2924,31 @@
         "l50_detail": {},
         "rank": 7,
         "notices_7d": [
+          {
+            "date": "2026-12-14",
+            "type": "高管人员任职变动",
+            "title": "海信家电:关于拟变更董事及调整董事会专门委员会委员的公告"
+          },
+          {
+            "date": "2026-12-14",
+            "type": "高管人员任职变动",
+            "title": "海信家电:第十二届董事会2026年第六次临时会议决议公告"
+          },
+          {
+            "date": "2026-12-14",
+            "type": "股东大会资料",
+            "title": "海信家电:2026年第三次临时股东会会议资料"
+          },
+          {
+            "date": "2026-12-14",
+            "type": "召开股东大会通知",
+            "title": "海信家电:关于召开2026年第三次临时股东会的通知"
+          },
+          {
+            "date": "2026-12-14",
+            "type": "公司章程修订",
+            "title": "海信家电:关于修订《公司章程》的公告"
+          },
           {
             "date": "2026-12-07",
             "type": "其他",
@@ -3584,7 +3385,7 @@
         "score": 87.540001,
         "sc_base": 87.540001,
         "bonus": 0.0,
-        "res_cnt": 1,
+        "res_cnt": 0,
         "thr": 95.0,
         "excess": -7.46,
         "passed": false,
@@ -3614,14 +3415,14 @@
         "w5c_rescued": false,
         "w2c_pen": 0.0,
         "w4a_adj": 0.0,
-        "fine_sub_buw": 0.7257,
+        "fine_sub_buw": 0.6657,
         "b2_bad": false,
         "breakdown": {
           "sc_b1": 87.540001,
           "w5c_delta": 0.0,
           "w2c_pen": 0.0,
           "w4a_adj": 0.0,
-          "fine_sub_buw": 0.7257,
+          "fine_sub_buw": 0.6657,
           "b2_bad": false,
           "w5b_unlocked": false,
           "pm1_cnt": 0,
@@ -3632,7 +3433,7 @@
           "amp20": 0.044045,
           "beta_20d": 1.448853,
           "non_dead": 1,
-          "t2_dual_t4": 61.3,
+          "t2_dual_t4": 22.36,
           "sw2_pct_r20": 0.379,
           "amt20_yi": 1.3172,
           "abps": 2.844,
@@ -3810,14 +3611,14 @@
         "w5c_rescued": false,
         "w2c_pen": 0.0,
         "w4a_adj": 0.0,
-        "fine_sub_buw": 0.3567,
+        "fine_sub_buw": 0.3389,
         "b2_bad": false,
         "breakdown": {
           "sc_b1": 85.239998,
           "w5c_delta": 0.0,
           "w2c_pen": 0.0,
           "w4a_adj": 0.0,
-          "fine_sub_buw": 0.3567,
+          "fine_sub_buw": 0.3389,
           "b2_bad": false,
           "w5b_unlocked": false,
           "pm1_cnt": 0,
@@ -3848,18 +3649,13 @@
         "notices_7d": [
           {
             "date": "2026-12-09",
-            "type": "沪主板发行上市审核委会议结果公告",
-            "title": "上海证券交易所上市审核委员会2026年第59次审议会议结果公告"
-          },
-          {
-            "date": "2026-12-09",
             "type": "其他",
             "title": "永和股份:浙江永和制冷股份有限公司关于向不特定对象发行可转换公司债券申请获得上海证券交易所上市审核委员会审核通过的公告"
           },
           {
-            "date": "2026-12-08",
-            "type": "股东/实际控制人股份增持",
-            "title": "永和股份:浙江永和制冷股份有限公司关于控股股东、实际控制人兼董事长增持公司股份的公告"
+            "date": "2026-12-09",
+            "type": "沪主板发行上市审核委会议结果公告",
+            "title": "上海证券交易所上市审核委员会2026年第59次审议会议结果公告"
           },
           {
             "date": "2026-12-08",
@@ -3870,6 +3666,11 @@
             "date": "2026-12-08",
             "type": "员工持股计划",
             "title": "永和股份:浙江永和制冷股份有限公司2026年员工持股计划第一次持有人会议决议公告"
+          },
+          {
+            "date": "2026-12-08",
+            "type": "股东/实际控制人股份增持",
+            "title": "永和股份:浙江永和制冷股份有限公司关于控股股东、实际控制人兼董事长增持公司股份的公告"
           },
           {
             "date": "2026-12-08",
@@ -3918,13 +3719,10 @@
       "as_of": "2026-12-11"
     },
     "zsxq_b6_meta": {
-      "status": "OK",
-      "ov_asof": "2026-12-11",
-      "lag_days": 0,
-      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/feature_store/zsxq_pit_theme_overlay.parquet",
-      "k_thr": 3,
-      "min_share": 0.6,
-      "n_replaced": 863
+      "status": "FUTURE_PIT_BLOCKED",
+      "ov_asof": "2026-12-12",
+      "target_date": "2026-12-11",
+      "n_replaced": 0
     },
     "cons_rot_veto": false,
     "cons_rot_veto_top1": null,

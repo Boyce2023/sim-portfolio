@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-11",
-  "generated_at": "2026-12-11T08:08:26.019062",
+  "date": "2026-12-14",
+  "generated_at": "2026-12-14T08:07:45.067080",
   "engine_version": "3.2",
   "market": "all",
   "regime": "sideways",
@@ -17,132 +17,21 @@
     "cn_open": true,
     "us_session_now": false,
     "cn_session_now": false,
-    "today": "2026-12-11"
+    "today": "2026-12-14"
   },
   "sell_signals": [
-    {
-      "ticker": "NVDA",
-      "reason": "stop_advisory_hit",
-      "action": "THESIS_REVIEW",
-      "priority": "high",
-      "detail": "价格 $125.57 <= 参考止损 $166.59。V7.0: 不自动卖出。必须回答：thesis变了吗？以当前价你会新买吗？",
-      "shares": 16873,
-      "current_pct": 23.8,
-      "decision_chain": {
-        "trigger": {
-          "type": "stop_loss",
-          "description": "价格 125.57 触及参考止损 166.59",
-          "source": "decision_engine",
-          "catalyst": "",
-          "catalyst_date": ""
-        },
-        "thesis_validation": {
-          "confirmed": null,
-          "bear_case_downside_pct": null,
-          "bear_case_ok": true
-        },
-        "risk_check": {
-          "pre_trade_cash_pct": -83.26,
-          "post_trade_cash_pct": null,
-          "position_size_pct": 23.8,
-          "single_position_limit_ok": false,
-          "cash_minimum_ok": true,
-          "bear_case_pass": true
-        },
-        "kelly_sizing": null,
-        "final_decision": {
-          "approved": true,
-          "approver": "decision_engine",
-          "notes": "V7.0: 价值投资止损=thesis review，不自动执行"
-        }
-      }
-    },
-    {
-      "ticker": "MSFT",
-      "reason": "stop_advisory_hit",
-      "action": "THESIS_REVIEW",
-      "priority": "high",
-      "detail": "价格 $441.60 <= 参考止损 $490.92。V7.0: 不自动卖出。必须回答：thesis变了吗？以当前价你会新买吗？",
-      "shares": 1947,
-      "current_pct": 9.66,
-      "decision_chain": {
-        "trigger": {
-          "type": "stop_loss",
-          "description": "价格 441.60 触及参考止损 490.92",
-          "source": "decision_engine",
-          "catalyst": "",
-          "catalyst_date": ""
-        },
-        "thesis_validation": {
-          "confirmed": null,
-          "bear_case_downside_pct": null,
-          "bear_case_ok": true
-        },
-        "risk_check": {
-          "pre_trade_cash_pct": -83.26,
-          "post_trade_cash_pct": null,
-          "position_size_pct": 9.66,
-          "single_position_limit_ok": true,
-          "cash_minimum_ok": true,
-          "bear_case_pass": true
-        },
-        "kelly_sizing": null,
-        "final_decision": {
-          "approved": true,
-          "approver": "decision_engine",
-          "notes": "V7.0: 价值投资止损=thesis review，不自动执行"
-        }
-      }
-    },
-    {
-      "ticker": "TSM",
-      "reason": "stop_advisory_hit",
-      "action": "THESIS_REVIEW",
-      "priority": "high",
-      "detail": "价格 $324.26 <= 参考止损 $331.71。V7.0: 不自动卖出。必须回答：thesis变了吗？以当前价你会新买吗？",
-      "shares": 1641,
-      "current_pct": 5.98,
-      "decision_chain": {
-        "trigger": {
-          "type": "stop_loss",
-          "description": "价格 324.26 触及参考止损 331.71",
-          "source": "decision_engine",
-          "catalyst": "",
-          "catalyst_date": ""
-        },
-        "thesis_validation": {
-          "confirmed": null,
-          "bear_case_downside_pct": null,
-          "bear_case_ok": true
-        },
-        "risk_check": {
-          "pre_trade_cash_pct": -83.26,
-          "post_trade_cash_pct": null,
-          "position_size_pct": 5.98,
-          "single_position_limit_ok": true,
-          "cash_minimum_ok": true,
-          "bear_case_pass": true
-        },
-        "kelly_sizing": null,
-        "final_decision": {
-          "approved": true,
-          "approver": "decision_engine",
-          "notes": "V7.0: 价值投资止损=thesis review，不自动执行"
-        }
-      }
-    },
     {
       "ticker": "NTRA",
       "reason": "overweight",
       "action": "TRIM_TO_10PCT",
       "priority": "medium",
-      "detail": "持仓占比 47.7% > B级上限12%，减仓至10%",
-      "shares": 11834,
-      "current_pct": 47.65,
+      "detail": "持仓占比 47.2% > B级上限12%，减仓至10%",
+      "shares": 11805,
+      "current_pct": 47.22,
       "decision_chain": {
         "trigger": {
           "type": "overweight_trim",
-          "description": "持仓占比 47.7% 超过上限",
+          "description": "持仓占比 47.2% 超过上限",
           "source": "decision_engine",
           "catalyst": "",
           "catalyst_date": ""
@@ -153,9 +42,9 @@
           "bear_case_ok": true
         },
         "risk_check": {
-          "pre_trade_cash_pct": -83.26,
+          "pre_trade_cash_pct": -82.26,
           "post_trade_cash_pct": null,
-          "position_size_pct": 47.65,
+          "position_size_pct": 47.22,
           "single_position_limit_ok": false,
           "cash_minimum_ok": true,
           "bear_case_pass": true
@@ -169,7 +58,7 @@
         "final_decision": {
           "approved": true,
           "approver": "decision_engine",
-          "notes": "需减仓 11834 股"
+          "notes": "需减仓 11805 股"
         }
       }
     },
@@ -178,13 +67,13 @@
       "reason": "overweight",
       "action": "TRIM_TO_10PCT",
       "priority": "medium",
-      "detail": "持仓占比 26.3% > B级上限12%，减仓至10%",
-      "shares": 1058,
-      "current_pct": 26.26,
+      "detail": "持仓占比 26.0% > B级上限12%，减仓至10%",
+      "shares": 1052,
+      "current_pct": 26.04,
       "decision_chain": {
         "trigger": {
           "type": "overweight_trim",
-          "description": "持仓占比 26.3% 超过上限",
+          "description": "持仓占比 26.0% 超过上限",
           "source": "decision_engine",
           "catalyst": "",
           "catalyst_date": ""
@@ -195,9 +84,9 @@
           "bear_case_ok": true
         },
         "risk_check": {
-          "pre_trade_cash_pct": -83.26,
+          "pre_trade_cash_pct": -82.26,
           "post_trade_cash_pct": null,
-          "position_size_pct": 26.26,
+          "position_size_pct": 26.04,
           "single_position_limit_ok": false,
           "cash_minimum_ok": true,
           "bear_case_pass": true
@@ -211,7 +100,7 @@
         "final_decision": {
           "approved": true,
           "approver": "decision_engine",
-          "notes": "需减仓 1058 股"
+          "notes": "需减仓 1052 股"
         }
       }
     },
@@ -220,13 +109,13 @@
       "reason": "overweight",
       "action": "TRIM_TO_10PCT",
       "priority": "medium",
-      "detail": "持仓占比 18.6% > B级上限12%，减仓至10%",
-      "shares": 4322,
-      "current_pct": 18.63,
+      "detail": "持仓占比 18.9% > B级上限12%，减仓至10%",
+      "shares": 4380,
+      "current_pct": 18.85,
       "decision_chain": {
         "trigger": {
           "type": "overweight_trim",
-          "description": "持仓占比 18.6% 超过上限",
+          "description": "持仓占比 18.9% 超过上限",
           "source": "decision_engine",
           "catalyst": "",
           "catalyst_date": ""
@@ -237,9 +126,9 @@
           "bear_case_ok": true
         },
         "risk_check": {
-          "pre_trade_cash_pct": -83.26,
+          "pre_trade_cash_pct": -82.26,
           "post_trade_cash_pct": null,
-          "position_size_pct": 18.63,
+          "position_size_pct": 18.85,
           "single_position_limit_ok": false,
           "cash_minimum_ok": true,
           "bear_case_pass": true
@@ -253,7 +142,7 @@
         "final_decision": {
           "approved": true,
           "approver": "decision_engine",
-          "notes": "需减仓 4322 股"
+          "notes": "需减仓 4380 股"
         }
       }
     },
@@ -262,13 +151,13 @@
       "reason": "overweight",
       "action": "TRIM_TO_10PCT",
       "priority": "medium",
-      "detail": "持仓占比 37.3% > B级上限12%，减仓至10%",
-      "shares": 137891,
-      "current_pct": 37.26,
+      "detail": "持仓占比 37.1% > B级上限12%，减仓至10%",
+      "shares": 137621,
+      "current_pct": 37.06,
       "decision_chain": {
         "trigger": {
           "type": "overweight_trim",
-          "description": "持仓占比 37.3% 超过上限",
+          "description": "持仓占比 37.1% 超过上限",
           "source": "decision_engine",
           "catalyst": "",
           "catalyst_date": ""
@@ -279,9 +168,9 @@
           "bear_case_ok": true
         },
         "risk_check": {
-          "pre_trade_cash_pct": -83.26,
+          "pre_trade_cash_pct": -82.26,
           "post_trade_cash_pct": null,
-          "position_size_pct": 37.26,
+          "position_size_pct": 37.06,
           "single_position_limit_ok": false,
           "cash_minimum_ok": true,
           "bear_case_pass": true
@@ -295,7 +184,7 @@
         "final_decision": {
           "approved": true,
           "approver": "decision_engine",
-          "notes": "需减仓 137891 股"
+          "notes": "需减仓 137621 股"
         }
       }
     },
@@ -304,13 +193,13 @@
       "reason": "stale_no_catalyst",
       "action": "FLAG_REVIEW",
       "priority": "low",
-      "detail": "持仓 135 天，60天内无催化剂。价值投资可以长持，但需确认thesis仍然完整",
-      "held_days": 135,
+      "detail": "持仓 138 天，60天内无催化剂。价值投资可以长持，但需确认thesis仍然完整",
+      "held_days": 138,
       "next_catalyst": null,
       "decision_chain": {
         "trigger": {
           "type": "stale_review",
-          "description": "持仓 135 天无近期催化剂",
+          "description": "持仓 138 天无近期催化剂",
           "source": "decision_engine",
           "catalyst": "",
           "catalyst_date": ""
@@ -321,9 +210,9 @@
           "bear_case_ok": true
         },
         "risk_check": {
-          "pre_trade_cash_pct": -83.26,
+          "pre_trade_cash_pct": -82.26,
           "post_trade_cash_pct": null,
-          "position_size_pct": 26.26,
+          "position_size_pct": 26.04,
           "single_position_limit_ok": false,
           "cash_minimum_ok": true,
           "bear_case_pass": true
@@ -341,13 +230,13 @@
       "reason": "stale_no_catalyst",
       "action": "FLAG_REVIEW",
       "priority": "low",
-      "detail": "持仓 109 天，60天内无催化剂。价值投资可以长持，但需确认thesis仍然完整",
-      "held_days": 109,
+      "detail": "持仓 112 天，60天内无催化剂。价值投资可以长持，但需确认thesis仍然完整",
+      "held_days": 112,
       "next_catalyst": null,
       "decision_chain": {
         "trigger": {
           "type": "stale_review",
-          "description": "持仓 109 天无近期催化剂",
+          "description": "持仓 112 天无近期催化剂",
           "source": "decision_engine",
           "catalyst": "",
           "catalyst_date": ""
@@ -358,9 +247,9 @@
           "bear_case_ok": true
         },
         "risk_check": {
-          "pre_trade_cash_pct": -83.26,
+          "pre_trade_cash_pct": -82.26,
           "post_trade_cash_pct": null,
-          "position_size_pct": 5.9,
+          "position_size_pct": 5.81,
           "single_position_limit_ok": true,
           "cash_minimum_ok": true,
           "bear_case_pass": true
@@ -787,16 +676,55 @@
   ],
   "hold_notes": [
     {
+      "ticker": "NVDA",
+      "market": "us",
+      "status": "review_needed",
+      "shares": 16873,
+      "avg_cost": 151.287869,
+      "current_price": 127.53,
+      "pnl_pct": -15.7,
+      "days_held": 35,
+      "trailing_stop_active": false,
+      "next_catalyst": "Q2 FY27财报",
+      "next_catalyst_date": ""
+    },
+    {
       "ticker": "NET",
       "market": "us",
       "status": "review_needed",
       "shares": 1226,
       "avg_cost": 268.75,
-      "current_price": 330.87,
-      "pnl_pct": 23.11,
-      "days_held": 32,
+      "current_price": 309.43,
+      "pnl_pct": 15.14,
+      "days_held": 35,
       "trailing_stop_active": false,
       "next_catalyst": "未设定",
+      "next_catalyst_date": ""
+    },
+    {
+      "ticker": "MSFT",
+      "market": "us",
+      "status": "review_needed",
+      "shares": 1947,
+      "avg_cost": 530.61,
+      "current_price": 439.91,
+      "pnl_pct": -17.09,
+      "days_held": 35,
+      "trailing_stop_active": false,
+      "next_catalyst": "未设定",
+      "next_catalyst_date": ""
+    },
+    {
+      "ticker": "TSM",
+      "market": "us",
+      "status": "review_needed",
+      "shares": 1641,
+      "avg_cost": 375.44,
+      "current_price": 330.97,
+      "pnl_pct": -11.84,
+      "days_held": 35,
+      "trailing_stop_active": false,
+      "next_catalyst": "Q2 earnings",
       "next_catalyst_date": ""
     },
     {
@@ -805,9 +733,9 @@
       "status": "review_needed",
       "shares": 2287,
       "avg_cost": 134.27,
-      "current_price": 139.22,
-      "pnl_pct": 3.69,
-      "days_held": 32,
+      "current_price": 144.76,
+      "pnl_pct": 7.81,
+      "days_held": 35,
       "trailing_stop_active": false,
       "next_catalyst": "未设定",
       "next_catalyst_date": ""
@@ -816,17 +744,17 @@
   "portfolio_health": {
     "us": {
       "cash": -7413934.93,
-      "cash_pct": -83.26,
-      "total_assets": 8904051.81,
-      "max_single_pct": 47.65,
-      "max_sector_pct": 153.49,
-      "total_unrealized_pnl": -1112957.63,
-      "total_unrealized_pnl_pct": -11.13,
+      "cash_pct": -82.26,
+      "total_assets": 9012689.27,
+      "max_single_pct": 47.22,
+      "max_sector_pct": 152.36,
+      "total_unrealized_pnl": -1004320.17,
+      "total_unrealized_pnl_pct": -10.04,
       "position_count": 10,
       "sector_breakdown": {
-        "Unknown": 153.49,
-        "AI芯片": 23.8,
-        "Semiconductor Foundry": 5.98
+        "Unknown": 152.36,
+        "AI芯片": 23.88,
+        "Semiconductor Foundry": 6.03
       },
       "cash_rule_ok": true,
       "single_rule_ok": true,
@@ -846,10 +774,10 @@
       "single_rule_ok": true,
       "sector_rule_ok": true
     },
-    "cash_pct": -83.26,
-    "max_single_pct": 47.65,
-    "max_sector_pct": 153.49,
-    "total_unrealized_pnl_pct": -11.13,
+    "cash_pct": -82.26,
+    "max_single_pct": 47.22,
+    "max_sector_pct": 152.36,
+    "total_unrealized_pnl_pct": -10.04,
     "cn_cash_pct": 100.0,
     "cn_max_single_pct": 0.0,
     "cn_max_sector_pct": 0.0,
@@ -865,10 +793,10 @@
     "portfolio_path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/portfolio_state.json",
     "prices_path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/latest_prices.json",
     "watchlist_path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/watchlist_config.json",
-    "sell_count": 9,
+    "sell_count": 6,
     "data_missing_count": 0,
     "buy_count": 40,
-    "hold_count": 2,
+    "hold_count": 5,
     "pending_signal_count": 0,
     "nexus_signals_consumed": 0,
     "nexus_exit_signals_injected": 0,

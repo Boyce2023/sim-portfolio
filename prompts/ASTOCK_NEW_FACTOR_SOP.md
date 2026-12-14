@@ -3,7 +3,7 @@ Status: ACTIVE
 Owner: astock
 Trigger: 测试新因子并评估是否纳入现役S4.4打分表或过滤规则时
 CodeGate: sim-portfolio/factor_lab/run_factor_audit.py
-Last-Verified: 2026-12-10
+Last-Verified: 2026-12-14
 -->
 
 # A 股短线新因子回测与打分表纳入标准化手册（`V1.0` · `S4.4` 正式版）
@@ -187,3 +187,4 @@ Last-Verified: 2026-12-10
      --plugin sim-portfolio/factor_lab/plugins/example_d0_washout.py --register
    ```
 3. **只有当 `run_factor_audit.py` 在某条策略上打出 `GATE23_PASS` 且 `GATE4_PASS` 时，才启动 `Gate 5`（调用 `wave5b_forward_mirror_audit` 全仓前视镜 + 去级联运气检验）**；`Gate 5` 也过关后，呈报 Buwen 拍板再进入 `Gate 6` 修改实盘脚本。
+4. **多因子三轨批量扇出强制路由（`2026-12-14` S20）**：同时跑 `> 3` 个候选因子、三轨独立回测或全矩阵扫参时，优先使用 Antigravity 原生 `run_workflow`（Python DAG 并发编排，只向主会话回传 `<2KB` 汇总终表与产物路径，严禁在主会话手循环派子 agent 撑爆上下文）；盘后漏斗与次日卖树展示优先用原生 `generative_ui`。
