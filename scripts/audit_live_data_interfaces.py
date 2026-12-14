@@ -43,7 +43,7 @@ def _check_one_source(spec: tuple, cal: list[str], us_ref: str) -> dict[str, Any
         rec["status"], rec["issue"] = sev, "file_missing"
         return rec
     try:
-        if kind in ("pq", "pq_us", "pq_ymd"):
+        if kind in ("pq", "pq_live", "pq_us", "pq_ymd"):
             df = pd.read_parquet(path, columns=[col])
             s = df[col].astype(str)
             if kind == "pq_ymd":
@@ -54,7 +54,10 @@ def _check_one_source(spec: tuple, cal: list[str], us_ref: str) -> dict[str, Any
             else:
                 s = s.str.slice(0, 10)
                 mx = s.max()
-                last_n = int((s == mx).sum())
+                if kind == "pq_live" and cal and mx > cal[-1]:
+                    last_n = int((s >= cal[-1]).sum())
+                else:
+                    last_n = int((s == mx).sum())
             rec["max_date"], rec["last_rows"] = mx, last_n
         elif kind == "pq_us_idx":
             df = pd.read_parquet(path)

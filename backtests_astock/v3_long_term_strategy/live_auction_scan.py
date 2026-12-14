@@ -374,7 +374,10 @@ def scan_daily(report_path: str, args) -> tuple[str | None, dict]:
     has_review_due = any(a.get("review_due") for a in advisories)
 
     if (not buys and not sells and not upgrades and not (s4_watch_eligible and s4_watch_cands)) and (not args.dry_run) and (not has_review_due):
-        print(f"[09:25] quiet day (as_of={as_of}, no pending_buys/sells/upgrades/s4_watch/review_due), exit silently.")
+        quiet_msg = f"[09:25] quiet day (as_of={as_of}, slot1={rep.get('slot1_action', 'CASH')}, no pending_buys/sells/upgrades/s4_watch/review_due), exit silently."
+        print(quiet_msg)
+        with open(OUT_PATH, "w", encoding="utf-8") as f:
+            f.write(quiet_msg + "\n" + json.dumps({"time": now_dt.strftime("%Y/%m/%d %H:%M:%S"), "as_of_date": as_of, "quiet_day": True, "slot1_action": rep.get("slot1_action", "CASH")}, ensure_ascii=False) + "\n")
         return None, {}
     if not args.force:
         if now_dt.weekday() >= 5 and not args.dry_run:

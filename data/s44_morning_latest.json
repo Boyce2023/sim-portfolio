@@ -1,13 +1,13 @@
 {
   "schema": "s44_morning_pipeline_v1",
   "rules_version": "S4.5",
-  "mode": "premarket",
+  "mode": "live",
   "a4_space30_veto_le_pct": 18.0,
-  "generated_at": "2026-12-14 08:00:24",
+  "generated_at": "2026-12-14 09:27:02",
   "latest_sfc_date": "2026-12-11",
   "sig_date": "2026-12-11",
   "buy_date": "2026-12-14",
-  "elapsed_sec": 4.971,
+  "elapsed_sec": 14.746,
   "health": {
     "green_cnt": 26,
     "amber_cnt": 9,
@@ -34,7 +34,7 @@
         "name": "CNINFO_DB",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cninfo_notices_5y_pit.db",
-        "max_date": "2026-12-13",
+        "max_date": "2026-12-14",
         "status": "GREEN",
         "note": ""
       },
@@ -90,7 +90,7 @@
         "name": "TGB_KOL",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/tgb_kol_today_latest.json",
-        "max_date": "2026-12-13",
+        "max_date": "2026-12-14",
         "status": "GREEN",
         "note": ""
       },
@@ -202,7 +202,7 @@
         "name": "FLASH_DELTA_PQ",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/v3_long_term_strategy/_live_cache/flash_news_delta.parquet",
-        "max_date": "2026-12-12",
+        "max_date": "2026-12-14",
         "status": "GREEN",
         "note": ""
       },
@@ -469,223 +469,13 @@
     "zero_narrow_market_wide": true,
     "wide_fallback_k1": []
   },
-  "premarket_watchlist": {
-    "total_groups": 5,
-    "total_candidates": 59,
-    "groups": [
-      {
-        "prio": 1.0,
-        "strategy_name": "三进四",
-        "open_band": "+3.0%至+9.2%",
-        "count": 2,
-        "items": [
-          {
-            "code6": "002017",
-            "name": "东信和平",
-            "score": "待竞价",
-            "note": "后量子密码+数字身份安全 触18.51"
-          },
-          {
-            "code6": "603370",
-            "name": "华新精科",
-            "score": "待竞价",
-            "note": "董事长提议回购+人形机器 触32.19"
-          }
-        ]
-      },
-      {
-        "prio": 4.0,
-        "strategy_name": "二进三",
-        "open_band": "竞价入窗且>=90分",
-        "count": 9,
-        "items": [
-          {
-            "code6": "603191",
-            "name": "望变电气",
-            "score": 78,
-            "note": "2天2板"
-          },
-          {
-            "code6": "000812",
-            "name": "陕西金叶",
-            "score": 75,
-            "note": "2天2板"
-          },
-          {
-            "code6": "002696",
-            "name": "百洋股份",
-            "score": 75,
-            "note": "4天3板"
-          },
-          {
-            "code6": "600658",
-            "name": "电子城",
-            "score": 68,
-            "note": "2天2板"
-          },
-          {
-            "code6": "603166",
-            "name": "福达股份",
-            "score": 67,
-            "note": "2天2板"
-          },
-          {
-            "code6": "605179",
-            "name": "一鸣食品",
-            "score": 61,
-            "note": "4天3板"
-          },
-          {
-            "code6": "600712",
-            "name": "南宁百货",
-            "score": 59,
-            "note": "4天3板"
-          },
-          {
-            "code6": "000978",
-            "name": "桂林旅游",
-            "score": 59,
-            "note": "2天2板"
-          }
-        ]
-      },
-      {
-        "prio": 5.0,
-        "strategy_name": "一进二",
-        "open_band": "竞价+3.0%至+7.8%(宽+8.5%)/非周一突破",
-        "count": 40,
-        "items": [
-          {
-            "code6": "600127",
-            "name": "金健米业",
-            "score": 233.1,
-            "note": "农业"
-          },
-          {
-            "code6": "601086",
-            "name": "国芳集团",
-            "score": 230.4,
-            "note": "零售"
-          },
-          {
-            "code6": "600396",
-            "name": "华电辽能",
-            "score": 226.5,
-            "note": "电力"
-          },
-          {
-            "code6": "000409",
-            "name": "云鼎科技",
-            "score": 218.6,
-            "note": "人工智能(DeepS"
-          },
-          {
-            "code6": "002623",
-            "name": "亚玛顿",
-            "score": 204.5,
-            "note": "电力"
-          },
-          {
-            "code6": "000818",
-            "name": "航锦科技",
-            "score": 195.6,
-            "note": "人工智能(DeepS"
-          },
-          {
-            "code6": "603991",
-            "name": "领先股份",
-            "score": 195.5,
-            "note": "芯片"
-          },
-          {
-            "code6": "600467",
-            "name": "好当家",
-            "score": 194.2,
-            "note": "农业"
-          }
-        ]
-      },
-      {
-        "prio": 13.1,
-        "strategy_name": "20cm深水V1.1(两融)",
-        "open_band": "低开<=-2.5%且两融",
-        "count": 4,
-        "items": [
-          {
-            "code6": "301287",
-            "name": "康力源",
-            "score": 54.4,
-            "note": "两融=False"
-          },
-          {
-            "code6": "688798",
-            "name": "艾为电子",
-            "score": 54.2,
-            "note": "两融=True"
-          },
-          {
-            "code6": "300313",
-            "name": "天山生物",
-            "score": 48.8,
-            "note": "两融=False"
-          },
-          {
-            "code6": "300766",
-            "name": "每日互动",
-            "score": 48.1,
-            "note": "两融=False"
-          }
-        ]
-      },
-      {
-        "prio": 13.3,
-        "strategy_name": "20cm低开",
-        "open_band": "低开入窗过分",
-        "count": 4,
-        "items": [
-          {
-            "code6": "300766",
-            "name": "每日互动",
-            "score": 46.4,
-            "note": ""
-          },
-          {
-            "code6": "688798",
-            "name": "艾为电子",
-            "score": 44.3,
-            "note": ""
-          },
-          {
-            "code6": "301287",
-            "name": "康力源",
-            "score": 42.9,
-            "note": ""
-          },
-          {
-            "code6": "300313",
-            "name": "天山生物",
-            "score": 33.3,
-            "note": ""
-          }
-        ]
-      }
-    ],
-    "rejected_high_profile": [
-      {
-        "sid": "s_3to4",
-        "strategy_name": "三进四",
-        "code6": "000888",
-        "name": "峨眉山A",
-        "reason": "三板一字缩量、四板一字不可买、三板首封未炸板(open_board_count=0，回测要求封后重开>=1次)、..."
-      }
-    ]
-  },
+  "premarket_watchlist": {},
   "wide_fallback_k1": [],
   "wide_qmt_preview": null,
   "live_sell_plan_guard": {
     "status": "GREEN",
     "trade_date": "2026-12-14",
-    "snap_date": "2026-12-13",
+    "snap_date": "2026-12-14",
     "plan_date": "2026-12-14",
     "held_codes": [
       "000030"
@@ -709,7 +499,7 @@
     ],
     "sig_date": "2026-12-11",
     "buy_date": "2026-12-14",
-    "mode": "premarket",
+    "mode": "live",
     "s3_pure_pool": [],
     "s4_pure_pool": [],
     "s3_triggered": [],
@@ -723,8 +513,8 @@
     "status": "WATCH_SUB_ACCOUNT",
     "sig_date": "2026-12-11",
     "buy_date": "2026-12-14",
-    "mode": "premarket",
-    "generated_at": "2026-12-14 08:00:24",
+    "mode": "live",
+    "generated_at": "2026-12-14 09:27:02",
     "t1_adv_pct": 54.35,
     "t1_adv_src": "sfc_fallback",
     "breadth_gate_lt35_pass": false,

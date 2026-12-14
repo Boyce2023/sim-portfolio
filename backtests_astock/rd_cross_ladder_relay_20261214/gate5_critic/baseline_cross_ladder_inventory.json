@@ -1,0 +1,81 @@
+{
+  "existing_cross_ladder": {
+    "s_1to2": {
+      "buy_side_forward_next": "NONE (无任何预测次日 2to3 承接的前瞻因子)",
+      "sell_side_next_ladder": "PARTIAL (M1_day3_relay_exempt: 封二板次日开盘落入[-6.5%,+2.5%]且雪球<4且封成比<25%或缺失时豁免10:30破VWAP弱斩，未调用2to3完整打分卡与硬门)",
+      "code_ref": "sim-portfolio/scripts/fast_1to2_today.py L14-16, L1871-1872"
+    },
+    "s_2to3": {
+      "buy_side_forward_next": "NONE (V2.0互学买点仅为历史因子借鉴，不读次日3to4得分)",
+      "sell_side_next_ladder": "BOUNDARY_ONLY (封三板次日极高开>+9.2%非一字于09:25直接止盈，恰对应3to4开盘窗上沿+9.2%之外；余无3to4打分/硬门联动)",
+      "code_ref": "sim-portfolio/scripts/fast_2to3_today.py L1302, L1463"
+    },
+    "s_3to4": {
+      "buy_side_forward_next": "NONE (无预测次日 4to5 承接的前瞻因子)",
+      "sell_side_next_ladder": "NONE (XF30_7f_ge1仅读当日7项通用风险因子，不调用4to5打分与硬门)",
+      "code_ref": "sim-portfolio/scripts/fast_3to4_today.py L91-97"
+    },
+    "s_4to5": {
+      "buy_side_upstream_prev": "UPSTREAM_MEMORY (left_gene最高+12分: 昨日3to4卡边82-89分独苗+5、昨日3to4持有+4、昨日被3to4窗挡住/一字今开2%-6%+3)",
+      "sell_side_next_ladder": "NONE (E4_DtDefer + 13:45护利 + 首真阳免死，无5板跨梯队联动)",
+      "code_ref": "sim-portfolio/scripts/fast_4to5_today.py L782-794"
+    }
+  },
+  "baseline_s45_f061": {
+    "group": "BASE",
+    "tag": "00_BASE_S45_F061",
+    "m2_n": 183,
+    "m2_wr%": 61.2,
+    "m2_plr": 2.84,
+    "m2_dew%": 7.122,
+    "m2_80x": 39447.71,
+    "m2_120x": 18832.44,
+    "m2_c300x": 0.8059,
+    "m2_ex300x": 48946.12,
+    "m2_mdd%": -23.92,
+    "m2_stCasc": 39447.71,
+    "m2_stTop1": 39447.71,
+    "m2_fix80x": 52361.15,
+    "m2_fixSt1": 41517.5,
+    "m2_exChg": 19,
+    "m2_drop": 0,
+    "m2_add": 0,
+    "m2_casc": 0,
+    "is21_23x": 598.52,
+    "y24x": 65.91,
+    "y25x": 283.71,
+    "m3_n": 132,
+    "m3_wr%": 78.8,
+    "m3_plr": 3.07,
+    "m3_dew%": 10.566,
+    "m3_80x": 142154.45,
+    "m3_120x": 83394.31,
+    "m3_c300x": 1.0357,
+    "m3_ex300x": 137250.04,
+    "m3_mdd%": -21.42,
+    "m3_stCasc": 142154.45,
+    "m3_stTop1": 142154.45,
+    "m3_fix80x": 206821.84,
+    "m3_fixSt1": 187668.88,
+    "m3_exChg": 11,
+    "m3_drop": 0,
+    "m3_add": 0,
+    "m3_casc": 0,
+    "oos26_n": 76,
+    "oos26_wr%": 81.6,
+    "oos26_plr": 2.65,
+    "oos26_dew%": 9.007,
+    "oos26_80x": 501.05,
+    "oos26_120x": 368.57,
+    "oos26_c300x": 0.8769,
+    "oos26_ex300x": 571.4,
+    "oos26_mdd%": -16.7,
+    "oos26_stCasc": 501.05,
+    "oos26_stTop1": 501.05,
+    "oos26_fix80x": 690.28,
+    "oos26_fixSt1": 626.35,
+    "oos26_exChg": 7
+  },
+  "mtm_selftest_m3_drift_pct": 0.00574,
+  "elapsed_s": 13.6
+}

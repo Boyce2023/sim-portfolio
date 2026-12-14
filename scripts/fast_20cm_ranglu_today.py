@@ -514,14 +514,26 @@ def _load_l4_margin_elig_map(
                 filters=[("date", ">=", cut_m), ("date", "<=", sig_date), ("pit_avail_date", "<=", buy_date)],
             ).to_pandas()
             if not mg.empty:
-                as_of = str(mg["date"].max())[:10]
-                gap_d = (datetime.date.fromisoformat(sig_date) - datetime.date.fromisoformat(as_of)).days
-                if gap_d <= 10:
-                    mset = set(mg.loc[mg["date"].astype(str).str[:10] == as_of, "code"].astype(str).str.zfill(6))
-                    for c6 in l4_target_c6:
-                        out[c6] = c6 in mset
-                    return out, as_of
-                sys.stderr.write(f"[WARN fast_20cm_ranglu] MARGIN_PARQ stale (as_of={as_of} vs sig={sig_date}); fallback Table1\n")
+                mg_dates = mg["date"].astype(str).str[:10]
+                d_cnts = mg_dates.value_counts()
+                full_dates = sorted(d for d, cnt in d_cnts.items() if int(cnt) >= 3500)
+                if full_dates:
+                    as_of = full_dates[-1]
+                    max_raw = str(mg_dates.max())
+                    if as_of != max_raw:
+                        sys.stderr.write(
+                            f"[WARN fast_20cm_ranglu] MARGIN_PARQ partial date={max_raw}({int(d_cnts.get(max_raw, 0))}<3500); "
+                            f"using latest complete PIT date={as_of}({int(d_cnts[as_of])})\n"
+                        )
+                    gap_d = (datetime.date.fromisoformat(sig_date) - datetime.date.fromisoformat(as_of)).days
+                    if gap_d <= 10:
+                        mset = set(mg.loc[mg_dates == as_of, "code"].astype(str).str.zfill(6))
+                        for c6 in l4_target_c6:
+                            out[c6] = c6 in mset
+                        return out, as_of
+                else:
+                    as_of = str(mg_dates.max())
+                sys.stderr.write(f"[WARN fast_20cm_ranglu] MARGIN_PARQ stale/incomplete (as_of={as_of} vs sig={sig_date}); fallback Table1\n")
     except Exception as exc:
         sys.stderr.write(f"[WARN fast_20cm_ranglu] load MARGIN_PARQ failed: {type(exc).__name__}: {exc}\n")
     if "margin_elig" in df_sig.columns:
