@@ -4,11 +4,11 @@
     "purpose": "Claude模拟盘唯一真相源。所有交易计算基于此文件。",
     "start_date": "2026-05-18",
     "end_date": "2026-06-18",
-    "last_updated": "2026-12-14T15:51:25+08:00",
+    "last_updated": "2026-12-14T15:53:23+08:00",
     "update_trigger": "execute_trade",
     "note": "v7.0: 三层ATR止损+S级恢复+10x全面修复+发现系统+研究底稿数据库",
     "last_engine_run": "2026-05-28",
-    "_view_generated": "2026-12-14T15:51:25.839525+08:00",
+    "_view_generated": "2026-12-14T15:53:23.753025+08:00",
     "_view_market": "all",
     "_view_trade_log_cutoff": "2026-12-07",
     "_source": "portfolio_state.json (slim view — verbose fields stripped)"
@@ -21,12 +21,12 @@
       "max_gross_exposure": 20000000,
       "shorting_allowed": true,
       "t_plus_0": true,
-      "cash": -6439074.3,
-      "total_invested": 15456752.3,
-      "total_assets": 9017678.0,
-      "realized_pnl": 97522.3048,
-      "unrealized_pnl": -841280.89,
-      "trade_count": 328,
+      "cash": -5905930.22,
+      "total_invested": 14933126.14,
+      "total_assets": 9027195.92,
+      "realized_pnl": 115724.4915,
+      "unrealized_pnl": -849965.16,
+      "trade_count": 329,
       "positions": [
         {
           "ticker": "NTRA",
@@ -43,7 +43,7 @@
           "market_value": 4255430.4,
           "cost_basis": 4652593.92,
           "unrealized_pnl_pct": -8.54,
-          "portfolio_pct": 0.472,
+          "portfolio_pct": 0.471,
           "peak_price": 324.48,
           "x1_stop": 273.39,
           "prev_close": 282.7,
@@ -72,7 +72,7 @@
           "market_value": 2151813.69,
           "cost_basis": 2552680.21,
           "unrealized_pnl_pct": -15.7,
-          "portfolio_pct": 0.239,
+          "portfolio_pct": 0.238,
           "peak_price": 186.64,
           "x1_stop": 133.13,
           "prev_close": 124.7009,
@@ -141,26 +141,6 @@
           "change_pct": 0.12
         },
         {
-          "ticker": "RGLD",
-          "shares": 2008,
-          "avg_cost": 256.445166,
-          "instrument_type": "stock",
-          "entry_date": "2026-08-24T16:08:28+08:00",
-          "last_updated": "2026-12-14T08:00:19.857335+08:00",
-          "name": "Royal Gold, Inc.",
-          "track_b_entry": null,
-          "current_price": 260.77,
-          "unrealized_pnl": 8684.27,
-          "market_value": 523626.16,
-          "cost_basis": 514941.89,
-          "unrealized_pnl_pct": 1.69,
-          "portfolio_pct": 0.058,
-          "prev_close": 260.35,
-          "change_pct": 0.16,
-          "peak_price": 282.66,
-          "x1_stop": 225.67
-        },
-        {
           "ticker": "SPCX",
           "shares": 2287,
           "avg_cost": 134.27,
@@ -225,7 +205,7 @@
         }
       ],
       "short_positions": [],
-      "cash_pct": -0.714,
+      "cash_pct": -0.654,
       "last_updated": "2026-11-09T13:13:00+08:00",
       "return_pct": 0.0
     },
@@ -532,17 +512,35 @@
       "fee": 0.0,
       "fee_detail": null,
       "reason": "Buwen本轮明示执行：清仓TSM（1641股），腾出资金换入GH与U"
+    },
+    {
+      "id": "TRD-0611",
+      "timestamp": "2026-12-14T15:53:22+08:00",
+      "date": "2026-12-14",
+      "action": "sell",
+      "account": "us",
+      "ticker": "RGLD",
+      "name": "Royal Gold, Inc.",
+      "shares": 2008,
+      "price": 265.51,
+      "value": 533144.08,
+      "currency": "USD",
+      "realized_pnl": 18202.1867,
+      "gross_pnl": 18202.1867,
+      "fee": 0.0,
+      "fee_detail": null,
+      "reason": "Buwen本轮明示执行：换仓与集中度调整，清仓RGLD（2008股），保留IAG黄金主仓并腾出资金换入GH与U"
     }
   ],
   "unified_risk_panel": {
     "fx_usdcny": 7.25,
     "fx_source": "fallback:performance.CNY_USD_FALLBACK",
-    "total_nav_rmb": 65594866.57,
-    "total_net_exposure_rmb": 112061454.18,
-    "total_net_leverage": 1.7084,
+    "total_nav_rmb": 65663871.49,
+    "total_net_exposure_rmb": 108265164.52,
+    "total_net_leverage": 1.6488,
     "accounts_breakdown": {
-      "us_nav_usd": 9017678.0,
-      "us_nav_rmb": 65378165.5,
+      "us_nav_usd": 9027195.92,
+      "us_nav_rmb": 65447170.42,
       "qmt_18890995_nav_rmb": 216701.07,
       "qmt_snapshot_date": "2026-12-14",
       "v3_long_term_version": "L5.2",
@@ -560,7 +558,7 @@
           "NTRA",
           "LLY"
         ],
-        "pct_of_total_nav": 72.97
+        "pct_of_total_nav": 72.9
       },
       {
         "theme": "中美AI算力与芯片",
@@ -573,18 +571,17 @@
           "MSFT",
           "LRCX"
         ],
-        "pct_of_total_nav": 51.5
+        "pct_of_total_nav": 51.45
       },
       {
         "theme": "贵金属与资源",
-        "value_rmb": 28010572.2,
-        "us_rmb": 28010572.2,
+        "value_rmb": 24214282.54,
+        "us_rmb": 24214282.54,
         "cn_rmb": 0.0,
         "tickers": [
-          "RGLD",
           "IAG"
         ],
-        "pct_of_total_nav": 42.7
+        "pct_of_total_nav": 36.88
       },
       {
         "theme": "商业航天与高端制造",
@@ -604,35 +601,35 @@
         "ticker": "NTRA",
         "name": "Natera, Inc.",
         "value_rmb": 30851870.4,
-        "pct_of_total_nav": 47.03
+        "pct_of_total_nav": 46.98
       },
       {
         "market": "us",
         "ticker": "IAG",
         "name": "Iamgold Corporation",
         "value_rmb": 24214282.54,
-        "pct_of_total_nav": 36.91
+        "pct_of_total_nav": 36.88
       },
       {
         "market": "us",
         "ticker": "LLY",
         "name": "Eli Lilly and Company",
         "value_rmb": 17014923.64,
-        "pct_of_total_nav": 25.94
+        "pct_of_total_nav": 25.91
       },
       {
         "market": "us",
         "ticker": "NVDA",
         "name": "NVIDIA Corporation",
         "value_rmb": 15600649.25,
-        "pct_of_total_nav": 23.78
+        "pct_of_total_nav": 23.76
       },
       {
         "market": "us",
         "ticker": "LRCX",
         "name": "Lam Research Corporation",
         "value_rmb": 12317119.61,
-        "pct_of_total_nav": 18.78
+        "pct_of_total_nav": 18.76
       }
     ]
   }
