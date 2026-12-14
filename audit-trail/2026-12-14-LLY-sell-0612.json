@@ -1,0 +1,43 @@
+{
+  "trade_id": "TRD-0612",
+  "timestamp": "2026-12-14T15:54:29+08:00",
+  "ticker": "LLY",
+  "action": "sell",
+  "account": "us",
+  "shares": 657,
+  "price": 1383.46,
+  "value": 908933.22,
+  "currency": "USD",
+  "realized_pnl": 69417.1746,
+  "reason": "Buwen本轮明示执行：换仓与风控降杠杆，减仓10%净值规模LLY（657股，从26.0%降至16.0%），配合T4降级与2027年NVO降价风险",
+  "decision_chain": {
+    "trigger": {
+      "type": "manual",
+      "description": "Buwen本轮明示执行：换仓与风控降杠杆，减仓10%净值规模LLY（657股，从26.0%降至16.0%），配合T4降级与2027年NVO降价风险",
+      "source": "execute_trade"
+    },
+    "risk_check": {
+      "pre_trade_cash_pct": -65.42,
+      "post_trade_cash_pct": -55.27,
+      "position_size_pct": 16.07,
+      "single_position_limit_ok": true,
+      "cash_utilization_ok": true
+    },
+    "final_decision": {
+      "approved": true,
+      "approver": "auto",
+      "notes": "Buwen本轮明示执行：换仓与风控降杠杆，减仓10%净值规模LLY（657股，从26.0%降至16.0%），配合T4降级与2027年NVO降价风险"
+    }
+  },
+  "pre_trade_state": {
+    "account_cash_pct": -65.42,
+    "account_total_positions": 8,
+    "account_nav": 9027195.92
+  },
+  "post_trade_state": {
+    "account_cash_pct": -55.27,
+    "account_total_positions": 8,
+    "account_nav": 9041876.12,
+    "realized_pnl": 69417.1746
+  }
+}

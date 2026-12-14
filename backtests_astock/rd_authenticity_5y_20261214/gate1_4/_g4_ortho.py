@@ -22,7 +22,10 @@ def _corr_rows(strat: str, mat: np.ndarray, f_cols: list[str], df: pd.DataFrame,
         for col in cols:
             if col not in df.columns:
                 continue
-            av = pd.to_numeric(df[col], errors="coerce").fillna(0.0).to_numpy(float)
+            s = df[col]
+            if isinstance(s, pd.DataFrame):
+                s = s.iloc[:, 0]
+            av = pd.to_numeric(s, errors="coerce").fillna(0.0).to_numpy(float)
             m = np.isfinite(fv) & np.isfinite(av)
             if m.sum() < 20 or np.std(fv[m]) < 1e-12 or np.std(av[m]) < 1e-12:
                 continue
@@ -64,7 +67,9 @@ def run_gate4_all(
         rows.extend(_corr_rows(lnm, mat, f_cols, df_l, cols))
 
     sh_bd = pd.DataFrame([compute_factor_breakdown(r) for _, r in hv_ok.iterrows()], index=hv_ok.index)
-    sh_full = pd.concat([hv_ok.reset_index(drop=True), sh_bd.reset_index(drop=True)], axis=1)
+    sh_full = hv_ok.reset_index(drop=True).copy()
+    for c in sh_bd.columns:
+        sh_full[c] = sh_bd[c].to_numpy()
     sh_cols = FACTORS_22 + ["d1_to", "real_turn_pct", "amt_yi", "lock_top10_pct"]
     mat_sh, _ = _attach_mat(sh_full, "buy_date" if key_on == "buy_date" else "sig_date", "code6", lu, len(f_cols), strong_lu)
     rows.extend(_corr_rows("s_high_S45", mat_sh, f_cols, sh_full, sh_cols))

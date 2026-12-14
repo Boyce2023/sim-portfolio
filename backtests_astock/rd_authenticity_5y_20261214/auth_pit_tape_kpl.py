@@ -54,36 +54,44 @@ def load_panel_and_returns(cutoff: str) -> dict[str, Any]:
         d = d[~d["ticker"].astype(str).str.endswith(".BJ")].copy()
         d["date"] = pd.to_datetime(d["date"]).dt.strftime("%Y-%m-%d")
         d["code6"] = d["ticker"].astype(str).str[:6]
-        d = d[d["code6"].isin(c2j)]
         w_frames.append(d[["date", "code6", "adj_close", "amount"]])
-    w = pd.concat(w_frames, ignore_index=True).sort_values(["code6", "date"]).drop_duplicates(["date", "code6"])
-    w["pre_adj"] = w.groupby("code6")["adj_close"].shift(1)
-    w["ret"] = np.where((w["adj_close"] > 0) & (w["pre_adj"] > 0) & (w["amount"] > 0), w["adj_close"] / w["pre_adj"] - 1.0, np.nan)
-    w = w[w["date"] >= "2020-06-15"].copy()
+    w_all = pd.concat(w_frames, ignore_index=True).sort_values(["code6", "date"]).drop_duplicates(["date", "code6"])
+    w_all["pre_adj"] = w_all.groupby("code6")["adj_close"].shift(1)
+    w_all["ret"] = np.where(
+        (w_all["adj_close"] > 0) & (w_all["pre_adj"] > 0) & (w_all["amount"] > 0),
+        w_all["adj_close"] / w_all["pre_adj"] - 1.0,
+        np.nan,
+    )
+    w_all = w_all[w_all["date"] >= "2020-06-15"].copy()
+    w_mkt_map = w_all.groupby("date")["ret"].mean().to_dict()
+    w = w_all[w_all["code6"].isin(c2j)].copy()
 
-    warm_dates = sorted(d for d in w["date"].unique() if d < sfc_dates[0])
+    warm_dates = sorted(d for d in w_all["date"].unique() if d < sfc_dates[0])
     ext_dates = warm_dates + sfc_dates
     T_ext = len(ext_dates)
     i21 = len(warm_dates)
     d2t = {d: i for i, d in enumerate(ext_dates)}
 
-    ret_mat = np.full((T_ext, N), np.nan, dtype=np.float32)
+    ret_mat = np.full((T_ext, N), np.nan, dtype=np.float64)
     zt_mat = np.zeros((T_ext, N), dtype=bool)
 
     wt = w["date"].map(d2t).to_numpy(np.int32)
     wj = w["code6"].map(c2j).to_numpy(np.int32)
-    ret_mat[wt, wj] = w["ret"].to_numpy(np.float32)
-    zt_mat[wt, wj] = w["ret"].fillna(0.0).to_numpy(np.float32) >= 0.095
+    ret_mat[wt, wj] = w["ret"].to_numpy(np.float64)
+    zt_mat[wt, wj] = w["ret"].fillna(0.0).to_numpy(np.float64) >= 0.095
 
     st = sfc["date"].map(d2t).to_numpy(np.int32)
     sj = sfc["code6"].map(c2j).to_numpy(np.int32)
-    trad = (sfc["close"].fillna(0.0).to_numpy(np.float32) > 0) & (sfc["amt_yi"].fillna(0.0).to_numpy(np.float32) > 0) & np.isfinite(sfc["ret"].to_numpy(np.float32))
-    s_ret = np.where(trad, sfc["ret"].to_numpy(np.float32), np.nan)
+    trad = (sfc["close"].fillna(0.0).to_numpy(np.float64) > 0) & (sfc["amt_yi"].fillna(0.0).to_numpy(np.float64) > 0) & np.isfinite(sfc["ret"].to_numpy(np.float64))
+    s_ret = np.where(trad, sfc["ret"].to_numpy(np.float64), np.nan)
     ret_mat[st, sj] = s_ret
     zt_mat[st, sj] = sfc["is_zt"].fillna(False).to_numpy(bool) & trad
 
     mkt_mean = np.nanmean(ret_mat, axis=1, keepdims=True)
-    ex_ret = (ret_mat - mkt_mean).astype(np.float32)
+    for dt_w, i_w in d2t.items():
+        if i_w < i21 and dt_w in w_mkt_map and np.isfinite(w_mkt_map[dt_w]):
+            mkt_mean[i_w, 0] = float(w_mkt_map[dt_w])
+    ex_ret = (ret_mat - mkt_mean).astype(np.float64)
 
     return {
         "sfc": sfc, "sfc_dates": sfc_dates, "ext_dates": ext_dates, "d2t": d2t,
@@ -92,8 +100,29 @@ def load_panel_and_returns(cutoff: str) -> dict[str, Any]:
     }
 
 
-def compute_sw2_tape_features(ctx: dict[str, Any]) -> tuple[dict[str, np.ndarray], np.ndarray]:
-    """Compute strictly < date SW2 PIT sector comovement & return (features_dict, sw2_id_mat)."""
+def _build_sw2014_crosswalk(sw_df: pd.DataFrame) -> dict[str, str]:
+    sw21 = sw_df[sw_df["is_sw2021"].fillna(False)]
+    sw14 = sw_df[~sw_df["is_sw2021"].fillna(False)]
+    if sw21.empty or sw14.empty:
+        return {}
+    sw21_top = sw21.sort_values(["code", "start_date"]).drop_duplicates("code", keep="first")[["code", "sw2"]].rename(columns={"sw2": "sw2_21"})
+    sw14_top = sw14.sort_values(["code", "start_date"]).drop_duplicates("code", keep="last")[["code", "industry_code"]]
+    m = sw14_top.merge(sw21_top, on="code", how="inner")
+    m = m[m["sw2_21"].notna() & m["industry_code"].notna()]
+    if m.empty:
+        return {}
+    cw = (
+        m.groupby(["industry_code", "sw2_21"]).size().reset_index(name="cnt")
+        .sort_values(["industry_code", "cnt", "sw2_21"], ascending=[True, False, True], kind="mergesort")
+        .drop_duplicates("industry_code", keep="first")
+    )
+    return dict(zip(cw["industry_code"].astype(str), cw["sw2_21"].astype(str)))
+
+
+def compute_sw2_tape_features(
+    ctx: dict[str, Any], cutoff: str
+) -> tuple[dict[str, np.ndarray], np.ndarray, dict[str, list[tuple[str, str, int]]]]:
+    """Compute strictly < date SW2 PIT sector comovement & return (features_dict, sw2_id_mat, all_sw_lookup)."""
     ext_dates = ctx["ext_dates"]
     T_ext, N = ctx["T_ext"], ctx["N"]
     c2j = ctx["c2j"]
@@ -101,28 +130,34 @@ def compute_sw2_tape_features(ctx: dict[str, Any]) -> tuple[dict[str, np.ndarray
     i21 = ctx["i21"]
 
     sw = pd.read_parquet(SW2_PQ)
-    sw = sw[sw["is_sw2021"] == True].copy()
     sw["code"] = sw["code"].astype(str).str.zfill(6)
-    sw = sw[sw["code"].isin(c2j) & sw["sw2"].notna()].copy()
     sw["start_date"] = sw["start_date"].astype(str).str[:10]
     sw["end_date"] = sw["end_date"].fillna("2099-12-31").astype(str).str[:10]
-    sw_names = sorted(sw["sw2"].unique())
+    sw = sw[sw["start_date"] <= cutoff].copy()
+    xwalk = _build_sw2014_crosswalk(sw)
+    sw["sw2_res"] = sw["sw2"].fillna(sw["industry_code"].astype(str).map(xwalk))
+    sw = sw[sw["sw2_res"].notna()].sort_values(["code", "start_date", "sw2_res"], kind="mergesort").copy()
+
+    sw_names = sorted(sw["sw2_res"].unique())
     s2id = {s: idx for idx, s in enumerate(sw_names)}
     S = len(sw_names)
 
     sw2_id = np.full((T_ext, N), -1, dtype=np.int16)
     d_arr = np.array(ext_dates, dtype="<U10")
+    all_sw_lookup: dict[str, list[tuple[str, str, int]]] = defaultdict(list)
     for r in sw.itertuples(index=False):
-        j = c2j[r.code]
-        sid = s2id[r.sw2]
-        t0 = int(np.searchsorted(d_arr, r.start_date, side="left"))
-        t1 = int(np.searchsorted(d_arr, r.end_date, side="right"))
-        if t1 > t0:
-            sw2_id[t0:t1, j] = sid
+        sid = s2id[r.sw2_res]
+        all_sw_lookup[r.code].append((r.start_date, r.end_date, sid))
+        j = c2j.get(r.code)
+        if j is not None:
+            t0 = int(np.searchsorted(d_arr, r.start_date, side="left"))
+            t1 = int(np.searchsorted(d_arr, r.end_date, side="right"))
+            if t1 > t0:
+                sw2_id[t0:t1, j] = sid
 
     # Compute leave-one-out SW2 sector excess return matrix & sector index
-    sw2_idx = np.full((T_ext, S), np.nan, dtype=np.float32)
-    sw2_loo = np.full((T_ext, N), np.nan, dtype=np.float32)
+    sw2_idx = np.full((T_ext, S), np.nan, dtype=np.float64)
+    sw2_loo = np.full((T_ext, N), np.nan, dtype=np.float64)
     valid_ex = np.isfinite(ex_ret)
     ex0 = np.where(valid_ex, ex_ret, 0.0).astype(np.float64)
 
@@ -135,12 +170,12 @@ def compute_sw2_tape_features(ctx: dict[str, Any]) -> tuple[dict[str, np.ndarray
         ok_d = cnt >= 3
         idx_s = np.full(T_ext, np.nan, dtype=np.float64)
         idx_s[ok_d] = ssum[ok_d] / cnt[ok_d]
-        sw2_idx[:, sid] = idx_s.astype(np.float32)
+        sw2_idx[:, sid] = idx_s
         # Leave-one-out for members
         cnt_m = np.where(valid_ex, cnt[:, None] - 1, cnt[:, None])
         sum_m = np.where(valid_ex, ssum[:, None] - ex0, ssum[:, None])
         loo_s = np.where((cnt_m >= 2) & mask, sum_m / np.maximum(cnt_m, 1), np.nan)
-        sw2_loo = np.where(mask, loo_s.astype(np.float32), sw2_loo)
+        sw2_loo = np.where(mask, loo_s, sw2_loo)
 
     c20 = rolling_corr_shift1(ex_ret, sw2_loo, 20, 15)
     c60 = rolling_corr_shift1(ex_ret, sw2_loo, 60, 20)
@@ -180,11 +215,18 @@ def compute_sw2_tape_features(ctx: dict[str, Any]) -> tuple[dict[str, np.ndarray
         "sw2_top15_ex_ret_120d": top15_ex[st, sj],
         "sw2_top15_zt_rate_120d": top15_zt[st, sj],
     }
-    return feats, sw2_id
+    sw2_internals = {
+        "sw2_id": sw2_id, "sw2_names": sw_names, "sw2_idx": sw2_idx,
+        "sw2_c20_own": c20, "sw2_c60_own": c60, "all_sw_lookup": all_sw_lookup,
+    }
+    return feats, sw2_internals
 
 
 def compute_kpl_tape_and_family_b(
-    ctx: dict[str, Any], sw2_id: np.ndarray, cutoff: str
+    ctx: dict[str, Any],
+    sw2_id: np.ndarray,
+    all_sw_lookup: dict[str, list[tuple[str, str, int]]],
+    cutoff: str,
 ) -> dict[str, np.ndarray]:
     """Compute strictly < date KPL tape comovement (Family A2) + KPL history/purity/MAINOP/ZSXQ (Family B)."""
     ext_dates, d2t = ctx["ext_dates"], ctx["d2t"]
@@ -194,6 +236,7 @@ def compute_kpl_tape_and_family_b(
 
     # 1) Load KPL <= cutoff (from 2018-04-03)
     kpl_raw: dict[str, list[tuple[int, str]]] = {}
+    kpl_raw_codes: dict[str, list[tuple[str, str]]] = {}
     all_plates_set: set[str] = set()
     with open(KPL_JSONL, encoding="utf-8") as f:
         for ln in f:
@@ -204,24 +247,32 @@ def compute_kpl_tape_and_family_b(
             if dt > cutoff:
                 continue
             day_items: list[tuple[int, str]] = []
+            day_codes: list[tuple[str, str]] = []
             seen_jp: set[tuple[int, str]] = set()
+            seen_cp: set[tuple[str, str]] = set()
             for p in obj.get("plates", []):
                 pn = norm_plate(p.get("plate", ""))
                 if not pn or pn in STYLE_NOISE_PLATES or len(pn) < 2:
                     continue
                 for s_row in p.get("stocks", []):
-                    j = c2j.get(str(s_row[0]).zfill(6))
+                    c6 = str(s_row[0]).zfill(6)
+                    if (c6, pn) not in seen_cp:
+                        seen_cp.add((c6, pn))
+                        day_codes.append((c6, pn))
+                        all_plates_set.add(pn)
+                    j = c2j.get(c6)
                     if j is not None and (j, pn) not in seen_jp:
                         seen_jp.add((j, pn))
                         day_items.append((j, pn))
-                        all_plates_set.add(pn)
             if day_items:
                 kpl_raw[dt] = day_items
+            if day_codes:
+                kpl_raw_codes[dt] = day_codes
 
     plates = sorted(all_plates_set)
     p2id = {p: i for i, p in enumerate(plates)}
     P = len(plates)
-    cal_all = sorted(set(kpl_raw.keys()) | set(ext_dates))
+    cal_all = sorted(set(kpl_raw_codes.keys()) | set(ext_dates))
     u_map = {d: i for i, d in enumerate(cal_all)}
     U = len(cal_all)
     ext_to_u = np.array([u_map[d] for d in ext_dates], dtype=np.int32)
@@ -230,13 +281,22 @@ def compute_kpl_tape_and_family_b(
     plate_birth_u = np.full(P, U, dtype=np.int32)
     stock_events: list[list[tuple[int, int]]] = [[] for _ in range(N)]
     plate_day_members: dict[tuple[int, int], list[int]] = defaultdict(list)
+    plate_u_codes: list[list[tuple[int, str]]] = [[] for _ in range(P)]
+
+    for dt, c_items in kpl_raw_codes.items():
+        u = u_map[dt]
+        for c6, pn in c_items:
+            pid = p2id[pn]
+            if u < plate_birth_u[pid]:
+                plate_birth_u[pid] = u
+            plate_u_codes[pid].append((u, c6))
+    for pid in range(P):
+        plate_u_codes[pid].sort()
 
     for dt, items in kpl_raw.items():
         u = u_map[dt]
         for j, pn in items:
             pid = p2id[pn]
-            if u < plate_birth_u[pid]:
-                plate_birth_u[pid] = u
             stock_events[j].append((u, pid))
             plate_day_members[(u, pid)].append(j)
     for j in range(N):
@@ -319,6 +379,7 @@ def compute_kpl_tape_and_family_b(
     kpl_mc20 = np.full((T_ext, N), np.nan, dtype=np.float32)
     kpl_t15_ex = np.full((T_ext, N), np.nan, dtype=np.float32)
     kpl_t15_zt = np.full((T_ext, N), np.nan, dtype=np.float32)
+    kpl_idx_mat = np.full((T_ext, P), np.nan, dtype=np.float64)
 
     valid_ex = np.isfinite(ex_ret)
     ex0 = np.where(valid_ex, ex_ret, 0.0).astype(np.float64)
@@ -332,17 +393,12 @@ def compute_kpl_tape_and_family_b(
         plate_u_stocks[pid].sort()
 
     for pid in range(P):
-        # Which stocks ever have primary_pid == pid in [i21..T_ext-1]?
-        has_pid_mask = prim_pid[i21:] == pid
-        if not has_pid_mask.any():
-            continue
-        cand_js = np.flatnonzero(has_pid_mask.any(axis=0))
-        K_c = len(cand_js)
-
-        # Build causal member matrix M_pool (T_ext, N) or sparse dict for plate pid strictly < ext_t
-        # Only need members active in [u_t - 180 .. u_t - 1]
         evs_p = plate_u_stocks[pid]
-        # Track for each ext day t which stocks are in causal 180d pool (strictly < u_t)
+        if not evs_p:
+            continue
+        has_pid_mask = prim_pid[i21:] == pid
+
+        # Build causal member matrix M_pool (T_ext, N) for plate pid strictly < ext_t
         pool_mask_ext = np.zeros((T_ext, N), dtype=bool)
         t1_members_by_t: dict[int, list[int]] = {}
         last_seen_j: dict[int, int] = {}
@@ -365,12 +421,18 @@ def compute_kpl_tape_and_family_b(
             if active_js:
                 pool_mask_ext[t, active_js] = True
 
-        # Causal plate index on ext_dates & leave-one-out for cand_js
+        # Causal plate index on ext_dates
         cnt_p = (pool_mask_ext & valid_ex).sum(axis=1)
         sum_p = (pool_mask_ext * ex0).sum(axis=1)
         ok_p = cnt_p >= 3
-        p_idx = np.full(T_ext, np.nan, dtype=np.float32)
-        p_idx[ok_p] = (sum_p[ok_p] / cnt_p[ok_p]).astype(np.float32)
+        p_idx = np.full(T_ext, np.nan, dtype=np.float64)
+        p_idx[ok_p] = sum_p[ok_p] / cnt_p[ok_p]
+        kpl_idx_mat[:, pid] = p_idx
+
+        if not has_pid_mask.any():
+            continue
+        cand_js = np.flatnonzero(has_pid_mask.any(axis=0))
+        K_c = len(cand_js)
 
         sub_ex = ex_ret[:, cand_js]
         sub_zt = zt_mat[:, cand_js]
@@ -378,12 +440,46 @@ def compute_kpl_tape_and_family_b(
         sub_v = np.isfinite(sub_ex)
         cnt_loo = np.where(sub_pool & sub_v, cnt_p[:, None] - 1, cnt_p[:, None])
         sum_loo = np.where(sub_pool & sub_v, sum_p[:, None] - np.where(sub_v, sub_ex, 0.0), sum_p[:, None])
-        p_loo = np.where(cnt_loo >= 2, sum_loo / np.maximum(cnt_loo, 1), np.nan).astype(np.float32)
+        p_loo = np.where(cnt_loo >= 2, sum_loo / np.maximum(cnt_loo, 1), np.nan)
 
         rc20 = rolling_corr_shift1(sub_ex, p_loo, 20, 10)
         rc60 = rolling_corr_shift1(sub_ex, p_loo, 60, 15)
         rc120 = rolling_corr_shift1(sub_ex, p_loo, 120, 20)
         rmc20 = rolling_max_shift0(rc20, 101)
+
+        # Track causal all-code pool for SW2 purity (independent of sfc code universe)
+        evs_c = plate_u_codes[pid]
+        t1_codes_by_t: dict[int, list[str]] = {}
+        pool_codes_by_t: dict[int, list[str]] = {}
+        last_seen_c: dict[str, int] = {}
+        ec_ptr = 0
+        n_ec = len(evs_c)
+        for t in range(T_ext):
+            u_t = int(ext_to_u[t])
+            u_t1 = int(ext_to_u[t - 1]) if t > 0 else -1
+            t1_c: list[str] = []
+            while ec_ptr < n_ec and evs_c[ec_ptr][0] < u_t:
+                ue, ce = evs_c[ec_ptr]
+                last_seen_c[ce] = ue
+                if ue == u_t1:
+                    t1_c.append(ce)
+                ec_ptr += 1
+            if t >= i21 and (prim_pid[t, cand_js] == pid).any():
+                if len(t1_c) >= 5:
+                    t1_codes_by_t[t] = t1_c
+                else:
+                    cutoff_u = u_t - 180
+                    pool_codes_by_t[t] = [ce for ce, lu in last_seen_c.items() if lu >= cutoff_u]
+
+        def _sw_of(c6_s: str, d_s: str) -> int:
+            recs = all_sw_lookup.get(c6_s)
+            if not recs:
+                return -1
+            ans = -1
+            for sd, ed, sid in recs:
+                if sd <= d_s <= ed:
+                    ans = sid
+            return ans
 
         # Assign back where prim_pid[t, cand_js] == pid and compute top15 & sw2_purity
         for t in range(i21, T_ext):
@@ -397,13 +493,11 @@ def compute_kpl_tape_and_family_b(
             kpl_c120[t, sel_js] = rc120[t, sel_local]
             kpl_mc20[t, sel_js] = rmc20[t, sel_local]
 
-            # SW2 purity in theme
-            ref_members = t1_members_by_t.get(t)
-            if ref_members is None:
-                ref_members = np.flatnonzero(pool_mask_ext[t])
-            if len(ref_members) > 0:
-                ref_sw = sw2_id[t - 1, ref_members]
-                valid_sw = ref_sw[ref_sw >= 0]
+            # SW2 purity in theme (using all KPL member codes <= cutoff)
+            ref_codes = t1_codes_by_t.get(t) or pool_codes_by_t.get(t, [])
+            if len(ref_codes) > 0:
+                d_prev = ext_dates[t - 1]
+                valid_sw = np.array([sw_v for c6_m in ref_codes if (sw_v := _sw_of(c6_m, d_prev)) >= 0], dtype=np.int16)
                 if len(valid_sw) > 0:
                     j_sw = sw2_id[t - 1, sel_js]
                     for idx_x, jx in enumerate(sel_js):
@@ -462,11 +556,13 @@ def compute_kpl_tape_and_family_b(
 
     mainop_top1 = np.full((T_ext, N), np.nan, dtype=np.float32)
     mainop_match = np.zeros((T_ext, N), dtype=np.float32)
+    mainop_rev_only = np.zeros((T_ext, N), dtype=np.float32)
+    mainop_new_match = np.zeros((T_ext, N), dtype=np.int8)
 
     for j_val, grp in mp.groupby("j", sort=False):
         j_int = int(j_val)
-        # Build snapshots at each pdate (strictly available for t where ext_dates[t] > pdate)
-        snaps: list[tuple[int, float, list[tuple[str, float]]]] = []
+        snaps: list[tuple[int, float, list[tuple[str, float, bool]]]] = []
+        prior_prods: set[str] = set()
         for pdt, g2 in grp.groupby("pdate", sort=True):
             t_avail = int(np.searchsorted(d_arr, pdt, side="right"))
             if t_avail >= T_ext:
@@ -475,7 +571,17 @@ def compute_kpl_tape_and_family_b(
             g3 = g2[g2["rdate"] == latest_r]
             if (g3["is_prod"] == 1).any():
                 g3 = g3[g3["is_prod"] == 1]
-            prods = [(str(r.item_name), float(r.revenue_pct) if pd.notna(r.revenue_pct) else 0.0) for r in g3.itertuples(index=False)]
+            has_prior = len(prior_prods) > 0
+            prods = [
+                (
+                    str(r.item_name),
+                    float(r.revenue_pct) if pd.notna(r.revenue_pct) else 0.0,
+                    bool(has_prior and str(r.item_name) not in prior_prods),
+                )
+                for r in g3.itertuples(index=False)
+            ]
+            for nm, _, _ in prods:
+                prior_prods.add(nm)
             prods_valid = [x[1] for x in prods if str(x[0]) not in ("其他", "其他业务", "合计") and x[1] > 0]
             top1_v = max(prods_valid) if prods_valid else (max((x[1] for x in prods), default=np.nan))
             snaps.append((t_avail, float(top1_v) if np.isfinite(top1_v) else np.nan, prods))
@@ -493,12 +599,20 @@ def compute_kpl_tape_and_family_b(
                     continue
                 kws = plate_kw_map[int(pid_u)]
                 best_m = 0.0
-                for nm, pct in prods:
+                best_pct = 0.0
+                is_new_m = False
+                for nm, pct, is_nw in prods:
                     if any(kw in nm for kw in kws):
                         best_m = max(best_m, max(0.05, pct))
+                        best_pct = max(best_pct, pct)
+                        if is_nw:
+                            is_new_m = True
                 if best_m > 0.0:
                     mask_u = pids_slice == pid_u
                     mainop_match[lo_t:t1, j_int][mask_u] = min(1.0, best_m)
+                    mainop_rev_only[lo_t:t1, j_int][mask_u] = min(1.0, best_pct)
+                    if is_new_m:
+                        mainop_new_match[lo_t:t1, j_int][mask_u] = 1
 
     # IR_REPORT_CONCEPT_MENTION_PIT positive boost
     irm = cb[cb["record_type"] == "IR_REPORT_CONCEPT_MENTION_PIT"].copy()
@@ -559,7 +673,17 @@ def compute_kpl_tape_and_family_b(
         "sw2_purity_in_theme": sw2_purity[st, sj],
         "mainop_top1_rev_pct": mainop_top1[st, sj],
         "mainop_match_kpl": mainop_match[st, sj],
+        "mainop_match_rev_pct": mainop_rev_only[st, sj],
+        "mainop_new_match_kpl": mainop_new_match[st, sj],
         "zsxq_theme_hits_60d": zsxq_60[st, sj],
         "prim_pid_mat": prim_pid,
         "plates": plates,
+        "kpl_idx_mat": kpl_idx_mat,
+        "kpl_c20_own": kpl_c20,
+        "kpl_c60_own": kpl_c60,
+        "kpl_c120_own": kpl_c120,
+        "mainop_match_mat": mainop_match,
+        "mainop_rev_only_mat": mainop_rev_only,
+        "mainop_new_match_mat": mainop_new_match,
+        "sw2_purity_mat": sw2_purity,
     }

@@ -93,6 +93,7 @@ ACTIVE_ASHARE_SCRIPTS = [
     SIM / "scripts/zsxq_l47_daily_refresh.py",
     SIM / "scripts/sync_zsxq_unified_ssot.py",
     SIM / "scripts/query_zsxq_ssot.py",
+    SIM / "scripts/verify_wechat_brief.py",
     SIM / "scripts/sync_attention_factors_pit.py",
     SIM / "backtests_astock/v3_long_term_strategy/v3_daily_pipeline.py",
     SIM / "backtests_astock/v3_long_term_strategy/v3_data_feed.py",

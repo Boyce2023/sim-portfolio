@@ -1,0 +1,43 @@
+{
+  "trade_id": "TRD-0614",
+  "timestamp": "2026-12-14T15:56:43+08:00",
+  "ticker": "U",
+  "action": "buy",
+  "account": "us",
+  "shares": 16906,
+  "price": 53.79,
+  "value": 909373.74,
+  "currency": "USD",
+  "realized_pnl": null,
+  "reason": "Buwen本轮明示执行建仓10%净值U（死区豁免）：Unity Vector AI广告引擎Q3同比+126%带动战略增长+90%并首次实现IPO后GAAP单季盈利.2M",
+  "decision_chain": {
+    "trigger": {
+      "type": "manual",
+      "description": "Buwen本轮明示执行建仓10%净值U（死区豁免）：Unity Vector AI广告引擎Q3同比+126%带动战略增长+90%并首次实现IPO后GAAP单季盈利.2M",
+      "source": "execute_trade"
+    },
+    "risk_check": {
+      "pre_trade_cash_pct": -70.35,
+      "post_trade_cash_pct": -80.41,
+      "position_size_pct": 10.06,
+      "single_position_limit_ok": true,
+      "cash_utilization_ok": true
+    },
+    "final_decision": {
+      "approved": true,
+      "approver": "auto",
+      "notes": "Buwen本轮明示执行建仓10%净值U（死区豁免）：Unity Vector AI广告引擎Q3同比+126%带动战略增长+90%并首次实现IPO后GAAP单季盈利.2M"
+    }
+  },
+  "pre_trade_state": {
+    "account_cash_pct": -70.35,
+    "account_total_positions": 9,
+    "account_nav": 9041876.12
+  },
+  "post_trade_state": {
+    "account_cash_pct": -80.41,
+    "account_total_positions": 10,
+    "account_nav": 9041876.12,
+    "realized_pnl": null
+  }
+}

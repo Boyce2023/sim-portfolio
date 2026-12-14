@@ -220,34 +220,57 @@ def scan_abn12(
         if item["is_s4_pure"]:
             s4_items.append(item)
 
-    s3_items.sort(key=lambda x: (-int(x["open_pass"] is True), -int(x["yellow_wide_k1"]), -x["amt_yi"], x["min_abn_space"]))
-    s4_items.sort(key=lambda x: (-int(x["open_pass"] is True), -int(x["yellow_wide_k1"]), -x["amt_yi"], x["min_abn_space"]))
+    # S5.0: load active 1-slot held code lock (if ds_zt=1 held, block same-stock ds_zt=2 duplicate buy)
+    held_c6: set[str] = set()
+    lock_p = eng.SIM_DIR / "data/s_abn12_active_pos.json"
+    if lock_p.exists():
+        try:
+            lk = json.loads(lock_p.read_text(encoding="utf-8"))
+            for hc in (lk.get("held_codes") or []):
+                if str(hc).strip():
+                    held_c6.add(str(hc).strip().zfill(6))
+        except Exception:
+            pass
+    for it in s4_items:
+        it["blocked_same_stock_hold"] = bool(it["code6"] in held_c6)
+    s3only_retired = [x for x in s3_items if not x["is_s4_pure"]]
+    s4_items.sort(key=lambda x: (-int(x["open_pass"] is True and (not x["blocked_same_stock_hold"])), -int(x["yellow_wide_k1"]), -x["amt_yi"], x["min_abn_space"]))
+    s4_trig = [x for x in s4_items if (x["open_pass"] is True) and (not x["blocked_same_stock_hold"])]
+    s4_yel = [x for x in s4_items if x["yellow_wide_k1"] and (not x["blocked_same_stock_hold"])]
     return {
         "schema": "s44_abn12_v1",
-        "rules_version": "S4.5",
+        "rules_version": "S5.0",
+        "effective_period": "2025年起有效（2026年7月后提纯，仅S4_Pure断板1至2天）",
+        "s3only_retired": True,
+        "held_dedup_codes": sorted(held_c6),
         "open_band_pct": [-3.5, 3.5],
         "yellow_open_band_pct": [-4.5, 4.0],
         "sig_date": sd, "buy_date": bd,
         "mode": "live" if live else ("premarket" if (premarket or not has_buy_eod) else "replay"),
-        "s3_pure_pool": s3_items, "s4_pure_pool": s4_items,
-        "s3_triggered": [x for x in s3_items if x["open_pass"] is True],
-        "s4_triggered": [x for x in s4_items if x["open_pass"] is True],
-        "s3_yellow_wide_k1": [x for x in s3_items if x["yellow_wide_k1"]],
-        "s4_yellow_wide_k1": [x for x in s4_items if x["yellow_wide_k1"]],
+        "s3_pure_pool": s4_items, "s4_pure_pool": s4_items,
+        "s3only_retired_pool": s3only_retired,
+        "s3_triggered": s4_trig,
+        "s4_triggered": s4_trig,
+        "s3_yellow_wide_k1": s4_yel,
+        "s4_yellow_wide_k1": s4_yel,
     }
 
 
 def format_cli(res: dict[str, Any]) -> str:
-    y_list = res.get("s3_yellow_wide_k1") or []
+    y_list = res.get("s4_yellow_wide_k1") or []
+    ret_l = res.get("s3only_retired_pool") or []
+    eff = res.get("effective_period", "2025年起有效（2026年7月后提纯）")
     lines = [
-        f"=== S4.5 独立小副仓（不与100%主仓混用资金）控异动扫描 s_abn12 (sig={res['sig_date']} -> buy={res['buy_date']} | mode={res['mode']} | 直改[-3.5%,+3.5%]) ===",
-        f"  S4_Pure (断板1..2天): 盘前池={len(res['s4_pure_pool'])}只 | 触发={len(res['s4_triggered'])}只",
-        f"  S3_Pure (断板1..5天, 独立小副仓主用): 盘前池={len(res['s3_pure_pool'])}只 | 触发={len(res['s3_triggered'])}只 | 黄灯宽口径k=1={len(y_list)}只",
+        f"=== S5.0 独立小副仓（不与100%主仓混用资金）控异动扫描 s_abn12 [{eff}] (sig={res['sig_date']} -> buy={res['buy_date']} | mode={res['mode']} | [-3.5%,+3.5%]) ===",
+        f"  S4_Pure (断板1..2天 · S5.0唯一实盘口径): 盘前池={len(res['s4_pure_pool'])}只 | 触发={len(res['s4_triggered'])}只 | 黄灯k=1={len(y_list)}只 | 同股防重锁={res.get('held_dedup_codes') or '无'}",
     ]
-    if not res["s3_pure_pool"]:
-        lines.append("  今日无 0<min_abn_space<=12% 符合条件标的。")
-    for x in res["s3_pure_pool"]:
-        tier_tag = "S4+S3" if x["is_s4_pure"] else "S3only"
+    if ret_l:
+        r_str = ", ".join(f"{x['code6']}{x['name']}(断{x['ds_zt']}d)" for x in ret_l)
+        lines.append(f"  [S5已退役 S3only 断板3..5天 · 禁买参考]: {len(ret_l)}只 ({r_str})")
+    if not res["s4_pure_pool"]:
+        lines.append("  今日无 0<min_abn_space<=12% 的断板1..2天(S4_Pure)标的。")
+    for x in res["s4_pure_pool"]:
+        tier_tag = "S4_Pure(在持防重跳过)" if x.get("blocked_same_stock_hold") else "S4_Pure"
         if x["open_pass"] is True:
             op_s = f"PASS({x['open_ret_pct']:+.2f}%)"
         elif x.get("yellow_wide_k1"):

@@ -34,23 +34,24 @@ import core30_ma5_subaccount_scanner as core30  # noqa: E402
 import fast_s44_abn12_today as abn12  # noqa: E402
 import s44_rules_engine as eng  # noqa: E402
 import s45_morning_watchlist_helper as wl_helper  # noqa: E402
+import s5_regime_engine as s5_eng  # noqa: E402
 
 SIM_DIR = eng.SIM_DIR
 ROOT_DIR = eng.ROOT_DIR
 OUT_LATEST = SIM_DIR / "data/s44_morning_latest.json"
 
 S45_PRIO_SPEC: dict[str, tuple[float, str]] = {
-    "s_5ban": (0.1, "独立五板"),
-    "s_duli_20cm": (0.2, "独立20cm"),
-    "s_3to4": (1.0, "三进四"),
-    "s_high": (2.0, "高标首阴"),
-    "s_2to3": (4.0, "二进三"),
-    "s_4to5": (4.5, "四进五"),
-    "s_1to2": (5.0, "一进二"),
-    "s_fangong": (12.0, "反攻"),
-    "s_20cm_l4_v11": (13.1, "20cm深水V1.1"),
-    "s_20cm_l2_inst": (13.2, "20cm真公募"),
-    "s_20cm_l1_lowopen": (13.3, "20cm低开"),
+    "s_5ban": (0.1, "独立五板[2026年7月后有效]"),
+    "s_3to4": (1.0, "三进四[5年常驻]"),
+    "s_high": (2.0, "高标首阴[5年常驻]"),
+    "s_2to3": (4.0, "二进三[5年常驻]"),
+    "s_4to5": (4.5, "四进五[5年常驻]"),
+    "s_1to2": (5.0, "一进二[5年常驻]"),
+    "s_fangong": (12.0, "反攻[5年常驻]"),
+    "s_20cm_l4_v11": (13.1, "20cm深水V1.1[5年常驻]"),
+    "s_20cm_l2_inst": (13.2, "20cm真公募[5年常驻]"),
+    "s_20cm_l1_lowopen": (13.3, "20cm低开[5年常驻]"),
+    "s_duli_20cm": (14.2, "独立20cm[小副仓·2026年7月后有效]"),
 }
 _WIDE_LINE_RE = re.compile(
     r"(?:★?宽口径兜底|🟡【?S4\.5\s*宽口径|\[宽兜底k=1|WIDE_K1)"
@@ -664,6 +665,58 @@ def _collect_s45_signals(
     }
 
 
+
+
+def scan_duli_4b_tail_watch(sig_date: str, buy_date: str) -> dict[str, Any]:
+    """PIT premarket/morning watch list for 14:55 s_duli_4b (strictly ==4-board 10cm non-ST)."""
+    cols = [
+        "date", "code6", "name", "is_st", "close", "amt_yi",
+        "real_free_mcap_yi", "is_zt", "streak", "zdjk_active", "halt_10d",
+    ]
+    try:
+        df = pq.read_table(eng.SFC_PQ, columns=cols, filters=[("date", "==", sig_date)]).to_pandas()
+    except Exception as e:
+        return {"sig_date": sig_date, "buy_date": buy_date, "count": 0, "candidates": [], "error": str(e)}
+    if df.empty:
+        return {"sig_date": sig_date, "buy_date": buy_date, "count": 0, "candidates": []}
+    is_10 = ~df["code6"].astype(str).str.startswith(("300", "301", "688", "689", "8", "4", "92"))
+    pool = df[
+        is_10
+        & (~df["is_st"].eq(True))
+        & (~df["name"].astype(str).str.contains("ST", na=False))
+        & (df["is_zt"].eq(True))
+        & (df["streak"] == 4)
+        & (df["zdjk_active"].fillna(0) == 0)
+        & (df["halt_10d"].fillna(0) == 0)
+    ].sort_values("amt_yi", ascending=False)
+    items = []
+    for _, r in pool.iterrows():
+        rfm = float(r.get("real_free_mcap_yi") or 0.0)
+        items.append({
+            "code6": str(r["code6"]),
+            "name": str(r.get("name") or ""),
+            "close": round(float(r.get("close") or 0.0), 2),
+            "amt_yi": round(float(r.get("amt_yi") or 0.0), 2),
+            "real_free_mcap_yi": round(rfm, 2),
+            "need_amt_40_yi": round(rfm * 0.40, 2) if rfm > 0 else None,
+        })
+    return {"sig_date": sig_date, "buy_date": buy_date, "count": len(items), "candidates": items}
+
+
+def format_duli_4b_tail_watch(d4: dict[str, Any] | None) -> str:
+    if not d4:
+        return ""
+    cands = d4.get("candidates") or []
+    hdr = f"=== 尾盘 14:55 独立四板预备名单 s_duli_4b [2026年10月起有效] (sig={d4.get('sig_date')} -> buy={d4.get('buy_date')} | 纯4板候选={len(cands)}只) ==="
+    if not cands:
+        return hdr + "\n  昨日无严格 4 连板主板非ST候选 -> 今日尾盘 14:55 无独立四板可买。"
+    lines = [hdr, "  早盘若空仓留槽，14:55 盯以下纯4板（须收绿(-9.5%,0%) + 开<+5% + 最高<+9.5% + 真换>=40%）:"]
+    for x in cands:
+        need = f">={x['need_amt_40_yi']:.2f}亿" if x.get("need_amt_40_yi") is not None else "N/A"
+        lines.append(f"  * {x['code6']} {x['name']:6s} | 昨收{x['close']:.2f} | 昨额{x['amt_yi']:.2f}亿 | 真流{x['real_free_mcap_yi']:.1f}亿 | 尾盘真换>=40%需额{need}")
+    return "\n".join(lines)
+
+
 def build_morning_report(
     buy_date: str | None = None,
     sig_date: str | None = None,
@@ -689,6 +742,22 @@ def build_morning_report(
         s45_sig["wide_qmt_preview"] = wl_helper.render_wide_qmt_block(s45_sig["wide_fallback_k1"][0], bd)
     abn12_res = abn12.scan_abn12(buy_date=bd if not sig_date else None, sig_date=sd if sig_date else None, live=live, premarket=premarket)
     core30_res = core30.scan_core30_ma5(buy_date=bd, sig_date=sd, live=live, premarket=premarket)
+    duli4b_watch = scan_duli_4b_tail_watch(sd, bd)
+    try:
+        proto_a_res = s5_eng.scan_proto_a_3to4_watch(sd, bd)
+    except Exception as _pe:
+        proto_a_res = {"sid": "s_proto_a_3to4_watch", "error": str(_pe), "count": 0, "candidates": []}
+    s5_regime = s5_eng.get_s5_turnover_regime(sd)
+    duli20_sub_cands: list[dict[str, Any]] = []
+    try:
+        _dctr = _import_script_safe("dual_core_temp_radar")
+        if _dctr is not None:
+            with _capture_stdout_safe():
+                _rdc = _safe_getattr_call(_dctr, ("run_radar",), asof_date=sd)
+            if isinstance(_rdc, dict):
+                duli20_sub_cands = list(_rdc.get("sub_account_20cm_picks") or [])
+    except Exception:
+        pass
     tgb = eng.load_tgb_mainline_card()
     sh_cb = s45_sig["s_high_cb_state"]
     a4_thr = float(getattr(eng, "A4_SPACE30_VETO_LE_PCT", 18.0))
@@ -708,7 +777,8 @@ def build_morning_report(
         red_items.append({"name": "live_sell_plan_guard", "status": "RED", "max_date": sell_guard.get("plan_date", ""), "note": sell_guard["note"]})
     payload = {
         "schema": "s44_morning_pipeline_v1",
-        "rules_version": "S4.5",
+        "rules_version": "S5.0",
+        "effective_periods": dict(s5_eng.STRATEGY_EFFECTIVE_PERIODS),
         "mode": "premarket" if premarket else ("live" if live else "replay"),
         "a4_space30_veto_le_pct": a4_thr,
         "generated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -731,7 +801,12 @@ def build_morning_report(
             "veto_l4_ice3": ice["veto_l4_ice3"],
             "mkt_amt_yi": amt["mkt_amt_yi"],
             "mkt_amt_t": amt["mkt_amt_t"],
+            "veto_5ban_amt_lt13t": amt.get("veto_5ban_amt_lt13t", False),
             "veto_5ban_amt_ge22t": amt["veto_5ban_amt_ge22t"],
+            "veto_5ban_amt_oob": amt.get("veto_5ban_amt_oob", False),
+            "duli20cm_amt_ok": amt.get("duli20cm_amt_ok", False),
+            "duli4b_overheat_ge20t": amt.get("duli4b_overheat_ge20t", False),
+            "s5_regime": s5_regime,
             "blocked_sw2_ge4": sw2["blocked_sw2_ge4"],
             "blocked_sw2_leaders": sw2["blocked_sw2_leaders"],
             "zdjk_active": list(zdjk.values()),
@@ -740,8 +815,8 @@ def build_morning_report(
         },
         "s_high_cb_state": sh_cb,
         "s45_summary": {
-            "rules_version": "S4.5",
-            "arch": (wide_cfg.get("scheduling_architecture") or {}).get("chosen", "ArchC_List1InMain_Plus_ArchA_WideFallback"),
+            "rules_version": "S5.0",
+            "arch": (wide_cfg.get("scheduling_architecture") or {}).get("chosen", "S5_PureNarrow_3TierSwitch_NoPromote"),
             "wide_pool_count": len(wide_cfg.get("list2_wide_fallback_pool_k1") or []),
             "cache_aligned": s45_sig["cache_aligned"],
             "cache_dates": s45_sig["cache_dates"],
@@ -749,14 +824,21 @@ def build_morning_report(
             "narrow_buys": s45_sig["narrow_buys"],
             "narrow_pending": s45_sig["narrow_pending"],
             "zero_narrow_market_wide": s45_sig["zero_narrow_market_wide"],
-            "wide_fallback_k1": s45_sig["wide_fallback_k1"],
+            "wide_fallback_k1": [],
         },
         "premarket_watchlist": s45_sig.get("premarket_watchlist") or {},
-        "wide_fallback_k1": s45_sig["wide_fallback_k1"],
-        "wide_qmt_preview": s45_sig.get("wide_qmt_preview"),
+        "wide_fallback_k1": [],
+        "wide_qmt_preview": None,
         "live_sell_plan_guard": sell_guard,
+        "s_duli_20cm_sub_account": {
+            "effective_period": s5_eng.STRATEGY_EFFECTIVE_PERIODS.get("s_duli_20cm", "2026年7月后有效"),
+            "amt_ok_ge17t": amt.get("duli20cm_amt_ok", False),
+            "candidates": duli20_sub_cands,
+        },
         "s_abn12_sub_account": abn12_res,
         "s_core30_ma5_sub_account": core30_res,
+        "s_proto_a_3to4_watch": proto_a_res,
+        "s_duli_4b_tail_watch": duli4b_watch,
         "s_abn12_summary": {
             "open_band_pct": abn12_res.get("open_band_pct", [-3.5, 3.5]),
             "s3_triggered_cnt": len(abn12_res.get("s3_triggered") or []),
@@ -803,19 +885,34 @@ def format_pipeline_report(p: dict[str, Any]) -> str:
     sw2_str = ", ".join(f"{k}({v}B:{'/'.join(m['blocked_sw2_leaders'].get(k, []))})" for k, v in m["blocked_sw2_ge4"].items()) or "无"
     zd_str = ", ".join(f"{z['code6']}{z['name']}({z['start_date']}..{z['end_date']})" for z in m["zdjk_active"]) or "无"
     cb_line = f"{cb.get('status_label', '未知')} | {cb.get('cb_reason', '')}".strip(" |")
+    s5r = m.get("s5_regime") or {}
+    s5ban_st = "VETO(<1.3T停五板)" if m.get("veto_5ban_amt_lt13t") else ("VETO(>=2.2T停五板)" if m.get("veto_5ban_amt_ge22t") else "ON([1.3T,2.2T)放行)")
+    d20_sub = p.get("s_duli_20cm_sub_account") or {}
+    d20_cands = d20_sub.get("candidates") or []
+    d20_line = (
+        f"=== S5.0 独立小副仓 独立20cm s_duli_20cm [{d20_sub.get('effective_period', '2026年7月后有效')}] (不抢主仓9策略 | >=1.7T={d20_sub.get('amt_ok_ge17t')} | 候选={len(d20_cands)}只) ==="
+        + ("\n  " + " | ".join(f"{x.get('code')} {x.get('name')}(6分={x.get('sc_6pt')}/rank={x.get('rank_score')})" for x in d20_cands) if d20_cands else "\n  今日无可执行独立20cm副仓候选。")
+    )
     lines.extend([
         f"\n[2] {rv} 全市场宏观开关与风控面板:",
         f"  * 全局 A4 30日200%异动空间硬线: > {a4_thr:.1f}% (<= {a4_thr:.1f}% 否决; A3 10日100% > 0%)",
+        f"  * S5.0 三档T-1成交开关 (NO_PROMOTE不顶位): {m['mkt_amt_yi']:.1f}亿 ({m['mkt_amt_t']:.4f}T) 档位={s5r.get('tier_label', 'N/A')} | 2to3权重={s5r.get('w_05_10_10', 0):.1f} | L4权重={s5r.get('w_05_10_15', 0):.1f} | 1to2_S1c={'ON' if s5r.get('s1c_active') else 'OFF'}",
+        f"  * 独立五板[2026年7月后有效] [1.3T,2.2T)护栏: {s5ban_st} | 独立20cm[小副仓,>=1.7T]: {'ON' if m.get('duli20cm_amt_ok') else 'OFF'} | 独立四板[2026年10月起有效,>=2.0T过热]: {'过热警示' if m.get('duli4b_overheat_ge20t') else '甜区'}",
         f"  * 高标 s_high preW1 两连亏熔断 (<=-5.0%): {cb_line}",
         f"  * 连冰3日最大: {m['mkt_ice_3d_max']} (连冰={m['mkt_ice_streak']}) | VetoL4_Ice>=3: {'ON(停L4)' if m['veto_l4_ice3'] else 'OFF(放行L4)'}",
-        f"  * T-1沪深总成交: {m['mkt_amt_yi']:.1f}亿 ({m['mkt_amt_t']:.4f}T) | s_5ban<2.2T护栏: {'VETO(>=2.2T停五板)' if m['veto_5ban_amt_ge22t'] else 'ON(<2.2T放行)'}",
         f"  * 申万二级>=4板虹吸受阻行业 (仅拦L1+L4): {sw2_str}",
         f"  * 重点监控红灯(A1, start<=buy<=end): {zd_str}",
         f"  * 近10日发函禁买(A2): {len(m['reg_letter_10d_codes'])}只 {m['reg_letter_10d_codes']}",
         "",
+        d20_line,
+        "",
         abn12.format_cli(ab),
         "",
+        format_duli_4b_tail_watch(p.get("s_duli_4b_tail_watch")),
+        "",
         core30.format_cli(p["s_core30_ma5_sub_account"]) if p.get("s_core30_ma5_sub_account") else "",
+        "",
+        s5_eng.format_proto_a_cli(p["s_proto_a_3to4_watch"]) if p.get("s_proto_a_3to4_watch") else "",
         f"\n[4] 淘股吧核心4人 x astock2 主线融合摘要 (card_buy={tg['target_buy_d']} | news={tg['news_date']} | 日期对齐={tg['date_aligned_to_buy']}):",
         f"  * 主线前5: {' / '.join(tg['top_themes']) or '空'}",
         f"  * >=2人共振({len(tg['core4_ge2_resonance'])}只): " + (" | ".join(
@@ -837,7 +934,7 @@ def format_pipeline_report(p: dict[str, Any]) -> str:
             lines.append(f"\n  [RED_SCAN_FAULT] 策略引擎扫描异常: {bad_scans}")
         lines.extend(wl_helper.format_premarket_section(p.get("premarket_watchlist") or {}))
     else:
-        lines.append(f"\n[5] S4.5 主仓窄口径状态 (P0.1..P13.0, 100%纯净直通QMT | {cov_s}):")
+        lines.append(f"\n[5] S5.0 主仓纯窄口径状态 (Tier 0 独立五板 + 主仓9常驻, 100%纯净直通QMT | {cov_s}):")
         if bad_scans:
             lines.append(f"  [RED_SCAN_FAULT] 策略引擎扫描异常(绝非合法空仓): {bad_scans}")
         if n_buys:
@@ -846,25 +943,7 @@ def format_pipeline_report(p: dict[str, Any]) -> str:
             lines.append("  * 窄口径盘前待定(待09:25): " + " | ".join(f"[{x['strategy_name']}] {x['code6']} {x['name']}" for x in n_pend))
         else:
             lines.append("  * 全市场窄口径买单: 0只（空仓）")
-
-        lines.append("\n【S4.5 宽口径兜底 k=1（仅全市场无窄口径时供参考，不自动下单）】")
-        if not n_buys:
-            if w_list:
-                for rk, w in enumerate(w_list, 1):
-                    sc_s = f"{w['wide_score']}" if w.get("wide_score") is not None else "N/A"
-                    op_s = f"{w['open_pct']:+.2f}%" if w.get("open_pct") is not None else "待09:25"
-                    trig_s = f" | 模式={w['buy_mode']} 触发={w['trigger_px']:.2f} 涨停={w['zt_px']:.2f} 撤单={w.get('cancel_time','')}" if w.get("trigger_px") else f" | 模式={w.get('buy_mode','DIRECT')}"
-                    lines.append(f"  ★ [{rk}·P{w['prio']}] {w['strategy_name']} {w['code6']} {w['name']} | 规则={w['wide_tags']} | 宽分={sc_s} | 竞价={op_s}{trig_s}")
-                    if w.get("emit_cmd"):
-                        lines.append(f"    一键写入AutoJSON+剪贴板: {w['emit_cmd']}")
-                wq = p.get("wide_qmt_preview") or {}
-                if wq.get("ok") and wq.get("qmt_block"):
-                    lines.append(f"\n# [宽口径备用 QMT 代码块 · 覆盖 s4 第 {wq['line_range']} 行 · 未改AutoJSON · 需人工确认复制]")
-                    lines.append(wq["qmt_block"])
-            else:
-                lines.append("  (今日无命中 k=1 宽口径兜底候选)")
-        else:
-            lines.append(f"  已有窄口径买单 {len(n_buys)} 只，按 Arch C 全窄优先原则宽口径不触发（备查候选 {len(w_list)} 只，绝不自动下单）。")
+        lines.append("  * S5.0 主仓 20 项宽口径 k=1 已全部退役（Pure Narrow Only，零宽口径兜底）。")
 
     y_list = ab.get("s3_yellow_wide_k1") or []
     lines.append(

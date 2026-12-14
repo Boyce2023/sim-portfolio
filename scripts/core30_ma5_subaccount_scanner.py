@@ -222,7 +222,7 @@ def format_cli(res: dict[str, Any]) -> str:
     adv = f"{res['t1_adv_pct']:.2f}%" if res["t1_adv_pct"] is not None else "N/A"
     gate = "PASS(<35%)" if res["breadth_gate_lt35_pass"] else "OFF(>=35%休眠)"
     lines = [
-        f"=== 独立观察副仓（不占S4.5主仓/不进QMT）30亿中军弱广度回踩MA5 "
+        f"=== 独立观察副仓 [2026年11月后有效]（不占S5.0主仓/不进QMT）30亿中军弱广度回踩MA5 "
         f"(sig={res['sig_date']} -> buy={res['buy_date']} | mode={res['mode']}) ===",
         f"  T-1全市场上涨占比={adv} [{gate}] | 候选={res['pool_count']}只 | 触发={len(res['triggered'])}只",
     ]

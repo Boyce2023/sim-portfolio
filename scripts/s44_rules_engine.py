@@ -43,11 +43,11 @@ OFFENSIVE_10 = {
     "s_20cm_l1_lowopen", "s_20cm_l2_inst", "s_20cm_l4_v11", "s_duli_20cm",
 }
 S44_PRIO = {
-    "s_duli_20cm": 0.1, "s_5ban": 0.2,
+    "s_5ban": 0.1,
     "s_3to4": 1.0, "s_high": 2.0, "s_2to3": 4.0, "s_4to5": 4.5, "s_1to2": 5.0,
     "s_fangong": 12.0,
     "s_20cm_l4_v11": 13.0, "s_20cm_l2_inst": 13.0, "s_20cm_l1_lowopen": 13.0,
-    "s_abn12": 14.0, "s_duli_4b": 14.5,
+    "s_abn12": 14.0, "s_duli_20cm": 14.2, "s_duli_4b": 14.5,
 }
 P421 = {"s_20cm_l4_v11": 1.0, "s_20cm_l2_inst": 2.0, "s_20cm_l1_lowopen": 3.0}
 T1_S_TIERS = {"3to4_S(>=102)", "high_S(>=96)"}
@@ -431,11 +431,27 @@ def compute_mkt_amt_t1(sig_date: str) -> dict[str, Any]:
     amt_yi = float(pd.to_numeric(shsz["amt_yi"], errors="coerce").fillna(0.0).sum())
     if amt_yi <= 100.0:
         raise RuntimeError(f"Abnormal SH+SZ mkt_amt_yi={amt_yi} on {sd}")
+    amt_t = round(amt_yi / 10000.0, 4)
+    if amt_t < 1.3:
+        tier_lbl, w10, w15 = "<1.3T", 0.0, 0.0
+    elif amt_t < 1.7:
+        tier_lbl, w10, w15 = "[1.3T,1.7T)", 0.5, 0.5
+    elif amt_t < 2.0:
+        tier_lbl, w10, w15 = "[1.7T,2.0T)", 1.0, 1.0
+    else:
+        tier_lbl, w10, w15 = ">=2.0T", 1.0, 1.5
     return {
         "sig_date": sd,
         "mkt_amt_yi": round(amt_yi, 2),
-        "mkt_amt_t": round(amt_yi / 10000.0, 4),
+        "mkt_amt_t": amt_t,
+        "veto_5ban_amt_lt13t": bool(amt_yi < 13000.0),
         "veto_5ban_amt_ge22t": bool(amt_yi >= 22000.0),
+        "veto_5ban_amt_oob": bool(amt_yi < 13000.0 or amt_yi >= 22000.0),
+        "duli20cm_amt_ok": bool(amt_yi >= 17000.0),
+        "duli4b_overheat_ge20t": bool(amt_yi >= 20000.0),
+        "s5_tier_label": tier_lbl,
+        "s5_w_05_10_10": w10,
+        "s5_w_05_10_15": w15,
         "n_stocks": int(len(shsz)),
     }
 
@@ -639,8 +655,13 @@ def filter_and_rank_s44(candidates: list[dict[str, Any]], sig_date: str, buy_dat
             veto_reasons.append(f"U2_VetoL4_Ice={ice_info['mkt_ice_3d_max']}>=3")
         if sid in ("s_20cm_l1_lowopen", "s_20cm_l4_v11") and sw2_mx >= 4:
             veto_reasons.append(f"U4b_sw2_max_stk={sw2_mx}>=4({sw2_nm})")
-        if sid == "s_5ban" and amt_info["veto_5ban_amt_ge22t"]:
-            veto_reasons.append(f"U6_5ban_amt={amt_info['mkt_amt_t']:.2f}T>=2.2T")
+        if sid == "s_5ban":
+            if amt_info.get("veto_5ban_amt_lt13t"):
+                veto_reasons.append(f"U6_5ban_amt={amt_info['mkt_amt_t']:.2f}T<1.3T")
+            elif amt_info["veto_5ban_amt_ge22t"]:
+                veto_reasons.append(f"U6_5ban_amt={amt_info['mkt_amt_t']:.2f}T>=2.2T")
+        if sid == "s_duli_20cm" and (not amt_info.get("duli20cm_amt_ok", True)):
+            veto_reasons.append(f"U7_duli20cm_amt={amt_info['mkt_amt_t']:.2f}T<1.7T")
 
         tgb_hit = tgb["by_code"].get(c6) if tgb["target_buy_d"] in ("", bd) else None
         enriched = {
@@ -679,11 +700,20 @@ _NON_THRESHOLD_WIDE_RULES = frozenset({
 
 
 def load_s45_wide_rules(rules_path: Path | None = None) -> dict[str, Any]:
-    """Load S4.5 production wide-band & k=1 fallback config from sim-portfolio/data/s45_wide_band_rules.json."""
+    """Load S5.0 production rules config (wide_k1 pool is empty in S5.0) from sim-portfolio/data/s45_wide_band_rules.json."""
     fp = Path(rules_path) if rules_path is not None else S45_WIDE_RULES_JSON
     if not fp.exists():
-        raise FileNotFoundError(f"Missing S4.5 wide rules config: {fp}")
+        raise FileNotFoundError(f"Missing S5.0 rules config: {fp}")
     return json.loads(fp.read_text(encoding="utf-8"))
+
+
+def is_wide_k1_enabled(rules_path: Path | None = None) -> bool:
+    """S5.0: returns True only if list2_wide_fallback_pool_k1 is non-empty (False in S5.0: all 20 main wide rules retired)."""
+    try:
+        cfg = load_s45_wide_rules(rules_path=rules_path)
+        return len(cfg.get("list2_wide_fallback_pool_k1") or []) > 0
+    except Exception:
+        return False
 
 
 def _is_veto_waived_by_wide(veto_reason: str, wide_set: set[str]) -> bool:
@@ -698,15 +728,19 @@ def classify_candidate_edge(
     veto_reasons: list[str] | tuple[str, ...] | None,
     wide_hits: list[str] | tuple[str, ...] | None = None,
     max_k: int = 1,
+    allow_wide_override: bool = False,
 ) -> dict[str, Any]:
-    """Compute counterfactual gap = threshold - score, n_veto, and strict narrow/wide/edge classification."""
+    """Compute counterfactual gap = threshold - score, n_veto, and strict narrow/wide/edge classification.
+    In S5.0, all 20 main-portfolio wide_k1 rules are retired; wide_hits are cleared unless allow_wide_override=True.
+    """
     thr_f = float(threshold)
     raw_vetos = [str(v).strip() for v in (veto_reasons or []) if str(v).strip()]
     n_veto = len(raw_vetos)
-    wide_list = [str(w).strip() for w in (wide_hits or []) if str(w).strip()]
+    wide_enabled = bool(allow_wide_override or is_wide_k1_enabled())
+    wide_list = [str(w).strip() for w in (wide_hits or []) if str(w).strip()] if wide_enabled else []
     wide_set = set(wide_list)
     red_vetos = [v for v in raw_vetos if not _is_veto_waived_by_wide(v, wide_set)]
-    max_k_i = int(max_k)
+    max_k_i = int(max_k) if wide_enabled else 0
 
     if score is None or (isinstance(score, float) and np.isnan(score)):
         return {

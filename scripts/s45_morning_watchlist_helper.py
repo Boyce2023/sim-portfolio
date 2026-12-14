@@ -85,7 +85,7 @@ def extract_premarket_watchlist(
         sc_col = "tot" if "tot" in df1.columns else ("static_score" if "static_score" in df1.columns else None)
         d_s = df1.sort_values(sc_col, ascending=False) if sc_col else df1
         top12 = [{"code6": str(r.get("c6") or "").zfill(6), "name": str(r.get("name") or ""), "score": round(float(r.get(sc_col)), 1) if sc_col and r.get(sc_col) is not None else None, "note": str(r.get("plate") or "")[:10]} for r in d_s.head(8).to_dict("records")]
-        groups.append({"prio": 5.0, "strategy_name": "一进二", "open_band": "竞价+3.0%至+7.8%(宽+8.5%)/非周一突破", "count": int(len(df1)), "items": top12})
+        groups.append({"prio": 5.0, "strategy_name": "一进二", "open_band": "竞价+3.0%至+7.8%/非周一突破", "count": int(len(df1)), "items": top12})
 
     if isinstance(rfg, dict) and (rfg.get("raw_signal") or rfg.get("all_candidates")):
         fg_c = rfg.get("top3") or rfg.get("all_candidates") or []
@@ -134,7 +134,7 @@ def enrich_wide_execution(w_list: list[dict[str, Any]], res_v22: dict[str, Any] 
 
 
 def format_premarket_section(wl: dict[str, Any]) -> list[str]:
-    lines = [f"\n[5] S4.5 主仓盘前待盯清单 (待09:25竞价 | 共{wl['total_groups']}路 / 候选{wl['total_candidates']}只):"]
+    lines = [f"\n[5] S5.0 主仓盘前待盯清单 (待09:25竞价 | 共{wl['total_groups']}路 / 候选{wl['total_candidates']}只):"]
     for g in wl.get("groups") or []:
         head = " | ".join(f"{x['code6']}{x['name']}({x['score'] if x['score'] is not None else '?'}{' ' + x['note'] if x['note'] else ''})".strip() for x in g["items"])
         more = f" ...共{g['count']}只" if g["count"] > len(g["items"]) else ""

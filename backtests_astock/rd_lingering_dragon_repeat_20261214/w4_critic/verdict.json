@@ -1,0 +1,377 @@
+{
+  "audit_date": "2026-12-14",
+  "auditor": "w4_critic",
+  "pit_spotcheck_summary": {
+    "total_audited_trades": 109,
+    "pit_audit_pass_count": 109,
+    "buyable_open_failures": 0,
+    "max_verified_ret_diff_bps": 0.47,
+    "max_abn_space_diff": 0.0,
+    "metadata_defect_found": "07_audit_and_refine_top_candidates.py hardcoded exit_hhmm=1500 on 10 dt_defer exit-at-open rows (conservative for FIFO slot release, zero price/return error).",
+    "integrator_factual_correction": "w3_integration claimed C4 had 0 pure 3-day LHB rows; raw lhb_buy/sell audit proves 24/121 (19.8%) are 3D_ONLY and 11/121 (9.1%) are BOTH_1D_3D (avg80=-3.21%, wr=27.3%).",
+    "era_label_correction": "w2/w3 mislabeled C1 as 5Y_PERMANENT; Pre-924 (2021.11-2024.09.23, 35m, n=147) 2-slot lost money (80bps=0.850x, 150bps=0.507x), and with >=1.3T Pre-924 only had n=5 trades. True era scope is TRANSIENT_GE13T_SINCE_20240924."
+  },
+  "track1_main_filler_verdict": "ALL_FAIL",
+  "candidates": [
+    {
+      "id": "C3_AbnCtrl_A14",
+      "pattern_id": "C3_FamC_AbnCtrl_Wave2_T3C (strict A1..A4)",
+      "verdict": "PASS_SUBACCOUNT",
+      "priority": "PRIMARY_RECOMMENDED",
+      "era_scope": "阶段性有效（2025年起有效）",
+      "deployment": "独立1槽小副仓 + T+3收盘卖(跌停顺延) + 100%遵守A1..A4<=18% + 建议挂T-1>=1.3T开关",
+      "overlap_pct": {
+        "s_high": 0.0,
+        "s_abn12_S4": 0.0,
+        "s_duli_4b": 0.0,
+        "Core30_MA5": 0.0,
+        "F064": 9.1
+      },
+      "metrics_E25_26": {
+        "80": {
+          "n": 14,
+          "wr": 71.4,
+          "avg": 8.12,
+          "med": 7.98,
+          "plr": 2.16,
+          "nav": 2.7385,
+          "st1": 2.0534,
+          "st3": 1.3714,
+          "stStk": 2.0534,
+          "top_stk": "002242",
+          "mdd_tr": -8.53
+        },
+        "120": {
+          "n": 14,
+          "wr": 71.4,
+          "avg": 7.72,
+          "med": 7.58,
+          "plr": 1.98,
+          "nav": 2.5984,
+          "st1": 1.9542,
+          "st3": 1.3137,
+          "stStk": 1.9542,
+          "top_stk": "002242",
+          "mdd_tr": -8.93
+        },
+        "150": {
+          "n": 14,
+          "wr": 71.4,
+          "avg": 7.42,
+          "med": 7.28,
+          "plr": 1.85,
+          "nav": 2.4977,
+          "st1": 1.8827,
+          "st3": 1.2719,
+          "stStk": 1.8827,
+          "top_stk": "002242",
+          "mdd_tr": -9.23
+        },
+        "200": {
+          "n": 14,
+          "wr": 71.4,
+          "avg": 6.92,
+          "med": 6.78,
+          "plr": 1.67,
+          "nav": 2.3378,
+          "st1": 1.7689,
+          "st3": 1.2049,
+          "stStk": 1.7689,
+          "top_stk": "002242",
+          "mdd_tr": -9.73
+        },
+        "hs300": 1.0139
+      },
+      "slot_luck_E25_26_120": {
+        "base": 2.5984,
+        "rev": 2.1113,
+        "mc_med": 2.5984,
+        "mc_p10": 2.1113,
+        "mc_p90": 2.5984,
+        "mc_pct_gt1": 100.0
+      },
+      "halt_redlines": [
+        "T-1全市场成交额<1.3T暂停新仓",
+        "连亏>=3笔停新仓",
+        "近8笔胜率<40%停新仓",
+        "副仓回撤<=-20%停新仓",
+        "交易所修改10日100%/30日200%异动规则立即停用"
+      ]
+    },
+    {
+      "id": "C3_AbnCtrl_Full",
+      "pattern_id": "C3_FamC_AbnCtrl_Wave2_T3C (A4 exempt like s_abn12)",
+      "verdict": "PASS_SUBACCOUNT",
+      "priority": "SECONDARY_A4_EXEMPT_OPTION",
+      "era_scope": "阶段性有效（2025年起有效）",
+      "deployment": "独立1槽小副仓(与s_abn12同类A4豁免小资金) + T+3收盘卖 + 挂T-1>=1.3T开关(防Pre-924缩量期0.462x崩盘)",
+      "overlap_pct": {
+        "s_high": 0.0,
+        "s_abn12_S4": 0.0,
+        "s_duli_4b": 0.0,
+        "Core30_MA5": 0.0,
+        "F064": 29.4
+      },
+      "risk_note": "2025-2026存在2笔持仓期触发zdjk(301190善水科技, 均系sp30<=12%突破A4所致, 单笔最大-19.79%), 优先用C3_A14版本。",
+      "metrics_E25_26": {
+        "80": {
+          "n": 23,
+          "wr": 65.2,
+          "avg": 6.76,
+          "med": 7.94,
+          "plr": 1.85,
+          "nav": 3.7572,
+          "st1": 2.8103,
+          "st3": 1.7602,
+          "stStk": 2.8103,
+          "top_stk": "000592",
+          "mdd_tr": -27.63
+        },
+        "120": {
+          "n": 23,
+          "wr": 65.2,
+          "avg": 6.36,
+          "med": 7.54,
+          "plr": 1.71,
+          "nav": 3.4417,
+          "st1": 2.582,
+          "st3": 1.6275,
+          "stStk": 2.582,
+          "top_stk": "000592",
+          "mdd_tr": -28.31
+        },
+        "150": {
+          "n": 23,
+          "wr": 65.2,
+          "avg": 6.06,
+          "med": 7.24,
+          "plr": 1.62,
+          "nav": 3.2218,
+          "st1": 2.4225,
+          "st3": 1.5343,
+          "stStk": 2.4225,
+          "top_stk": "000592",
+          "mdd_tr": -28.82
+        },
+        "200": {
+          "n": 23,
+          "wr": 65.2,
+          "avg": 5.56,
+          "med": 6.74,
+          "plr": 1.47,
+          "nav": 2.8849,
+          "st1": 2.1773,
+          "st3": 1.39,
+          "stStk": 2.1773,
+          "top_stk": "000592",
+          "mdd_tr": -29.66
+        },
+        "hs300": 1.0139
+      },
+      "slot_luck_E25_26_120": {
+        "base": 3.4417,
+        "rev": 2.9792,
+        "mc_med": 2.9792,
+        "mc_p10": 2.7966,
+        "mc_p90": 3.6664,
+        "mc_pct_gt1": 100.0
+      },
+      "halt_redlines": [
+        "T-1全市场成交额<1.3T暂停新仓",
+        "连亏>=3笔停新仓",
+        "近10笔胜率<40%停新仓",
+        "副仓回撤<=-22%停新仓"
+      ]
+    },
+    {
+      "id": "C1_DeepDip_2slot_GE13T",
+      "pattern_id": "C1_FamA_20cm_DeepDip_ZT93 (2-slot + >=1.3T)",
+      "verdict": "PASS_SUBACCOUNT",
+      "priority": "CONDITIONAL_HIGH_SKEW_SUBACCOUNT",
+      "era_scope": "阶段性放量有效（2024年9月24日起，强制绑定T-1>=1.3T；严禁标为5年常驻）",
+      "deployment": "独立2槽小副仓(含同股防重锁) + 强制T-1>=1.3T硬门 + E4_ZT_RIDE_93退出；严禁进S5.0主仓",
+      "overlap_pct": {
+        "s_high": 0.0,
+        "s_abn12_S4": 0.0,
+        "s_duli_4b": 0.0,
+        "Core30_MA5": 0.5,
+        "F064": 0.0
+      },
+      "risk_note": "低胜率(47.1%)负中位(-0.70%)右尾彩票结构，2026年1至5月曾连亏4个月(26H1 120bps=0.985x/150bps=0.961x)，仅适合小额耐波动分账。",
+      "metrics_E25_26": {
+        "80": {
+          "n": 68,
+          "wr": 47.1,
+          "avg": 3.19,
+          "med": -0.7,
+          "plr": 2.32,
+          "nav": 2.596,
+          "st1": 2.1779,
+          "st3": 1.6055,
+          "stStk": 2.0567,
+          "top_stk": "301520",
+          "mdd_tr": -25.49
+        },
+        "120": {
+          "n": 68,
+          "wr": 44.1,
+          "avg": 2.79,
+          "med": -1.1,
+          "plr": 2.37,
+          "nav": 2.2693,
+          "st1": 1.9071,
+          "st3": 1.4107,
+          "stStk": 1.8044,
+          "top_stk": "301520",
+          "mdd_tr": -27.88
+        },
+        "150": {
+          "n": 68,
+          "wr": 44.1,
+          "avg": 2.49,
+          "med": -1.4,
+          "plr": 2.2,
+          "nav": 2.0513,
+          "st1": 1.726,
+          "st3": 1.2801,
+          "stStk": 1.6354,
+          "top_stk": "301520",
+          "mdd_tr": -29.63
+        },
+        "200": {
+          "n": 68,
+          "wr": 44.1,
+          "avg": 1.99,
+          "med": -1.9,
+          "plr": 1.95,
+          "nav": 1.7328,
+          "st1": 1.4611,
+          "st3": 1.0883,
+          "stStk": 1.3877,
+          "top_stk": "301520",
+          "mdd_tr": -32.45
+        },
+        "hs300": 1.0139
+      },
+      "metrics_Pre924_unfiltered": {
+        "80": {
+          "n": 147,
+          "wr": 38.8,
+          "avg": 0.03,
+          "med": -2.1,
+          "plr": 1.59,
+          "nav": 0.8503,
+          "st1": 0.7137,
+          "st3": 0.5083,
+          "stStk": 0.6743,
+          "top_stk": "300391",
+          "mdd_tr": -55.06
+        },
+        "120": {
+          "n": 147,
+          "wr": 36.1,
+          "avg": -0.37,
+          "med": -2.5,
+          "plr": 1.61,
+          "nav": 0.6331,
+          "st1": 0.5323,
+          "st3": 0.3804,
+          "stStk": 0.5039,
+          "top_stk": "300391",
+          "mdd_tr": -61.47
+        },
+        "150": {
+          "n": 147,
+          "wr": 35.4,
+          "avg": -0.67,
+          "med": -2.8,
+          "plr": 1.53,
+          "nav": 0.5073,
+          "st1": 0.427,
+          "st3": 0.3059,
+          "stStk": 0.4048,
+          "top_stk": "300391",
+          "mdd_tr": -65.68
+        },
+        "200": {
+          "n": 147,
+          "wr": 32.7,
+          "avg": -1.17,
+          "med": -3.3,
+          "plr": 1.52,
+          "nav": 0.3503,
+          "st1": 0.2955,
+          "st3": 0.2126,
+          "stStk": 0.2808,
+          "top_stk": "300391",
+          "mdd_tr": -71.71
+        },
+        "hs300": 0.6545
+      },
+      "slot_luck_E25_26_120": {
+        "base": 2.2693,
+        "rev": 2.1391,
+        "mc_med": 2.181,
+        "mc_p10": 2.0413,
+        "mc_p90": 2.3106,
+        "mc_pct_gt1": 100.0
+      },
+      "halt_redlines": [
+        "T-1全市场成交额<1.3T代码级强制关停(<1.3T 25-26胜率仅10%)",
+        "2槽连亏>=7笔停新仓",
+        "近20笔均收<-2.0%停新仓",
+        "副仓回撤<=-22%停新仓"
+      ]
+    },
+    {
+      "id": "C2b_PlatGap",
+      "pattern_id": "C2b_FamB_All_Plat_VolExp_Gap",
+      "verdict": "WATCH_ZERO_CASH",
+      "era_scope": "待验证（仅2026单年有效）",
+      "reason": "Pre-924大亏0.281x，2025年120bps亏至0.867x，E25_26去Top3跌至0.783x且参数高原仅1/4；虽0%重叠且2026 120bps=1.500x，只准零资金观察至2027Q1。",
+      "halt_redlines": [
+        "零资金观察，2027Q1若胜率<45%或120bps<1.0x永久归档FAIL"
+      ]
+    },
+    {
+      "id": "C4b_ZYDL_Dip",
+      "pattern_id": "C4b_FamE_ZYDL_DropDip_T1C",
+      "verdict": "WATCH_ZERO_CASH",
+      "era_scope": "待验证（2026样本仅4笔）",
+      "reason": "2026年仅4笔样本过薄且强依赖单一席位10026937，零资金观察。",
+      "halt_redlines": [
+        "零资金观察，席位迁移或满15笔120bps<1.0x直接淘汰"
+      ]
+    },
+    {
+      "id": "C4_ZYDL_Flat",
+      "pattern_id": "C4_FamE_ZYDL_FlatOpen_T3C",
+      "verdict": "FAIL",
+      "era_scope": "伪规律（单席位+锁槽运气+单月集中）",
+      "reason": "1) 2槽120bps崩至0.980x(150bps 0.896x)，200次随机排序90%亏损，1槽逆序崩至0.940x；2) 28.9%含3日榜(24笔纯3日榜+11笔双榜均亏-3.21%)；3) 67.8%重叠F064；4) 26H2全部利润来自11月6笔；5) 去席位名后游资平开全亏0.113x。",
+      "halt_redlines": [
+        "永久淘汰，禁止实盘与观察池占用资源"
+      ]
+    },
+    {
+      "id": "C5_TGB_Bull",
+      "pattern_id": "C5_FamF_TGB_CoreBull_NoBear",
+      "verdict": "FAIL",
+      "era_scope": "全期失效",
+      "reason": "E25_26 80bps=0.968x / 120bps=0.837x / 150bps=0.751x，且84.6%重叠F064。",
+      "halt_redlines": [
+        "永久淘汰"
+      ]
+    },
+    {
+      "id": "C1b_DeepDipBroad",
+      "pattern_id": "C1b_FamA_20cm_DeepDip_Broad",
+      "verdict": "FAIL",
+      "era_scope": "全期失效",
+      "reason": "2025年0.868x，150bps 5Y崩至0.304x，MDD -84.25%。",
+      "halt_redlines": [
+        "永久淘汰"
+      ]
+    }
+  ]
+}

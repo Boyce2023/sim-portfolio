@@ -20,7 +20,7 @@ CUR = Path(__file__).resolve().parent
 if str(CUR) not in sys.path:
     sys.path.insert(0, str(CUR))
 
-from _g_common import AUTH_PQ, OUT_DIR, RD_DIR, W2A_DIR, build_auth_lookup, discover_factor_cols, is_binary_series
+from _g_common import AUTH_PQ, OUT_DIR, RD_DIR, W2A_DIR, build_auth_lookup, clean_sentinel_cols, collect_needed_keys, discover_factor_cols, is_binary_series
 from _g1_scanner import run_gate1_scan
 from _g1_transitions import build_unbiased_transitions
 from _g23_10cm_a import run_1to2_2to3
@@ -32,7 +32,8 @@ from _g4_ortho import run_gate4_all
 import step1_lo_factor_ablation as s1  # noqa: E402
 from _s7b_common import REBUILD_PKL, S42_BUNDLE_PKL, TRIB_PKL, load_daily_ashare  # noqa: E402
 
-NEG_KEYS = ("cold", "deny", "neg", "warn", "water", "fake", "ceng", "not_involve", "disclaim")
+NEG_KEYS = ("cold", "deny", "neg", "warn", "water", "fake", "ceng", "not_involve", "disclaim", "falsify", "toxic", "clarify", "first_label")
+RANK_KEYS = ("_rank", "corr_rank")
 
 
 def main() -> None:
@@ -44,16 +45,24 @@ def main() -> None:
     t0 = time.time()
 
     assert AUTH_PQ.exists(), f"Missing {AUTH_PQ}; wait for @data-architect"
-    auth = pd.read_parquet(AUTH_PQ)
+    needed_keys = collect_needed_keys() if args.key_on == "buy_date" else None
+    auth = clean_sentinel_cols(pd.read_parquet(AUTH_PQ))
     auth["date"] = auth["date"].astype(str).str[:10]
     auth["code6"] = auth["code6"].astype(str).str.zfill(6)
     f_cols = discover_factor_cols(auth)
-    f_meta = {c: (is_binary_series(auth[c]), any(k in c.lower() for k in NEG_KEYS)) for c in f_cols}
-    lu, f_cols = build_auth_lookup(auth, f_cols, "date")
-    print(f"[AuthG1-4] Loaded {len(auth):,} rows, {len(f_cols)} factors, key_on={args.key_on} ({time.time()-t0:.1f}s)", flush=True)
+    f_meta = {
+        c: (is_binary_series(auth[c]), any(k in c.lower() for k in NEG_KEYS), any(k in c.lower() for k in RANK_KEYS))
+        for c in f_cols
+    }
+    lu, f_cols = build_auth_lookup(auth, f_cols, "date", needed_keys=needed_keys)
+    print(f"[AuthG1-4] Loaded {len(auth):,} rows (indexed {len(lu):,}), {len(f_cols)} factors, key_on={args.key_on} ({time.time()-t0:.1f}s)", flush=True)
     del auth
 
-    summary: dict[str, Any] = {"key_on": args.key_on, "n_factors": len(f_cols), "factors": f_cols, "f_meta": {k: {"is_bin": v[0], "is_neg": v[1]} for k, v in f_meta.items()}}
+    summary: dict[str, Any] = {"key_on": args.key_on, "n_factors": len(f_cols), "factors": f_cols, "f_meta": {k: {"is_bin": v[0], "is_neg": v[1], "is_rank": v[2]} for k, v in f_meta.items()}}
+    if "1" not in gates and (OUT_DIR / "gate1_4_results.json").exists():
+        prev = json.loads((OUT_DIR / "gate1_4_results.json").read_text(encoding="utf-8"))
+        if "gate1" in prev:
+            summary["gate1"] = prev["gate1"]
     if "1" in gates:
         fm = build_unbiased_transitions(lu, f_cols, args.key_on)
         g1_df, g1_hits = run_gate1_scan(fm, f_cols)

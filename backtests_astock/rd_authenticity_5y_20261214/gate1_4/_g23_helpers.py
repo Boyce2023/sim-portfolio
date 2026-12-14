@@ -31,21 +31,27 @@ def build_strong_day_lookup() -> dict[tuple[str, str], bool]:
 
 def make_variant_specs(
     v_raw: np.ndarray, is_bin: bool, is_neg_flag: bool, strong_mask: np.ndarray, is_20cm: bool = False,
+    is_rank: bool = False,
 ) -> list[tuple[str, np.ndarray, np.ndarray | None]]:
     """Return list of (variant_name, score_delta_vec, extra_keep_mask_or_None)."""
     s_norm = normalize_factor_for_injection(v_raw, is_bin)
-    if is_neg_flag:
+    fin = np.isfinite(v_raw)
+    if is_rank:
         s_auth = 1.0 - np.clip(s_norm, 0.0, 1.0)
-        is_fake = np.isfinite(v_raw) & (v_raw > 0.5)
+        vals = v_raw[fin]
+        q75 = float(np.percentile(vals, 75)) if len(vals) else 999.0
+        is_fake = fin & (v_raw >= max(5.0, q75))
+    elif is_neg_flag:
+        s_auth = 1.0 - np.clip(s_norm, 0.0, 1.0)
+        is_fake = fin & (v_raw > 0.5)
     else:
         s_auth = s_norm
-        fin = np.isfinite(v_raw)
         if is_bin:
             is_fake = fin & (v_raw <= 0.5)
         else:
             vals = v_raw[fin]
             q25 = float(np.percentile(vals, 25)) if len(vals) else 0.0
-            is_fake = (~fin) | (v_raw <= max(0.0, q25) if (vals == 0).mean() > 0.2 else v_raw <= q25)
+            is_fake = (~fin) | (v_raw <= max(0.0, q25) if (len(vals) and (vals == 0).mean() > 0.2) else v_raw <= q25)
 
     w_pos = [3.0, 5.0, 8.0, 10.0] if is_20cm else [5.0, 10.0, 15.0, 25.0]
     w_pen = -5.0 if is_20cm else -10.0

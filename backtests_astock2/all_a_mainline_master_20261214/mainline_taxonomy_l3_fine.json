@@ -1,0 +1,4496 @@
+{
+  "schema_version": "1.0.0",
+  "created_at": "2026-12-14",
+  "purpose": "150+ 精细 L3 细分环节对照词典，严格树状嵌套于 mainline_taxonomy_v1.json (32 L1 / 82 L2)，专供 @pit-auditor 运行 32 L1 vs 82 L2 vs 150+ L3 同口径 5 年 PIT 回测裁决。",
+  "regex_matching_rules": {
+    "ascii_word_boundary": "纯ASCII词条编译时强制包裹 (?<![A-Za-z0-9])...(?![A-Za-z0-9]) 且启用 re.IGNORECASE",
+    "raw_prefix": "以 RAW: 开头的词条去掉前缀后直接作为原生正则编译",
+    "weights": {
+      "strict_keywords": 1.0,
+      "context_keywords": 0.35,
+      "exclude_keywords_penalty": -1.0
+    }
+  },
+  "summary": {
+    "l1_count": 32,
+    "l2_count": 82,
+    "l3_count": 154
+  },
+  "l3_tracks": [
+    {
+      "l3_id": "L3_ROB_SCREW",
+      "l3_name": "机器人-行星滚柱与微型丝杠",
+      "l2_id": "L2_ROB_CORE_HARDWARE",
+      "l2_name": "机器人-核心硬件",
+      "l1_id": "ML_HUMANOID_ROBOT",
+      "l1_name": "人形机器人与具身智能",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "行星滚柱丝杠",
+        "反向式行星滚柱丝杠",
+        "滚柱丝杠",
+        "微型滚珠丝杠",
+        "灵巧手丝杠",
+        "身体丝杠",
+        "丝杠螺母"
+      ],
+      "context_keywords": [
+        "精密丝杠",
+        "螺纹磨削",
+        "丝杠量产"
+      ],
+      "exclude_keywords": [
+        "普通建筑丝杆",
+        "千斤顶丝杆"
+      ]
+    },
+    {
+      "l3_id": "L3_ROB_FORGE_BLANK",
+      "l3_name": "机器人-丝杠精锻冷锻毛坯与套圈",
+      "l2_id": "L2_ROB_CORE_HARDWARE",
+      "l2_name": "机器人-核心硬件",
+      "l1_id": "ML_HUMANOID_ROBOT",
+      "l1_name": "人形机器人与具身智能",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "冷锻丝杠",
+        "精密冷锻件",
+        "精锻毛坯",
+        "丝杠毛坯",
+        "轴承套圈毛坯",
+        "精锻齿轮毛坯"
+      ],
+      "context_keywords": [
+        "冷锻净成形",
+        "机器人锻造毛坯"
+      ],
+      "exclude_keywords": [
+        "重型建筑锻件"
+      ]
+    },
+    {
+      "l3_id": "L3_ROB_REDUCER_BEARING",
+      "l3_name": "机器人-谐波RV减速器与交叉滚子轴承",
+      "l2_id": "L2_ROB_CORE_HARDWARE",
+      "l2_name": "机器人-核心硬件",
+      "l1_id": "ML_HUMANOID_ROBOT",
+      "l1_name": "人形机器人与具身智能",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "谐波减速器",
+        "柔轮",
+        "刚轮",
+        "波发生器",
+        "RV减速器",
+        "精密行星减速器",
+        "交叉滚子轴承",
+        "柔性轴承",
+        "四点接触薄壁轴承",
+        "减速器精冲材料"
+      ],
+      "context_keywords": [
+        "机器人减速器",
+        "关节轴承",
+        "小模数齿轮"
+      ],
+      "exclude_keywords": [
+        "重型矿山减速机",
+        "船用大齿轮箱"
+      ]
+    },
+    {
+      "l3_id": "L3_ROB_MOTOR_CORE",
+      "l3_name": "机器人-无框力矩电机与超薄冲压铁芯",
+      "l2_id": "L2_ROB_CORE_HARDWARE",
+      "l2_name": "机器人-核心硬件",
+      "l1_id": "ML_HUMANOID_ROBOT",
+      "l1_name": "人形机器人与具身智能",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "无框力矩电机",
+        "无框电机",
+        "轴向磁通电机",
+        "超薄冲压铁芯",
+        "精密冲压铁芯",
+        "模内点胶铁芯",
+        "无刷无齿槽电机",
+        "关节编码器"
+      ],
+      "context_keywords": [
+        "机器人关节电机",
+        "驱控一体芯片",
+        "磁编码器"
+      ],
+      "exclude_keywords": [
+        "家用风扇电机",
+        "大型汽轮发电机"
+      ]
+    },
+    {
+      "l3_id": "L3_ROB_ACTUATOR",
+      "l3_name": "机器人-线性与旋转关节执行器总成",
+      "l2_id": "L2_ROB_CORE_HARDWARE",
+      "l2_name": "机器人-核心硬件",
+      "l1_id": "ML_HUMANOID_ROBOT",
+      "l1_name": "人形机器人与具身智能",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "关节执行器",
+        "线性执行器",
+        "旋转执行器",
+        "一体化关节模组",
+        "谐波关节模组",
+        "行星关节模组"
+      ],
+      "context_keywords": [
+        "执行器总成",
+        "躯干四肢执行器"
+      ],
+      "exclude_keywords": [
+        "汽车空调风门执行器",
+        "阀门气动执行器"
+      ]
+    },
+    {
+      "l3_id": "L3_ROB_DEXTEROUS_HAND",
+      "l3_name": "机器人-灵巧手空心杯与腱绳链式传动",
+      "l2_id": "L2_ROB_CORE_HARDWARE",
+      "l2_name": "机器人-核心硬件",
+      "l1_id": "ML_HUMANOID_ROBOT",
+      "l1_name": "人形机器人与具身智能",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "灵巧手",
+        "五指灵巧手",
+        "空心杯电机",
+        "微型伺服电缸",
+        "灵巧手微型齿轮箱",
+        "腱绳",
+        "钨丝腱绳",
+        "链式灵巧手",
+        "微型高强链条"
+      ],
+      "context_keywords": [
+        "仿生指节",
+        "手指微驱动",
+        "灵巧手传动"
+      ],
+      "exclude_keywords": [
+        "工业吸盘抓手",
+        "自行车链条"
+      ]
+    },
+    {
+      "l3_id": "L3_ROB_LIGHTWEIGHT_PEEK",
+      "l3_name": "机器人-轻量化铝镁壳体与PEEK件",
+      "l2_id": "L2_ROB_CORE_HARDWARE",
+      "l2_name": "机器人-核心硬件",
+      "l1_id": "ML_HUMANOID_ROBOT",
+      "l1_name": "人形机器人与具身智能",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "机器人轻量化",
+        "铝镁合金关节壳体",
+        "镁合金机器人结构件",
+        "PEEK机器人",
+        "以塑代钢",
+        "PEEK齿轮",
+        "灵巧手精密注塑",
+        "机器人外观CNC结构件",
+        "机器人精密铸件"
+      ],
+      "context_keywords": [
+        "关节壳体",
+        "机器人骨骼框架"
+      ],
+      "exclude_keywords": [
+        "建筑铝合金门窗",
+        "日用塑料盆"
+      ]
+    },
+    {
+      "l3_id": "L3_ROB_THERMAL",
+      "l3_name": "机器人-关节散热与液冷热管理",
+      "l2_id": "L2_ROB_CORE_HARDWARE",
+      "l2_name": "机器人-核心硬件",
+      "l1_id": "ML_HUMANOID_ROBOT",
+      "l1_name": "人形机器人与具身智能",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "机器人热管理",
+        "机器人液冷",
+        "机器人散热模组",
+        "灵巧手散热",
+        "关节散热",
+        "指端风冷散热",
+        "机器人微通道液冷",
+        "胸腔液冷管路"
+      ],
+      "context_keywords": [
+        "关节温升控制",
+        "小腔体散热"
+      ],
+      "exclude_keywords": [
+        "数据中心大型冷却塔",
+        "家用热水器"
+      ]
+    },
+    {
+      "l3_id": "L3_ROB_SKIN_TACTILE",
+      "l3_name": "机器人-柔性电子皮肤与触觉手套",
+      "l2_id": "L2_ROB_DATA_TEST_SENSOR",
+      "l2_name": "机器人-数采与测试",
+      "l1_id": "ML_HUMANOID_ROBOT",
+      "l1_name": "人形机器人与具身智能",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "电子皮肤",
+        "柔性电子皮肤",
+        "离电型电子皮肤",
+        "压阻式电子皮肤",
+        "TPU电子皮肤",
+        "触觉传感器",
+        "指尖触觉",
+        "视触觉传感器",
+        "数采触觉手套",
+        "ePTFE手套膜"
+      ],
+      "context_keywords": [
+        "仿生触觉",
+        "多模态触觉"
+      ],
+      "exclude_keywords": [
+        "医美护肤",
+        "电子秤"
+      ]
+    },
+    {
+      "l3_id": "L3_ROB_FORCE_IMU",
+      "l3_name": "机器人-六维力传感器与IMU视觉",
+      "l2_id": "L2_ROB_DATA_TEST_SENSOR",
+      "l2_name": "机器人-数采与测试",
+      "l1_id": "ML_HUMANOID_ROBOT",
+      "l1_name": "人形机器人与具身智能",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "六维力传感器",
+        "六维力矩传感器",
+        "关节扭矩传感器",
+        "微型拉力传感器",
+        "机器人IMU",
+        "惯性测量单元",
+        "机器人3D视觉",
+        "深度相机"
+      ],
+      "context_keywords": [
+        "力控感知",
+        "腕部力传感"
+      ],
+      "exclude_keywords": [
+        "汽车胎压传感器"
+      ]
+    },
+    {
+      "l3_id": "L3_ROB_GRIND_WIND_TEST",
+      "l3_name": "机器人-丝杠磨床绕线机与测试装备",
+      "l2_id": "L2_ROB_DATA_TEST_SENSOR",
+      "l2_name": "机器人-数采与测试",
+      "l1_id": "ML_HUMANOID_ROBOT",
+      "l1_name": "人形机器人与具身智能",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "丝杠磨床",
+        "高精度内螺纹磨床",
+        "外螺纹磨床",
+        "旋风铣",
+        "空心杯绕线机",
+        "无框电机绕线机",
+        "机器人产线装配设备",
+        "机器人测试设备",
+        "力控测试台"
+      ],
+      "context_keywords": [
+        "以车代磨",
+        "机器人量产设备",
+        "关节耐久性测试"
+      ],
+      "exclude_keywords": [
+        "通用平面磨床",
+        "纺织绕线机"
+      ]
+    },
+    {
+      "l3_id": "L3_ROB_DATA_COLLECTION",
+      "l3_name": "机器人-海内外真机与EGO数采训练场",
+      "l2_id": "L2_ROB_DATA_TEST_SENSOR",
+      "l2_name": "机器人-数采与测试",
+      "l1_id": "ML_HUMANOID_ROBOT",
+      "l1_name": "人形机器人与具身智能",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "具身数采",
+        "机器人数采",
+        "物理AI数据",
+        "Ego数采",
+        "第一视角数采",
+        "Ego采集硬件",
+        "数采头戴设备",
+        "真机遥操",
+        "双臂力控数采",
+        "具身智能训练场",
+        "DaaS数据运营",
+        "工业物理AI数采"
+      ],
+      "context_keywords": [
+        "多模态动作数据",
+        "真机数据清洗标注"
+      ],
+      "exclude_keywords": [
+        "传统文本标注",
+        "客服语音质检"
+      ]
+    },
+    {
+      "l3_id": "L3_ROB_BRAIN_SIM_PROTO",
+      "l3_name": "机器人-具身大脑3D仿真域控与打样",
+      "l2_id": "L2_ROB_BRAIN_SOFTWARE",
+      "l2_name": "机器人-软件与大脑",
+      "l1_id": "ML_HUMANOID_ROBOT",
+      "l1_name": "人形机器人与具身智能",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "具身大模型",
+        "世界模型",
+        "VLA模型",
+        "3D仿真训练",
+        "物理仿真引擎",
+        "Sim-to-Real",
+        "机器人大脑",
+        "机器人域控制器",
+        "机器人开发板",
+        "AI Cube域控",
+        "具身智能硬件打样",
+        "机器人线束"
+      ],
+      "context_keywords": [
+        "空间智能仿真",
+        "小脑运动控制",
+        "本体算力平台"
+      ],
+      "exclude_keywords": [
+        "云端训练集群"
+      ]
+    },
+    {
+      "l3_id": "L3_ROB_OEM_BODY",
+      "l3_name": "机器人-人形四足本体与整机ODM代工",
+      "l2_id": "L2_ROB_BODY_OEM",
+      "l2_name": "机器人-整机与总装",
+      "l1_id": "ML_HUMANOID_ROBOT",
+      "l1_name": "人形机器人与具身智能",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "人形机器人本体",
+        "具身机器人整机",
+        "个人人形机器人",
+        "轮足复合机器人",
+        "四足机器狗",
+        "机器人整机代工",
+        "机器人ODM",
+        "具身智能整机组装"
+      ],
+      "context_keywords": [
+        "整机量产",
+        "本体厂商",
+        "整机总装"
+      ],
+      "exclude_keywords": [
+        "扫地机器人整机",
+        "洗地机",
+        "工业机械臂集成商"
+      ]
+    },
+    {
+      "l3_id": "L3_OAI_OPTICAL_CPO",
+      "l3_name": "海外算力-光模块CPO与光芯片",
+      "l2_id": "L2_OAI_OPTICAL_INTERCONNECT",
+      "l2_name": "海外算力-光模块CPO与铜缆光纤",
+      "l1_id": "ML_OVERSEAS_AI_COMPUTE",
+      "l1_name": "海外AI算力与光模块",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "光模块",
+        "高速光模块",
+        "CPO",
+        "共封装光学",
+        "NPO",
+        "硅光模块",
+        "800G",
+        "1.6T",
+        "3.2T",
+        "光引擎",
+        "EML光芯片",
+        "DFB激光器",
+        "CW激光器",
+        "MPO连接器",
+        "MT插芯",
+        "FAU阵列",
+        "OCS光交换机",
+        "薄膜铌酸锂"
+      ],
+      "context_keywords": [
+        "光器件",
+        "光互连",
+        "光芯片",
+        "LPO"
+      ],
+      "exclude_keywords": [
+        "激光切割",
+        "激光雷达"
+      ]
+    },
+    {
+      "l3_id": "L3_OAI_COPPER_SWITCH",
+      "l3_name": "海外算力-高速铜缆AEC与AI交换机",
+      "l2_id": "L2_OAI_OPTICAL_INTERCONNECT",
+      "l2_name": "海外算力-光模块CPO与铜缆光纤",
+      "l1_id": "ML_OVERSEAS_AI_COMPUTE",
+      "l1_name": "海外AI算力与光模块",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "高速铜缆",
+        "铜连接",
+        "AEC",
+        "有源铜缆",
+        "DAC线缆",
+        "ACC线缆",
+        "高速背板连接器",
+        "224G",
+        "AI交换机",
+        "800G交换机",
+        "以太网交换机",
+        "SerDes",
+        "NVSwitch"
+      ],
+      "context_keywords": [
+        "高速连接器",
+        "机柜内互连",
+        "Scale-up"
+      ],
+      "exclude_keywords": [
+        "汽车线束",
+        "电力电缆"
+      ]
+    },
+    {
+      "l3_id": "L3_OAI_FIBER_OPTIC",
+      "l3_name": "海外算力-空芯特种光纤与DCI光缆",
+      "l2_id": "L2_OAI_OPTICAL_INTERCONNECT",
+      "l2_name": "海外算力-光模块CPO与铜缆光纤",
+      "l1_id": "ML_OVERSEAS_AI_COMPUTE",
+      "l1_name": "海外AI算力与光模块",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "空芯光纤",
+        "反谐振空芯光纤",
+        "多芯光纤",
+        "保偏光纤",
+        "特种光纤",
+        "光纤预制棒",
+        "光棒",
+        "G.654.E光纤",
+        "DCI光缆",
+        "跨洋海缆"
+      ],
+      "context_keywords": [
+        "光纤光缆",
+        "超低损耗光纤"
+      ],
+      "exclude_keywords": [
+        "玻璃纤维增强塑料",
+        "碳纤维"
+      ]
+    },
+    {
+      "l3_id": "L3_OAI_PCB_CCL",
+      "l3_name": "海外算力-AI服务器PCB与高速覆铜板电子布",
+      "l2_id": "L2_OAI_PCB_DRILL",
+      "l2_name": "海外算力-AI服务器PCB覆铜板与钻针设备",
+      "l1_id": "ML_OVERSEAS_AI_COMPUTE",
+      "l1_name": "海外AI算力与光模块",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "AI服务器PCB",
+        "算力PCB",
+        "高多层板",
+        "高阶HDI",
+        "正交背板",
+        "高速覆铜板",
+        "M7覆铜板",
+        "M8覆铜板",
+        "M9覆铜板",
+        "Low-Dk",
+        "低介电电子布",
+        "电子布",
+        "石英布",
+        "Q布",
+        "HVLP铜箔",
+        "RTF铜箔",
+        "碳氢树脂",
+        "ABF载板"
+      ],
+      "context_keywords": [
+        "覆铜板",
+        "CCL",
+        "封装基板"
+      ],
+      "exclude_keywords": [
+        "LED灯条板"
+      ]
+    },
+    {
+      "l3_id": "L3_OAI_PCB_DRILL",
+      "l3_name": "海外算力-PCB微钻针与激光钻孔光刻设备",
+      "l2_id": "L2_OAI_PCB_DRILL",
+      "l2_name": "海外算力-AI服务器PCB覆铜板与钻针设备",
+      "l1_id": "ML_OVERSEAS_AI_COMPUTE",
+      "l1_name": "海外AI算力与光模块",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "PCB钻针",
+        "微钻针",
+        "极小径钻针",
+        "涂层钻针",
+        "PCB钻孔机",
+        "激光钻孔",
+        "LDI激光直接成像",
+        "PCB曝光机",
+        "PCB电镀设备",
+        "PCB检测设备",
+        "PCB铣刀"
+      ],
+      "context_keywords": [
+        "PCB专用设备",
+        "高纵横比钻孔"
+      ],
+      "exclude_keywords": [
+        "油气钻井",
+        "矿山钻机"
+      ]
+    },
+    {
+      "l3_id": "L3_OAI_LIQUID_COOLING",
+      "l3_name": "海外算力-AIDC液冷散热与氟化液",
+      "l2_id": "L2_OAI_COOLING_POWER",
+      "l2_name": "海外算力-AIDC液冷与电源柴发",
+      "l1_id": "ML_OVERSEAS_AI_COMPUTE",
+      "l1_name": "海外AI算力与光模块",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "AIDC液冷",
+        "算力液冷",
+        "冷板式液冷",
+        "浸没式液冷",
+        "液冷板",
+        "微通道冷板",
+        "CDU",
+        "冷量分配单元",
+        "液冷快接头",
+        "UQD",
+        "Manifold",
+        "电子氟化液",
+        "数据中心液冷",
+        "服务器液冷",
+        "后门换热器"
+      ],
+      "context_keywords": [
+        "液冷散热",
+        "液冷泵",
+        "机房温控"
+      ],
+      "exclude_keywords": [
+        "汽车水箱",
+        "家用空调"
+      ]
+    },
+    {
+      "l3_id": "L3_OAI_POWER_GENSET",
+      "l3_name": "海外算力-AIDC电源HVDC柴发燃机BBU",
+      "l2_id": "L2_OAI_COOLING_POWER",
+      "l2_name": "海外算力-AIDC液冷与电源柴发",
+      "l1_id": "ML_OVERSEAS_AI_COMPUTE",
+      "l1_name": "海外AI算力与光模块",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "AI电源",
+        "算力电源",
+        "服务器电源",
+        "HVDC",
+        "高压直流电源",
+        "800V直流",
+        "巴拿马电源",
+        "固态变压器",
+        "SST",
+        "BBU",
+        "备电单元",
+        "柴油发电机",
+        "柴发机组",
+        "数据中心燃机",
+        "燃气轮机发电",
+        "SOFC固体氧化物燃料电池"
+      ],
+      "context_keywords": [
+        "数据中心供电",
+        "AIDC配电",
+        "数据中心超级电容"
+      ],
+      "exclude_keywords": [
+        "手机充电宝",
+        "家用插座"
+      ]
+    },
+    {
+      "l3_id": "L3_OAI_SERVER_TEST",
+      "l3_name": "海外算力-AI服务器代工与芯片测试探针",
+      "l2_id": "L2_OAI_SERVER_TEST",
+      "l2_name": "海外算力-AI服务器代工与芯片测试探针",
+      "l1_id": "ML_OVERSEAS_AI_COMPUTE",
+      "l1_name": "海外AI算力与光模块",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "AI服务器整机",
+        "AI服务器代工",
+        "GB200机柜",
+        "GB300机柜",
+        "GPU模组代工",
+        "FT测试探针",
+        "芯片测试探针",
+        "测试插座",
+        "Test Socket",
+        "探针卡",
+        "老化测试板"
+      ],
+      "context_keywords": [
+        "服务器ODM",
+        "AI硬件测试"
+      ],
+      "exclude_keywords": [
+        "家用台式机",
+        "医疗探针"
+      ]
+    },
+    {
+      "l3_id": "L3_DA_AI_CHIP",
+      "l3_name": "国产算力-国产AI芯片GPU与DCU",
+      "l2_id": "L2_DA_CHIP_ASCEND",
+      "l2_name": "国产算力-国产AI芯片与华为昇腾整机",
+      "l1_id": "ML_DOMESTIC_AI_HUAWEI",
+      "l1_name": "国产算力与华为昇腾",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "国产GPU",
+        "国产AI芯片",
+        "训练芯片",
+        "推理芯片",
+        "DCU",
+        "NPU芯片",
+        "国产ASIC",
+        "国产CPU",
+        "GPGPU",
+        "芯片IP授权"
+      ],
+      "context_keywords": [
+        "异构计算",
+        "国产加速卡"
+      ],
+      "exclude_keywords": [
+        "家电MCU"
+      ]
+    },
+    {
+      "l3_id": "L3_DA_HUAWEI_ASCEND",
+      "l3_name": "国产算力-华为昇腾超节点与整机生态",
+      "l2_id": "L2_DA_CHIP_ASCEND",
+      "l2_name": "国产算力-国产AI芯片与华为昇腾整机",
+      "l1_id": "ML_DOMESTIC_AI_HUAWEI",
+      "l1_name": "国产算力与华为昇腾",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "昇腾",
+        "昇腾服务器",
+        "昇腾一体机",
+        "昇腾超节点",
+        "CloudMatrix",
+        "鲲鹏服务器",
+        "昇腾算力",
+        "昇腾主板",
+        "昇腾液冷",
+        "海思生态"
+      ],
+      "context_keywords": [
+        "国产超节点",
+        "算力整机集成"
+      ],
+      "exclude_keywords": [
+        "问界汽车"
+      ]
+    },
+    {
+      "l3_id": "L3_DA_IDC_LEASING",
+      "l3_name": "国产算力-智算中心IDC与算力租赁",
+      "l2_id": "L2_DA_IDC_LEASING",
+      "l2_name": "国产算力-智算IDC与算力租赁",
+      "l1_id": "ML_DOMESTIC_AI_HUAWEI",
+      "l1_name": "国产算力与华为昇腾",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "算力租赁",
+        "智算中心",
+        "算力中心",
+        "AIDC机房",
+        "IDC数据中心",
+        "算力调度",
+        "算力托管",
+        "智算集群",
+        "东数西算"
+      ],
+      "context_keywords": [
+        "机柜上架率",
+        "算力运维"
+      ],
+      "exclude_keywords": [
+        "写字楼出租"
+      ]
+    },
+    {
+      "l3_id": "L3_DA_HARMONY_OS",
+      "l3_name": "国产算力-纯血鸿蒙与信创基础软件",
+      "l2_id": "L2_DA_HARMONY_XINCHUANG_DATA",
+      "l2_name": "国产算力-鸿蒙信创与数据要素",
+      "l1_id": "ML_DOMESTIC_AI_HUAWEI",
+      "l1_name": "国产算力与华为昇腾",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "纯血鸿蒙",
+        "HarmonyOS",
+        "鸿蒙生态",
+        "鸿蒙PC",
+        "开源鸿蒙",
+        "信创",
+        "国产操作系统",
+        "银河麒麟",
+        "统信UOS",
+        "国产数据库",
+        "国产中间件"
+      ],
+      "context_keywords": [
+        "党政信创",
+        "行业信创",
+        "鸿蒙适配"
+      ],
+      "exclude_keywords": [
+        "游戏开发"
+      ]
+    },
+    {
+      "l3_id": "L3_DA_DATA_ELEMENT",
+      "l3_name": "国产算力-数据要素与政务数字基建",
+      "l2_id": "L2_DA_HARMONY_XINCHUANG_DATA",
+      "l2_name": "国产算力-鸿蒙信创与数据要素",
+      "l1_id": "ML_DOMESTIC_AI_HUAWEI",
+      "l1_name": "国产算力与华为昇腾",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "数据要素",
+        "公共数据",
+        "数据资产入表",
+        "数据交易所",
+        "数据确权",
+        "可信数据空间",
+        "国家数据局",
+        "政务云",
+        "数字政府",
+        "财税数字化"
+      ],
+      "context_keywords": [
+        "数据流通",
+        "数字中国"
+      ],
+      "exclude_keywords": [
+        "人形机器人真机数采"
+      ]
+    },
+    {
+      "l3_id": "L3_DS_DEPLOY_ECO",
+      "l3_name": "AI应用-DeepSeek部署一体机与生态映射",
+      "l2_id": "L2_DS_DEPLOY_ECO",
+      "l2_name": "AI应用-DeepSeek部署算力与生态映射",
+      "l1_id": "ML_DEEPSEEK_AI_APP",
+      "l1_name": "DeepSeek与AI大模型应用",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "DeepSeek",
+        "深度求索",
+        "DeepSeek本地化部署",
+        "DeepSeek私有化",
+        "DeepSeek一体机",
+        "DeepSeek算力",
+        "DeepSeek开源生态",
+        "参股DeepSeek",
+        "MaaS模型服务"
+      ],
+      "context_keywords": [
+        "开源大模型适配",
+        "私有化部署"
+      ],
+      "exclude_keywords": [
+        "传统钢铁冶炼"
+      ]
+    },
+    {
+      "l3_id": "L3_DS_AGENT",
+      "l3_name": "AI应用-大模型与AI Agent智能体",
+      "l2_id": "L2_DS_AGENT_SAAS",
+      "l2_name": "AI应用-大模型AI Agent与办公工业软件",
+      "l1_id": "ML_DEEPSEEK_AI_APP",
+      "l1_name": "DeepSeek与AI大模型应用",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "AI Agent",
+        "智能体",
+        "多智能体",
+        "通用大模型",
+        "推理大模型",
+        "多模态大模型",
+        "Agent工作流",
+        "知识库RAG",
+        "MCP协议",
+        "语音大模型"
+      ],
+      "context_keywords": [
+        "大模型研发",
+        "人工智能软件"
+      ],
+      "exclude_keywords": [
+        "工业PLC"
+      ]
+    },
+    {
+      "l3_id": "L3_DS_OFFICE_IND_SAAS",
+      "l3_name": "AI应用-AI办公编程与工业软件SaaS",
+      "l2_id": "L2_DS_AGENT_SAAS",
+      "l2_name": "AI应用-大模型AI Agent与办公工业软件",
+      "l1_id": "ML_DEEPSEEK_AI_APP",
+      "l1_name": "DeepSeek与AI大模型应用",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "AI办公",
+        "智能办公软件",
+        "AI编程",
+        "AI代码助手",
+        "AI ERP",
+        "工业软件",
+        "CAD软件",
+        "CAE仿真",
+        "EDA软件",
+        "PLM软件",
+        "企业级SaaS",
+        "AI客服"
+      ],
+      "context_keywords": [
+        "办公软件",
+        "研发设计软件"
+      ],
+      "exclude_keywords": [
+        "线下办公文具"
+      ]
+    },
+    {
+      "l3_id": "L3_DS_MEDIA_AD_GAME",
+      "l3_name": "AI应用-AI营销广告短剧与游戏多模态",
+      "l2_id": "L2_DS_MEDIA_GAME_EDU",
+      "l2_name": "AI应用-AI营销短剧游戏与垂直应用",
+      "l1_id": "ML_DEEPSEEK_AI_APP",
+      "l1_name": "DeepSeek与AI大模型应用",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "AI营销",
+        "AI广告",
+        "出海AI营销",
+        "AI漫剧",
+        "AI短剧",
+        "微短剧",
+        "视频生成大模型",
+        "AIGC影视",
+        "AI游戏",
+        "互动影游",
+        "游戏版号",
+        "AI语料"
+      ],
+      "context_keywords": [
+        "广告营销",
+        "影视院线",
+        "网络游戏"
+      ],
+      "exclude_keywords": [
+        "印刷包装"
+      ]
+    },
+    {
+      "l3_id": "L3_DS_EDU_VERTICAL",
+      "l3_name": "AI应用-AI教育搜索与AI玩具垂直应用",
+      "l2_id": "L2_DS_MEDIA_GAME_EDU",
+      "l2_name": "AI应用-AI营销短剧游戏与垂直应用",
+      "l1_id": "ML_DEEPSEEK_AI_APP",
+      "l1_name": "DeepSeek与AI大模型应用",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "AI教育",
+        "AI学习机",
+        "AI法律",
+        "AI金融投研",
+        "AI电商",
+        "AI搜索",
+        "AI伴侣",
+        "AI玩具",
+        "垂直行业大模型"
+      ],
+      "context_keywords": [
+        "教育信息化",
+        "行业AI落地"
+      ],
+      "exclude_keywords": [
+        "AI影像医学诊断"
+      ]
+    },
+    {
+      "l3_id": "L3_SEMI_FRONT_EQUIP",
+      "l3_name": "半导体-前道光刻刻蚀薄膜与清洗设备",
+      "l2_id": "L2_SEMI_EQUIP",
+      "l2_name": "半导体-前道制造与量检测测试设备",
+      "l1_id": "ML_SEMI_EQUIP_MAT_PACK",
+      "l1_name": "半导体设备材料与先进封装",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "光刻机",
+        "EUV",
+        "DUV",
+        "刻蚀机",
+        "薄膜沉积",
+        "PECVD",
+        "LPCVD",
+        "PVD",
+        "ALD原子层沉积",
+        "涂胶显影",
+        "离子注入机",
+        "晶圆清洗设备",
+        "CMP抛光设备",
+        "半导体设备零部件",
+        "静电卡盘"
+      ],
+      "context_keywords": [
+        "前道工艺设备",
+        "晶圆制造设备"
+      ],
+      "exclude_keywords": [
+        "PCB曝光机"
+      ]
+    },
+    {
+      "l3_id": "L3_SEMI_METRO_TEST",
+      "l3_name": "半导体-量检测与存储SoC测试机探针台",
+      "l2_id": "L2_SEMI_EQUIP",
+      "l2_name": "半导体-前道制造与量检测测试设备",
+      "l1_id": "ML_SEMI_EQUIP_MAT_PACK",
+      "l1_name": "半导体设备材料与先进封装",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "量检测设备",
+        "前道量测",
+        "光学检测设备",
+        "电子束检测",
+        "半导体测试机",
+        "SoC测试机",
+        "存储测试机",
+        "HBM测试设备",
+        "DRAM测试设备",
+        "晶圆探针台",
+        "芯片分选机"
+      ],
+      "context_keywords": [
+        "集成电路测试",
+        "良率检测"
+      ],
+      "exclude_keywords": [
+        "环境监测仪"
+      ]
+    },
+    {
+      "l3_id": "L3_SEMI_PHOTO_CHEM",
+      "l3_name": "半导体-光刻胶电子特气抛光液与靶材",
+      "l2_id": "L2_SEMI_MATERIALS",
+      "l2_name": "半导体-光刻胶特气靶材大硅片与掩膜版",
+      "l1_id": "ML_SEMI_EQUIP_MAT_PACK",
+      "l1_name": "半导体设备材料与先进封装",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "光刻胶",
+        "ArF光刻胶",
+        "KrF光刻胶",
+        "EUV光刻胶",
+        "CMP抛光液",
+        "抛光垫",
+        "电子特气",
+        "湿电子化学品",
+        "前驱体材料",
+        "溅射靶材"
+      ],
+      "context_keywords": [
+        "半导体材料",
+        "电子级化学品"
+      ],
+      "exclude_keywords": [
+        "PCB干膜",
+        "涂料油漆"
+      ]
+    },
+    {
+      "l3_id": "L3_SEMI_WAFER_MASK",
+      "l3_name": "半导体-大硅片碳化硅衬底与掩膜版介质",
+      "l2_id": "L2_SEMI_MATERIALS",
+      "l2_name": "半导体-光刻胶特气靶材大硅片与掩膜版",
+      "l1_id": "ML_SEMI_EQUIP_MAT_PACK",
+      "l1_name": "半导体设备材料与先进封装",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "12英寸硅片",
+        "8英寸硅片",
+        "半导体大硅片",
+        "抛光片",
+        "外延片",
+        "SOI硅片",
+        "碳化硅衬底",
+        "SiC衬底",
+        "半导体掩膜版",
+        "光罩",
+        "特气输送系统",
+        "工艺介质供应系统",
+        "洁净室工程"
+      ],
+      "context_keywords": [
+        "硅晶圆",
+        "晶圆厂厂务"
+      ],
+      "exclude_keywords": [
+        "光伏单晶硅片"
+      ]
+    },
+    {
+      "l3_id": "L3_SEMI_ADV_PACK",
+      "l3_name": "半导体-CoWoS先进封装Chiplet与键合",
+      "l2_id": "L2_SEMI_FOUNDRY_PACK",
+      "l2_name": "半导体-晶圆代工与CoWoS先进封装",
+      "l1_id": "ML_SEMI_EQUIP_MAT_PACK",
+      "l1_name": "半导体设备材料与先进封装",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "先进封装",
+        "CoWoS",
+        "2.5D封装",
+        "3D封装",
+        "Chiplet",
+        "芯粒",
+        "TSV硅通孔",
+        "Hybrid Bonding",
+        "混合键合",
+        "临时键合",
+        "Fan-Out",
+        "HBM封装",
+        "GMC环氧塑封料",
+        "底部填充胶",
+        "固晶机"
+      ],
+      "context_keywords": [
+        "集成电路封测",
+        "OSAT封测"
+      ],
+      "exclude_keywords": [
+        "食品包装"
+      ]
+    },
+    {
+      "l3_id": "L3_SEMI_FOUNDRY",
+      "l3_name": "半导体-晶圆代工与特色工艺制程",
+      "l2_id": "L2_SEMI_FOUNDRY_PACK",
+      "l2_name": "半导体-晶圆代工与CoWoS先进封装",
+      "l1_id": "ML_SEMI_EQUIP_MAT_PACK",
+      "l1_name": "半导体设备材料与先进封装",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "晶圆代工",
+        "Foundry",
+        "晶圆制造",
+        "12英寸晶圆厂",
+        "8英寸晶圆厂",
+        "特色工艺代工",
+        "成熟制程产能",
+        "BCD工艺",
+        "硅光代工"
+      ],
+      "context_keywords": [
+        "晶圆产能利用率",
+        "晶圆流片"
+      ],
+      "exclude_keywords": [
+        "光伏电池片制造"
+      ]
+    },
+    {
+      "l3_id": "L3_IC_MEM_HBM",
+      "l3_name": "芯片IC-HBM与DRAM/NAND存储晶圆模组",
+      "l2_id": "L2_IC_MEMORY",
+      "l2_name": "芯片IC-存储芯片HBM与内存接口",
+      "l1_id": "ML_MEMORY_DOMESTIC_IC",
+      "l1_name": "存储芯片与国产IC",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "HBM",
+        "HBM3",
+        "HBM3E",
+        "HBM4",
+        "DRAM",
+        "NAND Flash",
+        "DDR5",
+        "LPDDR5X",
+        "企业级SSD",
+        "固态硬盘",
+        "存储模组",
+        "存储主控芯片",
+        "eMMC",
+        "UFS",
+        "CXL内存扩展"
+      ],
+      "context_keywords": [
+        "存储晶圆",
+        "存储涨价",
+        "闪存颗粒"
+      ],
+      "exclude_keywords": [
+        "云盘软件"
+      ]
+    },
+    {
+      "l3_id": "L3_IC_MEM_NICHE",
+      "l3_name": "芯片IC-内存接口RCD/SPD与利基NOR",
+      "l2_id": "L2_IC_MEMORY",
+      "l2_name": "芯片IC-存储芯片HBM与内存接口",
+      "l1_id": "ML_MEMORY_DOMESTIC_IC",
+      "l1_name": "存储芯片与国产IC",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "内存接口芯片",
+        "RCD芯片",
+        "DB芯片",
+        "SPD芯片",
+        "PCIe Retimer",
+        "NOR Flash",
+        "利基DRAM",
+        "SLC NAND",
+        "EEPROM",
+        "存算一体",
+        "磁电存储"
+      ],
+      "context_keywords": [
+        "利基存储",
+        "车规存储"
+      ],
+      "exclude_keywords": [
+        "手机外壳"
+      ]
+    },
+    {
+      "l3_id": "L3_IC_POWER_SIC",
+      "l3_name": "芯片IC-功率半导体IGBT与碳化硅氮化镓",
+      "l2_id": "L2_IC_POWER_ANALOG",
+      "l2_name": "芯片IC-功率半导体SiC/IGBT与模拟PMIC",
+      "l1_id": "ML_MEMORY_DOMESTIC_IC",
+      "l1_name": "存储芯片与国产IC",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "功率半导体",
+        "IGBT",
+        "IGBT模块",
+        "SiC MOSFET",
+        "碳化硅器件",
+        "GaN氮化镓",
+        "MOSFET",
+        "超级结MOS",
+        "IPM智能功率模块",
+        "功率二极管"
+      ],
+      "context_keywords": [
+        "第三代半导体",
+        "车规功率芯片"
+      ],
+      "exclude_keywords": [
+        "碳化硅磨料"
+      ]
+    },
+    {
+      "l3_id": "L3_IC_ANALOG_PMIC",
+      "l3_name": "芯片IC-模拟信号链与电源管理PMIC",
+      "l2_id": "L2_IC_POWER_ANALOG",
+      "l2_name": "芯片IC-功率半导体SiC/IGBT与模拟PMIC",
+      "l1_id": "ML_MEMORY_DOMESTIC_IC",
+      "l1_name": "存储芯片与国产IC",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "模拟芯片",
+        "信号链芯片",
+        "电源管理芯片",
+        "PMIC",
+        "运算放大器",
+        "ADC模数转换",
+        "隔离芯片",
+        "数字隔离器",
+        "马达驱动芯片",
+        "AFE芯片",
+        "DrMOS"
+      ],
+      "context_keywords": [
+        "车规模拟芯片",
+        "多相电源芯片"
+      ],
+      "exclude_keywords": [
+        "电源适配器外壳"
+      ]
+    },
+    {
+      "l3_id": "L3_IC_CIS_RF_MCU",
+      "l3_name": "芯片IC-CIS图像射频前端与车规MCU",
+      "l2_id": "L2_IC_CIS_RF_MCU",
+      "l2_name": "芯片IC-CIS图像射频前端与车规MCU",
+      "l1_id": "ML_MEMORY_DOMESTIC_IC",
+      "l1_name": "存储芯片与国产IC",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "CIS图像传感器",
+        "CMOS图像传感器",
+        "射频前端",
+        "SAW滤波器",
+        "BAW滤波器",
+        "PA功放芯片",
+        "MCU芯片",
+        "车规MCU",
+        "FPGA芯片",
+        "DDIC",
+        "以太网PHY芯片",
+        "蓝牙WiFi芯片"
+      ],
+      "context_keywords": [
+        "图像传感芯片",
+        "射频芯片",
+        "无线连接芯片"
+      ],
+      "exclude_keywords": [
+        "整机手机代工"
+      ]
+    },
+    {
+      "l3_id": "L3_CE_APPLE_OEM",
+      "l3_name": "消费电子-果链组装与声学光学结构件",
+      "l2_id": "L2_CE_APPLE_FOLD",
+      "l2_name": "消费电子-果链组装折叠屏与钛合金结构件",
+      "l1_id": "ML_CONSUMER_ELEC_AI_EDGE",
+      "l1_name": "消费电子果链与AI端侧",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "果链",
+        "iPhone组装",
+        "AirPods组装",
+        "声学器件",
+        "手机光学镜头",
+        "潜望式镜头",
+        "摄像头模组",
+        "VCM音圈马达",
+        "手机玻璃盖板",
+        "VC均热板",
+        "电子组装EMS"
+      ],
+      "context_keywords": [
+        "消费电子结构件",
+        "北美大客户供应链"
+      ],
+      "exclude_keywords": [
+        "车载激光雷达"
+      ]
+    },
+    {
+      "l3_id": "L3_CE_FOLD_TI",
+      "l3_name": "消费电子-折叠屏铰链与钛合金中框",
+      "l2_id": "L2_CE_APPLE_FOLD",
+      "l2_name": "消费电子-果链组装折叠屏与钛合金结构件",
+      "l1_id": "ML_CONSUMER_ELEC_AI_EDGE",
+      "l1_name": "消费电子果链与AI端侧",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "折叠屏",
+        "三折叠",
+        "折叠铰链",
+        "水滴铰链",
+        "MIM精密件",
+        "UTG超薄柔性玻璃",
+        "CPI薄膜",
+        "钛合金中框",
+        "液态金属",
+        "非晶合金"
+      ],
+      "context_keywords": [
+        "转轴组件",
+        "高端手机外观件"
+      ],
+      "exclude_keywords": [
+        "建筑幕墙玻璃"
+      ]
+    },
+    {
+      "l3_id": "L3_CE_AI_GLASSES",
+      "l3_name": "消费电子-AI智能眼镜与MR/XR头显",
+      "l2_id": "L2_CE_AI_EDGE_XR",
+      "l2_name": "消费电子-AI眼镜XR穿戴与端侧SoC芯片",
+      "l1_id": "ML_CONSUMER_ELEC_AI_EDGE",
+      "l1_name": "消费电子果链与AI端侧",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "AI眼镜",
+        "智能眼镜",
+        "AR眼镜",
+        "光波导",
+        "衍射光波导",
+        "Micro OLED",
+        "硅基OLED",
+        "MR头显",
+        "Vision Pro",
+        "XR头显",
+        "Pancake光学",
+        "AI耳机"
+      ],
+      "context_keywords": [
+        "近眼显示",
+        "空间计算设备"
+      ],
+      "exclude_keywords": [
+        "普通光学近视眼镜架"
+      ]
+    },
+    {
+      "l3_id": "L3_CE_EDGE_SOC",
+      "l3_name": "消费电子-端侧AI SoC芯片AI手机PC与打样",
+      "l2_id": "L2_CE_AI_EDGE_XR",
+      "l2_name": "消费电子-AI眼镜XR穿戴与端侧SoC芯片",
+      "l1_id": "ML_CONSUMER_ELEC_AI_EDGE",
+      "l1_name": "消费电子果链与AI端侧",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "端侧AI",
+        "端侧SoC",
+        "AIoT芯片",
+        "蓝牙音频SoC",
+        "WiFi7芯片",
+        "AI手机",
+        "AIPC",
+        "AI PC",
+        "超声波指纹",
+        "触控芯片",
+        "端侧安全芯片",
+        "一站式硬件打样",
+        "PCB快速打样"
+      ],
+      "context_keywords": [
+        "端侧推理",
+        "智能终端主控"
+      ],
+      "exclude_keywords": [
+        "云端GPU"
+      ]
+    },
+    {
+      "l3_id": "L3_CE_PANEL_GLASS",
+      "l3_name": "消费电子-OLED显示面板与TGV玻璃基板",
+      "l2_id": "L2_CE_PANEL_PASSIVE",
+      "l2_name": "消费电子-OLED面板玻璃基板与MLCC被动元件",
+      "l1_id": "ML_CONSUMER_ELEC_AI_EDGE",
+      "l1_name": "消费电子果链与AI端侧",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "OLED面板",
+        "AMOLED",
+        "柔性OLED",
+        "LCD面板",
+        "Mini LED背光",
+        "玻璃基板",
+        "TGV玻璃通孔",
+        "偏光片",
+        "OLED有机发光材料",
+        "电子纸"
+      ],
+      "context_keywords": [
+        "新型显示",
+        "显示面板稼动率"
+      ],
+      "exclude_keywords": [
+        "光伏玻璃",
+        "建筑平板玻璃"
+      ]
+    },
+    {
+      "l3_id": "L3_CE_MLCC",
+      "l3_name": "消费电子-MLCC电容与一体成型电感晶振",
+      "l2_id": "L2_CE_PANEL_PASSIVE",
+      "l2_name": "消费电子-OLED面板玻璃基板与MLCC被动元件",
+      "l1_id": "ML_CONSUMER_ELEC_AI_EDGE",
+      "l1_name": "消费电子果链与AI端侧",
+      "cluster": "tech_ai",
+      "strict_keywords": [
+        "MLCC",
+        "多层陶瓷电容",
+        "片式电容",
+        "被动元件",
+        "钽电容",
+        "薄膜电容",
+        "一体成型电感",
+        "金属软磁电感",
+        "芯片电感",
+        "石英晶振",
+        "压电陶瓷"
+      ],
+      "context_keywords": [
+        "电子元器件",
+        "车规MLCC"
+      ],
+      "exclude_keywords": [
+        "电力高压并联电容器"
+      ]
+    },
+    {
+      "l3_id": "L3_SPC_ROCKET",
+      "l3_name": "商业航天-可回收液体火箭与发射服务",
+      "l2_id": "L2_SPC_ROCKET_SAT",
+      "l2_name": "商业航天-可回收火箭与低轨卫星制造",
+      "l1_id": "ML_COMMERCIAL_SPACE",
+      "l1_name": "商业航天与卫星互联网",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "可回收火箭",
+        "液体火箭",
+        "液氧甲烷火箭",
+        "运载火箭",
+        "火箭发动机",
+        "火箭贮箱",
+        "航天发射场",
+        "商业火箭发射",
+        "朱雀火箭",
+        "星舰"
+      ],
+      "context_keywords": [
+        "火箭回收复用",
+        "火箭伺服机构"
+      ],
+      "exclude_keywords": [
+        "烟花爆竹",
+        "军用战术火箭弹"
+      ]
+    },
+    {
+      "l3_id": "L3_SPC_SAT_PHASED",
+      "l3_name": "商业航天-低轨卫星制造与星载相控阵TR",
+      "l2_id": "L2_SPC_ROCKET_SAT",
+      "l2_name": "商业航天-可回收火箭与低轨卫星制造",
+      "l1_id": "ML_COMMERCIAL_SPACE",
+      "l1_name": "商业航天与卫星互联网",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "低轨卫星",
+        "卫星制造",
+        "星载相控阵",
+        "T/R芯片",
+        "T/R组件",
+        "宇航级芯片",
+        "抗辐照芯片",
+        "卫星太阳翼",
+        "空间砷化镓电池",
+        "霍尔电推进",
+        "星敏感器"
+      ],
+      "context_keywords": [
+        "星座批量制造",
+        "通导遥卫星"
+      ],
+      "exclude_keywords": [
+        "地面光伏发电"
+      ]
+    },
+    {
+      "l3_id": "L3_SPC_LASER_LOAD",
+      "l3_name": "商业航天-星间激光通信与卫星核心载荷",
+      "l2_id": "L2_SPC_ROCKET_SAT",
+      "l2_name": "商业航天-可回收火箭与低轨卫星制造",
+      "l1_id": "ML_COMMERCIAL_SPACE",
+      "l1_name": "商业航天与卫星互联网",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "星间激光通信",
+        "空间激光通信",
+        "激光通信终端",
+        "卫星载荷",
+        "星上处理载荷",
+        "星载路由器",
+        "Ka频段",
+        "空间行波管"
+      ],
+      "context_keywords": [
+        "星间链路",
+        "高通量卫星载荷"
+      ],
+      "exclude_keywords": [
+        "工业激光切割机"
+      ]
+    },
+    {
+      "l3_id": "L3_SPC_GROUND_DIRECT",
+      "l3_name": "商业航天-地面终端与手机直连卫星",
+      "l2_id": "L2_SPC_TERM_COMPUTE",
+      "l2_name": "商业航天-地面终端手机直连与太空算力",
+      "l1_id": "ML_COMMERCIAL_SPACE",
+      "l1_name": "商业航天与卫星互联网",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "手机直连卫星",
+        "卫星通话",
+        "卫星通信芯片",
+        "卫星基带芯片",
+        "卫星地面站",
+        "信关站",
+        "卫星终端天线",
+        "卫星宽带运营"
+      ],
+      "context_keywords": [
+        "天地一体通信",
+        "卫星物联网"
+      ],
+      "exclude_keywords": [
+        "地面4G/5G宏基站"
+      ]
+    },
+    {
+      "l3_id": "L3_SPC_SPACE_COMPUTE",
+      "l3_name": "商业航天-太空算力与商业遥感测控",
+      "l2_id": "L2_SPC_TERM_COMPUTE",
+      "l2_name": "商业航天-地面终端手机直连与太空算力",
+      "l1_id": "ML_COMMERCIAL_SPACE",
+      "l1_name": "商业航天与卫星互联网",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "太空算力",
+        "轨计算",
+        "星载算力",
+        "商业遥感卫星",
+        "SAR合成孔径雷达卫星",
+        "航天测控",
+        "太空光伏"
+      ],
+      "context_keywords": [
+        "空天信息",
+        "卫星数据应用"
+      ],
+      "exclude_keywords": [
+        "地面数据中心机房"
+      ]
+    },
+    {
+      "l3_id": "L3_LA_EVTOL_OEM",
+      "l3_name": "低空经济-eVTOL飞行汽车整机适航",
+      "l2_id": "L2_LA_EVTOL_DRONE",
+      "l2_name": "低空经济-eVTOL整机三电与工业无人机",
+      "l1_id": "ML_LOW_ALTITUDE_EVTOL",
+      "l1_name": "低空经济与eVTOL",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "eVTOL",
+        "电动垂直起降飞行器",
+        "飞行汽车",
+        "适航取证",
+        "TC型号合格证",
+        "载人无人机",
+        "倾转旋翼"
+      ],
+      "context_keywords": [
+        "城市空中交通UAM",
+        "低空载人飞行器"
+      ],
+      "exclude_keywords": [
+        "军用战斗机"
+      ]
+    },
+    {
+      "l3_id": "L3_LA_POWERTRAIN",
+      "l3_name": "低空经济-航空三电系统与复材机身",
+      "l2_id": "L2_LA_EVTOL_DRONE",
+      "l2_name": "低空经济-eVTOL整机三电与工业无人机",
+      "l1_id": "ML_LOW_ALTITUDE_EVTOL",
+      "l1_name": "低空经济与eVTOL",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "航空电机",
+        "eVTOL电驱",
+        "高能量密度航空电池",
+        "碳纤维复材机身",
+        "倾转机构",
+        "航空飞控系统",
+        "旋翼螺旋桨"
+      ],
+      "context_keywords": [
+        "低空动力系统",
+        "飞控航电"
+      ],
+      "exclude_keywords": [
+        "乘用车普通底盘"
+      ]
+    },
+    {
+      "l3_id": "L3_LA_DRONE_OPS",
+      "l3_name": "低空经济-民用工业无人机与低空物流",
+      "l2_id": "L2_LA_EVTOL_DRONE",
+      "l2_name": "低空经济-eVTOL整机三电与工业无人机",
+      "l1_id": "ML_LOW_ALTITUDE_EVTOL",
+      "l1_name": "低空经济与eVTOL",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "低空物流",
+        "无人机配送",
+        "工业级无人机",
+        "巡检无人机",
+        "植保无人机",
+        "直升机通航运营",
+        "低空旅游运营"
+      ],
+      "context_keywords": [
+        "民用无人机",
+        "通航服务"
+      ],
+      "exclude_keywords": [
+        "军用导弹无人机"
+      ]
+    },
+    {
+      "l3_id": "L3_LA_ATC_INFRA",
+      "l3_name": "低空经济-低空空管通感基建与监视",
+      "l2_id": "L2_LA_ATC_INFRA",
+      "l2_name": "低空经济-低空空管通感基建与监视",
+      "l1_id": "ML_LOW_ALTITUDE_EVTOL",
+      "l1_name": "低空经济与eVTOL",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "低空空管",
+        "低空飞行服务平台",
+        "低空雷达",
+        "低空监视",
+        "5G-A通感一体",
+        "低空起降场",
+        "低空智联网",
+        "低空反制雷达"
+      ],
+      "context_keywords": [
+        "空域管理软件",
+        "低空导航通信"
+      ],
+      "exclude_keywords": [
+        "高速公路收费系统"
+      ]
+    },
+    {
+      "l3_id": "L3_BAT_SOLID_ELEC",
+      "l3_name": "锂电-全固态半固态与硫化物氧化物电解质",
+      "l2_id": "L2_BAT_SOLID_EQUIP",
+      "l2_name": "锂电-固态电池电解质与干法负极设备",
+      "l1_id": "ML_SOLID_LITHIUM_BATTERY",
+      "l1_name": "固态电池与锂电材料",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "固态电池",
+        "全固态电池",
+        "半固态电池",
+        "硫化物电解质",
+        "氧化物电解质",
+        "LLZO",
+        "LATP",
+        "卤化物电解质",
+        "硫化锂",
+        "五硫化二磷",
+        "固态电解质膜"
+      ],
+      "context_keywords": [
+        "固态电池装车",
+        "高安全固态电芯"
+      ],
+      "exclude_keywords": [
+        "传统液态电解液"
+      ]
+    },
+    {
+      "l3_id": "L3_BAT_DRY_ANODE",
+      "l3_name": "锂电-硅碳锂金属负极与干法等静压设备",
+      "l2_id": "L2_BAT_SOLID_EQUIP",
+      "l2_name": "锂电-固态电池电解质与干法负极设备",
+      "l1_id": "ML_SOLID_LITHIUM_BATTERY",
+      "l1_name": "固态电池与锂电材料",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "硅碳负极",
+        "CVD硅碳",
+        "多孔碳",
+        "锂金属负极",
+        "干法电极",
+        "纤维化粘结剂",
+        "干法辊压机",
+        "等静压设备",
+        "温等静压",
+        "固态电池叠片机",
+        "化成分容设备"
+      ],
+      "context_keywords": [
+        "固态电池设备",
+        "锂电专用装备"
+      ],
+      "exclude_keywords": [
+        "半导体晶圆设备"
+      ]
+    },
+    {
+      "l3_id": "L3_BAT_CELL",
+      "l3_name": "锂电-动力电池电芯大圆柱与快充",
+      "l2_id": "L2_BAT_CELL_MATERIALS",
+      "l2_name": "锂电-动力电芯与正极隔膜电解液材料",
+      "l1_id": "ML_SOLID_LITHIUM_BATTERY",
+      "l1_name": "固态电池与锂电材料",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "动力电池",
+        "动力电芯",
+        "4680大圆柱",
+        "大圆柱电池",
+        "超快充电池",
+        "神行电池",
+        "麒麟电池",
+        "刀片电池",
+        "电池PACK结构件"
+      ],
+      "context_keywords": [
+        "电芯出货",
+        "电池模组"
+      ],
+      "exclude_keywords": [
+        "光伏电池片"
+      ]
+    },
+    {
+      "l3_id": "L3_BAT_CATHODE",
+      "l3_name": "锂电-磷酸铁锂高压实与高镍三元正极",
+      "l2_id": "L2_BAT_CELL_MATERIALS",
+      "l2_name": "锂电-动力电芯与正极隔膜电解液材料",
+      "l1_id": "ML_SOLID_LITHIUM_BATTERY",
+      "l1_name": "固态电池与锂电材料",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "磷酸铁锂",
+        "高压实铁锂",
+        "磷酸锰铁锂",
+        "LMFP",
+        "高镍三元",
+        "三元前驱体",
+        "富锂锰基",
+        "单壁碳纳米管",
+        "碳纳米管导电剂"
+      ],
+      "context_keywords": [
+        "正极材料加工费",
+        "电池正极产能"
+      ],
+      "exclude_keywords": [
+        "化工磷肥"
+      ]
+    },
+    {
+      "l3_id": "L3_BAT_SEP_LYTE",
+      "l3_name": "锂电-隔膜电解液六氟磷酸锂与集流体",
+      "l2_id": "L2_BAT_CELL_MATERIALS",
+      "l2_name": "锂电-动力电芯与正极隔膜电解液材料",
+      "l1_id": "ML_SOLID_LITHIUM_BATTERY",
+      "l1_name": "固态电池与锂电材料",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "锂电隔膜",
+        "湿法隔膜",
+        "涂覆隔膜",
+        "锂电电解液",
+        "六氟磷酸锂",
+        "LiFSI",
+        "VC添加剂",
+        "锂电铜箔",
+        "复合铜箔",
+        "复合集流体",
+        "铝塑膜"
+      ],
+      "context_keywords": [
+        "电解液添加剂",
+        "电池箔材"
+      ],
+      "exclude_keywords": [
+        "PCB用HVLP铜箔"
+      ]
+    },
+    {
+      "l3_id": "L3_BAT_LI_NA",
+      "l3_name": "锂电-锂矿锂盐盐湖提锂与钠电回收",
+      "l2_id": "L2_BAT_LITHIUM_SODIUM",
+      "l2_name": "锂电-锂矿锂盐盐湖提锂与钠电池",
+      "l1_id": "ML_SOLID_LITHIUM_BATTERY",
+      "l1_name": "固态电池与锂电材料",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "碳酸锂",
+        "氢氧化锂",
+        "锂矿",
+        "锂辉石",
+        "锂云母",
+        "盐湖提锂",
+        "钠离子电池",
+        "钠电",
+        "硬碳负极",
+        "电池回收"
+      ],
+      "context_keywords": [
+        "锂价周期",
+        "钠电商业化"
+      ],
+      "exclude_keywords": [
+        "工业纯碱"
+      ]
+    },
+    {
+      "l3_id": "L3_SG_STORAGE_PCS",
+      "l3_name": "电力设备-大储户储构网型储能与PCS",
+      "l2_id": "L2_SG_STORAGE",
+      "l2_name": "电力设备-大储户储构网型储能与PCS",
+      "l1_id": "ML_STORAGE_GRID_EXPORT",
+      "l1_name": "储能与电网出海",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "大储",
+        "构网型储能",
+        "储能系统集成",
+        "户储",
+        "户用储能",
+        "工商业储能",
+        "储能变流器",
+        "储能PCS",
+        "光储一体机",
+        "储能温控",
+        "全钒液流",
+        "压缩空气储能"
+      ],
+      "context_keywords": [
+        "海外大储订单",
+        "独立储能电站"
+      ],
+      "exclude_keywords": [
+        "数据中心液冷"
+      ]
+    },
+    {
+      "l3_id": "L3_SG_UHV",
+      "l3_name": "电力设备-特高压直流柔直与换流阀GIS",
+      "l2_id": "L2_SG_GRID_EXPORT",
+      "l2_name": "电力设备-特高压柔直变压器与电网出海",
+      "l1_id": "ML_STORAGE_GRID_EXPORT",
+      "l1_name": "储能与电网出海",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "特高压",
+        "特高压直流",
+        "柔性直流",
+        "柔直换流阀",
+        "换流变压器",
+        "直流穿墙套管",
+        "GIS组合电器",
+        "直流断路器"
+      ],
+      "context_keywords": [
+        "国网特高压招标",
+        "沙戈荒外送通道"
+      ],
+      "exclude_keywords": [
+        "数据中心HVDC电源"
+      ]
+    },
+    {
+      "l3_id": "L3_SG_TRANS_EXP",
+      "l3_name": "电力设备-电网变压器开关柜出海",
+      "l2_id": "L2_SG_GRID_EXPORT",
+      "l2_name": "电力设备-特高压柔直变压器与电网出海",
+      "l1_id": "ML_STORAGE_GRID_EXPORT",
+      "l1_name": "储能与电网出海",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "电力变压器",
+        "干式变压器",
+        "油浸式变压器",
+        "分接开关",
+        "中低压开关柜",
+        "电网出海",
+        "变压器出海",
+        "欧洲电网改造",
+        "北美变压器短缺"
+      ],
+      "context_keywords": [
+        "输变电设备出口",
+        "海外电力EPC"
+      ],
+      "exclude_keywords": [
+        "电子微型高频变压器"
+      ]
+    },
+    {
+      "l3_id": "L3_SG_METER_VPP",
+      "l3_name": "电力设备-智能电表出海配网与虚拟电厂",
+      "l2_id": "L2_SG_GRID_EXPORT",
+      "l2_name": "电力设备-特高压柔直变压器与电网出海",
+      "l1_id": "ML_STORAGE_GRID_EXPORT",
+      "l1_name": "储能与电网出海",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "智能电表",
+        "电表出海",
+        "AMI智能计量",
+        "配网自动化",
+        "虚拟电厂",
+        "VPP",
+        "电力调度软件",
+        "微电网能量管理",
+        "继电保护"
+      ],
+      "context_keywords": [
+        "电网数字化",
+        "绿电交易平台"
+      ],
+      "exclude_keywords": [
+        "水表燃气表"
+      ]
+    },
+    {
+      "l3_id": "L3_SW_PV_MAIN",
+      "l3_name": "风光-光伏硅料硅片与TOPCon/BC/HJT组件",
+      "l2_id": "L2_SW_SOLAR_PV",
+      "l2_name": "风光-光伏主链钙钛矿设备与逆变辅材",
+      "l1_id": "ML_SOLAR_WIND",
+      "l1_name": "光伏与风电",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "多晶硅",
+        "颗粒硅",
+        "光伏硅料",
+        "光伏硅片",
+        "TOPCon",
+        "HJT",
+        "异质结电池",
+        "BC电池",
+        "HPBC",
+        "XBC",
+        "光伏组件"
+      ],
+      "context_keywords": [
+        "光伏主产业链",
+        "组件排产"
+      ],
+      "exclude_keywords": [
+        "电子级多晶硅",
+        "半导体硅片"
+      ]
+    },
+    {
+      "l3_id": "L3_SW_PV_PEROV",
+      "l3_name": "风光-钙钛矿光伏设备与银浆无银化",
+      "l2_id": "L2_SW_SOLAR_PV",
+      "l2_name": "风光-光伏主链钙钛矿设备与逆变辅材",
+      "l1_id": "ML_SOLAR_WIND",
+      "l1_name": "光伏与风电",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "钙钛矿",
+        "钙钛矿叠层",
+        "狭缝涂布机",
+        "光伏设备",
+        "丝网印刷设备",
+        "光伏银浆",
+        "铜浆",
+        "少银化",
+        "无银化",
+        "银包铜",
+        "0BB无主栅",
+        "金刚线",
+        "石英坩埚"
+      ],
+      "context_keywords": [
+        "光伏新技术",
+        "降银提效"
+      ],
+      "exclude_keywords": [
+        "半导体光刻设备"
+      ]
+    },
+    {
+      "l3_id": "L3_SW_PV_AUX",
+      "l3_name": "风光-光伏逆变器胶膜玻璃与支架",
+      "l2_id": "L2_SW_SOLAR_PV",
+      "l2_name": "风光-光伏主链钙钛矿设备与逆变辅材",
+      "l1_id": "ML_SOLAR_WIND",
+      "l1_name": "光伏与风电",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "光伏逆变器",
+        "组串式逆变器",
+        "微型逆变器",
+        "光伏胶膜",
+        "POE胶膜",
+        "EVA胶膜",
+        "光伏玻璃",
+        "光伏跟踪支架",
+        "光伏焊带",
+        "光伏背板"
+      ],
+      "context_keywords": [
+        "光伏辅材",
+        "支架出海"
+      ],
+      "exclude_keywords": [
+        "手机盖板玻璃"
+      ]
+    },
+    {
+      "l3_id": "L3_SW_OFFSHORE",
+      "l3_name": "风光-海上风电海缆与管桩塔筒",
+      "l2_id": "L2_SW_WIND_POWER",
+      "l2_name": "风光-海上风电海缆与风电整机零部件",
+      "l1_id": "ML_SOLAR_WIND",
+      "l1_name": "光伏与风电",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "海上风电",
+        "海风",
+        "深远海风电",
+        "漂浮式风电",
+        "海底电缆",
+        "高压海缆",
+        "动态海缆",
+        "风电管桩",
+        "海上单桩",
+        "导管架",
+        "海上风电塔筒"
+      ],
+      "context_keywords": [
+        "海风招标",
+        "欧洲海风出口"
+      ],
+      "exclude_keywords": [
+        "跨洋通信光缆"
+      ]
+    },
+    {
+      "l3_id": "L3_SW_TURBINE",
+      "l3_name": "风光-风电整机叶片主轴齿轮箱轴承",
+      "l2_id": "L2_SW_WIND_POWER",
+      "l2_name": "风光-海上风电海缆与风电整机零部件",
+      "l1_id": "ML_SOLAR_WIND",
+      "l1_name": "光伏与风电",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "风电整机",
+        "陆上风电",
+        "风机大型化",
+        "风电叶片",
+        "风电主轴",
+        "风电铸件",
+        "风电齿轮箱",
+        "风电轴承",
+        "主轴轴承",
+        "风电法兰"
+      ],
+      "context_keywords": [
+        "风电装机",
+        "风电零部件"
+      ],
+      "exclude_keywords": [
+        "机器人谐波轴承"
+      ]
+    },
+    {
+      "l3_id": "L3_NF_MAGNET",
+      "l3_name": "核能-可控核聚变托卡马克与高温超导磁体",
+      "l2_id": "L2_NF_FUSION",
+      "l2_name": "核能-可控核聚变超导磁体与聚变堆部件",
+      "l1_id": "ML_NUCLEAR_FUSION",
+      "l1_name": "可控核聚变与核电",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "可控核聚变",
+        "核聚变",
+        "人造太阳",
+        "托卡马克",
+        "仿星器",
+        "高温超导带材",
+        "REBCO带材",
+        "超导磁体",
+        "低温超导",
+        "ITER磁体",
+        "BEST聚变装置"
+      ],
+      "context_keywords": [
+        "核聚变商业化",
+        "聚变磁约束"
+      ],
+      "exclude_keywords": [
+        "普通永磁铁氧体"
+      ]
+    },
+    {
+      "l3_id": "L3_NF_WALL_PWR",
+      "l3_name": "核能-聚变堆第一壁真空室电源偏滤器",
+      "l2_id": "L2_NF_FUSION",
+      "l2_name": "核能-可控核聚变超导磁体与聚变堆部件",
+      "l1_id": "ML_NUCLEAR_FUSION",
+      "l1_name": "可控核聚变与核电",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "偏滤器",
+        "第一壁",
+        "聚变真空室",
+        "包层模块",
+        "氚增殖",
+        "核聚变电源",
+        "脉冲电源",
+        "微波加热回旋管",
+        "聚变特种阀门",
+        "钨铜偏滤器"
+      ],
+      "context_keywords": [
+        "聚变堆核心部件",
+        "耐高温抗辐照材料"
+      ],
+      "exclude_keywords": [
+        "普通民用水暖阀门"
+      ]
+    },
+    {
+      "l3_id": "L3_NF_EQUIP",
+      "l3_name": "核能-核岛核心设备与四代堆SMR",
+      "l2_id": "L2_NF_NUCLEAR_PWR",
+      "l2_name": "核能-核电设备四代堆SMR与核电运营",
+      "l1_id": "ML_NUCLEAR_FUSION",
+      "l1_name": "可控核聚变与核电",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "核电设备",
+        "核岛设备",
+        "核主泵",
+        "核电阀门",
+        "蒸汽发生器",
+        "反应堆压力容器",
+        "核级锻件",
+        "SMR",
+        "小型模块化反应堆",
+        "第四代核电",
+        "高温气冷堆",
+        "钍基熔盐堆"
+      ],
+      "context_keywords": [
+        "核电机组核准",
+        "核电国产化"
+      ],
+      "exclude_keywords": [
+        "火电锅炉"
+      ]
+    },
+    {
+      "l3_id": "L3_NF_OPS_U",
+      "l3_name": "核能-核电运营与天然铀核燃料",
+      "l2_id": "L2_NF_NUCLEAR_PWR",
+      "l2_name": "核能-核电设备四代堆SMR与核电运营",
+      "l1_id": "ML_NUCLEAR_FUSION",
+      "l1_name": "可控核聚变与核电",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "核电运营",
+        "核电站发电",
+        "天然铀",
+        "铀矿",
+        "铀浓缩",
+        "核燃料组件",
+        "锆合金包壳"
+      ],
+      "context_keywords": [
+        "核电装机",
+        "铀价"
+      ],
+      "exclude_keywords": [
+        "火电厂"
+      ]
+    },
+    {
+      "l3_id": "L3_AUTO_EV_OEM",
+      "l3_name": "汽车-新能源乘用车整车与自主出海",
+      "l2_id": "L2_AUTO_OEM",
+      "l2_name": "汽车-新能源乘用车整车与商用重卡出海",
+      "l1_id": "ML_AUTO_EV_AD",
+      "l1_name": "汽车整车与智能驾驶",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "新能源乘用车",
+        "纯电车型",
+        "插电混动",
+        "增程式电动车",
+        "造车新势力",
+        "乘用车销量",
+        "自主品牌出海",
+        "智选车",
+        "800V高压平台"
+      ],
+      "context_keywords": [
+        "汽车整车",
+        "新能源汽车销量"
+      ],
+      "exclude_keywords": [
+        "两轮电动车"
+      ]
+    },
+    {
+      "l3_id": "L3_AUTO_COMM",
+      "l3_name": "汽车-商用车重卡客车与摩托车出口",
+      "l2_id": "L2_AUTO_OEM",
+      "l2_name": "汽车-新能源乘用车整车与商用重卡出海",
+      "l1_id": "ML_AUTO_EV_AD",
+      "l1_name": "汽车整车与智能驾驶",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "重卡销量",
+        "天然气重卡",
+        "电动重卡",
+        "客车出口",
+        "新能源客车",
+        "商用车出海",
+        "摩托车出海",
+        "全地形车"
+      ],
+      "context_keywords": [
+        "商用车周期",
+        "一带一路重卡"
+      ],
+      "exclude_keywords": [
+        "乘用车轿跑"
+      ]
+    },
+    {
+      "l3_id": "L3_AUTO_AD",
+      "l3_name": "汽车-高阶智驾激光雷达与域控Robotaxi",
+      "l2_id": "L2_AUTO_AD_COCKPIT",
+      "l2_name": "汽车-高阶智驾激光雷达与线控座舱",
+      "l1_id": "ML_AUTO_EV_AD",
+      "l1_name": "汽车整车与智能驾驶",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "智能驾驶",
+        "高阶智驾",
+        "自动驾驶",
+        "FSD",
+        "城市NOA",
+        "端到端自动驾驶",
+        "Robotaxi",
+        "无人驾驶",
+        "激光雷达",
+        "4D毫米波雷达",
+        "智驾芯片",
+        "智驾域控制器",
+        "车路云"
+      ],
+      "context_keywords": [
+        "L3自动驾驶",
+        "L4无人驾驶"
+      ],
+      "exclude_keywords": [
+        "人形机器人端侧大脑"
+      ]
+    },
+    {
+      "l3_id": "L3_AUTO_CHASSIS",
+      "l3_name": "汽车-线控底盘空气悬架与智能座舱HUD",
+      "l2_id": "L2_AUTO_AD_COCKPIT",
+      "l2_name": "汽车-高阶智驾激光雷达与线控座舱",
+      "l1_id": "ML_AUTO_EV_AD",
+      "l1_name": "汽车整车与智能驾驶",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "线控底盘",
+        "线控制动",
+        "EMB电子机械制动",
+        "线控转向",
+        "空气悬架",
+        "CDC电磁减振",
+        "智能座舱",
+        "座舱域控",
+        "AR-HUD",
+        "HUD抬头显示",
+        "汽车智能车灯",
+        "汽车天幕玻璃"
+      ],
+      "context_keywords": [
+        "底盘智能化",
+        "座舱交互"
+      ],
+      "exclude_keywords": [
+        "机器人关节壳体"
+      ]
+    },
+    {
+      "l3_id": "L3_AUTO_PARTS",
+      "l3_name": "汽车-一体化压铸热管理电驱与轮胎汽零",
+      "l2_id": "L2_AUTO_PARTS",
+      "l2_name": "汽车-一体化压铸热管理与汽零轮胎",
+      "l1_id": "ML_AUTO_EV_AD",
+      "l1_name": "汽车整车与智能驾驶",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "一体化压铸",
+        "压铸车身",
+        "汽车轻量化",
+        "汽车热管理",
+        "新能源电驱",
+        "汽车座椅",
+        "汽车轮胎",
+        "半钢胎",
+        "全钢胎",
+        "轮胎出海",
+        "汽车轴承",
+        "汽车锻造齿轮"
+      ],
+      "context_keywords": [
+        "汽车零部件",
+        "汽配出海"
+      ],
+      "exclude_keywords": [
+        "行星滚柱丝杠",
+        "谐波减速器"
+      ]
+    },
+    {
+      "l3_id": "L3_QC_COMP",
+      "l3_name": "前沿安全-超导光量子计算与稀释制冷机",
+      "l2_id": "L2_QC_QUANTUM",
+      "l2_name": "前沿安全-量子计算稀释制冷与量子通信",
+      "l1_id": "ML_QUANTUM_CYBERSEC",
+      "l1_name": "量子计算与网络安全",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "量子计算",
+        "量子计算机",
+        "超导量子",
+        "光量子",
+        "离子阱",
+        "量子比特",
+        "量子芯片",
+        "稀释制冷机",
+        "量子测控",
+        "量子纠错"
+      ],
+      "context_keywords": [
+        "量子算力",
+        "量子云平台"
+      ],
+      "exclude_keywords": [
+        "量子点显示"
+      ]
+    },
+    {
+      "l3_id": "L3_QC_COMM",
+      "l3_name": "前沿安全-量子通信密钥分发与抗量子密码",
+      "l2_id": "L2_QC_QUANTUM",
+      "l2_name": "前沿安全-量子计算稀释制冷与量子通信",
+      "l1_id": "ML_QUANTUM_CYBERSEC",
+      "l1_name": "量子计算与网络安全",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "量子通信",
+        "量子保密通信",
+        "量子密钥分发",
+        "QKD",
+        "抗量子密码",
+        "后量子密码",
+        "PQC",
+        "单光子探测器",
+        "量子密话"
+      ],
+      "context_keywords": [
+        "量子安全",
+        "抗量子加密算法"
+      ],
+      "exclude_keywords": [
+        "普通5G光纤通信"
+      ]
+    },
+    {
+      "l3_id": "L3_QC_CYBER",
+      "l3_name": "前沿安全-网络安全商用密码与关基防护",
+      "l2_id": "L2_QC_CYBERSEC",
+      "l2_name": "前沿安全-网络安全商用密码与关基防护",
+      "l1_id": "ML_QUANTUM_CYBERSEC",
+      "l1_name": "量子计算与网络安全",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "网络安全",
+        "信息安全",
+        "数据安全",
+        "商用密码",
+        "密评",
+        "等保2.0",
+        "关基保护",
+        "零信任",
+        "态势感知",
+        "防火墙",
+        "AI安全"
+      ],
+      "context_keywords": [
+        "网安招标",
+        "密码机"
+      ],
+      "exclude_keywords": [
+        "实体安防门禁"
+      ]
+    },
+    {
+      "l3_id": "L3_CNC_TOOL",
+      "l3_name": "高端制造-五轴数控机床激光加工与刀具",
+      "l2_id": "L2_CNC_MACHINE_AUTO",
+      "l2_name": "高端制造-工业母机五轴机床与传统工控",
+      "l1_id": "ML_CNC_MACHINERY",
+      "l1_name": "工业母机工控与工程机械",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "工业母机",
+        "五轴联动",
+        "五轴数控机床",
+        "龙门加工中心",
+        "数控车床",
+        "数控系统",
+        "电主轴",
+        "硬质合金刀具",
+        "激光切割机",
+        "激光器"
+      ],
+      "context_keywords": [
+        "金属切削机床",
+        "机床国产替代"
+      ],
+      "exclude_keywords": [
+        "丝杠专用内螺纹磨床"
+      ]
+    },
+    {
+      "l3_id": "L3_CNC_AUTO",
+      "l3_name": "高端制造-传统工控PLC伺服工业臂与科学仪器",
+      "l2_id": "L2_CNC_MACHINE_AUTO",
+      "l2_name": "高端制造-工业母机五轴机床与传统工控",
+      "l1_id": "ML_CNC_MACHINERY",
+      "l1_name": "工业母机工控与工程机械",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "工业自动化",
+        "通用自动化",
+        "PLC",
+        "工控伺服",
+        "变频器",
+        "工业机器人",
+        "六轴机械臂",
+        "机器视觉检测",
+        "科学仪器",
+        "数字示波器",
+        "频谱分析仪",
+        "工业通用减速机"
+      ],
+      "context_keywords": [
+        "产线自动化",
+        "工控OEM需求"
+      ],
+      "exclude_keywords": [
+        "人形机器人",
+        "具身智能"
+      ]
+    },
+    {
+      "l3_id": "L3_CNC_CONST",
+      "l3_name": "高端制造-工程机械挖机叉车高机与出海",
+      "l2_id": "L2_CNC_CONSTRUCTION",
+      "l2_name": "高端制造-工程机械挖机叉车与出海",
+      "l1_id": "ML_CNC_MACHINERY",
+      "l1_name": "工业母机工控与工程机械",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "工程机械",
+        "挖掘机",
+        "挖机销量",
+        "起重机",
+        "混凝土机械",
+        "高空作业平台",
+        "叉车",
+        "锂电叉车",
+        "工程机械液压件",
+        "液压油缸",
+        "手工具出海"
+      ],
+      "context_keywords": [
+        "工程机械出海",
+        "挖机开工小时"
+      ],
+      "exclude_keywords": [
+        "建材水泥"
+      ]
+    },
+    {
+      "l3_id": "L3_CNC_RAIL",
+      "l3_name": "高端制造-轨道交通高铁与矿山盾构机械",
+      "l2_id": "L2_CNC_RAIL_MINING",
+      "l2_name": "高端制造-轨道交通高铁装备与矿山盾构",
+      "l1_id": "ML_CNC_MACHINERY",
+      "l1_name": "工业母机工控与工程机械",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "轨道交通装备",
+        "高铁动车组",
+        "CR450",
+        "列车控制系统",
+        "高铁信号系统",
+        "矿山机械",
+        "采煤机",
+        "盾构机",
+        "硬岩掘进机",
+        "选矿设备"
+      ],
+      "context_keywords": [
+        "国铁招标",
+        "矿山装备出海"
+      ],
+      "exclude_keywords": [
+        "高速公路收费"
+      ]
+    },
+    {
+      "l3_id": "L3_3DP_EQUIP",
+      "l3_name": "3D打印-工业级金属与高分子增材装备",
+      "l2_id": "L2_ADV_3D_PRINTING",
+      "l2_name": "3D打印与增材制造",
+      "l1_id": "ML_CNC_MACHINERY",
+      "l1_name": "工业母机工控与工程机械",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "3D打印",
+        "金属3D打印",
+        "高分子3D打印",
+        "增材制造",
+        "选区激光熔融",
+        "SLM",
+        "SLS激光烧结",
+        "EBM电子束熔融",
+        "工业级3D打印机",
+        "激光增材",
+        "振镜系统3D打印"
+      ],
+      "context_keywords": [
+        "逐层烧结成型",
+        "复杂异形件一体成型"
+      ],
+      "exclude_keywords": [
+        "桌面玩具打印机",
+        "喷墨办公打印机"
+      ]
+    },
+    {
+      "l3_id": "L3_3DP_POWDER_SVC",
+      "l3_name": "3D打印-钛高温合金粉末材料与增材代工",
+      "l2_id": "L2_ADV_3D_PRINTING",
+      "l2_name": "3D打印与增材制造",
+      "l1_id": "ML_CNC_MACHINERY",
+      "l1_name": "工业母机工控与工程机械",
+      "cluster": "mfg_space",
+      "strict_keywords": [
+        "钛合金3D打印",
+        "消费电子3D打印",
+        "航天3D打印",
+        "火箭3D打印推力室",
+        "灵巧手3D打印",
+        "金属打印粉末",
+        "钛合金打印粉",
+        "高温合金粉末",
+        "增材制造代工",
+        "随形冷却模具"
+      ],
+      "context_keywords": [
+        "航空航天增材零件",
+        "增材制造指节"
+      ],
+      "exclude_keywords": [
+        "热敏小票打印机"
+      ]
+    },
+    {
+      "l3_id": "L3_GLD_GOLD",
+      "l3_name": "贵金属-矿产金与金矿采选冶炼",
+      "l2_id": "L2_GLD_MINING",
+      "l2_name": "贵金属-矿产黄金与白银采选冶炼",
+      "l1_id": "ML_GOLD_PRECIOUS",
+      "l1_name": "黄金与白银贵金属",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "矿产金",
+        "自产金",
+        "合质金",
+        "金矿采选",
+        "金矿储量",
+        "克金成本",
+        "金精矿",
+        "黄金冶炼",
+        "COMEX黄金",
+        "沪金",
+        "伦敦金"
+      ],
+      "context_keywords": [
+        "金价",
+        "央行购金"
+      ],
+      "exclude_keywords": [
+        "黄金周",
+        "黄金时代",
+        "黄金分割"
+      ]
+    },
+    {
+      "l3_id": "L3_GLD_SILVER",
+      "l3_name": "贵金属-白银矿产与伴生铂钯",
+      "l2_id": "L2_GLD_MINING",
+      "l2_name": "贵金属-矿产黄金与白银采选冶炼",
+      "l1_id": "ML_GOLD_PRECIOUS",
+      "l1_name": "黄金与白银贵金属",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "矿产银",
+        "银矿",
+        "白银开采",
+        "白银冶炼",
+        "银精矿",
+        "现货白银",
+        "沪银",
+        "COMEX白银",
+        "铂钯贵金属"
+      ],
+      "context_keywords": [
+        "银价",
+        "金银比"
+      ],
+      "exclude_keywords": [
+        "真金白银",
+        "光伏银浆加工"
+      ]
+    },
+    {
+      "l3_id": "L3_GLD_JEWELRY",
+      "l3_name": "贵金属-黄金珠宝零售与古法金饰",
+      "l2_id": "L2_GLD_JEWELRY",
+      "l2_name": "贵金属-黄金珠宝零售与古法金饰",
+      "l1_id": "ML_GOLD_PRECIOUS",
+      "l1_name": "黄金与白银贵金属",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "黄金珠宝",
+        "古法黄金",
+        "足金首饰",
+        "一口价黄金",
+        "金饰零售",
+        "珠宝加盟",
+        "培育钻石珠宝"
+      ],
+      "context_keywords": [
+        "黄金消费",
+        "品牌金店"
+      ],
+      "exclude_keywords": [
+        "金矿采矿权"
+      ]
+    },
+    {
+      "l3_id": "L3_CA_COPPER",
+      "l3_name": "工业金属-铜矿采选与精炼铜冶炼",
+      "l2_id": "L2_CA_COPPER_BASE",
+      "l2_name": "工业金属-铜矿采选冶炼与锡锌镍",
+      "l1_id": "ML_COPPER_ALUMINUM",
+      "l1_name": "铜铝工业金属",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "铜矿",
+        "矿产铜",
+        "铜精矿",
+        "阴极铜",
+        "电解铜",
+        "精炼铜",
+        "斑岩铜矿",
+        "铜冶炼",
+        "伦铜",
+        "LME铜",
+        "沪铜"
+      ],
+      "context_keywords": [
+        "铜价",
+        "海外大型铜矿"
+      ],
+      "exclude_keywords": [
+        "高速铜连接",
+        "锂电铜箔"
+      ]
+    },
+    {
+      "l3_id": "L3_CA_ALUM",
+      "l3_name": "工业金属-电解铝氧化铝与铝土矿",
+      "l2_id": "L2_CA_ALUMINUM",
+      "l2_name": "工业金属-电解铝氧化铝与铝加工",
+      "l1_id": "ML_COPPER_ALUMINUM",
+      "l1_name": "铜铝工业金属",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "电解铝",
+        "氧化铝",
+        "铝土矿",
+        "水电铝",
+        "绿电铝",
+        "铝锭",
+        "预焙阳极",
+        "再生铝",
+        "工业铝型材",
+        "铝价",
+        "伦铝"
+      ],
+      "context_keywords": [
+        "吨铝利润",
+        "氧化铝涨价"
+      ],
+      "exclude_keywords": [
+        "建筑铝合金门窗安装"
+      ]
+    },
+    {
+      "l3_id": "L3_CA_TIN_ZN_NI",
+      "l3_name": "工业金属-锡矿铅锌与红土镍矿",
+      "l2_id": "L2_CA_COPPER_BASE",
+      "l2_name": "工业金属-铜矿采选冶炼与锡锌镍",
+      "l1_id": "ML_COPPER_ALUMINUM",
+      "l1_name": "铜铝工业金属",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "矿产锡",
+        "锡精矿",
+        "精炼锡",
+        "锡价",
+        "锡锭",
+        "铅锌矿",
+        "精炼锌",
+        "锌价",
+        "红土镍矿",
+        "高冰镍",
+        "湿法冶炼MHP",
+        "电解镍"
+      ],
+      "context_keywords": [
+        "锡矿停产",
+        "基本金属周期"
+      ],
+      "exclude_keywords": [
+        "锡膏消费电子代理"
+      ]
+    },
+    {
+      "l3_id": "L3_RE_MINE",
+      "l3_name": "战略金属-轻重稀土采选冶炼与配额",
+      "l2_id": "L2_RE_RAREEARTH_MAG",
+      "l2_name": "战略金属-稀土采选配额与钕铁硼永磁",
+      "l1_id": "ML_RAREEARTH_MINOR_METAL",
+      "l1_name": "稀土永磁与战略小金属",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "稀土采选",
+        "稀土冶炼分离",
+        "氧化镨钕",
+        "氧化镝",
+        "氧化铽",
+        "中重稀土",
+        "轻稀土",
+        "稀土开采指标",
+        "稀土配额",
+        "离子型稀土矿"
+      ],
+      "context_keywords": [
+        "稀土价格",
+        "缅甸稀土进口"
+      ],
+      "exclude_keywords": [
+        "土壤改良剂"
+      ]
+    },
+    {
+      "l3_id": "L3_RE_MAGNET",
+      "l3_name": "战略金属-钕铁硼稀土永磁材料",
+      "l2_id": "L2_RE_RAREEARTH_MAG",
+      "l2_name": "战略金属-稀土采选配额与钕铁硼永磁",
+      "l1_id": "ML_RAREEARTH_MINOR_METAL",
+      "l1_name": "稀土永磁与战略小金属",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "稀土永磁",
+        "钕铁硼",
+        "烧结钕铁硼",
+        "粘结钕铁硼",
+        "高性能钕铁硼",
+        "晶界扩散技术",
+        "磁钢",
+        "电机永磁体"
+      ],
+      "context_keywords": [
+        "永磁材料",
+        "机器人磁材"
+      ],
+      "exclude_keywords": [
+        "普通磁铁玩具"
+      ]
+    },
+    {
+      "l3_id": "L3_RE_W_MO_SB_GE",
+      "l3_name": "战略金属-钨钼锑锗镓铟出口管制小金属",
+      "l2_id": "L2_RE_MINOR_STRAT",
+      "l2_name": "战略金属-钨钼锑锗镓铟与钛镁小金属",
+      "l1_id": "ML_RAREEARTH_MINOR_METAL",
+      "l1_name": "稀土永磁与战略小金属",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "钨矿",
+        "黑钨精矿",
+        "仲钨酸铵",
+        "APT",
+        "光伏钨丝",
+        "钼矿",
+        "钼精矿",
+        "钼铁",
+        "金属锑",
+        "锑精矿",
+        "焦锑酸钠",
+        "金属锗",
+        "金属镓",
+        "金属铟",
+        "精铋"
+      ],
+      "context_keywords": [
+        "两用物项出口管制",
+        "战略小金属涨价"
+      ],
+      "exclude_keywords": [
+        "建筑钢筋"
+      ]
+    },
+    {
+      "l3_id": "L3_RE_TI_MG_CO",
+      "l3_name": "战略金属-海绵钛镁合金锆钒与钴矿",
+      "l2_id": "L2_RE_MINOR_STRAT",
+      "l2_name": "战略金属-钨钼锑锗镓铟与钛镁小金属",
+      "l1_id": "ML_RAREEARTH_MINOR_METAL",
+      "l1_name": "稀土永磁与战略小金属",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "海绵钛",
+        "航空钛合金",
+        "钛材加工",
+        "原镁",
+        "金属镁",
+        "氧氯化锆",
+        "海绵锆",
+        "五氧化二钒",
+        "钒氮合金",
+        "钴矿",
+        "电解钴"
+      ],
+      "context_keywords": [
+        "航空航天金属",
+        "高温合金原料"
+      ],
+      "exclude_keywords": [
+        "钛白粉颜料"
+      ]
+    },
+    {
+      "l3_id": "L3_CHM_FLUORINE",
+      "l3_name": "化工-三代制冷剂萤石与含氟冷却液",
+      "l2_id": "L2_CHM_FLUORINE_AGRI",
+      "l2_name": "化工-三代制冷剂氟化工与磷肥农药",
+      "l1_id": "ML_CHEMICAL_MATERIALS",
+      "l1_name": "化工涨价与特种新材料",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "三代制冷剂",
+        "制冷剂配额",
+        "HFCs",
+        "R32",
+        "R134a",
+        "R125",
+        "萤石",
+        "无水氢氟酸",
+        "氟化工",
+        "全氟聚醚",
+        "含氟冷却液",
+        "PTFE树脂"
+      ],
+      "context_keywords": [
+        "空调制冷剂涨价",
+        "含氟聚合物"
+      ],
+      "exclude_keywords": [
+        "空调整机销售"
+      ]
+    },
+    {
+      "l3_id": "L3_CHM_AGRI",
+      "l3_name": "化工-磷矿石磷肥钾肥与草甘膦农药",
+      "l2_id": "L2_CHM_FLUORINE_AGRI",
+      "l2_name": "化工-三代制冷剂氟化工与磷肥农药",
+      "l1_id": "ML_CHEMICAL_MATERIALS",
+      "l1_name": "化工涨价与特种新材料",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "磷矿石",
+        "磷化工",
+        "黄磷",
+        "湿法磷酸",
+        "磷酸一铵",
+        "磷酸二铵",
+        "钾肥",
+        "氯化钾",
+        "尿素",
+        "草甘膦",
+        "草铵膦",
+        "农药原药",
+        "民爆炸药"
+      ],
+      "context_keywords": [
+        "化肥春耕",
+        "农化周期"
+      ],
+      "exclude_keywords": [
+        "磷酸铁锂正极电池"
+      ]
+    },
+    {
+      "l3_id": "L3_CHM_BASIC",
+      "l3_name": "化工-MDI纯碱烧碱钛白粉与煤化工",
+      "l2_id": "L2_CHM_BASIC_FIBER",
+      "l2_name": "化工-基础周期MDI纯碱煤化工与化纤维生素",
+      "l1_id": "ML_CHEMICAL_MATERIALS",
+      "l1_name": "化工涨价与特种新材料",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "MDI",
+        "TDI",
+        "聚氨酯",
+        "纯碱",
+        "烧碱",
+        "氯碱",
+        "PVC树脂",
+        "电石",
+        "钛白粉",
+        "现代煤化工",
+        "煤制烯烃",
+        "煤制乙二醇",
+        "醋酸",
+        "有机硅DMC",
+        "工业硅"
+      ],
+      "context_keywords": [
+        "基础化工",
+        "大炼化PTA",
+        "化工价差"
+      ],
+      "exclude_keywords": [
+        "煤炭矿井开采"
+      ]
+    },
+    {
+      "l3_id": "L3_CHM_FIBER_VIT",
+      "l3_name": "化工-涤纶氨纶化纤与维生素蛋氨酸",
+      "l2_id": "L2_CHM_BASIC_FIBER",
+      "l2_name": "化工-基础周期MDI纯碱煤化工与化纤维生素",
+      "l1_id": "ML_CHEMICAL_MATERIALS",
+      "l1_name": "化工涨价与特种新材料",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "涤纶长丝",
+        "PTA",
+        "氨纶",
+        "粘胶短纤",
+        "锦纶",
+        "尼龙66",
+        "维生素A",
+        "维生素E",
+        "蛋氨酸",
+        "赖氨酸",
+        "苏氨酸",
+        "三氯蔗糖",
+        "分散染料"
+      ],
+      "context_keywords": [
+        "化纤涨价",
+        "饲料添加剂"
+      ],
+      "exclude_keywords": [
+        "服装品牌零售"
+      ]
+    },
+    {
+      "l3_id": "L3_CHM_POLYMER",
+      "l3_name": "化工-PEEK碳纤维芳纶PI膜与高纯石英砂",
+      "l2_id": "L2_CHM_SPEC_NEWMAT",
+      "l2_name": "化工-PEEK碳纤维芳纶与特种高分子材料",
+      "l1_id": "ML_CHEMICAL_MATERIALS",
+      "l1_name": "化工涨价与特种新材料",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "PEEK",
+        "聚醚醚酮",
+        "氟酮DFBP",
+        "LCP液晶聚合物",
+        "PPS聚苯硫醚",
+        "碳纤维",
+        "芳纶",
+        "聚酰亚胺",
+        "PI膜",
+        "UHMWPE",
+        "高纯石英砂",
+        "气凝胶"
+      ],
+      "context_keywords": [
+        "特种工程塑料",
+        "高端新材料国产替代"
+      ],
+      "exclude_keywords": [
+        "普通包装塑料袋"
+      ]
+    },
+    {
+      "l3_id": "L3_DEF_AERO",
+      "l3_name": "军工-战机整机与航空发动机高温合金",
+      "l2_id": "L2_DEF_AERO_MISSILE",
+      "l2_name": "军工-军用航空航发导弹与军用无人机",
+      "l1_id": "ML_DEFENSE_MILITARY",
+      "l1_name": "军工装备",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "战斗机",
+        "隐身战机",
+        "歼20",
+        "六代机",
+        "军用直升机",
+        "航空发动机",
+        "涡扇发动机",
+        "航发叶片",
+        "单晶叶片",
+        "高温合金",
+        "航空锻件"
+      ],
+      "context_keywords": [
+        "航空主机厂",
+        "军机列装"
+      ],
+      "exclude_keywords": [
+        "民航客运航司"
+      ]
+    },
+    {
+      "l3_id": "L3_DEF_MISSILE",
+      "l3_name": "军工-精确制导导弹远火与军用无人机",
+      "l2_id": "L2_DEF_AERO_MISSILE",
+      "l2_name": "军工-军用航空航发导弹与军用无人机",
+      "l1_id": "ML_DEFENSE_MILITARY",
+      "l1_name": "军工装备",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "导弹",
+        "精确制导",
+        "导引头",
+        "弹载雷达",
+        "远程火箭炮",
+        "远火",
+        "巡飞弹",
+        "军用无人机",
+        "察打一体",
+        "固体火箭发动机",
+        "火工品",
+        "引信"
+      ],
+      "context_keywords": [
+        "消耗性弹药",
+        "军贸无人机"
+      ],
+      "exclude_keywords": [
+        "商业运载火箭",
+        "民用植保无人机"
+      ]
+    },
+    {
+      "l3_id": "L3_DEF_ELEC",
+      "l3_name": "军工-军工电子相控阵雷达与北斗信息化",
+      "l2_id": "L2_DEF_ELECTRONICS",
+      "l2_name": "军工-军工电子相控阵雷达与北斗信息化",
+      "l1_id": "ML_DEFENSE_MILITARY",
+      "l1_name": "军工装备",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "军工电子",
+        "军用芯片",
+        "军用FPGA",
+        "军用MLCC",
+        "军用钽电容",
+        "相控阵雷达",
+        "军用T/R组件",
+        "军工连接器",
+        "电子对抗",
+        "北斗三号",
+        "国防信息化"
+      ],
+      "context_keywords": [
+        "军工元器件复苏",
+        "战场感知"
+      ],
+      "exclude_keywords": [
+        "民用消费电子"
+      ]
+    },
+    {
+      "l3_id": "L3_DEF_NAVAL",
+      "l3_name": "军工-海军舰艇航母与地面装甲兵装",
+      "l2_id": "L2_DEF_NAVAL_GROUND",
+      "l2_name": "军工-海军舰船装备与地面兵装",
+      "l1_id": "ML_DEFENSE_MILITARY",
+      "l1_name": "军工装备",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "海军舰艇",
+        "军舰",
+        "航母",
+        "驱逐舰",
+        "护卫舰",
+        "水下防务",
+        "声呐系统",
+        "舰船动力",
+        "地面兵装",
+        "主战坦克",
+        "装甲车",
+        "防空反导装备"
+      ],
+      "context_keywords": [
+        "海军建设",
+        "陆军装备升级"
+      ],
+      "exclude_keywords": [
+        "集装箱航运运营"
+      ]
+    },
+    {
+      "l3_id": "L3_PHM_ADC_BD",
+      "l3_name": "医药-ADC双抗肿瘤免疫与BD出海创新药",
+      "l2_id": "L2_PHM_INNOVATIVE_GLP1",
+      "l2_name": "医药-ADC双抗BD出海创新药与GLP1多肽",
+      "l1_id": "ML_INNOVATIVE_PHARMA_CXO",
+      "l1_name": "创新药与CXO",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "创新药",
+        "ADC",
+        "抗体偶联药物",
+        "双抗",
+        "双特异性抗体",
+        "PD-1/VEGF",
+        "三抗",
+        "CAR-T",
+        "核药",
+        "RDC核素偶联",
+        "小核酸",
+        "siRNA",
+        "BD出海",
+        "License-out",
+        "NewCo"
+      ],
+      "context_keywords": [
+        "管线临床三期",
+        "Biotech出海"
+      ],
+      "exclude_keywords": [
+        "仿制药集采",
+        "OTC感冒药"
+      ]
+    },
+    {
+      "l3_id": "L3_PHM_GLP1",
+      "l3_name": "医药-GLP1减肥代谢与多肽特色原料药",
+      "l2_id": "L2_PHM_INNOVATIVE_GLP1",
+      "l2_name": "医药-ADC双抗BD出海创新药与GLP1多肽",
+      "l1_id": "ML_INNOVATIVE_PHARMA_CXO",
+      "l1_name": "创新药与CXO",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "GLP-1",
+        "减肥药",
+        "司美格鲁肽",
+        "替尔泊肽",
+        "玛仕度肽",
+        "口服GLP-1",
+        "多肽原料药",
+        "多肽固相合成",
+        "多肽CDMO",
+        "特色原料药API"
+      ],
+      "context_keywords": [
+        "代谢疾病新药",
+        "原料药出口"
+      ],
+      "exclude_keywords": [
+        "代餐奶昔食品"
+      ]
+    },
+    {
+      "l3_id": "L3_PHM_CXO",
+      "l3_name": "医药-CXO研发外包CRO与CDMO",
+      "l2_id": "L2_PHM_CXO_BIO",
+      "l2_name": "医药-CXO研发外包与血制品疫苗上游",
+      "l1_id": "ML_INNOVATIVE_PHARMA_CXO",
+      "l1_name": "创新药与CXO",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "CXO",
+        "CRO",
+        "CDMO",
+        "CMO",
+        "临床CRO",
+        "临床前CRO",
+        "药物发现外包",
+        "安评实验",
+        "实验猴",
+        "ADC CDMO",
+        "生物安全法案"
+      ],
+      "context_keywords": [
+        "新签订单增速",
+        "医药研发外包"
+      ],
+      "exclude_keywords": [
+        "医院体检中心"
+      ]
+    },
+    {
+      "l3_id": "L3_PHM_BIO_UP",
+      "l3_name": "医药-血制品人用疫苗与生命科学上游",
+      "l2_id": "L2_PHM_CXO_BIO",
+      "l2_name": "医药-CXO研发外包与血制品疫苗上游",
+      "l1_id": "ML_INNOVATIVE_PHARMA_CXO",
+      "l1_name": "创新药与CXO",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "血制品",
+        "人血白蛋白",
+        "静丙",
+        "采浆量",
+        "人用疫苗",
+        "创新疫苗",
+        "HPV疫苗",
+        "带状疱疹疫苗",
+        "生长激素",
+        "生命科学上游",
+        "培养基",
+        "层析填料",
+        "基因测序仪"
+      ],
+      "context_keywords": [
+        "生物制品批签发",
+        "科研试剂国产替代"
+      ],
+      "exclude_keywords": [
+        "兽用猪疫苗"
+      ]
+    },
+    {
+      "l3_id": "L3_MED_BCI",
+      "l3_name": "医疗-侵入式与非侵入式脑机接口BCI",
+      "l2_id": "L2_MED_BCI_AI",
+      "l2_name": "医疗-脑机接口BCI与AI医疗大模型",
+      "l1_id": "ML_MEDTECH_AI_BCI",
+      "l1_name": "AI医疗医疗器械与脑机接口",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "脑机接口",
+        "BCI",
+        "侵入式脑机接口",
+        "非侵入式脑机",
+        "柔性微电极",
+        "脑电采集芯片",
+        "脑电信号解码",
+        "Neuralink",
+        "神经调控",
+        "脑深部电刺激DBS",
+        "康复外骨骼医疗"
+      ],
+      "context_keywords": [
+        "脑机临床试验",
+        "脑机医疗收费立项"
+      ],
+      "exclude_keywords": [
+        "人形机器人本体"
+      ]
+    },
+    {
+      "l3_id": "L3_MED_AI",
+      "l3_name": "医疗-AI医学影像病理与医疗大模型IT",
+      "l2_id": "L2_MED_BCI_AI",
+      "l2_name": "医疗-脑机接口BCI与AI医疗大模型",
+      "l1_id": "ML_MEDTECH_AI_BCI",
+      "l1_name": "AI医疗医疗器械与脑机接口",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "AI医疗",
+        "医疗大模型",
+        "AI辅助诊断",
+        "AI医学影像",
+        "AI病理",
+        "AI制药",
+        "医疗信息化",
+        "智慧医院",
+        "电子病历AI",
+        "互联网医疗"
+      ],
+      "context_keywords": [
+        "临床决策支持",
+        "医院数字化升级"
+      ],
+      "exclude_keywords": [
+        "政务云"
+      ]
+    },
+    {
+      "l3_id": "L3_MED_IMAGING",
+      "l3_name": "医疗-高端影像内窥镜与手术机器人",
+      "l2_id": "L2_MED_EQUIP_IVD",
+      "l2_name": "医疗-高端影像器械手术机器人与IVD耗材服务",
+      "l1_id": "ML_MEDTECH_AI_BCI",
+      "l1_name": "AI医疗医疗器械与脑机接口",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "医学影像设备",
+        "CT机",
+        "光子计数CT",
+        "核磁共振",
+        "MRI",
+        "PET-CT",
+        "彩超",
+        "消化内窥镜",
+        "软镜",
+        "硬镜",
+        "手术机器人",
+        "监护仪",
+        "呼吸机",
+        "家用医疗器械"
+      ],
+      "context_keywords": [
+        "医疗设备招标",
+        "高端器械国产替代"
+      ],
+      "exclude_keywords": [
+        "人形机器人"
+      ]
+    },
+    {
+      "l3_id": "L3_MED_IVD_SERV",
+      "l3_name": "医疗-化学发光IVD高值耗材与消费医疗",
+      "l2_id": "L2_MED_EQUIP_IVD",
+      "l2_name": "医疗-高端影像器械手术机器人与IVD耗材服务",
+      "l1_id": "ML_MEDTECH_AI_BCI",
+      "l1_name": "AI医疗医疗器械与脑机接口",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "IVD",
+        "体外诊断",
+        "化学发光",
+        "分子诊断",
+        "POCT即时检测",
+        "高值医用耗材",
+        "心脏电生理",
+        "脉冲消融PFA",
+        "冠脉支架",
+        "神经介入",
+        "连续血糖监测CGM",
+        "眼科医院",
+        "人工晶体",
+        "口腔种植牙",
+        "重组胶原蛋白"
+      ],
+      "context_keywords": [
+        "医院诊疗量",
+        "消费医疗"
+      ],
+      "exclude_keywords": [
+        "家用美容仪小家电"
+      ]
+    },
+    {
+      "l3_id": "L3_MED_TCM",
+      "l3_name": "医疗-品牌中药配方颗粒与连锁药房",
+      "l2_id": "L2_MED_TCM_PHARMACY",
+      "l2_name": "医疗-品牌中药与连锁药房医药商业",
+      "l1_id": "ML_MEDTECH_AI_BCI",
+      "l1_name": "AI医疗医疗器械与脑机接口",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "品牌中药",
+        "中成药",
+        "中药OTC",
+        "中药创新药",
+        "中药配方颗粒",
+        "中药饮片",
+        "阿胶",
+        "医药商业",
+        "医药流通",
+        "连锁药房",
+        "零售药店"
+      ],
+      "context_keywords": [
+        "中药材价格",
+        "慢病用药零售"
+      ],
+      "exclude_keywords": [
+        "创新药BD出海"
+      ]
+    },
+    {
+      "l3_id": "L3_CON_IP_TOY",
+      "l3_name": "消费-潮玩盲盒谷子经济与IP文创",
+      "l2_id": "L2_CON_NEW_EMOTION",
+      "l2_name": "消费-谷子潮玩IP宠物与量贩零食饮料",
+      "l1_id": "ML_CONSUMER_NEW_RETAIL",
+      "l1_name": "大消费新消费与大众食饮",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "谷子经济",
+        "二次元周边",
+        "潮玩",
+        "盲盒",
+        "收藏卡牌",
+        "IP授权衍生品",
+        "毛绒潮玩",
+        "积木玩具",
+        "文创零售"
+      ],
+      "context_keywords": [
+        "情绪消费",
+        "Z世代消费"
+      ],
+      "exclude_keywords": [
+        "网络手游版号"
+      ]
+    },
+    {
+      "l3_id": "L3_CON_PET",
+      "l3_name": "消费-宠物主粮零食与宠物医疗用品",
+      "l2_id": "L2_CON_NEW_EMOTION",
+      "l2_name": "消费-谷子潮玩IP宠物与量贩零食饮料",
+      "l1_id": "ML_CONSUMER_NEW_RETAIL",
+      "l1_name": "大消费新消费与大众食饮",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "宠物食品",
+        "宠物主粮",
+        "冻干宠粮",
+        "烘焙猫粮",
+        "宠物零食",
+        "宠物用品",
+        "猫砂",
+        "宠物医疗",
+        "宠物疫苗",
+        "宠物经济"
+      ],
+      "context_keywords": [
+        "养宠渗透率",
+        "自主宠物品牌"
+      ],
+      "exclude_keywords": [
+        "猪饲料"
+      ]
+    },
+    {
+      "l3_id": "L3_CON_SNACK_DRINK",
+      "l3_name": "消费-量贩零食新茶饮与功能饮料",
+      "l2_id": "L2_CON_NEW_EMOTION",
+      "l2_name": "消费-谷子潮玩IP宠物与量贩零食饮料",
+      "l1_id": "ML_CONSUMER_NEW_RETAIL",
+      "l1_name": "大消费新消费与大众食饮",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "量贩零食",
+        "零食折扣店",
+        "休闲零食",
+        "魔芋零食",
+        "坚果炒货",
+        "功能饮料",
+        "能量饮料",
+        "电解质水",
+        "无糖茶",
+        "新茶饮",
+        "现制饮品",
+        "瓶装水"
+      ],
+      "context_keywords": [
+        "零食渠道变革",
+        "饮料旺季动销"
+      ],
+      "exclude_keywords": [
+        "白酒烈酒"
+      ]
+    },
+    {
+      "l3_id": "L3_CON_BAIJIU",
+      "l3_name": "消费-高端与次高端区域名酒白酒",
+      "l2_id": "L2_CON_BAIJIU_FOOD",
+      "l2_name": "消费-白酒与乳品调味品速冻啤酒",
+      "l1_id": "ML_CONSUMER_NEW_RETAIL",
+      "l1_name": "大消费新消费与大众食饮",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "白酒",
+        "高端白酒",
+        "次高端白酒",
+        "地产名酒",
+        "酱香型白酒",
+        "浓香型白酒",
+        "清香型白酒",
+        "白酒批价",
+        "高端白酒批价",
+        "白酒动销"
+      ],
+      "context_keywords": [
+        "商务宴席",
+        "春节白酒旺季"
+      ],
+      "exclude_keywords": [
+        "工业酒精",
+        "燃料乙醇"
+      ]
+    },
+    {
+      "l3_id": "L3_CON_FOOD_DAIRY",
+      "l3_name": "消费-乳品调味品速冻预制菜与啤酒",
+      "l2_id": "L2_CON_BAIJIU_FOOD",
+      "l2_name": "消费-白酒与乳品调味品速冻啤酒",
+      "l1_id": "ML_CONSUMER_NEW_RETAIL",
+      "l1_name": "大消费新消费与大众食饮",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "乳制品",
+        "液态奶",
+        "婴幼儿奶粉",
+        "奶酪",
+        "调味品",
+        "酱油",
+        "食醋",
+        "香醋",
+        "陈醋",
+        "复合调味料",
+        "榨菜",
+        "活性干酵母",
+        "速冻食品",
+        "预制菜",
+        "冷冻烘焙",
+        "啤酒高端化",
+        "精酿啤酒",
+        "黄酒"
+      ],
+      "context_keywords": [
+        "餐饮供应链",
+        "大众食品"
+      ],
+      "exclude_keywords": [
+        "工业醋酸"
+      ]
+    },
+    {
+      "l3_id": "L3_CON_AGRI_HOG",
+      "l3_name": "消费-生猪禽类养殖饲料与转基因种业",
+      "l2_id": "L2_CON_AGRI_HOG",
+      "l2_name": "消费-生猪禽类养殖饲料与农业种业",
+      "l1_id": "ML_CONSUMER_NEW_RETAIL",
+      "l1_name": "大消费新消费与大众食饮",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "生猪养殖",
+        "生猪出栏",
+        "猪价",
+        "能繁母猪",
+        "猪周期",
+        "白羽肉鸡",
+        "水产饲料",
+        "猪饲料",
+        "动物疫苗",
+        "非瘟疫苗",
+        "转基因玉米",
+        "生物育种",
+        "杂交水稻种业"
+      ],
+      "context_keywords": [
+        "养殖头均盈利",
+        "产能去化"
+      ],
+      "exclude_keywords": [
+        "宠物主粮"
+      ]
+    },
+    {
+      "l3_id": "L3_TRV_DUTYFREE",
+      "l3_name": "出行零售-离岛市内免税与海南封关",
+      "l2_id": "L2_TRV_TOUR_AVIA_DF",
+      "l2_name": "出行零售-免税景区冰雪酒店与民航机场",
+      "l1_id": "ML_TRAVEL_DUTYFREE_RETAIL",
+      "l1_name": "文旅免税航空酒店与商贸零售",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "离岛免税",
+        "市内免税店",
+        "口岸免税",
+        "海南免税",
+        "海南自贸港封关",
+        "免税牌照"
+      ],
+      "context_keywords": [
+        "免税销售额",
+        "入境购物退税"
+      ],
+      "exclude_keywords": [
+        "一般跨境电商"
+      ]
+    },
+    {
+      "l3_id": "L3_TRV_SCENIC",
+      "l3_name": "出行零售-景区冰雪文旅演艺与连锁酒店",
+      "l2_id": "L2_TRV_TOUR_AVIA_DF",
+      "l2_name": "出行零售-免税景区冰雪酒店与民航机场",
+      "l1_id": "ML_TRAVEL_DUTYFREE_RETAIL",
+      "l1_name": "文旅免税航空酒店与商贸零售",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "景区客流",
+        "自然景区",
+        "冰雪旅游",
+        "滑雪场",
+        "冰雪经济",
+        "旅游演艺",
+        "主题公园",
+        "入境游",
+        "连锁酒店",
+        "酒店RevPAR",
+        "餐饮连锁"
+      ],
+      "context_keywords": [
+        "节假日出游",
+        "文旅消费券"
+      ],
+      "exclude_keywords": [
+        "影视院线票房"
+      ]
+    },
+    {
+      "l3_id": "L3_TRV_AVIA",
+      "l3_name": "出行零售-民航客运航司与枢纽机场",
+      "l2_id": "L2_TRV_TOUR_AVIA_DF",
+      "l2_name": "出行零售-免税景区冰雪酒店与民航机场",
+      "l1_id": "ML_TRAVEL_DUTYFREE_RETAIL",
+      "l1_name": "文旅免税航空酒店与商贸零售",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "民航客运",
+        "航空公司",
+        "客座率",
+        "国际航线",
+        "春运民航",
+        "暑运民航",
+        "枢纽机场",
+        "机场旅客吞吐量"
+      ],
+      "context_keywords": [
+        "航油汇率弹性",
+        "民航时刻增量"
+      ],
+      "exclude_keywords": [
+        "军用战斗机"
+      ]
+    },
+    {
+      "l3_id": "L3_TRV_RETAIL",
+      "l3_name": "出行零售-商超调改百货与银发母婴",
+      "l2_id": "L2_TRV_RETAIL_SILVER",
+      "l2_name": "出行零售-商超调改百货与银发母婴零售",
+      "l1_id": "ML_TRAVEL_DUTYFREE_RETAIL",
+      "l1_name": "文旅免税航空酒店与商贸零售",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "商超调改",
+        "精品商超调改",
+        "百货商店",
+        "小商品市场",
+        "义乌出海市场",
+        "银发经济",
+        "适老化改造",
+        "养老机构",
+        "生育补贴",
+        "托育服务",
+        "母婴连锁",
+        "辅助生殖机构"
+      ],
+      "context_keywords": [
+        "线下零售复苏",
+        "一老一小内需"
+      ],
+      "exclude_keywords": [
+        "线上游戏"
+      ]
+    },
+    {
+      "l3_id": "L3_APP_WHITE",
+      "l3_name": "家电轻工-白电空调冰洗与国补厨电",
+      "l2_id": "L2_APP_HOME_APPL",
+      "l2_name": "家电轻工-白电国补黑电与扫地机小家电",
+      "l1_id": "ML_APPLIANCE_HOME_TEXTILE",
+      "l1_name": "家电家居与轻工纺服出海",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "白色家电",
+        "家用空调",
+        "空调排产",
+        "冰箱冷柜",
+        "洗衣机",
+        "热泵出海",
+        "家电以旧换新",
+        "国补家电",
+        "中央空调",
+        "厨卫大电",
+        "油烟机",
+        "家电压缩机"
+      ],
+      "context_keywords": [
+        "白电出口",
+        "家电红利"
+      ],
+      "exclude_keywords": [
+        "液冷服务器空调"
+      ]
+    },
+    {
+      "l3_id": "L3_APP_SMALL",
+      "l3_name": "家电轻工-扫地机洗地机黑电与厨房小家电",
+      "l2_id": "L2_APP_HOME_APPL",
+      "l2_name": "家电轻工-白电国补黑电与扫地机小家电",
+      "l1_id": "ML_APPLIANCE_HOME_TEXTILE",
+      "l1_name": "家电家居与轻工纺服出海",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "扫地机器人",
+        "扫拖机器人",
+        "洗地机",
+        "割草机器人",
+        "擦窗机器人",
+        "黑电",
+        "Mini LED电视",
+        "激光投影",
+        "厨房小家电",
+        "豆浆机",
+        "破壁机",
+        "咖啡机"
+      ],
+      "context_keywords": [
+        "清洁电器出海",
+        "智能家居单品"
+      ],
+      "exclude_keywords": [
+        "人形机器人",
+        "具身智能"
+      ]
+    },
+    {
+      "l3_id": "L3_APP_HOME",
+      "l3_name": "家电轻工-定制软体家居与造纸包装",
+      "l2_id": "L2_APP_FURN_TEXTILE",
+      "l2_name": "家电轻工-家居造纸包装与纺织服装出海",
+      "l1_id": "ML_APPLIANCE_HOME_TEXTILE",
+      "l1_name": "家电家居与轻工纺服出海",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "定制家居",
+        "全屋定制",
+        "软体家居",
+        "功能沙发",
+        "床垫",
+        "智能马桶",
+        "办公椅出海",
+        "保温杯出海",
+        "造纸",
+        "文化纸",
+        "箱板瓦楞纸",
+        "生活用纸",
+        "金属罐包装",
+        "电子烟出海"
+      ],
+      "context_keywords": [
+        "家居以旧换新",
+        "木浆价格"
+      ],
+      "exclude_keywords": [
+        "水泥钢筋"
+      ]
+    },
+    {
+      "l3_id": "L3_APP_TEXTILE",
+      "l3_name": "家电轻工-纺织制造出海与户外运动服饰",
+      "l2_id": "L2_APP_FURN_TEXTILE",
+      "l2_name": "家电轻工-家居造纸包装与纺织服装出海",
+      "l1_id": "ML_APPLIANCE_HOME_TEXTILE",
+      "l1_name": "家电家居与轻工纺服出海",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "纺织制造",
+        "运动鞋代工",
+        "针织面料",
+        "色纺纱",
+        "服装辅料",
+        "品牌服饰",
+        "羽绒服",
+        "运动鞋服",
+        "户外冲锋衣",
+        "防晒服",
+        "瑜伽服",
+        "家纺床品"
+      ],
+      "context_keywords": [
+        "海外运动品牌补库",
+        "东南亚产能纺织"
+      ],
+      "exclude_keywords": [
+        "化纤上游PTA长丝"
+      ]
+    },
+    {
+      "l3_id": "L3_RE_DEV",
+      "l3_name": "地产基建-房地产开发收储与城市更新",
+      "l2_id": "L2_RE_PROP_DEBT",
+      "l2_name": "地产基建-房地产开发城市更新与地方化债AMC",
+      "l1_id": "ML_REAL_ESTATE_INFRA_DEBT",
+      "l1_name": "地产链基建与化债",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "房地产开发",
+        "商品房销售",
+        "二手房中介",
+        "存量房收储",
+        "保障性住房",
+        "城中村改造",
+        "城市更新",
+        "限购取消",
+        "首付比例下调",
+        "园区地产",
+        "物业管理"
+      ],
+      "context_keywords": [
+        "核心城市土拍",
+        "房企白名单"
+      ],
+      "exclude_keywords": [
+        "家居沙发制造"
+      ]
+    },
+    {
+      "l3_id": "L3_RE_DEBT",
+      "l3_name": "地产基建-地方化债专项债与AMC清欠",
+      "l2_id": "L2_RE_PROP_DEBT",
+      "l2_name": "地产基建-房地产开发城市更新与地方化债AMC",
+      "l1_id": "ML_REAL_ESTATE_INFRA_DEBT",
+      "l1_name": "地产链基建与化债",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "地方化债",
+        "隐性债务置换",
+        "化债专项债",
+        "AMC不良资产",
+        "不良资产处置",
+        "地方AMC",
+        "应收账款清欠",
+        "PPP回款",
+        "园林生态化债"
+      ],
+      "context_keywords": [
+        "财政化债落地",
+        "城投信用修复"
+      ],
+      "exclude_keywords": [
+        "银行理财产品"
+      ]
+    },
+    {
+      "l3_id": "L3_RE_INFRA",
+      "l3_name": "地产基建-基建央企雅下水电与地下管网",
+      "l2_id": "L2_RE_INFRA_MAT",
+      "l2_name": "地产基建-大型水利基建央企与水泥消费建材",
+      "l1_id": "ML_REAL_ESTATE_INFRA_DEBT",
+      "l1_name": "地产链基建与化债",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "基建央企",
+        "建筑央企",
+        "一带一路基建",
+        "雅鲁藏布江",
+        "雅下水电",
+        "墨脱水电站",
+        "抽水蓄能工程",
+        "水利工程",
+        "地下管网改造",
+        "钢结构工程",
+        "国际工程总包"
+      ],
+      "context_keywords": [
+        "超长期特别国债基建",
+        "新签工程合同"
+      ],
+      "exclude_keywords": [
+        "水电站发电运营"
+      ]
+    },
+    {
+      "l3_id": "L3_RE_MAT",
+      "l3_name": "地产基建-水泥浮法玻璃粗纱玻纤与消费建材",
+      "l2_id": "L2_RE_INFRA_MAT",
+      "l2_name": "地产基建-大型水利基建央企与水泥消费建材",
+      "l1_id": "ML_REAL_ESTATE_INFRA_DEBT",
+      "l1_name": "地产链基建与化债",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "水泥价格",
+        "熟料产能",
+        "砂石骨料",
+        "水泥骨料",
+        "浮法玻璃",
+        "粗纱玻纤",
+        "风电玻纤",
+        "防水卷材",
+        "建筑涂料",
+        "石膏板",
+        "塑料管道",
+        "建筑五金"
+      ],
+      "context_keywords": [
+        "建材错峰生产",
+        "竣工端建材"
+      ],
+      "exclude_keywords": [
+        "Low-Dk电子布",
+        "光伏玻璃"
+      ]
+    },
+    {
+      "l3_id": "L3_BK_BIG",
+      "l3_name": "红利防守-国有大行与股份制银行",
+      "l2_id": "L2_BK_BANKS",
+      "l2_name": "红利防守-国有大行股份行与区域城农商行",
+      "l1_id": "ML_BANK_HIGH_DIVIDEND",
+      "l1_name": "银行与高股息红利防守",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "国有大行",
+        "国有大型商业银行",
+        "股份制银行",
+        "国有行分红",
+        "特别国债注资银行",
+        "银行净息差",
+        "大行高股息"
+      ],
+      "context_keywords": [
+        "银行业稳健防守",
+        "存款利率下调"
+      ],
+      "exclude_keywords": [
+        "券商经纪"
+      ]
+    },
+    {
+      "l3_id": "L3_BK_REG",
+      "l3_name": "红利防守-区域城商行与农商行",
+      "l2_id": "L2_BK_BANKS",
+      "l2_name": "红利防守-国有大行股份行与区域城农商行",
+      "l1_id": "ML_BANK_HIGH_DIVIDEND",
+      "l1_name": "银行与高股息红利防守",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "城商行",
+        "城市商业银行",
+        "农商行",
+        "农村商业银行",
+        "江浙城商行",
+        "成渝城商行",
+        "小微信贷"
+      ],
+      "context_keywords": [
+        "区域经济银行",
+        "不良率低位"
+      ],
+      "exclude_keywords": [
+        "券商并购"
+      ]
+    },
+    {
+      "l3_id": "L3_BK_UTIL",
+      "l3_name": "红利防守-水电火电运营商与高速铁路红利",
+      "l2_id": "L2_BK_UTILITY_DIV",
+      "l2_name": "红利防守-水电火电运营商与高速铁路红利",
+      "l1_id": "ML_BANK_HIGH_DIVIDEND",
+      "l1_name": "银行与高股息红利防守",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "大型水电",
+        "水力发电",
+        "火电发电",
+        "煤电联营",
+        "容量电价",
+        "电力现货改革",
+        "绿电运营",
+        "高速公路收费",
+        "铁路干线货运",
+        "城市燃气",
+        "电信运营商红利"
+      ],
+      "context_keywords": [
+        "公用事业现金流",
+        "低波高股息防守"
+      ],
+      "exclude_keywords": [
+        "光伏组件制造"
+      ]
+    },
+    {
+      "l3_id": "L3_FIN_BROKER",
+      "l3_name": "非银金融-头部券商并购重组与经纪自营",
+      "l2_id": "L2_FIN_BROKER_INS",
+      "l2_name": "非银金融-券商并购经纪与寿险财险",
+      "l1_id": "ML_BROKER_INSURANCE_FINTECH",
+      "l1_name": "券商保险与金融科技",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "头部券商",
+        "券商合并",
+        "券商并购重组",
+        "证券经纪",
+        "两融业务",
+        "自营权益投资",
+        "投行IPO",
+        "互换便利"
+      ],
+      "context_keywords": [
+        "成交额破两万亿",
+        "资本市场活跃"
+      ],
+      "exclude_keywords": [
+        "炒股APP软件开发"
+      ]
+    },
+    {
+      "l3_id": "L3_FIN_INS",
+      "l3_name": "非银金融-寿险财险险资举牌与期货信托",
+      "l2_id": "L2_FIN_BROKER_INS",
+      "l2_name": "非银金融-券商并购经纪与寿险财险",
+      "l1_id": "ML_BROKER_INSURANCE_FINTECH",
+      "l1_name": "券商保险与金融科技",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "寿险",
+        "财险",
+        "车险",
+        "新业务价值",
+        "NBV增速",
+        "内含价值",
+        "报行合一",
+        "险资举牌",
+        "期货经纪",
+        "金融租赁",
+        "信托牌照"
+      ],
+      "context_keywords": [
+        "保险资负匹配",
+        "多元金融"
+      ],
+      "exclude_keywords": [
+        "商业银行贷款"
+      ]
+    },
+    {
+      "l3_id": "L3_FIN_IT",
+      "l3_name": "非银金融-互联网券商炒股软件与证券IT",
+      "l2_id": "L2_FIN_FINTECH",
+      "l2_name": "非银金融-互联网券商炒股软件与金融IT",
+      "l1_id": "ML_BROKER_INSURANCE_FINTECH",
+      "l1_name": "券商保险与金融科技",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "互联网券商",
+        "炒股软件",
+        "行情终端",
+        "金融资讯终端",
+        "证券IT",
+        "核心交易系统",
+        "金融科技",
+        "AI投顾",
+        "银行核心IT系统",
+        "金融信创"
+      ],
+      "context_keywords": [
+        "个人投资者开户",
+        "金融软件弹性"
+      ],
+      "exclude_keywords": [
+        "通用办公ERP"
+      ]
+    },
+    {
+      "l3_id": "L3_FIN_PAY",
+      "l3_name": "非银金融-跨境支付CIPS数字货币与稳定币RWA",
+      "l2_id": "L2_FIN_PAY_RWA",
+      "l2_name": "非银金融-跨境支付CIPS数字货币与稳定币RWA",
+      "l1_id": "ML_BROKER_INSURANCE_FINTECH",
+      "l1_name": "券商保险与金融科技",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "跨境支付",
+        "CIPS",
+        "人民币跨境支付系统",
+        "第三方支付",
+        "数字人民币",
+        "e-CNY",
+        "数字货币桥",
+        "稳定币",
+        "香港稳定币牌照",
+        "RWA",
+        "现实世界资产代币化"
+      ],
+      "context_keywords": [
+        "人民币国际化结算",
+        "Web3合规金融"
+      ],
+      "exclude_keywords": [
+        "虚拟币挖矿矿机"
+      ]
+    },
+    {
+      "l3_id": "L3_COG_COAL",
+      "l3_name": "煤炭油气-动力煤焦煤高股息煤炭开采",
+      "l2_id": "L2_COG_COAL",
+      "l2_name": "煤炭油气-动力煤焦煤高股息煤炭开采",
+      "l1_id": "ML_COAL_OIL_GAS",
+      "l1_name": "煤炭油气与能源开采",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "动力煤",
+        "长协煤",
+        "焦煤",
+        "炼焦煤",
+        "无烟煤",
+        "焦炭",
+        "煤炭开采",
+        "露天煤矿",
+        "煤电一体化",
+        "港口煤价",
+        "煤炭高分红"
+      ],
+      "context_keywords": [
+        "迎峰度夏耗煤",
+        "红利煤炭"
+      ],
+      "exclude_keywords": [
+        "煤化工烯烃"
+      ]
+    },
+    {
+      "l3_id": "L3_COG_UP",
+      "l3_name": "煤炭油气-原油海上油气与天然气上游开采",
+      "l2_id": "L2_COG_OIL_GAS",
+      "l2_name": "煤炭油气-原油海上油气开采与油服LNG",
+      "l1_id": "ML_COAL_OIL_GAS",
+      "l1_name": "煤炭油气与能源开采",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "原油开采",
+        "海上油气",
+        "油气勘探开发",
+        "桶油成本",
+        "布伦特原油",
+        "WTI原油",
+        "页岩气开采",
+        "煤层气开采",
+        "天然气上游开采",
+        "油气炼化一体化"
+      ],
+      "context_keywords": [
+        "国际油价上行",
+        "增储上产"
+      ],
+      "exclude_keywords": [
+        "城市管道城燃"
+      ]
+    },
+    {
+      "l3_id": "L3_COG_SERV",
+      "l3_name": "煤炭油气-油服钻井压裂设备与LNG储运",
+      "l2_id": "L2_COG_OIL_GAS",
+      "l2_name": "煤炭油气-原油海上油气开采与油服LNG",
+      "l1_id": "ML_COAL_OIL_GAS",
+      "l1_name": "煤炭油气与能源开采",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "油服",
+        "油田技术服务",
+        "钻井平台",
+        "海工钻井",
+        "FPSO浮式生产储油船",
+        "压裂设备",
+        "电驱压裂",
+        "油气管材",
+        "LNG接收站",
+        "LNG液化储运"
+      ],
+      "context_keywords": [
+        "油企资本开支",
+        "中东油服订单"
+      ],
+      "exclude_keywords": [
+        "民船集装箱船"
+      ]
+    },
+    {
+      "l3_id": "L3_SHP_BUILD",
+      "l3_name": "航运出海-民船造船周期LNG船与船用动力",
+      "l2_id": "L2_SHP_SHIP_SEA",
+      "l2_name": "航运出海-民船造船周期与集运油运港口",
+      "l1_id": "ML_SHIPPING_LOGISTICS_EXPORT",
+      "l1_name": "航运船舶快递物流与出海制造",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "民船造船",
+        "造船新接订单",
+        "手持船单",
+        "LNG运输船",
+        "大型集装箱船",
+        "汽车滚装船",
+        "双燃料绿色船舶",
+        "船用低速机",
+        "船舶锚链",
+        "船用曲轴"
+      ],
+      "context_keywords": [
+        "克拉克森船价指数",
+        "老旧船换船周期"
+      ],
+      "exclude_keywords": [
+        "驱逐舰航母"
+      ]
+    },
+    {
+      "l3_id": "L3_SHP_SEA",
+      "l3_name": "航运出海-集运油运干散货航运与港口",
+      "l2_id": "L2_SHP_SHIP_SEA",
+      "l2_name": "航运出海-民船造船周期与集运油运港口",
+      "l1_id": "ML_SHIPPING_LOGISTICS_EXPORT",
+      "l1_name": "航运船舶快递物流与出海制造",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "集运",
+        "集装箱航运",
+        "欧线集运",
+        "SCFI",
+        "油运",
+        "VLCC",
+        "成品油轮",
+        "干散货航运",
+        "BDI波罗的海指数",
+        "红海绕行",
+        "港口集装箱吞吐"
+      ],
+      "context_keywords": [
+        "海运运价弹性",
+        "港口费率"
+      ],
+      "exclude_keywords": [
+        "造船船厂"
+      ]
+    },
+    {
+      "l3_id": "L3_SHP_ECOM",
+      "l3_name": "航运出海-跨境电商海外仓与独立站出海",
+      "l2_id": "L2_SHP_ECOM_LOGIS",
+      "l2_name": "航运出海-跨境电商海外仓与快递航空货运",
+      "l1_id": "ML_SHIPPING_LOGISTICS_EXPORT",
+      "l1_name": "航运船舶快递物流与出海制造",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "跨境电商",
+        "海外仓",
+        "独立站出海",
+        "跨境精品卖家",
+        "消费品牌出海",
+        "便携储能出海",
+        "跨境家居电商",
+        "B2B外贸平台"
+      ],
+      "context_keywords": [
+        "欧美电商渗透",
+        "出海DTC品牌"
+      ],
+      "exclude_keywords": [
+        "国内百货商超"
+      ]
+    },
+    {
+      "l3_id": "L3_SHP_LOGIS",
+      "l3_name": "航运出海-快递件量冷链供应链与航空货运",
+      "l2_id": "L2_SHP_ECOM_LOGIS",
+      "l2_name": "航运出海-跨境电商海外仓与快递航空货运",
+      "l1_id": "ML_SHIPPING_LOGISTICS_EXPORT",
+      "l1_name": "航运船舶快递物流与出海制造",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "快递业务量",
+        "单票收入",
+        "加盟制快递",
+        "直营时效快递",
+        "航空货运",
+        "全货机",
+        "跨境航空物流",
+        "国际货代",
+        "大宗供应链物流",
+        "危化品物流",
+        "冷链物流"
+      ],
+      "context_keywords": [
+        "快递反内卷",
+        "跨境物流时效"
+      ],
+      "exclude_keywords": [
+        "客运航空公司"
+      ]
+    },
+    {
+      "l3_id": "L3_SME_MA",
+      "l3_name": "政策综合-央国企改革中特估与并购重组",
+      "l2_id": "L2_SME_SOE_MA",
+      "l2_name": "政策综合-央国企改革市值管理与并购重组",
+      "l1_id": "ML_SOE_MA_ENV_HYDROGEN",
+      "l1_name": "央国企并购重组与环保氢能",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "央企改革",
+        "国企改革",
+        "中特估",
+        "央企市值管理",
+        "一利五率",
+        "并购六条",
+        "重大资产重组",
+        "资产注入预期",
+        "控股权变更",
+        "专业化整合",
+        "科创板并购"
+      ],
+      "context_keywords": [
+        "国资委整合",
+        "实控人变更"
+      ],
+      "exclude_keywords": [
+        "一般财务投资参股"
+      ]
+    },
+    {
+      "l3_id": "L3_SME_ENV",
+      "l3_name": "政策综合-环保水务固废拆解与CCER碳交易",
+      "l2_id": "L2_SME_ENV_HYDROGEN",
+      "l2_name": "政策综合-环保水务固废碳交易与氢能绿色燃料",
+      "l1_id": "ML_SOE_MA_ENV_HYDROGEN",
+      "l1_name": "央国企并购重组与环保氢能",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "污水处理",
+        "供水运营",
+        "垃圾焚烧发电",
+        "固废处理",
+        "环卫运营",
+        "危废处置",
+        "再生资源回收",
+        "报废汽车拆解",
+        "废旧家电拆解",
+        "CCER",
+        "碳排放权交易",
+        "全国碳市场"
+      ],
+      "context_keywords": [
+        "环保化债现金流",
+        "循环经济"
+      ],
+      "exclude_keywords": [
+        "煤炭开采"
+      ]
+    },
+    {
+      "l3_id": "L3_SME_H2",
+      "l3_name": "政策综合-氢能电解槽燃料电池与绿色甲醇SAF",
+      "l2_id": "L2_SME_ENV_HYDROGEN",
+      "l2_name": "政策综合-环保水务固废碳交易与氢能绿色燃料",
+      "l1_id": "ML_SOE_MA_ENV_HYDROGEN",
+      "l1_name": "央国企并购重组与环保氢能",
+      "cluster": "cyc_cons",
+      "strict_keywords": [
+        "氢能",
+        "绿氢",
+        "绿氢制氨",
+        "绿色甲醇",
+        "碱性电解槽",
+        "PEM电解槽",
+        "氢燃料电池",
+        "氢能重卡",
+        "加氢站",
+        "高压储氢瓶",
+        "可持续航空燃料",
+        "SAF",
+        "生物航煤"
+      ],
+      "context_keywords": [
+        "绿氢示范项目",
+        "航运绿色燃料"
+      ],
+      "exclude_keywords": [
+        "锂离子动力电池"
+      ]
+    }
+  ]
+}

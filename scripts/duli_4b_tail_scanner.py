@@ -178,8 +178,18 @@ def scan_live(asof_date: str | None = None) -> dict[str, Any]:
             hits.append(rec)
 
     hits.sort(key=lambda x: x["real_turn_pct"], reverse=True)
+    mkt_t, overheat_ge20t = None, False
+    try:
+        import s44_rules_engine as eng
+        am = eng.compute_mkt_amt_t1(last_dt)
+        mkt_t = float(am.get("mkt_amt_t") or 0.0)
+        overheat_ge20t = bool(am.get("duli4b_overheat_ge20t", mkt_t >= 2.0))
+    except Exception:
+        pass
     return {
-        "strategy": "duli_4b", "version": "V1.1", "base_date": last_dt,
+        "strategy": "duli_4b", "version": "S5.0(V1.1)",
+        "effective_period": "2026年10月起有效（尾盘14:55，暂态>=2.0T过热提醒）",
+        "base_date": last_dt, "mkt_amt_t1_t": mkt_t, "overheat_ge20t": overheat_ge20t,
         "account_empty": empty_ok, "live_positions": n_pos, "available_cash": round(avail, 2),
         "switch_state": "ON", "pool_count": len(items), "hit_count": len(hits),
         "top_pick": hits[0] if hits else None, "items": items,
@@ -197,7 +207,8 @@ def main() -> None:
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return
-    print(f"=== 独立四板 V1.1 扫描 (纯4板 | 基准昨收日={res['base_date']} | 开关={res['switch_state']} | 账户空仓={res['account_empty']} 持仓={res['live_positions']}) ===")
+    ov_s = f" | [>=2.0T过热提醒: T-1={res['mkt_amt_t1_t']:.2f}T]" if res.get("overheat_ge20t") else (f" | T-1成交={res['mkt_amt_t1_t']:.2f}T(<2.0T甜区)" if res.get("mkt_amt_t1_t") else "")
+    print(f"=== 独立四板 {res.get('version','S5.0')} [{res.get('effective_period','2026年10月起有效')}] (基准={res['base_date']}{ov_s} | 开关={res['switch_state']} | 账户空仓={res['account_empty']} 持仓={res['live_positions']}) ===")
     if not res["items"]:
         print("昨日无严格 4 连板主板非ST候选。")
         return

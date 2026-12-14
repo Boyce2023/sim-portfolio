@@ -37,9 +37,9 @@ def _eval_shigh(hv_ok: pd.DataFrame, sc: np.ndarray, veto: np.ndarray, cal_5y: l
 
 def run_shigh(lu: dict, f_cols: list[str], f_meta: dict[str, tuple[bool, bool]], strong_lu: dict, key_on: str = "buy_date") -> tuple[list[dict], list[dict], list[dict], pd.DataFrame]:
     hv = pickle.load(open(W2C_DIR / "_cache/shigh_119_sim.pkl", "rb")).copy()
-    hv["sig_date"] = hv["sig_date"].astype(str).str[:10]
+    hv["sig_date"] = hv["sig_date" if "sig_date" in hv.columns else "d1"].astype(str).str[:10]
     hv["buy_date"] = hv["buy_date"].astype(str).str[:10]
-    hv["code6"] = hv["code6"].astype(str).str.zfill(6)
+    hv["code6"] = hv["code6" if "code6" in hv.columns else "code"].astype(str).str.zfill(6)
     hv_ok = hv[hv["sim_ok"].astype(bool)].copy().reset_index(drop=True)
     px_b = pickle.load(open(w2c.HD_DIR / "_cache/hd_px_dict.pkl", "rb"))
     cal_5y = sorted([d for d in px_b["sh_map"].keys() if "2022-01-04" <= d <= "2026-12-03"])
@@ -59,9 +59,9 @@ def run_shigh(lu: dict, f_cols: list[str], f_meta: dict[str, tuple[bool, bool]],
     b_row, b_pk = _eval_shigh(hv_ok, sc0, veto0, cal_5y, hs_map, "BASE", "00_BASE", None)
     rows, verdicts, mtrades = [b_row], [], []
     for fi, fn in enumerate(f_cols):
-        ib, ineg = f_meta[fn]
+        ib, ineg, irk = f_meta[fn]
         f_rows = [b_row]
-        for nm, dlt, mk in make_variant_specs(mat[:, fi], ib, ineg, sm, False):
+        for nm, dlt, mk in make_variant_specs(mat[:, fi], ib, ineg, sm, False, irk):
             vt = veto0 if mk is None else (veto0 | (~mk))
             r, pk = _eval_shigh(hv_ok, sc0 + dlt, vt, cal_5y, hs_map, fn, nm, b_pk)
             f_rows.append(r)

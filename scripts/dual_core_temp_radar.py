@@ -439,11 +439,16 @@ def _eval_core1_5board(
             "sig_date": asof_date,
             "mkt_amt_yi": round(_amt_fallback, 2),
             "mkt_amt_t": round(_amt_fallback / 10000.0, 4),
+            "veto_5ban_amt_lt13t": bool(_amt_fallback < 13000.0),
             "veto_5ban_amt_ge22t": bool(_amt_fallback >= 22000.0),
+            "veto_5ban_amt_oob": bool(_amt_fallback < 13000.0 or _amt_fallback >= 22000.0),
+            "duli20cm_amt_ok": bool(_amt_fallback >= 17000.0),
             "n_stocks": int((df["date"] == asof_date).sum()),
         }
     eco_202607_on = bool(asof_date >= "2026-07-01")
-    amt_ok_5ban = not bool(amt_info.get("veto_5ban_amt_ge22t", False))
+    amt_lt13t = bool(amt_info.get("veto_5ban_amt_lt13t", float(amt_info.get("mkt_amt_yi", 0.0)) < 13000.0))
+    amt_ge22t = bool(amt_info.get("veto_5ban_amt_ge22t", float(amt_info.get("mkt_amt_yi", 0.0)) >= 22000.0))
+    amt_ok_5ban = (not amt_lt13t) and (not amt_ge22t)
 
     abn_c1: dict[str, dict[str, Any]] = {}
     c1_all_codes = sorted({x["code"] for x in (live_new + live_hold) if x.get("code")})
@@ -493,15 +498,17 @@ def _eval_core1_5board(
             reasons.append("近3笔均值转负")
         if not eco_202607_on:
             reasons.append("2026.07+生态锁未开")
-        if not amt_ok_5ban:
-            reasons.append(f"T-1成交{amt_info['mkt_amt_yi']:.0f}亿>=22000亿拦截(U6)")
+        if amt_lt13t:
+            reasons.append(f"T-1成交{amt_info['mkt_amt_yi']:.0f}亿<13000亿拦截(S5下限)")
+        elif amt_ge22t:
+            reasons.append(f"T-1成交{amt_info['mkt_amt_yi']:.0f}亿>=22000亿拦截(U6上限)")
         if reasons:
             msg = f"OFF ({'+'.join(reasons)})"
             is_on = False
         else:
             wr = float((sub_m["net030_pct"] > 0).mean() * 100.0)
             avg_r = float(sub_m["net030_pct"].mean())
-            msg = f"ON (近{len(sub_m)}笔胜率{wr:.0f}%, 均盈{avg_r:+.1f}%, 成交{amt_info['mkt_amt_yi']:.0f}亿<2.2T)"
+            msg = f"ON (近{len(sub_m)}笔胜率{wr:.0f}%, 均盈{avg_r:+.1f}%, 成交{amt_info['mkt_amt_yi']:.0f}亿∈[1.3T,2.2T))"
             is_on = True
         rec_cols = ["code", "name", "entry_date", "exit_date", "net030_pct", "reg_any_flag"]
         return {"on": is_on, "status": msg, "recent_3": sub_m[rec_cols].to_dict("records")}
@@ -512,7 +519,7 @@ def _eval_core1_5board(
         ar = abn_c1.get(item["code"], {})
         sp10 = float(ar.get("space_10d100", 100.0)) if ar else 100.0
         sp30 = float(ar.get("space_30d200", 200.0)) if ar else 200.0
-        veto_a14 = bool(item.get("zdjk", False) or int(item.get("letter10", 0) or 0) > 0 or (sp10 <= 0.0) or (sp30 <= 15.0))
+        veto_a14 = bool(item.get("zdjk", False) or int(item.get("letter10", 0) or 0) > 0 or (sp10 <= 0.0) or (sp30 <= 18.0))
         item["space_10d100"] = round(sp10, 2) if ar else None
         item["space_30d200"] = round(sp30, 2) if ar else None
         item["px_93_limit"] = ar.get("px_93_limit") if ar else None
@@ -1297,16 +1304,25 @@ def _eval_core2_20cm_l5(
     else:
         settled_asof = []
 
+    try:
+        _c2_amt = _s44_eng.compute_mkt_amt_t1(asof_date)
+    except Exception:
+        _c2_amt_yi = float(df[df["date"] == asof_date]["amt_yi"].sum())
+        _c2_amt = {"mkt_amt_yi": round(_c2_amt_yi, 2), "duli20cm_amt_ok": bool(_c2_amt_yi >= 17000.0)}
+    c2_amt_ok = bool(_c2_amt.get("duli20cm_amt_ok", float(_c2_amt.get("mkt_amt_yi", 0.0)) >= 17000.0))
     if res_status != "OK" and df_t2 is None:
         is_off = True
         sw_status = "OFF (Table2不可用)"
+    elif not c2_amt_ok:
+        is_off = True
+        sw_status = f"OFF (S5量能门: T-1成交{_c2_amt.get('mkt_amt_yi', 0.0):.0f}亿<1.7T停做独立20cm)"
     else:
         sw_on = not is_off
         last3 = settled_asof[-3:]
         wr3 = (sum(1 for x in last3 if x[1] > 0) / len(last3) * 100.0) if last3 else 0.0
         avg3 = float(np.mean([x[1] for x in last3])) if last3 else 0.0
         sw_status = (
-            f"ON (近{len(last3)}笔胜率{wr3:.0f}%, 均盈{avg3:+.1f}%)"
+            f"ON (近{len(last3)}笔胜率{wr3:.0f}%, 均盈{avg3:+.1f}%, 成交{_c2_amt.get('mkt_amt_yi', 0.0):.0f}亿>=1.7T)"
             if sw_on
             else f"OFF (近3笔触发因果熔断, 均盈{avg3:+.1f}%)"
         )
@@ -1477,28 +1493,29 @@ def run_radar(
     c2_act = [x for x in core2["candidates_ge_08"] if x.get("actionable")]
     core1_on = bool(core1["switches"]["SZ"]["on"] or core1["switches"]["SH"]["on"])
     core2_on = bool(core2["l6b_switch"]["on"])
-    tier0_top_picks = (
-        [
-            {
-                "core": "独立五板", "strategy_id": "duli_5b",
-                "code": x["code"], "name": x["name"], "mkt": x["mkt"],
-                "cap_open_55": x["cap_open_55"], "ref_95_line": x["ref_95_line"],
-                "streak": x["streak"], "amt_yi": x["amt_yi"],
-            }
-            for x in c1_act
-        ]
-        + [
-            {
-                "core": "独立20cm", "strategy_id": "duli_20cm",
-                "code": x["code"], "name": x["name"],
-                "sc_6pt": x["sc_6pt"], "rank_score": x["rank_score"],
-                "lhb_inst_net_1d_yi": x["lhb_inst_net_1d_yi"],
-                "inst_1d_mkt1t_norm": x["inst_1d_mkt1t_norm"],
-                "dual_t4": x["dual_t4"], "amt_yi": x["amt_yi"],
-            }
-            for x in c2_act
-        ]
-    )
+    # S5.0: Tier-0 main slot keeps ONLY s_5ban [1.3T,2.2T) (2026年7月后有效); s_duli_20cm (>=1.7T) moved to independent sub-account
+    tier0_top_picks = [
+        {
+            "core": "独立五板", "strategy_id": "duli_5b",
+            "effective_period": "2026年7月后有效",
+            "code": x["code"], "name": x["name"], "mkt": x["mkt"],
+            "cap_open_55": x["cap_open_55"], "ref_95_line": x["ref_95_line"],
+            "streak": x["streak"], "amt_yi": x["amt_yi"],
+        }
+        for x in c1_act
+    ]
+    sub_account_20cm_picks = [
+        {
+            "core": "独立20cm(独立小副仓)", "strategy_id": "duli_20cm",
+            "effective_period": "2026年7月后有效",
+            "code": x["code"], "name": x["name"],
+            "sc_6pt": x["sc_6pt"], "rank_score": x["rank_score"],
+            "lhb_inst_net_1d_yi": x["lhb_inst_net_1d_yi"],
+            "inst_1d_mkt1t_norm": x["inst_1d_mkt1t_norm"],
+            "dual_t4": x["dual_t4"], "amt_yi": x["amt_yi"],
+        }
+        for x in c2_act
+    ]
 
     return _sanitize_json_obj({
         "radar_version": RADAR_VERSION,
@@ -1513,6 +1530,7 @@ def run_radar(
         "core1_on": core1_on,
         "core2_on": core2_on,
         "tier0_top_picks": tier0_top_picks,
+        "sub_account_20cm_picks": sub_account_20cm_picks,
         "core1_5board": core1,
         "core2_20cm_inst08": core2,
     })
@@ -1711,10 +1729,10 @@ def format_dual_core_summary(res: dict[str, Any]) -> str:
         verdict = "零梯队无触发 -> 正常执行 V25.0 七策略五梯队"
 
     lines = [
-        "=== [0] 零梯队 · 当季专供双核最高优（独立五板 + 独立20cm，仅开关 ON 时压制 7 策略主仓） ===",
+        "=== [0] 零梯队(独立五板 · 2026年7月后有效) 与 独立20cm小副仓(2026年7月后有效 · 不占主仓槽) ===",
         f"  {verdict}  (PIT={res.get('asof_date', '?')} | Table2={res.get('table2_asof') or 'NONE'}[{res.get('resonance_status', '?')}] | {res.get('elapsed_sec', 0):.2f}s)",
-        f"  · [核 1] 独立五板（深市避函）: 深={sz_s} | 沪={sh_s} | 新候选({len(c1_cands)}): {c1_c_str} | 在持({len(c1_hold)}): {c1_h_str}",
-        f"  · [核 2] 独立20cm 原子共振 V25.0: L6b开关={c2_sw} | L5合规买点({len(c2_cands)}): {c2_c_str} | 在途({len(c2_pend)}): {c2_p_str}",
+        f"  · [主仓零梯队0.1] 独立五板（2026年7月后有效 · 深市避函[1.3T,2.2T)）: 深={sz_s} | 沪={sh_s} | 新候选({len(c1_cands)}): {c1_c_str} | 在持({len(c1_hold)}): {c1_h_str}",
+        f"  · [独立小副仓·不占主槽] 独立20cm（2026年7月后有效 · >=1.7T）: 开关={c2_sw} | L5合规买点({len(c2_cands)}): {c2_c_str} | 在途({len(c2_pend)}): {c2_p_str}",
         f"  · [排除/仅3日榜/未过6分卡]({len(c2_watch)}只): {diag_str}",
     ]
     return "\n".join(lines)

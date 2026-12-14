@@ -72,7 +72,7 @@ DEFAULT_4TO5_THRESHOLD = 114
 
 # RD048 & Pillar 1B 严格正则（零改动）
 TOX_STRICT_RE = re.compile(
-    r"(?:减持.*(?:计划|预披露|公告)|(?:计划|预披露).*减持|立案调查|收到立案|退市风险|违法违规|股票交易风险提示)"
+    r"(?:减持.*(?:计划|预披露|公告)|(?:计划|预披露).*减持|立案调查|收到立案|立案告知书|退市风险|违法违规|股票交易风险提示)"
 )
 REG_INC = ("监管函", "关注函", "问询函", "监管工作函", "通报批评", "公开谴责", "立案", "风险提示")
 REG_EXC = ("回复", "取消", "撤销", "解除", "不予")
@@ -892,13 +892,8 @@ def score_fixed_4to5_row(
 
     passed = (not is_premarket) and (score >= thr)
     score_val = cf_val
-    in_px_w = (20.0 < px_d4 <= 25.0)
-    k_wide = 1 if ((not is_premarket) and (not passed) and in_px_w) else 0
-    wide_tags = "S45_px_d4_25" if k_wide == 1 else ""
-    w_sc_raw = (score + 6.0) if k_wide == 1 else score
-    w_sc_val = int(round(w_sc_raw)) if abs(w_sc_raw - round(w_sc_raw)) < 1e-9 else round(float(w_sc_raw), 1)
-    wide_ok = bool(k_wide == 1 and w_sc_raw >= thr)
-    wide_blk = f"单宽(S45_px_d4_25)后{w_sc_val}/{thr}仍未过线" if (k_wide == 1 and not wide_ok) else ""
+    # S5.0: all 20 main-portfolio wide_k1 rules retired (Pure Narrow Only)
+    k_wide, wide_tags, w_sc_val, wide_ok, wide_blk = 0, "", score_val, False, ""
 
     if passed:
         edge_lbl = ""

@@ -97,7 +97,7 @@ BAD_NOTICE_PAT = re.compile(
 NEG_NOTICE_PAT = re.compile(
     r"(不存在|不涉及|未筹划|未发现|无应披露|股票交易异常波动|异常波动公告|风险提示|占比极小|敬请广大投资者注意)"
 )
-TOX_RE = re.compile(r"(?:减持计划|股东减持|立案调查|收到立案|退市风险|违法违规|终止上市|风险提示|问询函|监管函|关注函|警示函|停牌核查)")
+TOX_RE = re.compile(r"(?:减持计划|股东减持|立案调查|收到立案|立案告知书|退市风险|违法违规|终止上市|风险提示|问询函|监管函|关注函|警示函|停牌核查)")
 REG_RE = re.compile(r"(?:监管工作函|监管函|关注函|重点监控|停牌核查|问询函|警示函|风险提示)")
 REG_BENIGN_EXC = re.compile(r"(?:回复|回函|核查意见|延期的|不涉及)")
 
@@ -365,12 +365,8 @@ def evaluate_2to3_candidate(cand: dict, open_pct: float, buyable_open: bool) -> 
     passed_strict96 = passed_gates and (raw_score >= 96)
     bd_parts = [f"{lb}({p:+d})" for lb, p in zip(labels, pts) if p != 0]
 
-    in_sar_w = (d2_sar is not None) and (0.25 <= sar_hi < 0.30)
-    k_wide = 1 if (passed_gates and (not passed_std90) and in_sar_w) else 0
-    wide_tags = "S23_sar30" if k_wide == 1 else ""
-    wide_score = int(raw_score - p4_2_narrow + p4_2_fb) if k_wide == 1 else int(raw_score)
-    wide_ok = bool(k_wide == 1 and wide_score >= 90)
-    wide_blk = f"单宽(S23_sar30)后{wide_score}/90仍未过线" if (k_wide == 1 and not wide_ok) else ""
+    # S5.0: all 20 main-portfolio wide_k1 rules retired (Pure Narrow Only)
+    k_wide, wide_tags, wide_score, wide_ok, wide_blk = 0, "", int(raw_score), False, ""
 
     return {
         "score": int(raw_score),
@@ -1396,8 +1392,52 @@ def run_live(cache: dict, mock_map: dict | None = None, strict_only: bool = Fals
     passed90 = [r for r in results if r["passed_std90"]]
     passed96 = [r for r in results if r["passed_strict96"]]
 
+    # S5.0: 3-tier T-1 turnover switch (G1_ANC + G1_REF3) + strict NO_PROMOTE on original Rank #1
+    s5_banner = ""
+    s5_blocked_msg = ""
+    if passed90:
+        try:
+            import s5_regime_engine as _s5_eng
+            w0 = passed90[0]
+            s5_r = _s5_eng.apply_s5_2to3_rank1(
+                str(w0["code"]).zfill(6),
+                float(w0["score"]),
+                str(sig_date),
+                pass_thr=90.0,
+                kpl_plates_by_code={str(w0["code"]).zfill(6): str(w0.get("plate") or "")},
+            )
+            w0["s5_eval"] = s5_r
+            w0["s5_base_score"] = int(w0["score"])
+            w0["score"] = int(round(float(s5_r["s5_score"])))
+            w0["s5_delta_anc"] = float(s5_r["delta_anc"])
+            w0["s5_delta_ref3"] = float(s5_r["delta_ref3"])
+            w0["s5_no_promote_blocked"] = bool(s5_r["no_promote_blocked"])
+            reg_i = s5_r.get("regime") or {}
+            s5_banner = f" | S5.0三档={reg_i.get('mkt_amt_t', 0):.2f}T({reg_i.get('tier_label', '')},w={reg_i.get('w_05_10_10', 0):.1f})"
+            if not s5_r["s5_passed"]:
+                w0["passed_std90"] = False
+                w0["passed_strict96"] = False
+                w0["tier_label"] = "⛔S5三档置空(NO_PROMOTE)"
+                w0["veto_reasons"] = list(w0.get("veto_reasons") or []) + [f"S5_NO_PROMOTE({s5_r['reason']})"]
+                for r_oth in passed90[1:]:
+                    r_oth["passed_std90"] = False
+                    r_oth["passed_strict96"] = False
+                    r_oth["tier_label"] = "⛔S5不顶位禁补(NO_PROMOTE)"
+                    r_oth["veto_reasons"] = list(r_oth.get("veto_reasons") or []) + ["S5_NO_PROMOTE_RANK1_BLOCKED"]
+                s5_blocked_msg = f"⛔[S5.0 二进三 NO_PROMOTE 置空] 原头名 {w0['code']} {w0['name']} ({s5_r['reason']})，严禁 Rank#2 顶位，二进三今日空仓。"
+                passed90 = []
+                passed96 = []
+            else:
+                if float(s5_r["s5_score"]) < 96.0:
+                    w0["passed_strict96"] = False
+                    passed96 = [r for r in passed90 if r["passed_strict96"]]
+        except Exception as _s5_e:
+            sys.stderr.write(f"[WARN] s5_regime_engine s_2to3 hook error: {_s5_e}\n")
+
     print("=" * 92)
-    print(f"【二进三 V2.1 (s_2to3, 底分60, 第4顺位) · 09:25 实时算分 | data_as_of_date={cache['data_as_of_date']} | 耗时 {time.time()-t0:.2f}s】")
+    print(f"【二进三 S5.0 [5年常驻 2021年11月起] (s_2to3, 底分60, 第4顺位) · 09:25 实时算分 | data_as_of_date={cache['data_as_of_date']}{s5_banner} | 耗时 {time.time()-t0:.2f}s】")
+    if s5_blocked_msg:
+        print(f"`{s5_blocked_msg}`")
     if passed96:
         s96 = "，".join(f"{r['code']} {r['name']} {r['score']}分(今开{r['open_pct']*100:+.2f}%)" for r in passed96)
         print(f"`★满96分高严档单独重点提醒：{s96} — 09:25 竞价直买单（5年35笔/胜率54.29%/单仓17.43x/回撤15.87%）`")
@@ -1406,7 +1446,7 @@ def run_live(cache: dict, mock_map: dict | None = None, strict_only: bool = Fals
         print(f"`✅标准档过线 (>=90分, 第4顺位补位)：头名 {w['code']} {w['name']} {w['score']}分 | 09:25开盘 {w['open_px']:.2f}元 ({w['open_pct']*100:+.2f}%) | 未封3板持有至次日14:55/15:00清(反包转连板); 封3板>+9.2%非一字09:25止盈,否则13:45摸+8.5%破+6.5%护利+1次真阳免死`")
     elif strict_only and not passed96:
         print("`⛔[s_2to3 高严>=96档] 今日无>=96分标的，高严档空仓。`")
-    elif not passed90:
+    elif not passed90 and not s5_blocked_msg:
         print("`⛔[s_2to3 第4顺位] 今日无>=90分过线标的，二进三空仓。`")
     if (not passed90) and any(r.get("wide_ok") for r in results):
         w_parts = "；".join(

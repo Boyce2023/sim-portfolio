@@ -1056,12 +1056,10 @@ def score_l4_v11(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> d
         sc_uni = round(base_sc + p1_d - b1_pen, 4)
         tie_bps = round(float(r.amt_yi or 0.0) / mkt_amt * 10000.0, 4)
         passed = (len(vetos) == 0) and (sc_uni >= p["thr_uni"])
-        sw2_mx = int(s44_f.get("sw2_max_stk") or 0)
-        non_sw2_vetos = [v for v in vetos if not v.startswith("U4b_sw2_max_stk=")]
-        l4_wide_pen = float(p.get("l4_wide_sw2_eq4_pen", 4.0))
-        sc_wide = round(sc_uni - l4_wide_pen, 4) if sw2_mx == 4 else sc_uni
-        wide_hits = ["L4_sw2_eq4_pen4"] if ((not passed) and (sw2_mx == 4) and (len(non_sw2_vetos) == 0) and (sc_wide >= p["thr_uni"])) else []
-        edge = eng.classify_candidate_edge(sc_wide if wide_hits else sc_uni, p["thr_uni"], vetos, wide_hits=wide_hits, max_k=1)
+        # S5.0: all 20 main-portfolio wide_k1 rules retired (Pure Narrow Only)
+        sc_wide = sc_uni
+        wide_hits = []
+        edge = eng.classify_candidate_edge(sc_uni, p["thr_uni"], vetos, wide_hits=wide_hits, max_k=0)
         cands.append({
             "strategy_id": p["strategy_id"], "wire_strategy": WIRE_STRATEGY_20CM,
             "code": c6, "qmt_code": _to_qmt_code(c6), "name": str(r.name or c6),
@@ -1077,11 +1075,40 @@ def score_l4_v11(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> d
         })
     cands.sort(key=lambda x: (-int(x["passed"]), -int(x["wide_passed_k1"]), -x["score_uni"], -x["tie_amt_bps"]))
     passed_l = [x for x in cands if x["passed"]]
+    s5_l4_blocked_rank1 = None
+    if passed_l:
+        try:
+            import s5_regime_engine as _s5_eng
+            w0 = passed_l[0]
+            s5_r = _s5_eng.apply_s5_l4_rank1(
+                str(w0["code"]).zfill(6),
+                float(w0["score_uni"]),
+                str(ctx["sig_date"]),
+                pass_thr=float(p["thr_uni"]),
+                kpl_plates_by_code={str(w0["code"]).zfill(6): str(w0.get("plate") or "")},
+            )
+            w0["s5_eval"] = s5_r
+            w0["score_uni_base"] = float(w0["score_uni"])
+            w0["score_uni"] = round(float(s5_r["s5_score"]), 4)
+            w0["s5_delta_e02"] = float(s5_r["delta_e02"])
+            w0["s5_no_promote_blocked"] = bool(s5_r["no_promote_blocked"])
+            if not s5_r["s5_passed"]:
+                w0["passed"] = False
+                w0["veto_reasons"] = list(w0.get("veto_reasons") or []) + [f"S5_L4_E02_NO_PROMOTE({s5_r['reason']})"]
+                for x_oth in passed_l[1:]:
+                    x_oth["passed"] = False
+                    x_oth["veto_reasons"] = list(x_oth.get("veto_reasons") or []) + ["S5_NO_PROMOTE_RANK1_BLOCKED"]
+                s5_l4_blocked_rank1 = {"code": w0["code"], "name": w0["name"], "reason": s5_r["reason"], "s5_eval": s5_r}
+                passed_l = []
+        except Exception as _s5_e:
+            sys.stderr.write(f"[WARN] s5_regime_engine s_20cm_l4_v11 hook error: {_s5_e}\n")
     wide_l = sorted((x for x in cands if x["wide_passed_k1"]), key=lambda x: (-x["score_uni_wide"], -x["tie_amt_bps"]))
     return {
         "strategy_id": p["strategy_id"], "name": "20cm深水V1.1", "params": p,
+        "effective_period": "5年常驻（2021年11月起）",
         "exit_spec": EXIT_SPEC_L4_V11, "n_cands": len(cands), "n_passed": len(passed_l),
         "n_wide_k1": len(wide_l), "candidates": cands, "passed": passed_l, "wide_candidates": wide_l,
+        "s5_l4_blocked_rank1": s5_l4_blocked_rank1,
     }
 
 
@@ -1188,9 +1215,9 @@ def score_l2_inst(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> 
                     pass
         zov = (ctx.get("zsxq_overlay_map") or {}).get(c6) or {}
         l2_tb = 4.0 if (passed and bool(zov.get("l2_tiebreak_hit"))) else 0.0
-        wide_thr = float(p.get("thr_uni_wide_k1", 69.5))
-        wide_hits = ["L2_thr695"] if ((not passed) and (len(vetos) == 0) and (wide_thr <= sc_uni < p["thr_uni"])) else []
-        edge = eng.classify_candidate_edge(sc_uni, p["thr_uni"], vetos, wide_hits=wide_hits, max_k=1)
+        # S5.0: all 20 main-portfolio wide_k1 rules retired (Pure Narrow Only)
+        wide_hits = []
+        edge = eng.classify_candidate_edge(sc_uni, p["thr_uni"], vetos, wide_hits=wide_hits, max_k=0)
         cands.append({
             "strategy_id": p["strategy_id"], "wire_strategy": WIRE_STRATEGY_20CM,
             "code": c6, "qmt_code": _to_qmt_code(c6), "name": str(r.name or c6),
@@ -1296,9 +1323,9 @@ def score_l1_lowopen(ctx: dict[str, Any], params: dict[str, Any] | None = None) 
         sc_uni = round(base_sc + d_p1 + d_p2_siph, 4)
         tie_bps = round(float(r.amt_yi or 0.0) / mkt_amt * 10000.0, 4)
         passed = (len(vetos) == 0) and (sc_uni >= p["thr_uni"])
-        wide_thr = float(p.get("thr_uni_wide_k1", 69.0))
-        wide_hits = ["L1_thr690"] if ((not passed) and (len(vetos) == 0) and (wide_thr <= sc_uni < p["thr_uni"])) else []
-        edge = eng.classify_candidate_edge(sc_uni, p["thr_uni"], vetos, wide_hits=wide_hits, max_k=1)
+        # S5.0: all 20 main-portfolio wide_k1 rules retired (Pure Narrow Only)
+        wide_hits = []
+        edge = eng.classify_candidate_edge(sc_uni, p["thr_uni"], vetos, wide_hits=wide_hits, max_k=0)
         ex_spec = dict(EXIT_SPEC_L1_LOWOPEN)
         if -0.10 <= op <= -0.03:
             ex_spec["SELL_V232_20CM_ENABLED"] = True
@@ -1333,7 +1360,7 @@ def evaluate_20cm_ranglu_today(
     ctx = _load_ranglu_context(asof_date=asof_date, premarket=premarket, mock_open=mock_open, live_quotes=live_quotes)
     if not ctx.get("ok"):
         return {
-            "schema": "s44_20cm_ranglu_v1", "rules_version": "S4.5", "ok": False, "error": ctx.get("error", "context_failed"),
+            "schema": "s44_20cm_ranglu_v1", "rules_version": "S5.0", "ok": False, "error": ctx.get("error", "context_failed"),
             "triggered": False, "pick": None, "legs": {}, "wide_fallback_k1": [], "wide_pick_k1": None,
             "elapsed_sec": round(time.time() - t0, 3),
         }
@@ -1376,7 +1403,8 @@ def evaluate_20cm_ranglu_today(
     sw2_info = ctx.get("sw2_info") or {}
     return {
         "schema": "s44_20cm_ranglu_v1",
-        "rules_version": "S4.5",
+        "rules_version": "S5.0",
+        "effective_period": "5年常驻（2021年11月起）",
         "ok": True,
         "sig_date": ctx["sig_date"],
         "buy_date": ctx["buy_date"],

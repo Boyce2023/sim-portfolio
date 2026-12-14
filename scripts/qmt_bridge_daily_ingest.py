@@ -651,6 +651,36 @@ def archive_daily_dumps(dry_run: bool = False) -> dict:
     return res
 
 
+def rotate_stale_s4_live_log(dry_run: bool = False) -> dict:
+    """盘前/跨日自动归档旧日 s4_live.log 并截断归零，防 Windows RDP wb 覆写残留前日尾行。"""
+    log_p = BRIDGE_DIR / "s4_live.log"
+    if not log_p.exists():
+        return {"rotated": False, "reason": "missing"}
+    st = log_p.stat()
+    if st.st_size == 0:
+        return {"rotated": False, "reason": "empty"}
+    now = _now_cst()
+    today_ymd = now.strftime("%Y%m%d")
+    mtime_dt = datetime.fromtimestamp(st.st_mtime, TZ_CST)
+    mtime_ymd = mtime_dt.strftime("%Y%m%d")
+    # 仅在跨日（mtime < 今日）或盘后15:30后归档当日时才动，盘中09:00-15:25绝不触碰
+    hhmm = int(now.strftime("%H%M"))
+    if 900 <= hhmm <= 1525:
+        return {"rotated": False, "reason": "intraday_skip", "mtime_ymd": mtime_ymd}
+    if mtime_ymd >= today_ymd:
+        return {"rotated": False, "reason": "already_today", "mtime_ymd": mtime_ymd}
+    arch_dir = BRIDGE_DIR / "log_archive"
+    arch_p = arch_dir / f"s4_live_{mtime_ymd}.log"
+    if dry_run:
+        return {"rotated": False, "dry_run": True, "would_archive_to": str(arch_p), "bytes": st.st_size}
+    arch_dir.mkdir(parents=True, exist_ok=True)
+    raw = log_p.read_bytes()
+    if not arch_p.exists() or arch_p.stat().st_size < len(raw):
+        arch_p.write_bytes(raw)
+    log_p.write_bytes(b"")
+    return {"rotated": True, "archived_to": str(arch_p), "bytes": len(raw)}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="QMT 桥接真相流消费与盘后高频归档入库引擎")
     ap.add_argument("--sync-account", action="store_true", help="同步实时账户快照至 SSOT 与实盘成交表")
@@ -681,6 +711,7 @@ def main() -> int:
             if do_arch:
                 r_arch = archive_daily_dumps(dry_run=args.dry_run)
                 out["results"]["archive_qmt"] = r_arch
+                out["results"]["rotate_s4_log"] = rotate_stale_s4_live_log(dry_run=args.dry_run)
                 if not r_arch.get("ok"):
                     overall_ok = False
         finally:

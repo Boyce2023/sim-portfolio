@@ -64,16 +64,21 @@ def run_1to2_2to3(
     b0_pk = ev0["_picked"]
     b12 = _pack("1to2", "BASE", "00_BASE", ev0, None, cal)
     rows.append(b12)
+    cache12: dict[tuple[bytes, bytes], dict[str, Any]] = {(np.zeros_like(sc_h0).tobytes(), np.zeros_like(sc_t0).tobytes()): ev0}
     for fi, fn in enumerate(f_cols):
-        ib, ineg = f_meta[fn]
-        sp_h_list = make_variant_specs(mh[:, fi], ib, ineg, smh, False)
-        sp_t_map = {nm: (dt_, mk_) for nm, dt_, mk_ in make_variant_specs(mt[:, fi], ib, ineg, smt, False)}
+        ib, ineg, irk = f_meta[fn]
+        sp_h_list = make_variant_specs(mh[:, fi], ib, ineg, smh, False, irk)
+        sp_t_map = {nm: (dt_, mk_) for nm, dt_, mk_ in make_variant_specs(mt[:, fi], ib, ineg, smt, False, irk)}
         f_rows = [b12]
         for nm, dh, mkh in sp_h_list:
             dt_, mkt = sp_t_map[nm]
             vh = dh - (0.0 if mkh is None else np.where(mkh, 0.0, 9999.0))
             vt = dt_ - (0.0 if mkt is None else np.where(mkt, 0.0, 9999.0))
-            ev = s1.eval_1to2_variant(d12, s42, p_trib, tf30_12, tf80_12, sc_h0 + vh, sp_h0, nt3_h0 + vh, sc_t0 + vt, sp_t0, nt3_t0 + vt)
+            ck = (np.round(vh, 5).tobytes(), np.round(vt, 5).tobytes())
+            ev = cache12.get(ck)
+            if ev is None:
+                ev = s1.eval_1to2_variant(d12, s42, p_trib, tf30_12, tf80_12, sc_h0 + vh, sp_h0, nt3_h0 + vh, sc_t0 + vt, sp_t0, nt3_t0 + vt)
+                cache12[ck] = ev
             r = _pack("1to2", fn, nm, ev, b0_pk, cal)
             f_rows.append(r)
             if r["drop_n"] + r["add_n"] > 0 and nm in ("POS_+15", "REV_-15", "ALT_PEN_FAKE_-10", "ALT_VETO_FAKE", "ALT_STRONG_VETO"):
@@ -93,9 +98,9 @@ def run_1to2_2to3(
     b23 = _pack("2to3", "BASE", "00_BASE", ev20, None, cal)
     rows.append(b23)
     for fi, fn in enumerate(f_cols):
-        ib, ineg = f_meta[fn]
-        sp_h_list = make_variant_specs(m2h[:, fi], ib, ineg, s2mh, False)
-        sp_t_map = {nm: (dt_, mk_) for nm, dt_, mk_ in make_variant_specs(m2t[:, fi], ib, ineg, s2mt, False)}
+        ib, ineg, irk = f_meta[fn]
+        sp_h_list = make_variant_specs(m2h[:, fi], ib, ineg, s2mh, False, irk)
+        sp_t_map = {nm: (dt_, mk_) for nm, dt_, mk_ in make_variant_specs(m2t[:, fi], ib, ineg, s2mt, False, irk)}
         f_rows = [b23]
         for nm, dh, mkh in sp_h_list:
             dt_, mkt = sp_t_map[nm]

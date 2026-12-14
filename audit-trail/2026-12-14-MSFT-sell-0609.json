@@ -1,0 +1,43 @@
+{
+  "trade_id": "TRD-0609",
+  "timestamp": "2026-12-14T15:50:18+08:00",
+  "ticker": "MSFT",
+  "action": "sell",
+  "account": "us",
+  "shares": 974,
+  "price": 441.68,
+  "value": 430196.32,
+  "currency": "USD",
+  "realized_pnl": -86617.82,
+  "reason": "Buwen本轮明示执行：清一半MSFT（974股），降低云毛利承压与OpenAI集中度敞口并腾出资金调仓",
+  "decision_chain": {
+    "trigger": {
+      "type": "manual",
+      "description": "Buwen本轮明示执行：清一半MSFT（974股），降低云毛利承压与OpenAI集中度敞口并腾出资金调仓",
+      "source": "execute_trade"
+    },
+    "risk_check": {
+      "pre_trade_cash_pct": -82.26,
+      "post_trade_cash_pct": -77.46,
+      "position_size_pct": 4.77,
+      "single_position_limit_ok": true,
+      "cash_utilization_ok": true
+    },
+    "final_decision": {
+      "approved": true,
+      "approver": "auto",
+      "notes": "Buwen本轮明示执行：清一半MSFT（974股），降低云毛利承压与OpenAI集中度敞口并腾出资金调仓"
+    }
+  },
+  "pre_trade_state": {
+    "account_cash_pct": -82.26,
+    "account_total_positions": 10,
+    "account_nav": 9012689.27
+  },
+  "post_trade_state": {
+    "account_cash_pct": -77.46,
+    "account_total_positions": 10,
+    "account_nav": 9016135.46,
+    "realized_pnl": -86617.82
+  }
+}

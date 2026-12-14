@@ -1273,14 +1273,22 @@ def build_buy_params(
     if dc_err:
         pick_meta["tier0_note"] = f"零梯队雷达异常降级跳过({dc_err})"
 
-    # 零梯队 Tier-0 双核优先级: 先独立五板 (duli_5b -> s_5ban), 后独立20cm (duli_20cm -> s_duli_20cm)
+    # S5.0 零梯队 Tier-0 仅保留独立五板 (duli_5b -> s_5ban, 2026年7月后有效, [1.3T, 2.2T))
+    # 独立20cm (duli_20cm -> s_duli_20cm, 2026年7月后有效, >=1.7T+L6b ON) 已于 S5.0 移出主仓 Tier-0 至独立小副仓，绝不抢占主仓9策略单槽
     dc_asof = str((res_dc or {}).get("asof_date") or "").strip()
     sig_dt_v22 = str(res_v22.get("sig_date") or "").strip()
     asof_ok = (not sig_dt_v22) or (dc_asof == sig_dt_v22)
     if _try_promote_tier0_duli5b(buy, pick_meta, res_dc, sig_dt_v22, dc_asof, asof_ok, premarket, live_quotes, mock_open, exclude_codes=excl):
         return buy, pick_meta
-    if _try_promote_tier0_duli20cm(buy, pick_meta, res_dc, sig_dt_v22, dc_asof, asof_ok, premarket, live_quotes, mock_open, exclude_codes=excl):
-        return buy, pick_meta
+    # 仅记录独立20cm副仓候选供播报，绝不抢占主仓单槽
+    _c2_sub_raw = ((res_dc or {}).get("sub_account_20cm_picks") or ((res_dc or {}).get("core2_20cm_inst08") or {}).get("candidates_ge_08") or [])
+    _c2_sub_act = [x for x in _c2_sub_raw if x.get("actionable")]
+    if _c2_sub_act:
+        pick_meta["sub_account_duli20cm_cands"] = [
+            {"code": str(x.get("code") or "").zfill(6), "name": str(x.get("name") or ""), "sc_6pt": x.get("sc_6pt"), "rank_score": x.get("rank_score")}
+            for x in _c2_sub_act
+        ]
+        _append_tier0_note(pick_meta, f"独立20cm(S5.0独立小副仓,2026年7月后有效,>=1.7T+L6b ON)候选{len(_c2_sub_act)}只，不抢占主仓9策略单槽")
 
     def _norm_strat(raw_s: str) -> str:
         rs = str(raw_s or "").strip()

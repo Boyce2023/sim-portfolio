@@ -39,17 +39,24 @@ def _dew_stats(tdf: pd.DataFrame, lo: str, hi: str) -> tuple[float, float]:
     return round(float(g.mean() * 100.0), 3), round(float((g > 0).mean() * 100.0), 1)
 
 
-def _fixed_slot_exit_nav(base_tdf: pd.DataFrame, var_pool: pd.DataFrame, lo: str, hi: str) -> dict[str, Any]:
+def _fixed_slot_exit_nav(base_tdf: pd.DataFrame, base_pool: pd.DataFrame, var_pool: pd.DataFrame, lo: str, hi: str) -> dict[str, Any]:
     """Evaluate pure exit-override alpha on EXACT baseline trades with zero slot-cascade changes."""
+    bp = base_pool[~base_pool["is_untrig"].fillna(False)]
     vp = var_pool[~var_pool["is_untrig"].fillna(False)]
+    blu = {(str(r.sid), str(r.buy_date)[:10], str(r.code6).zfill(6)): float(r.net_ret) for r in bp.itertuples(index=False)}
     vlu = {(str(r.sid), str(r.buy_date)[:10], str(r.code6).zfill(6)): float(r.net_ret) for r in vp.itertuples(index=False)}
     sub = base_tdf[(base_tdf["buy_date"] >= lo) & (base_tdf["buy_date"] <= hi)].copy()
     if sub.empty:
         return {"fixed_80x": 1.0, "exit_chg_n": 0, "stTop1_delta_80x": 1.0}
     orig_r = sub["net_ret"].to_numpy(float)
-    new_r = np.array([vlu.get((str(r.sid), str(r.buy_date)[:10], str(r.code6).zfill(6)), float(r.net_ret)) for r in sub.itertuples(index=False)], dtype=float)
+    new_r = orig_r.copy()
+    chg_n = 0
+    for i, r in enumerate(sub.itertuples(index=False)):
+        k = (str(r.sid), str(r.buy_date)[:10], str(r.code6).zfill(6))
+        if k in blu and k in vlu and abs(vlu[k] - blu[k]) > 1e-6:
+            new_r[i] = vlu[k]
+            chg_n += 1
     deltas = new_r - orig_r
-    chg_m = np.abs(deltas) > 1e-6
     fixed_x = float(np.prod(1.0 + new_r))
     if np.any(deltas > 1e-6):
         bi = int(np.argmax(deltas))
@@ -58,7 +65,7 @@ def _fixed_slot_exit_nav(base_tdf: pd.DataFrame, var_pool: pd.DataFrame, lo: str
         st1_x = float(np.prod(1.0 + st1_r))
     else:
         st1_x = fixed_x
-    return {"fixed_80x": round(fixed_x, 2), "exit_chg_n": int(chg_m.sum()), "stTop1_delta_80x": round(st1_x, 2)}
+    return {"fixed_80x": round(fixed_x, 2), "exit_chg_n": int(chg_n), "stTop1_delta_80x": round(st1_x, 2)}
 
 
 def init_relay_gate5() -> dict[str, Any]:
@@ -102,9 +109,9 @@ def eval_relay_variant(state: dict[str, Any], tag: str, grp: str, hooks: dict[st
     lk2 = jwe._strip_luck_joint(base["assets"], b2, rb2["tdf"], v2, r2["tdf"], rk2, base["cal_h"], base["prev_all"], rp["hs300_map"], base["zdjk_fn"], False, False, rp["mkt_amt_t"], rp["ice_3d_max"], False)
     lk3 = jwe._strip_luck_joint(base["assets"], b3, rb3["tdf"], v3, r3["tdf"], rk3, base["cal_l"], base["prev_all"], rp["hs300_map"], base["zdjk_fn"], True, True, rp["mkt_amt_t"], rp["ice_3d_max"], True)
     sc = _strict_code_luck(ctx, v2, v3, {"lk2": lk2, "lk3": lk3, "r2_80x": m2["nav_80x"], "r3_80x": m3["nav_80x"], "oos26_80x": m26["nav_80x"]})
-    fx2 = _fixed_slot_exit_nav(rb2["tdf"], v2, "2021-11-16", "2024-12-31")
-    fx3 = _fixed_slot_exit_nav(rb3["tdf"], v3, "2025-02-13", hi_l)
-    fx26 = _fixed_slot_exit_nav(rb3["tdf"], v3, "2026-01-01", hi_l)
+    fx2 = _fixed_slot_exit_nav(rb2["tdf"], b2, v2, "2021-11-16", "2024-12-31")
+    fx3 = _fixed_slot_exit_nav(rb3["tdf"], b3, v3, "2025-02-13", hi_l)
+    fx26 = _fixed_slot_exit_nav(rb3["tdf"], b3, v3, "2026-01-01", hi_l)
 
     row = {
         "group": grp, "tag": tag,

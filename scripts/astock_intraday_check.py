@@ -219,6 +219,7 @@ def build_strategy_intraday_hint(
     now_hm: int | None = None,
     bars_5m: list[dict] | None = None,
     p95_line: float | None = None,
+    buy_date: str | None = None,
 ) -> list[str]:
     """根据策略ID与实时报价生成盘中盯盘与撤单提醒（含 V23.2 三策略隔离卖点告警）。"""
     sid_raw = strategy_id.strip().lower()
@@ -350,7 +351,19 @@ def build_strategy_intraday_hint(
                 m1_msg = f"今开{op_pct*100:+.2f}%落入[-6.5%,+2.5%]（{xq_hint}），须同时满足雪球<4帖且D2封成比<25%(或缺失)方豁免 10:30 破均线弱斩"
             else:
                 m1_msg = "若为封二板次日且不在暗牌豁免区，10:30 未封且破分时均价线则 10:35 全卖，14:30 后炸板抢跑"
-            hints.append(f"[s_1to2 一进二 V20] {m1_msg}")
+            hints.append(f"[s_1to2 一进二 S5.0] {m1_msg}")
+            if buy_date:
+                try:
+                    import s5_regime_engine as _s5_eng
+                    _c6_12 = str(quote.get("code", "")).split(".")[0][-6:].zfill(6)
+                    _s1c_chk = _s5_eng.check_s5_1to2_s1c_flag(_c6_12, str(buy_date), "", check_date=live_day_fmt or None)
+                    if _s1c_chk.get("s1c_watch_active"):
+                        if eff_hm >= 935 and (not is_zt_now) and (not is_dt_locked):
+                            hints.append(f"🚨[S5.0 一进二 S1c 09:35弱退触发] {_s1c_chk.get('action_hint', '')}")
+                        elif eff_hm < 935:
+                            hints.append(f"⏳[S5.0 一进二 S1c 09:35预警] {_s1c_chk.get('action_hint', '')}")
+                except Exception:
+                    pass
         elif k == "s_2to3":
             p92 = round(prev_c * 1.092, 2) if prev_c > 0 else 0.0
             p85 = round(prev_c * 1.085, 2) if prev_c > 0 else 0.0
@@ -768,6 +781,7 @@ def analyze_one(
     reopen_cnt: int | None = None,
     vwap_streak: int | None = None,
     now_hm: int | None = None,
+    buy_date: str | None = None,
 ) -> dict:
     sym = market_prefix(code) + code
     idx_sym, idx_label = benchmark_index(code)
@@ -845,6 +859,7 @@ def analyze_one(
             now_hm=now_hm,
             bars_5m=bars_5m,
             p95_line=(today_10d.get("p_95") if today_10d else None),
+            buy_date=buy_date,
         )
     return res
 
@@ -871,6 +886,7 @@ def main():
     ap.add_argument("--reopen-cnt", type=int, default=None, help="可选：覆盖5m二次炸板次数")
     ap.add_argument("--vwap-streak", type=int, default=None, help="可选：覆盖5m连续破VWAP根数")
     ap.add_argument("--now-hm", type=int, default=None, help="可选：覆盖当前HHMM时间(如1320)")
+    ap.add_argument("--buy-date", type=str, default="", help="可选：买入日期YYYY-MM-DD（用于 S5.0 s_1to2 S1c 09:35弱退核验）")
     args = ap.parse_args()
 
     sealed_flag = True if args.sealed_board == "yes" else (False if args.sealed_board == "no" else None)
@@ -925,6 +941,7 @@ def main():
             reopen_cnt=args.reopen_cnt,
             vwap_streak=args.vwap_streak,
             now_hm=args.now_hm,
+            buy_date=args.buy_date or None,
         )
         for c in codes
     ]

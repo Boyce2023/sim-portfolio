@@ -387,10 +387,8 @@ def _eval_fangong_t0_wide_and_cf(row_info: dict[str, Any]) -> dict[str, Any]:
     if (not cd_n) and (ds is not None and int(ds) == 8):
         hits.append("FG_cool7")
 
-    k_wide = len(hits) if all_red_ok else 0
-    wide_tags = "|".join(hits) if all_red_ok else ""
-    wide_ok = bool(all_red_ok and k_wide == 1)
-    wide_blk = f"k_wide={k_wide}>=2拦截({wide_tags})" if (all_red_ok and k_wide >= 2) else ""
+    # S5.0: all 20 main-portfolio wide_k1 rules retired (Pure Narrow Only)
+    k_wide, wide_tags, wide_ok, wide_blk = 0, "", False, ""
 
     if n_miss == 1 and all_red_ok:
         edge_lbl = f"★真卡边(单维临界:{wide_tags or '冷却/回撤'})"

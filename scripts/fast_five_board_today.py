@@ -231,7 +231,8 @@ def print_five_board_section():
         }
         amt_info = _s44_eng.compute_mkt_amt_t1(sfc_use)
         amt_yi = float(amt_info.get("mkt_amt_yi", 0.0) or 0.0)
-        amt_veto_ge22t = bool(amt_info.get("veto_5ban_amt_ge22t", False))
+        amt_veto_lt13t = bool(amt_info.get("veto_5ban_amt_lt13t", amt_yi < 13000.0))
+        amt_veto_ge22t = bool(amt_info.get("veto_5ban_amt_ge22t", amt_yi >= 22000.0))
         zdjk_map = _s44_eng.load_zdjk_pit(sig_date, buy_date_est)
         reg_map = _s44_eng.load_reg_pit(sfc_use)
 
@@ -262,7 +263,12 @@ def print_five_board_section():
                         abn_map[c6_a] = _s44_eng.compute_abn_spaces_with_reset(c6_a, sfc_use)
                     except Exception:
                         pass
-        amt_tag = f"T-1成交{amt_yi:.0f}亿>=22000亿(⛔S4.4 U6停开新仓)" if amt_veto_ge22t else f"T-1成交{amt_yi:.0f}亿<22000亿(U6放行)"
+        if amt_veto_lt13t:
+            amt_tag = f"T-1成交{amt_yi:.0f}亿<13000亿(⛔S5.0 U6缩量停开新仓)"
+        elif amt_veto_ge22t:
+            amt_tag = f"T-1成交{amt_yi:.0f}亿>=22000亿(⛔S5.0 U6过热停开新仓)"
+        else:
+            amt_tag = f"T-1成交{amt_yi:.0f}亿∈[1.3T,2.2T)(S5.0放行 · 2026年7月后有效)"
         print(f"  信号日={sig_date} | 阶段={mode_tag} | 全市场主板非ST连板>=5共 {len(cand_codes)} 只（100%全量并列） | {amt_tag}")
         if not cand_codes:
             print("  信号日全市场无 10cm 主板非 ST 连续 >= 5 连板股票")
@@ -311,7 +317,9 @@ def print_five_board_section():
             s44_blocks = []
             if not is_sz:
                 s44_blocks.append("U6_沪市非Tier0_SZ主槽")
-            if amt_veto_ge22t:
+            if amt_veto_lt13t:
+                s44_blocks.append(f"U6_成交{amt_yi:.0f}亿<1.3T")
+            elif amt_veto_ge22t:
                 s44_blocks.append(f"U6_成交{amt_yi:.0f}亿>=2.2T")
             if yizi_f5 >= 3:
                 s44_blocks.append(f"前5板一字{yizi_f5}天>=3")
@@ -323,9 +331,9 @@ def print_five_board_section():
                 s44_blocks.append(f"监管风险({risk10})/停牌({halt10})")
             if sp10 <= 0.0:
                 s44_blocks.append(f"A3_10d100={sp10:.1f}%<=0%")
-            if sp30 <= 15.0:
-                s44_blocks.append(f"A4_30d200={sp30:.1f}%<=15%")
-            risk_tag = f"⛔S4.4拦截[{','.join(s44_blocks)}]" if s44_blocks else f"✅S4.4_Tier0_SZ合规(前5一字{yizi_f5}天)"
+            if sp30 <= 18.0:
+                s44_blocks.append(f"A4_30d200={sp30:.1f}%<=18%")
+            risk_tag = f"⛔S5.0拦截[{','.join(s44_blocks)}]" if s44_blocks else f"✅S5.0_Tier0_SZ合规(前5一字{yizi_f5}天)"
 
             idx_m = idx_by_p2.get(c6[:2], idx_sh if c6.startswith("6") else idx_sz)
             p95, p100 = _calc_95_line(c6, bars_sig, idx_m, sig_date, reset_floor_day=abn_r.get("last_reset_10d"))

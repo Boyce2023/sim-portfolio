@@ -33,9 +33,9 @@ def run_3to4_4to5(
     b34_row = _pack("3to4_S45", "BASE", "00_BASE", ev34_b, None, cal)
     rows.append(b34_row)
     for fi, fn in enumerate(f_cols):
-        ib, ineg = f_meta[fn]
+        ib, ineg, irk = f_meta[fn]
         f_rows = [b34_row]
-        for nm, dlt, mk in make_variant_specs(m34[:, fi], ib, ineg, sm34, False):
+        for nm, dlt, mk in make_variant_specs(m34[:, fi], ib, ineg, sm34, False, irk):
             v = dlt - (0.0 if mk is None else np.where(mk, 0.0, 9999.0))
             ev = s1.eval_3to4_variant(d34, s42, sc34 + v)
             r = _pack("3to4_S45", fn, nm, ev, b34_pk, cal)
@@ -58,9 +58,9 @@ def run_3to4_4to5(
     b45_row = _pack("4to5_S45", "BASE", "00_BASE", ev45_b, None, cal)
     rows.append(b45_row)
     for fi, fn in enumerate(f_cols):
-        ib, ineg = f_meta[fn]
+        ib, ineg, irk = f_meta[fn]
         f_rows = [b45_row]
-        for nm, dlt, mk in make_variant_specs(m45[:, fi], ib, ineg, sm45, False):
+        for nm, dlt, mk in make_variant_specs(m45[:, fi], ib, ineg, sm45, False, irk):
             v = dlt - (0.0 if mk is None else np.where(mk, 0.0, 9999.0))
             ev = s1.eval_4to5_variant(d45, s42, sc45 + v)
             r = _pack("4to5_S45", fn, nm, ev, b45_pk, cal)

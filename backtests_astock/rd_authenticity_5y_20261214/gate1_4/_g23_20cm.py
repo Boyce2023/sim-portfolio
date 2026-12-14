@@ -65,9 +65,9 @@ def run_20cm(
                 _add_20cm_plr(tr, tpk)
                 rows.append(tr)
         for fi, fn in enumerate(f_cols):
-            ib, ineg = f_meta[fn]
+            ib, ineg, irk = f_meta[fn]
             f_rows = [b_row]
-            for nm, dlt, mk in make_variant_specs(ml[:, fi], ib, ineg, sm, True):
+            for nm, dlt, mk in make_variant_specs(ml[:, fi], ib, ineg, sm, True, irk):
                 km_u = km0 if mk is None else (km0 & mk)
                 r, pk = _eval_20cm_leg(leg_nm, fn, nm, df_l, sc0 + dlt, km_u, pack, b_pk)
                 _add_20cm_plr(r, pk)

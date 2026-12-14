@@ -20,25 +20,27 @@ Last-Verified: 2026-12-14
    - `sim-portfolio/scripts/portfolio_io.py`：`load_portfolio()`、`save_portfolio(pf, reason, auto_sync=True)`（唯一合法写 `sim-portfolio/portfolio_state.json`，自动刷新 `session_view_cn.json` 与本地快照）、`revert_trades(ids, reason)`。严禁手改 `portfolio_state.json`。
    - `sim-portfolio/scripts/execute_trade.py`：仅限 Buwen 本轮明确「执行/go」且用真实最新价调用（T0 铁律），校验合法 `S4.5` 策略 ID、同票跨策略互斥锁与卖出口径一致。
 
-## 二、S4.5 核心规则、宽口径真源、早盘自检与现役策略引擎（均在 `sim-portfolio/scripts/`）
+## 二、S5.0 核心规则、三档开关与不顶位引擎、早盘自检与现役策略引擎（均在 `sim-portfolio/scripts/`）
 
 | 脚本 / 配置路径（`sim-portfolio/`） | 核心用途与关键参数 |
 |---|---|
-| `scripts/s44_rules_engine.py` | S4.5 全局只读防线：`A4_SPACE30_VETO_LE_PCT = 18.0`（`A4 <= 18%` 否决）、`load_zdjk_pit(sig, buy)`、`load_reg_pit(sig)`、`load_four_indices_pit(sig)` + `compute_abn_spaces_with_reset` / `compute_abn_spaces_batch`、`compute_mkt_ice_3d_max`、`compute_mkt_amt_t1`、`compute_sw2_max_streak`、`filter_and_rank_s44`（`A1..A4<=18%` + `L4>L2>L1`）、`load_s45_wide_rules(rules_path=None)`（读 `s45_wide_band_rules.json`）、`classify_candidate_edge(score, threshold, veto_reasons, wide_hits=None, max_k=1)`（反事实 `gap = threshold - score` 与 `passed_narrow` / `passed_wide_k1` / `near_edge_*` / `non_edge` 分级） |
-| `data/s45_wide_band_rules.json` | S4.5 宽口径与升级唯一真源（`schema_version="s45_wide_band_rules_v1"`）：5 项主规则直改 + `s_high` `preW1` 两连亏熔断、`Arch C` 调度锁（`P0.1..P13.0` 全窄优先，零窄日才示 `P20.1..P33.0`）、主仓 `20` 项 `k=1` 宽口径（`k_budget=1` 零叠加，绝不进 QMT）、`s_abn12` 对称 `±3.5%` 与黄灯 `k=1`、排除 8 项冲突规则 |
-| `scripts/run_s44_morning_pipeline.py` | `--date` / `--sig-date` / `--premarket` / `--live` / `--json`：S4.5 早盘总控与 34 项上游数据健康灯（写 `sim-portfolio/data/s44_morning_latest.json`）、`A4>18%` 与 `s_high` `preW1` 熔断面板、全窄口径摘要、零窄日 `k=1` 宽口径兜底参考区（不写 QMT）、`s_abn12` 主副仓与黄灯 `k=1`、淘股吧共振摘要 |
-| `scripts/fast_1to2_today.py` | `--sync-all` / `--build-cache` / `--premarket`：一进二 V20 跨板抑制（写 `sim-portfolio/data/1to2_premarket_cache.json`），含 `A1..A4<=18%`、反事实 `cf_gap`/`edge_label` 与独立 `k=1` 宽口径（`S12_open_hi85`/`S12_to_hi20`/`S12_sp40`/`S12_tight36`） |
-| `scripts/fast_2to3_today.py` | `--build-cache` / `--premarket` / `--hold CODE`：二进三 V23.2+C2（避近 60 日调研 `>=20` 家），含 `A1..A4<=18%` 与 `k=1` 宽口径 `S23_sar30` |
-| `scripts/fast_3to4_today.py` | `--build-cache` / `--premarket` / `--hold CODE`：三进四 V23.2（算分内核 `live_3to4_v40_engine.py`），S4.5 `pos20_d0<=0.50`（`+5`）与 `A1..A4<=18%`，含 `k=1` 宽口径 `S34_prev_to_8_32`/`S34_mkt_zt_30_90` |
-| `scripts/fast_4to5_today.py` | `--build-cache` / `--premarket` / `--hold CODE`：四进五 Pos5（`>=114` 硬锁 `>=110`），S4.5 `A4<=18%` 与 `k=1` 宽口径 `S45_px_d4_25` |
-| `scripts/fast_high_dragon_today.py` | `--build-cache` / `--premarket` / `--hold CODE`：高标首阴 V5.1 + V23.1 双风控、`evaluate_shigh_prew1_cb`（`A3/A4` 前 `<=-5%` 两连亏熔断至 `>0%` 解冻）与 `k=1` 宽口径 6 项 |
-| `scripts/fast_fangong_today.py` | `--asof` / `--premarket` / `--json`：反攻 Pos6（`T0_TAPE` 爆发日次日 20cm `M4+5F` Top 3 等权篮子）与 `k=1` 宽口径 `FG_dd60_m5`/`FG_cy325`/`FG_cool7` |
-| `scripts/fast_20cm_ranglu_today.py` | `--premarket` / `--live` / `--json`：20cm让路三独立腿（硬顺位 `L4>L2>L1` + `KeepZT`；`L4` 加 `F061` 两融标的硬门（读 `a_margin_pit_2015_2026.parquet` `pit_avail_date<=buy_date`，兜底 `stock_flow_chip_pit.margin_elig`）及 增 `F05` `[0.10,0.15]` 斜坡、`F08` `1:-3/>=2:-5` 与 `L4_sw2_eq4_pen4`，`L2` 成交排名 `1.0/0.6/0.3` 与 `L2_thr695`，`L1` 增 `L1_thr690`） |
-| `scripts/fast_five_board_today.py` & `scripts/dual_core_temp_radar.py` | 零梯队双核只读雷达：独立五板（深市避函 + `<2.2万亿` 护栏 + 95% 线）与独立 20cm（原子共振 + 卖方 V3） |
-| `scripts/fast_s44_abn12_today.py` | `--premarket` / `--live` / `--json`：独立小副仓 `s_abn12`（主副仓开盘 `[-3.5%, +3.5%]` + 黄灯 `k=1` `[-4.5%,-3.5%)|(+3.5%,+4.0%]` 且 `ds<=2`/`换>=45%`/`余<=10%`），严禁混主仓资金 |
+| `scripts/s44_rules_engine.py` | S5.0 全局只读防线：`A4_SPACE30_VETO_LE_PCT = 18.0`（`A4 <= 18%` 否决）、`load_zdjk_pit(sig, buy)`、`load_reg_pit(sig)`、`load_four_indices_pit(sig)` + `compute_abn_spaces_with_reset` / `compute_abn_spaces_batch`、`compute_mkt_ice_3d_max`、`compute_mkt_amt_t1`（含 `s_5ban [1.3T,2.2T)`、`s_duli_20cm >= 1.7T`、`s_duli_4b >= 2.0T` 过热与 S5 三档权重）、`compute_sw2_max_streak`、`filter_and_rank_s44`（`s_5ban: 0.1`、主仓 9、`s_duli_20cm: 14.2` 独立副仓）、`is_wide_k1_enabled()`（S5.0 为 `False`）、`classify_candidate_edge`（仅保留反事实卡边标签，宽口径全退） |
+| `scripts/s5_regime_engine.py` | S5.0 实盘 PIT 三档量能开关（`<1.3T:0 / [1.3T,1.7T):0.5x / [1.7T,2.0T):1.0x / >=2.0T:1.5x`）与严格 `NO_PROMOTE` 引擎（`BND4_REF3_P13`）：`G1_ANC_2to3`、`G1_REF3_2to3`、`G1_E02_L4`、`G2_1to2_S1c`（`T+1 09:35` 弱退）、`Prototype A` 行业放量爆破三进四零资金观察扫描与全策略适用期字典 `STRATEGY_EFFECTIVE_PERIODS` |
+| `data/s45_wide_band_rules.json` | S5.0 生产规则真源（`rules_version="S5.0"`）：主仓 `20` 项 `wide_k1` 宽口径全部退役（`list2_wide_fallback_pool_k1: []`，旧项归档在 `retired_wide_band_rules_s5`）、固定顺位锁（`s_5ban` + 主仓 9，不切动态排）、`s5_3tier_nopromote_spec`、`s_duli_20cm` 独立副仓与 `s_abn12` 仅留 `S4_Pure` |
+| `scripts/run_s44_morning_pipeline.py` | `--date` / `--sig-date` / `--premarket` / `--live` / `--json`：S5.0 早盘总控与 34 项上游数据健康灯（写 `sim-portfolio/data/s44_morning_latest.json`）、三档量能开关与 `s_5ban [1.3T,2.2T)` 面板、主仓纯窄口径、独立小副仓（`s_duli_20cm`/`s_abn12`/`s_duli_4b` 尾盘 `14:55` 必报）、零资金观察副仓（`Core30 MA5`/`Prototype A`）与淘股吧共振摘要 |
+| `scripts/fast_1to2_today.py` | `--sync-all` / `--build-cache` / `--premarket`：一进二 V20+S5（`5年常驻 2021年11月起`，写 `1to2_premarket_cache.json`），含 `A1..A4<=18%`、`立案告知书` 毒丸、S5 `G2_1to2_S1c` 标记；原 4 项宽口径已退役 |
+| `scripts/fast_2to3_today.py` | `--build-cache` / `--premarket` / `--hold CODE`：二进三 V23.2+C2+S5（`5年常驻`，避 60 日调研 `>=20` 家 + `立案告知书` + S5 三档 `ANC`/`REF3` 严格 `NO_PROMOTE`）；原 `S23_sar30` 宽口径已退役 |
+| `scripts/fast_3to4_today.py` | `--build-cache` / `--premarket` / `--hold CODE`：三进四 V23.2（`5年常驻`，内核 `live_3to4_v40_engine.py`，`pos20_d0<=0.50` `+5` 与 `A1..A4<=18%`）；原 2 项宽口径已退役 |
+| `scripts/fast_4to5_today.py` | `--build-cache` / `--premarket` / `--hold CODE`：四进五 Pos5（`5年常驻`，`>=114` 硬锁 `>=110`，含 `立案告知书`）；原 `S45_px_d4_25` 宽口径已退役 |
+| `scripts/fast_high_dragon_today.py` | `--build-cache` / `--premarket` / `--hold CODE`：高标首阴 V5.1 + V23.1 双风控（`5年常驻`）与 `evaluate_shigh_prew1_cb`；原 6 项宽口径已退役 |
+| `scripts/fast_fangong_today.py` | `--asof` / `--premarket` / `--json`：反攻 Pos6（`5年常驻`，`T0_TAPE` 次日 20cm `M4+5F` Top 3 等权篮子）；原 3 项宽口径已退役 |
+| `scripts/fast_20cm_ranglu_today.py` | `--premarket` / `--live` / `--json`：20cm让路三独立腿（`5年常驻`，硬顺位 `L4>L2>L1` + `KeepZT`；`L4` 接 `F061` 两融硬门 + S5 三档 `G1_E02_L4` 严格 `NO_PROMOTE`）；原 3 项宽口径已退役 |
+| `scripts/fast_five_board_today.py` & `scripts/dual_core_temp_radar.py` | 独立五板（主仓 Tier 0，`2026年7月后有效`，`[1.3T, 2.2T)` + `sp30>18%` + 95% 线）与独立 20cm（S5.0 移出主仓至独立小副仓，`2026年7月后有效`，`>=1.7T` + `L6b ON`） |
+| `scripts/fast_s44_abn12_today.py` & `data/s_abn12_active_pos.json` | `--premarket` / `--live` / `--json`：独立小副仓 `s_abn12`（`2025年起有效，2026年7月后提纯`），S5.0 退役 `S3only` 仅留 `S4_Pure`（断板 1 至 2 天）+ 同股在持防重锁（`s_abn12_active_pos.json`），开盘 `[-3.5%, +3.5%]` + 黄灯 `k=1`，严禁混主仓资金 |
+| `scripts/duli_4b_tail_scanner.py` | `--live` / `--asof` / `--json`：独立四板尾盘小副仓（`2026年10月起有效`，`14:55` 扫描，S5.0 新增 `T-1>=2.0T` 过热警示），每日早盘/竞价/盘后报告必报 |
 | `scripts/fast_v22_shadow_today.py` & `scripts/daily_3strategies_score_report.py` | 总控仲裁、`RD049` 五档灯（`fast_rd049_regime_today.py`）、每日全量涨停与打分主日报、`top3_cards` 漏单补买裁决 |
-| `scripts/astock_intraday_check.py` | `CODE [--strategy ...] [--json]`：0.5 秒只读严重异动（10日100%/30日200%/98%/93%）与盘中卖点核查 |
-| `scripts/s4_auto_signal_json_emitter.py` & `scripts/test_s44_live.py` | QMT AutoJSON 纯窄口径信号发射（对接 `sim-portfolio/qmt/v25_modular/dist/s4_bigqmt_autojson_executor.py`，禁入宽口径）与 S4.5 生产 9 项自动化单测 |
+| `scripts/astock_intraday_check.py` | `CODE [--strategy ...] [--json]`：0.5 秒只读严重异动（10日100%/30日200%/98%/93%）与盘中卖点核查（含 S5.0 `s_1to2 S1c 09:35` 弱退告警） |
+| `scripts/s4_auto_signal_json_emitter.py` & `scripts/test_s44_live.py` | QMT AutoJSON 纯窄口径信号发射（Tier 0 仅 `s_5ban`，`s_duli_20cm` 独立副仓不抢主仓，对接 `s4_bigqmt_autojson_executor.py`）与 S5.0 生产全量自动化单测 |
 
 ## 三、共享 PIT 特征库、关注度、增量同步与全量巡检
 

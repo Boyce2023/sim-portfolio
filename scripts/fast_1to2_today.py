@@ -711,7 +711,7 @@ def build_8y_purified_theme_metadata_complete(df: pd.DataFrame, latest_dt: str, 
 
 REG_20_PAT = re.compile(r"(?:监管工作函|监管函|关注函|重点监控|停牌核查|严重异常波动)")
 REG_20_EXC = re.compile(r"(?:回复|回函|延期|核查意见|复牌|募集资金|监事|独立董事|保荐)")
-TOX_20_PAT = re.compile(r"(?:减持计划|股东减持|减持股份|立案调查|收到立案|退市风险|违法违规|业绩预亏|预亏)")
+TOX_20_PAT = re.compile(r"(?:减持计划|股东减持|减持股份|立案调查|收到立案|立案告知书|退市风险|违法违规|业绩预亏|预亏)")
 ST_ON_20_PAT = re.compile(r"(?:^(?:\*?ST|S\*?ST)|(?:股票交易|股票)(?:被)?实施(?:退市|其他)风险警示|进入退市整理期|作出.*终止上市)")
 ST_EXC_20_PAT = re.compile(r"(?:可能被实施|不实施|未实施|免于实施|申请撤销|撤销.*风险警示)")
 ST_REV_20_PAT = re.compile(r"(?:撤销(?:退市|其他)风险警示|股票交易撤销.*风险警示)")
@@ -1990,49 +1990,12 @@ def _annotate_1to2_wide_k1_and_cf(
             and cat_v and (not bool(lhb_bad_s.loc[idx]))
         )
 
-        if kw != 1:
-            wide_ok_l.append(False)
-            wide_sc_l.append(round(tot_v, 1))
-            wide_trk_l.append("")
-            wide_blk_l.append(f"k_wide={kw}>=2拦截({tags_s})" if kw >= 2 else "")
-            continue
-
-        w_rule = hits[0]
-        w_pass, w_sc, w_trk = False, tot_v, ""
-        if w_rule == "S12_open_hi85":
-            w_sc, w_nt3 = tot_v - 6.0, nt3_v - 6.0
-            o_w = (0.022 <= o_pct <= 0.085)
-            if struct_ok and o_w and (tg_v >= 37.0):
-                if (sp_v >= 45.0) and (w_sc >= tot_thr):
-                    w_pass, w_trk = True, "宽兜底_V18主轨(S12_open_hi85)"
-                elif fb_base and (w_nt3 >= 295.0):
-                    w_pass, w_trk = True, "宽兜底_fb295(S12_open_hi85)"
-        elif w_rule == "S12_to_hi20":
-            w_sc, w_nt3 = tot_v + 25.0, nt3_v + 25.0
-            if struct_ok and o_ok_v and (tg_v >= 37.0):
-                if (sp_v >= sp_min) and (w_sc >= tot_thr):
-                    w_pass, w_trk = True, "宽兜底_V18主轨(S12_to_hi20)"
-                elif is_monday and (0.015 <= o_pct <= 0.090) and (sp_v >= 38.0) and (w_sc >= tot_thr):
-                    w_pass, w_trk = True, "宽兜底_周一通道(S12_to_hi20)"
-                elif fb_base and (w_nt3 >= 295.0):
-                    w_pass, w_trk = True, "宽兜底_fb295(S12_to_hi20)"
-        elif w_rule == "S12_sp40":
-            if struct_ok and o_ok_v and (tg_v >= 37.0) and (sp_v >= 40.0) and (tot_v >= tot_thr):
-                w_pass, w_trk = True, "宽兜底_V18主轨(S12_sp40)"
-        elif w_rule == "S12_tight36":
-            if struct_ok and o_ok_v and (sp_v >= sp_min) and (tot_v >= tot_thr):
-                w_pass, w_trk = True, "宽兜底_V18主轨(S12_tight36)"
-            elif mt2_base:
-                w_pass, w_trk = True, "宽兜底_独苗T2(S12_tight36)"
-            elif struct_ok and is_monday and (0.015 <= o_pct <= 0.090) and (sp_v >= 38.0) and (tot_v >= tot_thr):
-                w_pass, w_trk = True, "宽兜底_周一通道(S12_tight36)"
-            elif fb_base and o_ok_v and (nt3_v >= 295.0):
-                w_pass, w_trk = True, "宽兜底_fb295(S12_tight36)"
-
-        wide_ok_l.append(w_pass)
-        wide_sc_l.append(round(w_sc, 1))
-        wide_trk_l.append(w_trk)
-        wide_blk_l.append("" if w_pass else f"单宽({w_rule})仍未过线")
+        # S5.0: all 20 main-portfolio wide_k1 rules retired (Pure Narrow Only); preserve cf_gap / edge_label
+        wide_ok_l.append(False)
+        wide_sc_l.append(round(tot_v, 1))
+        wide_trk_l.append("")
+        wide_blk_l.append("")
+        continue
 
     df["wide_ok"] = wide_ok_l
     df["k_wide"] = k_wide_l
@@ -2464,7 +2427,17 @@ def check_live(mock_open: str = ""):
         )
         fb_note = f" [轨道={w['track_label']} | 去T3压制={w['tot_no_t3']:.1f}]" if w["track_label"] else ""
         v20_w_tag = " [20cm深水错杀>=2家扣25分]" if v20_fb20_pen < 0 else ""
-        print(f"🎯【今日唯一锁定头名】{w['ticker']} {w['name']} ({w['plate']}) | 总分={w['tot']:.1f}{fb_note}{v20_w_tag} | 执行={act_str}")
+        s1c_note = ""
+        try:
+            import s5_regime_engine as _s5_eng
+            _sig_d1 = str(cache_obj.get("latest_dt") or cache_obj.get("data_as_of_date") or "")
+            _buy_d1 = str(cache_obj.get("buy_date") or datetime.datetime.now().strftime("%Y-%m-%d"))
+            _s1c = _s5_eng.check_s5_1to2_s1c_flag(str(w["c6"]).zfill(6), _buy_d1, _sig_d1)
+            if _s1c.get("s1c_watch_active"):
+                s1c_note = f"\n  ⚠️[S5.0 G2_1to2_S1c] {_s1c.get('action_hint', '')}"
+        except Exception:
+            pass
+        print(f"🎯【今日唯一锁定头名 [5年常驻]】{w['ticker']} {w['name']} ({w['plate']}) | 总分={w['tot']:.1f}{fb_note}{v20_w_tag} | 执行={act_str}{s1c_note}")
     else:
         print("🛡️【今日无过线头名标的，全天空仓休息】")
         if len(wide_winners) > 0:

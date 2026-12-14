@@ -145,11 +145,12 @@ class TestS44Live(unittest.TestCase):
         self.assertIn(("s_20cm_l4_v11", jsj_code), v_map)
         self.assertNotIn(("s_20cm_l2_inst", jsj_code), v_map)  # U4b never vetoes L2!
 
+        # S5.0: s_5ban(0.1) + Main 9 fixed order; s_duli_20cm moved to independent sub-account (14.2) with >=1.7T gate
         passed_sids = [x["sid"] for x in res["passed"] if x["code6"] != jsj_code]
-        self.assertEqual(
-            passed_sids,
-            ["s_duli_20cm", "s_5ban", "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong", "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen"],
-        )
+        exp_main = ["s_5ban", "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong", "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen"]
+        if res["macro_gates"]["amt"].get("duli20cm_amt_ok"):
+            exp_main.append("s_duli_20cm")
+        self.assertEqual(passed_sids, exp_main)
 
         # Real macro gate checks: 2026-11-24 (ice>=3 vetoes L4 only), 2026-11-30 (amt>=2.2T vetoes s_5ban)
         r_ice = eng.filter_and_rank_s44([
@@ -212,12 +213,14 @@ class TestS44Live(unittest.TestCase):
             last_stdout = p.stdout
         latest = json.loads(tmp_out.read_text(encoding="utf-8"))
         self.assertEqual(latest["buy_date"], "2026-12-09")
-        self.assertEqual(latest.get("rules_version"), "S4.5")
+        self.assertEqual(latest.get("rules_version"), "S5.0")
         self.assertEqual(latest.get("a4_space30_veto_le_pct"), 18.0)
         self.assertEqual(latest.get("s_high_cb_state", {}).get("rule"), "preW1_2loss_cb")
-        self.assertIsInstance(latest.get("wide_fallback_k1"), list)
+        self.assertEqual(latest.get("wide_fallback_k1"), [])
         self.assertEqual(latest.get("s_abn12_summary", {}).get("open_band_pct"), [-3.5, 3.5])
-        for tok in ("S4.5", "18.0%", "preW1", "【S4.5 宽口径兜底 k=1（仅全市场无窄口径时供参考，不自动下单）】", "±3.5%"):
+        self.assertIn("s_proto_a_3to4_watch", latest)
+        self.assertIn("s_duli_20cm_sub_account", latest)
+        for tok in ("S5.0", "18.0%", "preW1", "S5.0 主仓 20 项宽口径 k=1 已全部退役", "±3.5%", "2026年7月后有效", "2026年10月起有效"):
             self.assertIn(tok, last_stdout)
         src_map = {x["name"]: x["status"] for x in latest["health"]["sources"]}
         for core_nm in ("SFC_PQ", "TABLE2_PQ", "CNINFO_DB", "ZDJK_DIR", "S44_IDX_CACHE", "IDX5_CACHE_ORIG", "ZSXQ_STK_PQ", "ZSXQ_THM_PQ"):
@@ -253,17 +256,18 @@ class TestS44Live(unittest.TestCase):
     def test_09_s45_rules_and_wide_k1(self) -> None:
         import fast_20cm_ranglu_today as f20  # noqa: E402
 
-        # 1. s45_wide_band_rules.json schema & k=1 / Arch C / sub-account checks
+        # 1. s45_wide_band_rules.json S5.0 schema: all 20 main wide_k1 retired, 3-tier switch + NO_PROMOTE locked
         cfg = eng.load_s45_wide_rules()
         self.assertEqual(cfg["schema_version"], "s45_wide_band_rules_v1")
-        self.assertEqual(cfg["rules_version"], "S4.5")
-        self.assertEqual(cfg["scheduling_architecture"]["chosen"], "ArchC_List1InMain_Plus_ArchA_WideFallback")
-        self.assertEqual(cfg["k_budget"]["main_portfolio_max_k"], 1)
-        self.assertEqual(cfg["k_budget"]["s_abn12_max_k"], 1)
+        self.assertEqual(cfg["rules_version"], "S5.0")
+        self.assertFalse(eng.is_wide_k1_enabled())
+        self.assertEqual(cfg["list2_wide_fallback_pool_k1"], [])
+        self.assertEqual(len(cfg["retired_wide_band_rules_s5"]), 20)
+        self.assertEqual(len({x["id"] for x in cfg["retired_wide_band_rules_s5"]}), 20)
         self.assertEqual(len(cfg["list1_direct_main_upgrades"]), 5)
-        self.assertEqual(len(cfg["list2_wide_fallback_pool_k1"]), 20)
-        self.assertEqual(len({x["id"] for x in cfg["list2_wide_fallback_pool_k1"]}), 20)
         self.assertEqual(len(cfg["excluded_conflicts"]), 8)
+        self.assertEqual(cfg["s5_3tier_nopromote_spec"]["bundle"], "BND4_REF3_P13")
+        self.assertEqual(cfg["s5_3tier_nopromote_spec"]["slot_mode"], "NO_PROMOTE")
         sub_r = cfg["s_abn12_sub_account_rule"]
         self.assertAlmostEqual(sub_r["direct_upgrade"]["open_ret_min"], -0.035)
         self.assertAlmostEqual(sub_r["direct_upgrade"]["open_ret_max"], 0.035)
@@ -283,16 +287,16 @@ class TestS44Live(unittest.TestCase):
         self.assertAlmostEqual(r_185["space_30d200"], 18.5, places=2)
         self.assertFalse(r_185["veto_a4"])
 
-        # 3. classify_candidate_edge (narrow / k=1 pass / k=2 block / true vs fake edge)
+        # 3. classify_candidate_edge: S5.0 disables main wide_k1 (passed_wide_k1=False), preserves true vs fake edge
         e_nar = eng.classify_candidate_edge(70.5, 70.0, [])
         self.assertTrue(e_nar["passed_narrow"])
         self.assertFalse(e_nar["passed_wide_k1"])
         e_k1 = eng.classify_candidate_edge(69.7, 70.0, [], wide_hits=["L2_thr695"], max_k=1)
-        self.assertTrue(e_k1["passed_wide_k1"])
-        self.assertEqual(e_k1["k_wide"], 1)
-        e_k2 = eng.classify_candidate_edge(69.7, 70.0, [], wide_hits=["S12_open_hi85", "S12_to_hi20"], max_k=1)
-        self.assertFalse(e_k2["passed_wide_k1"])
-        self.assertEqual(e_k2["k_wide"], 2)
+        self.assertFalse(e_k1["passed_wide_k1"])
+        self.assertEqual(e_k1["k_wide"], 0)
+        self.assertTrue(e_k1["is_true_edge"])
+        e_k1_ov = eng.classify_candidate_edge(69.7, 70.0, [], wide_hits=["L2_thr695"], max_k=1, allow_wide_override=True)
+        self.assertTrue(e_k1_ov["passed_wide_k1"])
         e_fake = eng.classify_candidate_edge(55.0, 70.0, ["A1_zdjk", "A2_reg_letter"])
         self.assertFalse(e_fake["is_true_edge"])
         self.assertIn("非卡边", e_fake["label"])
@@ -300,7 +304,7 @@ class TestS44Live(unittest.TestCase):
         self.assertTrue(e_true["is_true_edge"])
         self.assertIn("真卡边", e_true["label"])
 
-        # 4. L4_F05_sr, L4_F08_yz20, L2_rk_slope & L2 69.7 wide-only
+        # 4. L4_F05_sr, L4_F08_yz20, L2_rk_slope & S5.0 L2 69.7 no longer passes wide_k1
         self.assertEqual(f20.calc_l4_f05_sr(0.08), 0.0)
         self.assertAlmostEqual(f20.calc_l4_f05_sr(0.10), -2.5)
         self.assertAlmostEqual(f20.calc_l4_f05_sr(0.125), -3.75)
@@ -314,9 +318,8 @@ class TestS44Live(unittest.TestCase):
         shift_697 = 69.7 - float(probe["candidates"][0]["score_uni"]) + float(f20.PARAMS_L2_INST["l2_shift"])
         res_l2 = f20.score_l2_inst(ctx_l2, params={"l2_shift": shift_697})
         self.assertEqual(res_l2["n_passed"], 0)
-        self.assertEqual(res_l2["n_wide_k1"], 1)
-        self.assertAlmostEqual(res_l2["wide_candidates"][0]["score_uni"], 69.7, places=2)
-        self.assertEqual(res_l2["wide_candidates"][0]["wide_hits"], ["L2_thr695"])
+        self.assertEqual(res_l2["n_wide_k1"], 0)
+        self.assertEqual(res_l2["wide_candidates"], [])
 
         # 5. s_abn12 -3.4% direct pass & yellow-light k=1 composite checks
         r_ab_34 = abn12.scan_abn12(buy_date="2026-02-11", mock_open={"603618": -0.034})
@@ -417,6 +420,53 @@ class TestS44Live(unittest.TestCase):
         res = eod.run_eod_closeout(trade_date="2026-12-11", dry_run=True)
         self.assertEqual(res["next_trade_date"], "2026-12-14")
         self.assertEqual(res["sell_plan_guard_status"], "GREEN")
+
+    def test_14_s5_3tier_nopromote_and_subaccounts(self):
+        """S5.0 三档量能开关 + NO_PROMOTE + 独立五板[1.3T,2.2T) + 独立20cm移出主仓 + s_abn12退役S3only + ProtoA。"""
+        import s5_regime_engine as s5
+        import dual_core_temp_radar as dctr
+
+        # 1. 3-tier switch & NO_PROMOTE on s_2to3 (000812) and s_20cm_l4_v11 (688798)
+        r23_blk = s5.apply_s5_2to3_rank1("000812", 95.0, "2026-12-11")
+        self.assertFalse(r23_blk["s5_passed"])
+        self.assertTrue(r23_blk["no_promote_blocked"])
+        self.assertEqual(r23_blk["delta_ref3"], -10.0)
+
+        rl4_blk = s5.apply_s5_l4_rank1("688798", 75.0, "2026-12-11")
+        self.assertFalse(rl4_blk["s5_passed"])
+        self.assertTrue(rl4_blk["no_promote_blocked"])
+        self.assertLess(rl4_blk["delta_e02"], 0.0)
+
+        # <1.3T zero damage check
+        r23_low = s5.apply_s5_2to3_rank1("002969", 92.0, "2025-06-05")
+        self.assertTrue(r23_low["s5_passed"])
+        self.assertEqual(r23_low["delta_anc"], 0.0)
+        self.assertEqual(r23_low["delta_ref3"], 0.0)
+
+        # 2. s_5ban lower volume guard <1.3T veto
+        r_low_5b = eng.filter_and_rank_s44([
+            {"sid": "s_5ban", "code6": "000008", "score": 5.0},
+            {"sid": "s_3to4", "code6": "000007", "score": 92.0},
+        ], "2025-06-05", "2025-06-06")
+        self.assertTrue(r_low_5b["macro_gates"]["amt"]["veto_5ban_amt_lt13t"])
+        self.assertIn(("s_5ban", "000008"), {(x["sid"], x["code6"]) for x in r_low_5b["vetoed"]})
+        self.assertEqual(r_low_5b["top_pick"]["sid"], "s_3to4")
+
+        # 3. s_duli_20cm moved out of Tier-0 main slot
+        rdc = dctr.run_radar(asof_date="2026-12-11")
+        self.assertTrue(all(x.get("strategy_id") == "duli_5b" for x in (rdc.get("tier0_top_picks") or [])))
+        self.assertIn("sub_account_20cm_picks", rdc)
+
+        # 4. s_abn12 S3only retired (2026-12-11 603232 ds_zt=4 must be in s3only_retired_pool, not s4_pure_pool)
+        r_ab = abn12.scan_abn12(buy_date="2026-12-11", premarket=True)
+        self.assertEqual(r_ab.get("rules_version"), "S5.0")
+        self.assertTrue(r_ab.get("s3only_retired"))
+        self.assertIn("603232", [x["code6"] for x in (r_ab.get("s3only_retired_pool") or [])])
+        self.assertNotIn("603232", [x["code6"] for x in (r_ab.get("s4_pure_pool") or [])])
+
+        # 5. Proto A zero-cash watch hits 601579 on 2026-12-09
+        r_pa = s5.scan_proto_a_3to4_watch("2026-12-09", "2026-12-10")
+        self.assertIn("601579", [x["code6"] for x in (r_pa.get("candidates") or [])])
 
 
 if __name__ == "__main__":

@@ -1667,34 +1667,8 @@ def score_shigh_live_and_wide(
             return round(base_n + (0.0 - pts_csi_n), 2)
         return base_n
 
+    # S5.0: all 20 main-portfolio wide_k1 rules retired (Pure Narrow Only)
     wide_ok, k_wide, wide_tags, w_base, w_tot, w_blk = False, 0, "", base_n, base_n, ""
-    if len(non_thr_hits) >= 2:
-        k_wide = len(non_thr_hits)
-        wide_tags = "|".join(non_thr_hits)
-        w_blk = f"k_wide={k_wide}>=2拦截({wide_tags})"
-    elif len(non_thr_hits) == 1:
-        tag1 = non_thr_hits[0]
-        w_base = _apply_one(tag1)
-        if tag1 == "SH_pion25":
-            if 86.0 <= w_base < 88.0:
-                k_wide, wide_tags = 2, "SH_pion25|SH_thr86"
-                w_blk = f"k_wide=2拦截({wide_tags})"
-            else:
-                k_wide, wide_tags = 1, tag1
-                w_blk = f"SH_pion25前置底分{w_base:.1f}<88不可单独挽救"
-        elif w_base >= 88.0:
-            sw_w = 6.0 if in_sw_n else 0.0
-            w_tot = round(w_base + sw_w, 2)
-            k_wide, wide_tags, wide_ok = 1, tag1, True
-        elif 86.0 <= w_base < 88.0:
-            k_wide, wide_tags = 2, f"SH_thr86|{tag1}"
-            w_blk = f"k_wide=2拦截({wide_tags})"
-        else:
-            k_wide, wide_tags, w_tot = 1, tag1, w_base
-            w_blk = f"单宽({tag1})后{w_base:.1f}/88仍未过线"
-    else:
-        if 86.0 <= base_n < 88.0:
-            k_wide, wide_tags, w_base, w_tot, wide_ok = 1, "SH_thr86", base_n, base_n, True
 
     return {
         "passed": False, "score": score_n if not narrow_vetos else -999.0,

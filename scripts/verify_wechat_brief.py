@@ -24,10 +24,10 @@ FORBIDDEN_LEAK_PATTERNS = [
 ]
 
 FORBIDDEN_STYLE_PATTERNS = [
-    (r"\.hl\b|background\s*:\s*#fff[0-9a-f]{3}\b|background\s*:\s*#fef[0-9a-f]{3}\b", "yellow_highlighter_forbidden"),
+    (r"\.hl\b|background(?:-color)?\s*:\s*(?:#ffff[0-9a-e]{2}|#fff[0-9a-e][0-9a-f]{2}|#fef[0-9a-e][0-9a-f]{2})\b", "yellow_highlighter_forbidden"),
     (r"\.tag\b|border-radius\s*:\s*(?:[4-9]|[1-9]\d)px", "ai_card_or_pill_tag_forbidden"),
     (r"box-shadow\s*:", "card_shadow_forbidden"),
-    (r"background\s*:\s*#f[0-9a-f]{5}\b", "non_white_card_bg_forbidden"),
+    (r"background(?:-color)?\s*:\s*#f[0-9a-e][0-9a-f]{4}\b", "non_white_card_bg_forbidden"),
 ]
 
 

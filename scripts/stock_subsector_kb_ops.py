@@ -17,7 +17,8 @@ VOICE_LOG_DIR = REPO_ROOT / "sim-portfolio/data/voice_research_logs"
 LOCK_PATH = KB_PATH.with_suffix(".lock")
 _KB_CACHE: tuple[float, dict[str, Any]] | None = None
 COMPACT_FIELDS = (
-    "code6", "name", "theme_l1", "sub_link_l2", "market_core_tier",
+    "code6", "name", "theme_l1", "sub_link_l2", "core_2d_verdict", "market_core_tier",
+    "up20_mean_ret", "up20_win_ex", "up20_ge5_cnt",
     "rob_ex_corr_5m", "rob_ex_corr_1m", "rob_max_20d_corr", "rob_peak_20d_date",
     "fin_totals", "revenue_note", "customers", "suppliers", "exact_part_work", "zsxq_verified_at",
 )

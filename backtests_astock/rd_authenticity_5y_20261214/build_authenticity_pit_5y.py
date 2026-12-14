@@ -23,6 +23,7 @@ if str(_HERE) not in sys.path:
 
 from auth_pit_common import OUT_DIR, SFC_PQ  # noqa: E402
 from auth_pit_inst_ir import compute_family_c, compute_family_d  # noqa: E402
+from auth_pit_revealed_industry import compute_revealed_and_orthodox  # noqa: E402
 from auth_pit_tape_kpl import (  # noqa: E402
     compute_kpl_tape_and_family_b,
     compute_sw2_tape_features,
@@ -36,15 +37,31 @@ def build_table(cutoff: str) -> pd.DataFrame:
     sfc = ctx["sfc"]
     print(f"[build] cutoff={cutoff} rows={len(sfc)} dates={len(ctx['sfc_dates'])} elapsed={time.time()-t0:.1f}s", flush=True)
 
-    sw2_feats, sw2_id = compute_sw2_tape_features(ctx)
+    sw2_feats, sw2_int = compute_sw2_tape_features(ctx, cutoff)
     print(f"[build] Family A1 (SW2 tape) done elapsed={time.time()-t0:.1f}s", flush=True)
 
-    kpl_b = compute_kpl_tape_and_family_b(ctx, sw2_id, cutoff)
+    kpl_b = compute_kpl_tape_and_family_b(ctx, sw2_int["sw2_id"], sw2_int["all_sw_lookup"], cutoff)
     prim_pid = kpl_b.pop("prim_pid_mat")
     plates = kpl_b.pop("plates")
-    del sw2_id
-    gc.collect()
+    kpl_idx_mat = kpl_b.pop("kpl_idx_mat")
+    kpl_c20_own = kpl_b.pop("kpl_c20_own")
+    kpl_c60_own = kpl_b.pop("kpl_c60_own")
+    kpl_c120_own = kpl_b.pop("kpl_c120_own")
+    mainop_match_mat = kpl_b.pop("mainop_match_mat")
+    mainop_rev_only_mat = kpl_b.pop("mainop_rev_only_mat")
+    mainop_new_match_mat = kpl_b.pop("mainop_new_match_mat")
+    sw2_purity_mat = kpl_b.pop("sw2_purity_mat")
     print(f"[build] Family A2 + B (KPL/MAINOP/ZSXQ) done elapsed={time.time()-t0:.1f}s", flush=True)
+
+    rev_feats = compute_revealed_and_orthodox(
+        ctx, sw2_int["sw2_id"], sw2_int["sw2_names"], sw2_int["sw2_idx"],
+        sw2_int["sw2_c20_own"], sw2_int["sw2_c60_own"], prim_pid, plates,
+        kpl_idx_mat, kpl_c20_own, kpl_c60_own, kpl_c120_own,
+        mainop_match_mat, mainop_rev_only_mat, mainop_new_match_mat, sw2_purity_mat, cutoff,
+    )
+    del sw2_int, kpl_idx_mat, kpl_c20_own, kpl_c60_own, kpl_c120_own, mainop_match_mat, mainop_rev_only_mat, mainop_new_match_mat, sw2_purity_mat
+    gc.collect()
+    print(f"[build] Buwen 2-Layer Revealed Attribution done elapsed={time.time()-t0:.1f}s", flush=True)
 
     fam_c = compute_family_c(ctx, prim_pid, plates, cutoff)
     del prim_pid, plates
@@ -59,7 +76,7 @@ def build_table(cutoff: str) -> pd.DataFrame:
         "date": sfc["date"].to_numpy(),
         "code6": sfc["code6"].to_numpy(),
     })
-    for d in (sw2_feats, kpl_b, fam_c, fam_d):
+    for d in (sw2_feats, kpl_b, rev_feats, fam_c, fam_d):
         for k, v in d.items():
             out[k] = v
 
@@ -134,9 +151,11 @@ def run_gate0_audit(df_full: pd.DataFrame, df_trunc: pd.DataFrame) -> dict[str, 
     conditional_cols = {
         "kpl_ex_corr_20d", "kpl_ex_corr_60d", "kpl_ex_corr_120d", "kpl_max_20d_corr_120d",
         "kpl_top15_ex_ret_120d", "kpl_top15_zt_rate_120d", "sw2_purity_in_theme", "mainop_top1_rev_pct",
+        "rev_top1_kpl_corr_20d", "rev_top1_kpl_corr_60d", "target_kpl_corr_pct_20d",
+        "target_kpl_corr_pct_60d", "target_kpl_corr_pct_120d",
     }
     era25_only_cols = {"zsxq_theme_hits_60d"}
-    skip_cols = {"date", "code6", "kpl_primary_plate"}
+    skip_cols = {"date", "code6", "kpl_primary_plate", "rev_top1_sw2_60d", "rev_top1_kpl_20d", "rev_top1_kpl_60d"}
 
     # Truncation drift check on <= 2024-12-31
     f_cut = df_full[df_full["date"] <= "2024-12-31"].sort_values(["date", "code6"]).reset_index(drop=True)

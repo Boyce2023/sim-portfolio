@@ -264,28 +264,8 @@ def score_single_3to4_v40_row(r: dict) -> dict:
         tier = "总分未达90分放弃"
 
     cf_gap = 90 - sc
-    wide_hits: list[str] = []
-    wide_delta = 0
-    if (8.0 <= to < 9.5) or (28.0 < to <= 32.0):
-        wide_hits.append("S34_prev_to_8_32")
-        wide_delta += 3
-    if (30 <= mzt < 35) or (85 < mzt <= 90):
-        wide_hits.append("S34_mkt_zt_30_90")
-        wide_delta += 5
-
-    k_wide = len(wide_hits) if sc < 90 else 0
-    wide_tags = "|".join(wide_hits) if sc < 90 else ""
-    wide_ok = False
-    wide_sc = sc
-    wide_blk = ""
-    if sc < 90:
-        if k_wide == 1:
-            wide_sc = sc + wide_delta
-            wide_ok = wide_sc >= 90
-            if not wide_ok:
-                wide_blk = f"单宽({wide_tags})后{wide_sc}/90仍未过线"
-        elif k_wide >= 2:
-            wide_blk = f"k_wide={k_wide}>=2拦截({wide_tags})"
+    # S5.0: all 20 main-portfolio wide_k1 rules retired (Pure Narrow Only)
+    k_wide, wide_tags, wide_ok, wide_sc, wide_blk = 0, "", False, sc, ""
 
     if sc >= 90:
         edge_lbl = ""
