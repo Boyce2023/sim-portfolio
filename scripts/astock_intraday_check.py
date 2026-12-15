@@ -121,6 +121,11 @@ STRATEGY_INTRADAY_RULES = {
         "buy_window": "零梯队最高优：对应沪深开关ON且零10日监管/函/停牌/重点监控，次日非一字且高开<=+5.5%买入",
         "exit_rule": "买入次日(D2)至D4盘中触及或越过10日100%严重异动95%止盈线立即止盈(max(今开,95%线+0.01))；否则持至D4收盘清仓(跌停顺延)",
     },
+    "duli_kayidong": {
+        "name": "独立卡异动 S6.1 (零梯队P0.2)",
+        "buy_window": "零梯队P0.2(排独立五板后): T-1成交[1.3T,2.2T)，10cm 3至5连板+前置1至8日波段+sp10(0,12]%+sp30>18%+A1..A4，T+1非一字非跌停且高开<+9.5%竞价直买",
+        "exit_rule": "D1早盘<=昨收-5%(09:25)斩仓 + 预挂95%严重异动止盈线(含封涨停即止盈)；买日封死涨停(buy_day_sealed=True)则D1 14:55走ZTBreak_Close(CLOSE_NOT_ZT)，否则D1 14:55=NONE；D2续挂95%止盈且14:55走CLOSE_FORCE强制清仓(跌停顺延)",
+    },
     "duli_4b": {
         "name": "独立四板 S6.0 (尾盘14:55 · 主仓第2层末尾 p=15.0)",
         "buy_window": "主仓空仓尾盘14:55自动直买(TAIL_DIRECT)：T-1成交[1.30T,1.85T]且20日量比<=1.15，10cm非ST严格4连板无A1..A4/毒丸，今开<+5%、最高<+9.5%、14:55涨跌(-9.5%,0%)、真实换手>=40%",
@@ -274,6 +279,10 @@ def build_strategy_intraday_hint(
         "s_5ban": "duli_5b",
         "duli5b": "duli_5b",
         "独立五板": "duli_5b",
+        "s_duli_kayidong": "duli_kayidong",
+        "duli_kayidong": "duli_kayidong",
+        "kayidong": "duli_kayidong",
+        "独立卡异动": "duli_kayidong",
         "s_duli_4b": "duli_4b",
         "duli4b": "duli_4b",
         "独立四板": "duli_4b",
@@ -618,6 +627,51 @@ def build_strategy_intraday_hint(
                 hints.append(
                     f"[duli_5b 独立五板 V25.0] {hd_lbl} | {p95_s} | 次开<=+5.5%买入，D2至D4触95%线即止盈，否则D4收盘清仓"
                 )
+        elif k == "duli_kayidong":
+            eff_p95 = p95_line if (p95_line is not None and p95_line > 0.0) else (float(quote["p95_line"]) if quote.get("p95_line") else None)
+            cut5_px = round(prev_c * 0.95, 2) if prev_c > 0.0 else 0.0
+            hd_kd_val = int(hold_day) if hold_day is not None else None
+            hd_kd_lbl = f"持仓D{hd_kd_val}/2" if hd_kd_val is not None else "持仓天数未传(--hold-day N, 默认按D1看)"
+            p95_s = (
+                f"95%异动止盈线={eff_p95:.2f}元(距今{(eff_p95 / now_p - 1.0) * 100.0:+.2f}%)"
+                if (eff_p95 is not None and eff_p95 > 0.0 and now_p > 0.0)
+                else (f"95%异动止盈线={eff_p95:.2f}元" if (eff_p95 is not None and eff_p95 > 0.0) else "95%异动止盈线待日线核对")
+            )
+            cut5_s = f"D1早盘-5%斩仓线={cut5_px:.2f}元" if cut5_px > 0.0 else "D1早盘-5%斩仓线待昨收核对"
+            if sealed_board is True:
+                zt_brk_s = "买日封板(buy_day_sealed=True): D1 14:55走ZTBreak_Close(CLOSE_NOT_ZT未封清仓)"
+            elif sealed_board is False:
+                zt_brk_s = "买日未封(buy_day_sealed=False): D1 14:55=NONE留仓，T+2 14:55 CLOSE_FORCE"
+            else:
+                zt_brk_s = "买日封板状态未传(--sealed-board yes/no): 若买日封死则D1 14:55走ZTBreak_Close(CLOSE_NOT_ZT)"
+            if is_suspended:
+                hints.append(f"[s_duli_kayidong 独立卡异动 S6.1] {hd_kd_lbl} | 今日停牌零成交，顺延观察 | {p95_s} | {zt_brk_s}")
+            elif hd_kd_val is not None and hd_kd_val >= 3:
+                if is_dt_locked:
+                    hints.append(f"🚨[S6.1 s_duli_kayidong D{hd_kd_val}超期跌停顺延] 跌停封死({dt_p:.2f}元) -> 顺延至次日非一字跌停开盘必清(SELL_0925_CUT_BELOW=9999.0 + T+2 14:55 CLOSE_FORCE)")
+                else:
+                    hints.append(f"🚨[S6.1 s_duli_kayidong D{hd_kd_val}超期必清] hold_day={hd_kd_val}>=3 -> 开盘必清(SELL_0925_CUT_BELOW=9999.0) + 14:55 CLOSE_FORCE")
+            else:
+                p95_hit = False
+                if (eff_p95 is not None and eff_p95 > 0.0) and (high_p >= eff_p95 - 1e-6 or now_p >= eff_p95 - 1e-6):
+                    p95_hit = True
+                    hints.append(
+                        f"🚨[S6.1 s_duli_kayidong 95%异动止盈触发] {hd_kd_lbl} | 最高{high_p:.2f}/现价{now_p:.2f} >= 95%止盈线({eff_p95:.2f}) -> 立即按95%线兑现(含涨停板)！"
+                    )
+                if (hd_kd_val in (None, 1)) and raw_open_p > 0.0 and cut5_px > 0.0 and raw_open_p <= cut5_px + 1e-6 and eff_hm <= 935:
+                    hints.append(
+                        f"🚨[S6.1 s_duli_kayidong D1早盘-5%斩仓触发] {hd_kd_lbl} | 今开{raw_open_p:.2f} <= {cut5_px:.2f}(-5%) -> 09:25/早盘破位清仓！"
+                    )
+                if is_dt_locked:
+                    hints.append(f"🚨[S6.1 s_duli_kayidong 跌停顺延] {hd_kd_lbl} | 跌停封死({dt_p:.2f}元)暂缓，开板或次日09:25清仓 | T+2 14:55 CLOSE_FORCE")
+                elif hd_kd_val == 2 and eff_hm >= 1455:
+                    hints.append(
+                        f"🔔[S6.1 s_duli_kayidong T+2 14:55 CLOSE_FORCE 强制清仓] {hd_kd_lbl} | {p95_s} | 无论是否涨停，今日14:55强制尾盘清仓！"
+                    )
+                elif not p95_hit:
+                    hints.append(
+                        f"[s_duli_kayidong 独立卡异动 S6.1] {hd_kd_lbl} | {p95_s} | {cut5_s} | T+2 14:55 CLOSE_FORCE强制清仓 | {zt_brk_s}"
+                    )
         elif k == "s_fangong":
             lim_fg = min(zt_p, round(open_p * 1.005, 2)) if (zt_p > 0.0 and open_p > 0.0) else 0.0
             hd_fg = f"持仓D{int(hold_day)}/5" if hold_day is not None else "持仓天数未传(--hold-day N)"
@@ -955,6 +1009,12 @@ def analyze_one(
         "notice_error": notice_err,
     }
     if strategy:
+        _strat_norm_ic = strategy.strip().lower()
+        if _strat_norm_ic in ("duli_kayidong", "s_duli_kayidong", "kayidong", "独立卡异动"):
+            _p95_cands = [x["p_95"] for x in (today_10d, today_30d) if isinstance(x, dict) and x.get("p_95")]
+            _p95_arg = min(_p95_cands) if _p95_cands else None
+        else:
+            _p95_arg = today_10d.get("p_95") if today_10d else None
         res["strategy_advice"] = build_strategy_intraday_hint(
             strategy,
             q,
@@ -967,7 +1027,7 @@ def analyze_one(
             vwap_streak=vwap_streak,
             now_hm=now_hm,
             bars_5m=bars_5m,
-            p95_line=(today_10d.get("p_95") if today_10d else None),
+            p95_line=_p95_arg,
             buy_date=buy_date,
             p93_line=(today_10d.get("p_93") if today_10d else None),
         )
@@ -987,12 +1047,12 @@ def main():
     ap = argparse.ArgumentParser(description="A股盘中1秒异动与竞价只读核查 (V25.0)")
     ap.add_argument("tickers", nargs="+", help="股票代码，如 600838 000678")
     ap.add_argument("--json", action="store_true", help="输出JSON")
-    ap.add_argument("--strategy", type=str, default="", help="附加策略盘中盯盘与撤单提醒: s_high/s_3to4/s_1to2/s_2to3/s_20cm/s_20cm_l4_v11/s_20cm_l2_inst/s_20cm_l1_lowopen/s_abn12/s_4to5/s_fangong/duli_20cm/duli_5b/duli_4b/all (s_pry已[RETIRED])")
+    ap.add_argument("--strategy", type=str, default="", help="附加策略盘中盯盘与撤单提醒: s_high/s_3to4/s_1to2/s_2to3/s_20cm/s_20cm_l4_v11/s_20cm_l2_inst/s_20cm_l1_lowopen/s_abn12/s_4to5/s_fangong/duli_20cm/duli_5b/duli_kayidong/duli_4b/all (s_pry已[RETIRED])")
     ap.add_argument("--xq-cnt", type=int, default=None, help="可选：s_1to2 D1~D3 09:25前雪球帖数，用于判定暗牌豁免")
     ap.add_argument("--d2-seal-ratio", type=float, default=None, help="可选：s_1to2 D2封成比 (如0.18)，用于判定暗牌豁免")
-    ap.add_argument("--sealed-board", type=str, default="", choices=["", "yes", "no"], help="可选：s_2to3 前日是否封死三板 (yes/no)")
+    ap.add_argument("--sealed-board", type=str, default="", choices=["", "yes", "no"], help="可选：s_2to3/duli_kayidong 买入日是否封死涨停 (yes/no)")
     ap.add_argument("--risk7-cnt", type=int, default=None, help="可选：s_3to4 V23.2 7项风险因子命中数")
-    ap.add_argument("--hold-day", type=int, default=None, help="可选：持仓天数 (买入当日=1，用于 s_2to3 / duli_20cm / duli_5b / s_fangong)")
+    ap.add_argument("--hold-day", type=int, default=None, help="可选：持仓天数 (买入次日=1，用于 s_2to3 / duli_20cm / duli_5b / duli_kayidong / s_fangong)")
     ap.add_argument("--reopen-cnt", type=int, default=None, help="可选：覆盖5m二次炸板次数")
     ap.add_argument("--vwap-streak", type=int, default=None, help="可选：覆盖5m连续破VWAP根数")
     ap.add_argument("--now-hm", type=int, default=None, help="可选：覆盖当前HHMM时间(如1320)")

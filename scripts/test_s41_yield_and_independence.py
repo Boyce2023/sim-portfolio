@@ -1,7 +1,7 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
 """
-test_s41_yield_and_independence.py — S4.2 实盘信号发射与策略规则升级全量单测 (7/7)
+test_s41_yield_and_independence.py — S6.1 / V25.2 实盘信号发射与策略规则升级全量单测 (7/7)
 """
 from __future__ import annotations
 
@@ -54,8 +54,8 @@ def _load_s4_validator():
 def test_a_retired_s_20cm_deepopen() -> None:
     assert "s_20cm_deepopen" in emitter.RETIRED_BUY_STRATEGIES
     assert "s_20cm_deepopen" not in emitter.ACTIVE_BUY_STRATEGIES
-    assert s4_emit.DISPLAY_VERSION == "S4.2"
-    assert emitter.SYSTEM_VERSION == "V25.0"
+    assert s4_emit.DISPLAY_VERSION == "S6.1"
+    assert emitter.SYSTEM_VERSION == "V25.2"
     assert emitter.SCHEMA_VERSION == "v25_daily_order_signal_v1"
 
     # 1) Buy path: v22_pick_obj with s_20cm_deepopen or legacy "20cm" MUST NOT trigger buy
@@ -302,12 +302,12 @@ def test_e_d12_yfinance_and_executor_untouched() -> None:
 
 def test_f_s42_4to5_priority_and_cancel_hhmm() -> None:
     expected_order = (
-        "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong",
-        "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen",
+        "s_duli_kayidong", "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong",
+        "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen", "s_abn12", "s_duli_4b",
     )
     assert emitter.ACTIVE_BUY_STRATEGIES == expected_order, emitter.ACTIVE_BUY_STRATEGIES
     reg = json.loads((SIM_DIR / "data" / "s4_strategy_registry.json").read_text(encoding="utf-8"))
-    assert reg["version"] == "S4.2"
+    assert reg["version"] == "S6.1"
     reg_ids = [r["id"] for r in reg["strategies"]]
     assert reg_ids.index("s_3to4") < reg_ids.index("s_high") < reg_ids.index("s_2to3") < reg_ids.index("s_4to5") < reg_ids.index("s_1to2")
 
@@ -421,6 +421,7 @@ def test_g_s42_duli5b_yizi_filter_and_l4_b1_b2() -> None:
         "plate_zt_cnt": {}, "plate_rk_map": {},
         "l4_b1_map": {"300111": 2, "300222": 0, "300333": 0, "300444": 0},
         "l4_full_fc_map": {"300111": 20.0, "300222": 20.0, "300333": 10.0, "300444": 25.0},
+        "l4_margin_elig_map": {"300111": True, "300222": True, "300333": True, "300444": True},
     }
     ctx_b1_0 = {**base_ctx, "l4_b1_map": {"300111": 0, "300222": 0, "300333": 0, "300444": 0}}
     r_l4_b0 = {x["code"]: x for x in f20r.score_l4_v11(ctx_b1_0)["candidates"]}
@@ -490,7 +491,7 @@ def main() -> int:
     test_f_s42_4to5_priority_and_cancel_hhmm()
     test_g_s42_duli5b_yizi_filter_and_l4_b1_b2()
     test_h_s42_csi1000_overseas_gate_l4_l1_only()
-    print("\n=== ALL S4.2 LIVE UPGRADE UNIT TESTS PASS (8/8) ===")
+    print("\n=== ALL S6.1 / V25.2 LIVE UPGRADE UNIT TESTS PASS (7/7) ===")
     return 0
 
 

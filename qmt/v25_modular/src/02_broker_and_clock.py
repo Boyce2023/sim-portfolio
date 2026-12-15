@@ -571,16 +571,18 @@ def _is_sealed_zt(tick, zt_px):
 
 
 def _is_sealed_dt(tick, dt_floor):
-    """封死跌停判定: 强制核验 last_px > 0 与 ask1 > 0 防缺口快照误判"""
+    """封死跌停判定: 强制核验 ref_px > 0 与 ask1 > 0 防缺口快照误判 (lastPrice=0时回退open)"""
     df = _safe_pos_float(dt_floor, 0.0)
     if (not isinstance(tick, dict)) or df <= 0.0:
         return False
     last_px = _safe_pos_float(tick.get("lastPrice"), 0.0)
+    open_px = _safe_pos_float(tick.get("open"), 0.0)
+    ref_px = last_px if last_px > 0.0 else open_px
     ask1 = _first_pos(tick.get("askPrice"), 0.0)
     bid1_vol = _first_vol(tick.get("bidVol"), 1.0)
     return (
-        (last_px > 0.0)
-        and (last_px <= df + 0.005)
+        (ref_px > 0.0)
+        and (ref_px <= df + 0.005)
         and (ask1 > 0.0)
         and (ask1 <= df + 0.005)
         and (bid1_vol <= 0.0)

@@ -171,9 +171,12 @@ def _load_s4_signal_attribution(trade_date: str) -> dict:
         return out
     out["display_version"] = str(sig.get("display_version") or sig.get("system_version") or "").strip()
     buy = sig.get("buy") if isinstance(sig.get("buy"), dict) else {}
+    pick_meta = sig.get("pick_meta") if isinstance(sig.get("pick_meta"), dict) else {}
     sell = sig.get("sell") if isinstance(sig.get("sell"), dict) else {}
     sell_meta = sig.get("sell_meta") if isinstance(sig.get("sell_meta"), dict) else {}
-    b_strat = str(buy.get("BUY_STRATEGY") or "").strip()
+    pm_strat = str(pick_meta.get("strategy") or "").strip()
+    wire_b_strat = str(buy.get("BUY_STRATEGY") or "").strip()
+    b_strat = pm_strat if (pm_strat and (not wire_b_strat or wire_b_strat in ("s_5ban", "s_20cm") or pm_strat in ("s_abn12", "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen"))) else wire_b_strat
     b_code = str(buy.get("BUY_CODE") or "").strip().upper()
     if b_code and b_strat:
         out["buy_map"][b_code] = {"strategy": b_strat, "display_version": out["display_version"]}
@@ -186,7 +189,12 @@ def _load_s4_signal_attribution(trade_date: str) -> dict:
         if not isinstance(s_obj, dict):
             return
         m_dict = m_obj if isinstance(m_obj, dict) else {}
-        s_strat = str(s_obj.get("SELL_STRATEGY") or m_dict.get("strategy") or s_obj.get("SELL_BASKET_MODE") or "").strip()
+        wire_s_strat = str(s_obj.get("SELL_STRATEGY") or "").strip()
+        meta_s_strat = str(m_dict.get("strategy") or "").strip()
+        if meta_s_strat and (not wire_s_strat or wire_s_strat in ("s_5ban", "s_20cm") or meta_s_strat in ("s_abn12", "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen")):
+            s_strat = meta_s_strat
+        else:
+            s_strat = wire_s_strat or meta_s_strat or str(s_obj.get("SELL_BASKET_MODE") or "").strip()
         if not s_strat:
             return
         is_yield = bool(float(s_obj.get("SELL_0925_CUT_BELOW") or 0.0) >= 9000.0 or m_dict.get("yield_price_tier"))
@@ -485,8 +493,45 @@ def sync_account_and_trades(dry_run: bool = False) -> dict:
             trades_doc["as_of_date"] = new_as_of
         _atomic_write_json(TRADES_PATH, trades_doc)
 
+    regime_recorded = 0
+    if not dry_run:
+        try:
+            import independent_regime_guard as irg
+            meta_lookup = irg._load_broker_strategy_metadata(signal_path=BRIDGE_DIR / "daily_order_signal.json")
+            closed_indep = irg.extract_broker_closed_trades(trades_doc, meta_lookup=meta_lookup)
+            if closed_indep:
+                existing_lg = {
+                    (x["sid"], x["code6"], x["buy_date"], x["exit_date"])
+                    for x in irg._load_ledger_trades(irg.LEDGER_PATH)
+                }
+                for tr in closed_indep:
+                    if tr.get("sid") not in irg.INDEPENDENT_STRATEGIES:
+                        continue
+                    k_lg = (tr["sid"], tr["code6"], tr["buy_date"], tr["exit_date"])
+                    if k_lg in existing_lg:
+                        continue
+                    irg.record_closed_trade(
+                        sid=tr["sid"],
+                        code6=tr["code6"],
+                        buy_date=tr["buy_date"],
+                        exit_date=tr["exit_date"],
+                        ret_pct=float(tr["ret_pct"]),
+                        name=str(tr.get("name") or ""),
+                        note=f"qmt_ingest:{tr.get('source', 'broker')}",
+                        ledger_path=irg.LEDGER_PATH,
+                        deduplicate=True,
+                    )
+                    existing_lg.add(k_lg)
+                    regime_recorded += 1
+        except Exception as exc_rg:
+            print(
+                f"[WARN qmt_ingest] 同步独立策略风控台账失败: {type(exc_rg).__name__}: {exc_rg}",
+                file=sys.stderr,
+            )
+
     res["new_deals_added"] = added
     res["total_qmt_deals"] = len(qmt_deals)
+    res["regime_ledger_recorded"] = regime_recorded
     res["ok"] = True
     return res
 
@@ -708,8 +753,8 @@ def archive_daily_dumps(dry_run: bool = False) -> dict:
                 try:
                     fp.unlink()
                     pruned += 1
-                except Exception:
-                    pass
+                except OSError as exc_prune:
+                    print(f"[WARN qmt_ingest] 清理旧快照 {fp} 失败: {exc_prune}", file=sys.stderr)
         if pruned:
             res["pruned_old_full_market"] = pruned
 

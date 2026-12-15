@@ -34,7 +34,9 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 import cn_trading_calendar as cn_cal  # noqa: E402
 import core30_ma5_subaccount_scanner as core30  # noqa: E402
+import fast_duli_kayidong_today as kd_mod  # noqa: E402
 import fast_s44_abn12_today as abn12  # noqa: E402
+import independent_regime_guard as irg  # noqa: E402
 import s44_rules_engine as eng  # noqa: E402
 import s45_morning_watchlist_helper as wl_helper  # noqa: E402
 import s5_regime_engine as s5_eng  # noqa: E402
@@ -45,6 +47,7 @@ OUT_LATEST = SIM_DIR / "data/s44_morning_latest.json"
 
 S45_PRIO_SPEC: dict[str, tuple[float, str]] = {
     "s_5ban": (0.1, "独立五板[2026年7月后有效]"),
+    "s_duli_kayidong": (0.2, "独立卡异动[2026年10月后有效]"),
     "s_3to4": (1.0, "三进四[5年常驻]"),
     "s_high": (2.0, "高标首阴[5年常驻]"),
     "s_2to3": (4.0, "二进三[5年常驻]"),
@@ -597,7 +600,12 @@ def _extract_v22_s45(sd: str, premarket: bool, sh_cb: dict[str, Any]) -> tuple[l
 
 
 def _collect_s45_signals(
-    sd: str, bd: str, live: bool, premarket: bool, cal: list[str],
+    sd: str,
+    bd: str,
+    live: bool,
+    premarket: bool,
+    cal: list[str],
+    rg_res: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     eng.load_four_indices_pit(sd)
     aligned, cache_dts = _check_cache_alignment(sd)
@@ -606,6 +614,74 @@ def _collect_s45_signals(
     wide_raw: list[dict[str, Any]] = []
     scan_status: dict[str, str] = {}
     res_v22: dict[str, Any] | None = None
+
+    def _run_kayidong() -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any], str]:
+        try:
+            with _capture_stdout_safe():
+                kd_res = kd_mod.scan_duli_kayidong(buy_date=bd, sig_date=sd, live=live, premarket=premarket)
+        except Exception as exc:
+            print(f"[ERROR_KAYIDONG_SCAN] {sd}->{bd}: {type(exc).__name__}: {exc}", file=sys.stderr)
+            err_res = {
+                "schema": "duli_kayidong_v1",
+                "strategy": "s_duli_kayidong",
+                "strategy_cn": "独立卡异动",
+                "sig_date": sd,
+                "buy_date": bd,
+                "mode": "premarket" if premarket else ("live" if live else "replay"),
+                "vol_gate_ok": False,
+                "mkt_amt_yi": 0.0,
+                "mkt_amt_t": 0.0,
+                "veto_reason": f"扫描异常: {type(exc).__name__}: {exc}",
+                "manually_paused": False,
+                "pause_reason": "",
+                "regime_status": "UNKNOWN",
+                "regime_warning": "",
+                "triggered": False,
+                "pick": None,
+                "premarket_candidates": [],
+                "candidates": [],
+                "open_passed": [],
+                "triggered_candidates": [],
+                "error": f"{type(exc).__name__}: {exc}",
+            }
+            return [], [], err_res, f"error:{type(exc).__name__}"
+        if not isinstance(kd_res, dict):
+            return [], [], {}, "error"
+        vol_ok = bool(kd_res.get("vol_gate_ok"))
+        paused = bool(kd_res.get("manually_paused"))
+        if premarket:
+            vol_note = "[1.3T,2.2T)放行" if vol_ok else f"量能门拦:{kd_res.get('veto_reason', '关闭')}"
+            if paused:
+                vol_note += f"|人工暂停:{kd_res.get('pause_reason', '')}"
+            p_l = [
+                _make_sig_item(
+                    "s_duli_kayidong",
+                    x["code6"],
+                    x.get("name"),
+                    score=x.get("t_amt_yi"),
+                    note=f"{vol_note}|{x.get('streak')}B/{x.get('pw_sub')}|10d余{float(x.get('sp10_t') or 0):.1f}%|95%={x.get('px_95_limit')}",
+                )
+                for x in (kd_res.get("premarket_candidates") or [])
+            ]
+            return [], p_l, kd_res, "ok"
+        n_l: list[dict[str, Any]] = []
+        if kd_res.get("triggered") and kd_res.get("pick") and not paused:
+            passed_rows = sorted(
+                kd_res.get("open_passed") or [],
+                key=lambda x: (-float(x.get("t_amt_yi") or 0.0), str(x.get("code6") or "")),
+            )
+            for x in passed_rows:
+                n_l.append(
+                    _make_sig_item(
+                        "s_duli_kayidong",
+                        x["code6"],
+                        x.get("name"),
+                        score=x.get("t_amt_yi"),
+                        open_pct=x.get("open_ret"),
+                        note=f"零梯队P0.2|95%={x.get('px_95_limit')}",
+                    )
+                )
+        return n_l, [], kd_res, "ok"
 
     def _run_20cm() -> tuple[list, list, dict[str, Any] | None, str]:
         mod = _import_script_safe("fast_20cm_ranglu_today")
@@ -643,17 +719,19 @@ def _collect_s45_signals(
     orig_out = sys.stdout
     sys.stdout = _ThreadLocalStdout(orig_out)
     try:
-        with ThreadPoolExecutor(max_workers=4) as ex:
+        with ThreadPoolExecutor(max_workers=5) as ex:
             f_t0 = ex.submit(_eval_tier0_narrow, sd, bd, live, premarket, cal)
+            f_kd = ex.submit(_run_kayidong)
             f_20 = ex.submit(_run_20cm)
             f_fg = ex.submit(_run_fg)
             f_v22 = ex.submit(_extract_v22_s45, sd, premarket, {}) if aligned else None
 
             t0_n, t0_p, scan_status["tier0"] = f_t0.result()
+            kd_n, kd_p, kd_res, scan_status["duli_kayidong"] = f_kd.result()
             n20, w20, r20_raw, scan_status["20cm_ranglu"] = f_20.result()
             nfg, wfg, rfg_raw, scan_status["fangong"] = f_fg.result()
-            narrow.extend(t0_n + n20 + nfg)
-            pending.extend(t0_p)
+            narrow.extend(t0_n + kd_n + n20 + nfg)
+            pending.extend(t0_p + kd_p)
             wide_raw.extend(w20 + wfg)
             if f_v22 is not None:
                 nv, wv, res_v22, scan_status["v22_5strats"] = f_v22.result()
@@ -682,7 +760,13 @@ def _collect_s45_signals(
         if k not in n_seen and k not in w_seen:
             w_seen.add(k)
             w_list.append(w)
-    wl = wl_helper.extract_premarket_watchlist(res_v22, r20_raw, rfg_raw, pending, sh_cb) if premarket else {}
+    wl = (
+        wl_helper.extract_premarket_watchlist(
+            res_v22, r20_raw, rfg_raw, pending, sh_cb, kd_res=kd_res, rg_res=rg_res,
+        )
+        if premarket
+        else {}
+    )
     if not premarket and w_list:
         wl_helper.enrich_wide_execution(w_list, res_v22, bd)
     wide_qmt = None
@@ -691,6 +775,7 @@ def _collect_s45_signals(
         "s_high_cb_state": sh_cb, "narrow_buys": n_list, "narrow_pending": pending,
         "wide_fallback_k1": w_list, "zero_narrow_market_wide": len(n_list) == 0,
         "premarket_watchlist": wl, "wide_qmt_preview": wide_qmt, "res_v22": res_v22,
+        "s_duli_kayidong": kd_res,
     }
 
 
@@ -776,8 +861,24 @@ def build_morning_report(
     zdjk = eng.load_zdjk_pit(sd, bd)
     reg = eng.load_reg_pit(sd)
     reg_letters = sorted([c for c, v in reg.items() if v.get("reg_letter_10d", 0) > 0])
+    try:
+        rg_res = irg.evaluate_independent_regime_guard(asof_date=bd)
+    except Exception as exc_rg:
+        print(f"[ERROR_REGIME_GUARD] evaluate_independent_regime_guard({bd}): {type(exc_rg).__name__}: {exc_rg}", file=sys.stderr)
+        rg_res = {
+            "schema": "independent_regime_guard_v1",
+            "asof_date": bd,
+            "overall_status": "ERROR",
+            "has_red_alert": True,
+            "has_amber_alert": False,
+            "red_strategies": [],
+            "amber_strategies": [],
+            "strategies": {},
+            "warnings": [f"独立策略连亏红灯哨兵异常(fail-closed): {type(exc_rg).__name__}: {exc_rg}"],
+            "error": f"{type(exc_rg).__name__}: {exc_rg}",
+        }
     # Both _collect_s45_signals and abn12(live=True) use direct Tencent quotes (zero yfinance import)
-    s45_sig = _collect_s45_signals(sd, bd, live, premarket, cal)
+    s45_sig = _collect_s45_signals(sd, bd, live, premarket, cal, rg_res=rg_res)
     if live and not premarket and s45_sig["zero_narrow_market_wide"] and s45_sig["wide_fallback_k1"]:
         s45_sig["wide_qmt_preview"] = wl_helper.render_wide_qmt_block(s45_sig["wide_fallback_k1"][0], bd)
     abn12_res = abn12.scan_abn12(buy_date=bd if not user_sig_date else None, sig_date=sd if user_sig_date else None, live=live, premarket=premarket)
@@ -815,9 +916,18 @@ def build_morning_report(
     red_items = [x for x in health_sources + health_caches if x["status"] == "RED"]
     if sell_guard.get("status") == "RED":
         red_items.append({"name": "live_sell_plan_guard", "status": "RED", "max_date": sell_guard.get("plan_date", ""), "note": sell_guard["note"]})
+    rg_level = str(rg_res.get("overall_status") or rg_res.get("alert_level") or "GREEN")
+    if rg_level == "RED_REGIME_SHIFT" or rg_res.get("has_red_alert"):
+        rg_note = str(
+            rg_res.get("summary_line")
+            or " | ".join(rg_res.get("warnings") or [])
+            or irg.format_guard_short_line(rg_res)
+            or "独立策略连续2笔大亏，市场可能异变"
+        )
+        red_items.append({"name": "independent_2loss_regime_guard", "status": "RED", "max_date": bd, "note": rg_note})
     payload = {
         "schema": "s44_morning_pipeline_v1",
-        "rules_version": "S6.0",
+        "rules_version": "S6.1",
         "effective_periods": dict(s5_eng.STRATEGY_EFFECTIVE_PERIODS),
         "mode": "premarket" if premarket else ("live" if live else "replay"),
         "a4_space30_veto_le_pct": a4_thr,
@@ -844,6 +954,8 @@ def build_morning_report(
             "veto_5ban_amt_lt13t": amt.get("veto_5ban_amt_lt13t", False),
             "veto_5ban_amt_ge22t": amt["veto_5ban_amt_ge22t"],
             "veto_5ban_amt_oob": amt.get("veto_5ban_amt_oob", False),
+            "veto_kayidong_amt_oob": amt.get("veto_kayidong_amt_oob", False),
+            "kayidong_amt_ok": amt.get("kayidong_amt_ok", False),
             "duli20cm_amt_ok": amt.get("duli20cm_amt_ok", False),
             "duli4b_overheat_ge20t": amt.get("duli4b_overheat_ge20t", False),
             "duli4b_gate_ok": amt.get("duli4b_gate_ok", False),
@@ -854,10 +966,13 @@ def build_morning_report(
             "zdjk_active": list(zdjk.values()),
             "reg_letter_10d_codes": reg_letters,
             "s_high_prew1_cb": sh_cb,
+            "independent_regime_guard": rg_res,
         },
+        "independent_regime_guard": rg_res,
+        "s_duli_kayidong": s45_sig.get("s_duli_kayidong") or {},
         "s_high_cb_state": sh_cb,
         "s45_summary": {
-            "rules_version": "S6.0",
+            "rules_version": "S6.1",
             "arch": (wide_cfg.get("scheduling_architecture") or {}).get("chosen", "S6_A2_T9a5F_L2M30_Tier2Abn_PlanA"),
             "wide_pool_count": len(wide_cfg.get("list2_wide_fallback_pool_k1") or []),
             "cache_aligned": s45_sig["cache_aligned"],
@@ -944,6 +1059,39 @@ def format_pipeline_report(p: dict[str, Any]) -> str:
     cb_line = f"{cb.get('status_label', '未知')} | {cb.get('cb_reason', '')}".strip(" |")
     s5r = m.get("s5_regime") or {}
     s5ban_st = "VETO(<1.3T停五板)" if m.get("veto_5ban_amt_lt13t") else ("VETO(>=2.2T停五板)" if m.get("veto_5ban_amt_ge22t") else "ON([1.3T,2.2T)放行)")
+    kd_p = p.get("s_duli_kayidong") or {}
+    kd_ok = bool(m.get("kayidong_amt_ok", not m.get("veto_kayidong_amt_oob", False) and not m.get("veto_5ban_amt_oob", False)))
+    if kd_p.get("manually_paused"):
+        kd_gate_st = f"PAUSED({kd_p.get('pause_reason', '人工暂停')})"
+    elif kd_ok:
+        kd_gate_st = "ON([1.3T,2.2T)放行)"
+    elif float(m.get("mkt_amt_t") or 0.0) < 1.3 or m.get("veto_5ban_amt_lt13t"):
+        kd_gate_st = "VETO(<1.3T停卡异动)"
+    else:
+        kd_gate_st = "VETO(>=2.2T停卡异动)"
+    rg_res = p.get("independent_regime_guard") or m.get("independent_regime_guard") or {}
+    if rg_res.get("error"):
+        rg_short = f"[独立策略风控异常] {rg_res['error']}"
+    elif rg_res:
+        rg_short = irg.format_guard_short_line(rg_res)
+    else:
+        rg_short = "未评估"
+    rg_warn_lines: list[str] = []
+    rg_level = str(rg_res.get("overall_status") or rg_res.get("alert_level") or "GREEN")
+    if rg_level in ("RED_REGIME_SHIFT", "AMBER_1_BIG_LOSS", "ERROR") or rg_res.get("has_red_alert") or rg_res.get("has_amber_alert"):
+        strats_rg = rg_res.get("strategies") or {}
+        for sid_rg in irg.STRATEGY_ORDER:
+            st_rg = strats_rg.get(sid_rg) or {}
+            if st_rg.get("status") in ("RED_REGIME_SHIFT", "AMBER_1_BIG_LOSS"):
+                lt = st_rg.get("last_trade")
+                lt_s = f" | 最近={lt['exit_date']} {lt['code6']}{lt.get('name', '')}({lt['ret_pct']:+.2f}%)" if lt else ""
+                rg_warn_lines.append(
+                    f"    ! [{st_rg.get('status')}] {st_rg.get('name_cn', sid_rg)}({sid_rg}): "
+                    f"连大亏{st_rg.get('consec_big_losses', 0)}笔 -> {st_rg.get('warning', '')}{lt_s}"
+                )
+        if not rg_warn_lines:
+            for w_msg in (rg_res.get("warnings") or []):
+                rg_warn_lines.append(f"    ! {w_msg}")
     d20_sub = p.get("s_duli_20cm_sub_account") or {}
     d20_cands = d20_sub.get("candidates") or []
     d20_line = (
@@ -954,13 +1102,16 @@ def format_pipeline_report(p: dict[str, Any]) -> str:
         f"\n[2] {rv} 全市场宏观开关与风控面板:",
         f"  * 全局 A4 30日200%异动空间硬线: > {a4_thr:.1f}% (<= {a4_thr:.1f}% 否决; A3 10日100% > 0%)",
         f"  * S5.0 三档T-1成交开关 (NO_PROMOTE不顶位): {m['mkt_amt_yi']:.1f}亿 ({m['mkt_amt_t']:.4f}T) 档位={s5r.get('tier_label', 'N/A')} | 2to3权重={s5r.get('w_05_10_10', 0):.1f} | L4权重={s5r.get('w_05_10_15', 0):.1f} | 1to2_S1c={'ON' if s5r.get('s1c_active') else 'OFF'}",
-        f"  * 独立五板[2026年7月后有效] [1.3T,2.2T)护栏: {s5ban_st} | 独立20cm[小副仓,>=1.7T]: {'ON' if m.get('duli20cm_amt_ok') else 'OFF'} | 独立四板[主仓p=15.0,1.30T..1.85T&量比<=1.15]: {'ON(甜区)' if m.get('duli4b_gate_ok') else ('过热警示(>=2.0T)' if m.get('duli4b_overheat_ge20t') else 'OFF(非甜区/量比>1.15)')}",
+        f"  * 独立五板[2026年7月后有效] [1.3T,2.2T)护栏: {s5ban_st} | 独立卡异动[P0.2, 2026年10月后有效, [1.3T,2.2T)]: {kd_gate_st} | 独立20cm[小副仓,>=1.7T]: {'ON' if m.get('duli20cm_amt_ok') else 'OFF'} | 独立四板[主仓p=15.0,1.30T..1.85T&量比<=1.15]: {'ON(甜区)' if m.get('duli4b_gate_ok') else ('过热警示(>=2.0T)' if m.get('duli4b_overheat_ge20t') else 'OFF(非甜区/量比>1.15)')}",
+        f"  * 独立策略连亏红灯哨兵(任一策略连续2笔<=-5%提醒排查): {rg_short}",
+        *rg_warn_lines,
         f"  * 高标 s_high preW1 两连亏熔断 (<=-5.0%): {cb_line}",
         f"  * 连冰3日最大: {m['mkt_ice_3d_max']} (连冰={m['mkt_ice_streak']}) | VetoL4_Ice>=3: {'ON(停L4)' if m['veto_l4_ice3'] else 'OFF(放行L4)'}",
         f"  * 申万二级>=4板虹吸受阻行业 (仅拦L1+L4): {sw2_str}",
         f"  * 重点监控红灯(A1, start<=buy<=end): {zd_str}",
         f"  * 近10日发函禁买(A2): {len(m['reg_letter_10d_codes'])}只 {m['reg_letter_10d_codes']}",
         "",
+        *(([kd_mod.format_cli(kd_p), ""]) if kd_p else []),
         d20_line,
         "",
         abn12.format_cli(ab),
@@ -983,19 +1134,22 @@ def format_pipeline_report(p: dict[str, Any]) -> str:
     n_buys = s45.get("narrow_buys") or []
     n_pend = s45.get("narrow_pending") or []
     w_list = s45.get("wide_fallback_k1") or p.get("wide_fallback_k1") or []
-    cov_s = "全11策略对齐" if s45.get("cache_aligned") else "局部扫描(5缓存基准日!=sig_date)"
+    cov_s = "全12策略对齐" if s45.get("cache_aligned") else "局部扫描(5缓存基准日!=sig_date)"
     scan_st = s45.get("scan_status") or {}
     bad_scans = {k: v for k, v in scan_st.items() if any(tok in str(v) for tok in ("unavailable", "error", "skipped"))}
     if p.get("mode") == "premarket":
         if bad_scans:
             lines.append(f"\n  [RED_SCAN_FAULT] 策略引擎扫描异常: {bad_scans}")
-        lines.extend(wl_helper.format_premarket_section(p.get("premarket_watchlist") or {}))
+        lines.extend(wl_helper.format_premarket_section(p.get("premarket_watchlist") or {}, rg_res=rg_res))
     else:
-        lines.append(f"\n[5] S6.0 主仓纯窄口径状态 (Tier 0 独立五板 + 主仓9常驻 + 第2层控异动V3, 100%纯净直通QMT | {cov_s}):")
+        lines.append(f"\n[5] S6.1 主仓纯窄口径状态 (Tier 0 独立五板>独立卡异动 + 主仓9常驻 + 第2层控异动V3/独立四板, 100%纯净直通QMT | {cov_s}):")
         if bad_scans:
             lines.append(f"  [RED_SCAN_FAULT] 策略引擎扫描异常(绝非合法空仓): {bad_scans}")
         if n_buys:
-            lines.append("  * 窄口径已过线: " + " | ".join(f"[{x['strategy_name']}] {x['code6']} {x['name']}(分={x['score']})" for x in n_buys))
+            lines.append("  * 窄口径已过线: " + " | ".join(
+                f"[{x['strategy_name']}] {x['code6']} {x['name']}(分={x['score']}" + (f", {x['note']}" if x.get("note") else "") + ")"
+                for x in n_buys
+            ))
         elif n_pend:
             lines.append("  * 窄口径盘前待定(待09:25): " + " | ".join(f"[{x['strategy_name']}] {x['code6']} {x['name']}" for x in n_pend))
         else:

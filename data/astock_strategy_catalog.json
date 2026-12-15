@@ -1,7 +1,7 @@
 {
   "schema": "astock_strategy_catalog_v1",
-  "version": "S6.0",
-  "updated_at": "2026-12-14T20:30:00+08:00",
+  "version": "S6.1",
+  "updated_at": "2026-12-15T13:05:00+08:00",
   "layers": {
     "L1_MAIN_CORE": "1号主钱袋·强占位核心(绝不给低顺位让路)",
     "L2_MAIN_YIELD": "1号主钱袋·尾部空仓让路层(空仓日买入,次日09:25给高顺位让路: 20cm三腿KeepZT > 控异动V3无条件plan_A)",
@@ -32,6 +32,21 @@
       "script": "sim-portfolio/scripts/fast_five_board_today.py",
       "s6_verdict": "KEEP_L1_MAIN",
       "s6_note": "保留p=0.1与[1.3T,2.2T)，禁放独立20cm进Tier0"
+    },
+    {
+      "id": "s_duli_kayidong",
+      "name": "独立卡异动",
+      "layer": "L1_MAIN_CORE",
+      "prio": 0.2,
+      "stage": "LIVE_PROD",
+      "effective_period": "2026年10月后有效",
+      "volume_gate": "[1.3T, 2.2T)",
+      "yield_policy": "NONE",
+      "exit_tree": "duli_kayidong_95tp_wc5_t2",
+      "v3_gate": true,
+      "script": "sim-portfolio/scripts/fast_duli_kayidong_today.py",
+      "s6_verdict": "LIVE_S61_L1_MAIN",
+      "s6_note": "排独立五板后p=0.2，锁[1.3T,2.2T)+3至5板前置洗盘+贴线(0%,12%]+95%止盈+次日-5%斩仓+T+2收盘清；独立策略连亏2笔大亏触发市场异变红灯提醒"
     },
     {
       "id": "s_3to4",

@@ -1,7 +1,7 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
 """
-v231_auto_signal_json_emitter.py — Mac 端 09:25:02 纯 Python 自动信号发射器 (V25.0 统一口径 · 含V23.2卖点深化)
+v231_auto_signal_json_emitter.py — Mac 端 09:25:02 纯 Python 自动信号发射器 (V25.2 统一口径 · S6.1 含独立卡异动 + V23.2卖点深化)
 ====================================================================================================
 职责：
   1. 跳过大模型思考，并发调用现役 fast_v22_shadow_today + fast_fangong_today（~2s），
@@ -51,10 +51,11 @@ PROD_SIGNAL_PATH = BRIDGE_DIR / "daily_order_signal.json"
 TEST_SIGNAL_PATH = BRIDGE_DIR / "daily_order_signal_test.json"
 ABN12_ACTIVE_POS_PATH = SIM_DIR / "data" / "s_abn12_active_pos.json"
 DULI4B_ACTIVE_POS_PATH = SIM_DIR / "data" / "s_duli4b_active_pos.json"
+DULI_KAYIDONG_ACTIVE_POS_PATH = SIM_DIR / "data" / "s_duli_kayidong_active_pos.json"
 
 DEFAULT_ACCOUNT_ID = "18890995"
-DISPLAY_VERSION = "S6.0"
-SYSTEM_VERSION = "V25.0"
+DISPLAY_VERSION = "S6.1"
+SYSTEM_VERSION = "V25.2"
 SOURCE_VERSION = "V23.2_Full"
 SCHEMA_VERSION = "v25_daily_order_signal_v1"
 RANGLU_20CM_STRATEGIES = frozenset({"s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen"})
@@ -62,14 +63,14 @@ TIER2_ABN_STRATEGIES = frozenset({"s_abn12"})
 TIER2_DULI4B_STRATEGIES = frozenset({"s_duli_4b"})
 TIER2_UNCOND_YIELD_STRATEGIES = TIER2_ABN_STRATEGIES | TIER2_DULI4B_STRATEGIES
 TIER2_YIELD_STRATEGIES = RANGLU_20CM_STRATEGIES | TIER2_UNCOND_YIELD_STRATEGIES
-PRIORITY_S4_STRATEGIES = frozenset({"s_5ban", "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong"})
+PRIORITY_S4_STRATEGIES = frozenset({"s_5ban", "s_duli_kayidong", "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong"})
 PRIORITY_ABOVE_ABN_STRATEGIES = PRIORITY_S4_STRATEGIES | RANGLU_20CM_STRATEGIES | frozenset({"s_20cm"})
 PRIORITY_ABOVE_DULI4B_STRATEGIES = PRIORITY_ABOVE_ABN_STRATEGIES | TIER2_ABN_STRATEGIES
 ACTIVE_BUY_STRATEGIES = (
-    "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong",
+    "s_duli_kayidong", "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong",
     "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen", "s_abn12", "s_duli_4b",
 )
-TIER0_STRATEGIES = ("duli_5b", "duli_20cm")
+TIER0_STRATEGIES = ("duli_5b", "duli_kayidong", "duli_20cm")
 RETIRED_BUY_STRATEGIES = frozenset({"s_pry", "pry", "s_fund", "s_20cm_deepopen", "20cm_deepopen"})
 RETIRED_STRATEGIES = RETIRED_BUY_STRATEGIES
 
@@ -86,6 +87,10 @@ STRAT_ID_MAP = {
     "duli_5b": "s_5ban",
     "s_duli_5b": "s_5ban",
     "duli5b": "s_5ban",
+    "duli_kayidong": "s_duli_kayidong",
+    "s_duli_kayidong": "s_duli_kayidong",
+    "kayidong": "s_duli_kayidong",
+    "独立卡异动": "s_duli_kayidong",
     "duli_20cm": "s_duli_20cm",
     "s_duli_20cm": "s_duli_20cm",
     "duli20cm": "s_duli_20cm",
@@ -127,7 +132,7 @@ import fast_shadow_4piece_today as sh21  # noqa: E402
 import fast_fangong_today as ffg    # noqa: E402
 import fast_4to5_today as f45       # noqa: E402
 import render_v24_param_block       # noqa: E402
-from cn_trading_calendar import is_cn_trading_day, next_cn_trading_day  # noqa: E402
+from cn_trading_calendar import is_cn_trading_day, next_cn_trading_day, prev_cn_trading_day  # noqa: E402
 from strategy_independence_guard import verify_registry_independence  # noqa: E402
 
 assert "yfinance" not in sys.modules, "D12 VIOLATION after imports!"
@@ -154,6 +159,26 @@ def _safe_run_abn12(
     try:
         import fast_s44_abn12_today as abn12
         return abn12.scan_abn12(
+            buy_date=buy_date,
+            live=(not premarket and not mock_open),
+            premarket=premarket,
+            mock_open=mock_open,
+            exclude_codes=exclude_codes,
+        ), ""
+    except Exception as exc:
+        return None, f"{type(exc).__name__}:{exc}"
+
+
+def _safe_run_duli_kayidong(
+    premarket: bool = False,
+    mock_open: dict[str, float] | None = None,
+    exclude_codes: set[str] | None = None,
+    buy_date: str | None = None,
+) -> tuple[dict | None, str]:
+    """Fail-closed wrapper for S6.1 Tier-0 P0.2 s_duli_kayidong (独立卡异动); failure never crashes main S4."""
+    try:
+        import fast_duli_kayidong_today as fkyd
+        return fkyd.scan_duli_kayidong(
             buy_date=buy_date,
             live=(not premarket and not mock_open),
             premarket=premarket,
@@ -306,11 +331,18 @@ def _lookup_prev_close_table1(code_qmt: str, trade_date: str) -> float:
     try:
         import pyarrow.parquet as pq
         import s44_rules_engine as _eng
+        exp_t1 = prev_cn_trading_day(td)
         cal = _eng.get_sfc_calendar()
         prevs = [d for d in cal if d < td]
         if not prevs:
             return 0.0
         t1_dt = prevs[-1]
+        if t1_dt != exp_t1:
+            print(
+                f"[WARN_PRE_CLOSE_TABLE1_STALE] {code_qmt} {td}: SFC_PQ t1_dt={t1_dt} != expected {exp_t1}",
+                file=sys.stderr,
+            )
+            return 0.0
         if (datetime.date.fromisoformat(td) - datetime.date.fromisoformat(t1_dt)).days > 12:
             return 0.0
         tbl = pq.read_table(
@@ -340,12 +372,12 @@ def _fetch_tencent_pre_close(code_qmt: str, trade_date: str = "") -> float:
             if len(f) > 30:
                 q_ts = str(f[30]).strip()
                 q_dt = f"{q_ts[:4]}-{q_ts[4:6]}-{q_ts[6:8]}" if len(q_ts) >= 8 and q_ts[:8].isdigit() else ""
-                # After close/evening premarket for tomorrow: f[3] is T-1 close while f[4] is T-2 close
-                if td_s and q_dt and q_dt < td_s:
+                # After close/evening premarket or historical replay: f[3]/f[4] belongs to a different trade date
+                if td_s and q_dt and q_dt != td_s:
                     fb_c = _lookup_prev_close_table1(code_qmt, td_s)
                     if fb_c > 0.0:
                         return fb_c
-                    if float(f[3] or 0.0) > 0.0:
+                    if q_dt < td_s and float(f[3] or 0.0) > 0.0:
                         return round(float(f[3]), 2)
             if len(f) > 5 and float(f[4] or 0.0) > 0.0:
                 return round(float(f[4]), 2)
@@ -838,6 +870,145 @@ def _apply_v232_sell_fields(
         if ("SELL_1455_MODE" not in explicit_keys) and (not is_plan_a_yield):
             sell["SELL_1455_MODE"] = "CLOSE_1345_NOT_ZT"
             sources["SELL_1455_MODE"] = "s6_duli4b_v3_1345_notzt"
+    elif sid == "s_duli_kayidong":
+        for k_off in ("SELL_V232_3TO4_ENABLED", "SELL_V232_20CM_ENABLED", "SELL_V232_2TO3_ENABLED", "SELL_1030_VWAP_CUT", "SELL_1430_ZHA_BAN_RUN"):
+            if k_off not in explicit_keys:
+                sell[k_off] = False
+                sources[k_off] = "s61_duli_kayidong_rule_off"
+        if "SELL_GUARD_START_HHMM" not in explicit_keys:
+            sell["SELL_GUARD_START_HHMM"] = 0
+            sources["SELL_GUARD_START_HHMM"] = "s61_duli_kayidong_rule_off"
+
+        c6_kd = code_qmt.split(".")[0].zfill(6)
+        b_dt_raw = str(buy_date or plan_src.get("buy_date") or plan_dict.get("buy_date") or meta_dict.get("buy_date") or "").strip()[:10]
+        if not b_dt_raw:
+            lk_kd = load_json_tolerant(DULI_KAYIDONG_ACTIVE_POS_PATH)
+            if isinstance(lk_kd, dict):
+                for lp in (lk_kd.get("positions") or []):
+                    if isinstance(lp, dict) and str(lp.get("code6") or lp.get("code") or "").split(".")[0].zfill(6) == c6_kd:
+                        if lp.get("buy_date"):
+                            b_dt_raw = str(lp.get("buy_date"))[:10]
+                        break
+                if not b_dt_raw:
+                    held_l = {str(h).split(".")[0].zfill(6) for h in (lk_kd.get("held_codes") or []) if str(h).strip()}
+                    if c6_kd in held_l and (lk_kd.get("buy_date") or lk_kd.get("trade_date")):
+                        b_dt_raw = str(lk_kd.get("buy_date") or lk_kd.get("trade_date"))[:10]
+        if not b_dt_raw:
+            pf_p_kd = SIM_DIR / "portfolio_state.json"
+            if pf_p_kd.exists():
+                pf_idx_kd = _index_portfolio_positions(load_json_tolerant(pf_p_kd) or {})
+                pinfo_kd = pf_idx_kd.get(c6_kd) or pf_idx_kd.get(code_qmt) or {}
+                raw_ps = str(pinfo_kd.get("strategy_id") or pinfo_kd.get("strategy") or "").strip()
+                if pinfo_kd and ((not raw_ps) or STRAT_ID_MAP.get(raw_ps, raw_ps) == "s_duli_kayidong"):
+                    b_dt_raw = str(pinfo_kd.get("buy_date") or pinfo_kd.get("entry_date") or "").strip()[:10]
+
+        b_dt_kd = ""
+        if b_dt_raw:
+            try:
+                datetime.date.fromisoformat(b_dt_raw)
+                b_dt_kd = b_dt_raw
+            except ValueError:
+                b_dt_kd = ""
+
+        pre_c_kd = float(sell.get("SELL_PRE_CLOSE") or 0.0)
+        if pre_c_kd <= 0.0:
+            pre_c_kd = _lookup_prev_close_table1(code_qmt, trade_date)
+            if pre_c_kd > 0.0:
+                sell["SELL_PRE_CLOSE"] = pre_c_kd
+
+        sealed_hint = None
+        for src_obj in (plan_src, plan_dict, meta_dict):
+            if isinstance(src_obj, dict) and ("buy_day_sealed" in src_obj) and (src_obj["buy_day_sealed"] is not None):
+                v_s = src_obj["buy_day_sealed"]
+                sealed_hint = (v_s.strip().lower() in ("1", "true", "yes", "y", "on")) if isinstance(v_s, str) else bool(v_s)
+                break
+
+        is_plan_a_yield = str(meta_dict.get("yield_action") or "").startswith("YIELD_")
+        kd_sell = None
+        kd_err_msg = ""
+        if b_dt_kd:
+            try:
+                import fast_duli_kayidong_today as _fkyd
+                kd_sell = _fkyd.compute_kayidong_sell_params(
+                    c6_kd,
+                    b_dt_kd,
+                    trade_date[:10],
+                    pre_close=pre_c_kd,
+                    buy_day_sealed=sealed_hint,
+                )
+            except Exception as exc_kd:
+                kd_err_msg = f"{type(exc_kd).__name__}:{exc_kd}"
+                print(f"[WARN_KAYIDONG_SELL_COMPUTE] {code_qmt} {trade_date} buy={b_dt_kd}: {kd_err_msg}", file=sys.stderr)
+
+        if isinstance(kd_sell, dict):
+            hday_kd = int(kd_sell["hold_day"])
+            sealed_kd = bool(kd_sell["buy_day_sealed"])
+            px95_kd = float(kd_sell["px_95_limit"])
+            drv_kd = str(kd_sell.get("px_95_driver") or "10d95")
+            if float(sell.get("SELL_PRE_CLOSE") or 0.0) <= 0.0 and float(kd_sell.get("SELL_PRE_CLOSE") or 0.0) > 0.0:
+                sell["SELL_PRE_CLOSE"] = float(kd_sell["SELL_PRE_CLOSE"])
+            if "SELL_ZT_PX" not in explicit_keys and float(sell.get("SELL_ZT_PX") or 0.0) <= 0.0 and float(kd_sell.get("SELL_ZT_PX") or 0.0) > 0.0:
+                sell["SELL_ZT_PX"] = float(kd_sell["SELL_ZT_PX"])
+            if "SELL_PRE_LIMIT_TP_PX" not in explicit_keys:
+                sell["SELL_PRE_LIMIT_TP_PX"] = float(kd_sell["SELL_PRE_LIMIT_TP_PX"])
+                sources["SELL_PRE_LIMIT_TP_PX"] = f"s61_kayidong_d{hday_kd}_px95({drv_kd})"
+            if "SELL_0925_CUT_BELOW" not in explicit_keys:
+                sell["SELL_0925_CUT_BELOW"] = float(kd_sell["SELL_0925_CUT_BELOW"])
+                sources["SELL_0925_CUT_BELOW"] = f"s61_kayidong_d{hday_kd}_cut"
+            if ("SELL_1455_MODE" not in explicit_keys) and (not is_plan_a_yield):
+                sell["SELL_1455_MODE"] = str(kd_sell["SELL_1455_MODE"])
+                sources["SELL_1455_MODE"] = f"s61_kayidong_d{hday_kd}_sealed_{sealed_kd}"
+            if isinstance(sell_meta, dict):
+                sell_meta["hold_day"] = hday_kd
+                sell_meta["buy_date"] = str(kd_sell["buy_date"])
+                sell_meta["buy_day_sealed"] = sealed_kd
+                sell_meta["px_95_limit"] = px95_kd
+            sources["hold_day"] = str(hday_kd)
+            sources["buy_date"] = str(kd_sell["buy_date"])
+            sources["buy_day_sealed"] = str(sealed_kd)
+            sources["px_95_limit"] = f"{px95_kd:.2f}({drv_kd})"
+        else:
+            print(
+                f"[WARN_KAYIDONG_MISSING_BUY_DATE] {code_qmt} {trade_date}: buy_date缺失或计算降级({kd_err_msg or 'missing'})，安全降级 hold_day=1 (-5%斩仓 + 95%止盈 + CLOSE_NOT_ZT)",
+                file=sys.stderr,
+            )
+            px95_fb = 0.0
+            drv_fb = "missing_buy_date_fallback"
+            try:
+                import fast_duli_kayidong_today as _fkyd
+                import s44_rules_engine as _eng
+                cal_fb = _eng.get_sfc_calendar()
+                prev_fb = [d for d in cal_fb if d < trade_date[:10]]
+                if prev_fb:
+                    p95_info = _fkyd._compute_px95_asof(c6_kd, prev_fb[-1])
+                    px95_fb = float(p95_info.get("px_95_limit") or 0.0)
+                    drv_fb = str(p95_info.get("px_95_driver") or "asof")
+                    if pre_c_kd <= 0.0 and float(p95_info.get("asof_close") or 0.0) > 0.0:
+                        pre_c_kd = float(p95_info["asof_close"])
+                        sell["SELL_PRE_CLOSE"] = pre_c_kd
+                if "SELL_ZT_PX" not in explicit_keys and float(sell.get("SELL_ZT_PX") or 0.0) <= 0.0 and pre_c_kd > 0.0:
+                    sell["SELL_ZT_PX"] = float(_fkyd.zt_px_half_up(pre_c_kd, "SH10", is_st=False))
+            except Exception as exc_p95:
+                print(f"[WARN_KAYIDONG_PX95_FALLBACK] {code_qmt} {trade_date}: {type(exc_p95).__name__}:{exc_p95}", file=sys.stderr)
+            if "SELL_PRE_LIMIT_TP_PX" not in explicit_keys:
+                sell["SELL_PRE_LIMIT_TP_PX"] = float(px95_fb)
+                sources["SELL_PRE_LIMIT_TP_PX"] = f"s61_kayidong_missing_buy_date_px95({drv_fb})"
+            if "SELL_0925_CUT_BELOW" not in explicit_keys:
+                sell["SELL_0925_CUT_BELOW"] = round(pre_c_kd * 0.95, 2) if pre_c_kd > 0.0 else 0.0
+                sources["SELL_0925_CUT_BELOW"] = "s61_kayidong_missing_buy_date_d1_cut5"
+            if ("SELL_1455_MODE" not in explicit_keys) and (not is_plan_a_yield):
+                sell["SELL_1455_MODE"] = "CLOSE_NOT_ZT"
+                sources["SELL_1455_MODE"] = "s61_kayidong_missing_buy_date_d1_close_not_zt"
+            if isinstance(sell_meta, dict):
+                sell_meta["hold_day"] = 1
+                sell_meta["buy_date"] = b_dt_kd
+                sell_meta["buy_day_sealed"] = bool(sealed_hint) if sealed_hint is not None else None
+                sell_meta["px_95_limit"] = float(px95_fb)
+                sell_meta["kayidong_missing_buy_date"] = True
+            sources["hold_day"] = "1(fallback_missing_buy_date)"
+            sources["buy_date"] = b_dt_kd or "missing"
+            sources["buy_day_sealed"] = str(sealed_hint) if sealed_hint is not None else "unknown_conservative"
+            sources["px_95_limit"] = f"{px95_fb:.2f}({drv_fb})"
     elif sid == "s_2to3":
         for k in V232_SELL_KEYS_2TO3:
             if k not in explicit_keys:
@@ -861,7 +1032,7 @@ def build_v232_buy_exit_ref(buy: dict, trade_date: str, pick_meta: dict | None =
     b_strat = STRAT_ID_MAP.get(raw_b, raw_b)
     if b_mode == "NONE" or (not b_code) or b_strat in RETIRED_STRATEGIES:
         return None
-    if b_strat not in ("s_3to4", "s_2to3", "s_20cm", "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen", "s_abn12"):
+    if b_strat not in ("s_3to4", "s_2to3", "s_20cm", "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen", "s_abn12", "s_duli_kayidong"):
         return None
     ref: dict = {"strategy": b_strat, "code": b_code, "fields": {}, "sources": {}}
     if b_strat == "s_3to4":
@@ -904,6 +1075,25 @@ def build_v232_buy_exit_ref(buy: dict, trade_date: str, pick_meta: dict | None =
             "yield_policy": "UNCOND_0925_PLAN_A",
         }
         ref["sources"] = {"SELL_PRE_LIMIT_TP_PX": "s6_abn12_v3_exit_spec"}
+    elif b_strat == "s_duli_kayidong":
+        px95 = float((pick_meta or {}).get("tier0_ref_95_line") or 0.0)
+        if px95 <= 0.0 and b_code:
+            try:
+                import fast_duli_kayidong_today as _fkyd
+                import s44_rules_engine as _eng
+                cal_ref = _eng.get_sfc_calendar()
+                prev_ref = [d for d in cal_ref if d < trade_date[:10]]
+                if prev_ref:
+                    px95 = float(_fkyd._compute_px95_asof(b_code.split(".")[0].zfill(6), prev_ref[-1]).get("px_95_limit") or 0.0)
+            except Exception as exc_ref:
+                print(f"[WARN_KAYIDONG_EXIT_REF] {b_code} {trade_date}: {type(exc_ref).__name__}:{exc_ref}", file=sys.stderr)
+        ref["fields"] = {
+            "SELL_STRATEGY": "s_duli_kayidong",
+            "SELL_PRE_LIMIT_TP_PX": round(px95, 2) if px95 > 0.0 else 0.0,
+            "SELL_0925_CUT_BELOW_RULE": "D1 open <= -5% cut",
+            "SELL_1455_MODE_RULE": "D1 sealed->CLOSE_NOT_ZT else NONE; D2->CLOSE_FORCE",
+        }
+        ref["sources"] = {"SELL_PRE_LIMIT_TP_PX": "s61_duli_kayidong_95pct_tp"}
     elif b_strat == "s_2to3":
         ref["fields"] = {
             "SELL_V232_2TO3_ENABLED": True,
@@ -951,7 +1141,7 @@ def build_sell_params(
         else:
             src = raw_plan.get("sell") if isinstance(raw_plan.get("sell"), dict) else raw_plan
             buy_date = str(src.get("buy_date") or raw_plan.get("buy_date") or "").strip()
-            for mk in ("abn12_leg", "hold_cap", "exit_spec", "exit_tree", "is_l1_deep", "open_ret", "buy_open_ret"):
+            for mk in ("abn12_leg", "hold_cap", "exit_spec", "exit_tree", "is_l1_deep", "open_ret", "buy_open_ret", "buy_day_sealed"):
                 if mk in src and src[mk] is not None:
                     meta[mk] = src[mk]
                 elif mk in raw_plan and raw_plan[mk] is not None:
@@ -968,6 +1158,21 @@ def build_sell_params(
                 sell["SELL_CODE"] = to_qmt_code(sell["SELL_CODE"])
             raw_sell_strat = str(sell.get("SELL_STRATEGY") or "").strip()
             norm_sell_strat = STRAT_ID_MAP.get(raw_sell_strat, raw_sell_strat) if raw_sell_strat else ""
+            raw_plan_meta = raw_plan.get("sell_meta") if isinstance(raw_plan.get("sell_meta"), dict) else {}
+            explicit_sub_raw = str(
+                src.get("strategy")
+                or raw_plan.get("strategy")
+                or raw_plan_meta.get("strategy")
+                or ""
+            ).strip()
+            norm_explicit_sub = STRAT_ID_MAP.get(explicit_sub_raw, explicit_sub_raw) if explicit_sub_raw else ""
+            if norm_explicit_sub:
+                if (not norm_sell_strat) or (
+                    norm_sell_strat == "s_5ban" and norm_explicit_sub in TIER2_ABN_STRATEGIES
+                ) or (
+                    norm_sell_strat == "s_20cm" and norm_explicit_sub in RANGLU_20CM_STRATEGIES
+                ):
+                    norm_sell_strat = norm_explicit_sub
             if norm_sell_strat in RETIRED_STRATEGIES:
                 retired_code = sell["SELL_CODE"]
                 sell = default_sell_params()
@@ -989,6 +1194,10 @@ def build_sell_params(
                     meta["strategy"] = "s_duli_4b"
                     meta["wire_sell_strategy"] = "s_duli_4b"
                     sell["SELL_STRATEGY"] = "s_duli_4b"
+                elif norm_sell_strat == "s_duli_kayidong":
+                    meta["strategy"] = "s_duli_kayidong"
+                    meta["wire_sell_strategy"] = "s_duli_kayidong"
+                    sell["SELL_STRATEGY"] = "s_duli_kayidong"
                 elif norm_sell_strat:
                     meta["strategy"] = norm_sell_strat
                     sell["SELL_STRATEGY"] = norm_sell_strat
@@ -1019,7 +1228,121 @@ def build_sell_params(
                     if has_target else "tomorrow_sell_plan.json 存在但无卖出标的"
                 )
 
-    # Auto-hydrate s_duli_4b sell guard from live snapshot + s_duli4b_active_pos.json / portfolio_state.json if tomorrow_sell_plan.json is empty
+    # Auto-hydrate s_duli_kayidong or s_duli_4b sell guard from live snapshot + active_pos lock / portfolio_state.json if tomorrow_sell_plan.json is empty
+    if (not sell["SELL_CODE"]) and (not sell["SELL_BASKET"]) and isinstance(snapshot, dict):
+        pf_pos_auto: dict[str, dict] = {}
+        pf_p_auto = SIM_DIR / "portfolio_state.json"
+        if pf_p_auto.exists():
+            pf_pos_auto = _index_portfolio_positions(load_json_tolerant(pf_p_auto) or {})
+        snap_dt_auto = str(snapshot.get("date") or snapshot.get("updated_at") or "")[:10]
+
+        dkd_lk = load_json_tolerant(DULI_KAYIDONG_ACTIVE_POS_PATH)
+        dkd_by_c6: dict[str, dict] = {}
+        if isinstance(dkd_lk, dict):
+            lk_td_fb = str(dkd_lk.get("buy_date") or dkd_lk.get("trade_date") or "")[:10]
+            for hc in (dkd_lk.get("held_codes") or []):
+                c_hc = str(hc or "").split(".")[0].zfill(6)
+                if c_hc.isdigit():
+                    dkd_by_c6[c_hc] = {"code6": c_hc, "buy_date": lk_td_fb}
+            for x in (dkd_lk.get("positions") or []):
+                if isinstance(x, dict) and (x.get("code6") or x.get("code")):
+                    c_x = str(x.get("code6") or x.get("code") or "").split(".")[0].zfill(6)
+                    if c_x.isdigit():
+                        dkd_by_c6[c_x] = x
+        for p in (snapshot.get("positions") or []):
+            vol = int(p.get("volume") or 0)
+            can_use = int(p.get("can_use") or 0)
+            if vol <= 0 or (snap_dt_auto == trade_date[:10] and can_use <= 0):
+                continue
+            qcode = to_qmt_code(p.get("code") or "")
+            c6 = qcode.split(".")[0].zfill(6)
+            src_info = dkd_by_c6.get(c6)
+            src_label = str(DULI_KAYIDONG_ACTIVE_POS_PATH)
+            if src_info is None:
+                pinfo = pf_pos_auto.get(c6) or pf_pos_auto.get(qcode) or {}
+                raw_ps = str(pinfo.get("strategy_id") or pinfo.get("strategy") or "").strip()
+                if STRAT_ID_MAP.get(raw_ps, raw_ps) == "s_duli_kayidong":
+                    src_info = pinfo
+                    src_label = str(pf_p_auto)
+            if src_info is not None:
+                b_dt_lk = str(src_info.get("buy_date") or src_info.get("entry_date") or "")[:10]
+                if (not b_dt_lk) or b_dt_lk < trade_date[:10]:
+                    sell["SELL_CODE"] = qcode
+                    sell["SELL_STRATEGY"] = "s_duli_kayidong"
+                    pre_c = float(_lookup_prev_close_table1(qcode, trade_date) or 0.0) or _fetch_tencent_pre_close(qcode, trade_date=trade_date)
+                    if pre_c > 0.0:
+                        sell["SELL_PRE_CLOSE"] = pre_c
+                        sell["SELL_ZT_PX"] = round(math.floor(pre_c * 1.10 * 100.0 + 0.5 + 1e-9) / 100.0, 2)
+                    buy_date = b_dt_lk
+                    meta["has_sell_plan"] = True
+                    meta["strategy"] = "s_duli_kayidong"
+                    meta["wire_sell_strategy"] = "s_duli_kayidong"
+                    if b_dt_lk:
+                        meta["buy_date"] = b_dt_lk
+                    if src_info.get("buy_day_sealed") is not None:
+                        meta["buy_day_sealed"] = bool(src_info.get("buy_day_sealed"))
+                    meta["sell_plan_source"] = src_label
+                    meta["sell_plan_note"] = f"自动从独立卡异动活跃持仓锁加载卖点保护({qcode})"
+                    break
+
+    if (not sell["SELL_CODE"]) and (not sell["SELL_BASKET"]) and isinstance(snapshot, dict):
+        abn_lk = load_json_tolerant(ABN12_ACTIVE_POS_PATH)
+        abn_by_c6: dict[str, dict] = {}
+        if isinstance(abn_lk, dict):
+            lk_td_ab = str(abn_lk.get("trade_date") or abn_lk.get("buy_date") or "")[:10]
+            for hc in (abn_lk.get("held_codes") or []):
+                c_hc = str(hc or "").split(".")[0].zfill(6)
+                if c_hc.isdigit():
+                    abn_by_c6[c_hc] = {"code6": c_hc, "buy_date": lk_td_ab}
+            for x in (abn_lk.get("positions") or []):
+                if isinstance(x, dict) and (x.get("code6") or x.get("code")):
+                    c_x = str(x.get("code6") or x.get("code") or "").split(".")[0].zfill(6)
+                    if c_x.isdigit():
+                        abn_by_c6[c_x] = x
+        pf_pos_ab: dict[str, dict] = {}
+        pf_p_ab = SIM_DIR / "portfolio_state.json"
+        if pf_p_ab.exists():
+            pf_pos_ab = _index_portfolio_positions(load_json_tolerant(pf_p_ab) or {})
+        snap_dt_ab = str(snapshot.get("date") or snapshot.get("updated_at") or "")[:10]
+        for p in (snapshot.get("positions") or []):
+            vol = int(p.get("volume") or 0)
+            can_use = int(p.get("can_use") or 0)
+            if vol <= 0 or (snap_dt_ab == trade_date[:10] and can_use <= 0):
+                continue
+            qcode = to_qmt_code(p.get("code") or "")
+            c6 = qcode.split(".")[0].zfill(6)
+            src_info = abn_by_c6.get(c6)
+            src_label = str(ABN12_ACTIVE_POS_PATH)
+            if src_info is None:
+                pinfo = pf_pos_ab.get(c6) or pf_pos_ab.get(qcode) or {}
+                raw_ps = str(pinfo.get("strategy_id") or pinfo.get("strategy") or "").strip()
+                if STRAT_ID_MAP.get(raw_ps, raw_ps) == "s_abn12":
+                    src_info = pinfo
+                    src_label = str(pf_p_ab)
+            if src_info is not None:
+                b_dt_lk = str(src_info.get("buy_date") or src_info.get("entry_date") or "")[:10]
+                if (not b_dt_lk) or b_dt_lk < trade_date[:10]:
+                    sell["SELL_CODE"] = qcode
+                    sell["SELL_STRATEGY"] = "s_5ban"
+                    pre_c = float(_lookup_prev_close_table1(qcode, trade_date) or 0.0) or _fetch_tencent_pre_close(qcode, trade_date=trade_date)
+                    if pre_c > 0.0:
+                        sell["SELL_PRE_CLOSE"] = pre_c
+                        lim_ab = 1.20 if c6.startswith(("300", "301", "688", "689")) else 1.10
+                        sell["SELL_ZT_PX"] = round(math.floor(pre_c * lim_ab * 100.0 + 0.5 + 1e-9) / 100.0, 2)
+                    buy_date = b_dt_lk
+                    meta["has_sell_plan"] = True
+                    meta["strategy"] = "s_abn12"
+                    meta["wire_sell_strategy"] = "s_5ban"
+                    if b_dt_lk:
+                        meta["buy_date"] = b_dt_lk
+                    if src_info.get("abn12_leg"):
+                        meta["abn12_leg"] = str(src_info.get("abn12_leg")).strip()
+                    if src_info.get("hold_cap") is not None:
+                        meta["hold_cap"] = int(src_info.get("hold_cap"))
+                    meta["sell_plan_source"] = src_label
+                    meta["sell_plan_note"] = f"自动从控异动活跃持仓锁加载卖点保护({qcode})"
+                    break
+
     if (not sell["SELL_CODE"]) and (not sell["SELL_BASKET"]) and isinstance(snapshot, dict):
         d4b_lk = load_json_tolerant(DULI4B_ACTIVE_POS_PATH)
         lk_pos_list = (d4b_lk.get("positions") or []) if isinstance(d4b_lk, dict) else []
@@ -1277,6 +1600,161 @@ def _try_promote_tier0_duli5b(
     return False
 
 
+def _try_promote_tier0_duli_kayidong(
+    buy: dict,
+    pick_meta: dict,
+    res_kayidong: dict | None,
+    sig_dt_v22: str,
+    premarket: bool,
+    exclude_codes: set[str] | None = None,
+) -> bool:
+    if not isinstance(res_kayidong, dict):
+        return False
+    excl = exclude_codes or set()
+    kd_sig = str(res_kayidong.get("sig_date") or "").strip()[:10]
+    cands_raw = (
+        res_kayidong.get("premarket_candidates")
+        or res_kayidong.get("candidates")
+        or ([res_kayidong["pick"]] if isinstance(res_kayidong.get("pick"), dict) else [])
+    )
+    pick_meta["tier0_kayidong_cands"] = [
+        {
+            "code": str(x.get("code6") or x.get("code") or "").split(".")[0].zfill(6),
+            "name": str(x.get("name") or ""),
+            "streak": int(x.get("streak") or 0),
+            "pw_sub": str(x.get("pw_sub") or ""),
+            "sp10_t": x.get("sp10_t"),
+            "sp30_t": x.get("sp30_t"),
+            "t_amt_yi": x.get("t_amt_yi"),
+            "px_95_limit": x.get("px_95_limit"),
+            "open_px": x.get("open_px"),
+            "open_ret_pct": x.get("open_ret_pct"),
+            "open_pass": x.get("open_pass"),
+            "blocked_exclude": bool(x.get("blocked_exclude", False)),
+        }
+        for x in cands_raw
+        if isinstance(x, dict)
+    ]
+
+    try:
+        import independent_regime_guard as _irg
+        paused, pause_reason = _irg.is_strategy_manually_paused("s_duli_kayidong")
+    except Exception as exc_pause:
+        paused, pause_reason = False, ""
+        _append_tier0_note(pick_meta, f"独立卡异动人工暂停检查异常({type(exc_pause).__name__}:{exc_pause})")
+
+    if paused or bool(res_kayidong.get("manually_paused", False)):
+        eff_pause = pause_reason or str(res_kayidong.get("pause_reason") or "人工暂停")
+        pick_meta["tier0_kayidong_paused"] = True
+        pick_meta["tier0_kayidong_pause_reason"] = eff_pause
+        _append_tier0_note(pick_meta, f"独立卡异动人工暂停跳过({eff_pause})")
+        return False
+
+    if premarket:
+        if cands_raw:
+            _append_tier0_note(pick_meta, f"盘前模式: 独立卡异动候选 {len(cands_raw)} 只待09:25竞价确认")
+        elif res_kayidong.get("veto_reason"):
+            _append_tier0_note(pick_meta, f"盘前模式: 独立卡异动跳过({res_kayidong['veto_reason']})")
+        return False
+
+    if sig_dt_v22 and (kd_sig != sig_dt_v22):
+        _append_tier0_note(pick_meta, f"Table1基准日滞后(kayidong={kd_sig or '空'} != sig={sig_dt_v22}), 跳过独立卡异动")
+        return False
+
+    if res_kayidong.get("vol_gate_ok") is False:
+        if cands_raw or res_kayidong.get("veto_reason"):
+            _append_tier0_note(pick_meta, f"独立卡异动大盘门关闭({res_kayidong.get('veto_reason') or '成交额不在[1.3T,2.2T)'})")
+        return False
+
+    if not res_kayidong.get("triggered"):
+        rej_msgs = []
+        for x in cands_raw:
+            if not isinstance(x, dict):
+                continue
+            cx = str(x.get("code6") or x.get("code") or "").split(".")[0].zfill(6)
+            rsn = str(x.get("open_reject_reason") or ("排除/同股锁" if x.get("blocked_exclude") else ""))
+            if cx and rsn:
+                rej_msgs.append(f"{cx}:{rsn}")
+        if rej_msgs:
+            _append_tier0_note(pick_meta, "独立卡异动未触发(" + "; ".join(rej_msgs) + ")")
+        return False
+
+    cands_try = [
+        x for x in (
+            res_kayidong.get("triggered_candidates")
+            or ([res_kayidong["pick"]] if isinstance(res_kayidong.get("pick"), dict) else [])
+        )
+        if isinstance(x, dict)
+    ]
+    skip_reasons: list[str] = []
+    for pk in cands_try:
+        c6 = str(pk.get("code6") or pk.get("code") or "").strip().split(".")[0].zfill(6)
+        if not c6 or (not c6.isdigit()):
+            continue
+        if c6 in excl:
+            _append_tier0_note(pick_meta, f"人工排除独立卡异动 {c6}")
+            continue
+        if bool(pk.get("blocked_exclude", False)):
+            skip_reasons.append(f"{c6}同股在持锁定")
+            continue
+        pre_c = round(float(pk.get("pre_close") or pk.get("close_sig") or 0.0), 2)
+        open_px = round(float(pk.get("open_px") or 0.0), 2)
+        zt_px = round(float(pk.get("zt_px") or 0.0), 2)
+        if zt_px <= 0.0 and pre_c > 0.0:
+            zt_px = round(math.floor(pre_c * 1.10 * 100.0 + 0.5 + 1e-9) / 100.0, 2)
+        dt_px = round(float(pk.get("dt_px") or 0.0), 2)
+        if dt_px <= 0.0 and pre_c > 0.0:
+            dt_px = round(math.floor(pre_c * 0.90 * 100.0 + 0.5 + 1e-9) / 100.0, 2)
+        open_ret = pk.get("open_ret")
+        if open_ret is None and pre_c > 0.0 and open_px > 0.0:
+            open_ret = open_px / pre_c - 1.0
+        is_yizi = bool(pk.get("is_yizi_open", False)) or (zt_px > 0.0 and open_px >= zt_px - 0.005)
+        is_dt = bool(pk.get("is_locked_dt_open", False)) or (dt_px > 0.0 and open_px <= dt_px + 0.005)
+        if pre_c <= 0.0 or open_px <= 0.0 or zt_px <= 0.0 or open_ret is None:
+            skip_reasons.append(f"{c6}今开无效/停牌(open={open_px})")
+            continue
+        open_ret_f = float(open_ret)
+        if is_yizi:
+            skip_reasons.append(f"{c6}一字涨停买不到(open={open_px:.2f})")
+            continue
+        if is_dt:
+            skip_reasons.append(f"{c6}跌停开盘不可买(open={open_px:.2f})")
+            continue
+        if open_ret_f >= 0.095:
+            skip_reasons.append(f"{c6}高开{open_ret_f*100:.2f}%>=+9.5%")
+            continue
+
+        t_amt_yi = float(pk.get("t_amt_yi") or pk.get("amt_yi") or 0.0)
+        px_95 = round(float(pk.get("px_95_limit") or pk.get("ref_95_line") or 0.0), 2)
+        buy["BUY_MODE"] = "OPEN_DIRECT"
+        buy["BUY_STRATEGY"] = "s_duli_kayidong"
+        buy["BUY_CODE"] = to_qmt_code(c6)
+        buy["BUY_TRIGGER_PX"] = 0.0
+        buy["BUY_OPEN_REF_PX"] = open_px
+        buy["BUY_LIMIT_PX"] = zt_px
+        buy["BUY_CANCEL_HHMM"] = 0
+        pick_meta["strategy"] = "s_duli_kayidong"
+        pick_meta["wire_buy_strategy"] = "s_duli_kayidong"
+        pick_meta["tier"] = "tier0_duli_kayidong"
+        pick_meta["score"] = round(float(t_amt_yi), 2)
+        pick_meta["open_pct"] = round(open_ret_f, 5)
+        pick_meta["prev_close"] = pre_c
+        pick_meta["tier0_promoted"] = True
+        pick_meta["tier0_ref_95_line"] = px_95
+        pick_meta["v22_pick"] = (
+            f"[零梯队P0.2]独立卡异动 {c6} {pk.get('name', '')}"
+            f"({pk.get('streak', '')}B/{pk.get('pw_sub', '')}, 今开{open_px:.2f} {open_ret_f*100:+.2f}%, 95%止盈={px_95:.2f})"
+        )
+        _append_tier0_note(
+            pick_meta,
+            f"零梯队独立卡异动(P0.2)触发 {c6} open={open_px:.2f}({open_ret_f*100:+.2f}%)<+9.5%, 压制主仓与让路腿",
+        )
+        return True
+    if skip_reasons:
+        _append_tier0_note(pick_meta, "独立卡异动未触发(" + "; ".join(skip_reasons) + ")")
+    return False
+
+
 def _try_promote_tier0_duli20cm(
     buy: dict,
     pick_meta: dict,
@@ -1388,6 +1866,26 @@ def _try_promote_tier0_duli20cm(
     return False
 
 
+def _populate_override_kayidong_ref95(pick_meta: dict, c6: str, trade_date: str) -> None:
+    px95_ov = 0.0
+    try:
+        import s44_rules_engine as _eng
+        target_td = str(trade_date or "").strip()[:10] or now_cst().strftime("%Y-%m-%d")
+        cal_ov = _eng.get_sfc_calendar()
+        exp_sig = prev_cn_trading_day(target_td)
+        if cal_ov:
+            prevs_ov = [d for d in cal_ov if d < target_td]
+            sig_ov = exp_sig if exp_sig in cal_ov else (prevs_ov[-1] if prevs_ov else "")
+            if sig_ov:
+                abn_ov = _eng.compute_abn_spaces_with_reset(c6, sig_ov)
+                raw95 = float(abn_ov.get("px_95_limit") or 0.0)
+                if 0.0 < raw95 < 99990.0:
+                    px95_ov = round(raw95, 2)
+    except Exception as exc_ov95:
+        print(f"[WARN_OVERRIDE_KAYIDONG_PX95] {c6} {trade_date}: {type(exc_ov95).__name__}:{exc_ov95}", file=sys.stderr)
+    pick_meta["tier0_ref_95_line"] = px95_ov
+
+
 def _apply_manual_override_buy(
     buy: dict,
     pick_meta: dict,
@@ -1434,6 +1932,8 @@ def _apply_manual_override_buy(
         pick_meta["prev_close"] = prev_c
         pick_meta["manual_override"] = f"{qmt_code}({strat_id})"
         pick_meta["v22_pick"] = f"[人工指定] {c6} {matched_card.get('name', '')} ({strat_id})"
+        if strat_id == "s_duli_kayidong":
+            _populate_override_kayidong_ref95(pick_meta, c6, trade_date)
         if premarket or open_px <= 0.0 or zt_px <= 0.0:
             pick_meta["buy_guard_note"] = f"盘前或参考价缺失(open={open_px}, zt={zt_px}), 安全置 BUY_MODE=NONE"
             return buy, pick_meta
@@ -1459,19 +1959,25 @@ def _apply_manual_override_buy(
         pick_meta["buy_guard_note"] = f"策略 {strat_id} 已彻底退役，拒绝发射买入信号，安全置 BUY_MODE=NONE"
         return buy, pick_meta
     wire_strat = "s_20cm" if strat_id in RANGLU_20CM_STRATEGIES else ("s_5ban" if strat_id in TIER2_ABN_STRATEGIES else strat_id)
-    q_map, q_err = _fetch_tier0_live_quotes([{"code": c6}], limit_ratio, live_quotes, mock_open)
+    td_ref = str(trade_date or "").strip()[:10]
+    if not td_ref and isinstance(res_dc, dict):
+        td_ref = str(res_dc.get("buy_date") or "").strip()[:10]
+    pre_ov_fb = _lookup_prev_close_table1(qmt_code, td_ref) if (mock_open and c6 in mock_open and live_quotes is None and td_ref) else 0.0
+    q_map, q_err = _fetch_tier0_live_quotes([{"code": c6, "close": pre_ov_fb}], limit_ratio, live_quotes, mock_open)
     rq = q_map.get(c6) or {}
     pre_c = round(float(rq.get("pre") or 0.0), 2)
     open_px = round(float(rq["raw_open"] if ("raw_open" in rq) else (rq.get("open") or 0.0)), 2)
     zt_px = round(math.floor(pre_c * (1.0 + limit_ratio) * 100.0 + 0.5 + 1e-9) / 100.0, 2) if pre_c > 0.0 else 0.0
     pick_meta["strategy"] = strat_id
-    if wire_strat != strat_id:
+    if wire_strat != strat_id or strat_id == "s_duli_kayidong":
         pick_meta["wire_buy_strategy"] = wire_strat
     pick_meta["tier"] = "manual_override"
     pick_meta["prev_close"] = pre_c
     pick_meta["open_pct"] = round(open_px / pre_c - 1.0, 5) if pre_c > 0.0 and open_px > 0.0 else None
     pick_meta["manual_override"] = f"{qmt_code}({strat_id})"
     pick_meta["v22_pick"] = f"[人工指定] {c6} ({strat_id}, 今开{open_px:.2f})"
+    if strat_id == "s_duli_kayidong":
+        _populate_override_kayidong_ref95(pick_meta, c6, td_ref)
     if premarket or open_px <= 0.0 or zt_px <= 0.0:
         pick_meta["buy_guard_note"] = f"人工指定票实时行情不可用(open={open_px}, zt={zt_px}, err={q_err}), 安全置 BUY_MODE=NONE"
         return buy, pick_meta
@@ -1479,9 +1985,6 @@ def _apply_manual_override_buy(
     buy["BUY_CODE"] = qmt_code
     buy["BUY_OPEN_REF_PX"] = open_px
     buy["BUY_LIMIT_PX"] = zt_px
-    td_ref = str(trade_date or "").strip()[:10]
-    if not td_ref and isinstance(res_dc, dict):
-        td_ref = str(res_dc.get("buy_date") or "").strip()[:10]
     try:
         ref_d = datetime.date.fromisoformat(td_ref) if td_ref else now_cst().date()
     except Exception:
@@ -1594,8 +2097,8 @@ def _find_fallback_in_res_v22(
         allowed = set(ACTIVE_BUY_STRATEGIES) - RANGLU_20CM_STRATEGIES - TIER2_ABN_STRATEGIES - {"s_fangong"}
     if sh_cb_paused:
         allowed.discard("s_high")
-    # Priority rank among cards matching S6.0 total order (s_5ban > {s_3to4,s_high,s_2to3}[phase0>phase1] > s_4to5 > s_1to2)
-    _card_prio = {"s_5ban": 0.1, "s_3to4": 1.0, "s_high": 2.0, "s_2to3": 4.0, "s_4to5": 4.5, "s_1to2": 5.0}
+    # Priority rank among cards matching S6.1 total order (s_5ban > s_duli_kayidong > {s_3to4,s_high,s_2to3}[phase0>phase1] > s_4to5 > s_1to2)
+    _card_prio = {"s_5ban": 0.1, "s_duli_kayidong": 0.2, "s_3to4": 1.0, "s_high": 2.0, "s_2to3": 4.0, "s_4to5": 4.5, "s_1to2": 5.0}
     _t1_s_tiers = {"3to4_S(>=102)", "high_S(>=96)"}
 
     def _card_sort_key(c: dict) -> tuple:
@@ -1711,6 +2214,8 @@ def build_buy_params(
     res_abn12: dict | None = None,
     abn12_err: str = "",
     trade_date: str = "",
+    res_kayidong: dict | None = None,
+    kayidong_err: str = "",
 ) -> tuple[dict, dict]:
     buy = default_buy_params()
     pick_obj = res_v22.get("v22_pick_obj")
@@ -1739,13 +2244,18 @@ def build_buy_params(
 
     if dc_err:
         pick_meta["tier0_note"] = f"零梯队雷达异常降级跳过({dc_err})"
+    if kayidong_err:
+        pick_meta["kayidong_err"] = kayidong_err
+        _append_tier0_note(pick_meta, f"独立卡异动扫描异常降级跳过({kayidong_err})")
 
-    # S5.0 零梯队 Tier-0 仅保留独立五板 (duli_5b -> s_5ban, 2026年7月后有效, [1.3T, 2.2T))
-    # 独立20cm (duli_20cm -> s_duli_20cm, 2026年7月后有效, >=1.7T+L6b ON) 已于 S5.0 移出主仓 Tier-0 至独立小副仓，绝不抢占主仓9策略单槽
+    # S6.1 零梯队 Tier-0: P0.1 独立五板 (duli_5b -> s_5ban, [1.3T, 2.2T)) > P0.2 独立卡异动 (s_duli_kayidong, [1.3T, 2.2T))
+    # 独立20cm (duli_20cm -> s_duli_20cm, 2026年7月后有效, >=1.7T+L6b ON) 已于 S5.0 移出主仓 Tier-0 至独立小副仓，绝不抢占主仓单槽
     dc_asof = str((res_dc or {}).get("asof_date") or "").strip()
     sig_dt_v22 = str(res_v22.get("sig_date") or "").strip()
     asof_ok = (not sig_dt_v22) or (dc_asof == sig_dt_v22)
     if _try_promote_tier0_duli5b(buy, pick_meta, res_dc, sig_dt_v22, dc_asof, asof_ok, premarket, live_quotes, mock_open, exclude_codes=excl):
+        return buy, pick_meta
+    if _try_promote_tier0_duli_kayidong(buy, pick_meta, res_kayidong, sig_dt_v22, premarket, exclude_codes=excl):
         return buy, pick_meta
     # 仅记录独立20cm副仓候选供播报，绝不抢占主仓单槽
     _c2_sub_raw = ((res_dc or {}).get("sub_account_20cm_picks") or ((res_dc or {}).get("core2_20cm_inst08") or {}).get("candidates_ge_08") or [])
@@ -2136,8 +2646,25 @@ def _resolve_held_ranglu_position(
         p_dt = str(raw_plan.get("plan_date") or raw_plan.get("trade_date") or raw_plan.get("sell_date") or raw_plan.get("target_date") or "").strip()[:10]
         if p_dt and p_dt == trade_date[:10]:
             src = raw_plan.get("sell") if isinstance(raw_plan.get("sell"), dict) else raw_plan
-            raw_s = str(src.get("SELL_STRATEGY") or src.get("strategy") or sell_meta.get("strategy") or "").strip()
-            strat = STRAT_ID_MAP.get(raw_s, raw_s)
+            raw_plan_meta = raw_plan.get("sell_meta") if isinstance(raw_plan.get("sell_meta"), dict) else {}
+            raw_wire_s = str(src.get("SELL_STRATEGY") or sell.get("SELL_STRATEGY") or "").strip()
+            raw_exp_s = str(
+                src.get("strategy")
+                or raw_plan.get("strategy")
+                or raw_plan_meta.get("strategy")
+                or sell_meta.get("strategy")
+                or ""
+            ).strip()
+            norm_wire_s = STRAT_ID_MAP.get(raw_wire_s, raw_wire_s) if raw_wire_s else ""
+            norm_exp_s = STRAT_ID_MAP.get(raw_exp_s, raw_exp_s) if raw_exp_s else ""
+            if norm_exp_s and (
+                (not norm_wire_s)
+                or (norm_wire_s == "s_5ban" and norm_exp_s in TIER2_ABN_STRATEGIES)
+                or (norm_wire_s == "s_20cm" and norm_exp_s in RANGLU_20CM_STRATEGIES)
+            ):
+                strat = norm_exp_s
+            else:
+                strat = norm_wire_s or norm_exp_s
             code = to_qmt_code(src.get("SELL_CODE") or sell.get("SELL_CODE") or "")
             b_dt = str(src.get("buy_date") or raw_plan.get("buy_date") or "").strip()[:10]
             if code and strat in TIER2_YIELD_STRATEGIES and (not b_dt or b_dt < trade_date):
@@ -2154,6 +2681,19 @@ def _resolve_held_ranglu_position(
         if pf_path.exists():
             pf_obj = load_json_tolerant(pf_path) or {}
             pf_pos = _index_portfolio_positions(pf_obj)
+        abn_lk = load_json_tolerant(ABN12_ACTIVE_POS_PATH)
+        abn_by_c6: dict[str, dict] = {}
+        if isinstance(abn_lk, dict):
+            lk_td_ab = str(abn_lk.get("trade_date") or abn_lk.get("buy_date") or "")[:10]
+            for hc in (abn_lk.get("held_codes") or []):
+                c_hc = str(hc or "").split(".")[0].zfill(6)
+                if c_hc.isdigit():
+                    abn_by_c6[c_hc] = {"code6": c_hc, "buy_date": lk_td_ab}
+            for x in (abn_lk.get("positions") or []):
+                if isinstance(x, dict) and (x.get("code6") or x.get("code")):
+                    c_x = str(x.get("code6") or x.get("code") or "").split(".")[0].zfill(6)
+                    if c_x.isdigit():
+                        abn_by_c6[c_x] = x
         d4b_lk = load_json_tolerant(DULI4B_ACTIVE_POS_PATH)
         d4b_by_c6 = {
             str(x.get("code6") or "").zfill(6): x
@@ -2168,20 +2708,36 @@ def _resolve_held_ranglu_position(
             if snap_dt == trade_date and can_use <= 0:
                 continue
             qcode = to_qmt_code(pos.get("code") or "")
-            c6 = qcode.split(".")[0]
+            c6 = qcode.split(".")[0].zfill(6)
             pinfo = pf_pos.get(c6) or pf_pos.get(qcode) or {}
             raw_s = str(pinfo.get("strategy_id") or pinfo.get("strategy") or "").strip()
+            if (not raw_s) and (c6 in abn_by_c6):
+                raw_s = "s_abn12"
+                pinfo = abn_by_c6[c6]
             if (not raw_s) and (c6 in d4b_by_c6):
                 raw_s = "s_duli_4b"
                 pinfo = d4b_by_c6[c6]
             strat = STRAT_ID_MAP.get(raw_s, raw_s)
-            if strat in TIER2_YIELD_STRATEGIES:
+            b_dt_pos = str(pinfo.get("buy_date") or pinfo.get("entry_date") or "")[:10]
+            if strat in TIER2_YIELD_STRATEGIES and ((not b_dt_pos) or b_dt_pos < trade_date[:10]):
                 return {
                     "code": qcode, "strategy": strat,
-                    "buy_date": str(pinfo.get("buy_date") or pinfo.get("entry_date") or "")[:10],
+                    "buy_date": b_dt_pos,
                     "prev_ret": None,
                     "pre_close": float(sell.get("SELL_PRE_CLOSE") or 0.0),
                 }
+    elif sell.get("SELL_CODE"):
+        raw_meta_s = str(sell_meta.get("strategy") or "").strip()
+        strat_meta = STRAT_ID_MAP.get(raw_meta_s, raw_meta_s) if raw_meta_s else ""
+        b_dt_m = str(sell_meta.get("buy_date") or "")[:10]
+        if strat_meta in TIER2_YIELD_STRATEGIES and ((not b_dt_m) or b_dt_m < trade_date[:10]):
+            return {
+                "code": to_qmt_code(sell["SELL_CODE"]),
+                "strategy": strat_meta,
+                "buy_date": b_dt_m,
+                "prev_ret": None,
+                "pre_close": float(sell.get("SELL_PRE_CLOSE") or 0.0),
+            }
     return None
 
 
@@ -2492,6 +3048,186 @@ def _sync_abn12_active_pos_lock(
         })
 
 
+def _collect_active_duli_kayidong_held_codes(
+    snapshot: dict | None,
+    sell_plan_path: Path,
+    trade_date_hint: str,
+    lock_path: Path | None = None,
+    premarket: bool = False,
+) -> set[str]:
+    """Identify currently held s_duli_kayidong stock codes to inject into exclude_codes."""
+    held: set[str] = set()
+    td_ref = _infer_target_trade_date(trade_date_hint, premarket=premarket)
+    eff_lock = Path(lock_path) if lock_path is not None else DULI_KAYIDONG_ACTIVE_POS_PATH
+    snap_codes: set[str] = set()
+    has_snap = isinstance(snapshot, dict)
+    if has_snap:
+        for p in (snapshot.get("positions") or []):
+            if int(p.get("volume") or 0) > 0:
+                raw_c = str(p.get("code") or "").strip().split(".")[0]
+                if raw_c.isdigit():
+                    snap_codes.add(raw_c.zfill(6))
+    raw_plan = load_json_tolerant(sell_plan_path)
+    if isinstance(raw_plan, dict):
+        p_dt = str(raw_plan.get("plan_date") or raw_plan.get("trade_date") or raw_plan.get("sell_date") or raw_plan.get("target_date") or "").strip()[:10]
+        if p_dt and p_dt == td_ref:
+            src = raw_plan.get("sell") if isinstance(raw_plan.get("sell"), dict) else raw_plan
+            raw_s = str(src.get("SELL_STRATEGY") or src.get("strategy") or "").strip()
+            if STRAT_ID_MAP.get(raw_s, raw_s) == "s_duli_kayidong":
+                sc = str(src.get("SELL_CODE") or "").strip().split(".")[0]
+                if sc.isdigit():
+                    held.add(sc.zfill(6))
+    if has_snap and snap_codes:
+        pf_path = SIM_DIR / "portfolio_state.json"
+        if pf_path.exists():
+            pf_pos = _index_portfolio_positions(load_json_tolerant(pf_path))
+            for c6 in snap_codes:
+                pinfo = pf_pos.get(c6) or {}
+                raw_s = str(pinfo.get("strategy_id") or pinfo.get("strategy") or "").strip()
+                b_dt_pf = str(pinfo.get("buy_date") or pinfo.get("entry_date") or "").strip()[:10]
+                if STRAT_ID_MAP.get(raw_s, raw_s) == "s_duli_kayidong" and ((not b_dt_pf) or b_dt_pf < td_ref):
+                    held.add(c6)
+    lk = load_json_tolerant(eff_lock)
+    if isinstance(lk, dict):
+        root_bdt = str(lk.get("buy_date") or lk.get("trade_date") or "").strip()[:10]
+        for hc in (lk.get("held_codes") or []):
+            c6 = str(hc or "").strip().split(".")[0]
+            if c6.isdigit():
+                c6 = c6.zfill(6)
+                if ((not has_snap) or (c6 in snap_codes)) and ((not root_bdt) or root_bdt < td_ref):
+                    held.add(c6)
+        for hp in (lk.get("positions") or []):
+            if not isinstance(hp, dict):
+                continue
+            c6 = str(hp.get("code6") or hp.get("code") or "").strip().split(".")[0]
+            b_dt_hp = str(hp.get("buy_date") or root_bdt or "").strip()[:10]
+            if c6.isdigit():
+                c6 = c6.zfill(6)
+                if ((not has_snap) or (c6 in snap_codes)) and ((not b_dt_hp) or b_dt_hp < td_ref):
+                    held.add(c6)
+    return held
+
+
+def _sync_duli_kayidong_active_pos_lock(
+    buy: dict,
+    pick_meta: dict,
+    snapshot: dict | None,
+    trade_date: str,
+    gen_cst: str,
+    lock_path: Path | None = None,
+) -> None:
+    """Maintain s_duli_kayidong_active_pos.json in live mode; auto-clean when online snapshot confirms flat."""
+    eff_lock = Path(lock_path) if lock_path is not None else DULI_KAYIDONG_ACTIVE_POS_PATH
+    b_mode = str(buy.get("BUY_MODE") or "NONE")
+    b_strat = str(buy.get("BUY_STRATEGY") or pick_meta.get("strategy") or "").strip()
+    if b_mode in ("OPEN_DIRECT", "BREAKOUT") and b_strat == "s_duli_kayidong" and buy.get("BUY_CODE"):
+        c6 = str(buy["BUY_CODE"]).split(".")[0].zfill(6)
+        merged_pos: list[dict] = []
+        if eff_lock.exists():
+            old_lk = load_json_tolerant(eff_lock)
+            if isinstance(old_lk, dict):
+                old_pos_list = [p for p in (old_lk.get("positions") or []) if isinstance(p, dict)]
+                old_upd = str(old_lk.get("updated_at") or "").strip()
+                has_online_snap = isinstance(snapshot, dict) and (snapshot.get("broker_online") is True)
+                snap_upd_m = str((snapshot or {}).get("updated_at") or "").strip() if has_online_snap else ""
+                snap_dt_m = str((snapshot or {}).get("date") or snap_upd_m or "").strip()[:10] if has_online_snap else ""
+                snap_c6s_m = {
+                    str(p.get("code") or "").strip().split(".")[0].zfill(6)
+                    for p in ((snapshot or {}).get("positions") or [])
+                    if int(p.get("volume") or 0) > 0 and str(p.get("code") or "").strip().split(".")[0].isdigit()
+                } if isinstance(snapshot, dict) else set()
+                seen_old: set[str] = set()
+                for x in old_pos_list:
+                    c6x = str(x.get("code6") or x.get("code") or "").strip().split(".")[0].zfill(6)
+                    if (not c6x) or (not c6x.isdigit()) or (c6x == c6) or (c6x in seen_old):
+                        continue
+                    if has_online_snap:
+                        b_dtx = str(x.get("buy_date") or old_lk.get("trade_date") or "")[:10]
+                        snap_is_fresh_m = bool(
+                            (snap_upd_m and old_upd and snap_upd_m > old_upd)
+                            or (snap_dt_m and b_dtx and snap_dt_m > b_dtx)
+                        )
+                        if (c6x in snap_c6s_m) or (not snap_is_fresh_m):
+                            merged_pos.append(x)
+                            seen_old.add(c6x)
+                    else:
+                        merged_pos.append(x)
+                        seen_old.add(c6x)
+                for hc in (old_lk.get("held_codes") or []):
+                    c6h = str(hc or "").strip().split(".")[0].zfill(6)
+                    if (not c6h) or (not c6h.isdigit()) or (c6h == c6) or (c6h in seen_old):
+                        continue
+                    b_dth = str(old_lk.get("buy_date") or old_lk.get("trade_date") or "")[:10]
+                    if has_online_snap:
+                        snap_is_fresh_h = bool(
+                            (snap_upd_m and old_upd and snap_upd_m > old_upd)
+                            or (snap_dt_m and b_dth and snap_dt_m > b_dth)
+                        )
+                        if not ((c6h in snap_c6s_m) or (not snap_is_fresh_h)):
+                            continue
+                    merged_pos.append({
+                        "code6": c6h,
+                        "qmt_code": to_qmt_code(c6h),
+                        "buy_date": b_dth,
+                    })
+                    seen_old.add(c6h)
+        merged_pos.append({
+            "code6": c6,
+            "qmt_code": str(buy["BUY_CODE"]),
+            "buy_date": trade_date,
+            "px_95_limit": float(pick_meta.get("tier0_ref_95_line") or 0.0),
+        })
+        held_codes_merged = [
+            str(p.get("code6") or p.get("code") or "").strip().split(".")[0].zfill(6)
+            for p in merged_pos
+        ]
+        atomic_write_json(eff_lock, {
+            "updated_at": gen_cst,
+            "trade_date": trade_date,
+            "held_codes": held_codes_merged,
+            "positions": merged_pos,
+        })
+        return
+
+    if (not eff_lock.exists()) or (not isinstance(snapshot, dict)) or (snapshot.get("broker_online") is not True):
+        return
+    lk = load_json_tolerant(eff_lock)
+    if not isinstance(lk, dict):
+        return
+    snap_upd = str(snapshot.get("updated_at") or "").strip()
+    snap_dt_c = str(snapshot.get("date") or snap_upd or "").strip()[:10]
+    snap_c6s = {
+        str(p.get("code") or "").strip().split(".")[0].zfill(6)
+        for p in (snapshot.get("positions") or [])
+        if int(p.get("volume") or 0) > 0 and str(p.get("code") or "").strip().split(".")[0].isdigit()
+    }
+    lk_upd = str(lk.get("updated_at") or "").strip()
+    old_pos = [p for p in (lk.get("positions") or []) if isinstance(p, dict)]
+    kept = []
+    for x in old_pos:
+        c6x = str(x.get("code6") or x.get("code") or "").strip().split(".")[0].zfill(6)
+        b_dtx = str(x.get("buy_date") or lk.get("trade_date") or "")[:10]
+        snap_is_fresh = bool(
+            (snap_upd and lk_upd and snap_upd > lk_upd)
+            or (snap_dt_c and b_dtx and snap_dt_c > b_dtx)
+        )
+        if (c6x in snap_c6s) or (not snap_is_fresh):
+            kept.append(x)
+    if not kept:
+        try:
+            eff_lock.unlink()
+        except FileNotFoundError as exc:
+            print(f"[WARN emitter] _sync_duli_kayidong_active_pos_lock unlink {eff_lock}: {type(exc).__name__}: {exc}", file=sys.stderr)
+    elif len(kept) != len(old_pos):
+        kept_codes = [str(p.get("code6") or p.get("code") or "").strip().split(".")[0].zfill(6) for p in kept]
+        atomic_write_json(eff_lock, {
+            "updated_at": gen_cst,
+            "trade_date": trade_date,
+            "held_codes": kept_codes,
+            "positions": kept,
+        })
+
+
 def emit_daily_signal(
     strict: bool = True,
     premarket: bool = False,
@@ -2506,6 +3242,7 @@ def emit_daily_signal(
     exclude_codes: str = "",
     override_buy: str = "",
     abn12_lock_path: Path = ABN12_ACTIVE_POS_PATH,
+    duli_kayidong_lock_path: Path | None = None,
 ) -> tuple[dict, Path]:
     t0 = time.time()
     v22_args = argparse.Namespace(
@@ -2529,14 +3266,21 @@ def emit_daily_signal(
         snap, sell_plan_path, inferred_td, lock_path=abn12_lock_path, premarket=premarket,
     )
     abn12_excl_set = excl_set | abn12_held_set
-    with ThreadPoolExecutor(max_workers=5) as ex:
+    kayidong_held_set = _collect_active_duli_kayidong_held_codes(
+        snap, sell_plan_path, inferred_td, lock_path=duli_kayidong_lock_path, premarket=premarket,
+    )
+    kayidong_excl_set = excl_set | kayidong_held_set
+    kd_buy_date_arg = trade_date_override or (inferred_td if premarket else None)
+    with ThreadPoolExecutor(max_workers=6) as ex:
         fut_fg = ex.submit(ffg.evaluate_fangong_today, premarket=premarket, mock_open=(mock_map or None))
         fut_dc = ex.submit(_safe_run_dual_core)
+        fut_kd = ex.submit(_safe_run_duli_kayidong, premarket=premarket, mock_open=(mock_map or None), exclude_codes=kayidong_excl_set, buy_date=kd_buy_date_arg)
         fut_20 = ex.submit(_safe_run_20cm_ranglu, premarket=premarket, mock_open=(mock_map or None), exclude_codes=excl_set)
         fut_abn = ex.submit(_safe_run_abn12, premarket=premarket, mock_open=(mock_map or None), exclude_codes=abn12_excl_set, buy_date=(trade_date_override or None))
         res_v22 = v22.run_v22_shadow(v22_args, return_details=True)
         res_fg = fut_fg.result()
         res_dc, dc_err = fut_dc.result()
+        res_kd, kd_err = fut_kd.result()
         res_20cm, ranglu_err = fut_20.result()
         res_abn12, abn12_err = fut_abn.result()
 
@@ -2550,6 +3294,7 @@ def emit_daily_signal(
         res_20cm=res_20cm, ranglu_err=ranglu_err,
         res_abn12=res_abn12, abn12_err=abn12_err,
         trade_date=trade_date,
+        res_kayidong=res_kd, kayidong_err=kd_err,
     )
     sell, sell_meta = build_sell_params(trade_date, sell_plan_path=sell_plan_path, snapshot=snap)
     buy, sell, pick_meta, sell_meta = apply_0925_conditional_yield(
@@ -2561,6 +3306,11 @@ def emit_daily_signal(
         _sync_abn12_active_pos_lock(
             buy, sell, pick_meta, sell_meta, snap, trade_date, gen_cst, lock_path=abn12_lock_path,
         )
+        is_real_kd_emit = (out_path is None) or (Path(out_path) == PROD_SIGNAL_PATH) or (duli_kayidong_lock_path is not None)
+        if is_real_kd_emit:
+            _sync_duli_kayidong_active_pos_lock(
+                buy, pick_meta, snap, trade_date, gen_cst, lock_path=duli_kayidong_lock_path,
+            )
         # Clean stale s_duli4b_active_pos.json ONLY when live online snapshot is strictly newer than the lock
         if DULI4B_ACTIVE_POS_PATH.exists() and isinstance(snap, dict) and snap.get("broker_online") is True:
             snap_upd = str(snap.get("updated_at") or "").strip()
@@ -2590,6 +3340,29 @@ def emit_daily_signal(
     buy_v232_ref = build_v232_buy_exit_ref(buy, trade_date, pick_meta=pick_meta)
     if buy_v232_ref is not None:
         pick_meta["v232_buy_exit_ref"] = buy_v232_ref
+
+    try:
+        import independent_regime_guard as _irg
+        rg_raw = _irg.evaluate_independent_regime_guard(asof_date=trade_date)
+        rg_lvl = str((rg_raw or {}).get("overall_status") or "GREEN")
+        rg_short = _irg.format_guard_short_line(rg_raw)
+        rg_res = dict(rg_raw) if isinstance(rg_raw, dict) else {"overall_status": rg_lvl}
+        rg_res["alert_level"] = rg_lvl
+        rg_res["short_line"] = rg_short
+        if rg_lvl in ("RED_REGIME_SHIFT", "AMBER_1_BIG_LOSS"):
+            print(f"[WARN_INDEPENDENT_REGIME_GUARD {rg_lvl}] {rg_short}", file=sys.stderr)
+    except Exception as exc_rg:
+        rg_res = {
+            "schema": "independent_regime_guard_v1",
+            "asof_date": trade_date,
+            "overall_status": "ERROR",
+            "alert_level": "ERROR",
+            "short_line": f"[独立策略风控异常] {type(exc_rg).__name__}:{exc_rg}",
+            "error": f"{type(exc_rg).__name__}:{exc_rg}",
+            "warnings": [f"independent_regime_guard评估异常: {type(exc_rg).__name__}:{exc_rg}"],
+        }
+        print(f"[WARN_INDEPENDENT_REGIME_GUARD ERROR] {rg_res['short_line']}", file=sys.stderr)
+
     sig_id = make_signal_id(trade_date, gen_cst, buy, sell)
     elapsed_sec = round(time.time() - t0, 3)
 
@@ -2609,6 +3382,7 @@ def emit_daily_signal(
         "sell": sell,
         "pick_meta": pick_meta,
         "sell_meta": sell_meta,
+        "independent_regime_guard": rg_res,
         "account_snapshot": summarize_snapshot(snap),
         "human_summary": build_human_summary(trade_date, buy, sell, pick_meta, sell_meta),
     }
@@ -2715,6 +3489,11 @@ def main() -> int:
             f"signal_id={payload['signal_id']} | file={written_path}"
         )
         print(f"  摘要: {payload['human_summary']}")
+        rg_info = payload.get("independent_regime_guard") or {}
+        rg_lvl = str(rg_info.get("alert_level") or rg_info.get("overall_status") or "GREEN")
+        if rg_lvl in ("RED_REGIME_SHIFT", "AMBER_1_BIG_LOSS"):
+            rg_line = str(rg_info.get("short_line") or " | ".join(rg_info.get("warnings") or []) or rg_lvl)
+            print(f"  ⛔[REGIME_GUARD {rg_lvl}] {rg_line}")
 
     if args.also_render_l24_l70:
         ov = build_l24_overrides_from_payload(payload, dry_run_l24=False, auto_json_enabled=False)

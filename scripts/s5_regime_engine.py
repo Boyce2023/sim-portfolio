@@ -56,6 +56,7 @@ COMM_DB = DATA_DIR / "astock_community_5y_pit.db"
 STRATEGY_EFFECTIVE_PERIODS: dict[str, str] = {
     "s_main9_s5": "5年常驻（2021年11月起）",
     "s_5ban": "2026年7月后有效（阶段性，[1.3T, 2.2T)）",
+    "s_duli_kayidong": "2026年10月后有效（阶段性，[1.3T, 2.2T)，排独立五板后 p=0.2）",
     "s_duli_20cm": "2026年7月后有效（独立小副仓，>=1.7T）",
     "s_abn12": "2025年起有效（S6.0第2层无条件让路：S4_Pure > C3_A14 含20cm，T-1>=1.3T）",
     "s_duli_4b": "2026年10月起有效（尾盘14:55，暂态<2.0T提醒）",
@@ -230,6 +231,7 @@ def get_s5_turnover_regime(sig_date: str) -> dict[str, Any]:
         "w_05_10_10": w10,
         "w_05_10_15": w15,
         "s5ban_vol_ok": bool(1.3 <= amt_t < 2.2),
+        "kayidong_vol_ok": bool(1.3 <= amt_t < 2.2),
         "abn12_vol_ok": bool(amt_t >= 1.3),
         "duli20cm_vol_ok": bool(amt_t >= 1.7),
         "duli4b_overheat_warn": bool(amt_t >= 2.0),

@@ -329,7 +329,7 @@ def _eval_2to3_arm(
         })
     pool_df = pd.DataFrame(rows) if rows else pd.DataFrame(columns=["dt", "c6", "name", "plate", "score", "_sc_use", "net_ret_030", "net_ret_080", "mtm_pairs_030", "buy_hhmm", "exit_dt", "exit_hhmm", "sort_key_extra"])
     ev = eval_ladder_metrics(pool_df, "2to3", s42["cal"], np.asarray(s42["c300"], dtype=float))
-    return pool_df, ev, bh, bt, funnel
+    return pool_df, ev, base_blk_h, base_blk_t, funnel
 
 def _prepare_3to4_ctx(df_d18: pd.DataFrame) -> dict[str, Any]:
     """Load w2a_3to4_data + KPL-invariant 3to4 buyside/TF lookup assets once."""

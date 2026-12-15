@@ -8,6 +8,7 @@ import contextlib
 import datetime
 import io
 import json
+import math
 import os
 import sys
 import threading
@@ -29,11 +30,13 @@ if str(SCRIPT_DIR) not in sys.path:
 
 _direct_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 STRAT_META = {
-    "s_5ban": ("P0.1", "独立五板"), "s_3to4": ("P1.0", "三进四"), "s_high": ("P2.0", "高标首阴"),
+    "s_5ban": ("P0.1", "独立五板"), "s_duli_kayidong": ("P0.2", "独立卡异动"),
+    "s_3to4": ("P1.0", "三进四"), "s_high": ("P2.0", "高标首阴"),
     "s_2to3": ("P4.0", "二进三"), "s_4to5": ("P4.5", "四进五"), "s_1to2": ("P5.0", "一进二"),
     "s_20cm_l4_v11": ("P13.1", "20cm深水L4"), "s_20cm_l2_inst": ("P13.2", "20cm真公募L2"),
     "s_20cm_l1_lowopen": ("P13.3", "20cm低开L1"), "s_abn12": ("P14.0", "控异动"),
 }
+PRIO_LABEL = STRAT_META
 
 
 def _fetch_tx_quotes(codes: list[str]) -> dict[str, dict[str, Any]]:
@@ -87,6 +90,7 @@ def _collect_theoretical_pool(sig_date: str, buy_date: str) -> tuple[list[dict[s
     """Build strictly theoretically-passable premarket pool + near-miss reference list, with exact strategy rank & score."""
     import fast_v22_shadow_today as fv22
     import fast_20cm_ranglu_today as f20
+    import fast_duli_kayidong_today as fkd
     import fast_five_board_today as f5b
     import fast_s44_abn12_today as fabn
 
@@ -95,6 +99,7 @@ def _collect_theoretical_pool(sig_date: str, buy_date: str) -> tuple[list[dict[s
         v22 = fv22.run_v22_shadow(ns, return_details=True)
         r20 = f20.evaluate_20cm_ranglu_today(asof_date=sig_date, premarket=False)
         r5b = f5b.evaluate_five_board_today(sig_date=sig_date, buy_date=buy_date, live=True) if hasattr(f5b, "evaluate_five_board_today") else {}
+        rkd = fkd.scan_duli_kayidong(buy_date=buy_date, sig_date=sig_date, premarket=True)
         rabn = fabn.evaluate_abn12_today(sig_date=sig_date, buy_date=buy_date, mode="live") if hasattr(fabn, "evaluate_abn12_today") else {}
 
     det = (v22 or {}).get("_details") or {}
@@ -113,6 +118,60 @@ def _collect_theoretical_pool(sig_date: str, buy_date: str) -> tuple[list[dict[s
     for idx, x in enumerate(c5, 1):
         c6 = str(x.get("code6") or x.get("code") or "").zfill(6)
         rows.append({"sid": "s_5ban", "prio": 0.1, "rank": idx, "code6": c6, "name": str(x.get("name") or ""), "score": x.get("score"), "thr": None, "max_score": x.get("score"), "can_pass": True, "near_ref": False, "passed": bool(x.get("passed")), "reason": str(x.get("reason") or "")[:36]})
+
+    # 1.5 Tier0 P0.2 独立卡异动
+    if isinstance(rkd, dict) and rkd.get("vol_gate_ok") and (not rkd.get("manually_paused")):
+        kd_cands = sorted(rkd.get("premarket_candidates") or [], key=lambda x: (-float(x.get("t_amt_yi") or 0.0), str(x.get("code6") or "")))
+        kd_quotes: dict[str, dict[str, Any]] = {}
+        if kd_cands:
+            try:
+                kd_quotes = _fetch_tx_quotes([str(x.get("code6") or "").zfill(6) for x in kd_cands])
+            except Exception as exc_kd:
+                print(f"[WARN morning_0935_veto_accuracy] kd live quotes failed: {type(exc_kd).__name__}: {exc_kd}", file=sys.stderr)
+        buy_ymd = buy_date.replace("-", "")
+        for idx, x in enumerate(kd_cands, 1):
+            c6 = str(x.get("code6") or "").zfill(6)
+            q = kd_quotes.get(c6) or {}
+            op = float(q.get("open") or 0.0)
+            pc = float(q.get("pre_close") or x.get("pre_close") or x.get("close_sig") or 0.0)
+            nm_live = str(q.get("name") or x.get("name") or "")
+            is_st_live = ("ST" in nm_live.upper()) or ("退" in nm_live)
+            zt = fkd.zt_px_half_up(pc, "SH10", is_st=is_st_live) if pc > 0.0 else float(x.get("zt_px") or 0.0)
+            dt = fkd.dt_px_half_up(pc, "SH10", is_st=is_st_live) if pc > 0.0 else float(x.get("dt_px") or 0.0)
+            open_ret = (op / pc - 1.0) if (op > 0.0 and pc > 0.0) else None
+            tick_ts = str(q.get("tick_ts") or "")
+            fresh = (not tick_ts) or (tick_ts[:8] == buy_ymd)
+            live_passed = bool(
+                fresh
+                and op > 0.0
+                and pc > 0.0
+                and (not is_st_live)
+                and (not bool(x.get("blocked_exclude")))
+                and open_ret is not None
+                and math.isfinite(zt)
+                and math.isfinite(dt)
+                and (0.0 < op < zt - 0.005)
+                and (open_ret < 0.095)
+                and (op > dt + 0.005)
+            )
+            if live_passed:
+                passed_codes.add(c6)
+            t_amt_yi = round(float(x.get("t_amt_yi") or 0.0), 2)
+            rsn = f"{int(x.get('streak') or 0)}B/{x.get('pw_sub', '')} 10d余{float(x.get('sp10_t') or 0):.1f}% 95%={float(x.get('px_95_limit') or 0):.2f}"
+            rows.append({
+                "sid": "s_duli_kayidong",
+                "prio": 0.2,
+                "rank": idx,
+                "code6": c6,
+                "name": str(x.get("name") or ""),
+                "score": t_amt_yi,
+                "thr": None,
+                "max_score": t_amt_yi,
+                "can_pass": True,
+                "near_ref": False,
+                "passed": live_passed,
+                "reason": rsn[:36],
+            })
 
     # 2. 三进四 (pure static score, thr=90; only static_ok & score>=90 can pass)
     t34 = sorted(det.get("t34_eval") or [], key=lambda r: -(float(r.get("cf_score") if r.get("cf_score") is not None else (r.get("sc_base") or -999))))
@@ -218,6 +277,9 @@ def _collect_theoretical_pool(sig_date: str, buy_date: str) -> tuple[list[dict[s
     return theo, near_list, passed_codes
 
 
+collect_theoretical_passable_pool = _collect_theoretical_pool
+
+
 def _summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     n = len(rows)
     down = [r for r in rows if r["vs_open_pct"] < 0]
@@ -264,6 +326,7 @@ def _fmt_row(r: dict[str, Any]) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--save", action="store_true")
+    ap.add_argument("--no-save", action="store_true")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
@@ -293,7 +356,7 @@ def main() -> int:
         "bought_n": len(bought), "yizi_skipped_n": len(yizi),
         "veto_rows": veto_theo, "near_ref_rows": near_ref, "bought_rows": bought,
     }
-    cum = _save_ledger(rec) if args.save else None
+    cum = _save_ledger(rec) if (args.save and not args.no_save) else None
     if args.json:
         print(json.dumps({"today": rec, "cumulative": cum}, ensure_ascii=False, indent=2)); return 0
 

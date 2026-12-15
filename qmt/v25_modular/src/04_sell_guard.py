@@ -92,15 +92,61 @@ def _adopt_live_sell_slot(slot, stock_code, reason, log_adopted=False):
     return True
 
 
+def _cancel_pre_tp_on_close_force_dt(ContextInfo, slot, stock_code, hhmmss):
+    """P1#3: 14:55-14:56:59 CLOSE_FORCE 遇跌停锁定先撤高挂止盈单 TP_TAG, 确保 14:57 前解冻"""
+    if hhmmss >= 145700 or slot.get("pre_tp_canceled"):
+        return
+    if (not DRY_RUN) and (not slot.get("pre_tp_sent")):
+        has_tp_dt, ok_tp_dt = _has_order_with_statuses_safe(stock_code, TP_TAG, _ACTIVE_OR_UNKNOWN_STATUSES)
+        if (not ok_tp_dt) or (not has_tp_dt):
+            return
+        slot["pre_tp_sent"] = True
+    if not slot.get("pre_tp_sent"):
+        return
+    if DRY_RUN:
+        c = _cancel_orders(ContextInfo, stock_code, TP_TAG, record_oids=slot["handled_oids"])
+        if c == 0:
+            _log("[DRY_RUN演练撤单] {0} 模拟撤销预挂止盈单 TP_TAG".format(stock_code))
+            c = 1
+        slot["pre_tp_canceled"] = True
+        _log("14:55 CLOSE_FORCE 遇跌停先撤高挂止盈单 TP_TAG(撤{0}笔), 确保14:57前解冻: {1}".format(c, stock_code))
+        return
+    has_tp_act, ok_tp_act = _has_order_with_statuses_safe(stock_code, TP_TAG, _ACTIVE_OR_UNKNOWN_STATUSES)
+    if not ok_tp_act:
+        return
+    if not has_tp_act:
+        slot["pre_tp_canceled"] = True
+        return
+    c = _cancel_orders(ContextInfo, stock_code, TP_TAG, record_oids=slot["handled_oids"])
+    if c > 0:
+        slot["pre_tp_canceled"] = True
+        _log("14:55 CLOSE_FORCE 遇跌停先撤高挂止盈单 TP_TAG(撤{0}笔), 确保14:57前解冻: {1}".format(c, stock_code))
+        return
+    has_tp_51, ok_tp_51 = _has_order_with_statuses_safe(stock_code, TP_TAG, (51,))
+    has_tp_oth, ok_tp_oth = _has_order_with_statuses_safe(stock_code, TP_TAG, (48, 49, 50, 55, 255))
+    if ok_tp_51 and ok_tp_oth and has_tp_51 and (not has_tp_oth):
+        slot["pre_tp_canceled"] = True
+
+
 def _trigger_sell_chase_slot(ContextInfo, slot, stock_code, tk, dt_floor, reason, px_override=None, pre_close=0.0):
     """激活卖出并自带 57废单次秒重发 + 12秒追卖 + 封死跌停DtDefer + 14:57禁撤保护"""
     hhmmss = _hhmmss_int()
     if _is_sealed_dt(tk, dt_floor):
+        if SELL_1455_MODE == "CLOSE_FORCE" and 145500 <= hhmmss < 145700 and (stock_code == SELL_CODE):
+            _cancel_pre_tp_on_close_force_dt(ContextInfo, slot, stock_code, hhmmss)
         if not slot["sell_active"]:
             slot["sell_active"] = True
             slot["sell_reason"] = reason
             _log("一字/封死跌停暂缓卖单(DtDefer顺延): {0} ({1})".format(stock_code, reason))
         return
+
+    if (not DRY_RUN) and (not slot["pre_tp_sent"]) and (not slot["pre_tp_canceled"]):
+        has_tp_boot, ok_tp_boot = _has_order_with_statuses_safe(stock_code, TP_TAG, _ACTIVE_OR_UNKNOWN_STATUSES)
+        if not ok_tp_boot:
+            _log("WARN 查询TP_TAG委托失败, 暂缓卖出操作等待下秒重试: {0}".format(stock_code))
+            return
+        if has_tp_boot:
+            slot["pre_tp_sent"] = True
 
     if slot["pre_tp_sent"] and (not slot["pre_tp_canceled"]):
         if hhmmss >= 145700:
@@ -225,9 +271,18 @@ def _trigger_sell_chase_slot(ContextInfo, slot, stock_code, tk, dt_floor, reason
 def _should_hold_sealed_zt(slot, tk, eff_zt):
     if eff_zt <= 0.0:
         return False
-    rsn = str(slot.get("sell_reason") or "")
-    if ("破位斩仓" in rsn) or ("清仓让路" in rsn) or ("全清让路" in rsn) or ("让位清仓" in rsn):
+    if (SELL_1455_MODE == "CLOSE_FORCE" and _hhmmss_int() >= 145500) or (SELL_0925_CUT_BELOW >= 9000.0):
         return False
+    rsn = str(slot.get("sell_reason") or "")
+    if ("破位斩仓" in rsn) or ("清仓让路" in rsn) or ("全清让路" in rsn) or ("让位清仓" in rsn) or ("CLOSE_FORCE" in rsn):
+        return False
+    if SELL_STRATEGY == "s_duli_kayidong":
+        if ("越过止盈线" in rsn) or ("止盈" in rsn):
+            return False
+        if SELL_PRE_LIMIT_TP_PX > 0.0 and isinstance(tk, dict):
+            cur_ref = _safe_pos_float(tk.get("lastPrice"), 0.0) or _safe_pos_float(tk.get("open"), 0.0)
+            if cur_ref >= SELL_PRE_LIMIT_TP_PX:
+                return False
     return _is_sealed_zt(tk, eff_zt)
 
 
@@ -244,6 +299,9 @@ def _maintain_active_sell_slot(ContextInfo, slot, stock_code, tk, dt_floor, hhmm
     if (not DRY_RUN) and tot <= 0:
         _confirm_zero_pos(ContextInfo, slot, stock_code, "卖出完成持仓归零:")
         return
+
+    if SELL_1455_MODE == "CLOSE_FORCE" and 145500 <= hhmmss < 145700 and (stock_code == SELL_CODE) and _is_sealed_dt(tk, dt_floor):
+        _cancel_pre_tp_on_close_force_dt(ContextInfo, slot, stock_code, hhmmss)
 
     now_tsec = _trading_now_sec()
 
@@ -691,7 +749,7 @@ def _check_sell_single(ContextInfo, hhmmss):
     if SELL_PRE_LIMIT_TP_PX > 0.0 and hhmmss >= 92530 and hhmmss < 145950:
         ref_p = last_px if last_px > 0.0 else open_px
         if ((not slot["pre_tp_sent"]) or slot["pre_tp_canceled"]) and ref_p > 0.0 and ref_p >= SELL_PRE_LIMIT_TP_PX:
-            if not is_zt:
+            if ((not is_zt) or (SELL_STRATEGY == "s_duli_kayidong")) and (not _is_sealed_dt(tk, dt_floor)):
                 pre_px = _pre_or_live_sell_px(tk, ref_p, dt_floor, pre_close, hhmmss)
                 _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor,
                                          "越过止盈线立即兑现 ref={0:.2f}>=TP={1:.2f}".format(ref_p, SELL_PRE_LIMIT_TP_PX),
@@ -884,8 +942,23 @@ def _check_sell_single(ContextInfo, hhmmss):
                                  "13:45未封涨停自动清仓 last={0:.2f}".format(last_px), None, pre_close)
         return
 
+    # [卖点 6c] 独立卡异动 T+2 强制尾盘清仓 (不豁免涨停; 封死跌停暂缓不刷废单, 开板立即卖出)
+    if SELL_1455_MODE == "CLOSE_FORCE" and hhmmss >= 145500 and hhmmss < 145958:
+        if is_dt_locked:
+            _cancel_pre_tp_on_close_force_dt(ContextInfo, slot, SELL_CODE, hhmmss)
+            if not slot.get("dt_defer_logged"):
+                slot["dt_defer_logged"] = True
+                _log("14:55 CLOSE_FORCE 遇封死跌停暂缓发单(DtDefer顺延至次日09:25清仓, 盘中开板立即卖出): {0}".format(SELL_CODE))
+        else:
+            _trigger_sell_chase_slot(
+                ContextInfo, slot, SELL_CODE, tk, dt_floor,
+                "14:55强制尾盘清仓(CLOSE_FORCE) last={0:.2f}".format(last_px),
+                None, pre_close,
+            )
+            return
+
     # [卖点 7] 14:55-14:56:35 持续盯盘真阳免死/超跌-1.5%, 14:56:40 后才最终锁仓留仓
-    if SELL_1455_MODE != "NONE" and SELL_1455_MODE != "CLOSE_1345_NOT_ZT" and hhmmss >= 145500 and hhmmss < 145958 and eff_zt > 0.0 and (not is_zt):
+    if SELL_1455_MODE not in ("NONE", "CLOSE_1345_NOT_ZT", "CLOSE_FORCE") and hhmmss >= 145500 and hhmmss < 145958 and eff_zt > 0.0 and (not is_zt):
         if SELL_1455_MODE == "CLOSE_NOT_ZT":
             _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor,
                                      "14:55未封涨停尾盘清仓 last={0:.2f}".format(last_px), None, pre_close)

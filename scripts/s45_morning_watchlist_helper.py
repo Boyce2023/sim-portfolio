@@ -28,16 +28,73 @@ def extract_premarket_watchlist(
     rfg: dict[str, Any] | None,
     t0_pend: list[dict[str, Any]],
     sh_cb: dict[str, Any],
+    kd_res: dict[str, Any] | None = None,
+    rg_res: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build complete priority-ordered premarket watchlist + high-profile rejections."""
     groups: list[dict[str, Any]] = []
     rejected: list[dict[str, Any]] = []
-    if t0_pend:
+    t0_only = [x for x in (t0_pend or []) if x.get("sid") != "s_duli_kayidong"]
+    if t0_only:
+        has_d20 = any(x.get("sid") == "s_duli_20cm" for x in t0_only)
         groups.append({
-            "prio": 0.1, "strategy_name": "Tier0(独立五板/20cm)", "open_band": "竞价非一字(<5.5%上限)",
-            "count": len(t0_pend),
-            "items": [{"code6": x["code6"], "name": x["name"], "score": x.get("score"), "note": x.get("note", "")} for x in t0_pend],
+            "prio": 0.1,
+            "strategy_name": "Tier0(独立五板/20cm)" if has_d20 else "独立五板",
+            "open_band": "竞价非一字(<5.5%上限)",
+            "count": len(t0_only),
+            "items": [{"code6": x["code6"], "name": x["name"], "score": x.get("score"), "note": x.get("note", "")} for x in t0_only],
         })
+    kd_cands = list((kd_res or {}).get("premarket_candidates") or []) if isinstance(kd_res, dict) else []
+    if kd_cands:
+        vol_ok = bool(kd_res.get("vol_gate_ok"))
+        mkt_t = float(kd_res.get("mkt_amt_t") or 0.0)
+        paused = bool(kd_res.get("manually_paused"))
+        if paused:
+            gate_s = f"[1.3T,2.2T)人工暂停({kd_res.get('pause_reason', '')})"
+            gate_short = "人工暂停"
+        elif vol_ok:
+            gate_s = f"[1.3T,2.2T)放行({mkt_t:.4f}T)" if mkt_t > 0 else "[1.3T,2.2T)放行"
+            gate_short = "[1.3T,2.2T)放行"
+        else:
+            gate_s = f"[1.3T,2.2T)拦截({kd_res.get('veto_reason', '量能门关闭')})"
+            gate_short = f"[1.3T,2.2T)拦截:{kd_res.get('veto_reason', '量能门关闭')}"
+        kd_items = []
+        for x in kd_cands:
+            c6 = str(x.get("code6") or "").zfill(6)
+            nm = str(x.get("name") or "")
+            amt_yi = float(x.get("t_amt_yi") or 0.0)
+            stk = int(x.get("streak") or 0)
+            pre_stk = int(x.get("pre_stk") or 0)
+            gap_d = int(x.get("gap_days") or 0)
+            sp10 = float(x.get("sp10_t") or 0.0)
+            px95 = float(x.get("px_95_limit") or 0.0)
+            excl_tag = " | 同股锁/排除" if x.get("blocked_exclude") else ""
+            kd_items.append({
+                "code6": c6,
+                "name": nm,
+                "score": f"额{amt_yi:.2f}亿",
+                "note": (
+                    f"连板={stk}B | 前置洗盘={pre_stk}B隔{gap_d}日 | 贴10日异动余量={sp10:.2f}% | "
+                    f"参考95%止盈线={px95:.2f} | 次日买点<+9.5%非一字 | {gate_short}{excl_tag}"
+                ),
+            })
+        groups.append({
+            "prio": 0.2,
+            "strategy_name": "独立卡异动",
+            "open_band": f"次日买点(<+9.5%非一字) | {gate_s}",
+            "count": len(kd_items),
+            "items": kd_items,
+        })
+    elif kd_res is None:
+        kd_pend = [x for x in (t0_pend or []) if x.get("sid") == "s_duli_kayidong"]
+        if kd_pend:
+            groups.append({
+                "prio": 0.2,
+                "strategy_name": "独立卡异动",
+                "open_band": "次日买点(<+9.5%非一字)",
+                "count": len(kd_pend),
+                "items": [{"code6": x["code6"], "name": x["name"], "score": x.get("score"), "note": x.get("note", "")} for x in kd_pend],
+            })
     det = (res_v22 or {}).get("_details") or {}
     t34_ok, t34_rej = [], []
     c3_map = {str(x.get("code") or "").zfill(6): x for x in ((det.get("c3") or {}).get("candidates") or [])}
@@ -118,7 +175,15 @@ def extract_premarket_watchlist(
                 "items": [{"code6": str(x.get("code") or "").zfill(6), "name": str(x.get("name") or ""), "score": round(float(x.get("score_uni")), 1) if x.get("score_uni") is not None else None, "note": f"两融={x.get('margin_elig', '?')}" if sid == "s_20cm_l4_v11" else ""} for x in cands[:6]],
             })
     groups.sort(key=lambda g: g["prio"])
-    return {"total_groups": len(groups), "total_candidates": sum(g["count"] for g in groups), "groups": groups, "rejected_high_profile": rejected}
+    out: dict[str, Any] = {
+        "total_groups": len(groups),
+        "total_candidates": sum(g["count"] for g in groups),
+        "groups": groups,
+        "rejected_high_profile": rejected,
+    }
+    if rg_res is not None:
+        out["regime_guard"] = rg_res
+    return out
 
 
 def enrich_wide_execution(w_list: list[dict[str, Any]], res_v22: dict[str, Any] | None, buy_date: str) -> None:
@@ -147,12 +212,31 @@ def enrich_wide_execution(w_list: list[dict[str, Any]], res_v22: dict[str, Any] 
             w.setdefault("buy_mode", "OPEN_DIRECT")
 
 
-def format_premarket_section(wl: dict[str, Any]) -> list[str]:
-    lines = [f"\n[5] S6.0 主仓盘前待盯清单 (待09:25竞价 | 共{wl['total_groups']}路 / 候选{wl['total_candidates']}只):"]
+def format_premarket_section(
+    wl: dict[str, Any],
+    rg_res: dict[str, Any] | None = None,
+) -> list[str]:
+    lines = [f"\n[5] S6.1 主仓盘前待盯清单 (待09:25竞价 | 共{wl.get('total_groups', 0)}路 / 候选{wl.get('total_candidates', 0)}只):"]
+    eff_rg = rg_res if rg_res is not None else (wl.get("regime_guard") or {})
+    if isinstance(eff_rg, dict) and eff_rg:
+        rg_status = str(eff_rg.get("overall_status") or eff_rg.get("alert_level") or "GREEN")
+        if rg_status in ("RED_REGIME_SHIFT", "AMBER_1_BIG_LOSS", "ERROR") or eff_rg.get("has_red_alert") or eff_rg.get("has_amber_alert"):
+            is_red = (rg_status in ("RED_REGIME_SHIFT", "ERROR")) or bool(eff_rg.get("has_red_alert"))
+            banner = "!!! [红灯市场异变告警 RED_REGIME_SHIFT]" if is_red else "! [黄灯连亏预警 AMBER_1_BIG_LOSS]"
+            warns = list(eff_rg.get("warnings") or [])
+            if not warns:
+                for s_id, st in (eff_rg.get("strategies") or {}).items():
+                    if isinstance(st, dict) and st.get("warning"):
+                        warns.append(f"[{st.get('name_cn', s_id)}] {st['warning']}")
+            summary = eff_rg.get("summary_line") or (" | ".join(warns) if warns else "独立策略连续大亏(<=-5%)，请先查明原因再决定是否停做！")
+            lines.append(f"  {banner} {summary}")
+            for w in warns:
+                lines.append(f"      -> {w}")
     for g in wl.get("groups") or []:
+        prio_s = f"P{g['prio']}"
         head = " | ".join(f"{x['code6']}{x['name']}({x['score'] if x['score'] is not None else '?'}{' ' + x['note'] if x['note'] else ''})".strip() for x in g["items"])
         more = f" ...共{g['count']}只" if g["count"] > len(g["items"]) else ""
-        lines.append(f"  * [P{g['prio']}] {g['strategy_name']} ({g['open_band']}): {head}{more}")
+        lines.append(f"  * [{prio_s}] {g['strategy_name']} ({g['open_band']}): {head}{more}")
     if not wl.get("groups"):
         lines.append("  * 今日盘前主仓 0 候选")
     rej = wl.get("rejected_high_profile") or []

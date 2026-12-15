@@ -152,14 +152,14 @@ def render_block(overrides: dict, target: str = "v24") -> str:
     v25_only_err = []
     if filtered.get("BUY_MODE") == "TAIL_DIRECT":
         v25_only_err.append("BUY_MODE='TAIL_DIRECT'")
-    if filtered.get("BUY_STRATEGY") in ("s_duli_4b", "s_duli_20cm"):
+    if filtered.get("BUY_STRATEGY") in ("s_duli_4b", "s_duli_20cm", "s_duli_kayidong"):
         v25_only_err.append(f"BUY_STRATEGY={filtered.get('BUY_STRATEGY')!r}")
-    if filtered.get("SELL_STRATEGY") in ("s_duli_4b", "s_duli_20cm"):
+    if filtered.get("SELL_STRATEGY") in ("s_duli_4b", "s_duli_20cm", "s_duli_kayidong"):
         v25_only_err.append(f"SELL_STRATEGY={filtered.get('SELL_STRATEGY')!r}")
-    if filtered.get("SELL_1455_MODE") == "CLOSE_1345_NOT_ZT":
-        v25_only_err.append("SELL_1455_MODE='CLOSE_1345_NOT_ZT'")
+    if filtered.get("SELL_1455_MODE") in ("CLOSE_1345_NOT_ZT", "CLOSE_FORCE"):
+        v25_only_err.append(f"SELL_1455_MODE={filtered.get('SELL_1455_MODE')!r}")
     if v25_only_err:
-        raise ValueError(f"Legacy target='v24' does not support S6.0/V25.1 values ({', '.join(v25_only_err)}); use --target s4")
+        raise ValueError(f"Legacy target='v24' does not support S6.0/S6.1/V25 values ({', '.join(v25_only_err)}); use --target s4")
     raw_lines = V24_PATH.read_text(encoding="gb18030", errors="replace").splitlines()
     return _render_lines(raw_lines, START_LINE, END_LINE, filtered, "v24")
 

@@ -34,7 +34,7 @@ def test_syntax_and_constants() -> None:
     ast.parse(src)
     assert "yfinance" not in sys.modules
     assert set(s5.STRATEGY_EFFECTIVE_PERIODS.keys()) == {
-        "s_main9_s5", "s_5ban", "s_duli_20cm", "s_abn12",
+        "s_main9_s5", "s_5ban", "s_duli_kayidong", "s_duli_20cm", "s_abn12",
         "s_duli_4b", "s_proto_a_3to4_watch", "s_core30_ma5_watch",
     }
     print("[PASS] ast.parse + D12 + STRATEGY_EFFECTIVE_PERIODS")
@@ -55,7 +55,7 @@ def test_turnover_regime() -> None:
         r = s5.get_s5_turnover_regime(dt)
         assert r["tier_label"] == tl, (dt, r)
         assert r["w_05_10_10"] == w10 and r["w_05_10_15"] == w15, (dt, r)
-        assert r["s5ban_vol_ok"] is b5 and r["duli20cm_vol_ok"] is d20, (dt, r)
+        assert r["s5ban_vol_ok"] is b5 and r["kayidong_vol_ok"] is b5 and r["duli20cm_vol_ok"] is d20, (dt, r)
         assert r["duli4b_overheat_warn"] is d4 and r["s1c_active"] is s1c, (dt, r)
     print("[PASS] get_s5_turnover_regime across all 4 tiers & >=2.2T guardrail")
 

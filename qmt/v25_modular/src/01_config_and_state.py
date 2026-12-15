@@ -31,7 +31,7 @@ TRADE_DATE = "2026-12-04"         # 当日交易日锁 (AUTO_JSON成功加载后
 
 # --- [模块 A] 买入任务 (不买则 BUY_MODE = "NONE") ---
 BUY_MODE = "NONE"                 # "NONE" | "OPEN_DIRECT"(直买) | "BREAKOUT"(盘中突破) | "BASKET"(反攻篮子)
-BUY_STRATEGY = "s_2to3"           # s_1to2|s_2to3|s_3to4|s_4to5|s_high|s_20cm|s_20cm_deepopen|s_5ban|s_duli_20cm|s_fangong (s_pry已退役)
+BUY_STRATEGY = "s_2to3"           # s_1to2|s_2to3|s_3to4|s_4to5|s_high|s_20cm|s_20cm_deepopen|s_5ban|s_duli_20cm|s_fangong|s_duli_4b|s_duli_kayidong (s_pry已退役)
 BUY_CODE = ""                     # 单票代码加后缀, 如 "002651.SZ" / "688592.SH"
 BUY_TRIGGER_PX = 0.0              # 突破触发价 (BREAKOUT 专用, 现价>=此价瞬间笼子顶格扫入)
 BUY_LIMIT_PX = 0.0                # 买单涨停上限价 (直买/突破均填今日涨停价)
@@ -52,7 +52,7 @@ BUY_BREAKOUT_CHASE_ONCE = True    # True=BREAKOUT盘中突破单发出>=3秒仍�
 
 # --- [模块 B] 持仓卖出守卫 (无持仓则 SELL_CODE = "" 且 SELL_BASKET = []) ---
 SELL_CODE = ""                    # 单票在持代码加后缀, 如 "600722.SH"
-SELL_STRATEGY = "s_2to3"          # s_1to2|s_2to3|s_3to4|s_4to5|s_high|s_20cm|s_20cm_deepopen|s_5ban|s_duli_20cm|s_fangong|s_pry(仅兼容卖出)
+SELL_STRATEGY = "s_2to3"          # s_1to2|s_2to3|s_3to4|s_4to5|s_high|s_20cm|s_20cm_deepopen|s_5ban|s_duli_20cm|s_fangong|s_duli_4b|s_duli_kayidong|s_pry(仅兼容卖出)
 SELL_PRE_CLOSE = 0.0              # 昨日收盘价
 SELL_ZT_PX = 0.0                  # 今日涨停价 (0且昨收>0时自动按板块10%/20%精准四舍五入推导, 保护一字板)
 SELL_0925_CUT_BELOW = 0.0         # 早盘低开破位斩仓线: open<=此价早盘清仓 (0=关, 9999=开盘必清)
@@ -64,7 +64,7 @@ SELL_1430_REQUIRE_1030_ZT = True  # True=严格校验10:30已封死; False=晚�
 SELL_GUARD_START_HHMM = 1345      # 护利监控生效时间 (1345; 填0关闭护利监控)
 SELL_GUARD_ACTIVATE_PCT = 8.5     # 护利激活线: 日内最高涨幅>=+8.5%
 SELL_GUARD_FLOOR_PCT = 6.5        # 护利回落线: 二进三=6.5, 四进五高风=6.5/低风=5.0, 三进四V23.2高风=8.0/低风=6.5
-SELL_1455_MODE = "CLOSE_NOT_ZT"   # "NONE" | "CLOSE_NOT_ZT" | "KEEP_TRUE_YANG" | "DROP_1_5"
+SELL_1455_MODE = "CLOSE_NOT_ZT"   # "NONE" | "CLOSE_NOT_ZT" | "KEEP_TRUE_YANG" | "DROP_1_5" | "CLOSE_1345_NOT_ZT" | "CLOSE_FORCE"
 SELL_1455_YANG_MIN_PCT = 0.0      # KEEP_TRUE_YANG 最小涨幅要求 (二进三/三进四/四进五=0.0; 一进二3板=2.0)
 SELL_1455_YANG_SUBMODE = "AUTO"   # "AUTO" | "PURE_YANG"(高标last>open) | "BOARD_YANG" | "PCT_ONLY"
 SELL_BASKET = []                  # 第8策略反攻卖出篮子, 如 ["300085.SZ", "300461.SZ", "688502.SH"]
@@ -113,10 +113,11 @@ _VALID_BUY_MODES = ("NONE", "OPEN_DIRECT", "BREAKOUT", "BASKET", "TAIL_DIRECT")
 _VALID_BUY_STRATEGIES = (
     "s_1to2", "s_2to3", "s_3to4", "s_4to5",
     "s_high", "s_20cm", "s_20cm_deepopen", "s_5ban", "s_duli_20cm", "s_fangong", "s_duli_4b",
+    "s_duli_kayidong",
 )
 _VALID_SELL_STRATEGIES = _VALID_BUY_STRATEGIES + ("s_pry",)
 _VALID_STRATEGIES = _VALID_SELL_STRATEGIES
-_VALID_1455_MODES = ("NONE", "CLOSE_NOT_ZT", "KEEP_TRUE_YANG", "DROP_1_5", "CLOSE_1345_NOT_ZT")
+_VALID_1455_MODES = ("NONE", "CLOSE_NOT_ZT", "KEEP_TRUE_YANG", "DROP_1_5", "CLOSE_1345_NOT_ZT", "CLOSE_FORCE")
 _VALID_YANG_SUBMODES = ("AUTO", "PURE_YANG", "BOARD_YANG", "PCT_ONLY")
 _VALID_SELL_BASKET_MODES = ("OPEN_CLEAR", "CLOSE_CLEAR")
 
@@ -222,6 +223,7 @@ def _new_sell_slot():
         "bar5m_reopen_cnt": 0,
         "bar5m_vwap_streak": 0,
         "trail20_armed": False,
+        "dt_defer_logged": False,
         "handled_oids": {},
     }
 

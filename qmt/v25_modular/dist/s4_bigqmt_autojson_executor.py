@@ -32,7 +32,7 @@ TRADE_DATE = "2026-12-04"         # µ±ÈÕ½»Ò×ÈÕËø (AUTO_JSON³É¹¦¼ÓÔØºó×Ô¶¯Ë¢ÐÂÎªµ
 
 # --- [Ä£¿é A] ÂòÈëÈÎÎñ (²»ÂòÔò BUY_MODE = "NONE") ---
 BUY_MODE = "NONE"                 # "NONE" | "OPEN_DIRECT"(Ö±Âò) | "BREAKOUT"(ÅÌÖÐÍ»ÆÆ) | "BASKET"(·´¹¥Àº×Ó)
-BUY_STRATEGY = "s_2to3"           # s_1to2|s_2to3|s_3to4|s_4to5|s_high|s_20cm|s_20cm_deepopen|s_5ban|s_duli_20cm|s_fangong (s_pryÒÑÍËÒÛ)
+BUY_STRATEGY = "s_2to3"           # s_1to2|s_2to3|s_3to4|s_4to5|s_high|s_20cm|s_20cm_deepopen|s_5ban|s_duli_20cm|s_fangong|s_duli_4b|s_duli_kayidong (s_pryÒÑÍËÒÛ)
 BUY_CODE = ""                     # µ¥Æ±´úÂë¼Óºó×º, Èç "002651.SZ" / "688592.SH"
 BUY_TRIGGER_PX = 0.0              # Í»ÆÆ´¥·¢¼Û (BREAKOUT ×¨ÓÃ, ÏÖ¼Û>=´Ë¼ÛË²¼äÁý×Ó¶¥¸ñÉ¨Èë)
 BUY_LIMIT_PX = 0.0                # Âòµ¥ÕÇÍ£ÉÏÏÞ¼Û (Ö±Âò/Í»ÆÆ¾ùÌî½ñÈÕÕÇÍ£¼Û)
@@ -53,7 +53,7 @@ BUY_BREAKOUT_CHASE_ONCE = True    # True=BREAKOUTÅÌÖÐÍ»ÆÆµ¥·¢³ö>=3ÃëÈÔÎ´È«³ÉÇÒ´©
 
 # --- [Ä£¿é B] ³Ö²ÖÂô³öÊØÎÀ (ÎÞ³Ö²ÖÔò SELL_CODE = "" ÇÒ SELL_BASKET = []) ---
 SELL_CODE = ""                    # µ¥Æ±ÔÚ³Ö´úÂë¼Óºó×º, Èç "600722.SH"
-SELL_STRATEGY = "s_2to3"          # s_1to2|s_2to3|s_3to4|s_4to5|s_high|s_20cm|s_20cm_deepopen|s_5ban|s_duli_20cm|s_fangong|s_pry(½ö¼æÈÝÂô³ö)
+SELL_STRATEGY = "s_2to3"          # s_1to2|s_2to3|s_3to4|s_4to5|s_high|s_20cm|s_20cm_deepopen|s_5ban|s_duli_20cm|s_fangong|s_duli_4b|s_duli_kayidong|s_pry(½ö¼æÈÝÂô³ö)
 SELL_PRE_CLOSE = 0.0              # ×òÈÕÊÕÅÌ¼Û
 SELL_ZT_PX = 0.0                  # ½ñÈÕÕÇÍ£¼Û (0ÇÒ×òÊÕ>0Ê±×Ô¶¯°´°å¿é10%/20%¾«×¼ËÄÉáÎåÈëÍÆµ¼, ±£»¤Ò»×Ö°å)
 SELL_0925_CUT_BELOW = 0.0         # ÔçÅÌµÍ¿ªÆÆÎ»Õ¶²ÖÏß: open<=´Ë¼ÛÔçÅÌÇå²Ö (0=¹Ø, 9999=¿ªÅÌ±ØÇå)
@@ -65,7 +65,7 @@ SELL_1430_REQUIRE_1030_ZT = True  # True=ÑÏ¸ñÐ£Ñé10:30ÒÑ·âËÀ; False=ÍíÓÚ10:30Æô¶
 SELL_GUARD_START_HHMM = 1345      # »¤Àû¼à¿ØÉúÐ§Ê±¼ä (1345; Ìî0¹Ø±Õ»¤Àû¼à¿Ø)
 SELL_GUARD_ACTIVATE_PCT = 8.5     # »¤Àû¼¤»îÏß: ÈÕÄÚ×î¸ßÕÇ·ù>=+8.5%
 SELL_GUARD_FLOOR_PCT = 6.5        # »¤Àû»ØÂäÏß: ¶þ½øÈý=6.5, ËÄ½øÎå¸ß·ç=6.5/µÍ·ç=5.0, Èý½øËÄV23.2¸ß·ç=8.0/µÍ·ç=6.5
-SELL_1455_MODE = "CLOSE_NOT_ZT"   # "NONE" | "CLOSE_NOT_ZT" | "KEEP_TRUE_YANG" | "DROP_1_5"
+SELL_1455_MODE = "CLOSE_NOT_ZT"   # "NONE" | "CLOSE_NOT_ZT" | "KEEP_TRUE_YANG" | "DROP_1_5" | "CLOSE_1345_NOT_ZT" | "CLOSE_FORCE"
 SELL_1455_YANG_MIN_PCT = 0.0      # KEEP_TRUE_YANG ×îÐ¡ÕÇ·ùÒªÇó (¶þ½øÈý/Èý½øËÄ/ËÄ½øÎå=0.0; Ò»½ø¶þ3°å=2.0)
 SELL_1455_YANG_SUBMODE = "AUTO"   # "AUTO" | "PURE_YANG"(¸ß±êlast>open) | "BOARD_YANG" | "PCT_ONLY"
 SELL_BASKET = []                  # µÚ8²ßÂÔ·´¹¥Âô³öÀº×Ó, Èç ["300085.SZ", "300461.SZ", "688502.SH"]
@@ -114,10 +114,11 @@ _VALID_BUY_MODES = ("NONE", "OPEN_DIRECT", "BREAKOUT", "BASKET", "TAIL_DIRECT")
 _VALID_BUY_STRATEGIES = (
     "s_1to2", "s_2to3", "s_3to4", "s_4to5",
     "s_high", "s_20cm", "s_20cm_deepopen", "s_5ban", "s_duli_20cm", "s_fangong", "s_duli_4b",
+    "s_duli_kayidong",
 )
 _VALID_SELL_STRATEGIES = _VALID_BUY_STRATEGIES + ("s_pry",)
 _VALID_STRATEGIES = _VALID_SELL_STRATEGIES
-_VALID_1455_MODES = ("NONE", "CLOSE_NOT_ZT", "KEEP_TRUE_YANG", "DROP_1_5", "CLOSE_1345_NOT_ZT")
+_VALID_1455_MODES = ("NONE", "CLOSE_NOT_ZT", "KEEP_TRUE_YANG", "DROP_1_5", "CLOSE_1345_NOT_ZT", "CLOSE_FORCE")
 _VALID_YANG_SUBMODES = ("AUTO", "PURE_YANG", "BOARD_YANG", "PCT_ONLY")
 _VALID_SELL_BASKET_MODES = ("OPEN_CLEAR", "CLOSE_CLEAR")
 
@@ -223,6 +224,7 @@ def _new_sell_slot():
         "bar5m_reopen_cnt": 0,
         "bar5m_vwap_streak": 0,
         "trail20_armed": False,
+        "dt_defer_logged": False,
         "handled_oids": {},
     }
 
@@ -674,8 +676,8 @@ AUTO_JSON_STATE_PATH = ""
 SYSTEM_VERSION = "S4.0"
 DISPLAY_VERSION = "S4.2"
 ACCEPTED_SOURCE_VERSIONS = (
-    "V23.2_Full", "V25.0", "V25.0_Full", "V25.1", "V25.1_Full",
-    "S4", "S4.0", "S4.0_Full", "S4.1", "S4.1_Full", "S4.2", "S4.2_Full", "S6.0", "S6.0_Full",
+    "V23.2_Full", "V25.0", "V25.0_Full", "V25.1", "V25.1_Full", "V25.2", "V25.2_Full",
+    "S4", "S4.0", "S4.0_Full", "S4.1", "S4.1_Full", "S4.2", "S4.2_Full", "S6.0", "S6.0_Full", "S6.1", "S6.1_Full",
 )
 _V25_SCHEMA = "v25_daily_order_signal_v1"
 
@@ -1697,16 +1699,18 @@ def _is_sealed_zt(tick, zt_px):
 
 
 def _is_sealed_dt(tick, dt_floor):
-    """·âËÀµøÍ£ÅÐ¶¨: Ç¿ÖÆºËÑé last_px > 0 Óë ask1 > 0 ·ÀÈ±¿Ú¿ìÕÕÎóÅÐ"""
+    """·âËÀµøÍ£ÅÐ¶¨: Ç¿ÖÆºËÑé ref_px > 0 Óë ask1 > 0 ·ÀÈ±¿Ú¿ìÕÕÎóÅÐ (lastPrice=0Ê±»ØÍËopen)"""
     df = _safe_pos_float(dt_floor, 0.0)
     if (not isinstance(tick, dict)) or df <= 0.0:
         return False
     last_px = _safe_pos_float(tick.get("lastPrice"), 0.0)
+    open_px = _safe_pos_float(tick.get("open"), 0.0)
+    ref_px = last_px if last_px > 0.0 else open_px
     ask1 = _first_pos(tick.get("askPrice"), 0.0)
     bid1_vol = _first_vol(tick.get("bidVol"), 1.0)
     return (
-        (last_px > 0.0)
-        and (last_px <= df + 0.005)
+        (ref_px > 0.0)
+        and (ref_px <= df + 0.005)
         and (ask1 > 0.0)
         and (ask1 <= df + 0.005)
         and (bid1_vol <= 0.0)
@@ -3282,15 +3286,61 @@ def _adopt_live_sell_slot(slot, stock_code, reason, log_adopted=False):
     return True
 
 
+def _cancel_pre_tp_on_close_force_dt(ContextInfo, slot, stock_code, hhmmss):
+    """P1#3: 14:55-14:56:59 CLOSE_FORCE ÓöµøÍ£Ëø¶¨ÏÈ³·¸ß¹ÒÖ¹Ó¯µ¥ TP_TAG, È·±£ 14:57 Ç°½â¶³"""
+    if hhmmss >= 145700 or slot.get("pre_tp_canceled"):
+        return
+    if (not DRY_RUN) and (not slot.get("pre_tp_sent")):
+        has_tp_dt, ok_tp_dt = _has_order_with_statuses_safe(stock_code, TP_TAG, _ACTIVE_OR_UNKNOWN_STATUSES)
+        if (not ok_tp_dt) or (not has_tp_dt):
+            return
+        slot["pre_tp_sent"] = True
+    if not slot.get("pre_tp_sent"):
+        return
+    if DRY_RUN:
+        c = _cancel_orders(ContextInfo, stock_code, TP_TAG, record_oids=slot["handled_oids"])
+        if c == 0:
+            _log("[DRY_RUNÑÝÁ·³·µ¥] {0} Ä£Äâ³·ÏúÔ¤¹ÒÖ¹Ó¯µ¥ TP_TAG".format(stock_code))
+            c = 1
+        slot["pre_tp_canceled"] = True
+        _log("14:55 CLOSE_FORCE ÓöµøÍ£ÏÈ³·¸ß¹ÒÖ¹Ó¯µ¥ TP_TAG(³·{0}±Ê), È·±£14:57Ç°½â¶³: {1}".format(c, stock_code))
+        return
+    has_tp_act, ok_tp_act = _has_order_with_statuses_safe(stock_code, TP_TAG, _ACTIVE_OR_UNKNOWN_STATUSES)
+    if not ok_tp_act:
+        return
+    if not has_tp_act:
+        slot["pre_tp_canceled"] = True
+        return
+    c = _cancel_orders(ContextInfo, stock_code, TP_TAG, record_oids=slot["handled_oids"])
+    if c > 0:
+        slot["pre_tp_canceled"] = True
+        _log("14:55 CLOSE_FORCE ÓöµøÍ£ÏÈ³·¸ß¹ÒÖ¹Ó¯µ¥ TP_TAG(³·{0}±Ê), È·±£14:57Ç°½â¶³: {1}".format(c, stock_code))
+        return
+    has_tp_51, ok_tp_51 = _has_order_with_statuses_safe(stock_code, TP_TAG, (51,))
+    has_tp_oth, ok_tp_oth = _has_order_with_statuses_safe(stock_code, TP_TAG, (48, 49, 50, 55, 255))
+    if ok_tp_51 and ok_tp_oth and has_tp_51 and (not has_tp_oth):
+        slot["pre_tp_canceled"] = True
+
+
 def _trigger_sell_chase_slot(ContextInfo, slot, stock_code, tk, dt_floor, reason, px_override=None, pre_close=0.0):
     """¼¤»îÂô³ö²¢×Ô´ø 57·Ïµ¥´ÎÃëÖØ·¢ + 12Ãë×·Âô + ·âËÀµøÍ£DtDefer + 14:57½û³·±£»¤"""
     hhmmss = _hhmmss_int()
     if _is_sealed_dt(tk, dt_floor):
+        if SELL_1455_MODE == "CLOSE_FORCE" and 145500 <= hhmmss < 145700 and (stock_code == SELL_CODE):
+            _cancel_pre_tp_on_close_force_dt(ContextInfo, slot, stock_code, hhmmss)
         if not slot["sell_active"]:
             slot["sell_active"] = True
             slot["sell_reason"] = reason
             _log("Ò»×Ö/·âËÀµøÍ£ÔÝ»ºÂôµ¥(DtDeferË³ÑÓ): {0} ({1})".format(stock_code, reason))
         return
+
+    if (not DRY_RUN) and (not slot["pre_tp_sent"]) and (not slot["pre_tp_canceled"]):
+        has_tp_boot, ok_tp_boot = _has_order_with_statuses_safe(stock_code, TP_TAG, _ACTIVE_OR_UNKNOWN_STATUSES)
+        if not ok_tp_boot:
+            _log("WARN ²éÑ¯TP_TAGÎ¯ÍÐÊ§°Ü, ÔÝ»ºÂô³ö²Ù×÷µÈ´ýÏÂÃëÖØÊÔ: {0}".format(stock_code))
+            return
+        if has_tp_boot:
+            slot["pre_tp_sent"] = True
 
     if slot["pre_tp_sent"] and (not slot["pre_tp_canceled"]):
         if hhmmss >= 145700:
@@ -3415,9 +3465,18 @@ def _trigger_sell_chase_slot(ContextInfo, slot, stock_code, tk, dt_floor, reason
 def _should_hold_sealed_zt(slot, tk, eff_zt):
     if eff_zt <= 0.0:
         return False
-    rsn = str(slot.get("sell_reason") or "")
-    if ("ÆÆÎ»Õ¶²Ö" in rsn) or ("Çå²ÖÈÃÂ·" in rsn) or ("È«ÇåÈÃÂ·" in rsn) or ("ÈÃÎ»Çå²Ö" in rsn):
+    if (SELL_1455_MODE == "CLOSE_FORCE" and _hhmmss_int() >= 145500) or (SELL_0925_CUT_BELOW >= 9000.0):
         return False
+    rsn = str(slot.get("sell_reason") or "")
+    if ("ÆÆÎ»Õ¶²Ö" in rsn) or ("Çå²ÖÈÃÂ·" in rsn) or ("È«ÇåÈÃÂ·" in rsn) or ("ÈÃÎ»Çå²Ö" in rsn) or ("CLOSE_FORCE" in rsn):
+        return False
+    if SELL_STRATEGY == "s_duli_kayidong":
+        if ("Ô½¹ýÖ¹Ó¯Ïß" in rsn) or ("Ö¹Ó¯" in rsn):
+            return False
+        if SELL_PRE_LIMIT_TP_PX > 0.0 and isinstance(tk, dict):
+            cur_ref = _safe_pos_float(tk.get("lastPrice"), 0.0) or _safe_pos_float(tk.get("open"), 0.0)
+            if cur_ref >= SELL_PRE_LIMIT_TP_PX:
+                return False
     return _is_sealed_zt(tk, eff_zt)
 
 
@@ -3434,6 +3493,9 @@ def _maintain_active_sell_slot(ContextInfo, slot, stock_code, tk, dt_floor, hhmm
     if (not DRY_RUN) and tot <= 0:
         _confirm_zero_pos(ContextInfo, slot, stock_code, "Âô³öÍê³É³Ö²Ö¹éÁã:")
         return
+
+    if SELL_1455_MODE == "CLOSE_FORCE" and 145500 <= hhmmss < 145700 and (stock_code == SELL_CODE) and _is_sealed_dt(tk, dt_floor):
+        _cancel_pre_tp_on_close_force_dt(ContextInfo, slot, stock_code, hhmmss)
 
     now_tsec = _trading_now_sec()
 
@@ -3881,7 +3943,7 @@ def _check_sell_single(ContextInfo, hhmmss):
     if SELL_PRE_LIMIT_TP_PX > 0.0 and hhmmss >= 92530 and hhmmss < 145950:
         ref_p = last_px if last_px > 0.0 else open_px
         if ((not slot["pre_tp_sent"]) or slot["pre_tp_canceled"]) and ref_p > 0.0 and ref_p >= SELL_PRE_LIMIT_TP_PX:
-            if not is_zt:
+            if ((not is_zt) or (SELL_STRATEGY == "s_duli_kayidong")) and (not _is_sealed_dt(tk, dt_floor)):
                 pre_px = _pre_or_live_sell_px(tk, ref_p, dt_floor, pre_close, hhmmss)
                 _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor,
                                          "Ô½¹ýÖ¹Ó¯ÏßÁ¢¼´¶ÒÏÖ ref={0:.2f}>=TP={1:.2f}".format(ref_p, SELL_PRE_LIMIT_TP_PX),
@@ -4074,8 +4136,23 @@ def _check_sell_single(ContextInfo, hhmmss):
                                  "13:45Î´·âÕÇÍ£×Ô¶¯Çå²Ö last={0:.2f}".format(last_px), None, pre_close)
         return
 
+    # [Âôµã 6c] ¶ÀÁ¢¿¨Òì¶¯ T+2 Ç¿ÖÆÎ²ÅÌÇå²Ö (²»»íÃâÕÇÍ£; ·âËÀµøÍ£ÔÝ»º²»Ë¢·Ïµ¥, ¿ª°åÁ¢¼´Âô³ö)
+    if SELL_1455_MODE == "CLOSE_FORCE" and hhmmss >= 145500 and hhmmss < 145958:
+        if is_dt_locked:
+            _cancel_pre_tp_on_close_force_dt(ContextInfo, slot, SELL_CODE, hhmmss)
+            if not slot.get("dt_defer_logged"):
+                slot["dt_defer_logged"] = True
+                _log("14:55 CLOSE_FORCE Óö·âËÀµøÍ£ÔÝ»º·¢µ¥(DtDeferË³ÑÓÖÁ´ÎÈÕ09:25Çå²Ö, ÅÌÖÐ¿ª°åÁ¢¼´Âô³ö): {0}".format(SELL_CODE))
+        else:
+            _trigger_sell_chase_slot(
+                ContextInfo, slot, SELL_CODE, tk, dt_floor,
+                "14:55Ç¿ÖÆÎ²ÅÌÇå²Ö(CLOSE_FORCE) last={0:.2f}".format(last_px),
+                None, pre_close,
+            )
+            return
+
     # [Âôµã 7] 14:55-14:56:35 ³ÖÐø¶¢ÅÌÕæÑôÃâËÀ/³¬µø-1.5%, 14:56:40 ºó²Å×îÖÕËø²ÖÁô²Ö
-    if SELL_1455_MODE != "NONE" and SELL_1455_MODE != "CLOSE_1345_NOT_ZT" and hhmmss >= 145500 and hhmmss < 145958 and eff_zt > 0.0 and (not is_zt):
+    if SELL_1455_MODE not in ("NONE", "CLOSE_1345_NOT_ZT", "CLOSE_FORCE") and hhmmss >= 145500 and hhmmss < 145958 and eff_zt > 0.0 and (not is_zt):
         if SELL_1455_MODE == "CLOSE_NOT_ZT":
             _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor,
                                      "14:55Î´·âÕÇÍ£Î²ÅÌÇå²Ö last={0:.2f}".format(last_px), None, pre_close)

@@ -1,7 +1,7 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
 """
-test_s6_engineering_stress.py — S6.0 全场景极限工程压测套件 (独立沙盒)
+test_s6_engineering_stress.py — S6.1 全场景极限工程压测套件 (独立沙盒)
 ========================================================================
 ⛔ 严格隔离：
   - 使用独立 unittest + tempfile.TemporaryDirectory；
@@ -49,8 +49,8 @@ def _load_qmt_module():
 def _make_full_payload(buy: dict, sell: dict, trade_date: str = "2026-12-15", sig_date: str = "2026-12-14", tag: str = "TEST") -> dict:
     return {
         "schema": "v25_daily_order_signal_v1",
-        "display_version": "S6.0",
-        "system_version": "V25.0",
+        "display_version": "S6.1",
+        "system_version": "V25.2",
         "source_version": "V23.2_Full",
         "trade_date": trade_date,
         "sig_date": sig_date,
@@ -157,6 +157,26 @@ class TestS6EngineeringStress(unittest.TestCase):
             self.assertEqual(ma["strategy"], "s_abn12")
             self.assertEqual(ma["abn12_leg"], leg)
             self._assert_qmt_valid(ba, tag=f"s_abn12_{leg}")
+
+        # 12. s_duli_kayidong (S6.1 Tier-0 P0.2)
+        rkd = {
+            "triggered": True, "sig_date": "2026-12-09", "buy_date": "2026-12-10",
+            "vol_gate_ok": True, "mkt_amt_t": 1.4217, "manually_paused": False,
+            "pick": {
+                "code6": "002268", "name": "电科网安", "streak": 5, "pw_sub": "PW_1B",
+                "pre_close": 22.51, "open_px": 22.48, "zt_px": 24.76, "dt_px": 20.26,
+                "open_ret": -0.0013, "t_amt_yi": 40.93, "px_95_limit": 22.70,
+                "is_yizi_open": False, "is_locked_dt_open": False,
+            },
+        }
+        bkd, mkd = emitter.build_buy_params(
+            _v22_empty("2026-12-09"), {"triggered": False}, premarket=False, res_kayidong=rkd,
+        )
+        self.assertEqual(bkd["BUY_STRATEGY"], "s_duli_kayidong")
+        self.assertEqual(bkd["BUY_MODE"], "OPEN_DIRECT")
+        self.assertEqual(bkd["BUY_CODE"], "002268.SZ")
+        self.assertTrue(mkd["tier0_promoted"])
+        self._assert_qmt_valid(bkd, trade_date="2026-12-10", tag="s_duli_kayidong")
 
     @staticmethod
     def _symlink_data_dir_except(td: Path, override_name: str) -> None:
@@ -612,10 +632,10 @@ class TestS6EngineeringStress(unittest.TestCase):
                 res_d4b = d4b.scan_live(asof_date="2026-12-14")
         self.assertEqual(res_d4b.get("hits") or [], [], f"duli_4b failed open on A3/A4 error: {res_d4b.get('hits')}")
 
-    # (k7) Joint-0300 P0-1: execute_trade dynamic S6.0 12-LIVE whitelist (allows s_duli_4b/s_5ban/s_abn12, blocks s_20cm_deepopen/s_pry/s_fund)
+    # (k7) Joint-0300 P0-1: execute_trade dynamic S6.1 13-LIVE whitelist (allows s_duli_kayidong/s_duli_4b/s_5ban/s_abn12, blocks retired)
     def test_k7_execute_trade_dynamic_s6_12_whitelist(self) -> None:
         import execute_trade as et
-        for sid in ("s_5ban", "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong",
+        for sid in ("s_5ban", "s_duli_kayidong", "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong",
                     "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen", "s_abn12", "s_duli_4b"):
             self.assertIn(sid, et.CN_VALID_BUY_STRATEGY_IDS, f"LIVE strategy missing: {sid}")
         for bad in ("s_pry", "s_fund", "s_20cm_deepopen"):
@@ -725,6 +745,123 @@ class TestS6EngineeringStress(unittest.TestCase):
                 res = _v22.run_v22_shadow(args, return_details=True)
             self.assertNotEqual(res["date"], "2026-12-14", "Must NOT inherit stale retired c20 buy_date!")
             self.assertEqual(res["_details"]["c20"]["candidates"], [])
+
+    # (k13) S6.1: s_duli_kayidong Tier-0 (s_5ban > s_duli_kayidong > s_3to4), Tier-2 yield, & independent_regime_guard payload
+    def test_k13_s61_kayidong_tier0_yield_and_regime_guard(self) -> None:
+        import independent_regime_guard as irg
+
+        syn_dc = {
+            "asof_date": "2026-12-09",
+            "core1_5board": {"candidates": [{
+                "code": "000158", "name": "常山北明", "mkt": "SZ", "streak": 5,
+                "close": 22.36, "cap_open_55": 23.59, "actionable": True,
+            }]},
+            "core2_20cm_inst08": {"l6b_switch": {"on": False}, "candidates_ge_08": []},
+        }
+        syn_kd = {
+            "triggered": True, "sig_date": "2026-12-09", "buy_date": "2026-12-10",
+            "vol_gate_ok": True, "mkt_amt_t": 1.4217, "manually_paused": False,
+            "pick": {
+                "code6": "002268", "name": "电科网安", "streak": 5, "pw_sub": "PW_1B",
+                "pre_close": 22.51, "open_px": 22.48, "zt_px": 24.76, "dt_px": 20.26,
+                "open_ret": -0.0013, "t_amt_yi": 40.93, "px_95_limit": 22.70,
+                "is_yizi_open": False, "is_locked_dt_open": False,
+            },
+        }
+        syn_v22 = {
+            "sig_date": "2026-12-09",
+            "v22_pick": "[一梯队]三进四 002651",
+            "v22_pick_obj": {"code": "002651", "strategy": "3to4", "score": 105, "tier": "3to4_S(>=102)"},
+            "top3_cards": [{"code": "002651", "strategy": "3to4", "open_px": 10.60, "zt_px": 11.00, "prev_close": 10.00, "is_conditional": False}],
+        }
+        # 1. s_5ban beats s_duli_kayidong when both trigger
+        b_5b, m_5b = emitter.build_buy_params(
+            syn_v22, {"triggered": False}, premarket=False,
+            res_dc=syn_dc, res_kayidong=syn_kd, mock_open={"000158": 0.02},
+        )
+        self.assertEqual(b_5b["BUY_STRATEGY"], "s_5ban")
+        self.assertTrue(m_5b["tier0_promoted"])
+
+        # 2. When s_5ban is skipped/empty, s_duli_kayidong beats s_3to4
+        dc_empty = {"asof_date": "2026-12-09", "core1_5board": {"candidates": []}, "core2_20cm_inst08": {"l6b_switch": {"on": False}, "candidates_ge_08": []}}
+        b_kd, m_kd = emitter.build_buy_params(
+            syn_v22, {"triggered": False}, premarket=False,
+            res_dc=dc_empty, res_kayidong=syn_kd,
+        )
+        self.assertEqual(b_kd["BUY_STRATEGY"], "s_duli_kayidong")
+        self.assertEqual(b_kd["BUY_CODE"], "002268.SZ")
+        self.assertTrue(m_kd["tier0_promoted"])
+        self._assert_qmt_valid(b_kd, trade_date="2026-12-10", tag="s61_kd_vs_3to4")
+
+        # 3. When s_duli_kayidong is gated/paused, falls back cleanly to s_3to4
+        kd_paused = dict(syn_kd, manually_paused=True, pause_reason="人工测试暂停")
+        b_fb, m_fb = emitter.build_buy_params(
+            syn_v22, {"triggered": False}, premarket=False,
+            res_dc=dc_empty, res_kayidong=kd_paused,
+        )
+        self.assertEqual(b_fb["BUY_STRATEGY"], "s_3to4")
+        self.assertTrue(m_fb.get("tier0_kayidong_paused"))
+
+        # 4. Tier-2 unconditional yield (s_abn12 & s_duli_4b) + 20cm conditional yield to s_duli_kayidong
+        for held_s, held_c in (("s_abn12", "301316.SZ"), ("s_duli_4b", "601579.SH")):
+            _, sy, _, sm = emitter.apply_0925_conditional_yield(
+                dict(b_kd), emitter.default_sell_params(), dict(m_kd), {"strategy": held_s},
+                trade_date="2026-12-10",
+                held_override={"code": held_c, "strategy": held_s, "buy_date": "2026-12-09", "pre_close": 20.0},
+            )
+            self.assertEqual(sm["yield_action"], "YIELD_0925_UNCOND_PLAN_A")
+            self.assertEqual(sy["SELL_0925_CUT_BELOW"], 9999.0)
+            self.assertEqual(sy["SELL_1455_MODE"], "NONE")
+        _, _, _, sm_20 = emitter.apply_0925_conditional_yield(
+            dict(b_kd), emitter.default_sell_params(), dict(m_kd), {"strategy": "s_20cm_l4_v11"},
+            trade_date="2026-12-10",
+            held_override={"code": "300418.SZ", "strategy": "s_20cm_l4_v11", "buy_date": "2026-12-09", "prev_ret": 0.05, "pre_close": 30.0},
+        )
+        self.assertEqual(sm_20["yield_action"], "YIELD_0925_FOR_HIGHER_PRIORITY")
+        b_keep, _, _, sm_keep = emitter.apply_0925_conditional_yield(
+            dict(b_kd), emitter.default_sell_params(), dict(m_kd), {"strategy": "s_20cm_l4_v11"},
+            trade_date="2026-12-10",
+            held_override={"code": "300418.SZ", "strategy": "s_20cm_l4_v11", "buy_date": "2026-12-09", "prev_ret": 0.20, "pre_close": 30.0},
+        )
+        self.assertEqual(sm_keep["yield_action"], "KEEP_ZT")
+        self.assertEqual(b_keep["BUY_MODE"], "NONE")
+
+        # 5. independent_regime_guard payload attachment in emit_daily_signal (mocked 2x -6% losses -> RED_REGIME_SHIFT)
+        with tempfile.TemporaryDirectory() as tmpd:
+            td = Path(tmpd)
+            lg_p = td / "ledger.jsonl"
+            irg.record_closed_trade("s_duli_kayidong", "002086", "2026-11-10", "2026-11-12", -6.0, ledger_path=lg_p)
+            irg.record_closed_trade("s_duli_kayidong", "603232", "2026-12-08", "2026-12-10", -6.0, ledger_path=lg_p)
+            orig_eval = irg.evaluate_independent_regime_guard
+            fake_v22 = {"date": "2026-12-15", "sig_date": "2026-12-14", "v22_pick": "空仓", "v22_pick_obj": None, "top3_cards": []}
+            snap_p = td / "snap.json"
+            snap_p.write_text(json.dumps({"date": "2026-12-15", "broker_online": True, "account": {"available": 200000.0, "balance": 200000.0}, "positions": []}), encoding="utf-8")
+            with mock.patch.object(emitter.v22, "run_v22_shadow", return_value=fake_v22), \
+                 mock.patch.object(emitter.ffg, "evaluate_fangong_today", return_value={"triggered": False, "top3": []}), \
+                 mock.patch.object(emitter, "_safe_run_dual_core", return_value=(None, "")), \
+                 mock.patch.object(emitter, "_safe_run_duli_kayidong", return_value=({"triggered": False, "sig_date": "2026-12-14"}, "")), \
+                 mock.patch.object(emitter, "_safe_run_20cm_ranglu", return_value=({"triggered": False}, "")), \
+                 mock.patch.object(emitter, "_safe_run_abn12", return_value=({"triggered": False}, "")), \
+                 mock.patch.object(
+                     irg, "evaluate_independent_regime_guard",
+                     side_effect=lambda asof_date=None, **kw: orig_eval(
+                         asof_date=asof_date,
+                         portfolio_path=td / "no_pf.json",
+                         ledger_path=lg_p,
+                         pause_path=td / "no_pause.json",
+                     ),
+                 ):
+                pl_rg, _ = emitter.emit_daily_signal(
+                    strict=False, premarket=True, dry_run_emit=True,
+                    out_path=td / "sig_rg.json", sell_plan_path=td / "no_sp.json",
+                    snapshot_path=snap_p, generated_at_override="2026-12-15 09:25:05", trade_date_override="2026-12-15",
+                )
+            rg_pl = pl_rg.get("independent_regime_guard") or {}
+            self.assertEqual(pl_rg["display_version"], "S6.1")
+            self.assertEqual(pl_rg["system_version"], "V25.2")
+            self.assertEqual(rg_pl.get("overall_status"), "RED_REGIME_SHIFT")
+            self.assertEqual(rg_pl.get("alert_level"), "RED_REGIME_SHIFT")
+            self.assertEqual((rg_pl.get("strategies") or {}).get("s_duli_kayidong", {}).get("consec_big_losses"), 2)
 
 
 if __name__ == "__main__":

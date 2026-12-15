@@ -41,11 +41,11 @@ S45_WIDE_RULES_JSON = SIM_DIR / "data/s45_wide_band_rules.json"
 A4_SPACE30_VETO_LE_PCT = 18.0
 
 OFFENSIVE_10 = {
-    "s_1to2", "s_2to3", "s_3to4", "s_4to5", "s_high", "s_5ban",
+    "s_1to2", "s_2to3", "s_3to4", "s_4to5", "s_high", "s_5ban", "s_duli_kayidong",
     "s_20cm_l1_lowopen", "s_20cm_l2_inst", "s_20cm_l4_v11", "s_duli_20cm",
 }
 S44_PRIO = {
-    "s_5ban": 0.1,
+    "s_5ban": 0.1, "s_duli_kayidong": 0.2,
     "s_3to4": 1.0, "s_high": 2.0, "s_2to3": 4.0, "s_4to5": 4.5, "s_1to2": 5.0,
     "s_fangong": 12.0,
     "s_20cm_l4_v11": 13.1, "s_20cm_l2_inst": 13.2, "s_20cm_l1_lowopen": 13.3,
@@ -297,6 +297,7 @@ def _calc_abn_and_px93_from_arrays(
             "space_10d100": 100.0, "space_30d200": 200.0, "min_abn_space": 100.0,
             "veto_a3": False, "veto_a4": False,
             "px_93_limit": 99999.0, "px_93_raw": 99999.0, "px_93_driver": "none",
+            "px_95_limit": 99999.0, "px_95_raw": 99999.0, "px_95_driver": "none",
             "last_reset_10d": None, "last_reset_30d": None,
             "trig10_on_sig": False, "trig30_on_sig": False,
         }
@@ -354,18 +355,25 @@ def _calc_abn_and_px93_from_arrays(
             rst30_dt = dts[t]
         t30_last = trig30_t
 
-    bp, drv = 99999.0, "none"
-    ir = imap_dict.get(dts[-1], 0.0)
-    qf_sig = qfs[-1] if qfs[-1] > 0 else 1.0
-    if ir > 0.0:
-        for win, dev, fl, tag in ((10, 0.93, f10, "10d93"), (30, 1.93, f30, "30d193")):
+    def _calc_px_limit_for_specs(specs: tuple[tuple[int, float, int, str], ...]) -> tuple[float, str]:
+        best_px, best_drv = 99999.0, "none"
+        for win, dev, fl, tag in specs:
             for p in range(max(fl, n - win), n):
                 bi = imap_dict.get(dts[p], 0.0)
                 bc = ac[p] * qf_sig
                 if bi > 0.0 and bc > 0.0:
                     cand = bc * (1.0 + dev + (ir / bi - 1.0))
-                    if cand < bp:
-                        bp, drv = cand, tag
+                    if cand < best_px:
+                        best_px, best_drv = cand, tag
+        return best_px, best_drv
+
+    bp, drv = 99999.0, "none"
+    bp95, drv95 = 99999.0, "none"
+    ir = imap_dict.get(dts[-1], 0.0)
+    qf_sig = qfs[-1] if qfs[-1] > 0 else 1.0
+    if ir > 0.0:
+        bp, drv = _calc_px_limit_for_specs(((10, 0.93, f10, "10d93"), (30, 1.93, f30, "30d193")))
+        bp95, drv95 = _calc_px_limit_for_specs(((10, 0.95, f10, "10d95"), (30, 1.95, f30, "30d195")))
 
     return {
         "code6": c6, "last_trade_date": dts[-1], "close_sig": round(float(closes[-1]), 2),
@@ -373,6 +381,7 @@ def _calc_abn_and_px93_from_arrays(
         "min_abn_space": round(float(min(sp10, sp30)), 2),
         "veto_a3": bool(sp10 <= 0.0), "veto_a4": bool(sp30 <= A4_SPACE30_VETO_LE_PCT),
         "px_93_limit": round(float(bp), 2), "px_93_raw": float(bp), "px_93_driver": drv,
+        "px_95_limit": round(float(bp95), 2), "px_95_raw": float(bp95), "px_95_driver": drv95,
         "last_reset_10d": rst10_dt, "last_reset_30d": rst30_dt,
         "trig10_on_sig": bool(t10_last), "trig30_on_sig": bool(t30_last),
     }
@@ -477,6 +486,8 @@ def compute_mkt_amt_t1(sig_date: str) -> dict[str, Any]:
         "veto_5ban_amt_lt13t": bool(amt_yi < 13000.0),
         "veto_5ban_amt_ge22t": bool(amt_yi >= 22000.0),
         "veto_5ban_amt_oob": bool(amt_yi < 13000.0 or amt_yi >= 22000.0),
+        "veto_kayidong_amt_oob": bool(amt_yi < 13000.0 or amt_yi >= 22000.0),
+        "kayidong_amt_ok": bool(13000.0 <= amt_yi < 22000.0),
         "duli20cm_amt_ok": bool(amt_yi >= 17000.0),
         "duli4b_overheat_ge20t": bool(amt_yi >= 20000.0),
         "duli4b_gate_ok": bool(13000.0 <= amt_yi <= 18500.0 and ratio_20d <= 1.15),
@@ -606,6 +617,7 @@ def compute_sw2_max_streak(sig_date: str) -> dict[str, Any]:
 _SID_ALIASES = {
     "3to4": "s_3to4", "high": "s_high", "2to3": "s_2to3", "4to5": "s_4to5",
     "1to2": "s_1to2", "fangong": "s_fangong", "5ban": "s_5ban", "duli_5b": "s_5ban",
+    "duli_kayidong": "s_duli_kayidong", "kayidong": "s_duli_kayidong", "独立卡异动": "s_duli_kayidong",
     "duli_20cm": "s_duli_20cm", "L4": "s_20cm_l4_v11", "L2": "s_20cm_l2_inst",
     "L1": "s_20cm_l1_lowopen", "abn12": "s_abn12",
 }
@@ -635,11 +647,13 @@ def _s44_rank_key(item: dict[str, Any]) -> tuple:
     sc = float(item.get("score", 0.0) or 0.0)
     tie = float(item.get("tie_amt_bps", item.get("amt_yi", 0.0)) or 0.0)
     code6 = str(item["code6"])
-    # S6.0 固定顺位: s_5ban > {s_3to4, s_high, s_2to3}(含Tier-3条件单) > s_4to5 > s_1to2 > s_fangong > 20cm(L4>L2>L1) > s_abn12
+    # S6.1 固定顺位: s_5ban > s_duli_kayidong > {s_3to4, s_high, s_2to3}(含Tier-3条件单) > s_4to5 > s_1to2 > s_fangong > 20cm(L4>L2>L1) > s_abn12 > s_duli_4b
     if sid in P421:
         return (13.0, 0, P421[sid], -sc, bh, -tie, code6)
     if sid == "s_5ban":
         return (0.1, 0 if bh <= 925 else 1, p_val, -sc, bh, -tie, code6)
+    if sid == "s_duli_kayidong":
+        return (0.2, 0 if bh <= 925 else 1, p_val, -sc, bh, -tie, code6)
     if sid in ("s_3to4", "s_high", "s_2to3"):
         phase = 0 if (bh <= 925 or tier in T1_S_TIERS) else 1
         return (1.0, phase, p_val, -sc, bh, -tie, code6)
@@ -698,6 +712,11 @@ def filter_and_rank_s44(candidates: list[dict[str, Any]], sig_date: str, buy_dat
                 veto_reasons.append(f"U6_5ban_amt={amt_info['mkt_amt_t']:.2f}T<1.3T")
             elif amt_info["veto_5ban_amt_ge22t"]:
                 veto_reasons.append(f"U6_5ban_amt={amt_info['mkt_amt_t']:.2f}T>=2.2T")
+        if sid == "s_duli_kayidong" and amt_info.get("veto_kayidong_amt_oob"):
+            if amt_info.get("veto_5ban_amt_lt13t") or float(amt_info.get("mkt_amt_t", 0.0)) < 1.3:
+                veto_reasons.append(f"U6_kayidong_amt={amt_info['mkt_amt_t']:.2f}T<1.3T")
+            else:
+                veto_reasons.append(f"U6_kayidong_amt={amt_info['mkt_amt_t']:.2f}T>=2.2T")
         if sid == "s_duli_20cm" and (not amt_info.get("duli20cm_amt_ok", True)):
             veto_reasons.append(f"U7_duli20cm_amt={amt_info['mkt_amt_t']:.2f}T<1.7T")
 
@@ -710,6 +729,7 @@ def filter_and_rank_s44(candidates: list[dict[str, Any]], sig_date: str, buy_dat
             "zdjk_active": c6 in zdjk_map,
             "space_10d100": abn["space_10d100"], "space_30d200": abn["space_30d200"],
             "min_abn_space": abn["min_abn_space"], "px_93_limit": abn["px_93_limit"],
+            "px_95_limit": abn.get("px_95_limit"),
             "veto_reasons": veto_reasons,
             "tgb_n_kol": int(tgb_hit["n_kol"]) if tgb_hit else 0,
             "tgb_kols": list(tgb_hit["kols"]) if tgb_hit else [],

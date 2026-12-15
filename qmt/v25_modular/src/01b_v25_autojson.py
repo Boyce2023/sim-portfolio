@@ -14,8 +14,8 @@ AUTO_JSON_STATE_PATH = ""
 SYSTEM_VERSION = "S4.0"
 DISPLAY_VERSION = "S4.2"
 ACCEPTED_SOURCE_VERSIONS = (
-    "V23.2_Full", "V25.0", "V25.0_Full", "V25.1", "V25.1_Full",
-    "S4", "S4.0", "S4.0_Full", "S4.1", "S4.1_Full", "S4.2", "S4.2_Full", "S6.0", "S6.0_Full",
+    "V23.2_Full", "V25.0", "V25.0_Full", "V25.1", "V25.1_Full", "V25.2", "V25.2_Full",
+    "S4", "S4.0", "S4.0_Full", "S4.1", "S4.1_Full", "S4.2", "S4.2_Full", "S6.0", "S6.0_Full", "S6.1", "S6.1_Full",
 )
 _V25_SCHEMA = "v25_daily_order_signal_v1"
 

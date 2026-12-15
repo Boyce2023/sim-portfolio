@@ -3,7 +3,7 @@ Status: ACTIVE
 Owner: astock
 Trigger: 从零开发或重构A股短线独立新策略时
 CodeGate: sim-portfolio/scripts/verify_astock_rd_gate.py
-Last-Verified: 2026-12-14
+Last-Verified: 2026-12-15
 -->
 
 # A 股短线机械账新策略标准开发手册（`V3.3` · `S5.0` 同步版）
@@ -63,6 +63,7 @@ Last-Verified: 2026-12-14
 
 1. **老策略更新四条允许与两条禁止**：只允许①消融减法删赘肉、②修物理/数据 Bug、③升卖点树与坏生态开关、④另起低自由度骨架整壳换代。**永久禁止**在臃肿老打分卡上继续叠新多因子或黑箱外挂；定版后冻结 `1` 至 `2` 个月攒真未来样本，禁止对着既看结果反复搓澡。
 2. **⛔ 暂态/独立策略强制短窗口铁律（2026-12-15 根治修复）**：`独立五板`、`独立四板`、`独立20cm`、`独立卡异动` 等阶段性独立策略，**默认严禁拉 5 年 `2021` 至 `2024` 全周期与 `M2` 跑回测或撞车**，只测当下适用期（近 `2` 至 `6` 个月或拐点月至最新收盘日，最多附看当年），风控写在机械失效开关与 `k_stop` 连亏红线上；代码门禁统一走 `--mode v3 --track transient`。
+   - **⛔ 独立策略连续两笔大亏市场异变红灯制度**：全部 `4` 条独立策略（`独立五板`、`独立卡异动`、`独立四板`、`独立20cm`）统一接入 `sim-portfolio/scripts/independent_regime_guard.py`，任一策略连续出现 `2` 笔大亏（单笔 `<= -5%`）即在早盘总调度和清单最顶部亮红灯告警，提醒 Buwen 排查市场生态异变后再人工拍板是否暂停，严禁静默自动改单。
 3. **自动化代码门禁（结项必跑 `exit == 0`）**：
    ```bash
    /opt/homebrew/bin/python3.13 sim-portfolio/scripts/verify_astock_rd_gate.py <研发目录> [--mode v3 --track logic|scorecard|transient]

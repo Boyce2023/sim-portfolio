@@ -37,6 +37,7 @@ class TestS44Live(unittest.TestCase):
             "fast_1to2_today.py", "fast_2to3_today.py", "fast_five_board_today.py",
             "dual_core_temp_radar.py", "fast_26q4_special_today.py", "fast_v22_shadow_today.py",
             "daily_3strategies_score_report.py", "v231_auto_signal_json_emitter.py",
+            "fast_duli_kayidong_today.py", "independent_regime_guard.py",
         ]
         for py in [SCRIPTS_DIR / fn for fn in s44_files]:
             self.assertTrue(py.exists(), msg=str(py))
@@ -79,6 +80,7 @@ class TestS44Live(unittest.TestCase):
         for c6, sig_dt, rst_dt, exp_93, kind in cases:
             r = eng.compute_abn_spaces_with_reset(c6, sig_dt)
             self.assertAlmostEqual(r["px_93_limit"], exp_93, places=2, msg=f"{c6} {sig_dt}")
+            self.assertGreater(r["px_95_limit"], r["px_93_limit"], msg=f"{c6} {sig_dt}")
             if kind == "10d":
                 self.assertTrue(r["trig10_on_sig"])
                 self.assertEqual(r["last_reset_10d"], rst_dt)
@@ -125,6 +127,7 @@ class TestS44Live(unittest.TestCase):
             {"sid": "s_high", "code6": "000006", "score": 90.0},
             {"sid": "s_3to4", "code6": "000007", "score": 88.0},
             {"sid": "s_5ban", "code6": "000008", "score": 5.0},
+            {"sid": "s_duli_kayidong", "code6": "000009", "score": 6.0},
             {"sid": "s_duli_20cm", "code6": "300004", "score": 10.0},
             {"sid": "s_3to4", "code6": "301391", "score": 99.0},  # zdjk active on 12-09
             {"sid": "s_3to4", "code6": "603030", "score": 99.0},  # reg_letter_10d > 0
@@ -145,12 +148,44 @@ class TestS44Live(unittest.TestCase):
         self.assertIn(("s_20cm_l4_v11", jsj_code), v_map)
         self.assertNotIn(("s_20cm_l2_inst", jsj_code), v_map)  # U4b never vetoes L2!
 
-        # S5.0: s_5ban(0.1) + Main 9 fixed order; s_duli_20cm moved to independent sub-account (14.2) with >=1.7T gate
+        # S6.1: s_5ban(0.1) > s_duli_kayidong(0.2) + Main 9 fixed order; s_duli_20cm in sub-account (14.2) with >=1.7T gate
         passed_sids = [x["sid"] for x in res["passed"] if x["code6"] != jsj_code]
-        exp_main = ["s_5ban", "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong", "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen"]
+        exp_main = ["s_5ban", "s_duli_kayidong", "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong", "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen"]
         if res["macro_gates"]["amt"].get("duli20cm_amt_ok"):
             exp_main.append("s_duli_20cm")
         self.assertEqual(passed_sids, exp_main)
+        self.assertTrue(all(x.get("px_95_limit", 0.0) > 0.0 for x in res["passed"]))
+        px95_b = eng.compute_abn_spaces_batch(["002268"], "2026-12-09")["002268"]
+        self.assertAlmostEqual(px95_b["px_95_limit"], 22.70, places=2)
+        self.assertGreater(px95_b["px_95_limit"], px95_b["px_93_limit"])
+
+        # s_duli_kayidong [1.3T, 2.2T) volume gate: <1.3T veto, >=2.2T veto, [1.3T, 2.2T) pass
+        r_kd_low = eng.filter_and_rank_s44([
+            {"sid": "s_duli_kayidong", "code6": "000009", "score": 6.0},
+            {"sid": "s_3to4", "code6": "000007", "score": 90.0},
+        ], "2025-06-05", "2025-06-06")
+        self.assertTrue(r_kd_low["macro_gates"]["amt"]["veto_kayidong_amt_oob"])
+        self.assertFalse(r_kd_low["macro_gates"]["amt"]["kayidong_amt_ok"])
+        self.assertIn(("s_duli_kayidong", "000009"), {(x["sid"], x["code6"]) for x in r_kd_low["vetoed"]})
+        self.assertEqual(r_kd_low["top_pick"]["sid"], "s_3to4")
+
+        r_kd_hi = eng.filter_and_rank_s44([
+            {"sid": "s_duli_kayidong", "code6": "000009", "score": 6.0},
+            {"sid": "s_3to4", "code6": "000007", "score": 90.0},
+        ], "2026-11-30", "2026-12-01")
+        self.assertTrue(r_kd_hi["macro_gates"]["amt"]["veto_kayidong_amt_oob"])
+        self.assertFalse(r_kd_hi["macro_gates"]["amt"]["kayidong_amt_ok"])
+        self.assertIn(("s_duli_kayidong", "000009"), {(x["sid"], x["code6"]) for x in r_kd_hi["vetoed"]})
+        self.assertEqual(r_kd_hi["top_pick"]["sid"], "s_3to4")
+
+        r_kd_ok = eng.filter_and_rank_s44([
+            {"sid": "s_duli_kayidong", "code6": "000009", "score": 6.0},
+            {"sid": "s_3to4", "code6": "000007", "score": 90.0},
+        ], "2026-12-08", "2026-12-09")
+        self.assertFalse(r_kd_ok["macro_gates"]["amt"]["veto_kayidong_amt_oob"])
+        self.assertTrue(r_kd_ok["macro_gates"]["amt"]["kayidong_amt_ok"])
+        self.assertIn(("s_duli_kayidong", "000009"), {(x["sid"], x["code6"]) for x in r_kd_ok["passed"]})
+        self.assertEqual(r_kd_ok["top_pick"]["sid"], "s_duli_kayidong")
 
         # Real macro gate checks: 2026-11-24 (ice>=3 vetoes L4 only), 2026-11-30 (amt>=2.2T vetoes s_5ban)
         r_ice = eng.filter_and_rank_s44([
@@ -213,14 +248,16 @@ class TestS44Live(unittest.TestCase):
             last_stdout = p.stdout
         latest = json.loads(tmp_out.read_text(encoding="utf-8"))
         self.assertEqual(latest["buy_date"], "2026-12-09")
-        self.assertEqual(latest.get("rules_version"), "S6.0")
+        self.assertEqual(latest.get("rules_version"), "S6.1")
         self.assertEqual(latest.get("a4_space30_veto_le_pct"), 18.0)
         self.assertEqual(latest.get("s_high_cb_state", {}).get("rule"), "preW1_2loss_cb")
         self.assertEqual(latest.get("wide_fallback_k1"), [])
         self.assertEqual(latest.get("s_abn12_summary", {}).get("open_band_pct"), [-3.5, 3.5])
         self.assertIn("s_proto_a_3to4_watch", latest)
         self.assertIn("s_duli_20cm_sub_account", latest)
-        for tok in ("S6.0", "18.0%", "preW1", "S6.0 主仓 20 项宽口径 k=1 已全部退役", "±3.5%", "2026年7月后有效", "2026年10月起有效"):
+        self.assertIn("s_duli_kayidong", latest)
+        self.assertIn("independent_regime_guard", latest)
+        for tok in ("S6.1", "18.0%", "preW1", "S6.0 主仓 20 项宽口径 k=1 已全部退役", "±3.5%", "2026年7月后有效", "2026年10月起有效"):
             self.assertIn(tok, last_stdout)
         src_map = {x["name"]: x["status"] for x in latest["health"]["sources"]}
         for core_nm in ("SFC_PQ", "TABLE2_PQ", "CNINFO_DB", "ZDJK_DIR", "S44_IDX_CACHE", "IDX5_CACHE_ORIG", "ZSXQ_STK_PQ", "ZSXQ_THM_PQ"):

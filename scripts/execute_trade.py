@@ -94,7 +94,7 @@ CN_RETIRED_STRATEGY_IDS: frozenset[str] = frozenset({
     "s_fund", "s_pry", "s_20cm_deepopen", "s_abn12_s3only", "wide_band_k1_all20",
 })
 _CN_FALLBACK_BUY_STRATEGY_IDS: frozenset[str] = frozenset({
-    "s_5ban", "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong",
+    "s_5ban", "s_duli_kayidong", "s_3to4", "s_high", "s_2to3", "s_4to5", "s_1to2", "s_fangong",
     "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen", "s_abn12", "s_duli_4b",
     "s_duli_20cm", "s_20cm",
 })

@@ -1,6 +1,6 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
-"""verify_astock_live_parity.py — S6.0 11-strategy zero-omission, fail-closed & live-vs-backtest parity gate."""
+"""verify_astock_live_parity.py — S6.1 12-strategy zero-omission, fail-closed & live-vs-backtest parity gate."""
 from __future__ import annotations
 
 import ast
@@ -101,8 +101,26 @@ def check_required_and_deleted_factors() -> list[str]:
         ),
         (
             "v231_auto_signal_json_emitter.py",
-            ["YIELD_0925_UNCOND_PLAN_A", "s6_l2_weak_open_m30_d0_non_zt", "TIER2_ABN_STRATEGIES", 'DISPLAY_VERSION = "S6.0"'],
+            [
+                "YIELD_0925_UNCOND_PLAN_A",
+                "s6_l2_weak_open_m30_d0_non_zt",
+                "TIER2_ABN_STRATEGIES",
+                'DISPLAY_VERSION = "S6.1"',
+                'SYSTEM_VERSION = "V25.2"',
+                "s_duli_kayidong",
+                "independent_regime_guard",
+            ],
             [],
+        ),
+        (
+            "fast_duli_kayidong_today.py",
+            ["PreWave_1_8d", "VOL_MIN_YI = 13000.0", "VOL_MAX_YI = 22000.0", "CLOSE_FORCE", "compute_kayidong_sell_params", "independent_regime_guard"],
+            ["import astock_data_layer"],
+        ),
+        (
+            "independent_regime_guard.py",
+            ["RED_REGIME_SHIFT", "BIG_LOSS_PCT = -5.0", "s_5ban", "s_duli_kayidong", "s_duli_4b", "s_duli_20cm"],
+            ["import astock_data_layer"],
         ),
     ]
     for fname, must_have, must_not in manifest:
@@ -168,18 +186,19 @@ def check_required_and_deleted_factors() -> list[str]:
     if f20.PARAMS_L2_INST.get("w_us_bear") != 0.0:
         errs.append(f"L2 A_bear not zeroed: {f20.PARAMS_L2_INST.get('w_us_bear')}")
     if eng.is_wide_k1_enabled():
-        errs.append("Main wide_k1 must remain retired (False) in S6.0")
+        errs.append("Main wide_k1 must remain retired (False) in S6.1")
     return errs
 
 
 def check_ast_silent_swallows() -> tuple[list[str], list[str]]:
-    """Full-AST scan across all 20 core live scripts for 'except: pass' & dangerous 'return True' fallbacks."""
+    """Full-AST scan across all 22 core live scripts for 'except: pass' & dangerous 'return True' fallbacks."""
     warns: list[str] = []
     crit_errs: list[str] = []
     targets = (
         "fast_high_dragon_today.py", "fast_20cm_ranglu_today.py",
         "fast_s44_abn12_today.py", "fast_2to3_today.py",
         "fast_1to2_today.py", "fast_3to4_today.py", "fast_4to5_today.py",
+        "fast_duli_kayidong_today.py", "independent_regime_guard.py",
         "s5_regime_engine.py", "v231_auto_signal_json_emitter.py",
         "fast_fangong_today.py", "dual_core_temp_radar.py",
         "duli_4b_tail_scanner.py", "live_3to4_v40_engine.py",
@@ -290,6 +309,94 @@ def check_live_backtest_parity_and_qmt() -> list[str]:
     m_1210 = _eng_chk.compute_mkt_amt_t1("2026-12-10")
     if not m_1210.get("duli4b_gate_ok"):
         errs.append(f"DULI4B_MACRO_PARITY_FAIL: 2026-12-10 expected duli4b_gate_ok=True, got {m_1210}")
+
+    # 3c. S6.1 s_duli_kayidong 5-date parity + QMT V25.2 + render_s4/v24 + Tier-2 yield + regime guard
+    import tempfile
+    import fast_duli_kayidong_today as fkd
+    import independent_regime_guard as irg
+
+    for bd_k, exp_k in (("2026-11-10", "002086"), ("2026-12-08", "603232"), ("2026-12-10", "002268")):
+        rk = fkd.scan_duli_kayidong(buy_date=bd_k)
+        pk_k = (rk.get("pick") or {}).get("code6")
+        if pk_k != exp_k:
+            errs.append(f"KAYIDONG_PARITY_DRIFT {bd_k}: got {pk_k}, exp {exp_k}")
+    for bd_rej, ban_k, pm_flag in (("2026-09-02", "600371", False), ("2026-12-15", "000721", True)):
+        rk_rej = fkd.scan_duli_kayidong(buy_date=bd_rej, premarket=pm_flag)
+        pm_c6s = [x.get("code6") for x in (rk_rej.get("premarket_candidates") or [])]
+        if (rk_rej.get("pick") or {}).get("code6") == ban_k or (ban_k in pm_c6s):
+            errs.append(f"KAYIDONG_6B_LEAK {bd_rej}: {ban_k} should be rejected (>=6B)")
+
+    rk_1210 = fkd.scan_duli_kayidong(buy_date="2026-12-10")
+    b_kd, m_kd = em.build_buy_params(
+        {"sig_date": "2026-12-09", "v22_pick_obj": None, "top3_cards": []},
+        {"triggered": False},
+        premarket=False,
+        res_kayidong=rk_1210,
+    )
+    if b_kd.get("BUY_MODE") != "OPEN_DIRECT" or b_kd.get("BUY_STRATEGY") != "s_duli_kayidong" or b_kd.get("BUY_CODE") != "002268.SZ":
+        errs.append(f"KAYIDONG_BUY_FAIL: {b_kd}")
+
+    # D1 sell (NONE & CLOSE_NOT_ZT + -5% cut + px_95), D2 sell (CLOSE_FORCE + px_95), D3+ defer (9999.0)
+    kd_d1_u = fkd.compute_kayidong_sell_params("002268", "2026-12-10", "2026-12-11", pre_close=23.40, buy_day_sealed=False)
+    kd_d1_s = fkd.compute_kayidong_sell_params("002268", "2026-12-10", "2026-12-11", pre_close=23.40, buy_day_sealed=True)
+    kd_d2 = fkd.compute_kayidong_sell_params("002268", "2026-12-10", "2026-12-14")
+    kd_d3 = fkd.compute_kayidong_sell_params("002268", "2026-12-10", "2026-12-15")
+    if kd_d1_u["SELL_1455_MODE"] != "NONE" or abs(kd_d1_u["SELL_0925_CUT_BELOW"] - 22.23) > 1e-6 or kd_d1_u["SELL_PRE_LIMIT_TP_PX"] <= 0.0:
+        errs.append(f"KAYIDONG_D1_UNSEALED_FAIL: {kd_d1_u}")
+    if kd_d1_s["SELL_1455_MODE"] != "CLOSE_NOT_ZT" or abs(kd_d1_s["SELL_0925_CUT_BELOW"] - 22.23) > 1e-6 or kd_d1_s["SELL_PRE_LIMIT_TP_PX"] <= 0.0:
+        errs.append(f"KAYIDONG_D1_SEALED_FAIL: {kd_d1_s}")
+    if kd_d2["SELL_1455_MODE"] != "CLOSE_FORCE" or kd_d2["SELL_0925_CUT_BELOW"] != 0.0 or kd_d2["SELL_PRE_LIMIT_TP_PX"] <= 0.0:
+        errs.append(f"KAYIDONG_D2_FAIL: {kd_d2}")
+    if kd_d3["SELL_1455_MODE"] != "CLOSE_FORCE" or kd_d3["SELL_0925_CUT_BELOW"] != 9999.0 or kd_d3["SELL_PRE_LIMIT_TP_PX"] != 0.0:
+        errs.append(f"KAYIDONG_D3_FAIL: {kd_d3}")
+
+    s_kd_pl = em.default_sell_params()
+    s_kd_pl.update({"SELL_CODE": "002268.SZ", "SELL_STRATEGY": "s_duli_kayidong", "SELL_PRE_CLOSE": 24.58, "SELL_ZT_PX": 27.04})
+    em._apply_v232_sell_fields(s_kd_pl, "s_duli_kayidong", "002268.SZ", "2026-12-14", set(), buy_date="2026-12-10")
+    pl_kd = {
+        "schema": "v25_daily_order_signal_v1", "trade_date": "2026-12-14",
+        "generated_at_cst": "2026-12-14 09:25:05", "signal_id": "parity_kayidong",
+        "source_version": "S6.1", "system_version": "V25.2", "account_id": "18890995",
+        "buy": b_kd, "sell": s_kd_pl,
+    }
+    ok_kd, c_kd, m_kd_err = qmt._v25_validate_json_payload(pl_kd, "2026-12-14")
+    if (not ok_kd) or s_kd_pl.get("SELL_1455_MODE") != "CLOSE_FORCE" or s_kd_pl.get("SELL_PRE_LIMIT_TP_PX", 0.0) <= 0.0:
+        errs.append(f"KAYIDONG_QMT_FAIL: ok={ok_kd} {c_kd} {m_kd_err} sell={s_kd_pl}")
+    blk_s4 = r24.render_s4_block(pl_kd)
+    if "s_duli_kayidong" not in blk_s4 or "CLOSE_FORCE" not in blk_s4:
+        errs.append("KAYIDONG_RENDER_S4_FAIL")
+    try:
+        r24.render_block(pl_kd, target="v24")
+        errs.append("KAYIDONG_RENDER_V24_MUST_REJECT")
+    except ValueError as exc_v24:
+        if "s_duli_kayidong" not in str(exc_v24):
+            errs.append(f"KAYIDONG_RENDER_V24_UNEXPECTED_MSG: {exc_v24}")
+
+    for held_st, held_c in (("s_abn12", "301316.SZ"), ("s_duli_4b", "601579.SH")):
+        s_h = em.default_sell_params()
+        s_h.update({"SELL_CODE": held_c, "SELL_STRATEGY": held_st, "SELL_PRE_CLOSE": 20.0})
+        _, sy_kd, _, sm_kd = em.apply_0925_conditional_yield(
+            dict(b_kd), s_h, dict(m_kd), {"strategy": held_st},
+            trade_date="2026-12-10",
+            held_override={"code": held_c, "strategy": held_st, "buy_date": "2026-12-09", "pre_close": 20.0},
+        )
+        if sm_kd.get("yield_action") != "YIELD_0925_UNCOND_PLAN_A" or sy_kd.get("SELL_0925_CUT_BELOW") != 9999.0:
+            errs.append(f"KAYIDONG_TIER2_YIELD_FAIL({held_st}): action={sm_kd.get('yield_action')} cut={sy_kd.get('SELL_0925_CUT_BELOW')}")
+
+    with tempfile.TemporaryDirectory() as td_irg:
+        tp_irg = Path(td_irg)
+        lg_irg = tp_irg / "ledger.jsonl"
+        irg.record_closed_trade("s_duli_kayidong", "002086", "2026-11-10", "2026-11-12", -6.0, ledger_path=lg_irg)
+        irg.record_closed_trade("s_duli_kayidong", "603232", "2026-12-08", "2026-12-10", -6.0, ledger_path=lg_irg)
+        rg_res = irg.evaluate_independent_regime_guard(
+            asof_date="2026-12-15",
+            portfolio_path=tp_irg / "missing_pf.json",
+            ledger_path=lg_irg,
+            pause_path=tp_irg / "missing_pause.json",
+        )
+        kd_rg = (rg_res.get("strategies") or {}).get("s_duli_kayidong") or {}
+        if rg_res.get("overall_status") != "RED_REGIME_SHIFT" or kd_rg.get("status") != "RED_REGIME_SHIFT":
+            errs.append(f"KAYIDONG_REGIME_GUARD_FAIL: {rg_res}")
 
     # 4. Premarket cache alignment check (all 5 active caches == latest_sfc_dt; 20cm_deepopen retired in S5/S6)
     import s44_rules_engine as eng
