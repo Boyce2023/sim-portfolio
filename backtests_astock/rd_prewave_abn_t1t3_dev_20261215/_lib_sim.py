@@ -153,3 +153,111 @@ def sim_trade_daily(
             k += 1
         if ex_k is None:
             ex_k, ex_px, ex_hh, rsn = _defer_close(stk, n - 1)
+
+    gross = float(ex_px / buy_adj - 1.0)
+    net80 = (1.0 + gross) * (1.0 - 0.0080) - 1.0
+    net120 = (1.0 + gross) * (1.0 - 0.0120) - 1.0
+    segs: list[list[Any]] = []
+    prev_p = buy_adj
+    start_tk = bi if (not entry_close) else (bi + 1)
+    if entry_close:
+        segs.append([stk["dts"][bi], 1.0])
+    for tk in range(start_tk, ex_k + 1):
+        if tk < ex_k:
+            c_p = float(stk["ac"][tk]) if (np.isfinite(stk["ac"][tk]) and stk["ac"][tk] > 0.0) else prev_p
+            segs.append([stk["dts"][tk], float(c_p / prev_p)])
+            prev_p = c_p
+        else:
+            segs.append([stk["dts"][tk], float((ex_px * (1.0 - 0.0080)) / prev_p)])
+    return {
+        "ok": True, "buy_date": stk["dts"][bi], "buy_hhmm": 1455 if entry_close else 925,
+        "exit_date": stk["dts"][ex_k], "exit_hhmm": int(ex_hh), "exit_reason": str(rsn),
+        "hold_days": int(ex_k - bi), "gross_ret": gross,
+        "net_ret_080": float(net80), "net_ret_120": float(net120),
+        "mtm_pairs_json": json.dumps(segs),
+    }
+
+
+def eval_d15(
+    df: pd.DataFrame, cal: list[str], c3_px: dict[str, float], c3_ret: dict[str, float],
+    d2prev: dict[str, str], lo: str, hi: str, n_slots: int = 1, fee_bps: int = 80,
+    rank_col: str = "t_amt_yi",
+) -> dict[str, Any]:
+    cal_w = [d for d in cal if lo <= d <= hi]
+    c3x = float(np.prod([1.0 + c3_ret.get(d, 0.0) for d in cal_w])) if cal_w else 1.0
+    if df.empty or not cal_w:
+        return {"n_raw": 0, "days": 0, "wr%": 0.0, "avg%": 0.0, "med%": 0.0, "dew%": 0.0, "dew_ex300_pp": 0.0,
+                "plr": 0.0, "bl7%": 0.0, "n_slot": 0, "slot_wr%": 0.0, "slot_avg%": 0.0, "slot_plr": 0.0,
+                "nav": 1.0, "ex1_nav": 1.0, "ex3_nav": 1.0, "mdd%": 0.0, "c300x": round(c3x, 4), "ex300_pp": round((1.0 - c3x) * 100.0, 2)}
+
+    rc = "net_ret_080" if fee_bps == 80 else "net_ret_120"
+    sub = df[(df["buy_date"] >= lo) & (df["buy_date"] <= hi)].copy()
+    if sub.empty:
+        return eval_d15(sub, cal, c3_px, c3_ret, d2prev, lo, hi, n_slots, fee_bps, rank_col)
+
+    r_raw = sub[rc].to_numpy(float) * 100.0
+    g_day = sub.groupby("buy_date")[rc].mean() * 100.0
+    sb = sub["sig_date"].map(c3_px).to_numpy(float)
+    eb = sub["exit_date"].map(c3_px).to_numpy(float)
+    sub["c3_hold_pct"] = np.where((sb > 0) & np.isfinite(sb) & np.isfinite(eb), (eb / sb - 1.0) * 100.0, 0.0)
+    dew_ex300 = float((g_day - sub.groupby("buy_date")["c3_hold_pct"].mean()).mean())
+
+    w, l = r_raw[r_raw > 0], r_raw[r_raw <= 0]
+    plr_raw = float(w.mean() / abs(l.mean())) if len(w) and len(l) and l.mean() < 0 else (99.0 if len(w) else 0.0)
+
+    # n-slot FIFO simulation with daily MTM
+    sub_s = sub.sort_values(["buy_date", rank_col, "code6"], ascending=[True, False, True], kind="mergesort")
+    slots = [{"ed": "", "eh": 0} for _ in range(n_slots)]
+    taken = []
+    for row in sub_s.to_dict("records"):
+        bd, bh = str(row["buy_date"])[:10], int(row["buy_hhmm"])
+        for sl_i, sl in enumerate(slots):
+            if (not sl["ed"]) or (bd > sl["ed"]) or (bd == sl["ed"] and bh > sl["eh"]):
+                sl["ed"], sl["eh"] = str(row["exit_date"])[:10], int(row["exit_hhmm"])
+                row["slot_id"] = sl_i
+                taken.append(row)
+                break
+    tdf = pd.DataFrame(taken)
+    rs = tdf[rc].to_numpy(float) * 100.0 if not tdf.empty else np.zeros(0)
+    sw, sl_a = rs[rs > 0], rs[rs <= 0]
+    splr = float(sw.mean() / abs(sl_a.mean())) if len(sw) and len(sl_a) and sl_a.mean() < 0 else (99.0 if len(sw) else 0.0)
+
+    def _curve_nav_mdd(rows_df: pd.DataFrame) -> tuple[float, float]:
+        if rows_df.empty:
+            return 1.0, 0.0
+        d2i = {d: i for i, d in enumerate(cal_w)}
+        sm = np.ones((n_slots, len(cal_w)), dtype=np.float64)
+        f_rt = float(fee_bps) / 10000.0
+        for row in rows_df.itertuples(index=False):
+            sl_i = int(getattr(row, "slot_id", 0))
+            r_adj = (1.0 + float(row.gross_ret)) * (1.0 - f_rt) - 1.0
+            segs = json.loads(row.mtm_pairs_json)
+            pr = float(np.prod([float(m) for _, m in segs]))
+            sc = (1.0 + r_adj) / max(pr, 1e-12)
+            for idx_s, (ds, m) in enumerate(segs):
+                ti = d2i.get(str(ds)[:10])
+                if ti is not None:
+                    mult = float(m) * (sc if idx_s == len(segs) - 1 else 1.0)
+                    sm[sl_i, ti] *= mult
+        dr = np.mean(sm - 1.0, axis=0)
+        eq = np.cumprod(1.0 + dr)
+        pk = np.maximum.accumulate(np.concatenate([[1.0], eq]))[1:]
+        return float(eq[-1]), float(np.min(eq / pk - 1.0) * 100.0)
+
+    nav, mdd = _curve_nav_mdd(tdf)
+    if len(tdf) > 1:
+        idx_desc = np.argsort(-tdf[rc].to_numpy(float))
+        ex1_nav, _ = _curve_nav_mdd(tdf.drop(tdf.index[idx_desc[:1]]))
+        ex3_nav, _ = _curve_nav_mdd(tdf.drop(tdf.index[idx_desc[:3]])) if len(tdf) > 3 else (1.0, 0.0)
+    else:
+        ex1_nav, ex3_nav = 1.0, 1.0
+    return {
+        "n_raw": int(len(sub)), "days": int(len(g_day)), "wr%": round(float((r_raw > 0).mean() * 100.0), 1),
+        "avg%": round(float(r_raw.mean()), 2), "med%": round(float(np.median(r_raw)), 2),
+        "dew%": round(float(g_day.mean()), 2), "dew_ex300_pp": round(dew_ex300, 2),
+        "plr": round(plr_raw, 2), "bl7%": round(float((r_raw <= -7.0).mean() * 100.0), 1),
+        "n_slot": int(len(tdf)), "slot_wr%": round(float((rs > 0).mean() * 100.0), 1) if len(rs) else 0.0,
+        "slot_avg%": round(float(rs.mean()), 2) if len(rs) else 0.0, "slot_plr": round(splr, 2),
+        "nav": round(nav, 4), "ex1_nav": round(ex1_nav, 4), "ex3_nav": round(ex3_nav, 4), "mdd%": round(mdd, 2),
+        "c300x": round(c3x, 4), "ex300_pp": round((nav - c3x) * 100.0, 2),
+    }

@@ -49,8 +49,9 @@ Last-Verified: 2026-12-14
   - **轨道 A 极简逻辑轨（`--track logic`，默认首选）**：不强迫打分卡，`tuned_dof <= 15`，`n_trades / tuned_dof >= 3.0`，`ml_blackbox_rules == 0`。
   - **轨道 B 粗整数打分卡轨（`--track scorecard`，多票排序按需用）**：最多 `6` 至 `8` 个正交因子，等权或粗整数权重，`tuned_dof <= 20`，`n_trades / tuned_dof >= 3.0`，高分严格胜低分（`score_monotonicity_spearman > 0`），`ml_blackbox_rules == 0`。
 - **`Step 4` 强制留一消融与退出优先**：每条保留规则必验「删掉后样本外变差」（`ablation_verified == True`）；核心阈值微调收益悬崖 `<= 2.5pp`；优先把卖点与坏生态空仓开关做干净。
-- **`Step 5` 现代三段锁仓 + 两层核验（永久只做 2021 年起，禁用 2016 至 2020 倒推）**：
-  - 时间窗：`IS（2021 至 2023）` 开发 → `VAL（2024）` 抽验跨年稳健 → `VAULT（2025 至今）` 终审一次性开箱。
+- **`Step 5` 双轨时间窗硬边界 + 两层核验（常驻与独立严格分流）**：
+  - **常驻主力策略（`--track logic|scorecard`）**：走 `2021` 起现代注册制 5 年三段锁仓：`IS（2021 至 2023）` → `VAL（2024）` → `VAULT（2025 至今）`（禁用 `2016` 至 `2020` 倒推）。
+  - **⛔ 独立/暂态策略（`--track transient`：`独立五板`、`独立四板`、`独立20cm`、`独立卡异动` 及一切新生态独立策略）**：**默认严禁跑 5 年 `2021` 至 `2024` 与全历史 `M2`！**只测「当下适用窗口」（最近 `2` 至 `6` 个月或生态拐点月至今，最多附看当年，且**必须拉满至最新 `SFC` 收盘日**，严禁截断漏掉近两周）；全仓撞车测试也只测适用窗口，严禁用 `M2` 历史低量期否决独立策略。
   - **第一层：3 条生死红线（100% 全绿，缺一否决）**：①零未来函数（`09:25:00` 截断零漂移）；②数据代码零假账且扣 `30bps`/`80bps` 摩擦后真赚钱；③人话讲得通的资金博弈逻辑。
   - **第二层：5 项稳健复查（过大多数即可，反完美主义）**：①去前几大暴涨票（`ex3`/`ex5`）仍赚；②按日等权与纯单仓减沪深 300 均正超额且样本外赢同板原始池；③核心参数邻域微调不崩；④近一两年未系统失效；⑤核心规则留一消融有效。
 - **`Step 6` 双口径裁决、实盘四硬数与人话汇报**：
@@ -61,10 +62,10 @@ Last-Verified: 2026-12-14
 ## 第 3 章：老策略更新铁律、暂态规则与代码门禁
 
 1. **老策略更新四条允许与两条禁止**：只允许①消融减法删赘肉、②修物理/数据 Bug、③升卖点树与坏生态开关、④另起低自由度骨架整壳换代。**永久禁止**在臃肿老打分卡上继续叠新多因子或黑箱外挂；定版后冻结 `1` 至 `2` 个月攒真未来样本，禁止对着既看结果反复搓澡。
-2. **暂态策略隔离评估**：`独立五板` 等阶段性生态策略，严禁用 3 至 5 年全周期负期望一票否定其近 1 个月与适用期强势，风控写在机械失效开关与 `k_stop` 连亏红线上。
+2. **⛔ 暂态/独立策略强制短窗口铁律（2026-12-15 根治修复）**：`独立五板`、`独立四板`、`独立20cm`、`独立卡异动` 等阶段性独立策略，**默认严禁拉 5 年 `2021` 至 `2024` 全周期与 `M2` 跑回测或撞车**，只测当下适用期（近 `2` 至 `6` 个月或拐点月至最新收盘日，最多附看当年），风控写在机械失效开关与 `k_stop` 连亏红线上；代码门禁统一走 `--mode v3 --track transient`。
 3. **自动化代码门禁（结项必跑 `exit == 0`）**：
    ```bash
-   /opt/homebrew/bin/python3.13 sim-portfolio/scripts/verify_astock_rd_gate.py <研发目录> [--mode v3 --track logic|scorecard]
+   /opt/homebrew/bin/python3.13 sim-portfolio/scripts/verify_astock_rd_gate.py <研发目录> [--mode v3 --track logic|scorecard|transient]
    ```
    自动硬查 7 锁：`G1` 交付三件套（`report.md`/`summary.json`/`trades_best.csv`）、`G2_V3` 自由度与零黑箱、`G3_V3` 留一消融与 `invalidation_rule`、`G4/G5` 零 `yfinance`/只读 SQLite/大文件隔离、`G6_V3` D15 与 `80bps` 双口径、`G8/G9_V3` 选股正超额与零刀锋、`G10_V3` 截断零漂移与扰动稳健。
 4. **本地 PIT 资产与冷热隔离**：研发 `>=50MB` 中间表只准放课题下 `_cache/` 或 `cold_data/`，日跑脚本严禁读 `rd_*` 临时缓存；研发期绝不触碰 `sim-portfolio/qmt/v25_modular/dist/s4_bigqmt_autojson_executor.py`、`sim-portfolio/portfolio_state.json` 或 `sim-portfolio/scripts/execute_trade.py`；上线前必过代码门禁、近 30 日回测与脚本 `0.0` 分差对账、5 至 10 日只读影子双报并由 Buwen 书面拍板后，执行新上旧退归档并刷新 `sim-portfolio/CURRENT_MANIFEST.md` 与 `sim-portfolio/strategy_astock.md`。

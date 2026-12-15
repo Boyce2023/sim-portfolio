@@ -182,8 +182,8 @@ def main() -> None:
     pool["t_halt_pit"] = cn_hlt
     pool["t_zdjk_pit"] = zd_t
     pool["t1_zdjk_pit"] = zd_t1
-    pool["a14_t_ok"] = (~pool["t_zdjk_pit"]) & (pool["t_reg_letter_pit"] == 0) & (pool["t_halt_pit"] == 0) & (~pool["t_tox_90d"]) & (pool["sp10_t"] > 0.0) & (pool["sp30_t"] > 18.0)
-    pool["a14_t1_ok"] = (~pool["t1_zdjk_pit"]) & (pool["t_reg_letter_pit"] == 0) & (pool["t1_reg_letter"] == 0) & (pool["t_halt_pit"] == 0) & (~pool["t_tox_90d"]) & (pool["t1_sp10"] > 0.0) & (pool["t1_sp30"] > 18.0)
+    pool["a14_t_ok"] = (~pool["t_zdjk_pit"]) & (pool["t_reg_letter_pit"] == 0) & (pool["t_halt_pit"] == 0) & (pool["sp10_t"] > 0.0) & (pool["sp30_t"] > 18.0)
+    pool["a14_t1_ok"] = (~pool["t1_zdjk_pit"]) & (pool["t_reg_letter_pit"] == 0) & (pool["t1_reg_letter"] == 0) & (pool["t_halt_pit"] == 0) & (pool["t1_sp10"] > 0.0) & (pool["t1_sp30"] > 18.0)
     pool.to_parquet(lp.CACHE_DIR / "prewave_mother_pool.parquet", index=False)
 
     # Save OHLC + causal f10/f30/sp10/sp30 for candidate codes only (fast simulation cache)

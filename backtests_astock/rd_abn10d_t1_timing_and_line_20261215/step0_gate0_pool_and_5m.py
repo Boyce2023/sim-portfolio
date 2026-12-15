@@ -250,3 +250,220 @@ def build_candidate_master(abn: pd.DataFrame, cal: list[str], idx_raw: dict[str,
     cand["real_turn"] = np.where(cand["real_free_mcap_yi"].fillna(0) > 0, cand["amt_yi"] / cand["real_free_mcap_yi"] * 100.0, cand["turn_pct"])
     cand["buyable_0925"] = (~cand["is_yizi"].fillna(False)) & (cand["open_ret"] < 0.095)
     return cand
+
+
+def _extract_valid_5m(pdf: pd.DataFrame, need_set: set[tuple[str, str]], sfc_oc: dict[tuple[str, str], tuple[float, float]], src_tag: str) -> tuple[dict[tuple[str, str], pd.DataFrame], set[tuple[str, str]]]:
+    out: dict[tuple[str, str], pd.DataFrame] = {}
+    if pdf.empty:
+        return out, set()
+    cols = pdf.columns
+    dcol = "date" if "date" in cols else "dt"
+    hcol = "hhmm_int" if "hhmm_int" in cols else "hhmm"
+    pdf = pdf.copy()
+    pdf["_dt"] = pdf[dcol].astype(str).str[:10]
+    pdf["_c6"] = pdf["c6"].astype(str).str.zfill(6)
+    pdf["_hh"] = pd.to_numeric(pdf[hcol].astype(str).str.replace(":", "", regex=False), errors="coerce").fillna(0).astype(int)
+    keys = list(zip(pdf["_dt"], pdf["_c6"]))
+    pdf = pdf[[k in need_set for k in keys]].sort_values(["_dt", "_c6", "_hh"], kind="mergesort")
+    for k, grp in pdf.groupby(["_dt", "_c6"], sort=False):
+        if len(grp) != 48:
+            continue
+        so, sc = sfc_oc.get(k, (0.0, 0.0))
+        bo, bc = float(grp["open"].iloc[0]), float(grp["close"].iloc[-1])
+        if so > 0 and sc > 0 and abs(bo - so) / so <= 0.015 and abs(bc - sc) / sc <= 0.015:
+            sub = pd.DataFrame({
+                "date": k[0], "c6": k[1],
+                "hhmm_int": grp["_hh"].to_numpy(np.int64),
+                "open": grp["open"].to_numpy(float),
+                "high": grp["high"].to_numpy(float),
+                "low": grp["low"].to_numpy(float),
+                "close": grp["close"].to_numpy(float),
+                "volume": grp["volume"].to_numpy(float),
+                "amount": grp["amount"].to_numpy(float),
+                "src_5m": src_tag,
+            })
+            out[k] = sub
+    return out, set(out.keys())
+
+
+def _patch_bs_recv() -> None:
+    import baostock.util.socketutil as S
+    cons, context = S.cons, S.context
+    def send_msg(msg):
+        try:
+            s = getattr(context, "default_socket", None)
+            if s is None: return None
+            s.settimeout(12.0)
+            s.send(bytes(msg + "\n", encoding="utf-8"))
+            rcv = b""
+            while rcv[-13:] != b"<![CDATA[]]>\n":
+                r = s.recv(8192)
+                if not r: raise ConnectionError("baostock closed")
+                rcv += r
+            hs = bytes.decode(rcv[0:cons.MESSAGE_HEADER_LENGTH])
+            ha = hs.split(cons.MESSAGE_SPLIT)
+            if ha[1] in cons.COMPRESSED_MESSAGE_TYPE_TUPLE:
+                n = int(ha[2])
+                return hs + bytes.decode(S.zlib.decompress(rcv[cons.MESSAGE_HEADER_LENGTH:cons.MESSAGE_HEADER_LENGTH + n]))
+            return bytes.decode(rcv)
+        except Exception:
+            return None
+    S.send_msg = send_msg
+
+
+def _fetch_bs_missing(pairs: list[tuple[str, str]], sfc_oc: dict[tuple[str, str], tuple[float, float]]) -> dict[tuple[str, str], pd.DataFrame]:
+    out: dict[tuple[str, str], pd.DataFrame] = {}
+    if not pairs:
+        return out
+    by_c: dict[str, list[str]] = {}
+    for dt, c6 in pairs:
+        by_c.setdefault(c6, []).append(dt)
+    socket.setdefaulttimeout(12.0)
+    bs.common.contants.BAOSTOCK_SERVER_IP = "114.94.20.42"
+    _patch_bs_recv()
+    lg = bs.login()
+    if lg.error_code != "0":
+        raise RuntimeError(f"baostock login failed: {lg.error_msg}")
+    try:
+        for c6, dts in sorted(by_c.items()):
+            dts = sorted(set(dts))
+            # group within 45 calendar days
+            buckets: list[tuple[str, str, set[str]]] = []
+            s = e = dts[0]
+            cur = {dts[0]}
+            for d in dts[1:]:
+                if (pd.Timestamp(d) - pd.Timestamp(e)).days <= 45:
+                    e = d; cur.add(d)
+                else:
+                    buckets.append((s, e, cur)); s = e = d; cur = {d}
+            buckets.append((s, e, cur))
+            bc = f"sh.{c6}" if c6.startswith(("60", "68")) else f"sz.{c6}"
+            for s_dt, e_dt, t_dts in buckets:
+                rows = []
+                for att in range(3):
+                    try:
+                        rs = bs.query_history_k_data_plus(bc, "date,time,open,high,low,close,volume,amount", start_date=s_dt, end_date=e_dt, frequency="5", adjustflag="3")
+                        if rs.error_code == "0":
+                            while rs.next(): rows.append(rs.get_row_data())
+                            break
+                        raise RuntimeError(rs.error_msg)
+                    except Exception:
+                        try: bs.logout()
+                        except Exception: pass
+                        time.sleep(0.4 * (att + 1)); bs.login()
+                if rows:
+                    raw_df = pd.DataFrame(rows, columns=["date", "time", "open", "high", "low", "close", "volume", "amount"])
+                    raw_df["c6"] = c6
+                    raw_df["hhmm_int"] = raw_df["time"].astype(str).str[8:12].astype(int)
+                    for col in ("open", "high", "low", "close", "volume", "amount"):
+                        raw_df[col] = pd.to_numeric(raw_df[col], errors="coerce").astype(float)
+                    got, _ = _extract_valid_5m(raw_df, {(d, c6) for d in t_dts}, sfc_oc, "baostock_fill")
+                    out.update(got)
+    finally:
+        try: bs.logout()
+        except Exception: pass
+    return out
+
+
+def build_5m_pool(cand: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
+    sfc_oc: dict[tuple[str, str], tuple[float, float]] = {}
+    need_set: set[tuple[str, str]] = set()
+    for r in cand.itertuples(index=False):
+        c6 = str(r.code6)
+        for pfx in ("", "d1_", "d2_", "d3_"):
+            dt_v = getattr(r, f"{pfx}date")
+            if pd.notna(dt_v):
+                k = (str(dt_v)[:10], c6)
+                op_v, cl_v = float(getattr(r, f"{pfx}open")), float(getattr(r, f"{pfx}close"))
+                if op_v > 0 and cl_v > 0:
+                    need_set.add(k)
+                    sfc_oc[k] = (op_v, cl_v)
+
+    need_codes = sorted({c for _, c in need_set})
+    bars_map: dict[tuple[str, str], pd.DataFrame] = {}
+
+    # 1) all_strategies_5m_complete_pit.parquet (sole production 5m warehouse)
+    m5_all = pq.read_table(M5_ALL_PQ, columns=["c6", "date", "hhmm_int", "open", "high", "low", "close", "volume", "amount"], filters=[("c6", "in", need_codes)]).to_pandas()
+    got_all, all_keys = _extract_valid_5m(m5_all, need_set, sfc_oc, "all_strat")
+    bars_map.update(got_all)
+    del m5_all
+    gc.collect()
+
+    # 2) local union caches
+    rem = need_set - set(bars_map.keys())
+    local_keys: set[tuple[str, str]] = set()
+    for fp in LOCAL_5M_EXTRA:
+        if not rem or not fp.exists():
+            continue
+        cols_av = pq.ParquetFile(fp).schema_arrow.names
+        dcol = "date" if "date" in cols_av else "dt"
+        hcol = "hhmm_int" if "hhmm_int" in cols_av else "hhmm"
+        pdf = pq.read_table(fp, columns=["c6", dcol, hcol, "open", "high", "low", "close", "volume", "amount"], filters=[("c6", "in", sorted({c for _, c in rem}))]).to_pandas()
+        got_loc, k_loc = _extract_valid_5m(pdf, rem, sfc_oc, "local_union")
+        bars_map.update(got_loc)
+        local_keys |= k_loc
+        rem -= k_loc
+        del pdf
+        gc.collect()
+
+    # 3) baostock read-only fill for remaining missing pairs
+    rem_list = sorted(need_set - set(bars_map.keys()))
+    got_bs = _fetch_bs_missing(rem_list, sfc_oc)
+    bars_map.update(got_bs)
+    rem_after = sorted(need_set - set(bars_map.keys()))
+
+    cand = cand.copy()
+    cand["has_5m_all_d0"] = [(str(r.date), str(r.code6)) in all_keys for r in cand.itertuples(index=False)]
+    cand["has_5m_all_d1"] = [(str(r.d1_date)[:10], str(r.code6)) in all_keys if pd.notna(r.d1_date) else False for r in cand.itertuples(index=False)]
+    cand["has_5m_full_d0"] = [(str(r.date), str(r.code6)) in bars_map for r in cand.itertuples(index=False)]
+    cand["has_5m_full_d1"] = [(str(r.d1_date)[:10], str(r.code6)) in bars_map if pd.notna(r.d1_date) else False for r in cand.itertuples(index=False)]
+    cand["has_5m_full_d2"] = [(str(r.d2_date)[:10], str(r.code6)) in bars_map if pd.notna(r.d2_date) else False for r in cand.itertuples(index=False)]
+
+    m5_df = pd.concat(list(bars_map.values()), ignore_index=True) if bars_map else pd.DataFrame()
+    stat = {
+        "need_pairs_d0_d3": len(need_set),
+        "all_strat_hit": len(all_keys),
+        "local_union_extra_hit": len(local_keys),
+        "baostock_fill_hit": len(got_bs),
+        "still_missing_n": len(rem_after),
+        "still_missing_sample": rem_after[:10],
+    }
+    print("[Gate0 5m Build]", json.dumps(stat, ensure_ascii=False), flush=True)
+    return cand, m5_df, stat
+
+
+def main() -> None:
+    t0 = time.time()
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    idx_raw = json.loads(IDX_JSON.read_text(encoding="utf-8"))
+    abn, cal, audit_abn = _run_gate0_abn(idx_raw)
+    cand = build_candidate_master(abn, cal, idx_raw)
+    del abn
+    gc.collect()
+
+    cand, m5_df, stat_5m = build_5m_pool(cand)
+    cand.to_parquet(OUT_DIR / "cand_master.parquet", index=False)
+    m5_df.to_parquet(OUT_DIR / "_cache_5m_pool.parquet", index=False)
+
+    # Bias audit csv comparing all_strat vs full 5m coverage on 5b+ sp<=10 buyable_0925
+    b5 = cand[(cand["t1_streak"] >= 5) & (cand["t1_sp10"] <= 10.0) & cand["clean_a14"] & cand["buyable_0925"] & cand["d1_close"].notna()].copy()
+    b5["o2c1_pct"] = (b5["d1_close"] / b5["d1_qfq_factor"] / (b5["open"] / b5["qfq_factor"]) - 1.0) * 100.0
+    b5["c02c1_pct"] = (b5["d1_close"] / b5["d1_qfq_factor"] / (b5["close"] / b5["qfq_factor"]) - 1.0) * 100.0
+    bias_rows = []
+    for tag, col in [("all_strat_d0", "has_5m_all_d0"), ("all_strat_d1", "has_5m_all_d1"), ("full_5m_d0", "has_5m_full_d0"), ("full_5m_d1", "has_5m_full_d1")]:
+        for flag, grp in b5.groupby(col):
+            bias_rows.append({
+                "source_flag": tag, "present": bool(flag), "n": int(len(grp)),
+                "o2c1_mean%": round(float(grp["o2c1_pct"].mean()), 2),
+                "o2c1_med%": round(float(grp["o2c1_pct"].median()), 2),
+                "c02c1_mean%": round(float(grp["c02c1_pct"].mean()), 2),
+                "c02c1_med%": round(float(grp["c02c1_pct"].median()), 2),
+            })
+    pd.DataFrame(bias_rows).to_csv(OUT_DIR / "gate0_5m_bias_audit.csv", index=False)
+    full_audit = {**audit_abn, **stat_5m, "cand_rows": int(len(cand)), "elapsed_sec": round(time.time() - t0, 1)}
+    (OUT_DIR / "gate0_audit.json").write_text(json.dumps(full_audit, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("[Step0 DONE]", json.dumps(full_audit, ensure_ascii=False), flush=True)
+
+
+if __name__ == "__main__":
+    main()

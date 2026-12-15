@@ -679,17 +679,29 @@ def _check_gate_v3(sj: Any, track: str, fails: list[str], warns: list[str] | Non
         fails.append("G3_V3 缺失明确实盘失效退出条件: invalidation_rule")
         missing_keys.append("invalidation_rule")
 
-    # G6_V3: D15 + Friction Completeness (ex3 / OOS / CSI300 excess / 80bps / daily_ew / slot)
+    # G6_V3: D15 + Friction Completeness (transient track only enforces applicable-window 80bps/csi300/daily_ew/slot)
     nonempty_keys = _collect_nonempty_keys(sj)
     nonempty_keys_for_oos = nonempty_keys - {"selection_alpha_oos_pp"}
-    req_d15_checks = [
-        ("ex3", ("ex3",), "ex3 (去前三极值)", nonempty_keys),
-        ("oos", ("oos",), "oos (样本外)", nonempty_keys_for_oos),
-        ("csi300_excess", ("csi300", "hs300", "000300", "沪深300"), "csi300_excess (沪深300超额)", nonempty_keys),
-        ("80bps", ("80bps", "80_bps", "bps80", "stress_80"), "80bps (高滑点压力)", nonempty_keys),
-        ("daily_ew", ("daily_ew", "daily_equal_weight", "eq_nav"), "daily_ew (按日等权)", nonempty_keys),
-        ("slot", ("slot", "slot_nav", "single_slot"), "slot (单仓轮动)", nonempty_keys),
-    ]
+    if track == "transient":
+        req_d15_checks = [
+            ("csi300_excess", ("csi300", "hs300", "000300", "沪深300"), "csi300_excess (沪深300超额)", nonempty_keys),
+            ("80bps", ("80bps", "80_bps", "bps80", "stress_80"), "80bps (高滑点压力)", nonempty_keys),
+            ("daily_ew", ("daily_ew", "daily_equal_weight", "eq_nav"), "daily_ew (按日等权)", nonempty_keys),
+            ("slot", ("slot", "slot_nav", "single_slot"), "slot (单仓轮动)", nonempty_keys),
+        ]
+        app_win = _extract_str(sj, gate_v3, ("applicable_window", "regime_window", "window"))
+        if not app_win:
+            fails.append("G6_V3 transient 轨必须声明适用窗口 applicable_window（如 2026-10 至最新，严禁拿 5 年充数）")
+            missing_keys.append("applicable_window")
+    else:
+        req_d15_checks = [
+            ("ex3", ("ex3",), "ex3 (去前三极值)", nonempty_keys),
+            ("oos", ("oos",), "oos (样本外)", nonempty_keys_for_oos),
+            ("csi300_excess", ("csi300", "hs300", "000300", "沪深300"), "csi300_excess (沪深300超额)", nonempty_keys),
+            ("80bps", ("80bps", "80_bps", "bps80", "stress_80"), "80bps (高滑点压力)", nonempty_keys),
+            ("daily_ew", ("daily_ew", "daily_equal_weight", "eq_nav"), "daily_ew (按日等权)", nonempty_keys),
+            ("slot", ("slot", "slot_nav", "single_slot"), "slot (单仓轮动)", nonempty_keys),
+        ]
     for label, tokens, desc, key_pool in req_d15_checks:
         if not any(any(tok in k for tok in tokens) for k in key_pool):
             fails.append(f"G6_V3 summary.json 缺失完备检验字段 {desc}（严禁单口径挑好看报告）")
@@ -714,8 +726,9 @@ def _check_gate_v3(sj: Any, track: str, fails: list[str], warns: list[str] | Non
     if err_cl:
         fails.append(f"G8_V3 max_threshold_cliff_pp 无效: {err_cl}")
     elif cliff_pp is None:
-        fails.append("G8_V3 缺失必需数值字段: max_threshold_cliff_pp")
-        missing_keys.append("max_threshold_cliff_pp")
+        if track != "transient":
+            fails.append("G8_V3 缺失必需数值字段: max_threshold_cliff_pp")
+            missing_keys.append("max_threshold_cliff_pp")
     elif cliff_pp < 0.0:
         fails.append(f"G8_V3 max_threshold_cliff_pp 不能为负: {cliff_pp:.2f}")
     elif cliff_pp > 2.5:
@@ -725,8 +738,9 @@ def _check_gate_v3(sj: Any, track: str, fails: list[str], warns: list[str] | Non
     if err_sa:
         fails.append(f"G9_V3 selection_alpha_oos_pp 无效: {err_sa}")
     elif sel_alpha is None:
-        fails.append("G9_V3 缺失必需数值字段: selection_alpha_oos_pp")
-        missing_keys.append("selection_alpha_oos_pp")
+        if track != "transient":
+            fails.append("G9_V3 缺失必需数值字段: selection_alpha_oos_pp")
+            missing_keys.append("selection_alpha_oos_pp")
     elif sel_alpha <= 0.0:
         fails.append(
             f"G9_V3 OOS 纯选股超额不达标: selection_alpha_oos_pp={sel_alpha:+.2f}pp <= 0.00pp"
@@ -739,8 +753,9 @@ def _check_gate_v3(sj: Any, track: str, fails: list[str], warns: list[str] | Non
     if err_td:
         fails.append(f"G10_V3 truncation_drift 无效: {err_td}")
     elif trunc_drift is None:
-        fails.append("G10_V3 缺失必需数值字段: truncation_drift")
-        missing_keys.append("truncation_drift")
+        if track != "transient":
+            fails.append("G10_V3 缺失必需数值字段: truncation_drift")
+            missing_keys.append("truncation_drift")
     elif abs(trunc_drift) > 1e-6:
         fails.append(f"G10_V3 物理截断漂移超限: abs(truncation_drift)={abs(trunc_drift):.2e} > 1e-6")
 
@@ -750,8 +765,9 @@ def _check_gate_v3(sj: Any, track: str, fails: list[str], warns: list[str] | Non
         fails.append(f"G10_V3 perturbation_pass_rate 无效: {err_ppr}")
 
     if pbo is None and pert_pass is None and not err_pbo and not err_ppr:
-        fails.append("G10_V3 缺失稳健性字段: perturbation_pass_rate (>=0.70) 与 pbo (<=0.25) 不能同时缺失")
-        missing_keys.append("perturbation_pass_rate / pbo")
+        if track != "transient":
+            fails.append("G10_V3 缺失稳健性字段: perturbation_pass_rate (>=0.70) 与 pbo (<=0.25) 不能同时缺失")
+            missing_keys.append("perturbation_pass_rate / pbo")
     else:
         if pert_pass is not None:
             if pert_pass < 0.0 or pert_pass > 1.0:
@@ -1066,9 +1082,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--track",
-        choices=("logic", "scorecard"),
+        choices=("logic", "scorecard", "transient"),
         default="logic",
-        help="V3 轨道选择: logic (默认，tuned_dof<=15 无强制打分卡) 或 scorecard (整数等权打分卡，tuned_dof<=20 且 Spearman>0)",
+        help="V3 轨道选择: logic (常驻极简逻辑, tuned_dof<=15), scorecard (常驻整数打分卡), transient (独立/暂态策略专用, 严禁强拉5年, 只验适用期+零未来函数+80bps+失效开关)",
     )
     parser.add_argument("--check-wave-elo", action="store_true", help="独立校验 SCHEMA_CONTRACT.json 与 Wave-Elo 滞后黄灯")
     args = parser.parse_args(argv)
