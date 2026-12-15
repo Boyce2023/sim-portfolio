@@ -53,6 +53,21 @@ def build_folded_seg_desc(seg_name, stocks):
             desc.append({"block_id": pid, "block_type": 2, "text": {"elements": els, "style": {}}})
     return b_id, desc
 
+def append_folded_gray(doc_id, head, body_lines):
+    cids = [f"gc{i}" for i in range(len(body_lines))]
+    desc = [{
+        "block_id": "gb0", "block_type": 12,
+        "bullet": {"elements": [R(head, color=7)], "style": {"folded": True}},
+        "children": cids,
+    }]
+    for cid, line in zip(cids, body_lines):
+        desc.append({"block_id": cid, "block_type": 2, "text": {"elements": [R(line, color=7)], "style": {}}})
+    res = fw.api(f"/docx/v1/documents/{doc_id}/blocks/{doc_id}/descendant",
+                 {"children_id": ["gb0"], "index": -1, "descendants": desc})
+    if res.get("code") != 0:
+        raise RuntimeError(f"folded gray failed on {doc_id}: {res}")
+    time.sleep(0.15)
+
 def write_group_doc(g, as_of):
     doc_id = g["obj_token"]
     if not fw.clear_doc(doc_id):
@@ -67,19 +82,19 @@ def write_group_doc(g, as_of):
         ld_lbl = ind.get("latest_wave_label") or "最新波"
         ld_names = "、".join(f"{x['disp']}({x['w1']:+.0f}%)" for x in ld[:3])
         wh = ind.get("whitehorse2") or []
-        wh_txt = ("大白马容量：" + "、".join(f"{x['disp']}({x['mcap']}亿)" for x in wh) + "；") if wh else ""
+        wh_head = ("大白马容量：" + "、".join(f"{x['disp']}({x['mcap']}亿)" for x in wh)) if wh else "近3波区间与最新波参考"
         w3s = "，".join(ind["rec3_waves"])
-        ld_ref = f"；最新一波（{ld_lbl}）涨幅前3参考：{ld_names}" if ld_names else ""
+        body_lines = [f"近3波（零重合）：{w3s}"]
+        if ld_names:
+            body_lines.append(f"最新一波（{ld_lbl}）涨幅前3参考：{ld_names}")
         fw.append_blocks(doc_id, [
             fw.h2(ind["l1"]),
             fw.text(
                 R("公式核心龙头前 5："),
                 R(t5_names, bold=True, bg=3),
             ),
-            fw.text(
-                R(f"{wh_txt}近3波（零重合）：{w3s}{ld_ref}", color=7),
-            ),
         ])
+        append_folded_gray(doc_id, wh_head, body_lines)
         for seg in ind["segments"]:
             b_id, desc = build_folded_seg_desc(seg["seg_name"], seg["stocks"])
             res = fw.api(f"/docx/v1/documents/{doc_id}/blocks/{doc_id}/descendant",
@@ -140,6 +155,14 @@ def write_root_index(data):
         time.sleep(0.22)
 
 def main():
+    if "--i-have-read-and-merged-buwen-feishu-edits" not in sys.argv:
+        print(
+            "[BLOCKED] Buwen 自 2026-12-15 起手动编辑并微调了飞书「赛道分类」7个子页与总目录。"
+            "严禁直接覆盖！必须先通过飞书 API 读取并保留/合并 Buwen 的手改内容与格式，再显式传入 "
+            "--i-have-read-and-merged-buwen-feishu-edits 才允许写入。",
+            file=sys.stderr,
+        )
+        sys.exit(2)
     data = json.load(open(IN_JSON))
     for g in data["groups"]:
         print(f"[WRITE] {g['group_name']} ({g['node_token']}) -> {len(g['industries'])} L1, {sum(len(i['segments']) for i in g['industries'])} segs")

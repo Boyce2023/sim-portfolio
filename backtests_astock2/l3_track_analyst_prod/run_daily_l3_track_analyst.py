@@ -1,0 +1,177 @@
+#!/opt/homebrew/bin/python3.13
+# -*- coding: utf-8 -*-
+"""Daily production runner for 221-L3 Pure AI Forward-Looking Track Analyst."""
+from __future__ import annotations
+
+import os
+for _k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ[_k] = "1"
+os.environ["ARROW_DEFAULT_MEMORY_POOL"] = "system"
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+assert "yfinance" not in sys.modules, "D12 VIOLATION"
+sys.dont_write_bytecode = True
+
+THIS_DIR = Path(__file__).resolve().parent
+if str(THIS_DIR) not in sys.path:
+    sys.path.insert(0, str(THIS_DIR))
+
+from l3_packet_builder import Final221DataStore, get_rss_mb, latest_sfc_date  # noqa: E402
+from prompt_and_parser import ANALYST_SYSTEM_PROMPT, format_feishu_message, parse_l3_response  # noqa: E402
+
+CLAUDE_HEADLESS = "/Users/huaichuaibeimeng/.claude/nexus/scripts/claude-headless"
+FS_REPLY = Path("/Users/huaichuaibeimeng/.claude/session-remote/fs-reply.sh")
+STATE_JSON = THIS_DIR / "latest_l3_track_state.json"
+ARCHIVE_DIR = THIS_DIR / "archive"
+
+
+def _atomic_write_json(path: Path, obj: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _load_state() -> dict[str, Any]:
+    if not STATE_JSON.exists():
+        return {}
+    try:
+        return json.loads(STATE_JSON.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def _wait_for_fresh_sfc(expected_date: str, wait_min: int) -> str:
+    cur = latest_sfc_date()
+    if cur >= expected_date or wait_min <= 0:
+        return cur
+    deadline = time.time() + wait_min * 60
+    print(f"[WAIT] SFC latest={cur} < expected={expected_date}, polling up to {wait_min}m...", flush=True)
+    while time.time() < deadline:
+        time.sleep(60)
+        cur = latest_sfc_date()
+        if cur >= expected_date:
+            print(f"[WAIT] SFC refreshed to {cur}!", flush=True)
+            return cur
+    return cur
+
+
+def _call_ai_analyst(packet_text: str, valid_ids: set[str], name_to_id: dict[str, str]) -> tuple[dict[str, Any] | None, str, float]:
+    full_prompt = f"{ANALYST_SYSTEM_PROMPT}\n\n以下是当日市场客观事实包：\n\n{packet_text}"
+    t0 = time.time()
+    last_out = ""
+    for attempt in range(2):
+        proc = subprocess.run(
+            [CLAUDE_HEADLESS, "--effort", "high", "-p", full_prompt],
+            capture_output=True, text=True, timeout=180, check=False,
+        )
+        raw = (proc.stdout or "").strip()
+        last_out = raw or (proc.stderr or "").strip()
+        parsed = parse_l3_response(raw, valid_ids=valid_ids, name_to_id=name_to_id)
+        if parsed is not None:
+            return parsed, raw, round(time.time() - t0, 1)
+        time.sleep(3)
+    return None, last_out[:300], round(time.time() - t0, 1)
+
+
+def _push_feishu(msg: str) -> bool:
+    if not FS_REPLY.exists():
+        print(f"[ERR] FS_REPLY missing: {FS_REPLY}", file=sys.stderr)
+        return False
+    proc = subprocess.run(["bash", str(FS_REPLY), "--force-push", msg], capture_output=True, text=True, timeout=45, check=False)
+    print(f"[FEISHU] rc={proc.returncode} out={(proc.stdout or '').strip()[:120]}", flush=True)
+    return proc.returncode == 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Daily 221-L3 Pure AI Track Analyst Production Runner")
+    ap.add_argument("--slot", choices=["eod", "morning"], default="eod")
+    ap.add_argument("--date", default="", help="Explicit YYYY-MM-DD trade date (bypass freshness wait)")
+    ap.add_argument("--wait-fresh-min", type=int, default=25)
+    ap.add_argument("--notify", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--force", action="store_true")
+    args = ap.parse_args()
+
+    now_cst = dt.datetime.now()
+    today_str = now_cst.strftime("%Y-%m-%d")
+    if args.date:
+        trade_date = args.date
+    elif args.slot == "eod":
+        trade_date = _wait_for_fresh_sfc(today_str, args.wait_fresh_min)
+        if trade_date < today_str:
+            print(f"[ABORT] SFC still stale ({trade_date} < {today_str}) after {args.wait_fresh_min}m; skip push.", file=sys.stderr)
+            return 2
+    else:
+        trade_date = latest_sfc_date()
+
+    state = _load_state()
+    prev_same_day = (state.get("trade_date") == trade_date)
+    if args.slot == "eod" and prev_same_day and state.get("eod_pushed") and not args.force and not args.dry_run:
+        print(f"[SKIP] EOD already pushed for {trade_date}.", flush=True)
+        return 0
+
+    ov_cutoff = now_cst.strftime("%Y-%m-%d %H:%M:%S") if (args.slot == "morning" and not args.date) else None
+    store = Final221DataStore(target_dates=[trade_date], load_text_sources=True, overnight_cutoff_ts=ov_cutoff)
+    pkt = store.build_packet(trade_date, section_id=f"#LIVE_{args.slot.upper()}", anonymize=True)
+
+    if args.slot == "morning" and prev_same_day and state.get("eod_pushed") and not args.force:
+        if pkt["overnight_zs_count"] == 0 and pkt["byte_len"] == state.get("last_packet_bytes"):
+            print(f"[SKIP] Morning check {trade_date}: 0 overnight catalysts, silent.", flush=True)
+            return 0
+
+    valid_ids = set(store.l3_map.keys())
+    name_to_id = {v["l3"]: k for k, v in store.l3_map.items()}
+    name_to_id.update({v["label"]: k for k, v in store.l3_map.items()})
+
+    parsed, raw_out, elapsed = _call_ai_analyst(pkt["packet_text"], valid_ids, name_to_id)
+    if parsed is None:
+        print(f"[FAIL] AI parse failed ({elapsed}s): {raw_out[:200]}", file=sys.stderr)
+        return 1
+
+    prev_bull = state.get("bullish_tracks", []) if prev_same_day else []
+    if args.slot == "morning" and prev_same_day and state.get("eod_pushed") and parsed["bullish_tracks"] == prev_bull and not args.force:
+        print(f"[SKIP] Morning check {trade_date}: Top 1-3 unchanged ({prev_bull}), silent.", flush=True)
+        return 0
+
+    feishu_msg = format_feishu_message(trade_date, args.slot, parsed, store.l3_map, pkt["out_of_pool_highs"], prev_bull=prev_bull)
+    sig = hashlib.sha256(feishu_msg.encode("utf-8")).hexdigest()[:16]
+    rec = {
+        "trade_date": trade_date, "slot": args.slot, "ran_at": now_cst.strftime("%Y-%m-%d %H:%M:%S"),
+        "elapsed_sec": elapsed, "rss_mb": round(get_rss_mb(), 1), "sig": sig,
+        "overnight_zs_count": pkt["overnight_zs_count"], "last_packet_bytes": pkt["byte_len"],
+        "bullish_tracks": parsed["bullish_tracks"],
+        "bullish_names": [store.l3_map[x]["l3"] for x in parsed["bullish_tracks"]],
+        "avoid_tracks": parsed["avoid_tracks"],
+        "avoid_names": [store.l3_map[x]["l3"] for x in parsed["avoid_tracks"]],
+        "core_contradiction": parsed["core_contradiction"],
+        "next_day_anchor": parsed["next_day_anchor"],
+        "out_of_pool_highs": pkt["out_of_pool_highs"],
+        "feishu_msg": feishu_msg,
+        "eod_pushed": True if (args.slot == "eod" and args.notify and not args.dry_run) else bool(prev_same_day and state.get("eod_pushed")),
+    }
+    if args.dry_run:
+        print(f"[DRY-RUN OK] date={trade_date} slot={args.slot} elapsed={elapsed}s rss={rec['rss_mb']}MB\n{'='*50}\n{feishu_msg}\n{'='*50}")
+        return 0
+
+    _atomic_write_json(ARCHIVE_DIR / f"{trade_date}_{args.slot}.json", rec)
+    if args.notify:
+        ok = _push_feishu(feishu_msg)
+        if not ok:
+            return 3
+    _atomic_write_json(STATE_JSON, rec)
+    print(f"[DONE] date={trade_date} slot={args.slot} bull={rec['bullish_names']} elapsed={elapsed}s rss={rec['rss_mb']}MB", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
