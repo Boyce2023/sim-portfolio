@@ -1,46 +1,100 @@
 {
   "status": "GREEN_ZERO_LAG",
-  "expected_us_close_date": "2026-12-11",
-  "checked_at": "2026-12-14T18:49:39+08:00",
-  "elapsed_s": 16.6,
+  "expected_us_close_date": "2026-12-14",
+  "checked_at": "2026-12-15T07:35:54+08:00",
+  "elapsed_s": 354.1,
   "errors": [],
   "warnings": [],
   "price_db": {
-    "all_daily_rows": 8153905,
-    "all_daily_max_date": "2026-12-11",
-    "target_day_tickers": 1381,
-    "target_day_valid_close": 1381,
+    "all_daily_rows": 8155284,
+    "all_daily_max_date": "2026-12-14",
+    "target_day_tickers": 1379,
+    "target_day_valid_close": 1379,
     "prior_day_tickers": 1381,
-    "coverage_pct": 100.0,
+    "prior_active_tickers": 1381,
+    "delisted_excluded_count": 0,
+    "coverage_pct": 99.86,
+    "held_tickers_checked": [
+      "GH",
+      "IAG",
+      "LLY",
+      "LRCX",
+      "MSFT",
+      "NET",
+      "NTRA",
+      "NVDA",
+      "SPCX",
+      "U"
+    ],
+    "held_tickers_missing": [],
     "benchmarks": {
       "SPY": {
-        "max_date": "2026-12-11",
-        "close": 705.29,
-        "rows": 8526
+        "max_date": "2026-12-14",
+        "close": 697.43,
+        "rows": 8527
       },
       "QQQ": {
-        "max_date": "2026-12-11",
-        "close": 640.57,
-        "rows": 6984
+        "max_date": "2026-12-14",
+        "close": 631.8,
+        "rows": 6985
       },
       "GSPC": {
-        "max_date": "2026-12-11",
-        "close": 7066.17,
-        "rows": 9305
+        "max_date": "2026-12-14",
+        "close": 6984.58,
+        "rows": 9306
       }
     }
   },
-  "fundamental_radars": null,
-  "pv_radars": null,
+  "fundamental_radars": {
+    "as_of_date": "2026-12-14",
+    "elapsed_s": 54.8,
+    "pit_max_filed_dt": "2026-12-14",
+    "yf_mcap_verified": "80/87",
+    "unknown_country_count": 0,
+    "unknown_country_tickers": [],
+    "4active": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/output/us_strategy_meta_audit_30y_20261123/live_4active_verified_20261214.csv",
+      "latest_path": "/Users/huaichuaibeimeng/claude-projects/output/us_strategy_meta_audit_30y_20261123/live_4active_verified_latest.csv",
+      "n_hits": 60,
+      "n_core_ge2": 10,
+      "max_px_dt": "2026-12-14"
+    },
+    "b4_6_new": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/output/us_deep_sector_growth_30y_20261126/wave3_redteam/live_new_strategies_20261214.csv",
+      "latest_path": "/Users/huaichuaibeimeng/claude-projects/output/us_deep_sector_growth_30y_20261126/wave3_redteam/live_new_strategies_latest.csv",
+      "n_hits": 37,
+      "n_b4_6": 29,
+      "max_px_dt": "2026-12-14"
+    }
+  },
+  "pv_radars": {
+    "as_of_date": "2026-12-14",
+    "elapsed_s": 90.9,
+    "yf_mcap_verified": "42/42",
+    "r1": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/output/us_dragon_momentum_30y_20261201/wave3_redteam/live_us_dragon_pv_20261214.csv",
+      "latest_path": "/Users/huaichuaibeimeng/claude-projects/output/us_dragon_momentum_30y_20261201/wave3_redteam/live_us_dragon_pv_latest.csv",
+      "n_rows": 73,
+      "n_as_of": 11,
+      "n_s3b_as_of": 0
+    },
+    "v2": {
+      "path": "/Users/huaichuaibeimeng/claude-projects/output/us_dragon_v2_grand_opt_20261201/wave4_redteam/live_us_dragon_v2_20261214.csv",
+      "latest_path": "/Users/huaichuaibeimeng/claude-projects/output/us_dragon_v2_grand_opt_20261201/wave4_redteam/live_us_dragon_v2_latest.csv",
+      "n_rows": 35,
+      "n_grand_t90_as_of": 5,
+      "n_pure_t90_as_of": 8
+    }
+  },
   "v4_daily_refresh": {
-    "updated_at": "2026-12-14T18:49:37+08:00",
-    "elapsed_s": 12.7,
-    "as_of_date": "2026-12-11",
-    "live_total_ge10b": 728,
-    "live_ge25b": 411,
-    "live_10b_25b": 317,
-    "live_foreign_xbrl_cnt": 14,
-    "radar_total_leads": 226,
+    "updated_at": "2026-12-15T07:35:53+08:00",
+    "elapsed_s": 7.3,
+    "as_of_date": "2026-12-14",
+    "live_total_ge10b": 729,
+    "live_ge25b": 413,
+    "live_10b_25b": 316,
+    "live_foreign_xbrl_cnt": 13,
+    "radar_total_leads": 225,
     "holdings_count": 10,
     "held_tickers": [
       "NTRA",
@@ -80,7 +134,7 @@
     "bug_c_passed": true
   },
   "stale_model_priority": {
-    "as_of_date": "2026-12-14",
+    "as_of_date": "2026-12-15",
     "counts": {
       "P0": 0,
       "P1": 4,
@@ -107,8 +161,8 @@
       "MELI",
       "AAPL",
       "FTNT",
-      "V",
       "RACE",
+      "V",
       "DXCM",
       "COP",
       "ABNB"
@@ -117,9 +171,10 @@
     "out_path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_stale_model_priority_latest.json"
   },
   "fundamentals_permanent": {
-    "checked_at": "2026-12-14T18:49:38+08:00",
+    "checked_at": "2026-12-15T07:35:54+08:00",
     "status": "GREEN",
     "errors": [],
+    "warnings": [],
     "sec_13f": {
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_fundamentals_30y_permanent/sec_13f_2009_2026_permanent.parquet",
       "total_rows": 99193,
@@ -135,16 +190,16 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_fundamentals_30y_permanent/xbrl_master_enriched_2009_2026.parquet",
       "incremental_parquet": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_fundamentals_30y_permanent/xbrl_incremental_post_20261109.parquet",
       "master_rows": 66850,
-      "incremental_rows": 273,
-      "incremental_post_20261109_rows": 62,
+      "incremental_rows": 586,
+      "incremental_post_20261109_rows": 375,
       "foreign_20f_backfill_rows": 206,
-      "total_rows": 67123,
+      "total_rows": 67436,
       "unique_tickers": 1327,
       "master_max_filed": "2026-11-09",
-      "incremental_max_filed": "2026-12-11",
-      "max_filed": "2026-12-11",
+      "incremental_max_filed": "2026-12-14",
+      "max_filed": "2026-12-14",
       "max_end": "2026-11-07",
-      "lag_days": 3,
+      "lag_days": 1,
       "refreshed_now": false,
       "tsm_warning": {
         "flag": "TSM_needs_ixbrl_or_xlsx_fallback",
@@ -165,13 +220,43 @@
       "brief_json": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.json",
       "refreshed_now": false,
       "note": "fresh",
-      "updated_at": "2026-12-14T18:49:37+08:00",
-      "as_of_date": "2026-12-11",
-      "live_total_ge10b": 728,
-      "live_ge25b": 411,
-      "live_10b_25b": 317,
-      "live_foreign_xbrl_cnt": 14,
-      "radar_total_leads": 226,
+      "staleness_gate_status": "OK",
+      "xbrl_staleness_gate": {
+        "staleness_gate_status": "OK",
+        "stale_total_cnt": 35,
+        "stale_domestic_ge25b_cnt": 17,
+        "stale_domestic_ge25b_actionable_cnt": 0,
+        "stale_domestic_ge25b_actionable_tickers": [],
+        "stale_domestic_ge25b_off_calendar_cnt": 17,
+        "stale_domestic_ge25b_tickers": [
+          "ADBE",
+          "AVGO",
+          "A",
+          "PAYX",
+          "ACN",
+          "MU",
+          "KEYS",
+          "ORCL",
+          "SNPS",
+          "HEI",
+          "CTAS",
+          "AZO",
+          "DE",
+          "DRI",
+          "COST",
+          "NKE",
+          "CCL"
+        ],
+        "stale_domestic_10b_25b_cnt": 10,
+        "stale_foreign_cnt": 8
+      },
+      "updated_at": "2026-12-15T07:35:53+08:00",
+      "as_of_date": "2026-12-14",
+      "live_total_ge10b": 729,
+      "live_ge25b": 413,
+      "live_10b_25b": 316,
+      "live_foreign_xbrl_cnt": 13,
+      "radar_total_leads": 225,
       "holdings_count": 10,
       "held_tickers": [
         "NTRA",
@@ -186,6 +271,35 @@
         "SPCX"
       ]
     },
-    "elapsed_s": 0.1
+    "xbrl_staleness_gate": {
+      "staleness_gate_status": "OK",
+      "stale_total_cnt": 35,
+      "stale_domestic_ge25b_cnt": 17,
+      "stale_domestic_ge25b_actionable_cnt": 0,
+      "stale_domestic_ge25b_actionable_tickers": [],
+      "stale_domestic_ge25b_off_calendar_cnt": 17,
+      "stale_domestic_ge25b_tickers": [
+        "ADBE",
+        "AVGO",
+        "A",
+        "PAYX",
+        "ACN",
+        "MU",
+        "KEYS",
+        "ORCL",
+        "SNPS",
+        "HEI",
+        "CTAS",
+        "AZO",
+        "DE",
+        "DRI",
+        "COST",
+        "NKE",
+        "CCL"
+      ],
+      "stale_domestic_10b_25b_cnt": 10,
+      "stale_foreign_cnt": 8
+    },
+    "elapsed_s": 0.0
   }
 }

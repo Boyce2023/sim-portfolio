@@ -253,14 +253,19 @@ def curl_get(url: str, ua=None, binary=False, timeout=15):
             cmd += ["--proxy", proxy_url]
     cmd.append(url)
     last_err = "unknown"
+    use_http11 = False
     for i in range(3):
+        run_cmd = cmd[:2] + (["--http1.1"] if use_http11 else []) + cmd[2:]
         try:
-            r = subprocess.run(cmd, capture_output=True, timeout=timeout + 15)
+            r = subprocess.run(run_cmd, capture_output=True, timeout=timeout + 15)
             if r.returncode == 0 and r.stdout:
                 return r.stdout if binary else r.stdout.decode("utf-8", errors="ignore")
             last_err = f"rc={r.returncode} stderr={(r.stderr or b'').decode('utf-8', errors='ignore').strip()[:160]}"
+            if r.returncode in (16, 35, 56, 92):
+                use_http11 = True
         except subprocess.TimeoutExpired:
             last_err = f"timeout>{timeout + 15}s"
+            use_http11 = True
         if i < 2:
             time.sleep((2, 6)[i])
     raise RuntimeError(f"curl failed ({last_err}): {url}")
