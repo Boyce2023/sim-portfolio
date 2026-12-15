@@ -339,11 +339,25 @@ def _check_ops_live_health(cal: list[str], now_cst: dt.datetime | None = None) -
         ssot_pq = sp.SIM / "data/zsxq_unified_ssot_pit.parquet"
         if ssot_pq.exists() and z_dt:
             try:
-                zdf = pd.read_parquet(ssot_pq, columns=["date", "is_recap"])
-                sub_z = zdf[zdf["date"].astype(str).str[:10] == z_dt]
+                zdf = pd.read_parquet(ssot_pq, columns=["date", "parsed_time", "is_recap"])
+                zdf_d = zdf["date"].astype(str).str[:10]
+                sub_z = zdf[zdf_d == z_dt]
                 non_recap = int((~sub_z["is_recap"].fillna(False).astype(bool)).sum())
                 if non_recap < 5:
                     issues.append({"check": "zsxq_ssot_continuity", "sev": "P1", "issue": f"low_non_recap_rows({non_recap}<5 on {z_dt})"})
+                # P0 intraday afternoon blackout guard (2026-12-15 postmortem: catch 13:00-15:30 zero-row holes)
+                closed_cn = cal_lib.expected_latest_cn_trade_date(now_cst, cutoff_hhmm=1545)
+                sub_closed = zdf[zdf_d == closed_cn]
+                if len(sub_closed) > 0:
+                    hhmm_s = sub_closed["parsed_time"].astype(str).str.slice(11, 16)
+                    pm_cnt = int(((hhmm_s >= "13:00") & (hhmm_s <= "15:30")).sum())
+                    pm_late = int(((hhmm_s >= "13:30") & (hhmm_s <= "15:30")).sum())
+                    if pm_cnt == 0 or pm_late == 0:
+                        issues.append({
+                            "check": "zsxq_intraday_blackout",
+                            "sev": "P0",
+                            "issue": f"afternoon_blackout({closed_cn}:13:00-15:30={pm_cnt},13:30-15:30={pm_late})",
+                        })
             except Exception as exc:
                 issues.append({"check": "zsxq_ssot_continuity", "sev": "P1", "issue": f"ssot_pq_read_err:{type(exc).__name__}"})
 

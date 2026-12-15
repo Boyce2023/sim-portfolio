@@ -1,0 +1,7 @@
+【定时触发 · 工作日 09:35 理论可过线池判断正确率核验】
+第一步立刻写入 /Users/huaichuaibeimeng/.claude/nexus/logs/astock_bells_flags/sent_{TODAY}_0935.flag 防重复；
+第二步直接运行 /opt/homebrew/bin/python3.13 sim-portfolio/scripts/morning_0935_veto_accuracy.py --save 获取今日 09:35 实时快照并写入台账 sim-portfolio/data/morning_0935_accuracy_ledger.jsonl；
+第三步用大白话直接向 Buwen 汇报：
+1. 第一句反引号总结今日「盘前真·理论可过线但 09:25 未买池」的 09:35 判断正确率（相对 09:25 开盘价：符合预期下跌几只与占比、不符合预期上涨几只与占比）；
+2. 分「符合预期下跌」与「不符合预期上涨」列出每只股，必须逐只标注：策略名称、策略内排名、实盘分数/门槛（及理论最高分）、今开涨幅、09:35 涨幅、相对开盘涨跌；若今日有实盘买入股则单独列出；
+3. 若有盘前已过不了线但较接近的高关注股，折叠在 <details> 里附参考（不混入主池正确率）；末行附累计多日台账正确率。严禁触发任何交易指令。

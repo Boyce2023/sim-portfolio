@@ -360,7 +360,7 @@ def main():
     ok_g, rsn_g, _ = guard_check("np-anotice-stock.eastmoney.com", planned_reqs=len(target_dates) * 2)
     if not ok_g:
         print(f"GUARD_SKIP:{rsn_g}", flush=True)
-        return
+        sys.exit(4)
     eff_workers = max(1, min(int(args.workers), 2))
     with ThreadPoolExecutor(max_workers=eff_workers) as pool:
         future_map = {
@@ -368,6 +368,7 @@ def main():
             for d in target_dates
         }
         completed = 0
+        failed_dates = []
         total_rows_batch = 0
         t0 = time.time()
         for f in as_completed(future_map):
@@ -389,7 +390,11 @@ def main():
                     print(f"[{datetime.datetime.now().strftime('%H:%M:%S')}] Progress: {completed}/{len(target_dates)} days done, "
                           f"+{total_rows_batch} notices ({speed:.2f} days/s), last: {d_str} count={len(rows)}", flush=True)
             except Exception as e:
+                failed_dates.append((d, str(e)))
                 print(f"[ERROR] Date {d} failed: {e}", file=sys.stderr, flush=True)
+    if failed_dates:
+        print(f"[FAIL] {len(failed_dates)} dates failed: {failed_dates[:5]}", file=sys.stderr, flush=True)
+        sys.exit(1)
 
 if __name__ == "__main__":
     main()

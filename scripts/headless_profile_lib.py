@@ -2,7 +2,6 @@
 """Dedicated headless Playwright crawler: pure incognito for Taoguba (zero login/cookies/CDP) + persistent profile for ZSXQ only."""
 from __future__ import annotations
 
-import datetime as dt
 import random
 import time
 from pathlib import Path
@@ -12,12 +11,8 @@ from crawler_guard_lib import (
     CHROME_UA,
     PaginationGuard,
     SoftFuseTracker,
-    _load_locked,
-    _state_lock,
     browser_profile_lock,
     classify_tgb_block,
-    extract_domain,
-    get_policy,
     guard_check,
     record_requests,
     record_success,
@@ -46,7 +41,7 @@ def _trip_tgb(errs: list[str], url: str, html: str = "", has_el: bool = False) -
 
 def tgb_fetch_headless(roster: list[dict], min_date: str, cached: dict[str, dict], fetch_comments: bool = True) -> tuple[list[dict], list[str]]:
     """Pure anonymous ephemeral incognito headless Chromium for Taoguba (ZERO login, ZERO PROFILE_DIR, ZERO Chrome CDP)."""
-    allowed, reason, budget = guard_check("www.tgb.cn", planned_reqs=min(len(roster) + 12, 38))
+    allowed, reason, budget = guard_check("www.tgb.cn", planned_reqs=min(len(roster) + 23, 38))
     if not allowed:
         return [], [reason]
     errs, reqs_used, halted, budget_hit, clean_ok = [], 0, False, False, False
@@ -89,7 +84,7 @@ def tgb_fetch_headless(roster: list[dict], min_date: str, cached: dict[str, dict
                 x for pid, x in uniq.items()
                 if pid not in cached or (len(cached[pid].get("btxt", "")) <= 260 and not cached[pid].get("short_ok")) or "image_urls" not in cached[pid]
             ]
-            for x in todo[:16]:
+            for x in todo[:max(0, budget - reqs_used)]:
                 if halted or reqs_used >= budget:
                     if reqs_used >= budget and not halted:
                         budget_hit = True
@@ -142,41 +137,41 @@ def tgb_fetch_headless(roster: list[dict], min_date: str, cached: dict[str, dict
                     if clean_ok:
                         record_success("www.tgb.cn")
 
-def _remaining_daily_quota(domain: str) -> int:
-    dom = extract_domain(domain)
-    cfg = get_policy(dom)
-    today = dt.date.today().isoformat()
-    with _state_lock():
-        st = _load_locked()
-        if st.get("_corrupt"):
-            return 0
-        d = (st.get("domains") or {}).get(dom) or {}
-        used = int(d.get("daily_count", 0)) if d.get("daily_date") == today else 0
-        return max(0, int(cfg["daily"]) - used)
+_ZSXQ_SCROLL_BOTTOM_JS = r"""(() => {
+  const nodes = document.querySelectorAll("app-topic");
+  const last = nodes.length ? nodes[nodes.length - 1] : null;
+  if (last) last.scrollIntoView({behavior: "instant", block: "end"});
+  let cur = last ? last.parentElement : null;
+  while (cur) {
+    if (cur.scrollHeight > cur.clientHeight + 20) {
+      cur.scrollTop = cur.scrollHeight;
+    }
+    cur = cur.parentElement;
+  }
+  window.scrollTo(0, document.body ? document.body.scrollHeight : 999999);
+  return nodes.length;
+})()"""
+
+_ZSXQ_NUDGE_SCROLL_JS = r"""(() => {
+  const nodes = document.querySelectorAll("app-topic");
+  const last = nodes.length ? nodes[nodes.length - 1] : null;
+  let cur = last ? last.parentElement : null;
+  while (cur) {
+    if (cur.scrollHeight > cur.clientHeight + 20) {
+      cur.scrollTop = Math.max(0, cur.scrollHeight - 400);
+    }
+    cur = cur.parentElement;
+  }
+  window.scrollBy(0, -300);
+})()"""
 
 
 def zsxq_fetch_headless(group_url: str, cutoff_str: str, existing_today: set[str], stop_on_seen: bool, parse_topic_fn, max_steps: int = 120, reserve_daily: int = 0) -> tuple[list[dict], bool, int, str]:
+    del reserve_daily  # daily quota permanently disabled (Buwen 2026-12-15 P0 rule)
     allowed, reason, budget = guard_check("wx.zsxq.com", planned_reqs=min(max_steps, 120))
     if not allowed:
         return [], False, 0, reason
     effective_budget = budget
-    if reserve_daily > 0:
-        per_run_cap = int(get_policy("wx.zsxq.com")["per_run"])
-        if reason == "HALF_OPEN_PROBE":
-            rem_daily = _remaining_daily_quota("wx.zsxq.com")
-            if rem_daily <= reserve_daily:
-                return [], False, 0, f"GUARD_RESERVE_YIELD(rem={rem_daily}<={reserve_daily})"
-            effective_budget = min(budget, max(1, rem_daily - reserve_daily))
-        elif budget <= reserve_daily:
-            return [], False, 0, f"GUARD_RESERVE_YIELD(rem={budget}<={reserve_daily})"
-        elif budget < per_run_cap:
-            effective_budget = max(1, budget - reserve_daily)
-        else:
-            rem_daily = _remaining_daily_quota("wx.zsxq.com")
-            if reserve_daily >= per_run_cap and rem_daily <= reserve_daily:
-                return [], False, 0, f"GUARD_RESERVE_YIELD(rem={rem_daily}<={reserve_daily})"
-            if rem_daily > reserve_daily:
-                effective_budget = min(budget, rem_daily - reserve_daily)
     queue: list[dict] = []
     http_block: list[tuple[int, str]] = []
     api_reqs, clean_ok = 0, False
@@ -260,10 +255,13 @@ def zsxq_fetch_headless(group_url: str, cutoff_str: str, existing_today: set[str
                         reached = True
                         break
                     no_new = 0 if got > 0 else (no_new + 1)
-                    if no_new >= 6 or api_reqs >= effective_budget:
+                    if no_new >= 10 or api_reqs >= effective_budget:
                         break
-                    page.evaluate("window.scrollBy(0, Math.floor(window.innerHeight * 1.4))")
-                    time.sleep(random.uniform(0.85, 1.45))
+                    if no_new in (3, 6):
+                        page.evaluate(_ZSXQ_NUDGE_SCROLL_JS)
+                        time.sleep(0.35)
+                    page.evaluate(_ZSXQ_SCROLL_BOTTOM_JS)
+                    time.sleep(random.uniform(1.0, 1.65))
                 if api_reqs == 0 and len(all_rows) == 0:
                     return all_rows, False, fuse.total, "EMPTY_SPA_NO_XHR"
                 clean_ok = True

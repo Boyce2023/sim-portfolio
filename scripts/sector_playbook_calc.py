@@ -331,30 +331,27 @@ def run_calc():
             for s in segs:
                 sdf = rank_pool(s["codes"], s.get("biz_notes") or {})
                 if len(sdf) == 0: continue
-                # 必留最新1波龙1/龙2 + 近3波前2 + 历次前2 + 10源共识前1 + 综合前5，每细分最多8只
+                # 先取公式综合分前5，再补全历次/近3波/最新1波前2与10源共识第1，全部严格按公式分降序
                 must = set(sdf[(sdf["rk_all"] <= 2) | (sdf["rk_3"] <= 2) | (sdf["rk_1"] <= 2)]["code6"])
                 must.add(sdf.sort_values("cons10", ascending=False).iloc[0]["code6"])
                 sdf_s = sdf.sort_values("score", ascending=False)
                 chosen, seen = [], set()
-                # 先锁最新1波龙1/龙2不遗漏
-                for _, rw in sdf[sdf["rk_1"] <= 2].sort_values(["rk_1", "w1"], ascending=[True, False]).iterrows():
-                    if rw["code6"] not in seen and len(chosen) < 2:
-                        chosen.append(rw.to_dict()); seen.add(rw["code6"])
-                for _, rw in sdf_s.iterrows():
+                for _, rw in sdf_s.head(5).iterrows():
+                    chosen.append(rw.to_dict()); seen.add(rw["code6"])
+                for _, rw in sdf_s.iloc[5:].iterrows():
                     if rw["code6"] in seen: continue
-                    if len(chosen) < 8 and (len(chosen) < 6 or rw["code6"] in must or len(sdf_s) <= 8):
+                    if len(chosen) < 8 and (rw["code6"] in must or len(sdf_s) <= 8):
                         chosen.append(rw.to_dict()); seen.add(rw["code6"])
                 if len(chosen) < min(8, len(sdf_s)):
                     for _, rw in sdf_s.iterrows():
                         if rw["code6"] not in seen and len(chosen) < min(8, len(sdf_s)):
                             chosen.append(rw.to_dict()); seen.add(rw["code6"])
-                # 最新1波龙1/龙2置顶，其余按综合分降序
-                chosen.sort(key=lambda x: (0 if x["rk_1"] == 1 else (1 if x["rk_1"] == 2 else 2), -x["score"]))
+                chosen.sort(key=lambda x: -x["score"])
                 for x in chosen:
                     tags = []
-                    if x["rk_1"] == 1: tags.append(f"最新波龙1({x['w1']:+.0f}%)")
-                    elif x["rk_1"] == 2: tags.append(f"最新波龙2({x['w1']:+.0f}%)")
                     if x["biz"]: tags.append(x["biz"])
+                    if x["rk_1"] == 1: tags.append(f"最新波第1({x['w1']:+.0f}%)")
+                    elif x["rk_1"] == 2: tags.append(f"最新波第2({x['w1']:+.0f}%)")
                     if x["miss"] >= 2: tags.append(f"连续{x['miss']}波掉队")
                     elif x["rk_all"] <= 2 and x["rk_3"] <= 2 and x["rk_1"] <= 2: tags.append("三波全前2")
                     elif x["z_r30"] >= 15 and x["z_cat"] >= 10: tags.append("机构强催化")
@@ -380,7 +377,13 @@ def run_calc():
             })
         out["groups"].append(g_obj)
 
-    json.dump(out, open(OUT_JSON, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    import os as _os
+    _tmp = f"{OUT_JSON}.{_os.getpid()}.tmp"
+    with open(_tmp, "w", encoding="utf-8") as _f:
+        json.dump(out, _f, ensure_ascii=False, indent=2)
+        _f.flush()
+        _os.fsync(_f.fileno())
+    _os.replace(_tmp, OUT_JSON)
     tot_l1 = sum(len(g["industries"]) for g in out["groups"])
     tot_seg = sum(len(i["segments"]) for g in out["groups"] for i in g["industries"])
     print(f"SAVED {OUT_JSON}: 7 groups, {tot_l1} L1, {tot_seg} L3 segments (v4 10-source + RD064)")

@@ -600,7 +600,13 @@ def _run_cycle(prev, fails):
         if not is_23x5:
             return prev, fails, 'CLOSED', f'{label}(仅执行收盘后幂等维护)'
         status, msg = check_extended_23x5(phase, label)
-        if status == 'WARN' and _sig(msg) != _sig(prev):
+        if status == 'STALE':
+            fails += 1
+            if fails >= 2:
+                emit(f"{msg} (连续{fails}次)", 'warn')
+                fails = 0
+        elif status == 'WARN' and _sig(msg) != _sig(prev):
+            fails = 0
             emit(msg, 'warn')
             prev = msg
         elif status == 'OK':
@@ -659,7 +665,7 @@ def main():
     if args.once or not args.daemon:
         prev, fails, status, msg = _run_cycle(prev, fails)
         print(f"[{status}] {msg}")
-        return 0
+        return 1 if status == 'STALE' else 0
 
     while True:
         prev, fails, _, _ = _run_cycle(prev, fails)

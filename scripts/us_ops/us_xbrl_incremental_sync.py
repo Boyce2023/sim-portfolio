@@ -1653,8 +1653,11 @@ def run_incremental_sync(
 
     max_filed_all = str(df_out["filed"].max()) if len(df_out) else CUTOFF_FILED
     max_filed_inc = str(inc_rows["filed"].max()) if len(inc_rows) else CUTOFF_FILED
+    f_sub_cnt = int(sub_summary.get("failed_submissions_count", 0) or 0)
+    f_cf_cnt = int(sub_summary.get("failed_companyfacts_count", 0) or 0)
     status = {
         "updated_at": datetime.now(TZ_BJ).isoformat(timespec="seconds"),
+        "ok": (f_sub_cnt == 0 and f_cf_cnt == 0),
         "elapsed_s": round(time.time() - t0, 1),
         "scope": scope,
         "cutoff_filed": CUTOFF_FILED,
@@ -1669,8 +1672,10 @@ def run_incremental_sync(
         "max_filed": max_filed_all,
         "max_filed_incremental": max_filed_inc,
         "max_end": str(df_out["end"].max()) if len(df_out) else None,
-        "failed_submissions_count": sub_summary.get("failed_submissions_count", 0),
+        "failed_submissions_count": f_sub_cnt,
         "failed_submissions": sub_summary.get("failed_submissions", []),
+        "failed_companyfacts_count": f_cf_cnt,
+        "failed_companyfacts": sub_summary.get("failed_companyfacts", []),
         "submissions_sync_summary": sub_summary,
         "tsm_warning": sub_summary.get("tsm_status", {}),
         "foreign_6k_summary": foreign_6k_summary,
@@ -1698,6 +1703,12 @@ def main() -> int:
         workers=args.workers,
     )
     print(json.dumps(res, ensure_ascii=False, indent=2))
+    sub_s = res.get("submissions_sync_summary") or {}
+    sub_calls = int(sub_s.get("submissions_api_calls", 0) or 0)
+    f_sub = int(res.get("failed_submissions_count", 0) or 0)
+    f_cf = int(res.get("failed_companyfacts_count", 0) or 0)
+    if (sub_calls > 0 and f_sub >= sub_calls) or f_sub >= 20 or f_cf >= 20:
+        return 1
     return 0
 
 

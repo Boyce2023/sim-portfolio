@@ -126,7 +126,7 @@ def _fetch_today_posts(lookback_hours: int = 30, stop_on_seen: bool = False, res
     now_cst = datetime.now(TZ_CST)
     cutoff_str = (now_cst - timedelta(hours=lookback_hours)).strftime("%Y-%m-%d %H:%M")
     existing_today = _load_existing_hashes(now_cst.strftime("%Y-%m-%d")) if stop_on_seen else set()
-    max_steps = 25 if stop_on_seen else 120
+    max_steps = 60 if stop_on_seen else 120
 
     if not profile_ready():
         return {"ok": False, "status": "HEADLESS_PROFILE_MISSING", "pulled": 0}
@@ -178,7 +178,7 @@ def _fetch_failure_rc(status: str) -> int:
 def _maybe_alert_fetch_failure(fetch_res: dict, mode: str) -> None:
     st = str(fetch_res.get("status") or "")
     su = st.upper()
-    matched = next((k for k in ("AUTH_EXPIRED", "RATE_LIMIT", "DAILY_BUDGET_EXCEEDED", "HEADLESS_PROFILE_MISSING", "SKIP_NEED_LOGIN") if k in su), None)
+    matched = next((k for k in ("AUTH_EXPIRED", "RATE_LIMIT", "CIRCUIT_OPEN", "EMPTY_SPA_NO_XHR", "CAPTCHA", "HEADLESS_PROFILE_MISSING", "SKIP_NEED_LOGIN") if k in su), None)
     if not matched or not ALERT_SCRIPT.exists():
         return
     dedup_key = f"zsxq_{matched.lower()}_{datetime.now(TZ_CST).strftime('%Y%m%d')}"
@@ -353,15 +353,16 @@ def main() -> int:
 
         if args.intraday_fast:
             fetch_res = {"ok": True, "status": "SKIP_FETCH"} if args.skip_fetch else _fetch_today_posts(
-                min(args.lookback_hours, 12), stop_on_seen=True, reserve_daily=45,
+                min(args.lookback_hours, 12), stop_on_seen=True, reserve_daily=0,
             )
             fetch_ok = bool(args.skip_fetch or fetch_res.get("ok"))
             snap_info = _write_intraday_snapshot(now_cst)
             ssot_rc = subprocess.run([PY, str(UNIFIED_SSOT_SCRIPT), "--incremental", "--inc-days", "3"], cwd=str(ROOT), capture_output=True, timeout=180).returncode
             if not fetch_ok:
                 _maybe_alert_fetch_failure(fetch_res, "intraday_fast")
+            overall_ok = fetch_ok and (ssot_rc == 0)
             print(json.dumps({
-                "ok": fetch_ok,
+                "ok": overall_ok,
                 "mode": "intraday_fast",
                 "fetch": fetch_res,
                 "snapshot": snap_info,
@@ -370,7 +371,7 @@ def main() -> int:
             }, ensure_ascii=False))
             if not fetch_ok:
                 return _fetch_failure_rc(str(fetch_res.get("status") or ""))
-            return 0
+            return 0 if ssot_rc == 0 else 1
 
         fetch_res = {"ok": True, "status": "SKIP_FETCH"} if args.skip_fetch else _fetch_today_posts(args.lookback_hours, stop_on_seen=False)
         fetch_ok = bool(args.skip_fetch or fetch_res.get("ok"))

@@ -106,7 +106,7 @@ def extract_premarket_watchlist(
         groups.append({"prio": 12.0, "strategy_name": "反攻", "open_band": "T0信号触发Top3等权", "count": len(fg_c), "items": [{"code6": str(x.get("code") or "").zfill(6), "name": str(x.get("name") or ""), "score": x.get("score"), "note": ""} for x in fg_c[:5]]})
 
     for sid, prio, sname, band in [
-        ("s_20cm_l4_v11", 13.1, "20cm深水V1.1(两融)", "低开<=-2.5%且两融"),
+        ("s_20cm_l4_v11", 13.1, "20cm深水V1.1(两融)", "低开-10%至-3.0%且两融"),
         ("s_20cm_l2_inst", 13.2, "20cm真公募", "竞价非一字过分"),
         ("s_20cm_l1_lowopen", 13.3, "20cm低开", "低开入窗过分"),
     ]:

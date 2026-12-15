@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-15T07:35:54+08:00",
+  "checked_at": "2026-12-15T09:53:27+08:00",
   "status": "GREEN",
   "errors": [],
   "warnings": [],
@@ -12,6 +12,8 @@
     "max_filing_date": "2026-11-16",
     "median_implied_price_usd": 107.69,
     "synced_now": false,
+    "failed_pms_count": 0,
+    "failed_pms": [],
     "note": "up_to_date"
   },
   "xbrl": {
@@ -29,6 +31,8 @@
     "max_end": "2026-11-07",
     "lag_days": 1,
     "refreshed_now": false,
+    "failed_submissions_count": 0,
+    "failed_companyfacts_count": 0,
     "tsm_warning": {
       "flag": "TSM_needs_ixbrl_or_xlsx_fallback",
       "companyfacts_max_end": "2024-12-31",
@@ -128,5 +132,6 @@
     "stale_domestic_10b_25b_cnt": 10,
     "stale_foreign_cnt": 8
   },
-  "elapsed_s": 0.0
+  "elapsed_s": 0.1,
+  "ok": true
 }

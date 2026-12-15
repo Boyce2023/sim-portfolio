@@ -145,7 +145,7 @@ def _pid_alive(pid: int) -> bool:
 
 
 def guard_check(domain: str, planned_reqs: int = 1) -> tuple[bool, str, int]:
-    """Check human-only ban, 3-state circuit breaker (CLOSED/OPEN/HALF_OPEN), and daily budget BEFORE any request."""
+    """Check human-only ban and 3-state circuit breaker (CLOSED/OPEN/HALF_OPEN); daily quota disabled when daily<=0."""
     dom = extract_domain(domain)
     cfg = get_policy(dom)
     if cfg.get("human_only"):
@@ -153,6 +153,8 @@ def guard_check(domain: str, planned_reqs: int = 1) -> tuple[bool, str, int]:
     now_utc = _now_utc()
     today = dt.date.today().isoformat()
     my_pid = os.getpid()
+    daily_lim = int(cfg.get("daily") or 0)
+    per_run = int(cfg.get("per_run") or 80)
     with _state_lock():
         st = _load_locked()
         if st.get("_corrupt"):
@@ -170,11 +172,13 @@ def guard_check(domain: str, planned_reqs: int = 1) -> tuple[bool, str, int]:
             d["half_open_pid"] = my_pid
             d["half_open_since"] = now_utc.isoformat(timespec="seconds")
             _save_locked(st)
-            used = int(d.get("daily_count", 0)) if d.get("daily_date") == today else 0
-            rem = max(0, int(cfg["daily"]) - used)
-            if rem <= 0:
-                return False, f"DAILY_BUDGET_EXCEEDED({used}/{cfg['daily']})", 0
-            return True, "HALF_OPEN_PROBE", min(rem, int(cfg["per_run"]), HALF_OPEN_PROBE_BUDGET)
+            if daily_lim > 0:
+                used = int(d.get("daily_count", 0)) if d.get("daily_date") == today else 0
+                rem = max(0, daily_lim - used)
+                if rem <= 0:
+                    return False, f"DAILY_BUDGET_EXCEEDED({used}/{daily_lim})", 0
+                return True, "HALF_OPEN_PROBE", min(rem, per_run, HALF_OPEN_PROBE_BUDGET)
+            return True, "HALF_OPEN_PROBE", min(per_run, HALF_OPEN_PROBE_BUDGET)
         if state == "HALF_OPEN":
             owner_pid = int(d.get("half_open_pid") or 0)
             since_dt = _parse_iso_dt(str(d.get("half_open_since") or ""))
@@ -185,16 +189,20 @@ def guard_check(domain: str, planned_reqs: int = 1) -> tuple[bool, str, int]:
             d["half_open_pid"] = my_pid
             d["half_open_since"] = now_utc.isoformat(timespec="seconds")
             _save_locked(st)
+            if daily_lim > 0:
+                used = int(d.get("daily_count", 0)) if d.get("daily_date") == today else 0
+                rem = max(0, daily_lim - used)
+                if rem <= 0:
+                    return False, f"DAILY_BUDGET_EXCEEDED({used}/{daily_lim})", 0
+                return True, "HALF_OPEN_PROBE", min(rem, per_run, HALF_OPEN_PROBE_BUDGET)
+            return True, "HALF_OPEN_PROBE", min(per_run, HALF_OPEN_PROBE_BUDGET)
+        if daily_lim > 0:
             used = int(d.get("daily_count", 0)) if d.get("daily_date") == today else 0
-            rem = max(0, int(cfg["daily"]) - used)
+            rem = max(0, daily_lim - used)
             if rem <= 0:
-                return False, f"DAILY_BUDGET_EXCEEDED({used}/{cfg['daily']})", 0
-            return True, "HALF_OPEN_PROBE", min(rem, int(cfg["per_run"]), HALF_OPEN_PROBE_BUDGET)
-        used = int(d.get("daily_count", 0)) if d.get("daily_date") == today else 0
-        rem = max(0, int(cfg["daily"]) - used)
-        if rem <= 0:
-            return False, f"DAILY_BUDGET_EXCEEDED({used}/{cfg['daily']})", 0
-        return True, "OK", min(rem, int(cfg["per_run"]))
+                return False, f"DAILY_BUDGET_EXCEEDED({used}/{daily_lim})", 0
+            return True, "OK", min(rem, per_run)
+        return True, "OK", per_run
 
 
 def wait_domain_pacing(domain: str, min_delay: float | None = None) -> float:

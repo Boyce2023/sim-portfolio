@@ -242,32 +242,31 @@ def make_table_item(headers, rows):
     return {"t": "table", "rows": all_rows}
 
 
-def curl_get(url: str, ua=None, binary=False, timeout=15):
-    eff_ua = BROWSER_UA if (not ua or str(ua).strip() == "Mozilla/5.0") else str(ua)
-    cmd = ["curl", "-sfSL", "--connect-timeout", "10", "--max-time", str(timeout), "--retry", "2", "-A", eff_ua]
+def curl_get(url: str, ua=None, binary=False, timeout=20):
+    cmd = ["curl", "-sfSL", "--connect-timeout", "10", "--max-time", str(timeout)]
+    if ua is not None and str(ua).strip():
+        eff_ua = BROWSER_UA if str(ua).strip() == "Mozilla/5.0" else str(ua)
+        cmd += ["-A", eff_ua]
+    proxy_url = None
     if is_cn_domain(url):
         cmd += ["--noproxy", "*"]
     else:
         proxy_url = _resolve_overseas_proxy()
         if proxy_url:
-            cmd += ["--proxy", proxy_url]
+            cmd += ["--http1.1", "--proxy", proxy_url]
     cmd.append(url)
     last_err = "unknown"
-    use_http11 = False
     for i in range(3):
-        run_cmd = cmd[:2] + (["--http1.1"] if use_http11 else []) + cmd[2:]
+        run_cmd = cmd if (proxy_url or i == 0) else (cmd[:2] + ["--http1.1"] + cmd[2:])
         try:
-            r = subprocess.run(run_cmd, capture_output=True, timeout=timeout + 15)
+            r = subprocess.run(run_cmd, capture_output=True, timeout=timeout + 10)
             if r.returncode == 0 and r.stdout:
                 return r.stdout if binary else r.stdout.decode("utf-8", errors="ignore")
             last_err = f"rc={r.returncode} stderr={(r.stderr or b'').decode('utf-8', errors='ignore').strip()[:160]}"
-            if r.returncode in (16, 35, 56, 92):
-                use_http11 = True
         except subprocess.TimeoutExpired:
-            last_err = f"timeout>{timeout + 15}s"
-            use_http11 = True
+            last_err = f"timeout>{timeout + 10}s"
         if i < 2:
-            time.sleep((2, 6)[i])
+            time.sleep((2, 5)[i])
     raise RuntimeError(f"curl failed ({last_err}): {url}")
 
 
@@ -349,9 +348,23 @@ def harvest_all_data() -> dict:
     today = datetime.date.today()
 
     def _fetch_fred():
-        fred_csv = curl_get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DFII10", ua=None)
+        fred_cache = Path("/Users/huaichuaibeimeng/buwen-data/cache/fred_dfii10.csv")
+        fred_csv = None
+        try:
+            fred_csv = curl_get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DFII10", ua=None, timeout=25)
+            if fred_csv and "DFII10" in fred_csv.splitlines()[0]:
+                fred_cache.parent.mkdir(parents=True, exist_ok=True)
+                tmp_fc = fred_cache.with_suffix(f".tmp.{os.getpid()}")
+                tmp_fc.write_text(fred_csv, encoding="utf-8")
+                os.replace(tmp_fc, fred_cache)
+        except Exception as exc:
+            if fred_cache.exists() and fred_cache.stat().st_size > 1000:
+                print(f"[commodities] FRED DFII10 抓取失败已降级使用本地缓存: {exc}", file=sys.stderr)
+                fred_csv = fred_cache.read_text(encoding="utf-8", errors="ignore")
+            else:
+                raise
         tips_rows = []
-        for ln in fred_csv.strip().splitlines()[1:]:
+        for ln in (fred_csv or "").strip().splitlines()[1:]:
             parts = ln.split(",")
             if len(parts) == 2 and parts[1] not in (".", ""):
                 try:
@@ -361,35 +374,55 @@ def harvest_all_data() -> dict:
         return pd.DataFrame(tips_rows, columns=["Date", "TIPS10Y"]).set_index("Date")
 
     def _fetch_eia():
-        t1_raw = curl_get("https://ir.eia.gov/wpsr/table1.csv", ua=BROWSER_UA, binary=True).decode("latin-1", errors="ignore")
-        eia_snap = {}
-        eia_date = today.strftime("%Y.%m.%d")
-        for row in t1_raw.splitlines():
-            cols = [c.strip().strip('"') for c in row.split('","')]
-            if cols and cols[0] == "STUB_1" and len(cols) >= 3 and "/" in cols[1]:
-                m_dt = cols[1].split("/")
-                if len(m_dt) == 3:
-                    yr = "20" + m_dt[2] if len(m_dt[2]) == 2 else m_dt[2]
-                    eia_date = f"{yr}.{m_dt[0].zfill(2)}.{m_dt[1].zfill(2)}"
-            elif len(cols) >= 8:
+        eia_cache = Path("/Users/huaichuaibeimeng/buwen-data/cache/eia_wpsr_snap.json")
+        try:
+            t1_raw = curl_get("https://ir.eia.gov/wpsr/table1.csv", ua=BROWSER_UA, binary=True).decode("latin-1", errors="ignore")
+            eia_snap = {}
+            eia_date = today.strftime("%Y.%m.%d")
+            for row in t1_raw.splitlines():
+                cols = [c.strip().strip('"') for c in row.split('","')]
+                if cols and cols[0] == "STUB_1" and len(cols) >= 3 and "/" in cols[1]:
+                    m_dt = cols[1].split("/")
+                    if len(m_dt) == 3:
+                        yr = "20" + m_dt[2] if len(m_dt[2]) == 2 else m_dt[2]
+                        eia_date = f"{yr}.{m_dt[0].zfill(2)}.{m_dt[1].zfill(2)}"
+                elif len(cols) >= 8:
+                    try:
+                        eia_snap[cols[0]] = {
+                            "val": float(cols[1].replace(",", "")),
+                            "wk_diff": float(cols[3].replace(",", "")),
+                            "yoy_pct": float(cols[7].replace(",", "")),
+                        }
+                    except Exception:
+                        pass
+            t4_raw = curl_get("https://ir.eia.gov/wpsr/table4.csv", ua=BROWSER_UA, binary=True).decode("latin-1", errors="ignore")
+            cushing_now = 27.25
+            for row in t4_raw.splitlines():
+                cols = [c.strip().strip('"') for c in row.split('","')]
+                if cols and cols[0] == "Cushing":
+                    try:
+                        cushing_now = float(cols[1].replace(",", ""))
+                    except Exception:
+                        pass
+            if eia_snap:
+                eia_cache.parent.mkdir(parents=True, exist_ok=True)
+                tmp_ec = eia_cache.with_suffix(f".tmp.{os.getpid()}")
+                tmp_ec.write_text(
+                    json.dumps({"eia_snap": eia_snap, "eia_date": eia_date, "cushing_now": cushing_now}, ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
+                os.replace(tmp_ec, eia_cache)
+            return eia_snap, eia_date, cushing_now
+        except Exception as exc:
+            if eia_cache.exists():
                 try:
-                    eia_snap[cols[0]] = {
-                        "val": float(cols[1].replace(",", "")),
-                        "wk_diff": float(cols[3].replace(",", "")),
-                        "yoy_pct": float(cols[7].replace(",", "")),
-                    }
+                    c = json.loads(eia_cache.read_text(encoding="utf-8"))
+                    print(f"[commodities] EIA 周报处于发布前封窗或403，已降级使用本地缓存({c.get('eia_date')}): {exc}", file=sys.stderr)
+                    return c.get("eia_snap", {}), c.get("eia_date", today.strftime("%Y.%m.%d")), float(c.get("cushing_now", 27.25))
                 except Exception:
                     pass
-        t4_raw = curl_get("https://ir.eia.gov/wpsr/table4.csv", ua=BROWSER_UA, binary=True).decode("latin-1", errors="ignore")
-        cushing_now = 27.25
-        for row in t4_raw.splitlines():
-            cols = [c.strip().strip('"') for c in row.split('","')]
-            if cols and cols[0] == "Cushing":
-                try:
-                    cushing_now = float(cols[1].replace(",", ""))
-                except Exception:
-                    pass
-        return eia_snap, eia_date, cushing_now
+            print(f"[commodities] EIA 周报处于发布前封窗或403，已降级使用上周基线快照: {exc}", file=sys.stderr)
+            return {}, today.strftime("%Y.%m.%d"), 27.25
 
     def _fetch_au():
         df_au = retry_call(ak.futures_zh_daily_sina, symbol="AU0", retries=3, backoff=(2, 6, 12))

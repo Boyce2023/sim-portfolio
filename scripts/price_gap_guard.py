@@ -60,16 +60,91 @@ def expected_latest_us_close_date(now_et: datetime.datetime | None = None) -> st
     return d.isoformat()
 
 
+def _ensure_proxy_once():
+    try:
+        scripts_dir = os.path.dirname(os.path.abspath(__file__))
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        import us_market_utils as _umu
+        _umu.ensure_local_proxy()
+    except Exception:
+        pass
+
+
+def _overlay_local_parquet(df: pd.DataFrame, tickers: list[str], days: int, bench: str) -> tuple[pd.DataFrame, bool]:
+    """当 yfinance 晚间刷新窗(约美东20:30/北京09:30)暂缺目标收盘日时, 仅从本地已校验 Parquet 补齐对应收盘价。"""
+    base = os.path.join(REPO_ROOT, 'data', 'us_price_db')
+    all_p = os.path.join(base, 'all_daily.parquet')
+    bench_p = os.path.join(base, 'benchmarks', f'{bench}.parquet')
+    if not os.path.exists(all_p) and not os.path.exists(bench_p):
+        return df, False
+    cutoff = (datetime.date.today() - datetime.timedelta(days=max(days * 2, 20))).isoformat()
+    parts = {}
+    if os.path.exists(bench_p):
+        try:
+            bdf = pd.read_parquet(bench_p)
+            col = 'adj_close' if 'adj_close' in bdf.columns else 'close'
+            idx = pd.to_datetime(bdf.index)
+            if getattr(idx, 'tz', None) is not None:
+                idx = idx.tz_localize(None)
+            s = pd.Series(bdf[col].values, index=idx.normalize()).dropna()
+            s = s[s.index >= pd.Timestamp(cutoff)].tail(days)
+            if not s.empty:
+                parts[bench] = s
+        except Exception:
+            pass
+    if os.path.exists(all_p):
+        try:
+            need = [t for t in tickers if t != bench]
+            adf = pd.read_parquet(all_p, columns=['date', 'ticker', 'close'])
+            sub = adf[(adf['ticker'].isin(need)) & (adf['date'] >= cutoff)].copy()
+            if not sub.empty:
+                sub['date'] = pd.to_datetime(sub['date']).dt.tz_localize(None).dt.normalize()
+                piv = sub.pivot(index='date', columns='ticker', values='close').sort_index()
+                for t in piv.columns:
+                    s = piv[t].dropna().tail(days)
+                    if not s.empty:
+                        parts[t] = s
+        except Exception:
+            pass
+    if not parts:
+        return df, False
+    loc_df = pd.DataFrame(parts).sort_index()
+    if df is None or df.empty:
+        return loc_df, True
+    out = df.copy()
+    idx = pd.to_datetime(out.index)
+    if getattr(idx, 'tz', None) is not None:
+        idx = idx.tz_localize(None)
+    out.index = idx.normalize()
+    out = out.combine_first(loc_df).sort_index()
+    # 保持最近 days 个基准日窗口
+    if bench in out.columns and not out[bench].dropna().empty:
+        keep = out[bench].dropna().index[-days:]
+        out = out.loc[out.index >= keep[0]]
+    return out, True
+
+
 def fetch_aligned(tickers, days=10, bench=BENCH):
     """按基准日历对齐取价, 返回 (df, report)。保留原签名兼容所有库调用方。"""
+    _ensure_proxy_once()
     import yfinance as yf
     tk = list(dict.fromkeys(list(tickers) + [bench]))
     raw = yf.download(tk, period=f'{days}d', progress=False, auto_adjust=True, threads=3)
-    if raw is None or raw.empty or 'Close' not in raw:
+    df = pd.DataFrame()
+    if raw is not None and not raw.empty and 'Close' in raw:
+        df = raw['Close']
+        if isinstance(df, pd.Series):
+            df = df.to_frame(name=tk[0])
+    expected_close = expected_latest_us_close_date()
+    bench_max = None
+    if not df.empty and bench in df.columns and not df[bench].dropna().empty:
+        bench_max = str(df[bench].dropna().index[-1].date())
+    used_fallback = False
+    if df.empty or not bench_max or bench_max < expected_close:
+        df, used_fallback = _overlay_local_parquet(df, tk, days, bench)
+    if df.empty:
         return pd.DataFrame(), {'ok': False, 'reason': '行情下载返回空表', 'gap_tickers': {}}
-    df = raw['Close']
-    if isinstance(df, pd.Series):
-        df = df.to_frame(name=tk[0])
     if bench not in df.columns or df[bench].dropna().empty:
         return df, {'ok': False, 'reason': f'基准 {bench} 取不到收盘序列, 无法定义美股交易日', 'gap_tickers': {}}
 
@@ -88,6 +163,7 @@ def fetch_aligned(tickers, days=10, bench=BENCH):
         'cal_days': cal_days,
         'latest_cal_day': cal_days[-1] if cal_days else None,
         'gap_tickers': gaps,
+        'source': 'yf+local_parquet' if used_fallback else 'yf',
     }
 
 

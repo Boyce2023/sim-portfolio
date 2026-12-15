@@ -45,13 +45,26 @@ TICKER_KEYWORDS = {
     "LRCX": ["Lam Research"],
     "MSFT": ["Microsoft"],
     "SPCX": ["SpaceX"],
+    "GH": ["Guardant Health", "Guardant"],
+    "U": ["Unity Software", "Unity"],
     "TSM": ["TSMC", "Taiwan Semiconductor"],
     "RGLD": ["Royal Gold"],
 }
-GOV_MACRO_ALLOW_RE = re.compile(
-    r"\b(nvidia|nvda|jensen huang|natera|ntra|iamgold|eli lilly|cloudflare|lam research|lrcx|microsoft|msft|spacex|spcx|tsmc|taiwan semiconductor|royal gold|rgld|fomc|federal reserve|fed rate|interest rate)\b",
-    re.I,
-)
+BASE_MACRO_KEYWORDS = ("fomc", "federal reserve", "fed rate", "interest rate")
+
+
+def _build_gov_macro_regex(held: List[str]) -> re.Pattern[str]:
+    terms: List[str] = list(BASE_MACRO_KEYWORDS)
+    for tk in held:
+        t = str(tk).strip()
+        if not t:
+            continue
+        if len(t) >= 2:
+            terms.append(t.lower())
+        for kw in TICKER_KEYWORDS.get(t.upper(), []):
+            terms.append(kw.lower())
+    escaped = [re.escape(x) for x in dict.fromkeys(terms) if x]
+    return re.compile(r"\b(" + "|".join(escaped) + r")\b", re.I)
 
 
 def _get_session() -> GuardedHttpSession:
@@ -136,9 +149,11 @@ def _fetch_24h_change(sess: requests.Session, m: Dict[str, Any], cur_p: float, p
     return None
 
 
-def _collect_markets(sess: requests.Session, held: List[str]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+def _collect_markets(sess: requests.Session, held: List[str]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[str]]:
     earnings_map: Dict[str, Dict[str, Any]] = {}
     gov_macro_map: Dict[str, Dict[str, Any]] = {}
+    fetch_errors: List[str] = []
+    allow_re = _build_gov_macro_regex(held)
     # 1. Active earnings via tag_slug + public-search fallback
     for url, params in [
         ("https://gamma-api.polymarket.com/events", {"closed": "false", "tag_slug": "earnings", "limit": 100}),
@@ -155,8 +170,8 @@ def _collect_markets(sess: requests.Session, held: List[str]) -> Tuple[List[Dict
                     if "beat" in q.lower() and "earnings" in q.lower():
                         m["_event_title"] = ev.get("title") or q
                         earnings_map[str(m["id"])] = m
-        except Exception:
-            pass
+        except Exception as e:
+            fetch_errors.append(f"earnings:{url.rsplit('/', 1)[-1]}:{type(e).__name__}:{str(e)[:80]}")
     # 2. Held tickers + FOMC macro deep markets
     kws = ["FOMC", "Fed rate"]
     for tk in held:
@@ -170,22 +185,22 @@ def _collect_markets(sess: requests.Session, held: List[str]) -> Tuple[List[Dict
                 title = str(ev.get("title") or "")
                 if any(w in title.lower() for w in ("close above", "hit in", "stock price", "all time high")):
                     continue
-                if not GOV_MACRO_ALLOW_RE.search(title):
+                if not allow_re.search(title):
                     continue
                 for m in (ev.get("markets") or []):
                     if m.get("closed"): continue
                     m["_event_title"] = title
                     m["_kw"] = kw
                     gov_macro_map[str(m["id"])] = m
-        except Exception:
-            pass
-    return list(earnings_map.values()), list(gov_macro_map.values())
+        except Exception as e:
+            fetch_errors.append(f"kw:{kw}:{type(e).__name__}:{str(e)[:80]}")
+    return list(earnings_map.values()), list(gov_macro_map.values()), fetch_errors
 
 
 def evaluate_alerts(sess: requests.Session, held: List[str], state: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     now_bj = datetime.now(TZ_BJ)
     held_set = set(held)
-    earnings_ms, gov_ms = _collect_markets(sess, held)
+    earnings_ms, gov_ms, fetch_errors = _collect_markets(sess, held)
     prev_snaps = state.get("snapshots", {})
     new_snaps = dict(prev_snaps)
     alerts: List[Dict[str, Any]] = []
@@ -236,7 +251,14 @@ def evaluate_alerts(sess: requests.Session, held: List[str], state: Dict[str, An
                 "end_bj": end_bj.strftime("%m 月 %d 日 %H:%M") if end_bj else "未标注", "days_left": None,
             })
     state["snapshots"] = new_snaps
-    return alerts, {"earnings_scanned": len(earnings_ms), "gov_macro_scanned": len(gov_ms)}
+    total_scanned = len(earnings_ms) + len(gov_ms)
+    return alerts, {
+        "ok": not (total_scanned == 0 and bool(fetch_errors)),
+        "earnings_scanned": len(earnings_ms),
+        "gov_macro_scanned": len(gov_ms),
+        "fetch_error_count": len(fetch_errors),
+        "fetch_errors": fetch_errors[:10],
+    }
 
 
 def _filter_dedup(alerts: List[Dict[str, Any]], state: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -256,7 +278,7 @@ def _filter_dedup(alerts: List[Dict[str, Any]], state: Dict[str, Any]) -> List[D
 
 def _format_alert_msg(alerts: List[Dict[str, Any]]) -> str:
     now_str = datetime.now(TZ_BJ).strftime("%m 月 %d 日 %H:%M")
-    lines = [f"[Polymarket 美股预警 · 北京时间 {now_str}]（仅作人工复核提醒，不触发交易）"]
+    lines = [f"[Polymarket 美股告警 · 北京时间 {now_str}]（仅作人工复核提醒，不触发交易）"]
     for a in alerts:
         tag = {"EARNINGS_HOLDING": "持仓财报利空", "EARNINGS_WATCH": "美股财报利空", "HELD_GOV_OR_MACRO": "重仓治理/宏观大盘"}.get(a["channel"], a["channel"])
         sign = "+" if a["dp"] > 0 else "−"
@@ -272,7 +294,7 @@ def _dispatch(msg: str, dry_run: bool) -> Dict[str, Any]:
         return res
     if FS_REPLY.exists():
         try:
-            r = subprocess.run(["bash", str(FS_REPLY), msg], capture_output=True, text=True, timeout=20)
+            r = subprocess.run(["bash", str(FS_REPLY), "--push", msg], capture_output=True, text=True, timeout=20)
             res["feishu"] = "ok" if r.returncode == 0 else f"err_rc_{r.returncode}"
         except Exception as e:
             res["feishu"] = f"exc_{type(e).__name__}"
@@ -313,10 +335,10 @@ def main() -> int:
                 state.setdefault("sent_alerts", {})[a["id"]] = {"ts": now_ts, "p": a["p"], "dp": a["dp"]}
             with open(ALERT_LOG, "a", encoding="utf-8") as f:
                 f.write(json.dumps({"ts_bj": out["checked_at_bj"], "alerts": fresh, "dispatch": out["dispatch"]}, ensure_ascii=False) + "\n")
-    if not args.dry_run:
+    if not args.dry_run and out.get("ok", True):
         atomic_write_json(STATE_JSON, state)
     print(json.dumps(out, ensure_ascii=False, indent=2))
-    return 0
+    return 0 if out.get("ok", True) else 1
 
 
 if __name__ == "__main__":

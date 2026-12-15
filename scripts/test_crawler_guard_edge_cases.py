@@ -83,15 +83,17 @@ def run_all_tests() -> None:
         cg.reset_circuit("www.tgb.cn")
         assert cg.guard_check("www.tgb.cn")[0] is True
 
-        # 7. Daily budget cutoff & midnight rollover
-        tgb_cap = int(cp.DOMAIN_POLICIES["www.tgb.cn"]["daily"])
-        cg.record_requests("www.tgb.cn", tgb_cap)
+        # 7. Daily budget disabled across all domains (Buwen 2026-12-15) & telemetry counter rollover
+        assert all(int(v.get("daily", 0)) == 0 for v in cp.DOMAIN_POLICIES.values() if not v.get("human_only"))
+        assert int(cp.DEFAULT_POLICY.get("daily", 0)) == 0
+        cg.record_requests("www.tgb.cn", 10000)
         ok, rsn, bud = cg.guard_check("www.tgb.cn")
-        assert not ok and "DAILY_BUDGET_EXCEEDED" in rsn and bud == 0, (ok, rsn, bud)
+        assert ok and rsn == "OK" and bud == int(cp.DOMAIN_POLICIES["www.tgb.cn"]["per_run"]), (ok, rsn, bud)
         st = json.loads(cg.STATE_FP.read_text())
         st["domains"]["www.tgb.cn"]["daily_date"] = "2020-01-01"
         cg.STATE_FP.write_text(json.dumps(st))
-        assert cg.guard_check("www.tgb.cn")[0] is True
+        cg.record_requests("www.tgb.cn", 1)
+        assert json.loads(cg.STATE_FP.read_text())["domains"]["www.tgb.cn"]["daily_count"] == 1
 
         # 8. Retry-After parser edge cases
         assert cp.parse_retry_after("45") == 45.0

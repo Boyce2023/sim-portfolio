@@ -443,9 +443,14 @@ def main() -> int:
         "stocks": graded_block["graded_stocks_by_ticker"],
         "regime_timing_ab": [r for r in graded_block["graded_regime_timing"] if r["grade"] in ("A", "B")],
     }, indent=2)
-    print(f"OK mode={args.mode} target_buy_d={target_d} posts={len(fetched)} new_sig={len(ndf)} total_sig={len(full_df)} c4_today={len(c4)} c4_res={len(res_list)} errs={errs}", flush=True)
-    if any(e.startswith(("CAPTCHA_BLOCKED", "INTERACTIVE_CAPTCHA", "RATE_LIMIT_BLOCK", "AUTH_EXPIRED")) for e in errs):
+    is_blocked = any(e.startswith(("CAPTCHA_BLOCKED", "INTERACTIVE_CAPTCHA", "RATE_LIMIT_BLOCK", "AUTH_EXPIRED")) for e in errs)
+    is_trunc = any(e.startswith("BUDGET_CAP_REACHED") for e in errs)
+    tag = "BLOCKED" if is_blocked else ("PARTIAL_TRUNCATED" if is_trunc else "OK")
+    print(f"{tag} mode={args.mode} target_buy_d={target_d} posts={len(fetched)} new_sig={len(ndf)} total_sig={len(full_df)} c4_today={len(c4)} c4_res={len(res_list)} errs={errs}", flush=True)
+    if is_blocked:
         return 3
+    if is_trunc:
+        return 2
     return 0
 
 

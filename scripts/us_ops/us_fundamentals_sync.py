@@ -71,6 +71,7 @@ def check_and_sync_13f(force: bool = False) -> dict:
     med_px = float((q_sub["value"] / q_sub["shares"].replace(0, pd.NA)).median()) if len(q_sub) else None
 
     synced_now = False
+    failed_pms = []
     note = "up_to_date"
     # Auto-pull if in 13F filing window & < 40 PMs present for target_q, or if --force
     if (force or (now.month in (2, 5, 8, 11) and n_pms < 40)) and Q3_13F_SCRIPT.exists():
@@ -79,11 +80,13 @@ def check_and_sync_13f(force: bool = False) -> dict:
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         new_rows = []
+        failed_pms = []
         cusip_map = json.loads(Path(mod.CUSIP_MAP_JSON).read_text()) if Path(mod.CUSIP_MAP_JSON).exists() else {}
         for pm, firm, cik_str, tier, tag in mod.PM_LIST:
             cik_int = str(int(cik_str))
             sub_j = mod.sec_get(f"https://data.sec.gov/submissions/CIK{cik_str.zfill(10)}.json", is_json=True)
             if not sub_j:
+                failed_pms.append({"pm": pm, "cik": cik_int})
                 continue
             rec = sub_j.get("filings", {}).get("recent", {})
             forms, accs, rds, fds = rec.get("form", []), rec.get("accessionNumber", []), rec.get("reportDate", []), rec.get("filingDate", [])
@@ -130,6 +133,8 @@ def check_and_sync_13f(force: bool = False) -> dict:
         "max_filing_date": str(df["filing_date"].max()),
         "median_implied_price_usd": round(med_px, 2) if med_px else None,
         "synced_now": synced_now,
+        "failed_pms_count": len(failed_pms),
+        "failed_pms": failed_pms,
         "note": note,
     }
 
@@ -173,6 +178,9 @@ def check_and_sync_xbrl(
                 inc_20f_rows = int((inc_df["sync_mode"] == "foreign_20f_backfill").sum())
 
     inc_status = json.loads(INC_XBRL_STATUS.read_text(encoding="utf-8")) if INC_XBRL_STATUS.exists() else {}
+    sub_sum = inc_status.get("submissions_sync_summary") or {}
+    failed_sub_cnt = int(inc_status.get("failed_submissions_count", sub_sum.get("failed_submissions_count", 0)) or 0)
+    failed_cf_cnt = int(inc_status.get("failed_companyfacts_count", sub_sum.get("failed_companyfacts_count", 0)) or 0)
     max_filed_str = max(master_max_filed, inc_max_filed) if inc_max_filed else master_max_filed
     max_end_str = max(master_max_end, inc_max_end) if inc_max_end else master_max_end
     lag_days = (datetime.now(TZ_BJ).date() - datetime.strptime(max_filed_str[:10], "%Y-%m-%d").date()).days
@@ -191,6 +199,8 @@ def check_and_sync_xbrl(
         "max_end": max_end_str,
         "lag_days": lag_days,
         "refreshed_now": refreshed,
+        "failed_submissions_count": failed_sub_cnt,
+        "failed_companyfacts_count": failed_cf_cnt,
         "tsm_warning": inc_status.get("tsm_warning"),
         "note": "fresh" if lag_days <= 21 else "stale_needs_refresh_xbrl",
     }
@@ -311,6 +321,8 @@ def main() -> int:
     res = {"checked_at": datetime.now(TZ_BJ).isoformat(timespec="seconds"), "status": "GREEN", "errors": errors, "warnings": warnings}
     try:
         res["sec_13f"] = check_and_sync_13f(force=a.force_13f)
+        if res["sec_13f"].get("failed_pms_count", 0) > 0:
+            warnings.append(f"13f: failed_pms_count={res['sec_13f']['failed_pms_count']}")
     except Exception as e:
         errors.append(f"13f: {e}")
     try:
@@ -319,21 +331,33 @@ def main() -> int:
             xbrl_scope=a.xbrl_scope,
             force_submissions=a.force_xbrl_submissions,
         )
+        f_sub = int(res["xbrl"].get("failed_submissions_count", 0) or 0)
+        f_cf = int(res["xbrl"].get("failed_companyfacts_count", 0) or 0)
+        if f_sub + f_cf >= 20:
+            errors.append(f"xbrl: fetch failures sub={f_sub}, cf={f_cf}")
+        elif f_sub > 0 or f_cf > 0:
+            warnings.append(f"xbrl: partial fetch failures sub={f_sub}, cf={f_cf}")
     except Exception as e:
         errors.append(f"xbrl: {e}")
     try:
         res["v4"] = run_v4_refresh(refresh=a.refresh_v4)
         sg = res["v4"].get("xbrl_staleness_gate", {})
         res["xbrl_staleness_gate"] = sg
-        if sg.get("staleness_gate_status") == "WARN_STALE_XBRL":
+        sg_st = str(sg.get("staleness_gate_status") or "")
+        if sg_st == "WARN_STALE_XBRL":
             warnings.append(
-                f"v4: WARN_STALE_XBRL (stale_domestic_ge25b_cnt={sg.get('stale_domestic_ge25b_cnt')})"
+                f"v4: WARN_STALE_XBRL (actionable={sg.get('stale_domestic_ge25b_actionable_cnt')}, total_dom_25b={sg.get('stale_domestic_ge25b_cnt')})"
             )
+        elif sg_st and sg_st != "OK":
+            errors.append(f"v4: staleness_gate={sg_st}")
     except Exception as e:
         errors.append(f"v4: {e}")
     res["elapsed_s"] = round(time.time() - t0, 1)
     if errors:
         res["status"] = "ERROR"
+    elif warnings:
+        res["status"] = "WARN"
+    res["ok"] = (res["status"] == "GREEN")
     _atomic_json(res, HEALTH_JSON)
     print(json.dumps(res, ensure_ascii=False, indent=2))
     return 0 if not errors else 1
