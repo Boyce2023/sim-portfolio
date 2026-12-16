@@ -110,20 +110,20 @@ def _fmt_ret(v: float | None) -> str:
     return f"+{v:.2f}%" if v >= 0 else f"负{abs(v):.2f}%"
 
 
-def _continuity_tag(cur_id: str, cur_rk: int, idx: int, ordered_rows: list[dict[str, Any]]) -> str:
+def _continuity_tag(cur_l3: str, cur_rk: int, idx: int, ordered_rows: list[dict[str, Any]]) -> str:
     if idx == 0:
         return "首现"
-    prev_t2 = {x["id"]: rk for rk, x in enumerate(ordered_rows[idx - 1].get("bullish", [])[:2], 1)}
-    if cur_id not in prev_t2:
+    prev_t2 = {x["l3"]: rk for rk, x in enumerate(ordered_rows[idx - 1].get("bullish", [])[:2], 1)}
+    if cur_l3 not in prev_t2:
         return "首现"
     streak = 2
     j = idx - 2
-    while j >= 0 and cur_id in {x["id"] for x in ordered_rows[j].get("bullish", [])[:2]}:
+    while j >= 0 and cur_l3 in {x["l3"] for x in ordered_rows[j].get("bullish", [])[:2]}:
         streak += 1
         j -= 1
     if streak >= 3:
         return f"连{streak}天"
-    prk = prev_t2[cur_id]
+    prk = prev_t2[cur_l3]
     if prk == 2 and cur_rk == 1:
         return "连2·2升1"
     if prk == 1 and cur_rk == 1:
@@ -142,7 +142,9 @@ def build_15d_table_blocks(store: Any, as_of_date: str, n_days: int = 15) -> tup
     ctx_dts = all_dts[-(n_days + 5):]
     ctx_rows = [rows[d] for d in ctx_dts]
     show_start = max(0, len(ctx_rows) - n_days)
+    l3_name_to_k = {pl["l3"]: k for k, pl in enumerate(store.pools)}
     l3_to_k = {pl["id"]: k for k, pl in enumerate(store.pools)}
+    legacy_l3_alias = {"丝杠与执行器": "丝杠"}
 
     md_lines = [
         f"### 过去 {min(n_days, len(ctx_rows))} 个交易日赛道跟踪（截至 {as_of_date.replace('-', '/')} 收盘，纯次日开盘买进后 15 日内最高）",
@@ -163,9 +165,14 @@ def build_15d_table_blocks(store: Any, as_of_date: str, n_days: int = 15) -> tup
         for rk, b in enumerate(bull[:3], 1):
             lid = b["id"]
             nm = b["l3"]
-            tag = _continuity_tag(lid, rk, i, ctx_rows) if rk <= 2 else ""
-            if ti is not None and lid in l3_to_k:
-                mx, gp, av = _eval_open_max(store, ti, l3_to_k[lid], cap_h=15)
+            tag = _continuity_tag(nm, rk, i, ctx_rows) if rk <= 2 else ""
+            pool_k = l3_name_to_k.get(nm)
+            if pool_k is None and nm in legacy_l3_alias:
+                pool_k = l3_name_to_k.get(legacy_l3_alias[nm])
+            if pool_k is None:
+                pool_k = l3_to_k.get(lid)
+            if ti is not None and pool_k is not None:
+                mx, gp, av = _eval_open_max(store, ti, pool_k, cap_h=15)
                 if rk == 1:
                     avail_s = f"{min(av, 15)}天" if av > 0 else "待开盘"
                 ret_s = _fmt_ret(mx)

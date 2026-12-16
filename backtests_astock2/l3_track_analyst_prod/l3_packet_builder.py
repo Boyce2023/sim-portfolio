@@ -759,7 +759,7 @@ class RD074DataStore:
                 sub_lbl = "/".join(f"{self.l3_map[lid]['l3']}({lid})" for lid in l3_hits[:3])
             else:
                 sub_ids_h, plate_lbl = self._resolve_stock_fallback_pit(c6, trade_date)
-                sub_lbl = "/".join(SUB_NAME_MAP.get(s, s) for s in sub_ids_h) if sub_ids_h else (plate_lbl or "未入221核心池")
+                sub_lbl = "/".join(SUB_NAME_MAP.get(s, s) for s in sub_ids_h) if sub_ids_h else (plate_lbl or f"未入{len(self.pools)}核心池")
                 if plate_lbl and plate_lbl not in sub_lbl:
                     sub_lbl = f"{sub_lbl}({plate_lbl})"
             notices_h = self._query_high_streak_notices_pit(c6, nm, prev_td, trade_date, anonymize=anonymize)
@@ -834,7 +834,7 @@ class RD074DataStore:
         p1 = [
             header_lbl, "", "【一、大盘客观状态与科技/非科技资金结构】",
             f"- 全A成交额：{st_cur['amt_yi']:.0f}亿（档位：[{vol_tier}] | 近5日：{amt_5d_seq}，5日变动{amt_chg_5d:+.1f}%，较20日均量{amt_ratio_20:.2f}x）",
-            f"- 全市场221等权指数：位于{eq_pos_lbl}({eq_ma:+.2f}%) | 近5日{eq_5d:+.2f}% | 近20日{eq_20d:+.2f}%",
+            f"- 全市场{len(self.pools)}等权指数：位于{eq_pos_lbl}({eq_ma:+.2f}%) | 近5日{eq_5d:+.2f}% | 近20日{eq_20d:+.2f}%",
             f"- 市场广度：上涨家数占比 {st_cur['adv_pct']:.1f}%（近5日轨迹：{adv_5d_seq}%）",
             f"- 涨跌停与炸板：涨停{st_cur['zt_cnt']}家（含一字{st_cur['yizi_cnt']}家）| 跌停{st_cur['dt_cnt']}家 | 炸板{st_cur['brk_cnt']}家(炸板率{st_cur['brk_rate']:.1f}%)",
             f"- 连板梯队：最高{st_cur['max_streak']}板 | 1板{st_cur['s1']} / 2板{st_cur['s2']} / 3板{st_cur['s3']} / 4板{st_cur['s4']} / 5板+{st_cur['s5p']} | 晋级率 1进2={_fp(st_cur['p12'])}, 2进3={_fp(st_cur['p23'])}, 3进4={_fp(st_cur['p34'])}",

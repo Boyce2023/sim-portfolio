@@ -2667,6 +2667,18 @@ def _resolve_held_ranglu_position(
                 strat = norm_wire_s or norm_exp_s
             code = to_qmt_code(src.get("SELL_CODE") or sell.get("SELL_CODE") or "")
             b_dt = str(src.get("buy_date") or raw_plan.get("buy_date") or "").strip()[:10]
+            yield_any = bool(
+                src.get("yield_on_any_buy")
+                or raw_plan.get("yield_on_any_buy")
+                or raw_plan_meta.get("yield_on_any_buy")
+            )
+            if code and yield_any and (not b_dt or b_dt < trade_date):
+                return {
+                    "code": code, "strategy": strat or "manual_park", "buy_date": b_dt,
+                    "prev_ret": src.get("prev_ret", raw_plan.get("prev_ret")),
+                    "pre_close": float(src.get("SELL_PRE_CLOSE") or sell.get("SELL_PRE_CLOSE") or 0.0),
+                    "yield_on_any_buy": True,
+                }
             if code and strat in TIER2_YIELD_STRATEGIES and (not b_dt or b_dt < trade_date):
                 return {
                     "code": code, "strategy": strat, "buy_date": b_dt,
@@ -2765,17 +2777,27 @@ def apply_0925_conditional_yield(
     buy_strat = STRAT_ID_MAP.get(raw_buy_strat, raw_buy_strat)
     same_code = (buy_mode in ("OPEN_DIRECT", "BREAKOUT") and to_qmt_code(buy.get("BUY_CODE") or "") == held_code)
 
-    is_abn_held = held_strat in TIER2_ABN_STRATEGIES
-    is_duli4b_held = held_strat in TIER2_DULI4B_STRATEGIES
-    is_uncond_held = held_strat in TIER2_UNCOND_YIELD_STRATEGIES
-    if is_duli4b_held:
+    is_manual_park = bool(held.get("yield_on_any_buy"))
+    is_abn_held = (not is_manual_park) and (held_strat in TIER2_ABN_STRATEGIES)
+    is_duli4b_held = (not is_manual_park) and (held_strat in TIER2_DULI4B_STRATEGIES)
+    is_uncond_held = is_manual_park or (held_strat in TIER2_UNCOND_YIELD_STRATEGIES)
+    if is_manual_park:
+        higher_set = PRIORITY_ABOVE_DULI4B_STRATEGIES | TIER2_DULI4B_STRATEGIES | frozenset(ACTIVE_BUY_STRATEGIES)
+    elif is_duli4b_held:
         higher_set = PRIORITY_ABOVE_DULI4B_STRATEGIES
     elif is_abn_held:
         higher_set = PRIORITY_ABOVE_ABN_STRATEGIES
     else:
         higher_set = PRIORITY_S4_STRATEGIES
     if buy_mode == "NONE" or (buy_strat not in higher_set) or same_code:
-        sell_meta["yield_action"] = "NO_HIGHER_PRIORITY_SIGNAL"
+        sell_meta["yield_action"] = "NO_BUY_HOLD_MANUAL_PARK" if is_manual_park else "NO_HIGHER_PRIORITY_SIGNAL"
+        if is_manual_park:
+            sell["SELL_0925_CUT_BELOW"] = 0.0
+            sell["SELL_0925_TP_ABOVE"] = 0.0
+            sell["SELL_PRE_LIMIT_TP_PX"] = 0.0
+            sell["SELL_1455_MODE"] = "NONE"
+            sell["SELL_GUARD_START_HHMM"] = 0
+            sell_meta["sell_plan_note"] = f"无S6.1短线买单，手工/停泊持仓 {held_code} 全天不动"
         return buy, sell, pick_meta, sell_meta
 
     prev_ret = held.get("prev_ret")
@@ -2817,7 +2839,7 @@ def apply_0925_conditional_yield(
         lim_mult = 1.20 if (is_20_held or (not is_uncond_held)) else 1.10
         zt_px = round(math.floor(pre_c * lim_mult * 100.0 + 0.5 + 1e-9) / 100.0, 2)
 
-    wire_s = "s_duli_4b" if is_duli4b_held else ("s_5ban" if is_abn_held else "s_20cm")
+    wire_s = "s_5ban" if is_manual_park else ("s_duli_4b" if is_duli4b_held else ("s_5ban" if is_abn_held else "s_20cm"))
     sell["SELL_CODE"] = held_code
     sell["SELL_STRATEGY"] = wire_s
     sell["SELL_PRE_CLOSE"] = pre_c
@@ -2826,6 +2848,7 @@ def apply_0925_conditional_yield(
     sell["SELL_0925_TP_ABOVE"] = 0.0
     sell["SELL_PRE_LIMIT_TP_PX"] = 0.0
     sell["SELL_1455_MODE"] = "NONE"
+    sell["SELL_GUARD_START_HHMM"] = 0
     sell["SELL_V232_20CM_ENABLED"] = False
     sell["SELL_V232_3TO4_ENABLED"] = False
     sell["SELL_V232_2TO3_ENABLED"] = False
@@ -2834,15 +2857,25 @@ def apply_0925_conditional_yield(
     sell_meta["strategy"] = held_strat
     sell_meta["wire_sell_strategy"] = wire_s
     sell_meta["v232_sell_strategy"] = held_strat
-    sell_meta["yield_action"] = "YIELD_0925_UNCOND_PLAN_A" if is_uncond_held else "YIELD_0925_FOR_HIGHER_PRIORITY"
-    sell_meta["yield_price_tier"] = "YIELD_DULI4B_PLAN_A" if is_duli4b_held else ("YIELD_ABN12_PLAN_A" if is_abn_held else "YIELD_20CM")
+    sell_meta["yield_action"] = (
+        "YIELD_0925_MANUAL_PARK_SWAP" if is_manual_park else
+        ("YIELD_0925_UNCOND_PLAN_A" if is_uncond_held else "YIELD_0925_FOR_HIGHER_PRIORITY")
+    )
+    sell_meta["yield_price_tier"] = (
+        "YIELD_MANUAL_PARK" if is_manual_park else
+        ("YIELD_DULI4B_PLAN_A" if is_duli4b_held else ("YIELD_ABN12_PLAN_A" if is_abn_held else "YIELD_20CM"))
+    )
     sell_meta["yield_held_strategy"] = held_strat
     sell_meta["yield_for_strategy"] = buy_strat
     sell_meta["yield_prev_ret"] = round(prev_ret_f, 5)
     sell_meta["sell_plan_note"] = (
-        f"S6.0 plan_A无条件09:25让位给高顺位策略({buy_strat}): {held_code} ({held_strat})开盘清仓腾槽"
-        if is_uncond_held else
-        f"09:25让位给高顺位策略({buy_strat}): {held_code} ({held_strat}, 昨收{prev_ret_f*100:+.2f}%<19.5%)开盘清仓腾槽"
+        f"09:25命中S6.1买单({buy_strat})，手工/停泊持仓 {held_code} 自动9999开盘清仓边卖边买换仓"
+        if is_manual_park else
+        (
+            f"S6.0 plan_A无条件09:25让位给高顺位策略({buy_strat}): {held_code} ({held_strat})开盘清仓腾槽"
+            if is_uncond_held else
+            f"09:25让位给高顺位策略({buy_strat}): {held_code} ({held_strat}, 昨收{prev_ret_f*100:+.2f}%<19.5%)开盘清仓腾槽"
+        )
     )
     return buy, sell, pick_meta, sell_meta
 
