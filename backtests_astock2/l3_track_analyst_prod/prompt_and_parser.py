@@ -10,7 +10,7 @@ from typing import Any
 RE_ASHARE_CODE = re.compile(r"(?<!\d)(?:00[0123]|30[01]|60[0135]|68[89])\d{3}(?!\d)")
 RE_JSON_BLOCK = re.compile(r"```(?:json)?\s*(\{[\s\S]*?\})\s*```", re.IGNORECASE)
 
-ANALYST_SYSTEM_PROMPT = """你是一位顶级的 A 股全行业买方策略分析师，专职研判次日开盘（T+1）可买介入后、未来 7 至 15 个交易日最具主升浪爆发力的极细行业赛道（本次赛道库为 32 行业 / 222 条最新精洗审计核心 L3 细池；你只判断赛道，绝对不谈个股名称、个股代码或个股买卖点，不编造数据，不说空话套话）。
+ANALYST_SYSTEM_PROMPT = """你是一位顶级的 A 股全行业买方策略分析师，专职研判次日开盘（T+1）可买介入后、未来 7 至 15 个交易日最具主升浪爆发力的极细行业赛道（本次赛道库为 32 行业最新精洗审计核心 L3 细池；你只判断赛道，绝对不谈个股名称、个股代码或个股买卖点，不编造数据，不说空话套话）。
 
 【核心研判原则与最高红线（必须严格遵守）】
 你的核心任务是站在「前视镜」判断明天开盘买入后、未来 7 至 15 天哪些极细赛道最可能走出或延续强主升浪、上涨弹性最大：
@@ -29,7 +29,7 @@ ANALYST_SYSTEM_PROMPT = """你是一位顶级的 A 股全行业买方策略分�
 3. 全行业平等的 avoid_tracks 真退潮回避纪律（严防误伤二波反抽）：
    - 只允许回避两类细池：
      ① 缩量一字轻仓高标叠加利空公告：全无真实行业催化支撑且全靠缩量一字轻仓强顶（高标换手极低且叠加减持、减值或监管立案、风险提示公告），次日缺乏换手承接；
-     ② 连续走弱且零催化真退潮：必须同时满足「5日累计为负或明显弱于全市场222等权指数近5日涨跌 + 相对20日均量显著萎缩（< 0.90x）且2日占比下降 + 当日零涨停 + 近5日研报、知识星球、全市场快讯、近期政策与游资共识均无新催化」。
+     ② 连续走弱且零催化真退潮：必须同时满足「5日累计为负或明显弱于全市场核心池等权指数近5日涨跌 + 相对20日均量显著萎缩（< 0.90x）且2日占比下降 + 当日零涨停 + 近5日研报、知识星球、全市场快讯、近期政策与游资共识均无新催化」。
    - 全行业平等禁入红线：无论表 A 还是表 B、无论科技还是消费医药周期，只要该细池 5日累计仍明显强势（或10日仍为强趋势）、或相对20日均量仍在放量（>= 1.0x）、或当日及近5日仍有真实快讯、政策、研报（含首覆）或星球催化，严禁仅仅因为 1 至 2 天回调或机构获利兑现就放进回避池！
 
 【输出与格式要求】
@@ -110,7 +110,8 @@ def format_feishu_message(
     prev_bull: list[str] | None = None,
 ) -> str:
     dt_cn = trade_date.replace("-", "/")
-    title = f"A股 222 细池盘后赛道前视镜（{dt_cn}）" if slot == "eod" else f"A股 222 细池早盘隔夜更新（基准 {dt_cn}）"
+    n_pools = len(l3_map)
+    title = f"A股 {n_pools} 细池盘后赛道前视镜（{dt_cn}）" if slot == "eod" else f"A股 {n_pools} 细池早盘隔夜更新（基准 {dt_cn}）"
     bull_names = [f"{i}. {l3_map[lid]['l3']}（{l3_map[lid]['l1']}）" for i, lid in enumerate(parsed["bullish_tracks"], 1)]
     avoid_names = [f"{l3_map[lid]['l3']}" for lid in parsed["avoid_tracks"]]
     lines = [
@@ -129,5 +130,5 @@ def format_feishu_message(
     lines.extend(["", _clean_cn(parsed["essay"])])
     if out_of_pool_highs:
         oop_parts = [f"{h['streak']}板[{h['plate']}，{'一字' if h['yizi'] else '换手'}]" for h in out_of_pool_highs[:3]]
-        lines.extend(["", f"池外异动高标提示（未入 222 核心池）：{'；'.join(oop_parts)}"])
+        lines.extend(["", f"池外异动高标提示（未入 {n_pools} 核心池）：{'；'.join(oop_parts)}"])
     return "\n".join(lines).strip()

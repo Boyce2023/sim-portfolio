@@ -1,18 +1,18 @@
 {
-  "audited_at": "2026-12-16 13:39:13",
-  "elapsed_sec": 2.14,
+  "audited_at": "2026-12-16 16:01:58",
+  "elapsed_sec": 2.67,
   "status": "WARN_P1",
   "latest_trade_date": "2026-12-15",
   "fine_pool_file": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/mainline_master/l3_core_pools_latest.json",
   "live_master_file": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/mainline_master/all_a_mainline_live_master.json",
   "fine_stats": {
     "l1_count": 32,
-    "l3_count": 222,
-    "unique_core_codes": 2162
+    "l3_count": 221,
+    "unique_core_codes": 2155
   },
   "parity_vs_live_master": {
-    "matched_same_l1": 1867,
-    "cross_l1_drift_count": 295,
+    "matched_same_l1": 1859,
+    "cross_l1_drift_count": 296,
     "missing_in_live_master_count": 0,
     "top_drift_pairs": [
       [
@@ -52,11 +52,11 @@
         5
       ],
       [
-        "商业航天与卫星互联网 -> 军工装备",
-        4
+        "汽车整车与智能驾驶 -> 人形机器人与具身智能",
+        5
       ],
       [
-        "汽车整车与智能驾驶 -> 人形机器人与具身智能",
+        "商业航天与卫星互联网 -> 军工装备",
         4
       ],
       [
@@ -240,6 +240,14 @@
           "央国企并购重组与环保氢能"
         ],
         "master_l1": "光伏与风电"
+      },
+      {
+        "code6": "000887",
+        "name": "中鼎股份",
+        "fine_l1s": [
+          "汽车整车与智能驾驶"
+        ],
+        "master_l1": "人形机器人与具身智能"
       },
       {
         "code6": "000925",
@@ -490,14 +498,6 @@
           "半导体设备材料与先进封装"
         ],
         "master_l1": "人形机器人与具身智能"
-      },
-      {
-        "code6": "002362",
-        "name": "汉王科技",
-        "fine_l1s": [
-          "人形机器人与具身智能"
-        ],
-        "master_l1": "DeepSeek与AI大模型应用"
       }
     ],
     "missing_in_live_master": []
@@ -508,7 +508,7 @@
     "missing_from_flow_chip": []
   },
   "hygiene_p1": {
-    "count": 88,
+    "count": 87,
     "listed_lt_60d": [],
     "low_liq_med20_lt_0p8yi": [
       {
@@ -565,11 +565,6 @@
         "code6": "000978",
         "name": "桂林旅游",
         "med20_amt_yi": 0.799
-      },
-      {
-        "code6": "001306",
-        "name": "夏厦精密",
-        "med20_amt_yi": 0.713
       },
       {
         "code6": "001316",
@@ -702,11 +697,6 @@
         "med20_amt_yi": 0.658
       },
       {
-        "code6": "301226",
-        "name": "祥明智能",
-        "med20_amt_yi": 0.776
-      },
-      {
         "code6": "301267",
         "name": "华厦眼科",
         "med20_amt_yi": 0.767
@@ -760,9 +750,19 @@
         "code6": "600749",
         "name": "西藏旅游",
         "med20_amt_yi": 0.398
+      },
+      {
+        "code6": "600756",
+        "name": "浪潮软件",
+        "med20_amt_yi": 0.79
+      },
+      {
+        "code6": "600777",
+        "name": "新潮能源",
+        "med20_amt_yi": 0.742
       }
     ],
-    "low_liq_total_count": 83,
+    "low_liq_total_count": 82,
     "recent_90d_severe_notices": [
       {
         "code6": "000612",
