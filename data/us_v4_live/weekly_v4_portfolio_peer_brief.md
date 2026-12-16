@@ -1,6 +1,6 @@
-# 美股 V4 周度持仓对标简报（收盘日 2026-12-14）
+# 美股 V4 周度持仓对标简报（收盘日 2026-12-15）
 
-生成时间：2026-12-15T07:35:53+08:00 | 10B+ 覆盖 729 只（25B+ 413 只 / 10B 至 25B 316 只 / 外国 20F/40F/6K 13 只） | 当前美股持仓 10 只（NTRA, IAG, NVDA, LRCX, LLY, GH, U, MSFT, NET, SPCX）
+生成时间：2026-12-16T07:37:19+08:00 | 10B+ 覆盖 716 只（25B+ 408 只 / 10B 至 25B 308 只 / 外国 20F/40F/6K 13 只） | 当前美股持仓 10 只（NTRA, IAG, NVDA, LRCX, LLY, GH, U, MSFT, NET, SPCX）
 
 > 纯信息与同赛道对比，不含任何交易指令。
 
@@ -9,31 +9,31 @@
 ### 1.1 V4 Core 25B+ Top 15 中未持仓高分标的（前 5）
 | 排名 | Ticker | V4 得分 | 市值(B) | 赛道 | 警告标签 | SSOT 裁决 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 3 | ASML | 85.94 | 487.6 | 01_半导体与设备 | 无 | NO_BUY_VALUATION |
-| 4 | INTU | 84.98 | 76.8 | 03_企业软件与网安 | 无 | WATCH |
-| 5 | AMAT | 82.6 | 237.5 | 01_半导体与设备 | V4_B2_BOTTLENECK_OE_YIELD | BUY_CANDIDATE |
-| 6 | TSM | 82.36 | 1676.2 | 01_半导体与设备 | 无 | HOLD_CORE |
-| 8 | GOOG | 81.15 | 3253.3 | 04_互联网平台与数字媒体 | V4_B2_BOTTLENECK_OE_YIELD | NO_BUY_VALUATION |
+| 3 | ASML | 85.94 | 487.8 | 01_半导体与设备 | 无 | NO_BUY_VALUATION |
+| 4 | INTU | 85.0 | 76.0 | 03_企业软件与网安 | 无 | WATCH |
+| 5 | AMAT | 82.72 | 231.8 | 01_半导体与设备 | V4_B2_BOTTLENECK_OE_YIELD | BUY_CANDIDATE |
+| 6 | TSM | 82.46 | 1646.1 | 01_半导体与设备 | 无 | HOLD_CORE |
+| 8 | GOOG | 81.23 | 3202.3 | 04_互联网平台与数字媒体 | V4_B2_BOTTLENECK_OE_YIELD | NO_BUY_VALUATION |
 
 ### 1.2 当前持仓中 V4 得分偏低或带警告标的（前 5）
 | Ticker | 仓位(%) | V4 得分 | 25B 排名 | 10B 排名 | 警告与风险标签 | SSOT 裁决 |
 | --- | --- | --- | --- | --- | --- | --- |
-| IAG | 36.9 | INSUFFICIENT_DATA | 无 | 无 | NOT_ON_10B_BOARD | 未入库 |
-| SPCX | 3.7 | INSUFFICIENT_DATA | 无 | 无 | INSUFFICIENT_DATA(denP1=0,denP4=36) | 未入库 |
-| GH | 15.1 | 38.31 | 无 | 601 | 无 | FALSIFIED |
-| U | 10.1 | 42.8 | 无 | 558 | SBC_DRAIN_INFO | 未入库 |
-| NET | 4.2 | 50.44 | 288 | 443 | SBC_DRAIN_INFO | 未入库 |
+| IAG | 36.4 | INSUFFICIENT_DATA | 无 | 无 | NOT_ON_10B_BOARD | 未入库 |
+| SPCX | 3.8 | INSUFFICIENT_DATA | 无 | 无 | INSUFFICIENT_DATA(denP1=0,denP4=36) | 未入库 |
+| GH | 15.9 | 38.31 | 无 | 589 | 无 | FALSIFIED |
+| U | 9.6 | 42.86 | 无 | 545 | SBC_DRAIN_INFO | 未入库 |
+| NET | 4.3 | 50.5 | 287 | 435 | SBC_DRAIN_INFO | 未入库 |
 
 ## 二、当前持仓 V4 得分、警告与同赛道 Top 3 对标
 | Ticker | 仓位(%) | 收盘价 | 市值(B) | 赛道 | V4 得分(25B/10B) | P1/P2/P3/P4/G5 | 警告标签 | SSOT 裁决 | 同赛道 V4 Top 3 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| NTRA | 47.1 | 289.65 | 41.7 | 06_医疗器械与生命科学工具 | 55.35 (211/309) | 42.92/61.7/95.67/21.1/-0.0 | SBC_DRAIN_INFO | HOLD_CORE (T1/G1) | DXCM(75.61) / A(72.79) / IDXX(72.23) |
-| IAG | 36.9 | 17.72 | None |  | NaN (无/无) | NaN/NaN/NaN/NaN/NaN | NOT_ON_10B_BOARD | 未入库 | 无 |
-| NVDA | 23.8 | 123.62 | 3005.5 | 01_半导体与设备 | 87.37 (1/1) | 86.56/90.72/100.0/72.2/-0.0 | V4_B2_BOTTLENECK_OE_YIELD | HOLD_POST_1209_10Q_SCENARIO_A2_NO_CHASE (T2/G4) | NVDA(87.37*) / ASML(85.94) / AMAT(82.6) |
-| LRCX | 18.8 | 174.49 | 219.1 | 01_半导体与设备 | 81.77 (7/7) | 92.78/75.06/82.18/77.07/-0.0 | V4_B2_BOTTLENECK_OE_YIELD | HOLD_CORE (T2/G4) | NVDA(87.37*) / ASML(85.94) / AMAT(82.6) |
-| LLY | 16.1 | 1363.35 | 1219.5 | 05_创新药与生物制药 | 76.92 (20/21) | 82.88/82.8/70.32/71.67/-0.0 | PEAK_MARGIN_DECEL_WATCH | FAIL_40_BEAR_GATE (T4/G4) | LLY(76.92*) / HALO(72.96) / ZTS(70.21) |
-| GH | 15.1 | 165.89 | 22.3 | 06_医疗器械与生命科学工具 | 38.31 (无/601) | 41.12/36.29/75.82/0.0/-0.0 | 无 | FALSIFIED (T4/None) | DXCM(75.61) / A(72.79) / IDXX(72.23) |
-| U | 10.1 | 49.65 | 24.7 | 03_企业软件与网安 | 42.8 (无/558) | 20.64/65.8/75.24/9.52/-0.0 | SBC_DRAIN_INFO | 未入库 | MSFT(86.4*) / INTU(84.98) / FICO(81.1) |
-| MSFT | 4.8 | 428.19 | 3194.5 | 03_企业软件与网安 | 86.4 (2/2) | 82.54/87.56/100.0/75.51/-0.0 | V4_B2_BOTTLENECK_OE_YIELD | NO_BUY_VALUATION (T3/G1/G2) | MSFT(86.4*) / INTU(84.98) / FICO(81.1) |
-| NET | 4.2 | 311.54 | 111.3 | 03_企业软件与网安 | 50.44 (288/443) | 51.01/72.78/71.86/6.13/-0.0 | SBC_DRAIN_INFO | 未入库 | MSFT(86.4*) / INTU(84.98) / FICO(81.1) |
-| SPCX | 3.7 | 146.95 | 1833.2 | 08_航空航天与国防军工 | NaN (无/无) | NaN/39.64/96.76/NaN/-0.0 | INSUFFICIENT_DATA(denP1=0,denP4=36) | 未入库 | TDG(65.15) / RTX(64.48) / CW(61.47) |
+| NTRA | 49.4 | 297.44 | 42.9 | 06_医疗器械与生命科学工具 | 55.38 (211/304) | 42.92/61.7/95.67/21.22/-0.0 | SBC_DRAIN_INFO | HOLD_CORE (T1/G1) | DXCM(75.66) / A(72.77) / IDXX(72.24) |
+| IAG | 36.4 | 16.98 | None |  | NaN (无/无) | NaN/NaN/NaN/NaN/NaN | NOT_ON_10B_BOARD | 未入库 | 无 |
+| NVDA | 23.7 | 119.22 | 2898.5 | 01_半导体与设备 | 87.56 (1/1) | 86.66/90.72/100.0/72.85/-0.0 | V4_B2_BOTTLENECK_OE_YIELD | HOLD_POST_1209_10Q_SCENARIO_A2_NO_CHASE (T2/G4) | NVDA(87.56*) / ASML(85.94) / AMAT(82.72) |
+| LRCX | 18.5 | 171.27 | 215.1 | 01_半导体与设备 | 81.86 (7/7) | 92.82/75.06/82.18/77.37/-0.0 | V4_B2_BOTTLENECK_OE_YIELD | HOLD_CORE (T2/G4) | NVDA(87.56*) / ASML(85.94) / AMAT(82.72) |
+| LLY | 16.3 | 1347.48 | 1205.3 | 05_创新药与生物制药 | 76.97 (20/21) | 82.9/82.8/70.32/71.85/-0.0 | PEAK_MARGIN_DECEL_WATCH | FAIL_40_BEAR_GATE (T4/G4) | LLY(76.97*) / HALO(73.0) / ZTS(70.38) |
+| GH | 15.9 | 167.2 | 22.5 | 06_医疗器械与生命科学工具 | 38.31 (无/589) | 41.12/36.29/75.82/0.0/-0.0 | 无 | FALSIFIED (T4/None) | DXCM(75.66) / A(72.77) / IDXX(72.24) |
+| U | 9.6 | 47.71 | 23.8 | 03_企业软件与网安 | 42.86 (无/545) | 20.64/65.8/75.24/9.76/-0.0 | SBC_DRAIN_INFO | 未入库 | MSFT(86.48*) / INTU(85.0) / FICO(81.21) |
+| MSFT | 4.7 | 422.28 | 3150.4 | 03_企业软件与网安 | 86.48 (2/2) | 82.56/87.56/100.0/75.81/-0.0 | V4_B2_BOTTLENECK_OE_YIELD | NO_BUY_VALUATION (T3/G1/G2) | MSFT(86.48*) / INTU(85.0) / FICO(81.21) |
+| NET | 4.3 | 343.54 | 122.7 | 03_企业软件与网安 | 50.5 (287/435) | 51.01/72.78/71.86/6.34/-0.0 | SBC_DRAIN_INFO | 未入库 | MSFT(86.48*) / INTU(85.0) / FICO(81.21) |
+| SPCX | 3.8 | 149.25 | 1861.9 | 08_航空航天与国防军工 | NaN (无/无) | NaN/39.64/96.76/NaN/-0.0 | INSUFFICIENT_DATA(denP1=0,denP4=36) | 未入库 | TDG(65.19) / RTX(64.61) / CW(61.57) |

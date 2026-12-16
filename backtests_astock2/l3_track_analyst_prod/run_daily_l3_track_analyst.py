@@ -25,7 +25,7 @@ THIS_DIR = Path(__file__).resolve().parent
 if str(THIS_DIR) not in sys.path:
     sys.path.insert(0, str(THIS_DIR))
 
-from l3_packet_builder import Final221DataStore, get_rss_mb, latest_sfc_date  # noqa: E402
+from l3_packet_builder import RD074DataStore as Final221DataStore, get_rss_mb, latest_sfc_date  # noqa: E402
 from prompt_and_parser import ANALYST_SYSTEM_PROMPT, format_feishu_message, parse_l3_response  # noqa: E402
 
 CLAUDE_HEADLESS = "/Users/huaichuaibeimeng/.claude/nexus/scripts/claude-headless"
@@ -50,19 +50,29 @@ def _load_state() -> dict[str, Any]:
         return {}
 
 
+FLASH_DELTA_PQ = Path("/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/v3_long_term_strategy/_live_cache/flash_news_delta.parquet")
+
+
+def _flash_is_postclose_fresh(expected_date: str) -> bool:
+    if not FLASH_DELTA_PQ.exists():
+        return True
+    mt = dt.datetime.fromtimestamp(FLASH_DELTA_PQ.stat().st_mtime)
+    return mt.strftime("%Y-%m-%d") >= expected_date and mt.hour >= 20
+
+
 def _wait_for_fresh_sfc(expected_date: str, wait_min: int) -> str:
     cur = latest_sfc_date()
-    if cur >= expected_date or wait_min <= 0:
+    if (cur >= expected_date and _flash_is_postclose_fresh(expected_date)) or wait_min <= 0:
         return cur
     deadline = time.time() + wait_min * 60
-    print(f"[WAIT] SFC latest={cur} < expected={expected_date}, polling up to {wait_min}m...", flush=True)
+    print(f"[WAIT] Waiting fresh SFC({cur}) & post-close flash for {expected_date} (up to {wait_min}m)...", flush=True)
     while time.time() < deadline:
         time.sleep(60)
         cur = latest_sfc_date()
-        if cur >= expected_date:
-            print(f"[WAIT] SFC refreshed to {cur}!", flush=True)
+        if cur >= expected_date and _flash_is_postclose_fresh(expected_date):
+            print(f"[WAIT] SFC({cur}) & flash_news refreshed!", flush=True)
             return cur
-    return cur
+    return latest_sfc_date()
 
 
 def _call_ai_analyst(packet_text: str, valid_ids: set[str], name_to_id: dict[str, str]) -> tuple[dict[str, Any] | None, str, float]:

@@ -61,7 +61,7 @@ NOTICE_EXC_RE = re.compile(r"(?:回复|回函|取消|撤销|更正|独立董事|
 
 RE_FULL_DATE_CN = re.compile(r"20\d{2}年\s*\d{1,2}月\s*\d{1,2}日")
 RE_FULL_DATE_ISO = re.compile(r"20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}")
-RE_MD_DATE_CN = re.compile(r"\d{1,2}月\d{1,2}日")
+RE_MD_DATE_CN = re.compile(r"\d{1,2}\s*月\s*\d{1,2}\s*日")
 RE_MD_BRACKET = re.compile(r"(?<=【)\s*\d{1,2}\.\d{1,2}")
 RE_YEAR_CN = re.compile(r"202[4-9]年?")
 RE_WEEKDAY = re.compile(r"(?:星期[一二三四五六日天]|周[一二三四五六日天](?![期边转末报全]))")
@@ -70,7 +70,7 @@ RE_YYMMDD = re.compile(r"(?<!\d)2[456](?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?
 RE_YYMM_PDF = re.compile(r"(?<!\d)2[456](?:0[1-9]|1[0-2])(?=\.pdf|\s|\.pd|[-_]|$)")
 RE_MMDD_HYPHEN = re.compile(r"(?<=[-—_：:\s#])(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?![0-9A-Za-z])")
 RE_YEAR_MM = re.compile(r"当年\s*(?:0[1-9]|1[0-2])(?=\s|[^\d]|$)")
-RE_MONTH_CN = re.compile(r"(?<!\d)(?:1[0-2]|[1-9])月(?=(?:初|中|底|份|以来|至今|国内|数据|起|将|或|新))")
+RE_MONTH_CN = re.compile(r"(?<!\d)(?:1[0-2]|[1-9])\s*月(?=(?:\s*(?:份|初|中|底|以来|至今|国内|数据|起|将|或|新)))")
 RE_CODE6 = re.compile(r"(?<!\d)[036]\d{5}(?!\d)")
 RE_OCR_CHROME = re.compile(r"(?:\d{2}:\d{2}\s+Q\s*鈴\s*X.*?App内打开|wX\.Zsxq\.com[^\s]*|\S+\|星主\s*近期\d{2}:\d{2})")
 RE_CORP_PREFIX = re.compile(r"^[\u4e00-\u9fffA-Za-z0-9\*]+?(?:股份有限公司|有限责任公司|集团股份有限公司)")
@@ -169,8 +169,8 @@ FLASH_NOISE_RE = re.compile(
     r"加密货币|比特币|以太坊|国债期货|逆回购|SHIBOR|前值|地震台网|地震局|北纬\d|东经\d|突发地震|余震|火灾|车祸|"
     r"证券简称|证券代码|变更|筹划重大|拟购买|拟收购|拟设立|拟投资|签署战略|达成战略|未涉及|暂未|无直接关系|不存在|"
     r"不实传闻|澄清|互动平台|调研纪要|路演|龙虎榜|北向资金|南向资金|主力资金|融资余额|融券|QIP|兹罗提|比索|里拉|福林|"
-    r"(?:波兰|黎巴嫩|土耳其|墨西哥|新西兰|澳大利亚|捷克|匈牙利|瑞典|挪威|瑞士|巴西|印度|英国|加拿大|俄罗斯|欧元区|法国|德国)"
-    r"(?:央行|统计|议长|总统|总理|财长|外长|预算|通胀|通缩|失业率|GDP|PMI|选举|国会|议会)|加沙|以军|俄乌|约旦外交|巴林外交)"
+    r"(?:波兰|黎巴嫩|土耳其|墨西哥|新西兰|澳大利亚|捷克|匈牙利|瑞典|挪威|瑞士|巴西|印度尼西亚|印尼|印度|英国|加拿大|俄罗斯|欧元区|法国|德国|沙特|阿联酋|卡塔尔|菲律宾|越南|南非|智利|秘鲁|埃及|巴基斯坦)"
+    r"(?:央行|财政|统计|议长|总统|总理|财长|外长|预算|通胀|通缩|失业率|GDP|PMI|选举|国会|议会)|加沙|以军|俄乌|约旦外交|巴林外交)"
 )
 
 FLASH_BUCKETS: dict[str, tuple[str, ...]] = {
@@ -206,6 +206,7 @@ class FlashNewsExtractor:
     def __init__(self, stock_names: set[str], target_dates: list[str] | None = None) -> None:
         self.stock_names = stock_names
         self.stock_names_3p = {n for n in stock_names if len(n) >= 3 and not n.startswith("中国")}
+        self.stock_rx = re.compile("|".join(map(re.escape, sorted(self.stock_names_3p, key=len, reverse=True)))) if self.stock_names_3p else None
         self.delta_by_dt: dict[str, list[str]] = defaultdict(list)
         if FLASH_DELTA_PQ.exists():
             fdf = pd.read_parquet(FLASH_DELTA_PQ, columns=["pub_datetime_cst", "title", "content"])
@@ -229,7 +230,7 @@ class FlashNewsExtractor:
                 return None
             if any(x in spk for x in ("药业", "生物", "股份", "科技", "新材", "集团", "电子", "控股")) and not any(a in spk for a in ORG_SPEAKER_ALLOW):
                 return None
-        if any(sn in s for sn in self.stock_names_3p):
+        if self.stock_rx and self.stock_rx.search(s):
             return None
         best_b, best_c = None, 0
         for b, kws in FLASH_BUCKETS.items():

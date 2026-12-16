@@ -1,18 +1,17 @@
 <!--
 Status: ACTIVE
 Owner: astock2
-Trigger: 进入 astock2 长线研发、L5.4 生产运维、大宗期货、82赛道主线或每日主线催化任务时必读
-CodeGate: sim-portfolio/backtests_astock/v3_long_term_strategy/verify_l54_live_parity.py
+Trigger: 进入 astock2 221细池赛道前视镜生产运维、盘后定时推送、政策底、主线催化或大宗期货任务时必读
+CodeGate: sim-portfolio/backtests_astock2/l3_track_analyst_prod/run_daily_l3_track_analyst.py --slot eod --dry-run
 Last-Verified: 2026-12-15
 -->
 
-# astock2 唯一真源清单（L5.4 长线与研发基建）
-1. 定位：负责 A 股 `L5.4`（`L54_POL_HYB_POLPURE_15D`）单仓 100% 长线策略（与 `astock` 短线及 `us` 美股彻底隔离），兼管政策底、82 赛道主线与 Wave Elo、每日主线催化、知识星球主题与大宗期货。
-2. 现行 L1 手册：`sim-portfolio/prompts/ASTOCK_LONG_TERM_STRATEGY_DEV_PLAYBOOK.md`、`sim-portfolio/prompts/ASTOCK_LONG_TERM_NEW_FACTOR_SOP.md`、`sim-portfolio/prompts/ASTOCK2_SUBSYSTEMS_OPS_MANUAL.md`；短线共用 `sim-portfolio/prompts/ASTOCK_NEW_FACTOR_SOP.md`；冷参考 `sim-portfolio/prompts/ASTOCK_ATOMIC_DECOMPOSITION_REBUILD_MANUAL.md`。
-3. `L5.4` 生产代码：`sim-portfolio/backtests_astock/v3_long_term_strategy/l41_live_engine.py`、`l46_rules.py`、`l48_attention_rules.py`、`l53_track_guard.py`、`l54_polpure_filler.py`、`refresh_mainline_wave_elo_daily.py`、`_atomic_io.py`、`mainline_news_helper.py`、`v3_daily_pipeline.py`、`live_auction_scan.py`。
-4. 状态、总账与门禁：`sim-portfolio/backtests_astock/v3_long_term_strategy/v3_live_state.json`、`sim-portfolio/backtests_astock/v3_long_term_strategy/latest_eod_report.json`、`sim-portfolio/backtests_astock/v3_long_term_strategy/verify_l54_live_parity.py`、`sim-portfolio/data/astock2_strategy_catalog.json`、`sim-portfolio/scripts/astock2_catalog_ctl.py`。
-5. 终审档案：`sim-portfolio/backtests_astock2/rd068_grand_marathon_and_parity_20261214/RD068_GRAND_MARATHON_AND_PARITY_FINAL_REPORT.md`、`sim-portfolio/backtests_astock2/rd068_grand_marathon_and_parity_20261214/l54_upgrade_verification.md`。
-6. 定时任务：`~/Library/LaunchAgents/com.claude.astock2-daily-theme-top5.plist`（09:27/15:05）、`~/Library/LaunchAgents/com.claude.astock2-policy-daily-sync.plist`（19:45）、`~/Library/LaunchAgents/com.claude.astock2-v3-daily-eod.plist`（21:40/08:40）、`~/Library/LaunchAgents/com.claude.astock2-v3-daily-0925.plist`（09:25）、`~/Library/LaunchAgents/com.claude.zsxq-intraday-sync.plist`（6次/日）、`~/Library/LaunchAgents/com.newsdashboard.commoditiesslice.plist`（07:55/16:10）。
+# astock2 唯一真源清单（221 细池纯赛道前视镜 + 研发基建）
+1. 定位：按 2026-12-15 Buwen 新宪法，专职 A 股 `32 行业 / 221 细分核心池` 每日盘后纯赛道前视镜分析与飞书推送（严格只做近 2 年 2025 至 2026 验证、零个股推荐、零线性公式、科技/非科技独立双表+全市场快讯研报游资三路非偏科数据源），兼管政策底、每日板块前 5 与大宗期货。原 `L5.4` 个股选股定时推送已退役归档。
+2. 现行赛道前视镜生产代码：`sim-portfolio/backtests_astock2/l3_track_analyst_prod/run_daily_l3_track_analyst.py`、`l3_packet_builder.py`、`rd074_sources.py`、`prompt_and_parser.py`、`run_daily_l3_track_analyst.sh`；运行状态与归档：`latest_l3_track_state.json`、`archive/`；底层 221 细池真源：`sim-portfolio/data/mainline_master/l3_core_pools_latest.json`。
+3. 历史退役个股策略档案（只读保留、定时已停）：`sim-portfolio/backtests_astock/v3_long_term_strategy/`（原 `L5.4` 定时任务 `com.claude.astock2-v3-daily-eod` 与 `com.claude.astock2-v3-daily-0925` 已卸载并移入 `~/Library/LaunchAgents/_disabled_20261215_l54_stockpick/`）。
+4. 终审回测档案（近 2 年 46 截面 + 近 1 月 21 日纯 T+1 开盘）：`sim-portfolio/backtests_astock2/rd074_dual_table_allnews_20261215/rd074_dual_table_report.md`（主版本，双表+三路非偏科数据源）、`rd073_allsector_221_ai_track_20261215/`、`rd072_final221_ai_track_analyst_20261215/`。
+5. 现役定时任务：`~/Library/LaunchAgents/com.claude.astock2-l3-track-analyst.plist`（工作日 21:20 盘后主推 + 08:40 隔夜变化才补发）、`~/Library/LaunchAgents/com.claude.astock2-daily-theme-top5.plist`（09:27/15:05）、`~/Library/LaunchAgents/com.claude.astock2-policy-daily-sync.plist`（19:45）、`~/Library/LaunchAgents/com.claude.zsxq-intraday-sync.plist`（盘中/盘后高频）、`~/Library/LaunchAgents/com.newsdashboard.commoditiesslice.plist`（07:55/16:10）。
 7. 研发裁判与因子库：`sim-portfolio/backtests_astock2/l50_ground_up_20261209/l50_referee_ext.py`、`sim-portfolio/l51_factor_lab/run_l51_factor_audit.py`、`sim-portfolio/factor_lab/FACTOR_REGISTRY.jsonl`、`sim-portfolio/backtests_shared_ledger.md`。
 8. 82 赛道主线与波段：`sim-portfolio/data/mainline_master/all_a_mainline_pit_5y.parquet`、`sim-portfolio/data/mainline_master/all_a_mainline_live_master.parquet`、`sim-portfolio/data/mainline_master/stock_wave_elo_pit_5y.parquet`、`sim-portfolio/data/mainline_master/buwen_mainline_overrides.json`、`sim-portfolio/scripts/mainline_master_ops.py`、`sim-portfolio/scripts/sector_playbook_calc.py`。
 9. 每日主线催化与政策：`sim-portfolio/backtests_astock2/daily_theme_top5_journal/run_daily_theme_top5.sh`、`sim-portfolio/backtests_astock2/daily_theme_top5_journal/latest_news_catalyst.json`、`sim-portfolio/backtests_astock2/csrc_policy_model/run_policy_daily_eod_sync.sh`、`sim-portfolio/backtests_astock2/csrc_policy_model/csrc_national_team_monitor.py`。

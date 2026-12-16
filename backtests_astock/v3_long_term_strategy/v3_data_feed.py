@@ -349,7 +349,7 @@ def fetch_em_reports_incremental(cutoff: str, feed_status: dict) -> pd.DataFrame
     start_fetch = "2026-11-28"
     if not delta_df.empty:
         mx_d = str(delta_df["publish_date"].max())
-        if mx_d >= cutoff:
+        if mx_d > cutoff:
             feed_status["em_reports"] = {"status": "OK_CACHED", "max_date": mx_d, "delta_rows": len(delta_df), "critical": False}
             return delta_df[delta_df["publish_date"] <= cutoff].copy()
         start_fetch = (datetime.strptime(mx_d, "%Y-%m-%d") - timedelta(days=1)).strftime("%Y-%m-%d")

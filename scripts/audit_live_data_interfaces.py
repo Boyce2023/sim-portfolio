@@ -250,8 +250,10 @@ def _check_scripts() -> list[dict[str, Any]]:
 
 def _check_meta_and_tgb() -> list[dict[str, Any]]:
     issues: list[dict[str, Any]] = []
+    # 2026-12-15: astock2 已退役 v3_daily_pipeline (L5.4) 并切换为 l3_track_analyst_prod；仅当旧 plist 仍在役时才巡检 latest_eod_report.json
+    l5_plist = Path.home() / "Library/LaunchAgents/com.claude.astock2-v3-daily-eod.plist"
     l5 = sp.SIM / "backtests_astock/v3_long_term_strategy/latest_eod_report.json"
-    if l5.exists():
+    if l5_plist.exists() and l5.exists():
         d = json.loads(l5.read_text(encoding="utf-8"))
         if d.get("critical_feed_errors"):
             issues.append({"check": "l50_critical_errors", "sev": "P0", "issue": str(d["critical_feed_errors"])[:120]})
@@ -259,6 +261,9 @@ def _check_meta_and_tgb() -> list[dict[str, Any]]:
         exp_ver = json.loads(st_p.read_text(encoding="utf-8")).get("strategy_version", "L5.2") if st_p.exists() else "L5.2"
         if d.get("strategy_version") != exp_ver:
             issues.append({"check": "l5_version_mismatch", "sev": "P0", "issue": f"eod={d.get('strategy_version')}!=state={exp_ver}"})
+    l3_latest = sp.SIM / "data/mainline_master/l3_core_pools_latest.json"
+    if not l3_latest.exists():
+        issues.append({"check": "l3_core_pools_latest", "sev": "P0", "issue": "missing_l3_core_pools_latest"})
     s44 = sp.SIM / "data/s44_morning_latest.json"
     if s44.exists():
         d = json.loads(s44.read_text(encoding="utf-8"))
