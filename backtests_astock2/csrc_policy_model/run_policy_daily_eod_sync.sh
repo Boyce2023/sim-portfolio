@@ -91,9 +91,4 @@ run_with_retry "Policy_Ingest_V2" "$PY" "$DIR/policy_polymarket_ingest_v2.py" --
 run_with_retry "Polymarket_Board" "$PY" "$DIR/policy_polymarket_board.py"
 run_with_retry "Tool1_Waterpool_Live" "$PY" "$RD027_DIR/run_tool1_waterpool_regime_dashboard.py" --live-only
 echo "[$(date "+%F %T")] Daily policy, NT & Tool1 EOD sync COMPLETE."
-
-# Pre-warm V3/L5.4 EOD report without Feishu push (single official push fires at 21:40 after ZSXQ/margin/rd_master)
-if [[ -f "$V3_PIPE" ]]; then
-  echo "[$(date "+%F %T")] [V3_EOD_Prewarm] Triggering non-blocking L5.4 pre-warm --no-push (timeout=240s)..."
-  OMP_NUM_THREADS=1 ARROW_DEFAULT_MEMORY_POOL=system "$PY" -c "import subprocess, sys; subprocess.run([sys.executable, '$V3_PIPE', '--eod', '--no-push'], timeout=240, check=True)" || echo "[$(date "+%F %T")] [V3_EOD_Prewarm] WARN: L5.4 pre-warm failed or timed out (non-blocking)."
-fi
+# Note: Retired L5.4 v3_daily_pipeline.py --no-push pre-warm removed on 2026-12-16 (replaced by com.claude.astock2-l3-track-analyst at 21:20/08:40).

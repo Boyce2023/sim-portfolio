@@ -96,7 +96,7 @@ class RD074DataStore:
         self.overnight_cutoff_ts = overnight_cutoff_ts
         self.date_max = max(self.target_dates)
         min_td = min(self.target_dates)
-        self.date_min = max(DATE_MIN, (pd.Timestamp(min_td) - pd.Timedelta(days=15)).strftime("%Y-%m-%d"))
+        self.date_min = max(DATE_MIN, (pd.Timestamp(min_td) - pd.Timedelta(days=40)).strftime("%Y-%m-%d"))
         self.buf_min = (pd.Timestamp(min_td) - pd.Timedelta(days=115)).strftime("%Y-%m-%d")
 
         sfc_cols = [

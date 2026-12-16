@@ -26,6 +26,7 @@ if str(THIS_DIR) not in sys.path:
     sys.path.insert(0, str(THIS_DIR))
 
 from l3_packet_builder import RD074DataStore as Final221DataStore, get_rss_mb, latest_sfc_date  # noqa: E402
+from history_ledger import build_15d_table_blocks, upsert_ledger_entry  # noqa: E402
 from prompt_and_parser import ANALYST_SYSTEM_PROMPT, format_feishu_message, parse_l3_response  # noqa: E402
 
 CLAUDE_HEADLESS = "/Users/huaichuaibeimeng/.claude/nexus/scripts/claude-headless"
@@ -134,10 +135,9 @@ def main() -> int:
     store = Final221DataStore(target_dates=[trade_date], load_text_sources=True, overnight_cutoff_ts=ov_cutoff)
     pkt = store.build_packet(trade_date, section_id=f"#LIVE_{args.slot.upper()}", anonymize=True)
 
-    if args.slot == "morning" and prev_same_day and state.get("eod_pushed") and not args.force:
-        if pkt["overnight_zs_count"] == 0 and pkt["byte_len"] == state.get("last_packet_bytes"):
-            print(f"[SKIP] Morning check {trade_date}: 0 overnight catalysts, silent.", flush=True)
-            return 0
+    if args.slot == "morning" and prev_same_day and state.get("morning_pushed") and not args.force and not args.dry_run:
+        print(f"[SKIP] Morning report already pushed for {trade_date}.", flush=True)
+        return 0
 
     valid_ids = set(store.l3_map.keys())
     name_to_id = {v["l3"]: k for k, v in store.l3_map.items()}
@@ -149,11 +149,13 @@ def main() -> int:
         return 1
 
     prev_bull = state.get("bullish_tracks", []) if prev_same_day else []
-    if args.slot == "morning" and prev_same_day and state.get("eod_pushed") and parsed["bullish_tracks"] == prev_bull and not args.force:
-        print(f"[SKIP] Morning check {trade_date}: Top 1-3 unchanged ({prev_bull}), silent.", flush=True)
-        return 0
+    # 09:10 morning slot always delivers the final pre-market report with overnight ZSXQ/flash/TGB included.
 
     feishu_msg = format_feishu_message(trade_date, args.slot, parsed, store.l3_map, pkt["out_of_pool_highs"], prev_bull=prev_bull)
+    if not args.dry_run:
+        upsert_ledger_entry(trade_date, parsed["bullish_tracks"], parsed["avoid_tracks"], store.l3_map, args.slot, now_cst.strftime("%Y-%m-%d %H:%M:%S"))
+    fs_15d, md_15d = build_15d_table_blocks(store, trade_date, n_days=15)
+    feishu_msg = feishu_msg + "\n\n" + fs_15d
     sig = hashlib.sha256(feishu_msg.encode("utf-8")).hexdigest()[:16]
     rec = {
         "trade_date": trade_date, "slot": args.slot, "ran_at": now_cst.strftime("%Y-%m-%d %H:%M:%S"),
@@ -168,6 +170,7 @@ def main() -> int:
         "out_of_pool_highs": pkt["out_of_pool_highs"],
         "feishu_msg": feishu_msg,
         "eod_pushed": True if (args.slot == "eod" and args.notify and not args.dry_run) else bool(prev_same_day and state.get("eod_pushed")),
+        "morning_pushed": True if (args.slot == "morning" and args.notify and not args.dry_run) else bool(prev_same_day and state.get("morning_pushed")),
     }
     if args.dry_run:
         print(f"[DRY-RUN OK] date={trade_date} slot={args.slot} elapsed={elapsed}s rss={rec['rss_mb']}MB\n{'='*50}\n{feishu_msg}\n{'='*50}")

@@ -11,13 +11,13 @@
     "s_proto_a_3to4_watch": "2026年7月后有效（零资金观察至2027Q1末）",
     "s_core30_ma5_watch": "2026年11月后有效（零资金观察至2027.01.10）"
   },
-  "mode": "premarket",
+  "mode": "live",
   "a4_space30_veto_le_pct": 18.0,
-  "generated_at": "2026-12-16 08:00:53",
+  "generated_at": "2026-12-16 09:25:25",
   "latest_sfc_date": "2026-12-15",
   "sig_date": "2026-12-15",
   "buy_date": "2026-12-16",
-  "elapsed_sec": 12.863,
+  "elapsed_sec": 8.148,
   "health": {
     "green_cnt": 24,
     "amber_cnt": 10,
@@ -100,7 +100,7 @@
         "name": "TGB_KOL",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/tgb_kol_today_latest.json",
-        "max_date": "2026-12-15",
+        "max_date": "2026-12-16",
         "status": "GREEN",
         "note": ""
       },
@@ -212,7 +212,7 @@
         "name": "FLASH_DELTA_PQ",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/v3_long_term_strategy/_live_cache/flash_news_delta.parquet",
-        "max_date": "2026-12-15",
+        "max_date": "2026-12-16",
         "status": "GREEN",
         "note": ""
       },
@@ -556,7 +556,7 @@
     "effective_period": "2026年10月起有效(P0.2, [1.3T, 2.2T), 3..5B+PreWave1..8d+sp10(0,12]+09:25非一字<+9.5%)",
     "sig_date": "2026-12-15",
     "buy_date": "2026-12-16",
-    "mode": "premarket",
+    "mode": "live",
     "vol_gate_ok": true,
     "mkt_amt_yi": 13513.19,
     "mkt_amt_t": 1.3513,
@@ -662,250 +662,13 @@
     "zero_narrow_market_wide": true,
     "wide_fallback_k1": []
   },
-  "premarket_watchlist": {
-    "total_groups": 4,
-    "total_candidates": 43,
-    "groups": [
-      {
-        "prio": 4.0,
-        "strategy_name": "二进三",
-        "open_band": "竞价入窗且>=90分",
-        "count": 6,
-        "items": [
-          {
-            "code6": "000572",
-            "name": "海马汽车",
-            "score": 50,
-            "note": "2天2板"
-          },
-          {
-            "code6": "002364",
-            "name": "中恒电气",
-            "score": 39,
-            "note": "2天2板"
-          },
-          {
-            "code6": "001212",
-            "name": "中旗新材",
-            "score": 39,
-            "note": "5天3板"
-          },
-          {
-            "code6": "600376",
-            "name": "首开股份",
-            "score": 32,
-            "note": "2天2板"
-          },
-          {
-            "code6": "001259",
-            "name": "利仁科技",
-            "score": 31,
-            "note": "2天2板"
-          },
-          {
-            "code6": "603119",
-            "name": "浙江荣泰",
-            "score": 25,
-            "note": "2天2板"
-          }
-        ]
-      },
-      {
-        "prio": 5.0,
-        "strategy_name": "一进二",
-        "open_band": "竞价+3.0%至+7.8%/非周一突破",
-        "count": 31,
-        "items": [
-          {
-            "code6": "603203",
-            "name": "快克智能",
-            "score": 279.7,
-            "note": "芯片"
-          },
-          {
-            "code6": "600641",
-            "name": "先导基电",
-            "score": 267.2,
-            "note": "芯片"
-          },
-          {
-            "code6": "002077",
-            "name": "大港股份",
-            "score": 256.2,
-            "note": "芯片"
-          },
-          {
-            "code6": "000593",
-            "name": "德龙汇能",
-            "score": 238.7,
-            "note": "天然气"
-          },
-          {
-            "code6": "603926",
-            "name": "铁流股份",
-            "score": 238.1,
-            "note": "机器人概念"
-          },
-          {
-            "code6": "600877",
-            "name": "电科芯片",
-            "score": 231.8,
-            "note": "芯片"
-          },
-          {
-            "code6": "002031",
-            "name": "巨轮智能",
-            "score": 211.1,
-            "note": "机器人概念"
-          },
-          {
-            "code6": "002058",
-            "name": "紫竹高科",
-            "score": 208.0,
-            "note": "锂电池"
-          }
-        ]
-      },
-      {
-        "prio": 13.1,
-        "strategy_name": "20cm深水V1.1(两融)",
-        "open_band": "低开-10%至-3.0%且两融",
-        "count": 3,
-        "items": [
-          {
-            "code6": "301513",
-            "name": "尚水智能",
-            "score": 74.8,
-            "note": "两融=True"
-          },
-          {
-            "code6": "301502",
-            "name": "华阳智能",
-            "score": 70.0,
-            "note": "两融=True"
-          },
-          {
-            "code6": "300278",
-            "name": "华昌达",
-            "score": 59.8,
-            "note": "两融=True"
-          }
-        ]
-      },
-      {
-        "prio": 13.3,
-        "strategy_name": "20cm低开",
-        "open_band": "低开入窗过分",
-        "count": 3,
-        "items": [
-          {
-            "code6": "301502",
-            "name": "华阳智能",
-            "score": 56.7,
-            "note": ""
-          },
-          {
-            "code6": "301513",
-            "name": "尚水智能",
-            "score": 54.3,
-            "note": ""
-          },
-          {
-            "code6": "300278",
-            "name": "华昌达",
-            "score": 41.6,
-            "note": ""
-          }
-        ]
-      }
-    ],
-    "rejected_high_profile": [
-      {
-        "sid": "s_3to4",
-        "strategy_name": "三进四",
-        "code6": "600719",
-        "name": "大连热电",
-        "reason": "三板一字缩量、四板一字不可买、三板首封未炸板(open_board_count=0，回测要求封后重开>=1次)、..."
-      }
-    ],
-    "regime_guard": {
-      "schema": "independent_regime_guard_v1",
-      "asof_date": "2026-12-16",
-      "big_loss_pct": -5.0,
-      "overall_status": "GREEN",
-      "has_red_alert": false,
-      "has_amber_alert": false,
-      "red_strategies": [],
-      "amber_strategies": [],
-      "strategies": {
-        "s_5ban": {
-          "sid": "s_5ban",
-          "name_cn": "独立五板",
-          "status": "GREEN",
-          "warning": "",
-          "n_trades": 0,
-          "consec_big_losses": 0,
-          "consec_losses": 0,
-          "manually_paused": false,
-          "pause_reason": "",
-          "recent_trades": [],
-          "last_trade": null
-        },
-        "s_duli_kayidong": {
-          "sid": "s_duli_kayidong",
-          "name_cn": "独立卡异动",
-          "status": "GREEN",
-          "warning": "",
-          "n_trades": 0,
-          "consec_big_losses": 0,
-          "consec_losses": 0,
-          "manually_paused": false,
-          "pause_reason": "",
-          "recent_trades": [],
-          "last_trade": null
-        },
-        "s_duli_4b": {
-          "sid": "s_duli_4b",
-          "name_cn": "独立四板",
-          "status": "GREEN",
-          "warning": "",
-          "n_trades": 0,
-          "consec_big_losses": 0,
-          "consec_losses": 0,
-          "manually_paused": false,
-          "pause_reason": "",
-          "recent_trades": [],
-          "last_trade": null
-        },
-        "s_duli_20cm": {
-          "sid": "s_duli_20cm",
-          "name_cn": "独立20cm",
-          "status": "GREEN",
-          "warning": "",
-          "n_trades": 0,
-          "consec_big_losses": 0,
-          "consec_losses": 0,
-          "manually_paused": false,
-          "pause_reason": "",
-          "recent_trades": [],
-          "last_trade": null
-        }
-      },
-      "warnings": [],
-      "sources": {
-        "portfolio_exists": true,
-        "broker_trades_exists": true,
-        "ledger_exists": false,
-        "pause_exists": false
-      }
-    }
-  },
+  "premarket_watchlist": {},
   "wide_fallback_k1": [],
   "wide_qmt_preview": null,
   "live_sell_plan_guard": {
     "status": "GREEN",
     "trade_date": "2026-12-16",
-    "snap_date": "2026-12-15",
+    "snap_date": "2026-12-16",
     "plan_date": "",
     "held_codes": [],
     "covered_codes": [],
@@ -939,7 +702,7 @@
     ],
     "sig_date": "2026-12-15",
     "buy_date": "2026-12-16",
-    "mode": "premarket",
+    "mode": "live",
     "triggered": false,
     "pick": null,
     "s3_pure_pool": [],
@@ -960,8 +723,8 @@
     "status": "WATCH_SUB_ACCOUNT",
     "sig_date": "2026-12-15",
     "buy_date": "2026-12-16",
-    "mode": "premarket",
-    "generated_at": "2026-12-16 08:00:52",
+    "mode": "live",
+    "generated_at": "2026-12-16 09:25:23",
     "t1_adv_pct": 38.99,
     "t1_adv_src": "sfc_fallback",
     "breadth_gate_lt35_pass": false,
