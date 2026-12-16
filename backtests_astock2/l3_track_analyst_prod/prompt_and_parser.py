@@ -9,6 +9,12 @@ from typing import Any
 
 RE_ASHARE_CODE = re.compile(r"(?<!\d)(?:00[0123]|30[01]|60[0135]|68[89])\d{3}(?!\d)")
 RE_JSON_BLOCK = re.compile(r"```(?:json)?\s*(\{[\s\S]*?\})\s*```", re.IGNORECASE)
+RE_VALUATION_DRIFT = re.compile(
+    r"(?:(?<![A-Za-z])(?:PE|PB|PS|PEG)(?![A-Za-z])\s*(?:只有|仅|为|约|达|高|低|在|[:：=])?\s*\d+(?:\.\d+)?\s*倍?"
+    r"|市盈率|市净率|低估值|估值最低|估值偏低|主业(?:利润|业绩)兜底|业绩兜底|利润兜底)",
+    re.IGNORECASE,
+)
+RE_VAL_NEGATED = re.compile(r"(禁|不看|不谈|不用|无关|剥离|无估值|零估值)")
 
 ANALYST_SYSTEM_PROMPT = """你是一位顶级的 A 股全行业买方策略分析师，专职研判次日开盘（T+1）可买介入后、未来 7 至 15 个交易日最具主升浪爆发力的极细行业赛道（本次赛道库为 32 行业最新精洗审计核心 L3 细池；你只判断赛道，绝对不谈个股名称、个股代码或个股买卖点，不编造数据，不说空话套话）。
 
@@ -22,9 +28,10 @@ ANALYST_SYSTEM_PROMPT = """你是一位顶级的 A 股全行业买方策略分�
      * 周期资源与化工有色：重点看商品涨价、配额、限产或关税快讯、相对20日放量倍数与涨停密度；
      * 军工、汽车制造与金融地产并购：重点看相对20日放量倍数、政策并购军贸或高股息防守结构、近5日研报与游资共识。
    - 严禁因为表 B 某细池绝对成交占比小、机构净买为 0 或星球提及为 0 而排斥它；也严禁为了凑行业多样性，硬选没有资金放量与催化支撑的非科技方向。
-2. 禁止超跌、追高、止损、止盈主导决策：
+2. 禁止超跌、追高、止损、止盈及财务估值主导决策：
    - 严禁以「超跌、低位、滞涨、没涨过」为主要理由赌冷门弱势补涨！
    - 严禁仅仅因为「近 5 天或 10 天涨多了」就把正在放量加速、催化仍在发酵的强主线放进回避池！
+   - 严禁以 PE、PB、市盈率、低估值、高估值、业绩或利润兜底等财务估值论据主导看多或回避，一切判断只基于量价放量、成交占比、资金承接与真实产业/政策催化！
    - 超跌、追高、止盈、止损在你的研判中只作极简背景，不得主导看多或回避决策。
 3. 全行业平等的 avoid_tracks 真退潮回避纪律（严防误伤二波反抽）：
    - 只允许回避两类细池：
@@ -51,6 +58,9 @@ def parse_l3_response(raw_text: str, valid_ids: set[str], name_to_id: dict[str, 
     txt = str(raw_text or "").strip()
     if not txt or RE_ASHARE_CODE.search(txt):
         return None
+    for _cl in re.split(r"[。！？\n;；]", txt):
+        if RE_VALUATION_DRIFT.search(_cl) and not RE_VAL_NEGATED.search(_cl):
+            return None
     blocks = RE_JSON_BLOCK.findall(txt)
     cand = blocks[-1] if blocks else None
     if cand is None:
