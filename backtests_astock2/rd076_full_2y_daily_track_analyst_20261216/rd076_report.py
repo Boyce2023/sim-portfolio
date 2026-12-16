@@ -101,19 +101,19 @@ def _fmt_row(name: str, st: dict[str, Any]) -> str:
 
 def _write_md(s: dict[str, Any], path: Path) -> None:
     lines = [
-        f"# RD076 两年全量逐日回测报告（完成 {s['completed_dates']}/{s['total_dates_target']} 天，满 15 日 {s['full_15d_dates']} 天）",
-        "", "## 一、全样本总体与三档拆解（两年满 15 天全量）",
+        f"# RD076 有知识星球全量逐日回测报告（2025/02/13 至 2026/11/23 满 15 日全量 {s['zsxq_full_15d_dates']} 天）",
+        "", "## 一、有知识星球全量 433 天三档拆解（次日开盘买后 15 日内最高）",
         "| 组别 | 样本数 | 平均涨幅 | 中位涨幅 | 见顶时间 |", "|---|---:|---:|---:|---|",
     ]
-    w = s["windows"]["all_2y_full15"]
+    w = s["windows"]["zsxq_full15"]
     for lbl, key in (("首推第1名", "top1"), ("全部前3", "all_top3"), ("前3最优", "best_of_top3"), ("回避池", "avoid")):
         lines.append(_fmt_row(lbl, w[key]))
         for tk, tl in (("lt5", "  没涨到5%"), ("b5_10", "  涨5%至10%"), ("ge10", "  涨超10%")):
             t = w[key]["tiers"][tk]
             if t["n"]:
                 lines.append(f"| {tl} ({t['pct']}%) | {t['n']} | {t['mean']:+.2f}% | {t['med']:+.2f}% | 第{t['day_mean']}天(中位第{t['day_med']}天) |")
-    lines += ["", "## 二、连续进前二拆解（同细分 vs 相似板块合并）", "| 组别 | 样本数 | 平均涨幅 | 中位涨幅 | 见顶时间 |", "|---|---:|---:|---:|---|"]
-    for prefix, ckey in (("同细分", "continuity_exact_l3"), ("相似合并", "continuity_same_l1")):
+    lines += ["", "## 二、有知识星球 433 天连续进前二拆解（同细分 vs 相似板块合并）", "| 组别 | 样本数 | 平均涨幅 | 中位涨幅 | 见顶时间 |", "|---|---:|---:|---:|---|"]
+    for prefix, ckey in (("同细分", "continuity_zsxq_exact_l3"), ("相似合并", "continuity_zsxq_same_l1")):
         c = s[ckey]
         for k, nm in (("d1_first", "今天刚进前二"), ("d2_all", "刚连第2天总计"), ("d2_2to1", "刚连第2天·昨2升今1"), ("d2_1to1", "刚连第2天·连两天第1"), ("d3_plus", "已连3天+"), ("cnt4_ge3", "4天内>=3次"), ("any_2to1", "全部昨2升今1")):
             lines.append(_fmt_row(f"{prefix}·{nm}", c[k]))
