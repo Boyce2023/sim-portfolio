@@ -589,9 +589,13 @@ def check_extended_23x5(phase, label):
     return 'OK', f"{label}平稳: {len(tks)}只持仓最大波动 {top_tk}{top_chg:+.2f}% | {gc_s} | {spy_s}"
 
 
-def _run_cycle(prev, fails):
+def _run_cycle(prev, fails, seen_today=None):
     _atomic_write_text(HB, str(int(time.time())))
     t = ny_now()
+    today_ny = t.date().isoformat()
+    if not isinstance(seen_today, dict) or seen_today.get('date') != today_ny:
+        seen_today = {'date': today_ny, 'sigs': []}
+    sigs_set = set(seen_today.get('sigs') or [])
     if not market_open(t):
         post_close_maintain(t)
         sys.path.insert(0, f'{R}/scripts')
@@ -605,16 +609,19 @@ def _run_cycle(prev, fails):
             if fails >= 2:
                 emit(f"{msg} (连续{fails}次)", 'warn')
                 fails = 0
-        elif status == 'WARN' and _sig(msg) != _sig(prev):
+        elif status == 'WARN':
             fails = 0
-            emit(msg, 'warn')
+            sg = _sig(msg)
+            if sg != _sig(prev) and sg not in sigs_set:
+                emit(msg, 'warn')
+                sigs_set.add(sg)
             prev = msg
         elif status == 'OK':
             fails = 0
             prev = msg
         _atomic_write_json(
             STATE,
-            {'last': datetime.datetime.now().isoformat(timespec='seconds'), 'status': status, 'msg': msg, 'prev': prev, 'fails': fails, 'phase': phase},
+            {'last': datetime.datetime.now().isoformat(timespec='seconds'), 'status': status, 'msg': msg, 'prev': prev, 'fails': fails, 'phase': phase, 'seen_today': {'date': today_ny, 'sigs': sorted(sigs_set)}},
         )
         return prev, fails, status, msg
     try:
@@ -632,8 +639,11 @@ def _run_cycle(prev, fails):
             fails = 0
     else:
         fails = 0
-        if _sig(msg) != _sig(prev):
+        sg = _sig(msg)
+        if sg != _sig(prev) and (status == 'OK' or sg not in sigs_set):
             emit(msg, {'OK': 'info', 'WARN': 'warn', 'CRIT': 'crit'}.get(status, 'info'))
+            if status in ('WARN', 'CRIT'):
+                sigs_set.add(sg)
             prev = msg
     _atomic_write_json(
         STATE,
@@ -643,6 +653,7 @@ def _run_cycle(prev, fails):
             'msg': msg,
             'prev': prev,
             'fails': fails,
+            'seen_today': {'date': today_ny, 'sigs': sorted(sigs_set)},
         },
     )
     return prev, fails, status, msg
@@ -662,13 +673,14 @@ def main():
     st_obj = _load_state()
     prev = st_obj.get('prev') or st_obj.get('msg') or ''
     fails = int(st_obj.get('fails') or 0)
+    seen_today = st_obj.get('seen_today')
     if args.once or not args.daemon:
-        prev, fails, status, msg = _run_cycle(prev, fails)
+        prev, fails, status, msg = _run_cycle(prev, fails, seen_today)
         print(f"[{status}] {msg}")
         return 1 if status == 'STALE' else 0
 
     while True:
-        prev, fails, _, _ = _run_cycle(prev, fails)
+        prev, fails, _, _ = _run_cycle(prev, fails, _load_state().get('seen_today'))
         time.sleep(900)
 
 
