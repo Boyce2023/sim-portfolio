@@ -11,13 +11,13 @@
     "s_proto_a_3to4_watch": "2026年7月后有效（零资金观察至2027Q1末）",
     "s_core30_ma5_watch": "2026年11月后有效（零资金观察至2027.01.10）"
   },
-  "mode": "premarket",
+  "mode": "live",
   "a4_space30_veto_le_pct": 18.0,
-  "generated_at": "2026-12-17 08:00:40",
+  "generated_at": "2026-12-17 09:25:26",
   "latest_sfc_date": "2026-12-16",
   "sig_date": "2026-12-16",
   "buy_date": "2026-12-17",
-  "elapsed_sec": 13.489,
+  "elapsed_sec": 8.592,
   "health": {
     "green_cnt": 24,
     "amber_cnt": 10,
@@ -100,7 +100,7 @@
         "name": "TGB_KOL",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/tgb_kol_today_latest.json",
-        "max_date": "2026-12-16",
+        "max_date": "2026-12-17",
         "status": "GREEN",
         "note": ""
       },
@@ -212,7 +212,7 @@
         "name": "FLASH_DELTA_PQ",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/v3_long_term_strategy/_live_cache/flash_news_delta.parquet",
-        "max_date": "2026-12-16",
+        "max_date": "2026-12-17",
         "status": "GREEN",
         "note": ""
       },
@@ -550,7 +550,7 @@
     "effective_period": "2026年10月起有效(P0.2, [1.3T, 2.2T), 3..5B+PreWave1..8d+sp10(0,12]+09:25非一字<+9.5%)",
     "sig_date": "2026-12-16",
     "buy_date": "2026-12-17",
-    "mode": "premarket",
+    "mode": "live",
     "vol_gate_ok": true,
     "mkt_amt_yi": 14016.43,
     "mkt_amt_t": 1.4016,
@@ -651,257 +651,29 @@
       "fangong": "ok",
       "v22_5strats": "ok"
     },
-    "narrow_buys": [],
+    "narrow_buys": [
+      {
+        "sid": "s_1to2",
+        "strategy_name": "一进二[5年常驻]",
+        "prio": 5.0,
+        "code6": "600103",
+        "name": "青山纸业",
+        "score": 311.6,
+        "open_pct": 2.57,
+        "note": "V18主轨"
+      }
+    ],
     "narrow_pending": [],
-    "zero_narrow_market_wide": true,
+    "zero_narrow_market_wide": false,
     "wide_fallback_k1": []
   },
-  "premarket_watchlist": {
-    "total_groups": 5,
-    "total_candidates": 35,
-    "groups": [
-      {
-        "prio": 2.0,
-        "strategy_name": "高标首阴",
-        "open_band": "非一字(宽口径83+/窄88+)",
-        "count": 1,
-        "items": [
-          {
-            "code6": "603370",
-            "name": "华新精科",
-            "score": 106,
-            "note": "静106分(5B)"
-          }
-        ]
-      },
-      {
-        "prio": 4.0,
-        "strategy_name": "二进三",
-        "open_band": "竞价入窗且>=90分",
-        "count": 4,
-        "items": [
-          {
-            "code6": "603926",
-            "name": "铁流股份",
-            "score": 61,
-            "note": "2天2板"
-          },
-          {
-            "code6": "003021",
-            "name": "兆威机电",
-            "score": 44,
-            "note": "2天2板"
-          },
-          {
-            "code6": "600877",
-            "name": "电科芯片",
-            "score": 38,
-            "note": "2天2板"
-          },
-          {
-            "code6": "002133",
-            "name": "广宇集团",
-            "score": 27,
-            "note": "2天2板"
-          }
-        ]
-      },
-      {
-        "prio": 5.0,
-        "strategy_name": "一进二",
-        "open_band": "竞价+3.0%至+7.8%/非周一突破",
-        "count": 24,
-        "items": [
-          {
-            "code6": "600103",
-            "name": "青山纸业",
-            "score": 262.6,
-            "note": "光通信"
-          },
-          {
-            "code6": "601908",
-            "name": "京运通",
-            "score": 180.0,
-            "note": "光伏"
-          },
-          {
-            "code6": "002212",
-            "name": "天融信",
-            "score": 164.6,
-            "note": "数字经济"
-          },
-          {
-            "code6": "603040",
-            "name": "新坐标",
-            "score": 144.4,
-            "note": "机器人概念"
-          },
-          {
-            "code6": "000586",
-            "name": "汇源通信",
-            "score": 131.2,
-            "note": "光通信"
-          },
-          {
-            "code6": "000676",
-            "name": "智度股份",
-            "score": 126.0,
-            "note": "其他"
-          },
-          {
-            "code6": "600592",
-            "name": "龙溪股份",
-            "score": 101.6,
-            "note": "机器人概念"
-          },
-          {
-            "code6": "603933",
-            "name": "睿能科技",
-            "score": 95.6,
-            "note": "机器人概念"
-          }
-        ]
-      },
-      {
-        "prio": 13.1,
-        "strategy_name": "20cm深水V1.1(两融)",
-        "open_band": "低开-10%至-3.0%且两融",
-        "count": 3,
-        "items": [
-          {
-            "code6": "301391",
-            "name": "卡莱特",
-            "score": 81.9,
-            "note": "两融=True"
-          },
-          {
-            "code6": "300508",
-            "name": "维宏股份",
-            "score": 75.6,
-            "note": "两融=False"
-          },
-          {
-            "code6": "300608",
-            "name": "思特奇",
-            "score": 63.1,
-            "note": "两融=False"
-          }
-        ]
-      },
-      {
-        "prio": 13.3,
-        "strategy_name": "20cm低开",
-        "open_band": "低开入窗过分",
-        "count": 3,
-        "items": [
-          {
-            "code6": "301391",
-            "name": "卡莱特",
-            "score": 61.9,
-            "note": ""
-          },
-          {
-            "code6": "300508",
-            "name": "维宏股份",
-            "score": 61.6,
-            "note": ""
-          },
-          {
-            "code6": "300608",
-            "name": "思特奇",
-            "score": 36.2,
-            "note": ""
-          }
-        ]
-      }
-    ],
-    "rejected_high_profile": [
-      {
-        "sid": "s_3to4",
-        "strategy_name": "三进四",
-        "code6": "600376",
-        "name": "首开股份",
-        "reason": "三板一字缩量、四板一字不可买、三板首封未炸板(open_board_count=0，回测要求封后重开>=1次)、..."
-      }
-    ],
-    "regime_guard": {
-      "schema": "independent_regime_guard_v1",
-      "asof_date": "2026-12-17",
-      "big_loss_pct": -5.0,
-      "overall_status": "GREEN",
-      "has_red_alert": false,
-      "has_amber_alert": false,
-      "red_strategies": [],
-      "amber_strategies": [],
-      "strategies": {
-        "s_5ban": {
-          "sid": "s_5ban",
-          "name_cn": "独立五板",
-          "status": "GREEN",
-          "warning": "",
-          "n_trades": 0,
-          "consec_big_losses": 0,
-          "consec_losses": 0,
-          "manually_paused": false,
-          "pause_reason": "",
-          "recent_trades": [],
-          "last_trade": null
-        },
-        "s_duli_kayidong": {
-          "sid": "s_duli_kayidong",
-          "name_cn": "独立卡异动",
-          "status": "GREEN",
-          "warning": "",
-          "n_trades": 0,
-          "consec_big_losses": 0,
-          "consec_losses": 0,
-          "manually_paused": false,
-          "pause_reason": "",
-          "recent_trades": [],
-          "last_trade": null
-        },
-        "s_duli_4b": {
-          "sid": "s_duli_4b",
-          "name_cn": "独立四板",
-          "status": "GREEN",
-          "warning": "",
-          "n_trades": 0,
-          "consec_big_losses": 0,
-          "consec_losses": 0,
-          "manually_paused": false,
-          "pause_reason": "",
-          "recent_trades": [],
-          "last_trade": null
-        },
-        "s_duli_20cm": {
-          "sid": "s_duli_20cm",
-          "name_cn": "独立20cm",
-          "status": "GREEN",
-          "warning": "",
-          "n_trades": 0,
-          "consec_big_losses": 0,
-          "consec_losses": 0,
-          "manually_paused": false,
-          "pause_reason": "",
-          "recent_trades": [],
-          "last_trade": null
-        }
-      },
-      "warnings": [],
-      "sources": {
-        "portfolio_exists": true,
-        "broker_trades_exists": true,
-        "ledger_exists": false,
-        "pause_exists": false
-      }
-    }
-  },
+  "premarket_watchlist": {},
   "wide_fallback_k1": [],
   "wide_qmt_preview": null,
   "live_sell_plan_guard": {
     "status": "GREEN",
     "trade_date": "2026-12-17",
-    "snap_date": "2026-12-16",
+    "snap_date": "2026-12-17",
     "plan_date": "2026-12-17",
     "held_codes": [
       "002472"
@@ -924,7 +696,9 @@
     "s3only_retired": true,
     "t1_mkt_amt_t": 1.4016,
     "vol_gate_ge13t_ok": true,
-    "held_dedup_codes": [],
+    "held_dedup_codes": [
+      "002472"
+    ],
     "open_band_pct": [
       -3.5,
       3.5
@@ -939,7 +713,7 @@
     ],
     "sig_date": "2026-12-16",
     "buy_date": "2026-12-17",
-    "mode": "premarket",
+    "mode": "live",
     "triggered": false,
     "pick": null,
     "s3_pure_pool": [],
@@ -960,8 +734,8 @@
     "status": "WATCH_SUB_ACCOUNT",
     "sig_date": "2026-12-16",
     "buy_date": "2026-12-17",
-    "mode": "premarket",
-    "generated_at": "2026-12-17 08:00:38",
+    "mode": "live",
+    "generated_at": "2026-12-17 09:25:24",
     "t1_adv_pct": 27.14,
     "t1_adv_src": "sfc_fallback",
     "breadth_gate_lt35_pass": true,
@@ -983,7 +757,12 @@
         "ma5_touch_px": 187.66,
         "open_max_px": 198.15,
         "ret_cap_px": 201.14,
-        "live_status": "待09:25低开<=198.15 & 回踩<=187.66"
+        "live_open": 200.0,
+        "live_open_pct": 0.43,
+        "live_low": 200.0,
+        "live_price": 200.0,
+        "live_ret_pct": 0.43,
+        "live_status": "SKIP_OPEN(+0.43%>-0.5%)"
       },
       {
         "code6": "300394",
@@ -1001,7 +780,12 @@
         "ma5_touch_px": 142.63,
         "open_max_px": 152.09,
         "ret_cap_px": 154.38,
-        "live_status": "待09:25低开<=152.09 & 回踩<=142.63"
+        "live_open": 155.2,
+        "live_open_pct": 1.54,
+        "live_low": 155.2,
+        "live_price": 155.2,
+        "live_ret_pct": 1.54,
+        "live_status": "SKIP_OPEN(+1.54%>-0.5%)"
       },
       {
         "code6": "688498",
@@ -1019,7 +803,12 @@
         "ma5_touch_px": 753.31,
         "open_max_px": 811.92,
         "ret_cap_px": 824.16,
-        "live_status": "待09:25低开<=811.92 & 回踩<=753.31"
+        "live_open": 818.0,
+        "live_open_pct": 0.25,
+        "live_low": 818.0,
+        "live_price": 818.0,
+        "live_ret_pct": 0.25,
+        "live_status": "SKIP_OPEN(+0.25%>-0.5%)"
       },
       {
         "code6": "002281",
@@ -1037,7 +826,12 @@
         "ma5_touch_px": 104.95,
         "open_max_px": 105.26,
         "ret_cap_px": 106.85,
-        "live_status": "待09:25低开<=105.26 & 回踩<=104.95"
+        "live_open": 106.51,
+        "live_open_pct": 0.68,
+        "live_low": 106.51,
+        "live_price": 106.51,
+        "live_ret_pct": 0.68,
+        "live_status": "SKIP_OPEN(+0.68%>-0.5%)"
       },
       {
         "code6": "603667",
@@ -1055,7 +849,12 @@
         "ma5_touch_px": 59.24,
         "open_max_px": 64.28,
         "ret_cap_px": 65.25,
-        "live_status": "待09:25低开<=64.28 & 回踩<=59.24"
+        "live_open": 64.26,
+        "live_open_pct": -0.53,
+        "live_low": 64.26,
+        "live_price": 64.26,
+        "live_ret_pct": -0.53,
+        "live_status": "WATCH_LOW_OPEN(等回踩<=59.24)"
       },
       {
         "code6": "002086",
@@ -1073,7 +872,12 @@
         "ma5_touch_px": 6.59,
         "open_max_px": 6.95,
         "ret_cap_px": 7.05,
-        "live_status": "待09:25低开<=6.95 & 回踩<=6.59"
+        "live_open": 6.68,
+        "live_open_pct": -4.3,
+        "live_low": 6.68,
+        "live_price": 6.68,
+        "live_ret_pct": -4.3,
+        "live_status": "WATCH_LOW_OPEN(等回踩<=6.59)"
       },
       {
         "code6": "002472",
@@ -1091,7 +895,12 @@
         "ma5_touch_px": 44.63,
         "open_max_px": 49.53,
         "ret_cap_px": 50.28,
-        "live_status": "待09:25低开<=49.53 & 回踩<=44.63"
+        "live_open": 49.6,
+        "live_open_pct": -0.36,
+        "live_low": 49.6,
+        "live_price": 49.6,
+        "live_ret_pct": -0.36,
+        "live_status": "SKIP_OPEN(-0.36%>-0.5%)"
       },
       {
         "code6": "301316",
@@ -1109,7 +918,12 @@
         "ma5_touch_px": 60.6,
         "open_max_px": 60.37,
         "ret_cap_px": 61.28,
-        "live_status": "待09:25低开<=60.37 & 回踩<=60.60"
+        "live_open": 59.0,
+        "live_open_pct": -2.75,
+        "live_low": 59.0,
+        "live_price": 59.0,
+        "live_ret_pct": -2.75,
+        "live_status": "TRIGGERED_MA5_DIP"
       },
       {
         "code6": "688836",
@@ -1127,7 +941,12 @@
         "ma5_touch_px": 739.09,
         "open_max_px": 758.49,
         "ret_cap_px": 769.92,
-        "live_status": "待09:25低开<=758.49 & 回踩<=739.09"
+        "live_open": 759.37,
+        "live_open_pct": -0.38,
+        "live_low": 759.37,
+        "live_price": 759.37,
+        "live_ret_pct": -0.38,
+        "live_status": "SKIP_OPEN(-0.38%>-0.5%)"
       },
       {
         "code6": "603119",
@@ -1145,7 +964,12 @@
         "ma5_touch_px": 58.0,
         "open_max_px": 66.39,
         "ret_cap_px": 67.39,
-        "live_status": "待09:25低开<=66.39 & 回踩<=58.00"
+        "live_open": 66.72,
+        "live_open_pct": 0.0,
+        "live_low": 66.72,
+        "live_price": 66.72,
+        "live_ret_pct": 0.0,
+        "live_status": "SKIP_OPEN(+0.00%>-0.5%)"
       },
       {
         "code6": "002467",
@@ -1163,11 +987,62 @@
         "ma5_touch_px": 5.93,
         "open_max_px": 6.74,
         "ret_cap_px": 6.84,
-        "live_status": "待09:25低开<=6.74 & 回踩<=5.93"
+        "live_open": 6.9,
+        "live_open_pct": 1.92,
+        "live_low": 6.9,
+        "live_price": 6.9,
+        "live_ret_pct": 1.92,
+        "live_status": "SKIP_OPEN(+1.92%>-0.5%)"
       }
     ],
-    "triggered": [],
-    "top_pick": null,
+    "triggered": [
+      {
+        "code6": "301316",
+        "name": "慧博云通",
+        "mkt": "20cm",
+        "t1_amt_yi": 37.44,
+        "t1_ret_pct": 4.93,
+        "t1_ret20_pct": 90.7,
+        "t1_ret20_rk": 0.9998,
+        "t1_dd20h_pct": -8.49,
+        "t1_close": 60.67,
+        "t1_adj_close": 60.66999816894531,
+        "t1_ma5_adj": 60.42199859619141,
+        "ma5_pit": 60.42,
+        "ma5_touch_px": 60.6,
+        "open_max_px": 60.37,
+        "ret_cap_px": 61.28,
+        "live_open": 59.0,
+        "live_open_pct": -2.75,
+        "live_low": 59.0,
+        "live_price": 59.0,
+        "live_ret_pct": -2.75,
+        "live_status": "TRIGGERED_MA5_DIP"
+      }
+    ],
+    "top_pick": {
+      "code6": "301316",
+      "name": "慧博云通",
+      "mkt": "20cm",
+      "t1_amt_yi": 37.44,
+      "t1_ret_pct": 4.93,
+      "t1_ret20_pct": 90.7,
+      "t1_ret20_rk": 0.9998,
+      "t1_dd20h_pct": -8.49,
+      "t1_close": 60.67,
+      "t1_adj_close": 60.66999816894531,
+      "t1_ma5_adj": 60.42199859619141,
+      "ma5_pit": 60.42,
+      "ma5_touch_px": 60.6,
+      "open_max_px": 60.37,
+      "ret_cap_px": 61.28,
+      "live_open": 59.0,
+      "live_open_pct": -2.75,
+      "live_low": 59.0,
+      "live_price": 59.0,
+      "live_ret_pct": -2.75,
+      "live_status": "TRIGGERED_MA5_DIP"
+    },
     "exit_rule": "T+1相对T0收低开<-2%开盘卖; 否则T+1收<T0收则T+1收卖; 否则T+3收卖",
     "kill_switch": "连亏3笔 / 单月回撤超-12% / 近5笔均益<-1.5% / 月胜率<35% 立即停用(观察满2027-01-10)"
   },

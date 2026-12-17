@@ -2925,15 +2925,24 @@ def make_signal_id(trade_date: str, gen_cst: str, buy: dict, sell: dict) -> str:
 
 def build_human_summary(trade_date: str, buy: dict, sell: dict, pick_meta: dict, sell_meta: dict) -> str:
     b_mode = buy["BUY_MODE"]
+    b_code = str(buy.get("BUY_CODE") or "")
+    zt_px = float(buy.get("BUY_LIMIT_PX") or 0.0)
+    is_20cm = b_code.startswith(("300", "301", "688", "689"))
+    est_prev = float(pick_meta.get("prev_close") or 0.0)
+    if est_prev <= 0.0 and zt_px > 0.0:
+        est_prev = round(zt_px / (1.20 if is_20cm else 1.10), 4)
     if b_mode == "OPEN_DIRECT":
-        b_desc = (
-            f"买入 {buy['BUY_CODE']} ({buy['BUY_STRATEGY']}, OPEN_DIRECT, "
-            f"open={buy['BUY_OPEN_REF_PX']:.2f}, zt={buy['BUY_LIMIT_PX']:.2f})"
-        )
+        op = float(buy.get("BUY_OPEN_REF_PX") or 0.0)
+        op_pct_s = f"{(op / est_prev - 1.0) * 100.0:+.2f}%" if (est_prev > 0.0 and op > 0.0) else "未知%"
+        b_desc = f"买入 {b_code} ({buy['BUY_STRATEGY']}, OPEN_DIRECT, 开盘涨幅={op_pct_s})"
     elif b_mode == "BREAKOUT":
+        op = float(buy.get("BUY_OPEN_REF_PX") or 0.0)
+        tr = float(buy.get("BUY_TRIGGER_PX") or 0.0)
+        op_pct_s = f"{(op / est_prev - 1.0) * 100.0:+.2f}%" if (est_prev > 0.0 and op > 0.0) else "未知%"
+        tr_pct_s = f"{(tr / est_prev - 1.0) * 100.0:+.2f}%" if (est_prev > 0.0 and tr > 0.0) else "未知%"
         b_desc = (
-            f"突破条件买 {buy['BUY_CODE']} ({buy['BUY_STRATEGY']}, "
-            f"trig={buy['BUY_TRIGGER_PX']:.2f}, zt={buy['BUY_LIMIT_PX']:.2f}, cancel={buy['BUY_CANCEL_HHMM']})"
+            f"突破条件买 {b_code} ({buy['BUY_STRATEGY']}, "
+            f"开盘={op_pct_s}, 突破触发涨幅={tr_pct_s}, cancel={buy['BUY_CANCEL_HHMM']})"
         )
     elif b_mode == "BASKET":
         b_desc = f"反攻篮子 {', '.join(buy['BUY_BASKET'])}"
