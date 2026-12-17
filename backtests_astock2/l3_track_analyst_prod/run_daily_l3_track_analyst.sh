@@ -29,4 +29,11 @@ if [[ "${SLOT}" == "auto" ]]; then
   fi
 fi
 
+if [[ "${SLOT}" == "eod" ]]; then
+  ML_REFRESH="${ROOT}/sim-portfolio/backtests_astock/v3_long_term_strategy/refresh_mainline_wave_elo_daily.py"
+  if [[ -f "${ML_REFRESH}" ]]; then
+    "${PY}" "${ML_REFRESH}" || echo "[$(date '+%F %T')] [WARN] mainline/wave_elo refresh failed (non-blocking)"
+  fi
+fi
+
 exec "${PY}" "${DIR}/run_daily_l3_track_analyst.py" --slot "${SLOT}" --notify "${EXTRA_ARGS[@]}"

@@ -71,7 +71,7 @@ run_with_retry() {
 }
 
 cd "$DIR"
-V3_PIPE="$ROOT/sim-portfolio/backtests_astock/v3_long_term_strategy/v3_daily_pipeline.py"
+ML_REFRESH="$ROOT/sim-portfolio/backtests_astock/v3_long_term_strategy/refresh_mainline_wave_elo_daily.py"
 if [[ $DRY_RUN -eq 1 ]]; then
   "$PY" "$DIR/policy_polymarket_ingest_v2.py" --status
   "$PY" "$DIR/auto_policy_news_ingest.py" --dry-run
@@ -80,8 +80,8 @@ if [[ $DRY_RUN -eq 1 ]]; then
   run_with_retry "Policy_Ingest_V2" "$PY" "$DIR/policy_polymarket_ingest_v2.py" --refresh-panel
   run_with_retry "Polymarket_Board" "$PY" "$DIR/policy_polymarket_board.py"
   run_with_retry "Tool1_Waterpool_Live" "$PY" "$RD027_DIR/run_tool1_waterpool_regime_dashboard.py" --live-only
-  [[ -f "$V3_PIPE" ]] && echo "[DRY-RUN] Verified non-blocking pre-warm target: $PY $V3_PIPE --eod --no-push"
-  echo "[DRY-RUN] All 5 pipeline targets, news dry-run & --status check PASSED."
+  [[ -f "$ML_REFRESH" ]] && run_with_retry "Mainline_Wave_Elo_Refresh" "$PY" "$ML_REFRESH"
+  echo "[DRY-RUN] All 6 pipeline targets, news dry-run & --status check PASSED."
   exit 0
 fi
 
@@ -90,5 +90,8 @@ run_with_retry "Auto_Policy_News_Watch" "$PY" "$DIR/auto_policy_news_ingest.py"
 run_with_retry "Policy_Ingest_V2" "$PY" "$DIR/policy_polymarket_ingest_v2.py" --refresh-panel
 run_with_retry "Polymarket_Board" "$PY" "$DIR/policy_polymarket_board.py"
 run_with_retry "Tool1_Waterpool_Live" "$PY" "$RD027_DIR/run_tool1_waterpool_regime_dashboard.py" --live-only
-echo "[$(date "+%F %T")] Daily policy, NT & Tool1 EOD sync COMPLETE."
-# Note: Retired L5.4 v3_daily_pipeline.py --no-push pre-warm removed on 2026-12-16 (replaced by com.claude.astock2-l3-track-analyst at 21:20/08:40).
+if [[ -f "$ML_REFRESH" ]]; then
+  run_with_retry "Mainline_Wave_Elo_Refresh" "$PY" "$ML_REFRESH" || echo "[$(date "+%F %T")] [Mainline_Wave_Elo_Refresh] WARN non-fatal"
+fi
+echo "[$(date "+%F %T")] Daily policy, NT, Tool1 & mainline EOD sync COMPLETE."
+# Note: Retired L5.4 v3_daily_pipeline.py --no-push pre-warm removed on 2026-12-16 (replaced by com.claude.astock2-l3-track-analyst at 21:20/09:10); shared mainline/wave_elo refresh retained above.
