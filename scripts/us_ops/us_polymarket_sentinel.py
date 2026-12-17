@@ -183,7 +183,7 @@ def _collect_markets(sess: requests.Session, held: List[str]) -> Tuple[List[Dict
             for ev in (res.get("events") or []):
                 if ev.get("closed"): continue
                 title = str(ev.get("title") or "")
-                if any(w in title.lower() for w in ("close above", "hit in", "stock price", "all time high")):
+                if any(w in title.lower() for w in ("close above", "hit in", "stock price", "all time high", "affair")):
                     continue
                 if not allow_re.search(title):
                     continue

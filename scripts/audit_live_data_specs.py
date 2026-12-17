@@ -140,6 +140,7 @@ ACTIVE_ASHARE_SCRIPTS = [
     SIM / "scripts/daily_3strategies_score_report.py",
     SIM / "scripts/v231_auto_signal_json_emitter.py",
     SIM / "scripts/astock_intraday_check.py",
+    *sorted((SIM / "scripts/astock_mac").glob("*.py")),
     SIM / "scripts/rd_master_trading_data_sync.py",
     SIM / "scripts/build_shared_feature_store.py",
     SIM / "scripts/update_mainline_reflexivity_table2.py",

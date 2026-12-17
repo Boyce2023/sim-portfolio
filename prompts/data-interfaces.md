@@ -42,6 +42,7 @@ Last-Verified: 2026-12-15
 | `sim-portfolio/scripts/fast_v22_shadow_today.py` & `sim-portfolio/scripts/daily_3strategies_score_report.py` | 总控仲裁、`RD049` 五档灯（`fast_rd049_regime_today.py`）、每日全量涨停与打分主日报、`top3_cards` 漏单补买裁决 |
 | `sim-portfolio/scripts/astock_intraday_check.py` | `CODE [--strategy ...] [--json]`：0.5 秒只读严重异动（10日100%/30日200%/98%/93%）与盘中卖点核查（含 `s_1to2 S1c 09:35` 弱退与 `s_duli_4b` `13:45` `CLOSE_1345_NOT_ZT` 告警） |
 | `sim-portfolio/scripts/s4_auto_signal_json_emitter.py` & `sim-portfolio/scripts/test_qmt_v251_duli4b_stress.py` | QMT V25.1 AutoJSON 信号发射（12 条主仓含 `s_duli_4b` 次日 `plan_A` 无条件让路与 `CLOSE_1345_NOT_ZT` 卖树，对接 `s4_bigqmt_autojson_executor.py`）与全量自动化压测（含 `test_s44_live.py`、`test_s6_engineering_stress.py`） |
+| `sim-portfolio/scripts/astock_mac/` | Mac 端模块化内部包（11 个子模块：`common` 公共底层、`emitter_{config,buy,sell,yield,output}`、`intraday_rules` 15 策略注册表、`shadow_{config,cards,evaluators,parity}`）；5 个入口脚本（`v231_auto_signal_json_emitter.py` / `fast_v22_shadow_today.py` / `astock_intraday_check.py` / `s45_eod_closeout.py` / `duli_4b_tail_scanner.py`）保持 100% 兼容导出与命令行接口不变 |
 
 ## 三、共享 PIT 特征库、关注度、增量同步与全量巡检
 

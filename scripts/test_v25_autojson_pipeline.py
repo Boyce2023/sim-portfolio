@@ -1451,7 +1451,14 @@ def run_all() -> int:
     import v25_auto_signal_json_emitter as em25  # noqa: E402
     import execute_trade as et27  # noqa: E402
 
-    v22_src_27 = (SCRIPTS_DIR / "fast_v22_shadow_today.py").read_text(encoding="utf-8")
+    v22_src_27 = "\n".join(
+        p.read_text(encoding="utf-8")
+        for p in [
+            SCRIPTS_DIR / "fast_v22_shadow_today.py",
+            *sorted((SCRIPTS_DIR / "astock_mac").glob("shadow_*.py")),
+        ]
+        if p.exists()
+    )
     sh21_src_27 = (SCRIPTS_DIR / "fast_shadow_4piece_today.py").read_text(encoding="utf-8")
     assert "score_4way_mine_by_name" not in v22_src_27, "3to4 still references score_4way_mine_by_name in fast_v22_shadow_today!"
     assert "pry" not in v22_27.V22_PRIORITY_CONFIG["tier_order"], "pry still in V22_PRIORITY_CONFIG tier_order!"

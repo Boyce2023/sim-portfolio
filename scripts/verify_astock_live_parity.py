@@ -123,25 +123,61 @@ def check_required_and_deleted_factors() -> list[str]:
             ["import astock_data_layer"],
         ),
     ]
+    module_family_map = {
+        "fast_v22_shadow_today.py": [
+            "fast_v22_shadow_today.py",
+            "astock_mac/shadow_config.py",
+            "astock_mac/shadow_evaluators.py",
+            "astock_mac/shadow_cards.py",
+            "astock_mac/shadow_parity.py",
+        ],
+        "v231_auto_signal_json_emitter.py": [
+            "v231_auto_signal_json_emitter.py",
+            "astock_mac/common.py",
+            "astock_mac/emitter_config.py",
+            "astock_mac/emitter_buy.py",
+            "astock_mac/emitter_sell.py",
+            "astock_mac/emitter_yield.py",
+            "astock_mac/emitter_output.py",
+        ],
+        "astock_intraday_check.py": [
+            "astock_intraday_check.py",
+            "astock_mac/common.py",
+            "astock_mac/intraday_rules.py",
+        ],
+        "duli_4b_tail_scanner.py": [
+            "duli_4b_tail_scanner.py",
+            "astock_mac/common.py",
+        ],
+    }
     for fname, must_have, must_not in manifest:
-        txt = (SCRIPTS_DIR / fname).read_text(encoding="utf-8")
+        family_files = module_family_map.get(fname, [fname])
+        family_txts: list[tuple[str, str]] = []
+        for sub_fn in family_files:
+            sub_p = SCRIPTS_DIR / sub_fn
+            if not sub_p.exists():
+                errs.append(f"MISSING_MODULE_FILE in {fname}: {sub_fn}")
+                continue
+            family_txts.append((sub_fn, sub_p.read_text(encoding="utf-8")))
+        txt = "\n".join(t for _, t in family_txts)
         for tok in must_have:
             if tok not in txt:
                 errs.append(f"MISSING_REQUIRED_RULE in {fname}: {tok}")
         for tok in must_not:
             if tok in txt:
                 errs.append(f"FORBIDDEN_OR_RESURRECTED in {fname}: {tok}")
-        # AST check for D12: zero import yfinance in any live script
-        try:
-            tree_m = ast.parse(txt, filename=fname)
-        except SyntaxError as exc:
-            errs.append(f"SYNTAX_ERROR in {fname}: {exc}")
-            continue
-        for nd in ast.walk(tree_m):
-            if isinstance(nd, ast.Import) and any(a.name == "yfinance" or a.name.startswith("yfinance.") for a in nd.names):
-                errs.append(f"D12_AST_YFINANCE_IMPORT in {fname}:{nd.lineno}")
-            elif isinstance(nd, ast.ImportFrom) and nd.module and (nd.module == "yfinance" or nd.module.startswith("yfinance.")):
-                errs.append(f"D12_AST_YFINANCE_IMPORT in {fname}:{nd.lineno}")
+        # AST check for D12: zero import yfinance in any live script or its astock_mac family
+        for sub_fn, sub_txt in family_txts:
+            try:
+                tree_m = ast.parse(sub_txt, filename=sub_fn)
+            except SyntaxError as exc:
+                errs.append(f"SYNTAX_ERROR in {sub_fn}: {exc}")
+                continue
+            for nd in ast.walk(tree_m):
+                if isinstance(nd, ast.Import) and any(a.name == "yfinance" or a.name.startswith("yfinance.") for a in nd.names):
+                    errs.append(f"D12_AST_YFINANCE_IMPORT in {sub_fn}:{nd.lineno}")
+                elif isinstance(nd, ast.ImportFrom) and nd.module and (nd.module == "yfinance" or nd.module.startswith("yfinance.")):
+                    errs.append(f"D12_AST_YFINANCE_IMPORT in {sub_fn}:{nd.lineno}")
 
     # Mandatory check: every active script defining a poison-pill regex MUST include '立案告知书'
     import re as _re
@@ -150,7 +186,8 @@ def check_required_and_deleted_factors() -> list[str]:
         "astock_gto_mapper.py", "backfill_2016_2020_pit_data.py",
         "backfill_eastmoney_datacenter_5y.py", "publish_feishu_s5_wiki.py",
     }
-    for py_fp in sorted(SCRIPTS_DIR.glob("*.py")):
+    py_scan_list = sorted(SCRIPTS_DIR.glob("*.py")) + sorted((SCRIPTS_DIR / "astock_mac").glob("*.py"))
+    for py_fp in py_scan_list:
         if py_fp.name in retired_or_skip or py_fp.name.startswith(("test_", "verify_")):
             continue
         src_txt = py_fp.read_text(encoding="utf-8", errors="ignore")
@@ -206,6 +243,12 @@ def check_ast_silent_swallows() -> tuple[list[str], list[str]]:
         "s44_rules_engine.py", "run_s44_morning_pipeline.py",
         "astock_intraday_check.py", "theme_engine_v1_pit.py",
         "fast_shadow_4piece_today.py",
+        "astock_mac/common.py", "astock_mac/emitter_config.py",
+        "astock_mac/emitter_buy.py", "astock_mac/emitter_sell.py",
+        "astock_mac/emitter_yield.py", "astock_mac/emitter_output.py",
+        "astock_mac/intraday_rules.py", "astock_mac/shadow_config.py",
+        "astock_mac/shadow_cards.py", "astock_mac/shadow_evaluators.py",
+        "astock_mac/shadow_parity.py",
     )
 
     def _walk_scope(scope_node: ast.AST, fn: str, scope_name: str) -> None:

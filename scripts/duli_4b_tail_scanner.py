@@ -38,6 +38,13 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 import s44_rules_engine as eng  # noqa: E402
 from cn_trading_calendar import is_cn_trading_day, prev_cn_trading_day  # noqa: E402
+from astock_mac.common import (  # noqa: E402
+    atomic_write_json as _common_atomic_write_json,
+    fetch_tencent_quotes_raw as _common_fetch_tencent_quotes,
+    is_manual_park_plan as _common_is_manual_park_plan,
+    prev_zt_threshold as _common_prev_zt_threshold,
+    to_qmt_code as _common_to_qmt_code,
+)
 
 FEATURE_PARQ = SIM / "data/feature_store/stock_flow_chip_pit.parquet"
 SNAPSHOT_JSON = SIM / "qmt/qmt_bridge/live_account_snapshot.json"
@@ -270,40 +277,8 @@ def check_account_empty(today_str: str | None = None, require_today_snapshot: bo
 
 
 def _fetch_tencent_quotes(codes: list[str]) -> dict[str, dict[str, float]]:
-    """Direct Tencent qt.gtimg.cn batch quote (exact open/high/price/turnover)."""
-    if not codes:
-        return {}
-    syms = [f"{'sh' if c.startswith('6') else 'sz'}{c}" for c in codes]
-    url = "https://qt.gtimg.cn/q=" + ",".join(syms)
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    with opener.open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=8) as resp:
-        raw = resp.read().decode("gbk", errors="ignore")
-    out: dict[str, dict[str, Any]] = {}
-    for ln in raw.strip().splitlines():
-        if '="' not in ln:
-            continue
-        body = ln.split('="', 1)[1].rstrip('";')
-        f = body.split("~")
-        if len(f) < 39:
-            continue
-        c6 = f[2].zfill(6)
-        q_ts = str(f[30]).strip() if len(f) > 30 else ""
-        dt8 = q_ts[:8]
-        q_dt = f"{dt8[:4]}-{dt8[4:6]}-{dt8[6:8]}" if len(dt8) == 8 and dt8.isdigit() else ""
-        q_hhmm = q_ts[8:12] if len(q_ts) >= 12 and q_ts[8:12].isdigit() else ""
-        out[c6] = {
-            "price": float(f[3] or 0),
-            "prev_close": float(f[4] or 0),
-            "open": float(f[5] or 0),
-            "bid1_vol": int(float(f[10] or 0)) if len(f) > 10 else 0,
-            "ask1_vol": int(float(f[20] or 0)) if len(f) > 20 else 0,
-            "high": float(f[33] or 0),
-            "turnover": float(f[37] or 0) / 1e4,
-            "turnover_rate": float(f[38] or 0),
-            "q_dt": q_dt,
-            "q_hhmm": q_hhmm,
-        }
-    return out
+    """Direct Tencent qt.gtimg.cn batch quote via astock_mac.common single source of truth."""
+    return _common_fetch_tencent_quotes(codes, timeout=8.0)
 
 
 def _lookup_prev_ret_sfc(code6: str, trade_date: str) -> float | None:
@@ -445,14 +420,13 @@ def check_manual_park_swap_candidate(
         src = plan_obj.get("sell") if isinstance(plan_obj.get("sell"), dict) else plan_obj
         plan_meta = plan_obj.get("sell_meta") if isinstance(plan_obj.get("sell_meta"), dict) else {}
         strat_s = str(src.get("strategy") or plan_obj.get("strategy") or plan_meta.get("strategy") or "").strip()
-        yield_any = bool(src.get("yield_on_any_buy") or plan_obj.get("yield_on_any_buy") or plan_meta.get("yield_on_any_buy"))
-        if strat_s != "manual_astock2_park" and (not yield_any):
+        if not _common_is_manual_park_plan(plan_obj, src, plan_meta):
             return False, None, f"NOT_MANUAL_PARK:{strat_s}"
         raw_sc = str(src.get("SELL_CODE") or plan_obj.get("SELL_CODE") or "").strip().upper()
         c6 = raw_sc.split(".")[0].zfill(6) if raw_sc and raw_sc.split(".")[0].isdigit() else ""
         if not c6:
             return False, None, "EMPTY_PARK_CODE"
-        qcode = raw_sc if "." in raw_sc else (f"{c6}.SH" if c6.startswith(("5", "6", "9")) else f"{c6}.SZ")
+        qcode = _common_to_qmt_code(raw_sc)
         buy_dt = str(src.get("buy_date") or plan_obj.get("buy_date") or "").strip()[:10]
         if buy_dt and buy_dt >= td:
             return False, None, f"T0_BUY_DATE_TODAY:{buy_dt}"
@@ -521,7 +495,7 @@ def check_manual_park_swap_candidate(
             return False, None, f"T0_CAN_USE_ZERO:{c6}"
 
         is_20 = c6.startswith(("300", "301", "688", "689"))
-        zt_th = 0.195 if is_20 else 0.095
+        zt_th = _common_prev_zt_threshold(c6)
         if prev_ret_override is not None:
             pr_val = float(prev_ret_override)
         elif src.get("prev_ret") is not None or plan_obj.get("prev_ret") is not None:
@@ -880,13 +854,7 @@ def build_tail_signal_payload(
 
 
 def _atomic_write_json(path: Path, obj: dict[str, Any]) -> None:
-    import os
-    import threading
-    import uuid
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(f"{path.suffix}.tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}")
-    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(tmp, path)
+    _common_atomic_write_json(path, obj)
 
 
 def emit_tail_signal(

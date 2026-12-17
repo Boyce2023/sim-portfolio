@@ -21,33 +21,17 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 from cn_trading_calendar import is_cn_trading_day, next_cn_trading_day, prev_cn_trading_day  # noqa: E402
+from astock_mac.common import (  # noqa: E402
+    atomic_write_text as _atomic_write_text,
+    collect_active_short_term_codes as _collect_active_short_term_codes,
+    norm_code6 as _norm_c6,
+    to_qmt_code as _to_qmt_code,
+)
 import s45_morning_watchlist_helper as wl_helper  # noqa: E402
 
 EOD_DONE_DIR = SIM_DIR / "data" / "eod_done"
 BRIDGE_DIR = SIM_DIR / "qmt" / "qmt_bridge"
 REAL_SSOT_PATH = SIM_DIR / "data" / "real_account_18890995_ssot.json"
-
-
-def _atomic_write_text(path: Path, content: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.parent / f".{path.name}.tmp.{os.getpid()}.{threading.get_ident()}.{uuid.uuid4().hex[:6]}"
-    try:
-        with open(tmp, "w", encoding="utf-8") as f:
-            f.write(content)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp, path)
-    finally:
-        if tmp.exists():
-            try:
-                tmp.unlink()
-            except OSError:
-                pass
-
-
-def _norm_c6(code: object) -> str:
-    raw = str(code or "").strip().upper().split(".")[0]
-    return raw.zfill(6) if raw.isdigit() else ""
 
 
 def _compute_real_ssot_parity(live_held_codes: list[str], ssot_path: Path = REAL_SSOT_PATH) -> str:
@@ -76,75 +60,6 @@ def _compute_real_ssot_parity(live_held_codes: list[str], ssot_path: Path = REAL
                 ssot_codes.add(c6)
     live_codes = {c for c in (_norm_c6(x) for x in live_held_codes) if c}
     return "MATCH" if ssot_codes == live_codes else "MISMATCH"
-
-
-def _to_qmt_code(c6: str) -> str:
-    return f"{c6}.SH" if c6.startswith(("5", "6", "9")) else f"{c6}.SZ"
-
-
-def _collect_active_short_term_codes(
-    td_iso: str,
-    bridge_dir: Path,
-    data_dir: Path,
-    pf_path: Path,
-) -> set[str]:
-    """Collect active short-term strategy codes so s45 --auto-park-manual NEVER hijacks them into manual_astock2_park."""
-    active: set[str] = set()
-    for fname in ("s_duli4b_active_pos.json", "s_abn12_active_pos.json", "s_duli_kayidong_active_pos.json"):
-        fp = data_dir / fname
-        if not fp.exists():
-            continue
-        try:
-            obj = json.loads(fp.read_text(encoding="utf-8", errors="ignore"))
-            if not isinstance(obj, dict):
-                continue
-            for hc in (obj.get("held_codes") or []):
-                c6 = _norm_c6(hc)
-                if c6:
-                    active.add(c6)
-            for pos in (obj.get("positions") or []):
-                if isinstance(pos, dict):
-                    c6 = _norm_c6(pos.get("code6") or pos.get("code") or pos.get("qmt_code"))
-                    if c6:
-                        active.add(c6)
-        except Exception as exc:
-            print(f"[WARN s45_eod_closeout] 读取短线持仓锁 {fp} 失败: {type(exc).__name__}: {exc}", file=sys.stderr)
-    if pf_path.exists():
-        try:
-            pf = json.loads(pf_path.read_text(encoding="utf-8", errors="ignore"))
-            a_pos = ((pf.get("accounts") or {}).get("a_share") or {}).get("positions") if isinstance(pf, dict) else None
-            items = list(a_pos.items()) if isinstance(a_pos, dict) else ([("", x) for x in a_pos] if isinstance(a_pos, list) else [])
-            for k, v in items:
-                if not isinstance(v, dict):
-                    continue
-                sh = int(v.get("shares", v.get("volume", 1)) or 0)
-                if sh <= 0:
-                    continue
-                strat_p = str(v.get("strategy_id") or v.get("strategy") or "").strip()
-                if strat_p == "manual_astock2_park":
-                    continue
-                c6 = _norm_c6(v.get("ticker") or v.get("code") or k)
-                if c6:
-                    active.add(c6)
-        except Exception as exc:
-            print(f"[WARN s45_eod_closeout] 读取 {pf_path} 短线持仓失败: {type(exc).__name__}: {exc}", file=sys.stderr)
-    sig_p = bridge_dir / "daily_order_signal.json"
-    if sig_p.exists():
-        try:
-            sig = json.loads(sig_p.read_text(encoding="utf-8", errors="ignore"))
-            if isinstance(sig, dict) and str(sig.get("trade_date") or "").strip()[:10] == td_iso[:10]:
-                b = sig.get("buy") if isinstance(sig.get("buy"), dict) else {}
-                if str(b.get("BUY_MODE") or "NONE") != "NONE":
-                    c_b = _norm_c6(b.get("BUY_CODE"))
-                    if c_b:
-                        active.add(c_b)
-                    for bc in (b.get("BUY_BASKET") or []):
-                        c_bc = _norm_c6(bc)
-                        if c_bc:
-                            active.add(c_bc)
-        except Exception as exc:
-            print(f"[WARN s45_eod_closeout] 读取 {sig_p} 当日买单失败: {type(exc).__name__}: {exc}", file=sys.stderr)
-    return active
 
 
 def run_eod_closeout(
