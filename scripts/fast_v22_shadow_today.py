@@ -8,9 +8,8 @@ fast_v22_shadow_today.py — 极简纯血版 V22.0 (Pure_V21_P2_SJ114_E4_Pos5) �
   2. 严禁 `import yfinance`（D12），腾讯直连走 `ProxyHandler({})`，SQLite 强制 `?mode=ro`；
   3. 完整整合 09:25:05 统一决策流：
      - Base: V25.0 现役七策略底子（`20cm stack_c50_avg>=80` / `3to4 clean >=90 已剔除m4_4way_bl15` / `2to3 m2_pair_cold45_d15` / `high m1_causal_cold_drop40_t0` / `1to2` / `4to5` / `fangong`；`pry` 已于 2026-12-03 永久退役）
-     - Gate 1 (RD049): 五档灯色 `L1..L5`（L2/L3 +9 & af03==4，L4 +12 & af03==4，L1/L5 无附加分）
-     - Module P2 (`pos750<0.50`): 三进四近 3 年 750 交易日价格分位 <0.50 豁免拦截
-     - Pos5 (Empty Fill): 全 V21+P2 空仓（含无 Tier1/A档条件单预约占槽）时，用 `fast_4to5_today` (RD048 SJ114, 默认114, 代码级硬锁 >=110) 补位
+     - S6.2 [A2] 三进四对齐 S4.5 平槛 >= 90（已拆 RD049 五档升门槛与 P2 pos750 < 0.50 挽救分支；RD049 仅保留作宏观状态播报）
+     - Pos5 (Empty Fill): 全 V21 空仓（含无 Tier1/A档条件单预约占槽）时，用 `fast_4to5_today` (RD048 SJ114, 默认114, 代码级硬锁 >=110) 补位
   4. 顺位表采用独立常量字典 `V22_PRIORITY_CONFIG`，便于后续 P5 撞车排序终审一键同步。
   5. 支持 `--premarket`、默认 09:25 实时、`--verify-parity` 历史零偏差单测，只读写入 `shadow_v22_ledger.jsonl`。
 """
@@ -369,8 +368,9 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
 
     light_5 = reg_v22["light_5"]
     dt_cnt_t1 = float(reg_v22["dt_cnt_t1"])
-    min_34_rd049 = float(reg_v22["rd049_3to4_min_score"])
-    af03_req = bool(reg_v22["rd049_af03_weak_req"])
+    # [A2] S6.2 对齐 S4.5 平槛 >=90 (已拆RD049+P2)
+    min_34_rd049 = 90.0
+    af03_req = False
 
     if (not args.premarket) or bool(mock_map):
         for c6m, opv in mock_map.items():
@@ -482,9 +482,11 @@ def run_v22_shadow(args, return_details: bool = False) -> dict[str, Any]:
             "zt_cnt_t1": int(reg_v22["zt_cnt_t1"]),
             "mkt10_zt_cnt_t1": int(reg_v22["mkt10_zt_cnt_t1"]),
             "dt_cnt_t1": int(dt_cnt_t1),
-            "min_34_score": int(min_34_rd049),
-            "af03_req": af03_req,
+            "min_34_score": 90,
+            "af03_req": False,
+            "s62_gate_note": "S6.2 平槛 >=90 (已拆RD049+P2)",
         },
+        "s3to4_gate_note": "S6.2 平槛 >=90 (已拆RD049+P2)",
         "pry_gate": pry_gate_reason,
         "v21_pick": v21_pick_str,
         "v22_pick": v22_pick_str,
@@ -558,6 +560,7 @@ def main() -> int:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:
         print(format_v22_compact_card(res))
+        print(f"三进四口径: {res.get('s3to4_gate_note', 'S6.2 平槛 >=90 (已拆RD049+P2)')}")
         print("\n" + format_v22_top3_operation_cards(res))
     return 0
 

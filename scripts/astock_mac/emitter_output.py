@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-import datetime
-import json
 from pathlib import Path
 import sys
 import time
@@ -174,6 +172,21 @@ def _compute_d4b_tail_traffic_light(trade_date: str, sig_date: str = "") -> dict
         }
 
 
+def _format_a2_yield_label(b_code: str, pick_meta: dict) -> tuple[str, str]:
+    """Build stock name with （可调整） and pure-% astock2 metadata tag (zero bare stock prices)."""
+    c6_d = str(b_code or "").split(".")[0].zfill(6) if b_code else ""
+    nm = str((pick_meta or {}).get("stock_name") or "").strip()
+    name_lbl = f"{c6_d} {nm}（可调整）" if (c6_d and nm) else (f"{c6_d}（可调整）" if c6_d else f"{nm}（可调整）")
+    a2_rk = (pick_meta or {}).get("astock2_rank")
+    a2_trk = str((pick_meta or {}).get("astock2_track") or "").strip()
+    a2_src = str((pick_meta or {}).get("source_strategy") or "").strip()
+    rk_part = f"Top{a2_rk}" if a2_rk else "Top2"
+    trk_part = f"{rk_part}:{a2_trk}" if a2_trk else rk_part
+    src_part = f" | 源={a2_src}" if a2_src else ""
+    a2_tag = f"[astock2科技{trk_part}{src_part} | 可让位]"
+    return name_lbl, a2_tag
+
+
 def build_human_summary(trade_date: str, buy: dict, sell: dict, pick_meta: dict, sell_meta: dict) -> str:
     b_mode = buy["BUY_MODE"]
     b_code = str(buy.get("BUY_CODE") or "")
@@ -182,19 +195,41 @@ def build_human_summary(trade_date: str, buy: dict, sell: dict, pick_meta: dict,
     est_prev = float(pick_meta.get("prev_close") or 0.0)
     if est_prev <= 0.0 and zt_px > 0.0:
         est_prev = round(zt_px / (1.20 if is_20cm else 1.10), 4)
+    is_a2_buy = (str(pick_meta.get("strategy") or "").strip() == "s_a2_tech_top2_yield")
     if b_mode == "OPEN_DIRECT":
         op = float(buy.get("BUY_OPEN_REF_PX") or 0.0)
         op_pct_s = f"{(op / est_prev - 1.0) * 100.0:+.2f}%" if (est_prev > 0.0 and op > 0.0) else "未知%"
-        b_desc = f"买入 {b_code} ({buy['BUY_STRATEGY']}, OPEN_DIRECT, 开盘涨幅={op_pct_s})"
+        if is_a2_buy:
+            name_lbl, a2_tag = _format_a2_yield_label(b_code, pick_meta)
+            b_desc = f"科技前2近线提拔 {name_lbl}{a2_tag} ({buy['BUY_STRATEGY']}, OPEN_DIRECT, 开盘涨幅={op_pct_s})"
+        elif str(pick_meta.get("strategy") or "").strip() == "s_5ban":
+            a2_5b_lbl = str(pick_meta.get("astock2_5ban_label") or "").strip()
+            if not a2_5b_lbl and b_code:
+                try:
+                    from astock_mac.astock2_resonance import annotate_stock_astock2_track as _a2_trk
+                    a2_5b_lbl = str(_a2_trk(b_code, str(pick_meta.get("sig_date") or trade_date)).get("label") or "")
+                except Exception:
+                    a2_5b_lbl = ""
+            a2_5b_s = f" [{a2_5b_lbl}]" if a2_5b_lbl else ""
+            b_desc = f"买入 {b_code} ({buy['BUY_STRATEGY']}, OPEN_DIRECT, 开盘涨幅={op_pct_s}){a2_5b_s}"
+        else:
+            b_desc = f"买入 {b_code} ({buy['BUY_STRATEGY']}, OPEN_DIRECT, 开盘涨幅={op_pct_s})"
     elif b_mode == "BREAKOUT":
         op = float(buy.get("BUY_OPEN_REF_PX") or 0.0)
         tr = float(buy.get("BUY_TRIGGER_PX") or 0.0)
         op_pct_s = f"{(op / est_prev - 1.0) * 100.0:+.2f}%" if (est_prev > 0.0 and op > 0.0) else "未知%"
         tr_pct_s = f"{(tr / est_prev - 1.0) * 100.0:+.2f}%" if (est_prev > 0.0 and tr > 0.0) else "未知%"
-        b_desc = (
-            f"突破条件买 {b_code} ({buy['BUY_STRATEGY']}, "
-            f"开盘={op_pct_s}, 突破触发涨幅={tr_pct_s}, cancel={buy['BUY_CANCEL_HHMM']})"
-        )
+        if is_a2_buy:
+            name_lbl, a2_tag = _format_a2_yield_label(b_code, pick_meta)
+            b_desc = (
+                f"科技前2近线提拔 {name_lbl}{a2_tag} ({buy['BUY_STRATEGY']}, "
+                f"开盘={op_pct_s}, 突破触发涨幅={tr_pct_s}, cancel={buy['BUY_CANCEL_HHMM']})"
+            )
+        else:
+            b_desc = (
+                f"突破条件买 {b_code} ({buy['BUY_STRATEGY']}, "
+                f"开盘={op_pct_s}, 突破触发涨幅={tr_pct_s}, cancel={buy['BUY_CANCEL_HHMM']})"
+            )
     elif b_mode == "BASKET":
         b_desc = f"反攻篮子 {', '.join(buy['BUY_BASKET'])}"
     else:
@@ -203,7 +238,10 @@ def build_human_summary(trade_date: str, buy: dict, sell: dict, pick_meta: dict,
             b_desc += f" [{pick_meta['buy_guard_note']}]"
 
     if sell.get("SELL_CODE"):
-        s_desc = f"卖出守卫 {sell['SELL_CODE']} ({sell['SELL_STRATEGY']})"
+        if str(sell_meta.get("strategy") or "").strip() == "s_a2_tech_top2_yield":
+            s_desc = f"卖出守卫 {sell['SELL_CODE']}（可调整） ({sell['SELL_STRATEGY']})"
+        else:
+            s_desc = f"卖出守卫 {sell['SELL_CODE']} ({sell['SELL_STRATEGY']})"
     elif sell.get("SELL_BASKET"):
         s_desc = f"卖出篮子 {', '.join(sell['SELL_BASKET'])} ({sell['SELL_BASKET_MODE']})"
     else:
@@ -687,6 +725,12 @@ def emit_daily_signal(
     pick_meta["d4b_tail_traffic_light"] = str(d4b_tl.get("light") or "GREEN_EMPTY")
     pick_meta["d4b_tail_traffic_label"] = str(d4b_tl.get("label") or "")
     pick_meta["d4b_tail_traffic_detail"] = str(d4b_tl.get("detail") or "")
+
+    if str(pick_meta.get("strategy") or "").strip() == "s_a2_tech_top2_yield" and "（可调整）" not in str(pick_meta.get("v22_pick") or ""):
+        name_lbl, a2_tag = _format_a2_yield_label(str(buy.get("BUY_CODE") or ""), pick_meta)
+        op_v = pick_meta.get("open_pct")
+        op_tag = f"开盘{float(op_v) * 100.0:+.2f}%" if op_v is not None else "开盘未知%"
+        pick_meta["v22_pick"] = f"科技前2近线提拔 {name_lbl}{a2_tag[:-1]} | {op_tag} | 可让位]"
 
     payload = {
         "schema": _em('SCHEMA_VERSION', SCHEMA_VERSION),

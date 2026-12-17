@@ -618,7 +618,7 @@ def format_regime_card(res: dict[str, Any]) -> str:
     hp_str = f"{hp_v*100:.1f}%" if (hp_v is not None and np.isfinite(hp_v)) else "空值(默认40%)"
     af_req = "需同题材首板助攻(+4)" if res["rd049_af03_weak_req"] else "无af03加严"
     lines = [
-        f"结论: {bd_s} RD049 五档红绿灯为【{res['light_5']}】，三进四常规门槛 {res['rd049_3to4_min_score']:.0f} 分（{af_req}，P2 低位 pos750<0.50 可豁免），耗时 {res['elapsed_sec']:.2f}s。",
+        f"结论: {bd_s} RD049 五档市场温度为【{res['light_5']}】（S6.2 起三进四统一门槛 90 分，RD049 仅作大盘温度参考不再加严拦截），耗时 {res['elapsed_sec']:.2f}s。",
         f"宏观 X={res['X_score']:.1f} (国证2000较MA20 {res.get('gz_vs_ma20_t1',0):+.2f}% / 20日回撤 {res.get('gz_dd20_t1',0):+.2f}% / 5日 {res.get('gz_r5_t1',0):+.2f}% / 10日 {res.get('gz_r10_t1',0):+.2f}% / 全A中位5日 {res.get('alla_med_r5_t1',0):+.2f}%)",
         f"微观 Y={res['Y_score']:.1f} (高标晋级 {hp_str} / 断板大面 {res.get('L1_duanban_damian_t1',0):.1f}% / 高标断板次日开盘 {pb_str} / 炸板率 {res.get('zb_rate_t1',0):.1f}%)",
         f"全市场(含20cm非ST) T减1基准日 {sd_s}: 涨停 {int(res['zt_cnt_t1'])} 家 (10cm {int(res['mkt10_zt_cnt_t1'])} / 20cm {int(res['mkt20_zt_cnt_t1'])}) | 跌停 {int(res['dt_cnt_t1'])} 家 (10cm {int(res['dt10_cnt_t1'])} / 20cm {int(res['dt20_cnt_t1'])})",

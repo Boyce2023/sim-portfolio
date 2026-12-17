@@ -1,7 +1,7 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
 """
-v231_auto_signal_json_emitter.py — Mac 端 09:25:02 自动信号发射器统一入口 (V25.2 / S6.1 · 模块化 Facade)
+v231_auto_signal_json_emitter.py — Mac 端 09:25:02 自动信号发射器统一入口 (V25.3 / S6.2 · 模块化 Facade)
 ====================================================================================================
 核心逻辑已按单一职责拆分至 scripts/astock_mac/:
   - astock_mac/common.py          公共行情、原子读写、持仓锁、停泊仓与昨涨停唯一真源

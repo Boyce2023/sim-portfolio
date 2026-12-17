@@ -39,6 +39,7 @@ ALERT_JSON = ROOT / "sim-portfolio/data/URGENT_US_DATA_ALERT.json"
 DELISTED_REGISTRY = ROOT / "sim-portfolio/data/us_delisted_or_halted_registry.json"
 PORTFOLIO_JSON = ROOT / "sim-portfolio/portfolio_state.json"
 LOCK_FILE = Path("/tmp/us_daily_data_sync.lock")
+FS_REPLY = Path.home() / ".claude/session-remote/fs-reply.sh"
 TZ_BJ = timezone(timedelta(hours=8))
 TZ_NY = ZoneInfo("America/New_York")
 
@@ -210,11 +211,25 @@ def _verify_price_gates(
     }, errs
 
 
+def _notify_guard_failure(expected_date: str, errors: list[str]) -> None:
+    if not FS_REPLY.exists():
+        return
+    msg = (
+        f"⛔ [美股07:50数据兜底告警] {expected_date} 同步仍失败({len(errors)}项): "
+        + " | ".join(str(e)[:120] for e in errors[:3])
+    )
+    try:
+        subprocess.run(["bash", str(FS_REPLY), "--push", msg], capture_output=True, text=True, timeout=20)
+    except Exception:
+        pass
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--skip-pull", action="store_true", help="Skip yfinance price pull; verify gates & run radars only")
     ap.add_argument("--skip-fund-radar", action="store_true", help="Skip 4-Active/B4_6 live radar refresh")
     ap.add_argument("--skip-pv-radar", action="store_true", help="Skip R1/V2 live radar refresh")
+    ap.add_argument("--guard-if-needed", action="store_true", help="Exit 0 immediately if expected_us_close_date is already GREEN_ZERO_LAG; otherwise run recovery sync and alert on failure")
     ap.add_argument("--json", action="store_true", help="Print JSON summary only")
     args = ap.parse_args()
 
@@ -231,6 +246,19 @@ def main() -> int:
     try:
         expected_date = _expected_latest_us_close()
         prior_health = _load_prior_health(expected_date)
+        if (
+            args.guard_if_needed
+            and prior_health.get("status") == "GREEN_ZERO_LAG"
+            and prior_health.get("expected_us_close_date") == expected_date
+            and not prior_health.get("errors")
+        ):
+            print(json.dumps({
+                "status": "GUARD_OK_ALREADY_GREEN",
+                "expected_us_close_date": expected_date,
+                "checked_at": datetime.now(TZ_BJ).isoformat(timespec="seconds"),
+                "prior_checked_at": prior_health.get("checked_at"),
+            }, ensure_ascii=False, indent=2))
+            return 0
 
         # Step 1: Incremental US price DB + 13 benchmarks
         if not args.skip_pull:
@@ -321,6 +349,8 @@ def main() -> int:
         _atomic_json(health, HEALTH_JSON)
         if errors:
             _atomic_json(health, ALERT_JSON)
+            if args.guard_if_needed:
+                _notify_guard_failure(expected_date, errors)
         elif ALERT_JSON.exists():
             ALERT_JSON.unlink(missing_ok=True)
 

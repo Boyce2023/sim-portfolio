@@ -112,9 +112,19 @@ YOUZI_DEPT_CODES = {
     "10024604", "10477800", "10119151", "10000213448",
 }
 
-TOX_STRICT_RE = re.compile(
-    r"(?:减持.*(?:计划|预披露|公告)|(?:计划|预披露).*减持|立案调查|收到立案|立案告知书|退市风险|违法违规|股票交易风险提示)"
+TOX_TRUE_EVIL_RE = re.compile(
+    r"(?:减持.*(?:计划|预披露)|(?:计划|预披露).*减持|股东减持|减持股份|立案调查|收到立案|立案告知书|退市风险|违法违规|终止上市|问询函|关注函|监管工作函)"
 )
+TOX_EXEMPT_RE = re.compile(
+    r"(?:不减持|承诺不减持|终止减持|提前终止减持|减持.*(?:完成|结果|完毕)|实施完毕|回复|回函|取消|撤销|解除|不予|股票交易风险提示|业绩预告|资产减值|商誉减值|计提减值)"
+)
+TOX_STRICT_RE = TOX_TRUE_EVIL_RE  # 向后兼容别名
+
+
+def is_true_toxic_notice(title: str) -> bool:
+    """A3 真毒丸判定：命中 TOX_TRUE_EVIL_RE 且不命中 TOX_EXEMPT_RE。"""
+    t = str(title or "")
+    return bool(TOX_TRUE_EVIL_RE.search(t)) and (not bool(TOX_EXEMPT_RE.search(t)))
 
 OUTPUT_COLUMNS = [
     "date", "code6", "name", "mkt", "board_type", "is_st", "listed_days",
@@ -709,7 +719,7 @@ def _load_reg_and_tox_events(min_output_date: str, max_dt: str) -> tuple[dict[st
             "SELECT sec_code, pub_datetime_cst, title FROM notices "
             "WHERE pub_datetime_cst >= ? AND pub_datetime_cst <= ? "
             "AND (title LIKE '%风险%' OR title LIKE '%核查%' OR title LIKE '%函%' OR title LIKE '%减持%' "
-            "OR title LIKE '%立案%' OR title LIKE '%退市%' OR title LIKE '%违法违规%')"
+            "OR title LIKE '%立案%' OR title LIKE '%退市%' OR title LIKE '%终止上市%' OR title LIKE '%违法违规%')"
         )
         for sc, pub, title in con.execute(q, (win_start, cutoff_ts)):
             if sc and pub and title:
@@ -750,7 +760,7 @@ def _load_reg_and_tox_events(min_output_date: str, max_dt: str) -> tuple[dict[st
             d["letter"].append(pub)
         if "停牌核查" in t:
             d["halt"].append(pub)
-        if TOX_STRICT_RE.search(t):
+        if is_true_toxic_notice(t):
             d["tox"].append(pub)
 
     for d in events.values():

@@ -73,10 +73,20 @@ V21_LEDGER_JSONL = f"{DATA_DIR}/shadow_4piece_2w_ledger.jsonl"
 MIN_4TO5_THRESHOLD = 110
 DEFAULT_4TO5_THRESHOLD = 114
 
-# RD048 & Pillar 1B 严格正则（零改动）
-TOX_STRICT_RE = re.compile(
-    r"(?:减持.*(?:计划|预披露|公告)|(?:计划|预披露).*减持|立案调查|收到立案|立案告知书|退市风险|违法违规|股票交易风险提示)"
+# S6.2 A3 全市场毒丸正则统一纠偏为 TOX_TRUE_EVIL_RE + TOX_EXEMPT_RE
+TOX_TRUE_EVIL_RE = re.compile(
+    r"(?:减持.*(?:计划|预披露)|(?:计划|预披露).*减持|股东减持|减持股份|立案调查|收到立案|立案告知书|退市风险|违法违规|终止上市|问询函|关注函|监管工作函)"
 )
+TOX_EXEMPT_RE = re.compile(
+    r"(?:不减持|承诺不减持|终止减持|提前终止减持|减持.*(?:完成|结果|完毕)|实施完毕|回复|回函|取消|撤销|解除|不予|股票交易风险提示|业绩预告|资产减值|商誉减值|计提减值)"
+)
+TOX_STRICT_RE = TOX_TRUE_EVIL_RE  # 向后兼容别名
+
+
+def is_true_toxic_notice(title: str) -> bool:
+    """A3 真毒丸判定：命中 TOX_TRUE_EVIL_RE 且不命中 TOX_EXEMPT_RE。"""
+    t = str(title or "")
+    return bool(TOX_TRUE_EVIL_RE.search(t)) and (not bool(TOX_EXEMPT_RE.search(t)))
 REG_INC = ("监管函", "关注函", "问询函", "监管工作函", "通报批评", "公开谴责", "立案", "风险提示")
 REG_EXC = ("回复", "取消", "撤销", "解除", "不予")
 
@@ -393,7 +403,7 @@ def _check_notices_pit_and_live(
                     if pdt_s > cut_ts:
                         continue
                 ti_s = str(ti or "")
-                if TOX_STRICT_RE.search(ti_s):
+                if is_true_toxic_notice(ti_s):
                     tox_hits.append(f"{pdt_s[:16]} {ti_s[:36]}")
                 if pdt_s[:10] >= d10 and any(w in ti_s for w in REG_INC) and not any(w in ti_s for w in REG_EXC):
                     reg_hits.append(f"{pdt_s[:16]} {ti_s[:36]}")
@@ -431,7 +441,7 @@ def _check_notices_pit_and_live(
                 ts_s = disp if len(disp) >= 19 else (f"{nd[:10]} 18:00:00" if nd else "")
                 ti_s = str(it.get("title") or "")
                 if ts_s and d90 <= ts_s[:10] and ts_s <= cut_ts:
-                    if TOX_STRICT_RE.search(ti_s):
+                    if is_true_toxic_notice(ti_s):
                         tox_hits.append(f"{ts_s[:16]} {ti_s[:36]}")
                     if ts_s[:10] >= d10 and any(w in ti_s for w in REG_INC) and not any(w in ti_s for w in REG_EXC):
                         reg_hits.append(f"{ts_s[:16]} {ti_s[:36]}")

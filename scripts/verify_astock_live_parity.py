@@ -1,6 +1,6 @@
 #!/opt/homebrew/bin/python3.13
 # -*- coding: utf-8 -*-
-"""verify_astock_live_parity.py — S6.1 12-strategy zero-omission, fail-closed & live-vs-backtest parity gate."""
+"""verify_astock_live_parity.py — S6.2 zero-omission, fail-closed, backtest-SSOT & live-vs-backtest parity gate."""
 from __future__ import annotations
 
 import ast
@@ -46,7 +46,7 @@ def check_required_and_deleted_factors() -> list[str]:
         ),
         (
             "live_3to4_v40_engine.py",
-            ["T15", "T18", "T21", "立案告知书", "space_30d200"],
+            ["TOX_TRUE_EVIL_RE", "pos20_cc", "立案告知书", "space_30d200"],
             [],
         ),
         (
@@ -105,8 +105,8 @@ def check_required_and_deleted_factors() -> list[str]:
                 "YIELD_0925_UNCOND_PLAN_A",
                 "s6_l2_weak_open_m30_d0_non_zt",
                 "TIER2_ABN_STRATEGIES",
-                'DISPLAY_VERSION = "S6.1"',
-                'SYSTEM_VERSION = "V25.2"',
+                'DISPLAY_VERSION = "S6.2"',
+                'SYSTEM_VERSION = "V25.3"',
                 "s_duli_kayidong",
                 "independent_regime_guard",
             ],
@@ -134,6 +134,7 @@ def check_required_and_deleted_factors() -> list[str]:
         "v231_auto_signal_json_emitter.py": [
             "v231_auto_signal_json_emitter.py",
             "astock_mac/common.py",
+            "astock_mac/astock2_resonance.py",
             "astock_mac/emitter_config.py",
             "astock_mac/emitter_buy.py",
             "astock_mac/emitter_sell.py",
@@ -243,7 +244,8 @@ def check_ast_silent_swallows() -> tuple[list[str], list[str]]:
         "s44_rules_engine.py", "run_s44_morning_pipeline.py",
         "astock_intraday_check.py", "theme_engine_v1_pit.py",
         "fast_shadow_4piece_today.py",
-        "astock_mac/common.py", "astock_mac/emitter_config.py",
+        "astock_mac/common.py", "astock_mac/astock2_resonance.py",
+        "astock_mac/emitter_config.py",
         "astock_mac/emitter_buy.py", "astock_mac/emitter_sell.py",
         "astock_mac/emitter_yield.py", "astock_mac/emitter_output.py",
         "astock_mac/intraday_rules.py", "astock_mac/shadow_config.py",
@@ -399,7 +401,7 @@ def check_live_backtest_parity_and_qmt() -> list[str]:
     pl_kd = {
         "schema": "v25_daily_order_signal_v1", "trade_date": "2026-12-14",
         "generated_at_cst": "2026-12-14 09:25:05", "signal_id": "parity_kayidong",
-        "source_version": "S6.1", "system_version": "V25.2", "account_id": "18890995",
+        "source_version": "S6.2", "system_version": "V25.3", "account_id": "18890995",
         "buy": b_kd, "sell": s_kd_pl,
     }
     ok_kd, c_kd, m_kd_err = qmt._v25_validate_json_payload(pl_kd, "2026-12-14")
@@ -481,14 +483,46 @@ def check_live_backtest_parity_and_qmt() -> list[str]:
     return errs
 
 
+def check_backtest_ssot_parity() -> list[str]:
+    """Fail closed if active backtest SSOT is missing, stale vs catalog version, or has integrity errors."""
+    import hashlib
+    errs: list[str] = []
+    cat = json.loads((SIM_DIR / "data/astock_strategy_catalog.json").read_text(encoding="utf-8"))
+    man_p = SIM_DIR / "data/backtest_ssot/s62_ssot_manifest.json"
+    pkl_p = SIM_DIR / "data/backtest_ssot/s62_5y_portfolio_ssot.pkl"
+    if not man_p.exists() or not pkl_p.exists():
+        return [f"MISSING_BACKTEST_SSOT: {man_p} / {pkl_p}"]
+    man = json.loads(man_p.read_text(encoding="utf-8"))
+    if str(man.get("version")) != str(cat.get("version")):
+        errs.append(f"BACKTEST_SSOT_VERSION_DRIFT: ssot={man.get('version')} != catalog={cat.get('version')}")
+    sha = hashlib.sha256(pkl_p.read_bytes()).hexdigest()
+    if sha != man.get("pkl_sha256"):
+        errs.append(f"BACKTEST_SSOT_SHA_MISMATCH: actual={sha[:12]} != manifest={str(man.get('pkl_sha256'))[:12]}")
+    integ = man.get("integrity") or {}
+    for k in ("untrig", "5ban_pre2607", "kd_pre2610", "d4b_pre2610", "abn_pre25", "date_overlaps"):
+        if int(integ.get(k, 1)) != 0:
+            errs.append(f"BACKTEST_SSOT_INTEGRITY_FAIL: {k}={integ.get(k)}")
+    try:
+        import astock_backtest_engine as abe
+        import pandas as pd
+        pkg = abe.load_s62_ssot(verify_sha=False)
+        lg = pd.read_csv(abe.SSOT_TRADES_CSV)
+        abe.validate_pool_and_ledger(pkg["v2_s62"], pkg["t2_m2_s62"], lg[lg["window"] == "M2_IS"], "2021-11-16", "2024-12-31", ssot_version=pkg["version"])
+        abe.validate_pool_and_ledger(pkg["v3_s62"], pkg["t2_m3_s62"], lg[lg["window"] == "M3_OOS"], "2025-02-13", pkg["hi_dt"], ssot_version=pkg["version"])
+    except Exception as exc:
+        errs.append(f"BACKTEST_ENGINE_PARITY_FAIL: {exc}")
+    return errs
+
+
 def main() -> int:
     errs: list[str] = []
     errs.extend(check_catalog_and_independence())
+    errs.extend(check_backtest_ssot_parity())
     errs.extend(check_required_and_deleted_factors())
     errs.extend(check_live_backtest_parity_and_qmt())
     swallows, crit_swallows = check_ast_silent_swallows()
     errs.extend(crit_swallows)
-    print(f"[ASTOCK_S6_LIVE_PARITY] errors={len(errs)} | silent_swallow_audit_items={len(swallows)}")
+    print(f"[ASTOCK_S62_LIVE_PARITY] errors={len(errs)} | silent_swallow_audit_items={len(swallows)}")
     for w in swallows:
         print(f"  [AUDIT_SWALLOW] {w}")
     for e in errs:

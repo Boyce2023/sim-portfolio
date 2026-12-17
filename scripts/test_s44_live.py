@@ -248,7 +248,7 @@ class TestS44Live(unittest.TestCase):
             last_stdout = p.stdout
         latest = json.loads(tmp_out.read_text(encoding="utf-8"))
         self.assertEqual(latest["buy_date"], "2026-12-09")
-        self.assertEqual(latest.get("rules_version"), "S6.1")
+        self.assertEqual(latest.get("rules_version"), "S6.2")
         self.assertEqual(latest.get("a4_space30_veto_le_pct"), 18.0)
         self.assertEqual(latest.get("s_high_cb_state", {}).get("rule"), "preW1_2loss_cb")
         self.assertEqual(latest.get("wide_fallback_k1"), [])
@@ -257,7 +257,7 @@ class TestS44Live(unittest.TestCase):
         self.assertIn("s_duli_20cm_sub_account", latest)
         self.assertIn("s_duli_kayidong", latest)
         self.assertIn("independent_regime_guard", latest)
-        for tok in ("S6.1", "18.0%", "preW1", "S6.0 主仓 20 项宽口径 k=1 已全部退役", "±3.5%", "2026年7月后有效", "2026年10月起有效"):
+        for tok in ("S6.2", "18.0%", "preW1", "S6.0 主仓 20 项宽口径 k=1 已全部退役", "±3.5%", "2026年7月后有效", "2026年10月起有效"):
             self.assertIn(tok, last_stdout)
         src_map = {x["name"]: x["status"] for x in latest["health"]["sources"]}
         for core_nm in ("SFC_PQ", "TABLE2_PQ", "CNINFO_DB", "ZDJK_DIR", "S44_IDX_CACHE", "IDX5_CACHE_ORIG", "ZSXQ_STK_PQ", "ZSXQ_THM_PQ"):

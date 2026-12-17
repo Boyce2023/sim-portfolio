@@ -384,7 +384,7 @@ def _format_v23_8strategy_overview(
     r49 = res["rd049"]
     s34_s = (
         f"过线{len(p34)}只，首名{p34[0]['code']} {p34[0]['name']}({p34[0]['sc_base']}分)"
-        if p34 else f"无过线(候选{len(t34_eval)}只 | RD049 {r49['light_5']}门槛{r49['min_34_score']}分)"
+        if p34 else f"无过线(候选{len(t34_eval)}只 | S6.2统一门槛90分)"
     )
     hd_eval = det["hd_eval"]
     phd = [r for r in hd_eval if r.get("passed_base")]
@@ -597,7 +597,7 @@ def main():
         print(f"⚡[一进二V20跨板抑制生效] 20cm深水错杀>=2家扣25分 (命中{meta1.get('fb20_cln_cnt',0)}只)")
     print(f"【{SYSTEM_VERSION} 七策略五梯队（加零梯队双核）总裁决 ({res['version']})】{res['date']} (基准日={ref_date} | {res['mode_label']} | 耗时={total_elapsed:.2f}s)")
     print(f"【唯一官方买点】：`{res['v22_pick']}`")
-    print(f"【RD049 五档红绿灯】：`{r49['light_5']}` (X={r49['X_score']:.1f}/Y={r49['Y_score']:.1f} | 三进四门槛={r49['min_34_score']}分{'且需af03' if r49['af03_req'] else ''} | P2低位pos750<0.50豁免) | 昨10cm={r49['mkt10_zt_cnt_t1']}家 / 全A跌停={r49['dt_cnt_t1']}家")
+    print(f"【RD049 五档市场温度参考】：`{r49['light_5']}` (X={r49['X_score']:.1f}/Y={r49['Y_score']:.1f} | S6.2三进四统一门槛=90分，RD049仅作温度参考不拦截) | 昨10cm={r49['mkt10_zt_cnt_t1']}家 / 全A跌停={r49['dt_cnt_t1']}家")
     print(f"【专项状态】二进三：`{s23_status}` | 20cm错杀：`{s20_status}` | 四进五：`{s45_status}`")
     if p23_96:
         for r96 in p23_96:
@@ -670,11 +670,11 @@ def main():
             print(f"{i:02d}|{r['c6']}|{r['name']}|{r['plate'][:6]}|静态{r['static_tot']:.1f}|V20得分{r['tot_v18']:.1f}{v20_t}|{gto12}|今开{r['o_pct']*100:+.2f}%|现{r['c_pct']*100:+.2f}%|{'，'.join(why[:2])}")
 
     # === [2] 三进四全池打分榜 ===
-    print(f"\n=== [2] 三进四 全池打分榜 (基准日={d3_str}->{buy_date_34} | 今日共{len(t34_eval)}只 | V4.1基础分(已剔除m4四因子黑名单)+RD049[{r49['light_5']}]门槛{r49['min_34_score']}分+P2低位pos750<0.50豁免 | 撤单窗:09:30至10:30) ===")
+    print(f"\n=== [2] 三进四 全池打分榜 (基准日={d3_str}->{buy_date_34} | 今日共{len(t34_eval)}只 | S6.2 V4.2统一门槛90分(RD049[{r49['light_5']}]仅作温度参考不拦截) | 撤单窗:09:30至10:30) ===")
     for i, r in enumerate(t34_eval, 1):
         p750_s = f"{r['pos750']:.2f}" if np.isfinite(r["pos750"]) else "缺失"
-        v22_tag = "✅V22过线(P2低位挽救)" if r["p2_rescued"] else ("✅V22过线" if r["passed_v22"] else ("⛔RD049拦截" if r["passed_v21"] else "⛔未过线"))
-        gto34 = classify_gto_hand('s_3to4', r['sc_base'], bool(r['passed_v22']), r.get('breakdown_str', ''), is_yizi=bool(r.get('is_yizi', False)), thr_override=float(r49['min_34_score']))['short']
+        v22_tag = "✅V22过线" if r["passed_v22"] else "⛔未过线"
+        gto34 = classify_gto_hand('s_3to4', r['sc_base'], bool(r['passed_v22']), r.get('breakdown_str', ''), is_yizi=bool(r.get('is_yizi', False)), thr_override=90.0)['short']
         print(
             f"{i:02d}|{r['code']}|{r['name']}|{r['plate'][:10]}|触发涨幅{(r['trig_px']/r['px_d3']-1.0)*100.0 if r['px_d3']>0 else 0.0:+.2f}%(10:30撤)|"
             f"得分{r['sc_base']}|{v22_tag}|{gto34}|pos20={r['pos20_d0']:.2f} pos750={p750_s} xq={r['xq_cnt_2d']}帖|"

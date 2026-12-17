@@ -147,7 +147,19 @@ NON_THEME = {
 }
 REG_INC = ("监管工作函", "监管函", "关注函", "重点监控", "停牌核查")
 REG_EXC = ("ST", "回复", "回函", "延期", "核查意见", "复牌", "募集资金", "监事", "独立董事", "保荐")
-TOX_RE = re.compile(r"(?:减持计划|股东减持|减持股份|立案调查|收到立案|立案告知书|退市风险|违法违规|终止上市)")
+TOX_TRUE_EVIL_RE = re.compile(
+    r"(?:减持.*(?:计划|预披露)|(?:计划|预披露).*减持|股东减持|减持股份|立案调查|收到立案|立案告知书|退市风险|违法违规|终止上市|问询函|关注函|监管工作函)"
+)
+TOX_EXEMPT_RE = re.compile(
+    r"(?:不减持|承诺不减持|终止减持|提前终止减持|减持.*(?:完成|结果|完毕)|实施完毕|回复|回函|取消|撤销|解除|不予|股票交易风险提示|业绩预告|资产减值|商誉减值|计提减值)"
+)
+TOX_RE = TOX_TRUE_EVIL_RE  # 向后兼容别名
+
+
+def is_true_toxic_notice(title: str) -> bool:
+    """A3 真毒丸判定：命中 TOX_TRUE_EVIL_RE 且不命中 TOX_EXEMPT_RE。"""
+    t = str(title or "")
+    return bool(TOX_TRUE_EVIL_RE.search(t)) and (not bool(TOX_EXEMPT_RE.search(t)))
 SECTOR_SYNONYMS = {
     "半导体": {"半导体", "芯片", "光刻胶", "集成电路", "玻璃基", "玻璃基板", "存储器", "GPU"},
     "芯片": {"半导体", "芯片", "光刻胶", "集成电路", "玻璃基", "玻璃基板", "存储器", "GPU"},
@@ -191,10 +203,7 @@ def _calc_3to4_v40_core_score(r: dict) -> tuple[int, list[str], dict[str, int]]:
     if 9.5 <= to <= 28.0:
         _add("T08", 3, "换手黄金带加3")
 
-    fs_raw = str(r.get("first_seal_time", "")).replace(":", "")[:4]
-    fs = int(fs_raw) if fs_raw.isdigit() else 9999
-    if 936 <= fs <= 1030:
-        _add("T09", 3, "三板09:36至10:30换手后封板加3")
+    # S6.2 A1: 物理移除 T09 / T15 / T18 / T21 4项零增量死因子（严格保留 T05 零拉萨+4）
 
     px = float(r.get("px_d3", 25.0))
     if px <= 20.0:
@@ -218,8 +227,6 @@ def _calc_3to4_v40_core_score(r: dict) -> tuple[int, list[str], dict[str, int]]:
     lh = int(r.get("lhb_lh_cnt", 0))
     if lh == 0:
         _add("T05", 4, "零拉萨席位加4")
-    elif lh >= 3:
-        _add("T21", -5, "拉萨扎堆扣5")
 
     fb_ho = int(r.get("plate_fb_ho_cnt", 0))
     fb_yz = int(r.get("plate_fb_yz_cnt", 0))
@@ -228,17 +235,11 @@ def _calc_3to4_v40_core_score(r: dict) -> tuple[int, list[str], dict[str, int]]:
     if fb_yz >= 1:
         _add("T19", -7, "同题材首板顶一字兑现扣7")
 
-    if float(r.get("plate_peers_open_avg", 0.0)) < -0.015:
-        _add("T15", -10, "同题材队友核按钮扣10")
-
     dt3 = int(r.get("prev_3b_dt_cnt", 0))
     if dt3 == 0:
         _add("T07", 3, "前日三板零跌停加3")
     elif dt3 >= 2:
         _add("T22", -4, "前日三板多股跌停扣4")
-
-    if float(r.get("csi_1d_prev", 0.0)) <= -0.020 or float(r.get("csi_5d_prev", 0.0)) <= -0.030:
-        _add("T18", -8, "前日沪深300急杀或5日破位扣8")
 
     bd_str = str(r.get("buy_date", ""))
     b_mon = int(bd_str[5:7]) if len(bd_str) >= 7 and bd_str[5:7].isdigit() else 0
@@ -248,7 +249,20 @@ def _calc_3to4_v40_core_score(r: dict) -> tuple[int, list[str], dict[str, int]]:
     pos20_raw = r.get("pos20_d0")
     has_pos20 = (pos20_raw is not None) and pd.notna(pos20_raw) and (not bool(r.get("pos20_missing", False)))
     pos20 = float(pos20_raw) if has_pos20 else 0.50
-    if has_pos20 and pos20 <= 0.50:
+
+    pos20_cc_raw = r.get("pos20_cc_d0") if r.get("pos20_cc_d0") is not None else r.get("pos20_cc")
+    has_pos20_cc = (pos20_cc_raw is not None) and pd.notna(pos20_cc_raw) and (not bool(r.get("pos20_cc_missing", False)))
+    dd20_hl_raw = r.get("dd20_hl_d0") if r.get("dd20_hl_d0") is not None else r.get("dd20_hl")
+    has_dd20_hl = (dd20_hl_raw is not None) and pd.notna(dd20_hl_raw)
+
+    in_mid_trap = False
+    if has_pos20_cc and has_dd20_hl:
+        pos20_cc_v = float(pos20_cc_raw)
+        dd20_hl_v = float(dd20_hl_raw)
+        if (-0.25 <= dd20_hl_v <= -0.10) and (pos20_cc_v <= 0.50):
+            in_mid_trap = True
+            _add("OH3_TRAP", -10, f"OH3中度套牢陷阱(dd20={dd20_hl_v*100:.1f}%,pos20_cc={pos20_cc_v:.2f}<=0.50)取消U01+5并扣10(净-15)")
+    if (not in_mid_trap) and has_pos20 and pos20 <= 0.50:
         _add("U01", 5, f"U01启动前20日低位({pos20:.2f}<=0.50)加5")
 
     xq_cnt = int(r.get("xq_cnt_2d") or 0)
@@ -772,7 +786,7 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
     s_shift = g["is_zt"].shift(fill_value=False).astype(bool)
     df_act["streak"] = s_zt.groupby([df_act["c6"], (s_zt != s_shift).cumsum()]).cumsum() * s_zt
 
-    # V4.0 U01: 启动前20日箱体低位 pos20_d0 (复权一致因子计算，绝对股价/市值保持原价)
+    # V4.0 U01 & S6.2 OH3 #2: 启动前20日高低位 pos20_d0 + 严格收盘口径 pos20_cc + dd20_hl
     df_act["_ac"] = df_act["close"] * df_act["adjf"]
     df_act["_ah"] = df_act["high"] * df_act["adjf"]
     df_act["_al"] = df_act["low"] * df_act["adjf"]
@@ -780,6 +794,10 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
     df_act["min20"] = g["_al"].transform(lambda s: s.rolling(20, min_periods=10).min())
     df_act["max20"] = g["_ah"].transform(lambda s: s.rolling(20, min_periods=10).max())
     df_act["pos20_today"] = (df_act["_ac"] - df_act["min20"]) / (df_act["max20"] - df_act["min20"] + 1e-9)
+    df_act["min20_cc"] = g["_ac"].transform(lambda s: s.rolling(20, min_periods=10).min())
+    df_act["max20_cc"] = g["_ac"].transform(lambda s: s.rolling(20, min_periods=10).max())
+    df_act["pos20_cc_today"] = (df_act["_ac"] - df_act["min20_cc"]) / (df_act["max20_cc"] - df_act["min20_cc"] + 1e-9)
+    df_act["dd20_hl_today"] = df_act["_ac"] / (df_act["max20"] + 1e-9) - 1.0
 
     d_list = sorted(df_act["dt_str"].unique())
     d3_date, prev_d = d_list[-1], (d_list[-2] if len(d_list) >= 2 else d_list[-1])
@@ -879,7 +897,7 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
                             ex_reg_stocks["SH"].add(c6_s)
                         elif c6_s.startswith("00"):
                             ex_reg_stocks["SZ"].add(c6_s)
-                if dt_s >= cut_tox and TOX_RE.search(t_str):
+                if dt_s >= cut_tox and is_true_toxic_notice(t_str):
                     tox_stk.add(c6_s)
         except Exception as e:
             print(f"[WARN] live_3to4_v40 notices DB error in {db_p}: {e}", file=sys.stderr)
@@ -893,7 +911,7 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
             rt["dt10"] = rt["pdt"].str[:10]
             rt = rt[(rt["dt10"] >= cut_tox) & (rt["pdt"] < end_cut_reg)]
             for sc, dt_s, ti in zip(rt["sec_code"].astype(str).str[:6].str.zfill(6), rt["dt10"], rt["title"].astype(str)):
-                if TOX_RE.search(ti):
+                if is_true_toxic_notice(ti):
                     tox_stk.add(sc)
                 if any(w in ti for w in REG_INC) and not any(w in ti for w in REG_EXC):
                     if dt_s >= cut_reg:
@@ -1086,6 +1104,10 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
         d0_dt = str(sb.iloc[-4]["dt_str"]) if len(sb) >= 4 else d1_dt
         has_pos20_c = (len(sb) >= 4) and pd.notna(sb.iloc[-4]["pos20_today"])
         pos20_val = round(float(sb.iloc[-4]["pos20_today"]), 4) if has_pos20_c else 0.50
+        has_pos20_cc_c = (len(sb) >= 4) and pd.notna(sb.iloc[-4]["pos20_cc_today"])
+        pos20_cc_val = round(float(sb.iloc[-4]["pos20_cc_today"]), 4) if has_pos20_cc_c else 0.50
+        has_dd20_hl_c = (len(sb) >= 4) and pd.notna(sb.iloc[-4]["dd20_hl_today"])
+        dd20_hl_val = round(float(sb.iloc[-4]["dd20_hl_today"]), 6) if has_dd20_hl_c else None
         xq_info = xq_map.get(c6, {"total": 0, "db": 0, "live_json": 0})
 
         abn_inf = abn_pit_map.get(c6, {})
@@ -1110,6 +1132,9 @@ def build_premarket_cache(verbose: bool = True, as_of_date: str = "") -> dict:
             "plate_fb_codes": plate_fb, "plate_zt_codes": plate_zt,
             "pos20_d0": pos20_val,
             "pos20_missing": not has_pos20_c,
+            "pos20_cc_d0": pos20_cc_val,
+            "pos20_cc_missing": not has_pos20_cc_c,
+            "dd20_hl_d0": dd20_hl_val,
             "xq_cnt_2d": int(xq_info["total"]),
             "xq_cnt_db": int(xq_info["db"]),
             "xq_cnt_live_json": int(xq_info["live_json"]),
@@ -1421,6 +1446,8 @@ def _enrich_history_v40(rows: pd.DataFrame) -> dict[tuple[str, str], dict]:
             px_frames.append(t[t["c6"].isin(codes)])
     px_df = pd.concat(px_frames, ignore_index=True) if px_frames else pd.DataFrame()
     pos20_map: dict[tuple[str, str], float] = {}
+    pos20_cc_map: dict[tuple[str, str], float] = {}
+    dd20_hl_map: dict[tuple[str, str], float] = {}
     d1_map: dict[tuple[str, str], str] = {}
     if not px_df.empty:
         px_df = px_df[px_df["close"] > 0].copy()
@@ -1436,10 +1463,19 @@ def _enrich_history_v40(rows: pd.DataFrame) -> dict[tuple[str, str], dict]:
         px_df["max20"] = g["_ah"].transform(lambda s: s.rolling(20, min_periods=10).max())
         px_df["pos20_today"] = (px_df["_ac"] - px_df["min20"]) / (px_df["max20"] - px_df["min20"] + 1e-9)
         px_df["pos20_d0"] = g["pos20_today"].shift(4)
+        px_df["min20_cc"] = g["_ac"].transform(lambda s: s.rolling(20, min_periods=10).min())
+        px_df["max20_cc"] = g["_ac"].transform(lambda s: s.rolling(20, min_periods=10).max())
+        px_df["pos20_cc_today"] = (px_df["_ac"] - px_df["min20_cc"]) / (px_df["max20_cc"] - px_df["min20_cc"] + 1e-9)
+        px_df["dd20_hl_today"] = px_df["_ac"] / (px_df["max20"] + 1e-9) - 1.0
+        px_df["pos20_cc_d0"] = g["pos20_cc_today"].shift(4)
+        px_df["dd20_hl_d0"] = g["dd20_hl_today"].shift(4)
         px_df["d1_dt"] = g["dt_str"].shift(3)
         for rr in px_df.itertuples(index=False):
             if (rr.dt_str, rr.c6) in keys:
                 pos20_map[(rr.dt_str, rr.c6)] = round(float(rr.pos20_d0), 4) if pd.notna(rr.pos20_d0) else 0.50
+                pos20_cc_map[(rr.dt_str, rr.c6)] = round(float(rr.pos20_cc_d0), 4) if pd.notna(rr.pos20_cc_d0) else 0.50
+                if pd.notna(rr.dd20_hl_d0):
+                    dd20_hl_map[(rr.dt_str, rr.c6)] = round(float(rr.dd20_hl_d0), 6)
                 d1_map[(rr.dt_str, rr.c6)] = str(rr.d1_dt) if pd.notna(rr.d1_dt) else rr.dt_str
 
     details: dict[tuple[str, str], dict] = {}
@@ -1449,12 +1485,17 @@ def _enrich_history_v40(rows: pd.DataFrame) -> dict[tuple[str, str], dict]:
         xq_res, _, _ = load_xq_counts_2d([(c6, str(r.get("name", "")), d1_dt)], bd, include_live_json=False)
         rd = r.to_dict()
         rd["pos20_d0"] = pos20_map.get((bd, c6), 0.50)
+        rd["pos20_cc_d0"] = pos20_cc_map.get((bd, c6), 0.50)
+        if (bd, c6) in dd20_hl_map:
+            rd["dd20_hl_d0"] = dd20_hl_map[(bd, c6)]
         rd["xq_cnt_2d"] = xq_res.get(c6, {}).get("total", 0)
         sc = score_single_3to4_v40_row(rd)
         details[(bd, c6)] = {
             "px_d3": float(r.get("px_d3", 0.0)),
             "open_pct": float(r.get("open_pct", 0.0)),
             "pos20_d0": rd["pos20_d0"],
+            "pos20_cc_d0": rd["pos20_cc_d0"],
+            "dd20_hl_d0": rd.get("dd20_hl_d0"),
             "xq_cnt_2d": rd["xq_cnt_2d"],
             "v40_calc": sc,
         }

@@ -272,11 +272,11 @@ def print_five_board_section():
                     except Exception:
                         pass
         if amt_veto_lt13t:
-            amt_tag = f"T-1成交{amt_yi:.0f}亿<13000亿(⛔S5.0 U6缩量停开新仓)"
+            amt_tag = f"T-1成交{amt_yi:.0f}亿<13000亿(⛔S6.2 U6缩量停开新仓)"
         elif amt_veto_ge22t:
-            amt_tag = f"T-1成交{amt_yi:.0f}亿>=22000亿(⛔S5.0 U6过热停开新仓)"
+            amt_tag = f"T-1成交{amt_yi:.0f}亿>=22000亿(⛔S6.2 U6过热停开新仓)"
         else:
-            amt_tag = f"T-1成交{amt_yi:.0f}亿∈[1.3T,2.2T)(S5.0放行 · 2026年7月后有效)"
+            amt_tag = f"T-1成交{amt_yi:.0f}亿∈[1.3T,2.2T)(S6.2沪深放行 · 2026年7月后有效)"
         print(f"  信号日={sig_date} | 阶段={mode_tag} | 全市场主板非ST连板>=5共 {len(cand_codes)} 只（100%全量并列） | {amt_tag}")
         if not cand_codes:
             print("  信号日全市场无 10cm 主板非 ST 连续 >= 5 连板股票")
@@ -321,10 +321,7 @@ def print_five_board_section():
             halt10 = int(reg_r.get("halt_10d", 0) or 0)
             sp10 = float(abn_r.get("space_10d100", 100.0)) if abn_r else 100.0
             sp30 = float(abn_r.get("space_30d200", 200.0)) if abn_r else 200.0
-            is_sz = c6.startswith("00")
             s44_blocks = []
-            if not is_sz:
-                s44_blocks.append("U6_沪市非Tier0_SZ主槽")
             if amt_veto_lt13t:
                 s44_blocks.append(f"U6_成交{amt_yi:.0f}亿<1.3T")
             elif amt_veto_ge22t:
@@ -341,7 +338,7 @@ def print_five_board_section():
                 s44_blocks.append(f"A3_10d100={sp10:.1f}%<=0%")
             if sp30 <= 18.0:
                 s44_blocks.append(f"A4_30d200={sp30:.1f}%<=18%")
-            risk_tag = f"⛔S5.0拦截[{','.join(s44_blocks)}]" if s44_blocks else f"✅S5.0_Tier0_SZ合规(前5一字{yizi_f5}天)"
+            risk_tag = f"⛔S6.2拦截[{','.join(s44_blocks)}]" if s44_blocks else f"✅S6.2_Tier0_沪深合规(前5一字{yizi_f5}天)"
 
             idx_m = idx_by_p2.get(c6[:2], idx_sh if c6.startswith("6") else idx_sz)
             p95, p100 = _calc_95_line(c6, bars_sig, idx_m, sig_date, reset_floor_day=abn_r.get("last_reset_10d"))
@@ -353,6 +350,12 @@ def print_five_board_section():
                 line_parts.append(f"93%={px93:.2f}")
             if abn_r:
                 line_parts.append(f"10d剩{sp10:.1f}%/30d剩{sp30:.1f}%")
+            try:
+                from astock_mac.astock2_resonance import annotate_stock_astock2_track as _a2_trk
+                _a2_info = _a2_trk(c6, sig_date)
+                line_parts.append(_a2_info["label"])
+            except Exception:
+                pass
             line_s = " | ".join(line_parts)
             print(f"  • {c6} {nm} | 真{real_streak}连板(收{sig_close:.2f}) | {risk_tag} | {status} | {lock_tag}" + (f" | {line_s}" if line_s else ""))
 

@@ -927,7 +927,7 @@ def build_morning_report(
         red_items.append({"name": "independent_2loss_regime_guard", "status": "RED", "max_date": bd, "note": rg_note})
     payload = {
         "schema": "s44_morning_pipeline_v1",
-        "rules_version": "S6.1",
+        "rules_version": "S6.2",
         "effective_periods": dict(s5_eng.STRATEGY_EFFECTIVE_PERIODS),
         "mode": "premarket" if premarket else ("live" if live else "replay"),
         "a4_space30_veto_le_pct": a4_thr,
@@ -972,7 +972,7 @@ def build_morning_report(
         "s_duli_kayidong": s45_sig.get("s_duli_kayidong") or {},
         "s_high_cb_state": sh_cb,
         "s45_summary": {
-            "rules_version": "S6.1",
+            "rules_version": "S6.2",
             "arch": (wide_cfg.get("scheduling_architecture") or {}).get("chosen", "S6_A2_T9a5F_L2M30_Tier2Abn_PlanA"),
             "wide_pool_count": len(wide_cfg.get("list2_wide_fallback_pool_k1") or []),
             "cache_aligned": s45_sig["cache_aligned"],
@@ -1142,7 +1142,7 @@ def format_pipeline_report(p: dict[str, Any]) -> str:
             lines.append(f"\n  [RED_SCAN_FAULT] 策略引擎扫描异常: {bad_scans}")
         lines.extend(wl_helper.format_premarket_section(p.get("premarket_watchlist") or {}, rg_res=rg_res))
     else:
-        lines.append(f"\n[5] S6.1 主仓纯窄口径状态 (Tier 0 独立五板>独立卡异动 + 主仓9常驻 + 第2层控异动V3/独立四板, 100%纯净直通QMT | {cov_s}):")
+        lines.append(f"\n[5] S6.2 主仓纯窄口径状态 (Tier 0 独立五板>独立卡异动 + 主仓9常驻 + 第2层控异动V3/独立四板/科技Top2让位, 100%纯净直通QMT | {cov_s}):")
         if bad_scans:
             lines.append(f"  [RED_SCAN_FAULT] 策略引擎扫描异常(绝非合法空仓): {bad_scans}")
         if n_buys:

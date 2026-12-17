@@ -52,6 +52,7 @@ import subprocess
 import urllib.request
 from collections import defaultdict, Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -268,6 +269,7 @@ def _recompute_adjf_technicals(df: pd.DataFrame) -> pd.DataFrame:
     df["is_first_board"] = df["is_zt"] & (~df["prev_zt"])
 
     df["_ac"] = df["close"] * df["adjf"]
+    df["_ao"] = df["open"] * df["adjf"]
     df["_ah"] = df["high"] * df["adjf"]
     df["_al"] = df["low"] * df["adjf"]
     g = df.groupby("c6")
@@ -280,6 +282,7 @@ def _recompute_adjf_technicals(df: pd.DataFrame) -> pd.DataFrame:
     df["f_max60_d0"] = g["_ah"].transform(lambda s: s.shift(1).rolling(60, min_periods=20).max())
     df["f_min20_d0"] = g["_al"].transform(lambda s: s.shift(1).rolling(20, min_periods=10).min())
     df["f_dd20_d0"] = df["_ac_d0"] / (df["f_max20_d0"] + 1e-9)
+    df["f_dd20_hl_d0"] = df["_ac_d0"] / (df["f_max20_d0"] + 1e-9) - 1.0
     df["f_dd60_d0"] = df["_ac_d0"] / (df["f_max60_d0"] + 1e-9)
     df["f_pos20_d0"] = (df["_ac_d0"] - df["f_min20_d0"]) / (df["f_max20_d0"] - df["f_min20_d0"] + 1e-9)
     df["f_vol_ma5_d0"] = g["amount"].transform(lambda s: s.shift(1).rolling(5, min_periods=2).mean())
@@ -1013,6 +1016,19 @@ def build_cache(verbose: bool = True) -> dict:
     d1_df = df[df["dt_str"] == latest_dt].copy()
     fb_df = d1_df[d1_df["is_first_board"] & (~d1_df["is_yizi"])].copy().reset_index(drop=True)
     c6_tuple = tuple(fb_df["c6"].unique().tolist())
+    oh_20d_map = {}
+    if c6_tuple:
+        _oh_hist = df[df["c6"].isin(c6_tuple) & (df["dt_str"] < latest_dt)]
+        for _c6_oh, _g_oh in _oh_hist.groupby("c6", sort=False):
+            _w20 = _g_oh.tail(20)
+            if len(_w20) < 10:
+                continue
+            _ao = _w20["_ao"].to_numpy(float)
+            _ah = _w20["_ah"].to_numpy(float)
+            _al = _w20["_al"].to_numpy(float)
+            _ac = _w20["_ac"].to_numpy(float)
+            _amt = _w20["amount"].fillna(0.0).to_numpy(float)
+            oh_20d_map[_c6_oh] = _calc_s62_oh_window(_ao, _ah, _al, _ac, _amt)
 
     print(f">>> [3/4] 只读挂载公告库、微观盘口与 PIT 机构调研 (首板候选 {len(fb_df)} 只)...")
     # 1. 公告库只读检索 (短期催化/风险提示 [d1 - 4天, next_dt 09:25], 毒丸 TOX_20_PAT 扩展至 90 天防漏 5-90d 立案/减持毒丸)
@@ -1488,7 +1504,15 @@ def build_cache(verbose: bool = True) -> dict:
         )
         purifier_ok = bool(gate_ok and pass_l1 and pass_l2 and pass_ac and p_tight)
 
-        static_tot = float(s_prior_wk + s_q_base + sc_climax_pen)
+        _oh_it = oh_20d_map.get(c6) or {}
+        dd20_hl_val = _oh_it.get("dd20_hl")
+        if dd20_hl_val is None and pd.notna(r.get("f_dd20_d0")):
+            dd20_hl_val = float(r["f_dd20_d0"]) - 1.0
+        runup_20d_hl_val = _oh_it.get("runup_20d_hl")
+        oh_amt_ratio_20d_val = _oh_it.get("overhead_amt_ratio_20d")
+        s62_oh_pen = _calc_s62_oh_pen(dd20_hl_val, runup_20d_hl_val, oh_amt_ratio_20d_val)
+
+        static_tot = float(s_prior_wk + s_q_base + sc_climax_pen + s62_oh_pen)
         # V17 剪除规则 4: 去掉 s_quant >= 150.0 限制，竞价需求仅由总分门槛 tot_thr 决定
         need_auc = int(max(0, np.ceil(tot_thr - static_tot)))
 
@@ -1545,6 +1569,10 @@ def build_cache(verbose: bool = True) -> dict:
             "notice_neg": notice_neg,
             "notice_titles": n_info["titles"],
             "dd20_d0": round(dd20, 3),
+            "dd20_hl": round(float(dd20_hl_val), 6) if dd20_hl_val is not None else None,
+            "runup_20d_hl": round(float(runup_20d_hl_val), 6) if runup_20d_hl_val is not None else None,
+            "overhead_amt_ratio_20d": round(float(oh_amt_ratio_20d_val), 6) if oh_amt_ratio_20d_val is not None else None,
+            "s62_oh_pen": round(float(s62_oh_pen), 1),
             "dd60_d0": round(dd60, 3),
             "pos20_d0": round(pos20, 6),
             "d0_pct": round(d0_pct, 4),
@@ -1612,8 +1640,8 @@ def build_cache(verbose: bool = True) -> dict:
         c["p_theme_med"] = float(round(np.median(p_med_map[c["plate"]]), 2)) if c["plate"] in p_med_map else 0.0
         v18_t3_pen = -15.0 if (v18_dom_t3 and c["rk_theme"] >= 3) else 0.0
         c["v18_t3_pen"] = v18_t3_pen
-        # 盘前已知的 V18 一超两弱第三题材扣15分同步计入 static_tot 与 need_auc
-        c["static_tot"] = round(float(c["s_prior_wk"] + c["s_q_base"] + c["climax_pen"] + v18_t3_pen), 1)
+        # 盘前已知的 V18 一超两弱第三题材扣15分与 S6.2 OH3 套牢扣分同步计入 static_tot 与 need_auc
+        c["static_tot"] = round(float(c["s_prior_wk"] + c["s_q_base"] + c["climax_pen"] + v18_t3_pen + float(c.get("s62_oh_pen", 0.0))), 1)
         c["need_auc"] = int(max(0, np.ceil(tot_thr - c["static_tot"])))
 
     # V17 规则 γ: 前视滚动20日高开封板率传感器 (roll20_ho_zt)
@@ -1730,6 +1758,125 @@ def _check_cache_freshness_1to2(cache_obj: dict) -> str | None:
     return None
 
 
+def _calc_s62_oh_window(ao: np.ndarray, ah: np.ndarray, al: np.ndarray, ac: np.ndarray, amt: np.ndarray) -> dict[str, float]:
+    """Compute strictly ws_date-terminated 20d OH3 overhead metrics (dd20_hl, runup_20d_hl, overhead_amt_ratio_20d)."""
+    ws_c = float(ac[-1])
+    max_h = float(np.max(ah))
+    dd20_hl = (ws_c / max_h - 1.0) if (max_h > 0.0 and ws_c > 0.0) else 0.0
+    min_cum = np.minimum.accumulate(al)
+    valid_m = (min_cum > 0.0) & (ah > 0.0)
+    runup_20d_hl = float(np.maximum(0.0, np.max(ah[valid_m] / min_cum[valid_m] - 1.0))) if np.any(valid_m) else 0.0
+    ap_typ = (ao + ah + al + ac) * 0.25
+    tot_amt = float(np.sum(amt))
+    oh_amt = float(np.sum(amt[ap_typ > ws_c]))
+    oh_ratio = float(oh_amt / tot_amt) if tot_amt > 1e-9 else 0.0
+    return {
+        "dd20_hl": dd20_hl,
+        "runup_20d_hl": runup_20d_hl,
+        "overhead_amt_ratio_20d": oh_ratio,
+    }
+
+
+def _calc_s62_oh_pen(dd20_hl: Any, runup_20d_hl: Any, oh_ratio_20d: Any) -> float:
+    """S6.2 OH3 #1 nonlinear trap penalty: dd20_hl<-35% or (-35%<=dd20_hl<-25% & runup>=25% & oh20>=85%) -> -45.0."""
+    if dd20_hl is None or pd.isna(dd20_hl):
+        return 0.0
+    dd_v = float(dd20_hl)
+    if dd_v < -0.35:
+        return -45.0
+    if -0.35 <= dd_v < -0.25:
+        if runup_20d_hl is not None and pd.notna(runup_20d_hl) and oh_ratio_20d is not None and pd.notna(oh_ratio_20d):
+            if float(runup_20d_hl) >= 0.25 and float(oh_ratio_20d) >= 0.85:
+                return -45.0
+    return 0.0
+
+
+def _attach_s62_overhead_1to2_if_missing(cands: list[dict], d1_dt: str, tot_thr: float | None = None) -> None:
+    """Backfill OH3 #1 (dd20_hl, runup_20d_hl, overhead_amt_ratio_20d, s62_oh_pen) strictly < d1_dt if cache lacks fields."""
+    if not cands:
+        return
+    need_c6 = sorted({
+        str(c.get("c6") or "").zfill(6)
+        for c in cands
+        if ("s62_oh_pen" not in c) or (c.get("dd20_hl") is None) or (c.get("runup_20d_hl") is None) or (c.get("overhead_amt_ratio_20d") is None)
+    })
+    feat_by_c6: dict[str, dict[str, float]] = {}
+    if need_c6 and d1_dt:
+        sfc_pq = f"{SIM_DIR}/data/feature_store/stock_flow_chip_pit.parquet"
+        try:
+            if os.path.exists(sfc_pq):
+                sfc = ds.dataset(sfc_pq, format="parquet").scanner(
+                    columns=["date", "code6", "open", "high", "low", "close", "qfq_factor", "amt_yi"],
+                    filter=(ds.field("code6").isin(need_c6)) & (ds.field("date") < d1_dt),
+                ).to_table().to_pandas()
+                if not sfc.empty:
+                    sfc["date"] = sfc["date"].astype(str).str[:10]
+                    sfc["code6"] = sfc["code6"].astype(str).str.zfill(6)
+                    sfc = sfc.sort_values(["code6", "date"], kind="mergesort")
+                    for c6_k, grp in sfc.groupby("code6", sort=False):
+                        w20 = grp.tail(20)
+                        if len(w20) < 10:
+                            continue
+                        qf = np.where(w20["qfq_factor"].to_numpy(float) > 0, w20["qfq_factor"].to_numpy(float), 1.0)
+                        feat_by_c6[c6_k] = _calc_s62_oh_window(
+                            w20["open"].to_numpy(float) / qf,
+                            w20["high"].to_numpy(float) / qf,
+                            w20["low"].to_numpy(float) / qf,
+                            w20["close"].to_numpy(float) / qf,
+                            w20["amt_yi"].fillna(0.0).to_numpy(float),
+                        )
+        except Exception as _eo1:
+            sys.stderr.write(f"[WARN] 1to2 OH3 SFC backfill error: {_eo1}\n")
+        rem_c6 = [c6_k for c6_k in need_c6 if c6_k not in feat_by_c6]
+        if rem_c6 and os.path.exists(A_DAILY_PATH):
+            try:
+                tks = [f"{c6_k}.SH" if c6_k.startswith("6") else f"{c6_k}.SZ" for c6_k in rem_c6]
+                ad = ds.dataset(A_DAILY_PATH, format="parquet").scanner(
+                    columns=["date", "ticker", "open", "high", "low", "close", "adj_close", "amount"],
+                    filter=(ds.field("ticker").isin(tks)) & (ds.field("date") < pd.Timestamp(d1_dt)),
+                ).to_table().to_pandas()
+                if not ad.empty:
+                    ad["dt"] = pd.to_datetime(ad["date"]).dt.strftime("%Y-%m-%d")
+                    ad["c6"] = ad["ticker"].astype(str).str[:6].str.zfill(6)
+                    ad = ad.sort_values(["c6", "dt"], kind="mergesort")
+                    for c6_k, grp in ad.groupby("c6", sort=False):
+                        w20 = grp.tail(20)
+                        if len(w20) < 10:
+                            continue
+                        cl = w20["close"].to_numpy(float)
+                        acl = w20["adj_close"].to_numpy(float)
+                        adjf = np.where((cl > 0) & np.isfinite(acl) & (acl > 0), acl / cl, 1.0)
+                        feat_by_c6[c6_k] = _calc_s62_oh_window(
+                            w20["open"].to_numpy(float) * adjf,
+                            w20["high"].to_numpy(float) * adjf,
+                            w20["low"].to_numpy(float) * adjf,
+                            cl * adjf,
+                            w20["amount"].fillna(0.0).to_numpy(float),
+                        )
+            except Exception as _eo2:
+                sys.stderr.write(f"[WARN] 1to2 OH3 AD backfill error: {_eo2}\n")
+
+    for c in cands:
+        had_pen = "s62_oh_pen" in c
+        c6_k = str(c.get("c6") or "").zfill(6)
+        fb = feat_by_c6.get(c6_k, {})
+        if c.get("dd20_hl") is None:
+            if "dd20_hl" in fb:
+                c["dd20_hl"] = round(float(fb["dd20_hl"]), 6)
+            elif c.get("dd20_d0") is not None:
+                c["dd20_hl"] = round(float(c["dd20_d0"]) - 1.0, 6)
+        if c.get("runup_20d_hl") is None and "runup_20d_hl" in fb:
+            c["runup_20d_hl"] = round(float(fb["runup_20d_hl"]), 6)
+        if c.get("overhead_amt_ratio_20d") is None and "overhead_amt_ratio_20d" in fb:
+            c["overhead_amt_ratio_20d"] = round(float(fb["overhead_amt_ratio_20d"]), 6)
+        pen = _calc_s62_oh_pen(c.get("dd20_hl"), c.get("runup_20d_hl"), c.get("overhead_amt_ratio_20d"))
+        c["s62_oh_pen"] = round(float(pen), 1)
+        if not had_pen and pen != 0.0 and "static_tot" in c:
+            c["static_tot"] = round(float(c["static_tot"]) + float(pen), 1)
+            if tot_thr is not None:
+                c["need_auc"] = int(max(0, np.ceil(float(tot_thr) - c["static_tot"])))
+
+
 def _attach_a1_a4_1to2_if_missing(cands: list[dict], d1_dt: str, next_dt: str) -> None:
     if not cands:
         return
@@ -1808,10 +1955,11 @@ def print_premarket(cache_obj: dict = None):
     themes = cache_obj.get("theme_board", [])
     cands = cache_obj.get("candidates", [])
     _attach_a1_a4_1to2_if_missing(cands, str(d1_date)[:10], str(next_dt)[:10])
+    tot_thr = float(mkt.get("tot_thr", 304.8))
+    _attach_s62_overhead_1to2_if_missing(cands, str(d1_date)[:10], tot_thr=tot_thr)
 
     d1_seal_rate = float(mkt.get("d1_1to2_seal_rate", 0.55))
     promo_ma5 = float(mkt.get("d1_1to2_promo_ma5", 0.20))
-    tot_thr = float(mkt.get("tot_thr", 304.8))
     roll20 = float(mkt.get("roll20_ho_zt", 0.45))
     climax_pen = float(mkt.get("climax_pen", 0.0))
     climax_str = f" [触发百股高潮扣{abs(climax_pen):.0f}分]" if climax_pen < 0 else ""
@@ -1880,6 +2028,11 @@ def print_premarket(cache_obj: dict = None):
         if c.get("climax_pen", 0.0) <= -15.0: tags.append("百股高潮扣15分")
         elif c.get("climax_pen", 0.0) <= -10.0: tags.append("百股高潮扣10分")
         if c.get("v18_t3_pen", 0.0) < 0: tags.append(f"V18一超两弱T3扣{abs(c['v18_t3_pen']):.0f}分")
+        if c.get("s62_oh_pen", 0.0) < 0:
+            _dd_s = f"{c['dd20_hl']*100:+.1f}%" if c.get("dd20_hl") is not None else "N/A"
+            _ru_s = f"{c['runup_20d_hl']*100:+.1f}%" if c.get("runup_20d_hl") is not None else "N/A"
+            _oh_s = f"{c['overhead_amt_ratio_20d']*100:.1f}%" if c.get("overhead_amt_ratio_20d") is not None else "N/A"
+            tags.append(f"OH3重套扣{abs(c['s62_oh_pen']):.0f}分(dd20={_dd_s},ru20={_ru_s},oh20={_oh_s})")
         if c.get("mcap", 0.0) > 90.0: tags.append("若今早同板块出伴生一字将触发V18大票扣25分")
         if c.get("lhb_bad_seat"): tags.append("❌龙虎榜拉萨/一日游席位")
         elif (
@@ -1893,10 +2046,12 @@ def print_premarket(cache_obj: dict = None):
         req_desc = _auc_requirement_desc(c["need_auc"])
         c_pen_str = f"+高潮{c['climax_pen']:.0f}" if c.get("climax_pen", 0.0) < 0 else ""
         v18_t3_str = f"+T3扣{abs(c.get('v18_t3_pen', 0.0)):.0f}" if c.get("v18_t3_pen", 0.0) < 0 else ""
+        oh3_str = f"+OH3扣{abs(c.get('s62_oh_pen', 0.0)):.0f}" if c.get("s62_oh_pen", 0.0) < 0 else ""
+        dd20_pct_s = f"{c['dd20_hl']*100:+.1f}%" if c.get("dd20_hl") is not None else f"{(c['dd20_d0']-1.0)*100:+.1f}%"
         print(
             f"  {i:02d}. {c['ticker']} {c['name']:<6s} | {c['plate']:<8s}(#{c['elo_rk']} sub_elo={c.get('s_elo', c['elo']):.1f}) | "
-            f"静态总分={c['static_tot']:5.0f} (题材={c['s_prior_wk']:3.0f} + 筹码={c['s_q_base']:4.0f}{c_pen_str}{v18_t3_str}) | "
-            f"市值={c['mcap']:5.1f}亿 换手={c['to']:4.1f}% 回撤dd20={c['dd20_d0']:.2f}{tag_str}\n"
+            f"静态总分={c['static_tot']:5.0f} (题材={c['s_prior_wk']:3.0f} + 筹码={c['s_q_base']:4.0f}{c_pen_str}{v18_t3_str}{oh3_str}) | "
+            f"市值={c['mcap']:5.1f}亿 换手={c['to']:4.1f}% 回撤dd20={dd20_pct_s}{tag_str}\n"
             f"      └─ {req_desc}"
         )
 
@@ -2106,6 +2261,7 @@ def check_live(mock_open: str = ""):
         print("今日无符合条件的一进二候选。")
         return
     _attach_a1_a4_1to2_if_missing(cands, str(cache_obj.get("d1_date") or "")[:10], str(cache_obj.get("next_dt") or "")[:10])
+    _attach_s62_overhead_1to2_if_missing(cands, str(cache_obj.get("d1_date") or "")[:10], tot_thr=float((cache_obj.get("mkt_sentiment") or {}).get("tot_thr", 304.8)))
 
     mock_map = {}
     if mock_open:
@@ -2319,7 +2475,15 @@ def check_live(mock_open: str = ""):
     fb20_cln_cnt, v20_fb20_pen, fb20_hits = _eval_fb20_cln_penalty(cache_obj, live, mock_map, d1_dt_str)
     df["v18_pen"] = v18_cap_pen + v18_t3_pen
     df["v20_fb20_pen"] = v20_fb20_pen
-    df["tot"] = df["tot"] + df["v18_pen"] + v20_fb20_pen
+    df["s62_oh_pen"] = [
+        _calc_s62_oh_pen(
+            r_oh.get("dd20_hl"),
+            r_oh.get("runup_20d_hl"),
+            r_oh.get("overhead_amt_ratio_20d"),
+        )
+        for _, r_oh in df.iterrows()
+    ]
+    df["tot"] = df["tot"] + df["v18_pen"] + v20_fb20_pen + df["s62_oh_pen"]
 
     p_sum = df.groupby("plate")["o_pct"].transform("sum")
     p_cnt = df.groupby("plate")["o_pct"].transform("count")
@@ -2450,13 +2614,14 @@ def check_live(mock_open: str = ""):
     for _, r in df.sort_values(["ok", "wide_ok", "rank_sv"], ascending=[False, False, False]).iterrows():
         c_pen_str = f"+高潮{r['climax_pen']:.0f}" if r.get("climax_pen", 0.0) < 0 else ""
         v18_pen_str = f"+V18扣{abs(r['v18_pen']):.0f}" if r.get("v18_pen", 0.0) < 0 else ""
+        oh3_pen_str = f"+OH3扣{abs(r['s62_oh_pen']):.0f}" if r.get("s62_oh_pen", 0.0) < 0 else ""
         v20_pen_str = " [20cm深水错杀>=2家扣25分]" if r.get("v20_fb20_pen", 0.0) < 0 else ""
         trk_str = f" [{r['track_label']}]" if r.get("ok") and r.get("track_label") else ""
         edge_s = "" if r.get("ok") else (f" | {r['edge_label']}" if r.get("edge_label") else "")
         w_s = f" | [宽兜底k=1:{r['wide_tags']}->宽分{r['wide_score']:.1f}]" if r.get("wide_ok") else (f" | [{r['wide_block_reason']}]" if r.get("wide_block_reason") else "")
         print(
             f"OK={int(r['ok'])}{trk_str} | {r['ticker']} {r['name']} | {r['plate']}(t_rk={int(r['theme_open_rk'])},m_rk={int(r['mkt_open_rk'])}) "
-            f"| 总分={r['tot']:.1f}/{tot_thr:.1f}(题材{r['s_prior_wk']:.0f}+量化{r['s_quant']:.0f}{c_pen_str}{v18_pen_str}){v20_pen_str}{edge_s}{w_s} | 开盘={r['o_pct']*100:+.2f}% "
+            f"| 总分={r['tot']:.1f}/{tot_thr:.1f}(题材{r['s_prior_wk']:.0f}+量化{r['s_quant']:.0f}{c_pen_str}{v18_pen_str}{oh3_pen_str}){v20_pen_str}{edge_s}{w_s} | 开盘={r['o_pct']*100:+.2f}% "
             f"| 触发涨幅={(r['trig_p']/(r['open_p']/(1.0+r['o_pct']))-1.0)*100.0:+.2f}% | 现涨={(r['cur_p']/(r['open_p']/(1.0+r['o_pct']))-1.0)*100.0:+.2f}%(最高{(r['high_p']/(r['open_p']/(1.0+r['o_pct']))-1.0)*100.0:+.2f}%)"
         )
 
@@ -2482,6 +2647,7 @@ def evaluate_1to2_v19_df(cache_obj: dict, quotes_map: dict, mock_map: dict = Non
     cands = [dict(x) for x in cache_obj.get("candidates", [])]
     d1_dt_str = cache_obj.get("d1_date", "")
     _attach_a1_a4_1to2_if_missing(cands, str(d1_dt_str)[:10], str(cache_obj.get("next_dt") or "")[:10])
+    _attach_s62_overhead_1to2_if_missing(cands, str(d1_dt_str)[:10], tot_thr=float((cache_obj.get("mkt_sentiment") or {}).get("tot_thr", 304.8)))
     is_monday, gap_days = _resolve_monday_and_gap(cache_obj)
 
     mkt = cache_obj.get("mkt_sentiment", {})
@@ -2642,7 +2808,15 @@ def evaluate_1to2_v19_df(cache_obj: dict, quotes_map: dict, mock_map: dict = Non
     v18_t3_pen = np.where(v18_dom_t3 & (df["rk_theme"] >= 3), -15.0, 0.0)
     df["v18_pen"] = v18_cap_pen + v18_t3_pen
     df["v20_fb20_pen"] = v20_fb20_pen
-    df["tot"] = df["s_prior_wk"] + df["s_quant"] + sc_climax_pen + df["v18_pen"] + v20_fb20_pen
+    df["s62_oh_pen"] = [
+        _calc_s62_oh_pen(
+            r_oh.get("dd20_hl"),
+            r_oh.get("runup_20d_hl"),
+            r_oh.get("overhead_amt_ratio_20d"),
+        )
+        for _, r_oh in df.iterrows()
+    ]
+    df["tot"] = df["s_prior_wk"] + df["s_quant"] + sc_climax_pen + df["v18_pen"] + v20_fb20_pen + df["s62_oh_pen"]
     df["tot_v18"] = df["tot"]
     df["tot_no_t3"] = df["tot"] - v18_t3_pen
 

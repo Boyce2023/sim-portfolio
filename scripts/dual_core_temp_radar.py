@@ -3,14 +3,15 @@
 """
 dual_core_temp_radar.py — A股零梯队双核暂态红利只读雷达 CLI V25.0（只读消费 Table 1 + Table 2 + LHB 1日榜）
 
-严格对齐 rd_duli20cm_resonance_deep_dev_20261203 (L5 + L6b) 与独立五板（深市避函），零 yfinance、零未来函数、<4.5s 运行：
-  - 核 1：独立五板（深市避函）（游资连板生态）
-      沪深分开开关状态、当日 >=5 板候选（次日 <=+5.5% 上限）、在持跟踪与 95% 严重异动止盈线。
-  - 核 2：独立20cm 原子共振 V25.0（L5 + L6b）
+严格对齐 rd_duli20cm_resonance_deep_dev_20261203 (L5 + L6b + S6.2前20日<30%与高台预警) 与独立五板（S6.2正式放开沪市主板，原称独立五板（深市避函）），零 yfinance、零未来函数、<4.5s 运行：
+  - 核 1：独立五板（S6.2沪深放开 · 沪深避函）（游资连板生态）
+      沪深分开开关状态、当日 >=5 板候选（次日 <=+5.5% 上限，前5一字<=2天，A1..A4<=18%）、在持跟踪与 95% 严重异动止盈线。
+  - 核 2：独立20cm 原子共振 V25.0（L5 + L6b + S6.2前20日<30%）
       Base: 300/301/688/689, 非ST, listed_days>=10, is_zt==1, zdjk_active==0, halt_10d==0, reg_risk_10d==0
       P1: 1日龙虎榜机构净买 >=0.50亿 且 万亿成交归一 inst_1d_mkt1t_norm >= 0.50（剔除纯3日榜陷阱）
       P2: 成交额 amt_yi >= 5.0亿（双创保留）
       P3: Table 2 原子共振 best_sub_brk == 0（忽略 any_brk）且 sc_6pt >= 3
+      P3b: S6.2 前20日最大涨幅 prior_20d_runup < 30% 硬拦截；dd20_hl > -15% 标示 ⚠️高台预警(dd20>-15%)（不硬拦）
       P4: 按 rank_score 降序排列
       P5: D1 日内 <= -4% 次日 09:25 早撤（D2_OPEN_EARLY_CUT）；余持至 D4 收盘，封死 20cm 涨停延展骑乘至首个非涨停收盘（<=D8，跌停顺延）
       P6: L6b SymDualEQ 因果开关（近3笔已结算亏>=2且均亏或连亏2笔<-3%转OFF；纸面单笔>+3%或近2笔均值>+1%重启）
@@ -218,7 +219,7 @@ def _eval_core1_5board(
     idx_maps: dict[str, dict[str, float]],
     resets_map: dict[str, list[str]],
 ) -> dict[str, Any]:
-    """Core 1: 独立五板（深市避函）（游资连板生态）."""
+    """Core 1: 独立五板（S6.2沪深放开 · 沪深避函）（游资连板生态）."""
     sub = df[df["mkt"].isin(["SH10", "SZ10"])].copy()
     c5_codes = sub.loc[(sub["date"] >= "2026-01-01") & (sub["streak"] >= 5) & (~sub["is_st"]), "code6"].unique()
     sub = sub[sub["code6"].isin(c5_codes)]
@@ -401,6 +402,7 @@ def _eval_core1_5board(
                         "name": str(names[-1]),
                         "mkt": ex_short,
                         "streak": cur_strk,
+                        "yizi_in_first5": yizi_in_first5,
                         "close": _safe_round(closes[-1], 2) or 0.0,
                         "amt_yi": _safe_round(amts[-1], 2) or 0.0,
                         "entry_date": None,
@@ -415,6 +417,7 @@ def _eval_core1_5board(
                         "name": str(names[-1]),
                         "mkt": ex_short,
                         "streak": cur_strk,
+                        "yizi_in_first5": yizi_in_first5,
                         "close": _safe_round(closes[-1], 2) or 0.0,
                         "cap_open_55": _safe_round(closes[-1] * 1.055, 2) or 0.0,
                         "amt_yi": _safe_round(amts[-1], 2) or 0.0,
@@ -430,7 +433,7 @@ def _eval_core1_5board(
     tdf = pd.DataFrame(trades)
     settled = (
         tdf[tdf["exit_date"].notna() & (tdf["exit_date"] <= asof_date)]
-        .sort_values(["entry_date", "code"], kind="mergesort")
+        .sort_values(["exit_date", "entry_date", "code"], kind="mergesort")
         if not tdf.empty
         else pd.DataFrame()
     )
@@ -544,6 +547,18 @@ def _eval_core1_5board(
         sw_on = sz_sw["on"] if item["mkt"] == "SZ" else sh_sw["on"]
         item["mkt_switch"] = sw_on
         item["actionable"] = bool(sw_on and (not item["reg_veto"]))
+        try:
+            from astock_mac.astock2_resonance import annotate_stock_astock2_track as _a2_trk
+            _a2i = _a2_trk(item["code"], asof_date)
+            item["astock2_in_l3"] = bool(_a2i.get("in_l3"))
+            item["astock2_tracks"] = list(_a2i.get("l3_tracks") or [])
+            item["astock2_ai_rank"] = _a2i.get("ai_rank")
+            item["astock2_label"] = str(_a2i.get("label") or "")
+        except Exception:
+            item["astock2_in_l3"] = False
+            item["astock2_tracks"] = []
+            item["astock2_ai_rank"] = None
+            item["astock2_label"] = ""
     live_new.sort(key=lambda x: (-x["streak"], -x["amt_yi"]))
     live_hold.sort(key=lambda x: (-x["streak"], x["code"]))
 
@@ -997,6 +1012,52 @@ def _calc_sc6_and_rank(
     return sc_6pt, detail, rank_score
 
 
+def _calc_prior_20d_runup_and_dd20_hl(
+    dates: np.ndarray,
+    adj_c: np.ndarray,
+    highs: np.ndarray,
+    qfs: np.ndarray,
+    streaks: np.ndarray,
+    idx: int,
+) -> tuple[str, float, float | None]:
+    """Strictly causal wave_start locator, prior-20d max runup, and dd20_hl ending at ws_date (day before ZT wave)."""
+    sk_raw = streaks[idx]
+    sk_i = max(1, int(sk_raw)) if np.isfinite(sk_raw) else 1
+    ws = max(0, idx - sk_i)
+    ws_date = str(dates[ws])
+
+    lo_c = max(0, ws - 20)
+    ac_win = adj_c[lo_c : ws + 1]
+    best_r = 0.0
+    if len(ac_win) >= 2:
+        min_v = float(ac_win[0]) if np.isfinite(ac_win[0]) else 0.0
+        for j in range(1, len(ac_win)):
+            hi_v = float(ac_win[j]) if np.isfinite(ac_win[j]) else 0.0
+            if min_v > 0.0 and hi_v > 0.0:
+                r = hi_v / min_v - 1.0
+                if r > best_r:
+                    best_r = r
+            if hi_v > 0.0 and (min_v <= 0.0 or hi_v < min_v):
+                min_v = hi_v
+
+    lo_b = max(0, ws - 19)
+    dd20_hl: float | None = None
+    ws_ac = float(adj_c[ws]) if np.isfinite(adj_c[ws]) else 0.0
+    if ws_ac > 0.0:
+        max_ah = 0.0
+        for k in range(lo_b, ws + 1):
+            hk = float(highs[k]) if np.isfinite(highs[k]) else 0.0
+            if hk > 0.0:
+                qf_v = float(qfs[k])
+                qk = qf_v if (math.isfinite(qf_v) and qf_v > 0.0) else 1.0
+                ah_k = hk / qk
+                if ah_k > max_ah:
+                    max_ah = ah_k
+        if max_ah > 0.0:
+            dd20_hl = ws_ac / max_ah - 1.0
+    return ws_date, float(best_r), dd20_hl
+
+
 def _eval_core2_20cm_l5(
     df: pd.DataFrame,
     asof_date: str,
@@ -1006,8 +1067,8 @@ def _eval_core2_20cm_l5(
     res_status: str,
 ) -> dict[str, Any]:
     """
-    Core 2: 独立20cm 原子共振 V25.0 (L5 + L6b SymDualEQ).
-    100% aligned with rd_duli20cm_resonance_deep_dev_20261203.
+    Core 2: 独立20cm 原子共振 V25.0 (L5 + L6b SymDualEQ + S6.2 prior_20d_runup<30% & dd20>-15% warn).
+    100% aligned with rd_duli20cm_resonance_deep_dev_20261203 & rd_prior_surge_all_strategies_20261217.
     """
     mkt_amt_map = df.groupby("date", sort=False)["amt_yi"].sum().to_dict()
     all_dates = sorted(df["date"].unique().tolist())
@@ -1040,6 +1101,7 @@ def _eval_core2_20cm_l5(
         rfms = g["real_free_mcap_yi"].to_numpy(dtype=np.float64)
         ret20s = g["ret_20d"].to_numpy(dtype=np.float64)
         ldays = g["listed_days"].to_numpy(dtype=np.int32)
+        streaks = g["streak"].fillna(1).to_numpy(dtype=np.int32) if "streak" in g.columns else np.ones(n, dtype=np.int32)
         is_zt = g["is_zt"].to_numpy(dtype=bool)
         is_yizi = g["is_yizi"].to_numpy(dtype=bool)
         is_dt = g["is_dt"].to_numpy(dtype=bool)
@@ -1089,6 +1151,10 @@ def _eval_core2_20cm_l5(
                     continue
                 if not (base_ok and p1_ok and p2_ok):
                     continue
+                ws_date, runup_20d_pre, dd20_hl_val = _calc_prior_20d_runup_and_dd20_hl(
+                    dates, adj_c, highs, qfs, streaks, i
+                )
+                high_plat_warn = bool(dd20_hl_val is not None and math.isfinite(dd20_hl_val) and dd20_hl_val > -0.15)
                 pair_set.add((sd, c6))
                 hist_candidates.append({
                     "code": c6, "name": str(names[i]), "sig_date": sd, "entry_date": ed,
@@ -1101,9 +1167,20 @@ def _eval_core2_20cm_l5(
                     "inst_1d_mkt1t_norm": round(float(norm_1d), 4) if norm_1d is not None else None,
                     "n_inst_neg": n_neg,
                     "ret_20d": round(float(ret20s[i]), 4) if np.isfinite(ret20s[i]) else None,
+                    "ws_date": ws_date,
+                    "prior_20d_runup": round(float(runup_20d_pre), 4),
+                    "runup_20d_pre": round(float(runup_20d_pre), 4),
+                    "_prior_20d_runup_raw": float(runup_20d_pre),
+                    "dd20_hl": round(float(dd20_hl_val), 4) if dd20_hl_val is not None else None,
+                    "high_platform_warn": high_plat_warn,
+                    "soft_warn": "⚠️高台预警(dd20>-15%)" if high_plat_warn else None,
                 })
             elif sd == asof_date:
                 if (i_all > 0.0) or (i1d is not None and i1d > 0.0):
+                    ws_date, runup_20d_pre, dd20_hl_val = _calc_prior_20d_runup_and_dd20_hl(
+                        dates, adj_c, highs, qfs, streaks, i
+                    )
+                    high_plat_warn = bool(dd20_hl_val is not None and math.isfinite(dd20_hl_val) and dd20_hl_val > -0.15)
                     pair_set.add((sd, c6))
                     asof_watch_raw.append({
                         "code": c6, "name": str(names[i]), "sig_date": sd,
@@ -1117,6 +1194,13 @@ def _eval_core2_20cm_l5(
                         "inst_1d_mkt1t_norm": round(float(norm_1d), 4) if norm_1d is not None else None,
                         "n_inst_neg": n_neg,
                         "ret_20d": round(float(ret20s[i]), 4) if np.isfinite(ret20s[i]) else None,
+                        "ws_date": ws_date,
+                        "prior_20d_runup": round(float(runup_20d_pre), 4),
+                        "runup_20d_pre": round(float(runup_20d_pre), 4),
+                        "_prior_20d_runup_raw": float(runup_20d_pre),
+                        "dd20_hl": round(float(dd20_hl_val), 4) if dd20_hl_val is not None else None,
+                        "high_platform_warn": high_plat_warn,
+                        "soft_warn": "⚠️高台预警(dd20>-15%)" if high_plat_warn else None,
                         "zdjk": bool(zdjk[i]),
                         "let10": int(let10[i]),
                         "halt10": int(halt10[i]),
@@ -1144,6 +1228,8 @@ def _eval_core2_20cm_l5(
             continue
         zov = zov_map.get((hc["sig_date"], hc["code"]))
         if zov is not None and not bool(zov.get("duli20_v3_pass", True)):
+            continue
+        if float(hc.get("_prior_20d_runup_raw", 0.0)) >= 0.30:
             continue
         sc_6pt, sc_detail, rank_score = _calc_sc6_and_rank(
             hc["inst_1d_mkt1t_norm"], hc["n_inst_neg"], hc["ret_20d"], t2f
@@ -1245,7 +1331,7 @@ def _eval_core2_20cm_l5(
         hold_day = int(date_pos.get(asof_date, 0) - date_pos.get(hc["entry_date"], 0) + 1) if hit is None else None
 
         rec_out = {
-            k: v for k, v in hc.items() if k not in ("i", "ei", "n")
+            k: v for k, v in hc.items() if k not in ("i", "ei", "n", "_prior_20d_runup_raw")
         }
         rec_out.update({
             "exit_date": hit[1] if hit else None,
@@ -1385,8 +1471,11 @@ def _eval_core2_20cm_l5(
         item["z_w1"] = float(zov.get("z_w1", 0.0))
         item["z_w_hot"] = float(zov.get("z_w_hot", 0.0))
         z_v3_ok = bool(zov.get("duli20_v3_pass", True))
+        runup_raw = float(item.pop("_prior_20d_runup_raw", 0.0))
+        runup_ok = bool(runup_raw < 0.30)
+        item["runup_20d_ok"] = runup_ok
         p3_ok = bool(t2_ok_asof and t2f.get("resonance_status") == "OK" and int(t2f["best_sub_brk"]) == 0 and sc_6pt >= 3 and z_v3_ok)
-        passed_l5 = bool(item["base_ok"] and (not veto_a14_2) and item["p1_ok"] and item["p2_ok"] and p3_ok)
+        passed_l5 = bool(item["base_ok"] and (not veto_a14_2) and item["p1_ok"] and item["p2_ok"] and runup_ok and p3_ok)
         item["actionable"] = bool(passed_l5 and sw_on)
 
         if passed_l5:
@@ -1409,6 +1498,8 @@ def _eval_core2_20cm_l5(
                 rsn = f"万亿归一{norm_v if norm_v is not None else 0:.2f}<0.50(1日{i1d_v:+.2f}亿)"
             elif not item["p2_ok"]:
                 rsn = f"成交额{item['amt_yi']:.2f}亿<5.0亿"
+            elif not runup_ok:
+                rsn = f"前20日最大涨幅{runup_raw * 100.0:.1f}%>=30%硬拦截(ws={item.get('ws_date', '')})"
             elif t2f.get("best_sub_brk") != 0:
                 rsn = f"主线断裂(best_sub_brk=1, 6分={sc_6pt})"
             elif sc_6pt < 3:
@@ -1445,6 +1536,11 @@ def _eval_core2_20cm_l5(
                 "lhb_inst_net_yi": w["lhb_inst_net_yi"],
                 "lhb_inst_net_1d_yi": w["lhb_inst_net_1d_yi"],
                 "inst_1d_mkt1t_norm": w["inst_1d_mkt1t_norm"],
+                "ws_date": w.get("ws_date"),
+                "prior_20d_runup": w.get("prior_20d_runup"),
+                "dd20_hl": w.get("dd20_hl"),
+                "high_platform_warn": w.get("high_platform_warn"),
+                "soft_warn": w.get("soft_warn"),
                 "sc_6pt": w["sc_6pt"],
                 "best_sub_brk": w["best_sub_brk"],
                 "filter_reason": w["filter_reason"],
@@ -1484,7 +1580,7 @@ def run_radar(
     tbl = pq.read_table(
         FEATURE_PARQ,
         columns=NEEDED_COLS,
-        filters=[("date", ">=", "2025-12-01"), ("date", "<=", asof_date)],
+        filters=[("date", ">=", "2025-10-15"), ("date", "<=", asof_date)],
     )
     df = tbl.to_pandas()
     if df.empty:
@@ -1523,6 +1619,11 @@ def run_radar(
             "lhb_inst_net_1d_yi": x["lhb_inst_net_1d_yi"],
             "inst_1d_mkt1t_norm": x["inst_1d_mkt1t_norm"],
             "dual_t4": x["dual_t4"], "amt_yi": x["amt_yi"],
+            "ws_date": x.get("ws_date"),
+            "prior_20d_runup": x.get("prior_20d_runup"),
+            "dd20_hl": x.get("dd20_hl"),
+            "high_platform_warn": x.get("high_platform_warn"),
+            "soft_warn": x.get("soft_warn"),
         }
         for x in c2_act
     ]
@@ -1623,7 +1724,7 @@ def _print_report(res: dict[str, Any]) -> None:
     )
     print(f"  [零梯队裁决] {t0_line}")
 
-    print("\n[核 1] 独立五板（深市避函） (游资连板生态)")
+    print("\n[核 1] 独立五板（S6.2沪深放开 · 沪深避函） (游资连板生态)")
     print(f"  • 深市开关: {c1['switches']['SZ']['status']}")
     print(f"  • 沪市开关: {c1['switches']['SH']['status']}")
     print(f"  • 当日>=5板新候选 ({len(c1['candidates'])}只):")
@@ -1631,9 +1732,10 @@ def _print_report(res: dict[str, Any]) -> None:
         print("    (无)")
     for x in c1["candidates"]:
         act = "可执行" if x["actionable"] else ("开关关" if not x["mkt_switch"] else "监管否决")
+        a2_s = f" | {x['astock2_label']}" if x.get("astock2_label") else ""
         print(
             f"    - {x['code']} {x['name']} [{x['mkt']} {x['streak']}板] 收{x['close']:.2f} | "
-            f"次日<=+5.5%上限{x['cap_open_55']:.2f} | 额{x['amt_yi']:.2f}亿 | 95%线{x['ref_95_line']} | {act}"
+            f"次日<=+5.5%上限{x['cap_open_55']:.2f} | 额{x['amt_yi']:.2f}亿 | 95%线{x['ref_95_line']} | {act}{a2_s}"
         )
     rej_c1 = c1.get("rejected_candidates") or []
     if rej_c1:
@@ -1650,25 +1752,28 @@ def _print_report(res: dict[str, Any]) -> None:
             f"95%异动止盈线={x['ref_95_line']}{mtm_s}"
         )
 
-    print("\n[核 2] 独立20cm 原子共振 V25.0 (1日机构>=0.5亿 & 万亿归一>=0.50 & 额>=5亿 & best_sub_brk==0 & 6分卡>=3)")
+    print("\n[核 2] 独立20cm 原子共振 V25.0 (1日>=0.5亿 & 归一>=0.50 & 额>=5亿 & 前20d<30% & brk==0 & 6分>=3)")
     print(f"  • L6b因果开关 (SymDualEQ): {c2['l6b_switch']['status']}")
     print(f"  • 当日L5合规买点 ({len(c2['candidates_ge_08'])}只):")
     if not c2["candidates_ge_08"]:
         print("    (无)")
     for x in c2["candidates_ge_08"]:
         tag = "可执行" if x["actionable"] else "L6b开关关"
+        r20_s = f" | 前20d={x['prior_20d_runup']*100:.1f}%" if x.get("prior_20d_runup") is not None else ""
+        warn_s = f" | {x['soft_warn']}" if x.get("soft_warn") else ""
         print(
             f"    - {x['code']} {x['name']} 收{x['close']:.2f} ({x['ret_pct']:+.2f}%) | "
-            f"1日机构{x['lhb_inst_net_1d_yi']:+.2f}亿(万亿归一{x['inst_1d_mkt1t_norm']:.2f}) | 额{x['amt_yi']:.2f}亿 | {tag} | {_fmt_res_tag(x)}"
+            f"1日机构{x['lhb_inst_net_1d_yi']:+.2f}亿(万亿归一{x['inst_1d_mkt1t_norm']:.2f}) | 额{x['amt_yi']:.2f}亿{r20_s} | {tag}{warn_s} | {_fmt_res_tag(x)}"
         )
     if c2["watch_inst_positive"]:
-        print(f"  • [排除/仅3日榜/未过6分卡] ({len(c2['watch_inst_positive'])}只):")
+        print(f"  • [排除/仅3日榜/未过6分卡/前20d>=30%] ({len(c2['watch_inst_positive'])}只):")
         for x in c2["watch_inst_positive"]:
             i1_s = f"{x['lhb_inst_net_1d_yi']:+.2f}亿" if x["lhb_inst_net_1d_yi"] is not None else "无1日榜"
             n_s = f"{x['inst_1d_mkt1t_norm']:.2f}" if x["inst_1d_mkt1t_norm"] is not None else "NA"
+            warn_w = f" | {x['soft_warn']}" if x.get("soft_warn") else ""
             print(
                 f"    - {x['code']} {x['name']} 收{x['close']:.2f} | 1日{i1_s}/归一{n_s}/3日总{x['lhb_inst_net_yi']:+.2f}亿 | "
-                f"额{x['amt_yi']:.2f}亿 | 原因={x['filter_reason']} | {_fmt_res_tag(x)}"
+                f"额{x['amt_yi']:.2f}亿 | 原因={x['filter_reason']}{warn_w} | {_fmt_res_tag(x)}"
             )
     print(f"  • 在途持仓与卖出树跟踪 ({len(c2['pending_holdings'])}只, <=D8):")
     if not c2["pending_holdings"]:
@@ -1698,7 +1803,9 @@ def format_dual_core_summary(res: dict[str, Any]) -> str:
 
     c1_c_str = (
         "、".join(
-            f"{x['code']} {x['name']}({x['mkt']}{x['streak']}板,上限{x['cap_open_55']:.2f},95%={x['ref_95_line']},{'可执行' if x['actionable'] else '禁做'})"
+            f"{x['code']} {x['name']}({x['mkt']}{x['streak']}板,上限{x['cap_open_55']:.2f},95%={x['ref_95_line']},{'可执行' if x['actionable'] else '禁做'}"
+            + (f",{x['astock2_label']}" if x.get("astock2_label") else "")
+            + ")"
             for x in c1_cands
         )
         if c1_cands else "无"
@@ -1712,7 +1819,9 @@ def format_dual_core_summary(res: dict[str, Any]) -> str:
     )
     c2_c_str = (
         "、".join(
-            f"{x['code']} {x['name']}(1日{x['lhb_inst_net_1d_yi']:+.2f}亿/归一{x['inst_1d_mkt1t_norm']:.2f}/6分={x['sc_6pt']}/rank={x['rank_score']:.1f},{'可执行' if x['actionable'] else '开关关'})"
+            f"{x['code']} {x['name']}(1日{x['lhb_inst_net_1d_yi']:+.2f}亿/归一{x['inst_1d_mkt1t_norm']:.2f}/6分={x['sc_6pt']}/rank={x['rank_score']:.1f}"
+            + (f",{x['soft_warn']}" if x.get("soft_warn") else "")
+            + f",{'可执行' if x['actionable'] else '开关关'})"
             for x in c2_cands
         )
         if c2_cands else "无"
@@ -1741,8 +1850,8 @@ def format_dual_core_summary(res: dict[str, Any]) -> str:
     lines = [
         "=== [0] 零梯队(独立五板 · 2026年7月后有效) 与 独立20cm小副仓(2026年7月后有效 · 不占主仓槽) ===",
         f"  {verdict}  (PIT={res.get('asof_date', '?')} | Table2={res.get('table2_asof') or 'NONE'}[{res.get('resonance_status', '?')}] | {res.get('elapsed_sec', 0):.2f}s)",
-        f"  · [主仓零梯队0.1] 独立五板（2026年7月后有效 · 深市避函[1.3T,2.2T)）: 深={sz_s} | 沪={sh_s} | 新候选({len(c1_cands)}): {c1_c_str} | 在持({len(c1_hold)}): {c1_h_str}",
-        f"  · [独立小副仓·不占主槽] 独立20cm（2026年7月后有效 · >=1.7T）: 开关={c2_sw} | L5合规买点({len(c2_cands)}): {c2_c_str} | 在途({len(c2_pend)}): {c2_p_str}",
+        f"  · [主仓零梯队0.1] 独立五板（2026年7月后有效 · S6.2沪深放开 · 沪深避函[1.3T,2.2T)）: 深={sz_s} | 沪={sh_s} | 新候选({len(c1_cands)}): {c1_c_str} | 在持({len(c1_hold)}): {c1_h_str}",
+        f"  · [独立小副仓·不占主槽] 独立20cm（2026年7月后有效 · >=1.7T · 前20d<30%）: 开关={c2_sw} | L5合规买点({len(c2_cands)}): {c2_c_str} | 在途({len(c2_pend)}): {c2_p_str}",
         f"  · [排除/仅3日榜/未过6分卡]({len(c2_watch)}只): {diag_str}",
     ]
     return "\n".join(lines)

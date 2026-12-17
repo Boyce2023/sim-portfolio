@@ -49,7 +49,7 @@ S44_PRIO = {
     "s_3to4": 1.0, "s_high": 2.0, "s_2to3": 4.0, "s_4to5": 4.5, "s_1to2": 5.0,
     "s_fangong": 12.0,
     "s_20cm_l4_v11": 13.1, "s_20cm_l2_inst": 13.2, "s_20cm_l1_lowopen": 13.3,
-    "s_abn12": 14.0, "s_duli_20cm": 14.2, "s_duli_4b": 14.5,
+    "s_abn12": 14.0, "s_duli_20cm": 14.2, "s_duli_4b": 14.5, "s_a2_tech_top2_yield": 16.0,
 }
 P421 = {"s_20cm_l4_v11": 1.0, "s_20cm_l2_inst": 2.0, "s_20cm_l1_lowopen": 3.0}
 T1_S_TIERS = {"3to4_S(>=102)", "high_S(>=96)"}
@@ -647,7 +647,7 @@ def _s44_rank_key(item: dict[str, Any]) -> tuple:
     sc = float(item.get("score", 0.0) or 0.0)
     tie = float(item.get("tie_amt_bps", item.get("amt_yi", 0.0)) or 0.0)
     code6 = str(item["code6"])
-    # S6.1 固定顺位: s_5ban > s_duli_kayidong > {s_3to4, s_high, s_2to3}(含Tier-3条件单) > s_4to5 > s_1to2 > s_fangong > 20cm(L4>L2>L1) > s_abn12 > s_duli_4b
+    # S6.2 固定顺位: s_5ban > s_duli_kayidong > {s_3to4, s_high, s_2to3}(含Tier-3条件单) > s_4to5 > s_1to2 > s_fangong > 20cm(L4>L2>L1) > s_abn12 > s_duli_4b > s_a2_tech_top2_yield
     if sid in P421:
         return (13.0, 0, P421[sid], -sc, bh, -tie, code6)
     if sid == "s_5ban":

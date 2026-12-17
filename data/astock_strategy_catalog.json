@@ -1,7 +1,7 @@
 {
   "schema": "astock_strategy_catalog_v1",
-  "version": "S6.1",
-  "updated_at": "2026-12-15T13:05:00+08:00",
+  "version": "S6.2",
+  "updated_at": "2026-12-17T16:00:00+08:00",
   "layers": {
     "L1_MAIN_CORE": "1号主钱袋·强占位核心(绝不给低顺位让路)",
     "L2_MAIN_YIELD": "1号主钱袋·尾部空仓让路层(空仓日买入,次日09:25给高顺位让路: 20cm三腿KeepZT > 控异动V3无条件plan_A)",
@@ -31,7 +31,8 @@
       "v3_gate": true,
       "script": "sim-portfolio/scripts/fast_five_board_today.py",
       "s6_verdict": "KEEP_L1_MAIN",
-      "s6_note": "保留p=0.1与[1.3T,2.2T)，禁放独立20cm进Tier0"
+      "s6_note": "S6.2: 保留p=0.1与[1.3T,2.2T)+一字<=2；放开沪市主板60xxxx(受双核沪市开关约束)，推送前必问astock2确认真实板块非纯概念",
+      "effective_start_date": "2026-07-01"
     },
     {
       "id": "s_duli_kayidong",
@@ -46,7 +47,8 @@
       "v3_gate": true,
       "script": "sim-portfolio/scripts/fast_duli_kayidong_today.py",
       "s6_verdict": "LIVE_S61_L1_MAIN",
-      "s6_note": "排独立五板后p=0.2，锁[1.3T,2.2T)+3至5板前置洗盘+贴线(0%,12%]+95%止盈+次日-5%斩仓+T+2收盘清；独立策略连亏2笔大亏触发市场异变红灯提醒"
+      "s6_note": "排独立五板后p=0.2，锁[1.3T,2.2T)+3至5板前置洗盘+贴线(0%,12%]+95%止盈+次日-5%斩仓+T+2收盘清；独立策略连亏2笔大亏触发市场异变红灯提醒",
+      "effective_start_date": "2026-10-01"
     },
     {
       "id": "s_3to4",
@@ -61,7 +63,8 @@
       "v3_gate": true,
       "script": "sim-portfolio/scripts/live_3to4_v40_engine.py",
       "s6_verdict": "KEEP_L1_MAIN",
-      "s6_note": "保留原样及T15/T18/T21三项防爆保险丝"
+      "s6_note": "S6.2: 合入OH3(pos20_cc<=0.50净扣15分)+删4零增量死因子(T09/T15/T18/T21)+拆过时RD049+P2对齐平推>=90+统一TOX_TRUE_EVIL_RE+CProt_aiTop2保护",
+      "effective_start_date": "2021-11-16"
     },
     {
       "id": "s_high",
@@ -76,7 +79,8 @@
       "v3_gate": true,
       "script": "sim-portfolio/scripts/fast_high_dragon_today.py",
       "s6_verdict": "LIVE_S6_TRIMMED_3F",
-      "s6_note": "S6待删3死因子(f_qu1/f_kpl_theme/f_top_locked)；严禁删sweet_bonus/f_n_zt/f_lh_heavy/f_day_surf"
+      "s6_note": "S6待删3死因子(f_qu1/f_kpl_theme/f_top_locked)；严禁删sweet_bonus/f_n_zt/f_lh_heavy/f_day_surf",
+      "effective_start_date": "2021-11-16"
     },
     {
       "id": "s_2to3",
@@ -91,7 +95,8 @@
       "v3_gate": true,
       "script": "sim-portfolio/scripts/fast_2to3_today.py",
       "s6_verdict": "KEEP_L1_MAIN",
-      "s6_note": "原样保留S5三档不顶位"
+      "s6_note": "原样保留S5三档不顶位",
+      "effective_start_date": "2021-11-16"
     },
     {
       "id": "s_4to5",
@@ -106,7 +111,8 @@
       "v3_gate": true,
       "script": "sim-portfolio/scripts/fast_4to5_today.py",
       "s6_verdict": "KEEP_L1_MAIN",
-      "s6_note": "原样保留(M3核心)"
+      "s6_note": "S6.2: 统一TOX_TRUE_EVIL_RE+CProt_aiTop2保护",
+      "effective_start_date": "2021-11-16"
     },
     {
       "id": "s_1to2",
@@ -121,7 +127,8 @@
       "v3_gate": true,
       "script": "sim-portfolio/scripts/fast_1to2_today.py",
       "s6_verdict": "TRIM_FACTORS",
-      "s6_note": "原样保留S1c(2项死因子生产已删)"
+      "s6_note": "S6.2: 合入OH3非线性套牢扣45分(过滤高位深套)+全期统一S1c>=1.3T+CProt_aiTop2保护",
+      "effective_start_date": "2021-11-16"
     },
     {
       "id": "s_fangong",
@@ -136,7 +143,8 @@
       "v3_gate": true,
       "script": "sim-portfolio/scripts/fast_fangong_today.py",
       "s6_verdict": "KEEP_L1_MAIN",
-      "s6_note": "原样保留熊市防线"
+      "s6_note": "原样保留熊市防线",
+      "effective_start_date": "2021-11-16"
     },
     {
       "id": "s_20cm_l4_v11",
@@ -151,7 +159,8 @@
       "v3_gate": true,
       "script": "sim-portfolio/scripts/fast_20cm_ranglu_today.py",
       "s6_verdict": "KEEP_L1_MAIN",
-      "s6_note": "原样保留第2层首顺位p=13.0"
+      "s6_note": "S6.2: 统一TOX_TRUE_EVIL_RE(允许真毒丸纠偏红利)+代码硬锁F061两融门槛禁止降级",
+      "effective_start_date": "2021-11-16"
     },
     {
       "id": "s_20cm_l2_inst",
@@ -166,7 +175,8 @@
       "v3_gate": true,
       "script": "sim-portfolio/scripts/fast_20cm_ranglu_today.py",
       "s6_verdict": "LIVE_S6_UPGRADED",
-      "s6_note": "S6待删A_bounce并升级L2_WEAK_OPEN_M30(09:30立即斩仓)"
+      "s6_note": "S6.2: 清理9项死特征+死锁allow_tox=False(禁止误杀业绩预告与减持完毕)+保留L2_M30弱开斩仓",
+      "effective_start_date": "2021-11-16"
     },
     {
       "id": "s_20cm_l1_lowopen",
@@ -181,7 +191,8 @@
       "v3_gate": true,
       "script": "sim-portfolio/scripts/fast_20cm_ranglu_today.py",
       "s6_verdict": "LIVE_S6_TRIMMED_1F",
-      "s6_note": "S6待删KPL_spb，保留不换槽(连续半年0笔再退役)"
+      "s6_note": "S6.2: 合入OH3(days_since_peak_60d>20扣4分)+清理零触发elig_b死分支",
+      "effective_start_date": "2021-11-16"
     },
     {
       "id": "s_abn12",
@@ -196,7 +207,8 @@
       "v3_gate": true,
       "script": "sim-portfolio/scripts/fast_s44_abn12_today.py",
       "s6_verdict": "LIVE_S6_L2_YIELD",
-      "s6_note": "S6_A2唯一主钱袋第2层候选(排20cm后，需补C3_A14 20cm扫描与发射器接线)"
+      "s6_note": "S6_A2唯一主钱袋第2层候选(排20cm后，需补C3_A14 20cm扫描与发射器接线)",
+      "effective_start_date": "2025-01-01"
     },
     {
       "id": "s_duli_20cm",
@@ -211,7 +223,8 @@
       "v3_gate": true,
       "script": "sim-portfolio/scripts/dual_core_temp_radar.py",
       "s6_verdict": "KEEP_L3_SUB",
-      "s6_note": "仅2号副仓<=10%微权或五核版不配，禁进主仓"
+      "s6_note": "S6.2: 仅2号副仓，新增prior_20d_runup<30%硬门(禁追前20日已大涨老妖)+dd20>-15%高台提示",
+      "effective_start_date": "2026-07-01"
     },
     {
       "id": "s_y4a_gzb",
@@ -226,7 +239,8 @@
       "v3_gate": true,
       "script": "PENDING_V3_GATE",
       "s6_verdict": "KEEP_L3_SUB",
-      "s6_note": "5年常驻副仓核心，严禁进第2层09:25让路"
+      "s6_note": "5年常驻副仓核心，严禁进第2层09:25让路",
+      "effective_start_date": "2021-11-16"
     },
     {
       "id": "s_y5_washout",
@@ -241,7 +255,8 @@
       "v3_gate": true,
       "script": "PENDING_V3_GATE",
       "s6_verdict": "KEEP_L3_SUB",
-      "s6_note": "留2号副仓(不进主仓，避开2024.11拖累M2 -11.9%与最差单月-5.10%)"
+      "s6_note": "留2号副仓(不进主仓，避开2024.11拖累M2 -11.9%与最差单月-5.10%)",
+      "effective_start_date": "2025-01-01"
     },
     {
       "id": "s_m5b_abn",
@@ -256,7 +271,8 @@
       "v3_gate": true,
       "script": "PENDING_V3_GATE",
       "s6_verdict": "KEEP_L3_SUB",
-      "s6_note": "5期全正副仓核心，严禁进第2层让路"
+      "s6_note": "5期全正副仓核心，严禁进第2层让路",
+      "effective_start_date": "2021-11-16"
     },
     {
       "id": "s_c1_deepdip",
@@ -271,7 +287,8 @@
       "v3_gate": true,
       "script": "PENDING_V3_GATE",
       "s6_verdict": "KEEP_L3_SUB",
-      "s6_note": "2号副仓冰点核心(第2层单票依赖陇神戎发已证伪)"
+      "s6_note": "2号副仓冰点核心(第2层单票依赖陇神戎发已证伪)",
+      "effective_start_date": "2025-01-01"
     },
     {
       "id": "s_duli_4b",
@@ -286,7 +303,8 @@
       "v3_gate": true,
       "script": "sim-portfolio/scripts/duli_4b_tail_scanner.py",
       "s6_verdict": "LIVE_S6_L2_TAIL",
-      "s6_note": "2026-12-15 Buwen拍板升入主仓第2层末尾(10月起3笔补进全胜零撞车+23.67%)，QMT V25.1自动TAIL_DIRECT+13:45未封卖，连亏2笔或单笔亏>10%退回纸盘"
+      "s6_note": "2026-12-15 Buwen拍板升入主仓第2层末尾(10月起3笔补进全胜零撞车+23.67%)，QMT V25.1自动TAIL_DIRECT+13:45未封卖，连亏2笔或单笔亏>10%退回纸盘",
+      "effective_start_date": "2026-10-01"
     },
     {
       "id": "s_core30_ma5_watch",
@@ -299,7 +317,8 @@
       "yield_policy": "NONE",
       "exit_tree": "t1_t3_ma5",
       "v3_gate": true,
-      "script": "sim-portfolio/scripts/core30_ma5_subaccount_scanner.py"
+      "script": "sim-portfolio/scripts/core30_ma5_subaccount_scanner.py",
+      "effective_start_date": "2026-11-01"
     },
     {
       "id": "s_proto_a_3to4_watch",
@@ -312,7 +331,8 @@
       "yield_policy": "NONE",
       "exit_tree": "3to4_vwap_1345",
       "v3_gate": true,
-      "script": "sim-portfolio/scripts/s5_regime_engine.py"
+      "script": "sim-portfolio/scripts/s5_regime_engine.py",
+      "effective_start_date": "2026-07-01"
     },
     {
       "id": "s_y1b_ice2d",
@@ -325,7 +345,24 @@
       "yield_policy": "NONE",
       "exit_tree": "e1_zt",
       "v3_gate": false,
-      "script": "NONE"
+      "script": "NONE",
+      "effective_start_date": "2021-11-16"
+    },
+    {
+      "id": "s_a2_tech_top2_yield",
+      "name": "astock2科技Top2让位（可调整）",
+      "layer": "L2_MAIN_YIELD",
+      "prio": 16.0,
+      "stage": "LIVE_PROD",
+      "effective_period": "2025年起有效(近2年astock2口径)",
+      "volume_gate": "ALL(空仓日兜底让路)",
+      "yield_policy": "UNCOND_0925_PLAN_A_KEEPZT",
+      "exit_tree": "a2_tech_top2_yield_plan_a_keepzt",
+      "v3_gate": true,
+      "script": "sim-portfolio/scripts/astock_mac/astock2_resonance.py",
+      "s6_verdict": "LIVE_S62_L2_YIELD_ADJ",
+      "s6_note": "S6.2新增第2层末尾可调整尾槽(排独立四板后): 命中astock2科技前2近线+8%提拔且当日主仓空仓时进场, 次日遇主仓正常买单09:25 plan_A让路(昨涨停KeepZT保护不让路), 具体选股标(可调整)由Buwen灵活微调",
+      "effective_start_date": "2025-01-01"
     }
   ]
 }

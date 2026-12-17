@@ -1,0 +1,610 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-17",
+  "description": "逐赛道梳理中未入当前子分类本地L3的全部股票暂存库：含待astock3审入本地L3的正统漏票、跨行业待转归属票、北交所暂存票与弱联动亏损剔除记录。prep-next开新板块时自动匹配suggested_target_seg提醒。",
+  "items": [
+    {
+      "code": "920220",
+      "name": "朗信电气",
+      "source_seg": "轻量化壳体与热管理",
+      "status": "parked_bse_or_hk",
+      "suggested_target_seg": "轻量化壳体与热管理",
+      "note": "北交所硬口径不入本地L3(全库0北交、flow_chip与live_master均无北交会触发P0失败，77d超额相关+0.278)，飞书保留划线",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "920593",
+      "name": "鼎智科技",
+      "source_seg": "电机与绕线设备",
+      "status": "parked_bse_or_hk",
+      "suggested_target_seg": "电机与绕线设备",
+      "note": "北交所空心杯与微型丝杠核心，暂存待北交所口径统一",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "920491",
+      "name": "奥迪威",
+      "source_seg": "轻量化壳体与热管理",
+      "status": "parked_bse_or_hk",
+      "suggested_target_seg": "电子皮肤与传感器",
+      "note": "北交所超声波传感器，暂存待北交所口径统一",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "688716",
+      "name": "中研股份",
+      "source_seg": "轻量化壳体与热管理",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "PEEK芳纶与特种工程高分子",
+      "note": "国内PEEK树脂绝对老大，机器人轻量化材料上游，转化工特材审",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "605208",
+      "name": "永茂泰",
+      "source_seg": "轻量化壳体与热管理",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "一体化压铸热管理与轮胎汽零",
+      "note": "铝合金压铸汽零主业，机器人壳体早期，转汽零审",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "300217",
+      "name": "东方电热",
+      "source_seg": "轻量化壳体与热管理",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "白电与冰洗空调",
+      "note": "空调电加热器老主业，盘面跟家电而非机器人，转家电审",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "002553",
+      "name": "南方精工",
+      "source_seg": "减速器与轴承",
+      "status": "approved_in_l3",
+      "suggested_target_seg": "减速器与轴承",
+      "note": "滚针轴承与减速器轴承，待astock3按相关性核定",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "603278",
+      "name": "大业股份",
+      "source_seg": "灵巧手与腱绳",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "一体化压铸热管理与轮胎汽零",
+      "note": "胎圈钢丝老主业，腱绳早期探索",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "301525",
+      "name": "儒竞科技",
+      "source_seg": "电机与绕线设备",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "白电与冰洗空调",
+      "note": "热泵与暖通变频控制器主业，伺服电机占比小",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "301226",
+      "name": "祥明智能",
+      "source_seg": "电机与绕线设备",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "电机与绕线设备",
+      "note": "微特电机小盘，机器人业务体量小",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "002892",
+      "name": "科力尔",
+      "source_seg": "电机与绕线设备",
+      "status": "approved_in_l3",
+      "suggested_target_seg": "电机与绕线设备",
+      "note": "罩极电机与伺服系统，待astock3按相关性核定",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "002870",
+      "name": "香山股份",
+      "source_seg": "电子皮肤与传感器",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "一体化压铸热管理与轮胎汽零",
+      "note": "衡器加汽车智能座舱主业",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "002362",
+      "name": "汉王科技",
+      "source_seg": "电子皮肤与传感器",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "AI端侧终端与影像硬件",
+      "note": "2026-12-16明确从电子皮肤剔除，盘面偏AI端侧",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "300177",
+      "name": "中海达",
+      "source_seg": "电子皮肤与传感器",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "高阶智驾域控与激光雷达",
+      "note": "2026-12-16明确从电子皮肤剔除，主业北斗测绘",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "300912",
+      "name": "凯龙高科",
+      "source_seg": "数采仿真与硬件平台",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "数采仿真与硬件平台",
+      "note": "尾气后处理主业，机器人检测早期",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "001400",
+      "name": "江顺科技",
+      "source_seg": "数采仿真与硬件平台",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "工业母机与通用设备",
+      "note": "铝型材挤压模具主业",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "300853",
+      "name": "申昊科技",
+      "source_seg": "整机本体与总装",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "智能电网与特高压",
+      "note": "电力巡检机器人主业，非人形机器人核心",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "603955",
+      "name": "灵动股份",
+      "source_seg": "整机本体与总装",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "整机本体与总装",
+      "note": "边缘弱联动小盘",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "600197",
+      "name": "伊力特",
+      "source_seg": "大众与区域白酒",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "大众与区域白酒",
+      "note": "新疆区域小酒，日均成交仅0.5亿流动性差",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "002646",
+      "name": "天佑德酒",
+      "source_seg": "大众与区域白酒",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "大众与区域白酒",
+      "note": "青海青稞酒，26Q3转亏且日均0.5亿",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "000995",
+      "name": "皇台酒业",
+      "source_seg": "大众与区域白酒",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "大众与区域白酒",
+      "note": "27亿连亏微盘壳酒，纯游资炒作",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "002461",
+      "name": "珠江啤酒",
+      "source_seg": "啤酒与黄酒",
+      "status": "approved_in_l3",
+      "suggested_target_seg": "啤酒与黄酒",
+      "note": "192亿广东啤酒龙头，毛利51.6%第一、啤酒相关+0.90第一，建议必补",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "600616",
+      "name": "金枫酒业",
+      "source_seg": "啤酒与黄酒",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "啤酒与黄酒",
+      "note": "虽黄酒相关+0.707，但25亿/med20仅0.48亿且26Q3微亏，黄酒前二会稽山与古越龙山已覆盖，宁缺毋滥暂不入L3",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "001338",
+      "name": "永顺泰",
+      "source_seg": "啤酒与黄酒",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "农林粮油糖与水产加工",
+      "note": "国内啤酒麦芽第一大厂，上游低毛利加工，跟啤酒+0.65，转农林加工/啤酒上游审",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "002701",
+      "name": "奥瑞金",
+      "source_seg": "啤酒与黄酒",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "轻工造纸包装与纺服出海",
+      "note": "收中粮包装后二片啤酒罐与红牛三片罐双老大，跟啤酒+0.84，转轻工包装必审",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "601968",
+      "name": "宝钢包装",
+      "source_seg": "啤酒与黄酒",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "轻工造纸包装与纺服出海",
+      "note": "宝武系二片铝罐龙头(海外32%)，跟啤酒+0.79，转轻工包装必审",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "603076",
+      "name": "乐惠国际",
+      "source_seg": "啤酒与黄酒",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "工业母机与通用设备",
+      "note": "全球啤酒酿造设备(88%)加鲜啤(11.5%)，跟啤酒仅+0.31",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "000929",
+      "name": "兰州黄河",
+      "source_seg": "啤酒与黄酒",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "啤酒与黄酒",
+      "note": "12亿连亏小厂，跟啤酒负0.02彻底脱钩",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "000752",
+      "name": "*ST西发",
+      "source_seg": "啤酒与黄酒",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "啤酒与黄酒",
+      "note": "拉萨啤酒ST股，扣非薄",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "300892",
+      "name": "品渥食品",
+      "source_seg": "啤酒与黄酒",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "乳制品",
+      "note": "德亚进口奶加瓦伦丁啤酒，26Q3扣非亏，小盘20cm题材",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "600429",
+      "name": "三元股份",
+      "source_seg": "乳制品",
+      "status": "approved_in_l3",
+      "suggested_target_seg": "乳制品",
+      "note": "61亿北京国资乳企加麦当劳50%，跟大乳+0.76，26Q3扣非转正1.92亿，建议审入",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "002732",
+      "name": "燕塘乳业",
+      "source_seg": "乳制品",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "乳制品",
+      "note": "19亿广东低温奶，日均仅0.23亿极清淡",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "002910",
+      "name": "庄园牧场",
+      "source_seg": "乳制品",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "乳制品",
+      "note": "15亿甘肃自有牧场，连续亏损",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "002329",
+      "name": "皇氏集团",
+      "source_seg": "乳制品",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "乳制品",
+      "note": "广西水牛奶但光伏跨界巨亏，跟大乳仅+0.30",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "920786",
+      "name": "骑士乳业",
+      "source_seg": "乳制品",
+      "status": "parked_bse_or_hk",
+      "suggested_target_seg": "乳制品",
+      "note": "北交所13.6亿蒙西生鲜乳牧场，26Q3净利+60%，待北交所口径统一",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "603170",
+      "name": "宝立食品",
+      "source_seg": "调味品与复合调味料",
+      "status": "approved_in_l3",
+      "suggested_target_seg": "调味品与复合调味料",
+      "note": "57亿西式B端复调龙头加空刻意面，26Q3营收+14.7%/净利+9.3%，跟调味+0.69，建议必补",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "300908",
+      "name": "仲景食品",
+      "source_seg": "调味品与复合调味料",
+      "status": "approved_in_l3",
+      "suggested_target_seg": "调味品与复合调味料",
+      "note": "40亿300香菇酱加花椒油毛利44.4%，26Q3净利+11.7%，社保1903增持，建议必补",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "603755",
+      "name": "日辰股份",
+      "source_seg": "调味品与复合调味料",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "调味品与复合调味料",
+      "note": "扣大盘超额相关仅+0.221/+0.229未过相关性门禁，且24亿/med20仅0.35亿清淡，不入L3",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "600866",
+      "name": "星湖科技",
+      "source_seg": "调味品与复合调味料",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "维生素氨基酸与生物制造",
+      "note": "饲料添加剂占68.3%、味精仅22.8%，26Q3净利跌94%，转化工氨基酸审",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "600929",
+      "name": "雪天盐业",
+      "source_seg": "调味品与复合调味料",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "纯碱氯碱与粘胶氨纶",
+      "note": "盐及纯碱化工占80.8%，26Q3净利跌99%，转纯碱化工审",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "002650",
+      "name": "ST加加",
+      "source_seg": "调味品与复合调味料",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "调味品与复合调味料",
+      "note": "ST老牌酱油重整股",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "605337",
+      "name": "李子园",
+      "source_seg": "软饮料与功能饮品",
+      "status": "approved_in_l3",
+      "suggested_target_seg": "软饮料与功能饮品",
+      "note": "32亿甜牛奶含乳饮料(83.3%)，明确归软饮料，跟软饮+0.78全场第一，股息5.7%，建议必补",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "600210",
+      "name": "紫江企业",
+      "source_seg": "软饮料与功能饮品",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "轻工造纸包装与纺服出海",
+      "note": "101亿饮料PET瓶绝对龙头(PE12倍/股息5.3%)，跟食饮与包装均+0.81，转轻工包装必审",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "605300",
+      "name": "佳禾食品",
+      "source_seg": "软饮料与功能饮品",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "农林粮油糖与水产加工",
+      "note": "茶饮植脂末与咖啡原料，毛利13.9%/日均0.3亿",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "605198",
+      "name": "安德利",
+      "source_seg": "软饮料与功能饮品",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "农林粮油糖与水产加工",
+      "note": "浓缩苹果汁出口原料，PE66倍且跟软饮负0.27",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "603156",
+      "name": "养元饮品",
+      "source_seg": "软饮料与功能饮品",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "存储芯片与半导体设备",
+      "note": "虽在软饮料L3，但参股长江存储0.98%导致跟软饮负0.04/跟存储+0.27，跨行业提示",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "600186",
+      "name": "莲花控股",
+      "source_seg": "调味品与复合调味料",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "半导体光刻胶与光敏材料",
+      "note": "已在智算IDC L3，另炒类ABF封装膜对标味之素，跨半导体材料提示",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "603697",
+      "name": "有友食品",
+      "source_seg": "量贩零食与休闲食品",
+      "status": "approved_in_l3",
+      "suggested_target_seg": "量贩零食与休闲食品",
+      "note": "44亿凤爪加山姆脱骨鸭掌，26Q3营收+36%，跟零食+0.86并列第一",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "003000",
+      "name": "劲仔食品",
+      "source_seg": "量贩零食与休闲食品",
+      "status": "approved_in_l3",
+      "suggested_target_seg": "量贩零食与休闲食品",
+      "note": "39亿深海小鱼加鹌鹑蛋，跟零食+0.86并列第一，股息4.5%",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "002991",
+      "name": "甘源食品",
+      "source_seg": "量贩零食与休闲食品",
+      "status": "approved_in_l3",
+      "suggested_target_seg": "量贩零食与休闲食品",
+      "note": "38亿调味坚果，跟零食+0.82，中庚重仓8%加高息",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "300973",
+      "name": "立高食品",
+      "source_seg": "量贩零食与休闲食品",
+      "status": "approved_in_l3",
+      "suggested_target_seg": "量贩零食与休闲食品",
+      "note": "42亿300冷冻烘焙山姆核心，跟零食+0.62",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "603866",
+      "name": "桃李面包",
+      "source_seg": "量贩零食与休闲食品",
+      "status": "approved_in_l3",
+      "suggested_target_seg": "量贩零食与休闲食品",
+      "note": "61亿短保面包老大，跟零食+0.83，股息5.2%",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "603517",
+      "name": "绝味食品",
+      "source_seg": "量贩零食与休闲食品",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "量贩零食与休闲食品",
+      "note": "59亿卤味老大，25年亏1.9亿且26Q3净利降40%，跟零食仅+0.32",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "603719",
+      "name": "良品铺子",
+      "source_seg": "量贩零食与休闲食品",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "量贩零食与休闲食品",
+      "note": "36亿传统零食门店被量贩冲击，扣非仅0.08亿且二股东减持",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "000716",
+      "name": "黑芝麻",
+      "source_seg": "量贩零食与休闲食品",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "量贩零食与休闲食品",
+      "note": "43亿高换手消费游资股(日均5.8亿)，跟零食仅+0.09",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "920273",
+      "name": "一致魔芋",
+      "source_seg": "量贩零食与休闲食品",
+      "status": "parked_bse_or_hk",
+      "suggested_target_seg": "量贩零食与休闲食品",
+      "note": "北交所15.4亿魔芋原料与零食龙头",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "603043",
+      "name": "广州酒家",
+      "source_seg": "速冻预制与肉制品",
+      "status": "approved_in_l3",
+      "suggested_target_seg": "速冻预制与肉制品",
+      "note": "85亿利口福广式速冻加月饼加餐饮，毛利32.7%第一，跟速冻+0.84，7月来涨22.6%",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "600073",
+      "name": "光明肉业",
+      "source_seg": "速冻预制与肉制品",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "生猪与禽类养殖",
+      "note": "牛羊肉占67%，偏养殖+0.47，按Buwen要求归养殖不放食品",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "001215",
+      "name": "千味央厨",
+      "source_seg": "速冻预制与肉制品",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "速冻预制与肉制品",
+      "note": "27亿B端速冻油条，跟速冻仅+0.19且7月来跌25%",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "605089",
+      "name": "味知香",
+      "source_seg": "速冻预制与肉制品",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "速冻预制与肉制品",
+      "note": "24亿半成品预制菜，日均仅0.29亿清淡",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "002330",
+      "name": "得利斯",
+      "source_seg": "速冻预制与肉制品",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "生猪与禽类养殖",
+      "note": "山东屠宰为主，偏养殖+0.33高于食品+0.23，归养殖不放食品",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "603536",
+      "name": "惠发食品",
+      "source_seg": "速冻预制与肉制品",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "速冻预制与肉制品",
+      "note": "20亿连亏小盘丸子预制菜，跟速冻负0.01纯游资",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "605567",
+      "name": "春雪食品",
+      "source_seg": "速冻预制与肉制品",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "生猪与禽类养殖",
+      "note": "白羽鸡调理肉，偏养殖+0.18高于食品+0.10，归养殖不放食品",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "002515",
+      "name": "金字火腿",
+      "source_seg": "速冻预制与肉制品",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "CPO与光芯片",
+      "note": "56亿火腿壳参股国产光模块电芯片中晟微电子(财通科技持4.9%)，跟速冻负0.26跟光芯片+0.28",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "002840",
+      "name": "华统股份",
+      "source_seg": "速冻预制与肉制品",
+      "status": "approved_in_l3",
+      "suggested_target_seg": "生猪与禽类养殖",
+      "note": "已由astock3迁入生猪与禽类养殖(偏养殖+0.56/偏食-0.11)",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "002726",
+      "name": "ST龙大",
+      "source_seg": "速冻预制与肉制品",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "生猪与禽类养殖",
+      "note": "ST连亏屠宰80%，偏养殖+0.24高于食品+0.10",
+      "updated_at": "2026-12-17"
+    },
+    {
+      "code": "300094",
+      "name": "国联水产",
+      "source_seg": "速冻预制与肉制品",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "农林粮油糖与水产加工",
+      "note": "水产占98.5%，偏养殖+0.31/偏食品仅+0.04，按Buwen要求移出速冻归水产养殖加工",
+      "updated_at": "2026-12-17"
+    }
+  ]
+}

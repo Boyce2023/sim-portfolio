@@ -26,8 +26,8 @@ from astock_mac.common import (
 
 assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance imported!"
 
-DISPLAY_VERSION = "S6.1"
-SYSTEM_VERSION = "V25.2"
+DISPLAY_VERSION = "S6.2"
+SYSTEM_VERSION = "V25.3"
 SOURCE_VERSION = "V23.2_Full"
 SCHEMA_VERSION = "v25_daily_order_signal_v1"
 RANGLU_20CM_STRATEGIES = frozenset({"s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen"})
@@ -60,6 +60,7 @@ STRAT_ID_MAP = {
     "s_5ban": "s_5ban", "s_fangong": "s_fangong",
     "s_abn12": "s_abn12", "abn12": "s_abn12", "S4_Pure": "s_abn12", "C3_A14": "s_abn12",
     "s_duli_4b": "s_duli_4b", "duli_4b": "s_duli_4b", "独立四板": "s_duli_4b",
+    "s_a2_tech_top2_yield": "s_a2_tech_top2_yield", "a2_tech_top2_yield": "s_a2_tech_top2_yield",
 }
 
 V232_SELL_KEYS_3TO4 = (

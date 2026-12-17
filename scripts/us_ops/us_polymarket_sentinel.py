@@ -51,6 +51,19 @@ TICKER_KEYWORDS = {
     "RGLD": ["Royal Gold"],
 }
 BASE_MACRO_KEYWORDS = ("fomc", "federal reserve", "fed rate", "interest rate")
+_NOISE_MARKET_RE = re.compile(
+    r"(?:close\s+above|hit\s+in|stock\s+price|all\s+time\s+high"
+    r"|\baffairs?\b|\bmistress(?:es)?\b|\bextramarital\b|\bcheating\b|\bcheat(?:ed|s)?\s+on\b"
+    r"|\bdivorc(?:e|ed|es|ing)\b|\bmarried\b|\bmarriage\b|\bwedding\b"
+    r"|\bgirlfriend\b|\bboyfriend\b|\bsex(?:ual)?\s+(?:tape|scandal|rumors?)\b"
+    r"|\bpregnant\b|\bpregnancy\b|\bbaby\b|\bgossip\b|\btabloid\b|\bromance\b|\bdating\b"
+    r"|\bleather\s+jacket\b|\boutfit\b|\bhaircut\b|\btattoo\b)",
+    re.I,
+)
+
+
+def _is_noise_market(title: str, question: str = "") -> bool:
+    return bool(_NOISE_MARKET_RE.search(f"{title} {question}"))
 
 
 def _build_gov_macro_regex(held: List[str]) -> re.Pattern[str]:
@@ -183,12 +196,15 @@ def _collect_markets(sess: requests.Session, held: List[str]) -> Tuple[List[Dict
             for ev in (res.get("events") or []):
                 if ev.get("closed"): continue
                 title = str(ev.get("title") or "")
-                if any(w in title.lower() for w in ("close above", "hit in", "stock price", "all time high", "affair")):
+                if _is_noise_market(title):
                     continue
                 if not allow_re.search(title):
                     continue
                 for m in (ev.get("markets") or []):
                     if m.get("closed"): continue
+                    q_m = str(m.get("question") or "")
+                    if _is_noise_market(title, q_m):
+                        continue
                     m["_event_title"] = title
                     m["_kw"] = kw
                     gov_macro_map[str(m["id"])] = m
@@ -234,6 +250,7 @@ def evaluate_alerts(sess: requests.Session, held: List[str], state: Dict[str, An
         mid = str(m["id"])
         q = str(m.get("question") or "")
         if "beat" in q.lower() and "earnings" in q.lower(): continue
+        if _is_noise_market(str(m.get("_event_title") or ""), q): continue
         vol = float(m.get("volumeNum") or m.get("volume") or 0)
         p = _extract_yes_price(m)
         end_bj = _parse_dt_bj(m.get("endDate"))

@@ -26,6 +26,7 @@ import datetime
 import json
 import math
 import re
+import sqlite3
 import sys
 import time
 import urllib.request
@@ -66,6 +67,21 @@ US_DB = SIM_DIR / "data" / "us_price_db"
 ZSXQ_COLLISION_BLACKLIST_JSON = SIM_DIR / "data" / "zsxq_keyword_collision_blacklist.json"
 THEME_MASTER_PQ = SIM_DIR / "data" / "local_stock_theme_master.parquet"
 RD049_IDX_CACHE = SIM_DIR / "data" / "rd049_index_kline_cache.json"
+CNINFO_DB = SIM_DIR / "data" / "cninfo_notices_5y_pit.db"
+REG_TOX_PQ = SIM_DIR / "data" / "pit_reg_tox_notices_5y_complete.parquet"
+
+TOX_TRUE_EVIL_RE = re.compile(
+    r"(?:减持.*(?:计划|预披露)|(?:计划|预披露).*减持|股东减持|减持股份|立案调查|收到立案|立案告知书|退市风险|违法违规|终止上市|问询函|关注函|监管工作函)"
+)
+TOX_EXEMPT_RE = re.compile(
+    r"(?:不减持|承诺不减持|终止减持|提前终止减持|减持.*(?:完成|结果|完毕)|实施完毕|回复|回函|取消|撤销|解除|不予|股票交易风险提示|业绩预告|资产减值|商誉减值|计提减值)"
+)
+
+
+def is_true_toxic_notice(title: str) -> bool:
+    """A3 真毒丸判定：命中 TOX_TRUE_EVIL_RE 且不命中 TOX_EXEMPT_RE。"""
+    t = str(title or "")
+    return bool(TOX_TRUE_EVIL_RE.search(t)) and (not bool(TOX_EXEMPT_RE.search(t)))
 
 RE_TRAD = re.compile(
     r"(?:生态|园林|百货|纺织|农|牧|城建|商贸|食品|实业|水泥|建设|贸易|地产|酒店|旅游|置业|建工|水务|环保|市政|燃气|供热|港务|高速|物流|包装|纸业|化纤|酒|物业)"
@@ -114,8 +130,8 @@ PARAMS_L2_INST: dict[str, Any] = {
     "min_listed_days": 20,
     "w_us_bear": 0.0, "us_dd_thr": -0.025, "w_us_bounce": 0.0,  # S6.0 T9a_SAFE_5F: A_bounce removed
     "w_def_pen": 4.0, "w_kpl_money": 5.0, "w_kpl_air": 2.0,
-    "w_micro_pen": 3.5, "w_chip_tilt": 2.0, "op_mid": -0.02,
-    "w_old_lead": 2.5, "w_core_drag": 3.0, "w_inst_lhb": 2.0, "w_zsxq_fund": 3.5,
+    "w_micro_pen": 0.0, "w_chip_tilt": 2.0, "op_mid": -0.02,  # S6.2 A5: L2_C_micro cleared (0 triggers)
+    "w_old_lead": 2.5, "w_core_drag": 3.0, "w_inst_lhb": 2.0, "w_zsxq_fund": 0.0,  # S6.2 A5: L2_D_zsxq cleared (eod_repeat_ratio>=1.0)
     "w_quad1_bonus": 6.0, "w_nolead_pen": 6.0,
     "c2_fund_same_chg_max": 8.0, "c2_hn_surge_pct": 10.0, "c2_brok_orgs90_min": 2, "c2_rank_yield_pen": 5.0,
 }
@@ -665,7 +681,7 @@ def _load_ranglu_context(
     today_cst = datetime.datetime.now().strftime("%Y-%m-%d")
     cut_dt = (datetime.date.fromisoformat(asof_date or today_cst) - datetime.timedelta(days=280)).isoformat()
     cols = [
-        "date", "code6", "name", "mkt", "is_st", "listed_days", "close", "ret",
+        "date", "code6", "name", "mkt", "is_st", "listed_days", "high", "close", "qfq_factor", "ret",
         "amt_yi", "real_free_mcap_yi", "ret_5d", "is_zt", "is_yizi", "streak",
         "zt_cnt_60d", "seal_ratio", "lhb_inst_net_yi", "reg_letter_10d",
         "halt_10d", "zdjk_active", "tox_90d", "margin_elig",
@@ -693,6 +709,7 @@ def _load_ranglu_context(
     ret3_map: dict[str, float] = {}
     amt20_map: dict[str, float] = {}
     wave250_map: dict[str, float] = {}
+    days_since_peak_60d_map: dict[str, int] = {}
     for c6, g in p20_hist.groupby("code6", sort=False):
         cs = g["close"].to_numpy(float)
         if len(cs) >= 4 and cs[-4] > 0:
@@ -700,6 +717,16 @@ def _load_ranglu_context(
         amt20_map[str(c6)] = float(g["amt_yi"].tail(20).mean())
         lo_c, hi_c = float(np.min(cs)), float(np.max(cs))
         wave250_map[str(c6)] = float(hi_c / lo_c - 1.0) if lo_c > 0 else 0.0
+        g_ws = g[g["date"].astype(str).str[:10] < sig_date].tail(60)
+        if not g_ws.empty:
+            qf_arr = g_ws["qfq_factor"].to_numpy(float)
+            qf_arr = np.where((qf_arr > 0.0) & np.isfinite(qf_arr), qf_arr, 1.0)
+            hi_arr = g_ws["high"].to_numpy(float) / qf_arr
+            hi_arr = hi_arr[np.isfinite(hi_arr) & (hi_arr > 0.0)]
+            if len(hi_arr) > 0:
+                mx_hi = float(np.max(hi_arr))
+                pk_rel = int(np.where(hi_arr >= mx_hi - 1e-12)[0][-1])
+                days_since_peak_60d_map[str(c6).zfill(6)] = int((len(hi_arr) - 1) - pk_rel)
 
     # Pool union: yesterday 20cm ZT OR yesterday 20cm KPL-related non-ST
     stk_plate, plate_stats, plate_180_cnt = _load_kpl_recent(sig_date)
@@ -848,6 +875,7 @@ def _load_ranglu_context(
         "ret3_map": ret3_map,
         "amt20_map": amt20_map,
         "wave250_map": wave250_map,
+        "days_since_peak_60d_map": days_since_peak_60d_map,
         "plate_stats": plate_stats,
         "plate_180_cnt": plate_180_cnt,
         "cb_10_by_plate": cb_10_by_plate,
@@ -927,6 +955,51 @@ def _calc_p1_short_delta(plate: str, ctx: dict[str, Any], w_p1_short: float) -> 
     return w_p1_short * (0.65 * s_relay + 0.35 * s_flow)
 
 
+def _verify_true_tox_90d_pit(c6: str, sig_date: str, ctx: dict[str, Any]) -> bool:
+    """Secondary PIT check when tox_90d is True: exempt false positives (实施完毕/提前终止/业绩预告/风险提示); fail-closed if unreadable."""
+    c6_s = str(c6).zfill(6)
+    sd_s = str(sig_date or "")[:10]
+    if not sd_s:
+        return True
+    cache = ctx.setdefault("_tox_recheck_cache", {})
+    key = (c6_s, sd_s)
+    if key in cache:
+        return bool(cache[key])
+
+    is_tox = True  # fail-closed default
+    try:
+        d90 = (datetime.date.fromisoformat(sd_s) - datetime.timedelta(days=90)).isoformat()
+        hi_ts = f"{sd_s} 23:59:59"
+        titles: list[str] = []
+        db_ok = False
+        if CNINFO_DB.exists():
+            con = sqlite3.connect(f"file:{CNINFO_DB}?mode=ro", uri=True)
+            try:
+                rows = con.execute(
+                    "SELECT title FROM notices WHERE sec_code = ? AND pub_datetime_cst >= ? AND pub_datetime_cst <= ?",
+                    (c6_s, d90, hi_ts),
+                ).fetchall()
+                titles.extend(str(x[0] or "") for x in rows)
+                db_ok = True
+            finally:
+                con.close()
+        if REG_TOX_PQ.exists():
+            rt = pq.read_table(
+                REG_TOX_PQ,
+                columns=["title"],
+                filters=[("sec_code", "==", c6_s), ("pub_datetime_cst", ">=", d90), ("pub_datetime_cst", "<=", hi_ts)],
+            ).to_pandas()
+            if not rt.empty:
+                titles.extend(str(x or "") for x in rt["title"].tolist())
+            db_ok = True
+        if db_ok and titles:
+            is_tox = any(is_true_toxic_notice(t) for t in titles)
+    except Exception as exc:
+        sys.stderr.write(f"[WARN fast_20cm_ranglu] _verify_true_tox_90d_pit failed for {c6_s}@{sd_s}: {type(exc).__name__}: {exc}\n")
+    cache[key] = is_tox
+    return is_tox
+
+
 def _append_s44_gates(
     vetos: list[str],
     c6: str,
@@ -953,7 +1026,9 @@ def _append_s44_gates(
         vetos.append(f"A2_reg_letter_10d={reg_let}")
     if bool(r.halt_10d) or int(reg_c.get("halt_10d", 0)) > 0:
         vetos.append("停牌核查10日")
-    if allow_tox and bool(r.tox_90d):
+    raw_tox = bool(r.tox_90d)
+    eff_tox = _verify_true_tox_90d_pit(c6, str(ctx.get("sig_date") or ""), ctx) if (allow_tox and raw_tox) else raw_tox
+    if allow_tox and eff_tox:
         vetos.append("毒丸90日")
 
     abn = abn_map.get(c6) or {}
@@ -986,6 +1061,7 @@ def _append_s44_gates(
 def score_l4_v11(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> dict[str, Any]:
     """Independent scorer #1: s_20cm_l4_v11 (20cm深水V1.1)."""
     p = {**PARAMS_L4_V11, **(params or {})}
+    assert bool(p.get("l4_require_margin_elig", True)) is True, "L4_F061_HARD_LOCK: l4_require_margin_elig must be True"
     cands: list[dict[str, Any]] = []
     if not ctx.get("ok"):
         return {"strategy_id": p["strategy_id"], "name": "20cm深水V1.1", "params": p, "exit_spec": EXIT_SPEC_L4_V11, "n_cands": 0, "n_passed": 0, "n_wide_k1": 0, "candidates": [], "passed": [], "wide_candidates": []}
@@ -1144,7 +1220,9 @@ def score_l2_inst(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> 
         vetos: list[str] = []
         if int(r.listed_days or 0) <= p["min_listed_days"]:
             vetos.append("上市<=20日")
-        s44_f = _append_s44_gates(vetos, c6, r, ctx, allow_tox=False, apply_ice_veto=False, apply_sw2_veto=False)
+        _l2_allow_tox = False
+        assert _l2_allow_tox is False, "L2_ALLOW_TOX_HARD_LOCK: L2 must never enable tox_90d veto"
+        s44_f = _append_s44_gates(vetos, c6, r, ctx, allow_tox=_l2_allow_tox, apply_ice_veto=False, apply_sw2_veto=False)
         if ctx["premarket"]:
             vetos.append("盘前模式待09:25竞价")
         elif not qf["has_live"]:
@@ -1174,13 +1252,14 @@ def score_l2_inst(ctx: dict[str, Any], params: dict[str, Any] | None = None) -> 
         sc_b = (p["w_kpl_money"] * float(_pwl(k_mon, [-0.025, 0.0, 0.015], [-1.0, -0.1, 0.85])) - (2.0 if k_spb else 0.0)) if tm else 0.0
         if k_msg <= 1.0 and op > 0.01:
             sc_b -= p["w_kpl_air"]
-        sc_c = -p["w_micro_pen"] * float(_pwl(m_pct, [0.0, 0.15, 0.30], [1.0, 0.5, 0.0]))
+        sc_c = 0.0 if float(p["w_micro_pen"]) == 0.0 else -float(p["w_micro_pen"]) * float(_pwl(m_pct, [0.0, 0.15, 0.30], [1.0, 0.5, 0.0]))
         sc_c += float(_pwl(op, [-0.06, p["op_mid"], 0.04, 0.08], [-1.0, 1.5, 1.0, -2.5]))
         rk_wt = calc_l2_rk_wt(amt_rk)
         sc_d = p["w_old_lead"] * (0.6 * float(_pwl(zt60, [0.0, 1.0, 3.0], [0.0, 0.4, 1.0])) + 0.4 * float(_pwl(w250, [0.15, 0.45, 1.00], [0.0, 0.5, 1.0])))
         sc_d += p["w_core_drag"] * float(_pwl(p_zt_cnt, [1.0, 3.0, 6.0], [0.0, 0.7, 1.0])) * rk_wt
         sc_d += p["w_inst_lhb"] * float(_pwl(inst, [0.0, 0.4, 0.8, 2.0], [0.0, 0.3, 0.7, 1.0]))
-        sc_d += p["w_zsxq_fund"] * float(_pwl(zr60, [0.0, 3.0, 10.0], [0.0, 0.5, 1.0])) * float(_pwl(m_pct, [0.0, 0.25, 0.60, 0.90], [0.0, 0.5, 1.0, 1.1]))
+        if float(p["w_zsxq_fund"]) != 0.0:
+            sc_d += float(p["w_zsxq_fund"]) * float(_pwl(zr60, [0.0, 3.0, 10.0], [0.0, 0.5, 1.0])) * float(_pwl(m_pct, [0.0, 0.25, 0.60, 0.90], [0.0, 0.5, 1.0, 1.1]))
         score_l2 = sc_a + sc_b + sc_c + sc_d
 
         base_sc = 70.0 + (score_l2 - p["thr_l2_dev"]) / p["sd_l2_dev"] * 10.0 + p["l2_shift"]
@@ -1267,11 +1346,8 @@ def score_l1_lowopen(ctx: dict[str, Any], params: dict[str, Any] | None = None) 
         c6 = str(r.c6)
         plate = str(r.kpl_plate or "")
         cb = (ctx.get("cb_10_by_plate") or {}).get(plate) or {}
-        d10_st = float(cb.get("d10_max_streak") or 0.0)
-        kpl_hit = bool(plate and ctx["plate_180_cnt"].get(plate, 0) > 0)
         elig_a = (int(r.streak or 0) == 1) and bool(r.is_zt) and (not bool(r.is_yizi))
-        elig_b = kpl_hit and (d10_st >= 2.0) and (not bool(r.is_zt))
-        if not (elig_a or elig_b):
+        if not elig_a:
             continue
         qf = _extract_quote_fields(c6, float(r.close or 0.0), ctx)
         op = float(qf["open_ret"])
@@ -1293,31 +1369,13 @@ def score_l1_lowopen(ctx: dict[str, Any], params: dict[str, Any] | None = None) 
 
         sr = float(r.seal_ratio or 0.5)
         zt60 = float(r.zt_cnt_60d or 0.0)
-        pr1 = float(r.ret or 0.0)
-        amt20 = max(0.05, float(ctx["amt20_map"].get(c6, float(r.amt_yi or 1.0))))
-        amt20_bps = amt20 / mkt_amt * 10000.0
-        raw_b = (
-            0.5 * demine
-            + float(_pwl(d10_st, [2.0, 3.0, 4.0, 6.0], [-4.0, 1.0, 3.0, 4.0]))
-            + (3.0 if cb.get("d10_yizi_open", 0.0) >= 1.0 else float(_pwl(float(cb.get("d10_open_ret") or -1.0), [-0.04, 0.0, 0.03, 0.07], [-6.0, 0.0, 2.0, 3.0])))
-            + float(_pwl(float(cb.get("plate_0925_strong_cnt_ex") or 0.0), [0.0, 2.0, 4.0, 9.0, 16.0], [-6.0, 0.0, 3.0, 1.0, -1.0]))
-            + float(_pwl(pr1, [0.03, 0.06, 0.09, 0.14, 0.19], [-10.0, 0.0, 4.0, 2.0, -1.0]))
-            + float(_pwl(op, [-0.05, -0.02, 0.01, 0.045, 0.07, 0.09], [-6.0, 0.0, 3.0, 4.0, 0.0, -14.0]))
-            + float(_pwl(amt20_bps, [0.0, 1.0, 2.5, 6.0, 15.0], [-8.0, -1.0, 3.0, 3.0, 0.0]))
-        )
-        sc_a = (
+        # S6.2 A5: 清理 L1 永不触发的 elig_b (7项 L1_B_* 死特征) 分支，保留 elig_a 全部逻辑
+        score_l1 = (
             float(_pwl(op, [-0.10, -0.06, -0.04, -0.02, 0.0, 0.025, 0.05], [4.0, 9.0, 11.5, 8.5, 5.5, 1.5, -8.0]))
             + float(_pwl(sr, [0.0, 0.05, 0.11, 0.22], [5.0, 4.0, 0.0, -6.0]))
             + float(_pwl(zt60, [1.0, 2.0, 4.0], [-4.0, 4.0, 6.0]))
             + float(_pwl(yz20, [0.0, 0.5, 1.5], [0.0, -1.5, -10.0]))
-        ) if elig_a else -12.0
-        b_contrib = float(_pwl(raw_b, [8.0, 12.0, 16.0, 22.0], [-4.0, 3.0, 11.0, 16.0]))
-        if elig_a and elig_b:
-            score_l1 = max(sc_a, sc_a + 0.35 * max(0.0, b_contrib))
-        elif elig_b and (not elig_a):
-            score_l1 = b_contrib
-        else:
-            score_l1 = sc_a
+        )
 
         tm = (ctx.get("thm_map") or {}).get(plate) or {}
         if tm:
@@ -1329,7 +1387,9 @@ def score_l1_lowopen(ctx: dict[str, Any], params: dict[str, Any] | None = None) 
         d_p1 = _calc_p1_short_delta(plate, ctx, p["w_p1_short"])
         yz09 = float(cb.get("t0_0925_10cm_yizi_cnt") or 0.0)
         d_p2_siph = -p["w_p2_yizi_siph"] * float(_pwl(yz09, [0.0, 1.0, 3.0], [0.0, 0.6, 1.2]))
-        sc_uni = round(base_sc + d_p1 + d_p2_siph, 4)
+        dsp60 = (ctx.get("days_since_peak_60d_map") or {}).get(c6, getattr(r, "days_since_peak_60d", None))
+        oh3_days60_pen = -4.0 if (dsp60 is not None and pd.notna(dsp60) and float(dsp60) > 20.0) else 0.0
+        sc_uni = round(base_sc + d_p1 + d_p2_siph + oh3_days60_pen, 4)
         tie_bps = round(float(r.amt_yi or 0.0) / mkt_amt * 10000.0, 4)
         passed = (len(vetos) == 0) and (sc_uni >= p["thr_uni"])
         # S5.0: all 20 main-portfolio wide_k1 rules retired (Pure Narrow Only)
@@ -1343,6 +1403,8 @@ def score_l1_lowopen(ctx: dict[str, Any], params: dict[str, Any] | None = None) 
             "code": c6, "qmt_code": _to_qmt_code(c6), "name": str(r.name or c6),
             "plate": plate, "score_uni": sc_uni, "score_uni_wide": sc_uni, "thr_uni": float(p["thr_uni"]),
             "score_l1": round(score_l1, 2), "overseas_down_veto": ov_down_veto,
+            "days_since_peak_60d": (int(dsp60) if dsp60 is not None and pd.notna(dsp60) else None),
+            "oh3_days60_pen": oh3_days60_pen,
             "tie_amt_bps": tie_bps, "gates_ok": len(vetos) == 0, "passed": passed,
             "wide_hits": wide_hits, "wide_passed_k1": bool(edge["passed_wide_k1"]), "edge": edge,
             "veto_reasons": vetos, **s44_f, **qf, "exit_spec": ex_spec,

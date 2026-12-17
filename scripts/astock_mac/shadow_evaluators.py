@@ -135,8 +135,8 @@ def eval_3to4_shadow(
     score_single_3to4_v40_row: Any,
     v22_diffs: list[dict[str, Any]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
-    V22_PRIORITY_CONFIG = {"p2_pos750_cut": p2_pos750_cut}
-    # 2. 三进四 (2026-12-03 永久剥离 m4_4way_bl15 5条四因子黑名单 -> 干净基础分>=90 + RD049 5档灯色 + af03 -> P2 pos750 < 0.50 挽救)
+    _ = (min_34_rd049, af03_req, light_5, p2_pos750_cut)
+    # 2. 三进四 (S6.2 [A2] 对齐 S4.5 平槛 >= 90：拆掉过时 RD049 五档升门槛与 P2 pos750 < 0.50 挽救分支)
     env3 = c3.get("env", {})
     def _is3b(ri, rqi):
         ilv = (not args.premarket or ri["code"] in mock_map) and ((not d3_str) or rqi.get("q_dt", "") > d3_str)
@@ -164,15 +164,14 @@ def eval_3to4_shadow(
 
         res = score_single_3to4_v40_row(row)
         sc_v = int(res["score"]) if (ilv and res["passed_skeleton"]) else -999
-        bl_hit = False  # m4_4way_bl15 permanently stripped on 2026-12-03
         pass_v20 = (sc_v >= 90) and res["passed_skeleton"] and ilv
         pass_v21 = pass_v20
 
         s34_af03 = float((res.get("components") or {}).get("T04", 0))
         pos750 = float(pos750_map.get(c6, float("nan")))
-        pass_rd49 = pass_v21 and (sc_v >= min_34_rd049) and ((not af03_req) or (s34_af03 == 4.0))
-        p2_rescued = bool(pass_v21 and (not pass_rd49) and np.isfinite(pos750) and (pos750 < V22_PRIORITY_CONFIG["p2_pos750_cut"]))
-        pass_v22 = pass_rd49 or p2_rescued
+        pass_rd49 = pass_v21
+        p2_rescued = False
+        pass_v22 = pass_v21
 
         trig_px = max(round(r["px_d3"] * 1.065, 2), round(rq.get("open", r["px_d3"] * 1.065), 2)) if ilv else round(r["px_d3"] * 1.065, 2)
         b_str = res.get("breakdown_str", "") if ilv else ("盘后待明日竞价 | " + res.get("breakdown_str", ""))
@@ -207,14 +206,6 @@ def eval_3to4_shadow(
             t34_v21.append({**item_base, "passed_base": True})
         if pass_v22:
             t34_v22.append({**item_base, "passed_base": True})
-
-        if pass_v21 and not pass_v22:
-            v22_diffs.append({"strategy": "3to4", "code": c6, "name": r.get("name", c6), "type": "RD049灯色拦截", "v20_score": sc_v, "shadow_score": "灯色降仓拦截", "reason": f"RD049({light_5})需>={int(min_34_rd049)}且af03=4,且pos750={pos750:.2f}>=0.50"})
-        elif p2_rescued:
-            v22_diffs.append({"strategy": "3to4", "code": c6, "name": r.get("name", c6), "type": "P2低位挽救", "v20_score": sc_v, "shadow_score": sc_v, "reason": f"RD049({light_5})险些误杀但pos750={pos750:.2f}<0.50低位豁免放行"})
-        elif args.premarket and res["passed_skeleton"] and (not bl_hit):
-            p_txt = f"{pos750:.2f}" if np.isfinite(pos750) else "缺失"
-            v22_diffs.append({"strategy": "3to4", "code": c6, "name": r.get("name", c6), "type": "盘前位置预检", "v20_score": "待09:25", "shadow_score": f"pos750={p_txt}", "reason": f"RD049={light_5}(门槛{int(min_34_rd049)}),低位豁免{'已激活(<0.50)' if (np.isfinite(pos750) and pos750 < 0.50) else '未触发(>=0.50)'}"})
 
     t34_eval.sort(key=lambda x: (-int(x["passed_v22"]), -int(x["passed_v21"]), -x["sc_base"], 0 if x["open_pct"] >= 0.065 else 1, x["code"]))
     t34_v21.sort(key=lambda x: (-x["sc_base"], 0 if x["open_pct"] >= 0.065 else 1, x["code"]))

@@ -121,7 +121,7 @@ _LOG_MIRROR_FAIL_UNTIL = [0]
 
 
 def _flush_log_mirror():
-    """纯wb单向写回Mac日志镜像(带单调递增空格填充防RDP残余尾字节), 异常静默绝不拖慢交易"""
+    """纯wb单向写回Mac日志镜像(带单调递增空格填充防RDP残余尾字节), 严禁threading防大QMT定时器失灵"""
     try:
         if (os.name != "nt") and (not LOG_MIRROR_FORCE_WRITE):
             return
@@ -129,7 +129,8 @@ def _flush_log_mirror():
         if not log_p:
             return
         if (not LOG_MIRROR_FORCE_WRITE) and _LOG_MIRROR_FAIL_UNTIL[0] > 0:
-            if _now_sec() < _LOG_MIRROR_FAIL_UNTIL[0]:
+            now_s = _now_sec()
+            if 0 < (_LOG_MIRROR_FAIL_UNTIL[0] - now_s) <= 120:
                 return
             _LOG_MIRROR_FAIL_UNTIL[0] = 0
         raw_b = ("\n".join(_LOG_RING) + "\n").encode("utf-8", "replace")

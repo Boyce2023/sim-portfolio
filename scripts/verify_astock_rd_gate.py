@@ -937,6 +937,8 @@ def _check_dir_v3(target: Path, track: str) -> int:
     _check_cold_storage(target, fails, warns)
     if "backtests_astock2" in str(target):
         _check_astock2_hard_rails(target, fails, warns)
+    elif "backtests_astock" in str(target):
+        _check_astock_ssot_and_hygiene(target, fails, warns)
 
     # Parse summary.json & validate V3 anti-overfitting rails
     sj_path = target / "summary.json"
@@ -974,6 +976,51 @@ def _check_dir_v3(target: Path, track: str) -> int:
         return 1
     print("RESULT: PASS (all V3.0 hard gates green)")
     return 0
+
+
+def _check_astock_ssot_and_hygiene(target: Path, fails: list[str], warns: list[str]) -> None:
+    """Enforce S6.2+ SSOT & anti-stale-pool hard rails on astock short-term research directories."""
+    stale_re = re.compile(
+        r"(?:portfolio_pools_enriched\.pkl|w4d_s5_plus_cache\.pkl|s5_p13_baseline_cache\.pkl|"
+        r"s6_ext_2026_1214\.pkl|backtests_astock/_archive/)"
+    )
+    old_prio_re = re.compile(r'["\']s_duli_20cm["\']\s*:\s*0\.2\b')
+    for p in _iter_py_files(target):
+        txt = p.read_text(encoding="utf-8", errors="ignore")
+        if stale_re.search(txt):
+            fails.append(f"G_STALE_POOL_REF 禁止读取已归档旧底池，请改用 load_s62_backtest_ssot / astock_backtest_engine: {p.name}")
+        if old_prio_re.search(txt):
+            fails.append(f"G_HARDCODED_OLD_PRIO 禁止硬编码过时 S45_PRIO(s_duli_20cm=0.2)，请从 astock_strategy_catalog.json 动态读取: {p.name}")
+    # Check trade/diff CSVs for raw opaque tier2_fill or out-of-window transient trades
+    cat_p = Path(__file__).resolve().parents[2] / "sim-portfolio/data/astock_strategy_catalog.json"
+    start_map = {}
+    if cat_p.exists():
+        cat = json.loads(cat_p.read_text(encoding="utf-8"))
+        start_map = {s["id"]: str(s.get("effective_start_date", "2021-11-16")) for s in cat.get("strategies", [])}
+    cn_to_sid = {"独立五板": "s_5ban", "独立卡异动": "s_duli_kayidong", "独立四板": "s_duli_4b", "Duli4b": "s_duli_4b", "控异动S4": "s_abn12", "控异动C3": "s_abn12"}
+    for csv_p in sorted(target.glob("*.csv")):
+        if not any(k in csv_p.name.lower() for k in ("trade", "diff", "ledger")):
+            continue
+        try:
+            df = pd.read_csv(csv_p)
+        except Exception:
+            continue
+        for col in ("cn_strategy", "strategy", "sid"):
+            if col in df.columns and "cn_strategy" not in df.columns and col == "sid":
+                if (df[col].astype(str) == "tier2_fill").any():
+                    fails.append(f"G_OPAQUE_TIER2_FILL 交易表未展开 tier2_fill 真实策略名: {csv_p.name}")
+            elif col in df.columns and col != "sid":
+                if (df[col].astype(str) == "tier2_fill").any():
+                    fails.append(f"G_OPAQUE_TIER2_FILL 交易表含未解析 tier2_fill: {csv_p.name}")
+        if "buy_date" in df.columns:
+            scol = "cn_strategy" if "cn_strategy" in df.columns else ("sid" if "sid" in df.columns else ("strategy" if "strategy" in df.columns else None))
+            if scol:
+                for bd_v, sv in zip(df["buy_date"].astype(str).str[:10], df[scol].astype(str)):
+                    sid = cn_to_sid.get(sv, sv)
+                    esd = start_map.get(sid)
+                    if esd and len(bd_v) == 10 and bd_v < esd:
+                        fails.append(f"G_OUT_OF_WINDOW_TRADE {csv_p.name}: {sid} buy_date={bd_v} < {esd}")
+                        break
 
 
 def _check_astock2_hard_rails(target: Path, fails: list[str], warns: list[str]) -> None:

@@ -28,6 +28,8 @@ STRATEGY_ALIAS_MAP = {
     "fangong": "s_fangong", "反攻": "s_fangong",
     "manual_astock2_park": "manual_astock2_park", "manual_park": "manual_astock2_park",
     "astock2_park": "manual_astock2_park", "停泊": "manual_astock2_park", "手工停泊": "manual_astock2_park",
+    "s_a2_tech_top2_yield": "s_a2_tech_top2_yield", "a2_tech_top2_yield": "s_a2_tech_top2_yield",
+    "科技前2近线提拔": "s_a2_tech_top2_yield", "可调整尾槽": "s_a2_tech_top2_yield",
 }
 
 HINT_HANDLERS: dict[str, Callable[[dict], list[str]]] = {}
@@ -109,7 +111,7 @@ STRATEGY_INTRADAY_RULES = {
         "exit_rule": "D1(买入当日)若收盘<=D1开盘*-4.0%触发D2_OPEN_EARLY_CUT次日09:25早撤；余持至D4收盘，D4封死20cm涨停延展骑乘至首个非涨停收盘(<=D8，跌停顺延)",
     },
     "duli_5b": {
-        "name": "独立五板（深市避函） V25.0",
+        "name": "独立五板（沪深避函） V25.0",
         "buy_window": "零梯队最高优：对应沪深开关ON且零10日监管/函/停牌/重点监控，次日非一字且高开<=+5.5%买入",
         "exit_rule": "买入次日(D2)至D4盘中触及或越过10日100%严重异动95%止盈线立即止盈(max(今开,95%线+0.01))；否则持至D4收盘清仓(跌停顺延)",
     },
@@ -152,6 +154,11 @@ STRATEGY_INTRADAY_RULES = {
         "name": "单账户停泊仓 (astock2/手工让位)",
         "buy_window": "非短线买单；仅在短线主仓空仓时作为资金停泊位持有，默认全天不动",
         "exit_rule": "09:25遇高顺位短线出单自动让路(屏蔽周一s_1to2直买/s_fangong/s_duli_20cm；昨涨停PrevZT保护不让路)；遇s_1to2突破单仅触价瞬间(warn=0.0%)急卖换仓，遇s_3to4/s_high突破单距触价<=1.0%急卖换仓；14:54遇独立四板且T+1可卖且非昨涨停则FORCE_1454_SWAP尾盘联动换仓",
+    },
+    "s_a2_tech_top2_yield": {
+        "name": "科技前2近线提拔（可调整） S6.2",
+        "buy_window": "全主仓空仓尾槽补位：astock2 科技表A前2名 +8% 比例加分近线提拔（沿用源策略直买或突破窗口，走 s_5ban 通道）",
+        "exit_rule": "次日起遇正常主仓策略出单 09:25 plan_A 自动让路换仓（若昨日涨停则触发 KeepZT 锁仓保护不让路，遇 BREAKOUT 走盘中条件联动）；无让路时按 14:55 未封涨停清仓或跟随源策略卖点离场",
     },
 }
 
@@ -839,6 +846,28 @@ def _hint_manual_astock2_park(ctx: dict) -> list[str]:
             f"[manual_astock2_park 停泊仓] 当前涨跌幅{cur_pct_p:+.2f}% | 默认全天不动；遇高顺位让路(屏蔽周一s_1to2直买/s_fangong/s_duli_20cm，s_1to2突破仅触价0.0%急卖)；14:54若T+1可卖且非昨涨停可联动换入独立四板"
         )
     return hints
+
+
+@register_hint("s_a2_tech_top2_yield")
+def _hint_s_a2_tech_top2_yield(ctx: dict) -> list[str]:
+    is_suspended, is_dt_locked, is_zt_now = ctx["is_suspended"], ctx["is_dt_locked"], ctx["is_zt_now"]
+    eff_hm, prev_c, now_p = ctx["eff_hm"], ctx["prev_c"], ctx["now_p"]
+    cur_pct_a2 = ((now_p / prev_c) - 1.0) * 100.0 if (prev_c > 0.0 and now_p > 0.0) else 0.0
+    if is_suspended:
+        return ["[s_a2_tech_top2_yield 科技前2近线提拔（可调整）] 今日停牌，继续持有，暂停自动让路与尾盘清仓"]
+    if is_dt_locked:
+        return ["[s_a2_tech_top2_yield 科技前2近线提拔（可调整）] 当前封死跌停不可卖，卖单顺延至下一非跌停交易日09:25清仓"]
+    if is_zt_now:
+        return [
+            f"[s_a2_tech_top2_yield 科技前2近线提拔（可调整）] 当前封涨停({cur_pct_a2:+.2f}%)，继续锁仓持有；若收盘封板则次日触发KeepZT保护不让路"
+        ]
+    if eff_hm >= 1450:
+        return [
+            f"[s_a2_tech_top2_yield 科技前2近线提拔（可调整）] 尾盘未封涨停({cur_pct_a2:+.2f}%)，按14:55未封清仓或源策略卖点离场"
+        ]
+    return [
+        f"[s_a2_tech_top2_yield 科技前2近线提拔（可调整）] 当前涨跌幅{cur_pct_a2:+.2f}% | 次日遇正常主仓策略出单默认09:25 plan_A让路(昨日涨停KeepZT保护不让路，BREAKOUT走盘中条件联动)；无让路则按14:55未封清仓或源策略卖点执行"
+    ]
 
 
 def build_strategy_intraday_hint(

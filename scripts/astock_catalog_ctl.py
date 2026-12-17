@@ -52,6 +52,9 @@ def cmd_check() -> int:
             sp = ROOT / s["script"]
             if not sp.exists():
                 errs.append(f"MISSING_SCRIPT: {sid} -> {s['script']}")
+            esd = str(s.get("effective_start_date") or "")
+            if len(esd) != 10 or esd[4] != "-" or esd[7] != "-":
+                errs.append(f"MISSING_EFFECTIVE_START_DATE: {sid} -> {esd!r}")
     if errs:
         print("CATALOG CHECK FAILED:")
         for e in errs:

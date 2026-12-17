@@ -54,8 +54,8 @@ def _load_s4_validator():
 def test_a_retired_s_20cm_deepopen() -> None:
     assert "s_20cm_deepopen" in emitter.RETIRED_BUY_STRATEGIES
     assert "s_20cm_deepopen" not in emitter.ACTIVE_BUY_STRATEGIES
-    assert s4_emit.DISPLAY_VERSION == "S6.1"
-    assert emitter.SYSTEM_VERSION == "V25.2"
+    assert s4_emit.DISPLAY_VERSION == "S6.2"
+    assert emitter.SYSTEM_VERSION == "V25.3"
     assert emitter.SCHEMA_VERSION == "v25_daily_order_signal_v1"
 
     # 1) Buy path: v22_pick_obj with s_20cm_deepopen or legacy "20cm" MUST NOT trigger buy
@@ -307,7 +307,7 @@ def test_f_s42_4to5_priority_and_cancel_hhmm() -> None:
     )
     assert emitter.ACTIVE_BUY_STRATEGIES == expected_order, emitter.ACTIVE_BUY_STRATEGIES
     reg = json.loads((SIM_DIR / "data" / "s4_strategy_registry.json").read_text(encoding="utf-8"))
-    assert reg["version"] == "S6.1"
+    assert reg["version"] == "S6.2"
     reg_ids = [r["id"] for r in reg["strategies"]]
     assert reg_ids.index("s_3to4") < reg_ids.index("s_high") < reg_ids.index("s_2to3") < reg_ids.index("s_4to5") < reg_ids.index("s_1to2")
 
@@ -491,7 +491,7 @@ def main() -> int:
     test_f_s42_4to5_priority_and_cancel_hhmm()
     test_g_s42_duli5b_yizi_filter_and_l4_b1_b2()
     test_h_s42_csi1000_overseas_gate_l4_l1_only()
-    print("\n=== ALL S6.1 / V25.2 LIVE UPGRADE UNIT TESTS PASS (7/7) ===")
+    print("\n=== ALL S6.2 / V25.3 LIVE UPGRADE UNIT TESTS PASS (7/7) ===")
     return 0
 
 

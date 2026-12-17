@@ -323,9 +323,11 @@ def is_manual_park_plan(plan_obj: dict | None, src: dict | None = None, plan_met
     p = plan_obj if isinstance(plan_obj, dict) else {}
     s = src if isinstance(src, dict) else (p.get("sell") if isinstance(p.get("sell"), dict) else p)
     m = plan_meta if isinstance(plan_meta, dict) else (p.get("sell_meta") if isinstance(p.get("sell_meta"), dict) else {})
+    strat_s = str(s.get("strategy") or p.get("strategy") or m.get("strategy") or "").strip()
+    if strat_s == "s_a2_tech_top2_yield":
+        return False
     if bool(s.get("yield_on_any_buy") or p.get("yield_on_any_buy") or m.get("yield_on_any_buy")):
         return True
-    strat_s = str(s.get("strategy") or p.get("strategy") or m.get("strategy") or "").strip()
     return strat_s == "manual_astock2_park"
 
 

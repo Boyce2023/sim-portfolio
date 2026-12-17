@@ -49,8 +49,8 @@ def _load_qmt_module():
 def _make_full_payload(buy: dict, sell: dict, trade_date: str = "2026-12-15", sig_date: str = "2026-12-14", tag: str = "TEST") -> dict:
     return {
         "schema": "v25_daily_order_signal_v1",
-        "display_version": "S6.1",
-        "system_version": "V25.2",
+        "display_version": "S6.2",
+        "system_version": "V25.3",
         "source_version": "V23.2_Full",
         "trade_date": trade_date,
         "sig_date": sig_date,
@@ -857,8 +857,8 @@ class TestS6EngineeringStress(unittest.TestCase):
                     snapshot_path=snap_p, generated_at_override="2026-12-15 09:25:05", trade_date_override="2026-12-15",
                 )
             rg_pl = pl_rg.get("independent_regime_guard") or {}
-            self.assertEqual(pl_rg["display_version"], "S6.1")
-            self.assertEqual(pl_rg["system_version"], "V25.2")
+            self.assertEqual(pl_rg["display_version"], "S6.2")
+            self.assertEqual(pl_rg["system_version"], "V25.3")
             self.assertEqual(rg_pl.get("overall_status"), "RED_REGIME_SHIFT")
             self.assertEqual(rg_pl.get("alert_level"), "RED_REGIME_SHIFT")
             self.assertEqual((rg_pl.get("strategies") or {}).get("s_duli_kayidong", {}).get("consec_big_losses"), 2)

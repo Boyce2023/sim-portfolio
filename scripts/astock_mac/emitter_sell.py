@@ -657,7 +657,7 @@ def build_v232_buy_exit_ref(buy: dict, trade_date: str, pick_meta: dict | None =
     b_strat = STRAT_ID_MAP.get(raw_b, raw_b)
     if b_mode == "NONE" or (not b_code) or b_strat in _em("RETIRED_STRATEGIES", RETIRED_STRATEGIES):
         return None
-    if b_strat not in ("s_3to4", "s_2to3", "s_20cm", "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen", "s_abn12", "s_duli_kayidong"):
+    if b_strat not in ("s_3to4", "s_2to3", "s_20cm", "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen", "s_abn12", "s_duli_kayidong", "s_a2_tech_top2_yield"):
         return None
     ref: dict = {"strategy": b_strat, "code": b_code, "fields": {}, "sources": {}}
     if b_strat == "s_3to4":
@@ -719,6 +719,15 @@ def build_v232_buy_exit_ref(buy: dict, trade_date: str, pick_meta: dict | None =
             "SELL_1455_MODE_RULE": "D1 sealed->CLOSE_NOT_ZT else NONE; D2->CLOSE_FORCE",
         }
         ref["sources"] = {"SELL_PRE_LIMIT_TP_PX": "s61_duli_kayidong_95pct_tp"}
+    elif b_strat == "s_a2_tech_top2_yield":
+        src_s_ref = str((pick_meta or {}).get("source_strategy") or "").strip()
+        ref["fields"] = {
+            "SELL_STRATEGY": "s_5ban",
+            "SELL_1455_MODE": "CLOSE_NOT_ZT",
+            "source_strategy": src_s_ref,
+            "yield_policy": "PLAN_A_WITH_KEEP_ZT",
+        }
+        ref["sources"] = {"SELL_1455_MODE": "s62_a2_tech_top2_yield_default"}
     elif b_strat == "s_2to3":
         ref["fields"] = {
             "SELL_V232_2TO3_ENABLED": True,
@@ -769,7 +778,7 @@ def build_sell_params(
         else:
             src = raw_plan.get("sell") if isinstance(raw_plan.get("sell"), dict) else raw_plan
             buy_date = str(src.get("buy_date") or raw_plan.get("buy_date") or "").strip()
-            for mk in ("abn12_leg", "hold_cap", "exit_spec", "exit_tree", "is_l1_deep", "open_ret", "buy_open_ret", "buy_day_sealed"):
+            for mk in ("abn12_leg", "hold_cap", "exit_spec", "exit_tree", "is_l1_deep", "open_ret", "buy_open_ret", "buy_day_sealed", "source_strategy"):
                 if mk in src and src[mk] is not None:
                     meta[mk] = src[mk]
                 elif mk in raw_plan and raw_plan[mk] is not None:
@@ -796,7 +805,7 @@ def build_sell_params(
             norm_explicit_sub = STRAT_ID_MAP.get(explicit_sub_raw, explicit_sub_raw) if explicit_sub_raw else ""
             if norm_explicit_sub:
                 if (not norm_sell_strat) or (
-                    norm_sell_strat == "s_5ban" and (norm_explicit_sub in TIER2_ABN_STRATEGIES or norm_explicit_sub == "manual_astock2_park")
+                    norm_sell_strat == "s_5ban" and (norm_explicit_sub in TIER2_ABN_STRATEGIES or norm_explicit_sub in ("manual_astock2_park", "s_a2_tech_top2_yield"))
                 ) or (
                     norm_sell_strat == "s_20cm" and norm_explicit_sub in RANGLU_20CM_STRATEGIES
                 ):
@@ -814,7 +823,7 @@ def build_sell_params(
                     meta["strategy"] = norm_sell_strat
                     meta["wire_sell_strategy"] = "s_20cm"
                     sell["SELL_STRATEGY"] = "s_20cm"
-                elif norm_sell_strat in TIER2_ABN_STRATEGIES or norm_sell_strat == "manual_astock2_park":
+                elif norm_sell_strat in TIER2_ABN_STRATEGIES or norm_sell_strat in ("manual_astock2_park", "s_a2_tech_top2_yield"):
                     meta["strategy"] = norm_sell_strat
                     meta["wire_sell_strategy"] = "s_5ban"
                     sell["SELL_STRATEGY"] = "s_5ban"
@@ -1045,8 +1054,10 @@ def build_sell_params(
         prev_sig_td = str((prev_sig_obj or {}).get("trade_date") or "")[:10] if isinstance(prev_sig_obj, dict) else ""
         prev_sig_buy = ((prev_sig_obj or {}).get("buy") or {}) if isinstance(prev_sig_obj, dict) else {}
         prev_sig_pm = ((prev_sig_obj or {}).get("pick_meta") or {}) if isinstance(prev_sig_obj, dict) else {}
+        prev_sig_sell = ((prev_sig_obj or {}).get("sell") or {}) if isinstance(prev_sig_obj, dict) else {}
+        prev_sig_sm = ((prev_sig_obj or {}).get("sell_meta") or {}) if isinstance(prev_sig_obj, dict) else {}
         snap_dt_g = str(snapshot.get("date") or snapshot.get("updated_at") or "")[:10]
-        _HYDRATE_STRATS = ("s_1to2", "s_2to3", "s_3to4", "s_4to5", "s_high", "s_5ban", "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen", "s_duli_20cm")
+        _HYDRATE_STRATS = ("s_1to2", "s_2to3", "s_3to4", "s_4to5", "s_high", "s_5ban", "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen", "s_duli_20cm", "s_a2_tech_top2_yield")
         for p_g in (snapshot.get("positions") or []):
             vol_g = int(p_g.get("volume") or 0)
             can_g = int(p_g.get("can_use") or 0)
@@ -1056,15 +1067,22 @@ def build_sell_params(
             c6_g = qcode_g.split(".")[0].zfill(6)
             pinfo_g = pf_idx_gen.get(c6_g) or pf_idx_gen.get(qcode_g) or {}
             raw_s_g = str(pinfo_g.get("strategy_id") or pinfo_g.get("strategy") or "").strip()
+            src_strat_g = str(pinfo_g.get("source_strategy") or "").strip()
             b_dt_g = str(pinfo_g.get("buy_date") or pinfo_g.get("entry_date") or "").strip()[:10]
             src_lbl_g = str(pf_p_gen)
             if (not raw_s_g) and prev_sig_td and prev_sig_td < trade_date[:10] and to_qmt_code(prev_sig_buy.get("BUY_CODE") or "") == qcode_g:
                 raw_s_g = str(prev_sig_pm.get("strategy") or prev_sig_buy.get("BUY_STRATEGY") or "").strip()
+                src_strat_g = str(prev_sig_pm.get("source_strategy") or "").strip()
                 b_dt_g = prev_sig_td
+                src_lbl_g = str(prev_sig_p)
+            elif (not raw_s_g) and prev_sig_td and prev_sig_td < trade_date[:10] and to_qmt_code(prev_sig_sell.get("SELL_CODE") or "") == qcode_g:
+                raw_s_g = str(prev_sig_sm.get("strategy") or prev_sig_sell.get("SELL_STRATEGY") or "").strip()
+                src_strat_g = str(prev_sig_sm.get("source_strategy") or "").strip()
+                b_dt_g = str(prev_sig_sm.get("buy_date") or prev_sig_td).strip()[:10]
                 src_lbl_g = str(prev_sig_p)
             sid_g = STRAT_ID_MAP.get(raw_s_g, raw_s_g) if raw_s_g else ""
             if sid_g in _HYDRATE_STRATS and ((not b_dt_g) or b_dt_g < trade_date[:10]):
-                wire_g = "s_20cm" if sid_g in RANGLU_20CM_STRATEGIES else sid_g
+                wire_g = "s_20cm" if sid_g in RANGLU_20CM_STRATEGIES else ("s_5ban" if sid_g == "s_a2_tech_top2_yield" else sid_g)
                 sell["SELL_CODE"] = qcode_g
                 sell["SELL_STRATEGY"] = wire_g
                 pc_g = float(p_g.get("pre_close") or p_g.get("last_close") or 0.0) or _em('_lookup_prev_close_table1', _lookup_prev_close_table1)(qcode_g, trade_date) or _em('_fetch_tencent_pre_close', _fetch_tencent_pre_close)(qcode_g, trade_date=trade_date)
@@ -1086,6 +1104,8 @@ def build_sell_params(
                 meta["has_sell_plan"] = True
                 meta["strategy"] = sid_g
                 meta["wire_sell_strategy"] = wire_g
+                if src_strat_g:
+                    meta["source_strategy"] = src_strat_g
                 meta["auto_hydrated_manual_active"] = True
                 if b_dt_g:
                     meta["buy_date"] = b_dt_g
@@ -1161,6 +1181,10 @@ def apply_v253_sell_execution_profile(
     b_strat = STRAT_ID_MAP.get(raw_bs, raw_bs) if raw_bs else ""
     raw_ss = str((sell_meta or {}).get("strategy") or sell.get("SELL_STRATEGY") or "").strip()
     s_strat = STRAT_ID_MAP.get(raw_ss, raw_ss) if raw_ss else ""
+    if s_strat == "s_a2_tech_top2_yield":
+        raw_src_s = str((sell_meta or {}).get("source_strategy") or "").strip()
+        if raw_src_s:
+            s_strat = STRAT_ID_MAP.get(raw_src_s, raw_src_s)
 
     _lb_raw = sell.get("SELL_LINKED_BO_WARN_PCT")
     _lb_val = float(_lb_raw) if _lb_raw is not None else -1.0
