@@ -676,7 +676,7 @@ def main():
         v22_tag = "✅V22过线(P2低位挽救)" if r["p2_rescued"] else ("✅V22过线" if r["passed_v22"] else ("⛔RD049拦截" if r["passed_v21"] else "⛔未过线"))
         gto34 = classify_gto_hand('s_3to4', r['sc_base'], bool(r['passed_v22']), r.get('breakdown_str', ''), is_yizi=bool(r.get('is_yizi', False)), thr_override=float(r49['min_34_score']))['short']
         print(
-            f"{i:02d}|{r['code']}|{r['name']}|{r['plate'][:10]}|昨收{r['px_d3']:.2f}|触发{r['trig_px']:.2f}(10:30撤)|"
+            f"{i:02d}|{r['code']}|{r['name']}|{r['plate'][:10]}|触发涨幅{(r['trig_px']/r['px_d3']-1.0)*100.0 if r['px_d3']>0 else 0.0:+.2f}%(10:30撤)|"
             f"得分{r['sc_base']}|{v22_tag}|{gto34}|pos20={r['pos20_d0']:.2f} pos750={p750_s} xq={r['xq_cnt_2d']}帖|"
             f"今开{r['open_pct']*100:+.2f}%|现{r['cur_pct']*100:+.2f}%|{r['breakdown_str'][:50]}"
         )

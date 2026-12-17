@@ -14,7 +14,7 @@ AUTO_JSON_STATE_PATH = ""
 SYSTEM_VERSION = "S4.0"
 DISPLAY_VERSION = "S4.2"
 ACCEPTED_SOURCE_VERSIONS = (
-    "V23.2_Full", "V25.0", "V25.0_Full", "V25.1", "V25.1_Full", "V25.2", "V25.2_Full",
+    "V23.2_Full", "V25.0", "V25.0_Full", "V25.1", "V25.1_Full", "V25.2", "V25.2_Full", "V25.3", "V25.3_Full",
     "S4", "S4.0", "S4.0_Full", "S4.1", "S4.1_Full", "S4.2", "S4.2_Full", "S6.0", "S6.0_Full", "S6.1", "S6.1_Full",
 )
 _V25_SCHEMA = "v25_daily_order_signal_v1"
@@ -32,19 +32,23 @@ _V25_SELL_FLOAT_KEYS = (
     "SELL_PRE_CLOSE", "SELL_ZT_PX", "SELL_0925_CUT_BELOW", "SELL_0925_TP_ABOVE",
     "SELL_PRE_LIMIT_TP_PX", "SELL_GUARD_ACTIVATE_PCT", "SELL_GUARD_FLOOR_PCT",
     "SELL_1455_YANG_MIN_PCT", "SELL_20CM_TRAIL_ARM_PCT", "SELL_20CM_TRAIL_DD_PP",
-    "SELL_2TO3_PM_MAX_PCT",
+    "SELL_2TO3_PM_MAX_PCT", "SELL_LINKED_BO_WARN_PCT",
 )
 _V25_SELL_INT_KEYS = (
     "SELL_GUARD_START_HHMM", "SELL_3TO4_RISK7_CNT", "SELL_3TO4_REOPEN_START_HHMM",
     "SELL_3TO4_REOPEN_CNT_MIN", "SELL_20CM_TRAIL_START_HHMM", "SELL_2TO3_HOLD_DAY",
     "SELL_2TO3_UNSEAL_HHMM", "SELL_2TO3_UNSEAL_BARS", "SELL_2TO3_PM_HHMM", "SELL_2TO3_PM_BARS",
+    "SELL_OPEN_DELAY_SEC", "SELL_CHASE_STEP_SEC", "SELL_HARD_FLOOR_SEC",
 )
 _V25_SELL_BOOL_KEYS = (
     "SELL_1030_VWAP_CUT", "SELL_1430_ZHA_BAN_RUN", "SELL_1430_REQUIRE_1030_ZT",
     "SELL_V232_3TO4_ENABLED", "SELL_V232_20CM_ENABLED", "SELL_V232_DULI_20CM_ENABLED", "SELL_V232_2TO3_ENABLED",
     "SELL_2TO3_BUY_DAY_SEALED",
 )
-_V25_SELL_STR_KEYS = ("SELL_CODE", "SELL_STRATEGY", "SELL_1455_MODE", "SELL_1455_YANG_SUBMODE", "SELL_BASKET_MODE")
+_V25_SELL_STR_KEYS = (
+    "SELL_CODE", "SELL_STRATEGY", "SELL_1455_MODE", "SELL_1455_YANG_SUBMODE",
+    "SELL_BASKET_MODE", "SELL_OPEN_INIT_LEVEL",
+)
 
 
 def _v25_state_candidates():
@@ -364,6 +368,9 @@ def _v25_validate_json_payload(payload, today_str, check_buy=True, check_sell=Tr
             return (False, "BAD_YANG_SUBMODE", "[AUTO_JSON] 铁锁5校验失败: SELL_1455_YANG_SUBMODE 非法")
         if "SELL_BASKET_MODE" in sell_cfg and sell_cfg["SELL_BASKET_MODE"] not in _VALID_SELL_BASKET_MODES:
             return (False, "BAD_SBASKET_MODE", "[AUTO_JSON] 铁锁5校验失败: SELL_BASKET_MODE 非法")
+        if "SELL_OPEN_INIT_LEVEL" in sell_cfg and sell_cfg["SELL_OPEN_INIT_LEVEL"] is not None:
+            if sell_cfg["SELL_OPEN_INIT_LEVEL"] not in _VALID_SELL_INIT_LEVELS:
+                return (False, "BAD_SELL_INIT_LVL", "[AUTO_JSON] 铁锁5校验失败: SELL_OPEN_INIT_LEVEL 非法")
         for sfk in _V25_SELL_FLOAT_KEYS:
             if sfk in sell_cfg and sell_cfg[sfk] is not None:
                 if not _v25_is_num(sell_cfg[sfk]):
@@ -372,6 +379,9 @@ def _v25_validate_json_payload(payload, today_str, check_buy=True, check_sell=Tr
                 if sfk == "SELL_2TO3_PM_MAX_PCT":
                     if fv is None or fv < -20.0 or fv > 20.0:
                         return (False, "BAD_PM_PCT", "[AUTO_JSON] 铁锁5校验失败: SELL_2TO3_PM_MAX_PCT 越界")
+                elif sfk == "SELL_LINKED_BO_WARN_PCT":
+                    if fv is None or fv < -1.0 or (fv < 0.0 and abs(fv + 1.0) > 1e-6) or fv > 10.0:
+                        return (False, "BAD_LINKED_BO", "[AUTO_JSON] 铁锁5校验失败: SELL_LINKED_BO_WARN_PCT 须为 -1.0 或 [0, 10]")
                 elif fv is None or fv < 0.0:
                     return (False, "BAD_SELL_NEG", "[AUTO_JSON] 铁锁5校验失败: {0} 不能为负".format(sfk))
         for sik in _V25_SELL_INT_KEYS:
@@ -385,6 +395,15 @@ def _v25_validate_json_payload(payload, today_str, check_buy=True, check_sell=Tr
                 elif sik == "SELL_3TO4_RISK7_CNT":
                     if iv < 0:
                         return (False, "BAD_RISK7", "[AUTO_JSON] 铁锁5校验失败: SELL_3TO4_RISK7_CNT 不能为负")
+                elif sik == "SELL_OPEN_DELAY_SEC":
+                    if iv < 0 or iv > 180:
+                        return (False, "BAD_SELL_DELAY", "[AUTO_JSON] 铁锁5校验失败: SELL_OPEN_DELAY_SEC 须在 [0, 180]")
+                elif sik == "SELL_CHASE_STEP_SEC":
+                    if iv < 2 or iv > 60:
+                        return (False, "BAD_SELL_STEP", "[AUTO_JSON] 铁锁5校验失败: SELL_CHASE_STEP_SEC 须在 [2, 60]")
+                elif sik == "SELL_HARD_FLOOR_SEC":
+                    if iv < 0 or iv > 300:
+                        return (False, "BAD_SELL_HFLOOR", "[AUTO_JSON] 铁锁5校验失败: SELL_HARD_FLOOR_SEC 须在 [0, 300]")
                 elif iv < 1:
                     return (False, "BAD_SELL_INT_POS", "[AUTO_JSON] 铁锁5校验失败: {0} 须>=1".format(sik))
         for sbk in _V25_SELL_BOOL_KEYS:
@@ -407,7 +426,7 @@ def _v25_capture_manual_boot_cfg(st):
     st["auto_json_manual_sell"] = m_sell
 
 
-def _v25_apply_payload_to_globals(today_str, buy_cfg, sell_cfg, inject_buy=True, inject_sell=True, force_buy_none=False, reset_buy_defaults=False):
+def _v25_apply_payload_to_globals(today_str, buy_cfg, sell_cfg, inject_buy=True, inject_sell=True, force_buy_none=False, reset_buy_defaults=False, reset_sell_defaults=False):
     g = globals()
     g["TRADE_DATE"] = str(today_str)
     if inject_buy:
@@ -456,6 +475,30 @@ def _v25_apply_payload_to_globals(today_str, buy_cfg, sell_cfg, inject_buy=True,
             if "BUY_BASKET_REF" in buy_cfg and isinstance(buy_cfg["BUY_BASKET_REF"], dict):
                 g["BUY_BASKET_REF"] = dict(buy_cfg["BUY_BASKET_REF"])
     if inject_sell:
+        if reset_sell_defaults:
+            g["SELL_CODE"] = ""
+            g["SELL_STRATEGY"] = "s_5ban"
+            g["SELL_PRE_CLOSE"] = 0.0
+            g["SELL_ZT_PX"] = 0.0
+            g["SELL_0925_CUT_BELOW"] = 0.0
+            g["SELL_0925_TP_ABOVE"] = 0.0
+            g["SELL_PRE_LIMIT_TP_PX"] = 0.0
+            g["SELL_1030_VWAP_CUT"] = False
+            g["SELL_1430_ZHA_BAN_RUN"] = False
+            g["SELL_1430_REQUIRE_1030_ZT"] = True
+            g["SELL_GUARD_START_HHMM"] = 0
+            g["SELL_1455_MODE"] = "NONE"
+            g["SELL_BASKET"] = []
+            g["SELL_BASKET_REF"] = {}
+            g["SELL_OPEN_DELAY_SEC"] = 0
+            g["SELL_OPEN_INIT_LEVEL"] = "bid2"
+            g["SELL_CHASE_STEP_SEC"] = 6
+            g["SELL_HARD_FLOOR_SEC"] = 12
+            g["SELL_LINKED_BO_WARN_PCT"] = -1.0
+            g["SELL_V232_3TO4_ENABLED"] = False
+            g["SELL_V232_20CM_ENABLED"] = False
+            g["SELL_V232_2TO3_ENABLED"] = False
+            g["SELL_V232_DULI_20CM_ENABLED"] = False
         for k in _V25_SELL_STR_KEYS:
             if k in sell_cfg and sell_cfg[k] is not None:
                 if k == "SELL_STRATEGY" and (not str(sell_cfg[k]).strip()):

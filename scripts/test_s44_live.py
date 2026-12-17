@@ -453,8 +453,12 @@ class TestS44Live(unittest.TestCase):
         self.assertFalse(r20._is_rq_0925_live(q_pre, "2026-12-11"))
         self.assertTrue(r20._is_rq_0925_live(q_ok, "2026-12-11"))
 
-        # A4: S4.5 EOD closeout dry-run verifies 2026-12-11 -> next 2026-12-14 GREEN
-        res = eod.run_eod_closeout(trade_date="2026-12-11", dry_run=True)
+        # A4: S4.5 EOD closeout dry-run verifies 2026-12-11 -> next 2026-12-14 GREEN (isolated bridge_dir)
+        import tempfile
+        with tempfile.TemporaryDirectory() as td_eod:
+            bdir = Path(td_eod)
+            (bdir / "live_account_snapshot.json").write_text(json.dumps({"date": "2026-12-11", "positions": []}), encoding="utf-8")
+            res = eod.run_eod_closeout(trade_date="2026-12-11", dry_run=True, bridge_dir=bdir)
         self.assertEqual(res["next_trade_date"], "2026-12-14")
         self.assertEqual(res["sell_plan_guard_status"], "GREEN")
 

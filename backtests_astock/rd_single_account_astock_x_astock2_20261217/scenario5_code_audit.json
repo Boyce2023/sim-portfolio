@@ -1,0 +1,53 @@
+{
+  "scenario_5_audit": [
+    {
+      "case": "A_T0_same_day_manual_buy_can_use_0",
+      "sell_code": "",
+      "missing_codes": [],
+      "note": "未配置 tomorrow_sell_plan.json，卖出参数留空",
+      "pass_no_false_alarm": true
+    },
+    {
+      "case": "B_EOD_1501_next_day_guard_without_plan",
+      "guard_status": "RED",
+      "held_codes": [
+        "600988"
+      ],
+      "missing_codes": [
+        "600988"
+      ],
+      "note": "实盘在持['600988']缺少2026-12-18有效tomorrow_sell_plan.json(当前plan_date=无)，QMT将无卖点保护！",
+      "gap_detected": "EOD sees T+0 stock for T+1 and flags RED, but does NOT auto-create manual_astock2_park plan"
+    },
+    {
+      "case": "C_T1_unplanned_astock2_no_tomorrow_sell_plan",
+      "sell_code": "",
+      "missing_codes": [
+        "600988"
+      ],
+      "has_sell_guard_missing_red": true,
+      "gap_detected": "If Buwen bought astock2 intraday and forgot tomorrow_sell_plan.json, emitter flags RED instead of auto-parking as manual_astock2_park"
+    },
+    {
+      "case": "D_T1_manual_park_with_no_buy",
+      "yield_action": "NO_BUY_HOLD_MANUAL_PARK",
+      "sell_0925_cut_below": 0.0,
+      "sell_1455_mode": "NONE",
+      "sell_guard_start_hhmm": 0,
+      "pass_protected_all_day": true
+    },
+    {
+      "case": "E_T1_manual_park_vs_s_abn12_current_behavior",
+      "yield_action": "YIELD_0925_MANUAL_PARK_SWAP",
+      "sell_0925_cut_below": 9999.0,
+      "gap_detected": "Currently yield_on_any_buy=True yields to ALL strategies incl. s_abn12/20cm/all BREAKOUT and ignores astock2 strong state!"
+    },
+    {
+      "case": "F_static_QMT_EOD_D4B_boundary_audit",
+      "qmt_has_can_use_0_stop_sell": true,
+      "eod_has_manual_park_role_tag": true,
+      "eod_auto_emits_manual_astock2_park_plan": false,
+      "d4b_blocks_when_holding_manual_park": true
+    }
+  ]
+}

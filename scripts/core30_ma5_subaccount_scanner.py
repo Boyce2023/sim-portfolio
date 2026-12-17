@@ -173,7 +173,8 @@ def _apply_live_quotes(cands: list[dict[str, Any]], live_quotes: dict[str, dict[
         elif touched:
             c["live_status"] = f"TOUCHED_CAP_FAIL({px_ret*100:+.2f}%)"
         else:
-            c["live_status"] = f"WATCH_LOW_OPEN(等回踩<={touch_px:.2f})"
+            _t_pct = (touch_px / c["t1_close"] - 1.0) * 100.0 if c.get("t1_close", 0) > 0 else 0.0
+            c["live_status"] = f"WATCH_LOW_OPEN(等回踩<={_t_pct:+.2f}%)"
     return triggered
 
 
@@ -195,7 +196,8 @@ def scan_core30_ma5(
         triggered = _apply_live_quotes(cands, qmap)
     elif premarket:
         for c in cands:
-            c["live_status"] = f"待09:25低开<={c['open_max_px']:.2f} & 回踩<={c['ma5_touch_px']:.2f}"
+            _t_pct = (c["ma5_touch_px"] / c["t1_close"] - 1.0) * 100.0 if c.get("t1_close", 0) > 0 else 0.0
+            c["live_status"] = f"待09:25低开<=-0.50% & 回踩<={_t_pct:+.2f}%"
     res: dict[str, Any] = {
         "schema": "s_core30_ma5_watch_v1",
         "strategy_id": "s_core30_ma5_watch",
@@ -233,7 +235,7 @@ def format_cli(res: dict[str, Any]) -> str:
         lines.append(
             f"  * [{rk}] {c['code6']} {c['name']}({c['mkt']}) | 昨额{c['t1_amt_yi']:.1f}亿 "
             f"20d排{c['t1_ret20_rk']*100:.1f}% 回撤{c['t1_dd20h_pct']:.1f}% | "
-            f"昨收{c['t1_close']:.2f} MA5={c['ma5_pit']:.2f}(触<={c['ma5_touch_px']:.2f}) | {c.get('live_status', '')}"
+            f"回踩MA5触发={(c['ma5_touch_px']/c['t1_close']-1.0)*100.0 if c.get('t1_close',0)>0 else 0.0:+.2f}% | {c.get('live_status', '')}"
         )
     if res["breadth_gate_lt35_pass"] and not res["candidates"]:
         lines.append("  (弱广度门已开，但无满足>=30亿/前5%动量/收在MA20之上/收在MA5之上的标的)")

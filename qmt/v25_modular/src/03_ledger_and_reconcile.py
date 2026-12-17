@@ -502,6 +502,14 @@ def _sync_basket_frz_baseline_after_clear(codes, frozen_q_snap, prev_base_map, p
     return True
 
 
+def _has_linked_bo_sell_started():
+    for sc in _get_all_sell_codes():
+        sl = _get_sell_slot(sc, is_basket=(sc != SELL_CODE))
+        if sl.get("linked_bo_armed") or sl.get("sell_active") or sl.get("sell_done"):
+            return True
+    return False
+
+
 def _evaluate_swap_gate(ContextInfo, hhmmss=93000, target_code=None):
     """P1.4+P2.4+v2.4 边卖边买门禁, 返回 (gate_open, fully_cleared, rolling_active)"""
     sell_codes = _get_all_sell_codes()
@@ -558,6 +566,19 @@ def _evaluate_swap_gate(ContextInfo, hhmmss=93000, target_code=None):
     if rem_list:
         _G_STATE["swap_zero_streak"] = 0
         _G_STATE["swap_cleared_ts"] = 0
+        warn_pct_chk = _safe_float(SELL_LINKED_BO_WARN_PCT, -1.0)
+        linked_bo_mode = (BUY_MODE == "BREAKOUT" and warn_pct_chk >= 0.0)
+        if linked_bo_mode and (not _has_linked_bo_sell_started()):
+            if not _G_STATE.get("linked_bo_wait_logged"):
+                _G_STATE["linked_bo_wait_logged"] = True
+                _log("[BREAKOUT联动待机] 老仓 [{0}] 维持原守卫, 等待新票接近触发价(<={1:.1f}%)后再联动换仓".format(
+                    ", ".join(rem_list), warn_pct_chk))
+            return (False, False, False)
+        tail_1454_swap_mode = (BUY_MODE == "TAIL_DIRECT" and SELL_1455_MODE == "FORCE_1454_SWAP")
+        if tail_1454_swap_mode and (not _G_STATE.get("swap_prior_sold_today")):
+            ss_t = _G_STATE.get("sell_single") or {}
+            if (not ss_t.get("sell_done")) and (not ss_t.get("sell_active")):
+                return (False, False, False)
         if BUY_SWAP_INCREMENTAL and hhmmss >= 93000:
             sell_c6s = _get_sell_c6_set()
             if target_code and (_code6(target_code) in sell_c6s):
@@ -566,6 +587,19 @@ def _evaluate_swap_gate(ContextInfo, hhmmss=93000, target_code=None):
                     _log("同股重叠硬禁令({0}): 严禁边卖边买, 必须等旧仓归零: [{1}]".format(
                         target_code, ", ".join(rem_list)))
                 return (False, False, False)
+            if linked_bo_mode and (not _G_STATE.get("linked_bo_rolling_logged")):
+                _G_STATE["linked_bo_rolling_logged"] = True
+                _log("[SWAP_MS] BREAKOUT条件联动已激活, 放行边卖边买滚动扫入: {0}".format(target_code or BUY_CODE))
+                _append_swap_ms_log({
+                    "event": "linked_bo_rolling_open",
+                    "code": str(target_code or BUY_CODE or ""),
+                    "order_id": "",
+                    "traded_vol": 0,
+                    "traded_px": 0.0,
+                    "available": _safe_nonneg_float(_G_STATE.get("last_avail_cash"), 0.0),
+                    "delta_ms": _swap_delta_ms(_G_STATE),
+                    "dry_run": DRY_RUN,
+                })
             return (True, False, True)
         if not _G_STATE["wait_swap_logged"]:
             _G_STATE["wait_swap_logged"] = True
@@ -638,7 +672,7 @@ def _evaluate_swap_gate(ContextInfo, hhmmss=93000, target_code=None):
     exp_act = base_pool_expect + 0.99 * actual_sold_amt_delta
     expected = exp_act if (all_deal_covered and actual_sold_amt_delta > 0.0) else max(exp_est, exp_act)
     cash_arrived = ((_G_STATE["swap_old_est_proceeds"] > 0.0) or (actual_sold_amt_delta > 0.0)) and ((avail + spent_total) >= expected)
-    need_wait_limit = 12 if expected > (base_pool_expect + 1000.0) else 2
+    need_wait_limit = 20 if expected > (base_pool_expect + 1000.0) else 2
     buf_elapsed = _elapsed_sec_safe(_G_STATE, "swap_cleared_ts", now_s) >= need_wait_limit
     if cash_arrived or buf_elapsed:
         return (True, True, False)
@@ -671,7 +705,7 @@ def _is_slot_rolling_eligible(stock_code, slot=None):
         has_saw = True
     return (
         BUY_SWAP_INCREMENTAL
-        and (BUY_MODE != "TAIL_DIRECT")
+        and (BUY_MODE != "TAIL_DIRECT" or SELL_1455_MODE == "FORCE_1454_SWAP")
         and bool(_get_all_sell_codes())
         and has_saw
         and (_code6(stock_code) not in _get_sell_c6_set())

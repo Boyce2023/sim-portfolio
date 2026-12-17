@@ -66,6 +66,9 @@ def _append_swap_ms_log(event_dict):
             "delta_ms": event_dict.get("delta_ms"),
             "dry_run": bool(event_dict.get("dry_run", DRY_RUN)),
         }
+        for ext_k in ("side", "slip_pct", "ref_label", "fill_px", "ref_px", "buy_code", "dist_pct", "warn_pct"):
+            if ext_k in event_dict:
+                rec[ext_k] = event_dict[ext_k]
         if not os.path.exists(bdir):
             os.makedirs(bdir, exist_ok=True)
         log_p = os.path.join(bdir, "swap_ms_log_{0}.jsonl".format(ymd))
@@ -308,7 +311,7 @@ def _warn_stale_tick_once(stock_code, tk):
 
 
 def _check_clock_drift(tk, trade_date_str):
-    """R5-P1-3+A9: 仅在连续竞价09:30:05至11:30:00与13:00:05至14:56:50每60秒核对有符号时差(|drift|>3.0秒告警)"""
+    """V25.3: 仅在连续竞价09:30:05至11:30:00与13:00:05至14:56:50每60秒核对有符号时差(|drift|>8.0秒告警, 消除3秒行情正常延迟虚警)"""
     hhmmss = _hhmmss_int()
     if not ((93005 <= hhmmss <= 113000) or (130005 <= hhmmss <= 145650)):
         return
@@ -325,12 +328,12 @@ def _check_clock_drift(tk, trade_date_str):
     _G_STATE["last_clock_drift_chk_ts"] = local_ts
     signed_drift = float(tick_ts) - float(local_ts)
     _G_STATE["clock_drift_sec"] = _round2(signed_drift)
-    if abs(signed_drift) > 3.0:
+    if abs(signed_drift) > 8.0:
         if signed_drift > 0.0:
             direction = "本地云服务器时钟偏慢(高危,可能晚触发)"
         else:
             direction = "行情时间戳滞后于本地(本地偏快或封板/冷门无新成交)"
-        _log("[CLOCK DRIFT WARNING] clock_drift_sec={0:+.2f}s (>3.0s) | {1} | 请核查Windows NTP校时!".format(
+        _log("[CLOCK DRIFT WARNING] clock_drift_sec={0:+.2f}s (>8.0s) | {1} | 请核查Windows NTP校时!".format(
             signed_drift, direction))
 
 
@@ -443,13 +446,40 @@ def _calc_dt_px(stock_code, pre_close):
     return max(0.01, _round2(pc * (1.0 - _limit_ratio(stock_code))))
 
 
+def _resolve_tick_limit_px(tk, keys, pre_close, is_upper=True):
+    if not isinstance(tk, dict):
+        return 0.0
+    pc = _safe_pos_float(pre_close, 0.0)
+    for k in keys:
+        v = _safe_pos_float(tk.get(k), 0.0)
+        if v <= 0.0:
+            continue
+        if pc > 0.0:
+            if is_upper and (not (pc * 1.03 <= v <= pc * 1.35)):
+                continue
+            if (not is_upper) and (not (pc * 0.65 <= v <= pc * 0.97)):
+                continue
+        return _round2(v)
+    return 0.0
+
+
 def _resolve_eff_zt_cap(stock_code, limit_px, tk):
+    pc_t = _safe_pos_float(tk.get("lastClose"), 0.0) if isinstance(tk, dict) else 0.0
+    tk_up = _resolve_tick_limit_px(tk, ("upperLimit", "upStopPrice", "highLimit"), pc_t, is_upper=True)
+    if tk_up > 0.0:
+        return tk_up
     eff_cap = _safe_pos_float(limit_px, 0.0)
-    if eff_cap <= 0.0 and isinstance(tk, dict):
-        lc = _safe_pos_float(tk.get("lastClose"), 0.0)
-        if lc > 0.0:
-            eff_cap = _calc_zt_px(stock_code, lc)
+    if eff_cap <= 0.0 and pc_t > 0.0:
+        eff_cap = _calc_zt_px(stock_code, pc_t)
     return eff_cap
+
+
+def _resolve_eff_dt_floor(stock_code, pre_close, tk):
+    pc_t = _safe_pos_float(pre_close, 0.0) or (_safe_pos_float(tk.get("lastClose"), 0.0) if isinstance(tk, dict) else 0.0)
+    tk_dn = _resolve_tick_limit_px(tk, ("lowerLimit", "downStopPrice", "lowLimit"), pc_t, is_upper=False)
+    if tk_dn > 0.0:
+        return tk_dn
+    return _calc_dt_px(stock_code, pc_t)
 
 
 def _calc_pre_bury_buy_px(open_ref_px, limit_px, max_chase_pct):
@@ -556,6 +586,89 @@ def _calc_sell_order_px(tick, dt_floor, pre_close, hhmmss):
     if hhmmss >= 145700 and pc > 0.0 and df > 0.0:
         return _round2(df)
     return _calc_cage_sell_px(tick, df)
+
+
+def _calc_sell_ladder_px(tick, dt_floor, pre_close, hhmmss, level="bid2", zt_px=0.0):
+    """V25.3 阶梯卖单取价: 支持 prebury/bid1/bid2/bid3/bid5/cage_floor, 强制 max(hard_cage_floor, min(zt_px, px)) 防57废单"""
+    if not isinstance(tick, dict):
+        tick = {}
+    pc = _safe_pos_float(pre_close, 0.0)
+    df = _safe_pos_float(dt_floor, 0.0)
+    if hhmmss >= 145700 and pc > 0.0 and df > 0.0:
+        return _round2(df)
+    hard_cage_floor = _calc_cage_sell_px(tick, df)
+    zt_cap = _safe_pos_float(zt_px, 0.0)
+    lvl = str(level or "cage_floor").strip().lower()
+    if lvl == "cage_floor":
+        px = hard_cage_floor
+    elif lvl == "prebury":
+        bench = _safe_pos_float(tick.get("open"), 0.0) or _safe_pos_float(tick.get("lastPrice"), 0.0) or pc
+        if hhmmss < 93000 and bench > 0.0:
+            if SELL_STRATEGY == "s_4to5" and pc > 0.0 and bench < pc * 0.96:
+                px = max(df if df > 0.0 else 0.01, _round2(bench * 0.985))
+            else:
+                px = _calc_yield_20cm_preopen_sell_px(bench, df)
+            px = max(hard_cage_floor, _round2(px))
+        else:
+            lvl = "bid2"
+            px = 0.0
+    else:
+        px = 0.0
+    depth_map = {"bid1": 0, "bid2": 1, "bid3": 2, "bid5": 4}
+    if lvl in depth_map:
+        want_idx = depth_map[lvl]
+        bids = tick.get("bidPrice")
+        found_px = 0.0
+        found_idx = -1
+        if isinstance(bids, (list, tuple)) and len(bids) > 0:
+            max_i = min(want_idx, len(bids) - 1)
+            for j in range(max_i, -1, -1):
+                cand = _safe_pos_float(bids[j], 0.0)
+                if cand > 0.0:
+                    found_px = cand
+                    found_idx = j
+                    break
+        if found_px > 0.0:
+            if found_idx < want_idx:
+                px = _round2(found_px - 0.01 * (want_idx - found_idx))
+            else:
+                px = _round2(found_px)
+        else:
+            px = hard_cage_floor
+    if px <= 0.0:
+        px = hard_cage_floor
+    if zt_cap > 0.0:
+        px = min(_round2(zt_cap), px)
+    px = max(hard_cage_floor, _round2(px))
+    if zt_cap > 0.0:
+        px = min(_round2(zt_cap), px)
+    return max(0.01, _round2(px))
+
+
+def _check_and_log_fill_slippage(is_buy, code, fill_px, ref_px, ref_label=""):
+    """V25.3 成交滑点自动预警: 单边不利滑点超过 0.5% 输出 [SLIPPAGE_WARN] 并记入 SWAP_MS_LOG"""
+    fpx = _safe_pos_float(fill_px, 0.0)
+    rpx = _safe_pos_float(ref_px, 0.0)
+    if fpx <= 0.0 or rpx <= 0.0:
+        return 0.0
+    slip_pct = (fpx / rpx - 1.0) * 100.0
+    adverse = (slip_pct > 0.5) if is_buy else (slip_pct < -0.5)
+    if adverse:
+        side_cn = "买入" if is_buy else "卖出"
+        lbl = str(ref_label or ("触发/开盘价" if is_buy else "开盘/触发价"))
+        _log("[SLIPPAGE_WARN] {0} {1} 成交均价相对{2}滑点 {3:+.2f}% (超0.5%阈值)".format(
+            side_cn, code, lbl, slip_pct))
+        _append_swap_ms_log({
+            "event": "slippage_warn",
+            "side": "BUY" if is_buy else "SELL",
+            "code": str(code or ""),
+            "slip_pct": float("{0:.3f}".format(slip_pct)),
+            "ref_label": lbl,
+            "fill_px": _round2(fpx),
+            "ref_px": _round2(rpx),
+            "dry_run": DRY_RUN,
+        })
+    return slip_pct
 
 
 def _is_sealed_zt(tick, zt_px):
@@ -804,6 +917,71 @@ def _is_broker_account_empty_safe():
         return (True, "EMPTY_VERIFIED")
     except Exception as e:
         _log("ERR _is_broker_account_empty_safe: {0}".format(e))
+        return (False, "EXC:{0}".format(type(e).__name__))
+
+
+def _is_broker_ready_for_1454_swap_safe(sell_code):
+    """Fail-closed check for 14:54 FORCE_1454_SWAP: online, 0 active orders, single sellable (can_use>0) park holding == sell_code."""
+    tgt_c6 = _code6(sell_code)
+    if not tgt_c6:
+        return (False, "EMPTY_SELL_CODE")
+    if DRY_RUN:
+        return (True, "DRY_RUN_1454_SWAP_OK")
+    if not _is_account_online(None):
+        return (False, "ACCOUNT_OFFLINE")
+    try:
+        pos_list = get_trade_detail_data(ACCOUNT_ID, "stock", "POSITION")
+        if not isinstance(pos_list, (list, tuple)):
+            return (False, "POS_QUERY_FAIL")
+        matched_vol = 0
+        matched_can = 0
+        for p in pos_list:
+            iv = _safe_int(getattr(p, "m_nVolume", None), None)
+            ic = _safe_int(getattr(p, "m_nCanUseVolume", 0), 0)
+            if iv is None or iv < 0 or ic < 0:
+                return (False, "POS_DIRTY_VOL")
+            if iv == 0 and ic == 0:
+                continue
+            pc6 = _code6(getattr(p, "m_strInstrumentID", ""))
+            if pc6 == tgt_c6:
+                matched_vol += iv
+                matched_can += ic
+            elif iv >= 100 or ic >= 100:
+                return (False, "OTHER_POS:{0}:{1}".format(pc6, iv))
+        if matched_vol < 100:
+            return (False, "NO_TARGET_POS:{0}:{1}".format(tgt_c6, matched_vol))
+        if matched_can <= 0:
+            return (False, "T0_CAN_USE_ZERO:{0}".format(tgt_c6))
+        if matched_can < (matched_vol // 100) * 100:
+            return (False, "T0_PARTIAL_FROZEN:{0}:{1}/{2}".format(tgt_c6, matched_can, matched_vol))
+        ord_list = get_trade_detail_data(ACCOUNT_ID, "stock", "ORDER")
+        if not isinstance(ord_list, (list, tuple)):
+            return (False, "ORD_QUERY_FAIL")
+        for o in ord_list:
+            st_v = _safe_int(getattr(o, "m_nOrderStatus", None), None)
+            if st_v is None or st_v in _ACTIVE_OR_UNKNOWN_STATUSES:
+                return (False, "HAS_ACTIVE_ORD:{0}:{1}".format(_code6(getattr(o, "m_strInstrumentID", "")), st_v))
+            op_v = _safe_int(getattr(o, "m_nOpType", None), -1)
+            off_v = _safe_int(getattr(o, "m_nOffsetFlag", None), -1)
+            rmk_v = str(getattr(o, "m_strRemark", "") or "")
+            tr_v = _safe_int(getattr(o, "m_nTradedVolume", 0), 0)
+            is_buy_o = (op_v == 23) or (off_v == 48) or (BUY_TAG in rmk_v)
+            if is_buy_o and (st_v in _ACTIVE_OR_FILLED_STATUSES or tr_v > 0):
+                return (False, "HAS_MORNING_BUY_ORD:{0}:{1}".format(_code6(getattr(o, "m_strInstrumentID", "")), st_v))
+        deal_list = get_trade_detail_data(ACCOUNT_ID, "stock", "DEAL")
+        if not isinstance(deal_list, (list, tuple)):
+            return (False, "DEAL_QUERY_FAIL")
+        for d in deal_list:
+            op_d = _safe_int(getattr(d, "m_nOpType", None), -1)
+            off_d = _safe_int(getattr(d, "m_nOffsetFlag", None), -1)
+            rmk_d = str(getattr(d, "m_strRemark", "") or "")
+            vol_d = _safe_int(getattr(d, "m_nVolume", 0), 0)
+            is_buy_d = (op_d == 23) or (off_d == 48) or (BUY_TAG in rmk_d)
+            if is_buy_d and vol_d > 0:
+                return (False, "HAS_MORNING_BUY_DEAL:{0}:{1}".format(_code6(getattr(d, "m_strInstrumentID", "")), vol_d))
+        return (True, "SWAP_1454_VERIFIED:{0}:{1}".format(tgt_c6, matched_can))
+    except Exception as e:
+        _log("ERR _is_broker_ready_for_1454_swap_safe: {0}".format(e))
         return (False, "EXC:{0}".format(type(e).__name__))
 
 
@@ -1172,6 +1350,31 @@ def _send_order(ContextInfo, is_buy, stock_code, limit_px, shares, reason, tag=S
         _log("[DRY_RUN演练-未发真单] {0} {1} 股数={2} 限价={3:.2f} 原因={4}".format(
             side, stock_code, shares, px, reason))
         return True
+    c6_so = _code6(stock_code)
+    try:
+        ord_chk = get_trade_detail_data(ACCOUNT_ID, "stock", "ORDER")
+    except Exception as e_dup:
+        _log("ERR [防双实例重单拦截] 下单前查询委托异常, 拒发防重单: {0} {1}".format(stock_code, e_dup))
+        return False
+    if not isinstance(ord_chk, (list, tuple)):
+        _log("WARN [防双实例重单拦截] 下单前委托查询返回空/非列表(瞬断保护), 暂缓发单: {0}".format(stock_code))
+        return False
+    match_tag = BUY_TAG if is_buy else (TP_TAG if tag == TP_TAG else SELL_TAG)
+    for o_dup in ord_chk:
+        if _code6(getattr(o_dup, "m_strInstrumentID", "")) != c6_so:
+            continue
+        st_dup = _safe_int(getattr(o_dup, "m_nOrderStatus", -1), -1)
+        if st_dup in _ACTIVE_OR_UNKNOWN_STATUSES and (match_tag in _order_remark(o_dup)):
+            oid_dup = str(getattr(o_dup, "m_strOrderSysID", "") or getattr(o_dup, "m_strOrderID", "") or "")
+            _log("!!!!!! [防双实例重单拦截] 账户 {0} 对 {1} 已有同向在途单(tag={2}, oid={3}, status={4}), 疑似双实例运行! 强制拒发!".format(
+                ACCOUNT_ID, stock_code, match_tag, oid_dup, st_dup))
+            return False
+    if is_buy and BUY_FIXED_SHARES > 0 and tag in (BUY_TAG, BUY_CHASE_TAG) and (BUY_MODE != "BASKET"):
+        tot_b_now, _, pos_b_ok = _get_pos_volumes_safe(stock_code)
+        if pos_b_ok and tot_b_now >= int(BUY_FIXED_SHARES):
+            _log("[防双实例重单拦截] {0} 持仓({1}股)已达 BUY_FIXED_SHARES={2}, 拒发重复买单!".format(
+                stock_code, tot_b_now, BUY_FIXED_SHARES))
+            return False
     _G_STATE["inflight_order"] = {
         "code6": _code6(stock_code),
         "is_buy": bool(is_buy),
@@ -1187,7 +1390,7 @@ def _send_order(ContextInfo, is_buy, stock_code, limit_px, shares, reason, tag=S
             return False
         _log("[LIVE已发实盘委托] {0} {1} 股数={2} 限价={3:.2f} tag={4} 原因={5}".format(
             side, stock_code, shares, px, tag, reason))
-        if BUY_MODE not in ("NONE", "TAIL_DIRECT") and (bool(SELL_CODE) or bool(SELL_BASKET)):
+        if (BUY_MODE not in ("NONE", "TAIL_DIRECT") or SELL_1455_MODE == "FORCE_1454_SWAP") and (bool(SELL_CODE) or bool(SELL_BASKET)):
             side_cn = "买单发出" if is_buy else "卖单发出"
             _log("[SWAP_MS] {0}@{1} {2} 股数={3} 限价={4:.2f} tag={5}".format(
                 side_cn, _now_ms_str(), stock_code, shares, px, tag))

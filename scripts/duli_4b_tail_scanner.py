@@ -41,6 +41,7 @@ from cn_trading_calendar import is_cn_trading_day, prev_cn_trading_day  # noqa: 
 
 FEATURE_PARQ = SIM / "data/feature_store/stock_flow_chip_pit.parquet"
 SNAPSHOT_JSON = SIM / "qmt/qmt_bridge/live_account_snapshot.json"
+TOMORROW_SELL_PLAN_JSON = SIM / "qmt/qmt_bridge/tomorrow_sell_plan.json"
 PORTFOLIO_JSON = SIM / "portfolio_state.json"
 PROD_SIGNAL_PATH = SIM / "qmt/qmt_bridge/daily_order_signal.json"
 TEST_SIGNAL_PATH = SIM / "qmt/qmt_bridge/daily_order_signal_test.json"
@@ -294,6 +295,8 @@ def _fetch_tencent_quotes(codes: list[str]) -> dict[str, dict[str, float]]:
             "price": float(f[3] or 0),
             "prev_close": float(f[4] or 0),
             "open": float(f[5] or 0),
+            "bid1_vol": int(float(f[10] or 0)) if len(f) > 10 else 0,
+            "ask1_vol": int(float(f[20] or 0)) if len(f) > 20 else 0,
             "high": float(f[33] or 0),
             "turnover": float(f[37] or 0) / 1e4,
             "turnover_rate": float(f[38] or 0),
@@ -303,10 +306,279 @@ def _fetch_tencent_quotes(codes: list[str]) -> dict[str, dict[str, float]]:
     return out
 
 
-def scan_live(asof_date: str | None = None) -> dict[str, Any]:
+def _lookup_prev_ret_sfc(code6: str, trade_date: str) -> float | None:
+    """Lookup latest trading day's close-to-close return strictly < trade_date from FEATURE_PARQ."""
+    c6 = str(code6 or "").strip().split(".")[0].zfill(6)
+    if (not c6.isdigit()) or (not FEATURE_PARQ.exists()):
+        return None
+    try:
+        df = pq.read_table(
+            FEATURE_PARQ,
+            columns=["date", "code6", "close"],
+            filters=[("code6", "=", c6), ("date", "<", trade_date[:10])],
+        ).to_pandas()
+        if df.empty or len(df) < 2:
+            return None
+        df["date"] = df["date"].astype(str)
+        df = df.sort_values("date").tail(2)
+        c_prev = float(df.iloc[0]["close"] or 0.0)
+        c_last = float(df.iloc[1]["close"] or 0.0)
+        if c_prev > 0.0 and c_last > 0.0:
+            return (c_last / c_prev) - 1.0
+    except Exception as exc:
+        print(f"[WARN duli_4b] _lookup_prev_ret_sfc({c6}) 失败: {type(exc).__name__}: {exc}", file=sys.stderr)
+    return None
+
+
+def compute_d4b_tail_traffic_light(asof_date: str | None = None) -> dict[str, Any]:
+    """Compute pure-pct s_duli_4b tail traffic light: YELLOW_WAIT when macro in [1.30T,1.85T]&ratio<=1.15, CB ok & clean 4B pool>0; else GREEN_EMPTY."""
+    try:
+        last_dt, pool = load_prev_4b_pool(asof_date)
+        am = eng.compute_mkt_amt_t1(last_dt)
+        mkt_t = float(am.get("mkt_amt_t") or 0.0)
+        ratio_20d = float(am.get("mkt_amt_ratio_20d") or 1.0)
+        sweet_ok = bool(SWEET_AMT_MIN_T <= mkt_t <= SWEET_AMT_MAX_T)
+        macro_ok = bool(am.get("duli4b_gate_ok", sweet_ok and ratio_20d <= RATIO_20D_MAX))
+        cb_paused = False
+        cb_reason = ""
+        if DULI4B_CB_STATE_PATH.exists():
+            cb_obj = json.loads(DULI4B_CB_STATE_PATH.read_text(encoding="utf-8"))
+            if isinstance(cb_obj, dict):
+                consec = int(cb_obj.get("consec_losses") or 0)
+                last_ret = float(cb_obj.get("last_ret_pct") or 0.0)
+                if cb_obj.get("paused") or consec >= 2 or last_ret <= -10.0:
+                    cb_paused = True
+                    cb_reason = f"CB停机(consec={consec},last={last_ret:+.2f}%)"
+        clean_codes: list[str] = []
+        if not pool.empty:
+            codes = pool["code6"].astype(str).tolist()
+            try:
+                cal_4b = eng.get_sfc_calendar()
+                bd_4b = cal_4b[cal_4b.index(last_dt) + 1] if (last_dt in cal_4b and cal_4b.index(last_dt) + 1 < len(cal_4b)) else datetime.date.today().isoformat()
+                zdjk_map = eng.load_zdjk_pit(last_dt, bd_4b)
+                reg_map = eng.load_reg_pit(last_dt)
+                abn_map = eng.compute_abn_spaces_batch(codes, last_dt)
+                tox_map = _query_duli4b_tox_90d(codes, last_dt)
+                filter_ok = True
+            except Exception as exc_g:
+                print(f"[WARN duli_4b] traffic_light 候选过滤异常: {type(exc_g).__name__}: {exc_g}", file=sys.stderr)
+                zdjk_map, reg_map, abn_map, tox_map = {}, {}, {}, {}
+                filter_ok = False
+            for r in pool.itertuples(index=False):
+                c6 = str(r.code6).zfill(6)
+                if not filter_ok:
+                    continue
+                if c6 in zdjk_map:
+                    continue
+                if int(r.reg_letter_10d or 0) > 0 or int((reg_map.get(c6) or {}).get("reg_letter_10d", 0)) > 0:
+                    continue
+                if tox_map.get(c6):
+                    continue
+                if c6 not in abn_map:
+                    continue
+                abn_c = abn_map.get(c6) or {}
+                sp10 = abn_c.get("space_10d100")
+                sp30 = abn_c.get("space_30d200")
+                if abn_c.get("veto_a3") or (sp10 is not None and float(sp10) <= 0.0):
+                    continue
+                if abn_c.get("veto_a4") or (sp30 is not None and float(sp30) <= eng.A4_SPACE30_VETO_LE_PCT):
+                    continue
+                clean_codes.append(c6)
+        if macro_ok and (not cb_paused) and len(clean_codes) > 0:
+            return {
+                "light": "YELLOW_WAIT",
+                "label": f"黄灯等待({len(clean_codes)}只洁净4板候选)",
+                "base_date": last_dt,
+                "mkt_amt_t1_t": round(mkt_t, 3),
+                "mkt_amt_ratio_20d": round(ratio_20d, 3),
+                "clean_pool_count": len(clean_codes),
+                "clean_codes": clean_codes,
+                "detail": f"T-1额={mkt_t:.2f}T 20d量比={ratio_20d:.2f} 洁净4板={len(clean_codes)}只({','.join(clean_codes[:4])})",
+            }
+        reason = cb_reason if cb_paused else ("宏观门禁OFF" if not macro_ok else "无洁净4板候选")
+        return {
+            "light": "GREEN_EMPTY",
+            "label": f"绿灯无候选({reason})",
+            "base_date": last_dt,
+            "mkt_amt_t1_t": round(mkt_t, 3),
+            "mkt_amt_ratio_20d": round(ratio_20d, 3),
+            "clean_pool_count": len(clean_codes),
+            "clean_codes": clean_codes,
+            "detail": f"T-1额={mkt_t:.2f}T 20d量比={ratio_20d:.2f} 洁净4板={len(clean_codes)}只 ({reason})",
+        }
+    except Exception as exc:
+        print(f"[WARN duli_4b] compute_d4b_tail_traffic_light 异常: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return {
+            "light": "GREEN_EMPTY",
+            "label": "绿灯无候选(数据异常兜底)",
+            "base_date": asof_date or "",
+            "clean_pool_count": 0,
+            "clean_codes": [],
+            "detail": f"err:{type(exc).__name__}",
+        }
+
+
+def check_manual_park_swap_candidate(
+    today_str: str | None = None,
+    require_today_snapshot: bool = False,
+    snapshot_path: Path = SNAPSHOT_JSON,
+    sell_plan_path: Path = TOMORROW_SELL_PLAN_JSON,
+    snap_override: dict[str, Any] | None = None,
+    plan_override: dict[str, Any] | None = None,
+    quotes_override: dict[str, dict[str, Any]] | None = None,
+    prev_ret_override: float | None = None,
+) -> tuple[bool, dict[str, Any] | None, str]:
+    """Fail-closed gate for Phase 3 14:54 manual_astock2_park -> s_duli_4b swap (blocks T+0, PrevZT, halted/DT, non-park)."""
+    td = (today_str or datetime.date.today().isoformat())[:10]
+    try:
+        if isinstance(plan_override, dict):
+            plan_obj = plan_override
+        else:
+            if not sell_plan_path.exists():
+                return False, None, "NO_SELL_PLAN"
+            plan_obj = json.loads(sell_plan_path.read_text(encoding="utf-8", errors="ignore"))
+        if not isinstance(plan_obj, dict):
+            return False, None, "BAD_SELL_PLAN"
+        pl_dt = str(plan_obj.get("plan_date") or plan_obj.get("trade_date") or plan_obj.get("sell_date") or plan_obj.get("target_date") or "").strip()[:10]
+        if pl_dt != td:
+            return False, None, f"PLAN_DATE_MISMATCH:{pl_dt}!={td}"
+        src = plan_obj.get("sell") if isinstance(plan_obj.get("sell"), dict) else plan_obj
+        plan_meta = plan_obj.get("sell_meta") if isinstance(plan_obj.get("sell_meta"), dict) else {}
+        strat_s = str(src.get("strategy") or plan_obj.get("strategy") or plan_meta.get("strategy") or "").strip()
+        yield_any = bool(src.get("yield_on_any_buy") or plan_obj.get("yield_on_any_buy") or plan_meta.get("yield_on_any_buy"))
+        if strat_s != "manual_astock2_park" and (not yield_any):
+            return False, None, f"NOT_MANUAL_PARK:{strat_s}"
+        raw_sc = str(src.get("SELL_CODE") or plan_obj.get("SELL_CODE") or "").strip().upper()
+        c6 = raw_sc.split(".")[0].zfill(6) if raw_sc and raw_sc.split(".")[0].isdigit() else ""
+        if not c6:
+            return False, None, "EMPTY_PARK_CODE"
+        qcode = raw_sc if "." in raw_sc else (f"{c6}.SH" if c6.startswith(("5", "6", "9")) else f"{c6}.SZ")
+        buy_dt = str(src.get("buy_date") or plan_obj.get("buy_date") or "").strip()[:10]
+        if buy_dt and buy_dt >= td:
+            return False, None, f"T0_BUY_DATE_TODAY:{buy_dt}"
+
+        if isinstance(snap_override, dict):
+            snap = snap_override
+        else:
+            if not snapshot_path.exists():
+                return False, None, "NO_SNAPSHOT"
+            raw_sn = snapshot_path.read_text(encoding="utf-8", errors="ignore").lstrip("\ufeff \t\r\n\x00")
+            snap, _ = json.JSONDecoder().raw_decode(raw_sn)
+        if (not isinstance(snap, dict)) or (snap.get("broker_online") is not True):
+            return False, None, "BROKER_OFFLINE"
+        snap_acct = str(snap.get("account_id") or "").strip()
+        if snap_acct and snap_acct != DEFAULT_ACCOUNT_ID:
+            return False, None, f"ACCOUNT_MISMATCH:{snap_acct}"
+        snap_upd = str(snap.get("updated_at") or "").strip()
+        snap_dt = str(snap.get("date") or snap_upd or "").strip()[:10]
+        snap_hhmm = snap_upd[11:16] if len(snap_upd) >= 16 else ""
+        if require_today_snapshot:
+            if snap_dt != td:
+                return False, None, f"STALE_SNAPSHOT:{snap_dt}"
+            if snap_hhmm < "14:50":
+                return False, None, f"PRE_TAIL_SNAPSHOT:{snap_hhmm}"
+
+        active_ords = [
+            o for o in (snap.get("orders") or [])
+            if isinstance(o, dict) and int(o.get("status", -1) if o.get("status") is not None else -1) in (48, 49, 50, 51, 52, 55, 255)
+        ]
+        if active_ords:
+            return False, None, f"HAS_ACTIVE_ORDS:{len(active_ords)}"
+        if require_today_snapshot:
+            def _is_buy_r(rec: dict) -> bool:
+                op = rec.get("op_type", rec.get("offset_flag", rec.get("side")))
+                rmk = str(rec.get("remark") or rec.get("tag") or "")
+                return (op in (23, 48, "BUY", "buy")) or ("V23_SEMI_AUTO_B" in rmk)
+            b_ords = [
+                o for o in (snap.get("orders") or [])
+                if isinstance(o, dict) and _is_buy_r(o) and (
+                    int(o.get("traded_vol", o.get("traded_volume", 0)) or 0) > 0
+                    or int(o.get("status", -1) if o.get("status") is not None else -1) in (48, 49, 50, 51, 52, 53, 55, 56, 255)
+                )
+            ]
+            b_deals = [
+                d for d in (snap.get("deals") or [])
+                if isinstance(d, dict) and _is_buy_r(d) and int(d.get("volume", d.get("traded_vol", 1)) or 0) > 0
+            ]
+            if b_ords or b_deals:
+                return False, None, "HAS_MORNING_BUY"
+
+        lot_pos = [
+            p for p in (snap.get("positions") or [])
+            if isinstance(p, dict) and int(p.get("volume", 0) or 0) >= 100
+        ]
+        matched = None
+        for p in lot_pos:
+            pc6 = str(p.get("code") or "").strip().split(".")[0].zfill(6)
+            if pc6 == c6:
+                matched = p
+            else:
+                return False, None, f"OTHER_POS_HELD:{pc6}"
+        if matched is None:
+            return False, None, f"PARK_POS_NOT_HELD:{c6}"
+        can_use = int(matched.get("can_use", 0) or 0)
+        if can_use <= 0:
+            return False, None, f"T0_CAN_USE_ZERO:{c6}"
+
+        is_20 = c6.startswith(("300", "301", "688", "689"))
+        zt_th = 0.195 if is_20 else 0.095
+        if prev_ret_override is not None:
+            pr_val = float(prev_ret_override)
+        elif src.get("prev_ret") is not None or plan_obj.get("prev_ret") is not None:
+            pr_val = float(src.get("prev_ret") if src.get("prev_ret") is not None else plan_obj.get("prev_ret"))
+        else:
+            pr_lu = _lookup_prev_ret_sfc(c6, td)
+            if pr_lu is None:
+                return False, None, f"PREV_RET_MISSING_FAIL_CLOSED:{c6}"
+            pr_val = float(pr_lu)
+        if pr_val >= zt_th:
+            return False, None, f"PREV_ZT_PROTECTED:{c6}:{pr_val*100:+.2f}%"
+
+        q_map = quotes_override if isinstance(quotes_override, dict) else _fetch_tencent_quotes([c6])
+        qk = q_map.get(c6) if isinstance(q_map, dict) else None
+        if not isinstance(qk, dict):
+            return False, None, f"PARK_NO_QUOTE:{c6}"
+        p_now = float(qk.get("price") or 0.0)
+        p_open = float(qk.get("open") or 0.0)
+        p_pre = float(qk.get("prev_close") or src.get("SELL_PRE_CLOSE") or 0.0)
+        if p_now <= 0.0 or p_open <= 0.0 or p_pre <= 0.0:
+            return False, None, f"PARK_SUSPENDED:{c6}"
+        import math
+        lim_r = 0.20 if is_20 else 0.10
+        dt_px = round(math.floor(p_pre * (1.0 - lim_r) * 100.0 + 0.5 + 1e-9) / 100.0, 2)
+        zt_px = round(math.floor(p_pre * (1.0 + lim_r) * 100.0 + 0.5 + 1e-9) / 100.0, 2)
+        bid1_v = int(qk.get("bid1_vol", 1) or 0)
+        if p_now <= dt_px + 0.005 and bid1_v <= 0:
+            return False, None, f"PARK_SEALED_DT:{c6}"
+        if p_now <= dt_px + 0.005 and ("bid1_vol" not in qk):
+            return False, None, f"PARK_AT_DT:{c6}"
+
+        return True, {
+            "code6": c6,
+            "qcode": qcode,
+            "volume": int(matched.get("volume") or 0),
+            "can_use": can_use,
+            "pre_close": round(p_pre, 2),
+            "zt_px": zt_px,
+            "now_px": round(p_now, 2),
+            "prev_ret": round(pr_val, 5),
+            "buy_date": buy_dt,
+            "strategy": strat_s or "manual_astock2_park",
+        }, "ELIGIBLE_MANUAL_PARK_SWAP"
+    except Exception as exc:
+        print(f"[WARN duli_4b] check_manual_park_swap_candidate 异常: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return False, None, f"EXC:{type(exc).__name__}"
+
+
+def scan_live(asof_date: str | None = None, allow_swap_manual_park: bool = True) -> dict[str, Any]:
     """Fetch live quotes for yesterday's strictly 4-board pool and apply S6.0 V1.1 14:55 rules."""
     last_dt, pool = load_prev_4b_pool(asof_date)
     empty_ok, n_pos, avail = check_account_empty()
+    park_swap_ok, park_swap_info, park_swap_reason = (False, None, "ACCOUNT_EMPTY_NO_SWAP_NEEDED")
+    if (not empty_ok) and allow_swap_manual_park:
+        park_swap_ok, park_swap_info, park_swap_reason = check_manual_park_swap_candidate(require_today_snapshot=False)
+    elif not allow_swap_manual_park:
+        park_swap_reason = "SWAP_MANUAL_PARK_DISABLED"
     codes = pool["code6"].astype(str).tolist()
     quotes: dict[str, dict[str, Any]] = {}
     if codes:
@@ -468,6 +740,10 @@ def scan_live(asof_date: str | None = None) -> dict[str, Any]:
         "macro_gate_ok": macro_gate_ok, "overheat_ge20t": overheat_ge20t,
         "cb_paused": cb_paused, "cb_reason": cb_reason,
         "account_empty": empty_ok, "live_positions": n_pos, "available_cash": round(avail, 2),
+        "allow_swap_manual_park": bool(allow_swap_manual_park),
+        "manual_park_swap_ok": bool(park_swap_ok),
+        "manual_park_swap": park_swap_info,
+        "manual_park_swap_reason": park_swap_reason,
         "switch_state": switch_state, "pool_count": len(items), "hit_count": len(hits),
         "top_pick": hits[0] if (hits and switch_state == "ON") else None, "raw_hits": hits, "items": items,
     }
@@ -513,12 +789,18 @@ def build_tail_signal_payload(
     trade_date: str | None = None,
     gen_cst: str | None = None,
     archived_morning_sell: dict[str, Any] | None = None,
+    allow_swap_manual_park: bool = True,
 ) -> dict[str, Any] | None:
-    """Build v25_daily_order_signal_v1 TAIL_DIRECT payload for QMT V25.1 hot-reload (fail-closed)."""
-    if res.get("switch_state") != "ON" or (not res.get("account_empty")) or (not res.get("top_pick")):
+    """Build v25_daily_order_signal_v1 TAIL_DIRECT payload for QMT V25.1/V25.3 hot-reload (fail-closed)."""
+    is_empty = bool(res.get("account_empty"))
+    park_info = res.get("manual_park_swap") if (allow_swap_manual_park and res.get("manual_park_swap_ok") and isinstance(res.get("manual_park_swap"), dict)) else None
+    is_park_swap = (not is_empty) and (park_info is not None)
+    if res.get("switch_state") != "ON" or ((not is_empty) and (not is_park_swap)) or (not res.get("top_pick")):
         return None
     pick = res["top_pick"]
     c6 = str(pick["code"]).zfill(6)
+    if is_park_swap and str(park_info.get("code6") or "").zfill(6) == c6:
+        return None
     exch = "SH" if c6.startswith("6") else "SZ"
     qcode = f"{c6}.{exch}"
     now_px = float(pick.get("now_px") or 0.0)
@@ -531,7 +813,25 @@ def build_tail_signal_payload(
     zt_px = round(math.floor(pre_c * 1.10 * 100.0 + 0.5 + 1e-9) / 100.0, 2) if pre_c > 0.0 else round(now_px * 1.10, 2)
     td = (trade_date or str(pick.get("q_dt") or "") or datetime.date.today().isoformat())[:10]
     gcst = gen_cst or datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    sig_id = f"{td.replace('-', '')}_1455_duli4b_{c6}"
+    sig_id = f"{td.replace('-', '')}_1455_duli4b_{'swap_' if is_park_swap else ''}{c6}"
+    sell_block: dict[str, Any] = {}
+    if is_park_swap:
+        sell_block = {
+            "SELL_CODE": str(park_info["qcode"]),
+            "SELL_STRATEGY": "s_5ban",
+            "SELL_PRE_CLOSE": round(float(park_info.get("pre_close") or 0.0), 2),
+            "SELL_ZT_PX": round(float(park_info.get("zt_px") or 0.0), 2),
+            "SELL_0925_CUT_BELOW": 0.0,
+            "SELL_0925_TP_ABOVE": 0.0,
+            "SELL_PRE_LIMIT_TP_PX": 0.0,
+            "SELL_1455_MODE": "FORCE_1454_SWAP",
+            "SELL_GUARD_START_HHMM": 0,
+            "SELL_OPEN_DELAY_SEC": 0,
+            "SELL_OPEN_INIT_LEVEL": "bid2",
+            "SELL_CHASE_STEP_SEC": 6,
+            "SELL_HARD_FLOOR_SEC": 12,
+            "SELL_LINKED_BO_WARN_PCT": -1.0,
+        }
     payload: dict[str, Any] = {
         "schema": "v25_daily_order_signal_v1",
         "source_version": "V23.2_Full",
@@ -550,7 +850,7 @@ def build_tail_signal_payload(
             "BUY_TRIGGER_PX": 0.0,
             "BUY_OPEN_MAX_CHASE_PCT": 1.5,
             "BUY_OPEN_PRE_BURY": False,
-            "BUY_SWAP_INCREMENTAL": False,
+            "BUY_SWAP_INCREMENTAL": bool(is_park_swap),
             "BUY_BREAKOUT_CHASE_ONCE": False,
             "BUY_CANCEL_HHMM": 1500,
             "BUY_CASH_RATIO": 0.995,
@@ -561,7 +861,7 @@ def build_tail_signal_payload(
             "BUY_BASKET_REF": {},
             "BUY_BASKET_MAX_CHASE_PCT": 1.5,
         },
-        "sell": {},
+        "sell": sell_block,
         "meta": {
             "strategy": "s_duli_4b",
             "name": pick.get("name", ""),
@@ -569,6 +869,8 @@ def build_tail_signal_payload(
             "now_pct": pick.get("now_pct"),
             "mkt_amt_t1_t": res.get("mkt_amt_t1_t"),
             "mkt_amt_ratio_20d": res.get("mkt_amt_ratio_20d"),
+            "swap_mode": "FORCE_1454_SWAP_MANUAL_PARK" if is_park_swap else "EMPTY_ACCOUNT_DIRECT",
+            "swap_out_code": str(park_info["qcode"]) if is_park_swap else "",
             "exit_tree": "T+1 09:25 plan_A无条件让路 / 13:45未封涨停自动清仓(CLOSE_1345_NOT_ZT)",
         },
     }
@@ -587,23 +889,37 @@ def _atomic_write_json(path: Path, obj: dict[str, Any]) -> None:
     os.replace(tmp, path)
 
 
-def emit_tail_signal(res: dict[str, Any], out_path: Path, dry_run: bool = True, force_time: bool = False) -> tuple[bool, str]:
-    """Validate strict freshness/empty/time gates & emit TAIL_DIRECT JSON atomically."""
+def emit_tail_signal(
+    res: dict[str, Any],
+    out_path: Path,
+    dry_run: bool = True,
+    force_time: bool = False,
+    allow_swap_manual_park: bool = True,
+) -> tuple[bool, str]:
+    """Validate strict freshness/empty-or-park-swap/time gates & emit TAIL_DIRECT JSON atomically."""
     now_dt = datetime.datetime.now()
     today_str = now_dt.strftime("%Y-%m-%d")
     hhmmss = int(now_dt.strftime("%H%M%S"))
     if (not force_time) and (hhmmss < 145400 or hhmmss > 145930):
         return False, f"非14:54-14:59:30尾盘发单窗(当前{hhmmss:06d}), 拒绝写入"
     pick = res.get("top_pick")
-    if res.get("switch_state") != "ON" or (not res.get("account_empty")) or (not pick):
-        return False, f"未满足发单条件(switch={res.get('switch_state')}, empty={res.get('account_empty')}, hit={res.get('hit_count')})"
+    can_park_sw = bool(allow_swap_manual_park and res.get("manual_park_swap_ok") and isinstance(res.get("manual_park_swap"), dict))
+    if res.get("switch_state") != "ON" or ((not res.get("account_empty")) and (not can_park_sw)) or (not pick):
+        return False, f"未满足发单条件(switch={res.get('switch_state')}, empty={res.get('account_empty')}, park_swap={can_park_sw}, hit={res.get('hit_count')})"
+    res_emit = dict(res)
     if not force_time:
         if not is_cn_trading_day(today_str):
             return False, f"非A股交易日({today_str}), 拒绝写入"
-        # Strict freshness gates for live emission: today snapshot + today >=14:50 quote + base_date == prev_cn_trading_day(today)
         emp_live, _, _ = check_account_empty(today_str=today_str, require_today_snapshot=True)
         if not emp_live:
-            return False, f"发单前严格空仓/当日快照/早盘单复核未通过(today={today_str}), 拒绝写入"
+            if not allow_swap_manual_park:
+                return False, f"发单前严格空仓/当日快照/早盘单复核未通过(today={today_str}), 拒绝写入"
+            sw_ok_l, sw_info_l, sw_rsn_l = check_manual_park_swap_candidate(today_str=today_str, require_today_snapshot=True)
+            if not sw_ok_l:
+                return False, f"发单前空仓及停泊仓14:54换仓复核均未通过({sw_rsn_l}), 拒绝写入"
+            res_emit["account_empty"] = False
+            res_emit["manual_park_swap_ok"] = True
+            res_emit["manual_park_swap"] = sw_info_l
         if str(pick.get("q_dt") or "")[:10] != today_str:
             return False, f"行情日期不匹配(q_dt={pick.get('q_dt')} != {today_str}), 拒绝写入"
         if str(pick.get("q_hhmm") or "") < "1450":
@@ -618,7 +934,12 @@ def emit_tail_signal(res: dict[str, Any], out_path: Path, dry_run: bool = True, 
         day_gap = (datetime.date.fromisoformat(today_str) - datetime.date.fromisoformat(b_dt)).days
         if day_gap > 12:
             return False, f"基准日过于陈旧(base_date={b_dt}, gap={day_gap}天), 拒绝写入"
-    payload = build_tail_signal_payload(res, trade_date=today_str if (not force_time) else None, gen_cst=now_dt.strftime("%Y-%m-%d %H:%M:%S"))
+    payload = build_tail_signal_payload(
+        res_emit,
+        trade_date=today_str if (not force_time) else None,
+        gen_cst=now_dt.strftime("%Y-%m-%d %H:%M:%S"),
+        allow_swap_manual_park=allow_swap_manual_park,
+    )
     if payload is None:
         return False, "build_tail_signal_payload 返回 None"
     archived_sell = _extract_morning_sell_archive(out_path, payload["trade_date"])
@@ -650,12 +971,24 @@ def main() -> None:
     ap.add_argument("--dry-run-emit", action="store_true", help="命中且空仓时写入测试 daily_order_signal_test.json")
     ap.add_argument("--out", default=None, help="自定义输出JSON路径")
     ap.add_argument("--force-time", action="store_true", help="测试跳过14:54-14:59发单窗检查")
+    ap.add_argument(
+        "--allow-swap-manual-park",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="允许14:54对T+1可卖且非昨涨停的manual_astock2_park停泊仓发射FORCE_1454_SWAP联动换仓(默认True)",
+    )
     args = ap.parse_args()
 
-    res = scan_live(args.asof)
+    res = scan_live(args.asof, allow_swap_manual_park=args.allow_swap_manual_park)
     if args.emit_json or args.dry_run_emit:
         out_p = Path(args.out) if args.out else (PROD_SIGNAL_PATH if args.emit_json else TEST_SIGNAL_PATH)
-        ok_em, msg_em = emit_tail_signal(res, out_p, dry_run=(not args.emit_json), force_time=args.force_time)
+        ok_em, msg_em = emit_tail_signal(
+            res,
+            out_p,
+            dry_run=(not args.emit_json),
+            force_time=args.force_time,
+            allow_swap_manual_park=args.allow_swap_manual_park,
+        )
         res["emit_ok"] = ok_em
         res["emit_msg"] = msg_em
         if not args.json:

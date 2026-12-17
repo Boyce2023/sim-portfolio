@@ -260,10 +260,6 @@ def deal_callback(ContextInfo, dealInfo):
         cb_dt = _norm_cb_date_str(raw_dt)
         if cb_dt and cb_dt != TRADE_DATE:
             return
-        if not _has_pending_buy_task():
-            return
-        if not _is_sell_deal_info(dealInfo):
-            return
         raw_code = _extract_info_field(dealInfo, ("m_strInstrumentID", "stockCode", "code"))
         vol = _safe_int(_extract_info_field(dealInfo, ("m_nVolume", "volume")), 0)
         amt = _safe_nonneg_float(_extract_info_field(dealInfo, ("m_dTradeAmount", "tradeAmount", "amount")), 0.0)
@@ -271,6 +267,33 @@ def deal_callback(ContextInfo, dealInfo):
         d_px = _safe_nonneg_float(_extract_info_field(dealInfo, ("m_dPrice", "price", "m_dTradedPrice")), 0.0)
         if d_px <= 0.0 and vol > 0 and amt > 0.0:
             d_px = amt / float(vol)
+        is_sell_d = _is_sell_deal_info(dealInfo)
+        if d_px > 0.0 and raw_code:
+            c6_d = _code6(str(raw_code))
+            if is_sell_d:
+                for sc_d in _get_all_sell_codes():
+                    if _code6(sc_d) == c6_d:
+                        sl_d = _get_sell_slot(sc_d, is_basket=(sc_d != SELL_CODE))
+                        if _safe_pos_float(sl_d.get("sell_trigger_ref_px"), 0.0) > 0.0:
+                            _check_and_log_fill_slippage(False, sc_d, d_px, sl_d["sell_trigger_ref_px"], "成交回调vs触发参考价")
+                        break
+            else:
+                if BUY_CODE and _code6(BUY_CODE) == c6_d:
+                    bs_d = _get_buy_slot(BUY_CODE, is_basket=False)
+                    ref_bd = BUY_TRIGGER_PX if (BUY_MODE == "BREAKOUT" and BUY_TRIGGER_PX > 0.0) else (_safe_pos_float(bs_d.get("open_ref_px"), 0.0) or BUY_OPEN_REF_PX)
+                    if ref_bd > 0.0:
+                        _check_and_log_fill_slippage(True, BUY_CODE, d_px, ref_bd, "成交回调vs参考价")
+                elif BUY_MODE == "BASKET":
+                    for bc_d in (BUY_BASKET or []):
+                        if bc_d and _code6(bc_d) == c6_d:
+                            op_bd, _zt_bd = _resolve_basket_buy_ref(bc_d)
+                            if op_bd > 0.0:
+                                _check_and_log_fill_slippage(True, bc_d, d_px, op_bd, "成交回调vs开盘价")
+                            break
+        if not _has_pending_buy_task():
+            return
+        if not is_sell_d:
+            return
         _log("[SWAP_MS] 成交回调到达@{0} {1} vol={2} amt={3:.2f}".format(
             _now_ms_str(), str(raw_code or "SELL"), vol, amt))
         _append_swap_ms_log({
@@ -329,6 +352,16 @@ def account_callback(ContextInfo, accountInfo):
 
 
 def _apply_config_and_runtime_setup(ContextInfo, st, from_init=True, preserve_session=False):
+    pb_errs = _check_param_block_integrity()
+    if pb_errs:
+        st["config_blocked"] = True
+        st["config_errors"] = list(pb_errs)
+        _log("!!!!!! [HARD BLOCK 顶部参数块漏贴/损坏, 全策略已0.1秒硬拦截拒单] !!!!!!")
+        for pe in pb_errs:
+            _log("  [参数块损坏] {0}".format(pe))
+        _log("请完整重新复制粘贴顶部参数区(含首行 _PARAM_BLOCK_START_GUARD 至尾行 _PARAM_BLOCK_END_GUARD)后重启!")
+        return False
+
     st["date"] = TRADE_DATE
     st["date_warned"] = False
     st["idle_window_logged"] = False
@@ -382,7 +415,7 @@ def _apply_config_and_runtime_setup(ContextInfo, st, from_init=True, preserve_se
             st["swap_saw_old_pos"] = True
             st["swap_peak_pos"][c] = max(int(st["swap_peak_pos"].get(c, 0)), tot)
 
-    if (not DRY_RUN) and BUY_MODE != "TAIL_DIRECT" and BUY_SWAP_INCREMENTAL and _has_swap_config():
+    if (not DRY_RUN) and (BUY_MODE != "TAIL_DIRECT" or SELL_1455_MODE == "FORCE_1454_SWAP") and BUY_SWAP_INCREMENTAL and _has_swap_config():
         buy_chk = [c for c in (BUY_BASKET or []) if c] if BUY_MODE == "BASKET" else ([BUY_CODE] if BUY_CODE else [])
         seen_ib = {}
         prior_bought_tot = 0.0
@@ -427,6 +460,32 @@ def _apply_config_and_runtime_setup(ContextInfo, st, from_init=True, preserve_se
     if from_init or BUY_MODE != "NONE" or SELL_CODE or SELL_BASKET:
         _log("启动完成({0}自动JSON版) | DRY_RUN={1} | AUTO_JSON={2} | DATE={3} | SELL={4} | BUY={5} | PRE_BURY={6} | INC_SWAP={7} | BK_CHASE={8} | CANCEL={9}".format(
             SYSTEM_VERSION, DRY_RUN, AUTO_JSON_ENABLED, TRADE_DATE, sell_desc, buy_desc, BUY_OPEN_PRE_BURY, BUY_SWAP_INCREMENTAL, BUY_BREAKOUT_CHASE_ONCE, cancel_hhmm))
+        if BUY_MODE == "NONE":
+            buy_card = "今日无早盘买单(空仓)"
+        elif BUY_MODE == "BREAKOUT":
+            est_pc_b = _round2(BUY_LIMIT_PX / (1.0 + _limit_ratio(BUY_CODE))) if (BUY_LIMIT_PX > 0.0 and BUY_CODE) else 0.0
+            trig_pct_s = "{0:+.2f}%".format((BUY_TRIGGER_PX / est_pc_b - 1.0) * 100.0) if (est_pc_b > 0.0 and BUY_TRIGGER_PX > 0.0) else "待盘口"
+            buy_card = "突破买 {0}({1}, 触发涨幅={2}, {3}撤单)".format(BUY_CODE, BUY_STRATEGY, trig_pct_s, cancel_hhmm)
+        elif BUY_MODE == "TAIL_DIRECT":
+            buy_card = "尾盘14:55独立四板 {0}({1})".format(BUY_CODE, BUY_STRATEGY)
+        elif BUY_MODE == "BASKET":
+            buy_card = "反攻篮子[{0}](上限+{1:.1f}%)".format(",".join(BUY_BASKET), BUY_BASKET_MAX_CHASE_PCT)
+        else:
+            buy_card = "开盘直买 {0}({1}, 预埋+1.5%/上限+{2:.1f}%)".format(BUY_CODE, BUY_STRATEGY, BUY_OPEN_MAX_CHASE_PCT)
+        if SELL_CODE or SELL_BASKET:
+            s_tgt = SELL_CODE if SELL_CODE else "篮子[{0}]".format(",".join(SELL_BASKET))
+            if BUY_MODE == "BREAKOUT" and _safe_float(SELL_LINKED_BO_WARN_PCT, -1.0) >= 0.0:
+                sell_card = "{0}({1}) 走BREAKOUT条件联动(新票距触发<={2:.1f}%再急卖, 平时维持原守卫)".format(s_tgt, SELL_STRATEGY, SELL_LINKED_BO_WARN_PCT)
+            elif SELL_1455_MODE == "FORCE_1454_SWAP":
+                sell_card = "{0}({1}) 走14:54尾盘四板联动换仓({2}+{3}s梯追/{4}s硬清)".format(s_tgt, SELL_STRATEGY, SELL_OPEN_INIT_LEVEL, SELL_CHASE_STEP_SEC, SELL_HARD_FLOOR_SEC)
+            elif SELL_OPEN_INIT_LEVEL == "prebury":
+                sell_card = "{0}({1}) 走09:26防跌停预埋({2}s梯追/{3}s硬清)".format(s_tgt, SELL_STRATEGY, SELL_CHASE_STEP_SEC, SELL_HARD_FLOOR_SEC)
+            else:
+                sell_card = "{0}({1}) 走09:30+{2}s挂{3}({4}s梯追/{5}s硬清)".format(s_tgt, SELL_STRATEGY, SELL_OPEN_DELAY_SEC, SELL_OPEN_INIT_LEVEL, SELL_CHASE_STEP_SEC, SELL_HARD_FLOOR_SEC)
+        else:
+            sell_card = "无卖出任务"
+        tail_card = "14:55尾盘直买{0}".format(BUY_CODE) if BUY_MODE == "TAIL_DIRECT" else ("尾盘卖法={0}".format(SELL_1455_MODE) if SELL_CODE else "无尾盘单")
+        _log("[今日任务卡] 买={0} | 卖={1} | 尾盘={2}".format(buy_card, sell_card, tail_card))
     return True
 
 
@@ -503,6 +562,14 @@ def _try_load_auto_json_inner(ContextInfo, st, from_init=False):
             buy_blocked_dup = True
             _log("[AUTO_JSON] 铁锁3幂等拦截: signal_id={0} 已消费, 拒绝重复加载买入(重启防重买)!".format(sig_id))
             eff_buy_mode = "NONE"
+            if (not m_sell) and str(sell_cfg.get("SELL_1455_MODE") or "") == "FORCE_1454_SWAP":
+                _sc_dup = str(sell_cfg.get("SELL_CODE") or "").strip()
+                _sv_dup, _sa_dup, _sv_ok = _get_sold_progress_safe(_sc_dup) if ((not DRY_RUN) and _sc_dup) else (0, 0.0, True)
+                _has_s_dup, _ok_s_dup = _has_order_with_statuses_safe(_sc_dup, SELL_TAG, _ACTIVE_OR_UNKNOWN_STATUSES) if ((not DRY_RUN) and _sc_dup) else (False, True)
+                if (not _sv_ok) or (not _ok_s_dup) or (_sv_dup == 0 and (not _has_s_dup)):
+                    _log("[AUTO_JSON] 幂等拦截重复14:54换仓信号(未曾发卖/无法确认), 同步拦截FORCE_1454_SWAP防空清停泊仓!")
+                    sell_cfg = {}
+                    has_json_sell = False
 
     buy_blocked_win = False
     if (not m_buy) and eff_buy_mode in ("OPEN_DIRECT", "BASKET"):
@@ -513,11 +580,15 @@ def _try_load_auto_json_inner(ContextInfo, st, from_init=False):
             eff_buy_mode = "NONE"
     elif (not m_buy) and eff_buy_mode == "TAIL_DIRECT":
         _ok_gt, _gen_hms = _v25_parse_gen_cst(payload.get("generated_at_cst"), today_str)
+        _is_tail_sw_i = (not m_sell) and _is_tail_1454_swap_payload(buy_cfg, sell_cfg)
         if (not _ok_gt) or _gen_hms < 145400 or hhmmss > 145940:
             buy_blocked_win = True
             _log("[AUTO_JSON] 铁锁4时窗拦截: TAIL_DIRECT 仅限 14:54:00至14:59:40 且信号时间>=14:54:00 (当前={0:06d}, 信号={1})!".format(
                 hhmmss, _gen_hms))
             eff_buy_mode = "NONE"
+            if _is_tail_sw_i:
+                sell_cfg = {}
+                has_json_sell = False
         elif hhmmss < 145400:
             return False
         else:
@@ -525,6 +596,26 @@ def _try_load_auto_json_inner(ContextInfo, st, from_init=False):
                 buy_blocked_win = True
                 _log("[AUTO_JSON] TAIL_DIRECT 拦截: 当日早盘已有买入记录, 严禁双仓!")
                 eff_buy_mode = "NONE"
+                if _is_tail_sw_i:
+                    sell_cfg = {}
+                    has_json_sell = False
+            elif _is_tail_sw_i:
+                _sw_ok_i, _sw_rsn_i = _is_broker_ready_for_1454_swap_safe(sell_cfg.get("SELL_CODE"))
+                if not _sw_ok_i:
+                    _is_tr_sw = (
+                        _sw_rsn_i in ("ACCOUNT_OFFLINE", "POS_QUERY_FAIL", "ORD_QUERY_FAIL", "POS_DIRTY_VOL")
+                        or _sw_rsn_i.startswith("EXC:")
+                        or _sw_rsn_i.startswith("HAS_ACTIVE_ORD:")
+                    )
+                    if _is_tr_sw:
+                        _v25_log_reject_once(st, "TAIL_SWAP_COLD_WAIT:" + _sw_rsn_i,
+                                             "[AUTO_JSON] TAIL_DIRECT 14:54联动换仓等待柜台就绪({0}), 下秒重试".format(_sw_rsn_i))
+                        return False
+                    buy_blocked_win = True
+                    _log("[AUTO_JSON] TAIL_DIRECT 14:54联动换仓拦截({0}), 严禁T+0或双仓!".format(_sw_rsn_i))
+                    eff_buy_mode = "NONE"
+                    sell_cfg = {}
+                    has_json_sell = False
             else:
                 _emp_ok_i, _emp_rsn_i = _is_broker_account_empty_safe()
                 if not _emp_ok_i:
@@ -609,6 +700,25 @@ def _try_load_auto_json_inner(ContextInfo, st, from_init=False):
     return True
 
 
+def _is_tail_1454_swap_payload(buy_cfg, sell_cfg):
+    """Return True strictly for authorized 14:54 manual_park -> s_duli_4b rolling swap payloads."""
+    if (not isinstance(buy_cfg, dict)) or (not isinstance(sell_cfg, dict)):
+        return False
+    if str(buy_cfg.get("BUY_MODE") or "") != "TAIL_DIRECT" or str(buy_cfg.get("BUY_STRATEGY") or "") != "s_duli_4b":
+        return False
+    if not bool(buy_cfg.get("BUY_SWAP_INCREMENTAL")):
+        return False
+    if str(sell_cfg.get("SELL_1455_MODE") or "") != "FORCE_1454_SWAP":
+        return False
+    s_code = str(sell_cfg.get("SELL_CODE") or "").strip()
+    b_code = str(buy_cfg.get("BUY_CODE") or "").strip()
+    if (not s_code) or (not b_code) or _code6(s_code) == _code6(b_code):
+        return False
+    if sell_cfg.get("SELL_BASKET"):
+        return False
+    return True
+
+
 def _has_morning_buy_activity(st):
     """Return True if any morning single/basket buy slot already sent, filled, or completed."""
     bs = st.get("buy_single") or {}
@@ -646,9 +756,11 @@ def _try_load_auto_json_tail(ContextInfo, st):
             st["auto_json_tail_mtime"] = cur_mt
             return False
         buy_cfg = payload.get("buy") if isinstance(payload.get("buy"), dict) else {}
+        sell_cfg = payload.get("sell") if isinstance(payload.get("sell"), dict) else {}
         if str(buy_cfg.get("BUY_MODE") or "") != "TAIL_DIRECT" or str(buy_cfg.get("BUY_STRATEGY") or "") != "s_duli_4b":
             st["auto_json_tail_mtime"] = cur_mt
             return False
+        is_tail_sw = _is_tail_1454_swap_payload(buy_cfg, sell_cfg)
         ok_gt, gen_hms = _v25_parse_gen_cst(payload.get("generated_at_cst"), today_str)
         if (not ok_gt) or gen_hms < 145400:
             st["auto_json_tail_skip_sig"] = sig_id
@@ -665,44 +777,79 @@ def _try_load_auto_json_tail(ContextInfo, st):
             st["auto_json_tail_mtime"] = cur_mt
             _log("[AUTO_JSON][TAIL] 早盘已有买入记录, 严禁尾盘独立四板双仓! id={0}".format(sig_id))
             return False
-        empty_ok, empty_reason = _is_broker_account_empty_safe()
-        if not empty_ok:
+        if is_tail_sw:
+            if st.get("auto_json_manual_sell") and _code6(SELL_CODE) != _code6(sell_cfg.get("SELL_CODE")):
+                st["auto_json_tail_skip_sig"] = sig_id
+                st["auto_json_tail_mtime"] = cur_mt
+                _log("[AUTO_JSON][TAIL] 手工卖单配置与14:54换仓目标不一致, 拒绝加载! id={0}".format(sig_id))
+                return False
+            gate_ok, gate_reason = _is_broker_ready_for_1454_swap_safe(sell_cfg.get("SELL_CODE"))
+        else:
+            gate_ok, gate_reason = _is_broker_account_empty_safe()
+        if not gate_ok:
             is_transient = (
-                empty_reason in ("ACCOUNT_OFFLINE", "POS_QUERY_FAIL", "ORD_QUERY_FAIL", "POS_DIRTY_VOL")
-                or empty_reason.startswith("EXC:")
-                or empty_reason.startswith("HAS_ACTIVE_ORD:")
+                gate_reason in ("ACCOUNT_OFFLINE", "POS_QUERY_FAIL", "ORD_QUERY_FAIL", "POS_DIRTY_VOL")
+                or gate_reason.startswith("EXC:")
+                or gate_reason.startswith("HAS_ACTIVE_ORD:")
             )
             if is_transient:
-                _v25_log_reject_once(st, "TAIL_WAIT:{0}|{1}".format(empty_reason, sig_id),
-                                     "[AUTO_JSON][TAIL] 等待柜台空仓就绪({0}), 下秒重试 id={1}".format(empty_reason, sig_id))
+                _v25_log_reject_once(st, "TAIL_WAIT:{0}|{1}".format(gate_reason, sig_id),
+                                     "[AUTO_JSON][TAIL] 等待柜台就绪({0}), 下秒重试 id={1}".format(gate_reason, sig_id))
             else:
                 st["auto_json_tail_skip_sig"] = sig_id
                 st["auto_json_tail_mtime"] = cur_mt
-                _log("[AUTO_JSON][TAIL] 账户非空({0}), 拒绝加载尾盘独立四板! id={1}".format(empty_reason, sig_id))
+                _log("[AUTO_JSON][TAIL] 账户核验未通过({0}), 拒绝加载尾盘独立四板! id={1}".format(gate_reason, sig_id))
             return False
-        ok_vb, err_cb, err_mb = _v25_validate_json_payload(payload, today_str, check_buy=True, check_sell=False)
+        ok_vb, err_cb, err_mb = _v25_validate_json_payload(payload, today_str, check_buy=True, check_sell=is_tail_sw)
         if not ok_vb:
             st["auto_json_tail_mtime"] = cur_mt
             _v25_log_reject_once(st, "TAIL:{0}|{1}".format(err_cb, sig_id), err_mb)
             return False
         g = globals()
         snap_keys = list(_V25_BUY_STR_KEYS) + list(_V25_BUY_FLOAT_KEYS) + list(_V25_BUY_INT_KEYS) + list(_V25_BUY_BOOL_KEYS) + ["BUY_BASKET", "BUY_BASKET_REF"]
+        if is_tail_sw:
+            snap_keys = snap_keys + list(_V25_SELL_STR_KEYS) + list(_V25_SELL_FLOAT_KEYS) + list(_V25_SELL_INT_KEYS) + list(_V25_SELL_BOOL_KEYS) + ["SELL_BASKET", "SELL_BASKET_REF"]
         snap_bak = dict((k, list(g[k]) if isinstance(g.get(k), list) else (dict(g[k]) if isinstance(g.get(k), dict) else g.get(k))) for k in snap_keys)
-        old_bs = st.get("buy_single")
-        old_bb = st.get("buy_basket")
-        old_blk = bool(st.get("config_blocked"))
-        old_errs = list(st.get("config_errors") or [])
-        _v25_apply_payload_to_globals(today_str=today_str, buy_cfg=buy_cfg, sell_cfg={}, inject_buy=True, inject_sell=False, force_buy_none=False, reset_buy_defaults=True)
+        st_bak_keys = (
+            "buy_single", "buy_basket", "sell_single", "sell_basket", "config_blocked", "config_errors",
+            "init_avail_cash", "last_avail_cash", "init_prior_bought_amt", "init_live_buy_commit",
+            "init_prior_sold_amt", "swap_saw_old_pos", "swap_prior_sold_today", "swap_zero_streak",
+            "swap_cleared_ts", "swap_old_est_proceeds", "wait_swap_logged", "swap_cash_wait_logged",
+            "swap_peak_pos", "swap_base_sold_vol", "swap_base_sold_amt",
+        )
+        st_bak = dict((k, dict(st[k]) if isinstance(st.get(k), dict) else (list(st[k]) if isinstance(st.get(k), list) else st.get(k))) for k in st_bak_keys)
+        _v25_apply_payload_to_globals(
+            today_str=today_str, buy_cfg=buy_cfg, sell_cfg=(sell_cfg if is_tail_sw else {}),
+            inject_buy=True, inject_sell=is_tail_sw, force_buy_none=False,
+            reset_buy_defaults=True, reset_sell_defaults=is_tail_sw,
+        )
         st["buy_single"] = _new_buy_slot()
         st["buy_basket"] = {}
         st["wait_cash_logged"] = False
+        if is_tail_sw:
+            st["sell_single"] = _new_sell_slot()
+            st["sell_basket"] = {}
+            cur_av_sw = _get_avail_cash()
+            st["init_avail_cash"] = cur_av_sw
+            st["last_avail_cash"] = cur_av_sw
+            st["init_prior_bought_amt"] = 0.0
+            st["init_live_buy_commit"] = 0.0
+            st["init_prior_sold_amt"] = 0.0
+            st["swap_saw_old_pos"] = False
+            st["swap_prior_sold_today"] = False
+            st["swap_zero_streak"] = 0
+            st["swap_cleared_ts"] = 0
+            st["swap_old_est_proceeds"] = 0.0
+            st["wait_swap_logged"] = False
+            st["swap_cash_wait_logged"] = False
+            st["swap_peak_pos"] = {}
+            st["swap_base_sold_vol"] = {}
+            st["swap_base_sold_amt"] = {}
         if not _apply_config_and_runtime_setup(ContextInfo, st, from_init=False, preserve_session=True):
             for k, v in snap_bak.items():
                 g[k] = v
-            st["buy_single"] = old_bs if isinstance(old_bs, dict) else _new_buy_slot()
-            st["buy_basket"] = old_bb if isinstance(old_bb, dict) else {}
-            st["config_blocked"] = old_blk
-            st["config_errors"] = old_errs
+            for k, v in st_bak.items():
+                st[k] = v
             st["auto_json_tail_skip_sig"] = sig_id
             st["auto_json_tail_mtime"] = cur_mt
             return False
@@ -711,8 +858,9 @@ def _try_load_auto_json_tail(ContextInfo, st):
         st["auto_json_tail_loaded"] = True
         st["auto_json_tail_mtime"] = cur_mt
         st["auto_json_signal_id"] = sig_id
-        _log("[AUTO_JSON][TAIL] 已于 {0} 热加载独立四板尾盘信号 id={1} | BUY=TAIL_DIRECT:{2} (DRY_RUN={3}) [{4}]".format(
-            datetime.now().strftime("%H:%M:%S"), sig_id, BUY_CODE, DRY_RUN, SYSTEM_VERSION))
+        sw_tag = " | SELL=FORCE_1454_SWAP:{0}".format(SELL_CODE) if is_tail_sw else ""
+        _log("[AUTO_JSON][TAIL] 已于 {0} 热加载独立四板尾盘信号 id={1} | BUY=TAIL_DIRECT:{2}{3} (DRY_RUN={4}) [{5}]".format(
+            datetime.now().strftime("%H:%M:%S"), sig_id, BUY_CODE, sw_tag, DRY_RUN, SYSTEM_VERSION))
         return True
     except Exception as _et:
         _v25_log_reject_once(st, "TAIL_EXC:" + type(_et).__name__, "[AUTO_JSON][TAIL] 热加载异常(已拦截): {0}".format(_et))

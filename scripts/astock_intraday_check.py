@@ -31,6 +31,7 @@ import concurrent.futures
 import datetime
 import json
 from pathlib import Path
+import re
 import ssl
 import sys
 import time
@@ -155,6 +156,11 @@ STRATEGY_INTRADAY_RULES = {
         "name": "20cm早盘低开 (L1) S6.0",
         "buy_window": "09:25 非一字竞价直买（低开/跟随双核 + KPL题材连续度 + 10cm一字虹吸避险 + SW2<4B）",
         "exit_rule": "T+1 KeepZT；若今开落入[-10%,-3%]切 V1.1 4分支，其余 T+1 14:55未封涨停清仓",
+    },
+    "manual_astock2_park": {
+        "name": "单账户停泊仓 (astock2/手工让位)",
+        "buy_window": "非短线买单；仅在短线主仓空仓时作为资金停泊位持有，默认全天不动",
+        "exit_rule": "09:25遇高顺位短线出单自动让路(屏蔽周一s_1to2直买/s_fangong/s_duli_20cm；昨涨停PrevZT保护不让路)；遇s_1to2突破单仅触价瞬间(warn=0.0%)急卖换仓，遇s_3to4/s_high突破单距触价<=1.0%急卖换仓；14:54遇独立四板且T+1可卖且非昨涨停则FORCE_1454_SWAP尾盘联动换仓",
     },
 }
 
@@ -288,6 +294,11 @@ def build_strategy_intraday_hint(
         "独立四板": "duli_4b",
         "fangong": "s_fangong",
         "反攻": "s_fangong",
+        "manual_astock2_park": "manual_astock2_park",
+        "manual_park": "manual_astock2_park",
+        "astock2_park": "manual_astock2_park",
+        "停泊": "manual_astock2_park",
+        "手工停泊": "manual_astock2_park",
     }
     sid = alias_map.get(sid_raw, sid_raw)
     targets = list(STRATEGY_INTRADAY_RULES.keys()) if sid == "all" else ([sid] if sid in STRATEGY_INTRADAY_RULES else [])
@@ -375,9 +386,10 @@ def build_strategy_intraday_hint(
                 )
             vw_s = f"{vwap_p:.2f}" if vwap_p > 0.0 else "暂无"
             r7_s = f"risk7={risk7_cnt}" if risk7_cnt is not None else "risk7未传"
+            _t34_pct = (trig_px / prev_c - 1.0) * 100.0 if prev_c > 0 else 0.0
             hints.append(
-                f"[s_3to4 三进四 V23.2] 触发价 {trig_px:.2f}元 | 撤单窗 09:30至10:30 | reopen={eff_reopen} VWAP={vw_s} ({r7_s}) | "
-                f"13:45护利: 摸+8.5%({p85:.2f})破+6.5%({p65:.2f},risk7=0)或+8.0%({p80:.2f},risk7>=1并剥离14:55/15:00首真阳免死豁免)"
+                f"[s_3to4 三进四 V23.2] 触发涨幅 {_t34_pct:+.2f}% | 撤单窗 09:30至10:30 | reopen={eff_reopen} ({r7_s}) | "
+                f"13:45护利: 摸+8.5%破+6.5%(risk7=0)或+8.0%(risk7>=1并剥离14:55/15:00首真阳免死豁免)"
             )
         elif k == "s_1to2":
             eff_xq, xq_src = xq_cnt, "命令行"
@@ -609,7 +621,8 @@ def build_strategy_intraday_hint(
                     hints.append(
                         f"🚨[V25.0 独立五板 95%严重异动止盈触发] 最高{high_p:.2f}/现价{now_p:.2f} >= 95%线+0.01({trig_95:.2f}) -> 立即按95%线止盈清仓！"
                     )
-                p95_s = f"95%严重异动止盈线={eff_p95:.2f}元(触发{trig_95:.2f}, 距今{(eff_p95 / now_p - 1.0) * 100.0:+.2f}%)" if now_p > 0 else f"95%线={eff_p95:.2f}元"
+                _p95_pct = (eff_p95 / prev_c - 1.0) * 100.0 if prev_c > 0 else 0.0
+                p95_s = f"95%异动止盈涨幅={_p95_pct:+.2f}%(距当前{(eff_p95 / now_p - 1.0) * 100.0:+.2f}%)" if now_p > 0 else f"95%异动止盈涨幅={_p95_pct:+.2f}%"
             else:
                 p95_s = "95%严重异动止盈线待日线核对"
             if hold_day is not None and int(hold_day) >= 4:
@@ -714,6 +727,20 @@ def build_strategy_intraday_hint(
             else:
                 hints.append(
                     f"[s_duli_4b 独立四板 S6.0] {hd_4b} | 当前{eff_hm:04d}<1345 正常持仓观察（不设早盘破均线或回撤止盈，等待13:45判定未封清仓/封板续骑）"
+                )
+        elif k == "manual_astock2_park":
+            cur_pct_p = float(quote.get("pct", 0.0))
+            if is_suspended:
+                hints.append("[manual_astock2_park 停泊仓] 今日停牌，继续持有，暂停自动让路/尾盘换仓")
+            elif is_dt_locked:
+                hints.append("[manual_astock2_park 停泊仓] 当前封死跌停，14:54尾盘独立四板联动换仓将自动阻断")
+            elif is_zt_now:
+                hints.append(
+                    f"[manual_astock2_park 停泊仓] 当前封涨停({cur_pct_p:+.2f}%)，若收盘封板则次日触发PrevZT锁仓保护(09:25/14:54均不让路)"
+                )
+            else:
+                hints.append(
+                    f"[manual_astock2_park 停泊仓] 当前涨跌幅{cur_pct_p:+.2f}% | 默认全天不动；遇高顺位让路(屏蔽周一s_1to2直买/s_fangong/s_duli_20cm，s_1to2突破仅触价0.0%急卖)；14:54若T+1可卖且非昨涨停可联动换入独立四板"
                 )
         else:
             hints.append(f"[{k} {rule['name']}] 买窗: {rule['buy_window']} | 离场: {rule['exit_rule']}")
@@ -1042,12 +1069,77 @@ def fmt_pct(val: float) -> str:
     return "0.00%"
 
 
+def _scrub_bare_prices_pct_only(text: str) -> str:
+    """Strip bare yuan prices from strategy advice for --broadcast-pct-only without corrupting times/pct/pp/wan."""
+    s = str(text or "")
+    # 1) Remove parenthesized price details like (10.52), (18.00元), (穿价10.99), (VWAP10.60), (现10.52<10.60)
+    s = re.sub(
+        r"[（(]\s*(?:穿价|限价|现价?|开盘?|今开|昨收|最高|最低|涨停价?|跌停价?|均价|VWAP|93%线|95%线|触发价|止盈价|目标价?)?\s*[=:]?\s*\d+\.\d{1,2}元?(?:\s*(?:<=|>=|<|>|/|至)\s*(?:穿价|限价|现价?|开盘?|均价|VWAP|涨停价?|跌停价?)?\s*\d+\.\d{1,2}元?)*\s*[)）]",
+        "",
+        s,
+    )
+    # 2) Strip labeled decimal prices (requires decimal point so HH:MM, 2000万, 4根, 5m are NEVER matched; excludes %, pp, 万, 亿, 倍)
+    s = re.sub(
+        r"(现价?|今?开|昨收|涨停价?|跌停价?|最高|最低|VWAP|均价|93%线|95%线|触发价|止盈价|目标价?|穿价|挂单价?|限价?)\s*[=:]?\s*\d+\.\d{1,2}(?![%％pP万亿倍:])元?",
+        r"\1",
+        s,
+    )
+    # 3) Strip comparator/equals bare decimal prices (e.g. =11.20, <=10.65, <10.60, >10.10) excluding %, pp, 万, 亿, 倍, HH:MM
+    s = re.sub(
+        r"(<=|>=|<|>|=)\s*\d+\.\d{1,2}(?![%％pP万亿倍:])元?",
+        r"\1对应线",
+        s,
+    )
+    # 4) Strip standalone yuan literals like 12.34元 or 12元
+    s = re.sub(r"\d+(?:\.\d+)?元", "对应价位", s)
+    # 5) Clean any leftover empty parens or double spaces
+    s = re.sub(r"[（(]\s*[)）]", "", s)
+    return re.sub(r"\s{2,}", " ", s).strip()
+
+
+def _strip_bare_prices_from_result_json(r: dict) -> dict:
+    """Produce a zero-bare-price copy of analyze_one result for --json --broadcast-pct-only."""
+    if not isinstance(r, dict) or "error" in r:
+        return r
+    out = dict(r)
+    q = dict(r.get("quote") or {})
+    prev_c_b = float(q.get("prev_close") or 0.0)
+    if prev_c_b > 0.0:
+        q["high_pct"] = round((float(q.get("high") or 0.0) / prev_c_b - 1.0) * 100.0, 2)
+        q["low_pct"] = round((float(q.get("low") or 0.0) / prev_c_b - 1.0) * 100.0, 2)
+    for k in ("now", "open", "prev_close", "high", "low", "zt_price", "dt_price", "bid1", "ask1"):
+        q.pop(k, None)
+    out["quote"] = q
+    for wk in ("today_10d_100", "today_30d_200", "tomorrow_10d_100_if_close_now"):
+        if isinstance(out.get(wk), dict):
+            w = dict(out[wk])
+            for pk in ("base_close", "p_93", "p_95", "p_98", "p_hard"):
+                w.pop(pk, None)
+            out[wk] = w
+    sc_b = out.pop("today_close_below_for_tmr_zt_safe", None)
+    if sc_b is not None and prev_c_b > 0.0:
+        out["today_close_below_for_tmr_zt_safe_pct"] = round((float(sc_b) / prev_c_b - 1.0) * 100.0, 2)
+    if isinstance(out.get("strategy_advice"), list):
+        out["strategy_advice"] = [_scrub_bare_prices_pct_only(a) for a in out["strategy_advice"]]
+    return out
+
+
+def _get_d4b_tail_traffic_light_safe() -> dict:
+    try:
+        import duli_4b_tail_scanner as _d4b_tl_mod
+        return _d4b_tl_mod.compute_d4b_tail_traffic_light()
+    except Exception as exc:
+        print(f"[WARN astock_intraday_check] d4b traffic light failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return {"light": "GREEN_EMPTY", "label": "绿灯无候选(查询异常)", "detail": f"err:{type(exc).__name__}"}
+
+
 def main():
     t0 = time.perf_counter()
     ap = argparse.ArgumentParser(description="A股盘中1秒异动与竞价只读核查 (V25.0)")
     ap.add_argument("tickers", nargs="+", help="股票代码，如 600838 000678")
     ap.add_argument("--json", action="store_true", help="输出JSON")
-    ap.add_argument("--strategy", type=str, default="", help="附加策略盘中盯盘与撤单提醒: s_high/s_3to4/s_1to2/s_2to3/s_20cm/s_20cm_l4_v11/s_20cm_l2_inst/s_20cm_l1_lowopen/s_abn12/s_4to5/s_fangong/duli_20cm/duli_5b/duli_kayidong/duli_4b/all (s_pry已[RETIRED])")
+    ap.add_argument("--broadcast-pct-only", action="store_true", help="纯百分比播报模式(隐藏所有裸价，仅输出涨跌幅%%/换手%%/异动空间%%/策略建议与尾盘四板红绿灯)")
+    ap.add_argument("--strategy", type=str, default="", help="附加策略盘中盯盘与撤单提醒: s_high/s_3to4/s_1to2/s_2to3/s_20cm/s_20cm_l4_v11/s_20cm_l2_inst/s_20cm_l1_lowopen/s_abn12/s_4to5/s_fangong/duli_20cm/duli_5b/duli_kayidong/duli_4b/manual_astock2_park/all (s_pry已[RETIRED])")
     ap.add_argument("--xq-cnt", type=int, default=None, help="可选：s_1to2 D1~D3 09:25前雪球帖数，用于判定暗牌豁免")
     ap.add_argument("--d2-seal-ratio", type=float, default=None, help="可选：s_1to2 D2封成比 (如0.18)，用于判定暗牌豁免")
     ap.add_argument("--sealed-board", type=str, default="", choices=["", "yes", "no"], help="可选：s_2to3/duli_kayidong 买入日是否封死涨停 (yes/no)")
@@ -1121,7 +1213,59 @@ def main():
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
     if args.json:
-        print(json.dumps({"system_version": SYSTEM_VERSION, "elapsed_ms": round(elapsed_ms, 1), "results": results}, ensure_ascii=False, indent=2))
+        out_res = [_strip_bare_prices_from_result_json(r) for r in results] if args.broadcast_pct_only else results
+        out_j = {"system_version": SYSTEM_VERSION, "elapsed_ms": round(elapsed_ms, 1), "results": out_res}
+        if args.broadcast_pct_only:
+            out_j["d4b_tail_traffic_light"] = _get_d4b_tail_traffic_light_safe()
+        print(json.dumps(out_j, ensure_ascii=False, indent=2))
+        return
+
+    if args.broadcast_pct_only:
+        d4b_tl = _get_d4b_tail_traffic_light_safe()
+        for r in results:
+            if "error" in r:
+                print(f"[{r['code']}] 错误：{r['error']}")
+                continue
+            q = r["quote"]
+            t10 = r["today_10d_100"]
+            t30 = r["today_30d_200"]
+            tm10 = r["tomorrow_10d_100_if_close_now"]
+            prev_c_b = float(q.get("prev_close") or 0.0)
+            hi_pct_b = ((float(q.get("high") or 0.0) / prev_c_b - 1.0) * 100.0) if prev_c_b > 0.0 else 0.0
+            lo_pct_b = ((float(q.get("low") or 0.0) / prev_c_b - 1.0) * 100.0) if prev_c_b > 0.0 else 0.0
+            print(
+                f"【{r['code']} {r['name']}】现涨 {fmt_pct(q['pct'])} | 今开 {fmt_pct(q['open_pct'])} | "
+                f"最高 {fmt_pct(hi_pct_b)} 最低 {fmt_pct(lo_pct_b)} | "
+                f"换手 {q['turn_pct']:.2f}% 流值 {q['float_mcap_yi']:.1f}亿"
+            )
+            if t10:
+                today_hit = "【今日涨停即触线】" if q["zt_price"] >= t10["p_hard"] else "【今日涨停安全】"
+                print(
+                    f"  · 今日10日100%异动（对标{r['benchmark']}，基准 {t10['base_day']}）："
+                    f"100%硬线距昨收空间 {fmt_pct(t10['hard_vs_prev_pct'])} {today_hit}"
+                )
+            if t30:
+                t30_hit = "【今日涨停触30日线】" if q["zt_price"] >= t30["p_hard"] else "【今日涨停未触30日线】"
+                print(
+                    f"  · 今日30日200%异动（基准 {t30['base_day']}）："
+                    f"200%硬线距昨收空间 {fmt_pct(t30['hard_vs_prev_pct'])} {t30_hit}"
+                )
+            if tm10:
+                sc_b = r.get("today_close_below_for_tmr_zt_safe")
+                sc_pct_s = f"{fmt_pct((float(sc_b) / prev_c_b - 1.0) * 100.0)}" if (sc_b and prev_c_b > 0.0) else "未知%"
+                print(
+                    f"  · 明日10日100%预演（基准 {tm10['base_day']}）："
+                    f"明日硬线距现价空间 {fmt_pct(tm10['hard_vs_prev_pct'])}（今日收盘涨幅不超 {sc_pct_s} 则明日涨停安全）"
+                )
+            if r["notice_error"]:
+                print(f"  · 近10日同向普通异动公告：公告接口超时（{r['notice_error']}）")
+            else:
+                titles = "；".join(f"{n['notice_date']}" for n in r["recent_10d_abnormal_notices"]) or "无"
+                print(f"  · 近10日普通异动公告次数：{r['recent_10d_notice_count']}次（日期：{titles}）")
+            for adv in r.get("strategy_advice", []):
+                print(f"  · 策略盯盘提醒：{_scrub_bare_prices_pct_only(adv)}")
+        print(f"[尾盘四板红绿灯] {d4b_tl.get('light', 'GREEN_EMPTY')} | {d4b_tl.get('label', '')} | {d4b_tl.get('detail', '')}")
+        print(f"[耗时 {elapsed_ms:.0f} 毫秒 · 纯百分比只读 | {SYSTEM_VERSION}]")
         return
 
     for r in results:

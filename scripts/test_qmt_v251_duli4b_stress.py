@@ -145,8 +145,8 @@ def test_02_p0_1_morning_sell_no_rolling_duplicate():
         ))
         ns, env, ctx = _load_qmt_env(tp, dry_run=False)
         env["positions"] = [{"code": "002268", "vol": 1000, "can": 1000}]
-        env["ticks"]["002268.SZ"] = {"lastPrice": 24.50, "lastClose": 22.48, "open": 24.50, "askPrice": [24.51], "bidPrice": [24.50], "timetag": "20261215 09:25:35"}
-        env["hhmmss"] = 92535
+        env["ticks"]["002268.SZ"] = {"lastPrice": 24.50, "lastClose": 22.48, "open": 24.50, "askPrice": [24.51], "bidPrice": [24.50], "timetag": "20261215 09:30:03"}
+        env["hhmmss"] = 93003
         ns["on_timer"](ctx)
         assert len(env["sent"]) == 1 and env["sent"][0]["code"] == "002268.SZ"
         # Morning sell clears completely -> swap_saw_old_pos=True, SELL_CODE still set
@@ -291,8 +291,8 @@ def test_07_p0_6_offline_block_and_dryrun_after_sell():
             sell={"SELL_CODE": "002268.SZ", "SELL_STRATEGY": "s_5ban", "SELL_PRE_CLOSE": 22.48, "SELL_ZT_PX": 24.73, "SELL_0925_CUT_BELOW": 9999.0}
         ))
         ns, env, ctx = _load_qmt_env(tp, dry_run=True)
-        env["ticks"]["002268.SZ"] = {"lastPrice": 24.50, "lastClose": 22.48, "open": 24.50, "askPrice": [24.51], "bidPrice": [24.50], "timetag": "20261215 09:25:35"}
-        env["hhmmss"] = 92535
+        env["ticks"]["002268.SZ"] = {"lastPrice": 24.50, "lastClose": 22.48, "open": 24.50, "askPrice": [24.51], "bidPrice": [24.50], "timetag": "20261215 09:30:03"}
+        env["hhmmss"] = 93003
         ns["on_timer"](ctx)
         assert ns["_G_STATE"]["sell_single"]["sell_attempts"] >= 1
         env["hhmmss"] = 145505
@@ -364,7 +364,7 @@ def test_09_p1_9_plan_a_10cm_yield_preopen_margin():
         tp = Path(td)
         _write_json(tp / "daily_order_signal.json", _morning_payload(sell={
             "SELL_CODE": "601579.SH", "SELL_STRATEGY": "s_duli_4b", "SELL_PRE_CLOSE": 27.70, "SELL_ZT_PX": 30.47,
-            "SELL_0925_CUT_BELOW": 9999.0, "SELL_1455_MODE": "NONE",
+            "SELL_0925_CUT_BELOW": 9999.0, "SELL_1455_MODE": "NONE", "SELL_OPEN_INIT_LEVEL": "prebury",
         }))
         ns, env, ctx = _load_qmt_env(tp, dry_run=False)
         env["positions"] = [{"code": "601579", "vol": 1000, "can": 1000}]

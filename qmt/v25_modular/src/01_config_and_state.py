@@ -21,7 +21,8 @@ S4.0 (AutoJSON + L24-L70 Manual Fallback) 中金财富大 QMT 全自动读单实
 
 import math
 
-# ==================== 每日参数区 (S4.0 路线1纯剪贴板直贴模式; AUTO_JSON_ENABLED=False) ====================
+# ==================== 每日参数区 (S4.0 V25.3 路线1纯剪贴板直贴模式; AUTO_JSON_ENABLED=False) ====================
+_PARAM_BLOCK_START_GUARD = "V253_START"  # 剪贴板首行哨兵(严禁漏贴, 启动0.1秒校验防NameError)
 DRY_RUN = False                   # 实盘真单已由Buwen于2026-12-04显式授权开启; 改True可切回演练
 AUTO_JSON_ENABLED = False         # 路线1总闸: False=纯剪贴板直贴参数块模式(大QMT全盘零读文件); True=读本地JSON
 AUTO_JSON_PATH = r"C:\qmt_state\daily_order_signal.json"  # 本机同步路径(严禁直接读UNC防QMT Forbidden fileIO)
@@ -64,12 +65,17 @@ SELL_1430_REQUIRE_1030_ZT = True  # True=严格校验10:30已封死; False=晚�
 SELL_GUARD_START_HHMM = 1345      # 护利监控生效时间 (1345; 填0关闭护利监控)
 SELL_GUARD_ACTIVATE_PCT = 8.5     # 护利激活线: 日内最高涨幅>=+8.5%
 SELL_GUARD_FLOOR_PCT = 6.5        # 护利回落线: 二进三=6.5, 四进五高风=6.5/低风=5.0, 三进四V23.2高风=8.0/低风=6.5
-SELL_1455_MODE = "CLOSE_NOT_ZT"   # "NONE" | "CLOSE_NOT_ZT" | "KEEP_TRUE_YANG" | "DROP_1_5" | "CLOSE_1345_NOT_ZT" | "CLOSE_FORCE"
+SELL_1455_MODE = "CLOSE_NOT_ZT"   # "NONE" | "CLOSE_NOT_ZT" | "KEEP_TRUE_YANG" | "DROP_1_5" | "CLOSE_1345_NOT_ZT" | "CLOSE_FORCE" | "FORCE_1454_SWAP"
 SELL_1455_YANG_MIN_PCT = 0.0      # KEEP_TRUE_YANG 最小涨幅要求 (二进三/三进四/四进五=0.0; 一进二3板=2.0)
 SELL_1455_YANG_SUBMODE = "AUTO"   # "AUTO" | "PURE_YANG"(高标last>open) | "BOARD_YANG" | "PCT_ONLY"
 SELL_BASKET = []                  # 第8策略反攻卖出篮子, 如 ["300085.SZ", "300461.SZ", "688502.SH"]
 SELL_BASKET_MODE = "OPEN_CLEAR"   # "OPEN_CLEAR"(冲突09:25一键全清让路) | "CLOSE_CLEAR"(第5天14:55尾盘全清)
 SELL_BASKET_REF = {}              # 可选各股昨收/涨停价: {"300085.SZ": {"pre_close": 25.0, "zt": 30.0}, ...}
+SELL_OPEN_DELAY_SEC = 3           # V25.3 开盘卖单延迟秒数(09:30:00+N秒首发; 急换仓3s/反抽纯清仓15s/prebury为0)
+SELL_OPEN_INIT_LEVEL = "bid2"     # V25.3 卖单首发档位: "prebury"|"bid1"|"bid2"|"bid3"|"bid5"|"cage_floor"
+SELL_CHASE_STEP_SEC = 6           # V25.3 卖单未成撤追步长(秒, 默认6s替代原12s, 逐档下移至cage_floor)
+SELL_HARD_FLOOR_SEC = 12          # V25.3 卖单急换仓硬清兜底秒数(自首单触发满N秒强制切cage_floor, 0=不提前硬切)
+SELL_LINKED_BO_WARN_PCT = -1.0    # V25.3 BREAKOUT联动卖老仓警戒距(%): <0关; 0.0=触价瞬间即卖; >0(如1.0)=近触价即卖
 
 # --- [模块 C] V23.2 盘中分时卖点深化开关 (严格物理隔离: 仅作用于 s_3to4 / s_20cm / s_2to3) ---
 SELL_V232_3TO4_ENABLED = True     # 总开关(s_3to4专属): risk7>=1剥离首阴豁免 + >=10:00二次炸板破均价 + 13:45护利+6.5%/+8.0%
@@ -90,11 +96,49 @@ SELL_2TO3_UNSEAL_BARS = 4         # s_2to3 未涨停股连续5m破均价根数 (
 SELL_2TO3_PM_HHMM = 1330          # s_2to3 全体持仓午后走弱监控起始时间
 SELL_2TO3_PM_BARS = 3             # s_2to3 全体持仓连续5m破均价根数 (>=3)
 SELL_2TO3_PM_MAX_PCT = -2.0       # s_2to3 全体持仓午后走弱实时涨幅上限 (%)
+_PARAM_BLOCK_END_GUARD = "V253_END"  # 剪贴板尾行哨兵(严禁漏贴, 启动0.1秒校验防NameError)
 # =================================================================================
 
 SELL_V232_DULI_20CM_ENABLED = False                     # 独立20cm盘中锁盈显式开关(默认False保持D2至D8隔离, S4.2显式开启才启用)
 LOG_MIRROR_PATH = r"\\tsclient\qmt_bridge\s4_live.log"  # 纯wb单向写回Mac日志, 严禁rb读取
 LOG_MIRROR_FORCE_WRITE = False                          # 测试沙盒开关: True时在非Windows也写入LOG_MIRROR_PATH
+
+_REQUIRED_PARAM_BLOCK_KEYS = (
+    "_PARAM_BLOCK_START_GUARD", "_PARAM_BLOCK_END_GUARD",
+    "DRY_RUN", "AUTO_JSON_ENABLED", "AUTO_JSON_PATH", "AUTO_JSON_MANUAL_OVERRIDE",
+    "ACCOUNT_ID", "TRADE_DATE",
+    "BUY_MODE", "BUY_STRATEGY", "BUY_CODE", "BUY_TRIGGER_PX", "BUY_LIMIT_PX",
+    "BUY_OPEN_REF_PX", "BUY_OPEN_MAX_CHASE_PCT", "BUY_OPEN_PRE_BURY", "BUY_CANCEL_HHMM",
+    "BUY_CASH_RATIO", "BUY_MIN_CASH", "BUY_MAX_CASH", "BUY_FIXED_SHARES",
+    "BUY_BASKET", "BUY_BASKET_REF", "BUY_BASKET_MAX_CHASE_PCT",
+    "BUY_SWAP_INCREMENTAL", "BUY_SWAP_MIN_SLICE_CASH", "BUY_BREAKOUT_CHASE_ONCE",
+    "SELL_CODE", "SELL_STRATEGY", "SELL_PRE_CLOSE", "SELL_ZT_PX",
+    "SELL_0925_CUT_BELOW", "SELL_0925_TP_ABOVE", "SELL_PRE_LIMIT_TP_PX",
+    "SELL_1030_VWAP_CUT", "SELL_1430_ZHA_BAN_RUN", "SELL_1430_REQUIRE_1030_ZT",
+    "SELL_GUARD_START_HHMM", "SELL_GUARD_ACTIVATE_PCT", "SELL_GUARD_FLOOR_PCT",
+    "SELL_1455_MODE", "SELL_1455_YANG_MIN_PCT", "SELL_1455_YANG_SUBMODE",
+    "SELL_BASKET", "SELL_BASKET_MODE", "SELL_BASKET_REF",
+    "SELL_OPEN_DELAY_SEC", "SELL_OPEN_INIT_LEVEL", "SELL_CHASE_STEP_SEC",
+    "SELL_HARD_FLOOR_SEC", "SELL_LINKED_BO_WARN_PCT",
+    "SELL_V232_3TO4_ENABLED", "SELL_3TO4_RISK7_CNT", "SELL_3TO4_REOPEN_START_HHMM", "SELL_3TO4_REOPEN_CNT_MIN",
+    "SELL_V232_20CM_ENABLED", "SELL_20CM_TRAIL_START_HHMM", "SELL_20CM_TRAIL_ARM_PCT", "SELL_20CM_TRAIL_DD_PP",
+    "SELL_V232_2TO3_ENABLED", "SELL_2TO3_BUY_DAY_SEALED", "SELL_2TO3_HOLD_DAY",
+    "SELL_2TO3_UNSEAL_HHMM", "SELL_2TO3_UNSEAL_BARS", "SELL_2TO3_PM_HHMM", "SELL_2TO3_PM_BARS", "SELL_2TO3_PM_MAX_PCT",
+)
+
+
+def _check_param_block_integrity():
+    """V25.3 剪贴板参数块首尾哨兵校验: 防漏贴/错位引发09:25裸NameError"""
+    g = globals()
+    missing = [k for k in _REQUIRED_PARAM_BLOCK_KEYS if k not in g]
+    bad = []
+    if g.get("_PARAM_BLOCK_START_GUARD") != "V253_START":
+        bad.append("首哨兵_PARAM_BLOCK_START_GUARD缺失或被改写(当前={0})".format(repr(g.get("_PARAM_BLOCK_START_GUARD"))))
+    if g.get("_PARAM_BLOCK_END_GUARD") != "V253_END":
+        bad.append("尾哨兵_PARAM_BLOCK_END_GUARD缺失或被改写(当前={0})".format(repr(g.get("_PARAM_BLOCK_END_GUARD"))))
+    if missing:
+        bad.append("缺失参数字段({0}项): {1}".format(len(missing), ", ".join(missing[:12])))
+    return bad
 
 STRAT_TAG = "V23_SEMI_AUTO"
 BUY_TAG = "V23_SEMI_AUTO_B"
@@ -117,9 +161,10 @@ _VALID_BUY_STRATEGIES = (
 )
 _VALID_SELL_STRATEGIES = _VALID_BUY_STRATEGIES + ("s_pry",)
 _VALID_STRATEGIES = _VALID_SELL_STRATEGIES
-_VALID_1455_MODES = ("NONE", "CLOSE_NOT_ZT", "KEEP_TRUE_YANG", "DROP_1_5", "CLOSE_1345_NOT_ZT", "CLOSE_FORCE")
+_VALID_1455_MODES = ("NONE", "CLOSE_NOT_ZT", "KEEP_TRUE_YANG", "DROP_1_5", "CLOSE_1345_NOT_ZT", "CLOSE_FORCE", "FORCE_1454_SWAP")
 _VALID_YANG_SUBMODES = ("AUTO", "PURE_YANG", "BOARD_YANG", "PCT_ONLY")
 _VALID_SELL_BASKET_MODES = ("OPEN_CLEAR", "CLOSE_CLEAR")
+_VALID_SELL_INIT_LEVELS = ("prebury", "bid1", "bid2", "bid3", "bid5", "cage_floor")
 
 
 def _new_buy_slot():
@@ -178,6 +223,8 @@ def _new_buy_slot():
         "freeze_ref_sold": 0.0,
         "cash_freeze_lag_ticks": 0,
         "cash_freeze_lag_start_dt": None,
+        "bo_hb_last_ts": 0,
+        "slippage_checked": False,
     }
 
 
@@ -225,6 +272,21 @@ def _new_sell_slot():
         "trail20_armed": False,
         "dt_defer_logged": False,
         "handled_oids": {},
+        "sell_trigger_ts": 0,
+        "sell_rung_idx": 0,
+        "sell_init_level": "",
+        "sell_is_urgent": False,
+        "sell_hard_floor_used": False,
+        "sell_trigger_ref_px": 0.0,
+        "sell_open_wait_logged": False,
+        "linked_bo_armed": False,
+        "linked_bo_expired_logged": False,
+        "bo_hb_last_ts": 0,
+        "guard_hb_last_ts": 0,
+        "guard_hb_last_state": "",
+        "restart_backfilled": False,
+        "ex_div_warned": False,
+        "slippage_checked": False,
     }
 
 
@@ -240,6 +302,8 @@ def _new_global_state():
         "acct_mismatch_warned": False,
         "wait_cash_logged": False,
         "wait_swap_logged": False,
+        "linked_bo_wait_logged": False,
+        "linked_bo_rolling_logged": False,
         "overlap_warned": False,
         "swap_cash_wait_logged": False,
         "swap_offline_warned": False,
@@ -521,6 +585,7 @@ def _validate_config():
         ("SELL_1455_MODE", SELL_1455_MODE, _VALID_1455_MODES, "SELL_1455_MODE={0} 非法, 仅允许 {1}"),
         ("SELL_1455_YANG_SUBMODE", SELL_1455_YANG_SUBMODE, _VALID_YANG_SUBMODES, "SELL_1455_YANG_SUBMODE={0} 非法, 仅允许 {1}"),
         ("SELL_BASKET_MODE", SELL_BASKET_MODE, _VALID_SELL_BASKET_MODES, "SELL_BASKET_MODE={0} 非法, 仅允许 {1}"),
+        ("SELL_OPEN_INIT_LEVEL", SELL_OPEN_INIT_LEVEL, _VALID_SELL_INIT_LEVELS, "SELL_OPEN_INIT_LEVEL={0} 非法, 仅允许 {1}"),
     ):
         if val not in valid_set:
             errs.append(err_fmt.format(repr(val), valid_set))
@@ -622,6 +687,18 @@ def _validate_config():
         errs.append("BUY_FIXED_SHARES={0} 必须为非负整数".format(repr(BUY_FIXED_SHARES)))
     if (not isinstance(SELL_3TO4_RISK7_CNT, int)) or isinstance(SELL_3TO4_RISK7_CNT, bool) or SELL_3TO4_RISK7_CNT < 0:
         errs.append("SELL_3TO4_RISK7_CNT={0} 必须为非负整数".format(repr(SELL_3TO4_RISK7_CNT)))
+    if (not isinstance(SELL_OPEN_DELAY_SEC, int)) or isinstance(SELL_OPEN_DELAY_SEC, bool) or SELL_OPEN_DELAY_SEC < 0 or SELL_OPEN_DELAY_SEC > 180:
+        errs.append("SELL_OPEN_DELAY_SEC={0} 必须为 [0, 180] 整数秒".format(repr(SELL_OPEN_DELAY_SEC)))
+    if (not isinstance(SELL_CHASE_STEP_SEC, int)) or isinstance(SELL_CHASE_STEP_SEC, bool) or SELL_CHASE_STEP_SEC < 2 or SELL_CHASE_STEP_SEC > 60:
+        errs.append("SELL_CHASE_STEP_SEC={0} 必须为 [2, 60] 整数秒".format(repr(SELL_CHASE_STEP_SEC)))
+    if (not isinstance(SELL_HARD_FLOOR_SEC, int)) or isinstance(SELL_HARD_FLOOR_SEC, bool) or SELL_HARD_FLOOR_SEC < 0 or SELL_HARD_FLOOR_SEC > 300:
+        errs.append("SELL_HARD_FLOOR_SEC={0} 必须为 [0, 300] 整数秒".format(repr(SELL_HARD_FLOOR_SEC)))
+    if (not isinstance(SELL_LINKED_BO_WARN_PCT, (int, float))) or isinstance(SELL_LINKED_BO_WARN_PCT, bool):
+        errs.append("SELL_LINKED_BO_WARN_PCT={0} 必须为数值".format(repr(SELL_LINKED_BO_WARN_PCT)))
+    else:
+        lb_fv = _safe_float(SELL_LINKED_BO_WARN_PCT, -999.0)
+        if lb_fv < -1.0 or (lb_fv < 0.0 and abs(lb_fv + 1.0) > 1e-6) or lb_fv > 10.0:
+            errs.append("SELL_LINKED_BO_WARN_PCT={0} 必须为 -1.0(关闭) 或 [0.0, 10.0]".format(repr(SELL_LINKED_BO_WARN_PCT)))
     for inm, ival in (
         ("SELL_3TO4_REOPEN_CNT_MIN", SELL_3TO4_REOPEN_CNT_MIN),
         ("SELL_2TO3_HOLD_DAY", SELL_2TO3_HOLD_DAY),
@@ -665,5 +742,7 @@ def _validate_config():
 
     if BUY_MODE == "BASKET" and _safe_int(BUY_FIXED_SHARES, 0) > 0:
         warns.append("WARN BUY_MODE='BASKET' 忽略 BUY_FIXED_SHARES={0}, 改按资金1/N等权分配".format(BUY_FIXED_SHARES))
+    if _safe_float(SELL_LINKED_BO_WARN_PCT, -1.0) >= 0.0 and _safe_nonneg_float(SELL_0925_CUT_BELOW, 0.0) >= 9000.0:
+        warns.append("WARN 同时配置了 SELL_LINKED_BO_WARN_PCT>=0 与 SELL_0925_CUT_BELOW>=9000, 早盘强清将优先生效!")
 
     return (errs, warns)

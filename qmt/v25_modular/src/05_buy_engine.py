@@ -46,7 +46,7 @@ def _wait_buy_retry_thaw(slot, cur_avail, threshold_cash, now_tsec):
         if int(slot.get("retry_thaw_ts", 0)) == 0:
             slot["retry_thaw_ts"] = now_tsec
             return True
-        if _elapsed_sec_safe(slot, "retry_thaw_ts", now_tsec) < 5:
+        if _elapsed_sec_safe(slot, "retry_thaw_ts", now_tsec) < 15:
             return True
     slot["retry_thaw_need"] = 0.0
     slot["retry_thaw_ts"] = 0
@@ -190,6 +190,54 @@ def _prepare_single_chase_budget(slot, avail, tot_new, is_swap_rolling):
     return (False, eff_avail, eff_max_c)
 
 
+def _emit_bo_heartbeat_if_due(slot, stock_code, tk, cancel_hhmm, hhmmss):
+    """V25.3 BREAKOUT 每60秒纯百分比盯盘心跳(严禁裸价格)"""
+    if BUY_MODE != "BREAKOUT" or BUY_TRIGGER_PX <= 0.0 or (not isinstance(tk, dict)):
+        return
+    if hhmmss < 93000 or hhmmss >= cancel_hhmm * 100:
+        return
+    if slot.get("sent") or slot.get("done") or slot.get("canceled"):
+        return
+    now_s = _trading_now_sec()
+    last_ts = int(slot.get("bo_hb_last_ts", 0))
+    if last_ts > 0 and _elapsed_sec_safe(slot, "bo_hb_last_ts", now_s) < 60:
+        return
+    last_px = _safe_pos_float(tk.get("lastPrice"), 0.0)
+    pre_c = _safe_pos_float(tk.get("lastClose"), 0.0)
+    if pre_c <= 0.0 and BUY_LIMIT_PX > 0.0:
+        pre_c = _round2(BUY_LIMIT_PX / (1.0 + _limit_ratio(stock_code)))
+    if last_px <= 0.0 or pre_c <= 0.0:
+        return
+    slot["bo_hb_last_ts"] = now_s
+    cur_pct = (last_px / pre_c - 1.0) * 100.0
+    trig_pct = (BUY_TRIGGER_PX / pre_c - 1.0) * 100.0
+    gap_pp = trig_pct - cur_pct
+    avail_w = _get_avail_cash() / 10000.0
+    ch_hm = "{0:02d}:{1:02d}".format(int(cancel_hhmm // 100), int(cancel_hhmm % 100))
+    _log("[BREAKOUT盯盘中] {0} 当前涨 {1:+.2f}% / 突破触发 {2:+.2f}% (差 {3:+.2f}pp) | {4}撤单 | 可用现金={5:.2f}万".format(
+        stock_code, cur_pct, trig_pct, gap_pp, ch_hm, avail_w))
+
+
+def _check_buy_slippage_once(slot, stock_code):
+    if DRY_RUN or slot.get("slippage_checked") or (not slot.get("done")):
+        return
+    ref_px = 0.0
+    lbl = "开盘参考价"
+    if BUY_MODE == "BREAKOUT" and BUY_TRIGGER_PX > 0.0:
+        ref_px = BUY_TRIGGER_PX
+        lbl = "突破触发价"
+    elif _safe_pos_float(slot.get("open_ref_px"), 0.0) > 0.0:
+        ref_px = _safe_pos_float(slot.get("open_ref_px"), 0.0)
+    elif BUY_OPEN_REF_PX > 0.0:
+        ref_px = BUY_OPEN_REF_PX
+    if ref_px <= 0.0:
+        return
+    ok_p, f_sh, f_amt, _tks = _inspect_buy_filled_progress(stock_code, BUY_TAG, slot["pre_bury_px"])
+    if ok_p and f_sh > 0 and f_amt > 0.0:
+        slot["slippage_checked"] = True
+        _check_and_log_fill_slippage(True, stock_code, f_amt / float(f_sh), ref_px, lbl)
+
+
 def _check_buy_slot_health(ContextInfo, slot, stock_code, hhmmss, cancel_hhmm, tk=None, is_basket=False):
     """买入委托核查57/54重发(保险A) + 09:30:03保险B + BREAKOUT 3秒穿价单次补追; 部成55绝不漏撤"""
     if slot["canceled"] or slot["done"]:
@@ -291,7 +339,7 @@ def _check_buy_slot_health(ContextInfo, slot, stock_code, hhmmss, cancel_hhmm, t
                 if slot.get("chase_thaw_ts", 0) == 0:
                     slot["chase_thaw_ts"] = now_tsec
                     return
-                if _elapsed_sec_safe(slot, "chase_thaw_ts", now_tsec) < 5:
+                if _elapsed_sec_safe(slot, "chase_thaw_ts", now_tsec) < 18:
                     return
 
         for k in term_keys:
@@ -436,14 +484,17 @@ def _check_buy_slot_health(ContextInfo, slot, stock_code, hhmmss, cancel_hhmm, t
         )
         if ok_sl2 and (not has_still_live):
             _complete_buy_batch_or_finish(slot, stock_code, tot_new, now_tsec, is_basket=is_basket)
+            _check_buy_slippage_once(slot, stock_code)
         return
     bad_keys = rej_keys + can_keys
     if not bad_keys:
         base_sh = int(slot.get("swap_batch_filled_base", 0))
         if (not slot["chase_mode"]) and tot_new > base_sh:
             _complete_buy_batch_or_finish(slot, stock_code, tot_new, now_tsec, is_basket=is_basket)
+            _check_buy_slippage_once(slot, stock_code)
         elif slot["chase_mode"] and tot_new > slot["pre_chase_filled"]:
             _complete_buy_batch_or_finish(slot, stock_code, tot_new, now_tsec, is_basket=is_basket)
+            _check_buy_slippage_once(slot, stock_code)
         elif slot.get("order_error_pending"):
             if _elapsed_sec_safe(slot, "order_error_ts", now_tsec) < 2:
                 return
@@ -711,13 +762,27 @@ def _check_buy_single(ContextInfo, hhmmss, cancel_hhmm):
         _finalize_buy_slot_stop(slot, "canceled", stock_code=BUY_CODE)
         return
 
+    if BUY_MODE == "BREAKOUT":
+        _emit_bo_heartbeat_if_due(slot, BUY_CODE, tk_buy, cancel_hhmm, hhmmss)
+
+    is_1454_swap = (
+        BUY_MODE == "TAIL_DIRECT"
+        and SELL_1455_MODE == "FORCE_1454_SWAP"
+        and BUY_SWAP_INCREMENTAL
+        and bool(SELL_CODE)
+    )
     if BUY_MODE == "TAIL_DIRECT":
         if hhmmss < 145450:
             return
         if hhmmss >= 145940:
             _finalize_buy_slot_stop(slot, "canceled", stock_code=BUY_CODE)
             return
-        gate_open, fully_cleared, rolling_active = True, True, False
+        if is_1454_swap:
+            gate_open, fully_cleared, rolling_active = _evaluate_swap_gate(ContextInfo, hhmmss, BUY_CODE)
+            if not gate_open:
+                return
+        else:
+            gate_open, fully_cleared, rolling_active = True, True, False
     else:
         gate_open, fully_cleared, rolling_active = _evaluate_swap_gate(ContextInfo, hhmmss, BUY_CODE)
         if not gate_open:
@@ -747,7 +812,7 @@ def _check_buy_single(ContextInfo, hhmmss, cancel_hhmm):
             _log("WARN 查询柜台持仓/委托失败, 暂缓买单防重单: {0}".format(BUY_CODE))
             return
         swap_cfg_active = (
-            BUY_MODE != "TAIL_DIRECT"
+            (BUY_MODE != "TAIL_DIRECT" or is_1454_swap)
             and BUY_SWAP_INCREMENTAL
             and _has_swap_config()
             and (rolling_active or _G_STATE.get("swap_saw_old_pos") or _G_STATE.get("swap_prior_sold_today"))
@@ -1081,7 +1146,7 @@ def _check_buy_single(ContextInfo, hhmmss, cancel_hhmm):
             return
         if slot["send_err_cnt"] > 0 and (_elapsed_sec_safe(slot, "last_err_ts", _trading_now_sec()) < 2):
             return
-        if not slot["chase_mode"]:
+        if (not slot["chase_mode"]) and (not is_1454_swap):
             empty_ok, empty_reason = _is_broker_account_empty_safe()
             if not empty_ok:
                 is_transient_emp = (
@@ -1145,12 +1210,15 @@ def _check_buy_single(ContextInfo, hhmmss, cancel_hhmm):
         else:
             lim_px = min(max_ok, _calc_cage_buy_px(tk, eff_lim))
         if slot["chase_mode"]:
-            stopped_ch, eff_avail, eff_max_c = _prepare_single_chase_budget(slot, avail, tot_new, False)
+            stopped_ch, eff_avail, eff_max_c = _prepare_single_chase_budget(slot, avail, tot_new, is_swap_rolling)
             if stopped_ch:
                 return
-            shares, msg = _calc_buy_shares(BUY_CODE, eff_avail, lim_px, 1.0, eff_max_c, slot["chase_rem_fixed"])
+            ch_fixed_td = 0 if is_swap_rolling else slot["chase_rem_fixed"]
+            shares, msg = _calc_buy_shares(BUY_CODE, eff_avail, lim_px, 1.0, eff_max_c, ch_fixed_td)
+            if is_swap_rolling and BUY_FIXED_SHARES > 0 and shares > 0:
+                shares = _cap_rolling_fixed_shares(BUY_CODE, shares, slot["chase_rem_fixed"])
             if shares <= 0:
-                if _should_stop_chase_on_zero_shares(BUY_CODE, eff_avail, lim_px, eff_max_c, slot["chase_rem_fixed"], slot["chase_rem_budget"]):
+                if _should_stop_chase_on_zero_shares(BUY_CODE, eff_avail, lim_px, eff_max_c, ch_fixed_td, slot["chase_rem_budget"]):
                     _complete_buy_batch_or_finish(slot, BUY_CODE, tot_new, _trading_now_sec(), is_basket=False)
                 return
             _log("独立四板尾盘补追触发! {0} last={1:.2f} ask1={2:.2f} | 限价={3:.2f} 股数={4}".format(
@@ -1159,6 +1227,38 @@ def _check_buy_single(ContextInfo, hhmmss, cancel_hhmm):
                            "14:55独立四板尾盘补追 last={0:.2f}".format(last_px), tag=BUY_CHASE_TAG):
                 _record_buy_order_sent(slot, lim_px, shares, _slot_batch_base_amt(slot))
                 slot["limit_px"] = eff_lim
+            else:
+                _record_buy_send_err(slot, BUY_CODE)
+            return
+        if is_swap_rolling:
+            if BUY_MAX_CASH > 0.0 and rem_max_cash < 100.0:
+                slot["done"] = True
+                return
+            cap_arg_td = raw_rem_budget if BUY_FIXED_SHARES == 0 else rem_max_cash
+            shares, msg = _calc_buy_shares(BUY_CODE, eff_avail_now, lim_px, 1.0, cap_arg_td, 0)
+            if rolling_rem_fixed > 0 and shares > 0:
+                shares = _cap_rolling_fixed_shares(BUY_CODE, shares, rolling_rem_fixed)
+            if shares <= 0:
+                if slot.get("skip_warned_key") != "ZERO_SH_SWAP":
+                    slot["skip_warned_key"] = "ZERO_SH_SWAP"
+                    _log("SKIP 边卖边买TAIL_DIRECT {0}: {1}".format(BUY_CODE, msg))
+                if fully_cleared and slot.get("swap_in_progress"):
+                    slot["done"] = True
+                return
+            bnum_td = int(slot.get("swap_batch_cnt", 0)) + 1
+            eff_b_td = min(eff_avail_now, cap_arg_td) if cap_arg_td > 0.0 else eff_avail_now
+            _log("14:55尾盘联动换仓买入#{0}! {1} last={2:.2f} ask1={3:.2f} | 可用={4:.2f} 限价={5:.2f} 股数={6}".format(
+                bnum_td, BUY_CODE, last_px, ask1, eff_avail_now, lim_px, shares))
+            if _send_order(ContextInfo, True, BUY_CODE, lim_px, shares,
+                           "14:55独立四板尾盘联动换仓#{0} last={1:.2f}".format(bnum_td, last_px), tag=BUY_TAG):
+                _record_buy_order_sent(slot, lim_px, shares, slot["swap_batch_amt_base"])
+                slot["pre_bury_shares"] = shares
+                slot["pre_bury_budget"] = eff_b_td
+                slot["limit_px"] = eff_lim
+                if fully_cleared:
+                    slot["swap_final_sent"] = True
+                if DRY_RUN:
+                    _finalize_dry_swap_batch(slot, fully_cleared, float(shares) * lim_px)
             else:
                 _record_buy_send_err(slot, BUY_CODE)
             return

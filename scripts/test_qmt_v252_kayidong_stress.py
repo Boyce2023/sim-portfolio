@@ -241,6 +241,7 @@ def test_02_hold_day1_0925_cut_below_minus5pct():
                     "SELL_1455_MODE": "NONE",
                     "SELL_1030_VWAP_CUT": False,
                     "SELL_1430_ZHA_BAN_RUN": False,
+                    "SELL_OPEN_INIT_LEVEL": "prebury",
                 },
                 sig_id="20261215_0925_ky_cut",
             ),
@@ -276,8 +277,8 @@ def test_03_hold_day1_0925_tp_above_px95_non_zt_and_zt_open():
         )
         ns, env, ctx = _load_qmt_env(tp, dry_run=False)
         env["positions"] = [{"code": "002651", "vol": 1000, "can": 1000}]
-        env["hhmmss"] = 92535
-        env["ticks"]["002651.SZ"] = _tick(21.60, 20.00, op=21.60, bid1=21.59, ask1=21.60, ask_vol=100, tt="2026-12-15 09:25:35")
+        env["hhmmss"] = 93003
+        env["ticks"]["002651.SZ"] = _tick(21.60, 20.00, op=21.60, bid1=21.59, ask1=21.60, ask_vol=100, tt="2026-12-15 09:30:03")
         ns["on_timer"](ctx)
         assert len(env["sent"]) == 1
         assert env["sent"][0]["op"] == 24 and env["sent"][0]["tag"] == ns["SELL_TAG"]
@@ -302,8 +303,8 @@ def test_03_hold_day1_0925_tp_above_px95_non_zt_and_zt_open():
         )
         ns, env, ctx = _load_qmt_env(tp, dry_run=False)
         env["positions"] = [{"code": "002651", "vol": 1000, "can": 1000}]
-        env["hhmmss"] = 92535
-        env["ticks"]["002651.SZ"] = _tick(22.00, 20.00, op=22.00, bid1=22.00, ask1=0.0, bid_vol=50000, ask_vol=0, tt="2026-12-15 09:25:35")
+        env["hhmmss"] = 93003
+        env["ticks"]["002651.SZ"] = _tick(22.00, 20.00, op=22.00, bid1=22.00, ask1=0.0, bid_vol=50000, ask_vol=0, tt="2026-12-15 09:30:03")
         ns["on_timer"](ctx)
         assert len(env["sent"]) == 1, f"ZT open >= px_95 must take profit immediately for s_duli_kayidong: {env['sent']}"
         assert env["sent"][0]["op"] == 24 and env["sent"][0]["tag"] == ns["SELL_TAG"]
@@ -576,6 +577,7 @@ def test_09_hold_day3_dt_defer_open_0925_force_clear():
                     "SELL_0925_CUT_BELOW": 9999.0,
                     "SELL_PRE_LIMIT_TP_PX": 0.0,
                     "SELL_1455_MODE": "CLOSE_FORCE",
+                    "SELL_OPEN_INIT_LEVEL": "prebury",
                 },
                 sig_id="20261215_0925_ky_d3_clear",
             ),
@@ -818,6 +820,7 @@ def test_13_p2_7_is_sealed_dt_0925_lastprice_zero_open_fallback():
                     "SELL_0925_CUT_BELOW": 9999.0,
                     "SELL_PRE_LIMIT_TP_PX": 0.0,
                     "SELL_1455_MODE": "CLOSE_FORCE",
+                    "SELL_OPEN_INIT_LEVEL": "prebury",
                 },
                 sig_id="20261215_0925_ky_p2_7",
             ),

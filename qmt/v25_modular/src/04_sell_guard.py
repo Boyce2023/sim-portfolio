@@ -69,10 +69,77 @@ def _check_closing_orders_flags(stock_code, include_sell=True):
     return (ok_all, has_tp_hold, has_sl_hold, has_tp_tr, has_sl_tr)
 
 
-def _pre_or_live_sell_px(tk, bench_px, dt_floor, pre_close, hhmmss):
+def _open_sell_ready_hhmmss():
+    if str(SELL_OPEN_INIT_LEVEL or "").strip().lower() == "prebury":
+        return 92530
+    delay_s = max(0, min(180, _safe_int(SELL_OPEN_DELAY_SEC, 3)))
+    tot_s = 9 * 3600 + 30 * 60 + delay_s
+    return int((tot_s // 3600) * 10000 + ((tot_s % 3600) // 60) * 100 + (tot_s % 60))
+
+
+def _get_sell_ladder(init_lvl):
+    lv = str(init_lvl or "bid2").strip().lower()
+    if lv == "prebury":
+        return ("prebury", "bid5", "cage_floor")
+    if lv == "bid1":
+        return ("bid1", "bid2", "bid5", "cage_floor")
+    if lv == "bid2":
+        return ("bid2", "bid5", "cage_floor")
+    if lv == "bid3":
+        return ("bid3", "bid5", "cage_floor")
+    if lv == "bid5":
+        return ("bid5", "cage_floor")
+    return ("cage_floor",)
+
+
+def _is_sell_hard_floor_due(slot, now_tsec):
+    hf_sec = max(0, _safe_int(SELL_HARD_FLOOR_SEC, 12))
+    return (
+        bool(slot.get("sell_is_urgent"))
+        and hf_sec > 0
+        and int(slot.get("sell_trigger_ts", 0)) > 0
+        and (not slot.get("sell_hard_floor_used"))
+        and (_elapsed_sec_safe(slot, "sell_trigger_ts", now_tsec) >= hf_sec)
+    )
+
+
+def _resolve_sell_rung_level(slot, hhmmss, now_tsec, next_step=False):
+    if hhmmss >= 145700:
+        return ("cage_floor", 0, False)
+    init_lvl = str(slot.get("sell_init_level") or SELL_OPEN_INIT_LEVEL or "bid2").strip().lower()
+    ladder = _get_sell_ladder(init_lvl)
+    cur_idx = max(0, _safe_int(slot.get("sell_rung_idx"), 0))
+    idx = min(len(ladder) - 1, cur_idx + 1) if next_step else min(len(ladder) - 1, cur_idx)
+    if _is_sell_hard_floor_due(slot, now_tsec):
+        return ("cage_floor", len(ladder) - 1, True)
+    lvl = ladder[idx]
+    if lvl == "prebury" and hhmmss >= 93000:
+        lvl = "bid5" if next_step else "bid2"
+    return (lvl, idx, False)
+
+
+def _check_sell_slippage_once(slot, stock_code):
+    if DRY_RUN or slot.get("slippage_checked"):
+        return
+    ref_px = _safe_pos_float(slot.get("sell_trigger_ref_px"), 0.0)
+    if ref_px <= 0.0:
+        return
+    sv, sa, q_ok = _get_sold_progress_safe(stock_code)
+    if not q_ok:
+        return
+    base_v = int(slot.get("base_sold_vol") or 0)
+    base_a = _safe_nonneg_float((_G_STATE.get("swap_base_sold_amt") or {}).get(stock_code), 0.0)
+    dv = sv - base_v
+    da = max(0.0, sa - base_a)
+    if dv > 0 and da > 0.0:
+        slot["slippage_checked"] = True
+        _check_and_log_fill_slippage(False, stock_code, da / float(dv), ref_px, "开盘/触发参考价")
+
+
+def _pre_or_live_sell_px(tk, bench_px, dt_floor, pre_close, hhmmss, level="bid2", zt_px=0.0):
     if hhmmss < 93000:
-        return _calc_safe_sell_px_from_bench(bench_px, dt_floor)
-    return _calc_sell_order_px(tk, dt_floor, pre_close, hhmmss)
+        return _calc_sell_ladder_px(tk, dt_floor, pre_close, hhmmss, level="prebury", zt_px=zt_px)
+    return _calc_sell_ladder_px(tk, dt_floor, pre_close, hhmmss, level=level, zt_px=zt_px)
 
 
 def _adopt_live_sell_slot(slot, stock_code, reason, log_adopted=False):
@@ -85,6 +152,17 @@ def _adopt_live_sell_slot(slot, stock_code, reason, log_adopted=False):
             slot["sell_attempts"] = 1
         if slot["sell_last_ts"] == 0:
             slot["sell_last_ts"] = _trading_now_sec()
+        if int(slot.get("sell_trigger_ts", 0)) == 0:
+            slot["sell_trigger_ts"] = max(_trading_now_sec(), 9 * 3600 + 30 * 60)
+        if not slot.get("sell_init_level"):
+            slot["sell_init_level"] = str(SELL_OPEN_INIT_LEVEL or "bid2").strip().lower()
+        if not slot.get("sell_is_urgent"):
+            slot["sell_is_urgent"] = bool(
+                SELL_0925_CUT_BELOW >= 9000.0
+                or _safe_float(SELL_LINKED_BO_WARN_PCT, -1.0) >= 0.0
+                or SELL_1455_MODE == "FORCE_1454_SWAP"
+                or _hhmmss_int() < 93500
+            )
         if not slot["sell_reason"]:
             slot["sell_reason"] = reason
         if log_adopted:
@@ -128,9 +206,20 @@ def _cancel_pre_tp_on_close_force_dt(ContextInfo, slot, stock_code, hhmmss):
         slot["pre_tp_canceled"] = True
 
 
-def _trigger_sell_chase_slot(ContextInfo, slot, stock_code, tk, dt_floor, reason, px_override=None, pre_close=0.0):
-    """激活卖出并自带 57废单次秒重发 + 12秒追卖 + 封死跌停DtDefer + 14:57禁撤保护"""
+def _trigger_sell_chase_slot(ContextInfo, slot, stock_code, tk, dt_floor, reason, px_override=None, pre_close=0.0, init_level=None, is_urgent=False, eff_zt=0.0):
+    """激活卖出并自带 57废单次秒重发 + V25.3阶梯追卖 + 封死跌停DtDefer + 14:57禁撤保护"""
     hhmmss = _hhmmss_int()
+    eff_init = str(init_level or ("bid1" if hhmmss >= 93500 else (SELL_OPEN_INIT_LEVEL or "bid2"))).strip().lower()
+    if not slot.get("sell_init_level"):
+        slot["sell_init_level"] = eff_init
+    if is_urgent:
+        slot["sell_is_urgent"] = True
+    if int(slot.get("sell_trigger_ts", 0)) == 0:
+        slot["sell_trigger_ts"] = max(_trading_now_sec(), 9 * 3600 + 30 * 60)
+    if _safe_pos_float(slot.get("sell_trigger_ref_px"), 0.0) <= 0.0 and isinstance(tk, dict):
+        op_r = _safe_pos_float(tk.get("open"), 0.0)
+        lp_r = _safe_pos_float(tk.get("lastPrice"), 0.0)
+        slot["sell_trigger_ref_px"] = op_r if (hhmmss < 93500 and op_r > 0.0) else (lp_r or op_r)
     if _is_sealed_dt(tk, dt_floor):
         if SELL_1455_MODE == "CLOSE_FORCE" and 145500 <= hhmmss < 145700 and (stock_code == SELL_CODE):
             _cancel_pre_tp_on_close_force_dt(ContextInfo, slot, stock_code, hhmmss)
@@ -177,7 +266,7 @@ def _trigger_sell_chase_slot(ContextInfo, slot, stock_code, tk, dt_floor, reason
             slot["sell_active"] = True
             slot["sell_reason"] = reason
             slot["sell_last_ts"] = _trading_now_sec()
-            _log("已先撤高挂止盈单(撤{0}笔), 2秒解冻后立即按笼子底格卖出 {1}: {2}".format(
+            _log("已先撤高挂止盈单(撤{0}笔), 2秒解冻后立即按阶梯档位卖出 {1}: {2}".format(
                 c, stock_code, reason))
             return
 
@@ -188,7 +277,8 @@ def _trigger_sell_chase_slot(ContextInfo, slot, stock_code, tk, dt_floor, reason
     if (not DRY_RUN) and tot > 0:
         _record_sell_pos_seen(slot, tot)
     if (not DRY_RUN) and tot <= 0:
-        _confirm_zero_pos(ContextInfo, slot, stock_code, "触发卖出前持仓归零")
+        if _confirm_zero_pos(ContextInfo, slot, stock_code, "触发卖出前持仓归零"):
+            _check_sell_slippage_once(slot, stock_code)
         return
 
     eff_shares = can_sell
@@ -246,13 +336,23 @@ def _trigger_sell_chase_slot(ContextInfo, slot, stock_code, tk, dt_floor, reason
             _log("可卖股数为0(T+1冻结或无持仓), 停止卖出 {0}".format(stock_code))
         return
 
-    sell_px = _round2(px_override) if px_override is not None else _calc_sell_order_px(tk, dt_floor, pre_close, hhmmss)
+    if (not DRY_RUN) and 0 < eff_shares < 100 and eff_shares < tot:
+        if not slot.get("odd_lot_warned"):
+            slot["odd_lot_warned"] = True
+            _log("[零股残余提醒] {0} 可卖仅{1}股(<100股且总仓{2}股), 交易所禁止零碎部卖, 停止发废单".format(stock_code, eff_shares, tot))
+        return
+
+    rung_lvl, rung_idx, hf_hit = _resolve_sell_rung_level(slot, hhmmss, _trading_now_sec(), next_step=False)
+    sell_px = _round2(px_override) if px_override is not None else _calc_sell_ladder_px(tk, dt_floor, pre_close, hhmmss, level=rung_lvl, zt_px=eff_zt)
     if sell_px <= 0.0:
-        sell_px = _calc_sell_order_px(tk, dt_floor, pre_close, hhmmss)
+        sell_px = _calc_sell_ladder_px(tk, dt_floor, pre_close, hhmmss, level="cage_floor", zt_px=eff_zt)
     if _send_order(ContextInfo, False, stock_code, sell_px, eff_shares, eff_reason, tag=SELL_TAG):
         slot["sell_active"] = True
         slot["sell_reason"] = reason
         slot["sell_attempts"] += 1
+        slot["sell_rung_idx"] = rung_idx
+        if hf_hit:
+            slot["sell_hard_floor_used"] = True
         slot["sell_last_ts"] = max(_trading_now_sec(), 9 * 3600 + 30 * 60)
         slot["sell_last_send_failed"] = False
     else:
@@ -271,10 +371,14 @@ def _trigger_sell_chase_slot(ContextInfo, slot, stock_code, tk, dt_floor, reason
 def _should_hold_sealed_zt(slot, tk, eff_zt):
     if eff_zt <= 0.0:
         return False
-    if (SELL_1455_MODE == "CLOSE_FORCE" and _hhmmss_int() >= 145500) or (SELL_0925_CUT_BELOW >= 9000.0):
+    if (
+        (SELL_1455_MODE == "CLOSE_FORCE" and _hhmmss_int() >= 145500)
+        or (SELL_1455_MODE == "FORCE_1454_SWAP" and _hhmmss_int() >= 145445)
+        or (SELL_0925_CUT_BELOW >= 9000.0)
+    ):
         return False
     rsn = str(slot.get("sell_reason") or "")
-    if ("破位斩仓" in rsn) or ("清仓让路" in rsn) or ("全清让路" in rsn) or ("让位清仓" in rsn) or ("CLOSE_FORCE" in rsn):
+    if ("破位斩仓" in rsn) or ("清仓让路" in rsn) or ("全清让路" in rsn) or ("让位清仓" in rsn) or ("CLOSE_FORCE" in rsn) or ("FORCE_1454_SWAP" in rsn):
         return False
     if SELL_STRATEGY == "s_duli_kayidong":
         if ("越过止盈线" in rsn) or ("止盈" in rsn):
@@ -297,7 +401,8 @@ def _maintain_active_sell_slot(ContextInfo, slot, stock_code, tk, dt_floor, hhmm
     if (not DRY_RUN) and tot > 0:
         _record_sell_pos_seen(slot, tot)
     if (not DRY_RUN) and tot <= 0:
-        _confirm_zero_pos(ContextInfo, slot, stock_code, "卖出完成持仓归零:")
+        if _confirm_zero_pos(ContextInfo, slot, stock_code, "卖出完成持仓归零:"):
+            _check_sell_slippage_once(slot, stock_code)
         return
 
     if SELL_1455_MODE == "CLOSE_FORCE" and 145500 <= hhmmss < 145700 and (stock_code == SELL_CODE) and _is_sealed_dt(tk, dt_floor):
@@ -316,10 +421,15 @@ def _maintain_active_sell_slot(ContextInfo, slot, stock_code, tk, dt_floor, hhmm
             if ok_live_sl_57 and (not has_live_sl_57) and (_elapsed_sec_safe(slot, "sell_last_ts", now_tsec) >= 1):
                 if _is_sealed_dt(tk, dt_floor) or _should_hold_sealed_zt(slot, tk, eff_zt):
                     return
+                if 0 < tot < 100 and slot["sell_reject_cnt"] >= 1:
+                    slot["sell_done"] = True
+                    slot["sell_attempts"] = 99
+                    _log("[零股残余停止重发] {0} 仅余{1}股(<100股)已遭柜台拒单, 请手工整笔清零, 停止反复报废单".format(stock_code, tot))
+                    return
                 for k in retry_keys:
                     slot["handled_oids"][k] = True
                 slot["sell_reject_cnt"] += 1
-                sell_px = _calc_sell_order_px(tk, dt_floor, pre_close, hhmmss)
+                sell_px = _calc_sell_ladder_px(tk, dt_floor, pre_close, hhmmss, level="cage_floor", zt_px=eff_zt)
                 r_tag = "57废单" if rej_keys else "54外部撤单"
                 _log("卖单遭{0}, 次秒立刻重发(#{1}): {2} px={3:.2f}".format(
                     r_tag, slot["sell_reject_cnt"], stock_code, sell_px))
@@ -329,6 +439,9 @@ def _maintain_active_sell_slot(ContextInfo, slot, stock_code, tk, dt_floor, hhmm
                     slot["sell_last_ts"] = now_tsec
                     slot["sell_last_send_failed"] = False
                     slot["sell_error_pending"] = False
+                    _lad_57 = _get_sell_ladder(slot.get("sell_init_level") or SELL_OPEN_INIT_LEVEL or "bid2")
+                    slot["sell_rung_idx"] = len(_lad_57) - 1
+                    slot["sell_hard_floor_used"] = True
                     if hhmmss >= 145700:
                         slot["closing_auction_tried"] = True
                 else:
@@ -358,7 +471,7 @@ def _maintain_active_sell_slot(ContextInfo, slot, stock_code, tk, dt_floor, hhmm
         if (not has_sl_err) and can_sell > 0:
             if slot["sell_attempts"] > 0:
                 slot["sell_attempts"] -= 1
-            sell_px = _calc_sell_order_px(tk, dt_floor, pre_close, hhmmss)
+            sell_px = _calc_sell_ladder_px(tk, dt_floor, pre_close, hhmmss, level="cage_floor", zt_px=eff_zt)
             _log("卖单遭预检拒单(orderError), 2秒退避后受控重发(#{0}): {1} px={2:.2f}".format(
                 slot["sell_send_err_cnt"], stock_code, sell_px))
             if _send_order(ContextInfo, False, stock_code, sell_px, can_sell,
@@ -367,6 +480,9 @@ def _maintain_active_sell_slot(ContextInfo, slot, stock_code, tk, dt_floor, hhmm
                 slot["sell_attempts"] += 1
                 slot["sell_last_ts"] = now_tsec
                 slot["sell_last_send_failed"] = False
+                _lad_er = _get_sell_ladder(slot.get("sell_init_level") or SELL_OPEN_INIT_LEVEL or "bid2")
+                slot["sell_rung_idx"] = len(_lad_er) - 1
+                slot["sell_hard_floor_used"] = True
                 if hhmmss >= 145700:
                     slot["closing_auction_tried"] = True
             else:
@@ -432,32 +548,50 @@ def _maintain_active_sell_slot(ContextInfo, slot, stock_code, tk, dt_floor, hhmm
             slot["sell_last_send_failed"] = True
         return
 
-    late_unfreeze_ok = (
-        (145630 <= hhmmss < 145650 and slot["sell_attempts"] >= 3 and _elapsed_sec_safe(slot, "sell_last_ts", now_tsec) >= 12)
-        or (145642 <= hhmmss < 145650 and slot["sell_attempts"] >= 1 and _elapsed_sec_safe(slot, "sell_last_ts", now_tsec) >= 2 and (not _should_hold_sealed_zt(slot, tk, eff_zt)))
+    late_unfreeze_first = (
+        145630 <= hhmmss < 145652
+        and slot["sell_attempts"] >= 1
+        and _elapsed_sec_safe(slot, "sell_last_ts", now_tsec) >= 2
+        and (not slot.get("closing_unfreeze_done"))
+        and (not _should_hold_sealed_zt(slot, tk, eff_zt))
     )
-    if ((not DRY_RUN) and late_unfreeze_ok
-            and (not slot.get("closing_unfreeze_done"))
-            and (not _is_sealed_dt(tk, dt_floor))):
+    late_unfreeze_retry = (
+        145642 <= hhmmss < 145654
+        and bool(slot.get("closing_unfreeze_done"))
+        and (not slot.get("closing_unfreeze_retry_done"))
+        and _elapsed_sec_safe(slot, "sell_last_ts", now_tsec) >= 8
+        and (not _should_hold_sealed_zt(slot, tk, eff_zt))
+    )
+    if (not DRY_RUN) and (late_unfreeze_first or late_unfreeze_retry) and (not _is_sealed_dt(tk, dt_floor)):
         has_sl_uf, ok_sl_uf = _has_order_with_statuses_safe(stock_code, SELL_TAG, _CANCELABLE_STATUSES)
         has_tp_uf, ok_tp_uf = _has_order_with_statuses_safe(stock_code, TP_TAG, _CANCELABLE_STATUSES)
-        if ok_sl_uf and ok_tp_uf and (has_sl_uf or has_tp_uf or can_sell == 0):
+        if ok_sl_uf and ok_tp_uf and (has_sl_uf or has_tp_uf or (late_unfreeze_first and can_sell == 0)):
             c_uf = 0
-            if has_sl_uf or can_sell == 0:
+            if has_sl_uf or (late_unfreeze_first and can_sell == 0):
                 c_uf += _cancel_orders(ContextInfo, stock_code, SELL_TAG, record_oids=slot["handled_oids"])
-            if has_tp_uf or can_sell == 0:
+            if has_tp_uf or (late_unfreeze_first and can_sell == 0):
                 c_uf += _cancel_orders(ContextInfo, stock_code, TP_TAG, record_oids=slot["handled_oids"])
-            if c_uf > 0 or ((not has_sl_uf) and (not has_tp_uf)):
+            if late_unfreeze_retry:
+                slot["closing_unfreeze_retry_done"] = True
+            elif c_uf > 0 or ((not has_sl_uf) and (not has_tp_uf)):
                 slot["closing_unfreeze_done"] = True
             slot["sell_last_ts"] = now_tsec
             if c_uf > 0 or has_sl_uf or has_tp_uf:
-                _log("14:56尾盘解冻撤单, 释放可卖筹码待14:57收盘竞价卖出: {0}".format(stock_code))
+                _log("14:56尾盘解冻撤单({0}), 释放可卖筹码待14:57收盘竞价卖出: {1}".format(
+                    "二次补撤" if late_unfreeze_retry else "首撤", stock_code))
             return
 
-    if slot["sell_attempts"] >= 3 or slot.get("closing_unfreeze_done"):
+    init_lvl_cur = str(slot.get("sell_init_level") or SELL_OPEN_INIT_LEVEL or "bid2").strip().lower()
+    ladder_cur = _get_sell_ladder(init_lvl_cur)
+    max_attempts = max(4, len(ladder_cur))
+    hard_floor_due = _is_sell_hard_floor_due(slot, now_tsec)
+    if slot.get("closing_unfreeze_done"):
+        return
+    if slot["sell_attempts"] >= max_attempts and (not hard_floor_due):
         return
 
-    wait_sec = 2 if (slot["sell_attempts"] == 0 or slot.get("sell_last_send_failed")) else 12
+    step_sec = max(2, _safe_int(SELL_CHASE_STEP_SEC, 6))
+    wait_sec = 2 if (slot["sell_attempts"] == 0 or slot.get("sell_last_send_failed") or hard_floor_due) else step_sec
     if _elapsed_sec_safe(slot, "sell_last_ts", now_tsec) < wait_sec:
         return
     if _is_sealed_dt(tk, dt_floor) or _should_hold_sealed_zt(slot, tk, eff_zt):
@@ -479,13 +613,19 @@ def _maintain_active_sell_slot(ContextInfo, slot, stock_code, tk, dt_floor, hhmm
             if slot["sell_attempts"] >= 1:
                 _log("[DRY_RUN演练撤单] {0} 模拟撤销前序未成卖单准备追卖#{1}".format(
                     stock_code, slot["sell_attempts"] + 1))
-            sell_px = _calc_sell_order_px(tk, dt_floor, pre_close, hhmmss)
-            msg = slot["sell_reason"] if slot["sell_attempts"] == 0 else "卖单未成追卖#{0} ({1})".format(
-                slot["sell_attempts"] + 1, slot["sell_reason"])
+            rung_lvl, rung_idx, hf_hit = _resolve_sell_rung_level(
+                slot, hhmmss, now_tsec, next_step=(slot["sell_attempts"] >= 1 and (not slot.get("sell_last_send_failed")))
+            )
+            sell_px = _calc_sell_ladder_px(tk, dt_floor, pre_close, hhmmss, level=rung_lvl, zt_px=eff_zt)
+            msg = slot["sell_reason"] if slot["sell_attempts"] == 0 else "卖单未成追卖#{0}[{1}] ({2})".format(
+                slot["sell_attempts"] + 1, rung_lvl, slot["sell_reason"])
             if is_sim:
                 msg = "{0} (DRY_RUN零持仓模拟{1}股)".format(msg, eff_shares)
             if _send_order(ContextInfo, False, stock_code, sell_px, eff_shares, msg, tag=SELL_TAG):
                 slot["sell_attempts"] += 1
+                slot["sell_rung_idx"] = rung_idx
+                if hf_hit or rung_lvl == "cage_floor":
+                    slot["sell_hard_floor_used"] = True
                 slot["sell_last_ts"] = now_tsec
         else:
             slot["sell_done"] = True
@@ -499,7 +639,7 @@ def _maintain_active_sell_slot(ContextInfo, slot, stock_code, tk, dt_floor, hhmm
         if (not ok_sl_pre) or has_sl_pre or can_sell == 0:
             return
 
-    recheck_ts = now_tsec if (slot["sell_attempts"] == 0 or slot.get("sell_last_send_failed")) else (now_tsec - 10)
+    recheck_ts = now_tsec if wait_sec <= 2 else (now_tsec - (wait_sec - 2))
 
     if can_sell == 0:
         if not _is_account_online(ContextInfo):
@@ -560,14 +700,20 @@ def _maintain_active_sell_slot(ContextInfo, slot, stock_code, tk, dt_floor, hhmm
         c_st = _cancel_orders(ContextInfo, stock_code, SELL_TAG, record_oids=slot["handled_oids"])
         slot["sell_last_ts"] = recheck_ts
         if c_st > 0:
-            _log("卖单12秒未成已撤旧重追: {0}".format(stock_code))
+            _log("卖单{0}秒未成已撤旧重追: {1}".format(wait_sec, stock_code))
         return
 
-    sell_px = _calc_sell_order_px(tk, dt_floor, pre_close, hhmmss)
-    msg = slot["sell_reason"] if slot["sell_attempts"] == 0 else "卖单未成追卖#{0} ({1})".format(
-        slot["sell_attempts"] + 1, slot["sell_reason"])
+    rung_lvl, rung_idx, hf_hit = _resolve_sell_rung_level(
+        slot, hhmmss, now_tsec, next_step=(slot["sell_attempts"] >= 1 and (not slot.get("sell_last_send_failed")))
+    )
+    sell_px = _calc_sell_ladder_px(tk, dt_floor, pre_close, hhmmss, level=rung_lvl, zt_px=eff_zt)
+    msg = slot["sell_reason"] if slot["sell_attempts"] == 0 else "卖单未成追卖#{0}[{1}] ({2})".format(
+        slot["sell_attempts"] + 1, rung_lvl, slot["sell_reason"])
     if _send_order(ContextInfo, False, stock_code, sell_px, can_sell, msg, tag=SELL_TAG):
         slot["sell_attempts"] += 1
+        slot["sell_rung_idx"] = rung_idx
+        if hf_hit or rung_lvl == "cage_floor":
+            slot["sell_hard_floor_used"] = True
         slot["sell_last_ts"] = now_tsec
         slot["sell_last_send_failed"] = False
     else:
@@ -676,6 +822,215 @@ def _update_5m_bar_at_1130(ContextInfo, hhmmss):
         slot["bar5m_vwap_streak"] = 0
 
 
+def _check_runtime_ex_div_rescale(slot, stock_code, tk):
+    """Pit #5: 运行时检测隔夜除权除息(|live_pc/plan_pc-1|>0.5%)并自动按比例重算阈值(先验价位一致性防单帧毛刺)"""
+    if slot.get("ex_div_warned") or SELL_PRE_CLOSE <= 0.0 or (not isinstance(tk, dict)):
+        return (SELL_PRE_CLOSE, SELL_ZT_PX)
+    live_pc = _safe_pos_float(tk.get("lastClose"), 0.0)
+    if live_pc <= 0.0:
+        return (SELL_PRE_CLOSE, SELL_ZT_PX)
+    ref_px = _safe_pos_float(tk.get("lastPrice"), 0.0) or _safe_pos_float(tk.get("open"), 0.0)
+    zt_chk = _resolve_eff_zt_cap(stock_code, 0.0, tk)
+    if zt_chk <= 0.0:
+        zt_chk = _calc_zt_px(stock_code, live_pc)
+    dt_chk = _resolve_eff_dt_floor(stock_code, live_pc, tk)
+    if ref_px <= 0.0 or (zt_chk > 0.0 and ref_px > zt_chk + 0.02) or (dt_chk > 0.0 and ref_px < dt_chk - 0.02):
+        _log("WARN [EX_DIV_GLITCH_SKIP] {0} 首帧 lastClose={1:.2f} 与现价/开盘={2:.2f} 越界矛盾, 判为单帧毛刺跳过重算".format(
+            stock_code, live_pc, ref_px))
+        return (SELL_PRE_CLOSE, SELL_ZT_PX)
+    slot["ex_div_warned"] = True
+    if abs(live_pc / SELL_PRE_CLOSE - 1.0) <= 0.005:
+        return (SELL_PRE_CLOSE, SELL_ZT_PX)
+    ratio = live_pc / SELL_PRE_CLOSE
+    old_pc = SELL_PRE_CLOSE
+    g = globals()
+    g["SELL_PRE_CLOSE"] = _round2(live_pc)
+    g["SELL_ZT_PX"] = _calc_zt_px(stock_code, live_pc)
+    for k in ("SELL_0925_CUT_BELOW", "SELL_0925_TP_ABOVE", "SELL_PRE_LIMIT_TP_PX"):
+        v = _safe_nonneg_float(g.get(k), 0.0)
+        if 0.0 < v < 9000.0:
+            g[k] = _round2(v * ratio)
+    _log("WARN [EX_DIV_AUTO_RESCALE] 检测到 {0} 隔夜除权除息! 计划昨收={1:.2f} -> 实盘昨收={2:.2f} (比例={3:.4f}), 已重算涨停价与止盈斩仓线".format(
+        stock_code, old_pc, live_pc, ratio))
+    return (g["SELL_PRE_CLOSE"], g["SELL_ZT_PX"])
+
+
+def _parse_5m_bar_rows(raw_md, stock_code, trade_date_str, max_hhmmss):
+    td8 = str(trade_date_str or "").replace("-", "")
+    rows = []
+    data = raw_md.get(stock_code) if isinstance(raw_md, dict) else raw_md
+    if data is None:
+        return rows
+    if hasattr(data, "iterrows") and hasattr(data, "index"):
+        for idx_k, r in data.iterrows():
+            rows.append((str(idx_k), _safe_pos_float(r.get("close"), 0.0), _safe_pos_float(r.get("high"), 0.0),
+                         _safe_nonneg_float(r.get("volume"), 0.0), _safe_nonneg_float(r.get("amount"), 0.0)))
+    elif isinstance(data, list):
+        for item in data:
+            if isinstance(item, dict):
+                rows.append((str(item.get("time") or item.get("timetag") or ""),
+                             _safe_pos_float(item.get("close"), 0.0), _safe_pos_float(item.get("high"), 0.0),
+                             _safe_nonneg_float(item.get("volume"), 0.0), _safe_nonneg_float(item.get("amount"), 0.0)))
+    out = []
+    for ts_s, cl, hi, vol, amt in rows:
+        digits = "".join(ch for ch in ts_s if ch.isdigit())
+        if len(digits) < 12 or (td8 and (not digits.startswith(td8))):
+            continue
+        b_hms = _safe_int(digits[8:14].ljust(6, "0"), 0)
+        b_hm = int(b_hms // 100)
+        if b_hms > max_hhmmss or b_hm < 935 or b_hm > 1500 or cl <= 0.0:
+            continue
+        out.append((b_hm, cl, hi if hi > 0.0 else cl, vol, amt))
+    out.sort(key=lambda x: x[0])
+    return out
+
+
+def _backfill_intraday_sell_state_on_restart(ContextInfo, slot, stock_code, pre_close, eff_zt, hhmmss):
+    """Pit #2: 盘中重启(>=09:35)自动回填当日5m K线, 恢复 reopen_cnt / vwap_streak / zt_at_1030 / intraday_high"""
+    if slot.get("restart_backfilled") or hhmmss < 93500:
+        return
+    if int(_G_STATE.get("start_hhmmss", 0)) < 93500 or int(slot.get("bar5m_last_hhmm", 0)) > 0:
+        slot["restart_backfilled"] = True
+        return
+    slot["restart_backfilled"] = True
+    fn = getattr(ContextInfo, "get_market_data_ex", None)
+    if fn is None:
+        _log("WARN [重启5m回填不可用] 盘中重启({0:06d})无 get_market_data_ex, {1} 5m状态从重启时刻起算".format(hhmmss, stock_code))
+        return
+    try:
+        raw_md = fn(["close", "high", "volume", "amount"], [stock_code], period="5m", count=48, dividend_type="none")
+        bars = _parse_5m_bar_rows(raw_md, stock_code, TRADE_DATE, hhmmss)
+    except Exception as eb:
+        _log("WARN [重启5m回填异常] {0}: {1}".format(stock_code, eb))
+        return
+    if not bars:
+        _log("WARN [重启5m回填为空] 盘中重启({0:06d})未取到 {1} 当日5m数据, 5m状态从重启时刻起算".format(hhmmss, stock_code))
+        return
+    cum_v = 0.0
+    cum_a = 0.0
+    for b_hm, cl, hi, vol, amt in bars:
+        slot["intraday_high"] = max(slot["intraday_high"], hi, cl)
+        cum_v += vol
+        cum_a += amt
+        b_zt = (eff_zt > 0.0) and (cl >= eff_zt - 0.005)
+        b_vwap = _calc_vwap({"amount": cum_a, "volume": cum_v, "lastPrice": cl, "lastClose": pre_close}, stock_code, pre_close)
+        if slot.get("bar5m_was_sealed") and (not b_zt):
+            slot["bar5m_reopen_cnt"] = int(slot.get("bar5m_reopen_cnt", 0)) + 1
+        slot["bar5m_was_sealed"] = bool(b_zt)
+        if (not b_zt) and b_vwap > 0.0 and cl < b_vwap - 1e-6:
+            slot["bar5m_vwap_streak"] = int(slot.get("bar5m_vwap_streak", 0)) + 1
+        else:
+            slot["bar5m_vwap_streak"] = 0
+        slot["bar5m_last_hhmm"] = b_hm
+        if hhmmss > 103500 and (not slot["vwap_checked_1030"]) and b_hm == 1030:
+            slot["vwap_checked_1030"] = True
+            slot["zt_at_1030"] = bool(b_zt)
+    _log("[重启5m回填] {0} 成功回填{1}根5m K线: reopen={2} streak={3} zt1030={4} high={5:.2f}".format(
+        stock_code, len(bars), slot["bar5m_reopen_cnt"], slot["bar5m_vwap_streak"], slot["zt_at_1030"], slot["intraday_high"]))
+
+
+def _emit_sell_guard_heartbeat(slot, stock_code, last_px, pre_close, vwap_now, is_zt, hhmmss):
+    """V25.3 守卫心跳(纯百分比): 状态变化或满30分钟输出一次"""
+    if hhmmss < 93000 or last_px <= 0.0 or pre_close <= 0.0 or slot.get("sell_done"):
+        return
+    if slot.get("sell_active"):
+        cur_st = "SELLING"
+    elif slot.get("guard_armed"):
+        cur_st = "GUARD_ARMED"
+    elif slot.get("trail20_armed"):
+        cur_st = "TRAIL20_ARMED"
+    elif is_zt:
+        cur_st = "SEALED_ZT"
+    else:
+        cur_st = "HOLDING"
+    now_s = _trading_now_sec()
+    last_ts = int(slot.get("guard_hb_last_ts", 0))
+    if cur_st == slot.get("guard_hb_last_state") and last_ts > 0 and _elapsed_sec_safe(slot, "guard_hb_last_ts", now_s) < 1800:
+        return
+    slot["guard_hb_last_ts"] = now_s
+    slot["guard_hb_last_state"] = cur_st
+    chg_pct = (last_px / pre_close - 1.0) * 100.0
+    vwap_txt = "偏离均线{0:+.2f}%".format((last_px / vwap_now - 1.0) * 100.0) if vwap_now > 0.0 else "均线待算"
+    _log("[守卫心跳] {0}({1}) 状态={2} | 当前涨 {3:+.2f}% | {4} | 护利={5} | 重开={6}".format(
+        stock_code, SELL_STRATEGY, cur_st, chg_pct, vwap_txt,
+        "已激活" if slot.get("guard_armed") else "未激活", int(slot.get("bar5m_reopen_cnt", 0))))
+
+
+def _check_linked_bo_trigger(ContextInfo, slot, sell_code, tk, dt_floor, pre_close, eff_zt, hhmmss, pre_btk=None):
+    """V25.3 场景C: BREAKOUT 盘中条件联动卖老仓 (warn_pct==0.0 仅触价瞬间触发; >0.0 触价或距触发<=WARN_PCT且高于开盘+0.3%)"""
+    warn_pct = _safe_float(SELL_LINKED_BO_WARN_PCT, -1.0)
+    if warn_pct < 0.0 or BUY_MODE != "BREAKOUT" or (not BUY_CODE) or BUY_TRIGGER_PX <= 0.0:
+        return False
+    if hhmmss < 93000 or slot.get("sell_active") or slot.get("sell_done"):
+        return False
+    cancel_hhmm = _resolve_buy_cancel_hhmm()
+    if hhmmss >= cancel_hhmm * 100:
+        if not slot.get("linked_bo_expired_logged"):
+            slot["linked_bo_expired_logged"] = True
+            _log("[BREAKOUT联动到期] 新票 {0} 已过撤单线 {1} 未触警戒, 联动自动作废, 老仓 {2} 继续按原守卫持有".format(
+                BUY_CODE, cancel_hhmm, sell_code))
+        return False
+    if isinstance(pre_btk, dict):
+        btk = pre_btk
+    else:
+        bticks = _get_ticks_safe(ContextInfo, [BUY_CODE])
+        btk = _get_fresh_tick_or_none(bticks, BUY_CODE)
+    if not btk:
+        return False
+    b_last = _safe_pos_float(btk.get("lastPrice"), 0.0)
+    b_open = _safe_pos_float(btk.get("open"), 0.0)
+    if b_last <= 0.0:
+        return False
+    b_zt = _resolve_eff_zt_cap(BUY_CODE, BUY_LIMIT_PX, btk)
+    if _is_sealed_zt(btk, b_zt):
+        return False
+    hit_trig = (b_last >= BUY_TRIGGER_PX - 1e-6)
+    if warn_pct == 0.0:
+        should_fire = hit_trig
+    else:
+        warn_px = _round2(BUY_TRIGGER_PX * (1.0 - warn_pct / 100.0))
+        open_ok = (b_open <= 0.0) or (b_last > b_open * 1.003)
+        should_fire = hit_trig or (b_last >= warn_px - 1e-6 and open_ok)
+    if should_fire:
+        dist_pct = (BUY_TRIGGER_PX / b_last - 1.0) * 100.0
+        slot["linked_bo_armed"] = True
+        lvl = SELL_OPEN_INIT_LEVEL if SELL_OPEN_INIT_LEVEL in ("bid1", "bid2", "bid3", "bid5", "cage_floor") else "bid2"
+        _log("[BREAKOUT联动卖老仓] 新票 {0} 进入警戒区(距触发 {1:+.2f}% <= {2:.1f}%), 启动急卖清老仓 {3} ({4}+{5}s梯追)".format(
+            BUY_CODE, dist_pct, warn_pct, sell_code, lvl, _safe_int(SELL_CHASE_STEP_SEC, 6)))
+        _append_swap_ms_log({
+            "event": "linked_bo_sell_arm",
+            "code": str(sell_code or ""),
+            "buy_code": str(BUY_CODE or ""),
+            "dist_pct": float("{0:.3f}".format(dist_pct)),
+            "warn_pct": warn_pct,
+            "dry_run": DRY_RUN,
+        })
+        _trigger_sell_chase_slot(
+            ContextInfo, slot, sell_code, tk, dt_floor,
+            "BREAKOUT联动让位清仓(新票{0}距触价{1:+.2f}%)".format(BUY_CODE, dist_pct),
+            None, pre_close, init_level=lvl, is_urgent=True, eff_zt=eff_zt,
+        )
+        return True
+    return False
+
+
+def _is_dirty_or_halted_tick(tk, pre_close, eff_zt, dt_floor, hhmmss):
+    """V25.3 脏快照/临停/单帧毛刺过滤: 拦截越界价格毛刺与零盘口零成交停牌帧"""
+    if hhmmss < 93000 or (not isinstance(tk, dict)):
+        return (False, "")
+    lp = _safe_pos_float(tk.get("lastPrice"), 0.0)
+    if lp > 0.0 and pre_close > 0.0 and eff_zt > 0.0 and dt_floor > 0.0:
+        if lp < dt_floor - 0.02 or lp > eff_zt + 0.02:
+            return (True, "价格越界毛刺(last={0:.2f}不在[{1:.2f},{2:.2f}])".format(lp, dt_floor, eff_zt))
+    if ("bidPrice" in tk) and ("askPrice" in tk) and ("volume" in tk):
+        b1 = _first_pos(tk.get("bidPrice"), 0.0)
+        a1 = _first_pos(tk.get("askPrice"), 0.0)
+        vol = _safe_nonneg_float(tk.get("volume"), 0.0)
+        if b1 <= 0.0 and a1 <= 0.0 and vol <= 0.0:
+            return (True, "零盘口零成交(停牌/临停/脏快照)")
+    return (False, "")
+
+
 def _check_sell_single(ContextInfo, hhmmss):
     if not SELL_CODE:
         return
@@ -691,7 +1046,8 @@ def _check_sell_single(ContextInfo, hhmmss):
             _sync_sell_slot_pos_and_base(slot, SELL_CODE, tot_pos)
         elif tot_pos <= 0:
             if slot["saw_pos"] or slot["pre_tp_sent"] or slot["sell_active"]:
-                _confirm_zero_pos(ContextInfo, slot, SELL_CODE, "单票卖出守卫持仓归零:")
+                if _confirm_zero_pos(ContextInfo, slot, SELL_CODE, "单票卖出守卫持仓归零:"):
+                    _check_sell_slippage_once(slot, SELL_CODE)
                 return
             if not _is_account_online(ContextInfo):
                 return
@@ -706,11 +1062,23 @@ def _check_sell_single(ContextInfo, hhmmss):
     if last_px <= 0.0 and open_px <= 0.0:
         return
 
-    pre_close = SELL_PRE_CLOSE if SELL_PRE_CLOSE > 0.0 else _safe_pos_float(tk.get("lastClose"), 0.0)
-    eff_zt = SELL_ZT_PX if SELL_ZT_PX > 0.0 else _calc_zt_px(SELL_CODE, pre_close)
-    dt_floor = _calc_dt_px(SELL_CODE, pre_close)
+    cfg_pc, cfg_zt = _check_runtime_ex_div_rescale(slot, SELL_CODE, tk)
+    pre_close = cfg_pc if cfg_pc > 0.0 else _safe_pos_float(tk.get("lastClose"), 0.0)
+    eff_zt = _resolve_eff_zt_cap(SELL_CODE, cfg_zt, tk) if (cfg_zt > 0.0 or pre_close > 0.0) else 0.0
+    if eff_zt <= 0.0 and pre_close > 0.0:
+        eff_zt = _calc_zt_px(SELL_CODE, pre_close)
+    dt_floor = _resolve_eff_dt_floor(SELL_CODE, pre_close, tk)
+    is_dirty, dirty_rsn = _is_dirty_or_halted_tick(tk, pre_close, eff_zt, dt_floor, hhmmss)
+    if is_dirty:
+        if not slot.get("dirty_tick_warned"):
+            slot["dirty_tick_warned"] = True
+            _log("WARN [DIRTY_TICK_FILTER] {0} 拦截异常行情帧防误卖: {1}".format(SELL_CODE, dirty_rsn))
+        return
     eff_high = high_px if hhmmss >= 93000 else 0.0
+    if eff_zt > 0.0 and eff_high > eff_zt + 0.02:
+        eff_high = eff_zt
     slot["intraday_high"] = max(slot["intraday_high"], eff_high, last_px, open_px)
+    _backfill_intraday_sell_state_on_restart(ContextInfo, slot, SELL_CODE, pre_close, eff_zt, hhmmss)
 
     if (not DRY_RUN) and (not slot["sell_active"]):
         if not _adopt_live_sell_slot(slot, SELL_CODE, "重启恢复在途卖单", log_adopted=True):
@@ -723,37 +1091,65 @@ def _check_sell_single(ContextInfo, hhmmss):
         return
 
     is_zt = _is_sealed_zt(tk, eff_zt)
+    ready_hms = _open_sell_ready_hhmmss()
+    open_lvl = str(SELL_OPEN_INIT_LEVEL or "bid2").strip().lower()
+    live_open_lvl = "bid2" if open_lvl == "prebury" else open_lvl
 
-    # [卖点 1] 09:25 早盘低开破位斩仓 (9999为全天清仓兜底哨兵不受09:35限制)
+    # [卖点 1] 09:25 早盘低开破位斩仓 (9999为全天清仓兜底哨兵; V25.3默认延至09:30+DELAY首发)
     ref_cut_px = open_px if open_px > 0.0 else (last_px if (SELL_0925_CUT_BELOW >= 9000.0 and hhmmss >= 92530) else 0.0)
     if SELL_0925_CUT_BELOW > 0.0 and ref_cut_px > 0.0 and ref_cut_px <= SELL_0925_CUT_BELOW and (hhmmss <= 93500 or SELL_0925_CUT_BELOW >= 9000.0):
-        is_yield_pre = (SELL_0925_CUT_BELOW >= 9000.0 and hhmmss < 93000)
-        if is_yield_pre:
-            pre_px = _calc_yield_20cm_preopen_sell_px(ref_cut_px, dt_floor)
-            cut_reason = "让位清仓(防笼子0.988) open={0:.2f} limit={1:.2f}".format(ref_cut_px, pre_px)
+        if hhmmss < ready_hms:
+            if not slot.get("sell_open_wait_logged"):
+                slot["sell_open_wait_logged"] = True
+                _log("[V25.3开盘防砸盘] {0} 命中早盘斩仓/让位, 延后至 {1:06d} 按 {2} 首发".format(SELL_CODE, ready_hms, open_lvl))
+            return
+        if open_lvl == "prebury" and hhmmss < 93000:
+            pre_px = _calc_sell_ladder_px(tk, dt_floor, pre_close, hhmmss, level="prebury", zt_px=eff_zt)
+            cut_reason = (
+                "让位清仓(预埋防笼子) open={0:.2f} limit={1:.2f}".format(ref_cut_px, pre_px)
+                if SELL_0925_CUT_BELOW >= 9000.0
+                else "早盘破位斩仓(预埋) open={0:.2f}<={1:.2f}".format(ref_cut_px, SELL_0925_CUT_BELOW)
+            )
+            _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor, cut_reason, pre_px, pre_close, init_level="prebury", is_urgent=True, eff_zt=eff_zt)
         else:
-            pre_px = _pre_or_live_sell_px(tk, ref_cut_px, dt_floor, pre_close, hhmmss)
-            cut_reason = "早盘破位斩仓 open={0:.2f}<={1:.2f}".format(ref_cut_px, SELL_0925_CUT_BELOW)
-        _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor, cut_reason, pre_px, pre_close)
+            cut_reason = (
+                "让位清仓({0}) open={1:.2f}".format(live_open_lvl, ref_cut_px)
+                if SELL_0925_CUT_BELOW >= 9000.0
+                else "早盘破位斩仓({0}) open={1:.2f}<={2:.2f}".format(live_open_lvl, ref_cut_px, SELL_0925_CUT_BELOW)
+            )
+            _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor, cut_reason, None, pre_close, init_level=live_open_lvl, is_urgent=True, eff_zt=eff_zt)
         return
 
-    # [卖点 2] 09:25 早盘极高开非一字直接止盈
+    # [卖点 2] 09:25 早盘极高开非一字直接止盈 (V25.3按档位延迟首发)
     is_open_zt = (eff_zt > 0.0) and (open_px >= eff_zt - 0.005)
     if SELL_0925_TP_ABOVE > 0.0 and open_px >= SELL_0925_TP_ABOVE and (not is_open_zt) and hhmmss <= 93500:
-        pre_px = _pre_or_live_sell_px(tk, open_px, dt_floor, pre_close, hhmmss)
+        if hhmmss < ready_hms:
+            if not slot.get("sell_open_wait_logged"):
+                slot["sell_open_wait_logged"] = True
+                _log("[V25.3开盘防砸盘] {0} 命中早盘极高开止盈, 延后至 {1:06d} 按 {2} 首发".format(SELL_CODE, ready_hms, open_lvl))
+            return
+        use_lvl = "prebury" if (open_lvl == "prebury" and hhmmss < 93000) else live_open_lvl
+        pre_px = _calc_sell_ladder_px(tk, dt_floor, pre_close, hhmmss, level="prebury", zt_px=eff_zt) if use_lvl == "prebury" else None
         _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor,
-                                 "早盘极高开直接止盈 open={0:.2f}>={1:.2f}".format(open_px, SELL_0925_TP_ABOVE), pre_px, pre_close)
+                                 "早盘极高开直接止盈({0}) open={1:.2f}>={2:.2f}".format(use_lvl, open_px, SELL_0925_TP_ABOVE),
+                                 pre_px, pre_close, init_level=use_lvl, is_urgent=True, eff_zt=eff_zt)
         return
 
-    # [卖点 3] 盘前预挂固定限价止盈单 + 越过止盈线立即按笼子兑现
+    # [卖点 3] 盘前预挂固定限价止盈单 + 越过止盈线按阶梯兑现
     if SELL_PRE_LIMIT_TP_PX > 0.0 and hhmmss >= 92530 and hhmmss < 145950:
         ref_p = last_px if last_px > 0.0 else open_px
         if ((not slot["pre_tp_sent"]) or slot["pre_tp_canceled"]) and ref_p > 0.0 and ref_p >= SELL_PRE_LIMIT_TP_PX:
             if ((not is_zt) or (SELL_STRATEGY == "s_duli_kayidong")) and (not _is_sealed_dt(tk, dt_floor)):
-                pre_px = _pre_or_live_sell_px(tk, ref_p, dt_floor, pre_close, hhmmss)
+                if hhmmss < ready_hms:
+                    if not slot.get("sell_open_wait_logged"):
+                        slot["sell_open_wait_logged"] = True
+                        _log("[V25.3开盘防砸盘] {0} 高开越过止盈线, 延后至 {1:06d} 按 {2} 首发".format(SELL_CODE, ready_hms, open_lvl))
+                    return
+                use_lvl = ("prebury" if (open_lvl == "prebury" and hhmmss < 93000) else live_open_lvl) if hhmmss < 93500 else "bid1"
+                pre_px = _calc_sell_ladder_px(tk, dt_floor, pre_close, hhmmss, level="prebury", zt_px=eff_zt) if use_lvl == "prebury" else None
                 _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor,
-                                         "越过止盈线立即兑现 ref={0:.2f}>=TP={1:.2f}".format(ref_p, SELL_PRE_LIMIT_TP_PX),
-                                         pre_px, pre_close)
+                                         "越过止盈线立即兑现({0}) ref={1:.2f}>=TP={2:.2f}".format(use_lvl, ref_p, SELL_PRE_LIMIT_TP_PX),
+                                         pre_px, pre_close, init_level=use_lvl, is_urgent=(hhmmss < 93500), eff_zt=eff_zt)
                 return
         elif (not slot["pre_tp_sent"]) and hhmmss < 145000:
             tp_px = _round2(SELL_PRE_LIMIT_TP_PX)
@@ -800,6 +1196,10 @@ def _check_sell_single(ContextInfo, hhmmss):
     if hhmmss < 93000 or last_px <= 0.0:
         return
 
+    # [卖点 3b] V25.3 场景C: BREAKOUT 盘中条件联动卖老仓
+    if _check_linked_bo_trigger(ContextInfo, slot, SELL_CODE, tk, dt_floor, pre_close, eff_zt, hhmmss):
+        return
+
     vwap_now = _calc_vwap(tk, SELL_CODE, pre_close)
     is_dt_locked = _is_sealed_dt(tk, dt_floor)
     bar_hhmm = _completed_5m_bar_hhmm(hhmmss)
@@ -826,7 +1226,7 @@ def _check_sell_single(ContextInfo, hhmmss):
             if vwap > 0.0 and last_px < vwap - 1e-6:
                 _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor,
                                          "一进二10:30单次快照破均线弱斩 last={0:.2f}<vwap={1:.2f}".format(last_px, vwap),
-                                         None, pre_close)
+                                         None, pre_close, init_level="bid1", eff_zt=eff_zt)
                 return
             _log("一进二10:30快照通过(last={0:.2f}, vwap={1:.2f}, zt_at_1030={2}), 持有至收盘".format(
                 last_px, vwap, slot["zt_at_1030"]))
@@ -840,7 +1240,7 @@ def _check_sell_single(ContextInfo, hhmmss):
         if zhaban_ok:
             _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor,
                                      "一进二14:30炸板抢跑(10:30曾封板) high={0:.2f} last={1:.2f}".format(high_px, last_px),
-                                     None, pre_close)
+                                     None, pre_close, init_level="bid1", eff_zt=eff_zt)
             return
 
     # [卖点 5b] V23.2 三进四专属: >=10:00 二次炸板且跌破分时均价线实时卖出
@@ -852,7 +1252,7 @@ def _check_sell_single(ContextInfo, hhmmss):
                         ContextInfo, slot, SELL_CODE, tk, dt_floor,
                         "V23.2三进四二次炸板破均价卖出 reopen={0} last={1:.2f}<vwap={2:.2f}".format(
                             slot["bar5m_reopen_cnt"], last_px, vwap_now),
-                        None, pre_close,
+                        None, pre_close, init_level="bid1", eff_zt=eff_zt,
                     )
                     return
 
@@ -877,7 +1277,7 @@ def _check_sell_single(ContextInfo, hhmmss):
                             ContextInfo, slot, SELL_CODE, tk, dt_floor,
                             "V23.2_20cm午后回撤锁盈 peak=+{0:.2f}% cur={1:+.2f}% dd={2:.2f}pp last={3:.2f}<vwap={4:.2f}".format(
                                 day_pk_pct, cur_pct_20, dd_pp, last_px, vwap_now),
-                            None, pre_close,
+                            None, pre_close, init_level="bid1", eff_zt=eff_zt,
                         )
                         return
 
@@ -889,7 +1289,7 @@ def _check_sell_single(ContextInfo, hhmmss):
                 ContextInfo, slot, SELL_CODE, tk, dt_floor,
                 "V23.2二进三11:30连破均价{0}根5m午盘开盘补卖 last={1:.2f}".format(
                     slot.get("bar5m_vwap_streak", 0), last_px),
-                None, pre_close,
+                None, pre_close, init_level="bid1", eff_zt=eff_zt,
             )
             return
         if is_new_5m_bar and (not is_zt) and (not is_dt_locked):
@@ -899,7 +1299,7 @@ def _check_sell_single(ContextInfo, hhmmss):
                         ContextInfo, slot, SELL_CODE, tk, dt_floor,
                         "V23.2二进三未涨停10:30连破均价{0}根5m卖出 last={1:.2f}<vwap={2:.2f}".format(
                             slot["bar5m_vwap_streak"], last_px, vwap_now),
-                        None, pre_close,
+                        None, pre_close, init_level="bid1", eff_zt=eff_zt,
                     )
                     return
             if pre_close > 0.0 and SELL_2TO3_PM_HHMM > 0 and bar_hhmm >= SELL_2TO3_PM_HHMM:
@@ -909,7 +1309,7 @@ def _check_sell_single(ContextInfo, hhmmss):
                         ContextInfo, slot, SELL_CODE, tk, dt_floor,
                         "V23.2二进三午后走弱连破均价{0}根且涨幅{1:.2f}%<={2:.1f}%卖出".format(
                             slot["bar5m_vwap_streak"], cur_pct_23, SELL_2TO3_PM_MAX_PCT),
-                        None, pre_close,
+                        None, pre_close, init_level="bid1", eff_zt=eff_zt,
                     )
                     return
 
@@ -929,7 +1329,7 @@ def _check_sell_single(ContextInfo, hhmmss):
                 if (last_px <= flr_px) and (not is_zt):
                     _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor,
                                              "护利线止盈触发 last={0:.2f}<={1:.2f}".format(last_px, flr_px),
-                                             None, pre_close)
+                                             None, pre_close, init_level="bid1", eff_zt=eff_zt)
                     return
         elif not slot["guard_ignored_logged"]:
             slot["guard_ignored_logged"] = True
@@ -939,7 +1339,7 @@ def _check_sell_single(ContextInfo, hhmmss):
     # [卖点 6b] 独立四板 13:45 未封涨停自动清仓 (须 eff_zt>0 防误杀涨停; 封板续骑至首次断板; 13:45后开板即卖)
     if SELL_1455_MODE == "CLOSE_1345_NOT_ZT" and hhmmss >= 134500 and hhmmss < 145958 and eff_zt > 0.0 and (not is_zt):
         _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor,
-                                 "13:45未封涨停自动清仓 last={0:.2f}".format(last_px), None, pre_close)
+                                 "13:45未封涨停自动清仓 last={0:.2f}".format(last_px), None, pre_close, init_level="bid1", eff_zt=eff_zt)
         return
 
     # [卖点 6c] 独立卡异动 T+2 强制尾盘清仓 (不豁免涨停; 封死跌停暂缓不刷废单, 开板立即卖出)
@@ -953,22 +1353,37 @@ def _check_sell_single(ContextInfo, hhmmss):
             _trigger_sell_chase_slot(
                 ContextInfo, slot, SELL_CODE, tk, dt_floor,
                 "14:55强制尾盘清仓(CLOSE_FORCE) last={0:.2f}".format(last_px),
-                None, pre_close,
+                None, pre_close, init_level="bid1", eff_zt=eff_zt,
+            )
+            return
+
+    # [卖点 6d] Phase 3: 14:54 尾盘独立四板联动清停泊仓 (FORCE_1454_SWAP, 急卖 bid2+6s/12s, 封跌停不卖防双仓)
+    if SELL_1455_MODE == "FORCE_1454_SWAP" and 145445 <= hhmmss < 145958:
+        if is_dt_locked:
+            if not slot.get("dt_defer_logged"):
+                slot["dt_defer_logged"] = True
+                _log("14:54 FORCE_1454_SWAP 遇封死跌停放弃卖单(阻止尾盘换仓): {0}".format(SELL_CODE))
+        else:
+            lvl_1454 = SELL_OPEN_INIT_LEVEL if SELL_OPEN_INIT_LEVEL in ("bid1", "bid2", "bid3", "bid5", "cage_floor") else "bid2"
+            _trigger_sell_chase_slot(
+                ContextInfo, slot, SELL_CODE, tk, dt_floor,
+                "14:54尾盘四板联动换仓(FORCE_1454_SWAP) last={0:.2f}".format(last_px),
+                None, pre_close, init_level=lvl_1454, is_urgent=True, eff_zt=eff_zt,
             )
             return
 
     # [卖点 7] 14:55-14:56:35 持续盯盘真阳免死/超跌-1.5%, 14:56:40 后才最终锁仓留仓
-    if SELL_1455_MODE not in ("NONE", "CLOSE_1345_NOT_ZT", "CLOSE_FORCE") and hhmmss >= 145500 and hhmmss < 145958 and eff_zt > 0.0 and (not is_zt):
+    if SELL_1455_MODE not in ("NONE", "CLOSE_1345_NOT_ZT", "CLOSE_FORCE", "FORCE_1454_SWAP") and hhmmss >= 145500 and hhmmss < 145958 and eff_zt > 0.0 and (not is_zt):
         if SELL_1455_MODE == "CLOSE_NOT_ZT":
             _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor,
-                                     "14:55未封涨停尾盘清仓 last={0:.2f}".format(last_px), None, pre_close)
+                                     "14:55未封涨停尾盘清仓 last={0:.2f}".format(last_px), None, pre_close, init_level="bid1", eff_zt=eff_zt)
         elif SELL_1455_MODE == "KEEP_TRUE_YANG":
             if SELL_STRATEGY == "s_3to4" and SELL_V232_3TO4_ENABLED and SELL_3TO4_RISK7_CNT >= 1:
                 _trigger_sell_chase_slot(
                     ContextInfo, slot, SELL_CODE, tk, dt_floor,
                     "V23.2三进四风险日(risk7={0}>=1)剥离首阴豁免尾盘清仓 last={1:.2f}".format(
                         SELL_3TO4_RISK7_CNT, last_px),
-                    None, pre_close,
+                    None, pre_close, init_level="bid1", eff_zt=eff_zt,
                 )
             else:
                 _eval_1455_tail_exempt_or_sell(
@@ -977,6 +1392,7 @@ def _check_sell_single(ContextInfo, hhmmss):
                     "尾盘断板破坏真阳免死清仓 open={0:.2f} last={1:.2f}".format(open_px, last_px),
                     "14:55暂满足真阳免死, 持续盯盘至14:56:35防尾盘跳水: {0}".format(SELL_CODE),
                     "14:56:40仍满足真阳免死, 最终锁定留仓! {0} open={1:.2f} last={2:.2f}".format(SELL_CODE, open_px, last_px),
+                    eff_zt=eff_zt,
                 )
         elif SELL_1455_MODE == "DROP_1_5":
             drop_line = _round2(pre_close * 0.985) if pre_close > 0.0 else 0.0
@@ -986,13 +1402,16 @@ def _check_sell_single(ContextInfo, hhmmss):
                 "尾盘超跌较前收跌超1.5%去弱清仓 last={0:.2f}<={1:.2f}".format(last_px, drop_line),
                 "14:55超跌暂未跌超1.5%, 持续盯盘至14:56:35防尾盘跳水: {0}".format(SELL_CODE),
                 "14:56:40超跌跌幅仍未超1.5%, 最终锁定留仓博弈次日止盈! {0}".format(SELL_CODE),
+                eff_zt=eff_zt,
             )
+
+    _emit_sell_guard_heartbeat(slot, SELL_CODE, last_px, pre_close, vwap_now, is_zt, hhmmss)
 
 
 def _eval_1455_tail_exempt_or_sell(ContextInfo, slot, stock_code, tk, dt_floor, pre_close, hhmmss,
-                                   is_exempt, fail_reason, watch_msg, lock_msg):
+                                   is_exempt, fail_reason, watch_msg, lock_msg, eff_zt=0.0):
     if not is_exempt:
-        _trigger_sell_chase_slot(ContextInfo, slot, stock_code, tk, dt_floor, fail_reason, None, pre_close)
+        _trigger_sell_chase_slot(ContextInfo, slot, stock_code, tk, dt_floor, fail_reason, None, pre_close, init_level="bid1", is_urgent=False, eff_zt=eff_zt)
     elif hhmmss < 145640:
         if not slot["tail_watching_logged"]:
             slot["tail_watching_logged"] = True
@@ -1015,6 +1434,17 @@ def _check_sell_basket(ContextInfo, hhmmss):
         return
 
     ticks = _get_ticks_safe(ContextInfo, codes)
+    bo_linked_basket = (
+        SELL_BASKET_MODE == "OPEN_CLEAR"
+        and BUY_MODE == "BREAKOUT"
+        and bool(BUY_CODE)
+        and _safe_float(SELL_LINKED_BO_WARN_PCT, -1.0) >= 0.0
+        and hhmmss >= 93000
+    )
+    shared_bo_tk = None
+    if bo_linked_basket:
+        _btks_b = _get_ticks_safe(ContextInfo, [BUY_CODE])
+        shared_bo_tk = _get_fresh_tick_or_none(_btks_b, BUY_CODE)
     for code in codes:
         slot = _get_sell_slot(code, is_basket=True)
         if slot["sell_done"]:
@@ -1026,7 +1456,8 @@ def _check_sell_basket(ContextInfo, hhmmss):
             if tot_pos > 0:
                 _sync_sell_slot_pos_and_base(slot, code, tot_pos)
             elif tot_pos <= 0:
-                _confirm_zero_pos(ContextInfo, slot, code, "篮子卖出持仓归零:")
+                if _confirm_zero_pos(ContextInfo, slot, code, "篮子卖出持仓归零:"):
+                    _check_sell_slippage_once(slot, code)
                 continue
 
         tk = _get_fresh_tick_or_none(ticks, code)
@@ -1041,8 +1472,14 @@ def _check_sell_basket(ContextInfo, hhmmss):
         if not isinstance(ref, dict):
             ref = {}
         pre_close = _safe_pos_float(ref.get("pre_close"), 0.0) or _safe_pos_float(tk.get("lastClose"), 0.0)
-        eff_zt = _safe_pos_float(ref.get("zt"), 0.0) or _calc_zt_px(code, pre_close)
-        dt_floor = _calc_dt_px(code, pre_close)
+        ref_zt = _safe_pos_float(ref.get("zt"), 0.0)
+        eff_zt = _resolve_eff_zt_cap(code, ref_zt, tk) if (ref_zt > 0.0 or pre_close > 0.0) else 0.0
+        if eff_zt <= 0.0 and pre_close > 0.0:
+            eff_zt = _calc_zt_px(code, pre_close)
+        dt_floor = _resolve_eff_dt_floor(code, pre_close, tk)
+        is_dirty_b, _dirty_rsn_b = _is_dirty_or_halted_tick(tk, pre_close, eff_zt, dt_floor, hhmmss)
+        if is_dirty_b:
+            continue
 
         if (not DRY_RUN) and (not slot["sell_active"]):
             if not _adopt_live_sell_slot(slot, code, "重启恢复篮子在途卖单"):
@@ -1053,12 +1490,24 @@ def _check_sell_basket(ContextInfo, hhmmss):
             continue
 
         if SELL_BASKET_MODE == "OPEN_CLEAR":
-            bench = open_px if (hhmmss < 93000 and open_px > 0.0) else (last_px if last_px > 0.0 else open_px)
-            pre_px = _pre_or_live_sell_px(tk, bench, dt_floor, pre_close, hhmmss)
+            if BUY_MODE == "BREAKOUT" and _safe_float(SELL_LINKED_BO_WARN_PCT, -1.0) >= 0.0:
+                _check_linked_bo_trigger(ContextInfo, slot, code, tk, dt_floor, pre_close, eff_zt, hhmmss, pre_btk=shared_bo_tk)
+                continue
+            ready_hms_b = _open_sell_ready_hhmmss()
+            open_lvl_b = str(SELL_OPEN_INIT_LEVEL or "bid2").strip().lower()
+            if hhmmss < ready_hms_b:
+                if not slot.get("sell_open_wait_logged"):
+                    slot["sell_open_wait_logged"] = True
+                    _log("[V25.3开盘防砸盘] 篮子 {0} 延后至 {1:06d} 按 {2} 首发".format(code, ready_hms_b, open_lvl_b))
+                continue
+            use_lvl_b = "prebury" if (open_lvl_b == "prebury" and hhmmss < 93000) else ("bid2" if open_lvl_b == "prebury" else open_lvl_b)
+            pre_px = _calc_sell_ladder_px(tk, dt_floor, pre_close, hhmmss, level="prebury", zt_px=eff_zt) if use_lvl_b == "prebury" else None
             _trigger_sell_chase_slot(ContextInfo, slot, code, tk, dt_floor,
-                                     "反攻冲突09:25一键全清让路 {0}".format(code), pre_px, pre_close)
+                                     "反攻冲突一键全清让路({0}) {1}".format(use_lvl_b, code), pre_px, pre_close,
+                                     init_level=use_lvl_b, is_urgent=True, eff_zt=eff_zt)
         elif SELL_BASKET_MODE == "CLOSE_CLEAR" and 145500 <= hhmmss < 145958:
             if last_px <= 0.0:
                 continue
             _trigger_sell_chase_slot(ContextInfo, slot, code, tk, dt_floor,
-                                     "反攻第5日14:55尾盘全清 {0}".format(code), None, pre_close)
+                                     "反攻第5日14:55尾盘全清 {0}".format(code), None, pre_close,
+                                     init_level="bid1", is_urgent=False, eff_zt=eff_zt)

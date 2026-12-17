@@ -2414,10 +2414,12 @@ def check_live(mock_open: str = ""):
         do_direct = is_monday and (w["tot"] >= 310.0) and (w["open_lead"] >= 0.025)
         now_hm = datetime.datetime.now().hour * 100 + datetime.datetime.now().minute
         afternoon_warn = " [⚠️当前已过11:30上午收盘，若上午未触及点火价成交则严禁下午追买偷袭拉升]" if (not do_direct and now_hm > 1130) else ""
+        _w_prev = float(w.get("d1_close") or (w["open_p"] / (1.0 + w["o_pct"]) if (1.0 + w["o_pct"]) > 0 else w["zt_p"] / 1.1))
+        _w_trig_pct = (w["trig_p"] / _w_prev - 1.0) * 100.0 if _w_prev > 0 else 0.0
         act_str = (
-            f"周一断层强开，09:25开盘价 {w['open_p']:.2f} 元直接买"
+            f"周一断层强开，09:25开盘涨幅 {w['o_pct']*100:+.2f}% 直接买"
             if do_direct
-            else f"严禁竞价直买，仅当上午11:30前向上触及点火价 {w['trig_p']:.2f} 元(<涨停{w['zt_p']:.2f})才买；11:30未点火则下午撤单不买{afternoon_warn}"
+            else f"严禁竞价直买，仅当上午11:30前涨到 {_w_trig_pct:+.2f}% 才买；11:30未触发则下午撤单不买{afternoon_warn}"
         )
         fb_note = f" [轨道={w['track_label']} | 去T3压制={w['tot_no_t3']:.1f}]" if w["track_label"] else ""
         v20_w_tag = " [20cm深水错杀>=2家扣25分]" if v20_fb20_pen < 0 else ""
@@ -2454,8 +2456,8 @@ def check_live(mock_open: str = ""):
         w_s = f" | [宽兜底k=1:{r['wide_tags']}->宽分{r['wide_score']:.1f}]" if r.get("wide_ok") else (f" | [{r['wide_block_reason']}]" if r.get("wide_block_reason") else "")
         print(
             f"OK={int(r['ok'])}{trk_str} | {r['ticker']} {r['name']} | {r['plate']}(t_rk={int(r['theme_open_rk'])},m_rk={int(r['mkt_open_rk'])}) "
-            f"| 总分={r['tot']:.1f}/{tot_thr:.1f}(题材{r['s_prior_wk']:.0f}+量化{r['s_quant']:.0f}{c_pen_str}{v18_pen_str}){v20_pen_str}{edge_s}{w_s} | 开盘={r['open_p']:.2f}({r['o_pct']*100:+.2f}%) "
-            f"| 点火价={r['trig_p']:.2f} | 现价={r['cur_p']:.2f}(最高{r['high_p']:.2f})"
+            f"| 总分={r['tot']:.1f}/{tot_thr:.1f}(题材{r['s_prior_wk']:.0f}+量化{r['s_quant']:.0f}{c_pen_str}{v18_pen_str}){v20_pen_str}{edge_s}{w_s} | 开盘={r['o_pct']*100:+.2f}% "
+            f"| 触发涨幅={(r['trig_p']/(r['open_p']/(1.0+r['o_pct']))-1.0)*100.0:+.2f}% | 现涨={(r['cur_p']/(r['open_p']/(1.0+r['o_pct']))-1.0)*100.0:+.2f}%(最高{(r['high_p']/(r['open_p']/(1.0+r['o_pct']))-1.0)*100.0:+.2f}%)"
         )
 
     print("\n【一进二 V20 现行定版离场铁律 (含 M1_day3_relay_exempt 对偶升级)】")

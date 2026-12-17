@@ -659,7 +659,7 @@ def _collect_s45_signals(
                     x["code6"],
                     x.get("name"),
                     score=x.get("t_amt_yi"),
-                    note=f"{vol_note}|{x.get('streak')}B/{x.get('pw_sub')}|10d余{float(x.get('sp10_t') or 0):.1f}%|95%={x.get('px_95_limit')}",
+                    note=f"{vol_note}|{x.get('streak')}B/{x.get('pw_sub')}|10d余{float(x.get('sp10_t') or 0):.1f}%",
                 )
                 for x in (kd_res.get("premarket_candidates") or [])
             ]
@@ -678,7 +678,7 @@ def _collect_s45_signals(
                         x.get("name"),
                         score=x.get("t_amt_yi"),
                         open_pct=x.get("open_ret"),
-                        note=f"零梯队P0.2|95%={x.get('px_95_limit')}",
+                        note=f"零梯队P0.2|10d余{float(x.get('sp10_t') or 0):.1f}%",
                     )
                 )
         return n_l, [], kd_res, "ok"
@@ -1101,7 +1101,7 @@ def format_pipeline_report(p: dict[str, Any]) -> str:
     lines.extend([
         f"\n[2] {rv} 全市场宏观开关与风控面板:",
         f"  * 全局 A4 30日200%异动空间硬线: > {a4_thr:.1f}% (<= {a4_thr:.1f}% 否决; A3 10日100% > 0%)",
-        f"  * S5.0 三档T-1成交开关 (NO_PROMOTE不顶位): {m['mkt_amt_yi']:.1f}亿 ({m['mkt_amt_t']:.4f}T) 档位={s5r.get('tier_label', 'N/A')} | 2to3权重={s5r.get('w_05_10_10', 0):.1f} | L4权重={s5r.get('w_05_10_15', 0):.1f} | 1to2_S1c={'ON' if s5r.get('s1c_active') else 'OFF'}",
+        f"  * S5.0 三档T-1成交开关 (NO_PROMOTE不顶位): {m['mkt_amt_yi']:.1f}亿 ({m['mkt_amt_t']:.4f}T) 档位={s5r.get('tier_label', 'N/A')} | 实盘统一满仓(0.995) [回测参考权重: 2to3={s5r.get('w_05_10_10', 0):.1f}/L4={s5r.get('w_05_10_15', 0):.1f}] | 1to2_S1c={'ON' if s5r.get('s1c_active') else 'OFF'}",
         f"  * 独立五板[2026年7月后有效] [1.3T,2.2T)护栏: {s5ban_st} | 独立卡异动[P0.2, 2026年10月后有效, [1.3T,2.2T)]: {kd_gate_st} | 独立20cm[小副仓,>=1.7T]: {'ON' if m.get('duli20cm_amt_ok') else 'OFF'} | 独立四板[主仓p=15.0,1.30T..1.85T&量比<=1.15]: {'ON(甜区)' if m.get('duli4b_gate_ok') else ('过热警示(>=2.0T)' if m.get('duli4b_overheat_ge20t') else 'OFF(非甜区/量比>1.15)')}",
         f"  * 独立策略连亏红灯哨兵(任一策略连续2笔<=-5%提醒排查): {rg_short}",
         *rg_warn_lines,

@@ -534,7 +534,7 @@ def run_all() -> int:
             "DRY_RUN": False, "AUTO_JSON_ENABLED": True,
             "AUTO_JSON_PATH": str(sig_bs), "AUTO_JSON_STATE_PATH": str(st_bs),
         }, init_dt=(2026, 12, 3, 9, 26, 10))
-        tick_v25(suite_mod, mod_bs2, ctx_bs2, 2026, 12, 3, 9, 26, 12)
+        tick_v25(suite_mod, mod_bs2, ctx_bs2, 2026, 12, 3, 9, 30, 3)
         assert "铁锁3幂等拦截" in out_bs2 and mod_bs2.BUY_MODE == "NONE" and mod_bs2.SELL_CODE == "002651.SZ"
         assert len(b_bs2.orders) == 1 and b_bs2.orders[0]["side"] == "SELL" and b_bs2.orders[0]["code"] == "002651.SZ"
         rec("V25_11b_EXTRA_LOCKS", "IronLocks", "09:29:55 defer->09:30 ask1, BASKET 2-leg load, and buy+sell restart guard verified")
@@ -1630,17 +1630,17 @@ def run_all() -> int:
             "DRY_RUN": False, "AUTO_JSON_ENABLED": True, "BRIDGE_DIR": str(td28),
             "AUTO_JSON_PATH": str(p_sw), "AUTO_JSON_STATE_PATH": str(td28 / "st_sw2.json"),
         }, init_dt=(2026, 12, 4, 9, 25, 30))
-        tick_v25(suite_mod, m_sw2, c_sw2, 2026, 12, 4, 9, 25, 31)
+        tick_v25(suite_mod, m_sw2, c_sw2, 2026, 12, 4, 9, 30, 3)
         assert len(b_sw2.orders) == 1 and b_sw2.orders[0]["side"] == "SELL" and b_sw2.orders[0]["code"] == "300287.SZ"
         b_sw2.fill_order(b_sw2.orders[0]["oid"], fill_px=4.40)
-        suite_mod.MockDateTime.set(2026, 12, 4, 9, 30, 1, 100000)
+        suite_mod.MockDateTime.set(2026, 12, 4, 9, 30, 4, 100000)
         with redirect_stdout(io.StringIO()):
             m_sw2.deal_callback(c_sw2, suite_mod.MockObj(
                 m_strAccountID="18890995", m_strTradeDate="20261204",
                 m_strInstrumentID="300287.SZ", m_nOffsetFlag=49,
                 m_nVolume=52000, m_dPrice=4.40, m_dTradeAmount=228800.0, m_strOrderSysID=b_sw2.orders[0]["oid"],
             ))
-            suite_mod.MockDateTime.set(2026, 12, 4, 9, 30, 1, 220000)
+            suite_mod.MockDateTime.set(2026, 12, 4, 9, 30, 4, 220000)
             m_sw2.account_callback(c_sw2, suite_mod.MockObj(
                 m_strAccountID="18890995", m_dAvailable=b_sw2.avail_cash,
             ))
@@ -1979,7 +1979,7 @@ def _run_s4_surgical_fixes_part1(suite_mod, v25_bytes: bytes, set_vwap_tick, bas
             "DRY_RUN": False, "AUTO_JSON_ENABLED": True,
             "AUTO_JSON_PATH": str(p_sf), "AUTO_JSON_STATE_PATH": str(td4 / "st_sf.json"),
         }, init_dt=(2026, 12, 4, 9, 25, 30))
-        tick_v25(suite_mod, m_sf, c_sf, 2026, 12, 4, 9, 25, 31)
+        tick_v25(suite_mod, m_sf, c_sf, 2026, 12, 4, 9, 30, 3)
         b_sf.fill_order(b_sf.orders[0]["oid"], fill_px=4.40)  # Single-fill clears 100% old pos!
         out_sf = tick_v25(suite_mod, m_sf, c_sf, 2026, 12, 4, 9, 31, 0)
         out_sf += tick_v25(suite_mod, m_sf, c_sf, 2026, 12, 4, 9, 31, 2)
@@ -2027,7 +2027,7 @@ def _run_s4_surgical_fixes_part2(suite_mod, v25_bytes: bytes, set_vwap_tick, bas
             "DRY_RUN": False, "AUTO_JSON_ENABLED": True,
             "AUTO_JSON_PATH": str(p_f5), "AUTO_JSON_STATE_PATH": str(st_l3b),
         }, init_dt=(2026, 12, 4, 9, 26, 0))
-        tick_v25(suite_mod, m_f5b, c_f5b, 2026, 12, 4, 9, 26, 1)
+        tick_v25(suite_mod, m_f5b, c_f5b, 2026, 12, 4, 9, 30, 3)
         assert "铁锁3幂等拦截" in out_f5b and m_f5b.SELL_CODE == "300287.SZ" and len(b_f5b.orders) == 1
     rec("S4_FIX5_LOCK34_BEFORE_BUY_SCHEMA", "S4Fixes", "Lock 3/4 evaluated before buy schema: malformed buy never blocks SELL_CODE PASS")
 
@@ -2313,7 +2313,7 @@ def _run_s4_surgical_fixes_part3(suite_mod, v25_bytes: bytes, v25_src: str, set_
         "SELL_CODE": "300339.SZ", "SELL_STRATEGY": "s_duli_20cm", "SELL_PRE_CLOSE": 40.0, "SELL_ZT_PX": 48.0,
         "SELL_0925_CUT_BELOW": 9999.0, "SELL_1455_MODE": "NONE",
     }, init_dt=(2026, 12, 4, 9, 25, 30))
-    tick_v25(suite_mod, m_d20c, c_d20c, 2026, 12, 4, 9, 25, 32)
+    tick_v25(suite_mod, m_d20c, c_d20c, 2026, 12, 4, 9, 30, 3)
     assert len(b_d20c.orders) == 1 and b_d20c.orders[0]["side"] == "SELL"
     rec("S4_FIX10_TIER0_DULI20CM_EMIT", "S4Fixes", "Tier-0 duli_20cm priority/promotion/12-gate-blocks/688-lot & S4 sell isolation PASS")
 

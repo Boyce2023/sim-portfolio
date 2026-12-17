@@ -39,11 +39,18 @@ V25_ONLY_SELL_KEYS = frozenset({
     "SELL_2TO3_PM_HHMM",
     "SELL_2TO3_PM_BARS",
     "SELL_2TO3_PM_MAX_PCT",
+    "SELL_OPEN_DELAY_SEC",
+    "SELL_OPEN_INIT_LEVEL",
+    "SELL_CHASE_STEP_SEC",
+    "SELL_HARD_FLOOR_SEC",
+    "SELL_LINKED_BO_WARN_PCT",
 })
 V25_IGNORED_KEYS = V25_ONLY_SELL_KEYS | frozenset({
     "AUTO_JSON_ENABLED",
     "AUTO_JSON_PATH",
     "AUTO_JSON_MANUAL_OVERRIDE",
+    "_PARAM_BLOCK_START_GUARD",
+    "_PARAM_BLOCK_END_GUARD",
 })
 
 
@@ -156,7 +163,7 @@ def render_block(overrides: dict, target: str = "v24") -> str:
         v25_only_err.append(f"BUY_STRATEGY={filtered.get('BUY_STRATEGY')!r}")
     if filtered.get("SELL_STRATEGY") in ("s_duli_4b", "s_duli_20cm", "s_duli_kayidong"):
         v25_only_err.append(f"SELL_STRATEGY={filtered.get('SELL_STRATEGY')!r}")
-    if filtered.get("SELL_1455_MODE") in ("CLOSE_1345_NOT_ZT", "CLOSE_FORCE"):
+    if filtered.get("SELL_1455_MODE") in ("CLOSE_1345_NOT_ZT", "CLOSE_FORCE", "FORCE_1454_SWAP"):
         v25_only_err.append(f"SELL_1455_MODE={filtered.get('SELL_1455_MODE')!r}")
     if v25_only_err:
         raise ValueError(f"Legacy target='v24' does not support S6.0/S6.1/V25 values ({', '.join(v25_only_err)}); use --target s4")
