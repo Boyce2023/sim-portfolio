@@ -33,7 +33,7 @@ def _patch_baostock_recv() -> None:
         s = getattr(context, "default_socket", None)
         if s is None:
             raise ConnectionError("baostock socket is None")
-        s.settimeout(45.0)
+        s.settimeout(120.0)
         s.send(bytes(msg + "\n", encoding="utf-8"))
         buf = b""
         while buf[-13:] != b"<![CDATA[]]>\n":
@@ -52,13 +52,14 @@ def _patch_baostock_recv() -> None:
 
 def _worker_run(args: tuple[int, list[tuple[str, str]], str, str]) -> dict[str, int]:
     wid, items, start_dt, end_dt = args
-    time.sleep(0.8 * wid)  # stagger logins so BaoStock never sees simultaneous burst
-    socket.setdefaulttimeout(45.0)
+    time.sleep(1.0 * wid)  # stagger logins so BaoStock never sees simultaneous burst
+    socket.setdefaulttimeout(120.0)
     bs.common.contants.BAOSTOCK_SERVER_IP = "114.94.20.42"
     _patch_baostock_recv()
     lg = bs.login()
     if lg.error_code != "0":
         raise RuntimeError(f"w{wid} login failed: {lg.error_code} {lg.error_msg}")
+    print(f"[W{wid}] login ok, assigned={len(items)}", flush=True)
     ok = empty = err = 0
     try:
         for c6, exp_min_end in items:
@@ -110,6 +111,8 @@ def _worker_run(args: tuple[int, list[tuple[str, str]], str, str]) -> dict[str, 
             df.to_parquet(tmp_p, index=False, compression="zstd")
             os.replace(tmp_p, dst)
             ok += 1
+            if ok == 1 or ok % 5 == 0:
+                print(f"[W{wid}] ok={ok}/{len(items)} last={c6} rows={len(df)} end={df['date'].iloc[-1]} err={err}", flush=True)
     finally:
         try: bs.logout()
         except Exception: pass
@@ -157,10 +160,12 @@ def main() -> int:
     t0 = time.time()
     print(f"[START] total={len(ordered)} core221={len(core)} already_done={len(done_init)} todo={len(todo)} workers={args.workers}", flush=True)
 
-    chunks = [todo[i:i + args.batch] for i in range(0, len(todo), args.batch)]
+    # Round-robin into exactly N persistent worker slices (only N total logins, core221 first!)
+    slices = [todo[w::args.workers] for w in range(args.workers)]
+    slices = [sl for sl in slices if sl]
     tot_ok = tot_emp = tot_err = 0
-    with ProcessPoolExecutor(max_workers=args.workers) as ex:
-        futs = [ex.submit(_worker_run, (i % args.workers, ch, args.start, args.end)) for i, ch in enumerate(chunks)]
+    with ProcessPoolExecutor(max_workers=len(slices)) as ex:
+        futs = [ex.submit(_worker_run, (w, sl, args.start, args.end)) for w, sl in enumerate(slices)]
         for fut in as_completed(futs):
             res = fut.result()
             tot_ok += res["ok"]; tot_emp += res["empty"]; tot_err += res["err"]

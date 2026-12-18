@@ -97,6 +97,7 @@ def run_eod_closeout(
     plan_p = bridge_dir / "tomorrow_sell_plan.json"
     plan_codes: set[str] = set()
     unplanned_lots: list[dict] = []
+    snap_account_id = "18890995"
     prev_plan_buy_dates: dict[str, str] = {}
     if plan_p.exists():
         try:
@@ -120,6 +121,8 @@ def run_eod_closeout(
     if snap_p.exists():
         try:
             sn_obj = json.loads(snap_p.read_text(encoding="utf-8"))
+            if isinstance(sn_obj, dict) and str(sn_obj.get("account_id") or "").strip():
+                snap_account_id = str(sn_obj.get("account_id")).strip()
             for p_it in ((sn_obj or {}).get("positions") or []):
                 vol_i = int(p_it.get("volume") or 0)
                 if vol_i <= 0:
@@ -151,6 +154,7 @@ def run_eod_closeout(
                     unplanned_lots.append({
                         "code6": c6_i,
                         "qcode": _to_qmt_code(c6_i),
+                        "name": str(p_it.get("name") or "").strip(),
                         "volume": vol_i,
                         "can_use": can_i,
                         "price": round(px_i, 2) if px_i > 0.0 else 0.0,
@@ -166,10 +170,26 @@ def run_eod_closeout(
         c6_u = top_u["code6"]
         qcode_u = top_u["qcode"]
         park_bdt = td_obj.isoformat() if top_u["can_use"] == 0 else prev_plan_buy_dates.get(c6_u, prev_cn_trading_day(td_obj))
+        park_positions = [
+            {
+                "code": x["qcode"],
+                "name": x.get("name") or "",
+                "volume": x["volume"],
+                "can_use": x["can_use"],
+                "pre_close": x["price"],
+                "strategy": "manual_astock2_park",
+                "yield_on_any_buy": True,
+                "buy_date": td_obj.isoformat() if x["can_use"] == 0 else prev_plan_buy_dates.get(x["code6"], prev_cn_trading_day(td_obj)),
+            }
+            for x in unplanned_lots
+        ]
         park_payload = {
+            "schema": "tomorrow_sell_plan_v1",
             "plan_date": next_td,
             "trade_date": next_td,
             "generated_at": now.isoformat(timespec="seconds"),
+            "account_id": snap_account_id,
+            "positions": park_positions,
             "source": "s45_auto_park_manual",
             "strategy": "manual_astock2_park",
             "yield_on_any_buy": True,

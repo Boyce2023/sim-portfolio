@@ -1,10 +1,10 @@
 {
-  "audited_at": "2026-12-18 09:16:20",
-  "latest_cn_date": "2026-12-17",
-  "expected_cn_date": "2026-12-17",
+  "audited_at": "2026-12-18 21:14:56",
+  "latest_cn_date": "2026-12-18",
+  "expected_cn_date": "2026-12-18",
   "latest_us_date": "2026-12-17",
   "expected_us_date": "2026-12-17",
-  "elapsed_sec": 16.24,
+  "elapsed_sec": 16.55,
   "summary": {
     "sources_checked": 42,
     "scripts_checked": 55,
@@ -16,7 +16,7 @@
       "crawler_guard_state"
     ],
     "p0_count": 0,
-    "p1_count": 1,
+    "p1_count": 3,
     "status": "WARN_P1"
   },
   "p0_issues": [],
@@ -26,10 +26,30 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/attention_pit/holder_num_pit_2021_2026.parquet",
       "sev": "P0",
       "status": "P1",
-      "max_date": "2026-12-17",
-      "last_rows": 23,
-      "issue": "row_drop(23<0.35*med20=133 on 2026-12-17)",
+      "max_date": "2026-12-18",
+      "last_rows": 14,
+      "issue": "row_drop(14<0.35*med20=133 on 2026-12-18)",
       "med20_rows": 133.0
+    },
+    {
+      "name": "qmt_m1_archive",
+      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/qmt_daily_1m_archive.parquet",
+      "sev": "P1",
+      "status": "P1",
+      "max_date": "2026-12-17",
+      "last_rows": 53020,
+      "issue": "stale(2026-12-17,lag=1d>0d)",
+      "med20_rows": 53261.0
+    },
+    {
+      "name": "qmt_tick_archive",
+      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/qmt_daily_3s_ticks_archive.parquet",
+      "sev": "P1",
+      "status": "P1",
+      "max_date": "2026-12-17",
+      "last_rows": 248016,
+      "issue": "stale(2026-12-17,lag=1d>0d)",
+      "med20_rows": 248262.0
     }
   ],
   "sources": [
@@ -38,8 +58,8 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cn_hk_price_db/a_daily.parquet",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
-      "last_rows": 5217,
+      "max_date": "2026-12-18",
+      "last_rows": 5218,
       "issue": "",
       "med20_rows": 5219.0
     },
@@ -48,8 +68,8 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/feature_store/stock_flow_chip_pit.parquet",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
-      "last_rows": 5217,
+      "max_date": "2026-12-18",
+      "last_rows": 10436,
       "issue": "",
       "med20_rows": 5329.0
     },
@@ -58,8 +78,8 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/feature_store/mainline_reflexivity_pit.parquet",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
-      "last_rows": 191,
+      "max_date": "2026-12-18",
+      "last_rows": 382,
       "issue": "",
       "med20_rows": 191.0
     },
@@ -68,8 +88,8 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/feature_store/zsxq_stock_pit_features.parquet",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
-      "last_rows": 5217,
+      "max_date": "2026-12-18",
+      "last_rows": 10436,
       "issue": "",
       "med20_rows": 5329.0
     },
@@ -78,8 +98,8 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/feature_store/zsxq_theme_pit_features.parquet",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
-      "last_rows": 191,
+      "max_date": "2026-12-18",
+      "last_rows": 382,
       "issue": "",
       "med20_rows": 191.0
     },
@@ -88,8 +108,8 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/zsxq_pit_upgrade_20261204/_cleaned_zsxq_pit.parquet",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
-      "last_rows": 375,
+      "max_date": "2026-12-18",
+      "last_rows": 817,
       "issue": "",
       "med20_rows": 468.5
     },
@@ -99,7 +119,7 @@
       "sev": "P0",
       "status": "OK",
       "max_date": "2026-12-18",
-      "last_rows": 475,
+      "last_rows": 817,
       "issue": "",
       "med20_rows": 468.5
     },
@@ -117,8 +137,8 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/zsxq_pit_theme_events.parquet",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-18",
-      "last_rows": 495,
+      "max_date": "2026-12-21",
+      "last_rows": 731,
       "issue": "",
       "med20_rows": 307.0
     },
@@ -127,8 +147,8 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/feature_store/zsxq_pit_theme_overlay.parquet",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
-      "last_rows": 2744,
+      "max_date": "2026-12-18",
+      "last_rows": 5492,
       "issue": ""
     },
     {
@@ -137,7 +157,7 @@
       "sev": "P0",
       "status": "OK",
       "max_date": "2026-12-18",
-      "last_rows": 8986,
+      "last_rows": 4493,
       "issue": "",
       "med20_rows": 4492.0
     },
@@ -147,9 +167,9 @@
       "sev": "P0",
       "status": "OK",
       "max_date": "2026-12-18",
-      "last_rows": 2667,
+      "last_rows": 1970,
       "issue": "",
-      "med20_rows": 2204.0
+      "med20_rows": 2199.0
     },
     {
       "name": "em_reports_delta",
@@ -157,7 +177,7 @@
       "sev": "P0",
       "status": "OK",
       "max_date": "2026-12-18",
-      "last_rows": 62,
+      "last_rows": 53,
       "issue": ""
     },
     {
@@ -165,8 +185,8 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/a_broker_reports_5y_pit.parquet",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
-      "last_rows": 10,
+      "max_date": "2026-12-18",
+      "last_rows": 6,
       "issue": ""
     },
     {
@@ -174,9 +194,9 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/attention_pit/holder_num_pit_2021_2026.parquet",
       "sev": "P0",
       "status": "P1",
-      "max_date": "2026-12-17",
-      "last_rows": 23,
-      "issue": "row_drop(23<0.35*med20=133 on 2026-12-17)",
+      "max_date": "2026-12-18",
+      "last_rows": 14,
+      "issue": "row_drop(14<0.35*med20=133 on 2026-12-18)",
       "med20_rows": 133.0
     },
     {
@@ -184,27 +204,27 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/attention_pit/block_trade_pit_2021_2026.parquet",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
-      "last_rows": 125,
+      "max_date": "2026-12-18",
+      "last_rows": 83,
       "issue": "",
-      "med20_rows": 81.5
+      "med20_rows": 85.5
     },
     {
       "name": "inst_survey_pit",
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/attention_pit/inst_survey_pit_2021_2026.parquet",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-18",
-      "last_rows": 50,
+      "max_date": "2026-12-19",
+      "last_rows": 53,
       "issue": "",
-      "med20_rows": 74.0
+      "med20_rows": 71.5
     },
     {
       "name": "retail_hot_rank",
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/attention_pit/retail_hot_rank_daily.parquet",
       "sev": "P1",
       "status": "OK",
-      "max_date": "2026-12-17",
+      "max_date": "2026-12-18",
       "last_rows": 100,
       "issue": "",
       "med20_rows": 103.0
@@ -251,7 +271,7 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/output/csrc_policy_100factors_20261114/policy_polymarket_v1/daily_market_panel_v2_latest.parquet",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
+      "max_date": "2026-12-18",
       "last_rows": 1,
       "issue": ""
     },
@@ -260,8 +280,8 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/output/csrc_policy_100factors_20261114/policy_polymarket_v1/master_events_v2_latest.parquet",
       "sev": "P1",
       "status": "OK",
-      "max_date": "2026-12-14",
-      "last_rows": 1,
+      "max_date": "2026-12-18",
+      "last_rows": 5,
       "issue": ""
     },
     {
@@ -270,7 +290,7 @@
       "sev": "P0",
       "status": "OK",
       "max_date": "2026-12-18",
-      "last_rows": 1270,
+      "last_rows": 2641,
       "issue": "",
       "med20_rows": 1726.0
     },
@@ -279,8 +299,8 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/zt_micro_tape_5y_pit.db",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
-      "last_rows": 50,
+      "max_date": "2026-12-18",
+      "last_rows": 57,
       "issue": "",
       "med20_rows": 60.5
     },
@@ -289,8 +309,8 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cninfo_ir_qa_5y_pit.db",
       "sev": "P1",
       "status": "OK",
-      "max_date": "2026-12-17",
-      "last_rows": 15,
+      "max_date": "2026-12-18",
+      "last_rows": 11,
       "issue": ""
     },
     {
@@ -298,7 +318,7 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/kpl_plates_2018_2026_merged.jsonl",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
+      "max_date": "2026-12-18",
       "last_rows": 1,
       "issue": ""
     },
@@ -307,7 +327,7 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/news-dashboard/output/kpl_plates_v2.jsonl",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
+      "max_date": "2026-12-18",
       "last_rows": 1,
       "issue": ""
     },
@@ -316,8 +336,8 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/kpl/zdjk",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
-      "last_rows": 44,
+      "max_date": "2026-12-18",
+      "last_rows": 45,
       "issue": ""
     },
     {
@@ -325,7 +345,7 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/kpl/severe_his.json",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
+      "max_date": "2026-12-18",
       "last_rows": 1,
       "issue": ""
     },
@@ -334,7 +354,7 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/tgb_kol_today_latest.json",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-18",
+      "max_date": "2026-12-21",
       "last_rows": 8,
       "issue": ""
     },
@@ -352,7 +372,7 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/daily_theme_top5_journal/latest_news_catalyst.json",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
+      "max_date": "2026-12-18",
       "last_rows": 1,
       "issue": ""
     },
@@ -361,7 +381,7 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/s44_morning_latest.json",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
+      "max_date": "2026-12-18",
       "last_rows": 1,
       "issue": ""
     },
@@ -370,7 +390,7 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/1to2_premarket_cache.json",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
+      "max_date": "2026-12-18",
       "last_rows": 1,
       "issue": ""
     },
@@ -379,7 +399,7 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/2to3_premarket_cache.json",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
+      "max_date": "2026-12-18",
       "last_rows": 1,
       "issue": ""
     },
@@ -388,7 +408,7 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/3to4_premarket_cache.json",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
+      "max_date": "2026-12-18",
       "last_rows": 1,
       "issue": ""
     },
@@ -397,7 +417,7 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/4to5_premarket_cache.json",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
+      "max_date": "2026-12-18",
       "last_rows": 1,
       "issue": ""
     },
@@ -406,7 +426,7 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/high_dragon_premarket_cache.json",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
+      "max_date": "2026-12-18",
       "last_rows": 1,
       "issue": ""
     },
@@ -414,20 +434,20 @@
       "name": "qmt_m1_archive",
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/qmt_daily_1m_archive.parquet",
       "sev": "P1",
-      "status": "OK",
+      "status": "P1",
       "max_date": "2026-12-17",
       "last_rows": 53020,
-      "issue": "",
+      "issue": "stale(2026-12-17,lag=1d>0d)",
       "med20_rows": 53261.0
     },
     {
       "name": "qmt_tick_archive",
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/qmt_daily_3s_ticks_archive.parquet",
       "sev": "P1",
-      "status": "OK",
+      "status": "P1",
       "max_date": "2026-12-17",
       "last_rows": 248016,
-      "issue": "",
+      "issue": "stale(2026-12-17,lag=1d>0d)",
       "med20_rows": 248262.0
     }
   ]

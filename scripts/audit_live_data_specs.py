@@ -23,7 +23,7 @@ SOURCE_SPECS = [
     ("flash_news_delta", SIM / "backtests_astock/v3_long_term_strategy/_live_cache/flash_news_delta.parquet", "pq_live", "pub_datetime_cst", "P0", 1, 100),
     ("em_reports_delta", SIM / "backtests_astock/v3_long_term_strategy/_live_cache/em_reports_delta.parquet", "pq_live", "publish_date", "P0", 2, 5),
     ("broker_reports_5y", SIM / "data/a_broker_reports_5y_pit.parquet", "pq", "publish_date", "P0", 2, 3),
-    ("holder_num_pit", SIM / "data/attention_pit/holder_num_pit_2021_2026.parquet", "pq", "pit_avail_date", "P0", 2, 20),
+    ("holder_num_pit", SIM / "data/attention_pit/holder_num_pit_2021_2026.parquet", "pq", "pit_avail_date", "P0", 2, 5),
     ("block_trade_pit", SIM / "data/attention_pit/block_trade_pit_2021_2026.parquet", "pq", "pit_avail_date", "P0", 1, 15),
     ("inst_survey_pit", SIM / "data/attention_pit/inst_survey_pit_2021_2026.parquet", "pq", "pit_avail_date", "P0", 2, 10),
     ("retail_hot_rank", SIM / "data/attention_pit/retail_hot_rank_daily.parquet", "pq", "pit_avail_date", "P1", 2, 80),
