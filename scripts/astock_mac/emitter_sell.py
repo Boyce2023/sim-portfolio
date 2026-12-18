@@ -1173,7 +1173,7 @@ def apply_v253_sell_execution_profile(
     trade_date: str,
     open_ret_hint: float | None = None,
 ) -> tuple[dict, dict]:
-    """V25.3 三轨制卖单微结构配置: 先判换仓紧迫度(场景B/C), 无急换仓再按策略微结构定档(场景A1/A2/A3)。"""
+    """V25.4 三轨制卖单微结构配置: 统一3s起手+bid1上行拐头卖, 按纯清仓(60s)/常规换仓(15s)/迫板换仓与弱板预埋(0s)分档。"""
     if (not sell.get("SELL_CODE")) and (not sell.get("SELL_BASKET")):
         return sell, sell_meta
     b_mode = str(buy.get("BUY_MODE") or "NONE")
@@ -1186,28 +1186,6 @@ def apply_v253_sell_execution_profile(
         if raw_src_s:
             s_strat = STRAT_ID_MAP.get(raw_src_s, raw_src_s)
 
-    _lb_raw = sell.get("SELL_LINKED_BO_WARN_PCT")
-    _lb_val = float(_lb_raw) if _lb_raw is not None else -1.0
-    if b_mode == "BREAKOUT" and _lb_val >= 0.0:
-        sell["SELL_OPEN_DELAY_SEC"] = 3
-        sell["SELL_OPEN_INIT_LEVEL"] = "bid2"
-        sell["SELL_CHASE_STEP_SEC"] = 6
-        sell["SELL_HARD_FLOOR_SEC"] = 12
-        sell_meta["v253_sell_profile"] = "C_BREAKOUT_LINKED_TOUCH0_BID2" if _lb_val == 0.0 else "C_BREAKOUT_LINKED_BID2"
-        return sell, sell_meta
-
-    if b_mode in ("OPEN_DIRECT", "BASKET"):
-        init_lvl = "bid3" if b_strat in ("s_5ban", "s_4to5", "s_3to4") else "bid2"
-        cut_px = float(sell.get("SELL_0925_CUT_BELOW") or 0.0)
-        delay_s = 0 if (0.0 < cut_px < 9000.0 and open_ret_hint is not None and open_ret_hint < 0.0) else 3
-        sell["SELL_LINKED_BO_WARN_PCT"] = -1.0
-        sell["SELL_OPEN_DELAY_SEC"] = delay_s
-        sell["SELL_OPEN_INIT_LEVEL"] = init_lvl
-        sell["SELL_CHASE_STEP_SEC"] = 6
-        sell["SELL_HARD_FLOOR_SEC"] = 12
-        sell_meta["v253_sell_profile"] = f"B_URGENT_SWAP_{init_lvl}_D{delay_s}"
-        return sell, sell_meta
-
     op_ret = open_ret_hint
     if op_ret is None and isinstance(sell_meta, dict) and sell_meta.get("open_ret") is not None:
         try:
@@ -1215,61 +1193,92 @@ def apply_v253_sell_execution_profile(
         except (ValueError, TypeError) as exc_or:
             print(f"[WARN_V253_OPEN_RET] {sell.get('SELL_CODE')}: {exc_or}", file=sys.stderr)
             op_ret = None
-    if op_ret is not None and op_ret >= 0.05:
+
+    _lb_raw = sell.get("SELL_LINKED_BO_WARN_PCT")
+    _lb_val = float(_lb_raw) if _lb_raw is not None else -1.0
+    if b_mode == "BREAKOUT" and _lb_val >= 0.0:
         sell["SELL_OPEN_DELAY_SEC"] = 3
+        sell["SELL_OPEN_UPTREND_MAX_SEC"] = 0
         sell["SELL_OPEN_INIT_LEVEL"] = "bid2"
         sell["SELL_CHASE_STEP_SEC"] = 6
         sell["SELL_HARD_FLOOR_SEC"] = 12
-        sell_meta["v253_sell_profile"] = "A2_HIGH_OPEN_GE5PCT"
+        sell_meta["v253_sell_profile"] = "C_BREAKOUT_LINKED_TOUCH0_BID2" if _lb_val == 0.0 else "C_BREAKOUT_LINKED_BID2"
         return sell, sell_meta
 
-    if s_strat in ("s_4to5", "s_3to4") and (op_ret is None or op_ret < 0.0):
-        sell["SELL_OPEN_DELAY_SEC"] = 0
-        sell["SELL_OPEN_INIT_LEVEL"] = "prebury"
-        sell["SELL_CHASE_STEP_SEC"] = 6
-        sell["SELL_HARD_FLOOR_SEC"] = 12
-        sell_meta["v253_sell_profile"] = "A2_PREBURY_WEAK_BOARD"
-    elif s_strat == "s_abn12" and op_ret is not None and op_ret < -0.01:
-        sell["SELL_OPEN_DELAY_SEC"] = 0
-        sell["SELL_OPEN_INIT_LEVEL"] = "prebury"
-        sell["SELL_CHASE_STEP_SEC"] = 6
-        sell["SELL_HARD_FLOOR_SEC"] = 12
-        sell_meta["v253_sell_profile"] = "A2_ABN12_WEAK_PREBURY"
-    elif s_strat in ("s_5ban", "s_high", "s_2to3", "s_3to4", "s_4to5"):
-        sell["SELL_OPEN_DELAY_SEC"] = 3
-        sell["SELL_OPEN_INIT_LEVEL"] = "bid2"
-        sell["SELL_CHASE_STEP_SEC"] = 6
-        sell["SELL_HARD_FLOOR_SEC"] = 12
-        sell_meta["v253_sell_profile"] = "A2_EARLY_BID2"
-    elif s_strat == "s_duli_kayidong":
-        if op_ret is not None and op_ret <= -0.05:
-            sell["SELL_OPEN_DELAY_SEC"] = 0
-            sell["SELL_OPEN_INIT_LEVEL"] = "prebury"
+    if b_mode in ("OPEN_DIRECT", "BASKET"):
+        buy_near_zt = False
+        _b_op_pct = None
+        if isinstance(pick_meta, dict):
+            for _bk in ("open_pct", "open_ret", "buy_open_pct"):
+                if pick_meta.get(_bk) is not None:
+                    try:
+                        _b_op_pct = float(pick_meta[_bk])
+                        if abs(_b_op_pct) > 0.35:
+                            _b_op_pct = _b_op_pct / 100.0
+                        break
+                    except (TypeError, ValueError) as exc_bo:
+                        print(f"[WARN_V254_BUY_OPEN_PCT] {buy.get('BUY_CODE')}: {exc_bo}", file=sys.stderr)
+        _b_ref = float(buy.get("BUY_OPEN_REF_PX") or 0.0)
+        _b_lim = float(buy.get("BUY_LIMIT_PX") or 0.0)
+        if _b_op_pct is not None and _b_op_pct >= 0.07:
+            buy_near_zt = True
+        elif _b_ref > 0.0 and _b_lim > 0.0 and ((_b_lim - _b_ref) / _b_ref) <= 0.03:
+            buy_near_zt = True
+
+        cut_px = float(sell.get("SELL_0925_CUT_BELOW") or 0.0)
+        low_open_cut = bool(0.0 < cut_px < 9000.0 and op_ret is not None and op_ret < 0.0)
+        weak_high_board = bool(s_strat in ("s_4to5", "s_3to4") and op_ret is not None and op_ret < 0.0)
+        sell["SELL_LINKED_BO_WARN_PCT"] = -1.0
+        if buy_near_zt or low_open_cut or weak_high_board:
+            init_lvl = "bid3" if b_strat in ("s_5ban", "s_4to5", "s_3to4") else "bid2"
+            delay_s = 0 if low_open_cut else 3
+            sell["SELL_OPEN_DELAY_SEC"] = delay_s
+            sell["SELL_OPEN_UPTREND_MAX_SEC"] = 0
+            sell["SELL_OPEN_INIT_LEVEL"] = init_lvl
             sell["SELL_CHASE_STEP_SEC"] = 6
             sell["SELL_HARD_FLOOR_SEC"] = 12
-            sell_meta["v253_sell_profile"] = "A3_KAYIDONG_WEAK_PREBURY"
+            sell_meta["v253_sell_profile"] = f"B1_URGENT_NEARZT_{init_lvl}_D{delay_s}"
         else:
             sell["SELL_OPEN_DELAY_SEC"] = 3
+            sell["SELL_OPEN_UPTREND_MAX_SEC"] = 15
             sell["SELL_OPEN_INIT_LEVEL"] = "bid1"
             sell["SELL_CHASE_STEP_SEC"] = 6
-            sell["SELL_HARD_FLOOR_SEC"] = 24
-            sell_meta["v253_sell_profile"] = "A3_KAYIDONG_BID1"
-    elif s_strat == "s_duli_4b":
-        sell["SELL_OPEN_DELAY_SEC"] = 3
-        sell["SELL_OPEN_INIT_LEVEL"] = "bid1"
-        sell["SELL_CHASE_STEP_SEC"] = 6
-        sell["SELL_HARD_FLOOR_SEC"] = 24
-        sell_meta["v253_sell_profile"] = "A3_DULI4B_BID1"
-    elif s_strat in ("s_20cm", "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen", "s_duli_20cm", "s_fangong", "s_1to2", "s_abn12"):
-        sell["SELL_OPEN_DELAY_SEC"] = 15
-        sell["SELL_OPEN_INIT_LEVEL"] = "bid1"
-        sell["SELL_CHASE_STEP_SEC"] = 6
-        sell["SELL_HARD_FLOOR_SEC"] = 45
-        sell_meta["v253_sell_profile"] = "A1_REBOUND_DELAY15_BID1"
-    else:
-        sell["SELL_OPEN_DELAY_SEC"] = 3
-        sell["SELL_OPEN_INIT_LEVEL"] = "bid2"
+            sell["SELL_HARD_FLOOR_SEC"] = 18
+            sell_meta["v253_sell_profile"] = "B2_SWAP_3S_UPTREND_CAP15"
+        return sell, sell_meta
+
+    # 场景 A0: 高危低开弱板强预埋例外(防跌停锁死), 零续持
+    if s_strat in ("s_4to5", "s_3to4") and (op_ret is None or op_ret < 0.0):
+        sell["SELL_OPEN_DELAY_SEC"] = 0
+        sell["SELL_OPEN_UPTREND_MAX_SEC"] = 0
+        sell["SELL_OPEN_INIT_LEVEL"] = "prebury"
         sell["SELL_CHASE_STEP_SEC"] = 6
         sell["SELL_HARD_FLOOR_SEC"] = 12
-        sell_meta["v253_sell_profile"] = "DEFAULT_BID2"
+        sell_meta["v253_sell_profile"] = "A0_PREBURY_WEAK_BOARD"
+        return sell, sell_meta
+    if s_strat == "s_abn12" and op_ret is not None and op_ret < -0.01:
+        sell["SELL_OPEN_DELAY_SEC"] = 0
+        sell["SELL_OPEN_UPTREND_MAX_SEC"] = 0
+        sell["SELL_OPEN_INIT_LEVEL"] = "prebury"
+        sell["SELL_CHASE_STEP_SEC"] = 6
+        sell["SELL_HARD_FLOOR_SEC"] = 12
+        sell_meta["v253_sell_profile"] = "A0_ABN12_WEAK_PREBURY"
+        return sell, sell_meta
+    if s_strat == "s_duli_kayidong" and op_ret is not None and op_ret <= -0.05:
+        sell["SELL_OPEN_DELAY_SEC"] = 0
+        sell["SELL_OPEN_UPTREND_MAX_SEC"] = 0
+        sell["SELL_OPEN_INIT_LEVEL"] = "prebury"
+        sell["SELL_CHASE_STEP_SEC"] = 6
+        sell["SELL_HARD_FLOOR_SEC"] = 12
+        sell_meta["v253_sell_profile"] = "A0_KAYIDONG_WEAK_PREBURY"
+        return sell, sell_meta
+
+    # 场景 A1: 全部常规早盘卖出统一 3s起手+bid1上行拐头卖 (纯清仓上限60s; 有非联动BREAKOUT买单上限15s)
+    is_bo_swap = (b_mode == "BREAKOUT")
+    sell["SELL_OPEN_DELAY_SEC"] = 3
+    sell["SELL_OPEN_UPTREND_MAX_SEC"] = 15 if is_bo_swap else 60
+    sell["SELL_OPEN_INIT_LEVEL"] = "bid1"
+    sell["SELL_CHASE_STEP_SEC"] = 6
+    sell["SELL_HARD_FLOOR_SEC"] = 18 if is_bo_swap else 30
+    sell_meta["v253_sell_profile"] = "A1_BO_SWAP_3S_UPTREND_CAP15" if is_bo_swap else "A1_PURE_3S_UPTREND_CAP60"
     return sell, sell_meta

@@ -18,7 +18,7 @@ THS_PLIST = os.path.expanduser(
     "~/Library/Containers/cn.com.10jqka.macstockPro/Data/Library/Preferences/"
     "cn.com.10jqka.macstockPro.plist"
 )
-CODE_RE = re.compile(r"^\d{6}$")
+CODE_RE = re.compile(r"^\d{5,6}$")
 
 
 def parse_codes(raw: str) -> list[str]:
@@ -33,8 +33,9 @@ def parse_codes(raw: str) -> list[str]:
 
 def click_codes_in_ths(codes_in_click_order: list[str], wait_search: float = 0.6, wait_open: float = 0.55) -> None:
     lines = [
+        'tell application "同花顺" to reopen',
         'tell application "同花顺" to activate',
-        "delay 0.6",
+        "delay 0.8",
         'tell application "System Events"',
         '  tell process "同花顺"',
     ]

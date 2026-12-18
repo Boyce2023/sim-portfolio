@@ -22,8 +22,10 @@ if [[ -f "${CAL_PY}" ]]; then
 fi
 
 if [[ "${SLOT}" == "auto" ]]; then
-  if (( 10#$HHMM < 1200 )); then
+  if (( 10#$HHMM < 920 )); then
     SLOT="morning"
+  elif (( 10#$HHMM < 1200 )); then
+    SLOT="auction"
   else
     SLOT="eod"
   fi

@@ -27,7 +27,7 @@ from astock_mac.common import (
 assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance imported!"
 
 DISPLAY_VERSION = "S6.2"
-SYSTEM_VERSION = "V25.3"
+SYSTEM_VERSION = "V25.4"
 SOURCE_VERSION = "V23.2_Full"
 SCHEMA_VERSION = "v25_daily_order_signal_v1"
 RANGLU_20CM_STRATEGIES = frozenset({"s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen"})
@@ -149,8 +149,9 @@ def default_sell_params() -> dict:
         "SELL_BASKET": [],
         "SELL_BASKET_MODE": "OPEN_CLEAR",
         "SELL_BASKET_REF": {},
-        # V25.3 卖单微结构阶梯与 BREAKOUT 盘中条件联动字段
+        # V25.4 卖单微结构阶梯、3s bid1上行拐头卖与 BREAKOUT 盘中条件联动字段
         "SELL_OPEN_DELAY_SEC": 3,
+        "SELL_OPEN_UPTREND_MAX_SEC": 0,
         "SELL_OPEN_INIT_LEVEL": "bid2",
         "SELL_CHASE_STEP_SEC": 6,
         "SELL_HARD_FLOOR_SEC": 12,

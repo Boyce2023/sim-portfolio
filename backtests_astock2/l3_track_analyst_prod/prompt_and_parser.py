@@ -118,11 +118,23 @@ def format_feishu_message(
     l3_map: dict[str, dict[str, Any]],
     out_of_pool_highs: list[dict[str, Any]],
     prev_bull: list[str] | None = None,
+    pre_grade: dict[str, Any] | None = None,
+    dip_ready: list[str] | None = None,
+    sell_alerts: list[str] | None = None,
 ) -> str:
     dt_cn = trade_date.replace("-", "/")
     n_pools = len(l3_map)
     title = f"A股 {n_pools} 细池盘后赛道前视镜（{dt_cn}）" if slot == "eod" else f"A股 {n_pools} 细池早盘隔夜更新（基准 {dt_cn}）"
-    bull_names = [f"{i}. {l3_map[lid]['l3']}（{l3_map[lid]['l1']}）" for i, lid in enumerate(parsed["bullish_tracks"], 1)]
+    bull_names = []
+    for i, lid in enumerate(parsed["bullish_tracks"], 1):
+        line = f"{i}. {l3_map[lid]['l3']}（{l3_map[lid]['l1']}）"
+        if i == 1 and pre_grade:
+            line += f" [{pre_grade['category']}]"
+        bull_names.append(line)
+        if i == 1 and pre_grade:
+            rs = "；".join(pre_grade.get("reasons") or [])
+            detail = f"   买法预判：{rs + '，' if rs else ''}{pre_grade['hint']}"
+            bull_names.append(detail)
     avoid_names = [f"{l3_map[lid]['l3']}" for lid in parsed["avoid_tracks"]]
     lines = [
         f"【{title}】",
@@ -138,6 +150,10 @@ def format_feishu_message(
         old_s = "、".join(l3_map[x]["l3"] for x in prev_bull if x in l3_map)
         lines.append(f"较昨晚变动：隔夜有新催化，原前排为 {old_s}")
     lines.extend(["", _clean_cn(parsed["essay"])])
+    if dip_ready:
+        lines.extend(["", "【前日缓买企稳可接】" + "；".join(dip_ready[:2])])
+    if sell_alerts:
+        lines.extend(["", "【持仓卖点提醒】" + "；".join(sell_alerts[:2])])
     if out_of_pool_highs:
         oop_parts = [f"{h['streak']}板[{h['plate']}，{'一字' if h['yizi'] else '换手'}]" for h in out_of_pool_highs[:3]]
         lines.extend(["", f"池外异动高标提示（未入 {n_pools} 核心池）：{'；'.join(oop_parts)}"])

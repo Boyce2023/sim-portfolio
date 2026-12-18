@@ -22,8 +22,8 @@ import json
 import math
 import os
 
-# ==================== 每日参数区 (S4.0 V25.3 路线1纯剪贴板直贴模式; AUTO_JSON_ENABLED=False) ====================
-_PARAM_BLOCK_START_GUARD = "V253_START"  # 剪贴板首行哨兵(严禁漏贴, 启动0.1秒校验防NameError)
+# ==================== 每日参数区 (S4.0 V25.4 路线1纯剪贴板直贴模式; AUTO_JSON_ENABLED=False) ====================
+_PARAM_BLOCK_START_GUARD = "V254_START"  # 剪贴板首行哨兵(严禁漏贴, 启动0.1秒校验防NameError)
 DRY_RUN = False                   # 实盘真单已由Buwen于2026-12-04显式授权开启; 改True可切回演练
 AUTO_JSON_ENABLED = False         # 路线1总闸: False=纯剪贴板直贴参数块模式(大QMT全盘零读文件); True=读本地JSON
 AUTO_JSON_PATH = r"C:\qmt_state\daily_order_signal.json"  # 本机同步路径(严禁直接读UNC防QMT Forbidden fileIO)
@@ -72,11 +72,12 @@ SELL_1455_YANG_SUBMODE = "AUTO"   # "AUTO" | "PURE_YANG"(高标last>open) | "BOARD
 SELL_BASKET = []                  # 第8策略反攻卖出篮子, 如 ["300085.SZ", "300461.SZ", "688502.SH"]
 SELL_BASKET_MODE = "OPEN_CLEAR"   # "OPEN_CLEAR"(冲突09:25一键全清让路) | "CLOSE_CLEAR"(第5天14:55尾盘全清)
 SELL_BASKET_REF = {}              # 可选各股昨收/涨停价: {"300085.SZ": {"pre_close": 25.0, "zt": 30.0}, ...}
-SELL_OPEN_DELAY_SEC = 3           # V25.3 开盘卖单延迟秒数(09:30:00+N秒首发; 急换仓3s/反抽纯清仓15s/prebury为0)
-SELL_OPEN_INIT_LEVEL = "bid2"     # V25.3 卖单首发档位: "prebury"|"bid1"|"bid2"|"bid3"|"bid5"|"cage_floor"
-SELL_CHASE_STEP_SEC = 6           # V25.3 卖单未成撤追步长(秒, 默认6s替代原12s, 逐档下移至cage_floor)
-SELL_HARD_FLOOR_SEC = 12          # V25.3 卖单急换仓硬清兜底秒数(自首单触发满N秒强制切cage_floor, 0=不提前硬切)
-SELL_LINKED_BO_WARN_PCT = -1.0    # V25.3 BREAKOUT联动卖老仓警戒距(%): <0关; 0.0=触价瞬间即卖; >0(如1.0)=近触价即卖
+SELL_OPEN_DELAY_SEC = 3           # V25.4 开盘卖单起始观察/首发秒数(09:30:00+N秒, 默认3s; prebury为0)
+SELL_OPEN_UPTREND_MAX_SEC = 0     # V25.4 开盘bid1 3s上行续持拐头卖上限秒数(0=关; 纯清仓60/换仓15/迫板0)
+SELL_OPEN_INIT_LEVEL = "bid2"     # V25.4 卖单首发档位: "prebury"|"bid1"|"bid2"|"bid3"|"bid5"|"cage_floor"
+SELL_CHASE_STEP_SEC = 6           # V25.4 卖单未成撤追步长(秒, 默认6s替代原12s, 逐档下移至cage_floor)
+SELL_HARD_FLOOR_SEC = 12          # V25.4 卖单硬清兜底秒数(自首单触发满N秒强制切cage_floor, 0=不提前硬切)
+SELL_LINKED_BO_WARN_PCT = -1.0    # V25.4 BREAKOUT联动卖老仓警戒距(%): <0关; 0.0=触价瞬间即卖; >0(如1.0)=近触价即卖
 
 # --- [模块 C] V23.2 盘中分时卖点深化开关 (严格物理隔离: 仅作用于 s_3to4 / s_20cm / s_2to3) ---
 SELL_V232_3TO4_ENABLED = True     # 总开关(s_3to4专属): risk7>=1剥离首阴豁免 + >=10:00二次炸板破均价 + 13:45护利+6.5%/+8.0%
@@ -97,7 +98,7 @@ SELL_2TO3_UNSEAL_BARS = 4         # s_2to3 未涨停股连续5m破均价根数 (>=4)
 SELL_2TO3_PM_HHMM = 1330          # s_2to3 全体持仓午后走弱监控起始时间
 SELL_2TO3_PM_BARS = 3             # s_2to3 全体持仓连续5m破均价根数 (>=3)
 SELL_2TO3_PM_MAX_PCT = -2.0       # s_2to3 全体持仓午后走弱实时涨幅上限 (%)
-_PARAM_BLOCK_END_GUARD = "V253_END"  # 剪贴板尾行哨兵(严禁漏贴, 启动0.1秒校验防NameError)
+_PARAM_BLOCK_END_GUARD = "V254_END"  # 剪贴板尾行哨兵(严禁漏贴, 启动0.1秒校验防NameError)
 # =================================================================================
 
 SELL_V232_DULI_20CM_ENABLED = False                     # 独立20cm盘中锁盈显式开关(默认False保持D2至D8隔离, S4.2显式开启才启用)
@@ -119,7 +120,7 @@ _REQUIRED_PARAM_BLOCK_KEYS = (
     "SELL_GUARD_START_HHMM", "SELL_GUARD_ACTIVATE_PCT", "SELL_GUARD_FLOOR_PCT",
     "SELL_1455_MODE", "SELL_1455_YANG_MIN_PCT", "SELL_1455_YANG_SUBMODE",
     "SELL_BASKET", "SELL_BASKET_MODE", "SELL_BASKET_REF",
-    "SELL_OPEN_DELAY_SEC", "SELL_OPEN_INIT_LEVEL", "SELL_CHASE_STEP_SEC",
+    "SELL_OPEN_DELAY_SEC", "SELL_OPEN_UPTREND_MAX_SEC", "SELL_OPEN_INIT_LEVEL", "SELL_CHASE_STEP_SEC",
     "SELL_HARD_FLOOR_SEC", "SELL_LINKED_BO_WARN_PCT",
     "SELL_V232_3TO4_ENABLED", "SELL_3TO4_RISK7_CNT", "SELL_3TO4_REOPEN_START_HHMM", "SELL_3TO4_REOPEN_CNT_MIN",
     "SELL_V232_20CM_ENABLED", "SELL_20CM_TRAIL_START_HHMM", "SELL_20CM_TRAIL_ARM_PCT", "SELL_20CM_TRAIL_DD_PP",
@@ -129,13 +130,13 @@ _REQUIRED_PARAM_BLOCK_KEYS = (
 
 
 def _check_param_block_integrity():
-    """V25.3 剪贴板参数块首尾哨兵校验: 防漏贴/错位引发09:25裸NameError"""
+    """V25.4 剪贴板参数块首尾哨兵校验: 防漏贴/错位引发09:25裸NameError"""
     g = globals()
     missing = [k for k in _REQUIRED_PARAM_BLOCK_KEYS if k not in g]
     bad = []
-    if g.get("_PARAM_BLOCK_START_GUARD") != "V253_START":
+    if g.get("_PARAM_BLOCK_START_GUARD") != "V254_START":
         bad.append("首哨兵_PARAM_BLOCK_START_GUARD缺失或被改写(当前={0})".format(repr(g.get("_PARAM_BLOCK_START_GUARD"))))
-    if g.get("_PARAM_BLOCK_END_GUARD") != "V253_END":
+    if g.get("_PARAM_BLOCK_END_GUARD") != "V254_END":
         bad.append("尾哨兵_PARAM_BLOCK_END_GUARD缺失或被改写(当前={0})".format(repr(g.get("_PARAM_BLOCK_END_GUARD"))))
     if missing:
         bad.append("缺失参数字段({0}项): {1}".format(len(missing), ", ".join(missing[:12])))
@@ -280,6 +281,11 @@ def _new_sell_slot():
         "sell_hard_floor_used": False,
         "sell_trigger_ref_px": 0.0,
         "sell_open_wait_logged": False,
+        "uptrend_base_bid1": 0.0,
+        "uptrend_last_bid1": 0.0,
+        "uptrend_last_sample_ts": 0,
+        "uptrend_holding": False,
+        "uptrend_hold_logged": False,
         "linked_bo_armed": False,
         "linked_bo_expired_logged": False,
         "bo_hb_last_ts": 0,
@@ -690,6 +696,12 @@ def _validate_config():
         errs.append("SELL_3TO4_RISK7_CNT={0} 必须为非负整数".format(repr(SELL_3TO4_RISK7_CNT)))
     if (not isinstance(SELL_OPEN_DELAY_SEC, int)) or isinstance(SELL_OPEN_DELAY_SEC, bool) or SELL_OPEN_DELAY_SEC < 0 or SELL_OPEN_DELAY_SEC > 180:
         errs.append("SELL_OPEN_DELAY_SEC={0} 必须为 [0, 180] 整数秒".format(repr(SELL_OPEN_DELAY_SEC)))
+    if (not isinstance(SELL_OPEN_UPTREND_MAX_SEC, int)) or isinstance(SELL_OPEN_UPTREND_MAX_SEC, bool) or SELL_OPEN_UPTREND_MAX_SEC < 0 or SELL_OPEN_UPTREND_MAX_SEC > 180:
+        errs.append("SELL_OPEN_UPTREND_MAX_SEC={0} 必须为 [0, 180] 整数秒".format(repr(SELL_OPEN_UPTREND_MAX_SEC)))
+    elif SELL_OPEN_UPTREND_MAX_SEC > 0 and isinstance(SELL_OPEN_DELAY_SEC, int) and (not isinstance(SELL_OPEN_DELAY_SEC, bool)) and SELL_OPEN_UPTREND_MAX_SEC < SELL_OPEN_DELAY_SEC:
+        errs.append("SELL_OPEN_UPTREND_MAX_SEC={0} 开启时不得小于 SELL_OPEN_DELAY_SEC={1}".format(SELL_OPEN_UPTREND_MAX_SEC, SELL_OPEN_DELAY_SEC))
+    elif SELL_OPEN_UPTREND_MAX_SEC > 0 and str(SELL_OPEN_INIT_LEVEL or "").strip().lower() == "prebury":
+        errs.append("SELL_OPEN_INIT_LEVEL='prebury' 时禁止开启 SELL_OPEN_UPTREND_MAX_SEC={0}".format(SELL_OPEN_UPTREND_MAX_SEC))
     if (not isinstance(SELL_CHASE_STEP_SEC, int)) or isinstance(SELL_CHASE_STEP_SEC, bool) or SELL_CHASE_STEP_SEC < 2 or SELL_CHASE_STEP_SEC > 60:
         errs.append("SELL_CHASE_STEP_SEC={0} 必须为 [2, 60] 整数秒".format(repr(SELL_CHASE_STEP_SEC)))
     if (not isinstance(SELL_HARD_FLOOR_SEC, int)) or isinstance(SELL_HARD_FLOOR_SEC, bool) or SELL_HARD_FLOOR_SEC < 0 or SELL_HARD_FLOOR_SEC > 300:
@@ -755,7 +767,7 @@ AUTO_JSON_STATE_PATH = ""
 SYSTEM_VERSION = "S4.0"
 DISPLAY_VERSION = "S4.2"
 ACCEPTED_SOURCE_VERSIONS = (
-    "V23.2_Full", "V25.0", "V25.0_Full", "V25.1", "V25.1_Full", "V25.2", "V25.2_Full", "V25.3", "V25.3_Full",
+    "V23.2_Full", "V25.0", "V25.0_Full", "V25.1", "V25.1_Full", "V25.2", "V25.2_Full", "V25.3", "V25.3_Full", "V25.4", "V25.4_Full",
     "S4", "S4.0", "S4.0_Full", "S4.1", "S4.1_Full", "S4.2", "S4.2_Full", "S6.0", "S6.0_Full", "S6.1", "S6.1_Full", "S6.2", "S6.2_Full",
 )
 _V25_SCHEMA = "v25_daily_order_signal_v1"
@@ -779,7 +791,7 @@ _V25_SELL_INT_KEYS = (
     "SELL_GUARD_START_HHMM", "SELL_3TO4_RISK7_CNT", "SELL_3TO4_REOPEN_START_HHMM",
     "SELL_3TO4_REOPEN_CNT_MIN", "SELL_20CM_TRAIL_START_HHMM", "SELL_2TO3_HOLD_DAY",
     "SELL_2TO3_UNSEAL_HHMM", "SELL_2TO3_UNSEAL_BARS", "SELL_2TO3_PM_HHMM", "SELL_2TO3_PM_BARS",
-    "SELL_OPEN_DELAY_SEC", "SELL_CHASE_STEP_SEC", "SELL_HARD_FLOOR_SEC",
+    "SELL_OPEN_DELAY_SEC", "SELL_OPEN_UPTREND_MAX_SEC", "SELL_CHASE_STEP_SEC", "SELL_HARD_FLOOR_SEC",
 )
 _V25_SELL_BOOL_KEYS = (
     "SELL_1030_VWAP_CUT", "SELL_1430_ZHA_BAN_RUN", "SELL_1430_REQUIRE_1030_ZT",
@@ -1139,6 +1151,9 @@ def _v25_validate_json_payload(payload, today_str, check_buy=True, check_sell=Tr
                 elif sik == "SELL_OPEN_DELAY_SEC":
                     if iv < 0 or iv > 180:
                         return (False, "BAD_SELL_DELAY", "[AUTO_JSON] 铁锁5校验失败: SELL_OPEN_DELAY_SEC 须在 [0, 180]")
+                elif sik == "SELL_OPEN_UPTREND_MAX_SEC":
+                    if iv < 0 or iv > 180:
+                        return (False, "BAD_SELL_UPTREND_MAX", "[AUTO_JSON] 铁锁5校验失败: SELL_OPEN_UPTREND_MAX_SEC 须在 [0, 180]")
                 elif sik == "SELL_CHASE_STEP_SEC":
                     if iv < 2 or iv > 60:
                         return (False, "BAD_SELL_STEP", "[AUTO_JSON] 铁锁5校验失败: SELL_CHASE_STEP_SEC 须在 [2, 60]")
@@ -1150,6 +1165,13 @@ def _v25_validate_json_payload(payload, today_str, check_buy=True, check_sell=Tr
         for sbk in _V25_SELL_BOOL_KEYS:
             if sbk in sell_cfg and sell_cfg[sbk] is not None and (not isinstance(sell_cfg[sbk], bool)):
                 return (False, "BAD_SELL_BOOL", "[AUTO_JSON] 铁锁5校验失败: {0} 须为布尔值".format(sbk))
+        eff_delay_v = sell_cfg["SELL_OPEN_DELAY_SEC"] if ("SELL_OPEN_DELAY_SEC" in sell_cfg and sell_cfg["SELL_OPEN_DELAY_SEC"] is not None) else _safe_int(SELL_OPEN_DELAY_SEC, 3)
+        eff_up_max_v = sell_cfg["SELL_OPEN_UPTREND_MAX_SEC"] if ("SELL_OPEN_UPTREND_MAX_SEC" in sell_cfg and sell_cfg["SELL_OPEN_UPTREND_MAX_SEC"] is not None) else _safe_int(SELL_OPEN_UPTREND_MAX_SEC, 0)
+        eff_init_v = str(sell_cfg["SELL_OPEN_INIT_LEVEL"] if ("SELL_OPEN_INIT_LEVEL" in sell_cfg and sell_cfg["SELL_OPEN_INIT_LEVEL"] is not None) else (SELL_OPEN_INIT_LEVEL or "bid2")).strip().lower()
+        if eff_up_max_v > 0 and eff_up_max_v < eff_delay_v:
+            return (False, "BAD_SELL_UPTREND_RANGE", "[AUTO_JSON] 铁锁5校验失败: SELL_OPEN_UPTREND_MAX_SEC({0}) 不得小于 SELL_OPEN_DELAY_SEC({1})".format(eff_up_max_v, eff_delay_v))
+        if eff_init_v == "prebury" and eff_up_max_v > 0:
+            return (False, "BAD_SELL_PREBURY_UPTREND", "[AUTO_JSON] 铁锁5校验失败: SELL_OPEN_INIT_LEVEL='prebury' 禁止开启 SELL_OPEN_UPTREND_MAX_SEC({0})".format(eff_up_max_v))
 
     return (True, "", "")
 
@@ -1232,6 +1254,7 @@ def _v25_apply_payload_to_globals(today_str, buy_cfg, sell_cfg, inject_buy=True,
             g["SELL_BASKET"] = []
             g["SELL_BASKET_REF"] = {}
             g["SELL_OPEN_DELAY_SEC"] = 0
+            g["SELL_OPEN_UPTREND_MAX_SEC"] = 0
             g["SELL_OPEN_INIT_LEVEL"] = "bid2"
             g["SELL_CHASE_STEP_SEC"] = 6
             g["SELL_HARD_FLOOR_SEC"] = 12
@@ -3631,6 +3654,93 @@ def _open_sell_ready_hhmmss():
     return int((tot_s // 3600) * 10000 + ((tot_s % 3600) // 60) * 100 + (tot_s % 60))
 
 
+def _open_sell_uptrend_cap_hhmmss():
+    max_s = max(0, min(180, _safe_int(SELL_OPEN_UPTREND_MAX_SEC, 0)))
+    if max_s <= 0:
+        return 0
+    tot_s = 9 * 3600 + 30 * 60 + max_s
+    return int((tot_s // 3600) * 10000 + ((tot_s % 3600) // 60) * 100 + (tot_s % 60))
+
+
+def _extract_eff_bid1(tk, fallback_px=0.0):
+    if isinstance(tk, dict):
+        bp = tk.get("bidPrice")
+        if isinstance(bp, (list, tuple)) and len(bp) > 0:
+            b1 = _safe_pos_float(bp[0], 0.0)
+            if b1 > 0.0:
+                return b1
+        lp = _safe_pos_float(tk.get("lastPrice"), 0.0)
+        if lp > 0.0:
+            return lp
+    return _safe_pos_float(fallback_px, 0.0)
+
+
+def _record_open_sell_baseline_bid1(slot, tk, open_px, hhmmss, ready_hms):
+    if 93000 <= hhmmss < ready_hms and _safe_pos_float(slot.get("uptrend_base_bid1"), 0.0) <= 0.0:
+        b1 = _extract_eff_bid1(tk, open_px)
+        if b1 > 0.0:
+            slot["uptrend_base_bid1"] = b1
+
+
+def _eval_open_sell_uptrend_gate(slot, stock_code, tk, open_px, dt_floor, eff_zt, hhmmss, open_lvl):
+    """V25.4 开盘 bid1 3s上行续持拐头卖状态机: 返回 (是否放行立即卖, 备注)"""
+    max_s = max(0, min(180, _safe_int(SELL_OPEN_UPTREND_MAX_SEC, 0)))
+    delay_s = max(0, min(180, _safe_int(SELL_OPEN_DELAY_SEC, 3)))
+    if max_s <= 0 or max_s <= delay_s or open_lvl == "prebury" or hhmmss >= 93500:
+        slot["uptrend_holding"] = False
+        return (True, "")
+    if _is_sealed_dt(tk, dt_floor):
+        slot["uptrend_holding"] = False
+        return (True, "")
+    if eff_zt > 0.0 and _is_sealed_zt(tk, eff_zt):
+        was_hold = bool(slot.get("uptrend_holding"))
+        slot["uptrend_holding"] = False
+        if was_hold:
+            _log("[V25.4封涨停兑现] {0} {1:06d} 续持期间已封涨停 {2:.2f}, 立即按 {3} 兑现".format(
+                stock_code, hhmmss, eff_zt, open_lvl))
+            return (True, "封涨停即兑现")
+        return (True, "")
+    cap_hms = _open_sell_uptrend_cap_hhmmss()
+    if cap_hms > 0 and hhmmss >= cap_hms:
+        if slot.get("uptrend_holding"):
+            slot["uptrend_holding"] = False
+            _log("[V25.4上行触顶强卖] {0} {1:06d} 达到续持上限 {2}s, 立即按 {3} 卖出".format(
+                stock_code, hhmmss, max_s, open_lvl))
+            return (True, "上行续持满{0}s".format(max_s))
+        return (True, "")
+    cur_b1 = _extract_eff_bid1(tk, open_px)
+    if cur_b1 <= 0.0:
+        slot["uptrend_holding"] = False
+        return (True, "")
+    now_tsec = _trading_now_sec()
+    if (not slot.get("uptrend_holding")) and int(slot.get("uptrend_last_sample_ts", 0)) == 0:
+        ref_b1 = _safe_pos_float(slot.get("uptrend_base_bid1"), 0.0)
+        if ref_b1 <= 0.0:
+            ref_b1 = _safe_pos_float(open_px, 0.0)
+        if ref_b1 > 0.0 and cur_b1 > ref_b1 + 1e-6:
+            slot["uptrend_holding"] = True
+            slot["uptrend_last_bid1"] = cur_b1
+            slot["uptrend_last_sample_ts"] = now_tsec
+            if not slot.get("uptrend_hold_logged"):
+                slot["uptrend_hold_logged"] = True
+                _log("[V25.4上行续持] {0} {1:06d} bid1={2:.2f}>{3:.2f} 3s上行暂缓卖(上限{4}s)".format(
+                    stock_code, hhmmss, cur_b1, ref_b1, max_s))
+            return (False, "")
+        return (True, "")
+    if slot.get("uptrend_holding"):
+        prev_b1 = _safe_pos_float(slot.get("uptrend_last_bid1"), 0.0)
+        if prev_b1 > 0.0 and cur_b1 < prev_b1 - 1e-6:
+            slot["uptrend_holding"] = False
+            _log("[V25.4拐头触发卖] {0} {1:06d} bid1={2:.2f}<前3s={3:.2f} 立即按 {4} 卖出".format(
+                stock_code, hhmmss, cur_b1, prev_b1, open_lvl))
+            return (True, "bid1拐头{0:.2f}<{1:.2f}".format(cur_b1, prev_b1))
+        if _elapsed_sec_safe(slot, "uptrend_last_sample_ts", now_tsec) >= 3:
+            slot["uptrend_last_bid1"] = cur_b1
+            slot["uptrend_last_sample_ts"] = now_tsec
+        return (False, "")
+    return (True, "")
+
+
 def _get_sell_ladder(init_lvl):
     lv = str(init_lvl or "bid2").strip().lower()
     if lv == "prebury":
@@ -4649,14 +4759,19 @@ def _check_sell_single(ContextInfo, hhmmss):
     open_lvl = str(SELL_OPEN_INIT_LEVEL or "bid2").strip().lower()
     live_open_lvl = "bid2" if open_lvl == "prebury" else open_lvl
 
-    # [卖点 1] 09:25 早盘低开破位斩仓 (9999为全天清仓兜底哨兵; V25.3默认延至09:30+DELAY首发)
+    # [卖点 1] 09:25 早盘低开破位斩仓 (9999为全天清仓兜底哨兵; V25.4支持3s起手+bid1上行拐头卖)
     ref_cut_px = open_px if open_px > 0.0 else (last_px if (SELL_0925_CUT_BELOW >= 9000.0 and hhmmss >= 92530) else 0.0)
     if SELL_0925_CUT_BELOW > 0.0 and ref_cut_px > 0.0 and ref_cut_px <= SELL_0925_CUT_BELOW and (hhmmss <= 93500 or SELL_0925_CUT_BELOW >= 9000.0):
+        _record_open_sell_baseline_bid1(slot, tk, open_px, hhmmss, ready_hms)
         if hhmmss < ready_hms:
             if not slot.get("sell_open_wait_logged"):
                 slot["sell_open_wait_logged"] = True
-                _log("[V25.3开盘防砸盘] {0} 命中早盘斩仓/让位, 延后至 {1:06d} 按 {2} 首发".format(SELL_CODE, ready_hms, open_lvl))
+                _log("[V25.4开盘防砸盘] {0} 命中早盘斩仓/让位, 延后至 {1:06d} 按 {2} 观察/首发".format(SELL_CODE, ready_hms, open_lvl))
             return
+        up_ok, up_note = _eval_open_sell_uptrend_gate(slot, SELL_CODE, tk, open_px, dt_floor, eff_zt, hhmmss, open_lvl)
+        if not up_ok:
+            return
+        up_sfx = ("|" + up_note) if up_note else ""
         if open_lvl == "prebury" and hhmmss < 93000:
             pre_px = _calc_sell_ladder_px(tk, dt_floor, pre_close, hhmmss, level="prebury", zt_px=eff_zt)
             cut_reason = (
@@ -4667,44 +4782,62 @@ def _check_sell_single(ContextInfo, hhmmss):
             _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor, cut_reason, pre_px, pre_close, init_level="prebury", is_urgent=True, eff_zt=eff_zt)
         else:
             cut_reason = (
-                "让位清仓({0}) open={1:.2f}".format(live_open_lvl, ref_cut_px)
+                "让位清仓({0}{1}) open={2:.2f}".format(live_open_lvl, up_sfx, ref_cut_px)
                 if SELL_0925_CUT_BELOW >= 9000.0
-                else "早盘破位斩仓({0}) open={1:.2f}<={2:.2f}".format(live_open_lvl, ref_cut_px, SELL_0925_CUT_BELOW)
+                else "早盘破位斩仓({0}{1}) open={2:.2f}<={3:.2f}".format(live_open_lvl, up_sfx, ref_cut_px, SELL_0925_CUT_BELOW)
             )
             _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor, cut_reason, None, pre_close, init_level=live_open_lvl, is_urgent=True, eff_zt=eff_zt)
         return
 
-    # [卖点 2] 09:25 早盘极高开非一字直接止盈 (V25.3按档位延迟首发)
+    # [卖点 2] 09:25 早盘极高开非一字直接止盈 (V25.4按档位延迟/上行拐头首发)
     is_open_zt = (eff_zt > 0.0) and (open_px >= eff_zt - 0.005)
     if SELL_0925_TP_ABOVE > 0.0 and open_px >= SELL_0925_TP_ABOVE and (not is_open_zt) and hhmmss <= 93500:
+        _record_open_sell_baseline_bid1(slot, tk, open_px, hhmmss, ready_hms)
         if hhmmss < ready_hms:
             if not slot.get("sell_open_wait_logged"):
                 slot["sell_open_wait_logged"] = True
-                _log("[V25.3开盘防砸盘] {0} 命中早盘极高开止盈, 延后至 {1:06d} 按 {2} 首发".format(SELL_CODE, ready_hms, open_lvl))
+                _log("[V25.4开盘防砸盘] {0} 命中早盘极高开止盈, 延后至 {1:06d} 按 {2} 观察/首发".format(SELL_CODE, ready_hms, open_lvl))
             return
+        up_ok2, up_note2 = _eval_open_sell_uptrend_gate(slot, SELL_CODE, tk, open_px, dt_floor, eff_zt, hhmmss, open_lvl)
+        if not up_ok2:
+            return
+        up_sfx2 = ("|" + up_note2) if up_note2 else ""
         use_lvl = "prebury" if (open_lvl == "prebury" and hhmmss < 93000) else live_open_lvl
         pre_px = _calc_sell_ladder_px(tk, dt_floor, pre_close, hhmmss, level="prebury", zt_px=eff_zt) if use_lvl == "prebury" else None
         _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor,
-                                 "早盘极高开直接止盈({0}) open={1:.2f}>={2:.2f}".format(use_lvl, open_px, SELL_0925_TP_ABOVE),
+                                 "早盘极高开直接止盈({0}{1}) open={2:.2f}>={3:.2f}".format(use_lvl, up_sfx2, open_px, SELL_0925_TP_ABOVE),
                                  pre_px, pre_close, init_level=use_lvl, is_urgent=True, eff_zt=eff_zt)
         return
 
     # [卖点 3] 盘前预挂固定限价止盈单 + 越过止盈线按阶梯兑现
     if SELL_PRE_LIMIT_TP_PX > 0.0 and hhmmss >= 92530 and hhmmss < 145950:
         ref_p = last_px if last_px > 0.0 else open_px
-        if ((not slot["pre_tp_sent"]) or slot["pre_tp_canceled"]) and ref_p > 0.0 and ref_p >= SELL_PRE_LIMIT_TP_PX:
+        if ((not slot["pre_tp_sent"]) or slot["pre_tp_canceled"]) and ((ref_p > 0.0 and ref_p >= SELL_PRE_LIMIT_TP_PX) or slot.get("uptrend_holding")):
             if ((not is_zt) or (SELL_STRATEGY == "s_duli_kayidong")) and (not _is_sealed_dt(tk, dt_floor)):
+                _record_open_sell_baseline_bid1(slot, tk, open_px, hhmmss, ready_hms)
                 if hhmmss < ready_hms:
                     if not slot.get("sell_open_wait_logged"):
                         slot["sell_open_wait_logged"] = True
-                        _log("[V25.3开盘防砸盘] {0} 高开越过止盈线, 延后至 {1:06d} 按 {2} 首发".format(SELL_CODE, ready_hms, open_lvl))
+                        _log("[V25.4开盘防砸盘] {0} 高开越过止盈线, 延后至 {1:06d} 按 {2} 观察/首发".format(SELL_CODE, ready_hms, open_lvl))
                     return
+                if hhmmss < 93500:
+                    up_ok3, up_note3 = _eval_open_sell_uptrend_gate(slot, SELL_CODE, tk, open_px, dt_floor, eff_zt, hhmmss, open_lvl)
+                    if not up_ok3:
+                        return
+                else:
+                    slot["uptrend_holding"] = False
+                    up_note3 = ""
+                up_sfx3 = ("|" + up_note3) if up_note3 else ""
                 use_lvl = ("prebury" if (open_lvl == "prebury" and hhmmss < 93000) else live_open_lvl) if hhmmss < 93500 else "bid1"
                 pre_px = _calc_sell_ladder_px(tk, dt_floor, pre_close, hhmmss, level="prebury", zt_px=eff_zt) if use_lvl == "prebury" else None
+                tp_cmp = ">=" if (ref_p >= SELL_PRE_LIMIT_TP_PX) else "/"
                 _trigger_sell_chase_slot(ContextInfo, slot, SELL_CODE, tk, dt_floor,
-                                         "越过止盈线立即兑现({0}) ref={1:.2f}>=TP={2:.2f}".format(use_lvl, ref_p, SELL_PRE_LIMIT_TP_PX),
+                                         "越过止盈线立即兑现({0}{1}) ref={2:.2f}{3}TP={4:.2f}".format(use_lvl, up_sfx3, ref_p, tp_cmp, SELL_PRE_LIMIT_TP_PX),
                                          pre_px, pre_close, init_level=use_lvl, is_urgent=(hhmmss < 93500), eff_zt=eff_zt)
                 return
+            elif slot.get("uptrend_holding"):
+                slot["uptrend_holding"] = False
+                _log("[V25.4止盈续持释放] {0} {1:06d} 触发封涨停/封跌停跳过, 清除上行续持锁".format(SELL_CODE, hhmmss))
         elif (not slot["pre_tp_sent"]) and hhmmss < 145000:
             tp_px = _round2(SELL_PRE_LIMIT_TP_PX)
             zt_ok = (eff_zt <= 0.0) or (tp_px <= _round2(eff_zt))
@@ -5049,15 +5182,21 @@ def _check_sell_basket(ContextInfo, hhmmss):
                 continue
             ready_hms_b = _open_sell_ready_hhmmss()
             open_lvl_b = str(SELL_OPEN_INIT_LEVEL or "bid2").strip().lower()
+            open_px_b = _safe_pos_float(tk.get("open"), last_px)
+            _record_open_sell_baseline_bid1(slot, tk, open_px_b, hhmmss, ready_hms_b)
             if hhmmss < ready_hms_b:
                 if not slot.get("sell_open_wait_logged"):
                     slot["sell_open_wait_logged"] = True
-                    _log("[V25.3开盘防砸盘] 篮子 {0} 延后至 {1:06d} 按 {2} 首发".format(code, ready_hms_b, open_lvl_b))
+                    _log("[V25.4开盘防砸盘] 篮子 {0} 延后至 {1:06d} 按 {2} 观察/首发".format(code, ready_hms_b, open_lvl_b))
                 continue
+            up_ok_b, up_note_b = _eval_open_sell_uptrend_gate(slot, code, tk, open_px_b, dt_floor, eff_zt, hhmmss, open_lvl_b)
+            if not up_ok_b:
+                continue
+            up_sfx_b = ("|" + up_note_b) if up_note_b else ""
             use_lvl_b = "prebury" if (open_lvl_b == "prebury" and hhmmss < 93000) else ("bid2" if open_lvl_b == "prebury" else open_lvl_b)
             pre_px = _calc_sell_ladder_px(tk, dt_floor, pre_close, hhmmss, level="prebury", zt_px=eff_zt) if use_lvl_b == "prebury" else None
             _trigger_sell_chase_slot(ContextInfo, slot, code, tk, dt_floor,
-                                     "反攻冲突一键全清让路({0}) {1}".format(use_lvl_b, code), pre_px, pre_close,
+                                     "反攻冲突一键全清让路({0}{1}) {2}".format(use_lvl_b, up_sfx_b, code), pre_px, pre_close,
                                      init_level=use_lvl_b, is_urgent=True, eff_zt=eff_zt)
         elif SELL_BASKET_MODE == "CLOSE_CLEAR" and 145500 <= hhmmss < 145958:
             if last_px <= 0.0:
@@ -7654,7 +7793,9 @@ def _apply_config_and_runtime_setup(ContextInfo, st, from_init=True, preserve_se
             elif SELL_OPEN_INIT_LEVEL == "prebury":
                 sell_card = "{0}({1}) 走09:26防跌停预埋({2}s梯追/{3}s硬清)".format(s_tgt, SELL_STRATEGY, SELL_CHASE_STEP_SEC, SELL_HARD_FLOOR_SEC)
             else:
-                sell_card = "{0}({1}) 走09:30+{2}s挂{3}({4}s梯追/{5}s硬清)".format(s_tgt, SELL_STRATEGY, SELL_OPEN_DELAY_SEC, SELL_OPEN_INIT_LEVEL, SELL_CHASE_STEP_SEC, SELL_HARD_FLOOR_SEC)
+                up_tag = "+上行{0}s".format(SELL_OPEN_UPTREND_MAX_SEC) if _safe_int(SELL_OPEN_UPTREND_MAX_SEC, 0) > 0 else ""
+                sell_card = "{0}({1}) 走09:30+{2}s{3}挂{4}({5}s梯追/{6}s硬清)".format(
+                    s_tgt, SELL_STRATEGY, SELL_OPEN_DELAY_SEC, up_tag, SELL_OPEN_INIT_LEVEL, SELL_CHASE_STEP_SEC, SELL_HARD_FLOOR_SEC)
         else:
             sell_card = "无卖出任务"
         tail_card = "14:55尾盘直买{0}".format(BUY_CODE) if BUY_MODE == "TAIL_DIRECT" else ("尾盘卖法={0}".format(SELL_1455_MODE) if SELL_CODE else "无尾盘单")

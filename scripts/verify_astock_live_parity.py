@@ -106,7 +106,7 @@ def check_required_and_deleted_factors() -> list[str]:
                 "s6_l2_weak_open_m30_d0_non_zt",
                 "TIER2_ABN_STRATEGIES",
                 'DISPLAY_VERSION = "S6.2"',
-                'SYSTEM_VERSION = "V25.3"',
+                'SYSTEM_VERSION = "V25.4"',
                 "s_duli_kayidong",
                 "independent_regime_guard",
             ],
@@ -401,7 +401,7 @@ def check_live_backtest_parity_and_qmt() -> list[str]:
     pl_kd = {
         "schema": "v25_daily_order_signal_v1", "trade_date": "2026-12-14",
         "generated_at_cst": "2026-12-14 09:25:05", "signal_id": "parity_kayidong",
-        "source_version": "S6.2", "system_version": "V25.3", "account_id": "18890995",
+        "source_version": "S6.2", "system_version": "V25.4", "account_id": "18890995",
         "buy": b_kd, "sell": s_kd_pl,
     }
     ok_kd, c_kd, m_kd_err = qmt._v25_validate_json_payload(pl_kd, "2026-12-14")

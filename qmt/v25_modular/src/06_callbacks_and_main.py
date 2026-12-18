@@ -481,7 +481,9 @@ def _apply_config_and_runtime_setup(ContextInfo, st, from_init=True, preserve_se
             elif SELL_OPEN_INIT_LEVEL == "prebury":
                 sell_card = "{0}({1}) 走09:26防跌停预埋({2}s梯追/{3}s硬清)".format(s_tgt, SELL_STRATEGY, SELL_CHASE_STEP_SEC, SELL_HARD_FLOOR_SEC)
             else:
-                sell_card = "{0}({1}) 走09:30+{2}s挂{3}({4}s梯追/{5}s硬清)".format(s_tgt, SELL_STRATEGY, SELL_OPEN_DELAY_SEC, SELL_OPEN_INIT_LEVEL, SELL_CHASE_STEP_SEC, SELL_HARD_FLOOR_SEC)
+                up_tag = "+上行{0}s".format(SELL_OPEN_UPTREND_MAX_SEC) if _safe_int(SELL_OPEN_UPTREND_MAX_SEC, 0) > 0 else ""
+                sell_card = "{0}({1}) 走09:30+{2}s{3}挂{4}({5}s梯追/{6}s硬清)".format(
+                    s_tgt, SELL_STRATEGY, SELL_OPEN_DELAY_SEC, up_tag, SELL_OPEN_INIT_LEVEL, SELL_CHASE_STEP_SEC, SELL_HARD_FLOOR_SEC)
         else:
             sell_card = "无卖出任务"
         tail_card = "14:55尾盘直买{0}".format(BUY_CODE) if BUY_MODE == "TAIL_DIRECT" else ("尾盘卖法={0}".format(SELL_1455_MODE) if SELL_CODE else "无尾盘单")

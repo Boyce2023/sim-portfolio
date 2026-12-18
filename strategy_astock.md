@@ -6,9 +6,9 @@ CodeGate: sim-portfolio/scripts/test_s44_live.py
 Last-Verified: 2026-12-17
 -->
 
-# 短线策略总纲（S6.2 / V25.3 QMT 内核，1号主钱袋13席单仓 + 2号副仓分账）
+# 短线策略总纲（S6.2 / V25.4 QMT 内核，1号主钱袋13席单仓 + 2号副仓分账）
 
-> **官方定版（2026-12-17 S6.2 · QMT V25.3）**：1 号主钱袋 13 席单仓（`L1` 8 席 + `L2` 尾部让路 5 席，外加空仓日科技前 2 可让位尾轨 `s_a2_tech_top2_yield` 标 `（可调整）`）。`S6.2` 合入 `OH3` 3 项套牢扣分、`TOX_TRUE_EVIL_RE` 真毒丸纠偏、`三进四` 拆 `RD049+P2` 删 4 死因子、`20cm` 删 9 死特征锁 `F061`/`L2 allow_tox=False`、`独立五板` 放开沪市主板、`独立20cm` 前 20 日 `<30%` 硬门、`astock2` 前 2 撞车优先权，以及 `QMT V25.3` 三轨卖单/条件联动/边卖边买与单账户停泊规则。21.6 万不拆仓，50 万+单开 2 号副仓；零财务零估值。
+> **官方定版（2026-12-17 S6.2 · QMT V25.4）**：1 号主钱袋 13 席单仓（`L1` 8 席 + `L2` 尾部让路 5 席，外加空仓日科技前 2 可让位尾轨 `s_a2_tech_top2_yield` 标 `（可调整）`）。`S6.2` 合入 `OH3` 3 项套牢扣分、`TOX_TRUE_EVIL_RE` 真毒丸纠偏、`三进四` 拆 `RD049+P2` 删 4 死因子、`20cm` 删 9 死特征锁 `F061`/`L2 allow_tox=False`、`独立五板` 放开沪市主板、`独立20cm` 前 20 日 `<30%` 硬门、`astock2` 前 2 撞车优先权，以及 `QMT V25.4` 三轨卖单/条件联动/边卖边买与单账户停泊规则。21.6 万不拆仓，50 万+单开 2 号副仓；零财务零估值。
 
 ## ⛔ Buwen 最高交易宗旨
 
@@ -23,7 +23,7 @@ Last-Verified: 2026-12-17
 5. **S5 开关 + `NO_PROMOTE`（`s5_regime_engine.py`）**：`<1.3T` `0`、`[1.3T,1.7T)` `0.5x`、`[1.7T,2.0T)` `1.0x`、`>=2.0T` `1.5x`（`s_2to3<=1.0x`）。锁 Rank #1 再扣分禁顶位：①`G1_ANC_2to3`（`<=40.7157`/NaN `-10*w`）；②`G1_REF3_2to3` `-10*w`；③`G1_E02_L4` `-8*clip(v/0.186444,0,1)*w`；④`G2_1to2_S1c`（`>=1.3T` 命中缺陷次日 `09:35` 未封弱退）。
 6. **独立策略红灯制度（`independent_regime_guard.py`）**：覆盖 4 条独立策略，任一连亏 2 笔大亏（`<=-5%`）早盘顶部亮红灯，由 Buwen 排查后决定是否暂停，绝不静默改单。
 
-## 第一节 顶层阶段择时、适用期与 V25.3 零/五梯队分工
+## 第一节 顶层阶段择时、适用期与 V25.4 零/五梯队分工
 
 | 阶段 | 梯队与策略（适用期） | 核心约束 |
 |---|---|---|
@@ -79,9 +79,9 @@ Last-Verified: 2026-12-17
 1. **第 2 层最末与 2 号副仓分账**：
    - **`高标控异动低吸 V3`（`s_abn12` · `2025+`，`p=14.0`）**：`fast_s44_abn12_today.py`，`T-1>=1.3T`；`S4_Pure`（断1至2d/换`>35%`/开`[-3.5%,+3.5%]`/T+1）>`C3_A14`（10/20cm断3至18d/缩量`<=0.90`/30d`>18%`/开`[-4%,+2%]`/T+2）+ 同股锁；主钱袋 `plan_A` 让路，走 `s_5ban` wire。
    - **2 号副仓（50 万+单开）**：V3 五核（`Abn 25+Y5 20+Y4a 20+M5b 15+C1 20`）；`独立20cm`（`s_duli_20cm`，`>=1.7T+L6b`，`S6.2` 加前 20 日涨幅 `<30%` 硬门 + `dd20_hl>-15%` 高台预警）`<=10%`。
-   - **`astock2` 共振与单账户停泊（`S6.2 / V25.3`）**：①`CProt_aiTop2`（`sim-portfolio/scripts/astock_mac/astock2_resonance.py`）：严守 `T` 盘后 `rd076`，同阶段撞车护 AI 前 2（不压零梯队）；②`s_a2_tech_top2_yield`（可调整）：主仓全空时 `+8%` 提拔科技 AI 前 2 近线（硬门全过、禁 `s_duli_20cm`），标 `（可调整）` 走 `s_5ban` wire，次日非涨停 `plan_A` 让位/昨涨停 `KeepZT`；③`manual_astock2_park`：`s45` 自动挂停泊守卫，早盘直买仅白名单打断（周一 `1to2`/`反攻`/`独立20cm` 不打断），昨涨停 `PrevZT` 护仓，`1to2` 突破 `0.0%` 触线联动，`14:54:50` 非 `T+0` 仓走 `FORCE_1454_SWAP` 切四板；④`QMT V25.3`：取消 `09:26` `-1.2%` 与盘中 `-1.8%` 底格，三轨阶梯卖、突破联动（`<=1.0%`/`0.0%`）、`BUY_SWAP_INCREMENTAL=True`、`15s` 解冻、`14:56:30` 强撤重撤、剪贴板哨兵与纯 `%` 心跳。
+   - **`astock2` 共振与单账户停泊（`S6.2 / V25.4`）**：①`CProt_aiTop2`（`sim-portfolio/scripts/astock_mac/astock2_resonance.py`）：严守 `T` 盘后 `rd076`，同阶段撞车护 AI 前 2（不压零梯队）；②`s_a2_tech_top2_yield`（可调整）：主仓全空时 `+8%` 提拔科技 AI 前 2 近线（硬门全过、禁 `s_duli_20cm`），标 `（可调整）` 走 `s_5ban` wire，次日非涨停 `plan_A` 让位/昨涨停 `KeepZT`；③`manual_astock2_park`：`s45` 自动挂停泊守卫，早盘直买仅白名单打断（周一 `1to2`/`反攻`/`独立20cm` 不打断），昨涨停 `PrevZT` 护仓，`1to2` 突破 `0.0%` 触线联动，`14:54:50` 非 `T+0` 仓走 `FORCE_1454_SWAP` 切四板；④`QMT V25.4`：取消 `09:26` `-1.2%` 与盘中 `-1.8%` 底格，三轨阶梯卖、突破联动（`<=1.0%`/`0.0%`）、`BUY_SWAP_INCREMENTAL=True`、`15s` 解冻、`14:56:30` 强撤重撤、剪贴板哨兵与纯 `%` 心跳。
    - **`独立四板`（`s_duli_4b` · `2026.10+`，`p=15.0`）**：`duli_4b_tail_scanner.py --live --emit-json`，`[1.30T,1.85T]` 且 20 日量比 `<=1.15`；空仓（或停泊仓 `FORCE_1454_SWAP`）`14:55` `TAIL_DIRECT`；次日遇前 12 策略 `plan_A` 让路，否 `CLOSE_1345_NOT_ZT`；连亏 2 笔或单笔亏超 10% 停机。
-2. **现役链路与门禁（`S6.2 / V25.3`）**：`s45_wide_band_rules.json`、`astock_strategy_catalog.json`、`run_s44_morning_pipeline.py`、`astock_mac/`、`sim-portfolio/qmt/v25_modular/dist/s4_bigqmt_autojson_executor.py`、`daily_3strategies_score_report.py`、`dual_core_temp_radar.py`、`duli_4b_tail_scanner.py`、`astock_intraday_check.py`。门禁：`test_s44_live.py`、`verify_astock_live_parity.py`、`test_qmt_v253_execution_stress.py`、`sim_qmt_v253_e2e_replay.py`、`test_v25_autojson_pipeline.py`、`test_s6_engineering_stress.py`、`astock_catalog_ctl.py`。
+2. **现役链路与门禁（`S6.2 / V25.4`）**：`s45_wide_band_rules.json`、`astock_strategy_catalog.json`、`run_s44_morning_pipeline.py`、`astock_mac/`、`sim-portfolio/qmt/v25_modular/dist/s4_bigqmt_autojson_executor.py`、`daily_3strategies_score_report.py`、`dual_core_temp_radar.py`、`duli_4b_tail_scanner.py`、`astock_intraday_check.py`。门禁：`test_s44_live.py`、`verify_astock_live_parity.py`、`test_qmt_v253_execution_stress.py`、`sim_qmt_v253_e2e_replay.py`、`test_v25_autojson_pipeline.py`、`test_s6_engineering_stress.py`、`astock_catalog_ctl.py`。
 3. **在线衰减报警红线（黄灯半仓 / 红灯停新仓，5000 次标定 `FA_5Y<5%`）**：
 
 | 策略 / 组合 | 样本 / 最大连亏 | 连亏 黄/红 | `N` | 近 `N` 笔均收 黄/红 | 胜率 黄/红 | `CUSUM S_t` 红灯(峰值) |

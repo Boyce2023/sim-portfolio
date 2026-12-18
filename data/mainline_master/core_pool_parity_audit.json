@@ -1,23 +1,27 @@
 {
-  "audited_at": "2026-12-17 17:09:22",
-  "elapsed_sec": 1.99,
+  "audited_at": "2026-12-18 11:08:12",
+  "elapsed_sec": 2.11,
   "status": "WARN_P1",
-  "latest_trade_date": "2026-12-16",
+  "latest_trade_date": "2026-12-17",
   "fine_pool_file": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/mainline_master/l3_core_pools_latest.json",
   "live_master_file": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/mainline_master/all_a_mainline_live_master.json",
   "fine_stats": {
     "l1_count": 32,
     "l3_count": 221,
-    "unique_core_codes": 2167
+    "unique_core_codes": 2171
   },
   "parity_vs_live_master": {
-    "matched_same_l1": 1871,
-    "cross_l1_drift_count": 296,
+    "matched_same_l1": 1872,
+    "cross_l1_drift_count": 299,
     "missing_in_live_master_count": 0,
     "top_drift_pairs": [
       [
         "工业母机工控与工程机械 -> 人形机器人与具身智能",
         16
+      ],
+      [
+        "文旅免税航空酒店与商贸零售 -> 大消费新消费与大众食饮",
+        8
       ],
       [
         "半导体设备材料与先进封装 -> 海外AI算力与光模块",
@@ -26,10 +30,6 @@
       [
         "海外AI算力与光模块 -> 人形机器人与具身智能",
         7
-      ],
-      [
-        "文旅免税航空酒店与商贸零售 -> 大消费新消费与大众食饮",
-        6
       ],
       [
         "银行与高股息红利防守 -> 煤炭油气与能源开采",
@@ -419,6 +419,14 @@
         "master_l1": "化工涨价与特种新材料"
       },
       {
+        "code6": "002186",
+        "name": "全聚德",
+        "fine_l1s": [
+          "文旅免税航空酒店与商贸零售"
+        ],
+        "master_l1": "大消费新消费与大众食饮"
+      },
+      {
         "code6": "002187",
         "name": "广百股份",
         "fine_l1s": [
@@ -490,14 +498,6 @@
           "海外AI算力与光模块"
         ],
         "master_l1": "国产算力与华为昇腾"
-      },
-      {
-        "code6": "002338",
-        "name": "奥普光电",
-        "fine_l1s": [
-          "半导体设备材料与先进封装"
-        ],
-        "master_l1": "人形机器人与具身智能"
       }
     ],
     "missing_in_live_master": []
@@ -508,7 +508,7 @@
     "missing_from_flow_chip": []
   },
   "hygiene_p1": {
-    "count": 98,
+    "count": 107,
     "listed_lt_60d": [],
     "low_liq_med20_lt_0p8yi": [
       {
@@ -517,14 +517,24 @@
         "med20_amt_yi": 0.778
       },
       {
+        "code6": "000151",
+        "name": "中成股份",
+        "med20_amt_yi": 0.743
+      },
+      {
         "code6": "000404",
         "name": "长虹华意",
-        "med20_amt_yi": 0.698
+        "med20_amt_yi": 0.683
       },
       {
         "code6": "000516",
         "name": "国际医学",
         "med20_amt_yi": 0.754
+      },
+      {
+        "code6": "000524",
+        "name": "岭南控股",
+        "med20_amt_yi": 0.564
       },
       {
         "code6": "000544",
@@ -534,17 +544,12 @@
       {
         "code6": "000576",
         "name": "甘化科工",
-        "med20_amt_yi": 0.795
-      },
-      {
-        "code6": "000721",
-        "name": "西安饮食",
-        "med20_amt_yi": 0.715
+        "med20_amt_yi": 0.746
       },
       {
         "code6": "000791",
         "name": "甘肃能源",
-        "med20_amt_yi": 0.761
+        "med20_amt_yi": 0.742
       },
       {
         "code6": "000795",
@@ -554,12 +559,7 @@
       {
         "code6": "000812",
         "name": "陕西金叶",
-        "med20_amt_yi": 0.587
-      },
-      {
-        "code6": "000905",
-        "name": "厦门港务",
-        "med20_amt_yi": 0.762
+        "med20_amt_yi": 0.775
       },
       {
         "code6": "000922",
@@ -569,12 +569,12 @@
       {
         "code6": "001316",
         "name": "润贝航科",
-        "med20_amt_yi": 0.751
+        "med20_amt_yi": 0.711
       },
       {
         "code6": "002059",
         "name": "云南旅游",
-        "med20_amt_yi": 0.563
+        "med20_amt_yi": 0.59
       },
       {
         "code6": "002068",
@@ -582,24 +582,44 @@
         "med20_amt_yi": 0.711
       },
       {
+        "code6": "002097",
+        "name": "山河智能",
+        "med20_amt_yi": 0.789
+      },
+      {
         "code6": "002160",
         "name": "常铝股份",
-        "med20_amt_yi": 0.612
+        "med20_amt_yi": 0.587
+      },
+      {
+        "code6": "002186",
+        "name": "全聚德",
+        "med20_amt_yi": 0.656
+      },
+      {
+        "code6": "002221",
+        "name": "东华能源",
+        "med20_amt_yi": 0.786
       },
       {
         "code6": "002339",
         "name": "积成电子",
-        "med20_amt_yi": 0.691
+        "med20_amt_yi": 0.71
       },
       {
         "code6": "002356",
         "name": "鹏飞绿能",
-        "med20_amt_yi": 0.59
+        "med20_amt_yi": 0.537
       },
       {
         "code6": "002461",
         "name": "珠江啤酒",
-        "med20_amt_yi": 0.649
+        "med20_amt_yi": 0.627
+      },
+      {
+        "code6": "002605",
+        "name": "姚记科技",
+        "med20_amt_yi": 0.793
       },
       {
         "code6": "002627",
@@ -614,7 +634,7 @@
       {
         "code6": "002695",
         "name": "煌上煌",
-        "med20_amt_yi": 0.768
+        "med20_amt_yi": 0.754
       },
       {
         "code6": "002911",
@@ -624,37 +644,37 @@
       {
         "code6": "002915",
         "name": "中欣氟材",
-        "med20_amt_yi": 0.731
+        "med20_amt_yi": 0.772
+      },
+      {
+        "code6": "002956",
+        "name": "西麦食品",
+        "med20_amt_yi": 0.742
       },
       {
         "code6": "002991",
         "name": "甘源食品",
-        "med20_amt_yi": 0.464
+        "med20_amt_yi": 0.458
       },
       {
         "code6": "003000",
         "name": "劲仔食品",
-        "med20_amt_yi": 0.329
+        "med20_amt_yi": 0.309
       },
       {
         "code6": "300214",
         "name": "日科化学",
-        "med20_amt_yi": 0.77
+        "med20_amt_yi": 0.738
       },
       {
-        "code6": "300343",
-        "name": "联创股份",
-        "med20_amt_yi": 0.778
+        "code6": "300393",
+        "name": "中来股份",
+        "med20_amt_yi": 0.759
       },
       {
         "code6": "300552",
         "name": "万集科技",
-        "med20_amt_yi": 0.768
-      },
-      {
-        "code6": "300584",
-        "name": "海辰药业",
-        "med20_amt_yi": 0.799
+        "med20_amt_yi": 0.734
       },
       {
         "code6": "300600",
@@ -664,7 +684,7 @@
       {
         "code6": "300616",
         "name": "尚品宅配",
-        "med20_amt_yi": 0.714
+        "med20_amt_yi": 0.711
       },
       {
         "code6": "300722",
@@ -684,7 +704,7 @@
       {
         "code6": "300859",
         "name": "西域旅游",
-        "med20_amt_yi": 0.603
+        "med20_amt_yi": 0.643
       },
       {
         "code6": "300860",
@@ -692,14 +712,19 @@
         "med20_amt_yi": 0.704
       },
       {
+        "code6": "300871",
+        "name": "回盛生物",
+        "med20_amt_yi": 0.796
+      },
+      {
         "code6": "300908",
         "name": "仲景食品",
-        "med20_amt_yi": 0.378
+        "med20_amt_yi": 0.397
       },
       {
         "code6": "300973",
         "name": "立高食品",
-        "med20_amt_yi": 0.422
+        "med20_amt_yi": 0.44
       },
       {
         "code6": "301068",
@@ -709,7 +734,7 @@
       {
         "code6": "301073",
         "name": "君亭酒店",
-        "med20_amt_yi": 0.672
+        "med20_amt_yi": 0.757
       },
       {
         "code6": "301267",
@@ -719,7 +744,7 @@
       {
         "code6": "600133",
         "name": "东湖高新",
-        "med20_amt_yi": 0.777
+        "med20_amt_yi": 0.765
       },
       {
         "code6": "600230",
@@ -727,42 +752,17 @@
         "med20_amt_yi": 0.781
       },
       {
-        "code6": "600318",
-        "name": "新力金融",
-        "med20_amt_yi": 0.724
+        "code6": "600266",
+        "name": "城建发展",
+        "med20_amt_yi": 0.787
       },
       {
-        "code6": "600328",
-        "name": "中盐化工",
-        "med20_amt_yi": 0.741
-      },
-      {
-        "code6": "600379",
-        "name": "宝光股份",
-        "med20_amt_yi": 0.703
-      },
-      {
-        "code6": "600419",
-        "name": "天润乳业",
-        "med20_amt_yi": 0.753
-      },
-      {
-        "code6": "600429",
-        "name": "三元股份",
-        "med20_amt_yi": 0.444
-      },
-      {
-        "code6": "600458",
-        "name": "时代新材",
-        "med20_amt_yi": 0.72
-      },
-      {
-        "code6": "600576",
-        "name": "祥源文旅",
-        "med20_amt_yi": 0.782
+        "code6": "600292",
+        "name": "电投水电",
+        "med20_amt_yi": 0.785
       }
     ],
-    "low_liq_total_count": 93,
+    "low_liq_total_count": 102,
     "recent_90d_severe_notices": [
       {
         "code6": "000612",

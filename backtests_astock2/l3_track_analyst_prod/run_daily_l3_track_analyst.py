@@ -28,6 +28,11 @@ if str(THIS_DIR) not in sys.path:
 from l3_packet_builder import RD074DataStore as Final221DataStore, get_rss_mb, latest_sfc_date  # noqa: E402
 from history_ledger import build_15d_table_blocks, upsert_ledger_entry  # noqa: E402
 from prompt_and_parser import ANALYST_SYSTEM_PROMPT, format_feishu_message, parse_l3_response  # noqa: E402
+from anti_corr_radar import compute_eod_radar, load_daily_matrices  # noqa: E402
+from entry_action_grader import (  # noqa: E402
+    classify_action, fetch_live_auction_gaps, format_auction_feishu_msg,
+    update_and_check_dip_queue, update_and_check_hold_watch,
+)
 
 CLAUDE_HEADLESS = "/Users/huaichuaibeimeng/.claude/nexus/scripts/claude-headless"
 FS_REPLY = Path("/Users/huaichuaibeimeng/.claude/session-remote/fs-reply.sh")
@@ -103,9 +108,66 @@ def _push_feishu(msg: str) -> bool:
     return proc.returncode == 0
 
 
+def _run_auction_slot(args: argparse.Namespace, now_cst: dt.datetime) -> int:
+    t0 = time.time()
+    today_str = now_cst.strftime("%Y-%m-%d")
+    state = _load_state()
+    if not state or not state.get("bullish_names"):
+        print("[ABORT] No morning/eod state available for 09:26 auction slot.", file=sys.stderr)
+        return 2
+    if state.get("auction_pushed_date") == today_str and not args.force and not args.dry_run:
+        print(f"[SKIP] Auction grade already pushed for {today_str}.", flush=True)
+        return 0
+    trade_date = str(state["trade_date"])
+    nm1 = state["bullish_names"][0]
+    mats = load_daily_matrices(start_date="2026-06-01")
+    radar = state.get("radar")
+    if not radar or radar.get("nm1") != nm1 or radar.get("trade_date") != trade_date:
+        l1_1 = mats["seg_to_grp"].get(nm1, "")
+        for _l1, _segs in json.loads((Path("/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/mainline_master/l3_core_pools_latest.json")).read_text(encoding="utf-8"))["l1_segments"].items():
+            if any(s["seg"] == nm1 for s in _segs):
+                l1_1 = _l1; break
+        radar = compute_eod_radar(mats, trade_date, nm1, l1_1)
+    og1 = radar["og1"]
+    c1 = mats["seg_to_codes"].get(nm1, [])
+    cog = mats["grp_to_codes"].get(og1, [])
+    gaps = fetch_live_auction_gaps(c1 + cog)
+    g1_vals = [gaps[c][1] for c in c1 if c in gaps]
+    og_vals = [gaps[c][1] for c in cog if c in gaps]
+    if not g1_vals:
+        print(f"[ABORT] Live 09:25 open gaps unavailable for {nm1}.", file=sys.stderr)
+        return 3
+    t1_gap = float(sum(g1_vals) / len(g1_vals))
+    og_gap = float(sum(og_vals) / len(og_vals)) if og_vals else 0.0
+    grade = classify_action(radar, t1_gap=t1_gap, og_t1_gap=og_gap)
+    defer_item = {"signal_date": trade_date, "nm1": nm1, "l1_1": radar["l1_1"], "g1": radar["g1"]} if grade["category"] == "缓2至3天再买" else None
+    dip_ready = update_and_check_dip_queue(mats, trade_date, new_defer_item=defer_item, write_disk=(not args.dry_run))
+    buy_item = {"entry_date": today_str, "nm1": nm1, "og1": og1, "half_sold": False} if grade["category"] == "直接买" else None
+    if buy_item and not args.dry_run:
+        update_and_check_hold_watch(mats, trade_date, new_buy_item=buy_item, write_disk=True)
+    msg = format_auction_feishu_msg(today_str, state, radar, grade, dip_ready)
+    elapsed = round(time.time() - t0, 2)
+    if args.dry_run:
+        print(f"[DRY-RUN AUCTION OK] today={today_str} base={trade_date} {nm1} -> {grade['category']} ({grade['score']}) elapsed={elapsed}s\n{'='*50}\n{msg}\n{'='*50}")
+        return 0
+    if args.notify:
+        if not _push_feishu(msg):
+            return 3
+    state["radar"] = radar
+    state["auction_grade"] = grade
+    state["auction_feishu_msg"] = msg
+    state["auction_ran_at"] = now_cst.strftime("%Y-%m-%d %H:%M:%S")
+    if args.notify:
+        state["auction_pushed_date"] = today_str
+    _atomic_write_json(ARCHIVE_DIR / f"{today_str}_auction.json", {"today": today_str, "base_date": trade_date, "nm1": nm1, "radar": radar, "grade": grade, "dip_ready": dip_ready, "msg": msg})
+    _atomic_write_json(STATE_JSON, state)
+    print(f"[DONE AUCTION] today={today_str} {nm1} -> {grade['category']}({grade['score']}) gap={t1_gap:+.2f}% og={og_gap:+.2f}% elapsed={elapsed}s", flush=True)
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Daily 221-L3 Pure AI Track Analyst Production Runner")
-    ap.add_argument("--slot", choices=["eod", "morning"], default="eod")
+    ap.add_argument("--slot", choices=["eod", "morning", "auction"], default="eod")
     ap.add_argument("--date", default="", help="Explicit YYYY-MM-DD trade date (bypass freshness wait)")
     ap.add_argument("--wait-fresh-min", type=int, default=25)
     ap.add_argument("--notify", action="store_true")
@@ -114,6 +176,8 @@ def main() -> int:
     args = ap.parse_args()
 
     now_cst = dt.datetime.now()
+    if args.slot == "auction":
+        return _run_auction_slot(args, now_cst)
     today_str = now_cst.strftime("%Y-%m-%d")
     if args.date:
         trade_date = args.date
@@ -149,9 +213,21 @@ def main() -> int:
         return 1
 
     prev_bull = state.get("bullish_tracks", []) if prev_same_day else []
-    # 09:10 morning slot always delivers the final pre-market report with overnight ZSXQ/flash/TGB included.
+    radar, pre_grade, dip_ready, sell_alerts = None, None, [], []
+    try:
+        mats = load_daily_matrices(start_date="2026-06-01")
+        lid1 = parsed["bullish_tracks"][0]
+        radar = compute_eod_radar(mats, trade_date, store.l3_map[lid1]["l3"], store.l3_map[lid1]["l1"])
+        pre_grade = classify_action(radar, t1_gap=None)
+        dip_ready = update_and_check_dip_queue(mats, trade_date, new_defer_item=None, write_disk=(args.slot == "eod" and not args.dry_run))
+        sell_alerts = update_and_check_hold_watch(mats, trade_date, new_buy_item=None, write_disk=(args.slot == "eod" and not args.dry_run))
+    except Exception as _exc:
+        print(f"[WARN] anti_corr_radar skipped: {_exc}", file=sys.stderr)
 
-    feishu_msg = format_feishu_message(trade_date, args.slot, parsed, store.l3_map, pkt["out_of_pool_highs"], prev_bull=prev_bull)
+    feishu_msg = format_feishu_message(
+        trade_date, args.slot, parsed, store.l3_map, pkt["out_of_pool_highs"],
+        prev_bull=prev_bull, pre_grade=pre_grade, dip_ready=dip_ready, sell_alerts=sell_alerts,
+    )
     if not args.dry_run:
         upsert_ledger_entry(trade_date, parsed["bullish_tracks"], parsed["avoid_tracks"], store.l3_map, args.slot, now_cst.strftime("%Y-%m-%d %H:%M:%S"))
     fs_15d, md_15d = build_15d_table_blocks(store, trade_date, n_days=15)
@@ -168,6 +244,8 @@ def main() -> int:
         "core_contradiction": parsed["core_contradiction"],
         "next_day_anchor": parsed["next_day_anchor"],
         "out_of_pool_highs": pkt["out_of_pool_highs"],
+        "radar": radar,
+        "pre_grade": pre_grade,
         "feishu_msg": feishu_msg,
         "eod_pushed": True if (args.slot == "eod" and args.notify and not args.dry_run) else bool(prev_same_day and state.get("eod_pushed")),
         "morning_pushed": True if (args.slot == "morning" and args.notify and not args.dry_run) else bool(prev_same_day and state.get("morning_pushed")),

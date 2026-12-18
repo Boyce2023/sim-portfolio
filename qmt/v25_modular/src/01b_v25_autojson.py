@@ -14,7 +14,7 @@ AUTO_JSON_STATE_PATH = ""
 SYSTEM_VERSION = "S4.0"
 DISPLAY_VERSION = "S4.2"
 ACCEPTED_SOURCE_VERSIONS = (
-    "V23.2_Full", "V25.0", "V25.0_Full", "V25.1", "V25.1_Full", "V25.2", "V25.2_Full", "V25.3", "V25.3_Full",
+    "V23.2_Full", "V25.0", "V25.0_Full", "V25.1", "V25.1_Full", "V25.2", "V25.2_Full", "V25.3", "V25.3_Full", "V25.4", "V25.4_Full",
     "S4", "S4.0", "S4.0_Full", "S4.1", "S4.1_Full", "S4.2", "S4.2_Full", "S6.0", "S6.0_Full", "S6.1", "S6.1_Full", "S6.2", "S6.2_Full",
 )
 _V25_SCHEMA = "v25_daily_order_signal_v1"
@@ -38,7 +38,7 @@ _V25_SELL_INT_KEYS = (
     "SELL_GUARD_START_HHMM", "SELL_3TO4_RISK7_CNT", "SELL_3TO4_REOPEN_START_HHMM",
     "SELL_3TO4_REOPEN_CNT_MIN", "SELL_20CM_TRAIL_START_HHMM", "SELL_2TO3_HOLD_DAY",
     "SELL_2TO3_UNSEAL_HHMM", "SELL_2TO3_UNSEAL_BARS", "SELL_2TO3_PM_HHMM", "SELL_2TO3_PM_BARS",
-    "SELL_OPEN_DELAY_SEC", "SELL_CHASE_STEP_SEC", "SELL_HARD_FLOOR_SEC",
+    "SELL_OPEN_DELAY_SEC", "SELL_OPEN_UPTREND_MAX_SEC", "SELL_CHASE_STEP_SEC", "SELL_HARD_FLOOR_SEC",
 )
 _V25_SELL_BOOL_KEYS = (
     "SELL_1030_VWAP_CUT", "SELL_1430_ZHA_BAN_RUN", "SELL_1430_REQUIRE_1030_ZT",
@@ -398,6 +398,9 @@ def _v25_validate_json_payload(payload, today_str, check_buy=True, check_sell=Tr
                 elif sik == "SELL_OPEN_DELAY_SEC":
                     if iv < 0 or iv > 180:
                         return (False, "BAD_SELL_DELAY", "[AUTO_JSON] 铁锁5校验失败: SELL_OPEN_DELAY_SEC 须在 [0, 180]")
+                elif sik == "SELL_OPEN_UPTREND_MAX_SEC":
+                    if iv < 0 or iv > 180:
+                        return (False, "BAD_SELL_UPTREND_MAX", "[AUTO_JSON] 铁锁5校验失败: SELL_OPEN_UPTREND_MAX_SEC 须在 [0, 180]")
                 elif sik == "SELL_CHASE_STEP_SEC":
                     if iv < 2 or iv > 60:
                         return (False, "BAD_SELL_STEP", "[AUTO_JSON] 铁锁5校验失败: SELL_CHASE_STEP_SEC 须在 [2, 60]")
@@ -409,6 +412,13 @@ def _v25_validate_json_payload(payload, today_str, check_buy=True, check_sell=Tr
         for sbk in _V25_SELL_BOOL_KEYS:
             if sbk in sell_cfg and sell_cfg[sbk] is not None and (not isinstance(sell_cfg[sbk], bool)):
                 return (False, "BAD_SELL_BOOL", "[AUTO_JSON] 铁锁5校验失败: {0} 须为布尔值".format(sbk))
+        eff_delay_v = sell_cfg["SELL_OPEN_DELAY_SEC"] if ("SELL_OPEN_DELAY_SEC" in sell_cfg and sell_cfg["SELL_OPEN_DELAY_SEC"] is not None) else _safe_int(SELL_OPEN_DELAY_SEC, 3)
+        eff_up_max_v = sell_cfg["SELL_OPEN_UPTREND_MAX_SEC"] if ("SELL_OPEN_UPTREND_MAX_SEC" in sell_cfg and sell_cfg["SELL_OPEN_UPTREND_MAX_SEC"] is not None) else _safe_int(SELL_OPEN_UPTREND_MAX_SEC, 0)
+        eff_init_v = str(sell_cfg["SELL_OPEN_INIT_LEVEL"] if ("SELL_OPEN_INIT_LEVEL" in sell_cfg and sell_cfg["SELL_OPEN_INIT_LEVEL"] is not None) else (SELL_OPEN_INIT_LEVEL or "bid2")).strip().lower()
+        if eff_up_max_v > 0 and eff_up_max_v < eff_delay_v:
+            return (False, "BAD_SELL_UPTREND_RANGE", "[AUTO_JSON] 铁锁5校验失败: SELL_OPEN_UPTREND_MAX_SEC({0}) 不得小于 SELL_OPEN_DELAY_SEC({1})".format(eff_up_max_v, eff_delay_v))
+        if eff_init_v == "prebury" and eff_up_max_v > 0:
+            return (False, "BAD_SELL_PREBURY_UPTREND", "[AUTO_JSON] 铁锁5校验失败: SELL_OPEN_INIT_LEVEL='prebury' 禁止开启 SELL_OPEN_UPTREND_MAX_SEC({0})".format(eff_up_max_v))
 
     return (True, "", "")
 
@@ -491,6 +501,7 @@ def _v25_apply_payload_to_globals(today_str, buy_cfg, sell_cfg, inject_buy=True,
             g["SELL_BASKET"] = []
             g["SELL_BASKET_REF"] = {}
             g["SELL_OPEN_DELAY_SEC"] = 0
+            g["SELL_OPEN_UPTREND_MAX_SEC"] = 0
             g["SELL_OPEN_INIT_LEVEL"] = "bid2"
             g["SELL_CHASE_STEP_SEC"] = 6
             g["SELL_HARD_FLOOR_SEC"] = 12

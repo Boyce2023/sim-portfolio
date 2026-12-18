@@ -366,7 +366,7 @@ def replay_real_3s_corpus(n_sessions: int = 25) -> dict:
     step = max(1, len(cand_keys) // n_sessions)
     picked = cand_keys[::step][:n_sessions]
 
-    v252_bps, v253_b2_bps, v253_a1_bps = [], [], []
+    v252_bps, v253_b2_bps, v253_a1_bps, v254_up60_bps = [], [], [], []
     v252_rej57, v253_rej57, stuck_cnt = 0, 0, 0
     sessions_ok = 0
 
@@ -383,9 +383,10 @@ def replay_real_3s_corpus(n_sessions: int = 25) -> dict:
         sessions_ok += 1
 
         for mode_name, ov in (
-            ("v252_prebury", {"SELL_OPEN_DELAY_SEC": 0, "SELL_OPEN_INIT_LEVEL": "prebury", "SELL_CHASE_STEP_SEC": 12, "SELL_HARD_FLOOR_SEC": 0}),
-            ("v253_urgent_b2", {"SELL_OPEN_DELAY_SEC": 3, "SELL_OPEN_INIT_LEVEL": "bid2", "SELL_CHASE_STEP_SEC": 6, "SELL_HARD_FLOOR_SEC": 12}),
-            ("v253_a1_d15_b1", {"SELL_OPEN_DELAY_SEC": 15, "SELL_OPEN_INIT_LEVEL": "bid1", "SELL_CHASE_STEP_SEC": 6, "SELL_HARD_FLOOR_SEC": 45}),
+            ("v252_prebury", {"SELL_OPEN_DELAY_SEC": 0, "SELL_OPEN_UPTREND_MAX_SEC": 0, "SELL_OPEN_INIT_LEVEL": "prebury", "SELL_CHASE_STEP_SEC": 12, "SELL_HARD_FLOOR_SEC": 0}),
+            ("v253_urgent_b2", {"SELL_OPEN_DELAY_SEC": 3, "SELL_OPEN_UPTREND_MAX_SEC": 0, "SELL_OPEN_INIT_LEVEL": "bid2", "SELL_CHASE_STEP_SEC": 6, "SELL_HARD_FLOOR_SEC": 12}),
+            ("v253_a1_d15_b1", {"SELL_OPEN_DELAY_SEC": 15, "SELL_OPEN_UPTREND_MAX_SEC": 0, "SELL_OPEN_INIT_LEVEL": "bid1", "SELL_CHASE_STEP_SEC": 6, "SELL_HARD_FLOOR_SEC": 45}),
+            ("v254_3s_up60", {"SELL_OPEN_DELAY_SEC": 3, "SELL_OPEN_UPTREND_MAX_SEC": 60, "SELL_OPEN_INIT_LEVEL": "bid1", "SELL_CHASE_STEP_SEC": 6, "SELL_HARD_FLOOR_SEC": 30}),
         ):
             br = RealBookBroker(avail_cash=1000.0, trade_date=td_dash, cancel_thaw_sec=2)
             br.set_pos(code, shares, shares)
@@ -420,8 +421,10 @@ def replay_real_3s_corpus(n_sessions: int = 25) -> dict:
             elif mode_name == "v253_urgent_b2":
                 v253_b2_bps.append(bps)
                 v253_rej57 += br.reject57_cnt
-            else:
+            elif mode_name == "v253_a1_d15_b1":
                 v253_a1_bps.append(bps)
+            else:
+                v254_up60_bps.append(bps)
 
     assert sessions_ok >= 20, f"Expected >=20 real 3s sessions, got {sessions_ok}"
     assert stuck_cnt == 0, f"Stuck/unfilled sessions detected: {stuck_cnt}"
@@ -431,10 +434,11 @@ def replay_real_3s_corpus(n_sessions: int = 25) -> dict:
         "v252_prebury_mean_bps": round(sum(v252_bps) / len(v252_bps), 2),
         "v253_urgent_bid2_mean_bps": round(sum(v253_b2_bps) / len(v253_b2_bps), 2),
         "v253_a1_d15_bid1_mean_bps": round(sum(v253_a1_bps) / len(v253_a1_bps), 2),
+        "v254_3s_up60_mean_bps": round(sum(v254_up60_bps) / len(v254_up60_bps), 2),
         "v252_57_rejects": v252_rej57,
         "v253_57_rejects": v253_rej57,
     }
-    print(f"[PASS] Real 3s Corpus ({sessions_ok} sessions): V25.2={res['v252_prebury_mean_bps']:+.2f}bps (57rej={v252_rej57}) vs V25.3_bid2={res['v253_urgent_bid2_mean_bps']:+.2f}bps (57rej={v253_rej57}) vs V25.3_A1={res['v253_a1_d15_bid1_mean_bps']:+.2f}bps | stuck=0")
+    print(f"[PASS] Real 3s Corpus ({sessions_ok} sessions): V25.2={res['v252_prebury_mean_bps']:+.2f}bps (57rej={v252_rej57}) vs V25.3_bid2={res['v253_urgent_bid2_mean_bps']:+.2f}bps vs V25.3_A1={res['v253_a1_d15_bid1_mean_bps']:+.2f}bps vs V25.4_3s_up60={res['v254_3s_up60_mean_bps']:+.2f}bps | stuck=0")
     return res
 
 

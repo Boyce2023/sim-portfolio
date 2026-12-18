@@ -510,26 +510,41 @@ def test_05_pit5_ex_div_and_emitter_profiles():
     assert sm2["yield_action"] == "YIELD_BREAKOUT_LINKED"
     assert s2["SELL_0925_CUT_BELOW"] == 0.0 and s2["SELL_LINKED_BO_WARN_PCT"] == 1.0 and s2["SELL_1455_MODE"] == "CLOSE_NOT_ZT"
 
-    # C3: V25.3 profile A1 (20cm pure exit -> delay=15, bid1, hard_floor=45) vs A2 (s_4to5 weak -> prebury) vs B (urgent OPEN_DIRECT -> delay=3, bid3)
+    # C3: V25.4 3-tier profiles: A1 pure(3s+bid1 uptrend cap=60) / A0 weak(prebury) / B2 normal swap(3s+bid1 cap=15) / B1 near-ZT swap(3s bid3 cap=0) / A1 BO swap(cap=15)
     s_a1, m_a1 = emitter.apply_v253_sell_execution_profile(
         emitter.default_buy_params(),
         {**emitter.default_sell_params(), "SELL_CODE": "301208.SZ", "SELL_STRATEGY": "s_20cm"},
         {}, {"strategy": "s_20cm_l4_v11"}, "2026-12-18", open_ret_hint=0.01,
     )
-    assert s_a1["SELL_OPEN_DELAY_SEC"] == 15 and s_a1["SELL_OPEN_INIT_LEVEL"] == "bid1" and s_a1["SELL_HARD_FLOOR_SEC"] == 45
+    assert s_a1["SELL_OPEN_DELAY_SEC"] == 3 and s_a1["SELL_OPEN_UPTREND_MAX_SEC"] == 60 and s_a1["SELL_OPEN_INIT_LEVEL"] == "bid1" and s_a1["SELL_HARD_FLOOR_SEC"] == 30
     s_a2, _ = emitter.apply_v253_sell_execution_profile(
         emitter.default_buy_params(),
         {**emitter.default_sell_params(), "SELL_CODE": "002651.SZ", "SELL_STRATEGY": "s_4to5"},
         {}, {"strategy": "s_4to5"}, "2026-12-18", open_ret_hint=-0.02,
     )
-    assert s_a2["SELL_OPEN_DELAY_SEC"] == 0 and s_a2["SELL_OPEN_INIT_LEVEL"] == "prebury"
-    s_b, _ = emitter.apply_v253_sell_execution_profile(
-        {**emitter.default_buy_params(), "BUY_MODE": "OPEN_DIRECT", "BUY_STRATEGY": "s_5ban"},
+    assert s_a2["SELL_OPEN_DELAY_SEC"] == 0 and s_a2["SELL_OPEN_UPTREND_MAX_SEC"] == 0 and s_a2["SELL_OPEN_INIT_LEVEL"] == "prebury"
+    # B1 near-ZT urgent swap (new buy open >= +7% or within 3% of limit-up -> uptrend=0, bid3, hard_floor=12)
+    s_b1, m_b1 = emitter.apply_v253_sell_execution_profile(
+        {**emitter.default_buy_params(), "BUY_MODE": "OPEN_DIRECT", "BUY_STRATEGY": "s_5ban", "BUY_OPEN_REF_PX": 10.75, "BUY_LIMIT_PX": 11.00},
         {**emitter.default_sell_params(), "SELL_CODE": "301208.SZ", "SELL_STRATEGY": "s_20cm"},
-        {"strategy": "s_5ban"}, {"strategy": "s_20cm_l4_v11"}, "2026-12-18",
+        {"strategy": "s_5ban", "open_pct": 0.075}, {"strategy": "s_20cm_l4_v11"}, "2026-12-18",
     )
-    assert s_b["SELL_OPEN_DELAY_SEC"] == 3 and s_b["SELL_OPEN_INIT_LEVEL"] == "bid3" and s_b["SELL_HARD_FLOOR_SEC"] == 12
-    print("[PASS] Test 05: Pit#5 ex-div rescale, manual active hydration, W4D tightening, and V25.3 A1/A2/B/C emitter profiles verified.")
+    assert s_b1["SELL_OPEN_DELAY_SEC"] == 3 and s_b1["SELL_OPEN_UPTREND_MAX_SEC"] == 0 and s_b1["SELL_OPEN_INIT_LEVEL"] == "bid3" and s_b1["SELL_HARD_FLOOR_SEC"] == 12
+    # B2 normal swap (new buy open < +7% -> 3s + bid1 uptrend cap=15, hard_floor=18)
+    s_b2, m_b2 = emitter.apply_v253_sell_execution_profile(
+        {**emitter.default_buy_params(), "BUY_MODE": "OPEN_DIRECT", "BUY_STRATEGY": "s_2to3", "BUY_OPEN_REF_PX": 10.10, "BUY_LIMIT_PX": 11.00},
+        {**emitter.default_sell_params(), "SELL_CODE": "301208.SZ", "SELL_STRATEGY": "s_20cm"},
+        {"strategy": "s_2to3", "open_pct": 0.01}, {"strategy": "s_20cm_l4_v11"}, "2026-12-18",
+    )
+    assert s_b2["SELL_OPEN_DELAY_SEC"] == 3 and s_b2["SELL_OPEN_UPTREND_MAX_SEC"] == 15 and s_b2["SELL_OPEN_INIT_LEVEL"] == "bid1" and s_b2["SELL_HARD_FLOOR_SEC"] == 18
+    # A1 non-linked BREAKOUT swap -> cap=15
+    s_bo, _ = emitter.apply_v253_sell_execution_profile(
+        {**emitter.default_buy_params(), "BUY_MODE": "BREAKOUT", "BUY_STRATEGY": "s_1to2"},
+        {**emitter.default_sell_params(), "SELL_CODE": "600103.SH", "SELL_STRATEGY": "s_1to2", "SELL_LINKED_BO_WARN_PCT": -1.0},
+        {"strategy": "s_1to2"}, {"strategy": "s_1to2"}, "2026-12-18", open_ret_hint=-0.01,
+    )
+    assert s_bo["SELL_OPEN_DELAY_SEC"] == 3 and s_bo["SELL_OPEN_UPTREND_MAX_SEC"] == 15 and s_bo["SELL_OPEN_INIT_LEVEL"] == "bid1"
+    print("[PASS] Test 05: Pit#5 ex-div rescale, manual active hydration, W4D tightening, and V25.4 A0/A1/B1/B2/C emitter profiles verified.")
 
 
 def test_06_guardrails_and_foolproofing_hard_locks():
@@ -889,6 +904,163 @@ def test_08_phase3_production_switches():
     print("[PASS] Test 08: Phase 3 production switches + all Red-Team P0/P1/P2 regressions verified.")
 
 
+def test_09_v254_open_uptrend_turn_sell():
+    # 9a: Rising bid1 at 09:30:03 -> holds through 09:30:06 & 09:30:09 -> turns down at 09:30:12 -> fires immediately
+    ns, env, ctx = _load_env(overrides={
+        "SELL_CODE": "002472.SZ", "SELL_STRATEGY": "s_1to2", "SELL_PRE_CLOSE": 50.00, "SELL_ZT_PX": 55.00,
+        "SELL_0925_CUT_BELOW": 9999.0, "SELL_OPEN_DELAY_SEC": 3, "SELL_OPEN_UPTREND_MAX_SEC": 60,
+        "SELL_OPEN_INIT_LEVEL": "bid1", "SELL_CHASE_STEP_SEC": 6, "SELL_HARD_FLOOR_SEC": 30,
+    })
+    env["positions"] = [{"code": "002472", "vol": 5000, "can": 5000}]
+    for hms, b1 in ((93000, 49.60), (93003, 49.70), (93005, 49.70), (93006, 49.85), (93009, 49.85)):
+        env["hhmmss"] = hms
+        env["ticks"]["002472.SZ"] = _make_tick(b1 + 0.01, 50.00, op=49.60, bid1=b1, tt=f"20261218 {hms:06d}")
+        ns["on_timer"](ctx)
+    assert len(env["sent"]) == 0, f"Should hold during 3s bid1 uptrend/flat, got {env['sent']}"
+    env["hhmmss"] = 93012
+    env["ticks"]["002472.SZ"] = _make_tick(49.81, 50.00, op=49.60, bid1=49.80, tt="20261218 09:30:12")
+    ns["on_timer"](ctx)
+    assert len(env["sent"]) == 1 and env["sent"][0]["hhmmss"] == 93012 and abs(env["sent"][0]["px"] - 49.80) < 1e-6
+
+    # 9b: Falling bid1 at 09:30:03 -> ZERO hold, sells immediately at 09:30:03
+    ns2, env2, ctx2 = _load_env(overrides={
+        "SELL_CODE": "600103.SH", "SELL_STRATEGY": "s_1to2", "SELL_PRE_CLOSE": 3.63, "SELL_ZT_PX": 3.99,
+        "SELL_0925_CUT_BELOW": 3.64, "SELL_OPEN_DELAY_SEC": 3, "SELL_OPEN_UPTREND_MAX_SEC": 60,
+        "SELL_OPEN_INIT_LEVEL": "bid1", "SELL_CHASE_STEP_SEC": 6, "SELL_HARD_FLOOR_SEC": 30,
+    })
+    env2["positions"] = [{"code": "600103", "vol": 10000, "can": 10000}]
+    env2["hhmmss"] = 93000
+    env2["ticks"]["600103.SH"] = _make_tick(3.60, 3.63, op=3.60, bid1=3.59, tt="20261218 09:30:00")
+    ns2["on_timer"](ctx2)
+    assert len(env2["sent"]) == 0
+    env2["hhmmss"] = 93003
+    env2["ticks"]["600103.SH"] = _make_tick(3.56, 3.63, op=3.60, bid1=3.55, tt="20261218 09:30:03")
+    ns2["on_timer"](ctx2)
+    assert len(env2["sent"]) == 1 and env2["sent"][0]["hhmmss"] == 93003 and abs(env2["sent"][0]["px"] - 3.55) < 1e-6
+
+    # 9c: Continuous uptrend hitting hard cap=15s -> forces sell at 09:30:15
+    ns3, env3, ctx3 = _load_env(overrides={
+        "SELL_CODE": "301208.SZ", "SELL_STRATEGY": "s_20cm", "SELL_PRE_CLOSE": 30.00, "SELL_ZT_PX": 36.00,
+        "SELL_0925_CUT_BELOW": 9999.0, "SELL_OPEN_DELAY_SEC": 3, "SELL_OPEN_UPTREND_MAX_SEC": 15,
+        "SELL_OPEN_INIT_LEVEL": "bid1",
+    })
+    env3["positions"] = [{"code": "301208", "vol": 5000, "can": 5000}]
+    for hms, b1 in ((93000, 30.00), (93003, 30.10), (93006, 30.20), (93009, 30.30), (93012, 30.40)):
+        env3["hhmmss"] = hms
+        env3["ticks"]["301208.SZ"] = _make_tick(b1 + 0.02, 30.00, op=30.00, bid1=b1, tt=f"20261218 {hms:06d}")
+        ns3["on_timer"](ctx3)
+    assert len(env3["sent"]) == 0
+    env3["hhmmss"] = 93015
+    env3["ticks"]["301208.SZ"] = _make_tick(30.52, 30.00, op=30.00, bid1=30.50, tt="20261218 09:30:15")
+    ns3["on_timer"](ctx3)
+    assert len(env3["sent"]) == 1 and env3["sent"][0]["hhmmss"] == 93015
+
+    # 9d: Config validation & renderer isolation
+    ns_bad, _, _ = _load_env(overrides={"SELL_OPEN_DELAY_SEC": 10, "SELL_OPEN_UPTREND_MAX_SEC": 5})
+    errs_bad, _ = ns_bad["_validate_config"]()
+    assert any("SELL_OPEN_UPTREND_MAX_SEC" in e for e in errs_bad)
+    out_s4 = renderer.render_block({"TRADE_DATE": "2026-12-18", "SELL_OPEN_DELAY_SEC": 3, "SELL_OPEN_UPTREND_MAX_SEC": 60, "SELL_OPEN_INIT_LEVEL": "bid1"}, target="s4")
+    assert "SELL_OPEN_UPTREND_MAX_SEC = 60" in out_s4 and "V254_START" in out_s4 and "V254_END" in out_s4
+    out_v24 = renderer.render_block({"TRADE_DATE": "2026-12-18", "SELL_OPEN_UPTREND_MAX_SEC": 60}, target="v24")
+    assert "SELL_OPEN_UPTREND_MAX_SEC" not in out_v24
+
+    # 9e: SELL_BASKET per-stock independent uptrend state
+    ns_b, env_b, ctx_b = _load_env(overrides={
+        "SELL_BASKET": ["300011.SZ", "300012.SZ"], "SELL_BASKET_MODE": "OPEN_CLEAR",
+        "SELL_BASKET_REF": {"300011.SZ": {"pre_close": 10.0, "zt": 12.0}, "300012.SZ": {"pre_close": 10.0, "zt": 12.0}},
+        "SELL_OPEN_DELAY_SEC": 3, "SELL_OPEN_UPTREND_MAX_SEC": 60, "SELL_OPEN_INIT_LEVEL": "bid1",
+    })
+    env_b["positions"] = [{"code": "300011", "vol": 2000, "can": 2000}, {"code": "300012", "vol": 2000, "can": 2000}]
+    env_b["hhmmss"] = 93000
+    env_b["ticks"]["300011.SZ"] = _make_tick(10.00, 10.00, op=10.00, bid1=10.00, tt="20261218 09:30:00")
+    env_b["ticks"]["300012.SZ"] = _make_tick(10.00, 10.00, op=10.00, bid1=10.00, tt="20261218 09:30:00")
+    ns_b["on_timer"](ctx_b)
+    env_b["hhmmss"] = 93003
+    env_b["ticks"]["300011.SZ"] = _make_tick(9.92, 10.00, op=10.00, bid1=9.91, tt="20261218 09:30:03")   # falling -> sell immediately
+    env_b["ticks"]["300012.SZ"] = _make_tick(10.12, 10.00, op=10.00, bid1=10.10, tt="20261218 09:30:03") # rising -> hold!
+    ns_b["on_timer"](ctx_b)
+    assert [x["code"] for x in env_b["sent"]] == ["300011.SZ"]
+    env_b["hhmmss"] = 93009
+    env_b["ticks"]["300012.SZ"] = _make_tick(10.06, 10.00, op=10.00, bid1=10.05, tt="20261218 09:30:09") # turn-down -> sell!
+    ns_b["on_timer"](ctx_b)
+    assert [x["code"] for x in env_b["sent"]] == ["300011.SZ", "300012.SZ"]
+
+    # 9f (P1-1): First tick arrives AFTER ready_hms (09:30:05, no 09:30:00..02 tick) with bid1 > open_px -> MUST hold, then sell on downtick!
+    ns_p11, env_p11, ctx_p11 = _load_env(overrides={
+        "SELL_CODE": "002472.SZ", "SELL_STRATEGY": "s_1to2", "SELL_PRE_CLOSE": 50.00, "SELL_ZT_PX": 55.00,
+        "SELL_0925_CUT_BELOW": 9999.0, "SELL_OPEN_DELAY_SEC": 3, "SELL_OPEN_UPTREND_MAX_SEC": 60,
+        "SELL_OPEN_INIT_LEVEL": "bid1",
+    })
+    env_p11["positions"] = [{"code": "002472", "vol": 2000, "can": 2000}]
+    env_p11["hhmmss"] = 93005
+    env_p11["ticks"]["002472.SZ"] = _make_tick(51.20, 50.00, op=50.10, bid1=51.18, tt="20261218 09:30:05")
+    ns_p11["on_timer"](ctx_p11)
+    assert len(env_p11["sent"]) == 0 and ns_p11["_G_STATE"]["sell_single"]["uptrend_holding"] is True
+    env_p11["hhmmss"] = 93009
+    env_p11["ticks"]["002472.SZ"] = _make_tick(51.05, 50.00, op=50.10, bid1=51.04, tt="20261218 09:30:09")
+    ns_p11["on_timer"](ctx_p11)
+    assert len(env_p11["sent"]) == 1 and env_p11["sent"][0]["hhmmss"] == 93009
+
+    # 9g (P1-2): Sell-3 (SELL_PRE_LIMIT_TP_PX) enters uptrend_holding at 09:30:03 then drops BELOW TP at 09:30:06 -> MUST sell immediately (no resting TP_TAG)!
+    ns_p12, env_p12, ctx_p12 = _load_env(overrides={
+        "SELL_CODE": "301208.SZ", "SELL_STRATEGY": "s_20cm", "SELL_PRE_CLOSE": 30.00, "SELL_ZT_PX": 36.00,
+        "SELL_PRE_LIMIT_TP_PX": 31.50, "SELL_OPEN_DELAY_SEC": 3, "SELL_OPEN_UPTREND_MAX_SEC": 60,
+        "SELL_OPEN_INIT_LEVEL": "bid1",
+    })
+    env_p12["positions"] = [{"code": "301208", "vol": 2000, "can": 2000}]
+    env_p12["hhmmss"] = 93003
+    env_p12["ticks"]["301208.SZ"] = _make_tick(31.80, 30.00, op=31.55, bid1=31.78, tt="20261218 09:30:03")
+    ns_p12["on_timer"](ctx_p12)
+    assert len(env_p12["sent"]) == 0 and ns_p12["_G_STATE"]["sell_single"]["uptrend_holding"] is True
+    env_p12["hhmmss"] = 93006
+    env_p12["ticks"]["301208.SZ"] = _make_tick(31.40, 30.00, op=31.55, bid1=31.38, tt="20261218 09:30:06")
+    ns_p12["on_timer"](ctx_p12)
+    assert len(env_p12["sent"]) == 1 and env_p12["sent"][0]["tag"] == ns_p12["SELL_TAG"] and ns_p12["_G_STATE"]["sell_single"]["uptrend_holding"] is False
+
+    # 9h (P1-3): Iron-lock-5 & _validate_config reject cross-field invalid uptrend_max < delay and prebury + uptrend_max > 0
+    ok_r1, rsn_r1, _ = ns["_v25_validate_json_payload"]({
+        "schema": "v25_daily_order_signal_v1", "trade_date": "2026-12-18", "signal_id": "2026-12-18_test_r1",
+        "generated_at_cst": "2026-12-18 09:26:00", "buy": {"BUY_MODE": "NONE"},
+        "sell": {"SELL_OPEN_DELAY_SEC": 15, "SELL_OPEN_UPTREND_MAX_SEC": 10},
+    }, "2026-12-18")
+    assert (not ok_r1) and rsn_r1 == "BAD_SELL_UPTREND_RANGE"
+    ok_r2, rsn_r2, _ = ns["_v25_validate_json_payload"]({
+        "schema": "v25_daily_order_signal_v1", "trade_date": "2026-12-18", "signal_id": "2026-12-18_test_r2",
+        "generated_at_cst": "2026-12-18 09:26:00", "buy": {"BUY_MODE": "NONE"},
+        "sell": {"SELL_OPEN_INIT_LEVEL": "prebury", "SELL_OPEN_DELAY_SEC": 0, "SELL_OPEN_UPTREND_MAX_SEC": 30},
+    }, "2026-12-18")
+    assert (not ok_r2) and rsn_r2 == "BAD_SELL_PREBURY_UPTREND"
+    ns_pre, _, _ = _load_env(overrides={"SELL_OPEN_INIT_LEVEL": "prebury", "SELL_OPEN_DELAY_SEC": 0, "SELL_OPEN_UPTREND_MAX_SEC": 30})
+    errs_pre, _ = ns_pre["_validate_config"]()
+    assert any("prebury" in e for e in errs_pre)
+
+    # 9i (P2-1/P2-2/P2-3): Sealed-ZT immediate ceiling realization + [今日任务卡] +上行60s + emitter open_pct=1.2% guard
+    ns_zt, env_zt, ctx_zt = _load_env(overrides={
+        "SELL_CODE": "002472.SZ", "SELL_STRATEGY": "s_1to2", "SELL_PRE_CLOSE": 50.00, "SELL_ZT_PX": 55.00,
+        "SELL_0925_CUT_BELOW": 9999.0, "SELL_OPEN_DELAY_SEC": 3, "SELL_OPEN_UPTREND_MAX_SEC": 60,
+        "SELL_OPEN_INIT_LEVEL": "bid1",
+    })
+    assert any("+上行60s" in ln for ln in env_zt["logs"])
+    env_zt["positions"] = [{"code": "002472", "vol": 2000, "can": 2000}]
+    env_zt["hhmmss"] = 93003
+    env_zt["ticks"]["002472.SZ"] = _make_tick(52.00, 50.00, op=50.20, bid1=51.98, tt="20261218 09:30:03")
+    ns_zt["on_timer"](ctx_zt)
+    assert len(env_zt["sent"]) == 0 and ns_zt["_G_STATE"]["sell_single"]["uptrend_holding"] is True
+    env_zt["hhmmss"] = 93008
+    env_zt["ticks"]["002472.SZ"] = _make_tick(55.00, 50.00, op=50.20, bid1=55.00, ask1=0.0, tt="20261218 09:30:08", extra={"askVol": [0, 0, 0, 0, 0], "bidVol": [50000, 0, 0, 0, 0]})
+    ns_zt["on_timer"](ctx_zt)
+    assert len(env_zt["sent"]) == 1 and env_zt["sent"][0]["hhmmss"] == 93008 and ns_zt["_G_STATE"]["sell_single"]["uptrend_holding"] is False
+
+    import v231_auto_signal_json_emitter as em2
+    s_u, sm_u = em2.apply_v253_sell_execution_profile(
+        {"BUY_MODE": "OPEN_DIRECT", "BUY_STRATEGY": "s_2to3", "BUY_CODE": "000001.SZ"},
+        dict(em2.default_sell_params(), SELL_CODE="002472.SZ", SELL_0925_CUT_BELOW=9999.0),
+        {"strategy": "s_2to3", "open_pct": 1.2}, {}, "2026-12-18",
+    )
+    assert s_u["SELL_OPEN_UPTREND_MAX_SEC"] == 15 and sm_u["v253_sell_profile"] == "B2_SWAP_3S_UPTREND_CAP15"
+    print("[PASS] Test 09: V25.4 3s bid1 uptrend hold, downtick fire, immediate drop, cap release, validation, basket & Red-Team P1/P2 regressions verified.")
+
+
 def main():
     test_01_sentinel_clock_and_task_card()
     test_02_sell_ladder_a1_b_d_and_no_first_shot_cage()
@@ -898,7 +1070,8 @@ def main():
     test_06_guardrails_and_foolproofing_hard_locks()
     test_07_redteam_p0_p1_regressions()
     test_08_phase3_production_switches()
-    print("\nALL 8 V25.3 EXECUTION STRESS + RED-TEAM + PHASE 3 TESTS PASSED (0 ERRORS)!")
+    test_09_v254_open_uptrend_turn_sell()
+    print("\nALL 9 V25.4 EXECUTION STRESS + RED-TEAM + PHASE 3 TESTS PASSED (0 ERRORS)!")
 
 
 if __name__ == "__main__":

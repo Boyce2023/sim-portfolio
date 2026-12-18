@@ -21,8 +21,8 @@ S4.0 (AutoJSON + L24-L70 Manual Fallback) 中金财富大 QMT 全自动读单实
 
 import math
 
-# ==================== 每日参数区 (S4.0 V25.3 路线1纯剪贴板直贴模式; AUTO_JSON_ENABLED=False) ====================
-_PARAM_BLOCK_START_GUARD = "V253_START"  # 剪贴板首行哨兵(严禁漏贴, 启动0.1秒校验防NameError)
+# ==================== 每日参数区 (S4.0 V25.4 路线1纯剪贴板直贴模式; AUTO_JSON_ENABLED=False) ====================
+_PARAM_BLOCK_START_GUARD = "V254_START"  # 剪贴板首行哨兵(严禁漏贴, 启动0.1秒校验防NameError)
 DRY_RUN = False                   # 实盘真单已由Buwen于2026-12-04显式授权开启; 改True可切回演练
 AUTO_JSON_ENABLED = False         # 路线1总闸: False=纯剪贴板直贴参数块模式(大QMT全盘零读文件); True=读本地JSON
 AUTO_JSON_PATH = r"C:\qmt_state\daily_order_signal.json"  # 本机同步路径(严禁直接读UNC防QMT Forbidden fileIO)
@@ -71,11 +71,12 @@ SELL_1455_YANG_SUBMODE = "AUTO"   # "AUTO" | "PURE_YANG"(高标last>open) | "BOA
 SELL_BASKET = []                  # 第8策略反攻卖出篮子, 如 ["300085.SZ", "300461.SZ", "688502.SH"]
 SELL_BASKET_MODE = "OPEN_CLEAR"   # "OPEN_CLEAR"(冲突09:25一键全清让路) | "CLOSE_CLEAR"(第5天14:55尾盘全清)
 SELL_BASKET_REF = {}              # 可选各股昨收/涨停价: {"300085.SZ": {"pre_close": 25.0, "zt": 30.0}, ...}
-SELL_OPEN_DELAY_SEC = 3           # V25.3 开盘卖单延迟秒数(09:30:00+N秒首发; 急换仓3s/反抽纯清仓15s/prebury为0)
-SELL_OPEN_INIT_LEVEL = "bid2"     # V25.3 卖单首发档位: "prebury"|"bid1"|"bid2"|"bid3"|"bid5"|"cage_floor"
-SELL_CHASE_STEP_SEC = 6           # V25.3 卖单未成撤追步长(秒, 默认6s替代原12s, 逐档下移至cage_floor)
-SELL_HARD_FLOOR_SEC = 12          # V25.3 卖单急换仓硬清兜底秒数(自首单触发满N秒强制切cage_floor, 0=不提前硬切)
-SELL_LINKED_BO_WARN_PCT = -1.0    # V25.3 BREAKOUT联动卖老仓警戒距(%): <0关; 0.0=触价瞬间即卖; >0(如1.0)=近触价即卖
+SELL_OPEN_DELAY_SEC = 3           # V25.4 开盘卖单起始观察/首发秒数(09:30:00+N秒, 默认3s; prebury为0)
+SELL_OPEN_UPTREND_MAX_SEC = 0     # V25.4 开盘bid1 3s上行续持拐头卖上限秒数(0=关; 纯清仓60/换仓15/迫板0)
+SELL_OPEN_INIT_LEVEL = "bid2"     # V25.4 卖单首发档位: "prebury"|"bid1"|"bid2"|"bid3"|"bid5"|"cage_floor"
+SELL_CHASE_STEP_SEC = 6           # V25.4 卖单未成撤追步长(秒, 默认6s替代原12s, 逐档下移至cage_floor)
+SELL_HARD_FLOOR_SEC = 12          # V25.4 卖单硬清兜底秒数(自首单触发满N秒强制切cage_floor, 0=不提前硬切)
+SELL_LINKED_BO_WARN_PCT = -1.0    # V25.4 BREAKOUT联动卖老仓警戒距(%): <0关; 0.0=触价瞬间即卖; >0(如1.0)=近触价即卖
 
 # --- [模块 C] V23.2 盘中分时卖点深化开关 (严格物理隔离: 仅作用于 s_3to4 / s_20cm / s_2to3) ---
 SELL_V232_3TO4_ENABLED = True     # 总开关(s_3to4专属): risk7>=1剥离首阴豁免 + >=10:00二次炸板破均价 + 13:45护利+6.5%/+8.0%
@@ -96,7 +97,7 @@ SELL_2TO3_UNSEAL_BARS = 4         # s_2to3 未涨停股连续5m破均价根数 (
 SELL_2TO3_PM_HHMM = 1330          # s_2to3 全体持仓午后走弱监控起始时间
 SELL_2TO3_PM_BARS = 3             # s_2to3 全体持仓连续5m破均价根数 (>=3)
 SELL_2TO3_PM_MAX_PCT = -2.0       # s_2to3 全体持仓午后走弱实时涨幅上限 (%)
-_PARAM_BLOCK_END_GUARD = "V253_END"  # 剪贴板尾行哨兵(严禁漏贴, 启动0.1秒校验防NameError)
+_PARAM_BLOCK_END_GUARD = "V254_END"  # 剪贴板尾行哨兵(严禁漏贴, 启动0.1秒校验防NameError)
 # =================================================================================
 
 SELL_V232_DULI_20CM_ENABLED = False                     # 独立20cm盘中锁盈显式开关(默认False保持D2至D8隔离, S4.2显式开启才启用)
@@ -118,7 +119,7 @@ _REQUIRED_PARAM_BLOCK_KEYS = (
     "SELL_GUARD_START_HHMM", "SELL_GUARD_ACTIVATE_PCT", "SELL_GUARD_FLOOR_PCT",
     "SELL_1455_MODE", "SELL_1455_YANG_MIN_PCT", "SELL_1455_YANG_SUBMODE",
     "SELL_BASKET", "SELL_BASKET_MODE", "SELL_BASKET_REF",
-    "SELL_OPEN_DELAY_SEC", "SELL_OPEN_INIT_LEVEL", "SELL_CHASE_STEP_SEC",
+    "SELL_OPEN_DELAY_SEC", "SELL_OPEN_UPTREND_MAX_SEC", "SELL_OPEN_INIT_LEVEL", "SELL_CHASE_STEP_SEC",
     "SELL_HARD_FLOOR_SEC", "SELL_LINKED_BO_WARN_PCT",
     "SELL_V232_3TO4_ENABLED", "SELL_3TO4_RISK7_CNT", "SELL_3TO4_REOPEN_START_HHMM", "SELL_3TO4_REOPEN_CNT_MIN",
     "SELL_V232_20CM_ENABLED", "SELL_20CM_TRAIL_START_HHMM", "SELL_20CM_TRAIL_ARM_PCT", "SELL_20CM_TRAIL_DD_PP",
@@ -128,13 +129,13 @@ _REQUIRED_PARAM_BLOCK_KEYS = (
 
 
 def _check_param_block_integrity():
-    """V25.3 剪贴板参数块首尾哨兵校验: 防漏贴/错位引发09:25裸NameError"""
+    """V25.4 剪贴板参数块首尾哨兵校验: 防漏贴/错位引发09:25裸NameError"""
     g = globals()
     missing = [k for k in _REQUIRED_PARAM_BLOCK_KEYS if k not in g]
     bad = []
-    if g.get("_PARAM_BLOCK_START_GUARD") != "V253_START":
+    if g.get("_PARAM_BLOCK_START_GUARD") != "V254_START":
         bad.append("首哨兵_PARAM_BLOCK_START_GUARD缺失或被改写(当前={0})".format(repr(g.get("_PARAM_BLOCK_START_GUARD"))))
-    if g.get("_PARAM_BLOCK_END_GUARD") != "V253_END":
+    if g.get("_PARAM_BLOCK_END_GUARD") != "V254_END":
         bad.append("尾哨兵_PARAM_BLOCK_END_GUARD缺失或被改写(当前={0})".format(repr(g.get("_PARAM_BLOCK_END_GUARD"))))
     if missing:
         bad.append("缺失参数字段({0}项): {1}".format(len(missing), ", ".join(missing[:12])))
@@ -279,6 +280,11 @@ def _new_sell_slot():
         "sell_hard_floor_used": False,
         "sell_trigger_ref_px": 0.0,
         "sell_open_wait_logged": False,
+        "uptrend_base_bid1": 0.0,
+        "uptrend_last_bid1": 0.0,
+        "uptrend_last_sample_ts": 0,
+        "uptrend_holding": False,
+        "uptrend_hold_logged": False,
         "linked_bo_armed": False,
         "linked_bo_expired_logged": False,
         "bo_hb_last_ts": 0,
@@ -689,6 +695,12 @@ def _validate_config():
         errs.append("SELL_3TO4_RISK7_CNT={0} 必须为非负整数".format(repr(SELL_3TO4_RISK7_CNT)))
     if (not isinstance(SELL_OPEN_DELAY_SEC, int)) or isinstance(SELL_OPEN_DELAY_SEC, bool) or SELL_OPEN_DELAY_SEC < 0 or SELL_OPEN_DELAY_SEC > 180:
         errs.append("SELL_OPEN_DELAY_SEC={0} 必须为 [0, 180] 整数秒".format(repr(SELL_OPEN_DELAY_SEC)))
+    if (not isinstance(SELL_OPEN_UPTREND_MAX_SEC, int)) or isinstance(SELL_OPEN_UPTREND_MAX_SEC, bool) or SELL_OPEN_UPTREND_MAX_SEC < 0 or SELL_OPEN_UPTREND_MAX_SEC > 180:
+        errs.append("SELL_OPEN_UPTREND_MAX_SEC={0} 必须为 [0, 180] 整数秒".format(repr(SELL_OPEN_UPTREND_MAX_SEC)))
+    elif SELL_OPEN_UPTREND_MAX_SEC > 0 and isinstance(SELL_OPEN_DELAY_SEC, int) and (not isinstance(SELL_OPEN_DELAY_SEC, bool)) and SELL_OPEN_UPTREND_MAX_SEC < SELL_OPEN_DELAY_SEC:
+        errs.append("SELL_OPEN_UPTREND_MAX_SEC={0} 开启时不得小于 SELL_OPEN_DELAY_SEC={1}".format(SELL_OPEN_UPTREND_MAX_SEC, SELL_OPEN_DELAY_SEC))
+    elif SELL_OPEN_UPTREND_MAX_SEC > 0 and str(SELL_OPEN_INIT_LEVEL or "").strip().lower() == "prebury":
+        errs.append("SELL_OPEN_INIT_LEVEL='prebury' 时禁止开启 SELL_OPEN_UPTREND_MAX_SEC={0}".format(SELL_OPEN_UPTREND_MAX_SEC))
     if (not isinstance(SELL_CHASE_STEP_SEC, int)) or isinstance(SELL_CHASE_STEP_SEC, bool) or SELL_CHASE_STEP_SEC < 2 or SELL_CHASE_STEP_SEC > 60:
         errs.append("SELL_CHASE_STEP_SEC={0} 必须为 [2, 60] 整数秒".format(repr(SELL_CHASE_STEP_SEC)))
     if (not isinstance(SELL_HARD_FLOOR_SEC, int)) or isinstance(SELL_HARD_FLOOR_SEC, bool) or SELL_HARD_FLOOR_SEC < 0 or SELL_HARD_FLOOR_SEC > 300:

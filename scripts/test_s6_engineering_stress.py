@@ -50,7 +50,7 @@ def _make_full_payload(buy: dict, sell: dict, trade_date: str = "2026-12-15", si
     return {
         "schema": "v25_daily_order_signal_v1",
         "display_version": "S6.2",
-        "system_version": "V25.3",
+        "system_version": "V25.4",
         "source_version": "V23.2_Full",
         "trade_date": trade_date,
         "sig_date": sig_date,
@@ -858,7 +858,7 @@ class TestS6EngineeringStress(unittest.TestCase):
                 )
             rg_pl = pl_rg.get("independent_regime_guard") or {}
             self.assertEqual(pl_rg["display_version"], "S6.2")
-            self.assertEqual(pl_rg["system_version"], "V25.3")
+            self.assertEqual(pl_rg["system_version"], "V25.4")
             self.assertEqual(rg_pl.get("overall_status"), "RED_REGIME_SHIFT")
             self.assertEqual(rg_pl.get("alert_level"), "RED_REGIME_SHIFT")
             self.assertEqual((rg_pl.get("strategies") or {}).get("s_duli_kayidong", {}).get("consec_big_losses"), 2)
