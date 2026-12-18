@@ -1,0 +1,171 @@
+#!/opt/homebrew/bin/python3.13
+# -*- coding: utf-8 -*-
+"""Full-A 2-year (2025-01-01..today) 5-minute OHLCVA warehouse downloader (resumable, atomic, core-221-first)."""
+from __future__ import annotations
+
+import argparse, datetime as dt, fcntl, json, os, socket, sys, time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from pathlib import Path
+
+for _k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ[_k] = "1"
+os.environ["NO_PROXY"] = "*"
+os.environ.pop("http_proxy", None); os.environ.pop("https_proxy", None)
+assert "yfinance" not in sys.modules, "D12 VIOLATION"
+
+import baostock as bs
+import numpy as np
+import pandas as pd
+
+ROOT = Path("/Users/huaichuaibeimeng/claude-projects")
+A_DAILY_PQ = ROOT / "sim-portfolio/data/cn_hk_price_db/a_daily.parquet"
+L3_POOLS_JSON = ROOT / "sim-portfolio/data/mainline_master/l3_core_pools_latest.json"
+OUT_DIR = ROOT / "sim-portfolio/data/cn_5m_2y_warehouse"
+SHARD_DIR = OUT_DIR / "shards"
+PROG_JSON = OUT_DIR / "progress.json"
+LOCK_FILE = ROOT / "sim-portfolio/data/.locks/full_a_5m_2y_warehouse.lock"
+
+
+def _patch_baostock_recv() -> None:
+    import baostock.util.socketutil as S
+    cons, context = S.cons, S.context
+    def send_msg(msg):
+        try:
+            s = getattr(context, "default_socket", None)
+            if s is None: return None
+            s.settimeout(30.0)
+            s.send(bytes(msg + "\n", encoding="utf-8"))
+            buf = b""
+            while buf[-13:] != b"<![CDATA[]]>\n":
+                r = s.recv(32768)
+                if not r: raise ConnectionError("baostock EOF")
+                buf += r
+            h = bytes.decode(buf[:cons.MESSAGE_HEADER_LENGTH])
+            ha = h.split(cons.MESSAGE_SPLIT)
+            if ha[1] in cons.COMPRESSED_MESSAGE_TYPE_TUPLE:
+                n = int(ha[2])
+                return h + bytes.decode(S.zlib.decompress(buf[cons.MESSAGE_HEADER_LENGTH:cons.MESSAGE_HEADER_LENGTH + n]))
+            return bytes.decode(buf)
+        except Exception:
+            return None
+    S.send_msg = send_msg
+
+
+def _worker_run(args: tuple[int, list[str], str, str]) -> dict[str, int]:
+    wid, codes, start_dt, end_dt = args
+    socket.setdefaulttimeout(30.0)
+    bs.common.contants.BAOSTOCK_SERVER_IP = "114.94.20.42"
+    _patch_baostock_recv()
+    lg = bs.login()
+    if lg.error_code != "0":
+        raise RuntimeError(f"w{wid} login failed: {lg.error_msg}")
+    ok = empty = err = 0
+    try:
+        for c6 in codes:
+            dst = SHARD_DIR / f"{c6}.parquet"
+            if dst.exists() and dst.stat().st_size > 200:
+                ok += 1; continue
+            bc = f"sh.{c6}" if c6.startswith(("60", "68")) else f"sz.{c6}"
+            rows = None
+            for att in range(3):
+                try:
+                    rs = bs.query_history_k_data_plus(
+                        bc, "date,time,open,high,low,close,volume,amount",
+                        start_date=start_dt, end_date=end_dt, frequency="5", adjustflag="3",
+                    )
+                    if rs.error_code != "0": raise RuntimeError(rs.error_msg)
+                    tmp_r = []
+                    while rs.next(): tmp_r.append(rs.get_row_data())
+                    rows = tmp_r; break
+                except Exception:
+                    try: bs.logout()
+                    except Exception: pass
+                    time.sleep(0.8 * (att + 1))
+                    bs.login()
+            if rows is None:
+                err += 1; continue
+            if not rows:
+                empty += 1; continue
+            df = pd.DataFrame(rows, columns=["date", "time", "open", "high", "low", "close", "volume", "amount"])
+            df["c6"] = c6
+            df["hhmm_int"] = df["time"].str.slice(8, 12).astype("int16")
+            for col in ("open", "high", "low", "close"):
+                df[col] = pd.to_numeric(df[col], errors="coerce").astype("float32")
+            for col in ("volume", "amount"):
+                df[col] = pd.to_numeric(df[col], errors="coerce").astype("float64")
+            df = df[["c6", "date", "hhmm_int", "open", "high", "low", "close", "volume", "amount"]]
+            tmp_p = SHARD_DIR / f".{c6}.{os.getpid()}.tmp"
+            df.to_parquet(tmp_p, index=False, compression="zstd")
+            os.replace(tmp_p, dst)
+            ok += 1
+    finally:
+        try: bs.logout()
+        except Exception: pass
+    return {"wid": wid, "ok": ok, "empty": empty, "err": err}
+
+
+def _load_ordered_universe() -> tuple[list[str], set[str]]:
+    adf = pd.read_parquet(A_DAILY_PQ, columns=["ticker", "date"])
+    adf["date"] = pd.to_datetime(adf["date"])
+    all_c = sorted(adf[adf["date"] >= "2025-01-01"]["ticker"].astype(str).str[:6].unique())
+    all_c = [c for c in all_c if c.startswith(("00", "30", "60", "68"))]
+    raw = json.loads(L3_POOLS_JSON.read_text(encoding="utf-8"))
+    core = {str(c)[:6] for segs in raw["l1_segments"].values() for s in segs for c in s["codes"]} & set(all_c)
+    ordered = sorted(core) + [c for c in all_c if c not in core]
+    return ordered, core
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--start", default="2025-01-01")
+    ap.add_argument("--end", default=dt.date.today().strftime("%Y-%m-%d"))
+    ap.add_argument("--batch", type=int, default=24)
+    args = ap.parse_args()
+
+    OUT_DIR.mkdir(parents=True, exist_ok=True); SHARD_DIR.mkdir(parents=True, exist_ok=True)
+    LOCK_FILE.parent.mkdir(parents=True, exist_ok=True)
+    lf = open(LOCK_FILE, "a+")
+    try:
+        fcntl.flock(lf.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("[SKIP] Another full_a_5m_2y_warehouse download is already running.", flush=True)
+        return 0
+
+    ordered, core = _load_ordered_universe()
+    done_init = {p.stem for p in SHARD_DIR.glob("*.parquet") if p.stat().st_size > 200}
+    todo = [c for c in ordered if c not in done_init]
+    t0 = time.time()
+    print(f"[START] total={len(ordered)} core221={len(core)} already_done={len(done_init)} todo={len(todo)} workers={args.workers}", flush=True)
+
+    chunks = [todo[i:i + args.batch] for i in range(0, len(todo), args.batch)]
+    tot_ok = tot_emp = tot_err = 0
+    with ProcessPoolExecutor(max_workers=args.workers) as ex:
+        futs = [ex.submit(_worker_run, (i % args.workers, ch, args.start, args.end)) for i, ch in enumerate(chunks)]
+        for fut in as_completed(futs):
+            res = fut.result()
+            tot_ok += res["ok"]; tot_emp += res["empty"]; tot_err += res["err"]
+            done_now = {p.stem for p in SHARD_DIR.glob("*.parquet") if p.stat().st_size > 200}
+            el_m = max((time.time() - t0) / 60.0, 0.01)
+            spd = tot_ok / el_m
+            rem = max(0, len(ordered) - len(done_now))
+            eta_m = rem / spd if spd > 0 else 999.0
+            core_done = len(done_now & core)
+            prog = {
+                "updated_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "done_all": len(done_now), "total_all": len(ordered),
+                "done_core221": core_done, "total_core221": len(core),
+                "session_ok": tot_ok, "session_empty": tot_emp, "session_err": tot_err,
+                "stocks_per_min": round(spd, 2), "eta_min_all": round(eta_m, 1),
+                "eta_min_core221": round(max(0, len(core) - core_done) / spd, 1) if spd > 0 else 999.0,
+            }
+            tmp_j = PROG_JSON.with_suffix(".tmp")
+            tmp_j.write_text(json.dumps(prog, ensure_ascii=False, indent=2), encoding="utf-8")
+            os.replace(tmp_j, PROG_JSON)
+            print(f"[PROG] all={len(done_now)}/{len(ordered)} core221={core_done}/{len(core)} spd={spd:.1f}/min eta_core={prog['eta_min_core221']}m eta_all={prog['eta_min_all']}m err={tot_err}", flush=True)
+    print(f"[DONE] finished in {(time.time()-t0)/60:.1f}m ok={tot_ok} empty={tot_emp} err={tot_err}", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

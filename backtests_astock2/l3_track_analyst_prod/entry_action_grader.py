@@ -16,53 +16,33 @@ HOLD_QUEUE_JSON = Path(__file__).resolve().parent / "hold_watch_queue.json"
 
 
 def classify_action(radar: dict[str, Any], t1_gap: float | None = None, og_t1_gap: float | None = None) -> dict[str, Any]:
-    """Deterministic 433-day verified 3-category classifier. If t1_gap is None, returns EOD/09:10 preview."""
+    """Simple binary decision (能买 / 先等) verified on 433d; removes debunked intraday-dip buying."""
     w_sharp = bool(radar.get("w_sharp"))
     bw_hit = bool(radar.get("bw_hit"))
-    st_l1 = int(radar.get("st_l1") or 1)
     og1 = str(radar.get("og1") or "消费")
-
-    score = 80
     notes = list(radar.get("reasons") or [])
-    if w_sharp:
-        score -= 25
-    elif bw_hit:
-        score -= 10
-    if (not w_sharp) and st_l1 >= 2:
-        score += 10
 
     if t1_gap is None:
         if w_sharp:
-            cat, hint = "预判·缓2至3天再买", "互斥对手盘已启动，明早09:26再确认竞价"
-        elif bw_hit:
-            cat, hint = "预判·等盘中回落买", f"{og1}标志股先动，明早09:26紧盯本赛道与{og1}开盘"
-        else:
-            cat, hint = "预判·直接买", "互斥对手盘安静，明早09:26竞价健康即直接买"
-        return {"stage": "pre", "score": score, "category": cat, "hint": hint, "reasons": notes}
+            return {"stage": "pre", "score": 40, "category": "预判·先等", "hint": "互斥对手盘已启动，明早09:26确认", "reasons": notes}
+        if bw_hit:
+            return {"stage": "pre", "score": 70, "category": "预判·盯竞价", "hint": f"{og1}标志股先动，明早09:26确认", "reasons": notes}
+        return {"stage": "pre", "score": 90, "category": "预判·能买", "hint": "对手盘安静，明早09:26无异常即可买", "reasons": notes}
 
-    # Final 09:26 auction grading (verified across 433 days, 2025 & 2026 OOS)
     og_gap = float(og_t1_gap or 0.0)
     auc_squeeze = (w_sharp or bw_hit) and (t1_gap < 0.0 or og_gap > 0.2)
+    awk_gap = 1.5 <= t1_gap < 3.0
     if auc_squeeze:
-        score -= 20
         notes.append(f"竞价确认分流(本{t1_gap:+.2f}%/{og1}{og_gap:+.2f}%)")
-    if 1.5 <= t1_gap < 3.0:
-        score -= 15
-        notes.append(f"开盘落在+{t1_gap:.2f}%尴尬高开区")
-    elif (not w_sharp) and t1_gap >= 3.0:
-        score += 10
-        notes.append(f"一致大高开+{t1_gap:.2f}%")
-    elif (not w_sharp) and (-0.5 <= t1_gap < 1.5):
-        score += 5
+    if awk_gap:
+        notes.append(f"开盘在+{t1_gap:.2f}%尴尬高开区")
 
-    if score >= 80:
-        cat, hint = "直接买", "互斥安静且开盘健康，按核心票正常直接买"
-    elif score >= 60:
-        cat, hint = "等盘中回落买", "09:30不追高开，等盘中回落再低吸或轻仓试"
+    if w_sharp or auc_squeeze or awk_gap:
+        cat, score, hint = "先等", 40, "今天别追，等未来3天先跌后收阳企稳再接，无阳放弃"
     else:
-        cat, hint = "缓2至3天再买", "今早不买，等先跌后收阳企稳次日再接，3天无阳则放弃"
+        cat, score, hint = "能买", 90, "盘前条件通过，可按自己节奏买（若盘中大回落或对手盘大涨则停手）"
     return {
-        "stage": "auction", "score": int(score), "category": cat, "hint": hint,
+        "stage": "auction", "score": score, "category": cat, "hint": hint,
         "t1_gap": round(float(t1_gap), 2), "og_t1_gap": round(og_gap, 2), "reasons": notes,
     }
 

@@ -78,7 +78,7 @@ def main() -> int:
     click_codes_in_ths(click_order)
     time.sleep(0.8)
     recent = read_recent_browse(max(len(codes) + 5, 25))
-    found = {x.split("|")[0] for x in recent[: len(codes) + 3]}
+    found = {x.split("|")[0] for x in recent[: len(codes) + 3]} | {x.split("|")[-1] for x in recent[: len(codes) + 3] if x.split("|")[-1]}
     missing = [c for c in codes if c not in found]
 
     if missing:
@@ -86,7 +86,7 @@ def main() -> int:
         click_codes_in_ths(retry_order, wait_search=0.8, wait_open=0.7)
         time.sleep(0.8)
         recent = read_recent_browse(max(len(codes) + 5, 25))
-        found = {x.split("|")[0] for x in recent[: len(codes) + 5]}
+        found = {x.split("|")[0] for x in recent[: len(codes) + 5]} | {x.split("|")[-1] for x in recent[: len(codes) + 5] if x.split("|")[-1]}
         missing = [c for c in codes if c not in found]
 
     print(f"VERIFIED: {len(codes) - len(missing)}/{len(codes)} | MISSING: {missing}")

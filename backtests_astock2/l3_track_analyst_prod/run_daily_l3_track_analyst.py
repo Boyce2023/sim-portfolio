@@ -140,9 +140,9 @@ def _run_auction_slot(args: argparse.Namespace, now_cst: dt.datetime) -> int:
     t1_gap = float(sum(g1_vals) / len(g1_vals))
     og_gap = float(sum(og_vals) / len(og_vals)) if og_vals else 0.0
     grade = classify_action(radar, t1_gap=t1_gap, og_t1_gap=og_gap)
-    defer_item = {"signal_date": trade_date, "nm1": nm1, "l1_1": radar["l1_1"], "g1": radar["g1"]} if grade["category"] == "缓2至3天再买" else None
+    defer_item = {"signal_date": trade_date, "nm1": nm1, "l1_1": radar["l1_1"], "g1": radar["g1"]} if grade["category"] == "先等" else None
     dip_ready = update_and_check_dip_queue(mats, trade_date, new_defer_item=defer_item, write_disk=(not args.dry_run))
-    buy_item = {"entry_date": today_str, "nm1": nm1, "og1": og1, "half_sold": False} if grade["category"] == "直接买" else None
+    buy_item = {"entry_date": today_str, "nm1": nm1, "og1": og1, "half_sold": False} if grade["category"] == "能买" else None
     if buy_item and not args.dry_run:
         update_and_check_hold_watch(mats, trade_date, new_buy_item=buy_item, write_disk=True)
     msg = format_auction_feishu_msg(today_str, state, radar, grade, dip_ready)

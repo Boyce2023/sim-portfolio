@@ -1,6 +1,6 @@
 {
-  "audited_at": "2026-12-18 11:08:12",
-  "elapsed_sec": 2.11,
+  "audited_at": "2026-12-18 14:00:03",
+  "elapsed_sec": 2.21,
   "status": "WARN_P1",
   "latest_trade_date": "2026-12-17",
   "fine_pool_file": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/mainline_master/l3_core_pools_latest.json",
@@ -8,10 +8,10 @@
   "fine_stats": {
     "l1_count": 32,
     "l3_count": 221,
-    "unique_core_codes": 2171
+    "unique_core_codes": 2174
   },
   "parity_vs_live_master": {
-    "matched_same_l1": 1872,
+    "matched_same_l1": 1875,
     "cross_l1_drift_count": 299,
     "missing_in_live_master_count": 0,
     "top_drift_pairs": [
@@ -508,7 +508,7 @@
     "missing_from_flow_chip": []
   },
   "hygiene_p1": {
-    "count": 107,
+    "count": 110,
     "listed_lt_60d": [],
     "low_liq_med20_lt_0p8yi": [
       {
@@ -525,6 +525,11 @@
         "code6": "000404",
         "name": "长虹华意",
         "med20_amt_yi": 0.683
+      },
+      {
+        "code6": "000501",
+        "name": "武商集团",
+        "med20_amt_yi": 0.639
       },
       {
         "code6": "000516",
@@ -545,6 +550,11 @@
         "code6": "000576",
         "name": "甘化科工",
         "med20_amt_yi": 0.746
+      },
+      {
+        "code6": "000715",
+        "name": "中兴商业",
+        "med20_amt_yi": 0.7
       },
       {
         "code6": "000791",
@@ -750,19 +760,9 @@
         "code6": "600230",
         "name": "沧州大化",
         "med20_amt_yi": 0.781
-      },
-      {
-        "code6": "600266",
-        "name": "城建发展",
-        "med20_amt_yi": 0.787
-      },
-      {
-        "code6": "600292",
-        "name": "电投水电",
-        "med20_amt_yi": 0.785
       }
     ],
-    "low_liq_total_count": 102,
+    "low_liq_total_count": 105,
     "recent_90d_severe_notices": [
       {
         "code6": "000612",
