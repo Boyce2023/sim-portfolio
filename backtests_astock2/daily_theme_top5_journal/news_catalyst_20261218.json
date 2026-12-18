@@ -1,0 +1,2033 @@
+{
+  "schema_version": "1.0",
+  "date": "2026-12-18",
+  "generated_at": "2026-12-18 15:05:06 CST",
+  "data_freshness": {
+    "scan_1502": "2026-12-18 (slot=1502, stocks=5231)",
+    "zsxq_max_date": "2026-12-18 14:59 (pq=0, md=246)",
+    "policy_max_date": "2026-12-14 (board=2026-12-17)",
+    "macro_consensus": "2026-12-18 (2026-12-18T14:23)",
+    "eod_report": "2026-12-15"
+  },
+  "market_regime_and_sentiment": {
+    "short_term_sentiment": {
+      "prev_zt_date": "2026-12-17",
+      "prev_zt_source": "ths_limit_up_daily",
+      "prev_zt_total": 47,
+      "prev_zt_matched": 47,
+      "prev_zt_avg_pct": 1.95,
+      "prev_zt_red_count": 27,
+      "prev_zt_red_rate_pct": 57.4,
+      "prev_zt_nuke_count": 6,
+      "prev_zt_nuke_rate_pct": 12.8,
+      "prev_zt_promo_count": 10,
+      "prev_zt_promo_rate_pct": 21.3,
+      "market_zt_count": 66,
+      "market_dt_count": 30,
+      "total_seal_bid_yi": 0.0,
+      "temperature_label": "红灯偏冷/大跌多",
+      "local_signal_refs": {
+        "daily_order_signal": {
+          "trade_date": "2026-12-18",
+          "is_today": true,
+          "rd049_light": "L1_纯绿畅通",
+          "v22_pick": "全线空仓观望",
+          "buy_mode": "NONE",
+          "sell_code": "600103.SH"
+        }
+      }
+    },
+    "scan_meta": {
+      "slot": "1502",
+      "stock_count": 5231,
+      "total_amt_yi": 13464.83,
+      "total_zt": 66,
+      "total_dt": 30
+    },
+    "eod_state": {
+      "as_of_date": "2026-12-15",
+      "broad_index_ma60": {
+        "csi300": {
+          "close": 3991.33,
+          "ma60": 4135.33,
+          "dist_ma60_pct": -3.48,
+          "above_ma60": false
+        },
+        "chinext": {
+          "close": 2329.16,
+          "ma60": 2649.85,
+          "dist_ma60_pct": -12.1,
+          "above_ma60": false
+        },
+        "csi1000": {
+          "close": 6195.61,
+          "ma60": 6581.32,
+          "dist_ma60_pct": -5.86,
+          "above_ma60": false
+        }
+      },
+      "policy_counter_gate": null,
+      "macro_gates": {
+        "POL": {
+          "gate_open": true,
+          "n_eligible": 22,
+          "n_passed": 19
+        },
+        "US": {
+          "gate_open": true,
+          "n_eligible": 0,
+          "n_passed": 0
+        },
+        "SG": {
+          "gate_open": true,
+          "n_eligible": 1,
+          "n_passed": 0
+        },
+        "PB": {
+          "gate_open": true,
+          "n_eligible": 0,
+          "n_passed": 0
+        },
+        "ROT": {
+          "gate_open": false,
+          "disabled": true,
+          "n_eligible": 0,
+          "n_passed": 0
+        }
+      },
+      "pending_buys_top3": [],
+      "buwen_macro_overlay": [
+        {
+          "code6": "300567",
+          "name": "精测电子",
+          "buwen_macro_delta": 0.0,
+          "buwen_reason": "宏观中性(机械设备/仪器仪表 | ZSXQ:半导体设备材料与光刻[正统度69%]: 半导体设备材料与光刻 100% 77/103)"
+        },
+        {
+          "code6": "002371",
+          "name": "北方华创",
+          "buwen_macro_delta": 10.0,
+          "buwen_reason": "宏观加分:国产链主线(国内链_半导体设备)(+10)"
+        },
+        {
+          "code6": "688195",
+          "name": "腾景科技",
+          "buwen_macro_delta": 0.0,
+          "buwen_reason": "宏观中性(电子/光学元件 | ZSXQ:光互联[正统度46%]: 光模块CPO 99% / 光纤激光 1% 96/96)"
+        },
+        {
+          "code6": "301366",
+          "name": "一博科技",
+          "buwen_macro_delta": 0.0,
+          "buwen_reason": "宏观中性(海外链/海外链_PCB | ZSXQ:PCB与覆铜板[正统度40%]: PCB与覆铜板 100% 5/5)"
+        },
+        {
+          "code6": "688531",
+          "name": "日联科技",
+          "buwen_macro_delta": 0.0,
+          "buwen_reason": "宏观中性(机械设备/其他专用设备 | ZSXQ:光互联[正统度60%]: 光模块CPO 96% / 光纤激光 4% 25/53)"
+        },
+        {
+          "code6": "301200",
+          "name": "大族数控",
+          "buwen_macro_delta": 0.0,
+          "buwen_reason": "宏观中性(海外链/海外链_PCB设备 | ZSXQ:PCB与覆铜板[正统度41%]: PCB与覆铜板 100% 137/168)"
+        },
+        {
+          "code6": "688608",
+          "name": "恒玄科技",
+          "buwen_macro_delta": 0.0,
+          "buwen_reason": "宏观中性(国内链/国内链_芯片设计 | ZSXQ:消费电子与果链/AI终端[正统度41%]: 消费电子与果链/AI终端 100% 32/41)"
+        },
+        {
+          "code6": "601666",
+          "name": "平煤股份",
+          "buwen_macro_delta": 0.0,
+          "buwen_reason": "宏观中性(煤炭/焦煤 | ZSXQ:煤炭与电力公用[正统度18%]: 煤炭与电力公用 100% 11/12)"
+        },
+        {
+          "code6": "688835",
+          "name": "高凯技术",
+          "buwen_macro_delta": 0.0,
+          "buwen_reason": "宏观中性(机械设备/其他自动化设备 | ZSXQ:半导体设备材料与光刻[正统度67%]: 半导体设备材料与光刻 100% 9/19)"
+        },
+        {
+          "code6": "688652",
+          "name": "京仪装备",
+          "buwen_macro_delta": 10.0,
+          "buwen_reason": "宏观加分:国产链主线(国内链_半导体设备)(+10)"
+        },
+        {
+          "code6": "688596",
+          "name": "正帆科技",
+          "buwen_macro_delta": 20.0,
+          "buwen_reason": "宏观加分:国产链主线(国内链_半导体设备)(+10) | 个股[真公募核心](+10):正统半导体票，不像游资闷杀盘，且相对半导体大票筹码更轻"
+        },
+        {
+          "code6": "688049",
+          "name": "炬芯科技",
+          "buwen_macro_delta": 0.0,
+          "buwen_reason": "宏观中性(国内链/国内链_芯片设计 | ZSXQ:消费电子与果链/AI终端[正统度33%]: 消费电子与果链/AI终端 100% 9/17)"
+        },
+        {
+          "code6": "688778",
+          "name": "厦钨新能",
+          "buwen_macro_delta": 0.0,
+          "buwen_reason": "宏观中性(电力设备/电池化学品 | ZSXQ:锂电固态[正统度58%]: 固态电池 79% / 锂电池 21% 67/75)"
+        },
+        {
+          "code6": "000603",
+          "name": "盛达资源",
+          "buwen_macro_delta": 0.0,
+          "buwen_reason": "宏观中性(有色金属/铅锌 | ZSXQ:黄金与白银贵金属[正统度25%]: 黄金与白银贵金属 100% 24/31)"
+        },
+        {
+          "code6": "002980",
+          "name": "华盛昌",
+          "buwen_macro_delta": 0.0,
+          "buwen_reason": "宏观中性(电力设备/电工仪器仪表 | ZSXQ:光互联[正统度43%]: 光模块CPO 96% / 高速铜连 4% 47/61)"
+        }
+      ]
+    },
+    "macro_consensus": {
+      "regime": "SIDEWAYS",
+      "summary": "regime SIDEWAYS | AI/Token引擎=加固+27 · 全球流动性引擎=稳定-12 | 美国地基-1 中国地基-3",
+      "foundations": {
+        "us": {
+          "status": "稳定",
+          "temperature": -1
+        },
+        "cn": {
+          "status": "稳定",
+          "temperature": -3
+        }
+      },
+      "for_astock": {
+        "engines": [
+          {
+            "name": "AI/Token引擎",
+            "status": "加固",
+            "temperature": 27,
+            "stage": "该潜伏源头(叙事/真伪加固但扩散未满=起爆向)",
+            "nodes": [
+              "光模块/光互联",
+              "液冷",
+              "PCB/CCL",
+              "铜缆",
+              "HBM/存储",
+              "半导体设备",
+              "铜矿/钨矿/石英"
+            ],
+            "扩散temp": 5
+          },
+          {
+            "name": "全球流动性引擎",
+            "status": "稳定",
+            "temperature": -12,
+            "stage": "观望",
+            "nodes": [
+              "利率敏感成长",
+              "黄金/有色",
+              "港股/外资敏感",
+              "高股息(对立)"
+            ],
+            "扩散temp": -10
+          }
+        ],
+        "cn_foundation": {
+          "status": "稳定",
+          "temperature": -3
+        },
+        "note": "信念地基读数, 供扫描Step0前做映射参考; 不构成建仓理由(仍需产品级研究+A-门槛)"
+      }
+    },
+    "policy_polymarket": {
+      "market_snapshot": {
+        "as_of_market_date": "2026-12-17",
+        "csi300_close": 3992.54,
+        "sh_comp_close": 3616.04,
+        "total_amount_yi": 13512.3,
+        "bench_dd_60d_pct": -12.15,
+        "bench_ret_20d_pct": 0.19,
+        "amount_pct_250d_pct": 1.2,
+        "zt_cnt_5d": 47.8,
+        "max_streak_5d": 6,
+        "v3_score_live": 46,
+        "v3_score_eod": 46,
+        "etf22_wflow_5d_yi": 287.0,
+        "days_since_hard_rescue": 3
+      },
+      "live_contracts_summary": [
+        {
+          "contract_id": "PM-01",
+          "track": "Track 1",
+          "question": "2027-01-31 前深交所是否正式发布《创业板股票做市交易业务细则》？",
+          "deadline": "2027-01-31",
+          "model_prob_pct": 53.8,
+          "model_verdict": "高把握"
+        },
+        {
+          "contract_id": "PM-02",
+          "track": "Track 1",
+          "question": "2027-02-28 前证监会是否正式出台新一轮「量化交易或股份减持」优化细则？",
+          "deadline": "2027-02-28",
+          "model_prob_pct": 45.9,
+          "model_verdict": "高把握"
+        },
+        {
+          "contract_id": "PM-03",
+          "track": "Track 4A",
+          "question": "2026-12-31 前12月中央政治局会议通稿是否明确提及「资本市场/股市」（决定F008 vs F009）？",
+          "deadline": "2026-12-31",
+          "model_prob_pct": 84.1,
+          "model_verdict": "中校准"
+        },
+        {
+          "contract_id": "PM-04",
+          "track": "Track 4B",
+          "question": "2027-01-31 前12月中央经济工作会议后30天内是否配套落地资本市场硬政策？",
+          "deadline": "2027-01-31",
+          "model_prob_pct": 61.4,
+          "model_verdict": "高把握"
+        },
+        {
+          "contract_id": "PM-05",
+          "track": "Track 2A",
+          "question": "2027-01-14 前（未来20交易日）是否再出台新一轮「央行/证监会/交易所」逆周期硬稳市工具？",
+          "deadline": "2027-01-14",
+          "model_prob_pct": 46.3,
+          "model_verdict": "中校准"
+        },
+        {
+          "contract_id": "PM-06",
+          "track": "Track 2B",
+          "question": "2027-01-14 前（未来20交易日）国家队 V3.0 评分是否再次触及 >= 60 分重手护盘？",
+          "deadline": "2027-01-14",
+          "model_prob_pct": 44.8,
+          "model_verdict": "中校准"
+        },
+        {
+          "contract_id": "PM-07",
+          "track": "Track 3A",
+          "question": "2026-12-31 前（未来10个交易日）沪深交易所是否启动新一轮重点监控点名或连板妖股停牌核查？",
+          "deadline": "2026-12-31",
+          "model_prob_pct": 38.3,
+          "model_verdict": "低技能参考"
+        },
+        {
+          "contract_id": "PM-08",
+          "track": "Track 4B / Track 1",
+          "question": "2026-12-31 前12月中央经济工作会议是否定调升级并触发新一轮部委产业专项文件簇？",
+          "deadline": "2026-12-31",
+          "model_prob_pct": 34.3,
+          "model_verdict": "中校准"
+        }
+      ]
+    }
+  },
+  "mainline_themes": [
+    {
+      "rank": 1,
+      "theme_id": "SUB_AI_CHIP_COMPUTE",
+      "theme_name": "AI芯片与国产算力",
+      "avg_pct": -1.05,
+      "amt_share_pct": 22.79,
+      "zt_count": 12,
+      "live_score": 8.15,
+      "status_tag": "真螺旋延续",
+      "zsxq_today_posts": 26,
+      "logic_tags": [
+        "真螺旋延续",
+        "Z_Q2_StealthMoney",
+        "Q0_Neutral",
+        "涨价催化",
+        "订单催化",
+        "纪要密集"
+      ],
+      "core_stocks": [
+        {
+          "code6": "300502",
+          "name": "新易盛",
+          "pct": -2.26,
+          "amt_yi": 131.51,
+          "zsxq_mentions": 3
+        },
+        {
+          "code6": "688825",
+          "name": "长鑫科技",
+          "pct": 2.12,
+          "amt_yi": 104.36,
+          "zsxq_mentions": 0
+        },
+        {
+          "code6": "002384",
+          "name": "东山精密",
+          "pct": -4.18,
+          "amt_yi": 104.26,
+          "zsxq_mentions": 0
+        }
+      ]
+    },
+    {
+      "rank": 2,
+      "theme_id": "SUB_DATA_ELEMENT_DIGITAL",
+      "theme_name": "数据要素与数字经济",
+      "avg_pct": 0.15,
+      "amt_share_pct": 1.84,
+      "zt_count": 4,
+      "live_score": 7.72,
+      "status_tag": "真螺旋延续",
+      "zsxq_today_posts": 2,
+      "logic_tags": [
+        "真螺旋延续",
+        "Z_Q2_StealthMoney",
+        "Q2_StealthFlow",
+        "涨价催化",
+        "订单催化",
+        "纪要密集"
+      ],
+      "core_stocks": [
+        {
+          "code6": "002268",
+          "name": "电科网安",
+          "pct": 5.96,
+          "amt_yi": 53.28,
+          "zsxq_mentions": 2
+        },
+        {
+          "code6": "002467",
+          "name": "二六三",
+          "pct": 3.76,
+          "amt_yi": 44.0,
+          "zsxq_mentions": 1
+        },
+        {
+          "code6": "002017",
+          "name": "东信和平",
+          "pct": 10.01,
+          "amt_yi": 15.63,
+          "zsxq_mentions": 1
+        }
+      ]
+    },
+    {
+      "rank": 3,
+      "theme_id": "SUB_TRAVEL_AVIATION",
+      "theme_name": "旅游免税与航空机场",
+      "avg_pct": 0.21,
+      "amt_share_pct": 1.75,
+      "zt_count": 4,
+      "live_score": 6.54,
+      "status_tag": "新催化起爆",
+      "zsxq_today_posts": 5,
+      "logic_tags": [
+        "新催化起爆",
+        "Z_Q2_StealthMoney",
+        "Q3_EmptyNoise",
+        "订单催化"
+      ],
+      "core_stocks": [
+        {
+          "code6": "600376",
+          "name": "首开股份",
+          "pct": 6.59,
+          "amt_yi": 19.12,
+          "zsxq_mentions": 1
+        },
+        {
+          "code6": "000721",
+          "name": "西安饮食",
+          "pct": 10.02,
+          "amt_yi": 15.96,
+          "zsxq_mentions": 1
+        },
+        {
+          "code6": "601579",
+          "name": "会稽山",
+          "pct": -3.31,
+          "amt_yi": 10.88,
+          "zsxq_mentions": 0
+        }
+      ]
+    },
+    {
+      "rank": 4,
+      "theme_id": "SUB_BAIJIU",
+      "theme_name": "白酒与烈酒",
+      "avg_pct": 0.09,
+      "amt_share_pct": 2.33,
+      "zt_count": 4,
+      "live_score": 6.18,
+      "status_tag": "新催化起爆",
+      "zsxq_today_posts": 7,
+      "logic_tags": [
+        "新催化起爆",
+        "Z_Q2_StealthMoney",
+        "Q0_Neutral",
+        "涨价催化",
+        "订单催化"
+      ],
+      "core_stocks": [
+        {
+          "code6": "600519",
+          "name": "XD贵州茅",
+          "pct": 2.02,
+          "amt_yi": 50.44,
+          "zsxq_mentions": 0
+        },
+        {
+          "code6": "000721",
+          "name": "西安饮食",
+          "pct": 10.02,
+          "amt_yi": 15.96,
+          "zsxq_mentions": 1
+        },
+        {
+          "code6": "000858",
+          "name": "五 粮 液",
+          "pct": 0.22,
+          "amt_yi": 11.73,
+          "zsxq_mentions": 4
+        }
+      ]
+    },
+    {
+      "rank": 5,
+      "theme_id": "SUB_QUANTUM_BCI",
+      "theme_name": "量子科技与脑机接口",
+      "avg_pct": 0.03,
+      "amt_share_pct": 1.29,
+      "zt_count": 4,
+      "live_score": 6.0,
+      "status_tag": "真螺旋延续",
+      "zsxq_today_posts": 3,
+      "logic_tags": [
+        "真螺旋延续",
+        "Z_Q2_StealthMoney",
+        "Q1_Resonance",
+        "涨价催化",
+        "订单催化",
+        "纪要密集"
+      ],
+      "core_stocks": [
+        {
+          "code6": "002268",
+          "name": "电科网安",
+          "pct": 5.96,
+          "amt_yi": 53.28,
+          "zsxq_mentions": 2
+        },
+        {
+          "code6": "002017",
+          "name": "东信和平",
+          "pct": 10.01,
+          "amt_yi": 15.63,
+          "zsxq_mentions": 1
+        },
+        {
+          "code6": "002212",
+          "name": "天融信",
+          "pct": -3.24,
+          "amt_yi": 12.24,
+          "zsxq_mentions": 0
+        }
+      ]
+    },
+    {
+      "rank": 6,
+      "theme_id": "SUB_EDUCATION",
+      "theme_name": "教育与职业培训",
+      "avg_pct": 1.78,
+      "amt_share_pct": 0.09,
+      "zt_count": 0,
+      "live_score": 6.0,
+      "status_tag": "新催化起爆",
+      "zsxq_today_posts": 1,
+      "logic_tags": [
+        "新催化起爆",
+        "Z_Q2_StealthMoney",
+        "Q0_Neutral",
+        "订单催化"
+      ],
+      "core_stocks": [
+        {
+          "code6": "300050",
+          "name": "世纪鼎利",
+          "pct": 10.64,
+          "amt_yi": 8.08,
+          "zsxq_mentions": 0
+        },
+        {
+          "code6": "300192",
+          "name": "科德教育",
+          "pct": 2.29,
+          "amt_yi": 2.88,
+          "zsxq_mentions": 0
+        },
+        {
+          "code6": "000526",
+          "name": "学大教育",
+          "pct": -0.81,
+          "amt_yi": 0.73,
+          "zsxq_mentions": 0
+        }
+      ]
+    },
+    {
+      "rank": 7,
+      "theme_id": "SUB_LIQUID_COOLING_DC_POWER",
+      "theme_name": "液冷与数据中心电源",
+      "avg_pct": -1.11,
+      "amt_share_pct": 11.4,
+      "zt_count": 9,
+      "live_score": 5.99,
+      "status_tag": "真螺旋延续",
+      "zsxq_today_posts": 10,
+      "logic_tags": [
+        "真螺旋延续",
+        "Z_Q2_StealthMoney",
+        "Q0_Neutral",
+        "涨价催化",
+        "订单催化",
+        "纪要密集"
+      ],
+      "core_stocks": [
+        {
+          "code6": "300502",
+          "name": "新易盛",
+          "pct": -2.26,
+          "amt_yi": 131.51,
+          "zsxq_mentions": 3
+        },
+        {
+          "code6": "000158",
+          "name": "常山北明",
+          "pct": 1.09,
+          "amt_yi": 54.63,
+          "zsxq_mentions": 0
+        },
+        {
+          "code6": "600410",
+          "name": "华胜天成",
+          "pct": -1.32,
+          "amt_yi": 49.4,
+          "zsxq_mentions": 0
+        }
+      ]
+    },
+    {
+      "rank": 8,
+      "theme_id": "SUB_EXPRESS_LOGISTICS",
+      "theme_name": "快递物流与供应链",
+      "avg_pct": 0.57,
+      "amt_share_pct": 0.26,
+      "zt_count": 2,
+      "live_score": 5.92,
+      "status_tag": "新催化起爆",
+      "zsxq_today_posts": 2,
+      "logic_tags": [
+        "新催化起爆",
+        "Z_Q2_StealthMoney",
+        "Q0_Neutral",
+        "订单催化"
+      ],
+      "core_stocks": [
+        {
+          "code6": "601086",
+          "name": "国芳集团",
+          "pct": 4.9,
+          "amt_yi": 7.79,
+          "zsxq_mentions": 0
+        },
+        {
+          "code6": "001317",
+          "name": "三羊马",
+          "pct": 10.01,
+          "amt_yi": 5.03,
+          "zsxq_mentions": 2
+        },
+        {
+          "code6": "002352",
+          "name": "顺丰控股",
+          "pct": 0.81,
+          "amt_yi": 5.0,
+          "zsxq_mentions": 1
+        }
+      ]
+    },
+    {
+      "rank": 9,
+      "theme_id": "SUB_FOOD_BEV_NEWCONSUME",
+      "theme_name": "大众食品饮料与新消费",
+      "avg_pct": 0.02,
+      "amt_share_pct": 2.62,
+      "zt_count": 5,
+      "live_score": 5.24,
+      "status_tag": "新催化起爆",
+      "zsxq_today_posts": 2,
+      "logic_tags": [
+        "新催化起爆",
+        "Z_Q2_StealthMoney",
+        "Q3_EmptyNoise",
+        "涨价催化",
+        "订单催化",
+        "纪要密集"
+      ],
+      "core_stocks": [
+        {
+          "code6": "000721",
+          "name": "西安饮食",
+          "pct": 10.02,
+          "amt_yi": 15.96,
+          "zsxq_mentions": 1
+        },
+        {
+          "code6": "601579",
+          "name": "会稽山",
+          "pct": -3.31,
+          "amt_yi": 10.88,
+          "zsxq_mentions": 0
+        },
+        {
+          "code6": "600127",
+          "name": "金健米业",
+          "pct": -2.68,
+          "amt_yi": 10.78,
+          "zsxq_mentions": 0
+        }
+      ]
+    },
+    {
+      "rank": 10,
+      "theme_id": "SUB_AI_AGENT_SAAS",
+      "theme_name": "AI大模型与软件应用",
+      "avg_pct": -0.8,
+      "amt_share_pct": 9.5,
+      "zt_count": 7,
+      "live_score": 4.5,
+      "status_tag": "新催化起爆",
+      "zsxq_today_posts": 25,
+      "logic_tags": [
+        "新催化起爆",
+        "Z_Q2_StealthMoney",
+        "Q0_Neutral",
+        "涨价催化",
+        "订单催化",
+        "纪要密集"
+      ],
+      "core_stocks": [
+        {
+          "code6": "000158",
+          "name": "常山北明",
+          "pct": 1.09,
+          "amt_yi": 54.63,
+          "zsxq_mentions": 0
+        },
+        {
+          "code6": "600410",
+          "name": "华胜天成",
+          "pct": -1.32,
+          "amt_yi": 49.4,
+          "zsxq_mentions": 0
+        },
+        {
+          "code6": "002281",
+          "name": "光迅科技",
+          "pct": -4.42,
+          "amt_yi": 49.23,
+          "zsxq_mentions": 0
+        }
+      ]
+    }
+  ],
+  "catalyst_events": [
+    {
+      "source": "zsxq",
+      "event_type": "price_hike",
+      "sentiment": "bullish",
+      "timestamp": "2026-12-18 13:58",
+      "title_snippet": "硫磺概念股 硫磺概念股主要看谁手里有硫磺或能自己产硫酸。炼化副产、硫铁矿、有色冶炼这三类直接受益，外购硫磺的磷肥企业反而成本承压。 炼化/天然气副产：中国石化（600028）年产能约834万吨，全国最大；中国石油（601857）约36...",
+      "tickers": [
+        "600028",
+        "601857",
+        "002493",
+        "000301",
+        "600346",
+        "000833",
+        "002538",
+        "600362"
+      ],
+      "themes": [
+        "石油天然气与油服",
+        "铜铝工业金属",
+        "基础化工与涨价周期品"
+      ]
+    },
+    {
+      "source": "zsxq",
+      "event_type": "order_cat",
+      "sentiment": "bullish",
+      "timestamp": "2026-12-18 09:29",
+      "title_snippet": "【科技策略】九部门重磅政策催化！人形机器人迈向标准化与规模化量产新时代，重视核心零部件价值重估！ 一、国家顶层设计持续完善，机器人产业迎来重要发展拐点！ 据最新通知，工业和信息化部等九部门印发《国家人形机器人产业标准体系建设指南（20...",
+      "tickers": [
+        "300007",
+        "603662",
+        "605488",
+        "301413",
+        "002886",
+        "002915",
+        "301076",
+        "003021"
+      ],
+      "themes": [
+        "人形机器人与减速器",
+        "AI大模型与软件应用",
+        "新材料与特种高分子"
+      ]
+    },
+    {
+      "source": "zsxq",
+      "event_type": "order_cat",
+      "sentiment": "bullish",
+      "timestamp": "2026-12-18 07:35",
+      "title_snippet": "盘前热点事件 一、昨日热点 机器人：首开股份",
+      "tickers": [
+        "600376",
+        "601777",
+        "002045",
+        "600877",
+        "002467",
+        "603169",
+        "000586",
+        "300502"
+      ],
+      "themes": [
+        "AI算力与光模块/CPO",
+        "PCB与覆铜板",
+        "半导体设备材料与光刻",
+        "存储芯片",
+        "消费电子与果链/AI终端"
+      ]
+    },
+    {
+      "source": "zsxq",
+      "event_type": "order_cat",
+      "sentiment": "bullish",
+      "timestamp": "2026-12-18 10:38",
+      "title_snippet": "【开源电子】近期半导体行业的变化与更新、全面看好国产半导体 NDAA法案大概率取消或推迟、扩产压制因素暂时消除 16日晚，NDAA的程序性决议第三次被否决，今年大概率无法通过，后续可能会在明年1月新国会开幕后再通过2027财年NDAA...",
+      "tickers": [
+        "002371",
+        "688012",
+        "688072",
+        "688361",
+        "300567",
+        "688729",
+        "688652",
+        "688981"
+      ],
+      "themes": [
+        "半导体设备材料与光刻",
+        "模拟功率芯片与晶圆代工",
+        "创新药与ADC/GLP1"
+      ]
+    },
+    {
+      "source": "zsxq",
+      "event_type": "order_cat",
+      "sentiment": "bullish",
+      "timestamp": "2026-12-18 14:56",
+      "title_snippet": "【ZJ具身智能】【机器人板块】选股思考：大票抓beta，低位找补涨 观点：我们认为大模型可以加速大脑小脑迭代、提升已经是市场共识，大模型厂商在机器人上投入力度越来越大，会带来模型迭代、机器人测试进步数据持续向市场释放，看好明年板块持续...",
+      "tickers": [
+        "601100",
+        "603119",
+        "002472",
+        "603179",
+        "002126",
+        "300217",
+        "603270",
+        "300100"
+      ],
+      "themes": [
+        "液冷与数据中心电源",
+        "人形机器人与减速器",
+        "AI大模型与软件应用",
+        "汽车零部件与一体化压铸",
+        "工程机械与轨道交通"
+      ]
+    },
+    {
+      "source": "zsxq",
+      "event_type": "order_cat",
+      "sentiment": "bullish",
+      "timestamp": "2026-12-18 12:18",
+      "title_snippet": "高盛  中国电网技术  电话会纪要：2027年特高压直流线路招标有望增多，出口订单趋势分化 高盛举办电力设备电话会系列，与平高电气、国电南瑞、特锐德（TGOOD）、四方股份、金盘科技及一家领先电力变压器企业（非上市）管理层交流。高盛偏...",
+      "tickers": [
+        "600312",
+        "600406",
+        "300001",
+        "601126",
+        "688676",
+        "002028",
+        "002270"
+      ],
+      "themes": [
+        "液冷与数据中心电源",
+        "储能与特高压电网",
+        "风电与海风",
+        "煤炭与电力公用"
+      ]
+    },
+    {
+      "source": "zsxq",
+      "event_type": "price_hike",
+      "sentiment": "bearish",
+      "timestamp": "2026-12-18 09:32",
+      "title_snippet": "小米集团 全年收入预计个位数下滑，行业存储成本上涨带来压力，依靠ASP（平均售价）提升对冲销量下滑，Q3 单季 ASP 提升约 40%，毛利率维持 9% 左右，年初目标 8%，当前实际水平略高于年初预期。汽车业务：全年销量目标上调至...",
+      "tickers": [
+        "603236",
+        "688049",
+        "603893",
+        "002881",
+        "002594"
+      ],
+      "themes": [
+        "AI大模型与软件应用",
+        "商业航天与卫星互联网",
+        "新能源汽车与整车",
+        "智能驾驶与汽车电子",
+        "锂电池与锂矿材料"
+      ]
+    },
+    {
+      "source": "zsxq",
+      "event_type": "order_cat",
+      "sentiment": "bullish",
+      "timestamp": "2026-12-18 14:27",
+      "title_snippet": "【国信电子|半导体硅片板块推荐】量增价升，行业基本面拐点确立 量增：国内IDM厂和晶圆代工厂扩产+产能利用率处于高位。半导体硅片作为基础原材料，在半导体加速国产化和本土化生产趋势中，需求量将增加。 价升：12英寸价格企稳回暖+长约到期...",
+      "tickers": [
+        "688126",
+        "688783",
+        "605358"
+      ],
+      "themes": [
+        "半导体设备材料与光刻",
+        "模拟功率芯片与晶圆代工",
+        "光伏与钙钛矿"
+      ]
+    },
+    {
+      "source": "zsxq",
+      "event_type": "price_hike",
+      "sentiment": "bullish",
+      "timestamp": "2026-12-18 09:01",
+      "title_snippet": "【ZX机械】量子计算板块推荐|近期催化密集，美国出口管制&国内政策加码共振，看好上游核心硬件环节 近期量子科技板块催化密集 1）谷歌落地商业化首单、IBM公布量子业务百亿美元投入计划",
+      "tickers": [
+        "688826",
+        "688337",
+        "688027"
+      ],
+      "themes": [
+        "稀土与战略小金属",
+        "量子科技与脑机接口",
+        "网络安全与信创国产软件",
+        "工业母机与机床自动化"
+      ]
+    },
+    {
+      "source": "zsxq",
+      "event_type": "price_hike",
+      "sentiment": "bullish",
+      "timestamp": "2026-12-18 13:57",
+      "title_snippet": "国产一个专家对未来 HBM 可得性 的评论 以下为专家观点 公司目前各代际芯片对于HBM的采用及库存匹配情况如何？",
+      "tickers": [
+        "688801",
+        "688795"
+      ],
+      "themes": [
+        "半导体设备材料与光刻",
+        "存储芯片",
+        "AI大模型与软件应用"
+      ]
+    },
+    {
+      "source": "zsxq",
+      "event_type": "price_hike",
+      "sentiment": "bullish",
+      "timestamp": "2026-12-18 12:23",
+      "title_snippet": "芯片公司 HBM 供应链、备货及替代方案交流 公司目前各代际芯片对于 HBM 的采用及库存匹配情况如何？ A：第一代架构产品主要采用HBM2E。HBM2E 在 2025 年已停产，但由于前期存在部分囤货，且该代际出货量规模较小，因此...",
+      "tickers": [
+        "688801",
+        "688795"
+      ],
+      "themes": [
+        "半导体设备材料与光刻",
+        "存储芯片",
+        "AI大模型与软件应用"
+      ]
+    },
+    {
+      "source": "zsxq",
+      "event_type": "order_cat",
+      "sentiment": "bullish",
+      "timestamp": "2026-12-18 11:10",
+      "title_snippet": "【碳化硅产业链迎来AI新催化】美股Wolfspeed暴涨超36%，三安光电、天岳先进值得关注！ 事件催化： 美光与美国碳化硅龙头Wolfspeed达成6亿美元战略合作，重点推进300mm碳化硅先进封装方案，拓展AI算力及HBM散热应用...",
+      "tickers": [
+        "600703",
+        "688234"
+      ],
+      "themes": [
+        "AI算力与光模块/CPO",
+        "AI芯片与国产算力",
+        "半导体设备材料与光刻",
+        "存储芯片",
+        "模拟功率芯片与晶圆代工"
+      ]
+    },
+    {
+      "source": "zsxq",
+      "event_type": "order_cat",
+      "sentiment": "bullish",
+      "timestamp": "2026-12-18 11:09",
+      "title_snippet": "刚果金政府要求艾芬豪矿业和紫金矿业取消卡莫阿铜矿露天采矿招标，或影响铜矿复产进度 监管要求：据彭博社报道，刚果金私营部门分包监管局（ARSP）于12月16日致函艾芬豪矿业（IVN-CN）与紫金矿业的合资企业卡莫阿铜业，要求其立即暂停露...",
+      "tickers": [
+        "601899",
+        "603993"
+      ],
+      "themes": [
+        "铜铝工业金属"
+      ]
+    },
+    {
+      "source": "zsxq",
+      "event_type": "order_cat",
+      "sentiment": "bullish",
+      "timestamp": "2026-12-18 10:33",
+      "title_snippet": "【量子安全终端双子星】 海能达｜卡位通信终端，主营困境反转。量子安全通信已从场景验证走向小批量采购，11月中标500台量子加密对讲机，单台售价4060元，后续PQC适配有望打开通信装备升级空间。26Q3扣非净利润同比+180%，反无人...",
+      "tickers": [
+        "002583",
+        "688272"
+      ],
+      "themes": [
+        "AI算力与光模块/CPO",
+        "消费电子与果链/AI终端",
+        "商业航天与卫星互联网",
+        "光纤光缆与卫星激光通信"
+      ]
+    },
+    {
+      "source": "zsxq",
+      "event_type": "order_cat",
+      "sentiment": "bullish",
+      "timestamp": "2026-12-18 10:29",
+      "title_snippet": "【国海机械】九州一轨：晶禧扩产投资上调至6.83亿元，金刚石订单有望实现突破 #晶禧扩产总投资上调至6.83亿、资金来源明确 晶禧扩产投资额由6.3亿元增加至6.83亿元，其中1.5亿元由轨交三个募投项目调出；剩余资金由自有资金、银行...",
+      "tickers": [
+        "688485",
+        "688041"
+      ],
+      "themes": [
+        "AI芯片与国产算力"
+      ]
+    },
+    {
+      "source": "zsxq",
+      "event_type": "order_cat",
+      "sentiment": "bullish",
+      "timestamp": "2026-12-18 09:30",
+      "title_snippet": "荣旗科技 核心观点： 荣旗科技以消费电子检测设备为基本盘，正加速向半导体检测、半导体精密零部件及光通信设备拓展。短期重点看收购德祺顺后的业绩并表及华海清科扩产带来的订单增长，中长期关注半导体检测和硅光设备业务突破。 德祺顺工商变更登记...",
+      "tickers": [
+        "301360",
+        "688120"
+      ],
+      "themes": [
+        "AI算力与光模块/CPO",
+        "AI芯片与国产算力",
+        "半导体设备材料与光刻",
+        "存储芯片",
+        "消费电子与果链/AI终端"
+      ]
+    },
+    {
+      "source": "zsxq",
+      "event_type": "price_hike",
+      "sentiment": "bullish",
+      "timestamp": "2026-12-18 09:28",
+      "title_snippet": "重视利尔化学和草铵膦行业的大变化 1、2026年10月四部门印发《》将草铵膦、精草铵膦及其盐纳入限制发展清单，明确限制类目录农药不再新增生产许可。 2、需求高增长成产业趋势。美国、巴西耐草铵膦大豆快速推广、草铵膦登记证持续扩张、草铵膦...",
+      "tickers": [
+        "002258",
+        "600062"
+      ],
+      "themes": [
+        "CXO与生命科学上游"
+      ]
+    },
+    {
+      "source": "zsxq",
+      "event_type": "order_cat",
+      "sentiment": "bullish",
+      "timestamp": "2026-12-18 14:36",
+      "title_snippet": "金盘科技：中美芯片合作预期升温，重点关注变压器龙头 一、数据中心订单爆发：前三季度累计新签销售订单111.18亿元，同比增长82.26%；其中数据中心领域新签订单56.78亿元，同比大增471.96%。第三季度数据中心单季新签订单18...",
+      "tickers": [
+        "688676"
+      ],
+      "themes": [
+        "储能与特高压电网"
+      ]
+    },
+    {
+      "source": "policy",
+      "event_type": "policy_macro",
+      "sentiment": "bullish",
+      "timestamp": "2026-12-14",
+      "title_snippet": "[2026-12-14 中央汇金/国家级投资平台] 证监会：加力发挥“国家队”稳市作用 支持中央汇金公司发挥类“平准基金”功能",
+      "tickers": [],
+      "themes": [
+        "宽基权重",
+        "大金融权重",
+        "稳市救市",
+        "流动性/长钱"
+      ]
+    },
+    {
+      "source": "macro",
+      "event_type": "policy_macro",
+      "sentiment": "neutral",
+      "timestamp": "2026-12-18T14:23",
+      "title_snippet": "regime SIDEWAYS | AI/Token引擎=加固+27 · 全球流动性引擎=稳定-12 | 美国地基-1 中国地基-3",
+      "tickers": [],
+      "themes": [
+        "光模块/光互联",
+        "液冷",
+        "PCB/CCL",
+        "铜缆",
+        "利率敏感成长",
+        "黄金/有色",
+        "港股/外资敏感",
+        "高股息(对立)"
+      ]
+    }
+  ],
+  "bullish_sectors": [
+    {
+      "sector": "AI芯片与国产算力",
+      "layer": "SUB_THEME",
+      "avg_pct": -1.05,
+      "zt_count": 12,
+      "reason": "真螺旋延续"
+    },
+    {
+      "sector": "数据要素与数字经济",
+      "layer": "SUB_THEME",
+      "avg_pct": 0.15,
+      "zt_count": 4,
+      "reason": "真螺旋延续"
+    },
+    {
+      "sector": "旅游免税与航空机场",
+      "layer": "SUB_THEME",
+      "avg_pct": 0.21,
+      "zt_count": 4,
+      "reason": "新催化起爆"
+    },
+    {
+      "sector": "白酒与烈酒",
+      "layer": "SUB_THEME",
+      "avg_pct": 0.09,
+      "zt_count": 4,
+      "reason": "新催化起爆"
+    },
+    {
+      "sector": "量子科技与脑机接口",
+      "layer": "SUB_THEME",
+      "avg_pct": 0.03,
+      "zt_count": 4,
+      "reason": "真螺旋延续"
+    },
+    {
+      "sector": "教育与职业培训",
+      "layer": "SUB_THEME",
+      "avg_pct": 1.78,
+      "zt_count": 0,
+      "reason": "新催化起爆"
+    },
+    {
+      "sector": "旅游及景区",
+      "layer": "SW2",
+      "avg_pct": 2.41,
+      "zt_count": 2,
+      "reason": "新催化起爆"
+    },
+    {
+      "sector": "电力",
+      "layer": "SW2",
+      "avg_pct": 1.13,
+      "zt_count": 4,
+      "reason": "新催化起爆"
+    },
+    {
+      "sector": "铁路公路",
+      "layer": "SW2",
+      "avg_pct": 1.44,
+      "zt_count": 2,
+      "reason": "新催化起爆"
+    },
+    {
+      "sector": "酒店餐饮",
+      "layer": "SW2",
+      "avg_pct": 1.06,
+      "zt_count": 1,
+      "reason": "新催化起爆"
+    },
+    {
+      "sector": "互联网电商",
+      "layer": "SW2",
+      "avg_pct": 0.66,
+      "zt_count": 2,
+      "reason": "新催化起爆"
+    },
+    {
+      "sector": "专用设备",
+      "layer": "SW2",
+      "avg_pct": -0.48,
+      "zt_count": 4,
+      "reason": "新催化起爆"
+    }
+  ],
+  "bearish_or_avoid_sectors": [
+    {
+      "sector": "电机Ⅱ",
+      "layer": "SW2",
+      "avg_pct": -1.96,
+      "zt_count": 0,
+      "reason": "消息热但资金冷提示"
+    },
+    {
+      "sector": "摩托车及其他",
+      "layer": "SW2",
+      "avg_pct": -0.78,
+      "zt_count": 0,
+      "reason": "消息热但资金冷提示"
+    },
+    {
+      "sector": "房屋建设Ⅱ",
+      "layer": "SW2",
+      "avg_pct": -2.83,
+      "zt_count": 0,
+      "reason": "申万二级领跌"
+    },
+    {
+      "sector": "自动化设备",
+      "layer": "SW2",
+      "avg_pct": -2.39,
+      "zt_count": 0,
+      "reason": "申万二级领跌"
+    },
+    {
+      "sector": "元件",
+      "layer": "SW2",
+      "avg_pct": -2.35,
+      "zt_count": 0,
+      "reason": "申万二级领跌"
+    },
+    {
+      "sector": "黑色家电",
+      "layer": "SW2",
+      "avg_pct": -2.26,
+      "zt_count": 0,
+      "reason": "申万二级领跌"
+    }
+  ],
+  "core_linked_stocks": [
+    {
+      "code6": "000858",
+      "name": "五粮液",
+      "sw2": "白酒Ⅱ",
+      "theme": "白酒与烈酒",
+      "catalyst_tags": [
+        "纪要提及",
+        "主线龙头"
+      ],
+      "zsxq_today_cnt": 4,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "688105",
+      "name": "诺唯赞",
+      "sw2": "生物制品",
+      "theme": "其他生物制品",
+      "catalyst_tags": [
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 4,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "603119",
+      "name": "浙江荣泰",
+      "sw2": "汽车零部件",
+      "theme": "其他汽车零部件",
+      "catalyst_tags": [
+        "涨价催化",
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 4,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "688356",
+      "name": "键凯科技",
+      "sw2": "化学制药",
+      "theme": "原料药",
+      "catalyst_tags": [
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 4,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "688114",
+      "name": "华大智造",
+      "sw2": "医疗器械",
+      "theme": "医疗设备",
+      "catalyst_tags": [
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 4,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "688137",
+      "name": "近岸蛋白",
+      "sw2": "生物制品",
+      "theme": "其他生物制品",
+      "catalyst_tags": [
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 4,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "300502",
+      "name": "新易盛",
+      "sw2": "通信设备",
+      "theme": "AI芯片与国产算力",
+      "catalyst_tags": [
+        "纪要提及",
+        "订单催化",
+        "主线龙头"
+      ],
+      "zsxq_today_cnt": 3,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "300394",
+      "name": "天孚通信",
+      "sw2": "通信设备",
+      "theme": "海外链_光通信CPO",
+      "catalyst_tags": [
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 3,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "688041",
+      "name": "海光信息",
+      "sw2": "半导体",
+      "theme": "国内链_国产算力芯片",
+      "catalyst_tags": [
+        "政策宏观",
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 3,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "688485",
+      "name": "九州一轨",
+      "sw2": "轨交设备Ⅱ",
+      "theme": "轨交设备Ⅲ",
+      "catalyst_tags": [
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 3,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "603893",
+      "name": "瑞芯微",
+      "sw2": "半导体",
+      "theme": "国内链_芯片设计",
+      "catalyst_tags": [
+        "政策宏观",
+        "涨价催化",
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 3,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "001317",
+      "name": "三羊马",
+      "sw2": "铁路公路",
+      "theme": "快递物流与供应链",
+      "catalyst_tags": [
+        "纪要提及",
+        "主线龙头"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "002268",
+      "name": "电科网安",
+      "sw2": "计算机设备",
+      "theme": "数据要素与数字经济",
+      "catalyst_tags": [
+        "政策宏观",
+        "纪要提及",
+        "主线龙头"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "688652",
+      "name": "京仪装备",
+      "sw2": "半导体",
+      "theme": "国内链_半导体设备",
+      "catalyst_tags": [
+        "纪要提及",
+        "订单催化",
+        "EOD覆盖池"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "300461",
+      "name": "田中精机",
+      "sw2": "自动化设备",
+      "theme": "其他自动化设备",
+      "catalyst_tags": [
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "002472",
+      "name": "双环传动",
+      "sw2": "汽车零部件",
+      "theme": "底盘与发动机系统",
+      "catalyst_tags": [
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "000586",
+      "name": "汇源通信",
+      "sw2": "通信设备",
+      "theme": "海外链_光纤光缆",
+      "catalyst_tags": [
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "600062",
+      "name": "华润双鹤",
+      "sw2": "化学制药",
+      "theme": "化学制剂",
+      "catalyst_tags": [
+        "政策宏观",
+        "涨价催化",
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "601886",
+      "name": "江河集团",
+      "sw2": "装修装饰Ⅱ",
+      "theme": "装修装饰Ⅲ",
+      "catalyst_tags": [
+        "政策宏观",
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "603011",
+      "name": "合锻智能",
+      "sw2": "专用设备",
+      "theme": "其他专用设备",
+      "catalyst_tags": [
+        "涨价催化",
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "603236",
+      "name": "移远通信",
+      "sw2": "通信设备",
+      "theme": "通信终端及配件",
+      "catalyst_tags": [
+        "政策宏观",
+        "涨价催化",
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "688172",
+      "name": "燕东微",
+      "sw2": "半导体",
+      "theme": "分立器件",
+      "catalyst_tags": [
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "688801",
+      "name": "燧原科技",
+      "sw2": "半导体",
+      "theme": "国内链_芯片设计",
+      "catalyst_tags": [
+        "涨价催化",
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "002028",
+      "name": "思源电气",
+      "sw2": "电网设备",
+      "theme": "输变电设备",
+      "catalyst_tags": [
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "002045",
+      "name": "国光电器",
+      "sw2": "消费电子",
+      "theme": "品牌消费电子",
+      "catalyst_tags": [
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "002870",
+      "name": "香山股份",
+      "sw2": "汽车零部件",
+      "theme": "汽车电子电气系统",
+      "catalyst_tags": [
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "688676",
+      "name": "金盘科技",
+      "sw2": "电网设备",
+      "theme": "输变电设备",
+      "catalyst_tags": [
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "601100",
+      "name": "恒立液压",
+      "sw2": "工程机械",
+      "theme": "工程机械器件",
+      "catalyst_tags": [
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "688795",
+      "name": "摩尔线程",
+      "sw2": "半导体",
+      "theme": "国内链_芯片设计",
+      "catalyst_tags": [
+        "涨价催化",
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "002583",
+      "name": "海能达",
+      "sw2": "通信设备",
+      "theme": "海外链_光通信CPO",
+      "catalyst_tags": [
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "688785",
+      "name": "恒运昌",
+      "sw2": "半导体",
+      "theme": "国内链_半导体设备",
+      "catalyst_tags": [
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "688017",
+      "name": "绿的谐波",
+      "sw2": "自动化设备",
+      "theme": "政策主题_机器人",
+      "catalyst_tags": [
+        "政策宏观",
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "300073",
+      "name": "当升科技",
+      "sw2": "电池",
+      "theme": "电池化学品",
+      "catalyst_tags": [
+        "政策宏观",
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "300086",
+      "name": "康芝药业",
+      "sw2": "化学制药",
+      "theme": "化学制剂",
+      "catalyst_tags": [
+        "政策宏观",
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "600941",
+      "name": "中国移动",
+      "sw2": "通信服务",
+      "theme": "电信运营商",
+      "catalyst_tags": [
+        "政策宏观",
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "688322",
+      "name": "奥比中光",
+      "sw2": "光学光电子",
+      "theme": "光学元件",
+      "catalyst_tags": [
+        "政策宏观",
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "603051",
+      "name": "鹿山新材",
+      "sw2": "化学制品",
+      "theme": "胶黏剂及胶带",
+      "catalyst_tags": [
+        "纪要提及",
+        "订单催化"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "002368",
+      "name": "太极股份",
+      "sw2": "IT服务Ⅱ",
+      "theme": "IT服务Ⅲ",
+      "catalyst_tags": [
+        "政策宏观",
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "000796",
+      "name": "凯撒旅业",
+      "sw2": "旅游及景区",
+      "theme": "旅游综合",
+      "catalyst_tags": [
+        "政策宏观",
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "000572",
+      "name": "海马汽车",
+      "sw2": "乘用车",
+      "theme": "综合乘用车",
+      "catalyst_tags": [
+        "政策宏观",
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "300750",
+      "name": "宁德时代",
+      "sw2": "电池",
+      "theme": "锂电池",
+      "catalyst_tags": [
+        "政策宏观",
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "002467",
+      "name": "二六三",
+      "sw2": "通信服务",
+      "theme": "数据要素与数字经济",
+      "catalyst_tags": [
+        "纪要提及",
+        "订单催化",
+        "主线龙头"
+      ],
+      "zsxq_today_cnt": 1,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "000721",
+      "name": "西安饮食",
+      "sw2": "酒店餐饮",
+      "theme": "旅游免税与航空机场",
+      "catalyst_tags": [
+        "纪要提及",
+        "主线龙头"
+      ],
+      "zsxq_today_cnt": 1,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "002352",
+      "name": "顺丰控股",
+      "sw2": "物流",
+      "theme": "快递物流与供应链",
+      "catalyst_tags": [
+        "纪要提及",
+        "主线龙头"
+      ],
+      "zsxq_today_cnt": 1,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "002017",
+      "name": "东信和平",
+      "sw2": "通信设备",
+      "theme": "数据要素与数字经济",
+      "catalyst_tags": [
+        "纪要提及",
+        "主线龙头"
+      ],
+      "zsxq_today_cnt": 1,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "600376",
+      "name": "首开股份",
+      "sw2": "房地产开发",
+      "theme": "旅游免税与航空机场",
+      "catalyst_tags": [
+        "纪要提及",
+        "订单催化",
+        "主线龙头"
+      ],
+      "zsxq_today_cnt": 1,
+      "strong_catalyst": true,
+      "risk_alert": false
+    },
+    {
+      "code6": "688185",
+      "name": "康希诺",
+      "sw2": "生物制品",
+      "theme": "疫苗",
+      "catalyst_tags": [
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 3,
+      "strong_catalyst": false,
+      "risk_alert": false
+    },
+    {
+      "code6": "600276",
+      "name": "恒瑞医药",
+      "sw2": "化学制药",
+      "theme": "化学制剂",
+      "catalyst_tags": [
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 3,
+      "strong_catalyst": false,
+      "risk_alert": false
+    },
+    {
+      "code6": "688315",
+      "name": "诺禾致源",
+      "sw2": "医疗服务",
+      "theme": "其他医疗服务",
+      "catalyst_tags": [
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 3,
+      "strong_catalyst": false,
+      "risk_alert": false
+    },
+    {
+      "code6": "002724",
+      "name": "海洋王",
+      "sw2": "照明设备Ⅱ",
+      "theme": "照明设备Ⅲ",
+      "catalyst_tags": [
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": false,
+      "risk_alert": false
+    },
+    {
+      "code6": "688256",
+      "name": "寒武纪",
+      "sw2": "半导体",
+      "theme": "国内链_国产算力芯片",
+      "catalyst_tags": [
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": false,
+      "risk_alert": false
+    },
+    {
+      "code6": "300395",
+      "name": "菲利华",
+      "sw2": "航空装备Ⅱ",
+      "theme": "航空装备Ⅲ",
+      "catalyst_tags": [
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": false,
+      "risk_alert": false
+    },
+    {
+      "code6": "002708",
+      "name": "光洋股份",
+      "sw2": "汽车零部件",
+      "theme": "底盘与发动机系统",
+      "catalyst_tags": [
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": false,
+      "risk_alert": false
+    },
+    {
+      "code6": "301716",
+      "name": "鸿富诚",
+      "sw2": "电子化学品Ⅱ",
+      "theme": "电子化学品Ⅲ",
+      "catalyst_tags": [
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": false,
+      "risk_alert": false
+    },
+    {
+      "code6": "301486",
+      "name": "致尚科技",
+      "sw2": "消费电子",
+      "theme": "消费电子零部件及组装",
+      "catalyst_tags": [
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": false,
+      "risk_alert": false
+    },
+    {
+      "code6": "300652",
+      "name": "雷迪克",
+      "sw2": "汽车零部件",
+      "theme": "轮胎轮毂",
+      "catalyst_tags": [
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": false,
+      "risk_alert": false
+    },
+    {
+      "code6": "603667",
+      "name": "五洲新春",
+      "sw2": "通用设备",
+      "theme": "金属制品",
+      "catalyst_tags": [
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": false,
+      "risk_alert": false
+    },
+    {
+      "code6": "300765",
+      "name": "石药创新",
+      "sw2": "化学制药",
+      "theme": "原料药",
+      "catalyst_tags": [
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": false,
+      "risk_alert": false
+    },
+    {
+      "code6": "301216",
+      "name": "万凯新材",
+      "sw2": "塑料",
+      "theme": "其他塑料制品",
+      "catalyst_tags": [
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": false,
+      "risk_alert": false
+    },
+    {
+      "code6": "301080",
+      "name": "百普赛斯",
+      "sw2": "生物制品",
+      "theme": "其他生物制品",
+      "catalyst_tags": [
+        "纪要提及"
+      ],
+      "zsxq_today_cnt": 2,
+      "strong_catalyst": false,
+      "risk_alert": false
+    }
+  ],
+  "strong_catalyst_tags": [
+    "纪要研报(240)",
+    "订单催化(39)",
+    "涨价催化(31)",
+    "政策宏观(24)",
+    "AI芯片与国产算力(真螺旋延续/12涨停)",
+    "数据要素与数字经济(真螺旋延续/4涨停)",
+    "旅游免税与航空机场(新催化起爆/4涨停)",
+    "白酒与烈酒(新催化起爆/4涨停)",
+    "量子科技与脑机接口(真螺旋延续/4涨停)"
+  ],
+  "risk_alerts": [],
+  "one_paragraph_summary_cn": "2026-12-18全市场成交13465亿元，涨跌停66/30家，昨涨停均溢价+1.95%，情绪温度「红灯偏冷/大跌多」。主线前排为AI芯片与国产算力(12涨停/真螺旋延续)、数据要素与数字经济(4涨停/真螺旋延续)、旅游免税与航空机场(4涨停/新催化起爆)；知识星球去重有效帖246条（纪要研报240条、订单催化39条、涨价催化31条），最近政策重点「[2026-12-14 中央汇金/国家级投资平台] 证监会：加力发挥“国家队”稳市作用 支持中央汇金公司发挥类“平准」，全球宏观状态为「regime SIDEWAYS | AI/Token引擎=加固+27 · 全球流动性引擎=稳定-12」。避坑方面，电机Ⅱ、摩托车及其他、房屋建设Ⅱ资金反馈偏弱，另有0只个股触发解禁/减持/异动避雷提醒。"
+}

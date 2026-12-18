@@ -53,6 +53,7 @@ def _patch_baostock_recv() -> None:
 
 def _worker_run(args: tuple[int, list[str], str, str]) -> dict[str, int]:
     wid, codes, start_dt, end_dt = args
+    time.sleep(0.6 * wid)  # stagger logins so BaoStock never sees simultaneous burst
     socket.setdefaulttimeout(30.0)
     bs.common.contants.BAOSTOCK_SERVER_IP = "114.94.20.42"
     _patch_baostock_recv()
@@ -120,8 +121,9 @@ def main() -> int:
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--start", default="2025-01-01")
     ap.add_argument("--end", default=dt.date.today().strftime("%Y-%m-%d"))
-    ap.add_argument("--batch", type=int, default=24)
+    ap.add_argument("--batch", type=int, default=12)
     args = ap.parse_args()
+    args.workers = max(1, min(6, int(args.workers)))  # hard cap <=6 (8 triggered 10001011 ban)
 
     OUT_DIR.mkdir(parents=True, exist_ok=True); SHARD_DIR.mkdir(parents=True, exist_ok=True)
     LOCK_FILE.parent.mkdir(parents=True, exist_ok=True)
