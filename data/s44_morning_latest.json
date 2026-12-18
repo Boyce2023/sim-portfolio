@@ -13,11 +13,11 @@
   },
   "mode": "premarket",
   "a4_space30_veto_le_pct": 18.0,
-  "generated_at": "2026-12-17 21:12:29",
+  "generated_at": "2026-12-18 09:14:27",
   "latest_sfc_date": "2026-12-17",
   "sig_date": "2026-12-17",
   "buy_date": "2026-12-18",
-  "elapsed_sec": 8.083,
+  "elapsed_sec": 9.18,
   "health": {
     "green_cnt": 25,
     "amber_cnt": 9,
@@ -44,7 +44,7 @@
         "name": "CNINFO_DB",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cninfo_notices_5y_pit.db",
-        "max_date": "2026-12-17",
+        "max_date": "2026-12-18",
         "status": "GREEN",
         "note": ""
       },
@@ -212,7 +212,7 @@
         "name": "FLASH_DELTA_PQ",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/v3_long_term_strategy/_live_cache/flash_news_delta.parquet",
-        "max_date": "2026-12-17",
+        "max_date": "2026-12-18",
         "status": "GREEN",
         "note": ""
       },
@@ -682,7 +682,7 @@
           {
             "code6": "603728",
             "name": "鸣志电器",
-            "score": 60,
+            "score": 52,
             "note": "2天2板"
           },
           {
@@ -900,7 +900,7 @@
   "live_sell_plan_guard": {
     "status": "GREEN",
     "trade_date": "2026-12-18",
-    "snap_date": "2026-12-17",
+    "snap_date": "2026-12-18",
     "plan_date": "2026-12-18",
     "held_codes": [
       "600103"
@@ -923,7 +923,9 @@
     "s3only_retired": true,
     "t1_mkt_amt_t": 1.3512,
     "vol_gate_ge13t_ok": true,
-    "held_dedup_codes": [],
+    "held_dedup_codes": [
+      "600103"
+    ],
     "open_band_pct": [
       -3.5,
       3.5
@@ -960,7 +962,7 @@
     "sig_date": "2026-12-17",
     "buy_date": "2026-12-18",
     "mode": "premarket",
-    "generated_at": "2026-12-17 21:12:27",
+    "generated_at": "2026-12-18 09:14:24",
     "t1_adv_pct": 48.9,
     "t1_adv_src": "sfc_fallback",
     "breadth_gate_lt35_pass": false,
