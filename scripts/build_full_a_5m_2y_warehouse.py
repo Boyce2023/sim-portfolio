@@ -30,39 +30,38 @@ def _patch_baostock_recv() -> None:
     import baostock.util.socketutil as S
     cons, context = S.cons, S.context
     def send_msg(msg):
-        try:
-            s = getattr(context, "default_socket", None)
-            if s is None: return None
-            s.settimeout(30.0)
-            s.send(bytes(msg + "\n", encoding="utf-8"))
-            buf = b""
-            while buf[-13:] != b"<![CDATA[]]>\n":
-                r = s.recv(32768)
-                if not r: raise ConnectionError("baostock EOF")
-                buf += r
-            h = bytes.decode(buf[:cons.MESSAGE_HEADER_LENGTH])
-            ha = h.split(cons.MESSAGE_SPLIT)
-            if ha[1] in cons.COMPRESSED_MESSAGE_TYPE_TUPLE:
-                n = int(ha[2])
-                return h + bytes.decode(S.zlib.decompress(buf[cons.MESSAGE_HEADER_LENGTH:cons.MESSAGE_HEADER_LENGTH + n]))
-            return bytes.decode(buf)
-        except Exception:
-            return None
+        s = getattr(context, "default_socket", None)
+        if s is None:
+            raise ConnectionError("baostock socket is None")
+        s.settimeout(45.0)
+        s.send(bytes(msg + "\n", encoding="utf-8"))
+        buf = b""
+        while buf[-13:] != b"<![CDATA[]]>\n":
+            r = s.recv(32768)
+            if not r:
+                raise ConnectionError("baostock EOF")
+            buf += r
+        h = bytes.decode(buf[:cons.MESSAGE_HEADER_LENGTH])
+        ha = h.split(cons.MESSAGE_SPLIT)
+        if ha[1] in cons.COMPRESSED_MESSAGE_TYPE_TUPLE:
+            n = int(ha[2])
+            return h + bytes.decode(S.zlib.decompress(buf[cons.MESSAGE_HEADER_LENGTH:cons.MESSAGE_HEADER_LENGTH + n]))
+        return bytes.decode(buf)
     S.send_msg = send_msg
 
 
-def _worker_run(args: tuple[int, list[str], str, str]) -> dict[str, int]:
-    wid, codes, start_dt, end_dt = args
-    time.sleep(0.6 * wid)  # stagger logins so BaoStock never sees simultaneous burst
-    socket.setdefaulttimeout(30.0)
+def _worker_run(args: tuple[int, list[tuple[str, str]], str, str]) -> dict[str, int]:
+    wid, items, start_dt, end_dt = args
+    time.sleep(0.8 * wid)  # stagger logins so BaoStock never sees simultaneous burst
+    socket.setdefaulttimeout(45.0)
     bs.common.contants.BAOSTOCK_SERVER_IP = "114.94.20.42"
     _patch_baostock_recv()
     lg = bs.login()
     if lg.error_code != "0":
-        raise RuntimeError(f"w{wid} login failed: {lg.error_msg}")
+        raise RuntimeError(f"w{wid} login failed: {lg.error_code} {lg.error_msg}")
     ok = empty = err = 0
     try:
-        for c6 in codes:
+        for c6, exp_min_end in items:
             dst = SHARD_DIR / f"{c6}.parquet"
             if dst.exists() and dst.stat().st_size > 200:
                 ok += 1; continue
@@ -74,15 +73,27 @@ def _worker_run(args: tuple[int, list[str], str, str]) -> dict[str, int]:
                         bc, "date,time,open,high,low,close,volume,amount",
                         start_date=start_dt, end_date=end_dt, frequency="5", adjustflag="3",
                     )
-                    if rs.error_code != "0": raise RuntimeError(rs.error_msg)
+                    if rs.error_code != "0":
+                        raise RuntimeError(f"qerr {rs.error_code}: {rs.error_msg}")
                     tmp_r = []
-                    while rs.next(): tmp_r.append(rs.get_row_data())
+                    while rs.next():
+                        tmp_r.append(rs.get_row_data())
+                    if rs.error_code != "0":
+                        raise RuntimeError(f"page_err {rs.error_code}: {rs.error_msg}")
+                    if tmp_r and (len(tmp_r) % 10000 == 0):
+                        raise RuntimeError(f"truncated_page_multiple rows={len(tmp_r)}")
+                    if tmp_r and exp_min_end and tmp_r[-1][0] < exp_min_end:
+                        raise RuntimeError(f"incomplete_end {tmp_r[-1][0]} < {exp_min_end}")
                     rows = tmp_r; break
-                except Exception:
+                except Exception as e:
+                    if "10001011" in str(e):
+                        raise
                     try: bs.logout()
                     except Exception: pass
-                    time.sleep(0.8 * (att + 1))
-                    bs.login()
+                    time.sleep(1.5 * (att + 1))
+                    lg2 = bs.login()
+                    if lg2.error_code == "10001011":
+                        raise RuntimeError(f"w{wid} blacklisted: {lg2.error_msg}")
             if rows is None:
                 err += 1; continue
             if not rows:
@@ -105,15 +116,21 @@ def _worker_run(args: tuple[int, list[str], str, str]) -> dict[str, int]:
     return {"wid": wid, "ok": ok, "empty": empty, "err": err}
 
 
-def _load_ordered_universe() -> tuple[list[str], set[str]]:
+def _load_ordered_universe() -> tuple[list[str], set[str], dict[str, str]]:
     adf = pd.read_parquet(A_DAILY_PQ, columns=["ticker", "date"])
     adf["date"] = pd.to_datetime(adf["date"])
-    all_c = sorted(adf[adf["date"] >= "2025-01-01"]["ticker"].astype(str).str[:6].unique())
-    all_c = [c for c in all_c if c.startswith(("00", "30", "60", "68"))]
+    sub = adf[adf["date"] >= "2025-01-01"].copy()
+    sub["c6"] = sub["ticker"].astype(str).str[:6]
+    sub = sub[sub["c6"].str.startswith(("00", "30", "60", "68"))]
+    all_dates = sorted(sub["date"].dt.strftime("%Y-%m-%d").unique())
+    prev_td = all_dates[-2] if len(all_dates) >= 2 else all_dates[-1]
+    max_by_c6 = sub.groupby("c6")["date"].max().dt.strftime("%Y-%m-%d").to_dict()
+    exp_min_end = {c: min(d, prev_td) for c, d in max_by_c6.items()}
+    all_c = sorted(max_by_c6.keys())
     raw = json.loads(L3_POOLS_JSON.read_text(encoding="utf-8"))
     core = {str(c)[:6] for segs in raw["l1_segments"].values() for s in segs for c in s["codes"]} & set(all_c)
     ordered = sorted(core) + [c for c in all_c if c not in core]
-    return ordered, core
+    return ordered, core, exp_min_end
 
 
 def main() -> int:
@@ -134,9 +151,9 @@ def main() -> int:
         print("[SKIP] Another full_a_5m_2y_warehouse download is already running.", flush=True)
         return 0
 
-    ordered, core = _load_ordered_universe()
+    ordered, core, exp_min_end = _load_ordered_universe()
     done_init = {p.stem for p in SHARD_DIR.glob("*.parquet") if p.stat().st_size > 200}
-    todo = [c for c in ordered if c not in done_init]
+    todo = [(c, exp_min_end.get(c, "")) for c in ordered if c not in done_init]
     t0 = time.time()
     print(f"[START] total={len(ordered)} core221={len(core)} already_done={len(done_init)} todo={len(todo)} workers={args.workers}", flush=True)
 
