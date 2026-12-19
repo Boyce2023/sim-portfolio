@@ -297,8 +297,8 @@ def load_master_panel() -> pd.DataFrame:
     d2i = {d: i for i, d in enumerate(dates_list)}
     off_eod = np.zeros(len(p), dtype=int)
     off_int = np.zeros(len(p), dtype=int)
-    for _, r in ev_entry.iterrows():
-        dt_e, sl = str(r["event_date"]), str(r["slot"]).upper()
+    for dt_raw, sl_raw in zip(ev_entry["event_date"], ev_entry["slot"]):
+        dt_e, sl = str(dt_raw), str(sl_raw).upper()
         if dt_e in d2i:
             idx_e = d2i[dt_e]
             for k in range(idx_e, min(len(p), idx_e + 5)):
@@ -324,7 +324,7 @@ def score_panel(df: pd.DataFrame) -> pd.DataFrame:
     d["lag1_lhb_5d"] = d["lhb_5d_net_yi"].shift(1)
 
     live_scores, eod_scores = [], []
-    for _, r in d.iterrows():
+    for r in d.to_dict("records"):
         s_live = 20
         s_eod = 20
 

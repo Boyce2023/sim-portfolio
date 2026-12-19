@@ -150,6 +150,8 @@ ap.add_argument('--batch',type=int,default=80)
 ap.add_argument('--lookback',type=int,default=7,help='增量模式从最后一个有效收盘日往回多少天重拉, 用来覆盖数据源事后的修正')
 ap.add_argument('--start',default='2015-01-01',help='全量模式起点')
 ap.add_argument('--merge',action='store_true',help='拉完后重新合并 all_daily.parquet')
+ap.add_argument('--merge-only',action='store_true',help='跳过拉取，仅用 Polars 流式合并 all_daily.parquet')
+ap.add_argument('--merge-out',default='',help='可选：自定义合并输出路径（默认 all_daily.parquet）')
 args=ap.parse_args()
 
 def _load_active_us_holdings() -> list:
@@ -187,7 +189,8 @@ skipped_delisted = [t for t in raw_tk if str(t).upper() in delisted_set]
 tk = [t for t in raw_tk if str(t).upper() not in delisted_set]
 if skipped_delisted:
     print(f'[退市跳过] 跳过已登记退市/停牌股 ({len(skipped_delisted)}只): {", ".join(sorted(skipped_delisted))}', flush=True)
-END=(pd.Timestamp.today()+pd.Timedelta(days=1)).strftime('%Y-%m-%d')
+from datetime import datetime, timedelta
+END=(datetime.now()+timedelta(days=1)).strftime('%Y-%m-%d')
 failed=[]; done_n=0; t0=time.time(); rows_added=0; need_full=[]
 
 def _clean(s):
@@ -266,7 +269,9 @@ def pull(batch, tag, start, force_full=False):
                 old=pd.read_parquet(fp)
                 if s.empty:
                     continue                                  # 无新数据, 不动旧文件
-                s.index=s.index.tz_convert(old.index.tz) if s.index.tz is not None and old.index.tz is not None else s.index
+                s_tz = getattr(s.index, 'tz', None)
+                o_tz = getattr(old.index, 'tz', None)
+                s.index = pd.DatetimeIndex(s.index).tz_convert(o_tz) if s_tz is not None and o_tz is not None else s.index
                 merged=pd.concat([old,s]); merged=merged[~merged.index.duplicated(keep='last')].sort_index()
                 rows_added+=len(merged)-len(old); _atomic_to_parquet(merged, fp)
             else:
@@ -289,9 +294,14 @@ def _repair_yahoo_null_close_batch(tickers_all):
         if not os.path.exists(fp): continue
         o = pd.read_parquet(fp, columns=['close'])
         ov = o[o['close'].notna()]
-        if len(ov): last_dates[t] = pd.Timestamp(ov.index.max()).tz_localize(None).normalize()
+        if len(ov):
+            ts_max = pd.Timestamp(ov.index.max())
+            if isinstance(ts_max, pd.Timestamp):
+                ts_naive = ts_max.tz_localize(None) if ts_max.tzinfo is not None else ts_max
+                last_dates[t] = pd.Timestamp(ts_naive.date())
     if not last_dates: return 0
     target_d = max(last_dates.values())
+    if not isinstance(target_d, pd.Timestamp): return 0
     target_str = target_d.strftime('%Y-%m-%d')
     # 仅对落后 target_d 不超 7 天(排除长期退市/停牌)的标的尝试兜底
     cands = [t for t, d in last_dates.items() if (target_d - d).days in range(1, 8)]
@@ -324,10 +334,11 @@ def _repair_yahoo_null_close_batch(tickers_all):
             q = (j.get('indicators', {}).get('quote') or [{}])[0]
             ts_list = j.get('timestamp') or []
             idx = next((i for i in range(len(ts_list)-1, -1, -1) if datetime.fromtimestamp(ts_list[i], tz=et).strftime('%Y-%m-%d') == target_str), None)
-            o_v = (q.get('open')[idx] if idx is not None and q.get('open') else None) or float(rmp)
-            h_v = (q.get('high')[idx] if idx is not None and q.get('high') else None) or m.get('regularMarketDayHigh') or float(rmp)
-            l_v = (q.get('low')[idx] if idx is not None and q.get('low') else None) or m.get('regularMarketDayLow') or float(rmp)
-            v_v = (q.get('volume')[idx] if idx is not None and q.get('volume') else None) or m.get('regularMarketVolume') or 0
+            o_arr, h_arr, l_arr, v_arr = q.get('open'), q.get('high'), q.get('low'), q.get('volume')
+            o_v = (o_arr[idx] if idx is not None and isinstance(o_arr, list) else None) or float(rmp)
+            h_v = (h_arr[idx] if idx is not None and isinstance(h_arr, list) else None) or m.get('regularMarketDayHigh') or float(rmp)
+            l_v = (l_arr[idx] if idx is not None and isinstance(l_arr, list) else None) or m.get('regularMarketDayLow') or float(rmp)
+            v_v = (v_arr[idx] if idx is not None and isinstance(v_arr, list) else None) or m.get('regularMarketVolume') or 0
             rmp = float(rmp)
             # 校验2: low <= regularMarketPrice <= high (0.2% 容差防微小数位漂移)
             if float(l_v) > 0 and float(h_v) > 0 and not (float(l_v) * 0.998 <= rmp <= float(h_v) * 1.002):
@@ -346,7 +357,8 @@ def _repair_yahoo_null_close_batch(tickers_all):
                 t, o_v, h_v, l_v, c_v, ac_v, v_v = res
                 fp = os.path.join(PR, f'{t}.parquet')
                 old = pd.read_parquet(fp)
-                ts_idx = pd.Timestamp(target_str, tz=old.index.tz) if old.index.tz is not None else pd.Timestamp(target_str)
+                old_tz = getattr(old.index, 'tz', None)
+                ts_idx = pd.Timestamp(target_str, tz=old_tz) if old_tz is not None else pd.Timestamp(target_str)
                 row = pd.DataFrame({'open':[o_v],'high':[h_v],'low':[l_v],'close':[c_v],'adj_close':[ac_v],'volume':[v_v]}, index=pd.DatetimeIndex([ts_idx], name='date'))
                 merged = pd.concat([old, row]); merged = merged[~merged.index.duplicated(keep='last')].sort_index()
                 _atomic_to_parquet(merged, fp); repaired += 1
@@ -354,7 +366,9 @@ def _repair_yahoo_null_close_batch(tickers_all):
         print(f'  [v8_null_close_repair] target={target_str} 候选{len(cands)}只 成功三校验回填{repaired}只', flush=True)
     return repaired
 
-if args.incremental:
+if args.merge_only:
+    pass
+elif args.incremental:
     # 按每只末日分组, 同末日的一批拉
     groups={}
     for t in tk:
@@ -406,50 +420,90 @@ else:
         for t in retry: pull([t],f'重拉{t}',args.start); time.sleep(1)
     print(f'DONE 全量: {done_n}/{len(tk)} 失败{len(failed)} 用时{(time.time()-t0)/60:.1f}分',flush=True)
 
-# 更新 manifest 的拉取时间与失败清单(其他字段保留)
-mp=os.path.join(OUT,'manifest.json')
-try:
-    with open(mp, 'r', encoding='utf-8') as f:
-        m=json.load(f)
-except Exception:
-    m={}
-m.update(dict(start=args.start if not args.incremental else m.get('start'),last_pull=time.strftime('%Y-%m-%dT%H:%M:%S%z'),last_mode='incremental' if args.incremental else 'full',
-              last_failed=failed,last_rows_added=rows_added if args.incremental else None))
-_atomic_dump_json(m, mp, indent=1)
-if args.merge:
-    parts=[]
-    for f in sorted(os.listdir(PR)):
-        if not f.endswith('.parquet'): continue
-        d=pd.read_parquet(os.path.join(PR,f)); d['ticker']=f[:-8]; parts.append(d.reset_index())
-    big=pd.concat(parts,ignore_index=True); big['date']=pd.to_datetime(big['date']).dt.tz_localize(None)
-    big=big[['date','ticker','open','high','low','close','adj_close','volume']].sort_values(['ticker','date'])
-    _atomic_to_parquet(big, os.path.join(OUT,'all_daily.parquet'), index=False)
-    # ⛔2026-09-16: 这里原本只打印"末日 xx-xx"就算成功, 而那天全库 93% 的 close 是 NaN。
-    #   行数对、末日对、退出码 0 — 输出和"一切正常"长得一模一样, 这正是这个 bug 活了一周的原因。
-    #   末日覆盖率和近期空收盘数必须出现在输出里, 不达标就非零退出。
-    n_tk=big.ticker.nunique(); last_d=big.date.max()
-    active_big=big[~big['ticker'].str.upper().isin(delisted_set)] if delisted_set else big
-    if active_big.empty:
-        active_big=big
-    active_n=active_big.ticker.nunique()
-    cov=active_big[(active_big.date==last_d)&active_big.close.notna()].ticker.nunique()
-    nan_recent=int(big[big.date>=last_d-pd.Timedelta(days=30)].close.isna().sum())
-    print(f'合并 all_daily.parquet: {len(big):,}行 {n_tk}只(活跃{active_n}只) 末日{last_d.date()} 覆盖{cov}/{active_n}({cov/active_n:.1%}) 近30日空收盘{nan_recent}行',flush=True)
-    # ⛔2026-09-17 补: 绝对阈值挡不住"相邻日跳水"。覆盖率 91% 看着还行, 但若前一日是 100%,
-    #   那就是一夜之间 126 只标的凭空消失, 而 91% > 90% 照样放行。⛔比变化率远比比绝对值灵敏。
-    #   同族病(另一市场的库今日实证): 末根 bar 日期是最新的, 但那一天只剩一小部分标的有数据,
-    #   剩下的少数标的把"末日"撑住, 于是新鲜度断言全绿——新鲜度只问最新一天在不在, 不问那天还剩几个人。
-    days=sorted(active_big[active_big.date>=last_d-pd.Timedelta(days=30)].date.unique())
-    drop=None
-    if len(days)>=2:
-        c=[(d, active_big[(active_big.date==d)&active_big.close.notna()].ticker.nunique()) for d in days]
-        for (d0,c0),(d1,c1) in zip(c,c[1:]):
-            if c0>0 and c1/c0 < 0.80:
-                drop=(str(pd.Timestamp(d0).date()),c0,str(pd.Timestamp(d1).date()),c1,c1/c0-1)
+if not args.merge_only:
+    # 更新 manifest 的拉取时间与失败清单(其他字段保留)
+    mp=os.path.join(OUT,'manifest.json')
+    try:
+        with open(mp, 'r', encoding='utf-8') as f:
+            m=json.load(f)
+    except Exception:
+        m={}
+    m.update(dict(start=args.start if not args.incremental else m.get('start'),last_pull=time.strftime('%Y-%m-%dT%H:%M:%S%z'),last_mode='incremental' if args.incremental else 'full',
+                  last_failed=failed,last_rows_added=rows_added if args.incremental else None))
+    _atomic_dump_json(m, mp, indent=1)
+if args.merge or args.merge_only:
+    import polars as pl
+    from us_schema_guards import validate_all_daily_slice
+    merge_target = args.merge_out or os.path.join(OUT, 'all_daily.parquet')
+    tmp_merge = merge_target + '.tmp'
+    lf_merge = (
+        pl.scan_parquet(
+            os.path.join(PR, '*.parquet'),
+            include_file_paths='fp',
+            extra_columns='ignore',
+            missing_columns='insert',
+            cast_options=pl.ScanCastOptions(integer_cast='allow-float', datetime_cast='nanosecond-downcast'),
+        )
+        .with_columns(
+            pl.col('fp').str.extract(r'([^/]+)\.parquet$', 1).alias('ticker'),
+            pl.col('date').dt.replace_time_zone(None).dt.cast_time_unit('ns'),
+        )
+        .select(['date', 'ticker', 'open', 'high', 'low', 'close', 'adj_close', 'volume'])
+        .sort(['ticker', 'date'])
+    )
+    try:
+        lf_merge.sink_parquet(tmp_merge)
+        os.replace(tmp_merge, merge_target)
+    except Exception:
+        if os.path.exists(tmp_merge):
+            os.remove(tmp_merge)
+        raise
+
+    lf_out = pl.scan_parquet(merge_target)
+    stats = lf_out.select([
+        pl.len().alias('n_rows'),
+        pl.col('ticker').n_unique().alias('n_tk'),
+        pl.col('date').max().alias('last_d'),
+    ]).collect()
+    n_rows = int(stats['n_rows'][0])
+    n_tk = int(stats['n_tk'][0])
+    last_d = pd.Timestamp(stats['last_d'][0])
+    assert isinstance(last_d, pd.Timestamp)
+    cut_30d = last_d.to_pydatetime() - timedelta(days=30)
+    recent_30d = lf_out.filter(pl.col('date') >= cut_30d).collect()
+    recent_30d = validate_all_daily_slice(recent_30d, full=True)
+    delisted_up = list(delisted_set)
+    active_all_n = int(
+        lf_out.filter(~pl.col('ticker').str.to_uppercase().is_in(delisted_up)).select(pl.col('ticker').n_unique()).collect().item()
+    ) if delisted_up else n_tk
+    active_n = active_all_n if active_all_n > 0 else n_tk
+    active_30d = recent_30d.filter(~pl.col('ticker').str.to_uppercase().is_in(delisted_up)) if delisted_up else recent_30d
+    if active_30d.height == 0:
+        active_30d = recent_30d
+    cov = int(
+        active_30d.filter((pl.col('date') == last_d.to_pydatetime()) & pl.col('close').is_not_null() & pl.col('close').is_not_nan())
+        .select(pl.col('ticker').n_unique()).item()
+    )
+    nan_recent = int(recent_30d.filter(pl.col('close').is_null() | pl.col('close').is_nan()).height)
+    print(f'合并 all_daily.parquet: {n_rows:,}行 {n_tk}只(活跃{active_n}只) 末日{last_d.date()} 覆盖{cov}/{active_n}({cov/active_n:.1%}) 近30日空收盘{nan_recent}行',flush=True)
+    day_cnts = (
+        active_30d.filter(pl.col('close').is_not_null() & pl.col('close').is_not_nan())
+        .group_by('date').agg(pl.col('ticker').n_unique().alias('n'))
+        .sort('date')
+        .iter_rows()
+    )
+    c = list(day_cnts)
+    drop = None
+    if len(c) >= 2:
+        for (d0, c0), (d1, c1) in zip(c, c[1:]):
+            if c0 > 0 and c1 / c0 < 0.80:
+                drop = (str(pd.Timestamp(d0).date()), c0, str(pd.Timestamp(d1).date()), c1, c1 / c0 - 1)
     if drop:
         print(f'⛔⛔ 相邻交易日覆盖跳水: {drop[0]} {drop[1]}只 -> {drop[2]} {drop[3]}只 ({drop[4]*100:+.1f}%), 退出码 4',flush=True); sys.exit(4)
     if cov < active_n*0.90 or nan_recent:
         print(f'⛔⛔ 末日覆盖不足 90% 或近30日仍有空收盘行 — 库不可用于回测, 退出码 4',flush=True); sys.exit(4)
+elif args.merge_only:
+    pass
 elif args.incremental:
     print('⛔ 提醒: 逐只文件已更新, all_daily.parquet 未合并, 加 --merge 或手动合并',flush=True)
 sys.exit(0 if not failed else 1)

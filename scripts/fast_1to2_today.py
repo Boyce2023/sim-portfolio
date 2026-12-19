@@ -448,7 +448,7 @@ def _fetch_today_plates_fallback(latest_dt: str, ths_info: list = None) -> list:
     return out_plates
 
 
-def build_8y_purified_theme_metadata_complete(df: pd.DataFrame, latest_dt: str, ths_info: list = None) -> tuple[dict, dict, list]:
+def build_8y_purified_theme_metadata_complete(df: pd.DataFrame, latest_dt: str, ths_info: list | None = None) -> tuple[dict, dict, list, bool]:
     """
     8年动态题材与破冰新词历史元数据构建：
     合并 KPL 9年全量库 (<2021) + 5年全量库 (>=2021) + 近期增量 V2 + 当日同花顺 fallback。

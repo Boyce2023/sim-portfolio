@@ -145,3 +145,12 @@ Last-Verified: 2026-12-14
 
 - **十大高频造假与过拟合陷阱案例库（`T1` 至 `T10`）及完整 CLI 示例**：已拆至冷参考附录 `sim-portfolio/prompts/ASTOCK_NEW_FACTOR_SOP_CASES_APPENDIX.md`（`Status: COLD_REFERENCE`），每次跑新因子前必核。
 - **一键执行与登记**：运行 `/opt/homebrew/bin/python3.13 sim-portfolio/factor_lab/run_factor_audit.py --plugin <plugin.py> [--gates 0,1] [--register]`；仅 `GATE23_PASS` 且 `GATE4_PASS` 才进 `Gate 5`（全仓前视镜 + 去级联运气）；`> 3` 个候选批量扇出优先走原生 `run_workflow`。
+
+## 第 5 章：标准化只读 `PIT` 加载器（`astock_pit_loader.py`）
+
+所有新因子与新回测脚本统一优先复用 `sim-portfolio/scripts/astock_pit_loader.py`（基于 `Polars` / `DuckDB` 谓词下推与 `Pandera` 校验，顶部硬禁 `yfinance`）：
+
+1. **`load_sfc_pit(start_date, end_date, columns=None, codes=None, validate=True, as_pandas=False)`**：按日期谓词下推与列裁剪读取 `stock_flow_chip_pit.parquet`，默认用 `pandera.polars` 校验 `(date, code6)` 非空、无重复及日期区间。
+2. **`load_adaily_pit(start_date, end_date, columns=None, tickers=None, include_delisted=True, validate=True, as_pandas=False)`**：合并 `a_daily.parquet` 与 `a_delisted_daily.parquet`（默认含退市股），校验 `close > 0` 与 `(date, ticker)` 唯一。
+3. **`load_5m_pit(signal_dates, codes=None, max_trade_date=None, columns=None, as_pandas=False)` + `assert_no_future_5m_filter(...)`**：硬性区分 `signal_date` 与 `trade_date`（默认只读 `signal_dates` 当日，零未来日），严禁拿未来日 `D3` 的 `5m` 存在性反过来过滤入池样本导致涨停率虚高。
+4. **`load_s62_ssot(verify_sha=True)` & `query_parquet_sql(sql, params=None, as_pandas=False)`**：只读加载 `S6.2` 五年组合回测真源（含 `SHA256` 锁），或以 `4GB` 内存与 `4` 线程上限执行跨表只读 `DuckDB` SQL。

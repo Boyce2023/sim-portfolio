@@ -751,8 +751,8 @@ def build_dynamic_v3_panel(target_end_date: str, a_daily_stk: pd.DataFrame = Non
     d2i = {d: i for i, d in enumerate(dates_list)}
     off_eod = np.zeros(len(p), dtype=int)
     off_int = np.zeros(len(p), dtype=int)
-    for _, r in ev_entry.iterrows():
-        dt_e, sl = str(r["event_date"]), str(r["slot"]).upper()
+    for dt_raw, sl_raw in zip(ev_entry["event_date"], ev_entry["slot"]):
+        dt_e, sl = str(dt_raw), str(sl_raw).upper()
         if dt_e in d2i:
             idx_e = d2i[dt_e]
             for k in range(idx_e, min(len(p), idx_e + 5)):
@@ -986,14 +986,11 @@ def build_extended_market_panel(target_end_date: str, refresh_panel: bool = Fals
         conn.close()
         trade_dates = mp_ext["date"].tolist()
         t_arr = np.array(trade_dates)
-        mapped = []
-        for _, r in ndf.iterrows():
-            d = str(r["date"])[:10]
-            pos = np.searchsorted(t_arr, d, side="left")
-            if pos < len(t_arr):
-                td = t_arr[pos]
-                mapped.append((td, r["notices_halt_check_cnt"], r["notices_monitor_cnt"], r["notices_sev_abn_cnt"], r["notices_reg_letter_cnt"]))
-        mdf = pd.DataFrame(mapped, columns=["date", "notices_halt_check_cnt", "notices_monitor_cnt", "notices_sev_abn_cnt", "notices_reg_letter_cnt"])
+        n_cols = ["notices_halt_check_cnt", "notices_monitor_cnt", "notices_sev_abn_cnt", "notices_reg_letter_cnt"]
+        pos_arr = np.searchsorted(t_arr, ndf["date"].astype(str).str[:10].to_numpy(), side="left")
+        valid_m = pos_arr < len(t_arr)
+        mdf = ndf.loc[valid_m, n_cols].copy()
+        mdf.insert(0, "date", t_arr[pos_arr[valid_m]])
         mdf = mdf.groupby("date", as_index=False).sum()
         mp_ext = mp_ext.merge(mdf, on="date", how="left")
         m_2025 = mp_ext["date"] >= "2025-01-02"

@@ -3,12 +3,17 @@
 """Strictly PIT anti-correlation & bellwether radar aligned to l3_core_pools_latest.json."""
 from __future__ import annotations
 
+import datetime as dt_mod
+import gc
 import json
+import os
 from pathlib import Path
 from typing import Any
 
+os.environ.setdefault("POLARS_MAX_THREADS", "2")
 import numpy as np
 import pandas as pd
+import polars as pl
 
 ROOT = Path("/Users/huaichuaibeimeng/claude-projects")
 L3_POOLS_JSON = ROOT / "sim-portfolio/data/mainline_master/l3_core_pools_latest.json"
@@ -29,31 +34,63 @@ def load_taxonomy() -> tuple[dict[str, list[str]], dict[str, str], dict[str, lis
 
 def load_daily_matrices(start_date: str = "2026-06-01") -> dict[str, Any]:
     groups, l1_to_g, seg_to_codes, seg_to_grp, grp_to_codes = load_taxonomy()
-    adf = pd.read_parquet(A_DAILY_PQ, columns=["ticker", "date", "open", "high", "close", "amount"])
-    adf["date"] = pd.to_datetime(adf["date"])
-    adf = adf[adf["date"] >= pd.Timestamp(start_date)].copy()
-    adf["code"] = adf["ticker"].astype(str).str[:6]
-    adf = adf.sort_values(["code", "date"])
-    prev_c = adf.groupby("code")["close"].shift(1)
-    adf["ret"] = adf["close"] / prev_c - 1.0
-    adf["open_ret"] = adf["open"] / prev_c - 1.0
-    adf["amt20"] = adf.groupby("code")["amount"].transform(lambda s: s.rolling(20).mean().shift(1))
-    adf["vr20"] = adf["amount"] / adf["amt20"]
-    adf["r20_prev"] = adf.groupby("code")["close"].transform(lambda s: s.shift(1) / s.shift(21) - 1.0)
-    adf["zt"] = (adf["ret"] >= 0.095) & (adf["close"] >= adf["high"] * 0.999)
-    adf["zt_prev20"] = adf.groupby("code")["zt"].transform(lambda s: s.shift(1).rolling(20).sum())
-    adf["prev_ret"] = adf.groupby("code")["ret"].shift(1)
-    adf["repack"] = (adf["ret"] >= 0.045) & (adf["vr20"] >= 1.5) & (adf["prev_ret"] <= -0.015)
+    start_dt = dt_mod.datetime.fromisoformat(start_date)
+    pl_df = (
+        pl.scan_parquet(A_DAILY_PQ)
+        .select(["ticker", "date", "open", "high", "close", "amount"])
+        .filter(pl.col("date") >= pl.lit(start_dt))
+        .with_columns(pl.col("ticker").cast(pl.String).str.slice(0, 6).alias("code"))
+        .sort(["code", "date"])
+        .with_columns([
+            pl.col("close").shift(1).over("code").alias("_prev_c"),
+            pl.col("amount").rolling_mean(window_size=20, min_samples=20).shift(1).over("code").alias("amt20"),
+            (pl.col("close").shift(1).over("code") / pl.col("close").shift(21).over("code") - 1.0).alias("r20_prev"),
+        ])
+        .with_columns([
+            (pl.col("close") / pl.col("_prev_c") - 1.0).alias("ret"),
+            (pl.col("open") / pl.col("_prev_c") - 1.0).alias("open_ret"),
+            (pl.col("amount") / pl.col("amt20")).alias("vr20"),
+        ])
+        .with_columns([
+            ((pl.col("ret") >= 0.095) & (pl.col("close") >= pl.col("high") * 0.999)).fill_null(False).alias("zt"),
+            pl.col("ret").shift(1).over("code").alias("prev_ret"),
+        ])
+        .with_columns([
+            pl.col("zt").cast(pl.Float64).shift(1).rolling_sum(window_size=20, min_samples=20).over("code").alias("zt_prev20"),
+            ((pl.col("ret") >= 0.045) & (pl.col("vr20") >= 1.5) & (pl.col("prev_ret") <= -0.015)).fill_null(False).alias("repack"),
+        ])
+        .select(["date", "code", "ret", "open_ret", "vr20", "amt20", "r20_prev", "zt", "zt_prev20", "prev_ret", "repack"])
+        .collect(engine="streaming")
+    )
+    dates_u = pd.DatetimeIndex(pl_df["date"].unique().sort().to_list(), name="date")
+    codes_u = pd.Index(pl_df["code"].unique().sort().to_list(), name="code")
+    ti = dates_u.get_indexer(pl_df["date"].to_numpy())
+    ci = codes_u.get_indexer(pl_df["code"].to_numpy())
+    T, N = len(dates_u), len(codes_u)
 
-    piv_r = adf.pivot(index="date", columns="code", values="ret")
-    piv_or = adf.pivot(index="date", columns="code", values="open_ret")
-    piv_vr = adf.pivot(index="date", columns="code", values="vr20")
-    piv_a20 = adf.pivot(index="date", columns="code", values="amt20")
-    piv_r20 = adf.pivot(index="date", columns="code", values="r20_prev")
-    piv_zt = adf.pivot(index="date", columns="code", values="zt").astype("boolean").fillna(False).astype(bool)
-    piv_zt20 = adf.pivot(index="date", columns="code", values="zt_prev20").fillna(0.0)
-    piv_pr = adf.pivot(index="date", columns="code", values="prev_ret")
-    piv_rp = adf.pivot(index="date", columns="code", values="repack").astype("boolean").fillna(False).astype(bool)
+    def _scatter_f64(src: pl.DataFrame, col: str, r_idx: np.ndarray, c_idx: np.ndarray, fill: float = np.nan) -> pd.DataFrame:
+        arr = np.full((T, N), fill, dtype=np.float64)
+        vals = src[col].to_numpy(writable=False).astype(np.float64, copy=False)
+        arr[r_idx, c_idx] = vals
+        return pd.DataFrame(arr, index=dates_u, columns=codes_u)
+
+    def _scatter_bool(src: pl.DataFrame, col: str, r_idx: np.ndarray, c_idx: np.ndarray) -> pd.DataFrame:
+        arr = np.zeros((T, N), dtype=bool)
+        vals = src[col].fill_null(False).to_numpy(writable=False).astype(bool, copy=False)
+        arr[r_idx, c_idx] = vals
+        return pd.DataFrame(arr, index=dates_u, columns=codes_u)
+
+    piv_r = _scatter_f64(pl_df, "ret", ti, ci)
+    piv_or = _scatter_f64(pl_df, "open_ret", ti, ci)
+    piv_vr = _scatter_f64(pl_df, "vr20", ti, ci)
+    piv_a20 = _scatter_f64(pl_df, "amt20", ti, ci)
+    piv_r20 = _scatter_f64(pl_df, "r20_prev", ti, ci)
+    piv_zt = _scatter_bool(pl_df, "zt", ti, ci)
+    piv_zt20 = _scatter_f64(pl_df, "zt_prev20", ti, ci, fill=0.0).fillna(0.0)
+    piv_pr = _scatter_f64(pl_df, "prev_ret", ti, ci)
+    piv_rp = _scatter_bool(pl_df, "repack", ti, ci)
+    del pl_df, ti, ci
+    gc.collect()
 
     all_a_r = piv_r.mean(axis=1)
     grp_r = pd.DataFrame({g: piv_r[[c for c in cs if c in piv_r.columns]].mean(axis=1) for g, cs in grp_to_codes.items()})

@@ -46,7 +46,7 @@ def build_doc04():
     h.append("<h2>一、2025年报穿透核实：21只国家队真实重仓ETF清单（华泰柏瑞510300居首）</h2>")
     h.append("<p>逐只穿透2025年基金年度报告前十名上市持有人（2025年12月31日口径）与2026年中期报告总份额变化：仅纳入中央汇金投资、中央汇金资管、国新投资或中国诚通（含诚旸投资）真实重仓的21只A股ETF（合计年末持仓3771.91亿份）。原市场常误盯的华夏科创50（588000）、红利ETF（510880）、中证A500等19只ETF因前十名均无国家队席位已全部剔除。</p>")
     h.append("<table><tr><th>代码</th><th>基金简称</th><th>梯队归属</th><th>跟踪指数</th><th>2025年末总份额(亿份)</th><th>汇金占比</th><th>国新诚通占比</th><th>国家队总纯度</th><th>2025年末国家队持仓(亿份)</th><th>2026年中总份额(亿份)</th></tr>")
-    for _, r in pool.iterrows():
+    for r in pool.to_dict("records"):
         t_lbl = r["team"].replace("_", " ")
         h.append(
             f"<tr><td><strong>{r['code']}</strong></td><td>{r['name']}</td><td>{t_lbl}</td><td>{r['index']}</td>"
@@ -64,7 +64,7 @@ def build_doc04():
         "2025-09-30": "净资产冲顶1.94万亿元", "2025-12-31": "年末规模维持1.92万亿元",
         "2026-03-31": "1月高位连续天量赎回规模腰斩", "2026-06-30": "二季度继续撤出至0.46万亿元低谷", "2026-09-30": "国新诚通7月增持及Q3重回净申购"
     }
-    for _, r in q_sub.iterrows():
+    for r in q_sub.to_dict("records"):
         h.append(f"<tr><td><strong>{fmt_dt(r['date'])}</strong></td><td>{r['shares_yi']:.2f}</td><td>{r['nav_yi']:.2f}</td><td>{r['sub_yi']:.2f}</td><td>{r['red_yi']:.2f}</td><td>{q_notes.get(r['date'],'常规波动')}</td></tr>")
     h.append("</table>")
 
@@ -78,7 +78,7 @@ def build_doc04():
 
     h.append("<h2>四、12个纯正国家队宽基ETF因子（F145至F156）明细账本</h2>")
     h.append("<table><tr><th>编号</th><th>因子名称</th><th>主观测标的</th><th>样本N</th><th>5日收益</th><th>20日主均值</th><th>方向胜率</th><th>单仓轮动</th><th>OOS（样本外）</th><th>1000减300(20日)</th><th>5日日均涨停</th><th>定性</th></tr>")
-    for _, r in nt.iterrows():
+    for r in nt.to_dict("records"):
         t_cn = "沪深300" if r["target_asset"] == "bench" else "1000相对300"
         h.append(
             f"<tr><td><strong>{r['factor_id']}</strong></td><td>{r['factor_name']}</td><td>{t_cn}</td>"
@@ -107,7 +107,7 @@ def build_doc04():
     h.append("<h3>2023年10月以来国家队与平准工具官方公告事件溯源</h3>")
     h.append("<table><tr><th>事件日期</th><th>发布时段</th><th>类别</th><th>主体与官方内容</th></tr>")
     slot_cn = {"BMO": "盘前BMO", "INTRADAY": "盘中", "AMC": "盘后AMC", "WEEKEND_HOLIDAY": "周末休市"}
-    for _, er in ev_df[ev_df["event_date"] >= "2023-10-01"].sort_values("event_date", ascending=False).iterrows():
+    for er in ev_df[ev_df["event_date"] >= "2023-10-01"].sort_values("event_date", ascending=False).to_dict("records"):
         h.append(f"<tr><td><strong>{fmt_dt(er['event_date'])}</strong></td><td>{slot_cn.get(er['slot'], er['slot'])}</td><td>{er['src']}</td><td>{er['body']}：{er['title']}</td></tr>")
     h.append("</table></body></html>")
 

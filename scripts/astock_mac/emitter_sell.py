@@ -59,7 +59,10 @@ def _compute_3to4_risk7_safe(c6: str, trade_date: str, buy_date: str = "") -> tu
             return 1, "default_conservative_fallback(missing_table1)"
         import pandas as pd
         import pyarrow.parquet as pq
-        t_cut = (pd.Timestamp(trade_date) - pd.Timedelta(days=45)).strftime("%Y-%m-%d")
+        ts_td = pd.Timestamp(trade_date)
+        if pd.isna(ts_td):
+            return 1, "default_conservative_fallback(invalid_trade_date)"
+        t_cut = (ts_td - pd.Timedelta(days=45)).strftime("%Y-%m-%d")
         cols = [
             "date", "code6", "mkt", "is_st", "streak", "is_zt", "ret",
             "amt_yi", "lhb_inst_net_yi", "reg_letter_10d", "zdjk_active", "halt_10d",
@@ -259,7 +262,10 @@ def _compute_2to3_status_safe(c6: str, trade_date: str, buy_date: str = "") -> t
             return False, 1, "default_conservative_fallback(missing_table1)"
         import pandas as pd
         import pyarrow.parquet as pq
-        t_cut = (pd.Timestamp(trade_date) - pd.Timedelta(days=30)).strftime("%Y-%m-%d")
+        ts_td = pd.Timestamp(trade_date)
+        if pd.isna(ts_td):
+            return False, 1, "default_conservative_fallback(invalid_trade_date)"
+        t_cut = (ts_td - pd.Timedelta(days=30)).strftime("%Y-%m-%d")
         tbl = pq.read_table(
             _em('FEATURE_TABLE1_PATH', FEATURE_TABLE1_PATH),
             columns=["date", "code6", "is_zt"],
@@ -776,7 +782,8 @@ def build_sell_params(
                 f"忽略无日期或过期 tomorrow_sell_plan.json (plan_date={plan_date or '空'} != {trade_date[:10]})"
             )
         else:
-            src = raw_plan.get("sell") if isinstance(raw_plan.get("sell"), dict) else raw_plan
+            raw_sell = raw_plan.get("sell")
+            src: dict = raw_sell if isinstance(raw_sell, dict) else raw_plan
             buy_date = str(src.get("buy_date") or raw_plan.get("buy_date") or "").strip()
             for mk in ("abn12_leg", "hold_cap", "exit_spec", "exit_tree", "is_l1_deep", "open_ret", "buy_open_ret", "buy_day_sealed", "source_strategy"):
                 if mk in src and src[mk] is not None:

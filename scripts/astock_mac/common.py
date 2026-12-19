@@ -306,7 +306,8 @@ def collect_active_short_term_codes(
                 active.add(c6)
     sig = load_json_tolerant(bridge_dir / "daily_order_signal.json")
     if isinstance(sig, dict) and str(sig.get("trade_date") or "").strip()[:10] == td_iso[:10]:
-        b = sig.get("buy") if isinstance(sig.get("buy"), dict) else {}
+        raw_b = sig.get("buy")
+        b = raw_b if isinstance(raw_b, dict) else {}
         if str(b.get("BUY_MODE") or "NONE") != "NONE":
             cb = norm_code6(b.get("BUY_CODE"))
             if cb:
@@ -321,8 +322,10 @@ def collect_active_short_term_codes(
 def is_manual_park_plan(plan_obj: dict | None, src: dict | None = None, plan_meta: dict | None = None) -> bool:
     """Single source of truth for recognizing manual_astock2_park across emitter, tail scanner, and s45."""
     p = plan_obj if isinstance(plan_obj, dict) else {}
-    s = src if isinstance(src, dict) else (p.get("sell") if isinstance(p.get("sell"), dict) else p)
-    m = plan_meta if isinstance(plan_meta, dict) else (p.get("sell_meta") if isinstance(p.get("sell_meta"), dict) else {})
+    raw_sell = p.get("sell")
+    s = src if isinstance(src, dict) else (raw_sell if isinstance(raw_sell, dict) else p)
+    raw_meta = p.get("sell_meta")
+    m = plan_meta if isinstance(plan_meta, dict) else (raw_meta if isinstance(raw_meta, dict) else {})
     strat_s = str(s.get("strategy") or p.get("strategy") or m.get("strategy") or "").strip()
     if strat_s == "s_a2_tech_top2_yield":
         return False

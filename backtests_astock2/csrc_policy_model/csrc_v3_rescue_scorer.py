@@ -291,7 +291,7 @@ def _fetch_lhb_5d() -> tuple:
                 sell=("机构卖出总额", "sum"),
                 net=("机构买入净额", "sum"),
             ).reset_index().sort_values("date")
-            rows = [{"date": str(r["date"]), "n": int(r["n"]), "net_yi": round(float(r["net"] / 1e8), 2)} for _, r in g.tail(6).iterrows()]
+            rows = [{"date": str(dt_v), "n": int(n_v), "net_yi": round(float(net_v / 1e8), 2)} for dt_v, n_v, net_v in zip(g.tail(6)["date"], g.tail(6)["n"], g.tail(6)["net"])]
             return rows, round(float(g.tail(5)["net"].sum() / 1e8), 2), str(g["date"].iloc[-1])
     except Exception:
         pass

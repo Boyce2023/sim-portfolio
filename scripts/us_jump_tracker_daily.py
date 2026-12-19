@@ -141,21 +141,36 @@ def _load_delisted_or_halted_tickers() -> set:
 
 
 def _load_xbrl_fallback_map() -> dict:
-    frames = []
-    meta_fallback = {}
+    import polars as pl
+    from us_schema_guards import validate_xbrl_fallback
+
+    frames: list[pl.DataFrame] = []
+    meta_fallback: dict[str, dict] = {}
     if os.path.exists(XBRL_PARQUET):
         try:
             cols_m = ["ticker", "end", "filed", "rev", "ni", "nm_q", "mcap_usd_b", "sector", "industry", "name"]
-            df_m = pd.read_parquet(XBRL_PARQUET, columns=cols_m)
-            df_m["ticker"] = df_m["ticker"].astype(str).str.upper()
-            df_m["_src_prio"] = 0
-            m_latest = df_m.dropna(subset=["ticker", "end"]).sort_values(["end", "filed"]).drop_duplicates("ticker", keep="last")
-            for row in m_latest.itertuples(index=False):
-                meta_fallback[row.ticker] = {
-                    "mc_b": round(float(row.mcap_usd_b), 1) if pd.notna(row.mcap_usd_b) and float(row.mcap_usd_b) > 0 else None,
-                    "sector": str(row.sector) if pd.notna(row.sector) else "",
-                    "industry": str(row.industry) if pd.notna(row.industry) else "",
-                    "name": str(row.name) if pd.notna(row.name) else "",
+            df_m = (
+                pl.scan_parquet(XBRL_PARQUET)
+                .select(cols_m)
+                .filter(pl.col("ticker").is_not_null() & pl.col("end").is_not_null())
+                .with_columns(
+                    pl.col("ticker").cast(pl.String).str.to_uppercase(),
+                    pl.col("end").cast(pl.String),
+                    pl.col("filed").fill_null("").cast(pl.String),
+                    pl.lit(0, dtype=pl.Int8).alias("_src_prio"),
+                )
+                .collect()
+            )
+            m_latest = df_m.sort(["end", "filed"]).unique(subset=["ticker"], keep="last", maintain_order=True)
+            m_latest = validate_xbrl_fallback(m_latest)
+            for r in m_latest.iter_rows(named=True):
+                mc_raw = r["mcap_usd_b"]
+                mc_val = round(float(mc_raw), 1) if mc_raw is not None and np.isfinite(float(mc_raw)) and float(mc_raw) > 0 else None
+                meta_fallback[str(r["ticker"])] = {
+                    "mc_b": mc_val,
+                    "sector": str(r["sector"]) if r["sector"] is not None else "",
+                    "industry": str(r["industry"]) if r["industry"] is not None else "",
+                    "name": str(r["name"]) if r["name"] is not None else "",
                 }
             frames.append(df_m)
         except Exception:
@@ -163,44 +178,59 @@ def _load_xbrl_fallback_map() -> dict:
     if os.path.exists(XBRL_INC_PARQUET):
         try:
             cols_i = ["ticker", "end", "filed", "rev", "ni", "nm_q", "sector", "industry", "name"]
-            df_i = pd.read_parquet(XBRL_INC_PARQUET, columns=cols_i)
-            df_i["ticker"] = df_i["ticker"].astype(str).str.upper()
-            df_i["mcap_usd_b"] = np.nan
-            df_i["_src_prio"] = 1
+            df_i = (
+                pl.scan_parquet(XBRL_INC_PARQUET)
+                .select(cols_i)
+                .filter(pl.col("ticker").is_not_null() & pl.col("end").is_not_null())
+                .with_columns(
+                    pl.col("ticker").cast(pl.String).str.to_uppercase(),
+                    pl.col("end").cast(pl.String),
+                    pl.col("filed").fill_null("").cast(pl.String),
+                    pl.lit(None, dtype=pl.Float64).alias("mcap_usd_b"),
+                    pl.lit(1, dtype=pl.Int8).alias("_src_prio"),
+                )
+                .select(["ticker", "end", "filed", "rev", "ni", "nm_q", "mcap_usd_b", "sector", "industry", "name", "_src_prio"])
+                .collect()
+            )
             frames.append(df_i)
         except Exception:
             pass
     if not frames:
         return {}
     try:
-        df = pd.concat(frames, ignore_index=True)
-        df["end_s"] = df["end"].astype(str).str[:10]
-        df["filed_s"] = df["filed"].fillna("").astype(str).str[:10]
-        df = df.dropna(subset=["ticker", "end"]).sort_values(["end_s", "filed_s", "_src_prio"]).drop_duplicates("ticker", keep="last")
-        mp = {}
-        for row in df.itertuples(index=False):
-            tk = str(row.ticker).upper()
+        df_all = pl.concat(frames, how="vertical_relaxed").with_columns(
+            pl.col("end").str.slice(0, 10).alias("end_s"),
+            pl.col("filed").fill_null("").str.slice(0, 10).alias("filed_s"),
+        )
+        dedup = validate_xbrl_fallback(
+            df_all.sort(["end_s", "filed_s", "_src_prio"]).unique(subset=["ticker"], keep="last", maintain_order=True)
+        )
+        mp: dict[str, dict] = {}
+        for r in dedup.iter_rows(named=True):
+            tk = str(r["ticker"]).upper()
             fb = meta_fallback.get(tk, {})
-            rev = float(row.rev) if pd.notna(row.rev) and float(row.rev) >= 0 else None
-            raw_nm = float(row.nm_q) if pd.notna(row.nm_q) else None
-            if raw_nm is not None and np.isfinite(raw_nm):
+            rev_raw = r["rev"]
+            rev = float(rev_raw) if rev_raw is not None and np.isfinite(float(rev_raw)) and float(rev_raw) >= 0 else None
+            nm_raw = r["nm_q"]
+            raw_nm = float(nm_raw) if nm_raw is not None and np.isfinite(float(nm_raw)) else None
+            ni_raw = r["ni"]
+            if raw_nm is not None:
                 nm = raw_nm
-            elif rev is not None and rev > 0 and pd.notna(row.ni):
-                nm = float(row.ni) / rev
+            elif rev is not None and rev > 0 and ni_raw is not None and np.isfinite(float(ni_raw)):
+                nm = float(ni_raw) / rev
             else:
                 nm = None
-            mc_b = round(float(row.mcap_usd_b), 1) if pd.notna(row.mcap_usd_b) and float(row.mcap_usd_b) > 0 else fb.get("mc_b")
-            sector = str(row.sector) if pd.notna(row.sector) and str(row.sector).strip() else fb.get("sector", "")
-            industry = str(row.industry) if pd.notna(row.industry) and str(row.industry).strip() else fb.get("industry", "")
-            name = str(row.name) if pd.notna(row.name) and str(row.name).strip() else fb.get("name", "")
+            mc_raw = r["mcap_usd_b"]
+            mc_b = round(float(mc_raw), 1) if mc_raw is not None and np.isfinite(float(mc_raw)) and float(mc_raw) > 0 else fb.get("mc_b")
+            sec_raw, ind_raw, nam_raw = r["sector"], r["industry"], r["name"]
             mp[tk] = {
-                "q_end": str(row.end)[:10],
+                "q_end": str(r["end"])[:10],
                 "q_rev_m": round(rev / 1e6, 1) if rev is not None else None,
                 "q_nm": nm,
                 "mc_b": mc_b,
-                "sector": sector,
-                "industry": industry,
-                "name": name,
+                "sector": str(sec_raw) if sec_raw is not None and str(sec_raw).strip() else fb.get("sector", ""),
+                "industry": str(ind_raw) if ind_raw is not None and str(ind_raw).strip() else fb.get("industry", ""),
+                "name": str(nam_raw) if nam_raw is not None and str(nam_raw).strip() else fb.get("name", ""),
             }
         return mp
     except Exception:
@@ -512,21 +542,63 @@ def load_all_prices(universe_tks: list, cache_dir: str, dry_run: bool = False):
             raise FileNotFoundError(f"No valid parquet files in {PDB_PRICES_DIR} for target_last_day fallback")
         target_last_day = max(best_days)
 
+    assert isinstance(target_last_day, pd.Timestamp)
     prune_cutoff = target_last_day - pd.DateOffset(months=14)
     full_start_str = str(prune_cutoff.date())
     series_map = {}
     stale_or_missing = []
 
+    all_daily_pq = os.path.join(os.path.dirname(PDB_PRICES_DIR), "all_daily.parquet")
+    uni_set = set(universe_tks)
+    loaded_from_bulk = set()
+    if os.path.exists(all_daily_pq):
+        try:
+            import polars as pl
+            from us_schema_guards import validate_all_daily_slice
+            cutoff_dt = prune_cutoff.to_pydatetime()
+            pl_df = (
+                pl.scan_parquet(all_daily_pq)
+                .select(["date", "ticker", "close", "adj_close", "volume"])
+                .filter(
+                    (pl.col("date") >= cutoff_dt)
+                    & pl.col("ticker").is_in(list(uni_set))
+                    & pl.col("close").is_not_null()
+                    & pl.col("close").is_not_nan()
+                )
+                .sort(["ticker", "date"])
+                .collect()
+            )
+            if pl_df.height > 0:
+                validate_all_daily_slice(pl_df.head(min(pl_df.height, 2000)), full=False)
+                for part in pl_df.partition_by("ticker", maintain_order=True):
+                    tk_val = str(part["ticker"][0])
+                    sub = part.select(["date", "close", "adj_close", "volume"]).to_pandas()
+                    sub["date"] = pd.to_datetime(sub["date"]).dt.normalize()
+                    sub = sub.drop_duplicates(subset=["date"], keep="last").set_index("date")
+                    if not sub.empty:
+                        series_map[tk_val] = sub
+                        loaded_from_bulk.add(tk_val)
+                        if sub.index[-1] < target_last_day:
+                            stale_or_missing.append(tk_val)
+        except Exception:
+            series_map.clear()
+            stale_or_missing.clear()
+            loaded_from_bulk.clear()
+
     for tk in universe_tks:
+        if tk in loaded_from_bulk:
+            continue
         pq = os.path.join(PDB_PRICES_DIR, f"{tk}.parquet")
         if os.path.exists(pq):
             try:
                 df = pd.read_parquet(pq, columns=["close", "adj_close", "volume"])
                 df = df.dropna(subset=["close"])
                 if not df.empty:
-                    df.index = pd.to_datetime([d.date() if hasattr(d, "date") else pd.Timestamp(d).date() for d in df.index])
+                    idx_dt = pd.DatetimeIndex(pd.to_datetime(df.index))
+                    if idx_dt.tz is not None:
+                        idx_dt = idx_dt.tz_localize(None)
+                    df.index = pd.DatetimeIndex([pd.Timestamp(d.date()) for d in idx_dt])
                     df = df[~df.index.duplicated(keep="last")].sort_index()
-                    # 只取近 14 个月算 52 周高点与 6 个月跳涨，极致省内存
                     df = df[df.index >= prune_cutoff]
                     if not df.empty:
                         series_map[tk] = df
@@ -916,7 +988,7 @@ def build_earnings_reaction_lookup(
     """
     def next_tday(d_str: str, inclusive: bool = True):
         ts = pd.Timestamp(d_str[:10])
-        idx = trading_days.searchsorted(ts, side="left" if inclusive else "right")
+        idx = int(np.searchsorted(trading_days.to_numpy(), ts.to_datetime64(), side="left" if inclusive else "right"))
         return str(trading_days[idx].date()) if idx < len(trading_days) else None
 
     lookup = {}  # (tk, rday_str) -> (qlabel, session)
@@ -1788,7 +1860,7 @@ def main():
         ds = j["date"]
         qlabel, sess = earn_lookup.get((tk, ds), ("", ""))
         fm = fin_meta.get(tk, {})
-        tag = map_buwen_sector_tag(tk, fm.get("industry", ""), fm.get("sector", ""), user_state["q2_sector_tags"])
+        tag = map_buwen_sector_tag(str(tk), str(fm.get("industry") or ""), str(fm.get("sector") or ""), user_state["q2_sector_tags"])
 
         q_end = fm.get("q_end") or ""
         fin_cal = ""

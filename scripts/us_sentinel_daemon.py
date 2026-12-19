@@ -127,7 +127,8 @@ def _wake_us_antigravity(rec: dict) -> bool:
         wake_text = f"【美股哨兵慢账复核提示 · {rec['ts']}】\n{rec['text']}"
         if os.path.expanduser("~/.claude/session-remote") not in sys.path:
             sys.path.insert(0, os.path.expanduser("~/.claude/session-remote"))
-        import agy_agentapi_helper as _ah
+        import importlib
+        _ah = importlib.import_module("agy_agentapi_helper")
         ok, _ = _ah.send_message(conv_id, wake_text, title="美股哨兵慢账复核", retries=2, timeout=25)
         return ok
     except Exception:
@@ -242,6 +243,8 @@ def recompute_dxy_ma20_streak(hist) -> tuple[int, list[dict], float | None]:
 
 def update_dxy_count(close_px, close_date, hist=None):
     """收盘后幂等推进美元站上动态 MA20 连续交易日计数（规则升级自动重算，不沿用旧 99.60 计数）。"""
+    from typing import Any
+    j: dict[str, Any]
     try:
         with open(DXY_FILE, encoding='utf-8') as f:
             j = json.load(f)
@@ -267,34 +270,39 @@ def update_dxy_count(close_px, close_date, hist=None):
 
     j['rule_version'] = DXY_RULE_VERSION
     j['rule'] = DXY_RULE_DESC
-    days = j.setdefault('days', [])
+    raw_days = j.setdefault('days', [])
+    days: list[dict] = raw_days if isinstance(raw_days, list) else []
 
     ma20 = None
     if hist is not None and len(hist):
         truth = reconcile_dxy_days(hist)
         oldest = min(truth)
-        ghosts = [d for d in days if d.get('date') >= oldest and d.get('date') not in truth]
+        ghosts = [d for d in days if isinstance(d, dict) and str(d.get('date') or '') >= oldest and d.get('date') not in truth]
         if ghosts:
-            j.setdefault('reconciled', []).append({
-                'at': datetime.datetime.now().isoformat(timespec='seconds'),
-                'removed': [{'date': g['date'], 'close': g.get('close')} for g in ghosts],
-                'why': '数据源当前日线不含该日, 判为收盘后被结算掉的幽灵bar',
-            })
+            rec_list = j.setdefault('reconciled', [])
+            if isinstance(rec_list, list):
+                rec_list.append({
+                    'at': datetime.datetime.now().isoformat(timespec='seconds'),
+                    'removed': [{'date': g['date'], 'close': g.get('close')} for g in ghosts],
+                    'why': '数据源当前日线不含该日, 判为收盘后被结算掉的幽灵bar',
+                })
             days = [d for d in days if d not in ghosts]
         if len(hist) >= DXY_MA_WINDOW:
             ma20 = round(float(hist.tail(DXY_MA_WINDOW).mean()), 3)
         else:
             ma20 = round(float(hist.mean()), 3)
     if ma20 is None:
-        ma20 = float(j.get('ma20') or close_px)
-    j['ma20'] = ma20
+        raw_ma20 = j.get('ma20')
+        ma20 = float(raw_ma20) if isinstance(raw_ma20, (int, float, str)) and raw_ma20 else close_px
+    j['ma20'] = ma20  # type: ignore[assignment]
 
     if days and days[-1].get('date') == close_date:
         j['days'] = days[-10:]
         _write_dxy(j)
         return j['count']
     above = close_px > ma20
-    j['count'] = (j.get('count', 0) + 1) if above else 0
+    prev_cnt = j.get('count', 0)
+    j['count'] = (int(prev_cnt) + 1 if isinstance(prev_cnt, (int, float)) else 1) if above else 0
     days.append({'date': close_date, 'close': round(close_px, 3), 'ma20': ma20, 'above': above})
     j['days'] = days[-10:]
     _write_dxy(j)

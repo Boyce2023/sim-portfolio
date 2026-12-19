@@ -275,7 +275,7 @@ def fetch_institutional_redemption_radar(settled_dates: list):
         jg = ak.stock_lhb_jgmmtj_em(start_date=beg, end_date=end)
         if jg is not None and len(jg):
             g = jg.groupby("上榜日期").agg(n=("代码", "count"), buy=("机构买入总额", "sum"), sell=("机构卖出总额", "sum"), net=("机构买入净额", "sum")).reset_index().sort_values("上榜日期").tail(5)
-            out["lhb_org_5d"] = [{"date": str(r["上榜日期"]), "n": int(r["n"]), "buy_yi": round(r["buy"] / 1e8, 2), "sell_yi": round(r["sell"] / 1e8, 2), "net_yi": round(r["net"] / 1e8, 2)} for _, r in g.iterrows()]
+            out["lhb_org_5d"] = [{"date": str(dt_v), "n": int(n_v), "buy_yi": round(b_v / 1e8, 2), "sell_yi": round(s_v / 1e8, 2), "net_yi": round(net_v / 1e8, 2)} for dt_v, n_v, b_v, s_v, net_v in zip(g["上榜日期"], g["n"], g["buy"], g["sell"], g["net"])]
             out["lhb_5d_net_yi"] = round(float(g["net"].sum() / 1e8), 2)
     except Exception:
         pass

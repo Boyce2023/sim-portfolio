@@ -239,9 +239,9 @@ def run_historical_replays(audit: dict, ctx: dict) -> list:
     # Sequential Bayes state strictly BEFORE 2023-07-24
     pb_pre23 = pb_ec[pb_ec["event_date"] < "2023-07-24"]
     a_e, b_e = 6.0 * float(pb_ec[pb_ec["event_date"] <= "2020-12-31"]["f008_cap_mkt"].mean()), 6.0 * (1.0 - float(pb_ec[pb_ec["event_date"] <= "2020-12-31"]["f008_cap_mkt"].mean()))
-    for _, rr in pb_pre23[pb_pre23["event_date"] >= "2021-01-01"].iterrows():
-        a_e = 0.85 * a_e + int(rr["f008_cap_mkt"])
-        b_e = 0.85 * b_e + (1 - int(rr["f008_cap_mkt"]))
+    for v_f8 in pb_pre23.loc[pb_pre23["event_date"] >= "2021-01-01", "f008_cap_mkt"].to_numpy(int):
+        a_e = 0.85 * a_e + int(v_f8)
+        b_e = 0.85 * b_e + (1 - int(v_f8))
     p_4a_23 = float(a_e / (a_e + b_e))
     # Post-communique 4B on 2023-07-24
     r_4b_23 = pd.DataFrame([{"is_cewc": 0, "f008_cap_mkt": 1, "rescue_pos": 1, "tech_or_ma_pos": int(r_pb23["tech_innovation_support"].iloc[0] >= 1), "prior_dd_60d": float(r_pb23["prior_dd_60d"].iloc[0])}])

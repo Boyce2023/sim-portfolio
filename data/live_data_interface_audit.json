@@ -1,10 +1,10 @@
 {
-  "audited_at": "2026-12-18 21:14:56",
+  "audited_at": "2026-12-19 17:11:05",
   "latest_cn_date": "2026-12-18",
   "expected_cn_date": "2026-12-18",
-  "latest_us_date": "2026-12-17",
-  "expected_us_date": "2026-12-17",
-  "elapsed_sec": 16.55,
+  "latest_us_date": "2026-12-18",
+  "expected_us_date": "2026-12-18",
+  "elapsed_sec": 1.18,
   "summary": {
     "sources_checked": 42,
     "scripts_checked": 55,
@@ -15,11 +15,30 @@
       "tgb_captcha_breaker",
       "crawler_guard_state"
     ],
-    "p0_count": 0,
-    "p1_count": 3,
-    "status": "WARN_P1"
+    "p0_count": 2,
+    "p1_count": 4,
+    "status": "FAIL_P0"
   },
-  "p0_issues": [],
+  "p0_issues": [
+    {
+      "name": "us_smh",
+      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_price_db/sectors/SMH.parquet",
+      "sev": "P0",
+      "status": "P0",
+      "max_date": "2026-12-17",
+      "last_rows": 1,
+      "issue": "us_wall_clock_stale(2026-12-17<expected_us=2026-12-18)"
+    },
+    {
+      "name": "us_soxx",
+      "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_price_db/sectors/SOXX.parquet",
+      "sev": "P0",
+      "status": "P0",
+      "max_date": "2026-12-17",
+      "last_rows": 1,
+      "issue": "us_wall_clock_stale(2026-12-17<expected_us=2026-12-18)"
+    }
+  ],
   "p1_issues": [
     {
       "name": "holder_num_pit",
@@ -50,6 +69,11 @@
       "last_rows": 248016,
       "issue": "stale(2026-12-17,lag=1d>0d)",
       "med20_rows": 248262.0
+    },
+    {
+      "check": "qmt_s4_live_log",
+      "sev": "P1",
+      "issue": "unrotated_stale_log(mtime=20261218<20261219,bytes=4096)"
     }
   ],
   "sources": [
@@ -69,9 +93,9 @@
       "sev": "P0",
       "status": "OK",
       "max_date": "2026-12-18",
-      "last_rows": 10436,
+      "last_rows": 5218,
       "issue": "",
-      "med20_rows": 5329.0
+      "med20_rows": 5222.0
     },
     {
       "name": "table2_reflexivity",
@@ -79,7 +103,7 @@
       "sev": "P0",
       "status": "OK",
       "max_date": "2026-12-18",
-      "last_rows": 382,
+      "last_rows": 191,
       "issue": "",
       "med20_rows": 191.0
     },
@@ -89,9 +113,9 @@
       "sev": "P0",
       "status": "OK",
       "max_date": "2026-12-18",
-      "last_rows": 10436,
+      "last_rows": 5218,
       "issue": "",
-      "med20_rows": 5329.0
+      "med20_rows": 5222.0
     },
     {
       "name": "zsxq_theme_pit",
@@ -99,7 +123,7 @@
       "sev": "P0",
       "status": "OK",
       "max_date": "2026-12-18",
-      "last_rows": 382,
+      "last_rows": 191,
       "issue": "",
       "med20_rows": 191.0
     },
@@ -109,9 +133,9 @@
       "sev": "P0",
       "status": "OK",
       "max_date": "2026-12-18",
-      "last_rows": 817,
+      "last_rows": 353,
       "issue": "",
-      "med20_rows": 468.5
+      "med20_rows": 475.5
     },
     {
       "name": "zsxq_unified_ssot",
@@ -119,9 +143,9 @@
       "sev": "P0",
       "status": "OK",
       "max_date": "2026-12-18",
-      "last_rows": 817,
+      "last_rows": 353,
       "issue": "",
-      "med20_rows": 468.5
+      "med20_rows": 475.5
     },
     {
       "name": "zsxq_ssot_status",
@@ -138,7 +162,7 @@
       "sev": "P0",
       "status": "OK",
       "max_date": "2026-12-21",
-      "last_rows": 731,
+      "last_rows": 486,
       "issue": "",
       "med20_rows": 307.0
     },
@@ -148,7 +172,7 @@
       "sev": "P0",
       "status": "OK",
       "max_date": "2026-12-18",
-      "last_rows": 5492,
+      "last_rows": 2748,
       "issue": ""
     },
     {
@@ -234,17 +258,17 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_price_db/all_daily.parquet",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
-      "last_rows": 1379,
+      "max_date": "2026-12-18",
+      "last_rows": 1378,
       "issue": "",
-      "med20_rows": 1382.5
+      "med20_rows": 1382.0
     },
     {
       "name": "us_qqq",
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_price_db/benchmarks/QQQ.parquet",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
+      "max_date": "2026-12-18",
       "last_rows": 1,
       "issue": ""
     },
@@ -252,19 +276,19 @@
       "name": "us_smh",
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_price_db/sectors/SMH.parquet",
       "sev": "P0",
-      "status": "OK",
+      "status": "P0",
       "max_date": "2026-12-17",
       "last_rows": 1,
-      "issue": ""
+      "issue": "us_wall_clock_stale(2026-12-17<expected_us=2026-12-18)"
     },
     {
       "name": "us_soxx",
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_price_db/sectors/SOXX.parquet",
       "sev": "P0",
-      "status": "OK",
+      "status": "P0",
       "max_date": "2026-12-17",
       "last_rows": 1,
-      "issue": ""
+      "issue": "us_wall_clock_stale(2026-12-17<expected_us=2026-12-18)"
     },
     {
       "name": "policy_market_panel",
@@ -290,7 +314,7 @@
       "sev": "P0",
       "status": "OK",
       "max_date": "2026-12-18",
-      "last_rows": 2641,
+      "last_rows": 1756,
       "issue": "",
       "med20_rows": 1726.0
     },
@@ -363,7 +387,7 @@
       "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock2/l3_track_analyst_prod/latest_l3_track_state.json",
       "sev": "P0",
       "status": "OK",
-      "max_date": "2026-12-17",
+      "max_date": "2026-12-18",
       "last_rows": 1,
       "issue": ""
     },

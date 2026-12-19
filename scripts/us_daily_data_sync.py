@@ -13,7 +13,8 @@ import argparse, fcntl, json, os, socket, subprocess, sys, tempfile, time
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
-import pandas as pd, pyarrow.parquet as pq, yfinance as yf
+import pandas as pd, polars as pl, pyarrow.parquet as pq, yfinance as yf
+from us_schema_guards import validate_all_daily_slice, validate_us_positions_list
 
 def _ensure_local_proxy() -> None:
     """Auto-detect local 127.0.0.1:1082 proxy under launchd where shell proxy env vars are absent."""
@@ -99,7 +100,7 @@ def _load_held_us_tickers(portfolio_path: Path | None = None) -> set[str]:
         return set()
     try:
         pf = json.loads(pp.read_text(encoding="utf-8"))
-        pos = pf.get("accounts", {}).get("us", {}).get("positions", [])
+        pos = validate_us_positions_list(pf.get("accounts", {}).get("us", {}).get("positions", []))
         return {
             str(p.get("ticker") or "").strip().upper()
             for p in pos
@@ -153,23 +154,38 @@ def _verify_price_gates(
     bdir = BENCH_DIR if bench_dir is None else Path(bench_dir)
     errs = []
     pf = pq.ParquetFile(adp)
-    df = pd.read_parquet(adp, columns=["date", "ticker", "close"])
-    df["date"] = pd.to_datetime(df["date"])
-    df["ticker"] = df["ticker"].astype(str).str.upper()
-    max_dt = str(df["date"].max().date())
-    recent = sorted(df["date"].unique())[-2:]
-    d_cur = df[df["date"] == recent[-1]]
-    d_prv = df[df["date"] == recent[-2]] if len(recent) >= 2 else d_cur
+    lf_raw = pl.scan_parquet(adp).select(["date", "ticker", "close"])
+    dt_type = lf_raw.collect_schema()["date"]
+    if isinstance(dt_type, pl.Datetime):
+        d_expr = pl.col("date").dt.replace_time_zone(None) if dt_type.time_zone is not None else pl.col("date")
+        d_expr = d_expr.dt.cast_time_unit("ns")
+    elif dt_type == pl.Date:
+        d_expr = pl.col("date").cast(pl.Datetime("ns"))
+    else:
+        d_expr = pl.col("date").cast(pl.String).str.to_datetime(strict=False).dt.cast_time_unit("ns")
+    lf = lf_raw.with_columns(d_expr.alias("date"))
+    recent_dates = lf.select(pl.col("date").unique().sort().tail(2)).collect()["date"].to_list()
+    if not recent_dates:
+        raise ValueError(f"all_daily parquet has no valid dates: {adp}")
+    recent_df = lf.filter(pl.col("date").is_in(recent_dates)).with_columns(
+        pl.col("ticker").cast(pl.String).str.to_uppercase()
+    ).collect()
+    recent_df = validate_all_daily_slice(recent_df, full=False)
+    cur_dt = recent_dates[-1]
+    prv_dt = recent_dates[-2] if len(recent_dates) >= 2 else cur_dt
+    max_dt = cur_dt.strftime("%Y-%m-%d")
+    d_cur = recent_df.filter(pl.col("date") == cur_dt)
+    d_prv = recent_df.filter(pl.col("date") == prv_dt)
 
     delisted = _load_delisted_tickers(delisted_path)
-    prv_tickers = set(d_prv["ticker"].unique())
+    prv_tickers = set(d_prv["ticker"].unique().to_list())
     prv_active = prv_tickers - delisted
     delisted_excluded = len(prv_tickers - prv_active)
 
-    n_cur = int(d_cur["ticker"].nunique())
-    d_cur_valid = d_cur[d_cur["close"].notna()]
-    n_valid = int(d_cur_valid["ticker"].nunique())
-    n_prv = max(len(prv_active) if prv_active else int(d_prv["ticker"].nunique()), 1)
+    n_cur = int(d_cur["ticker"].n_unique())
+    d_cur_valid = d_cur.filter(pl.col("close").is_not_null() & pl.col("close").is_not_nan())
+    n_valid = int(d_cur_valid["ticker"].n_unique())
+    n_prv = max(len(prv_active) if prv_active else int(d_prv["ticker"].n_unique()), 1)
     cov_pct = round(n_valid / n_prv * 100.0, 2)
 
     if max_dt < expected_date:
@@ -181,7 +197,7 @@ def _verify_price_gates(
 
     # 现持仓 100% 强覆盖门禁（剔除已登记退市股）
     held_tickers = _load_held_us_tickers(portfolio_path) - delisted
-    cur_valid_tickers = set(d_cur_valid["ticker"].unique())
+    cur_valid_tickers = set(d_cur_valid["ticker"].unique().to_list())
     held_missing = sorted(held_tickers - cur_valid_tickers)
     if held_missing:
         errs.append(f"held US positions missing/NaN in all_daily on {max_dt}: {','.join(held_missing)}")
@@ -201,7 +217,7 @@ def _verify_price_gates(
         "all_daily_max_date": max_dt,
         "target_day_tickers": n_cur,
         "target_day_valid_close": n_valid,
-        "prior_day_tickers": int(d_prv["ticker"].nunique()),
+        "prior_day_tickers": int(d_prv["ticker"].n_unique()),
         "prior_active_tickers": n_prv,
         "delisted_excluded_count": delisted_excluded,
         "coverage_pct": cov_pct,

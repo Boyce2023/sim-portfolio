@@ -20,10 +20,11 @@ os.makedirs(CH_DIR, exist_ok=True)
 def single_slot_curve(ev_df, mask, val_col, step_days):
     sub = ev_df[mask & (ev_df["t_entry_idx"] >= 0) & ev_df[val_col].notna()].sort_values("t_entry_idx")
     nav, nf = [1.0], -1
-    for _, r in sub.iterrows():
-        if int(r["t_entry_idx"]) >= nf:
-            nav.append(nav[-1] * (1.0 + float(r[val_col])))
-            nf = int(r["t_entry_idx"]) + step_days
+    for idx_v, val_v in zip(sub["t_entry_idx"].to_numpy(), sub[val_col].to_numpy()):
+        idx = int(idx_v)
+        if idx >= nf:
+            nav.append(nav[-1] * (1.0 + float(val_v)))
+            nf = idx + step_days
     return nav
 
 

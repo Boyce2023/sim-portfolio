@@ -142,12 +142,23 @@ def load_l3_pools() -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], di
 
 def load_broker_reports_pit(code_to_l3: dict[str, list[str]], date_max: str = "2099-12-31", date_min: str = REP_BUF_MIN) -> dict[str, list[tuple[str, bool]]]:
     """Load merged Eastmoney broker reports indexed by publish_date -> [(code6, is_first_cov)]."""
+    import polars as pl
     cols = ["publish_date", "publish_datetime", "code", "is_first_coverage", "info_code"]
-    r1 = pd.read_parquet(BROKER_REP_PQ, columns=cols)
-    r1 = r1[(r1["publish_date"] >= date_min) & (r1["publish_date"] <= date_max)]
+    r1 = (
+        pl.scan_parquet(BROKER_REP_PQ)
+        .select(cols)
+        .filter((pl.col("publish_date") >= date_min) & (pl.col("publish_date") <= date_max))
+        .collect()
+        .to_pandas()
+    )
     if EM_REP_DELTA_PQ.exists():
-        r2 = pd.read_parquet(EM_REP_DELTA_PQ, columns=cols)
-        r2 = r2[(r2["publish_date"] >= date_min) & (r2["publish_date"] <= date_max)]
+        r2 = (
+            pl.scan_parquet(EM_REP_DELTA_PQ)
+            .select(cols)
+            .filter((pl.col("publish_date") >= date_min) & (pl.col("publish_date") <= date_max))
+            .collect()
+            .to_pandas()
+        )
         rep = pd.concat([r1, r2], ignore_index=True)
     else:
         rep = r1
@@ -216,14 +227,19 @@ class FlashNewsExtractor:
         self.delta_by_dt: dict[str, list[str]] = defaultdict(list)
         hi_ts = overnight_cutoff_ts or f"{date_max} 23:59:59"
         if FLASH_DELTA_PQ.exists():
-            fdf = pd.read_parquet(FLASH_DELTA_PQ, columns=["pub_datetime_cst", "title", "content"])
-            fdf = fdf[(fdf["pub_datetime_cst"] >= "2026-11-11 00:00:00") & (fdf["pub_datetime_cst"] <= hi_ts)]
+            import polars as pl
+            lf = (
+                pl.scan_parquet(FLASH_DELTA_PQ)
+                .select(["pub_datetime_cst", "title", "content"])
+                .filter((pl.col("pub_datetime_cst") >= "2026-11-11 00:00:00") & (pl.col("pub_datetime_cst") <= hi_ts))
+            )
             if target_dates:
                 tset = {d for d in target_dates if d >= "2026-11-11"}
                 if overnight_cutoff_ts:
                     tset.add(overnight_cutoff_ts[:10])
                 if tset:
-                    fdf = fdf[fdf["pub_datetime_cst"].str[:10].isin(tset)]
+                    lf = lf.filter(pl.col("pub_datetime_cst").str.slice(0, 10).is_in(sorted(tset)))
+            fdf = lf.collect().to_pandas()
             for r in fdf.itertuples(index=False):
                 dt_s = str(r.pub_datetime_cst)[:10]
                 if overnight_cutoff_ts and dt_s > date_max:

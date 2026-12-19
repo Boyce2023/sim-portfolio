@@ -16,12 +16,14 @@ fast_shadow_4piece_today.py — 稳健四件套 (RD038 GREEDY_ROBUST) 每日只�
 import os
 for _k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
     os.environ[_k] = "1"
+os.environ.setdefault("POLARS_MAX_THREADS", "2")
 os.environ["NO_PROXY"] = "*"
 os.environ["no_proxy"] = "*"
 
 import argparse
 import bisect
 import datetime
+import gc
 import json
 import math
 import pickle
@@ -37,7 +39,7 @@ from typing import Any, Optional
 
 import numpy as np
 import pandas as pd
-import pyarrow.dataset as ds
+import polars as pl
 
 sys.dont_write_bytecode = True
 
@@ -285,7 +287,7 @@ def fit_20cm_stack_c50_as_of(cutoff_dt: str, p20: pd.DataFrame, meta20: dict, li
             min_t_stat=1.5, shrink_tau=20.0, max_delta=12,
         )
     else:
-        card_3w = {"mode": "delta_patch", "factors": []}
+        card_3w: dict[str, Any] = {"mode": "delta_patch", "factors": []}
     used_3w_names = {f["name"] for f in card_3w.get("factors", [])}
     active_rules_3w = [r for r in rules_3w if r["name"] in used_3w_names]
 
@@ -411,32 +413,74 @@ def _is_pit_st(pit_st_tl: Optional[dict], c6: str, dt: str, fallback_st: set[str
 def _extract_compact_ref_tails(cutoff_dt: str) -> dict:
     """Store lightweight historical reference slices (<2MB) so daily T-1 extensions run <0.5s."""
     rd35_mkt_p = f"{RD035_BASE}/wave1_base/market_daily_all_new_factors_pit.parquet"
-    rd35_mkt = pd.read_parquet(rd35_mkt_p)
+    rd35_lf = pl.scan_parquet(rd35_mkt_p)
+    rd35_mkt_max_dt = str(rd35_lf.select(pl.col("trade_date").max()).collect().item())
+    rd35_mkt_tail = rd35_lf.tail(40).collect().to_pandas().reset_index(drop=True)
+
     bp_p = f"{ROOT}/output/china_policy_macro_rd027_20261125/rd029_daybyday_etf/cache/breadth_daily_2005_20261125.parquet"
-    bp = pd.read_parquet(bp_p, columns=["date", "total_amount_yi", "turn_mkt_weighted", "margin_balance_yi"])
-    bp["dt"] = pd.to_datetime(bp["date"]).dt.strftime("%Y-%m-%d")
-    bp = bp.sort_values("dt").tail(800).reset_index(drop=True)
+    bp = (
+        pl.scan_parquet(bp_p)
+        .select(["date", "total_amount_yi", "turn_mkt_weighted", "margin_balance_yi"])
+        .with_columns(pl.col("date").cast(pl.Datetime).dt.strftime("%Y-%m-%d").alias("dt"))
+        .sort("dt")
+        .tail(800)
+        .collect()
+        .to_pandas()
+        .reset_index(drop=True)
+    )
 
     dmp_p = f"{ROOT}/output/china_policy_macro_rd027_20261125/rd029_daybyday_etf/cache/daily_market_panel_2000_20261125.parquet"
-    dmp = pd.read_parquet(dmp_p, columns=["date", "bank_idx_close", "tmt_info_close", "csi300_close"])
-    dmp["dt"] = pd.to_datetime(dmp["date"]).dt.strftime("%Y-%m-%d")
-    full_cal_to_25 = sorted(dmp["dt"].unique().tolist())
-    dmp_tail = dmp.sort_values("dt").tail(80).reset_index(drop=True)
+    dmp_pl = (
+        pl.scan_parquet(dmp_p)
+        .select(["date", "bank_idx_close", "tmt_info_close", "csi300_close"])
+        .with_columns(pl.col("date").cast(pl.String).str.slice(0, 10).alias("dt"))
+        .sort("dt")
+        .collect()
+    )
+    full_cal_to_25 = dmp_pl["dt"].unique(maintain_order=True).to_list()
+    dmp_tail = dmp_pl.tail(80).to_pandas().reset_index(drop=True)
+    del dmp_pl
 
     comm_dir = f"{SIM_DIR}/output/extreme_commodities_3ring_backtest_20261125/data_cache"
-    cf = pd.read_parquet(f"{comm_dir}/cn_futures_close.parquet")[["RB0", "AL0"]].tail(40).copy()
-    cf.index = pd.to_datetime(cf.index).strftime("%Y-%m-%d")
-    gf = pd.read_parquet(f"{comm_dir}/global_futures_close.parquet")[["GC_F", "HG_F", "CL_F"]].tail(40).copy()
-    gf.index = pd.to_datetime(gf.index).strftime("%Y-%m-%d")
+    cf_pl = (
+        pl.scan_parquet(f"{comm_dir}/cn_futures_close.parquet")
+        .select(["date", "RB0", "AL0"])
+        .tail(40)
+        .with_columns(pl.col("date").cast(pl.Datetime).dt.strftime("%Y-%m-%d").alias("_dt"))
+        .collect()
+    )
+    cf = cf_pl.select(["RB0", "AL0"]).to_pandas()
+    cf.index = pd.Index(cf_pl["_dt"].to_list())
 
-    vx = pd.read_parquet(f"{DATA_DIR}/us_price_db/benchmarks/VIX.parquet")[["close"]].tail(40).copy()
-    vx.index = pd.to_datetime(vx.index).strftime("%Y-%m-%d")
+    gf_pl = (
+        pl.scan_parquet(f"{comm_dir}/global_futures_close.parquet")
+        .select(["date", "GC_F", "HG_F", "CL_F"])
+        .tail(40)
+        .with_columns(pl.col("date").cast(pl.Datetime).dt.strftime("%Y-%m-%d").alias("_dt"))
+        .collect()
+    )
+    gf = gf_pl.select(["GC_F", "HG_F", "CL_F"]).to_pandas()
+    gf.index = pd.Index(gf_pl["_dt"].to_list())
+
+    vx_pl = (
+        pl.scan_parquet(f"{DATA_DIR}/us_price_db/benchmarks/VIX.parquet")
+        .select(["date", "close"])
+        .tail(40)
+        .with_columns(pl.col("date").dt.strftime("%Y-%m-%d").alias("_dt"))
+        .collect()
+    )
+    vx_tail_dict = dict(zip(vx_pl["_dt"].to_list(), vx_pl["close"].to_list()))
 
     v3_p = f"{ROOT}/output/china_policy_macro_rd027_20261125/rd029_daybyday_etf/cache/v3_raw_panel_2016_20261125.parquet"
-    v3_tail = pd.read_parquet(v3_p).tail(20).copy()
+    v3_tail = pl.scan_parquet(v3_p).tail(20).collect().to_pandas()
 
     me_p = f"{ROOT}/output/csrc_policy_100factors_20261114/policy_polymarket_v1/master_events_v2_20261125.parquet"
-    me = pd.read_parquet(me_p, columns=["tradable_date", "speculation_fraud_crackdown", "share_reduction_crackdown"])
+    me = (
+        pl.scan_parquet(me_p)
+        .select(["tradable_date", "speculation_fraud_crackdown", "share_reduction_crackdown"])
+        .collect()
+        .to_pandas()
+    )
     _td = pd.to_datetime(me["tradable_date"], errors="coerce")
     me = me[_td.notna()].copy()
     me["td"] = _td[_td.notna()].dt.strftime("%Y-%m-%d")
@@ -454,21 +498,28 @@ def _extract_compact_ref_tails(cutoff_dt: str) -> dict:
                 if c6 not in stock_ring or tier < stock_ring[c6]:
                     stock_ring[c6] = tier
 
-    csrc = pd.read_csv(f"{DATA_DIR}/csrc_industry_pit_clean.csv")
-    csrc["c6"] = csrc["sec_code"].astype(str).str.zfill(6)
-    csrc = csrc[csrc["industry"].notna()].sort_values(["c6", "start_date"])
-    csrc_latest = csrc.groupby("c6", as_index=False).last()[["c6", "industry"]].set_index("c6")["industry"].to_dict()
+    csrc_pl = (
+        pl.scan_csv(f"{DATA_DIR}/csrc_industry_pit_clean.csv", infer_schema_length=10000, schema_overrides={"sec_code": pl.String})
+        .select(["sec_code", "industry", "start_date"])
+        .filter(pl.col("industry").is_not_null())
+        .with_columns(pl.col("sec_code").str.zfill(6).alias("c6"))
+        .sort(["c6", "start_date"])
+        .group_by("c6", maintain_order=False)
+        .agg(pl.col("industry").last())
+        .collect()
+    )
+    csrc_latest = dict(zip(csrc_pl["c6"].to_list(), csrc_pl["industry"].to_list()))
 
     return {
-        "rd35_mkt_tail": rd35_mkt.tail(40).reset_index(drop=True),
-        "rd35_mkt_max_dt": str(rd35_mkt["trade_date"].max()),
+        "rd35_mkt_tail": rd35_mkt_tail,
+        "rd35_mkt_max_dt": rd35_mkt_max_dt,
         "bp_tail": bp,
         "full_cal_to_25": full_cal_to_25,
         "anchor_2008_11_04_pos": int(np.searchsorted(full_cal_to_25, "2008-11-04")),
         "dmp_tail": dmp_tail,
         "cf_tail": cf.to_dict(),
         "gf_tail": gf.to_dict(),
-        "vx_tail": vx["close"].to_dict(),
+        "vx_tail": vx_tail_dict,
         "v3_tail": v3_tail,
         "crack_by_dt": crack_by_dt,
         "stock_ring": stock_ring,
@@ -511,6 +562,8 @@ def build_or_load_causal_cache(force_refresh: bool = False, cutoff_dt: Optional[
     hi_drops = fit_high_m1_as_of(
         cutoff_dt, dfhi, bundle["atom_info"]["high"]["cols"], bundle["atom_info"]["high"]["contrib_mat"], m12
     )
+    del rd38, bundle, p20, meta20, df34, df23, dfhi
+    gc.collect()
 
     obj = {
         "schema_v": 3,
@@ -646,91 +699,114 @@ def _rolling_pct_last(arr: np.ndarray, win: int = 726, min_p: int = 120) -> floa
 
 
 def _compute_daily_adaily_slice(sig_date: str, st_set: set[str], pit_st_tl: Optional[dict] = None) -> pd.DataFrame:
-    """Load recent ~140 calendar days of a_daily.parquet with exact rd034/rd035 PIT ST & ZT/DT rules."""
+    """Load recent ~140 calendar days of a_daily.parquet via Polars lazy pushdown with exact rd034/rd035 PIT ST & ZT/DT rules."""
     start_d = datetime.date.fromisoformat(sig_date) - datetime.timedelta(days=140)
     end_d = datetime.date.fromisoformat(sig_date)
-    tbl = ds.dataset(f"{DATA_DIR}/cn_hk_price_db/a_daily.parquet", format="parquet").scanner(
-        columns=["date", "ticker", "open", "high", "low", "close", "adj_close", "volume", "amount", "oshare", "turn"],
-        filter=(ds.field("date") >= ds.scalar(start_d)) & (ds.field("date") <= ds.scalar(end_d)),
-    ).to_table().to_pandas()
-    tbl["dt"] = tbl["date"].dt.strftime("%Y-%m-%d")
-    tbl["c6"] = tbl["ticker"].astype(str).str[:6]
-    suf = tbl["ticker"].astype(str).str[-3:]
-    valid = tbl["c6"].str.startswith(("00", "60", "30", "688", "689")) & suf.isin([".SH", ".SZ"])
-    tbl = tbl[valid & (tbl["close"] > 0) & (tbl["adj_close"] > 0)].copy()
-    tbl = tbl.sort_values(["ticker", "dt"]).drop_duplicates(["ticker", "dt"]).reset_index(drop=True)
-
-    g = tbl.groupby("ticker", sort=False)
-    prev_adj = g["adj_close"].shift(1)
-    prev_close_raw = prev_adj * (tbl["close"] / tbl["adj_close"])
-    tbl["prev_close_raw"] = prev_close_raw
-    tbl["ret"] = tbl["adj_close"] / prev_adj - 1.0
-    tbl["oc_ret"] = tbl["close"] / tbl["open"] - 1.0
-    tbl["mcap_yi"] = np.where(tbl["oshare"] > 0, tbl["close"] * tbl["oshare"] / 1e8, np.nan)
-    tbl["prev_mcap"] = prev_close_raw * g["oshare"].shift(1)
-    tbl["amt_med20_s1"] = g["amount"].transform(lambda s: s.rolling(20, min_periods=10).median().shift(1))
-
-    is_20 = tbl["c6"].str.startswith(("30", "688", "689"))
+    start_dt = datetime.datetime(start_d.year, start_d.month, start_d.day)
+    end_dt = datetime.datetime(end_d.year, end_d.month, end_d.day, 23, 59, 59)
+    pl_df = (
+        pl.scan_parquet(f"{DATA_DIR}/cn_hk_price_db/a_daily.parquet")
+        .select(["date", "ticker", "open", "high", "low", "close", "adj_close", "volume", "amount", "oshare", "turn"])
+        .filter((pl.col("date") >= start_dt) & (pl.col("date") <= end_dt))
+        .with_columns([
+            pl.col("date").dt.strftime("%Y-%m-%d").alias("dt"),
+            pl.col("ticker").cast(pl.String).str.slice(0, 6).alias("c6"),
+            pl.col("ticker").cast(pl.String).str.slice(-3, 3).alias("_suf"),
+        ])
+        .filter(
+            (pl.col("c6").str.slice(0, 2).is_in(["00", "60", "30"]) | pl.col("c6").str.slice(0, 3).is_in(["688", "689"]))
+            & pl.col("_suf").is_in([".SH", ".SZ"])
+            & (pl.col("close") > 0)
+            & (pl.col("adj_close") > 0)
+        )
+        .drop("_suf")
+        .sort(["ticker", "dt"])
+        .unique(subset=["ticker", "dt"], keep="first", maintain_order=True)
+        .with_columns([
+            pl.col("adj_close").shift(1).over("ticker").alias("_prev_adj"),
+            pl.col("oshare").shift(1).over("ticker").alias("_prev_oshare"),
+            pl.col("amount").rolling_median(window_size=20, min_samples=10).shift(1).over("ticker").alias("amt_med20_s1"),
+            (pl.int_range(pl.len()).over("ticker") + 1).alias("_bar_rank"),
+        ])
+        .with_columns([
+            (pl.col("_prev_adj") * (pl.col("close") / pl.col("adj_close"))).alias("prev_close_raw"),
+            (pl.col("adj_close") / pl.col("_prev_adj") - 1.0).alias("ret"),
+            (pl.col("close") / pl.col("open") - 1.0).alias("oc_ret"),
+            pl.when(pl.col("oshare") > 0).then(pl.col("close") * pl.col("oshare") / 1e8).otherwise(None).alias("mcap_yi"),
+        ])
+        .with_columns([
+            (pl.col("prev_close_raw") * pl.col("_prev_oshare")).alias("prev_mcap"),
+        ])
+        .collect(engine="streaming")
+    )
+    c6_arr = pl_df["c6"].to_numpy()
+    dt_arr = pl_df["dt"].to_numpy()
+    n = len(c6_arr)
+    is_20 = pl_df.select(pl.col("c6").str.slice(0, 2).eq("30") | pl.col("c6").str.slice(0, 3).is_in(["688", "689"])).to_series().to_numpy()
     if pit_st_tl:
-        c6_v = tbl["c6"].to_numpy()
-        dt_v = tbl["dt"].to_numpy()
-        st_v = np.zeros(len(tbl), dtype=bool)
-        for i_row in range(len(tbl)):
-            tl = pit_st_tl.get(c6_v[i_row])
-            if tl:
-                pos_st = bisect.bisect_left(tl[0], f"{dt_v[i_row]} 15:00:00")
-                if pos_st > 0 and tl[1][pos_st - 1] == 1:
-                    st_v[i_row] = True
-        is_st = pd.Series(st_v, index=tbl.index)
+        st_v = np.zeros(n, dtype=bool)
+        st_cands = np.flatnonzero(pl_df.select(pl.col("c6").is_in(list(pit_st_tl.keys()))).to_series().to_numpy())
+        for i_row in st_cands:
+            tl = pit_st_tl[c6_arr[i_row]]
+            pos_st = bisect.bisect_left(tl[0], f"{dt_arr[i_row]} 15:00:00")
+            if pos_st > 0 and tl[1][pos_st - 1] == 1:
+                st_v[i_row] = True
     else:
-        is_st = tbl["c6"].isin(st_set)
-    lim = np.where(is_20, 0.20, np.where(is_st & (tbl["dt"] < "2026-07-06"), 0.05, 0.10))
-    r_th = np.where(is_20, 0.195, 0.095)
-    abn = tbl["ret"].abs() > np.where(is_20, 0.22, 0.12)
-    zt_px = np.floor(prev_close_raw * (1.0 + lim) * 100.0 + 0.5) / 100.0
-    dt_px = np.floor(prev_close_raw * (1.0 - lim) * 100.0 + 0.5) / 100.0
-    vp = prev_close_raw.notna() & (prev_close_raw > 0) & (tbl["volume"].fillna(0.0) > 0)
-    raw_zt = vp & (~is_st) & (tbl["close"] >= zt_px - 0.011) & (tbl["ret"] >= r_th) & (~abn)
-    raw_dt = vp & (~is_st) & (tbl["close"] <= dt_px + 0.011) & (tbl["ret"] <= -r_th) & (~abn)
+        st_v = pl_df.select(pl.col("c6").is_in(list(st_set))).to_series().to_numpy()
 
-    # Exact list_age > 20 guard only for stocks with <= 20 bars in the slice that hit ZT/DT
-    bar_rank = g.cumcount() + 1
+    lim = np.where(is_20, 0.20, np.where(st_v & (dt_arr < "2026-07-06"), 0.05, 0.10))
+    r_th = np.where(is_20, 0.195, 0.095)
+    ret_v = pl_df["ret"].to_numpy()
+    abn = np.abs(ret_v) > np.where(is_20, 0.22, 0.12)
+    prev_c = pl_df["prev_close_raw"].to_numpy()
+    close_v = pl_df["close"].to_numpy()
+    open_v = pl_df["open"].to_numpy()
+    low_v = pl_df["low"].to_numpy()
+    vol_v = pl_df["volume"].fill_null(0.0).to_numpy()
+    zt_px = np.floor(prev_c * (1.0 + lim) * 100.0 + 0.5) / 100.0
+    dt_px = np.floor(prev_c * (1.0 - lim) * 100.0 + 0.5) / 100.0
+    vp = np.isfinite(prev_c) & (prev_c > 0) & (vol_v > 0)
+    raw_zt = vp & (~st_v) & (close_v >= zt_px - 0.011) & (ret_v >= r_th) & (~abn)
+    raw_dt = vp & (~st_v) & (close_v <= dt_px + 0.011) & (ret_v <= -r_th) & (~abn)
+
+    bar_rank = pl_df["_bar_rank"].to_numpy()
     short_mask = (raw_zt | raw_dt) & (bar_rank <= 20)
     if short_mask.any():
-        short_tkrs = sorted(tbl.loc[short_mask, "ticker"].unique().tolist())
-        hist_cnt = ds.dataset(f"{DATA_DIR}/cn_hk_price_db/a_daily.parquet", format="parquet").scanner(
-            columns=["date", "ticker"],
-            filter=(ds.field("ticker").isin(short_tkrs)) & (ds.field("date") < ds.scalar(start_d)),
-        ).to_table().to_pandas()
-        pre_cnt = hist_cnt.groupby("ticker").size().to_dict() if not hist_cnt.empty else {}
-        true_age = bar_rank + tbl["ticker"].map(pre_cnt).fillna(0).astype(int)
-        age_ok = true_age > 20
+        short_tkrs = sorted(set(pl_df["ticker"].to_numpy()[short_mask].tolist()))
+        hc = (
+            pl.scan_parquet(f"{DATA_DIR}/cn_hk_price_db/a_daily.parquet")
+            .filter(pl.col("ticker").is_in(short_tkrs) & (pl.col("date") < start_dt))
+            .group_by("ticker")
+            .len()
+            .collect()
+        )
+        pre_cnt = dict(zip(hc["ticker"].to_list(), hc["len"].to_list())) if hc.height > 0 else {}
+        pre_arr = pl_df["ticker"].replace_strict(pre_cnt, default=0, return_dtype=pl.Int64).to_numpy()
+        age_ok = (bar_rank + pre_arr) > 20
         raw_zt &= age_ok
         raw_dt &= age_ok
 
-    tbl["is_zt"] = raw_zt
-    tbl["is_yizi"] = tbl["is_zt"] & (tbl["open"] >= zt_px - 0.011) & (tbl["low"] >= zt_px - 0.011)
-    tbl["is_dt"] = raw_dt
-    tbl["is_st"] = is_st
-    tbl["is_20"] = is_20 & (~is_st)
-
-    tkr_v = tbl["ticker"].to_numpy()
-    zt_v = tbl["is_zt"].to_numpy()
-    stk = np.zeros(len(tbl), dtype=np.int16)
-    cur_s = 0
-    prev_t = ""
-    for i in range(len(tbl)):
-        tk = tkr_v[i]
-        if tk != prev_t:
-            cur_s = 0
-            prev_t = tk
-        cur_s = (cur_s + 1) if zt_v[i] else 0
-        stk[i] = cur_s
-    tbl["streak"] = stk
-    return tbl
+    is_yizi = raw_zt & (open_v >= zt_px - 0.011) & (low_v >= zt_px - 0.011)
+    pl_out = (
+        pl_df.drop(["_prev_adj", "_prev_oshare", "_bar_rank"])
+        .with_columns([
+            pl.Series("is_zt", raw_zt),
+            pl.Series("is_yizi", is_yizi),
+            pl.Series("is_dt", raw_dt),
+            pl.Series("is_st", st_v),
+            pl.Series("is_20", is_20 & (~st_v)),
+        ])
+        .with_columns(
+            pl.col("is_zt").cast(pl.Int16).cum_sum().over(["ticker", (~pl.col("is_zt")).cum_sum().over("ticker")]).alias("streak")
+        )
+    )
+    del pl_df
+    out_pd = pl_out.to_pandas()
+    del pl_out
+    return out_pd
 
 
-def compute_market_t1_features(sig_date: str, buy_date: str, refs: dict, mkt_slice: pd.DataFrame) -> dict[str, float]:
+def compute_market_t1_features(sig_date: str, buy_date: str, refs: dict, mkt_slice: pd.DataFrame) -> dict[str, Any]:
     """Compute exact T-1 market & macro features strictly <= sig_date (or lookup rd35_mkt_tail)."""
     tail_df = refs["rd35_mkt_tail"]
     hit = tail_df[tail_df["trade_date"].astype(str) == buy_date]
@@ -819,16 +895,20 @@ def compute_market_t1_features(sig_date: str, buy_date: str, refs: dict, mkt_sli
     cyc_sin = float(math.sin(2.0 * math.pi * (idx_t1 - anc) / 820.0))
     cyc_cos = float(math.cos(2.0 * math.pi * (idx_t1 - anc) / 820.0))
 
-    # Index MA20 & Bank vs TMT
+    # Index MA20 & Bank vs TMT (vectorized, zero iterrows)
     dmp_t = refs["dmp_tail"]
-    c3_map = {str(r["dt"]): float(r["csi300_close"]) for _, r in dmp_t.iterrows() if pd.notna(r["csi300_close"])}
+    _dmp_dt = dmp_t["dt"].astype(str).to_numpy()
+    _c3_col = dmp_t["csi300_close"].to_numpy(dtype=float)
+    _bk_col = dmp_t["bank_idx_close"].to_numpy(dtype=float)
+    _tm_col = dmp_t["tmt_info_close"].to_numpy(dtype=float)
+    c3_map = {d: float(v) for d, v in zip(_dmp_dt, _c3_col) if np.isfinite(v)}
     c3_map.update({k: v for k, v in k_c300.items() if k <= t1_dt})
     c3_vals = [c3_map[k] for k in sorted(c3_map.keys()) if k <= t1_dt]
     csi_ma20_dist = float((c3_vals[-1] / np.mean(c3_vals[-20:]) - 1.0) * 100.0) if len(c3_vals) >= 20 else 0.0
 
-    bk_map = {str(r["dt"]): float(r["bank_idx_close"]) for _, r in dmp_t.iterrows() if pd.notna(r["bank_idx_close"])}
+    bk_map = {d: float(v) for d, v in zip(_dmp_dt, _bk_col) if np.isfinite(v)}
     bk_map.update({k: v for k, v in k_bank.items() if k <= t1_dt})
-    tm_map = {str(r["dt"]): float(r["tmt_info_close"]) for _, r in dmp_t.iterrows() if pd.notna(r["tmt_info_close"])}
+    tm_map = {d: float(v) for d, v in zip(_dmp_dt, _tm_col) if np.isfinite(v)}
     tm_map.update({k: v for k, v in k_tmt.items() if k <= t1_dt})
     bk_s = [bk_map[k] for k in sorted(bk_map.keys()) if k <= t1_dt]
     tm_s = [tm_map[k] for k in sorted(tm_map.keys()) if k <= t1_dt]
@@ -950,28 +1030,38 @@ def _fetch_yahoo_chart_daily(symbol_enc: str) -> dict[str, float]:
 
 
 def _load_cand_full_bars(cand_codes: list[str], sig_date: str) -> dict[str, pd.DataFrame]:
-    """Load full history for <=30 candidate codes from a_daily + a_delisted (<=0.05s)."""
+    """Load full history for <=30 candidate codes from a_daily + a_delisted via Polars pushdown (<=0.05s)."""
     if not cand_codes:
         return {}
     tkrs = [(f"{c}.SH" if c.startswith("6") else f"{c}.SZ") for c in sorted(set(cand_codes))]
     end_d = datetime.date.fromisoformat(sig_date)
+    end_dt = datetime.datetime(end_d.year, end_d.month, end_d.day, 23, 59, 59)
     parts = []
+    cols = ["date", "ticker", "open", "high", "low", "close", "adj_close", "amount", "oshare", "turn"]
     for p in (f"{DATA_DIR}/cn_hk_price_db/a_daily.parquet", f"{DATA_DIR}/cn_hk_price_db/a_delisted_daily.parquet"):
         if not os.path.exists(p):
             continue
-        t = ds.dataset(p, format="parquet").scanner(
-            columns=["date", "ticker", "open", "high", "low", "close", "adj_close", "amount", "oshare", "turn"],
-            filter=(ds.field("ticker").isin(tkrs)) & (ds.field("date") <= ds.scalar(end_d)),
-        ).to_table().to_pandas()
-        if not t.empty:
+        t = (
+            pl.scan_parquet(p)
+            .select(cols)
+            .filter(pl.col("ticker").is_in(tkrs) & (pl.col("date") <= end_dt) & (pl.col("close") > 0))
+            .collect()
+        )
+        if t.height > 0:
             parts.append(t)
     if not parts:
         return {}
-    df = pd.concat(parts, ignore_index=True)
-    df["dt"] = df["date"].dt.strftime("%Y-%m-%d")
-    df["c6"] = df["ticker"].astype(str).str[:6]
-    df = df[df["close"] > 0].sort_values(["c6", "dt"]).drop_duplicates(["c6", "dt"]).reset_index(drop=True)
-    return {ck: g.reset_index(drop=True) for ck, g in df.groupby("c6", sort=False)}
+    df = (
+        pl.concat(parts, how="vertical_relaxed")
+        .with_columns([
+            pl.col("date").dt.strftime("%Y-%m-%d").alias("dt"),
+            pl.col("ticker").cast(pl.String).str.slice(0, 6).alias("c6"),
+        ])
+        .sort(["c6", "dt"])
+        .unique(subset=["c6", "dt"], keep="first", maintain_order=True)
+        .to_pandas()
+    )
+    return {str(ck): g.reset_index(drop=True) for ck, g in df.groupby("c6", sort=False)}
 
 
 def compute_stocks_t1_features(
@@ -1006,10 +1096,13 @@ def compute_stocks_t1_features(
     sd_core_p = f"{RD035_BASE}/wave1_base/stock_day_core_features_pit.parquet"
     if os.path.exists(sd_core_p):
         try:
-            sd_sub = ds.dataset(sd_core_p, format="parquet").scanner(
-                columns=["c6", "dt", "free_mcap_yi_t1"],
-                filter=(ds.field("dt") == buy_date),
-            ).to_table().to_pandas()
+            sd_sub = (
+                pl.scan_parquet(sd_core_p)
+                .select(["c6", "dt", "free_mcap_yi_t1"])
+                .filter(pl.col("dt") == buy_date)
+                .collect()
+                .to_pandas()
+            )
             if not sd_sub.empty:
                 sd_sub["rfm_pct"] = sd_sub["free_mcap_yi_t1"].rank(pct=True)
                 rfm_pct_map = dict(zip(sd_sub["c6"].astype(str), sd_sub["rfm_pct"]))
@@ -1046,11 +1139,11 @@ def compute_stocks_t1_features(
                 dt_s = str(obj.get("date", ""))[:10]
                 if dt_s < kpl_cut_dt or dt_s > sig_date:
                     continue
-                for pl in obj.get("plates", []):
-                    pname = str(pl.get("plate", "")).strip()
+                for pl_item in obj.get("plates", []):
+                    pname = str(pl_item.get("plate", "")).strip()
                     if pname in ("其他", "无", "", "ST板块"):
                         continue
-                    sts = pl.get("stocks", [])
+                    sts = pl_item.get("stocks", [])
                     psz = len(sts)
                     if psz == 0:
                         continue
@@ -1097,15 +1190,21 @@ def compute_stocks_t1_features(
     ls_p = f"{SIM_DIR}/backtest/2026-10-20-lhasa/lhb_sell.parquet"
     if os.path.exists(lb_p) and os.path.exists(ls_p):
         try:
-            lb = pd.read_parquet(lb_p)
-            ls = pd.read_parquet(ls_p)
-            lb_s = lb[(lb["TRADE_DATE"].astype(str).str[:10] == sig_date) & (lb["SECURITY_CODE"].astype(str).str.zfill(6).isin(cands))].copy()
-            ls_s = ls[(ls["TRADE_DATE"].astype(str).str[:10] == sig_date) & (ls["SECURITY_CODE"].astype(str).str.zfill(6).isin(cands))].copy()
-            lb_s["side"] = "B"
-            ls_s["side"] = "S"
-            raw_lhb = pd.concat([lb_s, ls_s], ignore_index=True)
+            lhb_cols = ["TRADE_DATE", "SECURITY_CODE", "EXPLANATION", "TRADE_ID", "OPERATEDEPT_CODE", "OPERATEDEPT_NAME", "BUY", "SELL", "NET"]
+            def _scan_lhb(path_s: str, side_s: str) -> pl.LazyFrame:
+                return (
+                    pl.scan_parquet(path_s)
+                    .select(lhb_cols)
+                    .with_columns([
+                        pl.col("TRADE_DATE").cast(pl.String).str.slice(0, 10).alias("_dt10"),
+                        pl.col("SECURITY_CODE").cast(pl.String).str.zfill(6).alias("c6"),
+                    ])
+                    .filter((pl.col("_dt10") == sig_date) & pl.col("c6").is_in(cands))
+                    .drop("_dt10")
+                    .with_columns(pl.lit(side_s).alias("side"))
+                )
+            raw_lhb = pl.concat([_scan_lhb(lb_p, "B"), _scan_lhb(ls_p, "S")], how="vertical_relaxed").collect().to_pandas()
             if not raw_lhb.empty:
-                raw_lhb["c6"] = raw_lhb["SECURITY_CODE"].astype(str).str.zfill(6)
                 raw_lhb["is_three"] = raw_lhb["EXPLANATION"].astype(str).str.contains("三个交易日|3个交易日").astype(int)
                 canon = raw_lhb.groupby(["c6", "is_three"], as_index=False)["TRADE_ID"].min()
                 raw_lhb = raw_lhb.merge(canon, on=["c6", "is_three", "TRADE_ID"], how="inner")
@@ -1532,12 +1631,26 @@ def run_verify_rd038() -> int:
         all_ok &= ok
         rows_out.append(f"[{'PASS' if ok else 'FAIL'}] high {dt} {code}: RD038={ref:.1f} vs shadow={pred:.1f} (orig={row['orig_score']:.1f}, dropped={drops})")
 
+    # Release heavy historical verification bundles before loading live parity slice
+    del rd38, bundle, p20, df34, df23, dfhi
+    gc.collect()
+
     # Check live feature extractor parity on 2026-11-12 (latest overlap day in master parquet)
     cache_now = build_or_load_causal_cache(force_refresh=False)
     refs = cache_now["refs"]
     st_set = _load_st_set()
-    pools = pd.read_parquet(f"{RD035_BASE}/wave1_base/pools_6strat_master_newfactors_pit.parquet")
-    p12 = pools[pools["buy_date"] == "2026-11-12"].copy()
+    check_cols = [
+        "L3_off_low_250d_t1", "L3_bias60_t1", "L3_cum_turn20_t1", "L3_pos_250d_t1",
+        "oh_dd_from_1y_high", "oh_cum_turnover_1y", "oh_cool_days_since_last_zt", "oh_comm_active_month_ratio_1y",
+        "sd_turn_5_20_t1", "sd_mcap_yi_t1", "sd_lhb_on_t1", "sd_lhb_inst_net_yi_t1", "sd_d1_seal_ratio_t1", "L2_kpl_streak_t1",
+    ]
+    p12 = (
+        pl.scan_parquet(f"{RD035_BASE}/wave1_base/pools_6strat_master_newfactors_pit.parquet")
+        .select(["buy_date", "code", "sd_lock_top10_pct_pre"] + check_cols)
+        .filter(pl.col("buy_date") == "2026-11-12")
+        .collect()
+        .to_pandas()
+    )
     mkt_s = _compute_daily_adaily_slice("2026-11-24", st_set, refs.get("pit_st_tl"))
     d24_val = mkt_s[(mkt_s["dt"] == "2026-11-24") & (~mkt_s["is_st"]) & (mkt_s["volume"] > 0)]
     zt24_tot = float(d24_val["is_zt"].sum())
@@ -1548,15 +1661,13 @@ def run_verify_rd038() -> int:
     all_ok &= ok_mkt
     rows_out.append(f"[{'PASS' if ok_mkt else 'FAIL'}] MarketT1Parity 2026-11-24->25: RD035=({int(ref25['L1_zt_cnt_t1'])},{int(ref25['mkt20_zt_cnt_t1'])},{int(ref25['L1_zt_cnt_t1']-ref25['mkt20_zt_cnt_t1'])}) vs shadow=({int(zt24_tot)},{int(zt24_20)},{int(zt24_10)})")
     mkt_f = compute_market_t1_features("2026-11-11", "2026-11-12", refs, mkt_s)
-    lock_m = {str(r["code"]).zfill(6): float(r.get("sd_lock_top10_pct_pre", 35.0) or 35.0) for _, r in p12.iterrows()}
+    lock_m = {
+        str(c).zfill(6): float(lv if pd.notna(lv) and lv else 35.0)
+        for c, lv in zip(p12["code"].tolist(), p12["sd_lock_top10_pct_pre"].tolist())
+    }
     stk_f = compute_stocks_t1_features(p12["code"].tolist(), "2026-11-11", "2026-11-12", refs, mkt_s, st_set, lock_m)
     feat_max_diff = 0.0
-    check_cols = [
-        "L3_off_low_250d_t1", "L3_bias60_t1", "L3_cum_turn20_t1", "L3_pos_250d_t1",
-        "oh_dd_from_1y_high", "oh_cum_turnover_1y", "oh_cool_days_since_last_zt", "oh_comm_active_month_ratio_1y",
-        "sd_turn_5_20_t1", "sd_mcap_yi_t1", "sd_lhb_on_t1", "sd_lhb_inst_net_yi_t1", "sd_d1_seal_ratio_t1", "L2_kpl_streak_t1",
-    ]
-    for _, rp in p12.iterrows():
+    for rp in p12.to_dict("records"):
         ck = str(rp["code"]).zfill(6)
         for col in check_cols:
             dv = abs(float(stk_f[ck][col]) - float(rp[col]))
@@ -1778,15 +1889,15 @@ def run_shadow_compare(args) -> dict[str, Any]:
         c3 = json.load(f)
     with open(f"{DATA_DIR}/high_dragon_premarket_cache.json", encoding="utf-8") as f:
         ch = json.load(f)
-    cpry = {"candidates": []}  # s_pry retired 2026-12-03
+    cpry: dict[str, Any] = {"candidates": []}  # s_pry retired 2026-12-03
     with open(f"{DATA_DIR}/2to3_premarket_cache.json", encoding="utf-8") as f:
         c23 = json.load(f)
 
-    d1_str = c1.get("d1_date", "")
-    d3_str = c3.get("d3_date", "")
-    dhd_str = ch.get("as_of_d1", "")
-    dpr_str = cpry.get("sig_date", "")
-    d23_str = c23.get("data_as_of_date") or c23.get("sig_date", "")
+    d1_str = str(c1.get("d1_date") or "")
+    d3_str = str(c3.get("d3_date") or "")
+    dhd_str = str(ch.get("as_of_d1") or "")
+    dpr_str = str(cpry.get("sig_date") or "")
+    d23_str = str(c23.get("data_as_of_date") or c23.get("sig_date") or "")
     sig_date = max(d for d in (d3_str, d23_str, dhd_str, d1_str, dpr_str) if d)
     # s_20cm_deepopen 已在 S6.0 退役，仅当日恰好同日才读取，否则置空防旧缓存污染
     c20_p = f"{DATA_DIR}/20cm_deepopen_premarket_cache.json"
@@ -1794,11 +1905,11 @@ def run_shadow_compare(args) -> dict[str, Any]:
     if os.path.exists(c20_p):
         with open(c20_p, encoding="utf-8") as f:
             c20_raw = json.load(f)
-    d20_raw = c20_raw.get("sig_date", "")
+    d20_raw = str(c20_raw.get("sig_date") or "")
     c20 = c20_raw if (d20_raw and d20_raw == sig_date) else {"candidates": []}
     d20_str = d20_raw if (d20_raw and d20_raw == sig_date) else ""
     from cn_trading_calendar import next_cn_trading_day as _next_cn_td
-    buy_date = c3.get("buy_date") or c23.get("buy_date") or _next_cn_td(sig_date)
+    buy_date = str(c3.get("buy_date") or c23.get("buy_date") or _next_cn_td(sig_date))
 
     # Load / refresh causal models + T-1 feature snapshot
     causal = build_or_load_causal_cache(force_refresh=args.refresh_cache)

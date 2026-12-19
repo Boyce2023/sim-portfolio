@@ -37,8 +37,9 @@ def load():
         return None, None, None, f'失效条件文件损坏: {type(e).__name__}'
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from pathlib import Path
         from portfolio_io import load_portfolio_readonly
-        us_acc = load_portfolio_readonly(PF)['accounts']['us']
+        us_acc = load_portfolio_readonly(Path(PF))['accounts']['us']
         pos = us_acc['positions']
         nav = float(us_acc.get('total_assets') or 0.0)
         if nav <= 0:

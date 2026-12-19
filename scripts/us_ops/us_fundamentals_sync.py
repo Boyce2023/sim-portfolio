@@ -77,6 +77,8 @@ def check_and_sync_13f(force: bool = False) -> dict:
     if (force or (now.month in (2, 5, 8, 11) and n_pms < 40)) and Q3_13F_SCRIPT.exists():
         # Reuse pick's verified SEC EDGAR XML fetcher/parser to pull latest quarter filings
         spec = importlib.util.spec_from_file_location("sec13f_mod", str(Q3_13F_SCRIPT))
+        if spec is None or spec.loader is None:
+            raise RuntimeError(f"Cannot load module spec from {Q3_13F_SCRIPT}")
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         new_rows = []
@@ -227,13 +229,15 @@ def _compute_v4_staleness_gate() -> dict:
                 sub_cache = json.loads(sub_cache_p.read_text(encoding="utf-8"))
                 tk_to_cik = {}
                 if "cik" in dom_25b_df.columns:
-                    for row in dom_25b_df.itertuples(index=False):
-                        cv = getattr(row, "cik", None)
-                        if pd.notna(cv):
-                            tk_to_cik[str(getattr(row, "ticker", "")).upper()] = f"{int(float(cv)):010d}"
+                    for tk_v, cv in zip(dom_25b_df["ticker"].tolist(), dom_25b_df["cik"].tolist()):
+                        if cv is not None and pd.notna(cv):
+                            tk_to_cik[str(tk_v).upper()] = f"{int(float(str(cv))):010d}"
                 elif PERM_XBRL.exists():
                     m_cik = pd.read_parquet(PERM_XBRL, columns=["ticker", "cik"]).dropna().drop_duplicates("ticker", keep="last")
-                    tk_to_cik = {str(r.ticker).upper(): f"{int(float(r.cik)):010d}" for r in m_cik.itertuples(index=False)}
+                    tk_to_cik = {
+                        str(tk_v).upper(): f"{int(float(str(cv))):010d}"
+                        for tk_v, cv in zip(m_cik["ticker"].tolist(), m_cik["cik"].tolist())
+                    }
                 for row in dom_25b_df.itertuples(index=False):
                     tk_ = str(getattr(row, "ticker", ""))
                     end_s = str(getattr(row, "end_dt", ""))[:10]

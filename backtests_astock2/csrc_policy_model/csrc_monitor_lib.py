@@ -147,11 +147,11 @@ def scan_recent_nt_news(days: int = 30):
         em = ak.stock_info_global_em()
         kws = ["中央汇金", "汇金资管", "中国国新", "国新投资", "中国诚通", "诚旸投资", "证金公司", "互换便利", "全国社保", "国家队"]
         sub = em[em["标题"].fillna("").str.contains("|".join(kws)) | em["摘要"].fillna("").str.contains("|".join(kws))]
-        for _, r in sub.iterrows():
-            t = str(r["标题"])
-            if any(b in f"{t} {r['摘要']}" for b in ["主力资金", "龙虎榜", "港股通", "南向", "北向", "社保缴纳", "医保"]):
+        for t_raw, abst, pub_t in zip(sub["标题"], sub["摘要"], sub["发布时间"]):
+            t = str(t_raw)
+            if any(b in f"{t} {abst}" for b in ["主力资金", "龙虎榜", "港股通", "南向", "北向", "社保缴纳", "医保"]):
                 continue
-            hits.append({"dt": str(r["发布时间"]), "src": "eastmoney_live", "title": t[:82]})
+            hits.append({"dt": str(pub_t), "src": "eastmoney_live", "title": t[:82]})
     except Exception:
         pass
     seen, clean = set(), []

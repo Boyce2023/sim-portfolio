@@ -267,8 +267,8 @@ class Track1Model:
         X = self._clean_X(df)
         p_lr = self.pipe.predict_proba(X)[:, 1]
         p_eb = np.array([
-            self.pair_posts.get((r["action_verb_stage"], r["auth_grp"]), self.stage_priors.get(r["action_verb_stage"], self.global_prior))
-            for _, r in df.iterrows()
+            self.pair_posts.get((stg, auth), self.stage_priors.get(stg, self.global_prior))
+            for stg, auth in zip(df["action_verb_stage"], df["auth_grp"])
         ], dtype=float)
         p_ens = 0.5 * p_lr + 0.5 * p_eb
         return p_lr, p_eb, p_ens
@@ -321,11 +321,9 @@ def run_track1(ev: pd.DataFrame, as_of_date: str = None) -> tuple[dict, dict]:
     # Kaplan-Meier lead-time distributions by action_verb_stage & authority_level
     as_of_ts = pd.Timestamp(as_of)
     obs_event = (nh["min_policy_lead_days"] >= 1).astype(int).to_numpy()
-    durations = np.array([
-        int(r["min_policy_lead_days"]) if r["min_policy_lead_days"] >= 1
-        else max(1, (as_of_ts - pd.Timestamp(r["event_date"])).days)
-        for _, r in nh.iterrows()
-    ], dtype=float)
+    lead_arr = nh["min_policy_lead_days"].to_numpy()
+    cens_days = np.maximum(1, (as_of_ts - pd.to_datetime(nh["event_date"])).dt.days.to_numpy())
+    durations = np.where(lead_arr >= 1, lead_arr.astype(int), cens_days).astype(float)
     nh["km_dur"] = durations
     nh["km_ev"] = obs_event
 
@@ -356,9 +354,10 @@ def map_events_to_trade_obs_idx(ev: pd.DataFrame, trade_dates: list) -> pd.DataF
     d2i = {d: i for i, d in enumerate(trade_dates)}
     t_arr = np.array(trade_dates)
     obs_idxs = []
-    for _, r in ev.iterrows():
-        dt = str(r["event_date"])[:10]
-        slot = str(r.get("release_slot", "AMC")).upper()
+    slots_col = ev["release_slot"].fillna("AMC") if "release_slot" in ev.columns else ["AMC"] * len(ev)
+    for dt_raw, sl_raw in zip(ev["event_date"], slots_col):
+        dt = str(dt_raw)[:10]
+        slot = str(sl_raw).upper()
         if dt in d2i:
             i_dt = d2i[dt]
             obs = i_dt if slot in ("BMO", "INTRADAY") else (i_dt + 1)
@@ -518,7 +517,7 @@ class WeeklyStressModel:
         self.pipe.fit(X, y)
         self.global_prior = float(y.mean())
         if self.bucket_fn is not None:
-            b_keys = [self.bucket_fn(r) for _, r in df_is.iterrows()]
+            b_keys = [self.bucket_fn(r) for r in df_is.to_dict("records")]
             tmp = pd.DataFrame({"bk": b_keys, "y": y})
             for bk, g in tmp.groupby("bk"):
                 ys = g["y"].to_numpy(float)
@@ -530,7 +529,7 @@ class WeeklyStressModel:
         p_lr = self.pipe.predict_proba(X)[:, 1]
         if self.bucket_fn is None:
             return p_lr
-        p_eb = np.array([self.bucket_posts.get(self.bucket_fn(r), self.global_prior) for _, r in df.iterrows()], dtype=float)
+        p_eb = np.array([self.bucket_posts.get(self.bucket_fn(r), self.global_prior) for r in df.to_dict("records")], dtype=float)
         return 0.5 * p_lr + 0.5 * p_eb
 
 
@@ -732,10 +731,10 @@ def run_track4(ev: pd.DataFrame, as_of_date: str = None) -> tuple[dict, dict]:
     # Lagged outcome of previous economic-month Politburo meeting (strictly < t)
     prev_econ_flag = []
     last_econ_val = 0.6
-    for _, r in pb.iterrows():
+    for is_ec, f8 in zip(pb["is_econ_month"].to_numpy(), pb["f008_cap_mkt"].to_numpy()):
         prev_econ_flag.append(last_econ_val)
-        if r["is_econ_month"] == 1:
-            last_econ_val = float(r["f008_cap_mkt"])
+        if is_ec == 1:
+            last_econ_val = float(f8)
     pb["prev_econ_pb_mentioned"] = prev_econ_flag
 
     pb_feats = ["is_econ_month", "is_december", "prior_dd_60d", "prior_ret_20d", "prior_vol_20d", "recent_30d_rescue_cnt", "prev_econ_pb_mentioned"]
@@ -768,7 +767,7 @@ def run_track4(ev: pd.DataFrame, as_of_date: str = None) -> tuple[dict, dict]:
     bayes_table = []
     seq_probs = []
     seq_y = []
-    for _, r in pb_ec_oos.iterrows():
+    for r in pb_ec_oos.to_dict("records"):
         p_post = float(a_exp / (a_exp + b_exp))
         p_static_exp = float(a_cur / (a_cur + b_cur))
         seq_probs.append(p_post)

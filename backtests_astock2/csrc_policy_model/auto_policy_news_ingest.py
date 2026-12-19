@@ -156,9 +156,9 @@ def _load_existing_historical_keys() -> tuple[set, set]:
     title_keys = set()
     if os.path.exists(ORIG_EV_PQ):
         ev = pd.read_parquet(ORIG_EV_PQ, columns=["master_id", "event_date", "title_or_occasion", "authority_level"])
-        for _, r in ev.iterrows():
-            id_keys.add((str(r["master_id"]), str(r["event_date"])[:10]))
-            title_keys.add((str(r["event_date"])[:10], str(r["authority_level"]), _clean_text(r["title_or_occasion"])[:18]))
+        for mid, dt_s, auth, title in zip(ev["master_id"], ev["event_date"], ev["authority_level"], ev["title_or_occasion"]):
+            id_keys.add((str(mid), str(dt_s)[:10]))
+            title_keys.add((str(dt_s)[:10], str(auth), _clean_text(title)[:18]))
     return id_keys, title_keys
 
 

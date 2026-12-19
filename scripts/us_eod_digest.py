@@ -120,8 +120,9 @@ def main():
     args = ap.parse_args()
 
     sys.path.insert(0, f"{R}/scripts")
+    from pathlib import Path
     from portfolio_io import load_portfolio_readonly
-    st = load_portfolio_readonly(f"{R}/portfolio_state.json")["accounts"]["us"]
+    st = load_portfolio_readonly(Path(f"{R}/portfolio_state.json"))["accounts"]["us"]
     pos = st["positions"]
     items = list(pos.values()) if isinstance(pos, dict) else pos
 

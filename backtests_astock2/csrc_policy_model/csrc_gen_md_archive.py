@@ -38,7 +38,7 @@ def main():
         lines.append(f"| {r['chairman']} | {r['total_events']} | {fp(r['policy_30d_conversion_pct'],False)} | {r['rescue_n']} | {fp(r['rescue_20d_ret_pct'])} | {fp(r['rescue_20d_win_pct'],False)} | {fp(r['crackdown_large_vs_micro_20d_pct'])} |")
 
     lines += ["", "## 二、全部144个颗粒度因子全周期与单仓轮动总账本", "", "| 编号 | 因子名称 | 窗口 | 样本N | 隔夜高开 | 开盘起算均值 | 方向胜率 | 单仓轮动 | 近3年均值 | 客观定性 |", "|---|---|---|---|---|---|---|---|---|---|"]
-    for _, r in f_df.iterrows():
+    for r in f_df.to_dict("records"):
         lines.append(f"| {r['factor_id']} | {r['factor_name']} | {int(r['primary_horizon_days'])}日 | {int(r['main_n'])} | {fp(r['avg_entry_gap_pct'])} | {fp(r['main_mean_pct'])} | {fp(r['main_win_pct'],False)} | {fp(r['slot_mean_pct'])} | {fp(r['p3y_mean_pct'])} | {r['verdict']} |")
 
     out_md = os.path.join(BASE_DIR, "CSRC_144因子总报告与吴清讲话拆解.md")

@@ -84,3 +84,16 @@ Last-Verified: 2026-12-17
 
 - **`core30_ma5_subaccount_scanner.py`** (2026-12-11 新增，独立观察副仓)：严格 PIT 扫描 `T-1 adv_pct < 35%` + `amt_yi >= 30亿` + `ret20_rk >= 0.95` + `dist_ma20 > 0` + `adj_close >= ma5_adj*0.995`，次日低开 `<=-0.5%` 早盘回踩 `PIT MA5*1.003` 低吸，退出 `X9_Asym_T1Cut_T3`（T+1 低开<-2%开盘卖，T+1收弱收卖，否则T+3收卖）；写入 `sim-portfolio/data/core30_ma5_watch_latest.json`，已接入 `run_s44_morning_pipeline.py` 每日盘前/盘中通报（绝不进 QMT 自动单）。
 - **`s45_morning_watchlist_helper.py`** (2026-12-14 同步 S5.0)：为 `run_s44_morning_pipeline.py` 提供 `--premarket` 全顺位盘前待盯清单、反事实分差（`gap`）与硬门淘汰清单提取（S5.0 已退役全部主仓宽口径 `k=1` 下单）。
+
+## 六、回测共用只读 `Polars` / `DuckDB` + `Pandera` 加载器（`sim-portfolio/scripts/astock_pit_loader.py`）
+
+供 `astock` 新因子与回测脚本直接复用（`/opt/homebrew/bin/python3.13` 解释器，顶部硬断言零 `yfinance`）：
+
+| 函数签名 | 对应真源与校验职责 |
+|---|---|
+| `load_sfc_pit(start_date, end_date, columns=None, codes=None, validate=True, as_pandas=False)` | `stock_flow_chip_pit.parquet`（谓词下推、列裁剪、`Pandera` 校验 `(date, code6)` 唯一非空） |
+| `load_adaily_pit(start_date, end_date, columns=None, tickers=None, include_delisted=True, validate=True, as_pandas=False)` | `a_daily.parquet` + `a_delisted_daily.parquet`（含退市股、`close > 0`、`unique(date, ticker)`） |
+| `load_5m_pit(signal_dates, codes=None, max_trade_date=None, columns=None, as_pandas=False)` | `all_strategies_5m_complete_pit.parquet`（显式分离 `signal_date` 与 `trade_date`，默认零未来日） |
+| `assert_no_future_5m_filter(events_df, five_m_df, signal_date_col="signal_date", code_col="code6", allow_post_signal_exit_dates=False)` | 按 `signal_date` 对齐覆盖率并阻断未来日 `trade_date > max(signal_date)` 泄漏过滤 |
+| `load_s62_ssot(verify_sha=True)` | `s62_5y_portfolio_ssot.pkl`（`SHA256` 锁与核心键非空校验） |
+| `query_parquet_sql(sql, params=None, as_pandas=False)` | 内存 `DuckDB` 跨 Parquet 只读查询（默认 `memory_limit='4GB'`、`threads=4`） |

@@ -23,7 +23,7 @@ def align_events(ev_df: pd.DataFrame, p: pd.DataFrame) -> pd.DataFrame:
     dates = p["date"].tolist()
     d2i = {d: i for i, d in enumerate(dates)}
     rows = []
-    for _, r in ev_df.iterrows():
+    for r in ev_df.to_dict("records"):
         dt, slot = r["event_date"], str(r["slot"]).upper()
         if dt in d2i:
             i = d2i[dt]

@@ -21,12 +21,14 @@ qmt_bridge_daily_ingest.py — Mac 侧 QMT 桥接真相流消费与盘后高频�
 import argparse
 from datetime import datetime
 import fcntl
+import importlib.util
 import json
 import time
 import os
 from pathlib import Path
 import subprocess
 import sys
+from typing import Any
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -126,15 +128,17 @@ def _match_order_id_for_deal(deal: dict, orders: list[dict]) -> str:
     if direct:
         return direct
     d_code = str(deal.get("code") or "").strip().upper()
-    d_op = int(deal.get("op_type") if deal.get("op_type") is not None else -1)
+    raw_d_op = deal.get("op_type")
+    d_op = int(raw_d_op) if raw_d_op is not None else -1
     d_vol = int(deal.get("traded_vol") or 0)
     d_tm = str(deal.get("trade_time") or "").strip()
     d_rmk = str(deal.get("remark") or "").strip()
     # 优先精确匹配 (code, op_type, insert_time==trade_time, vol==traded_vol)
     for o in orders:
+        raw_o_op = o.get("op_type")
         if (
             str(o.get("code") or "").strip().upper() == d_code
-            and int(o.get("op_type") if o.get("op_type") is not None else -1) == d_op
+            and (int(raw_o_op) if raw_o_op is not None else -1) == d_op
             and str(o.get("insert_time") or "").strip() == d_tm
             and int(o.get("traded_vol") or 0) == d_vol
             and str(o.get("order_id") or "").strip()
@@ -142,9 +146,10 @@ def _match_order_id_for_deal(deal: dict, orders: list[dict]) -> str:
             return str(o["order_id"]).strip()
     # 次选匹配 (code, op_type, remark, traded_vol)
     for o in orders:
+        raw_o_op = o.get("op_type")
         if (
             str(o.get("code") or "").strip().upper() == d_code
-            and int(o.get("op_type") if o.get("op_type") is not None else -1) == d_op
+            and (int(raw_o_op) if raw_o_op is not None else -1) == d_op
             and str(o.get("remark") or "").strip() == d_rmk
             and int(o.get("traded_vol") or 0) == d_vol
             and str(o.get("order_id") or "").strip()
@@ -154,9 +159,9 @@ def _match_order_id_for_deal(deal: dict, orders: list[dict]) -> str:
 
 
 
-def _load_s4_signal_attribution(trade_date: str) -> dict:
+def _load_s4_signal_attribution(trade_date: str) -> dict[str, Any]:
     """读取当日 daily_order_signal.json，提取 S4.2 买卖策略与让位清仓归因映射（只读兜底）。"""
-    out = {"display_version": "", "buy_map": {}, "sell_map": {}}
+    out: dict[str, Any] = {"display_version": "", "buy_map": {}, "sell_map": {}}
     sig_path = BRIDGE_DIR / "daily_order_signal.json"
     if not sig_path.exists():
         return out
@@ -170,10 +175,14 @@ def _load_s4_signal_attribution(trade_date: str) -> dict:
     if trade_date and str(sig.get("trade_date") or "").strip() != trade_date:
         return out
     out["display_version"] = str(sig.get("display_version") or sig.get("system_version") or "").strip()
-    buy = sig.get("buy") if isinstance(sig.get("buy"), dict) else {}
-    pick_meta = sig.get("pick_meta") if isinstance(sig.get("pick_meta"), dict) else {}
-    sell = sig.get("sell") if isinstance(sig.get("sell"), dict) else {}
-    sell_meta = sig.get("sell_meta") if isinstance(sig.get("sell_meta"), dict) else {}
+    raw_buy = sig.get("buy")
+    buy: dict[str, Any] = raw_buy if isinstance(raw_buy, dict) else {}
+    raw_pm = sig.get("pick_meta")
+    pick_meta: dict[str, Any] = raw_pm if isinstance(raw_pm, dict) else {}
+    raw_sell = sig.get("sell")
+    sell: dict[str, Any] = raw_sell if isinstance(raw_sell, dict) else {}
+    raw_sm = sig.get("sell_meta")
+    sell_meta: dict[str, Any] = raw_sm if isinstance(raw_sm, dict) else {}
     pm_strat = str(pick_meta.get("strategy") or "").strip()
     wire_b_strat = str(buy.get("BUY_STRATEGY") or "").strip()
     b_strat = pm_strat if (pm_strat and (not wire_b_strat or wire_b_strat in ("s_5ban", "s_20cm") or pm_strat in ("s_abn12", "s_20cm_l4_v11", "s_20cm_l2_inst", "s_20cm_l1_lowopen"))) else wire_b_strat
@@ -258,6 +267,7 @@ def sync_account_and_trades(dry_run: bool = False) -> dict:
 
     # 1. 更新 real_account_18890995_ssot.json（严格保留 smoke_test_lot 隔离结构）
     ssot_existed = SSOT_PATH.exists()
+    ssot: dict[str, Any]
     if ssot_existed:
         with open(SSOT_PATH, "r", encoding="utf-8") as f:
             ssot = json.load(f)
@@ -337,13 +347,14 @@ def sync_account_and_trades(dry_run: bool = False) -> dict:
             ssot["position"] = None
             ssot.pop("positions_all", None)
 
-    prev_sync = ssot.get("qmt_live_sync") if isinstance(ssot.get("qmt_live_sync"), dict) else {}
+    raw_prev_sync = ssot.get("qmt_live_sync")
+    prev_sync: dict[str, Any] = raw_prev_sync if isinstance(raw_prev_sync, dict) else {}
     prev_snap_ts = str(prev_sync.get("snapshot_updated_at") or "").strip()
     snap_stale_older = bool(prev_snap_ts and snap_updated_at and snap_updated_at < prev_snap_ts)
     snap_advanced = bool(snap_updated_at and snap_updated_at > prev_snap_ts)
     should_bump_ts = bool(snap_advanced or not ssot.get("updated_at"))
     prev_synced_at = str(prev_sync.get("synced_at") or "").strip()
-    ssot["qmt_live_sync"] = {
+    qmt_live_sync: dict[str, Any] = {
         "synced_at": now_iso if should_bump_ts else (prev_synced_at or now_iso),
         "schema": str(snap.get("schema") or "qmt_live_observer_v1"),
         "snapshot_updated_at": snap_updated_at,
@@ -360,6 +371,7 @@ def sync_account_and_trades(dry_run: bool = False) -> dict:
         "orders": orders,
         "deals": deals,
     }
+    ssot["qmt_live_sync"] = qmt_live_sync
     content_changed = (not ssot_existed) or (_norm_ssot_cmp(ssot) != ssot_before_sig)
     need_write_ssot = (not snap_stale_older) and bool(snap_advanced or content_changed)
     if snap_stale_older:
@@ -367,7 +379,7 @@ def sync_account_and_trades(dry_run: bool = False) -> dict:
     if should_bump_ts:
         ssot["updated_at"] = now_iso
     if need_write_ssot and not dry_run:
-        ssot["qmt_live_sync"]["synced_at"] = now_iso
+        qmt_live_sync["synced_at"] = now_iso
         _atomic_write_json(SSOT_PATH, ssot)
         res["ssot_updated"] = True
         res["ssot_timestamp_updated"] = should_bump_ts
@@ -538,7 +550,7 @@ def sync_account_and_trades(dry_run: bool = False) -> dict:
 
 def _normalize_m1_df(df: pd.DataFrame) -> pd.DataFrame:
     if df.empty:
-        return pd.DataFrame(columns=M1_COLS)
+        return pd.DataFrame(columns=pd.Index(M1_COLS))
     df = df.copy()
     df["code"] = df["code"].astype(str).str.strip().str.upper()
     df["trade_date"] = df["trade_date"].astype(str).str.replace("-", "", regex=False).str.slice(0, 8)
@@ -558,7 +570,7 @@ def _normalize_m1_df(df: pd.DataFrame) -> pd.DataFrame:
 
 def _normalize_tick_df(df: pd.DataFrame) -> pd.DataFrame:
     if df.empty:
-        return pd.DataFrame(columns=TICK_COLS)
+        return pd.DataFrame(columns=pd.Index(TICK_COLS))
     df = df.copy()
     df["code"] = df["code"].astype(str).str.strip().str.upper()
     df["trade_date"] = df["trade_date"].astype(str).str.replace("-", "", regex=False).str.slice(0, 8)
@@ -684,7 +696,7 @@ def archive_daily_dumps(dry_run: bool = False) -> dict:
             res["ok"] = False
             continue
 
-        df_tk_raw = pd.DataFrame(columns=TICK_COLS)
+        df_tk_raw = pd.DataFrame(columns=pd.Index(TICK_COLS))
         if tk_csv.exists():
             try:
                 df_tk_raw = pd.read_csv(tk_csv, dtype={"code": str, "trade_date": str, "time": str})
@@ -851,6 +863,20 @@ def rotate_stale_s4_live_log(dry_run: bool = False) -> dict:
     return {"rotated": True, "archived_to": str(arch_p), "bytes": len(raw)}
 
 
+def _post_bus_ack(ack_to: str, ack_topic: str, summary: str, requires_action: bool = False) -> None:
+    """Post a zero-token completion receipt to infra/session_bus_ack.py (never wakes peer LLM)."""
+    bus_py = ROOT / "infra/session_bus_ack.py"
+    try:
+        spec = importlib.util.spec_from_file_location("session_bus_ack", bus_py)
+        if spec is None or spec.loader is None:
+            raise RuntimeError(f"Cannot load {bus_py}")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        mod.post_message("astock3", ack_to, ack_topic, summary, requires_action=requires_action)
+    except Exception as exc:
+        print(f"[WARN qmt_ingest] session_bus_ack failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="QMT 桥接真相流消费与盘后高频归档入库引擎")
     ap.add_argument("--sync-account", action="store_true", help="同步实时账户快照至 SSOT 与实盘成交表")
@@ -859,6 +885,8 @@ def main() -> int:
     ap.add_argument("--check-heartbeat", action="store_true", help="校验 observer_heartbeat.txt 存活与 Win/Mac 时钟偏差")
     ap.add_argument("--dry-run", action="store_true", help="归档仅校验不写盘不删 staging")
     ap.add_argument("--json", action="store_true", help="仅输出单行 JSON 汇总")
+    ap.add_argument("--ack-to", default=None, help="Optional role to post zero-wake session_bus_ack receipt")
+    ap.add_argument("--ack-topic", default="qmt_bridge_daily_ingest", help="Topic for --ack-to receipt")
     args = ap.parse_args()
 
     do_sync = args.sync_account or args.all or (not args.archive_qmt and not args.check_heartbeat)
@@ -895,6 +923,20 @@ def main() -> int:
             fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
 
     out["ok"] = overall_ok
+    if args.ack_to:
+        results = out["results"]
+        parts = [f"ok={overall_ok}"]
+        if isinstance(results, dict):
+            hb = results.get("observer_heartbeat")
+            if isinstance(hb, dict):
+                parts.append(f"hb={hb.get('sev')}")
+            sa = results.get("sync_account")
+            if isinstance(sa, dict):
+                parts.append(f"ssot_upd={sa.get('ssot_updated')} new_deals={sa.get('new_deals_added')}")
+            ar = results.get("archive_qmt")
+            if isinstance(ar, dict):
+                parts.append(f"arch={len(ar.get('archived_dates') or [])} fail={len(ar.get('failed_dates') or [])}")
+        _post_bus_ack(args.ack_to, args.ack_topic, " ".join(parts), requires_action=not overall_ok)
     if args.json:
         print(json.dumps(out, ensure_ascii=False))
     else:

@@ -79,7 +79,7 @@ def build_doc00_and_doc01():
     f_df["dir_score"] = f_df["main_t_stat"].fillna(0) * f_df["expected_dir"]
     top_df = f_df[f_df["main_n"] >= 5].sort_values("dir_score", ascending=False).head(12)
     h0.append("<table><tr><th>因子编号</th><th>颗粒度因子名称</th><th>去重样本</th><th>隔夜高开</th><th>主窗口期</th><th>开盘起算净收益</th><th>方向胜率</th><th>单仓轮动均值</th><th>近3年均值</th><th>检验定性</th></tr>")
-    for _, r in top_df.iterrows():
+    for r in top_df.to_dict("records"):
         h0.append(f"<tr><td><strong>{r['factor_id']}</strong></td><td>{r['factor_name']}</td><td>{int(r['main_n'])}</td><td>{fmt_pct(r['avg_entry_gap_pct'])}</td><td>{int(r['primary_horizon_days'])}日</td><td><strong>{fmt_pct(r['main_mean_pct'])}</strong></td><td>{fmt_pct(r['main_win_pct'],False)}</td><td>{fmt_pct(r['slot_mean_pct'])}</td><td>{fmt_pct(r['p3y_mean_pct'])}</td><td>{r['verdict']}</td></tr>")
     h0.append("</table>")
 
@@ -120,7 +120,7 @@ def build_doc00_and_doc01():
     for fam, grp in f_df.groupby("family", sort=False):
         h1.append(f"<h2>{fam}（共{len(grp)}个因子）</h2>")
         h1.append("<table><tr><th>编号</th><th>因子定义</th><th>观测标的</th><th>窗口</th><th>样本N</th><th>隔夜高开</th><th>主窗口均值</th><th>方向胜率</th><th>盈亏比</th><th>单仓轮动</th><th>近10年</th><th>近3年</th><th>吴清期</th><th>30天出政策率</th><th>客观定性</th></tr>")
-        for _, r in grp.iterrows():
+        for r in grp.to_dict("records"):
             po = f"{r['main_payoff']:.2f}" if pd.notna(r["main_payoff"]) else "无"
             p30 = fmt_pct(r["policy_30d_hit_rate"], False)
             t_cn = TGT_CN.get(str(r["target_asset"]), str(r["target_asset"]).replace("_", " "))

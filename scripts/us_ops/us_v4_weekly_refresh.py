@@ -17,8 +17,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+import duckdb
 import numpy as np
 import pandas as pd
+import pyarrow.parquet as pq
 
 warnings.filterwarnings("ignore")
 
@@ -31,6 +33,28 @@ if str(OPS_DIR) not in sys.path:
 
 import buwen_v4_core_and_radar_engine as v4  # noqa: E402
 import financial_normalizer_pit as fn  # noqa: E402
+import us_data_schemas as schemas  # noqa: E402
+
+V4_LIVE_MASTER_COLS: List[str] = [
+    "ticker", "name", "form", "source_era", "end_dt", "filed_dt", "entry_dt", "is_delisted_tkr",
+    "shares_split_adj_2026", "entry_adj_close", "ad_close", "dilution_yoy_clean", "rev", "gp", "opinc",
+    "assets", "cash", "total_debt", "equity", "inventory", "ar", "deferred_rev", "is_blacklisted",
+    "mcap_pit_clean", "mcap_usd_b_clean", "mcap_2026_equiv_b", "ev_pit_clean", "rev_ttm", "gp_ttm",
+    "opinc_ttm", "ni_ttm", "rd_ttm", "sbc_ttm", "ocf_ttm", "capex_ttm", "fcf_ttm", "buyback_ttm",
+    "div_ttm", "invested_cap", "roic_ttm", "roe_ttm", "gm_ttm", "opm_ttm", "gm_use", "opm_use",
+    "rd_to_rev_ttm", "cash_runway_yrs", "ev_sales_clean", "ev_gp_clean", "fcf_margin_clean",
+    "sbc_to_rev_ttm", "real_fcf_margin", "rev_yoy_ttm", "gp_yoy_ttm", "deferred_rev_yoy",
+    "opm_5y_pct_causal", "gm_5y_std_causal", "opm_yoy_chg_q", "buyback_yield_clean",
+    "total_yield_clean", "fcf_to_ni_clean", "ocf_to_ni_clean", "rev_cagr_3y_pit", "pe_clean",
+    "ps_clean", "sub16_unrestricted", "in_25b_pool_all", "net_debt", "net_debt_to_fcf",
+    "debt_to_equity", "cash_to_debt", "is_net_cash", "gp_to_assets", "reinvest_rate",
+    "organic_compound_rate", "accruals_ratio", "fcf_yield_clean", "real_fcf_yield",
+    "ev_ebit_clean", "roic_3y_med", "roic_5y_min", "gm_5y_med", "opm_5y_min", "opm_5y_std",
+    "fcf_conv_3y", "val_vs_5y_med", "opm_expansion_1y", "gm_expansion_1y", "roic_trend_1y",
+    "rev_accel", "share_chg_3y_ann", "pm_report_date", "pm_ticker", "pm_win_n_holders",
+    "pm_win_wtd_conviction", "pm_win_wtd_wt_increase_2q", "pm_win_n_new_or_add_2q",
+    "pm_win_top5_count", "pm_win_holders_detail", "pm_win_add_2q_detail", "pm_entry_td",
+]
 
 ALL_DAILY_PATH = ROOT / "sim-portfolio/data/us_price_db/all_daily.parquet"
 INC_PARQUET = ROOT / "sim-portfolio/data/us_fundamentals_30y_permanent/xbrl_incremental_post_20261109.parquet"
@@ -171,15 +195,16 @@ def _prepare_inc_ratios(inc: pd.DataFrame, df_raw: pd.DataFrame, px_df: pd.DataF
     sub16_map.update(FOREIGN_SUB16_MAP)
     inc["sub16_unrestricted"] = inc["ticker"].map(sub16_map)
 
-    mcs = []
-    for _, r in inc.iterrows():
-        tk, px_e, sh = str(r["ticker"]), float(r["entry_adj_close"]), float(r["shares_split_adj_2026"])
-        if tk in m_last.index and pd.notna(m_last.loc[tk, "mcap_usd_b_clean"]) and pd.notna(px_e) and pd.notna(m_last.loc[tk, "entry_adj_close"]):
-            mc_b = float(m_last.loc[tk, "mcap_usd_b_clean"]) * (px_e / float(m_last.loc[tk, "entry_adj_close"]))
-        else:
-            mc_b = sh * px_e / 1e9 if (np.isfinite(sh) and np.isfinite(px_e)) else np.nan
-        mcs.append(mc_b if (np.isfinite(mc_b) and mc_b < 6000.0) else np.nan)
-    inc["mcap_usd_b_clean"] = mcs
+    px_e = inc["entry_adj_close"].to_numpy(float)
+    sh = inc["shares_split_adj_2026"].to_numpy(float)
+    ref_mc = inc["ticker"].map(m_last["mcap_usd_b_clean"]).to_numpy(float)
+    ref_px = inc["ticker"].map(m_last["entry_adj_close"]).to_numpy(float)
+    use_scale = np.isfinite(ref_mc) & np.isfinite(px_e) & np.isfinite(ref_px)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        mc_scaled = np.where(use_scale, ref_mc * (px_e / ref_px), np.nan)
+        mc_sh = np.where(np.isfinite(sh) & np.isfinite(px_e), sh * px_e / 1e9, np.nan)
+    mc_b = np.where(use_scale, mc_scaled, mc_sh)
+    inc["mcap_usd_b_clean"] = np.where(np.isfinite(mc_b) & (mc_b < 6000.0), mc_b, np.nan)
     inc["mcap_2026_equiv_b"] = inc["mcap_usd_b_clean"]
     inc["in_25b_pool_all"] = inc["sub16_unrestricted"].notna() & (inc["mcap_usd_b_clean"] >= 25.0)
     inc["mcap_pit_clean"] = inc["mcap_usd_b_clean"].to_numpy(float) * 1e9
@@ -194,7 +219,10 @@ def _prepare_inc_ratios(inc: pd.DataFrame, df_raw: pd.DataFrame, px_df: pd.DataF
     nd = np.where(np.isfinite(debt_c) & np.isfinite(cash_v), debt_c - cash_v, np.nan)
     ev = np.where(np.isfinite(mc) & np.isfinite(nd), np.maximum(mc + nd, 1e6), mc)
     inc["net_debt"], inc["ev_pit_clean"] = nd, ev
-    inc["is_net_cash"] = pd.Series(np.where(np.isfinite(cash_v) & np.isfinite(debt_c), cash_v > debt_c, pd.NA), dtype="boolean")
+    inc["is_net_cash"] = pd.Series(
+        [bool(c > d) if (np.isfinite(c) and np.isfinite(d)) else pd.NA for c, d in zip(cash_v, debt_c)],
+        index=inc.index, dtype="boolean",
+    )
     inc["net_debt_to_fcf"] = np.where(np.isfinite(nd) & (fcf > 0), np.clip(nd / fcf, -20.0, 50.0), np.nan)
     inc["debt_to_equity"] = np.where(np.isfinite(debt_c) & (eq_v > 0), np.clip(debt_c / eq_v, 0.0, 20.0), np.nan)
     inc["cash_to_debt"] = np.where(np.isfinite(cash_v) & (cash_v >= 0) & np.isfinite(debt_c), np.where(debt_c > 0, np.clip(cash_v / debt_c, 0.0, 50.0), np.where(cash_v > 0, 50.0, np.nan)), np.nan)
@@ -230,11 +258,13 @@ def _prepare_inc_ratios(inc: pd.DataFrame, df_raw: pd.DataFrame, px_df: pd.DataF
     return inc
 
 
-def _build_live_overlay_panel(df_raw: pd.DataFrame, px_df: pd.DataFrame) -> pd.DataFrame:
+def _build_live_overlay_panel(df_raw: pd.DataFrame, px_df: pd.DataFrame, inc_raw: Optional[pd.DataFrame] = None) -> pd.DataFrame:
     """Overlay xbrl_incremental_post_20261109 (US 10-Q/10-K + foreign 20-F/40-F/6-K) onto live panel."""
-    if not INC_PARQUET.exists():
-        return df_raw
-    inc_raw = pd.read_parquet(INC_PARQUET)
+    if inc_raw is None:
+        if not INC_PARQUET.exists():
+            return df_raw
+        need_cols = [c for c in pq.read_schema(INC_PARQUET).names if c in (set(df_raw.columns) | {"shares", "gm_q", "opm_q"})]
+        inc_raw = pd.read_parquet(INC_PARQUET, columns=need_cols)
     if len(inc_raw) == 0:
         return df_raw
     inc = _prepare_inc_ratios(inc_raw, df_raw, px_df)
@@ -338,15 +368,74 @@ def _build_live_overlay_panel(df_raw: pd.DataFrame, px_df: pd.DataFrame) -> pd.D
 
 def _patch_live_10b_df(df_raw: pd.DataFrame) -> Tuple[pd.DataFrame, pd.DataFrame, np.ndarray, pd.Timestamp, str]:
     """Patch dynamic latest prices, latest 13F PM holdings, and ratios for all >=$10B stocks."""
-    px_df = pd.read_parquet(ALL_DAILY_PATH, columns=["date", "ticker", "adj_close"])
-    px_df["date"] = pd.to_datetime(px_df["date"]).dt.tz_localize(None)
-    as_of_dt = px_df["date"].max()
-    as_of_str = as_of_dt.strftime("%Y-%m-%d")
-    px_recent = px_df[px_df["date"] >= (as_of_dt - pd.Timedelta(days=7))].sort_values(["ticker", "date"])
-    px_latest = px_recent.drop_duplicates("ticker", keep="last").set_index("ticker")["adj_close"]
+    inc_raw: Optional[pd.DataFrame] = None
+    inc_tks_list: List[str] = []
+    if INC_PARQUET.exists():
+        need_cols = [c for c in pq.read_schema(INC_PARQUET).names if c in (set(df_raw.columns) | {"shares", "gm_q", "opm_q"})]
+        inc_raw = pd.read_parquet(INC_PARQUET, columns=need_cols)
+        if len(inc_raw):
+            inc_tks_list = sorted(inc_raw["ticker"].dropna().astype(str).unique().tolist())
 
-    df_live_in = _build_live_overlay_panel(df_raw, px_df)
-    d_ord = df_live_in.sort_values(["ticker", "end_dt", "filed_dt", "entry_dt", "in_25b_pool_all"]).copy()
+    con = duckdb.connect()
+    try:
+        con.execute("PRAGMA threads=4")
+        max_dt_row = con.execute("SELECT MAX(date) FROM read_parquet(?)", [str(ALL_DAILY_PATH)]).fetchone()
+        if max_dt_row is None or max_dt_row[0] is None:
+            raise RuntimeError(f"Empty price table: {ALL_DAILY_PATH}")
+        as_of_raw = pd.Timestamp(max_dt_row[0]).tz_localize(None)
+        if not isinstance(as_of_raw, pd.Timestamp) or pd.isna(as_of_raw):
+            raise RuntimeError(f"Invalid max date in {ALL_DAILY_PATH}")
+        as_of_dt: pd.Timestamp = as_of_raw
+        as_of_str = as_of_dt.strftime("%Y-%m-%d")
+        cut_7d = (as_of_dt - pd.Timedelta(days=7)).to_pydatetime()
+        px_latest_df = con.execute(
+            """
+            SELECT ticker, arg_max(adj_close, date) AS adj_close
+            FROM read_parquet(?)
+            WHERE date >= CAST(? AS TIMESTAMP)
+            GROUP BY ticker
+            """,
+            [str(ALL_DAILY_PATH), cut_7d],
+        ).fetchdf()
+        px_latest = px_latest_df.set_index("ticker")["adj_close"]
+
+        if inc_tks_list:
+            px_inc_df = con.execute(
+                """
+                SELECT date, ticker, adj_close
+                FROM read_parquet(?)
+                WHERE ticker IN (SELECT UNNEST(?))
+                ORDER BY ticker, date
+                """,
+                [str(ALL_DAILY_PATH), inc_tks_list],
+            ).fetchdf()
+            px_inc_df["date"] = pd.to_datetime(px_inc_df["date"]).dt.tz_localize(None)
+        else:
+            px_inc_df = pd.DataFrame({"date": pd.Series(dtype="datetime64[ns]"), "ticker": pd.Series(dtype="object"), "adj_close": pd.Series(dtype="float64")})
+
+        pm_q = con.execute(
+            """
+            WITH latest_q AS (
+                SELECT MAX(CAST(report_date AS VARCHAR)) AS mq FROM read_parquet(?)
+            )
+            SELECT report_date, entry_td, ticker, pm_win_n_holders, pm_win_wtd_conviction,
+                   pm_win_wtd_wt_increase_2q, pm_win_n_new_or_add_2q, pm_win_top5_count,
+                   pm_win_holders_detail, pm_win_add_2q_detail
+            FROM read_parquet(?)
+            WHERE CAST(report_date AS VARCHAR) = (SELECT mq FROM latest_q)
+            """,
+            [str(PM_UNION_PARQUET), str(PM_UNION_PARQUET)],
+        ).fetchdf()
+    finally:
+        con.close()
+
+    patched = _build_live_overlay_panel(df_raw, px_inc_df, inc_raw=inc_raw)
+    del px_inc_df, inc_raw
+    key_cols = [
+        "ticker", "end_dt", "filed_dt", "entry_dt", "in_25b_pool_all",
+        "mcap_usd_b_clean", "entry_adj_close", "shares_split_adj_2026",
+    ]
+    d_ord = patched[key_cols].sort_values(["ticker", "end_dt", "filed_dt", "entry_dt", "in_25b_pool_all"])
     d_ord["_raw_idx"] = d_ord.index
     latest = d_ord.drop_duplicates("ticker", keep="last").copy()
     latest["close_latest"] = latest["ticker"].map(px_latest)
@@ -358,11 +447,7 @@ def _patch_live_10b_df(df_raw: pd.DataFrame) -> Tuple[pd.DataFrame, pd.DataFrame
     active_cutoff = as_of_dt - pd.Timedelta(days=435)
     act_meta = latest[(pd.to_datetime(latest["entry_dt"]) >= active_cutoff) & (latest["mcap_live_b"] >= 10.0)].copy()
 
-    patched = df_live_in.copy()
     idx_a = act_meta["_raw_idx"].to_numpy()
-    pm = pd.read_parquet(PM_UNION_PARQUET)
-    latest_pm_q = str(pm["report_date"].astype(str).max())
-    pm_q = pm[pm["report_date"].astype(str) == latest_pm_q].copy()
     pm_q["ticker"] = pm_q["ticker"].astype(str).replace(v4.DUAL_CLASS_MAP)
     pm_q = pm_q.drop_duplicates("ticker", keep="last").set_index("ticker")
     pm_join = act_meta["ticker"].astype(str).replace(v4.DUAL_CLASS_MAP)
@@ -452,6 +537,7 @@ def build_live_v4_and_radar(df_raw: pd.DataFrame) -> Tuple[pd.DataFrame, pd.Data
         "ssot_critic_verdict", "ssot_feishu_url",
     ]
     board_out = act[[c for c in csv_cols if c in act.columns]].copy()
+    schemas.V4_CORE_BOARD_SCHEMA.validate(board_out, lazy=True)
     _atomic_write_csv(board_out, OUT_LIVE_CSV)
 
     radar_full = v4.run_v4_discovery_radar(act, top_n=None, as_of_date=as_of_str)
@@ -462,6 +548,7 @@ def build_live_v4_and_radar(df_raw: pd.DataFrame) -> Tuple[pd.DataFrame, pd.Data
             radar_full["as_of_date"] = as_of_str
     else:
         radar_full["as_of_date"] = as_of_str
+    schemas.V4_DISCOVERY_RADAR_SCHEMA.validate(radar_full, lazy=True)
     _atomic_write_csv(radar_full, OUT_RADAR_CSV)
     meta = {
         "as_of_date": as_of_str,
@@ -505,8 +592,8 @@ def _load_us_holdings() -> List[Dict[str, Any]]:
 def _build_brief_data(board: pd.DataFrame, radar: pd.DataFrame, meta: Dict[str, Any]) -> Dict[str, Any]:
     """Assemble Top-5 divergence & dynamic per-holding V4 + same-sector Top-3 peer brief."""
     holdings = _load_us_holdings()
-    b_map: Dict[str, pd.Series] = {}
-    for _, row in board.iterrows():
+    b_map: Dict[str, Dict[str, Any]] = {}
+    for row in board.to_dict("records"):
         tk_s = str(row["ticker"]).upper().strip()
         b_map[tk_s] = row
         b_map.setdefault(v4.DUAL_CLASS_MAP.get(tk_s, tk_s), row)
@@ -518,7 +605,7 @@ def _build_brief_data(board: pd.DataFrame, radar: pd.DataFrame, meta: Dict[str, 
     # 1. Top 5 V4 Core >=25B Top 15 non-held high-score tickers
     top15_25b = board[board["rank_v4_25b"].notna() & (board["rank_v4_25b"] <= 15)].sort_values("rank_v4_25b")
     unheld_top5 = []
-    for _, r in top15_25b.iterrows():
+    for r in top15_25b.to_dict("records"):
         tk = str(r["ticker"]).upper().strip()
         if tk in held_all or v4.DUAL_CLASS_MAP.get(tk, tk) in held_all:
             continue
@@ -536,7 +623,7 @@ def _build_brief_data(board: pd.DataFrame, radar: pd.DataFrame, meta: Dict[str, 
     # 2. Per-holding audit & same sub16_unrestricted Top 3 peers
     elig_board = board[board["rank_eligible"] == True].copy()
     peer_groups = {
-        sec: grp.sort_values("buwen_score_v4", ascending=False).head(3)
+        sec: grp.sort_values("buwen_score_v4", ascending=False).head(3).to_dict("records")
         for sec, grp in elig_board.groupby("sub16_unrestricted")
     }
     holding_audits: List[Dict[str, Any]] = []
@@ -547,7 +634,7 @@ def _build_brief_data(board: pd.DataFrame, radar: pd.DataFrame, meta: Dict[str, 
         sec = _safe_str(r.get("sub16_unrestricted")) if r is not None else ""
         peers = []
         if sec and sec in peer_groups:
-            for _, pr in peer_groups[sec].iterrows():
+            for pr in peer_groups[sec]:
                 ptk = str(pr["ticker"]).upper().strip()
                 peers.append({
                     "ticker": ptk, "buwen_score_v4": _val_or_none(pr.get("buwen_score_v4")),
@@ -663,7 +750,7 @@ def _render_brief_md(brief: Dict[str, Any]) -> str:
 def run_weekly_v4_refresh() -> Dict[str, Any]:
     """Execute full self-contained V4_Core + V4_Discovery_Radar + Portfolio Peer Brief refresh."""
     t0 = time.time()
-    df_raw = fn.load_master_with_sec_tags()
+    df_raw = fn.load_master_with_sec_tags(columns=V4_LIVE_MASTER_COLS)
     board, radar, meta = build_live_v4_and_radar(df_raw)
     brief = _build_brief_data(board, radar, meta)
     brief_md = _render_brief_md(brief)

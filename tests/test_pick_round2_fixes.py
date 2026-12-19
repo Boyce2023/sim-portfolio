@@ -172,3 +172,53 @@ def test_06_health_check_abs_paths_and_compliance_gates():
     ]:
         r = subprocess.run(cmd, capture_output=True, text=True)
         assert r.returncode == 0, f"Command failed {cmd}: {r.stdout} {r.stderr}"
+
+
+def test_07_pandera_schemas_and_pit_guards():
+    import pandas as pd
+    import us_data_schemas as sch
+
+    res = sch.validate_all_pick_outputs()
+    assert res["ok"] is True
+    assert res["tables"]["xbrl_incremental"]["rows"] > 0
+    assert res["tables"]["v4_core_board"]["rows"] >= 700
+    assert res["tables"]["v4_discovery_radar"]["rows"] >= 150
+
+    bad_future = pd.DataFrame([{"ticker": "ORCL", "form": "10-Q", "end_dt": "2199-12-31", "filed_dt": "2026-12-10"}])
+    try:
+        sch.XBRL_INCREMENTAL_SCHEMA.validate(bad_future, lazy=True)
+        raise AssertionError("Expected Pandera to reject future end_dt")
+    except Exception:
+        pass
+
+    bad_dup = pd.DataFrame([
+        {"ticker": "NVDA", "form": "10-Q", "end_dt": "2026-10-25", "filed_dt": "2026-12-09"},
+        {"ticker": "NVDA", "form": "10-Q", "end_dt": "2026-10-25", "filed_dt": "2026-12-09"},
+    ])
+    try:
+        sch.XBRL_INCREMENTAL_SCHEMA.validate(bad_dup, lazy=True)
+        raise AssertionError("Expected Pandera to reject duplicate keys")
+    except Exception:
+        pass
+
+
+def test_08_us_fact_pack_cli_and_isolation():
+    import us_fact_pack_cli as cli
+
+    r1 = cli.build_fact_packs(["NVDA", "MSFT"], role="pick", refresh=True)
+    assert r1["domain"] == "us" and r1["misses"] == 2 and r1["hits"] == 0
+    r2 = cli.build_fact_packs(["NVDA", "MSFT"], role="research", refresh=False)
+    assert r2["hits"] == 2 and r2["misses"] == 0
+    assert r1["packs"]["NVDA"] == r2["packs"]["NVDA"]
+    assert len(cli._compact_digest(r2).encode("utf-8")) <= 2048
+
+    try:
+        cli._normalize_tickers(["600519"])
+        raise AssertionError("A-share code not blocked")
+    except ValueError:
+        pass
+    try:
+        cli.build_fact_packs(["NVDA"], role="astock")
+        raise AssertionError("Cross-domain role not blocked")
+    except PermissionError:
+        pass

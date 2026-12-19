@@ -222,7 +222,7 @@ def run_hold_check_3to4(raw_code: str, buy_date: str = "") -> None:
     name = q.get("name", c6)
 
     # 加载近50天A股非ST日线（供因子①③⑦）
-    cutoff = (pd.Timestamp(target_dt) - pd.Timedelta(days=60)).strftime("%Y-%m-%d")
+    cutoff = (datetime.date.fromisoformat(str(target_dt)[:10]) - datetime.timedelta(days=60)).isoformat()
     df_a = ds.dataset(A_DAILY, format="parquet").scanner(
         columns=["date", "ticker", "open", "high", "low", "close", "adj_close", "amount"],
         filter=(ds.field("date") >= pd.Timestamp(cutoff)) & (ds.field("date") <= pd.Timestamp(d_prev or target_dt)),

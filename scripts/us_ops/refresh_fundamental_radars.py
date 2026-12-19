@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse, json, os, re, socket, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import numpy as np, pandas as pd
+import duckdb, numpy as np, pandas as pd
 
 
 def _ensure_local_proxy() -> None:
@@ -97,9 +97,14 @@ def _reset_yf_session(seen_gen: int) -> int:
 
 
 def _latest_spy_date() -> str:
-    spy = pd.read_parquet(SPY_PATH)
-    spy.index = pd.to_datetime(spy.index).tz_localize(None)
-    return str(spy.index.max().date())
+    con = duckdb.connect()
+    try:
+        row = con.execute("SELECT MAX(date) FROM read_parquet(?)", [str(SPY_PATH)]).fetchone()
+    finally:
+        con.close()
+    if row is None or row[0] is None:
+        raise RuntimeError(f"Empty SPY parquet: {SPY_PATH}")
+    return str(pd.Timestamp(row[0]).tz_localize(None).date())
 
 
 def _yf_verify_info(tk: str) -> tuple[str, dict]:
@@ -166,15 +171,16 @@ def _prepare_inc_pit_rows(inc_raw: pd.DataFrame, pit_last: pd.DataFrame, px_df: 
         return float(tup[1][idx]) if idx >= 0 else np.nan
 
     inc["ad_close"] = [_px_at(str(t), d) for t, d in zip(inc["ticker"], inc["entry_dt"])]
-    mcs = []
-    for _, r in inc.iterrows():
-        tk, px_e, sh = str(r["ticker"]), float(r["ad_close"]), float(r["shares_split_adj_2026"])
-        if tk in pit_last.index and pd.notna(pit_last.loc[tk, "mcap_usd_b_clean"]) and pd.notna(px_e) and pd.notna(pit_last.loc[tk, "ad_close"]) and float(pit_last.loc[tk, "ad_close"]) > 0:
-            mc_b = float(pit_last.loc[tk, "mcap_usd_b_clean"]) * (px_e / float(pit_last.loc[tk, "ad_close"]))
-        else:
-            mc_b = sh * px_e / 1e9 if (np.isfinite(sh) and np.isfinite(px_e)) else np.nan
-        mcs.append(mc_b if (np.isfinite(mc_b) and mc_b < 6000.0) else np.nan)
-    inc["mcap_usd_b_clean"] = mcs
+    px_e = inc["ad_close"].to_numpy(float)
+    sh = inc["shares_split_adj_2026"].to_numpy(float)
+    ref_mc = inc["ticker"].map(pit_last["mcap_usd_b_clean"]).to_numpy(float)
+    ref_px = inc["ticker"].map(pit_last["ad_close"]).to_numpy(float)
+    use_scale = np.isfinite(ref_mc) & np.isfinite(px_e) & np.isfinite(ref_px) & (ref_px > 0.0)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        mc_scaled = np.where(use_scale, ref_mc * (px_e / ref_px), np.nan)
+        mc_sh = np.where(np.isfinite(sh) & np.isfinite(px_e), sh * px_e / 1e9, np.nan)
+    mc_b = np.where(use_scale, mc_scaled, mc_sh)
+    inc["mcap_usd_b_clean"] = np.where(np.isfinite(mc_b) & (mc_b < 6000.0), mc_b, np.nan)
 
     rv, gp, op, fcf, ni = [inc[c].to_numpy(float) for c in ("rev_ttm", "gp_ttm", "opinc_ttm", "fcf_ttm", "ni_ttm")]
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -191,7 +197,12 @@ def _overlay_incremental_xbrl(pit: pd.DataFrame, px_df: pd.DataFrame) -> pd.Data
     """Overlay xbrl_incremental_post_20261109.parquet onto PIT_PANEL and recompute causal YoY/5Y features."""
     if not INC_XBRL.exists():
         return pit
-    inc_raw = pd.read_parquet(INC_XBRL)
+    inc_cols = [
+        "ticker", "name", "sector", "industry", "end_dt", "filed_dt", "shares",
+        "rev", "gp", "opinc", "ni", "deferred_rev", "rev_ttm", "gp_ttm",
+        "opinc_ttm", "ni_ttm", "fcf_ttm", "cash", "total_debt", "roic_ttm", "gm_q", "opm_q",
+    ]
+    inc_raw = pd.read_parquet(INC_XBRL, columns=inc_cols)
     if len(inc_raw) == 0:
         return pit
     pit_last = pit.sort_values(["ticker", "end_dt", "filed_dt"]).drop_duplicates("ticker", keep="last").set_index("ticker")
@@ -273,19 +284,56 @@ def run_refresh(target_date: str | None = None, verify_yf: bool = True) -> dict:
     as_of_ts = pd.Timestamp(as_of)
     ymd = as_of.replace("-", "")
 
-    # 1. Compute live prices & 1Y/2Y drawdowns from all_daily.parquet (zero HTTP)
-    px_df = pd.read_parquet(ALL_DAILY, columns=["date", "ticker", "close"])
-    px_df["date"] = pd.to_datetime(px_df["date"])
+    # 1. Compute live prices & 1Y/2Y drawdowns from all_daily.parquet via DuckDB predicate pushdown (zero HTTP)
     cut_2y = as_of_ts - pd.Timedelta(days=740)
-    px_df = px_df[(px_df["date"] >= cut_2y) & (px_df["date"] <= as_of_ts) & px_df["close"].notna()].sort_values(["ticker", "date"])
     cut_1y = as_of_ts - pd.Timedelta(days=370)
-    last_px = px_df.groupby("ticker", sort=False).last().rename(columns={"close": "px", "date": "px_dt"})
-    hi_2y = px_df.groupby("ticker", sort=False)["close"].max().rename("hi_2y")
-    hi_1y = px_df[px_df["date"] >= cut_1y].groupby("ticker", sort=False)["close"].max().rename("hi_1y")
-    px_snap = pd.concat([last_px, hi_2y, hi_1y], axis=1).reset_index()
-    px_snap["px_dt"] = px_snap["px_dt"].dt.strftime("%Y-%m-%d")
+    con = duckdb.connect()
+    try:
+        con.execute("PRAGMA threads=4")
+        px_snap = con.execute(
+            """
+            SELECT ticker,
+                   arg_max(date, date) AS px_dt,
+                   arg_max(close, date) AS px,
+                   MAX(close) AS hi_2y,
+                   MAX(CASE WHEN date >= CAST(? AS TIMESTAMP) THEN close END) AS hi_1y
+            FROM read_parquet(?)
+            WHERE date >= CAST(? AS TIMESTAMP)
+              AND date <= CAST(? AS TIMESTAMP)
+              AND close IS NOT NULL AND NOT isnan(close)
+            GROUP BY ticker
+            """,
+            [cut_1y.to_pydatetime(), str(ALL_DAILY), cut_2y.to_pydatetime(), as_of_ts.to_pydatetime()],
+        ).fetchdf()
+        inc_tks_filter: list[str] = []
+        if INC_XBRL.exists():
+            inc_tks_filter = [
+                r[0] for r in con.execute(
+                    "SELECT DISTINCT CAST(ticker AS VARCHAR) FROM read_parquet(?) WHERE ticker IS NOT NULL",
+                    [str(INC_XBRL)],
+                ).fetchall()
+            ]
+        if inc_tks_filter:
+            px_df = con.execute(
+                """
+                SELECT date, ticker, close
+                FROM read_parquet(?)
+                WHERE date >= CAST(? AS TIMESTAMP)
+                  AND date <= CAST(? AS TIMESTAMP)
+                  AND close IS NOT NULL AND NOT isnan(close)
+                  AND ticker IN (SELECT UNNEST(?))
+                ORDER BY ticker, date
+                """,
+                [str(ALL_DAILY), cut_2y.to_pydatetime(), as_of_ts.to_pydatetime(), inc_tks_filter],
+            ).fetchdf()
+        else:
+            px_df = pd.DataFrame({"date": pd.Series(dtype="datetime64[ns]"), "ticker": pd.Series(dtype="object"), "close": pd.Series(dtype="float64")})
+    finally:
+        con.close()
+    px_snap["px_dt"] = pd.to_datetime(px_snap["px_dt"]).dt.strftime("%Y-%m-%d")
     px_snap["dd_1y_pct"] = ((px_snap["px"] / px_snap["hi_1y"] - 1.0) * 100.0).round(1)
     px_snap["dd_2y_pct"] = ((px_snap["px"] / px_snap["hi_2y"] - 1.0) * 100.0).round(1)
+    px_df["date"] = pd.to_datetime(px_df["date"])
 
     # 2. Load latest PIT fundamentals per active ticker from us_30y_master_pit_clean.parquet + incremental XBRL overlay
     cols = [
@@ -368,9 +416,11 @@ def run_refresh(target_date: str | None = None, verify_yf: bool = True) -> dict:
     df = df[(df["mcap_b"] >= 25.0) & (~df["country"].isin(BAD_COUNTRIES)) & (~df["ticker"].isin(PERM_BLACKLIST))].copy()
 
     lbl4 = [("hit_06_1", "06_1半导体"), ("hit_06_2", "06_2电网机电"), ("hit_S05a", "S05a 45法则"), ("hit_F01", "F01低PEG"), ("hit_06_3", "06_3支付防守")]
-    df["strategies"] = df.apply(lambda r: "+".join(v for k, v in lbl4 if r[k]), axis=1)
+    arr4 = [df[k].to_numpy(bool) for k, _ in lbl4]
+    df["strategies"] = ["+".join(v for (_, v), f in zip(lbl4, flags) if f) for flags in zip(*arr4)]
     lbln = [("hit_B4_6", "B4_6(IRON_PASS)"), ("hit_B1_5", "B1_5(SLEEVE)"), ("hit_B4_5", "B4_5(SLEEVE)"), ("hit_A2_4", "A2_4(SLEEVE)")]
-    df["new_strategies_hit"] = df.apply(lambda r: "+".join(v for k, v in lbln if r[k]), axis=1)
+    arrn = [df[k].to_numpy(bool) for k, _ in lbln]
+    df["new_strategies_hit"] = ["+".join(v for (_, v), f in zip(lbln, flags) if f) for flags in zip(*arrn)]
 
     df_4act = df[df["n_all5"] >= 1].sort_values(["n_core", "n_all5", "mcap_b"], ascending=[False, False, False]).reset_index(drop=True)
     f4_set = set(df_4act["ticker"])

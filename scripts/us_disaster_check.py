@@ -240,7 +240,8 @@ def enqueue(positions, breaches, target, dry=False):
             pf['pending_orders'] = keep + orders
             save_portfolio(pf, reason=f"us_disaster_check: 灾难线自动挂单 {[o['ticker'] for o in orders]}", auto_sync=False)
         dstate.update(upd)
-        atomic_write_json(DSTATE, dstate)
+        from pathlib import Path
+        atomic_write_json(Path(DSTATE), dstate)
     return orders
 
 

@@ -113,9 +113,14 @@ class RD074DataStore:
         ] if load_text_sources else [
             "date", "code6", "mkt", "is_st", "listed_days", "open", "close", "pre_close", "ret", "open_ret", "amt_yi", "is_yizi",
         ]
-        chunks = [
-            (ds.field("date") >= self.buf_min) & (ds.field("date") <= self.date_max),
-        ]
+        t_start = pd.Timestamp(self.buf_min)
+        t_end = pd.Timestamp(self.date_max)
+        chunks = []
+        cur_s = t_start
+        while cur_s <= t_end:
+            cur_e = min(cur_s + pd.Timedelta(days=29), t_end)
+            chunks.append((ds.field("date") >= cur_s.strftime("%Y-%m-%d")) & (ds.field("date") <= cur_e.strftime("%Y-%m-%d")))
+            cur_s = cur_e + pd.Timedelta(days=1)
         self.buf_cal: list[str] = []
         self.buf_amt_yi: dict[str, float] = {}
         self.daily_stats: dict[str, dict[str, Any]] = {}
@@ -509,13 +514,25 @@ class RD074DataStore:
 
     def _resolve_stock_fallback_pit(self, code6: str, trade_date: str) -> tuple[list[str], str]:
         if self._cb_df is None:
-            cb = pd.read_parquet(CB_PQ, columns=["record_type", "pit_avail_date", "code", "item_name", "revenue_pct"])
-            cb = cb[cb["pit_avail_date"].astype(str).str[:10] <= self.date_max].copy()
+            import polars as pl
+            cb = (
+                pl.scan_parquet(CB_PQ)
+                .select(["record_type", "pit_avail_date", "code", "item_name", "revenue_pct"])
+                .filter(pl.col("pit_avail_date").cast(pl.String).str.slice(0, 10) <= self.date_max)
+                .collect()
+                .to_pandas()
+            )
             cb["c6"] = cb["code"].astype(str).str.zfill(6)
             self._cb_df = cb
         if self._sw_df is None:
-            sw = pd.read_parquet(SW_PQ, columns=["code", "start_date", "sw3"])
-            sw = sw[sw["start_date"].astype(str).str[:10] <= self.date_max].copy()
+            import polars as pl
+            sw = (
+                pl.scan_parquet(SW_PQ)
+                .select(["code", "start_date", "sw3"])
+                .filter(pl.col("start_date").cast(pl.String).str.slice(0, 10) <= self.date_max)
+                .collect()
+                .to_pandas()
+            )
             sw["c6"] = sw["code"].astype(str).str.zfill(6)
             self._sw_df = sw
         subs: list[str] = []

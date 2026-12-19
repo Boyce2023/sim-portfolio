@@ -414,7 +414,8 @@ def scan_abn12(
             pl = _load_json_tolerant(plan_p)
             plan_dt = str(pl.get("plan_date") or pl.get("trade_date") or pl.get("sell_date") or pl.get("target_date") or "")[:10]
             if plan_dt and (plan_dt == bd):
-                src = pl.get("sell") if isinstance(pl.get("sell"), dict) else pl
+                raw_sell = pl.get("sell")
+                src = raw_sell if isinstance(raw_sell, dict) else pl
                 p_strat = str(src.get("SELL_STRATEGY") or pl.get("SELL_STRATEGY") or src.get("strategy") or pl.get("strategy") or "").strip()
                 if p_strat in _abn12_strats:
                     sc = str(src.get("SELL_CODE") or "").strip().split(".")[0]

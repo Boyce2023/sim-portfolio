@@ -61,10 +61,10 @@ def single_slot_non_overlap(sub_df: pd.DataFrame, val_col: str, h: int, exp_dir:
     valid = sub_df[sub_df[val_col].notna() & (sub_df["t_entry_idx"] >= 0)].sort_values("t_entry_idx")
     taken_vals = []
     next_free_idx = -1
-    for _, row in valid.iterrows():
-        idx = int(row["t_entry_idx"])
+    for idx_v, val_v in zip(valid["t_entry_idx"].to_numpy(), valid[val_col].to_numpy()):
+        idx = int(idx_v)
         if idx >= next_free_idx:
-            taken_vals.append(float(row[val_col]))
+            taken_vals.append(float(val_v))
             next_free_idx = idx + max(1, h)
     arr = np.array(taken_vals, dtype=float)
     st = calc_period_stats(arr, exp_dir=exp_dir)

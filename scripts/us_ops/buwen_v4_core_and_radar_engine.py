@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+import duckdb
 import numpy as np
 import pandas as pd
 
@@ -114,7 +115,7 @@ def _apply_10k_rd_fallback_causal(d: pd.DataFrame) -> pd.DataFrame:
     """Attach strictly PIT 10-K annual R&D fallback for XBRL rows missing quarterly rd_ttm (e.g. VRT)."""
     has_orig = d["rd_ttm"].notna() if "rd_ttm" in d.columns else pd.Series(False, index=d.index)
     if "rd_10k_pit" not in d.columns and RD_10K_FALLBACK_PATH.exists():
-        fb = pd.read_parquet(RD_10K_FALLBACK_PATH)
+        fb = pd.read_parquet(RD_10K_FALLBACK_PATH, columns=["ticker", "end_dt", "filed_dt", "rd_10k_pit"])
         fb["end_dt"] = pd.to_datetime(fb["end_dt"]).dt.tz_localize(None)
         fb["filed_dt"] = pd.to_datetime(fb["filed_dt"]).dt.tz_localize(None)
         fb = fb.drop_duplicates(["ticker", "end_dt", "filed_dt"], keep="last")
@@ -140,12 +141,12 @@ def _attach_pm_union5y10y_causal(d: pd.DataFrame, pm_path: Path = PM_SIGNALS_PAT
     key = str(pm_path)
     pm_c = _PM_UNION_CACHE.get(key)
     if pm_c is None:
-        raw_pm = pd.read_parquet(pm_path)
-        pm_c = raw_pm[[
+        pm_cols_raw = [
             "report_date", "entry_td", "ticker", "pm_win_n_holders", "pm_win_wtd_conviction",
             "pm_win_wtd_wt_increase_2q", "pm_win_n_new_or_add_2q", "pm_win_top5_count",
             "pm_win_holders_detail", "pm_win_add_2q_detail",
-        ]].copy()
+        ]
+        pm_c = pd.read_parquet(pm_path, columns=pm_cols_raw)
         pm_c["pm_ticker"] = pm_c["ticker"].astype(str).replace(DUAL_CLASS_MAP)
         pm_c["pm_entry_td"] = pd.to_datetime(pm_c["entry_td"]).dt.tz_localize(None)
         pm_c["pm_report_date"] = pm_c["report_date"].astype(str)
@@ -576,12 +577,41 @@ def run_v4_discovery_radar(
     f13_q3["sig_tk"] = f13_q3["ticker"].astype(str).replace(DUAL_CLASS_MAP)
     all46_cnt = f13_q3.groupby("sig_tk")["manager"].nunique().to_dict()
 
-    px_df = pd.read_parquet(ALL_DAILY_PATH, columns=["date", "ticker", "adj_close"])
-    px_df["date"] = pd.to_datetime(px_df["date"]).dt.tz_localize(None)
-    target_dt = pd.Timestamp(as_of_date) if as_of_date else px_df["date"].max()
-    target_dt_str = target_dt.strftime("%Y-%m-%d")
-    px_sub = px_df[px_df["date"] <= target_dt].sort_values(["ticker", "date"])
-    px_latest = px_sub.drop_duplicates("ticker", keep="last").set_index("ticker")["adj_close"].to_dict()
+    con = duckdb.connect()
+    try:
+        con.execute("PRAGMA threads=4")
+        if as_of_date:
+            target_dt = pd.Timestamp(as_of_date)
+        else:
+            target_dt = pd.Timestamp(
+                con.execute("SELECT MAX(date) FROM read_parquet(?)", [str(ALL_DAILY_PATH)]).fetchone()[0]
+            ).tz_localize(None)
+        target_dt_str = target_dt.strftime("%Y-%m-%d")
+        px_last_df = con.execute(
+            """
+            SELECT ticker, arg_max(adj_close, date) AS adj_close
+            FROM read_parquet(?)
+            WHERE date <= CAST(? AS TIMESTAMP)
+            GROUP BY ticker
+            """,
+            [str(ALL_DAILY_PATH), target_dt.to_pydatetime()],
+        ).fetchdf()
+        px_latest = dict(zip(px_last_df["ticker"].tolist(), px_last_df["adj_close"].tolist()))
+
+        pm_q3 = con.execute(
+            """
+            WITH latest_q AS (
+                SELECT MAX(CAST(report_date AS VARCHAR)) AS mq FROM read_parquet(?)
+            )
+            SELECT report_date, ticker, issuer, pm_win_n_holders, pm_win_n_new_or_add_2q, pm_win_holders_detail
+            FROM read_parquet(?)
+            WHERE CAST(report_date AS VARCHAR) = COALESCE((SELECT mq FROM latest_q), '2026-09-30')
+              AND pm_win_n_holders >= 1
+            """,
+            [str(PM_SIGNALS_PATH), str(PM_SIGNALS_PATH)],
+        ).fetchdf()
+    finally:
+        con.close()
 
     if "all46_pm_holders" not in d.columns:
         d["all46_pm_holders"] = d["ticker"].map(lambda t: int(all46_cnt.get(t, 0)))
@@ -628,10 +658,7 @@ def run_v4_discovery_radar(
 
     # Append remaining 20-F / 40-F foreign giants held by winning PMs not yet in XBRL panel
     in_dom = set(d["ticker"].astype(str))
-    pm_all = pd.read_parquet(PM_SIGNALS_PATH)
-    latest_pm_q = str(pm_all["report_date"].astype(str).max()) if len(pm_all) else "2026-09-30"
-    pm_q3 = pm_all[(pm_all["report_date"].astype(str) == latest_pm_q) & (pm_all["pm_win_n_holders"] >= 1)].copy()
-    for _, pr in pm_q3.iterrows():
+    for pr in pm_q3.to_dict("records"):
         tk = DUAL_CLASS_MAP.get(str(pr["ticker"]), str(pr["ticker"]))
         if tk in in_dom or tk in ETF_EXCLUDE or tk not in px_latest:
             continue

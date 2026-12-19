@@ -97,20 +97,18 @@ def build_etfs_and_shares(trade_dates):
         df = ak.fund_etf_hist_sina(symbol=sym)
         df["date"] = pd.to_datetime(df["date"]).dt.strftime("%Y-%m-%d")
         sub = df[(df["date"] >= "2026-11-18") & (df["date"] <= "2026-11-24")].sort_values("date")
-        prev_c = None
-        for _, sr in sub.iterrows():
+        sub = sub.copy()
+        sub["pct_chg"] = sub["close"].astype(float).pct_change() * 100.0
+        for sr in sub[sub["date"] > "2026-11-19"].to_dict("records"):
             c = float(sr["close"])
-            pct = ((c / prev_c - 1.0) * 100.0) if prev_c else np.nan
-            prev_c = c
-            if sr["date"] > "2026-11-19":
-                ext_rows.append({
-                    "date": sr["date"], "code": code, "name": name, "exch": exch,
-                    "idx_grp": grp, "team": team, "nt_w": float(nt_w),
-                    "open": float(sr["open"]), "high": float(sr["high"]),
-                    "low": float(sr["low"]), "close": c, "close_qfq": c,
-                    "split_ratio": 1.0, "volume": float(sr["volume"]),
-                    "amount": float(sr["amount"]), "pct_chg": pct,
-                })
+            ext_rows.append({
+                "date": sr["date"], "code": code, "name": name, "exch": exch,
+                "idx_grp": grp, "team": team, "nt_w": float(nt_w),
+                "open": float(sr["open"]), "high": float(sr["high"]),
+                "low": float(sr["low"]), "close": c, "close_qfq": c,
+                "split_ratio": 1.0, "volume": float(sr["volume"]),
+                "amount": float(sr["amount"]), "pct_chg": float(sr["pct_chg"]) if pd.notna(sr["pct_chg"]) else np.nan,
+            })
     etf_21 = pd.concat([etf_base, pd.DataFrame(ext_rows)], ignore_index=True)
 
     # Extra SSE ETFs (588000 + 9 sector ETFs) full history 2019-2026-11-24

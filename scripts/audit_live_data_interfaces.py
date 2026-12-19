@@ -3,10 +3,15 @@
 """Unified A-share live data-interface & silent-null auditor (S4.4 + L5.2 + Shared PIT)."""
 from __future__ import annotations
 
-import ast, datetime as dt, json, os, sqlite3, sys, time
+import argparse, ast, datetime as dt, importlib.util, json, os, sqlite3, sys, time
 from pathlib import Path
 from typing import Any
-import numpy as np, pandas as pd, pyarrow.parquet as pq
+import numpy as np, pandas as pd, pyarrow as pa, pyarrow.parquet as pq
+
+try:
+    import duckdb as _duckdb
+except ImportError:
+    _duckdb = None
 
 assert "yfinance" not in sys.modules, "D12 VIOLATION: yfinance forbidden"
 sys.dont_write_bytecode = True
@@ -22,9 +27,56 @@ from crawler_policies import get_policy  # noqa: E402
 OUT_JSON = sp.SIM / "data/live_data_interface_audit.json"
 
 
-def _get_trading_cal() -> list[str]:
-    ad = pd.read_parquet(sp.SIM / "data/cn_hk_price_db/a_daily.parquet", columns=["date"])
+def _make_duck_con() -> Any:
+    if _duckdb is None:
+        return None
+    con = _duckdb.connect(":memory:")
+    con.execute("SET threads TO 2;")
+    con.execute("SET memory_limit = '512MB';")
+    con.execute("SET preserve_insertion_order = false;")
+    return con
+
+
+def _qi(name: str) -> str:
+    return '"' + name.replace('"', '""') + '"'
+
+
+def _pq_col_norm_expr(col: str, arrow_type: pa.DataType, kind: str) -> str:
+    qc = _qi(col)
+    if pa.types.is_temporal(arrow_type):
+        s_expr = f"CASE WHEN {qc} IS NULL THEN 'NaT' ELSE CAST({qc} AS VARCHAR) END"
+    elif pa.types.is_floating(arrow_type):
+        s_expr = f"CASE WHEN {qc} IS NULL OR isnan({qc}) THEN 'nan' ELSE CAST({qc} AS VARCHAR) END"
+    else:
+        s_expr = f"CASE WHEN {qc} IS NULL THEN 'None' ELSE CAST({qc} AS VARCHAR) END"
+    if kind == "pq_ymd":
+        ymd = f"substr(replace({s_expr}, '-', ''), 1, 8)"
+        return f"concat(substr({ymd}, 1, 4), '-', substr({ymd}, 5, 2), '-', substr({ymd}, 7, 2))"
+    return f"substr({s_expr}, 1, 10)"
+
+
+def _get_trading_cal(dcon: Any = None) -> list[str]:
+    p = sp.SIM / "data/cn_hk_price_db/a_daily.parquet"
+    if dcon is not None:
+        rows = dcon.execute(
+            'SELECT DISTINCT CAST(CAST("date" AS DATE) AS VARCHAR) AS d FROM read_parquet(?) WHERE "date" IS NOT NULL ORDER BY d',
+            [str(p)],
+        ).fetchall()
+        return [str(r[0]) for r in rows]
+    ad = pd.read_parquet(p, columns=["date"])
     return sorted(pd.to_datetime(ad["date"]).dt.strftime("%Y-%m-%d").unique())
+
+
+def _get_us_ref(dcon: Any = None) -> str:
+    p = sp.SIM / "data/us_price_db/all_daily.parquet"
+    if dcon is not None:
+        row = dcon.execute(
+            'SELECT CAST(CAST(MAX("date") AS DATE) AS VARCHAR) FROM read_parquet(?)',
+            [str(p)],
+        ).fetchone()
+        return str(row[0] or "")[:10] if row else ""
+    us_df = pd.read_parquet(p, columns=["date"])
+    return str(pd.to_datetime(us_df["date"]).dt.strftime("%Y-%m-%d").max())[:10]
 
 
 def _lag_bdays(cal: list[str], dt_str: str) -> int:
@@ -45,6 +97,7 @@ def _check_one_source(
     expected_cn: str = "",
     expected_us: str = "",
     now_cst: dt.datetime | None = None,
+    dcon: Any = None,
 ) -> dict[str, Any]:
     name, path, kind, col, sev, max_lag, min_rows = spec
     rec: dict[str, Any] = {"name": name, "path": str(path), "sev": sev, "status": "OK", "max_date": "", "last_rows": 0, "issue": ""}
@@ -64,41 +117,65 @@ def _check_one_source(
     drop_issue = ""
     try:
         if kind in ("pq", "pq_live", "pq_us", "pq_ymd"):
-            df = pd.read_parquet(path, columns=[col])
-            s = df[col].astype(str)
-            if kind == "pq_ymd":
-                s_ymd = s.str.replace("-", "", regex=False).str.slice(0, 8)
-                s_norm = s_ymd.str.slice(0, 4) + "-" + s_ymd.str.slice(4, 6) + "-" + s_ymd.str.slice(6, 8)
+            if dcon is not None:
+                sch = pq.read_schema(path)
+                expr = _pq_col_norm_expr(col, sch.field(col).type, kind)
+                grp_rows = dcon.execute(
+                    f"SELECT {expr} AS d, COUNT(*) AS cnt FROM read_parquet(?) GROUP BY d",
+                    [str(path)],
+                ).fetchall()
+                vc_map = {str(r[0]): int(r[1]) for r in grp_rows}
+                mx = max(vc_map) if vc_map else ""
             else:
-                s_norm = s.str.slice(0, 10)
-            vc = s_norm.value_counts()
-            mx = str(s_norm.max()) if len(s_norm) else ""
+                df = pd.read_parquet(path, columns=[col])
+                s = df[col].astype(str)
+                if kind == "pq_ymd":
+                    s_ymd = s.str.replace("-", "", regex=False).str.slice(0, 8)
+                    s_norm = s_ymd.str.slice(0, 4) + "-" + s_ymd.str.slice(4, 6) + "-" + s_ymd.str.slice(6, 8)
+                else:
+                    s_norm = s.str.slice(0, 10)
+                vc = s_norm.value_counts()
+                vc_map = {str(k): int(v) for k, v in vc.items()}
+                mx = str(s_norm.max()) if len(s_norm) else ""
             ref_end = eff_cal[-1] if (kind != "pq_us" and eff_cal) else mx
             if kind != "pq_us" and ref_end and mx > ref_end:
                 eval_d = ref_end
-                last_n = int((s_norm >= ref_end).sum())
+                last_n = sum(cnt for d, cnt in vc_map.items() if d >= ref_end)
             else:
                 eval_d = mx
-                last_n = int(vc.get(mx, 0)) if mx else 0
+                last_n = int(vc_map.get(mx, 0)) if mx else 0
             rec["max_date"], rec["last_rows"] = mx, last_n
             if drop_sev and eval_d:
                 if kind == "pq_us":
                     is_td_eval = cal_lib.is_us_trading_day(eval_d)
-                    hist_dts = sorted(d for d in vc.index if d < eval_d and cal_lib.is_us_trading_day(d))[-20:]
+                    hist_dts = sorted(d for d in vc_map if d < eval_d and cal_lib.is_us_trading_day(d))[-20:]
                 else:
                     is_td_eval = eval_d in cal_set
                     hist_dts = [d for d in cal if d < eval_d][-20:]
                 if is_td_eval:
-                    hist_vals = [int(vc[d]) for d in hist_dts if d in vc.index]
+                    hist_vals = [int(vc_map[d]) for d in hist_dts if d in vc_map]
                     if len(hist_vals) >= 5:
                         med20 = float(np.median(hist_vals))
                         rec["med20_rows"] = round(med20, 1)
                         if last_n < max(min_rows, 0.35 * med20):
                             drop_issue = f"row_drop({last_n}<0.35*med20={med20:.0f} on {eval_d})"
         elif kind == "pq_us_idx":
-            df = pd.read_parquet(path)
-            idx_s = pd.Index(df.index).astype(str).str.slice(0, 10)
-            rec["max_date"], rec["last_rows"] = str(idx_s.max()), 1
+            idx_mx = ""
+            if dcon is not None:
+                sch = pq.read_schema(path)
+                idx_cols = (sch.pandas_metadata or {}).get("index_columns") or []
+                if len(idx_cols) == 1 and isinstance(idx_cols[0], str) and idx_cols[0] in sch.names:
+                    ic = idx_cols[0]
+                    expr = _pq_col_norm_expr(ic, sch.field(ic).type, "pq_us")
+                    row = dcon.execute(f"SELECT MAX({expr}) FROM read_parquet(?)", [str(path)]).fetchone()
+                    idx_mx = str(row[0]) if row and row[0] is not None else ""
+                else:
+                    df = pd.read_parquet(path)
+                    idx_mx = str(pd.Index(df.index).astype(str).str.slice(0, 10).max())
+            else:
+                df = pd.read_parquet(path)
+                idx_mx = str(pd.Index(df.index).astype(str).str.slice(0, 10).max())
+            rec["max_date"], rec["last_rows"] = idx_mx, 1
         elif kind == "sqlite":
             tbl, dcol = col.split(":")
             con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
@@ -186,11 +263,87 @@ def _check_one_source(
     return rec
 
 
-def _check_column_drift(name: str, path: Path, dcol: str, ignore_pfx: tuple, cal: list[str]) -> list[dict[str, Any]]:
+def _check_column_drift_duckdb(
+    name: str, path: Path, dcol: str, ignore_pfx: tuple, cut: str, dcon: Any
+) -> list[dict[str, Any]]:
+    sch = pq.read_schema(path)
+    p = str(path)
+    dt_type = sch.field(dcol).type
+    d_expr = f"substr(CAST({_qi(dcol)} AS VARCHAR), 1, 10)"
+    # Use raw predicate pushdown on string date cols formatted as YYYY-MM-DD
+    raw_filter = f"{_qi(dcol)} >= ?" if (pa.types.is_string(dt_type) or pa.types.is_large_string(dt_type)) else f"{d_expr} >= ?"
+    dts_rows = dcon.execute(
+        f"SELECT DISTINCT {d_expr} AS d FROM read_parquet(?) WHERE {raw_filter} ORDER BY d",
+        [p, cut],
+    ).fetchall()
+    dts = [str(r[0]) for r in dts_rows if r[0] is not None]
+    if not dts:
+        return [{"table": name, "col": "*", "sev": "P0", "issue": "empty_recent_35d"}]
+    if len(dts) < 6:
+        return []
+    last_d = dts[-1]
+    base_dts = dts[:-5]
+    cols: list[tuple[str, pa.DataType, bool, bool]] = []
+    for f in sch:
+        if f.name == dcol or any(f.name.startswith(pfx) for pfx in ignore_pfx):
+            continue
+        t = f.type
+        is_flt = pa.types.is_floating(t)
+        is_num = is_flt or pa.types.is_integer(t) or pa.types.is_decimal(t) or pa.types.is_boolean(t)
+        cols.append((f.name, t, is_flt, is_num))
+    if not cols:
+        return []
+    sel_parts = ["COUNT(*) AS _n"]
+    for i, (cname, t, is_flt, is_num) in enumerate(cols):
+        qc = _qi(cname)
+        nn = f"({qc} IS NOT NULL AND NOT isnan({qc}))" if is_flt else f"({qc} IS NOT NULL)"
+        sel_parts.append(f"SUM(CASE WHEN {nn} THEN 1 ELSE 0 END) AS _nn_{i}")
+        if is_num:
+            if pa.types.is_boolean(t):
+                zc = f"({qc} = false)"
+            elif is_flt:
+                zc = f"({qc} = 0 AND NOT isnan({qc}))"
+            else:
+                zc = f"({qc} = 0)"
+            sel_parts.append(f"SUM(CASE WHEN {zc} THEN 1 ELSE 0 END) AS _z_{i}")
+    ph = ", ".join(["?"] * len(base_dts))
+    grp_expr = f"CASE WHEN {d_expr} = ? THEN 1 WHEN {d_expr} IN ({ph}) THEN 0 ELSE -1 END"
+    params = [last_d, *base_dts, p, cut]
+    sql = (
+        f"SELECT {grp_expr} AS _g, {', '.join(sel_parts)} "
+        f"FROM read_parquet(?) WHERE {raw_filter} GROUP BY _g"
+    )
+    rows = {int(r[0]): r[1:] for r in dcon.execute(sql, params).fetchall() if int(r[0]) in (0, 1)}
+    base_r, last_r = rows.get(0), rows.get(1)
+    if not base_r or not last_r or base_r[0] == 0 or last_r[0] == 0:
+        return []
+    b_cnt, l_cnt = int(base_r[0]), int(last_r[0])
+    alerts: list[dict[str, Any]] = []
+    pos = 1
+    for cname, _t, _is_flt, is_num in cols:
+        b_nni, l_nni = int(base_r[pos]), int(last_r[pos])
+        pos += 1
+        b_nn, l_nn = b_nni / b_cnt, l_nni / l_cnt
+        if is_num:
+            b_zi, l_zi = int(base_r[pos]), int(last_r[pos])
+            pos += 1
+        else:
+            b_zi = l_zi = 0
+        if b_nn >= 0.50 and (l_nn == 0.0 or b_nn - l_nn >= 0.25):
+            alerts.append({"table": name, "col": cname, "sev": "P0", "issue": f"null_drift(last={l_nn:.0%},base={b_nn:.0%},dt={last_d})"})
+            continue
+        if is_num and l_nni > 0 and b_nni > 0 and (l_zi / l_nni) >= 0.999 and (b_zi / b_nni) < 0.85:
+            alerts.append({"table": name, "col": cname, "sev": "P0", "issue": f"all_zero_drift(base_zero={b_zi / b_nni:.0%},dt={last_d})"})
+    return alerts
+
+
+def _check_column_drift(name: str, path: Path, dcol: str, ignore_pfx: tuple, cal: list[str], dcon: Any = None) -> list[dict[str, Any]]:
     alerts: list[dict[str, Any]] = []
     if not path.exists():
         return [{"table": name, "col": "*", "sev": "P0", "issue": "table_missing"}]
     cut = cal[max(0, len(cal) - 35)]
+    if dcon is not None:
+        return _check_column_drift_duckdb(name, path, dcol, ignore_pfx, cut, dcon)
     try:
         df = pq.read_table(path, filters=[(dcol, ">=", cut)]).to_pandas()
     except Exception:
@@ -248,7 +401,7 @@ def _check_scripts() -> list[dict[str, Any]]:
     return issues
 
 
-def _check_meta_and_tgb() -> list[dict[str, Any]]:
+def _check_meta_and_tgb(dcon: Any = None) -> list[dict[str, Any]]:
     issues: list[dict[str, Any]] = []
     # 2026-12-15: astock2 已退役 v3_daily_pipeline (L5.4) 并切换为 l3_track_analyst_prod；仅当旧 plist 仍在役时才巡检 latest_eod_report.json
     l5_plist = Path.home() / "Library/LaunchAgents/com.claude.astock2-v3-daily-eod.plist"
@@ -272,15 +425,27 @@ def _check_meta_and_tgb() -> list[dict[str, Any]]:
             issues.append({"check": "s44_red_cnt", "sev": "P0", "issue": f"red_cnt={rc}"})
     tgb_pq = sp.SIM / "data/tgb_kol_live_posts_fulltext.parquet"
     if tgb_pq.exists():
-        df = pd.read_parquet(tgb_pq)
-        bcol = next((c for c in ("body_len", "text_len") if c in df.columns), None)
-        med = float(df[bcol].median()) if bcol and len(df) else (float(df["body"].astype(str).str.len().median()) if "body" in df.columns and len(df) else 0.0)
+        if dcon is not None:
+            names = pq.read_schema(tgb_pq).names
+            bcol = next((c for c in ("body_len", "text_len") if c in names), None)
+            if bcol:
+                row = dcon.execute(f"SELECT MEDIAN({_qi(bcol)}) FROM read_parquet(?)", [str(tgb_pq)]).fetchone()
+                med = float(row[0]) if row and row[0] is not None else 0.0
+            elif "body" in names:
+                row = dcon.execute("SELECT MEDIAN(length(COALESCE(CAST(\"body\" AS VARCHAR), 'None'))) FROM read_parquet(?)", [str(tgb_pq)]).fetchone()
+                med = float(row[0]) if row and row[0] is not None else 0.0
+            else:
+                med = 0.0
+        else:
+            df = pd.read_parquet(tgb_pq)
+            bcol = next((c for c in ("body_len", "text_len") if c in df.columns), None)
+            med = float(df[bcol].median()) if bcol and len(df) else (float(df["body"].astype(str).str.len().median()) if "body" in df.columns and len(df) else 0.0)
         if med < 300:
             issues.append({"check": "tgb_fulltext_len", "sev": "P0", "issue": f"med_len={med:.0f}<300"})
     return issues
 
 
-def _check_ops_live_health(cal: list[str], now_cst: dt.datetime | None = None) -> list[dict[str, Any]]:
+def _check_ops_live_health(cal: list[str], now_cst: dt.datetime | None = None, dcon: Any = None) -> list[dict[str, Any]]:
     """5 项实盘/社区硬巡检：QMT 心跳时钟偏差、s4_live.log 跨日轮转、ZSXQ 连续性、TGB 验证码熔断、爬虫守卫预算与断路器。"""
     issues: list[dict[str, Any]] = []
     now = (now_cst or dt.datetime.now(cal_lib.TZ_CST)).replace(tzinfo=None)
@@ -344,25 +509,48 @@ def _check_ops_live_health(cal: list[str], now_cst: dt.datetime | None = None) -
         ssot_pq = sp.SIM / "data/zsxq_unified_ssot_pit.parquet"
         if ssot_pq.exists() and z_dt:
             try:
-                zdf = pd.read_parquet(ssot_pq, columns=["date", "parsed_time", "is_recap"])
-                zdf_d = zdf["date"].astype(str).str[:10]
-                sub_z = zdf[zdf_d == z_dt]
-                non_recap = int((~sub_z["is_recap"].fillna(False).astype(bool)).sum())
+                closed_cn = cal_lib.expected_latest_cn_trade_date(now_cst, cutoff_hhmm=1545)
+                if dcon is not None:
+                    row = dcon.execute(
+                        """
+                        SELECT
+                          COALESCE(SUM(CASE WHEN d = ? AND NOT COALESCE(CAST("is_recap" AS BOOLEAN), false) THEN 1 ELSE 0 END), 0),
+                          COALESCE(SUM(CASE WHEN d = ? THEN 1 ELSE 0 END), 0),
+                          COALESCE(SUM(CASE WHEN d = ? AND hhmm BETWEEN '13:00' AND '15:30' THEN 1 ELSE 0 END), 0),
+                          COALESCE(SUM(CASE WHEN d = ? AND hhmm BETWEEN '13:30' AND '15:30' THEN 1 ELSE 0 END), 0)
+                        FROM (
+                          SELECT substr(CAST("date" AS VARCHAR), 1, 10) AS d,
+                                 "is_recap",
+                                 substr(COALESCE(CAST("parsed_time" AS VARCHAR), ''), 12, 5) AS hhmm
+                          FROM read_parquet(?)
+                          WHERE substr(CAST("date" AS VARCHAR), 1, 10) IN (?, ?)
+                        ) t
+                        """,
+                        [z_dt, closed_cn, closed_cn, closed_cn, str(ssot_pq), z_dt, closed_cn],
+                    ).fetchone()
+                    non_recap, closed_cnt, pm_cnt, pm_late = (int(x) for x in row)
+                else:
+                    zdf = pd.read_parquet(ssot_pq, columns=["date", "parsed_time", "is_recap"])
+                    zdf_d = zdf["date"].astype(str).str[:10]
+                    sub_z = zdf[zdf_d == z_dt]
+                    non_recap = int((~sub_z["is_recap"].fillna(False).astype(bool)).sum())
+                    sub_closed = zdf[zdf_d == closed_cn]
+                    closed_cnt = len(sub_closed)
+                    if closed_cnt > 0:
+                        hhmm_s = sub_closed["parsed_time"].astype(str).str.slice(11, 16)
+                        pm_cnt = int(((hhmm_s >= "13:00") & (hhmm_s <= "15:30")).sum())
+                        pm_late = int(((hhmm_s >= "13:30") & (hhmm_s <= "15:30")).sum())
+                    else:
+                        pm_cnt = pm_late = 0
                 if non_recap < 5:
                     issues.append({"check": "zsxq_ssot_continuity", "sev": "P1", "issue": f"low_non_recap_rows({non_recap}<5 on {z_dt})"})
                 # P0 intraday afternoon blackout guard (2026-12-15 postmortem: catch 13:00-15:30 zero-row holes)
-                closed_cn = cal_lib.expected_latest_cn_trade_date(now_cst, cutoff_hhmm=1545)
-                sub_closed = zdf[zdf_d == closed_cn]
-                if len(sub_closed) > 0:
-                    hhmm_s = sub_closed["parsed_time"].astype(str).str.slice(11, 16)
-                    pm_cnt = int(((hhmm_s >= "13:00") & (hhmm_s <= "15:30")).sum())
-                    pm_late = int(((hhmm_s >= "13:30") & (hhmm_s <= "15:30")).sum())
-                    if pm_cnt == 0 or pm_late == 0:
-                        issues.append({
-                            "check": "zsxq_intraday_blackout",
-                            "sev": "P0",
-                            "issue": f"afternoon_blackout({closed_cn}:13:00-15:30={pm_cnt},13:30-15:30={pm_late})",
-                        })
+                if closed_cnt > 0 and (pm_cnt == 0 or pm_late == 0):
+                    issues.append({
+                        "check": "zsxq_intraday_blackout",
+                        "sev": "P0",
+                        "issue": f"afternoon_blackout({closed_cn}:13:00-15:30={pm_cnt},13:30-15:30={pm_late})",
+                    })
             except Exception as exc:
                 issues.append({"check": "zsxq_ssot_continuity", "sev": "P1", "issue": f"ssot_pq_read_err:{type(exc).__name__}"})
 
@@ -417,18 +605,49 @@ def _check_ops_live_health(cal: list[str], now_cst: dt.datetime | None = None) -
     return issues
 
 
+def _post_bus_ack(ack_to: str, ack_topic: str, summary: str, requires_action: bool = False) -> None:
+    """Post a zero-token completion receipt to infra/session_bus_ack.py (never wakes peer LLM)."""
+    bus_py = sp.SIM.parent / "infra/session_bus_ack.py"
+    try:
+        spec = importlib.util.spec_from_file_location("session_bus_ack", bus_py)
+        if spec is None or spec.loader is None:
+            raise RuntimeError(f"Cannot load {bus_py}")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        mod.post_message("astock3", ack_to, ack_topic, summary, requires_action=requires_action)
+    except Exception as exc:
+        print(f"[WARN audit_live_data_interfaces] session_bus_ack failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+
+
 def main() -> int:
+    ap = argparse.ArgumentParser(description="Unified A-share live data-interface auditor")
+    ap.add_argument("--contracts", action="store_true", help="Run pandera core contract checks")
+    ap.add_argument("--ack-to", default=None, help="Optional role to post zero-wake session_bus_ack receipt")
+    ap.add_argument("--ack-topic", default="audit_live_data_interfaces", help="Topic for --ack-to receipt")
+    args = ap.parse_args()
     t0 = time.time()
     now_cst = dt.datetime.now(cal_lib.TZ_CST)
     expected_cn = cal_lib.expected_latest_cn_trade_date(now_cst, cutoff_hhmm=1600)
     expected_us = cal_lib.expected_latest_us_trade_date()
-    cal = _get_trading_cal()
-    us_df = pd.read_parquet(sp.SIM / "data/us_price_db/all_daily.parquet", columns=["date"])
-    us_ref = str(pd.to_datetime(us_df["date"]).dt.strftime("%Y-%m-%d").max())[:10]
-    sources = [_check_one_source(x, cal, us_ref, expected_cn=expected_cn, expected_us=expected_us, now_cst=now_cst) for x in sp.SOURCE_SPECS]
-    drifts = [a for args in sp.DRIFT_TABLES for a in _check_column_drift(*args, cal)]
-    script_issues = _check_scripts()
-    meta_issues = _check_meta_and_tgb() + _check_ops_live_health(cal, now_cst=now_cst)
+    dcon = _make_duck_con()
+    try:
+        cal = _get_trading_cal(dcon)
+        us_ref = _get_us_ref(dcon)
+        sources = [_check_one_source(x, cal, us_ref, expected_cn=expected_cn, expected_us=expected_us, now_cst=now_cst, dcon=dcon) for x in sp.SOURCE_SPECS]
+        drifts = [a for args_t in sp.DRIFT_TABLES for a in _check_column_drift(*args_t, cal, dcon=dcon)]
+        script_issues = _check_scripts()
+        meta_issues = _check_meta_and_tgb(dcon=dcon) + _check_ops_live_health(cal, now_cst=now_cst, dcon=dcon)
+    finally:
+        if dcon is not None:
+            dcon.close()
+    contract_issues: list[dict[str, Any]] = []
+    if args.contracts:
+        import pandera_core_contracts as pcc
+        cres = pcc.validate_core_contracts()
+        for r in cres.get("results", []):
+            if r.get("status") != "PASS":
+                contract_issues.append({"check": f"pandera:{r['table']}", "sev": "P0", "issue": str(r.get("error", "contract_fail"))[:120]})
+        meta_issues = meta_issues + contract_issues
     p0 = [x for x in sources if x["status"] == "P0"] + [x for x in drifts + script_issues + meta_issues if x["sev"] == "P0"]
     p1 = [x for x in sources if x["status"] == "P1"] + [x for x in drifts + script_issues + meta_issues if x["sev"] == "P1"]
     out = {
@@ -449,6 +668,9 @@ def main() -> int:
         print(f"  [P0] {x.get('name') or x.get('table') or x.get('script') or x.get('check')}: {x.get('col','')} {x.get('issue')}")
     for x in p1:
         print(f"  [P1] {x.get('name') or x.get('table') or x.get('script') or x.get('check')}: {x.get('col','')} {x.get('issue')}")
+    if args.ack_to:
+        summary = f"status={out['summary']['status']} cn={cal[-1]} us={us_ref} sources={len(sources)} P0={len(p0)} P1={len(p1)} ({out['elapsed_sec']}s)"
+        _post_bus_ack(args.ack_to, args.ack_topic, summary, requires_action=bool(p0))
     return 2 if p0 else (1 if p1 else 0)
 
 

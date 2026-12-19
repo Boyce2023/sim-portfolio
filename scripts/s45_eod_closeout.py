@@ -62,6 +62,25 @@ def _compute_real_ssot_parity(live_held_codes: list[str], ssot_path: Path = REAL
     return "MATCH" if ssot_codes == live_codes else "MISMATCH"
 
 
+def _post_eod_bus_receipt(summary: dict) -> bool:
+    """Silently register EOD closeout receipt on zero-token session bus (never wakes main LLM)."""
+    try:
+        root_dir = str(SIM_DIR.parent)
+        if root_dir not in sys.path:
+            sys.path.insert(0, root_dir)
+        from infra import session_bus_ack  # noqa: E402
+        msg = (
+            f"eod={summary.get('trade_date')} next={summary.get('next_trade_date')} "
+            f"held={len(summary.get('live_held_codes') or [])} guard={summary.get('sell_plan_guard_status')} "
+            f"parity={summary.get('real_ssot_parity')}"
+        )
+        session_bus_ack.post_message("astock", "main", "astock_eod_closeout", msg)
+        return True
+    except Exception as exc:
+        print(f"[WARN s45_eod_closeout] session_bus_ack 登记失败: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return False
+
+
 def run_eod_closeout(
     trade_date: str | None = None,
     dry_run: bool = False,
@@ -70,6 +89,7 @@ def run_eod_closeout(
     eod_done_dir: Path = EOD_DONE_DIR,
     data_dir: Path = SIM_DIR / "data",
     pf_path: Path = SIM_DIR / "portfolio_state.json",
+    post_bus: bool = True,
 ) -> dict:
     now = datetime.datetime.now().astimezone()
     td_obj = datetime.date.fromisoformat(trade_date) if trade_date else now.date()
@@ -262,6 +282,8 @@ def run_eod_closeout(
             json.dumps(summary, ensure_ascii=False, indent=2) + "\n",
         )
         _atomic_write_text(eod_done_dir / ymd, f"{now.isoformat(timespec='seconds')} s45_ok\n")
+        if post_bus and eod_done_dir == EOD_DONE_DIR:
+            summary["bus_receipt_posted"] = _post_eod_bus_receipt(summary)
     return summary
 
 
@@ -275,8 +297,19 @@ def main() -> None:
         default=True,
         help="Auto-write tomorrow_sell_plan.json (manual_astock2_park) for unplanned >=100-share holdings (default: True)",
     )
+    ap.add_argument(
+        "--post-bus",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Post zero-token receipt to infra/session_bus_ack.py after EOD closeout (default: True)",
+    )
     args = ap.parse_args()
-    res = run_eod_closeout(trade_date=args.date or None, dry_run=args.dry_run, auto_park_manual=args.auto_park_manual)
+    res = run_eod_closeout(
+        trade_date=args.date or None,
+        dry_run=args.dry_run,
+        auto_park_manual=args.auto_park_manual,
+        post_bus=args.post_bus,
+    )
     print(json.dumps(res, ensure_ascii=False))
 
 
