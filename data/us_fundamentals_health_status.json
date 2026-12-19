@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-18T09:15:27+08:00",
+  "checked_at": "2026-12-19T07:34:36+08:00",
   "status": "GREEN",
   "errors": [],
   "warnings": [],
@@ -29,8 +29,8 @@
     "incremental_max_filed": "2026-12-17",
     "max_filed": "2026-12-17",
     "max_end": "2026-11-30",
-    "lag_days": 1,
-    "refreshed_now": true,
+    "lag_days": 2,
+    "refreshed_now": false,
     "failed_submissions_count": 0,
     "failed_companyfacts_count": 0,
     "tsm_warning": {
@@ -50,12 +50,12 @@
   "v4": {
     "script": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/us_ops/us_v4_weekly_refresh.py",
     "brief_json": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.json",
-    "refreshed_now": true,
+    "refreshed_now": false,
     "note": "fresh",
     "staleness_gate_status": "OK",
     "xbrl_staleness_gate": {
       "staleness_gate_status": "OK",
-      "stale_total_cnt": 28,
+      "stale_total_cnt": 27,
       "stale_domestic_ge25b_cnt": 11,
       "stale_domestic_ge25b_actionable_cnt": 0,
       "stale_domestic_ge25b_actionable_tickers": [],
@@ -68,22 +68,21 @@
         "PEP",
         "CTAS",
         "AZO",
-        "DRI",
         "JBL",
+        "DRI",
         "NKE",
         "CCL"
       ],
       "stale_domestic_10b_25b_cnt": 8,
-      "stale_foreign_cnt": 9
+      "stale_foreign_cnt": 8
     },
-    "updated_at": "2026-12-18T09:25:34+08:00",
-    "elapsed_s": 8.1,
-    "as_of_date": "2026-12-17",
-    "live_total_ge10b": 736,
-    "live_ge25b": 417,
+    "updated_at": "2026-12-19T07:34:35+08:00",
+    "as_of_date": "2026-12-18",
+    "live_total_ge10b": 740,
+    "live_ge25b": 421,
     "live_10b_25b": 319,
-    "live_foreign_xbrl_cnt": 14,
-    "radar_total_leads": 225,
+    "live_foreign_xbrl_cnt": 13,
+    "radar_total_leads": 223,
     "holdings_count": 10,
     "held_tickers": [
       "NTRA",
@@ -96,35 +95,11 @@
       "NET",
       "MSFT",
       "SPCX"
-    ],
-    "top15_25b_tickers": [
-      "NVDA",
-      "MSFT",
-      "ASML",
-      "INTU",
-      "AMAT",
-      "TSM",
-      "LRCX",
-      "GOOG",
-      "NFLX",
-      "MA",
-      "MCO",
-      "MELI",
-      "SPGI",
-      "AAPL",
-      "META"
-    ],
-    "outputs": {
-      "core_board_csv": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/live_buwen_v4_core_board_latest.csv",
-      "discovery_radar_csv": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/live_buwen_v4_discovery_radar_latest.csv",
-      "peer_brief_md": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.md",
-      "peer_brief_json": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.json"
-    },
-    "bug_c_passed": true
+    ]
   },
   "xbrl_staleness_gate": {
     "staleness_gate_status": "OK",
-    "stale_total_cnt": 28,
+    "stale_total_cnt": 27,
     "stale_domestic_ge25b_cnt": 11,
     "stale_domestic_ge25b_actionable_cnt": 0,
     "stale_domestic_ge25b_actionable_tickers": [],
@@ -137,14 +112,14 @@
       "PEP",
       "CTAS",
       "AZO",
-      "DRI",
       "JBL",
+      "DRI",
       "NKE",
       "CCL"
     ],
     "stale_domestic_10b_25b_cnt": 8,
-    "stale_foreign_cnt": 9
+    "stale_foreign_cnt": 8
   },
-  "elapsed_s": 606.8,
+  "elapsed_s": 0.1,
   "ok": true
 }

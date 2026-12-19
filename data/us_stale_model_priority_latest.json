@@ -1,13 +1,13 @@
 {
   "schema_version": "1.0",
   "owner": "research (shared read by us & pick)",
-  "generated_at": "2026-12-18T07:36:30+08:00",
-  "as_of_date": "2026-12-18",
+  "generated_at": "2026-12-19T07:34:35+08:00",
+  "as_of_date": "2026-12-19",
   "counts": {
     "P0": 1,
     "P1": 4,
-    "P2": 1,
-    "P3": 22,
+    "P2": 2,
+    "P3": 25,
     "P4": 0
   },
   "priority_protocol": {
@@ -24,7 +24,7 @@
         "priority": "P0",
         "reason": "HOLDING_SENTINEL_6PCT_MOVE",
         "action": "IMMEDIATE_1H_INCREMENTAL_REFRESH",
-        "holding_weight_pct": 51.8,
+        "holding_weight_pct": 48.9,
         "f9_tier": "T1",
         "verdict": "HOLD_CORE",
         "model_covered_dt": "2026-12-08",
@@ -51,7 +51,7 @@
         "priority": "P1",
         "reason": "HOLDING_NO_MODEL_BLIND_SPOT",
         "action": "RUN_9WAY_WORKFLOW_AFTER_BUWEN_BUDGET_OK",
-        "holding_weight_pct": 33.7,
+        "holding_weight_pct": 32.6,
         "latest_filing": {
           "form": "40-F",
           "end_dt": "2025-12-31",
@@ -79,7 +79,7 @@
         "priority": "P1",
         "reason": "HOLDING_NO_MODEL_BLIND_SPOT",
         "action": "RUN_9WAY_WORKFLOW_AFTER_BUWEN_BUDGET_OK",
-        "holding_weight_pct": 3.6,
+        "holding_weight_pct": 3.5,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -93,7 +93,7 @@
         "priority": "P1",
         "reason": "HOLDING_NO_MODEL_BLIND_SPOT",
         "action": "RUN_9WAY_WORKFLOW_AFTER_BUWEN_BUDGET_OK",
-        "holding_weight_pct": 8.3,
+        "holding_weight_pct": 8.1,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -118,7 +118,23 @@
           "filed_dt": "2026-12-11"
         },
         "v4_rank_25b": 5,
-        "v4_score": 82.14
+        "v4_score": 82.12
+      },
+      {
+        "ticker": "AVGO",
+        "priority": "P2",
+        "reason": "SSOT_NEW_FILING_AFTER_MODEL",
+        "action": "1H_INCREMENTAL_REFRESH",
+        "f9_tier": "T2",
+        "verdict": "BUY_CANDIDATE",
+        "model_covered_dt": "2026-11-27",
+        "latest_filing": {
+          "form": "10-K",
+          "end_dt": "2026-11-01",
+          "filed_dt": "2026-12-16"
+        },
+        "v4_rank_25b": 22,
+        "v4_score": 76.16
       }
     ],
     "P3": [
@@ -136,7 +152,39 @@
           "filed_dt": "2026-12-04"
         },
         "v4_rank_25b": 32,
-        "v4_score": 72.39
+        "v4_score": 72.29
+      },
+      {
+        "ticker": "ORCL",
+        "priority": "P3",
+        "reason": "SSOT_NEW_FILING_AFTER_MODEL",
+        "action": "OPTIONAL_REFRESH_ON_DEMAND",
+        "f9_tier": "T4",
+        "verdict": "FAIL_40_BEAR_GATE",
+        "model_covered_dt": "2026-12-11",
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-11-30",
+          "filed_dt": "2026-12-15"
+        },
+        "v4_rank_25b": 88,
+        "v4_score": 65.44
+      },
+      {
+        "ticker": "SNPS",
+        "priority": "P3",
+        "reason": "SSOT_NEW_FILING_AFTER_MODEL",
+        "action": "OPTIONAL_REFRESH_ON_DEMAND",
+        "f9_tier": "T4",
+        "verdict": "NO_BUY_VALUATION",
+        "model_covered_dt": "2026-11-27",
+        "latest_filing": {
+          "form": "10-K",
+          "end_dt": "2026-10-31",
+          "filed_dt": "2026-12-17"
+        },
+        "v4_rank_25b": 105,
+        "v4_score": 64.18
       },
       {
         "ticker": "NFLX",
@@ -144,8 +192,8 @@
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 9,
-        "v4_score": 80.12,
-        "mcap_live_b": 253.72,
+        "v4_score": 80.04,
+        "mcap_live_b": 258.13,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -158,8 +206,8 @@
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 10,
-        "v4_score": 80.12,
-        "mcap_live_b": 565.69,
+        "v4_score": 80.04,
+        "mcap_live_b": 573.6,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -172,8 +220,8 @@
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 12,
-        "v4_score": 79.21,
-        "mcap_live_b": 146.55,
+        "v4_score": 79.18,
+        "mcap_live_b": 147.69,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -186,8 +234,8 @@
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 14,
-        "v4_score": 78.5,
-        "mcap_live_b": 4842.68,
+        "v4_score": 78.36,
+        "mcap_live_b": 4975.71,
         "latest_filing": {
           "form": "10-K",
           "end_dt": "2026-09-26",
@@ -200,8 +248,8 @@
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 16,
-        "v4_score": 77.41,
-        "mcap_live_b": 69.12,
+        "v4_score": 77.31,
+        "mcap_live_b": 70.6,
         "latest_filing": {
           "form": "20-F",
           "end_dt": "2025-12-31",
@@ -209,27 +257,13 @@
         }
       },
       {
-        "ticker": "FTNT",
-        "priority": "P3",
-        "reason": "V4_CORE_TOP30_NO_SSOT",
-        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
-        "v4_rank_25b": 17,
-        "v4_score": 77.34,
-        "mcap_live_b": 133.28,
-        "latest_filing": {
-          "form": "10-Q",
-          "end_dt": "2026-09-30",
-          "filed_dt": "2026-10-30"
-        }
-      },
-      {
         "ticker": "V",
         "priority": "P3",
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
-        "v4_rank_25b": 18,
-        "v4_score": 77.31,
-        "mcap_live_b": 666.82,
+        "v4_rank_25b": 17,
+        "v4_score": 77.24,
+        "mcap_live_b": 674.01,
         "latest_filing": {
           "form": "10-K",
           "end_dt": "2026-09-30",
@@ -237,13 +271,27 @@
         }
       },
       {
+        "ticker": "FTNT",
+        "priority": "P3",
+        "reason": "V4_CORE_TOP30_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "v4_rank_25b": 19,
+        "v4_score": 77.16,
+        "mcap_live_b": 140.96,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-09-30",
+          "filed_dt": "2026-10-30"
+        }
+      },
+      {
         "ticker": "DXCM",
         "priority": "P3",
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
-        "v4_rank_25b": 22,
-        "v4_score": 75.5,
-        "mcap_live_b": 30.49,
+        "v4_rank_25b": 23,
+        "v4_score": 75.52,
+        "mcap_live_b": 30.35,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -255,9 +303,9 @@
         "priority": "P3",
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
-        "v4_rank_25b": 25,
-        "v4_score": 74.82,
-        "mcap_live_b": 152.96,
+        "v4_rank_25b": 24,
+        "v4_score": 74.74,
+        "mcap_live_b": 156.26,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -269,9 +317,9 @@
         "priority": "P3",
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
-        "v4_rank_25b": 26,
-        "v4_score": 73.6,
-        "mcap_live_b": 108.92,
+        "v4_rank_25b": 27,
+        "v4_score": 73.54,
+        "mcap_live_b": 110.07,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -284,8 +332,8 @@
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 28,
-        "v4_score": 73.35,
-        "mcap_live_b": 230.34,
+        "v4_score": 73.24,
+        "mcap_live_b": 234.79,
         "latest_filing": {
           "form": "20-F",
           "end_dt": "2025-12-31",
@@ -298,8 +346,8 @@
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 29,
-        "v4_score": 72.96,
-        "mcap_live_b": 137.38,
+        "v4_score": 72.94,
+        "mcap_live_b": 138.06,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -312,8 +360,8 @@
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 30,
-        "v4_score": 72.52,
-        "mcap_live_b": 52.49,
+        "v4_score": 72.54,
+        "mcap_live_b": 52.31,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-07-31",
@@ -327,7 +375,7 @@
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "radar_rank": 3,
         "radar_buckets": "B1_SCurve_Inflect+B3_PM_NonCore_Add",
-        "v4_score": 71.86,
+        "v4_score": 71.56,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -339,7 +387,7 @@
         "priority": "P3",
         "reason": "V4_RADAR_TOP15_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
-        "radar_rank": 7,
+        "radar_rank": 6,
         "radar_buckets": "B1_SCurve_Inflect+B3_PM_NonCore_Add",
         "v4_score": 39.81,
         "latest_filing": {
@@ -353,9 +401,9 @@
         "priority": "P3",
         "reason": "V4_RADAR_TOP15_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
-        "radar_rank": 9,
+        "radar_rank": 8,
         "radar_buckets": "B3_PM_NonCore_Add+B3_Foreign_20F_40F",
-        "v4_score": 70.33,
+        "v4_score": 70.28,
         "latest_filing": {
           "form": "20-F",
           "end_dt": "2025-12-31",
@@ -367,9 +415,9 @@
         "priority": "P3",
         "reason": "V4_RADAR_TOP15_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
-        "radar_rank": 10,
+        "radar_rank": 9,
         "radar_buckets": "B3_PM_NonCore_Add+B3_Foreign_20F_40F",
-        "v4_score": 64.31,
+        "v4_score": 64.26,
         "latest_filing": {
           "form": "20-F",
           "end_dt": "2025-12-31",
@@ -381,9 +429,9 @@
         "priority": "P3",
         "reason": "V4_RADAR_TOP15_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
-        "radar_rank": 11,
+        "radar_rank": 10,
         "radar_buckets": "B3_PM_NonCore_Add+B3_Foreign_20F_40F",
-        "v4_score": 62.51,
+        "v4_score": 62.43,
         "latest_filing": {
           "form": "20-F",
           "end_dt": "2025-12-31",
@@ -395,9 +443,9 @@
         "priority": "P3",
         "reason": "V4_RADAR_TOP15_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
-        "radar_rank": 12,
+        "radar_rank": 11,
         "radar_buckets": "B1_SCurve_Inflect+B3_PM_NonCore_Add",
-        "v4_score": 54.82,
+        "v4_score": 54.86,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-10-31",
@@ -409,9 +457,9 @@
         "priority": "P3",
         "reason": "V4_RADAR_TOP15_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
-        "radar_rank": 13,
+        "radar_rank": 12,
         "radar_buckets": "B1_SCurve_Inflect+B3_PM_NonCore_Add",
-        "v4_score": 60.98,
+        "v4_score": 60.96,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-10-03",
@@ -423,13 +471,27 @@
         "priority": "P3",
         "reason": "V4_RADAR_TOP15_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
-        "radar_rank": 15,
+        "radar_rank": 14,
         "radar_buckets": "B2_CashBillings_Surge",
-        "v4_score": 35.83,
+        "v4_score": 35.86,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
           "filed_dt": "2026-11-09"
+        }
+      },
+      {
+        "ticker": "VRT",
+        "priority": "P3",
+        "reason": "V4_RADAR_TOP15_NO_SSOT",
+        "action": "LIGHT_40PCT_BEAR_PRESCREEN",
+        "radar_rank": 15,
+        "radar_buckets": "B2_CashBillings_Surge",
+        "v4_score": 60.62,
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-09-30",
+          "filed_dt": "2026-10-28"
         }
       }
     ],
@@ -468,11 +530,29 @@
       "reason": "SSOT_NEW_FILING_AFTER_MODEL",
       "latest_filed_dt": "2026-12-11"
     },
+    "AVGO": {
+      "priority": "P2",
+      "stale": true,
+      "reason": "SSOT_NEW_FILING_AFTER_MODEL",
+      "latest_filed_dt": "2026-12-16"
+    },
+    "SNPS": {
+      "priority": "P3",
+      "stale": true,
+      "reason": "SSOT_NEW_FILING_AFTER_MODEL",
+      "latest_filed_dt": "2026-12-17"
+    },
     "VEEV": {
       "priority": "P3",
       "stale": true,
       "reason": "SSOT_NEW_FILING_AFTER_MODEL",
       "latest_filed_dt": "2026-12-04"
+    },
+    "ORCL": {
+      "priority": "P3",
+      "stale": true,
+      "reason": "SSOT_NEW_FILING_AFTER_MODEL",
+      "latest_filed_dt": "2026-12-15"
     }
   }
 }
