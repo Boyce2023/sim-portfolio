@@ -162,12 +162,18 @@ def _worker_fetch(args: tuple[int, list[tuple[str, str, str, set[str]]]]) -> tup
                         while rs.next():
                             fetched.append(rs.get_row_data())
                         break
+                    if "黑名单" in str(rs.error_msg) or "blacklist" in str(rs.error_msg).lower():
+                        raise RuntimeError(f"BAOSTOCK_BLACKLISTED: {rs.error_msg}")
                     raise RuntimeError(rs.error_msg)
-                except Exception:
+                except Exception as ex:
+                    if "黑名单" in str(ex) or "BAOSTOCK_BLACKLISTED" in str(ex):
+                        raise
                     try: bs.logout()
                     except Exception: pass
                     time.sleep(0.5 * (att + 1))
-                    bs.login()
+                    lg2 = bs.login()
+                    if lg2.error_code != "0":
+                        raise RuntimeError(f"worker {wid} relogin fail: {lg2.error_msg}")
             if not fetched:
                 no_data += len(t_dts)
             else:
