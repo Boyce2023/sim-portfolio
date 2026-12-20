@@ -231,14 +231,20 @@ def _fetch_sina_724(cutoff_dt: str) -> list[dict]:
 
 def _fetch_gov_cn(cutoff_dt: str) -> list[dict]:
     items = []
-    for url, dt_k, ti_k, lnk_k, desc_k, src in [
+    specs = [
         ("https://www.gov.cn/zhengce/zuixin/ZUIXINZHENGCE.json", "DOCRELPUBTIME", "TITLE", "URL", "SUB_TITLE", "gov_cn_zc"),
         ("https://www.gov.cn/pushinfo/v150203/pushinfo.json", "pubDate", "title", "link", "description", "gov_cn_rss"),
-    ]:
+    ]
+    fetched = _fetch_urls_concurrent([s[0] for s in specs], timeout=6.0, concurrency=4, per_host=4)
+    for url, dt_k, ti_k, lnk_k, desc_k, src in specs:
         try:
-            r = requests.get(url, headers=HEADERS, timeout=6)
-            r.raise_for_status()
-            arr = r.json()
+            raw_txt = fetched.get(url)
+            if raw_txt:
+                arr = json.loads(raw_txt)
+            else:
+                r = requests.get(url, headers=HEADERS, timeout=6)
+                r.raise_for_status()
+                arr = r.json()
             if not isinstance(arr, list):
                 continue
             for it in arr[:40]:
@@ -260,16 +266,107 @@ def _fetch_gov_cn(cutoff_dt: str) -> list[dict]:
     return items
 
 
+import importlib.util
+
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
+WEB_CLEAN_FETCH_PY = os.path.join(ROOT_DIR, "infra/web_clean_fetch.py")
+ASYNC_HTTP_PY = os.path.join(ROOT_DIR, "infra/async_http_client.py")
+_WEB_CLEAN_MOD = None
+_ASYNC_HTTP_MOD = None
+
+
+def _get_web_clean_fetch():
+    global _WEB_CLEAN_MOD
+    if _WEB_CLEAN_MOD is None and os.path.exists(WEB_CLEAN_FETCH_PY):
+        spec = importlib.util.spec_from_file_location("web_clean_fetch", WEB_CLEAN_FETCH_PY)
+        if spec is not None and spec.loader is not None:
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            _WEB_CLEAN_MOD = mod
+    return _WEB_CLEAN_MOD
+
+
+def _get_async_http():
+    global _ASYNC_HTTP_MOD
+    if _ASYNC_HTTP_MOD is None and os.path.exists(ASYNC_HTTP_PY):
+        spec = importlib.util.spec_from_file_location("async_http_client", ASYNC_HTTP_PY)
+        if spec is not None and spec.loader is not None:
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            _ASYNC_HTTP_MOD = mod
+    return _ASYNC_HTTP_MOD
+
+
+def _fetch_urls_concurrent(urls: list[str], timeout: float = 6.0, concurrency: int = 16, per_host: int = 8) -> dict[str, str]:
+    """HTTP/2 concurrent fetch via infra/async_http_client.py (CN direct) with safe empty fallback."""
+    if not urls:
+        return {}
+    mod = _get_async_http()
+    if mod is None:
+        return {}
+    try:
+        res_list = mod.fetch_many(
+            urls, concurrency=concurrency, per_host=per_host, timeout=timeout,
+            retries=1, headers=HEADERS, use_proxy_for_overseas=False,
+        )
+        return {str(r["url"]): str(r.get("text") or "") for r in res_list if r.get("ok") and r.get("text")}
+    except Exception:
+        return {}
+
+
+def _parse_cctv_html(html: str, url: str, dt: str) -> dict | None:
+    soup = BeautifulSoup(html, "html.parser")
+    h3 = soup.find("h3")
+    tit = soup.find("div", attrs={"class": "tit"})
+    title = _clean_text((h3.text if h3 else (tit.text if tit else "")).replace("[视频]", ""))
+    cnt = soup.find("div", attrs={"class": "cnt_bd"}) or soup.find("div", attrs={"class": "content_area"})
+    bs_body = _clean_text(cnt.text if cnt else "")
+    clean_body, clean_meta = _extract_clean_policy_body(html, url=url)
+    # P0 zero-loss guard: never let cleaner drop official policy paragraphs vs full BS4 container
+    body = clean_body if (len(clean_body) >= max(40, len(bs_body))) else (bs_body or clean_body)
+    if not title and clean_meta.get("title"):
+        title = _clean_text(str(clean_meta["title"]).replace("[视频]", ""))
+    for pfx in ("央视网消息(新闻联播)：", "央视网消息（新闻联播）：", "(新闻联播)："):
+        body = body.replace(pfx, "").strip()
+    if not title:
+        return None
+    return {
+        "pub_time": f"{dt} 19:30:00",
+        "event_date": dt,
+        "title": title,
+        "body": body,
+        "source_name": "cctv_xwlb",
+        "source_url": url,
+    }
+
+
+def _extract_clean_policy_body(html: str, url: str = "") -> tuple[str, dict]:
+    """Use shared infra/web_clean_fetch.py (Defuddle/Trafilatura) with safe empty fallback."""
+    mod = _get_web_clean_fetch()
+    if mod is None or not html:
+        return "", {}
+    try:
+        res = mod.extract_clean_markdown(html, url=url, prefer="trafilatura")
+        return _clean_text(res.get("markdown") or ""), res
+    except Exception:
+        return "", {}
+
+
 def _fetch_cctv_article(url: str, dt: str) -> dict | None:
     try:
         r = requests.get(url, headers=HEADERS, timeout=5)
         r.encoding = "utf-8"
-        soup = BeautifulSoup(r.text, "html.parser")
+        html = r.text
+        soup = BeautifulSoup(html, "html.parser")
         h3 = soup.find("h3")
         tit = soup.find("div", attrs={"class": "tit"})
         title = _clean_text((h3.text if h3 else (tit.text if tit else "")).replace("[视频]", ""))
-        cnt = soup.find("div", attrs={"class": "cnt_bd"}) or soup.find("div", attrs={"class": "content_area"})
-        body = _clean_text(cnt.text if cnt else "")
+        body, clean_meta = _extract_clean_policy_body(html, url=url)
+        if len(body) < 40:
+            cnt = soup.find("div", attrs={"class": "cnt_bd"}) or soup.find("div", attrs={"class": "content_area"})
+            body = _clean_text(cnt.text if cnt else "")
+        if not title and clean_meta.get("title"):
+            title = _clean_text(str(clean_meta["title"]).replace("[视频]", ""))
         for pfx in ("央视网消息(新闻联播)：", "央视网消息（新闻联播）：", "(新闻联播)："):
             body = body.replace(pfx, "").strip()
         if not title:
@@ -283,31 +380,61 @@ def _fetch_cctv_article(url: str, dt: str) -> dict | None:
             "source_url": url,
         }
     except Exception:
+        mod = _get_web_clean_fetch()
+        if mod is not None:
+            try:
+                res = mod.fetch_clean_markdown(url, timeout=8, prefer="trafilatura")
+                title = _clean_text(str(res.get("title") or "").replace("[视频]", ""))
+                body = _clean_text(str(res.get("markdown") or ""))
+                if title and body:
+                    return {
+                        "pub_time": f"{dt} 19:30:00",
+                        "event_date": dt,
+                        "title": title,
+                        "body": body,
+                        "source_name": "cctv_xwlb",
+                        "source_url": url,
+                    }
+            except Exception:
+                pass
         return None
 
 
 def _fetch_cctv(dates_to_check: list[str]) -> list[dict]:
-    items = []
+    day_urls = {dt: f"https://tv.cctv.com/lm/xwlb/day/{dt.replace('-', '')}.shtml" for dt in dates_to_check}
+    day_htmls = _fetch_urls_concurrent(list(day_urls.values()), timeout=5.0, concurrency=6, per_host=4)
+    art_tasks: list[tuple[str, str]] = []
     for dt in dates_to_check:
-        try:
-            u = f"https://tv.cctv.com/lm/xwlb/day/{dt.replace('-', '')}.shtml"
-            r = requests.get(u, headers=HEADERS, timeout=5)
-            if r.status_code != 200:
+        u = day_urls[dt]
+        html = day_htmls.get(u, "")
+        if not html:
+            try:
+                r = requests.get(u, headers=HEADERS, timeout=5)
+                if r.status_code == 200:
+                    r.encoding = "utf-8"
+                    html = r.text
+            except Exception:
                 continue
-            r.encoding = "utf-8"
-            soup = BeautifulSoup(r.text, "html.parser")
-            urls = []
-            for li in soup.find_all("li")[1:]:
-                a = li.find("a")
-                if a and a.get("href") and "cctv.com" in a.get("href"):
-                    urls.append(a["href"])
-            if urls:
-                with ThreadPoolExecutor(max_workers=2) as ex:
-                    for art in ex.map(lambda link: _fetch_cctv_article(link, dt), urls[:25]):
-                        if art:
-                            items.append(art)
-        except Exception:
+        if not html:
             continue
+        soup = BeautifulSoup(html, "html.parser")
+        urls = []
+        for li in soup.find_all("li")[1:]:
+            a = li.find("a")
+            href = str(a.get("href") or "") if a else ""
+            if href and "cctv.com" in href:
+                urls.append(href)
+        for link in urls[:25]:
+            art_tasks.append((dt, link))
+    if not art_tasks:
+        return []
+    art_htmls = _fetch_urls_concurrent([u for _, u in art_tasks], timeout=6.0, concurrency=16, per_host=8)
+    items: list[dict] = []
+    for dt, link in art_tasks:
+        h = art_htmls.get(link)
+        art = _parse_cctv_html(h, link, dt) if h else _fetch_cctv_article(link, dt)
+        if art:
+            items.append(art)
     return items
 
 
@@ -319,12 +446,16 @@ def _fetch_official_html_pages(today_str: str) -> list[dict]:
         ("sse_web", "https://www.sse.com.cn/aboutus/mediacenter/hotandd/", "https://www.sse.com.cn"),
         ("xinhua_fortune", "https://www.news.cn/fortune/index.htm", "https://www.news.cn"),
     ]
+    fetched = _fetch_urls_concurrent([p[1] for p in pages], timeout=5.0, concurrency=6, per_host=4)
     yr_mo = today_str[:7].replace("-", "")
     for src, url, base in pages:
         try:
-            r = requests.get(url, headers=HEADERS, timeout=5)
-            r.encoding = "utf-8"
-            for href, raw_t in re.findall(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>([^<]{8,120})</a>', r.text):
+            page_html = fetched.get(url)
+            if not page_html:
+                r = requests.get(url, headers=HEADERS, timeout=5)
+                r.encoding = "utf-8"
+                page_html = r.text
+            for href, raw_t in re.findall(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>([^<]{8,120})</a>', page_html):
                 ti = _clean_text(raw_t)
                 if not ti:
                     continue

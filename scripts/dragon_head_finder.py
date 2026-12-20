@@ -79,7 +79,7 @@ def load_limitups(path):
 
 def load_k(db_path):
     """返回宽表: close/volume/turn 三个 DataFrame(index=code含前缀, columns=date字符串排序), 以及trading_days列表"""
-    con = sqlite3.connect(db_path)
+    con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     df = pd.read_sql_query("SELECT code,date,close,volume,turn,isST FROM k WHERE isST=0", con)
     con.close()
     trading_days = sorted(df['date'].unique())

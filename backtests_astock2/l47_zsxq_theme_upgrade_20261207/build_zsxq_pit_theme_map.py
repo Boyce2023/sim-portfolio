@@ -9,11 +9,12 @@ for _k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXP
 os.environ["ARROW_DEFAULT_MEMORY_POOL"] = "system"
 
 import bisect
+import importlib
 import json
 import re
 import sys
 import time
-from collections import Counter, defaultdict
+from collections import defaultdict
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -30,6 +31,51 @@ assert "yfinance" not in sys.modules, "D12 VIOLATION"
 sys.dont_write_bytecode = True
 
 ROOT = Path("/Users/huaichuaibeimeng/claude-projects")
+_PCP_PY = ROOT / "infra" / "parallel_compute_policy.py"
+_WORKER_RX_ITEMS: list[tuple[str, re.Pattern]] | None = None
+
+
+def _load_parallel_policy():
+    """Load infra/parallel_compute_policy.py via sys.path so macOS spawn pickling resolves module cleanly."""
+    infra_dir = str(ROOT / "infra")
+    if not _PCP_PY.is_file():
+        return None
+    try:
+        if infra_dir not in sys.path:
+            sys.path.insert(0, infra_dir)
+        import_mod = importlib.import_module("parallel_compute_policy")
+        return import_mod
+    except Exception:
+        return None
+
+
+def _match_chunk_worker(chunk: list[tuple[str, int, str, str]]) -> tuple[dict[tuple[str, str], list[tuple[str, int]]], dict[str, list[str]]]:
+    """Match 60 concept regexes on a contiguous chunk of qualifying posts (spawn-safe lazy regex init)."""
+    global _WORKER_RX_ITEMS
+    if _WORKER_RX_ITEMS is None:
+        _WORKER_RX_ITEMS = list(ztl.build_concept_regex_map().items())
+    rx_items = _WORKER_RX_ITEMS
+    pair_ev: dict[tuple[str, str], list[tuple[str, int]]] = defaultdict(list)
+    stk_dts: dict[str, list[str]] = defaultdict(list)
+    for txt, ntk, tks_s, act_d in chunk:
+        t_clean = RE_EMOJI.sub(" ", RE_DISC.sub("", txt))
+        short_or_single = (ntk == 1) or (len(t_clean) <= 250)
+        matched_subs: list[str] = []
+        for tid, rx in rx_items:
+            m1 = rx.search(t_clean)
+            if m1 is None:
+                continue
+            if short_or_single or (m1.start() < 220) or (rx.search(t_clean, m1.end()) is not None):
+                matched_subs.append(tid)
+        if not matched_subs:
+            continue
+        tks = [x.strip().zfill(6) for x in tks_s.split(",") if x.strip()]
+        is_n1 = 1 if len(tks) == 1 else 0
+        for c6 in tks:
+            stk_dts[c6].append(act_d)
+            for tid in matched_subs:
+                pair_ev[(c6, tid)].append((act_d, is_n1))
+    return dict(pair_ev), dict(stk_dts)
 DATA_DIR = ROOT / "sim-portfolio/data"
 CLEAN_ZSXQ_PQ = ROOT / "sim-portfolio/backtests_astock2/zsxq_pit_upgrade_20261204/_cleaned_zsxq_pit.parquet"
 EVENTS_PIT_PQ = ROOT / "sim-portfolio/backtests_astock/rd_zsxq_deep_wave1_events_20261204/_cache/zsxq_structured_events_pit.parquet"
@@ -48,7 +94,13 @@ def load_extended_calendar() -> list[str]:
     tbl = ds.dataset(DATA_DIR / "cn_hk_price_db/a_daily.parquet").scanner(
         columns=["date"], filter=ds.field("date") >= pd.Timestamp("2025-01-01")
     ).to_table()
-    dts = sorted({pd.Timestamp(d).strftime("%Y-%m-%d") for d in tbl.column("date").unique().to_pylist() if d})
+    dts_set: set[str] = set()
+    for d in tbl.column("date").unique().to_pylist():
+        if d:
+            ts = pd.Timestamp(d)
+            if isinstance(ts, pd.Timestamp):
+                dts_set.add(ts.strftime("%Y-%m-%d"))
+    dts = sorted(dts_set)
     if "2026-12-04" not in dts:
         dts.append("2026-12-04")
         dts.sort()
@@ -79,10 +131,14 @@ def compute_strict_activation_dates(dates: list[str], parsed_times: list[str], c
     return out
 
 
-def build_pit_mapping(cutoff: str | None = None, save_outputs: bool = True) -> dict:
+def build_pit_mapping(
+    cutoff: str | None = None,
+    save_outputs: bool = True,
+    out_dir: Path | None = None,
+    parallel: bool = True,
+    max_workers: int | None = None,
+) -> dict:
     t0 = time.time()
-    rx_map = ztl.build_concept_regex_map()
-    rx_items = list(rx_map.items())
     cal_ext = load_extended_calendar()
 
     cols = [
@@ -119,36 +175,43 @@ def build_pit_mapping(cutoff: str | None = None, save_outputs: bool = True) -> d
     df = df.sort_values(["activation_date", "parsed_time", "topic_hash"], kind="mergesort").reset_index(drop=True)
     print(f"[Step1] Filtered qualifying posts: {len(df):,} (act_date {df['activation_date'].min()}..{df['activation_date'].max()}) in {time.time()-t0:.1f}s")
 
-    # Match concepts using fast search-twice salience check (zero full findall overhead)
+    # Match concepts using fast search-twice salience check (M5 adaptive multi-core via parallel_compute_policy)
     t_m = time.time()
     pair_events: dict[tuple[str, str], list[tuple[str, int]]] = defaultdict(list)  # (c6, sub_id) -> [(act_dt, is_n1)]
     stock_post_dates: dict[str, list[str]] = defaultdict(list)
 
     texts = df["stripped_text"].astype(str).tolist()
-    n_tks = df["n_pit_tickers"].to_numpy(np.int32)
+    n_tks = df["n_pit_tickers"].to_numpy(np.int32).tolist()
     tks_list = df["pit_listed_tickers"].astype(str).tolist()
     acts = df["activation_date"].astype(str).tolist()
+    items = list(zip(texts, n_tks, tks_list, acts))
 
-    for txt, ntk, tks_s, act_d in zip(texts, n_tks, tks_list, acts):
-        t_clean = RE_EMOJI.sub(" ", RE_DISC.sub("", txt))
-        short_or_single = (ntk == 1) or (len(t_clean) <= 250)
-        matched_subs: list[str] = []
-        for tid, rx in rx_items:
-            m1 = rx.search(t_clean)
-            if m1 is None:
-                continue
-            if short_or_single or (m1.start() < 220) or (rx.search(t_clean, m1.end()) is not None):
-                matched_subs.append(tid)
-        if not matched_subs:
-            continue
-        tks = [x.strip().zfill(6) for x in tks_s.split(",") if x.strip()]
-        is_n1 = 1 if len(tks) == 1 else 0
-        for c6 in tks:
-            stock_post_dates[c6].append(act_d)
-            for tid in matched_subs:
-                pair_events[(c6, tid)].append((act_d, is_n1))
+    pcp = _load_parallel_policy() if parallel else None
+    used_workers = 1
+    if pcp is not None and len(items) >= 4000:
+        pol = pcp.get_parallel_policy("cpu_sweep")
+        eff_workers = min(int(max_workers or pol["process_workers"]), int(pol["process_workers"]))
+        if eff_workers > 1:
+            used_workers = eff_workers
+            n_chunks = eff_workers * 3
+            chunk_sz = max(1, (len(items) + n_chunks - 1) // n_chunks)
+            chunks = [items[i : i + chunk_sz] for i in range(0, len(items), chunk_sz)]
+            chunk_res = pcp.map_parallel_cpu(_match_chunk_worker, chunks, max_workers=eff_workers)
+            for p_dict, s_dict in chunk_res:
+                for k, v in p_dict.items():
+                    pair_events[k].extend(v)
+                for c6, dts in s_dict.items():
+                    stock_post_dates[c6].extend(dts)
+        else:
+            p_dict, s_dict = _match_chunk_worker(items)
+            pair_events.update(p_dict)
+            stock_post_dates.update(s_dict)
+    else:
+        p_dict, s_dict = _match_chunk_worker(items)
+        pair_events.update(p_dict)
+        stock_post_dates.update(s_dict)
 
-    print(f"[Step2] Regex matching done in {time.time()-t_m:.1f}s; raw (code6, sub_id) pairs={len(pair_events):,}")
+    print(f"[Step2] Regex matching done in {time.time()-t_m:.1f}s (workers={used_workers}); raw (code6, sub_id) pairs={len(pair_events):,}")
 
     # Build strictly PIT summary table + cumulative event log
     stock_post_sorted = {c: sorted(dts) for c, dts in stock_post_dates.items()}
@@ -296,10 +359,12 @@ def build_pit_mapping(cutoff: str | None = None, save_outputs: bool = True) -> d
     ).reset_index(drop=True)
 
     if save_outputs:
-        map_df.to_parquet(THIS_DIR / "zsxq_pit_theme_map.parquet", index=False, compression="zstd")
-        ev_df.to_parquet(THIS_DIR / "zsxq_pit_theme_events.parquet", index=False, compression="zstd")
-        cat_df.to_csv(THIS_DIR / "zsxq_theme_enrichment_catalog.csv", index=False, encoding="utf-8-sig")
-        (THIS_DIR / "coverage_stats.json").write_text(json.dumps(cov_stats, ensure_ascii=False, indent=2), encoding="utf-8")
+        target_dir = Path(out_dir) if out_dir is not None else THIS_DIR
+        target_dir.mkdir(parents=True, exist_ok=True)
+        map_df.to_parquet(target_dir / "zsxq_pit_theme_map.parquet", index=False, compression="zstd")
+        ev_df.to_parquet(target_dir / "zsxq_pit_theme_events.parquet", index=False, compression="zstd")
+        cat_df.to_csv(target_dir / "zsxq_theme_enrichment_catalog.csv", index=False, encoding="utf-8-sig")
+        (target_dir / "coverage_stats.json").write_text(json.dumps(cov_stats, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print("\n=== Coverage Stats ===")
     print(json.dumps(cov_stats, ensure_ascii=False, indent=2))

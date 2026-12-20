@@ -986,7 +986,7 @@ def build_premarket_cache() -> dict:
         hist_bars_c = sub_c[sub_c["dt_str"] <= d0_date]
         streak_len = streak_d0
         streak_sub = hist_bars_c.iloc[-streak_len:] if len(hist_bars_c) >= streak_len else hist_bars_c
-        turn_boards_cnt = sum(1 for _, row in streak_sub.iterrows() if row["is_zt"] and not row["is_yizi"])
+        turn_boards_cnt = int((streak_sub["is_zt"] & (~streak_sub["is_yizi"])).sum())
         pts_turn = 5 if turn_boards_cnt >= 4 else (-5 if turn_boards_cnt <= 2 else 0)
         static_score += pts_turn
         breakdown["turn_boards"] = {"name": "换手成龙连板数", "val": f"{turn_boards_cnt}板", "pts": pts_turn}
@@ -1375,7 +1375,7 @@ def _score_shigh_static_card(
     hist_bars_c = sub_c[sub_c["dt_str"] <= d0_date]
     streak_len = streak_d0
     streak_sub = hist_bars_c.iloc[-streak_len:] if len(hist_bars_c) >= streak_len else hist_bars_c
-    turn_boards_cnt = sum(1 for _, row in streak_sub.iterrows() if row["is_zt"] and not row["is_yizi"])
+    turn_boards_cnt = int((streak_sub["is_zt"] & (~streak_sub["is_yizi"])).sum())
     pts_turn = 5 if turn_boards_cnt >= 4 else (-5 if turn_boards_cnt <= 2 else 0)
     static_score += pts_turn
     breakdown["turn_boards"] = {"name": "换手成龙连板数", "val": f"{turn_boards_cnt}板", "pts": pts_turn}

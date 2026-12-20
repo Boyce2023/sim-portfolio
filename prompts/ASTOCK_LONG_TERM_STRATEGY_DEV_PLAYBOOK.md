@@ -1,14 +1,14 @@
 <!--
 Status: ACTIVE
 Owner: astock2
-Trigger: 研发或修订 A 股长线策略、改动 L5.4 生产代码、或新增回测长线子分支与注意力因子时必读
-CodeGate: sim-portfolio/backtests_astock/v3_long_term_strategy/verify_l54_live_parity.py
-Last-Verified: 2026-12-15
+Trigger: 研发或修订 A 股长线/波段策略、221细池赛道前视镜、或新增回测子分支与注意力因子时必读
+CodeGate: sim-portfolio/backtests_astock2/l3_track_analyst_prod/run_daily_l3_track_analyst.py
+Last-Verified: 2026-12-19
 -->
 
-# A 股长线策略标准开发与运维手册（`L5.4` 现行版）
+# A 股赛道与长线策略标准开发运维手册（221 细池前视镜现役 + L5.4 封存参考）
 
-本手册只写长线策略的稳定方法论、代码接口边界与上线硬门禁。当日持仓、实时信号和流水状态一律读取 `sim-portfolio/backtests_astock/v3_long_term_strategy/v3_live_state.json` 与 `latest_eod_report.json`，机器总账见 `sim-portfolio/data/astock2_strategy_catalog.json`，目录索引见 `sim-portfolio/backtests_astock2/CURRENT_MANIFEST.md`。旧版多轮重构案例和代码模板已移入冷参考 `sim-portfolio/prompts/ASTOCK_ATOMIC_DECOMPOSITION_REBUILD_MANUAL.md`。
+本手册记录 `astock2` 现役 **221 细池纯赛道前视镜（`l3_track_analyst_prod/`）** 与已退役封存的 **L5.4 个股量化研发方法论（`Phase 0` 至 `Phase 9`）**。按 `2026-12-15` 新宪，原 `L5.4` 个股选股定时任务已全面退役归档（只读待命），日常生产唯一主线为 `221` 细池纯赛道前视镜及反相关买卖点引擎；唯一目录清单见 `sim-portfolio/backtests_astock2/CURRENT_MANIFEST.md`，周边子系统与工具链见 `sim-portfolio/prompts/ASTOCK2_SUBSYSTEMS_OPS_MANUAL.md`，共享平台工具与多核/缓存基建一律交叉引用 `docs/90_内部_给Claude读/PLATFORM_CAPABILITY_ROUTER.md` 与 `docs/90_内部_给Claude读/MANUAL_MAIN_INFRA_AND_OPS.md`（不重复抄写）。旧版多轮重构模板归于冷参考 `sim-portfolio/prompts/ASTOCK_ATOMIC_DECOMPOSITION_REBUILD_MANUAL.md`。
 
 ## 第 0 章：命名边界、反极端实用主义与十条硬红线
 
@@ -33,21 +33,11 @@ Last-Verified: 2026-12-15
 
 立项前先答穿五问再写代码：① 填补现役 `L5.4` 哪段收益缺口或空仓窗；② 一句话讲清未来 `5` 至 `20` 天谁被迫让利、谁持续锁筹；③ 在按日等权 `EW` 口径下是否具备真实正 `Alpha`；④ 并入唯一单仓后是否增厚而不挤杀强分支；⑤ 剔 `.BJ` 与一字板、加 `120 bps` 摩擦后是否仍清晰跑赢基准。
 
-## 第 1 章：现役 `L5.4` (`L54_POL_HYB_POLPURE_15D`) 架构与代码真源
+## 第 1 章：现役 221 细池纯赛道前视镜与封存 `L5.4` 代码真源
 
-`L5.4` 承接 `L5.3` 四分支（`POL`/`US`/`SG`/`PB` 无 `ROT` + `PIT（点时点）` 注意力 + `POL` 孤苗 `n>=2` + 非 `POL` 首爆量观望 + `PB` 20 日均线乖离 `[-3%, +8%]` 给 `15` 分）与 82 赛道双护栏（`l53_track_guard.py`：全市场成交 `>= 1.3` 万亿且非 `POL` 头名在 82 赛道连续缺席 `>= 2` 波直接空仓；`POL` 边缘 `T4` 杂票扣 `10` 分保底 `95.01`），单删 `F_DM_LASA5`（保留 `G_PF7B_PM0` 与 `F_DM_LASA1` 防暗耦合）并清理退役 `L5.1 Wideband Backup`，新增 **`L6_POL_PURE 15D` 空仓补位（`l54_polpure_filler.py`，`exit_mode=l52_trail`，`n>=2` 共振）与 `STRICT_PURE_EOD_TG` 次日因果让路**：空仓且 `L5.3` 无买单日才启用补位；持仓补位期间一旦 `L5.3` 收盘出买单即触发 `CAUSAL_YIELD_NEXT_OPEN`，次日 `09:25` 卖旧补位（跌停/停牌锁死转 `HOLD_KEEP` 阻断换仓；同股免卖直升主线）并在 `09:30` 至 `09:35` 换买新主线。`6` 年 `80/120/150/200bps` 收益 **`648.7 / 496.1 / 405.8 / 290.2x`**，真实去 924 直接去前三 **`159.0x`**，**`2026 OOS（样本外）` `5.27x`**。
+**现役唯一生产系统（`2026-12-15` 起，持续演进至 `2026-12-19`）**：`sim-portfolio/backtests_astock2/l3_track_analyst_prod/` 专职 `7 大类 / 32 L1 / 221 L3` 纯赛道前视镜分析与飞书推送（零个股推荐、零财务估值、科技/非科技独立双表 + 全市场快讯/研报/游资/政策无偏源）。所有板块口径严格对齐 `sim-portfolio/data/mainline_master/l3_core_pools_latest.json`（如人形机器人属 `高端制造` 不属 `科技`、黄金珠宝属 `有色` 不属 `消费`）；一切赛道回测必须走近 2 年（`2025` 至 `2026` 有星球 433 交易日）100% 全量验收，严禁抽样，统一只报三参数（均涨/中位/见顶时间）并三档（`<5%` / `5至10%` / `>=10%`）拆报加沪深 300 净超额。生产代码含：`run_daily_l3_track_analyst.py`、`l3_packet_builder.py`、`rd074_sources.py`、`anti_corr_radar.py`（严格 PIT 60日反相关跷跷板与中军/人气龙标志股雷达，已升级 Polars streaming 谓词下推 + NumPy 零 pivot 直散，单次数据峰内存从 `2,427 MB` 压至 `745 MB`、`09:26` 竞价从 `1,989 MB` 压至 `478 MB` 且 `diff=0`）、`entry_action_grader.py`（433 日验证二元 `能买`/`先等` 分类 + 3日内先跌后收阳企稳重接队列 `dip_watch_queue.json` + 持仓盈利 `>=4%` 遇对手盘走强卖半/连续2日破 MA5 清仓跟踪 `hold_watch_queue.json`）。
 
-1. 四分支内部嵌套（`np.maximum` 内部竞争，零外部抢槽）与补位层：
-   - `POL`（政策底反转）：`POL_LONE_WOLF_N1` 拦截孤苗（`n >= 2` 放行），微盘严踢、大盘扣分、边缘 `T4` 扣 `10` 分保底 `95.01`。
-   - `US`（美股映射剪刀差）：叠加严格 `PIT（点时点）` 近 `30` 日机构调研加分。
-   - `SG`（主升浪突破）与 `PB`（主升缩量回踩）：保留纯净主升与缩量回踩内核；`ROT`（`disable_rot=True`）与 `20cm` 首板 `IGN` 永久关闭。
-   - `L6_POL_PURE 15D`（空仓补位）：`l54_polpure_filler.py` 仅在空仓且主线无买单日运行 17 项条件与 5 项打分，次日 `09:25` 竞价买入，主线出信号次日因果让路。
-2. `PIT（点时点）` 注意力规则层：`l48_attention_rules.py` 实现 `apply_l50_attention`（30 日调研、60 日大宗 `rfm_l50_yi` 与知识星球 `U` 形活跃度），`v3_daily_pipeline.py` 跑分前自动调用 `sim-portfolio/scripts/sync_attention_factors_pit.py` 增量刷新。
-3. 每日主线与新闻催化：`mainline_news_helper.py` 只读加载 `sim-portfolio/backtests_astock2/daily_theme_top5_journal/latest_news_catalyst.json`，输出当日主线与 `Top3` 避雷提示，不污染机械打分。
-4. 现役核心代码与 RD068 硬标准门禁地图：
-   - 研发裁判：`sim-portfolio/backtests_astock2/l50_ground_up_20261209/l50_data_gate.py`、`l50_px_builder.py`、`l50_feature_builders.py`、`l50_referee.py`、`l50_referee_ext.py`。
-   - 生产目录（`sim-portfolio/backtests_astock/v3_long_term_strategy/`）：`l41_live_engine.py`、`l46_rules.py`（`FROZEN_L54_SPEC`）、`l48_attention_rules.py`、`l53_track_guard.py`、`l54_polpure_filler.py`、`mainline_news_helper.py`、`v34_stage2b_feed.py`、`v3_data_feed.py`、`v3_zsxq_shadow.py`、`v3_daily_pipeline.py`、`live_auction_scan.py`、`v3_live_state.json`、`latest_eod_report.json`。
-   - 总账与强平价门禁：`sim-portfolio/data/astock2_strategy_catalog.json` + `/opt/homebrew/bin/python3.13 sim-portfolio/scripts/astock2_catalog_ctl.py check`；`[FACTOR_COVERAGE]` 逐项校验现役 `73` 因子与 `23` 门禁，缺失或异常即 Fail Closed 触发 `RED_SCAN_FAULT`；主板 ST 按 `2026-07-06` 动态切换 `5%/10%`（`Decimal ROUND_HALF_UP`）；`verify_l54_live_parity.py` 核验 `25` 严格日 + `7` 补位日 + `4` 让路日 + 双截断 `0.0` + `12` 项故障注入（`MaxDiff < 1e-4`、`RSS < 1800 MB`）。
+**已退役封存个股引擎（`L5.4` / `L54_POL_HYB_POLPURE_15D`，定时已停、只读待命）**：`L5.4` 承接 `L5.3` 四分支（`POL`/`US`/`SG`/`PB` 无 `ROT` + `PIT（点时点）` 注意力 + 82 赛道双护栏）与 `L6_POL_PURE 15D` 空仓补位；代码归档于 `sim-portfolio/backtests_astock/v3_long_term_strategy/`，定时任务已移入 `~/Library/LaunchAgents/_disabled_20261215_l54_stockpick/`。后续研发裁判与因子验证仍复用 `sim-portfolio/backtests_astock2/l50_ground_up_20261209/l50_referee_ext.py` 与 `sim-portfolio/l51_factor_lab/run_l51_factor_audit.py`（总账 `astock2_catalog_ctl.py check` 与 `verify_l54_live_parity.py` 仅在重新启用个股线时校验）。
 
 ## 第 2 章：十步标准化研发与验真流水线（`Phase 0` 至 `Phase 9`）
 
@@ -91,12 +81,15 @@ Last-Verified: 2026-12-15
 5. `RD062` 至 `RD067` 新证实死路：纯换表用 82 赛道直替 `W4A/T4`、`ROT_V2`、`>=2.0T` 一刀切剔 `fund_full>=300` 公募白马、对未掉队活龙（`miss_streak==0`）按 `lead_cnt>=4` 惩罚、硬砍 `is20` 权重、82 赛道粗化至 32 L1、以及用纯新建 `L6_PURE_NEW` / 独立 `L6_YOUZI` / `L6_INST` 替代主线。
 6. `RD068` 新证实永久退役与禁用项：`L5.1 Wideband Backup`（已删除）、`F_DM_LASA5`、`POL_MSHK >= 1.8`、`M1_12D`、`NONPOL_DD6R5`（含 `M2/M3`）、`BO_BOTH_PB15_ONLY`（单仓严禁）、`18` 组动态换序开关、`RD058`（`TrackB/C`）、`RD061`（只读禁入打分）、`L6_SPILLOVER`（`T2_V2` 仅限独立 2 号副账观察，严禁进主仓）。
 
-## 第 4 章：日常运维四节点与生产切换十项硬门禁
+## 第 4 章：日常运维节拍、P0 零降质工程红线与生产门禁
 
-1. 每日自动运行节拍（全部只读、零自动下单，其他子系统详见 `sim-portfolio/prompts/ASTOCK2_SUBSYSTEMS_OPS_MANUAL.md`）：
-   - `09:27` 与 `15:05`：`~/Library/LaunchAgents/com.claude.astock2-daily-theme-top5.plist` 跑 `sim-portfolio/backtests_astock2/daily_theme_top5_journal/run_daily_theme_top5.sh`（错峰避让 09:25 竞价，接入 `cn_trading_calendar.py` 节假日门），刷新每日主线扫描与 `latest_news_catalyst.json`。
-   - `19:45`：`~/Library/LaunchAgents/com.claude.astock2-policy-daily-sync.plist` 跑 `sim-portfolio/backtests_astock2/csrc_policy_model/run_policy_daily_eod_sync.sh` 并链式触发 `v3_daily_pipeline.py --eod --no-push` 预热。
-   - `21:20` 与 `09:10`：`~/Library/LaunchAgents/com.claude.astock2-l3-track-analyst.plist` 跑 `sim-portfolio/backtests_astock2/l3_track_analyst_prod/run_daily_l3_track_analyst.sh`，产出 `221` 细池纯赛道前视镜飞书推送（`21:20` 盘后初版、`09:10` 盘前定稿；原 `L5.4` 个股选股 `eod`/`0925` 定时已按 `2026-12-15` 新宪退役归档至 `~/Library/LaunchAgents/_disabled_20261215_l54_stockpick/`）。
-2. 工程安全红线与辅助工具边界：全程 `RSS < 1800 MB`；内存预计 `> 6GB` 重回测外包 `infra/heavy_backtest_lock.py` 单跑排队，读大 parquet 传 `columns=[...]`；SQLite 仅 `?mode=ro`；`critical_feed_errors` 显式报错严禁静默填 `0`；仅在 `Buwen` 确认实盘成交后才能更新 `v3_live_state.json`。辅助工具边界见 `docs/90_内部_给Claude读/PLATFORM_CAPABILITY_ROUTER.md`。
-3. 生产版本升级切换十项硬门禁（缺一不可）：
-   ① `L` 命名与三本账隔离核销、零实盘分仓；② 静态扫描零 `yfinance`、零表 2 `fwd_*`、零财务估值低波、SQLite 全 `?mode=ro`；③ 合并退市日线、零 `.BJ`、主板 ST 按 `2026-07-06` 动态 `5%/10%` `Decimal ROUND_HALF_UP`；④ 公募同季同比与半年度 `hold_pct_float` 占比、相对归一化、零 `code6` 抽奖；⑤ `2024-12-31` 物理截断漂移 `== 0.0` 且原盘核价 `< 1e-6`；⑥ 留一 `ablation（消融）` 为正且不机械砍腿；⑦ 出场改动通过固定买单逐笔配对差值镜，`5m` 核验取 `all_strategies_5m_complete_pit ∪ wave2_astock2_5m_pit` 并集；⑧ `l50_referee_ext.py` 三口径（`EW`/`2Slot`/`Act_1S`）+ 实盘 4 硬数 + `50` 次联合微调（同剔 `924` 窗）留存 `>= 60%`；⑨ 盲盒 `OOS（样本外）` 单次开箱胜出且独立红队 `PASS`；⑩ 跑通 `verify_l54_live_parity.py`（`MaxDiff < 1e-4`、`RSS < 1800 MB`）、`astock2_catalog_ctl.py check` 与 `[FACTOR_COVERAGE]` 73/23 `GREEN`，获 `Buwen` 本轮书面拍板后按新上旧退把旧版归档至 `_archive/YYYYMMDD_说明/` 再切换真源。
+1. 每日自动运行节拍（全量排期与接口细节见 `sim-portfolio/prompts/ASTOCK2_SUBSYSTEMS_OPS_MANUAL.md`，全部只读、零自动下单）：
+   - `09:27` 与 `15:05`：`com.claude.astock2-daily-theme-top5.plist` 刷新每日主线与 `latest_news_catalyst.json`。
+   - `19:45`：`com.claude.astock2-policy-daily-sync.plist` 跑政策底/国家队同步并驱动 `refresh_mainline_wave_elo_daily.py`（原 `L5.4` 预热已移除）。
+   - `21:20` / `09:10` / `09:26`：`com.claude.astock2-l3-track-analyst.plist` 跑 `221` 细池纯赛道前视镜（`21:20` 盘后初版+卖点提醒、`09:10` 隔夜更新、`09:26` 二元 `能买`/`先等` 实时定稿）。
+2. P0 零降质与共享工具边界（`2026-12-19` 全席硬锁；底层共享能力见 `docs/90_内部_给Claude读/PLATFORM_CAPABILITY_ROUTER.md` 与 `docs/90_内部_给Claude读/MANUAL_MAIN_INFRA_AND_OPS.md`）：
+   - **纯提速零降质**：任何工程优化（Polars/DuckDB/M5 多核/HTTP2 并发）必须留基线并强制验证 `diff=0`，过 `infra/auto_code_gate.py` 0 报错；严禁引入哪怕一丁点降质风险。
+   - **严禁片段替原文与抽样替全量**：`tools/astock2_pit_corpus_search.py` 仅作文档定位器，读政策/公告/星球结论必须回溯完整未截断原文（`--get-full` 或直读源表）；`rtk` 严禁用于回测数值表与报错栈；2 年赛道回测禁止抽样。
+   - **合规与隔离硬红线**：A 股缓存只用 `isolated_cache_hub` `domain="ashare"` 且禁估值字段；永久严禁任何脚本或 agent 访问小红书（`xiaohongshu.com`/`xhs`）；BaoStock 并发硬锁 `<= 4` 且绝不绕过 IP 黑名单；重回测内存与原子写规则交叉引用 `MANUAL_MAIN_INFRA_AND_OPS.md`。
+3. 量化策略生产切换十项硬门禁（若后续重启个股/波段机械引擎升级，缺一不可）：
+   ① `L` 命名与三本账隔离核销、零实盘分仓；② 静态扫描零 `yfinance`、零表 2 `fwd_*`、零财务估值低波、SQLite 全 `?mode=ro`；③ 合并退市日线、零 `.BJ`、主板 ST 按 `2026-07-06` 动态 `5%/10%` `Decimal ROUND_HALF_UP`；④ 公募同季同比与半年度 `hold_pct_float` 占比、相对归一化、零 `code6` 抽奖；⑤ `2024-12-31` 物理截断漂移 `== 0.0` 且原盘核价 `< 1e-6`；⑥ 留一 `ablation（消融）` 为正且不机械砍腿；⑦ 出场改动通过固定买单逐笔配对差值镜，`5m` 核验取完整 5m 库并过 `tools/cn_5m_warehouse_duckdb.py` 零截断自检；⑧ `l50_referee_ext.py` 三口径（`EW`/`2Slot`/`Act_1S`）+ 实盘 4 硬数 + `50` 次联合微调（同剔 `924` 窗）留存 `>= 60%`；⑨ 盲盒 `OOS（样本外）` 单次开箱胜出且独立红队 `PASS`；⑩ 跑通对账门禁与 `auto_code_gate.py`，获 `Buwen` 本轮书面拍板后按新上旧退把旧版归档至 `_archive/YYYYMMDD_说明/` 再切换真源。

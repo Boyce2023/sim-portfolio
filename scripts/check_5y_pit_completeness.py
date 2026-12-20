@@ -137,7 +137,7 @@ def audit_cninfo_notices(days_5y):
     }
     if db_path.exists():
         try:
-            conn = sqlite3.connect(db_path)
+            conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
             cur = conn.cursor()
             cur.execute("SELECT count(*) FROM notices")
             res["total_notices"] = cur.fetchone()[0]
@@ -175,7 +175,7 @@ def audit_community(days_5y):
     }
     if db_path.exists():
         try:
-            conn = sqlite3.connect(db_path)
+            conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
             cur = conn.cursor()
             cur.execute("SELECT count(*) FROM community_posts")
             res["total_posts"] = cur.fetchone()[0]

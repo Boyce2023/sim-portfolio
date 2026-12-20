@@ -222,3 +222,21 @@ def test_08_us_fact_pack_cli_and_isolation():
         raise AssertionError("Cross-domain role not blocked")
     except PermissionError:
         pass
+
+
+def test_09_wave3_excel_verify_search_and_doc_ingest():
+    import us_jump_tracker_daily as jt
+    import us_mode1_doc_ingest_cli as doc_cli
+    import us_transcript_search_cli as tr_cli
+
+    v_res = jt.verify_jump_workbook(jt.TARGET_XLSX)
+    assert v_res["ok"] is True and v_res["charts_preserved"] is True and v_res["main_rows"] >= 500
+
+    s_res = tr_cli.search_transcripts("NVDA Blackwell HBM", top_k=3)
+    assert s_res["domain"] == "us" and s_res["hits_count"] >= 1 and s_res["saved_vs_matched_docs_pct"] >= 90.0
+
+    try:
+        doc_cli._guard_us_path("/tmp/astock_notes.pdf")
+        raise AssertionError("A-share path not blocked")
+    except PermissionError:
+        pass

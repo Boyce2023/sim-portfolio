@@ -1726,8 +1726,44 @@ def write_lossless_xlsx(
                 pass
 
 
+def verify_jump_workbook(xlsx_path: str) -> dict:
+    """Pure-Python post-write verification via Formualizer + ExStruct light (zero Excel GUI)."""
+    root_str = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    if root_str not in sys.path:
+        sys.path.insert(0, root_str)
+    from infra.excel_token_tools import extract_xlsx_compact, recalc_workbook_fast
+
+    rec = recalc_workbook_fast(xlsx_path)
+    ext = extract_xlsx_compact(xlsx_path, mode="light")
+    sheets_map = ext.get("data", {}).get("sheets", {})
+    req = {"封面", "10_财报日涨跌全表", "股价复盘", "segment", "SaaS界面"}
+    present = set(sheets_map.keys()) if isinstance(sheets_map, dict) else set(rec.get("sheets", []))
+    missing = sorted(req - present)
+    main_rows = len(sheets_map.get("10_财报日涨跌全表", {}).get("rows", [])) if isinstance(sheets_map, dict) else 0
+    charts_ok = bool(sheets_map.get("股价复盘", {}).get("charts")) if isinstance(sheets_map, dict) else False
+    return {
+        "ok": (not missing) and main_rows >= 5 and charts_ok,
+        "path": xlsx_path,
+        "sheet_count": rec["sheet_count"],
+        "missing_sheets": missing,
+        "main_rows": main_rows,
+        "charts_preserved": charts_ok,
+        "file_bytes": ext["file_bytes"],
+        "compact_json_chars": ext["json_chars"],
+        "recalc_s": rec["elapsed_s"],
+        "extract_s": ext["elapsed_s"],
+    }
+
+
 # ── 7. 主流程执行 ────────────────────────────────────────────────────────
 def main():
+    if "--verify-only" in sys.argv:
+        idx_v = sys.argv.index("--verify-only")
+        tgt = sys.argv[idx_v + 1] if idx_v + 1 < len(sys.argv) and not sys.argv[idx_v + 1].startswith("-") else TARGET_XLSX
+        v_res = verify_jump_workbook(tgt)
+        print(json.dumps(v_res, ensure_ascii=False))
+        sys.exit(0 if v_res["ok"] else 1)
+
     dry_out = None
     if "--dry" in sys.argv:
         dry_out = sys.argv[sys.argv.index("--dry") + 1]
@@ -1913,6 +1949,14 @@ def main():
 
     out_path = dry_out if dry_out else TARGET_XLSX
     write_lossless_xlsx(TARGET_XLSX, out_path, records, user_state, w0_str, asof_str)
+    try:
+        v_res = verify_jump_workbook(out_path)
+        print(
+            f"[活表核验] ok={v_res['ok']} | sheets={v_res['sheet_count']} | main_rows={v_res['main_rows']} "
+            f"| charts={v_res['charts_preserved']} | recalc={v_res['recalc_s']}s | exstruct_light={v_res['extract_s']}s"
+        )
+    except Exception as exc:
+        print(f"[活表核验WARN] {type(exc).__name__}: {exc}")
 
     q_dist = Counter(r["qlabel"] for r in records if r["qlabel"])
     print(

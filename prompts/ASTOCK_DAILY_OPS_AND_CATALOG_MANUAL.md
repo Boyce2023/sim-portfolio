@@ -3,12 +3,12 @@ Status: ACTIVE
 Owner: astock
 Trigger: 盘前/集合竞价/盘中/收盘自动化排障、实盘对账、QMT桥接或查询全部策略层级与状态时
 CodeGate: sim-portfolio/scripts/astock_catalog_ctl.py
-Last-Verified: 2026-12-17
+Last-Verified: 2026-12-19
 -->
 
-# A股短线日频运维、QMT 执行与唯一策略总账手册（S6.2 / V25.3）
+# A股短线日频运维、QMT 执行与唯一策略总账手册（S6.2 / V25.4）
 
-> 补齐此前散落在 LaunchAgents 与脚本里的古早及近期在役资产：覆盖 5 档交易日闹钟、盘前缓存、集合竞价发射、QMT 桥接、盘中卖树、收盘对账与机器策略总账。严禁在本手册写入任何动态持仓或流水战报（一律读 `sim-portfolio/portfolio_state.json`）。
+> 补齐此前散落在 LaunchAgents 与脚本里的在役资产：覆盖交易日闹钟、零 token 机械预检、集合竞价发射、QMT V25.4 桥接、盘中卖树、收盘对账与机器策略总账。通用平台能力路由与全局基建（`session_bus_ack`、`isolated_cache_hub`、`auto_code_gate`、`async_http_client`、`parallel_compute_policy`）见 `docs/90_内部_给Claude读/PLATFORM_CAPABILITY_ROUTER.md` 与 `docs/90_内部_给Claude读/MANUAL_MAIN_INFRA_AND_OPS.md`，本手册不重复展开；严禁写入任何动态持仓或流水战报（一律读 `sim-portfolio/portfolio_state.json`）。
 
 ## 一、机器策略总账与四层互斥架构（告别靠脑子记策略）
 
@@ -29,19 +29,19 @@ Last-Verified: 2026-12-17
 |---|---|---|---|
 | `07:15` | `com.claude.astock-brief.plist` | `sim-portfolio/scripts/daily_brief_gen.py` | 盘前晨报生成 |
 | 每日 4 轮（`18:25`/`21:30`/`07:45`/`09:12`） | `com.claude.1to2-premarket-sync.plist` | `sim-portfolio/scripts/rd_master_trading_data_sync.py` | 更新日线、公告、龙虎榜与 5 路在役盘前缓存（已移除退役 `s7_20cm_deepopen`，现役主仓 `s3_4to5` 升为阻断式 SLA 强校验，CN 节假日自动早退跳过），写 `sim-portfolio/data/rd_data_health_status.json` |
-| `08:00` | `com.claude.astock-0800-premarket.plist`（`sim-portfolio/prompts/s45_wake_prompts/0800_premarket.txt`） | `sim-portfolio/scripts/run_s44_morning_pipeline.py`、`sim-portfolio/scripts/audit_live_data_interfaces.py` | 全量 S6.2 数据源健康检查、盘前全顺位待盯清单、反事实分差、持仓次日卖点树与 `14:55` 独立四板预告 |
-| `09:25` | `com.claude.astock-0925-auction.plist`（`sim-portfolio/prompts/s45_wake_prompts/0925_auction.txt`） | `sim-portfolio/scripts/run_s44_morning_pipeline.py`、`sim-portfolio/scripts/s4_auto_signal_json_emitter.py` | `09:25` 集合竞价实况裁决，纯窄口径直出大 QMT 剪贴板参数块与信号 JSON（`09:15` 至 `09:30` 严守 1 至 3 句大白话秒回） |
-| `13:45` | `com.claude.astock-1345-intraday.plist`（`sim-portfolio/prompts/s45_wake_prompts/1345_intraday.txt`） | `sim-portfolio/scripts/astock_intraday_check.py` | 午后护利（`+8.5%/+6.5%` 或 `+8.0%`）、二次炸板破 VWAP、独立四板 `13:45` 未封涨停自动清仓核验与 `93%`/`98%` 严重异动监控 |
-| `14:55` | `com.claude.astock-1455-tail.plist`（`sim-portfolio/prompts/s45_wake_prompts/1455_tail.txt`） | `sim-portfolio/scripts/duli_4b_tail_scanner.py` | 尾盘扫描独立四板候选并核验量能门与空仓快照；满足条件且全天实盘空仓时发射 `TAIL_DIRECT` 信号 JSON 供 Windows 大 QMT V25.3 自动尾盘买入，同时保留当日早盘卖出归因防覆盖丢失 |
-| `15:01` | `com.claude.astock-1501-eod.plist`（`sim-portfolio/prompts/s45_wake_prompts/1501_eod.txt`） | `sim-portfolio/scripts/s45_eod_closeout.py` | 收盘实盘/模拟盘双账对账、生成次日卖点计划 `tomorrow_sell_plan.json` `[runtime-created]` 与盘后复盘 |
+| `08:00` | `com.claude.astock-0800-premarket.plist`（`sim-portfolio/prompts/s45_wake_prompts/0800_premarket.txt`） | `sim-portfolio/scripts/astock_deterministic_preflight.py`、`sim-portfolio/scripts/run_s44_morning_pipeline.py`、`sim-portfolio/scripts/audit_live_data_interfaces.py` | 零 token 机械核齐 5 份盘前缓存/QMT 快照/明日卖单 7 必填字段/昨收盘回执并写入 `ashare` 隔离缓存（静默 `session_bus_ack` 登记不唤醒 `main`），再跑 S6.2 全顺位待盯清单、持仓卖点树与 `14:55` 独立四板预告 |
+| `09:25` | `com.claude.astock-0925-auction.plist`（`sim-portfolio/prompts/s45_wake_prompts/0925_auction.txt`） | `sim-portfolio/scripts/run_s44_morning_pipeline.py`、`sim-portfolio/scripts/s4_auto_signal_json_emitter.py` | `09:25` 集合竞价实况裁决，纯窄口径直出大 QMT V25.4 剪贴板参数块与信号 JSON（`09:15` 至 `09:30` 严守 1 至 3 句大白话秒回） |
+| `13:45` | `com.claude.astock-1345-intraday.plist`（`sim-portfolio/prompts/s45_wake_prompts/1345_intraday.txt`） | `sim-portfolio/scripts/astock_intraday_check.py` | HTTP/2 并发只读午后护利（`+8.5%/+6.5%` 或 `+8.0%`）、二次炸板破 VWAP、独立四板 `13:45` 未封涨停自动清仓核验与 `93%`/`98%` 严重异动监控 |
+| `14:55` | `com.claude.astock-1455-tail.plist`（`sim-portfolio/prompts/s45_wake_prompts/1455_tail.txt`） | `sim-portfolio/scripts/duli_4b_tail_scanner.py` | 尾盘扫描独立四板候选并核验量能门与空仓快照；满足条件且实盘空仓（或允许停泊换仓）时发射 `TAIL_DIRECT` 信号 JSON 供 Windows 大 QMT V25.4 自动尾盘买入，保留早盘卖出归因防覆盖丢失 |
+| `15:01` | `com.claude.astock-1501-eod.plist`（`sim-portfolio/prompts/s45_wake_prompts/1501_eod.txt`） | `sim-portfolio/scripts/s45_eod_closeout.py`、`sim-portfolio/scripts/astock_deterministic_preflight.py` | 收盘双账对账、按契约 7 必填字段生成次日 `tomorrow_sell_plan.json` `[runtime-created]`（手工持仓自动停泊 `manual_astock2_park`）与 `eod_done`，例行回执走 `infra/session_bus_ack.py post` 静默登记 |
 | `09:45`/`14:40`/`15:25` | `com.claude.kpl-archive.plist`、`com.claude.zt-pool.plist`、`com.claude.qmt-bridge-ingest.plist` | `sim-portfolio/scripts/kpl_archive.py`、`sim-portfolio/scripts/zt_pool_snapshot.py`、`sim-portfolio/scripts/qmt_bridge_daily_ingest.py` | 开盘啦归档、涨停池快照与 Windows 大 QMT 桥接回灌（`qmt_bridge_daily_ingest.py` 合并早盘卖出归因与 `14:55` 尾盘 `TAIL_DIRECT` 归因；`sim-portfolio/scripts/push_all.sh` 已退出 `launchd` 自动调度，仅按 S10 在 Buwen 明说 `push` 时手动执行） |
 
 ## 三、大 QMT 执行链、实盘对账与防呆红线
 
-1. **QMT 实盘执行器**：现役主执行器为 `sim-portfolio/qmt/v25_modular/dist/s4_bigqmt_autojson_executor.py`（V25.3 模块化构建，支持 `14:55` 热加载 `TAIL_DIRECT` 尾盘直买与次日 `13:45` `CLOSE_1345_NOT_ZT` 未封涨停自动清仓，及全策略 `09:25` `plan_A` `0.988` 防笼子让路；兜底禁改冻结版 `sim-portfolio/qmt/v24_modular/dist/v24_bigqmt_bundled_executor.py`）；Windows 端严禁大 QMT 直读 UNC 网络路径，只允许单向写日志镜像回 Mac，由 `sim-portfolio/scripts/qmt_bridge_daily_ingest.py` 定时入库对账。
-2. **交易与隔离硬门**：模拟盘记账统一走 `sim-portfolio/scripts/execute_trade.py`（须满足 T0 三问本轮明确授权 + 真实市价）；跨席发信号必须过 `sim-portfolio/scripts/verify_isolation.py`（零持仓/资金泄露）。
+1. **QMT 实盘执行器**：现役主执行器为 `sim-portfolio/qmt/v25_modular/dist/s4_bigqmt_autojson_executor.py`（V25.4 模块化构建，含开盘 `09:30:15` 后 `3s` `bid1` 上行暂缓下行即发卖、`manual_astock2_park` 停泊托管与黑名单保护、`14:55` 热加载 `TAIL_DIRECT` 尾盘直买、`13:45` `CLOSE_1345_NOT_ZT` 与 `09:25` `plan_A` 防笼子让路；兜底禁改冻结版 `sim-portfolio/qmt/v24_modular/dist/v24_bigqmt_bundled_executor.py`）；Windows 端严禁大 QMT 直读 UNC 网络路径，只允许单向写日志镜像回 Mac，由 `sim-portfolio/scripts/qmt_bridge_daily_ingest.py` 定时入库对账。
+2. **交易、隔离与零降质工具硬门**：模拟盘记账统一走 `sim-portfolio/scripts/execute_trade.py`（须满足 T0 三问本轮明确授权 + 真实市价）；跨席发信号必须过 `sim-portfolio/scripts/verify_isolation.py`；例行「已交/早晚盘完成」回执统一走 `infra/session_bus_ack.py post` 不唤醒 `main`。**P0 零降质红线**：① `astock_qmt_screenshot_ocr.py` 仅作索引辅助（退化直接 `ok=False`），严禁跳过原图裁决实盘数字；② `astock_pit_news_search.py` 仅定位主键，下结论前必调 `fetch_full_record()` 读只读库完整原文；③ `rtk` 仅用于全绿日常回归快速确认，凡遇 fail/`WARN`/盘前门禁或排错一律看完整原始 stdout+stderr。
 3. **每日与每周必跑自检**：
-   - 策略与代码门禁：`sim-portfolio/scripts/verify_astock_live_parity.py`（已接入 `08:00` 自动盘前）、`sim-portfolio/scripts/test_qmt_v251_duli4b_stress.py`（`14` 项 QMT V25.1 尾盘直买与 `13:45` 卖树压测）、`sim-portfolio/scripts/test_s6_engineering_stress.py`（`16` 项 S6.2 压测与红队回归）、`sim-portfolio/scripts/test_v25_autojson_pipeline.py`（`43` 项 V25/BigQMT 回归）、`sim-portfolio/scripts/test_s44_live.py`、`sim-portfolio/scripts/test_s5_regime_engine.py`、`sim-portfolio/scripts/strategy_independence_guard.py`、`sim-portfolio/scripts/astock_catalog_ctl.py check`。
+   - 策略与代码门禁：`sim-portfolio/scripts/astock_deterministic_preflight.py`、`sim-portfolio/scripts/verify_astock_live_parity.py`（已接入 `08:00` 自动盘前）、`sim-portfolio/scripts/test_qmt_v253_execution_stress.py`（`9` 项 QMT V25.4 压测与红队回归）、`sim-portfolio/scripts/test_astock_hypothesis_properties.py`（`9` 属性 `540` 样例极端边界测试）、`sim-portfolio/scripts/test_s6_engineering_stress.py`（`16` 项 S6.2 压测）、`sim-portfolio/scripts/test_v25_autojson_pipeline.py`、`sim-portfolio/scripts/test_s44_live.py`、`sim-portfolio/scripts/test_s5_regime_engine.py`、`sim-portfolio/scripts/strategy_independence_guard.py`、`sim-portfolio/scripts/astock_catalog_ctl.py check`、改码后必过 `infra/auto_code_gate.py`。
    - 手册与数据门禁：`infra/verify_manuals.py --owner astock`（要求 `0 errors`）、`sim-portfolio/scripts/audit_live_data_interfaces.py`（全量 S6.2 数据源与现役脚本全绿）。
    - 回测防假阴性红线：凡测 `10cm` 策略的次日 `09:25` 让路，严禁直接复用仅认 `20cm` 字典的旧让路分支，必须断言 `yield_evs > 0` 与全品种价格覆盖率 `== 100%`。
 

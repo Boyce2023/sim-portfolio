@@ -120,13 +120,7 @@ def _parse_qq_vwap(f: list[str], prev_c: float, now_p: float, code: str) -> floa
     return round(vwap, 4)
 
 
-def fetch_sina_5m_kline(symbol: str, datalen: int = 50) -> list[dict]:
-    url = (
-        f"https://quotes.sina.cn/cn/api/jsonp_v2.php/var/"
-        f"CN_MarketDataService.getKLineData?symbol={symbol}&scale=5&ma=no&datalen={datalen}"
-    )
-    req = urllib.request.Request(url, headers=HEADERS)
-    txt = _NO_PROXY_OPENER.open(req, timeout=2.5).read().decode("utf-8", "ignore")
+def _parse_sina_5m_kline_text(txt: str) -> list[dict]:
     i, j = txt.find("["), txt.rfind("]")
     if i < 0 or j <= i:
         return []
@@ -145,10 +139,17 @@ def fetch_sina_5m_kline(symbol: str, datalen: int = 50) -> list[dict]:
     ]
 
 
-def fetch_tencent_quotes(symbols: list[str]) -> dict[str, dict]:
-    url = "http://qt.gtimg.cn/q=" + ",".join(symbols)
+def fetch_sina_5m_kline(symbol: str, datalen: int = 50) -> list[dict]:
+    url = (
+        f"https://quotes.sina.cn/cn/api/jsonp_v2.php/var/"
+        f"CN_MarketDataService.getKLineData?symbol={symbol}&scale=5&ma=no&datalen={datalen}"
+    )
     req = urllib.request.Request(url, headers=HEADERS)
-    raw = _NO_PROXY_OPENER.open(req, timeout=2.5).read().decode("gbk", "ignore")
+    txt = _NO_PROXY_OPENER.open(req, timeout=2.5).read().decode("utf-8", "ignore")
+    return _parse_sina_5m_kline_text(txt)
+
+
+def _parse_tencent_quotes_text(raw: str) -> dict[str, dict]:
     out = {}
     for ln in raw.strip().splitlines():
         if "=" not in ln or "~" not in ln:
@@ -189,13 +190,14 @@ def fetch_tencent_quotes(symbols: list[str]) -> dict[str, dict]:
     return out
 
 
-def fetch_sina_kline(symbol: str, datalen: int = 36) -> list[dict]:
-    url = (
-        f"https://quotes.sina.cn/cn/api/jsonp_v2.php/var/"
-        f"CN_MarketDataService.getKLineData?symbol={symbol}&scale=240&ma=no&datalen={datalen}"
-    )
+def fetch_tencent_quotes(symbols: list[str]) -> dict[str, dict]:
+    url = "http://qt.gtimg.cn/q=" + ",".join(symbols)
     req = urllib.request.Request(url, headers=HEADERS)
-    txt = _NO_PROXY_OPENER.open(req, timeout=2.5).read().decode("utf-8", "ignore")
+    raw = _NO_PROXY_OPENER.open(req, timeout=2.5).read().decode("gbk", "ignore")
+    return _parse_tencent_quotes_text(raw)
+
+
+def _parse_sina_kline_text(txt: str) -> list[dict]:
     i, j = txt.find("["), txt.rfind("]")
     if i < 0 or j <= i:
         return []
@@ -212,13 +214,18 @@ def fetch_sina_kline(symbol: str, datalen: int = 36) -> list[dict]:
     ]
 
 
-def fetch_abnormal_notices(code: str) -> list[dict]:
+def fetch_sina_kline(symbol: str, datalen: int = 36) -> list[dict]:
     url = (
-        f"https://np-anotice-stock.eastmoney.com/api/security/ann?"
-        f"sr=-1&page_size=20&page_index=1&ann_type=A&stock_list={code}"
+        f"https://quotes.sina.cn/cn/api/jsonp_v2.php/var/"
+        f"CN_MarketDataService.getKLineData?symbol={symbol}&scale=240&ma=no&datalen={datalen}"
     )
     req = urllib.request.Request(url, headers=HEADERS)
-    data = json.loads(_NO_PROXY_OPENER.open(req, timeout=2.5).read().decode("utf-8", "ignore"))
+    txt = _NO_PROXY_OPENER.open(req, timeout=2.5).read().decode("utf-8", "ignore")
+    return _parse_sina_kline_text(txt)
+
+
+def _parse_abnormal_notices_text(txt: str) -> list[dict]:
+    data = json.loads(txt)
     items = data.get("data", {}).get("list", []) or []
     hits = []
     for it in items:
@@ -227,6 +234,79 @@ def fetch_abnormal_notices(code: str) -> list[dict]:
         if "股票交易异常波动公告" in title or ("异常波动公告" in title and "严重" not in title):
             hits.append({"notice_date": ndate, "title": title})
     return hits
+
+
+def fetch_abnormal_notices(code: str) -> list[dict]:
+    url = (
+        f"https://np-anotice-stock.eastmoney.com/api/security/ann?"
+        f"sr=-1&page_size=20&page_index=1&ann_type=A&stock_list={code}"
+    )
+    req = urllib.request.Request(url, headers=HEADERS)
+    txt = _NO_PROXY_OPENER.open(req, timeout=2.5).read().decode("utf-8", "ignore")
+    return _parse_abnormal_notices_text(txt)
+
+
+def _fetch_all_async_http2(
+    all_syms: list[str], stk_syms: list[str], codes: list[str], need_5m: bool
+) -> tuple[dict[str, dict], dict[str, list[dict]], dict[str, list[dict]], dict[str, list[dict]], dict[str, str | None]] | None:
+    """Single-pool HTTP/2 batch fetch via infra.async_http_client (returns None to fallback if unavailable)."""
+    try:
+        root_dir = str(Path(__file__).resolve().parent.parent.parent)
+        if root_dir not in sys.path:
+            sys.path.insert(0, root_dir)
+        from infra.async_http_client import fetch_many
+    except Exception:
+        return None
+    specs: list[tuple[str, str, str]] = [("quote", "all", "http://qt.gtimg.cn/q=" + ",".join(all_syms))]
+    for sym in all_syms:
+        specs.append(("kline", sym, f"https://quotes.sina.cn/cn/api/jsonp_v2.php/var/CN_MarketDataService.getKLineData?symbol={sym}&scale=240&ma=no&datalen=36"))
+    if need_5m:
+        for sym in stk_syms:
+            specs.append(("k5m", sym, f"https://quotes.sina.cn/cn/api/jsonp_v2.php/var/CN_MarketDataService.getKLineData?symbol={sym}&scale=5&ma=no&datalen=50"))
+    for c in codes:
+        specs.append(("notice", c, f"https://np-anotice-stock.eastmoney.com/api/security/ann?sr=-1&page_size=20&page_index=1&ann_type=A&stock_list={c}"))
+    res_list = fetch_many(
+        [u for _, _, u in specs],
+        concurrency=16, per_host=8, timeout=3.5, retries=1, headers=HEADERS, use_proxy_for_overseas=False,
+    )
+    quotes: dict[str, dict] = {}
+    klines: dict[str, list[dict]] = {}
+    klines_5m: dict[str, list[dict]] = {}
+    notices: dict[str, list[dict]] = {}
+    notice_errs: dict[str, str | None] = {}
+    for (kind, key, _), resp in zip(specs, res_list):
+        ok = bool(resp.get("ok"))
+        txt = str(resp.get("text") or "")
+        err = str(resp.get("error") or f"HTTP {resp.get('status')}")
+        if kind == "quote":
+            if ok:
+                quotes = _parse_tencent_quotes_text(txt)
+            else:
+                print(f"[ERROR astock_intraday_check] fetch_tencent_quotes failed: {err}", file=sys.stderr)
+        elif kind == "kline":
+            try:
+                klines[key] = _parse_sina_kline_text(txt) if ok else []
+            except Exception as exc:
+                print(f"[WARN astock_intraday_check] fetch_sina_kline({key}) failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+                klines[key] = []
+        elif kind == "k5m":
+            try:
+                klines_5m[key] = _parse_sina_5m_kline_text(txt) if ok else []
+            except Exception as exc:
+                print(f"[ERROR astock_intraday_check] fetch_sina_5m_kline({key}) failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+                klines_5m[key] = []
+        elif kind == "notice":
+            if ok:
+                try:
+                    notices[key] = _parse_abnormal_notices_text(txt)
+                    notice_errs[key] = None
+                except Exception as exc:
+                    notices[key] = []
+                    notice_errs[key] = str(exc)
+            else:
+                notices[key] = []
+                notice_errs[key] = err
+    return quotes, klines, klines_5m, notices, notice_errs
 
 
 def calc_window_threshold(
@@ -242,7 +322,7 @@ def calc_window_threshold(
     past_closes 为目标日之前的历史收盘序列（按日期升序，past_closes[-1] 为目标日前一交易日收盘）。
     若窗口长度 k 天（含目标日），则基准日为 past_closes[-k]；若历史已触发严重异动则不跨越 reset_floor_day 之前！
     """
-    best = None
+    best: dict | None = None
     limit_k = min(max_days, len(past_closes))
     for k in range(1, limit_k + 1):
         b_day, b_close = past_closes[-k]
@@ -253,7 +333,7 @@ def calc_window_threshold(
             continue
         idx_chg = idx_ref / b_idx - 1.0
         p_hard = b_close * (1.0 + target_dev + idx_chg)
-        if best is None or p_hard < best["p_hard"]:
+        if best is None or p_hard < float(best["p_hard"]):
             p_98 = b_close * (1.0 + (target_dev - 0.02) + idx_chg)
             p_95 = b_close * (1.0 + (target_dev - 0.05) + idx_chg)
             p_93 = b_close * (1.0 + (target_dev - 0.07) + idx_chg)
@@ -412,36 +492,40 @@ def main():
     notice_errs = {}
     need_5m = bool(args.strategy.strip())
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=min(16, len(all_syms) + len(codes) * 2 + 2)) as ex:
-        fut_quotes = ex.submit(fetch_tencent_quotes, all_syms)
-        fut_klines = {sym: ex.submit(fetch_sina_kline, sym, 36) for sym in all_syms}
-        fut_5m = {sym: ex.submit(fetch_sina_5m_kline, sym, 50) for sym in stk_syms} if need_5m else {}
-        fut_notices = {c: ex.submit(fetch_abnormal_notices, c) for c in codes}
+    async_res = _fetch_all_async_http2(all_syms, stk_syms, codes, need_5m)
+    if async_res is not None:
+        quotes, klines, klines_5m, notices, notice_errs = async_res
+    else:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(16, len(all_syms) + len(codes) * 2 + 2)) as ex:
+            fut_quotes = ex.submit(fetch_tencent_quotes, all_syms)
+            fut_klines = {sym: ex.submit(fetch_sina_kline, sym, 36) for sym in all_syms}
+            fut_5m = {sym: ex.submit(fetch_sina_5m_kline, sym, 50) for sym in stk_syms} if need_5m else {}
+            fut_notices = {c: ex.submit(fetch_abnormal_notices, c) for c in codes}
 
-        try:
-            quotes = fut_quotes.result(timeout=4.0)
-        except Exception as exc:
-            print(f"[ERROR astock_intraday_check] fetch_tencent_quotes failed: {type(exc).__name__}: {exc}", file=sys.stderr)
-            quotes = {}
-        for sym, fut in fut_klines.items():
             try:
-                klines[sym] = fut.result()
+                quotes = fut_quotes.result(timeout=4.0)
             except Exception as exc:
-                print(f"[WARN astock_intraday_check] fetch_sina_kline({sym}) failed: {type(exc).__name__}: {exc}", file=sys.stderr)
-                klines[sym] = []
-        for sym, fut in fut_5m.items():
-            try:
-                klines_5m[sym] = fut.result()
-            except Exception as exc:
-                print(f"[ERROR astock_intraday_check] fetch_sina_5m_kline({sym}) failed: {type(exc).__name__}: {exc}", file=sys.stderr)
-                klines_5m[sym] = []
-        for c, fut in fut_notices.items():
-            try:
-                notices[c] = fut.result()
-                notice_errs[c] = None
-            except Exception as e:
-                notices[c] = []
-                notice_errs[c] = str(e)
+                print(f"[ERROR astock_intraday_check] fetch_tencent_quotes failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+                quotes = {}
+            for sym, fut in fut_klines.items():
+                try:
+                    klines[sym] = fut.result()
+                except Exception as exc:
+                    print(f"[WARN astock_intraday_check] fetch_sina_kline({sym}) failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+                    klines[sym] = []
+            for sym, fut in fut_5m.items():
+                try:
+                    klines_5m[sym] = fut.result()
+                except Exception as exc:
+                    print(f"[ERROR astock_intraday_check] fetch_sina_5m_kline({sym}) failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+                    klines_5m[sym] = []
+            for c, fut in fut_notices.items():
+                try:
+                    notices[c] = fut.result()
+                    notice_errs[c] = None
+                except Exception as e:
+                    notices[c] = []
+                    notice_errs[c] = str(e)
 
     results = [
         analyze_one(

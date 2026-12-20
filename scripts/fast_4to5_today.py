@@ -100,8 +100,6 @@ RE_LHASA = re.compile(r"(?:拉萨|山南|昌都)")
 RE_INST = re.compile(r"机构专用")
 
 SSL_CTX = ssl.create_default_context()
-SSL_CTX.check_hostname = False
-SSL_CTX.verify_mode = ssl.CERT_NONE
 
 
 def validate_4to5_threshold(threshold: int | float) -> int:

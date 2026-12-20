@@ -284,6 +284,9 @@ def main() -> int:
             rc2, out2, err2 = _run_cmd([sys.executable, str(SCRIPTS / "us_price_db_benchmarks.py")], timeout_s=180)
             if rc2 != 0:
                 errors.append(f"us_price_db_benchmarks rc={rc2}: {(err2 or out2)[-240:]}")
+            rc2b, out2b, err2b = _run_cmd([sys.executable, str(SCRIPTS / "us_price_db_refresh_aux.py"), "--only", "sectors"], timeout_s=180)
+            if rc2b != 0:
+                warnings.append(f"us_price_db_refresh_aux(sectors) rc={rc2b}: {(err2b or out2b)[-240:]}")
 
         # Step 2: Zero-lag hard gates (max_date + >=95% coverage + held 100% coverage)
         price_health, gate_errs = _verify_price_gates(expected_date)

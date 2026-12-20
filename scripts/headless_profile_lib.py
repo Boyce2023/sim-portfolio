@@ -47,6 +47,7 @@ def tgb_fetch_headless(roster: list[dict], min_date: str, cached: dict[str, dict
     errs, reqs_used, halted, budget_hit, clean_ok = [], 0, False, False, False
     uniq: dict[str, dict] = {}
     attempted_pids: set[str] = set()
+    fresh_html: dict[str, str] = {}
     with sync_playwright() as p:
         browser = p.chromium.launch(
             headless=True, channel="chromium",
@@ -109,6 +110,8 @@ def tgb_fetch_headless(roster: list[dict], min_date: str, cached: dict[str, dict
                             if rid and rid not in old_map:
                                 old_map[rid] = c
                     merged_cm = sorted(old_map.values(), key=lambda c: c.get("pub_dt", ""))
+                    if g.get("body_html"):
+                        fresh_html[x["pid"]] = str(g["body_html"])
                     cached[x["pid"]] = {
                         **x,
                         "pub_dt": g.get("pub_dt") or f"{x['pub_date']} 18:00",
@@ -124,7 +127,10 @@ def tgb_fetch_headless(roster: list[dict], min_date: str, cached: dict[str, dict
                 errs.append(f"AUTH_EXPIRED:trunc={trunc}/{len(eval_pids)}<=260c")
             elif not halted:
                 clean_ok = True
-            return [{**cached[pid], "tier": uniq[pid]["tier"], "kol": uniq[pid]["kol"]} for pid in uniq if pid in cached], errs
+            return [
+                {**cached[pid], "tier": uniq[pid]["tier"], "kol": uniq[pid]["kol"], **({"body_html": fresh_html[pid]} if pid in fresh_html else {})}
+                for pid in uniq if pid in cached
+            ], errs
         finally:
             try:
                 ctx.close()

@@ -28,6 +28,11 @@ import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import requests
 from bs4 import BeautifulSoup
+from pathlib import Path
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
 os.environ["NO_PROXY"] = "*"
 os.environ["no_proxy"] = "*"
@@ -155,6 +160,24 @@ def init_db(db_path: str):
     conn.commit()
     conn.close()
 
+def _extract_article_clean(art_text: str, url: str, fallback_content: str) -> str:
+    """Denoise full news/announcement HTML via infra.web_clean_fetch (opt-in only; default OFF for 100% verbatim fidelity)."""
+    fb = str(fallback_content or "").strip()
+    if os.environ.get("USE_WEB_CLEAN_FETCH", "0") != "1" or not art_text:
+        return fb
+    try:
+        from infra.web_clean_fetch import extract_clean_markdown
+
+        pref = os.environ.get("NEWS_WEB_CLEAN_PREFER", "defuddle")
+        res = extract_clean_markdown(art_text, url=url, prefer=pref)
+        md = str(res.get("markdown") or "").strip()
+        if md and len(md) >= min(60, max(20, int(len(fb) * 0.4))):
+            return md
+    except Exception:
+        pass
+    return fb
+
+
 def fetch_cctv_day(date_compact: str):
     """抓取单日央视新闻联播所有条目文字稿及精确秒级发布时间
     date_compact: "YYYYMMDD", 如 "20210105"
@@ -176,7 +199,7 @@ def fetch_cctv_day(date_compact: str):
         for it in items:
             a = it.find("a")
             if a and a.get("href"):
-                href = a["href"].strip()
+                href = str(a.get("href") or "").strip()
                 if "VIDE" in href and href.endswith(".shtml"):
                     news_links.append(href)
         
@@ -221,7 +244,8 @@ def fetch_cctv_day(date_compact: str):
                 title = title_node.text.strip().replace("[视频]", "").strip() if title_node else ""
                 
                 cnt_node = art_soup.find("div", class_="cnt_bd") or art_soup.find("div", class_="content_area")
-                content = cnt_node.text.strip() if cnt_node else ""
+                bs_content = cnt_node.text.strip() if cnt_node else ""
+                content = _extract_article_clean(art_text, link, bs_content)
                 
                 # 清洗正文
                 content = content.replace("央视网消息（新闻联播）：", "").replace("央视网消息(新闻联播)：", "").strip()

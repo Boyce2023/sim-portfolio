@@ -10,6 +10,7 @@ ROOT = Path("/Users/huaichuaibeimeng/claude-projects")
 sys.path.insert(0, str(ROOT / "sim-portfolio/scripts"))
 from crawler_guard_lib import guard_check
 from crawler_http_client import CrawlerBlockedError, GuardedHttpSession
+from ocr_mlx_adapter import try_mlx_ocr
 
 MEDIA_DIR = ROOT / "sim-portfolio/data/cold_data/zsxq_media"
 MANIFEST = MEDIA_DIR / "image_manifest.jsonl"
@@ -125,12 +126,19 @@ def run_pass(limit_yms: set[str] | None = None) -> dict:
                 rec = {k: it[k] for k in ("topic_hash", "topic_id", "date", "parsed_time", "author", "text_head", "img_idx", "image_id", "w", "h", "local_path")}
                 if it.get("local_path"):
                     try:
-                        proc.stdin.write(it["local_path"] + "\n"); proc.stdin.flush()
-                        out = proc.stdout.readline()
-                        res = json.loads(out) if out else {}
-                        rec["ocr_chars"], rec["ocr_text"], rec["status"] = int(res.get("chars") or 0), res.get("text") or "", "OK"
+                        mlx_txt, mlx_tag = try_mlx_ocr(it["local_path"])
+                        if mlx_txt:
+                            rec["ocr_chars"], rec["ocr_text"], rec["ocr_engine"], rec["status"] = len(mlx_txt), mlx_txt, mlx_tag, "OK"
+                        else:
+                            if proc.stdin is None or proc.stdout is None:
+                                raise RuntimeError("ocr_vision stdio unavailable")
+                            proc.stdin.write(it["local_path"] + "\n"); proc.stdin.flush()
+                            out = proc.stdout.readline()
+                            res = json.loads(out) if out else {}
+                            rec["ocr_chars"], rec["ocr_text"], rec["status"] = int(res.get("chars") or 0), res.get("text") or "", "OK"
+                            rec["ocr_engine"] = "apple_vision" if mlx_tag == "vision_default" else f"apple_vision_fallback:{mlx_tag}"
                     except Exception as e:
-                        rec["status"], rec["ocr_chars"], rec["ocr_text"] = f"OCR_ERR:{e}", 0, ""
+                        rec["status"], rec["ocr_chars"], rec["ocr_text"], rec["ocr_engine"] = f"OCR_ERR:{e}", 0, "", "error"
                 else:
                     rec["status"], rec["ocr_chars"], rec["ocr_text"] = f"DL_ERR:{it.get('dl_err')}", 0, ""
                 if rec["status"] == "OK" or it.get("perm"):
@@ -143,7 +151,9 @@ def run_pass(limit_yms: set[str] | None = None) -> dict:
                     stats["chars"] += rec["ocr_chars"]
         finally:
             try:
-                proc.stdin.close(); proc.wait(timeout=5)
+                if proc.stdin is not None:
+                    proc.stdin.close()
+                proc.wait(timeout=5)
             except Exception:
                 proc.kill()
 

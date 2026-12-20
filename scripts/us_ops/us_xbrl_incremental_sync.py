@@ -474,6 +474,43 @@ def build_candidate_pool(
     return candidates, master_tickers
 
 
+def _prefetch_sec_submissions_async(
+    cik_keys: List[str],
+    max_rate_rps: float = 6.5,
+    batch_size: int = 24,
+) -> Dict[str, Dict[str, Any]]:
+    """Polite HTTP/2 SEC submissions batch prefetcher (`per_host=3`, `<=6.5 req/s` << SEC 10 req/s)."""
+    if not cik_keys:
+        return {}
+    root_s = str(ROOT)
+    if root_s not in sys.path:
+        sys.path.insert(0, root_s)
+    from infra.async_http_client import fetch_many
+
+    out: Dict[str, Dict[str, Any]] = {}
+    hdrs = {"User-Agent": SEC_USER_AGENT, "Accept-Encoding": "gzip, deflate"}
+    for i in range(0, len(cik_keys), batch_size):
+        chunk = cik_keys[i : i + batch_size]
+        urls = [f"https://data.sec.gov/submissions/CIK{ck}.json" for ck in chunk]
+        t_b = time.monotonic()
+        res = fetch_many(
+            urls, concurrency=3, per_host=3, timeout=25.0, retries=2, headers=hdrs,
+        )
+        for ck, r in zip(chunk, res):
+            if r.get("ok") and r.get("text"):
+                try:
+                    data = json.loads(r["text"])
+                    if isinstance(data, dict):
+                        out[ck] = data
+                except Exception:
+                    pass
+        min_s = len(chunk) / max(1.0, max_rate_rps)
+        rem = min_s - (time.monotonic() - t_b)
+        if rem > 0 and (i + batch_size) < len(cik_keys):
+            time.sleep(rem)
+    return out
+
+
 def inspect_submissions_and_sync_cache(
     candidates: List[Dict[str, Any]],
     client: SecClient,
@@ -504,6 +541,28 @@ def inspect_submissions_and_sync_cache(
     tsm_flag: Optional[str] = None
     tsm_detail: Dict[str, Any] = {}
 
+    # Wave 4: polite HTTP/2 batch prefetch for uncached SEC submissions (<=6.5 req/s, per_host=3)
+    uncached_ciks: List[str] = []
+    seen_unc: set[str] = set()
+    for c in candidates:
+        ck = f"{c['cik']:010d}"
+        cached = sub_cache.get(ck)
+        use_cached = (
+            not force_submissions
+            and cached is not None
+            and (now_ts - float(cached.get("checked_ts", 0))) < ttl_s
+            and not c["is_foreign_pool"]
+        )
+        if not use_cached and ck not in seen_unc:
+            seen_unc.add(ck)
+            uncached_ciks.append(ck)
+    prefetched_subs: Dict[str, Dict[str, Any]] = {}
+    if len(uncached_ciks) >= 4:
+        try:
+            prefetched_subs = _prefetch_sec_submissions_async(uncached_ciks)
+        except Exception:
+            prefetched_subs = {}
+
     active_targets: List[Dict[str, Any]] = []
     for idx, c in enumerate(candidates):
         tk, cik = c["ticker"], c["cik"]
@@ -519,7 +578,7 @@ def inspect_submissions_and_sync_cache(
             sub_meta = cached
             sub_hits += 1
         else:
-            sub = client.get_json(f"https://data.sec.gov/submissions/CIK{cik_key}.json", timeout=25)
+            sub = prefetched_subs.pop(cik_key, None) or client.get_json(f"https://data.sec.gov/submissions/CIK{cik_key}.json", timeout=25)
             sub_api_calls += 1
             if not sub:
                 failed_submissions.append({"ticker": tk, "cik": cik_key})
@@ -1530,12 +1589,15 @@ def run_incremental_sync(
 
     all_rows: List[Dict[str, Any]] = []
     if active_targets:
-        n_w = min(workers, max(1, os.cpu_count() or 4), len(active_targets))
+        root_s = str(ROOT)
+        if root_s not in sys.path:
+            sys.path.insert(0, root_s)
+        from infra.parallel_compute_policy import get_parallel_policy, map_parallel_cpu
+        pol = get_parallel_policy("cpu_sweep")
+        n_w = min(workers, int(pol["process_workers"]), len(active_targets))
         tasks = [(m, fx_map, CUTOFF_FILED) for m in active_targets]
-        with ProcessPoolExecutor(max_workers=n_w) as ex:
-            futs = [ex.submit(_extract_one_company, t) for t in tasks]
-            for fut in as_completed(futs):
-                all_rows.extend(fut.result())
+        for rows_part in map_parallel_cpu(_extract_one_company, tasks, max_workers=n_w):
+            all_rows.extend(rows_part)
 
     # P1-11 (2026-12-14): Parse TSM & ASML quarterly 6-K HTML exhibits to close 11-month 20-F lag
     foreign_6k_summary: Dict[str, Any] = {}

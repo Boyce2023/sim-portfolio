@@ -1,11 +1,15 @@
 #!/opt/homebrew/bin/python3.13
 """Daily incremental Taoguba KOL live crawler (pure ephemeral incognito headless Chromium; zero login)."""
-import argparse, datetime as dt, json, sys
+import argparse, datetime as dt, json, os, sys
 from pathlib import Path
 import pandas as pd
 
 assert "yfinance" not in sys.modules, "D12 VIOLATION"
-sys.path.insert(0, str(Path(__file__).parent))
+_SCRIPTS_DIR = Path(__file__).resolve().parent
+_REPO_ROOT = _SCRIPTS_DIR.parent.parent
+sys.path.insert(0, str(_SCRIPTS_DIR))
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 from tgb_kol_parser_lib import build_matcher, next_buy_date, parse_post_signals
 from crawler_guard_lib import atomic_write_json, atomic_write_parquet, guard_check
 from headless_profile_lib import tgb_fetch_headless
@@ -29,6 +33,25 @@ POST_COLS = ["buy_d", "pub_dt", "kol", "uid", "pid", "tier", "title", "body_len"
 
 CORE_TIERS = ("core_attack", "core4_strict")
 DEFENSE_TIERS = ("defense_regime",)
+
+
+def clean_tgb_post_html(html_fragment: str, pid: str = "", fallback_text: str = "") -> str:
+    """Denoise TGB post HTML via infra.web_clean_fetch (opt-in only; default OFF for 100% verbatim fidelity)."""
+    fb = str(fallback_text or "").strip()
+    if os.environ.get("USE_WEB_CLEAN_FETCH", "0") != "1" or not html_fragment or "<" not in html_fragment:
+        return fb
+    try:
+        from infra.web_clean_fetch import extract_clean_markdown
+
+        wrapped = f"<!DOCTYPE html><html><body><article>{html_fragment}</article></body></html>"
+        pref = os.environ.get("TGB_WEB_CLEAN_PREFER", "trafilatura")
+        res = extract_clean_markdown(wrapped, url=f"https://www.tgb.cn/a/{pid}", prefer=pref)
+        md = str(res.get("markdown") or "").strip()
+        if md and (not fb or len(md) >= min(60, int(len(fb) * 0.4))):
+            return md
+    except Exception:
+        pass
+    return fb
 NOISE_TIERS = ("noise_anti", "anti5", "watch_noise")
 PREMARKET_EXTRA_UIDS = ("13498098", "7105646", "15114043")  # 九凤盘龙、朱雀路作手、酒馆老李
 _GRADE_RANK = {"A": 0, "B": 1, "C": 2, "D": 3}
@@ -316,6 +339,8 @@ def main() -> int:
                     media_items.append({"pid": p["pid"], "src_type": "comment", "rid": str(cm.get("rid", "")), "kol": p["kol"], "uid": str(p["uid"]), "pub_dt": cm.get("pub_dt") or p["pub_dt"], "img_idx": idx, "url": u})
     ocr_map = run_tgb_media_ocr(media_items) if media_items else {}
     for p in fetched:
+        if p.get("body_html"):
+            p["btxt"] = clean_tgb_post_html(str(p.pop("body_html", "")), pid=str(p.get("pid") or ""), fallback_text=str(p.get("btxt") or ""))
         p_ocr = [ocr_map.get(u, "").strip() for u in (p.get("image_urls") or []) if ocr_map.get(u, "").strip()]
         p["ocr_text"] = "\n".join(p_ocr)
         cm_ocrs = []
@@ -338,7 +363,7 @@ def main() -> int:
         "ocr_text": p.get("ocr_text", ""), "author_comments_json": json.dumps(p.get("author_comments") or [], ensure_ascii=False),
         "comment_ocr_text": p.get("comment_ocr_text", ""), "fetched_at": as_of,
     } for p in fetched if p.get("btxt")]
-    pdf_new = pd.DataFrame(post_rows, columns=POST_COLS)
+    pdf_new = pd.DataFrame(post_rows, columns=pd.Index(POST_COLS))
     if POSTS_PQ.exists():
         pold = pd.read_parquet(POSTS_PQ)
         for c in POST_COLS:
@@ -383,7 +408,7 @@ def main() -> int:
                     "intent": intent, "raw_snippet": f"[{lr.get('alias_phrase','')}] {lr.get('match_reason','')}"[:380], "fetched_at": as_of,
                 }
         new_rows.extend(by_c6.values())
-    ndf = pd.DataFrame(new_rows, columns=COLS)
+    ndf = pd.DataFrame(new_rows, columns=pd.Index(COLS))
     if SIG_PQ.exists():
         old = pd.read_parquet(SIG_PQ)
         for c, dv in (("match_source", "exact"), ("intent", "tomorrow_plan")):

@@ -10,6 +10,9 @@ from typing import Any
 assert "yfinance" not in sys.modules, "D12 VIOLATION"
 
 SIM_DIR = Path(__file__).resolve().parent.parent
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ocr_mlx_adapter import try_mlx_ocr  # noqa: E402
 MEDIA_DIR = SIM_DIR / "data/cold_data/tgb_media"
 MANIFEST = MEDIA_DIR / "image_manifest.jsonl"
 IMG_ROOT = MEDIA_DIR / "images"
@@ -116,12 +119,19 @@ def run_tgb_media_ocr(items: list[dict[str, Any]]) -> dict[str, str]:
                 rec = {k: it.get(k) for k in ("pid", "src_type", "rid", "kol", "uid", "pub_dt", "img_idx", "url", "local_path")}
                 if it.get("local_path") and proc is not None:
                     try:
-                        proc.stdin.write(it["local_path"] + "\n"); proc.stdin.flush()
-                        out = proc.stdout.readline()
-                        js = json.loads(out) if out else {}
-                        rec["ocr_chars"], rec["ocr_text"], rec["status"] = int(js.get("chars") or 0), js.get("text") or "", "OK"
+                        mlx_txt, mlx_tag = try_mlx_ocr(it["local_path"])
+                        if mlx_txt:
+                            rec["ocr_chars"], rec["ocr_text"], rec["ocr_engine"], rec["status"] = len(mlx_txt), mlx_txt, mlx_tag, "OK"
+                        else:
+                            if proc.stdin is None or proc.stdout is None:
+                                raise RuntimeError("ocr_vision stdio unavailable")
+                            proc.stdin.write(it["local_path"] + "\n"); proc.stdin.flush()
+                            out = proc.stdout.readline()
+                            js = json.loads(out) if out else {}
+                            rec["ocr_chars"], rec["ocr_text"], rec["status"] = int(js.get("chars") or 0), js.get("text") or "", "OK"
+                            rec["ocr_engine"] = "apple_vision" if mlx_tag == "vision_default" else f"apple_vision_fallback:{mlx_tag}"
                     except Exception as exc:
-                        rec["ocr_chars"], rec["ocr_text"], rec["status"] = 0, "", f"OCR_ERR:{exc}"
+                        rec["ocr_chars"], rec["ocr_text"], rec["ocr_engine"], rec["status"] = 0, "", "error", f"OCR_ERR:{exc}"
                 else:
                     rec["ocr_chars"], rec["ocr_text"], rec["status"] = 0, "", f"DL_ERR:{it.get('dl_err') or 'NO_OCR_BIN'}"
                 # Only persist OK or permanent TINY_FILE/HTTP_404 to avoid poisoning retryable transient errors
@@ -129,11 +139,14 @@ def run_tgb_media_ocr(items: list[dict[str, Any]]) -> dict[str, str]:
                     ym = str(rec.get("pub_dt") or "unknown")[:7]
                     with (OCR_ROOT / f"{ym}.jsonl").open("a", encoding="utf-8") as of:
                         of.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                    cache[rec["url"]] = rec
+                    if rec.get("url"):
+                        cache[str(rec["url"])] = rec
         finally:
             if proc is not None:
                 try:
-                    proc.stdin.close(); proc.wait(timeout=5)
+                    if proc.stdin is not None:
+                        proc.stdin.close()
+                    proc.wait(timeout=5)
                 except Exception:
                     proc.kill()
     return {u: str(v.get("ocr_text") or "") for u, v in cache.items()}

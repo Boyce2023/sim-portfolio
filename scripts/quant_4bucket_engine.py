@@ -54,7 +54,7 @@ def _sync_account_nav(acc: dict) -> None:
     apply_nav(acc, calc_nav(acc), initial_capital=INITIAL_CAPITAL_CN)
 
 TZ_CN = dt.timezone(dt.timedelta(hours=8))
-SSL_CTX = ssl._create_unverified_context()
+SSL_CTX = ssl.create_default_context()
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 
 LEDGER_PATH = ROOT / "data" / "quant_4bucket_ledger.json"

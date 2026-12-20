@@ -45,16 +45,17 @@ CARD_SCHEMA = {
 def build_prompt(ticker: str) -> str:
     return (
         f"Execute Mode 1 US equity screen for {ticker} (strictly no A-share yfinance).\n"
-        f"1. Read {ROOT}/sim-portfolio/data/us_v4_live/live_buwen_v4_core_board_latest.csv, "
-        f"{ROOT}/sim-portfolio/data/us_research_verdicts_ssot.json, and "
-        f"{ROOT}/sim-portfolio/data/us_stale_model_priority_latest.json (ticker_flags) for {ticker}.\n"
+        f"1. Run /opt/homebrew/bin/python3.13 {ROOT}/sim-portfolio/scripts/us_ops/us_fact_pack_cli.py "
+        f"--tickers {ticker} --role pick (reads domain='us' cache for V4, XBRL, price, SSOT, stale_flag).\n"
         f"2. Call sec-edgar MCP analyze_form4_transactions(identifier='{ticker}', days=90, limit=15); "
         f"separate open-market P/S from tax-withholding F.\n"
-        f"3. Run /opt/homebrew/bin/python3.13 {ROOT}/infra/google_ai/semantic_vault.py search "
-        f"'{ticker} bottleneck' --scope all --exclude-path astock --exclude-path A股 --exclude-path a股 --top 3.\n"
-        f"4. Verify live price/marketCap via yf quote {ticker} if needed; never use sell-side target prices.\n"
-        f"5. If local GS files exist under {ROOT}/output/us_research_backlog_20261207/gs_reports/{ticker}/, "
-        f"use {ROOT}/infra/google_ai/gemini_web_tools.py file-qa for supply bottleneck & G1-G4 only.\n"
+        f"3. Run /opt/homebrew/bin/python3.13 {ROOT}/sim-portfolio/scripts/us_ops/us_transcript_search_cli.py "
+        f"search '{ticker} bottleneck' --top 5 (LOCATE ONLY — if any hit is relevant to guidance/bottleneck/bear case, "
+        f"MUST read the full original source file/section via read_file before drawing any conclusion).\n"
+        f"4. For any IR/earnings URL or 6-K/research PDF under {ROOT}/output/us_research_backlog_20261207/gs_reports/{ticker}/, "
+        f"run /opt/homebrew/bin/python3.13 {ROOT}/sim-portfolio/scripts/us_ops/us_mode1_doc_ingest_cli.py web <url> or pdf <path> "
+        f"and MUST read the returned full_text_path completely (NEVER judge from preview or partial pages).\n"
+        f"5. Verify live price/marketCap via yf quote {ticker} if needed; never use sell-side target prices.\n"
         f"Return concise Chinese fields via finish tool matching schema."
     )
 

@@ -7,18 +7,106 @@ Fetches & maintains 4 datasets in sim-portfolio/data/attention_pit/:
   4. retail_hot_rank_daily.parquet       (Eastmoney stockrank daily snapshot)
 """
 from __future__ import annotations
-import argparse, concurrent.futures as cf, json, os, random, sys, time
-from datetime import datetime
+import argparse, concurrent.futures as cf, importlib.util, json, os, random, sys, time
+from collections.abc import Callable
+from datetime import datetime, timedelta
 from pathlib import Path
+from typing import Any
+from urllib.parse import urlencode
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from crawler_guard_lib import atomic_write_parquet, guard_check
+from crawler_guard_lib import (
+    SoftFuseTracker,
+    atomic_write_parquet,
+    guard_check,
+    record_requests,
+    record_success,
+    trip_circuit,
+    wait_domain_pacing,
+)
 from crawler_http_client import GuardedHttpSession
+from crawler_policies import classify_response_block, get_policy
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "attention_pit"
 EM_URL = "https://datacenter-web.eastmoney.com/api/data/v1/get"
 HEADERS = {"Referer": "https://data.eastmoney.com/"}
+_ASYNC_HTTP_PY = Path(__file__).resolve().parents[2] / "infra" / "async_http_client.py"
+_ASYNC_HTTP_MOD = None
+_ASYNC_HTTP_TRIED = False
+
+
+def _load_async_http():
+    """Lazily load infra/async_http_client.py; return None for graceful GuardedHttpSession fallback."""
+    global _ASYNC_HTTP_MOD, _ASYNC_HTTP_TRIED
+    if not _ASYNC_HTTP_TRIED:
+        _ASYNC_HTTP_TRIED = True
+        try:
+            if _ASYNC_HTTP_PY.is_file():
+                spec = importlib.util.spec_from_file_location("async_http_client", _ASYNC_HTTP_PY)
+                if spec and spec.loader:
+                    mod = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(mod)
+                    _ASYNC_HTTP_MOD = mod
+        except Exception:
+            _ASYNC_HTTP_MOD = None
+    return _ASYNC_HTTP_MOD
+
+
+def _fetch_json_batch_async(domain: str, urls: list[str], *, workers: int = 2, retries: int = 2, wave_size: int = 4) -> list[dict]:
+    """Fetch multiple JSON URLs over HTTP/2 keep-alive with strict per-host limit, pacing, and circuit-breaker guard."""
+    ahc = _load_async_http()
+    if ahc is None:
+        raise ImportError("async_http_client unavailable")
+    eff_workers = max(1, min(int(workers), 2))
+    pol = get_policy(domain)
+    min_delay = float(pol.get("min_delay") or 0.25)
+    soft_fuse = SoftFuseTracker(max_consecutive=2, max_total=5)
+    out: list[dict] = []
+    for i in range(0, len(urls), max(eff_workers, wave_size)):
+        wave = urls[i : i + max(eff_workers, wave_size)]
+        ok_g, rsn_g, _ = guard_check(domain, planned_reqs=len(wave))
+        if not ok_g:
+            raise RuntimeError(f"GUARD_SKIP:{rsn_g}")
+        wait_domain_pacing(domain, min_delay=min_delay)
+        t_wave = time.monotonic()
+        sent = 0
+        try:
+            resps = ahc.fetch_many(
+                wave,
+                concurrency=eff_workers,
+                per_host=eff_workers,
+                timeout=18.0,
+                retries=retries,
+                headers=HEADERS,
+                use_proxy_for_overseas=False,
+            )
+            sent = len(wave)
+        finally:
+            if sent > 0:
+                record_requests(domain, sent)
+        wave_elapsed = time.monotonic() - t_wave
+        for resp in resps:
+            st = int(resp.get("status") or 0)
+            txt = str(resp.get("text") or "")
+            u = str(resp.get("url") or "")
+            err_cls, detail = classify_response_block(domain, st, u, txt[:3000], expect_json=True)
+            if err_cls == "SOFT_RATE_LIMIT":
+                if soft_fuse.hit(detail):
+                    trip_circuit(domain, "RATE_LIMIT_BLOCK", f"soft_fuse({soft_fuse.total}):{detail}", manual_unlock=False)
+                raise RuntimeError(f"{err_cls}:{detail}")
+            if err_cls:
+                trip_circuit(domain, err_cls, detail, retry_after_sec=None)
+                raise RuntimeError(f"{err_cls}:{detail}")
+            if not resp.get("ok"):
+                raise RuntimeError(f"ASYNC_HTTP_ERR:{st}:{resp.get('error', '')}")
+            soft_fuse.ok()
+            record_success(domain, latency_sec=float(resp.get("elapsed_ms") or 0.0) / 1000.0)
+            out.append(json.loads(txt))
+        if i + len(wave) < len(urls):
+            gap = max(0.0, (len(wave) * min_delay) - wave_elapsed) + random.uniform(0.03, 0.10)
+            time.sleep(gap)
+    return out
 
 
 def _fetch_page(params: dict, retries: int = 2) -> tuple[int, list[dict]]:
@@ -48,15 +136,27 @@ def _fetch_all(report: str, columns: str, flt: str, sort_col: str, page_size: in
     if pages <= 1:
         return rows1
     all_rows = list(rows1)
+    rem_pages = list(range(2, pages + 1))
+    if _load_async_http() is not None:
+        urls = [f"{EM_URL}?{urlencode(dict(base, pageNumber=str(pg)))}" for pg in rem_pages]
+        payloads = _fetch_json_batch_async("datacenter-web.eastmoney.com", urls, workers=eff_workers, retries=2, wave_size=4)
+        for d in payloads:
+            if d.get("success") is True:
+                all_rows.extend(list((d.get("result") or {}).get("data") or []))
+            elif int(d.get("code") or 0) == 9201 or "数据为空" in str(d.get("message") or ""):
+                continue
+            else:
+                raise RuntimeError(f"success=False code={d.get('code')} msg={d.get('message')}")
+        return all_rows
+
     def _one(pg: int) -> list[dict]:
         time.sleep(random.uniform(0.15, 0.35))
         p = dict(base, pageNumber=str(pg))
         _, r = _fetch_page(p)
         return r
     with cf.ThreadPoolExecutor(max_workers=eff_workers) as ex:
-        futs = [ex.submit(_one, pg) for pg in range(2, pages + 1)]
-        for f in cf.as_completed(futs):
-            all_rows.extend(f.result())
+        for chunk in ex.map(_one, rem_pages):
+            all_rows.extend(chunk)
     return all_rows
 
 
@@ -246,44 +346,61 @@ def sync_broker_reports_pit(start_date: str, end_date: str | None = None) -> dic
             return float(v) if v not in (None, "", "-") else float("nan")
         except Exception:
             return float("nan")
-    rows, page = [], 1
+    def _broker_url(pg: int) -> str:
+        return (
+            f"https://reportapi.eastmoney.com/report/list?industryCode=*&pageSize=100&industry=*"
+            f"&rating=&ratingChange=&beginTime={start_date}&endTime={end_d}&pageNo={pg}"
+            f"&fields=&qType=0&orgCode=&code=*&rcode="
+        )
+
+    def _append_broker_rows(data: list[dict], dst: list[dict]) -> None:
+        for r in data:
+            rc = "" if r.get("ratingChange") is None else str(r.get("ratingChange"))
+            ttl = str(r.get("title") or "")
+            pdt = str(r.get("publishDate") or "")
+            dst.append({
+                "publish_date": pdt[:10], "publish_datetime": pdt,
+                "code": str(r.get("stockCode") or "").strip()[:6].zfill(6),
+                "name": str(r.get("stockName") or ""), "title": ttl,
+                "org_name": str(r.get("orgSName") or r.get("orgName") or ""),
+                "org_full_name": str(r.get("orgName") or ""), "org_code": str(r.get("orgCode") or ""),
+                "rating": str(r.get("emRatingName") or ""), "em_rating_name": str(r.get("emRatingName") or ""),
+                "s_rating_name": str(r.get("sRatingName") or ""), "rating_change_code": rc,
+                "rating_change_label": rc_map.get(rc, "无评级"),
+                "is_first_coverage": bool(rc == "2" or "首次" in ttl),
+                "eps_pred_y0": _fl(r.get("predictThisYearEps")), "eps_pred_y1": _fl(r.get("predictNextYearEps")),
+                "eps_pred_y2": _fl(r.get("predictNextTwoYearEps")), "pe_pred_y0": _fl(r.get("predictThisYearPe")),
+                "pe_pred_y1": _fl(r.get("predictNextYearPe")), "pe_pred_y2": _fl(r.get("predictNextTwoYearPe")),
+                "industry_name": str(r.get("indvInduName") or ""), "industry_code": str(r.get("indvInduCode") or ""),
+                "author": str(r.get("author") or ""), "indv_is_new": str(r.get("indvIsNew") or ""),
+                "info_code": str(r.get("infoCode") or ""), "qtype": 0,
+            })
+
+    rows: list[dict] = []
     with GuardedHttpSession(domain="reportapi.eastmoney.com", timeout=(6.0, 18.0), default_headers=HEADERS) as sess:
-        while True:
-            url = (
-                f"https://reportapi.eastmoney.com/report/list?industryCode=*&pageSize=100&industry=*"
-                f"&rating=&ratingChange=&beginTime={start_date}&endTime={end_d}&pageNo={page}"
-                f"&fields=&qType=0&orgCode=&code=*&rcode="
-            )
-            resp = sess.get(url, expect_json=True)
-            resp.raise_for_status()
-            res = resp.json()
-            data = res.get("data") or []
-            if not data:
-                break
-            for r in data:
-                rc = "" if r.get("ratingChange") is None else str(r.get("ratingChange"))
-                ttl = str(r.get("title") or "")
-                pdt = str(r.get("publishDate") or "")
-                rows.append({
-                    "publish_date": pdt[:10], "publish_datetime": pdt,
-                    "code": str(r.get("stockCode") or "").strip()[:6].zfill(6),
-                    "name": str(r.get("stockName") or ""), "title": ttl,
-                    "org_name": str(r.get("orgSName") or r.get("orgName") or ""),
-                    "org_full_name": str(r.get("orgName") or ""), "org_code": str(r.get("orgCode") or ""),
-                    "rating": str(r.get("emRatingName") or ""), "em_rating_name": str(r.get("emRatingName") or ""),
-                    "s_rating_name": str(r.get("sRatingName") or ""), "rating_change_code": rc,
-                    "rating_change_label": rc_map.get(rc, "无评级"),
-                    "is_first_coverage": bool(rc == "2" or "首次" in ttl),
-                    "eps_pred_y0": _fl(r.get("predictThisYearEps")), "eps_pred_y1": _fl(r.get("predictNextYearEps")),
-                    "eps_pred_y2": _fl(r.get("predictNextTwoYearEps")), "pe_pred_y0": _fl(r.get("predictThisYearPe")),
-                    "pe_pred_y1": _fl(r.get("predictNextYearPe")), "pe_pred_y2": _fl(r.get("predictNextTwoYearPe")),
-                    "industry_name": str(r.get("indvInduName") or ""), "industry_code": str(r.get("indvInduCode") or ""),
-                    "author": str(r.get("author") or ""), "indv_is_new": str(r.get("indvIsNew") or ""),
-                    "info_code": str(r.get("infoCode") or ""), "qtype": 0,
-                })
-            if len(data) < 100 or page >= int(res.get("TotalPage") or 1):
-                break
-            page += 1
+        resp = sess.get(_broker_url(1), expect_json=True)
+        resp.raise_for_status()
+        res1 = resp.json()
+        data1 = res1.get("data") or []
+        _append_broker_rows(data1, rows)
+        total_pages = int(res1.get("TotalPage") or 1)
+        if len(data1) >= 100 and total_pages > 1:
+            rem_pages = list(range(2, total_pages + 1))
+            if _load_async_http() is not None:
+                urls = [_broker_url(pg) for pg in rem_pages]
+                payloads = _fetch_json_batch_async("reportapi.eastmoney.com", urls, workers=2, retries=2, wave_size=4)
+                for res in payloads:
+                    _append_broker_rows(res.get("data") or [], rows)
+            else:
+                for pg in rem_pages:
+                    r_pg = sess.get(_broker_url(pg), expect_json=True)
+                    r_pg.raise_for_status()
+                    d_pg = (r_pg.json()).get("data") or []
+                    if not d_pg:
+                        break
+                    _append_broker_rows(d_pg, rows)
+                    if len(d_pg) < 100:
+                        break
     new_df = pd.DataFrame(rows)
     if not new_df.empty:
         new_df = new_df[new_df["info_code"].astype(str).str.len() > 0]
@@ -309,29 +426,47 @@ def main() -> int:
     ap.add_argument("--inc-days", type=int, default=14)
     ap.add_argument("--only", default="all", choices=("all", "survey", "survey_hist", "holder", "block", "hot", "broker"))
     args = ap.parse_args()
-    start_dt = (pd.Timestamp.now() - pd.Timedelta(days=args.inc_days)).strftime("%Y-%m-%d") if args.incremental else args.start
-    res = {"mode": "incremental" if args.incremental else "full", "start": start_dt}
-    tasks: list[tuple[str, object]] = []
+    start_dt = (datetime.now() - timedelta(days=args.inc_days)).strftime("%Y-%m-%d") if args.incremental else args.start
+    res: dict[str, Any] = {"mode": "incremental" if args.incremental else "full", "start": start_dt}
+    dc_tasks: list[tuple[str, Callable[[], dict]]] = []
+    other_tasks: list[tuple[str, Callable[[], dict]]] = []
     if args.only in ("all", "survey"):
-        tasks.append(("inst_survey", lambda: sync_inst_survey(start_dt)))
+        dc_tasks.append(("inst_survey", lambda: sync_inst_survey(start_dt)))
     if args.only == "survey_hist":
-        tasks.append(("inst_survey_hist", lambda: sync_inst_survey_hist(start_dt, "2025-12-10")))
+        dc_tasks.append(("inst_survey_hist", lambda: sync_inst_survey_hist(start_dt, "2025-12-10")))
     if args.only in ("all", "holder"):
-        tasks.append(("holder_num", lambda: sync_holder_num(start_dt)))
+        dc_tasks.append(("holder_num", lambda: sync_holder_num(start_dt)))
     if args.only in ("all", "block"):
-        tasks.append(("block_trade", lambda: sync_block_trade(start_dt)))
+        dc_tasks.append(("block_trade", lambda: sync_block_trade(start_dt)))
     if args.only in ("all", "hot"):
-        tasks.append(("hot_rank", sync_hot_rank))
+        other_tasks.append(("hot_rank", sync_hot_rank))
     if args.only in ("all", "broker"):
-        tasks.append(("broker_reports", lambda: sync_broker_reports_pit(start_dt)))
+        other_tasks.append(("broker_reports", lambda: sync_broker_reports_pit(start_dt)))
 
     errors: list[str] = []
-    for key, fn in tasks:
-        try:
-            res[key] = fn()  # type: ignore[operator]
-        except Exception as exc:
-            res[key] = {"ok": False, "error": f"{type(exc).__name__}:{exc}"}
-            errors.append(key)
+
+    def _run_group(group: list[tuple[str, Callable[[], dict]]]) -> list[tuple[str, dict, bool]]:
+        out_g: list[tuple[str, dict, bool]] = []
+        for key, fn in group:
+            try:
+                out_g.append((key, fn(), True))
+            except Exception as exc:
+                out_g.append((key, {"ok": False, "error": f"{type(exc).__name__}:{exc}"}, False))
+        return out_g
+
+    groups = [g for g in (dc_tasks, other_tasks) if g]
+    if len(groups) > 1:
+        # Parallelize across DIFFERENT hosts only (datacenter-web vs reportapi/emappdata)
+        with cf.ThreadPoolExecutor(max_workers=2) as ex:
+            group_results = list(ex.map(_run_group, groups))
+    else:
+        group_results = [_run_group(g) for g in groups]
+
+    for g_res in group_results:
+        for key, val, ok_item in g_res:
+            res[key] = val
+            if not ok_item:
+                errors.append(key)
     if errors:
         res["errors"] = errors
     res["ok"] = len(errors) == 0

@@ -57,7 +57,7 @@ def _get_klines_batch(codes: list[str], days: int = 20) -> dict[str, pd.DataFram
     if not DB_PATH.exists():
         return {}
 
-    conn = sqlite3.connect(str(DB_PATH))
+    conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
     results = {}
     for code in codes:
         try:

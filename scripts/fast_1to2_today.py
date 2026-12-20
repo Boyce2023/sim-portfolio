@@ -342,7 +342,7 @@ def _patch_today_daily_if_needed(df: pd.DataFrame) -> tuple[pd.DataFrame, bool]:
     last_bars = df[df["dt_str"] == max_d].copy()
     today_rows = []
     today_ts = pd.Timestamp(today_str)
-    for _, r in last_bars.iterrows():
+    for r in last_bars.to_dict("records"):
         c6 = r["ticker"][:6]
         lv = live_map.get(c6)
         if not lv or lv["close"] <= 0:
@@ -1354,7 +1354,7 @@ def build_cache(verbose: bool = True) -> dict:
     # 候选股遍历打分
     print(f">>> [4/4] 逐股严格按 V20 对齐计算先验题材分(含纯外行扣20分)、筹码底分、雪球/龙虎榜/封成比与三层净化门...")
     candidates = []
-    for _, r in fb_df.iterrows():
+    for r in fb_df.to_dict("records"):
         c6 = r["c6"]
         ti = stock_theme_meta.get(
             (latest_dt, c6),
@@ -2368,7 +2368,7 @@ def check_live(mock_open: str = ""):
     if "name_pen" not in df.columns:
         csrc_map = load_csrc_ind_map(target_dt=cache_obj.get("next_dt", ""))
         name_pens = []
-        for _, r_cand in df.iterrows():
+        for r_cand in df.to_dict("records"):
             c6_t = str(r_cand["c6"])
             cs_ind = str(csrc_map.get(c6_t, ""))
             cs_sec = cs_ind[:3] if cs_ind else "UNK"
@@ -2481,7 +2481,7 @@ def check_live(mock_open: str = ""):
             r_oh.get("runup_20d_hl"),
             r_oh.get("overhead_amt_ratio_20d"),
         )
-        for _, r_oh in df.iterrows()
+        for r_oh in df.to_dict("records")
     ]
     df["tot"] = df["tot"] + df["v18_pen"] + v20_fb20_pen + df["s62_oh_pen"]
 
@@ -2607,11 +2607,11 @@ def check_live(mock_open: str = ""):
         if len(wide_winners) > 0:
             ww_parts = "；".join(
                 f"{ww['ticker']} {ww['name']}[{ww['wide_tags']}|宽分{ww['wide_score']:.1f}/{tot_thr:.1f}|开{ww['o_pct']*100:+.2f}%]"
-                for _, ww in wide_winners.head(3).iterrows()
+                for ww in wide_winners.head(3).to_dict("records")
             )
             print(f"🟡【S4.5 宽口径兜底独立提示 k=1（绝不混入窄口径，仅全市场其余策略全无窄口径票时备选）】：{ww_parts}")
 
-    for _, r in df.sort_values(["ok", "wide_ok", "rank_sv"], ascending=[False, False, False]).iterrows():
+    for r in df.sort_values(["ok", "wide_ok", "rank_sv"], ascending=[False, False, False]).to_dict("records"):
         c_pen_str = f"+高潮{r['climax_pen']:.0f}" if r.get("climax_pen", 0.0) < 0 else ""
         v18_pen_str = f"+V18扣{abs(r['v18_pen']):.0f}" if r.get("v18_pen", 0.0) < 0 else ""
         oh3_pen_str = f"+OH3扣{abs(r['s62_oh_pen']):.0f}" if r.get("s62_oh_pen", 0.0) < 0 else ""
@@ -2716,7 +2716,7 @@ def evaluate_1to2_v19_df(cache_obj: dict, quotes_map: dict, mock_map: dict = Non
     if "name_pen" not in df.columns:
         csrc_map_v = load_csrc_ind_map(target_dt=str(cache_obj.get("next_dt") or cache_obj.get("buy_date") or ""))
         name_pens_v = []
-        for _, r_cand_v in df.iterrows():
+        for r_cand_v in df.to_dict("records"):
             c6_tv = str(r_cand_v["c6"])
             cs_ind_v = str(csrc_map_v.get(c6_tv, ""))
             cs_sec_v = cs_ind_v[:3] if cs_ind_v else "UNK"
@@ -2814,7 +2814,7 @@ def evaluate_1to2_v19_df(cache_obj: dict, quotes_map: dict, mock_map: dict = Non
             r_oh.get("runup_20d_hl"),
             r_oh.get("overhead_amt_ratio_20d"),
         )
-        for _, r_oh in df.iterrows()
+        for r_oh in df.to_dict("records")
     ]
     df["tot"] = df["s_prior_wk"] + df["s_quant"] + sc_climax_pen + df["v18_pen"] + v20_fb20_pen + df["s62_oh_pen"]
     df["tot_v18"] = df["tot"]

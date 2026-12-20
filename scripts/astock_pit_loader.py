@@ -196,13 +196,57 @@ def load_s62_ssot(verify_sha: bool = True) -> dict[str, Any]:
     return pkg
 
 
+def get_compute_policy(task_kind: str = "cpu_sweep") -> dict[str, Any]:
+    """Return adaptive M5 10-core parallel compute policy (auto-scales down on AMBER/RED RAM or thermal)."""
+    root_dir = str(Path(__file__).resolve().parent.parent.parent)
+    if root_dir not in sys.path:
+        sys.path.insert(0, root_dir)
+    from infra.parallel_compute_policy import get_parallel_policy
+    return get_parallel_policy(task_kind)
+
+
+def run_parallel_sweep(fn: Any, param_grid: Sequence[Any], max_workers: int | None = None) -> list[Any]:
+    """Execute top-level picklable backtest/factor sweep across M5 cores (auto-serial for <=2 items to avoid spawn overhead)."""
+    items = list(param_grid)
+    if len(items) <= 2:
+        return [fn(x) for x in items]
+    root_dir = str(Path(__file__).resolve().parent.parent.parent)
+    if root_dir not in sys.path:
+        sys.path.insert(0, root_dir)
+    from infra.parallel_compute_policy import map_parallel_cpu
+    return map_parallel_cpu(fn, items, max_workers=max_workers)
+
+
+def _sweep_worker_demo(bps: int) -> tuple[int, float, int]:
+    """Top-level pure CPU S6.2 bootstrap/fee sweep kernel for parallel parity benchmark."""
+    pkg = load_s62_ssot(verify_sha=False)
+    v2 = pkg["v2_s62"]
+    v3 = pkg["v3_s62"]
+    rets: list[float] = []
+    for df in (v2, v3):
+        col = "net_ret" if "net_ret" in df.columns else ("ret_net" if "ret_net" in df.columns else df.columns[-1])
+        vals = pd.to_numeric(df[col], errors="coerce").dropna().to_numpy(dtype=float)
+        rets.extend(vals.tolist())
+    adj = [r - (bps - 80) / 10000.0 for r in rets]
+    # Heavy deterministic rolling compounding stress (8000 cyclic shifts)
+    nav_acc = 0.0
+    n = len(adj)
+    for shift in range(8000):
+        nav = 1.0
+        for i in range(n):
+            nav *= 1.0 + adj[(i + shift) % n]
+        nav_acc += nav
+    return bps, round(nav_acc / 8000.0, 6), n
+
+
 def query_parquet_sql(
     sql: str, params: Sequence[Any] | Mapping[str, Any] | None = None, as_pandas: bool = False,
 ) -> pl.DataFrame | pd.DataFrame:
-    """Execute read-only SQL over parquet files via in-memory DuckDB (4GB / 4 threads cap)."""
+    """Execute read-only SQL over parquet files via in-memory DuckDB (adaptive threads, 4GB cap)."""
+    threads = max(2, min(8, int(get_compute_policy("polars_single").get("polars_threads", 4))))
     conn = duckdb.connect(":memory:", read_only=False)
     try:
-        conn.execute("SET memory_limit='4GB'; SET threads=4;")
+        conn.execute(f"SET memory_limit='4GB'; SET threads={threads};")
         rel = conn.sql(sql) if params is None else conn.sql(sql, params=params)
         df = rel.pl()
     finally:
@@ -243,10 +287,33 @@ def run_selftest() -> int:
     print(f"[PASS] query_parquet_sql: rows={len(sql_df)}, elapsed={(time.perf_counter() - t4) * 1000:.1f}ms")
     return 0
 
+def run_parallel_bench() -> int:
+    """Compare single-core vs adaptive M5 multi-core sweep with strict diff=0 assertion."""
+    pol = get_compute_policy("cpu_sweep")
+    grid = list(range(40, 200, 10))  # 16 independent S6.2 fee-stress points
+    t0 = time.perf_counter()
+    seq = [_sweep_worker_demo(b) for b in grid]
+    t_seq = time.perf_counter() - t0
+    t1 = time.perf_counter()
+    par = run_parallel_sweep(_sweep_worker_demo, grid)
+    t_par = time.perf_counter() - t1
+    assert seq == par, f"PARALLEL_DIFF_MISMATCH: {seq[:2]} != {par[:2]}"
+    print(json.dumps({
+        "ok": True, "diff_zero": True, "tasks": len(grid),
+        "workers": pol["process_workers"], "memory_tier": pol["memory_tier"],
+        "seq_s": round(t_seq, 3), "par_s": round(t_par, 3),
+        "speedup": round(t_seq / max(t_par, 0.001), 2),
+    }, ensure_ascii=False))
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="astock PIT Polars/DuckDB + Pandera loader")
     parser.add_argument("--selftest", action="store_true", help="Run 5-day PIT selftest")
+    parser.add_argument("--bench-parallel", action="store_true", help="Benchmark M5 parallel sweep vs single-core (diff=0)")
     args = parser.parse_args()
+    if args.bench_parallel:
+        return run_parallel_bench()
     return run_selftest() if args.selftest else (parser.print_help() or 0)
 
 if __name__ == "__main__":

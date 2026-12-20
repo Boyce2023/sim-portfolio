@@ -363,8 +363,14 @@ class TGBExtractor:
     def __init__(self, stock_names: set[str], max_ts: str = "2099-12-31 23:59") -> None:
         self.stock_names = stock_names
         if TGB_PQ.exists():
-            df = pd.read_parquet(TGB_PQ, columns=["pub_dt", "theme_views_json"])
-            df = df[df["pub_dt"].astype(str) <= max_ts].copy()
+            import polars as pl
+            df = (
+                pl.scan_parquet(TGB_PQ)
+                .select(["pub_dt", "theme_views_json"])
+                .filter(pl.col("pub_dt").cast(pl.String) <= max_ts)
+                .collect(engine="streaming")
+                .to_pandas()
+            )
             self.rows = list(zip(df["pub_dt"].astype(str), df["theme_views_json"].fillna("[]").astype(str)))
         else:
             self.rows = []

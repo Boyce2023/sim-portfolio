@@ -14,7 +14,7 @@ TL.sort(key=lambda t: (t['timestamp'], t['id']))
 INIT = 10_000_000
 END = '2026-08-13'
 
-con = sqlite3.connect('/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/kline_cache.db')
+con = sqlite3.connect("file:/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/kline_cache.db?mode=ro", uri=True)
 def px(code, date):
     r = con.execute("select close from daily_kline where code=? and date<=? order by date desc limit 1",
                     (code, date)).fetchone()

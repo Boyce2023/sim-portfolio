@@ -828,7 +828,7 @@ class RD074DataStore:
         pol_cap = self.overnight_cutoff_ts[:10] if self.overnight_cutoff_ts else trade_date
         pe_sub = self.policy[(self.policy["event_date"] >= p_win_start) & (self.policy["event_date"] <= pol_cap)].sort_values("event_date", ascending=False) if not self.policy.empty else pd.DataFrame()
         pol_lines, seen_pol = [], set()
-        for _, pr in pe_sub.iterrows():
+        for pr in pe_sub.to_dict("records"):
             ttl = scrub_text_v2(str(pr["title_or_occasion"] or ""), anonymize=anonymize)
             if not ttl or ttl in seen_pol or "*ST" in ttl or "重点监控股票" in ttl:
                 continue

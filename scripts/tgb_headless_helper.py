@@ -48,6 +48,7 @@ JS_EXTRACT_POST_AND_AUTHOR_REPLIES = r"""(authorUid) => {
   const h = document.documentElement.innerHTML || '';
   const pm = h.match(/202[0-9]-[0-9]{2}-[0-9]{2}\s+[0-9]{2}:[0-9]{2}/);
   const btxt = el ? el.innerText.replace(/\s+/g, ' ').trim() : '';
+  const bodyHtml = el ? el.innerHTML : '';
   const authorComments = [];
   const uidStr = String(authorUid || '').trim();
   if (uidStr) {
@@ -79,5 +80,5 @@ JS_EXTRACT_POST_AND_AUTHOR_REPLIES = r"""(authorUid) => {
       }
     }
   }
-  return {has_el: !!el, pub_dt: pm ? pm[0] : '', btxt, image_urls: imgs, author_comments: authorComments, html_head: h.slice(0, 2500)};
+  return {has_el: !!el, pub_dt: pm ? pm[0] : '', btxt, body_html: bodyHtml, image_urls: imgs, author_comments: authorComments, html_head: h.slice(0, 2500)};
 }"""

@@ -28,18 +28,24 @@ HEALTH_JSON = ROOT / "sim-portfolio/data/us_data_health_status.json"
 CATALYST_JSON = ROOT / "sim-portfolio/data/us_catalyst_calendar_latest.json"
 BUS_ACK_PY = ROOT / "infra/session_bus_ack.py"
 CACHE_HUB_PY = ROOT / "infra/isolated_cache_hub.py"
+ASYNC_HTTP_PY = ROOT / "infra/async_http_client.py"
+SEC_UA = {"User-Agent": "BuwenResearch research@ohim-local.dev", "Accept-Encoding": "gzip, deflate"}
 TZ_BJ = ZoneInfo("Asia/Shanghai")
 RESET_NAV = 10_000_000.0
 RESET_BENCH = {"SPY": 735.29, "QQQ": 656.10}
 
 
-def _load_cache_hub() -> Any:
-    spec = importlib.util.spec_from_file_location("isolated_cache_hub", CACHE_HUB_PY)
+def _load_mod(name: str, fp: Path) -> Any:
+    spec = importlib.util.spec_from_file_location(name, fp)
     if spec is None or spec.loader is None:
-        raise RuntimeError(f"Cannot load cache hub: {CACHE_HUB_PY}")
+        raise RuntimeError(f"Cannot load module: {fp}")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def _load_cache_hub() -> Any:
+    return _load_mod("isolated_cache_hub", CACHE_HUB_PY)
 
 
 def _load_portfolio_readonly() -> tuple[float, list[dict[str, Any]]]:
@@ -91,6 +97,28 @@ def _read_prices_and_macro(tickers: list[str], *, live: bool, cache_hub: Any, no
     return payload, False
 
 
+def _get_sec_cik_map(cache_hub: Any, async_http: Any, *, no_cache: bool) -> dict[str, str]:
+    if not no_cache:
+        cached = cache_hub.get_json("us", "us", "us_sec_cik_map", "sec_company_tickers_v1")
+        if isinstance(cached, dict) and cached:
+            return cached
+    res = async_http.fetch_many(
+        ["https://www.sec.gov/files/company_tickers.json"],
+        concurrency=1, per_host=1, timeout=12.0, headers=SEC_UA,
+    )
+    cik_map: dict[str, str] = {}
+    if res and res[0].get("ok"):
+        raw = json.loads(res[0]["text"])
+        for rec in raw.values():
+            tk = str(rec.get("ticker") or "").strip().upper()
+            cik = rec.get("cik_str")
+            if tk and cik is not None:
+                cik_map[tk] = f"{int(cik):010d}"
+        if cik_map:
+            cache_hub.put_json("us", "us", "us_sec_cik_map", "sec_company_tickers_v1", cik_map, ttl_sec=7 * 86400)
+    return cik_map
+
+
 def _read_sec_8k_alerts(tickers: list[str], *, days: int, cache_hub: Any, no_cache: bool) -> tuple[list[dict[str, str]], bool]:
     key = f"{datetime.now(TZ_BJ).strftime('%Y-%m-%d')}_d{days}_{','.join(sorted(tickers))}"
     if not no_cache:
@@ -98,19 +126,25 @@ def _read_sec_8k_alerts(tickers: list[str], *, days: int, cache_hub: Any, no_cac
         if isinstance(cached, list):
             return cached, True
 
-    cutoff = date.today() - timedelta(days=days)
+    cutoff = (date.today() - timedelta(days=days)).isoformat()
     alerts: list[dict[str, str]] = []
     try:
-        import edgar
-        edgar.set_identity("BuwenResearch research@ohim-local.dev")
-        for tk in tickers:
-            try:
-                filings = edgar.Company(tk).get_filings(form=["8-K", "6-K"])
-                latest = filings.latest(1) if filings is not None else None
-                if latest is not None and latest.filing_date >= cutoff:
-                    alerts.append({"tk": tk, "form": str(latest.form), "date": str(latest.filing_date)})
-            except Exception:
+        async_http = _load_mod("async_http_client", ASYNC_HTTP_PY)
+        cik_map = _get_sec_cik_map(cache_hub, async_http, no_cache=False)
+        pairs = [(tk, cik_map[tk]) for tk in tickers if tk in cik_map]
+        urls = [f"https://data.sec.gov/submissions/CIK{cik}.json" for _, cik in pairs]
+        responses = async_http.fetch_many(urls, concurrency=8, per_host=6, timeout=12.0, headers=SEC_UA)
+        for (tk, _), resp in zip(pairs, responses):
+            if not resp.get("ok"):
                 continue
+            recent = json.loads(resp["text"]).get("filings", {}).get("recent", {})
+            forms = recent.get("form") or []
+            fdates = recent.get("filingDate") or []
+            for fm, fd in zip(forms, fdates):
+                if fm in ("8-K", "6-K"):
+                    if str(fd) >= cutoff:
+                        alerts.append({"tk": tk, "form": str(fm), "date": str(fd)})
+                    break
     except Exception:
         pass
     cache_hub.put_json("us", "us", "us_sec_8k_alerts", key, alerts, ttl_sec=3600)
