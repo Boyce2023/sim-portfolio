@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-18 15:34 CST",
+  "updated_at": "2026-12-21",
   "description": "逐赛道梳理中未入当前子分类本地L3的全部股票暂存库：含待astock3审入本地L3的正统漏票、跨行业待转归属票、北交所暂存票与弱联动亏损剔除记录。prep-next开新板块时自动匹配suggested_target_seg提醒。",
   "items": [
     {
@@ -889,10 +889,145 @@
       "code": "605136",
       "name": "丽人丽妆",
       "source_seg": "美妆护肤与个护消费",
+      "status": "approved_in_l3",
+      "suggested_target_seg": "百货购物中心与新零售",
+      "note": "天猫美妆电商代运营与新零售，跨板块实测百货购物中心与新零售60/120/250d超额相关+0.496/+0.454/+0.365(显著高于美妆+0.172/+0.195/+0.243)，Buwen 12-21授权正式入库",
+      "updated_at": "2026-12-21"
+    },
+    {
+      "code": "002094",
+      "name": "青岛金王",
+      "source_seg": "美妆护肤与个护消费",
+      "status": "approved_in_l3",
+      "suggested_target_seg": "百货购物中心与新零售",
+      "note": "75%出口蜡烛+20%线下商贸分销，实测百货购物中心与新零售60/120/250d超额相关+0.475/+0.461/+0.386显著高于美妆(+0.168/+0.249/+0.235)，Buwen 12-21授权正式入库",
+      "updated_at": "2026-12-21"
+    },
+    {
+      "code": "300740",
+      "name": "水羊股份",
+      "source_seg": "美妆护肤与个护消费",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "",
+      "note": "实测对美妆60/120/250d超额相关+0.252/+0.077/+0.086三期全面脱钩且全市场200+板块120/250d均<=+0.20，移出美妆L3暂存",
+      "updated_at": "2026-12-21"
+    },
+    {
+      "code": "301108",
+      "name": "洁雅股份",
+      "source_seg": "美妆护肤与个护消费",
       "status": "parked_cross_sector",
-      "suggested_target_seg": "AI营销与电商应用",
-      "note": "美妆代运营已彻底脱钩美妆(60/120/250d=0.185/0.234/0.253)，跟AI营销也仅0.394/0.294/0.333偏弱，移出美妆暂泊车",
-      "updated_at": "2026-12-18"
+      "suggested_target_seg": "半导体材料与光刻胶",
+      "note": "对美妆60/120/250d=-0.364/-0.163/+0.007彻底负相关；12月4日公告5462万参股浙江西斯特科技20.22%(晶圆划片刀/减薄砂轮)不并表且对科技250d弱，暂观察不入L3",
+      "updated_at": "2026-12-21"
+    },
+    {
+      "code": "300658",
+      "name": "延江股份",
+      "source_seg": "美妆护肤与个护消费",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "",
+      "note": "对美妆60/120/250d=-0.348/-0.276/-0.080；26年1月拟购CCL甬强科技、26年5月18日已终止重组，重组告吹残余壳博弈，不入美妆也不入PCB",
+      "updated_at": "2026-12-21"
+    },
+    {
+      "code": "300849",
+      "name": "锦盛新材",
+      "source_seg": "美妆护肤与个护消费",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "",
+      "note": "亏损塑料瓶包材壳，对美妆60/120/250d=-0.059/-0.227/-0.128全负相关，不入L3",
+      "updated_at": "2026-12-21"
+    },
+    {
+      "code": "300955",
+      "name": "嘉亨家化",
+      "source_seg": "美妆护肤与个护消费",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "",
+      "note": "亏损日化代工，对美妆60/120/250d=+0.220/+0.152/+0.150且全市场250d弱联动，不入L3",
+      "updated_at": "2026-12-21"
+    },
+    {
+      "code": "603059",
+      "name": "倍加洁",
+      "source_seg": "美妆护肤与个护消费",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "",
+      "note": "20.4亿成交0.20亿清淡+口腔代工对美妆60/120/250d=+0.303/+0.274/+0.259偏弱，不入L3",
+      "updated_at": "2026-12-21"
+    },
+    {
+      "code": "301009",
+      "name": "可靠股份",
+      "source_seg": "美妆护肤与个护消费",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "",
+      "note": "20.6亿成交0.22亿清淡，成人纸尿裤流动性不足，不入L3",
+      "updated_at": "2026-12-21"
+    },
+    {
+      "code": "000615",
+      "name": "*ST美谷",
+      "source_seg": "美妆护肤与个护消费",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "",
+      "note": "ST硬门禁入",
+      "updated_at": "2026-12-21"
+    },
+    {
+      "code": "603777",
+      "name": "来伊份",
+      "source_seg": "量贩零食与休闲食品",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "",
+      "note": "PURE_MICROCAP_NO_SECTOR(250d微盘裸相关+0.542)，独立实测对量贩零食60/120/250d超额相关+0.003/-0.014/-0.022三期全脱钩，全市场221板块最高仅+0.250噪音，12-21移出L3暂存",
+      "updated_at": "2026-12-21"
+    },
+    {
+      "code": "603214",
+      "name": "爱婴室",
+      "source_seg": "谷子潮玩IP与新消费",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "乳制品",
+      "note": "对纯谷子30/60/120/250d超额相关+0.047/+0.089/+0.211/+0.191脱钩不入谷子；主业母婴连锁零售(非纯乳企，同行孩子王在百货)，但三胎母婴主题下对乳制品30/60/120/250d=+0.570/+0.588/+0.575/+0.559全周期第1，且17.1亿微盘(20d中位成交0.32亿/微盘相关0.721)，暂存待审乳制品统一裁定",
+      "updated_at": "2026-12-21"
+    },
+    {
+      "code": "002348",
+      "name": "高乐股份",
+      "source_seg": "谷子潮玩IP与新消费",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "",
+      "note": "2026-04终止固态电池后易主黎曼云图，近60d转跟湿电子化学品/半导体(+0.457)，对纯谷子30/60/120/250d=+0.098/+0.014/-0.073/-0.059彻底脱钩，不入谷子",
+      "updated_at": "2026-12-21"
+    },
+    {
+      "code": "002301",
+      "name": "齐心集团",
+      "source_seg": "谷子潮玩IP与新消费",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "",
+      "note": "PURE_MICROCAP_NO_SECTOR(250d微盘相关+0.641)，全市场212板块250d最高仅+0.168，对纯谷子60/120/250d=+0.155/+0.117/+0.139脱钩，不入L3",
+      "updated_at": "2026-12-21"
+    },
+    {
+      "code": "001368",
+      "name": "通达创智",
+      "source_seg": "谷子潮玩IP与新消费",
+      "status": "parked_weak_or_st",
+      "suggested_target_seg": "",
+      "note": "PURE_MICROCAP_NO_SECTOR(250d微盘相关+0.562)，全市场212板块250d最高仅+0.208，对纯谷子30/60/120/250d=+0.110/+0.101/+0.107/+0.053脱钩，不入L3",
+      "updated_at": "2026-12-21"
+    },
+    {
+      "code": "600655",
+      "name": "豫园股份",
+      "source_seg": "谷子潮玩IP与新消费",
+      "status": "parked_cross_sector",
+      "suggested_target_seg": "",
+      "note": "156亿低波红利价值股(250d跟水利基建+0.651/港口+0.638，60d跟医药服务+0.853属价值风格共振)，对纯谷子60/250d=+0.180/+0.190(对8股谷子+0.120/+0.125)脱钩，不入谷子",
+      "updated_at": "2026-12-21"
     }
   ]
 }

@@ -59,10 +59,14 @@ def load_daily_matrices(start_date: str = "2026-06-01") -> dict[str, Any]:
             pl.col("zt").cast(pl.Float64).shift(1).rolling_sum(window_size=20, min_samples=20).over("code").alias("zt_prev20"),
             ((pl.col("ret") >= 0.045) & (pl.col("vr20") >= 1.5) & (pl.col("prev_ret") <= -0.015)).fill_null(False).alias("repack"),
         ])
-        .select(["date", "code", "ret", "open_ret", "vr20", "amt20", "r20_prev", "zt", "zt_prev20", "prev_ret", "repack"])
+        .select(["date", "code", "ret", "open_ret", "vr20", "amt20", "r20_prev", "zt", "zt_prev20", "prev_ret", "repack", "amount"])
         .collect(engine="streaming")
     )
+    mkt_amt_df = pl_df.group_by("date").agg(pl.col("amount").sum().alias("mkt_amt")).sort("date")
     dates_u = pd.DatetimeIndex(pl_df["date"].unique().sort().to_list(), name="date")
+    mkt_amt_s = pd.Series(mkt_amt_df["mkt_amt"].to_numpy().astype(np.float64, copy=False), index=pd.DatetimeIndex(mkt_amt_df["date"].to_list())).reindex(dates_u)
+    mkt_vr_s = mkt_amt_s / mkt_amt_s.rolling(20, min_periods=20).mean().shift(1).replace(0, np.nan)
+    del mkt_amt_df, mkt_amt_s
     codes_u = pd.Index(pl_df["code"].unique().sort().to_list(), name="code")
     ti = dates_u.get_indexer(pl_df["date"].to_numpy())
     ci = codes_u.get_indexer(pl_df["code"].to_numpy())
@@ -104,7 +108,7 @@ def load_daily_matrices(start_date: str = "2026-06-01") -> dict[str, Any]:
         "grp_to_codes": grp_to_codes, "dates": piv_r.index, "piv_r": piv_r, "piv_or": piv_or,
         "piv_vr": piv_vr, "piv_a20": piv_a20, "piv_r20": piv_r20, "piv_zt": piv_zt, "piv_zt20": piv_zt20,
         "piv_pr": piv_pr, "grp_ex": grp_ex, "grp_ex2": grp_ex.rolling(2).sum(),
-        "l3_r": l3_r, "l3_ex": l3_ex, "grp_spark_z": grp_spark_z,
+        "l3_r": l3_r, "l3_ex": l3_ex, "grp_spark_z": grp_spark_z, "mkt_vr": mkt_vr_s,
     }
 
 
@@ -156,6 +160,15 @@ def compute_eod_radar(mats: dict[str, Any], trade_date: str, nm1: str, l1_1: str
     bw_a = sorted([(c, round(float(r_now[c] * 100), 1)) for c in top15_amt if pd.notna(r_now[c]) and pd.notna(vr_now[c]) and ((r_now[c] >= 0.03 and vr_now[c] >= 1.4) or r_now[c] >= 0.045)], key=lambda x: -x[1])
     bw_b = sorted([(c, round(float(r_now[c] * 100), 1)) for c in hot_set if bool(zt_now[c]) or (pd.notna(r_now[c]) and pd.notna(vr_now[c]) and pd.notna(pr_now[c]) and r_now[c] >= 0.05 and vr_now[c] >= 1.5 and pr_now[c] <= -0.01)], key=lambda x: -x[1])
 
+    c1_cols = [c for c in mats["seg_to_codes"].get(nm1, []) if c in mats["piv_vr"].columns]
+    vr_vals = mats["piv_vr"].iloc[ti][c1_cols].to_numpy(dtype=float) if c1_cols else np.array([], dtype=float)
+    vr_vals = vr_vals[np.isfinite(vr_vals)]
+    t0_vr = float(np.mean(vr_vals)) if len(vr_vals) else 1.0
+    mk_vr_raw = float(mats["mkt_vr"].iloc[ti]) if ("mkt_vr" in mats and np.isfinite(mats["mkt_vr"].iloc[ti])) else 1.0
+    mk_vr = mk_vr_raw if mk_vr_raw > 0 else 1.0
+    rel_vr = t0_vr / mk_vr
+    rel_vr_climax = bool(rel_vr >= 3.0)
+
     tm = g1 in ("科技", "高端制造")
     t1 = opp_l3_ex1 >= 1.2
     t2 = tm and (st_l1 >= 2) and (cons_ex1 >= 1.0 or macro_ex1 >= 1.0 or (og_2d_pos and og_ex2 >= 1.2))
@@ -163,6 +176,7 @@ def compute_eod_radar(mats: dict[str, Any], trade_date: str, nm1: str, l1_1: str
     w_sharp = bool(t1 or t2 or t3)
     bw_hit = bool(len(bw_a) >= 2 or len(bw_b) >= 3)
     reasons = []
+    if rel_vr_climax: reasons.append(f"前日相对大盘放量{rel_vr:.2f}倍过高")
     if t1: reasons.append(f"最反相关细分超全A +{opp_l3_ex1:.1f}%")
     if t2: reasons.append(f"连热{st_l1}天遇消费或宏观走强")
     if t3: reasons.append(f"{og1}放量且龙头反包激增")
@@ -172,5 +186,7 @@ def compute_eod_radar(mats: dict[str, Any], trade_date: str, nm1: str, l1_1: str
         "og_ex1": round(og_ex1, 2), "og_ex2": round(og_ex2, 2), "cons_ex1": round(cons_ex1, 2),
         "macro_ex1": round(macro_ex1, 2), "opp_l3_ex1": round(opp_l3_ex1, 2), "opp_l3_top": opp_l3_top,
         "og_spark_z": round(sp_z, 2), "bw_a_cnt": len(bw_a), "bw_b_cnt": len(bw_b),
-        "bw_a_top": bw_a[:3], "bw_b_top": bw_b[:3], "w_sharp": w_sharp, "bw_hit": bw_hit, "reasons": reasons,
+        "bw_a_top": bw_a[:3], "bw_b_top": bw_b[:3], "w_sharp": w_sharp, "bw_hit": bw_hit,
+        "t0_vr": round(t0_vr, 2), "mk_vr": round(mk_vr, 2), "rel_vr": round(rel_vr, 2),
+        "rel_vr_climax": rel_vr_climax, "reasons": reasons,
     }

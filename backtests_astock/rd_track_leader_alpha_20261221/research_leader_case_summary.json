@@ -1,0 +1,4320 @@
+{
+  "meta": {
+    "track": "R1",
+    "generated_at": "2026-12-21",
+    "iron_law_zero_traditional_ratios": true,
+    "financial_scope": "ONLY TAM change and Net Profit / Deducted Net Profit change (no PE/PB/PS/ROE/gross margin/debt ratio)",
+    "data_sources": [
+      "research_feishu_buwen_selected_roster.json",
+      "a_daily.parquet (up to 2026-12-18)",
+      "all_a_mainline_pit_5y.parquet (2021-01 to 2026-12-11)",
+      "cninfo_notices_5y_pit.db (1.05M rows)",
+      "cninfo_ir_qa_5y_pit.db (42.3K rows)",
+      "a_earnings_preannounce_pit_2015_2026.parquet (151.5K rows)",
+      "a_three_statements_pit_2015_2026.parquet (240.3K rows)",
+      "a_broker_reports_5y_pit.parquet (102.1K rows)",
+      "stock_microcap_vs_sector_driver_latest.parquet"
+    ],
+    "part_a_hindsight_warning": "Buwen annotated the 21 Feishu segments in late 2026; H2 +26.42pp alpha vs H1 -1.12pp confirms concurrent/ex-post selection bias. Use Part A to invert his mental filter, and rely on Part B strict PIT [T0-90d, T0+5d] for causal alpha."
+  },
+  "part_a_buwen_71_picks": {
+    "overall_selected_vs_non_selected": {
+      "selected_matched": 70,
+      "selected_total": 71,
+      "missing_code": "920220 (朗信电气, BSE)",
+      "non_selected_pool": 210,
+      "ret_ytd_pct": {
+        "sel_mean": 5.46,
+        "sel_med": -4.3,
+        "non_mean": -17.22,
+        "non_med": -24.56,
+        "diff_mean_pp": 22.67
+      },
+      "ret_h1_pct": {
+        "sel_mean": -14.26,
+        "sel_med": -19.08,
+        "non_mean": -13.14,
+        "non_med": -23.86,
+        "diff_mean_pp": -1.12
+      },
+      "ret_h2_pct": {
+        "sel_mean": 24.84,
+        "sel_med": 19.54,
+        "non_mean": -1.58,
+        "non_med": -0.92,
+        "diff_mean_pp": 26.42
+      },
+      "ret_120d_pct": {
+        "sel_mean": 24.02,
+        "sel_med": 19.26,
+        "non_mean": -2.58,
+        "non_med": -3.1,
+        "diff_mean_pp": 26.61
+      },
+      "ret_60d_pct": {
+        "sel_mean": 20.37,
+        "sel_med": 18.04,
+        "non_mean": 3.04,
+        "non_med": -0.4,
+        "diff_mean_pp": 17.33
+      },
+      "ret_20d_pct": {
+        "sel_mean": 23.94,
+        "sel_med": 17.9,
+        "non_mean": 17.22,
+        "non_med": 12.99,
+        "diff_mean_pp": 6.72
+      },
+      "max_40d_2026_pct": {
+        "sel_mean": 57.27,
+        "sel_med": 46.31,
+        "non_mean": 37.19,
+        "non_med": 27.78,
+        "diff_mean_pp": 20.08
+      },
+      "mcap_yi_median": {
+        "sel": 112.6,
+        "sel_p25_p75": [
+          67.4,
+          306.1
+        ],
+        "non": 60.8,
+        "non_p25_p75": [
+          34.0,
+          108.2
+        ]
+      },
+      "driver_tag_sel": {
+        "SECTOR_DRIVEN": 67,
+        "MIXED_WEAK_SECTOR": 3
+      },
+      "preannounce_pos_2026_pct": {
+        "sel": 31.0,
+        "non": 34.3
+      },
+      "preannounce_neg_2026_pct": {
+        "sel": 16.9,
+        "non": 34.8
+      },
+      "broker_reports_2026_mean_med": {
+        "sel": [
+          8.5,
+          5.0
+        ],
+        "non": [
+          3.2,
+          1.0
+        ]
+      },
+      "has_first_coverage_2026_pct": {
+        "sel": 39.4,
+        "non": 22.4
+      },
+      "latest_np_yoy_2026q3_med_pct": {
+        "sel": 0.2,
+        "non": -3.4
+      }
+    },
+    "named_12_verified_2026": [
+      {
+        "code6": "600315",
+        "name": "上海家化",
+        "ytd_pct": -13.4,
+        "ret_120d_pct": 15.6,
+        "ret_60d_pct": 8.6,
+        "mcap_yi": 129.1,
+        "q3_26_np_yi": 8.06,
+        "q3_25_np_yi": 4.05,
+        "q3_26_dnp_yi": 3.76,
+        "q3_25_dnp_yi": 2.31,
+        "note": "扣非+62.8%真实反转，2026-08出售丝芙兰参股股权放大归母"
+      },
+      {
+        "code6": "003010",
+        "name": "若羽臣",
+        "ytd_pct": -6.9,
+        "ret_120d_pct": 42.9,
+        "ret_60d_pct": 8.6,
+        "mcap_yi": 72.7,
+        "q3_26_np_yi": 2.31,
+        "q3_25_np_yi": 1.05,
+        "note": "自有品牌绽家/斐萃放量，归母+120.9%"
+      },
+      {
+        "code6": "603983",
+        "name": "丸美生物",
+        "ytd_pct": -14.0,
+        "ret_120d_pct": 28.6,
+        "ret_60d_pct": 0.0,
+        "mcap_yi": 113.4,
+        "q3_26_np_yi": 1.37,
+        "q3_25_np_yi": 2.44,
+        "q3_26_dnp_yi": 0.73,
+        "q3_25_dnp_yi": 2.14,
+        "note": "扣非回落但120d+28.6%，筹码驱动阶段弹性"
+      },
+      {
+        "code6": "002612",
+        "name": "朗姿股份",
+        "ytd_pct": -5.4,
+        "ret_120d_pct": 55.9,
+        "ret_60d_pct": 11.7,
+        "mcap_yi": 46.9,
+        "q3_26_np_yi": 2.03,
+        "q3_25_np_yi": 9.88,
+        "q3_26_dnp_yi": 2.61,
+        "q3_25_dnp_yi": 1.72,
+        "note": "表观归母跌79.4%是因2025年一次性收益，扣非实增+51.7%印证下游受益上游降价"
+      },
+      {
+        "code6": "603119",
+        "name": "浙江荣泰",
+        "ytd_pct": -26.4,
+        "ret_120d_pct": -2.1,
+        "ret_60d_pct": 20.1,
+        "mcap_yi": 308.7,
+        "q3_26_np_yi": 2.45,
+        "q3_25_np_yi": 2.03,
+        "q3_26_dnp_yi": 2.39,
+        "q3_25_dnp_yi": 1.88,
+        "note": "2025-07收购金力智能15%且扣非+27.1%"
+      },
+      {
+        "code6": "603667",
+        "name": "五洲新春",
+        "ytd_pct": -11.0,
+        "ret_120d_pct": -3.0,
+        "ret_60d_pct": 23.1,
+        "mcap_yi": 227.7,
+        "q3_26_np_yi": 9.83,
+        "q3_25_np_yi": 0.98,
+        "q3_26_dnp_yi": 0.7,
+        "q3_25_dnp_yi": 0.91,
+        "note": "归母+898%为非经常收益，扣非实为-23.1%，警惕假拐点"
+      },
+      {
+        "code6": "603926",
+        "name": "铁流股份",
+        "ytd_pct": 45.9,
+        "ret_120d_pct": 39.2,
+        "ret_60d_pct": 44.8,
+        "mcap_yi": 57.1,
+        "q3_26_np_yi": 0.93,
+        "q3_25_np_yi": 0.76,
+        "note": "筹码小57亿减速器供应商，20d+83.2%"
+      },
+      {
+        "code6": "300508",
+        "name": "维宏股份",
+        "ytd_pct": 48.2,
+        "ret_120d_pct": 1.0,
+        "ret_60d_pct": 40.4,
+        "mcap_yi": 45.1,
+        "q3_26_np_yi": 0.11,
+        "q3_25_np_yi": 0.75,
+        "q3_26_dnp_yi": 0.19,
+        "q3_25_dnp_yi": 0.46,
+        "note": "Sharpa灵巧手弹性标，header提到但未下划线"
+      },
+      {
+        "code6": "300461",
+        "name": "田中精机",
+        "ytd_pct": 160.8,
+        "ret_120d_pct": 24.8,
+        "ret_60d_pct": 49.3,
+        "mcap_yi": 72.0,
+        "q3_26_np_yi": 0.03,
+        "q3_25_np_yi": 0.05,
+        "q3_26_dnp_yi": 0.0,
+        "q3_25_dnp_yi": 0.02,
+        "note": "零利润但T链绕线设备稀缺辨识度，max40d+210.5%"
+      },
+      {
+        "code6": "603051",
+        "name": "鹿山新材",
+        "ytd_pct": 51.8,
+        "ret_120d_pct": 67.6,
+        "ret_60d_pct": 35.2,
+        "mcap_yi": 52.0,
+        "q3_26_np_yi": 0.62,
+        "q3_25_np_yi": 0.12,
+        "q3_26_dnp_yi": 0.47,
+        "q3_25_dnp_yi": -0.05,
+        "note": "2025年扣非亏0.97亿，2026中报预增公告扣非+1452%~2228%真反转叠加电子皮肤"
+      },
+      {
+        "code6": "605499",
+        "name": "东鹏饮料",
+        "ytd_pct": -40.5,
+        "ret_120d_pct": 7.1,
+        "ret_60d_pct": 9.0,
+        "mcap_yi": 795.3,
+        "q3_26_np_yi": 41.45,
+        "q3_25_np_yi": 37.61,
+        "note": "A股软饮唯一大票防守，弹性偏弱"
+      },
+      {
+        "code6": "300972",
+        "name": "万辰集团",
+        "ytd_pct": -17.4,
+        "ret_120d_pct": -3.3,
+        "ret_60d_pct": -2.2,
+        "mcap_yi": 298.2,
+        "q3_26_np_yi": 18.38,
+        "q3_25_np_yi": 8.55,
+        "note": "2025主升浪后2026高位消化，净利仍+115%"
+      }
+    ],
+    "blue_note_motifs_out_of_87_notes": {
+      "游资_机游共振_连板高度": {
+        "notes": 28,
+        "segs": 18
+      },
+      "机构票_价值配置_公募": {
+        "notes": 21,
+        "segs": 15
+      },
+      "海外链_T链_O链_北美": {
+        "notes": 16,
+        "segs": 8
+      },
+      "老龙弹性差_盘子大": {
+        "notes": 12,
+        "segs": 8
+      },
+      "筹码小_中腰体量_小票弹性": {
+        "notes": 12,
+        "segs": 10
+      },
+      "并表_入股_控股_体外资产": {
+        "notes": 11,
+        "segs": 9
+      },
+      "新龙_新进入_新晋_跨界": {
+        "notes": 10,
+        "segs": 8
+      },
+      "国产替代_国内链": {
+        "notes": 7,
+        "segs": 6
+      },
+      "困境反转_去库存_下游转移": {
+        "notes": 6,
+        "segs": 5
+      },
+      "上游原材料_蹭概念_脱钩": {
+        "notes": 6,
+        "segs": 6
+      }
+    },
+    "anchors": {
+      "ytd": "2025-12-31",
+      "h1": "2026-06-30",
+      "120d": "2026-06-25",
+      "60d": "2026-09-17",
+      "20d": "2026-11-20",
+      "last": "2026-12-18"
+    },
+    "segments_21": [
+      {
+        "l1": "人形机器人与具身智能",
+        "seg": "丝杠与执行器",
+        "n_sel": 4,
+        "n_non_sel": 13,
+        "sel_ytd": 1.38,
+        "ns_ytd": -25.17,
+        "sel_120d": 14.27,
+        "ns_120d": -13.89,
+        "sel_60d": 29.85,
+        "ns_60d": 5.13,
+        "sel_max40d": 55.47,
+        "ns_max40d": 40.39,
+        "top3_ytd": [
+          {
+            "code6": "603009",
+            "name": "北特科技",
+            "is_sel": true,
+            "ret_ytd_pct": 49.63,
+            "mcap_yi": 248.9
+          },
+          {
+            "code6": "601100",
+            "name": "恒立液压",
+            "is_sel": false,
+            "ret_ytd_pct": 2.8,
+            "mcap_yi": 1501.5
+          },
+          {
+            "code6": "605288",
+            "name": "凯迪股份",
+            "is_sel": false,
+            "ret_ytd_pct": -2.82,
+            "mcap_yi": 60.8
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "603009",
+            "name": "北特科技",
+            "is_sel": true,
+            "ret_60d_pct": 51.72,
+            "mcap_yi": 248.9
+          },
+          {
+            "code6": "300984",
+            "name": "金沃股份",
+            "is_sel": false,
+            "ret_60d_pct": 33.31,
+            "mcap_yi": 48.9
+          },
+          {
+            "code6": "603179",
+            "name": "新泉股份",
+            "is_sel": true,
+            "ret_60d_pct": 24.48,
+            "mcap_yi": 350.5
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "603009",
+            "name": "北特科技",
+            "is_sel": true,
+            "max40d_pct": 76.13,
+            "mcap_yi": 248.9
+          },
+          {
+            "code6": "300432",
+            "name": "富临精工",
+            "is_sel": false,
+            "max40d_pct": 73.05,
+            "mcap_yi": 216.8
+          },
+          {
+            "code6": "300953",
+            "name": "震裕科技",
+            "is_sel": false,
+            "max40d_pct": 66.27,
+            "mcap_yi": 174.5
+          }
+        ]
+      },
+      {
+        "l1": "人形机器人与具身智能",
+        "seg": "减速器与轴承",
+        "n_sel": 5,
+        "n_non_sel": 19,
+        "sel_ytd": 20.73,
+        "ns_ytd": -2.14,
+        "sel_120d": 33.78,
+        "ns_120d": 7.02,
+        "sel_60d": 41.42,
+        "ns_60d": 15.75,
+        "sel_max40d": 59.44,
+        "ns_max40d": 49.38,
+        "top3_ytd": [
+          {
+            "code6": "603608",
+            "name": "天创股份",
+            "is_sel": false,
+            "ret_ytd_pct": 118.74,
+            "mcap_yi": 95.8
+          },
+          {
+            "code6": "002708",
+            "name": "光洋股份",
+            "is_sel": true,
+            "ret_ytd_pct": 112.42,
+            "mcap_yi": 143.8
+          },
+          {
+            "code6": "688017",
+            "name": "绿的谐波",
+            "is_sel": false,
+            "ret_ytd_pct": 50.08,
+            "mcap_yi": 528.3
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "002164",
+            "name": "宁波东力",
+            "is_sel": false,
+            "ret_60d_pct": 137.96,
+            "mcap_yi": 115.2
+          },
+          {
+            "code6": "002708",
+            "name": "光洋股份",
+            "is_sel": true,
+            "ret_60d_pct": 63.44,
+            "mcap_yi": 143.8
+          },
+          {
+            "code6": "603926",
+            "name": "铁流股份",
+            "is_sel": true,
+            "ret_60d_pct": 44.79,
+            "mcap_yi": 57.1
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "603608",
+            "name": "天创股份",
+            "is_sel": false,
+            "max40d_pct": 146.05,
+            "mcap_yi": 95.8
+          },
+          {
+            "code6": "002164",
+            "name": "宁波东力",
+            "is_sel": false,
+            "max40d_pct": 125.38,
+            "mcap_yi": 115.2
+          },
+          {
+            "code6": "002708",
+            "name": "光洋股份",
+            "is_sel": true,
+            "max40d_pct": 121.19,
+            "mcap_yi": 143.8
+          }
+        ]
+      },
+      {
+        "l1": "人形机器人与具身智能",
+        "seg": "灵巧手与腱绳",
+        "n_sel": 2,
+        "n_non_sel": 9,
+        "sel_ytd": -3.56,
+        "ns_ytd": 19.15,
+        "sel_120d": 40.78,
+        "ns_120d": 21.37,
+        "sel_60d": 26.02,
+        "ns_60d": 24.52,
+        "sel_max40d": 59.72,
+        "ns_max40d": 77.46,
+        "top3_ytd": [
+          {
+            "code6": "301529",
+            "name": "福赛科技",
+            "is_sel": false,
+            "ret_ytd_pct": 130.32,
+            "mcap_yi": 118.4
+          },
+          {
+            "code6": "300473",
+            "name": "德尔股份",
+            "is_sel": false,
+            "ret_ytd_pct": 67.6,
+            "mcap_yi": 76.4
+          },
+          {
+            "code6": "000026",
+            "name": "飞亚达",
+            "is_sel": false,
+            "ret_ytd_pct": 66.97,
+            "mcap_yi": 99.1
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "300473",
+            "name": "德尔股份",
+            "is_sel": false,
+            "ret_60d_pct": 65.05,
+            "mcap_yi": 76.4
+          },
+          {
+            "code6": "301529",
+            "name": "福赛科技",
+            "is_sel": false,
+            "ret_60d_pct": 53.54,
+            "mcap_yi": 118.4
+          },
+          {
+            "code6": "003021",
+            "name": "兆威机电",
+            "is_sel": true,
+            "ret_60d_pct": 48.82,
+            "mcap_yi": 211.9
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "688678",
+            "name": "福立旺",
+            "is_sel": false,
+            "max40d_pct": 135.43,
+            "mcap_yi": 79.0
+          },
+          {
+            "code6": "300473",
+            "name": "德尔股份",
+            "is_sel": false,
+            "max40d_pct": 121.26,
+            "mcap_yi": 76.4
+          },
+          {
+            "code6": "301529",
+            "name": "福赛科技",
+            "is_sel": false,
+            "max40d_pct": 97.66,
+            "mcap_yi": 118.4
+          }
+        ]
+      },
+      {
+        "l1": "人形机器人与具身智能",
+        "seg": "电机与绕线设备",
+        "n_sel": 1,
+        "n_non_sel": 15,
+        "sel_ytd": 160.85,
+        "ns_ytd": -26.87,
+        "sel_120d": 24.8,
+        "ns_120d": -10.06,
+        "sel_60d": 49.32,
+        "ns_60d": 3.6,
+        "sel_max40d": 210.55,
+        "ns_max40d": 34.35,
+        "top3_ytd": [
+          {
+            "code6": "300461",
+            "name": "田中精机",
+            "is_sel": true,
+            "ret_ytd_pct": 160.85,
+            "mcap_yi": 72.0
+          },
+          {
+            "code6": "002979",
+            "name": "雷赛智能",
+            "is_sel": false,
+            "ret_ytd_pct": 32.17,
+            "mcap_yi": 124.1
+          },
+          {
+            "code6": "300969",
+            "name": "恒帅股份",
+            "is_sel": false,
+            "ret_ytd_pct": 5.43,
+            "mcap_yi": 72.8
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "300461",
+            "name": "田中精机",
+            "is_sel": true,
+            "ret_60d_pct": 49.32,
+            "mcap_yi": 72.0
+          },
+          {
+            "code6": "603728",
+            "name": "鸣志电器",
+            "is_sel": false,
+            "ret_60d_pct": 30.01,
+            "mcap_yi": 262.4
+          },
+          {
+            "code6": "603370",
+            "name": "华新精科",
+            "is_sel": false,
+            "ret_60d_pct": 26.19,
+            "mcap_yi": 28.9
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "300461",
+            "name": "田中精机",
+            "is_sel": true,
+            "max40d_pct": 210.55,
+            "mcap_yi": 72.0
+          },
+          {
+            "code6": "002979",
+            "name": "雷赛智能",
+            "is_sel": false,
+            "max40d_pct": 76.53,
+            "mcap_yi": 124.1
+          },
+          {
+            "code6": "688279",
+            "name": "峰岹科技",
+            "is_sel": false,
+            "max40d_pct": 67.69,
+            "mcap_yi": 197.4
+          }
+        ]
+      },
+      {
+        "l1": "人形机器人与具身智能",
+        "seg": "电子皮肤与传感器",
+        "n_sel": 5,
+        "n_non_sel": 12,
+        "sel_ytd": 21.4,
+        "ns_ytd": -25.14,
+        "sel_120d": 28.65,
+        "ns_120d": -19.51,
+        "sel_60d": 39.94,
+        "ns_60d": 2.06,
+        "sel_max40d": 93.79,
+        "ns_max40d": 43.36,
+        "top3_ytd": [
+          {
+            "code6": "603051",
+            "name": "鹿山新材",
+            "is_sel": true,
+            "ret_ytd_pct": 51.82,
+            "mcap_yi": 52.0
+          },
+          {
+            "code6": "605488",
+            "name": "福莱新材",
+            "is_sel": true,
+            "ret_ytd_pct": 46.09,
+            "mcap_yi": 148.7
+          },
+          {
+            "code6": "688322",
+            "name": "奥比中光",
+            "is_sel": true,
+            "ret_ytd_pct": 16.07,
+            "mcap_yi": 333.3
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "605488",
+            "name": "福莱新材",
+            "is_sel": true,
+            "ret_60d_pct": 65.81,
+            "mcap_yi": 148.7
+          },
+          {
+            "code6": "301413",
+            "name": "安培龙",
+            "is_sel": true,
+            "ret_60d_pct": 63.17,
+            "mcap_yi": 70.1
+          },
+          {
+            "code6": "603051",
+            "name": "鹿山新材",
+            "is_sel": true,
+            "ret_60d_pct": 35.17,
+            "mcap_yi": 52.0
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "301413",
+            "name": "安培龙",
+            "is_sel": true,
+            "max40d_pct": 117.0,
+            "mcap_yi": 70.1
+          },
+          {
+            "code6": "605488",
+            "name": "福莱新材",
+            "is_sel": true,
+            "max40d_pct": 110.31,
+            "mcap_yi": 148.7
+          },
+          {
+            "code6": "688286",
+            "name": "敏芯股份",
+            "is_sel": true,
+            "max40d_pct": 102.38,
+            "mcap_yi": 46.1
+          }
+        ]
+      },
+      {
+        "l1": "人形机器人与具身智能",
+        "seg": "轻量化壳体与热管理",
+        "n_sel": 3,
+        "n_non_sel": 8,
+        "sel_ytd": 15.94,
+        "ns_ytd": -3.5,
+        "sel_120d": 25.01,
+        "ns_120d": 5.36,
+        "sel_60d": 38.72,
+        "ns_60d": 19.52,
+        "sel_max40d": 74.45,
+        "ns_max40d": 48.3,
+        "top3_ytd": [
+          {
+            "code6": "301252",
+            "name": "同星科技",
+            "is_sel": false,
+            "ret_ytd_pct": 96.19,
+            "mcap_yi": 86.2
+          },
+          {
+            "code6": "603626",
+            "name": "科森科技",
+            "is_sel": true,
+            "ret_ytd_pct": 41.83,
+            "mcap_yi": 164.8
+          },
+          {
+            "code6": "000700",
+            "name": "模塑科技",
+            "is_sel": true,
+            "ret_ytd_pct": 27.99,
+            "mcap_yi": 163.1
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "301252",
+            "name": "同星科技",
+            "is_sel": false,
+            "ret_60d_pct": 71.76,
+            "mcap_yi": 86.2
+          },
+          {
+            "code6": "000700",
+            "name": "模塑科技",
+            "is_sel": true,
+            "ret_60d_pct": 51.43,
+            "mcap_yi": 163.1
+          },
+          {
+            "code6": "301575",
+            "name": "艾芬达",
+            "is_sel": false,
+            "ret_60d_pct": 44.57,
+            "mcap_yi": 8.1
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "301252",
+            "name": "同星科技",
+            "is_sel": false,
+            "max40d_pct": 126.89,
+            "mcap_yi": 86.2
+          },
+          {
+            "code6": "603626",
+            "name": "科森科技",
+            "is_sel": true,
+            "max40d_pct": 86.19,
+            "mcap_yi": 164.8
+          },
+          {
+            "code6": "000700",
+            "name": "模塑科技",
+            "is_sel": true,
+            "max40d_pct": 76.76,
+            "mcap_yi": 163.1
+          }
+        ]
+      },
+      {
+        "l1": "人形机器人与具身智能",
+        "seg": "数采仿真与硬件平台",
+        "n_sel": 4,
+        "n_non_sel": 12,
+        "sel_ytd": 21.3,
+        "ns_ytd": 0.68,
+        "sel_120d": 16.3,
+        "ns_120d": -35.32,
+        "sel_60d": 49.33,
+        "ns_60d": -7.99,
+        "sel_max40d": 95.46,
+        "ns_max40d": 72.67,
+        "top3_ytd": [
+          {
+            "code6": "301313",
+            "name": "凡拓数创",
+            "is_sel": true,
+            "ret_ytd_pct": 159.34,
+            "mcap_yi": 54.1
+          },
+          {
+            "code6": "688507",
+            "name": "索辰科技",
+            "is_sel": false,
+            "ret_ytd_pct": 67.71,
+            "mcap_yi": 82.8
+          },
+          {
+            "code6": "688090",
+            "name": "瑞松科技",
+            "is_sel": false,
+            "ret_ytd_pct": 59.83,
+            "mcap_yi": 86.8
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "301313",
+            "name": "凡拓数创",
+            "is_sel": true,
+            "ret_60d_pct": 128.18,
+            "mcap_yi": 54.1
+          },
+          {
+            "code6": "300695",
+            "name": "兆丰股份",
+            "is_sel": true,
+            "ret_60d_pct": 37.81,
+            "mcap_yi": 73.0
+          },
+          {
+            "code6": "688360",
+            "name": "德马科技",
+            "is_sel": true,
+            "ret_60d_pct": 27.35,
+            "mcap_yi": 48.9
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "301313",
+            "name": "凡拓数创",
+            "is_sel": true,
+            "max40d_pct": 229.03,
+            "mcap_yi": 54.1
+          },
+          {
+            "code6": "688507",
+            "name": "索辰科技",
+            "is_sel": false,
+            "max40d_pct": 218.98,
+            "mcap_yi": 82.8
+          },
+          {
+            "code6": "688090",
+            "name": "瑞松科技",
+            "is_sel": false,
+            "max40d_pct": 102.65,
+            "mcap_yi": 86.8
+          }
+        ]
+      },
+      {
+        "l1": "人形机器人与具身智能",
+        "seg": "整机本体与总装",
+        "n_sel": 4,
+        "n_non_sel": 12,
+        "sel_ytd": 15.98,
+        "ns_ytd": -13.1,
+        "sel_120d": -2.51,
+        "ns_120d": -10.62,
+        "sel_60d": 6.13,
+        "ns_60d": 5.44,
+        "sel_max40d": 66.13,
+        "ns_max40d": 55.84,
+        "top3_ytd": [
+          {
+            "code6": "002931",
+            "name": "锋龙股份",
+            "is_sel": false,
+            "ret_ytd_pct": 62.89,
+            "mcap_yi": 104.5
+          },
+          {
+            "code6": "688611",
+            "name": "杭州柯林",
+            "is_sel": true,
+            "ret_ytd_pct": 36.38,
+            "mcap_yi": 106.4
+          },
+          {
+            "code6": "688585",
+            "name": "上纬新材",
+            "is_sel": true,
+            "ret_ytd_pct": 35.04,
+            "mcap_yi": 693.8
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "688836",
+            "name": "宇树科技",
+            "is_sel": false,
+            "ret_60d_pct": 41.84,
+            "mcap_yi": null
+          },
+          {
+            "code6": "002931",
+            "name": "锋龙股份",
+            "is_sel": false,
+            "ret_60d_pct": 25.85,
+            "mcap_yi": 104.5
+          },
+          {
+            "code6": "603666",
+            "name": "亿嘉和",
+            "is_sel": false,
+            "ret_60d_pct": 16.52,
+            "mcap_yi": 60.8
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "002931",
+            "name": "锋龙股份",
+            "is_sel": false,
+            "max40d_pct": 146.85,
+            "mcap_yi": 104.5
+          },
+          {
+            "code6": "002747",
+            "name": "埃斯顿",
+            "is_sel": false,
+            "max40d_pct": 102.23,
+            "mcap_yi": 214.8
+          },
+          {
+            "code6": "001331",
+            "name": "胜通能源",
+            "is_sel": false,
+            "max40d_pct": 96.67,
+            "mcap_yi": 78.5
+          }
+        ]
+      },
+      {
+        "l1": "大消费新消费与大众食饮",
+        "seg": "高端与次高端白酒",
+        "n_sel": 8,
+        "n_non_sel": 4,
+        "sel_ytd": -7.0,
+        "ns_ytd": -34.37,
+        "sel_120d": 24.79,
+        "ns_120d": -6.6,
+        "sel_60d": 17.62,
+        "ns_60d": 1.7,
+        "sel_max40d": 28.1,
+        "ns_max40d": 10.48,
+        "top3_ytd": [
+          {
+            "code6": "603198",
+            "name": "迎驾贡酒",
+            "is_sel": true,
+            "ret_ytd_pct": 18.42,
+            "mcap_yi": 358.4
+          },
+          {
+            "code6": "600519",
+            "name": "贵州茅台",
+            "is_sel": true,
+            "ret_ytd_pct": 14.66,
+            "mcap_yi": 18956.7
+          },
+          {
+            "code6": "603369",
+            "name": "今世缘",
+            "is_sel": true,
+            "ret_ytd_pct": -3.16,
+            "mcap_yi": 402.8
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "600809",
+            "name": "山西汾酒",
+            "is_sel": true,
+            "ret_60d_pct": 31.77,
+            "mcap_yi": 1817.8
+          },
+          {
+            "code6": "000568",
+            "name": "泸州老窖",
+            "is_sel": true,
+            "ret_60d_pct": 22.12,
+            "mcap_yi": 1287.2
+          },
+          {
+            "code6": "600519",
+            "name": "贵州茅台",
+            "is_sel": true,
+            "ret_60d_pct": 21.75,
+            "mcap_yi": 18956.7
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "000596",
+            "name": "古井贡酒",
+            "is_sel": true,
+            "max40d_pct": 41.2,
+            "mcap_yi": 436.8
+          },
+          {
+            "code6": "600809",
+            "name": "山西汾酒",
+            "is_sel": true,
+            "max40d_pct": 37.43,
+            "mcap_yi": 1817.8
+          },
+          {
+            "code6": "603198",
+            "name": "迎驾贡酒",
+            "is_sel": true,
+            "max40d_pct": 33.31,
+            "mcap_yi": 358.4
+          }
+        ]
+      },
+      {
+        "l1": "大消费新消费与大众食饮",
+        "seg": "大众与区域白酒",
+        "n_sel": 0,
+        "n_non_sel": 11,
+        "sel_ytd": null,
+        "ns_ytd": -15.12,
+        "sel_120d": null,
+        "ns_120d": 15.74,
+        "sel_60d": null,
+        "ns_60d": 10.17,
+        "sel_max40d": null,
+        "ns_max40d": 25.36,
+        "top3_ytd": [
+          {
+            "code6": "000995",
+            "name": "皇台酒业",
+            "is_sel": false,
+            "ret_ytd_pct": 22.7,
+            "mcap_yi": 27.2
+          },
+          {
+            "code6": "603198",
+            "name": "迎驾贡酒",
+            "is_sel": false,
+            "ret_ytd_pct": 18.42,
+            "mcap_yi": 358.4
+          },
+          {
+            "code6": "603369",
+            "name": "今世缘",
+            "is_sel": false,
+            "ret_ytd_pct": -3.16,
+            "mcap_yi": 402.8
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "000995",
+            "name": "皇台酒业",
+            "is_sel": false,
+            "ret_60d_pct": 42.39,
+            "mcap_yi": 27.2
+          },
+          {
+            "code6": "603369",
+            "name": "今世缘",
+            "is_sel": false,
+            "ret_60d_pct": 18.31,
+            "mcap_yi": 402.8
+          },
+          {
+            "code6": "603198",
+            "name": "迎驾贡酒",
+            "is_sel": false,
+            "ret_60d_pct": 17.77,
+            "mcap_yi": 358.4
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "000995",
+            "name": "皇台酒业",
+            "is_sel": false,
+            "max40d_pct": 70.97,
+            "mcap_yi": 27.2
+          },
+          {
+            "code6": "000596",
+            "name": "古井贡酒",
+            "is_sel": false,
+            "max40d_pct": 41.2,
+            "mcap_yi": 436.8
+          },
+          {
+            "code6": "603198",
+            "name": "迎驾贡酒",
+            "is_sel": false,
+            "max40d_pct": 33.31,
+            "mcap_yi": 358.4
+          }
+        ]
+      },
+      {
+        "l1": "大消费新消费与大众食饮",
+        "seg": "啤酒和黄酒",
+        "n_sel": 4,
+        "n_non_sel": 6,
+        "sel_ytd": 5.74,
+        "ns_ytd": -13.73,
+        "sel_120d": 28.3,
+        "ns_120d": 10.64,
+        "sel_60d": -0.34,
+        "ns_60d": 4.67,
+        "sel_max40d": 67.25,
+        "ns_max40d": 24.75,
+        "top3_ytd": [
+          {
+            "code6": "601579",
+            "name": "会稽山",
+            "is_sel": true,
+            "ret_ytd_pct": 20.32,
+            "mcap_yi": 114.8
+          },
+          {
+            "code6": "000729",
+            "name": "燕京啤酒",
+            "is_sel": true,
+            "ret_ytd_pct": 12.65,
+            "mcap_yi": 309.4
+          },
+          {
+            "code6": "600600",
+            "name": "青岛啤酒",
+            "is_sel": true,
+            "ret_ytd_pct": -2.34,
+            "mcap_yi": 405.7
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "000729",
+            "name": "燕京啤酒",
+            "is_sel": true,
+            "ret_60d_pct": 18.46,
+            "mcap_yi": 309.4
+          },
+          {
+            "code6": "600132",
+            "name": "重庆啤酒",
+            "is_sel": false,
+            "ret_60d_pct": 17.71,
+            "mcap_yi": 208.9
+          },
+          {
+            "code6": "600573",
+            "name": "惠泉啤酒",
+            "is_sel": false,
+            "ret_60d_pct": 14.3,
+            "mcap_yi": 27.6
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "601579",
+            "name": "会稽山",
+            "is_sel": true,
+            "max40d_pct": 177.27,
+            "mcap_yi": 114.8
+          },
+          {
+            "code6": "600059",
+            "name": "古越龙山",
+            "is_sel": true,
+            "max40d_pct": 50.37,
+            "mcap_yi": 77.0
+          },
+          {
+            "code6": "600573",
+            "name": "惠泉啤酒",
+            "is_sel": false,
+            "max40d_pct": 38.59,
+            "mcap_yi": 27.6
+          }
+        ]
+      },
+      {
+        "l1": "大消费新消费与大众食饮",
+        "seg": "乳制品",
+        "n_sel": 5,
+        "n_non_sel": 7,
+        "sel_ytd": 2.11,
+        "ns_ytd": -20.4,
+        "sel_120d": 41.32,
+        "ns_120d": 2.37,
+        "sel_60d": 15.1,
+        "ns_60d": -3.88,
+        "sel_max40d": 61.94,
+        "ns_max40d": 21.96,
+        "top3_ytd": [
+          {
+            "code6": "600887",
+            "name": "伊利股份",
+            "is_sel": true,
+            "ret_ytd_pct": 24.19,
+            "mcap_yi": 2133.6
+          },
+          {
+            "code6": "605179",
+            "name": "一鸣食品",
+            "is_sel": true,
+            "ret_ytd_pct": 18.35,
+            "mcap_yi": 98.8
+          },
+          {
+            "code6": "002946",
+            "name": "新乳业",
+            "is_sel": true,
+            "ret_ytd_pct": 0.75,
+            "mcap_yi": 154.6
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "600887",
+            "name": "伊利股份",
+            "is_sel": true,
+            "ret_60d_pct": 29.19,
+            "mcap_yi": 2133.6
+          },
+          {
+            "code6": "002946",
+            "name": "新乳业",
+            "is_sel": true,
+            "ret_60d_pct": 25.92,
+            "mcap_yi": 154.6
+          },
+          {
+            "code6": "600882",
+            "name": "妙可蓝多",
+            "is_sel": true,
+            "ret_60d_pct": 15.24,
+            "mcap_yi": 111.2
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "605179",
+            "name": "一鸣食品",
+            "is_sel": true,
+            "max40d_pct": 181.21,
+            "mcap_yi": 98.8
+          },
+          {
+            "code6": "300106",
+            "name": "西部牧业",
+            "is_sel": false,
+            "max40d_pct": 48.77,
+            "mcap_yi": 17.9
+          },
+          {
+            "code6": "001318",
+            "name": "阳光乳业",
+            "is_sel": true,
+            "max40d_pct": 46.8,
+            "mcap_yi": 34.2
+          }
+        ]
+      },
+      {
+        "l1": "大消费新消费与大众食饮",
+        "seg": "调味品与复合调味料",
+        "n_sel": 4,
+        "n_non_sel": 6,
+        "sel_ytd": -6.09,
+        "ns_ytd": -2.58,
+        "sel_120d": 7.19,
+        "ns_120d": 13.03,
+        "sel_60d": 2.86,
+        "ns_60d": 10.5,
+        "sel_max40d": 36.33,
+        "ns_max40d": 13.14,
+        "top3_ytd": [
+          {
+            "code6": "603317",
+            "name": "天味食品",
+            "is_sel": true,
+            "ret_ytd_pct": 27.8,
+            "mcap_yi": 164.2
+          },
+          {
+            "code6": "600872",
+            "name": "中炬高新",
+            "is_sel": false,
+            "ret_ytd_pct": 17.28,
+            "mcap_yi": 154.8
+          },
+          {
+            "code6": "300908",
+            "name": "仲景食品",
+            "is_sel": false,
+            "ret_ytd_pct": 3.11,
+            "mcap_yi": 23.4
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "603317",
+            "name": "天味食品",
+            "is_sel": true,
+            "ret_60d_pct": 22.12,
+            "mcap_yi": 164.2
+          },
+          {
+            "code6": "603170",
+            "name": "宝立食品",
+            "is_sel": false,
+            "ret_60d_pct": 18.54,
+            "mcap_yi": 56.5
+          },
+          {
+            "code6": "600872",
+            "name": "中炬高新",
+            "is_sel": false,
+            "ret_60d_pct": 16.95,
+            "mcap_yi": 154.8
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "603696",
+            "name": "安记食品",
+            "is_sel": true,
+            "max40d_pct": 55.54,
+            "mcap_yi": 29.0
+          },
+          {
+            "code6": "603317",
+            "name": "天味食品",
+            "is_sel": true,
+            "max40d_pct": 38.25,
+            "mcap_yi": 164.2
+          },
+          {
+            "code6": "600298",
+            "name": "安琪酵母",
+            "is_sel": true,
+            "max40d_pct": 29.85,
+            "mcap_yi": 322.3
+          }
+        ]
+      },
+      {
+        "l1": "大消费新消费与大众食饮",
+        "seg": "软饮料与功能饮品",
+        "n_sel": 3,
+        "n_non_sel": 5,
+        "sel_ytd": -1.35,
+        "ns_ytd": -25.29,
+        "sel_120d": 14.24,
+        "ns_120d": -1.05,
+        "sel_60d": 10.14,
+        "ns_60d": -3.91,
+        "sel_max40d": 21.41,
+        "ns_max40d": 23.19,
+        "top3_ytd": [
+          {
+            "code6": "600189",
+            "name": "泉阳泉",
+            "is_sel": true,
+            "ret_ytd_pct": 34.88,
+            "mcap_yi": 66.7
+          },
+          {
+            "code6": "000848",
+            "name": "承德露露",
+            "is_sel": true,
+            "ret_ytd_pct": 1.56,
+            "mcap_yi": 82.2
+          },
+          {
+            "code6": "600300",
+            "name": "维维股份",
+            "is_sel": false,
+            "ret_ytd_pct": -8.89,
+            "mcap_yi": 50.1
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "600189",
+            "name": "泉阳泉",
+            "is_sel": true,
+            "ret_60d_pct": 21.2,
+            "mcap_yi": 66.7
+          },
+          {
+            "code6": "605499",
+            "name": "东鹏饮料",
+            "is_sel": true,
+            "ret_60d_pct": 8.96,
+            "mcap_yi": 795.3
+          },
+          {
+            "code6": "603711",
+            "name": "香飘飘",
+            "is_sel": false,
+            "ret_60d_pct": 0.8,
+            "mcap_yi": 46.9
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "605388",
+            "name": "均瑶健康",
+            "is_sel": false,
+            "max40d_pct": 34.37,
+            "mcap_yi": 30.9
+          },
+          {
+            "code6": "300997",
+            "name": "欢乐家",
+            "is_sel": false,
+            "max40d_pct": 31.3,
+            "mcap_yi": 57.6
+          },
+          {
+            "code6": "600189",
+            "name": "泉阳泉",
+            "is_sel": true,
+            "max40d_pct": 27.09,
+            "mcap_yi": 66.7
+          }
+        ]
+      },
+      {
+        "l1": "大消费新消费与大众食饮",
+        "seg": "量贩零食与休闲食品",
+        "n_sel": 4,
+        "n_non_sel": 14,
+        "sel_ytd": -5.29,
+        "ns_ytd": -21.38,
+        "sel_120d": 14.56,
+        "ns_120d": -4.07,
+        "sel_60d": 13.65,
+        "ns_60d": -0.61,
+        "sel_max40d": 37.34,
+        "ns_max40d": 23.52,
+        "top3_ytd": [
+          {
+            "code6": "001219",
+            "name": "青岛食品",
+            "is_sel": true,
+            "ret_ytd_pct": 10.85,
+            "mcap_yi": 29.3
+          },
+          {
+            "code6": "002557",
+            "name": "洽洽食品",
+            "is_sel": true,
+            "ret_ytd_pct": 7.56,
+            "mcap_yi": 111.8
+          },
+          {
+            "code6": "002956",
+            "name": "西麦食品",
+            "is_sel": false,
+            "ret_ytd_pct": 6.39,
+            "mcap_yi": 65.6
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "001219",
+            "name": "青岛食品",
+            "is_sel": true,
+            "ret_60d_pct": 24.4,
+            "mcap_yi": 29.3
+          },
+          {
+            "code6": "002557",
+            "name": "洽洽食品",
+            "is_sel": true,
+            "ret_60d_pct": 23.57,
+            "mcap_yi": 111.8
+          },
+          {
+            "code6": "002956",
+            "name": "西麦食品",
+            "is_sel": false,
+            "ret_60d_pct": 21.4,
+            "mcap_yi": 65.6
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "001219",
+            "name": "青岛食品",
+            "is_sel": true,
+            "max40d_pct": 89.87,
+            "mcap_yi": 29.3
+          },
+          {
+            "code6": "603057",
+            "name": "紫燕食品",
+            "is_sel": false,
+            "max40d_pct": 61.11,
+            "mcap_yi": 62.4
+          },
+          {
+            "code6": "002820",
+            "name": "桂发祥",
+            "is_sel": false,
+            "max40d_pct": 35.73,
+            "mcap_yi": 18.1
+          }
+        ]
+      },
+      {
+        "l1": "大消费新消费与大众食饮",
+        "seg": "速冻预制与肉制品",
+        "n_sel": 4,
+        "n_non_sel": 5,
+        "sel_ytd": -16.54,
+        "ns_ytd": -6.82,
+        "sel_120d": 16.31,
+        "ns_120d": 2.51,
+        "sel_60d": 11.82,
+        "ns_60d": -0.52,
+        "sel_max40d": 30.06,
+        "ns_max40d": 23.77,
+        "top3_ytd": [
+          {
+            "code6": "603345",
+            "name": "安井食品",
+            "is_sel": false,
+            "ret_ytd_pct": 21.59,
+            "mcap_yi": 271.9
+          },
+          {
+            "code6": "002216",
+            "name": "三全食品",
+            "is_sel": false,
+            "ret_ytd_pct": 19.01,
+            "mcap_yi": 80.9
+          },
+          {
+            "code6": "000895",
+            "name": "双汇发展",
+            "is_sel": true,
+            "ret_ytd_pct": 4.23,
+            "mcap_yi": 929.5
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "605338",
+            "name": "巴比食品",
+            "is_sel": true,
+            "ret_60d_pct": 31.9,
+            "mcap_yi": 54.3
+          },
+          {
+            "code6": "603345",
+            "name": "安井食品",
+            "is_sel": false,
+            "ret_60d_pct": 27.35,
+            "mcap_yi": 271.9
+          },
+          {
+            "code6": "603043",
+            "name": "广州酒家",
+            "is_sel": true,
+            "ret_60d_pct": 16.07,
+            "mcap_yi": 84.5
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "002702",
+            "name": "海欣食品",
+            "is_sel": true,
+            "max40d_pct": 51.22,
+            "mcap_yi": 20.9
+          },
+          {
+            "code6": "605338",
+            "name": "巴比食品",
+            "is_sel": true,
+            "max40d_pct": 35.62,
+            "mcap_yi": 54.3
+          },
+          {
+            "code6": "603237",
+            "name": "五芳斋",
+            "is_sel": false,
+            "max40d_pct": 28.46,
+            "mcap_yi": 25.4
+          }
+        ]
+      },
+      {
+        "l1": "大消费新消费与大众食饮",
+        "seg": "美妆护肤与个护消费",
+        "n_sel": 5,
+        "n_non_sel": 15,
+        "sel_ytd": -12.0,
+        "ns_ytd": -23.24,
+        "sel_120d": 31.57,
+        "ns_120d": 1.86,
+        "sel_60d": 7.14,
+        "ns_60d": -3.71,
+        "sel_max40d": 34.04,
+        "ns_max40d": 22.81,
+        "top3_ytd": [
+          {
+            "code6": "001328",
+            "name": "登康口腔",
+            "is_sel": false,
+            "ret_ytd_pct": -1.7,
+            "mcap_yi": 61.0
+          },
+          {
+            "code6": "002612",
+            "name": "朗姿股份",
+            "is_sel": true,
+            "ret_ytd_pct": -5.44,
+            "mcap_yi": 46.9
+          },
+          {
+            "code6": "003010",
+            "name": "若羽臣",
+            "is_sel": true,
+            "ret_ytd_pct": -6.93,
+            "mcap_yi": 72.7
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "001328",
+            "name": "登康口腔",
+            "is_sel": false,
+            "ret_60d_pct": 27.2,
+            "mcap_yi": 61.0
+          },
+          {
+            "code6": "002612",
+            "name": "朗姿股份",
+            "is_sel": true,
+            "ret_60d_pct": 11.71,
+            "mcap_yi": 46.9
+          },
+          {
+            "code6": "003010",
+            "name": "若羽臣",
+            "is_sel": true,
+            "ret_60d_pct": 8.61,
+            "mcap_yi": 72.7
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "003006",
+            "name": "百亚股份",
+            "is_sel": false,
+            "max40d_pct": 85.27,
+            "mcap_yi": 79.7
+          },
+          {
+            "code6": "002612",
+            "name": "朗姿股份",
+            "is_sel": true,
+            "max40d_pct": 51.87,
+            "mcap_yi": 46.9
+          },
+          {
+            "code6": "603983",
+            "name": "丸美生物",
+            "is_sel": true,
+            "max40d_pct": 48.16,
+            "mcap_yi": 113.4
+          }
+        ]
+      },
+      {
+        "l1": "大消费新消费与大众食饮",
+        "seg": "预调酒与烈酒",
+        "n_sel": 1,
+        "n_non_sel": 0,
+        "sel_ytd": -9.2,
+        "ns_ytd": null,
+        "sel_120d": 36.22,
+        "ns_120d": null,
+        "sel_60d": 9.62,
+        "ns_60d": null,
+        "sel_max40d": 29.72,
+        "ns_max40d": null,
+        "top3_ytd": [
+          {
+            "code6": "002568",
+            "name": "百润股份",
+            "is_sel": true,
+            "ret_ytd_pct": -9.2,
+            "mcap_yi": 148.5
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "002568",
+            "name": "百润股份",
+            "is_sel": true,
+            "ret_60d_pct": 9.62,
+            "mcap_yi": 148.5
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "002568",
+            "name": "百润股份",
+            "is_sel": true,
+            "max40d_pct": 29.72,
+            "mcap_yi": 148.5
+          }
+        ]
+      },
+      {
+        "l1": "文旅免税航空酒店与商贸零售",
+        "seg": "商超调改与生鲜连锁",
+        "n_sel": 0,
+        "n_non_sel": 8,
+        "sel_ytd": null,
+        "ns_ytd": -28.09,
+        "sel_120d": null,
+        "ns_120d": -0.82,
+        "sel_60d": null,
+        "ns_60d": -0.71,
+        "sel_max40d": null,
+        "ns_max40d": 18.16,
+        "top3_ytd": [
+          {
+            "code6": "603708",
+            "name": "家家悦",
+            "is_sel": false,
+            "ret_ytd_pct": -13.3,
+            "mcap_yi": 63.3
+          },
+          {
+            "code6": "600827",
+            "name": "百联股份",
+            "is_sel": false,
+            "ret_ytd_pct": -15.49,
+            "mcap_yi": 118.6
+          },
+          {
+            "code6": "600729",
+            "name": "重百集团",
+            "is_sel": false,
+            "ret_ytd_pct": -18.7,
+            "mcap_yi": 38.9
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "603708",
+            "name": "家家悦",
+            "is_sel": false,
+            "ret_60d_pct": 15.0,
+            "mcap_yi": 63.3
+          },
+          {
+            "code6": "600729",
+            "name": "重百集团",
+            "is_sel": false,
+            "ret_60d_pct": 9.36,
+            "mcap_yi": 38.9
+          },
+          {
+            "code6": "002697",
+            "name": "红旗连锁",
+            "is_sel": false,
+            "ret_60d_pct": 2.85,
+            "mcap_yi": 53.9
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "605188",
+            "name": "国光连锁",
+            "is_sel": false,
+            "max40d_pct": 34.93,
+            "mcap_yi": 56.2
+          },
+          {
+            "code6": "603708",
+            "name": "家家悦",
+            "is_sel": false,
+            "max40d_pct": 27.24,
+            "mcap_yi": 63.3
+          },
+          {
+            "code6": "601116",
+            "name": "三江购物",
+            "is_sel": false,
+            "max40d_pct": 24.76,
+            "mcap_yi": 49.7
+          }
+        ]
+      },
+      {
+        "l1": "文旅免税航空酒店与商贸零售",
+        "seg": "百货购物中心与新零售",
+        "n_sel": 1,
+        "n_non_sel": 28,
+        "sel_ytd": 8.87,
+        "ns_ytd": -28.1,
+        "sel_120d": 60.35,
+        "ns_120d": 0.59,
+        "sel_60d": -25.21,
+        "ns_60d": -6.57,
+        "sel_max40d": 158.32,
+        "ns_max40d": 33.77,
+        "top3_ytd": [
+          {
+            "code6": "600785",
+            "name": "新华百货",
+            "is_sel": false,
+            "ret_ytd_pct": 20.45,
+            "mcap_yi": 36.6
+          },
+          {
+            "code6": "601086",
+            "name": "国芳集团",
+            "is_sel": true,
+            "ret_ytd_pct": 8.87,
+            "mcap_yi": 72.7
+          },
+          {
+            "code6": "600694",
+            "name": "大商股份",
+            "is_sel": false,
+            "ret_ytd_pct": -2.21,
+            "mcap_yi": 56.9
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "600785",
+            "name": "新华百货",
+            "is_sel": false,
+            "ret_60d_pct": 15.68,
+            "mcap_yi": 36.6
+          },
+          {
+            "code6": "600838",
+            "name": "上海九百",
+            "is_sel": false,
+            "ret_60d_pct": 10.87,
+            "mcap_yi": 34.6
+          },
+          {
+            "code6": "000417",
+            "name": "合百集团",
+            "is_sel": false,
+            "ret_60d_pct": 7.55,
+            "mcap_yi": 46.6
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "601086",
+            "name": "国芳集团",
+            "is_sel": true,
+            "max40d_pct": 158.32,
+            "mcap_yi": 72.7
+          },
+          {
+            "code6": "600838",
+            "name": "上海九百",
+            "is_sel": false,
+            "max40d_pct": 82.58,
+            "mcap_yi": 34.6
+          },
+          {
+            "code6": "600865",
+            "name": "百大集团",
+            "is_sel": false,
+            "max40d_pct": 79.45,
+            "mcap_yi": 34.6
+          }
+        ]
+      },
+      {
+        "l1": "文旅免税航空酒店与商贸零售",
+        "seg": "酒店连锁与餐饮服务",
+        "n_sel": 3,
+        "n_non_sel": 6,
+        "sel_ytd": 4.6,
+        "ns_ytd": -25.5,
+        "sel_120d": 36.13,
+        "ns_120d": 6.03,
+        "sel_60d": 27.03,
+        "ns_60d": 2.06,
+        "sel_max40d": 60.12,
+        "ns_max40d": 24.09,
+        "top3_ytd": [
+          {
+            "code6": "000721",
+            "name": "西安饮食",
+            "is_sel": true,
+            "ret_ytd_pct": 16.54,
+            "mcap_yi": 53.4
+          },
+          {
+            "code6": "000428",
+            "name": "华天酒店",
+            "is_sel": true,
+            "ret_ytd_pct": 6.06,
+            "mcap_yi": 35.7
+          },
+          {
+            "code6": "600754",
+            "name": "锦江酒店",
+            "is_sel": true,
+            "ret_ytd_pct": -8.81,
+            "mcap_yi": 203.9
+          }
+        ],
+        "top3_60d": [
+          {
+            "code6": "000721",
+            "name": "西安饮食",
+            "is_sel": true,
+            "ret_60d_pct": 71.55,
+            "mcap_yi": 53.4
+          },
+          {
+            "code6": "600258",
+            "name": "首旅酒店",
+            "is_sel": false,
+            "ret_60d_pct": 27.85,
+            "mcap_yi": 160.5
+          },
+          {
+            "code6": "600754",
+            "name": "锦江酒店",
+            "is_sel": true,
+            "ret_60d_pct": 22.68,
+            "mcap_yi": 203.9
+          }
+        ],
+        "top3_max40d": [
+          {
+            "code6": "000721",
+            "name": "西安饮食",
+            "is_sel": true,
+            "max40d_pct": 75.59,
+            "mcap_yi": 53.4
+          },
+          {
+            "code6": "000428",
+            "name": "华天酒店",
+            "is_sel": true,
+            "max40d_pct": 72.08,
+            "mcap_yi": 35.7
+          },
+          {
+            "code6": "600258",
+            "name": "首旅酒店",
+            "is_sel": false,
+            "max40d_pct": 35.19,
+            "mcap_yi": 160.5
+          }
+        ]
+      }
+    ],
+    "notable_missed_non_selected_peers": [
+      {
+        "seg": "减速器与轴承",
+        "name": "天创股份",
+        "ytd_pct": 118.7,
+        "reason": "蓝字点名大股东体外有T链减速器，未划下划线"
+      },
+      {
+        "seg": "减速器与轴承",
+        "name": "宁波东力",
+        "ret_60d_pct": 138.0,
+        "reason": "蓝字点名跨界T链，未划下划线"
+      },
+      {
+        "seg": "灵巧手与腱绳",
+        "name": "福赛科技",
+        "ytd_pct": 130.3,
+        "reason": "蓝字点名T链主要股，未划下划线"
+      },
+      {
+        "seg": "灵巧手与腱绳",
+        "name": "德尔股份",
+        "ytd_pct": 67.6,
+        "reason": "蓝字点名T链主要股，未划下划线"
+      },
+      {
+        "seg": "灵巧手与腱绳",
+        "name": "飞亚达",
+        "ytd_pct": 67.0,
+        "reason": "蓝字点名国内外T1灵巧手，未划下划线"
+      },
+      {
+        "seg": "轻量化壳体与热管理",
+        "name": "同星科技",
+        "ytd_pct": 96.2,
+        "reason": "蓝字说新进入T链暴涨但还没形成记忆"
+      },
+      {
+        "seg": "整机本体与总装",
+        "name": "锋龙股份",
+        "ytd_pct": 62.9,
+        "reason": "蓝字点名优必选控股，未划下划线"
+      },
+      {
+        "seg": "整机本体与总装",
+        "name": "宇树科技",
+        "ret_60d_pct": 41.8,
+        "reason": "2026年8月上市新股，60d领先"
+      },
+      {
+        "seg": "速冻预制与肉制品",
+        "name": "安井食品",
+        "ytd_pct": 21.6,
+        "reason": "蓝字提到大票最稳定，未划下划线"
+      },
+      {
+        "seg": "美妆护肤与个护消费",
+        "name": "登康口腔",
+        "ytd_pct": -1.7,
+        "ret_60d_pct": 27.2,
+        "reason": "蓝字归为防御没弹性，实际跑赢美妆均值"
+      },
+      {
+        "seg": "百货购物中心与新零售",
+        "name": "新华百货",
+        "ytd_pct": 20.5,
+        "reason": "未入选，YTD与60d均跑赢国芳集团"
+      },
+      {
+        "seg": "调味品与复合调味料",
+        "name": "中炬高新",
+        "ytd_pct": 17.3,
+        "reason": "未划下划线，YTD大幅跑赢海天味业"
+      }
+    ]
+  },
+  "part_b_30_breakout_leaders": {
+    "aggregate_winners_vs_laggards": {
+      "winners": {
+        "n": 30,
+        "mcap_t0_yi_median": 76.0,
+        "amt20_t0_yi_median": 3.49,
+        "rank_l1_t0_median": 22.0,
+        "pre60_ret_pct_median": 13.9,
+        "dd_from_250d_hi_pct_median": -14.5,
+        "preannounce_pos_90d_pct": 26.7,
+        "preannounce_neg_90d_pct": 6.7,
+        "dnp_yoy_median_pct": 21.4,
+        "dnp_yoy_gt_50_pct": 46.7,
+        "dnp_yoy_lt_neg20_pct": 13.3,
+        "np_turnaround_pct": 20.0,
+        "broker_90d_mean": 0.83,
+        "broker_prev180d_mean": 1.37,
+        "broker_zero_prev180d_pct": 46.7,
+        "first_coverage_90d_pct": 13.3,
+        "ir_qa_active_90d_pct": 40.0
+      },
+      "laggards": {
+        "n": 42,
+        "mcap_t0_yi_median": 117.1,
+        "amt20_t0_yi_median": 7.55,
+        "rank_l1_t0_median": 6.5,
+        "pre60_ret_pct_median": 6.0,
+        "dd_from_250d_hi_pct_median": -20.8,
+        "preannounce_pos_90d_pct": 11.9,
+        "preannounce_neg_90d_pct": 4.8,
+        "dnp_yoy_median_pct": 7.2,
+        "dnp_yoy_gt_50_pct": 28.6,
+        "dnp_yoy_lt_neg20_pct": 28.6,
+        "np_turnaround_pct": 19.0,
+        "broker_90d_mean": 1.76,
+        "broker_prev180d_mean": 6.02,
+        "broker_zero_prev180d_pct": 28.6,
+        "first_coverage_90d_pct": 9.5,
+        "ir_qa_active_90d_pct": 40.5
+      }
+    },
+    "archetype_primary_counts": {
+      "A4_跨界新赛道首覆引爆": 2,
+      "A5_空窗老龙切换中腰": 2,
+      "A4_北美大客户放量新切": 1,
+      "A8_利润爆表趋势主升龙": 1,
+      "A2_并购收购预期叠加扭亏": 1,
+      "A3_涨价缺货利润跳升": 1,
+      "A7_极小体量低关注辨识度龙": 5,
+      "A1_减亏扭亏叠加新管线临床": 1,
+      "A4_BD海外收益叠加管线推进": 1,
+      "A1_困境反转去库尾声扭亏": 1,
+      "A3_产业链上游涨价利润迁移": 3,
+      "A4_跨品类量贩零食爆发": 1,
+      "A5_防御酒类新题材辨识度龙": 1,
+      "A4_自有品牌爆品跨品类爆发": 1,
+      "A7_低关注高辨识度核心载体": 1,
+      "A4_海外通航稀缺资产重估": 1,
+      "A1_行业底部边际拐点反转": 1,
+      "A2_合资切入固态新赛道": 1,
+      "A2_买专利设子公司切固态": 1,
+      "A5_老龙掉队切换大央企补位": 1,
+      "A7_筹码出清_员工持股清仓": 1,
+      "A3_上游染料涨价预期": 1
+    },
+    "archetype_secondary_counts": {
+      "A6_卖方零覆盖认知跃迁": 8,
+      "A6_调研活跃度回升": 1,
+      "A1_扣非利润高增兑现": 1,
+      "A6_调研密集升温": 1,
+      "例外_千亿大票照样翻倍": 1,
+      "A1_困境反转首次扭亏": 1,
+      "A8_业绩预告大超预期": 1,
+      "A5_抛弃350亿老龙切15亿小龙": 1,
+      "A5_空窗老龙切换中腰": 1,
+      "A7_低关注辨识度龙": 1,
+      "A1_业绩预增催化": 2,
+      "A1_扣非高增兑现": 1,
+      "A1_扭亏叠加首覆催化": 1,
+      "A5_抛弃千亿白酒切59亿黄酒": 1,
+      "A6_卖方双首覆引爆": 1,
+      "A1_扭亏叠加激励落地": 1,
+      "A5_正统中腰替代老龙": 1,
+      "A5_正统整机替代汽配": 1,
+      "A1_海外订单略增": 1,
+      "A6_卖方集中喊拐点": 1,
+      "A7_筹码出清_员工持股清仓": 1,
+      "A6_调研提示行业集中格局": 1
+    },
+    "cases_30": [
+      {
+        "wave_id": "W01_ROBOT",
+        "wave_label": "人形机器人",
+        "t0": "2025-01-06",
+        "t1": "2025-03-11",
+        "l1_ew_pct": 54.1,
+        "code6": "605488",
+        "name": "福莱新材",
+        "l2_name": "机器人-数采与测试",
+        "ret_wave_pct": 211.5,
+        "ex_l1_pct": 157.4,
+        "ex_l2_pct": 165.6,
+        "mcap_t0_yi": 36.3,
+        "amt20_t0_yi": 1.6,
+        "rank_l1_t0": 36,
+        "pre60_ret_pct": 51.7,
+        "dd_from_250d_hi_pct": -15.2,
+        "one_word_15d": 0,
+        "latest_report_date": "2024-09-30",
+        "latest_np_yi": 0.7,
+        "latest_np_yoy_pct": 22.1,
+        "latest_dnp_yi": 0.62,
+        "latest_dnp_yoy_pct": 24.0,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 1,
+        "broker_cnt_prev180d": 0,
+        "first_cov_90d": 1,
+        "broker_sample_titles": [
+          "2024-12-24[华鑫证券|首覆] 公司动态研究报告：广告喷墨打印材料龙头进军电子皮肤领域"
+        ],
+        "ir_qa_cnt_90d": 0,
+        "catalyst_notices": [],
+        "archetype_primary": "A4_跨界新赛道首覆引爆",
+        "archetype_secondary": "A6_卖方零覆盖认知跃迁",
+        "paired_laggards": [
+          {
+            "code6": "603009",
+            "name": "北特科技",
+            "ret_wave_pct": 36.0,
+            "ex_l1_pct": -18.2,
+            "mcap_t0_yi": 122.2,
+            "amt20_t0_yi": 8.23,
+            "rank_l1_t0": 4,
+            "broker_cnt_prev180d": 6,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 111.0
+          },
+          {
+            "code6": "002892",
+            "name": "科力尔",
+            "ret_wave_pct": 38.2,
+            "ex_l1_pct": -15.9,
+            "mcap_t0_yi": 55.9,
+            "amt20_t0_yi": 8.44,
+            "rank_l1_t0": 8,
+            "broker_cnt_prev180d": 0,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 66.8
+          }
+        ]
+      },
+      {
+        "wave_id": "W01_ROBOT",
+        "wave_label": "人形机器人",
+        "t0": "2025-01-06",
+        "t1": "2025-03-11",
+        "l1_ew_pct": 54.1,
+        "code6": "002896",
+        "name": "中大力德",
+        "l2_name": "机器人-核心硬件",
+        "ret_wave_pct": 186.3,
+        "ex_l1_pct": 132.2,
+        "ex_l2_pct": 129.2,
+        "mcap_t0_yi": 52.3,
+        "amt20_t0_yi": 6.92,
+        "rank_l1_t0": 22,
+        "pre60_ret_pct": 20.1,
+        "dd_from_250d_hi_pct": -19.7,
+        "one_word_15d": 0,
+        "latest_report_date": "2024-09-30",
+        "latest_np_yi": 0.57,
+        "latest_np_yoy_pct": -0.7,
+        "latest_dnp_yi": 0.46,
+        "latest_dnp_yoy_pct": 0.0,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 3,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 1,
+        "catalyst_notices": [],
+        "archetype_primary": "A5_空窗老龙切换中腰",
+        "archetype_secondary": "A6_调研活跃度回升",
+        "paired_laggards": [
+          {
+            "code6": "002892",
+            "name": "科力尔",
+            "ret_wave_pct": 38.2,
+            "ex_l1_pct": -15.9,
+            "mcap_t0_yi": 55.9,
+            "amt20_t0_yi": 8.44,
+            "rank_l1_t0": 8,
+            "broker_cnt_prev180d": 0,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 66.8
+          },
+          {
+            "code6": "688320",
+            "name": "禾川科技",
+            "ret_wave_pct": 34.5,
+            "ex_l1_pct": -19.6,
+            "mcap_t0_yi": 38.5,
+            "amt20_t0_yi": 6.93,
+            "rank_l1_t0": 12,
+            "broker_cnt_prev180d": 1,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -227.7
+          }
+        ]
+      },
+      {
+        "wave_id": "W01_ROBOT",
+        "wave_label": "人形机器人",
+        "t0": "2025-01-06",
+        "t1": "2025-03-11",
+        "l1_ew_pct": 54.1,
+        "code6": "300953",
+        "name": "震裕科技",
+        "l2_name": "机器人-核心硬件",
+        "ret_wave_pct": 147.2,
+        "ex_l1_pct": 93.0,
+        "ex_l2_pct": 90.1,
+        "mcap_t0_yi": 48.7,
+        "amt20_t0_yi": 2.02,
+        "rank_l1_t0": 38,
+        "pre60_ret_pct": 14.3,
+        "dd_from_250d_hi_pct": -18.4,
+        "one_word_15d": 0,
+        "latest_report_date": "2024-09-30",
+        "latest_np_yi": 1.72,
+        "latest_np_yoy_pct": 214.4,
+        "latest_dnp_yi": 1.57,
+        "latest_dnp_yoy_pct": 503.8,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 1,
+        "broker_cnt_prev180d": 0,
+        "first_cov_90d": 1,
+        "broker_sample_titles": [
+          "2024-11-20[华鑫证券|首覆] 公司动态研究报告：精密级进冲压模具龙头厂商，布局人形机器人&低空经济赛道"
+        ],
+        "ir_qa_cnt_90d": 0,
+        "catalyst_notices": [],
+        "archetype_primary": "A4_跨界新赛道首覆引爆",
+        "archetype_secondary": "A1_扣非利润高增兑现",
+        "paired_laggards": [
+          {
+            "code6": "688320",
+            "name": "禾川科技",
+            "ret_wave_pct": 34.5,
+            "ex_l1_pct": -19.6,
+            "mcap_t0_yi": 38.5,
+            "amt20_t0_yi": 6.93,
+            "rank_l1_t0": 12,
+            "broker_cnt_prev180d": 1,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -227.7
+          },
+          {
+            "code6": "002747",
+            "name": "埃斯顿",
+            "ret_wave_pct": 47.8,
+            "ex_l1_pct": -6.4,
+            "mcap_t0_yi": 130.5,
+            "amt20_t0_yi": 9.21,
+            "rank_l1_t0": 13,
+            "broker_cnt_prev180d": 4,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -147.6
+          }
+        ]
+      },
+      {
+        "wave_id": "W02_AI25",
+        "wave_label": "海外AI算力2025夏",
+        "t0": "2025-07-07",
+        "t1": "2025-09-01",
+        "l1_ew_pct": 51.9,
+        "code6": "301489",
+        "name": "思泉新材",
+        "l2_name": "海外算力-光模块CPO与铜缆光纤",
+        "ret_wave_pct": 285.8,
+        "ex_l1_pct": 233.9,
+        "ex_l2_pct": 225.2,
+        "mcap_t0_yi": 26.5,
+        "amt20_t0_yi": 2.44,
+        "rank_l1_t0": 102,
+        "pre60_ret_pct": 50.4,
+        "dd_from_250d_hi_pct": -7.5,
+        "one_word_15d": 0,
+        "latest_report_date": "2025-03-31",
+        "latest_np_yi": 0.18,
+        "latest_np_yoy_pct": 79.6,
+        "latest_dnp_yi": 0.16,
+        "latest_dnp_yoy_pct": 77.8,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 3,
+        "broker_cnt_prev180d": 2,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [
+          "2025-04-18[山西证券] 24年营收增速表现亮眼，北美大客户合作持续深化",
+          "2025-04-25[中银证券] 2024年大客户带动营收强劲增长，2025年增长动力有望多元化",
+          "2025-05-18[华鑫证券] 公司动态研究报告：业绩增长开始提速，多业务布局具备看点"
+        ],
+        "ir_qa_cnt_90d": 3,
+        "catalyst_notices": [
+          "2025-05-27 思泉新材:关于股东股份减持计划实施完毕的公告(廖骁飞)"
+        ],
+        "archetype_primary": "A4_北美大客户放量新切",
+        "archetype_secondary": "A6_调研密集升温",
+        "paired_laggards": [
+          {
+            "code6": "002130",
+            "name": "沃尔核材",
+            "ret_wave_pct": 10.0,
+            "ex_l1_pct": -41.9,
+            "mcap_t0_yi": 270.3,
+            "amt20_t0_yi": 26.16,
+            "rank_l1_t0": 8,
+            "broker_cnt_prev180d": 4,
+            "ep_types_90d": [
+              "略增",
+              "略增"
+            ],
+            "latest_np_yoy_pct": 35.9
+          },
+          {
+            "code6": "301205",
+            "name": "联特科技",
+            "ret_wave_pct": 24.3,
+            "ex_l1_pct": -27.6,
+            "mcap_t0_yi": 64.5,
+            "amt20_t0_yi": 9.07,
+            "rank_l1_t0": 6,
+            "broker_cnt_prev180d": 1,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 499.9
+          }
+        ]
+      },
+      {
+        "wave_id": "W02_AI25",
+        "wave_label": "海外AI算力2025夏",
+        "t0": "2025-07-07",
+        "t1": "2025-09-01",
+        "l1_ew_pct": 51.9,
+        "code6": "300502",
+        "name": "新易盛",
+        "l2_name": "海外算力-光模块CPO与铜缆光纤",
+        "ret_wave_pct": 207.1,
+        "ex_l1_pct": 155.3,
+        "ex_l2_pct": 146.5,
+        "mcap_t0_yi": 1119.6,
+        "amt20_t0_yi": 51.7,
+        "rank_l1_t0": 2,
+        "pre60_ret_pct": 152.7,
+        "dd_from_250d_hi_pct": -2.4,
+        "one_word_15d": 0,
+        "latest_report_date": "2025-03-31",
+        "latest_np_yi": 15.73,
+        "latest_np_yoy_pct": 384.5,
+        "latest_dnp_yi": 15.69,
+        "latest_dnp_yoy_pct": 382.8,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 6,
+        "broker_cnt_prev180d": 6,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [
+          "2025-04-24[开源证券] 公司信息更新报告：业绩表现亮眼，光模块领军地位不断提升",
+          "2025-04-24[民生证券] 2024年年报及2025年一季报点评：25Q1业绩超预期，AI驱动高端光模块需求高增",
+          "2025-04-28[华龙证券] 2024年年报及2025年一季报点评报告：高速光模块持续放量，2025Q1公司业绩超预期"
+        ],
+        "ir_qa_cnt_90d": 0,
+        "catalyst_notices": [
+          "2025-04-24 新易盛:监事会关于2024年限制性股票激励计划首次授予第一期可归属激励对象名单的核查意见",
+          "2025-04-24 新易盛:上海荣正企业咨询服务(集团)股份有限公司关于成都新易盛通信技术股份有限公司2024年限制性股票激励计划首次授",
+          "2025-04-24 新易盛:成都新易盛通信技术股份有限公司2022年限制性股票激励计划第二期解除限售条件成就事项的法律意见书",
+          "2025-04-24 新易盛:监事会关于2022年限制性股票激励计划第二期可解除限售激励对象名单的核查意见",
+          "2025-04-24 新易盛:关于2024年限制性股票激励计划首次授予第一期归属条件成就的公告"
+        ],
+        "archetype_primary": "A8_利润爆表趋势主升龙",
+        "archetype_secondary": "例外_千亿大票照样翻倍",
+        "paired_laggards": [
+          {
+            "code6": "301205",
+            "name": "联特科技",
+            "ret_wave_pct": 24.3,
+            "ex_l1_pct": -27.6,
+            "mcap_t0_yi": 64.5,
+            "amt20_t0_yi": 9.07,
+            "rank_l1_t0": 6,
+            "broker_cnt_prev180d": 1,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 499.9
+          },
+          {
+            "code6": "300153",
+            "name": "科泰电源",
+            "ret_wave_pct": 30.0,
+            "ex_l1_pct": -21.9,
+            "mcap_t0_yi": 102.3,
+            "amt20_t0_yi": 9.91,
+            "rank_l1_t0": 20,
+            "broker_cnt_prev180d": 0,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 55.9
+          }
+        ]
+      },
+      {
+        "wave_id": "W03_AI26",
+        "wave_label": "海外AI算力2026春",
+        "t0": "2026-03-23",
+        "t1": "2026-05-22",
+        "l1_ew_pct": 51.3,
+        "code6": "301511",
+        "name": "德福科技",
+        "l2_name": "海外算力-AI服务器PCB覆铜板与钻针设备",
+        "ret_wave_pct": 215.9,
+        "ex_l1_pct": 164.6,
+        "ex_l2_pct": 161.6,
+        "mcap_t0_yi": 128.7,
+        "amt20_t0_yi": 15.57,
+        "rank_l1_t0": 72,
+        "pre60_ret_pct": -11.7,
+        "dd_from_250d_hi_pct": -18.3,
+        "one_word_15d": 0,
+        "latest_report_date": "2025-09-30",
+        "latest_np_yi": 0.67,
+        "latest_np_yoy_pct": 132.6,
+        "latest_dnp_yi": 0.25,
+        "latest_dnp_yoy_pct": 111.8,
+        "np_turnaround": true,
+        "dnp_turnaround": true,
+        "preannounce_90d": [
+          {
+            "notice_date": "2026-01-21",
+            "report_date": "2025-12-31",
+            "type": "扭亏",
+            "amp_low": 139.6,
+            "amp_high": 151.0,
+            "reason": "1、报告期内,下游市场需求显著回暖,公司凭借客户与技术积累,主营产品出货量实现同比显著增长。2、报告期内,公司持续推进产品迭代升级,锂电铜箔和电子电路铜箔高附加值产品的出货占比均显著提升,产品结构优化带动公司平均加工费的提高,进而提升公司整体盈利能力。3、随着产销规模的扩大,公司产能利用率大幅提升,规模化效应对于报告期内公司成本下降产生积极影响。"
+          },
+          {
+            "notice_date": "2026-01-21",
+            "report_date": "2025-12-31",
+            "type": "扭亏",
+            "amp_low": 129.6,
+            "amp_high": 139.3,
+            "reason": "1、报告期内,下游市场需求显著回暖,公司凭借客户与技术积累,主营产品出货量实现同比显著增长。2、报告期内,公司持续推进产品迭代升级,锂电铜箔和电子电路铜箔高附加值产品的出货占比均显著提升,产品结构优化带动公司平均加工费的提高,进而提升公司整体盈利能力。3、随着产销规模的扩大,公司产能利用率大幅提升,规模化效应对于报告期内公司成本下降产生积极影响。"
+          }
+        ],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 1,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 0,
+        "catalyst_notices": [
+          "2025-12-29 德福科技:关于收购境外公司股权并签署相关补充协议的进展公告",
+          "2026-01-06 德福科技:关于公司签订《高端铜箔合作意向书》的自愿性信息披露公告",
+          "2026-01-13 德福科技:关于终止收购境外公司股权的公告",
+          "2026-01-13 德福科技:关于筹划股权收购事项暨签署《收购意向书》的公告",
+          "2026-01-16 德福科技:关于回购公司股份方案的公告"
+        ],
+        "archetype_primary": "A2_并购收购预期叠加扭亏",
+        "archetype_secondary": "A1_困境反转首次扭亏",
+        "paired_laggards": [
+          {
+            "code6": "002837",
+            "name": "英维克",
+            "ret_wave_pct": 7.1,
+            "ex_l1_pct": -44.2,
+            "mcap_t0_yi": 828.6,
+            "amt20_t0_yi": 46.74,
+            "rank_l1_t0": 2,
+            "broker_cnt_prev180d": 6,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 13.1
+          },
+          {
+            "code6": "300394",
+            "name": "天孚通信",
+            "ret_wave_pct": 24.8,
+            "ex_l1_pct": -26.5,
+            "mcap_t0_yi": 2315.8,
+            "amt20_t0_yi": 120.35,
+            "rank_l1_t0": 3,
+            "broker_cnt_prev180d": 12,
+            "ep_types_90d": [
+              "预增",
+              "预增"
+            ],
+            "latest_np_yoy_pct": 50.1
+          }
+        ]
+      },
+      {
+        "wave_id": "W03_AI26",
+        "wave_label": "海外AI算力2026春",
+        "t0": "2026-03-23",
+        "t1": "2026-05-22",
+        "l1_ew_pct": 51.3,
+        "code6": "603256",
+        "name": "宏和科技",
+        "l2_name": "海外算力-AI服务器PCB覆铜板与钻针设备",
+        "ret_wave_pct": 162.3,
+        "ex_l1_pct": 111.0,
+        "ex_l2_pct": 108.0,
+        "mcap_t0_yi": 534.6,
+        "amt20_t0_yi": 19.51,
+        "rank_l1_t0": 4,
+        "pre60_ret_pct": 71.9,
+        "dd_from_250d_hi_pct": -29.0,
+        "one_word_15d": 0,
+        "latest_report_date": "2025-09-30",
+        "latest_np_yi": 1.39,
+        "latest_np_yoy_pct": 1696.4,
+        "latest_dnp_yi": 1.3,
+        "latest_dnp_yoy_pct": 6600.0,
+        "np_turnaround": false,
+        "dnp_turnaround": true,
+        "preannounce_90d": [
+          {
+            "notice_date": "2026-01-29",
+            "report_date": "2025-12-31",
+            "type": "预增",
+            "amp_low": 745.0,
+            "amp_high": 889.0,
+            "reason": "(一)主营业务影响。2025年度终端市场需求受AI需求快速增长的影响而增加,电子级玻璃纤维布市场需求量增加,公司产品售价受市场需求影响而增加,公司净利润实现快速增长。(二)其他影响。公司不存在其他对业绩构成重大影响的因素。"
+          },
+          {
+            "notice_date": "2026-01-29",
+            "report_date": "2025-12-31",
+            "type": "预增",
+            "amp_low": 3377.0,
+            "amp_high": 3969.0,
+            "reason": "(一)主营业务影响。2025年度终端市场需求受AI需求快速增长的影响而增加,电子级玻璃纤维布市场需求量增加,公司产品售价受市场需求影响而增加,公司净利润实现快速增长。(二)其他影响。公司不存在其他对业绩构成重大影响的因素。"
+          }
+        ],
+        "broker_cnt_90d": 1,
+        "broker_cnt_prev180d": 1,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [
+          "2025-12-23[中邮证券] 高性能电子布快速放量"
+        ],
+        "ir_qa_cnt_90d": 0,
+        "catalyst_notices": [
+          "2025-12-24 宏和科技:宏和科技高级管理人员减持股份结果公告",
+          "2026-01-26 宏和科技:控股股东及实际控制人关于《宏和电子材料科技股份有限公司股票交易异常波动问询函》的回复",
+          "2026-01-30 【业绩预告-预增】宏和科技 2025-12-31 净利润变动 3377%~3969%: 预计2025年1-12月扣除",
+          "2026-01-30 宏和科技:宏和科技2025年年度业绩预增公告"
+        ],
+        "archetype_primary": "A3_涨价缺货利润跳升",
+        "archetype_secondary": "A8_业绩预告大超预期",
+        "paired_laggards": [
+          {
+            "code6": "300394",
+            "name": "天孚通信",
+            "ret_wave_pct": 24.8,
+            "ex_l1_pct": -26.5,
+            "mcap_t0_yi": 2315.8,
+            "amt20_t0_yi": 120.35,
+            "rank_l1_t0": 3,
+            "broker_cnt_prev180d": 12,
+            "ep_types_90d": [
+              "预增",
+              "预增"
+            ],
+            "latest_np_yoy_pct": 50.1
+          },
+          {
+            "code6": "002463",
+            "name": "沪电股份",
+            "ret_wave_pct": 42.8,
+            "ex_l1_pct": -8.4,
+            "mcap_t0_yi": 1542.9,
+            "amt20_t0_yi": 77.35,
+            "rank_l1_t0": 12,
+            "broker_cnt_prev180d": 20,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 47.7
+          }
+        ]
+      },
+      {
+        "wave_id": "W04_DOMAI",
+        "wave_label": "国产算力与DeepSeek",
+        "t0": "2025-01-10",
+        "t1": "2025-03-17",
+        "l1_ew_pct": 42.3,
+        "code6": "301396",
+        "name": "宏景科技",
+        "l2_name": "国产算力-智算IDC与算力租赁",
+        "ret_wave_pct": 174.5,
+        "ex_l1_pct": 132.2,
+        "ex_l2_pct": 125.4,
+        "mcap_t0_yi": 14.5,
+        "amt20_t0_yi": 1.11,
+        "rank_l1_t0": 151,
+        "pre60_ret_pct": 17.0,
+        "dd_from_250d_hi_pct": -12.6,
+        "one_word_15d": 0,
+        "latest_report_date": "2024-09-30",
+        "latest_np_yi": -0.31,
+        "latest_np_yoy_pct": -828.3,
+        "latest_dnp_yi": -0.38,
+        "latest_dnp_yoy_pct": -280.0,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 0,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 0,
+        "catalyst_notices": [],
+        "archetype_primary": "A7_极小体量低关注辨识度龙",
+        "archetype_secondary": "A5_抛弃350亿老龙切15亿小龙",
+        "paired_laggards": [
+          {
+            "code6": "300339",
+            "name": "润和软件",
+            "ret_wave_pct": 39.5,
+            "ex_l1_pct": -2.8,
+            "mcap_t0_yi": 350.4,
+            "amt20_t0_yi": 27.68,
+            "rank_l1_t0": 1,
+            "broker_cnt_prev180d": 4,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 12.7
+          },
+          {
+            "code6": "301236",
+            "name": "软通动力",
+            "ret_wave_pct": 30.3,
+            "ex_l1_pct": -12.0,
+            "mcap_t0_yi": 355.7,
+            "amt20_t0_yi": 19.52,
+            "rank_l1_t0": 2,
+            "broker_cnt_prev180d": 12,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -78.4
+          }
+        ]
+      },
+      {
+        "wave_id": "W04_DOMAI",
+        "wave_label": "国产算力与DeepSeek",
+        "t0": "2025-01-10",
+        "t1": "2025-03-17",
+        "l1_ew_pct": 42.3,
+        "code6": "300846",
+        "name": "首都在线",
+        "l2_name": "国产算力-智算IDC与算力租赁",
+        "ret_wave_pct": 155.8,
+        "ex_l1_pct": 113.5,
+        "ex_l2_pct": 106.7,
+        "mcap_t0_yi": 43.0,
+        "amt20_t0_yi": 4.69,
+        "rank_l1_t0": 13,
+        "pre60_ret_pct": -6.8,
+        "dd_from_250d_hi_pct": -29.7,
+        "one_word_15d": 0,
+        "latest_report_date": "2024-09-30",
+        "latest_np_yi": -1.46,
+        "latest_np_yoy_pct": 0.3,
+        "latest_dnp_yi": -1.49,
+        "latest_dnp_yoy_pct": 2.6,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 0,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 1,
+        "catalyst_notices": [
+          "2025-01-10 首都在线:中信证券股份有限公司关于北京首都在线科技股份有限公司控股股东、实际控制人为公司提供借款暨关联交易的核查意见",
+          "2025-01-10 首都在线:关于公司监事会换届选举的公告",
+          "2025-01-10 首都在线:关于公司董事会换届选举的公告",
+          "2025-01-10 首都在线:关于控股股东、实际控制人为公司提供借款暨关联交易的公告"
+        ],
+        "archetype_primary": "A7_极小体量低关注辨识度龙",
+        "archetype_secondary": "A5_空窗老龙切换中腰",
+        "paired_laggards": [
+          {
+            "code6": "301236",
+            "name": "软通动力",
+            "ret_wave_pct": 30.3,
+            "ex_l1_pct": -12.0,
+            "mcap_t0_yi": 355.7,
+            "amt20_t0_yi": 19.52,
+            "rank_l1_t0": 2,
+            "broker_cnt_prev180d": 12,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -78.4
+          },
+          {
+            "code6": "301153",
+            "name": "中科江南",
+            "ret_wave_pct": 29.6,
+            "ex_l1_pct": -12.7,
+            "mcap_t0_yi": 46.5,
+            "amt20_t0_yi": 1.37,
+            "rank_l1_t0": 4,
+            "broker_cnt_prev180d": 3,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -96.4
+          }
+        ]
+      },
+      {
+        "wave_id": "W04_DOMAI",
+        "wave_label": "国产算力与DeepSeek",
+        "t0": "2025-01-10",
+        "t1": "2025-03-17",
+        "l1_ew_pct": 42.3,
+        "code6": "603881",
+        "name": "数据港",
+        "l2_name": "国产算力-智算IDC与算力租赁",
+        "ret_wave_pct": 131.3,
+        "ex_l1_pct": 89.0,
+        "ex_l2_pct": 82.2,
+        "mcap_t0_yi": 106.1,
+        "amt20_t0_yi": 8.85,
+        "rank_l1_t0": 62,
+        "pre60_ret_pct": 13.6,
+        "dd_from_250d_hi_pct": -21.7,
+        "one_word_15d": 0,
+        "latest_report_date": "2024-09-30",
+        "latest_np_yi": 1.05,
+        "latest_np_yoy_pct": 3.4,
+        "latest_dnp_yi": 0.93,
+        "latest_dnp_yoy_pct": 10.7,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 1,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 0,
+        "catalyst_notices": [],
+        "archetype_primary": "A5_空窗老龙切换中腰",
+        "archetype_secondary": "A7_低关注辨识度龙",
+        "paired_laggards": [
+          {
+            "code6": "301153",
+            "name": "中科江南",
+            "ret_wave_pct": 29.6,
+            "ex_l1_pct": -12.7,
+            "mcap_t0_yi": 46.5,
+            "amt20_t0_yi": 1.37,
+            "rank_l1_t0": 4,
+            "broker_cnt_prev180d": 3,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -96.4
+          },
+          {
+            "code6": "300348",
+            "name": "长亮科技",
+            "ret_wave_pct": 29.2,
+            "ex_l1_pct": -13.1,
+            "mcap_t0_yi": 76.8,
+            "amt20_t0_yi": 8.71,
+            "rank_l1_t0": 5,
+            "broker_cnt_prev180d": 0,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 142.7
+          }
+        ]
+      },
+      {
+        "wave_id": "W05_PHARMA",
+        "wave_label": "创新药",
+        "t0": "2025-04-09",
+        "t1": "2025-06-10",
+        "l1_ew_pct": 29.1,
+        "code6": "300255",
+        "name": "常山药业",
+        "l2_name": "医药-ADC双抗BD出海创新药与GLP1多肽",
+        "ret_wave_pct": 188.5,
+        "ex_l1_pct": 159.4,
+        "ex_l2_pct": 149.5,
+        "mcap_t0_yi": 160.3,
+        "amt20_t0_yi": 2.92,
+        "rank_l1_t0": 84,
+        "pre60_ret_pct": -9.0,
+        "dd_from_250d_hi_pct": -27.4,
+        "one_word_15d": 0,
+        "latest_report_date": "2024-09-30",
+        "latest_np_yi": 0.07,
+        "latest_np_yoy_pct": 101.9,
+        "latest_dnp_yi": -0.28,
+        "latest_dnp_yoy_pct": 93.0,
+        "np_turnaround": true,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 0,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 1,
+        "catalyst_notices": [
+          "2025-01-27 常山药业:2024年度业绩预告",
+          "2025-02-17 常山药业:关于CSCJC3456片Ⅰ期临床试验首例受试者入组的公告"
+        ],
+        "archetype_primary": "A1_减亏扭亏叠加新管线临床",
+        "archetype_secondary": "A6_卖方零覆盖认知跃迁",
+        "paired_laggards": [
+          {
+            "code6": "600276",
+            "name": "恒瑞医药",
+            "ret_wave_pct": 14.7,
+            "ex_l1_pct": -14.3,
+            "mcap_t0_yi": 3076.0,
+            "amt20_t0_yi": 28.78,
+            "rank_l1_t0": 4,
+            "broker_cnt_prev180d": 13,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 47.3
+          },
+          {
+            "code6": "000739",
+            "name": "普洛药业",
+            "ret_wave_pct": 7.6,
+            "ex_l1_pct": -21.5,
+            "mcap_t0_yi": 161.9,
+            "amt20_t0_yi": 2.45,
+            "rank_l1_t0": 2,
+            "broker_cnt_prev180d": 9,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -2.3
+          }
+        ]
+      },
+      {
+        "wave_id": "W05_PHARMA",
+        "wave_label": "创新药",
+        "t0": "2025-04-09",
+        "t1": "2025-06-10",
+        "l1_ew_pct": 29.1,
+        "code6": "688336",
+        "name": "三生国健",
+        "l2_name": "医药-ADC双抗BD出海创新药与GLP1多肽",
+        "ret_wave_pct": 151.6,
+        "ex_l1_pct": 122.5,
+        "ex_l2_pct": 112.6,
+        "mcap_t0_yi": 155.7,
+        "amt20_t0_yi": 1.22,
+        "rank_l1_t0": 3,
+        "pre60_ret_pct": 21.3,
+        "dd_from_250d_hi_pct": -13.8,
+        "one_word_15d": 0,
+        "latest_report_date": "2024-12-31",
+        "latest_np_yi": 7.05,
+        "latest_np_yoy_pct": 139.2,
+        "latest_dnp_yi": 2.46,
+        "latest_dnp_yoy_pct": 18.8,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [
+          {
+            "notice_date": "2025-01-17",
+            "report_date": "2024-12-31",
+            "type": "略增",
+            "amp_low": 13.0,
+            "amp_high": 21.1,
+            "reason": "报告期内,公司主要产品收入持续实现稳健增长;同时公司收到参股公司Numab Therapeutics,AG特别股息分配6,242.47万美元(折合人民币约为44,654.52万元),分红款计入本期损益,对公司2024年度经营业绩产生积极影响。"
+          },
+          {
+            "notice_date": "2025-01-17",
+            "report_date": "2024-12-31",
+            "type": "略增",
+            "amp_low": 15.6,
+            "amp_high": 34.8,
+            "reason": "报告期内,公司主要产品收入持续实现稳健增长;同时公司收到参股公司Numab Therapeutics,AG特别股息分配6,242.47万美元(折合人民币约为44,654.52万元),分红款计入本期损益,对公司2024年度经营业绩产生积极影响。"
+          }
+        ],
+        "broker_cnt_90d": 2,
+        "broker_cnt_prev180d": 3,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [
+          "2025-03-27[开源证券] 公司信息更新报告：核心上市产品销售额稳健增长，在研管线持续发力",
+          "2025-03-28[民生证券] 2024年年报点评：核心产品持续增长，自免管线快速推进"
+        ],
+        "ir_qa_cnt_90d": 0,
+        "catalyst_notices": [
+          "2025-01-13 三生国健:关于自愿披露公司SSGJ-627注射液获得药物临床试验申请受理通知书的公告",
+          "2025-01-20 【业绩预告-略增】三生国健 2024-12-31 净利润变动 15.57%~34.83%: 预计2024年1-12月",
+          "2025-01-20 【业绩预告-预增】三生国健 2024-12-31 净利润变动 137.73%~162%: 预计2024年1-12月归",
+          "2025-01-20 三生国健:2024年年度业绩预告",
+          "2025-02-21 三生国健:关于与沈阳三生制药有限责任公司签署许可协议暨关联交易的公告"
+        ],
+        "archetype_primary": "A4_BD海外收益叠加管线推进",
+        "archetype_secondary": "A1_业绩预增催化",
+        "paired_laggards": [
+          {
+            "code6": "000739",
+            "name": "普洛药业",
+            "ret_wave_pct": 7.6,
+            "ex_l1_pct": -21.5,
+            "mcap_t0_yi": 161.9,
+            "amt20_t0_yi": 2.45,
+            "rank_l1_t0": 2,
+            "broker_cnt_prev180d": 9,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -2.3
+          },
+          {
+            "code6": "002755",
+            "name": "奥赛康",
+            "ret_wave_pct": -0.2,
+            "ex_l1_pct": -29.3,
+            "mcap_t0_yi": 157.2,
+            "amt20_t0_yi": 2.13,
+            "rank_l1_t0": 10,
+            "broker_cnt_prev180d": 2,
+            "ep_types_90d": [
+              "扭亏",
+              "扭亏"
+            ],
+            "latest_np_yoy_pct": 168.8
+          }
+        ]
+      },
+      {
+        "wave_id": "W05_PHARMA",
+        "wave_label": "创新药",
+        "t0": "2025-04-09",
+        "t1": "2025-06-10",
+        "l1_ew_pct": 29.1,
+        "code6": "002250",
+        "name": "联化科技",
+        "l2_name": "医药-CXO研发外包与血制品疫苗上游",
+        "ret_wave_pct": 150.0,
+        "ex_l1_pct": 120.9,
+        "ex_l2_pct": 128.7,
+        "mcap_t0_yi": 53.7,
+        "amt20_t0_yi": 1.85,
+        "rank_l1_t0": 62,
+        "pre60_ret_pct": 12.5,
+        "dd_from_250d_hi_pct": -18.7,
+        "one_word_15d": 0,
+        "latest_report_date": "2024-09-30",
+        "latest_np_yi": 0.33,
+        "latest_np_yoy_pct": 143.1,
+        "latest_dnp_yi": 0.19,
+        "latest_dnp_yoy_pct": -9.5,
+        "np_turnaround": true,
+        "dnp_turnaround": false,
+        "preannounce_90d": [
+          {
+            "notice_date": "2025-01-17",
+            "report_date": "2024-12-31",
+            "type": "扭亏",
+            "amp_low": 126.6,
+            "amp_high": 139.8,
+            "reason": "1、2024年度公司持续聚焦降本增效,提高人员效率,降低三废成本能耗等,提高公司整体毛利率水平,进一步提升公司经营效率。2、根据《企业会计准则》的相关规定,基于谨慎性原则,公司2023年度对英国子公司相关资产计提资产减值准备23,752.91万元,公司2024年度不存在上述事项。"
+          },
+          {
+            "notice_date": "2025-01-17",
+            "report_date": "2024-12-31",
+            "type": "扭亏",
+            "amp_low": null,
+            "amp_high": null,
+            "reason": "1、2024年度公司持续聚焦降本增效,提高人员效率,降低三废成本能耗等,提高公司整体毛利率水平,进一步提升公司经营效率。2、根据《企业会计准则》的相关规定,基于谨慎性原则,公司2023年度对英国子公司相关资产计提资产减值准备23,752.91万元,公司2024年度不存在上述事项。"
+          }
+        ],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 0,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 3,
+        "catalyst_notices": [
+          "2025-01-20 【业绩预告-扭亏】联化科技 2024-12-31: 预计2024年1-12月每股收益盈利:0.1元至0.15元。",
+          "2025-01-20 联化科技:2024年度业绩预告",
+          "2025-02-13 联化科技:关于董事长提议回购公司股份的公告",
+          "2025-03-06 联化科技:回购报告书",
+          "2025-03-06 联化科技:关于回购股份事项前十名股东和前十名无限售条件股东持股情况的公告"
+        ],
+        "archetype_primary": "A1_困境反转去库尾声扭亏",
+        "archetype_secondary": "A6_卖方零覆盖认知跃迁",
+        "paired_laggards": [
+          {
+            "code6": "002755",
+            "name": "奥赛康",
+            "ret_wave_pct": -0.2,
+            "ex_l1_pct": -29.3,
+            "mcap_t0_yi": 157.2,
+            "amt20_t0_yi": 2.13,
+            "rank_l1_t0": 10,
+            "broker_cnt_prev180d": 2,
+            "ep_types_90d": [
+              "扭亏",
+              "扭亏"
+            ],
+            "latest_np_yoy_pct": 168.8
+          },
+          {
+            "code6": "300759",
+            "name": "康龙化成",
+            "ret_wave_pct": 13.1,
+            "ex_l1_pct": -16.0,
+            "mcap_t0_yi": 316.1,
+            "amt20_t0_yi": 7.36,
+            "rank_l1_t0": 11,
+            "broker_cnt_prev180d": 9,
+            "ep_types_90d": [
+              "略增",
+              "略减"
+            ],
+            "latest_np_yoy_pct": 12.0
+          }
+        ]
+      },
+      {
+        "wave_id": "W06_GOLD",
+        "wave_label": "黄金贵金属",
+        "t0": "2025-12-02",
+        "t1": "2026-01-29",
+        "l1_ew_pct": 45.2,
+        "code6": "300139",
+        "name": "晓程科技",
+        "l2_name": "贵金属-矿产黄金与白银采选冶炼",
+        "ret_wave_pct": 240.4,
+        "ex_l1_pct": 195.2,
+        "ex_l2_pct": 178.7,
+        "mcap_t0_yi": 57.9,
+        "amt20_t0_yi": 6.69,
+        "rank_l1_t0": 16,
+        "pre60_ret_pct": 10.8,
+        "dd_from_250d_hi_pct": -18.2,
+        "one_word_15d": 0,
+        "latest_report_date": "2025-09-30",
+        "latest_np_yi": 0.77,
+        "latest_np_yoy_pct": 88.9,
+        "latest_dnp_yi": 0.61,
+        "latest_dnp_yoy_pct": 190.5,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 0,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 0,
+        "catalyst_notices": [
+          "2025-09-16 晓程科技:2025-024关于董事、高级管理人员减持股份预披露公告"
+        ],
+        "archetype_primary": "A3_产业链上游涨价利润迁移",
+        "archetype_secondary": "A6_卖方零覆盖认知跃迁",
+        "paired_laggards": [
+          {
+            "code6": "002345",
+            "name": "潮宏基",
+            "ret_wave_pct": 1.4,
+            "ex_l1_pct": -43.9,
+            "mcap_t0_yi": 114.3,
+            "amt20_t0_yi": 1.81,
+            "rank_l1_t0": 19,
+            "broker_cnt_prev180d": 19,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 0.3
+          },
+          {
+            "code6": "002867",
+            "name": "周大生",
+            "ret_wave_pct": 6.2,
+            "ex_l1_pct": -39.0,
+            "mcap_t0_yi": 136.9,
+            "amt20_t0_yi": 0.81,
+            "rank_l1_t0": 21,
+            "broker_cnt_prev180d": 14,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 3.1
+          }
+        ]
+      },
+      {
+        "wave_id": "W06_GOLD",
+        "wave_label": "黄金贵金属",
+        "t0": "2025-12-02",
+        "t1": "2026-01-29",
+        "l1_ew_pct": 45.2,
+        "code6": "002716",
+        "name": "湖南白银",
+        "l2_name": "贵金属-矿产黄金与白银采选冶炼",
+        "ret_wave_pct": 222.4,
+        "ex_l1_pct": 177.2,
+        "ex_l2_pct": 160.7,
+        "mcap_t0_yi": 152.5,
+        "amt20_t0_yi": 7.76,
+        "rank_l1_t0": 18,
+        "pre60_ret_pct": 8.3,
+        "dd_from_250d_hi_pct": -18.4,
+        "one_word_15d": 0,
+        "latest_report_date": "2025-09-30",
+        "latest_np_yi": 1.59,
+        "latest_np_yoy_pct": 28.4,
+        "latest_dnp_yi": 1.44,
+        "latest_dnp_yoy_pct": 89.5,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 0,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 0,
+        "catalyst_notices": [
+          "2025-09-04 湖南白银:关于回购公司股份的进展公告",
+          "2025-09-08 湖南白银:第六届董事会第十五次会议决议公告",
+          "2025-09-08 湖南白银:第六届监事会第十次会议决议公告",
+          "2025-09-08 湖南白银:关于调整公司回购股份价格上限的公告",
+          "2025-09-17 湖南白银:关于参加2025年湖南辖区上市公司投资者网上集体接待日暨半年度业绩说明会活动的公告"
+        ],
+        "archetype_primary": "A3_产业链上游涨价利润迁移",
+        "archetype_secondary": "A6_卖方零覆盖认知跃迁",
+        "paired_laggards": [
+          {
+            "code6": "002867",
+            "name": "周大生",
+            "ret_wave_pct": 6.2,
+            "ex_l1_pct": -39.0,
+            "mcap_t0_yi": 136.9,
+            "amt20_t0_yi": 0.81,
+            "rank_l1_t0": 21,
+            "broker_cnt_prev180d": 14,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 3.1
+          },
+          {
+            "code6": "603900",
+            "name": "莱绅通灵",
+            "ret_wave_pct": 13.3,
+            "ex_l1_pct": -31.9,
+            "mcap_t0_yi": 31.0,
+            "amt20_t0_yi": 0.69,
+            "rank_l1_t0": 15,
+            "broker_cnt_prev180d": 2,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 248.9
+          }
+        ]
+      },
+      {
+        "wave_id": "W06_GOLD",
+        "wave_label": "黄金贵金属",
+        "t0": "2025-12-02",
+        "t1": "2026-01-29",
+        "l1_ew_pct": 45.2,
+        "code6": "001337",
+        "name": "四川黄金",
+        "l2_name": "贵金属-矿产黄金与白银采选冶炼",
+        "ret_wave_pct": 163.7,
+        "ex_l1_pct": 118.5,
+        "ex_l2_pct": 102.1,
+        "mcap_t0_yi": 80.4,
+        "amt20_t0_yi": 3.42,
+        "rank_l1_t0": 11,
+        "pre60_ret_pct": 7.6,
+        "dd_from_250d_hi_pct": -11.1,
+        "one_word_15d": 0,
+        "latest_report_date": "2025-09-30",
+        "latest_np_yi": 3.69,
+        "latest_np_yoy_pct": 87.4,
+        "latest_dnp_yi": 3.74,
+        "latest_dnp_yoy_pct": 98.9,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 1,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 0,
+        "catalyst_notices": [
+          "2025-09-04 四川黄金:关于持股5%以上股东部分股份质押的公告",
+          "2025-09-11 四川黄金:关于召开2025年第一次临时股东会的提示性公告",
+          "2025-09-18 四川黄金:关于持股5%以上股东权益变动达到1%整数倍及减持股份实施情况的公告",
+          "2025-10-09 四川黄金:关于持股5%以上股东减持股份的预披露公告",
+          "2025-10-10 四川黄金:第二届董事会第十次会议决议公告"
+        ],
+        "archetype_primary": "A3_产业链上游涨价利润迁移",
+        "archetype_secondary": "A1_扣非高增兑现",
+        "paired_laggards": [
+          {
+            "code6": "603900",
+            "name": "莱绅通灵",
+            "ret_wave_pct": 13.3,
+            "ex_l1_pct": -31.9,
+            "mcap_t0_yi": 31.0,
+            "amt20_t0_yi": 0.69,
+            "rank_l1_t0": 15,
+            "broker_cnt_prev180d": 2,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 248.9
+          },
+          {
+            "code6": "605599",
+            "name": "菜百股份",
+            "ret_wave_pct": 35.4,
+            "ex_l1_pct": -9.8,
+            "mcap_t0_yi": 121.0,
+            "amt20_t0_yi": 0.67,
+            "rank_l1_t0": 22,
+            "broker_cnt_prev180d": 6,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 16.7
+          }
+        ]
+      },
+      {
+        "wave_id": "W07_CONS",
+        "wave_label": "大消费新消费",
+        "t0": "2025-04-07",
+        "t1": "2025-06-06",
+        "l1_ew_pct": 15.4,
+        "code6": "300972",
+        "name": "万辰集团",
+        "l2_name": "消费-谷子潮玩IP宠物与量贩零食饮料",
+        "ret_wave_pct": 91.5,
+        "ex_l1_pct": 76.1,
+        "ex_l2_pct": 62.1,
+        "mcap_t0_yi": 150.5,
+        "amt20_t0_yi": 2.6,
+        "rank_l1_t0": 19,
+        "pre60_ret_pct": 21.9,
+        "dd_from_250d_hi_pct": -8.4,
+        "one_word_15d": 0,
+        "latest_report_date": "2024-09-30",
+        "latest_np_yi": 0.84,
+        "latest_np_yoy_pct": 248.6,
+        "latest_dnp_yi": 0.76,
+        "latest_dnp_yoy_pct": 220.6,
+        "np_turnaround": true,
+        "dnp_turnaround": true,
+        "preannounce_90d": [
+          {
+            "notice_date": "2025-01-24",
+            "report_date": "2024-12-31",
+            "type": "扭亏",
+            "amp_low": 350.7,
+            "amp_high": 422.4,
+            "reason": "公司持续专注于量贩零食业务和食用菌业务的高质量发展,积极响应国家“促消费、扩内需”的政策号召,通过不断提升自身经营效率,力求为广大消费人群以高性价比提供高品质的产品和消费体验。截止本报告期末,公司货币资金约23亿元,支持各项业务发展所需资金充足。2024年度公司业绩变化的主要原因如下:(一)量贩零食业务2024年公司持续累积运营经验和优势,门店数量较上年同期"
+          },
+          {
+            "notice_date": "2025-01-24",
+            "report_date": "2024-12-31",
+            "type": "预增",
+            "amp_low": 222.8,
+            "amp_high": 265.8,
+            "reason": "公司持续专注于量贩零食业务和食用菌业务的高质量发展,积极响应国家“促消费、扩内需”的政策号召,通过不断提升自身经营效率,力求为广大消费人群以高性价比提供高品质的产品和消费体验。截止本报告期末,公司货币资金约23亿元,支持各项业务发展所需资金充足。2024年度公司业绩变化的主要原因如下:(一)量贩零食业务2024年公司持续累积运营经验和优势,门店数量较上年同期"
+          }
+        ],
+        "broker_cnt_90d": 4,
+        "broker_cnt_prev180d": 9,
+        "first_cov_90d": 1,
+        "broker_sample_titles": [
+          "2025-01-19[中邮证券|首覆] 零食量贩赛道高歌猛进，看好业绩长期增长",
+          "2025-01-26[信达证券] 趋势向上，持续兑现",
+          "2025-01-26[华鑫证券] 公司事件点评报告：利润持续释放，布局省钱超市探索新业态"
+        ],
+        "ir_qa_cnt_90d": 1,
+        "catalyst_notices": [
+          "2025-01-09 万辰集团:关于实际控制人股份解除质押的公告",
+          "2025-01-27 【业绩预告-预增】万辰集团 2024-12-31 净利润变动 222.8%~265.84%: 预计2024年1-12",
+          "2025-01-27 万辰集团:福建万辰生物科技集团股份有限公司2024年度业绩预告"
+        ],
+        "archetype_primary": "A4_跨品类量贩零食爆发",
+        "archetype_secondary": "A1_扭亏叠加首覆催化",
+        "paired_laggards": [
+          {
+            "code6": "000568",
+            "name": "泸州老窖",
+            "ret_wave_pct": -7.5,
+            "ex_l1_pct": -22.9,
+            "mcap_t0_yi": 1844.9,
+            "amt20_t0_yi": 17.29,
+            "rank_l1_t0": 7,
+            "broker_cnt_prev180d": 26,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 9.7
+          },
+          {
+            "code6": "603369",
+            "name": "今世缘",
+            "ret_wave_pct": -13.7,
+            "ex_l1_pct": -29.1,
+            "mcap_t0_yi": 639.7,
+            "amt20_t0_yi": 3.58,
+            "rank_l1_t0": 8,
+            "broker_cnt_prev180d": 34,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 17.1
+          }
+        ]
+      },
+      {
+        "wave_id": "W07_CONS",
+        "wave_label": "大消费新消费",
+        "t0": "2025-04-07",
+        "t1": "2025-06-06",
+        "l1_ew_pct": 15.4,
+        "code6": "601579",
+        "name": "会稽山",
+        "l2_name": "消费-白酒与乳品调味品速冻啤酒",
+        "ret_wave_pct": 82.4,
+        "ex_l1_pct": 67.0,
+        "ex_l2_pct": 68.3,
+        "mcap_t0_yi": 59.0,
+        "amt20_t0_yi": 1.22,
+        "rank_l1_t0": 58,
+        "pre60_ret_pct": 13.3,
+        "dd_from_250d_hi_pct": -4.6,
+        "one_word_15d": 0,
+        "latest_report_date": "2024-12-31",
+        "latest_np_yi": 1.96,
+        "latest_np_yoy_pct": 17.7,
+        "latest_dnp_yi": 1.78,
+        "latest_dnp_yoy_pct": 14.8,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 1,
+        "broker_cnt_prev180d": 3,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [
+          "2025-04-06[华鑫证券] 公司事件点评报告：营收稳步增长，产品结构持续优化"
+        ],
+        "ir_qa_cnt_90d": 0,
+        "catalyst_notices": [
+          "2025-02-12 会稽山:会稽山绍兴酒股份有限公司关于公司与关联方签署保障性租赁住房项目工程总承包(EPC)合同暨关联交易的公告",
+          "2025-02-28 会稽山:会稽山绍兴酒股份有限公司关于控股子公司更名暨完成工商变更登记的公告"
+        ],
+        "archetype_primary": "A5_防御酒类新题材辨识度龙",
+        "archetype_secondary": "A5_抛弃千亿白酒切59亿黄酒",
+        "paired_laggards": [
+          {
+            "code6": "603369",
+            "name": "今世缘",
+            "ret_wave_pct": -13.7,
+            "ex_l1_pct": -29.1,
+            "mcap_t0_yi": 639.7,
+            "amt20_t0_yi": 3.58,
+            "rank_l1_t0": 8,
+            "broker_cnt_prev180d": 34,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 17.1
+          },
+          {
+            "code6": "300898",
+            "name": "熊猫乳品",
+            "ret_wave_pct": -6.8,
+            "ex_l1_pct": -22.1,
+            "mcap_t0_yi": 35.5,
+            "amt20_t0_yi": 4.43,
+            "rank_l1_t0": 5,
+            "broker_cnt_prev180d": 1,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -4.5
+          }
+        ]
+      },
+      {
+        "wave_id": "W07_CONS",
+        "wave_label": "大消费新消费",
+        "t0": "2025-04-07",
+        "t1": "2025-06-06",
+        "l1_ew_pct": 15.4,
+        "code6": "003010",
+        "name": "若羽臣",
+        "l2_name": "消费-谷子潮玩IP宠物与量贩零食饮料",
+        "ret_wave_pct": 76.7,
+        "ex_l1_pct": 61.3,
+        "ex_l2_pct": 47.3,
+        "mcap_t0_yi": 49.1,
+        "amt20_t0_yi": 2.65,
+        "rank_l1_t0": 88,
+        "pre60_ret_pct": 44.9,
+        "dd_from_250d_hi_pct": -12.9,
+        "one_word_15d": 0,
+        "latest_report_date": "2024-09-30",
+        "latest_np_yi": 0.58,
+        "latest_np_yoy_pct": 71.1,
+        "latest_dnp_yi": 0.57,
+        "latest_dnp_yoy_pct": 72.7,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [
+          {
+            "notice_date": "2025-01-17",
+            "report_date": "2024-12-31",
+            "type": "预增",
+            "amp_low": null,
+            "amp_high": null,
+            "reason": "报告期内,公司经营业绩同比上升的主要原因有:1、自有品牌业务收入高速增长,在保持多款单品在细分领域的领先优势基础上,战略单品香氛洗衣液上市后实现销售爆发;2、品牌管理业务实现业绩高增,与多品牌深度合作,进一步巩固了若羽臣在全链路、全渠道数字化服务领域的领先地位;3、在内部管理方面,2024年,若羽臣持续推进精细化运营战略,从供应链管理、市场营销,运营管理等多"
+          },
+          {
+            "notice_date": "2025-01-17",
+            "report_date": "2024-12-31",
+            "type": "预增",
+            "amp_low": 65.8,
+            "amp_high": 121.0,
+            "reason": "报告期内,公司经营业绩同比上升的主要原因有:1、自有品牌业务收入高速增长,在保持多款单品在细分领域的领先优势基础上,战略单品香氛洗衣液上市后实现销售爆发;2、品牌管理业务实现业绩高增,与多品牌深度合作,进一步巩固了若羽臣在全链路、全渠道数字化服务领域的领先地位;3、在内部管理方面,2024年,若羽臣持续推进精细化运营战略,从供应链管理、市场营销,运营管理等多"
+          }
+        ],
+        "broker_cnt_90d": 2,
+        "broker_cnt_prev180d": 1,
+        "first_cov_90d": 2,
+        "broker_sample_titles": [
+          "2025-02-28[中邮证券|首覆] 深度报告：绽家放量，斐萃初见成效，代运营企稳回升",
+          "2025-03-03[东莞证券|首覆] 深度报告：发力自有品牌，代运营龙头再启航"
+        ],
+        "ir_qa_cnt_90d": 0,
+        "catalyst_notices": [
+          "2025-01-10 若羽臣:关于回购公司股份比例达到1%的进展公告",
+          "2025-01-16 若羽臣:关于回购结果暨股份变动的公告",
+          "2025-01-20 【业绩预告-预增】若羽臣 2024-12-31: 预计2024年1-12月每股收益盈利:0.55元至0.73元。",
+          "2025-01-20 【业绩预告-预增】若羽臣 2024-12-31 净利润变动 52.63%~108.47%: 预计2024年1-12月",
+          "2025-01-20 若羽臣:2024年年度业绩预告"
+        ],
+        "archetype_primary": "A4_自有品牌爆品跨品类爆发",
+        "archetype_secondary": "A6_卖方双首覆引爆",
+        "paired_laggards": [
+          {
+            "code6": "300898",
+            "name": "熊猫乳品",
+            "ret_wave_pct": -6.8,
+            "ex_l1_pct": -22.1,
+            "mcap_t0_yi": 35.5,
+            "amt20_t0_yi": 4.43,
+            "rank_l1_t0": 5,
+            "broker_cnt_prev180d": 1,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -4.5
+          },
+          {
+            "code6": "300498",
+            "name": "温氏股份",
+            "ret_wave_pct": 1.7,
+            "ex_l1_pct": -13.7,
+            "mcap_t0_yi": 875.4,
+            "amt20_t0_yi": 8.62,
+            "rank_l1_t0": 3,
+            "broker_cnt_prev180d": 23,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 242.0
+          }
+        ]
+      },
+      {
+        "wave_id": "W08_SPACE",
+        "wave_label": "商业航天",
+        "t0": "2025-11-13",
+        "t1": "2026-01-12",
+        "l1_ew_pct": 90.9,
+        "code6": "000547",
+        "name": "航天发展",
+        "l2_name": "商业航天-地面终端手机直连与太空算力",
+        "ret_wave_pct": 367.8,
+        "ex_l1_pct": 276.9,
+        "ex_l2_pct": 268.9,
+        "mcap_t0_yi": 135.8,
+        "amt20_t0_yi": 5.33,
+        "rank_l1_t0": 41,
+        "pre60_ret_pct": -7.4,
+        "dd_from_250d_hi_pct": -7.4,
+        "one_word_15d": 1,
+        "latest_report_date": "2025-09-30",
+        "latest_np_yi": -4.89,
+        "latest_np_yoy_pct": 12.4,
+        "latest_dnp_yi": -5.16,
+        "latest_dnp_yoy_pct": 13.1,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 0,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 0,
+        "catalyst_notices": [
+          "2025-08-22 航天发展:公司2025年第二次临时股东大会决议公告",
+          "2025-08-22 航天发展:北京市中伦律师事务所关于航天工业发展股份有限公司2025年第二次临时股东大会的法律意见书",
+          "2025-10-16 航天发展:关于累计诉讼、仲裁情况的公告",
+          "2025-10-29 航天发展:2025年三季度报告",
+          "2025-11-12 航天发展:关于子公司业绩承诺补偿涉及诉讼事项进展的公告"
+        ],
+        "archetype_primary": "A7_低关注高辨识度核心载体",
+        "archetype_secondary": "A6_卖方零覆盖认知跃迁",
+        "paired_laggards": [
+          {
+            "code6": "603131",
+            "name": "上海沪工",
+            "ret_wave_pct": 16.8,
+            "ex_l1_pct": -74.1,
+            "mcap_t0_yi": 93.5,
+            "amt20_t0_yi": 7.75,
+            "rank_l1_t0": 6,
+            "broker_cnt_prev180d": 0,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -104.2
+          },
+          {
+            "code6": "300045",
+            "name": "华力创通",
+            "ret_wave_pct": 61.1,
+            "ex_l1_pct": -29.9,
+            "mcap_t0_yi": 119.9,
+            "amt20_t0_yi": 7.76,
+            "rank_l1_t0": 7,
+            "broker_cnt_prev180d": 1,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 132.6
+          }
+        ]
+      },
+      {
+        "wave_id": "W08_SPACE",
+        "wave_label": "商业航天",
+        "t0": "2025-11-13",
+        "t1": "2026-01-12",
+        "l1_ew_pct": 90.9,
+        "code6": "301232",
+        "name": "飞沃科技",
+        "l2_name": "商业航天-可回收火箭与低轨卫星制造",
+        "ret_wave_pct": 335.9,
+        "ex_l1_pct": 245.0,
+        "ex_l2_pct": 247.4,
+        "mcap_t0_yi": 22.0,
+        "amt20_t0_yi": 3.56,
+        "rank_l1_t0": 47,
+        "pre60_ret_pct": 18.1,
+        "dd_from_250d_hi_pct": -8.5,
+        "one_word_15d": 0,
+        "latest_report_date": "2025-09-30",
+        "latest_np_yi": 0.46,
+        "latest_np_yoy_pct": 163.3,
+        "latest_dnp_yi": 0.46,
+        "latest_dnp_yoy_pct": 160.5,
+        "np_turnaround": true,
+        "dnp_turnaround": true,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 0,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 1,
+        "catalyst_notices": [
+          "2025-09-02 飞沃科技:关于回购公司股份的进展公告",
+          "2025-09-17 飞沃科技:关于董事会换届完成的公告",
+          "2025-09-18 飞沃科技:董事会薪酬与考核委员会关于2025年股权激励计划授予预留部分限制性股票激励对象名单(预留授予日)的核查意见",
+          "2025-09-18 飞沃科技:关于湖南飞沃新能源科技股份有限公司2025年限制性股票激励计划预留授予相关事项的法律意见书",
+          "2025-09-18 飞沃科技:湖南飞沃新能源科技股份有限公司2025年股权激励计划预留部分授予激励对象名单(预留授予日)"
+        ],
+        "archetype_primary": "A7_极小体量低关注辨识度龙",
+        "archetype_secondary": "A1_扭亏叠加激励落地",
+        "paired_laggards": [
+          {
+            "code6": "300045",
+            "name": "华力创通",
+            "ret_wave_pct": 61.1,
+            "ex_l1_pct": -29.9,
+            "mcap_t0_yi": 119.9,
+            "amt20_t0_yi": 7.76,
+            "rank_l1_t0": 7,
+            "broker_cnt_prev180d": 1,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 132.6
+          },
+          {
+            "code6": "688636",
+            "name": "智明达",
+            "ret_wave_pct": 71.7,
+            "ex_l1_pct": -19.3,
+            "mcap_t0_yi": 58.6,
+            "amt20_t0_yi": 2.32,
+            "rank_l1_t0": 4,
+            "broker_cnt_prev180d": 6,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 995.4
+          }
+        ]
+      },
+      {
+        "wave_id": "W08_SPACE",
+        "wave_label": "商业航天",
+        "t0": "2025-11-13",
+        "t1": "2026-01-12",
+        "l1_ew_pct": 90.9,
+        "code6": "688523",
+        "name": "航天环宇",
+        "l2_name": "商业航天-可回收火箭与低轨卫星制造",
+        "ret_wave_pct": 222.8,
+        "ex_l1_pct": 131.8,
+        "ex_l2_pct": 134.2,
+        "mcap_t0_yi": 27.1,
+        "amt20_t0_yi": 2.52,
+        "rank_l1_t0": 9,
+        "pre60_ret_pct": 7.9,
+        "dd_from_250d_hi_pct": 0.0,
+        "one_word_15d": 0,
+        "latest_report_date": "2025-09-30",
+        "latest_np_yi": 0.51,
+        "latest_np_yoy_pct": 0.6,
+        "latest_dnp_yi": 0.35,
+        "latest_dnp_yoy_pct": 6.1,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 1,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 0,
+        "catalyst_notices": [
+          "2025-08-18 航天环宇:航天环宇第四届监事会第五次会议决议公告",
+          "2025-08-18 航天环宇:湖南航天环宇通信科技股份有限公司股东会议事规则",
+          "2025-08-18 航天环宇:航天环宇关于召开2025年半年度业绩说明会的公告",
+          "2025-08-18 航天环宇:湖南航天环宇通信科技股份有限公司章程(2025年8月)",
+          "2025-08-18 航天环宇:湖南航天环宇通信科技股份有限公司募集资金管理制度"
+        ],
+        "archetype_primary": "A7_极小体量低关注辨识度龙",
+        "archetype_secondary": "A5_正统中腰替代老龙",
+        "paired_laggards": [
+          {
+            "code6": "688636",
+            "name": "智明达",
+            "ret_wave_pct": 71.7,
+            "ex_l1_pct": -19.3,
+            "mcap_t0_yi": 58.6,
+            "amt20_t0_yi": 2.32,
+            "rank_l1_t0": 4,
+            "broker_cnt_prev180d": 6,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 995.4
+          },
+          {
+            "code6": "000901",
+            "name": "航天科技",
+            "ret_wave_pct": 76.8,
+            "ex_l1_pct": -14.2,
+            "mcap_t0_yi": 158.0,
+            "amt20_t0_yi": 14.72,
+            "rank_l1_t0": 10,
+            "broker_cnt_prev180d": 0,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 976.8
+          }
+        ]
+      },
+      {
+        "wave_id": "W09_LOWALT",
+        "wave_label": "低空经济",
+        "t0": "2024-02-05",
+        "t1": "2024-04-11",
+        "l1_ew_pct": 63.1,
+        "code6": "002085",
+        "name": "万丰奥威",
+        "l2_name": "低空经济-eVTOL整机三电与工业无人机",
+        "ret_wave_pct": 185.7,
+        "ex_l1_pct": 122.6,
+        "ex_l2_pct": 122.6,
+        "mcap_t0_yi": 99.8,
+        "amt20_t0_yi": 3.4,
+        "rank_l1_t0": 2,
+        "pre60_ret_pct": -6.6,
+        "dd_from_250d_hi_pct": -34.0,
+        "one_word_15d": 1,
+        "latest_report_date": "2023-09-30",
+        "latest_np_yi": 5.36,
+        "latest_np_yoy_pct": -9.7,
+        "latest_dnp_yi": 4.84,
+        "latest_dnp_yoy_pct": -11.4,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 4,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 1,
+        "catalyst_notices": [],
+        "archetype_primary": "A4_海外通航稀缺资产重估",
+        "archetype_secondary": "A5_正统整机替代汽配",
+        "paired_laggards": [
+          {
+            "code6": "002708",
+            "name": "光洋股份",
+            "ret_wave_pct": 37.3,
+            "ex_l1_pct": -25.9,
+            "mcap_t0_yi": 24.9,
+            "amt20_t0_yi": 5.49,
+            "rank_l1_t0": 1,
+            "broker_cnt_prev180d": 1,
+            "ep_types_90d": [
+              "减亏",
+              "减亏"
+            ],
+            "latest_np_yoy_pct": 56.5
+          },
+          {
+            "code6": "603950",
+            "name": "长源东谷",
+            "ret_wave_pct": 28.5,
+            "ex_l1_pct": -34.6,
+            "mcap_t0_yi": 39.3,
+            "amt20_t0_yi": 1.21,
+            "rank_l1_t0": 3,
+            "broker_cnt_prev180d": 0,
+            "ep_types_90d": [
+              "预增",
+              "预增"
+            ],
+            "latest_np_yoy_pct": 121.6
+          }
+        ]
+      },
+      {
+        "wave_id": "W09_LOWALT",
+        "wave_label": "低空经济",
+        "t0": "2024-02-05",
+        "t1": "2024-04-11",
+        "l1_ew_pct": 63.1,
+        "code6": "688070",
+        "name": "纵横股份",
+        "l2_name": "低空经济-eVTOL整机三电与工业无人机",
+        "ret_wave_pct": 108.5,
+        "ex_l1_pct": 45.4,
+        "ex_l2_pct": 45.4,
+        "mcap_t0_yi": 8.1,
+        "amt20_t0_yi": 0.22,
+        "rank_l1_t0": 7,
+        "pre60_ret_pct": -41.9,
+        "dd_from_250d_hi_pct": -58.8,
+        "one_word_15d": 0,
+        "latest_report_date": "2023-09-30",
+        "latest_np_yi": -0.24,
+        "latest_np_yoy_pct": -198.3,
+        "latest_dnp_yi": -0.33,
+        "latest_dnp_yoy_pct": -153.8,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [
+          {
+            "notice_date": "2024-01-31",
+            "report_date": "2023-12-31",
+            "type": "略增",
+            "amp_low": 3.4,
+            "amp_high": 3.4,
+            "reason": "2023年,受国内整体宏观形势影响,无人机行业增速未达预期。全年公司获取国内市场订单同比小幅下降,海外市场订单保持增长,总体订单规模与2022年基本持平。全年公司毛利率水平同比2022年有所提升,应收账款及现金流等指标同比改善。因重点项目交期较长,年内部分重点项目未实现交付;受局部市场竞争加剧影响,为开发新兴市场及前期行业应用示范,公司投入销售费用同比增加约"
+          },
+          {
+            "notice_date": "2024-01-31",
+            "report_date": "2023-12-31",
+            "type": "增亏",
+            "amp_low": -117.6,
+            "amp_high": -117.6,
+            "reason": "2023年,受国内整体宏观形势影响,无人机行业增速未达预期。全年公司获取国内市场订单同比小幅下降,海外市场订单保持增长,总体订单规模与2022年基本持平。全年公司毛利率水平同比2022年有所提升,应收账款及现金流等指标同比改善。因重点项目交期较长,年内部分重点项目未实现交付;受局部市场竞争加剧影响,为开发新兴市场及前期行业应用示范,公司投入销售费用同比增加约"
+          }
+        ],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 2,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 0,
+        "catalyst_notices": [],
+        "archetype_primary": "A7_极小体量低关注辨识度龙",
+        "archetype_secondary": "A1_海外订单略增",
+        "paired_laggards": [
+          {
+            "code6": "603950",
+            "name": "长源东谷",
+            "ret_wave_pct": 28.5,
+            "ex_l1_pct": -34.6,
+            "mcap_t0_yi": 39.3,
+            "amt20_t0_yi": 1.21,
+            "rank_l1_t0": 3,
+            "broker_cnt_prev180d": 0,
+            "ep_types_90d": [
+              "预增",
+              "预增"
+            ],
+            "latest_np_yoy_pct": 121.6
+          },
+          {
+            "code6": "002735",
+            "name": "王子新材",
+            "ret_wave_pct": 51.8,
+            "ex_l1_pct": -11.3,
+            "mcap_t0_yi": 14.2,
+            "amt20_t0_yi": 2.01,
+            "rank_l1_t0": 5,
+            "broker_cnt_prev180d": 0,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -69.5
+          }
+        ]
+      },
+      {
+        "wave_id": "W10_SOLID",
+        "wave_label": "固态电池",
+        "t0": "2025-07-15",
+        "t1": "2025-09-09",
+        "l1_ew_pct": 22.4,
+        "code6": "300450",
+        "name": "先导智能",
+        "l2_name": "锂电-固态电池电解质与干法负极设备",
+        "ret_wave_pct": 133.7,
+        "ex_l1_pct": 111.3,
+        "ex_l2_pct": 106.1,
+        "mcap_t0_yi": 374.1,
+        "amt20_t0_yi": 11.3,
+        "rank_l1_t0": 5,
+        "pre60_ret_pct": 22.7,
+        "dd_from_250d_hi_pct": -9.3,
+        "one_word_15d": 0,
+        "latest_report_date": "2025-03-31",
+        "latest_np_yi": 3.65,
+        "latest_np_yoy_pct": -35.3,
+        "latest_dnp_yi": 3.6,
+        "latest_dnp_yoy_pct": -34.7,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 4,
+        "broker_cnt_prev180d": 2,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [
+          "2025-04-30[东吴证券] 2024年&2025一季报点评：25Q1业绩环比提升，看好锂电设备边际改善",
+          "2025-05-28[东吴证券] 海内外扩产共振，锂电设备龙头拐点已至",
+          "2025-06-03[东吴证券] 看好国内龙头扩产重启&海外整车厂入局，龙头设备商充分受益"
+        ],
+        "ir_qa_cnt_90d": 1,
+        "catalyst_notices": [
+          "2025-04-30 先导智能:2024年度控股股东及其他关联方资金占用情况的专项说明"
+        ],
+        "archetype_primary": "A1_行业底部边际拐点反转",
+        "archetype_secondary": "A6_卖方集中喊拐点",
+        "paired_laggards": [
+          {
+            "code6": "688573",
+            "name": "信宇人",
+            "ret_wave_pct": 16.5,
+            "ex_l1_pct": -5.8,
+            "mcap_t0_yi": 14.5,
+            "amt20_t0_yi": 3.76,
+            "rank_l1_t0": 2,
+            "broker_cnt_prev180d": 0,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 9.3
+          },
+          {
+            "code6": "002125",
+            "name": "湘潭电化",
+            "ret_wave_pct": 12.8,
+            "ex_l1_pct": -9.6,
+            "mcap_t0_yi": 83.4,
+            "amt20_t0_yi": 9.39,
+            "rank_l1_t0": 3,
+            "broker_cnt_prev180d": 0,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -2.5
+          }
+        ]
+      },
+      {
+        "wave_id": "W10_SOLID",
+        "wave_label": "固态电池",
+        "t0": "2025-07-15",
+        "t1": "2025-09-09",
+        "l1_ew_pct": 22.4,
+        "code6": "300584",
+        "name": "海辰药业",
+        "l2_name": "锂电-固态电池电解质与干法负极设备",
+        "ret_wave_pct": 114.7,
+        "ex_l1_pct": 92.3,
+        "ex_l2_pct": 87.1,
+        "mcap_t0_yi": 28.1,
+        "amt20_t0_yi": 6.97,
+        "rank_l1_t0": 11,
+        "pre60_ret_pct": 92.1,
+        "dd_from_250d_hi_pct": -22.3,
+        "one_word_15d": 0,
+        "latest_report_date": "2025-03-31",
+        "latest_np_yi": 0.15,
+        "latest_np_yoy_pct": 12.6,
+        "latest_dnp_yi": 0.15,
+        "latest_dnp_yoy_pct": 15.4,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 0,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 1,
+        "catalyst_notices": [
+          "2025-06-11 海辰药业:南京海辰药业股份有限公司关于第一期员工持股计划股份出售完毕暨终止的公告",
+          "2025-06-30 海辰药业:关于董事会换届选举的公告",
+          "2025-07-16 海辰药业:关于完成董事会换届选举的公告",
+          "2025-07-16 海辰药业:关于选举董事长、第五届董事会各专门委员会委员并聘任高级管理人员、内部审计负责人、证券事务代表的公告"
+        ],
+        "archetype_primary": "A2_合资切入固态新赛道",
+        "archetype_secondary": "A7_筹码出清_员工持股清仓",
+        "paired_laggards": [
+          {
+            "code6": "002125",
+            "name": "湘潭电化",
+            "ret_wave_pct": 12.8,
+            "ex_l1_pct": -9.6,
+            "mcap_t0_yi": 83.4,
+            "amt20_t0_yi": 9.39,
+            "rank_l1_t0": 3,
+            "broker_cnt_prev180d": 0,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -2.5
+          },
+          {
+            "code6": "301325",
+            "name": "曼恩斯特",
+            "ret_wave_pct": 15.6,
+            "ex_l1_pct": -6.8,
+            "mcap_t0_yi": 34.4,
+            "amt20_t0_yi": 4.04,
+            "rank_l1_t0": 9,
+            "broker_cnt_prev180d": 1,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -90.2
+          }
+        ]
+      },
+      {
+        "wave_id": "W10_SOLID",
+        "wave_label": "固态电池",
+        "t0": "2025-07-15",
+        "t1": "2025-09-09",
+        "l1_ew_pct": 22.4,
+        "code6": "603200",
+        "name": "上海洗霸",
+        "l2_name": "锂电-固态电池电解质与干法负极设备",
+        "ret_wave_pct": 96.2,
+        "ex_l1_pct": 73.9,
+        "ex_l2_pct": 68.7,
+        "mcap_t0_yi": 95.1,
+        "amt20_t0_yi": 6.75,
+        "rank_l1_t0": 22,
+        "pre60_ret_pct": 41.2,
+        "dd_from_250d_hi_pct": 0.0,
+        "one_word_15d": 0,
+        "latest_report_date": "2025-03-31",
+        "latest_np_yi": 0.1,
+        "latest_np_yoy_pct": -51.4,
+        "latest_dnp_yi": 0.1,
+        "latest_dnp_yoy_pct": -50.0,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [
+          {
+            "notice_date": "2025-07-11",
+            "report_date": "2025-06-30",
+            "type": "预增",
+            "amp_low": 136.5,
+            "amp_high": 181.8,
+            "reason": "公司半年度经营业绩预计同比实现较大幅度增长,预计公司归属于母公司所有者的净利润比上年同期增长136.47%到181.85%,主要受非经常性收益增加的影响。影响非经常性损益的主要因素如下:(一)股权转让收益和对剩余股权重新计量产生的损益影响(1)报告期内,公司转让控股子公司山东复元新材料科技有限公司部分股权确认的投资收益为1,927万元。(2)报告期内,公司丧"
+          },
+          {
+            "notice_date": "2025-07-11",
+            "report_date": "2025-06-30",
+            "type": "预减",
+            "amp_low": -55.4,
+            "amp_high": -46.5,
+            "reason": "公司半年度经营业绩预计同比实现较大幅度增长,预计公司归属于母公司所有者的净利润比上年同期增长136.47%到181.85%,主要受非经常性收益增加的影响。影响非经常性损益的主要因素如下:(一)股权转让收益和对剩余股权重新计量产生的损益影响(1)报告期内,公司转让控股子公司山东复元新材料科技有限公司部分股权确认的投资收益为1,927万元。(2)报告期内,公司丧"
+          }
+        ],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 0,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 0,
+        "catalyst_notices": [
+          "2025-04-18 上海洗霸:上海洗霸科技股份有限公司关于以转让部分股权叠加定向增资方式对山东复元新材料科技有限公司引入战略投资人及放弃",
+          "2025-05-23 上海洗霸:上海洗霸科技股份有限公司关于购买专利资产及对外投资设立控股子公司的公告",
+          "2025-06-13 上海洗霸:上海洗霸科技股份有限公司关于聘任副总经理的公告",
+          "2025-06-13 上海洗霸:上海洗霸科技股份有限公司总裁工作细则(2025年6月修订)",
+          "2025-06-13 上海洗霸:上海洗霸科技股份有限公司关于公司副总经理离任的公告"
+        ],
+        "archetype_primary": "A2_买专利设子公司切固态",
+        "archetype_secondary": "A1_业绩预增催化",
+        "paired_laggards": [
+          {
+            "code6": "301325",
+            "name": "曼恩斯特",
+            "ret_wave_pct": 15.6,
+            "ex_l1_pct": -6.8,
+            "mcap_t0_yi": 34.4,
+            "amt20_t0_yi": 4.04,
+            "rank_l1_t0": 9,
+            "broker_cnt_prev180d": 1,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -90.2
+          },
+          {
+            "code6": "002805",
+            "name": "丰元股份",
+            "ret_wave_pct": 17.1,
+            "ex_l1_pct": -5.3,
+            "mcap_t0_yi": 35.3,
+            "amt20_t0_yi": 3.35,
+            "rank_l1_t0": 10,
+            "broker_cnt_prev180d": 0,
+            "ep_types_90d": [
+              "增亏",
+              "增亏"
+            ],
+            "latest_np_yoy_pct": -129.8
+          }
+        ]
+      },
+      {
+        "wave_id": "W11_NUC",
+        "wave_label": "可控核聚变",
+        "t0": "2025-11-26",
+        "t1": "2026-01-23",
+        "l1_ew_pct": 25.3,
+        "code6": "601399",
+        "name": "国机重装",
+        "l2_name": "核能-核电设备四代堆SMR与核电运营",
+        "ret_wave_pct": 77.4,
+        "ex_l1_pct": 52.1,
+        "ex_l2_pct": 57.9,
+        "mcap_t0_yi": 235.9,
+        "amt20_t0_yi": 4.36,
+        "rank_l1_t0": 60,
+        "pre60_ret_pct": -4.1,
+        "dd_from_250d_hi_pct": -20.0,
+        "one_word_15d": 0,
+        "latest_report_date": "2025-09-30",
+        "latest_np_yi": 4.36,
+        "latest_np_yoy_pct": 5.3,
+        "latest_dnp_yi": 4.18,
+        "latest_dnp_yoy_pct": 11.8,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 0,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 0,
+        "catalyst_notices": [
+          "2025-10-09 国机重装:国机重装关于合计持股5%以上股东及其一致行动人减持股份计划的公告"
+        ],
+        "archetype_primary": "A5_老龙掉队切换大央企补位",
+        "archetype_secondary": "A6_卖方零覆盖认知跃迁",
+        "paired_laggards": [
+          {
+            "code6": "002366",
+            "name": "融发核电",
+            "ret_wave_pct": 15.3,
+            "ex_l1_pct": -10.0,
+            "mcap_t0_yi": 91.1,
+            "amt20_t0_yi": 8.35,
+            "rank_l1_t0": 3,
+            "broker_cnt_prev180d": 0,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -460.9
+          },
+          {
+            "code6": "300820",
+            "name": "英杰电气",
+            "ret_wave_pct": -1.2,
+            "ex_l1_pct": -26.5,
+            "mcap_t0_yi": 65.1,
+            "amt20_t0_yi": 3.54,
+            "rank_l1_t0": 13,
+            "broker_cnt_prev180d": 4,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -36.3
+          }
+        ]
+      },
+      {
+        "wave_id": "W11_NUC",
+        "wave_label": "可控核聚变",
+        "t0": "2025-11-26",
+        "t1": "2026-01-23",
+        "l1_ew_pct": 25.3,
+        "code6": "002639",
+        "name": "雪人集团",
+        "l2_name": "核能-可控核聚变超导磁体与聚变堆部件",
+        "ret_wave_pct": 71.7,
+        "ex_l1_pct": 46.4,
+        "ex_l2_pct": 44.8,
+        "mcap_t0_yi": 88.8,
+        "amt20_t0_yi": 27.68,
+        "rank_l1_t0": 20,
+        "pre60_ret_pct": 17.0,
+        "dd_from_250d_hi_pct": -13.1,
+        "one_word_15d": 0,
+        "latest_report_date": "2025-09-30",
+        "latest_np_yi": 0.39,
+        "latest_np_yoy_pct": 16.6,
+        "latest_dnp_yi": 0.35,
+        "latest_dnp_yoy_pct": 75.0,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 0,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 2,
+        "catalyst_notices": [
+          "2025-10-09 雪人集团:总经理工作细则(2025年9月)",
+          "2025-10-09 雪人集团:国浩律师(福州)事务所关于福建雪人集团股份有限公司2025年股票期权激励计划预留部分授予事项之法律意见书",
+          "2025-10-09 雪人集团:薪酬与考核委员会关于公司2025年股票期权激励计划预留授予激励对象名单的核查意见",
+          "2025-10-09 雪人集团:董事和高级管理人员持股变动管理制度(2025年9月)",
+          "2025-10-09 雪人集团:关于向激励对象授予预留股票期权的公告"
+        ],
+        "archetype_primary": "A7_筹码出清_员工持股清仓",
+        "archetype_secondary": "A6_卖方零覆盖认知跃迁",
+        "paired_laggards": [
+          {
+            "code6": "300820",
+            "name": "英杰电气",
+            "ret_wave_pct": -1.2,
+            "ex_l1_pct": -26.5,
+            "mcap_t0_yi": 65.1,
+            "amt20_t0_yi": 3.54,
+            "rank_l1_t0": 13,
+            "broker_cnt_prev180d": 4,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -36.3
+          },
+          {
+            "code6": "300963",
+            "name": "中洲特材",
+            "ret_wave_pct": 16.2,
+            "ex_l1_pct": -9.1,
+            "mcap_t0_yi": 52.0,
+            "amt20_t0_yi": 5.03,
+            "rank_l1_t0": 10,
+            "broker_cnt_prev180d": 0,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -26.0
+          }
+        ]
+      },
+      {
+        "wave_id": "W12_CHEM",
+        "wave_label": "化工涨价",
+        "t0": "2025-12-23",
+        "t1": "2026-02-27",
+        "l1_ew_pct": 21.1,
+        "code6": "002440",
+        "name": "闰土股份",
+        "l2_name": "化工-基础周期MDI纯碱煤化工与化纤维生素",
+        "ret_wave_pct": 96.7,
+        "ex_l1_pct": 75.6,
+        "ex_l2_pct": 74.9,
+        "mcap_t0_yi": 71.5,
+        "amt20_t0_yi": 0.98,
+        "rank_l1_t0": 96,
+        "pre60_ret_pct": 9.6,
+        "dd_from_250d_hi_pct": -6.9,
+        "one_word_15d": 0,
+        "latest_report_date": "2025-09-30",
+        "latest_np_yi": 2.25,
+        "latest_np_yoy_pct": 49.1,
+        "latest_dnp_yi": 1.94,
+        "latest_dnp_yoy_pct": 60.3,
+        "np_turnaround": false,
+        "dnp_turnaround": false,
+        "preannounce_90d": [],
+        "broker_cnt_90d": 0,
+        "broker_cnt_prev180d": 1,
+        "first_cov_90d": 0,
+        "broker_sample_titles": [],
+        "ir_qa_cnt_90d": 3,
+        "catalyst_notices": [],
+        "archetype_primary": "A3_上游染料涨价预期",
+        "archetype_secondary": "A6_调研提示行业集中格局",
+        "paired_laggards": [
+          {
+            "code6": "603260",
+            "name": "合盛硅业",
+            "ret_wave_pct": -2.3,
+            "ex_l1_pct": -23.4,
+            "mcap_t0_yi": 620.7,
+            "amt20_t0_yi": 6.85,
+            "rank_l1_t0": 5,
+            "broker_cnt_prev180d": 6,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": -122.1
+          },
+          {
+            "code6": "300037",
+            "name": "新宙邦",
+            "ret_wave_pct": 8.8,
+            "ex_l1_pct": -12.3,
+            "mcap_t0_yi": 285.7,
+            "amt20_t0_yi": 9.43,
+            "rank_l1_t0": 20,
+            "broker_cnt_prev180d": 3,
+            "ep_types_90d": [],
+            "latest_np_yoy_pct": 6.6
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -123,7 +123,7 @@ def _run_auction_slot(args: argparse.Namespace, now_cst: dt.datetime) -> int:
     nm1 = state["bullish_names"][0]
     mats = load_daily_matrices(start_date="2026-06-01")
     radar = state.get("radar")
-    if not radar or radar.get("nm1") != nm1 or radar.get("trade_date") != trade_date:
+    if not radar or radar.get("nm1") != nm1 or radar.get("trade_date") != trade_date or ("rel_vr" not in radar):
         l1_1 = mats["seg_to_grp"].get(nm1, "")
         for _l1, _segs in json.loads((Path("/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/mainline_master/l3_core_pools_latest.json")).read_text(encoding="utf-8"))["l1_segments"].items():
             if any(s["seg"] == nm1 for s in _segs):
@@ -152,10 +152,10 @@ def _run_auction_slot(args: argparse.Namespace, now_cst: dt.datetime) -> int:
     msg = format_auction_feishu_msg(today_str, state, radar, grade, dip_ready)
     elapsed = round(time.time() - t0, 2)
     if args.dry_run:
-        status_tag = "BUY" if msg else "SILENT_NO_BUY"
-        print(f"[DRY-RUN AUCTION {status_tag}] today={today_str} base={trade_date} {nm1} -> {grade['category']} ({grade['score']}) elapsed={elapsed}s\n{'='*50}\n{msg or '(静默不发飞书)'}\n{'='*50}")
+        status_tag = "BUY" if grade.get("category") == "能买" else "UNMARKED"
+        print(f"[DRY-RUN AUCTION {status_tag}] today={today_str} base={trade_date} {nm1} -> {status_tag} ({grade['score']}) elapsed={elapsed}s\n{'='*50}\n{msg}\n{'='*50}")
         return 0
-    if args.notify and msg:
+    if args.notify:
         if not _push_feishu(msg):
             return 3
     state["radar"] = radar
@@ -166,8 +166,7 @@ def _run_auction_slot(args: argparse.Namespace, now_cst: dt.datetime) -> int:
         state["auction_pushed_date"] = today_str
     _atomic_write_json(ARCHIVE_DIR / f"{today_str}_auction.json", {"today": today_str, "base_date": trade_date, "nm1": nm1, "radar": radar, "grade": grade, "dip_ready": dip_ready, "msg": msg})
     _atomic_write_json(STATE_JSON, state)
-    push_tag = "PUSHED" if (args.notify and msg) else "SILENT_NO_BUY"
-    print(f"[DONE AUCTION {push_tag}] today={today_str} {nm1} -> {grade['category']}({grade['score']}) gap={t1_gap:+.2f}% og={og_gap:+.2f}% elapsed={elapsed}s", flush=True)
+    print(f"[DONE AUCTION] today={today_str} {nm1} -> {grade['category']}({grade['score']}) gap={t1_gap:+.2f}% og={og_gap:+.2f}% elapsed={elapsed}s", flush=True)
     return 0
 
 

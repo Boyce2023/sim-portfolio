@@ -1,0 +1,214 @@
+{
+  "tape_profile": {
+    "新弹性龙头逆袭": {
+      "n": 1404,
+      "med_amt20_yi": 1.79,
+      "pct_low_crowding": 56.8,
+      "pct_broker_blindspot": 48.2,
+      "pct_chip_clear_90d": 13.2,
+      "pct_has_2b_pre120": 12.5,
+      "med_max_vratio_l5": 1.57,
+      "pct_vburst_ge2_5": 22.8,
+      "pct_day0_3_top2": 28.1,
+      "pct_youzi_ignition": 22.9,
+      "med_first_zt_off": 6.0,
+      "pct_zt_within_15d": 37.7
+    },
+    "老龙头续强": {
+      "n": 1250,
+      "med_amt20_yi": 3.52,
+      "pct_low_crowding": 28.6,
+      "pct_broker_blindspot": 36.5,
+      "pct_chip_clear_90d": 14.7,
+      "pct_has_2b_pre120": 21.0,
+      "med_max_vratio_l5": 1.54,
+      "pct_vburst_ge2_5": 17.4,
+      "pct_day0_3_top2": 40.0,
+      "pct_youzi_ignition": 22.2,
+      "med_first_zt_off": 5.0,
+      "pct_zt_within_15d": 35.7
+    },
+    "赛道普通同行": {
+      "n": 12523,
+      "med_amt20_yi": 2.41,
+      "pct_low_crowding": 44.0,
+      "pct_broker_blindspot": 38.0,
+      "pct_chip_clear_90d": 14.7,
+      "pct_has_2b_pre120": 15.0,
+      "med_max_vratio_l5": 1.44,
+      "pct_vburst_ge2_5": 14.8,
+      "pct_day0_3_top2": 14.1,
+      "pct_youzi_ignition": 12.0,
+      "med_first_zt_off": 5.0,
+      "pct_zt_within_15d": 18.7
+    }
+  },
+  "resonance_matrix": {
+    "0_all_baseline": {
+      "n": 15177,
+      "top2_rate_pct": 17.5,
+      "new_leader_rate_pct": 9.3,
+      "med_excess_pp": 0.0,
+      "mean_excess_pp": 1.76,
+      "med_ret_pct": 25.67,
+      "pct_beat_med_ge20pp": 11.9
+    },
+    "1_low_crowding_only": {
+      "n": 6665,
+      "top2_rate_pct": 17.3,
+      "new_leader_rate_pct": 12.0,
+      "med_excess_pp": 0.0,
+      "mean_excess_pp": 1.98,
+      "med_ret_pct": 26.01,
+      "pct_beat_med_ge20pp": 11.7
+    },
+    "2_blindspot_only": {
+      "n": 5896,
+      "top2_rate_pct": 19.2,
+      "new_leader_rate_pct": 11.5,
+      "med_excess_pp": 0.0,
+      "mean_excess_pp": 2.84,
+      "med_ret_pct": 25.64,
+      "pct_beat_med_ge20pp": 14.1
+    },
+    "3_chip_clear_only": {
+      "n": 2210,
+      "top2_rate_pct": 16.7,
+      "new_leader_rate_pct": 8.4,
+      "med_excess_pp": 0.0,
+      "mean_excess_pp": 1.89,
+      "med_ret_pct": 23.98,
+      "pct_beat_med_ge20pp": 12.6
+    },
+    "4_youzi_ignition_only": {
+      "n": 2096,
+      "top2_rate_pct": 28.6,
+      "new_leader_rate_pct": 15.4,
+      "med_excess_pp": 3.67,
+      "mean_excess_pp": 9.83,
+      "med_ret_pct": 33.53,
+      "pct_beat_med_ge20pp": 21.4
+    },
+    "5_low_crowd_X_youzi": {
+      "n": 937,
+      "top2_rate_pct": 30.0,
+      "new_leader_rate_pct": 21.3,
+      "med_excess_pp": 3.78,
+      "mean_excess_pp": 10.6,
+      "med_ret_pct": 33.57,
+      "pct_beat_med_ge20pp": 21.3
+    },
+    "6_blindspot_X_youzi": {
+      "n": 938,
+      "top2_rate_pct": 32.5,
+      "new_leader_rate_pct": 18.7,
+      "med_excess_pp": 5.1,
+      "mean_excess_pp": 12.25,
+      "med_ret_pct": 34.51,
+      "pct_beat_med_ge20pp": 25.3
+    },
+    "7_chip_clear_X_youzi": {
+      "n": 229,
+      "top2_rate_pct": 27.9,
+      "new_leader_rate_pct": 14.0,
+      "med_excess_pp": 4.0,
+      "mean_excess_pp": 11.5,
+      "med_ret_pct": 28.57,
+      "pct_beat_med_ge20pp": 20.5
+    },
+    "8_low_crowd_X_event_or_clear_X_youzi": {
+      "n": 399,
+      "top2_rate_pct": 35.3,
+      "new_leader_rate_pct": 23.8,
+      "med_excess_pp": 5.33,
+      "mean_excess_pp": 13.87,
+      "med_ret_pct": 33.66,
+      "pct_beat_med_ge20pp": 25.6
+    },
+    "9_low_crowd_X_blindspot_X_youzi": {
+      "n": 527,
+      "top2_rate_pct": 33.6,
+      "new_leader_rate_pct": 23.1,
+      "med_excess_pp": 4.64,
+      "mean_excess_pp": 13.0,
+      "med_ret_pct": 34.37,
+      "pct_beat_med_ge20pp": 24.7
+    },
+    "10_quad_low_crowd_blind_event_youzi": {
+      "n": 229,
+      "top2_rate_pct": 40.6,
+      "new_leader_rate_pct": 26.6,
+      "med_excess_pp": 6.9,
+      "mean_excess_pp": 17.8,
+      "med_ret_pct": 34.86,
+      "pct_beat_med_ge20pp": 30.6
+    },
+    "11_anti_crowded_old_no_ignition": {
+      "n": 2341,
+      "top2_rate_pct": 14.8,
+      "new_leader_rate_pct": 0.0,
+      "med_excess_pp": -2.59,
+      "mean_excess_pp": -2.75,
+      "med_ret_pct": 22.04,
+      "pct_beat_med_ge20pp": 7.0
+    }
+  },
+  "by_group_low_crowd_youzi_vs_big_old": {
+    "中国宏观": {
+      "low_crowd_youzi_n": 47,
+      "low_crowd_youzi_new_rate": 27.7,
+      "low_crowd_youzi_mean_exc_pp": 13.09,
+      "big_old_leader_n": 156,
+      "big_old_leader_top2_rate": 17.9,
+      "big_old_leader_mean_exc_pp": -2.85
+    },
+    "医疗": {
+      "low_crowd_youzi_n": 43,
+      "low_crowd_youzi_new_rate": 39.5,
+      "low_crowd_youzi_mean_exc_pp": 13.76,
+      "big_old_leader_n": 170,
+      "big_old_leader_top2_rate": 10.6,
+      "big_old_leader_mean_exc_pp": -5.24
+    },
+    "有色": {
+      "low_crowd_youzi_n": 90,
+      "low_crowd_youzi_new_rate": 23.3,
+      "low_crowd_youzi_mean_exc_pp": 10.0,
+      "big_old_leader_n": 324,
+      "big_old_leader_top2_rate": 17.3,
+      "big_old_leader_mean_exc_pp": -2.01
+    },
+    "消费": {
+      "low_crowd_youzi_n": 74,
+      "low_crowd_youzi_new_rate": 20.3,
+      "low_crowd_youzi_mean_exc_pp": 10.13,
+      "big_old_leader_n": 186,
+      "big_old_leader_top2_rate": 21.5,
+      "big_old_leader_mean_exc_pp": -1.87
+    },
+    "科技": {
+      "low_crowd_youzi_n": 380,
+      "low_crowd_youzi_new_rate": 16.6,
+      "low_crowd_youzi_mean_exc_pp": 8.31,
+      "big_old_leader_n": 937,
+      "big_old_leader_top2_rate": 17.7,
+      "big_old_leader_mean_exc_pp": -0.27
+    },
+    "能源": {
+      "low_crowd_youzi_n": 118,
+      "low_crowd_youzi_new_rate": 28.0,
+      "low_crowd_youzi_mean_exc_pp": 13.66,
+      "big_old_leader_n": 394,
+      "big_old_leader_top2_rate": 10.7,
+      "big_old_leader_mean_exc_pp": -2.49
+    },
+    "高端制造": {
+      "low_crowd_youzi_n": 185,
+      "low_crowd_youzi_new_rate": 20.5,
+      "low_crowd_youzi_mean_exc_pp": 12.46,
+      "big_old_leader_n": 492,
+      "big_old_leader_top2_rate": 15.4,
+      "big_old_leader_mean_exc_pp": -2.53
+    }
+  }
+}
