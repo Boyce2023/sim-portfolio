@@ -11,13 +11,13 @@
     "s_proto_a_3to4_watch": "2026年7月后有效（零资金观察至2027Q1末）",
     "s_core30_ma5_watch": "2026年11月后有效（零资金观察至2027.01.10）"
   },
-  "mode": "premarket",
+  "mode": "live",
   "a4_space30_veto_le_pct": 18.0,
-  "generated_at": "2026-12-21 08:00:47",
+  "generated_at": "2026-12-21 09:25:31",
   "latest_sfc_date": "2026-12-18",
   "sig_date": "2026-12-18",
   "buy_date": "2026-12-21",
-  "elapsed_sec": 14.042,
+  "elapsed_sec": 15.084,
   "health": {
     "green_cnt": 25,
     "amber_cnt": 9,
@@ -100,7 +100,7 @@
         "name": "TGB_KOL",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/tgb_kol_today_latest.json",
-        "max_date": "2026-12-18",
+        "max_date": "2026-12-21",
         "status": "GREEN",
         "note": ""
       },
@@ -124,7 +124,7 @@
         "name": "SURVEY_PQ",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/attention_pit/inst_survey_pit_2021_2026.parquet",
-        "max_date": "2026-12-19",
+        "max_date": "2026-12-21",
         "status": "GREEN",
         "note": ""
       },
@@ -132,7 +132,7 @@
         "name": "BROK_PQ",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/a_broker_reports_5y_pit.parquet",
-        "max_date": "2026-12-18",
+        "max_date": "2026-12-20",
         "status": "GREEN",
         "note": ""
       },
@@ -537,7 +537,7 @@
     "effective_period": "2026年10月起有效(P0.2, [1.3T, 2.2T), 3..5B+PreWave1..8d+sp10(0,12]+09:25非一字<+9.5%)",
     "sig_date": "2026-12-18",
     "buy_date": "2026-12-21",
-    "mode": "premarket",
+    "mode": "live",
     "vol_gate_ok": true,
     "mkt_amt_yi": 13464.79,
     "mkt_amt_t": 1.3465,
@@ -643,270 +643,13 @@
     "zero_narrow_market_wide": true,
     "wide_fallback_k1": []
   },
-  "premarket_watchlist": {
-    "total_groups": 5,
-    "total_candidates": 54,
-    "groups": [
-      {
-        "prio": 1.0,
-        "strategy_name": "三进四",
-        "open_band": "+3.0%至+9.2%",
-        "count": 1,
-        "items": [
-          {
-            "code6": "000586",
-            "name": "汇源通信",
-            "score": "待竞价",
-            "note": "光纤概念+电力光缆+在线 触13.2"
-          }
-        ]
-      },
-      {
-        "prio": 4.0,
-        "strategy_name": "二进三",
-        "open_band": "竞价入窗且>=90分",
-        "count": 5,
-        "items": [
-          {
-            "code6": "002368",
-            "name": "太极股份",
-            "score": 71,
-            "note": "2天2板"
-          },
-          {
-            "code6": "002724",
-            "name": "海洋王",
-            "score": 69,
-            "note": "2天2板"
-          },
-          {
-            "code6": "000573",
-            "name": "粤宏远A",
-            "score": 61,
-            "note": "2天2板"
-          },
-          {
-            "code6": "002660",
-            "name": "茂硕电源",
-            "score": 47,
-            "note": "2天2板"
-          },
-          {
-            "code6": "000881",
-            "name": "中广核技",
-            "score": 45,
-            "note": "2天2板"
-          }
-        ]
-      },
-      {
-        "prio": 5.0,
-        "strategy_name": "一进二",
-        "open_band": "竞价+3.0%至+7.8%/非周一突破",
-        "count": 40,
-        "items": [
-          {
-            "code6": "603360",
-            "name": "百傲化学",
-            "score": 357.8,
-            "note": "芯片"
-          },
-          {
-            "code6": "603690",
-            "name": "至纯科技",
-            "score": 293.0,
-            "note": "芯片"
-          },
-          {
-            "code6": "600396",
-            "name": "华电辽能",
-            "score": 272.0,
-            "note": "电力"
-          },
-          {
-            "code6": "002248",
-            "name": "华东数控",
-            "score": 269.0,
-            "note": "芯片"
-          },
-          {
-            "code6": "002031",
-            "name": "巨轮智能",
-            "score": 262.9,
-            "note": "机器人概念"
-          },
-          {
-            "code6": "002696",
-            "name": "百洋股份",
-            "score": 249.0,
-            "note": "农业"
-          },
-          {
-            "code6": "002617",
-            "name": "露笑科技",
-            "score": 246.3,
-            "note": "芯片"
-          },
-          {
-            "code6": "002119",
-            "name": "康强电子",
-            "score": 238.0,
-            "note": "芯片"
-          }
-        ]
-      },
-      {
-        "prio": 13.1,
-        "strategy_name": "20cm深水V1.1(两融)",
-        "open_band": "低开-10%至-3.0%且两融",
-        "count": 4,
-        "items": [
-          {
-            "code6": "300086",
-            "name": "康芝药业",
-            "score": 68.5,
-            "note": "两融=False"
-          },
-          {
-            "code6": "300078",
-            "name": "思创智联",
-            "score": 58.6,
-            "note": "两融=True"
-          },
-          {
-            "code6": "300056",
-            "name": "中创环保",
-            "score": 53.4,
-            "note": "两融=False"
-          },
-          {
-            "code6": "300518",
-            "name": "新迅达",
-            "score": 47.8,
-            "note": "两融=True"
-          }
-        ]
-      },
-      {
-        "prio": 13.3,
-        "strategy_name": "20cm低开",
-        "open_band": "低开入窗过分",
-        "count": 4,
-        "items": [
-          {
-            "code6": "300086",
-            "name": "康芝药业",
-            "score": 56.5,
-            "note": ""
-          },
-          {
-            "code6": "300056",
-            "name": "中创环保",
-            "score": 45.8,
-            "note": ""
-          },
-          {
-            "code6": "300078",
-            "name": "思创智联",
-            "score": 43.4,
-            "note": ""
-          },
-          {
-            "code6": "300518",
-            "name": "新迅达",
-            "score": 43.0,
-            "note": ""
-          }
-        ]
-      }
-    ],
-    "rejected_high_profile": [
-      {
-        "sid": "s_3to4",
-        "strategy_name": "三进四",
-        "code6": "002045",
-        "name": "国光电器",
-        "reason": "三板一字缩量、四板一字不可买、三板首封未炸板(open_board_count=0，回测要求封后重开>=1次)、..."
-      }
-    ],
-    "regime_guard": {
-      "schema": "independent_regime_guard_v1",
-      "asof_date": "2026-12-21",
-      "big_loss_pct": -5.0,
-      "overall_status": "GREEN",
-      "has_red_alert": false,
-      "has_amber_alert": false,
-      "red_strategies": [],
-      "amber_strategies": [],
-      "strategies": {
-        "s_5ban": {
-          "sid": "s_5ban",
-          "name_cn": "独立五板",
-          "status": "GREEN",
-          "warning": "",
-          "n_trades": 0,
-          "consec_big_losses": 0,
-          "consec_losses": 0,
-          "manually_paused": false,
-          "pause_reason": "",
-          "recent_trades": [],
-          "last_trade": null
-        },
-        "s_duli_kayidong": {
-          "sid": "s_duli_kayidong",
-          "name_cn": "独立卡异动",
-          "status": "GREEN",
-          "warning": "",
-          "n_trades": 0,
-          "consec_big_losses": 0,
-          "consec_losses": 0,
-          "manually_paused": false,
-          "pause_reason": "",
-          "recent_trades": [],
-          "last_trade": null
-        },
-        "s_duli_4b": {
-          "sid": "s_duli_4b",
-          "name_cn": "独立四板",
-          "status": "GREEN",
-          "warning": "",
-          "n_trades": 0,
-          "consec_big_losses": 0,
-          "consec_losses": 0,
-          "manually_paused": false,
-          "pause_reason": "",
-          "recent_trades": [],
-          "last_trade": null
-        },
-        "s_duli_20cm": {
-          "sid": "s_duli_20cm",
-          "name_cn": "独立20cm",
-          "status": "GREEN",
-          "warning": "",
-          "n_trades": 0,
-          "consec_big_losses": 0,
-          "consec_losses": 0,
-          "manually_paused": false,
-          "pause_reason": "",
-          "recent_trades": [],
-          "last_trade": null
-        }
-      },
-      "warnings": [],
-      "sources": {
-        "portfolio_exists": true,
-        "broker_trades_exists": true,
-        "ledger_exists": false,
-        "pause_exists": false
-      }
-    }
-  },
+  "premarket_watchlist": {},
   "wide_fallback_k1": [],
   "wide_qmt_preview": null,
   "live_sell_plan_guard": {
     "status": "GREEN",
     "trade_date": "2026-12-21",
-    "snap_date": "2026-12-18",
+    "snap_date": "2026-12-21",
     "plan_date": "2026-12-21",
     "held_codes": [
       "603662"
@@ -929,7 +672,9 @@
     "s3only_retired": true,
     "t1_mkt_amt_t": 1.3465,
     "vol_gate_ge13t_ok": true,
-    "held_dedup_codes": [],
+    "held_dedup_codes": [
+      "603662"
+    ],
     "open_band_pct": [
       -3.5,
       3.5
@@ -944,7 +689,7 @@
     ],
     "sig_date": "2026-12-18",
     "buy_date": "2026-12-21",
-    "mode": "premarket",
+    "mode": "live",
     "triggered": false,
     "pick": null,
     "s3_pure_pool": [],
@@ -965,8 +710,8 @@
     "status": "WATCH_SUB_ACCOUNT",
     "sig_date": "2026-12-18",
     "buy_date": "2026-12-21",
-    "mode": "premarket",
-    "generated_at": "2026-12-21 08:00:45",
+    "mode": "live",
+    "generated_at": "2026-12-21 09:25:29",
     "t1_adv_pct": 30.38,
     "t1_adv_src": "sfc_fallback",
     "breadth_gate_lt35_pass": true,
@@ -988,7 +733,12 @@
         "ma5_touch_px": 149.04,
         "open_max_px": 150.25,
         "ret_cap_px": 152.51,
-        "live_status": "待09:25低开<=-0.50% & 回踩<=-1.30%"
+        "live_open": 150.0,
+        "live_open_pct": -0.66,
+        "live_low": 150.0,
+        "live_price": 150.0,
+        "live_ret_pct": -0.66,
+        "live_status": "WATCH_LOW_OPEN(等回踩<=-1.30%)"
       },
       {
         "code6": "688498",
@@ -1006,7 +756,12 @@
         "ma5_touch_px": 777.01,
         "open_max_px": 793.0,
         "ret_cap_px": 804.95,
-        "live_status": "待09:25低开<=-0.50% & 回踩<=-2.51%"
+        "live_open": 800.0,
+        "live_open_pct": 0.38,
+        "live_low": 800.0,
+        "live_price": 800.0,
+        "live_ret_pct": 0.38,
+        "live_status": "SKIP_OPEN(+0.38%>-0.5%)"
       },
       {
         "code6": "002268",
@@ -1024,7 +779,12 @@
         "ma5_touch_px": 25.33,
         "open_max_px": 27.43,
         "ret_cap_px": 27.85,
-        "live_status": "待09:25低开<=-0.50% & 回踩<=-8.12%"
+        "live_open": 27.88,
+        "live_open_pct": 1.12,
+        "live_low": 27.88,
+        "live_price": 27.88,
+        "live_ret_pct": 1.12,
+        "live_status": "SKIP_OPEN(+1.12%>-0.5%)"
       },
       {
         "code6": "002467",
@@ -1042,7 +802,12 @@
         "ma5_touch_px": 6.8,
         "open_max_px": 7.69,
         "ret_cap_px": 7.81,
-        "live_status": "待09:25低开<=-0.50% & 回踩<=-12.03%"
+        "live_open": 7.7,
+        "live_open_pct": -0.39,
+        "live_low": 7.7,
+        "live_price": 7.7,
+        "live_ret_pct": -0.39,
+        "live_status": "SKIP_OPEN(-0.39%>-0.5%)"
       }
     ],
     "triggered": [],
@@ -1096,7 +861,155 @@
       "量子科技与脑机接口"
     ],
     "news_summary": "2026-12-18全市场成交13465亿元，涨跌停66/30家，昨涨停均溢价+1.95%，情绪温度「红灯偏冷/大跌多」。主线前排为AI芯片与国产算力(12涨停/真螺旋延续)、数据要素与数字经济(4涨停/真螺旋延续)、旅游免税与航空机场(4涨停/新催化起爆)；知识星球去重有效帖246条（纪要研报240条、订单催化39条、涨价催化31条），最近政策重点「[2026-12-14 中央汇金/国家级投资平台] 证监会：加力发挥“国家队”稳市作用 支持中央汇金公司发挥类“平准」，全球宏观状态为「regime SIDEWAYS | AI/Token引擎=加固+27 · 全球流动性引擎=稳定-12」。避坑方面，电机Ⅱ、摩托车及其他、房屋建设Ⅱ资金反馈偏弱，另有0只个股触发解禁/减持/异动避雷提醒。",
-    "core4_ge2_resonance": [],
+    "core4_ge2_resonance": [
+      {
+        "c6": "600376",
+        "name": "首开股份",
+        "n_kol": 3,
+        "kols": [
+          "96阿明",
+          "风一样的胖刺猬",
+          "玫瑰抓龙头"
+        ],
+        "n_plan": 3,
+        "theme": "旅游免税与航空机场",
+        "strong_cat": true,
+        "risk_alert": "",
+        "amt_yi": 19.1,
+        "real_turn": 50.2,
+        "prev_ret_pct": 6.59,
+        "gap_pct": null,
+        "tags": [
+          "断板老龙(20日最高4板)",
+          "主线强催化:旅游免税与航空机场"
+        ]
+      },
+      {
+        "c6": "002268",
+        "name": "电科网安",
+        "n_kol": 2,
+        "kols": [
+          "风一样的胖刺猬",
+          "玫瑰抓龙头"
+        ],
+        "n_plan": 2,
+        "theme": "数据要素与数字经济",
+        "strong_cat": true,
+        "risk_alert": "",
+        "amt_yi": 53.3,
+        "real_turn": 38.6,
+        "prev_ret_pct": 5.96,
+        "gap_pct": null,
+        "tags": [
+          "断板老龙(20日最高5板)",
+          "主线强催化:数据要素与数字经济"
+        ]
+      },
+      {
+        "c6": "002467",
+        "name": "二六三",
+        "n_kol": 2,
+        "kols": [
+          "翔宇研股",
+          "风一样的胖刺猬"
+        ],
+        "n_plan": 2,
+        "theme": "数据要素与数字经济",
+        "strong_cat": true,
+        "risk_alert": "",
+        "amt_yi": 44.0,
+        "real_turn": 50.3,
+        "prev_ret_pct": 3.76,
+        "gap_pct": null,
+        "tags": [
+          "断板老龙(20日最高3板)",
+          "主线强催化:数据要素与数字经济"
+        ]
+      },
+      {
+        "c6": "000721",
+        "name": "西安饮食",
+        "n_kol": 2,
+        "kols": [
+          "风一样的胖刺猬",
+          "玫瑰抓龙头"
+        ],
+        "n_plan": 2,
+        "theme": "旅游免税与航空机场",
+        "strong_cat": true,
+        "risk_alert": "",
+        "amt_yi": 16.0,
+        "real_turn": 48.4,
+        "prev_ret_pct": 10.02,
+        "gap_pct": null,
+        "tags": [
+          "昨1连板",
+          "主线强催化:旅游免税与航空机场"
+        ]
+      },
+      {
+        "c6": "000888",
+        "name": "峨眉山A",
+        "n_kol": 2,
+        "kols": [
+          "风一样的胖刺猬",
+          "玫瑰抓龙头"
+        ],
+        "n_plan": 2,
+        "theme": "",
+        "strong_cat": false,
+        "risk_alert": "",
+        "amt_yi": 8.0,
+        "real_turn": 18.7,
+        "prev_ret_pct": 10.0,
+        "gap_pct": null,
+        "tags": [
+          "昨1连板"
+        ]
+      },
+      {
+        "c6": "000586",
+        "name": "汇源通信",
+        "n_kol": 2,
+        "kols": [
+          "96阿明",
+          "玫瑰抓龙头"
+        ],
+        "n_plan": 2,
+        "theme": "海外链_光纤光缆",
+        "strong_cat": true,
+        "risk_alert": "",
+        "amt_yi": 5.8,
+        "real_turn": 43.6,
+        "prev_ret_pct": 10.04,
+        "gap_pct": null,
+        "tags": [
+          "昨3连板",
+          "主线强催化:海外链_光纤光缆"
+        ]
+      },
+      {
+        "c6": "002583",
+        "name": "海能达",
+        "n_kol": 2,
+        "kols": [
+          "96阿明",
+          "风一样的胖刺猬"
+        ],
+        "n_plan": 2,
+        "theme": "海外链_光通信CPO",
+        "strong_cat": true,
+        "risk_alert": "",
+        "amt_yi": 2.2,
+        "real_turn": 2.2,
+        "prev_ret_pct": 9.98,
+        "gap_pct": null,
+        "tags": [
+          "昨2连板",
+          "主线强催化:海外链_光通信CPO"
+        ]
+      }
+    ],
     "risk_alerts": []
   }
 }

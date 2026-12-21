@@ -128,27 +128,20 @@ def format_feishu_message(
     bull_names = []
     for i, lid in enumerate(parsed["bullish_tracks"], 1):
         line = f"{i}. {l3_map[lid]['l3']}（{l3_map[lid]['l1']}）"
-        if i == 1 and pre_grade:
-            line += f" [{pre_grade['category']}]"
+        if i == 1 and pre_grade and pre_grade.get("category") == "预判·能买":
+            line += " [能买]"
         bull_names.append(line)
-        if i == 1 and pre_grade:
-            rs = "；".join(pre_grade.get("reasons") or [])
-            detail = f"   买法预判：{rs + '，' if rs else ''}{pre_grade['hint']}"
-            bull_names.append(detail)
     avoid_names = [f"{l3_map[lid]['l3']}" for lid in parsed["avoid_tracks"]]
     lines = [
         f"【{title}】",
         f"核心矛盾：{_clean_cn(parsed['core_contradiction'])}",
         "",
-        "看多细分赛道（次日开盘观察，看 7 至 15 日弹性）：",
+        "看多细分赛道（次日 09:25 竞价通过后推「能买」）：",
         *bull_names,
         "",
         f"回避方向：{'、'.join(avoid_names) if avoid_names else '暂无'}",
         f"明早开盘锚：{_clean_cn(parsed['next_day_anchor'])}",
     ]
-    if slot == "morning" and prev_bull:
-        old_s = "、".join(l3_map[x]["l3"] for x in prev_bull if x in l3_map)
-        lines.append(f"较昨晚变动：隔夜有新催化，原前排为 {old_s}")
     lines.extend(["", _clean_cn(parsed["essay"])])
     if dip_ready:
         lines.extend(["", "【前日缓买企稳可接】" + "；".join(dip_ready[:2])])

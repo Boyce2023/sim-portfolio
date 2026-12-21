@@ -286,11 +286,46 @@ def _atomic_dump_json(obj, path: str, ensure_ascii: bool = False, indent: int | 
 from crawler_http_client import CrawlerBlockedError, GuardedHttpSession
 from crawler_policies import CHROME_UA
 
+try:
+    from curl_cffi import requests as _cffi_requests
+except Exception:
+    _cffi_requests = None
+
 NASDAQ_HEADERS = {
     "User-Agent": CHROME_UA,
-    "Accept": "application/json",
+    "Accept": "application/json, text/plain, */*",
     "Accept-Language": "en-US,en;q=0.9",
+    "Origin": "https://www.nasdaq.com",
+    "Referer": "https://www.nasdaq.com/",
 }
+
+
+def _nasdaq_get_json(url: str, timeout: float = 20.0, retries: int = 2) -> dict:
+    """用 curl_cffi(chrome TLS指纹) 请求 api.nasdaq.com，规避 Akamai 对标准 requests 的静默丢包。"""
+    last_err = None
+    if _cffi_requests is not None:
+        cffi_headers = {k: v for k, v in NASDAQ_HEADERS.items() if k != "User-Agent"}
+        for attempt in range(retries + 1):
+            try:
+                resp = _cffi_requests.get(
+                    url,
+                    impersonate="chrome",
+                    headers=cffi_headers,
+                    timeout=timeout,
+                )
+                if resp.status_code in (403, 429):
+                    raise CrawlerBlockedError("http_blocked", f"status={resp.status_code}", resp.status_code)
+                resp.raise_for_status()
+                return resp.json()
+            except CrawlerBlockedError:
+                raise
+            except Exception as e:
+                last_err = e
+                if attempt < retries:
+                    time.sleep(0.8 * (attempt + 1))
+        raise RuntimeError(f"nasdaq_cffi_failed: {last_err}")
+    with GuardedHttpSession("api.nasdaq.com", timeout=(6.0, timeout), max_retries=retries, pool_maxsize=2, default_headers=NASDAQ_HEADERS) as nsess:
+        return nsess.get(url, expect_json=True, timeout=(6.0, timeout)).json()
 
 MONTH_MAP = {
     "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
@@ -464,44 +499,46 @@ def fetch_nasdaq_screener(cache_dir: str, dry_run: bool = False) -> dict:
                 return cached_rows
         except Exception:
             pass
-    with GuardedHttpSession("api.nasdaq.com", timeout=(6.0, 20.0), max_retries=2, pool_maxsize=2, default_headers=NASDAQ_HEADERS) as nsess:
-        try:
-            rows = nsess.get(
-                "https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=8000&download=true",
-                expect_json=True,
-                timeout=(6.0, 20.0),
-            ).json()["data"]["rows"]
-            out = {}
-            for r in rows:
-                sym = str(r.get("symbol") or "").strip()
-                if not sym or "^" in sym or "/" in sym:
-                    continue
-                nm = str(r.get("name") or "")
-                low = nm.lower()
-                if any(w in low for w in ["warrant", "right", "preferred", "depositary shares rep", "units", "notes due", "debenture"]):
-                    continue
-                try:
-                    mc = float(r.get("marketCap") or 0) / 1e9
-                    px = float(str(r.get("lastsale") or "0").replace("$", "").replace(",", ""))
-                    pct_s = str(r.get("pctchange") or "").replace("%", "").strip()
-                    pct = float(pct_s) / 100.0 if pct_s else None
-                except Exception:
-                    continue
-                tk = sym.replace(".", "-").upper()
-                out[tk] = {
-                    "t": tk,
-                    "name": nm,
-                    "mc_b": round(mc, 2),
-                    "last": px,
-                    "pct": pct,
-                    "sector": str(r.get("sector") or ""),
-                    "industry": str(r.get("industry") or ""),
-                }
-            if len(out) > 1000 and not dry_run:
-                _atomic_dump_json({"date": today_str, "data": out}, scr_path, ensure_ascii=False)
+    try:
+        j = _nasdaq_get_json(
+            "https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=8000&download=true",
+            timeout=25.0,
+            retries=2,
+        )
+        rows = (j.get("data") or {}).get("rows") or []
+        out = {}
+        for r in rows:
+            sym = str(r.get("symbol") or "").strip()
+            if not sym or "^" in sym or "/" in sym:
+                continue
+            nm = str(r.get("name") or "")
+            low = nm.lower()
+            if any(w in low for w in ["warrant", "right", "preferred", "depositary shares rep", "units", "notes due", "debenture"]):
+                continue
+            try:
+                mc = float(r.get("marketCap") or 0) / 1e9
+                px = float(str(r.get("lastsale") or "0").replace("$", "").replace(",", ""))
+                pct_s = str(r.get("pctchange") or "").replace("%", "").strip()
+                pct = float(pct_s) / 100.0 if pct_s else None
+            except Exception:
+                continue
+            tk = sym.replace(".", "-").upper()
+            out[tk] = {
+                "t": tk,
+                "name": nm,
+                "mc_b": round(mc, 2),
+                "last": px,
+                "pct": pct,
+                "sector": str(r.get("sector") or ""),
+                "industry": str(r.get("industry") or ""),
+            }
+        if len(out) > 1000 and not dry_run:
+            _atomic_dump_json({"date": today_str, "data": out}, scr_path, ensure_ascii=False)
+        if len(out) > 1000:
             return out
-        except (CrawlerBlockedError, Exception):
-            pass
+        print(f"[警告] NASDAQ screener 返回条目过少({len(out)})，回退缓存({len(cached_rows)})")
+    except (CrawlerBlockedError, Exception) as e:
+        print(f"[警告] NASDAQ screener 拉取失败，回退缓存({len(cached_rows)}): {e}")
     return cached_rows
 
 
@@ -855,34 +892,43 @@ def update_nasdaq_earnings_calendar(start_date: dt.date, end_date: dt.date, cach
     if need_dates:
         print(f"[财报日历] 同步 NASDAQ 官方财报日历: {len(need_dates)} 个交易日...")
         cal_blocked = False
-        with GuardedHttpSession("api.nasdaq.com", timeout=(6.0, 25.0), max_retries=2, pool_maxsize=2, default_headers=NASDAQ_HEADERS) as nsess:
-            def fetch_one_day(ds: str):
-                nonlocal cal_blocked
-                if cal_blocked:
-                    return ds, None
-                try:
-                    url = f"https://api.nasdaq.com/api/calendar/earnings?date={ds}"
-                    j = nsess.get(url, expect_json=True, timeout=(6.0, 25.0)).json()
-                    rows = (j.get("data") or {}).get("rows") or []
-                    slim = []
-                    for r in rows:
-                        slim.append({
-                            "symbol": str(r.get("symbol") or "").strip().replace(".", "-").upper(),
-                            "time": str(r.get("time") or ""),
-                            "fq": str(r.get("fiscalQuarterEnding") or ""),
-                        })
-                    return ds, slim
-                except CrawlerBlockedError:
-                    cal_blocked = True
-                    return ds, None
-                except Exception:
-                    return ds, None
+        ok_cnt = 0
+        fail_dates = []
 
-            with cf.ThreadPoolExecutor(max_workers=2) as ex:
-                for ds, rows in ex.map(fetch_one_day, need_dates):
-                    if rows is not None:
-                        cal[ds] = rows
-        if not dry_run:
+        def fetch_one_day(ds: str):
+            nonlocal cal_blocked
+            if cal_blocked:
+                return ds, None, "blocked"
+            try:
+                url = f"https://api.nasdaq.com/api/calendar/earnings?date={ds}"
+                j = _nasdaq_get_json(url, timeout=20.0, retries=2)
+                rows = (j.get("data") or {}).get("rows") or []
+                slim = []
+                for r in rows:
+                    slim.append({
+                        "symbol": str(r.get("symbol") or "").strip().replace(".", "-").upper(),
+                        "time": str(r.get("time") or ""),
+                        "fq": str(r.get("fiscalQuarterEnding") or ""),
+                    })
+                return ds, slim, None
+            except CrawlerBlockedError as e:
+                cal_blocked = True
+                return ds, None, str(e)
+            except Exception as e:
+                return ds, None, str(e)
+
+        with cf.ThreadPoolExecutor(max_workers=2) as ex:
+            for ds, rows, err in ex.map(fetch_one_day, need_dates):
+                if rows is not None:
+                    cal[ds] = rows
+                    ok_cnt += 1
+                else:
+                    fail_dates.append((ds, err))
+        if fail_dates:
+            print(f"[警告] NASDAQ 财报日历部分失败: ok={ok_cnt}/{len(need_dates)} | fail={fail_dates[:3]}")
+        else:
+            print(f"[财报日历] NASDAQ 官方财报日历同步完成: ok={ok_cnt}/{len(need_dates)} (max={max(cal.keys()) if cal else 'NONE'})")
+        if not dry_run and ok_cnt > 0:
             _atomic_dump_json(cal, cal_path, ensure_ascii=False)
 
     return cal

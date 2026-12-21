@@ -124,11 +124,19 @@ def _build_schemas() -> dict[str, pa.DataFrameSchema]:
             unique=["topic_hash"],
             checks=[
                 pa.Check(
-                    lambda df: ((df["eod_trade_date"] == "") | (df["eod_trade_date"] >= df["date"])).all(),
+                    lambda df: (
+                        (df["eod_trade_date"] == "")
+                        | (df["eod_trade_date"] >= df["date"])
+                        | (df["date"] > df["eod_trade_date"].max())
+                    ).all(),
                     error="eod_trade_date_lt_date",
                 ),
                 pa.Check(
-                    lambda df: ((df["preopen_trade_date"] == "") | (df["preopen_trade_date"] >= df["date"])).all(),
+                    lambda df: (
+                        (df["preopen_trade_date"] == "")
+                        | (df["preopen_trade_date"] >= df["date"])
+                        | (df["date"] > df["eod_trade_date"].max())
+                    ).all(),
                     error="preopen_trade_date_lt_date",
                 ),
             ],

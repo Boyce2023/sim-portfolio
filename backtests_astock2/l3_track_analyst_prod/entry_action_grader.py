@@ -15,35 +15,49 @@ DIP_QUEUE_JSON = Path(__file__).resolve().parent / "dip_watch_queue.json"
 HOLD_QUEUE_JSON = Path(__file__).resolve().parent / "hold_watch_queue.json"
 
 
-def classify_action(radar: dict[str, Any], t1_gap: float | None = None, og_t1_gap: float | None = None) -> dict[str, Any]:
-    """Simple binary decision (能买 / 先等) verified on 433d; removes debunked intraday-dip buying."""
+def classify_action(
+    radar: dict[str, Any],
+    t1_gap: float | None = None,
+    og_t1_gap: float | None = None,
+    mkt_t1_gap: float | None = None,
+) -> dict[str, Any]:
+    """Binary decision (能买 / 先等) verified on full 2Y (390d): index-relative open strength on pre-alert days."""
     w_sharp = bool(radar.get("w_sharp"))
     bw_hit = bool(radar.get("bw_hit"))
+    pre_alert = w_sharp or bw_hit
     og1 = str(radar.get("og1") or "消费")
     notes = list(radar.get("reasons") or [])
 
     if t1_gap is None:
         if w_sharp:
-            return {"stage": "pre", "score": 40, "category": "预判·先等", "hint": "互斥对手盘已启动，明早09:26确认", "reasons": notes}
+            return {"stage": "pre", "score": 40, "category": "预判·先等", "hint": "互斥对手盘已启动，明早09:26看能否跑赢大盘+0.3%至+2.0%", "reasons": notes}
         if bw_hit:
-            return {"stage": "pre", "score": 70, "category": "预判·盯竞价", "hint": f"{og1}标志股先动，明早09:26确认", "reasons": notes}
+            return {"stage": "pre", "score": 70, "category": "预判·盯竞价", "hint": f"{og1}标志股先动，明早09:26需跑赢大盘+0.3%至+2.0%才买", "reasons": notes}
         return {"stage": "pre", "score": 90, "category": "预判·能买", "hint": "对手盘安静，明早09:26无异常即可买", "reasons": notes}
 
+    mkt_gap = float(mkt_t1_gap or 0.0)
     og_gap = float(og_t1_gap or 0.0)
-    auc_squeeze = (w_sharp or bw_hit) and (t1_gap < 0.0 or og_gap > 0.2)
-    awk_gap = 1.5 <= t1_gap < 3.0
-    if auc_squeeze:
-        notes.append(f"竞价确认分流(本{t1_gap:+.2f}%/{og1}{og_gap:+.2f}%)")
-    if awk_gap:
-        notes.append(f"开盘在+{t1_gap:.2f}%尴尬高开区")
+    t1_ex = float(t1_gap) - mkt_gap
+    og_ex = og_gap - mkt_gap
 
-    if w_sharp or auc_squeeze or awk_gap:
-        cat, score, hint = "先等", 40, "今天别追，等未来3天先跌后收阳企稳再接，无阳放弃"
+    if pre_alert:
+        if t1_ex < 0.3:
+            notes.append(f"开盘相对大盘偏弱(超大盘{t1_ex:+.2f}%，低于+0.3%门槛)")
+            cat, score, hint = "先等", 40, "今天别追，等未来3天先跌后收阳企稳再接，无阳放弃"
+        elif t1_ex >= 2.0:
+            notes.append(f"开盘相对大盘过热(超大盘{t1_ex:+.2f}%，达+2.0%上限)")
+            cat, score, hint = "先等", 40, "今天别追高，等未来3天先跌后收阳企稳再接，无阳放弃"
+        else:
+            notes.append(f"竞价健康跑赢大盘(超大盘{t1_ex:+.2f}%，处+0.3%至+2.0%区间)")
+            cat, score, hint = "能买", 90, "虽有对手盘先动，但本赛道竞价明显强于大盘，可按节奏买"
     else:
-        cat, score, hint = "能买", 90, "盘前条件通过，可按自己节奏买（若盘中大回落或对手盘大涨则停手）"
+        cat, score, hint = "能买", 90, "盘前对手盘安静，可按自己节奏买（若盘中大回落或对手盘大涨则停手）"
+
     return {
         "stage": "auction", "score": score, "category": cat, "hint": hint,
-        "t1_gap": round(float(t1_gap), 2), "og_t1_gap": round(og_gap, 2), "reasons": notes,
+        "t1_gap": round(float(t1_gap), 2), "mkt_t1_gap": round(mkt_gap, 2),
+        "t1_ex_gap": round(t1_ex, 2), "og_t1_gap": round(og_gap, 2),
+        "og_ex_gap": round(og_ex, 2), "reasons": notes,
     }
 
 
@@ -161,15 +175,21 @@ def update_and_check_hold_watch(
 def format_auction_feishu_msg(
     today_str: str, state: dict[str, Any], radar: dict[str, Any], grade: dict[str, Any], dip_ready: list[str]
 ) -> str:
+    """Only emit actionable buy alerts; return empty string when neither primary track nor dip queue is buyable."""
+    is_buy = grade.get("category") == "能买"
+    if not is_buy and not dip_ready:
+        return ""
     nm1 = (state.get("bullish_names") or [""])[0]
     og1 = radar.get("og1") or "消费"
-    reason_s = "；".join(grade.get("reasons") or ["对手盘安静，开盘健康"])
-    lines = [
-        f"【09:26 赛道竞价定稿（{today_str.replace('-', '/')}）】",
-        f"今日首推：{nm1} → 【{grade['category']}】",
-        f"竞价读数：本赛道开 {grade['t1_gap']:+.2f}% | 对手盘{og1}开 {grade['og_t1_gap']:+.2f}%",
-        f"依据与动作：{reason_s}。{grade['hint']}。",
-    ]
+    mkt_gap = float(grade.get("mkt_t1_gap", 0.0))
+    t1_ex = float(grade.get("t1_ex_gap", grade["t1_gap"] - mkt_gap))
+    og_ex = float(grade.get("og_ex_gap", grade["og_t1_gap"] - mkt_gap))
+    lines = [f"【09:25 赛道竞价能买（{today_str.replace('-', '/')}）】"]
+    if is_buy:
+        lines.append(f"今日能买：{nm1}")
+        lines.append(
+            f"竞价读数：本赛道开 {grade['t1_gap']:+.2f}%（超大盘 {t1_ex:+.2f}%） | 全市场均开 {mkt_gap:+.2f}% | 对手盘{og1}开 {grade['og_t1_gap']:+.2f}%（超大盘 {og_ex:+.2f}%）"
+        )
     if dip_ready:
-        lines.append("【前日缓追到位可接】" + "；".join(dip_ready[:2]))
+        lines.append("【企稳可接】" + "；".join(dip_ready[:2]))
     return "\n".join(lines)

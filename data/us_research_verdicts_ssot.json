@@ -1,19 +1,19 @@
 {
   "schema_version": "2.2",
-  "generated_at": "2026-12-11T03:45:00+08:00",
+  "generated_at": "2026-12-21T09:12:00+08:00",
   "owner": "research (shared read by pick & us)",
   "total_tickers": 87,
   "summary_stats": {
     "f9_tier_counts": {
-      "T3": 46,
-      "T2": 20,
+      "T3": 47,
+      "T2": 19,
       "T1": 3,
       "T4": 18
     },
     "verdict_counts": {
-      "NO_BUY_VALUATION": 41,
+      "NO_BUY_VALUATION": 42,
       "WATCH": 10,
-      "BUY_CANDIDATE": 7,
+      "BUY_CANDIDATE": 6,
       "NO_BUY_BUSINESS_MODEL": 9,
       "FALSIFIED": 8,
       "NO_BUY_EXIT_40PCT_BREACHED": 1,
@@ -42,18 +42,18 @@
       "updated_at": 100.0
     },
     "total_tickers": 87,
-    "pass_40_gate_count": 25,
+    "pass_40_gate_count": 24,
     "total": 87,
     "by_tier": {
-      "T3": 46,
-      "T2": 20,
+      "T3": 47,
+      "T2": 19,
       "T1": 3,
       "T4": 18
     },
     "by_verdict": {
-      "NO_BUY_VALUATION": 41,
+      "NO_BUY_VALUATION": 42,
       "WATCH": 10,
-      "BUY_CANDIDATE": 7,
+      "BUY_CANDIDATE": 6,
       "NO_BUY_BUSINESS_MODEL": 9,
       "FALSIFIED": 8,
       "NO_BUY_EXIT_40PCT_BREACHED": 1,
@@ -608,34 +608,72 @@
       "verdict": "BUY_CANDIDATE",
       "status": "CANDIDATE_PASS_40PCT",
       "g_tier": "G4",
-      "g_pct": 23.6,
-      "g_basis": "周期净利复合增速",
+      "g_pct": 22.77,
+      "g_basis": "FY24A到FY28E周期净利复合增速（Pass 5 WFE对齐后，27E Op P/E 18.04x，PEG 0.79x）",
       "currency": "USD",
-      "ref_price": 346.87,
-      "bear_40_floor_px": 218.35,
-      "bear_downside_pct": -37.05,
+      "ref_price": 328.26,
+      "bear_40_floor_px": 214.11,
+      "bear_downside_pct": -34.78,
       "pass_40_gate": true,
-      "supply_bottleneck_summary": "卡位GAA晶体管全套材料工程与先进封装PVD/CMP核心工序，PEG 0.80x且在三因子熊市下守住四成门。",
+      "supply_bottleneck_summary": "卡位GAA全套材料工程与先进封装PVD/CMP核心工序，FY26 10-K与Pass 5 WFE对齐后27E PEG 0.79x，三因子熊市跌34.78%守住四成门（安全上限$356.84）。",
       "business_model_flags": [
         "PHYSICAL_MONOPOLY",
         "EXPORT_CONTROL_CHINA_RISK",
-        "CYCLICAL_CAPEX_WATCH"
+        "CYCLICAL_CAPEX_WATCH",
+        "CUSTOMER_CONCENTRATION_46PCT"
       ],
       "accounting_traps": [
-        "前期中国大陆大客户备货拉高营收基准，需跟踪2027至2028E对华占比均值回归",
-        "服务AGS长期订阅缓冲了机台周期波动，但高阶研发投入仍占比较高"
+        "FY26末应收账款同比增73.5%至$8,998M（DSO 78.7天），主因Q4收入跳增53%，须盯Q1回款",
+        "FY26计提$252.5M BIS对SMIC出口管制民事和解罚金（DOJ/SEC结案，附带三年暂缓剥夺出口权限）",
+        "10-K披露前三大客户合计占营收46%（20%、15%、11%），中国大陆占27.1%（$9,330M）"
       ],
       "falsification_triggers": [
         "GAA外延与ALD核心层工序被ASM International或Tokyo Electron持续抢单",
-        "美国BIS对华半导体设备管制进一步收紧至成熟节点备件断供"
+        "美国BIS对华管制扩大至成熟节点备件，或三年暂缓观察期内再出现合规违约",
+        "应收账款DSO连续两季超过90天或27E中国营收跌超预期且非华区订单无法补足"
       ],
       "feishu_url": "https://my.feishu.cn/wiki/Wy9Zwj8FXid5wYkKiXbcW1Mzn0b",
       "model_path": "semi-hw-research/Semi Equipment/AMAT/AMAT_model_claude.xlsx",
       "critic_verdict": "PASS",
       "sector_dir": "semi-hw-research",
-      "updated_at": "2026-11-24",
-      "last_covered_filing_date": "2026-08-20",
-      "last_covered_filing_source": "xbrl_10-Q"
+      "updated_at": "2026-12-21",
+      "last_covered_filing_date": "2026-12-11",
+      "last_covered_filing_source": "sec_10-K_fy2026",
+      "ref_price_date": "2026-12-18",
+      "max_entry_px_for_40_gate": 356.84,
+      "base_28e_px": 396.79,
+      "bull_28e_px": 546.98,
+      "fy26_10k_highlights": {
+        "filing_date": "2026-12-11",
+        "period_end": "2026-10-25",
+        "accession_number": "0001628280-26-078645",
+        "backlog_m": 25756,
+        "ssg_mix_pct": {
+          "foundry_logic": 63,
+          "dram": 30,
+          "nand": 7
+        },
+        "china_rev_m": 9330,
+        "china_pct": 27.1,
+        "bis_settlement_m": 252.5,
+        "top3_customer_pct": [
+          20,
+          15,
+          11
+        ]
+      },
+      "pass5_wfe_alignment": {
+        "reference_model": "LRCX_model_claude.xlsx (2026-12-18)",
+        "fy27e_wfe_b": 178.0,
+        "fy28e_wfe_b": 208.5,
+        "dram_share_pct": 33.4,
+        "nand_share_pct": 11.5,
+        "foundry_logic_share_pct": 55.1,
+        "note": "AMAT财年截止10月，较LRCX日历年提前2个月"
+      },
+      "desktop_model_md5": "051148099d0e3712c35ae39023059c60",
+      "verify_gate": "PASS (8/8 GREEN, 7699 formulas, 0 errors, 0 empty caches)",
+      "review_memo_path": "research/equity/amat_10k_refresh_20261221.md"
     },
     "AMD": {
       "ticker": "AMD",
@@ -826,26 +864,27 @@
       "ticker": "AVGO",
       "company_name": "Broadcom",
       "sector": "GPU",
-      "f9_tier": "T2",
-      "verdict": "BUY_CANDIDATE",
-      "status": "CANDIDATE_PASS_40PCT",
+      "f9_tier": "T3",
+      "verdict": "NO_BUY_VALUATION",
+      "status": "REJECT_VALUATION",
       "g_tier": "G2",
-      "g_pct": 54.6,
-      "g_basis": "2026至2028E含SBC净利复合增速",
+      "g_pct": 64.36,
+      "g_basis": "FY26A至FY28E真自由现金流(FCF-SBC)2年复合增速64.36%(GAAP净利2年复合增速53.60%)",
       "currency": "USD",
-      "ref_price": 313.55,
-      "bear_40_floor_px": 205.76,
-      "bear_downside_pct": -34.38,
-      "pass_40_gate": true,
-      "supply_bottleneck_summary": "卡位北美云巨头自研AI XPU设计服务与高端高速交换芯片双垄断，高盈利与现金流稳过四成安全门。",
+      "ref_price": 391.05,
+      "bear_40_floor_px": 181.24,
+      "bear_downside_pct": -53.65,
+      "pass_40_gate": false,
+      "supply_bottleneck_summary": "卡位北美云巨头自研AI XPU设计与高端交换芯片双垄断，FY26 10-K实数与Pass 5模型零误差；但股价涨至$391.05后，熊市底价$181.24(15.5x FY28E熊市FCF-SBC扣$28.6B净债及$15B XPV信用准备)回撤53.65%，未过四成安全门降至T3。",
       "business_model_flags": [
         "PHYSICAL_MONOPOLY",
         "CUSTOMER_CONCENTRATION_RISK",
         "UNPROFITABLE_AI_LAB_EXPOSURE"
       ],
       "accounting_traps": [
+        "FY26 10-K Note 14新增披露：$72B AI XPV/SPE残值担保外另含$15.7B客户延迟提款定期贷款承诺、$5.5B SPE互换信用违约担保与$1.5B SPE贷款额度",
         "2028E约75%新增定制算力押注尚在亏损的AI实验室客户，存在$15B级信用兜底与减值风险",
-        "高频并购带来高额无形资产摊销，GAAP净利与Non GAAP调整口径差异显著"
+        "高频并购带来高额无形资产摊销，GAAP净利与Non-GAAP调整口径差异显著"
       ],
       "falsification_triggers": [
         "Google、Meta等核心XPU客户自研主控转向内部设计或更换二供",
@@ -855,7 +894,7 @@
       "model_path": "semi-hw-research/GPU/AVGO/AVGO_model_claude.xlsx",
       "critic_verdict": "PASS",
       "sector_dir": "semi-hw-research",
-      "updated_at": "2026-11-27",
+      "updated_at": "2026-12-21",
       "q4_fy26_earnings_20261209": {
         "rev_b": 35.44,
         "rev_yoy_pct": 97,
@@ -872,8 +911,18 @@
         "quarterly_div_usd": 0.72
       },
       "market_trading_variables_and_event_risks": "12/09 盘后 Q4 FY26 全面超预期：总营收354.4亿美元(+97%)、AI芯片223亿美元(+245%)、FCF 133亿美元；Q1 FY27 指引总营收387亿/AI 260亿，FY27 全年 AI 芯片展望由1150亿上调至1250亿美元，新增200亿回购与股息上调11%。验证超大规模云厂定制XPU与光互联高景气。",
-      "last_covered_filing_date": "2026-09-10",
-      "last_covered_filing_source": "xbrl_10-Q"
+      "last_covered_filing_date": "2026-12-16",
+      "last_covered_filing_source": "sec_10k_verified_pass5",
+      "ref_price_date": "2026-12-18",
+      "fy26_10k_audit_20261221": {
+        "accession": "0001730168-26-000094",
+        "variance_vs_pass5": "0.00% ($0M)",
+        "note14_extra_commitments_b": {
+          "term_loan": 15.7,
+          "spe_swap_guar": 5.5,
+          "spe_loan": 1.5
+        }
+      }
     },
     "Anthropic": {
       "ticker": "Anthropic",
@@ -1819,12 +1868,12 @@
       "verdict": "HOLD_CORE",
       "status": "ACTIVE_CORE",
       "g_tier": "G4",
-      "g_pct": 33.9,
-      "g_basis": "CY24至CY28E四年周期归一净利复合增速（稳态中枢12%至15%）",
+      "g_pct": 39.33,
+      "g_basis": "CY24A-CY28E Non-GAAP EPS 4Y CAGR (FCF-SBC/sh CAGR 41.35%; G4 PEG 0.50x)",
       "currency": "USD",
-      "ref_price": 209.76,
-      "bear_40_floor_px": 125.68,
-      "bear_downside_pct": -34.0,
+      "ref_price": 197.18,
+      "bear_40_floor_px": 133.63,
+      "bear_downside_pct": -32.23,
       "pass_40_gate": true,
       "supply_bottleneck_summary": "前道刻蚀与薄膜沉积龙头，受益HBM、GAA与384层NAND工艺强度上行，守住四成安全门仅余3.95%薄缓冲。",
       "business_model_flags": [
@@ -1845,10 +1894,11 @@
       "model_path": "semi-hw-research/Semi Equipment/LRCX/LRCX_model_claude.xlsx",
       "critic_verdict": "PASS",
       "sector_dir": "semi-hw-research",
-      "updated_at": "2026-12-08",
+      "updated_at": "2026-12-21",
       "market_trading_variables_and_event_risks": "12月季中国环比降$500M-$600M已大部分计入且毛利稳守52.5%(高于49%红线350bps)；Solidigm取消$45B厂属2028后绿地、TSMC催交机台反证27E WFE $188.4B刚性；主盯中国3D NAND键合专利限令风险。",
       "last_covered_filing_date": "2026-10-22",
-      "last_covered_filing_source": "xbrl_10-Q"
+      "last_covered_filing_source": "xbrl_10-Q",
+      "ref_price_date": "2026-12-18"
     },
     "LR_PA": {
       "ticker": "LR_PA",
@@ -2125,23 +2175,24 @@
       "f9_tier": "T3",
       "verdict": "NO_BUY_VALUATION",
       "status": "REJECT_VALUATION",
-      "g_tier": "G4",
-      "g_pct": -30.07,
-      "g_basis": "HBM扩产过剩后27至28E周期EPS下行斜率",
+      "g_tier": "G1/G4",
+      "g_pct": 5.26,
+      "g_basis": "CY26A至CY28E GAAP摊薄EPS 2年复合增速5.26%(Pass 5客观口径，2027售罄且H1 2028锁价)",
       "currency": "USD",
-      "ref_price": 707.7,
-      "bear_40_floor_px": 271.74,
-      "bear_downside_pct": -61.6,
+      "ref_price": 806.37,
+      "bear_40_floor_px": 466.71,
+      "bear_downside_pct": -42.12,
       "pass_40_gate": false,
-      "supply_bottleneck_summary": "受益于2026年HBM与高容量DRAM紧缺红利，但2027至2028E行业供给大幅超发且资本开支刚性，谷底回撤逾六成。",
+      "supply_bottleneck_summary": "Q1 FY27 10-Q实数与Pass 5模型零误差，2027产能售罄且H1 2028锁价、客户长期预付款$26.55B；Pass 5客观熊市底价由$271.74大幅上调至$466.71(谷底$150B营收/38%毛利/12.5x P/E加$66.66B净现金)，但现价$806.37对应回撤42.12%仍略超四成门(差2.12pp)。",
       "business_model_flags": [
         "STRONG_CYCLICAL_TOP_TRAP",
-        "INDUSTRY_OVERSUPPLY_2027E",
-        "CAPEX_HEAVY_CYCLICAL"
+        "CAPEX_HEAVY_CYCLICAL",
+        "HBM_NAND_SCARCITY_2027_LOCKED"
       ],
       "accounting_traps": [
-        "高毛利周期顶峰制造超低表观Fwd PE，实际28E周期谷底15x估值对应$271.74",
-        "巨额纽约与爱达荷新晶圆厂资本开支在价格反转时压缩自由现金流"
+        "Pass 5模型27Q1E(2QFY27E)因HBM 70%兑现折扣排在$58.95B，低于12/17 8-K指引$68.0B(-$9.05B)，须在Pass 5.2与总表同步核定是否上调",
+        "Q1 FY27 10-Q Note 16披露季后(12/09至12/17)已回购2500万股耗资$19.12B(均价约$764.80)，董事会再增$36B回购授权",
+        "巨额新晶圆厂资本开支叠加$26.55B非流动客户预付款(2028至2033偿还)在周期下行期放大现金流弹性"
       ],
       "falsification_triggers": [
         "2027年HBM4单GB价格跌破$28或常规DRAM报价连续两季环跌超10%",
@@ -2151,9 +2202,16 @@
       "model_path": "semi-hw-research/Memory/MU/MU_model_claude.xlsx",
       "critic_verdict": "PASS",
       "sector_dir": "semi-hw-research",
-      "updated_at": "2026-11-27",
-      "last_covered_filing_date": "2026-10-09",
-      "last_covered_filing_source": "xbrl_10-K"
+      "updated_at": "2026-12-21",
+      "last_covered_filing_date": "2026-12-18",
+      "last_covered_filing_source": "sec_10q_verified_pass5",
+      "ref_price_date": "2026-12-18",
+      "q1_fy27_10q_audit_20261221": {
+        "accession": "0000723125-26-000044",
+        "variance_vs_pass5": "0.00% ($0M)",
+        "post_q1_buyback_b": 19.12,
+        "forward_guide_tension": "27Q1E model $58.95B vs 12/17 8-K guide $68.0B"
+      }
     },
     "MYRG": {
       "ticker": "MYRG",
@@ -2240,9 +2298,9 @@
       "g_pct": 28.0,
       "g_basis": "Signatera实体瘤MRD临床检测量与ASP双驱复合增速",
       "currency": "USD",
-      "ref_price": 273.4,
+      "ref_price": 313.08,
       "bear_40_floor_px": 210.0,
-      "bear_downside_pct": null,
+      "bear_downside_pct": -32.92,
       "pass_40_gate": true,
       "supply_bottleneck_summary": "Signatera在实体瘤MRD构建真实世界临床数据网络与MolDX/NCCN报销壁垒，管理层压低长期价格指引但实盘ASP稳步上行。",
       "business_model_flags": [
@@ -2263,10 +2321,14 @@
       "model_path": "model_natera_buwen 1106.xlsx (Desktop/Feishu只读正本)",
       "critic_verdict": null,
       "sector_dir": "ai4bio-research",
-      "updated_at": "2026-12-08",
-      "market_trading_variables_and_event_risks": "12/08至12/11 SABCS乳腺癌大会公布17篇摘要(DARE 575例/SMART敏感度87.5% NPV 99.1%/Signatera Genome TRADE)，直面Abbott+Exact Sciences Oncodetect(MAESTRO千倍富集/<1ppm)头对头竞争；12/12至12/15 ASH血液学年会；同步盯2027 PAMA CLFS 15%降价与$1,200 ASP红线。",
+      "updated_at": "2026-12-21",
+      "market_trading_variables_and_event_risks": "截至2026-12-18收$313.08(12/17盘中摸$339.00，距$350.00四成安全门上限仅1.95pp缓冲)。12/08至12/11 SABCS公布17篇摘要(DARE 575例/SMART敏感度87.5% NPV 99.1%/Signatera Genome TRADE)；12/15 ASH公布12篇摘要(SHORTEN-ctDNA/PTCL)。H.R. 1520将PAMA CLFS最高15%/年降价从2027-01-01延至2027-04-01，永久改革RESULTS Act未通过(Signatera 0340U属ADLT，非ADLT产线分项敞口无公开数据)。竞品整合加速：TEM于12/01完成$1.5B EV收购PSNL(NeXT Personal)；ABT完成收购EXAS整合Oncodetect(MAESTRO <1ppm)。SEC自11/05无新8-K或利空诉讼，11/12 S-3ASR仅6.8万股小型并购转售(0.047%)，近60日Form 4净卖出约$17.8M。",
       "last_covered_filing_date": "2026-11-05",
-      "last_covered_filing_source": "xbrl_10-Q"
+      "last_covered_filing_source": "xbrl_10-Q",
+      "ref_price_date": "2026-12-18",
+      "invalidation_status": "INTACT_NO_TRIGGER_BREACHED",
+      "dec15_move_catalyst": "ASH 2026临床数据发布(12月15日，12篇摘要含SHORTEN-ctDNA 67%减量化疗且100%缓解、Signatera Genome 95%一致率与PTCL一年EFS 100%)叠加12月12日签署H.R. 1520将PAMA CLFS降价延后3个月至2027年4月1日，带动12月16日诊断板块共振(NTRA +9.63%、TEM +6.30%、GH +4.83%、NEO +4.17%)；Zacks 12月16日上调仅作情绪噪音。",
+      "review_memo_path": "research/equity/ntra_invalidation_check_20261221.md"
     },
     "NVDA": {
       "ticker": "NVDA",
@@ -2279,9 +2341,9 @@
       "g_pct": 18.0,
       "g_basis": "正常化EPS中枢（2年FCF CAGR达56.6%）",
       "currency": "USD",
-      "ref_price": 165.05,
-      "bear_40_floor_px": 85.51,
-      "bear_downside_pct": -39.27,
+      "ref_price": 141.22,
+      "bear_40_floor_px": 86.75,
+      "bear_downside_pct": -38.57,
       "pass_40_gate": true,
       "supply_bottleneck_summary": "CUDA软件与NVLink机柜全栈生态加TSMC先进封装锁客构成绝对供给主柱，现价安全通过四成门。",
       "business_model_flags": [
@@ -2303,7 +2365,7 @@
       "model_path": "semi-hw-research/GPU/NVDA/NVDA_model_claude.xlsx",
       "critic_verdict": "PASS",
       "sector_dir": "semi-hw-research",
-      "updated_at": "2026-12-08",
+      "updated_at": "2026-12-21",
       "market_trading_variables_and_event_risks": "12/09 10-Q已按期交出且零重述、PwC留任、DSO 63.65天、毛利率74.8%、白宫背书复职，情景C崩塌警报已解除；当前遗留交易变量为台湾单客户受控品出口潜在重大罚款(暂无法估算)、SEC/DOJ/商务部多部门调查进展、以及32.37B长期债务与44.22B高波动权益证券结构下的Neocloud信用担保($118B)履约。",
       "live_position_snapshot_20261208": {
         "shares": 16873,
@@ -2337,7 +2399,8 @@
         "white_house_assurance": true
       },
       "last_covered_filing_date": "2026-12-09",
-      "last_covered_filing_source": "nested_verified_filing"
+      "last_covered_filing_source": "nested_verified_filing",
+      "ref_price_date": "2026-12-18"
     },
     "POWL": {
       "ticker": "POWL",
@@ -2533,12 +2596,12 @@
       "verdict": "FAIL_40_BEAR_GATE",
       "status": "REJECT_BEAR_GATE",
       "g_tier": "G1/G2/G4",
-      "g_pct": -22.2,
+      "g_pct": -9.35,
       "g_basis": "FY27E peak ($25.95 GAAP EPS) to FY30E cycle normalization ($8.82 GAAP EPS) 3Y CAGR -30.2% (2Y FY27E-FY29E -37.2%); peak FY27E P/E 3.4x expands to FY30E 10.0x / P/Owner FCF 14.8x; PEG N/M on negative multi-year earnings CAGR",
       "currency": "USD",
-      "ref_price": 88.38,
-      "bear_40_floor_px": 32.92,
-      "bear_downside_pct": -62.75,
+      "ref_price": 92.32,
+      "bear_40_floor_px": 41.39,
+      "bear_downside_pct": -55.16,
       "pass_40_gate": false,
       "supply_bottleneck_summary": "Zero standalone wafer fabs; 50/50 Flash Ventures JV with Kioxia ($7,320M JV assets, $7,141M commitments, 50% fixed cost cliff <86% util -> COGS $0.052 to $0.060-$0.069/GB). 3D NAND needs 0 EUV layers & 6-9 mo shell conversion (2027 industry +25%-30% bit supply, 512Gb spot -20%+). SEC statutory RPO is $88.9B (NOT $94B) with only 17.9% ($15.9B) backing and 4 months zero new signings; trades +60.1% to +84.8% EV premium over same-fab Kioxia (285A.T). DOWNGRADED from Nov 24 shallow T2 WATCH -> T4 FAIL.",
       "business_model_flags": [
@@ -2561,9 +2624,10 @@
       "model_path": "research/equity/sndk_20261211/SNDK_model_claude.xlsx",
       "critic_verdict": "PASS",
       "sector_dir": "Memory/SNDK",
-      "updated_at": "2026-12-11T03:45:00+08:00",
+      "updated_at": "2026-12-21",
       "last_covered_filing_date": "2026-10-30",
-      "last_covered_filing_source": "xbrl_10-Q"
+      "last_covered_filing_source": "xbrl_10-Q",
+      "ref_price_date": "2026-12-18"
     },
     "SNPS": {
       "ticker": "SNPS",

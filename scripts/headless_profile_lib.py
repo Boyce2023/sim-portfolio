@@ -27,7 +27,11 @@ PW_STABILITY_ARGS = ["--disable-dev-shm-usage", "--no-first-run", "--no-default-
 
 
 def profile_ready() -> bool:
-    return (PROFILE_DIR / "Default/Cookies").exists() or (PROFILE_DIR / "Cookies").exists()
+    return (
+        (PROFILE_DIR / "Default/Network/Cookies").exists()
+        or (PROFILE_DIR / "Default/Cookies").exists()
+        or (PROFILE_DIR / "Cookies").exists()
+    )
 
 
 def _trip_tgb(errs: list[str], url: str, html: str = "", has_el: bool = False) -> bool:

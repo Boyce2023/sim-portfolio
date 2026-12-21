@@ -38,4 +38,11 @@ if [[ "${SLOT}" == "eod" ]]; then
   fi
 fi
 
+if [[ "${SLOT}" == "auction" && "${HHMM}" == "0925" ]]; then
+  SEC=$((10#$(date +%S)))
+  if (( SEC < 12 )); then
+    sleep $((12 - SEC))
+  fi
+fi
+
 exec "${PY}" "${DIR}/run_daily_l3_track_analyst.py" --slot "${SLOT}" --notify "${EXTRA_ARGS[@]}"
