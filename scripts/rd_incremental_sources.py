@@ -266,4 +266,11 @@ def sync_ths_kpl_and_micro_tape(trade_dates: list[str]) -> dict:
             conn.commit()
     max_tape = conn.execute("SELECT max(trade_date) FROM zt_micro_tape").fetchone()[0]
     conn.close()
-    return {"kpl_merged_max": max(merged_dates) if merged_dates else "", "zt_micro_tape_max": max_tape or ""}
+    youzi_max = ""
+    try:
+        import build_youzi_catalyst_memory_pit as _ycm
+        _ys = _ycm.build_all()
+        youzi_max = _ys.get("as_of_date", "")
+    except Exception as _ye:
+        print(f"[WARN] build_youzi_catalyst_memory_pit refresh failed: {_ye}", file=sys.stderr)
+    return {"kpl_merged_max": max(merged_dates) if merged_dates else "", "zt_micro_tape_max": max_tape or "", "youzi_catalyst_memory_max": youzi_max}

@@ -1,5 +1,7 @@
 # 三方正交合流矩阵（`astock2` 时机 × `astock` C03 股性 × Track R2 事件）
 
+> **红队终审纠偏作废声明（2026/12/21 12:12，见 `w6_redteam_audit/redteam_audit_report.md`）**：本表 `research_build_3way_ortho.py:203` 沿用了 `_w2_step3_rankers.py:14` 的升序 `rank(na_option="bottom")` 缺陷（把占 `26.7%` 无历史 ELO 的 `NaN` 新票误排为最高分），且 `Track_EW max15` 取个股峰值均值、`MA5` 轮动误锁 15 天槽位。红队修正为 `na_option="top"` 后，`X4_R2PosHard_x_C03` 5 年 4,344 波段翻负（`−0.38%/−0.26%`）、C1 单槽回落至 `+20.5%`，故**下文中关于 `C03`/`X4` 跨 5 年冠军的结论已正式作废，严禁引用**。经红队独立复算 100% PASS 的唯一正交胜出结论请直接采用 `research_leader_case_anatomy.md`（Track R1）、`research_archetype_backtest_report.md`（Track R2）与 `w5_astock2_track_alpha/w5_report.md`（`W5_P3` 与 `3WAY_D`）。
+
 ## 一句话总结论
 
 **唯一同时打穿 2 年 C1 实盘窗口与 5 年牛熊全周期（含 `2021至2023` 熊市）的三方组合是 `X4_R2PosHard_x_C03_Top1`（硬交集：必须命中 R2 正事件或前180天零研报盲区，再取 C03 Top1）**；`X1_R2CleanV2_x_C03_Top1` 在 2 年 C1 窗口拿全场最高破 MA5 净收益（`+5.30%`，超 HS300 `+5.20%`，双槽 `+147.36%`），但 5 年全量固定 20d 持有回测为负（`-0.14%`），证明裸追高弹性 `C03` 只适合配合 C1 时机与 MA5 快进快出，不能当 20d 长持因子。

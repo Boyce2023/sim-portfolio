@@ -3,7 +3,7 @@ Status: ACTIVE
 Owner: astock
 Trigger: 调用或修改A股数据源、脚本接口、盘前缓存、特征库或淘股吧管线时
 CodeGate: sim-portfolio/scripts/audit_live_data_interfaces.py
-Last-Verified: 2026-12-19
+Last-Verified: 2026-12-21
 -->
 
 # A 股现役交易系统 · 数据源与脚本接口清单（`S6.2 / V25.4`）
@@ -48,7 +48,7 @@ Last-Verified: 2026-12-19
 2. **基础行情、公告、龙虎榜、开盘啦与 5m 真源**：
    - 日线与 5m：`sim-portfolio/data/cn_hk_price_db/a_daily.parquet` + `a_delisted_daily.parquet`、`sim-portfolio/data/all_strategies_5m_complete_pit.parquet`。
    - 只读 SQLite（强制 `?mode=ro`）：`sim-portfolio/data/cninfo_notices_5y_pit.db`、`sim-portfolio/backtest/2026-08-24-daban/notices.db`、`sim-portfolio/data/zt_micro_tape_5y_pit.db`、`sim-portfolio/data/xueqiu_guba_5y_pit.db`、`sim-portfolio/data/astock_community_5y_pit.db`、`sim-portfolio/backtests_astock2/data_5y/cninfo_ir_qa_5y_pit.db`。
-   - 题材、锁仓、龙虎榜与异动：`sim-portfolio/data/stock_subsector_kb.json`（800 股细分环节与盘面联动事实库，`astock2` 维护，按 6 位代码读 `stocks[code6]` 定位业务环节与 `market_core_tier`）、`sim-portfolio/data/kpl_plates_2018_2026_merged.jsonl`、`sim-portfolio/data/local_stock_theme_master.parquet`、`sim-portfolio/data/buwen_theme_taxonomy.json`、`sim-portfolio/backtest/2026-10-20-lhasa/lhb_buy.parquet` & `lhb_sell.parquet`、`sim-portfolio/backtests_astock/sandbox_lab/grand_factor_matrix_20261112/pit_top10_all_codes.json`、`sim-portfolio/data/kpl/`（由 `sim-portfolio/scripts/kpl_archive.py` 每日 `09:45`/`14:40`/`15:25` 拉取）。
+   - 题材、锁仓、龙虎榜与异动：`sim-portfolio/data/stock_subsector_kb.json`（800 股细分环节与盘面联动事实库，`astock2` 维护，按 6 位代码读 `stocks[code6]` 定位业务环节与 `market_core_tier`）、`sim-portfolio/data/mainline_master/stock_youzi_catalyst_memory_5y_pit.parquet` & `stock_youzi_catalyst_memory_latest.{parquet,json}`（全 A 5 年严格 PIT 历史涨停题材记忆库，由 `sim-portfolio/scripts/build_youzi_catalyst_memory_pit.py` 随 `rd_incremental_sources.py` 日更，含 `catalyst_tags`/`theme_concentration_hhi`/`is_multi_theme_switcher`/`memory_archetype`/`top_catalysts_json`，支持 `--query-tag <词>` 与 `--query-code <代码>` 秒查）、`sim-portfolio/data/kpl_plates_2018_2026_merged.jsonl`、`sim-portfolio/data/local_stock_theme_master.parquet`、`sim-portfolio/data/buwen_theme_taxonomy.json`、`sim-portfolio/backtest/2026-10-20-lhasa/lhb_buy.parquet` & `lhb_sell.parquet`、`sim-portfolio/backtests_astock/sandbox_lab/grand_factor_matrix_20261112/pit_top10_all_codes.json`、`sim-portfolio/data/kpl/`（由 `sim-portfolio/scripts/kpl_archive.py` 每日 `09:45`/`14:40`/`15:25` 拉取）。
    - 盘前总同步与行业晨报：`sim-portfolio/scripts/rd_master_trading_data_sync.py` + `rd_incremental_sources.py`（`com.claude.1to2-premarket-sync.plist` 每日 4 轮：`18:25`、`21:30`、`08:00`、`09:12` 更新日线、公告 `sync_notices_db.py`、龙虎榜与盘前缓存，写 `sim-portfolio/data/rd_data_health_status.json`，异常写 `signals/pending/URGENT_RD_DATA_ALERT.json` `[runtime-created]`）；`sim-portfolio/scripts/industry_earnings_brief.py` 随晨报写 `sim-portfolio/data/industry_earnings_latest.json` `[runtime-created]`。
 3. **C2 只读关注度辅助（`sim-portfolio/scripts/astock_attention_pit_helper.py`）**：
    - `load_2to3_survey_org60(sig_date, codes)`：读 `sim-portfolio/data/attention_pit/inst_survey_pit_2021_2026.parquet`（`pit_avail_date <= sig_date` 近 60 自然日），专供 `fast_2to3_today.py`。
