@@ -153,10 +153,17 @@ def extract_premarket_watchlist(
 
     df1 = det.get("df1")
     if df1 is not None and hasattr(df1, "empty") and not df1.empty:
-        sc_col = "tot" if "tot" in df1.columns else ("static_score" if "static_score" in df1.columns else None)
-        d_s = df1.sort_values(sc_col, ascending=False) if sc_col else df1
-        top12 = [{"code6": str(r.get("c6") or "").zfill(6), "name": str(r.get("name") or ""), "score": round(float(r.get(sc_col)), 1) if sc_col and r.get(sc_col) is not None else None, "note": str(r.get("plate") or "")[:10]} for r in d_s.head(8).to_dict("records")]
-        groups.append({"prio": 5.0, "strategy_name": "一进二", "open_band": "竞价+3.0%至+7.8%/非周一突破", "count": int(len(df1)), "items": top12})
+        _d1_clean = df1.copy()
+        if "is_st" in _d1_clean.columns:
+            _d1_clean = _d1_clean[~_d1_clean["is_st"].fillna(False).astype(bool)]
+        if "name" in _d1_clean.columns:
+            _nm_s = _d1_clean["name"].fillna("").astype(str)
+            _d1_clean = _d1_clean[~(_nm_s.str.upper().str.contains("ST", regex=False) | _nm_s.str.contains("退", regex=False))]
+        if not _d1_clean.empty:
+            sc_col = "tot" if "tot" in _d1_clean.columns else ("static_score" if "static_score" in _d1_clean.columns else None)
+            d_s = _d1_clean.sort_values(sc_col, ascending=False) if sc_col else _d1_clean
+            top12 = [{"code6": str(r.get("c6") or "").zfill(6), "name": str(r.get("name") or ""), "score": round(float(r.get(sc_col)), 1) if sc_col and r.get(sc_col) is not None else None, "note": str(r.get("plate") or "")[:10]} for r in d_s.head(8).to_dict("records")]
+            groups.append({"prio": 5.0, "strategy_name": "一进二", "open_band": "竞价+3.0%至+7.8%/非周一突破", "count": int(len(_d1_clean)), "items": top12})
 
     if isinstance(rfg, dict) and (rfg.get("raw_signal") or rfg.get("all_candidates")):
         fg_c = rfg.get("top3") or rfg.get("all_candidates") or []

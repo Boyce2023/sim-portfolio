@@ -1073,16 +1073,19 @@ def build_cache(verbose: bool = True) -> dict:
     if not found_notices_db:
         sys.stderr.write(f"[WARN] 未找到有效的 notices.db (已尝试 {NOTICES_DB_PATH}, {NOTICES_DB_ALT_PATH})\n")
 
-    # cninfo_notices_5y_pit.db 检索
+    # cninfo_notices_5y_pit.db 检索 (同步拉取最新 sec_name 兜底无 KPL/同花顺映射时的 ST 识别)
+    pit_sec_names = {}
     if os.path.exists(PIT_NOTICES_DB_PATH) and os.path.getsize(PIT_NOTICES_DB_PATH) > 0:
         if c6_tuple:
             try:
                 conn_pit = sqlite3.connect(f"file:{PIT_NOTICES_DB_PATH}?mode=ro", uri=True)
                 placeholders = ",".join(["?"] * len(c6_tuple))
                 cutoff_pit = f"{next_dt} 09:25:00"
-                q_pit = f"SELECT sec_code, pub_datetime_cst, title FROM notices WHERE pub_datetime_cst >= ? AND pub_datetime_cst < ? AND sec_code IN ({placeholders})"
-                for code, pub_dt, title in conn_pit.execute(q_pit, (tox_90_start, cutoff_pit, *c6_tuple)).fetchall():
+                q_pit = f"SELECT sec_code, pub_datetime_cst, title, sec_name FROM notices WHERE pub_datetime_cst >= ? AND pub_datetime_cst < ? AND sec_code IN ({placeholders}) ORDER BY pub_datetime_cst ASC"
+                for code, pub_dt, title, sec_nm in conn_pit.execute(q_pit, (tox_90_start, cutoff_pit, *c6_tuple)).fetchall():
                     c6 = str(code).strip()[:6]
+                    if sec_nm and str(sec_nm).strip():
+                        pit_sec_names[c6] = str(sec_nm).strip()
                     pub_s = str(pub_dt or "")[:10]
                     ts = str(title or "").strip()
                     info = stock_notices[c6]
@@ -1353,6 +1356,14 @@ def build_cache(verbose: bool = True) -> dict:
 
     # 候选股遍历打分
     print(f">>> [4/4] 逐股严格按 V20 对齐计算先验题材分(含纯外行扣20分)、筹码底分、雪球/龙虎榜/封成比与三层净化门...")
+    st_set_10 = set()
+    _st10_p = f"{SIM_DIR}/data/st_universe.json"
+    if os.path.exists(_st10_p):
+        try:
+            with open(_st10_p, encoding="utf-8") as _sf:
+                st_set_10 = {str(x)[:6].zfill(6) for x in json.load(_sf).get("codes", [])}
+        except Exception as _ste:
+            sys.stderr.write(f"[WARN] st_universe.json 读取异常: {_ste}\n")
     candidates = []
     for r in fb_df.to_dict("records"):
         c6 = r["c6"]
@@ -1369,8 +1380,10 @@ def build_cache(verbose: bool = True) -> dict:
             }
         )
         n_info = stock_notices[c6]
-        sname = ti["name"] or ths_name_map.get(c6, "") or str(r.get("name", ""))
-        is_st = "ST" in sname.upper() or "退" in sname
+        sname = ti["name"] or ths_name_map.get(c6, "") or pit_sec_names.get(c6, "") or str(r.get("name", ""))
+        is_st = bool(("ST" in sname.upper()) or ("退" in sname) or (c6 in st_set_10))
+        if is_st:
+            continue
         notice_bad = bool(n_info["notice_bad"] or n_info["notice_neg"])
         notice_neg = bool(n_info["notice_neg"])
         notice_hard = bool(n_info["notice_hard"]) and (not notice_bad)
@@ -2673,6 +2686,11 @@ def evaluate_1to2_v19_df(cache_obj: dict, quotes_map: dict, mock_map: dict = Non
         lv = quotes_map.get(c6_k, {})
         if not c.get("name"):
             c["name"] = lv.get("name", "")
+        _live_nm = str(c.get("name", "") or lv.get("name", "") or "")
+        if ("ST" in _live_nm.upper()) or ("退" in _live_nm):
+            c["is_st"] = True
+            c["gate_ok"] = False
+            c["purifier_ok"] = False
         pre_c_d1 = float(c["pre_c"])
         q_dt_lv = lv.get("q_dt", "")
         if c6_k in mock_map:
