@@ -3,7 +3,7 @@ Status: COLD_REFERENCE
 Owner: astock
 Trigger: 查阅新因子回测十大真实过拟合陷阱案例或 factor_lab 命令行示例时按需翻阅
 CodeGate: sim-portfolio/factor_lab/run_factor_audit.py
-Last-Verified: 2026-12-14
+Last-Verified: 2026-12-22
 -->
 
 # A 股短线新因子回测案例库与工具附录（冷参考）
@@ -26,6 +26,7 @@ Last-Verified: 2026-12-14
 | **T8** | **脚本与回测口径静默漂移** | 实盘脚本漏接 `reg_risk_10d > 0`、漏用重置版严重异动、把停牌 `0.0` 当 `-100%`、或混用龙虎榜 `1` 日与 `3` 日字段 | `Gate 6`（最近 `10` 日逐票逐分误差 `== 0.0` 对账） |
 | **T9** | **严门槛尾部策略降门槛伪增益** | `20cm L1` 门槛 `70` 位于 97.9% 高分位，裸降到 `67` 单跑即由 `8.62x` 跳至 `174.49x`，导致任意 `+3/+5` 加分孤腿假过关，进全仓反拖垮至 `79,645x` | `Gate 2` + `Gate 5`（对照同笔数裸降门槛 + 全仓前视镜） |
 | **T10** | **跨板块内部特征正交漏检** | `F031`（60 日涨停基因）在 `Gate 4` 仅查 `10cm` 原子列过关，进 `20cm L4` 与 `prev_zt_cnt_60d` 相关高达 `0.7886`；且 `Gate 5` 必查 `stripTop1` 防单笔暴击 | `Gate 4` + `Gate 5`（补查目标策略全特征列 + 强核 `stripTop1`） |
+| **T11** | **正值扣分翻号与死分支零权重误判** | `2026-12-22` 全量因子衰退排查初筛误把 `s_20cm_l4_v11` 正值存储被减的 `b1_250`/`b1_pen` 算反，且把 `s_20cm_l1_lowopen` 里 `elig_b==0` 的永零死分支 `b_pcnt` 误报为 `p=0.02` 反转；精确打分拆解与 LOO 证实权重为 `0`、`0/0` 变动 | `Gate 2`（按真实打分加减号对齐 + 先核权重 `>0` 再报反转） |
 
 ## 二、一键标准化工程工具使用说明（`sim-portfolio/factor_lab/`）
 
@@ -48,4 +49,4 @@ Last-Verified: 2026-12-14
    /opt/homebrew/bin/python3.13 sim-portfolio/factor_lab/run_factor_audit.py \
      --plugin sim-portfolio/factor_lab/plugins/example_d0_washout.py --register
    ```
-3. **多因子三轨批量扇出路由（S20）**：同时跑 `> 3` 个候选因子或全矩阵扫参时优先走原生 `run_workflow`（主会话只收 `<2KB` 终表）；盘后漏斗与次日卖树展示优先用原生 `generative_ui`。
+3. **多因子批量扇出与重回测队列路由（S20）**：同时跑 `> 3` 个候选因子或全矩阵扫参时优先走原生 `run_workflow`（主会话只收 `<2KB` 终表）；凡 `>6GB` 重回测必包 `infra/heavy_backtest_lock.py` 排队防 Swap 抖动，找现成工具先查 `infra/find_tool.py`；盘后漏斗与次日卖树展示优先用原生 `generative_ui`。

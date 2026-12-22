@@ -43,7 +43,28 @@ def load_parking():
     return {"schema_version": "1.0", "updated_at": "", "items": []}
 
 
+FORBIDDEN_LOSS_PAT = re.compile(r"(连亏|连续亏损|巨亏|扣非亏|负毛利|连年亏损|亏损壳|亏损|微亏|薄利|业绩差)")
+
+
+def validate_no_loss_filter(new_items):
+    """Hard code gate (2026-12-22): NEVER park or filter out non-ST A-shares for being loss-making."""
+    pq = pd.read_parquet(fs.PQ_PATH, columns=["code6", "name", "is_st"]).drop_duplicates("code6", keep="last")
+    st_set = set(pq.loc[pq["is_st"] == True, "code6"].astype(str).str.zfill(6))
+    for it in new_items:
+        code = str(it.get("code", "")).zfill(6)
+        name = str(it.get("name", ""))
+        status = str(it.get("status", ""))
+        note = str(it.get("note", ""))
+        is_st_or_bse = (code in st_set) or ("ST" in name.upper()) or ("退" in name) or code.startswith(fs.BSE_PREFIXES) or (".HK" in code.upper())
+        if status == "parked_weak_or_st" and not is_st_or_bse:
+            raise ValueError(f"FORBIDDEN_LOSS_FILTER: 非ST标的 {code} {name} 严禁使用已废止的 parked_weak_or_st 状态！仅真ST/退市可用 parked_st_delist。")
+        if status in ("parked_st_delist", "parked_non_core_low_corr", "parked_weak_or_st") and not is_st_or_bse:
+            if FORBIDDEN_LOSS_PAT.search(note):
+                raise ValueError(f"FORBIDDEN_LOSS_FILTER: 严禁以亏损/连亏/负毛利理由停放或屏蔽非ST标的 {code} {name} (note={note})！亏损非ST正业票必须入池。")
+
+
 def upsert_parking(new_items):
+    validate_no_loss_filter(new_items)
     doc = load_parking()
     today = datetime.now().strftime("%Y-%m-%d")
     idx = {(x["code"], x["source_seg"]): i for i, x in enumerate(doc["items"])}

@@ -3,7 +3,7 @@ Status: COLD_REFERENCE
 Owner: astock2
 Trigger: 复核 RD064 Wave-Elo、去白马画像与 L5.3 (NB_MISS2_GE13T_NONPOL) 历史回测证据时按需查阅
 CodeGate: none
-Last-Verified: 2026-12-14
+Last-Verified: 2026-12-22
 -->
 
 # RD064 波次时钟 Wave-Elo 与去老白马游资中腰策略 D15 全量回测报告

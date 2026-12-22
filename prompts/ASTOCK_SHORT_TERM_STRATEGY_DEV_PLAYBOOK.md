@@ -3,22 +3,22 @@ Status: ACTIVE
 Owner: astock
 Trigger: 从零开发或重构A股短线独立新策略时
 CodeGate: sim-portfolio/scripts/verify_astock_rd_gate.py
-Last-Verified: 2026-12-15
+Last-Verified: 2026-12-22
 -->
 
-# A 股短线机械账新策略标准开发手册（`V3.3` · `S5.0` 同步版）
+# A 股短线机械账新策略标准开发手册（`V3.4` · `S6.2` 正式版）
 
-> **核心定位**：专管从零开发或整壳重构短线独立策略（给现役策略打分表塞单个新因子走 `sim-portfolio/prompts/ASTOCK_NEW_FACTOR_SOP.md` + `sim-portfolio/factor_lab/`）。核心原则：先人话资金逻辑、1 至 4 条核心规则直打原始池、最多 3 轮结构收敛、区分 3 条生死红线与 5 项稳健复查、永久只做 2021 年起现代注册制、实盘评估永久屏蔽 5 年复利倍数只看每 20 至 30 笔滚动四硬数。旧版完整历史记录与 2026-12-03 红队排查详情已归档于 `sim-portfolio/prompts/_archive/20261210_manual_hygiene/ASTOCK_SHORT_TERM_STRATEGY_DEV_PLAYBOOK_v31_full_20261204.md`。与姊妹篇 `sim-portfolio/prompts/ASTOCK_LONG_TERM_STRATEGY_DEV_PLAYBOOK.md` 共用只读 PIT 特征库，策略与资金永久严格分开。
+> **核心定位**：专管从零开发或整壳重构短线独立策略（给现役策略打分表塞单个新因子走 `sim-portfolio/prompts/ASTOCK_NEW_FACTOR_SOP.md` + `sim-portfolio/factor_lab/`；总策略换代与归档走 `sim-portfolio/prompts/ASTOCK_STRATEGY_UPGRADE_CUTOVER_SOP.md`）。核心原则：先人话资金逻辑、1 至 4 条核心规则直打原始池、最多 3 轮结构收敛、区分 3 条生死红线与 5 项稳健复查、永久只做 2021 年起现代注册制、实盘评估永久屏蔽 5 年复利倍数只看每 20 至 30 笔滚动四硬数。旧版历史已归档于 `sim-portfolio/prompts/_archive/20261210_manual_hygiene/`。与姊妹篇 `sim-portfolio/prompts/ASTOCK_LONG_TERM_STRATEGY_DEV_PLAYBOOK.md` 共用只读 PIT 特征库，策略与资金永久严格分开；查现成脚本先跑 `infra/find_tool.py` 并参看 `docs/90_内部_给Claude读/SHARED_CAPABILITIES_CATALOG.md`。
 
-## 第 0 章：S5.0 全景、分工边界与立项五问
+## 第 0 章：S6.2 全景、分工边界与立项五问
 
-1. **`S` 系列命名与冻结纪律**：`S1` 起步 → `S2` 纯单仓 → `S3` 加 QMT → `S4.0` 过拟合大核验封盘 → `S4.4`/`S4.5` 演进 → 现役 **`S5.0`**（代码内核 `V25.0`，`2026-12-14` 定版：主仓 10 席 = Tier 0 独立五板 + 9 条常驻纯单仓，按 `sim-portfolio/data/astock_strategy_catalog.json` 四层架构对齐；退役主仓全部 20 项 `wide_k1` 宽口径，上线 `sim-portfolio/scripts/s5_regime_engine.py` 三档量能开关与严格 `NO_PROMOTE` 不顶位，将 `s_duli_20cm` 移出主仓至独立小副仓，与 `s_abn12 S4_Pure`、`s_duli_4b` 分账运行）。日常修补升 `S5.x`，实盘攒够 `20` 至 `30` 笔真未来样本后再考虑下一大版本重构，严禁对着已看过的 `2025` 至 `2026` 反复微调。
-2. **人机分工与交易哲学**：Buwen 提资金博弈逻辑（谁被迫卖、谁承接、为什么次日或波段留得出溢价）；AI 翻译成极简正交规则并守代码防伪。短线机械账永久零财务、零估值、零现金牛、零低波、零机器学习黑箱。
-3. **长短线绝对隔离与 `astock2` 互学白名单**：长线因子接入短线实测 `0/92` 与 `0/314` 全败，两体系资金、信号、卖点永久隔离（资金协作仅允许平仓溢流钱袋子）。如需借鉴 `astock2` 纯物理特征，仅限已验真白名单（`Wave 8A` 纯物理原子、`S2` 轮动主核、`Wave 6B` 主线共振首板波段），严禁盲接旧叠床因子。
-4. **现役 `S5.0` 10 主仓席位 + 3 条独立小副仓全景**：
-   - 零梯队（主仓最高优，开关 ON 置顶，触停机线自动 OFF）：`独立五板`（`s_5ban`，`[1.3T, 2.2T)` 量能开关 + 深市避函 + 95% 线）。
-   - 主仓 9 条常驻连板、高标与尾部补位：`s_3to4`（三进四）、`s_high`（高标首阴 V5.1 + 先锋甜区 + 美股映射风控）、`s_2to3`（二进三 V23.2 + C2 避调研 `>=20` 家 + S5 三档扣分与不顶位）、`s_4to5`（四进五 Pos5 `>=114` 硬锁 `>=110`）、`s_1to2`（一进二 V20 跨板抑制 + `S1c` 次日弱退）、`s_fangong`（反攻 Pos6，`T0_TAPE` 次日 20cm `M4+5F` Top 3 等权篮子）、`20cm让路`（Pos7，硬顺位 `s_20cm_l4_v11 > s_20cm_l2_inst > s_20cm_l1_lowopen` + 次日 `09:25 KeepZT` 让位）。
-   - 独立小副仓（严禁混主仓钱）：`s_duli_20cm`（独立 20cm，`>=1.7T` + `L6b ON`）、`s_abn12`（仅留 `S4_Pure` 断板 1 至 2 天）与 `s_duli_4b`（尾盘独立四板）。
+1. **`S` 系列命名与冻结纪律**：现役 **`S6.2`**（代码内核 `V25.4` 含 QMT `V25.5` 原生尾盘四板，`2026-12-17` 换代定版、`2026-12-22` 补齐原生尾盘四板）：1 号主钱袋 `13+1` 席单仓（`L1` 8 席 + `L2` 尾部让路 5 席 + 末尾 `astock2` 科技前 2 可让位尾槽 `s_a2_tech_top2_yield`），合入 `OH3` 3 项套牢扣分、`TOX_TRUE_EVIL_RE` 真毒丸纠偏、`三进四` 拆 `RD049+P2` 删 4 死因子、`20cm` 删 9 死特征锁 `F061`/`L2 allow_tox=False`、`独立五板` 放开沪市主板（推前必问 `astock2` 核真板块）、`独立卡异动 P0.2` 与尾盘 `独立四板 P15.0`，唯一 5 年回测底池锁定 `sim-portfolio/data/backtest_ssot/s62_5y_portfolio_ssot.pkl`（由 `sim-portfolio/scripts/load_s62_backtest_ssot.py` 只读加载）。日常修补升 `S6.x`，实盘攒够 `20` 至 `30` 笔真未来样本后再考虑下一大版本重构，严禁对着已看过的 `2025` 至 `2026` 反复微调。
+2. **人机分工与交易哲学**：Buwen 提资金博弈逻辑（谁被迫卖、谁承接、为什么次日或波段留得出溢价）；AI 翻译成极简正交规则并守代码防伪。短线机械账永久零财务、零估值、零现金牛、零低波、零机器学习黑箱，且**A 股任何非 ST 标的永久严禁因亏损/连亏/负毛利/业绩差屏蔽或剔除**。
+3. **长短线绝对隔离与 `astock2` 互学白名单**：长线因子接入短线实测 `0/92` 与 `0/314` 全败，两体系资金、信号、卖点永久隔离（资金协作仅允许平仓溢流与 `manual_astock2_park` 停泊托管）。跨席复用仅限已验真白名单（`CProt_aiTop2` 同阶段保护、`s_a2_tech_top2_yield` 空仓可调整尾槽与独立五板真实产业板块核验），严禁把长线财务因子塞进短线打分卡。
+4. **现役 `S6.2` 13+1 主仓席位 + 2 号独立副仓 + 观察池全景（以 `sim-portfolio/data/astock_strategy_catalog.json` 为唯一真源）**：
+   - `L1` 主仓强占位 8 席：零梯队 `s_5ban`（`P0.1` 独立五板 `[1.3T, 2.2T)` 沪深主板）＞ `s_duli_kayidong`（`P0.2` 独立卡异动 `[1.3T, 2.2T)`）＞ `s_3to4`（三进四平槛 `>=90`）＞ `s_high`（高标首阴 V5.1）＞ `s_2to3`（二进三 V23.2 + C2 + S5 扣分不顶位）＞ `s_4to5`（四进五 `>=114` 硬锁 `>=110`）＞ `s_1to2`（一进二 V20 + `OH3` + `S1c` 弱退）＞ `s_fangong`（反攻 `T0_TAPE` 次日 20cm Top 3）。
+   - `L2` 主仓尾部让路 5 席 + 尾槽：`20cm` 让路三腿（`s_20cm_l4_v11 > s_20cm_l2_inst > s_20cm_l1_lowopen` + 次日 `09:25 KeepZT` 让位）＞ `s_abn12`（高标控异动低吸 V3 `S4_Pure > C3_A14`，`plan_A` 让路）＞ `s_duli_4b`（`14:55` 尾盘独立四板 `[1.30T, 1.85T]` 且 20 日量比 `<=1.15`，QMT V25.5 原生自动执行）；主仓全空时由 `s_a2_tech_top2_yield`（可调整）补尾槽。
+   - `L3` 2 号独立副仓（50 万+单开，绝不抢主仓）与 `L4` 观察池：`L3` 含 V3 五核及 `s_duli_20cm`（`>=1.7T` + 前 20 日 `<30%`）；`L4` 零资金观察池含 `s_core30_ma5_watch`（30 亿中军弱广度回踩 5 日线）与 `s_proto_a_3to4_watch`（行业放量三进四）。
 5. **新策略立项五问（动工前必须答穿）**：①填哪个现役空窗（只在普涨高潮凑笔数直接毙）；②盘口对手盘是谁；③空仓补位能否打赢同期沪深 300 与 `4x IM`；④`T+1` 锁仓对主仓高赔率连板的挤出代价几何；⑤买卖点 5 分钟成交额能否接住 `200` 至 `500` 万（上限 `1000` 万）容量。
 
 ## 第 1 章：永久淘汰墙（`DF001` 至 `DF033` 精华）与 10 条数据防伪底线
@@ -57,7 +57,7 @@ Last-Verified: 2026-12-15
 - **`Step 6` 双口径裁决、实盘四硬数与人话汇报**：
   - 区分独立子仓可活 vs 并入主仓零挤出（双剪刀净增量不过就留独立副仓，绝不污染主仓）。
   - 实盘与真未来跟踪永久屏蔽 5 年复利倍数，一律按每 `20` 至 `30` 笔滚动盯四硬数：①真实胜率；②平均单笔收益（附去最大 1 笔均益）；③真实滑点；④相对同期同板原始池净超额；配明确 `k_stop` 停机线。
-  - 面向 Buwen 首句反引号定论，严禁吐出 `DOF`/`PBO`/`Spearman`/`CSCV`/`HLZ`/`DSR`/`CUSUM` 等统计缩写，全部译成通俗人话配硬数字。
+  - 面向 Buwen 首句反引号定论，严禁吐出 `DOF`/`PBO`/`Spearman`/`CSCV`/`HLZ`/`DSR`/`CUSUM` 等统计缩写，全部译成通俗人话配硬数字；汇报研究与回测进度只报真实进度与实测速率禁画饼 ETA；全量汇报对外只说涨幅 `%` 禁报裸股价。
 
 ## 第 3 章：老策略更新铁律、暂态规则与代码门禁
 
@@ -69,7 +69,7 @@ Last-Verified: 2026-12-15
    /opt/homebrew/bin/python3.13 sim-portfolio/scripts/verify_astock_rd_gate.py <研发目录> [--mode v3 --track logic|scorecard|transient]
    ```
    自动硬查 7 锁：`G1` 交付三件套（`report.md`/`summary.json`/`trades_best.csv`）、`G2_V3` 自由度与零黑箱、`G3_V3` 留一消融与 `invalidation_rule`、`G4/G5` 零 `yfinance`/只读 SQLite/大文件隔离、`G6_V3` D15 与 `80bps` 双口径、`G8/G9_V3` 选股正超额与零刀锋、`G10_V3` 截断零漂移与扰动稳健。
-4. **本地 PIT 资产与冷热隔离**：研发 `>=50MB` 中间表只准放课题下 `_cache/` 或 `cold_data/`，日跑脚本严禁读 `rd_*` 临时缓存；研发期绝不触碰 `sim-portfolio/qmt/v25_modular/dist/s4_bigqmt_autojson_executor.py`、`sim-portfolio/portfolio_state.json` 或 `sim-portfolio/scripts/execute_trade.py`；上线前必过代码门禁、近 30 日回测与脚本 `0.0` 分差对账、5 至 10 日只读影子双报并由 Buwen 书面拍板后，执行新上旧退归档并刷新 `sim-portfolio/CURRENT_MANIFEST.md` 与 `sim-portfolio/strategy_astock.md`。
+4. **本地 PIT 资产、重回测队列与冷热隔离**：研发 `>=50MB` 中间表只准放课题下 `_cache/` 或 `cold_data/`，凡 `>6GB` 重回测统一包 `infra/heavy_backtest_lock.py` 排队防 Swap 抖动，5 年组合撞车统一只读 `sim-portfolio/scripts/load_s62_backtest_ssot.py`（严禁读历史旧池）；日跑脚本严禁读 `rd_*` 临时缓存；研发期绝不触碰 `sim-portfolio/qmt/v25_modular/dist/s4_bigqmt_autojson_executor.py`、`sim-portfolio/portfolio_state.json` 或 `sim-portfolio/scripts/execute_trade.py`；上线前必按 `sim-portfolio/prompts/ASTOCK_STRATEGY_UPGRADE_CUTOVER_SOP.md` 过代码门禁、近 30 日 `0.0` 分差对账、只读影子双报并由 Buwen 书面拍板后，执行新上旧退归档并刷新全部手册与唯一底池。
 
 ## 第 4 章：V3.1 四项永久升级纪律
 

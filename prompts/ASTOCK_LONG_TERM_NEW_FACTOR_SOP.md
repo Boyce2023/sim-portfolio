@@ -1,22 +1,29 @@
 <!--
 Status: ACTIVE
 Owner: astock2
-Trigger: 评估任何新因子能否纳入长线 L5.3（轨一分分支注入 / 轨二独立新策略 / 轨三 1 换 1 替换老因子）前必读
+Trigger: 评估任何新因子能否纳入现役 221 赛道/竞价/分赛道 10 因子体系，或重启封存长线 L5.4 时做三轨验证前必读
 CodeGate: sim-portfolio/l51_factor_lab/run_l51_factor_audit.py
-Last-Verified: 2026-12-14
+Last-Verified: 2026-12-22
 -->
 
-# A 股长线 `L5.3` 新因子纳入三线标准手册（`V1.2`）
+# A 股赛道与长线新因子纳入标准手册（`V2.0 · 2026-12-22`）
 
-> 配套总手册：`sim-portfolio/prompts/ASTOCK_LONG_TERM_STRATEGY_DEV_PLAYBOOK.md`；短线姊妹手册：`sim-portfolio/prompts/ASTOCK_NEW_FACTOR_SOP.md`。两席共用唯一永久账本 `sim-portfolio/factor_lab/FACTOR_REGISTRY.jsonl` 与 `FACTOR_REGISTRY.md`。任何新因子想进长线，必须明确拆走三条独立路线，严禁混测，严禁只测整策略就判因子死刑。
+> 配套总手册：`sim-portfolio/prompts/ASTOCK_LONG_TERM_STRATEGY_DEV_PLAYBOOK.md`；分赛道选股手册：`sim-portfolio/backtests_astock2/SECTOR_STOCK_PICKER_PLAYBOOK.md`；短线姊妹手册：`sim-portfolio/prompts/ASTOCK_NEW_FACTOR_SOP.md`。两席共用唯一永久账本 `sim-portfolio/factor_lab/FACTOR_REGISTRY.jsonl` 与 `FACTOR_REGISTRY.md`。任何预计内存 `>6GB` 的重回测强制包一层 `infra/heavy_backtest_lock.py`；汇报进度只报实测速率，严禁画饼 ETA。
 
-## 第 0 章：三条纳入路线与选择硬规
+## 第 0 章：现役双主战场验证口径（221 赛道/分赛道 10 因子 + 封存 L5.4 三轨）
+
+### 0.1 现役主战场：221 细池赛道微结构（G8-V2）与分赛道 10 因子插件验证硬规
+1. **时间窗口与按月一致性**：统一跑近 2 年（`2025` 至 `2026` 有知识星球全量，严禁抽样），强制拆 `24 个月` 逐月与 `8 个季度` 核验一致性（不只看年度总和），同报均涨、中位、见顶时间、去前 3 极值、`5m VWAP + 120 bps` 摩擦净益与相对沪深 300 净超额。
+2. **反过拟合四道硬锁**：① 等权零调参检验（每柱仅给 `+1/0/-1` 不调权重必须仍显著胜出）；② 留一 `ablation（消融）` 删任一柱仍跑赢旧基线；③ 核心阈值 `±20%` 扰动收益不塌方；④ 科技与非科技（及子板块）分域拆报，防止单行业运气伪增益。
+3. **A 股非 ST 零亏损屏蔽红线（2026-12-22）**：所有底池与因子严禁因亏损、连亏或负毛利屏蔽非 ST 标的；零 PE/PB/PS/ROE 财务估值；零 `yfinance`；零老 `L5.1 至 L5.4` 代码回流进分赛道新体系。
+
+### 0.2 封存个股 `L5.4` 重启兼容轨（仅当 Buwen 书面拍板重启个股线时启用）
 
 | 路线 | 适用场景 | 自由度预算 | 核心动作与工具入口 | 一票否决红线 |
 |---|---|---|---|---|
-| **轨一：分分支注入现有 `L5.3`** | 新因子与现役原子低共线（`max\|r\| < 0.60`），预期增厚 `POL / US / SG / PB` 某一支或四支 | 每新增 1 项须同步审视能否删 1 项零贡献老因子 | 走 `l51_factor_lab/run_l51_factor_audit.py --mode track1`，分 `ALL / POL / US / SG / PB` 跑正反双向平滑阶梯 + `add_n / drop_n` 边际单解剖 | 折返伪高原、双向同涨、误杀盈利单、2026 盲盒滑坡超 2% |
-| **轨二：立项独立新策略或空仓让位线** | 新因子对应完全不同的持仓周期或标的池（如 2 至 5 日短波段、独立二波） | 独立立项，绝不污染 `L5.3` 主核出场与门槛 | 走 `ASTOCK_LONG_TERM_STRATEGY_DEV_PLAYBOOK.md` Phase 0 至 9：先验独立 `EW` 5 年 + 120bps 正超额，再验与 `L5.3` 日相关 `< 0.20` 与空仓让位补位 | 独立跑亏钱硬靠填 `L5.3` 空仓凑倍数、挤杀 `L5.3` 交易、建议实盘分仓 |
-| **轨三：1 换 1 替换现有 `L5.3` 老因子** | 新因子与某老因子高共线（`\|r\| >= 0.60`），或用更干净/无季节性新指标顶替现役弱项 | **严格零增自由度（`ΔDOF <= 0`）** | 先读 `L5.3` 现役原子留一 `ablation（消融）` 弱项清单，再跑 `--mode track3` 物理拆老换新，对比 `EW / 2Slot / Act_1S / Ex3 / 50x 联合扰动 / 2026 OOS` | 未物理拆旧形成暗翻倍、换完后 `50x` 扰动 P10 或 `2026 OOS` 弱于原版 |
+| **轨一：分分支注入封存 `L5.4`** | 新因子与原核低共线（`max\|r\| < 0.60`），预期增厚 `POL / US / SG / PB` 某一支或四支 | 每新增 1 项须同步审视能否删 1 项零贡献老因子 | 走 `l51_factor_lab/run_l51_factor_audit.py --mode track1`，分 `ALL / POL / US / SG / PB` 跑正反双向平滑阶梯 + `add_n / drop_n` 边际单解剖 | 折返伪高原、双向同涨、误杀盈利单、2026 盲盒滑坡超 2% |
+| **轨二：立项独立新策略或空仓让位线** | 新因子对应完全不同的持仓周期或标的池（如 2 至 5 日短波段、独立二波） | 独立立项，绝不污染主核出场与门槛 | 走 `ASTOCK_LONG_TERM_STRATEGY_DEV_PLAYBOOK.md` Phase 0 至 9：先验独立 `EW` 5 年 + 120bps 正超额，再验与主核日相关 `< 0.20` 与空仓让位补位 | 独立跑亏钱硬靠填空仓凑倍数、挤杀主核交易、建议实盘分仓 |
+| **轨三：1 换 1 替换 `L5.4` 老因子** | 新因子与某老因子高共线（`\|r\| >= 0.60`），或用更干净/无季节性新指标顶替现役弱项 | **严格零增自由度（`ΔDOF <= 0`）** | 先读留一 `ablation（消融）` 弱项清单，再跑 `--mode track3` 物理拆老换新，对比 `EW / 2Slot / Act_1S / Ex3 / 50x 联合扰动 / 2026 OOS` | 未物理拆旧形成暗翻倍、换完后 `50x` 扰动 P10 或 `2026 OOS` 弱于原版 |
 
 ## 第 1 章：立项四问、时间桶与三段锁仓
 
@@ -37,9 +44,9 @@ Last-Verified: 2026-12-14
 4. **`Gate 3`（正反双向 + 参数高原门）**：轨一强制跑对称双向阶梯（`±2 / ±4 / ±6 / ±8 / VETO` 及连续 `pwl()` 档）；轨三跑替换权重 `±20%` 邻域。出现「轻档亏重档暴涨」折返或「加分减分双双大涨」双向同涨，一律直接判 `FAIL`。主方向至少连续 2 档同时通过 `IS + VAL` 稳健线。
 5. **`Gate 4`（正交性与自由度门）**：计算新因子与 `L5.3` 现役全部原子的皮尔逊相关与二值重合率。`max|r| >= 0.60` 禁止走轨一叠加，强制转轨三做 1 换 1 替换验证。
 6. **`Gate 5`（`l50_referee_ext` 三口径 + 50x 联合微调 + 单次盲盒门）**：同时报 `EW`、`2Slot`、`Act_1S`、`30/80/120bps`、`ExTop3 / ExTop5`、`MDD`、`Calmar（卡尔玛）` 与同期沪深 300 净超额；跑 `50` 次核心参数同步 `±10%` 联合微调（必剔 `2024-09-24` 至 `2024-10-10` 救市窗防虚高），要求中位留存 `>= 60%` 且高于 `L5.3`（`L53_POL_HYB`）基线（`80bps EW 160.33x / 2Slot 73.99x / Act_1S 448.52x / WR 67.5%`）；单次开箱 `2026 OOS` 不劣于基线（单仓 `80bps 4.59x`）。涉及出场改动必须另过固定买单逐笔配对差值镜 `Δr_i`。
-7. **`Gate 6`（物理取证、生产对账与永久登记门）**：`2024-12-31` 物理截断漂移 `== 0.0`、极值前 5 笔原盘 `a_daily` 核价 `< 1e-6`；无论 `PASS` 或 `FAIL` 均写入 `FACTOR_REGISTRY.jsonl` / `.md` 与 `backtests_shared_ledger.md`；仅 `PASS` 且获 Buwen 当轮书面拍板后，才接入 `v3_long_term_strategy/` 并过 `sim-portfolio/backtests_astock/v3_long_term_strategy/verify_l53_live_parity.py`（`MaxDiff < 1e-4`, `RSS < 1800 MB`）。
+7. **`Gate 6`（物理取证、生产对账与永久登记门）**：`2024-12-31` 物理截断漂移 `== 0.0`、极值前 5 笔原盘 `a_daily` 核价 `< 1e-6`；无论 `PASS` 或 `FAIL` 均写入 `FACTOR_REGISTRY.jsonl` / `.md` 与 `backtests_shared_ledger.md`；仅 `PASS` 且获 Buwen 当轮书面拍板后，若重启 `v3_long_term_strategy/` 须过 `sim-portfolio/backtests_astock/v3_long_term_strategy/verify_l54_live_parity.py`（`MaxDiff < 1e-4`, `RSS < 1800 MB`）。
 
-## 第 3 章：`L5.3` 专属高频防伪陷阱（在短线 `T1` 至 `T10` 上再加 5 条）
+## 第 3 章：长线专属高频防伪陷阱（在短线 `T1` 至 `T10` 上再加 5 条）
 
 - 继承短线全部 10 条陷阱：`T1` 已过线切片错觉、`T2` 单/双向伪高原、`T3` 反指误杀盈利单、`T4` 救市日扎堆、`T5` 预过滤缓存偏差、`T6` 绝对额盲改比例、`T7` 单槽排班级联运气、`T8` 脚本回测漂移、`T9` 尾部降门槛伪增益、`T10` 内部共线漏检与 `stripTop1`。
 - **`T11` 公募绝对家数季节性锯齿**：`fund_cnt_strict_pit >= 5` 实测 12 月极差 `0.578`（超 `0.35` 红线），长线一律优先用同日截面相对分位（`fc_strict_pct_rk`，极差 `0.059`）或严格同季同比（`fund_yoy_log`）与 `top50_pm_cnt`（极差 `0.023`）。

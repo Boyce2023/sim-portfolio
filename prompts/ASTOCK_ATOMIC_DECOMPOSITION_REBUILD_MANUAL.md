@@ -3,7 +3,7 @@ Status: COLD_REFERENCE
 Owner: astock2
 Trigger: 需要从零做策略原子拆解、查 pwl()/季报锯齿/零 code6 破平代码模板或翻历史重构案例时按需查阅（不进 Session Boot）
 CodeGate: none
-Last-Verified: 2026-12-10
+Last-Verified: 2026-12-22
 -->
 
 # A 股策略开发与原子打散重组方法论手册（双席共用定版）

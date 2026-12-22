@@ -9,16 +9,18 @@ Last-Verified: 2026-12-22
 # 分赛道个股筛选与持仓规则手册（从零新建 · 零老 L 策略 · 零财务估值）
 
 ## 0. 总体流水线与代码化注册表（面向 20 至 30 个板块扩展）
-1. 两段式架构：`C1 赛道前视镜选出前 3 赛道 -> 路由器读取 l3_track_analyst_prod/sector_pickers/registry.json -> 命中 ACTIVE 板块自动调用对应独立插件输出 Top3 个股 -> 按该板块专属洗盘/破位线持仓`。
+1. 两段式架构：`C1 + G8-V2 六柱三档赛道前视镜选出前 3 赛道（仅第 1 名分 S/A/B 档，第 2/3 名仅与 S 档共振才标共振副线）-> 路由器读取 l3_track_analyst_prod/sector_pickers/registry.json -> 命中 ACTIVE 板块自动调用专属插件输出 Top3（未建插件走零估值流动性兜底前 3）-> live_forward_ledger.py 自动记账结算 -> 按板块专属洗盘/破位线持仓`。
 2. 生产代码落点（已接入 `run_daily_l3_track_analyst.py` 的 `21:20 / 09:10 / 09:26` 全三档，每次新做完一个板块只需在 `sector_pickers/` 新增 1 个独立 `.py` 插件并在 `registry.json` 登记 `ACTIVE`，绝不遗忘也不互相污染）：
    - 注册表真源：`l3_track_analyst_prod/sector_pickers/registry.json`
-   - 统一路由器：`l3_track_analyst_prod/sector_stock_picker.py`
+   - 统一路由器：`l3_track_analyst_prod/sector_stock_picker.py`（含 `_generic_fallback_top3` 零估值兜底）
    - 公共无估值 PIT 底表层：`l3_track_analyst_prod/sector_pickers/common_pit_data.py`
-   - 现役插件 #1（机器人 V2）：`l3_track_analyst_prod/sector_pickers/robotics_v2.py`
-3. 选股底池架构（2026/12/21 实测定版）：统一在 `221 细池数据库（l3_core_pools_latest.json）` 里选，绝不锁死在飞书封闭名单、也不在全 A 5,200 只里瞎捞；飞书承担三项高杠杆角色：①下划线核心票若被数据库漏掉，反向补进 `221` 细池；②蓝字点名纯蹭/闷杀/钝化老龙直接硬剔；③下划线核心票给轻加分并打标签提示。
+   - 现役 3 插件：`robotics_v2.py`（机器人 8 环节）、`daxiaofei_v1.py`（大消费 17 环节）、`jiadian_chuhai_v1.py`（家电出海 7 环节）
+   - 实盘自动记账与 30 日表：`l3_track_analyst_prod/live_forward_ledger.py`（定稿格式锁定：当日 1/2/3 名赛道采用「加粗标题 + 无表头 HTML `<table><tbody>` 3 行个股表」，仅底部过去 30 日复盘表保留表头直接展开）
+   - 每日 `09:10` 自动派单：将当日 Top-3 板块自动派给 `research` + `astock3` 走完整全 A 筛选、LOO 校验、飞书双轨同步与入库（严禁自动打开同花顺）。
+3. 选股底池架构（2026/12/21 实测定版）：统一在 `221 细池数据库（l3_core_pools_latest.json）` 里选，绝不锁死在飞书封闭名单、也不在全 A 5,200 只里瞎捞；飞书承担三项高杠杆角色：①下划线核心票若被数据库漏掉，反向补进 `221` 细池；②蓝字点名纯蹭/闷杀/钝化老龙直接硬剔；③下划线核心票给轻加分并打标签提示。飞书同步强制走 `sim-portfolio/scripts/feishu_l3_dual_track_sync.py` 禁整页覆盖。
 4. 全行业统一 10 因子模板（逐个板块标定「方向 + 宽度」打穿 20 至 30 个板块）：①流动性硬底线；②市值甜点；③09:25 竞价高度（含上限）；④5 日放量节奏；⑤前期涨幅位置；⑥分歧日抗跌区间；⑦老龙拥挤度三件套（研报/星球/公募）；⑧飞书人工名单（剔坏+轻加）；⑨行业专属基本面催化词典；⑩子板块梯队与专属洗盘出货线。
-5. 硬红线：彻底脱离退役的 `L5.1 至 L5.4` 代码与因子；禁用 PE/PB/PS/ROE 等财务估值参数；每个大类赛道独立标定这 10 个因子，严禁跨行业套同一组参数；飞书审阅口径统一叫「下划线核心票」与「蓝字正文」。
-6. 通用实盘流动性底线（可按行业上调，不可无故放穿）：剔除 ST 与一字不可买，优先 `流通市值 >= 20 亿` 且 `20 日均成交 >= 1 亿`（池内不足 3 只才放宽至 `15 亿 / 0.8 亿`）。
+5. 硬红线：彻底脱离退役的 `L5.1 至 L5.4` 代码与因子；禁用 PE/PB/PS/ROE 等财务估值参数；**严禁因亏损、连亏或负毛利屏蔽任何非 ST 标的（2026-12-22 事故铁律）**；每个大类赛道独立标定 10 因子并按近 2 年 24 个月逐月验真，严禁跨行业套同一组参数；重回测统一包一层 `infra/heavy_backtest_lock.py`；汇报进度只报实测速度禁画饼 ETA；飞书审阅口径统一叫「下划线核心票」与「蓝字正文」。
+6. 通用实盘流动性底线（可按行业上调，不可无故放穿）：剔除 ST 与一字不可买（绝不剔除正常交易的亏损非 ST 股），优先 `流通市值 >= 20 亿` 且 `20 日均成交 >= 1 亿`（池内不足 3 只才放宽至 `12 亿 / 0.5 亿`）。
 
 ---
 
@@ -97,7 +99,7 @@ Last-Verified: 2026-12-22
 ---
 
 ## 附：跨席位共享工程工具与避坑速查（2026/12/22 固化）
-全员工具总表见 `docs/90_内部_给Claude读/SHARED_CAPABILITIES_CATALOG.md`（严守投资域隔离，仅复用工程与数据工具）：
+全员工具总表见 `docs/90_内部_给Claude读/SHARED_CAPABILITIES_CATALOG.md`，一键找工具运行 `python3 infra/find_tool.py <关键词>`（严守投资域隔离，仅复用工程与数据工具）：
 1. **同花顺一键点开**：`sim-portfolio/scripts/ths_recent_browse.py --codes "代码1,代码2..."`（倒序键盘精灵入「最近浏览」+ plist 自动验真 100% 入列）。
 2. **大宗与宏观防 403**：`dataskretch/scripts/macro_hard_data.py`（走 `FRED_API_KEY`）及 `fred_macro_series` 替代裸 curl 抓 FRED CSV。
 3. **飞书精准推送与原生宽表**：`dataskretch/feishu_push.py`（按场景发单聊/群并日频去重）；`sim-portfolio/scripts/us_ops/pick_feishu_native_core.py`（1600px 原生宽表与 `PATCH fields=[3]` 折叠 + Dual Guard 防误改蓝字）。

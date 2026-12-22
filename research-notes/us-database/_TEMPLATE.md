@@ -1,73 +1,55 @@
 <!--
 Status: COLD_REFERENCE
 Owner: research
-Trigger: 历史早期研究笔记模板参考（已被STANDARD_MANUAL_*取代，非开机必读）
+Trigger: 历史早期研究笔记模板参考（已被STANDARD_MANUAL_SINGLE_STOCK_RESEARCH.md取代，非开机必读）
 CodeGate: none
-Last-Verified: 2026-12-10
+Last-Verified: 2026-12-22
 -->
 
-# {TICKER} — {Company Name} | Research File
+# {TICKER} {Company Name} | Research Note
+
+> 现役正式个股研究一律走 `docs/90_内部_给Claude读/STANDARD_MANUAL_SINGLE_STOCK_RESEARCH.md`（9 路 `Model="pro"` DAG，默认只交飞书图文与 Excel）。本页仅作轻量单票备忘参考。
 
 ## Profile
-- **Sector**: 
-- **Market Cap**: 
-- **SABCT Grade**: S / A+ / A / A- / B+ / B / B- / C / D
-- **Position Status**: HELD / WATCHLIST / EXITED / EXCLUDED
-- **V7.6 Strategy**: MOM(Momentum Rotation) / DIP(Dip Buy) / PEAD(Add on Beat) / SHORT
-- **Analyst Coverage**: [count] — fewer = higher info asymmetry
+- **Sector**:
+- **Market Cap**: （美港股走 `yf`，A 股走 `astock_data_layer`，严禁 `yfinance` 取 A 股）
+- **F9 Tier**: T1 / T2 / T3 / T4（`Bear Case > 40%` 直接 `T4/D` 排除做多）
+- **Position Status**: HELD / WATCHLIST / EXITED / EXCLUDED（非 ST A 股严禁因连亏/亏损屏蔽）
+- **Book Rule**: 美股走 `sim-portfolio/strategy_us.md`（慢账，程序已切除价格止损，只看基本面证伪三问）
 
 ## Judgment History
-> 每次分析必须先读此表。新判断不得与旧判断矛盾，除非有新事实支撑且明确标注"修正"。
+> 每次分析先读此表。新数据与旧结论冲突时，第一句话直接承认冲突并修正。
 
-| Date | Price | Conclusion | Grade | Key Change |
-|------|-------|-----------|-------|------------|
-| YYYY-MM-DD | $XXX | ... | A+/B/EXIT | what changed |
+| Date | Price | Conclusion | F9 Tier | Key Change |
+|---|---|---|---|---|
+| YYYY-MM-DD | $XXX | ... | T1/T2/T3/T4 | what changed |
 
 ## Current Thesis
-- **One-liner**: 
-- **Catalyst**: [date + event]
-- **Catalyst Action**: [IF beat → X; IF miss → Y]
-- **Bear Case**: [downside %] → F9 Tier: T1/T2/T3/T4
-- **Stop Loss**: $XX (-X%)
+- **One-liner**: （预期差赌点一句话）
+- **Catalyst**: [date + event，事件日以 8-K/会议原日为准]
+- **Bear Case**: [downside %] → F9 Tier: T1 / T2 / T3 / T4（`<= 40%` 过门）
+- **Falsification Trigger**: [量化基本面证伪条件，美股不设价格止损]
 
-## F21 Beat Cycle
-| Quarter | EPS Beat? | Rev Beat? | Guidance | Beat Type |
-|---------|-----------|-----------|----------|-----------|
-| Q4 FY__ | | | Up/Flat/Down | Exp/Maint/Det/Miss |
-| Q1 FY__ | | | | |
+## Key Metrics (D8 合规)
+> `PEG` 为美股唯一主标尺，`Fwd PE` 严禁单用；`G` 必标来源（`G1` 指引 / `G2` 长协订单 / `G3` TTM / `G4` 产业链）。卖方一致预期与目标价严禁作估值论据。
 
-**Beat Frequency**: X/Y quarters
-**Current Phase**: Expansionary / Maintenance / Deteriorating / Miss
-
-## Key Metrics
 | Metric | Value | Source | Date |
-|--------|-------|--------|------|
-| Fwd PE | | | |
-| PEG | | | |
+|---|---|---|---|
+| Fwd PE | | `yf` / `sec-edgar` MCP | |
+| PEG (`G1` 至 `G4` 来源) | | | |
 | EV/EBITDA | | | |
 | Rev Growth YoY | | | |
-| EPS Growth YoY | | | |
+| FCF minus SBC | | | |
 | Gross Margin | | | |
-| FCF Margin | | | |
 
-## Price Timeline
-> 时间序列记录，每次review/交易/催化剂事件更新
+## Price & Thesis Timeline
 
 | Date | Price | Event | Note |
-|------|-------|-------|------|
-| YYYY-MM-DD | $XXX | Entry/Review/Catalyst/Earnings | ... |
-
-## Rotation Signal
-- **6M RS vs SPY**: [+XX% vs SPY +YY%]
-- **Last Rotation Check**: [date, GREEN/RED]
-
-## Trade Log
-| Date | Action | Shares | Price | Value | P&L | Reason |
-|------|--------|--------|-------|-------|-----|--------|
-| | | | | | | |
+|---|---|---|---|
+| YYYY-MM-DD | $XXX | Review / Catalyst / Earnings | ... |
 
 ## Lessons
-- 
+-
 
 ## Next Review Trigger
-- [price level / event / date that warrants re-evaluation]
+- [事件 / 财报披露日 / 量化基本面证伪线]

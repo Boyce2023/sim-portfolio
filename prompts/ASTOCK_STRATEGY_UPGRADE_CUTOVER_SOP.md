@@ -3,10 +3,10 @@ Status: ACTIVE
 Owner: astock
 Trigger: 总策略换代、新增或退役子策略、升级QMT执行器或切换回测底池与归档旧文件时
 CodeGate: sim-portfolio/scripts/verify_astock_live_parity.py
-Last-Verified: 2026-12-17
+Last-Verified: 2026-12-22
 -->
 
-# A 股短线策略换代、全面切换与旧版归档操作手册（`S6.2 / V25.3` 定版）
+# A 股短线策略换代、全面切换与旧版归档操作手册（`S6.2 / V25.4` 含 QMT `V25.5` 定版）
 
 > **核心铁律**：策略版本一旦升级（如 `S6.1` 升级至 `S6.2`），同一轮必须把**实盘代码、QMT 执行器、策略总账、定时提示词、5 年唯一回测底池与旧文件归档**一次性切干净；绝不允许实盘跑新版、回测还挂着旧底池或旧链接残留在线上目录里污染后续通道。
 
@@ -19,11 +19,11 @@ Last-Verified: 2026-12-17
 
 ### 第 1 步：先切生产代码、执行器与双总账（唯一真源对齐）
 1. 修改策略打分与风控脚本，更新 `sim-portfolio/scripts/astock_mac/emitter_config.py` 的 `DISPLAY_VERSION` 与 `SYSTEM_VERSION`（同步 `sim-portfolio/scripts/run_s44_morning_pipeline.py` 与 `sim-portfolio/scripts/s44_rules_engine.py`）。
-2. 若涉及 QMT 执行器更新，改 `sim-portfolio/qmt/v25_modular/src/`，跑 `build_bundle.py` 过 5 项构建门禁，把产物同步至 4 处目标路径并校验 `SHA256` 四份一致（严禁触碰冻结兜底版 `v24_bigqmt_bundled_executor.py`）。
+2. 若涉及 QMT 执行器更新，改 `sim-portfolio/qmt/v25_modular/src/`（大 QMT 严守纯单线程白名单 `{"datetime","json","math","os"}`，严禁 `import threading`），跑 `build_bundle.py` 过 5 项构建门禁与 `verify_modular.py` / `test_tail_d4b_native.py`，产物同步至目标路径并验 `SHA256` 一致（严禁触碰冻结兜底版 `v24_bigqmt_bundled_executor.py`），Mac 模拟仅算前置筛选，必须经 Windows 真机启动读 `s4_live.log` 验零报错。
 3. 同步更新唯一策略双总账：`sim-portfolio/data/astock_strategy_catalog.json` 与 `sim-portfolio/data/s4_strategy_registry.json`（含版本号、时间戳、退役清单与让路策略），跑 `astock_catalog_ctl.py check` 与 `strategy_independence_guard.py` 验绿。
 
 ### 第 2 步：当场重建唯一 5 年回测底池（禁沿用旧版 `.pkl`）
-1. 运行 `sim-portfolio/scripts/build_s62_backtest_ssot.py`（未来换代按新版本更新该脚本），生成并锁定唯一底池目录 `sim-portfolio/data/backtest_ssot/` 下的三件套：
+1. 运行 `/opt/homebrew/bin/python3.13 infra/heavy_backtest_lock.py --label build_s62_ssot -- /opt/homebrew/bin/python3.13 sim-portfolio/scripts/build_s62_backtest_ssot.py`（凡 `>6GB` 重回测或底池重建统一套全局排他锁防 Swap 抖动，未来换代按新版本更新），生成并锁定唯一底池目录 `sim-portfolio/data/backtest_ssot/` 下的三件套：
    - 唯一底池 `.pkl`（如 `s62_5y_portfolio_ssot.pkl`）
    - 清单与校验和 `s62_ssot_manifest.json`（版本号必须等于总账 `version`、带 `pkl_sha256`）
    - 完整 5 年逐笔明细 `s62_5y_full_trades_120bps.csv` 与 `旧版 -> 新版` 全量差异表
@@ -58,4 +58,5 @@ Last-Verified: 2026-12-17
 4. `/opt/homebrew/bin/python3.13 sim-portfolio/scripts/test_s6_engineering_stress.py`
 5. `/opt/homebrew/bin/python3.13 sim-portfolio/scripts/test_s44_live.py`
 6. `/opt/homebrew/bin/python3.13 sim-portfolio/scripts/test_qmt_v253_execution_stress.py`
-7. `/opt/homebrew/bin/python3.13 infra/verify_manuals.py --owner astock`（`0 errors`）
+7. `/opt/homebrew/bin/python3.13 sim-portfolio/qmt/v25_modular/test_tail_d4b_native.py`（8/8 原生尾盘四板回归）
+8. `/opt/homebrew/bin/python3.13 infra/verify_manuals.py --owner astock`（`0 errors`）

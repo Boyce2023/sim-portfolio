@@ -3,20 +3,20 @@ Status: ACTIVE
 Owner: astock
 Trigger: 每次A股短线盯盘、打分、调参、交易或规则核验前
 CodeGate: sim-portfolio/scripts/test_s44_live.py
-Last-Verified: 2026-12-17
+Last-Verified: 2026-12-22
 -->
 
-# 短线策略总纲（S6.2 / V25.4 QMT 内核，1号主钱袋13席单仓 + 2号副仓分账）
+# 短线策略总纲（S6.2 / V25.4 含 QMT V25.5 原生尾盘四板，1号主钱袋13席单仓 + 2号副仓分账）
 
-> **官方定版（2026-12-17 S6.2 · QMT V25.4）**：1 号主钱袋 13 席单仓（`L1` 8 席 + `L2` 尾部让路 5 席，外加空仓日科技前 2 可让位尾轨 `s_a2_tech_top2_yield` 标 `（可调整）`）。`S6.2` 合入 `OH3` 3 项套牢扣分、`TOX_TRUE_EVIL_RE` 真毒丸纠偏、`三进四` 拆 `RD049+P2` 删 4 死因子、`20cm` 删 9 死特征锁 `F061`/`L2 allow_tox=False`、`独立五板` 放开沪市主板、`独立20cm` 前 20 日 `<30%` 硬门、`astock2` 前 2 撞车优先权，以及 `QMT V25.4` 三轨卖单/条件联动/边卖边买与单账户停泊规则。21.6 万不拆仓，50 万+单开 2 号副仓；零财务零估值。
+> **官方定版（2026-12-22 S6.2 · V25.4/QMT V25.5）**：1 号主钱袋 13 席单仓（`L1` 8 席 + `L2` 尾部让路 5 席，外加空仓日科技前 2 可让位尾轨 `s_a2_tech_top2_yield` 标 `（可调整）`）。`S6.2` 含 `OH3` 3 项套牢扣分、`TOX_TRUE_EVIL_RE` 真毒丸、`三进四` 拆 `RD049+P2` 删 4 死因子、`20cm` 删 9 死特征锁 `F061`/`L2 allow_tox=False`、`独立五板` 放开沪市（推前必问 `astock2` 核真板块）、`独立20cm` 前 20 日 `<30%`、`astock2` 前 2 优先权，以及 QMT `V25.5` 原生尾盘四板（早盘一次粘贴、`14:54` 自动换仓/`14:54:50` 空仓直买，单线程禁 `threading`）。21.6 万不拆仓，50 万+单开 2 号副仓；零财务零估值，永久禁因亏损/连亏屏蔽非 ST 股。
 
 ## ⛔ Buwen 最高交易宗旨
 
-> **S6.1 单槽固定顺位（`P0.1..P15.0`，零动态切排）：`独立五板[1.3T,2.2T)` ＞ `独立卡异动[1.3T,2.2T)` ＞ `三进四` ＞ `高标首阴` ＞ `二进三` ＞ `四进五` ＞ `一进二` ＞ `反攻` ＞ `20cm让路[L4>L2>L1]` ＞ `高标控异动低吸 V3[>=1.3T]` ＞ `独立四板[14:55空仓, 1.30T..1.85T]`。**
+> **S6.2 单槽固定顺位（`P0.1..P15.0`，零动态切排）：`独立五板[1.3T,2.2T)` ＞ `独立卡异动[1.3T,2.2T)` ＞ `三进四` ＞ `高标首阴` ＞ `二进三` ＞ `四进五` ＞ `一进二` ＞ `反攻` ＞ `20cm让路[L4>L2>L1]` ＞ `高标控异动低吸 V3[>=1.3T]` ＞ `独立四板[14:55空仓, 1.30T..1.85T]`。**
 
 ## 第零节 元规则、全局避雷与三档开关总则
 
-1. **五条元规则**：空仓日按第一节顺位分槽；①全市场实证，买日第 1 天，禁财务估值；②禁私补门槛或盘中加戏；③防伪四必核（日等权+单仓、剔一字计炸板、分期胜率盈亏比、减沪深300净超额）；④冲突首句直认；⑤`S6.2` 拆三进四 `RD049+P2`（平槛 `>=90`），毒丸统一 `TOX_TRUE_EVIL_RE`（仅拦真减持预披露/立案/退市/问询，免风险提示/完毕/提前终止/业绩预告/减值），对外纯涨幅 `%` 禁裸股价。
+1. **五条元规则**：空仓日按第一节顺位分槽；①全市场实证，买日第 1 天，禁财务估值且**禁因连亏/亏损屏蔽任何非 ST 股**；②禁私补门槛或盘中加戏；③防伪四必核（日等权+单仓、剔一字计炸板、分期胜率盈亏比、减沪深300净超额），`>6GB` 重回测包 `infra/heavy_backtest_lock.py`；④冲突首句直认、报真实进度禁画饼 ETA；⑤`S6.2` 拆三进四 `RD049+P2`（平槛 `>=90`），毒丸统一 `TOX_TRUE_EVIL_RE`，对外纯涨幅 `%` 禁裸股价、明日可能过线全量表 100% 列齐、问救市必走 `sim-portfolio/backtests_astock2/csrc_policy_model/rescue_monitor.py`。
 2. **主仓 13 席与副仓分账（`s4_strategy_registry.json` + `astock_strategy_catalog.json`）**：主仓 `L1` 8 席（`s_5ban`/`s_duli_kayidong`/`s_3to4`/`s_high`/`s_2to3`/`s_4to5`/`s_1to2`/`s_fangong`）+ `L2` 5 席（`s_20cm_l4_v11`/`s_20cm_l2_inst`/`s_20cm_l1_lowopen`/`s_abn12`/`s_duli_4b`）。2 号副仓（50 万+单开）：`s_y5_washout`/`s_y4a_gzb`/`s_m5b_abn`/`s_c1_deepdip`/`s_duli_20cm`（`<=10%`）。观察：`s_core30_ma5_watch`/`s_proto_a_3to4_watch`/`s_y1b_ice2d`。退役：基本面短线/撬板/20cm错杀/20项wide_k1/abn12 S3only。
 3. **全局避雷（`s44_rules_engine.py`）**：过 `A1..A4`：`A1` 重点监控、`A2` 10日监管函、`A3` 10日100% `<=0%`、**`A4` 30日200% `<=18.0%`**（4 指数+重置；毒丸含立案告知书）。
 4. **播报与漏单**：封板列分与否决因；直买 `min(zt,round(op*1.005,2))`，条件单 `1to2/high=11:30`、`3to4/4to5=10:30` 撤。禁补同策略第 2 名；跨策略仅 `三进四/高标/二进三/四进五>=120` 可补。未过线报 `gap`，禁宽口径。
@@ -79,9 +79,9 @@ Last-Verified: 2026-12-17
 1. **第 2 层最末与 2 号副仓分账**：
    - **`高标控异动低吸 V3`（`s_abn12` · `2025+`，`p=14.0`）**：`fast_s44_abn12_today.py`，`T-1>=1.3T`；`S4_Pure`（断1至2d/换`>35%`/开`[-3.5%,+3.5%]`/T+1）>`C3_A14`（10/20cm断3至18d/缩量`<=0.90`/30d`>18%`/开`[-4%,+2%]`/T+2）+ 同股锁；主钱袋 `plan_A` 让路，走 `s_5ban` wire。
    - **2 号副仓（50 万+单开）**：V3 五核（`Abn 25+Y5 20+Y4a 20+M5b 15+C1 20`）；`独立20cm`（`s_duli_20cm`，`>=1.7T+L6b`，`S6.2` 加前 20 日涨幅 `<30%` 硬门 + `dd20_hl>-15%` 高台预警）`<=10%`。
-   - **`astock2` 共振与单账户停泊（`S6.2 / V25.4`）**：①`CProt_aiTop2`（`sim-portfolio/scripts/astock_mac/astock2_resonance.py`）：严守 `T` 盘后 `rd076`，同阶段撞车护 AI 前 2（不压零梯队）；②`s_a2_tech_top2_yield`（可调整）：主仓全空时 `+8%` 提拔科技 AI 前 2 近线（硬门全过、禁 `s_duli_20cm`），标 `（可调整）` 走 `s_5ban` wire，次日非涨停 `plan_A` 让位/昨涨停 `KeepZT`；③`manual_astock2_park`：`s45` 自动挂停泊守卫，早盘直买仅白名单打断（周一 `1to2`/`反攻`/`独立20cm` 不打断），昨涨停 `PrevZT` 护仓，`1to2` 突破 `0.0%` 触线联动，`14:54:50` 非 `T+0` 仓走 `FORCE_1454_SWAP` 切四板；④`QMT V25.4`：取消 `09:26` `-1.2%` 与盘中 `-1.8%` 底格，三轨阶梯卖、突破联动（`<=1.0%`/`0.0%`）、`BUY_SWAP_INCREMENTAL=True`、`15s` 解冻、`14:56:30` 强撤重撤、剪贴板哨兵与纯 `%` 心跳。
-   - **`独立四板`（`s_duli_4b` · `2026.10+`，`p=15.0`）**：`duli_4b_tail_scanner.py --live --emit-json`，`[1.30T,1.85T]` 且 20 日量比 `<=1.15`；空仓（或停泊仓 `FORCE_1454_SWAP`）`14:55` `TAIL_DIRECT`；次日遇前 12 策略 `plan_A` 让路，否 `CLOSE_1345_NOT_ZT`；连亏 2 笔或单笔亏超 10% 停机。
-2. **现役链路与门禁（`S6.2 / V25.4`）**：`s45_wide_band_rules.json`、`astock_strategy_catalog.json`、`run_s44_morning_pipeline.py`、`astock_mac/`、`sim-portfolio/qmt/v25_modular/dist/s4_bigqmt_autojson_executor.py`、`daily_3strategies_score_report.py`、`dual_core_temp_radar.py`、`duli_4b_tail_scanner.py`、`astock_intraday_check.py`。门禁：`test_s44_live.py`、`verify_astock_live_parity.py`、`test_qmt_v253_execution_stress.py`、`sim_qmt_v253_e2e_replay.py`、`test_v25_autojson_pipeline.py`、`test_s6_engineering_stress.py`、`astock_catalog_ctl.py`。
+   - **`astock2` 共振与停泊（`S6.2 / V25.4` + QMT `V25.5`）**：①`CProt_aiTop2`（`sim-portfolio/scripts/astock_mac/astock2_resonance.py`）：严守 `T` 盘后 `rd076`，同阶段护 AI 前 2（不压零梯队）；②`s_a2_tech_top2_yield`（可调整）：主仓全空 `+8%` 提拔科技前 2 近线（硬门全过、禁 `s_duli_20cm`），次日非涨停 `plan_A` 让位/昨涨停 `KeepZT`；③`manual_astock2_park`：`s45` 挂停泊守卫，早盘直买仅白名单打断（周一 `1to2`/反攻/`独立20cm` 不打断），昨涨停 `PrevZT` 护仓，`1to2` 突破 `0.0%` 联动；④QMT `V25.4/V25.5`：单线程禁 `threading`，三轨阶梯卖、`BUY_SWAP_INCREMENTAL=True`、`15s` 解冻、`14:56:30` 强撤、`pbcopy` UTF-8 回读哨兵，及 `V25.5` 原生尾盘四板（早盘一次粘贴 `TAIL_D4B_CANDS`，`AUTO_JSON=False` 下 `14:54` 换仓/`14:54:50` 空仓直买，停泊早卖自动切空仓）。
+   - **`独立四板`（`s_duli_4b` · `2026.10+`，`p=15.0`）**：`duli_4b_tail_scanner.py`（早盘生成 `TAIL_D4B_CANDS` + `14:55` 核验），`[1.30T,1.85T]` 且 20 日量比 `<=1.15`；`14:54` 换仓或 `14:54:50` 空仓直买；次日遇前 12 策略 `plan_A` 让路，否 `CLOSE_1345_NOT_ZT`；连亏 2 笔或单笔亏超 10% 停机。
+2. **现役链路与门禁（`S6.2 / V25.4-V25.5`）**：`s45_wide_band_rules.json`、`astock_strategy_catalog.json`、`run_s44_morning_pipeline.py`、`astock_mac/`、`sim-portfolio/qmt/v25_modular/dist/s4_bigqmt_autojson_executor.py`、`duli_4b_tail_scanner.py`、`astock_intraday_check.py`。门禁：`test_s44_live.py`、`verify_astock_live_parity.py`、`test_qmt_v253_execution_stress.py`、`test_tail_d4b_native.py`、`test_v25_autojson_pipeline.py`、`test_s6_engineering_stress.py`、`astock_catalog_ctl.py`。
 3. **在线衰减报警红线（黄灯半仓 / 红灯停新仓，5000 次标定 `FA_5Y<5%`）**：
 
 | 策略 / 组合 | 样本 / 最大连亏 | 连亏 黄/红 | `N` | 近 `N` 笔均收 黄/红 | 胜率 黄/红 | `CUSUM S_t` 红灯(峰值) |
