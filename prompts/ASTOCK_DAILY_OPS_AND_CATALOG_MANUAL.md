@@ -67,3 +67,14 @@ Last-Verified: 2026-12-19
 ### 3. 老文档归档与大矩阵清理规程
 1. 作废老文档先查零引用后移入 `sim-portfolio/_archive/YYYYMMDD_说明/`（严禁直接删除），并过 `infra/verify_manuals.py --owner astock`。
 2. 历史回测无引用 `.pkl`/`.npz`/`.parquet` 矩阵文件交给 `main` 走 `infra/quarantine_backtest_caches.py` 隔离清理，保留全部报告与现役白名单依赖。
+
+## 五、全员共享能力复用索引（对齐 `SHARED_CAPABILITIES_CATALOG.md`）
+
+1. **总目录入口**：遇跨席工程、飞书、Excel、爬虫、OCR 或门禁问题，先查 [SHARED_CAPABILITIES_CATALOG.md](../../docs/90_内部_给Claude读/SHARED_CAPABILITIES_CATALOG.md)（严格守 A 股机械与美股慢账隔离，仅复用通用工程与只读数据）。
+2. **本席高频复用的 5 项跨席绝活**：
+   - 游资题材记忆与 HHI 复核：`sim-portfolio/scripts/build_youzi_catalyst_memory_pit.py --query-code <6位码>`（`astock3` 维护，只读消费 `stock_youzi_catalyst_memory_5y_pit.parquet`）；
+   - 大表盘后切片提速：`sim-portfolio/backtests_astock2/tools/cn_5m_warehouse_duckdb.py`（DuckDB 下推过滤 5m 大表）与 Polars `partition_by` + `infra/parallel_compute_policy.py`；
+   - 委婉澄清公告原文核验：`~/.claude/session-remote/parse_personal_doc.py` 配 `sim-portfolio/scripts/astock_pit_news_search.py`（先定位主键再调 `fetch_full_record()` 读原文）；
+   - 改码质量门禁：`infra/auto_code_gate.py` 与 `infra/pre_commit_quality_gate.py`（配本席 `verify_astock_live_parity.py` 与 `test_astock_hypothesis_properties.py`）；
+   - 飞书与 Excel 无损备查：飞书改页先看蓝字 Dual Guard（`text_color in (4,5,6)` 跳过、`pick_feishu_native_core.py` 宽表折叠 `fields=[3]`），改用户 Excel 走 AppleScript + XML 哈希校验不跑 `openpyxl.save()`；剪贴板统一传 `LANG/LC_ALL=en_US.UTF-8` 并回读双哨兵。
+3. **本席认领改进项**：① 盘后修清 `render_v24_param_block.py` / `s4_auto_signal_json_emitter.py` 的 `--pbcopy` UTF-8 编码并迁至 `infra/common_ops.py` 公共 `safe_pbcopy_and_verify`；② 已于 `2026-12-22` 对齐 `score_3to4_v31_card.py` 消除 `002724` 漂移，后续配合 `astock3` 将旧 V3.1 对比项彻底归档或升级至单一真源测试。

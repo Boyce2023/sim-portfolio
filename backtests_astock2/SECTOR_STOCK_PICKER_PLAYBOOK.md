@@ -93,3 +93,13 @@ Last-Verified: 2026-12-22
 - 第 4 章：文旅免税航空酒店与商贸零售（百货/商超/酒店已审完，待补免税/景区/民航蓝字后上线）。
 - 第 5 章：科技（海外算力/光模块/PCB/半导体）。
 - 第 6 章：有色与资源周期（预计需新增 P4 现货周期型）。
+
+---
+
+## 附：跨席位共享工程工具与避坑速查（2026/12/22 固化）
+全员工具总表见 `docs/90_内部_给Claude读/SHARED_CAPABILITIES_CATALOG.md`（严守投资域隔离，仅复用工程与数据工具）：
+1. **同花顺一键点开**：`sim-portfolio/scripts/ths_recent_browse.py --codes "代码1,代码2..."`（倒序键盘精灵入「最近浏览」+ plist 自动验真 100% 入列）。
+2. **大宗与宏观防 403**：`dataskretch/scripts/macro_hard_data.py`（走 `FRED_API_KEY`）及 `fred_macro_series` 替代裸 curl 抓 FRED CSV。
+3. **飞书精准推送与原生宽表**：`dataskretch/feishu_push.py`（按场景发单聊/群并日频去重）；`sim-portfolio/scripts/us_ops/pick_feishu_native_core.py`（1600px 原生宽表与 `PATCH fields=[3]` 折叠 + Dual Guard 防误改蓝字）。
+4. **长研报与音视频解析**：`~/.claude/session-remote/parse_personal_doc.py`（`markitdown/docling/mlx_ocr/fitz` + 缓存）与 `infra/google_ai/transcribe_audio.py`。
+5. **数据与反爬护栏**：`sim-portfolio/scripts/crawler_guard_lib.py`（401/403/429 停机 + BaoStock 锁 `<=5 只/分`）；`sim-portfolio/scripts/build_youzi_catalyst_memory_pit.py`（5 年游资事件与 HHI 趋势/脉冲区分）；注意腾讯接口科创板 `688/689` 成交量单位是股非手（差 100 倍），以及 `pandas.rank` 缺数必传 `na_option="top"`。

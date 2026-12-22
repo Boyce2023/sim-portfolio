@@ -13,11 +13,11 @@
   },
   "mode": "premarket",
   "a4_space30_veto_le_pct": 18.0,
-  "generated_at": "2026-12-21 21:15:34",
+  "generated_at": "2026-12-22 09:10:30",
   "latest_sfc_date": "2026-12-21",
   "sig_date": "2026-12-21",
   "buy_date": "2026-12-22",
-  "elapsed_sec": 11.295,
+  "elapsed_sec": 9.139,
   "health": {
     "green_cnt": 25,
     "amber_cnt": 9,
@@ -44,7 +44,7 @@
         "name": "CNINFO_DB",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cninfo_notices_5y_pit.db",
-        "max_date": "2026-12-21",
+        "max_date": "2026-12-22",
         "status": "GREEN",
         "note": ""
       },
@@ -100,7 +100,7 @@
         "name": "TGB_KOL",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/tgb_kol_today_latest.json",
-        "max_date": "2026-12-21",
+        "max_date": "2026-12-22",
         "status": "GREEN",
         "note": ""
       },
@@ -132,7 +132,7 @@
         "name": "BROK_PQ",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/a_broker_reports_5y_pit.parquet",
-        "max_date": "2026-12-21",
+        "max_date": "2026-12-22",
         "status": "GREEN",
         "note": ""
       },
@@ -212,7 +212,7 @@
         "name": "FLASH_DELTA_PQ",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/v3_long_term_strategy/_live_cache/flash_news_delta.parquet",
-        "max_date": "2026-12-21",
+        "max_date": "2026-12-22",
         "status": "GREEN",
         "note": ""
       },
@@ -953,7 +953,7 @@
   "live_sell_plan_guard": {
     "status": "GREEN",
     "trade_date": "2026-12-22",
-    "snap_date": "2026-12-21",
+    "snap_date": "2026-12-22",
     "plan_date": "2026-12-22",
     "held_codes": [
       "300508"
@@ -976,7 +976,9 @@
     "s3only_retired": true,
     "t1_mkt_amt_t": 1.3597,
     "vol_gate_ge13t_ok": true,
-    "held_dedup_codes": [],
+    "held_dedup_codes": [
+      "300508"
+    ],
     "open_band_pct": [
       -3.5,
       3.5
@@ -1013,7 +1015,7 @@
     "sig_date": "2026-12-21",
     "buy_date": "2026-12-22",
     "mode": "premarket",
-    "generated_at": "2026-12-21 21:15:31",
+    "generated_at": "2026-12-22 09:10:28",
     "t1_adv_pct": 84.16,
     "t1_adv_src": "sfc_fallback",
     "breadth_gate_lt35_pass": false,
@@ -1109,7 +1111,7 @@
           "杭城小七哥",
           "候猎寻龙"
         ],
-        "n_plan": 1,
+        "n_plan": 0,
         "theme": "",
         "strong_cat": false,
         "risk_alert": "当前10日涨幅偏离值为82.68%，今日涨幅偏离值达到9.44%可能触发严重异动",
@@ -1153,7 +1155,7 @@
           "杭城小七哥",
           "候猎寻龙"
         ],
-        "n_plan": 1,
+        "n_plan": 0,
         "theme": "",
         "strong_cat": false,
         "risk_alert": "当前10日涨幅偏离值为82.68%，今日涨幅偏离值达到9.44%可能触发严重异动",

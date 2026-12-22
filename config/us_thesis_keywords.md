@@ -11,7 +11,8 @@
 | IAG | 32.7% | IAMGOLD, Cote Gold, Essakane, Westwood, 布基纳法索, Burkina Faso, Franco-Nevada, 金矿AISC, 全维持成本, gold miner AISC, bullion rally | 高弹性金矿核心看 Cote Gold 放量降本与回购权利金；证伪盯西非 Essakane 停产或政局征收风险及 AISC 失控上行 |
 | NVDA | 24.3% | Vera Rubin, Blackwell, NVLink, CoWoS, Fleet Intelligence, 芯片安全法案, Chip Security Act, 算力只租不卖, Megaspeed, BIS实体清单, GPU rental, B200租金, Hyperscaler CapEx | AI 算力垄断看机柜全栈与封装锁定；证伪盯北美四云 CapEx 下修、出口管制与芯片追踪立法、租芯会计/DSO 超 68 天与 GAAP 毛利率破 70% |
 | LRCX | 18.7% | Lam Research, 泛林集团, WFE, 晶圆厂设备, 384层NAND, HBM扩产, MATCH Act, MATCH法案, 半导体设备出口管制, Tokyo Electron, Applied Materials, 关键矿产反制 | 前道刻蚀与薄膜沉积看 2027 WFE 周期与 HBM/GAA 强度；证伪盯对华出口管制升级冲击 35% 中国区收入且非华区订单无法补足 |
-| GH | 15.1% | Guardant Health, Guardant Shield, Shield CRC, Reveal Ultra, Medicare ADLT, TwinStrand, 多癌早筛, 结直肠癌血检, GRAIL Galleri | 液体活检早筛与监控双驱动；证伪盯 Shield 量价或 COGS 停滞、年度烧钱超 3.5 亿美元、及与 NTRA 共享的 CMS/PAMA 医保政策冲击 |
+| GH | 14.8% | Guardant Health, Guardant Shield, Shield CRC, Reveal Ultra, Medicare ADLT, TwinStrand, 多癌早筛, 结直肠癌血检, GRAIL Galleri | 液体活检早筛与监控双驱动；证伪盯 Shield 量价或 COGS 停滞、年度烧钱超 3.5 亿美元、及与 NTRA 共享的 CMS/PAMA 医保政策冲击 |
+| TEM | 15.0% | Tempus AI, Tempus Labs, Personalis, NeXT Personal, Pathos, 肿瘤多模态数据, 肿瘤测序 | AI 肿瘤测序与多模态医疗数据平台；证伪盯第三方非关联方 Data 现金收入增速、GAAP 营业利润率、MRD 放量与 2027-04-01 PAMA 节点 |
 | LLY | 14.1% | Eli Lilly, tirzepatide, Zepbound, Mounjaro, retatrutide, orforglipron, Foundayo, Novo Nordisk, 诺和诺德, Glemway, Wegovy, Medicare IPAY, 减重药降价 | GLP-1 专利与建厂壁垒；证伪盯 2027-01-01 NVO 降价锚点、Glemway 低价自费分流、口服减重药蚕食针剂高毛利与 retatrutide 申报进度 |
 | U | 8.6% | Unity Vector, Unity Software, AppLovin, AXON, 移动广告ROAS, Silver Lake减持, Unity引擎 | AI 广告引擎反转与运行时数据飞轮；证伪盯 Vector 广告环比放缓、在 ROAS 竞争中被 AppLovin 拉开差距及大股东/高管持续减持 |
 | NET | 4.7% | Cloudflare, Workers AI, Anycast, 后量子加密, post-quantum cryptography, Zero Trust, AI Gateway, AI网安, 智能路由控本 | 全球边缘网络与 AI 零信任安全载体；证伪盯大客户净留存率 NRR 恶化、86 亿美元 AI 大单 23 亿美元前置 CapEx 兑现节奏 |

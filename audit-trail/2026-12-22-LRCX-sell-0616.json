@@ -1,0 +1,43 @@
+{
+  "trade_id": "TRD-0616",
+  "timestamp": "2026-12-22T09:06:25+08:00",
+  "ticker": "LRCX",
+  "action": "sell",
+  "account": "us",
+  "shares": 4663,
+  "price": 191.13,
+  "value": 891239.19,
+  "currency": "USD",
+  "realized_pnl": -86871.69,
+  "reason": "Buwen 2026-12-22 明示执行减半风控：众议院331比0全票过MATCH法案直击35%中国区营收敞口，压低集中度",
+  "decision_chain": {
+    "trigger": {
+      "type": "manual",
+      "description": "Buwen 2026-12-22 明示执行减半风控：众议院331比0全票过MATCH法案直击35%中国区营收敞口，压低集中度",
+      "source": "execute_trade"
+    },
+    "risk_check": {
+      "pre_trade_cash_pct": -60.45,
+      "post_trade_cash_pct": -51.58,
+      "position_size_pct": 8.87,
+      "single_position_limit_ok": true,
+      "cash_utilization_ok": true
+    },
+    "final_decision": {
+      "approved": true,
+      "approver": "auto",
+      "notes": "Buwen 2026-12-22 明示执行减半风控：众议院331比0全票过MATCH法案直击35%中国区营收敞口，压低集中度"
+    }
+  },
+  "pre_trade_state": {
+    "account_cash_pct": -60.45,
+    "account_total_positions": 10,
+    "account_nav": 10053275.94
+  },
+  "post_trade_state": {
+    "account_cash_pct": -51.58,
+    "account_total_positions": 10,
+    "account_nav": 10053275.94,
+    "realized_pnl": -86871.69
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "trade_id": "TRD-0615",
+  "timestamp": "2026-12-22T09:06:20+08:00",
+  "ticker": "NVDA",
+  "action": "sell",
+  "account": "us",
+  "shares": 8436,
+  "price": 141.44,
+  "value": 1193187.84,
+  "currency": "USD",
+  "realized_pnl": -83076.6229,
+  "reason": "Buwen 2026-12-22 明示执行减半风控：众议院331比0全票过最严芯片法案削弱否决缓冲，压低集中度",
+  "decision_chain": {
+    "trigger": {
+      "type": "manual",
+      "description": "Buwen 2026-12-22 明示执行减半风控：众议院331比0全票过最严芯片法案削弱否决缓冲，压低集中度",
+      "source": "execute_trade"
+    },
+    "risk_check": {
+      "pre_trade_cash_pct": -72.32,
+      "post_trade_cash_pct": -60.45,
+      "position_size_pct": 11.87,
+      "single_position_limit_ok": true,
+      "cash_utilization_ok": true
+    },
+    "final_decision": {
+      "approved": true,
+      "approver": "auto",
+      "notes": "Buwen 2026-12-22 明示执行减半风控：众议院331比0全票过最严芯片法案削弱否决缓冲，压低集中度"
+    }
+  },
+  "pre_trade_state": {
+    "account_cash_pct": -72.32,
+    "account_total_positions": 10,
+    "account_nav": 10053275.94
+  },
+  "post_trade_state": {
+    "account_cash_pct": -60.45,
+    "account_total_positions": 10,
+    "account_nav": 10053275.94,
+    "realized_pnl": -83076.6229
+  }
+}

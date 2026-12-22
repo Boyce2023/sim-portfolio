@@ -4,7 +4,7 @@
     "description": "美股+A股模拟盘 — ¥10M A股 + $10M 美股",
     "start_date": "2026-05-18",
     "end_date": "2026-06-18",
-    "last_updated": "2026-12-22T00:11:56.126372+00:00",
+    "last_updated": "2026-12-22T01:06:35.078631+00:00",
     "synced_from": "portfolio_state.json",
     "benchmark": {
       "a_share": "CSI300",
@@ -26,8 +26,8 @@
       "currency": "USD",
       "initial_capital": 10000000,
       "total_assets": 10053275.94,
-      "cash": -7270339.28,
-      "realized_pnl": 185141.67,
+      "cash": -6693924.53,
+      "realized_pnl": 15193.35,
       "return_pct": 0.53,
       "positions": [
         {
@@ -46,12 +46,12 @@
         {
           "ticker": "NVDA",
           "name": "NVIDIA Corporation",
-          "shares": 16873,
+          "shares": 8437,
           "avg_cost": 151.2879,
           "current_price": 141.44,
-          "market_value": 2386517.12,
+          "market_value": 1193329.28,
           "unrealized_pnl_pct": -6.51,
-          "portfolio_pct": 0.237,
+          "portfolio_pct": 0.119,
           "entry_date": "2026-11-09T13:13:00+08:00",
           "type": "core_position",
           "sector": "AI芯片"
@@ -111,12 +111,12 @@
         {
           "ticker": "LRCX",
           "name": "Lam Research Corporation",
-          "shares": 9327,
+          "shares": 4664,
           "avg_cost": 209.76,
           "current_price": 191.13,
-          "market_value": 1782669.51,
+          "market_value": 891430.32,
           "unrealized_pnl_pct": -8.88,
-          "portfolio_pct": 0.177,
+          "portfolio_pct": 0.089,
           "entry_date": "2026-11-24T10:45:43+08:00",
           "type": "",
           "sector": ""
@@ -157,6 +157,19 @@
           "unrealized_pnl_pct": 0.63,
           "portfolio_pct": 0.091,
           "entry_date": "2026-12-14T15:56:42+08:00",
+          "type": "",
+          "sector": ""
+        },
+        {
+          "ticker": "TEM",
+          "name": "Tempus AI, Inc.",
+          "shares": 21174,
+          "avg_cost": 71.22,
+          "current_price": 71.22,
+          "market_value": 1508012.28,
+          "unrealized_pnl_pct": 0.0,
+          "portfolio_pct": 0.15,
+          "entry_date": "2026-12-22T09:06:30+08:00",
           "type": "",
           "sector": ""
         }
@@ -8839,6 +8852,35 @@
       "name": "Unity Software Inc.",
       "shares": 16906,
       "price": 53.79
+    },
+    {
+      "date": "2026-12-22",
+      "account": "us",
+      "action": "sell",
+      "ticker": "NVDA",
+      "name": "NVIDIA Corporation",
+      "shares": 8436,
+      "price": 141.44,
+      "realized_pnl": -83076.6229
+    },
+    {
+      "date": "2026-12-22",
+      "account": "us",
+      "action": "sell",
+      "ticker": "LRCX",
+      "name": "Lam Research Corporation",
+      "shares": 4663,
+      "price": 191.13,
+      "realized_pnl": -86871.69
+    },
+    {
+      "date": "2026-12-22",
+      "account": "us",
+      "action": "buy",
+      "ticker": "TEM",
+      "name": "Tempus AI, Inc.",
+      "shares": 21174,
+      "price": 71.22
     }
   ]
 }

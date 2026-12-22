@@ -1,0 +1,43 @@
+{
+  "trade_id": "TRD-0617",
+  "timestamp": "2026-12-22T09:06:31+08:00",
+  "ticker": "TEM",
+  "action": "buy",
+  "account": "us",
+  "shares": 21174,
+  "price": 71.22,
+  "value": 1508012.28,
+  "currency": "USD",
+  "realized_pnl": null,
+  "reason": "Buwen 2026-12-22 明示执行增持约15% 死区豁免（知悉research T4熊底24.21美元与诊断集中度提示后明确拍板覆写四成熊门）",
+  "decision_chain": {
+    "trigger": {
+      "type": "manual",
+      "description": "Buwen 2026-12-22 明示执行增持约15% 死区豁免（知悉research T4熊底24.21美元与诊断集中度提示后明确拍板覆写四成熊门）",
+      "source": "execute_trade"
+    },
+    "risk_check": {
+      "pre_trade_cash_pct": -51.58,
+      "post_trade_cash_pct": -66.58,
+      "position_size_pct": 15.0,
+      "single_position_limit_ok": true,
+      "cash_utilization_ok": true
+    },
+    "final_decision": {
+      "approved": true,
+      "approver": "auto",
+      "notes": "Buwen 2026-12-22 明示执行增持约15% 死区豁免（知悉research T4熊底24.21美元与诊断集中度提示后明确拍板覆写四成熊门）"
+    }
+  },
+  "pre_trade_state": {
+    "account_cash_pct": -51.58,
+    "account_total_positions": 10,
+    "account_nav": 10053275.94
+  },
+  "post_trade_state": {
+    "account_cash_pct": -66.58,
+    "account_total_positions": 11,
+    "account_nav": 10053275.94,
+    "realized_pnl": null
+  }
+}
