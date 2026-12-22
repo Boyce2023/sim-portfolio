@@ -4,11 +4,11 @@
     "purpose": "Claude模拟盘唯一真相源。所有交易计算基于此文件。",
     "start_date": "2026-05-18",
     "end_date": "2026-06-18",
-    "last_updated": "2026-12-22T08:05:20.907632+08:00",
-    "update_trigger": "update_prices",
+    "last_updated": "2026-12-22T09:06:20+08:00",
+    "update_trigger": "execute_trade",
     "note": "v7.0: 三层ATR止损+S级恢复+10x全面修复+发现系统+研究底稿数据库",
     "last_engine_run": "2026-05-28",
-    "_view_generated": "2026-12-22T08:05:21.752640+08:00",
+    "_view_generated": "2026-12-22T09:06:20.667010+08:00",
     "_view_market": "us",
     "_view_trade_log_cutoff": "2026-12-15",
     "_source": "portfolio_state.json (slim view — verbose fields stripped)"
@@ -20,12 +20,12 @@
     "max_gross_exposure": 20000000,
     "shorting_allowed": true,
     "t_plus_0": true,
-    "cash": -7270339.28,
-    "total_invested": 17323615.22,
+    "cash": -6077151.44,
+    "total_invested": 16130427.38,
     "total_assets": 10053275.94,
-    "realized_pnl": 185141.6661,
-    "unrealized_pnl": 106697.68,
-    "trade_count": 332,
+    "realized_pnl": 102065.0432,
+    "unrealized_pnl": 189774.31,
+    "trade_count": 333,
     "positions": [
       {
         "ticker": "NTRA",
@@ -50,11 +50,11 @@
       },
       {
         "ticker": "NVDA",
-        "shares": 16873,
+        "shares": 8437,
         "avg_cost": 151.287869,
         "instrument_type": "stock",
         "entry_date": "2026-11-09T13:13:00+08:00",
-        "last_updated": "2026-12-22T08:05:20.895966+08:00",
+        "last_updated": "2026-12-22T09:06:20+08:00",
         "book": "core",
         "name": "NVIDIA Corporation",
         "sector": "AI芯片",
@@ -67,11 +67,11 @@
         "next_catalyst": "Q2 FY27财报",
         "track_b_entry": null,
         "current_price": 141.44,
-        "unrealized_pnl": -166163.09,
-        "market_value": 2386517.12,
-        "cost_basis": 2552680.21,
+        "unrealized_pnl": -83086.47,
+        "market_value": 1193329.28,
+        "cost_basis": 1276415.75,
         "unrealized_pnl_pct": -6.51,
-        "portfolio_pct": 0.237,
+        "portfolio_pct": 0.119,
         "peak_price": 186.64,
         "x1_stop": 133.13,
         "prev_close": 141.2809,
@@ -246,7 +246,7 @@
       }
     ],
     "short_positions": [],
-    "cash_pct": -0.723,
+    "cash_pct": -0.604,
     "last_updated": "2026-11-09T13:13:00+08:00",
     "return_pct": 0.0
   },
@@ -363,5 +363,24 @@
     }
   ],
   "pending_orders": [],
-  "trade_log_7d": []
+  "trade_log_7d": [
+    {
+      "id": "TRD-0615",
+      "timestamp": "2026-12-22T09:06:20+08:00",
+      "date": "2026-12-22",
+      "action": "sell",
+      "account": "us",
+      "ticker": "NVDA",
+      "name": "NVIDIA Corporation",
+      "shares": 8436,
+      "price": 141.44,
+      "value": 1193187.84,
+      "currency": "USD",
+      "realized_pnl": -83076.6229,
+      "gross_pnl": -83076.6229,
+      "fee": 0.0,
+      "fee_detail": null,
+      "reason": "Buwen 2026-12-22 明示执行减半风控：众议院331比0全票过最严芯片法案削弱否决缓冲，压低集中度"
+    }
+  ]
 }
