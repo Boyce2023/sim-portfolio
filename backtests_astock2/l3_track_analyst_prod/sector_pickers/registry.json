@@ -1,0 +1,61 @@
+{
+  "version": "1.1",
+  "updated_at": "2026-12-21",
+  "playbook": "sim-portfolio/backtests_astock2/SECTOR_STOCK_PICKER_PLAYBOOK.md",
+  "design_rule": "Zero legacy L5; zero PE/PB/PS/ROE; unified 10-factor archetypes (P1/P2/P3) + per-sector independent plugins; Top-3 tracks auto-routed in eod/morning/auction slots.",
+  "archetypes": {
+    "P1_growth_momentum": "高景气成长主升型（追竞价/放量/中盘，避老龙拥挤，持仓底线连破2日10日线）",
+    "P2_inst_low_swing": "机构白马低位波段型（偏大票+飞书核心，禁追>=+3%高开与>=1.5x爆量，吃低位，持仓底线连破2日5日线）",
+    "P3_youzi_pulse": "游资脉冲高标型（禁追>=+3%高开/高位/星球老妖，吃温和红盘+游资标志，快进快出1日破5日线）"
+  },
+  "plugins": [
+    {
+      "sector_id": "robotics",
+      "display_name": "人形机器人与具身智能",
+      "module": "robotics_v2",
+      "archetype": "P1_growth_momentum",
+      "status": "ACTIVE",
+      "top_k": 3,
+      "match_l1_keywords": ["机器人"],
+      "washout_lifeline": "连破2日10日线（大肉波段80%挨大砸，严禁1日破5日线止损）",
+      "verified_on": "2026-12-21",
+      "backtest_ref": "sim-portfolio/backtests_astock2/rd078_robotics_picker/rd078_robotics_v1_verified.py"
+    },
+    {
+      "sector_id": "daxiaofei",
+      "display_name": "大消费新消费与大众食饮",
+      "module": "daxiaofei_v1",
+      "archetype": "P2_inst_low_swing + P3_youzi_pulse",
+      "status": "ACTIVE",
+      "top_k": 3,
+      "match_l1_keywords": ["大消费新消费与大众食饮"],
+      "washout_lifeline": "食饮/养殖机构池看连破2日5日线；农林/水产/HNB游资池看1日破5日线（绝不用10日线死扛）",
+      "verified_on": "2026-12-21",
+      "backtest_ref": "sim-portfolio/backtests_astock2/rd079_consumer_picker/rd079_l1_daxiaofei_v1_verify.py"
+    },
+    {
+      "sector_id": "jiadian_chuhai",
+      "display_name": "家电家居与轻工纺服出海",
+      "module": "jiadian_chuhai_v1",
+      "archetype": "P2_inst_low_swing + P3_youzi_pulse",
+      "status": "ACTIVE",
+      "top_k": 3,
+      "match_l1_keywords": ["家电家居与轻工纺服出海"],
+      "washout_lifeline": "扫地机看连破2日10日线；白电/黑电看连破2日5日线；厨房小家电看1日破5日线",
+      "verified_on": "2026-12-21",
+      "backtest_ref": "sim-portfolio/backtests_astock2/rd081_jiadian_picker/rd081_jiadian_full_audit.py"
+    },
+    {
+      "sector_id": "wenlv_retail",
+      "display_name": "文旅免税航空酒店与商贸零售",
+      "module": "wenlv_retail_v1",
+      "archetype": "P3_youzi_pulse",
+      "status": "PLANNED",
+      "top_k": 3,
+      "match_l1_keywords": ["文旅免税航空酒店与商贸零售"],
+      "washout_lifeline": "预验证：百货/商超/酒店/景区用1日破5日线（待飞书审阅完定版）",
+      "verified_on": "",
+      "backtest_ref": ""
+    }
+  ]
+}

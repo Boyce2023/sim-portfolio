@@ -124,6 +124,37 @@ class _Yf401LogWatch(logging.Handler):
         if "401" in msg or "Unauthorized" in msg or "Invalid Crumb" in msg:
             self.saw_401 = True
 
+TAXONOMY_MASTER_JSON = os.path.expanduser("~/claude-projects/sim-portfolio/data/us_mainline_master/us_l3_core_pools_latest.json")
+TAXONOMY_PRICES_PQ = os.path.expanduser("~/claude-projects/sim-portfolio/data/us_mainline_master/us_taxonomy_prices_1b_plus.parquet")
+
+
+def _load_taxonomy_frontier_meta() -> tuple[set[str], dict[str, dict]]:
+    """加载 V2.1 赛道主库中的全部精选 0.3B 至 5B 前沿小股与全池中文标签。"""
+    if not os.path.exists(TAXONOMY_MASTER_JSON):
+        return set(), {}
+    try:
+        with open(TAXONOMY_MASTER_JSON, "r", encoding="utf-8") as f:
+            master = json.load(f)
+        frontier_small: set[str] = set()
+        meta: dict[str, dict] = {}
+        for tk, s in (master.get("stocks") or {}).items():
+            t = str(tk).strip().upper()
+            if not t or "." in t:
+                continue
+            meta[t] = {
+                "pool_name": str(s.get("pool_name") or ""),
+                "tier_tag": str(s.get("tier_tag") or ""),
+                "role": str(s.get("supply_role_tag") or ""),
+                "what": str(s.get("what_it_does_cn") or ""),
+                "px": s.get("px"),
+            }
+            if s.get("tier_tag") in ("PROMOTED_1B_5B", "PROMOTED_03B_1B") and s.get("tradable_in_us_book", True):
+                frontier_small.add(t)
+        return frontier_small, meta
+    except Exception:
+        return set(), {}
+
+
 def _load_delisted_or_halted_tickers() -> set:
     if not os.path.exists(DELISTED_REGISTRY_PATH):
         return set()
@@ -645,6 +676,28 @@ def load_all_prices(universe_tks: list, cache_dir: str, dry_run: bool = False):
             except Exception:
                 pass
         stale_or_missing.append(tk)
+
+    # 兜底读取 V2.1 赛道日线宽表（瞬时补齐 0.3B 至 5B 前沿小股，零额外网络请求）
+    if stale_or_missing and os.path.exists(TAXONOMY_PRICES_PQ):
+        try:
+            need_set = set(stale_or_missing)
+            tpq = pd.read_parquet(TAXONOMY_PRICES_PQ)
+            tpq = tpq[tpq["ticker"].isin(need_set)].copy()
+            if not tpq.empty:
+                tpq["date"] = pd.to_datetime(tpq["date"]).dt.normalize()
+                tpq = tpq[tpq["date"] >= prune_cutoff].dropna(subset=["close"])
+                refreshed = set()
+                for tk_val, grp in tpq.groupby("ticker"):
+                    tk_s = str(tk_val)
+                    sub = grp[["date", "close", "adj_close", "volume"]].drop_duplicates(subset=["date"], keep="last").set_index("date").sort_index()
+                    if not sub.empty and (tk_s not in series_map or sub.index[-1] > series_map[tk_s].index[-1]):
+                        series_map[tk_s] = sub
+                        if sub.index[-1] >= target_last_day:
+                            refreshed.add(tk_s)
+                if refreshed:
+                    stale_or_missing = [t for t in stale_or_missing if t not in refreshed]
+        except Exception:
+            pass
 
     # 读取本地 extra_prices 缓存
     extra_pkl = os.path.join(cache_dir, "extra_prices.pkl")
@@ -1849,8 +1902,13 @@ def main():
         with open(fin_pkl_u, "r", encoding="utf-8") as f:
             fin_raw = json.load(f)
     fin_5b_tks = {k for k, v in fin_raw.items() if (v.get("mc_b") or 0) >= MIN_MCAP_B}
-    universe = sorted((pdb_tks | q2_tks | live_5b | extra_tks | fin_5b_tks) - {"CCZ"})
-    print(f"[股票池] 合计监测 {len(universe)} 只美股 (价格库 {len(pdb_tks)} | 原Q2池 {len(q2_tks)} | 实时50亿+ {len(live_5b)})")
+    tax_frontier_raw, tax_meta = _load_taxonomy_frontier_meta()
+    tax_frontier_ok = {
+        tk for tk in tax_frontier_raw
+        if ((nasdaq_map.get(tk) or {}).get("last") or (tax_meta.get(tk) or {}).get("px") or 0.0) >= 2.0
+    }
+    universe = sorted((pdb_tks | q2_tks | live_5b | extra_tks | fin_5b_tks | tax_frontier_ok) - {"CCZ"})
+    print(f"[股票池] 合计监测 {len(universe)} 只美股 (价格库 {len(pdb_tks)} | 原Q2池 {len(q2_tks)} | 实时50亿+ {len(live_5b)} | 前沿小股 {len(tax_frontier_ok)})")
 
     # Step 3: 加载并增量补齐日线至最新交易日
     series_map, asof_ts = load_all_prices(universe, CACHE_DIR, dry_run=dry_run)
@@ -1956,7 +2014,13 @@ def main():
         if tk in user_state["user_notes"]:
             note = user_state["user_notes"][tk]
         else:
-            note = fm.get("auto_zh", "")
+            tm = tax_meta.get(tk) or {}
+            if tm.get("what"):
+                prefix = "前沿小股|" if tm.get("tier_tag") in ("PROMOTED_1B_5B", "PROMOTED_03B_1B") else ""
+                role_s = f"|{tm['role']}" if tm.get("role") else ""
+                note = f"[{prefix}{tm.get('pool_name', '')}{role_s}] {tm['what']}".replace("-", " ").replace("—", " ").strip()
+            else:
+                note = fm.get("auto_zh", "")
             if note:
                 new_auto_notes[tk] = note
 

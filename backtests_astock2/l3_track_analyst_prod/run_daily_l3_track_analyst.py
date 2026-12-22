@@ -34,6 +34,7 @@ from entry_action_grader import (  # noqa: E402
     classify_action, fetch_live_auction_gaps, format_auction_feishu_msg,
     update_and_check_dip_queue, update_and_check_hold_watch,
 )
+from sector_stock_picker import build_sector_stock_hint, collect_required_codes  # noqa: E402
 
 CLAUDE_HEADLESS = "/Users/huaichuaibeimeng/.claude/nexus/scripts/claude-headless"
 FS_REPLY = Path("/Users/huaichuaibeimeng/.claude/session-remote/fs-reply.sh")
@@ -133,7 +134,8 @@ def _run_auction_slot(args: argparse.Namespace, now_cst: dt.datetime) -> int:
     c1 = mats["seg_to_codes"].get(nm1, [])
     cog = mats["grp_to_codes"].get(og1, [])
     all_mkt_codes = sorted({c for cs in mats["grp_to_codes"].values() for c in cs})
-    gaps = fetch_live_auction_gaps(all_mkt_codes + c1 + cog)
+    extra_pick_codes = collect_required_codes(state.get("bullish_names", [])[:3])
+    gaps = fetch_live_auction_gaps(all_mkt_codes + c1 + cog + extra_pick_codes)
     g1_vals = [gaps[c][1] for c in c1 if c in gaps]
     og_vals = [gaps[c][1] for c in cog if c in gaps]
     mkt_vals = [gaps[c][1] for c in all_mkt_codes if c in gaps]
@@ -150,6 +152,13 @@ def _run_auction_slot(args: argparse.Namespace, now_cst: dt.datetime) -> int:
     if buy_item and not args.dry_run:
         update_and_check_hold_watch(mats, trade_date, new_buy_item=buy_item, write_disk=True)
     msg = format_auction_feishu_msg(today_str, state, radar, grade, dip_ready)
+    stock_hint, sector_picks = "", []
+    try:
+        stock_hint, sector_picks = build_sector_stock_hint(state.get("bullish_names", [])[:3], trade_date, "auction", live_gaps=gaps)
+        if stock_hint:
+            msg = msg + "\n\n" + stock_hint
+    except Exception as _exc:
+        print(f"[WARN] sector_stock_picker skipped in auction: {_exc}", file=sys.stderr)
     elapsed = round(time.time() - t0, 2)
     if args.dry_run:
         status_tag = "BUY" if grade.get("category") == "能买" else "UNMARKED"
@@ -161,6 +170,7 @@ def _run_auction_slot(args: argparse.Namespace, now_cst: dt.datetime) -> int:
     state["radar"] = radar
     state["auction_grade"] = grade
     state["auction_feishu_msg"] = msg
+    state["auction_sector_picks"] = sector_picks
     state["auction_ran_at"] = now_cst.strftime("%Y-%m-%d %H:%M:%S")
     if args.notify:
         state["auction_pushed_date"] = today_str
@@ -233,6 +243,14 @@ def main() -> int:
         trade_date, args.slot, parsed, store.l3_map, pkt["out_of_pool_highs"],
         prev_bull=prev_bull, pre_grade=pre_grade, dip_ready=dip_ready, sell_alerts=sell_alerts,
     )
+    bullish_names_now = [store.l3_map[x]["l3"] for x in parsed["bullish_tracks"]]
+    stock_hint, sector_picks = "", []
+    try:
+        stock_hint, sector_picks = build_sector_stock_hint(bullish_names_now[:3], trade_date, args.slot, live_gaps=None)
+        if stock_hint:
+            feishu_msg = feishu_msg + "\n\n" + stock_hint
+    except Exception as _exc:
+        print(f"[WARN] sector_stock_picker skipped in {args.slot}: {_exc}", file=sys.stderr)
     if not args.dry_run:
         upsert_ledger_entry(trade_date, parsed["bullish_tracks"], parsed["avoid_tracks"], store.l3_map, args.slot, now_cst.strftime("%Y-%m-%d %H:%M:%S"))
     fs_15d, md_15d = build_15d_table_blocks(store, trade_date, n_days=15)
@@ -251,6 +269,7 @@ def main() -> int:
         "out_of_pool_highs": pkt["out_of_pool_highs"],
         "radar": radar,
         "pre_grade": pre_grade,
+        "sector_picks": sector_picks,
         "feishu_msg": feishu_msg,
         "eod_pushed": True if (args.slot == "eod" and args.notify and not args.dry_run) else bool(prev_same_day and state.get("eod_pushed")),
         "morning_pushed": True if (args.slot == "morning" and args.notify and not args.dry_run) else bool(prev_same_day and state.get("morning_pushed")),

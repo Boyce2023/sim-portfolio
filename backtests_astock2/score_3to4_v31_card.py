@@ -72,10 +72,7 @@ def score_single_3to4_row(r: dict) -> dict:
     if not lock_ok:
         sc -= 10; items.append("锁仓与自由流通盘双低扣10")
 
-    fs_raw = str(r.get("first_seal_time", "")).replace(":", "")[:4]
-    fs = int(fs_raw) if fs_raw.isdigit() else 9999
-    if 936 <= fs <= 1030:
-        sc += 3; items.append("三板09:36至10:30换手后封板加3")
+    # S6.2 A1: 物理移除 T09(09:36-10:30封板+3) / T15(拉萨>=3-5) / T18(队友核按钮-10) / T21(沪深300急杀-8)
 
     px = float(r.get("px_d3", 25.0))
     if px <= 20.0:
@@ -99,8 +96,6 @@ def score_single_3to4_row(r: dict) -> dict:
     lh = int(r.get("lhb_lh_cnt", 0))
     if lh == 0:
         sc += 4; items.append("零拉萨席位加4")
-    elif lh >= 3:
-        sc -= 5; items.append("拉萨扎堆扣5")
 
     fb_ho = int(r.get("plate_fb_ho_cnt", 0))
     fb_yz = int(r.get("plate_fb_yz_cnt", 0))
@@ -109,17 +104,11 @@ def score_single_3to4_row(r: dict) -> dict:
     if fb_yz >= 1:
         sc -= 7; items.append("同题材首板顶一字兑现扣7")
 
-    if float(r.get("plate_peers_open_avg", 0.0)) < -0.015:
-        sc -= 10; items.append("同题材队友核按钮扣10")
-
     dt3 = int(r.get("prev_3b_dt_cnt", 0))
     if dt3 == 0:
         sc += 3; items.append("前日三板零跌停加3")
     elif dt3 >= 2:
         sc -= 4; items.append("前日三板多股跌停扣4")
-
-    if float(r.get("csi_1d_prev", 0.0)) <= -0.020 or float(r.get("csi_5d_prev", 0.0)) <= -0.030:
-        sc -= 8; items.append("前日沪深300急杀或5日破位扣8")
 
     if 9.5 <= to <= 28.0:
         sc += 3; items.append("换手黄金带加3")
@@ -130,9 +119,22 @@ def score_single_3to4_row(r: dict) -> dict:
         sc -= 4; items.append("1月年报预告或5月退潮窗扣4")
 
     _pos20_raw = r.get("pos20_d0")
-    _has_pos20 = (_pos20_raw is not None) and pd.notna(_pos20_raw)
+    _has_pos20 = (_pos20_raw is not None) and pd.notna(_pos20_raw) and (not bool(r.get("pos20_missing", False)))
     pos20_d0 = float(_pos20_raw) if _has_pos20 else 0.50
-    if _has_pos20 and pos20_d0 <= 0.50:
+
+    _pos20_cc_raw = r.get("pos20_cc_d0") if r.get("pos20_cc_d0") is not None else r.get("pos20_cc")
+    _has_pos20_cc = (_pos20_cc_raw is not None) and pd.notna(_pos20_cc_raw) and (not bool(r.get("pos20_cc_missing", False)))
+    _dd20_hl_raw = r.get("dd20_hl_d0") if r.get("dd20_hl_d0") is not None else r.get("dd20_hl")
+    _has_dd20_hl = (_dd20_hl_raw is not None) and pd.notna(_dd20_hl_raw)
+
+    _in_mid_trap = False
+    if _has_pos20_cc and _has_dd20_hl:
+        _pos20_cc_v = float(_pos20_cc_raw)
+        _dd20_hl_v = float(_dd20_hl_raw)
+        if (-0.25 <= _dd20_hl_v <= -0.10) and (_pos20_cc_v <= 0.50):
+            _in_mid_trap = True
+            sc -= 10; items.append(f"OH3中度套牢陷阱(dd20={_dd20_hl_v*100:.1f}%,pos20_cc={_pos20_cc_v:.2f}<=0.50)取消U01+5并扣10(净-15)")
+    if (not _in_mid_trap) and _has_pos20 and pos20_d0 <= 0.50:
         sc += 5; items.append(f"启动前20日箱体低位({pos20_d0*100:.0f}%)加5")
 
     xq_cnt = int(r.get("xq_cnt_2d", 0) or 0)

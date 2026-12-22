@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-20T09:00:01+08:00",
+  "checked_at": "2026-12-22T07:34:54+08:00",
   "status": "GREEN",
   "errors": [],
   "warnings": [],
@@ -29,8 +29,8 @@
     "incremental_max_filed": "2026-12-18",
     "max_filed": "2026-12-18",
     "max_end": "2026-12-03",
-    "lag_days": 2,
-    "refreshed_now": true,
+    "lag_days": 4,
+    "refreshed_now": false,
     "failed_submissions_count": 0,
     "failed_companyfacts_count": 0,
     "tsm_warning": {
@@ -50,7 +50,7 @@
   "v4": {
     "script": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/scripts/us_ops/us_v4_weekly_refresh.py",
     "brief_json": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.json",
-    "refreshed_now": true,
+    "refreshed_now": false,
     "note": "fresh",
     "staleness_gate_status": "OK",
     "xbrl_staleness_gate": {
@@ -74,14 +74,13 @@
       "stale_domestic_10b_25b_cnt": 7,
       "stale_foreign_cnt": 8
     },
-    "updated_at": "2026-12-20T09:03:26+08:00",
-    "elapsed_s": 3.7,
-    "as_of_date": "2026-12-18",
-    "live_total_ge10b": 740,
-    "live_ge25b": 421,
+    "updated_at": "2026-12-22T07:34:53+08:00",
+    "as_of_date": "2026-12-21",
+    "live_total_ge10b": 741,
+    "live_ge25b": 422,
     "live_10b_25b": 319,
     "live_foreign_xbrl_cnt": 13,
-    "radar_total_leads": 223,
+    "radar_total_leads": 224,
     "holdings_count": 10,
     "held_tickers": [
       "NTRA",
@@ -94,31 +93,7 @@
       "NET",
       "MSFT",
       "SPCX"
-    ],
-    "top15_25b_tickers": [
-      "NVDA",
-      "MSFT",
-      "ASML",
-      "INTU",
-      "AMAT",
-      "TSM",
-      "LRCX",
-      "GOOG",
-      "NFLX",
-      "MA",
-      "MCO",
-      "MELI",
-      "SPGI",
-      "AAPL",
-      "META"
-    ],
-    "outputs": {
-      "core_board_csv": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/live_buwen_v4_core_board_latest.csv",
-      "discovery_radar_csv": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/live_buwen_v4_discovery_radar_latest.csv",
-      "peer_brief_md": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.md",
-      "peer_brief_json": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/us_v4_live/weekly_v4_portfolio_peer_brief.json"
-    },
-    "bug_c_passed": true
+    ]
   },
   "xbrl_staleness_gate": {
     "staleness_gate_status": "OK",
@@ -141,6 +116,6 @@
     "stale_domestic_10b_25b_cnt": 7,
     "stale_foreign_cnt": 8
   },
-  "elapsed_s": 205.9,
+  "elapsed_s": 0.1,
   "ok": true
 }

@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0.0",
+  "owner": "pick",
+  "co_owner": "us",
+  "updated_at": "2026-12-21",
+  "live_master_cutover_date": "2026-12-21",
+  "description": "US & Global Supply-Bottleneck Track Taxonomy & Feishu Dual-Track Sync Contract (Buwen 2026-12-21 approved).",
+  "hard_invariants": [
+    "STRICT domain='us' isolation: ZERO A-share scripts, caches, or yfinance A-share calls (D12)",
+    "Two-tier universe: base_1b_plus (>=1B USD) for full monitoring & LOO; core_layer = (>=5B USD) UNION (promoted_1b_5b_sector_cores like OKLO) UNION (global_non_us_core_nodes)",
+    "Oligopoly vs Ecosystem decoupling: oligopoly pools (1-5 names) NEVER padded with junk and NEVER kicked out by intra-pool LOO; verified by 10-K/20-F segment purity & supply-chain correlation",
+    "Ecosystem pools (>=6 names) verified by 120d/250d LOO excess correlation subtracting SPY + sector ETF using split & dividend adjusted prices (0.0000% continuity error)",
+    "Every single stock in Core Layer MUST have real primary-source business understanding (what_it_does_cn, bottleneck_or_moat_cn, key_watch_or_trap_cn) read from longBusinessSummary/10-K/SSOT, NEVER blind GICS mapping",
+    "Valuation discipline (D8): PEG with G1-G4 source + real FCF ex-SBC + read-only research_ssot_tier (T1-T4 & 40% bear downside); ZERO sell-side target prices, ZERO bare Fwd PE, ZERO mechanical MA stop-loss",
+    "Feishu Dual Guard under root 赛道分类 (G22mwLW8wi0TfnkfolEcLvZ9nXb): 100% preservation of Buwen blue text, blue underlines, and comments on every sync; NEVER touch sibling 选股总览",
+    "Feishu is for supplement/veto/cognition ONLY, NEVER a closed whitelist blocking new 1B+ breakouts"
+  ],
+  "feishu_wiki": {
+    "space_id": "7681220535547743183",
+    "root_node_token": "G22mwLW8wi0TfnkfolEcLvZ9nXb",
+    "root_obj_token": "Hlqrdo6pLosKsixOb2TcN7unnue",
+    "protected_sibling_strategy_node": "DgCZwPvZxiU5n1kQgldcLfFunHe"
+  },
+  "global_anchor_schema_fields": [
+    "listing_region",
+    "yf_symbol",
+    "tradable_in_us_book",
+    "research_ssot_tier",
+    "research_ssot_verdict",
+    "research_bear_downside_pct"
+  ],
+  "tables": {
+    "us_taxonomy_prices_1b_plus": {
+      "path": "sim-portfolio/data/us_mainline_master/us_taxonomy_prices_1b_plus.parquet",
+      "required_cols": ["date", "ticker", "adj_close", "volume", "dollar_vol_m"],
+      "price_rule": "Split & dividend adjusted daily close (auto_adjust=True); paired with all_daily.parquet without mutating it"
+    },
+    "us_universe_profiles_1b_plus": {
+      "path": "sim-portfolio/data/us_mainline_master/us_universe_profiles_1b_plus.json",
+      "description": "Primary-source yfinance longBusinessSummary + NASDAQ screener + V4 + SSOT + liquidity facts for >=1B US & Global Core Nodes"
+    },
+    "us_l3_core_pools_latest": {
+      "path": "sim-portfolio/data/us_mainline_master/us_l3_core_pools_latest.json",
+      "description": "Single source of truth for 7 Books / ~22 L1 / ~64 sub-tracks (oligopoly & ecosystem), per-stock business understanding, LOO verification & SSOT joins"
+    },
+    "us_l3_review_parking_lot": {
+      "path": "sim-portfolio/data/us_mainline_master/us_l3_review_parking_lot.json",
+      "description": "Cross-chain / emerging <1B / decoupled stocks awaiting next sector review"
+    },
+    "buwen_us_overrides": {
+      "path": "sim-portfolio/data/us_mainline_master/buwen_us_overrides.json",
+      "description": "Manual promotions, vetoes, reassignments, and Feishu blue-underlined core stocks"
+    }
+  }
+}
