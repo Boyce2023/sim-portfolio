@@ -31,10 +31,12 @@ from history_ledger import build_15d_table_blocks, upsert_ledger_entry  # noqa: 
 from prompt_and_parser import ANALYST_SYSTEM_PROMPT, format_feishu_message, parse_l3_response  # noqa: E402
 from anti_corr_radar import compute_eod_radar, load_daily_matrices  # noqa: E402
 from entry_action_grader import (  # noqa: E402
-    classify_action, fetch_live_auction_gaps, format_auction_feishu_msg,
-    update_and_check_dip_queue, update_and_check_hold_watch,
+    classify_action, compute_auction_structure, fetch_live_auction_gaps,
+    fetch_live_auction_mcaps, format_auction_feishu_msg, format_interleaved_auction_chat_md,
+    load_t0_pool_stats, update_and_check_dip_queue, update_and_check_hold_watch,
 )
 from sector_stock_picker import build_sector_stock_hint, collect_required_codes  # noqa: E402
+from live_forward_ledger import build_30d_report_md, record_auction_pick, settle_open_records  # noqa: E402
 
 CLAUDE_HEADLESS = "/Users/huaichuaibeimeng/.claude/nexus/scripts/claude-headless"
 FS_REPLY = Path("/Users/huaichuaibeimeng/.claude/session-remote/fs-reply.sh")
@@ -110,6 +112,37 @@ def _push_feishu(msg: str) -> bool:
     return proc.returncode == 0
 
 
+def _dispatch_top3_to_research(today_str: str, bullish_names: list[str], l3_ids: list[str], l3_map: dict) -> bool:
+    """Idempotently dispatch morning Top-3 tracks to research (full screen+LOO+Feishu+astock3, NO Tonghuashun)."""
+    st_f = THIS_DIR / "research_dispatch_state.json"
+    prev = json.loads(st_f.read_text(encoding="utf-8")) if st_f.exists() else {}
+    if prev.get("last_dispatched_date") == today_str:
+        return False
+    reg_f = Path.home() / ".claude/session-registry/research.json"
+    if not reg_f.exists():
+        return False
+    cid = json.loads(reg_f.read_text(encoding="utf-8")).get("conversation_id", "")
+    if not cid:
+        return False
+    items = []
+    for idx, (nm, lid) in enumerate(zip(bullish_names[:3], l3_ids[:3]), 1):
+        l1 = (l3_map.get(lid) or {}).get("l1", "")
+        items.append(f"{idx}. {nm}（L1: {l1}）")
+    msg = (
+        f"[astock2 每日 09:10 自动派单 · {today_str} 前三板块完整核查]\n"
+        f"按 Buwen 长期指令，请对今日盘前前 3 板块逐一完整跑一遍 research + astock3 协作流程（严禁自动打开同花顺）：\n"
+        + "\n".join(items)
+        + "\n核查清单：①全 A 筛选、纯度核查与错池改正；②60d/250d 板块相关性（LOO）校验；"
+        "③边界不确定的票直接问 Buwen 拍板；④更新飞书表（Dual Guard 零损蓝字下划线）并派 astock3 更新 l3_core_pools_latest.json 入库及校验。"
+    )
+    proc = subprocess.run(["/Users/huaichuaibeimeng/.gemini/bin/agy", "agentapi", "send-message", cid, msg], capture_output=True, text=True, timeout=30, check=False)
+    ok = proc.returncode == 0
+    if ok:
+        _atomic_write_json(st_f, {"last_dispatched_date": today_str, "tracks": bullish_names[:3], "sent_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")})
+    print(f"[RESEARCH_DISPATCH] rc={proc.returncode} tracks={bullish_names[:3]}", flush=True)
+    return ok
+
+
 def _run_auction_slot(args: argparse.Namespace, now_cst: dt.datetime) -> int:
     t0 = time.time()
     today_str = now_cst.strftime("%Y-%m-%d")
@@ -145,20 +178,45 @@ def _run_auction_slot(args: argparse.Namespace, now_cst: dt.datetime) -> int:
     t1_gap = float(sum(g1_vals) / len(g1_vals))
     og_gap = float(sum(og_vals) / len(og_vals)) if og_vals else 0.0
     mkt_gap = float(sum(mkt_vals) / len(mkt_vals)) if mkt_vals else 0.0
-    grade = classify_action(radar, t1_gap=t1_gap, og_t1_gap=og_gap, mkt_t1_gap=mkt_gap)
+    t0_stats = load_t0_pool_stats(c1, trade_date)
+    code_gaps = {c: gaps[c][1] for c in c1 if c in gaps}
+    code_mcaps = fetch_live_auction_mcaps(c1)
+    structure = compute_auction_structure(g1_vals, t0_stats=t0_stats, code_gaps=code_gaps, code_mcaps=code_mcaps)
+    grade = classify_action(radar, t1_gap=t1_gap, og_t1_gap=og_gap, mkt_t1_gap=mkt_gap, structure=structure)
+    resonance_map: dict[int, float] = {}
+    if grade.get("category") == "能买" and grade.get("buy_tier") == "S":
+        for rk_i, seg_i in enumerate(state.get("bullish_names", [])[1:3], 2):
+            cs_i = mats["seg_to_codes"].get(seg_i, [])
+            g_i = [gaps[c][1] for c in cs_i if c in gaps]
+            if len(g_i) >= 4:
+                try:
+                    rad_i = compute_eod_radar(mats, trade_date, seg_i, mats["seg_to_grp"].get(seg_i, ""))
+                    st_i = compute_auction_structure(
+                        g_i, t0_stats=load_t0_pool_stats(cs_i, trade_date),
+                        code_gaps={c: gaps[c][1] for c in cs_i if c in gaps}, code_mcaps=fetch_live_auction_mcaps(cs_i),
+                    )
+                    gr_i = classify_action(rad_i, t1_gap=float(sum(g_i) / len(g_i)), og_t1_gap=0.0, mkt_t1_gap=mkt_gap, structure=st_i)
+                    if gr_i.get("category") == "能买" and gr_i.get("buy_tier") == "S":
+                        resonance_map[rk_i] = float(st_i["v2_score"])
+                except Exception:
+                    pass
     defer_item = {"signal_date": trade_date, "nm1": nm1, "l1_1": radar["l1_1"], "g1": radar["g1"]} if grade["category"] == "先等" else None
     dip_ready = update_and_check_dip_queue(mats, trade_date, new_defer_item=defer_item, write_disk=(not args.dry_run))
     buy_item = {"entry_date": today_str, "nm1": nm1, "og1": og1, "half_sold": False} if grade["category"] == "能买" else None
     if buy_item and not args.dry_run:
         update_and_check_hold_watch(mats, trade_date, new_buy_item=buy_item, write_disk=True)
-    msg = format_auction_feishu_msg(today_str, state, radar, grade, dip_ready)
     stock_hint, sector_picks = "", []
     try:
         stock_hint, sector_picks = build_sector_stock_hint(state.get("bullish_names", [])[:3], trade_date, "auction", live_gaps=gaps)
-        if stock_hint:
-            msg = msg + "\n\n" + stock_hint
     except Exception as _exc:
         print(f"[WARN] sector_stock_picker skipped in auction: {_exc}", file=sys.stderr)
+    msg = format_auction_feishu_msg(today_str, state, radar, grade, dip_ready, sector_picks=sector_picks, resonance_map=resonance_map)
+    table_30d_md = ""
+    try:
+        table_30d_md = build_30d_report_md(n_days=30)
+    except Exception as _exc:
+        print(f"[WARN] 30d table build skipped: {_exc}", file=sys.stderr)
+    chat_md = format_interleaved_auction_chat_md(today_str, state, radar, grade, sector_picks=sector_picks, resonance_map=resonance_map, table_30d_md=table_30d_md)
     elapsed = round(time.time() - t0, 2)
     if args.dry_run:
         status_tag = "BUY" if grade.get("category") == "能买" else "UNMARKED"
@@ -170,13 +228,19 @@ def _run_auction_slot(args: argparse.Namespace, now_cst: dt.datetime) -> int:
     state["radar"] = radar
     state["auction_grade"] = grade
     state["auction_feishu_msg"] = msg
+    state["auction_chat_md"] = chat_md
+    state["auction_resonance"] = resonance_map
     state["auction_sector_picks"] = sector_picks
     state["auction_ran_at"] = now_cst.strftime("%Y-%m-%d %H:%M:%S")
     if args.notify:
         state["auction_pushed_date"] = today_str
     _atomic_write_json(ARCHIVE_DIR / f"{today_str}_auction.json", {"today": today_str, "base_date": trade_date, "nm1": nm1, "radar": radar, "grade": grade, "dip_ready": dip_ready, "msg": msg})
     _atomic_write_json(STATE_JSON, state)
-    print(f"[DONE AUCTION] today={today_str} {nm1} -> {grade['category']}({grade['score']}) gap={t1_gap:+.2f}% og={og_gap:+.2f}% elapsed={elapsed}s", flush=True)
+    try:
+        record_auction_pick(today_str, trade_date, state.get("bullish_names", []), grade, sector_picks=sector_picks)
+    except Exception as _exc:
+        print(f"[WARN] live_forward_ledger record skipped: {_exc}", file=sys.stderr)
+    print(f"[DONE AUCTION] today={today_str} {nm1} -> {grade['category']}({grade.get('buy_tier','')}/{grade['score']}) gap={t1_gap:+.2f}% v2={grade.get('v2_score')} elapsed={elapsed}s", flush=True)
     return 0
 
 
@@ -284,6 +348,17 @@ def main() -> int:
         if not ok:
             return 3
     _atomic_write_json(STATE_JSON, rec)
+    if args.slot == "eod":
+        try:
+            settle_open_records(dry_run=False)
+            build_30d_report_md(n_days=30)
+        except Exception as _exc:
+            print(f"[WARN] live_forward_ledger settle skipped: {_exc}", file=sys.stderr)
+    elif args.slot == "morning":
+        try:
+            _dispatch_top3_to_research(today_str, rec["bullish_names"], rec["bullish_tracks"], store.l3_map)
+        except Exception as _exc:
+            print(f"[WARN] research dispatch skipped: {_exc}", file=sys.stderr)
     print(f"[DONE] date={trade_date} slot={args.slot} bull={rec['bullish_names']} elapsed={elapsed}s rss={rec['rss_mb']}MB", flush=True)
     return 0
 

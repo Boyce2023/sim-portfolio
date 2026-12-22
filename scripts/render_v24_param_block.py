@@ -45,6 +45,9 @@ V25_ONLY_SELL_KEYS = frozenset({
     "SELL_CHASE_STEP_SEC",
     "SELL_HARD_FLOOR_SEC",
     "SELL_LINKED_BO_WARN_PCT",
+    "TAIL_D4B_CANDS",
+    "TAIL_D4B_REAL_TURN_MIN",
+    "TAIL_D4B_PARK_SWAP",
 })
 V25_IGNORED_KEYS = V25_ONLY_SELL_KEYS | frozenset({
     "AUTO_JSON_ENABLED",
@@ -99,6 +102,17 @@ def _normalize_overrides(
             flat.update(overrides["buy"])
         if isinstance(overrides.get("sell"), dict):
             flat.update(overrides["sell"])
+        if keep_v25:
+            if "tail_d4b_cands" in overrides and overrides["tail_d4b_cands"] is not None:
+                flat["TAIL_D4B_CANDS"] = [
+                    (str(x[0]), float(x[1]), float(x[2]))
+                    for x in overrides["tail_d4b_cands"]
+                    if isinstance(x, (list, tuple)) and len(x) == 3
+                ]
+            if "tail_d4b_real_turn_min" in overrides and overrides["tail_d4b_real_turn_min"] is not None:
+                flat["TAIL_D4B_REAL_TURN_MIN"] = float(overrides["tail_d4b_real_turn_min"])
+            if "tail_d4b_park_swap" in overrides and overrides["tail_d4b_park_swap"] is not None:
+                flat["TAIL_D4B_PARK_SWAP"] = bool(overrides["tail_d4b_park_swap"])
     else:
         flat = dict(overrides)
         if keep_v25 and force_auto_json_false:
@@ -172,6 +186,26 @@ def render_block(overrides: dict, target: str = "v24") -> str:
     return _render_lines(raw_lines, START_LINE, END_LINE, filtered, "v24")
 
 
+def copy_text_verified(rendered: str, check_s4_sentinels: bool = True) -> int:
+    """Copy UTF-8 text via pbcopy with strict UTF-8 env and pbpaste line-count/content/sentinel readback check."""
+    clip_env = {**os.environ, "LANG": "en_US.UTF-8", "LC_ALL": "en_US.UTF-8"}
+    clip_env.pop("__CF_USER_TEXT_ENCODING", None)
+    subprocess.run(["pbcopy"], input=rendered.encode("utf-8"), check=True, env=clip_env)
+    pasted = subprocess.run(["pbpaste"], capture_output=True, check=True, env=clip_env).stdout.decode("utf-8")
+    exp_lines = rendered.splitlines()
+    got_lines = pasted.splitlines()
+    if len(got_lines) != len(exp_lines):
+        raise RuntimeError(f"pbpaste line count mismatch: got={len(got_lines)} exp={len(exp_lines)}")
+    if pasted != rendered:
+        raise RuntimeError(f"pbpaste UTF-8 content mismatch: got={len(pasted)} chars exp={len(rendered)} chars")
+    if ("???" in pasted) and ("???" not in rendered):
+        raise RuntimeError("pbpaste UTF-8 corruption detected ('???' placeholder present)")
+    if check_s4_sentinels:
+        if ("_PARAM_BLOCK_START_GUARD" not in pasted) or ("_PARAM_BLOCK_END_GUARD" not in pasted):
+            raise RuntimeError("pbpaste sentinel guard missing in S4 parameter block")
+    return len(got_lines)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Render exact daily BigQMT param block (S4.0 or legacy V24 L24-L70)")
     ap.add_argument("--json", default="", help="JSON dict of param overrides or emitter signal payload")
@@ -194,8 +228,7 @@ def main():
         ap.error("one of --json or --json-file is required")
     rendered = render_block(ov, target=args.target)
     if args.pbcopy:
-        clip_env = dict(os.environ, LC_ALL="en_US.UTF-8", LANG="en_US.UTF-8", __CF_USER_TEXT_ENCODING="0x1F5:0x08000100:0x08000100")
-        subprocess.run(["pbcopy"], input=rendered.encode("utf-8"), check=True, env=clip_env)
+        copy_text_verified(rendered, check_s4_sentinels=(args.target == "s4"))
     if args.target == "s4":
         s_ln, e_ln = get_s4_block_range()
         print(f"# [覆盖 s4 第 {s_ln} 行至第 {e_ln} 行 · 共 {e_ln - s_ln + 1} 行 · ast.parse PASS]")

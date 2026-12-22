@@ -726,6 +726,27 @@ def emit_daily_signal(
     pick_meta["d4b_tail_traffic_label"] = str(d4b_tl.get("label") or "")
     pick_meta["d4b_tail_traffic_detail"] = str(d4b_tl.get("detail") or "")
 
+    tail_d4b_cands: list = []
+    tail_d4b_real_turn_min: float = 40.0
+    tail_d4b_park_swap: bool = False
+    if (not premarket) and pick_meta["d4b_tail_traffic_light"] == "YELLOW_WAIT":
+        try:
+            import duli_4b_tail_scanner as _d4b_mc
+            mc = _d4b_mc.compute_d4b_morning_candidates(
+                asof_date=(str(res_v22.get("sig_date") or "").strip()[:10] or None),
+                today_str=trade_date,
+                sell_plan_path=sell_plan_path,
+                snapshot_path=snapshot_path,
+            )
+            tail_d4b_cands = list(mc.get("tail_d4b_cands") or [])
+            tail_d4b_real_turn_min = float(mc.get("tail_d4b_real_turn_min") or 40.0)
+            sell_already_clearing = bool(sell.get("SELL_BASKET")) or float(sell.get("SELL_0925_CUT_BELOW") or 0.0) >= 9000.0
+            tail_d4b_park_swap = bool(tail_d4b_cands) and bool(mc.get("tail_d4b_park_swap")) and (not sell_already_clearing)
+            pick_meta["tail_d4b_park_swap_reason"] = str(mc.get("park_swap_reason") or "")
+        except Exception as _exc_d4mc:
+            print(f"[WARN emitter] compute_d4b_morning_candidates fail-closed: {type(_exc_d4mc).__name__}: {_exc_d4mc}", file=sys.stderr)
+            tail_d4b_cands, tail_d4b_park_swap = [], False
+
     if str(pick_meta.get("strategy") or "").strip() == "s_a2_tech_top2_yield" and "（可调整）" not in str(pick_meta.get("v22_pick") or ""):
         name_lbl, a2_tag = _format_a2_yield_label(str(buy.get("BUY_CODE") or ""), pick_meta)
         op_v = pick_meta.get("open_pct")
@@ -745,6 +766,9 @@ def emit_daily_signal(
         "dry_run_emit": bool(dry_run_emit),
         "elapsed_sec": elapsed_sec,
         "d4b_tail_traffic_light": pick_meta["d4b_tail_traffic_light"],
+        "tail_d4b_cands": tail_d4b_cands,
+        "tail_d4b_real_turn_min": tail_d4b_real_turn_min,
+        "tail_d4b_park_swap": tail_d4b_park_swap,
         "buy": buy,
         "sell": sell,
         "pick_meta": pick_meta,

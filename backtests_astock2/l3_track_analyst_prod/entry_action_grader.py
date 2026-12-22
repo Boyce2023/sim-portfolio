@@ -15,13 +15,147 @@ DIP_QUEUE_JSON = Path(__file__).resolve().parent / "dip_watch_queue.json"
 HOLD_QUEUE_JSON = Path(__file__).resolve().parent / "hold_watch_queue.json"
 
 
+def load_t0_pool_stats(codes: list[str], trade_date: str) -> dict[str, Any]:
+    """Single fast DuckDB query on a_daily for T0 pool stats: t0_std, lu_codes, track_r20_prev."""
+    empty = {"t0_std": 0.0, "lu_codes": [], "t0_lu_cnt": 0, "track_r20_prev": 0.0}
+    if not codes or not trade_date:
+        return empty
+    try:
+        import duckdb
+        pq = Path("/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/cn_hk_price_db/a_daily.parquet")
+        c_in = ",".join(f"'{str(c)[:6]}'" for c in codes)
+        con = duckdb.connect(":memory:")
+        df = con.execute(f"""
+            SELECT substr(ticker,1,6) AS c, strftime(date,'%Y-%m-%d') AS dt,
+                   close/NULLIF(qfq_factor,0) AS ac
+            FROM read_parquet('{pq}')
+            WHERE substr(ticker,1,6) IN ({c_in})
+              AND date <= DATE '{trade_date}' AND date >= DATE '{trade_date}' - INTERVAL 45 DAY
+            ORDER BY c, dt
+        """).df()
+        t0_rets, lu_codes, r20s = [], [], []
+        for c, g in df.groupby("c"):
+            g = g.sort_values("dt")
+            if g["dt"].iloc[-1] != trade_date or len(g) < 2:
+                continue
+            r1 = (float(g["ac"].iloc[-1]) / float(g["ac"].iloc[-2]) - 1.0) * 100.0
+            t0_rets.append(r1)
+            th = 19.5 if str(c).startswith(("30", "68")) else (29.5 if str(c).startswith(("8", "4", "92")) else 9.5)
+            if r1 >= th:
+                lu_codes.append(str(c))
+            if len(g) >= 21 and float(g["ac"].iloc[-21]) > 0:
+                r20s.append((float(g["ac"].iloc[-1]) / float(g["ac"].iloc[-21]) - 1.0) * 100.0)
+        return {
+            "t0_std": round(float(np.std(t0_rets, ddof=0)), 2) if t0_rets else 0.0,
+            "lu_codes": lu_codes,
+            "t0_lu_cnt": len(lu_codes),
+            "track_r20_prev": round(float(np.mean(r20s)), 2) if r20s else 0.0,
+        }
+    except Exception:
+        return empty
+
+
+def fetch_live_auction_mcaps(codes: list[str]) -> dict[str, float]:
+    """Zero-PE Tencent live float market cap (yi RMB, field 44) for mcap_minus_eq calculation."""
+    if not codes:
+        return {}
+    def _sym(c: str) -> str:
+        c = str(c)[:6]
+        return ("sh" if c.startswith(("6", "9")) else ("bj" if c.startswith(("4", "8", "92")) else "sz")) + c
+    out: dict[str, float] = {}
+    syms = [_sym(c) for c in sorted(set(codes))]
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    for i in range(0, len(syms), 100):
+        try:
+            req = urllib.request.Request("http://qt.gtimg.cn/q=" + ",".join(syms[i:i + 100]), headers={"User-Agent": "Mozilla/5.0"})
+            txt = opener.open(req, timeout=8).read().decode("gbk", errors="ignore")
+            for line in txt.splitlines():
+                if '="' not in line: continue
+                p = line.split('="', 1)[1].rstrip('";').split("~")
+                if len(p) > 44 and p[44]:
+                    out[p[2]] = float(p[44])
+        except Exception:
+            continue
+    return out
+
+
+def compute_auction_structure(
+    g1_vals: list[float],
+    t0_lu_cnt: int | None = None,
+    t0_stats: dict[str, Any] | None = None,
+    code_gaps: dict[str, float] | None = None,
+    code_mcaps: dict[str, float] | None = None,
+) -> dict[str, Any]:
+    """RD082 G8-V2 6-pillar scorecard + Eq5 zero-weight tracker (S>=2.5 / A 0.5..2.0 / B<0.5)."""
+    if not g1_vals:
+        return {"std_gap": 0.0, "top1_pos_share": 0.0, "bowley": 0.0, "top1_lead": 0.0, "mcap_minus_eq": 0.0,
+                "t0_std": 0.0, "t0_lu_cnt": t0_lu_cnt or 0, "lu_med_gap": None, "track_r20_prev": 0.0,
+                "strong_struct": True, "v2_score": 2.5, "eq5_score": 2}
+    arr = np.array(sorted(g1_vals, reverse=True), dtype=float)
+    mu, sd = float(arr.mean()), float(arr.std(ddof=0))
+    q75, q50, q25 = np.percentile(arr, [75, 50, 25])
+    iqr = float(q75 - q25)
+    bowley = float((q75 + q25 - 2.0 * q50) / iqr) if iqr > 1e-6 else 0.0
+    pos = np.maximum(arr, 0.0)
+    pos_sum = float(pos.sum())
+    top1_sh = float(pos[0] / pos_sum) if pos_sum > 0.2 else 0.0
+    top1_lead = float(arr[0] - arr[1]) if len(arr) >= 2 else 0.0
+    strong = bool((sd >= 2.0) or (top1_sh >= 0.45))
+
+    mcap_minus_eq = 0.0
+    if code_gaps and code_mcaps:
+        pairs = [(code_gaps[c], max(code_mcaps.get(c, 0.0), 0.0)) for c in code_gaps if code_mcaps.get(c, 0.0) > 0]
+        if pairs:
+            tot_mc = sum(m for _, m in pairs)
+            if tot_mc > 0:
+                mcap_gap = sum(g * m for g, m in pairs) / tot_mc
+                mcap_minus_eq = float(mcap_gap - mu)
+
+    ts = t0_stats or {}
+    t0_std = float(ts.get("t0_std", 0.0))
+    lu_codes = list(ts.get("lu_codes") or [])
+    lu_cnt = int(ts["t0_lu_cnt"]) if "t0_lu_cnt" in ts else (int(t0_lu_cnt) if t0_lu_cnt is not None else 0)
+    r20 = float(ts.get("track_r20_prev", 0.0))
+    lu_gaps = [code_gaps[c] for c in lu_codes if code_gaps and c in code_gaps]
+    lu_med = round(float(np.median(lu_gaps)), 2) if lu_gaps else None
+
+    # G8-V2 6-pillar scorecard (2Y verified: S>=2.5 n=122 D5=+5.28% win=77% DD=-2.61%)
+    climax_dead = (lu_cnt >= 4) and ((lu_med if lu_med is not None else 0.0) < 2.0)
+    climax_soft = (lu_cnt >= 4) and ((lu_med if lu_med is not None else 0.0) >= 2.0)
+    p1 = 2.0 if strong else -1.0
+    p2 = 2.0 if bowley >= 0.25 else (0.5 if bowley > -0.15 else -1.5)
+    p3 = 1.5 if mcap_minus_eq <= -0.30 else (-1.0 if abs(mcap_minus_eq) < 0.15 else 0.0)
+    p4 = 1.0 if t0_std >= 3.5 else 0.0
+    p5 = -2.5 if climax_dead else (-0.5 if climax_soft else (0.5 if lu_cnt in (1, 2) else 0.0))
+    p6 = 1.0 if r20 <= 5.0 else (-1.0 if r20 >= 18.0 else 0.0)
+    v2_score = round(p1 + p2 + p3 + p4 + p5 + p6, 1)
+
+    # Zero-weight Eq5 tracker (for parallel live OOS verification without R20)
+    eq5 = (
+        (1 if strong else -1)
+        + (1 if bowley >= 0.20 else (-1 if bowley <= -0.15 else 0))
+        + (1 if mcap_minus_eq <= -0.25 else (-1 if abs(mcap_minus_eq) < 0.15 else 0))
+        + (1 if t0_std >= 3.5 else (-1 if t0_std < 2.2 else 0))
+        + (-1 if climax_dead else (1 if lu_cnt in (1, 2) else 0))
+    )
+    return {
+        "std_gap": round(sd, 2), "top1_pos_share": round(top1_sh, 3), "bowley": round(bowley, 3),
+        "top1_lead": round(top1_lead, 2), "mcap_minus_eq": round(mcap_minus_eq, 2),
+        "t0_std": round(t0_std, 2), "t0_lu_cnt": lu_cnt, "lu_med_gap": lu_med,
+        "track_r20_prev": round(r20, 2), "strong_struct": strong,
+        "v2_score": v2_score, "eq5_score": int(eq5),
+        "v2_parts": {"p1": p1, "p2": p2, "p3": p3, "p4": p4, "p5": p5, "p6": p6},
+    }
+
+
 def classify_action(
     radar: dict[str, Any],
     t1_gap: float | None = None,
     og_t1_gap: float | None = None,
     mkt_t1_gap: float | None = None,
+    structure: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """C1 binary decision verified on 24 months (390d): rel_vr < 3.0x and (no pre_alert or 0.3 <= t1_ex < 2.0)."""
+    """C1 + RD082 Scheme-1 (A7): rel_vr<3.0x, pre_alert t1_ex in [0.3,2.0), plus strong_struct (std>=2.0% or top1_pos_share>=45%)."""
     w_sharp = bool(radar.get("w_sharp"))
     bw_hit = bool(radar.get("bw_hit"))
     rel_vr = float(radar.get("rel_vr") or 0.0)
@@ -59,12 +193,25 @@ def classify_action(
     else:
         cat, score, hint = "能买", 90, "盘前对手盘安静且未爆天量，可按节奏买"
 
-    return {
-        "stage": "auction", "score": score, "category": cat, "hint": hint,
+    buy_tier = ""
+    if cat == "能买" and structure is not None:
+        v2 = float(structure.get("v2_score", 0.0))
+        if v2 >= 2.5:
+            buy_tier, score, hint = "S", 95, f"S档(V2={v2:+.1f}分)，强结构高胜率优先"
+        elif v2 >= 0.5:
+            buy_tier, score, hint = "A", 80, f"A档(V2={v2:+.1f}分)，中等赔率按节奏参与"
+        else:
+            buy_tier, score, hint = "B", 65, f"B档(V2={v2:+.1f}分)，弱结构仅作轻仓或连榜观察"
+
+    out = {
+        "stage": "auction", "score": score, "category": cat, "buy_tier": buy_tier, "hint": hint,
         "t1_gap": round(float(t1_gap), 2), "mkt_t1_gap": round(mkt_gap, 2),
         "t1_ex_gap": round(t1_ex, 2), "og_t1_gap": round(og_gap, 2),
         "og_ex_gap": round(og_ex, 2), "rel_vr": round(rel_vr, 2), "reasons": notes,
     }
+    if structure is not None:
+        out.update(structure)
+    return out
 
 
 def fetch_live_auction_gaps(codes: list[str]) -> dict[str, tuple[str, float]]:
@@ -183,25 +330,109 @@ def _fmt_pct(val: float, pos_prefix: str = "+", neg_prefix: str = "低开") -> s
 
 
 def format_auction_feishu_msg(
-    today_str: str, state: dict[str, Any], radar: dict[str, Any], grade: dict[str, Any], dip_ready: list[str]
+    today_str: str,
+    state: dict[str, Any],
+    radar: dict[str, Any],
+    grade: dict[str, Any],
+    dip_ready: list[str],
+    sector_picks: list[dict[str, Any]] | None = None,
+    resonance_map: dict[int, float] | None = None,
 ) -> str:
-    """Always emit clean 09:25 card; tag 【能买】 only when C1 passes, leave blank otherwise (zero 先等)."""
+    """Minimal clean Feishu 09:25 card: Track 1 + 3 stocks -> Track 2 + 3 stocks -> Track 3 + 3 stocks."""
     is_buy = grade.get("category") == "能买"
     bulls = list(state.get("bullish_names") or [])
-    og1 = radar.get("og1") or "消费"
     mkt_gap = float(grade.get("mkt_t1_gap", 0.0))
     t1_ex = float(grade.get("t1_ex_gap", grade["t1_gap"] - mkt_gap))
-    rel_vr = float(grade.get("rel_vr", radar.get("rel_vr") or 0.0))
-    lines = [f"【09:25 赛道竞价（{today_str.replace('-', '/')}）】"]
-    for idx, nm in enumerate(bulls[:3], 1):
-        tag = " 【能买】" if (idx == 1 and is_buy) else ""
-        lines.append(f"{idx}. {nm}{tag}")
+    tier = str(grade.get("buy_tier") or "")
+    v2 = grade.get("v2_score")
+    picks_by_rk = {int(p.get("track_rank", 0)): p for p in (sector_picks or [])}
+    res_map = resonance_map or {}
     t1_s = _fmt_pct(float(grade["t1_gap"]), "+", "低开")
     ex_s = _fmt_pct(t1_ex, "超大盘+", "弱大盘")
-    mk_s = _fmt_pct(mkt_gap, "+", "低开")
-    og_s = _fmt_pct(float(grade["og_t1_gap"]), "+", "低开")
-    vr_s = f" | 昨相对放量{rel_vr:.2f}倍" if rel_vr > 0 else ""
-    lines.append(f"竞价读数：首推{t1_s}（{ex_s}） | 全市场{mk_s} | {og1}{og_s}{vr_s}")
+
+    lines = [f"09:25 竞价定稿 {today_str.replace('-', '/')}"]
+    for idx, nm in enumerate(bulls[:3], 1):
+        sp = picks_by_rk.get(idx)
+        lf = (sp.get("lifeline", "") if sp else "").split("（")[0]
+        parts = [f"{idx}. {nm}"]
+        if idx == 1:
+            if is_buy:
+                parts.append(f"能买 {tier}档({float(v2):+.1f})" if v2 is not None else "能买")
+            parts.append(f"竞价 {t1_s}({ex_s})")
+        elif idx in res_map:
+            parts.append(f"共振副线({res_map[idx]:+.1f})")
+        if lf:
+            parts.append(lf)
+        lines.append("\n" + " · ".join(parts))
+        if sp and sp.get("picks"):
+            for k, pk in enumerate(sp["picks"][:3], 1):
+                gp = pk.get("open_gap")
+                gp_s = f"{gp:+.2f}%" if gp is not None else "待竞价"
+                lines.append(f"  {k}. {pk.get('name','')} {pk.get('code','')} | {gp_s} | {pk.get('tags','')}")
+        else:
+            lines.append("  暂无个股插件")
     if dip_ready:
-        lines.append("【企稳可接】" + "；".join(dip_ready[:2]))
+        lines.append("\n企稳可接：" + "；".join(dip_ready[:2]))
     return "\n".join(lines)
+
+
+def format_interleaved_auction_chat_md(
+    today_str: str,
+    state: dict[str, Any],
+    radar: dict[str, Any],
+    grade: dict[str, Any],
+    sector_picks: list[dict[str, Any]] | None = None,
+    resonance_map: dict[int, float] | None = None,
+    table_30d_md: str = "",
+) -> str:
+    """Minimal clean Markdown card: 1 plain header line + 3-row stock table per track, details collapsed at bottom."""
+    is_buy = grade.get("category") == "能买"
+    bulls = list(state.get("bullish_names") or [])
+    nm1 = bulls[0] if bulls else ""
+    tier = str(grade.get("buy_tier") or "")
+    v2 = grade.get("v2_score")
+    t1_ex = float(grade.get("t1_ex_gap", 0.0))
+    t1_s = _fmt_pct(float(grade["t1_gap"]), "+", "低开")
+    if is_buy:
+        head = f"`{today_str[5:].replace('-','/')} 竞价定稿：第 1 名「{nm1}」能买 {tier}档({float(v2):+.1f})，竞价 {t1_s}（超大盘 {t1_ex:+.2f}%）。`"
+    else:
+        head = f"`{today_str[5:].replace('-','/')} 竞价定稿：第 1 名「{nm1}」未达能买（超大盘 {t1_ex:+.2f}%），今天先看。`"
+    picks_by_rk = {int(p.get("track_rank", 0)): p for p in (sector_picks or [])}
+    res_map = resonance_map or {}
+    out = [head, ""]
+    for idx, nm in enumerate(bulls[:3], 1):
+        sp = picks_by_rk.get(idx)
+        lf = (sp.get("lifeline", "") if sp else "").split("（")[0]
+        parts = [f"{idx}. {nm}"]
+        if idx == 1:
+            if is_buy:
+                parts.append(f"能买 {tier}档({float(v2):+.1f})")
+            parts.append(f"竞价 {t1_s}(超大盘 {t1_ex:+.2f}%)")
+        elif idx in res_map:
+            parts.append(f"共振副线({res_map[idx]:+.1f})")
+        if lf:
+            parts.append(lf)
+        if not (sp and sp.get("picks")):
+            out.append(" · ".join(parts) + "（暂无个股插件）")
+            out.append("")
+            continue
+        out.append(" · ".join(parts))
+        out += ["| 票名 | 代码 | 今开 | 说明 |", "|---|---|---:|---|"]
+        for pk in sp["picks"][:3]:
+            gp = pk.get("open_gap")
+            gp_s = f"{gp:+.2f}%" if gp is not None else "待竞价"
+            out.append(f"| {pk.get('name','')} | {pk.get('code','')} | {gp_s} | {pk.get('tags','')} |")
+        out.append("")
+
+    detail_lines = []
+    if "std_gap" in grade:
+        sd, sh, bw = float(grade["std_gap"]), float(grade["top1_pos_share"]) * 100.0, float(grade["bowley"])
+        mc, r20 = float(grade.get("mcap_minus_eq", 0.0)), float(grade.get("track_r20_prev", 0.0))
+        lu, lum, eq5 = grade.get("t0_lu_cnt"), grade.get("lu_med_gap"), grade.get("eq5_score")
+        lu_s = f"昨涨停 {lu} 只" + (f"(溢价 {lum:+.1f}%)" if lum is not None else "") if lu is not None else ""
+        detail_lines.append(f"6 柱明细：标准差 {sd:.2f}% | 龙头占比 {sh:.0f}% | Bowley {bw:+.2f} | 市值差 {mc:+.2f}% | {lu_s} | 20 日 {r20:+.1f}% | 等权5柱 {int(eq5):+d}")
+    if table_30d_md:
+        detail_lines += ["", table_30d_md]
+    if detail_lines:
+        out += ["<details>", "<summary>展开看 6 柱明细与过去 30 天记录</summary>", ""] + detail_lines + ["", "</details>"]
+    return "\n".join(out)

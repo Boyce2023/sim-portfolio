@@ -98,6 +98,11 @@ SELL_2TO3_UNSEAL_BARS = 4         # s_2to3 未涨停股连续5m破均价根数 (>=4)
 SELL_2TO3_PM_HHMM = 1330          # s_2to3 全体持仓午后走弱监控起始时间
 SELL_2TO3_PM_BARS = 3             # s_2to3 全体持仓连续5m破均价根数 (>=3)
 SELL_2TO3_PM_MAX_PCT = -2.0       # s_2to3 全体持仓午后走弱实时涨幅上限 (%)
+
+# --- [模块 D] V25.5 早盘直贴原生尾盘独立四板条件单 (AUTO_JSON_ENABLED=False 也生效) ---
+TAIL_D4B_CANDS = []               # 09:25预填洁净4板 [(qcode, prev_close, real_free_mcap_yi), ...]; 非ON则空
+TAIL_D4B_REAL_TURN_MIN = 40.0     # 14:54真实自由流通换手率下限% (amount/1e8/real_free_mcap_yi*100)
+TAIL_D4B_PARK_SWAP = False        # True=仅当在持SELL_CODE为合规停泊仓时启用14:54 FORCE_1454_SWAP换入
 _PARAM_BLOCK_END_GUARD = "V254_END"  # 剪贴板尾行哨兵(严禁漏贴, 启动0.1秒校验防NameError)
 # =================================================================================
 
@@ -126,6 +131,7 @@ _REQUIRED_PARAM_BLOCK_KEYS = (
     "SELL_V232_20CM_ENABLED", "SELL_20CM_TRAIL_START_HHMM", "SELL_20CM_TRAIL_ARM_PCT", "SELL_20CM_TRAIL_DD_PP",
     "SELL_V232_2TO3_ENABLED", "SELL_2TO3_BUY_DAY_SEALED", "SELL_2TO3_HOLD_DAY",
     "SELL_2TO3_UNSEAL_HHMM", "SELL_2TO3_UNSEAL_BARS", "SELL_2TO3_PM_HHMM", "SELL_2TO3_PM_BARS", "SELL_2TO3_PM_MAX_PCT",
+    "TAIL_D4B_CANDS", "TAIL_D4B_REAL_TURN_MIN", "TAIL_D4B_PARK_SWAP",
 )
 
 
@@ -372,6 +378,8 @@ def _new_global_state():
         "auto_json_stale_open_logged": False,
         "auto_json_manual_buy": False,
         "auto_json_manual_sell": False,
+        "native_tail_d4b_done": False,
+        "native_tail_d4b_last_log_key": "",
         "swap_last_ms_ts": None,
     }
 
@@ -752,6 +760,33 @@ def _validate_config():
         pm_fv = _safe_float(SELL_2TO3_PM_MAX_PCT, None)
         if pm_fv is None or pm_fv < -20.0 or pm_fv > 20.0:
             errs.append("SELL_2TO3_PM_MAX_PCT={0} 必须在 [-20.0, 20.0] 之间".format(repr(SELL_2TO3_PM_MAX_PCT)))
+
+    if not isinstance(TAIL_D4B_PARK_SWAP, bool):
+        errs.append("TAIL_D4B_PARK_SWAP={0} 必须为布尔值 True 或 False".format(repr(TAIL_D4B_PARK_SWAP)))
+    if (not isinstance(TAIL_D4B_REAL_TURN_MIN, (int, float))) or isinstance(TAIL_D4B_REAL_TURN_MIN, bool):
+        errs.append("TAIL_D4B_REAL_TURN_MIN={0} 必须为数值".format(repr(TAIL_D4B_REAL_TURN_MIN)))
+    else:
+        rtm_fv = _safe_float(TAIL_D4B_REAL_TURN_MIN, -1.0)
+        if rtm_fv < 0.0 or rtm_fv > 500.0:
+            errs.append("TAIL_D4B_REAL_TURN_MIN={0} 必须在 [0.0, 500.0] 之间".format(repr(TAIL_D4B_REAL_TURN_MIN)))
+    if not isinstance(TAIL_D4B_CANDS, (list, tuple)):
+        errs.append("TAIL_D4B_CANDS 必须为列表或元组")
+    else:
+        for idx, item in enumerate(TAIL_D4B_CANDS):
+            if (not isinstance(item, (list, tuple))) or len(item) != 3:
+                errs.append("TAIL_D4B_CANDS[{0}] 必须为3元组 (qcode, prev_close, real_free_mcap_yi)".format(idx))
+                continue
+            ce_t = _validate_stock_code(item[0], "TAIL_D4B_CANDS[{0}][0]".format(idx))
+            if ce_t:
+                errs.append(ce_t)
+            elif not item[0]:
+                errs.append("TAIL_D4B_CANDS[{0}][0] 不能为空".format(idx))
+            pc_t = _safe_pos_float(item[1], 0.0)
+            rf_t = _safe_pos_float(item[2], 0.0)
+            if isinstance(item[1], bool) or pc_t <= 0.0:
+                errs.append("TAIL_D4B_CANDS[{0}][1] prev_close必须>0".format(idx))
+            if isinstance(item[2], bool) or rf_t <= 0.0:
+                errs.append("TAIL_D4B_CANDS[{0}][2] real_free_mcap_yi必须>0".format(idx))
 
     if BUY_MODE == "BASKET" and _safe_int(BUY_FIXED_SHARES, 0) > 0:
         warns.append("WARN BUY_MODE='BASKET' 忽略 BUY_FIXED_SHARES={0}, 改按资金1/N等权分配".format(BUY_FIXED_SHARES))
@@ -7534,6 +7569,8 @@ def _dispatch_tick_safe(ContextInfo, trigger_source="on_timer"):
                 last_ret = False
                 break
 
+            if 145400 <= hhmmss <= 145730:
+                _maybe_trigger_native_tail_d4b(ContextInfo, st)
             _check_sell_single(ContextInfo, hhmmss)
             _check_sell_basket(ContextInfo, hhmmss)
             pre_buy_av, pre_buy_ok = _get_avail_cash_safe()
@@ -7758,7 +7795,8 @@ def _apply_config_and_runtime_setup(ContextInfo, st, from_init=True, preserve_se
             if bc in sell_set:
                 _log("WARN 买卖标的重叠({0}): 旧仓未清前将自动锁买!".format(bc))
 
-    subs = _dedup_nonempty_codes([BUY_CODE, SELL_CODE] + list(BUY_BASKET or []) + list(SELL_BASKET or []))
+    _d4b_sub_codes = [str(it[0]) for it in (TAIL_D4B_CANDS or []) if isinstance(it, (list, tuple)) and len(it) >= 1 and it[0]]
+    subs = _dedup_nonempty_codes([BUY_CODE, SELL_CODE] + list(BUY_BASKET or []) + list(SELL_BASKET or []) + _d4b_sub_codes)
     _subscribe_realtime_quotes(ContextInfo, subs)
 
     st["initialized"] = True
@@ -7798,7 +7836,13 @@ def _apply_config_and_runtime_setup(ContextInfo, st, from_init=True, preserve_se
                     s_tgt, SELL_STRATEGY, SELL_OPEN_DELAY_SEC, up_tag, SELL_OPEN_INIT_LEVEL, SELL_CHASE_STEP_SEC, SELL_HARD_FLOOR_SEC)
         else:
             sell_card = "无卖出任务"
-        tail_card = "14:55尾盘直买{0}".format(BUY_CODE) if BUY_MODE == "TAIL_DIRECT" else ("尾盘卖法={0}".format(SELL_1455_MODE) if SELL_CODE else "无尾盘单")
+        if BUY_MODE == "TAIL_DIRECT":
+            tail_card = "14:55尾盘直买{0}".format(BUY_CODE)
+        elif TAIL_D4B_CANDS:
+            _d4b_cs = ",".join(str(it[0]) for it in TAIL_D4B_CANDS if isinstance(it, (list, tuple)) and len(it) >= 1 and it[0])
+            tail_card = "原生尾盘四板待命[{0}](换手>={1:.1f}%,换仓={2})".format(_d4b_cs, _safe_nonneg_float(TAIL_D4B_REAL_TURN_MIN, 40.0), bool(TAIL_D4B_PARK_SWAP))
+        else:
+            tail_card = "尾盘卖法={0}".format(SELL_1455_MODE) if SELL_CODE else "无尾盘单"
         _log("[今日任务卡] 买={0} | 卖={1} | 尾盘={2}".format(buy_card, sell_card, tail_card))
     return True
 
@@ -8179,6 +8223,296 @@ def _try_load_auto_json_tail(ContextInfo, st):
     except Exception as _et:
         _v25_log_reject_once(st, "TAIL_EXC:" + type(_et).__name__, "[AUTO_JSON][TAIL] 热加载异常(已拦截): {0}".format(_et))
         return False
+
+
+def _has_broker_morning_buy_safe():
+    """Query ORDER/DEAL strictly for any morning buy order/deal today (handles mid-day restart)."""
+    if DRY_RUN:
+        return (False, "DRY_RUN_NO_BROKER_BUY")
+    try:
+        ord_list = get_trade_detail_data(ACCOUNT_ID, "stock", "ORDER")
+        if not isinstance(ord_list, (list, tuple)):
+            return (True, "ORD_QUERY_FAIL")
+        for o in ord_list:
+            st_v = _safe_int(getattr(o, "m_nOrderStatus", None), None)
+            op_v = _safe_int(getattr(o, "m_nOpType", None), -1)
+            off_v = _safe_int(getattr(o, "m_nOffsetFlag", None), -1)
+            rmk_v = str(getattr(o, "m_strRemark", "") or "")
+            tr_v = max(
+                _safe_int(getattr(o, "m_nVolumeTraded", 0), 0),
+                _safe_int(getattr(o, "m_nTradedVolume", 0), 0),
+            )
+            is_buy_o = (op_v == 23) or (off_v == 48) or (BUY_TAG in rmk_v)
+            if is_buy_o and (st_v is None or st_v in _ACTIVE_OR_FILLED_STATUSES or tr_v > 0):
+                return (True, "HAS_MORNING_BUY_ORD:{0}:{1}".format(_code6(getattr(o, "m_strInstrumentID", "")), st_v))
+        deal_list = get_trade_detail_data(ACCOUNT_ID, "stock", "DEAL")
+        if not isinstance(deal_list, (list, tuple)):
+            return (True, "DEAL_QUERY_FAIL")
+        for d in deal_list:
+            op_d = _safe_int(getattr(d, "m_nOpType", None), -1)
+            off_d = _safe_int(getattr(d, "m_nOffsetFlag", None), -1)
+            rmk_d = str(getattr(d, "m_strRemark", "") or "")
+            vol_d = _safe_int(getattr(d, "m_nVolume", 0), 0)
+            is_buy_d = (op_d == 23) or (off_d == 48) or (BUY_TAG in rmk_d)
+            if is_buy_d and vol_d > 0:
+                return (True, "HAS_MORNING_BUY_DEAL:{0}:{1}".format(_code6(getattr(d, "m_strInstrumentID", "")), vol_d))
+        return (False, "NO_BROKER_BUY")
+    except Exception as e:
+        _log("ERR _has_broker_morning_buy_safe: {0}".format(e))
+        return (True, "EXC:{0}".format(type(e).__name__))
+
+
+def _log_native_tail_once(st, key, msg):
+    if st.get("native_tail_d4b_last_log_key") != key:
+        st["native_tail_d4b_last_log_key"] = key
+        _log(msg)
+
+
+def _maybe_trigger_native_tail_d4b(ContextInfo, st):
+    """V25.5 self-contained 09:25 morning-paste tail s_duli_4b conditional order (runs even when AUTO_JSON_ENABLED=False)."""
+    if st.get("native_tail_d4b_done"):
+        return False
+    cands = list(TAIL_D4B_CANDS or [])
+    if not cands:
+        return False
+    hhmmss = _hhmmss_int()
+    if hhmmss < 145400 or hhmmss > 145730:
+        return False
+    if BUY_MODE == "TAIL_DIRECT":
+        st["native_tail_d4b_done"] = True
+        return False
+    if _has_morning_buy_activity(st):
+        st["native_tail_d4b_done"] = True
+        _log("[NATIVE_TAIL_D4B] 拦截: 当日内存状态已有早盘买入记录, 严禁双仓!")
+        return False
+    if BUY_MODE != "NONE" and _has_pending_buy_task():
+        _log_native_tail_once(st, "WAIT_MORNING_BUY_PENDING", "[NATIVE_TAIL_D4B] 暂缓: 早盘买入任务({0})尚未结束".format(BUY_MODE))
+        return False
+
+    is_park_swap = bool(TAIL_D4B_PARK_SWAP)
+    s_pc = 0.0
+    s_zt = 0.0
+    if is_park_swap:
+        # If user already manually sold the park stock before 14:54, gracefully fall back to empty-cash mode!
+        emp_chk, _emp_chk_rsn = _is_broker_account_empty_safe()
+        if emp_chk:
+            has_bb0, bb0_rsn = _has_broker_morning_buy_safe()
+            if has_bb0:
+                if bb0_rsn in ("ORD_QUERY_FAIL", "DEAL_QUERY_FAIL") or bb0_rsn.startswith("EXC:"):
+                    _log_native_tail_once(st, "WAIT_BB0:" + bb0_rsn, "[NATIVE_TAIL_D4B] 早盘买单核验瞬断({0}), 下秒重试".format(bb0_rsn))
+                    return False
+                st["native_tail_d4b_done"] = True
+                _log("[NATIVE_TAIL_D4B] 拦截: 柜台已有早盘买入记录({0}), 严禁双仓!".format(bb0_rsn))
+                return False
+            is_park_swap = False
+            _log_native_tail_once(st, "PARK_ALREADY_EMPTY", "[NATIVE_TAIL_D4B] 检测到原停泊仓已提前清仓为空仓, 自动切换空仓14:54:50尾盘直买模式")
+    if (not is_park_swap) and hhmmss < 145450:
+        return False
+    if is_park_swap:
+        if hhmmss >= 145630:
+            st["native_tail_d4b_done"] = True
+            _log("[NATIVE_TAIL_D4B] 已过14:56:30停泊换仓安全截止窗, 放弃今日尾盘换仓")
+            return False
+        if (not SELL_CODE) or bool(SELL_BASKET):
+            st["native_tail_d4b_done"] = True
+            _log("[NATIVE_TAIL_D4B] 拦截: TAIL_D4B_PARK_SWAP=True 但 SELL_CODE 为空或含 SELL_BASKET")
+            return False
+        sw_ok, sw_rsn = _is_broker_ready_for_1454_swap_safe(SELL_CODE)
+        if not sw_ok:
+            is_tr_sw = (
+                sw_rsn in ("ACCOUNT_OFFLINE", "POS_QUERY_FAIL", "ORD_QUERY_FAIL", "DEAL_QUERY_FAIL", "POS_DIRTY_VOL")
+                or sw_rsn.startswith("EXC:")
+                or sw_rsn.startswith("HAS_ACTIVE_ORD:")
+            )
+            if is_tr_sw:
+                _log_native_tail_once(st, "WAIT_SW:" + sw_rsn, "[NATIVE_TAIL_D4B] 等待停泊仓柜台就绪({0}), 下秒重试".format(sw_rsn))
+                return False
+            st["native_tail_d4b_done"] = True
+            _log("[NATIVE_TAIL_D4B] 拦截: 停泊仓14:54换仓核验未通过({0}), {1} 保持不动!".format(sw_rsn, SELL_CODE))
+            return False
+        s_ticks = _get_ticks_safe(ContextInfo, [SELL_CODE])
+        stk = _get_fresh_tick_or_none(s_ticks, SELL_CODE)
+        if not isinstance(stk, dict):
+            _log_native_tail_once(st, "WAIT_SELL_TICK", "[NATIVE_TAIL_D4B] 等待停泊仓 {0} 有效实时行情".format(SELL_CODE))
+            return False
+        s_last = _safe_pos_float(stk.get("lastPrice"), 0.0)
+        s_open = _safe_pos_float(stk.get("open"), 0.0)
+        s_pc = _safe_pos_float(SELL_PRE_CLOSE, 0.0) or _safe_pos_float(stk.get("lastClose"), 0.0)
+        if s_last <= 0.0 or s_open <= 0.0 or s_pc <= 0.0:
+            _log_native_tail_once(st, "WAIT_SELL_PX", "[NATIVE_TAIL_D4B] 停泊仓 {0} 行情异常(last={1:.2f}, open={2:.2f}, pre={3:.2f})".format(SELL_CODE, s_last, s_open, s_pc))
+            return False
+        s_dt = _resolve_eff_dt_floor(SELL_CODE, s_pc, stk)
+        s_zt = _resolve_eff_zt_cap(SELL_CODE, SELL_ZT_PX, stk)
+        s_has_bid = True
+        if "bidVol" in stk:
+            s_has_bid = _first_vol(stk.get("bidVol"), 0.0) > 0.0
+        if _is_sealed_dt(stk, s_dt) or (s_dt > 0.0 and s_last <= s_dt + 0.005) or (not s_has_bid):
+            st["native_tail_d4b_done"] = True
+            _log("[NATIVE_TAIL_D4B] 拦截: 停泊仓 {0} 封死跌停或买一量为0(last={1:.2f}, dt={2:.2f}, has_bid={3}), 放弃换仓!".format(SELL_CODE, s_last, s_dt, s_has_bid))
+            return False
+    else:
+        emp_ok, emp_rsn = _is_broker_account_empty_safe()
+        if not emp_ok:
+            is_tr_emp = (
+                emp_rsn in ("ACCOUNT_OFFLINE", "POS_QUERY_FAIL", "ORD_QUERY_FAIL", "POS_DIRTY_VOL")
+                or emp_rsn.startswith("EXC:")
+                or emp_rsn.startswith("HAS_ACTIVE_ORD:")
+            )
+            if is_tr_emp:
+                _log_native_tail_once(st, "WAIT_EMP:" + emp_rsn, "[NATIVE_TAIL_D4B] 等待空仓柜台就绪({0}), 下秒重试".format(emp_rsn))
+                return False
+            st["native_tail_d4b_done"] = True
+            _log("[NATIVE_TAIL_D4B] 拦截: 账户非空({0}), 严禁双仓!".format(emp_rsn))
+            return False
+        has_bb, bb_rsn = _has_broker_morning_buy_safe()
+        if has_bb:
+            if bb_rsn in ("ORD_QUERY_FAIL", "DEAL_QUERY_FAIL") or bb_rsn.startswith("EXC:"):
+                _log_native_tail_once(st, "WAIT_BB:" + bb_rsn, "[NATIVE_TAIL_D4B] 早盘买单核验瞬断({0}), 下秒重试".format(bb_rsn))
+                return False
+            st["native_tail_d4b_done"] = True
+            _log("[NATIVE_TAIL_D4B] 拦截: 柜台已有早盘买入记录({0}), 严禁双仓!".format(bb_rsn))
+            return False
+
+    qcodes = [str(it[0]) for it in cands if isinstance(it, (list, tuple)) and len(it) == 3 and it[0]]
+    ticks = _get_ticks_safe(ContextInfo, qcodes)
+    turn_min = _safe_nonneg_float(TAIL_D4B_REAL_TURN_MIN, 40.0)
+    hits = []
+    eval_notes = []
+    sell_c6 = _code6(SELL_CODE) if is_park_swap else ""
+    for item in cands:
+        if (not isinstance(item, (list, tuple))) or len(item) != 3:
+            continue
+        qcode = str(item[0] or "").strip()
+        pre_c = _safe_pos_float(item[1], 0.0)
+        rff_yi = _safe_pos_float(item[2], 0.0)
+        if (not qcode) or pre_c <= 0.0 or rff_yi <= 0.0:
+            eval_notes.append("{0}:SKIP(BAD_CFG)".format(qcode or "?"))
+            continue
+        if sell_c6 and _code6(qcode) == sell_c6:
+            eval_notes.append("{0}:SKIP(SAME_AS_SELL)".format(qcode))
+            continue
+        tk = _get_fresh_tick_or_none(ticks, qcode)
+        if not isinstance(tk, dict):
+            eval_notes.append("{0}:SKIP(NO_TICK)".format(qcode))
+            continue
+        last_px = _safe_pos_float(tk.get("lastPrice"), 0.0)
+        open_px = _safe_pos_float(tk.get("open"), 0.0)
+        high_px = _safe_pos_float(tk.get("high"), 0.0) or last_px
+        amt_raw = _safe_nonneg_float(tk.get("amount"), 0.0)
+        if last_px <= 0.0 or open_px <= 0.0:
+            eval_notes.append("{0}:SKIP(ZERO_PX)".format(qcode))
+            continue
+        now_pct = (last_px / pre_c - 1.0) * 100.0
+        open_pct = (open_px / pre_c - 1.0) * 100.0
+        high_pct = (high_px / pre_c - 1.0) * 100.0
+        amt_yi = amt_raw / 1e8
+        real_turn_pct = (amt_yi / rff_yi) * 100.0
+        dt_px = _resolve_eff_dt_floor(qcode, pre_c, tk)
+        zt_px = _resolve_eff_zt_cap(qcode, _calc_zt_px(qcode, pre_c), tk)
+        rsns = []
+        if not (-9.5 < now_pct < 0.0):
+            rsns.append("now={0:+.2f}%!".format(now_pct))
+        if dt_px > 0.0 and last_px <= dt_px + 0.005:
+            rsns.append("AT_DT")
+        if open_pct >= 5.0:
+            rsns.append("open={0:+.2f}%>=5".format(open_pct))
+        if high_pct >= 9.5:
+            rsns.append("high={0:+.2f}%>=9.5".format(high_pct))
+        if amt_raw <= 0.0:
+            rsns.append("NO_AMT")
+        elif real_turn_pct < turn_min:
+            rsns.append("turn={0:.1f}%<{1:.1f}%".format(real_turn_pct, turn_min))
+        if rsns:
+            eval_notes.append("{0}:SKIP({1},now={2:+.2f}%,turn={3:.1f}%)".format(qcode, "/".join(rsns), now_pct, real_turn_pct))
+        else:
+            hits.append((real_turn_pct, qcode, _round2(last_px), _round2(zt_px), now_pct, open_pct, high_pct, amt_yi))
+            eval_notes.append("{0}:PASS(now={1:+.2f}%,open={2:+.2f}%,high={3:+.2f}%,turn={4:.1f}%)".format(qcode, now_pct, open_pct, high_pct, real_turn_pct))
+
+    if not hits:
+        _log_native_tail_once(
+            st,
+            "SKIP|" + "|".join(eval_notes),
+            "[NATIVE_TAIL_D4B] 暂未命中 ({0}) | {1}".format("换仓待命" if is_park_swap else "空仓待命", " ; ".join(eval_notes)),
+        )
+        return False
+
+    hits.sort(key=lambda x: x[0], reverse=True)
+    w_turn, w_code, w_last, w_zt, w_now_pct, w_open_pct, w_high_pct, w_amt_yi = hits[0]
+    g = globals()
+    g["BUY_MODE"] = "TAIL_DIRECT"
+    g["BUY_STRATEGY"] = "s_duli_4b"
+    g["BUY_CODE"] = w_code
+    g["BUY_TRIGGER_PX"] = 0.0
+    g["BUY_LIMIT_PX"] = w_zt
+    g["BUY_OPEN_REF_PX"] = w_last
+    g["BUY_OPEN_MAX_CHASE_PCT"] = 1.5
+    g["BUY_OPEN_PRE_BURY"] = False
+    g["BUY_SWAP_INCREMENTAL"] = bool(is_park_swap)
+    g["BUY_BREAKOUT_CHASE_ONCE"] = False
+    g["BUY_CANCEL_HHMM"] = 1500
+    g["BUY_CASH_RATIO"] = 0.995
+    g["BUY_MIN_CASH"] = 5000.0
+    g["BUY_MAX_CASH"] = 0.0
+    g["BUY_FIXED_SHARES"] = 0
+    g["BUY_BASKET"] = []
+    g["BUY_BASKET_REF"] = {}
+    st["buy_single"] = _new_buy_slot()
+    st["buy_basket"] = {}
+    st["wait_cash_logged"] = False
+    if is_park_swap:
+        g["SELL_1455_MODE"] = "FORCE_1454_SWAP"
+        g["SELL_PRE_CLOSE"] = _round2(s_pc)
+        g["SELL_ZT_PX"] = _round2(s_zt)
+        g["SELL_0925_CUT_BELOW"] = 0.0
+        g["SELL_0925_TP_ABOVE"] = 0.0
+        g["SELL_PRE_LIMIT_TP_PX"] = 0.0
+        g["SELL_1030_VWAP_CUT"] = False
+        g["SELL_1430_ZHA_BAN_RUN"] = False
+        g["SELL_GUARD_START_HHMM"] = 0
+        g["SELL_OPEN_DELAY_SEC"] = 0
+        g["SELL_OPEN_UPTREND_MAX_SEC"] = 0
+        g["SELL_OPEN_INIT_LEVEL"] = "bid2"
+        g["SELL_CHASE_STEP_SEC"] = 6
+        g["SELL_HARD_FLOOR_SEC"] = 12
+        g["SELL_LINKED_BO_WARN_PCT"] = -1.0
+        g["SELL_V232_3TO4_ENABLED"] = False
+        g["SELL_V232_20CM_ENABLED"] = False
+        g["SELL_V232_2TO3_ENABLED"] = False
+        g["SELL_V232_DULI_20CM_ENABLED"] = False
+        st["sell_single"] = _new_sell_slot()
+        cur_av_sw = _get_avail_cash()
+        st["init_avail_cash"] = cur_av_sw
+        st["last_avail_cash"] = cur_av_sw
+        st["init_prior_bought_amt"] = 0.0
+        st["init_live_buy_commit"] = 0.0
+        st["init_prior_sold_amt"] = 0.0
+        st["swap_saw_old_pos"] = False
+        st["swap_prior_sold_today"] = False
+        st["swap_zero_streak"] = 0
+        st["swap_cleared_ts"] = 0
+        st["swap_old_est_proceeds"] = 0.0
+        st["wait_swap_logged"] = False
+        st["swap_cash_wait_logged"] = False
+        st["swap_peak_pos"] = {}
+        st["swap_base_sold_vol"] = {}
+        st["swap_base_sold_amt"] = {}
+        if not DRY_RUN:
+            tot_s, can_s, pos_s_ok = _get_pos_volumes_safe(SELL_CODE)
+            sv_s, sa_s, sv_s_ok = _get_sold_progress_safe(SELL_CODE)
+            st["sell_single"]["base_sold_vol"] = sv_s if sv_s_ok else None
+            st["swap_base_sold_vol"][SELL_CODE] = sv_s if sv_s_ok else None
+            st["swap_base_sold_amt"][SELL_CODE] = sa_s if sv_s_ok else None
+            if pos_s_ok and (tot_s > 0 or can_s > 0):
+                st["sell_single"]["saw_pos"] = True
+                st["sell_single"]["peak_pos"] = max(0, tot_s)
+                st["swap_saw_old_pos"] = True
+                st["swap_peak_pos"][SELL_CODE] = max(0, tot_s)
+    st["native_tail_d4b_done"] = True
+    _subscribe_realtime_quotes(ContextInfo, [w_code] + ([SELL_CODE] if is_park_swap else []))
+    act_str = "FORCE_1454_SWAP({0}) + TAIL_DIRECT({1})".format(SELL_CODE, w_code) if is_park_swap else "TAIL_DIRECT({0})".format(w_code)
+    _log("[NATIVE_TAIL_D4B] 触发! {0} | 命中={1} now={2:+.2f}% open={3:+.2f}% high={4:+.2f}% 额={5:.2f}亿 真换={6:.1f}%>=门槛{7:.1f}% ref={8:.2f} zt={9:.2f} | 全量={10}".format(
+        act_str, w_code, w_now_pct, w_open_pct, w_high_pct, w_amt_yi, w_turn, turn_min, w_last, w_zt, " ; ".join(eval_notes)))
+    return True
 
 
 def init(ContextInfo):

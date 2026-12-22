@@ -1,0 +1,9 @@
+sid,min_dt,max_dt,rows,n_factors,formula_check
+s_1to2,2021-11-15,2026-11-27,3494,34,"s45_score=sum(36 f_), err=5.7e-14; excl S4.4 dead f_sp_nbad/f_bon_tp_ir"
+s_2to3,2021-11-16,2026-12-03,3191,19,"s45_score=60+sum(19 f_), err=0.0e+00; gate open[-6.5,+2.5]% (health +bmask&plate<15)"
+s_3to4,2022-01-04,2026-11-27,744,17,"sc_s62=78+sum(17 active), err=0.0e+00; excl T09/T15/T18/T21/T17/U01_pos20"
+s_4to5,2022-01-05,2026-12-03,620,17,sc_s45=100+sum(17 active); 3 Nov/Dec26 rows w/ ext resid max=6.0
+s_high,2022-01-25,2026-10-29,112,20,"sc_s60=60+sum(19 active)+sweet_bonus, err=0.0e+00; fixed -999 sentinel bug"
+s_20cm_l1_lowopen,2021-01-04,2026-12-14,5999,14,"score=70+(A+K-20.22)*1.639+d_p1+d_p2_siph, err=5.0e-05; elig_b=0 (B* 0 weight)"
+s_20cm_l2_inst,2021-01-26,2026-12-04,280,14,"score_pre_c2=70.5+(sum(sc)-4.5)*1.672+sum(d), err=5.0e-05; c2_pen post-thr"
+s_20cm_l4_v11,2021-02-05,2026-12-07,417,14,"score=70+(sum(f)-6)*1.581+p1_d-b1_pen, err=5.0e-05; b1_pen sign=-1.0!"

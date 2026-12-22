@@ -97,6 +97,11 @@ SELL_2TO3_UNSEAL_BARS = 4         # s_2to3 未涨停股连续5m破均价根数 (
 SELL_2TO3_PM_HHMM = 1330          # s_2to3 全体持仓午后走弱监控起始时间
 SELL_2TO3_PM_BARS = 3             # s_2to3 全体持仓连续5m破均价根数 (>=3)
 SELL_2TO3_PM_MAX_PCT = -2.0       # s_2to3 全体持仓午后走弱实时涨幅上限 (%)
+
+# --- [模块 D] V25.5 早盘直贴原生尾盘独立四板条件单 (AUTO_JSON_ENABLED=False 也生效) ---
+TAIL_D4B_CANDS = []               # 09:25预填洁净4板 [(qcode, prev_close, real_free_mcap_yi), ...]; 非ON则空
+TAIL_D4B_REAL_TURN_MIN = 40.0     # 14:54真实自由流通换手率下限% (amount/1e8/real_free_mcap_yi*100)
+TAIL_D4B_PARK_SWAP = False        # True=仅当在持SELL_CODE为合规停泊仓时启用14:54 FORCE_1454_SWAP换入
 _PARAM_BLOCK_END_GUARD = "V254_END"  # 剪贴板尾行哨兵(严禁漏贴, 启动0.1秒校验防NameError)
 # =================================================================================
 
@@ -125,6 +130,7 @@ _REQUIRED_PARAM_BLOCK_KEYS = (
     "SELL_V232_20CM_ENABLED", "SELL_20CM_TRAIL_START_HHMM", "SELL_20CM_TRAIL_ARM_PCT", "SELL_20CM_TRAIL_DD_PP",
     "SELL_V232_2TO3_ENABLED", "SELL_2TO3_BUY_DAY_SEALED", "SELL_2TO3_HOLD_DAY",
     "SELL_2TO3_UNSEAL_HHMM", "SELL_2TO3_UNSEAL_BARS", "SELL_2TO3_PM_HHMM", "SELL_2TO3_PM_BARS", "SELL_2TO3_PM_MAX_PCT",
+    "TAIL_D4B_CANDS", "TAIL_D4B_REAL_TURN_MIN", "TAIL_D4B_PARK_SWAP",
 )
 
 
@@ -371,6 +377,8 @@ def _new_global_state():
         "auto_json_stale_open_logged": False,
         "auto_json_manual_buy": False,
         "auto_json_manual_sell": False,
+        "native_tail_d4b_done": False,
+        "native_tail_d4b_last_log_key": "",
         "swap_last_ms_ts": None,
     }
 
@@ -751,6 +759,33 @@ def _validate_config():
         pm_fv = _safe_float(SELL_2TO3_PM_MAX_PCT, None)
         if pm_fv is None or pm_fv < -20.0 or pm_fv > 20.0:
             errs.append("SELL_2TO3_PM_MAX_PCT={0} 必须在 [-20.0, 20.0] 之间".format(repr(SELL_2TO3_PM_MAX_PCT)))
+
+    if not isinstance(TAIL_D4B_PARK_SWAP, bool):
+        errs.append("TAIL_D4B_PARK_SWAP={0} 必须为布尔值 True 或 False".format(repr(TAIL_D4B_PARK_SWAP)))
+    if (not isinstance(TAIL_D4B_REAL_TURN_MIN, (int, float))) or isinstance(TAIL_D4B_REAL_TURN_MIN, bool):
+        errs.append("TAIL_D4B_REAL_TURN_MIN={0} 必须为数值".format(repr(TAIL_D4B_REAL_TURN_MIN)))
+    else:
+        rtm_fv = _safe_float(TAIL_D4B_REAL_TURN_MIN, -1.0)
+        if rtm_fv < 0.0 or rtm_fv > 500.0:
+            errs.append("TAIL_D4B_REAL_TURN_MIN={0} 必须在 [0.0, 500.0] 之间".format(repr(TAIL_D4B_REAL_TURN_MIN)))
+    if not isinstance(TAIL_D4B_CANDS, (list, tuple)):
+        errs.append("TAIL_D4B_CANDS 必须为列表或元组")
+    else:
+        for idx, item in enumerate(TAIL_D4B_CANDS):
+            if (not isinstance(item, (list, tuple))) or len(item) != 3:
+                errs.append("TAIL_D4B_CANDS[{0}] 必须为3元组 (qcode, prev_close, real_free_mcap_yi)".format(idx))
+                continue
+            ce_t = _validate_stock_code(item[0], "TAIL_D4B_CANDS[{0}][0]".format(idx))
+            if ce_t:
+                errs.append(ce_t)
+            elif not item[0]:
+                errs.append("TAIL_D4B_CANDS[{0}][0] 不能为空".format(idx))
+            pc_t = _safe_pos_float(item[1], 0.0)
+            rf_t = _safe_pos_float(item[2], 0.0)
+            if isinstance(item[1], bool) or pc_t <= 0.0:
+                errs.append("TAIL_D4B_CANDS[{0}][1] prev_close必须>0".format(idx))
+            if isinstance(item[2], bool) or rf_t <= 0.0:
+                errs.append("TAIL_D4B_CANDS[{0}][2] real_free_mcap_yi必须>0".format(idx))
 
     if BUY_MODE == "BASKET" and _safe_int(BUY_FIXED_SHARES, 0) > 0:
         warns.append("WARN BUY_MODE='BASKET' 忽略 BUY_FIXED_SHARES={0}, 改按资金1/N等权分配".format(BUY_FIXED_SHARES))

@@ -79,7 +79,8 @@ def build_sector_stock_hint(
         blocks.append(f"• 第{rank_i}名赛道「{seg}」{tier_s}（{stage_lbl}）：\n" + "\n".join(res["lines"]))
         structured.append({
             "track_rank": rank_i, "sector_id": plg["sector_id"], "l1": l1,
-            "seg": seg, "tier": res.get("tier", ""), "slot": slot, "picks": res["picks"],
+            "seg": seg, "tier": res.get("tier", ""), "slot": slot,
+            "lifeline": plg.get("washout_lifeline", ""), "picks": res["picks"],
         })
         lf = plg.get("washout_lifeline", "")
         if lf and (plg["display_name"], lf) not in seen_lifelines:

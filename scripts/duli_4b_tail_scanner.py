@@ -393,6 +393,101 @@ def compute_d4b_tail_traffic_light(asof_date: str | None = None) -> dict[str, An
         }
 
 
+def compute_d4b_morning_candidates(
+    asof_date: str | None = None,
+    today_str: str | None = None,
+    sell_plan_path: Path = TOMORROW_SELL_PLAN_JSON,
+    snapshot_path: Path = SNAPSHOT_JSON,
+) -> dict[str, Any]:
+    """Compute 09:25 self-contained QMT V25.5 TAIL_D4B_CANDS [(qcode, prev_close, real_free_mcap_yi)] & park-swap flag (fail-closed)."""
+    td = (today_str or datetime.date.today().isoformat())[:10]
+    empty_ret: dict[str, Any] = {
+        "tail_d4b_cands": [],
+        "tail_d4b_real_turn_min": REAL_TURN_MIN_PCT,
+        "tail_d4b_park_swap": False,
+        "macro_gate_ok": False,
+        "cb_paused": False,
+        "park_swap_reason": "NO_CANDS",
+        "base_date": asof_date or "",
+    }
+    try:
+        last_dt, pool = load_prev_4b_pool(asof_date)
+        empty_ret["base_date"] = last_dt
+        am = eng.compute_mkt_amt_t1(last_dt)
+        mkt_t = float(am.get("mkt_amt_t") or 0.0)
+        ratio_20d = float(am.get("mkt_amt_ratio_20d") or 1.0)
+        sweet_ok = bool(SWEET_AMT_MIN_T <= mkt_t <= SWEET_AMT_MAX_T)
+        macro_ok = bool(am.get("duli4b_gate_ok", sweet_ok and ratio_20d <= RATIO_20D_MAX))
+        empty_ret["macro_gate_ok"] = macro_ok
+        cb_paused = False
+        if DULI4B_CB_STATE_PATH.exists():
+            cb_obj = json.loads(DULI4B_CB_STATE_PATH.read_text(encoding="utf-8"))
+            if isinstance(cb_obj, dict):
+                consec = int(cb_obj.get("consec_losses") or 0)
+                last_ret = float(cb_obj.get("last_ret_pct") or 0.0)
+                if cb_obj.get("paused") or consec >= 2 or last_ret <= -10.0:
+                    cb_paused = True
+        empty_ret["cb_paused"] = cb_paused
+        if (not macro_ok) or cb_paused or pool.empty:
+            empty_ret["park_swap_reason"] = "CB_PAUSED" if cb_paused else ("MACRO_OFF" if not macro_ok else "EMPTY_POOL")
+            return empty_ret
+
+        codes = pool["code6"].astype(str).tolist()
+        cal_4b = eng.get_sfc_calendar()
+        bd_4b = cal_4b[cal_4b.index(last_dt) + 1] if (last_dt in cal_4b and cal_4b.index(last_dt) + 1 < len(cal_4b)) else td
+        zdjk_map = eng.load_zdjk_pit(last_dt, bd_4b)
+        reg_map = eng.load_reg_pit(last_dt)
+        abn_map = eng.compute_abn_spaces_batch(codes, last_dt)
+        tox_map = _query_duli4b_tox_90d(codes, last_dt)
+        cands: list[list[Any]] = []
+        for r in pool.itertuples(index=False):
+            c6 = str(r.code6).zfill(6)
+            if c6 in zdjk_map:
+                continue
+            if int(r.reg_letter_10d or 0) > 0 or int((reg_map.get(c6) or {}).get("reg_letter_10d", 0)) > 0:
+                continue
+            if tox_map.get(c6) or (c6 not in abn_map):
+                continue
+            abn_c = abn_map.get(c6) or {}
+            sp10 = abn_c.get("space_10d100")
+            sp30 = abn_c.get("space_30d200")
+            if abn_c.get("veto_a3") or (sp10 is not None and float(sp10) <= 0.0):
+                continue
+            if abn_c.get("veto_a4") or (sp30 is not None and float(sp30) <= eng.A4_SPACE30_VETO_LE_PCT):
+                continue
+            pre_c = round(float(r.close or 0.0), 2)
+            fmv = float(r.float_mv_yi or 0.0)
+            lock10_pit = _get_pit_top10_lock_pct(c6, last_dt)
+            rff_parq = float(r.real_free_mcap_yi or 0.0) if pd.notna(r.real_free_mcap_yi) else 0.0
+            if rff_parq > 0.0:
+                rff = round(rff_parq, 2)
+            elif fmv > 0.0 and lock10_pit is not None:
+                rff = round(fmv * (1.0 - lock10_pit / 100.0), 2)
+            else:
+                rff = 0.0
+            if pre_c <= 0.0 or rff <= 0.0:
+                continue
+            cands.append([_common_to_qmt_code(c6), pre_c, rff])
+
+        empty_ret["tail_d4b_cands"] = cands
+        if not cands:
+            empty_ret["park_swap_reason"] = "NO_CLEAN_CANDS"
+            return empty_ret
+        park_ok, _park_info, park_rsn = check_manual_park_swap_candidate(
+            today_str=td,
+            require_today_snapshot=False,
+            snapshot_path=snapshot_path,
+            sell_plan_path=sell_plan_path,
+        )
+        empty_ret["tail_d4b_park_swap"] = bool(park_ok)
+        empty_ret["park_swap_reason"] = park_rsn
+        return empty_ret
+    except Exception as exc:
+        print(f"[WARN duli_4b] compute_d4b_morning_candidates 异常(fail-closed): {type(exc).__name__}: {exc}", file=sys.stderr)
+        empty_ret["park_swap_reason"] = f"EXC:{type(exc).__name__}"
+        return empty_ret
+
+
 def check_manual_park_swap_candidate(
     today_str: str | None = None,
     require_today_snapshot: bool = False,
