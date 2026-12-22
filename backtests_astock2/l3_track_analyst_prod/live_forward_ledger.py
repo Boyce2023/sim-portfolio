@@ -290,7 +290,7 @@ def build_30d_report_md(n_days: int = 30) -> str:
     ]
     for x in ordered:
         bds = x["buy_date"][5:].replace("-", "/") if x["buy_date"] else x["trade_date"][5:].replace("-", "/")
-        t_s = f"**{x['tier']}**" if x["tier"] == "S档" else x["tier"]
+        t_s = f"**{x['tier']}**" if x["tier"] in ("S档", "A档", "B档") else x["tier"]
         t3 = f"①{x['nm1'][:10]}" + (f" / ②{x['nm2'][:8]}" if x["nm2"] else "") + (f" / ③{x['nm3'][:8]}" if x["nm3"] else "")
         ex_s = f"{x['ex']:+.2f}%" if x["ex"] is not None else "待开"
         d1_s = f"{x['d1']:+.1f}%" if x["d1"] is not None else "盘中"

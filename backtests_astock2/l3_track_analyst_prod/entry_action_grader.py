@@ -397,9 +397,10 @@ def format_interleaved_auction_chat_md(
     t1_ex = float(grade.get("t1_ex_gap", 0.0))
     t1_s = _fmt_pct(float(grade["t1_gap"]), "+", "低开")
     if is_buy:
-        head = f"`{today_str[5:].replace('-','/')} 定稿：{nm1} 能买 {tier}档({float(v2):+.1f})，竞价 {t1_s}（超大盘 {t1_ex:+.2f}%）。`"
+        t_lbl = f"{tier}档({float(v2):+.1f})" if (tier and v2 is not None) else (f"{tier}档" if tier else "达标")
+        head = f"`{today_str[5:].replace('-','/')} 定稿：{nm1} {t_lbl}，竞价 {t1_s}（超大盘 {t1_ex:+.2f}%）。`"
     else:
-        head = f"`{today_str[5:].replace('-','/')} 定稿：{nm1} 未达能买（超大盘 {t1_ex:+.2f}%），今天先看。`"
+        head = f"`{today_str[5:].replace('-','/')} 定稿：{nm1} 未达标（超大盘 {t1_ex:+.2f}%），今天先看。`"
     picks_by_rk = {int(p.get("track_rank", 0)): p for p in (sector_picks or [])}
     res_map = resonance_map or {}
     tgaps = track_gaps or {}
@@ -408,14 +409,15 @@ def format_interleaved_auction_chat_md(
         sp = picks_by_rk.get(idx)
         is_fb = bool(sp.get("is_fallback")) if sp else True
         lf = (sp.get("lifeline", "") if sp else "").split("（")[0]
-        parts = [f"**{idx}. {nm}**"]
+        parts = [f"### {idx}. {nm}"]
         if idx == 1:
             if is_buy:
-                parts.append(f"{tier}档({float(v2):+.1f})" if v2 is not None else "能买")
+                t_tag = f"{tier}档({float(v2):+.1f})" if (tier and v2 is not None) else f"{tier}档"
+                parts.append(f"**`{t_tag}`**")
             parts.append(f"{t1_s}(超{t1_ex:+.2f}%)")
         else:
             if idx in res_map:
-                parts.append(f"共振({res_map[idx]:+.1f})")
+                parts.append(f"**`共振({res_map[idx]:+.1f})`**")
             if idx in tgaps:
                 parts.append(_fmt_pct(float(tgaps[idx]), "+", "低开"))
         if lf:
@@ -445,7 +447,7 @@ def format_interleaved_auction_chat_md(
         out.append(f"6 柱：标准差 {sd:.2f}% | 龙头占比 {sh:.0f}% | Bowley {bw:+.2f} | 市值差 {mc:+.2f}% | {lu_s} | 20 日 {r20:+.1f}% | 等权5柱 {int(eq5):+d}")
         out.append("")
     if table_30d_md:
-        out.append("过去 30 个交易日记录")
+        out.append("### 过去 30 个交易日记录")
         out.append("")
         out.append(table_30d_md)
     return "\n".join(out)
