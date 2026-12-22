@@ -4,11 +4,11 @@
     "purpose": "Claude模拟盘唯一真相源。所有交易计算基于此文件。",
     "start_date": "2026-05-18",
     "end_date": "2026-06-18",
-    "last_updated": "2026-12-22T09:06:25+08:00",
+    "last_updated": "2026-12-22T09:06:31+08:00",
     "update_trigger": "execute_trade",
     "note": "v7.0: 三层ATR止损+S级恢复+10x全面修复+发现系统+研究底稿数据库",
     "last_engine_run": "2026-05-28",
-    "_view_generated": "2026-12-22T09:06:25.764746+08:00",
+    "_view_generated": "2026-12-22T09:06:31.153777+08:00",
     "_view_market": "all",
     "_view_trade_log_cutoff": "2026-12-15",
     "_source": "portfolio_state.json (slim view — verbose fields stripped)"
@@ -21,12 +21,12 @@
       "max_gross_exposure": 20000000,
       "shorting_allowed": true,
       "t_plus_0": true,
-      "cash": -5185912.25,
-      "total_invested": 15239188.19,
+      "cash": -6693924.53,
+      "total_invested": 16747200.47,
       "total_assets": 10053275.94,
       "realized_pnl": 15193.3532,
       "unrealized_pnl": 276646.0,
-      "trade_count": 334,
+      "trade_count": 335,
       "positions": [
         {
           "ticker": "NTRA",
@@ -244,10 +244,27 @@
           "change_pct": 7.72,
           "peak_price": 54.13,
           "x1_stop": 47.34
+        },
+        {
+          "ticker": "TEM",
+          "shares": 21174,
+          "avg_cost": 71.22,
+          "instrument_type": "stock",
+          "entry_date": "2026-12-22T09:06:30+08:00",
+          "last_updated": "2026-12-22T09:06:30+08:00",
+          "book": "core",
+          "name": "Tempus AI, Inc.",
+          "track_b_entry": null,
+          "current_price": 71.22,
+          "unrealized_pnl": 0.0,
+          "market_value": 1508012.28,
+          "cost_basis": 1508012.28,
+          "unrealized_pnl_pct": 0.0,
+          "portfolio_pct": 0.15
         }
       ],
       "short_positions": [],
-      "cash_pct": -0.516,
+      "cash_pct": -0.666,
       "last_updated": "2026-11-09T13:13:00+08:00",
       "return_pct": 0.0
     },
@@ -370,14 +387,29 @@
       "fee": 0.0,
       "fee_detail": null,
       "reason": "Buwen 2026-12-22 明示执行减半风控：众议院331比0全票过MATCH法案直击35%中国区营收敞口，压低集…"
+    },
+    {
+      "id": "TRD-0617",
+      "timestamp": "2026-12-22T09:06:31+08:00",
+      "date": "2026-12-22",
+      "action": "buy",
+      "account": "us",
+      "ticker": "TEM",
+      "name": "Tempus AI, Inc.",
+      "shares": 21174,
+      "price": 71.22,
+      "value": 1508012.28,
+      "fee": 0.0,
+      "currency": "USD",
+      "reason": "Buwen 2026-12-22 明示执行增持约15% 死区豁免（知悉research T4熊底24.21美元与诊断集中…"
     }
   ],
   "unified_risk_panel": {
     "fx_usdcny": 7.25,
     "fx_source": "fallback:performance.CNY_USD_FALLBACK",
     "total_nav_rmb": 73091586.52,
-    "total_net_exposure_rmb": 110687059.38,
-    "total_net_leverage": 1.5144,
+    "total_net_exposure_rmb": 121620148.41,
+    "total_net_leverage": 1.6639,
     "accounts_breakdown": {
       "us_nav_usd": 10053275.94,
       "us_nav_rmb": 72886250.56,
@@ -425,6 +457,17 @@
         "pct_of_total_nav": 29.95
       },
       {
+        "theme": "UNCLASSIFIED",
+        "value_rmb": 11136034.03,
+        "us_rmb": 10933089.03,
+        "cn_rmb": 202945.0,
+        "tickers": [
+          "TEM",
+          "300508.SZ"
+        ],
+        "pct_of_total_nav": 15.24
+      },
+      {
         "theme": "AI应用与软件",
         "value_rmb": 6634632.91,
         "us_rmb": 6634632.91,
@@ -443,19 +486,10 @@
           "SPCX"
         ],
         "pct_of_total_nav": 3.44
-      },
-      {
-        "theme": "UNCLASSIFIED",
-        "value_rmb": 202945.0,
-        "us_rmb": 0.0,
-        "cn_rmb": 202945.0,
-        "tickers": [
-          "300508.SZ"
-        ],
-        "pct_of_total_nav": 0.28
       }
     ],
     "unclassified_tickers": [
+      "TEM",
       "300508.SZ"
     ],
     "top5_positions": [
@@ -475,6 +509,13 @@
       },
       {
         "market": "us",
+        "ticker": "TEM",
+        "name": "Tempus AI, Inc.",
+        "value_rmb": 10933089.03,
+        "pct_of_total_nav": 14.96
+      },
+      {
+        "market": "us",
         "ticker": "GH",
         "name": "Guardant Health, Inc.",
         "value_rmb": 10804839.72,
@@ -486,13 +527,6 @@
         "name": "Eli Lilly and Company",
         "value_rmb": 10006402.88,
         "pct_of_total_nav": 13.69
-      },
-      {
-        "market": "us",
-        "ticker": "NVDA",
-        "name": "NVIDIA Corporation",
-        "value_rmb": 8651637.28,
-        "pct_of_total_nav": 11.84
       }
     ]
   }

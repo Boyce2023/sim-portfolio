@@ -4,7 +4,7 @@
     "purpose": "Claude模拟盘唯一真相源。所有交易计算基于此文件。",
     "start_date": "2026-05-18",
     "end_date": "2026-06-18",
-    "last_updated": "2026-12-22T09:06:25+08:00",
+    "last_updated": "2026-12-22T09:06:31+08:00",
     "update_trigger": "execute_trade",
     "note": "v7.0: 三层ATR止损+S级恢复+10x全面修复+发现系统+研究底稿数据库",
     "last_engine_run": "2026-05-28"
@@ -85,12 +85,12 @@
       "max_gross_exposure": 20000000,
       "shorting_allowed": true,
       "t_plus_0": true,
-      "cash": -5185912.25,
-      "total_invested": 15239188.19,
+      "cash": -6693924.53,
+      "total_invested": 16747200.47,
       "total_assets": 10053275.94,
       "realized_pnl": 15193.3532,
       "unrealized_pnl": 276646.0,
-      "trade_count": 334,
+      "trade_count": 335,
       "positions": [
         {
           "ticker": "NTRA",
@@ -310,10 +310,27 @@
           "change_pct": 7.72,
           "peak_price": 54.13,
           "x1_stop": 47.34
+        },
+        {
+          "ticker": "TEM",
+          "shares": 21174,
+          "avg_cost": 71.22,
+          "instrument_type": "stock",
+          "entry_date": "2026-12-22T09:06:30+08:00",
+          "last_updated": "2026-12-22T09:06:30+08:00",
+          "book": "core",
+          "name": "Tempus AI, Inc.",
+          "track_b_entry": null,
+          "current_price": 71.22,
+          "unrealized_pnl": 0.0,
+          "market_value": 1508012.28,
+          "cost_basis": 1508012.28,
+          "unrealized_pnl_pct": 0.0,
+          "portfolio_pct": 0.15
         }
       ],
       "short_positions": [],
-      "cash_pct": -0.516,
+      "cash_pct": -0.666,
       "last_updated": "2026-11-09T13:13:00+08:00",
       "cash_plan": {
         "cash": -8157736.68,
@@ -12189,6 +12206,21 @@
       "fee": 0.0,
       "fee_detail": null,
       "reason": "Buwen 2026-12-22 明示执行减半风控：众议院331比0全票过MATCH法案直击35%中国区营收敞口，压低集中度"
+    },
+    {
+      "id": "TRD-0617",
+      "timestamp": "2026-12-22T09:06:31+08:00",
+      "date": "2026-12-22",
+      "action": "buy",
+      "account": "us",
+      "ticker": "TEM",
+      "name": "Tempus AI, Inc.",
+      "shares": 21174,
+      "price": 71.22,
+      "value": 1508012.28,
+      "fee": 0.0,
+      "currency": "USD",
+      "reason": "Buwen 2026-12-22 明示执行增持约15% 死区豁免（知悉research T4熊底24.21美元与诊断集中度提示后明确拍板覆写四成熊门）"
     }
   ],
   "pending_orders": [],
