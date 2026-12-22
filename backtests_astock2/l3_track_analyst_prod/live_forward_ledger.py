@@ -241,8 +241,51 @@ def build_30d_report_md(n_days: int = 30) -> str:
             "ex": rec.get("t1_ex_gap"), "d1": st.get("d1"), "d5": st.get("d5"), "m15": st.get("d10"),
         }
     ordered = [rows_by_td[d] for d in sorted(rows_by_td.keys())[-n_days:]]
+    # Refresh recent 16 rows' realized D1/D5/Max15 directly from a_daily.parquet so latest week is never stale
+    if DAILY_PQ.exists() and ordered:
+        pools = _load_pool_codes()
+        recent = ordered[-16:]
+        need_cs = sorted({c for x in recent for c in pools.get(x["nm1"], [])})
+        if need_cs:
+            min_td = recent[0]["trade_date"]
+            con = duckdb.connect(":memory:")
+            c_in = ",".join(f"'{c}'" for c in need_cs)
+            pdf = con.execute(f"""
+                SELECT strftime(date,'%Y-%m-%d') AS dt, substr(ticker,1,6) AS c,
+                       open/NULLIF(qfq_factor,0) AS ao, close/NULLIF(qfq_factor,0) AS ac
+                FROM read_parquet('{DAILY_PQ}')
+                WHERE date >= DATE '{min_td}' AND substr(ticker,1,6) IN ({c_in}) ORDER BY c, dt
+            """).df()
+            dts_all = sorted(pdf["dt"].unique())
+            di_map = {d: i for i, d in enumerate(dts_all)}
+            bc = {c: {row.dt: (float(row.ao), float(row.ac)) for row in g.itertuples(index=False)} for c, g in pdf.groupby("c")}
+            for x in recent:
+                bdt = x["buy_date"]
+                if bdt not in di_map:
+                    continue
+                bi = di_map[bdt]
+                av = len(dts_all) - bi
+                cs = pools.get(x["nm1"], [])
+                d1v = [(bc[c][bdt][1] / bc[c][bdt][0] - 1.0) * 100.0 for c in cs if c in bc and bdt in bc[c] and bc[c][bdt][0] > 0]
+                if d1v:
+                    x["d1"] = round(float(np.mean(d1v)), 1)
+                h_d5 = min(5, av)
+                e5 = dts_all[bi + h_d5 - 1]
+                d5v = [(bc[c][e5][1] / bc[c][bdt][0] - 1.0) * 100.0 for c in cs if c in bc and bdt in bc[c] and e5 in bc[c] and bc[c][bdt][0] > 0]
+                if d5v:
+                    x["d5"] = round(float(np.mean(d5v)), 1)
+                # Max close return over available days up to 15d
+                h_m = min(15, av)
+                daily_means = []
+                for k in range(h_m):
+                    ek = dts_all[bi + k]
+                    vk = [(bc[c][ek][1] / bc[c][bdt][0] - 1.0) * 100.0 for c in cs if c in bc and bdt in bc[c] and ek in bc[c] and bc[c][bdt][0] > 0]
+                    if vk:
+                        daily_means.append(float(np.mean(vk)))
+                if daily_means:
+                    x["m15"] = round(max(daily_means), 1)
     lines = [
-        f"| 买入日 | 档位 | 前 3 赛道（①主推 / ② / ③） | 竞价超大盘 | D1 | D5 | 15日最高 |",
+        f"| 买入日 | 档位 | 前 3 赛道（①主推 / ② / ③） | 竞价超大盘 | D1 | D5/近收 | 15日最高 |",
         f"|---|---|---|---|---:|---:|---:|",
     ]
     for x in ordered:

@@ -338,7 +338,7 @@ def format_auction_feishu_msg(
     sector_picks: list[dict[str, Any]] | None = None,
     resonance_map: dict[int, float] | None = None,
 ) -> str:
-    """Minimal clean Feishu 09:25 card: Track 1 + 3 stocks -> Track 2 + 3 stocks -> Track 3 + 3 stocks."""
+    """Ultra-compact Feishu 09:25 card: no table headers, 1 track line + 3 stock lines tightly packed."""
     is_buy = grade.get("category") == "能买"
     bulls = list(state.get("bullish_names") or [])
     mkt_gap = float(grade.get("mkt_t1_gap", 0.0))
@@ -349,30 +349,32 @@ def format_auction_feishu_msg(
     res_map = resonance_map or {}
     t1_s = _fmt_pct(float(grade["t1_gap"]), "+", "低开")
     ex_s = _fmt_pct(t1_ex, "超大盘+", "弱大盘")
+    circ = ("①", "②", "③")
 
-    lines = [f"09:25 竞价定稿 {today_str.replace('-', '/')}"]
+    lines = [f"09:25 定稿 {today_str[5:].replace('-', '/')}"]
     for idx, nm in enumerate(bulls[:3], 1):
         sp = picks_by_rk.get(idx)
         lf = (sp.get("lifeline", "") if sp else "").split("（")[0]
         parts = [f"{idx}. {nm}"]
         if idx == 1:
             if is_buy:
-                parts.append(f"能买 {tier}档({float(v2):+.1f})" if v2 is not None else "能买")
-            parts.append(f"竞价 {t1_s}({ex_s})")
+                parts.append(f"{tier}档({float(v2):+.1f})" if v2 is not None else "能买")
+            parts.append(f"{t1_s}({ex_s})")
         elif idx in res_map:
-            parts.append(f"共振副线({res_map[idx]:+.1f})")
+            parts.append(f"共振({res_map[idx]:+.1f})")
         if lf:
             parts.append(lf)
-        lines.append("\n" + " · ".join(parts))
-        if sp and sp.get("picks"):
-            for k, pk in enumerate(sp["picks"][:3], 1):
-                gp = pk.get("open_gap")
-                gp_s = f"{gp:+.2f}%" if gp is not None else "待竞价"
-                lines.append(f"  {k}. {pk.get('name','')} {pk.get('code','')} | {gp_s} | {pk.get('tags','')}")
-        else:
-            lines.append("  暂无个股插件")
+        if not (sp and sp.get("picks")):
+            lines.append(" · ".join(parts) + "（暂无插件）")
+            continue
+        lines.append(" · ".join(parts))
+        for k, pk in enumerate(sp["picks"][:3]):
+            gp = pk.get("open_gap")
+            gp_s = f"{gp:+.2f}%" if gp is not None else "待开"
+            tag_short = "·".join(str(pk.get("tags", "")).split("·")[:2])
+            lines.append(f"  {circ[k]} {pk.get('name','')} {pk.get('code','')} {gp_s}" + (f"  {tag_short}" if tag_short else ""))
     if dip_ready:
-        lines.append("\n企稳可接：" + "；".join(dip_ready[:2]))
+        lines.append("企稳可接：" + "；".join(dip_ready[:2]))
     return "\n".join(lines)
 
 
@@ -384,8 +386,9 @@ def format_interleaved_auction_chat_md(
     sector_picks: list[dict[str, Any]] | None = None,
     resonance_map: dict[int, float] | None = None,
     table_30d_md: str = "",
+    track_gaps: dict[int, float] | None = None,
 ) -> str:
-    """Minimal clean Markdown card: 1 plain header line + 3-row stock table per track, details collapsed at bottom."""
+    """Compact GFM tables with track summary as the header row (zero redundant column-label row) + 30-day table."""
     is_buy = grade.get("category") == "能买"
     bulls = list(state.get("bullish_names") or [])
     nm1 = bulls[0] if bulls else ""
@@ -394,45 +397,55 @@ def format_interleaved_auction_chat_md(
     t1_ex = float(grade.get("t1_ex_gap", 0.0))
     t1_s = _fmt_pct(float(grade["t1_gap"]), "+", "低开")
     if is_buy:
-        head = f"`{today_str[5:].replace('-','/')} 竞价定稿：第 1 名「{nm1}」能买 {tier}档({float(v2):+.1f})，竞价 {t1_s}（超大盘 {t1_ex:+.2f}%）。`"
+        head = f"`{today_str[5:].replace('-','/')} 定稿：{nm1} 能买 {tier}档({float(v2):+.1f})，竞价 {t1_s}（超大盘 {t1_ex:+.2f}%）。`"
     else:
-        head = f"`{today_str[5:].replace('-','/')} 竞价定稿：第 1 名「{nm1}」未达能买（超大盘 {t1_ex:+.2f}%），今天先看。`"
+        head = f"`{today_str[5:].replace('-','/')} 定稿：{nm1} 未达能买（超大盘 {t1_ex:+.2f}%），今天先看。`"
     picks_by_rk = {int(p.get("track_rank", 0)): p for p in (sector_picks or [])}
     res_map = resonance_map or {}
+    tgaps = track_gaps or {}
     out = [head, ""]
     for idx, nm in enumerate(bulls[:3], 1):
         sp = picks_by_rk.get(idx)
+        is_fb = bool(sp.get("is_fallback")) if sp else True
         lf = (sp.get("lifeline", "") if sp else "").split("（")[0]
-        parts = [f"{idx}. {nm}"]
+        parts = [f"**{idx}. {nm}**"]
         if idx == 1:
             if is_buy:
-                parts.append(f"能买 {tier}档({float(v2):+.1f})")
-            parts.append(f"竞价 {t1_s}(超大盘 {t1_ex:+.2f}%)")
-        elif idx in res_map:
-            parts.append(f"共振副线({res_map[idx]:+.1f})")
+                parts.append(f"{tier}档({float(v2):+.1f})" if v2 is not None else "能买")
+            parts.append(f"{t1_s}(超{t1_ex:+.2f}%)")
+        else:
+            if idx in res_map:
+                parts.append(f"共振({res_map[idx]:+.1f})")
+            if idx in tgaps:
+                parts.append(_fmt_pct(float(tgaps[idx]), "+", "低开"))
         if lf:
             parts.append(lf)
-        if not (sp and sp.get("picks")):
-            out.append(" · ".join(parts) + "（暂无个股插件）")
-            out.append("")
-            continue
+        elif is_fb:
+            parts.append("兜底·待建插件")
         out.append(" · ".join(parts))
-        out += ["| 票名 | 代码 | 今开 | 说明 |", "|---|---|---:|---|"]
-        for pk in sp["picks"][:3]:
-            gp = pk.get("open_gap")
-            gp_s = f"{gp:+.2f}%" if gp is not None else "待竞价"
-            out.append(f"| {pk.get('name','')} | {pk.get('code','')} | {gp_s} | {pk.get('tags','')} |")
+        out.append("")
+        rows = ["<table><tbody>"]
+        if sp and sp.get("picks"):
+            for pk in sp["picks"][:3]:
+                gp = pk.get("open_gap")
+                gp_s = f"{gp:+.2f}%" if gp is not None else "待开"
+                tag_short = "·".join(str(pk.get("tags", "")).split("·")[:2])
+                rows.append(f"<tr><td>{pk.get('name','')}</td><td>{pk.get('code','')}</td><td>{gp_s}</td><td>{tag_short}</td></tr>")
+        else:
+            rows.append("<tr><td colspan=\"4\">池内无合标票</td></tr>")
+        rows.append("</tbody></table>")
+        out.append("\n".join(rows))
         out.append("")
 
-    detail_lines = []
     if "std_gap" in grade:
         sd, sh, bw = float(grade["std_gap"]), float(grade["top1_pos_share"]) * 100.0, float(grade["bowley"])
         mc, r20 = float(grade.get("mcap_minus_eq", 0.0)), float(grade.get("track_r20_prev", 0.0))
         lu, lum, eq5 = grade.get("t0_lu_cnt"), grade.get("lu_med_gap"), grade.get("eq5_score")
         lu_s = f"昨涨停 {lu} 只" + (f"(溢价 {lum:+.1f}%)" if lum is not None else "") if lu is not None else ""
-        detail_lines.append(f"6 柱明细：标准差 {sd:.2f}% | 龙头占比 {sh:.0f}% | Bowley {bw:+.2f} | 市值差 {mc:+.2f}% | {lu_s} | 20 日 {r20:+.1f}% | 等权5柱 {int(eq5):+d}")
+        out.append(f"6 柱：标准差 {sd:.2f}% | 龙头占比 {sh:.0f}% | Bowley {bw:+.2f} | 市值差 {mc:+.2f}% | {lu_s} | 20 日 {r20:+.1f}% | 等权5柱 {int(eq5):+d}")
+        out.append("")
     if table_30d_md:
-        detail_lines += ["", table_30d_md]
-    if detail_lines:
-        out += ["<details>", "<summary>展开看 6 柱明细与过去 30 天记录</summary>", ""] + detail_lines + ["", "</details>"]
+        out.append("过去 30 个交易日记录")
+        out.append("")
+        out.append(table_30d_md)
     return "\n".join(out)

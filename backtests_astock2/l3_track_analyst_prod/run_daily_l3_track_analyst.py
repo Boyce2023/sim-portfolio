@@ -211,12 +211,26 @@ def _run_auction_slot(args: argparse.Namespace, now_cst: dt.datetime) -> int:
     except Exception as _exc:
         print(f"[WARN] sector_stock_picker skipped in auction: {_exc}", file=sys.stderr)
     msg = format_auction_feishu_msg(today_str, state, radar, grade, dip_ready, sector_picks=sector_picks, resonance_map=resonance_map)
+    if not args.dry_run:
+        try:
+            record_auction_pick(today_str, trade_date, state.get("bullish_names", []), grade, sector_picks=sector_picks)
+        except Exception as _exc:
+            print(f"[WARN] live_forward_ledger record skipped: {_exc}", file=sys.stderr)
     table_30d_md = ""
     try:
         table_30d_md = build_30d_report_md(n_days=30)
     except Exception as _exc:
         print(f"[WARN] 30d table build skipped: {_exc}", file=sys.stderr)
-    chat_md = format_interleaved_auction_chat_md(today_str, state, radar, grade, sector_picks=sector_picks, resonance_map=resonance_map, table_30d_md=table_30d_md)
+    track_gaps: dict[int, float] = {1: t1_gap}
+    for rk_i, seg_i in enumerate(state.get("bullish_names", [])[1:3], 2):
+        cs_i = mats["seg_to_codes"].get(seg_i, [])
+        gi = [gaps[c][1] for c in cs_i if c in gaps]
+        if gi:
+            track_gaps[rk_i] = float(sum(gi) / len(gi))
+    chat_md = format_interleaved_auction_chat_md(
+        today_str, state, radar, grade, sector_picks=sector_picks,
+        resonance_map=resonance_map, table_30d_md=table_30d_md, track_gaps=track_gaps,
+    )
     elapsed = round(time.time() - t0, 2)
     if args.dry_run:
         status_tag = "BUY" if grade.get("category") == "能买" else "UNMARKED"
@@ -236,10 +250,6 @@ def _run_auction_slot(args: argparse.Namespace, now_cst: dt.datetime) -> int:
         state["auction_pushed_date"] = today_str
     _atomic_write_json(ARCHIVE_DIR / f"{today_str}_auction.json", {"today": today_str, "base_date": trade_date, "nm1": nm1, "radar": radar, "grade": grade, "dip_ready": dip_ready, "msg": msg})
     _atomic_write_json(STATE_JSON, state)
-    try:
-        record_auction_pick(today_str, trade_date, state.get("bullish_names", []), grade, sector_picks=sector_picks)
-    except Exception as _exc:
-        print(f"[WARN] live_forward_ledger record skipped: {_exc}", file=sys.stderr)
     print(f"[DONE AUCTION] today={today_str} {nm1} -> {grade['category']}({grade.get('buy_tier','')}/{grade['score']}) gap={t1_gap:+.2f}% v2={grade.get('v2_score')} elapsed={elapsed}s", flush=True)
     return 0
 

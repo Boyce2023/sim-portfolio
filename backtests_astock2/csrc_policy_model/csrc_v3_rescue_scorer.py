@@ -385,12 +385,24 @@ def _compute_score_breakdown(ctx: dict, mode: str) -> dict:
         if spk >= 1.5 and pullup >= 0.8:
             add("D1_宽基ETF池", "放量长下影确认", 4, f"300低点拉起={pullup:+.2f}%")
         t1_c, t2_c = ctx.get("t1_cnt16", 0), ctx.get("t2_cnt16", 0)
+        t2_all_c = ctx.get("t2_all22_cnt16", t2_c)
+        b_yi = float(ctx.get("burst_etf_yi", 0.0))
+        b_t1, b_t2 = int(ctx.get("burst_t1_cnt", 0)), int(ctx.get("burst_t2_cnt", 0))
+        b_hw = int(ctx.get("burst_hw_cnt", 0))
+        b_win = str(ctx.get("burst_window", "-"))
+        if spk < 1.5:
+            if b_yi >= 15.0 and (b_t1 + b_t2) >= 3 and (b_t1 >= 1 and (b_t2 >= 1 or t2_all_c >= 2)):
+                add("D1_宽基ETF池", "盘中5m跨队同步爆量突击", 14, f"{b_win} 10核5m={b_yi:.1f}亿(一队{b_t1}/二队{b_t2}爆量)")
+            elif b_yi >= 8.0 and (b_t1 + b_t2) >= 2:
+                add("D1_宽基ETF池", "盘中5m宽基脉冲进场", 8, f"{b_win} 10核5m={b_yi:.1f}亿(合计{b_t1+b_t2}只爆量)")
         if t1_c >= 2 and t2_c >= 2:
             add("D1_宽基ETF池", "一二队盘中同步共振", 8, f"一队{t1_c}/5, 二队{t2_c}/5放量>=1.6x")
         elif (t1_c + t2_c) >= 5:
             add("D1_宽基ETF池", "10核心半数以上同步放量", 6, f"合计{t1_c+t2_c}/10只>=1.6x")
-        elif t1_c >= 2 and t2_c == 0:
-            add("D1_宽基ETF池", "一队偏心抽血预警", -4, f"一队{t1_c}/5放量但二队0/5")
+        elif t2_all_c >= 2 and t2_c < 2:
+            add("D1_宽基ETF池", "二队全池冷门壳放量护盘", 6, f"二队12只中有{t2_all_c}只折算量比>=1.6x({ctx.get('t2_all22_hits','')})")
+        elif t1_c >= 2 and t2_all_c == 0:
+            add("D1_宽基ETF池", "一队偏心抽血预警", -4, f"一队{t1_c}/5放量但二队全池0/12")
         if ctx.get("lag_5d_wflow", 0.0) >= 150.0:
             add("D1_宽基ETF池", "近5日已披露延续托底", 4, f"截至上日5日纯净={ctx['lag_5d_wflow']:+.1f}亿>=150亿")
     else:
@@ -418,12 +430,18 @@ def _compute_score_breakdown(ctx: dict, mode: str) -> dict:
     # --- Dim 2: 16 National Team Heavyweights (4 Squads) ---
     hw_cnt, sq_cnt = ctx.get("hw16_sync_cnt", 0), ctx.get("sq_active_cnt", 0)
     b4o, c1k = ctx.get("big4_oil_pct", 0.0), ctx.get("csi1000_pct", 0.0)
+    b_hw_live = int(ctx.get("burst_hw_cnt", 0)) if mode == "live" else 0
+    b_etf_live = (int(ctx.get("burst_t1_cnt", 0)) + int(ctx.get("burst_t2_cnt", 0))) if mode == "live" else 0
+    t2_all_live = int(ctx.get("t2_all22_cnt16", 0)) if mode == "live" else 0
+    has_live_pulse = (mode == "live") and ((b_etf_live >= 2 and float(ctx.get("burst_etf_yi", 0.0)) >= 8.0) or t2_all_live >= 2)
     if spk >= 1.5 and hw_cnt >= 4:
         add("D2_16核心权重", "权重与ETF同步真护盘", 10, f"{hw_cnt}/16只权重放量止跌且横跨{sq_cnt}/4大方阵")
         if hw_cnt >= 8 and sq_cnt >= 3:
             add("D2_16核心权重", "全权重多方阵大共振", 4, f"{hw_cnt}/16只齐动, {sq_cnt}大方阵协同")
-    elif spk < 1.3 and (((b4o - c1k) >= 2.0) or (b4o >= 0.8 and c1k <= -0.8)):
-        add("D2_16核心权重", "假护盘抽血警报", -10, f"银行石油{b4o:+.2f}% vs 中证1000 {c1k:+.2f}% 且ETF量比{spk:.2f}x")
+    elif mode == "live" and b_etf_live >= 2 and b_hw_live >= 3:
+        add("D2_16核心权重", "权重与宽基分钟级同步脉冲", 6, f"{ctx.get('burst_window','-')} {b_hw_live}只国家队权重与宽基同窗放量")
+    elif (not has_live_pulse) and spk < 1.3 and (((b4o - c1k) >= 2.0) or (b4o >= 0.8 and c1k <= -0.8)):
+        add("D2_16核心权重", "假护盘抽血警报", -10, f"银行石油{b4o:+.2f}% vs 中证1000 {c1k:+.2f}% 且无宽基脉冲(量比{spk:.2f}x)")
 
     # --- Dim 3: Index Futures Linkage ---
     if_spk = ctx.get("if0_spike", 0.0)
@@ -673,13 +691,23 @@ def run_v3_scoring(settled_df_21: pd.DataFrame = None, settled_agg_21: pd.DataFr
             "peak_5m_mult": round(peak_5m_mult, 1), "peak_hhmm": peak_hhmm,
         })
 
-    # Total 22-ETF live turnover spike
+    # Total 22-ETF live turnover spike + full-pool Team-2 shell spike count
     etf22_live_amt = sum(float(qt.get(("sh" if v[1] == "SSE" else "sz") + c, {}).get("amt_yi") or 0.0) for c, v in ETFS.items()) + float(qt.get("sh588000", {}).get("amt_yi") or 0.0)
     etf22_med20 = float(agg22[agg22["date"] < live_dt]["tot_amt_yi"].tail(20).median()) if len(agg22[agg22["date"] < live_dt]) >= 5 else np.nan
     core10_med20_agg = float(agg22[agg22["date"] < live_dt]["core10_amt_yi"].tail(20).median()) if len(agg22[agg22["date"] < live_dt]) >= 5 else core10_med20_sum
     core10_proj_spike = (core10_live_amt / frac) / core10_med20_agg if core10_med20_agg > 0 else 0.0
     etf22_proj_spike = (etf22_live_amt / frac) / etf22_med20 if (pd.notna(etf22_med20) and etf22_med20 > 0) else 0.0
     live_etf_spike = max(core10_proj_spike, etf22_proj_spike)
+    t2_all22_hits = []
+    for c, (nm_e, ex_e, _, tm_e, _) in list(ETFS.items()) + [("588000", ("华夏科创50ETF", "SSE", "STAR50", "T2", 0.25))]:
+        if tm_e != "T2":
+            continue
+        cur_a = float(qt.get(("sh" if ex_e == "SSE" else "sz") + c, {}).get("amt_yi") or 0.0)
+        sub_c = etf22_s[(etf22_s["code"] == c) & (etf22_s["date"] < live_dt)].tail(20)
+        m20 = float(sub_c["amount"].median() / 1e8) if len(sub_c) >= 5 else np.nan
+        sp_e = (cur_a / frac) / m20 if (pd.notna(m20) and m20 > 0) else 0.0
+        if sp_e >= 1.6:
+            t2_all22_hits.append(f"{c}:{sp_e:.2f}x")
 
     # 16 Heavyweights live evaluation + 1m sync window
     hw16_rows = []
@@ -840,6 +868,12 @@ def run_v3_scoring(settled_df_21: pd.DataFrame = None, settled_agg_21: pd.DataFr
         "etf_spike": live_etf_spike,
         "c300_pullup": c300_pullup,
         "t1_cnt16": t1_cnt16, "t2_cnt16": t2_cnt16,
+        "t2_all22_cnt16": len(t2_all22_hits), "t2_all22_hits": ",".join(t2_all22_hits[:5]),
+        "burst_etf_yi": float(best_win["etf_burst_yi"]),
+        "burst_t1_cnt": len(best_win["t1_hits"]),
+        "burst_t2_cnt": len(best_win["t2_hits"]),
+        "burst_hw_cnt": len(best_win["hw_hits"]),
+        "burst_window": str(best_win["window"]),
         "lag_5d_wflow": float(eod_row["wflow_5d"]),
         "hw16_sync_cnt": hw16_sync_cnt, "sq_active_cnt": sq_active_cnt,
         "big4_oil_pct": big4_oil_pct, "csi1000_pct": csi1000_pct,
@@ -948,7 +982,16 @@ def run_v3_scoring(settled_df_21: pd.DataFrame = None, settled_agg_21: pd.DataFr
         "dim1_core10_live_amt_yi": round(core10_live_amt, 2),
         "dim1_etf22_live_amt_yi": round(etf22_live_amt, 2),
         "dim1_t1_cnt16": t1_cnt16, "dim1_t2_cnt16": t2_cnt16,
+        "dim1_t2_all22_hits": t2_all22_hits,
         "dim1_best_5m_window": best_win,
+        "dim1_588000_settled": {
+            "pct": round(float(qt.get("sh588000", {}).get("pct") or 0.0), 2),
+            "cur_amt_yi": round(float(qt.get("sh588000", {}).get("amt_yi") or 0.0), 2),
+            "proj_spike": round(next((r["proj_spike"] for r in core10_rows if r["code"] == "588000"), 0.0), 2),
+            "last_flow_yi": round(float(e588_df[e588_df["date"] == last_settled_dt]["net_flow_yi"].sum()), 2),
+            "flow_5d_yi": round(float(e588_df[e588_df["date"] <= last_settled_dt].tail(5)["net_flow_yi"].sum()), 2),
+            "flow_20d_yi": round(float(e588_df[e588_df["date"] <= last_settled_dt].tail(20)["net_flow_yi"].sum()), 2),
+        },
         "dim1_eod_summary": {
             "wflow_1d_yi": round(float(eod_row["wflow_yi"]), 1),
             "wflow_5d_yi": round(float(eod_row["wflow_5d"]), 1),
