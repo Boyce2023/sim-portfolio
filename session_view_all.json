@@ -4,11 +4,11 @@
     "purpose": "Claude模拟盘唯一真相源。所有交易计算基于此文件。",
     "start_date": "2026-05-18",
     "end_date": "2026-06-18",
-    "last_updated": "2026-12-22T09:06:20+08:00",
+    "last_updated": "2026-12-22T09:06:25+08:00",
     "update_trigger": "execute_trade",
     "note": "v7.0: 三层ATR止损+S级恢复+10x全面修复+发现系统+研究底稿数据库",
     "last_engine_run": "2026-05-28",
-    "_view_generated": "2026-12-22T09:06:20.667616+08:00",
+    "_view_generated": "2026-12-22T09:06:25.764746+08:00",
     "_view_market": "all",
     "_view_trade_log_cutoff": "2026-12-15",
     "_source": "portfolio_state.json (slim view — verbose fields stripped)"
@@ -21,12 +21,12 @@
       "max_gross_exposure": 20000000,
       "shorting_allowed": true,
       "t_plus_0": true,
-      "cash": -6077151.44,
-      "total_invested": 16130427.38,
+      "cash": -5185912.25,
+      "total_invested": 15239188.19,
       "total_assets": 10053275.94,
-      "realized_pnl": 102065.0432,
-      "unrealized_pnl": 189774.31,
-      "trade_count": 333,
+      "realized_pnl": 15193.3532,
+      "unrealized_pnl": 276646.0,
+      "trade_count": 334,
       "positions": [
         {
           "ticker": "NTRA",
@@ -163,20 +163,20 @@
         },
         {
           "ticker": "LRCX",
-          "shares": 9327,
+          "shares": 4664,
           "avg_cost": 209.76,
           "instrument_type": "stock",
           "entry_date": "2026-11-24T10:45:43+08:00",
-          "last_updated": "2026-12-22T08:05:20.896005+08:00",
+          "last_updated": "2026-12-22T09:06:25+08:00",
           "book": "core",
           "name": "Lam Research Corporation",
           "track_b_entry": null,
           "current_price": 191.13,
-          "unrealized_pnl": -173762.01,
-          "market_value": 1782669.51,
-          "cost_basis": 1956431.52,
+          "unrealized_pnl": -86890.32,
+          "market_value": 891430.32,
+          "cost_basis": 978320.64,
           "unrealized_pnl_pct": -8.88,
-          "portfolio_pct": 0.177,
+          "portfolio_pct": 0.089,
           "prev_close": 195.0,
           "change_pct": -1.98,
           "peak_price": 210.94,
@@ -247,7 +247,7 @@
         }
       ],
       "short_positions": [],
-      "cash_pct": -0.604,
+      "cash_pct": -0.516,
       "last_updated": "2026-11-09T13:13:00+08:00",
       "return_pct": 0.0
     },
@@ -352,14 +352,32 @@
       "fee": 0.0,
       "fee_detail": null,
       "reason": "Buwen 2026-12-22 明示执行减半风控：众议院331比0全票过最严芯片法案削弱否决缓冲，压低集中度"
+    },
+    {
+      "id": "TRD-0616",
+      "timestamp": "2026-12-22T09:06:25+08:00",
+      "date": "2026-12-22",
+      "action": "sell",
+      "account": "us",
+      "ticker": "LRCX",
+      "name": "Lam Research Corporation",
+      "shares": 4663,
+      "price": 191.13,
+      "value": 891239.19,
+      "currency": "USD",
+      "realized_pnl": -86871.69,
+      "gross_pnl": -86871.69,
+      "fee": 0.0,
+      "fee_detail": null,
+      "reason": "Buwen 2026-12-22 明示执行减半风控：众议院331比0全票过MATCH法案直击35%中国区营收敞口，压低集…"
     }
   ],
   "unified_risk_panel": {
     "fx_usdcny": 7.25,
     "fx_source": "fallback:performance.CNY_USD_FALLBACK",
     "total_nav_rmb": 73091586.52,
-    "total_net_exposure_rmb": 117148543.5,
-    "total_net_leverage": 1.6028,
+    "total_net_exposure_rmb": 110687059.38,
+    "total_net_leverage": 1.5144,
     "accounts_breakdown": {
       "us_nav_usd": 10053275.94,
       "us_nav_rmb": 72886250.56,
@@ -384,19 +402,6 @@
         "pct_of_total_nav": 76.76
       },
       {
-        "theme": "中美AI算力与芯片",
-        "value_rmb": 28349821.96,
-        "us_rmb": 28349821.96,
-        "cn_rmb": 0.0,
-        "tickers": [
-          "NVDA",
-          "NET",
-          "MSFT",
-          "LRCX"
-        ],
-        "pct_of_total_nav": 38.79
-      },
-      {
         "theme": "贵金属与资源",
         "value_rmb": 23339726.06,
         "us_rmb": 23339726.06,
@@ -405,6 +410,19 @@
           "IAG"
         ],
         "pct_of_total_nav": 31.93
+      },
+      {
+        "theme": "中美AI算力与芯片",
+        "value_rmb": 21888337.83,
+        "us_rmb": 21888337.83,
+        "cn_rmb": 0.0,
+        "tickers": [
+          "NVDA",
+          "NET",
+          "MSFT",
+          "LRCX"
+        ],
+        "pct_of_total_nav": 29.95
       },
       {
         "theme": "AI应用与软件",
@@ -457,13 +475,6 @@
       },
       {
         "market": "us",
-        "ticker": "LRCX",
-        "name": "Lam Research Corporation",
-        "value_rmb": 12924353.95,
-        "pct_of_total_nav": 17.68
-      },
-      {
-        "market": "us",
         "ticker": "GH",
         "name": "Guardant Health, Inc.",
         "value_rmb": 10804839.72,
@@ -475,6 +486,13 @@
         "name": "Eli Lilly and Company",
         "value_rmb": 10006402.88,
         "pct_of_total_nav": 13.69
+      },
+      {
+        "market": "us",
+        "ticker": "NVDA",
+        "name": "NVIDIA Corporation",
+        "value_rmb": 8651637.28,
+        "pct_of_total_nav": 11.84
       }
     ]
   }
