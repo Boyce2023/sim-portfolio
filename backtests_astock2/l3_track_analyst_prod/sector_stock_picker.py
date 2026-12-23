@@ -41,45 +41,13 @@ def collect_required_codes(top3_segs: list[str]) -> list[str]:
     return sorted(codes)
 
 
-def _generic_fallback_top3(seg_name: str, codes: list[str], trade_date: str, slot: str, live_gaps: dict[str, tuple[str, float]] | None) -> dict[str, Any]:
-    """Zero-PE liquidity-filtered fallback Top-3 for sectors without a dedicated plugin yet."""
-    if not codes:
-        return {"picks": [], "lines": [], "tier": "通用兜底"}
-    from sector_pickers.common_pit_data import load_pool_pit_snapshot
-    df = load_pool_pit_snapshot(codes, trade_date)
-    if df is None or df.empty:
-        return {"picks": [], "lines": [], "tier": "通用兜底"}
-    df = df[(~df["is_st"]) & (df["fmcap_yi"] >= 20.0) & (df["amt20_yi"] >= 1.0)].copy()
-    if len(df) < 3:
-        df = load_pool_pit_snapshot(codes, trade_date)
-        df = df[(~df["is_st"]) & (df["fmcap_yi"] >= 12.0) & (df["amt20_yi"] >= 0.5)].copy()
-    if df.empty:
-        return {"picks": [], "lines": [], "tier": "通用兜底"}
-    if live_gaps:
-        df["open_gap"] = df["code"].map(lambda c: live_gaps[c][1] if c in live_gaps else None)
-        df = df[df["open_gap"].isna() | (df["open_gap"] < 9.5)]
-        df = df.sort_values(by=["open_gap", "vr5"], ascending=[False, False], na_position="last")
-    else:
-        df = df.sort_values(by=["vr5", "amt20_yi"], ascending=[False, False], na_position="last")
-    picks, lines = [], []
-    for _, r in df.head(3).iterrows():
-        gp = float(r["open_gap"]) if ("open_gap" in r and r["open_gap"] == r["open_gap"]) else None
-        picks.append({
-            "code": str(r["code"]), "name": str(r["name"]), "open_gap": round(gp, 2) if gp is not None else None,
-            "fmcap_yi": round(float(r["fmcap_yi"]), 1), "tags": f"流值{r['fmcap_yi']:.0f}亿·量比{r['vr5']:.1f}x",
-        })
-        gp_s = f"{gp:+.2f}%" if gp is not None else "待开"
-        lines.append(f"  {r['name']}({r['code']}) {gp_s} 流值{r['fmcap_yi']:.0f}亿")
-    return {"picks": picks, "lines": lines, "tier": "通用兜底"}
-
-
 def build_sector_stock_hint(
     top3_segs: list[str],
     trade_date: str,
     slot: str,
     live_gaps: dict[str, tuple[str, float]] | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
-    """Return (feishu_block, structured_picks) for Top-3 tracks; uses ACTIVE plugin if built, else liquidity fallback."""
+    """Return (feishu_block, structured_picks) ONLY for tracks backed by a 2Y-verified ACTIVE plugin (zero unverified fallback)."""
     plugins = load_active_plugins()
     if not top3_segs:
         return "", []
@@ -104,8 +72,8 @@ def build_sector_stock_hint(
             sid, lf, is_fb = plg["sector_id"], plg.get("washout_lifeline", ""), False
             dn = plg["display_name"]
         else:
-            res = _generic_fallback_top3(seg, codes, trade_date, slot, live_gaps)
-            sid, lf, is_fb, dn = "fallback", "", True, ""
+            # Un-modeled sector: NEVER emit unverified open-chasing fallback picks (2026-12-23 lesson).
+            continue
         if not res.get("picks"):
             continue
         tier_s = f" [{res['tier']}]" if res.get("tier") else ""

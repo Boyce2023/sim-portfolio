@@ -4,7 +4,7 @@
     "description": "美股+A股模拟盘 — ¥10M A股 + $10M 美股",
     "start_date": "2026-05-18",
     "end_date": "2026-06-18",
-    "last_updated": "2026-12-23T00:12:12.611377+00:00",
+    "last_updated": "2026-12-23T01:01:16.723673+00:00",
     "synced_from": "portfolio_state.json",
     "benchmark": {
       "a_share": "CSI300",
@@ -26,8 +26,8 @@
       "currency": "USD",
       "initial_capital": 10000000,
       "total_assets": 9660825.18,
-      "cash": -6693924.53,
-      "realized_pnl": 15193.35,
+      "cash": -7130944.4,
+      "realized_pnl": -261245.51,
       "return_pct": -3.39,
       "positions": [
         {
@@ -42,19 +42,6 @@
           "entry_date": "2026-11-09T13:13:00+08:00",
           "type": "",
           "sector": ""
-        },
-        {
-          "ticker": "NVDA",
-          "name": "NVIDIA Corporation",
-          "shares": 8437,
-          "avg_cost": 151.2879,
-          "current_price": 134.93,
-          "market_value": 1138404.41,
-          "unrealized_pnl_pct": -10.81,
-          "portfolio_pct": 0.118,
-          "entry_date": "2026-11-09T13:13:00+08:00",
-          "type": "core_position",
-          "sector": "AI芯片"
         },
         {
           "ticker": "LLY",
@@ -109,19 +96,6 @@
           "sector": ""
         },
         {
-          "ticker": "LRCX",
-          "name": "Lam Research Corporation",
-          "shares": 4664,
-          "avg_cost": 209.76,
-          "current_price": 180.08,
-          "market_value": 839893.12,
-          "unrealized_pnl_pct": -14.15,
-          "portfolio_pct": 0.087,
-          "entry_date": "2026-11-24T10:45:43+08:00",
-          "type": "",
-          "sector": ""
-        },
-        {
           "ticker": "IAG",
           "name": "Iamgold Corporation",
           "shares": 188482,
@@ -172,6 +146,19 @@
           "entry_date": "2026-12-22T09:06:30+08:00",
           "type": "",
           "sector": ""
+        },
+        {
+          "ticker": "AVGO",
+          "name": "Broadcom Inc",
+          "shares": 6210,
+          "avg_cost": 388.94,
+          "current_price": 388.94,
+          "market_value": 2415317.4,
+          "unrealized_pnl_pct": 0.0,
+          "portfolio_pct": 0.25,
+          "entry_date": "2026-12-23T09:01:12+08:00",
+          "type": "core_position",
+          "sector": "网络芯片/定制ASIC"
         }
       ]
     }
@@ -8895,6 +8882,35 @@
       "name": "Tempus AI, Inc.",
       "shares": 21174,
       "price": 71.22
+    },
+    {
+      "date": "2026-12-23",
+      "account": "us",
+      "action": "sell",
+      "ticker": "NVDA",
+      "name": "NVIDIA Corporation",
+      "shares": 8437,
+      "price": 134.93,
+      "realized_pnl": -138011.3408
+    },
+    {
+      "date": "2026-12-23",
+      "account": "us",
+      "action": "sell",
+      "ticker": "LRCX",
+      "name": "Lam Research Corporation",
+      "shares": 4664,
+      "price": 180.08,
+      "realized_pnl": -138427.52
+    },
+    {
+      "date": "2026-12-23",
+      "account": "us",
+      "action": "buy",
+      "ticker": "AVGO",
+      "name": "Broadcom Inc",
+      "shares": 6210,
+      "price": 388.94
     }
   ]
 }

@@ -244,46 +244,14 @@ def fetch_live_auction_gaps(codes: list[str]) -> dict[str, tuple[str, float]]:
 def update_and_check_dip_queue(
     mats: dict[str, Any], cur_trade_date: str, new_defer_item: dict[str, Any] | None = None, write_disk: bool = True
 ) -> list[str]:
-    """433-day OOS winner: re-enter next open after dip + first green stabilization day (>+0.3%) within 3 days; else abandon."""
-    q: list[dict[str, Any]] = json.loads(DIP_QUEUE_JSON.read_text(encoding="utf-8")) if DIP_QUEUE_JSON.exists() else []
-    if new_defer_item:
-        q = [x for x in q if not (x["signal_date"] == new_defer_item["signal_date"] and x["nm1"] == new_defer_item["nm1"])]
-        q.append(new_defer_item)
-    dates = mats["dates"]
-    cur_dt = pd.Timestamp(cur_trade_date)
-    cur_i = int(dates.searchsorted(cur_dt))
-    ready_msgs, keep = [], []
-    for item in q:
-        s_dt = pd.Timestamp(item["signal_date"])
-        if s_dt not in dates: continue
-        si = int(dates.get_loc(s_dt))
-        elapsed = cur_i - si
-        if elapsed <= 0:
-            keep.append(item); continue
-        if elapsed > 3:
-            continue
-        nm = item["nm1"]
-        if nm in mats["l3_r"].columns and si + 1 <= cur_i:
-            rs = (mats["l3_r"][nm].iloc[si + 1:min(cur_i + 1, len(dates))] * 100.0).tolist()
-            saw_red = any(x < 0.0 for x in rs[:-1])
-            cur_r = rs[-1] if rs else 0.0
-            cum = float(((1.0 + mats["l3_r"][nm].iloc[si + 1:min(cur_i + 1, len(dates))]).prod() - 1.0) * 100.0)
-            if saw_red and cur_r > 0.3:
-                ready_msgs.append(f"{item['signal_date'][5:].replace('-','/')} 缓买「{nm}」已先跌后收阳({cur_r:+.1f}%/累计{cum:+.1f}%)，明早可接回")
-            elif elapsed >= 3:
-                # 3 trading days without dip+stabilization -> auto-abandon (do not catch falling knife)
-                continue
-            else:
-                keep.append(item)
-    if write_disk:
-        DIP_QUEUE_JSON.write_text(json.dumps(keep[-10:], ensure_ascii=False, indent=2), encoding="utf-8")
-    return ready_msgs
+    """DISABLED 2026-12-23: failed 2Y SSOT audit (n=75, D5 net vs CSI300 -0.24%, win 43%)."""
+    return []
 
 
 def update_and_check_hold_watch(
     mats: dict[str, Any], cur_trade_date: str, new_buy_item: dict[str, Any] | None = None, write_disk: bool = True
 ) -> list[str]:
-    """Track recently bought #1 tracks (<=15d) and emit actionable sell alerts: (1) profit>=4%+opp>=1% sell half; (2) 2d below MA5 clear."""
+    """Track recently bought #1 tracks (<=15d) with 2Y-verified exit alerts only (2d below MA5 or 15d expiry; unverified 4%+1% half-sell removed 2026-12-23)."""
     q: list[dict[str, Any]] = json.loads(HOLD_QUEUE_JSON.read_text(encoding="utf-8")) if HOLD_QUEUE_JSON.exists() else []
     if new_buy_item:
         q = [x for x in q if x["nm1"] != new_buy_item["nm1"]]
@@ -316,9 +284,6 @@ def update_and_check_hold_watch(
         elif below2:
             alerts.append(f"清仓信号：「{nm}」连破5日线2天(累计{cum_pct:+.1f}%)，建议清仓")
         else:
-            if (not item.get("half_sold")) and cum_pct >= 4.0 and og_ex >= 1.0:
-                alerts.append(f"先卖一半：「{nm}」已涨{cum_pct:+.1f}%，今日对手盘{og1}超全A +{og_ex:.1f}%")
-                item = {**item, "half_sold": True}
             keep.append(item)
     if write_disk:
         HOLD_QUEUE_JSON.write_text(json.dumps(keep[-4:], ensure_ascii=False, indent=2), encoding="utf-8")
@@ -422,22 +387,20 @@ def format_interleaved_auction_chat_md(
                 parts.append(_fmt_pct(float(tgaps[idx]), "+", "低开"))
         if lf:
             parts.append(lf)
-        elif is_fb:
-            parts.append("兜底·待建插件")
+        elif not (sp and sp.get("picks")):
+            parts.append("未建插件·待research精选")
         out.append(" · ".join(parts))
         out.append("")
-        rows = ["<table><tbody>"]
         if sp and sp.get("picks"):
+            rows = ["<table><tbody>"]
             for pk in sp["picks"][:3]:
                 gp = pk.get("open_gap")
                 gp_s = f"{gp:+.2f}%" if gp is not None else "待开"
                 tag_short = "·".join(str(pk.get("tags", "")).split("·")[:2])
                 rows.append(f"<tr><td>{pk.get('name','')}</td><td>{pk.get('code','')}</td><td>{gp_s}</td><td>{tag_short}</td></tr>")
-        else:
-            rows.append("<tr><td colspan=\"4\">池内无合标票</td></tr>")
-        rows.append("</tbody></table>")
-        out.append("\n".join(rows))
-        out.append("")
+            rows.append("</tbody></table>")
+            out.append("\n".join(rows))
+            out.append("")
 
     if "std_gap" in grade:
         sd, sh, bw = float(grade["std_gap"]), float(grade["top1_pos_share"]) * 100.0, float(grade["bowley"])

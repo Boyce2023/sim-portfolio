@@ -1,0 +1,43 @@
+{
+  "trade_id": "TRD-0619",
+  "timestamp": "2026-12-23T09:00:54+08:00",
+  "ticker": "LRCX",
+  "action": "sell",
+  "account": "us",
+  "shares": 4664,
+  "price": 180.08,
+  "value": 839893.12,
+  "currency": "USD",
+  "realized_pnl": -138427.52,
+  "reason": "Buwen 明确指令清仓换仓 AVGO：规避 MATCH 出口管制法案对中国区 35% 收入冲击",
+  "decision_chain": {
+    "trigger": {
+      "type": "manual",
+      "description": "Buwen 明确指令清仓换仓 AVGO：规避 MATCH 出口管制法案对中国区 35% 收入冲击",
+      "source": "execute_trade"
+    },
+    "risk_check": {
+      "pre_trade_cash_pct": -57.51,
+      "post_trade_cash_pct": -48.81,
+      "position_size_pct": 0.0,
+      "single_position_limit_ok": true,
+      "cash_utilization_ok": true
+    },
+    "final_decision": {
+      "approved": true,
+      "approver": "auto",
+      "notes": "Buwen 明确指令清仓换仓 AVGO：规避 MATCH 出口管制法案对中国区 35% 收入冲击"
+    }
+  },
+  "pre_trade_state": {
+    "account_cash_pct": -57.51,
+    "account_total_positions": 10,
+    "account_nav": 9660825.18
+  },
+  "post_trade_state": {
+    "account_cash_pct": -48.81,
+    "account_total_positions": 9,
+    "account_nav": 9660825.18,
+    "realized_pnl": -138427.52
+  }
+}

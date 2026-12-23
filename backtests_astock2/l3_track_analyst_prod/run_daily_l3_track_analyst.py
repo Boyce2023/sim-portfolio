@@ -132,8 +132,9 @@ def _dispatch_top3_to_research(today_str: str, bullish_names: list[str], l3_ids:
         f"[astock2 每日 09:10 自动派单 · {today_str} 前三板块完整核查]\n"
         f"按 Buwen 长期指令，请对今日盘前前 3 板块逐一完整跑一遍 research + astock3 协作流程（严禁自动打开同花顺）：\n"
         + "\n".join(items)
-        + "\n核查清单：①全 A 筛选、纯度核查与错池改正；②60d/250d 板块相关性（LOO）校验；"
-        "③边界不确定的票直接问 Buwen 拍板；④更新飞书表（Dual Guard 零损蓝字下划线）并派 astock3 更新 l3_core_pools_latest.json 入库及校验。"
+        + "\n核查清单：①全 A 筛选、纯度核查与错池改正（A股非ST禁因亏损/连亏屏蔽）；②60d/250d 板块相关性（LOO）校验；"
+        "③对尚未建专属选股插件的板块，直接从业务纯度、增量订单与筹码位置精选 Top 3 个股并说明避坑票（零PE/PB），发回 astock2 供 09:25 竞价前呈现给 Buwen；"
+        "④边界不确定的票直接问 Buwen 拍板；⑤更新飞书表（Dual Guard 零损蓝字下划线）并派 astock3 更新 l3_core_pools_latest.json 入库及校验。"
     )
     proc = subprocess.run(["/Users/huaichuaibeimeng/.gemini/bin/agy", "agentapi", "send-message", cid, msg], capture_output=True, text=True, timeout=30, check=False)
     ok = proc.returncode == 0
@@ -183,26 +184,11 @@ def _run_auction_slot(args: argparse.Namespace, now_cst: dt.datetime) -> int:
     code_mcaps = fetch_live_auction_mcaps(c1)
     structure = compute_auction_structure(g1_vals, t0_stats=t0_stats, code_gaps=code_gaps, code_mcaps=code_mcaps)
     grade = classify_action(radar, t1_gap=t1_gap, og_t1_gap=og_gap, mkt_t1_gap=mkt_gap, structure=structure)
+    # Unverified #2/#3 G8-V2 resonance_map removed on 2026-12-23 (2Y audit: #2/#3 2026 D10 net vs CSI300 = -0.68% / -1.96%).
     resonance_map: dict[int, float] = {}
-    if grade.get("category") == "能买" and grade.get("buy_tier") == "S":
-        for rk_i, seg_i in enumerate(state.get("bullish_names", [])[1:3], 2):
-            cs_i = mats["seg_to_codes"].get(seg_i, [])
-            g_i = [gaps[c][1] for c in cs_i if c in gaps]
-            if len(g_i) >= 4:
-                try:
-                    rad_i = compute_eod_radar(mats, trade_date, seg_i, mats["seg_to_grp"].get(seg_i, ""))
-                    st_i = compute_auction_structure(
-                        g_i, t0_stats=load_t0_pool_stats(cs_i, trade_date),
-                        code_gaps={c: gaps[c][1] for c in cs_i if c in gaps}, code_mcaps=fetch_live_auction_mcaps(cs_i),
-                    )
-                    gr_i = classify_action(rad_i, t1_gap=float(sum(g_i) / len(g_i)), og_t1_gap=0.0, mkt_t1_gap=mkt_gap, structure=st_i)
-                    if gr_i.get("category") == "能买" and gr_i.get("buy_tier") == "S":
-                        resonance_map[rk_i] = float(st_i["v2_score"])
-                except Exception:
-                    pass
-    defer_item = {"signal_date": trade_date, "nm1": nm1, "l1_1": radar["l1_1"], "g1": radar["g1"]} if grade["category"] == "先等" else None
-    dip_ready = update_and_check_dip_queue(mats, trade_date, new_defer_item=defer_item, write_disk=(not args.dry_run))
-    buy_item = {"entry_date": today_str, "nm1": nm1, "og1": og1, "half_sold": False} if grade["category"] == "能买" else None
+    # Unverified dip_watch_queue removed on 2026-12-23 (2Y audit: D5 net vs CSI300 = -0.24%, win 43%).
+    dip_ready: list[str] = []
+    buy_item = {"entry_date": today_str, "nm1": nm1, "og1": og1} if grade["category"] == "能买" else None
     if buy_item and not args.dry_run:
         update_and_check_hold_watch(mats, trade_date, new_buy_item=buy_item, write_disk=True)
     stock_hint, sector_picks = "", []
@@ -308,7 +294,7 @@ def main() -> int:
         lid1 = parsed["bullish_tracks"][0]
         radar = compute_eod_radar(mats, trade_date, store.l3_map[lid1]["l3"], store.l3_map[lid1]["l1"])
         pre_grade = classify_action(radar, t1_gap=None)
-        dip_ready = update_and_check_dip_queue(mats, trade_date, new_defer_item=None, write_disk=(args.slot == "eod" and not args.dry_run))
+        dip_ready = []  # dip_watch_queue removed on 2026-12-23 after failing 2Y CSI300 net excess audit
         sell_alerts = update_and_check_hold_watch(mats, trade_date, new_buy_item=None, write_disk=(args.slot == "eod" and not args.dry_run))
     except Exception as _exc:
         print(f"[WARN] anti_corr_radar skipped: {_exc}", file=sys.stderr)

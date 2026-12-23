@@ -11,13 +11,13 @@
     "s_proto_a_3to4_watch": "2026年7月后有效（零资金观察至2027Q1末）",
     "s_core30_ma5_watch": "2026年11月后有效（零资金观察至2027.01.10）"
   },
-  "mode": "premarket",
+  "mode": "live",
   "a4_space30_veto_le_pct": 18.0,
-  "generated_at": "2026-12-23 07:52:00",
+  "generated_at": "2026-12-23 09:25:23",
   "latest_sfc_date": "2026-12-22",
   "sig_date": "2026-12-22",
   "buy_date": "2026-12-23",
-  "elapsed_sec": 14.542,
+  "elapsed_sec": 8.84,
   "health": {
     "green_cnt": 25,
     "amber_cnt": 9,
@@ -100,7 +100,7 @@
         "name": "TGB_KOL",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/tgb_kol_today_latest.json",
-        "max_date": "2026-12-22",
+        "max_date": "2026-12-23",
         "status": "GREEN",
         "note": ""
       },
@@ -212,7 +212,7 @@
         "name": "FLASH_DELTA_PQ",
         "category": "core",
         "path": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/backtests_astock/v3_long_term_strategy/_live_cache/flash_news_delta.parquet",
-        "max_date": "2026-12-22",
+        "max_date": "2026-12-23",
         "status": "GREEN",
         "note": ""
       },
@@ -546,7 +546,7 @@
     "effective_period": "2026年10月起有效(P0.2, [1.3T, 2.2T), 3..5B+PreWave1..8d+sp10(0,12]+09:25非一字<+9.5%)",
     "sig_date": "2026-12-22",
     "buy_date": "2026-12-23",
-    "mode": "premarket",
+    "mode": "live",
     "vol_gate_ok": true,
     "mkt_amt_yi": 14336.65,
     "mkt_amt_t": 1.4337,
@@ -652,240 +652,13 @@
     "zero_narrow_market_wide": true,
     "wide_fallback_k1": []
   },
-  "premarket_watchlist": {
-    "total_groups": 6,
-    "total_candidates": 30,
-    "groups": [
-      {
-        "prio": 1.0,
-        "strategy_name": "三进四",
-        "open_band": "+3.0%至+9.2%",
-        "count": 1,
-        "items": [
-          {
-            "code6": "000796",
-            "name": "凯撒旅业",
-            "score": "待竞价",
-            "note": "海南自贸港+海洋文旅+青 触4.36"
-          }
-        ]
-      },
-      {
-        "prio": 4.0,
-        "strategy_name": "二进三",
-        "open_band": "竞价入窗且>=90分",
-        "count": 5,
-        "items": [
-          {
-            "code6": "603777",
-            "name": "来伊份",
-            "score": 66,
-            "note": "2天2板"
-          },
-          {
-            "code6": "603712",
-            "name": "七一二",
-            "score": 61,
-            "note": "2天2板"
-          },
-          {
-            "code6": "603293",
-            "name": "埃泰克",
-            "score": 50,
-            "note": "2天2板"
-          },
-          {
-            "code6": "605118",
-            "name": "力鼎光电",
-            "score": 56,
-            "note": "2天2板"
-          },
-          {
-            "code6": "001325",
-            "name": "元创股份",
-            "score": 49,
-            "note": "2天2板"
-          }
-        ]
-      },
-      {
-        "prio": 4.5,
-        "strategy_name": "四进五",
-        "open_band": "非一字竞价过门",
-        "count": 1,
-        "items": [
-          {
-            "code6": "000573",
-            "name": "粤宏远Ａ",
-            "score": 106,
-            "note": "pass"
-          }
-        ]
-      },
-      {
-        "prio": 5.0,
-        "strategy_name": "一进二",
-        "open_band": "竞价+3.0%至+7.8%/非周一突破",
-        "count": 21,
-        "items": [
-          {
-            "code6": "002642",
-            "name": "荣联科技",
-            "score": 128.4,
-            "note": "华为概念(华为昇腾)"
-          },
-          {
-            "code6": "002406",
-            "name": "远东传动",
-            "score": 114.4,
-            "note": "华为概念(华为昇腾)"
-          },
-          {
-            "code6": "002101",
-            "name": "广东鸿图",
-            "score": 106.7,
-            "note": "机器人概念"
-          },
-          {
-            "code6": "002918",
-            "name": "蒙娜丽莎",
-            "score": 102.7,
-            "note": "芯片"
-          },
-          {
-            "code6": "603696",
-            "name": "安记食品",
-            "score": 90.2,
-            "note": "食品饮料"
-          },
-          {
-            "code6": "002662",
-            "name": "峰璟股份",
-            "score": 77.8,
-            "note": "锂电池"
-          },
-          {
-            "code6": "002338",
-            "name": "奥普光电",
-            "score": 69.0,
-            "note": "其他"
-          },
-          {
-            "code6": "000908",
-            "name": "石药景峰",
-            "score": 68.0,
-            "note": "其他"
-          }
-        ]
-      },
-      {
-        "prio": 13.1,
-        "strategy_name": "20cm深水V1.1(两融)",
-        "open_band": "低开-10%至-3.0%且两融",
-        "count": 1,
-        "items": [
-          {
-            "code6": "301268",
-            "name": "铭利达",
-            "score": 66.1,
-            "note": "两融=True"
-          }
-        ]
-      },
-      {
-        "prio": 13.3,
-        "strategy_name": "20cm低开",
-        "open_band": "低开入窗过分",
-        "count": 1,
-        "items": [
-          {
-            "code6": "301268",
-            "name": "铭利达",
-            "score": 24.1,
-            "note": ""
-          }
-        ]
-      }
-    ],
-    "rejected_high_profile": [],
-    "regime_guard": {
-      "schema": "independent_regime_guard_v1",
-      "asof_date": "2026-12-23",
-      "big_loss_pct": -5.0,
-      "overall_status": "GREEN",
-      "has_red_alert": false,
-      "has_amber_alert": false,
-      "red_strategies": [],
-      "amber_strategies": [],
-      "strategies": {
-        "s_5ban": {
-          "sid": "s_5ban",
-          "name_cn": "独立五板",
-          "status": "GREEN",
-          "warning": "",
-          "n_trades": 0,
-          "consec_big_losses": 0,
-          "consec_losses": 0,
-          "manually_paused": false,
-          "pause_reason": "",
-          "recent_trades": [],
-          "last_trade": null
-        },
-        "s_duli_kayidong": {
-          "sid": "s_duli_kayidong",
-          "name_cn": "独立卡异动",
-          "status": "GREEN",
-          "warning": "",
-          "n_trades": 0,
-          "consec_big_losses": 0,
-          "consec_losses": 0,
-          "manually_paused": false,
-          "pause_reason": "",
-          "recent_trades": [],
-          "last_trade": null
-        },
-        "s_duli_4b": {
-          "sid": "s_duli_4b",
-          "name_cn": "独立四板",
-          "status": "GREEN",
-          "warning": "",
-          "n_trades": 0,
-          "consec_big_losses": 0,
-          "consec_losses": 0,
-          "manually_paused": false,
-          "pause_reason": "",
-          "recent_trades": [],
-          "last_trade": null
-        },
-        "s_duli_20cm": {
-          "sid": "s_duli_20cm",
-          "name_cn": "独立20cm",
-          "status": "GREEN",
-          "warning": "",
-          "n_trades": 0,
-          "consec_big_losses": 0,
-          "consec_losses": 0,
-          "manually_paused": false,
-          "pause_reason": "",
-          "recent_trades": [],
-          "last_trade": null
-        }
-      },
-      "warnings": [],
-      "sources": {
-        "portfolio_exists": true,
-        "broker_trades_exists": true,
-        "ledger_exists": false,
-        "pause_exists": false
-      }
-    }
-  },
+  "premarket_watchlist": {},
   "wide_fallback_k1": [],
   "wide_qmt_preview": null,
   "live_sell_plan_guard": {
     "status": "GREEN",
     "trade_date": "2026-12-23",
-    "snap_date": "2026-12-22",
+    "snap_date": "2026-12-23",
     "plan_date": "2026-12-23",
     "held_codes": [
       "601086"
@@ -908,7 +681,9 @@
     "s3only_retired": true,
     "t1_mkt_amt_t": 1.4337,
     "vol_gate_ge13t_ok": true,
-    "held_dedup_codes": [],
+    "held_dedup_codes": [
+      "601086"
+    ],
     "open_band_pct": [
       -3.5,
       3.5
@@ -923,7 +698,7 @@
     ],
     "sig_date": "2026-12-22",
     "buy_date": "2026-12-23",
-    "mode": "premarket",
+    "mode": "live",
     "triggered": false,
     "pick": null,
     "s3_pure_pool": [],
@@ -944,8 +719,8 @@
     "status": "WATCH_SUB_ACCOUNT",
     "sig_date": "2026-12-22",
     "buy_date": "2026-12-23",
-    "mode": "premarket",
-    "generated_at": "2026-12-23 07:51:58",
+    "mode": "live",
+    "generated_at": "2026-12-23 09:25:21",
     "t1_adv_pct": 20.08,
     "t1_adv_src": "sfc_fallback",
     "breadth_gate_lt35_pass": true,
@@ -967,7 +742,12 @@
         "ma5_touch_px": 26.95,
         "open_max_px": 27.34,
         "ret_cap_px": 27.75,
-        "live_status": "待09:25低开<=-0.50% & 回踩<=-1.93%"
+        "live_open": 26.9,
+        "live_open_pct": -2.11,
+        "live_low": 26.9,
+        "live_price": 26.9,
+        "live_ret_pct": -2.11,
+        "live_status": "TRIGGERED_MA5_DIP"
       },
       {
         "code6": "000066",
@@ -985,7 +765,12 @@
         "ma5_touch_px": 13.17,
         "open_max_px": 13.7,
         "ret_cap_px": 13.91,
-        "live_status": "待09:25低开<=-0.50% & 回踩<=-4.36%"
+        "live_open": 13.5,
+        "live_open_pct": -1.96,
+        "live_low": 13.5,
+        "live_price": 13.5,
+        "live_ret_pct": -1.96,
+        "live_status": "WATCH_LOW_OPEN(等回踩<=-4.33%)"
       },
       {
         "code6": "002583",
@@ -1003,7 +788,12 @@
         "ma5_touch_px": 10.06,
         "open_max_px": 10.8,
         "ret_cap_px": 10.96,
-        "live_status": "待09:25低开<=-0.50% & 回踩<=-7.28%"
+        "live_open": 10.42,
+        "live_open_pct": -3.96,
+        "live_low": 10.42,
+        "live_price": 10.42,
+        "live_ret_pct": -3.96,
+        "live_status": "WATCH_LOW_OPEN(等回踩<=-7.24%)"
       },
       {
         "code6": "601360",
@@ -1021,7 +811,12 @@
         "ma5_touch_px": 8.48,
         "open_max_px": 9.15,
         "ret_cap_px": 9.29,
-        "live_status": "待09:25低开<=-0.50% & 回踩<=-7.83%"
+        "live_open": 9.15,
+        "live_open_pct": -0.54,
+        "live_low": 9.15,
+        "live_price": 9.15,
+        "live_ret_pct": -0.54,
+        "live_status": "WATCH_LOW_OPEN(等回踩<=-7.85%)"
       },
       {
         "code6": "603667",
@@ -1039,7 +834,12 @@
         "ma5_touch_px": 64.27,
         "open_max_px": 64.62,
         "ret_cap_px": 65.59,
-        "live_status": "待09:25低开<=-0.50% & 回踩<=-1.03%"
+        "live_open": 63.93,
+        "live_open_pct": -1.56,
+        "live_low": 63.93,
+        "live_price": 63.93,
+        "live_ret_pct": -1.56,
+        "live_status": "TRIGGERED_MA5_DIP"
       },
       {
         "code6": "002432",
@@ -1057,7 +857,12 @@
         "ma5_touch_px": 63.68,
         "open_max_px": 66.38,
         "ret_cap_px": 67.38,
-        "live_status": "待09:25低开<=-0.50% & 回踩<=-4.54%"
+        "live_open": 66.96,
+        "live_open_pct": 0.37,
+        "live_low": 66.96,
+        "live_price": 66.96,
+        "live_ret_pct": 0.37,
+        "live_status": "SKIP_OPEN(+0.37%>-0.5%)"
       },
       {
         "code6": "300017",
@@ -1075,7 +880,12 @@
         "ma5_touch_px": 18.18,
         "open_max_px": 19.27,
         "ret_cap_px": 19.56,
-        "live_status": "待09:25低开<=-0.50% & 回踩<=-6.14%"
+        "live_open": 19.3,
+        "live_open_pct": -0.36,
+        "live_low": 19.3,
+        "live_price": 19.3,
+        "live_ret_pct": -0.36,
+        "live_status": "SKIP_OPEN(-0.36%>-0.5%)"
       },
       {
         "code6": "002642",
@@ -1093,7 +903,12 @@
         "ma5_touch_px": 11.44,
         "open_max_px": 12.87,
         "ret_cap_px": 13.06,
-        "live_status": "待09:25低开<=-0.50% & 回踩<=-11.52%"
+        "live_open": 12.02,
+        "live_open_pct": -7.04,
+        "live_low": 12.02,
+        "live_price": 12.02,
+        "live_ret_pct": -7.04,
+        "live_status": "WATCH_LOW_OPEN(等回踩<=-11.49%)"
       },
       {
         "code6": "003021",
@@ -1111,7 +926,12 @@
         "ma5_touch_px": 109.49,
         "open_max_px": 114.52,
         "ret_cap_px": 116.25,
-        "live_status": "待09:25低开<=-0.50% & 回踩<=-4.87%"
+        "live_open": 113.1,
+        "live_open_pct": -1.74,
+        "live_low": 113.1,
+        "live_price": 113.1,
+        "live_ret_pct": -1.74,
+        "live_status": "WATCH_LOW_OPEN(等回踩<=-4.87%)"
       },
       {
         "code6": "002045",
@@ -1129,11 +949,108 @@
         "ma5_touch_px": 13.03,
         "open_max_px": 13.26,
         "ret_cap_px": 13.46,
-        "live_status": "待09:25低开<=-0.50% & 回踩<=-2.25%"
+        "live_open": 13.0,
+        "live_open_pct": -2.48,
+        "live_low": 13.0,
+        "live_price": 13.0,
+        "live_ret_pct": -2.48,
+        "live_status": "TRIGGERED_MA5_DIP"
       }
     ],
-    "triggered": [],
-    "top_pick": null,
+    "triggered": [
+      {
+        "code6": "002268",
+        "name": "电科网安",
+        "mkt": "SZ10",
+        "t1_amt_yi": 61.91,
+        "t1_ret_pct": -7.32,
+        "t1_ret20_pct": 134.7,
+        "t1_ret20_rk": 0.9998,
+        "t1_dd20h_pct": -9.4,
+        "t1_close": 27.48,
+        "t1_adj_close": 27.479999542236328,
+        "t1_ma5_adj": 26.873999786376952,
+        "ma5_pit": 26.87,
+        "ma5_touch_px": 26.95,
+        "open_max_px": 27.34,
+        "ret_cap_px": 27.75,
+        "live_open": 26.9,
+        "live_open_pct": -2.11,
+        "live_low": 26.9,
+        "live_price": 26.9,
+        "live_ret_pct": -2.11,
+        "live_status": "TRIGGERED_MA5_DIP"
+      },
+      {
+        "code6": "603667",
+        "name": "五洲新春",
+        "mkt": "SH10",
+        "t1_amt_yi": 43.01,
+        "t1_ret_pct": 0.92,
+        "t1_ret20_pct": 33.5,
+        "t1_ret20_rk": 0.9774,
+        "t1_dd20h_pct": -5.72,
+        "t1_close": 64.94,
+        "t1_adj_close": 64.94000244140625,
+        "t1_ma5_adj": 64.0739990234375,
+        "ma5_pit": 64.07,
+        "ma5_touch_px": 64.27,
+        "open_max_px": 64.62,
+        "ret_cap_px": 65.59,
+        "live_open": 63.93,
+        "live_open_pct": -1.56,
+        "live_low": 63.93,
+        "live_price": 63.93,
+        "live_ret_pct": -1.56,
+        "live_status": "TRIGGERED_MA5_DIP"
+      },
+      {
+        "code6": "002045",
+        "name": "国光电器",
+        "mkt": "SZ10",
+        "t1_amt_yi": 30.33,
+        "t1_ret_pct": -9.99,
+        "t1_ret20_pct": 47.9,
+        "t1_ret20_rk": 0.991,
+        "t1_dd20h_pct": -11.72,
+        "t1_close": 13.33,
+        "t1_adj_close": 13.329999923706055,
+        "t1_ma5_adj": 12.994000053405761,
+        "ma5_pit": 12.99,
+        "ma5_touch_px": 13.03,
+        "open_max_px": 13.26,
+        "ret_cap_px": 13.46,
+        "live_open": 13.0,
+        "live_open_pct": -2.48,
+        "live_low": 13.0,
+        "live_price": 13.0,
+        "live_ret_pct": -2.48,
+        "live_status": "TRIGGERED_MA5_DIP"
+      }
+    ],
+    "top_pick": {
+      "code6": "002268",
+      "name": "电科网安",
+      "mkt": "SZ10",
+      "t1_amt_yi": 61.91,
+      "t1_ret_pct": -7.32,
+      "t1_ret20_pct": 134.7,
+      "t1_ret20_rk": 0.9998,
+      "t1_dd20h_pct": -9.4,
+      "t1_close": 27.48,
+      "t1_adj_close": 27.479999542236328,
+      "t1_ma5_adj": 26.873999786376952,
+      "ma5_pit": 26.87,
+      "ma5_touch_px": 26.95,
+      "open_max_px": 27.34,
+      "ret_cap_px": 27.75,
+      "live_open": 26.9,
+      "live_open_pct": -2.11,
+      "live_low": 26.9,
+      "live_price": 26.9,
+      "live_ret_pct": -2.11,
+      "live_status": "TRIGGERED_MA5_DIP"
+    },
     "exit_rule": "T+1相对T0收低开<-2%开盘卖; 否则T+1收<T0收则T+1收卖; 否则T+3收卖",
     "kill_switch": "连亏3笔 / 单月回撤超-12% / 近5笔均益<-1.5% / 月胜率<35% 立即停用(观察满2027-01-10)"
   },

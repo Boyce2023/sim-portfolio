@@ -1,0 +1,43 @@
+{
+  "trade_id": "TRD-0618",
+  "timestamp": "2026-12-23T09:00:49+08:00",
+  "ticker": "NVDA",
+  "action": "sell",
+  "account": "us",
+  "shares": 8437,
+  "price": 134.93,
+  "value": 1138404.41,
+  "currency": "USD",
+  "realized_pnl": -138011.3408,
+  "reason": "Buwen 明确指令清仓换仓 AVGO：规避出口管制法案与治理评级下调长尾",
+  "decision_chain": {
+    "trigger": {
+      "type": "manual",
+      "description": "Buwen 明确指令清仓换仓 AVGO：规避出口管制法案与治理评级下调长尾",
+      "source": "execute_trade"
+    },
+    "risk_check": {
+      "pre_trade_cash_pct": -69.29,
+      "post_trade_cash_pct": -57.51,
+      "position_size_pct": 0.0,
+      "single_position_limit_ok": true,
+      "cash_utilization_ok": true
+    },
+    "final_decision": {
+      "approved": true,
+      "approver": "auto",
+      "notes": "Buwen 明确指令清仓换仓 AVGO：规避出口管制法案与治理评级下调长尾"
+    }
+  },
+  "pre_trade_state": {
+    "account_cash_pct": -69.29,
+    "account_total_positions": 11,
+    "account_nav": 9660825.18
+  },
+  "post_trade_state": {
+    "account_cash_pct": -57.51,
+    "account_total_positions": 10,
+    "account_nav": 9660825.18,
+    "realized_pnl": -138011.3408
+  }
+}

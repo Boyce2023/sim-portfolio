@@ -306,6 +306,20 @@ def cmd_gate(args):
             errs.append("FORBIDDEN_LOSS_FILTER_TEXT_IN_HTML")
         if "去大盘超额相关" not in ht and "excess" not in ht.lower():
             errs.append("MISSING_MARKET_NEUTRAL_EXCESS_CORR_IN_HTML")
+        # Mandatory Antigravity transparent 7-col Tailwind template lock (2026-12-23 fix)
+        for req_tok in ("tailwindcss.min.js", "bg-transparent", "var(--foreground)", "sticky-col", "tab-btn"):
+            if req_tok not in ht:
+                errs.append(f"MISSING_STANDARD_HTML_TEMPLATE_TOKEN:{req_tok}")
+        for bad_bg in ("#0d1117", "#161b22", "background:#000", "background:#111", "background: #000", "background: #111"):
+            if bad_bg in ht.lower():
+                errs.append(f"FORBIDDEN_HARDCODED_DARK_BG:{bad_bg}")
+        th_cnt = len(re.findall(r"<th\b", ht, re.I))
+        if th_cnt != 7:
+            errs.append(f"HTML_THEAD_COL_COUNT_NOT_7:got={th_cnt}")
+        if "25 全年" not in ht and "25全年" not in ht:
+            errs.append("MISSING_FY25_COL_IN_HTML")
+        if "<!-- SECTOR_HTML_TEMPLATE_V4 -->" not in ht:
+            errs.append("NOT_RENDERED_BY_TEMPLATE_V4")
     if args.ths_count <= 0 or args.ths_count > 35:
         errs.append(f"THS_COUNT_OUT_OF_RANGE: {args.ths_count} (must be 1..35)")
     if not args.hk_checked or not args.hk_checked.strip():
@@ -347,6 +361,81 @@ def cmd_sync_feishu(args):
     return 0
 
 
+HTML_TEMPLATE_V4 = """<!DOCTYPE html>
+<!-- SECTOR_HTML_TEMPLATE_V4 -->
+<html>
+<head>
+<title>__TITLE__</title>
+<meta charset="utf-8" />
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  .tbl-wrap::-webkit-scrollbar { height: 8px; }
+  .tbl-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  .sticky-col { position: sticky; left: 0; background: var(--background); z-index: 10; border-right: 1px solid var(--border); }
+  thead .sticky-col { z-index: 20; background: var(--card); }
+  .hi-y { color: #d97706; font-weight: 600; } .hi-b { color: #2563eb; font-weight: 500; }
+  @media (prefers-color-scheme: dark) { .hi-y { color: #fcd34d; } .hi-b { color: #60a5fa; } }
+  .tab-btn { padding: 4px 12px; border: 1px solid var(--border); border-radius: 4px; cursor: pointer; font-size: 13px; }
+  .tab-btn.active { background: #d97706; color: #fff; border-color: #d97706; font-weight: 600; }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0 text-[14px] leading-relaxed">
+<div class="py-1 space-y-2 min-w-0">
+  <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+    <div class="flex flex-wrap items-center gap-3">
+      <span class="font-semibold">__HEADING__</span>
+      <span class="hi-y">__LEGEND_Y__</span><span class="hi-b">__LEGEND_B__</span>
+    </div>
+    <div class="flex items-center gap-1.5" id="tabs"></div>
+  </div>
+  <div class="text-[12px] text-[var(--muted-foreground)]">__SUBTITLE__</div>
+  <div class="tbl-wrap w-full overflow-x-auto border border-[var(--card-border)] rounded">
+    <table class="min-w-[1820px] w-full border-collapse text-left">
+      <thead class="bg-[var(--card)] text-[var(--muted-foreground)] border-b border-[var(--card-border)]">
+        <tr><th class="sticky-col px-3 py-2.5 w-[165px] font-semibold">代码与实时总市值</th><th class="px-3 py-2.5 w-[175px] font-semibold">定位与资金性格</th><th class="px-3 py-2.5 w-[245px] font-semibold">真实主营与业务结构</th><th class="px-3 py-2.5 w-[255px] font-semibold">近 6 月日线、日成交与摸板反杀</th><th class="px-3 py-2.5 w-[310px] font-semibold">消费三波、去大盘超额相关与留存率</th><th class="px-3 py-2.5 w-[255px] font-semibold">26Q3 财报、营收增速与毛利</th><th class="px-3 py-2.5 w-[225px] font-semibold">25 全年体量与来源</th></tr>
+      </thead>
+      <tbody id="tbody" class="divide-y divide-[var(--card-border)]"></tbody>
+    </table>
+  </div>
+</div>
+<script>
+const GROUPS = __GROUPS_JSON__;
+const TABS = __TABS_JSON__;
+const mkH = (t, c) => `<tr><td colspan="7" class="px-3 py-2 font-semibold ${c}">${t}</td></tr>`;
+const mkR = r => `<tr class="hover:bg-[var(--card)] align-top">${r.map((c,i)=>`<td class="${i===0?'sticky-col font-medium':''} px-3 py-2.5 leading-relaxed">${c}</td>`).join("")}</tr>`;
+document.getElementById("tabs").innerHTML = TABS.map((t,i)=>`<button id="btn-${t.id}" class="tab-btn ${i===0?'active':''}" onclick="render('${t.id}')">${t.label}</button>`).join("");
+function render(mode) {
+  TABS.forEach(t => document.getElementById('btn-'+t.id).classList.toggle('active', t.id===mode));
+  const tb = TABS.find(t => t.id === mode) || TABS[0];
+  document.getElementById("tbody").innerHTML = tb.groups.map(gid => {
+    const g = GROUPS[gid]; return g ? mkH(g.banner, g.color) + g.rows.map(mkR).join("") : "";
+  }).join("");
+}
+render(TABS[0].id);
+</script>
+</body>
+</html>"""
+
+
+def cmd_render_html(args):
+    """Render standardized 7-column Antigravity transparent Tailwind HTML from JSON spec."""
+    spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
+    for gid, g in spec["groups"].items():
+        for row in g["rows"]:
+            assert len(row) == 7, f"Group {gid} row has {len(row)} cols (must be 7)"
+    out_html = (HTML_TEMPLATE_V4
+        .replace("__TITLE__", spec["title"])
+        .replace("__HEADING__", spec["heading"])
+        .replace("__LEGEND_Y__", spec.get("legend_y", "黄字：核心白马或高成交妖股"))
+        .replace("__LEGEND_B__", spec.get("legend_b", "蓝字：已踢跨界脱钩"))
+        .replace("__SUBTITLE__", spec["subtitle"])
+        .replace("__GROUPS_JSON__", json.dumps(spec["groups"], ensure_ascii=False))
+        .replace("__TABS_JSON__", json.dumps(spec["tabs"], ensure_ascii=False)))
+    Path(args.out).write_text(out_html, encoding="utf-8")
+    print(f"RENDER_HTML OK: {args.out} ({len(out_html)} bytes, groups={len(spec['groups'])}, tabs={len(spec['tabs'])})")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description="Standardized A-share Sector Review Pipeline (v4)")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -368,6 +457,10 @@ def main():
     p3 = sub.add_parser("sync-feishu")
     p3.add_argument("--spec", required=True)
     p3.set_defaults(fn=cmd_sync_feishu)
+    p4 = sub.add_parser("render-html")
+    p4.add_argument("--spec", required=True)
+    p4.add_argument("--out", required=True)
+    p4.set_defaults(fn=cmd_render_html)
     args = ap.parse_args()
     raise SystemExit(args.fn(args))
 
