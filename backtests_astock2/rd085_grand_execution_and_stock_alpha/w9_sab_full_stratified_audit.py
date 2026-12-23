@@ -621,7 +621,7 @@ def _eval_entry_subset(sub: pd.DataFrame) -> dict[str, Any]:
             "d10_delta_mean": clean_num(float((s[f"{k}_d10"] - s["open_d10"]).dropna().mean())) if len(s) else None,
         }
     # 09:35 stand-above-open filter: (a) keep & buy at 09:35 else skip; (b) buy 09:35 else 14:30
-    mv = sub["s0935_above"].notna() & sub["0935_d5"].notna() & sub["open_d5"].notna()
+    mv = sub["s0935_above"].notna() & sub["0935_d5"].notna() & sub["open_d5"].notna() & sub["cr5"].notna()
     sv = sub[mv].copy()
     if len(sv):
         keep = sv["s0935_above"].astype(bool)
@@ -889,3 +889,286 @@ def section4_swing_t_and_recovery(
             }
         res["swing_t"][t] = out_sw
     return _section4c_exits(sig_df, paths, res)
+
+
+def _section4c_exits(sig_df: pd.DataFrame, paths: dict[int, dict[str, Any]], res: dict[str, Any]) -> dict[str, Any]:
+    exit_names = ["D5", "D10", "D15", "MA5_1d", "MA5_2d", "MA10_2d"]
+    for t in ("S", "A", "B"):
+        st = sig_df[(sig_df["tier"] == t) & (sig_df["avail_h"] >= 15)].copy()
+        out_ex: dict[str, Any] = {"n_obs": int(len(st)), "exit_exec": "close_of_trigger_day"}
+        bds, yrs = st["buy_date"].to_numpy(), st["yr"].to_numpy()
+        d15_arr = None
+        store: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
+        for en in exit_names:
+            rets_ex, rets_raw, dds, holds = [], [], [], []
+            for r in st.itertuples(index=False):
+                p = paths[int(r.sig_idx)]
+                ek = _find_exit_k(p["nav"], en, 15)
+                gross = (p["nav"][ek] - 1.0) * 100.0
+                cr = p["csi_cum"][ek]
+                net_ex = (gross - cr - COST_RT_MAIN) if np.isfinite(cr) else np.nan
+                sub_nav = p["nav"][:ek + 1]
+                pk = np.maximum.accumulate(sub_nav)
+                dd = float(np.min((sub_nav / pk - 1.0) * 100.0))
+                rets_ex.append(net_ex); rets_raw.append(gross - COST_RT_MAIN); dds.append(dd); holds.append(ek + 1)
+            store[en] = (np.array(rets_ex, float), np.array(dds, float), np.array(holds, float))
+            if en == "D15":
+                d15_arr = store[en][0]
+        for en in exit_names:
+            ex_a, dd_a, h_a = store[en]
+            out_ex[en] = {
+                "all": cluster_stats(ex_a, bds, 0.0),
+                "2025": cluster_stats(ex_a[yrs == "2025"], bds[yrs == "2025"], 0.0),
+                "2026": cluster_stats(ex_a[yrs == "2026"], bds[yrs == "2026"], 0.0),
+                "avg_hold_days": clean_num(float(h_a.mean()), 2),
+                "avg_mdd_pct": clean_num(float(dd_a.mean()), 2),
+                "delta_vs_D15": paired_cluster_diff(ex_a, d15_arr, bds),
+            }
+        res["exit_rules"][t] = out_ex
+    return res
+
+
+def section5_failure_pockets(sig_df: pd.DataFrame) -> dict[str, Any]:
+    s = sig_df[sig_df["tier"] == "S"].copy().sort_values("buy_date").reset_index(drop=True)
+    dts = pd.to_datetime(s["buy_date"])
+    s["days_prev_S"] = dts.diff().dt.days
+    pockets: dict[str, Any] = {}
+    conds = {
+        "mkt_t0_ret_lt0": s["mkt_t0_ret"] < 0.0,
+        "mkt_t0_ret_ge0": s["mkt_t0_ret"] >= 0.0,
+        "mkt_up_ratio_lt040": s["mkt_up_ratio"] < 0.40,
+        "mkt_up_ratio_ge040": s["mkt_up_ratio"] >= 0.40,
+        "csi_vs_ma20_lt0": s["csi_vs_ma20"] < 0.0,
+        "csi_vs_ma20_ge0": s["csi_vs_ma20"] >= 0.0,
+        "csi_r5_lt0": s["csi_r5"] < 0.0,
+        "csi_r20_lt0": s["csi_r20"] < 0.0,
+        "mk_vr_shrink_lt090": s["mk_vr"] < 0.90,
+        "mk_vr_mid_090_115": (s["mk_vr"] >= 0.90) & (s["mk_vr"] < 1.15),
+        "mk_vr_expand_ge115": s["mk_vr"] >= 1.15,
+        "mean_ex_ge2": s["mean_ex"] >= 2.0,
+        "mean_ex_ge3": s["mean_ex"] >= 3.0,
+        "mean_ex_lt1": s["mean_ex"] < 1.0,
+        "top1_gap_ge7": s["top1_gap"] >= 7.0,
+        "mkt_t1_gap_lt_neg05": s["mkt_t1_gap"] < -0.5,
+        "mkt_t1_gap_ge05": s["mkt_t1_gap"] >= 0.5,
+        "l1_streak_ge2": s["l1_streak"] >= 2,
+        "l3_streak_ge2": s["l3_streak"] >= 2,
+        "l1_cnt5_ge3": s["l1_cnt5"] >= 3,
+        "l1_cnt10_ge5": s["l1_cnt10"] >= 5,
+        "l3_cnt10_ge3": s["l3_cnt10"] >= 3,
+        "track_r20_ge18": s["track_r20_prev"] >= 18.0,
+        "track_r20_le5": s["track_r20_prev"] <= 5.0,
+        "track_pos60_ge085": s["track_pos60"] >= 0.85,
+        "lu_cnt_ge4": s["lu_cnt"] >= 4,
+        "lu_cnt_0": s["lu_cnt"] == 0,
+        "prev_S_le3d": s["days_prev_S"] <= 3,
+        "prev_S_le5d": s["days_prev_S"] <= 5,
+        "pre_alert_true": s["pre_alert"].astype(bool),
+        "pre_alert_false": ~s["pre_alert"].astype(bool),
+        "rel_vr_ge20": s["rel_vr"] >= 2.0,
+        "rel_vr_lt12": s["rel_vr"] < 1.2,
+        "has_zsxq_true": s["has_zsxq"].astype(bool),
+        "mcap_minus_eq_pos": s["mcap_minus_eq"] > 0.0,
+        "bowley_lt0": s["bowley"] < 0.0,
+    }
+    for nm, m in conds.items():
+        sub = s[m]
+        pockets[nm] = {
+            "D5_ex300_120bps": split_25_26(sub, "rc_ex5", cost_rt=1.20),
+            "D10_ex300_120bps": split_25_26(sub, "rc_ex10", cost_rt=1.20),
+            "DD15_mean": clean_num(float(sub["rc_dd15"].mean())) if len(sub) else None,
+        }
+    by_grp = {}
+    for g, sub in s.groupby("group"):
+        by_grp[str(g)] = split_25_26(sub, "rc_ex5", cost_rt=1.20)
+    by_l1 = {}
+    for l1, sub in s.groupby("l1_name"):
+        if len(sub) >= 3:
+            by_l1[str(l1)] = split_25_26(sub, "rc_ex5", cost_rt=1.20)
+    # Also check A and B failure in shrink market / csi_vs_ma20 < 0 for contrast
+    ab_ctx = {}
+    for t in ("A", "B"):
+        st = sig_df[sig_df["tier"] == t]
+        ab_ctx[t] = {
+            "csi_vs_ma20_lt0": split_25_26(st[st["csi_vs_ma20"] < 0], "rc_ex5", cost_rt=1.20),
+            "csi_vs_ma20_ge0": split_25_26(st[st["csi_vs_ma20"] >= 0], "rc_ex5", cost_rt=1.20),
+            "mk_vr_lt090": split_25_26(st[st["mk_vr"] < 0.90], "rc_ex5", cost_rt=1.20),
+            "mk_vr_ge090": split_25_26(st[st["mk_vr"] >= 0.90], "rc_ex5", cost_rt=1.20),
+        }
+    return {"S_pockets": pockets, "S_by_group": by_grp, "S_by_l1_ge3": by_l1, "AB_regime_contrast": ab_ctx}
+
+
+def _run_portfolio(
+    sig_df: pd.DataFrame, paths: dict[int, dict[str, Any]], all_dts: list[str],
+    csi: dict[str, tuple[float, float]], max_slots: int, weights: dict[str, float],
+    exit_rule: str, cost_rt_bps: float = 120.0
+) -> dict[str, Any]:
+    cost_ow = (cost_rt_bps / 10000.0) / 2.0
+    by_dt: dict[str, list[Any]] = {}
+    for r in sig_df.itertuples(index=False):
+        by_dt.setdefault(str(r.buy_date)[:10], []).append(r)
+    cash = 1.0
+    active: list[dict[str, Any]] = []
+    eq_hist, dt_hist, exp_hist = [], [], []
+    n_trades = 0
+    for d in all_dts:
+        # Enter new signals at today's open if slot + cash allow
+        eq_pre = cash + sum(p["val"] for p in active)
+        for r in by_dt.get(d, []):
+            wf = weights.get(str(r.tier), 0.0)
+            if wf <= 0.0 or len(active) >= max_slots:
+                continue
+            if any(p["seg"] == r.l3_name for p in active):
+                continue
+            notional = min(eq_pre * wf / max_slots, cash)
+            if notional <= eq_pre * 0.01:
+                continue
+            p_data = paths[int(r.sig_idx)]
+            ek = _find_exit_k(p_data["nav"], exit_rule, 15)
+            cash -= notional
+            active.append({
+                "seg": r.l3_name, "tier": r.tier, "val": notional * (1.0 - cost_ow),
+                "k": 0, "end_k": ek, "daily_r": p_data["daily_r"],
+            })
+            n_trades += 1
+        # Mark-to-market through today's close & exit triggered positions
+        keep = []
+        invested = 0.0
+        for p in active:
+            k = p["k"]
+            rk = p["daily_r"][k] if k < len(p["daily_r"]) else 0.0
+            p["val"] *= (1.0 + rk)
+            if k >= p["end_k"] or d == all_dts[-1]:
+                cash += p["val"] * (1.0 - cost_ow)
+            else:
+                p["k"] = k + 1
+                invested += p["val"]
+                keep.append(p)
+        active = keep
+        eq = cash + invested
+        eq_hist.append(eq); dt_hist.append(d); exp_hist.append(invested / eq if eq > 0 else 0.0)
+
+    eq_a = np.array(eq_hist, float)
+    dr_a = np.diff(np.concatenate([[1.0], eq_a])) / np.concatenate([[1.0], eq_a[:-1]])
+    tot_ret = (eq_a[-1] - 1.0) * 100.0
+    n_days = len(eq_a)
+    ann_ret = ((eq_a[-1]) ** (252.0 / n_days) - 1.0) * 100.0
+    pk = np.maximum.accumulate(eq_a)
+    mdd = float(np.min((eq_a / pk - 1.0) * 100.0))
+    sharpe = float(np.mean(dr_a) / np.std(dr_a, ddof=1) * math.sqrt(252.0)) if np.std(dr_a, ddof=1) > 1e-12 else 0.0
+    calmar = ann_ret / abs(mdd) if abs(mdd) > 1e-6 else None
+    # Yearly returns
+    yrs = np.array([d[:4] for d in dt_hist])
+    def _yr_ret(y: str) -> float | None:
+        ix = np.where(yrs == y)[0]
+        if not len(ix):
+            return None
+        base = eq_a[ix[0] - 1] if ix[0] > 0 else 1.0
+        return (eq_a[ix[-1]] / base - 1.0) * 100.0
+    # CSI300 buy-and-hold exact window
+    cc = np.array([csi.get(d, (np.nan, np.nan))[1] for d in all_dts], float)
+    cc_ok = pd.Series(cc).ffill().bfill().to_numpy(float)
+    csi_eq = cc_ok / cc_ok[0]
+    csi_tot = (csi_eq[-1] - 1.0) * 100.0
+    def _csi_yr(y: str) -> float | None:
+        ix = np.where(yrs == y)[0]
+        if not len(ix):
+            return None
+        base = csi_eq[ix[0] - 1] if ix[0] > 0 else 1.0
+        return (csi_eq[ix[-1]] / base - 1.0) * 100.0
+    r25, r26 = _yr_ret("2025"), _yr_ret("2026")
+    c25, c26 = _csi_yr("2025"), _csi_yr("2026")
+    return {
+        "n_trades": int(n_trades), "tot_ret_pct": clean_num(tot_ret, 2), "ann_ret_pct": clean_num(ann_ret, 2),
+        "mdd_pct": clean_num(mdd, 2), "sharpe": clean_num(sharpe, 2), "calmar": clean_num(calmar, 2),
+        "avg_exp_pct": clean_num(float(np.mean(exp_hist) * 100.0), 1),
+        "csi_tot_pct": clean_num(csi_tot, 2), "net_ex_tot_pct": clean_num(tot_ret - csi_tot, 2),
+        "r2025": clean_num(r25, 2), "ex2025": clean_num(r25 - c25 if (r25 is not None and c25 is not None) else None, 2),
+        "r2026": clean_num(r26, 2), "ex2026": clean_num(r26 - c26 if (r26 is not None and c26 is not None) else None, 2),
+    }
+
+
+def section5_portfolio_sim(
+    sig_df: pd.DataFrame, paths: dict[int, dict[str, Any]], mats: dict[str, pd.DataFrame],
+    csi: dict[str, tuple[float, float]]
+) -> dict[str, Any]:
+    d_start = str(sig_df["buy_date"].min())
+    csi_max = max(csi.keys())
+    all_dts = [d for d in mats["pc"].index if d_start <= d <= csi_max]
+    schemes = {
+        "All_100_100_100": {"S": 1.0, "A": 1.0, "B": 1.0},
+        "SA_100_100_0": {"S": 1.0, "A": 1.0, "B": 0.0},
+        "Tiered_100_75_0": {"S": 1.0, "A": 0.75, "B": 0.0},
+        "Tiered_100_50_0": {"S": 1.0, "A": 0.5, "B": 0.0},
+        "Tiered_100_50_25": {"S": 1.0, "A": 0.5, "B": 0.25},
+        "S_Only_100_0_0": {"S": 1.0, "A": 0.0, "B": 0.0},
+    }
+    out: dict[str, Any] = {"calendar": [all_dts[0], all_dts[-1], len(all_dts)], "sims_120bps": {}, "cost_sens_2slot_MA5_2d": {}}
+    for ex_rule in ("D5", "D10", "MA5_2d", "D15"):
+        out["sims_120bps"][ex_rule] = {}
+        for slots in (1, 2, 3):
+            out["sims_120bps"][ex_rule][f"{slots}slot"] = {
+                sn: _run_portfolio(sig_df, paths, all_dts, csi, slots, w, ex_rule, 120.0)
+                for sn, w in schemes.items()
+            }
+    for bps in (0.0, 25.0, 60.0, 120.0):
+        out["cost_sens_2slot_MA5_2d"][f"{int(bps)}bps"] = {
+            sn: _run_portfolio(sig_df, paths, all_dts, csi, 2, schemes[sn], "MA5_2d", bps)
+            for sn in ("All_100_100_100", "Tiered_100_50_0", "S_Only_100_0_0")
+        }
+    return out
+
+
+def main() -> None:
+    t0 = time.time()
+    assert "yfinance" not in sys.modules
+    sig_raw, pools, sig_meta = load_signals_and_tiers()
+    all_codes = sorted({c for nm in sig_raw["l3_name"].unique() for c in pools.get(nm, [])})
+    csi = load_csi300()
+    mats, sfc_idx, daily_meta = load_daily_and_sfc(all_codes)
+    sig_df, paths = build_track_paths(sig_raw, pools, mats, sfc_idx, csi)
+    print(f"[W9] Loaded signals={len(sig_df)} codes={len(all_codes)} in {time.time()-t0:.1f}s", flush=True)
+
+    sec1 = section1_core_audit(sig_df)
+    print(f"[W9] Sec1 done ({time.time()-t0:.1f}s)", flush=True)
+
+    stk, meta_5m = build_fresh_5m_stock_matrix(sig_df, pools, mats, sfc_idx, csi)
+    print(f"[W9] 5m matrix rows={len(stk)} tracks={meta_5m['unique_tracks_covered']} ({time.time()-t0:.1f}s)", flush=True)
+
+    sec2 = section2_intraday_entry(stk)
+    sec3 = section3_stock_factors(stk)
+    sec4 = section4_swing_t_and_recovery(sig_df, paths, stk)
+    sec5_fail = section5_failure_pockets(sig_df)
+    sec5_port = section5_portfolio_sim(sig_df, paths, mats, csi)
+    print(f"[W9] All sections done in {time.time()-t0:.1f}s", flush=True)
+
+    report = {
+        "track": "RD085_W9_SAB_Full_Stratified_Audit",
+        "runtime_sec": round(time.time() - t0, 1),
+        "meta": {
+            "signals": sig_meta, "daily_sfc": daily_meta, "matrix_5m": meta_5m,
+            "iron_laws": {
+                "yfinance_loaded": "yfinance" in sys.modules,
+                "financial_filters": False,
+                "cost_rt_main_bps": 120,
+                "pit_strict": True,
+                "caveats": [
+                    "l3_9pt_audited_core_pools_20261215.json used for 87/87 seg match (latest 2026-12-22 reorg matches 63/87 & changed 57/63 pools)",
+                    "delisted_pool_overlap=0 because pool JSON is a static 2026-12 snapshot (residual survivorship bias caveat; delisted parquet was still loaded & concatenated)",
+                    "v2_score was tuned on this same 2Y window in RD082 (Part 7); S/A/B spread reflects in-sample discovery unless verified by Eq5/live OOS",
+                ],
+            },
+        },
+        "section1_core_2y_audit": sec1,
+        "section2_intraday_5m_entry": sec2,
+        "section3_stock_factors": sec3,
+        "section4_swing_t_recovery_exits": sec4,
+        "section5_failure_pockets": sec5_fail,
+        "section5_portfolio_sim": sec5_port,
+    }
+    OUT_JSON.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"[W9] Wrote {OUT_JSON} ({OUT_JSON.stat().st_size:,} bytes)", flush=True)
+
+
+if __name__ == "__main__":
+    main()

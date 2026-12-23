@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""将六大宗品种（黄金/石油/碳酸锂/铜/生猪/煤炭）拆篇并发同步到飞书 Macro Research「全球大宗商品」。"""
+"""将十大宗品种（黄金/石油/碳酸锂/铜/生猪/煤炭/稀土/钨/锡/钼）拆篇并发同步到飞书 Macro Research「全球大宗商品」。"""
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
@@ -121,7 +121,7 @@ def publish_to_macro_research_split(payload: dict, helpers: dict) -> dict:
             child_results[key] = fut.result()
 
     dir_rows = [
-        ["六大宗跟踪（黄金、石油、碳酸锂、铜、生猪、煤炭）", "各含十年至三十天四图与核心供需物理指标", "每日早晚自动刷新", "实时跟踪"],
+        ["十大宗跟踪（黄金、石油、碳酸锂、铜、生猪、煤炭、稀土、钨、锡、钼）", "各含十年至三十天四图与核心供需物理指标", "每日早晚自动刷新", "实时跟踪"],
         ["全市场极值扫描与物理反转", "极端高低位大宗商品物理反转触发条件筛选", "二号席挂载", "极值扫描"],
         ["三圈层十年回测与伪相关证伪", "核心龙头、受益中下游与边缘映射股十年实证", "二号席挂载", "三圈回测"],
         ["六大商品股期领先滞后实证", "股期谁领先与左右侧胜率盈亏比对照", "二号席挂载", "股期联动"],
@@ -129,13 +129,14 @@ def publish_to_macro_research_split(payload: dict, helpers: dict) -> dict:
     ]
     child_links_lines = [p("**大宗商品分篇直达（每日自动刷新）**：")] + [
         bul(f"{children[k]['title']}：", children[k]["url"], hl=False)
-        for k in ("gold", "oil", "li", "cu", "hog", "coal")
+        for k in ("gold", "oil", "li", "cu", "hog", "coal", "rare_earth", "tungsten", "tin", "molybdenum")
+        if k in children
     ]
 
     overview_ops = [
         ("blocks", [
             p(f"**知识库导航**：汇集全球大宗商品每日实时跟踪与十年股期实证研究（实证专题由 astock2 维护）。最近刷新：{now_str}。"),
-            h2("今日六品种一句话总判读"),
+            h2("今日十品种一句话总判读"),
             *[bul(lbl, txt, hl=hl) for lbl, txt, hl in payload["bullets"]],
         ]),
         ("table", (payload["overview_headers"], payload["overview_rows"])),

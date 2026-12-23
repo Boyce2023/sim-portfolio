@@ -303,6 +303,29 @@ def extract_5m_features(need_by_code: dict[str, set[str]]) -> tuple[dict[tuple[s
         )
         if df5.empty:
             continue
+        # Strictly PIT same-bar 20d baseline (date < bd) for 09:35 and 09:45
+        sb935_map: dict[str, float] = {}
+        sb945_map: dict[str, float] = {}
+        full_sb = (
+            pl.scan_parquet(fp)
+            .filter(pl.col("hhmm_int") <= 945)
+            .group_by("date")
+            .agg([
+                pl.col("amount").filter(pl.col("hhmm_int") == 935).sum().alias("a35"),
+                pl.col("amount").sum().alias("a45"),
+            ])
+            .sort("date")
+            .collect(engine="streaming").to_pandas()
+        )
+        if not full_sb.empty:
+            full_sb["m35"] = full_sb["a35"].shift(1).rolling(20, min_periods=10).mean()
+            full_sb["m45"] = full_sb["a45"].shift(1).rolling(20, min_periods=10).mean()
+            sub_sb = full_sb[full_sb["date"].isin(bds)]
+            for rsb in sub_sb.itertuples(index=False):
+                if pd.notna(rsb.m35) and rsb.m35 > 0:
+                    sb935_map[str(rsb.date)] = float(rsb.m35)
+                if pd.notna(rsb.m45) and rsb.m45 > 0:
+                    sb945_map[str(rsb.date)] = float(rsb.m45)
         for bd, g in df5.groupby("date"):
             g = g.sort_values("hhmm_int")
             if len(g) < 40:
@@ -355,10 +378,12 @@ def extract_5m_features(need_by_code: dict[str, set[str]]) -> tuple[dict[tuple[s
                 "r_0935": c35 / o0 if math.isfinite(c35) else np.nan,
                 "vw_0935": vw35 / o0 if math.isfinite(vw35) else np.nan,
                 "a_0935": a35,
+                "sb_m35": sb935_map.get(str(bd), np.nan),
                 "h35_eq_l35": bool(math.isfinite(h35) and math.isfinite(l35) and h35 == l35),
                 "r_0945": c45 / o0 if math.isfinite(c45) else np.nan,
                 "vw_0945": vw45 / o0 if math.isfinite(vw45) else np.nan,
                 "a_0945": a45,
+                "sb_m45": sb945_map.get(str(bd), np.nan),
                 "r_1000": c1000 / o0 if math.isfinite(c1000) else np.nan,
                 "r_1030": c1030 / o0 if math.isfinite(c1030) else np.nan,
                 "r_1130": c1130 / o0 if math.isfinite(c1130) else np.nan,
@@ -469,6 +494,8 @@ def build_panel(
             "vs_vwap_0945": (im["r_0945"] / im["vw_0945"] - 1.0) * 100.0 if math.isfinite(im["r_0945"]) and math.isfinite(im["vw_0945"]) and im["vw_0945"] > 0 else np.nan,
             "vol_ratio_0935": (im["a_0935"] / (a20_yuan / 48.0)) if math.isfinite(im["a_0935"]) and math.isfinite(a20_yuan) and a20_yuan > 0 else np.nan,
             "vol_ratio_0945": (im["a_0945"] / (a20_yuan / 16.0)) if math.isfinite(im["a_0945"]) and math.isfinite(a20_yuan) and a20_yuan > 0 else np.nan,
+            "sb_vr_0935": (im["a_0935"] / im["sb_m35"]) if math.isfinite(im["a_0935"]) and math.isfinite(im["sb_m35"]) and im["sb_m35"] > 0 else np.nan,
+            "sb_vr_0945": (im["a_0945"] / im["sb_m45"]) if math.isfinite(im["a_0945"]) and math.isfinite(im["sb_m45"]) and im["sb_m45"] > 0 else np.nan,
             "held_strong_0935": bool(math.isfinite(im["r_0935"]) and math.isfinite(im["vw_0935"]) and im["r_0935"] >= 1.0 - 1e-9 and im["r_0935"] >= im["vw_0935"] - 1e-9),
             "held_strong_0945": bool(math.isfinite(im["r_0945"]) and math.isfinite(im["vw_0945"]) and im["r_0945"] >= 1.0 - 1e-9 and im["r_0945"] >= im["vw_0945"] - 1e-9),
             "locked_0935": bool(math.isfinite(im["r_0935"]) and im["h35_eq_l35"] and ((o1_adj * im["r_0935"]) / p0 - 1.0) * 100.0 >= lim - 0.25),
@@ -683,6 +710,70 @@ def analyze_vol_climax(df: pd.DataFrame) -> dict[str, Any]:
             res = clustered_ols(v[f"{tk}_{h}"].to_numpy(float), X, cl)
             res["terms"] = ["intercept", "log1p_vr", f"ret_0930_{tk}", "is_weak_lt0", "log1p_vr_x_weak"]
             sec["ols_interaction"][h] = res
+        # True extreme tail tests on raw vol_ratio (10x/15x/20x/28x/40x)
+        sec["tail_climax_tests"] = {}
+        for thr in (10.0, 15.0, 20.0, 28.0, 40.0):
+            mk = (v[vcol] >= thr) & (v[rcol] < 0.0)
+            ga, gb = v[mk], v[~mk]
+            sec["tail_climax_tests"][f"vr_ge{int(thr)}_weak"] = {
+                "at_t": {h: summarize(ga, f"{tk}_{h}", f"csi_{h}", f"open_{h}") for h in ("d1", "d5", "d10")},
+                "at_open": {h: summarize(ga, f"open_{h}", f"csi_{h}") for h in ("d1", "d5", "d10")},
+                "at_close": {h: summarize(ga, f"close_{h}", f"csi_{h}") for h in ("d5", "d10")},
+                "diff_vs_rest": {h: two_group_diff(ga, gb, f"{tk}_{h}", f"ex300_{h}" if h in ("d5", "d10") else None) for h in ("d1", "d5", "d10")},
+            }
+        # Strictly PIT same-bar 20d volume ratio tests (sb_vr_0935 / sb_vr_0945)
+        sbcol = f"sb_vr_{tk}"
+        vs = v[np.isfinite(v[sbcol])].copy()
+        if len(vs) >= 15:
+            sqs = np.nanpercentile(vs[sbcol], [10, 25, 50, 75, 90, 95])
+            sb_out: dict[str, Any] = {
+                "n_obs": int(len(vs)), "n_days": int(vs["bd"].nunique()),
+                "pcts": {k: _r(q, 3) for k, q in zip(("p10", "p25", "p50", "p75", "p90", "p95"), sqs)},
+                "tests": {},
+            }
+            for lbl, mk in [
+                ("sb_ge2_weak", (vs[sbcol] >= 2.0) & (vs[rcol] < 0.0)),
+                ("sb_ge3_weak", (vs[sbcol] >= 3.0) & (vs[rcol] < 0.0)),
+                ("sb_ge4_weak", (vs[sbcol] >= 4.0) & (vs[rcol] < 0.0)),
+                ("sb_ge5_weak", (vs[sbcol] >= 5.0) & (vs[rcol] < 0.0)),
+                ("sb_ge3_weak_m1", (vs[sbcol] >= 3.0) & (vs[rcol] < -1.0)),
+                ("sb_ge3_strong", (vs[sbcol] >= 3.0) & vs[hcol]),
+                ("sb_lt2_strong", (vs[sbcol] < 2.0) & vs[hcol]),
+                ("sb_ge3_weak_gap_ge2", (vs[sbcol] >= 3.0) & (vs[rcol] < 0.0) & (vs["gap"] >= 2.0)),
+            ]:
+                ga, gb = vs[mk], vs[~mk]
+                ent: dict[str, Any] = {
+                    "at_t": {h: summarize(ga, f"{tk}_{h}", f"csi_{h}", f"open_{h}") for h in ("d1", "d5", "d10")},
+                    "at_open": {h: summarize(ga, f"open_{h}", f"csi_{h}") for h in ("d5", "d10")},
+                    "at_close": {h: summarize(ga, f"close_{h}", f"csi_{h}") for h in ("d5", "d10")},
+                    "diff_vs_rest": {h: two_group_diff(ga, gb, f"{tk}_{h}", f"ex300_{h}" if h in ("d5", "d10") else None) for h in ("d1", "d5", "d10")},
+                }
+                if lbl in ("sb_ge3_weak", "sb_ge3_weak_m1", "sb_ge3_weak_gap_ge2") and len(ga) >= 20:
+                    d_means = ga.groupby("bd")[f"{tk}_d5"].mean().sort_values(ascending=False)
+                    drop2 = set(d_means.head(2).index)
+                    ga2 = ga[~ga["bd"].isin(drop2)]
+                    ent["drop_top2_dates_d5"] = {
+                        "dropped": {str(k): _r(val, 2) for k, val in d_means.head(2).items()},
+                        "stats": summarize(ga2, f"{tk}_d5", "csi_d5", "open_d5"),
+                    }
+                sb_out["tests"][lbl] = ent
+            # Controlled OLS: does sb>=3 & weak survive gap, log1p(fmcap), track_gap_mean?
+            vc = vs[np.isfinite(vs["fmcap"]) & np.isfinite(vs["gap"]) & np.isfinite(vs["track_gap_mean"])].copy()
+            if len(vc) >= 30:
+                ind = ((vc[sbcol] >= 3.0) & (vc[rcol] < 0.0)).astype(float).to_numpy()
+                Xc = np.column_stack([
+                    np.ones(len(vc)), ind, vc["gap"].to_numpy(float),
+                    np.log1p(np.maximum(vc["fmcap"].to_numpy(float), 0.0)),
+                    vc["track_gap_mean"].to_numpy(float),
+                ])
+                sb_out["ols_ctrl_sb3_weak"] = {}
+                for h in ("d1", "d5", "d10"):
+                    rc = clustered_ols(vc[f"{tk}_{h}"].to_numpy(float), Xc, vc["bd"].to_numpy(str))
+                    rc["terms"] = ["intercept", "sb_ge3_weak", "gap", "log1p_fmcap", "track_gap_mean"]
+                    sb_out["ols_ctrl_sb3_weak"][h] = rc
+                sb_out["ols_ctrl_close_d5"] = clustered_ols(vc["close_d5"].to_numpy(float), Xc, vc["bd"].to_numpy(str))
+                sb_out["ols_ctrl_close_d5"]["terms"] = ["intercept", "sb_ge3_weak", "gap", "log1p_fmcap", "track_gap_mean"]
+            sec["same_bar_20d"] = sb_out
         out[tk] = sec
     return out
 
@@ -783,11 +874,11 @@ def run_suite(df: pd.DataFrame, include_3d: bool = True) -> dict[str, Any]:
 def main() -> None:
     assert "yfinance" not in sys.modules, "HARD BAN: yfinance imported"
     ssot = pd.read_parquet(SSOT_PQ)
-    ssot["c1_buy"] = ssot["c1_buy"].fillna(False).astype(bool)
+    ssot["c1_buy"] = ssot["c1_buy"].astype("boolean").fillna(False).astype(bool)
     c1 = ssot[ssot["c1_buy"]].copy().reset_index(drop=True)
 
     rd082 = pd.read_parquet(RD082_PQ)
-    rd082["c1_buy"] = rd082["c1_buy"].fillna(False).astype(bool)
+    rd082["c1_buy"] = rd082["c1_buy"].astype("boolean").fillna(False).astype(bool)
     r82_cols = [c for c in ("buy_date", "mean_ex", "med_ex", "std_gap", "bowley", "top1_pos_share", "t0_lu_cnt", "lu_med_gap", "track_r20_prev") if c in rd082.columns]
     c1 = c1.merge(rd082[r82_cols].drop_duplicates("buy_date"), on="buy_date", how="left")
 
@@ -913,6 +1004,18 @@ def main() -> None:
     vc = report["c1_all"]["vol_climax"]["0935"]["climax_tests"]
     for tn in ("hi3_weak_vs_lo3_strong", "hi3_weak_vs_rest", "hi5_weak_vs_rest", "hi3_weak_gap_ge2_vs_rest"):
         print(tn, "n=", vc[tn]["a_stats"]["d5"].get("n_obs"), "d5=", vc[tn]["a_stats"]["d5"].get("mean"), "diff=", vc[tn]["diff"]["d5"].get("diff"), "t=", vc[tn]["diff"]["d5"].get("t"))
+    print("=== C1 vol climax 09:35 (same-bar 20d) D5 ===")
+    sb = report["c1_all"]["vol_climax"]["0935"].get("same_bar_20d", {})
+    for tn in ("sb_ge3_weak", "sb_ge3_weak_m1", "sb_ge3_strong", "sb_ge3_weak_gap_ge2"):
+        tt = sb.get("tests", {}).get(tn, {})
+        if tt:
+            print(tn, "n=", tt["at_t"]["d5"].get("n_obs"), "d5@35=", tt["at_t"]["d5"].get("mean"), "med=", tt["at_t"]["d5"].get("median"), "d5@close=", tt["at_close"]["d5"].get("mean"), "diff=", tt["diff_vs_rest"]["d5"].get("diff"), "t=", tt["diff_vs_rest"]["d5"].get("t"))
+    if sb.get("ols_ctrl_sb3_weak", {}).get("d5"):
+        o = sb["ols_ctrl_sb3_weak"]["d5"]
+        print("OLS ctrl d5@35:", list(zip(o["terms"], o["beta"], o["t"])))
+    if sb.get("ols_ctrl_close_d5"):
+        o = sb["ols_ctrl_close_d5"]
+        print("OLS ctrl d5@close:", list(zip(o["terms"], o["beta"], o["t"])))
     print("=== C1 dip fill rates & D5 diff vs open ===")
     dp = report["c1_all"]["dip_orders"]
     for dl in ("-1.0%", "-1.5%", "-2.0%", "-3.0%"):

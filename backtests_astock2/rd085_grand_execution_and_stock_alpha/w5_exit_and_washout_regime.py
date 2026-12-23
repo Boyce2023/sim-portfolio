@@ -309,7 +309,9 @@ def _compute_track_series(
     idxs = [pm["c2j"][c] for c in codes if c in pm["c2j"]]
     r_mat = pm["RET1"][:, idxs]
     r_clean = np.where((r_mat > -0.35) & (r_mat < 0.35), r_mat, np.nan)
-    with np.errstate(all="ignore"):
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
         ew_r = np.nanmean(r_clean, axis=1)
     ew_r = np.where(np.isfinite(ew_r), ew_r, 0.0)
     idx = np.cumprod(1.0 + ew_r) * 100.0
@@ -1208,6 +1210,62 @@ def analyze_part3_tournament(
         out["c1_by_mcap"][mb] = _eval_tournament_slice(df_c1[df_c1["mcap_bin3"] == mb], MAIN_RULES, COST_DEFAULT, "Fixed_D15")
     for g in GROUPS_ORDER:
         out["c1_by_group"][g] = _eval_tournament_slice(df_c1[df_c1["group"] == g], MAIN_RULES, COST_DEFAULT, "Fixed_D15")
+    # Same-horizon opportunity-cost test: exit early & park proceeds in CSI300 until D15
+    d15_r = df_c1["Fixed_D15_r"].to_numpy()
+    d15_csi = df_c1["Fixed_D15_csi"].to_numpy()
+    same_h: dict[str, Any] = {}
+    for rk in ("MA5_1d", "MA5_2d", "MA10_1d", "MA10_2d", "Track_MA5_2d", "Track_MA10_2d",
+               "Fixed_D5", "Fixed_D10", "Trail_6", "Trail_8", "Trail_10", "HardStop_5", "HardStop_7"):
+        rr = df_c1[f"{rk}_r"].to_numpy()
+        rc = df_c1[f"{rk}_csi"].to_numpy()
+        csi_rem = ((1.0 + d15_csi / 100.0) / (1.0 + rc / 100.0) - 1.0) * 100.0
+        rr_park = ((1.0 + rr / 100.0) * (1.0 + csi_rem / 100.0) - 1.0) * 100.0
+        same_h[f"{rk}_plus_csi_minus_D15"] = paired_diff_stats(rr_park, d15_r, bd)
+    out["c1_same_horizon_park_csi300_vs_D15"] = same_h
+
+    # Outlier robustness on Fixed_D15
+    wm_d15 = df_c1.groupby(["bd", "seg", "group"])["Fixed_D15_r"].mean().sort_values(ascending=False) - COST_DEFAULT
+    top5_bds = [x[0] for x in wm_d15.head(5).index]
+    d15_net = df_c1["Fixed_D15_r"] - COST_DEFAULT
+    d15_win5 = d15_net.clip(d15_net.quantile(0.05), d15_net.quantile(0.95))
+    out["c1_d15_outlier_robustness"] = {
+        "mean_net120": safe_float(d15_net.mean()),
+        "median_net120": safe_float(d15_net.median()),
+        "winsor_5_95_mean_net120": safe_float(d15_win5.mean()),
+        "excl_top5_waves_mean_net120": safe_float(d15_net[~df_c1["bd"].isin(top5_bds)].mean()),
+        "csi300_15d_mean": safe_float(df_c1["Fixed_D15_csi"].mean()),
+        "top5_waves": {f"{k[0]}|{k[1]}": safe_float(v) for k, v in wm_d15.head(5).items()},
+        "worst5_waves": {f"{k[0]}|{k[1]}": safe_float(v) for k, v in wm_d15.tail(5).items()},
+    }
+
+    # Tech vs Non-Tech 2025/2026 regime bifurcation (all waves & D1 <= -3%)
+    regime: dict[str, Any] = {}
+    for lbl, sub in [
+        ("tech_all", df_c1[df_c1["group"] == "科技"]),
+        ("nontech_all", df_c1[df_c1["group"] != "科技"]),
+        ("tech_d1_le_3", df_c1[(df_c1["group"] == "科技") & (df_c1["d1_oc"] <= -3.0)]),
+        ("nontech_d1_le_3", df_c1[(df_c1["group"] != "科技") & (df_c1["d1_oc"] <= -3.0)]),
+    ]:
+        sb = sub["bd"].to_numpy()
+        regime[lbl] = {
+            "MA5_1d": cluster_stats(sub["MA5_1d_r"], sb, COST_DEFAULT, sub["MA5_1d_csi"]),
+            "Fixed_D15": cluster_stats(sub["Fixed_D15_r"], sb, COST_DEFAULT, sub["Fixed_D15_csi"]),
+            "Fixed_D15_from_d2o": cluster_stats(sub["Fixed_D15_inc"], sb, 0.0, sub["Fixed_D15_csi_d2"]),
+            "MA5_2d_from_d2o": cluster_stats(sub["MA5_2d_inc"], sb, 0.0, sub["MA5_2d_csi_d2"]),
+            "FailMid_MA5_2d_from_d2o": cluster_stats(sub["FailMid_MA5_2d_inc"], sb, 0.0, sub["FailMid_MA5_2d_csi_d2"]),
+        }
+    t3 = df_c1[(df_c1["group"] == "科技") & (df_c1["d1_oc"] <= -3.0)]
+    tw3 = t3.groupby("bd")["Fixed_D15_inc"].mean().sort_values(ascending=False)
+    regime["tech_d1_le_3_excl_top3_waves_d15_inc"] = safe_float(t3[~t3["bd"].isin(tw3.head(3).index)]["Fixed_D15_inc"].mean())
+    out["tech_vs_nontech_regime"] = regime
+
+    # Rare Earth paired tests: MA5_1d vs Fixed_D15 & Fixed_D20
+    br = df_re_20["bd"].to_numpy()
+    out["rare_earth_paired_vs_fixed"] = {
+        "MA5_1d_minus_Fixed_D15": paired_diff_stats(df_re_20["MA5_1d_r"].to_numpy(), df_re_20["Fixed_D15_r"].to_numpy(), br),
+        "MA5_1d_minus_Fixed_D20": paired_diff_stats(df_re_20["MA5_1d_r"].to_numpy(), df_re_20["Fixed_D20_r"].to_numpy(), br),
+    }
+
     # Also attach compact summary table of per-group winners
     out["group_winner_summary"] = {
         g: {

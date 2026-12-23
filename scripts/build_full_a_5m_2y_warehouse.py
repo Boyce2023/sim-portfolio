@@ -285,7 +285,7 @@ def _worker_run(
     print(f"[W{wid}] DONE ok={ok} empty={empty}", flush=True)
 
 
-def _load_ordered_universe(end_dt: str = "") -> tuple[list[str], set[str], dict[str, str], dict[str, int]]:
+def _load_ordered_universe(end_dt: str = "", priority_prefixes: tuple[str, ...] = ()) -> tuple[list[str], set[str], dict[str, str], dict[str, int]]:
     adf = pd.read_parquet(A_DAILY_PQ, columns=["ticker", "date"])
     adf["date"] = pd.to_datetime(adf["date"])
     sub = adf[adf["date"] >= "2025-01-01"].copy()
@@ -302,7 +302,14 @@ def _load_ordered_universe(end_dt: str = "") -> tuple[list[str], set[str], dict[
     all_c = sorted(max_by_c6.keys())
     raw = json.loads(L3_POOLS_JSON.read_text(encoding="utf-8"))
     core = {str(c)[:6] for segs in raw["l1_segments"].values() for s in segs for c in s["codes"]} & set(all_c)
-    ordered = sorted(core) + [c for c in all_c if c not in core]
+    if priority_prefixes:
+        core_pri = sorted(c for c in core if c.startswith(priority_prefixes))
+        core_rest = sorted(c for c in core if not c.startswith(priority_prefixes))
+        non_pri = [c for c in all_c if c not in core and c.startswith(priority_prefixes)]
+        non_rest = [c for c in all_c if c not in core and not c.startswith(priority_prefixes)]
+        ordered = core_pri + core_rest + non_pri + non_rest
+    else:
+        ordered = sorted(core) + [c for c in all_c if c not in core]
     return ordered, core, exp_min_end, n_days_by_c6
 
 
@@ -329,6 +336,7 @@ def main() -> int:
     ap.add_argument("--stall-timeout", type=float, default=180.0)
     ap.add_argument("--max-runtime", type=float, default=0.0)
     ap.add_argument("--batch", type=int, default=12)
+    ap.add_argument("--priority-prefixes", default="")
     args = ap.parse_args()
     args.workers = max(1, min(4, int(args.workers)))  # hard cap <=4 (6 & 8 triggered 10001011 ban)
 
@@ -349,7 +357,8 @@ def main() -> int:
     signal.signal(signal.SIGTERM, _on_sig)
     signal.signal(signal.SIGINT, _on_sig)
 
-    ordered, core, exp_min_end, n_days_by_c6 = _load_ordered_universe(args.end)
+    pri_pfxs = tuple(p.strip() for p in str(args.priority_prefixes or "").split(",") if p.strip())
+    ordered, core, exp_min_end, n_days_by_c6 = _load_ordered_universe(args.end, pri_pfxs)
     done_init = {p.stem for p in SHARD_DIR.glob("*.parquet") if p.stat().st_size > 200}
     empty_init = load_empty_skipped()
     todo = [

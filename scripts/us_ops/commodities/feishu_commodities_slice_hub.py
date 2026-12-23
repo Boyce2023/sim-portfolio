@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-大宗六品种（黄金、石油、碳酸锂、铜、生猪、煤炭）指标跟踪与 10年/3年/180天/30天走势自动更新脚本
+大宗十品种（黄金、石油、碳酸锂、铜、生猪、煤炭、稀土、钨、锡、钼）指标跟踪与 10年/3年/180天/30天走势自动更新脚本
 目标飞书节点: 产业链情报追踪 -> 行业追踪 · 🛢 大宗Commodities
   space_id   : 7671119461977459984
   node_token : FLxwwDl3biSraPkTi6fcHHEunnd
@@ -38,6 +38,8 @@ if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 from commodities_cu_hog import harvest_cu_hog, generate_cu_hog_charts, build_cu_hog_metrics
 from commodities_coal import harvest_coal, generate_coal_charts, build_coal_metrics
+from commodities_rare_earth import harvest_rare_earth, generate_rare_earth_charts, build_rare_earth_metrics
+from commodities_wtm import harvest_wtm, generate_wtm_charts, build_wtm_metrics
 from commodities_macro_wiki_sync import publish_to_macro_research_split
 ND_PATH = "/Users/huaichuaibeimeng/claude-projects/news-dashboard"
 if ND_PATH not in sys.path:
@@ -343,7 +345,7 @@ def pct_rank(series: pd.Series, val: float) -> float:
 
 
 def harvest_all_data() -> dict:
-    print("[1/4] 并发抓取黄金、石油、碳酸锂、铜、生猪、煤炭一手实盘与库存序列...")
+    print("[1/4] 并发抓取黄金、石油、碳酸锂、铜、生猪、煤炭、稀土、钨、锡、钼一手实盘与库存序列...")
     MCODE = {1: "F", 2: "G", 3: "H", 4: "J", 5: "K", 6: "M", 7: "N", 8: "Q", 9: "U", 10: "V", 11: "X", 12: "Z"}
     today = datetime.date.today()
 
@@ -480,15 +482,21 @@ def harvest_all_data() -> dict:
     au_spot_rmb = au_spot_ov if au_spot_ov is not None else float(df_au["close"].iloc[-1])
     au_dom_rmb = au_dom_ov if au_dom_ov is not None else float(df_au["close"].iloc[-1])
 
-    with ThreadPoolExecutor(max_workers=2) as ex2:
+    with ThreadPoolExecutor(max_workers=4) as ex2:
         f_ch = ex2.submit(harvest_cu_hog, df_yf, today, MCODE, sp_prev_ok)
         f_coal = ex2.submit(harvest_coal, sp_prev_ok, curl_get)
+        f_re = ex2.submit(harvest_rare_earth)
+        f_wtm = ex2.submit(harvest_wtm, df_yf)
         extra = f_ch.result()
         extra_coal = f_coal.result()
+        extra_re = f_re.result()
+        extra_wtm = f_wtm.result()
 
     return {
         **extra,
         **extra_coal,
+        **extra_re,
+        **extra_wtm,
         "df_yf": df_yf,
         "gold_1y_peak": gold_1y_peak,
         "wti_curve": wti_curve,
@@ -513,7 +521,7 @@ def harvest_all_data() -> dict:
 
 def generate_charts(data: dict) -> dict:
     """严格生成每个资产四张图：最近 10 年走势 + 最近 3 年走势 + 最近 180 天走势 + 最近 30 天走势（共 12 张 180 DPI 高清图）"""
-    print("[2/4] 绘制六品种各四张（最近 10 年 + 3 年 + 180 天 + 30 天）共 24 张高清图...")
+    print("[2/4] 绘制十品种各四张（最近 10 年 + 3 年 + 180 天 + 30 天）共 40 张高清图...")
     df_yf = data["df_yf"]
     now_ts = df_yf.index[-1]
     cut_10y = now_ts - pd.Timedelta(days=3652)
@@ -977,6 +985,8 @@ def generate_charts(data: dict) -> dict:
     pal = {"NAVY": NAVY, "AMBER": AMBER, "CRIMSON": CRIMSON, "TEAL": TEAL, "SLATE": SLATE}
     paths.update(generate_cu_hog_charts(data, IMG_DIR, pal))
     paths.update(generate_coal_charts(data, IMG_DIR, pal))
+    paths.update(generate_rare_earth_charts(data, IMG_DIR, pal))
+    paths.update(generate_wtm_charts(data, IMG_DIR, pal))
     return paths
 
 
@@ -1019,13 +1029,15 @@ def build_commodities_payload(data: dict, charts: dict) -> dict:
 
     cu_hog = build_cu_hog_metrics(data)
     coal_m = build_coal_metrics(data)
+    re_m = build_rare_earth_metrics(data)
+    wtm_m = build_wtm_metrics(data)
     now_str = datetime.datetime.now().strftime("%Y.%m.%d %H:%M")
 
     bullets = [
         ("碳酸锂（触发交仓警报）：", f"广期所注册仓单近 4 天累计暴增 {w_4d_pct:.1f}% 至 {w_now:.0f} 吨（今日单日变 {w_add:+.0f} 吨），盘面刚摸到 9 万复产套保线就被上游冶炼厂集中甩货砸回 {lc_dom/10000:.2f} 万元，9 万上方不追涨。", True),
         ("石油（触发精炼紧缺警报）：", f"美油 {wti_now:.1f} 美元有硬支撑，首月减第六月升水正 {m1_m6:.2f} 美元，全美柴油馏分油库存跌破 1 亿桶红线至 {distillate['val']:.1f} 百万桶，炼厂裂解毛利高达 {crack_now:.1f} 美元，是成品油真缺货而非纯嘴炮。", True),
         ("黄金（高位回撤后企稳）：", f"今年一月底冲高 {gc_peak:.0f} 美元后被美债实际利率暴涨杀跌 {gc_dd:.0f}%，在 3900 美元央行买盘底企稳反弹至今日 {gc_now:.0f} 美元；国内沪金贴水 {abs(sh_diff):.0f} 美元不追高，慢账皇家黄金（RGLD）最优。", False),
-    ] + cu_hog["bullets"] + coal_m["bullets"]
+    ] + cu_hog["bullets"] + coal_m["bullets"] + re_m["bullets"] + wtm_m["bullets"]
 
     overview_headers = ["资产", "当前状态定性", "最新价格", "最关键的 1 个供需信号", "股票持仓映射", "性质"]
     overview_rows = [
@@ -1047,7 +1059,7 @@ def build_commodities_payload(data: dict, charts: dict) -> dict:
             f"广期所注册仓单 4 日暴增 {w_4d_pct:.1f}% 至 {w_now:.0f} 吨，冶炼厂趁反弹向交割库甩货",
             "9 万上方套保抛压极重勿追高；真底等跌破 7.5 万元外采矿减产", "事实与推算",
         ],
-    ] + cu_hog["overview_rows"] + coal_m["overview_rows"]
+    ] + cu_hog["overview_rows"] + coal_m["overview_rows"] + re_m["overview_rows"] + wtm_m["overview_rows"]
 
     ind_hdr = ["跟踪指标", "今日实盘读数", "这个指标有什么用（怎么看）", "当下信号人话解读", "性质"]
     sections = {
@@ -1098,6 +1110,26 @@ def build_commodities_payload(data: dict, charts: dict) -> dict:
             "title": coal_m["coal_section"]["title"], "intro": coal_m["coal_section"]["intro"],
             "headers": ind_hdr, "rows": coal_m["coal_section"]["rows"],
             "images": [charts["coal_10y"], charts["coal_3y"], charts["coal_180"], charts["coal_30"]],
+        },
+        "rare_earth": {
+            "title": re_m["rare_earth_section"]["title"], "intro": re_m["rare_earth_section"]["intro"],
+            "headers": ind_hdr, "rows": re_m["rare_earth_section"]["rows"],
+            "images": [charts["rare_earth_10y"], charts["rare_earth_3y"], charts["rare_earth_180"], charts["rare_earth_30"]],
+        },
+        "tungsten": {
+            "title": wtm_m["tungsten_section"]["title"], "intro": wtm_m["tungsten_section"]["intro"],
+            "headers": ind_hdr, "rows": wtm_m["tungsten_section"]["rows"],
+            "images": [charts["tungsten_10y"], charts["tungsten_3y"], charts["tungsten_180"], charts["tungsten_30"]],
+        },
+        "tin": {
+            "title": wtm_m["tin_section"]["title"], "intro": wtm_m["tin_section"]["intro"],
+            "headers": ind_hdr, "rows": wtm_m["tin_section"]["rows"],
+            "images": [charts["tin_10y"], charts["tin_3y"], charts["tin_180"], charts["tin_30"]],
+        },
+        "molybdenum": {
+            "title": wtm_m["molybdenum_section"]["title"], "intro": wtm_m["molybdenum_section"]["intro"],
+            "headers": ind_hdr, "rows": wtm_m["molybdenum_section"]["rows"],
+            "images": [charts["moly_10y"], charts["moly_3y"], charts["moly_180"], charts["moly_30"]],
         },
     }
     return {"now_str": now_str, "bullets": bullets, "overview_headers": overview_headers, "overview_rows": overview_rows, "sections": sections}
@@ -1151,8 +1183,12 @@ def publish_to_feishu(doc_id: str, data: dict, charts: dict) -> dict:
         alerts.append(f"黄金越线：上海金折美元较纽约金溢价升破 35 美元至 {sh_diff:.1f} 美元，国内实物抢购启动")
     cu_hog = build_cu_hog_metrics(data)
     coal_m = build_coal_metrics(data)
+    re_m = build_rare_earth_metrics(data)
+    wtm_m = build_wtm_metrics(data)
     alerts.extend(cu_hog["alerts"])
     alerts.extend(coal_m["alerts"])
+    alerts.extend(re_m["alerts"])
+    alerts.extend(wtm_m["alerts"])
 
     MACRO_OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     MACRO_OUT_PATH.write_text(json.dumps({
@@ -1165,6 +1201,10 @@ def publish_to_feishu(doc_id: str, data: dict, charts: dict) -> dict:
         "copper": cu_hog["copper"],
         "hog": cu_hog["hog"],
         "coal": coal_m["coal"],
+        "rare_earth": re_m["rare_earth"],
+        "tungsten": wtm_m["tungsten"],
+        "tin": wtm_m["tin"],
+        "molybdenum": wtm_m["molybdenum"],
     }, ensure_ascii=False, indent=2))
 
     STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -1250,12 +1290,12 @@ def publish_to_feishu(doc_id: str, data: dict, charts: dict) -> dict:
 
         # 顶部总览与今日信号
         push_blocks([
-            p(f"**本页机制**：脱离推特碎片噪音，纯用交易所与官方硬指标每日自动更新黄金、石油、碳酸锂、铜、生猪、煤炭六品种状态（最近刷新：{now_str}，每日早盘前与下午收盘后各自动更新一次）。"),
-            h2("今日六品种一句话总判读"),
+            p(f"**本页机制**：脱离推特碎片噪音，纯用交易所与官方硬指标每日自动更新黄金、石油、碳酸锂、铜、生猪、煤炭、稀土、钨、锡、钼十品种状态（最近刷新：{now_str}，每日早盘前与下午收盘后各自动更新一次）。"),
+            h2("今日十品种一句话总判读"),
             bul("碳酸锂（触发交仓警报）：", f"广期所注册仓单近 4 天累计暴增 {w_4d_pct:.1f}% 至 {w_now:.0f} 吨（今日单日变 {w_add:+.0f} 吨），盘面刚摸到 9 万复产套保线就被上游冶炼厂集中甩货砸回 {lc_dom/10000:.2f} 万元，9 万上方不追涨。", hl=True),
             bul("石油（触发精炼紧缺警报）：", f"美油 {wti_now:.1f} 美元有硬支撑，首月减第六月升水正 {m1_m6:.2f} 美元，全美柴油馏分油库存跌破 1 亿桶红线至 {distillate['val']:.1f} 百万桶，炼厂裂解毛利高达 {crack_now:.1f} 美元，是成品油真缺货而非纯嘴炮。", hl=True),
             bul("黄金（高位回撤后企稳）：", f"今年一月底冲高 {gc_peak:.0f} 美元后被美债实际利率暴涨杀跌 {gc_dd:.0f}%，在 3900 美元央行买盘底企稳反弹至今日 {gc_now:.0f} 美元；国内沪金贴水 {abs(sh_diff):.0f} 美元不追高，慢账皇家黄金（RGLD）最优。", hl=False),
-        ] + [bul(l, t, hl=fl) for l, t, fl in (cu_hog["bullets"] + coal_m["bullets"])])
+        ] + [bul(l, t, hl=fl) for l, t, fl in (cu_hog["bullets"] + coal_m["bullets"] + re_m["bullets"] + wtm_m["bullets"])])
 
         push_table(
             ["资产", "当前状态定性", "最新价格", "最关键的 1 个供需信号", "股票持仓映射", "性质"],
@@ -1284,7 +1324,7 @@ def publish_to_feishu(doc_id: str, data: dict, charts: dict) -> dict:
                     "9 万上方套保抛压极重勿追高；真底等跌破 7.5 万元外采矿减产",
                     "事实与推算",
                 ],
-            ] + cu_hog["overview_rows"] + coal_m["overview_rows"],
+            ] + cu_hog["overview_rows"] + coal_m["overview_rows"] + re_m["overview_rows"] + wtm_m["overview_rows"],
         )
 
         push_blocks([{"block_type": 22, "divider": {}}])
@@ -1425,6 +1465,27 @@ def publish_to_feishu(doc_id: str, data: dict, charts: dict) -> dict:
         for clk in ("coal_10y", "coal_3y", "coal_180", "coal_30"):
             push_img(charts[clk])
 
+        # ==================== 七、稀土 ====================
+        push_blocks([{"block_type": 22, "divider": {}}])
+        re_sec = re_m["rare_earth_section"]
+        push_blocks([h2(re_sec["title"]), p(re_sec["intro"])])
+        push_table(["跟踪指标", "今日实盘读数", "这个指标有什么用（怎么看）", "当下信号人话解读", "性质"], re_sec["rows"])
+        for rek in ("rare_earth_10y", "rare_earth_3y", "rare_earth_180", "rare_earth_30"):
+            push_img(charts[rek])
+
+        # ==================== 八至十、钨 / 锡 / 钼 ====================
+        for sec_key, img_keys in (
+            ("tungsten_section", ("tungsten_10y", "tungsten_3y", "tungsten_180", "tungsten_30")),
+            ("tin_section", ("tin_10y", "tin_3y", "tin_180", "tin_30")),
+            ("molybdenum_section", ("moly_10y", "moly_3y", "moly_180", "moly_30")),
+        ):
+            push_blocks([{"block_type": 22, "divider": {}}])
+            sec_obj = wtm_m[sec_key]
+            push_blocks([h2(sec_obj["title"]), p(sec_obj["intro"])])
+            push_table(["跟踪指标", "今日实盘读数", "这个指标有什么用（怎么看）", "当下信号人话解读", "性质"], sec_obj["rows"])
+            for ik in img_keys:
+                push_img(charts[ik])
+
         # 分页全量回读审计
         all_items, pt = [], None
         while True:
@@ -1479,14 +1540,14 @@ def main():
         audit = publish_to_feishu(TARGET_DOC_ID, data, charts)
         print("[4/4] 审计结果:", json.dumps(audit, ensure_ascii=False))
         assert audit["fail"] == 0, f"Write failed: {audit}"
-        assert audit["valid_images"] == 24, f"Expected 24 images, got: {audit}"
-        assert audit["tables"] == 7, f"Expected 7 tables, got: {audit}"
+        assert audit["valid_images"] == 40, f"Expected 40 images, got: {audit}"
+        assert audit["tables"] == 11, f"Expected 11 tables, got: {audit}"
         assert all(v == 0 for v in audit["bad_counts"].values()), f"Banned punctuation found: {audit['bad_counts']}"
         print(f"SUCCESS! Live URL: https://my.feishu.cn/wiki/{TARGET_NODE_TOKEN}")
     macro_audit = publish_to_macro_research_split(payload, _macro_helpers())
     print("[MACRO_SPLIT] 审计结果:", json.dumps(macro_audit, ensure_ascii=False))
     assert macro_audit["total_fail"] == 0, f"Macro split failed: {macro_audit}"
-    assert macro_audit["total_valid_images"] == 24, f"Expected 24 macro images, got: {macro_audit}"
+    assert macro_audit["total_valid_images"] == 40, f"Expected 40 macro images, got: {macro_audit}"
     assert all(v == 0 for v in macro_audit["bad_counts"].values()), f"Macro banned punctuation: {macro_audit['bad_counts']}"
     print(f"SUCCESS MACRO! Live URL: {macro_audit['parent_url']}")
 

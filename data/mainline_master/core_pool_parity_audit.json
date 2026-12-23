@@ -1,18 +1,18 @@
 {
-  "audited_at": "2026-12-23 09:15:08",
-  "elapsed_sec": 2.16,
+  "audited_at": "2026-12-23 11:36:17",
+  "elapsed_sec": 2.68,
   "status": "WARN_P1",
   "latest_trade_date": "2026-12-22",
   "fine_pool_file": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/mainline_master/l3_core_pools_latest.json",
   "live_master_file": "/Users/huaichuaibeimeng/claude-projects/sim-portfolio/data/mainline_master/all_a_mainline_live_master.json",
   "fine_stats": {
     "l1_count": 32,
-    "l3_count": 215,
-    "unique_core_codes": 2553
+    "l3_count": 217,
+    "unique_core_codes": 2563
   },
   "parity_vs_live_master": {
-    "matched_same_l1": 2024,
-    "cross_l1_drift_count": 529,
+    "matched_same_l1": 2028,
+    "cross_l1_drift_count": 535,
     "missing_in_live_master_count": 0,
     "top_drift_pairs": [
       [
@@ -146,6 +146,14 @@
         "master_l1": "大消费新消费与大众食饮"
       },
       {
+        "code6": "000510",
+        "name": "新金路",
+        "fine_l1s": [
+          "稀土永磁与战略小金属"
+        ],
+        "master_l1": "消费电子果链与AI端侧"
+      },
+      {
         "code6": "000523",
         "name": "红棉股份",
         "fine_l1s": [
@@ -200,14 +208,6 @@
           "AI医疗医疗器械与脑机接口"
         ],
         "master_l1": "银行与高股息红利防守"
-      },
-      {
-        "code6": "000688",
-        "name": "国城矿业",
-        "fine_l1s": [
-          "稀土永磁与战略小金属"
-        ],
-        "master_l1": "固态电池与锂电材料"
       },
       {
         "code6": "000702",
@@ -506,7 +506,7 @@
     "missing_from_flow_chip": []
   },
   "hygiene_p1": {
-    "count": 419,
+    "count": 427,
     "listed_lt_60d": [],
     "low_liq_med20_lt_0p8yi": [
       {
@@ -635,6 +635,11 @@
         "med20_amt_yi": 0.294
       },
       {
+        "code6": "000751",
+        "name": "锌业股份",
+        "med20_amt_yi": 0.657
+      },
+      {
         "code6": "000791",
         "name": "甘肃能源",
         "med20_amt_yi": 0.72
@@ -753,14 +758,9 @@
         "code6": "001322",
         "name": "箭牌家居",
         "med20_amt_yi": 0.169
-      },
-      {
-        "code6": "001323",
-        "name": "慕思股份",
-        "med20_amt_yi": 0.193
       }
     ],
-    "low_liq_total_count": 412,
+    "low_liq_total_count": 420,
     "recent_90d_severe_notices": [
       {
         "code6": "000612",

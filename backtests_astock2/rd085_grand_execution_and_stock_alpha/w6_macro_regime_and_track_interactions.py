@@ -399,10 +399,10 @@ def load_flow_chip_panel(pool_codes: list[str]) -> pd.DataFrame:
 def build_day_panel(mkt_df: pd.DataFrame, csi_df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Build strictly PIT day-level panel on all 476 SSOT rows + RD082 merge."""
     ssot = pd.read_parquet(SSOT_PQ)
-    ssot["c1_buy"] = ssot["c1_buy"].fillna(False).astype(bool)
-    ssot["pre_alert"] = ssot["pre_alert"].fillna(False).astype(bool)
-    ssot["has_zsxq"] = ssot["has_zsxq"].fillna(False).astype(bool)
-    ssot["rel_vr_climax"] = ssot["rel_vr_climax"].fillna(False).astype(bool)
+    ssot["c1_buy"] = ssot["c1_buy"].map(lambda x: bool(x) if pd.notna(x) else False)
+    ssot["pre_alert"] = ssot["pre_alert"].map(lambda x: bool(x) if pd.notna(x) else False)
+    ssot["has_zsxq"] = ssot["has_zsxq"].map(lambda x: bool(x) if pd.notna(x) else False)
+    ssot["rel_vr_climax"] = ssot["rel_vr_climax"].map(lambda x: bool(x) if pd.notna(x) else False)
     ssot["yr"] = ssot["buy_date"].astype(str).str[:4]
     ssot = ssot.sort_values("trade_date").reset_index(drop=True)
 
@@ -1350,6 +1350,197 @@ def analyze_pillar4_stier(dp: pd.DataFrame, sdf: pd.DataFrame) -> dict[str, Any]
     }
 
 
+def _ols_robust(y: np.ndarray, X: np.ndarray, names: list[str]) -> dict[str, Any]:
+    """OLS with HC1 heteroskedasticity-robust SEs (each row is 1 unique buy_date)."""
+    ok = np.isfinite(y) & np.all(np.isfinite(X), axis=1)
+    yv = y[ok]
+    Xv = np.column_stack([np.ones(ok.sum()), X[ok]])
+    n, k = Xv.shape
+    if n <= k + 2:
+        return {"n": int(n), "error": "insufficient_n"}
+    beta = np.linalg.lstsq(Xv, yv, rcond=None)[0]
+    resid = yv - Xv @ beta
+    xtx_inv = np.linalg.inv(Xv.T @ Xv)
+    meat = Xv.T @ ((resid[:, None] ** 2) * Xv)
+    cov_hc1 = (n / (n - k)) * (xtx_inv @ meat @ xtx_inv)
+    se = np.sqrt(np.maximum(np.diag(cov_hc1), 1e-18))
+    t_vals = beta / se
+    all_names = ["intercept"] + names
+    return {
+        "n": int(n),
+        "r2": clean_num(1.0 - np.sum(resid ** 2) / max(np.sum((yv - np.mean(yv)) ** 2), 1e-18), 4),
+        "coefs": {
+            nm: {"coef": clean_num(beta[i], 3), "se_hc1": clean_num(se[i], 3),
+                 "t_hc1": clean_num(t_vals[i], 2), "verdict": sig_label(float(t_vals[i]))}
+            for i, nm in enumerate(all_names)
+        },
+    }
+
+
+def analyze_confounder_audits(dp: pd.DataFrame, sdf: pd.DataFrame) -> dict[str, Any]:
+    """Deep skeptical audits of all 4 key W6 candidate findings (no narrative bending)."""
+    dp_v = dp[dp["t1_gap"].notna() & dp["d1"].notna()].copy()
+    c1_d = dp_v[dp_v["c1_buy"]].copy()
+    c1_s = sdf[sdf["c1_buy"]].copy()
+
+    # A1: Absolute mkt_amt_t0 thresholds (2.0T, 2.5T, 2.8T) + 2025/2026 + CSI_MA20 2x2 + OLS
+    amt_thresh = {}
+    for th in [1.8, 2.0, 2.2, 2.5, 2.8]:
+        lo = c1_d[c1_d["mkt_amt_t_t0"] < th]
+        hi = c1_d[c1_d["mkt_amt_t_t0"] >= th]
+        amt_thresh[f"ge_{th}T_vs_lt_{th}T"] = {
+            "lt": _block_summary(lo)["D5_tradable"],
+            "ge": _block_summary(hi)["D5_tradable"],
+            "ge_D10": _block_summary(hi)["D10_tradable"],
+            "lt_D10": _block_summary(lo)["D10_tradable"],
+            "diff_ge_minus_lt_d5": welch_diff_daily(hi, lo, "d5_ex300"),
+            "diff_ge_minus_lt_d10": welch_diff_daily(hi, lo, "d10_ex300"),
+            "diff_ge_minus_lt_d1": welch_diff_daily(hi, lo, "d1_ex300"),
+            "diff_2025_d5": welch_diff_daily(hi[hi["yr"] == "2025"], lo[lo["yr"] == "2025"], "d5_ex300"),
+            "diff_2026_d5": welch_diff_daily(hi[hi["yr"] == "2026"], lo[lo["yr"] == "2026"], "d5_ex300"),
+        }
+    amt_x_csi = {}
+    for al, am in [("amt_lt_2.0T", c1_d["mkt_amt_t_t0"] < 2.0), ("amt_ge_2.0T", c1_d["mkt_amt_t_t0"] >= 2.0)]:
+        for cl, cm in [("csi_above_ma20", c1_d["csi_vs_ma20_t0"] >= 0), ("csi_below_ma20", c1_d["csi_vs_ma20_t0"] < 0)]:
+            amt_x_csi[f"{al}__{cl}"] = _block_summary(c1_d[am & cm])
+    c1_d["yr26"] = (c1_d["yr"] == "2026").astype(float)
+    ols_c1_d5 = _ols_robust(
+        c1_d["d5_ex300"].to_numpy(dtype=float),
+        c1_d[["mkt_amt_t_t0", "mkt_amt_ratio20_t0", "csi_vs_ma20_t0", "yr26"]].to_numpy(dtype=float),
+        ["mkt_amt_t0_T", "mkt_amt_ratio20_t0", "csi_vs_ma20_t0", "is_2026"],
+    )
+    ols_all_d5 = _ols_robust(
+        dp_v["d5_ex300"].to_numpy(dtype=float),
+        dp_v[["mkt_amt_t_t0", "mkt_amt_ratio20_t0", "csi_vs_ma20_t0"]].assign(yr26=(dp_v["yr"] == "2026").astype(float)).to_numpy(dtype=float),
+        ["mkt_amt_t0_T", "mkt_amt_ratio20_t0", "csi_vs_ma20_t0", "is_2026"],
+    )
+    # Also test C1 excluding non-yizi limit-up opens for both A2 and A3
+    st_yr_amt = {}
+    st_df = c1_d[c1_d["mean_ex"] >= 2.0]
+    for yr in ["ALL", "2025", "2026"]:
+        sub = st_df if yr == "ALL" else st_df[st_df["yr"] == yr]
+        rho, pr = sp_stats.spearmanr(sub["mkt_amt_t_t0"], sub["d5_ex300"])
+        st_yr_amt[yr] = {"n": int(len(sub)), "amt_mean": clean_num(sub["mkt_amt_t_t0"].mean(), 3),
+                         "spearman_rho_d5": clean_num(rho, 3), "p_val": clean_num(pr, 4)}
+    amt_ge29_stier = st_df[st_df["mkt_amt_t_t0"] >= 2.90]
+    amt_le20_stier = st_df[st_df["mkt_amt_t_t0"] <= 2.01]
+
+    # A2: HO3 (gap >= 3%) in shrink vs expand (dropna, 2025/2026, excl non-yizi lim open, 2x2 with amt 2T)
+    ho3_res = {}
+    for lbl, base_s in [("all_non_yizi", c1_s[c1_s["gap"] >= 3.0]),
+                        ("excl_all_lim_open", c1_s[(c1_s["gap"] >= 3.0) & (~c1_s["is_lim_open"])])]:
+        d_sub = {}
+        for yr in ["ALL", "2025", "2026"]:
+            s_y = (base_s if yr == "ALL" else base_s[base_s["yr"] == yr]).dropna(subset=["d5_ex300"])
+            sh = s_y[s_y["mkt_amt_ratio20_t0"] < 1.0]
+            ex = s_y[s_y["mkt_amt_ratio20_t0"] >= 1.0]
+            d_sub[yr] = {
+                "shrink_d5_net120": summarize_sub(sh, "d5_ex300", friction_bps=120.0),
+                "expand_d5_net120": summarize_sub(ex, "d5_ex300", friction_bps=120.0),
+                "diff_expand_minus_shrink_d5": welch_diff_daily(ex, sh, "d5_ex300"),
+                "diff_expand_minus_shrink_d10": welch_diff_daily(ex, sh, "d10_ex300"),
+            }
+        # 2x2 amt x ratio20 on day-level means
+        s2x2 = {}
+        s_ok = base_s.dropna(subset=["d5_ex300"])
+        for al, am in [("amt_lt_2T", s_ok["mkt_amt_t0"] < 2.0), ("amt_ge_2T", s_ok["mkt_amt_t0"] >= 2.0)]:
+            for rl, rm in [("r20_lt_1", s_ok["mkt_amt_ratio20_t0"] < 1.0), ("r20_ge_1", s_ok["mkt_amt_ratio20_t0"] >= 1.0)]:
+                s2x2[f"{al}__{rl}"] = summarize_sub(s_ok[am & rm], "d5_ex300", friction_bps=120.0)
+        ho3_res[lbl] = {"by_yr": d_sub, "amt_x_r20_2x2_net120": s2x2}
+
+    # A3: Day 2+ T0 Limit-Up vs Non-LU (excl non-yizi lim open, t0_streak=1 vs 2+, control for gap via OLS!)
+    d2p = c1_s[c1_s["l3_streak_pit"] >= 2].dropna(subset=["d5_ex300"]).copy()
+    d2p_nolu = d2p[~d2p["is_lim_open"]]
+    d2p_s1 = d2p[(~d2p["t0_is_zt"]) | (d2p["t0_streak"] == 1)]
+    d2p_s2 = d2p[(~d2p["t0_is_zt"]) | (d2p["t0_streak"] >= 2)]
+    d2p_lu_audit = {
+        "all_d2p": paired_spread_daily(d2p[d2p["t0_is_zt"]], d2p[~d2p["t0_is_zt"]], "d5_ex300"),
+        "excl_all_lim_open": paired_spread_daily(d2p_nolu[d2p_nolu["t0_is_zt"]], d2p_nolu[~d2p_nolu["t0_is_zt"]], "d5_ex300"),
+        "excl_all_lim_open_2025": paired_spread_daily(
+            d2p_nolu[d2p_nolu["t0_is_zt"] & (d2p_nolu["yr"] == "2025")],
+            d2p_nolu[(~d2p_nolu["t0_is_zt"]) & (d2p_nolu["yr"] == "2025")], "d5_ex300"),
+        "excl_all_lim_open_2026": paired_spread_daily(
+            d2p_nolu[d2p_nolu["t0_is_zt"] & (d2p_nolu["yr"] == "2026")],
+            d2p_nolu[(~d2p_nolu["t0_is_zt"]) & (d2p_nolu["yr"] == "2026")], "d5_ex300"),
+        "t0_streak1_vs_nonlu": paired_spread_daily(d2p_s1[d2p_s1["t0_is_zt"]], d2p_s1[~d2p_s1["t0_is_zt"]], "d5_ex300"),
+        "t0_streak2plus_vs_nonlu": paired_spread_daily(d2p_s2[d2p_s2["t0_is_zt"]], d2p_s2[~d2p_s2["t0_is_zt"]], "d5_ex300"),
+        "lu_vs_nonlu_gap_mean": {
+            "lu_gap_mean": clean_num(d2p.loc[d2p["t0_is_zt"], "gap"].mean(), 2),
+            "nonlu_gap_mean": clean_num(d2p.loc[~d2p["t0_is_zt"], "gap"].mean(), 2),
+            "lu_fm_med_yi": clean_num(d2p.loc[d2p["t0_is_zt"], "real_free_mcap_yi"].median(), 1),
+            "nonlu_fm_med_yi": clean_num(d2p.loc[~d2p["t0_is_zt"], "real_free_mcap_yi"].median(), 1),
+        },
+        # Matched open-gap check: T0 LU with gap < 2% vs non-LU with gap >= 0% (remove open gap confounder!)
+        "lu_gap_lt2_vs_nonlu_gap_ge0": paired_spread_daily(
+            d2p[d2p["t0_is_zt"] & (d2p["gap"] < 2.0)], d2p[(~d2p["t0_is_zt"]) & (d2p["gap"] >= 0.0)], "d5_ex300"
+        ),
+        # Also demeaned within buy_date OLS: d5_ex300_dm ~ t0_is_zt + gap + log_fm (with day-clustered SE)
+        "within_day_lu_vs_gap_t0_audit": _within_day_ols_t0_lu(d2p),
+    }
+
+    # A4: Counter-trend mkt_t1_gap < 0 & 2.0 <= t1_gap < 3.0 event list (all 10 events)
+    mid_ct = dp_v[(dp_v["mkt_t1_gap"] < 0) & (dp_v["t1_gap"] >= 2.0) & (dp_v["t1_gap"] < 3.0)].sort_values("buy_date")
+    mid_ct_events = [
+        {
+            "buy_date": r.buy_date, "yr": r.yr, "l3_name_1": r.l3_name_1, "c1_buy": bool(r.c1_buy),
+            "mkt_t1_gap": clean_num(r.mkt_t1_gap, 2), "t1_gap": clean_num(r.t1_gap, 2),
+            "mkt_amt_t0_T": clean_num(r.mkt_amt_t_t0, 2), "mkt_amt_ratio20": clean_num(r.mkt_amt_ratio20_t0, 2),
+            "d1": clean_num(r.d1, 2), "d5_ex300": clean_num(r.d5_ex300, 2),
+            "d10_ex300": clean_num(r.d10_ex300, 2), "dd15": clean_num(r.dd15, 2),
+        }
+        for r in mid_ct.itertuples(index=False)
+    ]
+
+    return {
+        "A1_mkt_amt_t0_thresholds_c1": amt_thresh,
+        "A1_amt_2T_x_csi_ma20_c1": amt_x_csi,
+        "A1_ols_hc1_c1_d5_ex300": ols_c1_d5,
+        "A1_ols_hc1_all472_d5_ex300": ols_all_d5,
+        "A1_stier_amt_by_yr": st_yr_amt,
+        "A1_stier_amt_ge_2.9T": summarize_sub(amt_ge29_stier, "d5_ex300", friction_bps=120.0),
+        "A1_stier_amt_le_2.0T": summarize_sub(amt_le20_stier, "d5_ex300", friction_bps=120.0),
+        "A2_ho3_gap_ge3_shrink_vs_expand": ho3_res,
+        "A3_day2plus_t0_lu_confounder_audit": d2p_lu_audit,
+        "A4_counter_trend_mkt_neg_gap_2to3_events": mid_ct_events,
+    }
+
+
+def _within_day_ols_t0_lu(d2p: pd.DataFrame) -> dict[str, Any]:
+    """Within-buy_date demeaned OLS of d5_ex300 on t0_is_zt, gap, log(real_free_mcap_yi)."""
+    df = d2p[["buy_date", "d5_ex300", "t0_is_zt", "gap", "real_free_mcap_yi"]].dropna().copy()
+    df["lu"] = df["t0_is_zt"].astype(float)
+    df["log_fm"] = np.log(np.maximum(df["real_free_mcap_yi"].to_numpy(dtype=float), 1.0))
+    for c in ["d5_ex300", "lu", "gap", "log_fm"]:
+        df[c + "_dm"] = df[c] - df.groupby("buy_date")[c].transform("mean")
+    yv = df["d5_ex300_dm"].to_numpy(dtype=float)
+    Xv = df[["lu_dm", "gap_dm", "log_fm_dm"]].to_numpy(dtype=float)
+    beta = np.linalg.lstsq(Xv, yv, rcond=None)[0]
+    resid = yv - Xv @ beta
+    # Liang-Zeger day-clustered covariance
+    xtx_inv = np.linalg.inv(Xv.T @ Xv)
+    meat = np.zeros((Xv.shape[1], Xv.shape[1]))
+    dates = df["buy_date"].to_numpy()
+    ug = np.unique(dates)
+    for g in ug:
+        m = dates == g
+        sg = Xv[m].T @ resid[m]
+        meat += np.outer(sg, sg)
+    g_cnt = len(ug)
+    dof = (g_cnt / max(1, g_cnt - 1)) * ((len(yv) - 1) / max(1, len(yv) - Xv.shape[1] - g_cnt))
+    cov = dof * (xtx_inv @ meat @ xtx_inv)
+    se = np.sqrt(np.maximum(np.diag(cov), 1e-18))
+    tv = beta / se
+    names = ["t0_is_zt", "gap_pct", "log_real_free_mcap_yi"]
+    return {
+        "n_obs": int(len(yv)), "n_days": int(g_cnt),
+        "coefs": {
+            nm: {"coef": clean_num(beta[i], 3), "se_cluster": clean_num(se[i], 3),
+                 "t_cluster": clean_num(tv[i], 2), "verdict": sig_label(float(tv[i]))}
+            for i, nm in enumerate(names)
+        },
+    }
+
+
 def main() -> None:
     assert "yfinance" not in sys.modules, "HARD BAN: yfinance imported"
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -1423,6 +1614,7 @@ def main() -> None:
         "pillar2_csi300_and_morning_gap": analyze_pillar2_csi_and_gap(day_panel, stk_panel),
         "pillar3_consecutive_hot_streak": analyze_pillar3_streak(day_panel, stk_panel),
         "pillar4_stier_extreme_gap_audit": analyze_pillar4_stier(day_panel, stk_panel),
+        "confounder_audits": analyze_confounder_audits(day_panel, stk_panel),
     }
 
     assert "yfinance" not in sys.modules, "HARD BAN: yfinance imported"

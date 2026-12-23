@@ -188,7 +188,8 @@ def _run_auction_slot(args: argparse.Namespace, now_cst: dt.datetime) -> int:
     resonance_map: dict[int, float] = {}
     # Unverified dip_watch_queue removed on 2026-12-23 (2Y audit: D5 net vs CSI300 = -0.24%, win 43%).
     dip_ready: list[str] = []
-    buy_item = {"entry_date": today_str, "nm1": nm1, "og1": og1} if grade["category"] == "能买" else None
+    buy_tier = str(grade.get("buy_tier") or "")
+    buy_item = {"entry_date": today_str, "nm1": nm1, "og1": og1, "buy_tier": buy_tier, "true_yang_used": False} if (grade["category"] == "能买" and buy_tier in ("S", "A")) else None
     if buy_item and not args.dry_run:
         update_and_check_hold_watch(mats, trade_date, new_buy_item=buy_item, write_disk=True)
     stock_hint, sector_picks = "", []

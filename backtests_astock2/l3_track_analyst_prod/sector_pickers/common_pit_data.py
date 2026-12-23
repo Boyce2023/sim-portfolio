@@ -113,3 +113,64 @@ def load_pool_pit_snapshot(codes: list[str], trade_date: str) -> pd.DataFrame:
             "zd60": int(z60_map.get(c, 0)), "br120": int(br_map.get(c, 0)),
         })
     return pd.DataFrame(rows)
+
+
+def compute_rd085_trap_flags(codes: list[str], seg_name: str, trade_date: str) -> dict[str, dict[str, Any]]:
+    """RD085-verified strictly PIT trap flags for future plugins:
+    (1) l3_streak>=2 + t0_is_zt (-4.28% D5, t=-3.62, W6);
+    (2) Q2 recent 40d decay vs 240d history (non-tech/cyclical D10 -2.84%, t=-2.67, W1)."""
+    codes = sorted({str(c)[:6] for c in codes})
+    d_end = dt.date.fromisoformat(trade_date)
+    d_start = (d_end - dt.timedelta(days=390)).isoformat()
+    ledger = ROOT / "sim-portfolio/backtests_astock2/l3_track_analyst_prod/daily_picks_ledger.jsonl"
+    st_l3 = 1
+    if ledger.exists():
+        prev = [json.loads(ln) for ln in ledger.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        prev = sorted([r for r in prev if r.get("trade_date", "") < trade_date], key=lambda x: x["trade_date"])
+        for r in reversed(prev):
+            if any(x.get("l3") == seg_name for x in (r.get("bullish") or [])[:2]):
+                st_l3 += 1
+            else:
+                break
+    px = (
+        pl.scan_parquet(DAILY_PQ)
+        .select(["ticker", "date", "close", "qfq_factor"])
+        .filter((pl.col("ticker").cast(pl.String).str.slice(0, 6).is_in(codes)) & (pl.col("date").cast(pl.String).str.slice(0, 10) >= d_start) & (pl.col("date").cast(pl.String).str.slice(0, 10) <= trade_date))
+        .with_columns([
+            pl.col("ticker").cast(pl.String).str.slice(0, 6).alias("c"),
+            pl.col("date").cast(pl.String).str.slice(0, 10).alias("dt"),
+            (pl.col("close") / pl.when(pl.col("qfq_factor").is_not_null() & (pl.col("qfq_factor") > 0)).then(pl.col("qfq_factor")).otherwise(1.0)).alias("ac"),
+        ])
+        .select(["c", "dt", "ac"]).collect(engine="streaming").to_pandas()
+    )
+    pc = px.pivot_table(index="dt", columns="c", values="ac")
+    pr = pc.pct_change(fill_method=None) * 100.0
+    out: dict[str, dict[str, Any]] = {}
+    if len(pr) < 45:
+        return {c: {"st_l3": st_l3, "t0_zt_streak_trap": False, "q2_decay_40_240": False} for c in codes}
+
+    def _asym(sub_df: pd.DataFrame, col: str) -> float:
+        ps = sub_df.mean(axis=1)
+        um, dm = ps >= 1.0, ps <= -1.0
+        if um.sum() < 3 or dm.sum() < 3:
+            um, dm = ps > 0, ps < 0
+        u = float((sub_df[col][um] - ps[um]).mean()) if um.sum() else 0.0
+        d = float((sub_df[col][dm] - ps[dm]).mean()) if dm.sum() else 0.0
+        return (u if np.isfinite(u) else 0.0) + (d if np.isfinite(d) else 0.0)
+
+    sub40 = pr.tail(40)
+    sub240 = pr.tail(240)
+    last_r = pr.iloc[-1]
+    for c in codes:
+        if c not in pr.columns:
+            out[c] = {"st_l3": st_l3, "t0_zt_streak_trap": False, "q2_decay_40_240": False}
+            continue
+        lim = 19.5 if c.startswith(("30", "68")) else 9.5
+        t0_zt = bool(np.isfinite(last_r.get(c, np.nan)) and float(last_r[c]) >= lim)
+        a40, a240 = _asym(sub40, c), _asym(sub240, c)
+        out[c] = {
+            "st_l3": st_l3,
+            "t0_zt_streak_trap": bool(st_l3 >= 2 and t0_zt),
+            "q2_decay_40_240": bool(a240 > 0.0 and a40 <= 0.0),
+        }
+    return out

@@ -40,6 +40,7 @@ DELISTED_PQ = ROOT / "sim-portfolio/data/cn_hk_price_db/a_delisted_daily.parquet
 SFC_PQ = ROOT / "sim-portfolio/data/feature_store/stock_flow_chip_pit.parquet"
 SHARDS_DIR = ROOT / "sim-portfolio/data/cn_5m_2y_warehouse/shards"
 POOLS_JSON = ROOT / "sim-portfolio/data/mainline_master/l3_core_pools_latest.json"
+POOLS_20261215_JSON = ROOT / "sim-portfolio/data/mainline_master/l3_9pt_audited_core_pools_20261215.json"
 OUT_DIR = Path(__file__).resolve().parent
 REPORT_PATH = OUT_DIR / "w4_report.json"
 
@@ -223,15 +224,23 @@ def load_base_data():
     c1["tier"] = np.where(c1["v2_score"] >= 2.5, "S", np.where(c1["v2_score"] >= 0.5, "A", "B"))
     c1["yr"] = c1["buy_date"].str.slice(0, 4)
 
-    pools = json.loads(POOLS_JSON.read_text())
+    pools_latest = json.loads(POOLS_JSON.read_text())
+    pools_15 = json.loads(POOLS_20261215_JSON.read_text())
+    # Exact 263/263 parity for c1_2y_signals_ssot.parquet uses 20261215 snapshot; fallback to latest for renamed RE segs
     seg_to_codes = {
         s["seg"]: [str(c)[:6] for c in s["codes"]]
-        for segs in pools["l1_segments"].values()
+        for segs in pools_latest["l1_segments"].values()
         for s in segs
     }
+    seg_to_codes.update({
+        s["seg"]: [str(c)[:6] for c in s["codes"]]
+        for segs in pools_15["l1_segments"].values()
+        for s in segs
+    })
     waves_re = pd.read_parquet(WAVES_RE_PQ)
     re_segs = set(waves_re["seg"].unique())
     c1_segs = set(c1["l3_name_1"].unique())
+    c1_matched = int(c1["l3_name_1"].isin(seg_to_codes).sum())
     all_codes = sorted({c for nm in (c1_segs | re_segs) for c in seg_to_codes.get(nm, [])})
 
     # Load BOTH a_daily and a_delisted_daily (IRON LAW #4)
@@ -301,6 +310,8 @@ def load_base_data():
 
     meta = {
         "n_c1_events": int(len(c1)),
+        "n_c1_matched_pools": c1_matched,
+        "pool_source_note": "l3_9pt_audited_core_pools_20261215.json (263/263 C1 parity) + l3_core_pools_latest.json fallback for 2 renamed RE segs",
         "c1_date_min": str(c1["buy_date"].min()),
         "c1_date_max": str(c1["buy_date"].max()),
         "n_s_tier": int((c1["tier"] == "S").sum()),
@@ -431,6 +442,7 @@ def run_module1_intraday_5m_t(
     rules = [
         "hold_10d",
         "spike6_rebuy1455",
+        "spike6_rebuy1455_force_nextopen",
         "spike8_rebuy1455",
         "spike6_barclose_nextopen_rebuy1455",
         "spike6_rebuy_next_div2",
@@ -470,6 +482,7 @@ def run_module1_intraday_5m_t(
         if dd0 < mdd: mdd = dd0
 
         sold_waiting = False
+        sold_waiting_force_open = False
         sold_keep_done = False
 
         for k in range(1, H):
@@ -477,6 +490,19 @@ def run_module1_intraday_5m_t(
             c_eod = closes[k]
             dt_k = hold_dts[k]
             bm = bars_map.get((c, dt_k))
+            # Handle forced next-open buyback after a blocked limit-up 14:55
+            if rn == "spike6_rebuy1455_force_nextopen" and sold_waiting_force_open and cash > 0:
+                if bm is not None and len(bm["hh"]) >= 1:
+                    op_k = float(bm["o"][0])
+                    is_lu_op = (op_k >= prev_c * (1.0 + lim - tol)) and (abs(float(bm["h"][0] - bm["l"][0])) <= 1e-5 * max(op_k, 1.0))
+                    if not is_lu_op and np.isfinite(op_k) and op_k > 0:
+                        sh += (cash / (1.0 + c1w)) / op_k
+                        cash = 0.0
+                        sold_waiting_force_open = False
+                        sold_waiting = False
+                        n_tr += 1
+                    else:
+                        blk_lu += 1
             if rn != "hold_10d" and bm is not None and len(bm["hh"]) >= 10:
                 hh, ao, ah, al, acl, avwap = bm["hh"], bm["o"], bm["h"], bm["l"], bm["c"], bm["vwap"]
                 # Find 14:55 bar (fallback last bar <= 15:00)
@@ -500,7 +526,7 @@ def run_module1_intraday_5m_t(
                 elif not sold_waiting and not sold_keep_done and k < H:
                     sell_idx = -1
                     sell_px = np.nan
-                    if rn in ("spike6_rebuy1455", "spike6_rebuy_next_div2", "spike6_keep_cash", "spike6_rebuy_dip2_or_1455"):
+                    if rn in ("spike6_rebuy1455", "spike6_rebuy1455_force_nextopen", "spike6_rebuy_next_div2", "spike6_keep_cash", "spike6_rebuy_dip2_or_1455"):
                         tgt = prev_c * 1.06
                         hits = np.where((hh < 1455) & (ah >= tgt))[0]
                         if len(hits):
@@ -558,7 +584,10 @@ def run_module1_intraday_5m_t(
                                     if is_lu_end:
                                         buy_blocked = True
                                         blk_lu += 1
-                                        sold_waiting = True  # stuck in cash until unlocked divergence or exit
+                                        if rn == "spike6_rebuy1455_force_nextopen":
+                                            sold_waiting_force_open = True
+                                        else:
+                                            sold_waiting = True  # stuck in cash until unlocked divergence or exit
                                     else:
                                         buy_px = px_end
                                 if not buy_blocked and np.isfinite(buy_px) and buy_px > 0:
@@ -681,6 +710,48 @@ def run_module1_intraday_5m_t(
                 )
         sub_splits[f"{bps}bps_1w"] = sp_out
 
+    # Full-universe daily spike6/spike8 -> close decomposition (NO 5m selection bias! Includes all 688xxx & 600593+)
+    ph_all = piv["ph"]
+    decomp_daily: dict[str, Any] = {}
+    for thresh_lbl, th in [("spike6", 1.06), ("spike8", 1.08)]:
+        res_b = {}
+        for b_lbl, is20_flag in [("board_10cm", False), ("board_20cm", True)]:
+            legs_all, legs_ok, legs_lu, lu_cnt = [], [], [], 0
+            for r, bi, hold_dts, cs_buyable in valid_events:
+                for c in cs_buyable:
+                    if is_20cm(c) != is20_flag:
+                        continue
+                    lim_t = limit_tol_pct(c)
+                    for k in range(1, H):
+                        d_prev, d_cur = hold_dts[k - 1], hold_dts[k]
+                        prev_c = float(pc.at[d_prev, c]) if d_prev in pc.index else np.nan
+                        op_c = float(po.at[d_cur, c]) if d_cur in po.index else np.nan
+                        hi = float(ph_all.at[d_cur, c]) if d_cur in ph_all.index else np.nan
+                        cl = float(pc.at[d_cur, c]) if d_cur in pc.index else np.nan
+                        if not (np.isfinite(prev_c) and prev_c > 0 and np.isfinite(op_c) and np.isfinite(hi) and np.isfinite(cl)):
+                            continue
+                        if hi >= prev_c * th:
+                            sell_px = max(op_c, prev_c * th)
+                            leg = (sell_px - cl) / sell_px * 100.0  # >0 means selling at +th beat close (pre-fee)
+                            legs_all.append(leg)
+                            if (cl / prev_c - 1.0) >= lim_t:
+                                lu_cnt += 1
+                                legs_lu.append(leg)
+                            else:
+                                legs_ok.append(leg)
+            n_sp = len(legs_all)
+            res_b[b_lbl] = {
+                "n_spike_days": n_sp,
+                "lu_closed_cnt": lu_cnt,
+                "lu_closed_pct": clean_num(lu_cnt / max(1, n_sp) * 100.0, 1),
+                "mean_leg_prefee_pct": clean_num(float(np.mean(legs_all)), 3) if n_sp else None,
+                "median_leg_prefee_pct": clean_num(float(np.median(legs_all)), 3) if n_sp else None,
+                "non_lu_mean_leg_pct": clean_num(float(np.mean(legs_ok)), 3) if legs_ok else None,
+                "non_lu_median_leg_pct": clean_num(float(np.median(legs_ok)), 3) if legs_ok else None,
+                "lu_mean_leg_pct": clean_num(float(np.mean(legs_lu)), 3) if legs_lu else None,
+            }
+        decomp_daily[thresh_lbl] = res_b
+
     print(f"[Module 1] Done in {time.time() - t0:.1f}s | n_stock_events={n_stock_events}, n_days={len(ev_cov_days)}")
     return {
         "description": "5-minute intraday spike swing-T (Days 2..10, k=1..9), qfq-adjusted, T+1 & LU/LD guarded",
@@ -694,6 +765,7 @@ def run_module1_intraday_5m_t(
             "n_stock_events_tested": n_stock_events,
             "n_unique_buy_days": len(ev_cov_days),
         },
+        "full_universe_daily_spike_decomposition": decomp_daily,
         "results_by_friction": res_by_bps,
         "sub_splits": sub_splits,
     }

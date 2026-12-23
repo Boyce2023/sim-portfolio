@@ -1140,6 +1140,132 @@ def run_walkforward_suite(c1_df: pl.DataFrame, re_df: pl.DataFrame) -> dict:
     }
 
 
+def extra_forensics(c1_df: pl.DataFrame, re_df: pl.DataFrame) -> dict:
+    """Pairwise crowding correlations, amt20/zd60 2025->2026 OOS, open->09:35 drag, rel_gap tail check."""
+    # 1. Pairwise Spearman correlation among the 5 negative-d5_ex proxies + is20
+    corr_cols = ["amt20", "fmcap", "fhold", "br120", "zd60", "is20_num", "rel_gap"]
+    corr_mat = {}
+    for a in corr_cols:
+        corr_mat[a] = {}
+        for b in corr_cols:
+            sub = c1_df.filter(pl.col(a).is_not_null() & pl.col(b).is_not_null())
+            rho, _ = stats.spearmanr(sub[a].cast(pl.Float64).to_numpy(), sub[b].cast(pl.Float64).to_numpy())
+            corr_mat[a][b] = r4(rho)
+
+    # 2. amt20 & zd60 bucket deep dives
+    amt_edges = [0.0, 2.5, 5.0, 10.0, 20.0, 40.0, 9999.0]
+    amt_labs = ["<2.5亿", "2.5..5亿", "5..10亿", "10..20亿", "20..40亿", ">=40亿"]
+    c1_amt_b = bucket_deep_dive(c1_df, "amt20", amt_edges, amt_labs)
+    re_amt_b = bucket_deep_dive(re_df, "amt20", amt_edges, amt_labs)
+
+    # 3. Pre-registered crowding/liquidity filters using STRICT 2025 quantiles ONLY
+    c1_25 = c1_df.filter(pl.col("yr") == "2025")
+    c1_26 = c1_df.filter(pl.col("yr") == "2026")
+    amt_p80_25 = float(np.quantile(c1_25["amt20"].to_numpy(), 0.80))
+    fm_p80_25 = float(np.quantile(c1_25.filter(pl.col("fmcap").is_not_null())["fmcap"].to_numpy(), 0.80))
+    fh_p80_25 = float(np.quantile(c1_25.filter(pl.col("fhold").is_not_null())["fhold"].to_numpy(), 0.80))
+    # zd60 full 60d window in 2025 ONLY (2025-04-14 .. 2025-12-31)
+    zd_25_vals = c1_25.filter((pl.col("td") >= "2025-04-14") & pl.col("zd60").is_not_null())["zd60"].to_numpy()
+    zd_p80_25 = float(np.quantile(zd_25_vals, 0.80))
+    br_p80_25 = float(np.quantile(c1_25["br120"].to_numpy(), 0.80))
+
+    crowd_specs = {
+        "amt20_ge_p80_2025": [{"feature": "amt20", "op": ">=", "threshold": round(amt_p80_25, 4)}],
+        "fmcap_ge_p80_2025": [{"feature": "fmcap", "op": ">=", "threshold": round(fm_p80_25, 4)}],
+        "fhold_ge_p80_2025": [{"feature": "fhold", "op": ">=", "threshold": round(fh_p80_25, 4)}],
+        "br120_ge_p80_2025": [{"feature": "br120", "op": ">=", "threshold": round(br_p80_25, 4)}],
+        "zd60_ge_p80_2025": [{"feature": "zd60", "op": ">=", "threshold": round(zd_p80_25, 4)}],
+        "combo_amt20_or_zd60_p80_2025": [
+            {"feature": "amt20", "op": ">=", "threshold": round(amt_p80_25, 4)},
+            {"feature": "zd60", "op": ">=", "threshold": round(zd_p80_25, 4)},
+        ],
+        "combo_amt20_or_relgap_lt_neg1p5": [
+            {"feature": "amt20", "op": ">=", "threshold": round(amt_p80_25, 4)},
+            {"feature": "rel_gap", "op": "<=", "threshold": -1.5},
+        ],
+    }
+    crowd_eval = {}
+    for k, rlist in crowd_specs.items():
+        def _ev(frame: pl.DataFrame, full_zd: bool = False):
+            if full_zd:
+                frame = frame.filter(pl.col("td") >= "2025-04-14")
+            dm = np.zeros(frame.height, dtype=bool)
+            for rr in rlist:
+                dm |= apply_rule(frame, rr)
+            return eval_filter_on_df(frame, ~dm, entry_0935=False)
+        need_zd = "zd60" in k
+        crowd_eval[k] = {
+            "rules": rlist,
+            "c1_2025_train": _ev(c1_25, need_zd),
+            "c1_2026_oos": _ev(c1_26, False),
+            "c1_full": _ev(c1_df, need_zd),
+            "re_full_xtrack": _ev(re_df, need_zd),
+        }
+
+    # 4. Exact open -> 09:35 entry timing drag (ret_0935 itself, equal-weighted per date)
+    drag = {}
+    for nm, fr in [("c1_full", c1_df), ("c1_2025", c1_25), ("c1_2026", c1_26), ("re_full", re_df.filter(pl.col("ret_0935").is_not_null()))]:
+        drag[nm] = {
+            "ret_0935_mean": daily_ew_stats(fr, "ret_0935"),
+            "d5_open_minus_0935_diff": daily_ew_stats(fr.with_columns((pl.col("ret_d5") - pl.col("ret_0935_d5")).alias("_diff")), "_diff"),
+            "d1_open_minus_0935_diff": daily_ew_stats(fr.with_columns((pl.col("ret_d1") - pl.col("ret_0935_d1")).alias("_diff")), "_diff"),
+        }
+
+    # 5. rel_gap >= +5% outlier / top-winner audit (is it 1-2 monster winners or broad?)
+    rg5 = c1_df.filter(pl.col("rel_gap") >= 5.0).sort("d5_ex", descending=True)
+    rg5_audit = {
+        "n_obs": int(rg5.height), "n_days": int(rg5["bd"].n_unique()),
+        "mean_d5_ex": r4(rg5["d5_ex"].mean()), "median_d5_ex": r4(rg5["d5_ex"].median()),
+        "trimmed_mean_excl_top3": r4(rg5.slice(3)["d5_ex"].mean()) if rg5.height > 6 else None,
+        "pct_d5_ex_pos": r4(100.0 * float((rg5["d5_ex"] > 0).mean())),
+        "top5": [{"bd": r["bd"], "code": r["code"], "rel_gap": r4(r["rel_gap"]), "ret_d5": r4(r["ret_d5"]), "d5_ex": r4(r["d5_ex"])} for r in rg5.head(5).iter_rows(named=True)],
+    }
+
+    # 6. Exact reason amt20 wasn't in top 10 of 2025 auto-discovery
+    amt_25_diag = {}
+    for q in (0.80, 0.85, 0.90):
+        thr = float(np.quantile(c1_25["amt20"].to_numpy(), q))
+        dm = apply_rule(c1_25, {"feature": "amt20", "op": ">=", "threshold": thr})
+        ev = eval_filter_on_df(c1_25, ~dm, entry_0935=False)
+        amt_25_diag[f"p{int(q*100)}"] = {
+            "thr": r4(thr), "drop_pct": r4(100.0 * float(np.mean(dm))),
+            "d5_lift_2025": ev["ew_daily_pool_ex"]["d5_kept_vs_all"],
+            "ex4_delta_2025": ev["trap_rates_pct"]["uncond_trap_d5_ex4"]["delta_pp"],
+        }
+
+    # 7. Check whether amt20 negative d5_ex holds even after excluding 18 non-yizi limitup opens
+    c1_noyz = c1_df.filter(~((pl.col("is20") & (pl.col("gap") >= 19.5)) | ((~pl.col("is20")) & (pl.col("gap") >= 9.5))))
+    dm_all = apply_rule(c1_noyz, {"feature": "amt20", "op": ">=", "threshold": round(amt_p80_25, 4)})
+    amt_noyz_ev = eval_filter_on_df(c1_noyz, ~dm_all, entry_0935=False)
+
+    # 8. Check zd60 >= p80_2025 after controlling for amt20 (2x2 split on full C1>=2025-04-14)
+    c1_zd = c1_df.filter((pl.col("td") >= "2025-04-14") & pl.col("zd60").is_not_null())
+    am_med = float(c1_zd["amt20"].median())
+    zd_med = float(c1_zd["zd60"].median())
+    grid_2x2 = {}
+    for al, am_m in [("low_amt", pl.col("amt20") < am_med), ("high_amt", pl.col("amt20") >= am_med)]:
+        for zl, zd_m in [("low_zd60", pl.col("zd60") < zd_med), ("high_zd60", pl.col("zd60") >= zd_med)]:
+            g = c1_zd.filter(am_m & zd_m)
+            grid_2x2[f"{al}__{zl}"] = {
+                "n_obs": int(g.height), "n_days": int(g["bd"].n_unique()),
+                "trap_d5_ex4_pct": r4(100.0 * g["trap_d5_ex4"].mean()),
+                "d5_ex": clustered_mean_t(g["d5_ex"].to_numpy(), g["bd"].to_numpy()),
+                "csi_net_d5_120bps": daily_ew_stats(g, "csi_ex_d5", 120.0),
+            }
+
+    return {
+        "crowding_spearman_corr_c1": corr_mat,
+        "c1_amt20_buckets": c1_amt_b,
+        "re_amt20_buckets": re_amt_b,
+        "crowding_filters_2025_frozen": crowd_eval,
+        "open_to_0935_timing_drag": drag,
+        "rel_gap_ge5_outlier_audit": rg5_audit,
+        "amt20_2025_discovery_diag": amt_25_diag,
+        "amt20_filter_excl_non_yizi_limitup_c1_full": amt_noyz_ev,
+        "amt20_x_zd60_2x2_c1_full60d": {"amt20_med": r4(am_med), "zd60_med": r4(zd_med), "cells": grid_2x2},
+    }
+
+
 def main():
     assert "yfinance" not in sys.modules, "HARD BAN: yfinance imported!"
     c1_df, re_df, diag = prepare_cohorts()
@@ -1161,6 +1287,7 @@ def main():
     r935_labs = ["<-2.5%", "-2.5..-1%", "-1..0%", "0..+1%", "+1..+2.5%", ">=+2.5%"]
 
     wf = run_walkforward_suite(c1_df, re_df)
+    ef = extra_forensics(c1_df, re_df)
 
     report = {
         "track_id": "W3_reverse_drop_trap_forensics",
@@ -1194,6 +1321,7 @@ def main():
             "c1_rich45_day_context": rich45_day_context_diag(c1_df),
         },
         "walk_forward_2025_to_2026": wf,
+        "extra_forensics": ef,
     }
 
     assert "yfinance" not in sys.modules, "HARD BAN: yfinance imported!"

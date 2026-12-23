@@ -66,6 +66,7 @@ def load_daily_matrices(start_date: str = "2026-06-01") -> dict[str, Any]:
     dates_u = pd.DatetimeIndex(pl_df["date"].unique().sort().to_list(), name="date")
     mkt_amt_s = pd.Series(mkt_amt_df["mkt_amt"].to_numpy().astype(np.float64, copy=False), index=pd.DatetimeIndex(mkt_amt_df["date"].to_list())).reindex(dates_u)
     mkt_vr_s = mkt_amt_s / mkt_amt_s.rolling(20, min_periods=20).mean().shift(1).replace(0, np.nan)
+    mkt_amt_t_s = mkt_amt_s / 1e12
     del mkt_amt_df, mkt_amt_s
     codes_u = pd.Index(pl_df["code"].unique().sort().to_list(), name="code")
     ti = dates_u.get_indexer(pl_df["date"].to_numpy())
@@ -100,6 +101,8 @@ def load_daily_matrices(start_date: str = "2026-06-01") -> dict[str, Any]:
     grp_r = pd.DataFrame({g: piv_r[[c for c in cs if c in piv_r.columns]].mean(axis=1) for g, cs in grp_to_codes.items()})
     grp_ex = grp_r.sub(all_a_r, axis=0)
     l3_r = pd.DataFrame({s: piv_r[[c for c in cs if c in piv_r.columns]].mean(axis=1) for s, cs in seg_to_codes.items() if any(c in piv_r.columns for c in cs)})
+    piv_oc = (1.0 + piv_r) / (1.0 + piv_or) - 1.0
+    l3_oc = pd.DataFrame({s: piv_oc[[c for c in cs if c in piv_oc.columns]].mean(axis=1) for s, cs in seg_to_codes.items() if any(c in piv_oc.columns for c in cs)})
     l3_ex = l3_r.sub(all_a_r, axis=0)
     grp_spark = pd.DataFrame({g: (piv_zt[[c for c in cs if c in piv_zt.columns]] | piv_rp[[c for c in cs if c in piv_rp.columns]]).sum(axis=1) for g, cs in grp_to_codes.items()})
     grp_spark_z = grp_spark / grp_spark.rolling(20).mean().replace(0, np.nan)
@@ -108,8 +111,22 @@ def load_daily_matrices(start_date: str = "2026-06-01") -> dict[str, Any]:
         "grp_to_codes": grp_to_codes, "dates": piv_r.index, "piv_r": piv_r, "piv_or": piv_or,
         "piv_vr": piv_vr, "piv_a20": piv_a20, "piv_r20": piv_r20, "piv_zt": piv_zt, "piv_zt20": piv_zt20,
         "piv_pr": piv_pr, "grp_ex": grp_ex, "grp_ex2": grp_ex.rolling(2).sum(),
-        "l3_r": l3_r, "l3_ex": l3_ex, "grp_spark_z": grp_spark_z, "mkt_vr": mkt_vr_s,
+        "l3_r": l3_r, "l3_oc": l3_oc, "l3_ex": l3_ex, "grp_spark_z": grp_spark_z, "mkt_vr": mkt_vr_s, "mkt_amt_t": mkt_amt_t_s,
     }
+
+
+def _streak_l3_from_ledger(trade_date: str, nm1: str, ledger_rows: list[dict[str, Any]] | None = None) -> int:
+    if ledger_rows is None:
+        ledger_rows = [json.loads(ln) for ln in LEDGER_JSONL.read_text(encoding="utf-8").splitlines() if ln.strip()] if LEDGER_JSONL.exists() else []
+    prev = [r for r in ledger_rows if r.get("trade_date", "") < trade_date]
+    prev.sort(key=lambda x: x["trade_date"])
+    st = 1
+    for r in reversed(prev):
+        if any(x.get("l3") == nm1 for x in (r.get("bullish") or [])[:2]):
+            st += 1
+        else:
+            break
+    return st
 
 
 def _streak_l1_from_ledger(trade_date: str, l1_name: str, ledger_rows: list[dict[str, Any]] | None = None) -> int:
@@ -136,6 +153,8 @@ def compute_eod_radar(mats: dict[str, Any], trade_date: str, nm1: str, l1_1: str
     c_mat = mats["grp_ex"].iloc[max(0, ti - 60):ti].corr()
     og1 = str(c_mat[g1].drop(g1).idxmin()) if g1 in c_mat.columns else "消费"
     st_l1 = _streak_l1_from_ledger(trade_date, l1_1, ledger_rows)
+    st_l3 = _streak_l3_from_ledger(trade_date, nm1, ledger_rows)
+    mkt_amt_t = float(mats["mkt_amt_t"].iloc[ti]) if ("mkt_amt_t" in mats and np.isfinite(mats["mkt_amt_t"].iloc[ti])) else 0.0
 
     win = mats["l3_ex"].iloc[max(0, ti - 60):ti]
     opp_l3_ex1, opp_l3_top = 0.0, []
@@ -182,7 +201,8 @@ def compute_eod_radar(mats: dict[str, Any], trade_date: str, nm1: str, l1_1: str
     if t3: reasons.append(f"{og1}放量且龙头反包激增")
     if (not w_sharp) and bw_hit: reasons.append(f"{og1}中军{len(bw_a)}只/人气龙{len(bw_b)}只提前启动")
     return {
-        "trade_date": trade_date, "nm1": nm1, "l1_1": l1_1, "g1": g1, "og1": og1, "st_l1": st_l1,
+        "trade_date": trade_date, "nm1": nm1, "l1_1": l1_1, "g1": g1, "og1": og1, "st_l1": st_l1, "st_l3": st_l3,
+        "mkt_amt_t": round(mkt_amt_t, 2),
         "og_ex1": round(og_ex1, 2), "og_ex2": round(og_ex2, 2), "cons_ex1": round(cons_ex1, 2),
         "macro_ex1": round(macro_ex1, 2), "opp_l3_ex1": round(opp_l3_ex1, 2), "opp_l3_top": opp_l3_top,
         "og_spark_z": round(sp_z, 2), "bw_a_cnt": len(bw_a), "bw_b_cnt": len(bw_b),

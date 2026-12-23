@@ -1,14 +1,14 @@
 {
   "schema_version": "1.0",
-  "updated_at_cst": "2026-12-23 10:00:21 CST",
+  "updated_at_cst": "2026-12-23 11:30:18 CST",
   "sync_mode": "incremental",
   "ssot_parquet": "sim-portfolio/data/zsxq_unified_ssot_pit.parquet",
   "query_script": "sim-portfolio/scripts/query_zsxq_ssot.py",
   "builder_script": "sim-portfolio/scripts/sync_zsxq_unified_ssot.py",
   "min_date": "2025-02-13",
   "as_of_date": "2026-12-23",
-  "latest_parsed_time": "2026-12-23 09:59",
-  "total_rows": 193599,
+  "latest_parsed_time": "2026-12-23 11:29",
+  "total_rows": 193681,
   "unique_dates": 674,
   "linked_reports_md": 74273,
   "source_breakdown": {
@@ -16,21 +16,21 @@
     "clean_pit+report_md": 627,
     "clean_pit+fulltext": 501,
     "report_md_orphan": 2,
-    "live_daily_post": 213
+    "live_daily_post": 295
   },
   "upstream_cutoffs": {
     "cleaned_pit_max": "2026-12-22",
     "daily_posts_max": "2026-12-23",
     "archive_jsonl_max": "2026-12-15",
-    "intraday_latest_post": "2026-12-23 09:59",
+    "intraday_latest_post": "2026-12-23 11:29",
     "reports_md_months": "2026-12"
   },
   "last_run_stats": {
-    "new_live_rows": 213,
+    "new_live_rows": 295,
     "fulltext_upgraded": 2,
     "md_enriched": 2,
     "md_orphans_added": 0,
-    "elapsed_sec": 2.77
+    "elapsed_sec": 3.16
   },
-  "size_mb": 168.15
+  "size_mb": 168.21
 }

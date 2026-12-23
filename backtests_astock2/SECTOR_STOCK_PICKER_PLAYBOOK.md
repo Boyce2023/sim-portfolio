@@ -3,18 +3,18 @@ Status: ACTIVE
 Owner: astock2
 Trigger: 当 C1 赛道前视镜选出目标赛道后，需要按分赛道专属规则筛个股、判洗盘与管出货时必读
 CodeGate: sim-portfolio/backtests_astock2/l3_track_analyst_prod/sector_stock_picker.py
-Last-Verified: 2026-12-22
+Last-Verified: 2026-12-23
 -->
 
 # 分赛道个股筛选与持仓规则手册（从零新建 · 零老 L 策略 · 零财务估值）
 
 ## 0. 总体流水线与代码化注册表（面向 20 至 30 个板块扩展）
-1. 两段式架构：`C1 + G8-V2 六柱三档赛道前视镜选出前 3 赛道（仅第 1 名分 S/A/B 档，第 2/3 名仅与 S 档共振才标共振副线）-> 路由器读取 l3_track_analyst_prod/sector_pickers/registry.json -> 命中 ACTIVE 板块自动调用专属插件输出 Top3（未建插件走零估值流动性兜底前 3）-> live_forward_ledger.py 自动记账结算 -> 按板块专属洗盘/破位线持仓`。
-2. 生产代码落点（已接入 `run_daily_l3_track_analyst.py` 的 `21:20 / 09:10 / 09:26` 全三档，每次新做完一个板块只需在 `sector_pickers/` 新增 1 个独立 `.py` 插件并在 `registry.json` 登记 `ACTIVE`，绝不遗忘也不互相污染）：
-   - 注册表真源：`l3_track_analyst_prod/sector_pickers/registry.json`
-   - 统一路由器：`l3_track_analyst_prod/sector_stock_picker.py`（含 `_generic_fallback_top3` 零估值兜底）
-   - 公共无估值 PIT 底表层：`l3_track_analyst_prod/sector_pickers/common_pit_data.py`
-   - 现役 3 插件：`robotics_v2.py`（机器人 8 环节）、`daxiaofei_v1.py`（大消费 17 环节）、`jiadian_chuhai_v1.py`（家电出海 7 环节）
+1. 两段式架构：`C1 + G8-V2 六柱三档赛道前视镜选出前 3 赛道（仅第 1 名分 S/A/B 档：S档正常09:30直买、A档轻仓且个股高开>=3%挂回踩-2%至-3%、B档跳过0%）-> 路由器读取 l3_track_analyst_prod/sector_pickers/registry.json -> 命中 ACTIVE 板块调用端到端回测过关插件输出 Top3（未建插件零兜底，交 research 精选）-> live_forward_ledger.py 自动记账结算 -> 按板块级均线（S档叠首次真阳洗盘免死）与专属洗盘线持仓`。
+2. 生产代码落点（已接入 `run_daily_l3_track_analyst.py` 的 `21:20 / 09:10 / 09:26` 全三档；**2026-12-23 硬铁律：任何策略相关代码必须先端到端 2Y PIT 回测通过并挂实存 `backtest_ref` 才准写入生产，`capability_router_hook.py` 已硬拦截**）：
+   - 注册表真源：`l3_track_analyst_prod/sector_pickers/registry.json`（现役 `ACTIVE` 仅 2 席：`robotics_v2.py`、`daxiaofei_v1.py`；`jiadian_chuhai_v1.py` 因端到端 2025 跑输与未审 3 环节亏损已暂停；`稀土永磁与战略小金属` 经 RD085 裁定 `NO-GO` 不上线）
+   - 统一路由器：`l3_track_analyst_prod/sector_stock_picker.py`（未回测兜底已物理删除）
+   - 公共无估值 PIT 底表层：`l3_track_analyst_prod/sector_pickers/common_pit_data.py`（已内置 RD085 排坑函数 `compute_rd085_trap_flags`：连热 `>=2` 天禁追昨涨停 + 非科技/周期 `Q2` 近 2 月衰减识别）
+   - 09:26 三档执行与持仓监控：`entry_action_grader.py` + `anti_corr_radar.py`（已接入 `B档跳过0%`、`A档高开>=3%回踩-2%/-3%`、`昨全A>=2.0万亿过热提示`、`主线连热>=2天禁追昨涨停`、板块级均线 + `S档` 首次真阳免死 `MA5_2d_TrueYang1d`；已清掉未过检的副线共振、3 日接回队列与 `4%+1%` 卖半）
    - 实盘自动记账与 30 日表：`l3_track_analyst_prod/live_forward_ledger.py`（定稿格式锁定：当日 1/2/3 名赛道采用「加粗标题 + 无表头 HTML `<table><tbody>` 3 行个股表」，仅底部过去 30 日复盘表保留表头直接展开）
    - 每日 `09:10` 自动派单：将当日 Top-3 板块自动派给 `research` + `astock3` 走完整全 A 筛选、LOO 校验、飞书双轨同步与入库（严禁自动打开同花顺）。
 3. 选股底池架构（2026/12/21 实测定版）：统一在 `221 细池数据库（l3_core_pools_latest.json）` 里选，绝不锁死在飞书封闭名单、也不在全 A 5,200 只里瞎捞；飞书承担三项高杠杆角色：①下划线核心票若被数据库漏掉，反向补进 `221` 细池；②蓝字点名纯蹭/闷杀/钝化老龙直接硬剔；③下划线核心票给轻加分并打标签提示。飞书同步强制走 `sim-portfolio/scripts/feishu_l3_dual_track_sync.py` 禁整页覆盖。
@@ -91,10 +91,14 @@ Last-Verified: 2026-12-22
 
 ---
 
-## 下一批待建板块
-- 第 4 章：文旅免税航空酒店与商贸零售（百货/商超/酒店已审完，待补免税/景区/民航蓝字后上线）。
-- 第 5 章：科技（海外算力/光模块/PCB/半导体）。
-- 第 6 章：有色与资源周期（预计需新增 P4 现货周期型）。
+## 第 4 章：稀土永磁与战略小金属（RD085 实测裁决：`NO-GO` · 不上线插件）
+1. **双引擎割裂导致纯量化失效**：近 5 年 19 波里 17 波（89%）是短脉冲（中位 15 天，见顶后 60 日回撤中位 `-23.3%`），且两套引擎彻底反向：涨价/配额/季报/AI 小金属联涨走**上游大中军（盛和资源、中稀有色、北方稀土、包钢股份）+ 华宏科技**；中美反制/出口数据/突发重组走**下游 20cm 永磁小票（中科磁业、大地熊、银河磁体、正海磁材）+ 10cm 情绪锚英洛华**。纯量化 5 个预注册选股器 `0/5` 过 2025/2026 双年检验，严禁上线自动插件。
+2. **人工交易铁律**：6 细池里仅 `钨矿与硬质合金` 具备早盘 Beta（`09:30` 开盘买 D5 净超300 `+5.10%`）；`钕铁硼永磁` 严禁按 `MA10_2d` 或 `15 天` 硬扛，必须走快线 `MA5_1d` 配合午后冲高锁盈 `PM_1345`（`+1.31% t=2.83`），且上游与下游必须联动判断驱动引擎（注意点火先锋 `华宏科技` 在上游池不在下游池）。
+
+## 下一批待建板块（须全部通过 RD085 四张表 + 25/26 端到端检验）
+- 复核重做：家电家居出海（剔除未审 3 环节后重做端到端 25/26 双年验证）。
+- 文旅免税航空酒店与商贸零售（待补免税/景区/民航蓝字后端到端验证）。
+- 科技（海外算力/光模块/PCB/半导体）。
 
 ---
 

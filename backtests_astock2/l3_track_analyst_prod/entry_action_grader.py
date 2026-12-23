@@ -194,17 +194,35 @@ def classify_action(
         cat, score, hint = "能买", 90, "盘前对手盘安静且未爆天量，可按节奏买"
 
     buy_tier = ""
+    mkt_amt_t = float(radar.get("mkt_amt_t") or 0.0)
+    st_l3 = int(radar.get("st_l3") or 1)
+    exec_parts: list[str] = []
     if cat == "能买" and structure is not None:
         v2 = float(structure.get("v2_score", 0.0))
         if v2 >= 2.5:
-            buy_tier, score, hint = "S", 95, f"S档(V2={v2:+.1f}分)，强结构高胜率优先"
+            buy_tier, score = "S", 95
+            if t1_ex < 2.0:
+                exec_parts.append("S档09:30直买(单票首日亏不割)")
+                hint = f"S档(V2={v2:+.1f}分)，09:30开盘直买（单票首日亏不割，全赛道普跌<=-2%除外）"
+            else:
+                exec_parts.append(f"S档爆高开({t1_ex:+.2f}%)勿硬追")
+                hint = f"S档爆高开(V2={v2:+.1f}分，超大盘{t1_ex:+.2f}%)，开盘优势消失勿硬追"
         elif v2 >= 0.5:
-            buy_tier, score, hint = "A", 80, f"A档(V2={v2:+.1f}分)，中等赔率按节奏参与"
+            buy_tier, score = "A", 80
+            exec_parts.append("A档轻仓(高开>=3%挂回踩-2%至-3%)")
+            hint = f"A档(V2={v2:+.1f}分)，轻仓参与；个股高开>=+3%挂回踩-2%至-3%接"
         else:
-            buy_tier, score, hint = "B", 65, f"B档(V2={v2:+.1f}分)，弱结构仅作轻仓或连榜观察"
+            buy_tier, score = "B", 65
+            exec_parts.append("B档跳过(0%)")
+            hint = f"B档(V2={v2:+.1f}分)，2年实测D5净亏-1.73%，直接跳过(0%)"
+        if mkt_amt_t >= 2.0:
+            exec_parts.append(f"昨全A{mkt_amt_t:.2f}万亿过热逆风")
+        if st_l3 >= 2:
+            exec_parts.append(f"连热{st_l3}天禁追昨涨停")
 
     out = {
         "stage": "auction", "score": score, "category": cat, "buy_tier": buy_tier, "hint": hint,
+        "exec_guide": " | ".join(exec_parts), "mkt_amt_t": round(mkt_amt_t, 2), "st_l3": st_l3,
         "t1_gap": round(float(t1_gap), 2), "mkt_t1_gap": round(mkt_gap, 2),
         "t1_ex_gap": round(t1_ex, 2), "og_t1_gap": round(og_gap, 2),
         "og_ex_gap": round(og_ex, 2), "rel_vr": round(rel_vr, 2), "reasons": notes,
@@ -277,12 +295,21 @@ def update_and_check_hold_watch(
         if nm not in mats["l3_r"].columns: continue
         nav = (1.0 + mats["l3_r"][nm].iloc[ei:ci + 1]).cumprod().values
         cum_pct = float((nav[-1] - 1.0) * 100.0)
-        og_ex = float(mats["grp_ex"][og1].iloc[ci] * 100.0) if og1 in mats["grp_ex"].columns else 0.0
+        tier_h = str(item.get("buy_tier") or "S")
         below2 = (len(nav) >= 6) and (nav[-1] < nav[-5:].mean()) and (nav[-2] < nav[-6:-1].mean())
+        day_r = float(mats["l3_r"][nm].iloc[ci])
+        day_oc = float(mats["l3_oc"][nm].iloc[ci]) if ("l3_oc" in mats and nm in mats["l3_oc"].columns and np.isfinite(mats["l3_oc"][nm].iloc[ci])) else day_r
+        is_true_yang = (day_oc > 0.0) and (day_r >= 0.0)
+        if held == 2 and (float(mats["l3_r"][nm].iloc[ei]) * 100.0 <= -2.0):
+            alerts.append(f"普跌警示：「{nm}」首日全赛道普跌<=-2%(累计{cum_pct:+.1f}%)，勿按单票洗盘硬扛")
         if held >= 15:
             alerts.append(f"清仓到期：「{nm}」已满15天(累计{cum_pct:+.1f}%)，按周期收官")
         elif below2:
-            alerts.append(f"清仓信号：「{nm}」连破5日线2天(累计{cum_pct:+.1f}%)，建议清仓")
+            if tier_h == "S" and is_true_yang and not item.get("true_yang_used"):
+                alerts.append(f"真阳免死：「{nm}」S档连破5日线但收真阳(累计{cum_pct:+.1f}%)，豁免续持1天")
+                keep.append({**item, "true_yang_used": True})
+            else:
+                alerts.append(f"清仓信号：「{nm}」板块均线连破5日线2天(累计{cum_pct:+.1f}%)，建议清仓")
         else:
             keep.append(item)
     if write_disk:
@@ -322,8 +349,8 @@ def format_auction_feishu_msg(
         lf = (sp.get("lifeline", "") if sp else "").split("（")[0]
         parts = [f"{idx}. {nm}"]
         if idx == 1:
-            if is_buy:
-                parts.append(f"{tier}档({float(v2):+.1f})" if v2 is not None else "能买")
+            if is_buy and tier in ("S", "A"):
+                parts.append(f"{tier}档({float(v2):+.1f})" if v2 is not None else f"{tier}档")
             parts.append(f"{t1_s}({ex_s})")
         elif idx in res_map:
             parts.append(f"共振({res_map[idx]:+.1f})")
@@ -338,6 +365,8 @@ def format_auction_feishu_msg(
             gp_s = f"{gp:+.2f}%" if gp is not None else "待开"
             tag_short = "·".join(str(pk.get("tags", "")).split("·")[:2])
             lines.append(f"  {circ[k]} {pk.get('name','')} {pk.get('code','')} {gp_s}" + (f"  {tag_short}" if tag_short else ""))
+    if grade.get("exec_guide"):
+        lines.append("执行：" + str(grade["exec_guide"]))
     if dip_ready:
         lines.append("企稳可接：" + "；".join(dip_ready[:2]))
     return "\n".join(lines)
@@ -361,8 +390,8 @@ def format_interleaved_auction_chat_md(
     v2 = grade.get("v2_score")
     t1_ex = float(grade.get("t1_ex_gap", 0.0))
     t1_s = _fmt_pct(float(grade["t1_gap"]), "+", "低开")
-    if is_buy:
-        t_lbl = f"{tier}档({float(v2):+.1f})" if (tier and v2 is not None) else (f"{tier}档" if tier else "达标")
+    if is_buy and tier in ("S", "A"):
+        t_lbl = f"{tier}档({float(v2):+.1f})" if v2 is not None else f"{tier}档"
         head = f"`{today_str[5:].replace('-','/')} 定稿：{nm1} {t_lbl}，竞价 {t1_s}（超大盘 {t1_ex:+.2f}%）。`"
     else:
         head = f"`{today_str[5:].replace('-','/')} 定稿：{nm1} 未达标（超大盘 {t1_ex:+.2f}%），今天先看。`"
@@ -376,8 +405,8 @@ def format_interleaved_auction_chat_md(
         lf = (sp.get("lifeline", "") if sp else "").split("（")[0]
         parts = [f"### {idx}. {nm}"]
         if idx == 1:
-            if is_buy:
-                t_tag = f"{tier}档({float(v2):+.1f})" if (tier and v2 is not None) else f"{tier}档"
+            if is_buy and tier in ("S", "A"):
+                t_tag = f"{tier}档({float(v2):+.1f})" if v2 is not None else f"{tier}档"
                 parts.append(f"**`{t_tag}`**")
             parts.append(f"{t1_s}(超{t1_ex:+.2f}%)")
         else:
@@ -408,6 +437,8 @@ def format_interleaved_auction_chat_md(
         lu, lum, eq5 = grade.get("t0_lu_cnt"), grade.get("lu_med_gap"), grade.get("eq5_score")
         lu_s = f"昨涨停 {lu} 只" + (f"(溢价 {lum:+.1f}%)" if lum is not None else "") if lu is not None else ""
         out.append(f"6 柱：标准差 {sd:.2f}% | 龙头占比 {sh:.0f}% | Bowley {bw:+.2f} | 市值差 {mc:+.2f}% | {lu_s} | 20 日 {r20:+.1f}% | 等权5柱 {int(eq5):+d}")
+        if grade.get("exec_guide"):
+            out.append(f"执行：{grade['exec_guide']}")
         out.append("")
     if table_30d_md:
         out.append("### 过去 30 个交易日记录")

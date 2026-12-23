@@ -215,7 +215,7 @@ def build_30d_report_md(n_days: int = 30) -> str:
             td = str(r.trade_date)[:10]
             v2, d1 = m_map.get(td, (None, None))
             if r.c1_buy is True:
-                tier = "S档" if (v2 is not None and v2 >= 2.5) else ("A档" if (v2 is not None and v2 >= 0.5) else ("B档" if v2 is not None else "能买"))
+                tier = "S档" if (v2 is not None and v2 >= 2.5) else ("A档" if (v2 is not None and v2 >= 0.5) else "")
             else:
                 tier = ""
             rows_by_td[td] = {
@@ -234,7 +234,7 @@ def build_30d_report_md(n_days: int = 30) -> str:
         b3 = rec.get("bullish_top3") or [rec.get("nm1", "")]
         st = rec.get("settled") or {}
         cat, bt = rec.get("category", ""), rec.get("buy_tier", "")
-        tier = f"{bt}档" if (cat == "能买" and bt) else ("能买" if cat == "能买" else "")
+        tier = f"{bt}档" if (cat == "能买" and bt in ("S", "A")) else ""
         rows_by_td[td] = {
             "trade_date": td, "buy_date": str(rec.get("buy_date") or ""), "tier": tier, "v2": rec.get("v2_score"),
             "nm1": b3[0] if len(b3) > 0 else "", "nm2": b3[1] if len(b3) > 1 else "", "nm3": b3[2] if len(b3) > 2 else "",
@@ -290,7 +290,7 @@ def build_30d_report_md(n_days: int = 30) -> str:
     ]
     for x in ordered:
         bds = x["buy_date"][5:].replace("-", "/") if x["buy_date"] else x["trade_date"][5:].replace("-", "/")
-        t_s = f"**{x['tier']}**" if x["tier"] in ("S档", "A档", "B档") else x["tier"]
+        t_s = f"**{x['tier']}**" if x["tier"] in ("S档", "A档") else ""
         t3 = f"①{x['nm1'][:10]}" + (f" / ②{x['nm2'][:8]}" if x["nm2"] else "") + (f" / ③{x['nm3'][:8]}" if x["nm3"] else "")
         ex_s = f"{x['ex']:+.2f}%" if x["ex"] is not None else "待开"
         d1_s = f"{x['d1']:+.1f}%" if x["d1"] is not None else "盘中"

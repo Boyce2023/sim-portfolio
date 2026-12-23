@@ -392,7 +392,7 @@ HTML_TEMPLATE_V4 = """<!DOCTYPE html>
   <div class="tbl-wrap w-full overflow-x-auto border border-[var(--card-border)] rounded">
     <table class="min-w-[1820px] w-full border-collapse text-left">
       <thead class="bg-[var(--card)] text-[var(--muted-foreground)] border-b border-[var(--card-border)]">
-        <tr><th class="sticky-col px-3 py-2.5 w-[165px] font-semibold">代码与实时总市值</th><th class="px-3 py-2.5 w-[175px] font-semibold">定位与资金性格</th><th class="px-3 py-2.5 w-[245px] font-semibold">真实主营与业务结构</th><th class="px-3 py-2.5 w-[255px] font-semibold">近 6 月日线、日成交与摸板反杀</th><th class="px-3 py-2.5 w-[310px] font-semibold">消费三波、去大盘超额相关与留存率</th><th class="px-3 py-2.5 w-[255px] font-semibold">26Q3 财报、营收增速与毛利</th><th class="px-3 py-2.5 w-[225px] font-semibold">25 全年体量与来源</th></tr>
+        <tr><th class="sticky-col px-3 py-2.5 w-[165px] font-semibold">代码与实时总市值</th><th class="px-3 py-2.5 w-[175px] font-semibold">定位与资金性格</th><th class="px-3 py-2.5 w-[245px] font-semibold">真实主营与业务结构</th><th class="px-3 py-2.5 w-[255px] font-semibold">近 6 月日线、日成交与摸板反杀</th><th class="px-3 py-2.5 w-[310px] font-semibold">板块三波、去大盘超额相关与留存率</th><th class="px-3 py-2.5 w-[255px] font-semibold">26Q3 财报、营收增速与毛利</th><th class="px-3 py-2.5 w-[225px] font-semibold">25 全年体量与来源</th></tr>
       </thead>
       <tbody id="tbody" class="divide-y divide-[var(--card-border)]"></tbody>
     </table>
