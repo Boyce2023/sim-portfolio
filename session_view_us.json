@@ -4,11 +4,11 @@
     "purpose": "Claude模拟盘唯一真相源。所有交易计算基于此文件。",
     "start_date": "2026-05-18",
     "end_date": "2026-06-18",
-    "last_updated": "2026-12-23T09:00:49+08:00",
+    "last_updated": "2026-12-23T09:00:54+08:00",
     "update_trigger": "execute_trade",
     "note": "v7.0: 三层ATR止损+S级恢复+10x全面修复+发现系统+研究底稿数据库",
     "last_engine_run": "2026-05-28",
-    "_view_generated": "2026-12-23T09:00:49.563859+08:00",
+    "_view_generated": "2026-12-23T09:00:54.160971+08:00",
     "_view_market": "us",
     "_view_trade_log_cutoff": "2026-12-16",
     "_source": "portfolio_state.json (slim view — verbose fields stripped)"
@@ -20,12 +20,12 @@
     "max_gross_exposure": 20000000,
     "shorting_allowed": true,
     "t_plus_0": true,
-    "cash": -5555520.12,
-    "total_invested": 15216345.3,
+    "cash": -4715627.0,
+    "total_invested": 14376452.18,
     "total_assets": 9660825.18,
-    "realized_pnl": -122817.9876,
-    "unrealized_pnl": 22206.58,
-    "trade_count": 336,
+    "realized_pnl": -261245.5076,
+    "unrealized_pnl": 160634.1,
+    "trade_count": 337,
     "positions": [
       {
         "ticker": "NTRA",
@@ -132,27 +132,6 @@
         "change_pct": -2.37
       },
       {
-        "ticker": "LRCX",
-        "shares": 4664,
-        "avg_cost": 209.76,
-        "instrument_type": "stock",
-        "entry_date": "2026-11-24T10:45:43+08:00",
-        "last_updated": "2026-12-23T08:05:22.441951+08:00",
-        "book": "core",
-        "name": "Lam Research Corporation",
-        "track_b_entry": null,
-        "current_price": 180.08,
-        "unrealized_pnl": -138427.52,
-        "market_value": 839893.12,
-        "cost_basis": 978320.64,
-        "unrealized_pnl_pct": -14.15,
-        "portfolio_pct": 0.087,
-        "prev_close": 190.1891,
-        "change_pct": -5.32,
-        "peak_price": 210.94,
-        "x1_stop": 184.59
-      },
-      {
         "ticker": "IAG",
         "shares": 188482,
         "avg_cost": 17.441086,
@@ -238,7 +217,7 @@
       }
     ],
     "short_positions": [],
-    "cash_pct": -0.575,
+    "cash_pct": -0.488,
     "last_updated": "2026-11-09T13:13:00+08:00",
     "return_pct": 0.0
   },
@@ -424,6 +403,24 @@
       "fee": 0.0,
       "fee_detail": null,
       "reason": "Buwen 明确指令清仓换仓 AVGO：规避出口管制法案与治理评级下调长尾"
+    },
+    {
+      "id": "TRD-0619",
+      "timestamp": "2026-12-23T09:00:54+08:00",
+      "date": "2026-12-23",
+      "action": "sell",
+      "account": "us",
+      "ticker": "LRCX",
+      "name": "Lam Research Corporation",
+      "shares": 4664,
+      "price": 180.08,
+      "value": 839893.12,
+      "currency": "USD",
+      "realized_pnl": -138427.52,
+      "gross_pnl": -138427.52,
+      "fee": 0.0,
+      "fee_detail": null,
+      "reason": "Buwen 明确指令清仓换仓 AVGO：规避 MATCH 出口管制法案对中国区 35% 收入冲击"
     }
   ]
 }
