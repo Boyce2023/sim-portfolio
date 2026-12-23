@@ -4,11 +4,11 @@
     "purpose": "Claude模拟盘唯一真相源。所有交易计算基于此文件。",
     "start_date": "2026-05-18",
     "end_date": "2026-06-18",
-    "last_updated": "2026-12-23T09:00:54+08:00",
+    "last_updated": "2026-12-23T09:01:12+08:00",
     "update_trigger": "execute_trade",
     "note": "v7.0: 三层ATR止损+S级恢复+10x全面修复+发现系统+研究底稿数据库",
     "last_engine_run": "2026-05-28",
-    "_view_generated": "2026-12-23T09:00:54.161542+08:00",
+    "_view_generated": "2026-12-23T09:01:12.619803+08:00",
     "_view_market": "all",
     "_view_trade_log_cutoff": "2026-12-16",
     "_source": "portfolio_state.json (slim view — verbose fields stripped)"
@@ -21,12 +21,12 @@
       "max_gross_exposure": 20000000,
       "shorting_allowed": true,
       "t_plus_0": true,
-      "cash": -4715627.0,
-      "total_invested": 14376452.18,
+      "cash": -7130944.4,
+      "total_invested": 16791769.58,
       "total_assets": 9660825.18,
       "realized_pnl": -261245.5076,
       "unrealized_pnl": 160634.1,
-      "trade_count": 337,
+      "trade_count": 338,
       "positions": [
         {
           "ticker": "NTRA",
@@ -215,10 +215,35 @@
           "change_pct": -4.6,
           "peak_price": 68.27,
           "x1_stop": 62.67
+        },
+        {
+          "ticker": "AVGO",
+          "shares": 6210,
+          "avg_cost": 388.94,
+          "instrument_type": "stock",
+          "entry_date": "2026-12-23T09:01:12+08:00",
+          "last_updated": "2026-12-23T09:01:12+08:00",
+          "book": "core",
+          "name": "Broadcom Inc",
+          "sector": "网络芯片/定制ASIC",
+          "type": "core_position",
+          "target_1": 480,
+          "target_2": 520,
+          "bear_case_downside": -0.2,
+          "thesis_short": "AI网络芯片+定制ASIC(Google TPU代工), VMware整合提升利润率",
+          "conviction_level": "B+",
+          "next_catalyst": "Q2 earnings 06/12",
+          "track_b_entry": null,
+          "current_price": 388.94,
+          "unrealized_pnl": 0.0,
+          "market_value": 2415317.4,
+          "cost_basis": 2415317.4,
+          "unrealized_pnl_pct": 0.0,
+          "portfolio_pct": 0.25
         }
       ],
       "short_positions": [],
-      "cash_pct": -0.488,
+      "cash_pct": -0.738,
       "last_updated": "2026-11-09T13:13:00+08:00",
       "return_pct": 0.0
     },
@@ -392,14 +417,29 @@
       "fee": 0.0,
       "fee_detail": null,
       "reason": "Buwen 明确指令清仓换仓 AVGO：规避 MATCH 出口管制法案对中国区 35% 收入冲击"
+    },
+    {
+      "id": "TRD-0620",
+      "timestamp": "2026-12-23T09:01:12+08:00",
+      "date": "2026-12-23",
+      "action": "buy",
+      "account": "us",
+      "ticker": "AVGO",
+      "name": "Broadcom Inc",
+      "shares": 6210,
+      "price": 388.94,
+      "value": 2415317.4,
+      "fee": 0.0,
+      "currency": "USD",
+      "reason": "Buwen 明确指令清仓 NVDA 与 LRCX 换入 AVGO 至 25% 仓位（AI 定制 XPU 与高端交换芯片双…"
     }
   ],
   "unified_risk_panel": {
     "fx_usdcny": 7.25,
     "fx_source": "fallback:performance.CNY_USD_FALLBACK",
     "total_nav_rmb": 70249775.08,
-    "total_net_exposure_rmb": 104437367.3,
-    "total_net_leverage": 1.4867,
+    "total_net_exposure_rmb": 121948418.45,
+    "total_net_leverage": 1.7359,
     "accounts_breakdown": {
       "us_nav_usd": 9660825.18,
       "us_nav_rmb": 70040982.55,
@@ -425,6 +465,18 @@
         "pct_of_total_nav": 93.2
       },
       {
+        "theme": "中美AI算力与芯片",
+        "value_rmb": 24202299.23,
+        "us_rmb": 24202299.23,
+        "cn_rmb": 0.0,
+        "tickers": [
+          "NET",
+          "MSFT",
+          "AVGO"
+        ],
+        "pct_of_total_nav": 34.45
+      },
+      {
         "theme": "贵金属与资源",
         "value_rmb": 23257736.39,
         "us_rmb": 23257736.39,
@@ -433,17 +485,6 @@
           "IAG"
         ],
         "pct_of_total_nav": 33.11
-      },
-      {
-        "theme": "中美AI算力与芯片",
-        "value_rmb": 6691248.08,
-        "us_rmb": 6691248.08,
-        "cn_rmb": 0.0,
-        "tickers": [
-          "NET",
-          "MSFT"
-        ],
-        "pct_of_total_nav": 9.52
       },
       {
         "theme": "AI应用与软件",
@@ -496,6 +537,13 @@
       },
       {
         "market": "us",
+        "ticker": "AVGO",
+        "name": "Broadcom Inc",
+        "value_rmb": 17511051.15,
+        "pct_of_total_nav": 24.93
+      },
+      {
+        "market": "us",
         "ticker": "GH",
         "name": "Guardant Health, Inc.",
         "value_rmb": 10689492.07,
@@ -507,13 +555,6 @@
         "name": "Tempus AI, Inc.",
         "value_rmb": 10480230.11,
         "pct_of_total_nav": 14.92
-      },
-      {
-        "market": "us",
-        "ticker": "LLY",
-        "name": "Eli Lilly and Company",
-        "value_rmb": 10061593.5,
-        "pct_of_total_nav": 14.32
       }
     ]
   }
