@@ -4,13 +4,13 @@
     "purpose": "Claude模拟盘唯一真相源。所有交易计算基于此文件。",
     "start_date": "2026-05-18",
     "end_date": "2026-06-18",
-    "last_updated": "2026-12-22T09:06:31+08:00",
-    "update_trigger": "execute_trade",
+    "last_updated": "2026-12-23T08:05:22.442648+08:00",
+    "update_trigger": "update_prices",
     "note": "v7.0: 三层ATR止损+S级恢复+10x全面修复+发现系统+研究底稿数据库",
     "last_engine_run": "2026-05-28",
-    "_view_generated": "2026-12-22T09:06:55.305586+08:00",
+    "_view_generated": "2026-12-23T08:05:23.328993+08:00",
     "_view_market": "all",
-    "_view_trade_log_cutoff": "2026-12-15",
+    "_view_trade_log_cutoff": "2026-12-16",
     "_source": "portfolio_state.json (slim view — verbose fields stripped)"
   },
   "accounts": {
@@ -22,10 +22,10 @@
       "shorting_allowed": true,
       "t_plus_0": true,
       "cash": -6693924.53,
-      "total_invested": 16747200.47,
-      "total_assets": 10053275.94,
+      "total_invested": 16354749.71,
+      "total_assets": 9660825.18,
       "realized_pnl": 15193.3532,
-      "unrealized_pnl": 276646.0,
+      "unrealized_pnl": -115804.76,
       "trade_count": 335,
       "positions": [
         {
@@ -34,20 +34,20 @@
           "avg_cost": 310.67,
           "instrument_type": "stock",
           "entry_date": "2026-11-09T13:13:00+08:00",
-          "last_updated": "2026-12-22T08:05:20.895946+08:00",
+          "last_updated": "2026-12-23T08:05:22.441849+08:00",
           "book": "core",
           "name": "Natera, Inc.",
           "track_b_entry": null,
-          "current_price": 325.06,
-          "unrealized_pnl": 215504.64,
-          "market_value": 4868098.56,
+          "current_price": 315.39,
+          "unrealized_pnl": 70686.72,
+          "market_value": 4723280.64,
           "cost_basis": 4652593.92,
-          "unrealized_pnl_pct": 4.63,
-          "portfolio_pct": 0.484,
+          "unrealized_pnl_pct": 1.52,
+          "portfolio_pct": 0.489,
           "peak_price": 326.09,
           "x1_stop": 273.39,
-          "prev_close": 314.33,
-          "change_pct": 3.41
+          "prev_close": 325.06,
+          "change_pct": -2.97
         },
         {
           "ticker": "NVDA",
@@ -55,7 +55,7 @@
           "avg_cost": 151.287869,
           "instrument_type": "stock",
           "entry_date": "2026-11-09T13:13:00+08:00",
-          "last_updated": "2026-12-22T09:06:20+08:00",
+          "last_updated": "2026-12-23T08:05:22.441880+08:00",
           "book": "core",
           "name": "NVIDIA Corporation",
           "sector": "AI芯片",
@@ -67,16 +67,16 @@
           "conviction_level": "A",
           "next_catalyst": "Q2 FY27财报",
           "track_b_entry": null,
-          "current_price": 141.44,
-          "unrealized_pnl": -83086.47,
-          "market_value": 1193329.28,
+          "current_price": 134.93,
+          "unrealized_pnl": -138011.34,
+          "market_value": 1138404.41,
           "cost_basis": 1276415.75,
-          "unrealized_pnl_pct": -6.51,
-          "portfolio_pct": 0.119,
+          "unrealized_pnl_pct": -10.81,
+          "portfolio_pct": 0.118,
           "peak_price": 186.64,
           "x1_stop": 133.13,
-          "prev_close": 141.2809,
-          "change_pct": 0.11
+          "prev_close": 142.1867,
+          "change_pct": -5.1
         },
         {
           "ticker": "LLY",
@@ -84,17 +84,17 @@
           "avg_cost": 1277.8022,
           "instrument_type": "stock",
           "entry_date": "2026-07-29T16:05:10+08:00",
-          "last_updated": "2026-12-22T08:05:20.895975+08:00",
+          "last_updated": "2026-12-23T08:05:22.441897+08:00",
           "name": "Eli Lilly and Company",
           "track_b_entry": null,
-          "current_price": 1314.47,
-          "unrealized_pnl": 38501.19,
-          "market_value": 1380193.5,
+          "current_price": 1321.72,
+          "unrealized_pnl": 46113.69,
+          "market_value": 1387806.0,
           "cost_basis": 1341692.31,
-          "unrealized_pnl_pct": 2.87,
-          "portfolio_pct": 0.137,
-          "prev_close": 1317.5566,
-          "change_pct": -0.23,
+          "unrealized_pnl_pct": 3.44,
+          "portfolio_pct": 0.144,
+          "prev_close": 1316.95,
+          "change_pct": 0.36,
           "peak_price": 1443.5,
           "x1_stop": 1124.47
         },
@@ -104,20 +104,20 @@
           "avg_cost": 268.75,
           "instrument_type": "stock",
           "entry_date": "2026-11-09T13:13:00+08:00",
-          "last_updated": "2026-12-22T08:05:20.895982+08:00",
+          "last_updated": "2026-12-23T08:05:22.441910+08:00",
           "book": "core",
           "name": "Cloudflare, Inc.",
           "track_b_entry": null,
-          "current_price": 398.0,
-          "unrealized_pnl": 158460.5,
-          "market_value": 487948.0,
+          "current_price": 388.59,
+          "unrealized_pnl": 146923.84,
+          "market_value": 476411.34,
           "cost_basis": 329487.5,
-          "unrealized_pnl_pct": 48.09,
+          "unrealized_pnl_pct": 44.59,
           "portfolio_pct": 0.049,
           "peak_price": 398.0,
           "x1_stop": 236.5,
-          "prev_close": 379.5,
-          "change_pct": 4.87
+          "prev_close": 398.98,
+          "change_pct": -2.6
         },
         {
           "ticker": "MSFT",
@@ -125,20 +125,20 @@
           "avg_cost": 530.61,
           "instrument_type": "stock",
           "entry_date": "2026-11-09T13:13:00+08:00",
-          "last_updated": "2026-12-22T08:05:20.895992+08:00",
+          "last_updated": "2026-12-23T08:05:22.441926+08:00",
           "book": "core",
           "name": "Microsoft Corporation",
           "track_b_entry": null,
-          "current_price": 458.76,
-          "unrealized_pnl": -69910.05,
-          "market_value": 446373.48,
+          "current_price": 458.91,
+          "unrealized_pnl": -69764.1,
+          "market_value": 446519.43,
           "cost_basis": 516283.53,
-          "unrealized_pnl_pct": -13.54,
-          "portfolio_pct": 0.044,
+          "unrealized_pnl_pct": -13.51,
+          "portfolio_pct": 0.046,
           "peak_price": 545.18,
           "x1_stop": 466.94,
-          "prev_close": 453.5,
-          "change_pct": 1.16
+          "prev_close": 461.2,
+          "change_pct": -0.5
         },
         {
           "ticker": "SPCX",
@@ -146,20 +146,20 @@
           "avg_cost": 134.27,
           "instrument_type": "stock",
           "entry_date": "2026-11-09T13:13:00+08:00",
-          "last_updated": "2026-12-22T08:05:20.895999+08:00",
+          "last_updated": "2026-12-23T08:05:22.441936+08:00",
           "book": "core",
           "name": "Space Exploration Technologies ",
           "track_b_entry": null,
-          "current_price": 151.77,
-          "unrealized_pnl": 40022.5,
-          "market_value": 347097.99,
+          "current_price": 150.35,
+          "unrealized_pnl": 36774.96,
+          "market_value": 343850.45,
           "cost_basis": 307075.49,
-          "unrealized_pnl_pct": 13.03,
-          "portfolio_pct": 0.035,
+          "unrealized_pnl_pct": 11.98,
+          "portfolio_pct": 0.036,
           "peak_price": 154.0,
           "x1_stop": 118.16,
-          "prev_close": 154.4792,
-          "change_pct": -1.75
+          "prev_close": 154.0,
+          "change_pct": -2.37
         },
         {
           "ticker": "LRCX",
@@ -167,18 +167,18 @@
           "avg_cost": 209.76,
           "instrument_type": "stock",
           "entry_date": "2026-11-24T10:45:43+08:00",
-          "last_updated": "2026-12-22T09:06:25+08:00",
+          "last_updated": "2026-12-23T08:05:22.441951+08:00",
           "book": "core",
           "name": "Lam Research Corporation",
           "track_b_entry": null,
-          "current_price": 191.13,
-          "unrealized_pnl": -86890.32,
-          "market_value": 891430.32,
+          "current_price": 180.08,
+          "unrealized_pnl": -138427.52,
+          "market_value": 839893.12,
           "cost_basis": 978320.64,
-          "unrealized_pnl_pct": -8.88,
-          "portfolio_pct": 0.089,
-          "prev_close": 195.0,
-          "change_pct": -1.98,
+          "unrealized_pnl_pct": -14.15,
+          "portfolio_pct": 0.087,
+          "prev_close": 190.1891,
+          "change_pct": -5.32,
           "peak_price": 210.94,
           "x1_stop": 184.59
         },
@@ -188,18 +188,18 @@
           "avg_cost": 17.441086,
           "instrument_type": "stock",
           "entry_date": "2026-12-01T15:37:26+08:00",
-          "last_updated": "2026-12-22T08:05:20.896031+08:00",
+          "last_updated": "2026-12-23T08:05:22.441997+08:00",
           "book": "core",
           "name": "Iamgold Corporation",
           "track_b_entry": null,
-          "current_price": 17.08,
-          "unrealized_pnl": -68058.21,
-          "market_value": 3219272.56,
+          "current_price": 17.02,
+          "unrealized_pnl": -79367.13,
+          "market_value": 3207963.64,
           "cost_basis": 3287330.77,
-          "unrealized_pnl_pct": -2.07,
-          "portfolio_pct": 0.32,
-          "prev_close": 17.05,
-          "change_pct": 0.18,
+          "unrealized_pnl_pct": -2.41,
+          "portfolio_pct": 0.332,
+          "prev_close": 17.25,
+          "change_pct": -1.33,
           "peak_price": 18.73,
           "x1_stop": 15.35
         },
@@ -209,18 +209,18 @@
           "avg_cost": 162.03,
           "instrument_type": "stock",
           "entry_date": "2026-12-14T15:55:36+08:00",
-          "last_updated": "2026-12-22T08:05:20.896039+08:00",
+          "last_updated": "2026-12-23T08:05:22.442009+08:00",
           "book": "core",
           "name": "Guardant Health, Inc.",
           "track_b_entry": null,
-          "current_price": 177.04,
-          "unrealized_pnl": 126354.18,
-          "market_value": 1490322.72,
+          "current_price": 175.15,
+          "unrealized_pnl": 110444.16,
+          "market_value": 1474412.7,
           "cost_basis": 1363968.54,
-          "unrealized_pnl_pct": 9.26,
-          "portfolio_pct": 0.148,
-          "prev_close": 175.0,
-          "change_pct": 1.17,
+          "unrealized_pnl_pct": 8.1,
+          "portfolio_pct": 0.153,
+          "prev_close": 177.04,
+          "change_pct": -1.07,
           "peak_price": 178.01,
           "x1_stop": 142.59
         },
@@ -230,18 +230,18 @@
           "avg_cost": 53.79,
           "instrument_type": "stock",
           "entry_date": "2026-12-14T15:56:42+08:00",
-          "last_updated": "2026-12-22T08:05:20.896045+08:00",
+          "last_updated": "2026-12-23T08:05:22.442021+08:00",
           "book": "core",
           "name": "Unity Software Inc.",
           "track_b_entry": null,
-          "current_price": 54.13,
-          "unrealized_pnl": 5748.04,
-          "market_value": 915121.78,
+          "current_price": 51.5,
+          "unrealized_pnl": -38714.74,
+          "market_value": 870659.0,
           "cost_basis": 909373.74,
-          "unrealized_pnl_pct": 0.63,
-          "portfolio_pct": 0.091,
-          "prev_close": 50.25,
-          "change_pct": 7.72,
+          "unrealized_pnl_pct": -4.26,
+          "portfolio_pct": 0.09,
+          "prev_close": 54.28,
+          "change_pct": -5.12,
           "peak_price": 54.13,
           "x1_stop": 47.34
         },
@@ -251,20 +251,24 @@
           "avg_cost": 71.22,
           "instrument_type": "stock",
           "entry_date": "2026-12-22T09:06:30+08:00",
-          "last_updated": "2026-12-22T09:06:30+08:00",
+          "last_updated": "2026-12-23T08:05:22.442031+08:00",
           "book": "core",
           "name": "Tempus AI, Inc.",
           "track_b_entry": null,
-          "current_price": 71.22,
-          "unrealized_pnl": 0.0,
-          "market_value": 1508012.28,
+          "current_price": 68.27,
+          "unrealized_pnl": -62463.3,
+          "market_value": 1445548.98,
           "cost_basis": 1508012.28,
-          "unrealized_pnl_pct": 0.0,
-          "portfolio_pct": 0.15
+          "unrealized_pnl_pct": -4.14,
+          "portfolio_pct": 0.15,
+          "prev_close": 71.56,
+          "change_pct": -4.6,
+          "peak_price": 68.27,
+          "x1_stop": 62.67
         }
       ],
       "short_positions": [],
-      "cash_pct": -0.666,
+      "cash_pct": -0.693,
       "last_updated": "2026-11-09T13:13:00+08:00",
       "return_pct": 0.0
     },
@@ -407,13 +411,13 @@
   "unified_risk_panel": {
     "fx_usdcny": 7.25,
     "fx_source": "fallback:performance.CNY_USD_FALLBACK",
-    "total_nav_rmb": 73091586.52,
-    "total_net_exposure_rmb": 121620148.41,
-    "total_net_leverage": 1.6639,
+    "total_nav_rmb": 70249773.07,
+    "total_net_exposure_rmb": 118780024.4,
+    "total_net_leverage": 1.6908,
     "accounts_breakdown": {
-      "us_nav_usd": 10053275.94,
-      "us_nav_rmb": 72886250.56,
-      "qmt_18890995_nav_rmb": 205335.96,
+      "us_nav_usd": 9660825.18,
+      "us_nav_rmb": 70040982.55,
+      "qmt_18890995_nav_rmb": 208790.52,
       "qmt_snapshot_date": "2026-12-22",
       "v3_long_term_version": "L5.4",
       "v3_long_term_position": null,
@@ -423,8 +427,8 @@
     "theme_exposure_merged": [
       {
         "theme": "创新药与生命科学",
-        "value_rmb": 67038046.18,
-        "us_rmb": 67038046.18,
+        "value_rmb": 65475100.32,
+        "us_rmb": 65475100.32,
         "cn_rmb": 0.0,
         "tickers": [
           "NTRA",
@@ -432,22 +436,22 @@
           "GH",
           "TEM"
         ],
-        "pct_of_total_nav": 91.72
+        "pct_of_total_nav": 93.2
       },
       {
         "theme": "贵金属与资源",
-        "value_rmb": 23339726.06,
-        "us_rmb": 23339726.06,
+        "value_rmb": 23257736.39,
+        "us_rmb": 23257736.39,
         "cn_rmb": 0.0,
         "tickers": [
           "IAG"
         ],
-        "pct_of_total_nav": 31.93
+        "pct_of_total_nav": 33.11
       },
       {
         "theme": "中美AI算力与芯片",
-        "value_rmb": 21888337.83,
-        "us_rmb": 21888337.83,
+        "value_rmb": 21033905.18,
+        "us_rmb": 21033905.18,
         "cn_rmb": 0.0,
         "tickers": [
           "NVDA",
@@ -455,77 +459,77 @@
           "MSFT",
           "LRCX"
         ],
-        "pct_of_total_nav": 29.95
+        "pct_of_total_nav": 29.94
       },
       {
         "theme": "AI应用与软件",
-        "value_rmb": 6634632.91,
-        "us_rmb": 6634632.91,
+        "value_rmb": 6312277.75,
+        "us_rmb": 6312277.75,
         "cn_rmb": 0.0,
         "tickers": [
           "U"
         ],
-        "pct_of_total_nav": 9.08
+        "pct_of_total_nav": 8.99
       },
       {
         "theme": "商业航天与高端制造",
-        "value_rmb": 2516460.43,
-        "us_rmb": 2516460.43,
+        "value_rmb": 2492915.76,
+        "us_rmb": 2492915.76,
         "cn_rmb": 0.0,
         "tickers": [
           "SPCX"
         ],
-        "pct_of_total_nav": 3.44
+        "pct_of_total_nav": 3.55
       },
       {
         "theme": "UNCLASSIFIED",
-        "value_rmb": 202945.0,
+        "value_rmb": 208089.0,
         "us_rmb": 0.0,
-        "cn_rmb": 202945.0,
+        "cn_rmb": 208089.0,
         "tickers": [
-          "300508.SZ"
+          "601086.SH"
         ],
-        "pct_of_total_nav": 0.28
+        "pct_of_total_nav": 0.3
       }
     ],
     "unclassified_tickers": [
-      "300508.SZ"
+      "601086.SH"
     ],
     "top5_positions": [
       {
         "market": "us",
         "ticker": "NTRA",
         "name": "Natera, Inc.",
-        "value_rmb": 35293714.56,
-        "pct_of_total_nav": 48.29
+        "value_rmb": 34243784.64,
+        "pct_of_total_nav": 48.75
       },
       {
         "market": "us",
         "ticker": "IAG",
         "name": "Iamgold Corporation",
-        "value_rmb": 23339726.06,
-        "pct_of_total_nav": 31.93
-      },
-      {
-        "market": "us",
-        "ticker": "TEM",
-        "name": "Tempus AI, Inc.",
-        "value_rmb": 10933089.03,
-        "pct_of_total_nav": 14.96
+        "value_rmb": 23257736.39,
+        "pct_of_total_nav": 33.11
       },
       {
         "market": "us",
         "ticker": "GH",
         "name": "Guardant Health, Inc.",
-        "value_rmb": 10804839.72,
-        "pct_of_total_nav": 14.78
+        "value_rmb": 10689492.07,
+        "pct_of_total_nav": 15.22
+      },
+      {
+        "market": "us",
+        "ticker": "TEM",
+        "name": "Tempus AI, Inc.",
+        "value_rmb": 10480230.11,
+        "pct_of_total_nav": 14.92
       },
       {
         "market": "us",
         "ticker": "LLY",
         "name": "Eli Lilly and Company",
-        "value_rmb": 10006402.88,
-        "pct_of_total_nav": 13.69
+        "value_rmb": 10061593.5,
+        "pct_of_total_nav": 14.32
       }
     ]
   }

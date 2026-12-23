@@ -1,10 +1,10 @@
 {
   "schema_version": "1.0",
   "owner": "research (shared read by us & pick)",
-  "generated_at": "2026-12-22T07:34:53+08:00",
-  "as_of_date": "2026-12-22",
+  "generated_at": "2026-12-23T07:35:05+08:00",
+  "as_of_date": "2026-12-23",
   "counts": {
-    "P0": 0,
+    "P0": 1,
     "P1": 2,
     "P2": 0,
     "P3": 20,
@@ -18,14 +18,40 @@
     "P4": "外国20-F/40-F持仓年报滞后>95天 -> 盯6-K与月度营收"
   },
   "queues": {
-    "P0": [],
+    "P0": [
+      {
+        "ticker": "LRCX",
+        "priority": "P0",
+        "reason": "HOLDING_SENTINEL_6PCT_MOVE",
+        "action": "IMMEDIATE_1H_INCREMENTAL_REFRESH",
+        "holding_weight_pct": 8.9,
+        "f9_tier": "T2",
+        "verdict": "HOLD_CORE",
+        "model_covered_dt": "2026-12-21",
+        "latest_filing": {
+          "form": "10-Q",
+          "end_dt": "2026-09-27",
+          "filed_dt": "2026-10-22"
+        },
+        "sentinel_event": {
+          "ts": "2026-12-22T19:59:50",
+          "dedupe_key": "2026-12-22:LRCX",
+          "source": "us_sentinel_23x5",
+          "ticker": "LRCX",
+          "move_pct": -6.09,
+          "price": 179.49,
+          "phase": "盘前(04:00至09:30 ET)",
+          "action": "refresh_existing_model_and_invalidation"
+        }
+      }
+    ],
     "P1": [
       {
         "ticker": "IAG",
         "priority": "P1",
         "reason": "HOLDING_NO_MODEL_BLIND_SPOT",
         "action": "RUN_9WAY_WORKFLOW_AFTER_BUWEN_BUDGET_OK",
-        "holding_weight_pct": 32.7,
+        "holding_weight_pct": 32.0,
         "latest_filing": {
           "form": "40-F",
           "end_dt": "2025-12-31",
@@ -39,7 +65,7 @@
         "priority": "P1",
         "reason": "HOLDING_NO_MODEL_BLIND_SPOT",
         "action": "RUN_9WAY_WORKFLOW_AFTER_BUWEN_BUDGET_OK",
-        "holding_weight_pct": 8.6,
+        "holding_weight_pct": 9.1,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -64,8 +90,8 @@
           "end_dt": "2026-10-31",
           "filed_dt": "2026-12-04"
         },
-        "v4_rank_25b": 33,
-        "v4_score": 72.32
+        "v4_rank_25b": 32,
+        "v4_score": 72.24
       },
       {
         "ticker": "MA",
@@ -73,8 +99,8 @@
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 9,
-        "v4_score": 80.01,
-        "mcap_live_b": 577.28,
+        "v4_score": 79.91,
+        "mcap_live_b": 586.81,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -87,8 +113,8 @@
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 10,
-        "v4_score": 79.91,
-        "mcap_live_b": 264.59,
+        "v4_score": 79.9,
+        "mcap_live_b": 265.13,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -101,8 +127,8 @@
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 12,
-        "v4_score": 79.09,
-        "mcap_live_b": 150.95,
+        "v4_score": 79.04,
+        "mcap_live_b": 152.99,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -115,8 +141,8 @@
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 14,
-        "v4_score": 78.29,
-        "mcap_live_b": 5038.32,
+        "v4_score": 78.3,
+        "mcap_live_b": 5031.39,
         "latest_filing": {
           "form": "10-K",
           "end_dt": "2026-09-26",
@@ -129,8 +155,8 @@
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 17,
-        "v4_score": 77.21,
-        "mcap_live_b": 72.13,
+        "v4_score": 77.16,
+        "mcap_live_b": 73.05,
         "latest_filing": {
           "form": "20-F",
           "end_dt": "2025-12-31",
@@ -143,8 +169,8 @@
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 18,
-        "v4_score": 77.17,
-        "mcap_live_b": 681.08,
+        "v4_score": 77.07,
+        "mcap_live_b": 690.56,
         "latest_filing": {
           "form": "10-K",
           "end_dt": "2026-09-30",
@@ -157,8 +183,8 @@
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 19,
-        "v4_score": 77.08,
-        "mcap_live_b": 144.9,
+        "v4_score": 77.06,
+        "mcap_live_b": 146.09,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -172,7 +198,7 @@
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 23,
         "v4_score": 75.45,
-        "mcap_live_b": 30.79,
+        "mcap_live_b": 30.81,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -185,8 +211,8 @@
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 25,
-        "v4_score": 74.68,
-        "mcap_live_b": 159.34,
+        "v4_score": 74.61,
+        "mcap_live_b": 162.79,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -199,8 +225,8 @@
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 27,
-        "v4_score": 73.52,
-        "mcap_live_b": 110.55,
+        "v4_score": 73.53,
+        "mcap_live_b": 110.21,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -214,7 +240,7 @@
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 28,
         "v4_score": 73.2,
-        "mcap_live_b": 236.35,
+        "mcap_live_b": 236.6,
         "latest_filing": {
           "form": "20-F",
           "end_dt": "2025-12-31",
@@ -227,8 +253,8 @@
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 29,
-        "v4_score": 72.94,
-        "mcap_live_b": 138.37,
+        "v4_score": 72.9,
+        "mcap_live_b": 139.83,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -241,8 +267,8 @@
         "reason": "V4_CORE_TOP30_NO_SSOT",
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "v4_rank_25b": 30,
-        "v4_score": 72.48,
-        "mcap_live_b": 52.96,
+        "v4_score": 72.54,
+        "mcap_live_b": 52.23,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-07-31",
@@ -256,7 +282,7 @@
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "radar_rank": 2,
         "radar_buckets": "B1_SCurve_Inflect+B3_PM_NonCore_Add",
-        "v4_score": 71.53,
+        "v4_score": 71.52,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -284,7 +310,7 @@
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "radar_rank": 8,
         "radar_buckets": "B3_PM_NonCore_Add+B3_Foreign_20F_40F",
-        "v4_score": 70.24,
+        "v4_score": 70.13,
         "latest_filing": {
           "form": "20-F",
           "end_dt": "2025-12-31",
@@ -298,7 +324,7 @@
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "radar_rank": 10,
         "radar_buckets": "B3_PM_NonCore_Add+B3_Foreign_20F_40F",
-        "v4_score": 64.22,
+        "v4_score": 64.19,
         "latest_filing": {
           "form": "20-F",
           "end_dt": "2025-12-31",
@@ -312,7 +338,7 @@
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "radar_rank": 11,
         "radar_buckets": "B3_PM_NonCore_Add+B3_Foreign_20F_40F",
-        "v4_score": 62.41,
+        "v4_score": 62.4,
         "latest_filing": {
           "form": "20-F",
           "end_dt": "2025-12-31",
@@ -326,7 +352,7 @@
         "action": "LIGHT_40PCT_BEAR_PRESCREEN",
         "radar_rank": 15,
         "radar_buckets": "B2_CashBillings_Surge",
-        "v4_score": 60.54,
+        "v4_score": 60.89,
         "latest_filing": {
           "form": "10-Q",
           "end_dt": "2026-09-30",
@@ -337,6 +363,12 @@
     "P4": []
   },
   "ticker_flags": {
+    "LRCX": {
+      "priority": "P0",
+      "stale": true,
+      "reason": "HOLDING_SENTINEL_6PCT_MOVE",
+      "latest_filed_dt": "2026-10-22"
+    },
     "IAG": {
       "priority": "P1",
       "stale": true,

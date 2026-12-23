@@ -881,6 +881,10 @@ def build_tail_signal_payload(
     import math
     zt_px = round(math.floor(pre_c * 1.10 * 100.0 + 0.5 + 1e-9) / 100.0, 2) if pre_c > 0.0 else round(now_px * 1.10, 2)
     td = (trade_date or str(pick.get("q_dt") or "") or datetime.date.today().isoformat())[:10]
+    sig_dt = str(res.get("base_date") or "").strip()[:10]
+    if not sig_dt:
+        _prev = prev_cn_trading_day(datetime.date.fromisoformat(td))
+        sig_dt = _prev.isoformat() if hasattr(_prev, "isoformat") else str(_prev)[:10]
     gcst = gen_cst or datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     sig_id = f"{td.replace('-', '')}_1455_duli4b_{'swap_' if is_park_swap else ''}{c6}"
     sell_block: dict[str, Any] = {}
@@ -908,6 +912,7 @@ def build_tail_signal_payload(
         "display_version": "S6.0",
         "account_id": DEFAULT_ACCOUNT_ID,
         "trade_date": td,
+        "sig_date": sig_dt,
         "generated_at_cst": gcst,
         "signal_id": sig_id,
         "buy": {
