@@ -27,7 +27,7 @@ for _p in (THIS, RD074_DIR, PROD_DIR):
 
 from rd086_p3_packet_v2 import PacketV2Builder
 from run_rd074_validation import FORBIDDEN_PACKET_TOKENS, RE_CODE6, RE_DATE_LEAK, RE_WEEKDAY_LEAK, call_ai_l3
-from rd086_p1_loader import COST_RT, POOLS_1215, SSOT_PQ, clustered_t, limit_up_thresh, load_csi300, load_daily_bars, load_pools_json
+from rd086_p1_loader import COST_RT, POOLS_1215, POOLS_LIVE, SSOT_PQ, clustered_t, limit_up_thresh, load_csi300, load_daily_bars, load_pools_json
 
 PKT_V2_JSON = THIS / "_cache_rd086_packets_v2.json"
 CACHE_V2_JSONL = THIS / "rd086_v2_ai_cache.jsonl"
@@ -98,9 +98,18 @@ def evaluate_paired(dates: list[str], buy_map: dict[str, str], v2_cache: dict, l
                     base_cache[r["trade_date"]] = r
             except Exception:
                 pass
-    pools = load_pools_json(POOLS_1215)
+    def _load_id_map(path: Path):
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        mp, idx = {}, 1
+        for l1, arr in raw["l1_segments"].items():
+            for it in arr:
+                mp[f"L3_{idx:03d}"] = {"l3": str(it["seg"]).strip(), "codes": list(dict.fromkeys(str(c).split(".")[0].zfill(6) for c in it["codes"] if c))}
+                idx += 1
+        return mp
+    old_map = _load_id_map(POOLS_1215)
+    new_map = _load_id_map(POOLS_LIVE)
     csi = load_csi300()
-    all_codes = sorted({c for cs in pools.values() for c in cs})
+    all_codes = sorted({c for mp in (old_map, new_map) for v in mp.values() for c in v["codes"]})
     bars_df, all_dts = load_daily_bars(all_codes)
     dt_idx = {d: i for i, d in enumerate(all_dts)}
     by_code = {
@@ -109,9 +118,8 @@ def evaluate_paired(dates: list[str], buy_map: dict[str, str], v2_cache: dict, l
         for c, g in bars_df.groupby("code")
     }
 
-    def _track_ret(seg: str, tdt: str, bdt: str) -> tuple[float, float, float, float, float]:
+    def _track_ret(codes: list[str], tdt: str, bdt: str) -> tuple[float, float, float, float, float]:
         bi = dt_idx.get(bdt)
-        codes = pools.get(seg, [])
         if bi is None or not codes:
             return np.nan, np.nan, np.nan, np.nan, np.nan
         dt5 = all_dts[min(bi + 4, len(all_dts) - 1)]
@@ -155,11 +163,14 @@ def evaluate_paired(dates: list[str], buy_map: dict[str, str], v2_cache: dict, l
         bdt = buy_map[dt]
         id_old = base_cache[dt]["parsed"]["bullish_tracks"][0]
         id_new = v2_cache[dt]["parsed"]["bullish_tracks"][0]
-        nm_old, nm_new = l3_map[id_old]["l3"], l3_map[id_new]["l3"]
-        o1, o5, o10, om15, opk = _track_ret(nm_old, dt, bdt)
-        n1, n5, n10, nm15, npk = _track_ret(nm_new, dt, bdt)
+        oi, ni = old_map.get(id_old), new_map.get(id_new)
+        if not oi or not ni:
+            continue
+        nm_old, nm_new = oi["l3"], ni["l3"]
+        o1, o5, o10, om15, opk = _track_ret(oi["codes"], dt, bdt)
+        n1, n5, n10, nm15, npk = _track_ret(ni["codes"], dt, bdt)
         rows.append({
-            "trade_date": dt, "buy_date": bdt, "yr": bdt[:4], "changed": int(id_old != id_new),
+            "trade_date": dt, "buy_date": bdt, "yr": bdt[:4], "changed": int(nm_old != nm_new),
             "old_nm": nm_old, "new_nm": nm_new,
             "o1": o1, "o5": o5, "o10": o10, "om15": om15, "opk": opk,
             "n1": n1, "n5": n5, "n10": n10, "nm15": nm15, "npk": npk,
@@ -205,7 +216,7 @@ def main() -> None:
     if not args.eval_only:
         pkts = build_or_load_v2_packets(dates, buy_map)
         todo = [d for d in dates if d not in cache]
-        print(f"[RD086-V2 AI] Target={len(dates)}, Cached={len(cache)}, Pending={len(todo)}, Workers={min(args.workers, 3)}", flush=True)
+        print(f"[RD086-V2 AI] Target={len(dates)}, Cached={len(cache)}, Pending={len(todo)}, Workers={min(args.workers, 48)}", flush=True)
 
         def _work(dt: str):
             pkt = pkts[dt]
@@ -223,7 +234,7 @@ def main() -> None:
         for attempt in range(2):
             todo = [d for d in dates if d not in cache]
             if not todo: break
-            with concurrent.futures.ThreadPoolExecutor(max_workers=min(args.workers, 3)) as ex:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=min(args.workers, 48)) as ex:
                 futs = {ex.submit(_work, d): d for d in todo}
                 for fut in concurrent.futures.as_completed(futs):
                     r = fut.result()

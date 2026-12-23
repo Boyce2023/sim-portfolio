@@ -436,6 +436,80 @@ def cmd_render_html(args):
     return 0
 
 
+
+def cmd_upgrade_table(args):
+    """Upgrade a sector Feishu bullet table in-place to the standardized 5-col rich table from a render-html JSON spec (Dual-Guard protected)."""
+    spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
+    doc, bid = args.doc, args.bid
+    include_groups = [g.strip() for g in args.groups.split(",") if g.strip()]
+    strip_html = lambda s: re.sub(r"<[^>]+>", "", s).strip()
+    R = fds.R
+    hdr = [
+        [[R("标的与市值", bold=True)]], [[R("归类与联动", bold=True)]],
+        [[R("主业与核心壁垒", bold=True)]], [[R("行情波段与活跃度", bold=True)]],
+        [[R("财报体量与来源", bold=True)]],
+    ]
+    rows = [hdr]
+    idx = 0
+    for gid in include_groups:
+        g = spec["groups"].get(gid)
+        if not g: continue
+        for r in g["rows"]:
+            idx += 1
+            parts = r[0].split("<br>")
+            nm = strip_html(parts[0])
+            sub = strip_html(parts[1]) if len(parts) > 1 else ""
+            m_atr = re.search(r"日波幅\s*([0-9.]+%)", r[4] + " " + r[3])
+            if m_atr and "波幅" not in sub:
+                sub = f"{sub} · 波幅{m_atr.group(1)}"
+            c1 = strip_html(r[1])
+            c2 = strip_html(r[2])
+            c3 = f"{strip_html(r[4])}；{strip_html(r[3])}"
+            c4 = f"{strip_html(r[5])}；{strip_html(r[6])}"
+            rows.append([
+                [[R(f"{idx}. {nm}"), R("\n", color=7), R(sub, color=7)]],
+                [[R(c1)]], [[R(c2)]], [[R(c3)]], [[R(c4)]],
+            ])
+    blks_b = fds.fetch_all_blocks(doc)
+    by_b = {b["block_id"]: b for b in blks_b}
+    locks = [c for c in by_b[doc]["children"] if c != bid and by_b[c]["block_type"] == 12]
+    before = fds.snapshot_dual_guard(blks_b, scoped_parent_ids=[bid], lock_header_ids=locks)
+    kids = by_b[bid].get("children", [])
+    ti = next((i for i, ch in enumerate(kids) if by_b[ch]["block_type"] == 31), None)
+    assert ti is not None, f"No table under {bid}"
+    old_rn = by_b[kids[ti]]["table"]["property"]["row_size"]
+    old_cn = by_b[kids[ti]]["table"]["property"]["column_size"]
+    desc, cnt, ncids = [], [0], []
+    def nid():
+        cnt[0] += 1; return f"utb_{cnt[0]}"
+    t_id = nid()
+    col_w = [160, 180, 420, 420, 420]
+    desc.append({"block_id": t_id, "block_type": 31, "table": {"property": {"row_size": len(rows), "column_size": 5, "header_row": True, "column_width": col_w}}, "children": ncids})
+    by_n = {t_id: desc[0]}
+    for row in rows:
+        for paras in row:
+            cid = nid(); ncids.append(cid); pids = []
+            for p_els in paras:
+                pid = nid(); pids.append(pid)
+                by_n[pid] = {"block_id": pid, "block_type": 2, "text": {"elements": p_els, "style": {}}}
+            by_n[cid] = {"block_id": cid, "block_type": 32, "table_cell": {}, "children": pids}
+    ordered = [by_n[t_id]]
+    for cid in ncids:
+        ordered.append(by_n[cid])
+        for pid in by_n[cid]["children"]: ordered.append(by_n[pid])
+    res = fds.fw.api(f"/docx/v1/documents/{doc}/blocks/{bid}/descendant", {"children_id": [t_id], "index": ti + 1, "descendants": ordered})
+    assert res.get("code") == 0, res
+    res_d = fds.fw.api(f"/docx/v1/documents/{doc}/blocks/{bid}/children/batch_delete", {"start_index": ti, "end_index": ti + 1}, method="DELETE")
+    assert res_d.get("code") == 0, res_d
+    fds.fw.api(f"/docx/v1/documents/{doc}/blocks/{bid}", {"update_text_style": {"style": {"folded": True}, "fields": [3]}}, method="PATCH")
+    time.sleep(0.35)
+    blks_a = fds.fetch_all_blocks(doc)
+    after = fds.snapshot_dual_guard(blks_a, scoped_parent_ids=[bid], lock_header_ids=locks)
+    fds.assert_dual_guard(before, after)
+    print(f"UPGRADE_TABLE_5COL OK {bid} | {old_rn}x{old_cn} -> {len(rows)}x5 | blue={len(after['blue_ids'])} | locked_ok")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description="Standardized A-share Sector Review Pipeline (v4)")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -461,6 +535,12 @@ def main():
     p4.add_argument("--spec", required=True)
     p4.add_argument("--out", required=True)
     p4.set_defaults(fn=cmd_render_html)
+    p5 = sub.add_parser("upgrade-table")
+    p5.add_argument("--doc", required=True)
+    p5.add_argument("--bid", required=True)
+    p5.add_argument("--spec", required=True)
+    p5.add_argument("--groups", default="c1,c2,hk")
+    p5.set_defaults(fn=cmd_upgrade_table)
     args = ap.parse_args()
     raise SystemExit(args.fn(args))
 
