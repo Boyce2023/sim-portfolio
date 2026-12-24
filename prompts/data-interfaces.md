@@ -18,7 +18,7 @@ Last-Verified: 2026-12-22
 4. **`astock_data_layer.py` 常用函数**：`get_batch_prices(codes)`、`get_single_price(code)`、`get_full_market(sort_by='f3', descending=True)`（含行业 `industry` 与腾讯批量兜底）、`get_limit_up_stocks()`、`get_market_stats()`、`get_index_quotes(indices)`、`bare_code(s)`、`to_secid(code)`（含沪市 ETF 50/51/52/56/58 修正）、`get_top10_free_lock_pct(code)`、`calc_real_free_metrics(code, fmv, amt_yi)`。
 5. **持仓 SSOT 与下单唯一入口**：
    - `sim-portfolio/scripts/portfolio_io.py`：`load_portfolio()`、`save_portfolio(pf, reason, auto_sync=True)`（唯一合法写 `sim-portfolio/portfolio_state.json`，自动刷新 `session_view_cn.json` 与本地快照）、`revert_trades(ids, reason)`。严禁手改 `portfolio_state.json`。
-   - `sim-portfolio/scripts/execute_trade.py`：仅限 Buwen 本轮明确「执行/go」且用真实最新价调用（T0 铁律），动态加载 `sim-portfolio/data/astock_strategy_catalog.json` 校验 13+1 条 `S6.2` 主仓（`LIVE_PROD`）与 `L3_SUB_ACCOUNT` 合法策略 ID、同票跨策略互斥锁与卖出口径一致。
+   - `sim-portfolio/scripts/execute_trade.py`：仅限 Buwen 本轮明确「执行/go」且用真实最新价调用（T0 铁律），动态加载 `sim-portfolio/data/astock_strategy_catalog.json` 校验 13+1 条 `S6.2` 主仓（`LIVE_PROD`）与 `STAGING_PENDING` 待定策略合法策略 ID、同票跨策略互斥锁与卖出口径一致。
 
 ## 二、S6.2 核心规则、盘前机械自检与现役策略引擎（均在 `sim-portfolio/scripts/`）
 

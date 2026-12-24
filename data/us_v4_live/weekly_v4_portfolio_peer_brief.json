@@ -1,31 +1,30 @@
 {
-  "generated_at": "2026-12-23T07:35:05+08:00",
-  "as_of_date": "2026-12-22",
+  "generated_at": "2026-12-24T07:36:41+08:00",
+  "as_of_date": "2026-12-23",
   "universe_summary": {
-    "as_of_date": "2026-12-22",
-    "live_total_ge10b": 738,
-    "live_ge25b": 423,
-    "live_10b_25b": 315,
-    "live_foreign_xbrl_cnt": 13,
+    "as_of_date": "2026-12-23",
+    "live_total_ge10b": 740,
+    "live_ge25b": 427,
+    "live_10b_25b": 313,
+    "live_foreign_xbrl_cnt": 14,
     "live_insufficient_data_ge10b": 36,
-    "radar_total_leads": 225,
+    "radar_total_leads": 226,
     "bug_c_rescore_immutability": {
-      "n_rows_tested": 738,
+      "n_rows_tested": 740,
       "max_abs_drift": 0.0,
       "nan_mismatches": 0,
       "passed": true
     }
   },
-  "holdings_count": 11,
+  "holdings_count": 10,
   "held_tickers": [
     "NTRA",
     "IAG",
-    "TEM",
+    "AVGO",
     "GH",
+    "TEM",
     "LLY",
-    "NVDA",
     "U",
-    "LRCX",
     "NET",
     "MSFT",
     "SPCX"
@@ -33,10 +32,19 @@
   "top5_divergence": {
     "v4_top15_unheld_top5": [
       {
+        "ticker": "NVDA",
+        "rank_v4_25b": 1,
+        "buwen_score_v4": 86.75,
+        "mcap_live_b": 3423.4,
+        "sub16_unrestricted": "01_半导体与设备",
+        "side_panel_watch_flags": "V4_B2_BOTTLENECK_OE_YIELD",
+        "ssot_verdict": "HOLD_POST_1209_10Q_SCENARIO_A2_NO_CHASE"
+      },
+      {
         "ticker": "ASML",
         "rank_v4_25b": 3,
-        "buwen_score_v4": 85.57,
-        "mcap_live_b": 517.7,
+        "buwen_score_v4": 85.5,
+        "mcap_live_b": 523.5,
         "sub16_unrestricted": "01_半导体与设备",
         "side_panel_watch_flags": "",
         "ssot_verdict": "NO_BUY_VALUATION"
@@ -44,8 +52,8 @@
       {
         "ticker": "INTU",
         "rank_v4_25b": 4,
-        "buwen_score_v4": 84.96,
-        "mcap_live_b": 77.4,
+        "buwen_score_v4": 84.95,
+        "mcap_live_b": 77.6,
         "sub16_unrestricted": "03_企业软件与网安",
         "side_panel_watch_flags": "",
         "ssot_verdict": "WATCH"
@@ -53,8 +61,8 @@
       {
         "ticker": "AMAT",
         "rank_v4_25b": 5,
-        "buwen_score_v4": 82.55,
-        "mcap_live_b": 239.7,
+        "buwen_score_v4": 82.52,
+        "mcap_live_b": 241.4,
         "sub16_unrestricted": "01_半导体与设备",
         "side_panel_watch_flags": "V4_B2_BOTTLENECK_OE_YIELD",
         "ssot_verdict": "BUY_CANDIDATE"
@@ -62,56 +70,20 @@
       {
         "ticker": "TSM",
         "rank_v4_25b": 6,
-        "buwen_score_v4": 81.97,
-        "mcap_live_b": 1800.1,
+        "buwen_score_v4": 81.93,
+        "mcap_live_b": 1814.4,
         "sub16_unrestricted": "01_半导体与设备",
         "side_panel_watch_flags": "",
         "ssot_verdict": "HOLD_CORE"
-      },
-      {
-        "ticker": "GOOG",
-        "rank_v4_25b": 8,
-        "buwen_score_v4": 80.72,
-        "mcap_live_b": 3537.5,
-        "sub16_unrestricted": "04_互联网平台与数字媒体",
-        "side_panel_watch_flags": "V4_B2_BOTTLENECK_OE_YIELD",
-        "ssot_verdict": "NO_BUY_VALUATION"
       }
     ],
     "held_low_or_warn_top5": [
       {
-        "ticker": "IAG",
-        "portfolio_pct": 32.0,
-        "market_value_usd": 3219273.0,
-        "close_latest": 17.08,
-        "mcap_live_b": null,
-        "sub16_unrestricted": "",
-        "buwen_score_v4": null,
-        "buwen_tier_v4": "NOT_ON_10B_BOARD",
-        "rank_v4_25b": null,
-        "rank_v4_10b": null,
-        "P1_v4": null,
-        "P2_v4": null,
-        "P3_v4": null,
-        "P4_v4": null,
-        "G5_risk_deduct": null,
-        "data_sufficiency": "NOT_ON_10B_BOARD",
-        "side_panel_watch_flags": "NOT_ON_10B_BOARD",
-        "risk_labels": "",
-        "stale_xbrl_flag": false,
-        "ssot_status": null,
-        "ssot_verdict": null,
-        "ssot_f9_tier": null,
-        "ssot_g_tier": null,
-        "ssot_pass_40_gate": null,
-        "sector_top3_peers": []
-      },
-      {
         "ticker": "SPCX",
-        "portfolio_pct": 3.5,
-        "market_value_usd": 347098.0,
-        "close_latest": 150.35,
-        "mcap_live_b": 1875.6,
+        "portfolio_pct": 3.6,
+        "market_value_usd": 343850.0,
+        "close_latest": 154.91,
+        "mcap_live_b": 1932.5,
         "sub16_unrestricted": "08_航空航天与国防军工",
         "buwen_score_v4": null,
         "buwen_tier_v4": "INSUFFICIENT_DATA",
@@ -134,21 +106,21 @@
         "sector_top3_peers": [
           {
             "ticker": "TDG",
-            "buwen_score_v4": 65.08,
+            "buwen_score_v4": 65.01,
             "rank_v4_10b": 112,
-            "mcap_live_b": 73.2,
+            "mcap_live_b": 74.2,
             "is_held": false
           },
           {
             "ticker": "RTX",
-            "buwen_score_v4": 64.44,
+            "buwen_score_v4": 64.39,
             "rank_v4_10b": 126,
-            "mcap_live_b": 284.0,
+            "mcap_live_b": 287.6,
             "is_held": false
           },
           {
             "ticker": "HEI",
-            "buwen_score_v4": 61.63,
+            "buwen_score_v4": 61.62,
             "rank_v4_10b": 174,
             "mcap_live_b": 48.9,
             "is_held": false
@@ -157,15 +129,15 @@
       },
       {
         "ticker": "GH",
-        "portfolio_pct": 14.8,
-        "market_value_usd": 1490323.0,
-        "close_latest": 175.15,
-        "mcap_live_b": 23.5,
+        "portfolio_pct": 15.3,
+        "market_value_usd": 1474413.0,
+        "close_latest": 175.72,
+        "mcap_live_b": 23.6,
         "sub16_unrestricted": "06_医疗器械与生命科学工具",
         "buwen_score_v4": 38.31,
         "buwen_tier_v4": "D_<50",
         "rank_v4_25b": null,
-        "rank_v4_10b": 609,
+        "rank_v4_10b": 610,
         "P1_v4": 41.12,
         "P2_v4": 36.29,
         "P3_v4": 75.82,
@@ -183,16 +155,16 @@
         "sector_top3_peers": [
           {
             "ticker": "DXCM",
-            "buwen_score_v4": 75.45,
+            "buwen_score_v4": 75.44,
             "rank_v4_10b": 24,
-            "mcap_live_b": 30.8,
+            "mcap_live_b": 30.9,
             "is_held": false
           },
           {
             "ticker": "A",
-            "buwen_score_v4": 72.54,
+            "buwen_score_v4": 72.55,
             "rank_v4_10b": 33,
-            "mcap_live_b": 52.2,
+            "mcap_live_b": 52.1,
             "is_held": false
           },
           {
@@ -207,9 +179,9 @@
       {
         "ticker": "TEM",
         "portfolio_pct": 15.0,
-        "market_value_usd": 1508012.0,
-        "close_latest": 68.27,
-        "mcap_live_b": 12.4,
+        "market_value_usd": 1445549.0,
+        "close_latest": 67.18,
+        "mcap_live_b": 12.2,
         "sub16_unrestricted": "06_医疗器械与生命科学工具",
         "buwen_score_v4": 39.67,
         "buwen_tier_v4": "D_<50",
@@ -232,16 +204,16 @@
         "sector_top3_peers": [
           {
             "ticker": "DXCM",
-            "buwen_score_v4": 75.45,
+            "buwen_score_v4": 75.44,
             "rank_v4_10b": 24,
-            "mcap_live_b": 30.8,
+            "mcap_live_b": 30.9,
             "is_held": false
           },
           {
             "ticker": "A",
-            "buwen_score_v4": 72.54,
+            "buwen_score_v4": 72.55,
             "rank_v4_10b": 33,
-            "mcap_live_b": 52.2,
+            "mcap_live_b": 52.1,
             "is_held": false
           },
           {
@@ -255,19 +227,19 @@
       },
       {
         "ticker": "U",
-        "portfolio_pct": 9.1,
-        "market_value_usd": 915122.0,
-        "close_latest": 51.5,
-        "mcap_live_b": 25.7,
+        "portfolio_pct": 9.0,
+        "market_value_usd": 870659.0,
+        "close_latest": 51.38,
+        "mcap_live_b": 25.6,
         "sub16_unrestricted": "03_企业软件与网安",
         "buwen_score_v4": 42.75,
         "buwen_tier_v4": "D_<50",
-        "rank_v4_25b": 352,
+        "rank_v4_25b": 353,
         "rank_v4_10b": 565,
         "P1_v4": 20.64,
         "P2_v4": 65.8,
         "P3_v4": 75.24,
-        "P4_v4": 9.31,
+        "P4_v4": 9.32,
         "G5_risk_deduct": -0.0,
         "data_sufficiency": "SUFFICIENT",
         "side_panel_watch_flags": "",
@@ -281,23 +253,72 @@
         "sector_top3_peers": [
           {
             "ticker": "MSFT",
-            "buwen_score_v4": 86.01,
+            "buwen_score_v4": 85.99,
             "rank_v4_10b": 2,
-            "mcap_live_b": 3423.6,
+            "mcap_live_b": 3433.3,
             "is_held": true
           },
           {
             "ticker": "INTU",
-            "buwen_score_v4": 84.96,
+            "buwen_score_v4": 84.95,
             "rank_v4_10b": 4,
-            "mcap_live_b": 77.4,
+            "mcap_live_b": 77.6,
             "is_held": false
           },
           {
             "ticker": "FICO",
-            "buwen_score_v4": 81.07,
+            "buwen_score_v4": 81.08,
             "rank_v4_10b": 8,
             "mcap_live_b": 17.1,
+            "is_held": false
+          }
+        ]
+      },
+      {
+        "ticker": "IAG",
+        "portfolio_pct": 33.2,
+        "market_value_usd": 3207964.0,
+        "close_latest": 17.39,
+        "mcap_live_b": 10.1,
+        "sub16_unrestricted": "13_油气管道与大宗材料",
+        "buwen_score_v4": 45.43,
+        "buwen_tier_v4": "D_<50",
+        "rank_v4_25b": null,
+        "rank_v4_10b": 531,
+        "P1_v4": 33.38,
+        "P2_v4": 42.51,
+        "P3_v4": 30.0,
+        "P4_v4": 75.84,
+        "G5_risk_deduct": -0.0,
+        "data_sufficiency": "SUFFICIENT",
+        "side_panel_watch_flags": "ANNUAL_20F_LAG_WARNING",
+        "risk_labels": "",
+        "stale_xbrl_flag": true,
+        "ssot_status": null,
+        "ssot_verdict": null,
+        "ssot_f9_tier": null,
+        "ssot_g_tier": null,
+        "ssot_pass_40_gate": null,
+        "sector_top3_peers": [
+          {
+            "ticker": "COP",
+            "buwen_score_v4": 74.6,
+            "rank_v4_10b": 27,
+            "mcap_live_b": 162.9,
+            "is_held": false
+          },
+          {
+            "ticker": "PSX",
+            "buwen_score_v4": 70.34,
+            "rank_v4_10b": 50,
+            "mcap_live_b": 101.0,
+            "is_held": false
+          },
+          {
+            "ticker": "NEM",
+            "buwen_score_v4": 67.47,
+            "rank_v4_10b": 76,
+            "mcap_live_b": 113.3,
             "is_held": false
           }
         ]
@@ -307,19 +328,19 @@
   "holdings_peer_audit": [
     {
       "ticker": "NTRA",
-      "portfolio_pct": 48.4,
-      "market_value_usd": 4868099.0,
-      "close_latest": 315.39,
-      "mcap_live_b": 45.4,
+      "portfolio_pct": 48.9,
+      "market_value_usd": 4723281.0,
+      "close_latest": 313.49,
+      "mcap_live_b": 45.2,
       "sub16_unrestricted": "06_医疗器械与生命科学工具",
-      "buwen_score_v4": 55.44,
+      "buwen_score_v4": 55.43,
       "buwen_tier_v4": "C_50_60",
-      "rank_v4_25b": 216,
+      "rank_v4_25b": 217,
       "rank_v4_10b": 310,
       "P1_v4": 42.92,
       "P2_v4": 61.7,
       "P3_v4": 95.67,
-      "P4_v4": 21.46,
+      "P4_v4": 21.44,
       "G5_risk_deduct": -0.0,
       "data_sufficiency": "SUFFICIENT",
       "side_panel_watch_flags": "",
@@ -333,16 +354,16 @@
       "sector_top3_peers": [
         {
           "ticker": "DXCM",
-          "buwen_score_v4": 75.45,
+          "buwen_score_v4": 75.44,
           "rank_v4_10b": 24,
-          "mcap_live_b": 30.8,
+          "mcap_live_b": 30.9,
           "is_held": false
         },
         {
           "ticker": "A",
-          "buwen_score_v4": 72.54,
+          "buwen_score_v4": 72.55,
           "rank_v4_10b": 33,
-          "mcap_live_b": 52.2,
+          "mcap_live_b": 52.1,
           "is_held": false
         },
         {
@@ -356,37 +377,157 @@
     },
     {
       "ticker": "IAG",
-      "portfolio_pct": 32.0,
-      "market_value_usd": 3219273.0,
-      "close_latest": 17.08,
-      "mcap_live_b": null,
-      "sub16_unrestricted": "",
-      "buwen_score_v4": null,
-      "buwen_tier_v4": "NOT_ON_10B_BOARD",
+      "portfolio_pct": 33.2,
+      "market_value_usd": 3207964.0,
+      "close_latest": 17.39,
+      "mcap_live_b": 10.1,
+      "sub16_unrestricted": "13_油气管道与大宗材料",
+      "buwen_score_v4": 45.43,
+      "buwen_tier_v4": "D_<50",
       "rank_v4_25b": null,
-      "rank_v4_10b": null,
-      "P1_v4": null,
-      "P2_v4": null,
-      "P3_v4": null,
-      "P4_v4": null,
-      "G5_risk_deduct": null,
-      "data_sufficiency": "NOT_ON_10B_BOARD",
-      "side_panel_watch_flags": "NOT_ON_10B_BOARD",
+      "rank_v4_10b": 531,
+      "P1_v4": 33.38,
+      "P2_v4": 42.51,
+      "P3_v4": 30.0,
+      "P4_v4": 75.84,
+      "G5_risk_deduct": -0.0,
+      "data_sufficiency": "SUFFICIENT",
+      "side_panel_watch_flags": "ANNUAL_20F_LAG_WARNING",
       "risk_labels": "",
-      "stale_xbrl_flag": false,
+      "stale_xbrl_flag": true,
       "ssot_status": null,
       "ssot_verdict": null,
       "ssot_f9_tier": null,
       "ssot_g_tier": null,
       "ssot_pass_40_gate": null,
-      "sector_top3_peers": []
+      "sector_top3_peers": [
+        {
+          "ticker": "COP",
+          "buwen_score_v4": 74.6,
+          "rank_v4_10b": 27,
+          "mcap_live_b": 162.9,
+          "is_held": false
+        },
+        {
+          "ticker": "PSX",
+          "buwen_score_v4": 70.34,
+          "rank_v4_10b": 50,
+          "mcap_live_b": 101.0,
+          "is_held": false
+        },
+        {
+          "ticker": "NEM",
+          "buwen_score_v4": 67.47,
+          "rank_v4_10b": 76,
+          "mcap_live_b": 113.3,
+          "is_held": false
+        }
+      ]
+    },
+    {
+      "ticker": "AVGO",
+      "portfolio_pct": 25.0,
+      "market_value_usd": 2415317.0,
+      "close_latest": 399.65,
+      "mcap_live_b": 1956.6,
+      "sub16_unrestricted": "01_半导体与设备",
+      "buwen_score_v4": 76.08,
+      "buwen_tier_v4": "A_70_80",
+      "rank_v4_25b": 22,
+      "rank_v4_10b": 23,
+      "P1_v4": 69.36,
+      "P2_v4": 82.0,
+      "P3_v4": 84.49,
+      "P4_v4": 68.47,
+      "G5_risk_deduct": -0.0,
+      "data_sufficiency": "SUFFICIENT",
+      "side_panel_watch_flags": "",
+      "risk_labels": "",
+      "stale_xbrl_flag": false,
+      "ssot_status": "REJECT_VALUATION",
+      "ssot_verdict": "NO_BUY_VALUATION",
+      "ssot_f9_tier": "T3",
+      "ssot_g_tier": "G2",
+      "ssot_pass_40_gate": false,
+      "sector_top3_peers": [
+        {
+          "ticker": "NVDA",
+          "buwen_score_v4": 86.75,
+          "rank_v4_10b": 1,
+          "mcap_live_b": 3423.4,
+          "is_held": false
+        },
+        {
+          "ticker": "ASML",
+          "buwen_score_v4": 85.5,
+          "rank_v4_10b": 3,
+          "mcap_live_b": 523.5,
+          "is_held": false
+        },
+        {
+          "ticker": "AMAT",
+          "buwen_score_v4": 82.52,
+          "rank_v4_10b": 5,
+          "mcap_live_b": 241.4,
+          "is_held": false
+        }
+      ]
+    },
+    {
+      "ticker": "GH",
+      "portfolio_pct": 15.3,
+      "market_value_usd": 1474413.0,
+      "close_latest": 175.72,
+      "mcap_live_b": 23.6,
+      "sub16_unrestricted": "06_医疗器械与生命科学工具",
+      "buwen_score_v4": 38.31,
+      "buwen_tier_v4": "D_<50",
+      "rank_v4_25b": null,
+      "rank_v4_10b": 610,
+      "P1_v4": 41.12,
+      "P2_v4": 36.29,
+      "P3_v4": 75.82,
+      "P4_v4": 0.0,
+      "G5_risk_deduct": -0.0,
+      "data_sufficiency": "SUFFICIENT",
+      "side_panel_watch_flags": "",
+      "risk_labels": "",
+      "stale_xbrl_flag": false,
+      "ssot_status": "AVOID",
+      "ssot_verdict": "FAIL_40_BEAR_GATE",
+      "ssot_f9_tier": "T4",
+      "ssot_g_tier": "G3",
+      "ssot_pass_40_gate": false,
+      "sector_top3_peers": [
+        {
+          "ticker": "DXCM",
+          "buwen_score_v4": 75.44,
+          "rank_v4_10b": 24,
+          "mcap_live_b": 30.9,
+          "is_held": false
+        },
+        {
+          "ticker": "A",
+          "buwen_score_v4": 72.55,
+          "rank_v4_10b": 33,
+          "mcap_live_b": 52.1,
+          "is_held": false
+        },
+        {
+          "ticker": "IDXX",
+          "buwen_score_v4": 72.04,
+          "rank_v4_10b": 37,
+          "mcap_live_b": 57.3,
+          "is_held": false
+        }
+      ]
     },
     {
       "ticker": "TEM",
       "portfolio_pct": 15.0,
-      "market_value_usd": 1508012.0,
-      "close_latest": 68.27,
-      "mcap_live_b": 12.4,
+      "market_value_usd": 1445549.0,
+      "close_latest": 67.18,
+      "mcap_live_b": 12.2,
       "sub16_unrestricted": "06_医疗器械与生命科学工具",
       "buwen_score_v4": 39.67,
       "buwen_tier_v4": "D_<50",
@@ -409,65 +550,16 @@
       "sector_top3_peers": [
         {
           "ticker": "DXCM",
-          "buwen_score_v4": 75.45,
+          "buwen_score_v4": 75.44,
           "rank_v4_10b": 24,
-          "mcap_live_b": 30.8,
+          "mcap_live_b": 30.9,
           "is_held": false
         },
         {
           "ticker": "A",
-          "buwen_score_v4": 72.54,
+          "buwen_score_v4": 72.55,
           "rank_v4_10b": 33,
-          "mcap_live_b": 52.2,
-          "is_held": false
-        },
-        {
-          "ticker": "IDXX",
-          "buwen_score_v4": 72.04,
-          "rank_v4_10b": 37,
-          "mcap_live_b": 57.3,
-          "is_held": false
-        }
-      ]
-    },
-    {
-      "ticker": "GH",
-      "portfolio_pct": 14.8,
-      "market_value_usd": 1490323.0,
-      "close_latest": 175.15,
-      "mcap_live_b": 23.5,
-      "sub16_unrestricted": "06_医疗器械与生命科学工具",
-      "buwen_score_v4": 38.31,
-      "buwen_tier_v4": "D_<50",
-      "rank_v4_25b": null,
-      "rank_v4_10b": 609,
-      "P1_v4": 41.12,
-      "P2_v4": 36.29,
-      "P3_v4": 75.82,
-      "P4_v4": 0.0,
-      "G5_risk_deduct": -0.0,
-      "data_sufficiency": "SUFFICIENT",
-      "side_panel_watch_flags": "",
-      "risk_labels": "",
-      "stale_xbrl_flag": false,
-      "ssot_status": "AVOID",
-      "ssot_verdict": "FAIL_40_BEAR_GATE",
-      "ssot_f9_tier": "T4",
-      "ssot_g_tier": "G3",
-      "ssot_pass_40_gate": false,
-      "sector_top3_peers": [
-        {
-          "ticker": "DXCM",
-          "buwen_score_v4": 75.45,
-          "rank_v4_10b": 24,
-          "mcap_live_b": 30.8,
-          "is_held": false
-        },
-        {
-          "ticker": "A",
-          "buwen_score_v4": 72.54,
-          "rank_v4_10b": 33,
-          "mcap_live_b": 52.2,
+          "mcap_live_b": 52.1,
           "is_held": false
         },
         {
@@ -481,19 +573,19 @@
     },
     {
       "ticker": "LLY",
-      "portfolio_pct": 13.7,
-      "market_value_usd": 1380194.0,
-      "close_latest": 1321.72,
-      "mcap_live_b": 1182.3,
+      "portfolio_pct": 14.4,
+      "market_value_usd": 1387806.0,
+      "close_latest": 1329.23,
+      "mcap_live_b": 1189.0,
       "sub16_unrestricted": "05_创新药与生物制药",
-      "buwen_score_v4": 77.05,
+      "buwen_score_v4": 77.03,
       "buwen_tier_v4": "A_70_80",
-      "rank_v4_25b": 20,
-      "rank_v4_10b": 21,
-      "P1_v4": 82.92,
+      "rank_v4_25b": 19,
+      "rank_v4_10b": 20,
+      "P1_v4": 82.91,
       "P2_v4": 82.8,
       "P3_v4": 70.32,
-      "P4_v4": 72.17,
+      "P4_v4": 72.08,
       "G5_risk_deduct": -0.0,
       "data_sufficiency": "SUFFICIENT",
       "side_panel_watch_flags": "PEAK_MARGIN_DECEL_WATCH",
@@ -507,91 +599,42 @@
       "sector_top3_peers": [
         {
           "ticker": "LLY",
-          "buwen_score_v4": 77.05,
-          "rank_v4_10b": 21,
-          "mcap_live_b": 1182.3,
+          "buwen_score_v4": 77.03,
+          "rank_v4_10b": 20,
+          "mcap_live_b": 1189.0,
           "is_held": true
         },
         {
           "ticker": "HALO",
-          "buwen_score_v4": 72.91,
+          "buwen_score_v4": 72.92,
           "rank_v4_10b": 31,
-          "mcap_live_b": 12.6,
+          "mcap_live_b": 12.5,
           "is_held": false
         },
         {
           "ticker": "ZTS",
-          "buwen_score_v4": 70.07,
-          "rank_v4_10b": 55,
-          "mcap_live_b": 68.1,
-          "is_held": false
-        }
-      ]
-    },
-    {
-      "ticker": "NVDA",
-      "portfolio_pct": 11.9,
-      "market_value_usd": 1193329.0,
-      "close_latest": 134.93,
-      "mcap_live_b": 3280.4,
-      "sub16_unrestricted": "01_半导体与设备",
-      "buwen_score_v4": 86.95,
-      "buwen_tier_v4": "S_80+",
-      "rank_v4_25b": 1,
-      "rank_v4_10b": 1,
-      "P1_v4": 86.35,
-      "P2_v4": 90.72,
-      "P3_v4": 100.0,
-      "P4_v4": 70.72,
-      "G5_risk_deduct": -0.0,
-      "data_sufficiency": "SUFFICIENT",
-      "side_panel_watch_flags": "V4_B2_BOTTLENECK_OE_YIELD",
-      "risk_labels": "",
-      "stale_xbrl_flag": false,
-      "ssot_status": "ACTIVE_CORE",
-      "ssot_verdict": "HOLD_POST_1209_10Q_SCENARIO_A2_NO_CHASE",
-      "ssot_f9_tier": "T2",
-      "ssot_g_tier": "G4",
-      "ssot_pass_40_gate": true,
-      "sector_top3_peers": [
-        {
-          "ticker": "NVDA",
-          "buwen_score_v4": 86.95,
-          "rank_v4_10b": 1,
-          "mcap_live_b": 3280.4,
-          "is_held": true
-        },
-        {
-          "ticker": "ASML",
-          "buwen_score_v4": 85.57,
-          "rank_v4_10b": 3,
-          "mcap_live_b": 517.7,
-          "is_held": false
-        },
-        {
-          "ticker": "AMAT",
-          "buwen_score_v4": 82.55,
-          "rank_v4_10b": 5,
-          "mcap_live_b": 239.7,
+          "buwen_score_v4": 70.06,
+          "rank_v4_10b": 54,
+          "mcap_live_b": 68.3,
           "is_held": false
         }
       ]
     },
     {
       "ticker": "U",
-      "portfolio_pct": 9.1,
-      "market_value_usd": 915122.0,
-      "close_latest": 51.5,
-      "mcap_live_b": 25.7,
+      "portfolio_pct": 9.0,
+      "market_value_usd": 870659.0,
+      "close_latest": 51.38,
+      "mcap_live_b": 25.6,
       "sub16_unrestricted": "03_企业软件与网安",
       "buwen_score_v4": 42.75,
       "buwen_tier_v4": "D_<50",
-      "rank_v4_25b": 352,
+      "rank_v4_25b": 353,
       "rank_v4_10b": 565,
       "P1_v4": 20.64,
       "P2_v4": 65.8,
       "P3_v4": 75.24,
-      "P4_v4": 9.31,
+      "P4_v4": 9.32,
       "G5_risk_deduct": -0.0,
       "data_sufficiency": "SUFFICIENT",
       "side_panel_watch_flags": "",
@@ -605,21 +648,21 @@
       "sector_top3_peers": [
         {
           "ticker": "MSFT",
-          "buwen_score_v4": 86.01,
+          "buwen_score_v4": 85.99,
           "rank_v4_10b": 2,
-          "mcap_live_b": 3423.6,
+          "mcap_live_b": 3433.3,
           "is_held": true
         },
         {
           "ticker": "INTU",
-          "buwen_score_v4": 84.96,
+          "buwen_score_v4": 84.95,
           "rank_v4_10b": 4,
-          "mcap_live_b": 77.4,
+          "mcap_live_b": 77.6,
           "is_held": false
         },
         {
           "ticker": "FICO",
-          "buwen_score_v4": 81.07,
+          "buwen_score_v4": 81.08,
           "rank_v4_10b": 8,
           "mcap_live_b": 17.1,
           "is_held": false
@@ -627,69 +670,20 @@
       ]
     },
     {
-      "ticker": "LRCX",
-      "portfolio_pct": 8.9,
-      "market_value_usd": 891430.0,
-      "close_latest": 180.08,
-      "mcap_live_b": 226.1,
-      "sub16_unrestricted": "01_半导体与设备",
-      "buwen_score_v4": 81.63,
-      "buwen_tier_v4": "S_80+",
-      "rank_v4_25b": 7,
-      "rank_v4_10b": 7,
-      "P1_v4": 92.7,
-      "P2_v4": 75.06,
-      "P3_v4": 82.18,
-      "P4_v4": 76.57,
-      "G5_risk_deduct": -0.0,
-      "data_sufficiency": "SUFFICIENT",
-      "side_panel_watch_flags": "V4_B2_BOTTLENECK_OE_YIELD",
-      "risk_labels": "",
-      "stale_xbrl_flag": false,
-      "ssot_status": "ACTIVE_CORE",
-      "ssot_verdict": "HOLD_CORE",
-      "ssot_f9_tier": "T2",
-      "ssot_g_tier": "G4",
-      "ssot_pass_40_gate": true,
-      "sector_top3_peers": [
-        {
-          "ticker": "NVDA",
-          "buwen_score_v4": 86.95,
-          "rank_v4_10b": 1,
-          "mcap_live_b": 3280.4,
-          "is_held": true
-        },
-        {
-          "ticker": "ASML",
-          "buwen_score_v4": 85.57,
-          "rank_v4_10b": 3,
-          "mcap_live_b": 517.7,
-          "is_held": false
-        },
-        {
-          "ticker": "AMAT",
-          "buwen_score_v4": 82.55,
-          "rank_v4_10b": 5,
-          "mcap_live_b": 239.7,
-          "is_held": false
-        }
-      ]
-    },
-    {
       "ticker": "NET",
       "portfolio_pct": 4.9,
-      "market_value_usd": 487948.0,
-      "close_latest": 388.59,
-      "mcap_live_b": 138.8,
+      "market_value_usd": 476411.0,
+      "close_latest": 395.37,
+      "mcap_live_b": 141.2,
       "sub16_unrestricted": "03_企业软件与网安",
       "buwen_score_v4": 50.56,
       "buwen_tier_v4": "C_50_60",
-      "rank_v4_25b": 291,
-      "rank_v4_10b": 447,
+      "rank_v4_25b": 290,
+      "rank_v4_10b": 444,
       "P1_v4": 51.01,
       "P2_v4": 72.78,
       "P3_v4": 71.86,
-      "P4_v4": 6.58,
+      "P4_v4": 6.61,
       "G5_risk_deduct": -0.0,
       "data_sufficiency": "SUFFICIENT",
       "side_panel_watch_flags": "",
@@ -703,21 +697,21 @@
       "sector_top3_peers": [
         {
           "ticker": "MSFT",
-          "buwen_score_v4": 86.01,
+          "buwen_score_v4": 85.99,
           "rank_v4_10b": 2,
-          "mcap_live_b": 3423.6,
+          "mcap_live_b": 3433.3,
           "is_held": true
         },
         {
           "ticker": "INTU",
-          "buwen_score_v4": 84.96,
+          "buwen_score_v4": 84.95,
           "rank_v4_10b": 4,
-          "mcap_live_b": 77.4,
+          "mcap_live_b": 77.6,
           "is_held": false
         },
         {
           "ticker": "FICO",
-          "buwen_score_v4": 81.07,
+          "buwen_score_v4": 81.08,
           "rank_v4_10b": 8,
           "mcap_live_b": 17.1,
           "is_held": false
@@ -726,19 +720,19 @@
     },
     {
       "ticker": "MSFT",
-      "portfolio_pct": 4.4,
-      "market_value_usd": 446373.0,
-      "close_latest": 458.91,
-      "mcap_live_b": 3423.6,
+      "portfolio_pct": 4.6,
+      "market_value_usd": 446519.0,
+      "close_latest": 460.21,
+      "mcap_live_b": 3433.3,
       "sub16_unrestricted": "03_企业软件与网安",
-      "buwen_score_v4": 86.01,
+      "buwen_score_v4": 85.99,
       "buwen_tier_v4": "S_80+",
       "rank_v4_25b": 2,
       "rank_v4_10b": 2,
       "P1_v4": 82.4,
       "P2_v4": 87.56,
       "P3_v4": 100.0,
-      "P4_v4": 74.06,
+      "P4_v4": 74.0,
       "G5_risk_deduct": -0.0,
       "data_sufficiency": "SUFFICIENT",
       "side_panel_watch_flags": "V4_B2_BOTTLENECK_OE_YIELD",
@@ -752,21 +746,21 @@
       "sector_top3_peers": [
         {
           "ticker": "MSFT",
-          "buwen_score_v4": 86.01,
+          "buwen_score_v4": 85.99,
           "rank_v4_10b": 2,
-          "mcap_live_b": 3423.6,
+          "mcap_live_b": 3433.3,
           "is_held": true
         },
         {
           "ticker": "INTU",
-          "buwen_score_v4": 84.96,
+          "buwen_score_v4": 84.95,
           "rank_v4_10b": 4,
-          "mcap_live_b": 77.4,
+          "mcap_live_b": 77.6,
           "is_held": false
         },
         {
           "ticker": "FICO",
-          "buwen_score_v4": 81.07,
+          "buwen_score_v4": 81.08,
           "rank_v4_10b": 8,
           "mcap_live_b": 17.1,
           "is_held": false
@@ -775,10 +769,10 @@
     },
     {
       "ticker": "SPCX",
-      "portfolio_pct": 3.5,
-      "market_value_usd": 347098.0,
-      "close_latest": 150.35,
-      "mcap_live_b": 1875.6,
+      "portfolio_pct": 3.6,
+      "market_value_usd": 343850.0,
+      "close_latest": 154.91,
+      "mcap_live_b": 1932.5,
       "sub16_unrestricted": "08_航空航天与国防军工",
       "buwen_score_v4": null,
       "buwen_tier_v4": "INSUFFICIENT_DATA",
@@ -801,21 +795,21 @@
       "sector_top3_peers": [
         {
           "ticker": "TDG",
-          "buwen_score_v4": 65.08,
+          "buwen_score_v4": 65.01,
           "rank_v4_10b": 112,
-          "mcap_live_b": 73.2,
+          "mcap_live_b": 74.2,
           "is_held": false
         },
         {
           "ticker": "RTX",
-          "buwen_score_v4": 64.44,
+          "buwen_score_v4": 64.39,
           "rank_v4_10b": 126,
-          "mcap_live_b": 284.0,
+          "mcap_live_b": 287.6,
           "is_held": false
         },
         {
           "ticker": "HEI",
-          "buwen_score_v4": 61.63,
+          "buwen_score_v4": 61.62,
           "rank_v4_10b": 174,
           "mcap_live_b": 48.9,
           "is_held": false

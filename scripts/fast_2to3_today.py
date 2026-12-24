@@ -566,14 +566,14 @@ def _load_reg_tox_maps(codes: list[str], sig_date: str, buy_date: str) -> tuple[
             finally:
                 con.close()
 
-    # P0.3 & P0.7: 接入 s44_rules_engine PIT 重点监控名单与 SFC_PQ+CNINFO 监管函
+    # P0.3 & P0.7: 接入 s44_rules_engine PIT 重点监控名单与 SFC_PQ+CNINFO 监管函（fail-closed）
     try:
         zdjk_pit = _s44_eng.load_zdjk_pit(sig_date, buy_date)
         for c6_z in cset:
             if c6_z in zdjk_pit:
                 reg_set.add(c6_z)
     except Exception as _ez:
-        sys.stderr.write(f"[WARN] load_zdjk_pit error in 2to3: {_ez}\n")
+        raise RuntimeError(f"fail-closed: load_zdjk_pit error in 2to3: {_ez}") from _ez
 
     try:
         sfc_cal = _s44_eng.get_sfc_calendar()
@@ -584,7 +584,7 @@ def _load_reg_tox_maps(codes: list[str], sig_date: str, buy_date: str) -> tuple[
             if int(ri.get("reg_letter_10d", 0) or 0) > 0 or int(ri.get("reg_risk_10d", 0) or 0) > 0 or int(ri.get("halt_10d", 0) or 0) > 0:
                 reg_set.add(c6_r)
     except Exception as _er:
-        sys.stderr.write(f"[WARN] load_reg_pit error in 2to3: {_er}\n")
+        raise RuntimeError(f"fail-closed: load_reg_pit error in 2to3: {_er}") from _er
 
     return tox_set, reg_set
 

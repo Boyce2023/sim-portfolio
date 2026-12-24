@@ -601,9 +601,10 @@ class RD074DataStore:
     def _get_5d_reports(self, win5_dts: list[str], trade_date: str) -> tuple[Counter[str], Counter[str]]:
         rep_cnt: Counter[str] = Counter()
         rep_fc: Counter[str] = Counter()
-        for d in win5_dts:
-            if d > trade_date:
-                continue
+        dts_use = list(win5_dts)
+        if self.overnight_cutoff_ts and self.overnight_cutoff_ts[:10] > trade_date:
+            dts_use.append(self.overnight_cutoff_ts[:10])
+        for d in dts_use:
             for c6, is_fc in self.rep_by_dt.get(d, []):
                 for lid in self.code_to_l3.get(c6, []):
                     rep_cnt[lid] += 1

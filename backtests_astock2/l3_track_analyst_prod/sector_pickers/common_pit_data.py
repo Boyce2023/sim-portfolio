@@ -53,12 +53,13 @@ def load_pool_pit_snapshot(codes: list[str], trade_date: str) -> pd.DataFrame:
 
     sfc = (
         pl.scan_parquet(SFC_PQ)
-        .select(["date", "code6", "name", "is_st", "amt_yi", "amt_20d_mean", "real_free_mcap_yi", "fund_hold_pct_float"])
+        .select(["date", "code6", "name", "mkt", "is_st", "listed_days", "amt_yi", "amt_20d_mean", "real_free_mcap_yi", "fund_hold_pct_float"])
         .filter((pl.col("code6").is_in(codes)) & (pl.col("date").cast(pl.String).str.slice(0, 10) >= d_sfc0) & (pl.col("date").cast(pl.String).str.slice(0, 10) <= trade_date))
         .with_columns(pl.col("date").cast(pl.String).str.slice(0, 10).alias("dt"))
         .sort(["code6", "dt"])
         .collect(engine="streaming")
         .to_pandas()
+        .drop_duplicates(subset=["code6", "dt"], keep="last")
     )
     px = (
         pl.scan_parquet(DAILY_PQ)
@@ -100,11 +101,18 @@ def load_pool_pit_snapshot(codes: list[str], trade_date: str) -> pd.DataFrame:
         if gs.empty:
             continue
         last = gs.iloc[-1]
+        # Engineering guard: skip suspended/stale stocks, 30cm BSE, and IPOs <= 20d
+        if str(last["dt"]) != trade_date or str(last["mkt"]) == "30cm":
+            continue
+        ld = float(last["listed_days"]) if pd.notna(last["listed_days"]) else 0.0
+        if ld <= 20:
+            continue
         a20 = float(last["amt_20d_mean"]) if pd.notna(last["amt_20d_mean"]) else np.nan
         vr5 = float(gs["amt_yi"].tail(5).mean() / a20) if (np.isfinite(a20) and a20 > 0) else np.nan
         gp = px[px["code6"] == c]
-        r20 = float(gp["ac"].iloc[-1] / gp["ac"].iloc[-21] - 1.0) if len(gp) >= 21 else (float(gp["ac"].iloc[-1] / gp["ac"].iloc[0] - 1.0) if len(gp) >= 5 else np.nan)
-        r60 = float(gp["ac"].iloc[-1] / gp["ac"].iloc[-61] - 1.0) if len(gp) >= 61 else (float(gp["ac"].iloc[-1] / gp["ac"].iloc[0] - 1.0) if len(gp) >= 5 else np.nan)
+        gp = gp[np.isfinite(gp["ac"]) & (gp["ac"] > 0)]
+        r20 = float(gp["ac"].iloc[-1] / gp["ac"].iloc[-21] - 1.0) if (len(gp) >= 21 and gp["ac"].iloc[-21] > 0) else (float(gp["ac"].iloc[-1] / gp["ac"].iloc[0] - 1.0) if (len(gp) >= 5 and gp["ac"].iloc[0] > 0) else np.nan)
+        r60 = float(gp["ac"].iloc[-1] / gp["ac"].iloc[-61] - 1.0) if (len(gp) >= 61 and gp["ac"].iloc[-61] > 0) else (float(gp["ac"].iloc[-1] / gp["ac"].iloc[0] - 1.0) if (len(gp) >= 5 and gp["ac"].iloc[0] > 0) else np.nan)
         rows.append({
             "code": c, "name": str(last["name"] or c), "is_st": bool(last["is_st"]),
             "fmcap_yi": float(last["real_free_mcap_yi"]) if pd.notna(last["real_free_mcap_yi"]) else np.nan,

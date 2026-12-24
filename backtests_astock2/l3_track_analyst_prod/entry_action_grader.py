@@ -27,12 +27,13 @@ def load_t0_pool_stats(codes: list[str], trade_date: str) -> dict[str, Any]:
         con = duckdb.connect(":memory:")
         df = con.execute(f"""
             SELECT substr(ticker,1,6) AS c, strftime(date,'%Y-%m-%d') AS dt,
-                   close/NULLIF(qfq_factor,0) AS ac
+                   CASE WHEN qfq_factor > 0 THEN close/qfq_factor ELSE NULL END AS ac
             FROM read_parquet('{pq}')
             WHERE substr(ticker,1,6) IN ({c_in})
               AND date <= DATE '{trade_date}' AND date >= DATE '{trade_date}' - INTERVAL 45 DAY
             ORDER BY c, dt
         """).df()
+        df = df[np.isfinite(df["ac"]) & (df["ac"] > 0)].copy()
         t0_rets, lu_codes, r20s = [], [], []
         for c, g in df.groupby("c"):
             g = g.sort_values("dt")
@@ -305,7 +306,7 @@ def update_and_check_hold_watch(
         if held >= 15:
             alerts.append(f"清仓到期：「{nm}」已满15天(累计{cum_pct:+.1f}%)，按周期收官")
         elif below2:
-            if tier_h == "S" and is_true_yang and not item.get("true_yang_used"):
+            if tier_h in ("S+", "S") and is_true_yang and not item.get("true_yang_used"):
                 alerts.append(f"真阳免死：「{nm}」S档连破5日线但收真阳(累计{cum_pct:+.1f}%)，豁免续持1天")
                 keep.append({**item, "true_yang_used": True})
             else:
@@ -336,7 +337,9 @@ def format_auction_feishu_msg(
     mkt_gap = float(grade.get("mkt_t1_gap", 0.0))
     t1_ex = float(grade.get("t1_ex_gap", grade["t1_gap"] - mkt_gap))
     tier = str(grade.get("buy_tier") or "")
+    c5 = grade.get("core5_score")
     v2 = grade.get("v2_score")
+    score_lbl = f"{float(c5):.2f}" if c5 is not None else (f"{float(v2):+.1f}" if v2 is not None else "")
     picks_by_rk = {int(p.get("track_rank", 0)): p for p in (sector_picks or [])}
     res_map = resonance_map or {}
     t1_s = _fmt_pct(float(grade["t1_gap"]), "+", "低开")
@@ -344,13 +347,17 @@ def format_auction_feishu_msg(
     circ = ("①", "②", "③")
 
     lines = [f"09:25 定稿 {today_str[5:].replace('-', '/')}"]
+    if not (is_buy and tier in ("S+", "S", "A")):
+        nm1_b = bulls[0] if bulls else ""
+        lines.append(f"今日第1名「{nm1_b}」未达 S+/S/A 档（{t1_s}，{ex_s}），空仓不展示买单。")
+        return "\n".join(lines)
     for idx, nm in enumerate(bulls[:3], 1):
         sp = picks_by_rk.get(idx)
         lf = (sp.get("lifeline", "") if sp else "").split("（")[0]
         parts = [f"{idx}. {nm}"]
         if idx == 1:
-            if is_buy and tier in ("S", "A"):
-                parts.append(f"{tier}档({float(v2):+.1f})" if v2 is not None else f"{tier}档")
+            if is_buy and tier in ("S+", "S", "A"):
+                parts.append(f"{tier}档({score_lbl})" if score_lbl else f"{tier}档")
             parts.append(f"{t1_s}({ex_s})")
         elif idx in res_map:
             parts.append(f"共振({res_map[idx]:+.1f})")
@@ -387,26 +394,32 @@ def format_interleaved_auction_chat_md(
     bulls = list(state.get("bullish_names") or [])
     nm1 = bulls[0] if bulls else ""
     tier = str(grade.get("buy_tier") or "")
+    c5 = grade.get("core5_score")
     v2 = grade.get("v2_score")
+    score_lbl = f"{float(c5):.2f}" if c5 is not None else (f"{float(v2):+.1f}" if v2 is not None else "")
     t1_ex = float(grade.get("t1_ex_gap", 0.0))
     t1_s = _fmt_pct(float(grade["t1_gap"]), "+", "低开")
-    if is_buy and tier in ("S", "A"):
-        t_lbl = f"{tier}档({float(v2):+.1f})" if v2 is not None else f"{tier}档"
+    if is_buy and tier in ("S+", "S", "A"):
+        t_lbl = f"{tier}档({score_lbl})" if score_lbl else f"{tier}档"
         head = f"`{today_str[5:].replace('-','/')} 定稿：{nm1} {t_lbl}，竞价 {t1_s}（超大盘 {t1_ex:+.2f}%）。`"
     else:
-        head = f"`{today_str[5:].replace('-','/')} 定稿：{nm1} 未达标（超大盘 {t1_ex:+.2f}%），今天先看。`"
+        head = f"`{today_str[5:].replace('-','/')} 定稿：{nm1} 未达标（core5={score_lbl}，超大盘 {t1_ex:+.2f}%），今天先看。`"
     picks_by_rk = {int(p.get("track_rank", 0)): p for p in (sector_picks or [])}
     res_map = resonance_map or {}
     tgaps = track_gaps or {}
+    if not (is_buy and tier in ("S+", "S", "A")):
+        out = [f"`{today_str[5:].replace('-','/')} 定稿：今日无 S+/S/A 档（{nm1} 未达标，超大盘 {t1_ex:+.2f}%），空仓观望。`", ""]
+        if table_30d_md:
+            out.extend(["### 过去 30 个交易日记录（仅 S+/S/A）", "", table_30d_md])
+        return "\n".join(out)
     out = [head, ""]
     for idx, nm in enumerate(bulls[:3], 1):
         sp = picks_by_rk.get(idx)
-        is_fb = bool(sp.get("is_fallback")) if sp else True
         lf = (sp.get("lifeline", "") if sp else "").split("（")[0]
         parts = [f"### {idx}. {nm}"]
         if idx == 1:
-            if is_buy and tier in ("S", "A"):
-                t_tag = f"{tier}档({float(v2):+.1f})" if v2 is not None else f"{tier}档"
+            if is_buy and tier in ("S+", "S", "A"):
+                t_tag = f"{tier}档({score_lbl})" if score_lbl else f"{tier}档"
                 parts.append(f"**`{t_tag}`**")
             parts.append(f"{t1_s}(超{t1_ex:+.2f}%)")
         else:
@@ -431,7 +444,17 @@ def format_interleaved_auction_chat_md(
             out.append("\n".join(rows))
             out.append("")
 
-    if "std_gap" in grade:
+    if "core5_score" in grade:
+        p1 = int(round(float(grade.get("rk_top2", 0.0)) * 100))
+        p2 = int(round(float(grade.get("rk_ex1", 0.0)) * 100))
+        p3 = int(round(float(grade.get("rk_fq", 0.0)) * 100))
+        p4 = int(round(float(grade.get("rk_r60", 0.0)) * 100))
+        p5 = int(round(float(grade.get("rk_low_vr", 0.0)) * 100))
+        out.append(f"5 排名：前2高开 P{p1} | 剔头名竞价 P{p2} | 公募增配 P{p3} | 60日趋势 P{p4} | 低放量 P{p5} → core5={float(grade['core5_score']):.2f}")
+        if grade.get("exec_guide"):
+            out.append(f"执行：{grade['exec_guide']}")
+        out.append("")
+    elif "std_gap" in grade:
         sd, sh, bw = float(grade["std_gap"]), float(grade["top1_pos_share"]) * 100.0, float(grade["bowley"])
         mc, r20 = float(grade.get("mcap_minus_eq", 0.0)), float(grade.get("track_r20_prev", 0.0))
         lu, lum, eq5 = grade.get("t0_lu_cnt"), grade.get("lu_med_gap"), grade.get("eq5_score")

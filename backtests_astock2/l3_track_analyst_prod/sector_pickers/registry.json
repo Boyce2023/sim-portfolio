@@ -35,15 +35,16 @@
     },
     {
       "sector_id": "jiadian_chuhai",
-      "display_name": "家电家居与轻工纺服出海",
+      "display_name": "家电家居与轻工纺服出海（已审4细分）",
       "module": "jiadian_chuhai_v1",
       "archetype": "P2_inst_low_swing + P3_youzi_pulse",
-      "status": "PAUSED_FAILED_E2E",
+      "status": "ACTIVE",
       "top_k": 3,
       "match_l1_keywords": ["家电家居与轻工纺服出海"],
+      "allowed_l3_segments": ["白电与冰洗空调", "黑电与智能显示", "扫地机与清洁电器", "厨房与创意小家电"],
       "washout_lifeline": "扫地机看连破2日10日线；白电/黑电看连破2日5日线；厨房小家电看1日破5日线",
-      "verified_on": "2026-12-23_FAILED_2025_AND_UNREVIEWED3",
-      "backtest_ref": "sim-portfolio/backtests_astock2/rd083_rare_earth_metals_picker/audit_active_plugins_e2e_2y.py"
+      "verified_on": "2026-12-23_REV4_ONLY_V3_D10_PLUS592",
+      "backtest_ref": "sim-portfolio/backtests_astock2/rd089_clean_3stage_upgrade/rd089_p3_stock_alpha_oos.py"
     },
     {
       "sector_id": "wenlv_retail",

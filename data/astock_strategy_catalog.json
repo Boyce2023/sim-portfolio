@@ -1,12 +1,11 @@
 {
   "schema": "astock_strategy_catalog_v1",
   "version": "S6.2",
-  "updated_at": "2026-12-17T16:00:00+08:00",
+  "updated_at": "2026-12-23T23:45:00+08:00",
   "layers": {
     "L1_MAIN_CORE": "1号主钱袋·强占位核心(绝不给低顺位让路)",
     "L2_MAIN_YIELD": "1号主钱袋·尾部空仓让路层(空仓日买入,次日09:25给高顺位让路: 20cm三腿KeepZT > 控异动V3无条件plan_A)",
-    "L3_SUB_ACCOUNT": "2号独立钱袋·分账副仓(绝不碰1号主钱袋槽位)",
-    "L4_WATCH": "零资金观察池(每日通报盯盘,绝不放真钱)",
+    "STAGING_PENDING": "待定策略/等待区(所有未进主仓的候选、原副仓与原观察池全部合并归拢，绝不占主仓槽位，绝不向Buwen日常推送)",
     "RETIRED": "永久退役(禁止启用)"
   },
   "lifecycle_order": [
@@ -213,7 +212,7 @@
     {
       "id": "s_duli_20cm",
       "name": "独立20cm",
-      "layer": "L3_SUB_ACCOUNT",
+      "layer": "STAGING_PENDING",
       "prio": 99.0,
       "stage": "V3_GATE_PASSED",
       "effective_period": "2026年7月后有效",
@@ -229,7 +228,7 @@
     {
       "id": "s_y4a_gzb",
       "name": "大成交炸板反包",
-      "layer": "L3_SUB_ACCOUNT",
+      "layer": "STAGING_PENDING",
       "prio": 99.0,
       "stage": "V3_GATE_PASSED",
       "effective_period": "5年常驻(2021.11起)",
@@ -245,7 +244,7 @@
     {
       "id": "s_y5_washout",
       "name": "高标缩量洗盘反包",
-      "layer": "L3_SUB_ACCOUNT",
+      "layer": "STAGING_PENDING",
       "prio": 99.0,
       "stage": "V3_GATE_PASSED",
       "effective_period": "2025年起放量有效",
@@ -261,7 +260,7 @@
     {
       "id": "s_m5b_abn",
       "name": "大容量放量控异动",
-      "layer": "L3_SUB_ACCOUNT",
+      "layer": "STAGING_PENDING",
       "prio": 99.0,
       "stage": "V3_GATE_PASSED",
       "effective_period": "5年全正(T+1)",
@@ -277,7 +276,7 @@
     {
       "id": "s_c1_deepdip",
       "name": "20cm深水反抽",
-      "layer": "L3_SUB_ACCOUNT",
+      "layer": "STAGING_PENDING",
       "prio": 99.0,
       "stage": "V3_GATE_PASSED",
       "effective_period": "2025年起且>=1.3T",
@@ -309,7 +308,7 @@
     {
       "id": "s_core30_ma5_watch",
       "name": "30亿中军回踩5日线",
-      "layer": "L4_WATCH",
+      "layer": "STAGING_PENDING",
       "prio": 99.0,
       "stage": "V3_GATE_PASSED",
       "effective_period": "2026年11月后有效",
@@ -323,7 +322,7 @@
     {
       "id": "s_proto_a_3to4_watch",
       "name": "行业放量三进四",
-      "layer": "L4_WATCH",
+      "layer": "STAGING_PENDING",
       "prio": 99.0,
       "stage": "V3_GATE_PASSED",
       "effective_period": "2026年7月后有效",
@@ -337,7 +336,7 @@
     {
       "id": "s_y1b_ice2d",
       "name": "连冰高标破局",
-      "layer": "L4_WATCH",
+      "layer": "STAGING_PENDING",
       "prio": 99.0,
       "stage": "RAW_DISCOVERY",
       "effective_period": "5年全正(极稀疏)",

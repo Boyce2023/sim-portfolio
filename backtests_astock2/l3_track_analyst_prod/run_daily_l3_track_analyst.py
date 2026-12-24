@@ -37,6 +37,8 @@ from entry_action_grader import (  # noqa: E402
 )
 from sector_stock_picker import build_sector_stock_hint, collect_required_codes  # noqa: E402
 from live_forward_ledger import build_30d_report_md, record_auction_pick, settle_open_records  # noqa: E402
+from v3_packet_enhancer import upgrade_packet_to_v3  # noqa: E402
+from rank_core5_grader import compute_eod_pre_grade, compute_live_rank_core5  # noqa: E402
 
 CLAUDE_HEADLESS = "/Users/huaichuaibeimeng/.claude/nexus/scripts/claude-headless"
 FS_REPLY = Path("/Users/huaichuaibeimeng/.claude/session-remote/fs-reply.sh")
@@ -166,30 +168,26 @@ def _run_auction_slot(args: argparse.Namespace, now_cst: dt.datetime) -> int:
         radar = compute_eod_radar(mats, trade_date, nm1, l1_1)
     og1 = radar["og1"]
     c1 = mats["seg_to_codes"].get(nm1, [])
-    cog = mats["grp_to_codes"].get(og1, [])
-    all_mkt_codes = sorted({c for cs in mats["grp_to_codes"].values() for c in cs})
+    all_l3_codes = sorted({c for cs in mats["seg_to_codes"].values() for c in cs})
+    all_mkt_codes = sorted(set(all_l3_codes) | {c for cs in mats["grp_to_codes"].values() for c in cs})
     extra_pick_codes = collect_required_codes(state.get("bullish_names", [])[:3])
-    gaps = fetch_live_auction_gaps(all_mkt_codes + c1 + cog + extra_pick_codes)
-    g1_vals = [gaps[c][1] for c in c1 if c in gaps]
-    og_vals = [gaps[c][1] for c in cog if c in gaps]
-    mkt_vals = [gaps[c][1] for c in all_mkt_codes if c in gaps]
+    gaps = fetch_live_auction_gaps(sorted(set(all_mkt_codes) | set(extra_pick_codes)))
+    g1_vals = [float(gaps[c][1]) for c in c1 if c in gaps and np.isfinite(gaps[c][1])]
+    mkt_vals = [float(gaps[c][1]) for c in all_mkt_codes if c in gaps and np.isfinite(gaps[c][1])]
     if not g1_vals:
         print(f"[ABORT] Live 09:25 open gaps unavailable for {nm1}.", file=sys.stderr)
         return 3
     t1_gap = float(sum(g1_vals) / len(g1_vals))
-    og_gap = float(sum(og_vals) / len(og_vals)) if og_vals else 0.0
     mkt_gap = float(sum(mkt_vals) / len(mkt_vals)) if mkt_vals else 0.0
-    t0_stats = load_t0_pool_stats(c1, trade_date)
-    code_gaps = {c: gaps[c][1] for c in c1 if c in gaps}
-    code_mcaps = fetch_live_auction_mcaps(c1)
-    structure = compute_auction_structure(g1_vals, t0_stats=t0_stats, code_gaps=code_gaps, code_mcaps=code_mcaps)
-    grade = classify_action(radar, t1_gap=t1_gap, og_t1_gap=og_gap, mkt_t1_gap=mkt_gap, structure=structure)
-    # Unverified #2/#3 G8-V2 resonance_map removed on 2026-12-23 (2Y audit: #2/#3 2026 D10 net vs CSI300 = -0.68% / -1.96%).
+    grade = compute_live_rank_core5(
+        trade_date=trade_date, nm1=nm1, seg_to_codes=mats["seg_to_codes"],
+        live_gaps=gaps, mkt_gap=mkt_gap,
+        mkt_amt_t=float(radar.get("mkt_amt_t") or 0.0), st_l3=int(radar.get("st_l3") or 1),
+    )
     resonance_map: dict[int, float] = {}
-    # Unverified dip_watch_queue removed on 2026-12-23 (2Y audit: D5 net vs CSI300 = -0.24%, win 43%).
     dip_ready: list[str] = []
     buy_tier = str(grade.get("buy_tier") or "")
-    buy_item = {"entry_date": today_str, "nm1": nm1, "og1": og1, "buy_tier": buy_tier, "true_yang_used": False} if (grade["category"] == "能买" and buy_tier in ("S", "A")) else None
+    buy_item = {"entry_date": today_str, "nm1": nm1, "og1": og1, "buy_tier": buy_tier, "true_yang_used": False} if (grade["category"] == "能买" and buy_tier in ("S+", "S", "A")) else None
     if buy_item and not args.dry_run:
         update_and_check_hold_watch(mats, trade_date, new_buy_item=buy_item, write_disk=True)
     stock_hint, sector_picks = "", []
@@ -273,7 +271,9 @@ def main() -> int:
 
     ov_cutoff = now_cst.strftime("%Y-%m-%d %H:%M:%S") if (args.slot == "morning" and not args.date) else None
     store = Final221DataStore(target_dates=[trade_date], load_text_sources=True, overnight_cutoff_ts=ov_cutoff)
-    pkt = store.build_packet(trade_date, section_id=f"#LIVE_{args.slot.upper()}", anonymize=True)
+    base_pkt = store.build_packet(trade_date, section_id=f"#LIVE_{args.slot.upper()}", anonymize=True)
+    hi_ts = ov_cutoff or f"{trade_date} 23:59:59"
+    pkt = upgrade_packet_to_v3(store, base_pkt, trade_date, hi_ts=hi_ts, anonymize=True)
 
     if args.slot == "morning" and prev_same_day and state.get("morning_pushed") and not args.force and not args.dry_run:
         print(f"[SKIP] Morning report already pushed for {trade_date}.", flush=True)
@@ -294,7 +294,7 @@ def main() -> int:
         mats = load_daily_matrices(start_date="2026-06-01")
         lid1 = parsed["bullish_tracks"][0]
         radar = compute_eod_radar(mats, trade_date, store.l3_map[lid1]["l3"], store.l3_map[lid1]["l1"])
-        pre_grade = classify_action(radar, t1_gap=None)
+        pre_grade = compute_eod_pre_grade(trade_date, store.l3_map[lid1]["l3"], mats["seg_to_codes"])
         dip_ready = []  # dip_watch_queue removed on 2026-12-23 after failing 2Y CSI300 net excess audit
         sell_alerts = update_and_check_hold_watch(mats, trade_date, new_buy_item=None, write_disk=(args.slot == "eod" and not args.dry_run))
     except Exception as _exc:

@@ -153,9 +153,9 @@ def fetch_tencent_batch(q_list: list[str]) -> dict[str, dict]:
             code = f[2] if len(f) > 2 and f[2] else sym[-6:]
             c_price = float(f[3] or 0)
             prev_c = float(f[4] or 0)
-            op = float(f[5] or 0) or c_price
-            hp = float(f[33] or 0) or c_price
-            lp = float(f[34] or 0) or c_price
+            op = float(f[5] or 0)
+            hp = float(f[33] or 0) or (c_price if op > 0 else 0.0)
+            lp = float(f[34] or 0) or (c_price if op > 0 else 0.0)
             amt = float(f[37] or 0) * 10000.0
             to = float(f[38] or 0)
             dt8 = str(f[30]).strip()[:8] if len(f) > 30 else ""
@@ -845,7 +845,7 @@ def build_premarket_cache() -> dict:
                         tox_hit = True
                         break
             except Exception as e:
-                print(f"[WARN] DB_PIT_NOTICES query error: {e}", file=sys.stderr)
+                raise RuntimeError(f"fail-closed: DB_PIT_NOTICES query error: {e}") from e
             con.close()
 
         recent_ex_letters = [x for x in ex_reg[ex] if w5_start <= x[0] <= d1_date]

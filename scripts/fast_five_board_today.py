@@ -289,7 +289,7 @@ def print_five_board_section():
             yizi_f5 = _count_yizi_first5(bars_sig, real_streak)
             sig_close = bars_sig[-1][2]
             cap55 = round(sig_close * 1.055, 2)
-            lock_pct, lock_end = _get_lock_pct(c6, today_str, free_map, all_map)
+            lock_pct, lock_end = _get_lock_pct(c6, sig_date, free_map, all_map)
             q = quotes.get(c6, {})
             mcap = q.get("mcap", 0.0)
             if lock_pct is not None and lock_pct < 99.0:
@@ -319,9 +319,11 @@ def print_five_board_section():
             let10 = int(reg_r.get("reg_letter_10d", 0) or 0)
             risk10 = int(reg_r.get("reg_risk_10d", 0) or 0)
             halt10 = int(reg_r.get("halt_10d", 0) or 0)
-            sp10 = float(abn_r.get("space_10d100", 100.0)) if abn_r else 100.0
-            sp30 = float(abn_r.get("space_30d200", 200.0)) if abn_r else 200.0
+            sp10 = float(abn_r.get("space_10d100", -1.0)) if abn_r else -1.0
+            sp30 = float(abn_r.get("space_30d200", -1.0)) if abn_r else -1.0
             s44_blocks = []
+            if not abn_r:
+                s44_blocks.append("A3/A4异动空间缺失fail-closed")
             if amt_veto_lt13t:
                 s44_blocks.append(f"U6_成交{amt_yi:.0f}亿<1.3T")
             elif amt_veto_ge22t:

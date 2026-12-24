@@ -53,11 +53,12 @@ def record_auction_pick(
             picks_list.append({
                 "code": str(s.get("code") or s.get("code6") or "")[:6],
                 "name": str(s.get("name") or ""),
+                "role_short": s.get("role_short") or "",
                 "open_gap": s.get("open_gap"),
                 "score": s.get("score"),
             })
         norm_picks.append({
-            "plugin": p.get("plugin") or p.get("sector") or "",
+            "plugin": p.get("sector_id") or p.get("plugin") or p.get("sector") or "",
             "segment": p.get("segment") or p.get("seg") or "",
             "lifeline": p.get("lifeline") or p.get("exit_rule") or "",
             "picks": picks_list,
@@ -70,7 +71,8 @@ def record_auction_pick(
         "bullish_top3": bullish_names[:3],
         "category": grade.get("category", ""),
         "buy_tier": grade.get("buy_tier", ""),
-        "v2_score": grade.get("v2_score"),
+        "core5_score": grade.get("core5_score"),
+        "v2_score": grade.get("core5_score", grade.get("v2_score")),
         "eq5_score": grade.get("eq5_score"),
         "t1_gap": grade.get("t1_gap"),
         "mkt_t1_gap": grade.get("mkt_t1_gap"),
@@ -104,6 +106,17 @@ def _load_pool_codes() -> dict[str, list[str]]:
             cs = s.get("codes") or [x.get("code") or x.get("code6") for x in (s.get("stocks") or []) if isinstance(x, dict)]
             if nm and cs:
                 out[nm] = [str(c)[:6] for c in cs if c]
+    alias_p = POOLS_JSON.parent / "l3_rename_alias_20261223.json"
+    if alias_p.exists():
+        try:
+            al = json.loads(alias_p.read_text(encoding="utf-8"))
+            for old_nm, tgts in (al.get("alias_to_targets") or {}).items():
+                if old_nm not in out and isinstance(tgts, list):
+                    merged = sorted({c for t in tgts for c in out.get(t, [])})
+                    if merged:
+                        out[old_nm] = merged
+        except Exception:
+            pass
     return out
 
 
@@ -128,11 +141,13 @@ def settle_open_records(dry_run: bool = False) -> dict[str, Any]:
     c_in = ",".join(f"'{c}'" for c in sorted(need_codes))
     df = con.execute(f"""
         SELECT strftime(date,'%Y-%m-%d') AS dt, substr(ticker,1,6) AS c,
-               open/NULLIF(qfq_factor,0) AS ao, close/NULLIF(qfq_factor,0) AS ac
+               CASE WHEN qfq_factor > 0 THEN open/qfq_factor ELSE NULL END AS ao,
+               CASE WHEN qfq_factor > 0 THEN close/qfq_factor ELSE NULL END AS ac
         FROM read_parquet('{DAILY_PQ}')
         WHERE date >= DATE '{min_dt}' AND substr(ticker,1,6) IN ({c_in})
         ORDER BY c, dt
     """).df()
+    df = df[np.isfinite(df["ao"]) & np.isfinite(df["ac"]) & (df["ao"] > 0) & (df["ac"] > 0)].copy()
     all_dts = sorted(df["dt"].unique())
     dt_i = {d: i for i, d in enumerate(all_dts)}
     by_c = {c: {row.dt: (float(row.ao), float(row.ac)) for row in g.itertuples(index=False)} for c, g in df.groupby("c")}
@@ -164,7 +179,7 @@ def settle_open_records(dry_run: bool = False) -> dict[str, Any]:
         "open": sum(1 for r in recs if r.get("status") != "CLOSED"),
         "by_tier": {},
     }
-    for tier in ("S", "A", "B"):
+    for tier in ("S+", "S", "A", "B"):
         ts = [r for r in recs if r.get("buy_tier") == tier]
         d5s = [r["settled"]["d5"] for r in ts if "d5" in (r.get("settled") or {})]
         summary["by_tier"][tier] = {"n": len(ts), "n_d5": len(d5s), "mean_d5": round(float(np.mean(d5s)), 2) if d5s else None}
@@ -184,60 +199,52 @@ if __name__ == "__main__":
 
 
 LATEST_30D_MD = THIS_DIR / "latest_30d_table.md"
+V3_SSOT_PQ = THIS_DIR / "v3_core5_history_ssot.parquet"
 SSOT_PQ = THIS_DIR / "c1_2y_signals_ssot.parquet"
 DAILY_LEDGER_JSONL = THIS_DIR / "daily_picks_ledger.jsonl"
+V3_LIVE_CUTOVER_BUY_DATE = "2026-12-24"
 
 
 def build_30d_report_md(n_days: int = 30) -> str:
-    """Build rolling past-30-trading-day Markdown table (with S/A/B tier + D1/D5/Max15) and save latest_30d_table.md."""
+    """Build rolling past-30-trading-day Markdown table strictly on V3 + rank_core5 (with S+/S/A Top-3 stock picks)."""
     import pandas as pd
     rows_by_td: dict[str, dict[str, Any]] = {}
-    if SSOT_PQ.exists():
-        ssot = pd.read_parquet(SSOT_PQ).sort_values("trade_date")
-        micro_p = THIS_DIR.parent / "rd082_c1_auction_skew_audit/rd082_rich_45feat_2y.parquet"
-        m_map = {}
-        if micro_p.exists():
-            mdf = pd.read_parquet(micro_p)
-            for mr in mdf.itertuples(index=False):
-                climax_dead = (mr.lu_cnt >= 4) and ((mr.lu_med_gap if pd.notna(mr.lu_med_gap) else 0.0) < 2.0)
-                climax_soft = (mr.lu_cnt >= 4) and ((mr.lu_med_gap if pd.notna(mr.lu_med_gap) else 0.0) >= 2.0)
-                strong = (mr.std_gap >= 2.0) or (mr.top1_pos_share >= 0.45)
-                v2 = (
-                    (2.0 if strong else -1.0)
-                    + (2.0 if mr.bowley >= 0.25 else (0.5 if mr.bowley > -0.15 else -1.5))
-                    + (1.5 if mr.mcap_minus_eq <= -0.30 else (-1.0 if abs(mr.mcap_minus_eq) < 0.15 else 0.0))
-                    + (1.0 if mr.t0_std >= 3.5 else 0.0)
-                    + (-2.5 if climax_dead else (-0.5 if climax_soft else (0.5 if mr.lu_cnt in (1, 2) else 0.0)))
-                    + (1.0 if mr.track_r20_prev <= 5.0 else (-1.0 if mr.track_r20_prev >= 18.0 else 0.0))
-                )
-                m_map[str(mr.trade_date)[:10]] = (round(v2, 1), mr.d1)
-        for r in ssot.tail(n_days + 10).itertuples(index=False):
+    if V3_SSOT_PQ.exists():
+        v3s = pd.read_parquet(V3_SSOT_PQ).sort_values("trade_date")
+        for r in v3s.tail(n_days + 10).itertuples(index=False):
             td = str(r.trade_date)[:10]
-            v2, d1 = m_map.get(td, (None, None))
-            if r.c1_buy is True:
-                tier = "S档" if (v2 is not None and v2 >= 2.5) else ("A档" if (v2 is not None and v2 >= 0.5) else "")
-            else:
-                tier = ""
             rows_by_td[td] = {
-                "trade_date": td, "buy_date": str(r.buy_date)[:10], "tier": tier, "v2": v2,
-                "nm1": str(r.l3_name_1), "nm2": str(r.l3_name_2 or ""), "nm3": str(r.l3_name_3 or ""),
-                "ex": float(r.t1_ex) if pd.notna(r.t1_ex) else None,
-                "d1": float(d1) if d1 is not None and pd.notna(d1) else None,
-                "d5": float(r.track_d5) if pd.notna(r.track_d5) else None,
-                "m15": float(r.track_max15) if pd.notna(r.track_max15) else None,
+                "trade_date": td, "buy_date": str(r.buy_date)[:10], "tier": str(r.tier or ""),
+                "core5": float(r.core5) if pd.notna(r.core5) else None,
+                "nm1": str(r.nm1 or ""), "nm2": str(r.nm2 or ""), "nm3": str(r.nm3 or ""),
+                "top3_stocks": str(r.top3_stocks or ""),
+                "ex": float(r.ex) if pd.notna(r.ex) else None,
+                "d1": float(r.d1) if pd.notna(r.d1) else None,
+                "d5": float(r.d5) if pd.notna(r.d5) else None,
+                "m15": float(r.m15) if pd.notna(r.m15) else None,
             }
-    # Overlay recent live records from live_forward_picks_ledger.jsonl (always fresher!)
+    # Overlay ONLY post-cutover live V3 + rank_core5 records (>= 2026-12-24) so old V1 rows never mix in!
     for rec in _load_records():
         td = str(rec.get("trade_date") or "")
-        if not td:
+        bdt = str(rec.get("buy_date") or "")
+        if not td or bdt < V3_LIVE_CUTOVER_BUY_DATE:
             continue
         b3 = rec.get("bullish_top3") or [rec.get("nm1", "")]
         st = rec.get("settled") or {}
         cat, bt = rec.get("category", ""), rec.get("buy_tier", "")
-        tier = f"{bt}档" if (cat == "能买" and bt in ("S", "A")) else ""
+        tier = f"{bt}档" if (cat == "能买" and bt in ("S+", "S", "A")) else ""
+        top3_stk = ""
+        if tier in ("S+档", "S档", "A档"):
+            sps = rec.get("sector_picks") or []
+            if sps and sps[0].get("picks"):
+                top3_stk = "、".join(
+                    (f"{p.get('name')}({p['role_short']})" if p.get("role_short") else str(p.get("name") or ""))
+                    for p in sps[0]["picks"][:3] if p.get("name")
+                )
         rows_by_td[td] = {
-            "trade_date": td, "buy_date": str(rec.get("buy_date") or ""), "tier": tier, "v2": rec.get("v2_score"),
+            "trade_date": td, "buy_date": bdt, "tier": tier, "core5": rec.get("core5_score"),
             "nm1": b3[0] if len(b3) > 0 else "", "nm2": b3[1] if len(b3) > 1 else "", "nm3": b3[2] if len(b3) > 2 else "",
+            "top3_stocks": top3_stk,
             "ex": rec.get("t1_ex_gap"), "d1": st.get("d1"), "d5": st.get("d5"), "m15": st.get("d10"),
         }
     ordered = [rows_by_td[d] for d in sorted(rows_by_td.keys())[-n_days:]]
@@ -252,10 +259,12 @@ def build_30d_report_md(n_days: int = 30) -> str:
             c_in = ",".join(f"'{c}'" for c in need_cs)
             pdf = con.execute(f"""
                 SELECT strftime(date,'%Y-%m-%d') AS dt, substr(ticker,1,6) AS c,
-                       open/NULLIF(qfq_factor,0) AS ao, close/NULLIF(qfq_factor,0) AS ac
+                       CASE WHEN qfq_factor > 0 THEN open/qfq_factor ELSE NULL END AS ao,
+                       CASE WHEN qfq_factor > 0 THEN close/qfq_factor ELSE NULL END AS ac
                 FROM read_parquet('{DAILY_PQ}')
                 WHERE date >= DATE '{min_td}' AND substr(ticker,1,6) IN ({c_in}) ORDER BY c, dt
             """).df()
+            pdf = pdf[np.isfinite(pdf["ao"]) & np.isfinite(pdf["ac"]) & (pdf["ao"] > 0) & (pdf["ac"] > 0)].copy()
             dts_all = sorted(pdf["dt"].unique())
             di_map = {d: i for i, d in enumerate(dts_all)}
             bc = {c: {row.dt: (float(row.ao), float(row.ac)) for row in g.itertuples(index=False)} for c, g in pdf.groupby("c")}
@@ -285,18 +294,21 @@ def build_30d_report_md(n_days: int = 30) -> str:
                 if daily_means:
                     x["m15"] = round(max(daily_means), 1)
     lines = [
-        f"| 买入日 | 档位 | 前 3 赛道（①主推 / ② / ③） | 竞价超大盘 | D1 | D5/近收 | 15日最高 |",
-        f"|---|---|---|---|---:|---:|---:|",
+        "| 买入日 | 档位 | 前 3 赛道（①主推 / ② / ③） | 选股前3（双轨/插件） | 竞价超大盘 | D1 | D5/近收 | 15日最高 |",
+        "|---|---|---|---|---|---:|---:|---:|",
     ]
     for x in ordered:
+        if x["tier"] not in ("S+档", "S档", "A档"):
+            continue
         bds = x["buy_date"][5:].replace("-", "/") if x["buy_date"] else x["trade_date"][5:].replace("-", "/")
-        t_s = f"**{x['tier']}**" if x["tier"] in ("S档", "A档") else ""
-        t3 = f"①{x['nm1'][:10]}" + (f" / ②{x['nm2'][:8]}" if x["nm2"] else "") + (f" / ③{x['nm3'][:8]}" if x["nm3"] else "")
+        t_s = f"**{x['tier']}**"
+        t3 = f"①{x['nm1']}" + (f" / ②{x['nm2'][:8]}" if x["nm2"] else "") + (f" / ③{x['nm3'][:8]}" if x["nm3"] else "")
+        stk_s = x.get("top3_stocks", "")
         ex_s = f"{x['ex']:+.2f}%" if x["ex"] is not None else "待开"
         d1_s = f"{x['d1']:+.1f}%" if x["d1"] is not None else "盘中"
         d5_s = f"{x['d5']:+.1f}%" if x["d5"] is not None else "未满"
         m15_s = f"{x['m15']:+.1f}%" if x["m15"] is not None else "未满"
-        lines.append(f"| {bds} | {t_s} | {t3} | {ex_s} | {d1_s} | {d5_s} | {m15_s} |")
+        lines.append(f"| {bds} | {t_s} | {t3} | {stk_s} | {ex_s} | {d1_s} | {d5_s} | {m15_s} |")
     md = "\n".join(lines)
     LATEST_30D_MD.write_text(md + "\n", encoding="utf-8")
     return md

@@ -195,9 +195,9 @@ def _fetch_tencent_batch(q_list: list) -> dict:
         if len(p) > 35:
             code = k[-6:]
             c_price = float(p[3] or 0)
-            op = float(p[5] or 0) or float(p[9] or 0) or c_price
-            hp = float(p[33] or 0) or c_price
-            lp = float(p[34] or 0) or c_price
+            op = float(p[5] or 0)
+            hp = float(p[33] or 0) or (c_price if op > 0 else 0.0)
+            lp = float(p[34] or 0) or (c_price if op > 0 else 0.0)
             amt = float(p[37] or 0) * 10000.0
             dt8 = str(p[30]).strip()[:8] if len(p) > 30 else ""
             q_dt = f"{dt8[:4]}-{dt8[4:6]}-{dt8[6:8]}" if len(dt8) == 8 and dt8.isdigit() else ""
@@ -2319,7 +2319,7 @@ def check_live(mock_open: str = ""):
                 if len(p) > 35:
                     dt8 = str(p[30]).strip()[:8] if len(p) > 30 else ""
                     q_dt = f"{dt8[:4]}-{dt8[4:6]}-{dt8[6:8]}" if len(dt8) == 8 and dt8.isdigit() else ""
-                    op = float(p[5] or 0) or float(p[9] or 0) or float(p[3] or 0)
+                    op = float(p[5] or 0)
                     lp = float(p[34] or 0) or op
                     live[k[-6:]] = {
                         "name": p[1],

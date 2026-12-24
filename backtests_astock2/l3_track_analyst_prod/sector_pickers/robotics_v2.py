@@ -222,7 +222,8 @@ def pick_top_k(
             "vr5": round(float(r.vr5), 2) if pd.notna(r.vr5) else None,
             "zd60": int(r.zd60), "br120": int(r.br120), "tags": r.tags,
         })
+        fm_s = f"自由流通{r.fmcap_yi:.0f}亿" if pd.notna(r.fmcap_yi) and np.isfinite(r.fmcap_yi) else "自由流通未知"
         lines.append(
-            f"  {k+1}. {r['name']}({r.code}) | {gap_s}自由流通{r.fmcap_yi:.0f}亿 | {vr_s} | 60日星球{int(r.zd60)}天/研报{int(r.br120)}篇 | {r.tags}"
+            f"  {k+1}. {r['name']}({r.code}) | {gap_s}{fm_s} | {vr_s} | 60日星球{int(r.zd60)}天/研报{int(r.br120)}篇 | {r.tags}"
         )
     return {"seg": seg_name, "tier": TIER_TAG.get(seg_name, ""), "picks": picks, "lines": lines}

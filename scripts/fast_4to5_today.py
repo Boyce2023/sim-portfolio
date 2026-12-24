@@ -190,7 +190,7 @@ def _fetch_tencent_chunk(ch: list[str]) -> dict[str, dict[str, Any]]:
                 s1 = float(p[20] or 0.0)
                 dt14 = str(p[30]).strip()
                 q_dt = f"{dt14[:4]}-{dt14[4:6]}-{dt14[6:8]}" if len(dt14) >= 8 and dt14[:8].isdigit() else ""
-                op_px = opn if opn > 0 else cur
+                op_px = opn
                 op_pct = (op_px / pc - 1.0) if (pc > 0 and op_px > 0) else -1.0
                 cur_pct = (cur / pc - 1.0) if (pc > 0 and cur > 0) else 0.0
                 is20 = c6.startswith(("30", "688", "689"))

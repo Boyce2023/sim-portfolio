@@ -68,7 +68,8 @@ def main() -> int:
     c_mkt = _corr_mat(raw_250, mkt.reindex(piv_raw.index).tail(250).to_numpy()[None, :]).ravel()
     m250 = _corr_mat(ex_250, np.vstack(seg_250))
     m60 = _corr_mat(ex_60, np.vstack(seg_60))
-    idx250, idx60 = np.nanargmax(m250, axis=1), np.nanargmax(m60, axis=1)
+    idx250 = np.where(np.all(np.isnan(m250), axis=1), 0, np.nan_to_num(m250, nan=-2.0).argmax(axis=1))
+    idx60 = np.where(np.all(np.isnan(m60), axis=1), 0, np.nan_to_num(m60, nan=-2.0).argmax(axis=1))
     max250, max60 = m250[np.arange(len(codes)), idx250], m60[np.arange(len(codes)), idx60]
 
     atr60 = df[df["date"].isin(dates[-60:])].groupby("code6")["tr_pct"].mean().to_dict()
@@ -88,17 +89,23 @@ def main() -> int:
     )
     out.to_parquet(OUT_PQ, index=False)
     pure_mc = out[out["driver_tag"] == "PURE_MICROCAP_NO_SECTOR"].sort_values("micro_corr_250d", ascending=False)
+    reviewed_mc_path = REPO / "sim-portfolio/data/mainline_master/microcap_reviewed_buwen_20261223.json"
+    reviewed_mc_items = json.loads(reviewed_mc_path.read_text(encoding="utf-8")).get("items", []) if reviewed_mc_path.exists() else []
+    reviewed_mc_codes = [str(x["code"]) for x in reviewed_mc_items if isinstance(x, dict) and x.get("code")]
+    merged_pure_codes = list(dict.fromkeys(pure_mc["code6"].tolist() + reviewed_mc_codes))
     summary = {
         "as_of_date": str(last_dt)[:10], "l3_sectors_scanned": len(seg_names), "total_stocks": len(out),
         "driver_tag_counts": out["driver_tag"].value_counts().to_dict(),
         "definition": {
-            "PURE_MICROCAP_NO_SECTOR": "micro_corr_250d >= 0.45 AND max_l3_ex_corr_250d < 0.30 (跟30亿以下微盘走、扣大盘后与全市场212行业几乎零相关)",
+            "PURE_MICROCAP_NO_SECTOR": "micro_corr_250d >= 0.45 AND max_l3_ex_corr_250d < 0.30 (跟30亿以下微盘走、扣大盘后与全市场257行业几乎零相关)",
             "SECTOR_DRIVEN": "max_l3_ex_corr_250d >= 0.45 (真行业驱动)",
             "IDIOSYNCRATIC_NO_SECTOR": "micro_corr_250d < 0.45 AND max_l3_ex_corr_250d < 0.30 (既不跟行业也不跟微盘，独立筹码/庄股)",
             "MIXED_WEAK_SECTOR": "0.30 <= max_l3_ex_corr_250d < 0.45 (弱行业联动)",
         },
         "parquet_path": str(OUT_PQ.relative_to(REPO)),
-        "pure_microcap_codes": pure_mc["code6"].tolist(),
+        "pure_microcap_codes": merged_pure_codes,
+        "reviewed_microcap_count": len(reviewed_mc_items),
+        "reviewed_microcap_pool": reviewed_mc_items,
         "reviewed_examples_beauty": out[out["code6"].isin(["300849", "300955", "603059", "301009", "000615", "300740", "300658", "301108"])].to_dict("records"),
     }
     atomic_write_json(OUT_JSON, summary, indent=2)

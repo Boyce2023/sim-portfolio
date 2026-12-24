@@ -1,3 +1,11 @@
+<!--
+Status: COLD_REFERENCE
+Owner: astock2
+Trigger: astock2 买卖点因子独立 PIT 回测参考（一次性交接清单，严禁直接照搬阈值）
+CodeGate: sim-portfolio/backtests_astock2/l3_track_analyst_prod/verify_prod_dual_track.py
+Last-Verified: 2026-12-24
+-->
+
 # astock 历史实证买卖点与排坑因子全量交接清单（供 astock2 独立 PIT 回测假说库 · 2026-12-23）
 
 > 说明：以下全部因子、计算口径、触发阈值与反例均逐条核对自 `astock` 现役 `S6.2 / V25.4-V25.5` 生产代码与 `FACTOR_REGISTRY` 5 年 PIT 回测。两本账与资金池严格隔离；本清单仅作为 `astock2` 在 2 年 5m 库、221 赛道与 S/A/B 三档上独立 PIT 回测与红队核验的候选假说库（不可直接照搬阈值或方向）。

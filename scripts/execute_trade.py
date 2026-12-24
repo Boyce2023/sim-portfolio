@@ -101,7 +101,7 @@ _CN_FALLBACK_BUY_STRATEGY_IDS: frozenset[str] = frozenset({
 
 
 def _load_cn_valid_buy_strategy_ids() -> set[str]:
-    """Dynamically load LIVE A-share strategy IDs (+ L3_SUB_ACCOUNT) with static fallback."""
+    """Dynamically load LIVE A-share strategy IDs (+ STAGING_PENDING) with static fallback."""
     data_dir = Path(__file__).resolve().parent.parent / "data"
     reg_path = data_dir / "s4_strategy_registry.json"
     cat_path = data_dir / "astock_strategy_catalog.json"
@@ -131,7 +131,7 @@ def _load_cn_valid_buy_strategy_ids() -> set[str]:
                 stage = str(item.get("stage") or "").strip()
                 if layer == "RETIRED" or stage == "RETIRED":
                     retired.add(sid)
-                elif stage == "LIVE_PROD" or layer == "L3_SUB_ACCOUNT":
+                elif stage == "LIVE_PROD" or layer in ("STAGING_PENDING", "L3_SUB_ACCOUNT"):
                     loaded.add(sid)
         except Exception as exc:
             print(f"[WARN execute_trade] 读取 astock_strategy_catalog.json 失败: {type(exc).__name__}: {exc}", file=sys.stderr)

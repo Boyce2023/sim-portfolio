@@ -3,7 +3,7 @@ Status: ACTIVE
 Owner: astock
 Trigger: 盘前/集合竞价/盘中/收盘自动化排障、实盘对账、QMT桥接或查询全部策略层级与状态时
 CodeGate: sim-portfolio/scripts/astock_catalog_ctl.py
-Last-Verified: 2026-12-22
+Last-Verified: 2026-12-23
 -->
 
 # A股短线日频运维、QMT 执行与唯一策略总账手册（S6.2 / V25.4 含 QMT V25.5 原生尾盘四板）
@@ -16,10 +16,9 @@ Last-Verified: 2026-12-22
 2. **四层严格互斥定义**（废除「独立策略 vs 副仓」模糊混叫）：
    - `L1_MAIN_CORE`：1 号主钱袋强占位核心 8 席（零梯队 `s_5ban` `P0.1`、`s_duli_kayidong` `P0.2` + 主仓 6 核心，绝不给低顺位让路）。
    - `L2_MAIN_YIELD`：1 号主钱袋尾部空仓让路层（吃主仓空仓日，次日 `09:25` 给高顺位让路；S6.2 现役 13+1 席主仓策略（含独立卡异动 P0.2 与末尾 astock2 科技 Top2 让位可调整尾槽），尾部为 `20cm` 让路三腿 `KeepZT` > `控异动双引擎 V3 (s_abn12)` `plan_A` 无条件让路 > `独立四板 (s_duli_4b)` `14:55` 空仓尾盘直买，次日 `09:25` `plan_A` 无条件让路，不让路则 `13:45` 未封涨停自动清仓，其中 `L2` 含 `L2_M30` 弱开斩仓）。
-   - `L3_SUB_ACCOUNT`：2 号独立钱袋分账副仓（绝不碰 1 号主钱袋槽位）。
-   - `L4_WATCH`：零资金观察池（每日通报盯数据，绝不进 QMT 自动单）。
+   - `STAGING_PENDING`：待定策略/等待区（原副仓与原观察池全部合并归拢，未进主仓，绝不碰主仓槽位、绝不向 Buwen 日常推送、绝不进 QMT 自动单）。
 3. **强制生命周期门禁**：每条策略必标 `stage`（`IDEA` / `RAW_DISCOVERY` / `V3_OPT_IN_PROGRESS` / `V3_GATE_PASSED` / `LIVE_PROD` / `RETIRED`）与 `v3_gate` 布尔值；凡 `v3_gate == false` 一律为半成品，严禁当成品报上线配比。
-4. **查询铁律**：凡回答任何策略归属、顺位、开关或让路规则，先跑 `/opt/homebrew/bin/python3.13 sim-portfolio/scripts/astock_catalog_ctl.py status`，严禁凭长对话记忆背诵。
+4. **查询铁律**：凡回答任何策略归属、顺位、开关或让路规则，先跑 `/opt/homebrew/bin/python3.13 sim-portfolio/scripts/astock_catalog_ctl.py status`，严禁凭长对话记忆背诵；凡 Buwen 触发「明天早上拉一下票（全量的）」标准全量拉票，一律跑 `sim-portfolio/scripts/pull_tomorrow_all_candidates.py` 并按 `sim-portfolio/prompts/ASTOCK_PULL_TOMORROW_ALL_SOP.md` 只输出**现役实盘策略**精简三段版（绝不推 L4 观察池或废票墙）。
 
 ## 二、工作日 5 档交易闹钟与自动化脚本拓扑
 
@@ -33,7 +32,7 @@ Last-Verified: 2026-12-22
 | `09:25` | `com.claude.astock-0925-auction.plist`（`sim-portfolio/prompts/s45_wake_prompts/0925_auction.txt`） | `sim-portfolio/scripts/run_s44_morning_pipeline.py`、`sim-portfolio/scripts/s4_auto_signal_json_emitter.py`、`sim-portfolio/scripts/render_v24_param_block.py` | `09:25` 集合竞价实况裁决，纯窄口径直出含 `TAIL_D4B_CANDS` 的 QMT V25.5 剪贴板参数块（`copy_text_verified()` 强制 UTF-8 回读校验，早盘一次粘贴即覆全天早盘与 `14:54/14:54:50` 原生尾盘四板；`09:15` 至 `09:30` 严守 1 至 3 句大白话秒回、只报涨幅 `%` 禁裸股价） |
 | `13:45` | `com.claude.astock-1345-intraday.plist`（`sim-portfolio/prompts/s45_wake_prompts/1345_intraday.txt`） | `sim-portfolio/scripts/astock_intraday_check.py` | HTTP/2 并发只读午后护利（`+8.5%/+6.5%` 或 `+8.0%`）、二次炸板破 VWAP、独立四板 `13:45` 未封涨停自动清仓核验与 `93%`/`98%` 严重异动监控 |
 | `14:55` | `com.claude.astock-1455-tail.plist`（`sim-portfolio/prompts/s45_wake_prompts/1455_tail.txt`） | `sim-portfolio/scripts/duli_4b_tail_scanner.py` | 尾盘终审独立四板候选并核对实盘快照与 `s4_live.log` 原生 `TAIL_D4B` 执行态（V25.5 已在 `14:54:00` 停泊换仓/`14:54:50` 空仓直买自动触发，早盘若已手动清停泊仓自动切空仓模式，不需二次复制），仅在需手动补单时辅发 `TAIL_DIRECT` 信号 JSON |
-| `15:01` | `com.claude.astock-1501-eod.plist`（`sim-portfolio/prompts/s45_wake_prompts/1501_eod.txt`） | `sim-portfolio/scripts/s45_eod_closeout.py`、`sim-portfolio/scripts/astock_deterministic_preflight.py` | 收盘双账对账、按契约 7 必填字段生成次日 `tomorrow_sell_plan.json` `[runtime-created]`（手工持仓自动停泊 `manual_astock2_park`）与 `eod_done`，静默登记 `session_bus_ack`，并全量表格展示明日所有策略理论可能过线标的（含尾盘独立四板需额与 `30亿中军回踩5日线` 开关），只报涨幅 `%` 禁裸股价 |
+| `15:01` | `com.claude.astock-1501-eod.plist`（`sim-portfolio/prompts/s45_wake_prompts/1501_eod.txt`） | `sim-portfolio/scripts/s45_eod_closeout.py`、`sim-portfolio/scripts/astock_deterministic_preflight.py` | 收盘双账对账、按契约 7 必填字段生成次日 `tomorrow_sell_plan.json` `[runtime-created]`（手工持仓自动停泊 `manual_astock2_park`）与 `eod_done`，静默登记 `session_bus_ack`，并按 SOP 全量表格展示明日现役实盘策略理论可能过线标的（含尾盘独立四板，绝不推 L4 观察池），只报涨幅 `%` 禁裸股价 |
 | `09:45`/`14:40`/`15:25` | `com.claude.kpl-archive.plist`、`com.claude.zt-pool.plist`、`com.claude.qmt-bridge-ingest.plist` | `sim-portfolio/scripts/kpl_archive.py`、`sim-portfolio/scripts/zt_pool_snapshot.py`、`sim-portfolio/scripts/qmt_bridge_daily_ingest.py` | 开盘啦归档、涨停池快照与 Windows 大 QMT 桥接回灌（`qmt_bridge_daily_ingest.py` 合并早盘卖出归因与 `14:55` 尾盘 `TAIL_DIRECT` 归因；`sim-portfolio/scripts/push_all.sh` 已退出 `launchd` 自动调度，仅按 S10 在 Buwen 明说 `push` 时手动执行） |
 
 ## 三、大 QMT 执行链、实盘对账与防呆红线

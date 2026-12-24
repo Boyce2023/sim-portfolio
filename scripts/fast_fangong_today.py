@@ -87,7 +87,7 @@ def _query_fangong_tox_90d(codes: list[str], t0_date: str, buy_date: str) -> dic
             ).fetchall()
             rows.extend((str(sc).zfill(6), str(pdt or ""), str(ttl or "")) for sc, pdt, ttl in q_rows)
         except Exception as exc:
-            print(f"[WARN fast_fangong] CNINFO_DB 查询毒丸失败: {type(exc).__name__}: {exc}", file=sys.stderr)
+            raise RuntimeError(f"fail-closed: fast_fangong CNINFO_DB 查询毒丸失败: {type(exc).__name__}: {exc}") from exc
         finally:
             con.close()
     if TOX_NOTICES_PQ.exists():
